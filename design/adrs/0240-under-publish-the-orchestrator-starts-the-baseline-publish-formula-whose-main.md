@@ -4,7 +4,7 @@ title: "Under publish the orchestrator starts the baseline publish formula, whos
 status: accepted
 date: 2026-11-02
 supersedes: []
-superseded_by: []
+superseded_by: [ADR-0316]
 refines: [ADR-0067, ADR-0094]
 ---
 

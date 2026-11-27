@@ -4,7 +4,7 @@ title: "Under judgement the orchestrator's judgement reaches the publish formula
 status: accepted
 date: 2026-11-10
 supersedes: []
-superseded_by: []
+superseded_by: [ADR-0316]
 refines: [ADR-0094, ADR-0240]
 ---
 

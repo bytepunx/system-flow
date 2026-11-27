@@ -1,11 +1,11 @@
 ---
 id: ADR-0316
 title: "A publish the orchestrator starts is a release_publish call and makes no story, and the baseline publish formula is retired"
-status: proposed
-date: 2026-11-17
-supersedes: []
+status: accepted
+date: 2026-11-27
+supersedes: [ADR-0240, ADR-0273]
 superseded_by: []
-refines: [ADR-0094, ADR-0240, ADR-0273]
+refines: [ADR-0094]
 ---
 
 # ADR-0316 A publish the orchestrator starts is a release_publish call and makes no story, and the baseline publish formula is retired
