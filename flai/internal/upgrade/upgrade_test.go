@@ -10,6 +10,7 @@ import (
 
 	"github.com/bytepunx/system-flow/flai/internal/lock"
 	"github.com/bytepunx/system-flow/flai/internal/template"
+	"github.com/bytepunx/system-flow/flai/internal/workflow"
 )
 
 const mini = "../template/testdata/mini"
@@ -738,6 +739,133 @@ func TestUpgradeRemovesARetiredFileOnlyWhenUnchanged(t *testing.T) {
 		got := retired(m, template.Options{Layout: map[string]string{"design": "plans"}})
 		if !slices.Contains(got, "plans/workflows/formulas/publish.md") {
 			t.Errorf("retired paths %v, want the publish formula under plans", got)
+		}
+	})
+}
+
+// S-0813: flai upgrade adds the template's workflow file to a project that
+// has none with the move from in-progress to review verifying the suites
+// ADR-0323 §1 maps the tests' queue and when to, and says so; the lock
+// records the template's hash, so the next upgrade is quiet; a project's own
+// file it never writes (ADR-0323 §4).
+func TestUpgradeWritesTheTestsQueueAndWhenIntoTheWorkflowFileItAdds(t *testing.T) {
+	const board = "design/workflows/board.md"
+	baseline, err := os.ReadFile("../workflow/baseline/board.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	const (
+		queued = "  - {name: unit, command: [go, test], paths: [\"**\"]}\n  - {name: integration, command: [scripts/integration.sh], paths: [\"**\"], queue: true}\n"
+		when   = "  - {name: unit, command: [go, test], paths: [\"**\"]}\n  - {name: integration, command: [scripts/integration.sh], paths: [\"**\"], queue: true, when: [\"flai/**\"]}\n"
+		plain  = "  - {name: unit, command: [go, test], paths: [\"**\"]}\n"
+	)
+	// project is a rendered project whose manifest gives tiers.
+	project := func(t *testing.T, tiers string) (string, *lock.Lock) {
+		t.Helper()
+		root, lk := render(t)
+		f, err := os.OpenFile(filepath.Join(root, "system-flow.yaml"), os.O_APPEND|os.O_WRONLY, 0)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer func() { _ = f.Close() }()
+		if _, err := f.WriteString("tests:\n" + tiers); err != nil {
+			t.Fatal(err)
+		}
+		return root, lk
+	}
+	// added applies the plan and reads the workflow file it added.
+	added := func(t *testing.T, root string, plan *Plan) string {
+		t.Helper()
+		if _, err := Apply(root, plan, Policy{}); err != nil {
+			t.Fatal(err)
+		}
+		b, err := os.ReadFile(filepath.Join(root, filepath.FromSlash(board)))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return string(b)
+	}
+
+	t.Run("a queue tier without when is left out of the move to review", func(t *testing.T) {
+		root, lk := project(t, queued)
+		plan, c, src, m := boardPlan(t, root, string(baseline), lk)
+		if c.Class != Add {
+			t.Fatalf("class %s, want add", c.Class)
+		}
+		say := Describe(plan)
+		for _, want := range []string{"added " + board + " with its move from in-progress to review verifying the suites [unit]", "leaving integration to the merge queue's batch", "remove them from the tests in system-flow.yaml"} {
+			if !strings.Contains(say, want) {
+				t.Errorf("the plan does not say %q: %s", want, say)
+			}
+		}
+		got := added(t, root, plan)
+		w, prob := workflow.Parse(board, got)
+		if prob != nil {
+			t.Fatalf("the added file does not parse: %s", prob)
+		}
+		tr, ok := w.Find(workflow.TypeStory, "in-progress", "review")
+		if !ok || tr.Verify == nil || tr.Verify.Suites.All || !slices.Equal(tr.Verify.Suites.Names, []string{"unit"}) || tr.Verify.Severity != workflow.SeverityWarn {
+			t.Fatalf("the move to review verifies %+v, want [unit] with warn:\n%s", tr.Verify, got)
+		}
+		nl := NewLock(plan, src, m.Version, time.Now())
+		if nl.Files[board] != lock.Hash(baseline) {
+			t.Errorf("the new lock records %s for the workflow file, want the template's hash", nl.Files[board])
+		}
+		again, err := Compute(root, m, src, template.Options{Vars: vars(), Source: src}, nl, m.Version)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, ch := range again.Changes {
+			if ch.Path == board && (ch.Class != Same || ch.Note != "") {
+				t.Errorf("the second upgrade gives the workflow file class %s, note %q: %s", ch.Class, ch.Note, Describe(again))
+			}
+		}
+	})
+
+	t.Run("queue tiers that give when leave the template's file", func(t *testing.T) {
+		root, lk := project(t, when)
+		plan, _, _, _ := boardPlan(t, root, string(baseline), lk)
+		if say := Describe(plan); !strings.Contains(say, "added "+board+" as the template ships it") || !strings.Contains(say, "remove them") {
+			t.Errorf("the plan does not say the keys can go: %s", say)
+		}
+		if got := added(t, root, plan); got != string(baseline) {
+			t.Errorf("added:\n%s\nwant the template's", got)
+		}
+	})
+
+	t.Run("neither key leaves the template's file and says nothing", func(t *testing.T) {
+		root, lk := project(t, plain)
+		plan, c, _, _ := boardPlan(t, root, string(baseline), lk)
+		if c.Note != "" || strings.Contains(Describe(plan), "queue and when") {
+			t.Errorf("note %q: %s", c.Note, Describe(plan))
+		}
+		if got := added(t, root, plan); got != string(baseline) {
+			t.Errorf("added:\n%s\nwant the template's", got)
+		}
+	})
+
+	t.Run("a project's own file is never written", func(t *testing.T) {
+		const own = "---\ntitle: Board\n---\n\nthe project's own\n"
+		for name, was := range map[string]string{"template unchanged": string(baseline), "template changed": "---\ntitle: Board\n---\n\nv0\n"} {
+			root, lk := project(t, queued)
+			p := filepath.Join(root, filepath.FromSlash(board))
+			if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.WriteFile(p, []byte(own), 0o644); err != nil {
+				t.Fatal(err)
+			}
+			lk.Files[board] = lock.Hash([]byte(was))
+			plan, c, _, _ := boardPlan(t, root, string(baseline), lk)
+			if c.Class == Add || c.Note != "" || strings.Contains(Describe(plan), "queue and when") {
+				t.Errorf("%s: class %s, note %q: %s", name, c.Class, c.Note, Describe(plan))
+			}
+			if _, err := Apply(root, plan, Policy{board: "replace"}); err != nil {
+				t.Fatal(err)
+			}
+			if b, _ := os.ReadFile(p); string(b) != own {
+				t.Errorf("%s: the project's file was written:\n%s", name, b)
+			}
 		}
 	})
 }

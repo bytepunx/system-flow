@@ -17,6 +17,7 @@ import (
 	"github.com/bytepunx/system-flow/flai/internal/conventions"
 	"github.com/bytepunx/system-flow/flai/internal/formulas"
 	"github.com/bytepunx/system-flow/flai/internal/lock"
+	"github.com/bytepunx/system-flow/flai/internal/manifest"
 	"github.com/bytepunx/system-flow/flai/internal/template"
 	"github.com/bytepunx/system-flow/flai/internal/topics"
 	"github.com/bytepunx/system-flow/flai/internal/workflow"
@@ -44,6 +45,7 @@ type Change struct {
 	NewHash string      `json:"new_hash"`
 	Why     string      `json:"why,omitempty"` // why a retired file is retained
 	topics  []string    // the template's topics on a marker file, for the lock
+	Note    string      `json:"note,omitempty"` // what upgrade says of the workflow file it adds with the tests' queue and when written in (ADR-0323 §4)
 }
 
 // Plan is the whole upgrade.
@@ -101,6 +103,13 @@ func Compute(root string, m template.Manifest, src template.Source, opt template
 		switch {
 		case os.IsNotExist(err):
 			c.Class = Add
+			// NewHash stays the template's, so the next upgrade compares the
+			// template's baseline with it, not the file written (ADR-0307 §4).
+			if c.Path == keptPath {
+				if c.content, c.Note, err = migrated(root, c.Path, c.content); err != nil {
+					return nil, err
+				}
+			}
 		case err != nil:
 			return nil, err
 		case c.Path == keptPath:
@@ -215,6 +224,50 @@ func recordedHash(lk *lock.Lock, path string) string {
 		return ""
 	}
 	return lk.Files[path]
+}
+
+// migrated is the template's workflow file, at rel, as upgrade adds it to a
+// project that has none, and what upgrade says of it (ADR-0323 §4). When the
+// project's tests give queue or when, the file's move from in-progress to
+// review verifies the suites ADR-0323 §1 maps them to in place of the
+// template's, and the note says so and that the keys are read no longer;
+// when the mapping verifies all, the file is the template's and the note
+// says the keys are read no longer. With neither key, or a template file
+// that names no suites, it is the template's file and no note.
+func migrated(root, rel string, content []byte) ([]byte, string, error) {
+	mf, err := manifest.Load(filepath.Join(root, manifest.File))
+	if err != nil {
+		return nil, "", fmt.Errorf("read the tests' queue and when to write into %s: %w", rel, err)
+	}
+	tiers := make([]workflow.QueueTier, len(mf.Tests))
+	for i, t := range mf.Tests {
+		tiers[i] = workflow.QueueTier{Name: t.Name, Suite: t.SuiteOrDefault(), Queue: t.Queue, Manual: t.Manual, When: t.When}
+	}
+	mig := workflow.MigrateQueueKeys(tiers)
+	if !mig.Keys {
+		return content, "", nil
+	}
+	remove := fmt.Sprintf("flai reads %s in place of queue and when (ADR-0323 §2): remove them from the tests in %s", rel, manifest.File)
+	if mig.Review.All {
+		if !namesSuites(rel, content) {
+			return content, "", nil
+		}
+		return content, fmt.Sprintf("added %s as the template ships it: its move from in-progress to review verifies all suites, as ADR-0323 §1 maps the tests' queue and when; %s", rel, remove), nil
+	}
+	out, err := mig.Apply(rel, string(content))
+	if err != nil {
+		return nil, "", fmt.Errorf("the template's workflow file: %w", err)
+	}
+	return []byte(out), fmt.Sprintf("added %s with its move from in-progress to review verifying the suites [%s] in place of the template's, leaving %s to the merge queue's batch as the tests' queue does (ADR-0323 §4); %s",
+		rel, strings.Join(mig.Review.Names, ", "), strings.Join(mig.Left, ", "), remove), nil
+}
+
+// namesSuites reports whether the workflow file content, at rel, parses and
+// gives any of ADR-0312's keys, so that flai reads it in place of the tests'
+// queue and when (ADR-0323 §2).
+func namesSuites(rel string, content []byte) bool {
+	w, prob := workflow.Parse(rel, string(content))
+	return prob == nil && w.UsesSuiteKeys()
 }
 
 func hasMarker(b []byte) bool { return bytes.Contains(b, []byte(conventions.Marker)) }
@@ -375,6 +428,11 @@ func Describe(plan *Plan) string {
 	s := fmt.Sprintf("%s -> %s: %d add, %d merge, %d replace, %d conflict, %d unchanged", plan.From, plan.To,
 		plan.Count(Add), plan.Count(Merge), plan.Count(Replace), plan.Count(Conflict), plan.Count(Same))
 	for _, c := range plan.Changes {
+		// The workflow file added with the tests' queue and when written in
+		// says so (ADR-0323 §4).
+		if c.Note != "" {
+			s += "; " + c.Note
+		}
 		if c.Class == Keep {
 			s += fmt.Sprintf("; the template's baseline %s changed: the project's file is kept, carry the change over to it in a story", c.Path)
 		}
