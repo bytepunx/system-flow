@@ -3,14 +3,17 @@ id: S-0822
 type: story
 nature: remediation
 title: A rebase and resolve job that passes records stayed in review without reading the story, and a move out of review neither stops the job nor is noticed by it
-status: ready
+status: in-progress
 owner: alex
 created: 2026-11-17T07:13:18Z
-updated: 2026-11-28T22:33:43Z
+updated: 2026-11-28T22:33:53Z
 transitions:
   - to: ready
     at: 2026-11-28T00:01:12Z
     by: orchestrator
+  - to: in-progress
+    at: 2026-11-28T22:33:53Z
+    by: agent-S-0822
 tags: [flai, flaiover]
 touches: [flai/internal/serve/resolvejob.go, flai/internal/serve/resolvejob_test.go, flai/internal/serve/verifyjob.go, flai/internal/serve/verifyjob_test.go, flai/internal/closeout/closeout.go, flai/internal/closeout/closeout_test.go, flaiover/src/lib/review.ts, flaiover/src/lib/review.test.ts, flaiover/src/lib/components/Review.svelte, flaiover/src/lib/components/Review.svelte.test.ts, design/adrs, design/adrs/README.md, design/system/flai-cli.md, design/system/flaiover-dashboard.md, docs/users/flai.md, docs/users/flaiover.md, design/issues/I-0396-a-rebase-and-resolve-job-that-passes-records-stayed-in-review-without-reading.md, design/issues/summary.md]
 agent:
