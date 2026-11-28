@@ -2,12 +2,12 @@
 id: I-0414
 title: Sibling stories of one ADR each rewrite the same 'nothing else reads the keys yet' sentence in a hub design doc and runbook, so each acceptance stops the next on a rebase conflict
 class: efficiency
-status: open
+status: closed
 count: 3
 cost: 39m
 first_reported: 2026-11-21T18:15:40Z
 last_reported: 2026-11-27T22:46:44Z
-updated: 2026-11-27T22:55:28Z
+updated: 2026-11-28T22:48:05Z
 usage:
   strategic:
     - kind: analyzer
@@ -57,3 +57,4 @@ S-0811 was sent back from review three times on design/system/workflow.md and do
 Found by the analysis in [2026-11-27-all.md](../analysis/2026-11-27-all.md).
 
 Story S-0856 remediates this issue, created from it at 2026-11-27T22:55:28Z.
+Closed 2026-11-28T22:48:05Z: S-0856: the hub lines are rewritten, so `design/system/workflow.md` § Suites a step needs and runs and `docs/operators/runbooks/change-the-board.md` give each step that reads the suite keys its own list item or paragraph, with no running list of stories; `flai check` advises `docs.unstarted-story` on a design or docs line that names a story in backlog or ready (ADR-0324, flai/internal/check/docs_stories.go, TestUnstartedStory), so the first sibling's close-out sees such a line on a file it changes; and a project addition to `design/conventions/documentation.md` says to write each step on its own line, keep no list of stories landed and still to come, and, as the planner, give each sibling of one document its own section.
