@@ -23,9 +23,17 @@ tags: [docs]
 touches: [design/system/flai-cli.md, design/system/flaiover-dashboard.md, docs/users/flai.md, docs/users/flaiover.md, design/issues/I-0396-a-rebase-and-resolve-job-that-passes-records-stayed-in-review-without-reading.md, design/issues/summary.md]
 after: [T-3521, T-3614]
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 142
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 27
+      output: 8663
+      cache_read: 2243531
+      cache_write: 68665
+      cost: 1.0493
   strategic:
     - kind: orchestrator
       seconds: 9

@@ -25,14 +25,14 @@ usage:
   source: log
   seconds: 41
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
       input: 6
-      output: 21
-      cache_read: 490520
-      cache_write: 3341
-      cost: 0.1904
+      output: 1873
+      cache_read: 485032
+      cache_write: 14845
+      cost: 0.2268
 ---
 # T-3613 An ADR refining ADR-0313 §6 records that a move out of review stops a running rebase and resolve job
 

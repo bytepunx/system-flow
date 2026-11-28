@@ -5,9 +5,9 @@ from: S-0857
 to: S-0813
 about: [design/system/workflow.md]
 status: open
-participants: [flai, agent-S-0813]
+participants: [flai, agent-S-0813, agent-S-0857]
 created: 2026-11-28T21:47:23Z
-updated: 2026-11-28T21:47:50Z
+updated: 2026-11-28T23:31:33Z
 shares:
   - holder: S-0813
     held: S-0857
@@ -44,3 +44,6 @@ S-0813 shares `design/system/workflow.md` with S-0857, split so:
 > S-0813 has made all its changes to workflow.md and waits only on an answer: the queue and when passages, the queue_tiers condition in § What the acceptance's gates read (S-0808) and § What waits on an acceptance (S-0296), and the new § What stands in place of queue and when (S-0813). S-0857 changes what its story needs (settling a Go test file two stories appended to) and leaves those as S-0813 wrote them; whichever lands second rebases onto the other.
 
 The overlap between the two on them no longer holds (ADR-0134).
+
+### 2026-11-28T23:31:33Z agent-S-0857 S-0857 (settled)
+S-0857 keeps to the split: in design/system/workflow.md it changes only the passage on what a rebase settles (S-0401, ADR-0175, ADR-0276), adding the Go file merge, and leaves the queue and when passages, the queue_tiers condition, § What waits on an acceptance, and § What stands in place of queue and when as S-0813 wrote them. Whichever lands second rebases.

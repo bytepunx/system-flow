@@ -3,14 +3,17 @@ id: S-0857
 type: story
 nature: improvement
 title: A rebase stops on a Go test file where two stories each appended a test at the same place, which flai cannot settle, so an acceptance sends the story back
-status: ready
+status: in-progress
 owner: alex
 created: 2026-11-27T22:55:28Z
-updated: 2026-11-28T23:31:14Z
+updated: 2026-11-28T23:31:20Z
 transitions:
   - to: ready
     at: 2026-11-28T21:47:22Z
     by: claude-concierge
+  - to: in-progress
+    at: 2026-11-28T23:31:20Z
+    by: agent-S-0857
 tags: []
 topics: [git, code]
 touches: [design/adrs, design/adrs/README.md, flai/internal/storygit/gomerge.go, flai/internal/storygit/gomerge_test.go, flai/internal/storygit/sync.go, flai/internal/storygit/sync_test.go, flai/internal/storygit/trial_test.go, flai/internal/issues/generated.go, flai/internal/issues/generated_test.go, flai/internal/serve/resolvejob.go, flai/internal/serve/resolvejob_test.go, design/system/workflow.md, docs/users/flai.md, design/issues/I-0409-a-rebase-stops-on-a-go-test-file-where-two-stories-each-appended-a-test-at-the.md, design/issues/summary.md]

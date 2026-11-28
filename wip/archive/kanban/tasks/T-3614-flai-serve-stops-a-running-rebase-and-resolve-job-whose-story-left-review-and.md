@@ -24,16 +24,16 @@ touches: [flai/internal/serve/verifyjob.go, flai/internal/serve/verifyjob_test.g
 after: [T-3520, T-3613]
 usage:
   source: log
-  seconds: 1012
+  seconds: 1014
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 50
-      output: 241
-      cache_read: 2788700
-      cache_write: 270666
-      cost: 1.1798
+      input: 36
+      output: 11602
+      cache_read: 3004710
+      cache_write: 91962
+      cost: 1.4053
 ---
 # T-3614 flai serve stops a running rebase and resolve job whose story left review and ends it stopped, outcome left review
 
