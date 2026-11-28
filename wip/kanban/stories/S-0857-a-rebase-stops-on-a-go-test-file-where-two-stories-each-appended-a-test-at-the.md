@@ -6,7 +6,7 @@ title: A rebase stops on a Go test file where two stories each appended a test a
 status: ready
 owner: alex
 created: 2026-11-27T22:55:28Z
-updated: 2026-11-28T23:09:13Z
+updated: 2026-11-28T23:31:14Z
 transitions:
   - to: ready
     at: 2026-11-28T21:47:22Z
@@ -44,10 +44,10 @@ cost_of_delay:
   at: 2026-11-27T23:58:38Z
 forecast:
   duration: 1h30m
-  delivery: 2026-11-29T01:28:00Z
-  basis: "Its own forecast of 1h30m; 2nd in the pull order with an in-progress limit of 3, behind S-0813, S-0822 and S-0815."
+  delivery: 2026-11-29T01:50:00Z
+  basis: "Its own forecast of 1h30m; 1st in the pull order with an in-progress limit of 3, behind S-0813 and S-0815."
   by: flai
-  at: 2026-11-28T23:09:13Z
+  at: 2026-11-28T23:31:14Z
 finalized:
   by: alex
   at: 2026-11-28T00:01:57Z
