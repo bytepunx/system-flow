@@ -16,6 +16,7 @@
 		forwardOf,
 		laneCounts,
 		laneOf,
+		laneRuns,
 		laneTitle,
 		longCounts,
 		needsReason,
@@ -731,6 +732,7 @@
 		{#each board.lanes as lane (lane.name)}
 			{@const state = lane.name}
 			{@const counts = laneCounts(held(state))}
+			{@const runs = laneRuns(lane)}
 			{@const open = laneCollapse.isOpen(state)}
 			<section
 				class="rounded border bg-surface px-2 pt-2 sm:max-h-dvh sm:min-h-40 sm:min-w-56 sm:flex-1 sm:overflow-y-auto {over ===
@@ -818,6 +820,17 @@
 						>
 							{shortCounts(counts)}
 						</span>
+						{#if runs}
+							<!-- what entering the state runs, from its runs: (S-0814) -->
+							<span
+								class="text-xs font-normal text-muted"
+								data-testid="lane-runs"
+								title={runs.long}
+								aria-label={runs.long}
+							>
+								{runs.short}
+							</span>
+						{/if}
 					</button>
 				</h2>
 				{#if lane.kind === 'waiting'}

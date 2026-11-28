@@ -1037,3 +1037,85 @@ describe('a board for a workflow with a state renamed and one added (S-0753)', (
 		expect(document.querySelector('[data-testid="lane-move-reason"]')).toBeNull();
 	});
 });
+
+// S-0814, criterion 3: a lane whose state has runs says what entering it runs, below its counts
+describe("a lane's runs below its title (S-0814)", () => {
+	let c: ReturnType<typeof mount> | undefined;
+	let flow: typeof baselineFlow;
+	beforeEach(() => {
+		resetForTests();
+		vi.stubGlobal('WebSocket', FakeWebSocket);
+		api.mockImplementation(async (url: string) => {
+			if (url === '/api/board') return answer({ ...board, ...flow });
+			if (url === '/api/publish') return answer({ plans: [], push_enabled: false });
+			return answer({ enabled: false });
+		});
+	});
+	afterEach(() => {
+		if (c) unmount(c);
+		c = undefined;
+		api.mockReset();
+		vi.unstubAllGlobals();
+		document.body.innerHTML = '';
+		localStorage.clear();
+		laneCollapse.setLanes(baselineFlow.lanes);
+		laneCollapse.open = new LaneCollapse(baselineFlow.lanes).open;
+	});
+	const open = async () => {
+		c = mount(BoardPage, { target: document.body });
+		await settle();
+	};
+	const runs = () =>
+		Object.fromEntries(
+			[...document.querySelectorAll<HTMLElement>('section[data-lane]')].map((l) => {
+				const r = l.querySelector<HTMLElement>('[data-testid="lane-runs"]');
+				return [l.dataset.lane, r && { short: r.textContent!.trim(), long: r.title }];
+			})
+		);
+
+	it("says in the baseline's review heading that it deploys and checks", async () => {
+		flow = baselineFlow;
+		await open();
+		expect(runs()).toEqual({
+			backlog: null,
+			ready: null,
+			'in-progress': null,
+			review: {
+				short: 'runs deploy, checks',
+				long: "A story entering review runs the cluster's deploy and checks."
+			},
+			done: null,
+			cancelled: null
+		});
+		const review = document.querySelector('[data-lane="review"]')!;
+		const r = review.querySelector<HTMLElement>('[data-testid="lane-runs"]')!;
+		expect(r.closest('h2 > button')).not.toBeNull();
+		expect(r.previousElementSibling?.getAttribute('data-testid')).toBe('lane-counts');
+		expect(r.getAttribute('aria-label')).toBe(r.title);
+	});
+
+	it('names the suites of an added lane, and nothing for a renamed one with no runs', async () => {
+		const testing = {
+			...testingFlow.lanes[3],
+			runs: { suites: { names: ['behavior', 'integration'] }, kluster: ['deploy', 'checks'] }
+		};
+		const review = { ...testingFlow.lanes[4], runs: { suites: { all: true } } };
+		flow = {
+			...testingFlow,
+			lanes: [...testingFlow.lanes.slice(0, 3), testing, review, ...testingFlow.lanes.slice(5)]
+		};
+		await open();
+		expect(runs()).toEqual({
+			backlog: null,
+			ready: null,
+			doing: null,
+			testing: {
+				short: 'runs behavior, integration · deploy, checks',
+				long: "A story entering testing runs the suites behavior and integration, and the cluster's deploy and checks."
+			},
+			review: { short: 'runs every suite', long: 'A story entering review runs every suite.' },
+			done: null,
+			cancelled: null
+		});
+	});
+});

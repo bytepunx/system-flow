@@ -53,6 +53,39 @@ export function laneTitle(lane: Lane): string {
 	return lane.title || lane.name;
 }
 
+/** A list read aloud: `a`, `a and b`, `a, b, and c`. */
+const spoken = (words: string[]) =>
+	words.length < 3 ? words.join(' and ') : `${words.slice(0, -1).join(', ')}, and ${words.at(-1)}`;
+
+/**
+ * What a story entering the lane's state runs (ADR-0312 §4, S-0814), short below the lane's title,
+ * `runs behavior, integration · deploy, checks`, and long on hover; none for a lane that runs
+ * nothing. Its suites come first, every suite for all, then the cluster's steps, each in flai's
+ * order.
+ */
+export function laneRuns(lane: Lane): { short: string; long: string } | null {
+	const names = lane.runs?.suites?.all ? null : (lane.runs?.suites?.names ?? []);
+	const steps = lane.runs?.kluster ?? [];
+	const short: string[] = [];
+	const long: string[] = [];
+	if (names === null) {
+		short.push('every suite');
+		long.push('every suite');
+	} else if (names.length) {
+		short.push(names.join(', '));
+		long.push(`the ${names.length === 1 ? 'suite' : 'suites'} ${spoken(names)}`);
+	}
+	if (steps.length) {
+		short.push(steps.join(', '));
+		long.push(`the cluster's ${spoken(steps)}`);
+	}
+	if (!short.length) return null;
+	return {
+		short: `runs ${short.join(' · ')}`,
+		long: `A story entering ${laneTitle(lane)} runs ${long.join(', and ')}.`
+	};
+}
+
 /** The board's lane of that name, if it has one. */
 export function laneOf(flow: Flow, name: string): Lane | undefined {
 	return flow.lanes.find((l) => l.name === name);

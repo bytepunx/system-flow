@@ -6,6 +6,7 @@ import {
 	hasLimit,
 	laneCounts,
 	laneEntries,
+	laneRuns,
 	longCounts,
 	movesTo,
 	needsReason,
@@ -194,5 +195,55 @@ describe('lanes of a workflow with a state renamed and one added', () => {
 		expect(operatorMove(flow, 'testing', 'review', 'story')).toBeDefined();
 		expect(operatorMove(flow, 'ready', 'testing', 'story')).toBeUndefined();
 		expect(operatorMove(flow, 'review', 'cancelled', 'story')).toBeUndefined();
+	});
+});
+
+// S-0814, criterion 3: what a story entering a lane's state runs, from the runs board.get gives
+describe("a lane's runs", () => {
+	it("says the baseline's review deploys and checks, and that no other lane runs anything", () => {
+		const runs = baselineFlow.lanes.map(laneRuns);
+		expect(runs[3]).toEqual({
+			short: 'runs deploy, checks',
+			long: "A story entering review runs the cluster's deploy and checks."
+		});
+		expect(runs.filter((r, i) => i !== 3)).toEqual([null, null, null, null, null]);
+	});
+
+	it('names the suites of an added lane in their order, then its cluster steps', () => {
+		// in-progress renamed doing, and testing added after it with suites and the cluster's steps
+		const testing = {
+			...testingFlow.lanes[3],
+			runs: { suites: { names: ['behavior', 'integration'] }, kluster: ['deploy', 'checks'] }
+		};
+		expect(laneRuns(testing)).toEqual({
+			short: 'runs behavior, integration · deploy, checks',
+			long: "A story entering testing runs the suites behavior and integration, and the cluster's deploy and checks."
+		});
+		const suites = (...names: string[]) => laneRuns({ ...testing, runs: { suites: { names } } });
+		expect(suites('static', 'behavior', 'e2e')).toEqual({
+			short: 'runs static, behavior, e2e',
+			long: 'A story entering testing runs the suites static, behavior, and e2e.'
+		});
+		expect(suites('static')?.long).toBe('A story entering testing runs the suite static.');
+		expect(laneRuns(testingFlow.lanes[2])).toBeNull();
+	});
+
+	it('says every suite for all, by the title the lane shows', () => {
+		const lane = {
+			name: 'integration',
+			title: 'Integration',
+			kind: 'active' as const,
+			runs: { suites: { all: true }, kluster: ['checks'] }
+		};
+		expect(laneRuns(lane)).toEqual({
+			short: 'runs every suite · checks',
+			long: "A story entering Integration runs every suite, and the cluster's checks."
+		});
+	});
+
+	it('runs nothing for runs with no suite and no step', () => {
+		const lane = testingFlow.lanes[3];
+		expect(laneRuns({ ...lane, runs: {} })).toBeNull();
+		expect(laneRuns({ ...lane, runs: { suites: { names: [] }, kluster: [] } })).toBeNull();
 	});
 });
