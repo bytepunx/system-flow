@@ -414,6 +414,9 @@ func verifyStatusOf(raw json.RawMessage) (string, *channel.Error) {
 // container records none, and the record moves on after a close-out. It is
 // left out while no evidence applies, and, with a warning, while the record
 // cannot be read.
+// Beside a report it answers the report's suites at the branch's head
+// (verifySuitesOf, S-0814), left out, with a warning, while the record
+// cannot be read.
 func verifyStatus(ctx context.Context, host Host, p channel.Project, raw json.RawMessage) (any, *channel.Error) {
 	id, e := verifyStatusOf(raw)
 	if e != nil {
@@ -451,6 +454,11 @@ func verifyStatus(ctx context.Context, host Host, p channel.Project, raw json.Ra
 		case ev.Applies:
 			rep.Kluster = &ev
 		}
-		return rep, nil
+		suites, err := verifySuitesOf(repo, rep, head)
+		if err != nil {
+			log.Warn(fmt.Sprintf("the review page shows no suites for %s: %v", rep.Story, err))
+			return rep, nil
+		}
+		return verifyStatusAnswer{Report: rep, verifySuites: suites}, nil
 	})
 }

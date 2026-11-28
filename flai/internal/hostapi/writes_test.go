@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"reflect"
 	"slices"
 	"strconv"
 	"strings"
@@ -3052,6 +3053,96 @@ func TestVerifyStatusSaysTheReportIsFromBeforeTheHeadMovedAndTheCloseOutRunning(
 	}
 	if len(rec.runs) != 0 {
 		t.Errorf("a read ran %d commands", len(rec.runs))
+	}
+}
+
+// S-0814: verify.status answers, beside the report's own fields, its tiers
+// by suite, the moves out of the story's state that need suites, and the
+// suites those need that have not passed at the branch's head, each left
+// out when empty, on a board that renames review and adds testing, read
+// from the project's workflow file. With no report it answers null as
+// before, and once the head moves every suite passed at another head.
+func TestVerifyStatusAnswersTheReportsSuitesAtTheHead(t *testing.T) {
+	repo := verifySuitesProject(t, verifySuitesFlow, "in-progress")
+	board := filepath.Join(repo.Root, filepath.FromSlash(workflow.Rel("design")))
+	if err := os.MkdirAll(filepath.Dir(board), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(board, []byte(verifySuitesFlow), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	p := channel.Project{Key: "harbour", Name: "Harbour", Root: repo.Root}
+	host := Host{Enabled: func(string, string) bool { return false }, Record: func(Entry) {}}
+	git := queueGit{"rev-parse --verify --quiet refs/heads/story/S-0001^{commit}": verifySuitesHead}
+	was := verifyGit
+	verifyGit = func(context.Context) execx.Runner { return git }
+	t.Cleanup(func() { verifyGit = was })
+	call := func() Written {
+		t.Helper()
+		res, e := writeMethods((&recorder{}).run, time.Now, host)["verify.status"](context.Background(), p, json.RawMessage(`{"id":"S-0001"}`))
+		if e != nil {
+			t.Fatalf("verify.status: %+v", e)
+		}
+		w, _ := res.(Written)
+		if len(w.Warnings) != 0 {
+			t.Errorf("verify.status warned %q", w.Warnings)
+		}
+		return w
+	}
+	type answered struct {
+		Story      string                `json:"story"`
+		Commit     string                `json:"commit"`
+		Passed     bool                  `json:"passed"`
+		Steps      []verify.Step         `json:"steps"`
+		Moved      bool                  `json:"moved"`
+		SuiteTiers []verifySuiteTiers    `json:"suite_tiers"`
+		Next       []verifyMoveSuites    `json:"next"`
+		Unpassed   []verifySuiteUnpassed `json:"unpassed"`
+	}
+	decoded := func(w Written) answered {
+		t.Helper()
+		var a answered
+		if err := json.Unmarshal(w.Data, &a); err != nil {
+			t.Fatalf("answer %s: %v", w.Data, err)
+		}
+		return a
+	}
+
+	if w := call(); string(w.Data) != "null" {
+		t.Errorf("no report: %s, want null", w.Data)
+	}
+
+	rep := verifySuitesReport(verifySuitesHead, t0, []string{"gofmt", "vet", "go-test"})
+	if err := verify.SaveReport(repo, rep); err != nil {
+		t.Fatal(err)
+	}
+	verifySuitesKeep(t, repo, rep)
+	w := call()
+	a := decoded(w)
+	if a.Story != "S-0001" || a.Commit != verifySuitesHead || !a.Passed || len(a.Steps) != 4 || a.Moved {
+		t.Errorf("the report's own fields: %s", w.Data)
+	}
+	for _, want := range []string{
+		`"suite_tiers":[{"name":"static","tiers":["gofmt","vet"],"passed":true,"at":"` + verifySuitesHead + `"},{"name":"behavior","tiers":["go-test"],"passed":true,"at":"` + verifySuitesHead + `"}]`,
+		`"next":[{"to":"testing","severity":"warn","suites":["static","behavior"]}]`,
+	} {
+		if !strings.Contains(string(w.Data), want) {
+			t.Errorf("the answer %s lacks %s", w.Data, want)
+		}
+	}
+	if strings.Contains(string(w.Data), `"unpassed"`) {
+		t.Errorf("every suite passed at the head, yet the answer names some unpassed: %s", w.Data)
+	}
+
+	const moved = "feed000000000000000000000000000000000000"
+	git["rev-parse --verify --quiet refs/heads/story/S-0001^{commit}"] = moved
+	a = decoded(call())
+	want := []verifySuiteUnpassed{
+		{Name: "static", Why: verifySuitePassedElsewhere, At: verifySuitesHead},
+		{Name: "behavior", Why: verifySuitePassedElsewhere, At: verifySuitesHead},
+	}
+	if !a.Moved || !reflect.DeepEqual(a.Unpassed, want) {
+		t.Errorf("the head moved: moved %v, unpassed %+v, want %+v", a.Moved, a.Unpassed, want)
 	}
 }
 
