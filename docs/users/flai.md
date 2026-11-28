@@ -2456,6 +2456,20 @@ A project names the suites a move needs on the transition: `verify: [static, beh
 
 ### Tiers left to the merge queue
 
+A tier's `queue` and `when` are retired ([ADR-0323](../../design/adrs/0323-a-tier-s-queue-and-when-are-read-as-the-workflow-file-s-suites-a-suite-all-of.md)). To leave a suite to the merge queue's batch, leave it out of the `verify` on the move to review in `design/workflows/board.md`, and keep it in `verify_at.batch`. Here the close-out runs `static` and `behavior` and leaves `e2e` to the batch, which runs every suite:
+
+```yaml
+  - from: in-progress
+    to: review
+    rules: [has-task, no-open-question, clean-worktree, {rule: criteria-ticked, severity: warn}, kluster-verified]
+    verify: {suites: [static, behavior], severity: warn}
+verify_at: {batch: all, ci: all}
+```
+
+A suite is the unit: to leave one tier to the batch, give it a suite of its own. A tier that gave `when` keeps its suite in `verify`, so it runs in every close-out its paths select. `flai check` advises each tier that still sets either key with `manifest.tests-retired`, which `--strict` passes over, and gives the lines to write. `flai upgrade`, when it adds the template's workflow file to a project that has none, writes them for you and says so in its plan. Then remove the keys from `system-flow.yaml`.
+
+flai honours the keys only while the workflow file gives none of `verify`, `runs`, and `verify_at`, or there is no file. Once it gives any, flai reads every tier as giving neither: no tier is left `queued`, and the acceptance's `queue_tiers` never blocks. While they are honoured, they work as the rest of this section says.
+
 While the merge queue can batch for the project, `flai verify` leaves each selected tier that the manifest marks `queue: true` to the queue's batch, which runs it ([ADR-0174](../../design/adrs/0174-while-the-merge-queue-can-batch-flai-verify-and-the-close-out-leave-the-test.md), [settings](../operators/settings.md#project-manifest)). The queue can batch when all of these hold:
 
 - the `merge-queue` host action is on for the project, in the configuration the running flai reads;
@@ -2466,7 +2480,7 @@ The batch runs such a tier only when its suite is one the workflow file's `verif
 
 A `queue` tier may carry `when`, path patterns like its `paths` ([Project manifest](../../design/system/project-manifest.md)). `flai verify` runs such a tier all the same when one of its patterns matches one of the story's touches, or its open tasks' touches, or a path the branch changed ([ADR-0233](../../design/adrs/0233-while-the-merge-queue-can-batch-the-close-out-runs-a-queue-tier-whose-when.md)). Its line says why, `ran here, its when <pattern> matches <touch or path>`, and `--json` gives that as the step's `ran_for`. The batch runs the tier again, on the merge of the batch. A tier with no `when` is left to the batch.
 
-In this repository `integration` and `smoke` are marked, both with `when: ["flai/**", "template/**"]`. A story that touches or changes `flai/` or `template/` runs both in its close-out, and `integration` covers `go-test`:
+Say a project marks `integration` and `smoke`, both with `when: ["flai/**", "template/**"]`. A story that touches or changes `flai/` or `template/` runs both in its close-out, and `integration` covers `go-test`:
 
 ```text
 skipped tier go-test: covered by integration
@@ -2484,7 +2498,7 @@ queued tier smoke: left to the merge queue
 verify: S-0037 passed every step, smoke left to the merge queue
 ```
 
-`--all` leaves no tier to the queue: every tier the branch selects runs. Whether a run leaves tiers to the queue does not change its fingerprint, so `--all` after a close-out at the same patch reuses each tier the close-out passed, a `queue` tier its `when` ran included, and runs only those it left `queued`, here `smoke` ([ADR-0221](../../design/adrs/0221-while-the-merge-queue-can-batch-a-hand-acceptance-is-refused-until-the-queue.md)). Reuse stops at the first `queued` tier in the order `tests` lists them, so a `queue` tier listed before others runs those again too. While the queue batches and is not held, your acceptance enqueues the story, and its batch runs them; an acceptance that lands the story by hand waits for such a run ([Accepting by hand while the queue batches](#accepting-by-hand-while-the-queue-batches)). The close-out runs `flai verify` without `--all`, so it leaves the same tiers. This repository's `scripts/flai.sh` reads `.flai-cache/config.json`, so a run through it leaves tiers to the queue only when that configuration turns the action on. `flai test --all` ignores the key and runs every tier.
+`--all` leaves no tier to the queue: every tier the branch selects runs. Whether a run leaves tiers to the queue does not change its fingerprint, so `--all` after a close-out at the same patch reuses each tier the close-out passed, a `queue` tier its `when` ran included, and runs only those it left `queued`, here `smoke` ([ADR-0221](../../design/adrs/0221-while-the-merge-queue-can-batch-a-hand-acceptance-is-refused-until-the-queue.md)). Reuse stops at the first `queued` tier in the order `tests` lists them, so a `queue` tier listed before others runs those again too. While the queue batches and is not held, your acceptance enqueues the story, and its batch runs them; an acceptance that lands the story by hand waits for such a run ([Accepting by hand while the queue batches](#accepting-by-hand-while-the-queue-batches)). The close-out runs `flai verify` without `--all`, so it leaves the same tiers. `flai test --all` ignores the key and runs every tier.
 
 ### Resuming across a clean rebase
 
@@ -3927,7 +3941,7 @@ Four ways land a story by hand while the queue batches:
 
 A landing by hand takes the story out of the queue and drops the batch that holds it. `--dry-run` previews a landing by hand.
 
-An acceptance by hand runs no test tier. While the queue can batch, the close-out leaves to the batch each `queue` tier whose `when` does not match the story, so a story you land by hand may not have run them. Your acceptance by hand therefore waits for them ([ADR-0221](../../design/adrs/0221-while-the-merge-queue-can-batch-a-hand-acceptance-is-refused-until-the-queue.md)). This holds for every landing by hand but the orchestrator's and the queue's: `flai accept`, `flai move S-nnnn done`, and, while the queue is held, the board and the dashboard. It is refused, before anything is merged, until the story's last `flai verify` passed at its branch's head and ran every tier marked `queue` that it selects, none left `queued` and none failed.
+An acceptance by hand runs no test tier. While a tier's `queue` is honoured, the workflow file naming no suites ([Tiers left to the merge queue](#tiers-left-to-the-merge-queue)), and the queue can batch, the close-out leaves to the batch each `queue` tier whose `when` does not match the story, so a story you land by hand may not have run them. Your acceptance by hand therefore waits for them ([ADR-0221](../../design/adrs/0221-while-the-merge-queue-can-batch-a-hand-acceptance-is-refused-until-the-queue.md)). This holds for every landing by hand but the orchestrator's and the queue's: `flai accept`, `flai move S-nnnn done`, and, while the queue is held, the board and the dashboard. It is refused, before anything is merged, until the story's last `flai verify` passed at its branch's head and ran every tier marked `queue` that it selects, none left `queued` and none failed.
 
 The refusal is the blocker `queue_tiers`. It names the tiers and three ways out:
 
@@ -3985,7 +3999,7 @@ It builds them into one batch in its own worktree, `.flai-cache/worktrees/merge-
 | `left_out` | Any outside `claims.shared` that a story ahead of it in the batch changed | The story stays enqueued, and is not taken again until main or its branch moves. flai messages it from each such story ahead, in the two stories' conversation, about those paths, as a conflict found at sync is told ([Messages between stories](#messages-between-stories)). The two agents agree who changes what. |
 | `sent_back` | Any outside `claims.shared` that no story ahead changed | The conflict is with main itself. flai moves the story back to in-progress, with the paths as the reason, and takes it out of the queue. Its agent syncs it and moves it to review again. |
 
-`flai serve` then verifies the batch once, with the tiers `flai verify` selects for the paths the batch changes against main ([Verify a story before review](#verify-a-story-before-review)), of them those of the suites the workflow file's `verify_at.batch` lists ([ADR-0312](../../design/adrs/0312-a-tier-belongs-to-a-suite-and-the-workflow-file-names-the-suites-a-transition.md) §6). Under `all` it runs every one, those marked `queue` included, which a story's own `flai verify` leaves to the batch while the queue can batch ([Tiers left to the merge queue](#tiers-left-to-the-merge-queue)). A `queue` tier a story's close-out ran because its `when` matched runs here again, on the merge of the batch. So no story the queue lands lands without the `queue` tiers of the batch's suites.
+`flai serve` then verifies the batch once, with the tiers `flai verify` selects for the paths the batch changes against main ([Verify a story before review](#verify-a-story-before-review)), of them those of the suites the workflow file's `verify_at.batch` lists ([ADR-0312](../../design/adrs/0312-a-tier-belongs-to-a-suite-and-the-workflow-file-names-the-suites-a-transition.md) §6). Under `all` it runs every one, those marked `queue` included, which a story's own `flai verify` leaves to the batch while the keys are honoured and the queue can batch ([Tiers left to the merge queue](#tiers-left-to-the-merge-queue)). A `queue` tier a story's close-out ran because its `when` matched runs here again, on the merge of the batch. So no story the queue lands lands without the `queue` tiers of the batch's suites.
 
 The suites come from the main checkout's workflow file, `design/workflows/board.md`, read when the batch is built, not from the batch's, so a story cannot change what its own batch runs. A project with no file, or a file that gives none of `verify`, `runs`, and `verify_at`, runs every suite at the batch, as before. A file that gives one of those keys but no `verify_at.batch` names no suite for the batch: the batch runs no tier, and passes ([Suites a step needs and runs](../../design/system/workflow.md#suites-a-step-needs-and-runs-adr-0312)). The batch records its suites in the queue's state, and each bisection step runs those, whatever the file says by then. `flai queue` names them on the batch's line. Each tier runs with `MERGE_QUEUE_STORIES` set to the batch's stories, comma-separated in batch order, and with no `CLOSE_OUT_STORY`: `scripts/check.sh`, `scripts/lint-md.sh`, and the integration checks scope to those stories as a close-out's scope to its story, and record no issue, so a finding on main outside every one of them fails no batch (S-0464, [ADR-0183](../../design/adrs/0183-the-merge-queue-s-batch-and-each-bisection-step-run-their-tiers-with-merge.md)). Each bisection step runs with the stories it verifies. The batch's step moves through `building`, `rebasing S-nnnn`, `verifying`, `verifying <tier>`, and ends `verified` or `failed`. A story's own `flai verify` result is not changed.
 

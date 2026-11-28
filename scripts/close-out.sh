@@ -45,14 +45,19 @@
 # integration read to scope themselves, ADR-0085). --record-issues records the
 # check's findings outside the story in design/issues, which the commit step
 # commits (S-0249).
-# While the merge queue can batch for the project (the merge-queue host action
-# on for it in the configuration flai reads, which scripts/flai.sh sets to
-# .flai-cache/config.json, accept_reviews on, acceptance local), flai verify
-# leaves the tiers marked queue: true, here integration and smoke, to the
-# queue's batch, which runs them, and lists each as queued (ADR-0174). Turn
-# the host action on in that configuration with scripts/flai.sh serve enable
-# merge-queue: flai serve's own configuration does not count here. While it is
-# off, flai verify runs them and says why on a line before its last (S-0466).
+# The tiers left to the merge queue's batch are those of the suites the
+# workflow file's verify on the move to review leaves out; the batch runs the
+# suites its verify_at.batch names. This repository's file leaves none out
+# (ADR-0323). A tier's queue and when are retired: flai verify honours them
+# only while the workflow file names no suites. Then, while the merge queue can
+# batch for the project (the merge-queue host action on for it in the
+# configuration flai reads, which scripts/flai.sh sets to
+# .flai-cache/config.json, accept_reviews on, acceptance local), it leaves the
+# tiers marked queue: true to the batch and lists each as queued (ADR-0174);
+# while it is off, flai verify runs them and says why on a line before its
+# last (S-0466). Turn the host action on in that configuration with
+# scripts/flai.sh serve enable merge-queue: flai serve's own configuration
+# does not count here.
 set -eu
 . "$(dirname "$0")/env.sh"
 cd "$ROOT"

@@ -1019,13 +1019,15 @@ func TestRepositoryManifestRunsChangedGoPackagesShortAndIntegrationWhole(t *test
 }
 
 // I-0270: a story that changes only template/ runs this repository's
-// integration and smoke tiers in its close-out, as their when says and
-// code-quality.md and tooling.md say, and the merge queue's batch, which picks
+// integration and smoke tiers in its close-out, as code-quality.md and
+// tooling.md say, and the merge queue's batch, which picks
 // tiers by paths alone, runs them too. Their when named template/**, but
 // SelectStoryLeavingQueue applies when only to the tiers paths already chose,
 // and neither tier's paths selected template/, so S-0558's template-only
-// close-out ran neither. Not gated under -short, so that make test catches a
-// manifest that opens the gap again.
+// close-out ran neither. Since S-0813 the tiers give no queue or when, and
+// the workflow file's move to review verifies every suite (ADR-0323), so the
+// close-out runs both because their paths choose them. Not gated under
+// -short, so that make test catches a manifest that opens the gap again.
 func TestRepositoryManifestRunsIntegrationAndSmokeForATemplateOnlyChange(t *testing.T) {
 	root := filepath.Join("..", "..", "..")
 	if _, err := os.Stat(filepath.Join(root, "system-flow.yaml")); err != nil {
@@ -1046,16 +1048,16 @@ func TestRepositoryManifestRunsIntegrationAndSmokeForATemplateOnlyChange(t *test
 		batch[s.Tier.Name] = true
 	}
 	run, queued := SelectStoryLeavingQueue(fsys, tiers, paths, paths, nil)
-	ranFor := map[string]string{}
+	ran := map[string]bool{}
 	for _, s := range run {
-		ranFor[s.Tier.Name] = s.RanFor
+		ran[s.Tier.Name] = true
 	}
 	for _, name := range []string{"integration", "smoke"} {
 		if !batch[name] {
 			t.Errorf("%s: the batch's selection leaves out %s", changed, name)
 		}
-		if want := "its when template/** matches " + changed; ranFor[name] != want {
-			t.Errorf("%s: the close-out runs %s for %q, want %q", changed, name, ranFor[name], want)
+		if !ran[name] {
+			t.Errorf("%s: the close-out does not run %s", changed, name)
 		}
 	}
 	for _, s := range queued {

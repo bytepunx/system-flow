@@ -41,10 +41,13 @@
 # --record-issues records the check's findings outside the story in
 # design/issues, which the commit step commits. Add this project's other
 # checks as tiers in system-flow.yaml's tests, not as steps here.
-# While the merge queue can batch for the project (the merge-queue host action
-# on for it, accept_reviews on, acceptance local), flai verify leaves the tiers
-# marked queue: true to the queue's batch, which runs them, and lists each as
-# queued.
+# The tiers left to the merge queue's batch are those of the suites the
+# workflow file's verify on the move to review leaves out; the batch runs the
+# suites its verify_at.batch names. A tier's queue and when are retired: flai
+# verify honours them only while the workflow file names no suites. Then,
+# while the merge queue can batch for the project (the merge-queue host action
+# on for it, accept_reviews on, acceptance local), it leaves the tiers marked
+# queue: true to the batch and lists each as queued.
 set -eu
 cd "$(dirname "$0")/.."
 
