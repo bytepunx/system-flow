@@ -3,14 +3,17 @@ id: S-0851
 type: story
 nature: improvement
 title: flai serve still reads three state questions by the baseline workflow directly, not through a wrapper, so a project's own workflow file will not reach them
-status: ready
+status: in-progress
 owner: alex
 created: 2026-11-27T22:34:11Z
-updated: 2026-11-28T22:09:31Z
+updated: 2026-11-28T22:09:47Z
 transitions:
   - to: ready
     at: 2026-11-28T21:47:36Z
     by: claude-concierge
+  - to: in-progress
+    at: 2026-11-28T22:09:47Z
+    by: agent-S-0851
 tags: [cli]
 topics: [workflow]
 touches: [flai/internal/serve/curate_schedule.go, flai/internal/serve/curate_schedule_test.go, flai/internal/serve/orchestrate_reasons_test.go, flai/internal/serve/components.go, flai/internal/serve/components_test.go, design/system/component-library.md, design/issues/I-0406-flai-serve-still-reads-three-state-questions-by-the-baseline-workflow-directly.md, design/issues/I-0402-flai-serve-stops-the-dev-server-of-a-story-in-a-state-a-project-s-workflow-adds.md, design/issues/summary.md]

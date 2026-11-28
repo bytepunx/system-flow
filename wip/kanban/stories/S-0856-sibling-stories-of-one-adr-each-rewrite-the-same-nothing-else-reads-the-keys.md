@@ -3,14 +3,17 @@ id: S-0856
 type: story
 nature: improvement
 title: Sibling stories of one ADR each rewrite the same 'nothing else reads the keys yet' sentence in a hub design doc and runbook, so each acceptance stops the next on a rebase conflict
-status: ready
+status: in-progress
 owner: alex
 created: 2026-11-27T22:55:28Z
-updated: 2026-11-28T22:09:31Z
+updated: 2026-11-28T22:09:47Z
 transitions:
   - to: ready
     at: 2026-11-28T21:47:21Z
     by: claude-concierge
+  - to: in-progress
+    at: 2026-11-28T22:09:47Z
+    by: agent-S-0856
 tags: []
 topics: [documentation, check]
 touches: [design/system/workflow.md, docs/operators/runbooks/change-the-board.md, design/conventions/documentation.md, design/conventions/strategic-agents.md, design/system/documentation-standard.md, design/system/agent-context.md, flai/internal/check/check_docs.go, flai/internal/check/docs_stories.go, flai/internal/check/docs_stories_test.go, design/system/flai-cli.md, docs/users/flai.md, design/adrs, design/adrs/README.md, design/issues/I-0414-sibling-stories-of-one-adr-each-rewrite-the-same-nothing-else-reads-the-keys.md, design/issues/summary.md, flai/internal/check/scope.go, flai/internal/check/scope_test.go]
