@@ -6,7 +6,7 @@ title: Sibling stories of one ADR each rewrite the same 'nothing else reads the 
 status: ready
 owner: alex
 created: 2026-11-27T22:55:28Z
-updated: 2026-11-28T21:47:23Z
+updated: 2026-11-28T21:48:18Z
 transitions:
   - to: ready
     at: 2026-11-28T21:47:21Z
@@ -71,10 +71,10 @@ cost_of_delay:
   at: 2026-11-27T23:57:39Z
 forecast:
   duration: 1h30m
-  delivery: 2026-11-29T02:06:00Z
-  basis: "Its own forecast of 1h30m; 5th in the pull order with an in-progress limit of 3, behind S-0813, S-0853, S-0854, S-0845 and S-0855."
+  delivery: 2026-11-29T00:07:00Z
+  basis: "Its own forecast of 1h30m; 2nd in the pull order with an in-progress limit of 3, behind S-0813 and S-0851."
   by: flai
-  at: 2026-11-28T21:47:23Z
+  at: 2026-11-28T21:48:18Z
 finalized:
   by: alex
   at: 2026-11-28T00:01:56Z

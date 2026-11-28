@@ -6,7 +6,7 @@ title: The acceptance's lint fix refuses every acceptance while the curator's un
 status: ready
 owner: alex
 created: 2026-11-27T22:55:25Z
-updated: 2026-11-28T21:46:55Z
+updated: 2026-11-28T21:48:18Z
 transitions:
   - to: ready
     at: 2026-11-28T00:02:04Z
@@ -69,10 +69,10 @@ cost_of_delay:
   at: 2026-11-27T23:58:18Z
 forecast:
   duration: 2h
-  delivery: 2026-11-29T00:52:00Z
-  basis: "Its own forecast of 2h; 3rd in the pull order with an in-progress limit of 3, behind S-0813, S-0822 and S-0848."
+  delivery: 2026-11-29T02:23:00Z
+  basis: "Its own forecast of 2h; 6th in the pull order with an in-progress limit of 3, behind S-0813, S-0851, S-0856, S-0822, S-0857 and S-0848."
   by: flai
-  at: 2026-11-28T21:46:55Z
+  at: 2026-11-28T21:48:18Z
 finalized:
   by: alex
   at: 2026-11-28T00:01:53Z

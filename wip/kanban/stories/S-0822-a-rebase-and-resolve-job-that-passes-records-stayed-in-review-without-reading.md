@@ -6,7 +6,7 @@ title: A rebase and resolve job that passes records stayed in review without rea
 status: ready
 owner: alex
 created: 2026-11-17T07:13:18Z
-updated: 2026-11-28T21:47:23Z
+updated: 2026-11-28T21:48:18Z
 transitions:
   - to: ready
     at: 2026-11-28T00:01:12Z
@@ -65,10 +65,10 @@ cost_of_delay:
   at: 2026-11-17T08:23:00Z
 forecast:
   duration: 1h30m
-  delivery: 2026-11-29T03:09:00Z
-  basis: "Its own forecast of 1h30m; 7th in the pull order with an in-progress limit of 3, behind S-0813, S-0853, S-0854, S-0845, S-0855, S-0856 and S-0824."
+  delivery: 2026-11-28T23:40:00Z
+  basis: "Its own forecast of 1h30m; 3rd in the pull order with an in-progress limit of 3, behind S-0813, S-0851 and S-0856."
   by: flai
-  at: 2026-11-28T21:47:23Z
+  at: 2026-11-28T21:48:18Z
 finalized:
   by: orchestrator
   at: 2026-11-28T00:00:01Z

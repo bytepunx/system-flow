@@ -6,7 +6,7 @@ title: A story in review whose close-out fails after main moved waits for the op
 status: ready
 owner: alex
 created: 2026-11-17T08:32:56Z
-updated: 2026-11-28T21:47:23Z
+updated: 2026-11-28T21:48:18Z
 transitions:
   - to: ready
     at: 2026-11-18T09:20:05Z
@@ -82,10 +82,10 @@ cost_of_delay:
   at: 2026-11-17T12:34:56Z
 forecast:
   duration: 3h
-  delivery: 2026-11-29T02:25:00Z
-  basis: "Its own forecast of 3h; 3rd in the pull order with an in-progress limit of 3, behind S-0813, S-0853 and S-0854."
+  delivery: 2026-11-29T05:56:00Z
+  basis: "Its own forecast of 3h; 9th in the pull order with an in-progress limit of 3, behind S-0813, S-0851, S-0856, S-0822, S-0857, S-0848, S-0853, S-0854 and S-0824."
   by: flai
-  at: 2026-11-28T21:47:23Z
+  at: 2026-11-28T21:48:18Z
 finalized:
   by: orchestrator
   at: 2026-11-17T12:38:55Z

@@ -6,7 +6,7 @@ title: flai serve still reads three state questions by the baseline workflow dir
 status: ready
 owner: alex
 created: 2026-11-27T22:34:11Z
-updated: 2026-11-28T21:47:36Z
+updated: 2026-11-28T21:48:18Z
 transitions:
   - to: ready
     at: 2026-11-28T21:47:36Z
@@ -54,10 +54,10 @@ cost_of_delay:
   at: 2026-11-28T00:03:14Z
 forecast:
   duration: 1h
-  delivery: 2026-11-29T06:19:00Z
-  basis: "Its own forecast of 1h; 13th in the pull order with an in-progress limit of 3, behind S-0813, S-0853, S-0854, S-0845, S-0855, S-0856, S-0824, S-0822, S-0857, S-0848, S-0241, S-0815 and S-0849."
+  delivery: 2026-11-28T23:05:00Z
+  basis: "Its own forecast of 1h; 1st in the pull order with an in-progress limit of 3, behind S-0813."
   by: flai
-  at: 2026-11-28T21:47:23Z
+  at: 2026-11-28T21:48:18Z
 finalized:
   by: alex
   at: 2026-11-28T21:47:30Z
