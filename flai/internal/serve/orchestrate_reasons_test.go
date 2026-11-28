@@ -779,7 +779,23 @@ func TestTheCuratorsAcceptancesReadTheAcceptedKind(t *testing.T) {
 	if got := acceptedIn(*kindsWorkflow(t), nil, changes); !slices.Equal(got, []string{"S-0003"}) {
 		t.Errorf("acceptedIn = %v, want S-0003 alone", got)
 	}
-	if o := acceptance(); o.Event != eventAccepted || o.To != workitem.Done {
+	if o := acceptance(workflow.Baseline()); o.Event != eventAccepted || o.To != workitem.Done {
 		t.Errorf("an acceptance is %+v, want accepted into the baseline's done", o)
+	}
+}
+
+// S-0851: the curator's acceptance goes into the state the project's own
+// workflow accepts a story in, not the baseline's done (I-0406).
+func TestTheCuratorsAcceptanceIsIntoTheWorkflowsAcceptedState(t *testing.T) {
+	shipped, p := workflow.Parse("design/workflows/board.md", strings.ReplaceAll(kindsFlow, "done", "shipped"))
+	if p != nil {
+		t.Fatalf("the test's workflow does not parse: %s", p)
+	}
+	if o := acceptance(shipped); o.Event != eventAccepted || o.To != "shipped" {
+		t.Errorf("an acceptance is %+v, want accepted into the workflow's shipped", o)
+	}
+	changes := []workitem.Change{{ID: "S-0004", Type: workitem.Story, Kind: workitem.Moved, To: "shipped"}}
+	if got := acceptedIn(shipped, nil, changes); !slices.Equal(got, []string{"S-0004"}) {
+		t.Errorf("acceptedIn = %v, want S-0004", got)
 	}
 }

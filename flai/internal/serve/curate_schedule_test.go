@@ -13,6 +13,7 @@ import (
 
 	"github.com/bytepunx/system-flow/flai/internal/harness"
 	"github.com/bytepunx/system-flow/flai/internal/hostapi"
+	"github.com/bytepunx/system-flow/flai/internal/workflow"
 	"github.com/bytepunx/system-flow/flai/internal/workitem"
 )
 
@@ -275,8 +276,8 @@ func TestAcceptedKeepsEachStoryOnceInIDOrder(t *testing.T) {
 		{ID: "E-0001", Type: workitem.Epic, Kind: workitem.Moved, To: workitem.Done},
 		{ID: "S-0009", Type: workitem.Story, Kind: workitem.Moved, To: workitem.Done},
 	}
-	if got := accepted([]string{"S-0009"}, changes); !slices.Equal(got, []string{"S-0002", "S-0009", "S-10000"}) {
-		t.Errorf("accepted = %v", got)
+	if got := acceptedIn(workflow.Baseline(), []string{"S-0009"}, changes); !slices.Equal(got, []string{"S-0002", "S-0009", "S-10000"}) {
+		t.Errorf("acceptedIn = %v", got)
 	}
 }
 

@@ -148,7 +148,7 @@ func (s *curateScheduler) look(ctx context.Context) {
 		s.pending, s.heldDue = nil, ""
 		return
 	}
-	if servedPlainly(curator.Trigger, acceptance()) {
+	if servedPlainly(curator.Trigger, acceptance(repo.Flow())) {
 		s.pending = acceptedIn(repo.Flow(), s.pending, changes)
 	}
 	due := s.heldDue
@@ -251,19 +251,13 @@ func retryTrigger(trigger string, pending []string) string {
 }
 
 // acceptance is a story's acceptance as package roles matches a trigger
-// against it: the event accepted, into the state the baseline's acceptance
-// closes a story in, since roles' conditions name the baseline's states
-// until S-0748. The curator serves only an entry with no condition, which
-// To does not change.
-func acceptance() roles.Occurrence {
-	t, _ := baselineFlow.WithEffect(workflow.TypeStory, workflow.EffectAccept)
+// against it: the event accepted, into the state wf's acceptance closes a
+// story in, the project's own workflow's, so that a condition naming the
+// state a move goes to (ADR-0304) reads the project's state. The curator
+// serves only an entry with no condition, which To does not change.
+func acceptance(wf workflow.Workflow) roles.Occurrence {
+	t, _ := wf.WithEffect(workflow.TypeStory, workflow.EffectAccept)
 	return roles.Occurrence{Event: eventAccepted, To: t.To}
-}
-
-// accepted is acceptedIn with the baseline workflow, for kluster.go, whose
-// kind reads are S-0743's.
-func accepted(pending []string, changes []workitem.Change) []string {
-	return acceptedIn(baselineFlow, pending, changes)
 }
 
 // acceptedIn is pending with the stories changes move into a state of wf's
