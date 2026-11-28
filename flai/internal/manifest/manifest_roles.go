@@ -43,6 +43,11 @@ type Permissions struct {
 	ConfirmAfter string `yaml:"confirm_after,omitempty" json:"confirm_after,omitempty"`
 	// AcceptReviews lets it accept a story in review.
 	AcceptReviews bool `yaml:"accept_reviews,omitempty" json:"accept_reviews,omitempty"`
+	// KeepRemovals lets it keep a recorded removal of main's lines that the
+	// story's narrative names under Decisions, as the operator's
+	// --keep-removal does, only beside AcceptReviews (ADR-0322). No role a
+	// role file defines reads it.
+	KeepRemovals bool `yaml:"keep_removals,omitempty" json:"keep_removals,omitempty"`
 	// Publish lets it release and push accepted work.
 	Publish bool `yaml:"publish,omitempty" json:"publish,omitempty"`
 	// EditSubprojects lets it add, change, and remove the manifest's
@@ -65,13 +70,14 @@ const (
 	PermitAnswerThreads      = "answer_threads"
 	PermitConfirmAfter       = "confirm_after"
 	PermitAcceptReviews      = "accept_reviews"
+	PermitKeepRemovals       = "keep_removals"
 	PermitPublish            = "publish"
 	PermitEditSubprojects    = "edit_subprojects"
 )
 
 // PermissionNames are the keys of orchestration.permissions, in the order
 // they are listed to the operator.
-var PermissionNames = []string{PermitPlanBacklogEpics, PermitPlanBacklogStories, PermitSetCostOfDelay, PermitFinalizeDrafts, PermitPromoteToReady, PermitOrderReady, PermitAnswerThreads, PermitConfirmAfter, PermitAcceptReviews, PermitPublish, PermitEditSubprojects}
+var PermissionNames = []string{PermitPlanBacklogEpics, PermitPlanBacklogStories, PermitSetCostOfDelay, PermitFinalizeDrafts, PermitPromoteToReady, PermitOrderReady, PermitAnswerThreads, PermitConfirmAfter, PermitAcceptReviews, PermitKeepRemovals, PermitPublish, PermitEditSubprojects}
 
 // The values of orchestration.permissions.answer_threads.
 const (
@@ -160,6 +166,8 @@ func (p Permissions) Allows(name string) bool {
 		return err == nil && d > 0
 	case PermitAcceptReviews:
 		return p.AcceptReviews
+	case PermitKeepRemovals:
+		return p.KeepRemovals
 	case PermitPublish:
 		return p.Publish
 	case PermitEditSubprojects:
