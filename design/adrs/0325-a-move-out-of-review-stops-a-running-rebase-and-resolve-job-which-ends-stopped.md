@@ -6,6 +6,7 @@ date: 2026-11-28
 supersedes: []
 superseded_by: []
 refines: [ADR-0313]
+topics: [flai, cli, dashboard]
 ---
 
 # ADR-0325 A move out of review stops a running rebase and resolve job, which ends stopped with the outcome left review, and a job that ends with its story out of review records left review
