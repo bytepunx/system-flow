@@ -1025,6 +1025,42 @@ func TestTheVerifySuitesGateHoldsASuiteTheAcceptanceNeedsThatDidNotRun(t *testin
 	}
 }
 
+// ADR-0323 §2: once the story's workflow file names suites, queue no longer
+// decides anything, so a hand acceptance while the queue batches lists no
+// queue_tiers, even for a report that left integration to the queue.
+func TestQueueTiersHoldNothingOnceTheWorkflowFileNamesSuites(t *testing.T) {
+	at := time.Date(2026, 11, 28, 2, 0, 0, 0, time.UTC)
+	log := slog.New(slog.NewTextHandler(io.Discard, nil))
+	repo, s := forgeRepo(t, "local", at)
+	git := withGit{gitAnswers{
+		"rev-parse --is-inside-work-tree":                        "true",
+		"rev-parse --verify --quiet refs/heads/story/" + s.ID:    forgeHead,
+		"rev-parse --verify --quiet story/" + s.ID + "^{commit}": forgeHead,
+	}}
+	saveQueuedReport(t, repo, s.ID, forgeHead, verify.Queued)
+	file := filepath.Join(repo.Root, filepath.FromSlash(workflow.Rel("design")))
+	if err := os.MkdirAll(filepath.Dir(file), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	base, err := os.ReadFile(filepath.Join("..", "workflow", "baseline", "board.md"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(file, base, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if verify.QueueKeysHonoured(repo.Root) {
+		t.Fatal("a workflow file that names suites must not honour queue")
+	}
+	res, err := AcceptWith(git, repo, s, "alex", at, log, AcceptOptions{QueueBatches: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if res.QueueTiersBlocker != nil || res.QueueTiers != nil || res.QueueTiersWhy != "" {
+		t.Errorf("queue_tiers must hold nothing once the file names suites: %+v %q %q", res.QueueTiersBlocker, res.QueueTiers, res.QueueTiersWhy)
+	}
+}
+
 // S-0808, ADR-0312 §3: with no verify on the workflow's acceptance, it needs
 // no suite, so neither queue_tiers nor verify_behind_main reads a head or a
 // report to hold the story.

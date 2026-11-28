@@ -10,6 +10,8 @@ import (
 	"strings"
 	"testing"
 	"testing/fstest"
+
+	"github.com/bytepunx/system-flow/flai/internal/workflow"
 )
 
 // repoTiers are tiers like this repository's: Go's cheapest first, then
@@ -627,6 +629,98 @@ func TestFirstMatchingReadsAClaimsFoldersAndSubProjects(t *testing.T) {
 		if pattern != tc.want || ok != (tc.want != "") || (ok && entry != tc.entry) {
 			t.Errorf("firstMatching(%q, %q) = %q, %q, %v, want %q", tc.patterns, tc.entry, pattern, entry, ok, tc.want)
 		}
+	}
+}
+
+// ADR-0323 §2: a checkout with no workflow file, one whose file gives none
+// of ADR-0312's keys, or one whose file flai cannot run honours its tiers'
+// queue and when, so a close-out leaves the queue tiers its when does not
+// match to the batch and QueueTiersNotRun names them; once its file gives
+// any of the keys, every tier reads as giving neither: the close-out leaves
+// none to the batch, when chooses nothing, and QueueTiersNotRun names none.
+func TestCheckoutTiersIgnoreQueueAndWhenOnceTheWorkflowFileNamesSuites(t *testing.T) {
+	baseline, err := os.ReadFile(filepath.Join("..", "workflow", "baseline", "board.md"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	keyless := strings.NewReplacer(
+		", runs: {kluster: [deploy, checks]}", "",
+		"    verify: {suites: all, severity: warn}\n", "",
+		", verify: all}", "}",
+		"verify_at: {batch: all, ci: all}\n", "",
+	).Replace(string(baseline))
+	tests := "tests:\n" +
+		"  - name: unit\n    command: [go, test]\n    paths: [\"flai/**\"]\n" +
+		"  - name: integration\n    command: [scripts/integration.sh]\n    paths: [\"flai/**\"]\n    queue: true\n    when: [\"flai/internal/serve/**\"]\n" +
+		"  - name: smoke\n    command: [scripts/smoke.sh]\n    paths: [\"flai/**\"]\n    queue: true\n"
+	const head = "0123abcdef0123abcdef"
+	for _, tc := range []struct {
+		name     string
+		file     string
+		broken   bool
+		honoured bool
+	}{
+		{"no workflow file", "", false, true},
+		{"a file that gives none of the keys", keyless, false, true},
+		{"a file flai cannot run", "---\nstates: [\n", true, true},
+		{"a file that names suites", string(baseline), false, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			root := checkout(t, tests, "scripts/integration.sh", "scripts/smoke.sh", "flai/main.go")
+			if tc.file != "" {
+				p := filepath.Join(root, "design", "workflows", "board.md")
+				if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
+					t.Fatal(err)
+				}
+				if err := os.WriteFile(p, []byte(tc.file), 0o644); err != nil {
+					t.Fatal(err)
+				}
+			}
+			if _, err := workflow.Load(root, "design"); (err != nil) != tc.broken {
+				t.Fatalf("the workflow file loads with %v", err)
+			}
+			if got := QueueKeysHonoured(root); got != tc.honoured {
+				t.Errorf("QueueKeysHonoured = %v, want %v", got, tc.honoured)
+			}
+			tiers, err := CheckoutTiers(root)
+			if err != nil {
+				t.Fatal(err)
+			}
+			integration, _ := SelectTier(tiers, "integration")
+			wantWhen := []string(nil)
+			if tc.honoured {
+				wantWhen = []string{"flai/internal/serve/**"}
+			}
+			if integration.Tier.Queue != tc.honoured || !reflect.DeepEqual(integration.Tier.When, wantWhen) {
+				t.Errorf("integration gives queue %v, when %q; want %v, %q", integration.Tier.Queue, integration.Tier.When, tc.honoured, wantWhen)
+			}
+
+			run, queued := SelectStoryLeavingQueue(os.DirFS(root), tiers, []string{"flai/internal/serve/x.go"}, nil, nil)
+			var ran, left []string
+			rep := Report{Commit: head, Passed: true, Steps: []Step{{Name: StepCheck, State: Passed}}}
+			for _, s := range run {
+				ran = append(ran, s.Tier.Name+" "+s.RanFor)
+				rep.Steps = append(rep.Steps, Step{Name: s.Tier.Name, Tier: true, State: Passed})
+			}
+			for _, s := range queued {
+				left = append(left, s.Tier.Name)
+				rep.Steps = append(rep.Steps, Step{Name: s.Tier.Name, Tier: true, State: Queued})
+			}
+			wantRan, wantLeft := []string{"unit ", "integration ", "smoke "}, []string(nil)
+			names, why := QueueTiersNotRun(rep, true, head, tiers)
+			wantNames, wantWhy := []string(nil), ""
+			if tc.honoured {
+				wantRan = []string{"unit ", "integration its when flai/internal/serve/** matches flai/internal/serve/x.go"}
+				wantLeft = []string{"smoke"}
+				wantNames, wantWhy = []string{"smoke"}, "its last flai verify did not run tier smoke, marked queue"
+			}
+			if !reflect.DeepEqual(ran, wantRan) || !reflect.DeepEqual(left, wantLeft) {
+				t.Errorf("the close-out runs %q and leaves %q; want %q and %q", ran, left, wantRan, wantLeft)
+			}
+			if !reflect.DeepEqual(names, wantNames) || why != wantWhy {
+				t.Errorf("QueueTiersNotRun answers %q, %q; want %q, %q", names, why, wantNames, wantWhy)
+			}
+		})
 	}
 }
 

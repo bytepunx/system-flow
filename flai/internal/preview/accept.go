@@ -586,7 +586,8 @@ func queueTiersGate(repo *workitem.Repo, it *workitem.Item, res *Acceptance, opt
 // the tiers its worktree's manifest declares, which its flai verify ran, or
 // the main checkout's when it has no worktree: a report not at the head names
 // the close-out job running (I-0384). Nothing when need is nil, which needs
-// no suite. A head, a report, or tiers that cannot be read is why, naming the
+// no suite, or when the story's checkout no longer honours queue, its
+// workflow file naming suites (ADR-0323 §2). A head, a report, or tiers that cannot be read is why, naming the
 // error, so the gate never opens unread.
 func queueTiersNotRun(repo *workitem.Repo, id, branch string, last lastVerify, need *workflow.Suites) ([]string, string) {
 	if need == nil {
@@ -599,6 +600,11 @@ func queueTiersNotRun(repo *workitem.Repo, id, branch string, last lastVerify, n
 		return nil, fmt.Sprintf("cannot %v", last.err)
 	}
 	root := storyRoot(repo, id)
+	if !verify.QueueKeysHonoured(root) {
+		// its workflow file names suites, which decide in place of queue
+		// (ADR-0323 §2)
+		return nil, ""
+	}
 	tiers, err := verify.CheckoutTiers(root)
 	if err != nil {
 		return nil, fmt.Sprintf("cannot read the tiers of %s: %v", rel(repo.MainRoot, root), err)

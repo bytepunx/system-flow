@@ -114,11 +114,11 @@ func TestVerifyBehindMainSendsBackOnlyTiersOfTheSuitesTheAcceptanceNeeds(t *test
 	}
 }
 
-// S-0808, ADR-0312 §3: while the merge queue batches, queue_tiers judges only
-// the queue tiers of the suites the acceptance needs: a story whose close-out
-// left integration to the queue is accepted by hand while the acceptance
-// needs behavior alone, and held while it needs integration too.
-func TestQueueTiersIgnoresAQueueTierOfASuiteTheAcceptanceDoesNotNeed(t *testing.T) {
+// ADR-0323 §2: once the workflow file names suites, a tier's queue decides
+// nothing, so while the merge queue batches queue_tiers holds no story whose
+// close-out left integration to the queue, whether or not the acceptance
+// needs integration: the acceptance's suites gate it in queue's place.
+func TestQueueTiersHoldNothingOnceTheWorkflowFileNamesSuites(t *testing.T) {
 	t.Parallel()
 	root, _ := acceptSuitesProject(t, true, true)
 	mergeQueueOn(t, root)
@@ -128,8 +128,8 @@ func TestQueueTiersIgnoresAQueueTierOfASuiteTheAcceptanceDoesNotNeed(t *testing.
 	head := rebaseS0001(t, root)
 	storeS0001Report(t, root, head, verify.Queued)
 
-	if res := dryRunAccept(t, root); res.QueueTiersBlocker == nil || !slices.Equal(res.QueueTiers, []string{"integration"}) {
-		t.Errorf("an acceptance that needs integration must be held on its queue tier: %+v %q %q", res.QueueTiersBlocker, res.QueueTiers, res.Blockers)
+	if res := dryRunAccept(t, root); res.QueueTiersBlocker != nil || len(res.QueueTiers) > 0 || res.QueueTiersWhy != "" {
+		t.Errorf("an acceptance that needs integration must not be held on queue once the file names suites: %+v %q %q", res.QueueTiersBlocker, res.QueueTiers, res.Blockers)
 	}
 
 	commitAcceptSuites(t, root, "[behavior]")

@@ -10,6 +10,7 @@ import (
 	"github.com/bytepunx/system-flow/flai/internal/execx"
 	"github.com/bytepunx/system-flow/flai/internal/manifest"
 	"github.com/bytepunx/system-flow/flai/internal/release"
+	"github.com/bytepunx/system-flow/flai/internal/workflow"
 )
 
 // FromManifest is the manifest's test tiers as a run takes them, in order.
@@ -38,8 +39,9 @@ func FromManifest(tiers []manifest.TestTier) []Tier {
 
 // CheckoutTiers are the test tiers in the manifest of the checkout at root,
 // a story's worktree as its branch has them or the main checkout, or the
-// default tier when the manifest declares none. It refuses a manifest it
-// cannot read and tiers that are not valid, naming what to fix.
+// default tier when the manifest declares none, each giving neither Queue nor
+// When unless the checkout honours them (QueueKeysHonoured). It refuses a
+// manifest it cannot read and tiers that are not valid, naming what to fix.
 func CheckoutTiers(root string) ([]Tier, error) { return CheckoutTiersFor(root, nil, "") }
 
 // CheckoutTiersFor is CheckoutTiers for the flai at version running, asking
@@ -62,5 +64,29 @@ func CheckoutTiersFor(root string, r execx.Runner, running string) ([]Tier, erro
 		}
 		return nil, fmt.Errorf("the manifest's tests are not valid, so no tier runs: %w; fix them with flai manifest set tests='<JSON list>'", err)
 	}
-	return FromManifest(tiers), nil
+	out := FromManifest(tiers)
+	if !keysHonoured(root, m.Layout["design"]) {
+		for i := range out {
+			out[i].Queue, out[i].When = false, nil
+		}
+	}
+	return out, nil
+}
+
+// QueueKeysHonoured reports whether the checkout at root honours its tiers'
+// queue and when (ADR-0323 §2): while its workflow file gives none of
+// ADR-0312's keys, or it has none, so that it runs what it ran before; not
+// once its file gives any, which then decides what runs. A manifest or a
+// workflow file flai cannot read honours them, as the baseline it then runs
+// does: flai check refuses the file, and the tiers still run.
+func QueueKeysHonoured(root string) bool {
+	m, err := manifest.Load(filepath.Join(root, "system-flow.yaml"))
+	return err != nil || keysHonoured(root, m.Layout["design"])
+}
+
+// keysHonoured is QueueKeysHonoured for the checkout at root whose design
+// folder is design.
+func keysHonoured(root, design string) bool {
+	w, err := workflow.Load(root, design)
+	return err != nil || w == nil || !w.UsesSuiteKeys()
 }
