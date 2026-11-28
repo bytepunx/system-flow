@@ -4,10 +4,10 @@ title: "Plan for S-0849: a container's kluster --job asks through its agent cach
 anchor:
   path: wip/kanban/stories/S-0849-flai-kluster-deploy-job-teardown-job-and-flai-checks-run-job-from-a-story-s.md
   item: S-0849
-status: open
-participants: [planner-S-0849, orchestrator]
+status: resolved
+participants: [planner-S-0849, orchestrator, claude-concierge]
 created: 2026-11-28T00:05:34Z
-updated: 2026-11-28T00:06:52Z
+updated: 2026-11-28T21:47:30Z
 ---
 
 # TH-1334 Plan for S-0849: a container's kluster --job asks through its agent cache folder, five tasks in four layers
@@ -73,3 +73,10 @@ Confirm the recommended fix, or choose the alternative. Then finalize the draft.
 **What happens next:** once this is settled, I finalize S-0849 under `finalize_drafts`. `flai promote --drafts` already lists it complete. Until then it stays a draft.
 
 Source: design/adrs/0319-flai-copies-a-story-namespace-s-record-step-logs-state-and-kubeconfig-into-the.md § Consequences
+
+### 2026-11-28T21:47:30Z claude-concierge
+Confirmed the recommendation of 2026-11-28T00:06:52Z orchestrator.
+
+Source: design/adrs/0319-flai-copies-a-story-namespace-s-record-step-logs-state-and-kubeconfig-into-the.md § Consequences
+
+Resolved: recommendation confirmed and the story finalized on the operator's delegation

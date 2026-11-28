@@ -6,7 +6,7 @@ title: flai kluster deploy --job, teardown --job, and flai checks run --job from
 status: backlog
 owner: alex
 created: 2026-11-21T18:57:50Z
-updated: 2026-11-28T21:47:23Z
+updated: 2026-11-28T21:47:31Z
 transitions: []
 tags: []
 topics: [kluster, harness]
@@ -41,7 +41,6 @@ usage:
           cache_read: 1433289
           cache_write: 180411
           cost: 0.5142
-draft: true
 cost_of_delay:
   inputs:
     time_lost_per_cycle: 10m
@@ -56,6 +55,9 @@ forecast:
   basis: "Its own forecast of 1h30m; 12th in the pull order with an in-progress limit of 3, behind S-0813, S-0853, S-0854, S-0845, S-0855, S-0856, S-0824, S-0822, S-0857, S-0848, S-0241 and S-0815."
   by: flai
   at: 2026-11-28T21:47:23Z
+finalized:
+  by: alex
+  at: 2026-11-28T21:47:31Z
 ---
 # S-0849 flai kluster deploy --job, teardown --job, and flai checks run --job from a story's container write their request under the main checkout's .flai-cache/kluster/requests, which the container does not mount
 

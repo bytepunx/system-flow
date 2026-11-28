@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+## 1.1.52 - 2026-11-28
+
+- S-0837 A publish the orchestrator starts is a release_publish call and makes no story, and the baseline publish formula is retired (patch).
 - S-0837 A publish is a `release_publish` call (patch, ADR-0316): the template no longer ships the baseline publish formula, `design/workflows/formulas/publish.md`, or `scripts/fetch.sh`. `flai upgrade` removes a project's copy of the formula that still matches the hash `system-flow.lock.yaml` recorded, and drops it from the lock; it keeps a changed copy and reports why. The orchestrator's role file lists only `release_publish` under `orchestration.permissions.publish`, and its rule 13 calls `release_publish` when `release_evaluate` is met, with the figure or, under `judgement`, its reasoning as the reason; it runs no formula. In `strategic-agents.md`, "As the orchestrator" says the same, and no strategic agent, the orchestrator included, runs a formula. In `work-management.md`, the publishing rule no longer says publishing is the formula's steps. It needs a flai that has it, the release that carries S-0837: an older flai's `release_publish` refuses while a publish formula exists and does not fetch, and an older flai lets the orchestrator run the publish formula.
 
 ## 1.1.51 - 2026-11-27

@@ -29,11 +29,11 @@ usage:
   priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 51
-      output: 17641
-      cache_read: 3840334
-      cache_write: 124545
-      cost: 1.8776
+      input: 49
+      output: 16794
+      cache_read: 3801424
+      cache_write: 160634
+      cost: 2.1551
 ---
 # T-3461 flai upgrade writes the lines a project's queue and when stand for into the workflow file it adds to a project that has none
 

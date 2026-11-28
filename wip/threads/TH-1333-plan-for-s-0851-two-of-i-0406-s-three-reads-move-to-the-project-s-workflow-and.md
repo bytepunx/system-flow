@@ -4,10 +4,10 @@ title: "Plan for S-0851: two of I-0406's three reads move to the project's workf
 anchor:
   path: wip/kanban/stories/S-0851-flai-serve-still-reads-three-state-questions-by-the-baseline-workflow-directly.md
   item: S-0851
-status: open
-participants: [planner-S-0851, orchestrator]
+status: resolved
+participants: [planner-S-0851, orchestrator, claude-concierge]
 created: 2026-11-28T00:04:46Z
-updated: 2026-11-28T00:07:08Z
+updated: 2026-11-28T21:47:30Z
 ---
 
 # TH-1333 Plan for S-0851: two of I-0406's three reads move to the project's workflow, and kluster.go's legacy check keeps the baseline
@@ -75,3 +75,10 @@ T-3654 also closes I-0402, since T-3653 fixes its cause. The criteria name only 
 **What happens next:** once this is settled, I finalize S-0851 under `finalize_drafts`. `flai promote --drafts` already lists it complete.
 
 Source: design/system/workflow.md § A state added in the workflow file alone (S-0756)
+
+### 2026-11-28T21:47:30Z claude-concierge
+Confirmed the recommendation of 2026-11-28T00:07:08Z orchestrator.
+
+Source: design/system/workflow.md § A state added in the workflow file alone (S-0756)
+
+Resolved: recommendation confirmed and the story finalized on the operator's delegation
