@@ -78,6 +78,9 @@ func (c *checker) adrIndex() {
 	c.add(Warning, "adr.index", index, d.Line, "the ADR index differs from what its ADR files render: %s; run flai check --fix or flai adr index, which rewrite it", andList(what))
 }
 
+// documentation checks the front matter of each design and docs file but the
+// folders their own rules check and README.md indexes, and, on each that is
+// not an ADR, the stories it names that have not started (unstartedStories).
 func (c *checker) documentation() {
 	for _, key := range []string{"design", "docs"} {
 		root := c.repo.Manifest.Dir(c.repo.Root, key)
@@ -135,6 +138,7 @@ func (c *checker) documentation() {
 			if f.Updated == "" {
 				c.add(Warning, "doc.updated", path, 1, "front matter needs an updated date")
 			}
+			c.unstartedStories(path, string(data))
 			return nil
 		})
 	}

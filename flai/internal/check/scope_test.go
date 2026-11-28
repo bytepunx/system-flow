@@ -724,6 +724,43 @@ func TestScopedCheckLeavesOutBlockedClosedOutsideTheStory(t *testing.T) {
 }
 
 // ruleFindings is res's findings of rule.
+// I-0414, ADR-0324: scoped to a story, a docs.unstarted-story on a document
+// the story does not change is left out and counted nowhere, so its close-out
+// records no issue for another story's line; on a document it changes, the
+// finding is kept, inside it and advisory, and --strict passes.
+func TestScopedCheckLeavesOutAnUnstartedStoryOutsideTheStory(t *testing.T) {
+	const doc = "design/system/overview.md"
+	root := scopeProject(t)
+	writeFile(t, filepath.Join(root, "wip/kanban/stories/S-006-six.md"), "---\nid: S-006\ntype: story\nnature: feature\ntitle: Six\nstatus: backlog\nparent: E-001\nowner: agent\n"+
+		"created: 2026-08-25T09:00:00Z\nupdated: 2026-08-25T09:00:00Z\ntags: []\n---\n\n# S-006 Six\n\n## Goal\ng\n\n## Acceptance criteria\n- [ ] works\n\n## Tasks\n\n## Notes\n")
+	edit(t, root, doc, "# Overview\n", "# Overview\n\nStill to come: S-006.\n")
+	whole, scoped := runScoped(t, root, nil)
+	got := ruleFindings(whole, "docs.unstarted-story")
+	if len(got) != 1 || !got[0].advisory || filepath.ToSlash(got[0].Path) != doc || got[0].Line != 9 {
+		t.Fatalf("unscoped, the run should give one advisory docs.unstarted-story on %s:9: %+v", doc, got)
+	}
+	if got := ruleFindings(scoped, "docs.unstarted-story"); len(got) != 0 {
+		t.Errorf("scoped to S-004, which does not change %s, the finding should be left out: %+v", doc, got)
+	}
+	if len(scoped.Findings) != len(whole.Findings)-1-unmerged || scoped.Warnings != whole.Warnings-1-unmerged {
+		t.Errorf("scoped findings %d warnings %d, want %d, %d", len(scoped.Findings), scoped.Warnings, len(whole.Findings)-1-unmerged, whole.Warnings-1-unmerged)
+	}
+	assertCountsMatch(t, scoped)
+
+	whole, scoped = runScoped(t, root, []string{doc})
+	got = ruleFindings(scoped, "docs.unstarted-story")
+	if len(got) != 1 || got[0].Outside || !got[0].advisory {
+		t.Fatalf("scoped to S-004, which changes %s, the finding should be kept, inside and advisory: %+v", doc, got)
+	}
+	if scoped.Advisory < 1 || scoped.Advisory > whole.Advisory {
+		t.Errorf("the kept finding should count as advisory inside: advisory %d, unscoped %d", scoped.Advisory, whole.Advisory)
+	}
+	assertCountsMatch(t, scoped)
+	if !scoped.OK(true) {
+		t.Errorf("scoped to S-004, the advisory finding should pass --strict: %+v", scoped.Findings)
+	}
+}
+
 func ruleFindings(res *Result, rule string) []Finding {
 	var out []Finding
 	for _, f := range res.Findings {

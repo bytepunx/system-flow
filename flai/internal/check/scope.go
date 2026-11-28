@@ -54,7 +54,11 @@ import (
 // done story never archived is accepted with flai accept, and a branch left
 // after acceptance is a ref of the main repository that the operator merges
 // or deletes, in the main checkout; no story branch clears either (ADR-0299,
-// I-0371); one on an item file inside the story stays inside it. So is the
+// I-0371); one on an item file inside the story stays inside it. So is a
+// docs.unstarted-story outside the story: it names a line of another
+// document that names a story in backlog or ready, which only a story that
+// changes that document clears, so a close-out records no issue for it; one
+// on a file the story changes stays inside it, advisory (ADR-0324). So is the
 // note components.examples gives when it could not check examples for want
 // of node or a sub-project's svelte, unless one of changed is under the
 // examples folder it names, or a folder of changed holds it: only installing
@@ -190,7 +194,7 @@ func ScopeToStories(res *Result, repo *workitem.Repo, stories []string, changed 
 	kept := res.Findings[:0]
 	for _, f := range res.Findings {
 		if ((f.Rule == "wip.overlap" || f.Rule == "touches.folder" || f.Rule == "wip.after-hub" || f.Rule == "wip.after-reason") && !namesStory(f, ids)) ||
-			((f.Rule == "item.archive" || f.Rule == "board.wip-limit" || f.Rule == "issues.no-story" || f.Rule == "threads.archived" || f.Rule == "narrative.missing" || f.Rule == "item.blocked-closed" || f.Rule == "story.unaccepted") && !inside(f.Path)) ||
+			((f.Rule == "item.archive" || f.Rule == "board.wip-limit" || f.Rule == "issues.no-story" || f.Rule == "threads.archived" || f.Rule == "narrative.missing" || f.Rule == "item.blocked-closed" || f.Rule == "story.unaccepted" || f.Rule == "docs.unstarted-story") && !inside(f.Path)) ||
 			(f.Rule == "board.wip-state" && !inside(f.Path) && !under(flowFile)) ||
 			(f.unchecked && !under(f.Path) && !slices.ContainsFunc(f.inside, under)) ||
 			((strings.HasPrefix(f.Rule, "markdown.") || f.Rule == "narrative.state") && others[resolve(f.Path)]) {

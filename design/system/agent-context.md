@@ -1,6 +1,6 @@
 ---
 title: Priming an agent with the documentation its story needs
-updated: 2026-11-17
+updated: 2026-11-28
 status: active
 topics: [cli, conventions]
 ---
@@ -559,4 +559,4 @@ The host's flai is 1.28.0, which carries a task's `after`, and `flai.minimum` is
 
 I-0054 is fixed ([ADR-0071](../adrs/0071-a-task-s-usage-is-the-calls-of-the-sub-agents-started-for-it-and-an-even-share.md)). A task is given the calls of the sub-agents started for it, known by the task ID their `Agent` call's description or prompt names, and an even share, among the tasks in progress at the time, of the story's agent's own calls while it was in progress. Read against S-0176's own log, 355 of its 543 calls were its 14 sub-agents', and every task sub-agent's description named its task.
 
-Forks are still not offered headless. On 2026-10-02 the `claude -p` session `flai serve` started for S-0230 (Claude Code 2.1.286) refused `subagent_type: fork` with "Agent type 'fork' not found". The repeat measurement with forked task sub-agents is S-0241, filed on the designer's word on TH-0069.
+Forks are still not offered headless. On 2026-10-02 the `claude -p` session `flai serve` started for S-0230 (Claude Code 2.1.286) refused `subagent_type: fork` with "Agent type 'fork' not found". The repeat measurement with forked task sub-agents waits for forks headless, and is filed on the board on the designer's word on TH-0069.

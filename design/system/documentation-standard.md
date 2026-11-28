@@ -1,6 +1,6 @@
 ---
 title: Documentation standard
-updated: 2026-10-30
+updated: 2026-11-28
 status: active
 topics: [all]
 ---
@@ -47,6 +47,7 @@ status: active             # active | draft | deprecated
 - Link between documents with relative paths so links work in git hosting and in the dashboard.
 - Dates and times are ISO 8601 in UTC. Dates alone are `YYYY-MM-DD`; timestamps are `YYYY-MM-DDTHH:MM:SSZ`.
 - Durations are Go duration strings: `2h30m`, `45m`, `3d` is not valid, use `72h`.
+- A living document says what is. It does not list stories still to come: a story's plan is the board's, and a line naming the stories that have landed and those yet to land is the line each later story rewrites. `flai check` advises `docs.unstarted-story` on a line, outside code, that names a story in backlog or ready ([ADR-0324](../adrs/0324-flai-check-advises-docs-unstarted-story-on-a-living-design-or-docs-line-that.md)).
 
 ## Editing rules for living documents
 
