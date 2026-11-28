@@ -1,6 +1,6 @@
 ---
 title: Template guide
-updated: 2026-11-07
+updated: 2026-11-28
 status: active
 ---
 
@@ -158,6 +158,8 @@ Rendering is not the end of a file's life: `flai upgrade` renders the template a
 | Anything else | Reports a conflict: keep, replace, or diff in a terminal; `--keep-all` or `--replace-all` otherwise |
 
 `system-flow.yaml` is the project's from the moment it is rendered; upgrade only updates its `template` fields.
+
+A file you delete from the template stays in the projects that have it. flai removes a project's copy only for a file it lists as retired, in `retiredDesign` in `flai/internal/upgrade`, and only while the copy still matches the hash the lock recorded; a changed copy is left and reported, with why ([ADR-0316](../../design/adrs/0316-a-publish-the-orchestrator-starts-is-a-release-publish-call-and-makes-no-story.md) §5, [template.md](../../design/system/template.md#upgrading-a-project)). The first is `design/workflows/formulas/publish.md`, which the template stopped shipping with `scripts/fetch.sh` in S-0837. The template now ships two formulas, `import` and `analysis-cadence`. To retire a file of your own fork from projects, say in the changelog entry that projects delete it.
 
 So, when you edit:
 
