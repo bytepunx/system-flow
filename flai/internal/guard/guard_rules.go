@@ -326,7 +326,7 @@ const acceptsAsSelf = "it accepts a story only as itself, so give --by orchestra
 
 // acceptsWithFlai says why the orchestrator never moves an item to done with
 // item_move (S-0221).
-const acceptsWithFlai = "item_move never moves an item to done; it accepts a story with flai accept <id> --by orchestrator --verified <commit> --evidence <file>, while orchestration.permissions.accept_reviews is on (ADR-0093), run on the host by the MCP tool accept with story, verified, and evidence (ADR-0278), or, while the merge queue runs, enqueues it with queue_add for the queue to land (S-0403)"
+const acceptsWithFlai = "item_move never moves an item to done; it accepts a story with flai accept <id> --by orchestrator --verified <commit> --evidence <file>, while orchestration.permissions.accept_reviews is on (ADR-0093), run on the host by the MCP tool accept with story, verified, and evidence (ADR-0278), and keep_removals for a recorded removal of main's lines the story's narrative names under ## Decisions while orchestration.permissions.keep_removals is on too (ADR-0322), or, while the merge queue runs, enqueues it with queue_add for the queue to land (S-0403)"
 
 // enqueuesAsSelf says why the orchestrator enqueues a story only as itself,
 // whatever accept_reviews lets it do (S-0403).

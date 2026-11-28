@@ -770,15 +770,12 @@ func itemWriteSpecs() map[string]spec {
 		// acceptance commit too; the dashboard offers no choice.
 		"accept.run": {progress: true, exits: map[int]int{4: Refused}, needs: forgeAcceptance, build: func(p channel.Project, raw json.RawMessage) ([]string, string, *channel.Error) {
 			in, e := decode[struct {
-				ID                 string `json:"id"`
-				IncludeUncommitted bool   `json:"include_uncommitted"`
-				By                 string `json:"by"`
-				Verified           string `json:"verified"`
-				Evidence           string `json:"evidence"`
-				KeepRemovals       []struct {
-					Path   string `json:"path"`
-					Reason string `json:"reason"`
-				} `json:"keep_removals"`
+				ID                 string        `json:"id"`
+				IncludeUncommitted bool          `json:"include_uncommitted"`
+				By                 string        `json:"by"`
+				Verified           string        `json:"verified"`
+				Evidence           string        `json:"evidence"`
+				KeepRemovals       []KeptRemoval `json:"keep_removals"`
 			}](raw)
 			if e != nil {
 				return nil, "", e
@@ -786,18 +783,12 @@ func itemWriteSpecs() map[string]spec {
 			if e := needID(in.ID); e != nil {
 				return nil, "", e
 			}
-			var keeps []string
-			for _, k := range in.KeepRemovals {
-				path, e := undonePath("keep_removals", k.Path)
-				if e != nil {
-					return nil, "", e
-				}
-				reason := text(k.Reason)
-				if reason == "" {
-					return nil, "", bad("the reason for keeping the removal at %s is blank: say why the branch's removal of the main branch's lines is kept", path)
-				}
-				keeps = append(keeps, "--keep-removal="+path, "--reason="+reason)
+			keeps, e := keepArgs(in.KeepRemovals)
+			if e != nil {
+				return nil, "", e
 			}
+			// the dashboard's keep stays the operator's: the orchestrator
+			// keeps through its MCP tool accept alone (ADR-0322 §4)
 			if len(keeps) > 0 && workitem.IsOrchestrator(in.By) {
 				return nil, "", bad("keep_removals are the operator's acceptance only: the orchestrator keeps no removal of the main branch's lines, so leave by out (ADR-0155)")
 			}
