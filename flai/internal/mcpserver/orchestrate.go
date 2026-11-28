@@ -12,9 +12,9 @@ import (
 
 	"github.com/bytepunx/system-flow/flai/internal/channel"
 	"github.com/bytepunx/system-flow/flai/internal/execx"
-	"github.com/bytepunx/system-flow/flai/internal/formulas"
 	"github.com/bytepunx/system-flow/flai/internal/hostapi"
 	"github.com/bytepunx/system-flow/flai/internal/manifest"
+	"github.com/bytepunx/system-flow/flai/internal/pending"
 	"github.com/bytepunx/system-flow/flai/internal/perf"
 	"github.com/bytepunx/system-flow/flai/internal/release"
 	"github.com/bytepunx/system-flow/flai/internal/workitem"
@@ -33,7 +33,7 @@ const promoteCandidatesDescription = "The backlog stories that could go to ready
 
 const releaseEvaluateDescription = "Whether the project's release policy, orchestration.release in system-flow.yaml, is met, with its figures, as flai release --evaluate --json prints it (S-0217). It weighs the stories accepted and not yet released (pending): their count and their cost of delay values summed per week, naming those with no value in unvalued. threshold is met when that summed value is at or over the manifest's value, or the count at or over its count. theme is met when every story of its epic or tag, cancelled ones left out, is accepted and one at least is not yet released; not_accepted names the rest. judgement, the default when no policy is set, is never met by itself: the call is the orchestrator's or the operator's. reason says why in one sentence. It tags, bumps, and pushes nothing: releasing is the operator's."
 
-const releasePublishDescription = "Publish what is accepted and not yet released, by the project's release policy (S-0222), as the dashboard's Publish does (publish.run): flai release --pending on the host, under the push host action, never forced, which applies, tags, and pushes everything accepted and unreleased. The host's journal records the run with the orchestrator as who asked and reason as why, apart from the operator's. reason is one sentence, which you also log: the figure that was met, or under judgement why the unreleased work is coherent and complete; under threshold or theme it is the evaluation's reason when left out. It weighs the batch first, as release_evaluate does, and refuses, changing nothing, saying why and what would allow it: while nothing is accepted and not yet released; while orchestration.release.whole_epics holds the batch back, naming each story held and its epic; under threshold or theme, while the policy is not met, with its figures; under judgement, without a reason; and while the push host action is off, which publish.run needs (flai serve enable push). When flai release --pending refuses with exit 3, because the remote has release tags newer than this clone's (S-0174) or its branch moved, the refusal is flai's message, unchanged, beginning conflict:. It returns the policy and the evaluation published by, with its figures, the versions and tags released, and the items bundled. It refuses, changing nothing, while the project defines a publish formula (design/workflows/formulas/publish.md): publishing there is that formula, which you start with flai formula run publish --ready --autocommit when release_evaluate is met (ADR-0240); it stays for a project with none. The orchestrator's alone, while orchestration.permissions.publish is on."
+const releasePublishDescription = "Publish what is accepted and not yet released, by the project's release policy (S-0222), as the dashboard's Publish does (publish.run): flai release --pending --require-pending on the host, under the push host action, never forced, which applies, tags, and pushes everything accepted and unreleased. It makes no story, task, branch, or worktree (ADR-0316). The host's journal records the run with the orchestrator as who asked and reason as why, apart from the operator's. reason is one sentence, which you also log: the figure that was met, or under judgement why the unreleased work is coherent and complete; under threshold or theme it is the evaluation's reason when left out. It first fetches the remote's branch and tags into the main checkout (git fetch --tags from the remote the branch tracks, else origin; a project with neither has nothing to fetch and publishes here only), and a fetch that fails refuses, changing nothing, with git's words. Then it weighs the batch again, as release_evaluate does, under judgement with reason as the judgement (met while something is pending and whole_epics holds nothing back), and publishes only when the policy is met and something is pending. It refuses, changing nothing, saying why and what would allow it: while nothing is accepted and not yet released; while orchestration.release.whole_epics holds the batch back, naming each story held and its epic; while the policy is not met, with its figures; under judgement, without a reason; and while the push host action is off, which publish.run needs (flai serve enable push). When another publish already released what was pending, whether the fetch brought its tags or it ran meanwhile, it publishes nothing and changes nothing, and answers with released false and covered_by, naming each component's newest release (its tag, or the template's version and file, the commit, who made it, and when): that is no refusal, and there is nothing to raise. When flai release --pending refuses with exit 3, because the remote has release tags newer than this clone's (S-0174) or its branch moved, the refusal is flai's message, unchanged, beginning conflict:. Publishing, it returns released true, the policy and the evaluation published by, with its figures, the versions and tags released, and the items bundled. The orchestrator's alone, while orchestration.permissions.publish is on."
 
 // OrderByPolicyIn names the policy to order the ready column by.
 type OrderByPolicyIn struct {
@@ -114,15 +114,17 @@ func (in ReleasePublishIn) project() string { return in.Project }
 // ReleasePublished is the release release_publish cut, with the policy and
 // the figures it was cut by.
 type ReleasePublished struct {
-	Policy     string             `json:"policy"`
-	Reason     string             `json:"reason" jsonschema:"why it was published: the reason given, else the evaluation's"`
-	Evaluation release.Evaluation `json:"evaluation" jsonschema:"the release policy's figures it was published by, as release_evaluate gives them"`
-	Versions   []ReleasedVersion  `json:"versions" jsonschema:"each component released, with its version before and after and its items"`
-	Tags       []string           `json:"tags" jsonschema:"the release tags made"`
-	Items      []string           `json:"items" jsonschema:"the IDs of the items bundled, each once"`
-	Pushed     bool               `json:"pushed" jsonschema:"false when the branch tracks no remote: the release is tagged here only"`
-	Published  []string           `json:"published,omitempty" jsonschema:"a template component published to its own remote"`
-	Warnings   []string           `json:"warnings"`
+	Policy     string                `json:"policy"`
+	Reason     string                `json:"reason" jsonschema:"why it was published: the reason given, else the evaluation's"`
+	Evaluation release.Evaluation    `json:"evaluation" jsonschema:"the release policy's figures it was published by, as release_evaluate gives them"`
+	Versions   []ReleasedVersion     `json:"versions" jsonschema:"each component released, with its version before and after and its items"`
+	Tags       []string              `json:"tags" jsonschema:"the release tags made"`
+	Items      []string              `json:"items" jsonschema:"the IDs of the items bundled, each once"`
+	Pushed     bool                  `json:"pushed" jsonschema:"false when the branch tracks no remote: the release is tagged here only"`
+	Published  []string              `json:"published,omitempty" jsonschema:"a template component published to its own remote"`
+	Released   bool                  `json:"released" jsonschema:"false when another publish already released what was pending: nothing was published or changed, and covered_by names the release covering each component"`
+	CoveredBy  []release.LastRelease `json:"covered_by,omitempty" jsonschema:"with released false, each component's newest release, the one that covers what was pending: its tag, or the template's version and file, the commit, who made it, and when"`
+	Warnings   []string              `json:"warnings"`
 }
 
 // ReleasedVersion is one component's release in a publish.
@@ -135,8 +137,12 @@ type ReleasedVersion struct {
 }
 
 // releasePublish publishes the batch release_evaluate weighs when the
-// release policy allows it (S-0222). Every refusal comes before anything
-// changes, but flai release --pending's own, which is a conflict.
+// release policy allows it (S-0222), making no story, task, branch, or
+// worktree (ADR-0316). It fetches the remote's branch and tags first, then
+// weighs the batch, so that it publishes only what is still pending, and
+// says which release covers what another publish already released. Every
+// refusal comes before anything changes, the fetch aside, except flai
+// release --pending's own, which is a conflict.
 func (s *server) releasePublish(ctx context.Context, _ *mcp.CallToolRequest, in ReleasePublishIn) (*mcp.CallToolResult, ReleasePublished, error) {
 	// flai guard gives the tool to the orchestrator alone, while publish is
 	// on; a session it does not stand in front of is held the same, as
@@ -145,9 +151,6 @@ func (s *server) releasePublish(ctx context.Context, _ *mcp.CallToolRequest, in 
 		return nil, ReleasePublished{}, fmt.Errorf("release_publish is the orchestrator's, while orchestration.permissions.publish is on; any other agent publishes only when the operator asks, with flai release --pending on the host (ADR-0067)")
 	}
 	if err := s.repo.OrchestratorPermits(manifest.PermitPublish, "publishes", "the most recently accepted story"); err != nil {
-		return nil, ReleasePublished{}, err
-	}
-	if err := s.noPublishFormula(); err != nil {
 		return nil, ReleasePublished{}, err
 	}
 	if s.runner == nil {
@@ -160,20 +163,43 @@ func (s *server) releasePublish(ctx context.Context, _ *mcp.CallToolRequest, in 
 	if err := execx.Require(r, "git", "What is released is read from git tags; install git."); err != nil {
 		return nil, ReleasePublished{}, err
 	}
-	done := perf.Track(ctx, "release.evaluate")
-	ev, err := release.EvaluateRepo(r, s.repo.Root, s.repo.Manifest, s.repo)
+	checkout := projectRoot(s.repo)
+	done := perf.Track(ctx, "release.fetch")
+	fetched, err := fetchRemote(r, checkout)
 	done()
 	if err != nil {
 		return nil, ReleasePublished{}, err
 	}
 	reason := strings.TrimSpace(in.Reason)
+	judged := ""
+	if s.repo.Manifest.Orchestration.Release.PolicyOrDefault() == manifest.ReleaseJudgement {
+		judged = reason
+	}
+	done = perf.Track(ctx, "release.evaluate")
+	ev, err := release.EvaluateRepoJudged(r, s.repo.Root, s.repo.Manifest, s.repo, judged)
+	done()
+	if err != nil {
+		return nil, ReleasePublished{}, err
+	}
+	if ev.Count == 0 && fetched {
+		// what was pending came back with the remote's tags: another publish
+		// released it
+		covered, err := release.LastReleases(r, s.repo.Root, s.repo.Manifest)
+		if err != nil {
+			return nil, ReleasePublished{}, fmt.Errorf("the fetch brought the remote's tags and nothing is pending now, but which release covers each component could not be read: %w", err)
+		}
+		if reason == "" {
+			reason = ev.Reason
+		}
+		return nil, coveredBy(ev, reason, covered, nil), nil
+	}
 	if err := mayPublish(ev, reason); err != nil {
 		return nil, ReleasePublished{}, err
 	}
 	if reason == "" {
 		reason = ev.Reason
 	}
-	p := channel.Project{Key: s.key, Name: s.repo.Manifest.Name, Root: projectRoot(s.repo)}
+	p := channel.Project{Key: s.key, Name: s.repo.Manifest.Name, Root: checkout}
 	w, e := s.publish.Publish(ctx, p, "mcp.release_publish", s.orchestratorBy(), ev.Policy+": "+reason)
 	switch {
 	case e == nil:
@@ -188,25 +214,44 @@ func (s *server) releasePublish(ctx context.Context, _ *mcp.CallToolRequest, in 
 	return released(ev, reason, w)
 }
 
-// noPublishFormula refuses release_publish while the project defines a
-// publish formula, which is then the one way to publish (ADR-0240). Only a
-// formula file that parses counts: one that does not is flai check's to
-// report, and a folder that cannot be read is refused with what failed.
-func (s *server) noPublishFormula() error {
-	list, _, err := formulas.Load(s.repo.Root, s.repo.Manifest.Layout["design"])
-	if err != nil {
-		return fmt.Errorf("release_publish reads the project's formulas first, as publishing is the publish formula where one is defined: %w", err)
-	}
-	for _, f := range list {
-		if f.Name == "publish" {
-			return fmt.Errorf("publishing in this project is the publish formula, %s, so release_publish publishes nothing: start it with flai formula run publish --ready --autocommit, as your role file says under publish, when release_evaluate is met (ADR-0240)", f.Path)
+// fetchRemote fetches the remote's branch and tags into the checkout at
+// root, as the retired publish formula's fetch step did (ADR-0316 §2): from
+// the remote its branch tracks, else origin, the remote flai release
+// --pending asks. It says whether the fetch brought or moved a tag. A
+// checkout with neither remote has nothing to fetch and publishes here only,
+// as flai release --pending does, so that is no refusal. A fetch that fails
+// is refused with git's words and what to do.
+func fetchRemote(r execx.Runner, root string) (newTags bool, err error) {
+	remote := pending.Remote(r, root)
+	if remote == "" {
+		// git remote get-url fails for a remote that is not there
+		if _, err := r.Run(root, "git", "remote", "get-url", "origin"); err == nil {
+			remote = "origin"
 		}
 	}
-	return nil
+	if remote == "" {
+		return false, nil
+	}
+	tags := func() (string, error) {
+		return r.Run(root, "git", "for-each-ref", "--format=%(objectname) %(refname)", "refs/tags")
+	}
+	before, err := tags()
+	if err != nil {
+		return false, fmt.Errorf("release_publish reads this clone's tags before it fetches %s's, and could not, so nothing was published: %w", remote, err)
+	}
+	if _, err := r.Run(root, "git", "fetch", "--quiet", "--tags", remote); err != nil {
+		return false, fmt.Errorf("release_publish fetches %s's branch and tags before it weighs the batch, so that it publishes only what is still pending, and the fetch failed, so nothing was published: %s. Put that right (git fetch --tags %s in %s shows it), then call release_publish again", remote, strings.TrimSpace(err.Error()), remote, root)
+	}
+	after, err := tags()
+	if err != nil {
+		return false, fmt.Errorf("release_publish reads this clone's tags after it fetched %s's, and could not, so nothing was published: %w", remote, err)
+	}
+	return before != after, nil
 }
 
 // mayPublish says why the batch ev weighs is not published for reason, or
-// nil when it may be.
+// nil when it may be: something is pending and ev is met, which under
+// judgement is evaluated with reason as the judgement.
 func mayPublish(ev release.Evaluation, reason string) error {
 	if ev.Count == 0 {
 		return fmt.Errorf("nothing is accepted and not yet released, so there is nothing to publish; it publishes after the next acceptance")
@@ -225,7 +270,7 @@ func mayPublish(ev release.Evaluation, reason string) error {
 	switch {
 	case ev.Policy == manifest.ReleaseJudgement && reason == "":
 		return fmt.Errorf("the release policy is judgement, so publishing is your call and needs your reason: give reason, one sentence saying why the unreleased work is coherent and complete, which you also log (%s)", ev.Reason)
-	case ev.Policy != manifest.ReleaseJudgement && !ev.Met:
+	case !ev.Met:
 		return fmt.Errorf("the release policy %s is not met: %s. It publishes once it is; release_evaluate gives the figures", ev.Policy, ev.Reason)
 	}
 	return nil
@@ -244,17 +289,22 @@ func released(ev release.Evaluation, reason string, w hostapi.Written) (*mcp.Cal
 			To    string                `json:"to"`
 			Items []release.PendingItem `json:"items"`
 		} `json:"plans"`
-		Tags      []string `json:"tags"`
-		Pushed    bool     `json:"pushed"`
-		PushError string   `json:"push_error"`
-		Reason    string   `json:"reason"`
-		Published []string `json:"published"`
+		Tags      []string               `json:"tags"`
+		Pushed    bool                   `json:"pushed"`
+		PushError string                 `json:"push_error"`
+		Reason    string                 `json:"reason"`
+		Published []string               `json:"published"`
+		CoveredBy *[]release.LastRelease `json:"covered_by"`
 	}
 	if err := json.Unmarshal(w.Data, &said); err != nil {
 		return nil, ReleasePublished{}, fmt.Errorf("flai release --pending answered what is not a release: %w", err)
 	}
 	if said.PushError != "" {
 		return nil, ReleasePublished{}, fmt.Errorf("the release is applied and tagged here, but the push failed and nothing was forced: %s. The operator puts that right and publishes again; what is tagged is not tagged again", said.PushError)
+	}
+	if len(said.Plans) == 0 && said.CoveredBy != nil {
+		// --require-pending's exit 2: another publish released it meanwhile
+		return nil, coveredBy(ev, reason, *said.CoveredBy, w.Warnings), nil
 	}
 	if len(said.Plans) == 0 {
 		why := said.Reason
@@ -263,7 +313,7 @@ func released(ev release.Evaluation, reason string, w hostapi.Written) (*mcp.Cal
 		}
 		return nil, ReleasePublished{}, fmt.Errorf("flai release --pending published nothing: %s", why)
 	}
-	out := ReleasePublished{Policy: ev.Policy, Reason: reason, Evaluation: ev, Versions: []ReleasedVersion{}, Tags: said.Tags, Items: []string{}, Pushed: said.Pushed, Published: said.Published, Warnings: w.Warnings}
+	out := ReleasePublished{Policy: ev.Policy, Reason: reason, Evaluation: ev, Versions: []ReleasedVersion{}, Tags: said.Tags, Items: []string{}, Pushed: said.Pushed, Published: said.Published, Released: true, Warnings: w.Warnings}
 	if out.Tags == nil {
 		out.Tags = []string{}
 	}
@@ -279,6 +329,19 @@ func released(ev release.Evaluation, reason string, w hostapi.Written) (*mcp.Cal
 		}
 	}
 	return nil, out, nil
+}
+
+// coveredBy is release_publish's answer when another publish already
+// released what was pending: nothing published, and covered, each
+// component's newest release, as what covers it (ADR-0316 §2).
+func coveredBy(ev release.Evaluation, reason string, covered []release.LastRelease, warnings []string) ReleasePublished {
+	if covered == nil {
+		covered = []release.LastRelease{}
+	}
+	if warnings == nil {
+		warnings = []string{}
+	}
+	return ReleasePublished{Policy: ev.Policy, Reason: reason, Evaluation: ev, Versions: []ReleasedVersion{}, Tags: []string{}, Items: []string{}, CoveredBy: covered, Warnings: warnings}
 }
 
 // orchestratorBy names the orchestrator as who publishes, with the name this

@@ -6,7 +6,9 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -179,13 +181,42 @@ func TestItemMoveToDoneNamesTheOrchestratorsWay(t *testing.T) {
 // S-0002 (tagged batch, no value) of E-0001, in progress, accepted since,
 // and S-0003 of E-0001 in the backlog. The orchestrator's flai mcp serves
 // it with orchestration.permissions.publish on, publishing through a
-// hostapi.Publisher whose flai release --pending is flaiPending.
+// hostapi.Publisher whose flai release --pending is flaiPending, and running
+// git through gitLog, which records each command.
 type publishing struct {
 	*fixture
 	root, remote string
 	push         bool            // the push host action
 	journal      []hostapi.Entry // the host's journal
 	ran          int             // runs of flai release --pending
+	// meanwhile, when set, runs as flai release --pending starts: another
+	// publish that outruns it
+	meanwhile func()
+	mu        sync.Mutex
+	git       []string // the git commands the server ran, each "<dir>: <args>"
+}
+
+// gitLog is the server's runner in a publishing project: the system's,
+// recording each git command it runs.
+type gitLog struct {
+	execx.System
+	pf *publishing
+}
+
+func (g gitLog) Run(dir, name string, args ...string) (string, error) {
+	if name == "git" {
+		g.pf.mu.Lock()
+		g.pf.git = append(g.pf.git, dir+": "+strings.Join(args, " "))
+		g.pf.mu.Unlock()
+	}
+	return g.System.Run(dir, name, args...)
+}
+
+// ranGit is the git commands the server ran, in order.
+func (pf *publishing) ranGit() []string {
+	pf.mu.Lock()
+	defer pf.mu.Unlock()
+	return slices.Clone(pf.git)
 }
 
 func publishProject(t *testing.T, accepted bool) *publishing {
@@ -237,7 +268,7 @@ func publishProject(t *testing.T, accepted bool) *publishing {
 		Record:  func(e hostapi.Entry) { pf.journal = append(pf.journal, e) },
 	}}
 	// flai serve sets the orchestrator's role in its session (S-0219)
-	srv := New(Options{Repo: repo, Agent: "claude", Role: guard.RoleOrchestrate, Version: "test", Now: func() time.Time { return t0 }, Runner: execx.System{}, Publish: pb})
+	srv := New(Options{Repo: repo, Agent: "claude", Role: guard.RoleOrchestrate, Version: "test", Now: func() time.Time { return t0 }, Runner: gitLog{pf: pf}, Publish: pb})
 	ctx, cancel := context.WithCancel(context.Background())
 	t.Cleanup(cancel)
 	ct, st := mcp.NewInMemoryTransports()
@@ -259,11 +290,16 @@ func publishProject(t *testing.T, accepted bool) *publishing {
 // TestReleasePendingFromACloneBehindItsRemoteBranch): it refuses with exit
 // 3 and flai's own words, from release.CheckRemote, while the remote is
 // ahead of the clone, and otherwise answers with the batch release.Pending
-// finds, tagged and pushed, changing nothing.
+// finds, tagged and pushed, changing nothing. With nothing pending it exits
+// 2, as --require-pending does, naming each component's newest release in
+// covered_by (S-0643).
 func (pf *publishing) flaiPending(repo *workitem.Repo) hostapi.Runner {
 	return func(_ context.Context, r hostapi.Run) (hostapi.Ran, error) {
 		pf.ran++
-		if got := strings.Join(r.Args, " "); got != "release --pending --json" || r.Dir != pf.root {
+		if pf.meanwhile != nil {
+			pf.meanwhile()
+		}
+		if got := strings.Join(r.Args, " "); got != "release --pending --require-pending --json" || r.Dir != pf.root {
 			return hostapi.Ran{Exit: 1, Events: []map[string]any{{"level": "FATAL", "err": "ran " + got + " in " + r.Dir}}}, nil
 		}
 		if refusal := release.CheckRemoteAfresh(execx.System{}, pf.root, repo.Manifest).Refusal(); refusal != "" {
@@ -272,6 +308,14 @@ func (pf *publishing) flaiPending(repo *workitem.Repo) hostapi.Runner {
 		b, err := release.PendingBatch(execx.System{}, pf.root, repo.Manifest, repo)
 		if err != nil {
 			return hostapi.Ran{}, err
+		}
+		if len(b.Plans) == 0 {
+			covered, err := release.LastReleases(execx.System{}, pf.root, repo.Manifest)
+			if err != nil {
+				return hostapi.Ran{}, err
+			}
+			out, _ := json.Marshal(map[string]any{"plans": []any{}, "tags": []string{}, "pushed": false, "reason": "nothing pending", "covered_by": covered})
+			return hostapi.Ran{Exit: 2, Stdout: out, Events: []map[string]any{{"level": "FATAL", "err": "nothing pending: another publish released it, " + covered[0].String()}}}, nil
 		}
 		tags := []string{}
 		for _, p := range b.Plans {
@@ -326,7 +370,7 @@ func TestReleasePublishPublishesWhenThePolicyIsMet(t *testing.T) {
 			if failed != "" {
 				t.Fatal(failed)
 			}
-			if out["policy"] != c.name || !strings.Contains(out["reason"].(string), c.want) || pf.ran != 1 {
+			if out["policy"] != c.name || !strings.Contains(out["reason"].(string), c.want) || pf.ran != 1 || out["released"] != true || out["covered_by"] != nil {
 				t.Errorf("the policy and the reason it published by: %v, ran %d", out, pf.ran)
 			}
 			if ev := out["evaluation"].(map[string]any); ev["count"] != 2.0 || ev["value"] != 300.0 || ev["policy"] != c.name {
@@ -423,84 +467,11 @@ func TestReleasePublishRefusesWhenThePolicyIsNotMet(t *testing.T) {
 	})
 }
 
-// publishFormula is a publish formula with the three steps ADR-0240 names,
-// without their in: main, which the refusal does not read.
-const publishFormula = `---
-title: Publish
-updated: 2026-11-01
-status: active
-name: publish
-description: Publishes what is accepted and not yet released.
-steps:
-  - id: fetch
-    title: Fetch
-    run:
-      script: git fetch
-  - id: evaluate
-    title: Evaluate the release policy
-    run:
-      flai: release --evaluate --require-met
-    after: [fetch]
-  - id: publish
-    title: Publish
-    run:
-      flai: release --pending --json
-    after: [evaluate]
----
-
-# Publish
-`
-
-// S-0423: release_publish refuses, changing nothing, while the project
-// defines a publish formula, and names flai formula run publish (ADR-0240);
-// another formula, or a formula file that does not parse, leaves it
-// publishing.
-func TestReleasePublishRefusesWhileTheProjectDefinesAPublishFormula(t *testing.T) {
-	t.Parallel()
-	value := 300.0
-	formula := func(t *testing.T, pf *publishing, name, body string) {
-		t.Helper()
-		dir := filepath.Join(pf.root, "design", "workflows", "formulas")
-		if err := os.MkdirAll(dir, 0o755); err != nil {
-			t.Fatal(err)
-		}
-		if err := os.WriteFile(filepath.Join(dir, name), []byte(body), 0o644); err != nil {
-			t.Fatal(err)
-		}
-	}
-	t.Run("a publish formula", func(t *testing.T) {
-		t.Parallel()
-		pf := publishProject(t, true)
-		pf.policy(manifest.Release{Policy: manifest.ReleaseThreshold, Value: &value})
-		formula(t, pf, "publish.md", publishFormula)
-		before := pf.state(t)
-		_, failed := pf.call(t, "release_publish", map[string]any{})
-		for _, w := range []string{"publishing in this project is the publish formula, design/workflows/formulas/publish.md", "flai formula run publish --ready", "ADR-0240"} {
-			if !strings.Contains(failed, w) {
-				t.Errorf("the refusal says %q: %q", w, failed)
-			}
-		}
-		if pf.ran != 0 || len(pf.journal) != 0 || pf.state(t) != before {
-			t.Errorf("the refusal runs no flai release --pending, journals nothing, and changes no file, tag, or remote: ran %d, journal %+v", pf.ran, pf.journal)
-		}
-	})
-	t.Run("another formula and one that does not parse", func(t *testing.T) {
-		t.Parallel()
-		pf := publishProject(t, true)
-		pf.policy(manifest.Release{Policy: manifest.ReleaseThreshold, Value: &value})
-		formula(t, pf, "release.md", strings.Replace(publishFormula, "name: publish", "name: release", 1))
-		formula(t, pf, "publish.md", "no front matter\n")
-		out, failed := pf.call(t, "release_publish", map[string]any{})
-		if failed != "" || pf.ran != 1 || strings.Join(toStrings(out["tags"]), " ") != "cli/v1.1.0" {
-			t.Errorf("with no publish formula that parses, it publishes: %v %q, ran %d", out, failed, pf.ran)
-		}
-	})
-}
-
-// S-0222: when flai release --pending refuses with exit 3, because the remote
-// has release tags newer than the clone's (S-0174) or its branch moved,
-// release_publish returns flai's message unchanged as a conflict, and
-// nothing changes.
+// S-0222: when flai release --pending refuses with exit 3, because the
+// remote's branch moved, release_publish returns flai's message unchanged as
+// a conflict, and nothing changes but the fetch. Release tags the remote has
+// and the clone lacks (S-0174) no longer reach it: the fetch brings them
+// first (TestReleasePublishFetchesBeforeItWeighsTheBatch).
 func TestReleasePublishReturnsTheRemotesRefusalAsAConflict(t *testing.T) {
 	t.Parallel()
 	// each case asks its own remote afresh, with CheckRemoteAfresh, after
@@ -511,9 +482,6 @@ func TestReleasePublishReturnsTheRemotesRefusalAsAConflict(t *testing.T) {
 		ahead func(t *testing.T, pf *publishing)
 		want  string
 	}{
-		{"newer release tags", func(t *testing.T, pf *publishing) {
-			gitIn(t, pf.remote, "tag", "cli/v1.4.0", "main") // published from another clone
-		}, "cli/v1.4.0 (here cli/v1.0.0)"},
 		{"moved remote", func(t *testing.T, pf *publishing) {
 			other := filepath.Join(t.TempDir(), "other")
 			gitIn(t, filepath.Dir(other), "clone", "-q", pf.remote, other)
@@ -527,8 +495,9 @@ func TestReleasePublishReturnsTheRemotesRefusalAsAConflict(t *testing.T) {
 			pf.policy(manifest.Release{Policy: manifest.ReleaseThreshold, Value: &value})
 			c.ahead(t, pf)
 			before := pf.state(t)
-			refusal := release.CheckRemoteAfresh(execx.System{}, pf.root, pf.repo.Manifest).Refusal()
 			_, failed := pf.call(t, "release_publish", map[string]any{})
+			// asked after the call, whose fetch brought the remote's branch
+			refusal := release.CheckRemoteAfresh(execx.System{}, pf.root, pf.repo.Manifest).Refusal()
 			if refusal == "" || failed != refusal || !strings.HasPrefix(failed, "conflict: refusing to publish: ") || !strings.Contains(failed, c.want) {
 				t.Errorf("flai's refusal, unchanged, as a conflict:\n got %q\nwant %q, naming %q", failed, refusal, c.want)
 			}
@@ -540,4 +509,193 @@ func TestReleasePublishReturnsTheRemotesRefusalAsAConflict(t *testing.T) {
 			}
 		})
 	}
+}
+
+// made is what a publish must not make (ADR-0316 §1): each work item and its
+// status, each file under wip/, board.md and its order among them, the
+// branches, and the worktrees.
+func (pf *publishing) made(t *testing.T) string {
+	t.Helper()
+	items, err := pf.repo.List(true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var lines []string
+	for _, it := range items {
+		lines = append(lines, it.ID+" "+it.Status)
+	}
+	err = filepath.WalkDir(filepath.Join(pf.root, "wip"), func(path string, d os.DirEntry, err error) error {
+		if err != nil || d.IsDir() {
+			return err
+		}
+		data, err := os.ReadFile(path)
+		if err != nil {
+			return err
+		}
+		rel, _ := filepath.Rel(pf.root, path)
+		lines = append(lines, rel+"\n"+string(data))
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	lines = append(lines, gitIn(t, pf.root, "branch", "--list"), gitIn(t, pf.root, "worktree", "list", "--porcelain"))
+	return strings.Join(lines, "\n--\n")
+}
+
+// S-0837: one release_publish call that publishes makes no story, task,
+// branch, or worktree (ADR-0316 §1): the board, its items and their order,
+// the branches, and the worktrees are as they were before it.
+func TestReleasePublishMakesNoStoryTaskBranchOrWorktree(t *testing.T) {
+	t.Parallel()
+	value := 300.0
+	pf := publishProject(t, true)
+	pf.policy(manifest.Release{Policy: manifest.ReleaseThreshold, Value: &value})
+	board := filepath.Join(pf.root, "wip", "kanban", workitem.BoardFile)
+	if err := os.WriteFile(board, []byte("---\ntitle: Board\nupdated: 2026-10-01\nstatus: active\norder:\n  - S-0003\n---\n\n# Board\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	before := pf.made(t)
+	if !strings.Contains(before, "S-0001 done") || !strings.Contains(before, "wip/kanban/board.md\n") || !strings.Contains(before, "worktree "+pf.root) {
+		t.Fatalf("the snapshot reads the items, the board, and the worktrees: %s", before)
+	}
+	out, failed := pf.call(t, "release_publish", map[string]any{})
+	if failed != "" || out["released"] != true || strings.Join(toStrings(out["tags"]), " ") != "cli/v1.1.0" || pf.ran != 1 {
+		t.Fatalf("it publishes: %v %q, ran %d", out, failed, pf.ran)
+	}
+	if after := pf.made(t); after != before {
+		t.Errorf("a publish makes no story, task, branch, or worktree, and leaves the board as it was:\n%s\nvs\n%s", before, after)
+	}
+}
+
+// S-0837: release_publish fetches the remote's branch and tags into the main
+// checkout before it weighs the batch (ADR-0316 §2), so that release tags
+// published from another clone are here when it evaluates and publishes; a
+// fetch that fails refuses, publishing and journalling nothing; and a
+// project with no remote has nothing to fetch and publishes here.
+func TestReleasePublishFetchesBeforeItWeighsTheBatch(t *testing.T) {
+	t.Parallel()
+	value := 300.0
+	t.Run("before the evaluation", func(t *testing.T) {
+		t.Parallel()
+		pf := publishProject(t, true)
+		pf.policy(manifest.Release{Policy: manifest.ReleaseThreshold, Value: &value})
+		gitIn(t, pf.remote, "tag", "cli/v1.4.0", "main") // published from another clone
+		out, failed := pf.call(t, "release_publish", map[string]any{})
+		if failed != "" {
+			t.Fatal(failed)
+		}
+		ran := pf.ranGit()
+		fetch, evaluated := slices.Index(ran, pf.root+": fetch --quiet --tags origin"), slices.IndexFunc(ran, func(c string) bool { return strings.Contains(c, ": show-ref ") })
+		if fetch < 0 || evaluated < 0 || fetch > evaluated {
+			t.Errorf("git fetch --tags origin in the main checkout, before the evaluation reads the tags: %q", ran)
+		}
+		versions, _ := out["versions"].([]any)
+		if len(versions) != 1 || versions[0].(map[string]any)["from"] != "1.4.0" || strings.Join(toStrings(out["tags"]), " ") != "cli/v1.5.0" {
+			t.Errorf("it publishes from the release the fetch brought: %v", out)
+		}
+	})
+	t.Run("a fetch that fails", func(t *testing.T) {
+		t.Parallel()
+		pf := publishProject(t, true)
+		pf.policy(manifest.Release{Policy: manifest.ReleaseThreshold, Value: &value})
+		gitIn(t, pf.root, "remote", "set-url", "origin", filepath.Join(t.TempDir(), "gone.git"))
+		before := pf.state(t)
+		_, failed := pf.call(t, "release_publish", map[string]any{})
+		for _, w := range []string{"fetches origin's branch and tags before it weighs the batch", "the fetch failed, so nothing was published", "git fetch --tags origin in " + pf.root, "then call release_publish again"} {
+			if !strings.Contains(failed, w) {
+				t.Errorf("the refusal says %q: %q", w, failed)
+			}
+		}
+		if pf.ran != 0 || len(pf.journal) != 0 || pf.state(t) != before {
+			t.Errorf("a failed fetch runs no flai release --pending, journals nothing, and changes nothing: ran %d, journal %+v", pf.ran, pf.journal)
+		}
+	})
+	t.Run("no remote", func(t *testing.T) {
+		t.Parallel()
+		pf := publishProject(t, true)
+		pf.policy(manifest.Release{Policy: manifest.ReleaseThreshold, Value: &value})
+		gitIn(t, pf.root, "remote", "remove", "origin")
+		out, failed := pf.call(t, "release_publish", map[string]any{})
+		if failed != "" || pf.ran != 1 || strings.Join(toStrings(out["tags"]), " ") != "cli/v1.1.0" {
+			t.Errorf("with no remote there is nothing to fetch, and it publishes: %v %q, ran %d", out, failed, pf.ran)
+		}
+		if ran := pf.ranGit(); slices.ContainsFunc(ran, func(c string) bool { return strings.Contains(c, ": fetch ") }) {
+			t.Errorf("nothing is fetched: %q", ran)
+		}
+	})
+}
+
+// S-0837: when another publish already released what was pending,
+// release_publish publishes nothing and changes nothing, and answers, with
+// no error, which release covers each component (ADR-0316 §2): when the
+// fetch brings that release's tags, before flai release --pending runs; and
+// when it ran meanwhile, from flai release --pending --require-pending's
+// exit 2 and its covered_by.
+func TestReleasePublishNamesTheReleaseThatCoveredIt(t *testing.T) {
+	t.Parallel()
+	value := 300.0
+	covered := func(t *testing.T, out map[string]any, tag string) {
+		t.Helper()
+		list, _ := out["covered_by"].([]any)
+		if out["released"] != false || len(list) != 1 || list[0].(map[string]any)["component"] != "cli" || list[0].(map[string]any)["tag"] != tag {
+			t.Errorf("released false, and covered_by names %s for cli: %v", tag, out)
+		}
+		if len(toStrings(out["tags"])) != 0 || len(out["versions"].([]any)) != 0 || len(out["items"].([]any)) != 0 || out["pushed"] != false {
+			t.Errorf("nothing is released, tagged, or pushed: %v", out)
+		}
+	}
+	t.Run("the fetch brings it", func(t *testing.T) {
+		t.Parallel()
+		pf := publishProject(t, true)
+		pf.policy(manifest.Release{Policy: manifest.ReleaseThreshold, Value: &value})
+		// another clone takes the accepted commits and publishes them
+		gitIn(t, pf.root, "push", "-q", "origin", "main")
+		other := filepath.Join(t.TempDir(), "other")
+		gitIn(t, filepath.Dir(other), "clone", "-q", pf.remote, other)
+		gitIn(t, other, "tag", "-a", "cli/v1.1.0", "-m", "cli 1.1.0")
+		gitIn(t, other, "push", "-q", "origin", "cli/v1.1.0")
+		out, failed := pf.call(t, "release_publish", map[string]any{})
+		if failed != "" {
+			t.Fatalf("a publish another one outran is no refusal: %q", failed)
+		}
+		covered(t, out, "cli/v1.1.0")
+		if ev := out["evaluation"].(map[string]any); ev["count"] != 0.0 {
+			t.Errorf("weighed after the fetch, nothing is pending: %v", ev)
+		}
+		if pf.ran != 0 || len(pf.journal) != 0 {
+			t.Errorf("flai release --pending does not run, and nothing is journalled: ran %d, journal %+v", pf.ran, pf.journal)
+		}
+		// all it changed is what a fetch changes
+		after := pf.state(t)
+		gitIn(t, pf.root, "fetch", "-q", "--tags", "origin")
+		if pf.state(t) != after {
+			t.Errorf("release_publish changed more than its fetch did")
+		}
+	})
+	t.Run("it ran meanwhile", func(t *testing.T) {
+		t.Parallel()
+		pf := publishProject(t, true)
+		pf.policy(manifest.Release{Policy: manifest.ReleaseJudgement})
+		var mid string
+		pf.meanwhile = func() {
+			// the operator's Publish, in this clone, after the evaluation
+			gitIn(t, pf.root, "tag", "-a", "cli/v1.1.0", "-m", "cli 1.1.0")
+			mid = pf.state(t)
+		}
+		out, failed := pf.call(t, "release_publish", map[string]any{"reason": "S-0001 and S-0002 make the batch command whole"})
+		if failed != "" {
+			t.Fatalf("exit 2, covered, is no refusal: %q", failed)
+		}
+		covered(t, out, "cli/v1.1.0")
+		if out["reason"] != "S-0001 and S-0002 make the batch command whole" || out["policy"] != "judgement" || pf.ran != 1 {
+			t.Errorf("the policy and the reason it was asked for: %v, ran %d", out, pf.ran)
+		}
+		if pf.state(t) != mid {
+			t.Errorf("nothing changed after the other publish")
+		}
+		if len(pf.journal) != 1 || pf.journal[0].Outcome != "done" || !strings.HasSuffix(pf.journal[0].Detail, "nothing pushed: nothing pending; covered by cli/v1.1.0") {
+			t.Errorf("the journal names the release that covered it: %+v", pf.journal)
+		}
+	})
 }

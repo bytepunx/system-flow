@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"regexp"
+	"slices"
 	"strings"
 	"sync/atomic"
 	"time"
@@ -50,12 +51,25 @@ var (
 	publishExits = map[int]int{3: Conflict, 5: Refused}
 )
 
+// orchestratorPublishArgs is the Publisher's command line, before --json:
+// publish.run's with --require-pending (ADR-0316 §2), so that a publish
+// another publish outran says which release covers each component, in
+// covered_by, with the exit publishCovered. publish.run's own is unchanged
+// (ADR-0316 §6).
+var orchestratorPublishArgs = append(slices.Clone(publishArgs), "--require-pending")
+
+// publishCovered is flai release --pending --require-pending's exit when it
+// found nothing pending, another publish having released it: it changed
+// nothing and its answer names covered_by, so the Publisher reads it as an
+// answer, not a refusal.
+const publishCovered = 2
+
 // Publisher publishes as publish.run does, for a caller that is not a
 // dashboard: the orchestrator's MCP tool release_publish (S-0222). It runs
-// the same flai release --pending under the same push host action, reads its
-// answer the same way, and journals the run as publish.run's are, with who
-// asked as its By and why in its Detail, so that a release the orchestrator
-// cut is told apart from the operator's.
+// flai release --pending, with --require-pending (ADR-0316 §2), under the
+// same push host action, reads its answer the same way, and journals the run
+// as publish.run's are, with who asked as its By and why in its Detail, so
+// that a release the orchestrator cut is told apart from the operator's.
 type Publisher struct {
 	// Run runs flai; nil runs this executable (ExecRunner).
 	Run Runner
@@ -64,11 +78,13 @@ type Publisher struct {
 	Host Host
 }
 
-// Publish runs flai release --pending in p's folder on by's word, for the
-// reason why, and journals it under method. While the push host action is
-// off it runs nothing and refuses with Disabled; when flai refuses with exit
-// 3 the refusal is a Conflict, and with exit 5, a failed suite, Refused,
-// each with flai's message, as publish.run's are.
+// Publish runs flai release --pending --require-pending in p's folder on
+// by's word, for the reason why, and journals it under method. While the
+// push host action is off it runs nothing and refuses with Disabled; when
+// flai refuses with exit 3 the refusal is a Conflict, and with exit 5, a
+// failed suite, Refused, each with flai's message, as publish.run's are.
+// Exit 2, nothing pending because another publish released it, is no
+// refusal: the answer is flai's, naming covered_by, and nothing changed.
 func (pb Publisher) Publish(ctx context.Context, p channel.Project, method, by, why string) (Written, *channel.Error) {
 	run, now := pb.Run, pb.Now
 	if run == nil {
@@ -83,10 +99,13 @@ func (pb Publisher) Publish(ctx context.Context, p channel.Project, method, by, 
 		pb.Host.record(entry)
 		return Written{}, notEnabled(ActionPush, "this project")
 	}
-	done := perf.Track(ctx, perf.Exec("flai", publishArgs))
-	ran, err := run(ctx, Run{Dir: p.Root, Args: withJSON(publishArgs)})
+	done := perf.Track(ctx, perf.Exec("flai", orchestratorPublishArgs))
+	ran, err := run(ctx, Run{Dir: p.Root, Args: withJSON(orchestratorPublishArgs)})
 	itemsChanged(p.Root, p.Root)
 	done()
+	if err == nil && ran.Exit == publishCovered {
+		ran.Exit = 0 // its answer, covered_by, is on standard output
+	}
 	res, e := outcome(ran, err, publishExits)
 	entry.Outcome, entry.Detail = describe(res, e)
 	if why != "" {
@@ -195,7 +214,8 @@ func (ac Accepter) Accept(ctx context.Context, p channel.Project, method, by, id
 }
 
 // describe says in a line what became of a host action, for the journal:
-// what flai release --pending pushed and published, or why not. A refusal of
+// what flai release --pending pushed and published, or why not, with the
+// release covered_by names when another publish had released it. A refusal of
 // flai's, such as a publish a failed suite stopped before anything was
 // applied, is "refused", apart from a conflict or any other failure, which is
 // "failed", and from a host action not enabled, which is "disabled".
@@ -213,13 +233,31 @@ func describe(res any, err *channel.Error) (outcome, detail string) {
 		Reason    string   `json:"reason"`
 		Tags      []string `json:"tags"`
 		Published []string `json:"published"`
+		CoveredBy []struct {
+			Component string `json:"component"`
+			Version   string `json:"version"`
+			Tag       string `json:"tag"`
+		} `json:"covered_by"`
 	}
 	_ = json.Unmarshal(w.Data, &said)
 	switch {
 	case said.PushError != "":
 		return "failed", "not pushed: " + said.PushError
 	case !said.Pushed:
-		return "done", "nothing pushed: " + orElse(said.Reason, "nothing was pending")
+		detail = "nothing pushed: " + orElse(said.Reason, "nothing was pending")
+		var covered []string
+		for _, c := range said.CoveredBy {
+			switch {
+			case c.Tag != "":
+				covered = append(covered, c.Tag)
+			case c.Version != "":
+				covered = append(covered, c.Component+" "+c.Version)
+			}
+		}
+		if len(covered) > 0 {
+			detail += "; covered by " + strings.Join(covered, ", ")
+		}
+		return "done", detail
 	}
 	detail = "pushed"
 	if len(said.Tags) > 0 {

@@ -956,9 +956,12 @@ func TestHostActionsAreOffUntilEnabledAndJournalled(t *testing.T) {
 }
 
 // S-0222: Publisher publishes as publish.run does, for the orchestrator's
-// release_publish: nothing runs while the push action is off, the same
-// command line runs while it is on, exit 3 is a conflict with flai's words,
-// and the journal names who asked and why, apart from the operator's runs.
+// release_publish: nothing runs while the push action is off, publish.run's
+// command line with --require-pending runs while it is on (ADR-0316 §2),
+// exit 3 is a conflict with flai's words, exit 2, another publish having
+// released what was pending, is flai's answer naming covered_by and no
+// refusal, and the journal names who asked and why, apart from the
+// operator's runs.
 func TestPublisherPublishesAsPublishRunDoes(t *testing.T) {
 	p := withDocs(t) // owner: olive
 	var journal []Entry
@@ -984,8 +987,16 @@ func TestPublisherPublishesAsPublishRunDoes(t *testing.T) {
 
 	on, journal = true, nil
 	w, e := publish(Ran{Stdout: []byte(`{"pushed":true,"tags":["cli/v1.1.0"],"plans":[]}`)})
-	if e != nil || len(rec.runs) != 1 || strings.Join(rec.runs[0].Args, " ") != good["publish.run"].args || rec.runs[0].Dir != p.Root || !strings.Contains(string(w.Data), "cli/v1.1.0") {
-		t.Fatalf("publish.run's command line, in the project: %+v %+v %s", e, rec.runs, w.Data)
+	if e != nil || len(rec.runs) != 1 || strings.Join(rec.runs[0].Args, " ") != "release --pending --require-pending --json" || rec.runs[0].Dir != p.Root || !strings.Contains(string(w.Data), "cli/v1.1.0") {
+		t.Fatalf("publish.run's command line with --require-pending, in the project: %+v %+v %s", e, rec.runs, w.Data)
+	}
+	if good["publish.run"].args != "release --pending --json" {
+		t.Errorf("publish.run's own command line is unchanged (ADR-0316 §6): %q", good["publish.run"].args)
+	}
+	w, e = publish(Ran{Exit: 2, Stdout: []byte(`{"plans":[],"tags":[],"pushed":false,"reason":"nothing pending","covered_by":[{"component":"cli","version":"1.1.0","tag":"cli/v1.1.0","commit":"abc1234"}]}`),
+		Events: []map[string]any{{"level": "FATAL", "err": "nothing pending: another publish released it, cli/v1.1.0 at abc1234"}}})
+	if e != nil || !strings.Contains(string(w.Data), `"covered_by"`) {
+		t.Errorf("exit 2 is flai's answer, naming covered_by, not a refusal: %+v %s", e, w.Data)
 	}
 	_, e = publish(Ran{Exit: 3, Events: []map[string]any{{"level": "FATAL", "err": "conflict: refusing to publish: origin has cli/v1.4.0 (here cli/v1.0.0)"}}})
 	if e == nil || e.Code != Conflict || e.Message != "refusing to publish: origin has cli/v1.4.0 (here cli/v1.0.0)" {
@@ -993,6 +1004,7 @@ func TestPublisherPublishesAsPublishRunDoes(t *testing.T) {
 	}
 	want := []Entry{
 		{At: "2026-10-06T09:00:00Z", Action: ActionPush, Method: "mcp.release_publish", Project: p.Key, Root: p.Root, By: "orchestrator (claude)", Outcome: "done", Detail: "threshold: the count, 2, is at or over 2: pushed with tags cli/v1.1.0"},
+		{At: "2026-10-06T09:00:00Z", Action: ActionPush, Method: "mcp.release_publish", Project: p.Key, Root: p.Root, By: "orchestrator (claude)", Outcome: "done", Detail: "threshold: the count, 2, is at or over 2: nothing pushed: nothing pending; covered by cli/v1.1.0"},
 		{At: "2026-10-06T09:00:00Z", Action: ActionPush, Method: "mcp.release_publish", Project: p.Key, Root: p.Root, By: "orchestrator (claude)", Outcome: "failed", Detail: "threshold: the count, 2, is at or over 2: refusing to publish: origin has cli/v1.4.0 (here cli/v1.0.0)"},
 	}
 	if len(journal) != len(want) {
