@@ -62,7 +62,7 @@ func TestTheStateReadsEnqueuedTheBatchAndTheOutcomes(t *testing.T) {
 		t.Fatal(err)
 	}
 	at := time.Date(2026, 10, 19, 8, 5, 0, 0, time.UTC)
-	if len(st.Enqueued) != 2 || st.Enqueued[1] != (Enqueued{Story: "S-0003", By: "alex", At: at}) {
+	if len(st.Enqueued) != 2 || !reflect.DeepEqual(st.Enqueued[1], Enqueued{Story: "S-0003", By: "alex", At: at}) {
 		t.Errorf("enqueued %+v", st.Enqueued)
 	}
 	if st.Batch == nil || strings.Join(st.Batch.Stories, ",") != "S-0002,S-0003" || st.Batch.Step != "verifying" {
@@ -245,7 +245,7 @@ func TestEnqueueEntryRecordsTheOrchestratorsEvidence(t *testing.T) {
 		t.Fatal(err)
 	}
 	first.At = at.UTC()
-	if len(st.Enqueued) != 1 || st.Enqueued[0] != first || st.Enqueued[0].At.Location() != time.UTC {
+	if len(st.Enqueued) != 1 || !reflect.DeepEqual(st.Enqueued[0], first) || st.Enqueued[0].At.Location() != time.UTC {
 		t.Errorf("enqueued %+v, want %+v", st.Enqueued, first)
 	}
 	data, err := os.ReadFile(StatePath(dir))
@@ -448,5 +448,38 @@ func TestSetPreflightThread(t *testing.T) {
 	}
 	if st, err := ReadState(dir); err != nil || st.Preflight == nil || st.Preflight.Thread != "TH-0001" {
 		t.Errorf("state %+v, %v; want the hold's thread TH-0001", st.Preflight, err)
+	}
+}
+
+// ADR-0322 §5: an entry's keeps of removals of main's lines are written to
+// the state file as keep_removals and read back, so a restart of flai serve
+// keeps them; an entry without keeps writes none.
+func TestAnEntrysKeepsRoundTrip(t *testing.T) {
+	dir := t.TempDir()
+	at := time.Date(2026, 11, 27, 9, 0, 0, 0, time.UTC)
+	keep := []KeptRemoval{{Path: "design/system/workflow.md", Reason: "the story rewrites the sentence"}, {Path: "docs/guide.md", Reason: "rewritten"}}
+	if _, err := Update(dir, func(s *State) error {
+		s.EnqueueEntry(Enqueued{Story: "S-0001", By: "orchestrator", At: at, Verified: "4f1c2a9", Evidence: "Verdict: pass", KeepRemovals: keep})
+		s.Enqueue("S-0002", "alex", at)
+		return nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+	data, err := os.ReadFile(StatePath(dir))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(data), `"keep_removals": [`) || !strings.Contains(string(data), `"path": "design/system/workflow.md"`) || strings.Count(string(data), "keep_removals") != 1 {
+		t.Errorf("the state file must record the keeps of S-0001 alone:\n%s", data)
+	}
+	st, err := ReadState(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if en, ok := st.EnqueuedAs("S-0001"); !ok || !reflect.DeepEqual(en.KeepRemovals, keep) {
+		t.Errorf("S-0001 read back %+v, want its keeps %+v", en, keep)
+	}
+	if en, _ := st.EnqueuedAs("S-0002"); en.KeepRemovals != nil {
+		t.Errorf("S-0002 keeps nothing: %+v", en)
 	}
 }

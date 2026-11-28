@@ -1205,3 +1205,85 @@ func TestWhenTheAcceptanceNeedsNoSuiteNoVerifyResultHoldsAStory(t *testing.T) {
 		t.Errorf("reason %q does not say %q", q.Ineligible[0].Reasons[0].Text, says)
 	}
 }
+
+// I-0415, ADR-0322 §5: the queue leaves out of a story's undone_main reason
+// each path the story is enqueued keeping, so a story whose every recorded
+// path is kept is eligible, and a path it does not keep, as one the record
+// gained after the enqueue, still holds it back, named alone.
+func TestAnEnqueuedKeepLeavesItsPathOutOfUndoneMain(t *testing.T) {
+	repo := project(t, "")
+	g := scriptedGit{}
+	g.script("main", "rev-parse", "--abbrev-ref", "HEAD")
+	all, _ := story(t, repo, "Keeps all", []bool{true}, t0.Add(time.Hour))
+	passed(t, repo, g, all.ID, "aaaa")
+	recordUndone(t, repo, g, all.ID, "design/system/workflow.md")
+	some, _ := story(t, repo, "Keeps one", []bool{true}, t0.Add(2*time.Hour))
+	passed(t, repo, g, some.ID, "bbbb")
+	recordUndone(t, repo, g, some.ID, "a.go", "design/system/workflow.md")
+	if _, err := Update(repo.CacheDir(), func(s *State) error {
+		for _, id := range []string{all.ID, some.ID} {
+			s.EnqueueEntry(Enqueued{Story: id, By: "orchestrator", At: t0, Verified: "x", Evidence: "Verdict: pass",
+				KeepRemovals: []KeptRemoval{{Path: "design/system/workflow.md", Reason: "the story rewrites the sentence"}}})
+		}
+		return nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+	q := compute(t, g, repo)
+	if got := ids(q.Eligible); !slices.Equal(got, []string{all.ID}) {
+		t.Errorf("eligible %v, want %s, whose every recorded path is kept", got, all.ID)
+	}
+	if len(q.Ineligible) != 1 || q.Ineligible[0].Story != some.ID || !slices.Equal(kinds(q.Ineligible[0]), []string{KindUndoneMain}) {
+		t.Fatalf("ineligible %+v, want %s held back by its path not kept", q.Ineligible, some.ID)
+	}
+	r := q.Ineligible[0].Reasons[0]
+	if !slices.Equal(r.Paths, []string{"a.go"}) || !strings.Contains(r.Text, "undoes the main branch's change to a.go, and") {
+		t.Errorf("the reason must name only the path not kept: %+v", r)
+	}
+	if strings.Contains(r.Text, "queue_add") {
+		t.Errorf("with keep_removals off the reason names no keep by the orchestrator: %s", r.Text)
+	}
+
+	repo.Manifest.Orchestration.Permissions.AcceptReviews = true
+	repo.Manifest.Orchestration.Permissions.KeepRemovals = true
+	q = compute(t, g, repo)
+	if len(q.Ineligible) != 1 || !strings.Contains(q.Ineligible[0].Reasons[0].Text, "the orchestrator keeps a path the narrative of "+some.ID+" names under ## Decisions by enqueuing it with queue_add's keep_removals") {
+		t.Errorf("with keep_removals on the reason names the orchestrator's keep through queue_add: %+v", q.Ineligible)
+	}
+}
+
+// I-0415, ADR-0322 §5: AddWith enqueues a story whose every recorded path
+// its Keep keeps, recording the keeps with it, and refuses one with a path
+// it does not keep, naming that path alone.
+func TestAddWithKeepEnqueuesAStoryWhoseEveryUndonePathIsKept(t *testing.T) {
+	repo := project(t, "")
+	g := scriptedGit{}
+	g.script("main", "rev-parse", "--abbrev-ref", "HEAD")
+	s, _ := story(t, repo, "Rewrites", []bool{true}, t0.Add(time.Hour))
+	passed(t, repo, g, s.ID, "aaaa")
+	recordUndone(t, repo, g, s.ID, "a.go", "b.go")
+	keepA := []KeptRemoval{{Path: "a.go", Reason: "rewritten"}}
+	_, err := AddWith(g, repo, s.ID, "orchestrator", t1, AddOptions{Keep: keepA})
+	var refused *Refusal
+	if !errors.As(err, &refused) || len(refused.Reasons) != 1 || !slices.Equal(refused.Reasons[0].Paths, []string{"b.go"}) {
+		t.Fatalf("add keeping a.go alone: %v; want the refusal for b.go alone", err)
+	}
+	if _, err := os.Stat(StatePath(repo.CacheDir())); err == nil {
+		t.Error("a refused add wrote the state")
+	}
+	both := []KeptRemoval{{Path: "a.go", Reason: "rewritten"}, {Path: "b.go", Reason: "also rewritten"}}
+	ch, err := AddWith(g, repo, s.ID, "orchestrator", t1, AddOptions{Verified: "aaaa", Evidence: "Verdict: pass", Keep: both})
+	if err != nil || !ch.Changed {
+		t.Fatalf("add keeping both: %+v %v", ch, err)
+	}
+	st, err := ReadState(repo.CacheDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if en, ok := st.EnqueuedAs(s.ID); !ok || !slices.Equal(en.KeepRemovals, both) {
+		t.Errorf("enqueued %+v, want the keeps recorded", st.Enqueued)
+	}
+	if q := compute(t, g, repo); !slices.Equal(ids(q.Eligible), []string{s.ID}) {
+		t.Errorf("once enqueued keeping both, %s must be eligible: %+v", s.ID, q.Ineligible)
+	}
+}

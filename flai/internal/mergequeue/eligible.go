@@ -277,8 +277,10 @@ func ComputeWith(r execx.Runner, repo *workitem.Repo, now time.Time, act Actions
 		}
 	}
 	enqueued := map[string]bool{}
+	kept := map[string][]KeptRemoval{}
 	for _, e := range st.Enqueued {
 		enqueued[workitem.CanonicalID(e.Story)] = true
+		kept[workitem.CanonicalID(e.Story)] = e.KeepRemovals
 	}
 	var entries []Entry
 	for i, it := range review {
@@ -294,7 +296,7 @@ func ComputeWith(r execx.Runner, repo *workitem.Repo, now time.Time, act Actions
 		if reason := openThreads(all, items, it.ID); reason != nil {
 			e.Reasons = append(e.Reasons, *reason)
 		}
-		if reason := undoesMain(r, repo, it.ID); reason != nil {
+		if reason := undoesMain(r, repo, it.ID, kept[workitem.CanonicalID(it.ID)]); reason != nil {
 			e.Reasons = append(e.Reasons, *reason)
 		}
 		if reason := g.dirt.holds(r, repo, it.ID, e.Head); reason != nil {
@@ -713,9 +715,10 @@ func openThreads(all []*threads.Thread, items []*workitem.Item, story string) *R
 }
 
 // undoesMain is the reason naming the paths story's record says its branch
-// still undoes of main's change (ADR-0155), or nil when there is none. A
-// story with no record runs no git.
-func undoesMain(r execx.Runner, repo *workitem.Repo, story string) *Reason {
+// still undoes of main's change (ADR-0155), but those keep, the keeps it is
+// enqueued with, names (ADR-0322 §5), or nil when there is none. A story
+// with no record runs no git.
+func undoesMain(r execx.Runner, repo *workitem.Repo, story string, keep []KeptRemoval) *Reason {
 	if _, err := os.Stat(storygit.UndoneRecordPath(repo.CacheDir(), story)); errors.Is(err, fs.ErrNotExist) {
 		return nil
 	}
@@ -723,15 +726,52 @@ func undoesMain(r execx.Runner, repo *workitem.Repo, story string) *Reason {
 	if err != nil {
 		return &Reason{Kind: KindUnreadable, Text: fmt.Sprintf("cannot read which paths %s undoes of the main branch's change: %v", storygit.Branch(story), err)}
 	}
-	if len(undone) == 0 {
-		return nil
-	}
 	paths := make([]string, 0, len(undone))
 	for _, u := range undone {
 		paths = append(paths, u.Path)
 	}
-	slices.Sort(paths)
-	return &Reason{Kind: KindUndoneMain, Paths: paths, Text: fmt.Sprintf("%s undoes the main branch's change to %s, and the queue never batches it: restore main's version with flai stream restore %s --path <path>, keep the removal by accepting it with flai accept %s --keep-removal <path> --reason \"<why>\", or send %s back to %s (ADR-0155)", storygit.Branch(story), strings.Join(paths, ", "), story, story, story, sentBackTo(repo.Flow()))}
+	return undoneReason(repo, story, notKept(paths, keep))
+}
+
+// withoutKept are reasons, story's reasons not to be eligible, with keep's
+// paths left out of its undone_main reason, and that reason left out when
+// keep names every path in it (ADR-0322 §5).
+func withoutKept(repo *workitem.Repo, story string, reasons []Reason, keep []KeptRemoval) []Reason {
+	if len(keep) == 0 {
+		return reasons
+	}
+	var out []Reason
+	for _, x := range reasons {
+		if x.Kind != KindUndoneMain {
+			out = append(out, x)
+		} else if left := undoneReason(repo, story, notKept(x.Paths, keep)); left != nil {
+			out = append(out, *left)
+		}
+	}
+	return out
+}
+
+// notKept are paths, but those keep names.
+func notKept(paths []string, keep []KeptRemoval) []string {
+	return slices.DeleteFunc(slices.Clone(paths), func(p string) bool {
+		return slices.ContainsFunc(keep, func(k KeptRemoval) bool { return k.Path == p })
+	})
+}
+
+// undoneReason is the undone_main reason naming paths, sorted, the paths
+// story's branch undoes of main's change and no keep keeps, or nil for none.
+// While keep_removals is on beside accept_reviews it names the
+// orchestrator's keep through the enqueue too (ADR-0322 §5).
+func undoneReason(repo *workitem.Repo, story string, paths []string) *Reason {
+	if len(paths) == 0 {
+		return nil
+	}
+	paths = slices.Sorted(slices.Values(paths))
+	orchestrator := ""
+	if p := repo.Manifest.Orchestration.Permissions; p.Allows(manifest.PermitKeepRemovals) && p.Allows(manifest.PermitAcceptReviews) {
+		orchestrator = fmt.Sprintf("; while orchestration.permissions.keep_removals is on, the orchestrator keeps a path the narrative of %s names under ## %s by enqueuing it with queue_add's keep_removals, or flai queue add %s --by %s --keep-removal <path> --reason \"<why>\" (ADR-0322)", story, workitem.DecisionsSection, story, workitem.ActivityOrchestrator)
+	}
+	return &Reason{Kind: KindUndoneMain, Paths: paths, Text: fmt.Sprintf("%s undoes the main branch's change to %s, and the queue never batches it: restore main's version with flai stream restore %s --path <path>, keep the removal by accepting it with flai accept %s --keep-removal <path> --reason \"<why>\", or send %s back to %s (ADR-0155)%s", storygit.Branch(story), strings.Join(paths, ", "), story, story, story, sentBackTo(repo.Flow()), orchestrator)}
 }
 
 // dirt is the main checkout's uncommitted files outside the shared set and

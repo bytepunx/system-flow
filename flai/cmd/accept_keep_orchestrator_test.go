@@ -281,3 +281,38 @@ func rewritingStoryInReview(t *testing.T, keep, accept bool, decisions string) (
 	}
 	return root, gitIn(t, root, "rev-parse", "story/S-0001")
 }
+
+// I-0415, ADR-0322 §5-6: the merge queue's landing of a story the
+// orchestrator enqueued keeping a removal runs flai accept --batch with the
+// keep, which lands the rewrite and writes the keep under ### Removals kept
+// as the orchestrator's; a keep of a path the record no longer holds is left
+// out rather than refused, so that the batch is not dropped for it, and
+// without the keep the landing is refused for the undone path.
+func TestTheQueuesLandingKeepsWhatTheOrchestratorEnqueuedKeeping(t *testing.T) {
+	t.Parallel()
+	root, head := rewritingStoryInReview(t, true, true, "- The story rewrites "+rewritten+", and once rewrote docs/other.md.")
+	landingState(t, root, head, "orchestrator", nil)
+	mainBefore := gitIn(t, root, "rev-parse", "main")
+	if _, errOut, code := runInAt(t, root, landedAt, "accept", "S-0001", "--by", "orchestrator", "--batch", landingBatch); code == 0 || !strings.Contains(errOut, "story/S-0001 undoes the main branch's change to "+rewritten) {
+		t.Fatalf("without the keep the landing must be refused for the undone path: %d %s", code, errOut)
+	}
+	keptNothing(t, root, mainBefore)
+
+	out, errOut, code := runInAt(t, root, landedAt, "accept", "S-0001", "--by", "orchestrator", "--batch", landingBatch,
+		"--keep-removal", rewritten, "--reason", "the story's narrative records the rewrite",
+		"--keep-removal", "docs/other.md", "--reason", "no longer undone")
+	if code != 0 {
+		t.Fatalf("the orchestrator's landing with its keep: %d %s\n%s", code, errOut, out)
+	}
+	if got := gitIn(t, root, "show", "main:"+rewritten); got != "# Workflow\n\nThe publish reads the keys." {
+		t.Errorf("main must take the story's rewrite: %q", got)
+	}
+	story := archivedStory(t, root)
+	if want := "### Removals kept\n\n- `" + rewritten + "`, kept by orchestrator at "; !strings.Contains(story, want) || !strings.Contains(story, ": the story's narrative records the rewrite\n") {
+		t.Errorf("the story's Notes must record the orchestrator's keep:\n%s", story)
+	}
+	if strings.Contains(story, "docs/other.md`, kept") {
+		t.Errorf("a path the record does not hold is not written as kept:\n%s", story)
+	}
+	assertLanded(t, root, "orchestrator")
+}

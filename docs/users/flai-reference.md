@@ -3845,7 +3845,11 @@ Enqueue a story in review in the merge queue, recorded with who enqueued it (--b
 
 Refused, and nothing changes, for a story not in review, for one not eligible, naming every reason flai queue gives, and under acceptance.mode pull-request, where the queue does not run. A story enqueued already keeps its place and who enqueued it, and nothing changes.
 
-The orchestrator enqueues a story it has verified in place of accepting it, with --by orchestrator, while orchestration.permissions.accept\_reviews is on (ADR-0093). It gives --verified, the commit its verifier checked, and --evidence, a file holding its evidence (- reads standard input): a Verdict: line and one item "- &lt;n&gt;: &lt;files&gt;" per criterion, without headings. Both are recorded with the story, and the queue lands it as the orchestrator with that evidence. The enqueue is refused as flai accept --by orchestrator refuses the orchestrator's acceptance: while accept\_reviews is off, without either, with evidence that cannot be read, and unless --verified is the head of the story's branch, every criterion is ticked, every changed file is under the story's touches, no thread on the story or its tasks is open, the evidence names a changed file for every criterion, and the branch changes no path Claude Code protects. --verified and --evidence are refused without --by orchestrator, and under FLAI\_ROLE=orchestrate any --by but orchestrator is. The MCP tool queue\_add enqueues the same way.
+The orchestrator enqueues a story it has verified in place of accepting it, with --by orchestrator, while orchestration.permissions.accept\_reviews is on (ADR-0093). It gives --verified, the commit its verifier checked, and --evidence, a file holding its evidence (- reads standard input): a Verdict: line and one item "- &lt;n&gt;: &lt;files&gt;" per criterion, without headings. Both are recorded with the story, and the queue lands it as the orchestrator with that evidence. The enqueue is refused as flai accept --by orchestrator refuses the orchestrator's acceptance: while accept\_reviews is off, without either, with evidence that cannot be read, and unless --verified is the head of the story's branch, every criterion is ticked, every changed file is under the story's touches, no thread on the story or its tasks is open, the evidence names a changed file for every criterion, and the branch changes no path Claude Code protects.
+
+While orchestration.permissions.keep\_removals is on beside accept\_reviews, the orchestrator's enqueue also keeps the removal of main's lines at a path the story's undone record holds, with --keep-removal &lt;path&gt; (repeatable) and --reason "&lt;why&gt;": one --reason per --keep-removal in order, or one for them all, each on one line, as flai accept takes them (ADR-0322). Each keep is refused, and nothing changes, while keep\_removals is off, for a path the story's narrative, wip/agents/&lt;id&gt;.md in the main checkout, does not name under ## Decisions, and for a path the record does not hold. The queue records the keeps with the story, leaves each kept path out of the story's undone\_main reason, so that a story whose every recorded path is kept is eligible, and lands it with flai accept --batch keeping them, which writes each under ### Removals kept in its Notes as kept by orchestrator. A path the record gains after the enqueue is not kept.
+
+--verified, --evidence, --keep-removal, and --reason are refused without --by orchestrator, and under FLAI\_ROLE=orchestrate any --by but orchestrator is. The MCP tool queue\_add enqueues the same way.
 
 Examples:
 
@@ -3854,6 +3858,7 @@ flai queue add S-0042
 flai queue add S-0042 --json
 flai queue add S-0042 --by orchestrator --verified 4f1c2a9 --evidence evidence.md
 flai queue add S-0042 --by orchestrator --verified 4f1c2a9 --evidence - < evidence.md
+flai queue add S-0042 --by orchestrator --verified 4f1c2a9 --evidence evidence.md --keep-removal docs/guide.md --reason "its narrative records the rewrite"
 ```
 
 Flags:
@@ -3862,6 +3867,8 @@ Flags:
 |------|---------|
 | `--by` string | who enqueues (default FLAI\_AGENT, else the config's author); orchestrator for the orchestrator's enqueue under accept\_reviews |
 | `--evidence` string | with --by orchestrator: file holding its evidence, a Verdict: line and - &lt;n&gt;: &lt;files&gt; per criterion (- reads standard input) |
+| `--keep-removal` stringArray | with --by orchestrator, while keep\_removals is on: keep the branch's removal of the main branch's lines at this recorded path, which its narrative names under ## Decisions, with --reason (repeatable, ADR-0322) |
+| `--reason` stringArray | with --keep-removal: why the removal is kept, one per --keep-removal in order or one for all (repeatable) |
 | `--verified` string | with --by orchestrator: the commit its verifier checked, the story branch's head |
 
 #### flai queue hold

@@ -465,7 +465,7 @@ Every flag of every flai command, with the commands that take it. What a flag me
 | `--judged` | [flai release](../users/flai-reference.md#flai-release) |
 | `--keep-all` | [flai upgrade](../users/flai-reference.md#flai-upgrade) |
 | `--keep-placed` | [flai order](../users/flai-reference.md#flai-order) |
-| `--keep-removal` | [flai accept](../users/flai-reference.md#flai-accept), [flai move](../users/flai-reference.md#flai-move) |
+| `--keep-removal` | [flai accept](../users/flai-reference.md#flai-accept), [flai move](../users/flai-reference.md#flai-move), [flai queue add](../users/flai-reference.md#flai-queue-add) |
 | `--key-env` | [flai serve agent provider](../users/flai-reference.md#flai-serve-agent-provider) |
 | `--kind` | [flai digest harvest](../users/flai-reference.md#flai-digest-harvest), [flai digest new](../users/flai-reference.md#flai-digest-new), [flai subproject add](../users/flai-reference.md#flai-subproject-add), [flai subproject set](../users/flai-reference.md#flai-subproject-set) |
 | `--last` | [flai verify](../users/flai-reference.md#flai-verify) |
@@ -517,7 +517,7 @@ Every flag of every flai command, with the commands that take it. What a flag me
 | `--pull` | [flai dashboard](../users/flai-reference.md#flai-dashboard) |
 | `--question` | [flai stream state](../users/flai-reference.md#flai-stream-state) |
 | `--ready` | [flai formula run](../users/flai-reference.md#flai-formula-run) |
-| `--reason` | [flai accept](../users/flai-reference.md#flai-accept), [flai block](../users/flai-reference.md#flai-block), [flai issue close](../users/flai-reference.md#flai-issue-close), [flai move](../users/flai-reference.md#flai-move), [flai prime](../users/flai-reference.md#flai-prime), [flai thread resolve](../users/flai-reference.md#flai-thread-resolve) |
+| `--reason` | [flai accept](../users/flai-reference.md#flai-accept), [flai block](../users/flai-reference.md#flai-block), [flai issue close](../users/flai-reference.md#flai-issue-close), [flai move](../users/flai-reference.md#flai-move), [flai prime](../users/flai-reference.md#flai-prime), [flai queue add](../users/flai-reference.md#flai-queue-add), [flai thread resolve](../users/flai-reference.md#flai-thread-resolve) |
 | `--recommend` | [flai thread reply](../users/flai-reference.md#flai-thread-reply) |
 | `--record-issues` | [flai check](../users/flai-reference.md#flai-check), [flai verify](../users/flai-reference.md#flai-verify) |
 | `--ref` | [flai import](../users/flai-reference.md#flai-import), [flai new](../users/flai-reference.md#flai-new), [flai template push](../users/flai-reference.md#flai-template-push), [flai template show](../users/flai-reference.md#flai-template-show), [flai template use](../users/flai-reference.md#flai-template-use), [flai upgrade](../users/flai-reference.md#flai-upgrade) |

@@ -972,7 +972,7 @@ func TestTheAccepterRunsFlaiAcceptWithTheBatch(t *testing.T) {
 	t.Setenv("FLAI_STORY", "S-0400")
 	proc := &fakeProcess{}
 	accept := flaiAccepter(proc.run, func() (string, error) { return "/opt/flai/bin/flai", nil })("/home/p")
-	if err := accept(context.Background(), "S-0401", "alex", "20261019-041200"); err != nil {
+	if err := accept(context.Background(), "S-0401", "alex", "20261019-041200", nil); err != nil {
 		t.Fatal(err)
 	}
 	if proc.dir != "/home/p" || proc.name != "/opt/flai/bin/flai" || strings.Join(proc.args, " ") != "accept S-0401 --by=alex --batch=20261019-041200" {
@@ -988,15 +988,37 @@ func TestTheAccepterRunsFlaiAcceptWithTheBatch(t *testing.T) {
 	}
 
 	proc.stderr, proc.err = "one\ntwo\n\nthree\nfour\nfive\nError: rule: S-0401 is not the next story\n", errors.New("exit status 1")
-	err := accept(context.Background(), "S-0401", "alex", "b1")
+	err := accept(context.Background(), "S-0401", "alex", "b1", nil)
 	if err == nil || !strings.Contains(err.Error(), "flai accept S-0401 --by=alex --batch=b1: exit status 1: two; three; four; five; Error: rule: S-0401 is not the next story") ||
 		strings.Contains(err.Error(), "one") {
 		t.Fatalf("err = %v, want the command, its exit, and its last five lines", err)
 	}
 
 	broken := flaiAccepter(proc.run, func() (string, error) { return "", errors.New("no /proc") })("/home/p")
-	if err := broken(context.Background(), "S-0401", "alex", "b1"); err == nil || !strings.Contains(err.Error(), "no /proc") {
+	if err := broken(context.Background(), "S-0401", "alex", "b1", nil); err == nil || !strings.Contains(err.Error(), "no /proc") {
 		t.Fatalf("err = %v, want why the executable is not known", err)
+	}
+}
+
+// I-0415, ADR-0322 §5: the landing of a story the orchestrator enqueued
+// keeping removals of main's lines runs flai accept --batch with a
+// --keep-removal and --reason pair for each, in order, so that the
+// acceptance keeps them and writes them under ### Removals kept.
+func TestTheAccepterPassesTheKeepsTheStoryWasEnqueuedWith(t *testing.T) {
+	proc := &fakeProcess{}
+	accept := flaiAccepter(proc.run, func() (string, error) { return "/opt/flai/bin/flai", nil })("/home/p")
+	keep := []mergequeue.KeptRemoval{
+		{Path: "design/system/workflow.md", Reason: "the story rewrites the sentence"},
+		{Path: "docs/guide.md", Reason: "its narrative records the rewrite"},
+	}
+	if err := accept(context.Background(), "S-0401", "orchestrator", "b1", keep); err != nil {
+		t.Fatal(err)
+	}
+	want := []string{"accept", "S-0401", "--by=orchestrator", "--batch=b1",
+		"--keep-removal=design/system/workflow.md", "--reason=the story rewrites the sentence",
+		"--keep-removal=docs/guide.md", "--reason=its narrative records the rewrite"}
+	if !slices.Equal(proc.args, want) {
+		t.Fatalf("ran flai %q, want %q", proc.args, want)
 	}
 }
 
@@ -1127,7 +1149,7 @@ func TestAPassLandsAndSendsBackThroughTheRealAdvance(t *testing.T) {
 	}
 	var accepted []string
 	lab.pass.accepter = func(dir string) mergequeue.Accepter {
-		return func(_ context.Context, story, by, batch string) error {
+		return func(_ context.Context, story, by, batch string, _ []mergequeue.KeptRemoval) error {
 			accepted = append(accepted, story+" "+by+" "+dir)
 			// what flai accept --batch records once it has merged the story
 			_, err := mergequeue.Landed(repo.CacheDir(), story, batch, by, time.Now())

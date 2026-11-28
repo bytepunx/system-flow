@@ -13,6 +13,7 @@ import (
 	"github.com/bytepunx/system-flow/flai/internal/hostapi"
 	"github.com/bytepunx/system-flow/flai/internal/mcpserver"
 	"github.com/bytepunx/system-flow/flai/internal/mergequeue"
+	"github.com/bytepunx/system-flow/flai/internal/preview"
 	"github.com/bytepunx/system-flow/flai/internal/verify"
 	"github.com/bytepunx/system-flow/flai/internal/workitem"
 )
@@ -82,6 +83,7 @@ queue does not run, because the forge's required checks gate each story
 
 func newQueueAddCmd(a *app) *cobra.Command {
 	var by, verified, evidence string
+	var keepRemovals, reasons []string
 	c := &cobra.Command{
 		Use:   "add <story>",
 		Short: "Enqueue a story in review that is eligible for the merge queue",
@@ -106,13 +108,30 @@ evidence that cannot be read, and unless --verified is the head of the
 story's branch, every criterion is ticked, every changed file is under the
 story's touches, no thread on the story or its tasks is open, the evidence
 names a changed file for every criterion, and the branch changes no path
-Claude Code protects. --verified and --evidence are refused without --by
-orchestrator, and under FLAI_ROLE=orchestrate any --by but orchestrator is.
-The MCP tool queue_add enqueues the same way.`,
+Claude Code protects.
+
+While orchestration.permissions.keep_removals is on beside accept_reviews,
+the orchestrator's enqueue also keeps the removal of main's lines at a path
+the story's undone record holds, with --keep-removal <path> (repeatable) and
+--reason "<why>": one --reason per --keep-removal in order, or one for them
+all, each on one line, as flai accept takes them (ADR-0322). Each keep is
+refused, and nothing changes, while keep_removals is off, for a path the
+story's narrative, wip/agents/<id>.md in the main checkout, does not name
+under ## Decisions, and for a path the record does not hold. The queue
+records the keeps with the story, leaves each kept path out of the story's
+undone_main reason, so that a story whose every recorded path is kept is
+eligible, and lands it with flai accept --batch keeping them, which writes
+each under ### Removals kept in its Notes as kept by orchestrator. A path
+the record gains after the enqueue is not kept.
+
+--verified, --evidence, --keep-removal, and --reason are refused without
+--by orchestrator, and under FLAI_ROLE=orchestrate any --by but orchestrator
+is. The MCP tool queue_add enqueues the same way.`,
 		Example: `  flai queue add S-0042
   flai queue add S-0042 --json
   flai queue add S-0042 --by orchestrator --verified 4f1c2a9 --evidence evidence.md
-  flai queue add S-0042 --by orchestrator --verified 4f1c2a9 --evidence - < evidence.md`,
+  flai queue add S-0042 --by orchestrator --verified 4f1c2a9 --evidence - < evidence.md
+  flai queue add S-0042 --by orchestrator --verified 4f1c2a9 --evidence evidence.md --keep-removal docs/guide.md --reason "its narrative records the rewrite"`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			orchestrator := workitem.IsOrchestrator(by)
@@ -125,6 +144,8 @@ The MCP tool queue_add enqueues the same way.`,
 				return fmt.Errorf("rule: the orchestrator enqueues a story only as itself, so give --by %s, not %s (ADR-0093)", workitem.ActivityOrchestrator, given)
 			case !orchestrator && (verified != "" || evidence != ""):
 				return fmt.Errorf("rule: --verified and --evidence are the orchestrator's enqueue: give them with --by %s, or leave them out", workitem.ActivityOrchestrator)
+			case !orchestrator && (len(keepRemovals) > 0 || len(reasons) > 0):
+				return fmt.Errorf("rule: --keep-removal and --reason are the orchestrator's enqueue, while keep_removals is on: give them with --by %s, or leave them out and keep the removal with flai accept %s --keep-removal <path> --reason \"<why>\" (ADR-0322)", workitem.ActivityOrchestrator, workitem.CanonicalID(args[0]))
 			}
 			repo, err := a.project()
 			if err != nil {
@@ -138,7 +159,11 @@ The MCP tool queue_add enqueues the same way.`,
 						return err
 					}
 				}
-				ch, err = mcpserver.EnqueueByOrchestrator(a.runner, repo, args[0], verified, text, a.now(), a.logger())
+				var keep []preview.KeptRemoval
+				if keep, err = keptRemovals(workitem.CanonicalID(args[0]), acceptOptions{keepRemovals: keepRemovals, reasons: reasons}); err != nil {
+					return err
+				}
+				ch, err = mcpserver.EnqueueByOrchestrator(a.runner, repo, args[0], verified, text, keep, a.now(), a.logger())
 			} else {
 				ch, err = mergequeue.Add(a.runner, repo, args[0], a.movedBy(by), a.now())
 			}
@@ -151,6 +176,8 @@ The MCP tool queue_add enqueues the same way.`,
 	c.Flags().StringVar(&by, "by", "", "who enqueues (default FLAI_AGENT, else the config's author); orchestrator for the orchestrator's enqueue under accept_reviews")
 	c.Flags().StringVar(&verified, "verified", "", "with --by orchestrator: the commit its verifier checked, the story branch's head")
 	c.Flags().StringVar(&evidence, "evidence", "", "with --by orchestrator: file holding its evidence, a Verdict: line and - <n>: <files> per criterion (- reads standard input)")
+	c.Flags().StringArrayVar(&keepRemovals, "keep-removal", nil, "with --by orchestrator, while keep_removals is on: keep the branch's removal of the main branch's lines at this recorded path, which its narrative names under ## Decisions, with --reason (repeatable, ADR-0322)")
+	c.Flags().StringArrayVar(&reasons, "reason", nil, "with --keep-removal: why the removal is kept, one per --keep-removal in order or one for all (repeatable)")
 	return c
 }
 

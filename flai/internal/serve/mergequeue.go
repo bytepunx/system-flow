@@ -122,18 +122,23 @@ func runCommand(ctx context.Context, dir string, env []string, name string, args
 
 // flaiAccepter is, for the main checkout dir, the Accepter flai serve lands
 // a story with (ADR-0176): exe, this flai's own executable, run with run as
-// flai accept <story> --by=<by> --batch=<batch> in dir, with FLAI_AGENT
+// flai accept <story> --by=<by> --batch=<batch>, then --keep-removal=<path>
+// --reason=<reason> for each removal of main's lines the story was enqueued
+// keeping, in order (ADR-0322 §5), in dir, with FLAI_AGENT
 // naming flai serve, no session, and none of the variables that say what an
 // agent's run is for. Its error, when the acceptance fails, carries the
 // command and its last lines on standard error.
 func flaiAccepter(run commandRunner, exe func() (string, error)) func(dir string) mergequeue.Accepter {
 	return func(dir string) mergequeue.Accepter {
-		return func(ctx context.Context, story, by, batch string) error {
+		return func(ctx context.Context, story, by, batch string, keep []mergequeue.KeptRemoval) error {
 			flai, err := exe()
 			if err != nil {
 				return fmt.Errorf("this flai's executable is not known: %w", err)
 			}
 			args := []string{"accept", story, "--by=" + by, "--batch=" + batch}
+			for _, k := range keep {
+				args = append(args, "--keep-removal="+k.Path, "--reason="+k.Reason)
+			}
 			stderr, err := run(ctx, dir, acceptEnv(os.Environ()), flai, args...)
 			if err == nil {
 				return nil
