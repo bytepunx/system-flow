@@ -47,6 +47,7 @@
 	import { themeState } from '$lib/theme.svelte';
 	import { linkSegments, type LinkSegment } from '$lib/filelinks';
 	import LogText from './LogText.svelte';
+	import VerifySuites, { verifyStep } from './VerifySuites.svelte';
 	import { changedComponents, componentFile, diffPaths } from '$lib/explorer/changed';
 	import type { Component, ComponentsCatalogue } from '$lib/server/repo';
 	import { tick } from 'svelte';
@@ -1449,39 +1450,10 @@
 				{/if}
 				<ul class="mt-2 space-y-1">
 					{#each verify.rows as row, i (i)}
-						<li data-testid="verify-step">
-							<span class="flex flex-wrap items-baseline gap-2">
-								<span
-									class={row.state === 'passed'
-										? 'text-good'
-										: row.state === 'reused'
-											? 'text-good opacity-70'
-											: row.state === 'failed'
-												? 'font-medium text-danger'
-												: 'text-muted'}>{row.label}</span
-								>
-								<span class="font-medium">{row.name}</span>
-								{#if row.tier}<span class="text-xs text-muted">tier</span>{/if}
-								{#if row.duration}<span class="text-xs text-muted">{row.duration}</span>{/if}
-							</span>
-							{#if row.findings.length || row.omitted}
-								<ul
-									class="mt-1 ml-4 space-y-1 rounded border border-danger bg-danger-soft p-2 font-mono text-xs text-danger"
-									aria-label="What {row.name} found"
-								>
-									{#each row.findings as f, j (j)}
-										<li>
-											{#if f.where}<span class="font-medium">{f.where}{f.message ? ':' : ''}</span
-												>{/if}
-											<span class="whitespace-pre-wrap">{f.message}</span>
-										</li>
-									{/each}
-									{#if row.omitted}<li>… {row.omitted} more findings left out</li>{/if}
-								</ul>
-							{/if}
-						</li>
+						{#if !row.tier}{@render verifyStep(row)}{/if}
 					{/each}
 				</ul>
+				<VerifySuites class="mt-1" suites={verify.suites} needs={verify.needs} />
 				{#if verify.notes.length}
 					<details class="mt-2" data-testid="verify-notes">
 						<summary class="cursor-pointer text-muted">

@@ -1,0 +1,362 @@
+{
+  "examples": [
+    {
+      "name": "Every suite passed at the head",
+      "props": {
+        "suites": [
+          {
+            "name": "static",
+            "passed": true,
+            "label": "passed",
+            "rows": [
+              {
+                "name": "gofmt",
+                "tier": true,
+                "state": "passed",
+                "label": "passed",
+                "duration": "1.2s",
+                "findings": [],
+                "omitted": 0
+              },
+              {
+                "name": "vet",
+                "tier": true,
+                "state": "passed",
+                "label": "passed",
+                "duration": "8.4s",
+                "findings": [],
+                "omitted": 0
+              }
+            ]
+          },
+          {
+            "name": "behavior",
+            "passed": true,
+            "label": "passed",
+            "rows": [
+              {
+                "name": "go-test",
+                "tier": true,
+                "state": "passed",
+                "label": "passed",
+                "duration": "1m12s",
+                "findings": [],
+                "omitted": 0
+              }
+            ]
+          }
+        ],
+        "needs": [
+          {
+            "to": "review",
+            "rule": "refused until they pass",
+            "all": false,
+            "suites": [
+              {
+                "name": "static",
+                "passed": true,
+                "label": "passed at the head"
+              },
+              {
+                "name": "behavior",
+                "passed": true,
+                "label": "passed at the head"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "A needed suite not run",
+      "props": {
+        "suites": [
+          {
+            "name": "static",
+            "passed": true,
+            "label": "passed",
+            "rows": [
+              {
+                "name": "gofmt",
+                "tier": true,
+                "state": "passed",
+                "label": "passed",
+                "duration": "1.2s",
+                "findings": [],
+                "omitted": 0
+              },
+              {
+                "name": "vet",
+                "tier": true,
+                "state": "passed",
+                "label": "passed",
+                "duration": "8.4s",
+                "findings": [],
+                "omitted": 0
+              }
+            ]
+          }
+        ],
+        "needs": [
+          {
+            "to": "testing",
+            "rule": "warns until they pass",
+            "all": false,
+            "suites": [
+              {
+                "name": "static",
+                "passed": true,
+                "label": "passed at the head"
+              },
+              {
+                "name": "integration",
+                "passed": false,
+                "label": "not run"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "A suite passed at another head",
+      "props": {
+        "suites": [
+          {
+            "name": "static",
+            "passed": true,
+            "label": "passed",
+            "rows": [
+              {
+                "name": "gofmt",
+                "tier": true,
+                "state": "passed",
+                "label": "passed",
+                "duration": "1.2s",
+                "findings": [],
+                "omitted": 0
+              }
+            ]
+          },
+          {
+            "name": "behavior",
+            "passed": true,
+            "label": "passed at 0dd000000000",
+            "rows": [
+              {
+                "name": "go-test",
+                "tier": true,
+                "state": "reused",
+                "label": "reused",
+                "duration": "from 2026-11-27 18:40 EST",
+                "findings": [],
+                "omitted": 0
+              }
+            ]
+          }
+        ],
+        "needs": [
+          {
+            "to": "testing",
+            "rule": "warns until they pass",
+            "all": false,
+            "suites": [
+              {
+                "name": "static",
+                "passed": true,
+                "label": "passed at the head"
+              },
+              {
+                "name": "behavior",
+                "passed": false,
+                "label": "passed at 0dd000000000, not the head"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "A suite failed",
+      "props": {
+        "suites": [
+          {
+            "name": "static",
+            "passed": true,
+            "label": "passed",
+            "rows": [
+              {
+                "name": "gofmt",
+                "tier": true,
+                "state": "passed",
+                "label": "passed",
+                "duration": "1.2s",
+                "findings": [],
+                "omitted": 0
+              }
+            ]
+          },
+          {
+            "name": "behavior",
+            "passed": false,
+            "label": "not passed",
+            "rows": [
+              {
+                "name": "go-test",
+                "tier": true,
+                "state": "failed",
+                "label": "failed",
+                "duration": "48.0s",
+                "findings": [
+                  {
+                    "where": "flai/internal/hostapi/verify_suites_test.go:88 TestVerifySuitesOf",
+                    "message": "got 2 suites, want 3"
+                  }
+                ],
+                "omitted": 1
+              }
+            ]
+          }
+        ],
+        "needs": [
+          {
+            "to": "review",
+            "rule": "refused until they pass",
+            "all": false,
+            "suites": [
+              {
+                "name": "static",
+                "passed": true,
+                "label": "passed at the head"
+              },
+              {
+                "name": "behavior",
+                "passed": false,
+                "label": "failed at c0ffee000000"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "A next move needing every suite",
+      "props": {
+        "suites": [
+          {
+            "name": "static",
+            "passed": true,
+            "label": "passed",
+            "rows": [
+              {
+                "name": "gofmt",
+                "tier": true,
+                "state": "passed",
+                "label": "passed",
+                "duration": "1.2s",
+                "findings": [],
+                "omitted": 0
+              }
+            ]
+          },
+          {
+            "name": "behavior",
+            "passed": true,
+            "label": "passed",
+            "rows": [
+              {
+                "name": "go-test",
+                "tier": true,
+                "state": "passed",
+                "label": "passed",
+                "duration": "1m12s",
+                "findings": [],
+                "omitted": 0
+              }
+            ]
+          }
+        ],
+        "needs": [
+          {
+            "to": "testing",
+            "rule": "warns until they pass",
+            "all": false,
+            "suites": [
+              {
+                "name": "static",
+                "passed": true,
+                "label": "passed at the head"
+              },
+              {
+                "name": "behavior",
+                "passed": true,
+                "label": "passed at the head"
+              }
+            ]
+          },
+          {
+            "to": "acceptance-review",
+            "rule": "",
+            "all": true,
+            "suites": [
+              {
+                "name": "static",
+                "passed": true,
+                "label": "passed at the head"
+              },
+              {
+                "name": "behavior",
+                "passed": true,
+                "label": "passed at the head"
+              },
+              {
+                "name": "integration",
+                "passed": false,
+                "label": "not run"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "A report with no suites, from an older flai",
+      "props": {
+        "suites": [
+          {
+            "name": "",
+            "passed": true,
+            "label": "passed",
+            "rows": [
+              {
+                "name": "flaiover",
+                "tier": true,
+                "state": "passed",
+                "label": "passed",
+                "duration": "40.0s",
+                "findings": [],
+                "omitted": 0
+              }
+            ]
+          },
+          {
+            "name": "",
+            "passed": false,
+            "label": "left to the merge queue",
+            "rows": [
+              {
+                "name": "smoke",
+                "tier": true,
+                "state": "queued",
+                "label": "left to the merge queue",
+                "duration": "",
+                "findings": [],
+                "omitted": 0
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

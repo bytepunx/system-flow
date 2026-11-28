@@ -1788,6 +1788,54 @@ describe('Review', () => {
 			expect(button('Accept').disabled).toBe(false);
 		});
 
+		it('groups the tiers by suite under the steps, and names what the next moves need (S-0814)', async () => {
+			backend({
+				verify: () =>
+					json({
+						report: {
+							...REPORT,
+							steps: [
+								...REPORT.steps,
+								{ name: 'vitest', tier: true, state: 'passed', duration_ms: 9000, duration: '9s' }
+							],
+							suite_tiers: [
+								{ name: 'flaiover', tiers: ['flaiover', 'vitest'], passed: true, at: REPORT.commit }
+							],
+							next: [{ to: 'review', severity: 'refuse', suites: ['flaiover', 'integration'] }],
+							unpassed: [{ name: 'integration', why: 'not-run' }]
+						}
+					})
+			});
+			c = mount(Review, { target: document.body, props: { id: 'S-0041' } });
+			await settle();
+			expect(steps()).toEqual([
+				'passed rebase 3ms',
+				'passed check 1.5s',
+				'passed flaiover tier 40s',
+				'passed vitest tier 9s'
+			]);
+			const suites = [...section()!.querySelectorAll('[data-testid="verify-suite"]')];
+			expect(suites.map((s) => s.getAttribute('data-suite'))).toEqual(['flaiover']);
+			expect(suites[0].querySelectorAll('[data-testid="verify-step"]')).toHaveLength(2);
+			// the space after a comma between the suites is the row's gap, not text
+			expect(note('verify-need')?.replace(/,(?=\S)/g, ', ')).toBe(
+				'Moving to review needs: flaiover passed at the head, integration not run (refused until they pass)'
+			);
+		});
+
+		it('draws a report with no suites as it did before them (S-0814)', async () => {
+			backend({ verify: () => json({ report: REPORT }) });
+			c = mount(Review, { target: document.body, props: { id: 'S-0041' } });
+			await settle();
+			expect(section()!.querySelector('[data-testid="verify-suite"]')).toBeNull();
+			expect(note('verify-need')).toBeUndefined();
+			expect(steps()).toEqual([
+				'passed rebase 3ms',
+				'passed check 1.5s',
+				'passed flaiover tier 40s'
+			]);
+		});
+
 		it('shows nothing and no error when the story has no result', async () => {
 			backend({});
 			c = mount(Review, { target: document.body, props: { id: 'S-0041' } });

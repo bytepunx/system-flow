@@ -196,6 +196,19 @@ export type KlusterEvidence = {
 	passed: boolean;
 	commands?: { deploy: string; deploy_tool: string; checks: string; checks_tool: string };
 };
+/** One suite of the report (ADR-0312): the tiers its last run selected of it, whether it passed, and the head it ran at. */
+export type VerifySuiteTiers = { name: string; tiers: string[]; passed: boolean; at?: string };
+/**
+ * A move out of the story's state whose transition reads the verify record: the state it goes to,
+ * its verified rule's severity, none on the acceptance, whose gates judge its suites, and the
+ * suites it needs, every one when `all`.
+ */
+export type VerifyMoveSuites = { to: string; severity?: string; all?: boolean; suites: string[] };
+/** Why a suite the story's next moves need has not passed at its branch's head, as verify.status names it. */
+export type VerifyUnpassedWhy =
+	'not-run' | 'failed' | 'not-clean' | 'passed-at-another-head' | 'head-unknown';
+/** A suite the story's close-out runs that has not passed at its head, why, and the commit its last entry is of. */
+export type VerifySuiteUnpassed = { name: string; why: VerifyUnpassedWhy; at?: string };
 /** flai verify's report for a story, as it stores the last one and verify.status answers it. */
 export type VerifyReport = {
 	story: string;
@@ -215,6 +228,12 @@ export type VerifyReport = {
 	moved?: boolean;
 	/** The close-out job running at another commit than the report's (I-0384). */
 	running?: CloseoutProgress;
+	/** The report's tiers by suite (S-0814); absent from an older flai. */
+	suite_tiers?: VerifySuiteTiers[];
+	/** The moves out of the story's state and the suites each needs (S-0814). */
+	next?: VerifyMoveSuites[];
+	/** The suites the close-out runs that have not passed at the head; absent when every one has. */
+	unpassed?: VerifySuiteUnpassed[];
 };
 /** A close-out job as flai answers it (closeout.Progress): its ID, when it started, the head it runs at, and its step. */
 export type CloseoutProgress = { id: string; started: string; head?: string; step?: string };
@@ -236,6 +255,19 @@ export type VerifyRow = {
 	/** How many findings flai left out past its cap. */
 	omitted: number;
 };
+/**
+ * A suite as the verification section draws it: its name, empty for a tier the report gives no
+ * suite, which is drawn alone as before suites were recorded; its state in words, with the commit
+ * it ran at when that is not the report's; and its tiers' rows in the order flai ran them.
+ */
+export type VerifySuiteGroup = { name: string; passed: boolean; label: string; rows: VerifyRow[] };
+/** A suite a next move needs, and how it stands at the story's head: passed, or why not, in words. */
+export type VerifyNeededSuite = { name: string; passed: boolean; label: string };
+/**
+ * A next move as the section names it: the state it goes to, what its rule does while a suite
+ * has not passed, empty on the acceptance, whether it needs every suite, and the suites it needs.
+ */
+export type VerifyNeed = { to: string; rule: string; all: boolean; suites: VerifyNeededSuite[] };
 /** A report as a page shows it: the outcome, the commit and when, a row per step, the notes apart. */
 export type VerifyView = {
 	/** Whether there is a report; false while a close-out runs before the story's first, and then only running is said. */
@@ -247,6 +279,10 @@ export type VerifyView = {
 	ranAt: string;
 	duration: string;
 	rows: VerifyRow[];
+	/** The tier rows grouped by suite (S-0814); each tier a group of its own when the report gives no suites. */
+	suites: VerifySuiteGroup[];
+	/** The story's next moves and the suites each needs; empty when the report does not say. */
+	needs: VerifyNeed[];
 	notes: VerifyLine[];
 	/** That the report is from before the branch's head moved; empty when it is at the head. */
 	moved: string;
@@ -291,12 +327,79 @@ function rowDuration(s: VerifyStep): string {
 }
 
 /**
+ * The tier rows grouped by the report's suites (S-0814), in the report's order of suites, each
+ * suite's rows in the order flai ran them; a tier no suite names, as every tier of a report from
+ * an older flai, is a group of its own with no name, after them.
+ */
+function suiteGroups(report: VerifyReport, rows: VerifyRow[]): VerifySuiteGroup[] {
+	const suites = report.suite_tiers ?? [];
+	const suiteOf = (r: VerifyRow) => suites.find((s) => s.tiers.includes(r.name));
+	const tiers = rows.filter((r) => r.tier);
+	const named = suites.map((s): VerifySuiteGroup => {
+		const at = s.at && s.at !== report.commit ? ` at ${s.at.slice(0, 12)}` : '';
+		return {
+			name: s.name,
+			passed: s.passed,
+			label: `${s.passed ? 'passed' : 'not passed'}${at}`,
+			rows: tiers.filter((r) => suiteOf(r) === s)
+		};
+	});
+	return [...named, ...tiers.filter((r) => !suiteOf(r)).map(aloneGroup)];
+}
+
+/** A tier no suite names as a group of its own, with no name, drawn as its row alone. */
+function aloneGroup(r: VerifyRow): VerifySuiteGroup {
+	return { name: '', passed: r.state === 'passed', label: r.label, rows: [r] };
+}
+
+const UNPASSED_LABEL: Record<VerifyUnpassedWhy, string> = {
+	'not-run': 'not run',
+	failed: 'failed',
+	'not-clean': 'passed at the head, but not in a clean run',
+	'passed-at-another-head': 'passed at another head',
+	'head-unknown': 'the head could not be read'
+};
+
+/** Why a suite has not passed at the head, in words, with the commit it failed or passed at when flai gives it. */
+function unpassedLabel(u: VerifySuiteUnpassed): string {
+	const at = u.at?.slice(0, 12);
+	if (at && u.why === 'passed-at-another-head') return `passed at ${at}, not the head`;
+	if (at && u.why === 'failed') return `failed at ${at}`;
+	return UNPASSED_LABEL[u.why] ?? u.why;
+}
+
+const RULE_LABEL: Record<string, string> = {
+	refuse: 'refused until they pass',
+	warn: 'warns until they pass'
+};
+
+/**
+ * The story's next moves and the suites each needs (S-0814), each suite passed at the head unless
+ * the report's unpassed names it, and then why, in words.
+ */
+function nextNeeds(report: VerifyReport): VerifyNeed[] {
+	const unpassed = report.unpassed ?? [];
+	return (report.next ?? []).map((m) => ({
+		to: m.to,
+		rule: m.severity ? (RULE_LABEL[m.severity] ?? m.severity) : '',
+		all: m.all === true,
+		suites: m.suites.map((name): VerifyNeededSuite => {
+			const u = unpassed.find((x) => x.name === name);
+			if (!u) return { name, passed: true, label: 'passed at the head' };
+			return { name, passed: false, label: unpassedLabel(u) };
+		})
+	}));
+}
+
+/**
  * A report as rows for the review page (S-0270): a row per step in the order flai ran them, with
  * the findings under the step that failed only; a step not reached or skipped has no duration, and
  * a reused tier shows, in its place, when the run it comes from began (S-0341). The notes from
  * outside the story are apart, since they do not fail it. A report from before the head moved
  * says so, and a close-out running at another commit is named with its job, step, and start; while
- * one runs before the story's first report, the view says only that (I-0384).
+ * one runs before the story's first report, the view says only that (I-0384). The tier rows are
+ * grouped by suite too, and the story's next moves name the suites they need and how each stands
+ * at the head (S-0814).
  */
 export function verifyView(status: VerifyStatus): VerifyView {
 	const running = status.running ? runningNote(status.running) : '';
@@ -310,6 +413,8 @@ export function verifyView(status: VerifyStatus): VerifyView {
 			ranAt: '',
 			duration: '',
 			rows: [],
+			suites: [],
+			needs: [],
 			notes: [],
 			moved: '',
 			running
@@ -345,6 +450,8 @@ export function verifyView(status: VerifyStatus): VerifyView {
 		ranAt: report.ran_at,
 		duration: report.duration ?? took(report.duration_ms),
 		rows,
+		suites: suiteGroups(report, rows),
+		needs: nextNeeds(report),
 		notes: (report.notes ?? []).map((n) => ({
 			where: where(n.path, n.line, n.rule),
 			message: `${n.level}: ${n.message}`

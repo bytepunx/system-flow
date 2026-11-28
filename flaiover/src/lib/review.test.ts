@@ -349,11 +349,119 @@ describe('verifyView (S-0270)', () => {
 				ranAt: '',
 				duration: '',
 				rows: [],
+				suites: [],
+				needs: [],
 				notes: [],
 				moved: '',
 				running:
 					'Close-out running at fedcba987654: job S-0270-j2, at flai verify, since 2026-10-06 19:00 EDT.'
 			});
+		});
+	});
+
+	describe('by suite (S-0814)', () => {
+		const HEAD = 'c0ffee000000000000000000000000000000beef';
+		const OLDER = '0dd000000000000000000000000000000000c0de';
+		const report: VerifyReport = {
+			...failing,
+			commit: HEAD,
+			passed: true,
+			stopped_at: undefined,
+			steps: [
+				{ name: 'rebase', state: 'passed', duration_ms: 3, duration: '3ms' },
+				{ name: 'gofmt', tier: true, state: 'passed', duration_ms: 100, duration: '100ms' },
+				{ name: 'go-test', tier: true, state: 'reused', duration_ms: 9000, duration: '9s' },
+				{ name: 'vet', tier: true, state: 'passed', duration_ms: 200, duration: '200ms' }
+			],
+			suite_tiers: [
+				{ name: 'static', tiers: ['gofmt', 'vet'], passed: true, at: HEAD },
+				{ name: 'behavior', tiers: ['go-test'], passed: true, at: OLDER }
+			],
+			next: [
+				{ to: 'testing', severity: 'warn', suites: ['static', 'behavior'] },
+				{ to: 'acceptance-review', all: true, suites: ['static', 'behavior', 'integration'] }
+			],
+			unpassed: [
+				{ name: 'behavior', why: 'passed-at-another-head', at: OLDER },
+				{ name: 'integration', why: 'not-run' }
+			]
+		};
+
+		it('groups the tier rows by suite, in its order, each with its tiers in the order flai ran them', () => {
+			const v = verifyView(report);
+			expect(v.suites.map((s) => [s.name, s.passed, s.label, s.rows.map((r) => r.name)])).toEqual([
+				['static', true, 'passed', ['gofmt', 'vet']],
+				['behavior', true, 'passed at 0dd000000000', ['go-test']]
+			]);
+			expect(v.rows.map((r) => r.name)).toEqual(['rebase', 'gofmt', 'go-test', 'vet']);
+		});
+
+		it('says a suite that did not pass, and draws a tier no suite names as its own', () => {
+			const v = verifyView({
+				...report,
+				suite_tiers: [{ name: 'static', tiers: ['gofmt'], passed: false, at: HEAD }]
+			});
+			expect(v.suites.map((s) => [s.name, s.label, s.rows.map((r) => r.name)])).toEqual([
+				['static', 'not passed', ['gofmt']],
+				['', 'reused', ['go-test']],
+				['', 'passed', ['vet']]
+			]);
+		});
+
+		it('draws each tier as its own of a report from an older flai, and names no next move', () => {
+			const v = verifyView(failing);
+			expect(v.suites.map((s) => [s.name, s.label, s.rows.map((r) => r.name)])).toEqual([
+				['', 'failed', ['flaiover']],
+				['', 'not reached', ['flai']]
+			]);
+			expect(v.needs).toEqual([]);
+		});
+
+		it('names each next move’s suites, passed at the head unless unpassed says why not', () => {
+			expect(verifyView(report).needs).toEqual([
+				{
+					to: 'testing',
+					rule: 'warns until they pass',
+					all: false,
+					suites: [
+						{ name: 'static', passed: true, label: 'passed at the head' },
+						{ name: 'behavior', passed: false, label: 'passed at 0dd000000000, not the head' }
+					]
+				},
+				{
+					to: 'acceptance-review',
+					rule: '',
+					all: true,
+					suites: [
+						{ name: 'static', passed: true, label: 'passed at the head' },
+						{ name: 'behavior', passed: false, label: 'passed at 0dd000000000, not the head' },
+						{ name: 'integration', passed: false, label: 'not run' }
+					]
+				}
+			]);
+		});
+
+		it('says why in words for each reason flai gives', () => {
+			const why = (u: NonNullable<VerifyReport['unpassed']>[number]) =>
+				verifyView({
+					...report,
+					next: [{ to: 'review', severity: 'refuse', suites: [u.name] }],
+					unpassed: [u]
+				}).needs[0];
+			expect(why({ name: 's', why: 'failed', at: HEAD })).toMatchObject({
+				rule: 'refused until they pass',
+				suites: [{ name: 's', passed: false, label: 'failed at c0ffee000000' }]
+			});
+			expect(why({ name: 's', why: 'failed' }).suites[0].label).toBe('failed');
+			expect(why({ name: 's', why: 'not-clean', at: HEAD }).suites[0].label).toBe(
+				'passed at the head, but not in a clean run'
+			);
+			expect(why({ name: 's', why: 'passed-at-another-head' }).suites[0].label).toBe(
+				'passed at another head'
+			);
+			expect(why({ name: 's', why: 'head-unknown' }).suites[0].label).toBe(
+				'the head could not be read'
+			);
 		});
 	});
 });
