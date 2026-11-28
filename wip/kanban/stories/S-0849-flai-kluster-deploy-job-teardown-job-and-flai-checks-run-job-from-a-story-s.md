@@ -6,7 +6,7 @@ title: flai kluster deploy --job, teardown --job, and flai checks run --job from
 status: ready
 owner: alex
 created: 2026-11-21T18:57:50Z
-updated: 2026-11-28T23:01:42Z
+updated: 2026-11-28T23:09:13Z
 transitions:
   - to: ready
     at: 2026-11-28T23:00:54Z
@@ -35,15 +35,15 @@ usage:
           cache_write: 75508
           cost: 1.2287
     - kind: orchestrator
-      seconds: 106
+      seconds: 109
       estimated: true
       models:
         - model: claude-opus-5-5
-          input: 33
-          output: 247
-          cache_read: 1455850
-          cache_write: 186817
-          cost: 0.5235
+          input: 36
+          output: 262
+          cache_read: 1537106
+          cache_write: 199256
+          cost: 0.5535
 cost_of_delay:
   inputs:
     time_lost_per_cycle: 10m
@@ -54,10 +54,10 @@ cost_of_delay:
   at: 2026-11-28T00:04:06Z
 forecast:
   duration: 1h30m
-  delivery: 2026-11-29T01:39:00Z
-  basis: "Its own forecast of 1h30m; 3rd in the pull order with an in-progress limit of 3, behind S-0813, S-0822, S-0856, S-0815 and S-0857."
+  delivery: 2026-11-29T01:46:00Z
+  basis: "Its own forecast of 1h30m; 3rd in the pull order with an in-progress limit of 3, behind S-0813, S-0822, S-0815 and S-0857."
   by: flai
-  at: 2026-11-28T23:01:42Z
+  at: 2026-11-28T23:09:13Z
 finalized:
   by: alex
   at: 2026-11-28T21:47:31Z

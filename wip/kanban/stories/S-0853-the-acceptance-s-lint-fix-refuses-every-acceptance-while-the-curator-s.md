@@ -6,7 +6,7 @@ title: The acceptance's lint fix refuses every acceptance while the curator's un
 status: ready
 owner: alex
 created: 2026-11-27T22:55:25Z
-updated: 2026-11-28T23:01:42Z
+updated: 2026-11-28T23:09:13Z
 transitions:
   - to: ready
     at: 2026-11-28T00:02:04Z
@@ -34,15 +34,15 @@ usage:
           cache_write: 26901
           cost: 0.4351
     - kind: orchestrator
-      seconds: 17
+      seconds: 20
       estimated: true
       models:
         - model: claude-opus-5-5
-          input: 5
-          output: 19
-          cache_read: 351335
-          cache_write: 13290
-          cost: 0.1162
+          input: 7
+          output: 34
+          cache_read: 432590
+          cache_write: 25728
+          cost: 0.1462
     - kind: analyzer
       seconds: 86
       estimated: true
@@ -69,10 +69,10 @@ cost_of_delay:
   at: 2026-11-27T23:58:18Z
 forecast:
   duration: 2h
-  delivery: 2026-11-29T04:15:00Z
-  basis: "Its own forecast of 2h; 5th in the pull order with an in-progress limit of 3, behind S-0813, S-0822, S-0856, S-0815, S-0857, S-0849 and S-0848."
+  delivery: 2026-11-29T03:44:00Z
+  basis: "Its own forecast of 2h; 5th in the pull order with an in-progress limit of 3, behind S-0813, S-0822, S-0815, S-0857, S-0849 and S-0848."
   by: flai
-  at: 2026-11-28T23:01:42Z
+  at: 2026-11-28T23:09:13Z
 finalized:
   by: alex
   at: 2026-11-28T00:01:53Z

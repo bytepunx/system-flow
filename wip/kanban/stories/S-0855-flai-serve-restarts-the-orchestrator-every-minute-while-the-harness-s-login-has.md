@@ -6,7 +6,7 @@ title: flai serve restarts the orchestrator every minute while the harness's log
 status: ready
 owner: alex
 created: 2026-11-27T22:55:27Z
-updated: 2026-11-28T23:01:42Z
+updated: 2026-11-28T23:09:13Z
 transitions:
   - to: ready
     at: 2026-11-28T21:47:21Z
@@ -35,15 +35,15 @@ usage:
           cache_write: 79843
           cost: 0.7748
     - kind: orchestrator
-      seconds: 6
+      seconds: 9
       estimated: true
       models:
         - model: claude-opus-5-5
-          input: 0
-          output: 7
-          cache_read: 60010
-          cache_write: 7127
-          cost: 0.0215
+          input: 2
+          output: 20
+          cache_read: 141264
+          cache_write: 19564
+          cost: 0.0515
     - kind: analyzer
       seconds: 85
       estimated: true
@@ -70,10 +70,10 @@ cost_of_delay:
   at: 2026-11-27T23:59:15Z
 forecast:
   duration: 4h
-  delivery: 2026-11-29T08:14:00Z
-  basis: "Its own forecast of 4h; 9th in the pull order with an in-progress limit of 3, behind S-0813, S-0822, S-0856, S-0815, S-0857, S-0849, S-0848, S-0853, S-0854, S-0824 and S-0845."
+  delivery: 2026-11-29T08:22:00Z
+  basis: "Its own forecast of 4h; 9th in the pull order with an in-progress limit of 3, behind S-0813, S-0822, S-0815, S-0857, S-0849, S-0848, S-0853, S-0854, S-0824 and S-0845."
   by: flai
-  at: 2026-11-28T23:01:42Z
+  at: 2026-11-28T23:09:13Z
 finalized:
   by: alex
   at: 2026-11-28T00:01:55Z
