@@ -20,6 +20,7 @@ import (
 	"github.com/bytepunx/system-flow/flai/internal/components"
 	"github.com/bytepunx/system-flow/flai/internal/hostapi"
 	"github.com/bytepunx/system-flow/flai/internal/manifest"
+	"github.com/bytepunx/system-flow/flai/internal/workflow"
 	"github.com/bytepunx/system-flow/flai/internal/workitem"
 )
 
@@ -553,31 +554,69 @@ func TestStoryLeft(t *testing.T) {
 		{"archived", &workitem.Item{Status: workitem.Done, Archived: true}, true},
 		{"gone", nil, true},
 	} {
-		if got := StoryLeft(c.it, start); got != c.left {
+		if got := StoryLeft(workflow.Baseline(), c.it, start); got != c.left {
 			t.Errorf("%s: StoryLeft = %v, want %v", c.name, got, c.left)
 		}
+	}
+}
+
+// S-0851: StoryLeft reads the kinds of the story's project's workflow, so
+// that a story in testing, a state of the active kind the workflow adds,
+// keeps its dev server as one in doing does, and one that leaves awaiting,
+// the workflow's waiting state, stops it (I-0402).
+func TestStoryLeftReadsTheProjectsWorkflow(t *testing.T) {
+	wf := *kindsWorkflow(t)
+	start := time.Date(2026, 10, 16, 8, 0, 0, 0, time.UTC)
+	before, after := start.Add(-time.Hour), start.Add(time.Minute)
+	story := func(status string, ts ...workitem.Transition) *workitem.Item {
+		return &workitem.Item{ID: "S-0001", Type: workitem.Story, Status: status, Transitions: ts}
+	}
+	doing := []workitem.Transition{at(workitem.Ready, before), at("doing", before)}
+	for _, c := range []struct {
+		name string
+		it   *workitem.Item
+		left bool
+	}{
+		{"doing", story("doing", doing...), false},
+		{"doing to testing", story("testing", append(doing, at("testing", after))...), false},
+		{"testing to awaiting", story("awaiting", append(doing, at("testing", before), at("awaiting", after))...), false},
+		{"awaiting to doing", story("doing", append(doing, at("testing", before), at("awaiting", before), at("doing", after))...), true},
+		{"awaiting to done", story(workitem.Done, append(doing, at("testing", before), at("awaiting", before), at(workitem.Done, after))...), true},
+		{"ready", story(workitem.Ready, at(workitem.Ready, before)), true},
+	} {
+		if got := StoryLeft(wf, c.it, start); got != c.left {
+			t.Errorf("%s: StoryLeft = %v, want %v", c.name, got, c.left)
+		}
+	}
+	if !StoryLeft(workflow.Baseline(), story("testing", append(doing, at("testing", after))...), start) {
+		t.Error("the baseline has no testing, so a story in it has left under the baseline")
 	}
 }
 
 // stories is a Story for ComponentsOptions answering from a map the test
 // changes, an ID it lacks not found, and err when set.
 type stories struct {
-	mu  sync.Mutex
-	by  map[string]*workitem.Item
-	err error
+	mu   sync.Mutex
+	by   map[string]*workitem.Item
+	err  error
+	flow *workflow.Workflow // the baseline when nil
 }
 
-func (s *stories) get(_, id string) (*workitem.Item, error) {
+func (s *stories) get(_, id string) (*workitem.Item, workflow.Workflow, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	wf := workflow.Baseline()
+	if s.flow != nil {
+		wf = *s.flow
+	}
 	if s.err != nil {
-		return nil, s.err
+		return nil, workflow.Workflow{}, s.err
 	}
 	it, ok := s.by[id]
 	if !ok {
-		return nil, fmt.Errorf("%s %w", id, workitem.ErrNotFound)
+		return nil, wf, fmt.Errorf("%s %w", id, workitem.ErrNotFound)
 	}
-	return it, nil
+	return it, wf, nil
 }
 
 func (s *stories) set(id string, it *workitem.Item) {

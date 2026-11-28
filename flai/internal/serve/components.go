@@ -23,6 +23,7 @@ import (
 	"github.com/bytepunx/system-flow/flai/internal/components"
 	"github.com/bytepunx/system-flow/flai/internal/hostapi"
 	"github.com/bytepunx/system-flow/flai/internal/manifest"
+	"github.com/bytepunx/system-flow/flai/internal/workflow"
 	"github.com/bytepunx/system-flow/flai/internal/workitem"
 )
 
@@ -55,9 +56,11 @@ type ComponentsOptions struct {
 	// dev servers; DefaultComponentsStoryEvery when zero.
 	StoryEvery time.Duration
 	// Story reads the story id names in the project at root, for the stop
-	// on leaving review; from the project's work items when nil. An ID no
-	// item has is an error that wraps workitem.ErrNotFound.
-	Story func(root, id string) (*workitem.Item, error)
+	// on leaving review, with the workflow that project runs, whose kinds
+	// say which of its states are under way; from the project's work items
+	// and workflow file when nil. An ID no item has is an error that wraps
+	// workitem.ErrNotFound, and the workflow is still the project's.
+	Story func(root, id string) (*workitem.Item, workflow.Workflow, error)
 	// Install runs the package manager that installs a story's worktree's
 	// dependencies; components.System when nil.
 	Install components.Runner
@@ -139,13 +142,14 @@ func NewComponents(o ComponentsOptions) *Components {
 }
 
 // readStory is the story id names among the work items of the project at
-// root.
-func readStory(root, id string) (*workitem.Item, error) {
+// root, with the workflow the project runs (ADR-0307).
+func readStory(root, id string) (*workitem.Item, workflow.Workflow, error) {
 	repo, err := workitem.Open(root)
 	if err != nil {
-		return nil, err
+		return nil, workflow.Workflow{}, err
 	}
-	return repo.Get(id)
+	it, err := repo.Get(id)
+	return it, repo.Flow(), err
 }
 
 // Idle is components.idle as it stands: a dev server without a Status for
@@ -445,7 +449,7 @@ func (c *Components) stopLeft() {
 	}
 	c.mu.Unlock()
 	for s, servers := range byStory {
-		it, err := c.o.Story(s.root, s.id)
+		it, wf, err := c.o.Story(s.root, s.id)
 		if err != nil && !errors.Is(err, workitem.ErrNotFound) {
 			c.o.Logger.Warn("story of a component dev server not read", "component", "components", "root", s.root, "story", s.id, "err", err.Error())
 			continue
@@ -458,7 +462,7 @@ func (c *Components) stopLeft() {
 			status = it.Status
 		}
 		for _, sv := range servers {
-			if !StoryLeft(it, sv.d.started) {
+			if !StoryLeft(wf, it, sv.d.started) {
 				continue
 			}
 			c.mu.Lock()
@@ -487,10 +491,9 @@ func (c *Components) stopLeft() {
 // waiting kind, to done, cancelled, or back to active work, at or after
 // since; a story that moved from active work to waiting keeps it. A
 // transition's time has whole seconds, so since is taken to its second. The
-// kinds are the baseline workflow's: the story is all a look reads of the
-// project (ComponentsOptions.Story).
-func StoryLeft(it *workitem.Item, since time.Time) bool {
-	wf := baselineFlow
+// kinds are wf's, the workflow of the story's project, so that a state the
+// project's workflow adds keeps the server as its kind says (I-0402).
+func StoryLeft(wf workflow.Workflow, it *workitem.Item, since time.Time) bool {
 	if it == nil || it.Archived || !isUnderway(wf, it.Status) {
 		return true
 	}
