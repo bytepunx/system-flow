@@ -536,7 +536,8 @@ export type ResolveJob = {
 	commit?: string;
 	duration_ms?: number;
 	/**
-	 * Once a resolve job ended, stayed in review or sent back; once a state job ended, stayed in its
+	 * Once a resolve job ended, stayed in review, sent back, or left review (ADR-0325), when its
+	 * story was moved out of review while it ran; once a state job ended, stayed in its
 	 * state, sent back, or not sent back; absent for one interrupted.
 	 */
 	outcome?: string;
@@ -559,9 +560,11 @@ export type ResolveStatus = { id: string; job?: ResolveJob };
 
 /**
  * How a job ended, as the review page says it: not-sent-back is a state job a step of which failed
- * that moved nothing.
+ * that moved nothing; left-review is a resolve job whose story was moved out of review while it ran
+ * (ADR-0325).
  */
-export type JobEndKind = 'stayed' | 'sent-back' | 'not-sent-back' | 'interrupted' | 'closed-out';
+export type JobEndKind =
+	'stayed' | 'sent-back' | 'not-sent-back' | 'left-review' | 'interrupted' | 'closed-out';
 /** A job's end as the review page shows it: what came of it, why, and what it names. */
 export type JobEnd = {
 	kind: JobEndKind;
@@ -660,6 +663,28 @@ function stateEndOf(job: ResolveJob, base: Omit<JobEnd, 'kind' | 'headline'>): J
 	return { ...base, kind: 'stayed', headline: `Stayed in ${state}: every step that ran passed` };
 }
 
+/**
+ * How a resolve job whose story left review while it ran came out (ADR-0325): its close-out passed,
+ * or it stopped or failed, whether flai serve stopped it when the story left review or a step did,
+ * and, the story being out of review, nothing was kept in review or sent back. Its reason names
+ * the state, who moved it, and when, why it stopped, and after a passed close-out how to move it
+ * back.
+ */
+function leftReviewOf(job: ResolveJob, base: Omit<JobEnd, 'kind' | 'headline'>): JobEnd {
+	const kind = 'left-review';
+	if (job.verdict === 'passed')
+		return {
+			...base,
+			kind,
+			headline: `Left review while the job ran: the close-out passed, but ${job.story} is no longer in review`
+		};
+	return {
+		...base,
+		kind,
+		headline: `Left review while the job ran: the job ${stopped(job)}; nothing was sent back`
+	};
+}
+
 /** How an ended job came out, from its outcome, else its verdict. */
 function endOf(job: ResolveJob): JobEnd {
 	const base = {
@@ -675,6 +700,7 @@ function endOf(job: ResolveJob): JobEnd {
 			kind: 'interrupted',
 			headline: `Interrupted: flai serve restarted while job ${job.id} ran; nothing was sent back`
 		};
+	if (job.outcome === 'left review') return leftReviewOf(job, base);
 	if (job.outcome === 'stayed in review')
 		return {
 			...base,
@@ -729,7 +755,8 @@ function stateStepRow(s: StateJobStep, running: boolean): JobStepRow {
  * While it runs, the steps it is on: the resolve or state job's own (the rebase, the close-out, a
  * suite, or a cluster step), then the close-out's step as flai serve names it, then flai verify's,
  * and the tiers running. Once it ended, how: a resolve job that stayed in review, one sent back
- * with its thread and the paths in conflict or the step, one interrupted, or a close-out's verdict;
+ * with its thread and the paths in conflict or the step, one whose story left review while it ran,
+ * one interrupted, or a close-out's verdict;
  * a state job that stayed in its state, one sent back with its thread, one a step of which failed
  * that sent nothing back, or one interrupted at its step. A state job names its state, and lists
  * each of its steps with its outcome and why, a skipped cluster step's among them.

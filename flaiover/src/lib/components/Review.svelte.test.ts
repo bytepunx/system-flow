@@ -1107,6 +1107,69 @@ describe('Review', () => {
 				expect(end.querySelector('a')?.textContent).toBe('TH-0042');
 			});
 
+			// I-0396, ADR-0325: a story moved out of review while its job ran reads as having left
+			// review, never as stayed in review.
+			it('says a job whose close-out passed after its story left review left review, and how to move it back', async () => {
+				const reason = `S-0041 left review while rebase and resolve job ${JOB} ran: alex moved it to in-progress at 2026-11-16T22:30:20Z; its close-out passed at 0123456789ab, so to accept it, move it back with flai move S-0041 review`;
+				const left = ended({
+					verdict: 'passed',
+					outcome: 'left review',
+					commit: '0123456789abcdef',
+					reason
+				});
+				backend({ preview: held, resolve: answer, log });
+				c = mount(Review, { target: document.body, props: { id: 'S-0041' } });
+				await settle();
+				backend({
+					preview: held,
+					resolve: answer,
+					resolveStatus: statuses(left),
+					log,
+					item: { ...STORY, status: 'in-progress' }
+				});
+				offer()!.click();
+				await settle();
+				const end = document.querySelector('[data-testid="resolve-end"]')!;
+				expect(end.getAttribute('data-end')).toBe('left-review');
+				expect(end.textContent).toContain(
+					'Left review while the job ran: the close-out passed, but S-0041 is no longer in review'
+				);
+				expect(end.textContent).not.toContain('Stayed in review');
+				expect(end.textContent).not.toContain('no Rebase and resolve ran');
+				expect(shown('resolve-reason')).toBe(reason);
+				expect(end.querySelector('a')).toBeNull();
+			});
+
+			it('says a job flai serve stopped at close-out when its story left review', async () => {
+				const reason = `S-0041 left review while rebase and resolve job ${JOB} ran: alex moved it to in-progress at 2026-11-16T22:30:20Z, so flai serve stopped the job`;
+				const stopped = ended({
+					verdict: 'stopped',
+					stopped_at: 'close-out',
+					outcome: 'left review',
+					reason
+				});
+				backend({ preview: held, resolve: answer, log });
+				c = mount(Review, { target: document.body, props: { id: 'S-0041' } });
+				await settle();
+				backend({
+					preview: held,
+					resolve: answer,
+					resolveStatus: statuses(stopped),
+					log,
+					item: { ...STORY, status: 'in-progress' }
+				});
+				offer()!.click();
+				await settle();
+				const end = document.querySelector('[data-testid="resolve-end"]')!;
+				expect(end.getAttribute('data-end')).toBe('left-review');
+				expect(end.textContent).toContain(
+					'Left review while the job ran: the job stopped at close-out; nothing was sent back'
+				);
+				expect(shown('resolve-reason')).toBe(reason);
+				expect(end.querySelector('[data-testid="resolve-conflicts"]')).toBeNull();
+				expect(end.querySelector('a')).toBeNull();
+			});
+
 			it('says a job flai serve’s restart interrupted sent nothing back', async () => {
 				const interrupted = ended({ verdict: 'interrupted', exit_code: -1 });
 				backend({ preview: held, resolve: answer, log });

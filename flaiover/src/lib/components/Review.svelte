@@ -295,6 +295,7 @@
 		stayed: 'text-good',
 		'sent-back': 'text-danger',
 		'not-sent-back': 'text-danger',
+		'left-review': 'text-warn',
 		interrupted: 'text-warn',
 		'closed-out': ''
 	};

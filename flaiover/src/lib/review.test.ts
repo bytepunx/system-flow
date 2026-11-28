@@ -804,6 +804,58 @@ describe('a close-out or Rebase and resolve job (S-0804)', () => {
 		expect(failed.end?.headline).toBe('Sent back to in-progress: the close-out failed');
 	});
 
+	// I-0396, ADR-0325: a story moved out of review while its job ran never reads as stayed in
+	// review, nor as a close-out with no Rebase and resolve.
+	it('says a job whose close-out passed after its story left review left review, with why', () => {
+		const reason =
+			'S-0041 left review while rebase and resolve job S-0041-20261116T223000Z ran: alex moved it to in-progress at 2026-11-16T22:30:20Z; its close-out passed at 0123456789ab, so to accept it, move it back with flai move S-0041 review';
+		const v = jobView(ended({ verdict: 'passed', outcome: 'left review', reason }));
+		expect(v.label).toBe('Rebase and resolve');
+		expect(v.end).toEqual({
+			kind: 'left-review',
+			headline:
+				'Left review while the job ran: the close-out passed, but S-0041 is no longer in review',
+			reason,
+			thread: '',
+			conflicts: [],
+			stoppedAt: ''
+		});
+	});
+
+	it('says a job that stopped after its story left review names the step it was at', () => {
+		const reason =
+			'S-0041 left review while rebase and resolve job S-0041-20261116T223000Z ran: alex moved it to in-progress at 2026-11-16T22:30:20Z, so flai serve stopped the job';
+		const atCloseOut = jobView(
+			ended({ verdict: 'stopped', stopped_at: 'close-out', outcome: 'left review', reason })
+		);
+		expect(atCloseOut.end).toEqual({
+			kind: 'left-review',
+			headline:
+				'Left review while the job ran: the job stopped at close-out; nothing was sent back',
+			reason,
+			thread: '',
+			conflicts: [],
+			stoppedAt: 'close-out'
+		});
+		const atRebase = jobView(
+			ended({ verdict: 'stopped', stopped_at: 'rebase', outcome: 'left review', reason })
+		);
+		expect(atRebase.end?.headline).toBe(
+			'Left review while the job ran: the job stopped at rebase; nothing was sent back'
+		);
+		const failed = jobView(
+			ended({ verdict: 'stopped', stopped_at: 'go-test', outcome: 'left review', reason })
+		);
+		expect(failed.end).toMatchObject({
+			kind: 'left-review',
+			headline: 'Left review while the job ran: the job stopped at go-test; nothing was sent back'
+		});
+		const failedEnd = jobView(ended({ verdict: 'failed', outcome: 'left review', reason }));
+		expect(failedEnd.end?.headline).toBe(
+			'Left review while the job ran: the job failed; nothing was sent back'
+		);
+	});
+
 	it('says a job flai serve’s restart interrupted sent nothing back', () => {
 		const v = jobView(ended({ verdict: 'interrupted', exit_code: -1 }));
 		expect(v.end).toMatchObject({
