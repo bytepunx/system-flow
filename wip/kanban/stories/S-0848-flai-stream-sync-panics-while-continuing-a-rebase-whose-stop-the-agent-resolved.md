@@ -6,7 +6,7 @@ title: flai stream sync panics while continuing a rebase whose stop the agent re
 status: ready
 owner: alex
 created: 2026-11-21T17:20:23Z
-updated: 2026-11-28T23:00:55Z
+updated: 2026-11-28T23:01:42Z
 transitions:
   - to: ready
     at: 2026-11-28T00:01:13Z
@@ -60,10 +60,10 @@ cost_of_delay:
   at: 2026-11-27T23:57:18Z
 forecast:
   duration: 1h30m
-  delivery: 2026-11-29T06:55:00Z
-  basis: "Its own forecast of 1h30m; 9th in the pull order with an in-progress limit of 3, behind S-0813, S-0822, S-0856, S-0853, S-0854, S-0845, S-0855, S-0815, S-0824, S-0857 and S-0849."
+  delivery: 2026-11-29T02:04:00Z
+  basis: "Its own forecast of 1h30m; 4th in the pull order with an in-progress limit of 3, behind S-0813, S-0822, S-0856, S-0815, S-0857 and S-0849."
   by: flai
-  at: 2026-11-28T23:00:55Z
+  at: 2026-11-28T23:01:42Z
 finalized:
   by: orchestrator
   at: 2026-11-28T00:00:02Z
