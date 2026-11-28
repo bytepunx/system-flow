@@ -1,9 +1,9 @@
 ---
 kind: curator
-accrued_cost: 391.6937
-accrued_seconds: 43207
-tasks_completed: 275
-last_run: 2026-11-28T01:23:04Z
+accrued_cost: 394.0875
+accrued_seconds: 43562
+tasks_completed: 276
+last_run: 2026-11-28T21:52:56Z
 ---
 
 # Curator activity
@@ -2211,3 +2211,11 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: D-0554, D-0674, D-0680
 - Seconds: 282
 - Cost: 1.7241 USD, estimated
+
+### 2026-11-28T21:52:56Z
+
+- Summary: Wrote none; merged S-0837 into D-0679 and D-0680 (the other 9 harvest candidates are already in the design or are not worth keeping); absorbed D-0662 into ADR-0316 § Decision; `flai digest compact` compacted D-0421; absorption checked in full only for the entries S-0837's changes or a strong title scan matched.
+- Trigger: accepted S-0837
+- Items: D-0421, D-0591, D-0651, D-0662, D-0669, D-0674, D-0679, D-0680
+- Seconds: 355
+- Cost: 2.3938 USD, estimated

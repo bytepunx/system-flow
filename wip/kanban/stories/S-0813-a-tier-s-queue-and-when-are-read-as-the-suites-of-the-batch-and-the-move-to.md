@@ -7,7 +7,7 @@ status: in-progress
 parent: E-0034
 owner: alex
 created: 2026-11-16T23:42:09Z
-updated: 2026-11-28T21:47:28Z
+updated: 2026-11-28T21:52:36Z
 transitions:
   - to: ready
     at: 2026-11-28T00:01:10Z
@@ -25,9 +25,11 @@ blocked:
   - from: 2026-11-28T21:47:28Z
     until: 2026-11-28T21:47:28Z
     reason: awaiting the operator on TH-1336
+  - from: 2026-11-28T21:52:36Z
+    reason: awaiting the operator on TH-1336
 tags: [flai, template]
 topics: [verify, workflow]
-touches: [design/adrs/README.md, flai/internal/workflow/migrate.go, flai/internal/workflow/migrate_test.go, flai/internal/check/check_layout.go, flai/internal/check/tests_test.go, flai/internal/verify/manifest.go, flai/internal/verify/select_test.go, flai/internal/upgrade/upgrade.go, flai/internal/upgrade/upgrade_test.go, system-flow.yaml, design/workflows/board.md, design/conventions/tooling.md, scripts/close-out.sh, template/root/scripts/close-out.sh, template/CHANGELOG.md, design/system/project-manifest.md, design/system/workflow.md, design/system/flai-cli.md, docs/operators/settings.md, docs/users/flai.md, design/adrs/0323-a-tier-s-queue-and-when-are-read-as-the-workflow-file-s-suites-a-suite-all-of.md, flai/cmd/accept_suites_test.go, flai/internal/preview/accept.go, flai/internal/preview/accept_test.go, design/conventions/code-quality.md, design/workflows/README.md]
+touches: [design/adrs/README.md, flai/internal/workflow/migrate.go, flai/internal/workflow/migrate_test.go, flai/internal/check/check_layout.go, flai/internal/check/tests_test.go, flai/internal/verify/manifest.go, flai/internal/verify/select_test.go, flai/internal/upgrade/upgrade.go, flai/internal/upgrade/upgrade_test.go, system-flow.yaml, design/workflows/board.md, design/conventions/tooling.md, scripts/close-out.sh, template/root/scripts/close-out.sh, template/CHANGELOG.md, design/system/project-manifest.md, design/system/workflow.md, design/system/flai-cli.md, docs/operators/settings.md, docs/users/flai.md, design/adrs/0323-a-tier-s-queue-and-when-are-read-as-the-workflow-file-s-suites-a-suite-all-of.md, flai/cmd/accept_suites_test.go, flai/internal/preview/accept.go, flai/internal/preview/accept_test.go, design/conventions/code-quality.md, design/workflows/README.md, design/issues/I-0409-a-rebase-stops-on-a-go-test-file-where-two-stories-each-appended-a-test-at-the.md, design/issues/summary.md]
 after: [S-0808, S-0809]
 agent:
   harness: claude-code
@@ -36,18 +38,19 @@ agent:
     effort: high
 usage:
   source: log
-  seconds: 4339
+  seconds: 4641
   priced_by: harness
   turns:
     - day: 2026-11-28
-      work: 89
+      test_runs: 1
+      work: 105
   models:
     - model: claude-opus-5-5
-      input: 504
-      output: 172084
-      cache_read: 38951259
-      cache_write: 1645931
-      cost: 22.0824
+      input: 544
+      output: 178579
+      cache_read: 47664885
+      cache_write: 1689977
+      cost: 24.3076
   strategic:
     - kind: planner
       seconds: 19

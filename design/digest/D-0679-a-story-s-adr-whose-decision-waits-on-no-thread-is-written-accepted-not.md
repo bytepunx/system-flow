@@ -2,7 +2,7 @@
 id: D-0679
 title: "A story's ADR whose decision waits on no thread is written accepted, not proposed: the operator reviews it when they accept the story, and a proposed ADR would leave the code with no decision to follow"
 kind: decision
-sources: [S-0846, S-0261]
+sources: [S-0846, S-0261, S-0837]
 topics: [conventions, design, flai]
 paths: [design/adrs, design/conventions/decisions.md]
 date: 2026-11-28
@@ -20,6 +20,12 @@ S-0846 wrote ADR-0320, on how the auto-upgrade drains close-out jobs, with statu
 
 S-0261 did the same with ADR-0104: "Accepted rather than proposed, since the plan asked for a thread only if the fix overrode TH-0032."
 
-So when no thread holds an operator's answer the decision depends on, the story's agent writes its ADR `accepted` and the code follows it. The operator reviews the ADR with the story's diff at acceptance, and sends the story back if they would decide otherwise. When an answer on a thread is still pending, the other rule applies: the ADR stays `proposed` until that answer comes (D-0430). Until the ADR reaches main it is the story's own draft, amended in place (D-0591).
+S-0837 did the same with ADR-0316, though its task T-3600's Work had drafted a thread to the operator first. From its Decisions (`wip/archive/agents/S-0837.md`):
 
-Sources: the Decisions of wip/archive/agents/S-0846.md and wip/archive/agents/S-0261.md.
+```text
+Accepted ADR-0316 without a thread to the operator, though T-3600's Work drafted one: the story's Goal, which the operator finalized, says to accept it, and the operator wrote the ADR (7c369edb3). Moved ADR-0240 and ADR-0273 from its refines to its supersedes, kept ADR-0094 under refines, and set superseded_by on both, as ADR-0302 and ADR-0313 did.
+```
+
+So when no thread holds an operator's answer the decision depends on, the story's agent writes its ADR `accepted` and the code follows it. That holds the more when the operator wrote the ADR, or the Goal they finalized says to accept it: a task's drafted thread asking to accept it is not needed. The operator reviews the ADR with the story's diff at acceptance, and sends the story back if they would decide otherwise. When an answer on a thread is still pending, the other rule applies: the ADR stays `proposed` until that answer comes (D-0430). Until the ADR reaches main it is the story's own draft, amended in place (D-0591).
+
+Sources: the Decisions of wip/archive/agents/S-0846.md, wip/archive/agents/S-0261.md, and wip/archive/agents/S-0837.md.

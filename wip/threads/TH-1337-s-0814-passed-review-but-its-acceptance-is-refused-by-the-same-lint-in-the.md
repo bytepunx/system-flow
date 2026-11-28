@@ -4,10 +4,10 @@ title: S-0814 passed review, but its acceptance is refused by the same lint in t
 anchor:
   path: wip/kanban/stories/S-0814-the-review-page-and-the-board-show-the-suites-each-step-needs-and-ran-and.md
   item: S-0814
-status: open
-participants: [orchestrator]
+status: resolved
+participants: [orchestrator, alex]
 created: 2026-11-28T02:04:25Z
-updated: 2026-11-28T02:04:25Z
+updated: 2026-11-28T22:09:30Z
 ---
 
 # TH-1337 S-0814 passed review, but its acceptance is refused by the same lint in the curator's uncommitted D-0674 as TH-1335
@@ -38,3 +38,6 @@ flai accept S-0814 --by alex
 ```
 
 S-0853, ready, is the story that stops this lint from blocking acceptances.
+
+### 2026-11-28T22:09:30Z alex
+Resolved: S-0814 was accepted

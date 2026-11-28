@@ -18,7 +18,7 @@ tags: [cli, dashboard, template]
 topics: [cli, template]
 usage:
   source: sum
-  seconds: 128281
+  seconds: 128583
   estimated: true
   priced_by: estimate
   turns:
@@ -50,7 +50,8 @@ usage:
       work: 59
     - day: 2026-11-28
       ceremony: 4
-      work: 147
+      test_runs: 1
+      work: 163
   models:
     - model: claude-haiku-5-5
       input: 52
@@ -59,11 +60,11 @@ usage:
       cache_write: 228029
       cost: 0.1346
     - model: claude-opus-5-5
-      input: 13492
-      output: 4302393
-      cache_read: 1143114256
-      cache_write: 37220223
-      cost: 547.1398
+      input: 13532
+      output: 4308888
+      cache_read: 1151827882
+      cache_write: 37264269
+      cost: 549.365
   strategic:
     - kind: planner
       seconds: 777

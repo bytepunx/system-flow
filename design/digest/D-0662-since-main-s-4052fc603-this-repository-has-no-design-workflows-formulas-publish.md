@@ -6,8 +6,8 @@ sources: [S-0827, I-0401, S-0837]
 topics: [release, orchestration, testing, go]
 paths: [design/workflows/formulas/publish.md, template/root/design/workflows/formulas/publish.md, flai/cmd/publish_judgement_test.go]
 date: 2026-11-17
-status: active
-absorbed_by: ""
+status: absorbed
+absorbed_by: "design/adrs/0316-a-publish-the-orchestrator-starts-is-a-release-publish-call-and-makes-no-story.md#decision"
 asked_again: []
 cited: [S-0811, T-3443, TH-1250]
 ---

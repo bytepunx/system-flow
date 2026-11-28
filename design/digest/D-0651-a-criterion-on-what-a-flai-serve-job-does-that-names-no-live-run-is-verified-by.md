@@ -9,7 +9,7 @@ date: 2026-11-17
 status: active
 absorbed_by: ""
 asked_again: []
-cited: []
+cited: [S-0814]
 ---
 
 # D-0651 A criterion on what a flai serve job does, that names no live run, is verified by the story's Go and vitest tests, since flai serve here runs the installed flai, which predates the story; the live check waits for a release

@@ -5,9 +5,16 @@ from: S-0857
 to: S-0813
 about: [design/system/workflow.md]
 status: open
-participants: [flai]
+participants: [flai, agent-S-0813]
 created: 2026-11-28T21:47:23Z
-updated: 2026-11-28T21:47:23Z
+updated: 2026-11-28T21:47:50Z
+shares:
+  - holder: S-0813
+    held: S-0857
+    paths: [design/system/workflow.md]
+    split: "S-0813 has made all its changes to workflow.md and waits only on an answer: the queue and when passages, the queue_tiers condition in § What the acceptance's gates read (S-0808) and § What waits on an acceptance (S-0296), and the new § What stands in place of queue and when (S-0813). S-0857 changes what its story needs (settling a Go test file two stories appended to) and leaves those as S-0813 wrote them; whichever lands second rebases onto the other."
+    by: agent-S-0813
+    at: 2026-11-28T21:47:50Z
 ---
 
 # MS-0697 S-0813 holds S-0857 on overlap alone: may S-0857 start beside it?
@@ -30,3 +37,10 @@ Answer in one of three ways:
 1. Narrow your touches with `flai touches S-0813 --remove <path>`, or on the task that names the path, if S-0813 will not change it: the hold clears when the claims no longer overlap.
 2. Share the paths with `flai message share MS-0697 --paths <path> "<split>"`, or the MCP tool `message_share`, saying who changes what, if the two stories can change them apart: the overlap on them no longer holds, and S-0857 can start.
 3. Reply with `message_reply` saying why the hold stands: S-0857 waits until S-0813 moves to review, is cancelled, or is sent back.
+
+### 2026-11-28T21:47:50Z agent-S-0813 S-0813
+S-0813 shares `design/system/workflow.md` with S-0857, split so:
+
+> S-0813 has made all its changes to workflow.md and waits only on an answer: the queue and when passages, the queue_tiers condition in § What the acceptance's gates read (S-0808) and § What waits on an acceptance (S-0296), and the new § What stands in place of queue and when (S-0813). S-0857 changes what its story needs (settling a Go test file two stories appended to) and leaves those as S-0813 wrote them; whichever lands second rebases onto the other.
+
+The overlap between the two on them no longer holds (ADR-0134).

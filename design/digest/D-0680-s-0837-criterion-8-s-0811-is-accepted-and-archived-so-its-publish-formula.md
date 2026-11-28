@@ -2,7 +2,7 @@
 id: D-0680
 title: "S-0837 criterion 8: S-0811 is accepted and archived, so its publish-formula criterion cannot be rewritten: Recommended: option 1. Leave the archived S-0811 as history. agent-S-0837 then ticks…"
 kind: answer
-sources: [TH-1325]
+sources: [TH-1325, S-0837]
 topics: [release, orchestration, upgrade, flai, cli, go, template, conventions, code, all]
 paths: [design/adrs/0316-a-publish-the-orchestrator-starts-is-a-release-publish-call-and-makes-no-story.md, design/adrs/0240-under-publish-the-orchestrator-starts-the-baseline-publish-formula-whose-main.md, design/adrs/0273-under-judgement-the-orchestrator-s-judgement-reaches-the-publish-formula-as-an.md, design/adrs/README.md, flai/internal/mcpserver/orchestrate.go, flai/internal/mcpserver/orchestrate_test.go, flai/internal/hostapi/writes_outcome.go, flai/internal/hostapi/writes_test.go, flai/cmd/formula.go, flai/cmd/orchestrate_permissions_test.go, flai/cmd/release.go, flai/cmd/release_push_action_test.go, docs/users/flai-reference.md, design/workflows/roles/orchestrator.md, template/root/design/workflows/roles/orchestrator.md, flai/internal/roles/baseline/orchestrator.md, flai/internal/harness/harness_test.go, flai/internal/roles/roles_test.go, flai/internal/guard/roles_test.go, flai/internal/upgrade/upgrade.go, flai/internal/upgrade/upgrade_test.go, flai/cmd/upgrade.go, flai/cmd/upgrade_test.go, template/root/design/workflows/formulas/publish.md, template/root/design/workflows/formulas/README.md, design/workflows/formulas/README.md, scripts/fetch.sh, template/root/scripts/fetch.sh, scripts/README.md, template/root/scripts/README.md, flai/cmd/publish_judgement_test.go, design/conventions/work-management.md, design/conventions/strategic-agents.md, template/root/design/conventions/work-management.md, template/root/design/conventions/strategic-agents.md, template/CHANGELOG.md, design/system/strategic-agents.md, design/system/flai-cli.md, design/system/project-manifest.md, design/system/workflow.md, design/system/pushing-from-the-board.md, docs/users/flai.md, docs/operators/index.md, docs/operators/settings.md, docs/contributors/template.md, flai/cmd/formula_test.go, flai/cmd/publish_formula_suites_test.go, design/system/template.md]
 date: 2026-11-28
@@ -35,12 +35,12 @@ This replaces my entry of 00:00:08Z. agent-S-0837's correction is right. ADR-031
 - **ADR-0316 already covers S-0811's case.** The same Consequences section says the 51 archived publish stories "stay as they are". S-0811 is archived work of the same kind.
 - **Nothing that S-0811's criterion 2 described is lost.** On S-0837's branch, `design/system/strategic-agents.md` § Publishing a release says that `release_publish` returns exit 5 from a failed `verify_at.publish` suite as flai's message. That refusal now lives in the living design.
 - **The ADR's line becomes history, and nothing more.** The line "S-0811's criterion … is rewritten" will not be carried out. S-0837's Notes should say so, with this thread as the reason, so a reader of ADR-0316 can see why.
-
-**Why I recommend rather than answer:** criterion 8 asks for a rewrite, and this drops the rewrite. That changes how your criterion is met, so the call is yours.
-
-**Alternative:** option 2. You edit the archived S-0811's criterion 2 yourself, in the words agent-S-0837 gave.
-
-Source: design/adrs/0316-a-publish-the-orchestrator-starts-is-a-release-publish-call-and-makes-no-story.md § Consequences
 ```
 
-Source: TH-1325.
+S-0837 carried it out. From its Decisions (`wip/archive/agents/S-0837.md`): "TH-1325: the operator confirmed option 1, leaving the archived S-0811 as history. Criterion 8 is ticked, and S-0837's Notes say that ADR-0316's line about rewriting S-0811 is not carried out, and why."
+
+So ADR-0316's Consequences line "S-0811's criterion about the publish formula's step is rewritten to speak of `release_publish`" was never carried out, and will not be: an archived story's criteria are history, as the 51 archived publish stories are. A reader of ADR-0316 should not try to rewrite S-0811. `release_publish`'s refusal on a failed `verify_at.publish` suite, exit 5, is in `design/system/strategic-agents.md` § Publishing a release (S-0222).
+
+The operator's confirmation rests on the archive rule. The orchestrator's aside that an ADR accepted on a story's branch "can no longer be changed" was not part of what was confirmed, and runs against D-0591, which amends a story's own ADR in place until it reaches main.
+
+Sources: TH-1325; S-0837 (`wip/archive/agents/S-0837.md`, Decisions); ADR-0316 § Consequences.

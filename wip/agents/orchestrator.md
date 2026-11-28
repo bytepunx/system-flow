@@ -1,9 +1,9 @@
 ---
 kind: orchestrator
-accrued_cost: 2285.6302
-accrued_seconds: 1583008
-tasks_completed: 4166
-last_run: 2026-11-28T03:22:12Z
+accrued_cost: 2286.2029
+accrued_seconds: 1583109
+tasks_completed: 4171
+last_run: 2026-11-28T21:49:34Z
 ---
 
 # Orchestrator activity
@@ -29201,6 +29201,41 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: none
 - Seconds: 19
 - Cost: 0.1970 USD, estimated
+
+### 2026-11-28T21:47:55Z
+
+- Summary: Published S-0837 under threshold policy (count 1 at or over threshold 1, value 30 USD): flai 1.113.3 → 1.113.4 (tag flai/v1.113.4), template 1.1.51 → 1.1.52 (system-flow-template v1.1.52, 1de1fdf); pushed.
+- Items: S-0837
+- Seconds: 23
+- Cost: 0.0715 USD, estimated
+
+### 2026-11-28T21:48:20Z
+
+- Summary: Ordered the ready column by throughput after the pull order changed: S-0851 (1h) first, then S-0856, S-0822, S-0857, S-0848 (1h30m), S-0853, S-0854 (2h), S-0824 (2h30m), S-0845 (3h), S-0855 (4h).
+- Items: S-0851, S-0856, S-0822, S-0857, S-0848, S-0853, S-0854, S-0824, S-0845, S-0855
+- Seconds: 25
+- Cost: 0.0642 USD, estimated
+
+### 2026-11-28T21:48:43Z
+
+- Summary: I published S-0837 and put the ready column in throughput order. Both reasons are done.
+- Items: none
+- Seconds: 23
+- Cost: 0.1795 USD, estimated
+
+### 2026-11-28T21:49:14Z
+
+- Summary: Reason reordered: the ready column already stands in throughput order (S-0851 1h first, S-0855 4h last), so nothing applied; ready is full (10/10), so S-0849 (candidate rank 1, 1h30m) waits for room.
+- Items: S-0851, S-0856, S-0822, S-0857, S-0848, S-0853, S-0854, S-0824, S-0845, S-0855, S-0849
+- Seconds: 10
+- Cost: 0.1020 USD, estimated
+
+### 2026-11-28T21:49:34Z
+
+- Summary: I changed nothing this run: the ready column was already in throughput order, and there was no room to promote anything.
+- Items: none
+- Seconds: 20
+- Cost: 0.1555 USD, estimated
 
 ## Refusals
 
