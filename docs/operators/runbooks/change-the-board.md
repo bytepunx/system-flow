@@ -149,11 +149,15 @@ Since S-0807 a story's move and its close-out read `verify` ([The move needs the
 - The close-out runs the tiers its paths select of the suites the moves out of the story's state need, every suite when one of them gives `all` or none gives `verify`. With the example above it runs `static` and `behavior` alone. `flai verify S-nnnn --all` runs every suite.
 - The acceptance runs no `verified`.
 
-Since S-0810 a state's `runs` decides what `flai serve` runs when a story enters the state, as [run suites and the cluster in a state](#run-suites-and-the-cluster-in-a-state) says.
+The acceptance's gates read the `verify` of the move with the `accept` effect: a story waits in review, and the merge queue holds it, only for the suites that list names, and `flai accept --dry-run` names a listed suite its last `flai verify` did not run ([what the acceptance's gates read](../../../design/system/workflow.md#what-the-acceptances-gates-read-s-0808)).
 
-Since S-0811 the publish runs the suites `verify_at.publish` names, as [run suites before a publish](#run-suites-before-a-publish) says.
+The merge queue's batch runs the suites `verify_at.batch` names, over the merge of its stories.
 
-Nothing else reads the keys yet but a state's `runs` since S-0810, the batch, which reads `verify_at.batch` since S-0809, `flai test --at`'s `verify_at` since S-0812, for a project's CI or by hand ([Run a project's suites in CI](../../users/flai.md#run-a-projects-suites-in-ci)), and the publish's `verify_at.publish` since S-0811: the acceptance's gates run as they did; a later release makes them read the keys.
+A state's `runs` decides what `flai serve` runs when a story enters the state, as [run suites and the cluster in a state](#run-suites-and-the-cluster-in-a-state) says.
+
+`flai test --at <point>` runs the suites `verify_at` names for `ci`, `batch`, or `publish`, for a project's CI or by hand ([Run a project's suites in CI](../../users/flai.md#run-a-projects-suites-in-ci)).
+
+The publish runs the suites `verify_at.publish` names, as [run suites before a publish](#run-suites-before-a-publish) says.
 
 The keys need a flai that knows them. The first publish from the flai release that carries them raises `flai.minimum` in `system-flow.yaml`, and from then an older flai stops before it reads the file, naming the release to install ([Keeping the host's flai current](../index.md#keeping-the-hosts-flai-current)). Before that publish, an older flai refuses a file that uses them with its parse error, an unknown field.
 
