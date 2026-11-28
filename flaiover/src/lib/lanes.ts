@@ -14,7 +14,21 @@ export type Lane = {
 	takes_limit?: boolean;
 	ordered?: boolean;
 	initial?: boolean;
+	/** What flai runs when a story enters the lane's state (ADR-0312 §4). */
+	runs?: Runs;
 };
+
+/** Suites as board.get gives them: every suite, or the ones named (ADR-0312 §2). */
+export type Suites = { all?: boolean; names?: string[] };
+
+/** What a state runs when a story enters it: suites, the cluster's steps, or both. */
+export type Runs = { suites?: Suites; kluster?: string[] };
+
+/** The suites a move needs its last flai verify to have passed, and the rule's severity. */
+export type Verify = { suites: Suites; severity: 'refuse' | 'warn' };
+
+/** The suites the merge queue's batch, the publish, and CI run (ADR-0312 §6). */
+export type VerifyAt = { batch?: Suites; publish?: Suites; ci?: Suites };
 
 /** One of the workflow's transitions as board.get gives it (internal/workitem BoardMove). */
 export type Move = {
@@ -27,6 +41,8 @@ export type Move = {
 	reason: boolean;
 	/** A person may make the move from the board. */
 	operator: boolean;
+	/** The suites the move needs passed, if any. */
+	verify?: Verify;
 };
 
 /** The board's lanes in order and the workflow's moves in order. */

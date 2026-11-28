@@ -277,6 +277,155 @@ func TestBoardGetAnswersTheWorkflow(t *testing.T) {
 	}
 }
 
+// boardSuitesWorkflow is a workflow file that renames in-progress doing and
+// adds integration, an active state that runs two suites and the cluster's
+// steps, with verify on three moves, a list, all at warn, and all, and
+// verify_at's three points (ADR-0312 §2, §4, §6, D-0637).
+const boardSuitesWorkflow = `---
+title: Board
+updated: 2026-11-27
+status: active
+states:
+  - {name: backlog, kind: queue, initial: true, order: true}
+  - {name: ready, kind: queue, order: true, limit: true}
+  - {name: doing, kind: active, limit: true}
+  - {name: integration, kind: active, limit: true, runs: {suites: [behavior, integration], kluster: [deploy, checks]}}
+  - {name: review, kind: waiting, limit: true}
+  - {name: done, kind: accepted}
+  - {name: cancelled, kind: cancelled}
+transitions:
+  - {from: backlog, to: ready, effects: [commit]}
+  - {from: ready, to: doing, effects: [pull]}
+  - {from: doing, to: integration, verify: [static, behavior]}
+  - {from: integration, to: review, verify: {suites: all, severity: warn}}
+  - {from: review, to: done, types: [epic, story], by: [acceptance], effects: [accept], verify: all}
+  - {from: review, to: done, types: [task]}
+  - {from: review, to: doing, effects: [send-back], rules: [reason-given]}
+  - {from: [backlog, ready, doing, integration], to: cancelled, effects: [cancel], rules: [reason-given]}
+  - {from: cancelled, to: backlog, effects: [reopen]}
+verify_at: {batch: all, publish: [static], ci: [static, behavior]}
+---
+`
+
+// boardSuitesAnswer is what board.get answers of the suites: the lanes'
+// runs, the moves' verify, and verify_at, and the answer's JSON whole.
+type boardSuitesAnswer struct {
+	Lanes []struct {
+		Name string
+		Runs *workitem.BoardRuns
+	}
+	Transitions []struct {
+		From   []string
+		To     string
+		Types  []string
+		Verify *workitem.BoardVerify
+	}
+	VerifyAt *workitem.BoardVerifyAt `json:"verify_at"`
+	raw      string
+}
+
+// boardSuitesGet is board.get's answer on p.
+func boardSuitesGet(t *testing.T, p channel.Project) boardSuitesAnswer {
+	t.Helper()
+	var raw json.RawMessage
+	if err := call(t, p, "board.get", `{}`, &raw); err != nil {
+		t.Fatal(err)
+	}
+	var v boardSuitesAnswer
+	if err := json.Unmarshal(raw, &v); err != nil {
+		t.Fatal(err)
+	}
+	v.raw = string(raw)
+	return v
+}
+
+// boardSuitesLines are the answer's suites, one line each: each move's
+// verify, each lane's runs, and each point's suites.
+func boardSuitesLines(v boardSuitesAnswer) []string {
+	suites := func(s *workitem.BoardSuites) string {
+		switch {
+		case s == nil:
+			return "none"
+		case s.All:
+			return "all"
+		}
+		return strings.Join(s.Names, " ")
+	}
+	var out []string
+	for _, m := range v.Transitions {
+		if m.Verify != nil {
+			out = append(out, fmt.Sprintf("verify %s > %s %s: %s, %s", strings.Join(m.From, " "), m.To, strings.Join(m.Types, " "), suites(&m.Verify.Suites), m.Verify.Severity))
+		}
+	}
+	for _, l := range v.Lanes {
+		if l.Runs != nil {
+			out = append(out, fmt.Sprintf("runs %s: %s, kluster %s", l.Name, suites(l.Runs.Suites), strings.Join(l.Runs.Kluster, " ")))
+		}
+	}
+	if at := v.VerifyAt; at != nil {
+		out = append(out, "batch "+suites(at.Batch), "publish "+suites(at.Publish), "ci "+suites(at.CI))
+	}
+	return out
+}
+
+// S-0814, ADR-0312 §2, §4, §6: board.get gives the dashboard the suites each
+// move's verify needs, at its severity, what each state runs, its suites and
+// its cluster steps, and the suites of verify_at's batch, publish, and ci.
+// On the baseline that is every suite at warn on the move to review, every
+// suite on the acceptance, review's deploy and checks, and every suite at
+// the batch and in CI; on a workflow with an integration state that runs
+// suites, what its file gives. A column that runs nothing, a move that needs
+// no suite, and a point that runs none leave their key out, so a dashboard
+// that does not read them reads the board as before.
+func TestBoardGetGivesTheSuitesEachStepNeedsAndRuns(t *testing.T) {
+	p := harbour(t)
+	v := boardSuitesGet(t, p)
+	if got, want := boardSuitesLines(v), []string{
+		"verify in-progress > review epic story task: all, warn",
+		"verify review > done epic story: all, refuse",
+		"runs review: none, kluster deploy checks",
+		"batch all", "publish none", "ci all",
+	}; !slices.Equal(got, want) {
+		t.Errorf("baseline suites\n%s\nwant\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
+	}
+	for _, want := range []string{
+		`"runs":{"kluster":["deploy","checks"]}`,
+		`"verify":{"suites":{"all":true},"severity":"warn"}`,
+		`"verify_at":{"batch":{"all":true},"ci":{"all":true}}`,
+	} {
+		if !strings.Contains(v.raw, want) {
+			t.Errorf("baseline JSON:\n%s\nwant it to hold\n%s", v.raw, want)
+		}
+	}
+	if n := strings.Count(v.raw, `"runs":`); n != 1 {
+		t.Errorf("baseline JSON gives runs %d times, want only review's", n)
+	}
+	if n := strings.Count(v.raw, `"verify":`); n != 2 {
+		t.Errorf("baseline JSON gives verify %d times, want the move to review's and the acceptance's", n)
+	}
+
+	withWorkflow(t, boardSuitesWorkflow)
+	v = boardSuitesGet(t, p)
+	if got, want := boardSuitesLines(v), []string{
+		"verify doing > integration epic story task: static behavior, refuse",
+		"verify integration > review epic story task: all, warn",
+		"verify review > done epic story: all, refuse",
+		"runs integration: behavior integration, kluster deploy checks",
+		"batch all", "publish static", "ci static behavior",
+	}; !slices.Equal(got, want) {
+		t.Errorf("the project's suites\n%s\nwant\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
+	}
+	for _, want := range []string{
+		`"runs":{"suites":{"names":["behavior","integration"]},"kluster":["deploy","checks"]}`,
+		`"verify":{"suites":{"names":["static","behavior"]},"severity":"refuse"}`,
+		`"verify_at":{"batch":{"all":true},"publish":{"names":["static"]},"ci":{"names":["static","behavior"]}}`,
+	} {
+		if !strings.Contains(v.raw, want) {
+			t.Errorf("the project's JSON:\n%s\nwant it to hold\n%s", v.raw, want)
+		}
+	}
+}
+
 func TestItemsListAndGet(t *testing.T) {
 	p := harbour(t)
 	var items []workitem.Item

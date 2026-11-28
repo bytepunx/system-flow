@@ -241,12 +241,14 @@ func storiesIn(first, n int, state string) []*Item {
 // each with its kind, its WIP limit, and whether it takes a limit and reads
 // in the pull order, so a reader needs no list of states of its own; under
 // the fixture the renamed and the added state are columns in their places.
+// Review runs the cluster's steps under both, the fixture's file giving none
+// of ADR-0312's keys (S-0814).
 func TestBoardViewLanesAreTheWorkflowsColumns(t *testing.T) {
 	baseline := []Lane{
 		{Name: Backlog, Title: Backlog, Kind: "queue", Ordered: true, Initial: true},
 		{Name: Ready, Title: Ready, Kind: "queue", WIPLimit: 5, TakesLimit: true, Ordered: true},
 		{Name: InProgress, Title: InProgress, Kind: "active", WIPLimit: 2, TakesLimit: true},
-		{Name: Review, Title: Review, Kind: "waiting", WIPLimit: 3, TakesLimit: true},
+		{Name: Review, Title: Review, Kind: "waiting", WIPLimit: 3, TakesLimit: true, Runs: &BoardRuns{Kluster: []string{workflow.KlusterDeploy, workflow.KlusterChecks}}},
 		{Name: Done, Title: Done, Kind: "accepted"},
 		{Name: Cancelled, Title: Cancelled, Kind: "cancelled"},
 	}
@@ -581,5 +583,171 @@ func TestBoardLimitsFollowTheWorkflow(t *testing.T) {
 	}
 	if back.Flow().Kind(fixtureTesting) != "active" {
 		t.Error("the board read back does not run the repository's workflow")
+	}
+}
+
+// suitesFlowFile is a workflow that renames in-progress doing and adds
+// integration, an active state that runs two suites and the cluster's
+// steps, and gives verify on three moves, all, a list, and all at warn, and
+// verify_at all three points (ADR-0312 §2, §4, §6, D-0637).
+const suitesFlowFile = `---
+title: Board
+updated: 2026-11-27
+status: active
+states:
+  - {name: backlog, kind: queue, initial: true, order: true}
+  - {name: ready, kind: queue, order: true, limit: true}
+  - {name: doing, kind: active, limit: true}
+  - {name: integration, kind: active, limit: true, runs: {suites: [behavior, integration], kluster: [deploy, checks]}}
+  - {name: review, kind: waiting, limit: true}
+  - {name: done, kind: accepted}
+  - {name: cancelled, kind: cancelled}
+transitions:
+  - {from: backlog, to: ready, effects: [commit]}
+  - {from: ready, to: doing, effects: [pull]}
+  - {from: doing, to: integration, verify: [static, behavior]}
+  - {from: integration, to: review, verify: {suites: all, severity: warn}}
+  - {from: review, to: done, types: [epic, story], by: [acceptance], effects: [accept], verify: all}
+  - {from: review, to: done, types: [task]}
+  - {from: [doing, integration], to: done, types: [task]}
+  - {from: review, to: doing, effects: [send-back], rules: [reason-given]}
+  - {from: [backlog, ready, doing, integration], to: cancelled, effects: [cancel], rules: [reason-given]}
+  - {from: review, to: cancelled, by: [cascade], effects: [cancel], rules: [reason-given]}
+  - {from: cancelled, to: backlog, effects: [reopen]}
+verify_at: {batch: all, publish: [static], ci: [static, behavior]}
+---
+`
+
+// suitesLines are the view's suites as one line each: each move's verify,
+// each lane's runs, and each point's suites, in the view's order.
+func suitesLines(v BoardView) []string {
+	suites := func(s *BoardSuites) string {
+		if s == nil {
+			return "none"
+		}
+		if s.All {
+			return "all"
+		}
+		return strings.Join(s.Names, " ")
+	}
+	var out []string
+	for _, m := range v.Transitions {
+		if m.Verify != nil {
+			out = append(out, fmt.Sprintf("verify %s > %s %s: %s, %s", strings.Join(m.From, " "), m.To, strings.Join(m.Types, " "), suites(&m.Verify.Suites), m.Verify.Severity))
+		}
+	}
+	for _, l := range v.Lanes {
+		if l.Runs != nil {
+			out = append(out, fmt.Sprintf("runs %s: %s, kluster %s", l.Name, suites(l.Runs.Suites), strings.Join(l.Runs.Kluster, " ")))
+		}
+	}
+	if at := v.VerifyAt; at != nil {
+		out = append(out, "batch "+suites(at.Batch), "publish "+suites(at.Publish), "ci "+suites(at.CI))
+	}
+	return out
+}
+
+// S-0814, ADR-0312 §2, §4, §6: the view gives each move's verify, its suites
+// and its severity, refuse where the file gives none, each column's runs, and
+// verify_at's three points, as the workflow's steps read them: on the
+// baseline, every suite at warn on the move to review and every suite on the
+// acceptance, review's cluster steps, and every suite at the batch and in
+// CI; on a workflow with an integration state, what its file gives; on a
+// file that gives some of ADR-0312's keys, nothing for those it leaves out;
+// and on one that gives none, the baseline's where its moves and states are
+// the baseline's. The JSON leaves out what a move, a column, or the board
+// does not have.
+func TestBoardViewGivesTheSuitesEachStepNeedsAndRuns(t *testing.T) {
+	parse := func(t *testing.T, text string) *workflow.Workflow {
+		t.Helper()
+		w, p := workflow.Parse("design/workflows/board.md", text)
+		if p != nil {
+			t.Fatalf("the test's workflow does not parse: %s", p)
+		}
+		return &w
+	}
+	view := func(w *workflow.Workflow) BoardView {
+		return NewBoardView(nil, &Board{Workflow: w}, time.Now(), true, nil, nil)
+	}
+	marshal := func(t *testing.T, v any) string {
+		t.Helper()
+		data, err := json.Marshal(v)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return string(data)
+	}
+	baseline := workflow.Baseline()
+	suitesFlow := parse(t, suitesFlowFile)
+	someKeys := parse(t, suitesFlowFile)
+	someKeys.VerifyAt = workflow.VerifyAt{}
+	for i := range someKeys.Transitions {
+		someKeys.Transitions[i].Verify = nil
+	}
+	for _, tc := range []struct {
+		name string
+		w    *workflow.Workflow
+		want []string
+	}{
+		{"baseline", &baseline, []string{
+			"verify in-progress > review epic story task: all, warn",
+			"verify review > done epic story: all, refuse",
+			"runs review: none, kluster deploy checks",
+			"batch all", "publish none", "ci all",
+		}},
+		{"integration", suitesFlow, []string{
+			"verify doing > integration epic story task: static behavior, refuse",
+			"verify integration > review epic story task: all, warn",
+			"verify review > done epic story: all, refuse",
+			"runs integration: behavior integration, kluster deploy checks",
+			"batch all", "publish static", "ci static behavior",
+		}},
+		{"some keys", someKeys, []string{
+			"runs integration: behavior integration, kluster deploy checks",
+		}},
+		{"no keys", testFlow(t), []string{
+			"verify review > done epic story: all, refuse",
+			"runs review: none, kluster deploy checks",
+			"batch all", "publish none", "ci all",
+		}},
+	} {
+		if got := suitesLines(view(tc.w)); !slices.Equal(got, tc.want) {
+			t.Errorf("%s: suites\n%s\nwant\n%s", tc.name, strings.Join(got, "\n"), strings.Join(tc.want, "\n"))
+		}
+	}
+
+	v := view(suitesFlow)
+	data := marshal(t, v)
+	for _, want := range []string{
+		`{"name":"integration","title":"integration","kind":"active","takes_limit":true,"runs":{"suites":{"names":["behavior","integration"]},"kluster":["deploy","checks"]}}`,
+		`{"from":["doing"],"to":"integration","types":["epic","story","task"],"by":["anyone"],"effects":[],"reason":false,"operator":true,"verify":{"suites":{"names":["static","behavior"]},"severity":"refuse"}}`,
+		`"verify":{"suites":{"all":true},"severity":"warn"}`,
+		`"verify_at":{"batch":{"all":true},"publish":{"names":["static"]},"ci":{"names":["static","behavior"]}}`,
+	} {
+		if !strings.Contains(data, want) {
+			t.Errorf("JSON:\n%s\nwant it to hold\n%s", data, want)
+		}
+	}
+	if got := marshal(t, v.Lanes[2]); strings.Contains(got, `"runs"`) {
+		t.Errorf("a column that runs nothing has runs: %s", got)
+	}
+	if got := marshal(t, v.Transitions[0]); strings.Contains(got, `"verify"`) {
+		t.Errorf("a move that needs no suite has verify: %s", got)
+	}
+	if got := marshal(t, view(&baseline).VerifyAt); got != `{"batch":{"all":true},"ci":{"all":true}}` {
+		t.Errorf("baseline verify_at %s", got)
+	}
+	if data := marshal(t, view(someKeys)); strings.Contains(data, `"verify"`) || strings.Contains(data, `"verify_at"`) {
+		t.Errorf("a file that gives no verify and no verify_at has them:\n%s", data)
+	}
+
+	// the view's lists are its own: changing one leaves the workflow
+	v.Lanes[3].Runs.Kluster[0] = "changed"
+	v.Lanes[3].Runs.Suites.Names[0] = "changed"
+	v.Transitions[2].Verify.Suites.Names[0] = "changed"
+	v.VerifyAt.CI.Names[0] = "changed"
+	if r := suitesFlow.States[3].Runs; r.Kluster[0] != workflow.KlusterDeploy || r.Suites.Names[0] != "behavior" ||
+		suitesFlow.Transitions[2].Verify.Suites.Names[0] != "static" || suitesFlow.VerifyAt.CI.Names[0] != "static" {
+		t.Error("the view shares the workflow's lists")
 	}
 }

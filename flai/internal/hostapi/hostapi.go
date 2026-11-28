@@ -506,7 +506,9 @@ func MethodsFor(version string, now func() time.Time, host Host) map[string]chan
 		// board.get: the board as flai board --json gives it, the merge queue
 		// as queue included (S-0398), with the workflow's columns as lanes and
 		// its moves as transitions, from which the dashboard draws the board
-		// (ADR-0301 §2, §3, S-0753). all adds epics and tasks.
+		// (ADR-0301 §2, §3, S-0753), each lane with what its state runs, each
+		// move with the suites its verify needs, and verify_at's points with
+		// theirs (ADR-0312 §2, §4, §6, S-0814). all adds epics and tasks.
 		"board.get": func(ctx context.Context, p channel.Project, raw json.RawMessage) (any, *channel.Error) {
 			var in struct {
 				All bool `json:"all"`

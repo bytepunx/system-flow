@@ -23,11 +23,22 @@ const move = (from: string[], to: string, more: Partial<Move> = {}): Move => ({
 	...more
 });
 
+/** The verify the baseline gives the move to review and the acceptance, every suite (ADR-0312 §8). */
+const toReview: Partial<Move> = { verify: { suites: { all: true }, severity: 'warn' } };
+const accepted: Partial<Move> = { verify: { suites: { all: true }, severity: 'refuse' } };
+
 const baselineLanes: Lane[] = [
 	{ name: 'backlog', title: 'backlog', kind: 'queue', ordered: true, initial: true },
 	{ name: 'ready', title: 'ready', kind: 'queue', wip_limit: 5, takes_limit: true, ordered: true },
 	{ name: 'in-progress', title: 'in-progress', kind: 'active', wip_limit: 2, takes_limit: true },
-	{ name: 'review', title: 'review', kind: 'waiting', wip_limit: 3, takes_limit: true },
+	{
+		name: 'review',
+		title: 'review',
+		kind: 'waiting',
+		wip_limit: 3,
+		takes_limit: true,
+		runs: { kluster: ['deploy', 'checks'] }
+	},
 	{ name: 'done', title: 'done', kind: 'accepted' },
 	{ name: 'cancelled', title: 'cancelled', kind: 'cancelled' }
 ];
@@ -38,8 +49,13 @@ export const baselineFlow: Flow = {
 	transitions: [
 		move(['backlog'], 'ready', { effects: ['commit'] }),
 		move(['ready'], 'in-progress', { effects: ['pull'] }),
-		move(['in-progress'], 'review'),
-		move(['review'], 'done', { types: ['epic', 'story'], by: ['acceptance'], effects: ['accept'] }),
+		move(['in-progress'], 'review', toReview),
+		move(['review'], 'done', {
+			types: ['epic', 'story'],
+			by: ['acceptance'],
+			effects: ['accept'],
+			...accepted
+		}),
 		move(['review'], 'done', { types: ['task'] }),
 		move(['in-progress'], 'done', { types: ['task'] }),
 		move(['review'], 'in-progress', { effects: ['send-back'], reason: true }),
@@ -69,7 +85,12 @@ export const testingFlow: Flow = {
 		move(['ready'], 'doing', { effects: ['pull'] }),
 		move(['doing'], 'testing'),
 		move(['doing', 'testing'], 'review'),
-		move(['review'], 'done', { types: ['epic', 'story'], by: ['acceptance'], effects: ['accept'] }),
+		move(['review'], 'done', {
+			types: ['epic', 'story'],
+			by: ['acceptance'],
+			effects: ['accept'],
+			...accepted
+		}),
 		move(['review'], 'done', { types: ['task'] }),
 		move(['doing', 'testing'], 'done', { types: ['task'] }),
 		move(['review'], 'doing', { effects: ['send-back'], reason: true }),
@@ -101,8 +122,13 @@ export const addedStateFlow: Flow = {
 		move(['backlog'], 'ready', { effects: ['commit'] }),
 		move(['ready'], 'in-progress', { effects: ['pull'] }),
 		move(['in-progress'], 'testing'),
-		move(['in-progress', 'testing'], 'review'),
-		move(['review'], 'done', { types: ['epic', 'story'], by: ['acceptance'], effects: ['accept'] }),
+		move(['in-progress', 'testing'], 'review', toReview),
+		move(['review'], 'done', {
+			types: ['epic', 'story'],
+			by: ['acceptance'],
+			effects: ['accept'],
+			...accepted
+		}),
 		move(['review'], 'done', { types: ['task'] }),
 		move(['in-progress', 'testing'], 'done', { types: ['task'] }),
 		move(['review'], 'in-progress', { effects: ['send-back'], reason: true }),
@@ -135,7 +161,7 @@ export const renamedFlow: Flow = {
 	transitions: [
 		move(['backlog'], 'queued', { effects: ['commit'] }),
 		move(['queued'], 'in-progress', { effects: ['pull'] }),
-		move(['in-progress'], 'review'),
+		move(['in-progress'], 'review', toReview),
 		move(['review'], 'shipped', {
 			types: ['epic', 'story'],
 			by: ['acceptance'],

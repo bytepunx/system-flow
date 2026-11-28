@@ -69,6 +69,88 @@ type Lane struct {
 	// Initial says the column is the workflow's initial state, the one a new
 	// item is made in (ADR-0301 §2, S-0753).
 	Initial bool `json:"initial,omitempty"`
+	// Runs is what flai runs when a story enters the column's state, as
+	// workflow.StateRuns reads it, nil for nothing (ADR-0312 §4, S-0814).
+	Runs *BoardRuns `json:"runs,omitempty"`
+}
+
+// BoardSuites are suites as the board shows them: every suite (All), or the
+// suites Names lists (ADR-0312 §2).
+type BoardSuites struct {
+	All   bool     `json:"all,omitempty"`
+	Names []string `json:"names,omitempty"`
+}
+
+// BoardVerify is what a move needs its last flai verify to have passed: the
+// suites, and the rule's severity, refuse or warn (ADR-0312 §2).
+type BoardVerify struct {
+	Suites   BoardSuites `json:"suites"`
+	Severity string      `json:"severity"`
+}
+
+// BoardRuns is what a state runs when a story enters it: suites, the
+// cluster's steps in the order they run, or both (ADR-0312 §4).
+type BoardRuns struct {
+	Suites  *BoardSuites `json:"suites,omitempty"`
+	Kluster []string     `json:"kluster,omitempty"`
+}
+
+// BoardVerifyAt is the suites each point outside an item's moves runs: the
+// merge queue's batch, the publish, and flai test --at ci, nil for a point
+// that runs none (ADR-0312 §6).
+type BoardVerifyAt struct {
+	Batch   *BoardSuites `json:"batch,omitempty"`
+	Publish *BoardSuites `json:"publish,omitempty"`
+	CI      *BoardSuites `json:"ci,omitempty"`
+}
+
+// boardSuites is s as the board shows it, nil for nil.
+func boardSuites(s *workflow.Suites) *BoardSuites {
+	if s == nil {
+		return nil
+	}
+	return &BoardSuites{All: s.All, Names: slices.Clone(s.Names)}
+}
+
+// boardRuns is what w runs when a story enters state, nil for nothing.
+func boardRuns(w workflow.Workflow, state string) *BoardRuns {
+	r := w.StateRuns(state)
+	if r == nil {
+		return nil
+	}
+	return &BoardRuns{Suites: boardSuites(r.Suites), Kluster: slices.Clone(r.Kluster)}
+}
+
+// boardVerify is the verify a move by t needs in w, as workflow.VerifyOf
+// reads it for the first of t's types that gives one, nil when none does;
+// an empty severity is refuse's.
+func boardVerify(w workflow.Workflow, t workflow.Transition) *BoardVerify {
+	for _, typ := range t.Types {
+		v := w.VerifyOf(typ, t)
+		if v == nil {
+			continue
+		}
+		severity := v.Severity
+		if severity == "" {
+			severity = workflow.SeverityRefuse
+		}
+		return &BoardVerify{Suites: *boardSuites(&v.Suites), Severity: severity}
+	}
+	return nil
+}
+
+// boardVerifyAt is the suites each of w's points runs, as
+// workflow.SuitesAt reads them, nil when no point runs any.
+func boardVerifyAt(w workflow.Workflow) *BoardVerifyAt {
+	at := BoardVerifyAt{
+		Batch:   boardSuites(w.SuitesAt(workflow.VerifyAtBatch)),
+		Publish: boardSuites(w.SuitesAt(workflow.VerifyAtPublish)),
+		CI:      boardSuites(w.SuitesAt(workflow.VerifyAtCI)),
+	}
+	if at == (BoardVerifyAt{}) {
+		return nil
+	}
+	return &at
 }
 
 // BoardMove is one of the workflow's transitions as the board offers it
@@ -89,16 +171,20 @@ type BoardMove struct {
 	// Operator says a person may make the move: its by names anyone, the
 	// operator, or an acceptance, which the dashboard's accept makes.
 	Operator bool `json:"operator"`
+	// Verify is the suites the move needs its last flai verify to have
+	// passed, and at what severity, nil for none (ADR-0312 §2, S-0814).
+	Verify *BoardVerify `json:"verify,omitempty"`
 }
 
-// boardMove is t as the board offers it.
-func boardMove(t workflow.Transition) BoardMove {
+// boardMove is t as the board offers it in w.
+func boardMove(w workflow.Workflow, t workflow.Transition) BoardMove {
 	m := BoardMove{
 		From: slices.Clone(t.From), To: t.To, Types: slices.Clone(t.Types), By: slices.Clone(t.By), Effects: slices.Clone(t.Effects),
 		Reason: slices.ContainsFunc(t.Rules, func(r workflow.RuleRef) bool {
 			return r.Rule == workflow.RuleReasonGiven && r.SeverityOf() == workflow.SeverityRefuse
 		}),
 		Operator: t.Allows(workflow.ByAnyone) || t.Allows(workflow.ByOperator) || t.Allows(workflow.ByAcceptance),
+		Verify:   boardVerify(w, t),
 	}
 	for _, list := range []*[]string{&m.From, &m.Types, &m.By, &m.Effects} {
 		if *list == nil {
@@ -121,6 +207,9 @@ type BoardView struct {
 	WIPLimits   map[string]int         `json:"wip_limits"`
 	Order       []string               `json:"order"`
 	Breaches    []string               `json:"breaches"`
+	// VerifyAt is the suites the merge queue's batch, the publish, and CI
+	// run, nil when none of them runs any (ADR-0312 §6, S-0814).
+	VerifyAt *BoardVerifyAt `json:"verify_at,omitempty"`
 	// Unpublished names the accepted items no release has covered yet, by ID:
 	// what publishing would send to the remote, which is the operator's to
 	// do or to ask for (ADR-0067).
@@ -142,7 +231,10 @@ func (v BoardView) boardFlow() workflow.Workflow {
 }
 
 // NewBoardView lays the active items out by column, the columns and their
-// kinds, limits, and orders the board's workflow's (ADR-0301 §2). Stories
+// kinds, limits, and orders the board's workflow's (ADR-0301 §2), with the
+// suites each move's verify needs, what each state runs, and the suites of
+// verify_at's points, as the workflow's steps read them, so a file with none
+// of ADR-0312's keys shows the baseline's (ADR-0312 §8, S-0814). Stories
 // only unless all. A story in the pull's source that holds judges held is
 // marked so (S-0128): Repo.Holds of the same items, which reads the
 // manifest's sub-projects and shared paths (ADR-0096), the shares in force,
@@ -160,7 +252,7 @@ func NewBoardView(items []*Item, board *Board, now time.Time, all bool, pendingP
 	w := board.Flow()
 	v := BoardView{Columns: map[string][]BoardCard{}, WIPLimits: board.WIPLimits, Order: board.Order, Counts: map[string]int{}, flow: w}
 	for _, s := range w.States {
-		lane := Lane{Name: s.Name, Title: s.Title, Kind: s.Kind, TakesLimit: s.Limit, Ordered: s.Order, Initial: s.Initial}
+		lane := Lane{Name: s.Name, Title: s.Title, Kind: s.Kind, TakesLimit: s.Limit, Ordered: s.Order, Initial: s.Initial, Runs: boardRuns(w, s.Name)}
 		if s.Limit {
 			lane.WIPLimit = board.WIPLimits[s.Name]
 		}
@@ -168,8 +260,9 @@ func NewBoardView(items []*Item, board *Board, now time.Time, all bool, pendingP
 	}
 	v.Transitions = make([]BoardMove, 0, len(w.Transitions))
 	for _, t := range w.Transitions {
-		v.Transitions = append(v.Transitions, boardMove(t))
+		v.Transitions = append(v.Transitions, boardMove(w, t))
 	}
+	v.VerifyAt = boardVerifyAt(w)
 	source := pullSource(w)
 	if holds == nil {
 		holds = NewHoldsIn(w, items, nil)
