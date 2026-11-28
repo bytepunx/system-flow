@@ -6,7 +6,7 @@ title: flai kluster deploy --job, teardown --job, and flai checks run --job from
 status: backlog
 owner: alex
 created: 2026-11-21T18:57:50Z
-updated: 2026-11-28T21:48:18Z
+updated: 2026-11-28T22:09:31Z
 transitions: []
 tags: []
 topics: [kluster, harness]
@@ -37,10 +37,10 @@ usage:
       models:
         - model: claude-opus-5-5
           input: 33
-          output: 244
-          cache_read: 1433289
-          cache_write: 180411
-          cost: 0.5142
+          output: 247
+          cache_read: 1455850
+          cache_write: 186817
+          cost: 0.5235
 cost_of_delay:
   inputs:
     time_lost_per_cycle: 10m
@@ -51,10 +51,10 @@ cost_of_delay:
   at: 2026-11-28T00:04:06Z
 forecast:
   duration: 1h30m
-  delivery: 2026-11-29T06:55:00Z
+  delivery: 2026-11-29T07:16:00Z
   basis: "Its own forecast of 1h30m; 13th in the pull order with an in-progress limit of 3, behind S-0813, S-0851, S-0856, S-0822, S-0857, S-0848, S-0853, S-0854, S-0824, S-0845, S-0855, S-0241 and S-0815."
   by: flai
-  at: 2026-11-28T21:48:18Z
+  at: 2026-11-28T22:09:31Z
 finalized:
   by: alex
   at: 2026-11-28T21:47:31Z

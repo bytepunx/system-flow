@@ -6,7 +6,7 @@ title: flai stream sync panics while continuing a rebase whose stop the agent re
 status: ready
 owner: alex
 created: 2026-11-21T17:20:23Z
-updated: 2026-11-28T21:48:18Z
+updated: 2026-11-28T22:09:31Z
 transitions:
   - to: ready
     at: 2026-11-28T00:01:13Z
@@ -41,15 +41,15 @@ usage:
           cache_write: 60380
           cost: 1.0516
     - kind: orchestrator
-      seconds: 29
+      seconds: 33
       estimated: true
       models:
         - model: claude-opus-5-5
-          input: 5
-          output: 57
-          cache_read: 388187
-          cache_write: 3183
-          cost: 0.1246
+          input: 7
+          output: 64
+          cache_read: 430425
+          cache_write: 9971
+          cost: 0.1403
 cost_of_delay:
   inputs:
     time_lost_per_cycle: 5m
@@ -60,10 +60,10 @@ cost_of_delay:
   at: 2026-11-27T23:57:18Z
 forecast:
   duration: 1h30m
-  delivery: 2026-11-29T01:18:00Z
+  delivery: 2026-11-29T01:39:00Z
   basis: "Its own forecast of 1h30m; 5th in the pull order with an in-progress limit of 3, behind S-0813, S-0851, S-0856, S-0822 and S-0857."
   by: flai
-  at: 2026-11-28T21:48:18Z
+  at: 2026-11-28T22:09:31Z
 finalized:
   by: orchestrator
   at: 2026-11-28T00:00:02Z

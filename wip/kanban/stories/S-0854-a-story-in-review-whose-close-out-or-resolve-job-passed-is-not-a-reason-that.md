@@ -6,7 +6,7 @@ title: A story in review whose close-out or resolve job passed is not a reason t
 status: ready
 owner: alex
 created: 2026-11-27T22:55:26Z
-updated: 2026-11-28T21:48:18Z
+updated: 2026-11-28T22:09:31Z
 transitions:
   - to: ready
     at: 2026-11-28T00:02:05Z
@@ -35,15 +35,15 @@ usage:
           cache_write: 57063
           cost: 0.7659
     - kind: orchestrator
-      seconds: 3
+      seconds: 6
       estimated: true
       models:
         - model: claude-opus-5-5
-          input: 0
-          output: 1
-          cache_read: 17772
-          cache_write: 340
-          cost: 0.0058
+          input: 1
+          output: 8
+          cache_read: 60010
+          cache_write: 7127
+          cost: 0.0215
     - kind: analyzer
       seconds: 85
       estimated: true
@@ -70,10 +70,10 @@ cost_of_delay:
   at: 2026-11-27T23:59:03Z
 forecast:
   duration: 2h
-  delivery: 2026-11-29T03:23:00Z
+  delivery: 2026-11-29T03:44:00Z
   basis: "Its own forecast of 2h; 7th in the pull order with an in-progress limit of 3, behind S-0813, S-0851, S-0856, S-0822, S-0857, S-0848 and S-0853."
   by: flai
-  at: 2026-11-28T21:48:18Z
+  at: 2026-11-28T22:09:31Z
 finalized:
   by: alex
   at: 2026-11-28T00:01:54Z

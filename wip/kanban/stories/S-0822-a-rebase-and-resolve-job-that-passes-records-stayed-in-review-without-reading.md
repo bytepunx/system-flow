@@ -6,7 +6,7 @@ title: A rebase and resolve job that passes records stayed in review without rea
 status: ready
 owner: alex
 created: 2026-11-17T07:13:18Z
-updated: 2026-11-28T21:48:18Z
+updated: 2026-11-28T22:09:31Z
 transitions:
   - to: ready
     at: 2026-11-28T00:01:12Z
@@ -40,15 +40,15 @@ usage:
           cache_write: 634376
           cost: 6.36
     - kind: orchestrator
-      seconds: 341
+      seconds: 345
       estimated: true
       models:
         - model: claude-opus-5-5
-          input: 92
-          output: 624
-          cache_read: 4475173
-          cache_write: 516318
-          cost: 1.5684
+          input: 94
+          output: 632
+          cache_read: 4517412
+          cache_write: 523106
+          cost: 1.5841
         - model: claude-sonnet-5-5
           input: 20
           output: 1495
@@ -65,10 +65,10 @@ cost_of_delay:
   at: 2026-11-17T08:23:00Z
 forecast:
   duration: 1h30m
-  delivery: 2026-11-28T23:40:00Z
+  delivery: 2026-11-29T00:01:00Z
   basis: "Its own forecast of 1h30m; 3rd in the pull order with an in-progress limit of 3, behind S-0813, S-0851 and S-0856."
   by: flai
-  at: 2026-11-28T21:48:18Z
+  at: 2026-11-28T22:09:31Z
 finalized:
   by: orchestrator
   at: 2026-11-28T00:00:01Z

@@ -6,7 +6,7 @@ title: A story in review whose close-out fails after main moved waits for the op
 status: ready
 owner: alex
 created: 2026-11-17T08:32:56Z
-updated: 2026-11-28T21:48:18Z
+updated: 2026-11-28T22:09:31Z
 transitions:
   - to: ready
     at: 2026-11-18T09:20:05Z
@@ -41,15 +41,15 @@ usage:
           cache_write: 81180
           cost: 2.1123
     - kind: orchestrator
-      seconds: 30
+      seconds: 33
       estimated: true
       models:
         - model: claude-opus-5-5
           input: 7
-          output: 78
-          cache_read: 427693
-          cache_write: 23824
-          cost: 0.1417
+          output: 84
+          cache_read: 469931
+          cache_write: 30611
+          cost: 0.1574
         - model: claude-sonnet-5-5
           input: 0
           output: 7
@@ -82,10 +82,10 @@ cost_of_delay:
   at: 2026-11-17T12:34:56Z
 forecast:
   duration: 3h
-  delivery: 2026-11-29T05:56:00Z
+  delivery: 2026-11-29T06:17:00Z
   basis: "Its own forecast of 3h; 9th in the pull order with an in-progress limit of 3, behind S-0813, S-0851, S-0856, S-0822, S-0857, S-0848, S-0853, S-0854 and S-0824."
   by: flai
-  at: 2026-11-28T21:48:18Z
+  at: 2026-11-28T22:09:31Z
 finalized:
   by: orchestrator
   at: 2026-11-17T12:38:55Z

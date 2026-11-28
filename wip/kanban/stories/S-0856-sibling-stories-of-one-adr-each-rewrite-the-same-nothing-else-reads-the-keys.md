@@ -6,7 +6,7 @@ title: Sibling stories of one ADR each rewrite the same 'nothing else reads the 
 status: ready
 owner: alex
 created: 2026-11-27T22:55:28Z
-updated: 2026-11-28T21:48:18Z
+updated: 2026-11-28T22:09:31Z
 transitions:
   - to: ready
     at: 2026-11-28T21:47:21Z
@@ -36,15 +36,15 @@ usage:
           cache_write: 549141
           cost: 5.33
     - kind: orchestrator
-      seconds: 83
+      seconds: 87
       estimated: true
       models:
         - model: claude-opus-5-5
-          input: 21
-          output: 96
-          cache_read: 1309564
-          cache_write: 158628
-          cost: 0.4675
+          input: 23
+          output: 104
+          cache_read: 1351803
+          cache_write: 165416
+          cost: 0.4832
     - kind: analyzer
       seconds: 85
       estimated: true
@@ -71,10 +71,10 @@ cost_of_delay:
   at: 2026-11-27T23:57:39Z
 forecast:
   duration: 1h30m
-  delivery: 2026-11-29T00:07:00Z
+  delivery: 2026-11-29T00:28:00Z
   basis: "Its own forecast of 1h30m; 2nd in the pull order with an in-progress limit of 3, behind S-0813 and S-0851."
   by: flai
-  at: 2026-11-28T21:48:18Z
+  at: 2026-11-28T22:09:31Z
 finalized:
   by: alex
   at: 2026-11-28T00:01:56Z

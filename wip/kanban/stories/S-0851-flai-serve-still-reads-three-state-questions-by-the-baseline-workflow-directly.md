@@ -6,7 +6,7 @@ title: flai serve still reads three state questions by the baseline workflow dir
 status: ready
 owner: alex
 created: 2026-11-27T22:34:11Z
-updated: 2026-11-28T21:48:18Z
+updated: 2026-11-28T22:09:31Z
 transitions:
   - to: ready
     at: 2026-11-28T21:47:36Z
@@ -35,15 +35,15 @@ usage:
           cache_write: 72919
           cost: 1.3464
     - kind: orchestrator
-      seconds: 8
+      seconds: 12
       estimated: true
       models:
         - model: claude-opus-5-5
-          input: 1
-          output: 8
-          cache_read: 75694
-          cache_write: 406
-          cost: 0.0243
+          input: 3
+          output: 16
+          cache_read: 117933
+          cache_write: 7195
+          cost: 0.04
 cost_of_delay:
   inputs:
     time_lost_per_cycle: 7m
@@ -54,10 +54,10 @@ cost_of_delay:
   at: 2026-11-28T00:03:14Z
 forecast:
   duration: 1h
-  delivery: 2026-11-28T23:05:00Z
+  delivery: 2026-11-28T23:26:00Z
   basis: "Its own forecast of 1h; 1st in the pull order with an in-progress limit of 3, behind S-0813."
   by: flai
-  at: 2026-11-28T21:48:18Z
+  at: 2026-11-28T22:09:31Z
 finalized:
   by: alex
   at: 2026-11-28T21:47:30Z

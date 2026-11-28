@@ -6,7 +6,7 @@ title: A rebase and resolve job runs the whole close-out again each time main mo
 status: ready
 owner: alex
 created: 2026-11-17T07:13:20Z
-updated: 2026-11-28T21:48:18Z
+updated: 2026-11-28T22:09:31Z
 transitions:
   - to: ready
     at: 2026-11-27T23:54:13Z
@@ -35,15 +35,15 @@ usage:
           cache_write: 46405
           cost: 1.8896
     - kind: orchestrator
-      seconds: 118
+      seconds: 121
       estimated: true
       models:
         - model: claude-opus-5-5
-          input: 30
-          output: 339
-          cache_read: 1300972
-          cache_write: 226007
-          cost: 0.4797
+          input: 31
+          output: 345
+          cache_read: 1343210
+          cache_write: 232794
+          cost: 0.4954
 cost_of_delay:
   inputs:
     time_lost_per_cycle: 1h
@@ -54,10 +54,10 @@ cost_of_delay:
   at: 2026-11-17T08:32:55Z
 forecast:
   duration: 2h30m
-  delivery: 2026-11-29T04:39:00Z
+  delivery: 2026-11-29T05:01:00Z
   basis: "Its own forecast of 2h30m; 8th in the pull order with an in-progress limit of 3, behind S-0813, S-0851, S-0856, S-0822, S-0857, S-0848, S-0853 and S-0854."
   by: flai
-  at: 2026-11-28T21:48:18Z
+  at: 2026-11-28T22:09:31Z
 finalized:
   by: orchestrator
   at: 2026-11-19T08:39:43Z

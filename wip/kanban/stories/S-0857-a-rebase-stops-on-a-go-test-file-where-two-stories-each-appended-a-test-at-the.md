@@ -6,7 +6,7 @@ title: A rebase stops on a Go test file where two stories each appended a test a
 status: ready
 owner: alex
 created: 2026-11-27T22:55:28Z
-updated: 2026-11-28T21:48:18Z
+updated: 2026-11-28T22:09:31Z
 transitions:
   - to: ready
     at: 2026-11-28T21:47:22Z
@@ -25,15 +25,15 @@ usage:
   models: []
   strategic:
     - kind: orchestrator
-      seconds: 13
+      seconds: 17
       estimated: true
       models:
         - model: claude-opus-5-5
-          input: 3
-          output: 11
-          cache_read: 309097
-          cache_write: 6501
-          cost: 0.1005
+          input: 5
+          output: 18
+          cache_read: 351335
+          cache_write: 13289
+          cost: 0.1162
 cost_of_delay:
   inputs:
     time_lost_per_cycle: 15m
@@ -44,10 +44,10 @@ cost_of_delay:
   at: 2026-11-27T23:58:38Z
 forecast:
   duration: 1h30m
-  delivery: 2026-11-29T01:07:00Z
+  delivery: 2026-11-29T01:28:00Z
   basis: "Its own forecast of 1h30m; 4th in the pull order with an in-progress limit of 3, behind S-0813, S-0851, S-0856 and S-0822."
   by: flai
-  at: 2026-11-28T21:48:18Z
+  at: 2026-11-28T22:09:31Z
 finalized:
   by: alex
   at: 2026-11-28T00:01:57Z
