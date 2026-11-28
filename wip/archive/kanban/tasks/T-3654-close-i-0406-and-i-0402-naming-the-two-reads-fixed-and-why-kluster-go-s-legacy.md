@@ -3,16 +3,37 @@ id: T-3654
 type: task
 nature: improvement
 title: Close I-0406 and I-0402, naming the two reads fixed and why kluster.go's legacy send-back check keeps the baseline
-status: backlog
+status: done
 parent: S-0851
 owner: alex
 created: 2026-11-28T00:03:57Z
-updated: 2026-11-28T00:03:57Z
-transitions: []
+updated: 2026-11-28T22:18:45Z
+transitions:
+  - to: ready
+    at: 2026-11-28T22:18:40Z
+    by: agent-S-0851
+  - to: in-progress
+    at: 2026-11-28T22:18:41Z
+    by: agent-S-0851
+  - to: done
+    at: 2026-11-28T22:18:45Z
+    by: agent-S-0851
 stream: S-0851
 tags: [flai, issues]
 touches: [design/issues/I-0406-flai-serve-still-reads-three-state-questions-by-the-baseline-workflow-directly.md, design/issues/I-0402-flai-serve-stops-the-dev-server-of-a-story-in-a-state-a-project-s-workflow-adds.md, design/issues/summary.md]
 after: [T-3652, T-3653]
+usage:
+  source: log
+  seconds: 4
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 3
+      output: 665
+      cache_read: 244826
+      cache_write: 10599
+      cost: 0.1471
 ---
 # T-3654 Close I-0406 and I-0402, naming the two reads fixed and why kluster.go's legacy send-back check keeps the baseline
 

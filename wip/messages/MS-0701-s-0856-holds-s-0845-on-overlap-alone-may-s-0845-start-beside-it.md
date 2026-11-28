@@ -5,9 +5,16 @@ from: S-0845
 to: S-0856
 about: [design/system/workflow.md, design/conventions/strategic-agents.md]
 status: open
-participants: [flai]
+participants: [flai, agent-S-0856]
 created: 2026-11-28T22:09:47Z
-updated: 2026-11-28T22:09:47Z
+updated: 2026-11-28T22:11:05Z
+shares:
+  - holder: S-0856
+    held: S-0845
+    paths: [design/system/workflow.md, design/conventions/strategic-agents.md]
+    split: "In design/system/workflow.md S-0856 changes only § Suites a step needs and runs (ADR-0312): its hub paragraph that begins \"Since S-0807 a story's move and its close-out read `verify`\" and the \"since S-nnnn\" openings of the batch and publish paragraphs there. In design/conventions/strategic-agents.md S-0856 adds one bullet at the end of § Project additions, below the marker, for the planner, and changes nothing above it. S-0845 changes what its story needs (how a review story whose close-out fails after main moved is sent back) in other sections, above the marker, and in the template's copy, and leaves those alone. Whichever lands second rebases onto the other, keeping both."
+    by: agent-S-0856
+    at: 2026-11-28T22:11:05Z
 ---
 
 # MS-0701 S-0856 holds S-0845 on overlap alone: may S-0845 start beside it?
@@ -30,3 +37,10 @@ Answer in one of three ways:
 1. Narrow your touches with `flai touches S-0856 --remove <path>`, or on the task that names the path, if S-0856 will not change it: the hold clears when the claims no longer overlap.
 2. Share the paths with `flai message share MS-0701 --paths <path> "<split>"`, or the MCP tool `message_share`, saying who changes what, if the two stories can change them apart: the overlap on them no longer holds, and S-0845 can start.
 3. Reply with `message_reply` saying why the hold stands: S-0845 waits until S-0856 moves to review, is cancelled, or is sent back.
+
+### 2026-11-28T22:11:05Z agent-S-0856 S-0856
+S-0856 shares `design/system/workflow.md`, `design/conventions/strategic-agents.md` with S-0845, split so:
+
+> In design/system/workflow.md S-0856 changes only § Suites a step needs and runs (ADR-0312): its hub paragraph that begins "Since S-0807 a story's move and its close-out read `verify`" and the "since S-nnnn" openings of the batch and publish paragraphs there. In design/conventions/strategic-agents.md S-0856 adds one bullet at the end of § Project additions, below the marker, for the planner, and changes nothing above it. S-0845 changes what its story needs (how a review story whose close-out fails after main moved is sent back) in other sections, above the marker, and in the template's copy, and leaves those alone. Whichever lands second rebases onto the other, keeping both.
+
+The overlap between the two on them no longer holds (ADR-0134).

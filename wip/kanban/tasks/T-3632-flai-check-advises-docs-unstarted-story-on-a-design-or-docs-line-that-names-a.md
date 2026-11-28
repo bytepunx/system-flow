@@ -3,12 +3,18 @@ id: T-3632
 type: task
 nature: improvement
 title: flai check advises docs.unstarted-story on a design or docs line that names a story in backlog or ready, with an ADR and a test that reproduces I-0414's list
-status: backlog
+status: in-progress
 parent: S-0856
 owner: alex
 created: 2026-11-27T23:58:28Z
-updated: 2026-11-28T00:01:09Z
-transitions: []
+updated: 2026-11-28T22:13:23Z
+transitions:
+  - to: ready
+    at: 2026-11-28T22:13:22Z
+    by: agent-S-0856
+  - to: in-progress
+    at: 2026-11-28T22:13:23Z
+    by: agent-S-0856
 stream: S-0856
 tags: [flai, check]
 touches: [flai/internal/check/check_docs.go, flai/internal/check/docs_stories.go, flai/internal/check/docs_stories_test.go, flai/internal/check/scope.go, flai/internal/check/scope_test.go, design/adrs/README.md, design/system/documentation-standard.md, design/system/flai-cli.md, docs/users/flai.md, design/system/agent-context.md]

@@ -3,15 +3,36 @@ id: T-3652
 type: task
 nature: improvement
 title: The curate scheduler matches an acceptance by the project's workflow, not the baseline's
-status: backlog
+status: done
 parent: S-0851
 owner: alex
 created: 2026-11-28T00:03:37Z
-updated: 2026-11-28T00:03:37Z
-transitions: []
+updated: 2026-11-28T22:18:01Z
+transitions:
+  - to: ready
+    at: 2026-11-28T22:11:54Z
+    by: agent-S-0851
+  - to: in-progress
+    at: 2026-11-28T22:11:55Z
+    by: agent-S-0851
+  - to: done
+    at: 2026-11-28T22:18:01Z
+    by: agent-S-0851
 stream: S-0851
 tags: [flai, workflow]
 touches: [flai/internal/serve/curate_schedule.go, flai/internal/serve/curate_schedule_test.go, flai/internal/serve/orchestrate_reasons_test.go]
+usage:
+  source: log
+  seconds: 366
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 2
+      output: 609
+      cache_read: 224247
+      cache_write: 9708
+      cost: 0.1347
 ---
 # T-3652 The curate scheduler matches an acceptance by the project's workflow, not the baseline's
 

@@ -3,15 +3,36 @@ id: T-3653
 type: task
 nature: remediation
 title: StoryLeft reads the kinds of the story's project's workflow, so a dev server stays up in a state the workflow adds
-status: backlog
+status: done
 parent: S-0851
 owner: alex
 created: 2026-11-28T00:03:45Z
-updated: 2026-11-28T00:03:45Z
-transitions: []
+updated: 2026-11-28T22:18:27Z
+transitions:
+  - to: ready
+    at: 2026-11-28T22:11:55Z
+    by: agent-S-0851
+  - to: in-progress
+    at: 2026-11-28T22:11:55Z
+    by: agent-S-0851
+  - to: done
+    at: 2026-11-28T22:18:27Z
+    by: agent-S-0851
 stream: S-0851
 tags: [flai, workflow, components]
 touches: [flai/internal/serve/components.go, flai/internal/serve/components_test.go, design/system/component-library.md]
+usage:
+  source: log
+  seconds: 392
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 5
+      output: 1247
+      cache_read: 458836
+      cache_write: 19864
+      cost: 0.2756
 ---
 # T-3653 StoryLeft reads the kinds of the story's project's workflow, so a dev server stays up in a state the workflow adds
 

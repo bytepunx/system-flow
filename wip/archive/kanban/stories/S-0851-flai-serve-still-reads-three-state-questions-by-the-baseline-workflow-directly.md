@@ -3,10 +3,10 @@ id: S-0851
 type: story
 nature: improvement
 title: flai serve still reads three state questions by the baseline workflow directly, not through a wrapper, so a project's own workflow file will not reach them
-status: in-progress
+status: done
 owner: alex
 created: 2026-11-27T22:34:11Z
-updated: 2026-11-28T22:09:47Z
+updated: 2026-11-28T22:33:42Z
 transitions:
   - to: ready
     at: 2026-11-28T21:47:36Z
@@ -14,6 +14,12 @@ transitions:
   - to: in-progress
     at: 2026-11-28T22:09:47Z
     by: agent-S-0851
+  - to: review
+    at: 2026-11-28T22:32:20Z
+    by: agent-S-0851
+  - to: done
+    at: 2026-11-28T22:33:42Z
+    by: orchestrator
 tags: [cli]
 topics: [workflow]
 touches: [flai/internal/serve/curate_schedule.go, flai/internal/serve/curate_schedule_test.go, flai/internal/serve/orchestrate_reasons_test.go, flai/internal/serve/components.go, flai/internal/serve/components_test.go, design/system/component-library.md, design/issues/I-0406-flai-serve-still-reads-three-state-questions-by-the-baseline-workflow-directly.md, design/issues/I-0402-flai-serve-stops-the-dev-server-of-a-story-in-a-state-a-project-s-workflow-adds.md, design/issues/summary.md]
@@ -23,9 +29,20 @@ agent:
   config:
     effort: high
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 1376
+  priced_by: harness
+  turns:
+    - day: 2026-11-28
+      ceremony: 1
+      work: 28
+  models:
+    - model: claude-opus-5-5
+      input: 62
+      output: 16117
+      cache_read: 5930107
+      cache_write: 256729
+      cost: 3.5624
   strategic:
     - kind: planner
       seconds: 87
@@ -72,8 +89,8 @@ finalized:
 This story remediates [I-0406](../../../design/issues/I-0406-flai-serve-still-reads-three-state-questions-by-the-baseline-workflow-directly.md), "flai serve still reads three state questions by the baseline workflow directly, not through a wrapper, so a project's own workflow file will not reach them". The issue recommends no solution yet: propose one from its instances before building it.
 
 ## Acceptance criteria
-- [ ] The cause I-0406 describes no longer occurs, with a test that reproduces it where one fits
-- [ ] I-0406 is closed with `flai issue close I-0406 --reason` saying what fixed it
+- [x] The cause I-0406 describes no longer occurs, with a test that reproduces it where one fits
+- [x] I-0406 is closed with `flai issue close I-0406 --reason` saying what fixed it
 
 ## Tasks
 - T-3652 The curate scheduler matches an acceptance by the project's workflow, not the baseline's
@@ -112,3 +129,12 @@ Figures:
 
 - Forecast: `flai forecast` gave 23m (125 s per unit of size, size 11, medium band). Raised to 1h. The story has two Go changes in `flai/internal/serve`, each with a new test on a renamed workflow, and its close-out runs the integration and smoke tiers that `flai/` selects. Delivery moved 37m later to match.
 - Cost of delay: `flai cod` gave 17.50 USD a week from the operator's 7m time lost per 168h cycle at 150 USD an hour. It stands: the occurrence count is one. Closing I-0402, which T-3653 also fixes, would add its 10m, but its cost is not among this story's inputs.
+
+### Accepted by the orchestrator
+
+- Verified: 5ef1f6de5af0afdd14d831fe57aaa9d0b25e2afb
+- At: 2026-11-28T22:33:42Z
+
+Verdict: pass — both criteria met; curate scheduler and StoryLeft read the project's workflow, with tests; I-0406 and I-0402 closed
+- 1: flai/internal/serve/curate_schedule.go, flai/internal/serve/components.go, flai/internal/serve/components_test.go, flai/internal/serve/curate_schedule_test.go, flai/internal/serve/orchestrate_reasons_test.go, design/system/component-library.md
+- 2: design/issues/I-0406-flai-serve-still-reads-three-state-questions-by-the-baseline-workflow-directly.md, design/issues/summary.md

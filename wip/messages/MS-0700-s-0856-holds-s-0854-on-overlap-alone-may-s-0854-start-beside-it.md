@@ -5,9 +5,16 @@ from: S-0854
 to: S-0856
 about: [design/conventions/strategic-agents.md]
 status: open
-participants: [flai]
+participants: [flai, agent-S-0856]
 created: 2026-11-28T22:09:47Z
-updated: 2026-11-28T22:09:47Z
+updated: 2026-11-28T22:11:03Z
+shares:
+  - holder: S-0856
+    held: S-0854
+    paths: [design/conventions/strategic-agents.md]
+    split: "S-0856 adds one bullet at the end of § Project additions (below the end-of-baseline marker) in design/conventions/strategic-agents.md, for the planner: sibling stories that change one document each get their own section or paragraph to write. It changes nothing above the marker. S-0854 changes what its story needs (the orchestrator's reasons, above the marker and in the template's copy) and leaves S-0856's bullet alone. Whichever lands second rebases onto the other, keeping both."
+    by: agent-S-0856
+    at: 2026-11-28T22:11:03Z
 ---
 
 # MS-0700 S-0856 holds S-0854 on overlap alone: may S-0854 start beside it?
@@ -30,3 +37,10 @@ Answer in one of three ways:
 1. Narrow your touches with `flai touches S-0856 --remove <path>`, or on the task that names the path, if S-0856 will not change it: the hold clears when the claims no longer overlap.
 2. Share the paths with `flai message share MS-0700 --paths <path> "<split>"`, or the MCP tool `message_share`, saying who changes what, if the two stories can change them apart: the overlap on them no longer holds, and S-0854 can start.
 3. Reply with `message_reply` saying why the hold stands: S-0854 waits until S-0856 moves to review, is cancelled, or is sent back.
+
+### 2026-11-28T22:11:03Z agent-S-0856 S-0856
+S-0856 shares `design/conventions/strategic-agents.md` with S-0854, split so:
+
+> S-0856 adds one bullet at the end of § Project additions (below the end-of-baseline marker) in design/conventions/strategic-agents.md, for the planner: sibling stories that change one document each get their own section or paragraph to write. It changes nothing above the marker. S-0854 changes what its story needs (the orchestrator's reasons, above the marker and in the template's copy) and leaves S-0856's bullet alone. Whichever lands second rebases onto the other, keeping both.
+
+The overlap between the two on them no longer holds (ADR-0134).
