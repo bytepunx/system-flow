@@ -17,12 +17,13 @@ func servedPublishProject(t *testing.T) (root, remote string) {
 	return root, remote
 }
 
-// S-0423: an agent flai serve started, the publish formula's among them
-// (ADR-0240), is refused flai release --pending while the project's push host
-// action is off, by either variable that says flai serve started it, naming
-// flai serve enable push and exiting 4, with nothing tagged or pushed; its
-// dry run, which publishes nothing, is not held. With --json the refusal
-// still reaches stderr, as the formula's step runs it.
+// S-0423, kept by ADR-0316 §5: an agent flai serve started, a story's agent
+// among them (ADR-0240), is refused flai release --pending while the
+// project's push host action is off, by either variable that says flai serve
+// started it, naming flai serve enable push and exiting 4, with nothing
+// tagged or pushed; its dry run, which publishes nothing, is not held. With
+// --json the refusal still reaches stderr, where a script or a formula's step
+// that runs it reads it.
 func TestReleasePendingHeldForAServedAgentWhilePushIsOff(t *testing.T) {
 	for _, env := range []struct{ name, value string }{{"FLAI_STARTED_BY", "flai-serve"}, {"FLAI_STORY", "S-0009"}} {
 		t.Run(env.name, func(t *testing.T) {

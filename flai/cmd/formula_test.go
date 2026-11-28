@@ -579,10 +579,10 @@ func TestFormulaRunInstanceIsNotHeldByAStoryInProgress(t *testing.T) {
 	}
 }
 
-// S-0423, ADR-0240: outside the orchestrator's role, the operator or a
-// story's agent runs any formula, publish among them, whatever
-// orchestration.permissions.publish says; only the orchestrator is held to it
-// (testTheOrchestratorRunsThePublishFormulaOnlyWithPublish).
+// S-0423, ADR-0316: outside the orchestrator's role, the operator or a
+// story's agent runs any formula, one named publish among them, whatever
+// orchestration.permissions.publish says; only the orchestrator is refused
+// every formula (testTheOrchestratorRunsNoFormula).
 func TestFormulaRunUnderNoRole(t *testing.T) {
 	t.Parallel()
 	root := formulaProject(t, map[string]string{"publish.md": formulaFile("publish"), "import.md": formulaFile("import")})

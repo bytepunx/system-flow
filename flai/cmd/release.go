@@ -118,7 +118,7 @@ cover, such as one touching two components with no tag saying which it
 delivers to, is named with the reason (I-0024).
 
 An agent flai serve started (FLAI_STARTED_BY=flai-serve, or FLAI_STORY set),
-such as the publish formula's (ADR-0240), is refused --pending while the
+such as a story's agent (ADR-0240, ADR-0316), is refused --pending while the
 project's push host action is off, which publishing needs: nothing is
 applied, tagged, or pushed, and the exit is 4. The push host action is the
 operator's to turn on, with flai serve enable push on the host. The
@@ -262,7 +262,7 @@ const exitReleaseNotMet = 2
 
 // exitNothingPending is flai release --pending --require-pending's exit
 // status when nothing is pending (S-0643): 2, as for a policy not met, so
-// that the publish formula's publish step stops the run cleanly (ADR-0271)
+// that a formula step that publishes stops the run cleanly (ADR-0271)
 // when another publish outran it, apart from 3, a remote that moved, and 4,
 // the push host action off.
 const exitNothingPending = 2
@@ -538,17 +538,18 @@ func (a *app) remoteTagsInStep(root string, repo *workitem.Repo) error {
 // exitReleasePushOff is flai release --pending's exit status when an agent
 // flai serve started publishes while the project's push host action is off
 // (S-0423): 4, apart from 2, a release policy not met, and 3, a remote that
-// moved, so that the publish formula's step fails down its failure path
+// moved, so that a formula step that publishes fails down its failure path
 // (ADR-0240).
 const exitReleasePushOff = 4
 
 // servedPublishHeld refuses flai release --pending to an agent flai serve
 // started, FLAI_STARTED_BY=flai-serve or FLAI_STORY set, while the push host
-// action is off for the project at root (S-0423, ADR-0240): the publish
-// formula's agent runs it, and the push host action, the operator's to turn
-// on, is the gate on the remote, as it is for release_publish and the
-// dashboard's Publish. The operator's own shell, with neither set, is not
-// held, and is not asked to read the configuration.
+// action is off for the project at root (S-0423, ADR-0240, kept by ADR-0316
+// §5): a story's agent, or the agent of a formula's instance, may run it,
+// and the push host action, the operator's to turn on, is the gate on the
+// remote, as it is for release_publish and the dashboard's Publish. The
+// operator's own shell, with neither set, is not held, and is not asked to
+// read the configuration.
 func (a *app) servedPublishHeld(root string) error {
 	if os.Getenv(guard.StartedByEnv) != guard.StartedByServe && os.Getenv("FLAI_STORY") == "" {
 		return nil
