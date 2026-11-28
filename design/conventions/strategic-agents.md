@@ -118,4 +118,3 @@ What the planner, the orchestrator, the analyzer, and the curator do, what they 
 <!-- system-flow:end-of-baseline -->
 
 ## Project additions
-- As the planner, when two or more stories of one epic or one ADR change the same design or docs document, give each story its own section, paragraph, or list item to write, named in its criteria or its `## Notes`, and never seed a sentence that lists which of them have landed and which are still to come for each to edit in turn. Every sibling then rewrites that one line, and each acceptance stops the next on a rebase conflict (I-0387, I-0414). `flai check` advises `docs.unstarted-story` on a design or docs line that names a story in backlog or ready ([ADR-0324](../adrs/0324-flai-check-advises-docs-unstarted-story-on-a-living-design-or-docs-line-that.md)).
