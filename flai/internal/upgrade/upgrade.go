@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io/fs"
 	"os"
+	"path"
 	"path/filepath"
 	"slices"
 	"sort"
@@ -14,6 +15,7 @@ import (
 	"time"
 
 	"github.com/bytepunx/system-flow/flai/internal/conventions"
+	"github.com/bytepunx/system-flow/flai/internal/formulas"
 	"github.com/bytepunx/system-flow/flai/internal/lock"
 	"github.com/bytepunx/system-flow/flai/internal/template"
 	"github.com/bytepunx/system-flow/flai/internal/topics"
@@ -29,6 +31,8 @@ const (
 	Same     = "same"     // identical already, or the project's own workflow file while the template's baseline is unchanged
 	Conflict = "conflict" // project changed it and it is not a marker file
 	Keep     = "keep"     // the project's own workflow file, never written, when the template's baseline changed since the lock (ADR-0307 §4)
+	Remove   = "remove"   // a retired file the project has not changed since the lock recorded it: deleted (ADR-0316 §5)
+	Retain   = "retain"   // a retired file the project changed, or the lock has no hash for: left, and Why says why (ADR-0316 §5)
 )
 
 // Change is the plan for one path.
@@ -38,6 +42,7 @@ type Change struct {
 	content []byte      // new content to write (merged for Merge)
 	mode    fs.FileMode // from the template
 	NewHash string      `json:"new_hash"`
+	Why     string      `json:"why,omitempty"` // why a retired file is retained
 	topics  []string    // the template's topics on a marker file, for the lock
 }
 
@@ -61,17 +66,21 @@ func (p *Plan) Count(class string) int {
 }
 
 // Conflicts lists the conflict paths.
-func (p *Plan) Conflicts() []string {
+func (p *Plan) Conflicts() []string { return p.Paths(Conflict) }
+
+// Paths lists the paths of the changes that have the class.
+func (p *Plan) Paths(class string) []string {
 	var out []string
 	for _, c := range p.Changes {
-		if c.Class == Conflict {
+		if c.Class == class {
 			out = append(out, c.Path)
 		}
 	}
 	return out
 }
 
-// Compute renders the template in memory and classifies every path.
+// Compute renders the template in memory and classifies every path, and
+// each retired path the project holds that the template no longer renders.
 func Compute(root string, m template.Manifest, src template.Source, opt template.Options, lk *lock.Lock, fromVersion string) (*Plan, error) {
 	plan := &Plan{From: fromVersion, To: m.Version, NoLock: lk == nil}
 	var rendered []Change
@@ -85,7 +94,9 @@ func Compute(root string, m template.Manifest, src template.Source, opt template
 		return nil, err
 	}
 	keptPath := kept(m, opt)
+	shipped := map[string]bool{}
 	for _, c := range rendered {
+		shipped[c.Path] = true
 		existing, err := os.ReadFile(filepath.Join(root, filepath.FromSlash(c.Path)))
 		switch {
 		case os.IsNotExist(err):
@@ -112,6 +123,18 @@ func Compute(root string, m template.Manifest, src template.Source, opt template
 		}
 		plan.Changes = append(plan.Changes, c)
 	}
+	for _, rel := range retired(m, opt) {
+		if shipped[rel] {
+			continue
+		}
+		c, held, err := retire(root, rel, lk)
+		if err != nil {
+			return nil, err
+		}
+		if held {
+			plan.Changes = append(plan.Changes, c)
+		}
+	}
 	sort.Slice(plan.Changes, func(i, j int) bool { return plan.Changes[i].Path < plan.Changes[j].Path })
 	return plan, nil
 }
@@ -125,6 +148,12 @@ func Compute(root string, m template.Manifest, src template.Source, opt template
 // template's baseline changed, and the new lock records the new hash, so it
 // says so once per change.
 func kept(m template.Manifest, opt template.Options) string {
+	return workflow.Rel(designDir(m, opt))
+}
+
+// designDir is the project's design folder: the layout the options give,
+// else the template's, else design.
+func designDir(m template.Manifest, opt template.Options) string {
 	design := m.Layout["design"]
 	if v := opt.Layout["design"]; v != "" {
 		design = v
@@ -132,7 +161,51 @@ func kept(m template.Manifest, opt template.Options) string {
 	if design == "" {
 		design = "design"
 	}
-	return workflow.Rel(design)
+	return design
+}
+
+// retiredDesign lists the files, relative to the design folder, that the
+// template once shipped and ships no longer. A file goes here when the
+// template stops shipping it, so that flai upgrade removes a project's copy
+// the project has not changed and reports one it has (ADR-0316 §5).
+var retiredDesign = []string{
+	path.Join(formulas.Folder, "publish.md"), // ADR-0316 §5: publishing is a release_publish call, not a formula
+}
+
+// retired is each retired path under the design folder the layout chooses.
+func retired(m template.Manifest, opt template.Options) []string {
+	design := designDir(m, opt)
+	out := make([]string, len(retiredDesign))
+	for i, rel := range retiredDesign {
+		out[i] = path.Join(design, rel)
+	}
+	return out
+}
+
+// retire classifies a retired path: Remove when the project's file matches
+// the hash the lock recorded for it, else Retain with why. held is false
+// when the project does not have the file.
+func retire(root, rel string, lk *lock.Lock) (c Change, held bool, err error) {
+	existing, err := os.ReadFile(filepath.Join(root, filepath.FromSlash(rel)))
+	if os.IsNotExist(err) {
+		return Change{}, false, nil
+	}
+	if err != nil {
+		return Change{}, false, err
+	}
+	was := recordedHash(lk, rel)
+	c = Change{Path: rel, Class: Retain, NewHash: was}
+	switch {
+	case lk == nil:
+		c.Why = "there is no " + lock.File + " to tell whether the project changed it"
+	case was == "":
+		c.Why = lock.File + " records no hash for it, so it may be the project's own"
+	case was == lock.Hash(existing):
+		c.Class = Remove
+	default:
+		c.Why = "it differs from the copy " + lock.File + " recorded, so the project changed it, for example below its baseline marker"
+	}
+	return c, true, nil
 }
 
 // recordedHash is the hash the lock recorded for path: empty with no lock
@@ -211,13 +284,19 @@ func recorded(lk *lock.Lock, path string) []string {
 // Policy decides conflicts: a map from path to "keep" or "replace".
 type Policy map[string]string
 
-// Apply writes the plan. Conflicts are written only when the policy says
-// replace; kept conflicts are left untouched. It returns the paths written.
+// Apply writes the plan and deletes the files it removes. Conflicts are
+// written only when the policy says replace; kept conflicts are left
+// untouched. It returns the paths written.
 func Apply(root string, plan *Plan, policy Policy) ([]string, error) {
 	var written []string
 	for _, c := range plan.Changes {
 		switch c.Class {
-		case Same, Keep:
+		case Same, Keep, Retain:
+			continue
+		case Remove:
+			if err := os.Remove(filepath.Join(root, filepath.FromSlash(c.Path))); err != nil && !os.IsNotExist(err) {
+				return written, fmt.Errorf("remove %s, which the template no longer ships: %w", c.Path, err)
+			}
 			continue
 		case Conflict:
 			if policy[c.Path] != "replace" {
@@ -241,10 +320,15 @@ func Apply(root string, plan *Plan, policy Policy) ([]string, error) {
 }
 
 // NewLock builds the lock after an upgrade: every rendered path with the
-// template's hash, so a kept conflict stays a divergence next time.
+// template's hash, so a kept conflict stays a divergence next time. A
+// removed file is dropped; a retained retired file keeps the hash the lock
+// recorded, so it is removed once the project undoes its change.
 func NewLock(plan *Plan, src template.Source, version string, now time.Time) *lock.Lock {
 	l := &lock.Lock{Template: lock.Template{Repo: src.Repo, Ref: src.Ref, Version: version, Applied: now.UTC().Format("2006-01-02T15:04:05Z")}, Files: map[string]string{}, Topics: map[string][]string{}}
 	for _, c := range plan.Changes {
+		if c.Class == Remove || c.NewHash == "" {
+			continue
+		}
 		l.Files[c.Path] = c.NewHash
 		if c.topics != nil {
 			l.Topics[c.Path] = c.topics
@@ -284,13 +368,21 @@ func Relock(root string, m template.Manifest, src template.Source, opt template.
 
 // Describe renders a one-line summary. When the template's baseline
 // workflow changed, it says the project's file is kept and that the
-// operator carries the change over in a story (ADR-0307 §4).
+// operator carries the change over in a story (ADR-0307 §4). It names each
+// file the template no longer ships: removed, or retained and why
+// (ADR-0316 §5).
 func Describe(plan *Plan) string {
 	s := fmt.Sprintf("%s -> %s: %d add, %d merge, %d replace, %d conflict, %d unchanged", plan.From, plan.To,
 		plan.Count(Add), plan.Count(Merge), plan.Count(Replace), plan.Count(Conflict), plan.Count(Same))
 	for _, c := range plan.Changes {
 		if c.Class == Keep {
 			s += fmt.Sprintf("; the template's baseline %s changed: the project's file is kept, carry the change over to it in a story", c.Path)
+		}
+		switch c.Class {
+		case Remove:
+			s += fmt.Sprintf("; the template no longer ships %s: removed, as the project had not changed it", c.Path)
+		case Retain:
+			s += fmt.Sprintf("; the template no longer ships %s: retained, as %s; delete it if the project does not need it", c.Path, c.Why)
 		}
 	}
 	return s

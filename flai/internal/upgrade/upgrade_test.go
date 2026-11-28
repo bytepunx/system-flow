@@ -623,3 +623,121 @@ func TestUpgradeKeepsAProjectsWorkflowFileWithoutVerifyKeys(t *testing.T) {
 		t.Errorf("the project's file was written:\n%s", b)
 	}
 }
+
+// S-0837: a file the template no longer ships is removed when the project
+// has not changed it since the lock recorded it, and dropped from the new
+// lock; one the project changed, or the lock has no hash for, is retained
+// and reported with why; one the project does not hold yields nothing
+// (ADR-0316 §5).
+func TestUpgradeRemovesARetiredFileOnlyWhenUnchanged(t *testing.T) {
+	const publish = "design/workflows/formulas/publish.md"
+	const shipped = "---\ntitle: Publish\n---\n\nThe steps.\n\n<!-- system-flow:end-of-baseline -->\n"
+	// holding is a rendered project holding content at publish, with the
+	// lock recording shipped for it unless unrecorded.
+	holding := func(t *testing.T, content string, unrecorded bool) (string, *lock.Lock) {
+		t.Helper()
+		root, lk := render(t)
+		p := filepath.Join(root, filepath.FromSlash(publish))
+		if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(p, []byte(content), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		if !unrecorded {
+			lk.Files[publish] = lock.Hash([]byte(shipped))
+		}
+		return root, lk
+	}
+	upgradeTo := func(t *testing.T, root string, lk *lock.Lock) (*Plan, map[string]Change, *lock.Lock) {
+		t.Helper()
+		nt := newer(t)
+		m, _ := template.LoadManifest(nt)
+		src := template.Source{Repo: nt, Local: true, Dir: nt}
+		plan, err := Compute(root, m, src, template.Options{Vars: vars(), Source: src}, lk, "9.9.9")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := Apply(root, plan, Policy{"plain.txt": "keep"}); err != nil {
+			t.Fatal(err)
+		}
+		byPath := map[string]Change{}
+		for _, c := range plan.Changes {
+			byPath[c.Path] = c
+		}
+		return plan, byPath, NewLock(plan, src, m.Version, time.Now())
+	}
+	exists := func(root string) bool {
+		_, err := os.Stat(filepath.Join(root, filepath.FromSlash(publish)))
+		return err == nil
+	}
+
+	t.Run("unchanged is removed and dropped from the lock", func(t *testing.T) {
+		root, lk := holding(t, shipped, false)
+		plan, byPath, nl := upgradeTo(t, root, lk)
+		if byPath[publish].Class != Remove || slices.Contains(plan.Conflicts(), publish) {
+			t.Fatalf("class %q: %s", byPath[publish].Class, Describe(plan))
+		}
+		if !strings.Contains(Describe(plan), "the template no longer ships "+publish+": removed") {
+			t.Errorf("the removal is not named: %s", Describe(plan))
+		}
+		if exists(root) {
+			t.Error("the unchanged retired file was not removed")
+		}
+		if _, ok := nl.Files[publish]; ok {
+			t.Error("the new lock still records the removed file")
+		}
+	})
+
+	for name, tc := range map[string]struct {
+		content    string
+		unrecorded bool
+		lockless   bool
+		why        string
+	}{
+		"changed below the marker": {content: shipped + "\n- the project's own step\n", why: "differs from the copy"},
+		"no hash recorded":         {content: shipped, unrecorded: true, why: "records no hash for it"},
+		"no lock":                  {content: shipped, lockless: true, why: "there is no " + lock.File},
+	} {
+		t.Run(name+" is retained and reported", func(t *testing.T) {
+			root, lk := holding(t, tc.content, tc.unrecorded)
+			if tc.lockless {
+				lk = nil
+			}
+			plan, byPath, nl := upgradeTo(t, root, lk)
+			c := byPath[publish]
+			if c.Class != Retain || !strings.Contains(c.Why, tc.why) {
+				t.Fatalf("class %q why %q, want retain with %q", c.Class, c.Why, tc.why)
+			}
+			if !strings.Contains(Describe(plan), "the template no longer ships "+publish+": retained, as "+c.Why) {
+				t.Errorf("the retained file is not named with why: %s", Describe(plan))
+			}
+			if b, _ := os.ReadFile(filepath.Join(root, filepath.FromSlash(publish))); string(b) != tc.content {
+				t.Errorf("the retained file was changed: %q", b)
+			}
+			if got, want := nl.Files[publish], recordedHash(lk, publish); got != want {
+				t.Errorf("the new lock records %q for the retained file, want the recorded %q", got, want)
+			}
+		})
+	}
+
+	t.Run("absent yields nothing", func(t *testing.T) {
+		root, lk := render(t)
+		lk.Files[publish] = lock.Hash([]byte(shipped))
+		plan, byPath, _ := upgradeTo(t, root, lk)
+		if c, ok := byPath[publish]; ok {
+			t.Errorf("an absent retired file is in the plan as %q", c.Class)
+		}
+		if strings.Contains(Describe(plan), publish) {
+			t.Errorf("an absent retired file is named: %s", Describe(plan))
+		}
+	})
+
+	t.Run("under the design folder the layout chooses", func(t *testing.T) {
+		m, _ := template.LoadManifest(mini)
+		got := retired(m, template.Options{Layout: map[string]string{"design": "plans"}})
+		if !slices.Contains(got, "plans/workflows/formulas/publish.md") {
+			t.Errorf("retired paths %v, want the publish formula under plans", got)
+		}
+	})
+}

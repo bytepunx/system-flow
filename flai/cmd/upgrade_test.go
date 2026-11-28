@@ -688,3 +688,101 @@ func TestUpgradeVarsAndTheLockRoundTrip(t *testing.T) {
 		t.Errorf("lock round trip: %+v %v", back, err)
 	}
 }
+
+// S-0837: flai upgrade removes a file the template no longer ships when the
+// project has not changed it, and names it; it leaves one with project
+// additions and says why, in its text and its --json (ADR-0316 §5).
+func TestUpgradeRemovesTheRetiredPublishFormula(t *testing.T) {
+	t.Parallel()
+	useConfig(t, filepath.Join(t.TempDir(), "cfg.json"))
+	const publish = "design/workflows/formulas/publish.md"
+	const shipped = "---\ntitle: Publish\n---\n\nThe steps.\n"
+	tpl := copyTemplate(t)
+	formula := filepath.Join(tpl, "root", filepath.FromSlash(publish))
+	if err := os.MkdirAll(filepath.Dir(formula), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(formula, []byte(shipped), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	forkVersion(t, tpl, "1.0.0", "", "team\n")
+	unchanged, changed := filepath.Join(t.TempDir(), "unchanged"), filepath.Join(t.TempDir(), "changed")
+	for _, dest := range []string{unchanged, changed} {
+		if _, errOut, code := runIn(t, ".", "new", dest, "--template", tpl, "--defaults", "--no-git"); code != 0 {
+			t.Fatalf("new: %s", errOut)
+		}
+	}
+	additions := shipped + "\n- the project's own step\n"
+	if err := os.WriteFile(filepath.Join(changed, filepath.FromSlash(publish)), []byte(additions), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Remove(formula); err != nil {
+		t.Fatal(err)
+	}
+	forkVersion(t, tpl, "2.0.0", "", "team\n")
+	held := func(dest string) bool {
+		_, err := os.Stat(filepath.Join(dest, filepath.FromSlash(publish)))
+		return err == nil
+	}
+
+	out, errOut, code := runIn(t, unchanged, "upgrade", "--template", tpl, "--dry-run")
+	if code != 0 || !strings.Contains(out, "remove    "+publish) || !strings.Contains(out, "the template no longer ships "+publish+": removed") {
+		t.Fatalf("dry run: %d %s\n%s", code, errOut, out)
+	}
+	if !held(unchanged) {
+		t.Fatal("the dry run removed the file")
+	}
+	out, _, code = runIn(t, unchanged, "--json", "upgrade", "--template", tpl, "--dry-run")
+	var dry struct {
+		Plan struct {
+			Changes []struct{ Path, Class, Why string }
+		}
+	}
+	if err := json.Unmarshal([]byte(out), &dry); code != 0 || err != nil {
+		t.Fatalf("--json dry run: %d %v\n%s", code, err, out)
+	}
+	found := false
+	for _, c := range dry.Plan.Changes {
+		found = found || c.Path == publish && c.Class == "remove"
+	}
+	if !found {
+		t.Errorf("--json plan lacks the removal:\n%s", out)
+	}
+	out, errOut, code = runIn(t, unchanged, "upgrade", "--template", tpl)
+	if code != 0 || !strings.Contains(out, "removed 1 files the template no longer ships: "+publish) {
+		t.Fatalf("upgrade: %d %s\n%s", code, errOut, out)
+	}
+	if held(unchanged) {
+		t.Error("the unchanged retired file was not removed")
+	}
+	if lk, _ := lock.Load(unchanged); lk == nil || lk.Files[publish] != "" {
+		t.Errorf("the lock still records the removed file: %+v", lk)
+	}
+
+	out, errOut, code = runIn(t, changed, "--json", "upgrade", "--template", tpl)
+	var applied struct {
+		Plan struct {
+			Changes []struct{ Path, Class, Why string }
+		}
+		Removed []string
+	}
+	if err := json.Unmarshal([]byte(out), &applied); code != 0 || err != nil {
+		t.Fatalf("--json upgrade: %d %v %s\n%s", code, err, errOut, out)
+	}
+	var why string
+	for _, c := range applied.Plan.Changes {
+		if c.Path == publish && c.Class == "retain" {
+			why = c.Why
+		}
+	}
+	if why == "" || len(applied.Removed) != 0 {
+		t.Errorf("--json upgrade: want %s retained with why and nothing removed:\n%s", publish, out)
+	}
+	if b, _ := os.ReadFile(filepath.Join(changed, filepath.FromSlash(publish))); string(b) != additions {
+		t.Errorf("the project's changed file was touched: %q", b)
+	}
+	out, _, code = runIn(t, changed, "upgrade", "--template", tpl, "--force", "--dry-run")
+	if code != 0 || !strings.Contains(out, "retain    "+publish+": "+why) || !strings.Contains(out, ": retained, as "+why) {
+		t.Errorf("the retained file is not reported with why: %d\n%s", code, out)
+	}
+}

@@ -161,7 +161,11 @@ nothing is changed. --var re-applies the version the project is at.`,
 					fmt.Fprintln(a.out, "no system-flow.lock.yaml: every differing file counts as a conflict (flai upgrade --relock records the current state)")
 				}
 				for _, ch := range plan.Changes {
-					if ch.Class != upgrade.Same {
+					switch {
+					case ch.Class == upgrade.Same:
+					case ch.Why != "":
+						fmt.Fprintf(a.out, "  %-9s %s: %s\n", ch.Class, ch.Path, ch.Why)
+					default:
 						fmt.Fprintf(a.out, "  %-9s %s\n", ch.Class, ch.Path)
 					}
 				}
@@ -212,10 +216,14 @@ nothing is changed. --var re-applies the version the project is at.`,
 					kept++
 				}
 			}
+			removed := plan.Paths(upgrade.Remove)
 			if a.jsonOut {
-				return a.printJSON(map[string]any{"target": target, "plan": plan, "written": written, "kept": kept})
+				return a.printJSON(map[string]any{"target": target, "plan": plan, "written": written, "removed": removed, "kept": kept})
 			}
 			fmt.Fprintf(a.out, "upgraded to template %s: %d files written, %d conflicts kept\n", m.Version, len(written), kept)
+			if len(removed) > 0 {
+				fmt.Fprintf(a.out, "removed %d files the template no longer ships: %s\n", len(removed), strings.Join(removed, ", "))
+			}
 			if kept > 0 {
 				fmt.Fprintln(a.out, "kept files stay divergent from the template and will be conflicts again next upgrade")
 			}
