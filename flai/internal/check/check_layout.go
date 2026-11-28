@@ -1,13 +1,23 @@
 package check
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
 
+	"github.com/goccy/go-yaml"
+	"github.com/goccy/go-yaml/ast"
+	"github.com/goccy/go-yaml/parser"
+
 	"github.com/bytepunx/system-flow/flai/internal/manifest"
+	"github.com/bytepunx/system-flow/flai/internal/workflow"
 	"github.com/bytepunx/system-flow/flai/internal/workitem"
 )
+
+// codeTestsRetired is the advisory on a test tier that sets queue or when
+// (ADR-0323 §3).
+const codeTestsRetired = "manifest.tests-retired"
 
 func (c *checker) layout() {
 	m := c.repo.Manifest
@@ -57,6 +67,7 @@ func (c *checker) layout() {
 		mf := filepath.Join(c.repo.Root, "system-flow.yaml")
 		c.add(Warning, "manifest.tests-timeout", mf, keyLine(mf, "tests"), "%s", msg)
 	}
+	c.retiredQueueKeys()
 	for _, msg := range m.ProjectErrors(os.DirFS(c.repo.Root)) {
 		mf := filepath.Join(c.repo.Root, "system-flow.yaml")
 		c.add(Error, "manifest.projects", mf, keyLine(mf, "projects"), "%s", msg)
@@ -125,6 +136,121 @@ func (c *checker) sharedPatterns() {
 		}
 		c.add(Error, "manifest.claims", mf, line, "%s; until it is fixed it frees nothing", e)
 	}
+}
+
+// retiredQueueKeys advises each test tier that sets queue or when, under
+// manifest.tests-retired, on its queue key's line, else its when key's
+// (ADR-0323 §3); --strict passes over it, so that a project that still sets
+// them is not refused. While the keys are honoured, the project having no
+// workflow file or one that gives none of ADR-0312's keys (ADR-0323 §2), the
+// first such tier's advice gives the lines to write into the workflow file
+// in their place, or for flai upgrade to add it with, the others' point at
+// it, and a queue tier whose suite stays in the move to review is told to
+// take a suite of its own. A workflow file flai check finds refused runs the
+// baseline in its place, so its tiers get that advice too. Once the file
+// names suites, each is told that flai ignores its keys and to remove them.
+func (c *checker) retiredQueueKeys() {
+	tests := c.repo.Manifest.Tests
+	tiers := make([]workflow.QueueTier, len(tests))
+	for i, t := range tests {
+		tiers[i] = workflow.QueueTier{Name: strings.TrimSpace(t.Name), Suite: strings.TrimSpace(t.Suite), Queue: t.Queue, Manual: t.Manual, When: t.When}
+	}
+	mig := workflow.MigrateQueueKeys(tiers)
+	if !mig.Keys {
+		return
+	}
+	mf := filepath.Join(c.repo.Root, manifest.File)
+	data, _ := os.ReadFile(mf) // without it, each is reported on the tests key's line
+	file, _ := parser.ParseBytes(data, 0)
+	rel := c.workflowRel()
+	// the baseline, which a project without the file or with one refused
+	// runs, gives ADR-0312's keys, but is not a file that decides
+	flow := c.repo.Flow()
+	decides := flow.Path != workflow.BaselinePath && flow.UsesSuiteKeys()
+	write := "write into " + rel
+	if _, err := os.Stat(filepath.Join(c.repo.Root, filepath.FromSlash(rel))); err != nil {
+		write = "run flai upgrade, which adds " + rel + " with"
+	}
+	first := ""
+	for i, t := range tests {
+		keys := retiredKeys(t)
+		if keys == "" {
+			continue
+		}
+		tier := fmt.Sprintf("tests[%d] (tier %q)", i, t.Name)
+		line := tierKeyLine(file, i, keyLine(mf, "tests"))
+		if decides {
+			c.advise(codeTestsRetired, mf, line, "%s sets %s, which flai ignores: %s names suites, so the close-out and the batch run what its verify and verify_at say (ADR-0323 §2); remove %s from the tier", tier, keys, rel, keys)
+			continue
+		}
+		place := "its"
+		if t.Queue && len(t.When) > 0 {
+			place = "their"
+		}
+		msg := fmt.Sprintf("%s sets %s, which ADR-0323 retires: in %s place, %s ", tier, keys, place, write)
+		if first == "" {
+			first = tier
+			msg += "these lines: " + mig.Lines()
+		} else {
+			msg += "the lines the advice on " + first + " gives"
+		}
+		msg += ". Then remove " + keys + " from the tier"
+		for _, mx := range mig.Mixed {
+			if mx.Tier == tiers[i].Name {
+				msg += fmt.Sprintf(". Its suite %s also has tiers the close-out runs, so the lines keep the suite in the move to review; to leave the tier to the batch, give it a suite of its own", mx.Suite)
+			}
+		}
+		c.advise(codeTestsRetired, mf, line, "%s", msg)
+	}
+}
+
+// retiredKeys names the retired keys tier t sets, "queue", "when", or
+// "queue and when"; empty when it sets neither.
+func retiredKeys(t manifest.TestTier) string {
+	switch {
+	case t.Queue && len(t.When) > 0:
+		return "queue and when"
+	case t.Queue:
+		return "queue"
+	case len(t.When) > 0:
+		return "when"
+	}
+	return ""
+}
+
+// tierKeyLine is the line of the queue key of tests[i] in the parsed
+// manifest file, else of its when key, else of the tier's entry; fallback
+// when the file did not parse or has no such entry.
+func tierKeyLine(file *ast.File, i, fallback int) int {
+	if file == nil {
+		return fallback
+	}
+	path, err := yaml.PathString(fmt.Sprintf("$.tests[%d]", i))
+	if err != nil {
+		return fallback
+	}
+	node, err := path.FilterFile(file)
+	if err != nil || node == nil {
+		return fallback
+	}
+	var pairs []*ast.MappingValueNode
+	switch n := node.(type) {
+	case *ast.MappingNode:
+		pairs = n.Values
+	case *ast.MappingValueNode:
+		pairs = []*ast.MappingValueNode{n}
+	}
+	for _, key := range []string{"queue", "when"} {
+		for _, kv := range pairs {
+			if tok := kv.Key.GetToken(); tok != nil && tok.Value == key {
+				return tok.Position.Line
+			}
+		}
+	}
+	if tok := node.GetToken(); tok != nil {
+		return tok.Position.Line
+	}
+	return fallback
 }
 
 // cacheIgnored refuses a repository whose .flai-cache (dashboard token,
