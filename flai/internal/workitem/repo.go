@@ -160,9 +160,25 @@ func (f *flowFile) read(st fileStamp) error {
 	return err
 }
 
-// isState reports whether name is a state of the baseline workflow, or an
-// alias of one.
-func isState(name string) bool {
+// validStates names the states isStateIn takes: the workflow w's, then the
+// baseline's it lacks.
+func validStates(w workflow.Workflow) []string {
+	names := w.Names()
+	for _, n := range baselineFlow.Names() {
+		if !slices.Contains(names, n) {
+			names = append(names, n)
+		}
+	}
+	return names
+}
+
+// isStateIn reports whether name is a state of the workflow w or of the
+// baseline, or an alias of one: a workflow that renames the baseline's states
+// still makes items in backlog, and one that adds a state takes items in it.
+func isStateIn(w workflow.Workflow, name string) bool {
+	if _, ok := w.State(name); ok {
+		return true
+	}
 	_, ok := baselineFlow.State(name)
 	return ok
 }

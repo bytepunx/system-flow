@@ -417,7 +417,7 @@ func Apply(repo *workitem.Repo, r execx.Runner, id string, ch Change, opt Option
 
 	// ---- validate and work out what changes ----
 	var changed []string
-	wasValid := it.Validate() == nil
+	wasValid := it.ValidateIn(repo.Flow()) == nil
 	oldTitle, oldPath := it.Title, it.Path
 	if ch.Title != nil {
 		t := workitem.CleanTitle(*ch.Title)
@@ -537,7 +537,7 @@ func Apply(repo *workitem.Repo, r execx.Runner, id string, ch Change, opt Option
 	// an item that was valid stays so; one that was not is the check's to
 	// judge, by what the change adds
 	if len(planned) > 0 && wasValid {
-		if err := it.Validate(); err != nil {
+		if err := it.ValidateIn(repo.Flow()); err != nil {
 			return nil, invalid("%s: %v", it.ID, err)
 		}
 	}

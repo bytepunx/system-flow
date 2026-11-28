@@ -97,7 +97,7 @@ func ApplyForecasts(repo *workitem.Repo, all []*workitem.Item, changes []Forecas
 			res.Refused[id] = fmt.Errorf("read %s: %w", rel(repo, it.Path), err)
 			continue
 		}
-		wasValid := it.Validate() == nil
+		wasValid := it.ValidateIn(repo.Flow()) == nil
 		e := ch.Edit
 		changed, err := applyPlanning(it, Change{Forecast: &e}, opt, repo.Manifest.Planning.CurrencyCode())
 		if err != nil {
@@ -108,7 +108,7 @@ func ApplyForecasts(repo *workitem.Repo, all []*workitem.Item, changes []Forecas
 			continue
 		}
 		if wasValid {
-			if err := it.Validate(); err != nil {
+			if err := it.ValidateIn(repo.Flow()); err != nil {
 				res.Refused[id] = invalid("%s: %v", it.ID, err)
 				continue
 			}

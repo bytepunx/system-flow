@@ -167,7 +167,7 @@ func (r *Repo) Create(opt NewOptions) (*Item, error) {
 	if it.Transitions == nil {
 		it.Transitions = []Transition{}
 	}
-	if err := it.Validate(); err != nil {
+	if err := it.ValidateIn(r.Flow()); err != nil {
 		return nil, fmt.Errorf("item template for %s produced an invalid item: %w", opt.Type, err)
 	}
 	it.Path = filepath.Join(r.ItemDir(it.Type, it.Archived), FileName(it.ID, it.Title))

@@ -182,8 +182,15 @@ func ReadItem(path string) (*Item, error) {
 }
 
 // Validate checks the closed lists and structural rules that do not need
-// other items, and returns what it finds as Problems.
+// other items, against the baseline workflow's states, and returns what it
+// finds as Problems.
 func (it *Item) Validate() error {
+	return it.ValidateIn(baselineFlow)
+}
+
+// ValidateIn is Validate with the states of the workflow w, the project's,
+// so that an item in a state its workflow file adds is valid (S-0815).
+func (it *Item) ValidateIn(w workflow.Workflow) error {
 	var errs []string
 	if !idPattern.MatchString(it.ID) {
 		errs = append(errs, fmt.Sprintf("id %q must look like E-001, S-001, or T-001", it.ID))
@@ -196,8 +203,8 @@ func (it *Item) Validate() error {
 	if !contains(Natures, it.Nature) {
 		errs = append(errs, fmt.Sprintf("nature %q must be one of %s", it.Nature, strings.Join(Natures, ", ")))
 	}
-	if !isState(it.Status) {
-		errs = append(errs, fmt.Sprintf("status %q must be one of %s", it.Status, strings.Join(States, ", ")))
+	if !isStateIn(w, it.Status) {
+		errs = append(errs, fmt.Sprintf("status %q must be one of %s", it.Status, strings.Join(validStates(w), ", ")))
 	}
 	if it.Title == "" {
 		errs = append(errs, "title is required")
@@ -247,7 +254,7 @@ func (it *Item) Validate() error {
 	for i, tr := range it.Transitions {
 		// Creation is backlog and is not recorded; backlog is entered again only
 		// by a move back (ADR-0055).
-		if !isState(tr.To) || (i == 0 && tr.To == Backlog) {
+		if !isStateIn(w, tr.To) || (i == 0 && tr.To == Backlog) {
 			errs = append(errs, fmt.Sprintf("transitions[%d].to %q is not a state that can be entered", i, tr.To))
 		}
 		if _, err := time.Parse(TimeFormat, tr.At); err != nil {

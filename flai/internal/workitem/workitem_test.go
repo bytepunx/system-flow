@@ -10,6 +10,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/bytepunx/system-flow/flai/internal/workflow"
 )
 
 var t0 = time.Date(2026, 9, 15, 20, 0, 0, 0, time.UTC)
@@ -224,6 +226,33 @@ func TestValidate(t *testing.T) {
 	bad.Blocked = []Block{{From: "2026-09-15T10:00:00Z", Reason: "a"}, {From: "2026-09-15T11:00:00Z", Reason: "b"}}
 	if err := bad.Validate(); err == nil || !strings.Contains(err.Error(), "more than one open") {
 		t.Errorf("two open blocks not caught: %v", err)
+	}
+}
+
+// An item in a state the project's workflow file adds is valid in that
+// workflow and not in the baseline's, so flai check and flai edit, which
+// validate in the project's, take a story in it (S-0815).
+func TestValidateInTakesTheStatesOfTheProjectsWorkflow(t *testing.T) {
+	board, err := os.ReadFile("../workflow/testdata/e2e-board.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	w, prob := workflow.Parse("design/workflows/board.md", string(board))
+	if prob != nil {
+		t.Fatalf("the fixture: %s", prob)
+	}
+	it := &Item{ID: "S-0001", Type: Story, Nature: "feature", Title: "x", Status: "testing", Parent: "E-0001", Owner: "a",
+		Created: "2026-09-15T10:00:00Z", Updated: "2026-09-15T12:00:00Z", Transitions: []Transition{
+			{To: Ready, At: "2026-09-15T10:00:00Z", By: "a"},
+			{To: InProgress, At: "2026-09-15T11:00:00Z", By: "a"},
+			{To: "testing", At: "2026-09-15T12:00:00Z", By: "a"},
+		}}
+	if err := it.ValidateIn(w); err != nil {
+		t.Errorf("a story in testing is invalid in the workflow that adds testing: %v", err)
+	}
+	err = it.Validate()
+	if err == nil || !strings.Contains(err.Error(), `status "testing" must be one of`) || !strings.Contains(err.Error(), `transitions[2].to "testing" is not a state`) {
+		t.Errorf("the baseline must refuse the status and the transition to testing: %v", err)
 	}
 }
 

@@ -134,7 +134,7 @@ func (c *checker) childrenOf(id string) []*workitem.Item {
 func (c *checker) oneItem(it *workitem.Item) {
 	p := it.Path
 	var problems workitem.Problems
-	if err := it.Validate(); errors.As(err, &problems) {
+	if err := it.ValidateIn(c.repo.Flow()); errors.As(err, &problems) {
 		for _, msg := range problems {
 			key := strings.Fields(msg)[0]
 			// transitions[0].at and cost_of_delay.value are on their block's key
