@@ -3,15 +3,22 @@ id: T-3463
 type: task
 nature: feature
 title: An integration test makes a project from the template with the suites workflow file and checks the close-out, the acceptance from integration, and the publish
-status: backlog
+status: in-progress
 parent: S-0815
 owner: alex
 created: 2026-11-16T23:50:02Z
-updated: 2026-11-16T23:50:21Z
-transitions: []
+updated: 2026-11-28T23:26:21Z
+transitions:
+  - to: ready
+    at: 2026-11-28T23:11:13Z
+    by: agent-S-0815
+  - to: in-progress
+    at: 2026-11-28T23:11:14Z
+    by: agent-S-0815
 stream: S-0815
 tags: [cli, template]
 touches: [flai/cmd/suites_e2e_test.go, flai/cmd/testdata/e2e-suites-board.md]
+after: [T-3660]
 ---
 # T-3463 An integration test makes a project from the template with the suites workflow file and checks the close-out, the acceptance from integration, and the publish
 

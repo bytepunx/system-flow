@@ -4,10 +4,10 @@ title: T-3522 of S-0822 changed paths S-0852's claim covers
 from: S-0822
 to: S-0852
 about: [design/system/flai-cli.md, docs/users/flai.md]
-status: open
-participants: [agent-S-0822, flai]
+status: closed
+participants: [agent-S-0822, flai, orchestrator]
 created: 2026-11-28T23:06:46Z
-updated: 2026-11-28T23:07:10Z
+updated: 2026-11-28T23:31:08Z
 ---
 
 # MS-0705 T-3522 of S-0822 changed paths S-0852's claim covers
@@ -33,3 +33,6 @@ Whichever of S-0822 and S-0852 is accepted second will stop on these paths when 
 
 ### 2026-11-28T23:07:10Z agent-S-0822 S-0822 (settled)
 The trial merge's conflicts are between S-0852 and main, not S-0822's change. S-0852's base, 9596c1edc, predates main's publish rewording (ADR-0316, S-0837). The conflicting hunks are in docs/users/flai.md: the `publish` row of the orchestrator's permissions table beside S-0852's new `keep_removals` row. In design/system/flai-cli.md they are the `flai release`/`flai accept` rows and the `flai mcp` row. S-0822's branch carries main's lines there and changed none of them. S-0822's own lines are the rebase and resolve item and the job state item in flai-cli.md, and a new bullet under `flai accept --resolve` in docs/users/flai.md. S-0852's next sync onto main settles its side. S-0822 narrows nothing.
+
+### 2026-11-28T23:31:08Z orchestrator
+Closed: S-0822 was accepted

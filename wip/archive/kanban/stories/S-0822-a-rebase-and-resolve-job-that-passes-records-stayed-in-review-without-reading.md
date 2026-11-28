@@ -3,10 +3,10 @@ id: S-0822
 type: story
 nature: remediation
 title: A rebase and resolve job that passes records stayed in review without reading the story, and a move out of review neither stops the job nor is noticed by it
-status: in-progress
+status: done
 owner: alex
 created: 2026-11-17T07:13:18Z
-updated: 2026-11-28T22:33:53Z
+updated: 2026-11-28T23:31:08Z
 transitions:
   - to: ready
     at: 2026-11-28T00:01:12Z
@@ -14,6 +14,12 @@ transitions:
   - to: in-progress
     at: 2026-11-28T22:33:53Z
     by: agent-S-0822
+  - to: review
+    at: 2026-11-28T23:29:48Z
+    by: agent-S-0822
+  - to: done
+    at: 2026-11-28T23:31:08Z
+    by: orchestrator
 tags: [flai, flaiover]
 touches: [flai/internal/serve/resolvejob.go, flai/internal/serve/resolvejob_test.go, flai/internal/serve/verifyjob.go, flai/internal/serve/verifyjob_test.go, flai/internal/closeout/closeout.go, flai/internal/closeout/closeout_test.go, flaiover/src/lib/review.ts, flaiover/src/lib/review.test.ts, flaiover/src/lib/components/Review.svelte, flaiover/src/lib/components/Review.svelte.test.ts, design/adrs, design/adrs/README.md, design/system/flai-cli.md, design/system/flaiover-dashboard.md, docs/users/flai.md, docs/users/flaiover.md, design/issues/I-0396-a-rebase-and-resolve-job-that-passes-records-stayed-in-review-without-reading.md, design/issues/summary.md]
 agent:
@@ -96,8 +102,8 @@ This story remediates [I-0396](../../../design/issues/I-0396-a-rebase-and-resolv
 When a rebase and resolve job passes, `settle` in `flai/internal/serve/resolvejob.go` reads the story again, as `sendBack` does. For a story no longer in review it records an outcome of its own, not `stayed in review`, and a reason that names the state the story is in, who moved it there and when, and the command that moves it back to review, since its close-out passed at its head. The review page shows that outcome as it shows the others. Decide in the story, with the operator, whether a move out of review while the job runs should also stop the job; record the decision in an ADR refining ADR-0313 if it changes what ADR-0313 says. A test in the resolve job's tests moves the story out of review while the job runs and reads the record.
 
 ## Acceptance criteria
-- [ ] The cause I-0396 describes no longer occurs, with a test that reproduces it where one fits
-- [ ] I-0396 is closed with `flai issue close I-0396 --reason` saying what fixed it
+- [x] The cause I-0396 describes no longer occurs, with a test that reproduces it where one fits
+- [x] I-0396 is closed with `flai issue close I-0396 --reason` saying what fixed it
 
 ## Tasks
 - T-3520 settle reads the story again and records left review for a story no longer in review
@@ -132,3 +138,12 @@ Figures:
 - Forecast: 1h30m, raised from the 41m `flai forecast` gives (120 s per unit of size, size 20). The figure counts touches, not tasks. The plan has five tasks in three layers, and T-3614 threads a cancel through `runJob` with race tests in `flai/internal/serve`. The close-out alone took about 12m for S-0847 today. Delivery is moved from flai's 2026-11-28T05:26Z by the same 49m, to 2026-11-28T06:15Z.
 
 The story has no `after`: it reads nothing another open story writes. S-0824 and S-0846 change `resolvejob.go` too; a trial merge judges that overlap.
+
+### Accepted by the orchestrator
+
+- Verified: 74640dea248f93b43554cc9ce1dce6c111d99b70
+- At: 2026-11-28T23:31:08Z
+
+Verdict: met. Both criteria are met at 74640dea248f, every changed file is under the story's touches, and flai verify passed every step there.
+- 1: flai/internal/serve/resolvejob.go, flai/internal/serve/resolvejob_test.go, flai/internal/serve/verifyjob.go, flai/internal/serve/verifyjob_test.go, flai/internal/closeout/closeout.go, flai/internal/closeout/closeout_test.go, flaiover/src/lib/review.ts, flaiover/src/lib/review.test.ts, flaiover/src/lib/components/Review.svelte, flaiover/src/lib/components/Review.svelte.test.ts, design/adrs/0325-a-move-out-of-review-stops-a-running-rebase-and-resolve-job-which-ends-stopped.md, design/adrs/README.md, design/system/flai-cli.md, design/system/flaiover-dashboard.md, docs/users/flai.md, docs/users/flaiover.md
+- 2: design/issues/I-0396-a-rebase-and-resolve-job-that-passes-records-stayed-in-review-without-reading.md, design/issues/summary.md

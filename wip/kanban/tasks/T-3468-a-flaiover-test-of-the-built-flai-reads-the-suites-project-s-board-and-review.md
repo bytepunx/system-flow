@@ -3,12 +3,15 @@ id: T-3468
 type: task
 nature: feature
 title: A flaiover test of the built flai reads the suites project's board and review, with the integration column and the suites each step needs and ran
-status: backlog
+status: ready
 parent: S-0815
 owner: alex
 created: 2026-11-16T23:50:25Z
-updated: 2026-11-16T23:50:25Z
-transitions: []
+updated: 2026-11-28T23:11:14Z
+transitions:
+  - to: ready
+    at: 2026-11-28T23:11:14Z
+    by: agent-S-0815
 stream: S-0815
 tags: [flaiover, dashboard]
 touches: [flaiover/src/lib/server/suites.test.ts]

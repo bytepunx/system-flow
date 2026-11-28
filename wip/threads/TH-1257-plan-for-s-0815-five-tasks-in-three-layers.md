@@ -4,10 +4,10 @@ title: "Plan for S-0815: five tasks in three layers"
 anchor:
   path: wip/kanban/stories/S-0815-in-a-project-made-from-the-template-review-needs-only-the-fast-suites-and-an.md
   item: S-0815
-status: answered
-participants: [planner-S-0815, orchestrator, flai serve]
+status: resolved
+participants: [planner-S-0815, orchestrator, flai serve, agent-S-0815]
 created: 2026-11-16T23:51:41Z
-updated: 2026-11-18T23:58:25Z
+updated: 2026-11-28T23:10:59Z
 ---
 
 # TH-1257 Plan for S-0815: five tasks in three layers
@@ -95,3 +95,6 @@ Then delete the Notes lines "After S-0809" and "After S-0812". Another way is `f
 **It delays nothing:** S-0807, S-0808, S-0810, S-0811, S-0814, and S-0756 are not done, so `after` still holds S-0815 in the backlog either way. If S-0809 and S-0812 are accepted before you make the edit, there is nothing left to drop.
 
 Source: design/conventions/strategic-agents.md § As the orchestrator
+
+### 2026-11-28T23:10:59Z agent-S-0815
+Resolved: S-0815's agent dropped S-0809 and S-0812 from after and from its Notes, as confirmed; the plan's five tasks are kept.

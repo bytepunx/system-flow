@@ -7,7 +7,7 @@ status: in-progress
 parent: E-0034
 owner: alex
 created: 2026-11-16T23:42:11Z
-updated: 2026-11-28T23:09:28Z
+updated: 2026-11-28T23:26:16Z
 transitions:
   - to: ready
     at: 2026-11-28T23:00:54Z
@@ -18,7 +18,7 @@ transitions:
 tags: [flai, template, flaiover]
 topics: [verify, workflow]
 touches: [flai/cmd/suites_e2e_test.go, flai/cmd/testdata/e2e-suites-board.md, flai/internal/serve/suites_e2e_test.go, flaiover/src/lib/server/suites.test.ts, docs/operators/runbooks/change-the-board.md, docs/users/conventions.md, design/system/workflow.md]
-after: [S-0807, S-0808, S-0809, S-0810, S-0811, S-0812, S-0814, S-0756]
+after: [S-0807, S-0808, S-0810, S-0811, S-0814, S-0756]
 agent:
   harness: claude-code
   model: claude-opus-5-5
@@ -83,15 +83,14 @@ The end-to-end proof of [ADR-0312](../../../design/adrs/0312-a-tier-belongs-to-a
 - T-3468 A flaiover test of the built flai reads the suites project's board and review, with the integration column and the suites each step needs and ran
 - T-3470 The board runbook gives the suites workflow file as a worked example of verify, runs, and verify_at
 - T-3472 Record each step that did not follow the suites workflow file as an issue or a story under E-0034, and say in workflow.md that ADR-0312's outcome holds
+- T-3660 flai check and flai edit judge an item's status and transitions against the project's workflow, not the baseline's
 
 ## Notes
 
 - After S-0807: the proof moves a story by a transition's verify.
 - After S-0808: the proof accepts a story under the file's gates.
-- After S-0809: the proof's batch runs the file's suites.
 - After S-0810: the proof enters a state with runs.
 - After S-0811: the proof publishes with verify_at.publish.
-- After S-0812: the proof's CI command reads verify_at.ci.
 - After S-0814: the proof reads what the dashboard is given for the new state.
 - After S-0756: the proof adds a state as S-0756 shows one can be added.
 

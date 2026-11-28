@@ -3,12 +3,15 @@ id: T-3466
 type: task
 nature: feature
 title: A serve test enters the integration state in the suites project and checks the slow suites run once, the cluster steps are skipped or run, and a failing tier sends the story back
-status: backlog
+status: ready
 parent: S-0815
 owner: alex
 created: 2026-11-16T23:50:14Z
-updated: 2026-11-16T23:50:14Z
-transitions: []
+updated: 2026-11-28T23:11:13Z
+transitions:
+  - to: ready
+    at: 2026-11-28T23:11:13Z
+    by: agent-S-0815
 stream: S-0815
 tags: [flai]
 touches: [flai/internal/serve/suites_e2e_test.go]

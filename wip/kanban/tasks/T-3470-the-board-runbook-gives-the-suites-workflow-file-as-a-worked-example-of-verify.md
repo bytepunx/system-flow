@@ -3,12 +3,15 @@ id: T-3470
 type: task
 nature: feature
 title: The board runbook gives the suites workflow file as a worked example of verify, runs, and verify_at
-status: backlog
+status: ready
 parent: S-0815
 owner: alex
 created: 2026-11-16T23:50:30Z
-updated: 2026-11-16T23:50:30Z
-transitions: []
+updated: 2026-11-28T23:11:14Z
+transitions:
+  - to: ready
+    at: 2026-11-28T23:11:14Z
+    by: agent-S-0815
 stream: S-0815
 tags: [template]
 touches: [docs/operators/runbooks/change-the-board.md, docs/users/conventions.md]
