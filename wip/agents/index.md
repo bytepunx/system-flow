@@ -1,13 +1,13 @@
 ---
 title: Active streams
-updated: 2026-11-28T21:46:55Z
+updated: 2026-11-28T21:47:23Z
 ---
 
 # Active streams
 
 | Stream | Title | Status | Last agent | Updated |
 |--------|-------|--------|------------|---------|
-| [S-0813](S-0813.md) | A tier's queue and when are read as the suites of the batch and the move to review, flai upgrade writes them into a project's file, and the two keys are retired | in-progress | agent-S-0813 | 2026-11-28T03:10:23Z |
+| [S-0813](S-0813.md) | A tier's queue and when are read as the suites of the batch and the move to review, flai upgrade writes them into a project's file, and the two keys are retired | in-progress | agent-S-0813 | 2026-11-28T21:47:21Z |
 | [S-0814](S-0814.md) | The review page and the board show the suites each step needs and ran, and follow a state's job in the activity stream | review | agent-S-0814 | 2026-11-28T02:02:38Z |
 | [S-0852](S-0852.md) | The orchestrator's accept takes no --keep-removal, so a story that rewrites a line main added waits in review for the operator even after the story's agent and the orchestrator agree the removal is right | review | agent-S-0852 | 2026-11-28T03:20:19Z |
 

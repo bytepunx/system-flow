@@ -7,7 +7,7 @@ status: backlog
 parent: E-0034
 owner: alex
 created: 2026-11-16T23:42:11Z
-updated: 2026-11-28T21:46:55Z
+updated: 2026-11-28T21:47:23Z
 transitions: []
 tags: [flai, template, flaiover]
 topics: [verify, workflow]
@@ -49,10 +49,10 @@ cost_of_delay:
   at: 2026-11-16T23:49:55Z
 forecast:
   duration: 45m
-  delivery: 2026-11-29T07:47:00Z
-  basis: "Its own forecast of 45m; 8th in the pull order with an in-progress limit of 3, behind S-0813, S-0822, S-0848, S-0853, S-0854, S-0824, S-0845 and S-0241."
+  delivery: 2026-11-29T10:17:00Z
+  basis: "Its own forecast of 45m; 11th in the pull order with an in-progress limit of 3, behind S-0813, S-0853, S-0854, S-0845, S-0855, S-0856, S-0824, S-0822, S-0857, S-0848 and S-0241."
   by: flai
-  at: 2026-11-28T21:46:55Z
+  at: 2026-11-28T21:47:23Z
 finalized:
   by: alex
   at: 2026-11-17T07:47:11Z

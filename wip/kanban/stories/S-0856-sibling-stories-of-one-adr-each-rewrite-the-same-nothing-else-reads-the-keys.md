@@ -3,11 +3,14 @@ id: S-0856
 type: story
 nature: improvement
 title: Sibling stories of one ADR each rewrite the same 'nothing else reads the keys yet' sentence in a hub design doc and runbook, so each acceptance stops the next on a rebase conflict
-status: backlog
+status: ready
 owner: alex
 created: 2026-11-27T22:55:28Z
-updated: 2026-11-28T21:46:55Z
-transitions: []
+updated: 2026-11-28T21:47:23Z
+transitions:
+  - to: ready
+    at: 2026-11-28T21:47:21Z
+    by: claude-concierge
 tags: []
 topics: [documentation, check]
 touches: [design/system/workflow.md, docs/operators/runbooks/change-the-board.md, design/conventions/documentation.md, design/conventions/strategic-agents.md, design/system/documentation-standard.md, design/system/agent-context.md, flai/internal/check/check_docs.go, flai/internal/check/docs_stories.go, flai/internal/check/docs_stories_test.go, design/system/flai-cli.md, docs/users/flai.md, design/adrs, design/adrs/README.md, design/issues/I-0414-sibling-stories-of-one-adr-each-rewrite-the-same-nothing-else-reads-the-keys.md, design/issues/summary.md, flai/internal/check/scope.go, flai/internal/check/scope_test.go]
@@ -68,10 +71,10 @@ cost_of_delay:
   at: 2026-11-27T23:57:39Z
 forecast:
   duration: 1h30m
-  delivery: 2026-11-29T06:06:00Z
-  basis: "Its own forecast of 1h30m; 12th in the pull order with an in-progress limit of 3, behind S-0813, S-0822, S-0848, S-0853, S-0854, S-0824, S-0845, S-0241, S-0815, S-0849, S-0851 and S-0855."
+  delivery: 2026-11-29T02:06:00Z
+  basis: "Its own forecast of 1h30m; 5th in the pull order with an in-progress limit of 3, behind S-0813, S-0853, S-0854, S-0845 and S-0855."
   by: flai
-  at: 2026-11-28T21:46:55Z
+  at: 2026-11-28T21:47:23Z
 finalized:
   by: alex
   at: 2026-11-28T00:01:56Z

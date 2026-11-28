@@ -3,11 +3,14 @@ id: S-0855
 type: story
 nature: remediation
 title: flai serve restarts the orchestrator every minute while the harness's login has expired, 666 runs in 14 hours, with no hold and no thread to the operator
-status: backlog
+status: ready
 owner: alex
 created: 2026-11-27T22:55:27Z
-updated: 2026-11-28T21:46:55Z
-transitions: []
+updated: 2026-11-28T21:47:23Z
+transitions:
+  - to: ready
+    at: 2026-11-28T21:47:21Z
+    by: claude-concierge
 tags: [flai, flaiover]
 topics: [serve, budget]
 touches: [design/adrs, design/adrs/README.md, flai/internal/usage/event.go, flai/internal/usage/claudecode.go, flai/internal/usage/claudecode_test.go, flai/internal/serve/testdata/auth-expired-result.jsonl, flai/internal/serve/limit.go, flai/internal/serve/limit_test.go, flai/internal/serve/agents.go, flai/internal/serve/budget.go, flai/internal/serve/budget_test.go, flai/internal/serve/orchestrate.go, flai/internal/serve/orchestrate_test.go, flai/internal/serve/notify.go, flai/internal/serve/notify_test.go, flai/internal/serve/budget_thread.go, flai/internal/serve/budget_thread_test.go, flaiover/src/lib/hostflai.svelte.ts, flaiover/src/lib/components/BudgetBanner.svelte, flaiover/src/lib/components/BudgetBanner.svelte.test.ts, design/system/flai-cli.md, design/system/strategic-agents.md, docs/operators/index.md, docs/users/flai.md, docs/users/flaiover.md, design/issues/I-0412-flai-serve-restarts-the-orchestrator-every-minute-while-the-harness-s-login-has.md, design/issues/summary.md, flai/internal/serve/agents_restart.go]
@@ -67,10 +70,10 @@ cost_of_delay:
   at: 2026-11-27T23:59:15Z
 forecast:
   duration: 4h
-  delivery: 2026-11-29T08:15:00Z
-  basis: "Its own forecast of 4h; 11th in the pull order with an in-progress limit of 3, behind S-0813, S-0822, S-0848, S-0853, S-0854, S-0824, S-0845, S-0241, S-0815, S-0849 and S-0851."
+  delivery: 2026-11-29T04:45:00Z
+  basis: "Its own forecast of 4h; 4th in the pull order with an in-progress limit of 3, behind S-0813, S-0853, S-0854 and S-0845."
   by: flai
-  at: 2026-11-28T21:46:55Z
+  at: 2026-11-28T21:47:23Z
 finalized:
   by: alex
   at: 2026-11-28T00:01:55Z
