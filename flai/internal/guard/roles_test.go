@@ -356,56 +356,29 @@ func TestADefinedRoleRunsOnlyTheFormulasItsFileNames(t *testing.T) {
 	}
 }
 
-// S-0422: the orchestrator whose role file lists flai formula run publish
-// runs that formula, ready and committed, and no other.
-func TestTheOrchestratorRunsTheFormulaItsRoleFileNames(t *testing.T) {
-	gr := orchestrating(allOn, builtInFile(t, "orchestrator", "  - flai issue new\n", "  - flai issue new\n  - flai formula run publish\n"))
-	gr.Commands = append(gr.Commands, "formula")
-	if v := Decide(gr, Call{Role: RoleOrchestrate, Kind: Shell, Command: "flai formula run publish --ready --autocommit --json"}); v.Outcome != Allow {
-		t.Errorf("flai formula run publish refused: %s", v.Reason)
-	}
-	for _, c := range []string{"flai formula run import --ready", "flai formula run publish --epic E-0001"} {
-		if v := Decide(gr, Call{Role: RoleOrchestrate, Kind: Shell, Command: c}); v.Outcome != Deny {
-			t.Errorf("%s allowed", c)
+// S-0837, ADR-0316: the orchestrator's role file, flai's baseline and this
+// project's, lists no formula, so the orchestrator runs none, the publish
+// formula among them, whether publish is on or off, and the refusal is the
+// file's; it publishes with release_publish, which publish gates.
+func TestTheOrchestratorRunsNoFormula(t *testing.T) {
+	publish := Call{Role: RoleOrchestrate, Kind: FlaiTool, Tool: ReleasePublish}
+	for name, file := range map[string]*roles.Role{"baseline": builtInFile(t, "orchestrator"), "project": projectOrchestrator(t)} {
+		for _, p := range []manifest.Permissions{allOn, except(manifest.PermitPublish)} {
+			gr := orchestrating(p, file)
+			gr.Commands = append(gr.Commands, "formula")
+			for _, c := range []string{"flai formula run publish --ready --autocommit", "flai formula run publish --ready --autocommit --input judgement=x", "flai formula run import --ready"} {
+				if v := Decide(gr, Call{Role: RoleOrchestrate, Kind: Shell, Command: c}); v.Outcome != Deny || v.Call != c || v.Needs != "" ||
+					!strings.Contains(v.Reason, ": its role file lists no such call.") {
+					t.Errorf("%s file, publish %v: %s: %+v", name, p.Publish, c, v)
+				}
+			}
 		}
-	}
-	// S-0423: a file that names no formula, the project's with its publish
-	// entry left out, lets the orchestrator run none
-	none := orchestrating(allOn, projectOrchestrator(t, "    commands: [flai formula run publish]\n", ""))
-	none.Commands = gr.Commands
-	if v := Decide(none, Call{Role: RoleOrchestrate, Kind: Shell, Command: "flai formula run publish --ready"}); v.Outcome != Deny {
-		t.Error("a file that names no formula let the orchestrator run one")
-	}
-}
-
-// S-0423, ADR-0240: the project's orchestrator role file lists flai formula
-// run publish under orchestration.permissions.publish, so the orchestrator
-// runs the publish formula, ready and committed, while publish is on and not
-// while it is off, and no other formula either way; release_publish stays
-// under publish for a project with no publish formula.
-func TestTheOrchestratorRunsThePublishFormulaOnlyWithPublish(t *testing.T) {
-	file := projectOrchestrator(t)
-	run := Call{Role: RoleOrchestrate, Kind: Shell, Command: "flai formula run publish --ready --autocommit"}
-	on := orchestrating(allOn, file)
-	on.Commands = append(on.Commands, "formula")
-	if v := Decide(on, run); v.Outcome != Allow {
-		t.Errorf("flai formula run publish, publish on: refused: %s", v.Reason)
-	}
-	if v := Decide(on, Call{Role: RoleOrchestrate, Kind: FlaiTool, Tool: ReleasePublish}); v.Outcome != Allow {
-		t.Errorf("release_publish, publish on: refused: %s", v.Reason)
-	}
-	// the file, not the orchestrator's rule in Go, words the refusal of a
-	// formula run
-	for _, c := range []string{"flai formula run import --ready --autocommit", "flai formula run publish --epic E-0001"} {
-		if v := Decide(on, Call{Role: RoleOrchestrate, Kind: Shell, Command: c}); v.Outcome != Deny || v.Call != c || v.Needs != "" ||
-			!strings.Contains(v.Reason, "its role file lets it run only the formula publish, with no flag but") {
-			t.Errorf("%s, publish on: %+v", c, v)
+		if v := Decide(orchestrating(allOn, file), publish); v.Outcome != Allow {
+			t.Errorf("%s file: release_publish, publish on: refused: %s", name, v.Reason)
 		}
-	}
-	off := orchestrating(except(manifest.PermitPublish), file)
-	off.Commands = on.Commands
-	if v := Decide(off, run); v.Outcome != Deny || !strings.Contains(v.Reason, "it needs orchestration.permissions.publish, which is off") || v.Needs != "orchestration.permissions.publish" {
-		t.Errorf("flai formula run publish, publish off: %+v", v)
+		if v := Decide(orchestrating(except(manifest.PermitPublish), file), publish); v.Outcome != Deny || v.Needs != "orchestration.permissions.publish" {
+			t.Errorf("%s file: release_publish, publish off: %+v", name, v)
+		}
 	}
 }
 
@@ -755,7 +728,7 @@ func orchestratorOpeners(id string) (string, error) {
 // Go refused it.
 func TestTheOrchestratorIsHeldToItsRoleFile(t *testing.T) {
 	publish := Call{Role: RoleOrchestrate, Kind: FlaiTool, Tool: ReleasePublish}
-	noPublish := orchestrating(allOn, builtInFile(t, "orchestrator", "  - setting: orchestration.permissions.publish\n    tools: [release_publish]\n    commands: [flai formula run publish]\n", ""))
+	noPublish := orchestrating(allOn, builtInFile(t, "orchestrator", "  - setting: orchestration.permissions.publish\n    tools: [release_publish]\n", ""))
 	want := "the role orchestrator cannot call release_publish: its role file lists no such call. Ask the operator with thread_open on the item if it needs doing (design/workflows/roles/orchestrator.md, ADR-0207)."
 	if v := Decide(noPublish, publish); v.Outcome != Deny || v.Reason != want || v.Call != ReleasePublish || v.Needs != "" {
 		t.Errorf("release_publish left out of the file, publish on: %+v", v)

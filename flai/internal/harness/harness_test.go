@@ -2452,14 +2452,14 @@ func TestTheOrchestratorsPromptSaysToEnqueueWhileTheQueueRuns(t *testing.T) {
 	}
 }
 
-// S-0222, S-0423: while publish is on, the orchestrator evaluates the release
-// policy after each acceptance and publishes, through the publish formula or,
-// where the project has none, release_publish (ADR-0240), when a
-// threshold or theme is met, or under judgement when it judges the batch
-// coherent and complete, never a batch whole_epics holds back; it logs each
-// release from what release_publish returned, each decision not to publish,
-// and each refusal, which it raises on a thread to the operator. It
-// publishes no other way. No other agent is told any of it.
+// S-0222, S-0837: while publish is on, the orchestrator evaluates the release
+// policy after each acceptance and publishes with release_publish alone
+// (ADR-0316), when a threshold or theme is met, or under judgement when it
+// judges the batch coherent and complete, never a batch whole_epics holds
+// back; it logs each release from what release_publish returned, or which
+// release covers each component, each decision not to publish, and each
+// refusal, which it raises on a thread to the operator. It runs no formula
+// and publishes no other way. No other agent is told any of it.
 func TestTheOrchestratorsPromptSaysHowItPublishes(t *testing.T) {
 	p := mustPrompt(t, orchestrateReq(nil))
 	for _, w := range []string{
@@ -2468,32 +2468,29 @@ func TestTheOrchestratorsPromptSaysHowItPublishes(t *testing.T) {
 		"Under the threshold or theme policy, publish when the evaluation is met, with the figure that was met as the reason",
 		// judgement
 		"Under judgement, publish only when you judge the unreleased work coherent and complete, with that reasoning as the reason",
-		// the publish formula, and release_publish where there is none
-		"To publish where the project has a publish formula (flai formula list shows publish), run flai formula run publish --ready --autocommit",
-		"Where it has none, call the flai MCP tool release_publish with the reason",
-		// under judgement, the reasoning as the formula's judgement input (ADR-0273)
-		"Under judgement, give your reasoning as the formula's judgement input, which its evaluate step passes to flai release --evaluate --judged",
-		`run flai formula run publish --ready --autocommit --input judgement="<your reasoning>", the reasoning one sentence with no double quote, backtick, or dollar sign`,
-		"Under threshold or theme, give no input",
+		// release_publish, which makes no story (ADR-0316)
+		"To publish, call the flai MCP tool release_publish with the reason",
+		"It makes no story: it fetches the remote's branch and tags, evaluates the policy again, and publishes only what is pending",
+		"When another publish got there first, it says which release covers each component and changes nothing",
 		// whole_epics
 		"Under any policy, never publish a batch the evaluation holds back under whole_epics, the stories it names in held_by_epic",
 		// the log of a release and of a decision not to publish
-		"log each release with activity_log: the policy, its figures, the versions and tags, and the items bundled, all as release_publish returned them",
-		"log with activity_log the instance's story ID, the policy, and its figures or your reasoning",
+		"Log each release with activity_log: the policy, its figures or your reasoning, the versions and tags, and the items bundled, all as release_publish returned them, or which release covers each component when it published nothing",
 		"Log a decision not to publish too, with the evaluation's figures",
 		// a refusal: its log and its thread
-		"When flai formula run or release_publish refuses, log the refusal with activity_log",
+		"When release_publish refuses, log the refusal with activity_log",
 		"open a thread to the operator with the flai MCP tool thread_open on the most recently accepted story of the batch, with the refusal's words and what fixes it",
 		"do not try again until that thread is answered or the next acceptance",
 		// off, and no other route
 		"While publish is off, neither evaluate nor publish",
-		"Publish only through the publish formula or, where there is none, release_publish: flai refuses you any other formula, and flai guard refuses you flai release other than --evaluate, flai push, git push, and git tag, whatever your permissions",
+		"Publish only through release_publish: flai refuses you every formula, and flai guard refuses you flai release other than --evaluate, flai push, git push, and git tag, whatever your permissions",
 	} {
 		if !strings.Contains(p, w) {
 			t.Errorf("the orchestrator's prompt lacks %q:\n%s", w, p)
 		}
 	}
-	for _, never := range []string{"flai release --pending", "flai push --pending"} {
+	// no formula, no instance story, no judgement input (ADR-0316)
+	for _, never := range []string{"flai release --pending", "flai push --pending", "flai formula", "publish formula", "instance", "judgement input", "judgement="} {
 		if strings.Contains(p, never) {
 			t.Errorf("the orchestrator's prompt says %q:\n%s", never, p)
 		}
@@ -2716,18 +2713,16 @@ func TestTheOrchestratorsDefinitionSaysWhatEachPermissionDoes(t *testing.T) {
 			"mcp__flai__queue_add, mcp__flai__accept",
 			"With `publish`, after each acceptance",
 			"call `release_evaluate`",
-			// the publish formula, and release_publish where there is none (ADR-0240)
-			"When it is met and the project has a publish formula (`flai formula list` shows `publish`), run `flai formula run publish --ready --autocommit`",
-			"When the project has no publish formula, call `release_publish` instead, with the figure that was met, or your reasoning, as its reason",
-			// under judgement, the reasoning as the formula's judgement input (ADR-0273)
-			"Under `judgement`, give your reasoning as the formula's `judgement` input, which its evaluate step passes to `flai release --evaluate --judged`",
-			"`flai formula run publish --ready --autocommit --input judgement=\"<your reasoning>\"`",
-			"Under `threshold` or `theme`, give no input.",
+			// release_publish alone, which makes no story (ADR-0316)
+			"When it is met, call `release_publish`, with the figure that was met, or your reasoning under `judgement`, as its reason.",
+			"It makes no story: it fetches the remote's branch and tags, evaluates the policy again, and publishes only what is pending.",
+			"When another publish got there first, it says which release covers each component and changes nothing.",
 			"Under `judgement`, it is met only when you judge the unreleased work coherent and complete",
 			"it is never met for a batch the evaluation holds back under `whole_epics` (its `held_by_epic`)",
-			"log the release with `activity_log`: the policy, its figures, the versions and tags, and the items bundled, as `release_publish` returned them",
+			"Log the release with `activity_log`: the policy, its figures or your reasoning, the versions and tags, and the items bundled, as `release_publish` returned them, or which release covers each component.",
 			"Log a decision not to publish too, with the figures.",
-			"When `flai formula run` or `release_publish` refuses, or an instance's task is blocked, log it with `activity_log`, and open a thread to the operator with `thread_open` on the most recently accepted story of the batch",
+			"When `release_publish` refuses, log the refusal with `activity_log`, and open a thread to the operator with `thread_open` on the most recently accepted story of the batch, with the refusal's words and what fixes it.",
+			"You reach the remote only through `release_publish`: flai refuses you every formula",
 			"Without `publish`, neither evaluate nor publish.",
 			"mcp__flai__release_evaluate, mcp__flai__release_publish",
 			"the policy figure that justified it",
@@ -2735,6 +2730,12 @@ func TestTheOrchestratorsDefinitionSaysWhatEachPermissionDoes(t *testing.T) {
 		} {
 			if !strings.Contains(string(data), want) {
 				t.Errorf("%s does not say %q", p, want)
+			}
+		}
+		// no formula, no instance story, no judgement input (ADR-0316)
+		for _, never := range []string{"flai formula", "publish formula", "instance", "judgement input", "judgement="} {
+			if strings.Contains(string(data), never) {
+				t.Errorf("%s says %q", p, never)
 			}
 		}
 	}

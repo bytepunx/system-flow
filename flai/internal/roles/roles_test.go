@@ -226,7 +226,8 @@ func load(t *testing.T, files map[string]string) ([]Role, []Problem) {
 
 // S-0423: an entry flai formula run <name> names the command flai formula
 // run, of that formula alone, so a role file that lists it under a
-// permission, as the orchestrator's does under publish, validates clean.
+// permission validates clean. The orchestrator's baseline lists none, and
+// flai refuses it every formula whatever its file lists (ADR-0316).
 func TestAFormulaRunEntryNamesTheCommand(t *testing.T) {
 	file := edit(t, orchestratorFile, "    tools: [release_publish]\n", "    tools: [release_publish]\n    commands: [flai formula run publish]\n")
 	rs, problems := load(t, map[string]string{"orchestrator.md": file})
