@@ -3,11 +3,14 @@ id: S-0849
 type: story
 nature: remediation
 title: flai kluster deploy --job, teardown --job, and flai checks run --job from a story's container write their request under the main checkout's .flai-cache/kluster/requests, which the container does not mount
-status: backlog
+status: ready
 owner: alex
 created: 2026-11-21T18:57:50Z
-updated: 2026-11-28T22:33:43Z
-transitions: []
+updated: 2026-11-28T23:00:55Z
+transitions:
+  - to: ready
+    at: 2026-11-28T23:00:54Z
+    by: claude-concierge
 tags: []
 topics: [kluster, harness]
 touches: [design/adrs, design/adrs/README.md, flai/internal/kluster/request.go, flai/internal/kluster/request_test.go, flai/internal/serve/kluster_requests.go, flai/internal/serve/kluster_requests_test.go, flai/cmd/kluster.go, flai/cmd/checks.go, flai/cmd/kluster_container_test.go, design/system/kluster.md, docs/users/flai.md, docs/users/flai-reference.md, design/issues/I-0405-flai-kluster-deploy-job-teardown-job-and-flai-checks-run-job-from-a-story-s.md, design/issues/summary.md]
@@ -51,10 +54,10 @@ cost_of_delay:
   at: 2026-11-28T00:04:06Z
 forecast:
   duration: 1h30m
-  delivery: 2026-11-29T07:32:00Z
-  basis: "Its own forecast of 1h30m; 11th in the pull order with an in-progress limit of 3, behind S-0813, S-0856, S-0822, S-0857, S-0848, S-0853, S-0854, S-0824, S-0845, S-0855, S-0241 and S-0815."
+  delivery: 2026-11-29T06:26:00Z
+  basis: "Its own forecast of 1h30m; 8th in the pull order with an in-progress limit of 3, behind S-0813, S-0822, S-0856, S-0853, S-0854, S-0845, S-0855, S-0815, S-0824 and S-0857."
   by: flai
-  at: 2026-11-28T22:33:43Z
+  at: 2026-11-28T23:00:55Z
 finalized:
   by: alex
   at: 2026-11-28T21:47:31Z

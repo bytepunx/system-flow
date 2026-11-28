@@ -3,12 +3,15 @@ id: S-0815
 type: story
 nature: feature
 title: In a project made from the template, review needs only the fast suites and an integration state between review and done deploys where a cluster is configured and runs the integration and smoke suites
-status: backlog
+status: ready
 parent: E-0034
 owner: alex
 created: 2026-11-16T23:42:11Z
-updated: 2026-11-28T22:33:43Z
-transitions: []
+updated: 2026-11-28T23:00:55Z
+transitions:
+  - to: ready
+    at: 2026-11-28T23:00:54Z
+    by: claude-concierge
 tags: [flai, template, flaiover]
 topics: [verify, workflow]
 touches: [flai/cmd/suites_e2e_test.go, flai/cmd/testdata/e2e-suites-board.md, flai/internal/serve/suites_e2e_test.go, flaiover/src/lib/server/suites.test.ts, docs/operators/runbooks/change-the-board.md, docs/users/conventions.md, design/system/workflow.md]
@@ -49,10 +52,10 @@ cost_of_delay:
   at: 2026-11-16T23:49:55Z
 forecast:
   duration: 45m
-  delivery: 2026-11-29T11:03:00Z
-  basis: "Its own forecast of 45m; 10th in the pull order with an in-progress limit of 3, behind S-0813, S-0856, S-0822, S-0857, S-0848, S-0853, S-0854, S-0824, S-0845, S-0855 and S-0241."
+  delivery: 2026-11-29T07:39:00Z
+  basis: "Its own forecast of 45m; 5th in the pull order with an in-progress limit of 3, behind S-0813, S-0822, S-0856, S-0853, S-0854, S-0845 and S-0855."
   by: flai
-  at: 2026-11-28T22:33:43Z
+  at: 2026-11-28T23:00:55Z
 finalized:
   by: alex
   at: 2026-11-17T07:47:11Z

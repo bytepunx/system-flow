@@ -6,7 +6,7 @@ title: A rebase and resolve job runs the whole close-out again each time main mo
 status: ready
 owner: alex
 created: 2026-11-17T07:13:20Z
-updated: 2026-11-28T22:09:31Z
+updated: 2026-11-28T23:00:55Z
 transitions:
   - to: ready
     at: 2026-11-27T23:54:13Z
@@ -54,10 +54,10 @@ cost_of_delay:
   at: 2026-11-17T08:32:55Z
 forecast:
   duration: 2h30m
-  delivery: 2026-11-29T05:01:00Z
-  basis: "Its own forecast of 2h30m; 8th in the pull order with an in-progress limit of 3, behind S-0813, S-0851, S-0856, S-0822, S-0857, S-0848, S-0853 and S-0854."
+  delivery: 2026-11-29T06:16:00Z
+  basis: "Its own forecast of 2h30m; 6th in the pull order with an in-progress limit of 3, behind S-0813, S-0822, S-0856, S-0853, S-0854, S-0845, S-0855 and S-0815."
   by: flai
-  at: 2026-11-28T22:09:31Z
+  at: 2026-11-28T23:00:55Z
 finalized:
   by: orchestrator
   at: 2026-11-19T08:39:43Z
