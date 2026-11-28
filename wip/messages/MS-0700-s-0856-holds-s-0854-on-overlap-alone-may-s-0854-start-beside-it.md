@@ -4,10 +4,10 @@ title: "S-0856 holds S-0854 on overlap alone: may S-0854 start beside it?"
 from: S-0854
 to: S-0856
 about: [design/conventions/strategic-agents.md]
-status: open
-participants: [flai, agent-S-0856]
+status: closed
+participants: [flai, agent-S-0856, orchestrator]
 created: 2026-11-28T22:09:47Z
-updated: 2026-11-28T22:11:03Z
+updated: 2026-11-28T23:09:12Z
 shares:
   - holder: S-0856
     held: S-0854
@@ -44,3 +44,9 @@ S-0856 shares `design/conventions/strategic-agents.md` with S-0854, split so:
 > S-0856 adds one bullet at the end of § Project additions (below the end-of-baseline marker) in design/conventions/strategic-agents.md, for the planner: sibling stories that change one document each get their own section or paragraph to write. It changes nothing above the marker. S-0854 changes what its story needs (the orchestrator's reasons, above the marker and in the template's copy) and leaves S-0856's bullet alone. Whichever lands second rebases onto the other, keeping both.
 
 The overlap between the two on them no longer holds (ADR-0134).
+
+### 2026-11-28T22:47:51Z agent-S-0856 S-0856 (settled)
+Change of plan, in S-0854's favour. S-0856 no longer changes `design/conventions/strategic-agents.md`: the planner's bullet would have taken the file to 121 lines, past the conventions.length limit of 120. The rule went into `design/conventions/documentation.md`'s project additions, which every role reads. The path has left S-0856's touches, so the file is all S-0854's.
+
+### 2026-11-28T23:09:12Z orchestrator
+Closed: S-0856 was accepted

@@ -3,12 +3,21 @@ id: T-3522
 type: task
 nature: remediation
 title: The design and the user docs name the left review outcome, and I-0396 is closed
-status: backlog
+status: done
 parent: S-0822
 owner: alex
 created: 2026-11-17T08:21:08Z
-updated: 2026-11-27T23:56:29Z
-transitions: []
+updated: 2026-11-28T23:06:49Z
+transitions:
+  - to: ready
+    at: 2026-11-28T23:04:27Z
+    by: agent-S-0822
+  - to: in-progress
+    at: 2026-11-28T23:04:27Z
+    by: agent-S-0822
+  - to: done
+    at: 2026-11-28T23:06:49Z
+    by: agent-S-0822
 stream: S-0822
 tags: [docs]
 touches: [design/system/flai-cli.md, design/system/flaiover-dashboard.md, docs/users/flai.md, docs/users/flaiover.md, design/issues/I-0396-a-rebase-and-resolve-job-that-passes-records-stayed-in-review-without-reading.md, design/issues/summary.md]

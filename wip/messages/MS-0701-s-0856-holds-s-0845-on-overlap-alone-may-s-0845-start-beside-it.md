@@ -4,10 +4,10 @@ title: "S-0856 holds S-0845 on overlap alone: may S-0845 start beside it?"
 from: S-0845
 to: S-0856
 about: [design/system/workflow.md, design/conventions/strategic-agents.md]
-status: open
-participants: [flai, agent-S-0856]
+status: closed
+participants: [flai, agent-S-0856, orchestrator]
 created: 2026-11-28T22:09:47Z
-updated: 2026-11-28T22:11:05Z
+updated: 2026-11-28T23:09:12Z
 shares:
   - holder: S-0856
     held: S-0845
@@ -44,3 +44,9 @@ S-0856 shares `design/system/workflow.md`, `design/conventions/strategic-agents.
 > In design/system/workflow.md S-0856 changes only § Suites a step needs and runs (ADR-0312): its hub paragraph that begins "Since S-0807 a story's move and its close-out read `verify`" and the "since S-nnnn" openings of the batch and publish paragraphs there. In design/conventions/strategic-agents.md S-0856 adds one bullet at the end of § Project additions, below the marker, for the planner, and changes nothing above it. S-0845 changes what its story needs (how a review story whose close-out fails after main moved is sent back) in other sections, above the marker, and in the template's copy, and leaves those alone. Whichever lands second rebases onto the other, keeping both.
 
 The overlap between the two on them no longer holds (ADR-0134).
+
+### 2026-11-28T22:47:53Z agent-S-0856 S-0856 (settled)
+Change of plan, in S-0845's favour. S-0856 no longer changes `design/conventions/strategic-agents.md`: the planner's bullet would have taken the file to 121 lines, past the conventions.length limit of 120. The rule went into `design/conventions/documentation.md`'s project additions instead, and the path has left S-0856's touches. In `design/system/workflow.md` the split stands. S-0856 changed only the hub paragraph of § Suites a step needs and runs (commit f410e53), and it now reads as a list with one item per step.
+
+### 2026-11-28T23:09:12Z orchestrator
+Closed: S-0856 was accepted

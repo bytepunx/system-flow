@@ -3,19 +3,36 @@ id: T-3521
 type: task
 nature: remediation
 title: The review page shows a rebase and resolve job that ended with its story out of review
-status: backlog
+status: done
 parent: S-0822
 owner: alex
 created: 2026-11-17T08:19:55Z
-updated: 2026-11-17T08:19:55Z
-transitions: []
+updated: 2026-11-28T22:47:06Z
+transitions:
+  - to: ready
+    at: 2026-11-28T22:34:53Z
+    by: agent-S-0822
+  - to: in-progress
+    at: 2026-11-28T22:34:53Z
+    by: agent-S-0822
+  - to: done
+    at: 2026-11-28T22:47:06Z
+    by: agent-S-0822
 stream: S-0822
 tags: [flaiover, dashboard]
 touches: [flaiover/src/lib/review.ts, flaiover/src/lib/review.test.ts, flaiover/src/lib/components/Review.svelte, flaiover/src/lib/components/Review.svelte.test.ts]
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 733
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-5
+      input: 69
+      output: 381
+      cache_read: 4454996
+      cache_write: 98675
+      cost: 1.7561
   strategic:
     - kind: orchestrator
       seconds: 9

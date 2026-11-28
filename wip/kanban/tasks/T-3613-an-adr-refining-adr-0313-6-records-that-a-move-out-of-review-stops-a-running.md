@@ -3,15 +3,36 @@ id: T-3613
 type: task
 nature: remediation
 title: "An ADR refining ADR-0313 §6 records that a move out of review stops a running rebase and resolve job"
-status: backlog
+status: done
 parent: S-0822
 owner: alex
 created: 2026-11-27T23:56:10Z
-updated: 2026-11-27T23:56:10Z
-transitions: []
+updated: 2026-11-28T22:35:35Z
+transitions:
+  - to: ready
+    at: 2026-11-28T22:34:53Z
+    by: agent-S-0822
+  - to: in-progress
+    at: 2026-11-28T22:34:53Z
+    by: agent-S-0822
+  - to: done
+    at: 2026-11-28T22:35:34Z
+    by: agent-S-0822
 stream: S-0822
 tags: [adr, flai]
-touches: [design/adrs/README.md]
+touches: [design/adrs/README.md, design/adrs/0325-a-move-out-of-review-stops-a-running-rebase-and-resolve-job-which-ends-stopped.md]
+usage:
+  source: log
+  seconds: 41
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-5
+      input: 6
+      output: 21
+      cache_read: 490520
+      cache_write: 3341
+      cost: 0.1904
 ---
 # T-3613 An ADR refining ADR-0313 §6 records that a move out of review stops a running rebase and resolve job
 

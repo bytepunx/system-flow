@@ -23,16 +23,16 @@ tags: [docs]
 touches: [design/system/workflow.md, docs/operators/runbooks/change-the-board.md]
 usage:
   source: log
-  seconds: 36
+  seconds: 41
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 10
-      output: 92
-      cache_read: 1387466
-      cache_write: 6375
-      cost: 0.5372
+      input: 14
+      output: 3365
+      cache_read: 1352093
+      cache_write: 49281
+      cost: 0.6463
 ---
 # T-3627 Rewrite the suite keys' hub sentence in workflow.md and the board runbook so each step has its own sentence, with no running list of stories
 

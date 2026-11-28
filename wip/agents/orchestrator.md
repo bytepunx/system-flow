@@ -1,9 +1,9 @@
 ---
 kind: orchestrator
-accrued_cost: 2286.7855
-accrued_seconds: 1583202
-tasks_completed: 4174
-last_run: 2026-11-28T22:33:52Z
+accrued_cost: 2287.9537
+accrued_seconds: 1583345
+tasks_completed: 4182
+last_run: 2026-11-28T23:03:00Z
 ---
 
 # Orchestrator activity
@@ -29257,6 +29257,62 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: S-0851
 - Seconds: 45
 - Cost: 0.2292 USD, estimated
+
+### 2026-11-28T22:34:16Z
+
+- Summary: Published flai 1.113.5 → 1.113.6 (tag flai/v1.113.6, pushed) under the threshold policy: count 1 at or over threshold 1, value 17.5 USD/week; bundles S-0851
+- Items: S-0851
+- Seconds: 24
+- Cost: 0.0382 USD, estimated
+
+### 2026-11-28T22:34:34Z
+
+- Summary: I accepted S-0851 and published it as flai 1.113.6.
+- Items: none
+- Seconds: 18
+- Cost: 0.2468 USD, estimated
+
+### 2026-11-28T22:35:01Z
+
+- Summary: Release reason for S-0851: release_evaluate under threshold is not met (count 0 of 1, value 0 of 1000 USD, nothing pending), so S-0851 is already released; no publish.
+- Items: S-0851
+- Seconds: 6
+- Cost: 0.0529 USD, estimated
+
+### 2026-11-28T22:35:23Z
+
+- Summary: I published nothing for S-0851, because there is nothing left to release. `release_evaluate` under the threshold policy found no accepted story waiting for a release:
+- Items: none
+- Seconds: 22
+- Cost: 0.1989 USD, estimated
+
+### 2026-11-28T23:01:50Z
+
+- Summary: Reason reordered (ready): applied flai order --by throughput --apply; pull order now S-0815 (45m), S-0857 (1h30m), S-0849 (1h30m), S-0848 (1h30m), S-0853 (2h), S-0854 (2h), S-0824 (2h30m), S-0845 (3h), S-0855 (4h) by forecast duration. No promote candidates (S-0241 is a draft, already on TH-1165); in-progress full 3/3.
+- Items: S-0815, S-0857, S-0849, S-0848, S-0853, S-0854, S-0824, S-0845, S-0855
+- Seconds: 20
+- Cost: 0.1712 USD, estimated
+
+### 2026-11-28T23:02:13Z
+
+- Summary: I reordered the ready column by forecast duration, shortest first, since the policy is `throughput`. The new order replaces the one set at 23:01:30Z, just after claude-concierge moved S-0815 and S-0849 to ready.
+- Items: none
+- Seconds: 23
+- Cost: 0.2243 USD, estimated
+
+### 2026-11-28T23:02:41Z
+
+- Summary: Pull order changed: the ready column already matches throughput order (S-0815 45m, S-0857/S-0849/S-0848 1h30m, S-0853/S-0854 2h, S-0824 2h30m, S-0845 3h, S-0855 4h), so nothing applied; ready 9/10 has room but promote_candidates lists none (S-0241 is a draft).
+- Items: S-0815, S-0857, S-0849, S-0848, S-0853, S-0854, S-0824, S-0845, S-0855
+- Seconds: 11
+- Cost: 0.0990 USD, estimated
+
+### 2026-11-28T23:03:00Z
+
+- Summary: I changed nothing on the board. The ready column was already in the order the throughput policy gives.
+- Items: none
+- Seconds: 19
+- Cost: 0.1369 USD, estimated
 
 ## Refusals
 

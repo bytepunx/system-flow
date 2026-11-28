@@ -3,16 +3,37 @@ id: T-3614
 type: task
 nature: remediation
 title: flai serve stops a running rebase and resolve job whose story left review and ends it stopped, outcome left review
-status: backlog
+status: done
 parent: S-0822
 owner: alex
 created: 2026-11-27T23:56:21Z
-updated: 2026-11-27T23:56:21Z
-transitions: []
+updated: 2026-11-28T23:04:14Z
+transitions:
+  - to: ready
+    at: 2026-11-28T22:47:20Z
+    by: agent-S-0822
+  - to: in-progress
+    at: 2026-11-28T22:47:20Z
+    by: agent-S-0822
+  - to: done
+    at: 2026-11-28T23:04:14Z
+    by: agent-S-0822
 stream: S-0822
 tags: [flai, serve]
 touches: [flai/internal/serve/verifyjob.go, flai/internal/serve/verifyjob_test.go, flai/internal/serve/resolvejob.go, flai/internal/serve/resolvejob_test.go]
 after: [T-3520, T-3613]
+usage:
+  source: log
+  seconds: 1012
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-5
+      input: 50
+      output: 241
+      cache_read: 2788700
+      cache_write: 270666
+      cost: 1.1798
 ---
 # T-3614 flai serve stops a running rebase and resolve job whose story left review and ends it stopped, outcome left review
 

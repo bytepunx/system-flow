@@ -3,19 +3,36 @@ id: T-3520
 type: task
 nature: remediation
 title: settle reads the story again and records left review for a story no longer in review
-status: backlog
+status: done
 parent: S-0822
 owner: alex
 created: 2026-11-17T08:19:37Z
-updated: 2026-11-17T08:19:37Z
-transitions: []
+updated: 2026-11-28T22:45:17Z
+transitions:
+  - to: ready
+    at: 2026-11-28T22:34:52Z
+    by: agent-S-0822
+  - to: in-progress
+    at: 2026-11-28T22:34:52Z
+    by: agent-S-0822
+  - to: done
+    at: 2026-11-28T22:45:17Z
+    by: agent-S-0822
 stream: S-0822
 tags: [flai, serve]
 touches: [flai/internal/serve/resolvejob.go, flai/internal/serve/resolvejob_test.go, flai/internal/closeout/closeout.go, flai/internal/closeout/closeout_test.go]
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 625
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-5
+      input: 45
+      output: 224
+      cache_read: 1618873
+      cache_write: 134410
+      cost: 0.6762
   strategic:
     - kind: orchestrator
       seconds: 9

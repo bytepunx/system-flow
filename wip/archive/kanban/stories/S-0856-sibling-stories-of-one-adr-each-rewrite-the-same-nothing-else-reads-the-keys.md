@@ -3,10 +3,10 @@ id: S-0856
 type: story
 nature: improvement
 title: Sibling stories of one ADR each rewrite the same 'nothing else reads the keys yet' sentence in a hub design doc and runbook, so each acceptance stops the next on a rebase conflict
-status: in-progress
+status: done
 owner: alex
 created: 2026-11-27T22:55:28Z
-updated: 2026-11-28T22:09:47Z
+updated: 2026-11-28T23:09:12Z
 transitions:
   - to: ready
     at: 2026-11-28T21:47:21Z
@@ -14,9 +14,15 @@ transitions:
   - to: in-progress
     at: 2026-11-28T22:09:47Z
     by: agent-S-0856
+  - to: review
+    at: 2026-11-28T23:07:50Z
+    by: agent-S-0856
+  - to: done
+    at: 2026-11-28T23:09:12Z
+    by: orchestrator
 tags: []
 topics: [documentation, check]
-touches: [design/system/workflow.md, docs/operators/runbooks/change-the-board.md, design/conventions/documentation.md, design/conventions/strategic-agents.md, design/system/documentation-standard.md, design/system/agent-context.md, flai/internal/check/check_docs.go, flai/internal/check/docs_stories.go, flai/internal/check/docs_stories_test.go, design/system/flai-cli.md, docs/users/flai.md, design/adrs, design/adrs/README.md, design/issues/I-0414-sibling-stories-of-one-adr-each-rewrite-the-same-nothing-else-reads-the-keys.md, design/issues/summary.md, flai/internal/check/scope.go, flai/internal/check/scope_test.go]
+touches: [design/system/workflow.md, docs/operators/runbooks/change-the-board.md, design/conventions/documentation.md, design/system/documentation-standard.md, design/system/agent-context.md, flai/internal/check/check_docs.go, flai/internal/check/docs_stories.go, flai/internal/check/docs_stories_test.go, design/system/flai-cli.md, docs/users/flai.md, design/adrs, design/adrs/README.md, design/issues/I-0414-sibling-stories-of-one-adr-each-rewrite-the-same-nothing-else-reads-the-keys.md, design/issues/summary.md, flai/internal/check/scope.go, flai/internal/check/scope_test.go]
 after: [S-0808]
 agent:
   harness: claude-code
@@ -25,19 +31,19 @@ agent:
     effort: high
 usage:
   source: log
-  seconds: 183
-  estimated: true
-  priced_by: estimate
+  seconds: 2410
+  priced_by: harness
   turns:
     - day: 2026-11-28
-      work: 25
+      ceremony: 1
+      work: 64
   models:
     - model: claude-opus-5-5
-      input: 56
-      output: 386
-      cache_read: 4917912
-      cache_write: 265602
-      cost: 1.9979
+      input: 250
+      output: 60251
+      cache_read: 24206077
+      cache_write: 882266
+      cost: 11.571
   strategic:
     - kind: planner
       seconds: 215
@@ -100,8 +106,8 @@ finalized:
 This story remediates [I-0414](../../../design/issues/I-0414-sibling-stories-of-one-adr-each-rewrite-the-same-nothing-else-reads-the-keys.md), "Sibling stories of one ADR each rewrite the same 'nothing else reads the keys yet' sentence in a hub design doc and runbook, so each acceptance stops the next on a rebase conflict", which the analysis in [2026-11-27-all.md](../../../design/analysis/2026-11-27-all.md) found. The issue recommends no solution yet: propose one from its instances before building it.
 
 ## Acceptance criteria
-- [ ] The cause I-0414 describes no longer occurs, with a test that reproduces it where one fits
-- [ ] I-0414 is closed with `flai issue close I-0414 --reason` saying what fixed it
+- [x] The cause I-0414 describes no longer occurs, with a test that reproduces it where one fits
+- [x] I-0414 is closed with `flai issue close I-0414 --reason` saying what fixed it
 
 ## Tasks
 - T-3627 Rewrite the suite keys' hub sentence in workflow.md and the board runbook so each step has its own sentence, with no running list of stories
@@ -144,3 +150,12 @@ After: S-0808, the last of ADR-0312's sibling stories to change the hub sentence
 Forecast: `flai forecast` gives 35m, size 19 (2 criteria, 17 touches) at the 109 s median of 187 done improvement stories in the large band. It is raised to 1h30m: the size counts touches, not the four tasks, one of which is a new Go check rule with its test and an ADR, and the close-out alone ran 602 s at W47's p50. Delivery is flai's, from that duration and the story's place in the pull order.
 
 Cost of delay: 300 USD a week, as `flai cod` gives it from the 2h `time_lost_per_cycle` I-0414 carried over, at 150 USD an hour and one cycle a week. It stands: S-0813 and S-0815 under E-0034 still change the same section of `design/system/workflow.md`, so the cycle can recur.
+
+### Accepted by the orchestrator
+
+- Verified: 686bbb21a48ced2cd45a945521da4cd5e827eb1b
+- At: 2026-11-28T23:09:12Z
+
+Verdict: S-0856 meets both criteria; close-out passed every step at 686bbb2, no convention breach found.
+- 1: design/system/workflow.md, docs/operators/runbooks/change-the-board.md, flai/internal/check/docs_stories.go, flai/internal/check/docs_stories_test.go, flai/internal/check/check_docs.go, flai/internal/check/scope.go, flai/internal/check/scope_test.go, design/adrs/0324-flai-check-advises-docs-unstarted-story-on-a-living-design-or-docs-line-that.md, design/adrs/README.md, design/conventions/documentation.md, design/system/documentation-standard.md, design/system/flai-cli.md, docs/users/flai.md, design/system/agent-context.md
+- 2: design/issues/I-0414-sibling-stories-of-one-adr-each-rewrite-the-same-nothing-else-reads-the-keys.md, design/issues/summary.md

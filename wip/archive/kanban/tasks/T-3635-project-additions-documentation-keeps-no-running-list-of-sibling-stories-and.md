@@ -3,16 +3,37 @@ id: T-3635
 type: task
 nature: improvement
 title: "Project additions: documentation keeps no running list of sibling stories, and the planner gives each sibling of one document its own section"
-status: backlog
+status: done
 parent: S-0856
 owner: alex
 created: 2026-11-27T23:58:36Z
-updated: 2026-11-27T23:58:36Z
-transitions: []
+updated: 2026-11-28T22:47:41Z
+transitions:
+  - to: ready
+    at: 2026-11-28T22:47:06Z
+    by: agent-S-0856
+  - to: in-progress
+    at: 2026-11-28T22:47:06Z
+    by: agent-S-0856
+  - to: done
+    at: 2026-11-28T22:47:16Z
+    by: agent-S-0856
 stream: S-0856
 tags: [conventions]
-touches: [design/conventions/documentation.md, design/conventions/strategic-agents.md]
+touches: [design/conventions/documentation.md]
 after: [T-3632]
+usage:
+  source: log
+  seconds: 10
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 7
+      output: 1623
+      cache_read: 652148
+      cache_write: 23770
+      cost: 0.3117
 ---
 # T-3635 Project additions: documentation keeps no running list of sibling stories, and the planner gives each sibling of one document its own section
 

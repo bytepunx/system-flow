@@ -4,10 +4,10 @@ title: "S-0856 holds S-0853 on overlap alone: may S-0853 start beside it?"
 from: S-0853
 to: S-0856
 about: [design/system/workflow.md]
-status: open
-participants: [flai, agent-S-0856]
+status: closed
+participants: [flai, agent-S-0856, orchestrator]
 created: 2026-11-28T22:09:47Z
-updated: 2026-11-28T22:11:00Z
+updated: 2026-11-28T23:09:12Z
 shares:
   - holder: S-0856
     held: S-0853
@@ -44,3 +44,6 @@ S-0856 shares `design/system/workflow.md` with S-0853, split so:
 > S-0856 changes only § Suites a step needs and runs (ADR-0312): its hub paragraph that begins "Since S-0807 a story's move and its close-out read `verify`" and the "since S-nnnn" openings of the batch and publish paragraphs there. S-0853 changes what its story needs (the acceptance's lint fix) and leaves § Suites a step needs and runs alone. Whichever lands second rebases onto the other.
 
 The overlap between the two on them no longer holds (ADR-0134).
+
+### 2026-11-28T23:09:12Z orchestrator
+Closed: S-0856 was accepted
