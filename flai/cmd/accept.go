@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"os"
 	"path"
 	"path/filepath"
@@ -221,10 +222,20 @@ main's version with flai stream restore <id> --path <path>, send the story
 back to in-progress, or, as the operator, keep the removal with
 --keep-removal <path> (repeatable) and --reason "<why>": one --reason per
 --keep-removal in order, or one for them all. A --keep-removal naming a path
-the record does not hold, one without a reason, a reason on more than one
-line, and any with --by orchestrator are refused before anything changes:
-an undone path waits for the operator. Each kept path and its reason are
-written, with the commit, under ### Removals kept in the story's Notes. With
+the record does not hold, one without a reason, and a reason on more than one
+line are refused before anything changes. The orchestrator keeps a removal
+too, with --by orchestrator and the same flags, while
+orchestration.permissions.keep_removals and accept_reviews are both on, and
+only of a path the story's narrative, wip/agents/<id>.md in the main
+checkout, names under ## Decisions, where the story's agent records a
+deliberate rewrite (ADR-0322); --dry-run checks the same. Its keep is
+otherwise refused before anything is merged, naming the permission that is
+off, while keep_removals is off the undone path waiting for the operator as
+ADR-0155 has it, or naming the path the narrative's ## Decisions does not.
+While the merge queue batches, the orchestrator lands nothing by hand: it
+keeps through flai queue add or the MCP tool queue_add instead. Each kept
+path, who kept it, and its reason are written, with the commit, under
+### Removals kept in the story's Notes. With
 --json the refusal exits 4 and prints {"refused": {"id", "reason",
 "undoes_main"}}, each path with its path, lines, and old_base.
 
@@ -355,6 +366,7 @@ story the operator's, refused with exit 4 naming the blockers (ADR-0331).`,
   flai accept S-031 --by orchestrator --verified 4f1c2a9 --dry-run
   flai accept S-031 --by orchestrator --verified 4f1c2a9 --evidence evidence.md
   flai accept S-031 --by alex --keep-removal docs/guide.md --reason "the story rewrites the section"
+  flai accept S-031 --by orchestrator --verified 4f1c2a9 --evidence evidence.md --keep-removal docs/guide.md --reason "its narrative records the rewrite"
   flai accept S-031 --by orchestrator --batch 20261019-041200
   flai accept S-031 --by alex --without-queue-tiers
   flai accept S-031 --by alex --without-kluster
@@ -396,7 +408,7 @@ func addAcceptFlags(c *cobra.Command, o *acceptOptions) {
 	c.Flags().StringVar(&o.evidence, "evidence", "", "with --by orchestrator: file holding its evidence, a Verdict: line and - <n>: <files> per criterion, or - <n>: T-nnnn done for a formula's instance (- reads standard input)")
 	c.Flags().BoolVar(&o.withoutQueueTiers, "without-queue-tiers", false, "as the operator: accept while the merge queue batches though the tiers marked queue did not run at the story's head, recorded in its Notes (ADR-0221)")
 	c.Flags().BoolVar(&o.withoutKluster, "without-kluster", false, "as the operator: accept while the kluster host action is on though the story's namespace was not deployed, or its checks did not pass, at its head, recorded in its Notes (ADR-0254)")
-	c.Flags().StringArrayVar(&o.keepRemovals, "keep-removal", nil, "as the operator: accept the branch's removal of the main branch's lines at this recorded path, with --reason (repeatable)")
+	c.Flags().StringArrayVar(&o.keepRemovals, "keep-removal", nil, "accept the branch's removal of the main branch's lines at this recorded path, with --reason (repeatable): the operator's, or the orchestrator's while keep_removals and accept_reviews are on, for a path its narrative names under ## Decisions (ADR-0322)")
 	if f := c.Flags().Lookup("reason"); f == nil {
 		c.Flags().StringArrayVar(&o.reasons, "reason", nil, "with --keep-removal: why the removal is kept, one per --keep-removal in order or one for all (repeatable)")
 	} else {
@@ -663,7 +675,8 @@ func (a *app) acceptItem(repo *workitem.Repo, it *workitem.Item, o acceptOptions
 		if opts.Orchestrator {
 			it.Body = withNotesSection(it.Body, orchestratorNotes(res, enqueued, a.now()))
 		}
-		// so does each removal of main's lines the operator keeps (ADR-0155)
+		// so does each removal of main's lines the operator keeps
+		// (ADR-0155), or the orchestrator (ADR-0322)
 		if len(opts.Keep) > 0 {
 			it.Body = withNotesSection(it.Body, keptNotes(opts.Keep, res.By, a.now()))
 		}
@@ -1268,7 +1281,8 @@ func (a *app) tellAccepted(repo *workitem.Repo, it *workitem.Item, res *preview.
 // the orchestrator's acceptance but as the queue's landing, a dry run, or the
 // finishing of a story done already, while the merge queue batches, since it
 // enqueues a story instead (S-0403); and --keep-removal as keptRemovals
-// refuses it (ADR-0155); and --without-queue-tiers with --batch or by the
+// refuses it (ADR-0155), and the orchestrator's, a dry run's included, as
+// orchestratorKeeps does (ADR-0322); and --without-queue-tiers with --batch or by the
 // orchestrator, whose acceptances the tiers marked queue do not gate
 // (ADR-0221), and --without-kluster with either, the operator's alone
 // (ADR-0254 §5a). For the operator's acceptance it says whether the merge
@@ -1339,7 +1353,14 @@ func (a *app) acceptance(repo *workitem.Repo, it *workitem.Item, o acceptOptions
 		return opts, none, nil
 	}
 	if err := repo.OrchestratorPermits(manifest.PermitAcceptReviews, "accepts a story", it.ID); err != nil {
+		if len(keep) > 0 {
+			return preview.AcceptOptions{}, none, fmt.Errorf("rule: %w; its --keep-removal needs accept_reviews beside keep_removals (ADR-0322)", err)
+		}
 		return preview.AcceptOptions{}, none, fmt.Errorf("rule: %w", err)
+	}
+	// its keep, which a dry run checks too, so that it learns before it acts
+	if err := orchestratorKeeps(repo, it.ID, keep); err != nil {
+		return preview.AcceptOptions{}, none, err
 	}
 	// while the queue batches, it lands what the orchestrator would accept;
 	// a dry run changes nothing and previews what an enqueue vouches for, and
@@ -1348,7 +1369,7 @@ func (a *app) acceptance(repo *workitem.Repo, it *workitem.Item, o acceptOptions
 	if o.batch == "" && !o.dryRun && !resume && a.queueBatches(mainRootOf(repo)) {
 		return preview.AcceptOptions{}, none, fmt.Errorf("rule: the merge-queue host action is on and the queue batches, so the merge queue lands %s, not the orchestrator: %s, and flai serve lands it as the orchestrator once its batch passes (ADR-0176)", it.ID, enqueueInstead(it.ID))
 	}
-	opts := preview.AcceptOptions{Orchestrator: true, Verified: o.verified, Batch: o.batch, KlusterOn: klusterOn, ChecksOn: checksOn}
+	opts := preview.AcceptOptions{Orchestrator: true, Verified: o.verified, Batch: o.batch, Keep: keep, KlusterOn: klusterOn, ChecksOn: checksOn}
 	if o.evidence == "" {
 		switch {
 		case o.batch != "":
@@ -1479,11 +1500,11 @@ func orchestratorNotes(res *preview.Acceptance, enqueued mergequeue.Enqueued, no
 }
 
 // keptRemovals are o's --keep-removal paths, each with its --reason, after
-// refusing what ADR-0155 does not allow: any keep by the orchestrator, since
-// an undone path waits for the operator; a keep without a reason, an empty
+// refusing what ADR-0155 does not allow: a keep without a reason, an empty
 // one, or one on more than one line; a number of reasons that is neither one
 // nor one per path; a path named twice; and a reason with no keep, for flai
-// accept, whose --reason says only why a removal is kept.
+// accept, whose --reason says only why a removal is kept. The orchestrator's
+// keep is refused further by orchestratorKeeps (ADR-0322).
 func keptRemovals(id string, o acceptOptions) ([]preview.KeptRemoval, error) {
 	reasons := o.reasons
 	if o.sharedReason != nil {
@@ -1496,8 +1517,6 @@ func keptRemovals(id string, o acceptOptions) ([]preview.KeptRemoval, error) {
 		return nil, nil
 	}
 	switch {
-	case workitem.IsOrchestrator(o.by):
-		return nil, fmt.Errorf("rule: the orchestrator keeps no removal of the main branch's lines: a path %s undoes of main waits for the operator, who restores it with flai stream restore %s --path <path> or keeps the removal with flai accept %s --keep-removal <path> --reason \"<why>\" (ADR-0155)", storyBranch(id), id, id)
 	case len(reasons) == 0:
 		return nil, fmt.Errorf("rule: --keep-removal %s needs a --reason saying why the removal of the main branch's lines is kept", strings.Join(o.keepRemovals, ", "))
 	case len(reasons) != 1 && len(reasons) != len(o.keepRemovals):
@@ -1518,6 +1537,43 @@ func keptRemovals(id string, o acceptOptions) ([]preview.KeptRemoval, error) {
 		keep = append(keep, preview.KeptRemoval{Path: p, Reason: reason})
 	}
 	return keep, nil
+}
+
+// orchestratorKeeps refuses the orchestrator's keep of story id's removals
+// of the main branch's lines (ADR-0322): any while
+// orchestration.permissions.keep_removals is off, when ADR-0155's rule holds,
+// and one of a path that the story's narrative, in the main checkout, does
+// not name under ## Decisions, the story's agent's record that the removal
+// is a rewrite. A narrative that is missing, or has no such section, names
+// none. No keep is refused nothing.
+func orchestratorKeeps(repo *workitem.Repo, id string, keep []preview.KeptRemoval) error {
+	if len(keep) == 0 {
+		return nil
+	}
+	if err := repo.OrchestratorPermits(manifest.PermitKeepRemovals, "keeps a removal of the main branch's lines", id); err != nil {
+		return fmt.Errorf("rule: %w; while it is off ADR-0155's rule holds: a path %s undoes of main waits for the operator, who restores it with flai stream restore %s --path <path> or keeps the removal with flai accept %s --keep-removal <path> --reason \"<why>\" (ADR-0322)", err, storyBranch(id), id, id)
+	}
+	np := repo.NarrativePath(id)
+	rel := relPath(mainRootOf(repo), np)
+	decisions, names := "", "has no ## "+workitem.DecisionsSection+" section"
+	n, err := workitem.ReadNarrative(np)
+	switch {
+	case errors.Is(err, fs.ErrNotExist):
+		names = "does not exist"
+	case err != nil:
+		return fmt.Errorf("read the narrative of %s, %s, for the paths it names under ## %s, which the orchestrator's --keep-removal needs (ADR-0322): %w; fix the file, or the operator keeps the removal with flai accept %s --keep-removal <path> --reason \"<why>\"", id, rel, workitem.DecisionsSection, err, id)
+	default:
+		if s, ok := workitem.NarrativeSection(n.Body, workitem.DecisionsSection); ok {
+			decisions, names = s.Text, "does not name it under ## "+workitem.DecisionsSection
+		}
+	}
+	for _, k := range keep {
+		if strings.Contains(decisions, k.Path) {
+			continue
+		}
+		return fmt.Errorf("rule: the orchestrator keeps the removal of the main branch's lines at %s only while the narrative of %s names the path under ## %s, and %s %s: the story's agent records there, naming %s, that the removal is a deliberate rewrite, or the operator keeps it with flai accept %s --keep-removal %s --reason \"<why>\" (ADR-0322)", k.Path, id, workitem.DecisionsSection, rel, names, k.Path, id, k.Path)
+	}
+	return nil
 }
 
 // keptHeld refuses a keep of a path that undone, the paths the story's record
@@ -1598,7 +1654,7 @@ func (a *app) acceptRefusal(err error) error {
 
 // keptNotes is what an acceptance that keeps removals of the main branch's
 // lines writes under the story's Notes (ADR-0155): each path, who kept it,
-// when, and why.
+// the operator or the orchestrator (ADR-0322), when, and why.
 func keptNotes(keep []preview.KeptRemoval, by string, now time.Time) string {
 	var b strings.Builder
 	b.WriteString("### Removals kept\n\n")

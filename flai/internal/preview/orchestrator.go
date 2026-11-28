@@ -69,7 +69,8 @@ type AcceptOptions struct {
 	// other acceptance.
 	Batch string
 	// Keep are the paths whose removal of main's lines the operator keeps,
-	// each with its reason (ADR-0155).
+	// or the orchestrator while keep_removals is on, each with its reason
+	// (ADR-0155, ADR-0322).
 	Keep []KeptRemoval
 	// QueueBatches says the merge queue can batch for the project, by
 	// ADR-0174's three conditions, which the caller reads from the

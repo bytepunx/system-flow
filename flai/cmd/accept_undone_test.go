@@ -115,7 +115,7 @@ func TestAcceptRefusesAKeepItCannotHonour(t *testing.T) {
 		args []string
 		want string
 	}{
-		{[]string{"--by", "orchestrator", "--keep-removal", "docs/guide.md", "--reason", "mine"}, "the orchestrator keeps no removal of the main branch's lines"},
+		{[]string{"--by", "orchestrator", "--keep-removal", "docs/guide.md", "--reason", "mine"}, "its --keep-removal needs accept_reviews beside keep_removals (ADR-0322)"},
 		{[]string{"--keep-removal", "docs/other.md", "--reason", "why"}, "--keep-removal docs/other.md names a path story/S-0001 does not undo of the main branch's changes: its record holds only docs/guide.md"},
 		{[]string{"--keep-removal", "docs/guide.md"}, "--keep-removal docs/guide.md needs a --reason"},
 		{[]string{"--keep-removal", "docs/guide.md", "--reason", " "}, "the --reason for --keep-removal docs/guide.md is empty"},
