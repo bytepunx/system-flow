@@ -3,16 +3,37 @@ id: T-3485
 type: task
 nature: feature
 title: The review page follows a job a state's runs started in the collapsible activity stream, with its current step, its skipped cluster steps and why, and how it ended
-status: backlog
+status: done
 parent: S-0814
 owner: alex
 created: 2026-11-16T23:51:29Z
-updated: 2026-11-16T23:51:29Z
-transitions: []
+updated: 2026-11-28T01:47:15Z
+transitions:
+  - to: ready
+    at: 2026-11-28T01:34:49Z
+    by: agent-S-0814
+  - to: in-progress
+    at: 2026-11-28T01:34:49Z
+    by: agent-S-0814
+  - to: done
+    at: 2026-11-28T01:47:15Z
+    by: agent-S-0814
 stream: S-0814
 tags: [flaiover]
 touches: [flaiover/src/lib/review.ts, flaiover/src/lib/review.test.ts, flaiover/src/lib/components/Review.svelte, flaiover/src/lib/components/Review.svelte.test.ts, flaiover/src/lib/components/LogFeed.svelte, flaiover/src/lib/components/LogFeed.svelte.test.ts, design/components/flaiover/src/lib/components/LogFeed.examples.json, "flaiover/src/routes/api/items/[id]/resolve/+server.ts", "flaiover/src/routes/api/items/[id]/resolve/resolve.test.ts"]
 after: [T-3480, T-3481]
+usage:
+  source: log
+  seconds: 746
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 185
+      output: 71203
+      cache_read: 12723698
+      cache_write: 477165
+      cost: 6.6278
 ---
 # T-3485 The review page follows a job a state's runs started in the collapsible activity stream, with its current step, its skipped cluster steps and why, and how it ended
 

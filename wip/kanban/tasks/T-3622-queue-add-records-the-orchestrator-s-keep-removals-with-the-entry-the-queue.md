@@ -3,16 +3,37 @@ id: T-3622
 type: task
 nature: improvement
 title: queue_add records the orchestrator's keep_removals with the entry, the queue leaves a kept path out of undone_main, and its landing passes the keeps
-status: backlog
+status: done
 parent: S-0852
 owner: alex
 created: 2026-11-27T23:57:59Z
-updated: 2026-11-27T23:57:59Z
-transitions: []
+updated: 2026-11-28T02:41:34Z
+transitions:
+  - to: ready
+    at: 2026-11-28T02:17:28Z
+    by: agent-S-0852
+  - to: in-progress
+    at: 2026-11-28T02:17:28Z
+    by: agent-S-0852
+  - to: done
+    at: 2026-11-28T02:41:34Z
+    by: agent-S-0852
 stream: S-0852
 tags: [flai]
-touches: [flai/internal/mergequeue/state.go, flai/internal/mergequeue/state_test.go, flai/internal/mergequeue/eligible.go, flai/internal/mergequeue/eligible_test.go, flai/internal/mcpserver/queue.go, flai/internal/mcpserver/queue_test.go, flai/cmd/queue.go, flai/cmd/queue_test.go, flai/cmd/accept.go, flai/cmd/accept_queue_test.go]
-after: [T-3620]
+touches: [flai/internal/mergequeue/state.go, flai/internal/mergequeue/state_test.go, flai/internal/mergequeue/eligible.go, flai/internal/mergequeue/eligible_test.go, flai/internal/mcpserver/queue.go, flai/internal/mcpserver/queue_test.go, flai/cmd/queue.go, flai/cmd/queue_test.go, flai/cmd/accept.go, flai/internal/serve/mergequeue.go, flai/internal/serve/mergequeue_test.go, flai/internal/mergequeue/land.go, flai/internal/preview/keep.go, flai/internal/mergequeue/land_test.go, flai/cmd/accept_keep_orchestrator_test.go, docs/users/flai-reference.md, docs/operators/settings.md]
+after: [T-3621]
+usage:
+  source: log
+  seconds: 1446
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 181
+      output: 60935
+      cache_read: 12970815
+      cache_write: 442444
+      cost: 6.3973
 ---
 # T-3622 queue_add records the orchestrator's keep_removals with the entry, the queue leaves a kept path out of undone_main, and its landing passes the keeps
 

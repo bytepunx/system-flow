@@ -3,16 +3,37 @@ id: T-3624
 type: task
 nature: improvement
 title: The orchestrator's role file and the strategic-agents convention say when it keeps a removal and how it logs it
-status: backlog
+status: done
 parent: S-0852
 owner: alex
 created: 2026-11-27T23:58:09Z
-updated: 2026-11-27T23:58:09Z
-transitions: []
+updated: 2026-11-28T03:09:48Z
+transitions:
+  - to: ready
+    at: 2026-11-28T02:41:51Z
+    by: agent-S-0852
+  - to: in-progress
+    at: 2026-11-28T02:41:51Z
+    by: agent-S-0852
+  - to: done
+    at: 2026-11-28T03:09:48Z
+    by: agent-S-0852
 stream: S-0852
 tags: [flai, template]
-touches: [design/workflows/roles/orchestrator.md, template/root/design/workflows/roles/orchestrator.md, flai/internal/roles/baseline/orchestrator.md, design/conventions/strategic-agents.md, template/root/design/conventions/strategic-agents.md]
+touches: [design/workflows/roles/orchestrator.md, template/root/design/workflows/roles/orchestrator.md, flai/internal/roles/baseline/orchestrator.md, design/conventions/strategic-agents.md, template/root/design/conventions/strategic-agents.md, design/conventions/git.md, template/root/design/conventions/git.md]
 after: [T-3621, T-3622]
+usage:
+  source: log
+  seconds: 1677
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 43
+      output: 14461
+      cache_read: 3078273
+      cache_write: 105002
+      cost: 1.5182
 ---
 # T-3624 The orchestrator's role file and the strategic-agents convention say when it keeps a removal and how it logs it
 

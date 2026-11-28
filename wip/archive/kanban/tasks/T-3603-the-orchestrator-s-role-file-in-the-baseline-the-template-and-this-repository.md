@@ -29,11 +29,11 @@ usage:
   priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 32
-      output: 9587
-      cache_read: 2480570
-      cache_write: 75368
-      cost: 1.1365
+      input: 27
+      output: 7711
+      cache_read: 2488552
+      cache_write: 60370
+      cost: 1.014
 ---
 # T-3603 The orchestrator's role file, in the baseline, the template, and this repository, publishes with release_publish only, and its definition is generated again
 

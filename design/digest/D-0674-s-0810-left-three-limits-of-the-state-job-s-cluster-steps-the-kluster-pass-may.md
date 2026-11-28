@@ -2,9 +2,9 @@
 id: D-0674
 title: "S-0810 left three limits of the state job's cluster steps: the kluster pass may deploy a story's pre-rebase head once, a checks step the pass never records waits out the job's two hours, and the review page labels a state job a close-out until S-0814"
 kind: decision
-sources: [S-0810]
+sources: [S-0810, S-0835]
 topics: [kluster, workflow, verify, flai, go, code]
-paths: [flai/internal/serve/statejob.go, flai/internal/serve/kluster.go]
+paths: [flai/internal/serve/statejob.go, flai/internal/serve/kluster.go, flai/internal/kluster/deploy.go]
 date: 2026-11-21
 status: active
 absorbed_by: ""
@@ -24,6 +24,14 @@ The first is the design now (`design/system/kluster.md` § Where the cluster run
 - **A checks run never recorded.** The job's checks step waits until the job's limit, two hours, the close-out's (`design/system/flai-cli.md`, the state job).
 - **The review page's label.** It shows a state job as a close-out until S-0814 shows the state job.
 
-A story that changes how the kluster pass and the state job meet, such as S-0814 or S-0835, starts from these.
+S-0835 (I-0362) narrowed the second. The pass now runs the checks alone for a story whose deploy passed at the head (`design/system/kluster.md` § What happens when), and the job's checks step reads that run with two changes, from S-0835's Decisions (`wip/archive/agents/S-0835.md`):
 
-Source: S-0810's narrative, § Decisions.
+> Only its failure test for the checks, which compares r.ChecksCommit to the exact head, is widened to AtHead, so a failed checks run alone at a record before a docs-only commit fails the step instead of waiting out the job's limit (D-0674).
+>
+> The state job's checks step now fails only on the pass's own checks run (ChecksAskedBy flai serve) at the head as kluster.AtHead judges it. A failed run the agent asked for before review stays in the record while the pass's checks run alone, so without that the step would fail on the agent's old run as soon as the pass wrote what it tried.
+
+A checks run the pass never records still waits out the two hours. The first and third limits stand as S-0810 left them.
+
+A story that changes how the kluster pass and the state job meet, such as S-0814, starts from these.
+
+Sources: the Decisions of S-0810's and S-0835's narratives.

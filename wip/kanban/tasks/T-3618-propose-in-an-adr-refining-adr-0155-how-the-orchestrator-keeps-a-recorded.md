@@ -3,15 +3,36 @@ id: T-3618
 type: task
 nature: research
 title: Propose in an ADR refining ADR-0155 how the orchestrator keeps a recorded removal of main's lines, behind a permission off by default
-status: backlog
+status: done
 parent: S-0852
 owner: alex
 created: 2026-11-27T23:57:24Z
-updated: 2026-11-27T23:57:24Z
-transitions: []
+updated: 2026-11-28T01:22:15Z
+transitions:
+  - to: ready
+    at: 2026-11-28T01:21:41Z
+    by: agent-S-0852
+  - to: in-progress
+    at: 2026-11-28T01:21:41Z
+    by: agent-S-0852
+  - to: done
+    at: 2026-11-28T01:22:15Z
+    by: agent-S-0852
 stream: S-0852
 tags: [flai]
 touches: [design/adrs/0322-with-keep-removals-on-the-orchestrator-keeps-a-recorded-removal-of-main-s-lines.md, design/adrs/README.md]
+usage:
+  source: log
+  seconds: 34
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 7
+      output: 2368
+      cache_read: 504046
+      cache_write: 17193
+      cost: 0.2486
 ---
 # T-3618 Propose in an ADR refining ADR-0155 how the orchestrator keeps a recorded removal of main's lines, behind a permission off by default
 

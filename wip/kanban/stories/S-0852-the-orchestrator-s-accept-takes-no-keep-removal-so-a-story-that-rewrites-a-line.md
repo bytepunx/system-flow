@@ -3,10 +3,10 @@ id: S-0852
 type: story
 nature: improvement
 title: The orchestrator's accept takes no --keep-removal, so a story that rewrites a line main added waits in review for the operator even after the story's agent and the orchestrator agree the removal is right
-status: in-progress
+status: review
 owner: alex
 created: 2026-11-27T22:55:19Z
-updated: 2026-11-28T01:17:12Z
+updated: 2026-11-28T03:20:19Z
 transitions:
   - to: ready
     at: 2026-11-28T00:02:04Z
@@ -14,18 +14,38 @@ transitions:
   - to: in-progress
     at: 2026-11-28T01:17:12Z
     by: agent-S-0852
+  - to: review
+    at: 2026-11-28T03:20:19Z
+    by: agent-S-0852
 tags: [flai, template]
 topics: [orchestration, review, git]
-touches: [design/adrs, design/adrs/README.md, flai/internal/manifest/manifest_roles.go, flai/internal/manifest/settings.go, flai/internal/manifest/manifest_test.go, flai/cmd/accept.go, flai/cmd/accept_undone_test.go, flai/cmd/accept_queue_test.go, flai/internal/preview/accept.go, flai/internal/preview/accept_test.go, flai/internal/mcpserver/accept.go, flai/internal/mcpserver/accept_test.go, flai/internal/guard/guard_rules.go, flai/internal/guard/orchestrate_test.go, flai/internal/mcpserver/queue.go, flai/internal/mcpserver/queue_test.go, flai/cmd/queue.go, flai/cmd/queue_test.go, flai/internal/mergequeue/state.go, flai/internal/mergequeue/state_test.go, flai/internal/mergequeue/eligible.go, flai/internal/mergequeue/eligible_test.go, design/workflows/roles/orchestrator.md, template/root/design/workflows/roles/orchestrator.md, flai/internal/roles/baseline/orchestrator.md, design/conventions/strategic-agents.md, template/root/design/conventions/strategic-agents.md, design/system/strategic-agents.md, design/system/project-manifest.md, design/system/flai-cli.md, design/system/workflow.md, docs/users/flai.md, docs/users/flai-reference.md, docs/operators/settings.md, docs/operators/index.md, template/CHANGELOG.md, design/issues/I-0415-the-orchestrator-s-accept-takes-no-keep-removal-so-a-story-that-rewrites-a-line.md, design/issues/summary.md]
+touches: [design/adrs, design/adrs/README.md, flai/internal/manifest/manifest_roles.go, flai/internal/manifest/settings.go, flai/internal/manifest/manifest_test.go, flai/cmd/accept.go, flai/cmd/accept_undone_test.go, flai/internal/mcpserver/accept.go, flai/internal/mcpserver/accept_test.go, flai/internal/guard/guard_rules.go, flai/internal/mcpserver/queue.go, flai/internal/mcpserver/queue_test.go, flai/cmd/queue.go, flai/cmd/queue_test.go, flai/internal/mergequeue/state.go, flai/internal/mergequeue/state_test.go, flai/internal/mergequeue/eligible.go, flai/internal/mergequeue/eligible_test.go, design/workflows/roles/orchestrator.md, template/root/design/workflows/roles/orchestrator.md, flai/internal/roles/baseline/orchestrator.md, design/conventions/strategic-agents.md, template/root/design/conventions/strategic-agents.md, design/system/strategic-agents.md, design/system/project-manifest.md, design/system/flai-cli.md, design/system/workflow.md, docs/users/flai.md, docs/users/flai-reference.md, docs/operators/settings.md, docs/operators/index.md, template/CHANGELOG.md, design/issues/I-0415-the-orchestrator-s-accept-takes-no-keep-removal-so-a-story-that-rewrites-a-line.md, design/issues/summary.md, flai/cmd/accept_keep_orchestrator_test.go, flai/internal/preview/orchestrator.go, flai/internal/hostapi/accept_keep_test.go, flai/internal/hostapi/writes_items.go, flai/internal/hostapi/writes_outcome.go, flai/internal/mergequeue/land.go, flai/internal/mergequeue/land_test.go, flai/internal/preview/keep.go, flai/internal/serve/mergequeue.go, flai/internal/serve/mergequeue_test.go, design/conventions/git.md, template/root/design/conventions/git.md]
 agent:
   harness: claude-code
   model: claude-opus-5-5
   config:
     effort: high
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 7403
+  priced_by: harness
+  turns:
+    - day: 2026-11-28
+      ceremony: 7
+      work: 63
+  models:
+    - model: claude-haiku-5-5
+      input: 56
+      output: 29225
+      cache_read: 2525759
+      cache_write: 143055
+      cost: 0.1967
+    - model: claude-opus-5-5
+      input: 596
+      output: 200152
+      cache_read: 42604825
+      cache_write: 1453283
+      cost: 21.0131
   strategic:
     - kind: planner
       seconds: 12
@@ -38,15 +58,21 @@ usage:
           cache_write: 26770
           cost: 0.4594
     - kind: orchestrator
-      seconds: 14
+      seconds: 73
       estimated: true
       models:
         - model: claude-opus-5-5
-          input: 5
-          output: 12
-          cache_read: 309097
-          cache_write: 6502
-          cost: 0.1005
+          input: 29
+          output: 185
+          cache_read: 1205954
+          cache_write: 108094
+          cost: 0.4198
+        - model: claude-sonnet-5-5
+          input: 4
+          output: 44
+          cache_read: 14214
+          cache_write: 31255
+          cost: 0.0373
     - kind: analyzer
       seconds: 85
       estimated: true
@@ -88,8 +114,8 @@ finalized:
 This story remediates [I-0415](../../../design/issues/I-0415-the-orchestrator-s-accept-takes-no-keep-removal-so-a-story-that-rewrites-a-line.md), "The orchestrator's accept takes no --keep-removal, so a story that rewrites a line main added waits in review for the operator even after the story's agent and the orchestrator agree the removal is right", which the analysis in [2026-11-27-all.md](../../../design/analysis/2026-11-27-all.md) found. The issue recommends no solution yet: propose one from its instances before building it.
 
 ## Acceptance criteria
-- [ ] The cause I-0415 describes no longer occurs, with a test that reproduces it where one fits
-- [ ] I-0415 is closed with `flai issue close I-0415 --reason` saying what fixed it
+- [x] The cause I-0415 describes no longer occurs, with a test that reproduces it where one fits
+- [x] I-0415 is closed with `flai issue close I-0415 --reason` saying what fixed it
 
 ## Tasks
 - T-3618 Propose in an ADR refining ADR-0155 how the orchestrator keeps a recorded removal of main's lines, behind a permission off by default

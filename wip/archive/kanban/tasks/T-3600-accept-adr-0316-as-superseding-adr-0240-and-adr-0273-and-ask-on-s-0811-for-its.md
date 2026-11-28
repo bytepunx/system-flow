@@ -29,10 +29,10 @@ usage:
   models:
     - model: claude-opus-5-5
       input: 1
-      output: 183
-      cache_read: 47285
-      cache_write: 1437
-      cost: 0.0217
+      output: 147
+      cache_read: 47437
+      cache_write: 1151
+      cost: 0.0193
 ---
 # T-3600 Accept ADR-0316 as superseding ADR-0240 and ADR-0273, and ask on S-0811 for its publish formula criterion to name release_publish
 

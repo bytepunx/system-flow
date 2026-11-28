@@ -3,11 +3,11 @@ id: T-3483
 type: task
 nature: feature
 title: The board's column for a state with runs says what it runs, the suites and the cluster steps, from what board.get gives
-status: in-progress
+status: done
 parent: S-0814
 owner: alex
 created: 2026-11-16T23:51:19Z
-updated: 2026-11-28T01:13:49Z
+updated: 2026-11-28T01:34:32Z
 transitions:
   - to: ready
     at: 2026-11-28T01:13:49Z
@@ -15,10 +15,25 @@ transitions:
   - to: in-progress
     at: 2026-11-28T01:13:49Z
     by: agent-S-0814
+  - to: done
+    at: 2026-11-28T01:34:32Z
+    by: agent-S-0814
 stream: S-0814
 tags: [flaiover]
-touches: [flaiover/src/lib/server/board.ts, flaiover/src/lib/lanes.ts, flaiover/src/lib/lanes.test.ts, flaiover/src/routes/board/+page.svelte, flaiover/src/routes/board/board.svelte.test.ts]
+touches: [flaiover/src/lib/lanes.ts, flaiover/src/lib/lanes.test.ts, flaiover/src/routes/board/+page.svelte, flaiover/src/routes/board/board.svelte.test.ts]
 after: [T-3476]
+usage:
+  source: log
+  seconds: 1243
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 47
+      output: 18186
+      cache_read: 3249745
+      cache_write: 121872
+      cost: 1.6928
 ---
 # T-3483 The board's column for a state with runs says what it runs, the suites and the cluster steps, from what board.get gives
 

@@ -29,11 +29,11 @@ usage:
   priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 58
-      output: 17684
-      cache_read: 4575809
-      cache_write: 139028
-      cost: 2.0964
+      input: 50
+      output: 14225
+      cache_read: 4590534
+      cache_write: 111363
+      cost: 1.8704
 ---
 # T-3601 release_publish fetches, evaluates the policy again, publishes only what is pending, names the release that covers each component, and no longer refuses for a publish formula
 

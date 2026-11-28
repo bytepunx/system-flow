@@ -3,18 +3,27 @@ id: S-0813
 type: story
 nature: feature
 title: A tier's queue and when are read as the suites of the batch and the move to review, flai upgrade writes them into a project's file, and the two keys are retired
-status: ready
+status: in-progress
 parent: E-0034
 owner: alex
 created: 2026-11-16T23:42:09Z
-updated: 2026-11-28T00:03:04Z
+updated: 2026-11-28T03:10:30Z
 transitions:
   - to: ready
     at: 2026-11-28T00:01:10Z
     by: orchestrator
+  - to: in-progress
+    at: 2026-11-28T01:32:32Z
+    by: agent-S-0813
+blocked:
+  - from: 2026-11-28T02:45:14Z
+    until: 2026-11-28T03:10:01Z
+    reason: awaiting the operator on TH-1336
+  - from: 2026-11-28T03:10:30Z
+    reason: awaiting the operator on TH-1336
 tags: [flai, template]
 topics: [verify, workflow]
-touches: [design/adrs/README.md, design/adrs/0174-while-the-merge-queue-can-batch-flai-verify-and-the-close-out-leave-the-test.md, design/adrs/0233-while-the-merge-queue-can-batch-the-close-out-runs-a-queue-tier-whose-when.md, flai/internal/workflow/migrate.go, flai/internal/workflow/migrate_test.go, flai/internal/workflow/workflow.go, flai/internal/workflow/workflow_test.go, flai/internal/workflow/load.go, flai/internal/workflow/load_test.go, flai/internal/check/check_layout.go, flai/internal/check/tests_test.go, flai/internal/verify/manifest.go, flai/internal/verify/select.go, flai/internal/verify/select_test.go, flai/internal/verify/story.go, flai/internal/verify/story_test.go, flai/internal/upgrade/upgrade.go, flai/internal/upgrade/upgrade_test.go, system-flow.yaml, design/workflows/board.md, design/conventions/tooling.md, scripts/close-out.sh, template/root/scripts/close-out.sh, template/CHANGELOG.md, design/system/project-manifest.md, design/system/workflow.md, design/system/flai-cli.md, docs/operators/settings.md, docs/users/flai.md, docs/users/flai-reference.md]
+touches: [design/adrs/README.md, flai/internal/workflow/migrate.go, flai/internal/workflow/migrate_test.go, flai/internal/check/check_layout.go, flai/internal/check/tests_test.go, flai/internal/verify/manifest.go, flai/internal/verify/select_test.go, flai/internal/upgrade/upgrade.go, flai/internal/upgrade/upgrade_test.go, system-flow.yaml, design/workflows/board.md, design/conventions/tooling.md, scripts/close-out.sh, template/root/scripts/close-out.sh, template/CHANGELOG.md, design/system/project-manifest.md, design/system/workflow.md, design/system/flai-cli.md, docs/operators/settings.md, docs/users/flai.md, design/adrs/0323-a-tier-s-queue-and-when-are-read-as-the-workflow-file-s-suites-a-suite-all-of.md, flai/cmd/accept_suites_test.go, flai/internal/preview/accept.go, flai/internal/preview/accept_test.go, design/conventions/code-quality.md, design/workflows/README.md]
 after: [S-0808, S-0809]
 agent:
   harness: claude-code
@@ -22,9 +31,19 @@ agent:
   config:
     effort: high
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 4321
+  priced_by: harness
+  turns:
+    - day: 2026-11-28
+      work: 85
+  models:
+    - model: claude-opus-5-5
+      input: 492
+      output: 170593
+      cache_read: 37136358
+      cache_write: 1204361
+      cost: 18.157
   strategic:
     - kind: planner
       seconds: 19
@@ -37,15 +56,15 @@ usage:
           cache_write: 38906
           cost: 0.7453
     - kind: orchestrator
-      seconds: 49
+      seconds: 73
       estimated: true
       models:
         - model: claude-opus-5-5
-          input: 9
-          output: 99
-          cache_read: 716021
-          cache_write: 14847
-          cost: 0.2274
+          input: 21
+          output: 186
+          cache_read: 1094036
+          cache_write: 92667
+          cost: 0.3731
 cost_of_delay:
   value: 137.06
   by: planner-S-0813
@@ -68,16 +87,16 @@ finalized:
 
 ## Acceptance criteria
 
-- [ ] An ADR says how `queue` and `when` map onto `verify:` and `verify_at.batch`, and what of ADR-0174 and ADR-0233 it supersedes.
-- [ ] `flai check` advises a manifest that sets `queue` or `when` of the lines to put in the workflow file in their place.
-- [ ] A project that sets neither key and names suites in its file runs what the file says; one that still sets them runs what it ran before, until it removes them.
+- [x] An ADR says how `queue` and `when` map onto `verify:` and `verify_at.batch`, and what of ADR-0174 and ADR-0233 it supersedes.
+- [x] `flai check` advises a manifest that sets `queue` or `when` of the lines to put in the workflow file in their place.
+- [x] A project that sets neither key and names suites in its file runs what the file says; one that still sets them runs what it ran before, until it removes them.
 - [ ] This repository's manifest and file are migrated with no change to what any step runs.
 
 ## Tasks
 - T-3450 An ADR maps a tier's queue and when onto the workflow file's verify and verify_at.batch, and says what of ADR-0174 and ADR-0233 it supersedes
 - T-3452 The workflow package derives, from a manifest's queue and when, the verify and verify_at.batch lines that stand in their place
 - T-3455 flai check advises a manifest that sets queue or when of the workflow file's lines to write in their place
-- T-3459 While a project still sets queue or when, flai runs the workflow derived from them, and once its file names batch suites it runs the file and ignores the keys
+- T-3459 While a project's workflow file names no suites, flai honours queue and when as before, and once its file names suites it runs the file and ignores the keys
 - T-3461 flai upgrade writes the lines a project's queue and when stand for into the workflow file it adds to a project that has none
 - T-3464 This repository's manifest drops queue and when and its workflow file names the suites in their place, with no change to what any step runs
 - T-3467 The manifest design, the settings index, the user guide, the reference, and the close-out scripts say queue and when are retired and name the workflow lines in their place

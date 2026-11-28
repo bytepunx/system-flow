@@ -3,16 +3,37 @@ id: T-3452
 type: task
 nature: feature
 title: The workflow package derives, from a manifest's queue and when, the verify and verify_at.batch lines that stand in their place
-status: backlog
+status: done
 parent: S-0813
 owner: alex
 created: 2026-11-16T23:49:15Z
-updated: 2026-11-16T23:49:15Z
-transitions: []
+updated: 2026-11-28T01:49:03Z
+transitions:
+  - to: ready
+    at: 2026-11-28T01:35:35Z
+    by: agent-S-0813
+  - to: in-progress
+    at: 2026-11-28T01:37:11Z
+    by: agent-S-0813
+  - to: done
+    at: 2026-11-28T01:49:03Z
+    by: agent-S-0813
 stream: S-0813
 tags: [flai]
-touches: [flai/internal/workflow/migrate.go, flai/internal/workflow/migrate_test.go, flai/internal/workflow/workflow.go, flai/internal/workflow/workflow_test.go]
+touches: [flai/internal/workflow/migrate.go, flai/internal/workflow/migrate_test.go]
 after: [T-3450]
+usage:
+  source: log
+  seconds: 712
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 29
+      output: 10076
+      cache_read: 2193537
+      cache_write: 71138
+      cost: 1.0725
 ---
 # T-3452 The workflow package derives, from a manifest's queue and when, the verify and verify_at.batch lines that stand in their place
 

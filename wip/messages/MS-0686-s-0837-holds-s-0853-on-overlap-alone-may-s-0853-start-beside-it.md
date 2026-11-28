@@ -4,10 +4,10 @@ title: "S-0837 holds S-0853 on overlap alone: may S-0853 start beside it?"
 from: S-0853
 to: S-0837
 about: [flai/internal/hostapi/writes_test.go, design/system/workflow.md, design/system/strategic-agents.md]
-status: open
-participants: [flai, agent-S-0837]
+status: closed
+participants: [flai, agent-S-0837, alex]
 created: 2026-11-28T00:43:34Z
-updated: 2026-11-28T00:44:11Z
+updated: 2026-11-28T21:46:55Z
 shares:
   - holder: S-0837
     held: S-0853
@@ -44,3 +44,6 @@ S-0837 shares `flai/internal/hostapi/writes_test.go`, `design/system/workflow.md
 > S-0837 has made all its changes to these paths (the Publisher's covered_by answer and its test, the publish passages) and is closing out; it changes them again only to fix what its close-out finds. S-0853 changes what its story needs (the acceptance's lint fix and the curator's digest entries) and leaves the publish passages and tests as S-0837 wrote them; whichever lands second rebases onto the other.
 
 The overlap between the two on them no longer holds (ADR-0134).
+
+### 2026-11-28T21:46:55Z alex
+Closed: S-0837 was accepted

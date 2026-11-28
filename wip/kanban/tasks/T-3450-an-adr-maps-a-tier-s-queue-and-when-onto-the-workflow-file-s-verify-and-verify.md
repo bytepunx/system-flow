@@ -3,15 +3,36 @@ id: T-3450
 type: task
 nature: feature
 title: An ADR maps a tier's queue and when onto the workflow file's verify and verify_at.batch, and says what of ADR-0174 and ADR-0233 it supersedes
-status: backlog
+status: done
 parent: S-0813
 owner: alex
 created: 2026-11-16T23:49:05Z
-updated: 2026-11-16T23:49:05Z
-transitions: []
+updated: 2026-11-28T01:36:27Z
+transitions:
+  - to: ready
+    at: 2026-11-28T01:35:35Z
+    by: agent-S-0813
+  - to: in-progress
+    at: 2026-11-28T01:35:36Z
+    by: agent-S-0813
+  - to: done
+    at: 2026-11-28T01:36:27Z
+    by: agent-S-0813
 stream: S-0813
 tags: [flai]
-touches: [design/adrs/README.md, design/adrs/0174-while-the-merge-queue-can-batch-flai-verify-and-the-close-out-leave-the-test.md, design/adrs/0233-while-the-merge-queue-can-batch-the-close-out-runs-a-queue-tier-whose-when.md]
+touches: [design/adrs/README.md, design/adrs/0323-a-tier-s-queue-and-when-are-read-as-the-workflow-file-s-suites-a-suite-all-of.md]
+usage:
+  source: log
+  seconds: 51
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 15
+      output: 5110
+      cache_read: 1112384
+      cache_write: 36075
+      cost: 0.5439
 ---
 # T-3450 An ADR maps a tier's queue and when onto the workflow file's verify and verify_at.batch, and says what of ADR-0174 and ADR-0233 it supersedes
 

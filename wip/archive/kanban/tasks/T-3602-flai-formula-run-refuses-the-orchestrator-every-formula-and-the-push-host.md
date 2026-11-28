@@ -29,11 +29,11 @@ usage:
   priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 23
-      output: 6966
-      cache_read: 1802562
-      cache_write: 54768
-      cost: 0.8259
+      input: 20
+      output: 5604
+      cache_read: 1808363
+      cache_write: 43869
+      cost: 0.7368
 ---
 # T-3602 flai formula run refuses the orchestrator every formula, and the push host action still gates a served agent's pending publish
 

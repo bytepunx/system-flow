@@ -29,11 +29,11 @@ usage:
   priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 13
-      output: 3923
-      cache_read: 1014966
-      cache_write: 30838
-      cost: 0.465
+      input: 11
+      output: 3155
+      cache_read: 1018232
+      cache_write: 24701
+      cost: 0.4149
 ---
 # T-3605 The template no longer ships the publish formula or scripts/fetch.sh, and the formulas' and scripts' READMEs no longer list them
 

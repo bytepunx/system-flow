@@ -23,16 +23,16 @@ tags: [flai]
 touches: [flai/internal/hostapi/writes_host.go, flai/internal/hostapi/writes_test.go, flai/internal/hostapi/verify_suites.go, flai/internal/hostapi/verify_suites_test.go]
 usage:
   source: log
-  seconds: 1753
+  seconds: 1769
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 119
-      output: 626
-      cache_read: 6619083
-      cache_write: 313820
-      cost: 2.6681
+      input: 101
+      output: 39000
+      cache_read: 6969279
+      cache_write: 261362
+      cost: 3.6303
 ---
 # T-3478 verify.status gives the report's tiers by suite, the suites the story's next transitions need, and which of them have not passed at its head
 

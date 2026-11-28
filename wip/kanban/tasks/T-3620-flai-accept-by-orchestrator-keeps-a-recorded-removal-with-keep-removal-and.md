@@ -3,16 +3,37 @@ id: T-3620
 type: task
 nature: improvement
 title: flai accept --by orchestrator keeps a recorded removal with --keep-removal and --reason while keep_removals is on and the narrative's Decisions name the path
-status: backlog
+status: done
 parent: S-0852
 owner: alex
 created: 2026-11-27T23:57:42Z
-updated: 2026-11-27T23:57:42Z
-transitions: []
+updated: 2026-11-28T02:00:20Z
+transitions:
+  - to: ready
+    at: 2026-11-28T01:40:53Z
+    by: agent-S-0852
+  - to: in-progress
+    at: 2026-11-28T01:40:53Z
+    by: agent-S-0852
+  - to: done
+    at: 2026-11-28T02:00:20Z
+    by: agent-S-0852
 stream: S-0852
 tags: [flai]
-touches: [flai/cmd/accept.go, flai/cmd/accept_undone_test.go, flai/internal/preview/accept.go, flai/internal/preview/accept_test.go, docs/users/flai-reference.md]
+touches: [flai/cmd/accept.go, flai/cmd/accept_undone_test.go, docs/users/flai-reference.md, flai/internal/preview/orchestrator.go, flai/cmd/accept_keep_orchestrator_test.go]
 after: [T-3619]
+usage:
+  source: log
+  seconds: 1167
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 63
+      output: 21173
+      cache_read: 4506907
+      cache_write: 153734
+      cost: 2.2228
 ---
 # T-3620 flai accept --by orchestrator keeps a recorded removal with --keep-removal and --reason while keep_removals is on and the narrative's Decisions name the path
 

@@ -1,9 +1,9 @@
 ---
 kind: orchestrator
-accrued_cost: 2282.9003
-accrued_seconds: 1582603
-tasks_completed: 4151
-last_run: 2026-11-28T01:18:29Z
+accrued_cost: 2285.6302
+accrued_seconds: 1583008
+tasks_completed: 4166
+last_run: 2026-11-28T03:22:12Z
 ---
 
 # Orchestrator activity
@@ -29096,6 +29096,111 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: S-0835
 - Seconds: 41
 - Cost: 0.1857 USD, estimated
+
+### 2026-11-28T01:18:55Z
+
+- Summary: Published flai 1.113.2 -> 1.113.3 (tag flai/v1.113.3, pushed) with release_publish under threshold: count 1 at or over threshold 1, value 12.5 of 1000; bundled S-0835
+- Items: S-0835
+- Seconds: 26
+- Cost: 0.0660 USD, estimated
+
+### 2026-11-28T01:19:12Z
+
+- Summary: I accepted S-0835 and released it as flai 1.113.3.
+- Items: none
+- Seconds: 17
+- Cost: 0.2067 USD, estimated
+
+### 2026-11-28T01:19:38Z
+
+- Summary: release-due S-0835: did not publish. S-0835 was already released in flai 1.113.3 (commit 9596c1edc); release_evaluate under threshold is not met: 0 pending, value 0 of 1000 USD, count 0 of 1.
+- Items: S-0835
+- Seconds: 9
+- Cost: 0.0762 USD, estimated
+
+### 2026-11-28T01:19:55Z
+
+- Summary: I published nothing for S-0835 because it was already released in flai 1.113.3 (commit `9596c1edc`, "chore: publish flai 1.113.3").
+- Items: none
+- Seconds: 17
+- Cost: 0.1055 USD, estimated
+
+### 2026-11-28T01:20:41Z
+
+- Summary: TH-1325 needs nothing more: the operator confirmed option 1 (S-0811 stays as archived history), and agent-S-0837 ticked criterion 8 and resolved the thread. No action taken.
+- Items: S-0837
+- Seconds: 8
+- Cost: 0.0800 USD, estimated
+
+### 2026-11-28T01:20:59Z
+
+- Summary: I took no action on TH-1325 because the thread was already settled before this run reached it.
+- Items: none
+- Seconds: 18
+- Cost: 0.1383 USD, estimated
+
+### 2026-11-28T01:34:02Z
+
+- Summary: S-0837: close-out passed at 2137c844be4e, the verifier matched all 8 criteria, and the dry run had no blockers. flai accept refused because the main checkout's uncommitted D-0674 fails MD028 at line 30, which its lint fix cannot fix. Left S-0837 in review and opened TH-1335 asking the operator to fix D-0674. Did not run release_evaluate, since nothing was accepted.
+- Items: S-0837, TH-1335
+- Seconds: 62
+- Cost: 0.3057 USD, estimated
+
+### 2026-11-28T01:34:23Z
+
+- Summary: S-0837 was not accepted: `flai accept` refused it because of a lint error in a digest file the curator left uncommitted in the main checkout. Nothing is wrong with S-0837 itself, and it stays in review.
+- Items: none
+- Seconds: 21
+- Cost: 0.2133 USD, estimated
+
+### 2026-11-28T01:38:06Z
+
+- Summary: Recommended an answer on TH-1336, citing design/adrs/0312-a-tier-belongs-to-a-suite-and-the-workflow-file-names-the-suites-a-transition.md § Decision
+- Items: S-0813
+- Seconds: 24
+- Cost: 0.1457 USD, estimated
+
+### 2026-11-28T01:38:21Z
+
+- Summary: TH-1336 (S-0813): recommended accepting the scripts-only close-out remainder as within criterion 4, recorded in ADR-0323 and the Notes; escalated, not answered, as it is a scope call on the criterion (answer_threads autonomous; source ADR-0312 Decision)
+- Items: S-0813
+- Seconds: 15
+- Cost: 0.0000 USD
+
+### 2026-11-28T01:38:40Z
+
+- Summary: I posted a recommendation on TH-1336 and left the thread open for you. It needs your call because it is about the scope of a criterion.
+- Items: none
+- Seconds: 19
+- Cost: 0.2650 USD, estimated
+
+### 2026-11-28T02:04:28Z
+
+- Summary: S-0814 verified at 380e31b8 (close-out passed, all 4 criteria matched, dry run clean), but accept was refused by markdown lint in the curator's uncommitted D-0674:30 (MD028), the same cause as TH-1335; left in review and opened TH-1337 asking the operator to fix D-0674 or accept by hand. Value 71.32 USD/week.
+- Items: S-0814
+- Seconds: 72
+- Cost: 0.2928 USD, estimated
+
+### 2026-11-28T02:04:47Z
+
+- Summary: I could not accept S-0814: flai refused it over a lint error in a file the curator left uncommitted in the main checkout. S-0814 is still in review.
+- Items: none
+- Seconds: 19
+- Cost: 0.2811 USD, estimated
+
+### 2026-11-28T03:21:53Z
+
+- Summary: S-0852 verified at 7dfe96cf1c10: close-out passed, verifier matched both criteria, dry run listed no blockers. flai accept --by orchestrator refused it on MD028 at line 30 of the curator's uncommitted D-0674, as for S-0837 and S-0814. Left it in review and opened a thread asking the operator to fix D-0674 or accept by hand.
+- Items: S-0852
+- Seconds: 59
+- Cost: 0.3566 USD, estimated
+
+### 2026-11-28T03:22:12Z
+
+- Summary: S-0852 is ready to accept, but I couldn't accept it, so it stays in review. `flai accept` refused it on a lint error in a digest file the curator left uncommitted in the main checkout. S-0837 and S-0814 are stuck in review on the same error.
+- Items: none
+- Seconds: 19
+- Cost: 0.1970 USD, estimated
 
 ## Refusals
 

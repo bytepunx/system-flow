@@ -2,19 +2,40 @@
 id: T-3459
 type: task
 nature: feature
-title: While a project still sets queue or when, flai runs the workflow derived from them, and once its file names batch suites it runs the file and ignores the keys
-status: backlog
+title: While a project's workflow file names no suites, flai honours queue and when as before, and once its file names suites it runs the file and ignores the keys
+status: done
 parent: S-0813
 owner: alex
 created: 2026-11-16T23:49:42Z
-updated: 2026-11-16T23:49:42Z
-transitions: []
+updated: 2026-11-28T02:19:43Z
+transitions:
+  - to: ready
+    at: 2026-11-28T01:35:35Z
+    by: agent-S-0813
+  - to: in-progress
+    at: 2026-11-28T01:49:10Z
+    by: agent-S-0813
+  - to: done
+    at: 2026-11-28T02:19:43Z
+    by: agent-S-0813
 stream: S-0813
 tags: [flai]
-touches: [flai/internal/workflow/load.go, flai/internal/workflow/load_test.go, flai/internal/verify/manifest.go, flai/internal/verify/select.go, flai/internal/verify/select_test.go, flai/internal/verify/story.go, flai/internal/verify/story_test.go]
+touches: [flai/internal/verify/manifest.go, flai/internal/verify/select_test.go, flai/cmd/accept_suites_test.go, flai/internal/preview/accept.go, flai/internal/preview/accept_test.go]
 after: [T-3452]
+usage:
+  source: log
+  seconds: 1833
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 47
+      output: 16133
+      cache_read: 3511964
+      cache_write: 113896
+      cost: 1.7171
 ---
-# T-3459 While a project still sets queue or when, flai runs the workflow derived from them, and once its file names batch suites it runs the file and ignores the keys
+# T-3459 While a project's workflow file names no suites, flai honours queue and when as before, and once its file names suites it runs the file and ignores the keys
 
 ## Work
 

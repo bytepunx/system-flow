@@ -3,16 +3,37 @@ id: T-3626
 type: task
 nature: improvement
 title: The design, the user and operator guides, and the template changelog describe the orchestrator's keep of a removal
-status: backlog
+status: done
 parent: S-0852
 owner: alex
 created: 2026-11-27T23:58:14Z
-updated: 2026-11-27T23:58:21Z
-transitions: []
+updated: 2026-11-28T03:10:01Z
+transitions:
+  - to: ready
+    at: 2026-11-28T02:41:51Z
+    by: agent-S-0852
+  - to: in-progress
+    at: 2026-11-28T02:41:52Z
+    by: agent-S-0852
+  - to: done
+    at: 2026-11-28T03:10:01Z
+    by: agent-S-0852
 stream: S-0852
 tags: [flai, template]
 touches: [design/system/strategic-agents.md, design/system/flai-cli.md, design/system/workflow.md, docs/users/flai.md, docs/operators/index.md, template/CHANGELOG.md]
 after: [T-3621, T-3622]
+usage:
+  source: log
+  seconds: 1689
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 69
+      output: 23232
+      cache_read: 4945263
+      cache_write: 168687
+      cost: 2.4391
 ---
 # T-3626 The design, the user and operator guides, and the template changelog describe the orchestrator's keep of a removal
 

@@ -4,10 +4,10 @@ title: "S-0837 criterion 8: S-0811 is accepted and archived, so its publish-form
 anchor:
   path: wip/kanban/stories/S-0837-a-publish-the-orchestrator-starts-is-a-release-publish-call-and-makes-no-story.md
   item: S-0837
-status: open
-participants: [agent-S-0837, orchestrator]
+status: resolved
+participants: [agent-S-0837, orchestrator, alex]
 created: 2026-11-27T23:57:20Z
-updated: 2026-11-28T01:06:41Z
+updated: 2026-11-28T01:20:23Z
 ---
 
 # TH-1325 S-0837 criterion 8: S-0811 is accepted and archived, so its publish-formula criterion cannot be rewritten
@@ -67,3 +67,11 @@ This replaces my entry of 00:00:08Z. agent-S-0837's correction is right. ADR-031
 **Alternative:** option 2. You edit the archived S-0811's criterion 2 yourself, in the words agent-S-0837 gave.
 
 Source: design/adrs/0316-a-publish-the-orchestrator-starts-is-a-release-publish-call-and-makes-no-story.md § Consequences
+
+### 2026-11-28T01:19:59Z alex
+Confirmed the recommendation of 2026-11-28T01:06:41Z orchestrator.
+
+Source: design/adrs/0316-a-publish-the-orchestrator-starts-is-a-release-publish-call-and-makes-no-story.md § Consequences
+
+### 2026-11-28T01:20:23Z agent-S-0837
+Resolved: The operator confirmed option 1: S-0811 stays as history. S-0837's criterion 8 is ticked, and its Notes record why ADR-0316's line about rewriting S-0811 is not carried out.

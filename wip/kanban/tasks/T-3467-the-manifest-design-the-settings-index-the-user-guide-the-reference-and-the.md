@@ -3,16 +3,37 @@ id: T-3467
 type: task
 nature: feature
 title: The manifest design, the settings index, the user guide, the reference, and the close-out scripts say queue and when are retired and name the workflow lines in their place
-status: backlog
+status: done
 parent: S-0813
 owner: alex
 created: 2026-11-16T23:50:22Z
-updated: 2026-11-16T23:50:22Z
-transitions: []
+updated: 2026-11-28T02:33:42Z
+transitions:
+  - to: ready
+    at: 2026-11-28T01:35:36Z
+    by: agent-S-0813
+  - to: in-progress
+    at: 2026-11-28T02:22:46Z
+    by: agent-S-0813
+  - to: done
+    at: 2026-11-28T02:33:42Z
+    by: agent-S-0813
 stream: S-0813
 tags: [flai, template]
-touches: [design/system/project-manifest.md, design/system/workflow.md, design/system/flai-cli.md, docs/operators/settings.md, docs/users/flai.md, docs/users/flai-reference.md, scripts/close-out.sh, template/root/scripts/close-out.sh, template/CHANGELOG.md]
+touches: [design/system/project-manifest.md, design/system/workflow.md, design/system/flai-cli.md, docs/operators/settings.md, docs/users/flai.md, scripts/close-out.sh, template/root/scripts/close-out.sh, template/CHANGELOG.md, flai/internal/verify/select_test.go]
 after: [T-3455, T-3459, T-3461]
+usage:
+  source: log
+  seconds: 656
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 85
+      output: 29320
+      cache_read: 6382627
+      cache_write: 206994
+      cost: 3.1206
 ---
 # T-3467 The manifest design, the settings index, the user guide, the reference, and the close-out scripts say queue and when are retired and name the workflow lines in their place
 

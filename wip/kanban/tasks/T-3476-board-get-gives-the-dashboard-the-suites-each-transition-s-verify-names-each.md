@@ -23,16 +23,16 @@ tags: [flai]
 touches: [flai/internal/workitem/boardview.go, flai/internal/workitem/boardview_test.go, flai/internal/hostapi/hostapi.go, flai/internal/hostapi/hostapi_test.go, flaiover/src/lib/lanes.ts, flaiover/src/lib/lanes.fixture.ts]
 usage:
   source: log
-  seconds: 1754
+  seconds: 1755
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 99
-      output: 460
-      cache_read: 5425614
-      cache_write: 428523
-      cost: 2.2529
+      input: 84
+      output: 32231
+      cache_read: 5759608
+      cache_write: 215997
+      cost: 3.0002
 ---
 # T-3476 board.get gives the dashboard the suites each transition's verify names, each state's runs, and verify_at's batch, publish, and ci
 

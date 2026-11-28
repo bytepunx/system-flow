@@ -3,16 +3,37 @@ id: T-3619
 type: task
 nature: improvement
 title: The manifest reads orchestration.permissions.keep_removals, off by default and needing accept_reviews, and the settings index lists it
-status: backlog
+status: done
 parent: S-0852
 owner: alex
 created: 2026-11-27T23:57:31Z
-updated: 2026-11-27T23:57:31Z
-transitions: []
+updated: 2026-11-28T01:40:45Z
+transitions:
+  - to: ready
+    at: 2026-11-28T01:22:57Z
+    by: agent-S-0852
+  - to: in-progress
+    at: 2026-11-28T01:22:57Z
+    by: agent-S-0852
+  - to: done
+    at: 2026-11-28T01:40:45Z
+    by: agent-S-0852
 stream: S-0852
 tags: [flai]
-touches: [flai/internal/manifest/manifest_roles.go, flai/internal/manifest/settings.go, flai/internal/manifest/manifest_test.go, docs/operators/settings.md, design/system/project-manifest.md]
+touches: [flai/internal/manifest/manifest_roles.go, flai/internal/manifest/settings.go, flai/internal/manifest/manifest_test.go, docs/operators/settings.md, design/system/project-manifest.md, docs/users/flai-reference.md]
 after: [T-3618]
+usage:
+  source: log
+  seconds: 1068
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 39
+      output: 13002
+      cache_read: 2767665
+      cache_write: 94407
+      cost: 1.365
 ---
 # T-3619 The manifest reads orchestration.permissions.keep_removals, off by default and needing accept_reviews, and the settings index lists it
 

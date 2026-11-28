@@ -3,10 +3,10 @@ id: S-0837
 type: story
 nature: improvement
 title: A publish the orchestrator starts is a release_publish call and makes no story, and the baseline publish formula is retired
-status: in-progress
+status: done
 owner: alex
 created: 2026-11-17T08:21:17Z
-updated: 2026-11-28T01:06:42Z
+updated: 2026-11-28T21:46:54Z
 transitions:
   - to: ready
     at: 2026-11-18T09:20:04Z
@@ -14,8 +14,15 @@ transitions:
   - to: in-progress
     at: 2026-11-27T23:55:10Z
     by: agent-S-0837
+  - to: review
+    at: 2026-11-28T01:32:25Z
+    by: agent-S-0837
+  - to: done
+    at: 2026-11-28T21:46:54Z
+    by: alex
 blocked:
   - from: 2026-11-28T01:06:42Z
+    until: 2026-11-28T01:19:59Z
     reason: awaiting the operator on TH-1325
 tags: [flai, template]
 topics: [release, orchestration, upgrade]
@@ -27,7 +34,7 @@ agent:
     effort: high
 usage:
   source: log
-  seconds: 4241
+  seconds: 4990
   priced_by: harness
   turns:
     - day: 2026-11-27
@@ -35,14 +42,15 @@ usage:
       work: 26
     - day: 2026-11-28
       ceremony: 1
-      work: 64
+      hand_edits: 1
+      work: 89
   models:
     - model: claude-opus-5-5
-      input: 574
-      output: 173572
-      cache_read: 44911557
-      cache_write: 1364559
-      cost: 20.5766
+      input: 630
+      output: 178143
+      cache_read: 57489115
+      cache_write: 1394640
+      cost: 23.4244
   strategic:
     - kind: planner
       seconds: 119
@@ -55,21 +63,21 @@ usage:
           cache_write: 27783
           cost: 0.7023
     - kind: orchestrator
-      seconds: 176
+      seconds: 246
       estimated: true
       models:
         - model: claude-opus-5-5
-          input: 52
-          output: 518
-          cache_read: 2165595
-          cache_write: 288818
-          cost: 0.773
+          input: 78
+          output: 746
+          cache_read: 3089666
+          cache_write: 428734
+          cost: 1.113
         - model: claude-sonnet-5-5
-          input: 1
-          output: 7
-          cache_read: 7641
-          cache_write: 5121
-          cost: 0.0103
+          input: 5
+          output: 36
+          cache_read: 21721
+          cache_write: 46908
+          cost: 0.056
 cost_of_delay:
   inputs:
     penalty_per_week: 30
@@ -103,7 +111,7 @@ finalized:
 - [x] The template and this repository no longer hold `design/workflows/formulas/publish.md`; `flai upgrade` removes a project's unchanged copy and reports, without removing, one with project additions; `scripts/fetch.sh` goes with it where nothing else uses it.
 - [x] The orchestrator's role file, in the baseline, the template, and this repository, tells it to publish with `release_publish` only, and the harness definition is generated again from it.
 - [x] The conventions (`work-management.md`, `strategic-agents.md`), the design (`strategic-agents.md`, `flai-cli.md`, `project-manifest.md`), the user and operator guides, and the formulas' README no longer describe a publish as a story, in the template's copies too.
-- [ ] S-0811's criterion that names the publish formula is rewritten to speak of `release_publish`, by a thread to the operator or the orchestrator if this story's agent may not edit it.
+- [x] S-0811's criterion that names the publish formula is rewritten to speak of `release_publish`, by a thread to the operator or the orchestrator if this story's agent may not edit it.
 
 ## Tasks
 - T-3600 Accept ADR-0316 as superseding ADR-0240 and ADR-0273, and ask on S-0811 for its publish formula criterion to name release_publish
@@ -119,6 +127,7 @@ finalized:
 
 - The stopgap until this lands, if the operator wants it sooner: remove `design/workflows/formulas/publish.md` from this repository's main checkout. The orchestrator's role file already says to call `release_publish` where `flai formula list` shows no `publish`, and `release_publish` already works with no formula. Check first that `flai check` and `flai upgrade` do not put the file back or report it missing.
 - The archived publish stories stay as they are.
+- Criterion 8 is met by keeping S-0811 as history, on the operator's answer on TH-1325 (2026-11-28). S-0811 is archived, and the archive is not edited. So ADR-0316's Consequences line saying that S-0811's criterion "is rewritten to speak of `release_publish`" is not carried out. ADR-0316 was already accepted, so that line can no longer change. What S-0811's criterion 2 described is now `release_publish`'s: it refuses on exit 5, naming the suite and tier, as `design/system/strategic-agents.md` § Publishing a release says.
 
 ### Planning
 

@@ -23,16 +23,16 @@ tags: [flai]
 touches: [flai/internal/hostapi/resolve_status.go, flai/internal/hostapi/resolve_status_test.go]
 usage:
   source: log
-  seconds: 1753
+  seconds: 1763
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 65
-      output: 344
-      cache_read: 3250429
-      cache_write: 235277
-      cost: 1.3415
+      input: 52
+      output: 20021
+      cache_read: 3577746
+      cache_write: 134173
+      cost: 1.8636
 ---
 # T-3480 resolve.status gives the dashboard a job a state's runs started, with its state, its current step, its skipped cluster steps and why, and how it ended
 

@@ -3,16 +3,37 @@ id: T-3621
 type: task
 nature: improvement
 title: The MCP tool accept takes keep_removals, each a path and a reason, and passes them to flai accept --by orchestrator on the host
-status: backlog
+status: done
 parent: S-0852
 owner: alex
 created: 2026-11-27T23:57:52Z
-updated: 2026-11-27T23:57:52Z
-transitions: []
+updated: 2026-11-28T02:17:13Z
+transitions:
+  - to: ready
+    at: 2026-11-28T02:00:28Z
+    by: agent-S-0852
+  - to: in-progress
+    at: 2026-11-28T02:00:28Z
+    by: agent-S-0852
+  - to: done
+    at: 2026-11-28T02:17:13Z
+    by: agent-S-0852
 stream: S-0852
 tags: [flai]
-touches: [flai/internal/mcpserver/accept.go, flai/internal/mcpserver/accept_test.go, flai/internal/guard/guard_rules.go, flai/internal/guard/orchestrate_test.go]
+touches: [flai/internal/mcpserver/accept.go, flai/internal/mcpserver/accept_test.go, flai/internal/guard/guard_rules.go, flai/internal/hostapi/writes_items.go, flai/internal/hostapi/writes_outcome.go, flai/internal/hostapi/accept_keep_test.go]
 after: [T-3620]
+usage:
+  source: log
+  seconds: 1005
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 47
+      output: 15904
+      cache_read: 3385453
+      cache_write: 115480
+      cost: 1.6697
 ---
 # T-3621 The MCP tool accept takes keep_removals, each a path and a reason, and passes them to flai accept --by orchestrator on the host
 

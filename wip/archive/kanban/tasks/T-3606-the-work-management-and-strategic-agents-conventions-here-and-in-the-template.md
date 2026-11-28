@@ -29,11 +29,11 @@ usage:
   priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 12
-      output: 3547
-      cache_read: 917903
-      cache_write: 27889
-      cost: 0.4205
+      input: 10
+      output: 2853
+      cache_read: 920857
+      cache_write: 22339
+      cost: 0.3752
 ---
 # T-3606 The work-management and strategic-agents conventions, here and in the template, describe a publish as a release_publish call, and the template's changelog records the change
 

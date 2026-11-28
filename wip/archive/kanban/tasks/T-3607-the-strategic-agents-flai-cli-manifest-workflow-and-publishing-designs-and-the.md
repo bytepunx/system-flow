@@ -29,11 +29,11 @@ usage:
   priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 89
-      output: 26789
-      cache_read: 6931663
-      cache_write: 210606
-      cost: 3.1758
+      input: 76
+      output: 21548
+      cache_read: 6953968
+      cache_write: 168698
+      cost: 2.8334
 ---
 # T-3607 The strategic agents, flai CLI, manifest, workflow, and publishing designs, and the user, operator, and contributor guides, describe a publish as a release_publish call
 

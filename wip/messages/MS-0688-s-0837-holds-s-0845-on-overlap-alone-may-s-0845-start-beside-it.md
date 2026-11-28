@@ -4,10 +4,10 @@ title: "S-0837 holds S-0845 on overlap alone: may S-0845 start beside it?"
 from: S-0845
 to: S-0837
 about: [design/system/strategic-agents.md, design/system/workflow.md, design/workflows/roles/orchestrator.md, template/root/design/workflows/roles/orchestrator.md, design/conventions/strategic-agents.md, template/root/design/conventions/strategic-agents.md]
-status: open
-participants: [flai, agent-S-0837]
+status: closed
+participants: [flai, agent-S-0837, alex]
 created: 2026-11-28T00:43:34Z
-updated: 2026-11-28T00:44:15Z
+updated: 2026-11-28T21:46:55Z
 shares:
   - holder: S-0837
     held: S-0845
@@ -44,3 +44,6 @@ S-0837 shares `design/system/strategic-agents.md`, `design/system/workflow.md`, 
 > S-0837 has made all its changes to these paths (the orchestrator's publish with release_publish, and no formula) and is closing out. S-0845 changes how a review story whose close-out fails after main moved is sent back, and leaves the publish passages as S-0837 wrote them; whichever lands second rebases onto the other, keeping the role-file copies byte-equal.
 
 The overlap between the two on them no longer holds (ADR-0134).
+
+### 2026-11-28T21:46:55Z alex
+Closed: S-0837 was accepted

@@ -3,16 +3,37 @@ id: T-3461
 type: task
 nature: feature
 title: flai upgrade writes the lines a project's queue and when stand for into the workflow file it adds to a project that has none
-status: backlog
+status: done
 parent: S-0813
 owner: alex
 created: 2026-11-16T23:49:49Z
-updated: 2026-11-16T23:49:49Z
-transitions: []
+updated: 2026-11-28T02:20:02Z
+transitions:
+  - to: ready
+    at: 2026-11-28T01:35:35Z
+    by: agent-S-0813
+  - to: in-progress
+    at: 2026-11-28T01:49:10Z
+    by: agent-S-0813
+  - to: done
+    at: 2026-11-28T02:20:02Z
+    by: agent-S-0813
 stream: S-0813
 tags: [flai, template]
 touches: [flai/internal/upgrade/upgrade.go, flai/internal/upgrade/upgrade_test.go]
 after: [T-3452]
+usage:
+  source: log
+  seconds: 1852
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 51
+      output: 17641
+      cache_read: 3840334
+      cache_write: 124545
+      cost: 1.8776
 ---
 # T-3461 flai upgrade writes the lines a project's queue and when stand for into the workflow file it adds to a project that has none
 

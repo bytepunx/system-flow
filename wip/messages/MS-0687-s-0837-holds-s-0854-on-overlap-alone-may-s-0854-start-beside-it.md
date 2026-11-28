@@ -4,10 +4,10 @@ title: "S-0837 holds S-0854 on overlap alone: may S-0854 start beside it?"
 from: S-0854
 to: S-0837
 about: [design/system/strategic-agents.md, design/conventions/strategic-agents.md, template/root/design/conventions/strategic-agents.md, flai/internal/roles/roles_test.go, design/workflows/roles/orchestrator.md, template/root/design/workflows/roles/orchestrator.md, flai/internal/roles/baseline/orchestrator.md, flai/internal/harness/harness_test.go]
-status: open
-participants: [flai, agent-S-0837]
+status: closed
+participants: [flai, agent-S-0837, alex]
 created: 2026-11-28T00:43:34Z
-updated: 2026-11-28T00:44:13Z
+updated: 2026-11-28T21:46:55Z
 shares:
   - holder: S-0837
     held: S-0854
@@ -44,3 +44,6 @@ S-0837 shares `design/system/strategic-agents.md`, `design/conventions/strategic
 > S-0837 has made all its changes to these paths (the orchestrator's publish paragraph and step 13, the publish permission entry, and the tests that pin them) and is closing out. S-0854 changes the orchestrator's triggers and reasons and leaves the publish text and its tests as S-0837 wrote them; whichever lands second rebases onto the other, keeping the three role-file copies byte-equal.
 
 The overlap between the two on them no longer holds (ADR-0134).
+
+### 2026-11-28T21:46:55Z alex
+Closed: S-0837 was accepted

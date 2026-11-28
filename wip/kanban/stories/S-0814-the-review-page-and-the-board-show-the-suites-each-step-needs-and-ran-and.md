@@ -3,11 +3,11 @@ id: S-0814
 type: story
 nature: feature
 title: The review page and the board show the suites each step needs and ran, and follow a state's job in the activity stream
-status: in-progress
+status: review
 parent: E-0034
 owner: alex
 created: 2026-11-16T23:42:10Z
-updated: 2026-11-28T01:13:13Z
+updated: 2026-11-28T02:02:41Z
 transitions:
   - to: ready
     at: 2026-11-27T23:54:13Z
@@ -15,9 +15,12 @@ transitions:
   - to: in-progress
     at: 2026-11-28T00:42:08Z
     by: agent-S-0814
+  - to: review
+    at: 2026-11-28T02:02:41Z
+    by: agent-S-0814
 tags: [flaiover]
 topics: [verify, workflow]
-touches: [flai/internal/workitem/boardview.go, flai/internal/workitem/boardview_test.go, flai/internal/hostapi/hostapi.go, flai/internal/hostapi/hostapi_test.go, flai/internal/hostapi/writes_host.go, flai/internal/hostapi/writes_test.go, flai/internal/hostapi/verify_suites.go, flai/internal/hostapi/verify_suites_test.go, flai/internal/hostapi/resolve_status.go, flai/internal/hostapi/resolve_status_test.go, flaiover/src/lib/review.ts, flaiover/src/lib/review.test.ts, flaiover/src/lib/components/Review.svelte, flaiover/src/lib/components/Review.svelte.test.ts, flaiover/src/lib/components/VerifySuites.svelte, flaiover/src/lib/components/VerifySuites.svelte.test.ts, design/components/flaiover/src/lib/components/VerifySuites.examples.json, flaiover/src/lib/components/LogFeed.svelte, flaiover/src/lib/components/LogFeed.svelte.test.ts, design/components/flaiover/src/lib/components/LogFeed.examples.json, "flaiover/src/routes/api/items/[id]/resolve/+server.ts", "flaiover/src/routes/api/items/[id]/resolve/resolve.test.ts", flaiover/src/routes/board/+page.svelte, flaiover/src/routes/board/board.svelte.test.ts, flaiover/src/lib/server/board.ts, flaiover/src/lib/lanes.ts, flaiover/src/lib/lanes.test.ts, design/system/flaiover-dashboard.md, docs/users/flaiover.md, flaiover/src/lib/lanes.fixture.ts]
+touches: [flai/internal/workitem/boardview.go, flai/internal/workitem/boardview_test.go, flai/internal/hostapi/hostapi.go, flai/internal/hostapi/hostapi_test.go, flai/internal/hostapi/writes_host.go, flai/internal/hostapi/writes_test.go, flai/internal/hostapi/verify_suites.go, flai/internal/hostapi/verify_suites_test.go, flai/internal/hostapi/resolve_status.go, flai/internal/hostapi/resolve_status_test.go, flaiover/src/lib/review.ts, flaiover/src/lib/review.test.ts, flaiover/src/lib/components/Review.svelte, flaiover/src/lib/components/Review.svelte.test.ts, flaiover/src/lib/components/VerifySuites.svelte, flaiover/src/lib/components/VerifySuites.svelte.test.ts, design/components/flaiover/src/lib/components/VerifySuites.examples.json, flaiover/src/lib/components/LogFeed.svelte, flaiover/src/lib/components/LogFeed.svelte.test.ts, design/components/flaiover/src/lib/components/LogFeed.examples.json, "flaiover/src/routes/api/items/[id]/resolve/+server.ts", "flaiover/src/routes/api/items/[id]/resolve/resolve.test.ts", flaiover/src/routes/board/+page.svelte, flaiover/src/routes/board/board.svelte.test.ts, flaiover/src/lib/lanes.ts, flaiover/src/lib/lanes.test.ts, design/system/flaiover-dashboard.md, docs/users/flaiover.md, flaiover/src/lib/lanes.fixture.ts, design/issues/I-0421-the-review-page-reads-a-state-s-runs-job-only-when-it-loads-so-a-job-that.md, design/issues/summary.md]
 after: [S-0810, S-0807, S-0753]
 agent:
   harness: claude-code
@@ -26,20 +29,19 @@ agent:
     effort: high
 usage:
   source: log
-  seconds: 1868
-  estimated: true
-  priced_by: estimate
+  seconds: 4849
+  priced_by: harness
   turns:
     - day: 2026-11-28
-      ceremony: 2
-      work: 32
+      ceremony: 4
+      work: 58
   models:
     - model: claude-opus-5-5
-      input: 304
-      output: 1633
-      cache_read: 17583809
-      cache_write: 1211538
-      cost: 7.2333
+      input: 754
+      output: 290644
+      cache_read: 51937312
+      cache_write: 1947756
+      cost: 27.0541
   strategic:
     - kind: planner
       seconds: 81
@@ -52,15 +54,21 @@ usage:
           cache_write: 132280
           cost: 2.3635
     - kind: orchestrator
-      seconds: 21
+      seconds: 93
       estimated: true
       models:
         - model: claude-opus-5-5
-          input: 6
-          output: 66
-          cache_read: 318646
-          cache_write: 52546
-          cost: 0.1138
+          input: 22
+          output: 196
+          cache_read: 1012894
+          cache_write: 158827
+          cost: 0.3697
+        - model: claude-sonnet-5-5
+          input: 4
+          output: 48
+          cache_read: 14183
+          cache_write: 30896
+          cost: 0.0369
 cost_of_delay:
   value: 71.32
   by: planner-S-0814
@@ -83,10 +91,10 @@ finalized:
 
 ## Acceptance criteria
 
-- [ ] The verification section groups the report's tiers by suite and says which suites the story's next transitions need and which have not passed at its head.
-- [ ] A job a state's `runs:` started is followed in the collapsible activity stream S-0804 adds, with its current step, its skipped cluster steps and why, and how it ended.
-- [ ] The host API gives the dashboard the suites of each transition, state, and point, and the board's column for a state with `runs:` says what it runs.
-- [ ] The component examples and the dashboard design are in step.
+- [x] The verification section groups the report's tiers by suite and says which suites the story's next transitions need and which have not passed at its head.
+- [x] A job a state's `runs:` started is followed in the collapsible activity stream S-0804 adds, with its current step, its skipped cluster steps and why, and how it ended.
+- [x] The host API gives the dashboard the suites of each transition, state, and point, and the board's column for a state with `runs:` says what it runs.
+- [x] The component examples and the dashboard design are in step.
 
 ## Tasks
 - T-3476 board.get gives the dashboard the suites each transition's verify names, each state's runs, and verify_at's batch, publish, and ci

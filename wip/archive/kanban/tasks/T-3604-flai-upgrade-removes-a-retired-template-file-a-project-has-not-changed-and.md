@@ -29,11 +29,11 @@ usage:
   priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 31
-      output: 9289
-      cache_read: 2403517
-      cache_write: 73027
-      cost: 1.1012
+      input: 26
+      output: 7472
+      cache_read: 2411252
+      cache_write: 58495
+      cost: 0.9825
 ---
 # T-3604 flai upgrade removes a retired template file a project has not changed, and reports without removing one with project additions
 

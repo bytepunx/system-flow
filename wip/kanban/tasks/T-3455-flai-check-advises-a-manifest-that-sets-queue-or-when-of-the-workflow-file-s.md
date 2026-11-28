@@ -3,16 +3,37 @@ id: T-3455
 type: task
 nature: feature
 title: flai check advises a manifest that sets queue or when of the workflow file's lines to write in their place
-status: backlog
+status: done
 parent: S-0813
 owner: alex
 created: 2026-11-16T23:49:30Z
-updated: 2026-11-16T23:49:30Z
-transitions: []
+updated: 2026-11-28T02:19:55Z
+transitions:
+  - to: ready
+    at: 2026-11-28T01:35:35Z
+    by: agent-S-0813
+  - to: in-progress
+    at: 2026-11-28T01:49:10Z
+    by: agent-S-0813
+  - to: done
+    at: 2026-11-28T02:19:55Z
+    by: agent-S-0813
 stream: S-0813
 tags: [flai]
 touches: [flai/internal/check/check_layout.go, flai/internal/check/tests_test.go]
 after: [T-3452]
+usage:
+  source: log
+  seconds: 1845
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 58
+      output: 20205
+      cache_read: 4398489
+      cache_write: 142646
+      cost: 2.1505
 ---
 # T-3455 flai check advises a manifest that sets queue or when of the workflow file's lines to write in their place
 
