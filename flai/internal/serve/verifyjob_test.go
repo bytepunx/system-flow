@@ -549,6 +549,75 @@ func TestAJobIsStoppedWithServeAndLeftForTheNextStart(t *testing.T) {
 	}
 }
 
+// stoppable is how many jobs the pass may stop because their story left
+// review.
+func (lab *verifyLab) stoppable() int {
+	lab.pass.mu.Lock()
+	defer lab.pass.mu.Unlock()
+	return len(lab.pass.stops)
+}
+
+// ADR-0325 §1: a close-out job whose story leaves review is not stopped: its
+// story's agent asked for it and waits for its verdict, which it gets.
+func TestACloseOutJobWhoseStoryLeftReviewIsNotStopped(t *testing.T) {
+	t.Parallel()
+	lab := newVerifyLab(t, true)
+	lab.toReview()
+	lab.start()
+	if a := lab.ask(closeout.Request{}); !a.Started {
+		t.Fatalf("the job did not start: %+v", a)
+	}
+	lab.moveStory(workitem.InProgress)
+	if n := lab.stoppable(); n != 0 {
+		t.Errorf("a close-out job is stoppable for its story leaving review: %d", n)
+	}
+	lab.pass.stopLeft()
+	lab.release()
+	if e := lab.awaitVerified(1); e.To != closeout.VerdictPassed {
+		t.Errorf("the verified event: %+v", e)
+	}
+	job, _, err := closeout.ReadJob(lab.repo.CacheDir(), lab.story)
+	if err != nil || job.Verdict != closeout.VerdictPassed || job.Outcome != "" || job.StoppedAt != "" {
+		t.Errorf("the close-out job: %+v %v", job, err)
+	}
+}
+
+// ADR-0325 §3: a rebase and resolve job running when flai serve stops is
+// stopped with it and left running in its state, not ended stopped, for the
+// next flai serve to end interrupted.
+func TestARebaseAndResolveStoppedWithServeIsLeftToBeEndedInterrupted(t *testing.T) {
+	t.Parallel()
+	lab, fake, _ := newResolveLab(t)
+	began := make(chan struct{})
+	lab.pass.run = holdUntilStopped(fake, closeOutArgv(lab.story), began)
+	lab.start()
+	if a := lab.askResolve(); !a.Started {
+		t.Fatalf("the job did not start: %+v", a)
+	}
+	lab.await(began, "the close-out began")
+	if n := lab.stoppable(); n != 1 {
+		t.Errorf("the running rebase and resolve job is not stoppable: %d", n)
+	}
+	lab.stop()
+	lab.wg.Wait()
+	job, ok, err := closeout.ReadJob(lab.repo.CacheDir(), lab.story)
+	if err != nil || !ok || !job.Running() || job.Outcome != "" {
+		t.Fatalf("the stopped job's state: %+v %v %v", job, ok, err)
+	}
+	if n := len(lab.verified()); n != 0 {
+		t.Errorf("no verified event for a job flai serve stopped: %d", n)
+	}
+	if n := lab.stoppable(); n != 0 {
+		t.Errorf("a job that ended is still stoppable: %d", n)
+	}
+	if !lab.pass.sweep(lab.pass.dir()) {
+		t.Fatal("the next flai serve's sweep is not done")
+	}
+	if job, _, err := closeout.ReadJob(lab.repo.CacheDir(), lab.story); err != nil || job.Verdict != closeout.VerdictInterrupted {
+		t.Errorf("the job the next flai serve ended: %+v %v", job, err)
+	}
+}
+
 // I-0280 (S-0671): a fresh request at a commit the record passed ran the
 // worktree's script, which answered from the record and ran nothing, since
 // the job dropped fresh and all for it. The job now asks the script for them

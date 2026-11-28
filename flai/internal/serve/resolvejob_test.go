@@ -1,6 +1,7 @@
 package serve
 
 import (
+	"context"
 	"fmt"
 	"io"
 	"os"
@@ -24,11 +25,15 @@ import (
 // worktree's head from its HEAD file, the main checkout's branch, main, a
 // rebase waiting while the worktree's rebase-merge folder is there, the
 // paths in conflict, and git rebase --abort, which removes that folder. It
-// records each command.
+// records each command. onHead, when not nil, is called with n before the
+// n-th git rev-parse HEAD is answered: the job reads its head before its
+// body, n 1, and after it, n 2.
 type resolveGit struct {
 	mu        sync.Mutex
 	conflicts []string
 	ran       []string
+	heads     int
+	onHead    func(n int)
 }
 
 func (g *resolveGit) Run(dir, name string, args ...string) (string, error) {
@@ -36,10 +41,17 @@ func (g *resolveGit) Run(dir, name string, args ...string) (string, error) {
 	g.mu.Lock()
 	g.ran = append(g.ran, cmd)
 	conflicts := slices.Clone(g.conflicts)
+	if name == "git" && cmd == "rev-parse HEAD" {
+		g.heads++
+	}
+	heads, onHead := g.heads, g.onHead
 	g.mu.Unlock()
 	switch {
 	case name != "git":
 	case cmd == "rev-parse HEAD":
+		if onHead != nil {
+			onHead(heads)
+		}
 		data, err := os.ReadFile(filepath.Join(dir, "HEAD"))
 		return string(data), err
 	case cmd == "rev-parse --abbrev-ref HEAD":
@@ -182,6 +194,49 @@ func (lab *verifyLab) logged() string {
 
 // syncArgv is this flai's flai stream sync of story.
 func syncArgv(story string) string { return hostFlai + " stream sync " + story }
+
+// holdUntilStopped is a closeOutRunner that runs every command as fake does,
+// then holds the one whose argv is held: it closes began and waits for ctx to
+// end, answering -1, as a process group stopped does.
+func holdUntilStopped(fake *fakeCloseOut, held string, began chan<- struct{}) closeOutRunner {
+	return func(ctx context.Context, dir string, env []string, out io.Writer, argv []string) (int, error) {
+		code, err := fake.run(ctx, dir, env, out, argv)
+		if strings.Join(argv, " ") != held {
+			return code, err
+		}
+		close(began)
+		<-ctx.Done()
+		return -1, nil
+	}
+}
+
+// closeOutArgv is the close-out a rebase and resolve of story runs.
+func closeOutArgv(story string) string {
+	return "sh " + closeOutScript + " " + story + " -m " + resolveMessage(story)
+}
+
+// await waits for began to be closed.
+func (lab *verifyLab) await(began <-chan struct{}, what string) {
+	lab.t.Helper()
+	select {
+	case <-began:
+	case <-time.After(30 * time.Second):
+		lab.t.Fatalf("never happened: %s", what)
+	}
+}
+
+// takeBack moves the lab's story to in-progress at at, as alex taking it
+// back from review.
+func (lab *verifyLab) takeBack(at time.Time) {
+	lab.t.Helper()
+	st, err := lab.repo.Get(lab.story)
+	if err == nil {
+		_, err = lab.repo.Transition(st, workitem.InProgress, "alex", "alex takes it back", at)
+	}
+	if err != nil {
+		lab.t.Fatal(err)
+	}
+}
 
 // S-0804 criteria 1, 2, 5, 6: a rebase and resolve of a story in review
 // starts a job, even when the verify record holds a pass, which rebases with
@@ -360,21 +415,22 @@ func TestARebaseAndResolveWhoseCloseOutStopsSendsTheStoryBackNamingTheStep(t *te
 // S-0804, I-0396: a story that left review while its job ran is not sent
 // back; the job's outcome is left review, and its reason names the state,
 // who moved it there, and when.
+//
+// The move is made once the job's body ended and before settle reads the
+// story, which no look of the pass can stop (ADR-0325 §4).
 func TestARebaseAndResolveLeavesAStoryNoLongerInReviewAsItIs(t *testing.T) {
 	t.Parallel()
-	lab, fake, _ := newResolveLab(t)
+	lab, fake, git := newResolveLab(t)
 	fake.answer = func(argv []string, _ io.Writer) int {
 		if strings.Join(argv, " ") == syncArgv(lab.story) {
 			return 0
 		}
-		st, err := lab.repo.Get(lab.story)
-		if err == nil {
-			_, err = lab.repo.Transition(st, workitem.InProgress, "alex", "alex takes it back", time.Now())
-		}
-		if err != nil {
-			return 2
-		}
 		return 1
+	}
+	git.onHead = func(n int) {
+		if n == 2 {
+			lab.takeBack(time.Now())
+		}
 	}
 	lab.start()
 	lab.askResolve()
@@ -391,28 +447,25 @@ func TestARebaseAndResolveLeavesAStoryNoLongerInReviewAsItIs(t *testing.T) {
 	}
 }
 
-// I-0396: a story moved out of review while its job's close-out ran, which
-// then passed, is recorded as having left review, not as staying there, with
-// the state, who moved it there and when, and the move that takes it back to
-// review. Before, a passing close-out recorded stayed in review without
-// reading the story again.
+// I-0396, ADR-0325 §4: a story moved out of review once its job's close-out
+// passed, and before settle reads it, is recorded as having left review, not
+// as staying there, with the state, who moved it there and when, and the move
+// that takes it back to review. Before, a passing close-out recorded stayed
+// in review without reading the story again.
 func TestAPassingRebaseAndResolveOfAStoryThatLeftReviewRecordsItLeft(t *testing.T) {
 	t.Parallel()
-	lab, fake, _ := newResolveLab(t)
+	lab, fake, git := newResolveLab(t)
 	at := time.Date(2026, 11, 28, 9, 30, 0, 0, time.UTC)
 	fake.answer = func(argv []string, _ io.Writer) int {
 		if strings.Join(argv, " ") == syncArgv(lab.story) {
 			_ = os.WriteFile(filepath.Join(lab.worktree, "HEAD"), []byte("head-r\n"), 0o644)
-			return 0
-		}
-		st, err := lab.repo.Get(lab.story)
-		if err == nil {
-			_, err = lab.repo.Transition(st, workitem.InProgress, "alex", "alex takes it back", at)
-		}
-		if err != nil {
-			return 2
 		}
 		return 0
+	}
+	git.onHead = func(n int) {
+		if n == 2 {
+			lab.takeBack(at)
+		}
 	}
 	lab.start()
 	lab.askResolve()
@@ -433,6 +486,116 @@ func TestAPassingRebaseAndResolveOfAStoryThatLeftReviewRecordsItLeft(t *testing.
 	}
 	if entries := lab.resolveJournal(); len(entries) != 2 || !strings.HasSuffix(entries[1].Detail, "; "+closeout.OutcomeLeft) {
 		t.Errorf("the resolve job's journal: %+v", entries)
+	}
+}
+
+// I-0396, ADR-0325 §1 and §3: a story moved out of review while its job's
+// close-out runs stops the job at the pass's next look, which stops the
+// close-out: the job ends stopped at the close-out with the outcome left
+// review and a reason naming the state, who moved the story and when; it
+// sends nothing back, and its end is journaled and announced stopped. Before,
+// the job ran on beside the story's agent, 33 minutes in I-0396.
+func TestAMoveOutOfReviewStopsARebaseAndResolveDuringItsCloseOut(t *testing.T) {
+	t.Parallel()
+	lab, fake, _ := newResolveLab(t)
+	fake.answer = func(argv []string, _ io.Writer) int {
+		if strings.Join(argv, " ") == syncArgv(lab.story) {
+			_ = os.WriteFile(filepath.Join(lab.worktree, "HEAD"), []byte("head-r\n"), 0o644)
+		}
+		return 0
+	}
+	began := make(chan struct{})
+	lab.pass.run = holdUntilStopped(fake, closeOutArgv(lab.story), began)
+	at := time.Date(2026, 11, 28, 9, 30, 0, 0, time.UTC)
+	lab.start()
+	a := lab.askResolve()
+	lab.await(began, "the close-out began")
+	lab.takeBack(at)
+	job := lab.endedJob()
+	if job.ID != a.Job || job.Verdict != closeout.VerdictStopped || job.StoppedAt != closeout.StepCloseOut || job.Outcome != closeout.OutcomeLeft ||
+		job.Thread != "" || job.Commit != "head-r" {
+		t.Errorf("the ended job: %+v", job)
+	}
+	for _, s := range []string{lab.story + " is in in-progress, moved there by alex at 2026-11-28T09:30:00Z, no longer in review",
+		"flai serve stopped rebase and resolve job " + job.ID + " during its close-out"} {
+		if !strings.Contains(job.Reason, s) {
+			t.Errorf("the job's reason lacks %q: %s", s, job.Reason)
+		}
+	}
+	if status, by := lab.status(); status != workitem.InProgress || by != "alex" {
+		t.Errorf("the story is %s, last moved by %s; want it as alex left it", status, by)
+	}
+	if th := lab.threadsOn(); len(th) != 0 {
+		t.Errorf("nothing sent back, yet threads: %+v", th)
+	}
+	if e := lab.verified(); len(e) != 1 || e[0].To != closeout.VerdictStopped || e[0].Fields[inbox.FieldStoppedAt] != closeout.StepCloseOut || e[0].Fields[inbox.FieldJob] != job.ID {
+		t.Errorf("the verified events: %+v", e)
+	}
+	if entries := lab.resolveJournal(); len(entries) != 2 || entries[1].Verdict != closeout.VerdictStopped || !strings.HasSuffix(entries[1].Detail, "; "+closeout.OutcomeLeft) {
+		t.Errorf("the resolve job's journal: %+v", entries)
+	}
+	if log := lab.logged(); !strings.Contains(log, " step ended stopped close-out\n") {
+		t.Errorf("the job's log does not end the close-out stopped:\n%s", log)
+	}
+}
+
+// ADR-0325 §2: a story moved out of review while its job's sync rebases
+// stops the job at the rebase: a rebase the sync started is aborted, so the
+// branch is as it was, and one the job found waiting before its sync is left
+// as it found it, which the reason says; no close-out runs and nothing is
+// sent back.
+func TestAMoveOutOfReviewStopsARebaseAndResolveDuringItsRebase(t *testing.T) {
+	t.Parallel()
+	for _, c := range []struct {
+		name  string
+		found bool
+	}{{"a rebase the sync started", false}, {"a rebase found waiting", true}} {
+		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
+			lab, fake, git := newResolveLab(t)
+			waiting := filepath.Join(lab.worktree, "rebase-merge")
+			if c.found {
+				if err := os.MkdirAll(waiting, 0o755); err != nil {
+					t.Fatal(err)
+				}
+			}
+			fake.answer = func(argv []string, _ io.Writer) int {
+				if strings.Join(argv, " ") == syncArgv(lab.story) {
+					_ = os.MkdirAll(waiting, 0o755)
+				}
+				return 0
+			}
+			began := make(chan struct{})
+			lab.pass.run = holdUntilStopped(fake, syncArgv(lab.story), began)
+			lab.start()
+			lab.askResolve()
+			lab.await(began, "the sync began")
+			lab.takeBack(time.Now())
+			job := lab.endedJob()
+			if job.Verdict != closeout.VerdictStopped || job.StoppedAt != closeout.StepRebase || job.Outcome != closeout.OutcomeLeft ||
+				job.Thread != "" || len(job.Conflicts) != 0 || !strings.Contains(job.Reason, "during its rebase") {
+				t.Errorf("the ended job: %+v", job)
+			}
+			if got := argvs(fake.ran()); len(got) != 1 {
+				t.Errorf("the close-out ran after the stop: %q", got)
+			}
+			_, err := os.Stat(waiting)
+			switch {
+			case c.found && (git.aborted() || err != nil || !strings.Contains(job.Reason, "the rebase still waits in the worktree")):
+				t.Errorf("the rebase found waiting was not left as it was: aborted %v, %v, %s", git.aborted(), err, job.Reason)
+			case !c.found && (!git.aborted() || err == nil):
+				t.Errorf("the rebase the sync started still waits: aborted %v, %v", git.aborted(), err)
+			}
+			if status, by := lab.status(); status != workitem.InProgress || by != "alex" {
+				t.Errorf("the story is %s, last moved by %s; want it as alex left it", status, by)
+			}
+			if th := lab.threadsOn(); len(th) != 0 {
+				t.Errorf("nothing sent back, yet threads: %+v", th)
+			}
+			if !strings.Contains(lab.logged(), " step ended stopped rebase\n") {
+				t.Errorf("the job's log does not end the rebase stopped:\n%s", lab.logged())
+			}
+		})
 	}
 }
 

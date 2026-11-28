@@ -155,11 +155,25 @@ type verifyPass struct {
 	// forgetState delete from it.
 	running map[string]string // story → id of its job that runs
 	states  map[string]string // story → the state its state job that runs is for
+	// stops holds the stop of each rebase and resolve job whose body runs,
+	// which stopLeft calls when its story left review (ADR-0325).
+	stops map[string]jobStop // story → its rebase and resolve job's stop
 }
+
+// jobStop is the stop of the rebase and resolve job id: it ends the job's
+// context with its cause.
+type jobStop struct {
+	id   string
+	stop context.CancelCauseFunc
+}
+
+// errLeftReview is the cause of a rebase and resolve job's context that the
+// verify pass ended because the job's story left review (ADR-0325).
+var errLeftReview = errors.New("the story left review")
 
 func newVerifyPass(o Options, e Entry, wg *sync.WaitGroup, drain *jobDrain) *verifyPass {
 	return &verifyPass{o: o, e: e, wg: wg, drain: drain, every: verifyEvery, limit: verifyJobLimit, run: runCloseOut, exe: os.Executable, stateEvery: stateEvery,
-		running: map[string]string{}, states: map[string]string{}, recorded: recordedFor(o, e), keepAt: verify.KeepAt}
+		running: map[string]string{}, states: map[string]string{}, stops: map[string]jobStop{}, recorded: recordedFor(o, e), keepAt: verify.KeepAt}
 }
 
 // recordedFor asks the verify record of project e as flai verify would at
@@ -209,8 +223,9 @@ func (p *verifyPass) start(ctx context.Context) {
 func (p *verifyPass) dir() string { return closeout.Dir(filepath.Join(p.e.Root, ".flai-cache")) }
 
 // look ends, at its first, the jobs an earlier flai serve left running,
-// asking again for those it may, which this look takes (sweep), starts,
-// every stateEvery once they are, the state jobs of the stories that
+// asking again for those it may, which this look takes (sweep), stops each
+// rebase and resolve job whose story left review (stopLeft), starts, every
+// stateEvery once they are, the state jobs of the stories that
 // entered a state whose runs name something (lookStates), puts back the
 // requests held while no upgrade waits on the drain, then takes each request
 // waiting and answers it; a request another look took first is left to it.
@@ -219,6 +234,7 @@ func (p *verifyPass) look(ctx context.Context) {
 	if !p.swept {
 		p.swept = p.sweep(dir)
 	}
+	p.stopLeft()
 	if now := p.o.Now(); p.swept && now.Sub(p.statesAt) >= p.stateEvery {
 		p.statesAt = now
 		p.lookStates(ctx)
@@ -248,6 +264,65 @@ func (p *verifyPass) look(ctx context.Context) {
 		if err := closeout.WriteAnswer(dir, a); err != nil {
 			p.o.Logger.Warn("close-out answer not written", "component", "serve", "root", p.e.Root, "story", story, "err", err.Error())
 		}
+	}
+}
+
+// stopLeft reads the state of the story of each rebase and resolve job whose
+// body runs and stops the job of each story no longer in review, with
+// errLeftReview as the cause, which stops its process group (ADR-0325 §1). A
+// story that cannot be read is not stopped.
+func (p *verifyPass) stopLeft() {
+	p.mu.Lock()
+	ids := make(map[string]string, len(p.stops))
+	for story, s := range p.stops {
+		ids[story] = s.id
+	}
+	p.mu.Unlock()
+	if len(ids) == 0 {
+		return
+	}
+	repo, err := workitem.Open(p.e.Root)
+	if err != nil {
+		p.o.Logger.Warn("rebase and resolve jobs' stories not read", "component", "serve", "root", p.e.Root, "err", err.Error())
+		return
+	}
+	for story, id := range ids {
+		it, err := repo.Get(story)
+		if err != nil {
+			p.o.Logger.Warn("rebase and resolve's story not read", "component", "serve", "root", p.e.Root, "story", story, "job_id", id, "err", err.Error())
+			continue
+		}
+		if it.Status == workitem.Review {
+			continue
+		}
+		p.mu.Lock()
+		s, ok := p.stops[story]
+		stopped := ok && s.id == id
+		if stopped {
+			s.stop(errLeftReview)
+			delete(p.stops, story)
+		}
+		p.mu.Unlock()
+		if stopped {
+			p.o.Logger.Info("rebase and resolve job stopped, its story left review", "component", "serve", "root", p.e.Root, "story", story, "job_id", id, "status", it.Status)
+		}
+	}
+}
+
+// stoppable marks the body of story's rebase and resolve job id as running,
+// for stopLeft to stop with stop.
+func (p *verifyPass) stoppable(story, id string, stop context.CancelCauseFunc) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	p.stops[story] = jobStop{id: id, stop: stop}
+}
+
+// unstoppable unmarks the body of story's job id, unless stopLeft took it.
+func (p *verifyPass) unstoppable(story, id string) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if s, ok := p.stops[story]; ok && s.id == id {
+		delete(p.stops, story)
 	}
 }
 
@@ -495,6 +570,9 @@ func (p *verifyPass) command(worktree string, req closeout.Request) ([]string, [
 // story's verify report, newest when the job's own run wrote it. When ctx
 // ends first, the process group is stopped and the job left running in its
 // state, for the next flai serve to end interrupted, and nothing is settled.
+// The body of a rebase and resolve job is stoppable while it runs: stopLeft
+// ends its context with errLeftReview, and the job ends as any job ends,
+// settle telling it stopped (ADR-0325).
 func (p *verifyPass) runJob(ctx context.Context, dir, worktree string, job closeout.Job, body jobBody, settle func(*workitem.Repo, *closeout.Job, verify.Report, bool)) {
 	before := p.head(worktree)
 	// the head it runs at, so that a reader can tell a running job at a new
@@ -503,8 +581,13 @@ func (p *verifyPass) runJob(ctx context.Context, dir, worktree string, job close
 	if err := closeout.WriteJob(dir, job); err != nil {
 		p.o.Logger.Warn("close-out job's head not written", "component", "serve", "root", p.e.Root, "story", job.Story, "job_id", job.ID, "err", err.Error())
 	}
-	jctx, cancel := context.WithTimeout(ctx, p.limit)
+	tctx, cancel := context.WithTimeout(ctx, p.limit)
 	defer cancel()
+	jctx, stop := context.WithCancelCause(tctx)
+	defer stop(nil)
+	if job.Kind == closeout.KindResolve {
+		p.stoppable(job.Story, job.ID, stop)
+	}
 	code := -1
 	var runErr error
 	logPath := closeout.File(dir, job.Story, closeout.LogSuffix)
@@ -514,6 +597,7 @@ func (p *verifyPass) runJob(ctx context.Context, dir, worktree string, job close
 		code, runErr = body(jctx, out)
 		_ = out.Close()
 	}
+	p.unstoppable(job.Story, job.ID)
 	if ctx.Err() != nil {
 		p.forget(job.Story)
 		p.o.Logger.Info("close-out job stopped with flai serve", "component", "serve", "root", p.e.Root, "story", job.Story, "job_id", job.ID)

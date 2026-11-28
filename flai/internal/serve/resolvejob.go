@@ -2,6 +2,7 @@ package serve
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -24,7 +25,9 @@ import (
 // Only a rebase that stops on conflicts, which the job aborts, or a step that
 // fails sends the story back to in-progress, with the send back's thread by
 // flai (package sendback) naming the paths, or the step, its findings, and
-// the log, which flai serve starts the story's agent on (ADR-0248).
+// the log, which flai serve starts the story's agent on (ADR-0248). A move of
+// the story out of review stops the job, which then sends nothing back
+// (ADR-0325).
 
 // resolveFindings is how many of the stopped step's findings the send back's
 // thread lists; it counts the rest.
@@ -84,6 +87,10 @@ type resolveJob struct {
 
 	// rebased is whether the sync rebased the branch cleanly.
 	rebased bool
+	// leftAt is the step the job was at, closeout.StepRebase or StepCloseOut,
+	// when the verify pass stopped it because its story left review; "" when
+	// it did not.
+	leftAt string
 }
 
 // newResolveJob is the rebase and resolve of story in worktree, which by
@@ -95,12 +102,17 @@ func newResolveJob(p *verifyPass, story, worktree, by string, container bool, cl
 // run is the job's body: the rebase, then, when it is clean, the close-out,
 // each between the progress lines that say it started and how it ended. It
 // answers the sync's exit code when the rebase did not end clean, else the
-// close-out's.
+// close-out's. A step during which the verify pass stopped the job because
+// its story left review ends stopped, and no step follows it.
 func (r *resolveJob) run(ctx context.Context, out io.Writer) (int, error) {
 	line := func(s string) { fmt.Fprintln(out, s) }
 	now := r.p.o.Now
 	line(closeout.StartedLine(closeout.SourceResolve, r.story, closeout.LineStep, closeout.StepRebase, now()))
 	code, err := r.rebase(ctx, out)
+	if r.left(ctx, closeout.StepRebase) {
+		line(closeout.EndedLine(closeout.SourceResolve, r.story, closeout.LineStep, closeout.VerdictStopped, closeout.StepRebase, now()))
+		return code, err
+	}
 	if err != nil || code != 0 {
 		line(closeout.EndedLine(closeout.SourceResolve, r.story, closeout.LineStep, "failed", closeout.StepRebase, now()))
 		return code, err
@@ -110,18 +122,34 @@ func (r *resolveJob) run(ctx context.Context, out io.Writer) (int, error) {
 	line(closeout.StartedLine(closeout.SourceResolve, r.story, closeout.LineStep, closeout.StepCloseOut, now()))
 	code, err = r.closeOut(ctx, out)
 	outcome := "passed"
-	if err != nil || code != 0 {
+	switch {
+	case r.left(ctx, closeout.StepCloseOut):
+		outcome = closeout.VerdictStopped
+	case err != nil || code != 0:
 		outcome = "failed"
 	}
 	line(closeout.EndedLine(closeout.SourceResolve, r.story, closeout.LineStep, outcome, closeout.StepCloseOut, now()))
 	return code, err
 }
 
+// left reports whether the verify pass ended ctx because the story left
+// review, recording step as the step the job was at when it did.
+func (r *resolveJob) left(ctx context.Context, step string) bool {
+	if !errors.Is(context.Cause(ctx), errLeftReview) {
+		return false
+	}
+	r.leftAt = step
+	return true
+}
+
 // rebase runs this flai's flai stream sync of the story in its worktree, its
 // output to out, and answers its exit code. When the sync stops with a
 // rebase waiting, it reads the paths in conflict and aborts the rebase, but
-// one it found waiting before the sync, which it leaves as it was. When ctx
-// ends during the sync, it leaves the worktree as the sync left it.
+// one it found waiting before the sync, which it leaves as it was. When the
+// verify pass ends ctx during the sync because the story left review, it
+// aborts the rebase the sync left waiting in the same way, reading no paths
+// in conflict (ADR-0325 §2); when ctx ends otherwise, as with flai serve, it
+// leaves the worktree as the sync left it.
 func (r *branchRebase) rebase(ctx context.Context, out io.Writer) (int, error) {
 	p, root, git := r.p, r.p.e.Root, gitOf(r.p.o)
 	flai, err := p.exe()
@@ -137,7 +165,8 @@ func (r *branchRebase) rebase(ctx context.Context, out io.Writer) (int, error) {
 	}
 	found := storygit.RebaseInProgress(git, r.worktree)
 	code, err := p.run(ctx, r.worktree, env, out, []string{flai, "stream", "sync", r.story})
-	if err != nil || code == 0 || ctx.Err() != nil || !storygit.RebaseInProgress(git, r.worktree) {
+	left := errors.Is(context.Cause(ctx), errLeftReview)
+	if err != nil || code == 0 || (ctx.Err() != nil && !left) || !storygit.RebaseInProgress(git, r.worktree) {
 		return code, err
 	}
 	if r.container {
@@ -147,7 +176,9 @@ func (r *branchRebase) rebase(ctx context.Context, out io.Writer) (int, error) {
 			return code, nil
 		}
 	}
-	r.conflicts = storygit.Conflicts(git, r.worktree)
+	if !left {
+		r.conflicts = storygit.Conflicts(git, r.worktree)
+	}
 	branch := storygit.Branch(r.story)
 	if found {
 		r.waits = fmt.Sprintf("a rebase of %s was already in progress in %s, which flai left as it found it", branch, r.worktree)
@@ -163,13 +194,18 @@ func (r *branchRebase) rebase(ctx context.Context, out io.Writer) (int, error) {
 	return code, nil
 }
 
-// settle sets how job ended once runJob gave it its verdict: a rebase that
-// did not end clean is stopped at closeout.StepRebase; a passing close-out
-// leaves the story in review, or records that it left review; anything else
-// sends it back, naming the paths in conflict, or the step, its findings in
-// rep, the story's verify report, when newest, the job's own, and the job's
-// log.
+// settle sets how job ended once runJob gave it its verdict: a job the
+// verify pass stopped because its story left review is stopped at the step
+// it was at, sending nothing back (stopped); a rebase that did not end clean
+// is stopped at closeout.StepRebase; a passing close-out leaves the story in
+// review, or records that it left review; anything else sends it back,
+// naming the paths in conflict, or the step, its findings in rep, the
+// story's verify report, when newest, the job's own, and the job's log.
 func (r *resolveJob) settle(repo *workitem.Repo, job *closeout.Job, rep verify.Report, newest bool) {
+	if r.leftAt != "" {
+		r.stopped(repo, job)
+		return
+	}
 	branch, base := storygit.Branch(r.story), r.base()
 	job.Conflicts = r.conflicts
 	if !r.rebased {
@@ -230,6 +266,32 @@ func (r *resolveJob) stay(repo *workitem.Repo, job *closeout.Job, passed string)
 	}
 	job.Outcome = closeout.OutcomeStayed
 	job.Reason = fmt.Sprintf("%s, so %s stays in review, ready to accept", passed, r.story)
+}
+
+// stopped records in job, which the verify pass stopped at the step it was
+// at because its story left review, that it stopped there with the outcome
+// left review, and why: the story's state, read again, who moved it there
+// and when, and a rebase that still waits in the worktree (ADR-0325 §3).
+// Nothing is sent back. A story that cannot be read, or whose project could
+// not be opened, repo nil, is said to have left review.
+func (r *resolveJob) stopped(repo *workitem.Repo, job *closeout.Job) {
+	job.Verdict, job.StoppedAt, job.Outcome = closeout.VerdictStopped, r.leftAt, closeout.OutcomeLeft
+	where := r.story + " left review"
+	if repo != nil {
+		it, err := repo.Get(r.story)
+		switch {
+		case err != nil:
+			r.p.o.Logger.Warn("rebase and resolve's story not read", "component", "serve", "root", r.p.e.Root, "story", r.story, "job_id", job.ID, "err", err.Error())
+		case it.Status == workitem.Review:
+			where = leftReview(r.story, it) + ", back in review after it left it"
+		default:
+			where = leftReview(r.story, it) + ", no longer in review"
+		}
+	}
+	job.Reason = fmt.Sprintf("%s, so flai serve stopped rebase and resolve job %s during its %s and left the story as it is", where, job.ID, r.leftAt)
+	if r.leftAt == closeout.StepRebase && r.waits != "" {
+		job.Reason += "; the rebase still waits in the worktree: " + r.waits
+	}
 }
 
 // leftReview says where story, it, is now that it left review: "S-nnnn is in
