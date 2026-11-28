@@ -79,6 +79,10 @@ const (
 	// OutcomeSentBack is one that sent the story back to in-progress, or a
 	// state job that sent it back by its state's send-back transition.
 	OutcomeSentBack = "sent back"
+	// OutcomeLeft is a resolve job whose story left review while it ran:
+	// flai left the story in the state it was moved to, and the job's Reason
+	// names that state, who moved it there, and when.
+	OutcomeLeft = "left review"
 	// OutcomeStayedInState is a state job none of whose steps failed: the
 	// story stays in the state, for the transition out of it.
 	OutcomeStayedInState = "stayed in its state"
@@ -220,8 +224,8 @@ type Job struct {
 	StoppedAt  string    `json:"stopped_at,omitempty"`
 	Commit     string    `json:"commit,omitempty"`
 	DurationMS int64     `json:"duration_ms,omitempty"`
-	// Outcome is how a resolve job ended, OutcomeStayed or OutcomeSentBack,
-	// or a state job, OutcomeStayedInState, OutcomeSentBack, or
+	// Outcome is how a resolve job ended, OutcomeStayed, OutcomeSentBack, or
+	// OutcomeLeft, or a state job, OutcomeStayedInState, OutcomeSentBack, or
 	// OutcomeNotSentBack; "" for a close-out, for a job while it runs, and
 	// for one interrupted.
 	Outcome string `json:"outcome,omitempty"`

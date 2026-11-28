@@ -357,8 +357,9 @@ func TestARebaseAndResolveWhoseCloseOutStopsSendsTheStoryBackNamingTheStep(t *te
 	}
 }
 
-// S-0804: a story that left review while its job ran is not sent back, and
-// the job's reason says so.
+// S-0804, I-0396: a story that left review while its job ran is not sent
+// back; the job's outcome is left review, and its reason names the state,
+// who moved it there, and when.
 func TestARebaseAndResolveLeavesAStoryNoLongerInReviewAsItIs(t *testing.T) {
 	t.Parallel()
 	lab, fake, _ := newResolveLab(t)
@@ -378,7 +379,8 @@ func TestARebaseAndResolveLeavesAStoryNoLongerInReviewAsItIs(t *testing.T) {
 	lab.start()
 	lab.askResolve()
 	job := lab.endedJob()
-	if job.Outcome != "" || job.Thread != "" || !strings.Contains(job.Reason, "no longer in review, so flai left it as it is") {
+	if job.Outcome != closeout.OutcomeLeft || job.Thread != "" || !strings.Contains(job.Reason, "no longer in review, so flai left it as it is") ||
+		!strings.Contains(job.Reason, lab.story+" is in in-progress, moved there by alex at ") {
 		t.Errorf("the ended job: %+v", job)
 	}
 	if status, by := lab.status(); status != workitem.InProgress || by != "alex" {
@@ -386,6 +388,51 @@ func TestARebaseAndResolveLeavesAStoryNoLongerInReviewAsItIs(t *testing.T) {
 	}
 	if th := lab.threadsOn(); len(th) != 0 {
 		t.Errorf("nothing sent back, yet threads: %+v", th)
+	}
+}
+
+// I-0396: a story moved out of review while its job's close-out ran, which
+// then passed, is recorded as having left review, not as staying there, with
+// the state, who moved it there and when, and the move that takes it back to
+// review. Before, a passing close-out recorded stayed in review without
+// reading the story again.
+func TestAPassingRebaseAndResolveOfAStoryThatLeftReviewRecordsItLeft(t *testing.T) {
+	t.Parallel()
+	lab, fake, _ := newResolveLab(t)
+	at := time.Date(2026, 11, 28, 9, 30, 0, 0, time.UTC)
+	fake.answer = func(argv []string, _ io.Writer) int {
+		if strings.Join(argv, " ") == syncArgv(lab.story) {
+			_ = os.WriteFile(filepath.Join(lab.worktree, "HEAD"), []byte("head-r\n"), 0o644)
+			return 0
+		}
+		st, err := lab.repo.Get(lab.story)
+		if err == nil {
+			_, err = lab.repo.Transition(st, workitem.InProgress, "alex", "alex takes it back", at)
+		}
+		if err != nil {
+			return 2
+		}
+		return 0
+	}
+	lab.start()
+	lab.askResolve()
+	job := lab.endedJob()
+	if job.Verdict != closeout.VerdictPassed || job.Outcome != closeout.OutcomeLeft || job.Thread != "" || strings.Contains(job.Reason, "stays in review") {
+		t.Errorf("the ended job: %+v", job)
+	}
+	for _, s := range []string{lab.story + " is in in-progress, moved there by alex at 2026-11-28T09:30:00Z", "passed at head-r", "flai move " + lab.story + " review"} {
+		if !strings.Contains(job.Reason, s) {
+			t.Errorf("the job's reason lacks %q: %s", s, job.Reason)
+		}
+	}
+	if status, by := lab.status(); status != workitem.InProgress || by != "alex" {
+		t.Errorf("the story is %s, last moved by %s; want it as alex left it", status, by)
+	}
+	if th := lab.threadsOn(); len(th) != 0 {
+		t.Errorf("nothing sent back, yet threads: %+v", th)
+	}
+	if entries := lab.resolveJournal(); len(entries) != 2 || !strings.HasSuffix(entries[1].Detail, "; "+closeout.OutcomeLeft) {
+		t.Errorf("the resolve job's journal: %+v", entries)
 	}
 }
 

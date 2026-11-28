@@ -457,6 +457,19 @@ func TestRunningAndStatusReadAResolveJobsProgressFromItsLog(t *testing.T) {
 		t.Errorf("the status as JSON names a tier running or conflicts it had none of:\n%s", data)
 	}
 
+	// a job whose story left review while it ran: Status reads its outcome
+	job.ExitCode, job.Verdict, job.StoppedAt, job.Thread = new(int), VerdictPassed, "", ""
+	job.Outcome, job.Reason = OutcomeLeft, "S-0001 is in in-progress, moved there by alex at 2026-11-16T03:15:00Z"
+	if err := WriteJob(dir, job); err != nil {
+		t.Fatal(err)
+	}
+	if st, ok, err := Status(cache, "S-0001"); err != nil || !ok || st.Running() || st.Outcome != OutcomeLeft || st.Reason != job.Reason {
+		t.Errorf("the status of a job whose story left review: %+v %v %v", st, ok, err)
+	}
+	if data, err := json.Marshal(job); err != nil || !strings.Contains(string(data), `"outcome":"left review"`) {
+		t.Errorf("the job as JSON: %s %v", data, err)
+	}
+
 	// a rebase that stopped on conflicts: the job names them
 	job.StoppedAt, job.Conflicts, job.Thread = StepRebase, []string{"flai/x.go", "docs/y.md"}, "TH-0043"
 	if err := WriteJob(dir, job); err != nil {

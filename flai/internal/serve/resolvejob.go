@@ -165,9 +165,10 @@ func (r *branchRebase) rebase(ctx context.Context, out io.Writer) (int, error) {
 
 // settle sets how job ended once runJob gave it its verdict: a rebase that
 // did not end clean is stopped at closeout.StepRebase; a passing close-out
-// leaves the story in review; anything else sends it back, naming the paths
-// in conflict, or the step, its findings in rep, the story's verify report,
-// when newest, the job's own, and the job's log.
+// leaves the story in review, or records that it left review; anything else
+// sends it back, naming the paths in conflict, or the step, its findings in
+// rep, the story's verify report, when newest, the job's own, and the job's
+// log.
 func (r *resolveJob) settle(repo *workitem.Repo, job *closeout.Job, rep verify.Report, newest bool) {
 	branch, base := storygit.Branch(r.story), r.base()
 	job.Conflicts = r.conflicts
@@ -175,8 +176,7 @@ func (r *resolveJob) settle(repo *workitem.Repo, job *closeout.Job, rep verify.R
 		job.Verdict, job.StoppedAt = closeout.VerdictStopped, closeout.StepRebase
 	}
 	if job.Verdict == closeout.VerdictPassed {
-		job.Outcome = closeout.OutcomeStayed
-		job.Reason = fmt.Sprintf("the rebase of %s onto %s was clean and its close-out passed at %s, so %s stays in review, ready to accept", branch, base, short(job.Commit), r.story)
+		r.stay(repo, job, fmt.Sprintf("the rebase of %s onto %s was clean and its close-out passed at %s", branch, base, short(job.Commit)))
 		return
 	}
 	log := closeout.File(r.p.dir(), r.story, closeout.LogSuffix)
@@ -211,12 +211,44 @@ func (r *resolveJob) settle(repo *workitem.Repo, job *closeout.Job, rep verify.R
 	r.sendBack(repo, job, reason, title, text)
 }
 
+// stay records in job, whose close-out passed, as passed words it, that the
+// story, read again, stays in review, or, when it is no longer in review,
+// that it left review: its state, who moved it there and when, and the move
+// that takes it back to review. A story that cannot be read, or whose project
+// could not be opened, repo nil, is recorded as staying in review.
+func (r *resolveJob) stay(repo *workitem.Repo, job *closeout.Job, passed string) {
+	if repo != nil {
+		it, err := repo.Get(r.story)
+		if err != nil {
+			r.p.o.Logger.Warn("rebase and resolve's story not read", "component", "serve", "root", r.p.e.Root, "story", r.story, "job_id", job.ID, "err", err.Error())
+		}
+		if err == nil && it.Status != workitem.Review {
+			job.Outcome = closeout.OutcomeLeft
+			job.Reason = fmt.Sprintf("%s, no longer in review, so flai left it as it is: %s; flai move %s review moves it back to review, ready to accept", leftReview(r.story, it), passed, r.story)
+			return
+		}
+	}
+	job.Outcome = closeout.OutcomeStayed
+	job.Reason = fmt.Sprintf("%s, so %s stays in review, ready to accept", passed, r.story)
+}
+
+// leftReview says where story, it, is now that it left review: "S-nnnn is in
+// <state>, moved there by <by> at <time>", from its last transition.
+func leftReview(story string, it *workitem.Item) string {
+	s := fmt.Sprintf("%s is in %s", story, it.Status)
+	if n := len(it.Transitions); n > 0 {
+		last := it.Transitions[n-1]
+		s += fmt.Sprintf(", moved there by %s at %s", last.By, last.At)
+	}
+	return s
+}
+
 // sendBack moves the story, read again, back to the state the workflow's
 // send back takes it to, as storygit.SentBackAuthor with reason, and opens
 // the send back's thread titled title and saying text, or writes on the one
 // still open, recording both in job. A story no longer in review is left as
-// it is, and job's reason says so; so is one in a project that could not be
-// opened, repo nil.
+// it is, its outcome closeout.OutcomeLeft, and job's reason says where it is;
+// so is one in a project that could not be opened, repo nil, with no outcome.
 func (r *resolveJob) sendBack(repo *workitem.Repo, job *closeout.Job, reason, title string, text func(back string) string) {
 	p, now := r.p, r.p.o.Now()
 	warn := func(msg string, err error) {
@@ -233,7 +265,8 @@ func (r *resolveJob) sendBack(repo *workitem.Repo, job *closeout.Job, reason, ti
 		return
 	}
 	if it.Status != workitem.Review {
-		job.Reason = fmt.Sprintf("%s is in %s, no longer in review, so flai left it as it is: %s", r.story, it.Status, reason)
+		job.Outcome = closeout.OutcomeLeft
+		job.Reason = fmt.Sprintf("%s, no longer in review, so flai left it as it is: %s", leftReview(r.story, it), reason)
 		return
 	}
 	back := sendback.Target(repo.Flow(), it)
