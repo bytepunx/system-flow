@@ -95,6 +95,102 @@
           }
         }
       ]
+    },
+    {
+      "name": "A state job that passed, its cluster steps skipped and why",
+      "props": {
+        "step": "/repo/.flai-cache/verify/jobs/S-0001.state.log",
+        "label": "Output",
+        "outcome": "passed",
+        "open": true,
+        "steps": [
+          {
+            "label": "rebase",
+            "outcome": "passed",
+            "reason": "rebased story/S-0001 onto main",
+            "startedAt": "2026-11-27T09:00:00Z",
+            "endedAt": "2026-11-27T09:00:02Z"
+          },
+          {
+            "label": "suite integration",
+            "outcome": "passed",
+            "startedAt": "2026-11-27T09:00:03Z",
+            "endedAt": "2026-11-27T09:01:41Z"
+          },
+          {
+            "label": "kluster deploy",
+            "outcome": "skipped",
+            "reason": "the manifest has no kluster: block, so flai serve's kluster pass deploys nothing and runs no checks",
+            "endedAt": "2026-11-27T09:01:41Z"
+          },
+          {
+            "label": "kluster checks",
+            "outcome": "skipped",
+            "reason": "kluster deploy is skipped before it: the manifest has no kluster: block, so flai serve's kluster pass deploys nothing and runs no checks",
+            "endedAt": "2026-11-27T09:01:41Z"
+          }
+        ]
+      },
+      "answers": [
+        {
+          "path": "/api/kluster/log",
+          "method": "GET",
+          "body": {
+            "namespace": "",
+            "step": "/repo/.flai-cache/verify/jobs/S-0001.state.log",
+            "log": "/repo/.flai-cache/verify/jobs/S-0001.state.log",
+            "exists": true,
+            "offset": 0,
+            "next": 120,
+            "size": 120,
+            "text": "state: S-0001 2026-11-27T09:00:00Z step started rebase\nstate: S-0001 2026-11-27T09:00:02Z step ended passed rebase\n",
+            "outcome": "passed"
+          }
+        }
+      ]
+    },
+    {
+      "name": "A state job running its suite, the cluster's steps waiting",
+      "props": {
+        "step": "/repo/.flai-cache/verify/jobs/S-0001.state.log",
+        "label": "Output",
+        "outcome": "running",
+        "startedAt": "2026-11-27T09:00:00Z",
+        "open": true,
+        "steps": [
+          {
+            "label": "rebase",
+            "outcome": "passed",
+            "reason": "rebased story/S-0001 onto main",
+            "startedAt": "2026-11-27T09:00:00Z",
+            "endedAt": "2026-11-27T09:00:02Z"
+          },
+          {
+            "label": "suite integration",
+            "outcome": "running",
+            "startedAt": "2026-11-27T09:00:03Z"
+          },
+          { "label": "kluster deploy", "outcome": "pending" },
+          { "label": "kluster checks", "outcome": "pending" }
+        ]
+      },
+      "answers": [
+        {
+          "path": "/api/kluster/log",
+          "method": "GET",
+          "body": {
+            "namespace": "",
+            "step": "/repo/.flai-cache/verify/jobs/S-0001.state.log",
+            "log": "/repo/.flai-cache/verify/jobs/S-0001.state.log",
+            "exists": true,
+            "offset": 0,
+            "next": 120,
+            "size": 120,
+            "text": "state: S-0001 2026-11-27T09:00:00Z step started rebase\nstate: S-0001 2026-11-27T09:00:02Z step ended passed rebase\nstate: S-0001 2026-11-27T09:00:03Z step started suite integration\n",
+            "outcome": "running"
+          }
+        }
+      ]
     }
   ]
 }

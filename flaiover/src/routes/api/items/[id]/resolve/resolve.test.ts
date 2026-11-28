@@ -84,6 +84,63 @@ describe('resolve route over the channel (S-0788, S-0804)', () => {
 		expect(asked).toEqual([{ method: 'resolve.status', params: { id: 'S-0788' } }]);
 	});
 
+	it('passes on a job a state’s runs started whole, its state, steps, and skipped cluster steps with why (S-0814)', async () => {
+		const why =
+			'the manifest has no kluster: block, so flai serve’s kluster pass deploys nothing and runs no checks';
+		const state = {
+			id: 'S-0788-20261127T090000Z',
+			story: 'S-0788',
+			kind: 'state',
+			by: 'flai',
+			started: '2026-11-27T09:00:00Z',
+			state: 'integration',
+			entry: '2026-11-27T08:59:00Z',
+			state_steps: [
+				{
+					kind: 'rebase',
+					name: 'rebase',
+					started: '2026-11-27T09:00:00Z',
+					ended: '2026-11-27T09:00:02Z',
+					outcome: 'passed',
+					reason: 'rebased story/S-0788 onto main'
+				},
+				{ kind: 'suite', name: 'integration', started: '2026-11-27T09:00:03Z' },
+				{
+					kind: 'kluster',
+					name: 'deploy',
+					ended: '2026-11-27T09:00:03Z',
+					outcome: 'skipped',
+					reason: why
+				},
+				{
+					kind: 'kluster',
+					name: 'checks',
+					ended: '2026-11-27T09:00:03Z',
+					outcome: 'skipped',
+					reason: `kluster deploy is skipped before it: ${why}`
+				}
+			],
+			step: 'suite integration',
+			tier: 'go-test',
+			steps: [
+				{
+					name: 'suite integration',
+					kind: 'step',
+					source: 'state',
+					started: '2026-11-27T09:00:03Z'
+				}
+			],
+			log: '/repo/.flai-cache/verify/jobs/S-0788.state.log',
+			running: true
+		};
+		script = { 'resolve.status': { answer: { data: { id: 'S-0788', job: state }, warnings: [] } } };
+		const r = await jobOf('S-0788');
+		expect(r.status).toBe(200);
+		const body = await r.json();
+		expect(body.id).toBe('S-0788');
+		expect(body.job).toEqual(state);
+	});
+
 	it('answers the story alone when it has had no job', async () => {
 		script = { 'resolve.status': { answer: { data: { id: 'S-0788' }, warnings: [] } } };
 		const r = await jobOf('S-0788');

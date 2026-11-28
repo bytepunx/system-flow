@@ -1159,6 +1159,9 @@ describe('Review', () => {
 				expect(box.textContent).toContain('Rebase and resolve');
 				expect(shown('resolve-progress')).toMatch(/^At rebase, for /);
 				expect(document.querySelector('[data-testid="resolve-answer"]')).toBeNull();
+				// a Rebase and resolve lists no state job's steps, and stays in the Acceptance section
+				expect(box.querySelector('[data-testid="log-feed-steps"]')).toBeNull();
+				expect(box.closest('[data-testid="review-accept"]')).not.toBeNull();
 				expect(offer()).toBeNull();
 				unmount(c);
 				document.body.innerHTML = '';
@@ -1167,6 +1170,261 @@ describe('Review', () => {
 				await settle();
 				expect(document.querySelector('[data-testid="resolve-job"]')).toBeNull();
 				expect(offer()).not.toBeNull();
+			});
+
+			// S-0814: a job a state's runs started (S-0810) is followed in the same stream, with its
+			// state, its current step, each step with its outcome and why, and how it ended.
+			describe('a job a state’s runs started (S-0814)', () => {
+				const SJOB = 'S-0041-20261127T090000Z';
+				const SLOG = '/repo/.flai-cache/verify/jobs/S-0041.state.log';
+				const NO_KLUSTER =
+					'the manifest has no kluster: block, so flai serve’s kluster pass deploys nothing and runs no checks';
+				const AFTER = `kluster deploy is skipped before it: ${NO_KLUSTER}`;
+				const testing = { ...STORY, status: 'testing' };
+				const rebased = {
+					kind: 'rebase',
+					name: 'rebase',
+					started: at(0),
+					ended: at(2),
+					outcome: 'passed',
+					reason: 'rebased story/S-0041 onto main'
+				};
+				const deploy = { kind: 'kluster', name: 'deploy' };
+				const checks = { kind: 'kluster', name: 'checks' };
+				const suite = (over: Record<string, unknown> = {}) => ({
+					kind: 'suite',
+					name: 'integration',
+					started: at(3),
+					...over
+				});
+				const stateJob = (over: Record<string, unknown> = {}) => ({
+					id: SJOB,
+					story: 'S-0041',
+					kind: 'state',
+					by: 'flai',
+					started: STARTED,
+					state: 'testing',
+					entry: at(-60),
+					log: SLOG,
+					running: true,
+					step: 'suite integration',
+					state_steps: [rebased, suite(), deploy, checks],
+					...over
+				});
+				const stateEnded = (over: Record<string, unknown>) =>
+					stateJob({ running: false, ended: at(12), duration_ms: 12000, ...over });
+				const passedSkipping = stateEnded({
+					step: undefined,
+					verdict: 'passed',
+					outcome: 'stayed in its state',
+					reason: 'every step of testing’s job that ran passed',
+					state_steps: [
+						rebased,
+						suite({ ended: at(5), outcome: 'passed' }),
+						{ ...deploy, ended: at(5), outcome: 'skipped', reason: NO_KLUSTER },
+						{ ...checks, ended: at(5), outcome: 'skipped', reason: AFTER }
+					]
+				});
+				/** The stream's steps as [outcome, why], in its order. */
+				const rows = () =>
+					[...document.querySelectorAll('[data-testid="log-feed-step"]')].map((li) => [
+						li.getAttribute('data-outcome'),
+						li.querySelector('[data-testid="log-feed-step-reason"]')?.textContent ?? ''
+					]);
+				/** After the first read of the story, it reads as in-progress, as a send back leaves it. */
+				const sentBackAfterRead = () => {
+					const impl = api.getMockImplementation()!;
+					let reads = 0;
+					api.mockImplementation(async (url: string, init?: { method?: string }) =>
+						url === '/api/items/S-0041' && reads++
+							? json({ item: { ...STORY, status: 'in-progress' }, children: [] })
+							: impl(url, init)
+					);
+				};
+
+				it('follows one running as the page loads to its end without a reload, with its skipped cluster steps and why', async () => {
+					vi.useFakeTimers({
+						toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'Date']
+					});
+					vi.setSystemTime(Date.parse(at(5)));
+					written = 'state: S-0041 2026-11-16T22:30:03Z step started suite integration\n';
+					const runningJob = stateJob({
+						tier: 'go-test',
+						steps: [
+							{ name: 'suite integration', kind: 'step', source: 'state', started: at(3) },
+							{ name: 'go-test', kind: 'tier', source: 'verify', started: at(4) }
+						]
+					});
+					backend({
+						item: testing,
+						flow: addedStateFlow,
+						resolveStatus: statuses(runningJob, runningJob, passedSkipping),
+						log
+					});
+					c = mount(Review, { target: document.body, props: { id: 'S-0041' } });
+					await flush();
+					await flush();
+					// not in review: the job shows on its own, with no Acceptance section
+					expect(document.querySelector('[data-testid="review-accept"]')).toBeNull();
+					const box = document.querySelector(
+						'[data-testid="review-state-job"] [data-testid="resolve-job"]'
+					)!;
+					expect(box.getAttribute('data-running')).toBe('true');
+					expect(box.textContent).toContain('Runs on entering testing');
+					expect(shown('resolve-progress')).toBe('At suite integration, tiers go-test, for 5s.');
+					const feed = box.querySelector<HTMLDetailsElement>('[data-testid="log-feed"]')!;
+					expect(feed.open).toBe(true);
+					expect(feed.getAttribute('data-outcome')).toBe('running');
+					expect(shown('log-feed-text')).toContain('step started suite integration');
+					expect(rows()).toEqual([
+						['passed', 'rebased story/S-0041 onto main'],
+						['running', ''],
+						['pending', ''],
+						['pending', '']
+					]);
+					await vi.advanceTimersByTimeAsync(2000);
+					await flush();
+					expect(box.getAttribute('data-running')).toBe('false');
+					const end = document.querySelector('[data-testid="resolve-end"]')!;
+					expect(end.getAttribute('data-end')).toBe('stayed');
+					expect(end.textContent).toContain('Stayed in testing: every step that ran passed');
+					expect(shown('resolve-reason')).toBe('every step of testing’s job that ran passed');
+					expect(end.textContent).toContain('Ran for 12s.');
+					expect(feed.getAttribute('data-outcome')).toBe('passed');
+					expect(rows()).toEqual([
+						['passed', 'rebased story/S-0041 onto main'],
+						['passed', ''],
+						['skipped', NO_KLUSTER],
+						['skipped', AFTER]
+					]);
+					expect(document.querySelector('[data-testid="resolve-thread"]')).toBeNull();
+				});
+
+				it('says one sent back names what failed, links its thread, and lists the steps it skipped after', async () => {
+					const reason = `state job ${SJOB} on entering testing: suite integration failed`;
+					const skippedAfter = (s: Record<string, unknown>) => ({
+						...s,
+						ended: at(7),
+						outcome: 'skipped',
+						reason: 'suite integration failed before it'
+					});
+					const sentBack = stateEnded({
+						verdict: 'stopped',
+						stopped_at: 'suite integration',
+						outcome: 'sent back',
+						thread: 'TH-0009',
+						reason,
+						state_steps: [
+							rebased,
+							suite({
+								ended: at(7),
+								outcome: 'failed',
+								reason: 'flai verify S-0041 --all --suite integration exited 1'
+							}),
+							skippedAfter(deploy),
+							skippedAfter(checks)
+						]
+					});
+					backend({
+						item: testing,
+						flow: addedStateFlow,
+						resolveStatus: statuses(stateJob(), sentBack),
+						log
+					});
+					sentBackAfterRead();
+					c = mount(Review, { target: document.body, props: { id: 'S-0041' } });
+					await settle();
+					const end = document.querySelector('[data-testid="resolve-end"]')!;
+					expect(end.getAttribute('data-end')).toBe('sent-back');
+					expect(end.textContent).toContain('Sent back from testing: suite integration failed');
+					expect(shown('resolve-reason')).toBe(reason);
+					const link = end.querySelector('a')!;
+					expect(link.textContent).toBe('TH-0009');
+					expect(link.getAttribute('href')).toBe('/threads?thread=TH-0009');
+					expect(shown('resolve-thread')).toBe('TH-0009 names what failed for its agent.');
+					expect(rows()).toEqual([
+						['passed', 'rebased story/S-0041 onto main'],
+						['failed', 'flai verify S-0041 --all --suite integration exited 1'],
+						['skipped', 'suite integration failed before it'],
+						['skipped', 'suite integration failed before it']
+					]);
+					// the story is in-progress again, and the job stays to say how it ended
+					expect(document.body.textContent).toContain('S-0041 is in-progress, not in review');
+					expect(document.querySelector('[data-testid="review-state-job"]')).not.toBeNull();
+				});
+
+				it('says one flai serve’s restart interrupted names the step it was on, and sent nothing back', async () => {
+					const interrupted = stateEnded({
+						verdict: 'interrupted',
+						exit_code: -1,
+						step: 'kluster deploy',
+						state_steps: [
+							rebased,
+							suite({ ended: at(5), outcome: 'passed' }),
+							{ ...deploy, started: at(6) },
+							checks
+						]
+					});
+					backend({
+						item: testing,
+						flow: addedStateFlow,
+						resolveStatus: statuses(stateJob(), interrupted),
+						log
+					});
+					c = mount(Review, { target: document.body, props: { id: 'S-0041' } });
+					await settle();
+					const end = document.querySelector('[data-testid="resolve-end"]')!;
+					expect(end.getAttribute('data-end')).toBe('interrupted');
+					expect(end.textContent).toContain(
+						`Interrupted at kluster deploy: flai serve restarted while job ${SJOB} ran; nothing was sent back`
+					);
+					expect(end.querySelector('a')).toBeNull();
+					expect(rows().map(([o]) => o)).toEqual(['passed', 'passed', 'interrupted', 'not run']);
+				});
+
+				it('shows one that ended for the story’s state on load, its log closed, and not one for another state', async () => {
+					backend({
+						item: testing,
+						flow: addedStateFlow,
+						resolveStatus: statuses(passedSkipping),
+						log
+					});
+					c = mount(Review, { target: document.body, props: { id: 'S-0041' } });
+					await settle();
+					const box = document.querySelector('[data-testid="resolve-job"]')!;
+					expect(box.getAttribute('data-running')).toBe('false');
+					expect(shown('resolve-end')).toContain('Stayed in testing');
+					const feed = box.querySelector<HTMLDetailsElement>('[data-testid="log-feed"]')!;
+					expect(feed.open).toBe(false);
+					expect(feed.getAttribute('data-outcome')).toBe('passed');
+					// the job was not followed: resolve.status was read once
+					const reads = api.mock.calls.filter(([url]) => url === '/api/items/S-0041/resolve');
+					expect(reads).toHaveLength(1);
+					unmount(c);
+					document.body.innerHTML = '';
+					backend({
+						item: { ...STORY, status: 'in-progress' },
+						flow: addedStateFlow,
+						resolveStatus: statuses(passedSkipping),
+						log
+					});
+					c = mount(Review, { target: document.body, props: { id: 'S-0041' } });
+					await settle();
+					expect(document.querySelector('[data-testid="resolve-job"]')).toBeNull();
+				});
+
+				it('shows one for the review state in the Acceptance section, and holds Accept while it runs', async () => {
+					backend({ resolveStatus: statuses(stateJob({ state: 'review' })), log });
+					c = mount(Review, { target: document.body, props: { id: 'S-0041' } });
+					await settle();
+					const box = document.querySelector(
+						'[data-testid="review-accept"] [data-testid="resolve-job"]'
+					)!;
+					expect(box.textContent).toContain('Runs on entering review');
+					expect(shown('resolve-progress')).toMatch(/^At suite integration, for /);
+					expect(document.querySelector('[data-testid="review-state-job"]')).toBeNull();
+					expect(button('Accept').disabled).toBe(true);
+				});
 			});
 		});
 	});

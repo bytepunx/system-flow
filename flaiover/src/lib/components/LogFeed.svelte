@@ -3,6 +3,19 @@
 
 	/** A read of a log from an offset, as kluster.log answers it and a read prop must. */
 	export type LogPart = Omit<KlusterLog, 'namespace' | 'step' | 'log'>;
+
+	/**
+	 * A step of the job the log is of, such as a state job's suite or cluster step (S-0814): its
+	 * name, its outcome (passed, failed, skipped, running, pending, interrupted, or not run), why it
+	 * was skipped or failed, or what it ran, and when it started and ended; empty when none is known.
+	 */
+	export type FeedStep = {
+		label: string;
+		outcome: string;
+		reason?: string;
+		startedAt?: string;
+		endedAt?: string;
+	};
 </script>
 
 <script lang="ts">
@@ -17,6 +30,9 @@
 	// reads nothing. A read flai refused or could not answer is shown word for word, and tried again
 	// while the step runs. Given follow, it reads a log that may grow at any time, such as one a
 	// message names (S-0785), as it reads a running step's, with no badge unless given an outcome.
+	// Given steps, opened, it lists the steps of the job the log is of above the log, such as a state
+	// job's rebase, suites, and cluster steps (S-0814), each with a badge of its outcome, how long it
+	// took or since when it runs, and why it was skipped or failed.
 	import { tick, untrack } from 'svelte';
 	import { api } from '$lib/api';
 	import { localTime } from '$lib/localtime';
@@ -31,7 +47,8 @@
 		exitCode,
 		open = $bindable(false),
 		read,
-		follow = false
+		follow = false,
+		steps = []
 	}: {
 		/** The namespace whose job ran the step, such as s-0595 or the default namespace; none with read. */
 		namespace?: string;
@@ -54,6 +71,8 @@
 		read?: (offset: number) => Promise<LogPart>;
 		/** Whether to read the log again about every second whatever the outcome, as a running step's. */
 		follow?: boolean;
+		/** The steps of the job the log is of, in the order they run; none lists nothing. */
+		steps?: FeedStep[];
 	} = $props();
 
 	/** How often a running step's log is read again. */
@@ -177,13 +196,12 @@
 		const m = Math.floor(s / 60);
 		return m ? `${m}m ${String(s % 60).padStart(2, '0')}s` : `${s}s`;
 	}
-	const duration = $derived(
-		startedAt && endedAt
-			? took(startedAt, endedAt)
-			: startedAt && outcome === 'running'
-				? `since ${localTime(startedAt)}`
-				: ''
-	);
+	/** How long a step took once it ended, since when it runs while it runs, else nothing. */
+	function durationOf(from: string, to: string, o: string): string {
+		if (from && to) return took(from, to);
+		return from && o === 'running' ? `since ${localTime(from)}` : '';
+	}
+	const duration = $derived(durationOf(startedAt, endedAt, outcome));
 </script>
 
 <details bind:open data-testid="log-feed" data-step={step} data-outcome={outcome}>
@@ -200,6 +218,25 @@
 	</summary>
 	{#if error}
 		<p class="mt-1 text-xs text-danger" role="alert" data-testid="log-feed-error">{error}</p>
+	{/if}
+	{#if steps.length}
+		<ol class="mt-1 space-y-1 text-xs" data-testid="log-feed-steps">
+			{#each steps as s (s.label)}
+				{@const spent = durationOf(s.startedAt ?? '', s.endedAt ?? '', s.outcome)}
+				<li
+					class="flex flex-wrap items-baseline gap-2"
+					data-testid="log-feed-step"
+					data-outcome={s.outcome}
+				>
+					<span class="font-medium">{s.label}</span>
+					<span class="rounded px-2 py-0.5 {badge(s.outcome)}">{s.outcome || 'not run'}</span>
+					{#if spent}<span class="text-muted">{spent}</span>{/if}
+					{#if s.reason}
+						<span class="text-muted" data-testid="log-feed-step-reason">{s.reason}</span>
+					{/if}
+				</li>
+			{/each}
+		</ol>
 	{/if}
 	<pre
 		bind:this={box}

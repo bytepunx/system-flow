@@ -182,8 +182,9 @@
 	let resolveError = $state<string | null>(null);
 	// The job followed: resolveStarted is accept.resolve's answer, resolveJob what resolve.status
 	// last said of the job, read again every RESOLVE_EVERY until it ends; on load, a Rebase and
-	// resolve of the story running is followed as one the page started. now is the clock its time
-	// counts up on. resolveToken stops a loop from another story's load, or from a page gone.
+	// resolve or a state job (S-0814) of the story running is followed as one the page started.
+	// now is the clock its time counts up on. resolveToken stops a loop from another story's load,
+	// or from a page gone.
 	let resolveStarted = $state<ResolveStarted | null>(null);
 	let resolveJob = $state<ResolveJob | null>(null);
 	let resolveFollowError = $state<string | null>(null);
@@ -293,6 +294,7 @@
 	const END_TONE: Record<JobEndKind, string> = {
 		stayed: 'text-good',
 		'sent-back': 'text-danger',
+		'not-sent-back': 'text-danger',
 		interrupted: 'text-warn',
 		'closed-out': ''
 	};
@@ -364,10 +366,12 @@
 	// The sidebar (S-0461): a scroll entry for each section the page shows, in its order, and under
 	// Changes one for each changed file. A file's id is its path made fit for an id, kept unique.
 	// a story sent back is in-progress again, and the section stays to say so (ADR-0248)
-	// and a Rebase and resolve followed stays to say how it ended (S-0804)
+	// and a Rebase and resolve followed stays to say how it ended (S-0804); a job a state's runs
+	// started does not bring the section in, and shows on its own when the section is left out
 	const acceptShown = $derived(
-		inReview || !!result || !!sentBack || !!resolveStarted || !!resolveView
+		inReview || !!result || !!sentBack || !!resolveStarted || (!!resolveView && !resolveView.state)
 	);
+	const jobAlone = $derived(!acceptShown && !!resolveView);
 	const issuesShown = $derived(acceptShown && (issues.length > 0 || !!issuesError));
 	const checksShown = $derived(inReview || !!checksRun?.started);
 	const verifyShown = $derived(!!verify || !!verifyError);
@@ -699,15 +703,21 @@
 		}
 	}
 
-	// A Rebase and resolve of the story running as the page loads is followed; anything else, or a
-	// read that fails, shows nothing.
+	// A Rebase and resolve, or a job a state's runs started (S-0814), of the story running as the
+	// page loads is followed; a state job for the story's state that ended is shown with its log
+	// closed, to say how it ended. Anything else, a close-out among them, or a read that fails,
+	// shows nothing.
 	async function loadResolve(target: string, token: number) {
 		try {
-			const { job: running } = await get<ResolveStatus>(`/api/items/${target}/resolve`);
-			if (token !== resolveToken || !running?.running || running.kind !== 'resolve') return;
-			resolveJob = running;
+			const { job: last } = await get<ResolveStatus>(`/api/items/${target}/resolve`);
+			if (token !== resolveToken || !last) return;
+			const followed = last.running && (last.kind === 'resolve' || last.kind === 'state');
+			const endedHere = !last.running && last.kind === 'state' && last.state === item?.status;
+			if (!followed && !endedHere) return;
+			resolveJob = last;
+			resolveOpen = last.running;
 			now = Date.now();
-			void followResolve(target, token, running.id);
+			if (followed) void followResolve(target, token, last.id);
 		} catch {
 			// an older flai or none connected: the page has no job to follow
 		}
@@ -1083,6 +1093,73 @@
 			<p class="mt-1" data-testid="resolve-error">
 				Nothing started for {storyId}. flai said: {resolveError}
 			</p>
+		{/if}
+	</div>
+{/snippet}
+
+<!-- A Rebase and resolve (S-0804), or a job a state's runs started (S-0814): flai serve's job, followed to its end. -->
+{#snippet jobBox(storyId: string)}
+	<div
+		class="mt-3 rounded border border-line bg-surface p-2"
+		data-testid="resolve-job"
+		data-running={resolveRunning}
+	>
+		<p class="font-medium">{resolveView?.label ?? 'Rebase and resolve'}</p>
+		{#if resolveStarted}
+			<p class="mt-1 text-xs text-muted" data-testid="resolve-answer">
+				{resolveStarted.reason}
+			</p>
+		{/if}
+		{#if resolveView?.end}
+			{@const end = resolveView.end}
+			<div role="status" data-testid="resolve-end" data-end={end.kind}>
+				<p class="mt-1 font-medium {END_TONE[end.kind]}">{end.headline}</p>
+				{#if end.reason}
+					<p class="mt-1" data-testid="resolve-reason">{end.reason}</p>
+				{/if}
+				{#if end.conflicts.length}
+					<p class="mt-1 text-muted">The rebase stopped on:</p>
+					<ul class="mt-1 ml-4 list-disc font-mono text-xs" data-testid="resolve-conflicts">
+						{#each end.conflicts as p (p)}<li>{p}</li>{/each}
+					</ul>
+				{/if}
+				{#if end.thread}
+					<p class="mt-1" data-testid="resolve-thread">
+						<!-- eslint-disable svelte/no-navigation-without-resolve -- the page is resolve()d; the rule does not follow the thread added to it -->
+						<a
+							class="font-mono underline"
+							href={resolve('/threads') + `?thread=${encodeURIComponent(end.thread)}`}
+							>{end.thread}</a
+						>
+						<!-- eslint-enable svelte/no-navigation-without-resolve -->
+						{#if resolveView.state}
+							names what failed for its agent.
+						{:else}
+							names it for its agent, which moves {storyId} to review again.
+						{/if}
+					</p>
+				{/if}
+				<p class="mt-1 text-xs text-muted">{resolveProgress}</p>
+			</div>
+		{:else}
+			<p class="mt-1" data-testid="resolve-progress">{resolveProgress}</p>
+		{/if}
+		{#if resolveFollowError}
+			<p class="mt-1 text-xs text-danger" role="alert" data-testid="resolve-follow-error">
+				The job could not be read: {resolveFollowError}
+			</p>
+		{/if}
+		{#if resolveLog}
+			<div class="mt-2">
+				<LogFeed
+					step={resolveLog}
+					label="Output"
+					outcome={resolveRunning ? 'running' : (resolveJob?.verdict ?? '')}
+					read={readResolveLog}
+					steps={resolveView?.steps ?? []}
+					bind:open={resolveOpen}
+				/>
+			</div>
 		{/if}
 	</div>
 {/snippet}
@@ -1532,6 +1609,10 @@
 			follows is how it stands.
 		</p>
 	{/if}
+	{#if jobAlone}
+		<!-- A job a state's runs started, of a story the Acceptance section is left out for (S-0814). -->
+		<section class="mb-4 text-sm" data-testid="review-state-job">{@render jobBox(item.id)}</section>
+	{/if}
 
 	<!-- What decides Accept stays above the sections (S-0461): the cards, the blockers, and the
 	     buttons, with what each step of an acceptance did. -->
@@ -1793,65 +1874,7 @@
 				<p class="mt-2 rounded border border-warn bg-warn-soft p-2 text-warn">{w}</p>
 			{/each}
 			{#if resolveStarted || resolveJob}
-				<!-- A Rebase and resolve (S-0804): flai serve's job, followed to its end. -->
-				<div
-					class="mt-3 rounded border border-line bg-surface p-2"
-					data-testid="resolve-job"
-					data-running={resolveRunning}
-				>
-					<p class="font-medium">{resolveView?.label ?? 'Rebase and resolve'}</p>
-					{#if resolveStarted}
-						<p class="mt-1 text-xs text-muted" data-testid="resolve-answer">
-							{resolveStarted.reason}
-						</p>
-					{/if}
-					{#if resolveView?.end}
-						{@const end = resolveView.end}
-						<div role="status" data-testid="resolve-end" data-end={end.kind}>
-							<p class="mt-1 font-medium {END_TONE[end.kind]}">{end.headline}</p>
-							{#if end.reason}
-								<p class="mt-1" data-testid="resolve-reason">{end.reason}</p>
-							{/if}
-							{#if end.conflicts.length}
-								<p class="mt-1 text-muted">The rebase stopped on:</p>
-								<ul class="mt-1 ml-4 list-disc font-mono text-xs" data-testid="resolve-conflicts">
-									{#each end.conflicts as p (p)}<li>{p}</li>{/each}
-								</ul>
-							{/if}
-							{#if end.thread}
-								<p class="mt-1" data-testid="resolve-thread">
-									<!-- eslint-disable svelte/no-navigation-without-resolve -- the page is resolve()d; the rule does not follow the thread added to it -->
-									<a
-										class="font-mono underline"
-										href={resolve('/threads') + `?thread=${encodeURIComponent(end.thread)}`}
-										>{end.thread}</a
-									>
-									<!-- eslint-enable svelte/no-navigation-without-resolve -->
-									names it for its agent, which moves {item.id} to review again.
-								</p>
-							{/if}
-							<p class="mt-1 text-xs text-muted">{resolveProgress}</p>
-						</div>
-					{:else}
-						<p class="mt-1" data-testid="resolve-progress">{resolveProgress}</p>
-					{/if}
-					{#if resolveFollowError}
-						<p class="mt-1 text-xs text-danger" role="alert" data-testid="resolve-follow-error">
-							The job could not be read: {resolveFollowError}
-						</p>
-					{/if}
-					{#if resolveLog}
-						<div class="mt-2">
-							<LogFeed
-								step={resolveLog}
-								label="Output"
-								outcome={resolveRunning ? 'running' : (resolveJob?.verdict ?? '')}
-								read={readResolveLog}
-								bind:open={resolveOpen}
-							/>
-						</div>
-					{/if}
-				</div>
+				{@render jobBox(item.id)}
 			{/if}
 			{#if sentBack}
 				<!-- A rebase that stopped (ADR-0248): the story is its agent's again, and the thread names the paths. -->

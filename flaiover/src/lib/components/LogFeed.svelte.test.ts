@@ -206,6 +206,63 @@ describe('LogFeed', () => {
 		);
 	});
 
+	// S-0814: a state job's steps, each with a badge of its outcome, how long it took or since when
+	// it runs, and why one was skipped, above its log; none listed without steps.
+	it('lists the job’s steps with their outcomes and why one was skipped', async () => {
+		const why = 'the manifest has no kluster: block';
+		const read = vi.fn<(offset: number) => Promise<LogPart>>().mockResolvedValue(log({}));
+		show({
+			namespace: undefined,
+			step: '/repo/.flai-cache/verify/jobs/S-0001.state.log',
+			label: 'Output',
+			outcome: 'running',
+			open: true,
+			read,
+			steps: [
+				{
+					label: 'rebase',
+					outcome: 'passed',
+					reason: 'rebased story/S-0001 onto main',
+					startedAt: '2026-11-27T09:00:00Z',
+					endedAt: '2026-11-27T09:00:02Z'
+				},
+				{ label: 'suite integration', outcome: 'running', startedAt: '2026-11-27T09:00:03Z' },
+				{
+					label: 'kluster deploy',
+					outcome: 'skipped',
+					reason: why,
+					endedAt: '2026-11-27T09:00:03Z'
+				},
+				{ label: 'kluster checks', outcome: '' }
+			]
+		});
+		await settle();
+		const rows = [...target.querySelectorAll('[data-testid="log-feed-step"]')];
+		expect(rows.map((r) => r.getAttribute('data-outcome'))).toEqual([
+			'passed',
+			'running',
+			'skipped',
+			''
+		]);
+		expect(rows[0].textContent).toContain('rebase');
+		expect(rows[0].textContent).toContain('2s');
+		expect(rows[0].textContent).toContain('rebased story/S-0001 onto main');
+		expect(rows[1].textContent).toContain('since');
+		expect(rows[1].querySelector('.text-info')!.textContent).toBe('running');
+		expect(rows[2].querySelector('.text-muted')!.textContent).toBe('skipped');
+		expect(rows[2].querySelector('[data-testid="log-feed-step-reason"]')!.textContent).toBe(why);
+		expect(rows[3].textContent).toContain('not run');
+		expect(rows[3].querySelector('[data-testid="log-feed-step-reason"]')).toBeNull();
+		// the steps come before the log
+		const steps = q('log-feed-steps')!;
+		expect(steps.compareDocumentPosition(q('log-feed-text')!)).toBe(
+			Node.DOCUMENT_POSITION_FOLLOWING
+		);
+		props.steps = [];
+		flushSync();
+		expect(q('log-feed-steps')).toBeNull();
+	});
+
 	it('stops reading once closed', async () => {
 		api.mockResolvedValue(answer(log({ next: 1, size: 1, text: 'x', outcome: 'running' })));
 		show({ outcome: 'running', open: true });

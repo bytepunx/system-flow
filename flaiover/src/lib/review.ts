@@ -491,8 +491,8 @@ export type ResolveStarted = {
 export type JobStep = {
 	name: string;
 	kind: 'step' | 'tier';
-	/** Who ran it: flai verify, or the resolve job itself. */
-	source: 'verify' | 'resolve';
+	/** Who ran it: flai verify, the resolve job itself, or a state job itself. */
+	source: 'verify' | 'resolve' | 'state';
 	/** Absent for a tier that ended without running, as one reused or skipped. */
 	started?: string;
 	/** Absent, with outcome, while it runs. */
@@ -500,14 +500,30 @@ export type JobStep = {
 	outcome?: string;
 };
 /**
- * A story's last close-out or Rebase and resolve job as resolve.status answers it (closeout.JobStatus
- * and whether it runs): when it started and ended, its verdict and the step it stopped at, how a
- * resolve job ended and why, the step and tier it is on, its steps, and where its log is.
+ * A step of a job a state's runs started (closeout.StateStep, S-0810): the rebase, a suite, or a
+ * cluster step, with when it started and ended, how, and why it was skipped or failed, or what it
+ * ran. One skipped has no start; one not yet started has neither a start nor an outcome.
+ */
+export type StateJobStep = {
+	kind: 'rebase' | 'suite' | 'kluster';
+	/** rebase, the suite's name or all, or the cluster step's, deploy or checks. */
+	name: string;
+	started?: string;
+	ended?: string;
+	/** passed, failed, or skipped, once it ended. */
+	outcome?: string;
+	reason?: string;
+};
+/**
+ * A story's last close-out, Rebase and resolve, or state job as resolve.status answers it
+ * (closeout.JobStatus and whether it runs): when it started and ended, its verdict and the step it
+ * stopped at, how a resolve or state job ended and why, the step and tier it is on, its steps, and
+ * where its log is; a state job's state, when the story entered it, and its own steps too.
  */
 export type ResolveJob = {
 	id: string;
 	story: string;
-	/** resolve for a Rebase and resolve; absent for a close-out. */
+	/** resolve for a Rebase and resolve, state for a job a state's runs started; absent for a close-out. */
 	kind?: string;
 	by: string;
 	started: string;
@@ -519,7 +535,10 @@ export type ResolveJob = {
 	stopped_at?: string;
 	commit?: string;
 	duration_ms?: number;
-	/** stayed in review or sent back, once a resolve job ended; absent for one interrupted. */
+	/**
+	 * Once a resolve job ended, stayed in review or sent back; once a state job ended, stayed in its
+	 * state, sent back, or not sent back; absent for one interrupted.
+	 */
 	outcome?: string;
 	thread?: string;
 	conflicts?: string[];
@@ -529,12 +548,20 @@ export type ResolveJob = {
 	steps?: JobStep[];
 	log: string;
 	running: boolean;
+	/** The state a state job runs for, and when the story entered it. */
+	state?: string;
+	entry?: string;
+	/** A state job's steps in the order they run, each as it stands. */
+	state_steps?: StateJobStep[];
 };
 /** What resolve.status answers: the story, and its last job, absent when it has had none. */
 export type ResolveStatus = { id: string; job?: ResolveJob };
 
-/** How a job ended, as the review page says it. */
-export type JobEndKind = 'stayed' | 'sent-back' | 'interrupted' | 'closed-out';
+/**
+ * How a job ended, as the review page says it: not-sent-back is a state job a step of which failed
+ * that moved nothing.
+ */
+export type JobEndKind = 'stayed' | 'sent-back' | 'not-sent-back' | 'interrupted' | 'closed-out';
 /** A job's end as the review page shows it: what came of it, why, and what it names. */
 export type JobEnd = {
 	kind: JobEndKind;
@@ -547,15 +574,31 @@ export type JobEnd = {
 	/** The step a close-out stopped at; empty when none. */
 	stoppedAt: string;
 };
+/**
+ * A state job's step as its activity stream lists it: its name as flai's log names it, how it
+ * stands (passed, failed, skipped, running, pending, interrupted, or not run), why it was skipped
+ * or failed, or what it ran, and when it started and ended; empty when the job does not say.
+ */
+export type JobStepRow = {
+	label: string;
+	outcome: string;
+	reason: string;
+	startedAt: string;
+	endedAt: string;
+};
 /** A job as the review page shows it while it runs and once it ended. */
 export type JobView = {
-	/** Rebase and resolve, or Close-out. */
+	/** Rebase and resolve, Close-out, or, for a job a state's runs started, Runs on entering <state>. */
 	label: string;
 	running: boolean;
 	/** The steps it is on, outermost first, such as close-out › flai verify › check; empty when its log cannot say. */
 	step: string;
 	/** The tiers running, comma-separated; empty when none does. */
 	tiers: string;
+	/** The state a state job runs for; empty for any other job. */
+	state: string;
+	/** A state job's steps in the order they run; empty for any other job. */
+	steps: JobStepRow[];
 	/** Null while it runs. */
 	end: JobEnd | null;
 };
@@ -586,6 +629,37 @@ function stopped(job: ResolveJob): string {
 	return job.stopped_at ? `stopped at ${job.stopped_at}` : 'failed';
 }
 
+/** What a state job that did not pass stopped on, in words: the step it stopped at, or a step. */
+function failedStep(job: ResolveJob): string {
+	return `${job.stopped_at || 'a step'} failed`;
+}
+
+/**
+ * How an ended state job came out (S-0810): interrupted at the step it was on, sent back by its
+ * state's send-back move with what failed, a step failed and nothing was sent back, or every step
+ * that ran passed and the story stayed in the state.
+ */
+function stateEndOf(job: ResolveJob, base: Omit<JobEnd, 'kind' | 'headline'>): JobEnd {
+	const state = job.state ?? '';
+	if (job.verdict === 'interrupted')
+		return {
+			...base,
+			kind: 'interrupted',
+			headline: `Interrupted${job.step ? ` at ${job.step}` : ''}: flai serve restarted while job ${job.id} ran; nothing was sent back`
+		};
+	if (job.outcome === 'sent back')
+		return {
+			...base,
+			kind: 'sent-back',
+			headline: base.conflicts.length
+				? `Sent back from ${state}: the rebase stopped on conflicts`
+				: `Sent back from ${state}: ${failedStep(job)}`
+		};
+	if (job.verdict !== 'passed' || job.outcome === 'not sent back')
+		return { ...base, kind: 'not-sent-back', headline: `Not sent back: ${failedStep(job)}` };
+	return { ...base, kind: 'stayed', headline: `Stayed in ${state}: every step that ran passed` };
+}
+
 /** How an ended job came out, from its outcome, else its verdict. */
 function endOf(job: ResolveJob): JobEnd {
 	const base = {
@@ -594,6 +668,7 @@ function endOf(job: ResolveJob): JobEnd {
 		conflicts: job.conflicts ?? [],
 		stoppedAt: job.stopped_at ?? ''
 	};
+	if (job.kind === 'state') return stateEndOf(job, base);
 	if (job.verdict === 'interrupted')
 		return {
 			...base,
@@ -626,23 +701,67 @@ function endOf(job: ResolveJob): JobEnd {
 	};
 }
 
+/** A state job's step as flai's log and threads name it (closeout.StateStep.Label). */
+function stateStepLabel(s: StateJobStep): string {
+	if (s.kind === 'suite' && s.name === 'all') return 'every suite';
+	return s.kind === 'suite' || s.kind === 'kluster' ? `${s.kind} ${s.name}` : s.name;
+}
+
 /**
- * A close-out or Rebase and resolve job as the review page shows it (S-0804). While it runs, the
- * steps it is on: the resolve job's own (the rebase, or the close-out), then the close-out's step
- * as flai serve names it, then flai verify's, and the tiers running. Once it ended, how: a resolve
- * job that stayed in review, one sent back with its thread and the paths in conflict or the step,
- * one interrupted, or a close-out's verdict.
+ * A state job's step as its stream lists it: its outcome once it ended; else, while the job runs,
+ * running once started and pending before, and once the job ended, interrupted once started and
+ * not run before.
+ */
+function stateStepRow(s: StateJobStep, running: boolean): JobStepRow {
+	const begun = running ? 'running' : 'interrupted';
+	const unbegun = running ? 'pending' : 'not run';
+	return {
+		label: stateStepLabel(s),
+		outcome: s.outcome || (s.started ? begun : unbegun),
+		reason: s.reason ?? '',
+		startedAt: s.started ?? '',
+		endedAt: s.ended ?? ''
+	};
+}
+
+/**
+ * A close-out, Rebase and resolve, or state job as the review page shows it (S-0804, S-0814).
+ * While it runs, the steps it is on: the resolve or state job's own (the rebase, the close-out, a
+ * suite, or a cluster step), then the close-out's step as flai serve names it, then flai verify's,
+ * and the tiers running. Once it ended, how: a resolve job that stayed in review, one sent back
+ * with its thread and the paths in conflict or the step, one interrupted, or a close-out's verdict;
+ * a state job that stayed in its state, one sent back with its thread, one a step of which failed
+ * that sent nothing back, or one interrupted at its step. A state job names its state, and lists
+ * each of its steps with its outcome and why, a skipped cluster step's among them.
  */
 export function jobView(job: ResolveJob): JobView {
-	const label = job.kind === 'resolve' ? 'Rebase and resolve' : 'Close-out';
-	if (!job.running) return { label, running: false, step: '', tiers: '', end: endOf(job) };
+	const isState = job.kind === 'state';
+	const state = isState ? (job.state ?? '') : '';
+	const label =
+		job.kind === 'resolve'
+			? 'Rebase and resolve'
+			: isState
+				? `Runs on entering ${state}`
+				: 'Close-out';
+	const steps = (job.state_steps ?? []).map((s) => stateStepRow(s, job.running));
+	if (!job.running)
+		return { label, running: false, step: '', tiers: '', state, steps, end: endOf(job) };
+	const own = isState ? 'state' : 'resolve';
 	const on = (job.steps ?? []).filter((s) => s.started && !s.ended);
-	const names = on.filter((s) => s.kind === 'step' && s.source === 'resolve').map((s) => s.name);
+	const names = on.filter((s) => s.kind === 'step' && s.source === own).map((s) => s.name);
 	if (job.step && !names.includes(job.step)) names.push(job.step);
 	names.push(...on.filter((s) => s.kind === 'step' && s.source === 'verify').map((s) => s.name));
 	const tiers = on.filter((s) => s.kind === 'tier').map((s) => s.name);
 	if (job.tier && !tiers.includes(job.tier)) tiers.push(job.tier);
-	return { label, running: true, step: names.join(' › '), tiers: tiers.join(', '), end: null };
+	return {
+		label,
+		running: true,
+		step: names.join(' › '),
+		tiers: tiers.join(', '),
+		state,
+		steps,
+		end: null
+	};
 }
 
 /** A deploy or a checks run of the story's namespace as the review page shows it (S-0662). */

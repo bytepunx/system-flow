@@ -15,6 +15,7 @@ import {
 	type JobStep,
 	type KlusterEvidence,
 	type ResolveJob,
+	type StateJobStep,
 	type VerifyReport
 } from './review';
 
@@ -720,6 +721,8 @@ describe('a close-out or Rebase and resolve job (S-0804)', () => {
 			running: true,
 			step: '',
 			tiers: '',
+			state: '',
+			steps: [],
 			end: null
 		});
 		const rebasing = jobView({
@@ -819,5 +822,227 @@ describe('a close-out or Rebase and resolve job (S-0804)', () => {
 		});
 		const stopped = jobView(ended({ kind: undefined, verdict: 'stopped', stopped_at: 'lint' }));
 		expect(stopped.end?.headline).toBe('The close-out stopped at lint; no Rebase and resolve ran');
+	});
+});
+
+// S-0814: a job a state's runs started (S-0810), as resolve.status answers it: its state, the
+// step it is on, each of its steps with its outcome and why, and how it ended.
+describe('a job a state’s runs started (S-0814)', () => {
+	const at = (s: number) => new Date(Date.UTC(2026, 10, 27, 9, 0, s)).toISOString();
+	const NO_KLUSTER =
+		'the manifest has no kluster: block, so flai serve’s kluster pass deploys nothing and runs no checks';
+	const rebased: StateJobStep = {
+		kind: 'rebase',
+		name: 'rebase',
+		started: at(0),
+		ended: at(2),
+		outcome: 'passed',
+		reason: 'rebased story/S-0001 onto main'
+	};
+	const suite: StateJobStep = { kind: 'suite', name: 'integration' };
+	const deploy: StateJobStep = { kind: 'kluster', name: 'deploy' };
+	const checks: StateJobStep = { kind: 'kluster', name: 'checks' };
+	const ran = (s: StateJobStep, from: number, to: number, outcome: string, reason?: string) => ({
+		...s,
+		started: at(from),
+		ended: at(to),
+		outcome,
+		...(reason ? { reason } : {})
+	});
+	const skipped = (s: StateJobStep, to: number, reason: string) => ({
+		...s,
+		ended: at(to),
+		outcome: 'skipped',
+		reason
+	});
+	const running: ResolveJob = {
+		id: 'S-0001-20261127T090000Z',
+		story: 'S-0001',
+		kind: 'state',
+		by: 'flai',
+		started: at(0),
+		state: 'integration',
+		entry: '2026-11-27T08:59:00.000Z',
+		log: '/repo/.flai-cache/verify/jobs/S-0001.state.log',
+		running: true
+	};
+	const ended = (over: Partial<ResolveJob>): ResolveJob => ({
+		...running,
+		running: false,
+		ended: at(12),
+		...over
+	});
+	const rows = (job: ResolveJob) =>
+		jobView(job).steps.map((s) => [s.label, s.outcome, s.reason] as const);
+
+	it('names its state and the step it is on, a suite with flai verify’s step and tier, while it runs', () => {
+		const v = jobView({
+			...running,
+			step: 'suite integration',
+			tier: 'go-test',
+			state_steps: [rebased, { ...suite, started: at(3) }, deploy, checks],
+			steps: [
+				{
+					name: 'rebase',
+					kind: 'step',
+					source: 'state',
+					started: at(0),
+					ended: at(2),
+					outcome: 'passed'
+				},
+				{ name: 'suite integration', kind: 'step', source: 'state', started: at(3) },
+				{ name: 'tiers', kind: 'step', source: 'verify', started: at(4) },
+				{ name: 'go-test', kind: 'tier', source: 'verify', started: at(4) }
+			]
+		});
+		expect(v.label).toBe('Runs on entering integration');
+		expect(v.state).toBe('integration');
+		expect(v.running).toBe(true);
+		expect(v.step).toBe('suite integration › tiers');
+		expect(v.tiers).toBe('go-test');
+		expect(v.end).toBeNull();
+		expect(v.steps).toEqual([
+			{
+				label: 'rebase',
+				outcome: 'passed',
+				reason: 'rebased story/S-0001 onto main',
+				startedAt: at(0),
+				endedAt: at(2)
+			},
+			{
+				label: 'suite integration',
+				outcome: 'running',
+				reason: '',
+				startedAt: at(3),
+				endedAt: ''
+			},
+			{ label: 'kluster deploy', outcome: 'pending', reason: '', startedAt: '', endedAt: '' },
+			{ label: 'kluster checks', outcome: 'pending', reason: '', startedAt: '', endedAt: '' }
+		]);
+	});
+
+	it('names every suite as flai does', () => {
+		expect(rows({ ...running, state_steps: [{ kind: 'suite', name: 'all' }] })).toEqual([
+			['every suite', 'pending', '']
+		]);
+	});
+
+	it('says a job whose steps passed stayed in its state, with why', () => {
+		const reason = 'every step of integration’s job that ran passed';
+		const job = ended({
+			verdict: 'passed',
+			outcome: 'stayed in its state',
+			reason,
+			state_steps: [
+				rebased,
+				ran(suite, 3, 5, 'passed'),
+				ran(deploy, 6, 8, 'passed', 'deployed'),
+				ran(checks, 9, 11, 'passed', 'checks passed')
+			]
+		});
+		const v = jobView(job);
+		expect(v.running).toBe(false);
+		expect(v.end).toEqual({
+			kind: 'stayed',
+			headline: 'Stayed in integration: every step that ran passed',
+			reason,
+			thread: '',
+			conflicts: [],
+			stoppedAt: ''
+		});
+		expect(rows(job).map(([, o]) => o)).toEqual(['passed', 'passed', 'passed', 'passed']);
+	});
+
+	it('lists its skipped cluster steps with why, and stays in its state', () => {
+		const job = ended({
+			verdict: 'passed',
+			outcome: 'stayed in its state',
+			state_steps: [
+				rebased,
+				ran(suite, 3, 5, 'passed'),
+				skipped(deploy, 5, NO_KLUSTER),
+				skipped(checks, 5, `kluster deploy is skipped before it: ${NO_KLUSTER}`)
+			]
+		});
+		expect(rows(job).slice(2)).toEqual([
+			['kluster deploy', 'skipped', NO_KLUSTER],
+			['kluster checks', 'skipped', `kluster deploy is skipped before it: ${NO_KLUSTER}`]
+		]);
+		expect(jobView(job).steps[2]).toMatchObject({ startedAt: '', endedAt: at(5) });
+		expect(jobView(job).end?.kind).toBe('stayed');
+	});
+
+	it('says a job sent back names what failed and the thread, and the steps it skipped after', () => {
+		const reason =
+			'state job S-0001-20261127T090000Z on entering integration: suite integration failed';
+		const job = ended({
+			verdict: 'stopped',
+			stopped_at: 'suite integration',
+			outcome: 'sent back',
+			thread: 'TH-0009',
+			reason,
+			step: 'suite integration',
+			state_steps: [
+				rebased,
+				ran(suite, 3, 7, 'failed', 'flai verify S-0001 --all --suite integration exited 1'),
+				skipped(deploy, 7, 'suite integration failed before it'),
+				skipped(checks, 7, 'suite integration failed before it')
+			]
+		});
+		expect(jobView(job).end).toEqual({
+			kind: 'sent-back',
+			headline: 'Sent back from integration: suite integration failed',
+			reason,
+			thread: 'TH-0009',
+			conflicts: [],
+			stoppedAt: 'suite integration'
+		});
+		expect(rows(job).map(([, o, r]) => [o, r])).toEqual([
+			['passed', 'rebased story/S-0001 onto main'],
+			['failed', 'flai verify S-0001 --all --suite integration exited 1'],
+			['skipped', 'suite integration failed before it'],
+			['skipped', 'suite integration failed before it']
+		]);
+		const conflicts = jobView(
+			ended({
+				verdict: 'stopped',
+				stopped_at: 'rebase',
+				outcome: 'sent back',
+				thread: 'TH-0009',
+				conflicts: ['docs/a.md']
+			})
+		);
+		expect(conflicts.end?.headline).toBe(
+			'Sent back from integration: the rebase stopped on conflicts'
+		);
+	});
+
+	it('says a step failed and nothing was sent back when the job moved nothing', () => {
+		const reason = 'S-0001 left integration while the job ran, so it was not sent back';
+		const v = jobView(
+			ended({ verdict: 'stopped', stopped_at: 'kluster checks', outcome: 'not sent back', reason })
+		);
+		expect(v.end).toMatchObject({
+			kind: 'not-sent-back',
+			headline: 'Not sent back: kluster checks failed',
+			reason,
+			thread: ''
+		});
+	});
+
+	it('says a job flai serve’s restart interrupted names the step it was on, which shows interrupted', () => {
+		const job = ended({
+			verdict: 'interrupted',
+			exit_code: -1,
+			step: 'kluster deploy',
+			state_steps: [rebased, ran(suite, 3, 5, 'passed'), { ...deploy, started: at(6) }, checks]
+		});
+		expect(jobView(job).end).toMatchObject({
+			kind: 'interrupted',
+			headline:
+				'Interrupted at kluster deploy: flai serve restarted while job S-0001-20261127T090000Z ran; nothing was sent back',
+			thread: ''
+		});
+		expect(rows(job).map(([, o]) => o)).toEqual(['passed', 'passed', 'interrupted', 'not run']);
 	});
 });

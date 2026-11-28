@@ -4,10 +4,11 @@ import type { ResolveStarted, ResolveStatus } from '$lib/review';
 import type { RequestHandler } from './$types';
 
 /**
- * GET: the story's last close-out or Rebase and resolve job (S-0804), flai's resolve.status, a read
- * of what flai serve records of it under .flai-cache/verify/jobs: `{ id, job? }`, the job running or
- * ended with its step, tier, steps, and log, and whether it runs, or the story alone when it has had
- * none. The review page follows a running one with it. It runs nothing.
+ * GET: the story's last close-out, Rebase and resolve job (S-0804), or job a state's runs started
+ * (S-0810), flai's resolve.status, a read of what flai serve records of it under
+ * .flai-cache/verify/jobs: `{ id, job? }`, the job running or ended with its step, tier, steps, and
+ * log, and whether it runs, a state job with its state, entry, and state_steps too, or the story
+ * alone when it has had none. The review page follows a running one with it. It runs nothing.
  */
 export const GET: RequestHandler = ({ params }) =>
 	respond(async () => (await repo().run<ResolveStatus>('resolve.status', { id: params.id })).data);
