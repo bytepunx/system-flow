@@ -21,13 +21,13 @@
 
 - S-0854 A story in review whose close-out or resolve job passed is not a reason that starts the orchestrator, so an eligible story waits for the operator or for an unrelated event (patch).
 - S-0854 The orchestrator's role file, `design/workflows/roles/orchestrator.md`, gains the trigger `{event: verified, when: passed-in-review}`, so a close-out or rebase-and-resolve job that passes on a story in review starts the orchestrator, and the strategic-agents convention says it starts the later run that reads the verdict (patch, ADR-0329).
+- S-0813 A tier's queue and when are retired: the workflow file's verify on the move to review and verify_at.batch stand in their place, and flai honours the keys only while the file names no suites (patch).
+- S-0813 `flai check` advises each tier that still sets `queue` or `when` with the advisory warning `manifest.tests-retired`, which `--strict` passes over, giving the lines to write into `design/workflows/board.md`; `flai upgrade` writes them into the workflow file it adds to a project that has none; and `scripts/close-out.sh`'s comments say that the tiers left to the batch are those of the suites the move to review's `verify` leaves out (patch, ADR-0323).
 
 ## 1.1.52 - 2026-11-28
 
 - S-0837 A publish the orchestrator starts is a release_publish call and makes no story, and the baseline publish formula is retired (patch).
 - S-0837 A publish is a `release_publish` call (patch, ADR-0316): the template no longer ships the baseline publish formula, `design/workflows/formulas/publish.md`, or `scripts/fetch.sh`. `flai upgrade` removes a project's copy of the formula that still matches the hash `system-flow.lock.yaml` recorded, and drops it from the lock; it keeps a changed copy and reports why. The orchestrator's role file lists only `release_publish` under `orchestration.permissions.publish`, and its rule 13 calls `release_publish` when `release_evaluate` is met, with the figure or, under `judgement`, its reasoning as the reason; it runs no formula. In `strategic-agents.md`, "As the orchestrator" says the same, and no strategic agent, the orchestrator included, runs a formula. In `work-management.md`, the publishing rule no longer says publishing is the formula's steps. It needs a flai that has it, the release that carries S-0837: an older flai's `release_publish` refuses while a publish formula exists and does not fetch, and an older flai lets the orchestrator run the publish formula.
-- S-0813 A tier's queue and when are retired: the workflow file's verify on the move to review and verify_at.batch stand in their place, and flai honours the keys only while the file names no suites (patch).
-- S-0813 `flai check` advises each tier that still sets `queue` or `when` with the advisory warning `manifest.tests-retired`, which `--strict` passes over, giving the lines to write into `design/workflows/board.md`; `flai upgrade` writes them into the workflow file it adds to a project that has none; and `scripts/close-out.sh`'s comments say that the tiers left to the batch are those of the suites the move to review's `verify` leaves out (patch, ADR-0323).
 
 ## 1.1.51 - 2026-11-27
 
