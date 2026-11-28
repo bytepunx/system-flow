@@ -6,7 +6,7 @@ title: flai serve restarts the orchestrator every minute while the harness's log
 status: ready
 owner: alex
 created: 2026-11-27T22:55:27Z
-updated: 2026-11-28T22:09:31Z
+updated: 2026-11-28T22:33:43Z
 transitions:
   - to: ready
     at: 2026-11-28T21:47:21Z
@@ -70,10 +70,10 @@ cost_of_delay:
   at: 2026-11-27T23:59:15Z
 forecast:
   duration: 4h
-  delivery: 2026-11-29T07:37:00Z
-  basis: "Its own forecast of 4h; 10th in the pull order with an in-progress limit of 3, behind S-0813, S-0851, S-0856, S-0822, S-0857, S-0848, S-0853, S-0854, S-0824 and S-0845."
+  delivery: 2026-11-29T07:01:00Z
+  basis: "Its own forecast of 4h; 8th in the pull order with an in-progress limit of 3, behind S-0813, S-0856, S-0822, S-0857, S-0848, S-0853, S-0854, S-0824 and S-0845."
   by: flai
-  at: 2026-11-28T22:09:31Z
+  at: 2026-11-28T22:33:43Z
 finalized:
   by: alex
   at: 2026-11-28T00:01:55Z
