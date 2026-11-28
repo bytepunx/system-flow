@@ -3,15 +3,18 @@ id: S-0815
 type: story
 nature: feature
 title: In a project made from the template, review needs only the fast suites and an integration state between review and done deploys where a cluster is configured and runs the integration and smoke suites
-status: ready
+status: in-progress
 parent: E-0034
 owner: alex
 created: 2026-11-16T23:42:11Z
-updated: 2026-11-28T23:09:13Z
+updated: 2026-11-28T23:09:28Z
 transitions:
   - to: ready
     at: 2026-11-28T23:00:54Z
     by: claude-concierge
+  - to: in-progress
+    at: 2026-11-28T23:09:28Z
+    by: agent-S-0815
 tags: [flai, template, flaiover]
 topics: [verify, workflow]
 touches: [flai/cmd/suites_e2e_test.go, flai/cmd/testdata/e2e-suites-board.md, flai/internal/serve/suites_e2e_test.go, flaiover/src/lib/server/suites.test.ts, docs/operators/runbooks/change-the-board.md, docs/users/conventions.md, design/system/workflow.md]
