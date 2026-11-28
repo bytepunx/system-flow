@@ -2,12 +2,12 @@
 id: I-0415
 title: The orchestrator's accept takes no --keep-removal, so a story that rewrites a line main added waits in review for the operator even after the story's agent and the orchestrator agree the removal is right
 class: efficiency
-status: open
+status: closed
 count: 2
 cost: 74h10m
 first_reported: 2026-11-21T18:38:23Z
 last_reported: 2026-11-27T22:46:52Z
-updated: 2026-11-27T22:55:19Z
+updated: 2026-11-28T03:10:10Z
 usage:
   strategic:
     - kind: analyzer
@@ -53,3 +53,4 @@ flai stats aging: S-0811 in review 829,391 s (9d14h), over_p85, the one story in
 Found by the analysis in [2026-11-27-all.md](../analysis/2026-11-27-all.md).
 
 Story S-0852 remediates this issue, created from it at 2026-11-27T22:55:19Z.
+Closed 2026-11-28T03:10:10Z: S-0852: with orchestration.permissions.keep_removals on (ADR-0322), the orchestrator keeps a recorded removal of main's lines that the story's narrative names under ## Decisions, through flai accept --by orchestrator --keep-removal, the MCP tool accept's keep_removals, and queue_add, whose queue leaves the kept path out of undone_main and lands it; TestTheOrchestratorKeepsARewriteItsNarrativeNames reproduces S-0811's rewrite
