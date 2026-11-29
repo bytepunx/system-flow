@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- S-0813 A tier's `queue` without `when` is retired in favour of the workflow file's `verify` on the move to review and `verify_at.batch`, and flai honours it only while the file names no suites; a `queue` tier that gives `when` keeps both keys (patch).
+- S-0813 `flai check` advises each tier that sets `queue` without `when` with the advisory warning `manifest.tests-retired`, which `--strict` passes over, giving the lines to write into `design/workflows/board.md`; `flai upgrade` writes them into the workflow file it adds to a project that has none; and `scripts/close-out.sh`'s comments say which tiers are left to the batch (patch, ADR-0323).
+
 ## 1.1.56 - 2026-11-29
 
 - S-0852 The orchestrator's accept takes no --keep-removal, so a story that rewrites a line main added waits in review for the operator even after the story's agent and the orchestrator agree the removal is right (patch).
@@ -21,10 +24,6 @@
 
 - S-0854 A story in review whose close-out or resolve job passed is not a reason that starts the orchestrator, so an eligible story waits for the operator or for an unrelated event (patch).
 - S-0854 The orchestrator's role file, `design/workflows/roles/orchestrator.md`, gains the trigger `{event: verified, when: passed-in-review}`, so a close-out or rebase-and-resolve job that passes on a story in review starts the orchestrator, and the strategic-agents convention says it starts the later run that reads the verdict (patch, ADR-0329).
-- S-0813 A tier's queue and when are retired: the workflow file's verify on the move to review and verify_at.batch stand in their place, and flai honours the keys only while the file names no suites (patch).
-- S-0813 `flai check` advises each tier that still sets `queue` or `when` with the advisory warning `manifest.tests-retired`, which `--strict` passes over, giving the lines to write into `design/workflows/board.md`; `flai upgrade` writes them into the workflow file it adds to a project that has none; and `scripts/close-out.sh`'s comments say that the tiers left to the batch are those of the suites the move to review's `verify` leaves out (patch, ADR-0323).
-- S-0813 A tier's `queue` without `when` is retired in favour of the workflow file's `verify` on the move to review and `verify_at.batch`, and flai honours it only while the file names no suites; a `queue` tier that gives `when` keeps both keys (patch).
-- S-0813 `flai check` advises each tier that sets `queue` without `when` with the advisory warning `manifest.tests-retired`, which `--strict` passes over, giving the lines to write into `design/workflows/board.md`; `flai upgrade` writes them into the workflow file it adds to a project that has none; and `scripts/close-out.sh`'s comments say which tiers are left to the batch (patch, ADR-0323).
 
 ## 1.1.52 - 2026-11-28
 
