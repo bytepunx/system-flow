@@ -57,13 +57,14 @@ const (
 	FieldFailedStep = "failed_step" // kluster: the step a failed job failed at
 	FieldExitCode   = "exit_code"   // kluster: that step's exit code, -1 when its program gave none; "" when none failed
 	FieldLog        = "log"         // kluster: where the job's log is
+	FieldReason     = "reason"      // kluster: why a refused job ran nothing; "" for any other
 )
 
 // KindKluster is the kind of the event that a kluster job a story's agent
 // asked flai serve for ended (ADR-0292 §5): ID, Type, and Title are the
 // story, To is the job's outcome, By is flai serve, and Fields hold FieldJob,
-// FieldKind, FieldCommit, FieldOutcome, FieldFailedStep, FieldExitCode, and
-// FieldLog. The inbox reports it, as it does KindVerified, to the agent of its
+// FieldKind, FieldCommit, FieldOutcome, FieldFailedStep, FieldExitCode,
+// FieldLog, and FieldReason. The inbox reports it, as it does KindVerified, to the agent of its
 // story and to readers with no story of their own.
 const KindKluster = "kluster"
 
@@ -81,6 +82,10 @@ type KlusterOutcome struct {
 	ExitCode   *int
 	// Log is where the job's log is.
 	Log string
+	// Reason is why a refused job ran nothing, saying what to do; "" for any
+	// other outcome. A job flai serve asked for again after its restart has
+	// no asker to read its answer, so its refusal is told here (ADR-0335 §3).
+	Reason string
 }
 
 // KlusterEvent is the kluster event, told by by, of the job of the story id
@@ -92,7 +97,7 @@ func KlusterEvent(id, title, by string, k KlusterOutcome) LoggedEvent {
 	}
 	return LoggedEvent{Kind: KindKluster, ID: id, Type: workitem.Story, Title: title, To: k.Outcome, By: by,
 		Fields: map[string]string{FieldJob: k.Job, FieldKind: k.Kind, FieldCommit: k.Commit, FieldOutcome: k.Outcome,
-			FieldFailedStep: k.FailedStep, FieldExitCode: code, FieldLog: k.Log}}
+			FieldFailedStep: k.FailedStep, FieldExitCode: code, FieldLog: k.Log, FieldReason: k.Reason}}
 }
 
 // Verification is what a verified event says of a close-out.
@@ -267,7 +272,8 @@ func describeLogged(c workitem.Change, fields map[string]string) string {
 
 // describeKluster says a kluster event in one sentence: whose job of which
 // kind ended how, at which step with which exit code, at which commit, its
-// id, and where its log is, as far as fields say, and where its record is.
+// id, why a refused one ran nothing, and where its log is, as far as fields
+// say, and where its record is.
 func describeKluster(c workitem.Change, fields map[string]string) string {
 	whose := c.ID
 	if c.Title != "" {
@@ -293,6 +299,9 @@ func describeKluster(c workitem.Change, fields map[string]string) string {
 	}
 	if job := fields[FieldJob]; job != "" {
 		s += " (job " + job + ")"
+	}
+	if reason := strings.TrimRight(fields[FieldReason], ". "); reason != "" {
+		s += ": " + reason
 	}
 	if log := fields[FieldLog]; log != "" {
 		s += "; its log is " + log

@@ -228,6 +228,20 @@ func TestChecksRunJobWaitsForAFailingRun(t *testing.T) {
 	}
 }
 
+// ADR-0335 §4: a checks request flai serve holds until it has restarted on a
+// newer flai prints its reason and exits 0, waiting for nothing.
+func TestChecksRunJobHeldPrintsWhyAndExitsZero(t *testing.T) {
+	root := jobProject(t)
+	why := "flai serve upgrades to flai 1.116.0 once the jobs it runs end, at most 45 minutes from now, so it holds S-0007's kluster checks and queues it once it has restarted on it"
+	serveKluster(t, root, "S-0007", kluster.KindChecks, func(r kluster.Request) kluster.Answer {
+		return kluster.Answer{Kind: r.Kind, Story: r.Story, Held: true, Reason: why}
+	})
+	out, errOut, code := runKluster(t, root, false, "", "checks", "run", "S-0007", "--job", "--wait", "5s")
+	if code != 0 || out != why+"\n" {
+		t.Errorf("checks run --job held: exit %d %q %s", code, out, errOut)
+	}
+}
+
 // S-0661 criterion 2: a namespace not deployed at the story branch's head is
 // refused with flai serve's reason, saying to deploy first, and exits 1, its
 // answer with --json; so is an answer from the record that did not pass.

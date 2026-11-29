@@ -428,7 +428,7 @@ func TestTheUpgradeWaitsForTheVerifyPassJobs(t *testing.T) {
 		t.Error("a job started while the upgrade waited on the drain")
 	}
 	logs := lab.logs.String()
-	if n := strings.Count(logs, `level=INFO msg="flai upgrade waits for a close-out job"`); n != 1 || !strings.Contains(logs, "jobs=1") || !strings.Contains(logs, "newest=1.49.0") {
+	if n := strings.Count(logs, `level=INFO msg="flai upgrade waits for a close-out or kluster job"`); n != 1 || !strings.Contains(logs, " jobs=1 kluster_jobs=0") || !strings.Contains(logs, "newest=1.49.0") {
 		t.Errorf("the wait is logged once, with the jobs running (%d times):\n%s", n, logs)
 	}
 	lab.drain.end()
@@ -446,13 +446,50 @@ func TestTheUpgradeWaitsForTheVerifyPassJobs(t *testing.T) {
 	}
 }
 
-// ADR-0320 §4: 45 minutes from the look that first found the upgrade waiting
-// on a job, it is asked with the job still running, logged at warn.
+// I-0431, ADR-0335 §4: an upgrade due while a kluster pass runs a job is not
+// asked, the wait logged once with the jobs running and the kluster passes'
+// share; no job of either pass starts meanwhile, and the first look after
+// the job ended asks.
+func TestTheUpgradeWaitsForTheKlusterPassJobs(t *testing.T) {
+	lab := newUpgradeLab(t)
+	lab.auto["harbour"] = true
+	lab.newest["harbour"] = "1.49.0"
+	if !lab.drain.beginKluster() {
+		t.Fatal("a kluster job could not start before any upgrade was due")
+	}
+	lab.look("harbour")
+	lab.after(time.Minute)
+	lab.look("harbour")
+	if len(lab.asked) != 0 {
+		t.Fatalf("asked for %v while a kluster job ran", lab.asked)
+	}
+	if lab.drain.beginKluster() || lab.drain.begin() {
+		t.Error("a job started while the upgrade waited on the drain")
+	}
+	logs := lab.logs.String()
+	if n := strings.Count(logs, `level=INFO msg="flai upgrade waits for a close-out or kluster job"`); n != 1 || !strings.Contains(logs, " jobs=1 kluster_jobs=1") {
+		t.Errorf("the wait is logged once, with the jobs running and the kluster passes' share (%d times):\n%s", n, logs)
+	}
+	lab.drain.endKluster()
+	lab.after(time.Minute)
+	lab.look("harbour")
+	if strings.Join(lab.asked, " ") != "1.49.0" {
+		t.Fatalf("once the kluster job ended the host was asked for %v", lab.asked)
+	}
+	if lab.drain.beginKluster() {
+		t.Error("a kluster job may start between the ask the host took and its restart")
+	}
+}
+
+// ADR-0320 §4, ADR-0335 §4: 45 minutes from the look that first found the
+// upgrade waiting on a job, it is asked with the jobs still running, a
+// close-out and a kluster job, logged at warn with both counted.
 func TestTheUpgradeStopsWaitingForTheJobsAfter45Minutes(t *testing.T) {
 	lab := newUpgradeLab(t)
 	lab.auto["harbour"] = true
 	lab.newest["harbour"] = "1.49.0"
 	lab.drain.begin()
+	lab.drain.beginKluster()
 	lab.look("harbour")
 	for range 44 {
 		lab.after(time.Minute)
@@ -466,7 +503,7 @@ func TestTheUpgradeStopsWaitingForTheJobsAfter45Minutes(t *testing.T) {
 	if strings.Join(lab.asked, " ") != "1.49.0" {
 		t.Fatalf("45 minutes on the host was asked for %v", lab.asked)
 	}
-	if logs := lab.logs.String(); !strings.Contains(logs, `level=WARN msg="flai upgrade stops waiting for close-out jobs"`) || !strings.Contains(logs, "jobs=1") {
+	if logs := lab.logs.String(); !strings.Contains(logs, `level=WARN msg="flai upgrade stops waiting for close-out and kluster jobs"`) || !strings.Contains(logs, " jobs=2 kluster_jobs=1") {
 		t.Errorf("the end of the wait is logged at warn with the jobs running:\n%s", logs)
 	}
 	if got := lab.draining(); got != "1.49.0" {

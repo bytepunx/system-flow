@@ -220,3 +220,23 @@ func TestAKlusterEventSaysHowTheJobEnded(t *testing.T) {
 		t.Errorf("Describe without fields: %q, want %q", got, want)
 	}
 }
+
+// ADR-0335 §3: a refused job's kluster event carries the reason it ran
+// nothing, and says it, since a job flai serve asked for again has no asker
+// to read its answer; any other outcome carries none.
+func TestARefusedKlusterEventSaysWhy(t *testing.T) {
+	t.Parallel()
+	why := "S-0862 is review, and a story's agent asks for its namespace only while the story is in progress: move it to in-progress first."
+	refused := KlusterEvent("S-0862", "Drain me", "flai serve", KlusterOutcome{Job: "S-0862-deploy-20261129T090000Z", Kind: "deploy", Outcome: "refused", Reason: why})
+	if refused.Fields[FieldReason] != why || refused.To != "refused" {
+		t.Fatalf("the refused event: %+v", refused)
+	}
+	want := "S-0862 Drain me's kluster deploy refused (job S-0862-deploy-20261129T090000Z): S-0862 is review, and a story's agent asks for its namespace only while the story is in progress: move it to in-progress first. flai kluster deployments shows the namespace's record"
+	if got := describeLogged(refused.Change(), refused.Fields); got != want {
+		t.Errorf("describeLogged:\n got %s\nwant %s", got, want)
+	}
+	passed := KlusterEvent("S-0862", "Drain me", "flai serve", KlusterOutcome{Job: "S-0862-deploy-20261129T090000Z", Kind: "deploy", Outcome: "passed"})
+	if passed.Fields[FieldReason] != "" || strings.Contains(describeLogged(passed.Change(), passed.Fields), ": ") {
+		t.Errorf("a passed event gives a reason: %+v", passed)
+	}
+}

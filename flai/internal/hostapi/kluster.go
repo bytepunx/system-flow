@@ -1500,7 +1500,9 @@ var klusterAsk = kluster.Ask
 // KlusterAsked is what kluster.deploy of a story in progress and
 // kluster.checks answer (S-0663): the job flai serve's kluster pass queued
 // for the operator's request, or the story's job it found waiting or
-// running, or, for a story in review, the namespace's record. Its KlusterJob
+// running, or, for a story in review, the namespace's record, or, while flai
+// serve waits to upgrade flai until the jobs it runs end, that it holds the
+// request until it has restarted (ADR-0335 §4). Its KlusterJob
 // fields are a job's as the other writes answer them: StartedAt is when the
 // operator asked, Log where the job's output goes (the namespace's log
 // folder for a deploy, the checks runs' log folder for a checks run), and
@@ -1521,6 +1523,11 @@ type KlusterAsked struct {
 	Recorded bool   `json:"recorded,omitempty"`
 	Commit   string `json:"commit,omitempty"`
 	Outcome  string `json:"outcome,omitempty"`
+	// Held is a request flai serve keeps, queuing nothing yet, until it has
+	// restarted on the newer flai release an upgrade waits for its jobs to
+	// end to install, and Reason says so and until when.
+	Held   bool   `json:"held,omitempty"`
+	Reason string `json:"reason,omitempty"`
 	// AskedBy is who the request names as asking: the operator, as the
 	// journal names who the dashboard acts for.
 	AskedBy string `json:"asked_by"`
@@ -1528,7 +1535,8 @@ type KlusterAsked struct {
 
 // askServe asks flai serve's kluster pass for kind, deploy or checks, of
 // story on the operator's behalf, as a story's agent asks for its own
-// (S-0660, S-0661), and answers the job, refused as the pass refuses it.
+// (S-0660, S-0661), and answers the job, refused as the pass refuses it, or
+// held with its reason as the pass holds it.
 func askServe(ctx context.Context, host Host, p channel.Project, c KlusterCluster, kind, story string) (any, *channel.Error) {
 	by, at := owner(p), host.Kluster.now().UTC()
 	a, err := klusterAsk(ctx, p.Root, kluster.Request{Story: story, Kind: kind, By: by, At: at}, kluster.Wait{})
@@ -1548,6 +1556,7 @@ func askServe(ctx context.Context, host Host, p channel.Project, c KlusterCluste
 	return written(KlusterAsked{
 		KlusterJob: KlusterJob{Action: kind, Cluster: c.Named().Name, Story: story, Namespace: ns, StartedAt: at.Format(time.RFC3339), Log: log, Logs: klusterRel(p.Root, kluster.LogDir(p.Root, ns))},
 		Job:        a.Job, Ahead: a.Ahead, Queued: a.Started, Recorded: a.Recorded, Commit: a.Commit, Outcome: a.Outcome, AskedBy: by,
+		Held: a.Held, Reason: klusterRelative(p.Root, a.Reason),
 	})
 }
 
@@ -1566,6 +1575,8 @@ func describeKlusterAsked(res any, err *channel.Error) (outcome, detail string) 
 	}
 	what := fmt.Sprintf("kluster %s of %s in the namespace %s, asked by %s", a.Action, a.Story, a.Namespace, a.AskedBy)
 	switch {
+	case a.Held:
+		return "done", fmt.Sprintf("%s: held by flai serve until it has restarted: %s", what, a.Reason)
 	case a.Recorded:
 		return "done", fmt.Sprintf("%s: answered from the namespace's record, %s at %s", what, a.Outcome, a.Commit)
 	case a.Queued:

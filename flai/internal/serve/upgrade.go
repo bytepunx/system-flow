@@ -38,9 +38,11 @@ import (
 // again until it is.
 //
 // The ask waits too for the jobs the served projects' verify passes run,
-// close-outs, rebase and resolves, and state jobs, which the restart would
-// cut, for at most 45 minutes, and meanwhile the passes start none, holding
-// the requests that would start one until after the restart (ADR-0320).
+// close-outs, rebase and resolves, and state jobs, and for those their
+// kluster passes run, deploys, checks runs, teardowns, and promotions, which
+// the restart would cut, for at most 45 minutes, and meanwhile the passes
+// start none, holding the requests that would start one until after the
+// restart (ADR-0320, ADR-0335 §4).
 
 const (
 	// upgradeEvery is how often the served projects are looked at again.
@@ -57,25 +59,35 @@ const (
 	upgradeTimeout = 6 * time.Minute
 	// publishedTimeout bounds one look at the published releases.
 	publishedTimeout = 30 * time.Second
-	// upgradeDrainLimit is the longest an upgrade waits for the verify
-	// passes' jobs to end before it is asked for with them running.
+	// upgradeDrainLimit is the longest an upgrade waits for the verify and
+	// kluster passes' jobs to end before it is asked for with them running.
 	upgradeDrainLimit = 45 * time.Minute
 )
 
-// jobDrain is shared by flai serve's upgrader and the verify pass of every
-// project it serves (ADR-0320): it counts the jobs the passes run, and says
-// whether an upgrade waits for them to end, while which no pass starts one.
-// A nil jobDrain counts nothing and never holds.
+// jobDrain is shared by flai serve's upgrader and the verify and kluster
+// passes of every project it serves (ADR-0320, ADR-0335 §4): it counts the
+// jobs the passes run, and says whether an upgrade waits for them to end,
+// while which no pass starts one. A nil jobDrain counts nothing and never
+// holds.
 type jobDrain struct {
-	mu       sync.Mutex
-	jobs     int
-	draining bool
-	version  string // the release the upgrade waits to ask for
+	mu          sync.Mutex
+	jobs        int // every pass's, the kluster passes' among them
+	klusterJobs int // the kluster passes' share of jobs
+	draining    bool
+	version     string // the release the upgrade waits to ask for
 }
 
-// begin counts a job that starts and reports true, or reports false and
-// counts nothing while an upgrade waits on the drain.
-func (d *jobDrain) begin() bool {
+// begin counts a verify pass's job that starts and reports true, or reports
+// false and counts nothing while an upgrade waits on the drain.
+func (d *jobDrain) begin() bool { return d.start(false) }
+
+// beginKluster counts a kluster pass's job that starts, as begin does.
+func (d *jobDrain) beginKluster() bool { return d.start(true) }
+
+// start counts a job that starts, a kluster pass's when kluster says so, and
+// reports true, or reports false and counts nothing while an upgrade waits
+// on the drain.
+func (d *jobDrain) start(kluster bool) bool {
 	if d == nil {
 		return true
 	}
@@ -85,29 +97,41 @@ func (d *jobDrain) begin() bool {
 		return false
 	}
 	d.jobs++
+	if kluster {
+		d.klusterJobs++
+	}
 	return true
 }
 
-// end counts a job that ended.
-func (d *jobDrain) end() {
+// end counts a verify pass's job that ended.
+func (d *jobDrain) end() { d.stop(false) }
+
+// endKluster counts a kluster pass's job that ended.
+func (d *jobDrain) endKluster() { d.stop(true) }
+
+// stop counts a job that ended, a kluster pass's when kluster says so.
+func (d *jobDrain) stop(kluster bool) {
 	if d == nil {
 		return
 	}
 	d.mu.Lock()
 	defer d.mu.Unlock()
 	d.jobs--
+	if kluster {
+		d.klusterJobs--
+	}
 }
 
 // hold has the passes start no job while the upgrade to version waits, and
-// answers how many jobs run.
-func (d *jobDrain) hold(version string) int {
+// answers how many jobs run, and how many of them are the kluster passes'.
+func (d *jobDrain) hold(version string) (jobs, klusterJobs int) {
 	if d == nil {
-		return 0
+		return 0, 0
 	}
 	d.mu.Lock()
 	defer d.mu.Unlock()
 	d.draining, d.version = true, version
-	return d.jobs
+	return d.jobs, d.klusterJobs
 }
 
 // lift lets the passes start jobs again.
@@ -190,10 +214,11 @@ type upgrader struct {
 	tell      func(e Entry, title, text string) (thread string, err error)
 	journal   func(hostapi.Entry)
 	published ReleasePublished // nil names a release without looking
-	// hold has the verify passes start no job while the upgrade to version
-	// waits for theirs to end, and answers how many run; lift lets them
-	// start jobs again; nil for either holds nothing (jobDrain).
-	hold func(version string) (jobs int)
+	// hold has the verify and kluster passes start no job while the
+	// upgrade to version waits for theirs to end, and answers how many run
+	// and the kluster passes' share; lift lets them start jobs again; nil
+	// for either holds nothing (jobDrain).
+	hold func(version string) (jobs, klusterJobs int)
 	lift func()
 
 	busy     atomic.Bool
@@ -338,27 +363,27 @@ func (u *upgrader) look(ctx context.Context, served []Entry) {
 	}
 }
 
-// drained asks the host to install b's newest release once the verify
-// passes run no job, or once upgradeDrainLimit has passed since the look
+// drained asks the host to install b's newest release once the verify and
+// kluster passes run no job, or once upgradeDrainLimit has passed since the look
 // that first found it waiting on one, and answers the release's attempt.
 // Until then the passes start no job, nor after an ask the host took, since
 // it restarts flai serve; after one it refused they may again, and the
 // release is left to the next ask.
 func (u *upgrader) drained(ctx context.Context, now time.Time, b behindProject) *upgradeAttempt {
 	version := b.out.Newest
-	jobs := 0
+	jobs, klusterJobs := 0, 0
 	if u.hold != nil {
-		jobs = u.hold(version)
+		jobs, klusterJobs = u.hold(version)
 	}
 	if jobs > 0 {
 		if u.drainFrom.IsZero() {
 			u.drainFrom = now
-			u.log.Info("flai upgrade waits for a close-out job", "component", "serve", "running", b.out.Running, "newest", version, "jobs", jobs)
+			u.log.Info("flai upgrade waits for a close-out or kluster job", "component", "serve", "running", b.out.Running, "newest", version, "jobs", jobs, "kluster_jobs", klusterJobs)
 		}
 		if now.Sub(u.drainFrom) < upgradeDrainLimit {
 			return u.attempts[version]
 		}
-		u.log.Warn("flai upgrade stops waiting for close-out jobs", "component", "serve", "running", b.out.Running, "newest", version, "jobs", jobs, "waited", now.Sub(u.drainFrom).String())
+		u.log.Warn("flai upgrade stops waiting for close-out and kluster jobs", "component", "serve", "running", b.out.Running, "newest", version, "jobs", jobs, "kluster_jobs", klusterJobs, "waited", now.Sub(u.drainFrom).String())
 	}
 	att := u.request(ctx, now, b)
 	u.drainFrom = time.Time{}
@@ -370,7 +395,7 @@ func (u *upgrader) drained(ctx context.Context, now time.Time, b behindProject) 
 	return att
 }
 
-// endDrain lets the verify passes start jobs again, and forgets when the
+// endDrain lets the verify and kluster passes start jobs again, and forgets when the
 // upgrade began to wait for theirs.
 func (u *upgrader) endDrain() {
 	u.drainFrom = time.Time{}

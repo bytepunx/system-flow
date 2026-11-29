@@ -38,6 +38,11 @@ import (
 // project's event log, which the agent waits for. A job left waiting or
 // running by an earlier flai serve ends interrupted, with its event, when the
 // pass starts again, and flai serve asks for it again once (ADR-0335 §3).
+// While flai serve's auto-upgrade waits for the jobs it runs to end, a
+// request the pass would queue a job for is held instead, beside it in the
+// folder it came from, answered held, and put back at the first look once no
+// upgrade waits, after the restart or when the upgrade was not asked after
+// all (ADR-0335 §4).
 
 // klusterRequestEvery is how often the pass looks for a story's request.
 const klusterRequestEvery = time.Second
@@ -47,9 +52,11 @@ const klusterRequestEvery = time.Second
 func (p *klusterPass) klusterRequestRoot() string { return p.e.Root }
 
 // takeRequests ends, at its first, the asked-for jobs an earlier flai serve
-// left, then takes each request waiting in the main checkout's folder and in
-// each story's agent folder and answers it there; a request withdrawn first
-// is left. It wakes the worker when it queued a job.
+// left; while no upgrade waits on the drain, puts back the requests held in
+// the main checkout's folder and in each story's agent folder, and wakes the
+// worker for the jobs queued while one did; then takes each request waiting
+// in those folders and answers it there; a request withdrawn first is left.
+// It wakes the worker when it queued a job.
 func (p *klusterPass) takeRequests(ctx context.Context) {
 	root := p.klusterRequestRoot()
 	if !p.swept {
@@ -61,6 +68,12 @@ func (p *klusterPass) takeRequests(ctx context.Context) {
 		p.o.Logger.Warn("kluster requests not taken", "component", "serve", "root", p.e.Root, "err", err.Error())
 	}
 	folders = append(folders, agents...)
+	if _, holding := p.upgrade.holding(); !holding {
+		p.putBack(folders)
+		if p.hasQueued() {
+			p.signal()
+		}
+	}
 	type waiting struct {
 		in      kluster.AgentRequestFolder
 		pending []kluster.Request
@@ -133,7 +146,8 @@ func (p *klusterPass) refuse(file kluster.Request, why string) kluster.Answer {
 }
 
 // answerRequest answers req, taken from the file in the folder in named by
-// file's story and kind, and reports whether it queued a job.
+// file's story and kind, and reports whether it queued a job; a job it would
+// queue while an upgrade waits on the drain is held instead (hold).
 func (p *klusterPass) answerRequest(repo *workitem.Repo, in kluster.Requests, file, req kluster.Request) (kluster.Answer, bool) {
 	refuse := func(format string, args ...any) (kluster.Answer, bool) {
 		return p.refuse(file, fmt.Sprintf(format, args...)), false
@@ -230,6 +244,9 @@ func (p *klusterPass) answerRequest(repo *workitem.Repo, in kluster.Requests, fi
 				story, countStories(len(holders)), limit, strings.Join(holders, "; "), story)
 		}
 	}
+	if version, holding := p.upgrade.holding(); holding {
+		return p.hold(in, file, req, version)
+	}
 	j := klusterJob{kind: kind, story: story, head: head, by: req.By}
 	j, ahead = p.queueAsked(j)
 	s := askedState(j)
@@ -239,6 +256,49 @@ func (p *klusterPass) answerRequest(repo *workitem.Repo, in kluster.Requests, fi
 	}
 	p.o.Logger.Info("kluster job queued for a story's agent", "component", "serve", "root", p.e.Root, "story", story, "kind", kind, "job_id", j.id, "by", j.by, "commit", head, "ahead", ahead, "again", req.Again)
 	return kluster.Answer{Job: j.id, Kind: kind, Story: story, Ahead: ahead, Started: true, Log: p.logOf(kind, root, ns)}, true
+}
+
+// hold keeps req, taken from the folder in for file's story and kind, as
+// that story's held request of the kind there, for the first look once no
+// upgrade waits on the drain to put back, and answers that it is held, saying
+// until when; the upgrade waits for version, "" when it is not known. A
+// request it cannot keep is refused (ADR-0335 §4).
+func (p *klusterPass) hold(in kluster.Requests, file, req kluster.Request, version string) (kluster.Answer, bool) {
+	story, kind := file.Story, file.Kind
+	req.Story, req.Kind = story, kind
+	if err := in.Hold(req); err != nil {
+		return p.refuse(file, fmt.Sprintf("flai serve waits to upgrade flai until the jobs it runs end, so it queues no kluster %s for %s now, and could not keep the request to queue it after the restart (%v): ask again once flai serve has restarted", kind, story, err)), false
+	}
+	release := "a newer flai release"
+	if version != "" {
+		release = "flai " + version
+	}
+	p.o.Logger.Info("kluster request held", "component", "serve", "root", p.e.Root, "dir", in.Dir, "story", story, "kind", kind, "by", req.By, "again", req.Again, "newest", version)
+	return kluster.Answer{Kind: kind, Story: story, Held: true, Reason: fmt.Sprintf("flai serve upgrades to %s once the jobs it runs end, at most 45 minutes from now, so it holds %s's kluster %s and queues it once it has restarted on it, ending with a kluster event as any job does: do the work that needs no namespace and hold wait_for_events until it reports kluster for %s", release, story, kind, story)}, false
+}
+
+// putBack renames each request held in folders back to its request, for this
+// look to take, unless a request of its story and kind waits already, which
+// is newer and wins: the held one is removed (ADR-0335 §4).
+func (p *klusterPass) putBack(folders []kluster.AgentRequestFolder) {
+	for _, f := range folders {
+		held, err := f.Requests.Held()
+		if err != nil {
+			p.o.Logger.Warn("held kluster requests not put back", "component", "serve", "root", p.e.Root, "dir", f.Requests.Dir, "err", err.Error())
+			continue
+		}
+		for _, h := range held {
+			back, err := f.Requests.PutBack(h.Story, h.Kind)
+			switch {
+			case err != nil:
+				p.o.Logger.Warn("held kluster request not put back", "component", "serve", "root", p.e.Root, "dir", f.Requests.Dir, "story", h.Story, "kind", h.Kind, "err", err.Error())
+			case back:
+				p.o.Logger.Info("held kluster request put back", "component", "serve", "root", p.e.Root, "dir", f.Requests.Dir, "story", h.Story, "kind", h.Kind)
+			default:
+				p.o.Logger.Info("held kluster request dropped for a newer one", "component", "serve", "root", p.e.Root, "dir", f.Requests.Dir, "story", h.Story, "kind", h.Kind)
+			}
+		}
+	}
 }
 
 // logOf is where a job of kind for namespace ns writes its output: the
@@ -610,14 +670,19 @@ func (p *klusterPass) refusedAgain(repo *workitem.Repo, req kluster.Request, why
 }
 
 // announceKluster appends the kluster event of s, a job that ended, to the
-// project's event log; a failure loses the news and is logged.
+// project's event log, with its error as the reason of one refused (ADR-0335
+// §3); a failure loses the news and is logged.
 func (p *klusterPass) announceKluster(repo *workitem.Repo, s kluster.AskedJob) {
 	title := ""
 	if it, err := repo.Get(s.Story); err == nil {
 		title = it.Title
 	}
+	reason := ""
+	if s.Outcome == kluster.OutcomeRefused {
+		reason = s.Error
+	}
 	ev := inbox.KlusterEvent(s.Story, title, forgeAuthor, inbox.KlusterOutcome{Job: s.ID, Kind: s.Kind, Commit: s.Commit, Outcome: s.Outcome,
-		FailedStep: s.FailedStep, ExitCode: s.ExitCode, Log: s.Log})
+		FailedStep: s.FailedStep, ExitCode: s.ExitCode, Log: s.Log, Reason: reason})
 	if err := inbox.AppendEvent(repo, ev); err != nil {
 		p.o.Logger.Warn("kluster event not logged", "component", "serve", "root", p.e.Root, "story", s.Story, "job_id", s.ID, "err", err.Error())
 	}

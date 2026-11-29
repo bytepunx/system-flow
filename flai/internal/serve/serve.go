@@ -605,8 +605,8 @@ func Run(ctx context.Context, o Options) error {
 	}
 	// Each served project's history is looked at for a newer flai release
 	// every minute, and at once when it is first served (ADR-0158); the ask
-	// waits for the jobs every project's verify pass runs, which start none
-	// meanwhile (ADR-0320).
+	// waits for the jobs every project's verify and kluster passes run,
+	// which start none meanwhile (ADR-0320, ADR-0335 §4).
 	drain := &jobDrain{}
 	upgrades := newUpgrader(o, drain)
 	defer upgrades.wait()
@@ -812,8 +812,11 @@ func Run(ctx context.Context, o Options) error {
 			// running is stopped with the project and waited for (S-0546)
 			newVerifyPass(o, e, &forgeLooks, drain).start(cctx)
 			// the stories in review are deployed into the project's kluster,
-			// one job at a time, behind the kluster host action (S-0579)
-			newKlusterPass(o, e, &klusterJobs).start(cctx)
+			// one job at a time, behind the kluster host action (S-0579); an
+			// upgrade waits for the job running, as for a close-out (ADR-0335 §4)
+			kp := newKlusterPass(o, e, &klusterJobs)
+			kp.upgrade = drain
+			kp.start(cctx)
 			queue := newQueuePass(o, e, queues)
 			queue.start(cctx)
 			// The project's loop and its watcher's looks are waited for once its

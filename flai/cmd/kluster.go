@@ -1096,7 +1096,7 @@ func (a *app) askKlusterJob(cmd *cobra.Command, kind, story string, f klusterJob
 	if err != nil {
 		return err
 	}
-	a.logger().Debug("kluster job asked", "component", "cmd", "story", ans.Story, "kind", kind, "job_id", ans.Job, "started", ans.Started, "recorded", ans.Recorded, "refused", ans.Refused(), "folder", r.Dir, "agent_folder", agent)
+	a.logger().Debug("kluster job asked", "component", "cmd", "story", ans.Story, "kind", kind, "job_id", ans.Job, "started", ans.Started, "recorded", ans.Recorded, "held", ans.Held, "refused", ans.Refused(), "folder", r.Dir, "agent_folder", agent)
 	res := klusterJobResult{Answer: ans}
 	var waitErr error
 	// A story in review may be answered with the review's own deploy, which
@@ -1132,12 +1132,16 @@ func (a *app) askKlusterJob(cmd *cobra.Command, kind, story string, f klusterJob
 }
 
 // printKlusterJob writes flai serve's answer to a kluster request and, once
-// --wait read it, the job's state, as lines; a refusal is left to the error.
-// r is the requests folder the job was asked through.
+// --wait read it, the job's state, as lines; a refusal is left to the error,
+// and a request flai serve holds until it has restarted is its reason
+// (ADR-0335 §4). r is the requests folder the job was asked through.
 func (a *app) printKlusterJob(r kluster.Requests, res klusterJobResult, wait time.Duration) {
 	ans := res.Answer
 	switch {
 	case ans.Refused():
+		return
+	case ans.Held:
+		fmt.Fprintln(a.out, ans.Reason)
 		return
 	case ans.Recorded:
 		fmt.Fprintf(a.out, "%s's %s is answered from its namespace's record, which %s at %s; nothing was queued\n", ans.Story, ans.Kind, ans.Outcome, short12(ans.Commit))

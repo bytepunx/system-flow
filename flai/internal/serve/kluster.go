@@ -44,6 +44,9 @@ import (
 //
 // The jobs of a project run one at a time, in the order their causes came,
 // on one worker of the project's own, so that a look never waits for a job.
+// flai serve's auto-upgrade waits for the job that runs, for at most 45
+// minutes, as for a close-out, and meanwhile the worker starts none: the
+// jobs queued wait, and a look may still queue more (ADR-0335 §4).
 // A deploy that finds the cluster absent brings it up first. A job refused
 // because another holds the project's kluster lock, a flai kluster run from a
 // shell say, is no failure: the next look queues it again. Nor is a job
@@ -393,6 +396,13 @@ type klusterPass struct {
 	// swept is whether the asked-for jobs an earlier flai serve left waiting
 	// or running were ended; only the requests' loop reads and writes it.
 	swept bool
+
+	// upgrade is flai serve's drain, shared with its upgrader and every
+	// verify pass: the worker counts each job in it from its start to its
+	// end, and while an upgrade waits on it starts none, and the requests
+	// that would queue one are held (ADR-0335 §4); nil counts nothing and
+	// never holds.
+	upgrade *jobDrain
 }
 
 // newKlusterPass is the pass for project e. Acceptances before now promote
@@ -907,12 +917,13 @@ func (p *klusterPass) signal() {
 	}
 }
 
-// next takes the first job off the queue and marks it running; false when
-// the queue is empty.
+// next takes the first job off the queue, marks it running, and counts it in
+// the upgrade's drain; false when the queue is empty, or while an upgrade
+// waits on the drain, when the queued jobs wait for it to lift.
 func (p *klusterPass) next() (klusterJob, bool) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
-	if len(p.queue) == 0 {
+	if len(p.queue) == 0 || !p.upgrade.beginKluster() {
 		return klusterJob{}, false
 	}
 	j := p.queue[0]
@@ -921,14 +932,26 @@ func (p *klusterPass) next() (klusterJob, bool) {
 	return j, true
 }
 
+// done marks the job running as ended, counting its end in the upgrade's
+// drain; once it is, it does nothing more.
 func (p *klusterPass) done() {
 	p.mu.Lock()
-	p.running = nil
-	p.mu.Unlock()
+	defer p.mu.Unlock()
+	if p.running != nil {
+		p.running = nil
+		p.upgrade.endKluster()
+	}
+}
+
+// hasQueued reports whether a job waits in the queue.
+func (p *klusterPass) hasQueued() bool {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	return len(p.queue) > 0
 }
 
 // drain runs the queued jobs one at a time, in order, until the queue is
-// empty or ctx ends.
+// empty, an upgrade waits on the drain, or ctx ends.
 func (p *klusterPass) drain(ctx context.Context) {
 	for ctx.Err() == nil {
 		j, ok := p.next()

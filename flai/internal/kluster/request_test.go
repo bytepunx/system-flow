@@ -317,6 +317,81 @@ func TestWaitsSeesARequestOrAHeldRequestOfTheStory(t *testing.T) {
 	}
 }
 
+// ADR-0335 §4: a held answer, which Ask reads, says held with its reason and
+// is not refused; an answer written without held, as an older flai writes
+// it, reads not held, and one with held false writes no held.
+func TestAskAnswersAHeldRequestWhichIsNotRefused(t *testing.T) {
+	t.Parallel()
+	root := t.TempDir()
+	reason := "flai serve upgrades to flai 1.116.0 once the jobs it runs end"
+	serve(t, root, func(r Request) Answer { return Answer{Kind: r.Kind, Story: r.Story, Held: true, Reason: reason} })
+	a, err := Ask(context.Background(), root, Request{Story: "S-0862", Kind: KindDeploy, By: "agent-S-0862"}, quick)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !a.Held || a.Refused() || a.Reason != reason || a.Job != "" || a.Started {
+		t.Errorf("a held answer: %+v", a)
+	}
+	r := HostRequests(root)
+	if err := r.WriteAnswer(Answer{Kind: KindChecks, Story: "S-0862", Reason: "refused"}); err != nil {
+		t.Fatal(err)
+	}
+	path := r.File("S-0862", KindChecks, AnswerSuffix)
+	if data, err := os.ReadFile(path); err != nil || strings.Contains(string(data), "held") {
+		t.Errorf("an answer not held writes held:\n%s %v", data, err)
+	}
+	if a, ok, err := readAnswer(path, "S-0862's checks"); err != nil || !ok || a.Held || !a.Refused() {
+		t.Errorf("an answer without held: %+v %v %v", a, ok, err)
+	}
+}
+
+// ADR-0335 §4: Hold keeps a request, Held lists it by story and kind, and
+// PutBack renames it back to the request, which Take reads whole; a request
+// of the same story and kind that waits wins over a held one, which is
+// removed.
+func TestHoldAndPutBack(t *testing.T) {
+	t.Parallel()
+	r := AgentRequests(t.TempDir(), "S-0862")
+	if held, err := r.Held(); err != nil || len(held) != 0 {
+		t.Fatalf("no folder, nothing held: %v %v", held, err)
+	}
+	at := time.Date(2026, 11, 29, 9, 0, 0, 0, time.UTC)
+	for _, kind := range []string{KindDeploy, KindChecks} {
+		if err := r.Hold(Request{Story: "S-0862", Kind: kind, By: "agent-S-0862", At: at, Again: kind == KindDeploy}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if info, err := os.Stat(r.File("S-0862", KindDeploy, HeldSuffix)); err != nil || info.Mode().Perm() != 0o600 {
+		t.Errorf("a held request in an agent folder is not private: %v %v", info, err)
+	}
+	held, err := r.Held()
+	if err != nil || len(held) != 2 || held[0] != (Request{Story: "S-0862", Kind: KindChecks}) || held[1] != (Request{Story: "S-0862", Kind: KindDeploy}) {
+		t.Fatalf("held: %+v %v", held, err)
+	}
+	if pending, err := r.Pending(); err != nil || len(pending) != 0 {
+		t.Errorf("a held request is pending: %+v %v", pending, err)
+	}
+	if back, err := r.PutBack("S-0862", KindDeploy); err != nil || !back {
+		t.Fatalf("put back: %v %v", back, err)
+	}
+	if req, ok, err := r.Take("S-0862", KindDeploy); err != nil || !ok || !req.Again || req.By != "agent-S-0862" || !req.At.Equal(at) {
+		t.Errorf("the request put back, taken: %+v %v %v", req, ok, err)
+	}
+	newer := Request{Story: "S-0862", Kind: KindChecks, By: "agent-S-0862", At: at.Add(time.Minute)}
+	if err := r.WriteNew(newer); err != nil {
+		t.Fatal(err)
+	}
+	if back, err := r.PutBack("S-0862", KindChecks); err != nil || back {
+		t.Fatalf("a held request put back over a newer one: %v %v", back, err)
+	}
+	if req, ok, err := r.Take("S-0862", KindChecks); err != nil || !ok || !req.At.Equal(newer.At) {
+		t.Errorf("the newer request does not win: %+v %v %v", req, ok, err)
+	}
+	if held, err := r.Held(); err != nil || len(held) != 0 {
+		t.Errorf("held requests are left: %+v %v", held, err)
+	}
+}
+
 // A job's state reads back as written, waiting, running, then ended; a story
 // with none reads false, and one whose state is not JSON is an error saying
 // what to do.

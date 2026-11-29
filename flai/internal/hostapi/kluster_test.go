@@ -1128,6 +1128,41 @@ func TestKlusterDeployOfAStoryInProgressOverTheLimitIsRefusedInFlaiServesWords(t
 	}
 }
 
+// ADR-0335 §4: a deploy or checks request flai serve holds until it has
+// restarted on a newer flai is answered held with its reason, its paths
+// relative to the project, queuing nothing, and journalled as held, not
+// refused.
+func TestKlusterDeployAndChecksAnswerARequestFlaiServeHolds(t *testing.T) {
+	on, checks, journal := true, true, []Entry{}
+	c := &fakeCluster{name: "harbour"}
+	p, heads := berth(t, c)
+	id, head := capstanAt(t, p, heads)
+	recordAt(t, p.Root, kluster.Record{Story: id, Namespace: "s-0004", Commit: head, StartedAt: t0, Outcome: kluster.OutcomePassed, Steps: passedSteps(kluster.StepDeploy)})
+	why := "flai serve upgrades to flai 1.116.0 once the jobs it runs end, at most 45 minutes from now, so it holds " + id + "'s kluster deploy and queues it once it has restarted on it"
+	asked := fakeAsk(t, kluster.Answer{Story: id, Held: true, Reason: why}, nil)
+	host := klusterChecksHost(&on, &checks, &journal, NewKlusterJobs(context.Background(), KlusterJobsOptions{Now: func() time.Time { return t0 }}))
+	for i, method := range []string{"kluster.deploy", "kluster.checks"} {
+		var w struct {
+			Data KlusterAsked `json:"data"`
+		}
+		if e := ask(t, host, p, method, fmt.Sprintf(`{"story":"%s","request_id":"req-0000000%d"}`, id, i+1), &w); e != nil {
+			t.Fatalf("%s: a held request: %+v", method, e)
+		}
+		if !w.Data.Held || w.Data.Reason != why || w.Data.Queued || w.Data.Job != "" || w.Data.AskedBy != "olive" {
+			t.Errorf("%s answers held: %+v", method, w.Data)
+		}
+		if len(journal) != i+1 || journal[i].Outcome != "done" || !strings.Contains(journal[i].Detail, "held by flai serve until it has restarted: "+why) {
+			t.Errorf("%s: the held request is journalled: %+v", method, journal)
+		}
+	}
+	if got := asked(); len(got) != 2 || got[0].Kind != kluster.KindDeploy || got[1].Kind != kluster.KindChecks {
+		t.Errorf("both were asked of flai serve: %+v", got)
+	}
+	if got := c.called(); len(got) != 0 {
+		t.Errorf("nothing ran here: %v", got)
+	}
+}
+
 // S-0663: kluster.checks asks flai serve's kluster pass for a checks run
 // against a story in progress's namespace deployed at its head (S-0661),
 // naming the operator as who asks, and answers the run at once.

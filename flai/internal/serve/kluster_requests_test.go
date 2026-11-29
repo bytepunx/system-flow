@@ -753,6 +753,9 @@ func TestARefusedRequestAskedAgainTellsItsRefusalInAnEvent(t *testing.T) {
 	if j.ID != evs[1].Fields[inbox.FieldJob] || j.Outcome != kluster.OutcomeRefused || !j.Again || !j.Ended() || !strings.Contains(j.Error, "kluster host action is off") {
 		t.Fatalf("the job's state = %+v, want the request asked again ended refused, saying why", j)
 	}
+	if evs[1].Fields[inbox.FieldReason] != j.Error || evs[0].Fields[inbox.FieldReason] != "" {
+		t.Errorf("kluster events = %+v, want the refusal's to carry its reason, %q, and the interruption's none", evs, j.Error)
+	}
 	if !againJournaled(lab, j.ID, "asked for it again after its restart and ran nothing") {
 		t.Errorf("no journal entry tells the refusal of %s: %+v", j.ID, lab.entries())
 	}
@@ -1248,5 +1251,196 @@ func TestAnAskedJobLeftByAnEarlierServeEndsInterruptedInTheAgentFolderToo(t *tes
 	lab.pass.takeRequests(context.Background())
 	if evs := lab.klusterEvents(); len(evs) != 1 || evs[0].Fields[inbox.FieldOutcome] != kluster.OutcomeInterrupted || evs[0].Fields[inbox.FieldJob] != a.Job {
 		t.Fatalf("kluster events = %+v, want one telling the job was interrupted", evs)
+	}
+}
+
+// drained is the lab's pass sharing a drain with flai serve's upgrader, as
+// serve.go gives it (ADR-0335 §4).
+func (lab *klusterLab) drained() *jobDrain {
+	d := &jobDrain{}
+	lab.pass.upgrade = d
+	return d
+}
+
+// counted is how many jobs d counts, and the kluster passes' share.
+func counted(d *jobDrain) (jobs, klusterJobs int) {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	return d.jobs, d.klusterJobs
+}
+
+// woken reports whether the pass's worker was woken, and takes the wake.
+func (lab *klusterLab) woken() bool {
+	select {
+	case <-lab.pass.wake:
+		return true
+	default:
+		return false
+	}
+}
+
+// I-0431, ADR-0335 §4: the worker counts each kluster job in the upgrade's
+// drain from its start to its end; while an upgrade waits on the drain it
+// starts no job, the jobs queued wait, and a look may still queue; once the
+// drain lifts, the next look for requests wakes the worker, which runs them.
+func TestNoKlusterJobStartsWhileTheDrainHolds(t *testing.T) {
+	lab := newKlusterLab(t, klusterBlock)
+	d := lab.drained()
+	lab.kluster.gate = make(chan struct{})
+	lab.kluster.started = make(chan string, 1)
+	lab.inReview("First", klHeadA)
+	lab.inReview("Second", klHeadB)
+	ctx := context.Background()
+	lab.pass.look(ctx)
+	if n := lab.queued(); n != 2 {
+		t.Fatalf("queue holds %d jobs, want the two review deploys", n)
+	}
+	worked := make(chan struct{})
+	go func() {
+		defer close(worked)
+		lab.pass.drain(ctx)
+	}()
+	<-lab.kluster.started
+	if jobs, kl := d.hold("1.116.0"); jobs != 1 || kl != 1 {
+		t.Fatalf("the drain counts %d jobs, %d of them kluster jobs, while a deploy runs; want 1 and 1", jobs, kl)
+	}
+	lab.kluster.gate <- struct{}{}
+	<-worked
+	if jobs, kl := counted(d); jobs != 0 || kl != 0 {
+		t.Fatalf("the drain counts %d jobs, %d kluster jobs, once the deploy ended; want none", jobs, kl)
+	}
+	if got := lab.kluster.deploys(); len(got) != 1 {
+		t.Fatalf("deploys = %v, want only the one that ran when the drain began to hold", got)
+	}
+	if n := lab.queued(); n != 1 {
+		t.Fatalf("queue holds %d jobs, want the second deploy waiting", n)
+	}
+
+	lab.inReview("Third", klHeadC)
+	lab.round()
+	if n := lab.queued(); n != 2 {
+		t.Fatalf("queue holds %d jobs while the drain holds, want the look to queue the third deploy beside the second", n)
+	}
+	if got := lab.kluster.deploys(); len(got) != 1 {
+		t.Fatalf("deploys = %v while the drain holds, want no job started", got)
+	}
+	lab.woken()
+	lab.pass.takeRequests(ctx)
+	if lab.woken() {
+		t.Fatal("the worker was woken while the drain holds")
+	}
+
+	lab.kluster.mu.Lock()
+	lab.kluster.gate, lab.kluster.started = nil, nil
+	lab.kluster.mu.Unlock()
+	d.lift()
+	lab.pass.takeRequests(ctx)
+	if !lab.woken() {
+		t.Fatal("the worker was not woken for the jobs queued once the drain lifted")
+	}
+	lab.drain()
+	if got := lab.kluster.deploys(); len(got) != 3 {
+		t.Fatalf("deploys = %v once the drain lifted, want all three", got)
+	}
+	if jobs, kl := counted(d); jobs != 0 || kl != 0 || lab.queued() != 0 {
+		t.Errorf("the drain counts %d jobs, %d kluster jobs, with %d queued, once all ended; want none", jobs, kl, lab.queued())
+	}
+}
+
+// ADR-0335 §4: while an upgrade waits on the drain, a request the pass would
+// queue a job for is held beside it, in the main checkout's folder or the
+// story's agent folder, answered held with a reason naming the release and
+// the kluster event, not refused, and queues nothing; a request answered with
+// a refusal is refused as before. At the first look for requests once the
+// drain lifts, each held request is put back and taken, and its job runs.
+func TestAKlusterRequestIsHeldWhileTheDrainHoldsAndPutBackOnceItLifts(t *testing.T) {
+	lab := newKlusterLab(t, klusterBlock)
+	d := lab.drained()
+	story := lab.inProgress("Held", klHeadA)
+	contained := lab.inProgress("Contained", klHeadB)
+	d.hold("1.116.0")
+	host, agent := kluster.HostRequests(lab.root), kluster.AgentRequests(lab.root, contained)
+
+	a := lab.ask(story, kluster.KindDeploy, klAgent)
+	b := lab.askIn(agent, contained, kluster.KindDeploy, "agent-"+contained)
+	for _, c := range []struct {
+		a     kluster.Answer
+		story string
+		held  string
+	}{{a, story, host.File(story, kluster.KindDeploy, kluster.HeldSuffix)}, {b, contained, agent.File(contained, kluster.KindDeploy, kluster.HeldSuffix)}} {
+		if !c.a.Held || c.a.Refused() || c.a.Started || c.a.Job != "" || c.a.Story != c.story || c.a.Kind != kluster.KindDeploy {
+			t.Errorf("answer = %+v, want %s's deploy held", c.a, c.story)
+		}
+		for _, want := range []string{"flai 1.116.0", "at most 45 minutes", "queues it once it has restarted", "kluster event", "wait_for_events"} {
+			if !strings.Contains(c.a.Reason, want) {
+				t.Errorf("the held answer's reason does not say %q: %s", want, c.a.Reason)
+			}
+		}
+		if !exists(c.held) {
+			t.Errorf("%s's request is not kept held at %s", c.story, c.held)
+		}
+		if _, ok, _ := kluster.ReadAskedJob(lab.root, c.story); ok {
+			t.Errorf("%s has a job state for a request held", c.story)
+		}
+	}
+	if !host.Waits(story) {
+		t.Errorf("%s's held request does not wait, so a sweep would ask again beside it", story)
+	}
+	if n := lab.queued(); n != 0 {
+		t.Fatalf("queue holds %d jobs, want none while the drain holds", n)
+	}
+	if r := lab.ask(story, kluster.KindTeardown, klAgent); !r.Refused() || r.Held {
+		t.Errorf("a teardown with no record = %+v, want it refused as before, not held", r)
+	}
+	lab.pass.takeRequests(context.Background())
+	if !exists(host.File(story, kluster.KindDeploy, kluster.HeldSuffix)) || lab.queued() != 0 {
+		t.Fatal("a look while the drain holds put a held request back")
+	}
+
+	d.lift()
+	lab.pass.takeRequests(context.Background())
+	if exists(host.File(story, kluster.KindDeploy, kluster.HeldSuffix)) || exists(agent.File(contained, kluster.KindDeploy, kluster.HeldSuffix)) {
+		t.Fatal("a held request is left once the drain lifted")
+	}
+	if n := lab.queued(); n != 2 {
+		t.Fatalf("queue holds %d jobs once the drain lifted, want both held requests queued", n)
+	}
+	lab.drain()
+	for _, s := range []string{story, contained} {
+		if j := lab.asked(s); !j.Ended() || j.Outcome != kluster.OutcomePassed {
+			t.Errorf("%s's job = %+v, want the held request's deploy passed", s, j)
+		}
+	}
+	if j := lab.agentAsked(contained); j.By != "agent-"+contained || !j.Ended() {
+		t.Errorf("the contained story's job in its agent folder = %+v, want its held deploy ended", j)
+	}
+	if evs := lab.klusterEvents(); len(evs) != 2 {
+		t.Errorf("kluster events = %+v, want one for each held request's job", evs)
+	}
+}
+
+// ADR-0335 §4, ADR-0320 §3: a request of the same story and kind that waits
+// when the drain lifts is newer and wins over the held one, which is dropped.
+func TestANewerKlusterRequestWinsOverAHeldOne(t *testing.T) {
+	lab := newKlusterLab(t, klusterBlock)
+	d := lab.drained()
+	story := lab.inProgress("Newer", klHeadA)
+	d.hold("1.116.0")
+	if a := lab.ask(story, kluster.KindDeploy, "agent-older"); !a.Held {
+		t.Fatalf("answer = %+v, want it held", a)
+	}
+	d.lift()
+	a := lab.ask(story, kluster.KindDeploy, klAgent)
+	if !a.Started || a.Job == "" {
+		t.Fatalf("answer = %+v, want the newer request's job queued", a)
+	}
+	if held := kluster.HostRequests(lab.root).File(story, kluster.KindDeploy, kluster.HeldSuffix); exists(held) {
+		t.Errorf("the held request is left at %s", held)
+	}
+	if n := lab.queued(); n != 1 {
+		t.Fatalf("queue holds %d jobs, want the newer request's alone", n)
+	}
+	if j := lab.asked(story); j.ID != a.Job || j.By != klAgent {
+		t.Errorf("the job = %+v, want the newer request's, asked by %s", j, klAgent)
 	}
 }

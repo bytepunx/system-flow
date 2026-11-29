@@ -799,6 +799,30 @@ func TestKlusterJobRefusedOrNotTaken(t *testing.T) {
 	}
 }
 
+// ADR-0335 §4: a request flai serve holds until it has restarted on a newer
+// flai prints its reason and exits 0, for deploy and teardown, waiting for
+// nothing even with --wait; --json prints the answer, held.
+func TestKlusterJobHeldPrintsWhyAndExitsZero(t *testing.T) {
+	root := jobProject(t)
+	why := "flai serve upgrades to flai 1.116.0 once the jobs it runs end, at most 45 minutes from now, so it holds S-0007's kluster deploy and queues it once it has restarted on it"
+	hold := func(r kluster.Request) kluster.Answer {
+		return kluster.Answer{Kind: r.Kind, Story: r.Story, Held: true, Reason: why}
+	}
+	for _, sub := range []string{kluster.KindDeploy, kluster.KindTeardown} {
+		serveKluster(t, root, "S-0007", sub, hold)
+		out, errOut, code := runKluster(t, root, false, "", "kluster", sub, "S-0007", "--job", "--wait", "5s")
+		if code != 0 || out != why+"\n" {
+			t.Errorf("%s --job held: exit %d %q %s", sub, code, out, errOut)
+		}
+	}
+	serveKluster(t, root, "S-0007", kluster.KindDeploy, hold)
+	out, errOut, code := runKluster(t, root, false, "", "kluster", "deploy", "S-0007", "--job", "--json")
+	var res map[string]map[string]any
+	if code != 0 || json.Unmarshal([]byte(out), &res) != nil || res["answer"]["held"] != true || res["answer"]["reason"] != why {
+		t.Errorf("a held request --json prints the answer and exits 0: %d %s %s", code, out, errOut)
+	}
+}
+
 // S-0660 criterion 2, ADR-0292 §5: --wait waits for the job's end and
 // prints its outcome, commit, steps with their exit codes and logs, and
 // error, exiting 1 on a failure; a job that outlasts the wait is said to be

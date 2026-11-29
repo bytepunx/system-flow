@@ -203,6 +203,38 @@ func TestKlusterToolsRefusedOrNotTaken(t *testing.T) {
 	}
 }
 
+// ADR-0335 §4: a request flai serve holds until it has restarted on a newer
+// flai is answered, held with its reason, not an error, by each kluster
+// tool, and nothing is waited for even with wait_seconds; the descriptions
+// say so.
+func TestKlusterToolsAnswerAHeldRequest(t *testing.T) {
+	t.Parallel()
+	f := klusterFixture(t, nil)
+	res, err := f.cs.ListTools(context.Background(), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, tool := range res.Tools {
+		if strings.HasPrefix(tool.Name, "kluster_") && !strings.Contains(tool.Description, "held true with a reason") {
+			t.Errorf("%s's description does not say a request may be held: %s", tool.Name, tool.Description)
+		}
+	}
+	why := "flai serve upgrades to flai 1.116.0 once the jobs it runs end, at most 45 minutes from now, so it holds S-0001's kluster deploy and queues it once it has restarted on it"
+	for _, c := range []struct{ tool, kind string }{{"kluster_deploy", kluster.KindDeploy}, {"kluster_checks", kluster.KindChecks}, {"kluster_teardown", kluster.KindTeardown}} {
+		takeKluster(t, projectRoot(f.repo), f.story.ID, c.kind, func(r kluster.Request) kluster.Answer {
+			return kluster.Answer{Kind: r.Kind, Story: r.Story, Held: true, Reason: why}
+		})
+		out, failed := f.call(t, c.tool, map[string]any{"wait_seconds": 5})
+		if failed != "" {
+			t.Fatalf("%s: a held request failed: %s", c.tool, failed)
+		}
+		ans, _ := out["answer"].(map[string]any)
+		if ans["held"] != true || ans["reason"] != why || ans["story"] != f.story.ID || ans["kind"] != c.kind || ans["job"] != nil || ans["started"] != false || out["job"] != nil || out["ended"] != nil {
+			t.Errorf("%s: the held answer: %v", c.tool, out)
+		}
+	}
+}
+
 // S-0660 criterion 2, ADR-0292 §5: with wait_seconds the tool waits for the
 // job's end and answers its state, outcome, commit, step, exit code, and log,
 // with ended true; a job that outlasts the wait is answered running, with

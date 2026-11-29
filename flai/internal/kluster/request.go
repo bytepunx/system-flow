@@ -14,7 +14,9 @@ package kluster
 // job's id and the jobs ahead of it, or a refusal. The job's state is
 // S-nnnn.job.json, one per story. flai serve writes a request itself, marked
 // again, to ask once more for an asked job its restart interrupted
-// (ADR-0335 §3).
+// (ADR-0335 §3). While an upgrade waits for its jobs to end, it keeps a
+// request it would queue a job for as S-nnnn.<kind>.held.json, answered held,
+// and puts it back once no upgrade waits (ADR-0335 §4).
 
 import (
 	"context"
@@ -238,11 +240,18 @@ type Answer struct {
 	Log string `json:"log,omitempty"`
 	// Reason is why flai serve queued nothing for the request, saying what to
 	// do; "" when it queued a job, found one, or answered from the record.
+	// For a held request it says until when it is held.
 	Reason string `json:"reason,omitempty"`
+	// Held is a request flai serve keeps, queuing nothing, until it has
+	// restarted on the newer flai release an upgrade waits for its jobs to
+	// end to install, and then queues (ADR-0335 §4); an older flai ignores
+	// it.
+	Held bool `json:"held,omitempty"`
 }
 
-// Refused reports whether flai serve queued nothing for the request.
-func (a Answer) Refused() bool { return a.Reason != "" }
+// Refused reports whether flai serve queued nothing for the request and
+// keeps nothing of it: a held request is not refused.
+func (a Answer) Refused() bool { return a.Reason != "" && !a.Held }
 
 // Found reports whether the answer names a job of the story that was waiting
 // or running already, which the request did not queue.
@@ -575,6 +584,67 @@ func (r Requests) WriteNew(req Request) error {
 		return fmt.Errorf("write the request for %s at %s: %w", what, path, err)
 	}
 	return nil
+}
+
+// Hold keeps req as its story's held request of its kind in r, in one step,
+// for flai serve to put back once no upgrade waits for its jobs to end
+// (ADR-0335 §4).
+func (r Requests) Hold(req Request) error {
+	what := req.Story + "'s " + req.Kind
+	data, err := json.MarshalIndent(req, "", "  ")
+	if err != nil {
+		return fmt.Errorf("hold the request for %s: %w", what, err)
+	}
+	path := r.File(req.Story, req.Kind, HeldSuffix)
+	if err := r.write(path, append(data, '\n')); err != nil {
+		return fmt.Errorf("hold the request for %s at %s: %w; check that the project's .flai-cache is writable", what, path, err)
+	}
+	return nil
+}
+
+// Held lists the requests r holds, by their files' story and kind alone,
+// sorted; none when there is no folder.
+func (r Requests) Held() ([]Request, error) {
+	entries, err := os.ReadDir(r.Dir)
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, fmt.Errorf("list the held kluster requests in %s: %w; check that the project's .flai-cache is readable", r.Dir, err)
+	}
+	var out []Request
+	for _, e := range entries {
+		if e.IsDir() || !strings.HasSuffix(e.Name(), HeldSuffix) {
+			continue
+		}
+		if story, kind, ok := strings.Cut(strings.TrimSuffix(e.Name(), HeldSuffix), "."); ok {
+			out = append(out, Request{Story: story, Kind: kind})
+		}
+	}
+	return out, nil
+}
+
+// PutBack renames story's held request of kind in r back to its request, for
+// flai serve to take, and reports true; unless a request of the story and
+// kind waits already, which is newer and wins: the held one is removed, and
+// it reports false.
+func (r Requests) PutBack(story, kind string) (bool, error) {
+	held, request := r.File(story, kind, HeldSuffix), r.File(story, kind, RequestSuffix)
+	// a link never writes over a request the story's agent wrote meanwhile
+	err := os.Link(held, request)
+	if err != nil && !errors.Is(err, fs.ErrExist) {
+		if _, serr := os.Stat(request); errors.Is(serr, fs.ErrNotExist) {
+			err = os.Rename(held, request)
+		}
+	}
+	newer := errors.Is(err, fs.ErrExist)
+	if err != nil && !newer {
+		return false, fmt.Errorf("put the held request for %s's %s back at %s: %w; check that the project's .flai-cache is writable", story, kind, request, err)
+	}
+	if err := os.Remove(held); err != nil && !errors.Is(err, fs.ErrNotExist) {
+		return !newer, fmt.Errorf("remove the held request for %s's %s at %s: %w; check that the project's .flai-cache is writable", story, kind, held, err)
+	}
+	return !newer, nil
 }
 
 // Waits reports whether a request of story, of any kind, waits in r for
