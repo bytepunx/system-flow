@@ -3,14 +3,17 @@ id: S-0848
 type: story
 nature: remediation
 title: flai stream sync panics while continuing a rebase whose stop the agent resolved, and leaves the rebase stopped at the next commit
-status: ready
+status: in-progress
 owner: alex
 created: 2026-11-21T17:20:23Z
-updated: 2026-11-29T00:47:11Z
+updated: 2026-11-29T00:47:26Z
 transitions:
   - to: ready
     at: 2026-11-28T00:01:13Z
     by: orchestrator
+  - to: in-progress
+    at: 2026-11-29T00:47:26Z
+    by: agent-S-0848
 tags: []
 topics: [git, sync]
 touches: [flai/internal/storygit/mdmerge.go, flai/internal/storygit/mdmerge_test.go, flai/internal/storygit/sync.go, flai/internal/storygit/sync_test.go, design/issues/I-0407-flai-stream-sync-panics-while-continuing-a-rebase-whose-stop-the-agent-resolved.md, design/issues/summary.md]
