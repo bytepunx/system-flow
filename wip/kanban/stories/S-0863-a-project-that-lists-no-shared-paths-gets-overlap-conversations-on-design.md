@@ -6,7 +6,7 @@ title: A project that lists no shared paths gets overlap conversations on design
 status: in-progress
 owner: alex
 created: 2026-11-29T08:09:18Z
-updated: 2026-11-29T08:53:31Z
+updated: 2026-11-29T09:28:46Z
 transitions:
   - to: ready
     at: 2026-11-29T08:53:10Z
@@ -16,7 +16,7 @@ transitions:
     by: agent-S-0863
 tags: [flai]
 topics: [cli, git, manifest, workflow]
-touches: [flai/internal/manifest/shared.go, flai/internal/manifest/shared_test.go, flai/internal/workitem/hold.go, flai/internal/workitem/hold_test.go, flai/internal/itemedit/claim_test.go, flai/internal/check/items_test.go, flai/internal/taskdone/taskdone.go, flai/internal/taskdone/taskdone_test.go, design/adrs, design/system/workflow.md, design/system/project-manifest.md, docs/operators/settings.md, docs/users/flai.md, design/issues/I-0432-a-project-that-lists-no-shared-paths-gets-overlap-conversations-on-design.md, design/issues/summary.md]
+touches: [flai/internal/manifest/shared.go, flai/internal/manifest/shared_test.go, flai/internal/workitem/hold.go, flai/internal/workitem/hold_test.go, flai/internal/itemedit/claim_test.go, flai/internal/check/items_test.go, flai/internal/taskdone/taskdone.go, flai/internal/taskdone/taskdone_test.go, design/adrs, design/system/workflow.md, design/system/project-manifest.md, docs/operators/settings.md, docs/users/flai.md, design/issues/I-0432-a-project-that-lists-no-shared-paths-gets-overlap-conversations-on-design.md, design/issues/summary.md, docs/users/flai-reference.md, flai/cmd/shared.go, flai/internal/mcpserver/shared.go]
 agent:
   harness: claude-code
   model: claude-opus-5-5
@@ -24,19 +24,20 @@ agent:
     effort: high
 usage:
   source: log
-  seconds: 296
+  seconds: 2156
   estimated: true
   priced_by: estimate
   turns:
     - day: 2026-11-29
-      work: 17
+      ceremony: 1
+      work: 30
   models:
     - model: claude-opus-5-5
-      input: 94
-      output: 607
-      cache_read: 4336498
-      cache_write: 319522
-      cost: 1.8098
+      input: 190
+      output: 1181
+      cache_read: 10745859
+      cache_write: 743489
+      cost: 4.4664
   strategic:
     - kind: orchestrator
       seconds: 94

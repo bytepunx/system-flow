@@ -24,16 +24,16 @@ touches: [design/issues/I-0428-flai-stream-sync-flags-a-rebased-issue-bump-as-un
 after: [T-3670, T-3671]
 usage:
   source: log
-  seconds: 4
+  seconds: 6
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 1
-      output: 12
-      cache_read: 153169
-      cache_write: 775
-      cost: 0.0598
+      input: 2
+      output: 793
+      cache_read: 147602
+      cache_write: 8936
+      cost: 0.0974
 ---
 # T-3673 Close I-0428 with the reason naming the fix
 

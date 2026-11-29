@@ -23,7 +23,7 @@ tags: [docs, design]
 touches: [design/adrs/README.md, design/system/workflow.md, design/system/project-manifest.md, docs/operators/settings.md, docs/users/flai.md, design/adrs/0334-flai-adds-a-built-in-shared-set-the-design-folder-s-issues-folder-and-the-adr.md]
 usage:
   source: log
-  seconds: 220
+  seconds: 226
   estimated: true
   priced_by: estimate
   models:
@@ -32,7 +32,7 @@ usage:
       output: 464
       cache_read: 2668976
       cache_write: 79853
-      cost: 1.0685
+      cost: 1.0687
 ---
 # T-3677 Record in an ADR and the design that flai's built-in shared set, the issues folder and the ADR index, clears every overlap whatever claims.shared says
 

@@ -26,14 +26,14 @@ usage:
   source: log
   seconds: 1354
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 7
-      output: 52
-      cache_read: 988749
-      cache_write: 7036
-      cost: 0.3871
+      input: 15
+      output: 5128
+      cache_read: 954763
+      cache_write: 57802
+      cost: 0.6298
 ---
 # T-3670 The issue merge takes the earlier first_reported of the two sides and keeps the count its instances reproduce
 

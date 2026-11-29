@@ -3,11 +3,11 @@ id: T-3678
 type: task
 nature: improvement
 title: Add flai's built-in shared set to Repo.SharedClaims, so a project with no claims.shared gets no hold, wip.overlap, or grown-claim message on the issues folder or the ADR index
-status: in-progress
+status: done
 parent: S-0863
 owner: alex
 created: 2026-11-29T08:52:22Z
-updated: 2026-11-29T08:59:36Z
+updated: 2026-11-29T09:28:46Z
 transitions:
   - to: ready
     at: 2026-11-29T08:54:43Z
@@ -15,10 +15,25 @@ transitions:
   - to: in-progress
     at: 2026-11-29T08:59:36Z
     by: agent-S-0863
+  - to: done
+    at: 2026-11-29T09:28:46Z
+    by: agent-S-0863
 stream: S-0863
 tags: [flai, go]
-touches: [flai/internal/manifest/shared.go, flai/internal/manifest/shared_test.go, flai/internal/workitem/hold.go, flai/internal/workitem/hold_test.go, flai/internal/itemedit/claim_test.go, flai/internal/check/items_test.go, flai/cmd/shared.go, docs/users/flai.md]
+touches: [flai/internal/manifest/shared.go, flai/internal/manifest/shared_test.go, flai/internal/workitem/hold.go, flai/internal/workitem/hold_test.go, flai/internal/itemedit/claim_test.go, flai/internal/check/items_test.go, flai/cmd/shared.go, docs/users/flai.md, docs/users/flai-reference.md, flai/internal/mcpserver/shared.go]
 after: [T-3677]
+usage:
+  source: log
+  seconds: 1750
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-5
+      input: 71
+      output: 378
+      cache_read: 2753488
+      cache_write: 388701
+      cost: 1.2215
 ---
 # T-3678 Add flai's built-in shared set to Repo.SharedClaims, so a project with no claims.shared gets no hold, wip.overlap, or grown-claim message on the issues folder or the ADR index
 

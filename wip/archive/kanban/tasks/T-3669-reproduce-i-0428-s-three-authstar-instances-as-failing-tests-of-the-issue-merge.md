@@ -25,14 +25,14 @@ usage:
   source: log
   seconds: 1519
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 82
-      output: 386
-      cache_read: 4376040
-      cache_write: 239006
-      cost: 1.7939
+      input: 70
+      output: 23767
+      cache_read: 4424988
+      cache_write: 267893
+      cost: 2.9187
 ---
 # T-3669 Reproduce I-0428's three authstar instances as failing tests of the issue merge and the undone check
 

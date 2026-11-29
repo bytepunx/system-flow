@@ -26,14 +26,14 @@ usage:
   source: log
   seconds: 1365
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 75
-      output: 451
-      cache_read: 3834391
-      cache_write: 239648
-      cost: 1.5837
+      input: 62
+      output: 20981
+      cache_read: 3906260
+      cache_write: 236489
+      cost: 2.5765
 ---
 # T-3671 The undone check passes over an issue file's count, cost, first_reported, last_reported, and updated lines that the branch replaces
 

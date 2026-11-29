@@ -2,9 +2,9 @@
 id: D-0447
 title: storygit cannot import issues, since issues imports storygit, so storygit.NewTrialJudge takes a storygit.Files the caller builds with issues.FilesIn, and workitem takes the judge as a plain func type
 kind: decision
-sources: [S-0551]
+sources: [S-0551, S-0859]
 topics: [flai, go, code, git]
-paths: [flai/internal/storygit/trial.go, flai/internal/workitem/hold.go, flai/internal/issues/generated.go, flai/internal/serve/agents.go, flai/internal/mcpserver/work.go, flai/cmd/project.go]
+paths: [flai/internal/storygit/trial.go, flai/internal/workitem/hold.go, flai/internal/issues/generated.go, flai/internal/serve/agents.go, flai/internal/mcpserver/work.go, flai/cmd/project.go, flai/internal/issues/generated_test.go, flai/internal/storygit/sync_test.go]
 date: 2026-11-01
 status: active
 absorbed_by: ""
@@ -22,4 +22,6 @@ A review fix in the same story made `NewTrialJudge` return no judge without a ru
 
 A later change that has `storygit` need what `issues` computes should take it as an argument, as this does, rather than import `issues`.
 
-Source: S-0551 (wip/archive/agents/S-0551.md, Decisions).
+The same seam decides where a test goes. S-0859's rebase test of the eligibility rule lives in `flai/internal/issues`, not in `flai/internal/storygit/sync_test.go`, from its narrative (`wip/archive/agents/S-0859.md`, Decisions): "Its rebase test is in internal/issues, not storygit/sync_test.go: storygit cannot import issues, so only there does the real matcher run." So a test that needs the real matcher in a rebase goes in `flai/internal/issues`, and the story's touches name that package's test file.
+
+Sources: S-0551 (wip/archive/agents/S-0551.md, Decisions), S-0859 (wip/archive/agents/S-0859.md, Decisions).

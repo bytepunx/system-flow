@@ -3,10 +3,10 @@ id: S-0860
 type: story
 nature: improvement
 title: flai stream sync flags a rebased issue bump as undoing main's change, because the issue's count line changes on both sides
-status: in-progress
+status: done
 owner: alex
 created: 2026-11-29T07:53:25Z
-updated: 2026-11-29T09:16:20Z
+updated: 2026-11-29T09:48:17Z
 transitions:
   - to: ready
     at: 2026-11-29T08:01:59Z
@@ -14,6 +14,12 @@ transitions:
   - to: in-progress
     at: 2026-11-29T08:25:20Z
     by: agent-S-0860
+  - to: review
+    at: 2026-11-29T09:46:50Z
+    by: agent-S-0860
+  - to: done
+    at: 2026-11-29T09:48:17Z
+    by: orchestrator
 tags: [flai, sync, issues]
 topics: [git, issues]
 touches: [flai/internal/issues/merge.go, flai/internal/issues/merge_test.go, flai/internal/storygit/undone.go, flai/internal/storygit/undone_test.go, flai/internal/storygit/sync_test.go, flai/cmd/stream_sync_test.go, design/adrs, design/adrs/README.md, design/system/workflow.md, design/system/continuous-improvement.md, docs/users/flai.md, design/issues/I-0428-flai-stream-sync-flags-a-rebased-issue-bump-as-undoing-main-s-change-because.md, design/issues/summary.md]
@@ -24,20 +30,20 @@ agent:
     effort: high
 usage:
   source: log
-  seconds: 3513
-  estimated: true
-  priced_by: estimate
+  seconds: 4904
+  priced_by: harness
   turns:
     - day: 2026-11-29
+      ceremony: 1
       test_runs: 2
-      work: 35
+      work: 44
   models:
     - model: claude-opus-5-5
-      input: 218
-      output: 1223
-      cache_read: 13868986
-      cache_write: 741375
-      cost: 5.6792
+      input: 298
+      output: 101516
+      cache_read: 18900244
+      cache_write: 1144240
+      cost: 12.4664
   strategic:
     - kind: planner
       seconds: 223
@@ -84,8 +90,8 @@ finalized:
 This story remediates [I-0428](../../../design/issues/I-0428-flai-stream-sync-flags-a-rebased-issue-bump-as-undoing-main-s-change-because.md), "flai stream sync flags a rebased issue bump as undoing main's change, because the issue's count line changes on both sides". The issue recommends no solution yet: propose one from its instances before building it.
 
 ## Acceptance criteria
-- [ ] The cause I-0428 describes no longer occurs, with a test that reproduces it where one fits
-- [ ] I-0428 is closed with `flai issue close I-0428 --reason` saying what fixed it
+- [x] The cause I-0428 describes no longer occurs, with a test that reproduces it where one fits
+- [x] I-0428 is closed with `flai issue close I-0428 --reason` saying what fixed it
 
 ## Tasks
 - T-3669 Reproduce I-0428's three authstar instances as failing tests of the issue merge and the undone check
@@ -118,3 +124,12 @@ Figures:
 - Cost of delay 40 USD a week stands as `flai cod` gives it: 16m lost per weekly cycle at 150 USD an hour, from the operator's input carried from I-0428.
 
 No `after`: the story reads nothing another open story writes.
+
+### Accepted by the orchestrator
+
+- Verified: c7a89a170b2b6f90d6f09127819fdaa72d0c151e
+- At: 2026-11-29T09:48:17Z
+
+Verdict: pass. Both criteria are met at c7a89a1 with the close-out green and no convention breach.
+- 1: flai/internal/issues/merge.go, flai/internal/issues/merge_test.go, flai/internal/storygit/undone.go, flai/internal/storygit/undone_test.go, flai/internal/storygit/sync_test.go, flai/cmd/stream_sync_test.go
+- 2: design/issues/I-0428-flai-stream-sync-flags-a-rebased-issue-bump-as-undoing-main-s-change-because.md, design/issues/summary.md
