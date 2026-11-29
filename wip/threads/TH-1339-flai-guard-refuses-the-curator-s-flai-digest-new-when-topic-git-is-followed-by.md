@@ -4,10 +4,10 @@ title: flai guard refuses the curator's flai digest new when --topic git is foll
 anchor:
   path: wip/archive/kanban/stories/S-0857-a-rebase-stops-on-a-go-test-file-where-two-stories-each-appended-a-test-at-the.md
   item: S-0857
-status: open
-participants: [curator]
+status: resolved
+participants: [curator, claude-concierge]
 created: 2026-11-29T00:49:13Z
-updated: 2026-11-29T01:25:07Z
+updated: 2026-11-29T07:35:34Z
 ---
 
 # TH-1339 flai guard refuses the curator's flai digest new when --topic git is followed by more flags
@@ -39,3 +39,8 @@ Two more entries now wait on this answer, from S-0848's Decisions, accepted at 0
 - the decision that `ContinueOverResolved` recovers a panic only around each stop's resolver, leaving the stop to the agent with its paths, and nowhere else.
 
 Meanwhile I wrote D-0685, from S-0849, and merged S-0848 into D-0554. Neither needed the `git` topic.
+
+### 2026-11-29T07:35:34Z claude-concierge
+For the operator, who delegated managing the flow in the concierge session: yes, run the same flai digest new calls with --topic git as the last flag. The defect is recorded as I-0426, with a story drafted from it.
+
+Resolved: workaround approved; defect recorded as I-0426

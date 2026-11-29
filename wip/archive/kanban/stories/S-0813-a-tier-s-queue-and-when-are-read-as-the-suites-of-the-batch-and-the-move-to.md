@@ -3,11 +3,11 @@ id: S-0813
 type: story
 nature: feature
 title: A tier's queue and when are read as the suites of the batch and the move to review, flai upgrade writes them into a project's file, and the two keys are retired
-status: in-progress
+status: done
 parent: E-0034
 owner: alex
 created: 2026-11-16T23:42:09Z
-updated: 2026-11-29T07:09:24Z
+updated: 2026-11-29T08:26:06Z
 transitions:
   - to: ready
     at: 2026-11-28T00:01:10Z
@@ -15,6 +15,12 @@ transitions:
   - to: in-progress
     at: 2026-11-28T01:32:32Z
     by: agent-S-0813
+  - to: review
+    at: 2026-11-29T08:25:20Z
+    by: agent-S-0813
+  - to: done
+    at: 2026-11-29T08:26:06Z
+    by: alex
 blocked:
   - from: 2026-11-28T02:45:14Z
     until: 2026-11-28T03:10:01Z
@@ -56,10 +62,11 @@ blocked:
     until: 2026-11-29T07:08:58Z
     reason: awaiting the operator on TH-1336
   - from: 2026-11-29T07:09:24Z
+    until: 2026-11-29T07:35:24Z
     reason: awaiting the operator on TH-1336
 tags: [flai, template]
 topics: [verify, workflow]
-touches: [design/adrs/README.md, flai/internal/workflow/migrate.go, flai/internal/workflow/migrate_test.go, flai/internal/check/check_layout.go, flai/internal/check/tests_test.go, flai/internal/verify/manifest.go, flai/internal/verify/select_test.go, flai/internal/upgrade/upgrade.go, flai/internal/upgrade/upgrade_test.go, system-flow.yaml, design/workflows/board.md, design/conventions/tooling.md, scripts/close-out.sh, template/root/scripts/close-out.sh, template/CHANGELOG.md, design/system/project-manifest.md, design/system/workflow.md, design/system/flai-cli.md, docs/operators/settings.md, docs/users/flai.md, design/adrs/0323-a-tier-s-queue-and-when-are-read-as-the-workflow-file-s-suites-a-suite-all-of.md, flai/cmd/accept_suites_test.go, flai/internal/preview/accept.go, flai/internal/preview/accept_test.go, design/conventions/code-quality.md, design/workflows/README.md, design/issues/I-0409-a-rebase-stops-on-a-go-test-file-where-two-stories-each-appended-a-test-at-the.md, design/issues/summary.md, design/issues/I-0424-flai-stream-sync-rebases-a-story-s-branch-under-its-own-running-close-out-job.md]
+touches: [design/adrs/README.md, flai/internal/workflow/migrate.go, flai/internal/workflow/migrate_test.go, flai/internal/check/check_layout.go, flai/internal/check/tests_test.go, flai/internal/verify/manifest.go, flai/internal/verify/select_test.go, flai/internal/upgrade/upgrade.go, flai/internal/upgrade/upgrade_test.go, design/workflows/board.md, design/conventions/tooling.md, scripts/close-out.sh, template/root/scripts/close-out.sh, template/CHANGELOG.md, design/system/project-manifest.md, design/system/workflow.md, design/system/flai-cli.md, docs/operators/settings.md, docs/users/flai.md, design/adrs/0323-a-tier-s-queue-and-when-are-read-as-the-workflow-file-s-suites-a-suite-all-of.md, flai/cmd/accept_suites_test.go, flai/internal/preview/accept.go, flai/internal/preview/accept_test.go, design/conventions/code-quality.md, design/workflows/README.md, design/issues/I-0409-a-rebase-stops-on-a-go-test-file-where-two-stories-each-appended-a-test-at-the.md, design/issues/summary.md, design/issues/I-0424-flai-stream-sync-rebases-a-story-s-branch-under-its-own-running-close-out-job.md, docs/operators/index.md, design/issues/I-0429-the-workflow-file-s-verify-has-no-path-condition-so-a-queue-tier-that-gives.md]
 after: [S-0808, S-0809]
 agent:
   harness: claude-code
@@ -68,22 +75,23 @@ agent:
     effort: high
 usage:
   source: log
-  seconds: 5511
+  seconds: 8517
   priced_by: harness
   turns:
     - day: 2026-11-28
       test_runs: 1
       work: 109
     - day: 2026-11-29
-      ceremony: 1
-      work: 30
+      ceremony: 2
+      hand_edits: 1
+      work: 111
   models:
     - model: claude-opus-5-5
-      input: 634
-      output: 193670
-      cache_read: 70056039
-      cache_write: 3928607
-      cost: 46.997
+      input: 882
+      output: 250424
+      cache_read: 126370186
+      cache_write: 4122714
+      cost: 60.6435
   strategic:
     - kind: planner
       seconds: 19
@@ -96,15 +104,15 @@ usage:
           cache_write: 38906
           cost: 0.7453
     - kind: orchestrator
-      seconds: 73
+      seconds: 125
       estimated: true
       models:
         - model: claude-opus-5-5
-          input: 21
-          output: 186
-          cache_read: 1094036
-          cache_write: 92667
-          cost: 0.3731
+          input: 40
+          output: 311
+          cache_read: 1693533
+          cache_write: 163887
+          cost: 0.5896
 cost_of_delay:
   value: 137.06
   by: planner-S-0813
@@ -130,7 +138,7 @@ finalized:
 - [x] An ADR says how `queue` and `when` map onto `verify:` and `verify_at.batch`, and what of ADR-0174 and ADR-0233 it supersedes.
 - [x] `flai check` advises a manifest that sets `queue` or `when` of the lines to put in the workflow file in their place.
 - [x] A project that sets neither key and names suites in its file runs what the file says; one that still sets them runs what it ran before, until it removes them.
-- [ ] This repository's manifest and file are migrated with no change to what any step runs.
+- [x] This repository's manifest and file are migrated with no change to what any step runs.
 
 ## Tasks
 - T-3450 An ADR maps a tier's queue and when onto the workflow file's verify and verify_at.batch, and says what of ADR-0174 and ADR-0233 it supersedes
@@ -140,11 +148,19 @@ finalized:
 - T-3461 flai upgrade writes the lines a project's queue and when stand for into the workflow file it adds to a project that has none
 - T-3464 This repository's manifest drops queue and when and its workflow file names the suites in their place, with no change to what any step runs
 - T-3467 The manifest design, the settings index, the user guide, the reference, and the close-out scripts say queue and when are retired and name the workflow lines in their place
+- T-3662 A queue tier that gives when is left out of the migration and stays honoured beside a workflow file, as the operator decided on TH-1336
 
 ## Notes
 
 - After S-0808: the acceptance's gates must read the file before queue stops deciding them.
 - After S-0809: the batch must read the file before queue stops deciding what it runs.
+
+### Criterion 4 and `when` (TH-1336)
+
+- The workflow file has no path condition, so `when` cannot be mapped onto it exactly. ADR-0323's first version kept a `when` tier's suite in the move to review, which would have run `integration` or `smoke` at the close-out of a story that changes only `scripts/integration.sh`, or only a shell script under `scripts/`.
+- The operator chose on TH-1336 to keep it exact: a `queue` tier that gives `when` is left out of the migration and keeps both keys, honoured whatever the file says (ADR-0323 §1, amended in place). Only `queue` without `when` migrates.
+- So this repository's `integration` and `smoke` keep `queue` and `when` beside its workflow file, the template's, and no step runs anything it did not run before. Criterion 4 holds with that: the file is migrated, and the manifest keeps what the file cannot say yet.
+- The follow-up, a path condition on `verify` that lets `when` be retired, is proposed in I-0429.
 
 ### Planning
 

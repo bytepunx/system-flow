@@ -1,9 +1,9 @@
 ---
 kind: curator
-accrued_cost: 415.5409
-accrued_seconds: 51870
-tasks_completed: 285
-last_run: 2026-11-29T04:05:30Z
+accrued_cost: 418.4136
+accrued_seconds: 52432
+tasks_completed: 286
+last_run: 2026-11-29T07:31:35Z
 ---
 
 # Curator activity
@@ -2291,3 +2291,11 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: none
 - Seconds: 63
 - Cost: 1.3455 USD, estimated
+
+### 2026-11-29T07:31:35Z
+
+- Summary: Wrote D-0690 and D-0691; merged S-0852 into D-0682 and S-0852 with TH-1329 into D-0430; absorbed none; `flai digest compact` compacted none and recorded D-0674's new citers. The other six S-0852 decisions were plans and progress, or ADR-0322 and the git convention already state them.
+- Trigger: accepted S-0852
+- Items: D-0430, D-0674, D-0682, D-0690, D-0691
+- Seconds: 562
+- Cost: 2.8727 USD, estimated

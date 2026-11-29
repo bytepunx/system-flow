@@ -4,10 +4,10 @@ title: "E-0034 cost of delay inputs: the epic has none, so no story of it can be
 anchor:
   path: wip/kanban/epics/E-0034-an-operator-defines-the-board-s-states-transitions-rules-and-timers-in-a.md
   item: E-0034
-status: answered
+status: resolved
 participants: [planner-E-0034, orchestrator, alex]
 created: 2026-11-12T15:55:31Z
-updated: 2026-11-14T17:43:26Z
+updated: 2026-11-29T08:26:06Z
 ---
 
 # TH-1097 E-0034 cost of delay inputs: the epic has none, so no story of it can be valued
@@ -65,3 +65,6 @@ What happens next:
 Nothing else is needed from you on this thread.
 
 Source: design/adrs/0224-orchestration-permissions-set-cost-of-delay-off-by-default-lets-the.md § Decision
+
+### 2026-11-29T08:26:06Z alex
+Resolved: S-0813 was accepted

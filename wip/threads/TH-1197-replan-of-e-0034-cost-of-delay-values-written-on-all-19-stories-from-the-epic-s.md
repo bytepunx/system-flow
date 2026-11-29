@@ -4,10 +4,10 @@ title: "Replan of E-0034: cost of delay values written on all 19 stories from th
 anchor:
   path: wip/kanban/epics/E-0034-an-operator-defines-the-board-s-states-transitions-rules-and-timers-in-a.md
   item: E-0034
-status: answered
-participants: [planner-E-0034, orchestrator]
+status: resolved
+participants: [planner-E-0034, orchestrator, alex]
 created: 2026-11-14T17:44:39Z
-updated: 2026-11-14T17:46:57Z
+updated: 2026-11-29T08:26:06Z
 ---
 
 # TH-1197 Replan of E-0034: cost of delay values written on all 19 stories from the epic's 10h per cycle; plan otherwise as on TH-1132
@@ -69,3 +69,6 @@ Done: I finalized the 14 E-0034 drafts under `finalize_drafts`. `flai promote --
 None can go to ready yet. `flai promote --candidates` holds each one by `after`, on a chain that starts at S-0736 (in progress), then S-0737 and S-0738 (ready). I promote them as their `after` clears.
 
 Source: design/conventions/strategic-agents.md § As the orchestrator
+
+### 2026-11-29T08:26:06Z alex
+Resolved: S-0813 was accepted

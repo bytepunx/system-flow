@@ -3,10 +3,10 @@ id: E-0034
 type: epic
 nature: feature
 title: An operator defines the board's states, transitions, rules, and timers in a workflow file that flai interprets and enforces, starting from a baseline that is today's board
-status: in-progress
+status: done
 owner: alex
 created: 2026-11-10T07:55:17Z
-updated: 2026-11-16T23:42:11Z
+updated: 2026-11-29T08:26:06Z
 transitions:
   - to: ready
     at: 2026-11-14T17:38:24Z
@@ -14,11 +14,17 @@ transitions:
   - to: in-progress
     at: 2026-11-14T17:38:32Z
     by: agent-S-0736
+  - to: review
+    at: 2026-11-29T08:25:20Z
+    by: agent-S-0813
+  - to: done
+    at: 2026-11-29T08:26:06Z
+    by: alex
 tags: [cli, dashboard, template]
 topics: [cli, template]
 usage:
   source: sum
-  seconds: 134228
+  seconds: 137234
   estimated: true
   priced_by: estimate
   turns:
@@ -54,10 +60,10 @@ usage:
       hand_edits: 1
       work: 212
     - day: 2026-11-29
-      ceremony: 2
+      ceremony: 3
       test_runs: 1
-      hand_edits: 1
-      work: 78
+      hand_edits: 2
+      work: 159
   models:
     - model: claude-haiku-5-5
       input: 52
@@ -66,11 +72,11 @@ usage:
       cache_write: 228029
       cost: 0.1346
     - model: claude-opus-5-5
-      input: 14212
-      output: 4505156
-      cache_read: 1229941982
-      cache_write: 40482151
-      cost: 592.9951
+      input: 14460
+      output: 4561910
+      cache_read: 1286256129
+      cache_write: 40676258
+      cost: 606.6416
   strategic:
     - kind: planner
       seconds: 777
@@ -89,15 +95,15 @@ usage:
           cache_write: 2412319
           cost: 24.288
     - kind: orchestrator
-      seconds: 6479
+      seconds: 6536
       estimated: true
       models:
         - model: claude-opus-5-5
-          input: 1756
-          output: 13279
-          cache_read: 69292360
-          cache_write: 8612318
-          cost: 23.7573
+          input: 1778
+          output: 13423
+          cache_read: 69978967
+          cache_write: 8696729
+          cost: 24.0062
         - model: claude-sonnet-5-5
           input: 228
           output: 4343
@@ -186,3 +192,5 @@ Done when an operator adds a state between `in-progress` and `review` with a rul
 - Out of scope: more than one workflow in a project, a workflow per epic, and a workflow editor in the dashboard. Epics and tasks keep following the one workflow, with the item types each state and transition takes saying where they differ, as a task's move from `in-progress` to `done` does today.
 - 2026-11-14T17:38:24Z: moved to ready: follows S-0736, which moved to ready
 - 2026-11-14T17:38:32Z: moved to in-progress: follows S-0736, which moved to in-progress
+- 2026-11-29T08:25:20Z: moved to review: follows S-0813, which moved to review
+- 2026-11-29T08:26:06Z: moved to done: follows S-0813, which moved to done

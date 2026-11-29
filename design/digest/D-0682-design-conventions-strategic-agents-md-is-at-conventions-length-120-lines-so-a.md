@@ -2,9 +2,9 @@
 id: D-0682
 title: design/conventions/strategic-agents.md is at conventions.length, 120 lines, so a new rule for the planner goes into a convention with no roles, such as documentation.md's project additions, which the planner reads too
 kind: decision
-sources: [S-0856, T-3635]
-topics: [planning, documentation]
-paths: [design/conventions/strategic-agents.md, design/conventions/documentation.md]
+sources: [S-0856, T-3635, S-0852]
+topics: [planning, documentation, orchestration, conventions]
+paths: [design/conventions/strategic-agents.md, design/conventions/documentation.md, template/root/design/conventions/strategic-agents.md]
 date: 2026-11-28
 status: active
 absorbed_by: ""
@@ -25,4 +25,14 @@ conventions.length (120). documentation.md has no roles, so the planner reads
 it too (ADR-0068).
 ```
 
-A later story that adds a rule for a strategic role checks the length of `strategic-agents.md` first. When the rule would take it past 120 lines, it goes into a convention whose `roles` are empty, which every role reads (ADR-0068). A convention's baseline front matter, such as `documentation.md`'s `updated`, stays as the template has it.
+S-0852 met the same limit with a baseline rule for the orchestrator, which it could not move to another convention. From its narrative (`wip/archive/agents/S-0852.md`, Decisions):
+
+```text
+Convention length: the keep bullet in strategic-agents.md was folded into
+step 4 of Accepting a story so the file stays at 120 lines
+(conventions.length).
+```
+
+A later story that adds a rule for a strategic role checks the length of `strategic-agents.md` first. When the rule would take it past 120 lines, it folds the rule into the existing bullet or step it belongs to, in both copies of the convention, or, for a project rule, puts it in a convention whose `roles` are empty, which every role reads (ADR-0068). A convention's baseline front matter, such as `documentation.md`'s `updated`, stays as the template has it.
+
+Sources: S-0856 (T-3635), S-0852.

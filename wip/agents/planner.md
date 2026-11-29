@@ -1,9 +1,9 @@
 ---
 kind: planner
-accrued_cost: 1485.5185
-accrued_seconds: 183698
-tasks_completed: 319
-last_run: 2026-11-28T00:06:57Z
+accrued_cost: 1492.5951
+accrued_seconds: 184382
+tasks_completed: 322
+last_run: 2026-11-29T08:01:37Z
 ---
 
 # Planner activity
@@ -2545,3 +2545,27 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: S-0849, T-3655, T-3656, T-3657, T-3658, T-3659
 - Seconds: 128
 - Cost: 1.2287 USD, estimated
+
+### 2026-11-29T07:39:05Z
+
+- Summary: Planned S-0858: wrote its touches, its topics and tags, a 45m forecast, a 100 USD/week cost of delay and its `### Planning` notes, created tasks T-3663 (layer 1, `Guard.refuse` fix and its tests) and T-3664 (layer 2, the `flai-cli.md` sentence and closing I-0426), revisited no task since it had none, and opened plan thread TH-1342.
+- Trigger: asked
+- Items: S-0858, T-3663, T-3664
+- Seconds: 197
+- Cost: 2.8780 USD, estimated
+
+### 2026-11-29T07:43:29Z
+
+- Summary: I planned S-0859, which had no tasks, as four tasks in three layers. The thread named `asked` in the start prompt doesn't exist: S-0859 had no threads before this run, so this was its first plan. `flai check --strict` reports nothing on the story or its tasks.
+- Trigger: asked
+- Items: S-0859, T-3665, T-3666, T-3667, T-3668
+- Seconds: 264
+- Cost: 2.5418 USD, estimated
+
+### 2026-11-29T08:01:37Z
+
+- Summary: Planned S-0860: wrote its touches, a 1h30m forecast, a 40 USD/week cost of delay and the Planning notes, created tasks T-3669, T-3670, T-3671, T-3672 and T-3673 in three layers (no existing tasks to revisit), and opened plan thread TH-1344 with the proposed fix (the thread `asked` named in the start prompt does not exist).
+- Trigger: asked
+- Items: S-0860, T-3669, T-3670, T-3671, T-3672, T-3673
+- Seconds: 223
+- Cost: 1.6568 USD, estimated
