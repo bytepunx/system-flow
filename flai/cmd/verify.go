@@ -407,8 +407,11 @@ func (a *app) verifyStory(cmd *cobra.Command, repo *workitem.Repo, story string,
 	// a verdict from the record ran nothing now, and its notes were recorded
 	// when it ran, by the close-out that ran it
 	if o.record && !rep.FromRecord {
-		if recorded, err = a.recordNotes(worktree, rep); err != nil {
-			return &exitError{code: exitVerifyUnusable, msg: err.Error()}
+		// recordErr, not err, which keeps the run's error for the stopped and
+		// failed cases below (I-0430)
+		var recordErr error
+		if recorded, recordErr = a.recordNotes(worktree, rep); recordErr != nil {
+			return &exitError{code: exitVerifyUnusable, msg: recordErr.Error()}
 		}
 	}
 	if a.jsonOut {
