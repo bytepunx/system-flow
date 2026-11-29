@@ -2,12 +2,12 @@
 id: I-0413
 title: A story in review whose close-out or resolve job passed is not a reason that starts the orchestrator, so an eligible story waits for the operator or for an unrelated event
 class: efficiency
-status: open
+status: closed
 count: 1
 cost: 48h
 first_reported: 2026-11-27T22:46:35Z
 last_reported: 2026-11-27T22:46:35Z
-updated: 2026-11-27T22:55:26Z
+updated: 2026-11-29T01:55:41Z
 usage:
   strategic:
     - kind: analyzer
@@ -49,3 +49,4 @@ Serve journal: S-0843's rebase-and-resolve job "passed in 12m46s; stayed in revi
 Found by the analysis in [2026-11-27-all.md](../analysis/2026-11-27-all.md).
 
 Story S-0854 remediates this issue, created from it at 2026-11-27T22:55:26Z.
+Closed 2026-11-29T01:55:41Z: S-0854 (ADR-0329): verified joins the role trigger events with the condition passed-in-review, which holds for a close-out or rebase-and-resolve job flai serve ran that passed while the story is in a waiting state, never a verdict answered from the record. The orchestrator's role file in its three copies and flai serve's built-in triggers name {event: verified, when: passed-in-review}, and a matched event is the reason review:S-nnnn. TestAPassedJobOfAStoryInReviewIsAReason in flai/internal/serve/orchestrate_reasons_test.go reproduces the instance.
