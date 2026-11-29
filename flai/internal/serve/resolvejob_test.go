@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -13,8 +14,10 @@ import (
 	"time"
 
 	"github.com/bytepunx/system-flow/flai/internal/closeout"
+	"github.com/bytepunx/system-flow/flai/internal/execx"
 	"github.com/bytepunx/system-flow/flai/internal/hostapi"
 	"github.com/bytepunx/system-flow/flai/internal/inbox"
+	"github.com/bytepunx/system-flow/flai/internal/issues"
 	"github.com/bytepunx/system-flow/flai/internal/storygit"
 	"github.com/bytepunx/system-flow/flai/internal/threads"
 	"github.com/bytepunx/system-flow/flai/internal/verify"
@@ -362,6 +365,142 @@ func TestARebaseAndResolveWhoseRebaseConflictsAbortsItAndSendsTheStoryBack(t *te
 	}
 	if !strings.Contains(lab.logged(), " step ended failed rebase\n") {
 		t.Errorf("the job's log does not end the rebase failed:\n%s", lab.logged())
+	}
+}
+
+// resolveGoTests is the Go test file the I-0409 rebase and resolve stops on.
+const resolveGoTests = "flai/internal/verify/select_test.go"
+
+// resolveGoTestFile is a Go test file with TestOne, which logs one and then
+// two, and then a test of each name in added, each logging its name; two
+// sides that each append a test after TestOne stop a rebase on the file.
+func resolveGoTestFile(added ...string) string {
+	text := "package verify\n\nimport \"testing\"\n\nfunc TestOne(t *testing.T) {\n\tt.Log(\"one\")\n\tt.Log(\"two\")\n}\n"
+	for _, name := range added {
+		text += "\nfunc " + name + "(t *testing.T) {\n\tt.Log(\"" + name + "\")\n}\n"
+	}
+	return text
+}
+
+// writeIn writes the file rel of the checkout dir.
+func writeIn(t *testing.T, dir, rel, content string) {
+	t.Helper()
+	path := filepath.Join(dir, rel)
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(path, []byte(content), 0o644); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// goStopLab makes the resolve lab's project a git repository on main with
+// the stub close-out and resolveGoTests committed, the story's branch
+// checked out from it in its worktree, and then the branch and main each
+// appending a test after TestOne in resolveGoTests, TestByTheBranch and
+// TestByMain (I-0409). The job's git is the system's.
+func goStopLab(t *testing.T) (*verifyLab, *fakeCloseOut) {
+	t.Helper()
+	if testing.Short() {
+		t.Skip("needs git")
+	}
+	if _, err := exec.LookPath("git"); err != nil {
+		t.Skip("git not installed")
+	}
+	lab, fake, _ := newResolveLab(t)
+	root := lab.repo.Root
+	if err := os.RemoveAll(lab.worktree); err != nil {
+		t.Fatal(err)
+	}
+	writeIn(t, root, ".gitignore", ".flai-cache/\n")
+	writeIn(t, root, closeOutScript, stubCloseOut)
+	writeIn(t, root, resolveGoTests, resolveGoTestFile())
+	runGit(t, root, "init", "-q", "-b", "main")
+	for _, kv := range [][2]string{{"user.name", "t"}, {"user.email", "t@example.com"}, {"commit.gpgsign", "false"}} {
+		runGit(t, root, "config", kv[0], kv[1])
+	}
+	runGit(t, root, "add", "-A")
+	runGit(t, root, "commit", "-q", "-m", "init")
+	runGit(t, root, "worktree", "add", "-q", "-b", storygit.Branch(lab.story), lab.worktree, "main")
+	writeIn(t, lab.worktree, resolveGoTests, resolveGoTestFile("TestByTheBranch"))
+	runGit(t, lab.worktree, "commit", "-q", "-am", "test: ["+lab.story+"] the branch's test")
+	writeIn(t, root, resolveGoTests, resolveGoTestFile("TestByMain"))
+	runGit(t, root, "commit", "-q", "-am", "test: main's test")
+	lab.pass.o.Git = execx.System{}
+	return lab, fake
+}
+
+// streamSync rebases the lab's story's branch as flai stream sync does in
+// its worktree: storygit.Sync of the project opened there, with the files
+// issues.SyncFiles has a rebase resolve itself. It writes what the sync did
+// to out and answers 0 when it synced, 1 when it did not, and 2 when it could
+// not run.
+func (lab *verifyLab) streamSync(out io.Writer) int {
+	repo, err := workitem.Open(lab.worktree)
+	var it *workitem.Item
+	if err == nil {
+		it, err = repo.Get(lab.story)
+	}
+	if err != nil {
+		fmt.Fprintf(out, "flai stream sync: %v\n", err)
+		return 2
+	}
+	res, err := storygit.Sync(storygit.SyncOptions{Runner: execx.System{}, Repo: repo, Story: it, Now: time.Now(), Files: issues.SyncFiles(repo, it.ID, execx.System{}, time.Now)})
+	if err != nil {
+		fmt.Fprintf(out, "flai stream sync: %v\n", err)
+		return 2
+	}
+	fmt.Fprintf(out, "flai stream sync: synced %v, merged at the stop: %s, conflicts: %s\n", res.Synced, strings.Join(res.Merged, ", "), strings.Join(res.Conflicts, ", "))
+	if !res.Synced {
+		return 1
+	}
+	return 0
+}
+
+// S-0857 criterion 1, ADR-0326, I-0409: a rebase and resolve of a story
+// whose branch and main each appended a test after the same test in one Go
+// test file rebases clean, for flai stream sync's rebase stops on the file
+// and merges it by top-level declarations; its close-out runs, and the story
+// stays in review with both tests at the branch's head, main's first. Before
+// S-0857 the stop was left for the agent and the story sent back.
+func TestARebaseAndResolveWhoseRebaseStopsOnAGoFileBothSidesAppendedATestToLeavesTheStoryInReview(t *testing.T) {
+	t.Parallel()
+	lab, fake := goStopLab(t)
+	before := runGit(t, lab.worktree, "rev-parse", "HEAD")
+	fake.answer = func(argv []string, out io.Writer) int {
+		if strings.Join(argv, " ") == syncArgv(lab.story) {
+			return lab.streamSync(out)
+		}
+		_, _ = io.WriteString(out, "close-out: "+lab.story+" passed every step; ready to move to review\n")
+		return 0
+	}
+	lab.start()
+	lab.askResolve()
+	job := lab.endedJob()
+	log := lab.logged()
+	if !strings.Contains(log, "flai stream sync: synced true, merged at the stop: "+resolveGoTests+", conflicts: ") {
+		t.Errorf("the sync did not merge %s at its stop and rebase clean:\n%s", resolveGoTests, log)
+	}
+	head := runGit(t, lab.worktree, "rev-parse", "HEAD")
+	if job.Outcome != closeout.OutcomeStayed || job.Verdict != closeout.VerdictPassed || job.Thread != "" || len(job.Conflicts) != 0 ||
+		job.Commit != head || head == before || !strings.Contains(job.Reason, "stays in review") {
+		t.Errorf("the ended job: %+v, the branch's head %s, before %s", job, head, before)
+	}
+	if got := argvs(fake.ran()); len(got) != 2 || strings.Join(got[1], " ") != closeOutArgv(lab.story) {
+		t.Errorf("the job ran %q, want the sync and then the close-out", got)
+	}
+	if status, by := lab.status(); status != workitem.Review || by != "agent-"+lab.story {
+		t.Errorf("the story is %s, last moved by %s; want it left in review", status, by)
+	}
+	if th := lab.threadsOn(); len(th) != 0 {
+		t.Errorf("nothing sent back, yet threads: %+v", th)
+	}
+	want := resolveGoTestFile("TestByMain", "TestByTheBranch")
+	if got := runGit(t, lab.worktree, "show", "HEAD:"+resolveGoTests); got+"\n" != want {
+		t.Errorf("%s at the branch's head:\n%s\nwant:\n%s", resolveGoTests, got, want)
+	}
+	if storygit.RebaseInProgress(execx.System{}, lab.worktree) {
+		t.Error("the rebase is left waiting in the worktree")
 	}
 }
 

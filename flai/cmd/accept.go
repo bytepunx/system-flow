@@ -890,7 +890,7 @@ func sentBackText(story, branch, who string, stop *syncStopped) string {
 	if stop.Found {
 		fmt.Fprintf(&b, "%s found a rebase of `%s` already in progress in `%s`, which it did not start and left as it was", capitalize(who), branch, stop.Worktree)
 	} else {
-		fmt.Fprintf(&b, "%s rebased `%s` onto `%s`, and the rebase stopped on conflicts that the merge of the issue files, the ADR index, the issue summary, and the shared markdown files did not settle", capitalize(who), branch, stop.Base)
+		fmt.Fprintf(&b, "%s rebased `%s` onto `%s`, and the rebase stopped on conflicts that the merge of the issue files, the ADR index, the issue summary, the shared markdown files, and the Go files whose sides only add declarations did not settle", capitalize(who), branch, stop.Base)
 	}
 	if len(stop.Conflicts) > 0 {
 		b.WriteString(", in:\n\n")

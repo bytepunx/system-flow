@@ -373,7 +373,7 @@ func askedBy(job *closeout.Job) string {
 // to review, and where the job's output is.
 func (r *resolveJob) conflictText(job *closeout.Job, branch, base, log, back string) string {
 	var b strings.Builder
-	fmt.Fprintf(&b, "flai serve's rebase and resolve job %s%s rebased `%s` onto `%s`, and the rebase stopped on conflicts that the merge of the issue files, the ADR index, the issue summary, and the shared markdown files did not settle", job.ID, askedBy(job), branch, base)
+	fmt.Fprintf(&b, "flai serve's rebase and resolve job %s%s rebased `%s` onto `%s`, and the rebase stopped on conflicts that the merge of the issue files, the ADR index, the issue summary, the shared markdown files, and the Go files whose sides only add declarations did not settle", job.ID, askedBy(job), branch, base)
 	if len(r.conflicts) > 0 {
 		b.WriteString(", in:\n\n")
 		for _, path := range r.conflicts {
