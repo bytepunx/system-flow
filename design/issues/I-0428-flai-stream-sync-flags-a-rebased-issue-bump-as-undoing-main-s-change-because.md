@@ -7,7 +7,7 @@ count: 1
 cost: 8m
 first_reported: 2026-11-29T07:53:22Z
 last_reported: 2026-11-29T07:53:22Z
-updated: 2026-11-29T07:53:22Z
+updated: 2026-11-29T07:53:25Z
 ---
 
 # I-0428 flai stream sync flags a rebased issue bump as undoing main's change, because the issue's count line changes on both sides
@@ -37,3 +37,5 @@ Three occurrences in the authstar project between 2026-11-15 and 2026-11-28, abo
 - time_lost_per_cycle: 16m
 
 ## Remediation
+
+Story S-0860 remediates this issue, created from it at 2026-11-29T07:53:25Z.
