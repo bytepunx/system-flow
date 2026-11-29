@@ -89,6 +89,14 @@ When an agent's run ends on its usage limit, `flai serve` starts no agent on tha
 claude-code meclod is out of budget (usage_limit_reached) until 2026-10-29 04:00 EDT; flai serve holds every agent start on it until then. To clear the hold by hand, run flai serve budget clear 'claude-code meclod' on the host.
 ```
 
+When the run ended because the harness could not log in, such as on an expired Claude Code login, the hold is on its failed login, and the line says so and how to renew it ([ADR-0332](../../design/adrs/0332-a-run-that-ends-on-the-harness-s-failed-login-holds-every-start-on-its-account.md)):
+
+```text
+claude-code meclod login failed (authentication_failed); flai serve holds every agent start on it until 2026-10-29 04:05 EDT, when a probe tries the login again. Renew the harness’s login on the host, such as with claude /login for Claude Code, and the next probe clears the hold. To clear the hold by hand, run flai serve budget clear 'claude-code meclod' on the host.
+```
+
+While that probe runs, the line says `flai serve` holds every agent start on it while a probe runs to learn whether the login works again.
+
 Once the time has passed, `flai serve` starts one run to learn whether the limit has reset, and the line adds "A probe is running to learn whether the limit has reset." The banner has no X: it goes by itself once the hold ends, or once you clear it on the host with the command it names. Meanwhile **Start agent**, **Retry**, **Plan**, and the other starts are refused with the provider and the time. The [operators guide](../operators/index.md#when-a-provider-is-out-of-budget-s-0534) says what waits and how it ends.
 
 ## Notices

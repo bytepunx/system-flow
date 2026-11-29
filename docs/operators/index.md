@@ -1,6 +1,6 @@
 ---
 title: Operators guide
-updated: 2026-11-28
+updated: 2026-11-29
 status: active
 ---
 
@@ -425,6 +425,13 @@ When an agent's run ends on its provider's usage limit, a 429 or Claude Code's `
   ```
 
 - **How it ends.** Once the hold has passed, the next start goes as a probe, and the others wait for it. A probe that ends on anything but the limit, or still runs after 10 minutes, ends the hold, and what waited starts. One that ends on the limit holds again. A story whose agent ended on the limit is started again on its own, told why.
+- **A failed login.** A run that ends because the harness could not log in, such as Claude Code's `authentication_failed` on an expired login, holds every start on its login the same way, under the limit `authentication_failed` ([ADR-0332](../../design/adrs/0332-a-run-that-ends-on-the-harness-s-failed-login-holds-every-start-on-its-account.md)). It names no reset time, so it holds for 5 minutes, doubling up to an hour, and then one start goes as a probe. What you see:
+  - The dashboard's banner says the login failed and how to renew it.
+  - A start you ask for is refused with `held: claude-code meclod login failed (authentication_failed) until 2026-10-29T08:05:00Z; renew the harness's login, such as with claude /login on the host, and flai serve starts it at the next probe, or clear it by hand with flai serve budget clear 'claude-code meclod'`.
+  - The run's why says it ended on the harness's failed login, and the notice says the login failed.
+  - `flai serve` opens one thread to you, by `flai serve`, on `system-flow.yaml` in each project it serves. It names the login, when the hold was set and by which run, how to renew the login, and the command that clears the hold. It is opened once, recorded in `budget-threads.json` in `~/.flai/serve/`, and `flai serve` resolves it itself once the hold clears, saying how.
+
+  Waiting does not end it: only renewing the login on the host does, such as with `claude /login` for Claude Code, and then the next probe ends clean and clears the hold. That probe can come up to an hour later. `flai serve budget clear <key>` lifts the hold at once.
 - **A change of the harness lifts it.** When you change a harness's program, its arguments, or its login with `flai serve agent harness`, or the command with `flai serve agent set -- <program> [args...]`, or either on the dashboard's Settings page, flai clears the hold of the old one, and one from before S-0720 on that harness. The command says what it cleared, the journal has it, and the channel below sends its notice. A change of anything else, such as a guard lift, clears nothing.
 - **Clearing it by hand.** `flai serve budget` lists each hold: its key, until when it holds, the limit, the probe that runs, and the command that clears it. `flai serve budget clear <key>` clears one, so the next start on it goes; quote a key of more than one word. With no key it clears every hold. Use it when you know the limit has reset, or when the hold is on a login you no longer use. Only you can: `flai guard` refuses it to every agent `flai serve` starts and every sub-agent ([ADR-0220](../../design/adrs/0220-flai-guard-refuses-every-sub-agent-and-every-session-flai-serve-started-the.md)). Do not edit or remove `budget.json` while `flai serve` runs; the command takes its lock.
 - **Where to look.** `flai serve budget`, and `flai serve status`, which prints `budget: <key> held (<limit>) until <until>`, with `, probing` while the probe runs. The dashboard shows a banner on every page, naming the command that clears each hold. `flai serve journal` has each change under `agent`, method `serve.budget`, a clear with why. Agents see it in their `inbox` as `budget` and end their session rather than retry. The channel of [Reminding the operator](#reminding-the-operator-of-what-awaits-them) sends a notice when it is set, extended, and cleared.
@@ -1031,6 +1038,8 @@ flai serve notify clear                                              # flai serv
   ```
 
   `provider` is the hold's key ([what it holds by](#when-a-provider-is-out-of-budget-s-0534)). `state` is `set`, `extended`, or `cleared`; a clear carries `why`, such as `cleared by hand with flai serve budget clear`, and the entry's title ends with it. `projects` names every project the host serves. It is sent once for the host, not per project. With no channel set, the change is logged and `flai serve` warns once that no channel is set.
+
+  On a failed login `limit` is `authentication_failed`, and the entry's title says the login failed and how to renew it, such as `claude-code claude's login failed: every start on it waits until 2026-10-29T03:05:00Z; renew the harness's login, such as with claude /login on the host` ([A failed login](#when-a-provider-is-out-of-budget-s-0534)).
 - **What it writes.** Nothing in the repository. A reminder is not a thread entry, so it ends no agent's wait and does not change what the thread awaits. `flai serve` keeps what it sent in `reminders.json` in each project's `serve` folder, beside `upgrade-asks.json`, so a restart repeats nothing. With no channel set, it logs each reminder in `serve/serve.log` and warns once per project that no channel is set. A send that failed is logged there too.
 - **The block on an asked story.** When a story's agent ends its session on a question to you, `flai serve` blocks the story with the reason `awaiting the operator on TH-nnnn`, whether or not reminders are on. The board shows it blocked, and `flai stats` counts the wait as blocked time. Your answer starts the agent again, and `flai serve` closes the interval first. A block an agent or you wrote stays open. The story keeps its column and still counts to the in-progress limit ([Blocking](../users/flai.md#blocking)).
 

@@ -174,7 +174,7 @@ When the process ends, or the next look finds it gone (`settleOrphans`), flai se
 | Outcome | When |
 |---------|------|
 | `asked` | a thread is open and its last entry is the role's: on its item, or anywhere in the project for a run on none; `thread` names it |
-| `failed` | its log ends on the harness's usage limit (`runLimit`) and it did not ask, whether its exit was seen or not; `why` names the limit and its reset time, and `usage_limited` is set (S-0534) |
+| `failed` | its log ends on the harness's usage limit (`runLimit`) and it did not ask, whether its exit was seen or not; `why` names the limit and its reset time, and `usage_limited` is set (S-0534); a log that ends on the harness's failed login is read the same, its `why` naming `authentication_failed` and how to renew the login ([ADR-0332](../adrs/0332-a-run-that-ends-on-the-harness-s-failed-login-holds-every-start-on-its-account.md)) |
 | `failed` | it exited with a code other than 0, or the project or its threads could not be read |
 | `worked` | otherwise, an exit nobody saw included |
 
@@ -405,7 +405,7 @@ When the process ends, or the next look finds it gone, flai serve settles the ru
 | Outcome | When |
 |---------|------|
 | `asked` | a thread on the item is open and its last entry is the planner's; `thread` names it |
-| `failed` | its log ends on the harness's usage limit (`runLimit`) and it did not ask, whether its exit was seen or not; `why` names the limit and its reset time, and `usage_limited` is set (S-0534) |
+| `failed` | its log ends on the harness's usage limit (`runLimit`) and it did not ask, whether its exit was seen or not; `why` names the limit and its reset time, and `usage_limited` is set (S-0534); a log that ends on the harness's failed login is read the same, its `why` naming `authentication_failed` and how to renew the login ([ADR-0332](../adrs/0332-a-run-that-ends-on-the-harness-s-failed-login-holds-every-start-on-its-account.md)) |
 | `failed` | it exited with a code other than 0, or the project or its threads could not be read |
 | `worked` | otherwise, an exit nobody saw included |
 
@@ -827,7 +827,7 @@ When the process ends, or the next look finds it gone, flai serve settles the ru
 |---------|------|
 | `stopped` | the `orchestrate` action was turned off and flai serve stopped it, or the operator stopped it |
 | `stopped` | it ran past `orchestration.run_timeout` and flai serve stopped it; `why` is `stopped: ran past orchestration.run_timeout (<timeout>)` ([ADR-0209](../adrs/0209-the-orchestrator-runs-for-a-reason-and-ends-started-by-flai-serve-on-the-events.md) §4, `orchestrate_timeout.go`) |
-| `failed` | its log ends on the harness's usage limit (`runLimit`), whether its exit was seen or not; `why` names the limit and its reset time, and `usage_limited` is set (S-0534) |
+| `failed` | its log ends on the harness's usage limit (`runLimit`), whether its exit was seen or not; `why` names the limit and its reset time, and `usage_limited` is set (S-0534); a log that ends on the harness's failed login is read the same, its `why` naming `authentication_failed` and how to renew the login ([ADR-0332](../adrs/0332-a-run-that-ends-on-the-harness-s-failed-login-holds-every-start-on-its-account.md)) |
 | `failed` | it exited with a code other than 0, or could not be started |
 | `worked` | otherwise, an exit nobody saw included |
 
@@ -836,6 +836,8 @@ It then logs the run's activity since the last entry in `wip/agents/orchestrator
 A run stopped for `orchestration.run_timeout` is journalled and logged by `flai serve` as it stops it. It is no failure: `orchestrateRetry` does not hold the next start, and the reasons queued while it went start the next run once their coalescing window has passed.
 
 A run on the usage limit is not started again after the minute: its end sets or extends its provider's budget state, and the first look once the state no longer holds starts the next run ([ADR-0209](../adrs/0209-the-orchestrator-runs-for-a-reason-and-ends-started-by-flai-serve-on-the-events.md) §5, [flai-cli.md](flai-cli.md#the-hosts-budget-state)).
+
+A run on the harness's failed login is not started again after the minute either: its end sets or extends the same budget state, under the limit `authentication_failed`, so a start goes through as the probe only each time the state's backoff passes, from 5 minutes doubling up to an hour, until one ends clean once the login is renewed ([ADR-0332](../adrs/0332-a-run-that-ends-on-the-harness-s-failed-login-holds-every-start-on-its-account.md)).
 
 Since S-0532 ([ADR-0209](../adrs/0209-the-orchestrator-runs-for-a-reason-and-ends-started-by-flai-serve-on-the-events.md) §6) each run's start and end is an `agent` event with `id` and `title` `orchestrator`, `type` `role`, and `fields.role` `orchestrate`: `started`, each retry too, with a `why` that names its reasons and how the last run ended, when it was held or failed, then `ended`, `failed` with its exit, or `stopped` when the operator stopped it, turned `orchestrate` off, or it ran past `orchestration.run_timeout`. The analyzer and the operator see it in `inbox` and `wait_for_events`; the orchestrator is not told of its own runs ([flai-cli.md](flai-cli.md#the-events-wait_for_events-and-inbox-report)).
 
@@ -976,7 +978,7 @@ When the process ends, or the next look finds it gone, flai serve settles the ru
 
 | Outcome | When |
 |---------|------|
-| `failed` | its log ends on the harness's usage limit (`runLimit`), whether its exit was seen or not; `why` names the limit and its reset time, and `usage_limited` is set (S-0534) |
+| `failed` | its log ends on the harness's usage limit (`runLimit`), whether its exit was seen or not; `why` names the limit and its reset time, and `usage_limited` is set (S-0534); a log that ends on the harness's failed login is read the same, its `why` naming `authentication_failed` and how to renew the login ([ADR-0332](../adrs/0332-a-run-that-ends-on-the-harness-s-failed-login-holds-every-start-on-its-account.md)) |
 | `failed` | it exited with a code other than 0, or could not be started; or it ended without writing a report, which `why` says, naming the folder |
 | `worked` | otherwise: it wrote a report, whether its exit was seen or not |
 
@@ -1128,7 +1130,7 @@ When the process ends, or the next look finds it gone, flai serve settles the ru
 
 | Outcome | When |
 |---------|------|
-| `failed` | its log ends on the harness's usage limit (`runLimit`), whether its exit was seen or not; `why` names the limit and its reset time, such as `ended on the harness's usage limit (usage_limit_reached, 429); it resets at 2026-10-28T08:00:00Z`, or ends `it named no reset time` |
+| `failed` | its log ends on the harness's usage limit (`runLimit`), whether its exit was seen or not; `why` names the limit and its reset time, such as `ended on the harness's usage limit (usage_limit_reached, 429); it resets at 2026-10-28T08:00:00Z`, or ends `it named no reset time`; a log that ends on the harness's failed login is read the same, its `why` `ended on the harness's failed login (authentication_failed); renew the harness's login, and flai serve probes it again` ([ADR-0332](../adrs/0332-a-run-that-ends-on-the-harness-s-failed-login-holds-every-start-on-its-account.md)) |
 | `failed` | it exited with a code other than 0, or could not be started |
 | `worked` | otherwise, whether it wrote or merged an entry or found nothing to take in, and whether its exit was seen or not |
 
@@ -1136,7 +1138,7 @@ A run on the usage limit also has `resets_at`, an RFC 3339 time in UTC, when the
 
 It then logs the run's activity in `wip/agents/curator.md`: the time since the last entry, the seconds and cost measured from the log, the run's trigger as the entry's `- Trigger:` line, the first line of the run's final reply as the summary, and the entries as its items. Entries that cannot be looked for are warned of, and the activity names none. A run on the usage limit spent nothing and logs no activity, so the next run's since stays at the last activity, and it takes in what this run never did.
 
-A retry that ends on the limit again, or a run whose limit names no reset time, is raised to the operator (`raiseCurateLimit`). `flai serve` opens one thread on `system-flow.yaml`, by `flai serve`, titled `The curator ended on the harness's usage limit twice; start it when the limit allows`, or `... with no reset time; start it when the limit allows`. It names the run, its trigger, its `why`, and its log, quotes the harness's text at the end of the run, and says that `flai curate` starts the curator at any time, and the next acceptance or `digest.schedule` once the limit resets. The thread's ID is the run's `limit_thread`, so it is opened once. The opening is journalled under `curate`. One that cannot be opened is warned of and journalled `failed`. No retry follows either way.
+A retry that ends on the limit again, or a run whose limit names no reset time, is raised to the operator (`raiseCurateLimit`). A run on the harness's failed login, which names no reset time, is not: the thread `flai serve` keeps open on a failed login covers it ([ADR-0332](../adrs/0332-a-run-that-ends-on-the-harness-s-failed-login-holds-every-start-on-its-account.md), [flai-cli.md](flai-cli.md#the-hosts-budget-state)). `flai serve` opens one thread on `system-flow.yaml`, by `flai serve`, titled `The curator ended on the harness's usage limit twice; start it when the limit allows`, or `... with no reset time; start it when the limit allows`. It names the run, its trigger, its `why`, and its log, quotes the harness's text at the end of the run, and says that `flai curate` starts the curator at any time, and the next acceptance or `digest.schedule` once the limit resets. The thread's ID is the run's `limit_thread`, so it is opened once. The opening is journalled under `curate`. One that cannot be opened is warned of and journalled `failed`. No retry follows either way.
 
 Every start and failure to start is a journal entry with action `curate` and method `serve.curate`, whose detail names the trigger; `curate.run` and the MCP tool `curate` are journalled as well, under the same action. `agent.status` carries the run as `curator`, null before the first. When the run starts, cannot start, or ends, `flai serve` tells the dashboard with an `agent` notification that carries the project and `role: curate`. Since S-0532 ([ADR-0209](../adrs/0209-the-orchestrator-runs-for-a-reason-and-ends-started-by-flai-serve-on-the-events.md) §6) it also logs an `agent` event with `id` and `title` `curator`, `type` `role`, and `fields.role` `curate`: `started` with its trigger as `why`, a retry's naming the usage limit's reset, then `ended`, or `failed` with its exit, a run on the usage limit naming the limit and its reset time. The orchestrator, the analyzer, and the operator see it in `inbox` and `wait_for_events` ([flai-cli.md](flai-cli.md#the-events-wait_for_events-and-inbox-report)).
 

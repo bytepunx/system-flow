@@ -2,12 +2,12 @@
 id: I-0412
 title: flai serve restarts the orchestrator every minute while the harness's login has expired, 666 runs in 14 hours, with no hold and no thread to the operator
 class: defect
-status: open
+status: closed
 count: 1
 cost: 14h
 first_reported: 2026-11-27T22:46:27Z
 last_reported: 2026-11-27T22:46:27Z
-updated: 2026-11-27T22:55:27Z
+updated: 2026-11-29T03:51:42Z
 usage:
   strategic:
     - kind: analyzer
@@ -49,3 +49,4 @@ Serve journal: 666 orchestrator runs between 2026-11-17T17:24:45Z and 2026-11-18
 Found by the analysis in [2026-11-27-all.md](../analysis/2026-11-27-all.md).
 
 Story S-0855 remediates this issue, created from it at 2026-11-27T22:55:27Z.
+Closed 2026-11-29T03:51:42Z: S-0855 (ADR-0332): the claude-code reader reads a run that failed to log in (an assistant line naming error authentication_failed, then an error result) as the limit authentication_failed. flai serve then holds every start on that account through the budget state's backoff of 5m doubling to 1h and its probe, not orchestrateRetry's minute, so 14 hours of an expired login cost about 18 refused runs, not 666. Each served project gets one thread on system-flow.yaml saying the login failed and how to renew it, resolved when the hold clears. The notice, the journal, the refusal, and the dashboard's banner say the login failed. TestAnOrchestratorRunOnTheFailedLoginWaitsForTheBudgetStateNotOrchestrateRetry reproduces the loop on the host's log of one such run.

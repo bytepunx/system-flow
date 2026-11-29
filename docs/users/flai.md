@@ -4325,6 +4325,8 @@ budget: claude-code meclod held (usage_limit_reached) until 2026-10-29T08:00:00Z
 
 It adds `, probing` while the probe runs, and `, passed; the next start probes` once the hold has passed. Each change is in `flai serve journal`, method `serve.budget`.
 
+A run that ends because the harness could not log in, such as Claude Code's `authentication_failed` on an expired login, holds every start on its login the same way, under the limit `authentication_failed` ([ADR-0332](../../design/adrs/0332-a-run-that-ends-on-the-harness-s-failed-login-holds-every-start-on-its-account.md)). It names no reset time, so it holds for the backoff alone, and a probe after the backoff clears it once the login works again. A start you ask for is refused with `held: <key> login failed (authentication_failed) until <until>; renew the harness's login, such as with claude /login on the host, and flai serve starts it at the next probe, or clear it by hand with flai serve budget clear <key>`. While it holds, `flai serve` keeps one thread to you open on `system-flow.yaml` in each project it serves, saying how to renew the login, and resolves it once the hold clears.
+
 `flai serve budget` lists each hold: its key, until when it holds, the limit, the probe that runs, and the command that clears it; `--json` adds `held`. `flai serve budget clear <key>` clears one by hand, so the next start on it goes, and with no key it clears every hold. Quote a key of more than one word. Each clear is journaled and sent through the channel `flai serve notify` sets. `flai guard` refuses the clear to every agent `flai serve` starts and every sub-agent.
 
 ```bash
