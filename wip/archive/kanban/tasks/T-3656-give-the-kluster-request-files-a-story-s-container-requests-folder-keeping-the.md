@@ -24,16 +24,16 @@ touches: [flai/internal/kluster/request.go, flai/internal/kluster/request_test.g
 after: [T-3655]
 usage:
   source: log
-  seconds: 583
+  seconds: 585
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 22
-      output: 104
-      cache_read: 1406805
-      cache_write: 143597
-      cost: 0.5983
+      input: 16
+      output: 5634
+      cache_read: 1515507
+      cache_write: 53038
+      cost: 0.7591
 ---
 # T-3656 Give the kluster request files a story's container requests folder, keeping the main checkout's for the host
 

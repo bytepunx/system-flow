@@ -1,9 +1,9 @@
 ---
 kind: orchestrator
-accrued_cost: 2290.5982
-accrued_seconds: 1583777
-tasks_completed: 4199
-last_run: 2026-11-29T00:47:26Z
+accrued_cost: 2291.3277
+accrued_seconds: 1583884
+tasks_completed: 4205
+last_run: 2026-11-29T00:50:23Z
 ---
 
 # Orchestrator activity
@@ -29432,6 +29432,48 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: S-0857
 - Seconds: 46
 - Cost: 0.2327 USD, estimated
+
+### 2026-11-29T00:47:50Z
+
+- Summary: Published flai 1.114.0 -> 1.114.1 (tag flai/v1.114.1, pushed) under threshold policy: count 1 at or over threshold 1 (value 37.5 of 1000 USD/week); bundled S-0857.
+- Items: S-0857
+- Seconds: 24
+- Cost: 0.0731 USD, estimated
+
+### 2026-11-29T00:48:10Z
+
+- Summary: I accepted S-0857 and published it as flai 1.114.1.
+- Items: none
+- Seconds: 20
+- Cost: 0.2150 USD, estimated
+
+### 2026-11-29T00:48:37Z
+
+- Summary: Release-due S-0857: did not publish. release_evaluate (threshold, value 1000 USD or count 1) is not met: count 0, value 0 USD, nothing pending. S-0857 is already released in flai/v1.114.1 (commit 09c90476d "chore: publish flai 1.114.1").
+- Items: S-0857
+- Seconds: 11
+- Cost: 0.0977 USD, estimated
+
+### 2026-11-29T00:48:54Z
+
+- Summary: I didn't publish anything, because S-0857 is already released in `flai/v1.114.1` (commit `09c90476d`, `chore: publish flai 1.114.1`).
+- Items: none
+- Seconds: 17
+- Cost: 0.0880 USD, estimated
+
+### 2026-11-29T00:49:59Z
+
+- Summary: TH-1339 (S-0857): left to the operator, no reply. Its last entry is the curator's, neither a story's agent nor a planner, so answer_threads (autonomous) leaves it out. It also asks for a host-rule exception (reordering a refused flai guard call), which is the operator's call.
+- Items: S-0857
+- Seconds: 11
+- Cost: 0.0727 USD, estimated
+
+### 2026-11-29T00:50:23Z
+
+- Summary: I didn't reply to TH-1339. It's yours to answer, and I logged that decision in `wip/agents/orchestrator.md`.
+- Items: none
+- Seconds: 24
+- Cost: 0.1830 USD, estimated
 
 ## Refusals
 

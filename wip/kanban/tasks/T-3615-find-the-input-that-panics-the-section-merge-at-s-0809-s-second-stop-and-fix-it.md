@@ -3,15 +3,36 @@ id: T-3615
 type: task
 nature: remediation
 title: Find the input that panics the section merge at S-0809's second stop and fix it, with a test that reproduces it
-status: backlog
+status: done
 parent: S-0848
 owner: alex
 created: 2026-11-27T23:56:35Z
-updated: 2026-11-27T23:56:35Z
-transitions: []
+updated: 2026-11-29T01:05:39Z
+transitions:
+  - to: ready
+    at: 2026-11-29T00:49:30Z
+    by: agent-S-0848
+  - to: in-progress
+    at: 2026-11-29T00:49:30Z
+    by: agent-S-0848
+  - to: done
+    at: 2026-11-29T01:05:39Z
+    by: agent-S-0848
 stream: S-0848
 tags: [flai, git]
 touches: [flai/internal/storygit/mdmerge.go, flai/internal/storygit/mdmerge_test.go]
+usage:
+  source: log
+  seconds: 969
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-5
+      input: 16
+      output: 71
+      cache_read: 2125768
+      cache_write: 7859
+      cost: 0.8235
 ---
 # T-3615 Find the input that panics the section merge at S-0809's second stop and fix it, with a test that reproduces it
 

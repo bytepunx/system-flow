@@ -3,15 +3,33 @@ id: T-3616
 type: task
 nature: remediation
 title: A resolver that panics at a stop leaves the stop waiting with its paths, so flai stream sync reports them instead of crashing
-status: backlog
+status: in-progress
 parent: S-0848
 owner: alex
 created: 2026-11-27T23:56:41Z
-updated: 2026-11-27T23:56:41Z
-transitions: []
+updated: 2026-11-29T00:49:30Z
+transitions:
+  - to: ready
+    at: 2026-11-29T00:49:30Z
+    by: agent-S-0848
+  - to: in-progress
+    at: 2026-11-29T00:49:30Z
+    by: agent-S-0848
 stream: S-0848
 tags: [flai, git]
 touches: [flai/internal/storygit/sync.go, flai/internal/storygit/sync_test.go]
+usage:
+  source: log
+  seconds: 969
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-5
+      input: 16
+      output: 71
+      cache_read: 2125768
+      cache_write: 7859
+      cost: 0.8235
 ---
 # T-3616 A resolver that panics at a stop leaves the stop waiting with its paths, so flai stream sync reports them instead of crashing
 

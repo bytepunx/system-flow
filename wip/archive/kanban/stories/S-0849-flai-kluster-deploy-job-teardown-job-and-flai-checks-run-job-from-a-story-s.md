@@ -3,10 +3,10 @@ id: S-0849
 type: story
 nature: remediation
 title: flai kluster deploy --job, teardown --job, and flai checks run --job from a story's container write their request under the main checkout's .flai-cache/kluster/requests, which the container does not mount
-status: in-progress
+status: done
 owner: alex
 created: 2026-11-21T18:57:50Z
-updated: 2026-11-29T00:30:14Z
+updated: 2026-11-29T01:11:18Z
 transitions:
   - to: ready
     at: 2026-11-28T23:00:54Z
@@ -14,9 +14,15 @@ transitions:
   - to: in-progress
     at: 2026-11-29T00:30:14Z
     by: agent-S-0849
+  - to: review
+    at: 2026-11-29T01:10:00Z
+    by: agent-S-0849
+  - to: done
+    at: 2026-11-29T01:11:18Z
+    by: orchestrator
 tags: []
 topics: [kluster, harness]
-touches: [design/adrs, design/adrs/README.md, flai/internal/kluster/request.go, flai/internal/kluster/request_test.go, flai/internal/serve/kluster_requests.go, flai/internal/serve/kluster_requests_test.go, flai/cmd/kluster.go, flai/cmd/checks.go, flai/cmd/kluster_container_test.go, design/system/kluster.md, docs/users/flai.md, docs/users/flai-reference.md, design/issues/I-0405-flai-kluster-deploy-job-teardown-job-and-flai-checks-run-job-from-a-story-s.md, design/issues/summary.md]
+touches: [design/adrs, design/adrs/README.md, flai/internal/kluster/request.go, flai/internal/kluster/request_test.go, flai/internal/serve/kluster_requests.go, flai/internal/serve/kluster_requests_test.go, flai/cmd/kluster.go, flai/cmd/checks.go, flai/cmd/kluster_container_test.go, design/system/kluster.md, docs/users/flai.md, docs/users/flai-reference.md, design/issues/I-0405-flai-kluster-deploy-job-teardown-job-and-flai-checks-run-job-from-a-story-s.md, design/issues/summary.md, flai/cmd/kluster_test.go]
 agent:
   harness: claude-code
   model: claude-opus-5-5
@@ -24,19 +30,19 @@ agent:
     effort: high
 usage:
   source: log
-  seconds: 743
-  estimated: true
-  priced_by: estimate
+  seconds: 2401
+  priced_by: harness
   turns:
     - day: 2026-11-29
-      work: 27
+      ceremony: 2
+      work: 62
   models:
     - model: claude-opus-5-5
-      input: 72
-      output: 414
-      cache_read: 5753076
-      cache_write: 417639
-      cost: 2.3814
+      input: 232
+      output: 79593
+      cache_read: 21409549
+      cache_write: 749264
+      cost: 10.7238
   strategic:
     - kind: planner
       seconds: 128
@@ -83,8 +89,8 @@ finalized:
 This story remediates [I-0405](../../../design/issues/I-0405-flai-kluster-deploy-job-teardown-job-and-flai-checks-run-job-from-a-story-s.md), "flai kluster deploy --job, teardown --job, and flai checks run --job from a story's container write their request under the main checkout's .flai-cache/kluster/requests, which the container does not mount". The issue recommends no solution yet: propose one from its instances before building it.
 
 ## Acceptance criteria
-- [ ] The cause I-0405 describes no longer occurs, with a test that reproduces it where one fits
-- [ ] I-0405 is closed with `flai issue close I-0405 --reason` saying what fixed it
+- [x] The cause I-0405 describes no longer occurs, with a test that reproduces it where one fits
+- [x] I-0405 is closed with `flai issue close I-0405 --reason` saying what fixed it
 
 ## Tasks
 - T-3655 Write the ADR: a story's container asks for its kluster jobs through a requests folder in its agent cache folder, which flai serve also takes from
@@ -124,3 +130,12 @@ Forecast: 1h30m, raised from flai's 33m. flai worked 120 s per unit of size over
 Cost of delay: 25 USD a week, as flai worked it out from the operator's input, 10m lost per 168h cycle at 150 USD an hour. It stands: the MCP tools work around the defect, so little time is lost per occurrence.
 
 No `after`: the story reads nothing from another open story. S-0835 also touches `flai/internal/serve/kluster_requests_test.go`, `design/system/kluster.md`, and `docs/users/flai.md`. A trial merge judges that overlap.
+
+### Accepted by the orchestrator
+
+- Verified: 29822eeb124c9cbf849d7955822f69daedefc75b
+- At: 2026-11-29T01:11:18Z
+
+Verdict: pass at 29822eeb124c9cbf849d7955822f69daedefc75b
+- 1: flai/internal/kluster/request.go, flai/internal/kluster/request_test.go, flai/cmd/kluster.go, flai/cmd/checks.go, flai/cmd/kluster_container_test.go, flai/cmd/kluster_test.go, flai/internal/serve/kluster_requests.go, flai/internal/serve/kluster_requests_test.go
+- 2: design/issues/I-0405-flai-kluster-deploy-job-teardown-job-and-flai-checks-run-job-from-a-story-s.md, design/issues/summary.md

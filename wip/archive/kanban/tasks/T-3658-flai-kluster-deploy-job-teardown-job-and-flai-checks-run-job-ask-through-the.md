@@ -3,11 +3,11 @@ id: T-3658
 type: task
 nature: remediation
 title: flai kluster deploy --job, teardown --job, and flai checks run --job ask through the story's agent cache folder in its container, with a test that reproduces I-0405
-status: in-progress
+status: done
 parent: S-0849
 owner: alex
 created: 2026-11-28T00:05:09Z
-updated: 2026-11-29T00:42:55Z
+updated: 2026-11-29T00:57:05Z
 transitions:
   - to: ready
     at: 2026-11-29T00:42:55Z
@@ -15,10 +15,25 @@ transitions:
   - to: in-progress
     at: 2026-11-29T00:42:55Z
     by: agent-S-0849
+  - to: done
+    at: 2026-11-29T00:57:05Z
+    by: agent-S-0849
 stream: S-0849
 tags: [flai, kluster, cli]
-touches: [flai/cmd/kluster.go, flai/cmd/checks.go, flai/cmd/kluster_container_test.go, docs/users/flai-reference.md]
+touches: [flai/cmd/kluster.go, flai/cmd/checks.go, flai/cmd/kluster_container_test.go, docs/users/flai-reference.md, flai/cmd/kluster_test.go]
 after: [T-3656]
+usage:
+  source: log
+  seconds: 850
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 36
+      output: 12360
+      cache_read: 3324591
+      cache_write: 116350
+      cost: 1.6653
 ---
 # T-3658 flai kluster deploy --job, teardown --job, and flai checks run --job ask through the story's agent cache folder in its container, with a test that reproduces I-0405
 

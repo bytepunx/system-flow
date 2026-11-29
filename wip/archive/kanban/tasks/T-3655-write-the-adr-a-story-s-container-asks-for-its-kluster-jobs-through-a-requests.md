@@ -25,14 +25,14 @@ usage:
   source: log
   seconds: 36
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 6
-      output: 15
-      cache_read: 839893
-      cache_write: 5667
-      cost: 0.3263
+      input: 9
+      output: 3073
+      cache_read: 826523
+      cache_write: 28926
+      cost: 0.414
 ---
 # T-3655 Write the ADR: a story's container asks for its kluster jobs through a requests folder in its agent cache folder, which flai serve also takes from
 
