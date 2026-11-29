@@ -120,3 +120,49 @@ func TestALimitsWhyNamesWhatTheHarnessNamed(t *testing.T) {
 		}
 	}
 }
+
+// authExpiredResult is Claude Code's recorded log of an orchestrator run
+// that failed within about 90 ms because the host's login had expired
+// (I-0412): its assistant line names error authentication_failed, and its
+// result is an error with no status. loginWhyText is the why of a run that
+// ended on it, and loginSaid the harness's text at its end.
+const (
+	authExpiredResult = "testdata/auth-expired-result.jsonl"
+	loginWhyText      = "ended on the harness's failed login (authentication_failed); renew the harness's login, and flai serve probes it again"
+	loginSaid         = "Failed to authenticate: OAuth session expired and could not be refreshed"
+)
+
+// authExpiredLog is the log of a run that ended on the recorded failed
+// login, as a log of its own.
+func authExpiredLog(t *testing.T) string {
+	t.Helper()
+	data, err := os.ReadFile(authExpiredResult)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return limitLog(t, strings.Split(strings.TrimSpace(string(data)), "\n")...)
+}
+
+// ADR-0332: a run whose log ends on the harness's failed login has it as a
+// Limit with the error authentication_failed and no status or reset, and
+// its why says the login failed and how it ends, not that a usage limit
+// was reached.
+func TestARunOnTheFailedLoginHasItAsItsLimit(t *testing.T) {
+	var w warned
+	lim, said := runLimit(&AgentRun{Log: authExpiredLog(t)}, w.warn)
+	if want := (usage.Limit{Error: usage.LoginFailed}); lim == nil || *lim != want || !lim.Login() {
+		t.Fatalf("limit = %+v, want %+v", lim, want)
+	}
+	if got := limitWhy(lim); got != loginWhyText {
+		t.Errorf("why = %q, want %q", got, loginWhyText)
+	}
+	if got := limitResets(lim); got != "" {
+		t.Errorf("resets = %q, want none", got)
+	}
+	if said != loginSaid {
+		t.Errorf("said = %q, want %q", said, loginSaid)
+	}
+	if len(w) != 0 {
+		t.Errorf("warned: %v", w)
+	}
+}

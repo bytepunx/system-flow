@@ -16,6 +16,7 @@ import (
 
 	"github.com/bytepunx/system-flow/flai/internal/config"
 	"github.com/bytepunx/system-flow/flai/internal/threads"
+	"github.com/bytepunx/system-flow/flai/internal/usage"
 )
 
 // Reminding the operator off the dashboard (S-0498, ADR-0205). flai serve
@@ -160,9 +161,19 @@ var budgetNoticeTitles = map[string]string{
 	budgetCleared:  "%s has budget again: starts on it go again, the hold that was until %s over",
 }
 
+// budgetLoginTitles are what each change of a state held on the harness's
+// failed login (usage.LoginFailed, ADR-0332) says in its place, since no
+// budget ran out and only the login's renewal ends it.
+var budgetLoginTitles = map[string]string{
+	budgetSet:      "%s's login failed: every start on it waits until %s; renew the harness's login, such as with claude /login on the host",
+	budgetExtended: "%s's login still fails: every start on it waits until %s; renew the harness's login, such as with claude /login on the host",
+	budgetCleared:  "%s is no longer held on its failed login: starts on it go again, the hold that was until %s over",
+}
+
 // MarshalJSON writes the notice with kind budget, its times in UTC to the
 // second, and flaiover's entry, kind budget and keyed budget:<provider>,
-// whose title ends with why when the notice has one.
+// whose title names a failed login when the notice's limit is one
+// (budgetLoginTitles), and ends with why when the notice has one.
 func (n BudgetNotice) MarshalJSON() ([]byte, error) {
 	type plain BudgetNotice
 	at := func(t time.Time) string {
@@ -176,7 +187,11 @@ func (n BudgetNotice) MarshalJSON() ([]byte, error) {
 		projects = []string{}
 	}
 	title := n.Provider + " budget " + n.State
-	if f, ok := budgetNoticeTitles[n.State]; ok {
+	titles := budgetNoticeTitles
+	if n.Limit == usage.LoginFailed {
+		titles = budgetLoginTitles
+	}
+	if f, ok := titles[n.State]; ok {
 		title = fmt.Sprintf(f, n.Provider, at(n.Until))
 	}
 	if n.Why != "" {

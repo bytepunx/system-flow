@@ -896,3 +896,83 @@ func TestAHoldNamesTheCommandThatClearsIt(t *testing.T) {
 		}
 	}
 }
+
+// loginFailed is a run's end on the harness's failed login, which names no
+// status and no reset (ADR-0332).
+func loginFailed() *usage.Limit { return &usage.Limit{Error: usage.LoginFailed} }
+
+// ADR-0332: a run on the harness's failed login sets its key's state for the
+// first backoff, a failed login naming no reset; the probe once it passed
+// that ends on the failed login again extends it by the doubled backoff,
+// and one that ends clean clears it. The journal names the failed login,
+// not the usage limit, and the clear says the probe ended on no failed
+// login.
+func TestAFailedLoginHoldsForTheBackoffAndARefusedProbeDoublesIt(t *testing.T) {
+	lab := newBudgetLab(t)
+	lab.l.budgetEnded(lab.run("S-0001", ""), loginFailed())
+	b, held := lab.held("claude-code")
+	if !held || !b.Until.Equal(budgetAt.Add(5*time.Minute)) || b.Backoff != "5m0s" || !b.Reset.IsZero() || b.Limit != usage.LoginFailed || b.Status != 0 {
+		t.Fatalf("state = %+v, held %v; want held on the failed login for 5m", b, held)
+	}
+	lab.at = b.Until
+	probe := lab.run("S-0002", "")
+	if gate := lab.l.budgetStart(probe); !gate.Go || !gate.Probe {
+		t.Fatalf("once the backoff passed, the start is %+v, want the probe", gate)
+	}
+	lab.l.budgetEnded(probe, loginFailed())
+	b, held = lab.held("claude-code")
+	if !held || !b.Until.Equal(lab.at.Add(10*time.Minute)) || b.Backoff != "10m0s" || b.Limit != usage.LoginFailed || b.Probe != nil {
+		t.Fatalf("after the refused probe: state = %+v, held %v; want held on the failed login for 10m", b, held)
+	}
+	lab.at = b.Until
+	clean := lab.run("S-0003", "")
+	lab.l.budgetStart(clean)
+	lab.l.budgetEnded(clean, nil)
+	if _, held := lab.held("claude-code"); held {
+		t.Error("held after the probe ended clean")
+	}
+	want := []string{"set the budget state", "started a probe", "extended the budget state", "started a probe", "cleared the budget state"}
+	if len(lab.journal) != len(want) {
+		t.Fatalf("journal has %d entries, want %d: %+v", len(lab.journal), len(want), lab.journal)
+	}
+	for i, w := range want {
+		d := lab.journal[i].Detail
+		if !strings.HasPrefix(d, w) || !strings.Contains(d, "on the harness's failed login (authentication_failed), held until") || strings.Contains(d, "usage limit") {
+			t.Errorf("entry %d = %q, want %q naming the failed login and no usage limit", i, d, w)
+		}
+	}
+	for i, w := range map[int]string{0: "ended on the harness's failed login; every start", 2: "ended on the harness's failed login again;", 4: "the probe ended on no failed login;"} {
+		if !strings.Contains(lab.journal[i].Detail, w) {
+			t.Errorf("entry %d = %q, want it to say %q", i, lab.journal[i].Detail, w)
+		}
+	}
+}
+
+// ADR-0332: a hold on the harness's failed login says the login failed and
+// how to renew it, before the backoff ends and while the probe runs, and
+// budgetSaid names the failed login; a hold on the usage limit says what it
+// said before.
+func TestAHoldOnTheFailedLoginSaysTheLoginFailed(t *testing.T) {
+	until := budgetAt.Add(budgetBackoffFirst)
+	login := Budget{Provider: "claude-code meclod", Limit: usage.LoginFailed, Since: budgetAt, Until: until, Backoff: "5m0s"}
+	limit := Budget{Provider: "claude-code meclod", Limit: "usage_limit_reached", Status: 429, Since: budgetAt, Until: until, Backoff: "5m0s"}
+	for _, c := range []struct {
+		name, got, want string
+	}{
+		{"login held", budgetHeldWhy(login, budgetAt), "held: claude-code meclod login failed (authentication_failed) until 2026-10-28T07:05:00Z; renew the harness's login, " +
+			"such as with claude /login on the host, and flai serve starts it at the next probe, or clear it by hand with flai serve budget clear 'claude-code meclod'"},
+		{"login probing", budgetHeldWhy(login, until), "held: claude-code meclod login failed (authentication_failed), a probe running since 2026-10-28T07:05:00Z " +
+			"to learn whether the login has been renewed; flai serve starts it when the probe ends clean, or clear it by hand with flai serve budget clear 'claude-code meclod'"},
+		{"login said", budgetSaid(login), "provider claude-code meclod, on the harness's failed login (authentication_failed), held until 2026-10-28T07:05:00Z, " +
+			"a backoff of 5m0s, the API naming no reset"},
+		{"limit held", budgetHeldWhy(limit, budgetAt), "held: claude-code meclod usage limit (usage_limit_reached) until 2026-10-28T07:05:00Z; " +
+			"flai serve starts it when the limit resets, or clear it by hand with flai serve budget clear 'claude-code meclod'"},
+		{"limit probing", budgetHeldWhy(limit, until), "held: claude-code meclod usage limit (usage_limit_reached), a probe running since 2026-10-28T07:05:00Z " +
+			"to learn whether it has reset; flai serve starts it when the probe ends clean, or clear it by hand with flai serve budget clear 'claude-code meclod'"},
+		{"limit said", budgetSaid(limit), "provider claude-code meclod, on usage_limit_reached (429), held until 2026-10-28T07:05:00Z, a backoff of 5m0s, the API naming no reset"},
+	} {
+		if c.got != c.want {
+			t.Errorf("%s:\n got %q\nwant %q", c.name, c.got, c.want)
+		}
+	}
+}

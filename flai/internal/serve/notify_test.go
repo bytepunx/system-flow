@@ -18,6 +18,7 @@ import (
 
 	"github.com/bytepunx/system-flow/flai/internal/config"
 	"github.com/bytepunx/system-flow/flai/internal/threads"
+	"github.com/bytepunx/system-flow/flai/internal/usage"
 )
 
 func testReminder() Reminder {
@@ -354,5 +355,35 @@ func TestABudgetNoticeOfAClearSaysWhy(t *testing.T) {
 	entry, _ := got["entry"].(map[string]any)
 	if got["why"] != n.Why || !strings.HasSuffix(fmt.Sprint(entry["title"]), "; cleared by hand with flai serve budget clear") {
 		t.Errorf("a clear with why: %s", data)
+	}
+}
+
+// ADR-0332: a notice of a state held on the harness's failed login says the
+// login failed and how to renew it, not that the provider is out of budget,
+// and its clear says the hold on the failed login is over.
+func TestABudgetNoticeOnTheFailedLoginSaysTheLoginFailed(t *testing.T) {
+	for state, want := range map[string]string{
+		"set":      "anthropic's login failed: every start on it waits until 2026-10-28T08:00:00Z; renew the harness's login, such as with claude /login on the host",
+		"extended": "anthropic's login still fails: every start on it waits until 2026-10-28T08:00:00Z; renew the harness's login, such as with claude /login on the host",
+		"cleared":  "anthropic is no longer held on its failed login: starts on it go again, the hold that was until 2026-10-28T08:00:00Z over",
+	} {
+		n := testBudgetNotice()
+		n.State, n.Limit, n.Status = state, usage.LoginFailed, 0
+		data, err := json.Marshal(n)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var got struct {
+			Limit string `json:"limit"`
+			Entry struct {
+				Title string `json:"title"`
+			} `json:"entry"`
+		}
+		if err := json.Unmarshal(data, &got); err != nil {
+			t.Fatal(err)
+		}
+		if got.Entry.Title != want || got.Limit != usage.LoginFailed {
+			t.Errorf("%s: title %q, limit %q; want %q, %q", state, got.Entry.Title, got.Limit, want, usage.LoginFailed)
+		}
 	}
 }

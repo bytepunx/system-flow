@@ -33,7 +33,10 @@ import (
 // holds, no run starts on that account on any project the host serves.
 // Once it has passed, one start goes through as the probe, and every other
 // waits while it runs: its end on anything but the limit clears the state,
-// and its end on the limit extends it.
+// and its end on the limit extends it. A run that ends on the harness's
+// failed login is held the same way, as the limit authentication_failed
+// (usage.LoginFailed, ADR-0332), which names no reset time, so that its hold
+// is the backoff and its probe tells whether the login has been renewed.
 //
 // Before S-0720 a state was kept under the harness alone, such as
 // claude-code. budget.json in that shape is still read: such a state holds
@@ -88,8 +91,9 @@ type Budget struct {
 	// and its login, such as "claude-code meclod"; their harness alone, such
 	// as claude-code, on a state set before S-0720.
 	Provider string `json:"provider"`
-	// Limit is the error the harness named, such as usage_limit_reached, and
-	// Status its HTTP status, such as 429; each empty when it named none.
+	// Limit is the error the harness named, such as usage_limit_reached, or
+	// authentication_failed for its failed login (ADR-0332), and Status its
+	// HTTP status, such as 429; each empty when it named none.
 	Limit  string `json:"limit,omitempty"`
 	Status int    `json:"status,omitempty"`
 	// Since is when the state was set.
@@ -485,7 +489,11 @@ func (d Dir) budgetEnded(key string, run BudgetProbe, lim *usage.Limit, now time
 		return budgetChange{}, nil
 	case lim == nil:
 		delete(all, key)
-		ch = budgetChange{Kind: budgetCleared, State: b, Run: run, Why: "the probe ended on no usage limit"}
+		why := "the probe ended on no usage limit"
+		if b.login() {
+			why = "the probe ended on no failed login"
+		}
+		ch = budgetChange{Kind: budgetCleared, State: b, Run: run, Why: why}
 	case !ok:
 		b = Budget{Provider: key, Limit: lim.Error, Status: lim.Status, Since: now, Until: now.Add(budgetBackoffFirst), Backoff: budgetBackoffFirst.String()}
 		if lim.Resets.After(now) {
@@ -518,9 +526,16 @@ func (d Dir) budgetEnded(key string, run BudgetProbe, lim *usage.Limit, now time
 	return ch, d.write(d.budgetFile(), all)
 }
 
+// login says whether b is held on the harness's failed login (ADR-0332),
+// not its usage limit.
+func (b Budget) login() bool { return b.Limit == usage.LoginFailed }
+
 // budgetSaid names b's provider, the limit it is on, and when it holds
 // until, such as "provider anthropic, on usage_limit_reached (429), held
-// until 2026-10-28T08:00:00Z, the reset the API reported".
+// until 2026-10-28T08:00:00Z, the reset the API reported", or, on a failed
+// login, "provider claude-code meclod, on the harness's failed login
+// (authentication_failed), held until 2026-10-28T08:05:00Z, a backoff of
+// 5m0s, the API naming no reset".
 func budgetSaid(b Budget) string {
 	limit := b.Limit
 	if limit == "" {
@@ -529,6 +544,13 @@ func budgetSaid(b Budget) string {
 	if b.Status != 0 {
 		limit = fmt.Sprintf("%s (%d)", limit, b.Status)
 	}
+	if b.login() {
+		limit = "the harness's failed login (" + b.Limit
+		if b.Status != 0 {
+			limit += fmt.Sprintf(", %d", b.Status)
+		}
+		limit += ")"
+	}
 	held := "the reset the API reported"
 	if b.Reset.IsZero() || !b.Reset.Equal(b.Until) {
 		held = "a backoff of " + b.backoff().String() + ", the API naming no reset"
@@ -536,14 +558,20 @@ func budgetSaid(b Budget) string {
 	return fmt.Sprintf("provider %s, on %s, held until %s, %s", b.Provider, limit, b.Until.UTC().Format(time.RFC3339), held)
 }
 
-// detail says what ch changed, for the journal.
+// detail says what ch changed, for the journal: that a run ended on the
+// usage limit, or on the harness's failed login when the state is held on
+// one (ADR-0332).
 func (ch budgetChange) detail() string {
 	run := fmt.Sprintf("%s's run started at %s in %s", ch.Run.Work, ch.Run.Started, ch.Run.Root)
+	on := "the usage limit"
+	if ch.State.login() {
+		on = "the harness's failed login"
+	}
 	switch ch.Kind {
 	case budgetSet:
-		return fmt.Sprintf("set the budget state: %s ended on the usage limit; every start on %s waits; %s", run, ch.State.Provider, budgetSaid(ch.State))
+		return fmt.Sprintf("set the budget state: %s ended on %s; every start on %s waits; %s", run, on, ch.State.Provider, budgetSaid(ch.State))
 	case budgetExtended:
-		return fmt.Sprintf("extended the budget state: %s ended on the usage limit again; %s", run, budgetSaid(ch.State))
+		return fmt.Sprintf("extended the budget state: %s ended on %s again; %s", run, on, budgetSaid(ch.State))
 	case budgetProbing:
 		return fmt.Sprintf("started a probe of the budget state: %s goes through, every other start waits until it ends; %s", run, budgetSaid(ch.State))
 	case budgetReleased:
@@ -808,7 +836,13 @@ func shellWord(s string) string {
 // claude-code meclod usage limit (usage_limit_reached) until
 // 2026-10-28T09:00:00Z; flai serve starts it when the limit resets, or clear
 // it by hand with flai serve budget clear 'claude-code meclod'", or, once
-// until has passed, that the probe runs.
+// until has passed, that the probe runs. A hold on the harness's failed login
+// (ADR-0332) says the login failed and how to renew it: "held: claude-code
+// meclod login failed (authentication_failed) until 2026-10-28T09:00:00Z;
+// renew the harness's login, such as with claude /login on the host, and flai
+// serve starts it at the next probe, or clear it by hand with flai serve
+// budget clear 'claude-code meclod'", and its probe that it learns whether
+// the login has been renewed.
 func budgetHeldWhy(b Budget, now time.Time) string {
 	limit := b.Limit
 	if limit == "" && b.Status != 0 {
@@ -819,6 +853,14 @@ func budgetHeldWhy(b Budget, now time.Time) string {
 	}
 	until := b.Until.UTC().Format(time.RFC3339)
 	byHand := BudgetClearCommand(b.Provider)
+	if b.login() {
+		if !now.Before(b.Until) {
+			return fmt.Sprintf("held: %s login failed%s, a probe running since %s to learn whether the login has been renewed; flai serve starts it when the probe ends clean, or clear it by hand with %s",
+				b.Provider, limit, until, byHand)
+		}
+		return fmt.Sprintf("held: %s login failed%s until %s; renew the harness's login, such as with claude /login on the host, and flai serve starts it at the next probe, or clear it by hand with %s",
+			b.Provider, limit, until, byHand)
+	}
 	if !now.Before(b.Until) {
 		return fmt.Sprintf("held: %s usage limit%s, a probe running since %s to learn whether it has reset; flai serve starts it when the probe ends clean, or clear it by hand with %s",
 			b.Provider, limit, until, byHand)

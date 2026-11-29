@@ -6,6 +6,7 @@ import (
 	"context"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -16,6 +17,7 @@ import (
 	"github.com/bytepunx/system-flow/flai/internal/hostapi"
 	"github.com/bytepunx/system-flow/flai/internal/inbox"
 	"github.com/bytepunx/system-flow/flai/internal/manifest"
+	"github.com/bytepunx/system-flow/flai/internal/usage"
 	"github.com/bytepunx/system-flow/flai/internal/workitem"
 )
 
@@ -517,6 +519,99 @@ func TestAnOrchestratorRunOnTheUsageLimitWaitsForTheBudgetStateNotOrchestrateRet
 	lab.at = limitReset
 	lab.look()
 	waitFor(t, "the orchestrator is started once the hold has passed", func() bool { return lab.orchestrator().Session != "limited" })
+	lab.settle()
+}
+
+// loginBudget is the budget state of key at the launcher's clock, and
+// whether it holds a start.
+func (lab *agentLab) loginBudget(key string) (Budget, bool) {
+	lab.t.Helper()
+	b, held, err := lab.l.dir.budgetHeld(key, lab.l.now())
+	if err != nil {
+		lab.t.Fatal(err)
+	}
+	return b, held
+}
+
+// heldOnLogin fails the test unless the budget state of key holds on the
+// harness's failed login (ADR-0332) until until, for backoff, with no reset
+// and no probe.
+func (lab *agentLab) heldOnLogin(key string, until time.Time, backoff string) {
+	lab.t.Helper()
+	b, held := lab.loginBudget(key)
+	if !held || !b.Until.Equal(until) || !b.Reset.IsZero() || b.Backoff != backoff || b.Limit != usage.LoginFailed || b.Status != 0 || b.Probe != nil {
+		lab.t.Errorf("budget state %+v, held %v; want held on the failed login until %s, for a backoff of %s", b, held, until, backoff)
+	}
+}
+
+// orchestratorStarts counts the orchestrator runs the journal says were
+// started.
+func (lab *orchestrateLab) orchestratorStarts() int {
+	n := 0
+	for _, e := range lab.orchestrateEntries() {
+		if strings.HasPrefix(e.Detail, "started ") {
+			n++
+		}
+	}
+	return n
+}
+
+// I-0412, ADR-0332: an orchestrator run whose log is the recorded failed
+// login, the host's Claude Code login having expired, is failed and usage
+// limited on it, with the login's why, and sets the budget state for the
+// first backoff, since a failed login names no reset. orchestrateRetry
+// passing, which before started a run that failed the same way every
+// minute, starts nothing while the state holds. Once the backoff has passed
+// one run starts, the probe; its end on the failed login again extends the
+// state by the doubled backoff, and the looks within it start nothing.
+func TestAnOrchestratorRunOnTheFailedLoginWaitsForTheBudgetStateNotOrchestrateRetry(t *testing.T) {
+	lab := newOrchestrateLab(t)
+	lab.at = limitReset.Add(-time.Hour)
+	lab.budgetClock(&lab.at)
+	lab.cfg.Orchestrate = true
+	one := 1
+	key := budgetKeyFor(lab.cfg, nil) // the stub's harness, command, which the lab's starts are gated by
+	run := &AgentRun{Agent: "orchestrator", Harness: harness.Command, BudgetKey: key, Session: "login", Started: lab.at.Format(time.RFC3339), Log: authExpiredLog(t)}
+	lab.l.orchestrateEnded(run, &one)
+	until := lab.at.Add(budgetBackoffFirst)
+	lab.heldOnLogin(key, until, "5m0s")
+	if r := lab.orchestrator(); r.Outcome != OutcomeFailed || !r.UsageLimited || r.ResetsAt != "" || r.Why != loginWhyText {
+		t.Errorf("orchestrator run = %+v; want failed on the login, with no reset", r)
+	}
+
+	for lab.at = lab.at.Add(orchestrateRetry); lab.at.Before(until); lab.at = lab.at.Add(orchestrateRetry) {
+		lab.look()
+	}
+	if r := lab.orchestrator(); r.Session != "login" || r.live() || lab.orchestratorStarts() != 0 {
+		t.Fatalf("started while the budget state holds on the failed login: %+v, %d started", r, lab.orchestratorStarts())
+	}
+
+	data, err := os.ReadFile(authExpiredResult)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(lab.outDir, "stream-orchestrator"), data, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	lab.at = until
+	lab.look()
+	waitFor(t, "the probe is started once the backoff has passed", func() bool { return lab.orchestrator().Session != "login" })
+	probe := lab.ended(lab.orchestrator().Session)
+	if probe.Outcome != OutcomeFailed || !probe.UsageLimited || probe.Why != loginWhyText || probe.BudgetKey != key {
+		t.Errorf("the probe = %+v; want failed on the login again, under %q", probe, key)
+	}
+	waitFor(t, "the probe's end extends the budget state", func() bool { b, _ := lab.loginBudget(key); return b.Backoff == "10m0s" })
+	lab.heldOnLogin(key, until.Add(2*budgetBackoffFirst), "10m0s")
+	if got, want := lab.budgetChanges(), []string{"set the budget state", "started a probe of the budget state", "extended the budget state"}; !slices.Equal(got, want) {
+		t.Errorf("budget changes %q, want %q", got, want)
+	}
+
+	for lab.at = lab.at.Add(orchestrateRetry); lab.at.Before(until.Add(2 * budgetBackoffFirst)); lab.at = lab.at.Add(orchestrateRetry) {
+		lab.look()
+	}
+	if n := lab.orchestratorStarts(); n != 1 || lab.orchestrator().Session != probe.Session {
+		t.Errorf("%d orchestrator runs started, the last %+v; want the probe alone", n, lab.orchestrator())
+	}
 	lab.settle()
 }
 
