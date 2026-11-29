@@ -2,12 +2,12 @@
 id: I-0409
 title: A rebase stops on a Go test file where two stories each appended a test at the same place, which flai cannot settle, so an acceptance sends the story back
 class: efficiency
-status: open
+status: closed
 count: 1
 cost: 15m
 first_reported: 2026-11-21T18:16:18Z
 last_reported: 2026-11-21T18:16:18Z
-updated: 2026-11-27T22:55:28Z
+updated: 2026-11-29T00:24:34Z
 ---
 
 # I-0409 A rebase stops on a Go test file where two stories each appended a test at the same place, which flai cannot settle, so an acceptance sends the story back
@@ -24,3 +24,4 @@ S-0809 and S-0812 each appended new test functions after the same function in fl
 ## Remediation
 
 Story S-0857 remediates this issue, created from it at 2026-11-27T22:55:28Z.
+Closed 2026-11-29T00:24:34Z: S-0857: every rebase flai runs (stream sync, task done, accept, the rebase and resolve job, the merge queue's batch) now settles a stop on a .go file where each side only adds whole top-level declarations, merging the three stages by declarations with storygit.MergeGo, ours then theirs (ADR-0326). TestSyncMergesAGoFileBothSidesAppendedATestToByDeclarations and TestARebaseAndResolveWhoseRebaseStopsOnAGoFileBothSidesAppendedATestToLeavesTheStoryInReview reproduce I-0409's stop and show it settled; a change to a declaration or the imports still waits for the agent.
