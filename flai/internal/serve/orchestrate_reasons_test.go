@@ -618,6 +618,7 @@ func TestEachReasonHasTheFormPrimeTakes(t *testing.T) {
 		want string
 	}{
 		{orchestrateReason{Kind: workitem.Moved, ID: "S-0123", Type: workitem.Story, To: workitem.Review}, "review:S-0123"},
+		{orchestrateReason{Kind: inbox.KindVerified, ID: "S-0123", Type: workitem.Story, To: roles.VerdictPassed}, "review:S-0123"},
 		{orchestrateReason{Kind: workitem.Moved, ID: "S-0123", Type: workitem.Story, To: workitem.Backlog}, "draft:S-0123"},
 		{orchestrateReason{Kind: inbox.Edited, ID: "S-0123", Type: workitem.Story, To: "criteria,touches"}, "draft:S-0123"},
 		{orchestrateReason{Kind: inbox.Planned, ID: "E-0016", Type: workitem.Epic, To: "S-0200,S-0201"}, "planned:E-0016"},
@@ -797,5 +798,120 @@ func TestTheCuratorsAcceptanceIsIntoTheWorkflowsAcceptedState(t *testing.T) {
 	changes := []workitem.Change{{ID: "S-0004", Type: workitem.Story, Kind: workitem.Moved, To: "shipped"}}
 	if got := acceptedIn(shipped, nil, changes); !slices.Equal(got, []string{"S-0004"}) {
 		t.Errorf("acceptedIn = %v, want S-0004", got)
+	}
+}
+
+// verifiedOf is the verified event of story id's job that came to verdict,
+// answered from the verify record when recorded, as the inbox gives it to the
+// orchestrator.
+func verifiedOf(id, verdict string, recorded bool) inbox.Event {
+	l := inbox.VerifiedEvent(id, "Waits", "flai serve", inbox.Verification{Job: "J-1", Commit: "abc123", Verdict: verdict, Recorded: recorded})
+	return inbox.Event{Change: l.Change(), Summary: "s", Fields: l.Fields}
+}
+
+// storyIn is story id with status state.
+func storyIn(id, state string) []*workitem.Item {
+	return []*workitem.Item{{ID: id, Type: workitem.Story, Title: "Waits", Status: state}}
+}
+
+// I-0413, ADR-0329: a story in review whose close-out or rebase-and-resolve
+// job passed is a reason that starts the orchestrator under the built-in
+// triggers, primed as review:S-nnnn; before ADR-0329 no trigger matched a
+// verified event, and the story waited for the operator.
+func TestAPassedJobOfAStoryInReviewIsAReason(t *testing.T) {
+	base := workflow.Baseline()
+	got := reasonsOf(base, []inbox.Event{verifiedOf("S-0839", roles.VerdictPassed, false)}, builtinTriggersIn(base), storyIn("S-0839", workitem.Review))
+	if len(got) != 1 {
+		t.Fatalf("reasons = %+v, want the verified event of S-0839", got)
+	}
+	r := got[0]
+	if r.Kind != inbox.KindVerified || r.ID != "S-0839" || r.Type != workitem.Story || r.To != roles.VerdictPassed {
+		t.Errorf("reason = %+v, want S-0839's verified, passed", r)
+	}
+	if p := r.prime(base); p != "review:S-0839" {
+		t.Errorf("prime = %q, want review:S-0839", p)
+	}
+	if l := r.line(); l != "verified S-0839 passed in review: Waits" {
+		t.Errorf("line = %q", l)
+	}
+	untold := verifiedOf("S-0839", "", false)
+	untold.Fields[inbox.FieldVerdict] = roles.VerdictPassed
+	if got := reasonsOf(base, []inbox.Event{untold}, builtinTriggersIn(base), storyIn("S-0839", workitem.Review)); len(got) != 1 {
+		t.Errorf("a verdict in the fields alone: reasons = %+v, want one", got)
+	}
+}
+
+// ADR-0329 §5: a verdict answered from the verify record, a job that did not
+// pass, and a story no longer in review start nothing.
+func TestAVerifiedEventThatIsNoPassedJobInReviewIsNoReason(t *testing.T) {
+	base := workflow.Baseline()
+	for _, c := range []struct {
+		name     string
+		verdict  string
+		recorded bool
+		state    string
+	}{
+		{"answered from the record", roles.VerdictPassed, true, workitem.Review},
+		{"failed", "failed", false, workitem.Review},
+		{"stopped", "stopped", false, workitem.Review},
+		{"interrupted", "interrupted", false, workitem.Review},
+		{"in progress", roles.VerdictPassed, false, workitem.InProgress},
+		{"done", roles.VerdictPassed, false, workitem.Done},
+	} {
+		if got := reasonsOf(base, []inbox.Event{verifiedOf("S-0001", c.verdict, c.recorded)}, builtinTriggersIn(base), storyIn("S-0001", c.state)); len(got) != 0 {
+			t.Errorf("%s: reasons = %+v, want none", c.name, got)
+		}
+	}
+	if got := reasonsOf(base, []inbox.Event{verifiedOf("S-0001", roles.VerdictPassed, false)}, builtinTriggersIn(base), nil); len(got) != 0 {
+		t.Errorf("a story flai serve does not know: reasons = %+v, want none", got)
+	}
+}
+
+// ADR-0329 Consequences: a story waits in review for each state of the
+// workflow's waiting kind, so a job that passes on a story in verifying,
+// which a project adds before review, or in awaiting, a board's review by
+// another name, is a reason, and one in a state of the active kind is none.
+func TestAPassedJobReadsTheProjectsWaitingStates(t *testing.T) {
+	verifying, p := workflow.Parse("design/workflows/board.md", verifyingBoard)
+	if p != nil {
+		t.Fatalf("workflow.Parse: %s", p)
+	}
+	kinds := *kindsWorkflow(t)
+	for _, c := range []struct {
+		name  string
+		wf    workflow.Workflow
+		state string
+		want  string
+	}{
+		{"verifying", verifying, "verifying", "S-0001=review:S-0001"},
+		{"review beside verifying", verifying, workitem.Review, "S-0001=review:S-0001"},
+		{"in progress beside verifying", verifying, workitem.InProgress, ""},
+		{"awaiting", kinds, "awaiting", "S-0001=review:S-0001"},
+		{"testing", kinds, "testing", ""},
+	} {
+		var out []string
+		for _, r := range reasonsOf(c.wf, []inbox.Event{verifiedOf("S-0001", roles.VerdictPassed, false)}, builtinTriggersIn(c.wf), storyIn("S-0001", c.state)) {
+			out = append(out, r.ID+"="+r.prime(c.wf))
+		}
+		if got := strings.Join(out, " "); got != c.want {
+			t.Errorf("a story in %s: reasons %q, want %q", c.name, got, c.want)
+		}
+	}
+}
+
+// ADR-0329 §6: a story's move to review and its verified event in one window
+// are two reasons of one run, their keys differing, each primed review:S-nnnn,
+// which the harness gives once; a second pass of the same story is the first.
+func TestAMoveToReviewAndAPassedJobAreTwoReasonsOfOneRun(t *testing.T) {
+	base := workflow.Baseline()
+	moved := inbox.Event{Change: workitem.Change{Kind: workitem.Moved, Type: workitem.Story, ID: "S-0001", Title: "Waits", To: workitem.Review}, Summary: "s"}
+	passed := verifiedOf("S-0001", roles.VerdictPassed, false)
+	rs := reasonsOf(base, []inbox.Event{moved, passed, passed}, builtinTriggersIn(base), storyIn("S-0001", workitem.Review))
+	var q reasonQueue
+	if n := q.add(time.Now(), rs...); n != 2 {
+		t.Errorf("queued %d of %+v, want the move and one pass", n, rs)
+	}
+	if got, want := primeReasons(base, q.Reasons), []string{"review:S-0001", "review:S-0001"}; !slices.Equal(got, want) {
+		t.Errorf("primeReasons %q, want %q", got, want)
 	}
 }

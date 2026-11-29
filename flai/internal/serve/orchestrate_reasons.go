@@ -52,11 +52,12 @@ const (
 
 // builtinTriggers are the orchestrator's triggers when its role file is
 // missing, does not parse, or still says continuous: ADR-0209 §1 as
-// ADR-0211 refines it.
+// ADR-0211 and ADR-0329 refine it.
 var builtinTriggers = []roles.Trigger{
 	{Kind: roles.TriggerAsked},
 	{Kind: roles.TriggerEvent, Event: inbox.Thread, When: "awaits-orchestrator"},
 	{Kind: roles.TriggerEvent, Event: workitem.Moved, When: roles.CondTo, To: workitem.Review},
+	{Kind: roles.TriggerEvent, Event: inbox.KindVerified, When: "passed-in-review"},
 	{Kind: roles.TriggerEvent, Event: workitem.Moved, When: roles.CondTo, To: workitem.Backlog},
 	{Kind: roles.TriggerEvent, Event: inbox.Edited, When: "draft-changed"},
 	{Kind: roles.TriggerEvent, Event: inbox.Planned},
@@ -79,7 +80,8 @@ type orchestrateReason struct {
 	Type  string `json:"type,omitempty"`
 	Title string `json:"title,omitempty"`
 	// To is the state a moved item moved to, whom a thread awaits (you or
-	// operator), what an edit changed, the items a plan wrote.
+	// operator), what an edit changed, the items a plan wrote, a verified
+	// story's verdict.
 	To string `json:"to,omitempty"`
 	// Summary is the reason in one line, as the inbox words it.
 	Summary string `json:"summary"`
@@ -106,6 +108,8 @@ func (r orchestrateReason) line() string {
 		s = "schedule " + r.ID + " came round"
 	case workitem.Moved:
 		s = "moved " + r.ID + " to " + r.To + title
+	case inbox.KindVerified:
+		s = "verified " + r.ID + " " + r.To + " in review" + title
 	case inbox.Thread:
 		whom := "the orchestrator"
 		if r.To == "operator" {
@@ -142,9 +146,11 @@ func reasonLines(rs []orchestrateReason) []string {
 // prime is the reason in the form flai prime --reason and MCP prime's
 // reasons take (ADR-0217 §1, §6), built from ctxpack's kinds, with wf the
 // workflow the move's state is read in: a story's move into a state of the
-// waiting kind, where it waits for its acceptance, is review:S-nnnn; a
-// story's move into the state items are created in and a story's edit,
-// which the trigger takes only for a draft, are draft:S-nnnn; a plan is
+// waiting kind, where it waits for its acceptance, and a story's verified
+// event, which the trigger takes only for a job that passed while the story
+// waits there (ADR-0329), are review:S-nnnn; a story's move into the state
+// items are created in and a story's edit, which the trigger takes only for
+// a draft, are draft:S-nnnn; a plan is
 // planned:<id>; a thread is thread:TH-nnnn; a release due is release; the
 // ready column draining and the order changing are ready. It is "" for a
 // reason with no form: asked and schedule, which look at the whole project,
@@ -154,7 +160,8 @@ func reasonLines(rs []orchestrateReason) []string {
 func (r orchestrateReason) prime(wf workflow.Workflow) string {
 	var p ctxpack.Reason
 	switch {
-	case r.Kind == workitem.Moved && r.Type == workitem.Story && isWaiting(wf, r.To):
+	case r.Kind == workitem.Moved && r.Type == workitem.Story && isWaiting(wf, r.To),
+		r.Kind == inbox.KindVerified && r.Type == workitem.Story:
 		p = ctxpack.Reason{Kind: ctxpack.ReasonReview, ID: r.ID}
 	case r.Kind == workitem.Moved && r.Type == workitem.Story && isCreatedIn(wf, r.To),
 		r.Kind == inbox.Edited && r.Type == workitem.Story:
@@ -391,7 +398,8 @@ func scheduled(triggers []roles.Trigger) bool {
 // cancellation with its parent, which the story's or the parent's own move
 // tells; nor is the replan's forecast edit by flai, which changes no draft
 // (ADR-0209 §1). items are the project's, for whether an edited story
-// is a draft, and wf the workflow it runs, which a move's state is read in.
+// is a draft and whether a verified story is in review (ADR-0329), and wf the
+// workflow it runs, which a move's state and a verified story's are read in.
 func reasonsOf(wf workflow.Workflow, events []inbox.Event, triggers []roles.Trigger, items []*workitem.Item) []orchestrateReason {
 	byID := itemsByID(items)
 	orchestrator := func(awaits string) bool { return awaits == workitem.ActivityOrchestrator }
@@ -456,7 +464,8 @@ const (
 // what the state it moved to is in wf beside it: accepted for a story's move
 // into a state of the accepted kind, cancelled for a move into one of the
 // cancelled kind, ready for a move into a state the pull takes from, and
-// review for a move into one of the waiting kind; none for another kind.
+// review for a move into one of the waiting kind; verified for a close-out or
+// rebase-and-resolve job's end (ADR-0329); none for another kind.
 func eventNames(wf workflow.Workflow, e inbox.Event) []string {
 	switch e.Kind {
 	case workitem.Moved:
@@ -472,7 +481,7 @@ func eventNames(wf workflow.Workflow, e inbox.Event) []string {
 			names = append(names, eventReview)
 		}
 		return names
-	case inbox.Edited, inbox.Thread, inbox.Planned, inbox.ReadyEmpty, inbox.ReleaseDue, reordered:
+	case inbox.Edited, inbox.Thread, inbox.Planned, inbox.ReadyEmpty, inbox.ReleaseDue, inbox.KindVerified, reordered:
 		return []string{e.Kind}
 	}
 	return nil
@@ -483,8 +492,11 @@ const replanBy = "flai"
 
 // occurrenceOf is e in roles' terms, without its event's name: the state a
 // move went to, by its current name in wf (ADR-0304), whether an edited item is
-// a story that is a draft after the edit, and whom a thread awaits, "you"
-// for the reader, whose names you says, or "operator".
+// a story that is a draft after the edit, whom a thread awaits, "you"
+// for the reader, whose names you says, or "operator", and a verified
+// event's verdict, whether it was answered from the verify record, and
+// whether its story is in a state of wf's waiting kind as flai serve looks
+// (ADR-0329).
 func occurrenceOf(wf workflow.Workflow, e inbox.Event, byID map[string]*workitem.Item, you func(awaits string) bool) roles.Occurrence {
 	var o roles.Occurrence
 	switch e.Kind {
@@ -500,6 +512,14 @@ func occurrenceOf(wf workflow.Workflow, e inbox.Event, byID map[string]*workitem
 		case awaits != "" && you(awaits):
 			o.Awaits = "you"
 		}
+	case inbox.KindVerified:
+		o.Verdict = e.To
+		if o.Verdict == "" {
+			o.Verdict = e.Fields[inbox.FieldVerdict]
+		}
+		o.Recorded = e.Fields[inbox.FieldRecorded] == "true"
+		it := byID[e.ID]
+		o.InReview = it != nil && it.Type == workitem.Story && isWaiting(wf, it.Status)
 	}
 	return o
 }
