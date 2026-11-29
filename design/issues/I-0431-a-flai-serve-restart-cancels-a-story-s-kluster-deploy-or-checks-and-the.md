@@ -2,12 +2,12 @@
 id: I-0431
 title: A flai serve restart cancels a story's kluster deploy or checks, and the cancelled run is taken as a failure that sends the story back from review
 class: defect
-status: open
+status: closed
 count: 1
 cost: 12m
 first_reported: 2026-11-29T08:09:06Z
 last_reported: 2026-11-29T08:09:06Z
-updated: 2026-11-29T08:09:17Z
+updated: 2026-11-29T10:20:12Z
 ---
 
 # I-0431 A flai serve restart cancels a story's kluster deploy or checks, and the cancelled run is taken as a failure that sends the story back from review
@@ -42,3 +42,4 @@ Seven occurrences in the authstar project between 2026-11-18 and 2026-11-29, 10m
 ## Remediation
 
 Story S-0862 remediates this issue, created from it at 2026-11-29T08:09:17Z.
+Closed 2026-11-29T10:20:12Z: S-0862, under ADR-0335. flai serve's stop now ends the kluster pass's context with a cause of its own (kluster.ErrServeStopped), so a review checks run it cuts ends interrupted, opens no thread, sends nothing back, and keeps no tried head, and the next serve runs the checks again at the same head (the S-0028, S-0027, S-0012 instances). A deploy step or teardown it cuts is recorded interrupted, not failed, and deployed again (S-0030); an asked job a restart cut is asked again once, marked again (S-0007); a cut or queued promotion of main is kept owed in .flai-cache/kluster/serve/promote.json for the next serve (main). The auto-upgrade drains the kluster pass's jobs within ADR-0320's 45-minute bound and holds asked kluster requests meanwhile, so an upgrade no longer cuts a kluster job that ends within that bound. An operator's flai checks cancel and a timeout still send a story back.
