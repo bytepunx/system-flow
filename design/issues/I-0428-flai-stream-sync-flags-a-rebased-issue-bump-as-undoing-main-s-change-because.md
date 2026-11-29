@@ -2,12 +2,12 @@
 id: I-0428
 title: flai stream sync flags a rebased issue bump as undoing main's change, because the issue's count line changes on both sides
 class: efficiency
-status: open
+status: closed
 count: 2
 cost: 5m
 first_reported: 2026-11-29T07:53:22Z
 last_reported: 2026-11-29T08:27:39Z
-updated: 2026-11-29T08:27:39Z
+updated: 2026-11-29T09:23:46Z
 ---
 
 # I-0428 flai stream sync flags a rebased issue bump as undoing main's change, because the issue's count line changes on both sides
@@ -43,3 +43,4 @@ Three occurrences in the authstar project between 2026-11-15 and 2026-11-28, abo
 ## Remediation
 
 Story S-0860 remediates this issue, created from it at 2026-11-29T07:53:25Z.
+Closed 2026-11-29T09:23:46Z: S-0860 fixed it. T-3670: the issue merge takes the earlier first_reported when both sides moved it, so a merge no longer stops on it. T-3671: the undone check keeps main's count, cost, first_reported, last_reported, and updated lines in an issue file when the branch adds a line of the same key, so a stop resolved by hand is not recorded as undoing main's change. T-3669's tests reproduce both: TestMergeCountsTheInstancesBothSidesAdded and the sync test SyncRecordsNoUndoneIssueTheAgentMergedByHand.
