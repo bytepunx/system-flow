@@ -3,10 +3,10 @@ id: S-0855
 type: story
 nature: remediation
 title: flai serve restarts the orchestrator every minute while the harness's login has expired, 666 runs in 14 hours, with no hold and no thread to the operator
-status: in-progress
+status: done
 owner: alex
 created: 2026-11-27T22:55:27Z
-updated: 2026-11-29T03:02:21Z
+updated: 2026-11-29T04:04:17Z
 transitions:
   - to: ready
     at: 2026-11-28T21:47:21Z
@@ -14,9 +14,15 @@ transitions:
   - to: in-progress
     at: 2026-11-29T03:02:21Z
     by: agent-S-0855
+  - to: review
+    at: 2026-11-29T04:03:00Z
+    by: agent-S-0855
+  - to: done
+    at: 2026-11-29T04:04:17Z
+    by: orchestrator
 tags: [flai, flaiover]
 topics: [serve, budget]
-touches: [design/adrs, design/adrs/README.md, flai/internal/usage/event.go, flai/internal/usage/claudecode.go, flai/internal/usage/claudecode_test.go, flai/internal/serve/testdata/auth-expired-result.jsonl, flai/internal/serve/limit.go, flai/internal/serve/limit_test.go, flai/internal/serve/agents.go, flai/internal/serve/budget.go, flai/internal/serve/budget_test.go, flai/internal/serve/orchestrate.go, flai/internal/serve/orchestrate_test.go, flai/internal/serve/notify.go, flai/internal/serve/notify_test.go, flai/internal/serve/budget_thread.go, flai/internal/serve/budget_thread_test.go, flaiover/src/lib/hostflai.svelte.ts, flaiover/src/lib/components/BudgetBanner.svelte, flaiover/src/lib/components/BudgetBanner.svelte.test.ts, design/system/flai-cli.md, design/system/strategic-agents.md, docs/operators/index.md, docs/users/flai.md, docs/users/flaiover.md, design/issues/I-0412-flai-serve-restarts-the-orchestrator-every-minute-while-the-harness-s-login-has.md, design/issues/summary.md, flai/internal/serve/agents_restart.go]
+touches: [design/adrs, design/adrs/README.md, flai/internal/usage/event.go, flai/internal/usage/claudecode.go, flai/internal/usage/claudecode_test.go, flai/internal/serve/testdata/auth-expired-result.jsonl, flai/internal/serve/limit.go, flai/internal/serve/limit_test.go, flai/internal/serve/budget.go, flai/internal/serve/budget_test.go, flai/internal/serve/orchestrate_test.go, flai/internal/serve/notify.go, flai/internal/serve/notify_test.go, flai/internal/serve/budget_thread.go, flai/internal/serve/budget_thread_test.go, flaiover/src/lib/hostflai.svelte.ts, flaiover/src/lib/components/BudgetBanner.svelte, flaiover/src/lib/components/BudgetBanner.svelte.test.ts, design/system/flai-cli.md, design/system/strategic-agents.md, docs/operators/index.md, docs/users/flai.md, docs/users/flaiover.md, design/issues/I-0412-flai-serve-restarts-the-orchestrator-every-minute-while-the-harness-s-login-has.md, design/issues/summary.md, flai/internal/serve/agents_launch.go, flai/internal/serve/curate.go, flai/internal/serve/curate_test.go]
 agent:
   harness: claude-code
   model: claude-opus-5-5
@@ -24,21 +30,21 @@ agent:
     effort: high
 usage:
   source: log
-  seconds: 688
+  seconds: 2966
   estimated: true
   priced_by: estimate
   turns:
     - day: 2026-11-29
-      ceremony: 1
+      ceremony: 2
       test_runs: 1
-      work: 33
+      work: 50
   models:
     - model: claude-opus-5-5
-      input: 74
-      output: 560
-      cache_read: 7838489
-      cache_write: 270400
-      cost: 3.1411
+      input: 318
+      output: 2068
+      cache_read: 20586563
+      cache_write: 783478
+      cost: 8.2802
   strategic:
     - kind: planner
       seconds: 45
@@ -101,8 +107,8 @@ finalized:
 This story remediates [I-0412](../../../design/issues/I-0412-flai-serve-restarts-the-orchestrator-every-minute-while-the-harness-s-login-has.md), "flai serve restarts the orchestrator every minute while the harness's login has expired, 666 runs in 14 hours, with no hold and no thread to the operator", which the analysis in [2026-11-27-all.md](../../../design/analysis/2026-11-27-all.md) found. The issue recommends no solution yet: propose one from its instances before building it.
 
 ## Acceptance criteria
-- [ ] The cause I-0412 describes no longer occurs, with a test that reproduces it where one fits
-- [ ] I-0412 is closed with `flai issue close I-0412 --reason` saying what fixed it
+- [x] The cause I-0412 describes no longer occurs, with a test that reproduces it where one fits
+- [x] I-0412 is closed with `flai issue close I-0412 --reason` saying what fixed it
 
 ## Tasks
 - T-3643 Decide in an ADR how flai serve holds starts and tells the operator when a run ends on the harness's failed login
@@ -139,3 +145,12 @@ No `after`: the story reads nothing another open story writes.
 Forecast: `flai forecast` said 5m from size 2 (2 criteria, 0 touches) over 25 small remediation stories. That band does not fit an ADR, two Go layers, a new thread path, a dashboard change, and five docs. The duration is set to 4h, the length of comparable budget-hold stories with an ADR and six tasks. The delivery is kept at flai's figure, which follows from the pull order.
 
 Cost of delay: `flai cod` gives 2100 USD a week from the operator's input, 14h lost per 168h cycle at 150 USD an hour. The figure stands: the loop ran for 14h twice in a month, so one cycle a week is a fair rate.
+
+### Accepted by the orchestrator
+
+- Verified: c28353b75c2a8465878066b290bd873591357b02
+- At: 2026-11-29T04:04:17Z
+
+Verdict: met. Both criteria are met at c28353b75c2a, and the close-out passed every step there.
+- 1: flai/internal/usage/claudecode.go, flai/internal/usage/event.go, flai/internal/serve/budget.go, flai/internal/serve/budget_thread.go, flai/internal/serve/limit.go, flai/internal/serve/curate.go, flai/internal/serve/notify.go, flai/internal/serve/agents_launch.go, flai/internal/serve/orchestrate_test.go, flai/internal/serve/testdata/auth-expired-result.jsonl, flai/internal/usage/claudecode_test.go, flai/internal/serve/budget_test.go, flai/internal/serve/budget_thread_test.go, flai/internal/serve/limit_test.go, flai/internal/serve/curate_test.go, flai/internal/serve/notify_test.go, flaiover/src/lib/components/BudgetBanner.svelte, flaiover/src/lib/hostflai.svelte.ts, flaiover/src/lib/components/BudgetBanner.svelte.test.ts, design/adrs/0332-a-run-that-ends-on-the-harness-s-failed-login-holds-every-start-on-its-account.md
+- 2: design/issues/I-0412-flai-serve-restarts-the-orchestrator-every-minute-while-the-harness-s-login-has.md, design/issues/summary.md

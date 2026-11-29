@@ -3,16 +3,37 @@ id: T-3649
 type: task
 nature: remediation
 title: Open one thread to the operator in each project a failed login holds, and resolve it when the hold clears
-status: backlog
+status: done
 parent: S-0855
 owner: alex
 created: 2026-11-27T23:59:56Z
-updated: 2026-11-27T23:59:56Z
-transitions: []
+updated: 2026-11-29T03:48:29Z
+transitions:
+  - to: ready
+    at: 2026-11-29T03:29:52Z
+    by: agent-S-0855
+  - to: in-progress
+    at: 2026-11-29T03:29:52Z
+    by: agent-S-0855
+  - to: done
+    at: 2026-11-29T03:48:29Z
+    by: agent-S-0855
 stream: S-0855
 tags: [flai]
-touches: [flai/internal/serve/budget_thread.go, flai/internal/serve/budget_thread_test.go, flai/internal/serve/budget.go]
+touches: [flai/internal/serve/budget_thread.go, flai/internal/serve/budget_thread_test.go, flai/internal/serve/budget.go, flai/internal/serve/agents_launch.go, flai/internal/serve/curate.go, flai/internal/serve/curate_test.go]
 after: [T-3647]
+usage:
+  source: log
+  seconds: 1117
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-5
+      input: 86
+      output: 541
+      cache_read: 4820385
+      cache_write: 140979
+      cost: 1.9224
 ---
 # T-3649 Open one thread to the operator in each project a failed login holds, and resolve it when the hold clears
 

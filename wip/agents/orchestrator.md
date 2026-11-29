@@ -1,9 +1,9 @@
 ---
 kind: orchestrator
-accrued_cost: 2295.4526
-accrued_seconds: 1584582
-tasks_completed: 4232
-last_run: 2026-11-29T03:21:59Z
+accrued_cost: 2296.2104
+accrued_seconds: 1584724
+tasks_completed: 4239
+last_run: 2026-11-29T03:37:04Z
 ---
 
 # Orchestrator activity
@@ -29663,6 +29663,55 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: S-0845
 - Seconds: 48
 - Cost: 0.2204 USD, estimated
+
+### 2026-11-29T03:22:29Z
+
+- Summary: Published under threshold (1 pending, 4500 USD/week >= 1000; count 1 >= 1): flai 1.114.6 -> 1.114.7 (tag flai/v1.114.7), template 1.1.54 -> 1.1.55 (e76a540), bundling S-0845
+- Items: S-0845
+- Seconds: 30
+- Cost: 0.0330 USD, estimated
+
+### 2026-11-29T03:22:54Z
+
+- Summary: ready-empty: promoted nothing, since promote_candidates lists none by throughput (S-0241 is a draft, blocked, and covered by TH-1165, so no new thread). Did not start the planner for E-0034: alex's entry on TH-1337 is "Resolved: S-0814 was accepted", a confirmation that asks for no change to the plan. No ready change, so nothing to order.
+- Items: E-0034, S-0241
+- Seconds: 25
+- Cost: 0.1442 USD, estimated
+
+### 2026-11-29T03:23:14Z
+
+- Summary: I accepted S-0845 and published it. The ready column is still empty, because no backlog story can go to ready yet.
+- Items: none
+- Seconds: 20
+- Cost: 0.1014 USD, estimated
+
+### 2026-11-29T03:23:57Z
+
+- Summary: release-due S-0845: did not publish; release_evaluate (threshold) not met, count 0 of 1, value 0 of 1000 USD, nothing pending. S-0845 is already released by 74ccb7470 (flai 1.114.7, template 1.1.55).
+- Items: S-0845
+- Seconds: 9
+- Cost: 0.0740 USD, estimated
+
+### 2026-11-29T03:24:15Z
+
+- Summary: I published nothing: S-0845 was already released before this run started.
+- Items: none
+- Seconds: 18
+- Cost: 0.1094 USD, estimated
+
+### 2026-11-29T03:36:45Z
+
+- Summary: TH-1340 (board starved): nothing to act on. flai plan --candidates lists E-0034 only as planned before for TH-1337, whose operator entry is a resolution ("S-0814 was accepted") asking no plan change, so no planner started. flai promote --drafts lists S-0241 complete, but it stays a draft: blocked until a headless session offers forks, per my recommendation on TH-1165, still awaiting the operator. promote_candidates lists none; ready is empty, so no ordering. TH-1340 is flai serve's notice, left alone.
+- Items: E-0034, S-0241
+- Seconds: 21
+- Cost: 0.1265 USD, estimated
+
+### 2026-11-29T03:37:04Z
+
+- Summary: I took no action on TH-1340 (the board is starved). Nothing my permissions allow would put a story on the board without your decision. I left TH-1340 alone because it is a `flai serve` notice.
+- Items: none
+- Seconds: 19
+- Cost: 0.1693 USD, estimated
 
 ## Refusals
 

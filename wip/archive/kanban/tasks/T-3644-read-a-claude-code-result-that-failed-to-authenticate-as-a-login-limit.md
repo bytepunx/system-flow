@@ -24,7 +24,7 @@ touches: [flai/internal/usage/event.go, flai/internal/usage/claudecode.go, flai/
 after: [T-3643]
 usage:
   source: log
-  seconds: 512
+  seconds: 513
   estimated: true
   priced_by: estimate
   models:
@@ -33,7 +33,7 @@ usage:
       output: 247
       cache_read: 3626235
       cache_write: 17166
-      cost: 1.4113
+      cost: 1.4117
 ---
 # T-3644 Read a claude-code result that failed to authenticate as a login limit
 

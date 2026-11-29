@@ -29,10 +29,10 @@ usage:
   models:
     - model: claude-opus-5-5
       input: 10
-      output: 3082
-      cache_read: 1096812
-      cache_write: 44909
-      cost: 0.6031
+      output: 3043
+      cache_read: 1088510
+      cache_write: 53086
+      cost: 0.6666
 ---
 # T-3450 An ADR maps a tier's queue and when onto the workflow file's verify and verify_at.batch, and says what of ADR-0174 and ADR-0233 it supersedes
 

@@ -30,10 +30,10 @@ usage:
   models:
     - model: claude-opus-5-5
       input: 20
-      output: 6078
-      cache_read: 2162831
-      cache_write: 88557
-      cost: 1.1892
+      output: 6001
+      cache_read: 2146459
+      cache_write: 104682
+      cost: 1.3146
 ---
 # T-3452 The workflow package derives, from a manifest's queue and when, the verify and verify_at.batch lines that stand in their place
 
