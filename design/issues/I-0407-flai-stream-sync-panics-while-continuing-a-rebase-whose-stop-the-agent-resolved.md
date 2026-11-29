@@ -2,12 +2,12 @@
 id: I-0407
 title: flai stream sync panics while continuing a rebase whose stop the agent resolved, and leaves the rebase stopped at the next commit
 class: defect
-status: open
+status: closed
 count: 1
 cost: 5m
 first_reported: 2026-11-18T13:08:06Z
 last_reported: 2026-11-18T13:08:06Z
-updated: 2026-11-21T17:20:23Z
+updated: 2026-11-29T01:11:56Z
 ---
 
 # I-0407 flai stream sync panics while continuing a rebase whose stop the agent resolved, and leaves the rebase stopped at the next commit
@@ -24,3 +24,4 @@ S-0809, sent back by TH-1315: the rebase of story/S-0809 onto main (after S-0807
 ## Remediation
 
 Story S-0848 remediates this issue, created from it at 2026-11-21T17:20:23Z.
+Closed 2026-11-29T01:11:56Z: S-0848. The panic was the section merge's: merge3 in flai/internal/storygit/mdmerge.go took ours' hunk first whenever it was an insertion, so an insertion of main's just after the lines the replayed commit changed, or below its insertion, went first and the next hunk sliced base backwards. T-3615 takes the hunk that starts first, and of two at one place the insertion, with four cases of TestMergeMarkdownSettles that reproduce it. T-3616 runs each stop's merge and writing through unpanicked in ContinueOverResolved, so any resolver that panics leaves the stop waiting and the sync reports its paths instead of crashing.
