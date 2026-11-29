@@ -2,12 +2,12 @@
 id: I-0430
 title: flai verify panics with a nil pointer dereference when its close-out is interrupted under --record-issues
 class: defect
-status: open
+status: closed
 count: 1
 cost: 9m
 first_reported: 2026-11-29T08:08:54Z
 last_reported: 2026-11-29T08:08:54Z
-updated: 2026-11-29T08:09:17Z
+updated: 2026-11-29T08:38:26Z
 ---
 
 # I-0430 flai verify panics with a nil pointer dereference when its close-out is interrupted under --record-issues
@@ -36,3 +36,4 @@ Two occurrences in the authstar project, 8m and 10m; 18m per cycle is the sum of
 ## Remediation
 
 Story S-0861 remediates this issue, created from it at 2026-11-29T08:09:17Z.
+Closed 2026-11-29T08:38:26Z: S-0861 fixed it: flai verify's verifyStory keeps recordNotes' error in a variable of its own, so under --record-issues the run's error survives for the stopped and failed cases and the stopped case reports it instead of calling Error on nil (T-3675). TestVerifyInterruptedUnderRecordIssuesReportsTheStop in flai/cmd/verify_test.go interrupts a run while a tier runs and expects the stopped verdict with no panic (T-3674).
