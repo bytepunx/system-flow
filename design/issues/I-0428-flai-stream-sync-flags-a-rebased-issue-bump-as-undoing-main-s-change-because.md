@@ -3,11 +3,11 @@ id: I-0428
 title: flai stream sync flags a rebased issue bump as undoing main's change, because the issue's count line changes on both sides
 class: efficiency
 status: open
-count: 1
-cost: 8m
+count: 2
+cost: 5m
 first_reported: 2026-11-29T07:53:22Z
-last_reported: 2026-11-29T07:53:22Z
-updated: 2026-11-29T07:53:25Z
+last_reported: 2026-11-29T08:27:39Z
+updated: 2026-11-29T08:27:39Z
 ---
 
 # I-0428 flai stream sync flags a rebased issue bump as undoing main's change, because the issue's count line changes on both sides
@@ -30,6 +30,10 @@ Instances in authstar:
 S-0767 (ADR-0297) and S-0800 fixed other cases of the undone check; neither covers this one, since a changed count keeps none of main's words.
 
 Recommended in authstar's issue: the issue merge that keeps both sides' instances recounts count from the instances and sets first_reported and last_reported from them, and the undone check does not treat a replaced count, first_reported, last_reported, or updated line of an issue's front matter as a removal.
+
+### 2026-11-29T08:27:39Z
+Story: S-0859.
+S-0859's sync, after closing I-0425 on the branch, flagged I-0425's updated: line as undoing main's change: main had set it when it made S-0859 from the issue, and the close set a later one. A deliberate rewrite, recorded in the narrative's Decisions.
 
 ## Impact
 Three occurrences in the authstar project between 2026-11-15 and 2026-11-28, about 8m each; the 16m per cycle is the input flai derived for authstar's S-0036
