@@ -58,29 +58,36 @@ func (lab *klusterLab) tick() {
 // its every second does, and answers its answer.
 func (lab *klusterLab) ask(story, kind, by string) kluster.Answer {
 	lab.t.Helper()
+	return lab.askIn(kluster.HostRequests(lab.root), story, kind, by)
+}
+
+// askIn writes by's request for story's job of kind in the folder in, has
+// the pass take it as its every second does, and answers its answer there.
+func (lab *klusterLab) askIn(in kluster.Requests, story, kind, by string) kluster.Answer {
+	lab.t.Helper()
 	lab.tick()
 	data, err := json.Marshal(kluster.Request{Story: story, Kind: kind, By: by, At: lab.opts.Now()})
 	if err != nil {
 		lab.t.Fatal(err)
 	}
-	if err := os.MkdirAll(kluster.RequestsDir(lab.root), 0o755); err != nil {
+	if err := os.MkdirAll(in.Dir, 0o755); err != nil {
 		lab.t.Fatal(err)
 	}
-	if err := os.WriteFile(kluster.RequestFile(lab.root, story, kind, kluster.RequestSuffix), data, 0o644); err != nil {
+	if err := os.WriteFile(in.File(story, kind, kluster.RequestSuffix), data, 0o644); err != nil {
 		lab.t.Fatal(err)
 	}
 	lab.pass.takeRequests(context.Background())
-	path := kluster.RequestFile(lab.root, story, kind, kluster.AnswerSuffix)
+	path := in.File(story, kind, kluster.AnswerSuffix)
 	data, err = os.ReadFile(path)
 	if err != nil {
-		lab.t.Fatalf("no answer to %s's %s request: %v", story, kind, err)
+		lab.t.Fatalf("no answer to %s's %s request in %s: %v", story, kind, in.Dir, err)
 	}
 	var a kluster.Answer
 	if err := json.Unmarshal(data, &a); err != nil {
 		lab.t.Fatal(err)
 	}
 	_ = os.Remove(path)
-	_ = os.Remove(kluster.RequestFile(lab.root, story, kind, kluster.TakenSuffix))
+	_ = os.Remove(in.File(story, kind, kluster.TakenSuffix))
 	return a
 }
 
@@ -890,5 +897,169 @@ func TestAKlusterRequestFollowsTheWorkflowsKinds(t *testing.T) {
 	}
 	if td := lab.ask(inTesting, kluster.KindTeardown, "agent-"+inTesting); !td.Refused() || !strings.Contains(td.Reason, "is in awaiting") {
 		t.Fatalf("a teardown for a story awaiting its acceptance = %+v, want the review's refusal", td)
+	}
+}
+
+// agentAsked is story's job state in its agent folder, failing the test when
+// it has none.
+func (lab *klusterLab) agentAsked(story string) kluster.AskedJob {
+	lab.t.Helper()
+	j, ok, err := kluster.AgentRequests(lab.root, story).ReadAskedJob(story)
+	if err != nil || !ok {
+		lab.t.Fatalf("%s has no kluster job state in its agent folder: %v", story, err)
+	}
+	return j
+}
+
+// noHostFiles fails the test when the main checkout's requests folder holds
+// a request, a taken request, or an answer for story's kind.
+func (lab *klusterLab) noHostFiles(story, kind string) {
+	lab.t.Helper()
+	for _, suffix := range []string{kluster.RequestSuffix, kluster.TakenSuffix, kluster.AnswerSuffix} {
+		if path := kluster.RequestFile(lab.root, story, kind, suffix); exists(path) {
+			lab.t.Errorf("%s is in the main checkout's requests folder, want the request kept in its story's agent folder", path)
+		}
+	}
+}
+
+// ADR-0327 §2, I-0405: a request a story's container writes in its story's
+// agent folder is taken, answered there, not in the main checkout's folder,
+// and queues the job, whose state reaches the agent folder when it is
+// queued, when it starts, and when it ends, and the main checkout's folder
+// too; a story with no agent folder gets none made.
+func TestARequestInAStorysAgentFolderIsTakenAndAnsweredThere(t *testing.T) {
+	lab := newKlusterLab(t, klusterBlock)
+	story := lab.inProgress("Contained", klHeadA)
+	host := lab.inProgress("On the host", klHeadB)
+
+	a := lab.askIn(kluster.AgentRequests(lab.root, story), story, kluster.KindDeploy, klAgent)
+	if a.Refused() || !a.Started || a.Job == "" || a.Story != story {
+		t.Fatalf("answer = %+v, want a job started", a)
+	}
+	lab.noHostFiles(story, kluster.KindDeploy)
+	if n := lab.queued(); n != 1 {
+		t.Fatalf("queue holds %d jobs, want the one asked for", n)
+	}
+	if j := lab.agentAsked(story); j.ID != a.Job || !j.Waiting() || j.By != klAgent {
+		t.Fatalf("the job's state at queue in the agent folder = %+v, want job %s waiting", j, a.Job)
+	}
+	if j := lab.asked(story); j.ID != a.Job || !j.Waiting() {
+		t.Fatalf("the job's state at queue in the main checkout's folder = %+v, want job %s waiting", j, a.Job)
+	}
+
+	lab.pass.mu.Lock()
+	queued := lab.pass.queue[0]
+	lab.pass.mu.Unlock()
+	lab.pass.startAsked(queued)
+	if j := lab.agentAsked(story); j.ID != a.Job || !j.Running() {
+		t.Fatalf("the job's state at its start in the agent folder = %+v, want job %s running", j, a.Job)
+	}
+
+	if b := lab.ask(host, kluster.KindDeploy, "agent-"+host); !b.Started {
+		t.Fatalf("answer on the host = %+v, want a job started", b)
+	}
+	lab.drain()
+	for where, j := range map[string]kluster.AskedJob{"agent": lab.agentAsked(story), "main": lab.asked(story)} {
+		if j.ID != a.Job || !j.Ended() || j.Outcome != kluster.OutcomePassed || j.Commit != klHeadA {
+			t.Errorf("the job's state at its end in the %s folder = %+v, want job %s passed at %s", where, j, a.Job, short(klHeadA))
+		}
+	}
+	if j := lab.asked(host); !j.Ended() {
+		t.Errorf("the host story's job state = %+v, want it ended", j)
+	}
+	if dir := kluster.AgentRequestsDir(lab.root, host); exists(dir) {
+		t.Errorf("%s was made for a story that has no agent folder", dir)
+	}
+	if evs := lab.klusterEvents(); len(evs) != 2 {
+		t.Errorf("kluster events = %+v, want one for each job", evs)
+	}
+}
+
+// ADR-0327 §2, ADR-0292 §1: a request in a story's agent folder for another
+// story is refused there, saying whose the folder is, and queues nothing.
+func TestARequestInAStorysAgentFolderForAnotherStoryIsRefused(t *testing.T) {
+	lab := newKlusterLab(t, klusterBlock)
+	story := lab.inProgress("Asker", klHeadA)
+	other := lab.inProgress("Other", klHeadB)
+
+	a := lab.askIn(kluster.AgentRequests(lab.root, story), other, kluster.KindDeploy, klAgent)
+	if !a.Refused() || a.Job != "" || a.Started || a.Story != other {
+		t.Fatalf("answer = %+v, want a refusal", a)
+	}
+	for _, w := range []string{"is " + story + "'s", "its own story's kluster jobs alone", "nothing is queued"} {
+		if !strings.Contains(a.Reason, w) {
+			t.Errorf("the refusal does not say %q:\n%s", w, a.Reason)
+		}
+	}
+	lab.noHostFiles(other, kluster.KindDeploy)
+	if n := lab.queued(); n != 0 {
+		t.Errorf("a refused request queued %d jobs", n)
+	}
+	for _, s := range []string{story, other} {
+		if _, ok, _ := kluster.ReadAskedJob(lab.root, s); ok {
+			t.Errorf("a refused request wrote %s's job state", s)
+		}
+	}
+	lab.drain()
+	if got := lab.kluster.all(); len(got) != 0 {
+		t.Errorf("a refused request ran %v", got)
+	}
+}
+
+// ADR-0327 §2: a role's agent folder, such as the orchestrator's, is passed
+// over: a request in it is not taken and not answered.
+func TestARequestInARolesAgentFolderIsLeft(t *testing.T) {
+	lab := newKlusterLab(t, klusterBlock)
+	story := lab.inProgress("Role", klHeadA)
+	in := kluster.Requests{Dir: filepath.Join(lab.root, ".flai-cache", "agents", "orchestrator", "kluster-requests")}
+	if err := os.MkdirAll(in.Dir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	data, err := json.Marshal(kluster.Request{Story: story, Kind: kluster.KindDeploy, By: "orchestrator", At: lab.opts.Now()})
+	if err != nil {
+		t.Fatal(err)
+	}
+	request := in.File(story, kluster.KindDeploy, kluster.RequestSuffix)
+	if err := os.WriteFile(request, data, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	lab.pass.takeRequests(context.Background())
+	if !exists(request) {
+		t.Errorf("the request in the orchestrator's folder was taken")
+	}
+	for _, suffix := range []string{kluster.TakenSuffix, kluster.AnswerSuffix} {
+		if path := in.File(story, kluster.KindDeploy, suffix); exists(path) {
+			t.Errorf("%s was written for a request in a role's folder", path)
+		}
+	}
+	lab.noHostFiles(story, kluster.KindDeploy)
+	if n := lab.queued(); n != 0 {
+		t.Errorf("a request in a role's folder queued %d jobs", n)
+	}
+}
+
+// ADR-0327 §2: a job an earlier flai serve left unended, for a story with an
+// agent folder, ends interrupted in the main checkout's folder and in the
+// story's, with one event.
+func TestAnAskedJobLeftByAnEarlierServeEndsInterruptedInTheAgentFolderToo(t *testing.T) {
+	lab := newKlusterLab(t, klusterBlock)
+	story := lab.inProgress("Interrupted", klHeadA)
+	if err := os.MkdirAll(kluster.AgentRequestsDir(lab.root, story), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	a := lab.ask(story, kluster.KindDeploy, klAgent)
+	if j := lab.agentAsked(story); j.ID != a.Job || !j.Waiting() {
+		t.Fatalf("the job's state at queue in the agent folder = %+v, want job %s waiting", j, a.Job)
+	}
+	lab.restart()
+	lab.pass.takeRequests(context.Background())
+	for where, j := range map[string]kluster.AskedJob{"agent": lab.agentAsked(story), "main": lab.asked(story)} {
+		if j.ID != a.Job || !j.Ended() || j.Outcome != kluster.OutcomeInterrupted {
+			t.Errorf("the job's state after a restart in the %s folder = %+v, want job %s ended interrupted", where, j, a.Job)
+		}
+	}
+	lab.pass.takeRequests(context.Background())
+	if evs := lab.klusterEvents(); len(evs) != 1 || evs[0].Fields[inbox.FieldOutcome] != kluster.OutcomeInterrupted || evs[0].Fields[inbox.FieldJob] != a.Job {
+		t.Fatalf("kluster events = %+v, want one telling the job was interrupted", evs)
 	}
 }
