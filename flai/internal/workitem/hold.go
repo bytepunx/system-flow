@@ -225,16 +225,17 @@ func (r *Repo) HoldsFrom(items []*Item, shares []Share, asks []Ask) *Holds {
 }
 
 // SharedClaims is the manifest's claims as system-flow.yaml has them now,
-// read again rather than taken from the manifest r was opened with: flai mcp
-// keeps one Repo for as long as it runs, and flai shared or shared_paths_edit
-// may have changed the list since. The manifest r was opened with gives them
-// when the file cannot be read.
+// with flai's built-in shared set for its design folder appended after them
+// (ADR-0334). The manifest is read again rather than taken from the one r was
+// opened with: flai mcp keeps one Repo for as long as it runs, and flai
+// shared or shared_paths_edit may have changed the list since. The manifest r
+// was opened with gives them when the file cannot be read.
 func (r *Repo) SharedClaims() manifest.Claims {
 	m, err := manifest.Load(filepath.Join(r.Root, manifest.File))
 	if err != nil {
-		return r.Manifest.Claims
+		m = r.Manifest
 	}
-	return m.Claims
+	return m.Claims.WithBuiltin(m.Layout["design"])
 }
 
 // WithShared has h treat an overlap wholly inside a pattern of claims as no

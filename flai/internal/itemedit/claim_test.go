@@ -337,6 +337,39 @@ func TestGrownMessagesNobodyInsideASharedPath(t *testing.T) {
 	}
 }
 
+// I-0432, ADR-0334: with no claims.shared, a claim grown onto another story's
+// issues summary and issue file messages nobody, while one grown onto its ADR
+// still does.
+func TestGrownMessagesNobodyOnTheBuiltinSharedSet(t *testing.T) {
+	at := time.Date(2026, 10, 4, 12, 0, 0, 0, time.UTC)
+	repo, story := claimRepo(t, at)
+	mine := story("Mine", workitem.InProgress, "flai/cmd/a.go")
+	theirs := story("Theirs", workitem.InProgress, "design/issues/summary.md", "design/issues/I-0001-x.md", "design/adrs/0001-x.md")
+	grow := func(touches ...string) []Overlapping {
+		t.Helper()
+		at = at.Add(time.Minute)
+		w := WatchClaim(repo, mine.ID)
+		if _, err := repo.Create(workitem.NewOptions{Type: workitem.Task, Title: "Grow", Parent: mine.ID, Owner: "alex", Touches: touches, Now: at}); err != nil {
+			t.Fatal(err)
+		}
+		got, err := w.Grown("claude", at)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return got
+	}
+	if got := grow("design/issues/summary.md", "design/issues/I-0001-x.md"); got != nil {
+		t.Errorf("grown onto the issues folder reached %+v", got)
+	}
+	if all, err := messages.List(repo); len(all) != 0 || err != nil {
+		t.Errorf("messaged on the issues folder: %+v %v", all, err)
+	}
+	got := grow("design/adrs/0001-x.md")
+	if want := []Overlapping{{Story: theirs.ID, Title: "Theirs", Paths: []string{"design/adrs/0001-x.md"}}}; !reflect.DeepEqual(got, want) {
+		t.Errorf("grown onto an ADR reached:\n got %+v\nwant %+v", got, want)
+	}
+}
+
 // ADR-0121: a message that cannot be written is Grown's error, and the
 // stories reached, the overlapped notices, and the write stand.
 func TestGrownKeepsTheWriteWhenTheMessageFails(t *testing.T) {

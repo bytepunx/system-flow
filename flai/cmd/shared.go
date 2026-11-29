@@ -182,7 +182,8 @@ func newSharedCheckCmd(a *app) *cobra.Command {
 		Use:   "check <path-or-story>...",
 		Short: "Say whether paths, touches entries, or a story's claim lie inside the shared paths",
 		Long: `For each path or touches entry, say whether it lies wholly inside a pattern of
-claims.shared and which one. A component's name or tag is read as its path. An
+claims.shared, or of flai's built-in set (the design folder's issues folder and
+the ADR index, ADR-0334), and which one. A component's name or tag is read as its path. An
 entry whose last segment has an extension, such as flai.md, is a file and lies
 inside a pattern that matches it; any other is read as a folder, which lies
 inside only a pattern that covers everything below it. Given a story ID
@@ -204,7 +205,7 @@ claim entries).
 			if err != nil {
 				return err
 			}
-			claims := repo.Manifest.Claims
+			claims := repo.SharedClaims() // with the built-in set, as the hold judges (ADR-0334)
 			a.warnInvalidShared(claims)
 			paths := workitem.NewHolds(nil, repo.Manifest.Projects)
 			checks := []sharedCheck{}

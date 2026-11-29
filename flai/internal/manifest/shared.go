@@ -19,6 +19,32 @@ type Claims struct {
 	Shared []string `yaml:"shared,omitempty" json:"shared,omitempty"`
 }
 
+// BuiltinShared is flai's built-in shared set for the design folder design,
+// "design" when it is empty: the design folder's issues folder and the ADR
+// index, which flai writes or merges itself, so that an overlap on them never
+// truly conflicts (ADR-0334).
+func BuiltinShared(design string) []string {
+	d := strings.TrimSuffix(strings.TrimSpace(design), "/")
+	if d == "" {
+		d = "design"
+	}
+	return []string{path.Join(d, "issues"), path.Join(d, "adrs", "README.md")}
+}
+
+// WithBuiltin is c with the built-in shared set for the design folder design
+// appended after c's own patterns, each valid one the list does not hold
+// already (ADR-0334). c's own patterns keep their indexes, so Errors still
+// names each one's place in the manifest's list.
+func (c Claims) WithBuiltin(design string) Claims {
+	out := Claims{Shared: slices.Clone(c.Shared)}
+	for _, p := range BuiltinShared(design) {
+		if patternProblem(p) == "" && !slices.Contains(out.Shared, p) {
+			out.Shared = append(out.Shared, p)
+		}
+	}
+	return out
+}
+
 // PatternError is a pattern of claims.shared that is not valid.
 type PatternError struct {
 	// Index is the pattern's place in claims.shared, from 0.

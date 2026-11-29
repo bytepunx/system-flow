@@ -456,6 +456,41 @@ func TestOverlapReadsTasksUnderTheWorkflow(t *testing.T) {
 	}
 }
 
+// I-0432, ADR-0334: with no claims.shared, two stories in progress that
+// overlap only on the issues summary or an issue file give no wip.overlap,
+// and two that overlap on an ADR still give one.
+func TestOverlapPassesOverTheBuiltinSharedSet(t *testing.T) {
+	for _, c := range []struct {
+		touch string
+		want  int
+	}{
+		{"design/issues/summary.md", 0},
+		{"design/issues/I-0001-x.md", 0},
+		{"design/adrs/0001-x.md", 1},
+	} {
+		t.Run(c.touch, func(t *testing.T) {
+			repo := overlapProject(t)
+			e := mustItem(t, repo, workitem.Epic, "E", "")
+			a := mustItem(t, repo, workitem.Story, "A", e.ID)
+			b := mustItem(t, repo, workitem.Story, "B", e.ID)
+			a.Touches, b.Touches = []string{c.touch, "flai/a.go"}, []string{c.touch, "flai/b.go"}
+			a.Status, b.Status = workitem.InProgress, workitem.InProgress
+			for _, it := range []*workitem.Item{a, b} {
+				if err := repo.Save(it); err != nil {
+					t.Fatal(err)
+				}
+			}
+			res, err := Run(repo, now)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got := overlapFindings(res); len(got) != c.want {
+				t.Errorf("wip.overlap findings %+v; want %d", got, c.want)
+			}
+		})
+	}
+}
+
 // I-0379: epic.lags-stories reads an epic's stories under the repository's
 // workflow, so that an epic in progress whose stories are all shipped, the
 // board's name for done, is told to be accepted; read by the baseline's

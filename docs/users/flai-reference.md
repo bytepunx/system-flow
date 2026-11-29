@@ -5203,7 +5203,7 @@ Say whether paths, touches entries, or a story's claim lie inside the shared pat
 flai shared check <path-or-story>...
 ```
 
-For each path or touches entry, say whether it lies wholly inside a pattern of claims.shared and which one. A component's name or tag is read as its path. An entry whose last segment has an extension, such as flai.md, is a file and lies inside a pattern that matches it; any other is read as a folder, which lies inside only a pattern that covers everything below it. Given a story ID (S-0295, s-295), report each entry of the story's claim, as its hold reads it, the same way: what adding a pattern would free. Nothing is written, and the exit status is 0 whether or not an entry is shared.
+For each path or touches entry, say whether it lies wholly inside a pattern of claims.shared, or of flai's built-in set (the design folder's issues folder and the ADR index, ADR-0334), and which one. A component's name or tag is read as its path. An entry whose last segment has an extension, such as flai.md, is a file and lies inside a pattern that matches it; any other is read as a folder, which lies inside only a pattern that covers everything below it. Given a story ID (S-0295, s-295), report each entry of the story's claim, as its hold reads it, the same way: what adding a pattern would free. Nothing is written, and the exit status is 0 whether or not an entry is shared.
 
 With --json, an array with an object for each entry: entry (the argument, or the claim's entry), path (the entry as matched), shared (true or false), pattern (the pattern matched, only when shared), and story (only for a story's claim entries).
 

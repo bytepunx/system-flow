@@ -486,6 +486,41 @@ func TestRepoHoldsReadTheSharedPathsAgain(t *testing.T) {
 	}
 }
 
+// I-0432, ADR-0334: with no claims.shared, an overlap on the issues summary
+// or an issue file holds no ready story, while one on an ADR or another path
+// still does; a renamed design folder moves the built-in set with it.
+func TestRepoHoldsPassOverTheBuiltinSharedSet(t *testing.T) {
+	r := newProject(t)
+	cases := []struct {
+		touch string
+		held  bool
+	}{
+		{"design/issues/summary.md", false},
+		{"design/issues/I-0001-x.md", false},
+		{"design/adrs/README.md", false},
+		{"design/adrs/0001-x.md", true},
+		{"flai/cmd/shared.go", true},
+	}
+	for _, c := range cases {
+		items := []*Item{claimed("S-0001", InProgress, c.touch, "flai/a.go"), claimed("S-0002", Ready, c.touch, "flai/b.go")}
+		if h := r.Holds(items).Of(items[1]); (h != nil) != c.held {
+			t.Errorf("overlap on %s: hold = %+v, want held %v", c.touch, h, c.held)
+		}
+	}
+	file := filepath.Join(r.Root, manifest.File)
+	data, err := os.ReadFile(file)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(file, []byte(strings.Replace(string(data), "design: design", "design: arch", 1)), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	items := []*Item{claimed("S-0001", InProgress, "arch/issues/summary.md"), claimed("S-0002", Ready, "arch/issues/summary.md")}
+	if h := r.Holds(items).Of(items[1]); h != nil {
+		t.Errorf("with layout.design arch, held on arch/issues/summary.md: %s", h.Reason)
+	}
+}
+
 // waiting is S-0009, ready, naming stories in after:.
 func waiting(names ...string) *Item {
 	s := claimed("S-0009", Ready, "flai/cmd")

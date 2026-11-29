@@ -112,6 +112,65 @@ func TestSharedErrors(t *testing.T) {
 	}
 }
 
+// I-0432, ADR-0334: the built-in set is the design folder's issues folder and
+// the ADR index, wherever the design folder is.
+func TestBuiltinSharedFollowsTheDesignFolder(t *testing.T) {
+	for design, want := range map[string][]string{
+		"design":  {"design/issues", "design/adrs/README.md"},
+		"":        {"design/issues", "design/adrs/README.md"},
+		"arch":    {"arch/issues", "arch/adrs/README.md"},
+		"docs/d/": {"docs/d/issues", "docs/d/adrs/README.md"},
+	} {
+		if got := BuiltinShared(design); !reflect.DeepEqual(got, want) {
+			t.Errorf("BuiltinShared(%q) = %v; want %v", design, got, want)
+		}
+	}
+}
+
+// I-0432, ADR-0334: WithBuiltin appends the built-in set after the
+// manifest's own patterns, once, and leaves the manifest's list and its
+// errors' indexes as they were.
+func TestWithBuiltinAppendsAfterTheManifestsPatterns(t *testing.T) {
+	own := Claims{Shared: []string{"/bad", "design/issues"}}
+	got := own.WithBuiltin("design")
+	if want := []string{"/bad", "design/issues", "design/adrs/README.md"}; !reflect.DeepEqual(got.Shared, want) {
+		t.Errorf("WithBuiltin = %v; want %v", got.Shared, want)
+	}
+	if !reflect.DeepEqual(own.Shared, []string{"/bad", "design/issues"}) {
+		t.Errorf("the manifest's list changed: %v", own.Shared)
+	}
+	if errs := got.Errors(); len(errs) != 1 || errs[0].Index != 0 {
+		t.Errorf("errors %v; want the manifest's one, at index 0", errs)
+	}
+	if got := (Claims{}).WithBuiltin("design").Shared; !reflect.DeepEqual(got, BuiltinShared("design")) {
+		t.Errorf("with no claims.shared, WithBuiltin = %v; want the built-in set", got)
+	}
+}
+
+// I-0432, ADR-0334: with no claims.shared, the built-in set frees the issues
+// folder and the ADR index, and not the ADRs or their folder.
+func TestWithBuiltinFreesTheIssuesAndTheADRIndexOnly(t *testing.T) {
+	c := Claims{}.WithBuiltin("design")
+	for _, tt := range []struct {
+		entry   string
+		pattern string // "" when not shared
+	}{
+		{"design/issues/summary.md", "design/issues"},
+		{"design/issues/I-0001-x.md", "design/issues"},
+		{"design/issues", "design/issues"},
+		{"design/adrs/README.md", "design/adrs/README.md"},
+		{"design/adrs/0001-x.md", ""},
+		{"design/adrs", ""},
+		{"design", ""},
+	} {
+		for name, f := range map[string]func(string) (string, bool){"Match": c.Match, "Covers": c.Covers} {
+			if p, ok := f(tt.entry); ok != (tt.pattern != "") || p != tt.pattern {
+				t.Errorf("%s(%q) = %q, %v; want %q", name, tt.entry, p, ok, tt.pattern)
+			}
+		}
+	}
+}
+
 // A bad pattern does not stop the manifest loading.
 func TestLoadKeepsInvalidSharedPatterns(t *testing.T) {
 	p := filepath.Join(t.TempDir(), File)

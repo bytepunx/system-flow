@@ -75,13 +75,14 @@ func (s *server) sharedPaths(_ context.Context, _ *mcp.CallToolRequest, in Share
 	for _, e := range m.Claims.Errors() {
 		out.Invalid = append(out.Invalid, SharedInvalid{Pattern: e.Pattern, Reason: e.Reason})
 	}
+	claims := m.Claims.WithBuiltin(m.Layout["design"]) // as the hold judges (ADR-0334)
 	components := workitem.NewHolds(nil, m.Projects)
 	for _, p := range in.Paths {
 		entry := strings.TrimSpace(p)
 		if entry == "" {
 			return nil, SharedPathsOut{}, fmt.Errorf("an empty entry in paths names no path; give a path or a touches entry, such as docs/users/flai.md")
 		}
-		out.Entries = append(out.Entries, sharedEntry(m.Claims, entry, entryPath(components, entry), ""))
+		out.Entries = append(out.Entries, sharedEntry(claims, entry, entryPath(components, entry), ""))
 	}
 	if in.Story != "" {
 		claim, id, err := s.storyClaim(in.Story, m.Projects)
@@ -89,7 +90,7 @@ func (s *server) sharedPaths(_ context.Context, _ *mcp.CallToolRequest, in Share
 			return nil, SharedPathsOut{}, err
 		}
 		for _, e := range claim {
-			out.Entries = append(out.Entries, sharedEntry(m.Claims, e, e, id))
+			out.Entries = append(out.Entries, sharedEntry(claims, e, e, id))
 		}
 	}
 	return nil, out, nil
