@@ -2,12 +2,12 @@
 id: I-0411
 title: The acceptance's lint fix refuses every acceptance while the curator's uncommitted digest entries in the main checkout fail markdownlint, so stories that passed review wait for the operator
 class: efficiency
-status: open
+status: closed
 count: 1
 cost: 76h
 first_reported: 2026-11-27T22:46:18Z
 last_reported: 2026-11-27T22:46:18Z
-updated: 2026-11-27T22:55:25Z
+updated: 2026-11-29T01:44:09Z
 usage:
   strategic:
     - kind: analyzer
@@ -49,3 +49,4 @@ Serve journal: 20 orchestrator refusals 2026-11-15T00:52Z to 2026-11-18T13:22Z r
 Found by the analysis in [2026-11-27-all.md](../analysis/2026-11-27-all.md).
 
 Story S-0853 remediates this issue, created from it at 2026-11-27T22:55:25Z.
+Closed 2026-11-29T01:44:09Z: S-0853 (ADR-0328): an acceptance no longer refuses for lint its fix cannot fix in a main-checkout file outside wip that the story's change does not touch; it leaves the file uncommitted and names it as lint_left. The merge queue's preflight holds only on such a file an enqueued story changes, and flai digest absorb, cited, and compact lint what they rewrite. TestAcceptLeavesUntouchedLint and TestThePreflightHoldsOnlyOnUnfixableLintAnEnqueuedStoryTouches reproduce the D-0671 MD028 case.
