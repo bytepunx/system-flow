@@ -23,7 +23,7 @@ tags: [flai, sync, issues, tests]
 touches: [flai/internal/issues/merge_test.go, flai/cmd/stream_sync_test.go]
 usage:
   source: log
-  seconds: 1518
+  seconds: 1519
   estimated: true
   priced_by: estimate
   models:
@@ -32,7 +32,7 @@ usage:
       output: 386
       cache_read: 4376040
       cache_write: 239006
-      cost: 1.7938
+      cost: 1.7939
 ---
 # T-3669 Reproduce I-0428's three authstar instances as failing tests of the issue merge and the undone check
 

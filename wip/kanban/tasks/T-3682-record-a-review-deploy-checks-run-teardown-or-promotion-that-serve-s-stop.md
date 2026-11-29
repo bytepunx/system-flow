@@ -3,12 +3,18 @@ id: T-3682
 type: task
 nature: remediation
 title: Record a review deploy, checks run, teardown, or promotion that serve's stop cancels as interrupted, send nothing back, and run it again at the next serve's look
-status: backlog
+status: in-progress
 parent: S-0862
 owner: alex
 created: 2026-11-29T08:53:01Z
-updated: 2026-11-29T08:53:01Z
-transitions: []
+updated: 2026-11-29T09:07:03Z
+transitions:
+  - to: ready
+    at: 2026-11-29T09:07:03Z
+    by: agent-S-0862
+  - to: in-progress
+    at: 2026-11-29T09:07:03Z
+    by: agent-S-0862
 stream: S-0862
 tags: []
 touches: [flai/internal/serve/kluster.go, flai/internal/serve/kluster_test.go, flai/internal/serve/checks.go, flai/internal/serve/checks_test.go, flai/internal/kluster/deploy.go, flai/internal/kluster/deploy_test.go]

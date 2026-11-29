@@ -3,11 +3,11 @@ id: T-3670
 type: task
 nature: improvement
 title: The issue merge takes the earlier first_reported of the two sides and keeps the count its instances reproduce
-status: in-progress
+status: done
 parent: S-0860
 owner: alex
 created: 2026-11-29T08:00:12Z
-updated: 2026-11-29T08:53:35Z
+updated: 2026-11-29T09:16:09Z
 transitions:
   - to: ready
     at: 2026-11-29T08:53:34Z
@@ -15,10 +15,25 @@ transitions:
   - to: in-progress
     at: 2026-11-29T08:53:35Z
     by: agent-S-0860
+  - to: done
+    at: 2026-11-29T09:16:09Z
+    by: agent-S-0860
 stream: S-0860
 tags: [flai, sync, issues]
 touches: [flai/internal/issues/merge.go, flai/internal/issues/merge_test.go]
 after: [T-3669]
+usage:
+  source: log
+  seconds: 1354
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-5
+      input: 7
+      output: 52
+      cache_read: 988749
+      cache_write: 7036
+      cost: 0.3871
 ---
 # T-3670 The issue merge takes the earlier first_reported of the two sides and keeps the count its instances reproduce
 

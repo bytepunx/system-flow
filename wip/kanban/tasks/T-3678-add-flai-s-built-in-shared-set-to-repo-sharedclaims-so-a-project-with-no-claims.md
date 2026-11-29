@@ -3,18 +3,21 @@ id: T-3678
 type: task
 nature: improvement
 title: Add flai's built-in shared set to Repo.SharedClaims, so a project with no claims.shared gets no hold, wip.overlap, or grown-claim message on the issues folder or the ADR index
-status: ready
+status: in-progress
 parent: S-0863
 owner: alex
 created: 2026-11-29T08:52:22Z
-updated: 2026-11-29T08:54:43Z
+updated: 2026-11-29T08:59:36Z
 transitions:
   - to: ready
     at: 2026-11-29T08:54:43Z
     by: agent-S-0863
+  - to: in-progress
+    at: 2026-11-29T08:59:36Z
+    by: agent-S-0863
 stream: S-0863
 tags: [flai, go]
-touches: [flai/internal/manifest/shared.go, flai/internal/manifest/shared_test.go, flai/internal/workitem/hold.go, flai/internal/workitem/hold_test.go, flai/internal/itemedit/claim_test.go, flai/internal/check/items_test.go]
+touches: [flai/internal/manifest/shared.go, flai/internal/manifest/shared_test.go, flai/internal/workitem/hold.go, flai/internal/workitem/hold_test.go, flai/internal/itemedit/claim_test.go, flai/internal/check/items_test.go, flai/cmd/shared.go, docs/users/flai.md]
 after: [T-3677]
 ---
 # T-3678 Add flai's built-in shared set to Repo.SharedClaims, so a project with no claims.shared gets no hold, wip.overlap, or grown-claim message on the issues folder or the ADR index

@@ -6,7 +6,7 @@ title: flai stream sync flags a rebased issue bump as undoing main's change, bec
 status: in-progress
 owner: alex
 created: 2026-11-29T07:53:25Z
-updated: 2026-11-29T08:25:20Z
+updated: 2026-11-29T09:16:20Z
 transitions:
   - to: ready
     at: 2026-11-29T08:01:59Z
@@ -16,7 +16,7 @@ transitions:
     by: agent-S-0860
 tags: [flai, sync, issues]
 topics: [git, issues]
-touches: [flai/internal/issues/merge.go, flai/internal/issues/merge_test.go, flai/internal/storygit/undone.go, flai/internal/storygit/undone_test.go, flai/internal/storygit/sync.go, flai/internal/storygit/sync_test.go, flai/cmd/stream_sync_test.go, design/adrs, design/adrs/README.md, design/system/workflow.md, design/system/continuous-improvement.md, docs/users/flai.md, design/issues/I-0428-flai-stream-sync-flags-a-rebased-issue-bump-as-undoing-main-s-change-because.md, design/issues/summary.md]
+touches: [flai/internal/issues/merge.go, flai/internal/issues/merge_test.go, flai/internal/storygit/undone.go, flai/internal/storygit/undone_test.go, flai/internal/storygit/sync_test.go, flai/cmd/stream_sync_test.go, design/adrs, design/adrs/README.md, design/system/workflow.md, design/system/continuous-improvement.md, docs/users/flai.md, design/issues/I-0428-flai-stream-sync-flags-a-rebased-issue-bump-as-undoing-main-s-change-because.md, design/issues/summary.md]
 agent:
   harness: claude-code
   model: claude-opus-5-5
@@ -24,19 +24,20 @@ agent:
     effort: high
 usage:
   source: log
-  seconds: 1670
+  seconds: 3053
   estimated: true
   priced_by: estimate
   turns:
     - day: 2026-11-29
-      work: 24
+      test_runs: 2
+      work: 30
   models:
     - model: claude-opus-5-5
-      input: 126
-      output: 648
-      cache_read: 7563074
-      cache_write: 477378
-      cost: 3.1252
+      input: 208
+      output: 1156
+      cache_read: 12360991
+      cache_write: 724041
+      cost: 5.0863
   strategic:
     - kind: planner
       seconds: 223

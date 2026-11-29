@@ -3,12 +3,18 @@ id: T-3683
 type: task
 nature: remediation
 title: Ask again once, at serve's start, an asked kluster deploy or checks run a restart left interrupted
-status: backlog
+status: in-progress
 parent: S-0862
 owner: alex
 created: 2026-11-29T08:53:08Z
-updated: 2026-11-29T08:53:08Z
-transitions: []
+updated: 2026-11-29T09:07:04Z
+transitions:
+  - to: ready
+    at: 2026-11-29T09:07:04Z
+    by: agent-S-0862
+  - to: in-progress
+    at: 2026-11-29T09:07:04Z
+    by: agent-S-0862
 stream: S-0862
 tags: []
 touches: [flai/internal/serve/kluster_requests.go, flai/internal/serve/kluster_requests_test.go, flai/internal/kluster/request.go, flai/internal/kluster/request_test.go]

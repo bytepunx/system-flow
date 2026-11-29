@@ -1,9 +1,9 @@
 ---
 kind: orchestrator
-accrued_cost: 2305.5509
-accrued_seconds: 1586341
-tasks_completed: 4305
-last_run: 2026-11-29T08:58:10Z
+accrued_cost: 2305.9836
+accrued_seconds: 1586422
+tasks_completed: 4309
+last_run: 2026-11-29T08:59:53Z
 ---
 
 # Orchestrator activity
@@ -30174,6 +30174,34 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: S-0861
 - Seconds: 38
 - Cost: 0.1524 USD, estimated
+
+### 2026-11-29T08:58:39Z
+
+- Summary: Published flai 1.115.1 -> 1.115.2 (tag flai/v1.115.2, pushed) under threshold: count 1 at threshold 1, value 45 USD/wk; bundles S-0861
+- Items: S-0861
+- Seconds: 29
+- Cost: 0.0581 USD, estimated
+
+### 2026-11-29T08:59:00Z
+
+- Summary: I accepted S-0861 and published it as flai 1.115.2, tag `flai/v1.115.2`, pushed to the remote.
+- Items: none
+- Seconds: 21
+- Cost: 0.1642 USD, estimated
+
+### 2026-11-29T08:59:31Z
+
+- Summary: Release due after S-0861: did not publish. release_evaluate (threshold) is not met, count 0 of 1 and value 0 of 1000 USD, because S-0861 is already released as flai/v1.115.2 (commit 76f03eb3d).
+- Items: S-0861
+- Seconds: 9
+- Cost: 0.0735 USD, estimated
+
+### 2026-11-29T08:59:53Z
+
+- Summary: I published nothing for S-0861, because it has already been released: another publish shipped it as `flai/v1.115.2` (commit `76f03eb3d`).
+- Items: none
+- Seconds: 22
+- Cost: 0.1369 USD, estimated
 
 ## Refusals
 

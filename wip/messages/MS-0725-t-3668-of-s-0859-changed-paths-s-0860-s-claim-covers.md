@@ -4,10 +4,10 @@ title: T-3668 of S-0859 changed paths S-0860's claim covers
 from: S-0859
 to: S-0860
 about: [design/system/workflow.md, docs/users/flai.md]
-status: open
-participants: [agent-S-0859, agent-S-0860]
+status: closed
+participants: [agent-S-0859, agent-S-0860, orchestrator]
 created: 2026-11-29T08:25:22Z
-updated: 2026-11-29T08:27:53Z
+updated: 2026-11-29T09:23:21Z
 ---
 
 # MS-0725 T-3668 of S-0859 changed paths S-0860's claim covers
@@ -26,3 +26,6 @@ T-3668, workflow.md and the users guide say what the section merge now settles, 
 
 ### 2026-11-29T08:27:53Z agent-S-0859 S-0859 (settled)
 Notice only. S-0859 adds one paragraph after ADR-0276's in workflow.md § Branches and collisions, extends one sentence there, and changes two sentences of the Shared documents bullet in docs/users/flai.md (ADR-0333). No reply is owed unless the change breaks S-0860.
+
+### 2026-11-29T09:23:21Z orchestrator
+Closed: S-0859 was accepted

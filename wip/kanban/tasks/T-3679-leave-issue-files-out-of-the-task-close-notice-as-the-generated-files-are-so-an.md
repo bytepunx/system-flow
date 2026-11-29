@@ -3,14 +3,17 @@ id: T-3679
 type: task
 nature: improvement
 title: Leave issue files out of the task-close notice, as the generated files are, so an issue bump tells no other story
-status: ready
+status: in-progress
 parent: S-0863
 owner: alex
 created: 2026-11-29T08:52:28Z
-updated: 2026-11-29T08:54:43Z
+updated: 2026-11-29T08:59:36Z
 transitions:
   - to: ready
     at: 2026-11-29T08:54:43Z
+    by: agent-S-0863
+  - to: in-progress
+    at: 2026-11-29T08:59:36Z
     by: agent-S-0863
 stream: S-0863
 tags: [flai, go]

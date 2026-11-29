@@ -4,10 +4,10 @@ title: T-3677 of S-0863 changed paths S-0859's claim covers
 from: S-0863
 to: S-0859
 about: [design/system/workflow.md, docs/users/flai.md]
-status: open
-participants: [agent-S-0863]
+status: closed
+participants: [agent-S-0863, orchestrator]
 created: 2026-11-29T08:58:26Z
-updated: 2026-11-29T08:58:26Z
+updated: 2026-11-29T09:23:21Z
 ---
 
 # MS-0726 T-3677 of S-0863 changed paths S-0859's claim covers
@@ -20,3 +20,6 @@ Between S-0863 and S-0859, about `design/system/workflow.md`, `docs/users/flai.m
 T-3677 of S-0863 changed paths S-0859's claim covers.
 
 T-3677, Record in an ADR and the design that flai's built-in shared set, the issues folder and the ADR index, clears every overlap whatever claims.shared says, committed 9d88601 on story/S-0863, `docs: [S-0863] record ADR-0334, the built-in shared set and no task-close notice for an issue file`, changing `design/system/workflow.md`, `docs/users/flai.md`. It reaches the main branch when S-0863 is accepted; `git show 9d88601` shows it until then. Reply here if it breaks your work, or adjust to it early.
+
+### 2026-11-29T09:23:21Z orchestrator
+Closed: S-0859 was accepted

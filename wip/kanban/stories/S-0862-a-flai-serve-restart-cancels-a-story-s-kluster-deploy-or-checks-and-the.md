@@ -6,7 +6,7 @@ title: A flai serve restart cancels a story's kluster deploy or checks, and the 
 status: in-progress
 owner: alex
 created: 2026-11-29T08:09:17Z
-updated: 2026-11-29T08:58:14Z
+updated: 2026-11-29T09:06:42Z
 transitions:
   - to: ready
     at: 2026-11-29T08:55:13Z
@@ -16,16 +16,28 @@ transitions:
     by: agent-S-0862
 tags: []
 topics: [serve, kluster, release]
-touches: [design/system/kluster.md, flai/internal/serve/kluster.go, flai/internal/serve/kluster_test.go, flai/internal/serve/checks.go, flai/internal/serve/checks_test.go, flai/internal/serve/kluster_requests.go, flai/internal/serve/kluster_requests_test.go, flai/internal/kluster/deploy.go, flai/internal/kluster/deploy_test.go, flai/internal/kluster/request.go, flai/internal/kluster/request_test.go, flai/internal/serve/upgrade.go, flai/internal/serve/upgrade_test.go, flai/internal/serve/serve.go, flai/internal/mcpserver/kluster.go, flai/internal/mcpserver/kluster_test.go, flai/cmd/kluster.go, flai/cmd/kluster_test.go, flai/cmd/checks.go, flai/cmd/checks_test.go, docs/operators/index.md, docs/users/flai.md, design/issues/I-0431-a-flai-serve-restart-cancels-a-story-s-kluster-deploy-or-checks-and-the.md, design/issues/summary.md]
+touches: [design/system/kluster.md, flai/internal/serve/kluster.go, flai/internal/serve/kluster_test.go, flai/internal/serve/checks.go, flai/internal/serve/checks_test.go, flai/internal/serve/kluster_requests.go, flai/internal/serve/kluster_requests_test.go, flai/internal/kluster/deploy.go, flai/internal/kluster/deploy_test.go, flai/internal/kluster/request.go, flai/internal/kluster/request_test.go, flai/internal/serve/upgrade.go, flai/internal/serve/upgrade_test.go, flai/internal/serve/serve.go, flai/internal/mcpserver/kluster.go, flai/internal/mcpserver/kluster_test.go, flai/cmd/kluster.go, flai/cmd/kluster_test.go, flai/cmd/checks.go, flai/cmd/checks_test.go, docs/operators/index.md, docs/users/flai.md, design/issues/I-0431-a-flai-serve-restart-cancels-a-story-s-kluster-deploy-or-checks-and-the.md, design/issues/summary.md, design/adrs/0335-a-kluster-job-that-flai-serve-s-own-stop-cuts-ends-interrupted-not-failed-sends.md, design/adrs/README.md]
 agent:
   harness: claude-code
   model: claude-opus-5-5
   config:
     effort: high
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 508
+  estimated: true
+  priced_by: estimate
+  turns:
+    - day: 2026-11-29
+      ceremony: 1
+      work: 19
+  models:
+    - model: claude-opus-5-5
+      input: 112
+      output: 570
+      cache_read: 7490065
+      cache_write: 418354
+      cost: 3.074
   strategic:
     - kind: planner
       seconds: 108

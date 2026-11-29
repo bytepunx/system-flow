@@ -3,10 +3,10 @@ id: S-0859
 type: story
 nature: improvement
 title: The acceptance's rebase cannot settle the orchestrator's role file and the strategic-agents convention when two stories each add sentences to one of their one-line paragraphs, so the story is sent back
-status: review
+status: done
 owner: alex
 created: 2026-11-29T07:35:39Z
-updated: 2026-11-29T08:42:23Z
+updated: 2026-11-29T09:23:21Z
 transitions:
   - to: ready
     at: 2026-11-29T08:01:57Z
@@ -17,6 +17,9 @@ transitions:
   - to: review
     at: 2026-11-29T08:42:23Z
     by: agent-S-0859
+  - to: done
+    at: 2026-11-29T09:23:21Z
+    by: orchestrator
 tags: [flai, sync, merge]
 topics: [git]
 touches: [flai/internal/storygit/mdmerge.go, flai/internal/storygit/mdmerge_test.go, flai/internal/issues/generated.go, flai/internal/issues/generated_test.go, design/system/workflow.md, docs/users/flai.md, design/adrs/README.md, design/issues/I-0425-the-acceptance-s-rebase-cannot-settle-the-orchestrator-s-role-file-and-the.md, design/adrs/0333-a-section-merge-merges-a-front-matter-block-scalar-both-sides-change-by-its.md, design/issues/summary.md, design/system/flai-cli.md, design/issues/I-0433-a-rebase-cannot-settle-an-issue-file-whose-close-on-the-branch-meets-the.md, design/issues/I-0428-flai-stream-sync-flags-a-rebased-issue-bump-as-undoing-main-s-change-because.md]
@@ -126,3 +129,16 @@ Forecast. `flai forecast` gave 23m: 125 s per unit of size over 44 medium improv
 Cost of delay. `flai cod` gives 50.00 USD a week, from the operator's input of 20m lost per 168h cycle at 150 USD an hour. It stands. The role files and the strategic-agents convention are hub files many orchestrator stories edit, so the issue will likely recur, but the input is the operator's to raise.
 
 No `after`: the story reads no output of an open story.
+
+### Accepted by the orchestrator
+
+- Verified: f467a73887c7e7c2bc6982eb53bb74244a201aff
+- At: 2026-11-29T09:23:21Z
+
+Verdict: pass at f467a73887c7e7c2bc6982eb53bb74244a201aff
+- 1: flai/internal/storygit/mdmerge.go, flai/internal/storygit/mdmerge_test.go, flai/internal/issues/generated.go, flai/internal/issues/generated_test.go, design/adrs/0333-a-section-merge-merges-a-front-matter-block-scalar-both-sides-change-by-its.md, design/system/workflow.md, design/system/flai-cli.md, docs/users/flai.md
+- 2: design/issues/I-0425-the-acceptance-s-rebase-cannot-settle-the-orchestrator-s-role-file-and-the.md, design/issues/summary.md
+
+### Removals kept
+
+- `design/issues/I-0425-the-acceptance-s-rebase-cannot-settle-the-orchestrator-s-role-file-and-the.md`, kept by orchestrator at 2026-11-29T09:23:21Z: the close of I-0425 replaces main's updated: 07:35:39Z with its later 08:25:13Z, as the narrative's Decisions records
