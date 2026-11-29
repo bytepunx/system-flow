@@ -239,7 +239,6 @@ func TestMergeCountsTheInstancesBothSidesAdded(t *testing.T) {
 	fourteenMain := bumped(t, fourteen, "S-0002", "25m", "Main's.", at(20))
 	earlierOnTheBranch := backdated(t, fourteen, "S-0003", "70m", "The branch's, found earlier.", at(-24), at(21))
 	for name, c := range map[string]struct {
-		skip              string
 		base, main        string
 		commits           []string
 		count             int
@@ -267,15 +266,11 @@ func TestMergeCountsTheInstancesBothSidesAdded(t *testing.T) {
 		},
 		// instance 3: main moved first_reported as well
 		"count 14, both sides move first_reported earlier": {
-			skip: "I-0428: the merge refuses first_reported both sides changed; T-3670 takes the earlier",
 			base: fourteen, main: backdated(t, fourteen, "S-0002", "25m", "Main's, found earlier.", at(-12), at(20)), commits: []string{earlierOnTheBranch},
 			count: 16, cost: "15m", first: stamp(-24), last: stamp(13),
 		},
 	} {
 		t.Run(name, func(t *testing.T) {
-			if c.skip != "" {
-				t.Skip(c.skip)
-			}
 			is, err := Parse(replayed(t, c.base, c.main, c.commits...))
 			if err != nil {
 				t.Fatal(err)
