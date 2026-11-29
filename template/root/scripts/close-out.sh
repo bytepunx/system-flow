@@ -21,6 +21,11 @@
 # Both go before the story, since everything after it is git commit's and
 # --all is a git commit option too. flai serve's close-out job sets the two
 # variables when the request asks for fresh or all.
+# CLOSE_OUT_RESOLVE=1, which flai serve's rebase and resolve job sets and no
+# other job does, passes --as-acceptance to every round's last check, so that
+# a main that moved while the tiers ran ends the close-out in that round when
+# the acceptance's verify_behind_main would send back no tier at the head it
+# verified, and syncs for the next round only when it would.
 # The cycle before it (git.md): close each task when it is done with
 # flai task done, which commits, syncs, and checks, resolve what a stopped
 # sync lists, run the task's tests, and close any fix the same way; then
@@ -46,10 +51,12 @@ cd "$(dirname "$0")/.."
 usage="usage: scripts/close-out.sh [--fresh] [--all] S-nnnn [git commit options]"
 fresh=""
 all=""
+resolve=""
 [ "${CLOSE_OUT_FRESH:-}" != 1 ] || fresh=1
 [ "${CLOSE_OUT_ALL:-}" != 1 ] || all=1
+[ "${CLOSE_OUT_RESOLVE:-}" != 1 ] || resolve=1
 # The tiers flai verify runs inherit this environment: they are not asked.
-unset CLOSE_OUT_FRESH CLOSE_OUT_ALL
+unset CLOSE_OUT_FRESH CLOSE_OUT_ALL CLOSE_OUT_RESOLVE
 while [ $# -ge 1 ]; do
   case "$1" in
     --fresh) fresh=1 ;;
@@ -166,8 +173,11 @@ while :; do
   # wip paths the branch does not change, such as flai's replans.
   step="the sync check"
   hint="; run flai stream sync $story, resolve what it reports, and run this again"
-  echo "close-out: flai verify $story --sync-only"
-  run "$story" --sync-only
+  # Under CLOSE_OUT_RESOLVE=1 it passes over a main that moved when the
+  # acceptance's gate would send back no tier, saying so on a line before its
+  # last, and stops naming the tiers and paths when it would.
+  echo "close-out: flai verify $story --sync-only${resolve:+ --as-acceptance}"
+  run "$story" --sync-only ${resolve:+"--as-acceptance"}
   [ "$rc" -ne 0 ] || break
   # The main branch moved when it stopped at the sync step; at any other step,
   # or after the last round, the close-out stops here. Else it syncs and runs
@@ -177,7 +187,16 @@ while :; do
     *) exit "$rc" ;;
   esac
   [ "$round" -lt "$rounds" ] || exit "$rc"
-  sync_round "main moved during the run"
+  # The round line names the tiers and paths main sends back when the last
+  # check named them.
+  why="main moved during the run"
+  case "$last" in
+    "verify: $story stopped at sync (sends back "*")")
+      why="$why and ${last#"verify: $story stopped at sync ("}"
+      why="${why%")"}"
+      ;;
+  esac
+  sync_round "$why"
 done
 hint=""
 

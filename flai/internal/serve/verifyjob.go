@@ -89,20 +89,24 @@ func runCloseOut(ctx context.Context, dir string, env []string, out io.Writer, a
 }
 
 // The variables that ask the worktree's close-out script for --fresh and
-// --all (S-0671).
+// --all (S-0671), and, for a rebase and resolve job only, for a last check
+// that passes over a main the acceptance's verify_behind_main would let
+// through (ADR-0330 §3).
 const (
-	closeOutFreshEnv = "CLOSE_OUT_FRESH"
-	closeOutAllEnv   = "CLOSE_OUT_ALL"
+	closeOutFreshEnv   = "CLOSE_OUT_FRESH"
+	closeOutAllEnv     = "CLOSE_OUT_ALL"
+	closeOutResolveEnv = "CLOSE_OUT_RESOLVE"
 )
 
 // closeOutEnv is env as a close-out or resolve job has it: without the host's
 // address and token, the variables that mark an agent's run or session, the
 // forges' default token variables, as an agent's, and the close-out script's
-// own fresh and all, which only the request sets, and with FLAI_AGENT naming
-// the agent that asked and closeout.ProgressEnv set to 1, so that flai verify
-// writes its steps and tiers to the job's log as each starts and ends.
+// own fresh, all, and resolve, which only the request and the job's kind set,
+// and with FLAI_AGENT naming the agent that asked and closeout.ProgressEnv set
+// to 1, so that flai verify writes its steps and tiers to the job's log as
+// each starts and ends.
 func closeOutEnv(env []string, by string) []string {
-	drop := map[string]bool{"FLAI_AGENT": true, "FLAI_SESSION": true, host.URLEnv: true, host.TokenEnv: true, closeOutFreshEnv: true, closeOutAllEnv: true, closeout.ProgressEnv: true}
+	drop := map[string]bool{"FLAI_AGENT": true, "FLAI_SESSION": true, host.URLEnv: true, host.TokenEnv: true, closeOutFreshEnv: true, closeOutAllEnv: true, closeOutResolveEnv: true, closeout.ProgressEnv: true}
 	for _, name := range runMarks {
 		drop[name] = true
 	}
@@ -530,10 +534,12 @@ func (p *verifyPass) startJob(ctx context.Context, dir, worktree string, req clo
 
 // command is what req's close-out runs in worktree, and the variables it adds
 // to the job's environment: the worktree's close-out script with the commit
-// message, and CLOSE_OUT_FRESH and CLOSE_OUT_ALL set to 1 as asked, or, where
-// it has none, this flai's verify with --all and --fresh as asked. The script
-// is given no flag for them, since one that predates them would take a
-// leading flag for the story; it ignores variables it does not read (S-0671).
+// message, CLOSE_OUT_FRESH and CLOSE_OUT_ALL set to 1 as asked, and
+// CLOSE_OUT_RESOLVE set to 1 for a rebase and resolve job (ADR-0330 §3), or,
+// where it has none, this flai's verify with --all and --fresh as asked, which
+// runs no last check. The script is given no flag for them, since one that
+// predates them would take a leading flag for the story; it ignores
+// variables it does not read (S-0671).
 func (p *verifyPass) command(worktree string, req closeout.Request) ([]string, []string, error) {
 	if info, err := os.Stat(filepath.Join(worktree, closeOutScript)); err == nil && !info.IsDir() {
 		argv := []string{"sh", closeOutScript, req.Story}
@@ -546,6 +552,9 @@ func (p *verifyPass) command(worktree string, req closeout.Request) ([]string, [
 		}
 		if req.All {
 			env = append(env, closeOutAllEnv+"=1")
+		}
+		if req.Kind == closeout.KindResolve {
+			env = append(env, closeOutResolveEnv+"=1")
 		}
 		return argv, env, nil
 	}

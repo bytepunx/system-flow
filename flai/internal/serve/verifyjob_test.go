@@ -28,13 +28,15 @@ import (
 )
 
 // stubCloseOut stands in for scripts/close-out.sh in a story's worktree: it
-// waits while the file hold is there, says its arguments and FLAI_AGENT,
-// "commits" by moving HEAD to next-head when there is one, and exits with the
-// code in exit-code, 0 when there is none.
+// waits while the file hold is there, says its arguments, FLAI_AGENT, and
+// the variables that ask it for fresh, all, and resolve, "commits" by moving
+// HEAD to next-head when there is one, and exits with the code in exit-code,
+// 0 when there is none.
 const stubCloseOut = `while [ -e hold ]; do sleep 0.02; done
 echo "close-out $*"
 echo "agent=$FLAI_AGENT"
 echo "fresh=${CLOSE_OUT_FRESH:-} all=${CLOSE_OUT_ALL:-}"
+echo "resolve=${CLOSE_OUT_RESOLVE:-}"
 [ ! -e next-head ] || cp next-head HEAD
 exit "$(cat exit-code 2>/dev/null || echo 0)"
 `
@@ -663,15 +665,38 @@ func TestAFreshOrAllCloseOutAsksTheWorktreesScriptForThem(t *testing.T) {
 	}
 }
 
-// The job's environment never carries flai serve's own CLOSE_OUT_FRESH or
-// CLOSE_OUT_ALL: only the request sets them. It always sets
+// The job's environment never carries flai serve's own CLOSE_OUT_FRESH,
+// CLOSE_OUT_ALL, or CLOSE_OUT_RESOLVE: only the request and the job's kind
+// set them (ADR-0330 §3). It always sets
 // FLAI_VERIFY_PROGRESS to 1, whatever flai serve's own says, so that flai
 // verify writes its steps and tiers to the job's log (S-0804).
 func TestACloseOutJobDropsServesOwnFreshAndAll(t *testing.T) {
 	t.Parallel()
-	env := closeOutEnv([]string{"PATH=/bin", "CLOSE_OUT_FRESH=1", "CLOSE_OUT_ALL=1", closeout.ProgressEnv + "=0"}, "agent-S-0001")
+	env := closeOutEnv([]string{"PATH=/bin", "CLOSE_OUT_FRESH=1", "CLOSE_OUT_ALL=1", "CLOSE_OUT_RESOLVE=1", closeout.ProgressEnv + "=0"}, "agent-S-0001")
 	if !slices.Equal(env, []string{"PATH=/bin", "FLAI_AGENT=agent-S-0001", closeout.ProgressEnv + "=1"}) {
 		t.Errorf("the job's environment: %q", env)
+	}
+}
+
+// ADR-0330 §3, I-0398: a close-out job, and so the agent's close-out before
+// review, never runs its script with CLOSE_OUT_RESOLVE, even when flai
+// serve's own environment sets it, so its last check keeps ADR-0156's rule.
+// It sets the host's environment, so it does not run in parallel.
+func TestACloseOutJobsScriptHasNoResolveEvenWhenTheHostSetsIt(t *testing.T) {
+	t.Setenv(closeOutResolveEnv, "1")
+	lab := newVerifyLab(t, true)
+	lab.release()
+	lab.start()
+	if a := lab.ask(closeout.Request{Message: "close out"}); !a.Started {
+		t.Fatalf("the answer: %+v", a)
+	}
+	lab.awaitVerified(1)
+	out, err := os.ReadFile(closeout.LogPath(lab.repo.CacheDir(), lab.story))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if lines := strings.Split(strings.TrimSpace(string(out)), "\n"); !slices.Contains(lines, "resolve=") {
+		t.Errorf("the close-out job's script has CLOSE_OUT_RESOLVE: %q", out)
 	}
 }
 
@@ -1012,6 +1037,91 @@ func TestAContainerStorysCloseOutBehindMainSyncsAndVerifiesAgain(t *testing.T) {
 	if err != nil || !strings.Contains(string(out), "close-out: the branch is behind main; flai stream sync "+lab.story+" (round 2 of 3)\n") ||
 		!strings.HasSuffix(string(out), "close-out: "+lab.story+" passed every step in round 2 of 3; ready to move to review\n") {
 		t.Errorf("the job's log: %q %v", out, err)
+	}
+}
+
+// newContainerResolveLab is a container lab whose story is in review, with
+// resolveGit as its job's git, for a rebase and resolve job.
+func newContainerResolveLab(t *testing.T) (*verifyLab, *fakeCloseOut) {
+	t.Helper()
+	lab, fake := newContainerLab(t, true)
+	lab.toReview()
+	lab.pass.o.Git = &resolveGit{}
+	return lab, fake
+}
+
+// I-0398, ADR-0330 §3, §4: a rebase and resolve job of a container story runs
+// the host's last check with --as-acceptance, and one that passes over a main
+// that moved while the tiers ran ends the close-out in round 1, its log
+// ending with verify's line saying main moved and the usual pass. Before
+// S-0824 its last check stopped at sync and the job synced and ran its
+// container's verify again.
+func TestAContainerResolveWhoseLastCheckPassesOverAMovedMainEndsInRoundOne(t *testing.T) {
+	t.Parallel()
+	lab, fake := newContainerResolveLab(t)
+	check := hostFlai + " verify " + lab.story + " --sync-only --as-acceptance"
+	fake.answer = func(argv []string, out io.Writer) int {
+		if strings.Join(argv, " ") == check {
+			_, _ = io.WriteString(out, "verify: sync passed (main moved by 36 paths since abc1234, none of which sends back a tier its last flai verify ran (ADR-0330))\n")
+			_, _ = io.WriteString(out, "verify: "+lab.story+" passed every step\n")
+		}
+		return 0
+	}
+	lab.start()
+	if a := lab.askResolve(); !a.Started {
+		t.Fatalf("the answer: %+v", a)
+	}
+	if job := lab.endedJob(); job.Verdict != closeout.VerdictPassed || job.Outcome != closeout.OutcomeStayed {
+		t.Errorf("the ended job: %+v", job)
+	}
+	var got []string
+	for _, c := range fake.ran() {
+		if c.argv[0] == "docker" {
+			got = append(got, "docker")
+			continue
+		}
+		got = append(got, strings.Join(c.argv, " "))
+	}
+	want := []string{syncArgv(lab.story), "docker", "git status --porcelain", check, "git status --porcelain"}
+	if !slices.Equal(got, want) {
+		t.Errorf("the steps\n%q\nwant\n%q", got, want)
+	}
+	log := lab.logged()
+	if strings.Contains(log, "(round 2 of") || !strings.Contains(log, "main moved by 36 paths") ||
+		!strings.Contains(log, "close-out: flai verify "+lab.story+" --sync-only --as-acceptance\n") ||
+		!strings.Contains(log, "close-out: "+lab.story+" passed every step; ready to move to review\n") {
+		t.Errorf("the job's log:\n%s", log)
+	}
+}
+
+// ADR-0330 §5: a container story's rebase and resolve whose last check
+// stops on a tier main sends back syncs and runs round 2, its round line
+// naming the tiers and paths the check named.
+func TestAContainerResolveWhoseLastCheckSendsBackATierNamesItInTheRoundLine(t *testing.T) {
+	t.Parallel()
+	lab, fake := newContainerResolveLab(t)
+	check, checks := hostFlai+" verify "+lab.story+" --sync-only --as-acceptance", 0
+	fake.answer = func(argv []string, out io.Writer) int {
+		if strings.Join(argv, " ") == check {
+			checks++
+			if checks == 1 {
+				_, _ = io.WriteString(out, "verify: "+lab.story+" stopped at sync (sends back integration for flai/x.go)\n")
+				return 1
+			}
+		}
+		return 0
+	}
+	lab.start()
+	if a := lab.askResolve(); !a.Started {
+		t.Fatalf("the answer: %+v", a)
+	}
+	if job := lab.endedJob(); job.Verdict != closeout.VerdictPassed {
+		t.Errorf("the ended job: %+v", job)
+	}
+	log := lab.logged()
+	if !strings.Contains(log, "close-out: main moved during the run and sends back integration for flai/x.go; flai stream sync "+lab.story+" (round 2 of 3)\n") ||
+		!strings.Contains(log, "close-out: "+lab.story+" passed every step in round 2 of 3; ready to move to review\n") {
+		t.Errorf("the job's log:\n%s", log)
 	}
 }
 

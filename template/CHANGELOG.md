@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- S-0824 A rebase and resolve job's close-out ends in the round it verified when main moved without sending back a tier (patch, ADR-0330): `scripts/close-out.sh` reads `CLOSE_OUT_RESOLVE=1`, which flai serve sets for a rebase and resolve job and for no other, unsets it before the tiers run, and passes `--as-acceptance` to every round's last check, `flai verify S-nnnn --sync-only --as-acceptance`. That check passes over a main that moved while the tiers ran when the acceptance's `verify_behind_main` would send back no tier at the head it verified, and the close-out ends passing in that round; when it would, the next round's line reads `close-out: main moved during the run and sends back <tiers> for <paths>; flai stream sync S-nnnn (round N of 3)`. A close-out job, and so the agent's close-out before review, sets no variable and syncs and verifies again as before. It needs a flai that has it, the release after flai 1.114.5 that carries S-0824: an older flai serve never sets the variable, and an older flai verify has no `--as-acceptance`.
+
 ## 1.1.53 - 2026-11-29
 
 - S-0854 A story in review whose close-out or resolve job passed is not a reason that starts the orchestrator, so an eligible story waits for the operator or for an unrelated event (patch).

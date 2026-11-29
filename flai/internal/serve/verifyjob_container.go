@@ -28,7 +28,9 @@ import (
 // last line, at most closeOutRounds rounds (ADR-0156): a round whose verify or
 // whose sync check stops at sync, because the branch was behind main when the
 // close-out was asked for or main moved while it ran, syncs on the host and
-// verifies again (I-0383).
+// verifies again (I-0383). A rebase and resolve job's sync check passes over a
+// main the acceptance's verify_behind_main would let through, as the script's
+// does under CLOSE_OUT_RESOLVE=1 (ADR-0330 §3).
 
 // closeOutRounds is how many rounds a close-out runs in all, syncing and
 // verifying again when the branch lacks main's commits (ADR-0156, I-0383).
@@ -86,6 +88,30 @@ func (c *containerCloseOut) verifyArgv() []string {
 		argv = append(argv, "--fresh")
 	}
 	return argv
+}
+
+// syncCheckArgv is the host's flai verify --sync-only of the story, flai at
+// flai, with --as-acceptance for a rebase and resolve job, so that it passes
+// over a main the acceptance's verify_behind_main would let through
+// (ADR-0330 §3).
+func (c *containerCloseOut) syncCheckArgv(flai string) []string {
+	argv := []string{flai, "verify", c.story, "--sync-only"}
+	if c.req.Kind == closeout.KindResolve {
+		argv = append(argv, "--as-acceptance")
+	}
+	return argv
+}
+
+// movedWhy is the round line's why after a sync check whose last line is
+// last stopped at sync: main moved during the run, and the tiers and paths
+// main sends back when the check named them (ADR-0330 §5).
+func movedWhy(story, last string) string {
+	const why = "main moved during the run"
+	inner, ok := strings.CutPrefix(last, "verify: "+story+" stopped at sync (sends back ")
+	if !ok || !strings.HasSuffix(inner, ")") {
+		return why
+	}
+	return why + " and sends back " + strings.TrimSuffix(inner, ")")
 }
 
 // run is the job's body: the verify in the container, the commit, the sync
@@ -191,9 +217,10 @@ func (c *containerCloseOut) run(ctx context.Context, out io.Writer) (int, error)
 		}
 
 		step = "the sync check"
-		fmt.Fprintf(out, "close-out: flai verify %s --sync-only\n", story)
+		check := c.syncCheckArgv(flai)
+		fmt.Fprintf(out, "close-out: %s\n", strings.Join(append([]string{"flai"}, check[1:]...), " "))
 		var said bytes.Buffer
-		code, err = p.run(ctx, c.worktree, hostEnv, io.MultiWriter(out, &said), []string{flai, "verify", story, "--sync-only"})
+		code, err = p.run(ctx, c.worktree, hostEnv, io.MultiWriter(out, &said), check)
 		if err != nil {
 			return end(code, err)
 		}
@@ -201,11 +228,12 @@ func (c *containerCloseOut) run(ctx context.Context, out io.Writer) (int, error)
 			break
 		}
 		// Main moved, such as by an acceptance, when it stopped at the sync
-		// step; at any other step, or after the last round, it stops here.
+		// step, for a resolve job only when it sends back a tier; at any
+		// other step, or after the last round, it stops here.
 		if !stoppedAtSync(said.String()) || round >= closeOutRounds {
 			return end(code, nil)
 		}
-		if code, err := sync("main moved during the run"); err != nil || code != 0 {
+		if code, err := sync(movedWhy(story, lastLine(said.String()))); err != nil || code != 0 {
 			return end(code, err)
 		}
 	}

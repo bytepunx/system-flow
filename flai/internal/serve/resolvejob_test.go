@@ -311,6 +311,30 @@ func TestARebaseAndResolveThatRebasesCleanlyAndPassesLeavesTheStoryInReview(t *t
 	}
 }
 
+// ADR-0330 §3, I-0398: a rebase and resolve job runs the worktree's close-out
+// script with CLOSE_OUT_RESOLVE=1, which has its last check pass over a main
+// the acceptance would let through; its rebase's flai stream sync runs
+// without it.
+func TestARebaseAndResolveRunsItsCloseOutWithResolve(t *testing.T) {
+	t.Parallel()
+	lab, fake, _ := newResolveLab(t)
+	lab.start()
+	if a := lab.askResolve(); !a.Started {
+		t.Fatalf("the answer: %+v", a)
+	}
+	lab.endedJob()
+	calls := fake.ran()
+	if len(calls) != 2 || strings.Join(calls[0].argv, " ") != syncArgv(lab.story) || strings.Join(calls[1].argv, " ") != closeOutArgv(lab.story) {
+		t.Fatalf("the job ran %q, want the sync, then the close-out", argvs(calls))
+	}
+	if envHas(calls[0].env, closeOutResolveEnv+"=1") {
+		t.Errorf("the rebase's flai stream sync has %s=1", closeOutResolveEnv)
+	}
+	if !envHas(calls[1].env, closeOutResolveEnv+"=1") {
+		t.Errorf("the close-out lacks %s=1: %q", closeOutResolveEnv, gitEnvSaid(calls[1].env))
+	}
+}
+
 // S-0804 criterion 3: a rebase that stops on conflicts is aborted, the
 // close-out does not run, and the story is sent back to in-progress by flai
 // with the send back's thread naming the paths, the branch, the base, and
