@@ -26,14 +26,14 @@ usage:
   source: log
   seconds: 1319
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 142
-      output: 886
-      cache_read: 10661711
-      cache_write: 221376
-      cost: 4.1983
+      input: 114
+      output: 35128
+      cache_read: 10804024
+      cache_write: 189865
+      cost: 4.0601
 ---
 # T-3466 A serve test enters the integration state in the suites project and checks the slow suites run once, the cluster steps are skipped or run, and a failing tier sends the story back
 

@@ -25,14 +25,14 @@ usage:
   source: log
   seconds: 971
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 15
-      output: 163
-      cache_read: 2274250
-      cache_write: 6743
-      cost: 0.8799
+      input: 24
+      output: 7362
+      cache_read: 2264403
+      cache_write: 39794
+      cost: 0.851
 ---
 
 # T-3660 flai check and flai edit judge an item's status and transitions against the project's workflow, not the baseline's

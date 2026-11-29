@@ -3,14 +3,17 @@ id: S-0849
 type: story
 nature: remediation
 title: flai kluster deploy --job, teardown --job, and flai checks run --job from a story's container write their request under the main checkout's .flai-cache/kluster/requests, which the container does not mount
-status: ready
+status: in-progress
 owner: alex
 created: 2026-11-21T18:57:50Z
-updated: 2026-11-29T00:30:06Z
+updated: 2026-11-29T00:30:14Z
 transitions:
   - to: ready
     at: 2026-11-28T23:00:54Z
     by: claude-concierge
+  - to: in-progress
+    at: 2026-11-29T00:30:14Z
+    by: agent-S-0849
 tags: []
 topics: [kluster, harness]
 touches: [design/adrs, design/adrs/README.md, flai/internal/kluster/request.go, flai/internal/kluster/request_test.go, flai/internal/serve/kluster_requests.go, flai/internal/serve/kluster_requests_test.go, flai/cmd/kluster.go, flai/cmd/checks.go, flai/cmd/kluster_container_test.go, design/system/kluster.md, docs/users/flai.md, docs/users/flai-reference.md, design/issues/I-0405-flai-kluster-deploy-job-teardown-job-and-flai-checks-run-job-from-a-story-s.md, design/issues/summary.md]

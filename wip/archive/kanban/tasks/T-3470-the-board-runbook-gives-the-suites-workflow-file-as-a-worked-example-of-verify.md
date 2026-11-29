@@ -26,14 +26,14 @@ usage:
   source: log
   seconds: 1303
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 45
-      output: 192
-      cache_read: 2332621
-      cache_write: 74409
-      cost: 0.9285
+      input: 25
+      output: 7769
+      cache_read: 2389554
+      cache_write: 41993
+      cost: 0.898
 ---
 # T-3470 The board runbook gives the suites workflow file as a worked example of verify, runs, and verify_at
 

@@ -26,14 +26,14 @@ usage:
   source: log
   seconds: 1974
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 171
-      output: 910
-      cache_read: 13541949
-      cache_write: 224148
-      cost: 5.3104
+      input: 145
+      output: 44434
+      cache_read: 13666082
+      cache_write: 240162
+      cost: 5.1357
 ---
 # T-3463 An integration test makes a project from the template with the suites workflow file and checks the close-out, the acceptance from integration, and the publish
 

@@ -24,16 +24,16 @@ touches: [design/system/workflow.md]
 after: [T-3463, T-3466, T-3468]
 usage:
   source: log
-  seconds: 25
+  seconds: 28
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 8
-      output: 63
-      cache_read: 1606624
-      cache_write: 6781
-      cost: 0.6224
+      input: 17
+      output: 5208
+      cache_read: 1601672
+      cache_write: 28147
+      cost: 0.6019
 ---
 # T-3472 Record each step that did not follow the suites workflow file as an issue or a story under E-0034, and say in workflow.md that ADR-0312's outcome holds
 

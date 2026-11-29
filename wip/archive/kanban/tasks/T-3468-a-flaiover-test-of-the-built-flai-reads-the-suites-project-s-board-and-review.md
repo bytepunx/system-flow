@@ -26,14 +26,14 @@ usage:
   source: log
   seconds: 1312
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 90
-      output: 475
-      cache_read: 5242066
-      cache_write: 127677
-      cost: 2.0715
+      input: 56
+      output: 17332
+      cache_read: 5330750
+      cache_write: 93680
+      cost: 2.0033
 ---
 # T-3468 A flaiover test of the built flai reads the suites project's board and review, with the integration column and the suites each step needs and ran
 

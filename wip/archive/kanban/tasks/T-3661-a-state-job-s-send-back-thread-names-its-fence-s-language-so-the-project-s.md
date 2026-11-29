@@ -25,14 +25,14 @@ usage:
   source: log
   seconds: 324
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
       input: 1
-      output: 1
-      cache_read: 90667
-      cache_write: 206
-      cost: 0.0351
+      output: 293
+      cache_read: 90212
+      cache_write: 1585
+      cost: 0.0339
 ---
 # T-3661 A state job's send-back thread names its fence's language, so the project's markdown lint writes it and flai serve starts the story's agent on it
 
