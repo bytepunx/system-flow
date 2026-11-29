@@ -6,6 +6,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/bytepunx/system-flow/flai/internal/workitem"
 )
 
 // baseIssue is an open issue with one instance, at t0, costing 10m, as New
@@ -172,6 +174,119 @@ func TestMergeJoinsInstancesOfOneSecondUnderOneHeading(t *testing.T) {
 	got := merged(t, base, bumped(t, base, "S-0002", "", "Ours.", at), bumped(t, base, "S-0002", "", "Theirs.", at))
 	if want := "### 2026-09-16T11:00:00Z\nStory: S-0002.\nOurs.\n\nTheirs.\n\n## Remediation"; !strings.Contains(got, want) {
 		t.Errorf("want %q in:\n%s", want, got)
+	}
+}
+
+// bumpedTo is text bumped by S-0001 at cost, an hour apart from from, until
+// its count is count.
+func bumpedTo(t *testing.T, text string, count int, cost string, from time.Time) string {
+	t.Helper()
+	for at := from; version(t, text).Count < count; at = at.Add(time.Hour) {
+		text = bumped(t, text, "S-0001", cost, "Again.", at)
+	}
+	return text
+}
+
+// backdated is text bumped by story at cost with an occurrence at occurred,
+// recorded at recorded: first_reported moves to occurred when it is earlier,
+// last_reported stays the later of the two, and updated is recorded.
+func backdated(t *testing.T, text, story, cost, note string, occurred, recorded time.Time) string {
+	t.Helper()
+	is := version(t, text)
+	first, last := is.FirstReported, is.LastReported
+	if err := Bump(is, story, cost, note, occurred); err != nil {
+		t.Fatal(err)
+	}
+	ts := occurred.UTC().Format(workitem.TimeFormat)
+	is.FirstReported, is.LastReported = earlier(first, ts), later(last, ts)
+	is.Updated = recorded.UTC().Format(workitem.TimeFormat)
+	return is.Marshal()
+}
+
+// replayed is the issue a rebase leaves when it replays the branch's commits,
+// each a version of the issue file, onto main's version: each commit is
+// merged with the rebased version so far as ours and the commit before it,
+// base first, as their base.
+func replayed(t *testing.T, base, main string, commits ...string) string {
+	t.Helper()
+	out, parent := main, base
+	for _, c := range commits {
+		out, parent = merged(t, parent, out, c), c
+	}
+	return out
+}
+
+// I-0428: three issue files two stories bumped, each as another project's
+// rebase met it. Main and the branch each add instances since their base, so
+// the merge counts the base's, main's, and the branch's, and its cost is
+// their total over that count; first_reported is the earlier of the two
+// sides', last_reported the later.
+func TestMergeCountsTheInstancesBothSidesAdded(t *testing.T) {
+	at := func(h int) time.Time { return t0.Add(time.Duration(h) * time.Hour) }
+	stamp := func(h int) string { return at(h).Format(workitem.TimeFormat) }
+	// count 7 at 10m, then main's bump at 18m and the branch's at 2m and 90m:
+	// (70m+18m+2m+90m)/10
+	seven := bumpedTo(t, baseIssue(t), 7, "10m", at(1))
+	sevenMain := bumped(t, seven, "S-0002", "18m", "Main's.", at(20))
+	sevenFirst := bumped(t, seven, "S-0003", "2m", "The branch's first.", at(21))
+	sevenSecond := bumped(t, sevenFirst, "S-0003", "90m", "The branch's second.", at(22))
+	// count 9 at 10m, then main's bump at 40m and the branch's at 90m:
+	// (90m+40m+90m)/11
+	nine := bumpedTo(t, baseIssue(t), 9, "10m", at(1))
+	// count 14 at 10m, then main's bump at 25m and the branch's at 70m:
+	// (140m+25m+70m)/16, 14m41s, to the minute
+	fourteen := bumpedTo(t, baseIssue(t), 14, "10m", at(1))
+	fourteenMain := bumped(t, fourteen, "S-0002", "25m", "Main's.", at(20))
+	earlierOnTheBranch := backdated(t, fourteen, "S-0003", "70m", "The branch's, found earlier.", at(-24), at(21))
+	for name, c := range map[string]struct {
+		skip              string
+		base, main        string
+		commits           []string
+		count             int
+		cost, first, last string
+	}{
+		// instance 1, the branch's two bumps in one commit
+		"count 7, main's bump and the branch's two in one commit": {
+			base: seven, main: sevenMain, commits: []string{sevenSecond},
+			count: 10, cost: "18m", first: stamp(0), last: stamp(22),
+		},
+		// instance 1, the branch's two bumps in a commit each
+		"count 7, main's bump and the branch's two in two commits": {
+			base: seven, main: sevenMain, commits: []string{sevenFirst, sevenSecond},
+			count: 10, cost: "18m", first: stamp(0), last: stamp(22),
+		},
+		// instance 2
+		"count 9, a bump on each side to 10": {
+			base: nine, main: bumped(t, nine, "S-0002", "40m", "Main's.", at(20)), commits: []string{bumped(t, nine, "S-0003", "90m", "The branch's.", at(21))},
+			count: 11, cost: "20m", first: stamp(0), last: stamp(21),
+		},
+		// instance 3, as far as the branch alone moves first_reported
+		"count 14, main's bump and the branch's earlier occurrence": {
+			base: fourteen, main: fourteenMain, commits: []string{earlierOnTheBranch},
+			count: 16, cost: "15m", first: stamp(-24), last: stamp(20),
+		},
+		// instance 3: main moved first_reported as well
+		"count 14, both sides move first_reported earlier": {
+			skip: "I-0428: the merge refuses first_reported both sides changed; T-3670 takes the earlier",
+			base: fourteen, main: backdated(t, fourteen, "S-0002", "25m", "Main's, found earlier.", at(-12), at(20)), commits: []string{earlierOnTheBranch},
+			count: 16, cost: "15m", first: stamp(-24), last: stamp(13),
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			if c.skip != "" {
+				t.Skip(c.skip)
+			}
+			is, err := Parse(replayed(t, c.base, c.main, c.commits...))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if is.Count != c.count || is.Cost != c.cost || is.FirstReported != c.first || is.LastReported != c.last {
+				t.Errorf("count %d cost %s first_reported %s last_reported %s, want %d %s %s %s", is.Count, is.Cost, is.FirstReported, is.LastReported, c.count, c.cost, c.first, c.last)
+			}
+			if n := strings.Count(is.Body, "\n### "); n != c.count {
+				t.Errorf("%d instances, want %d:\n%s", n, c.count, is.Body)
+			}
+		})
 	}
 }
 

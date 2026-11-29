@@ -126,6 +126,7 @@ func TestAsTester(t *testing.T) {
 		testSyncPutsTheBranchsChangelogLinesBackUnderUnreleased,
 		testAcceptMergesAnIssueBothSidesBumped,
 		testSyncMergesABumpIntoTheIssueMainClosed,
+		testSyncRecordsNoUndoneIssueTheAgentMergedByHand,
 		testSyncWarnsOnAPathTheRebasedBranchUndoesOfMain,
 		testSyncFixesTheLintOfTheFilesTheBranchChanges,
 		testAcceptFixesTheLintOfTheFilesTheBranchChanges,
@@ -1961,6 +1962,89 @@ func testSyncMergesABumpIntoTheIssueMainClosed(t *testing.T) {
 	if strings.Contains(summary, "[I-0001]") || strings.Contains(summary, strings.Repeat("<", 7)) || strings.Contains(summary, strings.Repeat(">", 7)) {
 		t.Errorf("the summary is not written from the closed issue:\n%s", summary)
 	}
+}
+
+// describeIn rewrites the Description line of the shared friction issue in
+// the worktree wt as words and amends its last commit with it, so that the
+// commit both bumps the issue and describes it its own way.
+func describeIn(t *testing.T, wt, words string) {
+	t.Helper()
+	p := filepath.Join(wt, sharedFriction)
+	text, err := os.ReadFile(p)
+	if err != nil {
+		t.Fatal(err)
+	}
+	described := strings.Replace(string(text), "## Description\nShared friction\n", "## Description\n"+words+"\n", 1)
+	if described == string(text) {
+		t.Fatalf("no Description line to rewrite in %s:\n%s", p, text)
+	}
+	if err := os.WriteFile(p, []byte(described), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	gitIn(t, wt, "add", "-A")
+	gitIn(t, wt, "commit", "-q", "--amend", "--no-edit")
+}
+
+// I-0428, as another project met it: S-0001, now on main, and S-0002's
+// branch each bump one issue and describe it each its own way, so the issue
+// merge refuses the file and the sync stops on it for the agent. The agent
+// resolves it as the merge would have: both sides' instances, the count
+// main's plus the branch's bump, the later last_reported and updated, and
+// main's Description line; then stages it and syncs again. The rebase
+// continues, and the sync records no path the branch undoes of main: the
+// count line main wrote is counted on from, not undone.
+func testSyncRecordsNoUndoneIssueTheAgentMergedByHand(t *testing.T) {
+	t.Skip("I-0428: the undone check takes main's replaced count line in an issue file merged by hand for an undone change; T-3671 removes this skip")
+	root, b := bumpStories(t)
+	describeIn(t, filepath.Join(root, ".flai-cache", "worktrees", "S-0001"), "Main's words.")
+	describeIn(t, b, "The branch's words.")
+	gitIn(t, root, "merge", "-q", "--no-edit", "story/S-0001")
+	at := issueClock.Add(4 * time.Hour)
+
+	out, errOut, code := runInAt(t, b, at, "stream", "sync", "S-0002")
+	if code == 0 || !strings.Contains(out, "\n  "+sharedFriction+"\n") || !storygit.RebaseInProgress(execx.System{}, b) {
+		t.Fatalf("the first sync did not stop on the issue file: %d %s %s", code, out, errOut)
+	}
+	// the hand resolution: main's issue with the branch's bump added to it
+	p := filepath.Join(b, sharedFriction)
+	if err := os.WriteFile(p, []byte(gitIn(t, b, "show", "main:"+sharedFriction)+"\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	is, err := issues.Read(p)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := issues.Bump(is, "S-0002", "", "Again in S-0002.", issueClock.Add(2*time.Hour)); err != nil {
+		t.Fatal(err)
+	}
+	if _, errOut, code := runInAt(t, b, at, "issue", "summary"); code != 0 {
+		t.Fatal(errOut)
+	}
+	gitIn(t, b, "add", "design/issues")
+
+	js, errOut, code := runInAt(t, b, at, "--json", "stream", "sync", "S-0002")
+	if code != 0 {
+		t.Fatalf("the sync of the resolved stop: %d %s %s", code, js, errOut)
+	}
+	var res struct {
+		OK         bool              `json:"ok"`
+		Resumed    bool              `json:"resumed"`
+		UndoesMain []storygit.Undone `json:"undoes_main"`
+	}
+	if err := json.Unmarshal([]byte(js), &res); err != nil {
+		t.Fatalf("%v: %s", err, js)
+	}
+	if !res.OK || !res.Resumed || len(res.UndoesMain) != 0 {
+		t.Errorf("the sync records what the branch undoes of main: %+v\n%s", res, js)
+	}
+	if rec, err := os.ReadFile(storygit.UndoneRecordPath(filepath.Join(root, ".flai-cache"), "S-0002")); err == nil && strings.Contains(string(rec), sharedFriction) {
+		t.Errorf("S-0002's record of undone paths holds the issue file:\n%s", rec)
+	}
+	got := issuesIn(t, b)["I-0001-shared-friction.md"]
+	if got == nil || got.Count != 3 || !strings.Contains(got.Body, "## Description\nMain's words.\n") {
+		t.Fatalf("the issue resolved by hand: %+v", got)
+	}
+	hasInstances(t, got, 0, 1, 2)
 }
 
 // The files a rebase merges are the I-nnnn files directly in the issues
