@@ -203,6 +203,120 @@ func TestPendingAndTake(t *testing.T) {
 	}
 }
 
+// ADR-0335 §3: again on a request, which WriteNew writes and Take reads, and
+// on a job's state, round-trips through JSON; a request or a state written
+// without it, as an older flai writes them, reads again false, and one with
+// it false writes no again.
+func TestAgainRoundTripsOnARequestAndAJobsState(t *testing.T) {
+	t.Parallel()
+	root := t.TempDir()
+	at := time.Date(2026, 11, 29, 7, 0, 0, 0, time.UTC)
+	r := HostRequests(root)
+	if err := r.WriteNew(Request{Story: "s-0862", Kind: KindDeploy, By: "agent-S-0862", At: at, Again: true}); err != nil {
+		t.Fatal(err)
+	}
+	data, err := os.ReadFile(r.File("S-0862", KindDeploy, RequestSuffix))
+	if err != nil || !strings.Contains(string(data), `"again": true`) {
+		t.Fatalf("the request written does not say again:\n%s %v", data, err)
+	}
+	if req, ok, err := r.Take("S-0862", KindDeploy); err != nil || !ok || !req.Again || req.Story != "S-0862" || req.By != "agent-S-0862" || !req.At.Equal(at) {
+		t.Errorf("the request asked again taken: %+v %v %v", req, ok, err)
+	}
+	older := `{"story":"S-0863","kind":"checks","by":"agent-S-0863","at":"` + at.Format(time.RFC3339) + `"}`
+	if err := os.WriteFile(r.File("S-0863", KindChecks, RequestSuffix), []byte(older), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if req, ok, err := r.Take("S-0863", KindChecks); err != nil || !ok || req.Again {
+		t.Errorf("a request without again: %+v %v %v", req, ok, err)
+	}
+
+	j := AskedJob{ID: JobID("S-0862", KindDeploy, at), Kind: KindDeploy, Story: "S-0862", By: "agent-S-0862", QueuedAt: at, Again: true}
+	if err := WriteAskedJob(root, j); err != nil {
+		t.Fatal(err)
+	}
+	if got, ok, err := ReadAskedJob(root, "S-0862"); err != nil || !ok || !got.Again {
+		t.Errorf("a job asked again: %+v %v %v", got, ok, err)
+	}
+	j.Again = false
+	if err := WriteAskedJob(root, j); err != nil {
+		t.Fatal(err)
+	}
+	if data, err := os.ReadFile(JobFile(root, "S-0862")); err != nil || strings.Contains(string(data), "again") {
+		t.Errorf("a job not asked again writes again:\n%s %v", data, err)
+	}
+	older = `{"id":"S-0863-checks-20261129T070000Z","kind":"checks","story":"S-0863","by":"agent-S-0863","queued_at":"` + at.Format(time.RFC3339) + `"}`
+	if err := os.WriteFile(JobFile(root, "S-0863"), []byte(older), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if got, ok, err := ReadAskedJob(root, "S-0863"); err != nil || !ok || got.Again {
+		t.Errorf("a job's state without again: %+v %v %v", got, ok, err)
+	}
+}
+
+// ADR-0335 §3: WriteNew never writes over a request that waits, saying so
+// with fs.ErrExist, leaves no file of its own behind, and refuses a request
+// it cannot name.
+func TestWriteNewNeverWritesOverARequest(t *testing.T) {
+	t.Parallel()
+	r := AgentRequests(t.TempDir(), "S-0862")
+	agent := Request{Story: "S-0862", Kind: KindDeploy, By: "agent-S-0862", At: time.Now().UTC()}
+	if err := r.WriteNew(agent); err != nil {
+		t.Fatal(err)
+	}
+	if info, err := os.Stat(r.File("S-0862", KindDeploy, RequestSuffix)); err != nil || info.Mode().Perm() != 0o600 {
+		t.Errorf("a request in an agent folder is not private: %v %v", info, err)
+	}
+	err := r.WriteNew(Request{Story: "S-0862", Kind: KindDeploy, By: "agent-S-0862", Again: true})
+	if !errors.Is(err, fs.ErrExist) {
+		t.Fatalf("a second request over the first: %v, want fs.ErrExist", err)
+	}
+	if req, _, _ := r.Take("S-0862", KindDeploy); req.Again {
+		t.Errorf("the request waiting was written over: %+v", req)
+	}
+	entries, _ := os.ReadDir(r.Dir)
+	for _, e := range entries {
+		if strings.HasPrefix(e.Name(), ".") {
+			t.Errorf("WriteNew left %s behind", e.Name())
+		}
+	}
+	if err := r.WriteNew(Request{Story: "nope", Kind: KindDeploy}); err == nil {
+		t.Errorf("a request for no story was written")
+	}
+}
+
+// ADR-0335 §3: Waits sees a story's request or held request of any kind,
+// never another story's, its taken request, or its answer.
+func TestWaitsSeesARequestOrAHeldRequestOfTheStory(t *testing.T) {
+	t.Parallel()
+	r := HostRequests(t.TempDir())
+	if r.Waits("S-0862") {
+		t.Fatal("no folder, nothing waits")
+	}
+	if err := os.MkdirAll(r.Dir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	for _, f := range []string{r.File("S-0862", KindDeploy, TakenSuffix), r.File("S-0862", KindDeploy, AnswerSuffix), r.File("S-0863", KindDeploy, RequestSuffix), r.JobFile("S-0862")} {
+		if err := os.WriteFile(f, []byte("{}"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if r.Waits("S-0862") {
+		t.Fatal("a taken request, an answer, a job's state, or another story's request waits for S-0862")
+	}
+	for _, suffix := range []string{RequestSuffix, HeldSuffix} {
+		f := r.File("S-0862", KindTeardown, suffix)
+		if err := os.WriteFile(f, []byte("{}"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		if !r.Waits("s-0862") {
+			t.Errorf("%s does not wait", filepath.Base(f))
+		}
+		if err := os.Remove(f); err != nil {
+			t.Fatal(err)
+		}
+	}
+}
+
 // A job's state reads back as written, waiting, running, then ended; a story
 // with none reads false, and one whose state is not JSON is an error saying
 // what to do.

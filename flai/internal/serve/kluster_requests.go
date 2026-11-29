@@ -3,7 +3,9 @@ package serve
 import (
 	"cmp"
 	"context"
+	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"strings"
@@ -35,7 +37,7 @@ import (
 // agent folder while there is one, and its end appends a kluster event to the
 // project's event log, which the agent waits for. A job left waiting or
 // running by an earlier flai serve ends interrupted, with its event, when the
-// pass starts again.
+// pass starts again, and flai serve asks for it again once (ADR-0335 §3).
 
 // klusterRequestEvery is how often the pass looks for a story's request.
 const klusterRequestEvery = time.Second
@@ -114,6 +116,9 @@ func (p *klusterPass) takeRequest(repo *workitem.Repo, in kluster.AgentRequestFo
 		a = p.refuse(file, fmt.Sprintf("the request at %s asks for %s's %s, but the folder %s is %s's, and a story's agent asks for its own story's kluster jobs alone, so nothing is queued: ask for %s's from %s's own session", in.Requests.File(file.Story, file.Kind, kluster.TakenSuffix), file.Story, file.Kind, in.Requests.Dir, in.Story, file.Story, file.Story))
 	default:
 		a, queued = p.answerRequest(repo, in.Requests, file, req)
+		if req.Again && a.Refused() {
+			p.refusedAgain(repo, req, a.Reason)
+		}
 	}
 	if err := in.Requests.WriteAnswer(a); err != nil {
 		p.o.Logger.Warn("kluster answer not written", "component", "serve", "root", p.e.Root, "dir", in.Requests.Dir, "story", file.Story, "kind", file.Kind, "err", err.Error())
@@ -227,10 +232,12 @@ func (p *klusterPass) answerRequest(repo *workitem.Repo, in kluster.Requests, fi
 	}
 	j := klusterJob{kind: kind, story: story, head: head, by: req.By}
 	j, ahead = p.queueAsked(j)
-	if err := p.writeAskedState(askedState(j)); err != nil {
+	s := askedState(j)
+	s.Again = req.Again
+	if err := p.writeAskedState(s); err != nil {
 		p.o.Logger.Warn("kluster job's state not written", "component", "serve", "root", p.e.Root, "story", story, "job_id", j.id, "err", err.Error())
 	}
-	p.o.Logger.Info("kluster job queued for a story's agent", "component", "serve", "root", p.e.Root, "story", story, "kind", kind, "job_id", j.id, "by", j.by, "commit", head, "ahead", ahead)
+	p.o.Logger.Info("kluster job queued for a story's agent", "component", "serve", "root", p.e.Root, "story", story, "kind", kind, "job_id", j.id, "by", j.by, "commit", head, "ahead", ahead, "again", req.Again)
 	return kluster.Answer{Job: j.id, Kind: kind, Story: story, Ahead: ahead, Started: true, Log: p.logOf(kind, root, ns)}, true
 }
 
@@ -443,12 +450,23 @@ func (p *klusterPass) writeAskedState(s kluster.AskedJob) error {
 	return err
 }
 
+// keptState is the state of j, a job a story's agent asked for, as the main
+// checkout's folder keeps it, so that what its queuing wrote, such as again,
+// stays; askedState when that folder keeps another job's or none.
+func (p *klusterPass) keptState(j klusterJob) kluster.AskedJob {
+	s, ok, err := kluster.ReadAskedJob(p.klusterRequestRoot(), j.story)
+	if err != nil || !ok || s.ID != j.id {
+		return askedState(j)
+	}
+	return s
+}
+
 // startAsked writes that j, when a story's agent asked for it, has started.
 func (p *klusterPass) startAsked(j klusterJob) {
 	if !j.asked() {
 		return
 	}
-	s := askedState(j)
+	s := p.keptState(j)
 	s.StartedAt = p.o.Now().UTC()
 	if err := p.writeAskedState(s); err != nil {
 		p.o.Logger.Warn("kluster job's start not written", "component", "serve", "root", p.e.Root, "story", j.story, "job_id", j.id, "err", err.Error())
@@ -466,11 +484,7 @@ func (p *klusterPass) endAsked(repo *workitem.Repo, j klusterJob, end klusterEnd
 	if end.outcome == "" {
 		return
 	}
-	root := p.klusterRequestRoot()
-	s, ok, err := kluster.ReadAskedJob(root, j.story)
-	if err != nil || !ok || s.ID != j.id {
-		s = askedState(j)
-	}
+	s := p.keptState(j)
 	s.EndedAt, s.Commit, s.Outcome = p.o.Now().UTC(), cmp.Or(end.commit, j.head), end.outcome
 	s.FailedStep, s.Error, s.Steps, s.Log, s.ExitCode, s.Checks = end.fail.step, end.fail.err, end.steps, end.log, nil, end.checks
 	if end.fail.step != "" {
@@ -491,7 +505,8 @@ func (p *klusterPass) endAsked(repo *workitem.Repo, j klusterJob, end klusterEnd
 }
 
 // sweepAsked ends interrupted each asked-for job an earlier flai serve left
-// waiting or running, with its event, and reports whether it is done: false
+// waiting or running, with its event, asking for it again where it may
+// (askAgain), for this look to take, and reports whether it is done: false
 // when there were some and the project could not be opened, to try again at
 // the next look.
 func (p *klusterPass) sweepAsked() bool {
@@ -519,16 +534,79 @@ func (p *klusterPass) sweepAsked() bool {
 	}
 	now := p.o.Now().UTC()
 	for _, s := range left {
+		again := p.askAgain(repo, s, now)
 		s.EndedAt, s.Outcome = now, kluster.OutcomeInterrupted
 		s.Error = "flai serve stopped while the job waited or ran; ask for it again"
+		detail := fmt.Sprintf("%s of %s job %s: %s, flai serve stopped while it waited or ran, asked by %s", s.Kind, s.Story, s.ID, kluster.OutcomeInterrupted, s.By)
+		if again {
+			s.Error = "flai serve stopped while the job waited or ran, and asked for it again after its restart: a kluster event tells the new job's end"
+			detail += "; flai serve asked for it again"
+		}
 		if err := p.writeAskedState(s); err != nil {
 			p.o.Logger.Warn("kluster job's end not written", "component", "serve", "root", p.e.Root, "story", s.Story, "job_id", s.ID, "err", err.Error())
 		}
-		p.journalBy(s.By, "failed", fmt.Sprintf("%s of %s job %s: %s, flai serve stopped while it waited or ran, asked by %s", s.Kind, s.Story, s.ID, kluster.OutcomeInterrupted, s.By))
-		p.o.Logger.Warn("kluster job interrupted", "component", "serve", "root", p.e.Root, "story", s.Story, "job_id", s.ID, "kind", s.Kind, "by", s.By)
+		p.journalBy(s.By, "failed", detail)
+		p.o.Logger.Warn("kluster job interrupted", "component", "serve", "root", p.e.Root, "story", s.Story, "job_id", s.ID, "kind", s.Kind, "by", s.By, "again", again)
 		p.announceKluster(repo, s)
 	}
 	return true
+}
+
+// askAgain writes, at now, the request in the main checkout's folder that
+// asks again for s, an asked job flai serve's restart interrupted, of its
+// story, kind, and asker, marked again, and reports whether it did
+// (ADR-0335 §3). It writes none for a job that was itself asked again; while
+// a request or a held request of the story waits, in the main checkout's
+// folder or the story's agent folder, which wins; or for a story archived or
+// in a state not of the active kind, where no asked job runs.
+func (p *klusterPass) askAgain(repo *workitem.Repo, s kluster.AskedJob, now time.Time) bool {
+	notAgain := func(why string) bool {
+		p.o.Logger.Info("kluster job not asked again", "component", "serve", "root", p.e.Root, "story", s.Story, "job_id", s.ID, "kind", s.Kind, "reason", why)
+		return false
+	}
+	root := p.klusterRequestRoot()
+	switch {
+	case s.Again:
+		return notAgain("it was asked again itself")
+	case s.By == "":
+		return notAgain("it names no agent that asked")
+	case kluster.HostRequests(root).Waits(s.Story) || kluster.AgentRequests(root, s.Story).Waits(s.Story):
+		return notAgain("a request of the story waits")
+	}
+	it, err := repo.Get(s.Story)
+	switch {
+	case err != nil:
+		return notAgain(fmt.Sprintf("the story could not be read: %v", err))
+	case it.Archived || repo.Flow().Kind(it.Status) != workflow.KindActive:
+		return notAgain(fmt.Sprintf("the story is %s", it.Status))
+	}
+	req := kluster.Request{Story: s.Story, Kind: s.Kind, By: s.By, At: now, Again: true}
+	if err := kluster.HostRequests(root).WriteNew(req); err != nil {
+		if errors.Is(err, fs.ErrExist) {
+			return notAgain("a request of the story waits")
+		}
+		p.o.Logger.Warn("kluster job not asked again", "component", "serve", "root", p.e.Root, "story", s.Story, "job_id", s.ID, "kind", s.Kind, "err", err.Error())
+		return false
+	}
+	p.o.Logger.Info("kluster job asked again", "component", "serve", "root", p.e.Root, "story", s.Story, "job_id", s.ID, "kind", s.Kind, "by", s.By)
+	return true
+}
+
+// refusedAgain ends req, a request flai serve wrote itself to ask again for
+// an interrupted job, which the pass refused for why: since no asker reads
+// its answer, it keeps the refusal as the story's job state, ended refused
+// with why as its error, and appends its kluster event (ADR-0335 §3).
+func (p *klusterPass) refusedAgain(repo *workitem.Repo, req kluster.Request, why string) {
+	now := p.o.Now().UTC()
+	ns, _ := kluster.StoryNamespace(req.Story)
+	s := kluster.AskedJob{ID: kluster.JobID(req.Story, req.Kind, now), Kind: req.Kind, Story: req.Story, By: req.By, Namespace: ns,
+		QueuedAt: now, EndedAt: now, Outcome: kluster.OutcomeRefused, Error: why, Again: true}
+	if err := p.writeAskedState(s); err != nil {
+		p.o.Logger.Warn("kluster job's end not written", "component", "serve", "root", p.e.Root, "story", s.Story, "job_id", s.ID, "err", err.Error())
+	}
+	p.journalBy(s.By, "failed", fmt.Sprintf("%s of %s job %s: %s, flai serve asked for it again after its restart and ran nothing: %s, asked by %s", s.Kind, s.Story, s.ID, kluster.OutcomeRefused, why, s.By))
+	p.o.Logger.Info("kluster job asked again refused", "component", "serve", "root", p.e.Root, "story", s.Story, "job_id", s.ID, "kind", s.Kind, "by", s.By, "reason", why)
+	p.announceKluster(repo, s)
 }
 
 // announceKluster appends the kluster event of s, a job that ended, to the

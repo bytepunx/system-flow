@@ -539,19 +539,35 @@ func TestAStoryEnteringReviewWhoseChecksNeverRanGetsTheChecksAlone(t *testing.T)
 	}
 }
 
-// ADR-0292 §5: a job an earlier flai serve left waiting or running ends
-// interrupted when the pass starts again, with its event.
-func TestAnAskedJobLeftByAnEarlierServeEndsInterrupted(t *testing.T) {
-	for _, started := range []bool{false, true} {
-		name := "waiting"
-		if started {
-			name = "running"
-		}
-		t.Run(name, func(t *testing.T) {
+// ADR-0292 §5, ADR-0335 §3: a job an earlier flai serve left waiting or
+// running, of any kind its agent asks for, ends interrupted when the pass
+// starts again, with its event and a journal entry saying flai serve asked
+// for it again; the request asked again, marked again, is taken in the same
+// look and queues the same kind for the same asker, whose state carries again
+// from its queuing to its end, and whose own event follows.
+func TestAnAskedJobLeftByAnEarlierServeEndsInterruptedAndIsAskedAgainOnce(t *testing.T) {
+	for _, c := range []struct {
+		name, kind string
+		started    bool
+	}{
+		{"deploy waiting", kluster.KindDeploy, false},
+		{"deploy running", kluster.KindDeploy, true},
+		{"teardown waiting", kluster.KindTeardown, false},
+	} {
+		t.Run(c.name, func(t *testing.T) {
 			lab := newKlusterLab(t, klusterBlock)
-			story := lab.inProgress("Interrupted", klHeadA)
-			a := lab.ask(story, kluster.KindDeploy, klAgent)
-			if started {
+			var story string
+			if c.kind == kluster.KindTeardown {
+				story = lab.deployed("Interrupted")
+			} else {
+				story = lab.inProgress("Interrupted", klHeadA)
+			}
+			before := len(lab.klusterEvents())
+			a := lab.ask(story, c.kind, klAgent)
+			if !a.Started {
+				t.Fatalf("answer = %+v, want a job started", a)
+			}
+			if c.started {
 				j := lab.asked(story)
 				j.StartedAt = lab.opts.Now().UTC()
 				if err := kluster.WriteAskedJob(lab.root, j); err != nil {
@@ -560,19 +576,188 @@ func TestAnAskedJobLeftByAnEarlierServeEndsInterrupted(t *testing.T) {
 			}
 			lab.restart()
 			lab.pass.takeRequests(context.Background())
-			j := lab.asked(story)
-			if !j.Ended() || j.Outcome != kluster.OutcomeInterrupted || j.ID != a.Job {
-				t.Fatalf("the job's state after a restart = %+v, want it ended interrupted", j)
-			}
-			evs := lab.klusterEvents()
+			evs := lab.klusterEvents()[before:]
 			if len(evs) != 1 || evs[0].Fields[inbox.FieldOutcome] != kluster.OutcomeInterrupted || evs[0].Fields[inbox.FieldJob] != a.Job {
 				t.Fatalf("kluster events = %+v, want one telling the job was interrupted", evs)
 			}
+			if !againJournaled(lab, a.Job, "flai serve asked for it again") {
+				t.Errorf("no journal entry for %s says flai serve asked for it again: %+v", a.Job, lab.entries())
+			}
+			again := lab.asked(story)
+			if again.ID == a.Job || !again.Again || !again.Waiting() || again.Kind != c.kind || again.By != klAgent {
+				t.Fatalf("the job's state after a restart = %+v, want a new %s job asked again for %s, waiting", again, c.kind, klAgent)
+			}
+			if exists(kluster.RequestFile(lab.root, story, c.kind, kluster.RequestSuffix)) {
+				t.Errorf("the request asked again was not taken")
+			}
+			if n := lab.queued(); n != 1 {
+				t.Fatalf("queue holds %d jobs, want the one asked again", n)
+			}
 			lab.pass.takeRequests(context.Background())
-			if evs := lab.klusterEvents(); len(evs) != 1 {
-				t.Fatalf("a second look told the interruption again: %+v", evs)
+			if evs := lab.klusterEvents()[before:]; len(evs) != 1 || lab.queued() != 1 {
+				t.Fatalf("a second look told the interruption again or asked again twice: events %+v, %d queued", evs, lab.queued())
+			}
+
+			lab.drain()
+			j := lab.asked(story)
+			if j.ID != again.ID || !j.Ended() || j.StartedAt.IsZero() || j.Outcome != kluster.OutcomePassed || !j.Again {
+				t.Fatalf("the job asked again at its end = %+v, want job %s passed, still marked again", j, again.ID)
+			}
+			evs = lab.klusterEvents()[before:]
+			if len(evs) != 2 || evs[1].Fields[inbox.FieldJob] != again.ID || evs[1].Fields[inbox.FieldOutcome] != kluster.OutcomePassed {
+				t.Fatalf("kluster events = %+v, want the interruption followed by the new job's pass", evs)
 			}
 		})
+	}
+}
+
+// againJournaled reports whether a journal entry of lab's names job and says
+// want.
+func againJournaled(lab *klusterLab, job, want string) bool {
+	for _, e := range lab.entries() {
+		if strings.Contains(e.Detail, job) && strings.Contains(e.Detail, want) {
+			return true
+		}
+	}
+	return false
+}
+
+// againInterrupted asks for story's deploy as klAgent, restarts the pass, and
+// takes the requests, the first look of the new serve, answering the job
+// interrupted.
+func againInterrupted(lab *klusterLab, story string) kluster.Answer {
+	lab.t.Helper()
+	a := lab.ask(story, kluster.KindDeploy, klAgent)
+	if !a.Started {
+		lab.t.Fatalf("answer = %+v, want a job started", a)
+	}
+	lab.restart()
+	lab.pass.takeRequests(context.Background())
+	return a
+}
+
+// againNotAsked fails the test unless story's job state is job, ended
+// interrupted and saying to ask for it again, no request of story waits in
+// the main checkout's folder, nothing is queued, and its journal entry does
+// not say flai serve asked for it again.
+func againNotAsked(lab *klusterLab, story, job string) {
+	lab.t.Helper()
+	j := lab.asked(story)
+	if j.ID != job || j.Outcome != kluster.OutcomeInterrupted || !strings.Contains(j.Error, "ask for it again") {
+		lab.t.Errorf("the job's state = %+v, want job %s ended interrupted, saying to ask for it again", j, job)
+	}
+	if exists(kluster.RequestFile(lab.root, story, kluster.KindDeploy, kluster.RequestSuffix)) {
+		lab.t.Errorf("flai serve asked for %s's job again", story)
+	}
+	if n := lab.queued(); n != 0 {
+		lab.t.Errorf("queue holds %d jobs, want none asked again", n)
+	}
+	if againJournaled(lab, job, "flai serve asked for it again") {
+		lab.t.Errorf("the journal says flai serve asked for %s again: %+v", job, lab.entries())
+	}
+}
+
+// ADR-0335 §3: a job that was itself asked again, cut by a restart once more,
+// ends interrupted and is not asked again: at most once.
+func TestAJobAskedAgainAndInterruptedAgainIsNotAskedAgain(t *testing.T) {
+	lab := newKlusterLab(t, klusterBlock)
+	story := lab.inProgress("Twice", klHeadA)
+	againInterrupted(lab, story)
+	again := lab.asked(story)
+	if !again.Again || !again.Waiting() {
+		t.Fatalf("the job's state after the first restart = %+v, want one asked again, waiting", again)
+	}
+	lab.restart()
+	lab.pass.takeRequests(context.Background())
+	againNotAsked(lab, story, again.ID)
+	if j := lab.asked(story); !j.Again {
+		t.Errorf("the job asked again lost its mark at its interrupted end: %+v", j)
+	}
+	evs := lab.klusterEvents()
+	if len(evs) != 2 || evs[1].Fields[inbox.FieldJob] != again.ID || evs[1].Fields[inbox.FieldOutcome] != kluster.OutcomeInterrupted {
+		t.Fatalf("kluster events = %+v, want both jobs told interrupted", evs)
+	}
+}
+
+// ADR-0335 §3: no job is asked again while a request or a held request of
+// its story waits, which wins.
+func TestAnInterruptedJobIsNotAskedAgainWhileARequestOfItsStoryWaits(t *testing.T) {
+	for _, c := range []struct{ name, suffix, kind string }{
+		{"a request", kluster.RequestSuffix, kluster.KindDeploy},
+		{"a request of another kind", kluster.RequestSuffix, kluster.KindTeardown},
+		{"a held request", kluster.HeldSuffix, kluster.KindDeploy},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			lab := newKlusterLab(t, klusterBlock)
+			story := lab.inProgress("Waiting", klHeadA)
+			a := lab.ask(story, kluster.KindDeploy, klAgent)
+			lab.restart()
+			data, err := json.Marshal(kluster.Request{Story: story, Kind: c.kind, By: klAgent, At: lab.opts.Now()})
+			if err != nil {
+				t.Fatal(err)
+			}
+			waiting := kluster.RequestFile(lab.root, story, c.kind, c.suffix)
+			if err := os.WriteFile(waiting, data, 0o644); err != nil {
+				t.Fatal(err)
+			}
+			// the sweep sees the request before the look takes it
+			if !lab.pass.sweepAsked() {
+				t.Fatal("the sweep did not end the job left")
+			}
+			if !exists(waiting) {
+				t.Fatalf("the sweep took the request at %s", waiting)
+			}
+			if err := os.Remove(waiting); err != nil {
+				t.Fatal(err)
+			}
+			againNotAsked(lab, story, a.Job)
+		})
+	}
+}
+
+// ADR-0335 §3: no job is asked again for a story no longer in a state of the
+// active kind, in-progress in the baseline, where asked jobs run.
+func TestAnInterruptedJobIsNotAskedAgainForAStoryNoLongerInProgress(t *testing.T) {
+	for _, to := range []string{workitem.Ready, workitem.Review} {
+		t.Run(to, func(t *testing.T) {
+			lab := newKlusterLab(t, klusterBlock)
+			story := lab.inProgress("Moved", klHeadA)
+			a := lab.ask(story, kluster.KindDeploy, klAgent)
+			lab.move(story, to)
+			lab.restart()
+			lab.pass.takeRequests(context.Background())
+			againNotAsked(lab, story, a.Job)
+		})
+	}
+}
+
+// ADR-0335 §3: a request asked again that the pass refuses, as the kluster
+// host action turned off across the restart, keeps the refusal and its
+// reason as the story's job state and tells it in a kluster event, refused,
+// since no asker reads its answer.
+func TestARefusedRequestAskedAgainTellsItsRefusalInAnEvent(t *testing.T) {
+	lab := newKlusterLab(t, klusterBlock)
+	story := lab.inProgress("Refused", klHeadA)
+	a := lab.ask(story, kluster.KindDeploy, klAgent)
+	lab.mu.Lock()
+	lab.on = false
+	lab.mu.Unlock()
+	lab.restart()
+	lab.pass.takeRequests(context.Background())
+	evs := lab.klusterEvents()
+	if len(evs) != 2 || evs[0].Fields[inbox.FieldJob] != a.Job || evs[0].Fields[inbox.FieldOutcome] != kluster.OutcomeInterrupted ||
+		evs[1].Fields[inbox.FieldOutcome] != kluster.OutcomeRefused || evs[1].Fields[inbox.FieldKind] != kluster.KindDeploy {
+		t.Fatalf("kluster events = %+v, want the interruption followed by the refusal of the request asked again", evs)
+	}
+	j := lab.asked(story)
+	if j.ID != evs[1].Fields[inbox.FieldJob] || j.Outcome != kluster.OutcomeRefused || !j.Again || !j.Ended() || !strings.Contains(j.Error, "kluster host action is off") {
+		t.Fatalf("the job's state = %+v, want the request asked again ended refused, saying why", j)
+	}
+	if !againJournaled(lab, j.ID, "asked for it again after its restart and ran nothing") {
+		t.Errorf("no journal entry tells the refusal of %s: %+v", j.ID, lab.entries())
+	}
+	if n := lab.queued(); n != 0 {
+		t.Errorf("a refused request asked again queued %d jobs", n)
 	}
 }
 
@@ -1038,9 +1223,10 @@ func TestARequestInARolesAgentFolderIsLeft(t *testing.T) {
 	}
 }
 
-// ADR-0327 §2: a job an earlier flai serve left unended, for a story with an
-// agent folder, ends interrupted in the main checkout's folder and in the
-// story's, with one event.
+// ADR-0327 §2, ADR-0335 §3: a job an earlier flai serve left unended, for a
+// story with an agent folder, ends interrupted with one event, and the job
+// asked again in its place reaches the main checkout's folder and the
+// story's.
 func TestAnAskedJobLeftByAnEarlierServeEndsInterruptedInTheAgentFolderToo(t *testing.T) {
 	lab := newKlusterLab(t, klusterBlock)
 	story := lab.inProgress("Interrupted", klHeadA)
@@ -1053,9 +1239,10 @@ func TestAnAskedJobLeftByAnEarlierServeEndsInterruptedInTheAgentFolderToo(t *tes
 	}
 	lab.restart()
 	lab.pass.takeRequests(context.Background())
-	for where, j := range map[string]kluster.AskedJob{"agent": lab.agentAsked(story), "main": lab.asked(story)} {
-		if j.ID != a.Job || !j.Ended() || j.Outcome != kluster.OutcomeInterrupted {
-			t.Errorf("the job's state after a restart in the %s folder = %+v, want job %s ended interrupted", where, j, a.Job)
+	again := lab.asked(story)
+	for where, j := range map[string]kluster.AskedJob{"agent": lab.agentAsked(story), "main": again} {
+		if j.ID == a.Job || j.ID != again.ID || !j.Again || !j.Waiting() {
+			t.Errorf("the job's state after a restart in the %s folder = %+v, want the job asked again in place of %s, waiting", where, j, a.Job)
 		}
 	}
 	lab.pass.takeRequests(context.Background())

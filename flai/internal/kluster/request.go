@@ -12,7 +12,9 @@ package kluster
 // S-nnnn.<kind>.request.json; flai serve takes it by renaming it to
 // S-nnnn.<kind>.taken.json and answers in S-nnnn.<kind>.answer.json with the
 // job's id and the jobs ahead of it, or a refusal. The job's state is
-// S-nnnn.job.json, one per story.
+// S-nnnn.job.json, one per story. flai serve writes a request itself, marked
+// again, to ask once more for an asked job its restart interrupted
+// (ADR-0335 §3).
 
 import (
 	"context"
@@ -46,12 +48,14 @@ const (
 const OutcomeRefused = "refused"
 
 // The suffixes of a story's files in the requests folder: its request, the
-// request once flai serve took it, and flai serve's answer, each after the
+// request once flai serve took it, flai serve's answer, and a request flai
+// serve holds while an upgrade drains its jobs (ADR-0335 §4), each after the
 // kind, and the story's job state.
 const (
 	RequestSuffix = ".request.json"
 	TakenSuffix   = ".taken.json"
 	AnswerSuffix  = ".answer.json"
+	HeldSuffix    = ".held.json"
 	JobSuffix     = ".job.json"
 )
 
@@ -206,6 +210,9 @@ type Request struct {
 	By string `json:"by"`
 	// At is when it was asked; Ask stamps it when zero.
 	At time.Time `json:"at"`
+	// Again is a request flai serve wrote itself, asking again for By's job
+	// that its restart interrupted (ADR-0335 §3); an older flai ignores it.
+	Again bool `json:"again,omitempty"`
 }
 
 // Answer is flai serve's answer to a kluster request.
@@ -276,6 +283,10 @@ type AskedJob struct {
 	// action is on; nil when none ran. A KindChecks job that failed names
 	// the check it failed at as its FailedStep, with that check's ExitCode.
 	Checks *ChecksResult `json:"checks,omitempty"`
+	// Again is a job queued by a request flai serve wrote itself after its
+	// restart interrupted the last, which is not asked again when it is
+	// interrupted too (ADR-0335 §3); an older flai ignores it.
+	Again bool `json:"again,omitempty"`
 }
 
 // ChecksResult is a checks run against a story's namespace, as its job's
@@ -521,6 +532,64 @@ func (r Requests) Take(story, kind string) (Request, bool, error) {
 		return Request{}, false, fmt.Errorf("read the request for %s's %s at %s: %w; answer it refused, and its agent asks again", story, kind, taken, err)
 	}
 	return req, true, nil
+}
+
+// WriteNew writes req as its story's request of its kind in r, whole or not
+// at all, and never over a request there: an error wrapping fs.ErrExist says
+// one was. flai serve writes one so to ask again for a job its restart
+// interrupted (ADR-0335 §3).
+func (r Requests) WriteNew(req Request) error {
+	req, err := checkRequest(req)
+	if err != nil {
+		return err
+	}
+	what := req.Story + "'s " + req.Kind
+	data, err := json.MarshalIndent(req, "", "  ")
+	if err != nil {
+		return fmt.Errorf("write the request for %s: %w", what, err)
+	}
+	if err := os.MkdirAll(r.Dir, r.dirMode()); err != nil {
+		return fmt.Errorf("write the request for %s in %s: %w; check that the project's .flai-cache is writable", what, r.Dir, err)
+	}
+	tmp, err := os.CreateTemp(r.Dir, "."+req.Story+"."+req.Kind+".new-*")
+	if err != nil {
+		return fmt.Errorf("write the request for %s in %s: %w; check that the project's .flai-cache is writable", what, r.Dir, err)
+	}
+	defer func() { _ = os.Remove(tmp.Name()) }()
+	_, err = tmp.Write(append(data, '\n'))
+	if err == nil {
+		err = tmp.Chmod(r.fileMode())
+	}
+	if err == nil {
+		err = tmp.Sync()
+	}
+	if cerr := tmp.Close(); err == nil {
+		err = cerr
+	}
+	if err != nil {
+		return fmt.Errorf("write the request for %s at %s: %w; check that the project's .flai-cache is writable", what, tmp.Name(), err)
+	}
+	// a link, unlike a rename, never writes over a request the agent wrote
+	path := r.File(req.Story, req.Kind, RequestSuffix)
+	if err := os.Link(tmp.Name(), path); err != nil {
+		return fmt.Errorf("write the request for %s at %s: %w", what, path, err)
+	}
+	return nil
+}
+
+// Waits reports whether a request of story, of any kind, waits in r for
+// flai serve to take it, or a request it holds (HeldSuffix) waits for its
+// restart; a folder that does not read holds none.
+func (r Requests) Waits(story string) bool {
+	entries, _ := os.ReadDir(r.Dir)
+	prefix := strings.ToUpper(story) + "."
+	for _, e := range entries {
+		name := e.Name()
+		if !e.IsDir() && strings.HasPrefix(name, prefix) && (strings.HasSuffix(name, RequestSuffix) || strings.HasSuffix(name, HeldSuffix)) {
+			return true
+		}
+	}
+	return false
 }
 
 // ReadAskedJob is story's job state in the project run from root and true,
