@@ -1,9 +1,9 @@
 ---
 kind: orchestrator
-accrued_cost: 2296.4292
-accrued_seconds: 1584771
-tasks_completed: 4240
-last_run: 2026-11-29T04:04:31Z
+accrued_cost: 2297.3099
+accrued_seconds: 1584869
+tasks_completed: 4246
+last_run: 2026-11-29T07:07:13Z
 ---
 
 # Orchestrator activity
@@ -29719,6 +29719,48 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: S-0855
 - Seconds: 47
 - Cost: 0.2188 USD, estimated
+
+### 2026-11-29T04:04:54Z
+
+- Summary: Published under threshold policy: 1 pending story, 2100 USD/week (thresholds 1000 USD/week, count 1). Released flai 1.114.7→1.114.8 (flai/v1.114.8) and flaiover 0.65.3→0.65.4 (flaiover/v0.65.4), bundling S-0855; pushed.
+- Items: S-0855
+- Seconds: 23
+- Cost: 0.0318 USD, estimated
+
+### 2026-11-29T04:05:19Z
+
+- Summary: I accepted S-0855 and published it. Its reason is done.
+- Items: none
+- Seconds: 25
+- Cost: 0.3722 USD, estimated
+
+### 2026-11-29T04:05:40Z
+
+- Summary: Release-due S-0855: did not publish. release_evaluate under threshold is not met: 0 accepted stories pending (count threshold 1), value 0 USD (threshold 1000); S-0855 is already covered by a release.
+- Items: S-0855
+- Seconds: 6
+- Cost: 0.0550 USD, estimated
+
+### 2026-11-29T04:05:57Z
+
+- Summary: I didn't publish a release for S-0855 because there is nothing left to release. `release_evaluate` finds no accepted story waiting, so an earlier publish must already have released S-0855.
+- Items: none
+- Seconds: 17
+- Cost: 0.1648 USD, estimated
+
+### 2026-11-29T07:06:55Z
+
+- Summary: TH-1341: no action. It is flai serve's notice (last entry by flai), addressed to S-0852's agent, which settles the rebase conflicts; S-0852 is back in in-progress and its agent has been started again. Excluded from answer_threads by rule; nothing in review to accept.
+- Items: S-0852, TH-1341
+- Seconds: 9
+- Cost: 0.0767 USD, estimated
+
+### 2026-11-29T07:07:13Z
+
+- Summary: I took no action on TH-1341, because it is a notice from flai meant for S-0852's agent. It is not a question for the operator or for me.
+- Items: none
+- Seconds: 18
+- Cost: 0.1802 USD, estimated
 
 ## Refusals
 

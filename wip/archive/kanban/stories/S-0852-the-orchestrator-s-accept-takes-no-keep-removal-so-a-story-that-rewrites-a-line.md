@@ -3,10 +3,10 @@ id: S-0852
 type: story
 nature: improvement
 title: The orchestrator's accept takes no --keep-removal, so a story that rewrites a line main added waits in review for the operator even after the story's agent and the orchestrator agree the removal is right
-status: review
+status: done
 owner: alex
 created: 2026-11-27T22:55:19Z
-updated: 2026-11-28T03:20:19Z
+updated: 2026-11-29T07:22:08Z
 transitions:
   - to: ready
     at: 2026-11-28T00:02:04Z
@@ -17,9 +17,18 @@ transitions:
   - to: review
     at: 2026-11-28T03:20:19Z
     by: agent-S-0852
+  - to: in-progress
+    at: 2026-11-29T07:06:12Z
+    by: flai
+  - to: review
+    at: 2026-11-29T07:20:35Z
+    by: agent-S-0852
+  - to: done
+    at: 2026-11-29T07:22:08Z
+    by: orchestrator
 tags: [flai, template]
 topics: [orchestration, review, git]
-touches: [design/adrs, design/adrs/README.md, flai/internal/manifest/manifest_roles.go, flai/internal/manifest/settings.go, flai/internal/manifest/manifest_test.go, flai/cmd/accept.go, flai/cmd/accept_undone_test.go, flai/internal/mcpserver/accept.go, flai/internal/mcpserver/accept_test.go, flai/internal/guard/guard_rules.go, flai/internal/mcpserver/queue.go, flai/internal/mcpserver/queue_test.go, flai/cmd/queue.go, flai/cmd/queue_test.go, flai/internal/mergequeue/state.go, flai/internal/mergequeue/state_test.go, flai/internal/mergequeue/eligible.go, flai/internal/mergequeue/eligible_test.go, design/workflows/roles/orchestrator.md, template/root/design/workflows/roles/orchestrator.md, flai/internal/roles/baseline/orchestrator.md, design/conventions/strategic-agents.md, template/root/design/conventions/strategic-agents.md, design/system/strategic-agents.md, design/system/project-manifest.md, design/system/flai-cli.md, design/system/workflow.md, docs/users/flai.md, docs/users/flai-reference.md, docs/operators/settings.md, docs/operators/index.md, template/CHANGELOG.md, design/issues/I-0415-the-orchestrator-s-accept-takes-no-keep-removal-so-a-story-that-rewrites-a-line.md, design/issues/summary.md, flai/cmd/accept_keep_orchestrator_test.go, flai/internal/preview/orchestrator.go, flai/internal/hostapi/accept_keep_test.go, flai/internal/hostapi/writes_items.go, flai/internal/hostapi/writes_outcome.go, flai/internal/mergequeue/land.go, flai/internal/mergequeue/land_test.go, flai/internal/preview/keep.go, flai/internal/serve/mergequeue.go, flai/internal/serve/mergequeue_test.go, design/conventions/git.md, template/root/design/conventions/git.md]
+touches: [design/adrs, design/adrs/README.md, flai/internal/manifest/manifest_roles.go, flai/internal/manifest/settings.go, flai/internal/manifest/manifest_test.go, flai/cmd/accept.go, flai/cmd/accept_undone_test.go, flai/internal/mcpserver/accept.go, flai/internal/mcpserver/accept_test.go, flai/internal/guard/guard_rules.go, flai/internal/mcpserver/queue.go, flai/internal/mcpserver/queue_test.go, flai/cmd/queue.go, flai/cmd/queue_test.go, flai/internal/mergequeue/state.go, flai/internal/mergequeue/state_test.go, flai/internal/mergequeue/eligible.go, flai/internal/mergequeue/eligible_test.go, design/workflows/roles/orchestrator.md, template/root/design/workflows/roles/orchestrator.md, flai/internal/roles/baseline/orchestrator.md, design/conventions/strategic-agents.md, template/root/design/conventions/strategic-agents.md, design/system/strategic-agents.md, design/system/project-manifest.md, design/system/flai-cli.md, design/system/workflow.md, docs/users/flai.md, docs/users/flai-reference.md, docs/operators/settings.md, docs/operators/index.md, template/CHANGELOG.md, design/issues/I-0415-the-orchestrator-s-accept-takes-no-keep-removal-so-a-story-that-rewrites-a-line.md, design/issues/summary.md, flai/cmd/accept_keep_orchestrator_test.go, flai/internal/preview/orchestrator.go, flai/internal/hostapi/accept_keep_test.go, flai/internal/hostapi/writes_items.go, flai/internal/hostapi/writes_outcome.go, flai/internal/mergequeue/land.go, flai/internal/mergequeue/land_test.go, flai/internal/preview/keep.go, flai/internal/serve/mergequeue.go, flai/internal/serve/mergequeue_test.go, design/conventions/git.md, template/root/design/conventions/git.md, design/issues/I-0425-the-acceptance-s-rebase-cannot-settle-the-orchestrator-s-role-file-and-the.md]
 agent:
   harness: claude-code
   model: claude-opus-5-5
@@ -27,12 +36,15 @@ agent:
     effort: high
 usage:
   source: log
-  seconds: 7403
+  seconds: 8260
   priced_by: harness
   turns:
     - day: 2026-11-28
       ceremony: 7
       work: 63
+    - day: 2026-11-29
+      ceremony: 2
+      work: 23
   models:
     - model: claude-haiku-5-5
       input: 56
@@ -41,11 +53,11 @@ usage:
       cache_write: 143055
       cost: 0.1967
     - model: claude-opus-5-5
-      input: 596
-      output: 200152
-      cache_read: 42604825
-      cache_write: 1453283
-      cost: 21.0131
+      input: 652
+      output: 209370
+      cache_read: 53704340
+      cache_write: 1904489
+      cost: 27.0272
   strategic:
     - kind: planner
       seconds: 12
@@ -58,15 +70,15 @@ usage:
           cache_write: 26770
           cost: 0.4594
     - kind: orchestrator
-      seconds: 73
+      seconds: 82
       estimated: true
       models:
         - model: claude-opus-5-5
-          input: 29
-          output: 185
-          cache_read: 1205954
-          cache_write: 108094
-          cost: 0.4198
+          input: 37
+          output: 246
+          cache_read: 1364278
+          cache_write: 187468
+          cost: 0.4965
         - model: claude-sonnet-5-5
           input: 4
           output: 44
@@ -150,3 +162,13 @@ Touches. The story declared none, and `flai touches suggest` needs a path to sta
 Forecast: 1h13m, delivery 2026-11-28T06:55:00Z, as `flai forecast` gives it. Its basis is 187 done improvement stories in the large band at size 40. Eight tasks over three code paths fit that size, and no measure argues for another figure. It leaves out any wait for the operator's answer on the plan's thread, which is not agent time.
 
 Cost of delay: 22200 USD a week, as `flai cod` works it out from the operator's input of 148h lost per 168h cycle at 150 USD an hour. Kept as given. The 148h is S-0811's one wait in review, so it is the cost of one instance per cycle. The input is the operator's to change.
+- 2026-11-29T07:06:12Z: moved to in-progress: rebase and resolve job S-0852-20261129T070610Z: the rebase of story/S-0852 onto main stopped on conflicts in design/conventions/strategic-agents.md, design/workflows/roles/orchestrator.md, flai/internal/roles/baseline/orchestrator.md, template/root/design/conventions/strategic-agents.md, template/root/design/workflows/roles/orchestrator.md, which flai aborted, so the branch is as it was; its agent settles it in the worktree and syncs it with flai stream sync S-0852
+
+### Accepted by the orchestrator
+
+- Verified: f702f86ff909bc4030e2f5ce28f7f56aa4ac99ef
+- At: 2026-11-29T07:22:08Z
+
+Verdict: meets both criteria; close-out passed every step at f702f86ff909bc4030e2f5ce28f7f56aa4ac99ef
+- 1: flai/cmd/accept.go, flai/cmd/queue.go, flai/cmd/accept_keep_orchestrator_test.go, flai/cmd/queue_test.go, flai/internal/manifest/manifest_roles.go, flai/internal/manifest/settings.go, flai/internal/mcpserver/accept.go, flai/internal/mcpserver/queue.go, flai/internal/hostapi/writes_items.go, flai/internal/hostapi/writes_outcome.go, flai/internal/mergequeue/eligible.go, flai/internal/mergequeue/state.go, flai/internal/mergequeue/land.go, flai/internal/preview/keep.go, flai/internal/serve/mergequeue.go, design/adrs/0322-with-keep-removals-on-the-orchestrator-keeps-a-recorded-removal-of-main-s-lines.md, design/workflows/roles/orchestrator.md, design/conventions/strategic-agents.md, docs/users/flai.md, docs/operators/settings.md
+- 2: design/issues/I-0415-the-orchestrator-s-accept-takes-no-keep-removal-so-a-story-that-rewrites-a-line.md, design/issues/summary.md

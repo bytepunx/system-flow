@@ -29,11 +29,11 @@ usage:
   priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 47
-      output: 15904
-      cache_read: 3385453
-      cache_write: 115480
-      cost: 1.6697
+      input: 41
+      output: 13136
+      cache_read: 3369542
+      cache_write: 119492
+      cost: 1.6958
 ---
 # T-3621 The MCP tool accept takes keep_removals, each a path and a reason, and passes them to flai accept --by orchestrator on the host
 

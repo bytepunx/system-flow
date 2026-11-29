@@ -29,11 +29,11 @@ usage:
   priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 43
-      output: 14461
-      cache_read: 3078273
-      cache_write: 105002
-      cost: 1.5182
+      input: 37
+      output: 11944
+      cache_read: 3063805
+      cache_write: 108650
+      cost: 1.5419
 ---
 # T-3624 The orchestrator's role file and the strategic-agents convention say when it keeps a removal and how it logs it
 

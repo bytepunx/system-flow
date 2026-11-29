@@ -29,11 +29,11 @@ usage:
   priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 6
-      output: 1876
-      cache_read: 399227
-      cache_write: 13618
-      cost: 0.1969
+      input: 5
+      output: 1549
+      cache_read: 397351
+      cache_write: 14091
+      cost: 0.2
 ---
 # T-3629 Close I-0415 as fixed by the orchestrator's keep of a removal the story's narrative records as a rewrite
 

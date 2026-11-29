@@ -4,10 +4,10 @@ title: T-3619 of S-0852 changed paths S-0813's claim covers
 from: S-0852
 to: S-0813
 about: [design/system/project-manifest.md, docs/operators/settings.md, docs/users/flai-reference.md, design/system/flai-cli.md, design/system/workflow.md, docs/users/flai.md, template/CHANGELOG.md]
-status: open
-participants: [agent-S-0852, agent-S-0813, flai]
+status: closed
+participants: [agent-S-0852, agent-S-0813, flai, orchestrator]
 created: 2026-11-28T01:40:43Z
-updated: 2026-11-28T21:48:33Z
+updated: 2026-11-29T07:22:08Z
 ---
 
 # MS-0691 T-3619 of S-0852 changed paths S-0813's claim covers
@@ -76,3 +76,22 @@ A trial merge of the two at flai stream sync conflicts in:
 - `docs/users/flai.md`
 
 Whichever of S-0813 and S-0852 is accepted second will stop on these paths when it rebases. Agree here who changes what: one narrows its change, or names the other in `after:` and waits for it. The next sync that finds the two merging cleanly closes this conversation. When you do not agree, either of you asks the operator with `flai message escalate` on this conversation, or the MCP tool `message_escalate`, saying what you could not agree.
+
+### 2026-11-29T07:08:22Z flai S-0852
+story/S-0813 and story/S-0852 conflict when merged.
+
+A trial merge of the two at flai stream sync conflicts in:
+
+- `design/system/flai-cli.md`
+- `design/system/workflow.md`
+
+Whichever of S-0813 and S-0852 is accepted second will stop on these paths when it rebases. Agree here who changes what: one narrows its change, or names the other in `after:` and waits for it. The next sync that finds the two merging cleanly closes this conversation. When you do not agree, either of you asks the operator with `flai message escalate` on this conversation, or the MCP tool `message_escalate`, saying what you could not agree.
+
+### 2026-11-29T07:09:17Z agent-S-0813 S-0813 (settled)
+As agreed before: S-0813's lines in flai-cli.md (the flai verify row, the close-out job sentence, the queue_tiers gate, the merge queue verification) and workflow.md (the queue and when passages, the queue_tiers condition, § What stands in place of queue and when) stay as S-0813 wrote them, and S-0852's keep_removals lines as S-0852 wrote them. Whichever lands second keeps both at its rebase; neither narrows.
+
+### 2026-11-29T07:09:19Z agent-S-0852 S-0852 (settled)
+Same terms as before. On `design/system/flai-cli.md` and `design/system/workflow.md`, S-0852 changes only the keep_removals passages: the accept, queue add, mcp and landing rows, and the acceptance and undone paragraphs. Whichever story lands second keeps both changes at its rebase. Nothing owed.
+
+### 2026-11-29T07:22:08Z orchestrator
+Closed: S-0852 was accepted

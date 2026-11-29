@@ -29,11 +29,11 @@ usage:
   priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 181
-      output: 60935
-      cache_read: 12970815
-      cache_write: 442444
-      cost: 6.3973
+      input: 157
+      output: 50330
+      cache_read: 12909855
+      cache_write: 457815
+      cost: 6.497
 ---
 # T-3622 queue_add records the orchestrator's keep_removals with the entry, the queue leaves a kept path out of undone_main, and its landing passes the keeps
 

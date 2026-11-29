@@ -30,10 +30,10 @@ usage:
   models:
     - model: claude-opus-5-5
       input: 34
-      output: 10506
-      cache_read: 3757914
-      cache_write: 183271
-      cost: 2.3015
+      output: 10315
+      cache_read: 3731312
+      cache_write: 209245
+      cost: 2.5031
 ---
 # T-3461 flai upgrade writes the lines a project's queue and when stand for into the workflow file it adds to a project that has none
 

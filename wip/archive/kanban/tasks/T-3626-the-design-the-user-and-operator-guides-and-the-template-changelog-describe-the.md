@@ -29,11 +29,11 @@ usage:
   priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 69
-      output: 23232
-      cache_read: 4945263
-      cache_write: 168687
-      cost: 2.4391
+      input: 60
+      output: 19189
+      cache_read: 4922021
+      cache_write: 174547
+      cost: 2.4771
 ---
 # T-3626 The design, the user and operator guides, and the template changelog describe the orchestrator's keep of a removal
 

@@ -30,10 +30,10 @@ usage:
   models:
     - model: claude-opus-5-5
       input: 31
-      output: 9608
-      cache_read: 3436591
-      cache_write: 167601
-      cost: 2.1047
+      output: 9433
+      cache_read: 3412264
+      cache_write: 191353
+      cost: 2.2891
 ---
 # T-3459 While a project's workflow file names no suites, flai honours queue and when as before, and once its file names suites it runs the file and ignores the keys
 

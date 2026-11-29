@@ -29,11 +29,11 @@ usage:
   priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 63
-      output: 21173
-      cache_read: 4506907
-      cache_write: 153734
-      cost: 2.2228
+      input: 54
+      output: 17488
+      cache_read: 4485726
+      cache_write: 159075
+      cost: 2.2575
 ---
 # T-3620 flai accept --by orchestrator keeps a recorded removal with --keep-removal and --reason while keep_removals is on and the narrative's Decisions name the path
 

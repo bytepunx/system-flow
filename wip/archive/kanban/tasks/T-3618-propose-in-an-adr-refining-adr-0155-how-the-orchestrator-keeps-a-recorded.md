@@ -28,11 +28,11 @@ usage:
   priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 7
-      output: 2368
-      cache_read: 504046
-      cache_write: 17193
-      cost: 0.2486
+      input: 6
+      output: 1956
+      cache_read: 501677
+      cache_write: 17791
+      cost: 0.2525
 ---
 # T-3618 Propose in an ADR refining ADR-0155 how the orchestrator keeps a recorded removal of main's lines, behind a permission off by default
 

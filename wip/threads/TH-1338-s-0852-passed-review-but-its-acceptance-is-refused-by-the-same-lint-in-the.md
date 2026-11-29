@@ -4,10 +4,10 @@ title: S-0852 passed review, but its acceptance is refused by the same lint in t
 anchor:
   path: wip/kanban/stories/S-0852-the-orchestrator-s-accept-takes-no-keep-removal-so-a-story-that-rewrites-a-line.md
   item: S-0852
-status: open
+status: resolved
 participants: [orchestrator]
 created: 2026-11-28T03:21:51Z
-updated: 2026-11-28T03:21:51Z
+updated: 2026-11-29T07:21:50Z
 ---
 
 # TH-1338 S-0852 passed review, but its acceptance is refused by the same lint in the curator's uncommitted D-0674 as TH-1335 and TH-1337
@@ -38,3 +38,6 @@ flai accept S-0852 --by alex
 ```
 
 S-0853, ready, is the story that stops this lint from blocking acceptances.
+
+### 2026-11-29T07:21:50Z orchestrator
+Resolved: D-0674 is now committed and lints clean (0 errors), so the lint that refused S-0852's acceptance is gone. S-0852's close-out passed again at its new head f702f86 after its agent settled the rebase.

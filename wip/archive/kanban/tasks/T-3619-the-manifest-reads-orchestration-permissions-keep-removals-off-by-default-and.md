@@ -29,11 +29,11 @@ usage:
   priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 39
-      output: 13002
-      cache_read: 2767665
-      cache_write: 94407
-      cost: 1.365
+      input: 33
+      output: 10739
+      cache_read: 2754657
+      cache_write: 97687
+      cost: 1.3863
 ---
 # T-3619 The manifest reads orchestration.permissions.keep_removals, off by default and needing accept_reviews, and the settings index lists it
 
