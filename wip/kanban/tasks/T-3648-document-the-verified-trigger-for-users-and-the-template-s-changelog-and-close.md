@@ -3,16 +3,37 @@ id: T-3648
 type: task
 nature: improvement
 title: Document the verified trigger for users and the template's changelog, and close I-0413 with what fixed it
-status: backlog
+status: done
 parent: S-0854
 owner: alex
 created: 2026-11-27T23:59:54Z
-updated: 2026-11-27T23:59:54Z
-transitions: []
+updated: 2026-11-29T01:55:49Z
+transitions:
+  - to: ready
+    at: 2026-11-29T01:49:41Z
+    by: agent-S-0854
+  - to: in-progress
+    at: 2026-11-29T01:49:41Z
+    by: agent-S-0854
+  - to: done
+    at: 2026-11-29T01:55:49Z
+    by: agent-S-0854
 stream: S-0854
 tags: [flai, template]
 touches: [docs/users/flai.md, template/CHANGELOG.md, design/issues/I-0413-a-story-in-review-whose-close-out-or-resolve-job-passed-is-not-a-reason-that.md, design/issues/summary.md]
 after: [T-3645, T-3646]
+usage:
+  source: log
+  seconds: 364
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-5
+      input: 16
+      output: 91
+      cache_read: 2352857
+      cache_write: 16728
+      cost: 0.9158
 ---
 # T-3648 Document the verified trigger for users and the template's changelog, and close I-0413 with what fixed it
 

@@ -3,14 +3,17 @@ id: S-0824
 type: story
 nature: improvement
 title: A rebase and resolve job runs the whole close-out again each time main moves under it, so one took three rounds and 33 minutes while other stories were accepted
-status: ready
+status: in-progress
 owner: alex
 created: 2026-11-17T07:13:20Z
-updated: 2026-11-29T01:55:49Z
+updated: 2026-11-29T01:56:00Z
 transitions:
   - to: ready
     at: 2026-11-27T23:54:13Z
     by: claude-concierge
+  - to: in-progress
+    at: 2026-11-29T01:56:00Z
+    by: agent-S-0824
 tags: [flai, flaiover]
 topics: [verify, acceptance, serve, dashboard, template]
 touches: [design/adrs, design/adrs/README.md, flai/internal/preview/accept.go, flai/internal/preview/accept_test.go, flai/internal/verify/story.go, flai/internal/verify/story_test.go, flai/cmd/verify.go, flai/cmd/verify_test.go, flai/internal/closeout/closeout.go, flai/internal/closeout/closeout_test.go, flai/internal/closeout/script_test.go, flai/internal/serve/resolvejob.go, flai/internal/serve/resolvejob_test.go, flai/internal/serve/verifyjob.go, flai/internal/serve/verifyjob_container.go, flai/internal/serve/verifyjob_test.go, flai/internal/hostapi/resolve_status.go, flai/internal/hostapi/resolve_status_test.go, scripts/close-out.sh, template/root/scripts/close-out.sh, template/CHANGELOG.md, flaiover/src/lib/review.ts, flaiover/src/lib/review.test.ts, flaiover/src/lib/components/Review.svelte, flaiover/src/lib/components/Review.svelte.test.ts, design/system/flai-cli.md, design/system/flaiover-dashboard.md, docs/users/flai.md, docs/users/flai-reference.md, docs/users/flaiover.md, design/issues/I-0398-a-rebase-and-resolve-job-runs-the-whole-close-out-again-each-time-main-moves.md, design/issues/summary.md]

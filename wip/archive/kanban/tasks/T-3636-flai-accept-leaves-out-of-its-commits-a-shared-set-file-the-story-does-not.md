@@ -3,11 +3,11 @@ id: T-3636
 type: task
 nature: improvement
 title: flai accept leaves out of its commits a shared-set file the story does not change whose lint the fix cannot fix, names it, and no longer refuses for it
-status: in-progress
+status: done
 parent: S-0853
 owner: alex
 created: 2026-11-27T23:58:39Z
-updated: 2026-11-29T01:14:51Z
+updated: 2026-11-29T01:34:29Z
 transitions:
   - to: ready
     at: 2026-11-29T01:14:51Z
@@ -15,10 +15,25 @@ transitions:
   - to: in-progress
     at: 2026-11-29T01:14:51Z
     by: agent-S-0853
+  - to: done
+    at: 2026-11-29T01:34:28Z
+    by: agent-S-0853
 stream: S-0853
 tags: [flai]
-touches: [flai/cmd/accept_markdown.go, flai/cmd/accept.go, flai/cmd/accept_fix_test.go, flai/cmd/accept_uncommitted_test.go, flai/cmd/accept_orchestrator_dirty_test.go, flai/cmd/accept_batch_dirty.go, flai/cmd/accept_batch_dirty_test.go, flai/internal/preview/accept.go, flai/internal/preview/accept_test.go, flai/internal/hostapi/writes_test.go, docs/users/flai-reference.md]
+touches: [flai/cmd/accept_markdown.go, flai/cmd/accept.go, flai/cmd/accept_fix_test.go, flai/cmd/accept_batch_dirty.go, flai/cmd/accept_batch_dirty_test.go, flai/internal/preview/accept.go, docs/users/flai-reference.md, design/adrs/0328-an-acceptance-leaves-uncommitted-and-names-a-file-of-the-main-checkout-s-shared.md]
 after: [T-3631]
+usage:
+  source: log
+  seconds: 1177
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 76
+      output: 24696
+      cache_read: 5951275
+      cache_write: 218770
+      cost: 3.0139
 ---
 # T-3636 flai accept leaves out of its commits a shared-set file the story does not change whose lint the fix cannot fix, names it, and no longer refuses for it
 

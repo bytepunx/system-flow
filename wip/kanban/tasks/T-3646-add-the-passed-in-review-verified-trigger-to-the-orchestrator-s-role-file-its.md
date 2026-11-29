@@ -3,16 +3,37 @@ id: T-3646
 type: task
 nature: improvement
 title: Add the passed-in-review verified trigger to the orchestrator's role file, its baseline, and its template copy
-status: backlog
+status: done
 parent: S-0854
 owner: alex
 created: 2026-11-27T23:59:47Z
-updated: 2026-11-27T23:59:47Z
-transitions: []
+updated: 2026-11-29T01:49:21Z
+transitions:
+  - to: ready
+    at: 2026-11-29T01:37:07Z
+    by: agent-S-0854
+  - to: in-progress
+    at: 2026-11-29T01:37:07Z
+    by: agent-S-0854
+  - to: done
+    at: 2026-11-29T01:49:21Z
+    by: agent-S-0854
 stream: S-0854
 tags: [flai, template]
-touches: [template/root/design/workflows/roles/orchestrator.md, flai/internal/roles/baseline/orchestrator.md, design/workflows/roles/orchestrator.md, flai/internal/harness/harness_test.go]
+touches: [template/root/design/workflows/roles/orchestrator.md, flai/internal/roles/baseline/orchestrator.md, design/workflows/roles/orchestrator.md, flai/internal/roles/roles_test.go]
 after: [T-3642]
+usage:
+  source: log
+  seconds: 734
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-5
+      input: 25
+      output: 105
+      cache_read: 818726
+      cache_write: 100841
+      cost: 0.3554
 ---
 # T-3646 Add the passed-in-review verified trigger to the orchestrator's role file, its baseline, and its template copy
 

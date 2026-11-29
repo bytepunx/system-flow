@@ -3,10 +3,10 @@ id: S-0853
 type: story
 nature: improvement
 title: The acceptance's lint fix refuses every acceptance while the curator's uncommitted digest entries in the main checkout fail markdownlint, so stories that passed review wait for the operator
-status: in-progress
+status: done
 owner: alex
 created: 2026-11-27T22:55:25Z
-updated: 2026-11-29T01:11:31Z
+updated: 2026-11-29T01:55:48Z
 transitions:
   - to: ready
     at: 2026-11-28T00:02:04Z
@@ -14,8 +14,14 @@ transitions:
   - to: in-progress
     at: 2026-11-29T01:11:31Z
     by: agent-S-0853
+  - to: review
+    at: 2026-11-29T01:54:31Z
+    by: agent-S-0853
+  - to: done
+    at: 2026-11-29T01:55:48Z
+    by: orchestrator
 tags: [flai]
-touches: [design/adrs, design/adrs/README.md, flai/cmd/accept_markdown.go, flai/cmd/accept.go, flai/cmd/accept_fix_test.go, flai/cmd/accept_uncommitted_test.go, flai/cmd/accept_orchestrator_dirty_test.go, flai/cmd/accept_batch_dirty.go, flai/cmd/accept_batch_dirty_test.go, flai/internal/preview/accept.go, flai/internal/preview/accept_test.go, flai/internal/hostapi/writes_test.go, flai/internal/mergequeue/preflight.go, flai/internal/mergequeue/preflight_test.go, flai/internal/digest/decay.go, flai/internal/digest/decay_test.go, flai/internal/digest/write.go, design/system/flai-cli.md, design/system/workflow.md, design/system/strategic-agents.md, docs/users/flai.md, docs/users/flai-reference.md, template/CHANGELOG.md, design/issues/I-0411-the-acceptance-s-lint-fix-refuses-every-acceptance-while-the-curator-s.md, design/issues/summary.md]
+touches: [design/adrs, design/adrs/README.md, flai/cmd/accept_markdown.go, flai/cmd/accept.go, flai/cmd/accept_fix_test.go, flai/cmd/accept_batch_dirty.go, flai/cmd/accept_batch_dirty_test.go, flai/internal/preview/accept.go, flai/internal/mergequeue/preflight.go, flai/internal/mergequeue/preflight_test.go, flai/internal/digest/decay.go, flai/internal/digest/decay_test.go, flai/internal/digest/write.go, design/system/flai-cli.md, design/system/workflow.md, design/system/strategic-agents.md, docs/users/flai.md, docs/users/flai-reference.md, design/issues/I-0411-the-acceptance-s-lint-fix-refuses-every-acceptance-while-the-curator-s.md, design/issues/summary.md]
 agent:
   harness: claude-code
   model: claude-opus-5-5
@@ -23,19 +29,19 @@ agent:
     effort: high
 usage:
   source: log
-  seconds: 196
-  estimated: true
-  priced_by: estimate
+  seconds: 2603
+  priced_by: harness
   turns:
     - day: 2026-11-29
-      work: 22
+      ceremony: 1
+      work: 64
   models:
     - model: claude-opus-5-5
-      input: 50
-      output: 299
-      cache_read: 3946735
-      cache_write: 252099
-      cost: 1.6208
+      input: 350
+      output: 113970
+      cache_read: 27464657
+      cache_write: 1009605
+      cost: 13.909
   strategic:
     - kind: planner
       seconds: 16
@@ -98,8 +104,8 @@ finalized:
 This story remediates [I-0411](../../../design/issues/I-0411-the-acceptance-s-lint-fix-refuses-every-acceptance-while-the-curator-s.md), "The acceptance's lint fix refuses every acceptance while the curator's uncommitted digest entries in the main checkout fail markdownlint, so stories that passed review wait for the operator", which the analysis in [2026-11-27-all.md](../../../design/analysis/2026-11-27-all.md) found. The issue recommends no solution yet: propose one from its instances before building it.
 
 ## Acceptance criteria
-- [ ] The cause I-0411 describes no longer occurs, with a test that reproduces it where one fits
-- [ ] I-0411 is closed with `flai issue close I-0411 --reason` saying what fixed it
+- [x] The cause I-0411 describes no longer occurs, with a test that reproduces it where one fits
+- [x] I-0411 is closed with `flai issue close I-0411 --reason` saying what fixed it
 
 ## Tasks
 - T-3631 Record in an ADR that an acceptance no longer refuses for unfixable lint in a shared-set file the story does not change, and that digest absorb and compact lint what they rewrite
@@ -152,3 +158,12 @@ Figures:
 
 - Cost of delay value 11,400 USD a week, as `flai cod` gives it from the input I-0411 carried: 76 h lost per 168 h cycle at 150 USD an hour. It stands: 76 h is the shortest of the five waits of 2026-11-18, and the hazard is open today while the curator commits nothing.
 - Forecast 2h, raised from `flai forecast`'s 48m (109 s per unit of size over 187 large improvement stories, size 26). The plan has five tasks in three layers, each tested with `flai test`, and a flai close-out takes about 12m, as S-0847's and S-0808's did. Delivery moves by the same 72m, to 2026-11-28T08:30:00Z.
+
+### Accepted by the orchestrator
+
+- Verified: 5a03d108415d663a7274fff4e2bcd6310c3b4e0d
+- At: 2026-11-29T01:55:48Z
+
+Verdict: met. Both criteria hold at 5a03d10, the close-out passed, and no convention break found.
+- 1: flai/cmd/accept_markdown.go, flai/cmd/accept.go, flai/cmd/accept_fix_test.go, flai/cmd/accept_batch_dirty.go, flai/cmd/accept_batch_dirty_test.go, flai/internal/mergequeue/preflight.go, flai/internal/mergequeue/preflight_test.go, flai/internal/digest/decay.go, flai/internal/digest/decay_test.go, flai/internal/digest/write.go, flai/internal/preview/accept.go
+- 2: design/issues/I-0411-the-acceptance-s-lint-fix-refuses-every-acceptance-while-the-curator-s.md, design/issues/summary.md

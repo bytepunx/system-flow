@@ -3,16 +3,37 @@ id: T-3642
 type: task
 nature: improvement
 title: Add the verified event and the passed-in-review condition to the role trigger vocabulary
-status: backlog
+status: done
 parent: S-0854
 owner: alex
 created: 2026-11-27T23:59:30Z
-updated: 2026-11-27T23:59:30Z
-transitions: []
+updated: 2026-11-29T01:36:46Z
+transitions:
+  - to: ready
+    at: 2026-11-29T01:28:39Z
+    by: agent-S-0854
+  - to: in-progress
+    at: 2026-11-29T01:28:39Z
+    by: agent-S-0854
+  - to: done
+    at: 2026-11-29T01:36:46Z
+    by: agent-S-0854
 stream: S-0854
 tags: [flai]
 touches: [flai/internal/roles/roles.go, flai/internal/roles/roles_test.go, flai/internal/roles/conditions.go, flai/internal/roles/conditions_test.go]
 after: [T-3641]
+usage:
+  source: log
+  seconds: 487
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-5
+      input: 14
+      output: 77
+      cache_read: 2000802
+      cache_write: 17833
+      cost: 0.7802
 ---
 # T-3642 Add the verified event and the passed-in-review condition to the role trigger vocabulary
 

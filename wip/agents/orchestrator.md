@@ -1,9 +1,9 @@
 ---
 kind: orchestrator
-accrued_cost: 2292.1023
-accrued_seconds: 1584038
-tasks_completed: 4211
-last_run: 2026-11-29T01:24:36Z
+accrued_cost: 2292.7138
+accrued_seconds: 1584130
+tasks_completed: 4216
+last_run: 2026-11-29T01:26:24Z
 ---
 
 # Orchestrator activity
@@ -29516,6 +29516,41 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: S-0848
 - Seconds: 41
 - Cost: 0.2034 USD, estimated
+
+### 2026-11-29T01:25:01Z
+
+- Summary: Published flai 1.114.2 → 1.114.3 (tag flai/v1.114.3, pushed) bundling S-0848, under threshold policy: count 1 at or over threshold 1 (value 12.5 of 1000 USD/week).
+- Items: S-0848
+- Seconds: 25
+- Cost: 0.0704 USD, estimated
+
+### 2026-11-29T01:25:22Z
+
+- Summary: I accepted S-0848 and published it as flai 1.114.3.
+- Items: none
+- Seconds: 21
+- Cost: 0.2031 USD, estimated
+
+### 2026-11-29T01:25:51Z
+
+- Summary: Release reason for S-0848: did not publish. release_evaluate under threshold is not met: 0 stories pending, value 0 USD of 1000, count 0 of 1; S-0848 is already released.
+- Items: S-0848
+- Seconds: 13
+- Cost: 0.0861 USD, estimated
+
+### 2026-11-29T01:26:03Z
+
+- Summary: TH-1339 left for the operator: its last entry is the curator's, neither a story's agent nor a planner, so answer_threads (autonomous) does not cover it; it asks whether the curator may reorder flags past a flai guard refusal, which is the operator's call.
+- Items: S-0857
+- Seconds: 12
+- Cost: 0.0000 USD
+
+### 2026-11-29T01:26:24Z
+
+- Summary: I published nothing and answered nothing on this run. Both reasons are logged in `wip/agents/orchestrator.md`.
+- Items: none
+- Seconds: 21
+- Cost: 0.2519 USD, estimated
 
 ## Refusals
 

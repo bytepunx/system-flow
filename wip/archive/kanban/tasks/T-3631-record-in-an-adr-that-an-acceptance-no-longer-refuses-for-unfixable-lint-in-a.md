@@ -23,16 +23,16 @@ tags: [flai]
 touches: [design/adrs/README.md, design/adrs/0328-an-acceptance-leaves-uncommitted-and-names-a-file-of-the-main-checkout-s-shared.md]
 usage:
   source: log
-  seconds: 60
+  seconds: 63
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 10
-      output: 32
-      cache_read: 1308166
-      cache_write: 10811
-      cost: 0.5091
+      input: 16
+      output: 5347
+      cache_read: 1288479
+      cache_write: 47365
+      cost: 0.6525
 ---
 # T-3631 Record in an ADR that an acceptance no longer refuses for unfixable lint in a shared-set file the story does not change, and that digest absorb and compact lint what they rewrite
 

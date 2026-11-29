@@ -30,10 +30,10 @@ usage:
   models:
     - model: claude-opus-5-5
       input: 13
-      output: 4261
-      cache_read: 1307374
-      cache_write: 51647
-      cost: 0.7064
+      output: 4023
+      cache_read: 1298631
+      cache_write: 59609
+      cost: 0.7673
 ---
 # T-3464 This repository's manifest drops queue and when and its workflow file names the suites in their place, with no change to what any step runs
 

@@ -6,7 +6,7 @@ title: A story in review whose close-out or resolve job passed is not a reason t
 status: in-progress
 owner: alex
 created: 2026-11-27T22:55:26Z
-updated: 2026-11-29T01:24:39Z
+updated: 2026-11-29T01:49:21Z
 transitions:
   - to: ready
     at: 2026-11-28T00:02:05Z
@@ -16,16 +16,27 @@ transitions:
     by: agent-S-0854
 tags: [flai, template, serve]
 topics: [orchestration, review]
-touches: [design/adrs/README.md, design/adrs/0322-a-close-out-or-resolve-job-that-passed-on-a-story-in-review-starts-the.md, design/system/strategic-agents.md, design/workflows/roles/README.md, template/root/design/workflows/roles/README.md, design/conventions/strategic-agents.md, template/root/design/conventions/strategic-agents.md, flai/internal/roles/roles.go, flai/internal/roles/roles_test.go, flai/internal/roles/conditions.go, flai/internal/roles/conditions_test.go, flai/internal/serve/orchestrate_reasons.go, flai/internal/serve/orchestrate_reasons_test.go, flai/internal/serve/orchestrate_test.go, design/workflows/roles/orchestrator.md, template/root/design/workflows/roles/orchestrator.md, flai/internal/roles/baseline/orchestrator.md, flai/internal/harness/harness_test.go, docs/users/flai.md, template/CHANGELOG.md, design/issues/I-0413-a-story-in-review-whose-close-out-or-resolve-job-passed-is-not-a-reason-that.md, design/issues/summary.md]
+touches: [design/adrs/README.md, design/system/strategic-agents.md, design/workflows/roles/README.md, template/root/design/workflows/roles/README.md, design/conventions/strategic-agents.md, template/root/design/conventions/strategic-agents.md, flai/internal/roles/roles.go, flai/internal/roles/roles_test.go, flai/internal/roles/conditions.go, flai/internal/roles/conditions_test.go, flai/internal/serve/orchestrate_reasons.go, flai/internal/serve/orchestrate_reasons_test.go, design/workflows/roles/orchestrator.md, template/root/design/workflows/roles/orchestrator.md, flai/internal/roles/baseline/orchestrator.md, docs/users/flai.md, template/CHANGELOG.md, design/issues/I-0413-a-story-in-review-whose-close-out-or-resolve-job-passed-is-not-a-reason-that.md, design/issues/summary.md, design/adrs/0329-a-passed-close-out-or-rebase-and-resolve-job-of-a-story-still-in-review-starts.md]
 agent:
   harness: claude-code
   model: claude-opus-5-5
   config:
     effort: high
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 1869
+  estimated: true
+  priced_by: estimate
+  turns:
+    - day: 2026-11-29
+      work: 41
+  models:
+    - model: claude-opus-5-5
+      input: 172
+      output: 911
+      cache_read: 12039830
+      cache_write: 537018
+      cost: 4.861
   strategic:
     - kind: planner
       seconds: 40

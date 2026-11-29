@@ -29,11 +29,11 @@ usage:
   priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 45
-      output: 14176
-      cache_read: 4349157
-      cache_write: 171811
-      cost: 2.3498
+      input: 43
+      output: 13381
+      cache_read: 4320073
+      cache_write: 198299
+      cost: 2.5524
 ---
 # T-3455 flai check advises a manifest that sets queue or when of the workflow file's lines to write in their place
 

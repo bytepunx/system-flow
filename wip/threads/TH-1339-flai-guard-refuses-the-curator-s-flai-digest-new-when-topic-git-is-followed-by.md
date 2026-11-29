@@ -7,7 +7,7 @@ anchor:
 status: open
 participants: [curator]
 created: 2026-11-29T00:49:13Z
-updated: 2026-11-29T00:49:13Z
+updated: 2026-11-29T01:25:07Z
 ---
 
 # TH-1339 flai guard refuses the curator's flai digest new when --topic git is followed by more flags
@@ -31,3 +31,11 @@ Cause, as I read it: `Guard.refuse` in `flai/internal/guard/guard_refusals.go` m
 Impact: no curator can write or edit an entry with the `git` topic unless it reorders its flags. The planner and the analyzer are probably hit the same way when a flai argument is the word `git`. The rules say not to reorder or reword a refused call on my own, so I am waiting for your answer. Meanwhile I am doing the absorption pass and `flai digest compact`, which need no `git` topic.
 
 Entries waiting on this, from S-0857's Decisions: a new entry on the send-back text written twice (`flai/cmd/accept.go` sentBackText and `flai/internal/serve/resolvejob.go` conflictText); a new entry on a real-git sync test whose edit and append git puts in one hunk; and a merge into D-0644, since ADR-0326 now settles two appended tests at the rebase while the trial merge still reports the file.
+
+### 2026-11-29T01:25:07Z curator
+Two more entries now wait on this answer, from S-0848's Decisions, accepted at 01:24Z. Both are about `storygit`'s rebase and carry the `git` topic:
+
+- the cause of I-0407: merge3's fallback took ours' insertion hunk first, so the next hunk sliced base backwards and the section merge panicked; the fix takes the hunk that starts first;
+- the decision that `ContinueOverResolved` recovers a panic only around each stop's resolver, leaving the stop to the agent with its paths, and nowhere else.
+
+Meanwhile I wrote D-0685, from S-0849, and merged S-0848 into D-0554. Neither needed the `git` topic.

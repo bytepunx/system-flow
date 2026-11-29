@@ -3,16 +3,37 @@ id: T-3645
 type: task
 nature: improvement
 title: "flai serve starts the orchestrator with the reason review:S-nnnn on a passed verified event of a story in review"
-status: backlog
+status: done
 parent: S-0854
 owner: alex
 created: 2026-11-27T23:59:39Z
-updated: 2026-11-27T23:59:39Z
-transitions: []
+updated: 2026-11-29T01:49:17Z
+transitions:
+  - to: ready
+    at: 2026-11-29T01:37:06Z
+    by: agent-S-0854
+  - to: in-progress
+    at: 2026-11-29T01:37:06Z
+    by: agent-S-0854
+  - to: done
+    at: 2026-11-29T01:49:16Z
+    by: agent-S-0854
 stream: S-0854
 tags: [flai, serve]
-touches: [flai/internal/serve/orchestrate_reasons.go, flai/internal/serve/orchestrate_reasons_test.go, flai/internal/serve/orchestrate_test.go]
+touches: [flai/internal/serve/orchestrate_reasons.go, flai/internal/serve/orchestrate_reasons_test.go]
 after: [T-3642]
+usage:
+  source: log
+  seconds: 730
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-5
+      input: 33
+      output: 178
+      cache_read: 1239717
+      cache_write: 71325
+      cost: 0.5068
 ---
 # T-3645 flai serve starts the orchestrator with the reason review:S-nnnn on a passed verified event of a story in review
 

@@ -3,15 +3,36 @@ id: T-3641
 type: task
 nature: improvement
 title: Record in an ADR that a passed close-out or resolve job of a story in review starts the orchestrator, and update the design and conventions
-status: backlog
+status: done
 parent: S-0854
 owner: alex
 created: 2026-11-27T23:59:22Z
-updated: 2026-11-27T23:59:22Z
-transitions: []
+updated: 2026-11-29T01:28:17Z
+transitions:
+  - to: ready
+    at: 2026-11-29T01:25:52Z
+    by: agent-S-0854
+  - to: in-progress
+    at: 2026-11-29T01:25:52Z
+    by: agent-S-0854
+  - to: done
+    at: 2026-11-29T01:28:17Z
+    by: agent-S-0854
 stream: S-0854
 tags: [flai, template]
-touches: [design/adrs/README.md, design/adrs/0322-a-close-out-or-resolve-job-that-passed-on-a-story-in-review-starts-the.md, design/system/strategic-agents.md, design/workflows/roles/README.md, template/root/design/workflows/roles/README.md, design/conventions/strategic-agents.md, template/root/design/conventions/strategic-agents.md]
+touches: [design/adrs/README.md, design/system/strategic-agents.md, design/workflows/roles/README.md, template/root/design/workflows/roles/README.md, design/conventions/strategic-agents.md, template/root/design/conventions/strategic-agents.md, design/adrs/0329-a-passed-close-out-or-rebase-and-resolve-job-of-a-story-still-in-review-starts.md]
+usage:
+  source: log
+  seconds: 145
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-5
+      input: 40
+      output: 226
+      cache_read: 1920568
+      cache_write: 72520
+      cost: 0.7704
 ---
 # T-3641 Record in an ADR that a passed close-out or resolve job of a story in review starts the orchestrator, and update the design and conventions
 

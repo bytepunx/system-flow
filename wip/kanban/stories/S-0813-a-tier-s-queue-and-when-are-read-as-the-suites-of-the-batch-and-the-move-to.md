@@ -7,7 +7,7 @@ status: in-progress
 parent: E-0034
 owner: alex
 created: 2026-11-16T23:42:09Z
-updated: 2026-11-29T00:19:29Z
+updated: 2026-11-29T01:44:42Z
 transitions:
   - to: ready
     at: 2026-11-28T00:01:10Z
@@ -32,6 +32,12 @@ blocked:
     until: 2026-11-29T00:07:08Z
     reason: awaiting the operator on TH-1336
   - from: 2026-11-29T00:19:29Z
+    until: 2026-11-29T01:34:34Z
+    reason: awaiting the operator on TH-1336
+  - from: 2026-11-29T01:35:08Z
+    until: 2026-11-29T01:44:25Z
+    reason: awaiting the operator on TH-1336
+  - from: 2026-11-29T01:44:42Z
     reason: awaiting the operator on TH-1336
 tags: [flai, template]
 topics: [verify, workflow]
@@ -44,7 +50,7 @@ agent:
     effort: high
 usage:
   source: log
-  seconds: 5416
+  seconds: 5445
   priced_by: harness
   turns:
     - day: 2026-11-28
@@ -52,14 +58,14 @@ usage:
       work: 109
     - day: 2026-11-29
       ceremony: 1
-      work: 11
+      work: 17
   models:
     - model: claude-opus-5-5
-      input: 580
-      output: 184442
-      cache_read: 56585693
-      cache_write: 2235387
-      cost: 30.5724
+      input: 596
+      output: 187132
+      cache_read: 60413863
+      cache_write: 2773100
+      cost: 35.6936
   strategic:
     - kind: planner
       seconds: 19
