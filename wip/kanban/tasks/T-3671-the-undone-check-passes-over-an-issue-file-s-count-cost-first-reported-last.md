@@ -24,16 +24,16 @@ touches: [flai/internal/storygit/undone.go, flai/internal/storygit/undone_test.g
 after: [T-3669]
 usage:
   source: log
-  seconds: 1354
+  seconds: 1365
   estimated: true
   priced_by: estimate
   models:
     - model: claude-opus-5-5
-      input: 73
-      output: 448
-      cache_read: 3543839
-      cache_write: 228479
-      cost: 1.4664
+      input: 75
+      output: 451
+      cache_read: 3834391
+      cache_write: 239648
+      cost: 1.5837
 ---
 # T-3671 The undone check passes over an issue file's count, cost, first_reported, last_reported, and updated lines that the branch replaces
 

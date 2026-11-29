@@ -3,16 +3,34 @@ id: T-3672
 type: task
 nature: improvement
 title: Record the issue merge's first_reported and the undone check's issue tally lines in an ADR, the design, and the user docs
-status: backlog
+status: in-progress
 parent: S-0860
 owner: alex
 created: 2026-11-29T08:00:36Z
-updated: 2026-11-29T08:00:36Z
-transitions: []
+updated: 2026-11-29T09:23:46Z
+transitions:
+  - to: ready
+    at: 2026-11-29T09:23:46Z
+    by: agent-S-0860
+  - to: in-progress
+    at: 2026-11-29T09:23:46Z
+    by: agent-S-0860
 stream: S-0860
 tags: [flai, sync, issues, docs]
 touches: [design/adrs/README.md, design/system/workflow.md, design/system/continuous-improvement.md, docs/users/flai.md, flai/internal/issues/merge.go, flai/internal/storygit/undone.go]
 after: [T-3670, T-3671]
+usage:
+  source: log
+  seconds: 3
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-5
+      input: 1
+      output: 12
+      cache_read: 153169
+      cache_write: 775
+      cost: 0.0598
 ---
 # T-3672 Record the issue merge's first_reported and the undone check's issue tally lines in an ADR, the design, and the user docs
 

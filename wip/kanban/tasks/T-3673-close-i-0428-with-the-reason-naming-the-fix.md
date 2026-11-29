@@ -3,16 +3,37 @@ id: T-3673
 type: task
 nature: improvement
 title: Close I-0428 with the reason naming the fix
-status: backlog
+status: done
 parent: S-0860
 owner: alex
 created: 2026-11-29T08:00:43Z
-updated: 2026-11-29T08:00:43Z
-transitions: []
+updated: 2026-11-29T09:23:51Z
+transitions:
+  - to: ready
+    at: 2026-11-29T09:23:45Z
+    by: agent-S-0860
+  - to: in-progress
+    at: 2026-11-29T09:23:45Z
+    by: agent-S-0860
+  - to: done
+    at: 2026-11-29T09:23:51Z
+    by: agent-S-0860
 stream: S-0860
 tags: [issues]
 touches: [design/issues/I-0428-flai-stream-sync-flags-a-rebased-issue-bump-as-undoing-main-s-change-because.md, design/issues/summary.md]
 after: [T-3670, T-3671]
+usage:
+  source: log
+  seconds: 4
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-5
+      input: 1
+      output: 12
+      cache_read: 153169
+      cache_write: 775
+      cost: 0.0598
 ---
 # T-3673 Close I-0428 with the reason naming the fix
 

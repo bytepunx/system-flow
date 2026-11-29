@@ -1,9 +1,9 @@
 ---
 kind: orchestrator
-accrued_cost: 2305.9836
-accrued_seconds: 1586422
-tasks_completed: 4309
-last_run: 2026-11-29T08:59:53Z
+accrued_cost: 2306.2730
+accrued_seconds: 1586500
+tasks_completed: 4311
+last_run: 2026-11-29T09:23:51Z
 ---
 
 # Orchestrator activity
@@ -30202,6 +30202,20 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: none
 - Seconds: 22
 - Cost: 0.1369 USD, estimated
+
+### 2026-11-29T09:23:37Z
+
+- Summary: Kept S-0859's removal of main's updated: line in design/issues/I-0425-…md: the narrative's ## Decisions entry says the I-0425 close deliberately replaces it with the later updated: 2026-11-29T08:25:13Z (ADR-0322)
+- Items: S-0859
+- Seconds: 64
+- Cost: 0.2894 USD, estimated
+
+### 2026-11-29T09:23:51Z
+
+- Summary: Accepted S-0859 at f467a73887c7e7c2bc6982eb53bb74244a201aff: close-out passed at head, verifier matched both criteria to changed files, no blockers after the kept removal (WSJF value 50 USD/wk over 1h30m)
+- Items: S-0859
+- Seconds: 14
+- Cost: 0.0000 USD
 
 ## Refusals
 
