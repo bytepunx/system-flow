@@ -18,6 +18,7 @@ import (
 	"fmt"
 	"log/slog"
 	"os"
+	"path"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -552,9 +553,11 @@ func covers(touches []string, path string) bool {
 // tell messages each other story in progress or in review whose claim covers
 // a path the commit changed, the shared paths included, on the conversation
 // open between the two stories or a new one (S-0333). The paths sync
-// regenerates are no one's business (ADR-0098, ADR-0154): they are dropped
-// before the claims are read, since an empty claim covers every path, and a
-// commit that changes only them tells no one. It runs before the sync, so
+// regenerates are no one's business (ADR-0098, ADR-0154), and nor are the
+// files of the issues folder, whose instances a rebase merges (ADR-0126,
+// ADR-0334): they are dropped before the claims are read, since an empty
+// claim covers every path, and a commit that changes only them tells no
+// one. It runs before the sync, so
 // that a sync stopped on conflicts, after which a second call has nothing to
 // commit, does not lose the notice. It never stops the run: a notice that
 // cannot be sent is logged and left out of Result.Told.
@@ -565,8 +568,9 @@ func (r *run) tell() error {
 		return nil
 	}
 	generated := issues.Generated(r.o.Repo, r.story.ID, r.o.Now)
+	issuesFolder := path.Dir(issues.SummaryPath(r.o.Repo))
 	paths := slices.DeleteFunc(slices.Clone(c.Paths), func(p string) bool {
-		return slices.ContainsFunc(generated, func(g storygit.GeneratedFile) bool { return g.Path == p })
+		return path.Dir(p) == issuesFolder || slices.ContainsFunc(generated, func(g storygit.GeneratedFile) bool { return g.Path == p })
 	})
 	if len(paths) == 0 {
 		return nil

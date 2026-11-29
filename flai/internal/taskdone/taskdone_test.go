@@ -1508,6 +1508,33 @@ func TestRunTellsNoOneOfThePathsSyncRegenerates(t *testing.T) {
 	}
 }
 
+// ADR-0334, I-0432: a commit that records or bumps an issue tells no one, not
+// even a story whose claim covers the issues folder or whose claim is empty,
+// since a rebase merges an issue file by its instances (ADR-0126); with the
+// issues folder in flai's built-in shared set, the claim it grows onto the
+// other story's opens no conversation either.
+func TestRunTellsNoOneOfAnIssueFile(t *testing.T) {
+	repo, wt := project(t)
+	story(t, repo, "S-006", workitem.InProgress, "design")
+	story(t, repo, "S-007", workitem.Review)
+	write(t, wt, "design/issues/I-0001-a-bump.md", "---\nid: I-0001\ntitle: A bump\nclass: efficiency\nstatus: open\ncount: 1\ncost: 5m\nfirst_reported: 2026-08-31T10:00:00Z\nlast_reported: 2026-08-31T10:00:00Z\nupdated: 2026-08-31T10:00:00Z\n---\n\n# I-0001 A bump\n\n## Description\nA bump.\n\n## Instances\n\n### 2026-08-31T10:00:00Z\nS-004 met it.\n\n## Remediation\n")
+	write(t, wt, "design/issues/summary.md", "# Open issues\n\nWritten again with the issue.\n")
+
+	res, err := Run(context.Background(), options(repo, "docs: [S-004] record I-0001 A bump"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if res.Stopped != "" || res.Commit == nil || !slices.Contains(res.Commit.Paths, "design/issues/I-0001-a-bump.md") {
+		t.Fatalf("stopped at %q: %s, commit %+v", res.Stopped, res.Error, res.Commit)
+	}
+	if res.Told == nil || len(res.Told) != 0 {
+		t.Errorf("an issue's commit tells no one: told %+v", res.Told)
+	}
+	if all, _ := messages.List(repo); len(all) != 0 {
+		t.Errorf("an issue's commit opens no conversation: %+v", all)
+	}
+}
+
 // S-0333: a notice that cannot be written is logged, is not in told, and does
 // not stop the close.
 func TestRunGoesOnWhenANoticeCannotBeWritten(t *testing.T) {
