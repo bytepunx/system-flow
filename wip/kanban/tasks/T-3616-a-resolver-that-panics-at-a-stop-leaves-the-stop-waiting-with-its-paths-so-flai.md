@@ -3,17 +3,20 @@ id: T-3616
 type: task
 nature: remediation
 title: A resolver that panics at a stop leaves the stop waiting with its paths, so flai stream sync reports them instead of crashing
-status: in-progress
+status: done
 parent: S-0848
 owner: alex
 created: 2026-11-27T23:56:41Z
-updated: 2026-11-29T00:49:30Z
+updated: 2026-11-29T01:11:31Z
 transitions:
   - to: ready
     at: 2026-11-29T00:49:30Z
     by: agent-S-0848
   - to: in-progress
     at: 2026-11-29T00:49:30Z
+    by: agent-S-0848
+  - to: done
+    at: 2026-11-29T01:11:31Z
     by: agent-S-0848
 stream: S-0848
 tags: [flai, git]

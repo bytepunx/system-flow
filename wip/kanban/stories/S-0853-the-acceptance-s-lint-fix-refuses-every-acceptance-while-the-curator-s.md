@@ -3,14 +3,17 @@ id: S-0853
 type: story
 nature: improvement
 title: The acceptance's lint fix refuses every acceptance while the curator's uncommitted digest entries in the main checkout fail markdownlint, so stories that passed review wait for the operator
-status: ready
+status: in-progress
 owner: alex
 created: 2026-11-27T22:55:25Z
-updated: 2026-11-29T01:11:19Z
+updated: 2026-11-29T01:11:31Z
 transitions:
   - to: ready
     at: 2026-11-28T00:02:04Z
     by: claude-concierge
+  - to: in-progress
+    at: 2026-11-29T01:11:31Z
+    by: agent-S-0853
 tags: [flai]
 touches: [design/adrs, design/adrs/README.md, flai/cmd/accept_markdown.go, flai/cmd/accept.go, flai/cmd/accept_fix_test.go, flai/cmd/accept_uncommitted_test.go, flai/cmd/accept_orchestrator_dirty_test.go, flai/cmd/accept_batch_dirty.go, flai/cmd/accept_batch_dirty_test.go, flai/internal/preview/accept.go, flai/internal/preview/accept_test.go, flai/internal/hostapi/writes_test.go, flai/internal/mergequeue/preflight.go, flai/internal/mergequeue/preflight_test.go, flai/internal/digest/decay.go, flai/internal/digest/decay_test.go, flai/internal/digest/write.go, design/system/flai-cli.md, design/system/workflow.md, design/system/strategic-agents.md, docs/users/flai.md, docs/users/flai-reference.md, template/CHANGELOG.md, design/issues/I-0411-the-acceptance-s-lint-fix-refuses-every-acceptance-while-the-curator-s.md, design/issues/summary.md]
 agent:
