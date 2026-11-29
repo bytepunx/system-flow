@@ -24,16 +24,16 @@ touches: [design/system/flai-cli.md, design/system/flaiover-dashboard.md, docs/u
 after: [T-3554, T-3555]
 usage:
   source: log
-  seconds: 193
+  seconds: 201
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 66
-      output: 377
-      cache_read: 2956191
-      cache_write: 93782
-      cost: 1.1805
+      input: 47
+      output: 15018
+      cache_read: 2950227
+      cache_write: 152786
+      cost: 1.766
 ---
 # T-3556 The design and the user docs describe what a rebase and resolve job owes a moved main and how it names its rounds, and I-0398 is closed
 

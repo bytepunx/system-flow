@@ -26,14 +26,14 @@ usage:
   source: log
   seconds: 957
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 57
-      output: 341
-      cache_read: 1941001
-      cache_write: 72459
-      cost: 0.7794
+      input: 31
+      output: 9915
+      cache_read: 1947624
+      cache_write: 100864
+      cost: 1.1659
 ---
 # T-3555 The review page shows which round a close-out or Rebase and resolve job is on and why it started each round after the first
 

@@ -1,6 +1,6 @@
 ---
 title: Active streams
-updated: 2026-11-29T03:02:14Z
+updated: 2026-11-29T03:02:21Z
 ---
 
 # Active streams
@@ -10,6 +10,7 @@ updated: 2026-11-29T03:02:14Z
 | [S-0813](S-0813.md) | A tier's queue and when are read as the suites of the batch and the move to review, flai upgrade writes them into a project's file, and the two keys are retired | in-progress | agent-S-0813 | 2026-11-29T02:23:16Z |
 | [S-0845](S-0845.md) | A story in review whose close-out fails after main moved waits for the operator to send it back, while its after chain holds the backlog and the board starves | in-progress | agent-S-0845 | 2026-11-29T02:59:51Z |
 | [S-0852](S-0852.md) | The orchestrator's accept takes no --keep-removal, so a story that rewrites a line main added waits in review for the operator even after the story's agent and the orchestrator agree the removal is right | review | agent-S-0852 | 2026-11-28T03:20:19Z |
+| [S-0855](S-0855.md) | flai serve restarts the orchestrator every minute while the harness's login has expired, 666 runs in 14 hours, with no hold and no thread to the operator | in-progress | agent-S-0855 | 2026-11-29T03:02:21Z |
 
 ## Strategic agents
 

@@ -26,14 +26,14 @@ usage:
   source: log
   seconds: 1485
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 61
-      output: 325
-      cache_read: 2951153
-      cache_write: 295691
-      cost: 1.2567
+      input: 50
+      output: 15988
+      cache_read: 3140646
+      cache_write: 162648
+      cost: 1.88
 ---
 # T-3553 closeout.Status and the job's record say which round a close-out is on and why it started another, and resolve.status answers them
 

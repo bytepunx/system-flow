@@ -26,14 +26,14 @@ usage:
   source: log
   seconds: 1503
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 123
-      output: 588
-      cache_read: 6414221
-      cache_write: 527325
-      cost: 2.6867
+      input: 107
+      output: 34181
+      cache_read: 6714500
+      cache_write: 347731
+      cost: 4.0193
 ---
 # T-3552 flai verify --sync-only, when asked, passes a branch main outran while verify_behind_main would raise no blocker at the head it verified
 

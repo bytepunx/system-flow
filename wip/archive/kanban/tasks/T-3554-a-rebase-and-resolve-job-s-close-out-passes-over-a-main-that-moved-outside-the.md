@@ -26,14 +26,14 @@ usage:
   source: log
   seconds: 950
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 83
-      output: 445
-      cache_read: 3732363
-      cache_write: 249078
-      cost: 1.5411
+      input: 62
+      output: 19605
+      cache_read: 3851229
+      cache_write: 199448
+      cost: 2.3054
 ---
 # T-3554 A rebase and resolve job's close-out passes over a main that moved outside the story's change set, in both scripts and the container close-out
 

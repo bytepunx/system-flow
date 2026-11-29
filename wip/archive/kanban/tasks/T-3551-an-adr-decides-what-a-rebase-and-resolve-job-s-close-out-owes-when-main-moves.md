@@ -25,14 +25,14 @@ usage:
   source: log
   seconds: 33
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 6
-      output: 32
-      cache_read: 547473
-      cache_write: 8360
-      cost: 0.2151
+      input: 9
+      output: 2737
+      cache_read: 537649
+      cache_write: 27844
+      cost: 0.3218
 ---
 # T-3551 An ADR decides what a rebase and resolve job's close-out owes when main moves under it, and how its record names the round
 
