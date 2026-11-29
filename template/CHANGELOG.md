@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+## 1.1.56 - 2026-11-29
+
+- S-0852 The orchestrator's accept takes no --keep-removal, so a story that rewrites a line main added waits in review for the operator even after the story's agent and the orchestrator agree the removal is right (patch).
 - S-0852 flai's new permission `orchestration.permissions.keep_removals`, off by default and working only beside `accept_reviews`, lets the orchestrator keep a recorded removal of main's lines, through `flai accept --by orchestrator --keep-removal`, the MCP tool `accept`'s `keep_removals`, and `queue_add`'s, for a path the story's narrative names under `## Decisions`; the template's manifest does not set it, and the template changes only the orchestrator's role file and the conventions, which say that a story's agent names under `## Decisions` each recorded path it rewrote on purpose (patch, ADR-0322, I-0415).
 
 ## 1.1.55 - 2026-11-29
