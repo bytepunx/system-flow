@@ -7,7 +7,7 @@ count: 1
 cost: 6m
 first_reported: 2026-11-29T08:09:16Z
 last_reported: 2026-11-29T08:09:16Z
-updated: 2026-11-29T08:09:16Z
+updated: 2026-11-29T08:09:18Z
 ---
 
 # I-0432 A project that lists no shared paths gets overlap conversations on design/issues/summary.md, which flai generates, and on additive issue bumps, each waking another story's agent
@@ -34,3 +34,5 @@ Eight recorded occurrences in the authstar project between 2026-11-09 and 2026-1
 - time_lost_per_cycle: 30m
 
 ## Remediation
+
+Story S-0863 remediates this issue, created from it at 2026-11-29T08:09:18Z.
