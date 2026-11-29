@@ -65,11 +65,15 @@ branch's head, with the namespace's variables, as a job (ADR-0292), and is
 how a story's agent asks for its own story alone: FLAI_STORY, else the story
 in an agent name of the form agent-S-nnnn. A session with a story of its own
 is refused another before anything is asked; with neither, as in the
-operator's shell, the story given is asked for. It writes a request under
-.flai-cache/kluster/requests, waits at most ten seconds for flai serve to
-take it, and prints the answer: the job's id and the jobs ahead of it, and
-whether this request queued it or found a job of the story already queued
-or running, which queues nothing again, and where the log goes; or, for a
+operator's shell, the story given is asked for. On the host it writes a
+request under .flai-cache/kluster/requests. In a story's container, where
+the main checkout's .flai-cache/kluster is absent, it writes the request
+under the story's agent cache folder,
+.flai-cache/agents/S-nnnn/kluster-requests (ADR-0327). It waits at most ten
+seconds for flai serve to take it, and prints the answer: the job's id and
+the jobs ahead of it, and whether this request queued it or found a job of
+the story already queued or running, which queues nothing again, and where
+the log goes; or, for a
 story in review, the record's checks run, its commit, outcome, and log, with
 nothing queued. A refusal prints flai serve's reason and exits 1: while the
 namespace is not deployed at the story branch's head with a deploy that
@@ -83,9 +87,10 @@ withdrawn, and flai says flai serve is not running and exits 1.
 run to end and prints its outcome (passed, failed, refused, or interrupted),
 the commit checked, the namespace, each check's name, outcome, exit code,
 and log, the run's log, the check it failed at with its exit code, and its
-error; it exits 1 unless the run passed. A run that outlasts the wait is
-said to be still queued or running, and flai exits 0: read it later with
-flai checks status S-nnnn, or hold wait_for_events for its kluster event,
+error; it exits 1 unless the run passed. It reads the run's state from the
+folder it wrote the request in. A run that outlasts the wait is said to be
+still queued or running, and flai exits 0: read it later with flai checks
+status S-nnnn, or hold wait_for_events for its kluster event,
 which reports the outcome, the failed check, its exit code, and the log.
 Interrupting the wait exits 1 and leaves the run to flai serve.
 

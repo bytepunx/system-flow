@@ -627,7 +627,7 @@ func TestKlusterDeployCommandsListedAndRefused(t *testing.T) {
 }
 
 // jobProject is a project whose session is the agent of S-0007, by its name
-// alone, with --job's waits shortened; it returns the root.
+// alone, on the host, with --job's waits shortened; it returns the root.
 func jobProject(t *testing.T) string {
 	t.Helper()
 	t.Setenv("FLAI_STORY", "")
@@ -635,7 +635,13 @@ func jobProject(t *testing.T) string {
 	was := klusterJobWait
 	klusterJobWait = kluster.Wait{Take: 3 * time.Second, Answer: 3 * time.Second, Poll: 5 * time.Millisecond}
 	t.Cleanup(func() { klusterJobWait = was })
-	return tempProject(t)
+	root := tempProject(t)
+	// the main checkout's .flai-cache/kluster, as a host has it, so --job
+	// asks through its requests folder rather than the story's (ADR-0327 §1)
+	if err := os.MkdirAll(kluster.Dir(root), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	return root
 }
 
 // serveKluster stands in for flai serve: it takes story's request of kind in

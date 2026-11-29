@@ -7,6 +7,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/bytepunx/system-flow/flai/internal/kluster"
 )
@@ -199,4 +200,137 @@ func TestKlusterLogInAContainerPrintsTheCopiedLog(t *testing.T) {
 	if got.Log != ".flai-cache/agents/S-0007/kluster/logs/s-0007/deploy.log" || !got.Exists || got.Outcome != kluster.OutcomePassed {
 		t.Errorf("log --json reads the copy: %+v", got)
 	}
+}
+
+// containerJobProject is containerProject with --job's waits shortened, as
+// jobProject's are; it returns the main checkout and the worktree.
+func containerJobProject(t *testing.T) (main, wt string) {
+	t.Helper()
+	main, wt, _ = containerProject(t)
+	was := klusterJobWait
+	klusterJobWait = kluster.Wait{Take: 3 * time.Second, Answer: 3 * time.Second, Poll: 5 * time.Millisecond}
+	t.Cleanup(func() { klusterJobWait = was })
+	return main, wt
+}
+
+// serveKlusterIn is serveKluster for S-0007 on the requests folder r, the
+// only place it takes from, answers in, and writes the job states to.
+func serveKlusterIn(t *testing.T, r kluster.Requests, kind string, answer func(kluster.Request) kluster.Answer, jobs ...kluster.AskedJob) <-chan kluster.Request {
+	t.Helper()
+	got := make(chan kluster.Request, 1)
+	go func() {
+		deadline := time.Now().Add(5 * time.Second)
+		for time.Now().Before(deadline) {
+			req, ok, err := r.Take("S-0007", kind)
+			if err != nil {
+				t.Errorf("take the request: %v", err)
+				break
+			}
+			if !ok {
+				time.Sleep(2 * time.Millisecond)
+				continue
+			}
+			got <- req
+			if len(jobs) > 0 {
+				if err := r.WriteAskedJob(jobs[0]); err != nil {
+					t.Errorf("the job state: %v", err)
+				}
+			}
+			if err := r.WriteAnswer(answer(req)); err != nil {
+				t.Errorf("the answer: %v", err)
+			}
+			for _, j := range jobs[min(1, len(jobs)):] {
+				time.Sleep(30 * time.Millisecond)
+				if err := r.WriteAskedJob(j); err != nil {
+					t.Errorf("the job state: %v", err)
+				}
+			}
+			return
+		}
+		close(got)
+	}()
+	return got
+}
+
+// assertNoHostKlusterFolder fails t when the main checkout's .flai-cache/kluster
+// was made, which a container does not mount.
+func assertNoHostKlusterFolder(t *testing.T, main string) {
+	t.Helper()
+	if _, err := os.Stat(kluster.Dir(main)); !os.IsNotExist(err) {
+		t.Errorf("a container's request reached %s, which it does not mount: %v", kluster.Dir(main), err)
+	}
+}
+
+// I-0405, ADR-0327 §1: in a story's container, where the main checkout's
+// .flai-cache/kluster is absent, flai kluster deploy --job asks flai serve
+// through the story's agent folder, .flai-cache/agents/S-nnnn/kluster-requests,
+// and prints its answer; nothing is written under .flai-cache/kluster.
+func TestKlusterDeployJobInAContainerAsksThroughTheAgentFolder(t *testing.T) {
+	main, wt := containerJobProject(t)
+	deploy := askedJob(kluster.KindDeploy, false, "")
+	got := serveKlusterIn(t, kluster.AgentRequests(main, "S-0007"), kluster.KindDeploy, func(r kluster.Request) kluster.Answer {
+		return kluster.Answer{Job: deploy.ID, Kind: r.Kind, Story: r.Story, Ahead: 1, Started: true}
+	}, deploy)
+	out, errOut, code := runKluster(t, wt, false, "", "kluster", "deploy", "S-0007", "--job")
+	if code != 0 || !strings.Contains(out, "kluster deploy job "+deploy.ID+" queued for S-0007, 1 job ahead of it") {
+		t.Fatalf("deploy --job in a container: %d %s %s", code, out, errOut)
+	}
+	if req := <-got; req.Story != "S-0007" || req.Kind != kluster.KindDeploy || req.By != "agent-S-0007" {
+		t.Errorf("the request flai serve took from the agent folder: %+v", req)
+	}
+	assertNoHostKlusterFolder(t, main)
+}
+
+// I-0405, ADR-0327 §1: in a story's container, flai kluster teardown --job and
+// flai checks run --job ask through the story's agent folder too, and a job
+// found running is said to be so from the state kept there.
+func TestKlusterTeardownAndChecksJobInAContainerAskThroughTheAgentFolder(t *testing.T) {
+	main, wt := containerJobProject(t)
+	r := kluster.AgentRequests(main, "S-0007")
+	teardown := askedJob(kluster.KindTeardown, true, "")
+	got := serveKlusterIn(t, r, kluster.KindTeardown, func(r kluster.Request) kluster.Answer {
+		return kluster.Answer{Job: teardown.ID, Kind: r.Kind, Story: r.Story}
+	}, teardown)
+	out, errOut, code := runKluster(t, wt, false, "", "kluster", "teardown", "S-0007", "--job")
+	if code != 0 || !strings.Contains(out, "kluster teardown job "+teardown.ID+" of S-0007 was already running, so nothing more was queued; no job ahead of it") {
+		t.Errorf("teardown --job in a container: %d %s %s", code, out, errOut)
+	}
+	if req := <-got; req.Kind != kluster.KindTeardown {
+		t.Errorf("the teardown request: %+v", req)
+	}
+
+	checks := askedJob(kluster.KindChecks, false, "")
+	got = serveKlusterIn(t, r, kluster.KindChecks, func(r kluster.Request) kluster.Answer {
+		return kluster.Answer{Job: checks.ID, Kind: r.Kind, Story: r.Story, Started: true}
+	}, checks)
+	out, errOut, code = runKluster(t, wt, false, "", "checks", "run", "S-0007", "--job")
+	if code != 0 || !strings.Contains(out, "kluster checks job "+checks.ID+" queued for S-0007, no job ahead of it") {
+		t.Errorf("checks run --job in a container: %d %s %s", code, out, errOut)
+	}
+	if req := <-got; req.Kind != kluster.KindChecks {
+		t.Errorf("the checks request: %+v", req)
+	}
+	assertNoHostKlusterFolder(t, main)
+}
+
+// I-0405, ADR-0327 §1, §2: in a story's container, flai kluster deploy --job
+// --wait reads the job's end from the story's agent folder, where flai serve
+// writes its state, and prints its outcome.
+func TestKlusterJobWaitInAContainerReadsTheAgentFolder(t *testing.T) {
+	main, wt := containerJobProject(t)
+	running := askedJob(kluster.KindDeploy, true, "")
+	passed := askedJob(kluster.KindDeploy, true, kluster.OutcomePassed)
+	serveKlusterIn(t, kluster.AgentRequests(main, "S-0007"), kluster.KindDeploy, func(r kluster.Request) kluster.Answer {
+		return kluster.Answer{Job: running.ID, Kind: r.Kind, Story: r.Story, Started: true}
+	}, running, passed)
+	out, errOut, code := runKluster(t, wt, false, "", "kluster", "deploy", "S-0007", "--job", "--wait", "5s")
+	if code != 0 {
+		t.Fatalf("deploy --job --wait in a container: %d %s %s", code, out, errOut)
+	}
+	for _, want := range []string{"queued for S-0007", "S-0007's deploy job " + running.ID + ": passed", "commit  0123456789ab\n"} {
+		if !strings.Contains(out, want) {
+			t.Errorf("--wait in a container prints %q: %s", want, out)
+		}
+	}
+	assertNoHostKlusterFolder(t, main)
 }

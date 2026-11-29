@@ -1020,8 +1020,11 @@ func klusterJobHelp(kind, what string) string {
 as a job (ADR-0292), and is how a story's agent asks for its own story alone:
 FLAI_STORY, else the story in an agent name of the form agent-S-nnnn. A
 session with a story of its own is refused another before anything is asked;
-with neither, as in the operator's shell, the story given is asked for. It
-writes a request under .flai-cache/kluster/requests, waits at most ten
+with neither, as in the operator's shell, the story given is asked for. On
+the host it writes a request under .flai-cache/kluster/requests. In a
+story's container, where the main checkout's .flai-cache/kluster is absent,
+it writes the request under the story's agent cache folder,
+.flai-cache/agents/S-nnnn/kluster-requests (ADR-0327). It waits at most ten
 seconds for flai serve to take it, and prints the answer: the job's id, its
 kind, and the jobs ahead of it, and whether this request queued it or found
 a %s job of the story already queued or running, which queues nothing
@@ -1035,8 +1038,9 @@ is withdrawn, and flai says flai serve is not running and exits 1.
 --wait <duration> (default 0, with --job only) then waits that long for the
 job to end and prints its outcome (passed, failed, refused, or interrupted),
 its commit, each step with its outcome, exit code, and log, and its error;
-it exits 1 unless the job passed. A job that outlasts the wait is said to be
-still queued or running, and flai exits 0: read it later with flai kluster
+it exits 1 unless the job passed. It reads the job's state from the folder
+it wrote the request in. A job that outlasts the wait is said to be still
+queued or running, and flai exits 0: read it later with flai kluster
 deployments, or hold wait_for_events for its kluster event, which reports
 the outcome, the failed step, its exit code, and the log. Interrupting the
 wait exits 1 and leaves the job to flai serve.
@@ -1067,6 +1071,9 @@ func sessionStory() string {
 // askKlusterJob asks flai serve for the kluster job of kind for story, in
 // place of running it here (ADR-0292 §1), and prints its answer; with
 // f.wait above 0, it then waits for the job to end and prints its outcome.
+// It asks through the main checkout's requests folder, or, where the main
+// checkout's .flai-cache/kluster is absent, as in a story's container,
+// through the story's agent folder (ADR-0327 §1).
 func (a *app) askKlusterJob(cmd *cobra.Command, kind, story string, f klusterJobFlags) error {
 	switch {
 	case !f.job:
@@ -1082,21 +1089,21 @@ func (a *app) askKlusterJob(cmd *cobra.Command, kind, story string, f klusterJob
 	if err != nil {
 		return err
 	}
-	root := mainRootOf(repo)
+	r, agent := kluster.RequestsFor(mainRootOf(repo), story)
 	ctx, stop := signal.NotifyContext(cmd.Context(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
-	ans, err := kluster.Ask(ctx, root, kluster.Request{Story: story, Kind: kind, By: a.writer()}, klusterJobWait)
+	ans, err := r.Ask(ctx, kluster.Request{Story: story, Kind: kind, By: a.writer()}, klusterJobWait)
 	if err != nil {
 		return err
 	}
-	a.logger().Debug("kluster job asked", "component", "cmd", "story", ans.Story, "kind", kind, "job_id", ans.Job, "started", ans.Started, "recorded", ans.Recorded, "refused", ans.Refused())
+	a.logger().Debug("kluster job asked", "component", "cmd", "story", ans.Story, "kind", kind, "job_id", ans.Job, "started", ans.Started, "recorded", ans.Recorded, "refused", ans.Refused(), "folder", r.Dir, "agent_folder", agent)
 	res := klusterJobResult{Answer: ans}
 	var waitErr error
 	// A story in review may be answered with the review's own deploy, which
 	// keeps no job state to wait on: its record is read with flai kluster
 	// deployments instead.
-	if f.wait > 0 && ans.Job != "" && !ans.Refused() && !ans.Recorded && kluster.HasAskedJob(root, ans.Story, ans.Job) {
-		j, ended, err := kluster.Await(ctx, root, ans.Story, ans.Job, f.wait, klusterJobWait.Poll)
+	if f.wait > 0 && ans.Job != "" && !ans.Refused() && !ans.Recorded && r.HasAskedJob(ans.Story, ans.Job) {
+		j, ended, err := r.Await(ctx, ans.Story, ans.Job, f.wait, klusterJobWait.Poll)
 		waitErr = err
 		if j.ID != "" {
 			res.Job, res.Ended = &j, &ended
@@ -1107,7 +1114,7 @@ func (a *app) askKlusterJob(cmd *cobra.Command, kind, story string, f klusterJob
 			return err
 		}
 	} else {
-		a.printKlusterJob(root, res, f.wait)
+		a.printKlusterJob(r, res, f.wait)
 	}
 	switch {
 	case waitErr != nil:
@@ -1126,7 +1133,8 @@ func (a *app) askKlusterJob(cmd *cobra.Command, kind, story string, f klusterJob
 
 // printKlusterJob writes flai serve's answer to a kluster request and, once
 // --wait read it, the job's state, as lines; a refusal is left to the error.
-func (a *app) printKlusterJob(root string, res klusterJobResult, wait time.Duration) {
+// r is the requests folder the job was asked through.
+func (a *app) printKlusterJob(r kluster.Requests, res klusterJobResult, wait time.Duration) {
 	ans := res.Answer
 	switch {
 	case ans.Refused():
@@ -1140,7 +1148,7 @@ func (a *app) printKlusterJob(root string, res klusterJobResult, wait time.Durat
 	case ans.Started:
 		fmt.Fprintf(a.out, "kluster %s job %s queued for %s, %s ahead of it\n", ans.Kind, ans.Job, ans.Story, jobsAhead(ans.Ahead))
 	default:
-		fmt.Fprintf(a.out, "kluster %s job %s of %s was already %s, so nothing more was queued; %s ahead of it\n", ans.Kind, ans.Job, ans.Story, foundState(root, ans), jobsAhead(ans.Ahead))
+		fmt.Fprintf(a.out, "kluster %s job %s of %s was already %s, so nothing more was queued; %s ahead of it\n", ans.Kind, ans.Job, ans.Story, foundState(r, ans), jobsAhead(ans.Ahead))
 	}
 	if res.Job == nil || !*res.Ended {
 		lead := "Wait for"
@@ -1206,9 +1214,9 @@ func printAskedJob(w io.Writer, j kluster.AskedJob) {
 }
 
 // foundState says whether the job ans found of its story waits or runs, as
-// its state file has it; "queued or running" when that cannot be read.
-func foundState(root string, ans kluster.Answer) string {
-	if j, ok, err := kluster.ReadAskedJob(root, ans.Story); err == nil && ok && j.ID == ans.Job && !j.Ended() {
+// its state file in r has it; "queued or running" when that cannot be read.
+func foundState(r kluster.Requests, ans kluster.Answer) string {
+	if j, ok, err := r.ReadAskedJob(ans.Story); err == nil && ok && j.ID == ans.Job && !j.Ended() {
 		return jobState(j)
 	}
 	return "queued or running"
