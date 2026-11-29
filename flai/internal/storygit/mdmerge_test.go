@@ -265,6 +265,36 @@ func TestMergeMarkdownSettles(t *testing.T) {
 			want:   md("# T", "", "## A", "", "The black cat sat on the old mat."),
 		},
 		{
+			// I-0407: ours' insertion came first, so the merge sliced base backwards and panicked
+			name:   "ours inserts a line just after the line theirs changes",
+			base:   md("# T", "", "## A", "", "one", "two", "three"),
+			ours:   md("# T", "", "## A", "", "one", "two", "two and a half", "three"),
+			theirs: md("# T", "", "## A", "", "one", "TWO", "three"),
+			want:   md("# T", "", "## A", "", "one", "TWO", "two and a half", "three"),
+		},
+		{
+			name:   "theirs inserts a line just after the line ours changes",
+			base:   md("# T", "", "## A", "", "one", "two", "three"),
+			ours:   md("# T", "", "## A", "", "one", "TWO", "three"),
+			theirs: md("# T", "", "## A", "", "one", "two", "two and a half", "three"),
+			want:   md("# T", "", "## A", "", "one", "TWO", "two and a half", "three"),
+		},
+		{
+			// I-0407: ours' later insertion came before theirs' earlier one
+			name:   "ours inserts a line below the line theirs inserts",
+			base:   md("# T", "", "## A", "", "one", "two", "three"),
+			ours:   md("# T", "", "## A", "", "one", "two", "three", "four"),
+			theirs: md("# T", "", "## A", "", "zero", "one", "two", "three"),
+			want:   md("# T", "", "## A", "", "zero", "one", "two", "three", "four"),
+		},
+		{
+			name:   "ours adds a sentence just after the sentence theirs changes",
+			base:   md("# T", "", "## A", "", "A one. B two."),
+			ours:   md("# T", "", "## A", "", "A one. B two. C three."),
+			theirs: md("# T", "", "## A", "", "A one. B TWO."),
+			want:   md("# T", "", "## A", "", "A one. B TWO. C three."),
+		},
+		{
 			name:   "a file without a final newline stays without one",
 			base:   "# T\n\nt",
 			ours:   "# T\n\nt ours",

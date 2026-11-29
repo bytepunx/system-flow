@@ -512,7 +512,12 @@ func merge3(base, ours, theirs []string, strictPoints bool, settle func(overlap)
 					return nil, false
 				}
 				h = lineHunk{span.start, span.end, lines}
-			case a.start < c.start || a.start == a.end:
+			// I-0407: the hunk that starts first goes first, and of two that
+			// start at one place the insertion; an insertion of ours after
+			// theirs' start taken first made base[pos:h.start] run backwards.
+			// Past a.start < c.start, a.end == c.start holds only for an
+			// insertion of ours where theirs' change starts.
+			case a.start < c.start || a.end == c.start:
 				h = popO()
 			default:
 				h = popT()
