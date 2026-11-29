@@ -575,6 +575,80 @@ func TestARebaseAndResolveWhoseCloseOutStopsSendsTheStoryBackNamingTheStep(t *te
 	}
 }
 
+// I-0386, ADR-0331, S-0845: a story in review whose branch is behind main,
+// which gained a commit after the story's close-out, and whose close-out then
+// stops at vet, is sent back once the orchestrator asks for its rebase and
+// resolve, as flai accept --resolve --by orchestrator writes the request: the
+// job rebases the branch onto main, runs the close-out, which stops at vet,
+// and sends the story back to in-progress with the send back's thread naming
+// the step, its finding, and the orchestrator as who asked; the job, its
+// close-out's environment, and both journal entries name the orchestrator.
+// Before ADR-0331 only the operator could ask for the job, and such a story
+// waited days in review for them.
+func TestTheOrchestratorsResolveSendsBackAReviewStoryWhoseCloseOutStopsAfterMainMoved(t *testing.T) {
+	t.Parallel()
+	lab, fake, _ := newResolveLab(t)
+	finding := verify.Finding{Path: "flai/cmd/a.go", Line: 7, Message: "unreachable code"}
+	fake.answer = func(argv []string, out io.Writer) int {
+		if strings.Join(argv, " ") == syncArgv(lab.story) {
+			_, _ = io.WriteString(out, "rebased story/"+lab.story+" onto main\n")
+			_ = os.WriteFile(filepath.Join(lab.worktree, "HEAD"), []byte("head-r\n"), 0o644)
+			return 0
+		}
+		rep := verify.Report{Story: lab.story, Commit: "head-r", RanAt: time.Now().UTC(), StoppedAt: "vet",
+			Steps: []verify.Step{{Name: "vet", Tier: true, State: verify.Failed, Findings: []verify.Finding{finding}}}}
+		if err := verify.SaveReport(lab.repo, rep); err != nil {
+			return 2
+		}
+		return 1
+	}
+	lab.start()
+	a := lab.ask(closeout.Request{Kind: closeout.KindResolve, By: "orchestrator"})
+	if !a.Started || a.Refused() {
+		t.Fatalf("the orchestrator's request was not taken: %+v", a)
+	}
+	job := lab.endedJob()
+	if job.ID != a.Job || job.Kind != closeout.KindResolve || job.By != "orchestrator" || job.Outcome != closeout.OutcomeSentBack ||
+		job.Verdict != closeout.VerdictStopped || job.StoppedAt != "vet" || job.Commit != "head-r" || len(job.Conflicts) != 0 ||
+		!strings.Contains(job.Reason, "stopped at vet with 1 finding") {
+		t.Errorf("the ended job: %+v", job)
+	}
+	if got := argvs(fake.ran()); len(got) != 2 || strings.Join(got[0], " ") != syncArgv(lab.story) || strings.Join(got[1], " ") != closeOutArgv(lab.story) {
+		t.Errorf("the job ran %q, want the sync and then the close-out", got)
+	}
+	for _, c := range fake.ran() {
+		if !envHas(c.env, "FLAI_AGENT=orchestrator") {
+			t.Errorf("%q ran with %q, want the orchestrator as its agent", c.argv, gitEnvSaid(c.env))
+		}
+	}
+	if status, by := lab.status(); status != workitem.InProgress || by != storygit.SentBackAuthor {
+		t.Errorf("the story is %s, last moved by %s; want it sent back to in-progress by %s", status, by, storygit.SentBackAuthor)
+	}
+	ths := lab.threadsOn()
+	if len(ths) != 1 || ths[0].ID != job.Thread || ths[0].Opener() != storygit.SentBackAuthor ||
+		!strings.HasPrefix(ths[0].Title, storygit.SentBackPrefix) || !strings.Contains(ths[0].Title, "stopped at vet") {
+		t.Fatalf("the send back's thread: %+v", ths)
+	}
+	text := ths[0].Entries()[0].Text
+	for _, s := range []string{job.ID + ", which orchestrator asked for,", "onto `main` cleanly", "stopped at vet", "flai/cmd/a.go:7: unreachable code", "flai stream sync " + lab.story} {
+		if !strings.Contains(text, s) {
+			t.Errorf("the thread's text lacks %q:\n%s", s, text)
+		}
+	}
+	started := false
+	for _, th := range acceptSentBackThreads(lab.repo) {
+		started = started || th.ID == job.Thread
+	}
+	if !started {
+		t.Error("flai serve does not start the story's agent on the send back's thread")
+	}
+	entries := lab.resolveJournal()
+	if len(entries) != 2 || entries[0].Outcome != "started" || entries[0].By != "orchestrator" || entries[1].By != "orchestrator" ||
+		entries[1].Verdict != closeout.VerdictStopped || !strings.HasSuffix(entries[1].Detail, "; "+closeout.OutcomeSentBack+" on "+job.Thread) {
+		t.Errorf("the resolve job's journal: %+v", entries)
+	}
+}
+
 // S-0804, I-0396: a story that left review while its job ran is not sent
 // back; the job's outcome is left review, and its reason names the state,
 // who moved it there, and when.
