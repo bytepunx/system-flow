@@ -21,7 +21,9 @@ type resolveStatusAnswer struct {
 
 // resolveJobState is a story's last job as resolve.status answers it: the
 // job's fields, its step, tier, steps, and log as closeout.Status reads
-// them, and whether it is running. A state job's fields carry the state it
+// them, with the round of a close-out or resolve job, its rounds, and its
+// round_reasons, why each round after the first started (ADR-0330 §6), and
+// whether it is running. A state job's fields carry the state it
 // runs for, its entry, and its state_steps as the job records them, each
 // with its start, end, outcome, and reason, a skipped cluster step's among
 // them (ADR-0312 §4, §5).

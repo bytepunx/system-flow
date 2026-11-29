@@ -1,6 +1,6 @@
 ---
 title: Settings index
-updated: 2026-11-28
+updated: 2026-11-29
 status: active
 ---
 
@@ -388,6 +388,7 @@ Every flag of every flai command, with the commands that take it. What a flag me
 | `--allow-unsigned` | [flai dashboard](../users/flai-reference.md#flai-dashboard) |
 | `--api` | [flai serve agent provider](../users/flai-reference.md#flai-serve-agent-provider) |
 | `--apply` | [flai order](../users/flai-reference.md#flai-order), [flai release](../users/flai-reference.md#flai-release) |
+| `--as-acceptance` | [flai verify](../users/flai-reference.md#flai-verify) |
 | `--asked-again` | [flai digest edit](../users/flai-reference.md#flai-digest-edit) |
 | `--at` | [flai test](../users/flai-reference.md#flai-test) |
 | `--attach` | [flai dashboard](../users/flai-reference.md#flai-dashboard) |

@@ -162,7 +162,9 @@ func TestReadJobReadsWhatWriteJobWrote(t *testing.T) {
 
 // closeOutLog is the log of S-0001's close-out script so far: a round whose
 // flai verify passed, printing its steps at its end, a commit, and a sync
-// check that stopped at sync, then a second round whose verify has begun.
+// check that stopped at sync, naming the tier main sends back; a second
+// round whose verify stopped at sync, the branch behind main again; then a
+// third round whose verify has begun.
 var closeOutLog = []string{
 	"close-out: flai verify S-0001 --record-issues",
 	"passed rebase (1s)",
@@ -177,8 +179,19 @@ var closeOutLog = []string{
 	"passed rebase (1s)",
 	"failed sync (1s)",
 	"verify: S-0001 stopped at sync (failed)",
-	"close-out: main moved during the run; flai stream sync S-0001 (round 2 of 3)",
+	"close-out: main moved during the run and sends back integration for flai/internal/verify/story.go; flai stream sync S-0001 (round 2 of 3)",
 	"close-out: flai verify S-0001 --record-issues",
+	"failed sync (1s)",
+	"verify: S-0001 stopped at sync (failed)",
+	"close-out: the branch is behind main; flai stream sync S-0001 (round 3 of 3)",
+	"Successfully rebased and updated refs/heads/story/S-0001.",
+	"close-out: flai verify S-0001 --record-issues",
+}
+
+// closeOutReasons are why closeOutLog's second and third rounds started.
+var closeOutReasons = []RoundReason{
+	{Round: 2, Why: "main moved during the run and sends back integration for flai/internal/verify/story.go"},
+	{Round: 3, Why: "the branch is behind main"},
 }
 
 // I-0384: a running job answers its id, start, the head it runs at, and the
@@ -207,19 +220,26 @@ func TestRunningSaysTheHeadAndTheStepOfARunningJob(t *testing.T) {
 	if err != nil || string(data) != `{"id":"S-0001-20261116T020000Z","started":"2026-11-16T02:00:00Z","head":"head-b"}` {
 		t.Errorf("the progress as JSON: %s %v", data, err)
 	}
+	// ADR-0330 §6: the round is 0 while the first runs, and every round
+	// line's sync is the step StepSync, whatever its why
 	for _, c := range []struct {
-		lines int
-		want  string
+		lines         int
+		want          string
+		round, rounds int
 	}{
-		{0, ""},
-		{1, StepVerify},
-		{6, StepVerify}, // verify's own steps are no step of the close-out's
-		{7, StepCommit}, // verify passed: the commit is next
-		{9, StepCommit}, // what the commit printed
-		{10, StepSyncCheck},
-		{13, StepSyncCheck},
-		{14, StepSync},
-		{15, StepVerify}, // the next round
+		{0, "", 0, 0},
+		{1, StepVerify, 0, 0},
+		{6, StepVerify, 0, 0}, // verify's own steps are no step of the close-out's
+		{7, StepCommit, 0, 0}, // verify passed: the commit is next
+		{9, StepCommit, 0, 0}, // what the commit printed
+		{10, StepSyncCheck, 0, 0},
+		{13, StepSyncCheck, 0, 0},
+		{14, StepSync, 2, 3}, // main moved during the run
+		{15, StepVerify, 2, 3},
+		{17, StepVerify, 2, 3}, // the verify stopped at sync
+		{18, StepSync, 3, 3},   // the branch is behind main
+		{19, StepSync, 3, 3},   // what flai stream sync printed
+		{20, StepVerify, 3, 3}, // the last round
 	} {
 		log := strings.Join(closeOutLog[:c.lines], "\n")
 		if c.lines > 0 {
@@ -228,9 +248,31 @@ func TestRunningSaysTheHeadAndTheStepOfARunningJob(t *testing.T) {
 		if err := os.WriteFile(LogPath(cache, "S-0001"), []byte(log), 0o644); err != nil {
 			t.Fatal(err)
 		}
-		if p, ok, err := Running(cache, "S-0001"); err != nil || !ok || p.Step != c.want || p.Head != "head-b" {
-			t.Errorf("after %d lines of the log: %+v %v %v, want the step %q", c.lines, p, ok, err, c.want)
+		if p, ok, err := Running(cache, "S-0001"); err != nil || !ok || p.Step != c.want || p.Head != "head-b" || p.Round != c.round || p.Rounds != c.rounds {
+			t.Errorf("after %d lines of the log: %+v %v %v, want the step %q in round %d of %d", c.lines, p, ok, err, c.want, c.round, c.rounds)
 		}
+	}
+	// Status gives each later round's why with the round, running and once
+	// the job ended on it
+	st, ok, err := Status(cache, "S-0001")
+	if err != nil || !ok || st.Round != 3 || st.Rounds != 3 || !reflect.DeepEqual(st.RoundReasons, closeOutReasons) {
+		t.Errorf("the status of a job in its third round: %+v %v %v, want round 3 of 3 for %+v", st, ok, err, closeOutReasons)
+	}
+	data, err = json.Marshal(st)
+	if err != nil || !strings.Contains(string(data), `"round":3,"rounds":3,"round_reasons":[{"round":2,"why":"main moved during the run and sends back integration for flai/internal/verify/story.go"},{"round":3,"why":"the branch is behind main"}]`) {
+		t.Errorf("the status as JSON: %s %v", data, err)
+	}
+	ended := job
+	code := 1
+	ended.Ended, ended.ExitCode, ended.Verdict = started.Add(time.Hour), &code, VerdictStopped
+	if err := WriteJob(dir, ended); err != nil {
+		t.Fatal(err)
+	}
+	if st, ok, err := Status(cache, "S-0001"); err != nil || !ok || st.Running() || st.Round != 3 || st.Rounds != 3 || !reflect.DeepEqual(st.RoundReasons, closeOutReasons) {
+		t.Errorf("an ended job keeps the round it ended on: %+v %v %v", st, ok, err)
+	}
+	if err := WriteJob(dir, job); err != nil {
+		t.Fatal(err)
 	}
 	// a verify that stopped leaves the close-out at it until its last line
 	stopped := "close-out: flai verify S-0001 --record-issues\nfailed rebase (0s)\nverify: S-0001 stopped at rebase (failed)\n"
@@ -259,7 +301,6 @@ func TestRunningSaysTheHeadAndTheStepOfARunningJob(t *testing.T) {
 		t.Errorf("a job written before S-0799: %+v %v %v", p, ok, err)
 	}
 
-	code := 1
 	job.Ended, job.ExitCode, job.Verdict, job.Commit = started.Add(time.Minute), &code, VerdictFailed, "head-c"
 	if err := WriteJob(dir, job); err != nil {
 		t.Fatal(err)
@@ -453,8 +494,8 @@ func TestRunningAndStatusReadAResolveJobsProgressFromItsLog(t *testing.T) {
 			t.Errorf("the status as JSON lacks %s:\n%s", want, data)
 		}
 	}
-	if strings.Contains(string(data), `"tier":`) || strings.Contains(string(data), `"conflicts"`) {
-		t.Errorf("the status as JSON names a tier running or conflicts it had none of:\n%s", data)
+	if strings.Contains(string(data), `"tier":`) || strings.Contains(string(data), `"conflicts"`) || strings.Contains(string(data), `"round`) {
+		t.Errorf("the status as JSON names a tier running, conflicts, or rounds it had none of:\n%s", data)
 	}
 
 	// a job whose story left review while it ran: Status reads its outcome
@@ -477,6 +518,64 @@ func TestRunningAndStatusReadAResolveJobsProgressFromItsLog(t *testing.T) {
 	}
 	if j, _, err := ReadJob(cache, "S-0001"); err != nil || !reflect.DeepEqual(j.Conflicts, job.Conflicts) || j.Kind != KindResolve {
 		t.Errorf("the conflicts read back: %+v %v", j, err)
+	}
+
+	// ADR-0330 §6: a resolve job whose close-out syncs for a second round
+	// reads its round and why as a close-out does, and the sync is its step
+	job = Job{ID: "S-0001-20261116T040000Z", Story: "S-0001", Kind: KindResolve, By: "operator", Started: minute(0), Head: "head-a"}
+	if err := WriteJob(dir, job); err != nil {
+		t.Fatal(err)
+	}
+	why := "main moved during the run and sends back integration for flai/internal/verify/story.go"
+	second := strings.Join(resolveLog[:17], "\n") + "\nclose-out: flai verify S-0001 --sync-only\nverify: S-0001 stopped at sync (failed)\n" +
+		"close-out: " + why + "; flai stream sync S-0001 (round 2 of 3)\n"
+	if err := os.WriteFile(LogPath(cache, "S-0001"), []byte(second), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if p, ok, err := Running(cache, "S-0001"); err != nil || !ok || p.Step != StepSync || p.Round != 2 || p.Rounds != 3 {
+		t.Errorf("a resolve job syncing for its second round: %+v %v %v", p, ok, err)
+	}
+	if st, ok, err := Status(cache, "S-0001"); err != nil || !ok || st.Step != StepSync || st.Round != 2 || st.Rounds != 3 || !reflect.DeepEqual(st.RoundReasons, []RoundReason{{Round: 2, Why: why}}) {
+		t.Errorf("the status of a resolve job in its second round: %+v %v %v", st, ok, err)
+	}
+}
+
+// ADR-0330 §5: a round line reads into the round it starts, the most the
+// close-out may run, and its why, all before the last sync of the story's,
+// so that a why holding "; " reads whole; a line of another story's, of the
+// first round, past the rounds, or of another shape is none.
+func TestARoundLineReadsTheRoundItStartsAndWhy(t *testing.T) {
+	t.Parallel()
+	for _, c := range []struct {
+		line   string
+		want   RoundReason
+		rounds int
+	}{
+		{"close-out: the branch is behind main; flai stream sync S-0001 (round 2 of 3)", RoundReason{Round: 2, Why: "the branch is behind main"}, 3},
+		{"close-out: main moved during the run; flai stream sync S-0001 (round 3 of 3)", RoundReason{Round: 3, Why: "main moved during the run"}, 3},
+		{"close-out: main moved during the run and sends back unit; integration for a.go; b.go; flai stream sync S-0001 (round 2 of 5)",
+			RoundReason{Round: 2, Why: "main moved during the run and sends back unit; integration for a.go; b.go"}, 5},
+	} {
+		got, rounds, ok := roundLine(c.line, "S-0001")
+		if !ok || got != c.want || rounds != c.rounds {
+			t.Errorf("%q reads %+v of %d %v, want %+v of %d", c.line, got, rounds, ok, c.want, c.rounds)
+		}
+	}
+	for _, line := range []string{
+		"close-out: the branch is behind main; flai stream sync S-0002 (round 2 of 3)",
+		"close-out: the branch is behind main; flai stream sync S-00011 (round 2 of 3)",
+		"close-out: the branch is behind main; flai stream sync S-0001 (round 1 of 3)",
+		"close-out: the branch is behind main; flai stream sync S-0001 (round 4 of 3)",
+		"close-out: the branch is behind main; flai stream sync S-0001 (round two of 3)",
+		"close-out: the branch is behind main; flai stream sync S-0001 (round 2 of 3",
+		"close-out: the branch is behind main; flai stream sync S-0001 (round 2)",
+		"close-out: ; flai stream sync S-0001 (round 2 of 3)",
+		"verify: the branch is behind main; flai stream sync S-0001 (round 2 of 3)",
+		"close-out: S-0001 passed every step in round 2 of 3; ready to move to review",
+	} {
+		if got, rounds, ok := roundLine(line, "S-0001"); ok {
+			t.Errorf("%q reads as a round line: %+v of %d", line, got, rounds)
+		}
 	}
 }
 

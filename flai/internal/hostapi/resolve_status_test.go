@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"os"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -395,5 +396,85 @@ func TestResolveStatusAnswersAStatesRunsJob(t *testing.T) {
 
 	if len(rec.runs) != 0 || len(journal) != 0 {
 		t.Errorf("a read ran %d commands and journalled %+v", len(rec.runs), journal)
+	}
+}
+
+// ADR-0330 §6: resolve.status answers the round a close-out job and a
+// Rebase and resolve job are on, the rounds they may run, and why each round
+// after the first started, read from the job's log, while it runs and once
+// it ended on that round; a job of one round says nothing of rounds.
+func TestResolveStatusAnswersTheRoundsOfACloseOutAndAResolveJob(t *testing.T) {
+	p := withDocs(t)
+	host := Host{Enabled: func(string, string) bool { return false }, Record: func(Entry) {}}
+	rec := &recorder{}
+	repo, err := workitem.Open(p.Root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	cache := repo.CacheDir()
+	dir := closeout.Dir(cache)
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	type answered struct {
+		Job *struct {
+			Kind         string                 `json:"kind"`
+			Running      bool                   `json:"running"`
+			Step         string                 `json:"step"`
+			Round        int                    `json:"round"`
+			Rounds       int                    `json:"rounds"`
+			RoundReasons []closeout.RoundReason `json:"round_reasons"`
+		} `json:"job"`
+	}
+	ask := func(name string, job closeout.Job, log string) (answered, string) {
+		t.Helper()
+		if err := closeout.WriteJob(dir, job); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(closeout.LogPath(cache, "S-0001"), []byte(log), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		res, e := writeMethods(rec.run, time.Now, host)["resolve.status"](context.Background(), p, json.RawMessage(`{"id":"S-0001"}`))
+		w, _ := res.(Written)
+		var a answered
+		if e != nil || json.Unmarshal(w.Data, &a) != nil || a.Job == nil {
+			t.Fatalf("%s: %s %+v", name, w.Data, e)
+		}
+		return a, string(w.Data)
+	}
+	started := time.Date(2026, 11, 28, 9, 0, 0, 0, time.UTC)
+	reasons := []closeout.RoundReason{
+		{Round: 2, Why: "the branch is behind main"},
+		{Round: 3, Why: "main moved during the run and sends back integration for flai/internal/verify/story.go"},
+	}
+	threeRounds := strings.Join([]string{
+		"close-out: flai verify S-0001 --record-issues",
+		"verify: S-0001 stopped at sync (failed)",
+		"close-out: commit",
+		"close-out: " + reasons[0].Why + "; flai stream sync S-0001 (round 2 of 3)",
+		"close-out: flai verify S-0001 --record-issues",
+		"verify: S-0001 passed every step",
+		"close-out: flai verify S-0001 --sync-only",
+		"verify: S-0001 stopped at sync (failed)",
+		"close-out: " + reasons[1].Why + "; flai stream sync S-0001 (round 3 of 3)",
+	}, "\n") + "\n"
+	for _, kind := range []string{"", closeout.KindResolve} {
+		job := closeout.Job{ID: "S-0001-20261128T090000Z", Story: "S-0001", Kind: kind, By: "olive", Started: started}
+		a, data := ask("running "+kind, job, threeRounds)
+		if j := a.Job; j.Kind != kind || !j.Running || j.Step != closeout.StepSync || j.Round != 3 || j.Rounds != 3 || !slices.Equal(j.RoundReasons, reasons) {
+			t.Errorf("a running job of kind %q in its third round: %s", kind, data)
+		}
+		code := 1
+		job.Ended, job.ExitCode, job.Verdict, job.StoppedAt = started.Add(time.Hour), &code, closeout.VerdictStopped, "unit"
+		a, data = ask("ended "+kind, job, threeRounds+"close-out: flai verify S-0001 --record-issues\nclose-out: S-0001 stopped at flai verify in round 3 of 3 (exit 1)\n")
+		if j := a.Job; j.Running || j.Step != closeout.StepVerify || j.Round != 3 || j.Rounds != 3 || !slices.Equal(j.RoundReasons, reasons) {
+			t.Errorf("an ended job of kind %q keeps the round it ended on: %s", kind, data)
+		}
+		if _, data = ask("one round "+kind, job, "close-out: flai verify S-0001 --record-issues\n"); strings.Contains(data, `"round`) {
+			t.Errorf("a job of kind %q of one round names rounds: %s", kind, data)
+		}
+	}
+	if len(rec.runs) != 0 {
+		t.Errorf("a read ran %d commands", len(rec.runs))
 	}
 }

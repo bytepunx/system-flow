@@ -23,6 +23,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 
@@ -351,12 +352,30 @@ type Progress struct {
 	// Tier is the tier running, the last its log says started and has not
 	// ended; "" when none does.
 	Tier string `json:"tier,omitempty"`
+	// Round is the round of its close-out the job is on, and Rounds the most
+	// it may run, as its log's last round line says (ADR-0330 §6); both 0
+	// while it is on its first, for a job of one round says nothing of
+	// rounds.
+	Round  int `json:"round,omitempty"`
+	Rounds int `json:"rounds,omitempty"`
+}
+
+// RoundReason is why a close-out started a round after its first, as the
+// round line its log prints as the round starts says it: "the branch is
+// behind main", "main moved during the run", or "main moved during the run
+// and sends back <tiers> for <paths>" (ADR-0330 §5).
+type RoundReason struct {
+	// Round is the round it started, 2 or more.
+	Round int `json:"round"`
+	// Why is the round line's reason.
+	Why string `json:"why"`
 }
 
 // Running is the progress of story's close-out, resolve, or state job under
 // the project's cache dir (lastJob) and true while the job runs, or false with no error
-// when the story has had no job or its job ended. The step and the tier are
-// read from the job's log (readLog); Status gives its steps too. The step is that of the
+// when the story has had no job or its job ended. The step, the tier, and
+// the round are read from the job's log (readLog); Status gives its steps
+// and each later round's why too. The step is that of the
 // lines the close-out script, and flai serve's close-out of a container
 // story, print as each step begins, and StepVerify throughout flai verify,
 // whose own steps and tiers are the progress lines it writes with
@@ -373,7 +392,7 @@ func Running(cacheDir, story string) (Progress, bool, error) {
 	if err != nil {
 		return Progress{}, false, err
 	}
-	return Progress{ID: j.ID, Started: j.Started, Head: j.Head, Kind: j.Kind, Step: lp.step, Tier: lp.tier}, true, nil
+	return Progress{ID: j.ID, Started: j.Started, Head: j.Head, Kind: j.Kind, Step: lp.step, Tier: lp.tier, Round: lp.round, Rounds: lp.rounds}, true, nil
 }
 
 // JobStatus is a story's last job, running or ended, with what its log says
@@ -389,6 +408,13 @@ type JobStatus struct {
 	// ended, in the order they began: by their start, or by their end for
 	// one that never started.
 	Steps []StepProgress `json:"steps,omitempty"`
+	// Round and Rounds are as Progress has them; for an ended job, the round
+	// it ended on. Both are 0 for a job of one round.
+	Round  int `json:"round,omitempty"`
+	Rounds int `json:"rounds,omitempty"`
+	// RoundReasons are why each round after the first started, in the order
+	// they ran; none for a job of one round.
+	RoundReasons []RoundReason `json:"round_reasons,omitempty"`
 	// Log is where the job's output is kept, LogPath.
 	Log string `json:"log"`
 }
@@ -406,7 +432,7 @@ func Status(cacheDir, story string) (JobStatus, bool, error) {
 	if err != nil {
 		return JobStatus{}, false, err
 	}
-	st := JobStatus{Job: j, Step: lp.step, Steps: lp.steps, Log: JobLogPath(cacheDir, j)}
+	st := JobStatus{Job: j, Step: lp.step, Steps: lp.steps, Round: lp.round, Rounds: lp.rounds, RoundReasons: lp.reasons, Log: JobLogPath(cacheDir, j)}
 	if j.Running() {
 		st.Tier = lp.tier
 	}
@@ -449,21 +475,30 @@ func readJobLog(cacheDir string, j Job) (logProgress, error) {
 
 // logProgress is what a job's log says of its progress, as Progress has it.
 type logProgress struct {
-	step, tier string
-	steps      []StepProgress
+	step, tier    string
+	steps         []StepProgress
+	round, rounds int
+	reasons       []RoundReason
 }
 
 // readLog is what story's job's log says of its progress: each progress
 // line of story's, in order, a step or tier begun by its start, or by its
 // end when it has none open of its source, kind, and name; the tier running,
-// the last begun that has not ended; and the step, StepRebase while a
-// resolve or state job's rebase runs, else as the close-out's lines say
-// (stepAfter).
+// the last begun that has not ended; the step, StepRebase while a resolve
+// or state job's rebase runs, StepSync once a round line says the next round
+// syncs, whatever its why, else as the close-out's other lines say
+// (stepAfter); and the round, the rounds, and each later round's why, from
+// the round lines (roundLine).
 func readLog(log, story string) logProgress {
 	var p logProgress
 	rebasing := false
 	for line := range strings.Lines(log) {
 		line = strings.TrimRight(line, "\r\n")
+		if r, rounds, ok := roundLine(line, story); ok {
+			p.step, p.round, p.rounds = StepSync, r.Round, rounds
+			p.reasons = append(p.reasons, r)
+			continue
+		}
 		m, ok := parseLine(line, story)
 		if !ok {
 			p.step = stepAfter(p.step, line, story)
@@ -533,9 +568,46 @@ func parseLine(line, story string) (StepProgress, bool) {
 	return s, s.Name != "" && (s.Ended.IsZero() || s.Outcome != "")
 }
 
+// roundLine reads a round line of story's close-out, as the close-out
+// script's sync_round and flai serve's close-out of a container story print
+// it as a round after the first starts, "close-out: <why>; flai stream sync
+// <story> (round N of M)" (ADR-0330 §5), into the round it starts with its
+// why, and M, the most the close-out may run; false for any other line. The
+// why is all before the last "; flai stream sync <story> (round ", so that a
+// why naming tiers and paths may hold "; " itself.
+func roundLine(line, story string) (RoundReason, int, bool) {
+	rest, ok := strings.CutPrefix(line, "close-out: ")
+	if !ok {
+		return RoundReason{}, 0, false
+	}
+	sync := "; flai stream sync " + story + " (round "
+	i := strings.LastIndex(rest, sync)
+	if i <= 0 {
+		return RoundReason{}, 0, false
+	}
+	counts, ok := strings.CutSuffix(rest[i+len(sync):], ")")
+	if !ok {
+		return RoundReason{}, 0, false
+	}
+	n, m, ok := strings.Cut(counts, " of ")
+	if !ok {
+		return RoundReason{}, 0, false
+	}
+	round, err := strconv.Atoi(n)
+	if err != nil {
+		return RoundReason{}, 0, false
+	}
+	rounds, err := strconv.Atoi(m)
+	if err != nil || round < 2 || rounds < round {
+		return RoundReason{}, 0, false
+	}
+	return RoundReason{Round: round, Why: rest[:i]}, rounds, true
+}
+
 // stepAfter is the step story's close-out is on after line of its log, from
 // step before it: the step a line that begins one names, StepCommit once
-// flai verify said it passed every step, or step when line says neither.
+// flai verify said it passed every step, or step when line says neither. A
+// round line, the sync's, is readLog's (roundLine).
 func stepAfter(step, line, story string) string {
 	switch {
 	case strings.HasPrefix(line, "close-out: flai verify "+story+" --sync-only"):
@@ -544,8 +616,6 @@ func stepAfter(step, line, story string) string {
 		return StepVerify
 	case line == "close-out: commit":
 		return StepCommit
-	case strings.HasPrefix(line, "close-out: main moved during the run; flai stream sync "+story):
-		return StepSync
 	case step == StepVerify && strings.HasPrefix(line, "verify: "+story+" passed every step"):
 		// the commit logs a line only when something is outstanding
 		return StepCommit
