@@ -1968,6 +1968,78 @@ func TestSyncFindsNothingUndoneWhenAResolvedStopKeepsMainsMarkdownRowsWords(t *t
 	}
 }
 
+// i0428Issue is the issue file at i0428Path with count, the dates
+// last_reported and updated are on, and the instances, each a heading and a
+// line.
+func i0428Issue(count, at string, instances ...string) string {
+	lines := []string{"---", "id: I-0001", "title: A friction", "status: open"}
+	if count != "" {
+		lines = append(lines, "count: "+count)
+	}
+	lines = append(lines, "last_reported: "+at+"T08:00:00Z", "updated: "+at+"T08:00:05Z", "---", "", "# I-0001 A friction", "", "## Instances")
+	for _, i := range instances {
+		lines = append(lines, "", "### "+i+"T08:00:00Z", "In "+i+".")
+	}
+	return md(lines...)
+}
+
+// I-0428, ADR-0294: main and the branch each bump one issue file, which no
+// merge of the sync's settles, so it stops on it. The agent resolves it as
+// the issue merge would: the count main's plus the branch's bump, the later
+// dates, and both instances; the sync that resumes the rebase reports
+// nothing undone and records nothing, since the branch's tally lines replace
+// main's. Resolved with no count line, main's count line is undone.
+func TestSyncFindsNothingUndoneWhenAResolvedStopRecountsAnIssueFile(t *testing.T) {
+	for _, c := range []struct {
+		name, count string
+		want        []string
+	}{
+		{"recounted", "3", nil},
+		{"count line dropped", "", []string{"count: 2"}},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			repo := syncProject(t)
+			r := repo.MainRoot
+			if err := os.MkdirAll(filepath.Join(r, "design", "issues"), 0o755); err != nil {
+				t.Fatal(err)
+			}
+			write(t, r, i0428Path, i0428Issue("1", "2026-11-15", "2026-11-15"))
+			git(t, r, "add", "-A")
+			git(t, r, "commit", "-q", "-m", "docs: the issue")
+			story, wt := openStory(t, repo, "S-0001", "design")
+			oldBase, _ := (execx.System{}).Run(wt, "git", "rev-parse", "HEAD")
+			write(t, wt, i0428Path, i0428Issue("2", "2026-11-21", "2026-11-15", "2026-11-21"))
+			git(t, wt, "commit", "-q", "-am", "docs: [S-0001] bump I-0001")
+			write(t, r, i0428Path, i0428Issue("2", "2026-11-20", "2026-11-15", "2026-11-20"))
+			git(t, r, "commit", "-q", "-am", "docs: [S-0002] bump I-0001")
+			res, err := Sync(syncOptions(repo, story))
+			if err != nil || res.Stopped != StopConflicts || strings.Join(res.Conflicts, ",") != i0428Path {
+				t.Fatalf("the first sync: %+v %v", res, err)
+			}
+
+			write(t, wt, i0428Path, i0428Issue(c.count, "2026-11-21", "2026-11-15", "2026-11-20", "2026-11-21"))
+			git(t, wt, "add", i0428Path)
+			res, err = Sync(syncOptions(repo, story))
+			if err != nil || !res.Synced || !res.Resumed || res.Stopped != "" {
+				t.Fatalf("the resumed sync: %+v %v", res, err)
+			}
+			want := []Undone{}
+			if c.want != nil {
+				want = []Undone{{Path: i0428Path, Lines: c.want, OldBase: oldBase}}
+			}
+			if !reflect.DeepEqual(res.UndoesMain, want) {
+				t.Errorf("undoes main: %+v, want %+v", res.UndoesMain, want)
+			}
+			if _, err := os.Stat(UndoneRecordPath(repo.CacheDir(), "S-0001")); errors.Is(err, os.ErrNotExist) == (c.want != nil) {
+				t.Errorf("record written is %v, want %v: %v", c.want == nil, c.want != nil, err)
+			}
+			if got, err := RecordedUndone(execx.System{}, repo, "S-0001"); err != nil || !reflect.DeepEqual(got, want) {
+				t.Errorf("recorded: %+v %v, want %+v", got, err, want)
+			}
+		})
+	}
+}
+
 // gainingRunner is the real runner, running gain once, right after the
 // sync's first git rebase onto a base returns: main gaining commits while
 // the sync runs (I-0338, I-0335).

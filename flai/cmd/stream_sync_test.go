@@ -1994,7 +1994,6 @@ func describeIn(t *testing.T, wt, words string) {
 // continues, and the sync records no path the branch undoes of main: the
 // count line main wrote is counted on from, not undone.
 func testSyncRecordsNoUndoneIssueTheAgentMergedByHand(t *testing.T) {
-	t.Skip("I-0428: the undone check takes main's replaced count line in an issue file merged by hand for an undone change; T-3671 removes this skip")
 	root, b := bumpStories(t)
 	describeIn(t, filepath.Join(root, ".flai-cache", "worktrees", "S-0001"), "Main's words.")
 	describeIn(t, b, "The branch's words.")

@@ -6,7 +6,9 @@ import (
 	"fmt"
 	"io/fs"
 	"os"
+	"path"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -15,6 +17,7 @@ import (
 
 	"github.com/bytepunx/system-flow/flai/internal/atomicfile"
 	"github.com/bytepunx/system-flow/flai/internal/execx"
+	"github.com/bytepunx/system-flow/flai/internal/manifest"
 	"github.com/bytepunx/system-flow/flai/internal/workitem"
 )
 
@@ -27,7 +30,9 @@ import (
 // the lines the branch's net change removes, by their position in main's file
 // (ADR-0309): a line of main's is undone only when the branch removes the line
 // of the number main added it at, not a line of the same text elsewhere
-// (I-0385), and a markdown line a line the branch adds keeps is not (ADR-0297).
+// (I-0385), and a markdown line a line the branch adds keeps is not (ADR-0297),
+// nor a tally line of an issue file's front matter the branch gives a value
+// of its own (I-0428).
 // Each path where the branch removes any of them is recorded per story in
 // .flai-cache/undone/S-nnnn.json in the main checkout, beside flai verify's
 // last result, because a later rebase starts past main's change and can no
@@ -66,8 +71,9 @@ func UndoneRecordPath(cacheDir, story string) string {
 // (ADR-0309), in the order of their numbers. A commit main gains after onto
 // is not counted, so a line only it adds is none the branch removes (I-0338).
 // It finds none when oldBase is onto, since main then added nothing the
-// branch did not already have.
-func FindUndone(r execx.Runner, dir, onto, oldBase string) ([]Undone, error) {
+// branch did not already have. The project m describes says which paths are
+// issue files.
+func FindUndone(r execx.Runner, m manifest.Manifest, dir, onto, oldBase string) ([]Undone, error) {
 	found := []Undone{}
 	if onto == oldBase {
 		return found, nil
@@ -92,7 +98,7 @@ func FindUndone(r execx.Runner, dir, onto, oldBase string) ([]Undone, error) {
 		if err != nil {
 			return nil, fmt.Errorf("read what the branch in %s removes from %s against %s: %w", dir, p, onto, err)
 		}
-		if lines := notKept(p, atPositions(added, removed), texts(branchAdded), texts(mainRemoved)); len(lines) > 0 {
+		if lines := notKept(p, isIssueFile(m, p), atPositions(added, removed), texts(branchAdded), texts(mainRemoved)); len(lines) > 0 {
 			found = append(found, Undone{Path: p, Lines: lines, OldBase: oldBase})
 		}
 	}
@@ -154,7 +160,7 @@ func RecordedUndone(r execx.Runner, repo *workitem.Repo, story string) ([]Undone
 		}
 		m := mains[e.OldBase][e.Path]
 		lines := undoneLines(e.Lines, atPositions(m.added, b.removed))
-		if e.Lines = notKept(e.Path, lines, texts(b.added), texts(m.removed)); len(e.Lines) == 0 {
+		if e.Lines = notKept(e.Path, isIssueFile(repo.Manifest, e.Path), lines, texts(b.added), texts(m.removed)); len(e.Lines) == 0 {
 			continue
 		}
 		kept = append(kept, e)
@@ -203,7 +209,7 @@ func checkUndone(o SyncOptions, dir, onto, oldBase string, res *SyncResult) {
 		return
 	}
 	id := o.Story.ID
-	found, err := FindUndone(o.Runner, dir, onto, oldBase)
+	found, err := FindUndone(o.Runner, o.Repo.Manifest, dir, onto, oldBase)
 	if err != nil {
 		o.Log.Warn("what the rebased branch undoes of the main branch not checked; the sync stands", "component", "git", "story", id, "err", err)
 		return
@@ -485,24 +491,85 @@ func undoneLines(added, removed []string) []string {
 // line, which is the revert ADR-0155 catches. A line with no words, and every
 // line of a file that is not markdown, where a line that keeps every word,
 // such as one commented out, can still undo main's change, is undone as the
-// position compare found it (ADR-0155, ADR-0309).
-func notKept(path string, undone, branchAdded, mainRemoved []string) []string {
+// position compare found it (ADR-0155, ADR-0309). In an issue file, which
+// issue says path is, a tally line of main's, one whose key the issue merge
+// recomputes from both sides, is kept first by a tally line the branch adds
+// of the same key, whatever its value, before any line is kept by its words:
+// the branch's count or date replaces main's and drops none of its
+// occurrences (I-0428, ADR-0126).
+func notKept(path string, issue bool, undone, branchAdded, mainRemoved []string) []string {
 	if !mayKeep(path, undone, branchAdded) {
 		return undone
 	}
 	bags := make([]map[string]int, 0, len(branchAdded))
+	keys := make([]string, 0, len(branchAdded))
 	for _, a := range branchAdded {
 		if !slices.Contains(mainRemoved, a) {
 			bags = append(bags, wordBag(a))
+			keys = append(keys, tallyKey(issue, a))
 		}
 	}
+	tallied := make([]bool, len(undone))
+	for i, l := range undone {
+		tallied[i] = keepTally(tallyKey(issue, l), keys, bags)
+	}
 	out := []string{}
-	for _, l := range undone {
-		if !keepOnce(wordBag(l), bags) {
+	for i, l := range undone {
+		if !tallied[i] && !keepOnce(wordBag(l), bags) {
 			out = append(out, l)
 		}
 	}
 	return out
+}
+
+// tallyKeys are the keys of an issue's front matter that the issue merge
+// recomputes from both sides' instances (ADR-0126, I-0428).
+var tallyKeys = []string{"count", "cost", "first_reported", "last_reported", "updated"}
+
+// tallyKey is the key of line when issue holds and line is a tally line of an
+// issue's front matter, key: value at column zero with one of tallyKeys; ""
+// otherwise. It judges the line by its shape, since a hunk's lines do not say
+// where the front matter ends; an issue's body rarely holds a line starting
+// with exactly one of those keys and a colon.
+func tallyKey(issue bool, line string) string {
+	k, _, ok := strings.Cut(line, ":")
+	if !issue || !ok || !slices.Contains(tallyKeys, k) {
+		return ""
+	}
+	return k
+}
+
+// keepTally takes out of bags the first bag not taken yet whose added line,
+// as keys gives them in the same order, is a tally line of key, and reports
+// whether it found one; an empty key is never kept.
+func keepTally(key string, keys []string, bags []map[string]int) bool {
+	if key == "" {
+		return false
+	}
+	for i, k := range keys {
+		if k == key && bags[i] != nil {
+			bags[i] = nil
+			return true
+		}
+	}
+	return false
+}
+
+// issueFileName is the name of an issue file, I-nnnn-<slug>.md.
+var issueFileName = regexp.MustCompile(`^I-\d+-.*\.md$`)
+
+// isIssueFile says whether p, as git names it, is an issue file of the
+// project m describes, as the issue merge matches it (ADR-0126): an
+// I-nnnn-<slug>.md directly in the issues folder of its design folder,
+// "design" when the layout names none; not summary.md or README.md. The
+// folder is written out here, as FlaiFolders writes it, because the issues
+// package imports this one.
+func isIssueFile(m manifest.Manifest, p string) bool {
+	design := strings.Trim(path.Clean("/"+strings.TrimSpace(m.Layout["design"])), "/")
+	if design == "" {
+		design = "design"
+	}
+	return path.Dir(p) == design+"/issues" && issueFileName.MatchString(path.Base(p))
 }
 
 // mayKeep reports whether a line the branch adds to the file at path may

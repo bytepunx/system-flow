@@ -11,6 +11,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/bytepunx/system-flow/flai/internal/manifest"
 	"github.com/bytepunx/system-flow/flai/internal/workitem"
 )
 
@@ -123,9 +124,117 @@ func TestNotKeptLeavesMainsLinesABranchLineExtends(t *testing.T) {
 		{"not markdown", "a.go", []string{"x := 1"}, []string{"// x := 1"}, nil, []string{"x := 1"}},
 	}
 	for _, c := range cases {
-		if got := notKept(c.path, c.undone, c.branchAdded, c.mainRemoved); !reflect.DeepEqual(got, c.want) {
+		if got := notKept(c.path, false, c.undone, c.branchAdded, c.mainRemoved); !reflect.DeepEqual(got, c.want) {
 			t.Errorf("%s: got %q, want %q", c.name, got, c.want)
 		}
+	}
+}
+
+// The issue files are the I-nnnn files directly in the issues folder of the
+// manifest's design folder, "design" when the layout names none, as the issue
+// merge matches them (ADR-0126).
+func TestIsIssueFileMatchesTheIssueFilesOfTheDesignFolder(t *testing.T) {
+	spec := manifest.Manifest{Layout: map[string]string{"design": "spec/"}}
+	for _, c := range []struct {
+		m    manifest.Manifest
+		path string
+		want bool
+	}{
+		{manifest.Manifest{}, "design/issues/I-0428-the-count-line.md", true},
+		{manifest.Manifest{}, "design/issues/summary.md", false},
+		{manifest.Manifest{}, "design/issues/README.md", false},
+		{manifest.Manifest{}, "design/issues/old/I-0001-moved.md", false},
+		{manifest.Manifest{}, "design/issues/I-0428-notes.txt", false},
+		{manifest.Manifest{}, "docs/I-0001-elsewhere.md", false},
+		{spec, "spec/issues/I-0001-a-friction.md", true},
+		{spec, "design/issues/I-0001-a-friction.md", false},
+	} {
+		if got := isIssueFile(c.m, c.path); got != c.want {
+			t.Errorf("%s under layout %v: %v, want %v", c.path, c.m.Layout, got, c.want)
+		}
+	}
+}
+
+// I-0428: in an issue file's front matter, main's count, cost,
+// first_reported, last_reported, and updated lines, replaced by the branch's
+// lines of the same keys, are not undone, each added line keeping one at
+// most and a tally line before any line kept by its words. A tally key the
+// branch drops, one it restores main's old line of, an indented key, a title,
+// status, or body line, and a count line in summary.md, in an issue file
+// outside the issues folder, or in another markdown file are undone as
+// before (ADR-0155, ADR-0297, ADR-0309).
+func TestNotKeptLeavesMainsTallyLinesTheBranchRecomputesInAnIssueFile(t *testing.T) {
+	const issue = "design/issues/I-0001-a-friction.md"
+	tallies := []string{"count: 2", "cost: 16m", "first_reported: 2026-11-15T08:00:00Z", "last_reported: 2026-11-20T08:00:00Z", "updated: 2026-11-20T08:00:05Z"}
+	cases := []struct {
+		name, path                       string
+		undone, branchAdded, mainRemoved []string
+		want                             []string
+	}{
+		{"tallies recomputed", issue, tallies,
+			[]string{"count: 3", "cost: 24m", "first_reported: 2026-11-14T08:00:00Z", "last_reported: 2026-11-21T08:00:00Z", "updated: 2026-11-21T08:00:05Z"},
+			[]string{"count: 1", "cost: 8m", "last_reported: 2026-11-15T08:00:00Z", "updated: 2026-11-15T08:00:05Z"}, []string{}},
+		{"tally key dropped", issue, []string{"count: 2", "updated: 2026-11-20T08:00:05Z"}, []string{"updated: 2026-11-21T08:00:05Z"}, nil, []string{"count: 2"}},
+		{"another tally key", issue, []string{"count: 2"}, []string{"cost: 2"}, nil, []string{"count: 2"}},
+		{"one added line keeps one", issue, []string{"count: 2", "count: 2"}, []string{"count: 3"}, nil, []string{"count: 2"}},
+		{"tally before words", issue, []string{"3", "count: 2"}, []string{"count: 3"}, nil, []string{"3"}},
+		{"restores main's removed line", issue, []string{"count: 2"}, []string{"count: 1"}, []string{"count: 1"}, []string{"count: 2"}},
+		{"indented key", issue, []string{"  count: 2"}, []string{"count: 3"}, nil, []string{"  count: 2"}},
+		{"title changed", issue, []string{"title: The sync stops"}, []string{"title: The rebase stops"}, nil, []string{"title: The sync stops"}},
+		{"status changed", issue, []string{"status: open"}, []string{"status: closed"}, nil, []string{"status: open"}},
+		{"body line removed", issue, []string{"- 2026-11-20 S-0002: the sync warned"}, []string{"count: 3"}, nil, []string{"- 2026-11-20 S-0002: the sync warned"}},
+		{"summary", "design/issues/summary.md", []string{"count: 2"}, []string{"count: 3"}, nil, []string{"count: 2"}},
+		{"outside the issues folder", "design/issues/old/I-0001-moved.md", []string{"count: 2"}, []string{"count: 3"}, nil, []string{"count: 2"}},
+		{"other markdown", "docs/notes.md", []string{"count: 2"}, []string{"count: 3"}, nil, []string{"count: 2"}},
+	}
+	for _, c := range cases {
+		if got := notKept(c.path, isIssueFile(manifest.Manifest{}, c.path), c.undone, c.branchAdded, c.mainRemoved); !reflect.DeepEqual(got, c.want) {
+			t.Errorf("%s: got %q, want %q", c.name, got, c.want)
+		}
+	}
+}
+
+// The issue file of I-0428's case, as main and the branch change it: main
+// bumps the issue, setting its count and updated lines and adding an
+// instance at line 21, and the branch, resolved by hand, counts on from
+// main's and adds its own instance after it.
+const (
+	i0428Path   = "design/issues/I-0001-a-friction.md"
+	i0428Main   = "@@ -5 +5 @@\n-count: 1\n+count: 2\n@@ -7 +7 @@\n-updated: 2026-11-15T08:00:05Z\n+updated: 2026-11-20T08:00:05Z\n@@ -20,0 +21 @@\n+### 2026-11-20T08:00:00Z"
+	i0428Branch = "@@ -5 +5 @@\n-count: 2\n+count: 3\n@@ -7 +7 @@\n-updated: 2026-11-20T08:00:05Z\n+updated: 2026-11-21T08:00:05Z\n@@ -22,0 +23 @@\n+### 2026-11-21T08:00:00Z"
+)
+
+// I-0428: FindUndone reports nothing where the branch gives an issue file's
+// count and updated lines values of its own, but reports main's instance the
+// branch removes from it; RecordedUndone drops the issue file recorded before
+// the rule at its next read, and the record with it.
+func TestUndoneLeavesAnIssueFilesTallyLinesTheBranchRecomputes(t *testing.T) {
+	const dropped = "design/issues/I-0002-dropped.md"
+	g := undoneGit("c1", "b0", []string{i0428Path, dropped}, []string{i0428Path, dropped})
+	g.script(i0428Main, diffArgs("b0", "c1", i0428Path)...)
+	g.script(i0428Branch, diffArgs("c1", "HEAD", i0428Path)...)
+	g.script(i0428Main, diffArgs("b0", "c1", dropped)...)
+	g.script("@@ -5 +5 @@\n-count: 2\n+count: 3\n@@ -21 +20,0 @@\n-### 2026-11-20T08:00:00Z", diffArgs("c1", "HEAD", dropped)...)
+	got, err := FindUndone(g, manifest.Manifest{}, "/wt", "c1", "b0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := []Undone{{Path: dropped, Lines: []string{"### 2026-11-20T08:00:00Z"}, OldBase: "b0"}}; !reflect.DeepEqual(got, want) {
+		t.Errorf("found %+v, want %+v", got, want)
+	}
+
+	repo, rg := undoneRepo(t)
+	if err := recordUndone(repo.CacheDir(), "S-0002", []Undone{{Path: i0428Path, Lines: []string{"count: 2", "updated: 2026-11-20T08:00:05Z"}, OldBase: "b0"}}, time.Now()); err != nil {
+		t.Fatal(err)
+	}
+	one := []string{i0428Path}
+	rg.script(fileDiff(i0428Path, i0428Branch), diffAllArgs("main", "story/S-0002", one)...)
+	rg.script(fileDiff(i0428Path, i0428Main), diffAllArgs("b0", "main", one)...)
+	if got, err := RecordedUndone(rg, repo, "S-0002"); err != nil || len(got) != 0 {
+		t.Errorf("recorded before the rule: %+v %v; want nothing still undone", got, err)
+	}
+	if _, err := os.Stat(UndoneRecordPath(repo.CacheDir(), "S-0002")); !errors.Is(err, os.ErrNotExist) {
+		t.Errorf("the record still holds the issue file: %v", err)
 	}
 }
 
@@ -138,7 +247,7 @@ func TestUndoneLeavesAMarkdownLineTheBranchExtends(t *testing.T) {
 	g.script("@@ -54 +54 @@\n-| `flai check` | main's |\n+| `flai check` | main's and the story's |", diffArgs("c3", "HEAD", "flai-cli.md")...)
 	g.script("@@ -1 +1 @@\n-x := 0\n+x := 1", diffArgs("b3", "c3", "code.go")...)
 	g.script("@@ -1 +1 @@\n-x := 1\n+// x := 1", diffArgs("c3", "HEAD", "code.go")...)
-	got, err := FindUndone(g, "/wt", "c3", "b3")
+	got, err := FindUndone(g, manifest.Manifest{}, "/wt", "c3", "b3")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -183,7 +292,7 @@ func TestFindUndone(t *testing.T) {
 	g.script("@@ -1 +1,2 @@\n+a\n+b", diffArgs("b0", "c1", "gone.md")...)
 	g.script("diff --git a/gone.md b/gone.md\ndeleted file mode 100644\n--- a/gone.md\n+++ /dev/null\n@@ -1,3 +0,0 @@\n-a\n-b\n-c", diffArgs("c1", "HEAD", "gone.md")...)
 
-	got, err := FindUndone(g, "/wt", "c1", "b0")
+	got, err := FindUndone(g, manifest.Manifest{}, "/wt", "c1", "b0")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -195,7 +304,7 @@ func TestFindUndone(t *testing.T) {
 
 // A rebase whose old base is the commit it took has nothing to check.
 func TestFindUndoneChecksNothingWhenMainHasNotMoved(t *testing.T) {
-	got, err := FindUndone(scriptedGit{}, "/wt", "b0", "b0")
+	got, err := FindUndone(scriptedGit{}, manifest.Manifest{}, "/wt", "b0", "b0")
 	if err != nil || got == nil || len(got) != 0 {
 		t.Errorf("found %+v, %v", got, err)
 	}
@@ -216,7 +325,7 @@ func TestFindUndoneDiffsAgainstTheCommitTheRebaseTookNotMainsNewerHead(t *testin
 	g.script("@@ -1 +1,3 @@\n line\n+main's\n+c2's", diffArgs("b0", "main", "a.md")...)
 	g.script("@@ -3 +2,0 @@\n-c2's\n@@ -3,0 +4 @@\n+branch's", diffArgs("main", "HEAD", "a.md")...)
 
-	got, err := FindUndone(g, "/wt", "c1", "b0")
+	got, err := FindUndone(g, manifest.Manifest{}, "/wt", "c1", "b0")
 	if err != nil || got == nil || len(got) != 0 {
 		t.Errorf("found %+v, %v; want nothing undone against the commit the rebase took", got, err)
 	}
@@ -374,7 +483,7 @@ func TestFindUndoneCountsMainsLinesByTheirPosition(t *testing.T) {
 	g.script(goMainAdds, diffArgs("b0", "c1", "revert.go")...)
 	g.script(goRevert, diffArgs("c1", "HEAD", "revert.go")...)
 
-	got, err := FindUndone(g, "/wt", "c1", "b0")
+	got, err := FindUndone(g, manifest.Manifest{}, "/wt", "c1", "b0")
 	if err != nil {
 		t.Fatal(err)
 	}
