@@ -91,6 +91,18 @@ const (
 		`"subtype":"success","api_error_status":429,"api_error_origin":"first_party","api_error":"usage_limit_reached",` +
 		`"result":"You've hit your weekly limit · resets Oct 28, 2am (America/Denver)","type":"result","duration_ms":412,` +
 		`"uuid":"08775fa3-fee4-4409-9d86-9783aa52ef89","queued_turn_count":0,"result_index":0,"model_usage_since_last_result":{}}`
+	// a run whose login had expired (I-0412): the harness's message in place
+	// of the model's, with its error, and the result after it, with no status
+	ccLoginText      = "Failed to authenticate: OAuth session expired and could not be refreshed"
+	ccLoginAssistant = `{"type":"assistant","message":{"id":"aa2c2272-59ab-4787-be5b-fb22c5d31f79","model":"<synthetic>","role":"assistant",` +
+		`"stop_reason":"stop_sequence","type":"message","usage":{"input_tokens":0,"output_tokens":0,"cache_creation_input_tokens":0,` +
+		`"cache_read_input_tokens":0},"content":[{"type":"text","text":"Failed to authenticate: OAuth session expired and could not be refreshed"}]},` +
+		`"parent_tool_use_id":null,"session_id":"04fa8a7f-ffc0-4947-ba58-a224d799146e","timestamp":"2026-11-17T18:01:10.961Z",` +
+		`"error":"authentication_failed","is_api_error_message":true}`
+	ccLoginResult = `{"duration_api_ms":0,"stop_reason":"stop_sequence","session_id":"04fa8a7f-ffc0-4947-ba58-a224d799146e","total_cost_usd":0,` +
+		`"usage":{"input_tokens":0,"cache_creation_input_tokens":0,"cache_read_input_tokens":0,"output_tokens":0},"modelUsage":{},` +
+		`"permission_denials":[],"terminal_reason":"api_error","is_error":true,"num_turns":1,"subtype":"success","api_error_status":null,` +
+		`"result":"Failed to authenticate: OAuth session expired and could not be refreshed","type":"result","duration_ms":89}`
 	// a rate_limit_event that lets the run go on
 	ccAllowedEvent = `{"type":"rate_limit_event","rate_limit_info":{"status":"allowed_warning","resetsAt":1793174400,"rateLimitType":"seven_day",` +
 		`"utilization":0.9},"session_id":"1441b203-a736-430d-a0da-597f87cc4f63"}`
@@ -318,6 +330,35 @@ func TestClaudeCodeReadsNoResetTimeWithoutARejectingRateLimitEvent(t *testing.T)
 		if want := limitEnd(time.Time{}); !reflect.DeepEqual(got[len(got)-1], want) {
 			t.Errorf("%s: End = %+v %+v, want %+v %+v", name, got[len(got)-1], got[len(got)-1].Limit, want, want.Limit)
 		}
+	}
+}
+
+// A run whose login had expired, as I-0412's logs end: the assistant line
+// that names authentication_failed and the error result after it end the run
+// on the failed login, with no status and no reset time (ADR-0332).
+func TestClaudeCodeReadsARunsEndOnAFailedLogin(t *testing.T) {
+	got := readLines(t, ClaudeCode(), ccLoginAssistant, ccLoginResult)
+	end := got[len(got)-1]
+	if end.Kind != End || end.Result != ccLoginText || !reflect.DeepEqual(end.Limit, &Limit{Error: LoginFailed}) || !end.Limit.Login() {
+		t.Errorf("End = %+v %+v, want one on the failed login", end, end.Limit)
+	}
+}
+
+// A failed login says nothing of a result that is no error, of a run after
+// it, or of the run after an End; and a usage limit is no failed login.
+func TestClaudeCodeReadsAFailedLoginOnlyForTheErrorThatEndsItsRun(t *testing.T) {
+	for name, lines := range map[string][]string{
+		"a result that is no error": {ccLoginAssistant, ccResult},
+		"a run after it":            {ccLoginAssistant, ccInit, ccLoginResult},
+		"after its End":             {ccLoginAssistant, ccLoginResult, ccLoginResult},
+	} {
+		got := readLines(t, ClaudeCode(), lines...)
+		if end := got[len(got)-1]; end.Limit != nil {
+			t.Errorf("%s: End's Limit = %+v, want none", name, end.Limit)
+		}
+	}
+	if got := readLines(t, ClaudeCode(), ccLimitEvent, ccLimitResult); got[0].Limit.Login() {
+		t.Errorf("a usage limit reads as a failed login: %+v", got[0].Limit)
 	}
 }
 

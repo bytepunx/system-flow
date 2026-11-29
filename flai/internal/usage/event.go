@@ -53,6 +53,14 @@ type Limit struct {
 	Resets time.Time `json:"resets,omitzero"`
 }
 
+// LoginFailed is the Error of a Limit a run ended on because the harness
+// could not authenticate, such as an expired login (ADR-0332): it holds the
+// account as a usage limit does, but resets only when the login is renewed.
+const LoginFailed = "authentication_failed"
+
+// Login says the run ended on the harness's failed login, not a usage limit.
+func (l *Limit) Login() bool { return l != nil && l.Error == LoginFailed }
+
 // Tokens are the tokens of a call, or of a run.
 type Tokens struct {
 	Input      int64

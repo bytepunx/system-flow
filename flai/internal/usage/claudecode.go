@@ -17,7 +17,9 @@ import (
 //     message's ID, model, and usage, then a ToolCall for each tool_use, with
 //     its name, ID, and input's description, prompt, command, and file_path.
 //     A message streamed as several blocks is several lines with its ID, and
-//     the usage on each is what that line says, not the message's count.
+//     the usage on each is what that line says, not the message's count. One
+//     whose error is authentication_failed says the harness could not log
+//     in, for the result after it (ADR-0332).
 //   - user holds a ToolResult for each tool_result, with the tool_use it
 //     answers and is_error; the text of the result only for the tools whose
 //     result usage reads, as only those are decoded.
@@ -26,6 +28,8 @@ import (
 //     ends on the usage limit when its api_error_status is 429, or when a
 //     rate_limit_event rejected the run before it: its Limit is the
 //     api_error, the status, and the time that event said the limit resets.
+//     One after an assistant line that failed to log in ends on the failed
+//     login: its Limit is LoginFailed, with no status and no reset time.
 //   - rate_limit_event holds no event: its rate_limit_info, with status
 //     rejected, says the run is on the usage limit until resetsAt, in Unix
 //     seconds, for the result after it; with any other status, it is not.
@@ -61,6 +65,9 @@ type claudeCodeReader struct {
 	// its reset time; nil when none has since the run's start or its last
 	// End, or the newest said the run is not on a limit.
 	limit *Limit
+	// login says an assistant line of the run, since its start or its last
+	// End, said the harness failed to log in.
+	login bool
 }
 
 // ClaudeCode is a Reader of Claude Code's stream-json, for the logs of one
@@ -127,7 +134,10 @@ type ccLine struct {
 	IsError        bool   `json:"is_error"`
 	APIError       string `json:"api_error"`
 	APIErrorStatus int    `json:"api_error_status"`
-	RateLimitInfo  *struct {
+	// Error is an assistant line's error, such as authentication_failed,
+	// on the line that holds the harness's message in place of the model's.
+	Error         string `json:"error"`
+	RateLimitInfo *struct {
 		Status   string `json:"status"`
 		ResetsAt int64  `json:"resetsAt"`
 	} `json:"rate_limit_info"`
@@ -148,16 +158,17 @@ func (r *claudeCodeReader) Read(line []byte) ([]Event, bool) {
 	}
 	switch {
 	case l.Type == "system" && l.Subtype == "init":
-		r.limit = nil
+		r.limit, r.login = nil, false
 		base.Kind, base.Model = SessionStart, l.Model
 		return []Event{base}, true
 	case l.Type == "assistant":
+		r.login = r.login || l.Error == LoginFailed
 		return r.calls(l, base), true
 	case l.Type == "user":
 		return r.results(l, base, line), true
 	case l.Type == "result":
 		e := end(l, base)
-		e.Limit, r.limit = r.ended(l), nil
+		e.Limit, r.limit, r.login = r.ended(l), nil, false
 		return []Event{e}, true
 	case l.Type == "rate_limit_event":
 		r.limit = rateLimit(l)
@@ -181,8 +192,12 @@ func rateLimit(l ccLine) *Limit {
 
 // ended is the limit a result line ended the run on: its error and status,
 // with the reset time of the rate_limit_event that rejected the run before
-// it; nil for a result that is no error, or an error on no limit.
+// it, or LoginFailed after an assistant line that failed to log in; nil for a
+// result that is no error, or an error on no limit.
 func (r *claudeCodeReader) ended(l ccLine) *Limit {
+	if l.IsError && r.login {
+		return &Limit{Error: LoginFailed}
+	}
 	if !l.IsError || (l.APIErrorStatus != limitStatus && r.limit == nil) {
 		return nil
 	}
