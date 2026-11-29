@@ -23,6 +23,7 @@ import (
 	"github.com/bytepunx/system-flow/flai/internal/execx"
 	"github.com/bytepunx/system-flow/flai/internal/gittest"
 	"github.com/bytepunx/system-flow/flai/internal/inbox"
+	"github.com/bytepunx/system-flow/flai/internal/issues"
 	"github.com/bytepunx/system-flow/flai/internal/messages"
 	"github.com/bytepunx/system-flow/flai/internal/storygit"
 	"github.com/bytepunx/system-flow/flai/internal/threads"
@@ -1517,15 +1518,30 @@ func TestRunTellsNoOneOfAnIssueFile(t *testing.T) {
 	repo, wt := project(t)
 	story(t, repo, "S-006", workitem.InProgress, "design")
 	story(t, repo, "S-007", workitem.Review)
-	write(t, wt, "design/issues/I-0001-a-bump.md", "---\nid: I-0001\ntitle: A bump\nclass: efficiency\nstatus: open\ncount: 1\ncost: 5m\nfirst_reported: 2026-08-31T10:00:00Z\nlast_reported: 2026-08-31T10:00:00Z\nupdated: 2026-08-31T10:00:00Z\n---\n\n# I-0001 A bump\n\n## Description\nA bump.\n\n## Instances\n\n### 2026-08-31T10:00:00Z\nS-004 met it.\n\n## Remediation\n")
-	write(t, wt, "design/issues/summary.md", "# Open issues\n\nWritten again with the issue.\n")
+	// the issue and its summary as flai issue new --commit writes them, dated
+	// now, so that the check does not find it open too long with no story
+	now := time.Now().UTC().Truncate(time.Second)
+	wr := *repo
+	wr.Root = wt
+	is, err := issues.New(&wr, issues.NewOptions{Title: "A bump", Class: "efficiency", Cost: "5m", Story: "S-004", Note: "S-004 met it.", Now: now, Runner: execx.System{}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := issues.WriteSummary(&wr, now); err != nil {
+		t.Fatal(err)
+	}
+	issuePath, err := filepath.Rel(wt, is.Path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	issuePath = filepath.ToSlash(issuePath)
 
 	res, err := Run(context.Background(), options(repo, "docs: [S-004] record I-0001 A bump"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	if res.Stopped != "" || res.Commit == nil || !slices.Contains(res.Commit.Paths, "design/issues/I-0001-a-bump.md") {
-		t.Fatalf("stopped at %q: %s, commit %+v", res.Stopped, res.Error, res.Commit)
+	if res.Stopped != "" || res.Commit == nil || !slices.Contains(res.Commit.Paths, issuePath) {
+		t.Fatalf("stopped at %q: %s, check %+v, commit %+v", res.Stopped, res.Error, res.Check, res.Commit)
 	}
 	if res.Told == nil || len(res.Told) != 0 {
 		t.Errorf("an issue's commit tells no one: told %+v", res.Told)
