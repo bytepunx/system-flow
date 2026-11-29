@@ -26,14 +26,14 @@ usage:
   source: log
   seconds: 3138
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 118
-      output: 667
-      cache_read: 9269195
-      cache_write: 906599
-      cost: 3.9573
+      input: 127
+      output: 55593
+      cache_read: 9791763
+      cache_write: 587425
+      cost: 6.244
 ---
 # T-3682 Record a review deploy, checks run, teardown, or promotion that serve's stop cancels as interrupted, send nothing back, and run it again at the next serve's look
 

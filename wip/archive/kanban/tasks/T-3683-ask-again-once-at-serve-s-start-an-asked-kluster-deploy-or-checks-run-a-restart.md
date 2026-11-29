@@ -26,14 +26,14 @@ usage:
   source: log
   seconds: 3154
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 70
-      output: 366
-      cache_read: 3285738
-      cache_write: 257096
-      cost: 1.3778
+      input: 44
+      output: 19355
+      cache_read: 3409155
+      cache_write: 204521
+      cost: 2.174
 ---
 # T-3683 Ask again once, at serve's start, an asked kluster deploy or checks run a restart left interrupted
 

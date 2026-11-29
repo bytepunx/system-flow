@@ -26,14 +26,14 @@ usage:
   source: log
   seconds: 1152
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
       input: 142
-      output: 918
-      cache_read: 10973958
-      cache_write: 454392
-      cost: 4.4445
+      output: 62436
+      cache_read: 10997059
+      cache_write: 659733
+      cost: 7.0126
 ---
 # T-3684 Hold the auto-upgrade while a kluster job runs, start no kluster job meanwhile, and hold and put back an asked kluster request as a close-out's is
 

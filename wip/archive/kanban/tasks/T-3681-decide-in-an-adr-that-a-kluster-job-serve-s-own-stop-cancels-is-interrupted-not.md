@@ -25,14 +25,14 @@ usage:
   source: log
   seconds: 431
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 76
-      output: 361
-      cache_read: 5381185
-      cache_write: 199109
-      cost: 2.1701
+      input: 70
+      output: 30486
+      cache_read: 5369708
+      cache_write: 322138
+      cost: 3.4242
 ---
 # T-3681 Decide in an ADR that a kluster job serve's own stop cancels is interrupted, not failed, is run or asked again after the restart, and that the auto-upgrade drains the kluster pass
 

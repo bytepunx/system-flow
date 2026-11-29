@@ -24,16 +24,16 @@ touches: [docs/operators/index.md, docs/users/flai.md, design/issues/I-0431-a-fl
 after: [T-3684]
 usage:
   source: log
-  seconds: 37
+  seconds: 45
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 12
-      output: 87
-      cache_read: 1573289
-      cache_write: 10492
-      cost: 0.6159
+      input: 20
+      output: 8653
+      cache_read: 1524004
+      cache_write: 91428
+      cost: 0.9718
 ---
 # T-3685 Document what a flai serve restart does to a story's kluster jobs for operators and users, and close I-0431
 
