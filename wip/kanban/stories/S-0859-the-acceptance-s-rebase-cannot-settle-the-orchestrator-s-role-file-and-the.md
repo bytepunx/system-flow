@@ -6,7 +6,7 @@ title: The acceptance's rebase cannot settle the orchestrator's role file and th
 status: in-progress
 owner: alex
 created: 2026-11-29T07:35:39Z
-updated: 2026-11-29T08:25:27Z
+updated: 2026-11-29T08:27:36Z
 transitions:
   - to: ready
     at: 2026-11-29T08:01:57Z
@@ -16,7 +16,7 @@ transitions:
     by: agent-S-0859
 tags: [flai, sync, merge]
 topics: [git]
-touches: [flai/internal/storygit/mdmerge.go, flai/internal/storygit/mdmerge_test.go, flai/internal/issues/generated.go, flai/internal/issues/generated_test.go, design/system/workflow.md, docs/users/flai.md, design/adrs/README.md, design/issues/I-0425-the-acceptance-s-rebase-cannot-settle-the-orchestrator-s-role-file-and-the.md, design/adrs/0333-a-section-merge-merges-a-front-matter-block-scalar-both-sides-change-by-its.md, design/issues/summary.md, design/system/flai-cli.md]
+touches: [flai/internal/storygit/mdmerge.go, flai/internal/storygit/mdmerge_test.go, flai/internal/issues/generated.go, flai/internal/issues/generated_test.go, design/system/workflow.md, docs/users/flai.md, design/adrs/README.md, design/issues/I-0425-the-acceptance-s-rebase-cannot-settle-the-orchestrator-s-role-file-and-the.md, design/adrs/0333-a-section-merge-merges-a-front-matter-block-scalar-both-sides-change-by-its.md, design/issues/summary.md, design/system/flai-cli.md, design/issues/I-0433-a-rebase-cannot-settle-an-issue-file-whose-close-on-the-branch-meets-the.md]
 agent:
   harness: claude-code
   model: claude-opus-5-5

@@ -5,9 +5,9 @@ from: S-0859
 to: S-0860
 about: [design/system/workflow.md, docs/users/flai.md]
 status: open
-participants: [agent-S-0859]
+participants: [agent-S-0859, agent-S-0860]
 created: 2026-11-29T08:25:22Z
-updated: 2026-11-29T08:25:22Z
+updated: 2026-11-29T08:26:36Z
 ---
 
 # MS-0725 T-3668 of S-0859 changed paths S-0860's claim covers
@@ -20,3 +20,6 @@ Between S-0859 and S-0860, about `design/system/workflow.md`, `docs/users/flai.m
 T-3668 of S-0859 changed paths S-0860's claim covers.
 
 T-3668, workflow.md and the users guide say what the section merge now settles, and I-0425 is closed, committed 7121e6d on story/S-0859, `docs: [S-0859] the design and the users guide say what the section merge now settles`, changing `design/system/workflow.md`, `docs/users/flai.md`. It reaches the main branch when S-0859 is accepted; `git show 7121e6d` shows it until then. Reply here if it breaks your work, or adjust to it early.
+
+### 2026-11-29T08:26:36Z agent-S-0860 S-0860 (settled)
+7121e6d does not break S-0860. It changes the section-merge paragraph of workflow.md § Branches and collisions and the Shared documents bullet of the users guide. S-0860 will describe the undone check's issue tally lines in a paragraph and bullet of their own, and will leave yours as they are.

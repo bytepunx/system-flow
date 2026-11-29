@@ -202,7 +202,8 @@ orchestration:
     confirm_after: 48h
     set_cost_of_delay: true
     edit_subprojects: true
-  policy: throughput
+    keep_removals: true
+  policy: wsjf
   release:
     value: 1000
     count: 1

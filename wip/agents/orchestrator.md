@@ -1,9 +1,9 @@
 ---
 kind: orchestrator
-accrued_cost: 2301.4467
-accrued_seconds: 1585563
-tasks_completed: 4276
-last_run: 2026-11-29T08:04:01Z
+accrued_cost: 2302.1212
+accrued_seconds: 1585653
+tasks_completed: 4278
+last_run: 2026-11-29T08:27:16Z
 ---
 
 # Orchestrator activity
@@ -29971,6 +29971,20 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: none
 - Seconds: 23
 - Cost: 0.1898 USD, estimated
+
+### 2026-11-29T08:26:44Z
+
+- Summary: Ready column empty (0 of 10, in-progress room 1): no promote candidates by wsjf; S-0241 complete draft left as on TH-1165 (blocked until forks); started the planner for S-0861, first of three stories flai plan --candidates lists (S-0861, S-0862, S-0863), under plan_backlog_stories
+- Items: S-0861
+- Seconds: 58
+- Cost: 0.4186 USD, estimated
+
+### 2026-11-29T08:27:16Z
+
+- Summary: S-0858: verifier passed both criteria at 478c0ef, but the accept preview lists verify_behind_main (main moved with S-0813's acceptance, 4 overlapping paths); asked flai serve to rebase and resolve, job S-0858-20261129T082713Z; acceptance waits for its verified event
+- Items: S-0858
+- Seconds: 32
+- Cost: 0.2559 USD, estimated
 
 ## Refusals
 
