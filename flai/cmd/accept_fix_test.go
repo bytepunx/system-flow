@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -341,4 +342,166 @@ func TestUnfixedErrorNamesEachFinding(t *testing.T) {
 	if err.Error() != want {
 		t.Errorf("got:\n%s\nwant:\n%s", err, want)
 	}
+}
+
+// TestAcceptLeavesUntouchedLint runs, as the agent tester, the tests of the
+// main-checkout files whose lint the fix cannot fix and that the acceptance
+// leaves uncommitted or refuses for (ADR-0328). Integration: they run real
+// git.
+func TestAcceptLeavesUntouchedLint(t *testing.T) {
+	t.Setenv("FLAI_AGENT", "tester")
+	together(t,
+		testAcceptLeavesADigestEntryItsStoryDoesNotTouch,
+		testAcceptWithYesLeavesADigestEntryItsStoryDoesNotTouch,
+		testAcceptLeavesADigestEntryWhoseFixCannotSay,
+		testAcceptRefusesADigestEntryItsStoryTouches,
+		testAcceptRefusesUnfixedLintUnderWip,
+	)
+}
+
+// md028Entry is a digest entry holding MD028 at line 8, a blank line between
+// two blockquotes, which no fix command fixes (I-0411).
+const md028Entry = "---\nid: D-0001\n---\n\n# Entry\n\n> first quote\n\n> second quote\n"
+
+// md028Project is lintProject with a markdown tier over design and wip/notes
+// whose check prints, as markdownlint-cli2 does, MD028 for each blank line
+// between two blockquotes, and whose fix is fix, or the check itself when
+// fix is empty, so that it fixes nothing.
+func md028Project(t *testing.T, fix string) string {
+	t.Helper()
+	script := filepath.Join(t.TempDir(), "md028.sh")
+	body := "#!/bin/sh\nrc=0\nfor f; do\n" +
+		"  awk -v f=\"$f\" '/^>/ && blank && prev ~ /^>/ { print f \":\" FNR-1 \" error MD028/no-blanks-blockquote Blank line inside blockquote\"; bad=1 } { if ($0 == \"\") blank=1; else { blank=0; prev=$0 } } END { exit bad }' \"$f\" || rc=1\n" +
+		"done\nexit $rc\n"
+	if err := os.WriteFile(script, []byte(body), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	check := "[sh, " + script + ", \"{files}\"]"
+	if fix == "" {
+		fix = check
+	}
+	return lintProject(t, "  - name: markdown\n    command: "+check+"\n    paths: [\"design/**\", \"wip/notes/**\"]\n    fix_command: "+fix+"\n")
+}
+
+// acceptLeavingEntry accepts S-0001, whose branch changes docs alone, with
+// args while the main checkout holds a digest entry with MD028 and a design
+// file that passes, both uncommitted, and checks that the acceptance passes,
+// commits the design file, and leaves the entry uncommitted as it was,
+// named as lint_left and at warn (ADR-0328, I-0411).
+func acceptLeavingEntry(t *testing.T, fix string, args ...string) {
+	t.Helper()
+	const entry = "design/digest/D-0001-entry.md"
+	root := md028Project(t, fix)
+	wt := openSyncStory(t, root, 1, "docs")
+	commitIn(t, wt, "docs/new.md", "new\n")
+	issueStoryInReview(t, root, "S-0001", "T-0001")
+	writeIn(t, root, entry, md028Entry)
+	writeIn(t, root, "design/notes.md", "fine\n")
+
+	out, errOut, code := runIn(t, root, append([]string{"--json", "accept", "S-0001"}, args...)...)
+	if code != 0 {
+		t.Fatalf("accept refused for a file its story does not touch: %d\n%s\n%s", code, out, errOut)
+	}
+	var got struct {
+		LintLeft          []string `json:"lint_left"`
+		SharedUncommitted []string `json:"shared_uncommitted"`
+		Uncommitted       []string `json:"uncommitted"`
+	}
+	if err := json.Unmarshal([]byte(out), &got); err != nil {
+		t.Fatalf("accept --json: %v\n%s", err, out)
+	}
+	if len(got.LintLeft) != 1 || got.LintLeft[0] != entry {
+		t.Errorf("lint_left is %v, want [%s]", got.LintLeft, entry)
+	}
+	if slices.Contains(got.SharedUncommitted, entry) || !slices.Contains(got.Uncommitted, entry) {
+		t.Errorf("the entry is still in the shared set: shared_uncommitted %v, uncommitted %v", got.SharedUncommitted, got.Uncommitted)
+	}
+	if !strings.Contains(errOut, entry) {
+		t.Errorf("the warning does not name %s:\n%s", entry, errOut)
+	}
+	if data, err := os.ReadFile(filepath.Join(root, entry)); err != nil || string(data) != md028Entry {
+		t.Errorf("the entry is not as it was: %q %v", data, err)
+	}
+	if st := gitIn(t, root, "status", "--porcelain", "--untracked-files=all"); st != "?? "+entry {
+		t.Errorf("the main checkout's status is %q, want the entry alone uncommitted", st)
+	}
+	if log := gitIn(t, root, "log", "--oneline", "--", entry); log != "" {
+		t.Errorf("a commit holds the entry: %s", log)
+	}
+	if got := gitIn(t, root, "show", "HEAD:design/notes.md"); got != "fine" {
+		t.Errorf("the acceptance committed design/notes.md as %q", got)
+	}
+	if got := gitIn(t, root, "show", "main:docs/new.md"); got != "new" {
+		t.Errorf("the story was not merged: main has docs/new.md as %q", got)
+	}
+}
+
+// I-0411, ADR-0328 §1: a digest entry the curator left in the main checkout
+// with lint the fix cannot fix, which the story's change does not touch, no
+// longer refuses the acceptance; before ADR-0328 it refused every one.
+func testAcceptLeavesADigestEntryItsStoryDoesNotTouch(t *testing.T) {
+	acceptLeavingEntry(t, "")
+}
+
+// ADR-0328 §1: --yes, which includes the operator's files in the acceptance
+// commit, still leaves the entry out of it.
+func testAcceptWithYesLeavesADigestEntryItsStoryDoesNotTouch(t *testing.T) {
+	acceptLeavingEntry(t, "", "--yes")
+}
+
+// ADR-0328 §1: a fix that cannot start says nothing of what it left, so the
+// check runs after it, and the entry is left as it is when the fix says.
+func testAcceptLeavesADigestEntryWhoseFixCannotSay(t *testing.T) {
+	acceptLeavingEntry(t, `["./no-such-fix"]`)
+}
+
+// refusedBeforeAnything checks that S-0001's acceptance in root is refused
+// for lint at want, in the main checkout, as ADR-0140 says, with main and
+// the story as they were.
+func refusedBeforeAnything(t *testing.T, root, want string) {
+	t.Helper()
+	before := gitIn(t, root, "rev-parse", "main")
+	_, errOut, code := runIn(t, root, "accept", "S-0001")
+	if code == 0 {
+		t.Fatal("accept passed an uncommitted file whose lint the fix left")
+	}
+	for _, w := range []string{"S-0001 cannot be accepted: the main checkout's uncommitted files hold lint the fix of the markdown tier could not fix:", want + ":8 error MD028", "correct them in the main checkout and run flai accept S-0001 again"} {
+		if !strings.Contains(errOut, w) {
+			t.Errorf("the refusal lacks %q:\n%s", w, errOut)
+		}
+	}
+	if got := gitIn(t, root, "rev-parse", "main"); got != before {
+		t.Errorf("main moved from %s to %s", before, got)
+	}
+	matches, _ := filepath.Glob(filepath.Join(root, "wip/kanban/stories", "S-0001-*.md"))
+	if len(matches) != 1 {
+		t.Fatalf("the refused acceptance moved S-0001's file: %v", matches)
+	}
+	if data, err := os.ReadFile(matches[0]); err != nil || !strings.Contains(string(data), "\nstatus: review\n") {
+		t.Errorf("S-0001 is not in review: %v\n%s", err, data)
+	}
+}
+
+// ADR-0328 §2: the same entry, when the story's change touches it, still
+// refuses the acceptance before anything changes.
+func testAcceptRefusesADigestEntryItsStoryTouches(t *testing.T) {
+	const entry = "design/digest/D-0001-entry.md"
+	root := md028Project(t, "")
+	wt := openSyncStory(t, root, 1, "design,docs")
+	commitIn(t, wt, entry, "# Entry\n")
+	issueStoryInReview(t, root, "S-0001", "T-0001")
+	writeIn(t, root, entry, md028Entry)
+	refusedBeforeAnything(t, root, entry)
+}
+
+// ADR-0328 §2: a file under wip whose lint the fix leaves still refuses the
+// acceptance, though the story's change does not touch it.
+func testAcceptRefusesUnfixedLintUnderWip(t *testing.T) {
+	const notes = "wip/notes/n.md"
+	root := md028Project(t, "")
+	wt := openSyncStory(t, root, 1, "docs")
+	commitIn(t, wt, "docs/new.md", "new\n")
+	issueStoryInReview(t, root, "S-0001", "T-0001")
+	writeIn(t, root, notes, md028Entry)
+	refusedBeforeAnything(t, root, notes)
 }

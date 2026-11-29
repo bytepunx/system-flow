@@ -19,10 +19,14 @@ import (
 
 // leftUncommitted is what acceptance res leaves uncommitted in the main
 // checkout: the rest, the files outside the shared set uncommitted before it
-// began, as its preview read them; none when --yes includes them.
+// began, as its preview read them, with the files its lint left (ADR-0328);
+// only those when --yes includes the rest.
 func leftUncommitted(res *preview.Acceptance) []string {
-	if res == nil || res.IncludesUncommitted {
+	if res == nil {
 		return nil
+	}
+	if res.IncludesUncommitted {
+		return res.LintLeft
 	}
 	return res.Uncommitted
 }

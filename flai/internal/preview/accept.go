@@ -67,6 +67,13 @@ type Acceptance struct {
 	// acceptance commit after all: flai accept --yes, by hand from the shell,
 	// never the orchestrator's nor the queue's landing (ADR-0248).
 	IncludesUncommitted bool `json:"includes_uncommitted,omitempty"`
+	// LintLeft are the main checkout's uncommitted files outside wip that
+	// the story's change does not touch and whose lint the acceptance's fix
+	// left (ADR-0328): moved from SharedUncommitted to Uncommitted, they stay
+	// uncommitted, out of the lint fix and out of every commit, even under
+	// IncludesUncommitted, in place of refusing the acceptance. A dry run,
+	// which neither fixes nor checks, lists none.
+	LintLeft []string `json:"lint_left,omitempty"`
 	// WorktreeUncommitted are the uncommitted paths in the story's worktree.
 	// They block acceptance: the branch is merged as it is committed, and
 	// the worktree is removed with it (S-0140).

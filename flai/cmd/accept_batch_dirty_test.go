@@ -314,18 +314,24 @@ func TestAddArgsLeavesOutEachPathLeft(t *testing.T) {
 func TestLeftUncommittedIsTheRestUnlessIncluded(t *testing.T) {
 	t.Parallel()
 	res := &preview.Acceptance{SharedUncommitted: []string{"design/a.md"}, Uncommitted: []string{"notes.txt"}}
+	// the files the lint left (ADR-0328) are left with the rest, and alone
+	// under --yes
+	lintLeft := &preview.Acceptance{SharedUncommitted: []string{"design/a.md"}, Uncommitted: []string{"notes.txt", "design/b.md"}, LintLeft: []string{"design/b.md"}}
 	for _, tc := range []struct {
 		name                string
+		res                 *preview.Acceptance
 		orchestrator, batch bool
 		includes            bool
 		want                []string
 	}{
-		{name: "by hand", want: []string{"notes.txt"}},
-		{name: "the orchestrator's", orchestrator: true, want: []string{"notes.txt"}},
-		{name: "the queue's landing", batch: true, want: []string{"notes.txt"}},
-		{name: "by hand with --yes", includes: true},
+		{name: "by hand", res: res, want: []string{"notes.txt"}},
+		{name: "the orchestrator's", res: res, orchestrator: true, want: []string{"notes.txt"}},
+		{name: "the queue's landing", res: res, batch: true, want: []string{"notes.txt"}},
+		{name: "by hand with --yes", res: res, includes: true},
+		{name: "by hand with lint left", res: lintLeft, want: []string{"notes.txt", "design/b.md"}},
+		{name: "by hand with --yes and lint left", res: lintLeft, includes: true, want: []string{"design/b.md"}},
 	} {
-		r := *res
+		r := *tc.res
 		r.Orchestrator, r.IncludesUncommitted = tc.orchestrator, tc.includes
 		if tc.batch {
 			r.Batch = landingBatch

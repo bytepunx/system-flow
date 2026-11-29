@@ -11,6 +11,7 @@ import (
 	"strings"
 
 	"github.com/bytepunx/system-flow/flai/internal/preview"
+	"github.com/bytepunx/system-flow/flai/internal/storygit"
 	"github.com/bytepunx/system-flow/flai/internal/verify"
 	"github.com/bytepunx/system-flow/flai/internal/workitem"
 )
@@ -21,7 +22,9 @@ import (
 // are fixed before anything changes, and again before each commit where flai
 // wrote them since; the story's branch was fixed by its rebase. What a fix
 // leaves refuses the acceptance, naming each file, line, and error, before
-// anything changes or before the merge. Each set is linted once: the fix's
+// anything changes or before the merge, but for a main-checkout file outside
+// wip that the story's change does not touch, which the acceptance leaves
+// uncommitted and names (ADR-0328). Each set is linted once: the fix's
 // own exit says what it left, so no check runs after it, unless that exit
 // cannot say (S-0609).
 
@@ -121,28 +124,122 @@ type unfixedAt struct {
 }
 
 // refuseUnfixedUncommitted fixes the lint of paths, what the main checkout at
-// root has not committed and the acceptance commits, and refuses id's
-// acceptance for what the fix left, before anything else changes. The fix's
-// own exit says what it left; only when it cannot say is the check run after
-// it (S-0609). It answers the files whose lint passed, for the fixes before
-// the commits.
-func (a *app) refuseUnfixedUncommitted(ctx context.Context, id, root string, paths []string) (lintedFiles, error) {
+// repo.Root has not committed and the acceptance res of it commits, and
+// refuses the acceptance for what the fix left, before anything else
+// changes, but for the files leaveUnfixed leaves uncommitted (ADR-0328). The
+// fix's own exit says what it left; only when it cannot say is the check run
+// after it (S-0609). It answers the files whose lint passed, for the fixes
+// before the commits.
+func (a *app) refuseUnfixedUncommitted(ctx context.Context, it *workitem.Item, repo *workitem.Repo, res *preview.Acceptance, paths []string) (lintedFiles, error) {
 	if len(paths) == 0 {
 		return nil, nil
 	}
+	id, root := it.ID, repo.Root
 	at := unfixedAt{root: root, checkout: verify.CheckoutMain, where: "the main checkout's uncommitted files", fixIn: "in the main checkout"}
+	var remains verify.Result
 	out, err := verify.CheckoutFixRemaining(ctx, root, paths, a.logger())
-	if err != nil {
+	switch {
+	case err != nil:
 		a.logger().Warn("the lint fix of the acceptance's uncommitted files did not run", "component", "accept", "item", id, "err", err)
-		return nil, a.refuseUnfixed(ctx, id, paths, at)
+		remains = a.checkUnfixed(ctx, id, paths, at)
+	case !out.Known():
+		remains = a.checkUnfixed(ctx, id, paths, at)
+	default:
+		remains = out.Remains
 	}
-	if len(out.Changed) > 0 {
+	fixed := err == nil
+	if fixed && len(out.Changed) > 0 {
 		a.logger().Info("lint fixed", "component", "accept", "item", id, "paths", strings.Join(out.Changed, ", "))
 	}
-	if err := a.refuseRemaining(ctx, id, paths, at, out); err != nil {
+	passed, err := a.leaveUnfixed(ctx, it, repo, res, paths, at, remains)
+	if err != nil || !fixed {
 		return nil, err
 	}
-	return newLintedFiles(root, paths), nil
+	return newLintedFiles(root, passed), nil
+}
+
+// leaveUnfixed leaves out of acceptance res the files of paths that remains,
+// the lint the fix left, fails and that unfixedLeavable leaves (ADR-0328):
+// it moves them from res.SharedUncommitted to res.Uncommitted, records them
+// in res.LintLeft, names each with its findings in a step and at warn, and
+// checks the rest again, since remains may name only the first of its
+// findings. It answers the rest of paths once their lint passes, and refuses
+// the acceptance, as ADR-0140 says, for lint the rest still holds.
+func (a *app) leaveUnfixed(ctx context.Context, it *workitem.Item, repo *workitem.Repo, res *preview.Acceptance, paths []string, at unfixedAt, remains verify.Result) ([]string, error) {
+	var left []string
+	var found []verify.FileFinding
+	for !remains.Passed {
+		findings := verify.FileFindings(at.root, at.checkout, at.story, remains)
+		files, ok := a.unfixedLeavable(it, repo, res, paths, remains, findings)
+		if !ok {
+			return nil, unfixedError(it.ID, at, remains)
+		}
+		left, found = append(left, files...), append(found, findings...)
+		paths = verify.WithoutLeft(paths, files)
+		remains = a.checkUnfixed(ctx, it.ID, paths, at)
+	}
+	if len(left) == 0 {
+		return paths, nil
+	}
+	res.SharedUncommitted = verify.WithoutLeft(res.SharedUncommitted, left)
+	for _, p := range left {
+		if !slices.Contains(res.Uncommitted, p) {
+			res.Uncommitted = append(res.Uncommitted, p)
+		}
+	}
+	res.LintLeft = append(res.LintLeft, left...)
+	lines := make([]string, 0, len(found))
+	for _, f := range found {
+		lines = append(lines, findingLine(f.Tier, verify.Finding{Name: f.Rule, Path: f.Path, Line: f.Line, Message: f.Message}))
+	}
+	a.acceptStep(it, "lint-left", "left uncommitted, outside wip and the story's change, with lint the fix could not fix: "+strings.Join(lines, "; "))
+	a.logger().Warn("uncommitted files left out of the acceptance for lint the fix could not fix", "component", "accept", "item", it.ID, "paths", strings.Join(left, ", "))
+	return paths, nil
+}
+
+// unfixedLeavable are the files of paths whose findings, those of remains's
+// failing tiers, an acceptance leaves uncommitted in place of refusing for
+// them (ADR-0328 §1-2), and whether it leaves every one: false when a
+// failing tier names no file, or a file it names is not among paths, is
+// under the manifest's wip folder, or is one the story's change, the main
+// branch to res.Branch from the commit they share, touches. An acceptance
+// with no story branch to merge touches no file. When git cannot say what
+// the change touches, it is logged at warn and nothing is left.
+func (a *app) unfixedLeavable(it *workitem.Item, repo *workitem.Repo, res *preview.Acceptance, paths []string, remains verify.Result, findings []verify.FileFinding) ([]string, bool) {
+	for _, t := range remains.Tiers {
+		if t.State == verify.Failed && !slices.ContainsFunc(findings, func(f verify.FileFinding) bool { return f.Tier == t.Name }) {
+			return nil, false
+		}
+	}
+	wip := strings.TrimSuffix(repo.Manifest.Layout["wip"], "/") + "/"
+	var files []string
+	for _, f := range findings {
+		if !slices.Contains(paths, f.Path) || strings.HasPrefix(f.Path, wip) {
+			return nil, false
+		}
+		if !slices.Contains(files, f.Path) {
+			files = append(files, f.Path)
+		}
+	}
+	if len(files) == 0 || res.Branch == "" || res.CommitOnly {
+		return files, len(files) > 0
+	}
+	touched, err := a.touchedByStory(repo, res.Branch, files)
+	if err != nil {
+		a.logger().Warn("the files the story's change touches were not read", "component", "accept", "item", it.ID, "err", err)
+		return nil, false
+	}
+	return files, len(touched) == 0
+}
+
+// touchedByStory are the files the change from the main branch to branch,
+// from the commit they share, touches, read in repo's main checkout.
+func (a *app) touchedByStory(repo *workitem.Repo, branch string, files []string) ([]string, error) {
+	main, err := storygit.MainBranch(a.runner, repo.MainRoot)
+	if err != nil {
+		return nil, err
+	}
+	return storygit.ChangedAmong(a.runner, repo.MainRoot, main, branch, files)
 }
 
 // refuseUnfixedBranch refuses story id's acceptance for the lint the fix
@@ -181,15 +278,22 @@ func (a *app) refuseRemaining(ctx context.Context, id string, paths []string, at
 // checkout at.root and refuses id's acceptance when it fails; tiers that
 // cannot be read are logged at warn and refuse nothing.
 func (a *app) refuseUnfixed(ctx context.Context, id string, paths []string, at unfixedAt) error {
+	if res := a.checkUnfixed(ctx, id, paths, at); !res.Passed {
+		return unfixedError(id, at, res)
+	}
+	return nil
+}
+
+// checkUnfixed is what the check of the tiers that fix finds over paths in
+// the checkout at.root; a pass, logged at warn, when the tiers cannot be
+// read.
+func (a *app) checkUnfixed(ctx context.Context, id string, paths []string, at unfixedAt) verify.Result {
 	res, err := verify.CheckoutUnfixed(ctx, at.root, paths)
 	if err != nil {
 		a.logger().Warn("the lint the fix left was not checked", "component", "accept", "item", id, "checkout", at.root, "err", err)
-		return nil
+		return verify.Result{Passed: true}
 	}
-	if res.Passed {
-		return nil
-	}
-	return unfixedError(id, at, res)
+	return res
 }
 
 // unfixedRefusal is the refusal of an acceptance for lint the fix left

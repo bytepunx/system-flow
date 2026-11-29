@@ -158,10 +158,13 @@ not committed before anything changes and again before step 3's commit, and
 step 0's rebase runs it over what the story branch changes. When a tier's
 check still fails on those files, the acceptance is refused with each file,
 line, and error, before anything changes or before the merge; correct them
-and accept again. --dry-run runs neither. With --json that refusal exits 4
-and prints {"refused": {"id", "reason", "findings"}}, each finding with its
-tier, checkout (main, or story with the story's ID), path, line, column,
-level, rule, alias, and message, as markdownlint-cli2 gives them (S-0378).
+and accept again. A main-checkout file outside wip that the story's change
+does not touch refuses nothing: the acceptance leaves it uncommitted, out of
+its commits, and names it as lint_left and at warn (ADR-0328). --dry-run
+runs neither. With --json that refusal exits 4 and prints {"refused":
+{"id", "reason", "findings"}}, each finding with its tier, checkout (main,
+or story with the story's ID), path, line, column, level, rule, alias, and
+message, as markdownlint-cli2 gives them (S-0378).
 
 --by orchestrator is the orchestrator's acceptance (ADR-0093), refused unless
 orchestration.permissions.accept_reviews is on; under FLAI_ROLE=orchestrate no
@@ -576,7 +579,7 @@ func (a *app) acceptItem(repo *workitem.Repo, it *workitem.Item, o acceptOptions
 	// its fix leaves, or nothing changes (S-0367, TH-0413)
 	if useGit {
 		if paths, ok := a.previewedToLint(it.ID, repo, res, leftUncommitted(res)); ok {
-			linted, err := a.refuseUnfixedUncommitted(context.Background(), it.ID, repo.Root, paths)
+			linted, err := a.refuseUnfixedUncommitted(context.Background(), it, repo, res, paths)
 			if err != nil {
 				return nil, err
 			}

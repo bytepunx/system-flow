@@ -35,7 +35,7 @@ This refines ADR-0140, ADR-0234, ADR-0248, and ADR-0318.
 - A digest entry, analysis report, or issue file that the curator, the analyzer, or an agent left failing in the main checkout no longer holds any acceptance or the merge queue. It waits, uncommitted and named on every acceptance's answer and in the serve journal, until someone corrects it; the next acceptance after that commits it.
 - An uncommitted file the lint rejects can stay uncommitted across many acceptances. `flai check` and the smoke tier's markdown lint still report it in the main checkout.
 - A file under `wip` that the fix cannot fix still refuses every acceptance. flai lints what it writes there (ADR-0061), so only a hand edit puts one there, and the acceptance itself writes and archives the story's own files under `wip`, which must not be left half committed.
-- No flai write leaves an entry in the digest that the lint rejects: `new`, `edit`, `absorb`, `cited`, and `compact` all lint.
+- Every flai write to the digest lints: `new`, `edit`, `absorb`, `cited`, and `compact`. flai's lint implements only the rules ADR-0061 lists, and MD028, I-0411's rule, is not among them, so an entry can still reach the main checkout failing markdownlint; point 1 is what keeps such an entry from holding an acceptance.
 - Each acceptance whose fix left lint runs one `git diff --name-only` more, to learn which of those files the story changes.
 
 ## Alternatives considered
