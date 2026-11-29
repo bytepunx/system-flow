@@ -94,6 +94,16 @@ type Occurrence struct {
 	// Replan is the project's planning.replan as set, empty for its
 	// default.
 	Replan string
+	// Verdict is a verified event's verdict: passed, stopped, failed, or
+	// interrupted.
+	Verdict string
+	// Recorded is whether a verified event's verdict was answered from the
+	// verify record, no job having run.
+	Recorded bool
+	// InReview is whether a verified event's story is, when flai serve
+	// looks, in a state of the workflow's waiting kind, review on the
+	// baseline.
+	InReview bool
 }
 
 // Edit is an edit of an item, as stale-figures judges it (ADR-0084).
@@ -214,7 +224,12 @@ var matches = map[string]func(Occurrence) bool{
 	"stale-figures":       func(o Occurrence) bool { return len(StaleFigures(o.Item, o.Edit)) > 0 },
 	"replan-agent":        func(o Occurrence) bool { return o.Replan == manifest.ReplanAgent },
 	"each-ready-story":    func(Occurrence) bool { return true },
+	"passed-in-review":    func(o Occurrence) bool { return o.Verdict == VerdictPassed && !o.Recorded && o.InReview },
 }
+
+// VerdictPassed is the verdict of a close-out or a rebase and resolve job
+// that passed, as a verified event carries it.
+const VerdictPassed = "passed"
 
 // Matches reports whether the condition holds for the occurrence o: o is an
 // event the condition qualifies, or a schedule for a condition that
@@ -300,6 +315,7 @@ var Conditions = []Cond{
 	{Name: "each-ready-story", Schedule: true, Allows: "once for every ready story, in pull order"},
 	{Name: "draft-changed", Events: []string{"edited"}, Allows: "only an edit of a story that is a draft after the edit"},
 	{Name: "awaits-orchestrator", Events: []string{"thread"}, Allows: "only a thread that awaits the orchestrator or the operator (ADR-0181)"},
+	{Name: "passed-in-review", Events: []string{"verified"}, Allows: "only a job flai serve ran that passed, not a verdict answered from the verify record, on a story in a state of the workflow's waiting kind when flai serve looks (ADR-0329)"},
 }
 
 // CondTo is the condition that names the state a move goes to, written

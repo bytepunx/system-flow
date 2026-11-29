@@ -65,8 +65,8 @@ var (
 	// ItemKinds are the item kinds a run takes.
 	ItemKinds = []string{"epic", "story"}
 	// Events are what an event trigger names: ADR-0207 §3's seven, then
-	// ADR-0211 §1's five.
-	Events = []string{"accepted", "cancelled", "ready", "review", "edited", "reordered", "thread-opened", "moved", "thread", "planned", "ready-empty", "release-due"}
+	// ADR-0211 §1's five, then ADR-0329's verified.
+	Events = []string{"accepted", "cancelled", "ready", "review", "edited", "reordered", "thread-opened", "moved", "thread", "planned", "ready-empty", "release-due", "verified"}
 	// Schedules are the manifest settings a schedule trigger names besides
 	// roles.<name>.schedule.
 	Schedules = []string{"planning.schedule", "analysis.schedule", "digest.schedule", "orchestration.schedule"}

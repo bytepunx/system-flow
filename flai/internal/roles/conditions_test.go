@@ -115,7 +115,7 @@ func TestCondition(t *testing.T) {
 	if got := ConditionAliases["to-backlog"].String(); got != "{to: backlog}" {
 		t.Errorf("to-backlog is read as %s, want {to: backlog}", got)
 	}
-	for name, event := range map[string]string{"draft-changed": "edited", "awaits-orchestrator": "thread"} {
+	for name, event := range map[string]string{"draft-changed": "edited", "awaits-orchestrator": "thread", "passed-in-review": "verified"} {
 		c, ok := Condition(name)
 		if !ok || c.OnCall() || !c.OnTrigger() || !c.QualifiesTrigger(Trigger{Kind: TriggerEvent, Event: event}) || c.Allows == "" {
 			t.Errorf("Condition(%s) = %+v, %v; want a trigger condition on {event: %s}", name, c, ok, event)
@@ -149,6 +149,8 @@ func TestQualifiesTrigger(t *testing.T) {
 		{cond(t, "draft-changed"), Trigger{Kind: TriggerEvent, Event: "moved"}, false},
 		{cond(t, "awaits-orchestrator"), Trigger{Kind: TriggerEvent, Event: "thread"}, true},
 		{cond(t, "awaits-orchestrator"), Trigger{Kind: TriggerEvent, Event: "thread-opened"}, false},
+		{cond(t, "passed-in-review"), Trigger{Kind: TriggerEvent, Event: "verified"}, true},
+		{cond(t, "passed-in-review"), Trigger{Kind: TriggerEvent, Event: "moved"}, false},
 	}
 	for _, tc := range cases {
 		if got := tc.cond.QualifiesTrigger(tc.t); got != tc.want {
@@ -183,6 +185,14 @@ func TestMatches(t *testing.T) {
 		{"awaits-orchestrator", Occurrence{Event: "thread", Awaits: "planner-S-0001"}, false},
 		{"awaits-orchestrator", Occurrence{Event: "thread"}, false},
 		{"awaits-orchestrator", Occurrence{Event: "thread-opened", Awaits: "you"}, false},
+		// ADR-0329: a job that passed on a story in review, and nothing else
+		{"passed-in-review", Occurrence{Event: "verified", Verdict: "passed", InReview: true}, true},
+		{"passed-in-review", Occurrence{Event: "verified", Verdict: "passed", Recorded: true, InReview: true}, false},
+		{"passed-in-review", Occurrence{Event: "verified", Verdict: "failed", InReview: true}, false},
+		{"passed-in-review", Occurrence{Event: "verified", Verdict: "stopped", InReview: true}, false},
+		{"passed-in-review", Occurrence{Event: "verified", Verdict: "interrupted", InReview: true}, false},
+		{"passed-in-review", Occurrence{Event: "verified", Verdict: "passed"}, false},
+		{"passed-in-review", Occurrence{Event: "moved", Verdict: "passed", InReview: true}, false},
 	}
 	for _, tc := range cases {
 		holds, implemented := cond(t, tc.name).Matches(tc.o)
@@ -423,6 +433,9 @@ func TestTriggerHolds(t *testing.T) {
 		{"another event with no condition", moved("", ""), Occurrence{Event: "edited"}, false},
 		{"another condition that holds", Trigger{Kind: TriggerEvent, Event: "edited", When: "draft-changed"}, Occurrence{Event: "edited", Draft: true}, true},
 		{"another condition that does not", Trigger{Kind: TriggerEvent, Event: "edited", When: "draft-changed"}, Occurrence{Event: "edited"}, false},
+		{"passed-in-review on a passed job in review", Trigger{Kind: TriggerEvent, Event: "verified", When: "passed-in-review"}, Occurrence{Event: "verified", Verdict: "passed", InReview: true}, true},
+		{"passed-in-review on a verdict from the record", Trigger{Kind: TriggerEvent, Event: "verified", When: "passed-in-review"}, Occurrence{Event: "verified", Verdict: "passed", Recorded: true, InReview: true}, false},
+		{"passed-in-review on a story in progress", Trigger{Kind: TriggerEvent, Event: "verified", When: "passed-in-review"}, Occurrence{Event: "verified", Verdict: "passed"}, false},
 		{"its schedule", Trigger{Kind: TriggerSchedule, Schedule: "planning.schedule", When: CondEachReadyStory}, Occurrence{Schedule: "planning.schedule"}, true},
 		{"another schedule", Trigger{Kind: TriggerSchedule, Schedule: "planning.schedule", When: CondEachReadyStory}, Occurrence{Schedule: "digest.schedule"}, false},
 		{"asked", Trigger{Kind: TriggerAsked}, Occurrence{Event: "moved", To: "review"}, false},
