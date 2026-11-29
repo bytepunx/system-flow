@@ -404,11 +404,13 @@ func Compact(repo *workitem.Repo, opts CompactOptions) (CompactResult, error) {
 }
 
 // rewrite changes the entry file at rel, a path from the project root, with
-// change, given the file's front matter and body, and checks the result as
-// Edit does: when the check reports a problem the change introduced, it
-// puts the file back as it was and returns a *RefusedError. It returns the
-// entry as written and whether the file changed; a change that leaves the
-// file as it was writes nothing.
+// change, given the file's front matter and body, then checks the result
+// and lints it with the project's markdownlint configuration (ADR-0318,
+// ADR-0328): when the check or the lint reports a problem the change
+// introduced, it puts the file back as it was and returns a *RefusedError,
+// and when the configuration cannot be read, it puts the file back and
+// returns that error. It returns the entry as written and whether the file
+// changed; a change that leaves the file as it was writes nothing.
 func rewrite(repo *workitem.Repo, rel string, env Env, change func(fm, body string) (string, string)) (Entry, bool, error) {
 	name := path.Base(rel)
 	file := filepath.Join(repo.Root, filepath.FromSlash(rel))
@@ -430,14 +432,19 @@ func rewrite(repo *workitem.Repo, rel string, env Env, change func(fm, body stri
 		return Entry{}, false, fmt.Errorf("writing the digest entry %s: %w", rel, err)
 	}
 	got, after := Validate(name, text, env)
-	if added := introduced(before, after); len(added) > 0 {
-		if err := atomicfile.WriteFile(file, data, 0o644); err != nil {
-			return Entry{}, false, errors.Join(&RefusedError{Path: rel, Problems: added}, fmt.Errorf("putting %s back failed; restore it with git: %w", rel, err))
+	found, err := lint(repo, file, string(data), text)
+	if err == nil {
+		added := append(introduced(before, after), found...)
+		if len(added) == 0 {
+			got.Path = rel
+			return got, true, nil
 		}
-		return Entry{}, false, &RefusedError{Path: rel, Problems: added}
+		err = &RefusedError{Path: rel, Problems: added}
 	}
-	got.Path = rel
-	return got, true, nil
+	if perr := atomicfile.WriteFile(file, data, 0o644); perr != nil {
+		return Entry{}, false, errors.Join(err, fmt.Errorf("putting %s back failed; restore it with git: %w", rel, perr))
+	}
+	return Entry{}, false, err
 }
 
 // fieldLine is the file line of a front matter key in the entry at rel, or

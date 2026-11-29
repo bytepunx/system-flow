@@ -182,72 +182,45 @@ func New(repo *workitem.Repo, r execx.Runner, opts NewOptions) (Result, error) {
 }
 
 // Edit changes an entry's body, topics, paths, sources, or asked_again, and
-// keeps every other byte of the file. When the check or the project's
-// markdown lint reports a problem the change introduced, it puts the file
-// back as it was and returns a *RefusedError. A change that leaves the file as it was writes nothing.
+// keeps every other byte of the file, checking and linting the result as
+// rewrite does. A change that leaves the file as it was writes nothing.
 func Edit(repo *workitem.Repo, id string, opts EditOptions) (Result, error) {
 	e, err := Get(repo, id)
 	if err != nil {
 		return Result{}, err
 	}
-	name := path.Base(e.Path)
-	file := filepath.Join(repo.Root, filepath.FromSlash(e.Path))
-	data, err := os.ReadFile(file)
+	got, changed, err := rewrite(repo, e.Path, opts.Env, func(fm, body string) (string, string) {
+		for _, k := range []struct {
+			key   string
+			list  *[]string
+			canon func(string) string
+		}{{"sources", opts.Sources, canonicalSource}, {"topics", opts.Topics, nil}, {"paths", opts.Paths, filepath.ToSlash}, {"asked_again", opts.AskedAgain, canonicalSource}} {
+			if k.list != nil {
+				fm = setKey(fm, k.key, flowList(clean(*k.list, k.canon)))
+			}
+		}
+		if opts.Body != nil {
+			head, _ := splitHeading(body)
+			if head == "" {
+				head = "\n# " + e.ID + " " + e.Title + "\n"
+			}
+			if !strings.HasSuffix(head, "\n") {
+				head += "\n"
+			}
+			body = head
+			if b := strings.TrimSpace(*opts.Body); b != "" {
+				body += "\n" + b + "\n"
+			}
+		}
+		return fm, body
+	})
 	if err != nil {
-		return Result{}, fmt.Errorf("reading the digest entry %s: %w", e.Path, err)
+		return Result{}, err
 	}
-	fm, body, err := workitem.SplitFrontMatter(string(data))
-	if err != nil {
-		return Result{}, fmt.Errorf("the digest entry %s has no front matter to edit (%w); fix it by hand first", e.Path, err)
-	}
-	for _, k := range []struct {
-		key   string
-		list  *[]string
-		canon func(string) string
-	}{{"sources", opts.Sources, canonicalSource}, {"topics", opts.Topics, nil}, {"paths", opts.Paths, filepath.ToSlash}, {"asked_again", opts.AskedAgain, canonicalSource}} {
-		if k.list != nil {
-			fm = setKey(fm, k.key, flowList(clean(*k.list, k.canon)))
-		}
-	}
-	if opts.Body != nil {
-		head, _ := splitHeading(body)
-		if head == "" {
-			head = "\n# " + e.ID + " " + e.Title + "\n"
-		}
-		if !strings.HasSuffix(head, "\n") {
-			head += "\n"
-		}
-		body = head
-		if b := strings.TrimSpace(*opts.Body); b != "" {
-			body += "\n" + b + "\n"
-		}
-	}
-	text := "---\n" + fm + "---\n" + body
 	res := Result{ID: e.ID, Path: e.Path, Title: e.Title, Entry: e}
-	if text == string(data) {
-		return res, nil
+	if changed {
+		res.Title, res.Entry = got.Title, got
 	}
-	_, before := Validate(name, string(data), opts.Env)
-	if err := atomicfile.WriteFile(file, []byte(text), 0o644); err != nil {
-		return Result{}, fmt.Errorf("writing the digest entry %s: %w", e.Path, err)
-	}
-	got, after := Validate(name, text, opts.Env)
-	added := introduced(before, after)
-	found, lerr := lint(repo, file, string(data), text)
-	if lerr != nil {
-		if err := atomicfile.WriteFile(file, data, 0o644); err != nil {
-			return Result{}, errors.Join(lerr, fmt.Errorf("putting %s back failed; restore it with git: %w", e.Path, err))
-		}
-		return Result{}, lerr
-	}
-	if added = append(added, found...); len(added) > 0 {
-		if err := atomicfile.WriteFile(file, data, 0o644); err != nil {
-			return Result{}, errors.Join(&RefusedError{Path: e.Path, Problems: added}, fmt.Errorf("putting %s back failed; restore it with git: %w", e.Path, err))
-		}
-		return Result{}, &RefusedError{Path: e.Path, Problems: added}
-	}
-	got.Path = e.Path
-	res.Title, res.Entry = got.Title, got
 	return res, nil
 }
 

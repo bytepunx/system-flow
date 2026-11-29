@@ -368,6 +368,67 @@ func TestAbsorbRefusesAndWritesNothing(t *testing.T) {
 	}
 }
 
+// ADR-0328 §5: compact, absorb, and cited lint what they rewrite as Edit
+// does. Compacting an entry whose body has no heading writes its
+// "# D-nnnn <title>" heading, which MD026 refuses when the title ends in a
+// full stop: Compact stops at that refusal with the file as it was, and a
+// project with no markdownlint configuration compacts it. A finding the
+// entry had before does not refuse an absorption or a citation, and a
+// configuration that cannot be read refuses the rewrite and puts the file
+// back.
+func TestRewritesRefuseWhatTheMarkdownLintRejects(t *testing.T) {
+	rel := "design/digest/D-0001-unheaded.md"
+	unheaded := strings.Replace(entryText("D-0001", "Kept the old way.", "2026-08-01", "active", "", "[]", "Why it was kept."), "\n# D-0001 Kept the old way.\n", "", 1)
+
+	r := newRepo(t)
+	write(t, r.Root, ".markdownlint.yaml", repoLint)
+	write(t, r.Root, rel, unheaded)
+	res, err := Compact(r, CompactOptions{Window: month, Now: decayNow, Env: EnvFor(r)})
+	var refused *RefusedError
+	if !errors.As(err, &refused) || refused.Path != rel || len(refused.Problems) != 1 || refused.Problems[0].Rule != "markdown.MD026" || refused.Problems[0].Line != 15 {
+		t.Fatalf("want one markdown.MD026 refused at line 15 of %s, got %v", rel, err)
+	}
+	if len(res.Compacted) != 0 {
+		t.Errorf("a refused compaction is listed as compacted: %+v", res.Compacted)
+	}
+	if got := readFile(t, r, rel); got != unheaded {
+		t.Errorf("the refused compaction was not put back:\n%s", got)
+	}
+
+	r = newRepo(t)
+	write(t, r.Root, rel, unheaded)
+	if res, err := Compact(r, CompactOptions{Window: month, Now: decayNow, Env: EnvFor(r)}); err != nil || len(res.Compacted) != 1 {
+		t.Errorf("no markdownlint configuration: want it compacted, got %+v %v", res.Compacted, err)
+	}
+
+	r = newRepo(t)
+	write(t, r.Root, ".markdownlint.yaml", repoLint)
+	write(t, r.Root, "design/system/x.md", "# X\n")
+	write(t, r.Root, "wip/kanban/stories/S-0001-s.md", citingText("S-0001", "2026-10-20T10:00:00Z", "Relies on D-0002."))
+	had := entryText("D-0002", "Had a finding", "2026-08-01", "active", "", "[]", d0592)
+	hadRel := "design/digest/D-0002-had.md"
+	write(t, r.Root, hadRel, had)
+	if _, err := Cited(r, EnvFor(r)); err != nil {
+		t.Fatalf("a finding the entry already had refused its citation: %v", err)
+	}
+	if res, err := Absorb(r, "D-0002", AbsorbOptions{By: "design/system/x.md", Env: EnvFor(r)}); err != nil || res.Entry.Status != "absorbed" || res.Entry.Body != d0592 {
+		t.Fatalf("a finding the entry already had refused its absorption: %+v %v", res, err)
+	}
+	if text := readFile(t, r, hadRel); !strings.Contains(text, "\nstatus: absorbed\nabsorbed_by: design/system/x.md\n") || !strings.Contains(text, "\ncited: [S-0001]\n") {
+		t.Errorf("file:\n%s", text)
+	}
+
+	write(t, r.Root, ".markdownlint.yaml", "default: [true\n")
+	written := readFile(t, r, hadRel)
+	write(t, r.Root, "design/system/y.md", "# Y\n")
+	if _, err := Absorb(r, "D-0002", AbsorbOptions{By: "design/system/y.md", Env: EnvFor(r)}); err == nil || errors.As(err, &refused) || !strings.Contains(err.Error(), ".markdownlint.yaml") {
+		t.Errorf("an unreadable configuration: want its error, got %v", err)
+	}
+	if got := readFile(t, r, hadRel); got != written {
+		t.Errorf("the rewrite was not put back after an unreadable configuration:\n%s", got)
+	}
+}
+
 // IDs sort by prefix, then by number, however wide.
 func TestCompareIDs(t *testing.T) {
 	ids := []string{"TH-0002", "S-10000", "T-0001", "S-0009", "E-0003"}
