@@ -29,11 +29,11 @@ usage:
   priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 15
-      output: 4743
-      cache_read: 1315658
-      cache_write: 44867
-      cost: 0.6562
+      input: 13
+      output: 4261
+      cache_read: 1307374
+      cache_write: 51647
+      cost: 0.7064
 ---
 # T-3464 This repository's manifest drops queue and when and its workflow file names the suites in their place, with no change to what any step runs
 

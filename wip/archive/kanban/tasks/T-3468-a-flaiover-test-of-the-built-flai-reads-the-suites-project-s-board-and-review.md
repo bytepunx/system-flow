@@ -3,19 +3,37 @@ id: T-3468
 type: task
 nature: feature
 title: A flaiover test of the built flai reads the suites project's board and review, with the integration column and the suites each step needs and ran
-status: ready
+status: done
 parent: S-0815
 owner: alex
 created: 2026-11-16T23:50:25Z
-updated: 2026-11-28T23:11:14Z
+updated: 2026-11-29T00:06:17Z
 transitions:
   - to: ready
     at: 2026-11-28T23:11:14Z
+    by: agent-S-0815
+  - to: in-progress
+    at: 2026-11-28T23:44:25Z
+    by: agent-S-0815
+  - to: done
+    at: 2026-11-29T00:06:17Z
     by: agent-S-0815
 stream: S-0815
 tags: [flaiover, dashboard]
 touches: [flaiover/src/lib/server/suites.test.ts]
 after: [T-3463]
+usage:
+  source: log
+  seconds: 1312
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-5
+      input: 90
+      output: 475
+      cache_read: 5242066
+      cache_write: 127677
+      cost: 2.0715
 ---
 # T-3468 A flaiover test of the built flai reads the suites project's board and review, with the integration column and the suites each step needs and ran
 

@@ -35,15 +35,15 @@ usage:
           cache_write: 57063
           cost: 0.7659
     - kind: orchestrator
-      seconds: 9
+      seconds: 12
       estimated: true
       models:
         - model: claude-opus-5-5
-          input: 3
-          output: 22
-          cache_read: 141265
-          cache_write: 19565
-          cost: 0.0515
+          input: 4
+          output: 27
+          cache_read: 174476
+          cache_write: 20125
+          cost: 0.0623
     - kind: analyzer
       seconds: 85
       estimated: true

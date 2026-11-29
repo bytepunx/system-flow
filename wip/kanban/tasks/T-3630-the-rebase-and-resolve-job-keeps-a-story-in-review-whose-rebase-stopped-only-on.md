@@ -3,16 +3,37 @@ id: T-3630
 type: task
 nature: improvement
 title: The rebase and resolve job keeps a story in review whose rebase stopped only on two appends to one Go test file
-status: backlog
+status: done
 parent: S-0857
 owner: alex
 created: 2026-11-27T23:58:25Z
-updated: 2026-11-27T23:58:25Z
-transitions: []
+updated: 2026-11-29T00:19:30Z
+transitions:
+  - to: ready
+    at: 2026-11-29T00:10:20Z
+    by: agent-S-0857
+  - to: in-progress
+    at: 2026-11-29T00:10:20Z
+    by: agent-S-0857
+  - to: done
+    at: 2026-11-29T00:19:30Z
+    by: agent-S-0857
 stream: S-0857
 tags: [go, serve]
-touches: [flai/internal/serve/resolvejob.go, flai/internal/serve/resolvejob_test.go]
+touches: [flai/internal/serve/resolvejob.go, flai/internal/serve/resolvejob_test.go, flai/cmd/accept.go]
 after: [T-3628]
+usage:
+  source: log
+  seconds: 550
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-5
+      input: 61
+      output: 339
+      cache_read: 2312081
+      cache_write: 103231
+      cost: 0.9322
 ---
 # T-3630 The rebase and resolve job keeps a story in review whose rebase stopped only on two appends to one Go test file
 

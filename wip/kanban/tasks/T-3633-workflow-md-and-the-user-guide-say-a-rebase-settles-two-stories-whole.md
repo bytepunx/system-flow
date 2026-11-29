@@ -3,16 +3,37 @@ id: T-3633
 type: task
 nature: improvement
 title: workflow.md and the user guide say a rebase settles two stories' whole-declaration appends to one Go file
-status: backlog
+status: done
 parent: S-0857
 owner: alex
 created: 2026-11-27T23:58:29Z
-updated: 2026-11-27T23:58:29Z
-transitions: []
+updated: 2026-11-29T00:19:51Z
+transitions:
+  - to: ready
+    at: 2026-11-29T00:10:20Z
+    by: agent-S-0857
+  - to: in-progress
+    at: 2026-11-29T00:10:21Z
+    by: agent-S-0857
+  - to: done
+    at: 2026-11-29T00:19:51Z
+    by: agent-S-0857
 stream: S-0857
 tags: [docs, git]
 touches: [design/system/workflow.md, docs/users/flai.md]
 after: [T-3628]
+usage:
+  source: log
+  seconds: 570
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-5
+      input: 19
+      output: 117
+      cache_read: 1264213
+      cache_write: 46553
+      cost: 0.5058
 ---
 # T-3633 workflow.md and the user guide say a rebase settles two stories' whole-declaration appends to one Go file
 

@@ -29,11 +29,11 @@ usage:
   priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 70
-      output: 22896
-      cache_read: 6351033
-      cache_write: 216584
-      cost: 3.1677
+      input: 65
+      output: 20571
+      cache_read: 6311041
+      cache_write: 249314
+      cost: 3.4098
 ---
 # T-3467 The manifest design, the settings index, the user guide, the reference, and the close-out scripts say queue and when are retired and name the workflow lines in their place
 

@@ -3,11 +3,11 @@ id: S-0815
 type: story
 nature: feature
 title: In a project made from the template, review needs only the fast suites and an integration state between review and done deploys where a cluster is configured and runs the integration and smoke suites
-status: in-progress
+status: done
 parent: E-0034
 owner: alex
 created: 2026-11-16T23:42:11Z
-updated: 2026-11-28T23:26:16Z
+updated: 2026-11-29T00:29:58Z
 transitions:
   - to: ready
     at: 2026-11-28T23:00:54Z
@@ -15,9 +15,15 @@ transitions:
   - to: in-progress
     at: 2026-11-28T23:09:28Z
     by: agent-S-0815
+  - to: review
+    at: 2026-11-29T00:28:40Z
+    by: agent-S-0815
+  - to: done
+    at: 2026-11-29T00:29:58Z
+    by: orchestrator
 tags: [flai, template, flaiover]
 topics: [verify, workflow]
-touches: [flai/cmd/suites_e2e_test.go, flai/cmd/testdata/e2e-suites-board.md, flai/internal/serve/suites_e2e_test.go, flaiover/src/lib/server/suites.test.ts, docs/operators/runbooks/change-the-board.md, docs/users/conventions.md, design/system/workflow.md]
+touches: [flai/cmd/suites_e2e_test.go, flai/cmd/testdata/e2e-suites-board.md, flai/internal/serve/suites_e2e_test.go, flaiover/src/lib/server/suites.test.ts, docs/operators/runbooks/change-the-board.md, docs/users/conventions.md, design/system/workflow.md, design/issues/I-0422-flai-check-refuses-a-story-in-a-state-the-project-s-workflow-file-adds-so-flai.md, design/issues/summary.md, flai/internal/check/check_items.go, flai/internal/itemedit/forecasts.go, flai/internal/itemedit/itemedit.go, flai/internal/workitem/create.go, flai/internal/workitem/item.go, flai/internal/workitem/repo.go, flai/internal/workitem/workitem_test.go, design/issues/I-0423-a-state-job-that-sends-a-story-back-writes-no-thread-in-a-project-that-lints.md, flai/internal/serve/statejob.go]
 after: [S-0807, S-0808, S-0810, S-0811, S-0814, S-0756]
 agent:
   harness: claude-code
@@ -25,9 +31,26 @@ agent:
   config:
     effort: high
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 3463
+  estimated: true
+  priced_by: estimate
+  turns:
+    - day: 2026-11-28
+      ceremony: 1
+      test_runs: 5
+      hand_edits: 1
+      work: 45
+    - day: 2026-11-29
+      test_runs: 1
+      work: 14
+  models:
+    - model: claude-opus-5-5
+      input: 504
+      output: 2960
+      cache_read: 39440433
+      cache_write: 939403
+      cost: 15.577
   strategic:
     - kind: planner
       seconds: 5
@@ -71,11 +94,11 @@ The end-to-end proof of [ADR-0312](../../../design/adrs/0312-a-tier-belongs-to-a
 
 ## Acceptance criteria
 
-- [ ] A test makes a project from the template, edits its workflow file so that the move to review needs `static` and `behavior`, adds an `integration` state between `review` and `done` whose `runs:` names `kluster: [deploy, checks]` and the `integration` and `smoke` suites, and sets `publish` to the two slow suites.
-- [ ] In that project a story's close-out runs only the fast suites, its entry to `integration` runs the slow ones once with the cluster's steps skipped for want of a cluster, a failing tier there sends it back, and its acceptance from `integration` is not held for a change to main that only the fast suites' paths do not select.
-- [ ] The same project with a cluster configured deploys and runs its checks on entering `integration`.
-- [ ] Anything that does not follow the file is recorded as an issue or a story under E-0034.
-- [ ] The user guide has a worked example of the file.
+- [x] A test makes a project from the template, edits its workflow file so that the move to review needs `static` and `behavior`, adds an `integration` state between `review` and `done` whose `runs:` names `kluster: [deploy, checks]` and the `integration` and `smoke` suites, and sets `publish` to the two slow suites.
+- [x] In that project a story's close-out runs only the fast suites, its entry to `integration` runs the slow ones once with the cluster's steps skipped for want of a cluster, a failing tier there sends it back, and its acceptance from `integration` is not held for a change to main that only the fast suites' paths do not select.
+- [x] The same project with a cluster configured deploys and runs its checks on entering `integration`.
+- [x] Anything that does not follow the file is recorded as an issue or a story under E-0034.
+- [x] The user guide has a worked example of the file.
 
 ## Tasks
 - T-3463 An integration test makes a project from the template with the suites workflow file and checks the close-out, the acceptance from integration, and the publish
@@ -84,6 +107,7 @@ The end-to-end proof of [ADR-0312](../../../design/adrs/0312-a-tier-belongs-to-a
 - T-3470 The board runbook gives the suites workflow file as a worked example of verify, runs, and verify_at
 - T-3472 Record each step that did not follow the suites workflow file as an issue or a story under E-0034, and say in workflow.md that ADR-0312's outcome holds
 - T-3660 flai check and flai edit judge an item's status and transitions against the project's workflow, not the baseline's
+- T-3661 A state job's send-back thread names its fence's language, so the project's markdown lint writes it and flai serve starts the story's agent on it
 
 ## Notes
 
@@ -93,6 +117,11 @@ The end-to-end proof of [ADR-0312](../../../design/adrs/0312-a-tier-belongs-to-a
 - After S-0811: the proof publishes with verify_at.publish.
 - After S-0814: the proof reads what the dashboard is given for the new state.
 - After S-0756: the proof adds a state as S-0756 shows one can be added.
+
+### Verification
+
+- Criterion 3 is verified against flai serve's own kluster pass and state job in process, with the package's `fakeKluster` standing in for kluster and a check script that counts its runs (`flai/internal/serve/suites_e2e_test.go`). This host runs no cluster for system-flow, so no real deploy ran.
+- Criterion 4: the two steps that did not follow the file, I-0422 and I-0423, are recorded and fixed in this story (T-3660, T-3661), and closed.
 
 ### Planning
 
@@ -111,3 +140,15 @@ The end-to-end proof of [ADR-0312](../../../design/adrs/0312-a-tier-belongs-to-a
 - Assumed: the transition from `integration` to `done` gives `verify: [static, behavior]`, so the acceptance's gates judge only the fast suites, as criterion 2 needs; and the template's tiers carry the suites `static`, `behavior`, `integration`, and `smoke` that S-0805 gives them.
 - Forecast 45m, up from the 21m `flai forecast` gives for size 12 (5 criteria, 7 touches) at 101 s a unit over 6 done stories in its band. Like S-0756, which has 45m, it drives the close-out, a state's job, the cluster, publish, and the dashboard end to end, and diagnoses each failure it finds. The delivery is flai's for 21m, moved later by the 24m added.
 - Cost of delay: 63.98 USD a week, as `flai cod` gives it once the forecast is 45m. That is this story's share of E-0034's 1500.00 USD a week, from the operator's `time_lost_per_cycle: 10h` on the epic, by its 45m over the 17h35m forecast for the epic's 20 open stories. Kept: the epic's outcome needs every story, so a share by size is the split that fits. It moves as the sibling stories' planners change their forecasts.
+
+### Accepted by the orchestrator
+
+- Verified: 9ac7852fe94d94fc9d69ba0c7a22fd17c31646d3
+- At: 2026-11-29T00:29:58Z
+
+Verdict: S-0815 meets all five acceptance criteria at 9ac7852, and its close-out passed with every changed file inside its touches.
+- 1: flai/cmd/suites_e2e_test.go, flai/cmd/testdata/e2e-suites-board.md
+- 2: flai/cmd/suites_e2e_test.go, flai/internal/serve/suites_e2e_test.go, flaiover/src/lib/server/suites.test.ts
+- 3: flai/internal/serve/suites_e2e_test.go
+- 4: design/issues/I-0422-flai-check-refuses-a-story-in-a-state-the-project-s-workflow-file-adds-so-flai.md, design/issues/I-0423-a-state-job-that-sends-a-story-back-writes-no-thread-in-a-project-that-lints.md, design/issues/summary.md, design/system/workflow.md, flai/internal/workitem/item.go, flai/internal/workitem/repo.go, flai/internal/workitem/create.go, flai/internal/check/check_items.go, flai/internal/itemedit/itemedit.go, flai/internal/itemedit/forecasts.go, flai/internal/workitem/workitem_test.go, flai/internal/serve/statejob.go
+- 5: docs/operators/runbooks/change-the-board.md, docs/users/conventions.md

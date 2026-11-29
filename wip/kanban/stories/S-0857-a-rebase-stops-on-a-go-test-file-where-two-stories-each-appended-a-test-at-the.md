@@ -6,7 +6,7 @@ title: A rebase stops on a Go test file where two stories each appended a test a
 status: in-progress
 owner: alex
 created: 2026-11-27T22:55:28Z
-updated: 2026-11-28T23:31:20Z
+updated: 2026-11-29T00:25:21Z
 transitions:
   - to: ready
     at: 2026-11-28T21:47:22Z
@@ -16,16 +16,30 @@ transitions:
     by: agent-S-0857
 tags: []
 topics: [git, code]
-touches: [design/adrs, design/adrs/README.md, flai/internal/storygit/gomerge.go, flai/internal/storygit/gomerge_test.go, flai/internal/storygit/sync.go, flai/internal/storygit/sync_test.go, flai/internal/storygit/trial_test.go, flai/internal/issues/generated.go, flai/internal/issues/generated_test.go, flai/internal/serve/resolvejob.go, flai/internal/serve/resolvejob_test.go, design/system/workflow.md, docs/users/flai.md, design/issues/I-0409-a-rebase-stops-on-a-go-test-file-where-two-stories-each-appended-a-test-at-the.md, design/issues/summary.md]
+touches: [design/adrs/README.md, flai/internal/storygit/gomerge.go, flai/internal/storygit/gomerge_test.go, flai/internal/storygit/sync.go, flai/internal/storygit/sync_test.go, flai/internal/issues/generated.go, flai/internal/issues/generated_test.go, flai/internal/serve/resolvejob.go, flai/internal/serve/resolvejob_test.go, design/system/workflow.md, docs/users/flai.md, design/issues/I-0409-a-rebase-stops-on-a-go-test-file-where-two-stories-each-appended-a-test-at-the.md, design/issues/summary.md, flai/cmd/accept.go, design/system/flai-cli.md, design/adrs/0326-a-rebase-that-stops-on-a-go-file-merges-it-by-top-level-declarations-when-each.md]
 agent:
   harness: claude-code
   model: claude-opus-5-5
   config:
     effort: high
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 3199
+  estimated: true
+  priced_by: estimate
+  turns:
+    - day: 2026-11-28
+      ceremony: 1
+      work: 34
+    - day: 2026-11-29
+      work: 17
+  models:
+    - model: claude-opus-5-5
+      input: 256
+      output: 1586
+      cache_read: 16348626
+      cache_write: 669816
+      cost: 6.5677
   strategic:
     - kind: orchestrator
       seconds: 22

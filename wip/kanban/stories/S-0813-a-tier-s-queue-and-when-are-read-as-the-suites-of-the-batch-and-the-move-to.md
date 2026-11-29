@@ -7,7 +7,7 @@ status: in-progress
 parent: E-0034
 owner: alex
 created: 2026-11-16T23:42:09Z
-updated: 2026-11-28T22:13:45Z
+updated: 2026-11-29T00:19:29Z
 transitions:
   - to: ready
     at: 2026-11-28T00:01:10Z
@@ -29,10 +29,13 @@ blocked:
     until: 2026-11-28T22:12:52Z
     reason: awaiting the operator on TH-1336
   - from: 2026-11-28T22:13:45Z
+    until: 2026-11-29T00:07:08Z
+    reason: awaiting the operator on TH-1336
+  - from: 2026-11-29T00:19:29Z
     reason: awaiting the operator on TH-1336
 tags: [flai, template]
 topics: [verify, workflow]
-touches: [design/adrs/README.md, flai/internal/workflow/migrate.go, flai/internal/workflow/migrate_test.go, flai/internal/check/check_layout.go, flai/internal/check/tests_test.go, flai/internal/verify/manifest.go, flai/internal/verify/select_test.go, flai/internal/upgrade/upgrade.go, flai/internal/upgrade/upgrade_test.go, system-flow.yaml, design/workflows/board.md, design/conventions/tooling.md, scripts/close-out.sh, template/root/scripts/close-out.sh, template/CHANGELOG.md, design/system/project-manifest.md, design/system/workflow.md, design/system/flai-cli.md, docs/operators/settings.md, docs/users/flai.md, design/adrs/0323-a-tier-s-queue-and-when-are-read-as-the-workflow-file-s-suites-a-suite-all-of.md, flai/cmd/accept_suites_test.go, flai/internal/preview/accept.go, flai/internal/preview/accept_test.go, design/conventions/code-quality.md, design/workflows/README.md, design/issues/I-0409-a-rebase-stops-on-a-go-test-file-where-two-stories-each-appended-a-test-at-the.md, design/issues/summary.md]
+touches: [design/adrs/README.md, flai/internal/workflow/migrate.go, flai/internal/workflow/migrate_test.go, flai/internal/check/check_layout.go, flai/internal/check/tests_test.go, flai/internal/verify/manifest.go, flai/internal/verify/select_test.go, flai/internal/upgrade/upgrade.go, flai/internal/upgrade/upgrade_test.go, system-flow.yaml, design/workflows/board.md, design/conventions/tooling.md, scripts/close-out.sh, template/root/scripts/close-out.sh, template/CHANGELOG.md, design/system/project-manifest.md, design/system/workflow.md, design/system/flai-cli.md, docs/operators/settings.md, docs/users/flai.md, design/adrs/0323-a-tier-s-queue-and-when-are-read-as-the-workflow-file-s-suites-a-suite-all-of.md, flai/cmd/accept_suites_test.go, flai/internal/preview/accept.go, flai/internal/preview/accept_test.go, design/conventions/code-quality.md, design/workflows/README.md, design/issues/I-0409-a-rebase-stops-on-a-go-test-file-where-two-stories-each-appended-a-test-at-the.md, design/issues/summary.md, design/issues/I-0424-flai-stream-sync-rebases-a-story-s-branch-under-its-own-running-close-out-job.md]
 after: [S-0808, S-0809]
 agent:
   harness: claude-code
@@ -41,19 +44,22 @@ agent:
     effort: high
 usage:
   source: log
-  seconds: 4688
+  seconds: 5416
   priced_by: harness
   turns:
     - day: 2026-11-28
       test_runs: 1
       work: 109
+    - day: 2026-11-29
+      ceremony: 1
+      work: 11
   models:
     - model: claude-opus-5-5
-      input: 554
-      output: 180990
-      cache_read: 50204532
-      cache_write: 1712085
-      cost: 25.0406
+      input: 580
+      output: 184442
+      cache_read: 56585693
+      cache_write: 2235387
+      cost: 30.5724
   strategic:
     - kind: planner
       seconds: 19

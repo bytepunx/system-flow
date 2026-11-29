@@ -29,11 +29,11 @@ usage:
   priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 39
-      output: 12598
-      cache_read: 3494580
-      cache_write: 119173
-      cost: 1.743
+      input: 36
+      output: 11319
+      cache_read: 3472575
+      cache_write: 137182
+      cost: 1.8762
 ---
 # T-3459 While a project's workflow file names no suites, flai honours queue and when as before, and once its file names suites it runs the file and ignores the keys
 

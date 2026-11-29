@@ -28,11 +28,11 @@ usage:
   priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 12
-      output: 3990
-      cache_read: 1106877
-      cache_write: 37747
-      cost: 0.5521
+      input: 11
+      output: 3585
+      cache_read: 1099908
+      cache_write: 43451
+      cost: 0.5943
 ---
 # T-3450 An ADR maps a tier's queue and when onto the workflow file's verify and verify_at.batch, and says what of ADR-0174 and ADR-0233 it supersedes
 

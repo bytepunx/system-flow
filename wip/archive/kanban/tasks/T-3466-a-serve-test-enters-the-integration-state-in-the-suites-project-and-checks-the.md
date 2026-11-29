@@ -3,19 +3,37 @@ id: T-3466
 type: task
 nature: feature
 title: A serve test enters the integration state in the suites project and checks the slow suites run once, the cluster steps are skipped or run, and a failing tier sends the story back
-status: ready
+status: done
 parent: S-0815
 owner: alex
 created: 2026-11-16T23:50:14Z
-updated: 2026-11-28T23:11:13Z
+updated: 2026-11-29T00:06:24Z
 transitions:
   - to: ready
     at: 2026-11-28T23:11:13Z
     by: agent-S-0815
+  - to: in-progress
+    at: 2026-11-28T23:44:25Z
+    by: agent-S-0815
+  - to: done
+    at: 2026-11-29T00:06:24Z
+    by: agent-S-0815
 stream: S-0815
 tags: [flai]
 touches: [flai/internal/serve/suites_e2e_test.go]
-after: [T-3463]
+after: [T-3463, T-3661]
+usage:
+  source: log
+  seconds: 1319
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-5
+      input: 142
+      output: 886
+      cache_read: 10661711
+      cache_write: 221376
+      cost: 4.1983
 ---
 # T-3466 A serve test enters the integration state in the suites project and checks the slow suites run once, the cluster steps are skipped or run, and a failing tier sends the story back
 

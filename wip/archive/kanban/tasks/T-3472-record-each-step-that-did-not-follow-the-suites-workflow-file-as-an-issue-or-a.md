@@ -3,19 +3,37 @@ id: T-3472
 type: task
 nature: feature
 title: Record each step that did not follow the suites workflow file as an issue or a story under E-0034, and say in workflow.md that ADR-0312's outcome holds
-status: ready
+status: done
 parent: S-0815
 owner: alex
 created: 2026-11-16T23:50:37Z
-updated: 2026-11-28T23:11:14Z
+updated: 2026-11-29T00:07:03Z
 transitions:
   - to: ready
     at: 2026-11-28T23:11:14Z
+    by: agent-S-0815
+  - to: in-progress
+    at: 2026-11-29T00:06:35Z
+    by: agent-S-0815
+  - to: done
+    at: 2026-11-29T00:07:03Z
     by: agent-S-0815
 stream: S-0815
 tags: [flai]
 touches: [design/system/workflow.md]
 after: [T-3463, T-3466, T-3468]
+usage:
+  source: log
+  seconds: 25
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-5
+      input: 8
+      output: 63
+      cache_read: 1606624
+      cache_write: 6781
+      cost: 0.6224
 ---
 # T-3472 Record each step that did not follow the suites workflow file as an issue or a story under E-0034, and say in workflow.md that ADR-0312's outcome holds
 

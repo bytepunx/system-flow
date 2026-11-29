@@ -3,15 +3,36 @@ id: T-3623
 type: task
 nature: improvement
 title: "ADR: a rebase settles a stop on a Go file where each side only adds whole top-level declarations at one place"
-status: backlog
+status: done
 parent: S-0857
 owner: alex
 created: 2026-11-27T23:58:03Z
-updated: 2026-11-27T23:58:03Z
-transitions: []
+updated: 2026-11-28T23:34:54Z
+transitions:
+  - to: ready
+    at: 2026-11-28T23:34:49Z
+    by: agent-S-0857
+  - to: in-progress
+    at: 2026-11-28T23:34:50Z
+    by: agent-S-0857
+  - to: done
+    at: 2026-11-28T23:34:54Z
+    by: agent-S-0857
 stream: S-0857
 tags: [adr, git]
 touches: [design/adrs/README.md]
+usage:
+  source: log
+  seconds: 4
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-5
+      input: 2
+      output: 24
+      cache_read: 250925
+      cache_write: 1124
+      cost: 0.0973
 ---
 # T-3623 ADR: a rebase settles a stop on a Go file where each side only adds whole top-level declarations at one place
 
