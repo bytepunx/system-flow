@@ -3,12 +3,18 @@ id: T-3636
 type: task
 nature: improvement
 title: flai accept leaves out of its commits a shared-set file the story does not change whose lint the fix cannot fix, names it, and no longer refuses for it
-status: backlog
+status: in-progress
 parent: S-0853
 owner: alex
 created: 2026-11-27T23:58:39Z
-updated: 2026-11-27T23:58:39Z
-transitions: []
+updated: 2026-11-29T01:14:51Z
+transitions:
+  - to: ready
+    at: 2026-11-29T01:14:51Z
+    by: agent-S-0853
+  - to: in-progress
+    at: 2026-11-29T01:14:51Z
+    by: agent-S-0853
 stream: S-0853
 tags: [flai]
 touches: [flai/cmd/accept_markdown.go, flai/cmd/accept.go, flai/cmd/accept_fix_test.go, flai/cmd/accept_uncommitted_test.go, flai/cmd/accept_orchestrator_dirty_test.go, flai/cmd/accept_batch_dirty.go, flai/cmd/accept_batch_dirty_test.go, flai/internal/preview/accept.go, flai/internal/preview/accept_test.go, flai/internal/hostapi/writes_test.go, docs/users/flai-reference.md]

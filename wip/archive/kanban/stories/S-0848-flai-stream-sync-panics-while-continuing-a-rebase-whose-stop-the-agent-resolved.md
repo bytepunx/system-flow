@@ -3,10 +3,10 @@ id: S-0848
 type: story
 nature: remediation
 title: flai stream sync panics while continuing a rebase whose stop the agent resolved, and leaves the rebase stopped at the next commit
-status: in-progress
+status: done
 owner: alex
 created: 2026-11-21T17:20:23Z
-updated: 2026-11-29T00:47:26Z
+updated: 2026-11-29T01:24:25Z
 transitions:
   - to: ready
     at: 2026-11-28T00:01:13Z
@@ -14,6 +14,12 @@ transitions:
   - to: in-progress
     at: 2026-11-29T00:47:26Z
     by: agent-S-0848
+  - to: review
+    at: 2026-11-29T01:23:14Z
+    by: agent-S-0848
+  - to: done
+    at: 2026-11-29T01:24:25Z
+    by: orchestrator
 tags: []
 topics: [git, sync]
 touches: [flai/internal/storygit/mdmerge.go, flai/internal/storygit/mdmerge_test.go, flai/internal/storygit/sync.go, flai/internal/storygit/sync_test.go, design/issues/I-0407-flai-stream-sync-panics-while-continuing-a-rebase-whose-stop-the-agent-resolved.md, design/issues/summary.md]
@@ -24,20 +30,20 @@ agent:
     effort: high
 usage:
   source: log
-  seconds: 1102
+  seconds: 1482
   estimated: true
   priced_by: estimate
   turns:
     - day: 2026-11-29
-      ceremony: 2
-      work: 29
+      ceremony: 3
+      work: 35
   models:
     - model: claude-opus-5-5
-      input: 66
-      output: 336
-      cache_read: 6717702
-      cache_write: 258296
-      cost: 2.6924
+      input: 82
+      output: 486
+      cache_read: 8710736
+      cache_write: 275681
+      cost: 3.4687
   strategic:
     - kind: planner
       seconds: 45
@@ -90,8 +96,8 @@ finalized:
 This story remediates [I-0407](../../../design/issues/I-0407-flai-stream-sync-panics-while-continuing-a-rebase-whose-stop-the-agent-resolved.md), "flai stream sync panics while continuing a rebase whose stop the agent resolved, and leaves the rebase stopped at the next commit". The issue recommends no solution yet: propose one from its instances before building it.
 
 ## Acceptance criteria
-- [ ] The cause I-0407 describes no longer occurs, with a test that reproduces it where one fits
-- [ ] I-0407 is closed with `flai issue close I-0407 --reason` saying what fixed it
+- [x] The cause I-0407 describes no longer occurs, with a test that reproduces it where one fits
+- [x] I-0407 is closed with `flai issue close I-0407 --reason` saying what fixed it
 
 ## Tasks
 - T-3615 Find the input that panics the section merge at S-0809's second stop and fix it, with a test that reproduces it
@@ -120,3 +126,12 @@ No `after`: the story reads nothing that an open story writes.
 Forecast: `flai forecast` gave 21m, from a median of 151 s per unit over size 8. It is raised to 1h30m, because the panic's first frame was not recorded. T-3615 must rebuild the stop's three versions from git history, or search for a panicking input, before it can fix anything. That search is the bulk of the work and is not in the size. The delivery moves later by the same 69m, from `flai forecast`'s 2026-11-28T05:03Z to 06:15Z, since the story is 9th in the pull order.
 
 Cost of delay: `flai cod` gives 12.50 USD a week from the operator's input of 5m lost per 168h cycle at 150 USD an hour. It stands: one instance, and the second sync recovered it.
+
+### Accepted by the orchestrator
+
+- Verified: bc98240f397b817b9d20df3f5da30ea32c4cdff1
+- At: 2026-11-29T01:24:25Z
+
+Verdict: pass
+- 1: flai/internal/storygit/mdmerge.go, flai/internal/storygit/mdmerge_test.go, flai/internal/storygit/sync.go, flai/internal/storygit/sync_test.go
+- 2: design/issues/I-0407-flai-stream-sync-panics-while-continuing-a-rebase-whose-stop-the-agent-resolved.md, design/issues/summary.md

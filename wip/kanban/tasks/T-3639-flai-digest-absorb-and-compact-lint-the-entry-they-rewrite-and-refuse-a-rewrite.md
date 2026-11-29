@@ -3,12 +3,18 @@ id: T-3639
 type: task
 nature: improvement
 title: flai digest absorb and compact lint the entry they rewrite and refuse a rewrite that brings a markdown finding, as new and edit do
-status: backlog
+status: in-progress
 parent: S-0853
 owner: alex
 created: 2026-11-27T23:58:52Z
-updated: 2026-11-27T23:58:59Z
-transitions: []
+updated: 2026-11-29T01:14:51Z
+transitions:
+  - to: ready
+    at: 2026-11-29T01:14:51Z
+    by: agent-S-0853
+  - to: in-progress
+    at: 2026-11-29T01:14:51Z
+    by: agent-S-0853
 stream: S-0853
 tags: [flai]
 touches: [flai/internal/digest/decay.go, flai/internal/digest/decay_test.go, flai/internal/digest/write.go]

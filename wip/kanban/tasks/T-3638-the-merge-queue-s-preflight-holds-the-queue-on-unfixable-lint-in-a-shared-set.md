@@ -3,12 +3,18 @@ id: T-3638
 type: task
 nature: improvement
 title: The merge queue's preflight holds the queue on unfixable lint in a shared-set file only when an enqueued story changes it
-status: backlog
+status: in-progress
 parent: S-0853
 owner: alex
 created: 2026-11-27T23:58:46Z
-updated: 2026-11-27T23:58:46Z
-transitions: []
+updated: 2026-11-29T01:14:51Z
+transitions:
+  - to: ready
+    at: 2026-11-29T01:14:51Z
+    by: agent-S-0853
+  - to: in-progress
+    at: 2026-11-29T01:14:51Z
+    by: agent-S-0853
 stream: S-0853
 tags: [flai]
 touches: [flai/internal/mergequeue/preflight.go, flai/internal/mergequeue/preflight_test.go]

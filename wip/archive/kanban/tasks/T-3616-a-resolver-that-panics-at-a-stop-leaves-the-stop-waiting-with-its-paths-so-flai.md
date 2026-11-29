@@ -23,16 +23,16 @@ tags: [flai, git]
 touches: [flai/internal/storygit/sync.go, flai/internal/storygit/sync_test.go]
 usage:
   source: log
-  seconds: 969
+  seconds: 1321
   estimated: true
   priced_by: estimate
   models:
     - model: claude-opus-5-5
-      input: 16
-      output: 71
-      cache_read: 2125768
-      cache_write: 7859
-      cost: 0.8235
+      input: 20
+      output: 148
+      cache_read: 2680225
+      cache_write: 15501
+      cost: 1.0405
 ---
 # T-3616 A resolver that panics at a stop leaves the stop waiting with its paths, so flai stream sync reports them instead of crashing
 

@@ -3,15 +3,36 @@ id: T-3631
 type: task
 nature: improvement
 title: Record in an ADR that an acceptance no longer refuses for unfixable lint in a shared-set file the story does not change, and that digest absorb and compact lint what they rewrite
-status: backlog
+status: done
 parent: S-0853
 owner: alex
 created: 2026-11-27T23:58:28Z
-updated: 2026-11-27T23:58:28Z
-transitions: []
+updated: 2026-11-29T01:14:41Z
+transitions:
+  - to: ready
+    at: 2026-11-29T01:13:37Z
+    by: agent-S-0853
+  - to: in-progress
+    at: 2026-11-29T01:13:38Z
+    by: agent-S-0853
+  - to: done
+    at: 2026-11-29T01:14:41Z
+    by: agent-S-0853
 stream: S-0853
 tags: [flai]
-touches: [design/adrs/README.md]
+touches: [design/adrs/README.md, design/adrs/0328-an-acceptance-leaves-uncommitted-and-names-a-file-of-the-main-checkout-s-shared.md]
+usage:
+  source: log
+  seconds: 60
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-5
+      input: 10
+      output: 32
+      cache_read: 1308166
+      cache_write: 10811
+      cost: 0.5091
 ---
 # T-3631 Record in an ADR that an acceptance no longer refuses for unfixable lint in a shared-set file the story does not change, and that digest absorb and compact lint what they rewrite
 
