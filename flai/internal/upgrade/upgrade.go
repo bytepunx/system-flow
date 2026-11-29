@@ -227,13 +227,15 @@ func recordedHash(lk *lock.Lock, path string) string {
 }
 
 // migrated is the template's workflow file, at rel, as upgrade adds it to a
-// project that has none, and what upgrade says of it (ADR-0323 §4). When the
-// project's tests give queue or when, the file's move from in-progress to
+// project that has none, and what upgrade says of it (ADR-0323 §4). When a
+// test tier gives queue and no when, the file's move from in-progress to
 // review verifies the suites ADR-0323 §1 maps them to in place of the
-// template's, and the note says so and that the keys are read no longer;
+// template's, and the note says so and that such a queue is read no longer;
 // when the mapping verifies all, the file is the template's and the note
-// says the keys are read no longer. With neither key, or a template file
-// that names no suites, it is the template's file and no note.
+// says the same. A queue tier that gives when is left out: it keeps both,
+// honoured whatever the file says (ADR-0323 §1, TH-1336). With no queue
+// tier without when, or a template file that names no suites, it is the
+// template's file and no note.
 func migrated(root, rel string, content []byte) ([]byte, string, error) {
 	mf, err := manifest.Load(filepath.Join(root, manifest.File))
 	if err != nil {
@@ -247,12 +249,12 @@ func migrated(root, rel string, content []byte) ([]byte, string, error) {
 	if !mig.Keys {
 		return content, "", nil
 	}
-	remove := fmt.Sprintf("flai reads %s in place of queue and when (ADR-0323 §2): remove them from the tests in %s", rel, manifest.File)
+	remove := fmt.Sprintf("flai reads %s in place of a queue without when (ADR-0323 §2): remove queue from the tests in %s that give no when", rel, manifest.File)
 	if mig.Review.All {
 		if !namesSuites(rel, content) {
 			return content, "", nil
 		}
-		return content, fmt.Sprintf("added %s as the template ships it: its move from in-progress to review verifies all suites, as ADR-0323 §1 maps the tests' queue and when; %s", rel, remove), nil
+		return content, fmt.Sprintf("added %s as the template ships it: its move from in-progress to review verifies all suites, as ADR-0323 §1 maps the tests' queue; %s", rel, remove), nil
 	}
 	out, err := mig.Apply(rel, string(content))
 	if err != nil {

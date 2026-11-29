@@ -39,9 +39,10 @@ func FromManifest(tiers []manifest.TestTier) []Tier {
 
 // CheckoutTiers are the test tiers in the manifest of the checkout at root,
 // a story's worktree as its branch has them or the main checkout, or the
-// default tier when the manifest declares none, each giving neither Queue nor
-// When unless the checkout honours them (QueueKeysHonoured). It refuses a
-// manifest it cannot read and tiers that are not valid, naming what to fix.
+// default tier when the manifest declares none, a tier that gives no When
+// giving no Queue unless the checkout honours the keys (QueueKeysHonoured);
+// a queue tier that gives When keeps both. It refuses a manifest it cannot
+// read and tiers that are not valid, naming what to fix.
 func CheckoutTiers(root string) ([]Tier, error) { return CheckoutTiersFor(root, nil, "") }
 
 // CheckoutTiersFor is CheckoutTiers for the flai at version running, asking
@@ -66,17 +67,22 @@ func CheckoutTiersFor(root string, r execx.Runner, running string) ([]Tier, erro
 	}
 	out := FromManifest(tiers)
 	if !keysHonoured(root, m.Layout["design"]) {
+		// a queue tier that gives when stays honoured: the workflow file
+		// cannot say what its when says (ADR-0323 §1, TH-1336)
 		for i := range out {
-			out[i].Queue, out[i].When = false, nil
+			if len(out[i].When) == 0 {
+				out[i].Queue = false
+			}
 		}
 	}
 	return out, nil
 }
 
-// QueueKeysHonoured reports whether the checkout at root honours its tiers'
-// queue and when (ADR-0323 §2): while its workflow file gives none of
-// ADR-0312's keys, or it has none, so that it runs what it ran before; not
-// once its file gives any, which then decides what runs. A manifest or a
+// QueueKeysHonoured reports whether the checkout at root honours the queue of
+// its tiers that give no when (ADR-0323 §2): while its workflow file gives
+// none of ADR-0312's keys, or it has none, so that it runs what it ran
+// before; not once its file gives any, which then decides what runs. A queue
+// tier that gives when is honoured either way (ADR-0323 §1). A manifest or a
 // workflow file flai cannot read honours them, as the baseline it then runs
 // does: flai check refuses the file, and the tiers still run.
 func QueueKeysHonoured(root string) bool {

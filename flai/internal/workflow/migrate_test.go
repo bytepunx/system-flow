@@ -38,9 +38,9 @@ func TestMigrateQueueKeys(t *testing.T) {
 			{Name: "lint", Suite: "static"}, {Name: "integration", Queue: true}, {Name: "go-test", Suite: "behavior"},
 			{Name: "e2e", Suite: "integration", Queue: true}, {Name: "smoke"},
 		}, keys: true, review: Suites{Names: []string{"static", "behavior", "smoke"}}, left: []string{"integration"}},
-		{name: "this repository's when keeps its suites", tiers: thisRepository, keys: true, review: Suites{All: true}},
+		{name: "this repository's when is left out of the migration", tiers: thisRepository, review: Suites{All: true}},
 		{name: "a when alone keeps its suite", tiers: []QueueTier{{Name: "lint"}, {Name: "smoke", When: []string{"flai/**"}}},
-			keys: true, review: Suites{All: true}},
+			review: Suites{All: true}},
 		{name: "a mixed suite stays and is reported", tiers: []QueueTier{
 			{Name: "lint", Suite: "static"}, {Name: "go-test", Suite: "behavior"}, {Name: "slow", Suite: "behavior", Queue: true},
 			{Name: "smoke", Queue: true},

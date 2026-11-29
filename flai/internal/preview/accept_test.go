@@ -1025,9 +1025,11 @@ func TestTheVerifySuitesGateHoldsASuiteTheAcceptanceNeedsThatDidNotRun(t *testin
 	}
 }
 
-// ADR-0323 §2: once the story's workflow file names suites, queue no longer
-// decides anything, so a hand acceptance while the queue batches lists no
-// queue_tiers, even for a report that left integration to the queue.
+// ADR-0323 §2: once the story's workflow file names suites, a queue tier that
+// gives no when decides nothing, so a hand acceptance while the queue
+// batches lists no queue_tiers, even for a report that left integration to
+// the queue; a queue tier that gives when is still honoured there (§1,
+// TH-1336), so it still holds the acceptance.
 func TestQueueTiersHoldNothingOnceTheWorkflowFileNamesSuites(t *testing.T) {
 	at := time.Date(2026, 11, 28, 2, 0, 0, 0, time.UTC)
 	log := slog.New(slog.NewTextHandler(io.Discard, nil))
@@ -1058,6 +1060,21 @@ func TestQueueTiersHoldNothingOnceTheWorkflowFileNamesSuites(t *testing.T) {
 	}
 	if res.QueueTiersBlocker != nil || res.QueueTiers != nil || res.QueueTiersWhy != "" {
 		t.Errorf("queue_tiers must hold nothing once the file names suites: %+v %q %q", res.QueueTiersBlocker, res.QueueTiers, res.QueueTiersWhy)
+	}
+
+	manifest, err := os.ReadFile(filepath.Join(repo.Root, "system-flow.yaml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	tests := "tests:\n  - name: integration\n    command: [go, test]\n    paths: [\"**\"]\n    queue: true\n    when: [\"flai/**\"]\n"
+	if err := os.WriteFile(filepath.Join(repo.Root, "system-flow.yaml"), append(manifest, tests...), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if res, err = AcceptWith(git, repo, s, "alex", at, log, AcceptOptions{QueueBatches: true}); err != nil {
+		t.Fatal(err)
+	}
+	if b := res.QueueTiersBlocker; b == nil || !slices.Equal(res.QueueTiers, []string{"integration"}) {
+		t.Errorf("a queue tier that gives when must still hold the acceptance beside the file: %+v %q %q", b, res.QueueTiers, res.QueueTiersWhy)
 	}
 }
 

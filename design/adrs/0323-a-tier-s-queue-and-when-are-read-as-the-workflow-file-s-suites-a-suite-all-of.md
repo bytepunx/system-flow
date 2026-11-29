@@ -1,6 +1,6 @@
 ---
 id: ADR-0323
-title: "A tier's queue and when are read as the workflow file's suites: a suite all of whose tiers are queue tiers without when is left out of the move to review's verify, the batch runs every suite, and once a project's file names suites the keys are ignored"
+title: "A tier's queue and when are read as the workflow file's suites: a suite all of whose tiers are queue tiers without when is left out of the move to review's verify, the batch runs every suite, a queue tier that gives when keeps both, and once a project's file names suites a queue without when is ignored"
 status: accepted
 date: 2026-11-28
 supersedes: []
@@ -8,7 +8,7 @@ superseded_by: []
 refines: [ADR-0174, ADR-0221, ADR-0233, ADR-0312]
 ---
 
-# ADR-0323 A tier's queue and when are read as the workflow file's suites: a suite all of whose tiers are queue tiers without when is left out of the move to review's verify, the batch runs every suite, and once a project's file names suites the keys are ignored
+# ADR-0323 A tier's queue and when are read as the workflow file's suites: a suite all of whose tiers are queue tiers without when is left out of the move to review's verify, the batch runs every suite, a queue tier that gives when keeps both, and once a project's file names suites a queue without when is ignored
 
 ## Context
 
@@ -20,54 +20,55 @@ The file has no path condition, so `when` has no exact counterpart. In this repo
 
 ## Decision
 
-A tier's `queue` and `when` are read as the workflow file's suites. A suite whose tiers are all left to the batch is left out of the move to review's `verify`; any other suite stays in it; the batch runs every suite. `flai check` advises a manifest that still sets the keys of the lines to write in their place, `flai upgrade` writes them into the workflow file it adds, and once a project's file names suites the keys are ignored.
+A tier's `queue` without `when` is read as the workflow file's suites. A suite whose tiers are all left to the batch is left out of the move to review's `verify`; any other suite stays in it; the batch runs every suite. A `queue` tier that gives `when` is left out of the migration and keeps both keys, honoured whatever the file says, since the file cannot say what `when` says. `flai check` advises a manifest that sets `queue` without `when` of the lines to write in its place, `flai upgrade` writes them into the workflow file it adds, and once a project's file names suites a `queue` without `when` is ignored.
 
 ### 1. The mapping
 
 The lines that stand in place of the keys are the baseline's (ADR-0312 §8) with one change, on the transition from in-progress to review:
 
 - A suite is **left to the batch** when it has a tier that is not `manual` and each such tier gives `queue: true` and no `when`.
-- Every other suite stays in that transition's `verify`: one with no queue tier, one whose queue tier gives `when`, and one that mixes a queue tier with one that is not.
+- Every other suite stays in that transition's `verify`: one with no queue tier, one with a queue tier that gives `when`, and one that mixes a queue tier with one that is not.
 - When no suite is left to the batch, `verify` stays `{suites: all, severity: warn}`. Otherwise it is `{suites: [<the suites that stay>], severity: warn}`, in the order the manifest first names each suite. When every suite would be left to the batch, it stays `all`, since a `verify` names at least one suite and a move whose transitions give none runs every suite.
 - `verify_at.batch` stays `all`: the batch ran every tier its paths select, queue tiers included (ADR-0174), and still does.
 - The acceptance's `verify` stays `all`, so its gates judge what they judged.
 
-`when` keeps a queue tier's suite in the close-out. That is what ADR-0233 made it for: the story whose claim reaches what the tier tests finds its failures before review. What the file cannot say is the remainder: a story its `when` does not match whose paths still select the tier. Such a story ran the tier only in the batch, and now runs it at its close-out as well, as it would with the merge queue off. The mapping errs towards running a tier, never away from one.
+**A `queue` tier that gives `when` is left out of the migration** (TH-1336). The file has no path condition, so it cannot say what `when` says: that the close-out runs the tier for a story whose claim or changed paths match, and leaves it to the batch otherwise. Keeping its suite in the move to review would run the tier at the close-out of a story `when` does not match, such as one in this repository that changes only `scripts/integration.sh`, or only a shell script under `scripts/`, which ran it only in the batch; leaving it out would stop running it at the close-out of the stories `when` matches. So such a tier keeps `queue` and `when`, honoured as ADR-0174, ADR-0221, and ADR-0233 say, whatever the workflow file says, until a path condition on `verify` stands in for `when`, which a story of its own proposes. Its suite stays in the move to review's `verify`, where its `when` still leaves it to the batch for a story it does not match: the move's `verified` rule counts a tier left to the merge queue as held (S-0807).
 
 A queue tier in a suite with tiers that are not queue tiers cannot be left out alone, since `verify` names suites. Its suite stays in, and `flai check`'s advice says to give the tier a suite of its own to leave it to the batch.
 
 ### 2. Which a project runs: the keys or the file
 
 - **Keys honoured.** While the project's workflow reads as the baseline's, its file giving none of ADR-0312's keys or the project having no file (`Workflow.UsesSuiteKeys` false, D-0669), flai honours `queue` and `when` as ADR-0174, ADR-0221, and ADR-0233 say, so a project that still sets them runs what it ran before.
-- **The file decides.** Once the project's file gives any of the keys, flai reads every tier as if it gave neither `queue` nor `when`. The close-out runs what the file's `verify` says, the batch what `verify_at.batch` says, and no tier is left `queued`. `queue_tiers` never blocks, since no tier is a queue tier; the acceptance's `verify_suites` and `verify_behind_main` (S-0808) gate in its place. A project that names suites in its file and sets neither key runs what its file says.
+- **The file decides.** Once the project's file gives any of the keys, flai reads each tier that gives `queue` and no `when` as if it gave no `queue`: the close-out runs it as the file's `verify` says and leaves it to no batch. A `queue` tier that gives `when` keeps both, honoured as above (§1). `queue_tiers` judges only the tiers still honoured, and blocks nothing when there are none; the acceptance's `verify_suites` and `verify_behind_main` (S-0808) gate beside it. A project that names suites in its file and sets neither key runs what its file says.
 
 This is ADR-0312 §8's "until a project's file names suites", read as any of the keys and not `verify_at.batch` alone: a file that names suites for a move but none for the batch has a batch that runs no tier, and a tier left to it would never run.
 
 ### 3. The check
 
-`flai check` advises each manifest that sets `queue` or `when` on a tier, with an advisory warning, `manifest.tests-retired`, on the tier's line, which `--strict` passes over, so that a project that still sets them is not refused. While the keys are honoured it says the keys are retired and gives the lines of §1 to write into `design/workflows/board.md` in their place, then to remove the keys. Once the file decides it says the keys are ignored and to remove them. `manifest.tests` still refuses a `when` without `queue`, an empty or invalid pattern, and `queue` on a `manual` tier, since a tier that gives them still parses.
+`flai check` advises each tier that sets `queue` without `when`, with an advisory warning, `manifest.tests-retired`, on its `queue` line, which `--strict` passes over, so that a project that still sets it is not refused. While the keys are honoured it says the key is retired and gives the lines of §1 to write into `design/workflows/board.md` in its place, then to remove `queue`. Once the file decides it says `queue` is ignored and to remove it. A `queue` tier that gives `when` is not advised (§1). `manifest.tests` still refuses a `when` without `queue`, an empty or invalid pattern, and `queue` on a `manual` tier.
 
 ### 4. Upgrade
 
-When `flai upgrade` adds the template's workflow file to a project that has none (ADR-0307 §4), and the project's manifest sets `queue` or `when`, it writes the file with §1's `verify` on the move to review in place of the template's, and says so. A project's own file it never writes, as before: there the check's advice stands.
+When `flai upgrade` adds the template's workflow file to a project that has none (ADR-0307 §4), and a tier of the project's manifest sets `queue` without `when`, it writes the file with §1's `verify` on the move to review in place of the template's, and says so. A `queue` tier that gives `when` changes nothing it writes or says. A project's own file it never writes, as before: there the check's advice stands.
 
 ### 5. What it supersedes
 
-- **ADR-0174**: the `queue` key as the way a project leaves a tier to the batch, superseded by the file's `verify` and `verify_at.batch`. Its condition "while the merge queue can batch" goes with it: a suite the file leaves out of the move to review is left out whether or not the queue can batch, and the acceptance's `verify` then sends the story's close-out in review to run it (S-0808). `flai verify --all`, which runs every suite's tiers, stays.
-- **ADR-0233**: `when`, superseded by a suite's place in the move to review's `verify`.
-- **ADR-0221**: the `queue_tiers` blocker and `--without-queue-tiers` hold only while the keys are honoured.
+- **ADR-0174**: the `queue` key without `when` as the way a project leaves a tier to the batch, superseded by the file's `verify` and `verify_at.batch`. For such a tier its condition "while the merge queue can batch" goes with it: a suite the file leaves out of the move to review is left out whether or not the queue can batch, and the acceptance's `verify` then sends the story's close-out in review to run it (S-0808). `flai verify --all`, which runs every suite's tiers, stays.
+- **ADR-0233**: nothing yet. `when` and the `queue` it qualifies stand until a path condition on `verify` can say what they say (§1).
+- **ADR-0221**: the `queue_tiers` blocker and `--without-queue-tiers` hold only for the tiers still honoured: every queue tier while the file names no suites, and a queue tier that gives `when` after.
 
-All three still govern a project whose keys are honoured under §2, until it removes them, so none is marked superseded whole.
+All three still govern a project whose keys are honoured under §2, and every `queue` tier that gives `when`, so none is marked superseded whole.
 
 ## Consequences
 
-- This repository's `integration` and `smoke` give `when`, so its file is the baseline's: its stories that touch `flai/` or `template/` run them at the close-out, and the batch runs every suite, as before. A story that changes `scripts/integration.sh`, or a shell script under `scripts/`, and nothing under `flai/` or `template/`, now runs `integration` or `smoke` at its close-out too, where it ran them only in the batch.
-- A project that keeps the keys and adds a file with any of ADR-0312's keys stops leaving tiers to the batch, unless its file does so. The check says so on each tier.
-- The keys stay in the manifest's schema, parsed and checked, until a later release removes them.
+- This repository's `integration` and `smoke` give `when`, so they keep `queue` and `when` beside its workflow file, which is the template's, and every step runs what it ran before: their close-out for the stories `when` matches, the batch for every story (TH-1336).
+- A project that keeps a `queue` without `when` and adds a file with any of ADR-0312's keys stops leaving that tier to the batch, unless its file does so. The check says so on each such tier.
+- The keys stay in the manifest's schema, parsed and checked: `queue` without `when` until a later release removes it, and `queue` with `when` until a path condition on `verify` stands in for them.
 
 ## Alternatives considered
 
 - **Derive the workflow from the keys and run it while they are set.** The derived file has no condition for "while the merge queue can batch", and none for `when`, so a project that still sets the keys would not run what it ran before.
 - **Leave a queue tier with `when` to the batch.** This repository would stop running `integration` and `smoke` at the close-out of the stories that touch `flai/` and `template/`, which ADR-0233 made it do.
-- **A path condition on `verify`.** It would carry `when` over exactly, but it adds to the workflow file a key ADR-0312 did not give it, for one repository's remainder.
+- **Keep a `when` tier's suite in the move to review and retire `when`.** This decision's first version. It errs towards running a tier, but runs one where it did not run before: the operator chose on TH-1336 to keep the migration exact.
+- **A path condition on `verify` now.** It would carry `when` over exactly, but it adds to the workflow file a key ADR-0312 did not give it; a story of its own proposes it.
 - **Honour the keys until the file gives `verify_at.batch`.** A file that names other suites but no batch would leave tiers to a batch that runs none.

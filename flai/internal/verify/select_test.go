@@ -638,7 +638,7 @@ func TestFirstMatchingReadsAClaimsFoldersAndSubProjects(t *testing.T) {
 // match to the batch and QueueTiersNotRun names them; once its file gives
 // any of the keys, every tier reads as giving neither: the close-out leaves
 // none to the batch, when chooses nothing, and QueueTiersNotRun names none.
-func TestCheckoutTiersIgnoreQueueAndWhenOnceTheWorkflowFileNamesSuites(t *testing.T) {
+func TestCheckoutTiersIgnoreQueueWithoutWhenOnceTheWorkflowFileNamesSuites(t *testing.T) {
 	baseline, err := os.ReadFile(filepath.Join("..", "workflow", "baseline", "board.md"))
 	if err != nil {
 		t.Fatal(err)
@@ -686,13 +686,15 @@ func TestCheckoutTiersIgnoreQueueAndWhenOnceTheWorkflowFileNamesSuites(t *testin
 			if err != nil {
 				t.Fatal(err)
 			}
+			// integration's when keeps its queue honoured whatever the file
+			// says (ADR-0323 §1, TH-1336); smoke's queue only while the file
+			// names no suites
 			integration, _ := SelectTier(tiers, "integration")
-			wantWhen := []string(nil)
-			if tc.honoured {
-				wantWhen = []string{"flai/internal/serve/**"}
+			if !integration.Tier.Queue || !reflect.DeepEqual(integration.Tier.When, []string{"flai/internal/serve/**"}) {
+				t.Errorf("integration gives queue %v, when %q; want both kept", integration.Tier.Queue, integration.Tier.When)
 			}
-			if integration.Tier.Queue != tc.honoured || !reflect.DeepEqual(integration.Tier.When, wantWhen) {
-				t.Errorf("integration gives queue %v, when %q; want %v, %q", integration.Tier.Queue, integration.Tier.When, tc.honoured, wantWhen)
+			if smoke, _ := SelectTier(tiers, "smoke"); smoke.Tier.Queue != tc.honoured {
+				t.Errorf("smoke gives queue %v, want %v", smoke.Tier.Queue, tc.honoured)
 			}
 
 			run, queued := SelectStoryLeavingQueue(os.DirFS(root), tiers, []string{"flai/internal/serve/x.go"}, nil, nil)
@@ -706,11 +708,12 @@ func TestCheckoutTiersIgnoreQueueAndWhenOnceTheWorkflowFileNamesSuites(t *testin
 				left = append(left, s.Tier.Name)
 				rep.Steps = append(rep.Steps, Step{Name: s.Tier.Name, Tier: true, State: Queued})
 			}
-			wantRan, wantLeft := []string{"unit ", "integration ", "smoke "}, []string(nil)
+			wantRan := []string{"unit ", "integration its when flai/internal/serve/** matches flai/internal/serve/x.go", "smoke "}
+			wantLeft := []string(nil)
 			names, why := QueueTiersNotRun(rep, true, head, tiers)
 			wantNames, wantWhy := []string(nil), ""
 			if tc.honoured {
-				wantRan = []string{"unit ", "integration its when flai/internal/serve/** matches flai/internal/serve/x.go"}
+				wantRan = wantRan[:2]
 				wantLeft = []string{"smoke"}
 				wantNames, wantWhy = []string{"smoke"}, "its last flai verify did not run tier smoke, marked queue"
 			}
@@ -1019,15 +1022,13 @@ func TestRepositoryManifestRunsChangedGoPackagesShortAndIntegrationWhole(t *test
 }
 
 // I-0270: a story that changes only template/ runs this repository's
-// integration and smoke tiers in its close-out, as code-quality.md and
-// tooling.md say, and the merge queue's batch, which picks
+// integration and smoke tiers in its close-out, as their when says and
+// code-quality.md and tooling.md say, and the merge queue's batch, which picks
 // tiers by paths alone, runs them too. Their when named template/**, but
 // SelectStoryLeavingQueue applies when only to the tiers paths already chose,
 // and neither tier's paths selected template/, so S-0558's template-only
-// close-out ran neither. Since S-0813 the tiers give no queue or when, and
-// the workflow file's move to review verifies every suite (ADR-0323), so the
-// close-out runs both because their paths choose them. Not gated under
-// -short, so that make test catches a manifest that opens the gap again.
+// close-out ran neither. Not gated under -short, so that make test catches a
+// manifest that opens the gap again.
 func TestRepositoryManifestRunsIntegrationAndSmokeForATemplateOnlyChange(t *testing.T) {
 	root := filepath.Join("..", "..", "..")
 	if _, err := os.Stat(filepath.Join(root, "system-flow.yaml")); err != nil {
@@ -1048,16 +1049,16 @@ func TestRepositoryManifestRunsIntegrationAndSmokeForATemplateOnlyChange(t *test
 		batch[s.Tier.Name] = true
 	}
 	run, queued := SelectStoryLeavingQueue(fsys, tiers, paths, paths, nil)
-	ran := map[string]bool{}
+	ranFor := map[string]string{}
 	for _, s := range run {
-		ran[s.Tier.Name] = true
+		ranFor[s.Tier.Name] = s.RanFor
 	}
 	for _, name := range []string{"integration", "smoke"} {
 		if !batch[name] {
 			t.Errorf("%s: the batch's selection leaves out %s", changed, name)
 		}
-		if !ran[name] {
-			t.Errorf("%s: the close-out does not run %s", changed, name)
+		if want := "its when template/** matches " + changed; ranFor[name] != want {
+			t.Errorf("%s: the close-out runs %s for %q, want %q", changed, name, ranFor[name], want)
 		}
 	}
 	for _, s := range queued {

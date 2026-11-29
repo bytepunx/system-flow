@@ -161,7 +161,7 @@ func TestAQueueTierIsAdvisedOfTheLinesInItsPlace(t *testing.T) {
 		}
 	}
 	wantRetired(t, got, []int{15}, []string{
-		`tests[1] (tier "integration") sets queue, which ADR-0323 retires: in its place, run flai upgrade, which adds design/workflows/board.md with these lines: ` +
+		`tests[1] (tier "integration") sets queue without when, which ADR-0323 retires: in its place, run flai upgrade, which adds design/workflows/board.md with these lines: ` +
 			"on the transition from in-progress to review, verify: {suites: [unit], severity: warn}" + retiredRest + ". Then remove queue from the tier",
 	})
 	if res.Advisory == 0 {
@@ -169,19 +169,20 @@ func TestAQueueTierIsAdvisedOfTheLinesInItsPlace(t *testing.T) {
 	}
 }
 
-// S-0813 (ADR-0323 §1, §3): this repository's shape, queue tiers with when
-// beside a project file that gives none of ADR-0312's keys, keeps every
-// suite in the move to review; the first tier's advice gives the lines, the
-// next points at it.
-func TestQueueTiersWithWhenAreAdvisedToVerifyAll(t *testing.T) {
+// S-0813 (ADR-0323 §1, TH-1336): this repository's shape, queue tiers that
+// give when, is left out of the migration: the workflow file cannot say what
+// when says, so the tiers keep both and are not advised, beside no file,
+// a file with none of ADR-0312's keys, or one that names suites.
+func TestQueueTiersWithWhenAreNotAdvised(t *testing.T) {
 	tier := func(name string) string {
 		return "  - name: " + name + "\n    command: [scripts/" + name + ".sh]\n    all_only: true\n    queue: true\n    when: [\"flai/**\"]\n"
 	}
 	tests := "tests:\n  - name: unit\n    command: [scripts/test.sh]\n    paths: [\"**\"]\n" + tier("integration") + tier("smoke")
-	wantRetired(t, retiredFindings(t, tests, keylessBoard(t)), []int{15, 20},
-		[]string{`tests[1] (tier "integration") sets queue and when, which ADR-0323 retires: in their place, write into design/workflows/board.md these lines: ` +
-			"on the transition from in-progress to review, verify: {suites: all, severity: warn}" + retiredRest + ". Then remove queue and when from the tier"},
-		[]string{`tests[2] (tier "smoke") sets queue and when, which ADR-0323 retires: in their place, write into design/workflows/board.md the lines the advice on tests[1] (tier "integration") gives. Then remove queue and when from the tier`})
+	for name, board := range map[string]string{"no file": "", "a file with none of the keys": keylessBoard(t), "a file that names suites": baselineText(t)} {
+		if got := retiredFindings(t, tests, board); len(got) != 0 {
+			t.Errorf("%s: %+v", name, got)
+		}
+	}
 }
 
 // S-0813 (ADR-0323 §1): a queue tier whose suite has a tier the close-out
@@ -196,16 +197,16 @@ func TestAQueueTierInAMixedSuiteIsAdvisedToTakeItsOwn(t *testing.T) {
 }
 
 // S-0813 (ADR-0323 §2, §3): once the project's workflow file names suites,
-// a tier's queue and when are advised as ignored, to be removed; a file flai
-// check refuses runs the baseline, so the keys are still honoured and the
-// advice gives the lines.
+// a tier's queue without when is advised as ignored, to be removed; a file
+// flai check refuses runs the baseline, so the queue is still honoured and
+// the advice gives the lines.
 func TestQueueKeysBesideAFileThatNamesSuitesAreIgnored(t *testing.T) {
-	tests := "tests:\n  - name: integration\n    command: [scripts/integration.sh]\n    all_only: true\n    queue: true\n    when: [\"flai/**\"]\n"
-	wantRetired(t, retiredFindings(t, tests, baselineText(t)), []int{12}, []string{
-		`tests[0] (tier "integration") sets queue and when, which flai ignores: design/workflows/board.md names suites, so the close-out and the batch run what its verify and verify_at say (ADR-0323 §2); remove queue and when from the tier`,
+	tests := "tests:\n  - name: unit\n    command: [scripts/test.sh]\n    paths: [\"**\"]\n  - name: integration\n    command: [scripts/integration.sh]\n    all_only: true\n    queue: true\n"
+	wantRetired(t, retiredFindings(t, tests, baselineText(t)), []int{15}, []string{
+		`tests[1] (tier "integration") sets queue without when, which flai ignores: design/workflows/board.md names suites, so the close-out and the batch run what its verify and verify_at say (ADR-0323 §2); remove queue from the tier`,
 	})
-	wantRetired(t, retiredFindings(t, tests, "---\nname: [broken\n---\n"), []int{12}, []string{
-		"which ADR-0323 retires: in their place, write into design/workflows/board.md these lines: ",
+	wantRetired(t, retiredFindings(t, tests, "---\nname: [broken\n---\n"), []int{15}, []string{
+		"which ADR-0323 retires: in its place, write into design/workflows/board.md these lines: ",
 	})
 }
 

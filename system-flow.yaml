@@ -162,6 +162,8 @@ tests:
     suite: integration
     all_only: true
     covers: [go-test, settings-index]
+    queue: true
+    when: ["flai/**", "template/**"]
     parallel: true
   - name: smoke
     command: [scripts/smoke.sh]
@@ -169,6 +171,8 @@ tests:
     format: plain
     suite: smoke
     all_only: true
+    queue: true
+    when: ["flai/**", "template/**"]
     parallel: true
   - name: gateway
     command: [scripts/gateway-smoke.sh]

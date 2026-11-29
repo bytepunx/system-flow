@@ -15,8 +15,8 @@ import (
 	"github.com/bytepunx/system-flow/flai/internal/workitem"
 )
 
-// codeTestsRetired is the advisory on a test tier that sets queue or when
-// (ADR-0323 §3).
+// codeTestsRetired is the advisory on a test tier that sets queue without
+// when (ADR-0323 §3).
 const codeTestsRetired = "manifest.tests-retired"
 
 func (c *checker) layout() {
@@ -138,17 +138,18 @@ func (c *checker) sharedPatterns() {
 	}
 }
 
-// retiredQueueKeys advises each test tier that sets queue or when, under
-// manifest.tests-retired, on its queue key's line, else its when key's
-// (ADR-0323 §3); --strict passes over it, so that a project that still sets
-// them is not refused. While the keys are honoured, the project having no
+// retiredQueueKeys advises each test tier that sets queue without when, under
+// manifest.tests-retired, on its queue key's line (ADR-0323 §3); --strict
+// passes over it, so that a project that still sets it is not refused. A
+// queue tier that gives when is left out: the workflow file cannot say what
+// its when says, so it keeps both (ADR-0323 §1, TH-1336). While the keys are honoured, the project having no
 // workflow file or one that gives none of ADR-0312's keys (ADR-0323 §2), the
 // first such tier's advice gives the lines to write into the workflow file
 // in their place, or for flai upgrade to add it with, the others' point at
 // it, and a queue tier whose suite stays in the move to review is told to
 // take a suite of its own. A workflow file flai check finds refused runs the
 // baseline in its place, so its tiers get that advice too. Once the file
-// names suites, each is told that flai ignores its keys and to remove them.
+// names suites, each is told that flai ignores its queue and to remove it.
 func (c *checker) retiredQueueKeys() {
 	tests := c.repo.Manifest.Tests
 	tiers := make([]workflow.QueueTier, len(tests))
@@ -180,14 +181,10 @@ func (c *checker) retiredQueueKeys() {
 		tier := fmt.Sprintf("tests[%d] (tier %q)", i, t.Name)
 		line := tierKeyLine(file, i, keyLine(mf, "tests"))
 		if decides {
-			c.advise(codeTestsRetired, mf, line, "%s sets %s, which flai ignores: %s names suites, so the close-out and the batch run what its verify and verify_at say (ADR-0323 §2); remove %s from the tier", tier, keys, rel, keys)
+			c.advise(codeTestsRetired, mf, line, "%s sets %s without when, which flai ignores: %s names suites, so the close-out and the batch run what its verify and verify_at say (ADR-0323 §2); remove %s from the tier", tier, keys, rel, keys)
 			continue
 		}
-		place := "its"
-		if t.Queue && len(t.When) > 0 {
-			place = "their"
-		}
-		msg := fmt.Sprintf("%s sets %s, which ADR-0323 retires: in %s place, %s ", tier, keys, place, write)
+		msg := fmt.Sprintf("%s sets %s without when, which ADR-0323 retires: in its place, %s ", tier, keys, write)
 		if first == "" {
 			first = tier
 			msg += "these lines: " + mig.Lines()
@@ -204,16 +201,11 @@ func (c *checker) retiredQueueKeys() {
 	}
 }
 
-// retiredKeys names the retired keys tier t sets, "queue", "when", or
-// "queue and when"; empty when it sets neither.
+// retiredKeys names the retired key tier t sets, "queue" for a queue without
+// when; empty otherwise, a queue with when included (ADR-0323 §1).
 func retiredKeys(t manifest.TestTier) string {
-	switch {
-	case t.Queue && len(t.When) > 0:
-		return "queue and when"
-	case t.Queue:
+	if t.Queue && len(t.When) == 0 {
 		return "queue"
-	case len(t.When) > 0:
-		return "when"
 	}
 	return ""
 }

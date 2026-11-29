@@ -2456,7 +2456,7 @@ A project names the suites a move needs on the transition: `verify: [static, beh
 
 ### Tiers left to the merge queue
 
-A tier's `queue` and `when` are retired ([ADR-0323](../../design/adrs/0323-a-tier-s-queue-and-when-are-read-as-the-workflow-file-s-suites-a-suite-all-of.md)). To leave a suite to the merge queue's batch, leave it out of the `verify` on the move to review in `design/workflows/board.md`, and keep it in `verify_at.batch`. Here the close-out runs `static` and `behavior` and leaves `e2e` to the batch, which runs every suite:
+A tier's `queue` without `when` is retired ([ADR-0323](../../design/adrs/0323-a-tier-s-queue-and-when-are-read-as-the-workflow-file-s-suites-a-suite-all-of.md)). To leave a suite to the merge queue's batch, leave it out of the `verify` on the move to review in `design/workflows/board.md`, and keep it in `verify_at.batch`. Here the close-out runs `static` and `behavior` and leaves `e2e` to the batch, which runs every suite:
 
 ```yaml
   - from: in-progress
@@ -2466,9 +2466,9 @@ A tier's `queue` and `when` are retired ([ADR-0323](../../design/adrs/0323-a-tie
 verify_at: {batch: all, ci: all}
 ```
 
-A suite is the unit: to leave one tier to the batch, give it a suite of its own. A tier that gave `when` keeps its suite in `verify`, so it runs in every close-out its paths select. `flai check` advises each tier that still sets either key with `manifest.tests-retired`, which `--strict` passes over, and gives the lines to write. `flai upgrade`, when it adds the template's workflow file to a project that has none, writes them for you and says so in its plan. Then remove the keys from `system-flow.yaml`.
+A suite is the unit: to leave one tier to the batch, give it a suite of its own. `flai check` advises each tier that sets `queue` without `when` with `manifest.tests-retired`, which `--strict` passes over, and gives the lines to write. `flai upgrade`, when it adds the template's workflow file to a project that has none, writes them for you and says so in its plan. Then remove `queue` from the tests in `system-flow.yaml` that give no `when`.
 
-flai honours the keys only while the workflow file gives none of `verify`, `runs`, and `verify_at`, or there is no file. Once it gives any, flai reads every tier as giving neither: no tier is left `queued`, and the acceptance's `queue_tiers` never blocks. While they are honoured, they work as the rest of this section says.
+A `queue` tier that gives `when` keeps both keys, whatever the workflow file says, since the file has no path condition. flai honours a `queue` without `when` only while the workflow file gives none of `verify`, `runs`, and `verify_at`, or there is no file. Once it gives any, flai ignores `queue` on such a tier, and the acceptance's `queue_tiers` judges only the tiers that give `when`. The tiers flai honours work as the rest of this section says.
 
 While the merge queue can batch for the project, `flai verify` leaves each selected tier that the manifest marks `queue: true` to the queue's batch, which runs it ([ADR-0174](../../design/adrs/0174-while-the-merge-queue-can-batch-flai-verify-and-the-close-out-leave-the-test.md), [settings](../operators/settings.md#project-manifest)). The queue can batch when all of these hold:
 

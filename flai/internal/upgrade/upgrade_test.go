@@ -745,7 +745,7 @@ func TestUpgradeRemovesARetiredFileOnlyWhenUnchanged(t *testing.T) {
 
 // S-0813: flai upgrade adds the template's workflow file to a project that
 // has none with the move from in-progress to review verifying the suites
-// ADR-0323 §1 maps the tests' queue and when to, and says so; the lock
+// ADR-0323 §1 maps the tests' queue without when to, and says so; the lock
 // records the template's hash, so the next upgrade is quiet; a project's own
 // file it never writes (ADR-0323 §4).
 func TestUpgradeWritesTheTestsQueueAndWhenIntoTheWorkflowFileItAdds(t *testing.T) {
@@ -793,7 +793,7 @@ func TestUpgradeWritesTheTestsQueueAndWhenIntoTheWorkflowFileItAdds(t *testing.T
 			t.Fatalf("class %s, want add", c.Class)
 		}
 		say := Describe(plan)
-		for _, want := range []string{"added " + board + " with its move from in-progress to review verifying the suites [unit]", "leaving integration to the merge queue's batch", "remove them from the tests in system-flow.yaml"} {
+		for _, want := range []string{"added " + board + " with its move from in-progress to review verifying the suites [unit]", "leaving integration to the merge queue's batch", "remove queue from the tests in system-flow.yaml that give no when"} {
 			if !strings.Contains(say, want) {
 				t.Errorf("the plan does not say %q: %s", want, say)
 			}
@@ -822,11 +822,11 @@ func TestUpgradeWritesTheTestsQueueAndWhenIntoTheWorkflowFileItAdds(t *testing.T
 		}
 	})
 
-	t.Run("queue tiers that give when leave the template's file", func(t *testing.T) {
+	t.Run("queue tiers that give when leave the template's file and say nothing", func(t *testing.T) {
 		root, lk := project(t, when)
-		plan, _, _, _ := boardPlan(t, root, string(baseline), lk)
-		if say := Describe(plan); !strings.Contains(say, "added "+board+" as the template ships it") || !strings.Contains(say, "remove them") {
-			t.Errorf("the plan does not say the keys can go: %s", say)
+		plan, c, _, _ := boardPlan(t, root, string(baseline), lk)
+		if c.Note != "" || strings.Contains(Describe(plan), "remove queue") {
+			t.Errorf("a queue that gives when keeps both (TH-1336), so nothing is said: note %q: %s", c.Note, Describe(plan))
 		}
 		if got := added(t, root, plan); got != string(baseline) {
 			t.Errorf("added:\n%s\nwant the template's", got)

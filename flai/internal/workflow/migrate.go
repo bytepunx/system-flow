@@ -50,8 +50,10 @@ type MixedTier struct {
 // QueueMigration is what stands in the workflow file in place of the tiers'
 // queue and when (ADR-0323 §1).
 type QueueMigration struct {
-	// Keys reports whether any tier gives queue or when, so that there is
-	// anything to migrate.
+	// Keys reports whether any tier gives queue and no when, the one kind
+	// that migrates: a queue tier that gives when keeps both, honoured
+	// whatever the workflow file says, since the file cannot say what its
+	// when says (ADR-0323 §1, TH-1336).
 	Keys bool
 	// Review is the suites the move from in-progress to review verifies.
 	Review Suites
@@ -72,7 +74,7 @@ func MigrateQueueKeys(tiers []QueueTier) QueueMigration {
 	// one that a close-out runs.
 	run, held := map[string]bool{}, map[string]bool{}
 	for _, t := range tiers {
-		m.Keys = m.Keys || t.Queue || len(t.When) > 0
+		m.Keys = m.Keys || (t.Queue && len(t.When) == 0)
 		s := t.suite()
 		if !slices.Contains(order, s) {
 			order = append(order, s)
