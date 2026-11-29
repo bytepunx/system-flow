@@ -1,6 +1,6 @@
 ---
 title: Strategic agents
-updated: 2026-11-28
+updated: 2026-11-29
 status: active
 topics: [planning, orchestration, analysis]
 ---
@@ -1104,6 +1104,8 @@ An entry's `status` is `active`, `absorbed`, or `compacted` ([ADR-0191](../adrs/
 | `flai digest absorb <D-nnnn> --by <path> [--heading <heading>]` | Sets `status: absorbed` and `absorbed_by` to the path, from the project root, of the design document, convention, or ADR that now records the fact, or `<path>#<anchor>` with a heading, found as `flai doc show --heading` finds it. Keeps the body. Refuses a path that names no file and a heading the document lacks, and writes nothing then. An entry absorbed again names the newer document. |
 | `flai digest cited` | Finds each entry's citers and its latest citation, and writes each entry's `cited` as its citers, in ID order, where that changed. |
 | `flai digest compact [--dry-run]` | Runs `cited` first, then turns each active entry whose latest citation, or its own `date` when that is later or it has none, is older than `digest.compact_after` into `compacted`: its body is emptied below its `# D-nnnn <title>` heading. `--dry-run` lists what it would compact and writes nothing. |
+
+Each of the three lints the entry it rewrites with the project's markdownlint configuration, as `new` and `edit` do ([ADR-0318](../adrs/0318-flai-digest-new-and-edit-refuse-an-entry-whose-markdown-the-project-s-lint.md)), and refuses a rewrite that brings a finding the entry did not have, putting the file back; `cited` and `compact` stop at that entry ([ADR-0328](../adrs/0328-an-acceptance-leaves-uncommitted-and-names-a-file-of-the-main-checkout-s-shared.md)). flai's lint lacks some of markdownlint's rules, MD028 among them, so an entry can still fail the project's lint; an acceptance leaves such an entry uncommitted rather than refusing for it.
 
 A citation is an entry's ID, `D-nnnn` in any zero padding, written in a work item's file, on the board or in the archive, in a narrative, which counts as its story, or in a thread. Its date is the citing file's `updated`. Entries citing one another do not count. A later edit of a citing file moves its `updated`, so a citation can read newer than it is; that errs toward keeping an entry whole.
 
