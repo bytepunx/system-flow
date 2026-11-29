@@ -368,6 +368,8 @@ func TestGrantsPlain(t *testing.T) {
 		{"item_new", "", false},
 		{"queue_add", AcceptReviews, true},
 		{"queue_add", Publish, false},
+		{"resolve", AcceptReviews, true},
+		{"resolve", Publish, false},
 		{"flai queue add", AcceptReviews, false},
 		{"release_publish", Publish, true},
 		{"flai subproject set", EditSubprojects, true},

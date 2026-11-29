@@ -534,7 +534,7 @@ func refusingFile(t *testing.T) *roles.Role {
 	if slices.ContainsFunc(file.Permissions, func(p roles.Permission) bool {
 		return slices.ContainsFunc(p.Tools, func(c roles.Call) bool { return c.Call == Accept })
 	}) {
-		return builtInFile(t, "orchestrator", "    tools: [queue_add, accept]\n", "    tools: [queue_add]\n")
+		return builtInFile(t, "orchestrator", "    tools: [queue_add, accept, resolve]\n", "    tools: [queue_add, resolve]\n")
 	}
 	return file
 }
@@ -573,6 +573,55 @@ func TestOnlyTheOrchestratorCallsAcceptWhileAcceptReviewsIsOn(t *testing.T) {
 	for name, gr := range map[string]Guard{"a story's sub-agent": story, "the orchestrator's sub-agent": orchestrating(allOn, file)} {
 		if r := gr.Decide(sub); r.Why == "" {
 			t.Errorf("%s calls accept", name)
+		}
+	}
+}
+
+// ADR-0331 §3: the orchestrator calls the MCP tool resolve, and runs flai
+// accept --resolve --by orchestrator in its shell, only while accept_reviews
+// is on, as itself; a role file whose accept_reviews grants no resolve
+// refuses it, and neither the planner nor any sub-agent calls it.
+func TestTheOrchestratorAsksForRebaseAndResolveWhileAcceptReviewsIsOn(t *testing.T) {
+	file := builtInFile(t, "orchestrator")
+	needs := "orchestration.permissions." + manifest.PermitAcceptReviews
+	on, off := orchestrating(manifest.Permissions{AcceptReviews: true}, file), orchestrating(except(manifest.PermitAcceptReviews), file)
+	resolve := call(t, Resolve, `{"story":"S-0001"}`)
+	for name, gr := range map[string]Guard{"accept_reviews on": on, "every permission on": orchestrating(allOn, file)} {
+		if r := gr.Decide(resolve); r.Why != "" {
+			t.Errorf("%s: resolve refused: %+v", name, r)
+		}
+	}
+	if r := off.Decide(resolve); r.Why != "the orchestrator cannot ask for the rebase and resolve of S-0001: it needs "+needs+", which is off. "+askOperator || r.Needs != needs || r.Call != "resolve S-0001" {
+		t.Errorf("off: resolve: %+v", r)
+	}
+	if r := (Guard{Commands: g.Commands}).Decide(resolve); r.Why != "only the orchestrator calls "+Resolve+": "+orchestratorResolves {
+		t.Errorf("a story's agent: resolve: %+v", r)
+	}
+	ungranted := builtInFile(t, "orchestrator", "    tools: [queue_add, accept, resolve]\n", "    tools: [queue_add, accept]\n")
+	if r := orchestrating(allOn, ungranted).Decide(resolve); r.Why == "" {
+		t.Error("a role file whose accept_reviews grants no resolve lets the orchestrator call it")
+	}
+	if why := planGuard.Check(resolve); !strings.HasPrefix(why, "the planner cannot call resolve") {
+		t.Errorf("the planner: %q", why)
+	}
+	sub := resolve
+	sub.AgentID, sub.AgentType = "a1", "verifier"
+	for name, gr := range map[string]Guard{"a story's sub-agent": {Commands: g.Commands}, "the orchestrator's sub-agent": orchestrating(allOn, file)} {
+		if r := gr.Decide(sub); r.Why == "" {
+			t.Errorf("%s calls resolve", name)
+		}
+	}
+	for _, c := range []string{"flai accept S-0001 --resolve --by orchestrator", "scripts/flai.sh --config c.json accept --by=orchestrator s-1 --resolve --json"} {
+		if r := on.Decide(bash("", c)); r.Why != "" {
+			t.Errorf("on: %q refused: %+v", c, r)
+		}
+		if r := off.Decide(bash("", c)); !strings.Contains(r.Why, ": it needs "+needs+", which is off. "+askOperator) || r.Needs != needs {
+			t.Errorf("off: %q: %+v", c, r)
+		}
+	}
+	for _, c := range []string{"flai accept S-0001 --resolve", "flai accept S-0001 --resolve --by alex"} {
+		if r := on.Decide(bash("", c)); r.Why != fmt.Sprintf("the orchestrator cannot run %q: %s. %s", c, acceptsAsSelf, askOperator) || r.Needs != needs {
+			t.Errorf("on: %q: %+v", c, r)
 		}
 	}
 }

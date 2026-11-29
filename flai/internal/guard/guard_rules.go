@@ -127,6 +127,16 @@ const Accept = "accept"
 // (ADR-0278).
 const orchestratorAccepts = "it is the orchestrator's alone, while orchestration.permissions.accept_reviews is on; the operator accepts a story with flai accept <id> --by <name> on the host, or from the board (ADR-0093)"
 
+// Resolve is the MCP tool through which the orchestrator asks flai serve for
+// the rebase and resolve of a story in review whose verify holds it, running
+// flai accept --resolve --by orchestrator on the host, while
+// orchestration.permissions.accept_reviews is on (ADR-0331).
+const Resolve = "resolve"
+
+// orchestratorResolves says why no session but the orchestrator calls
+// Resolve (ADR-0331).
+const orchestratorResolves = "it is the orchestrator's alone, while orchestration.permissions.accept_reviews is on; the operator asks for a story's rebase and resolve with flai accept <id> --resolve on the host, or from the board (ADR-0331)"
+
 // queueEnqueues are the subcommands of flai queue the orchestrator runs while
 // accept_reviews is on, as itself; it runs no other that writes (S-0403).
 var queueEnqueues = []string{"add"}

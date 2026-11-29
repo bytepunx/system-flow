@@ -112,6 +112,9 @@ func (g Guard) orchestrate(c Call) Verdict {
 		case tool == Accept:
 			call = strings.TrimSpace(tool + " " + in.Story)
 			what, needs = strings.TrimSpace("accept "+in.Story), manifest.PermitAcceptReviews
+		case tool == Resolve:
+			call = strings.TrimSpace(tool + " " + in.Story)
+			what, needs = strings.TrimSpace("ask for the rebase and resolve of "+in.Story), manifest.PermitAcceptReviews
 		case tool == SubprojectEdit:
 			// it uses flai subproject --autocommit instead, which commits
 			// the change on main; the tool is held to the same permission

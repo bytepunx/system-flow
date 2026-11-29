@@ -62,9 +62,10 @@
 // set_cost_of_delay, and an epic with set_cost_of_delay alone (S-0328,
 // ADR-0119, S-0523, ADR-0224); flai judges which epic or story each allows.
 // With accept_reviews it accepts a story in review, with flai accept or flai
-// move to done, only as itself, --by orchestrator (S-0221, ADR-0093), and
-// enqueues one for the merge queue to land, with queue_add or flai queue add,
-// as itself too; it never lands one with flai accept --batch, nor takes one
+// move to done, only as itself, --by orchestrator (S-0221, ADR-0093),
+// asks for the rebase and resolve of one, with resolve or flai accept
+// --resolve, as itself too (ADR-0331), and enqueues one for the merge queue
+// to land, with queue_add or flai queue add, as itself too; it never lands one with flai accept --batch, nor takes one
 // out of the queue, holds it, or resumes it, whatever its permissions
 // (S-0403). A refusal names that permission; a call
 // no permission allows, such as an edit of a file, a commit, or a story
