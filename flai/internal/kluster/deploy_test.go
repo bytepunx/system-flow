@@ -743,6 +743,10 @@ func TestReviewNeeds(t *testing.T) {
 		{"deploy followed by a code commit", true, evC2, OutcomePassed, evC2, OutcomePassed, evC4, true, NeedDeploy, "not at the story's head 444444444444"},
 		{"deploy failed at the head", true, evC3, OutcomeFailed, "", "", evC3, true, NeedDeploy, "failed"},
 		{"deploy failed at the head, checks off", true, evC3, OutcomeFailed, "", "", evC3, false, NeedDeploy, "failed"},
+		// ADR-0335 §2: what flai serve's stop cut is needed again, and does not pass the gate
+		{"deploy interrupted at the head", true, evC3, OutcomeInterrupted, "", "", evC3, true, NeedDeploy, "interrupted"},
+		{"deploy interrupted at the head, checks off", true, evC3, OutcomeInterrupted, "", "", evC3, false, NeedDeploy, "interrupted"},
+		{"checks interrupted at the head", true, evC3, OutcomePassed, evC3, OutcomeInterrupted, evC3, true, NeedChecks, "ended interrupted"},
 		{"no record", false, "", "", "", "", evC3, true, NeedDeploy, "was never deployed"},
 		{"no record, checks off", false, "", "", "", "", evC3, false, NeedDeploy, "was never deployed"},
 	}
@@ -1422,5 +1426,113 @@ func TestADeployAndTheListJudgeAStorysStateByItsKind(t *testing.T) {
 	}
 	if baseline, err := List(f.root, ListOptions{DefaultNamespace: "authstar", Limit: 2, Column: column}); err != nil || baseline.Live != 0 {
 		t.Errorf("under the baseline, which has none of these states, held = %+v, %v; want none", baseline.Holding, err)
+	}
+}
+
+// stopCutScript is a project script that marks that it started in
+// $FAKE_ENV/<name>.started, then sleeps until it is ended.
+const stopCutScript = `#!/bin/sh
+touch "$FAKE_ENV/$(basename "$0" .sh).started"
+exec sleep 30
+`
+
+// stopCutWhenStarted ends ctx with flai serve's stop, kluster.ErrServeStopped
+// as its cause, once the script step has marked that it started, as flai
+// serve's stop ends its kluster pass (ADR-0335 §1).
+func stopCutWhenStarted(t *testing.T, f deployFixture, step string, stop context.CancelCauseFunc) {
+	t.Helper()
+	marker := filepath.Join(f.env, step+".started")
+	go func() {
+		deadline := time.Now().Add(10 * time.Second)
+		for time.Now().Before(deadline) {
+			if _, err := os.Stat(marker); err == nil {
+				break
+			}
+			time.Sleep(20 * time.Millisecond)
+		}
+		stop(ErrServeStopped)
+	}()
+}
+
+// ADR-0335 §2: a deploy step flai serve's stop cuts is recorded interrupted,
+// and so is the record, the steps after it skipped; the error wraps
+// ErrServeStopped and says the step was interrupted, not that it failed.
+func TestADeployStepTheStopCutsIsInterruptedAndTheStepsAfterItSkipped(t *testing.T) {
+	f := deploySetup(t)
+	if err := os.WriteFile(filepath.Join(f.worktree, "scripts", "build.sh"), []byte(stopCutScript), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	ctx, stop := context.WithCancelCause(context.Background())
+	defer stop(nil)
+	stopCutWhenStarted(t, f, "build", stop)
+	r, err := f.c.Deploy(ctx, f.m, "S-0578", "review", f.worktree, commitA, &bytes.Buffer{})
+	var se *StepError
+	if !errors.As(err, &se) || se.Step != StepBuild || !errors.Is(err, ErrServeStopped) {
+		t.Fatalf("the cut build step is a StepError wrapping ErrServeStopped: %v", err)
+	}
+	if !strings.Contains(err.Error(), "the build step for the namespace s-0578 was interrupted") || strings.Contains(err.Error(), "failed") {
+		t.Errorf("the error says the step was interrupted, not that it failed: %v", err)
+	}
+	kept, _, _ := ReadRecord(f.root, "s-0578")
+	for _, got := range []Record{r, kept} {
+		if got.Outcome != OutcomeInterrupted || got.FailedStep != StepBuild {
+			t.Errorf("the record says the deploy was interrupted at the build step: %+v", got)
+		}
+		var outcomes []string
+		for _, s := range got.Steps {
+			outcomes = append(outcomes, s.Name+"="+s.Outcome)
+		}
+		if want := []string{"build=interrupted", "load=skipped", "deploy=skipped"}; !slices.Equal(outcomes, want) {
+			t.Errorf("the steps = %q, want %q", outcomes, want)
+		}
+	}
+	if _, why := lastJob(f.root, kept); why != "was interrupted at the build step as flai serve stopped" {
+		t.Errorf("the record's last job is said %q", why)
+	}
+}
+
+// ADR-0335 §1: a deploy step whose own time, kluster.timeout, runs out is
+// failed, as before, though its context ends too.
+func TestADeployStepPastKlusterTimeoutStaysFailed(t *testing.T) {
+	f := deploySetup(t)
+	if err := os.WriteFile(filepath.Join(f.worktree, "scripts", "build.sh"), []byte(stopCutScript), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	f.m.Kluster.Timeout = "300ms"
+	r, err := f.c.Deploy(context.Background(), f.m, "S-0578", "review", f.worktree, commitA, &bytes.Buffer{})
+	var se *StepError
+	if !errors.As(err, &se) || se.Step != StepBuild || errors.Is(err, ErrServeStopped) || !strings.Contains(err.Error(), "kluster.timeout") {
+		t.Fatalf("the build step past kluster.timeout fails naming it: %v", err)
+	}
+	if r.Outcome != OutcomeFailed || r.FailedStep != StepBuild || r.Steps[0].Outcome != OutcomeFailed {
+		t.Errorf("the record says the deploy failed at the build step: %+v", r)
+	}
+}
+
+// ADR-0335 §2: a teardown flai serve's stop cuts keeps the record,
+// interrupted at the teardown step, not failed.
+func TestATeardownTheStopCutsIsInterruptedAtTheTeardownStep(t *testing.T) {
+	f := teardownSetup(t)
+	f.deployed(t, "S-0578")
+	if err := os.WriteFile(filepath.Join(f.worktree, "scripts", "teardown.sh"), []byte(stopCutScript), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	f.m.Kluster.Teardown = []string{"scripts/teardown.sh"}
+	ctx, stop := context.WithCancelCause(context.Background())
+	defer stop(nil)
+	stopCutWhenStarted(t, f, "teardown", stop)
+	_, err := f.c.Teardown(ctx, f.m, "S-0578", f.worktree, &bytes.Buffer{})
+	if !errors.Is(err, ErrServeStopped) {
+		t.Fatalf("the cut teardown wraps ErrServeStopped: %v", err)
+	}
+	kept, ok, _ := ReadRecord(f.root, "s-0578")
+	if !ok || kept.Outcome != OutcomeInterrupted || kept.FailedStep != StepTeardown {
+		t.Fatalf("the record is kept, interrupted at the teardown: %+v", kept)
+	}
+	if last := kept.Steps[len(kept.Steps)-1]; last.Name != StepTeardown || last.Outcome != OutcomeInterrupted {
+		t.Errorf("the teardown is the record's last step, interrupted: %+v", kept.Steps)
+	}
+	if job, _ := lastJob(f.root, kept); job != StepTeardown {
+		t.Errorf("the record's last job is %s, want the teardown", job)
 	}
 }

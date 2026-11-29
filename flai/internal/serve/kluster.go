@@ -46,7 +46,11 @@ import (
 // on one worker of the project's own, so that a look never waits for a job.
 // A deploy that finds the cluster absent brings it up first. A job refused
 // because another holds the project's kluster lock, a flai kluster run from a
-// shell say, is no failure: the next look queues it again. A deploy that
+// shell say, is no failure: the next look queues it again. Nor is a job
+// flai serve's own stop cuts: it ends interrupted, opens no thread, sends
+// nothing back, and keeps no head in what the pass tried, so the next serve's
+// first look queues it again, and a promotion it cuts is kept owed for that
+// look (ADR-0335 §2). A deploy that
 // fails, or a checks run against the namespace that does not pass, opens one
 // thread on the story naming the job, the step, its exit code, the commit,
 // and the log, or adds an entry to the one open, and sends the story back
@@ -378,11 +382,13 @@ type klusterPass struct {
 
 	// lookMu keeps one look at a time; since and seen are the acceptances
 	// already seen, as the curate scheduler keeps them, and said the
-	// namespaces whose story was not found, logged once.
-	lookMu sync.Mutex
-	since  time.Time
-	seen   map[string]time.Time
-	said   map[string]bool
+	// namespaces whose story was not found, logged once. owedRead is whether
+	// a look has read the promotion an earlier serve owed (ADR-0335 §2).
+	lookMu   sync.Mutex
+	since    time.Time
+	seen     map[string]time.Time
+	said     map[string]bool
+	owedRead bool
 
 	// swept is whether the asked-for jobs an earlier flai serve left waiting
 	// or running were ended; only the requests' loop reads and writes it.
@@ -398,12 +404,20 @@ func newKlusterPass(o Options, e Entry, wg *sync.WaitGroup) *klusterPass {
 
 // start looks now and then every minute, takes the story agents' requests
 // every second, and runs the jobs the looks and the requests queue on a
-// worker of its own, all until ctx ends: a deploy takes minutes, and neither
-// the project's other looks nor this pass's must wait for it.
-func (p *klusterPass) start(ctx context.Context) {
-	p.wg.Add(3)
+// worker of its own, all until parent ends: a deploy takes minutes, and
+// neither the project's other looks nor this pass's must wait for it. The
+// pass's own context ends with kluster.ErrServeStopped as its cause once
+// parent ends, as flai serve stops or stops serving the project, so that a
+// job it cuts tells the stop from its own timeout and from an operator's
+// cancel, and ends interrupted (ADR-0335 §1). Once every loop has ended, a
+// promotion still owed is kept for the next serve (keepOwedPromotion).
+func (p *klusterPass) start(parent context.Context) {
+	ctx, stop := context.WithCancelCause(context.WithoutCancel(parent))
+	context.AfterFunc(parent, func() { stop(kluster.ErrServeStopped) })
+	loops := &sync.WaitGroup{}
+	loops.Add(3)
 	go func() {
-		defer p.wg.Done()
+		defer loops.Done()
 		for {
 			p.takeRequests(ctx)
 			select {
@@ -414,7 +428,7 @@ func (p *klusterPass) start(ctx context.Context) {
 		}
 	}()
 	go func() {
-		defer p.wg.Done()
+		defer loops.Done()
 		for {
 			select {
 			case <-ctx.Done():
@@ -425,7 +439,7 @@ func (p *klusterPass) start(ctx context.Context) {
 		}
 	}()
 	go func() {
-		defer p.wg.Done()
+		defer loops.Done()
 		for {
 			p.look(ctx)
 			select {
@@ -434,6 +448,12 @@ func (p *klusterPass) start(ctx context.Context) {
 			case <-time.After(klusterEvery):
 			}
 		}
+	}()
+	p.wg.Add(1)
+	go func() {
+		defer p.wg.Done()
+		loops.Wait()
+		p.keepOwedPromotion()
 	}()
 }
 
@@ -547,11 +567,12 @@ func stateJobBeforeKluster(cache string, it *workitem.Item) bool {
 // cluster's deploy whose namespace was neither deployed nor tried there at
 // its branch's head (lookReview), a teardown of each deployed story that is
 // no longer underway, and one promotion when stories were accepted since the
-// last look, and wakes the worker. With the action off it queues nothing, and
-// the acceptances meanwhile promote nothing. With a block that names no
-// deploy it queues only teardowns, and the acceptances meanwhile promote
-// nothing; it reads the block again at every look, so a deploy set later is
-// picked up at the next.
+// last look, or, at the pass's first look that may promote, when an earlier
+// serve's stop left one owed, and wakes the worker. With the action off it
+// queues nothing, and the acceptances meanwhile promote nothing. With a
+// block that names no deploy it queues only teardowns, and the acceptances
+// meanwhile promote nothing; it reads the block again at every look, so a
+// deploy set later is picked up at the next.
 func (p *klusterPass) look(ctx context.Context) {
 	p.lookMu.Lock()
 	defer p.lookMu.Unlock()
@@ -583,7 +604,7 @@ func (p *klusterPass) look(ctx context.Context) {
 	queued = append(queued, p.lookLeft(flow, items, root)...)
 	if !deployable {
 		p.o.Logger.Debug("kluster block names no deploy, so no story is deployed and main is not promoted", "component", "serve", "root", p.e.Root)
-	} else if klusterAccepted(flow, changes) || p.takeRepromote() {
+	} else if owed := p.takeOwedPromotion(); klusterAccepted(flow, changes) || p.takeRepromote() || owed {
 		if p.enqueue(klusterJob{kind: klusterPromote}) {
 			queued = append(queued, klusterPromote)
 		}
@@ -783,6 +804,72 @@ func (p *klusterPass) takeRepromote() bool {
 	return again
 }
 
+// klusterOwedPath is where the pass keeps a promotion of main that flai
+// serve's stop cut, or that waited in the queue when the stop came, in the
+// project run from root, so that the next serve's first look queues it
+// (ADR-0335 §2). Its name is no story namespace's, so klusterTriedNamespaces
+// passes over it.
+func klusterOwedPath(root string) string {
+	return filepath.Join(kluster.Dir(root), "serve", "promote.json")
+}
+
+// klusterOwed is a promotion of main a stop of flai serve left owed: why,
+// and when.
+type klusterOwed struct {
+	Why string    `json:"why"`
+	At  time.Time `json:"at"`
+}
+
+// owePromotion keeps a promotion of main owed for the next serve, for why;
+// a failure to keep it is logged, and the next acceptance promotes all the
+// same.
+func (p *klusterPass) owePromotion(why string) {
+	path := klusterOwedPath(p.e.Root)
+	data, err := json.MarshalIndent(klusterOwed{Why: why, At: p.o.Now().UTC()}, "", "  ")
+	if err == nil {
+		if err = os.MkdirAll(filepath.Dir(path), 0o755); err == nil {
+			err = atomicfile.WriteFile(path, append(data, '\n'), 0o644)
+		}
+	}
+	if err != nil {
+		p.o.Logger.Warn("kluster promotion owed not kept, so the next acceptance promotes main", "component", "serve", "root", p.e.Root, "path", path, "err", err.Error())
+		return
+	}
+	p.o.Logger.Info("kluster promotion kept owed for the next serve", "component", "serve", "root", p.e.Root, "path", path, "why", why)
+}
+
+// paidPromotion removes the promotion owed, once a promotion ended passed or
+// failed for a reason of its own.
+func (p *klusterPass) paidPromotion() {
+	if err := os.Remove(klusterOwedPath(p.e.Root)); err != nil && !errors.Is(err, os.ErrNotExist) {
+		p.o.Logger.Warn("kluster promotion owed not removed", "component", "serve", "root", p.e.Root, "path", klusterOwedPath(p.e.Root), "err", err.Error())
+	}
+}
+
+// takeOwedPromotion reports, at the pass's first look that may promote only,
+// whether an earlier serve's stop left a promotion owed. The file stays
+// until the promotion ends, so that a stop before it runs keeps it owed.
+func (p *klusterPass) takeOwedPromotion() bool {
+	if p.owedRead {
+		return false
+	}
+	p.owedRead = true
+	_, err := os.Stat(klusterOwedPath(p.e.Root))
+	return err == nil
+}
+
+// keepOwedPromotion keeps a promotion of main owed, once flai serve's stop
+// has ended the pass's loops, when one still waits in the queue or a look
+// was to queue it again after it found the lock held (ADR-0335 §2).
+func (p *klusterPass) keepOwedPromotion() {
+	p.mu.Lock()
+	owed := p.repromote || slices.ContainsFunc(p.queue, func(j klusterJob) bool { return j.kind == klusterPromote })
+	p.mu.Unlock()
+	if owed {
+		p.owePromotion("a promotion of main waited when flai serve stopped")
+	}
+}
+
 // enqueue adds j, a job a look queues, to the queue unless the same job runs
 // or waits already, whoever asked for it; a deploy waiting for the same story
 // at another head takes the newer head in its place, keeping its id and who
@@ -904,12 +991,20 @@ func (p *klusterPass) runIn(ctx context.Context, repo *workitem.Repo, j klusterJ
 		if _, checks := klusterRuns(flow, it.Status); !klusterHolds(flow, it) || (!j.asked() && !checks) {
 			return refusedEnd(fmt.Sprintf("%s is %s now, and flai serve runs a story's checks against its namespace only while it is in progress, at its agent's request, or in a state whose runs name the cluster's checks", j.story, it.Status))
 		}
-		if !j.asked() {
-			// a head is tried once in a state, as a deploy's is: its send back,
-			// if the run fails, is kept with it
-			p.tried(repo, klusterTried{Story: j.story, Head: j.head, State: it.Status, Outcome: kluster.OutcomePassed, At: p.o.Now().UTC()})
+		if j.asked() {
+			return p.checksJob(ctx, repo, j)
 		}
-		return p.checksJob(ctx, repo, j)
+		// a head is tried once in a state, as a deploy's is: its send back, if
+		// the run fails, is kept with it; a run flai serve's stop cuts leaves
+		// what was tried as it stood (ADR-0335 §2)
+		ns, _ := kluster.StoryNamespace(j.story)
+		before, had := readKlusterTried(mainCheckout(repo), ns)
+		p.tried(repo, klusterTried{Story: j.story, Head: j.head, State: it.Status, Outcome: kluster.OutcomePassed, At: p.o.Now().UTC()})
+		end := p.checksJob(ctx, repo, j)
+		if end.outcome == "" {
+			p.untried(repo, j.story, before, had)
+		}
+		return end
 	case klusterTeardown:
 		return p.teardown(ctx, repo, j)
 	case klusterPromote:
@@ -956,11 +1051,28 @@ func (p *klusterPass) tried(repo *workitem.Repo, t klusterTried) {
 	}
 }
 
+// untried puts what the pass tried for story's namespace back as it stood
+// before a job flai serve's stop cut: before, or nothing when had says there
+// was none. What was tried keeps a head only for a job that ended passed or
+// failed, so the next serve's first look queues the cut one again at the same
+// head (ADR-0335 §2).
+func (p *klusterPass) untried(repo *workitem.Repo, story string, before klusterTried, had bool) {
+	if had {
+		p.tried(repo, before)
+		return
+	}
+	ns, _ := kluster.StoryNamespace(story)
+	p.forget(mainCheckout(repo), ns)
+}
+
 // deploy deploys j's story, whose status is status, at j.head, bringing the
 // cluster up first when it is absent, then runs its checks, for a job the
 // looks queued only when status's runs name them; it settles the story's
 // failure thread for a job the looks queued, and opens none for one its
-// agent asked for (ADR-0292 §5).
+// agent asked for (ADR-0292 §5). A deploy, or its checks run, that flai
+// serve's stop cuts ends with no outcome and leaves what was tried as it
+// stood, so that the next serve's first look queues it again and the next
+// start ends an asked-for one interrupted (ADR-0335 §2).
 func (p *klusterPass) deploy(ctx context.Context, repo *workitem.Repo, j klusterJob, status string) klusterEnd {
 	root := mainCheckout(repo)
 	ns, _ := kluster.StoryNamespace(j.story)
@@ -970,11 +1082,11 @@ func (p *klusterPass) deploy(ctx context.Context, repo *workitem.Repo, j kluster
 	r, fail, err := p.deployOnce(ctx, repo, j, status)
 	end := klusterEnd{outcome: kluster.OutcomePassed, commit: j.head, fail: klusterFailure{exit: -1}, steps: r.Steps, log: kluster.LogDir(root, ns)}
 	switch {
-	case err != nil && ctx.Err() != nil:
+	case err != nil && kluster.Stopped(ctx):
 		// flai serve stops: the next look queues it again, and the next start
 		// ends an asked-for one interrupted
-		p.journalJob(j, "failed", fmt.Sprintf("deploy of %s into %s at %s not run, as flai serve stops: %v", j.story, ns, short(j.head), err))
-		p.o.Logger.Info("kluster deploy not run", "component", "serve", "root", p.e.Root, "story", j.story, "namespace", ns, "commit", j.head, "err", err.Error())
+		p.journalJob(j, "failed", fmt.Sprintf("deploy of %s into %s at %s interrupted %s: %s: %v", j.story, ns, short(j.head), fail.where(), kluster.ErrServeStopped, err))
+		p.o.Logger.Info("kluster deploy interrupted", "component", "serve", "root", p.e.Root, "story", j.story, "namespace", ns, "commit", j.head, "step", fail.step, "by", j.asker(), "err", err.Error())
 		return klusterEnd{}
 	case errors.Is(err, kluster.ErrBusy):
 		// another job holds the lock: the next look queues it again, and the
@@ -983,6 +1095,7 @@ func (p *klusterPass) deploy(ctx context.Context, repo *workitem.Repo, j kluster
 		p.o.Logger.Info("kluster deploy not run", "component", "serve", "root", p.e.Root, "story", j.story, "namespace", ns, "commit", j.head, "err", err.Error())
 		return refusedEnd(err.Error())
 	}
+	before, had := readKlusterTried(root, ns)
 	if !j.asked() {
 		tried := klusterTried{Story: j.story, Head: j.head, State: status, Outcome: kluster.OutcomePassed, At: p.o.Now().UTC()}
 		if err != nil {
@@ -1009,6 +1122,12 @@ func (p *klusterPass) deploy(ctx context.Context, repo *workitem.Repo, j kluster
 	if run == nil {
 		return end
 	}
+	if run.Outcome == kluster.OutcomeInterrupted {
+		if !j.asked() {
+			p.untried(repo, j.story, before, had)
+		}
+		return klusterEnd{}
+	}
 	end.checks = checksResult(*run, j.head)
 	if run.Outcome != kluster.OutcomePassed {
 		end.outcome, end.log = kluster.OutcomeFailed, run.Log
@@ -1033,7 +1152,7 @@ func (p *klusterPass) checksJob(ctx context.Context, repo *workitem.Repo, j klus
 	p.startAsked(j)
 	run, err := p.runChecks(ctx, repo, j, ns, cfg, env)
 	switch {
-	case ctx.Err() != nil && (err != nil || run.Outcome == "cancelled"):
+	case err != nil && kluster.Stopped(ctx), err == nil && run.Outcome == kluster.OutcomeInterrupted:
 		return klusterEnd{} // flai serve stops: the next start ends it interrupted
 	case err != nil:
 		return refusedEnd(fmt.Sprintf("flai serve could not start the checks of %s against its namespace %s: %v. Ask again once that is put right", j.story, ns, err))
@@ -1221,7 +1340,10 @@ func checksConfigOf(o Options, repo *workitem.Repo) (ChecksConfig, string) {
 // runs in one. It keeps the outcome and the log in the namespace's record at
 // the commit the variables name, resolves the story's checks thread on a
 // pass, and on a failure sends the story back with a thread unless its agent
-// asked for j. It answers the run, or why it could not start one.
+// asked for j. A run flai serve's stop cut, interrupted, is no failure: it
+// opens no thread and sends nothing back (ADR-0335 §2), while an operator's
+// cancel and a timeout do. It answers the run, or why it could not start
+// one.
 func (p *klusterPass) runChecks(ctx context.Context, repo *workitem.Repo, j klusterJob, ns string, cfg ChecksConfig, env []string) (*ChecksRun, error) {
 	commit := cmp.Or(envValue(env, "FLAI_KLUSTER_COMMIT"), j.head)
 	p.journalJob(j, "started", fmt.Sprintf("checks of %s against %s at %s", j.story, ns, short(commit)))
@@ -1247,6 +1369,11 @@ func (p *klusterPass) runChecks(ctx context.Context, repo *workitem.Repo, j klus
 		return &run, nil
 	}
 	check := failedCheck(run)
+	if run.Outcome == kluster.OutcomeInterrupted {
+		p.journalJob(j, "failed", fmt.Sprintf("checks of %s against %s at %s interrupted at %s: %s", j.story, ns, short(commit), check, kluster.ErrServeStopped))
+		p.o.Logger.Info("kluster checks interrupted", "component", "serve", "root", p.e.Root, "story", j.story, "namespace", ns, "commit", commit, "check", check, "log", run.Log, "by", j.asker())
+		return &run, nil
+	}
 	p.journalJob(j, "failed", fmt.Sprintf("checks of %s against %s at %s %s at %s", j.story, ns, short(commit), run.Outcome, check))
 	p.o.Logger.Warn("kluster checks failed", "component", "serve", "root", p.e.Root, "story", j.story, "namespace", ns, "commit", commit, "outcome", run.Outcome, "check", check, "log", run.Log, "by", j.asker())
 	if !j.asked() {
@@ -1504,9 +1631,11 @@ func (p *klusterPass) teardown(ctx context.Context, repo *workitem.Repo, j klust
 		p.forget(root, ns)
 		p.journalJob(j, "done", fmt.Sprintf("teardown of %s's namespace %s: nothing was deployed", j.story, ns))
 		p.o.Logger.Info("kluster teardown found nothing deployed", "component", "serve", "root", p.e.Root, "story", j.story, "namespace", ns)
-	case err != nil && ctx.Err() != nil:
-		p.journalJob(j, "failed", fmt.Sprintf("teardown of %s's namespace %s not run, as flai serve stops: %v", j.story, ns, err))
-		p.o.Logger.Info("kluster teardown not run", "component", "serve", "root", p.e.Root, "story", j.story, "namespace", ns, "err", err.Error())
+	case err != nil && kluster.Stopped(ctx):
+		// the next look queues it again, and the next start ends an asked-for
+		// one interrupted (ADR-0335 §2)
+		p.journalJob(j, "failed", fmt.Sprintf("teardown of %s's namespace %s interrupted: %s: %v", j.story, ns, kluster.ErrServeStopped, err))
+		p.o.Logger.Info("kluster teardown interrupted", "component", "serve", "root", p.e.Root, "story", j.story, "namespace", ns, "by", j.asker(), "err", err.Error())
 		return klusterEnd{}
 	case errors.Is(err, kluster.ErrBusy):
 		p.journalJob(j, "failed", fmt.Sprintf("teardown of %s's namespace %s not run, another job holding the lock: %v", j.story, ns, err))
@@ -1554,7 +1683,9 @@ func teardownAnchor(it *workitem.Item) string {
 // promote promotes the main branch's head into the default namespace, and
 // settles the promotion failure thread. One that finds the lock held is
 // queued again at the next look; one that fails waits for the next
-// acceptance.
+// acceptance. One that flai serve's stop cuts is kept owed, and the next
+// serve's first look queues it (ADR-0335 §2); one that ends passed or failed
+// pays what was owed.
 func (p *klusterPass) promote(ctx context.Context, repo *workitem.Repo) {
 	root, m := mainCheckout(repo), repo.Manifest
 	ns := m.KlusterNamespace()
@@ -1568,18 +1699,24 @@ func (p *klusterPass) promote(ctx context.Context, repo *workitem.Repo) {
 		r, err = p.jobs.Promote(ctx, root, m, branch)
 	}
 	switch {
-	case errors.Is(err, kluster.ErrBusy) || (err != nil && ctx.Err() != nil):
+	case err != nil && kluster.Stopped(ctx):
+		p.owePromotion("flai serve's stop cut a promotion of main")
+		p.journal("failed", fmt.Sprintf("promotion of main into %s interrupted, and queued again once flai serve starts: %s: %v", ns, kluster.ErrServeStopped, err))
+		p.o.Logger.Info("kluster promotion interrupted", "component", "serve", "root", p.e.Root, "namespace", ns, "err", err.Error())
+	case errors.Is(err, kluster.ErrBusy):
 		p.mu.Lock()
 		p.repromote = true
 		p.mu.Unlock()
 		p.journal("failed", fmt.Sprintf("promotion of main into %s not run, and queued again at the next look: %v", ns, err))
 		p.o.Logger.Info("kluster promotion not run", "component", "serve", "root", p.e.Root, "namespace", ns, "err", err.Error())
 	case err != nil:
+		p.paidPromotion()
 		f := failureOf(r, err)
 		p.journal("failed", fmt.Sprintf("promotion of main into %s at %s failed %s: %s", ns, orUnresolved(r.Commit), f.where(), f.err))
 		p.o.Logger.Warn("kluster promotion failed", "component", "serve", "root", p.e.Root, "namespace", ns, "commit", r.Commit, "step", f.step, "exit_code", f.exit, "log", f.log)
 		p.report(repo, manifest.File, promoteFailureTitle(), promoteFailureText(ns, r.Commit, f))
 	default:
+		p.paidPromotion()
 		p.journal("done", fmt.Sprintf("promoted main into %s at %s", ns, short(r.Commit)))
 		p.o.Logger.Info("kluster promotion passed", "component", "serve", "root", p.e.Root, "namespace", ns, "commit", r.Commit)
 		p.clear(repo, manifest.File, promoteFailureTitle(), fmt.Sprintf("flai serve promoted main into the default namespace %s at %s.", ns, short(r.Commit)))

@@ -16,6 +16,7 @@ import (
 
 	"github.com/bytepunx/system-flow/flai/internal/execx"
 	"github.com/bytepunx/system-flow/flai/internal/harness"
+	"github.com/bytepunx/system-flow/flai/internal/kluster"
 	"github.com/bytepunx/system-flow/flai/internal/manifest"
 	"github.com/bytepunx/system-flow/flai/internal/workitem"
 )
@@ -44,7 +45,9 @@ type ChecksRun struct {
 	PID     int         `json:"pid,omitempty"`     // of the step now running
 	Current string      `json:"current,omitempty"` // its name
 	Steps   []CheckStep `json:"steps"`
-	// Outcome is passed, failed, timed-out, or cancelled, once Running is false.
+	// Outcome is passed, failed, timed-out, cancelled, or interrupted, once
+	// Running is false: interrupted when flai serve's own stop cut the run
+	// (ADR-0335 §2), cancelled for an operator's cancel.
 	Outcome string `json:"outcome,omitempty"`
 	Started string `json:"started"`
 	Ended   string `json:"ended,omitempty"`
@@ -129,8 +132,9 @@ func (d Dir) RunChecks(story, root, worktree string, cfg ChecksConfig, now func(
 
 // RunChecksWith is RunChecks with env added to each check's environment,
 // over flai's own, such as a kluster namespace's variables (S-0579,
-// ADR-0254 §8), and cut short, as cancelled, when ctx ends. With no env each
-// check gets flai's environment as it is.
+// ADR-0254 §8), and cut short when ctx ends: interrupted when flai serve's
+// stop ended it, kluster.Stopped, else cancelled (checksCut). With no env
+// each check gets flai's environment as it is.
 func (d Dir) RunChecksWith(ctx context.Context, story, root, worktree string, cfg ChecksConfig, env []string, now func() time.Time) (ChecksRun, error) {
 	return d.RunChecksIn(ctx, story, root, worktree, cfg, env, nil, now)
 }
@@ -345,7 +349,8 @@ func containerImageAsked(docker execx.Runner, jobs *imageJobRunner, key, root st
 // checks fail with the job's error, which names its cause, its step, and its
 // log, when it failed. It stops waiting when ctx ends or the cancel file
 // appears, and says so as the checks' outcome, cancelled or timed-out; the
-// job goes on for the others that wait for it.
+// job goes on for the others that wait for it. flai serve's stop ends the
+// wait interrupted.
 func (c *CheckContainer) ready(ctx context.Context, cancelFile string, out io.Writer) (*CheckContainer, string) {
 	if c.wait == nil {
 		return c, ""
@@ -381,6 +386,9 @@ func (c *CheckContainer) ready(ctx context.Context, cancelFile string, out io.Wr
 	case errors.Is(ctx.Err(), context.DeadlineExceeded):
 		fmt.Fprintf(out, "=== stopped waiting for the image job %s: %v ===\n", j.ID(), err)
 		return c, "timed-out"
+	case kluster.Stopped(ctx):
+		fmt.Fprintf(out, "=== stopped waiting for the image job %s: %v ===\n", j.ID(), kluster.ErrServeStopped)
+		return c, kluster.OutcomeInterrupted
 	default:
 		fmt.Fprintf(out, "=== stopped waiting for the image job %s: %v ===\n", j.ID(), err)
 		return c, "cancelled"
@@ -417,9 +425,9 @@ func (c *CheckContainer) run(ctx context.Context, cancelFile, root, story, id, w
 // runOneCheck runs one command, with env over flai's environment when there
 // is any, in its own process group so cancelling it reaches anything it
 // spawned. It ends the process (terminate, then kill) the moment ctx ends (a
-// time limit, or flai serve stopping) or the cancel file appears (an
-// operator's cancel), and says which, running stop first when there is one;
-// otherwise it returns the exit code.
+// time limit, or flai serve stopping, as checksCut tells them apart) or the
+// cancel file appears (an operator's cancel), and says which, running stop
+// first when there is one; otherwise it returns the exit code.
 func runOneCheck(ctx context.Context, cancelFile, dir string, argv, env []string, out io.Writer, onStart func(pid int), stop func()) (exitCode *int, killedBy string, err error) {
 	cmd := exec.Command(argv[0], argv[1:]...)
 	cmd.Dir = dir
@@ -444,10 +452,7 @@ watch:
 		case waitErr := <-done:
 			return exitCodeOf(waitErr), "", nil
 		case <-ctx.Done():
-			killedBy = "timed-out"
-			if errors.Is(ctx.Err(), context.Canceled) {
-				killedBy = "cancelled"
-			}
+			killedBy = checksCut(ctx)
 			break watch
 		case <-ticker.C:
 			if _, statErr := os.Stat(cancelFile); statErr == nil {
@@ -461,6 +466,20 @@ watch:
 	}
 	terminateThenKill(pid)
 	return exitCodeOf(<-done), killedBy, nil
+}
+
+// checksCut is how a check whose context ended ends: interrupted when flai
+// serve's own stop ended it, the cause its kluster pass's context gives
+// (ADR-0335 §1); timed-out when the run's time ran out first; cancelled for
+// any other cancel.
+func checksCut(ctx context.Context) string {
+	switch {
+	case kluster.Stopped(ctx):
+		return kluster.OutcomeInterrupted
+	case errors.Is(ctx.Err(), context.Canceled):
+		return "cancelled"
+	}
+	return "timed-out"
 }
 
 // terminateThenKill asks the process group to stop, and forces it if it

@@ -223,17 +223,20 @@ type Record struct {
 	Images    []string  `json:"images"`
 	StartedAt time.Time `json:"started_at"`
 	EndedAt   time.Time `json:"ended_at,omitzero"`
-	// Outcome is running while the deployment runs, then passed or failed.
+	// Outcome is running while the deployment runs, then passed, failed, or
+	// interrupted when flai serve's stop cut it (ADR-0335 §2).
 	Outcome string `json:"outcome"`
-	// FailedStep, ExitCode, and Error say why a failed deployment failed.
+	// FailedStep, ExitCode, and Error say why a failed deployment failed, or
+	// where an interrupted one stopped.
 	FailedStep string `json:"failed_step,omitempty"`
 	ExitCode   int    `json:"exit_code,omitempty"`
 	Error      string `json:"error,omitempty"`
 	Steps      []Step `json:"steps"`
 	// ChecksCommit, ChecksOutcome, and ChecksLog are the commit, the outcome,
 	// and the log of the last checks run against the namespace since its
-	// deploy: passed, failed, timed-out, or cancelled. All are empty until a
-	// run ends, and a deploy clears them (ADR-0254 §5a, §8, ADR-0292 §6).
+	// deploy: passed, failed, timed-out, cancelled, or interrupted. All are
+	// empty until a run ends, and a deploy clears them (ADR-0254 §5a, §8,
+	// ADR-0292 §6).
 	ChecksCommit  string `json:"checks_commit,omitempty"`
 	ChecksOutcome string `json:"checks_outcome,omitempty"`
 	ChecksLog     string `json:"checks_log,omitempty"`
@@ -456,8 +459,8 @@ func ReviewNeeds(git execx.Runner, root string, m manifest.Manifest, story, head
 }
 
 // lastJob names the last job r records, a deploy or a teardown, and its
-// outcome: passed, failed at a step, running, or interrupted when no job runs
-// for its namespace any more.
+// outcome: passed, failed at a step, running, interrupted when no job runs
+// for its namespace any more, or interrupted at a step by flai serve's stop.
 func lastJob(root string, r Record) (job, outcome string) {
 	job = "deploy"
 	if r.FailedStep == StepTeardown {
@@ -474,6 +477,11 @@ func lastJob(root string, r Record) (job, outcome string) {
 			return job, "is still running"
 		}
 		return job, "was interrupted before it recorded its outcome"
+	case OutcomeInterrupted:
+		if r.FailedStep == "" {
+			return job, "was interrupted as flai serve stopped"
+		}
+		return job, "was interrupted at the " + r.FailedStep + " step as flai serve stopped"
 	}
 	return job, r.Outcome
 }
@@ -496,6 +504,9 @@ type StepError struct {
 }
 
 func (e *StepError) Error() string {
+	if errors.Is(e.Err, ErrServeStopped) {
+		return fmt.Sprintf("the %s step for the namespace %s was interrupted: %v; its log is %s", e.Step, e.Namespace, e.Err, e.Log)
+	}
 	code := "no exit code"
 	if e.ExitCode >= 0 {
 		code = "exit code " + strconv.Itoa(e.ExitCode)
@@ -705,7 +716,7 @@ func (c Cluster) runDeploy(ctx context.Context, m manifest.Manifest, by string, 
 	r.EndedAt = time.Now().UTC()
 	r.Outcome = OutcomePassed
 	if err != nil {
-		r.Outcome, r.Error = OutcomeFailed, err.Error()
+		r.Outcome, r.Error = endOutcome(err), err.Error()
 		var se *StepError
 		if errors.As(err, &se) {
 			r.FailedStep, r.ExitCode = se.Step, se.ExitCode
@@ -832,8 +843,10 @@ func (c Cluster) steps(ctx context.Context, k *manifest.Kluster, t Target, r *Re
 // as running, in place of the step's pending entry when r plans it, and
 // writes r, so that a reader sees which step runs; then it records the
 // step's outcome and writes r again, so that a job cut short leaves what it
-// did. The log is opened to append, so that a failure to write the agent's
-// copy, which writeRecord notes in it, never overwrites the step's output.
+// did: failed, or interrupted when flai serve's stop cut it (Stopped), whose
+// error then wraps ErrServeStopped (ADR-0335 §2). The log is opened to
+// append, so that a failure to write the agent's copy, which writeRecord
+// notes in it, never overwrites the step's output.
 func (c Cluster) step(ctx context.Context, r *Record, t Target, name string, out io.Writer, run func(log io.Writer) error) error {
 	path := LogPath(c.Root, t.Namespace, name)
 	at := -1
@@ -869,10 +882,13 @@ func (c Cluster) step(ctx context.Context, r *Record, t Target, name string, out
 	s := &r.Steps[at]
 	s.EndedAt, s.Outcome = time.Now().UTC(), OutcomePassed
 	if err != nil {
-		if ctx.Err() != nil {
+		switch {
+		case Stopped(ctx):
+			err = fmt.Errorf("%w: %w", ErrServeStopped, err)
+		case ctx.Err() != nil:
 			err = fmt.Errorf("%w (the job's time, kluster.timeout, ran out or it was stopped)", err)
 		}
-		s.Outcome, s.ExitCode = OutcomeFailed, ExitCode(err)
+		s.Outcome, s.ExitCode = endOutcome(err), ExitCode(err)
 		err = &StepError{Namespace: t.Namespace, Step: name, ExitCode: s.ExitCode, Log: path, Err: err}
 	}
 	if werr := writeStepRecord(c.Root, *r, path); werr != nil && err == nil {
@@ -977,9 +993,9 @@ var ErrNotDeployed = errors.New("no deployment is recorded for it, so there is n
 // means the main checkout. On success the record, the state folder, the
 // logs, the namespace's kubeconfig, and their copy in the story's agent cache
 // folder are removed, and the record as it was is returned. A failure keeps
-// them, the record marked failed at the teardown
-// step, and is a StepError. A story with no record is ErrNotDeployed and
-// runs nothing. It runs while no other kluster job runs for the project.
+// them, the record marked failed at the teardown step, or interrupted there
+// when flai serve's stop cut it, and is a StepError. A story with no record
+// is ErrNotDeployed and runs nothing. It runs while no other kluster job runs for the project.
 // Neither its job nor a record it keeps says who asked; TeardownBy's do.
 func (c Cluster) Teardown(ctx context.Context, m manifest.Manifest, story, dir string, out io.Writer) (Record, error) {
 	return c.TeardownBy(ctx, m, "", story, dir, out)
@@ -1028,7 +1044,7 @@ func (c Cluster) TeardownBy(ctx context.Context, m manifest.Manifest, by, story,
 	})
 	if err != nil {
 		skipPending(&kept)
-		kept.EndedAt, kept.Outcome, kept.Error = time.Now().UTC(), OutcomeFailed, err.Error()
+		kept.EndedAt, kept.Outcome, kept.Error = time.Now().UTC(), endOutcome(err), err.Error()
 		var se *StepError
 		if errors.As(err, &se) {
 			kept.FailedStep, kept.ExitCode = se.Step, se.ExitCode
@@ -1135,8 +1151,33 @@ func (c Cluster) checkoutMain(ctx context.Context, branch string, out io.Writer)
 }
 
 // OutcomeInterrupted is a record left running by a job that no longer runs:
-// it ended without recording its outcome.
+// it ended without recording its outcome. Since S-0862 it is too the outcome
+// a record, its step, and a checks run keep when flai serve's own stop cut
+// the job (ADR-0335 §2).
 const OutcomeInterrupted = "interrupted"
+
+// ErrServeStopped is the cause flai serve ends a served project's kluster
+// pass's context with, when it stops or stops serving the project (ADR-0335
+// §1). A job whose context ends with it was cut by the stop, and ends
+// interrupted, not failed; one whose own time, kluster.timeout, ran out, or
+// that was cancelled for another cause, ends as before.
+var ErrServeStopped = errors.New("flai serve stopped while it ran")
+
+// Stopped reports whether ctx ended because flai serve stopped: its cause,
+// which it takes from the kluster pass's context it was made from, is
+// ErrServeStopped. A context whose own deadline passed first is not.
+func Stopped(ctx context.Context) bool {
+	return errors.Is(context.Cause(ctx), ErrServeStopped)
+}
+
+// endOutcome is the outcome of a job, or of its step, that ended with err:
+// interrupted when flai serve's stop cut it, else failed.
+func endOutcome(err error) string {
+	if errors.Is(err, ErrServeStopped) {
+		return OutcomeInterrupted
+	}
+	return OutcomeFailed
+}
 
 // Deployment is a namespace's record as the list shows it: whether it is the
 // default namespace, the job running against it now, if any, and where its

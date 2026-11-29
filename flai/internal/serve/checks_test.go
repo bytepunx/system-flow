@@ -685,3 +685,50 @@ func TestTheReviewTriesEachHeadsChecksAloneOnce(t *testing.T) {
 		t.Fatalf("a new head with code in it: deploys %q, want one at %s", got, short(klHeadB))
 	}
 }
+
+// ADR-0335 §1, §5: a checks run under a context like the kluster pass's ends
+// interrupted when flai serve's stop, kluster.ErrServeStopped, ends it;
+// cancelled when an operator's cancel file ends it; timed-out when its own
+// time runs out; and cancelled when any other cancel ends it.
+func TestAChecksRunTellsServesStopFromACancelAndATimeout(t *testing.T) {
+	for _, c := range []struct {
+		name    string
+		timeout time.Duration
+		end     func(dir Dir, story string, stop context.CancelCauseFunc) error
+		want    string
+	}{
+		{name: "flai serve's stop", timeout: time.Minute, want: kluster.OutcomeInterrupted,
+			end: func(_ Dir, _ string, stop context.CancelCauseFunc) error { stop(kluster.ErrServeStopped); return nil }},
+		{name: "the cancel file", timeout: time.Minute, want: "cancelled",
+			end: func(dir Dir, story string, _ context.CancelCauseFunc) error {
+				return dir.CancelChecks(story, 10*time.Second, func(d time.Duration) { time.Sleep(d) })
+			}},
+		{name: "another cancel", timeout: time.Minute, want: "cancelled",
+			end: func(_ Dir, _ string, stop context.CancelCauseFunc) error { stop(nil); return nil }},
+		{name: "its timeout", timeout: 300 * time.Millisecond, want: "timed-out"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			dir, worktree := checksLab(t)
+			cfg := ChecksConfig{Commands: []manifest.NamedCommand{{Name: "slow", Command: []string{"sleep", "30"}}}, Timeout: c.timeout}
+			ctx, stop := context.WithCancelCause(context.Background())
+			defer stop(nil)
+			done := make(chan ChecksRun, 1)
+			go func() {
+				run, err := dir.RunChecksWith(ctx, "S-0009", "/root", worktree, cfg, nil, time.Now)
+				if err != nil {
+					t.Error(err)
+				}
+				done <- run
+			}()
+			if c.end != nil {
+				waitForRunning(t, dir, "S-0009")
+				if err := c.end(dir, "S-0009", stop); err != nil {
+					t.Fatal(err)
+				}
+			}
+			if run := <-done; run.Outcome != c.want {
+				t.Errorf("the run ended %q, want %q: %+v", run.Outcome, c.want, run)
+			}
+		})
+	}
+}

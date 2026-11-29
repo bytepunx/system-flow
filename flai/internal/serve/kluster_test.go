@@ -29,7 +29,10 @@ import (
 // first step; a teardown removes it, or fails with teardownErr, and answers
 // kluster.ErrNotDeployed without one; a promotion fails with promoteErr.
 // While gate is not nil, each deploy says it started on started and waits for
-// gate before it ends.
+// gate before it ends. With stopCutDeploy, each deploy, and with
+// stopCutPromote each promotion, says it started on started and runs until
+// its context ends, then fails as the kluster package does when flai serve's
+// stop cuts a step: interrupted, wrapping the context's cause.
 type fakeKluster struct {
 	mu          sync.Mutex
 	calls       []string // "absent", "up", "deploy S-nnnn <head>", "teardown S-nnnn", or "promote <branch>"
@@ -43,6 +46,15 @@ type fakeKluster struct {
 	inFlight    int
 	most        int
 	by          []string // who each deploy and teardown was for, in order
+
+	stopCutDeploy, stopCutPromote bool
+}
+
+// stopCut is a step cut by ctx's end, once ctx has ended, as the kluster
+// package's Cluster.step makes it.
+func stopCut(ctx context.Context, step string) error {
+	<-ctx.Done()
+	return &kluster.StepError{Step: step, ExitCode: -1, Err: fmt.Errorf("%w: signal: killed", context.Cause(ctx))}
 }
 
 func (f *fakeKluster) note(call string) {
@@ -69,19 +81,22 @@ func (f *fakeKluster) Up(_ context.Context, _ string, _ manifest.Manifest, out i
 	return f.upErr
 }
 
-func (f *fakeKluster) Deploy(_ context.Context, root string, _ manifest.Manifest, by, story, _, _, commit string) (kluster.Record, error) {
+func (f *fakeKluster) Deploy(ctx context.Context, root string, _ manifest.Manifest, by, story, _, _, commit string) (kluster.Record, error) {
 	f.note("deploy " + story + " " + commit)
 	f.mu.Lock()
 	f.by = append(f.by, by)
 	f.inFlight++
 	f.most = max(f.most, f.inFlight)
-	gate, started, fail := f.gate, f.started, f.fail
+	gate, started, fail, cut := f.gate, f.started, f.fail, f.stopCutDeploy
 	f.mu.Unlock()
 	if started != nil {
 		started <- story
 	}
 	if gate != nil {
 		<-gate
+	}
+	if cut {
+		fail = func(string, string) error { return stopCut(ctx, kluster.StepDeploy) }
 	}
 	f.mu.Lock()
 	f.inFlight--
@@ -97,6 +112,9 @@ func (f *fakeKluster) Deploy(_ context.Context, root string, _ manifest.Manifest
 	}
 	if err != nil {
 		r.Outcome, r.FailedStep, r.ExitCode = kluster.OutcomeFailed, se.Step, se.ExitCode
+	}
+	if errors.Is(err, kluster.ErrServeStopped) {
+		r.Outcome = kluster.OutcomeInterrupted
 	}
 	writeFakeRecord(root, r)
 	return r, err
@@ -134,8 +152,17 @@ func (f *fakeKluster) Teardown(_ context.Context, root string, _ manifest.Manife
 	return r, nil
 }
 
-func (f *fakeKluster) Promote(_ context.Context, _ string, _ manifest.Manifest, branch string) (kluster.Record, error) {
+func (f *fakeKluster) Promote(ctx context.Context, _ string, _ manifest.Manifest, branch string) (kluster.Record, error) {
 	f.note("promote " + branch)
+	f.mu.Lock()
+	started, cut := f.started, f.stopCutPromote
+	f.mu.Unlock()
+	if cut {
+		if started != nil {
+			started <- branch
+		}
+		return kluster.Record{Namespace: "t", Commit: klHeadC, Outcome: kluster.OutcomeInterrupted}, stopCut(ctx, kluster.StepDeploy)
+	}
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	r := kluster.Record{Namespace: "t", Commit: klHeadC, Outcome: kluster.OutcomePassed}
@@ -1733,6 +1760,222 @@ func TestKlusterSendsAFailureBackByTheStatesSendBackTransition(t *testing.T) {
 			lab.round()
 			if got := lab.kluster.since(n); len(got) != 0 {
 				t.Errorf("a look at the story sent back to review ran %v, want nothing", got)
+			}
+		})
+	}
+}
+
+// stopCutLab is a kluster lab whose checks run one check that sleeps until
+// it is ended.
+func stopCutLab(t *testing.T) *klusterLab {
+	t.Helper()
+	lab := newKlusterLab(t, klusterBlock)
+	lab.withChecks(ChecksConfig{Enabled: true, Timeout: time.Minute, Commands: []manifest.NamedCommand{{Name: "slow", Command: []string{"sleep", "30"}}}})
+	return lab
+}
+
+// stopCutStart starts lab's pass on its own loops, as flai serve starts it,
+// and answers flai serve's stop, which cancels the context the pass was
+// started with as serve.go's does, and wait, which waits for the pass to end.
+func stopCutStart(lab *klusterLab) (stop, wait func()) {
+	ctx, cancel := context.WithCancel(context.Background())
+	var wg sync.WaitGroup
+	lab.pass.wg = &wg
+	lab.pass.start(ctx)
+	lab.t.Cleanup(cancel)
+	return cancel, wg.Wait
+}
+
+// stopCutSaid reports whether the lab's journal has an entry of a job that
+// ended because flai serve stopped while it ran.
+func stopCutSaid(lab *klusterLab) bool {
+	for _, e := range lab.entries() {
+		if e.Outcome == "failed" && strings.Contains(e.Detail, kluster.ErrServeStopped.Error()) {
+			return true
+		}
+	}
+	return false
+}
+
+// I-0431, ADR-0335 §2: a review checks run that flai serve's own stop cuts
+// ends interrupted, not cancelled: it sends nothing back and opens no thread,
+// and the next serve's first look runs the checks again, alone, at the same
+// head. Before S-0862 it ended cancelled and sent a healthy story back.
+func TestAReviewChecksRunServesStopCutsSendsNothingBackAndRunsAgain(t *testing.T) {
+	lab := stopCutLab(t)
+	story := lab.inReview("Cut", klHeadB)
+	stop, wait := stopCutStart(lab)
+	waitForRunning(t, lab.opts.Dir, story)
+	stop()
+	wait()
+
+	if got := lab.status(story); got != workitem.Review {
+		t.Fatalf("the story is %s after flai serve's stop cut its checks, want it kept in review", got)
+	}
+	if ths := lab.titled(story, checksFailureTitle(story)); len(ths) != 0 {
+		t.Fatalf("flai serve's stop opened %d checks failure threads, want none", len(ths))
+	}
+	ns, _ := kluster.StoryNamespace(story)
+	if r, _, _ := kluster.ReadRecord(lab.root, ns); r.Outcome != kluster.OutcomePassed || r.ChecksCommit != klHeadB || r.ChecksOutcome != kluster.OutcomeInterrupted {
+		t.Errorf("the record = %+v, want the deploy passed and the checks interrupted at %s", r, short(klHeadB))
+	}
+	if run, ok := lab.opts.Dir.ChecksState(story); !ok || run.Outcome != kluster.OutcomeInterrupted {
+		t.Errorf("the checks status = %+v, want the run interrupted", run)
+	}
+	if _, tried := readKlusterTried(lab.root, ns); tried {
+		t.Errorf("what the pass tried keeps a head for a job the stop cut")
+	}
+	if !stopCutSaid(lab) {
+		t.Errorf("no journal entry says flai serve stopped while the checks ran: %+v", lab.entries())
+	}
+
+	passing, out := nsCheck(t, 0)
+	lab.withChecks(passing) // flai serve starts again
+	lab.round()
+	if got := lab.kluster.deploys(); len(got) != 1 {
+		t.Fatalf("deploys = %v, want only the first: the checks run again alone", got)
+	}
+	reviewChecked(t, lab, story, klHeadB, out)
+}
+
+// ADR-0335 §2: a review deploy flai serve's stop cuts is recorded
+// interrupted, opens no thread, sends nothing back, and keeps no head in what
+// the pass tried, so the next serve's first look deploys it again at the same
+// head.
+func TestAReviewDeployServesStopCutsIsDeployedAgainAtTheSameHead(t *testing.T) {
+	lab := newKlusterLab(t, klusterBlock)
+	story := lab.inReview("Cut deploy", klHeadA)
+	lab.kluster.stopCutDeploy = true
+	lab.kluster.started = make(chan string, 1)
+	stop, wait := stopCutStart(lab)
+	<-lab.kluster.started
+	stop()
+	wait()
+
+	if got := lab.status(story); got != workitem.Review {
+		t.Fatalf("the story is %s after flai serve's stop cut its deploy, want it kept in review", got)
+	}
+	if ths := lab.threadsOn(story); len(ths) != 0 {
+		t.Fatalf("flai serve's stop opened %d deploy failure threads, want none", len(ths))
+	}
+	ns, _ := kluster.StoryNamespace(story)
+	if r, _, _ := kluster.ReadRecord(lab.root, ns); r.Outcome != kluster.OutcomeInterrupted {
+		t.Errorf("the record = %+v, want the deploy interrupted", r)
+	}
+	if _, tried := readKlusterTried(lab.root, ns); tried {
+		t.Errorf("what the pass tried keeps a head for a deploy the stop cut")
+	}
+	if !stopCutSaid(lab) {
+		t.Errorf("no journal entry says flai serve stopped while the deploy ran: %+v", lab.entries())
+	}
+
+	lab.kluster.stopCutDeploy = false
+	lab.kluster.started = nil
+	lab.restart()
+	lab.round()
+	want := "deploy " + story + " " + klHeadA
+	if got := strings.Join(lab.kluster.deploys(), ";"); got != want+";"+want {
+		t.Fatalf("deploys = %q, want the cut one and one again at the same head", got)
+	}
+}
+
+// ADR-0335 §2: a promotion of main flai serve's stop cuts, or one waiting in
+// the queue when the stop comes, is kept owed in promote.json, and the next
+// serve's first look queues it; one that passes removes it, and a later look
+// promotes nothing more.
+func TestAPromotionServesStopCutsOrLeavesQueuedIsOwedToTheNextServe(t *testing.T) {
+	for _, c := range []struct {
+		name string
+		stop func(t *testing.T, lab *klusterLab)
+	}{
+		{name: "cut", stop: func(t *testing.T, lab *klusterLab) {
+			story := lab.inReview("Accepted", klHeadA)
+			lab.round()
+			lab.accept(story)
+			lab.mu.Lock()
+			lab.clock = lab.clock.Add(klusterEvery) // the pass's first look sees the acceptance
+			lab.mu.Unlock()
+			lab.kluster.stopCutPromote = true
+			lab.kluster.started = make(chan string, 1)
+			stop, wait := stopCutStart(lab)
+			<-lab.kluster.started
+			stop()
+			wait()
+			lab.kluster.stopCutPromote, lab.kluster.started = false, nil
+			if !stopCutSaid(lab) {
+				t.Errorf("no journal entry says flai serve stopped while the promotion ran: %+v", lab.entries())
+			}
+		}},
+		{name: "queued", stop: func(t *testing.T, lab *klusterLab) {
+			lab.pass.enqueue(klusterJob{kind: klusterPromote})
+			lab.pass.keepOwedPromotion() // as the pass's loops end
+			if got := lab.kluster.all(); len(got) != 0 {
+				t.Errorf("the queued promotion ran: %v", got)
+			}
+		}},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			lab := newKlusterLab(t, klusterBlock)
+			c.stop(t, lab)
+			if _, err := os.Stat(klusterOwedPath(lab.root)); err != nil {
+				t.Fatalf("no promotion kept owed: %v", err)
+			}
+
+			lab.restart() // flai serve starts again, and counts no acceptance from before
+			n := len(lab.kluster.all())
+			lab.round()
+			if got := strings.Join(lab.kluster.since(n), ";"); got != "promote main" {
+				t.Fatalf("the next serve's first look ran %q, want the owed promotion", got)
+			}
+			if _, err := os.Stat(klusterOwedPath(lab.root)); !errors.Is(err, os.ErrNotExist) {
+				t.Errorf("the promotion that passed left what was owed: %v", err)
+			}
+			n = len(lab.kluster.all())
+			lab.round()
+			if got := lab.kluster.since(n); len(got) != 0 {
+				t.Errorf("a later look ran %v, want nothing", got)
+			}
+		})
+	}
+}
+
+// ADR-0335 §5: an operator's flai checks cancel of a review checks run, and
+// a run past its timeout, still end cancelled and timed-out and send the
+// story back with the checks' thread, as before.
+func TestAReviewChecksRunCancelledOrTimedOutIsStillSentBack(t *testing.T) {
+	for _, c := range []struct {
+		name    string
+		timeout time.Duration
+		want    string
+	}{
+		{name: "an operator's cancel", timeout: time.Minute, want: "cancelled"},
+		{name: "its timeout", timeout: 300 * time.Millisecond, want: "timed-out"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			lab := newKlusterLab(t, klusterBlock)
+			lab.withChecks(ChecksConfig{Enabled: true, Timeout: c.timeout, Commands: []manifest.NamedCommand{{Name: "slow", Command: []string{"sleep", "30"}}}})
+			story := lab.inReview("Ended", klHeadA)
+			done := make(chan struct{})
+			go func() {
+				defer close(done)
+				lab.round()
+			}()
+			if c.want == "cancelled" {
+				waitForRunning(t, lab.opts.Dir, story)
+				if err := lab.opts.Dir.CancelChecks(story, 10*time.Second, func(d time.Duration) { time.Sleep(d) }); err != nil {
+					t.Fatal(err)
+				}
+			}
+			<-done
+			ns, _ := kluster.StoryNamespace(story)
+			if r, _, _ := kluster.ReadRecord(lab.root, ns); r.ChecksOutcome != c.want {
+				t.Errorf("the record = %+v, want the checks %s", r, c.want)
+			}
+			if got := lab.status(story); got != workitem.InProgress {
+				t.Errorf("the story is %s, want it sent back to in-progress", got)
+			}
+			if ths := lab.titled(story, checksFailureTitle(story)); len(ths) != 1 || !strings.Contains(ths[0].Body, "ended "+c.want) {
+				t.Errorf("the checks failure threads = %d, want one saying the run ended %s", len(ths), c.want)
 			}
 		})
 	}
