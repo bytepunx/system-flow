@@ -26,14 +26,14 @@ usage:
   source: log
   seconds: 1048
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 126
-      output: 874
-      cache_read: 8632112
-      cache_write: 181266
-      cost: 3.4129
+      input: 114
+      output: 34644
+      cache_read: 8630794
+      cache_write: 328273
+      cost: 4.3803
 ---
 # T-3588 flai accept --resolve takes the orchestrator's request under accept_reviews, and an MCP tool resolve asks for it on the host
 

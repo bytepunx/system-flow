@@ -3,16 +3,37 @@ id: T-3644
 type: task
 nature: remediation
 title: Read a claude-code result that failed to authenticate as a login limit
-status: backlog
+status: done
 parent: S-0855
 owner: alex
 created: 2026-11-27T23:59:39Z
-updated: 2026-11-27T23:59:39Z
-transitions: []
+updated: 2026-11-29T03:13:47Z
+transitions:
+  - to: ready
+    at: 2026-11-29T03:05:14Z
+    by: agent-S-0855
+  - to: in-progress
+    at: 2026-11-29T03:05:14Z
+    by: agent-S-0855
+  - to: done
+    at: 2026-11-29T03:13:47Z
+    by: agent-S-0855
 stream: S-0855
 tags: [flai]
 touches: [flai/internal/usage/event.go, flai/internal/usage/claudecode.go, flai/internal/usage/claudecode_test.go, flai/internal/serve/testdata/auth-expired-result.jsonl]
 after: [T-3643]
+usage:
+  source: log
+  seconds: 512
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-5
+      input: 26
+      output: 247
+      cache_read: 3626235
+      cache_write: 17166
+      cost: 1.4113
 ---
 # T-3644 Read a claude-code result that failed to authenticate as a login limit
 

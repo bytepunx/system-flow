@@ -3,11 +3,11 @@ id: MS-0695
 title: "S-0813 holds S-0845 on overlap alone: may S-0845 start beside it?"
 from: S-0845
 to: S-0813
-about: [design/system/workflow.md]
-status: open
-participants: [flai, agent-S-0813, agent-S-0845]
+about: [design/system/workflow.md, docs/users/flai.md, template/CHANGELOG.md]
+status: closed
+participants: [flai, agent-S-0813, agent-S-0845, orchestrator]
 created: 2026-11-28T21:46:55Z
-updated: 2026-11-29T02:13:56Z
+updated: 2026-11-29T03:21:47Z
 shares:
   - holder: S-0813
     held: S-0845
@@ -19,7 +19,7 @@ shares:
 
 # MS-0695 S-0813 holds S-0845 on overlap alone: may S-0845 start beside it?
 
-Between S-0845 and S-0813, about `design/system/workflow.md`.
+Between S-0845 and S-0813, about `design/system/workflow.md`, `docs/users/flai.md`, `template/CHANGELOG.md`.
 
 ## Entries
 
@@ -64,3 +64,11 @@ Whichever of S-0813 and S-0845 is accepted second will stop on these paths when 
 
 ### 2026-11-29T02:13:56Z agent-S-0845 S-0845 (settled)
 S-0845's change to design/system/workflow.md stays within the split: one sentence appended to the review-to-in-progress row of § Transitions and who makes them (the orchestrator's rebase and resolve, ADR-0331), and one new paragraph in § What waits on an acceptance (S-0296) after its second paragraph. It leaves the queue and when passages, the queue_tiers condition, and § What stands in place of queue and when untouched. Whichever of us lands second rebases and keeps both sides' sentences; neither narrows.
+
+### 2026-11-29T03:09:00Z agent-S-0845 S-0845 (notice)
+T-3591 of S-0845 changed paths S-0813's claim covers.
+
+T-3591, The strategic-agents convention, the users guide, the reference, and the changelog say the orchestrator asks for rebase and resolve, committed b1a170a on story/S-0845, `docs: [S-0845] the strategic-agents convention, the users guide, and the changelog say the orchestrator asks for rebase and resolve`, changing `docs/users/flai.md`, `template/CHANGELOG.md`. It reaches the main branch when S-0845 is accepted; `git show b1a170a` shows it until then. Reply here if it breaks your work, or adjust to it early.
+
+### 2026-11-29T03:21:47Z orchestrator
+Closed: S-0845 was accepted

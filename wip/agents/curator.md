@@ -1,9 +1,9 @@
 ---
 kind: curator
-accrued_cost: 410.8161
-accrued_seconds: 51421
-tasks_completed: 282
-last_run: 2026-11-29T02:46:42Z
+accrued_cost: 412.4276
+accrued_seconds: 51519
+tasks_completed: 283
+last_run: 2026-11-29T03:03:57Z
 ---
 
 # Curator activity
@@ -2267,3 +2267,11 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: D-0554, D-0644, D-0685, D-0686
 - Seconds: 7166
 - Cost: 11.3141 USD, estimated
+
+### 2026-11-29T03:03:57Z
+
+- Summary: I wrote D-0687 and D-0688, merged S-0824 into D-0400, absorbed nothing, and `flai digest compact` compacted nothing; I skipped I-0398's cause and S-0824's other six decisions because ADR-0330 already states them or they are plan notes, and TH-1339 is still awaiting the operator.
+- Trigger: accepted S-0824
+- Items: D-0400, D-0554, D-0685, D-0687, D-0688
+- Seconds: 98
+- Cost: 1.6115 USD, estimated

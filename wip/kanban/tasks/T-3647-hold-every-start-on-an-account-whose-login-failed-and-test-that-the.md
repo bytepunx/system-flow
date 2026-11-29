@@ -3,12 +3,18 @@ id: T-3647
 type: task
 nature: remediation
 title: Hold every start on an account whose login failed, and test that the orchestrator is not started again each minute
-status: backlog
+status: in-progress
 parent: S-0855
 owner: alex
 created: 2026-11-27T23:59:48Z
-updated: 2026-11-28T00:00:13Z
-transitions: []
+updated: 2026-11-29T03:14:16Z
+transitions:
+  - to: ready
+    at: 2026-11-29T03:14:16Z
+    by: agent-S-0855
+  - to: in-progress
+    at: 2026-11-29T03:14:16Z
+    by: agent-S-0855
 stream: S-0855
 tags: [flai]
 touches: [flai/internal/serve/limit.go, flai/internal/serve/limit_test.go, flai/internal/serve/agents.go, flai/internal/serve/agents_restart.go, flai/internal/serve/budget.go, flai/internal/serve/budget_test.go, flai/internal/serve/orchestrate.go, flai/internal/serve/orchestrate_test.go, flai/internal/serve/notify.go, flai/internal/serve/notify_test.go]

@@ -24,16 +24,16 @@ touches: [flai/internal/serve/resolvejob_test.go]
 after: [T-3588]
 usage:
   source: log
-  seconds: 1372
+  seconds: 1380
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 33
-      output: 269
-      cache_read: 2140122
-      cache_write: 83411
-      cost: 0.8611
+      input: 29
+      output: 8740
+      cache_read: 2177468
+      cache_write: 82820
+      cost: 1.1051
 ---
 # T-3590 A test reproduces I-0386: a review story whose close-out stopped after main moved is sent back by the resolve job the orchestrator asked for
 

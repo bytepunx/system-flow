@@ -25,14 +25,14 @@ usage:
   source: log
   seconds: 162
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 36
-      output: 207
-      cache_read: 2499462
-      cache_write: 93062
-      cost: 1.0039
+      input: 34
+      output: 10191
+      cache_read: 2538814
+      cache_write: 96564
+      cost: 1.2885
 ---
 # T-3587 Propose in an ADR who asks for rebase and resolve when a review story's close-out stops after main moved, and write it into the design
 

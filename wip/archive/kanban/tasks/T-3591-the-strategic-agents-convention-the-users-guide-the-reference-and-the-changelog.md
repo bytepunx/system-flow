@@ -3,16 +3,37 @@ id: T-3591
 type: task
 nature: improvement
 title: The strategic-agents convention, the users guide, the reference, and the changelog say the orchestrator asks for rebase and resolve
-status: backlog
+status: done
 parent: S-0845
 owner: alex
 created: 2026-11-17T12:34:27Z
-updated: 2026-11-17T12:34:27Z
-transitions: []
+updated: 2026-11-29T03:09:04Z
+transitions:
+  - to: ready
+    at: 2026-11-29T03:06:50Z
+    by: agent-S-0845
+  - to: in-progress
+    at: 2026-11-29T03:06:50Z
+    by: agent-S-0845
+  - to: done
+    at: 2026-11-29T03:09:04Z
+    by: agent-S-0845
 stream: S-0845
 tags: [docs, orchestrator]
 touches: [design/conventions/strategic-agents.md, template/root/design/conventions/strategic-agents.md, docs/users/flai.md, docs/users/flai-reference.md, template/CHANGELOG.md]
 after: [T-3589, T-3590]
+usage:
+  source: log
+  seconds: 134
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 25
+      output: 7546
+      cache_read: 1879922
+      cache_write: 71503
+      cost: 0.9541
 ---
 # T-3591 The strategic-agents convention, the users guide, the reference, and the changelog say the orchestrator asks for rebase and resolve
 

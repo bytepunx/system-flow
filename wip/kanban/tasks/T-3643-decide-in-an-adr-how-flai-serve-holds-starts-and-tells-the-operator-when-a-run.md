@@ -3,15 +3,36 @@ id: T-3643
 type: task
 nature: research
 title: Decide in an ADR how flai serve holds starts and tells the operator when a run ends on the harness's failed login
-status: backlog
+status: done
 parent: S-0855
 owner: alex
 created: 2026-11-27T23:59:32Z
-updated: 2026-11-27T23:59:32Z
-transitions: []
+updated: 2026-11-29T03:04:59Z
+transitions:
+  - to: ready
+    at: 2026-11-29T03:04:26Z
+    by: agent-S-0855
+  - to: in-progress
+    at: 2026-11-29T03:04:26Z
+    by: agent-S-0855
+  - to: done
+    at: 2026-11-29T03:04:59Z
+    by: agent-S-0855
 stream: S-0855
 tags: [flai]
-touches: [design/adrs/0323-a-run-that-ends-on-the-harness-s-failed-login-holds-every-start-on-its-account.md, design/adrs/README.md]
+touches: [design/adrs/README.md, design/adrs/0332-a-run-that-ends-on-the-harness-s-failed-login-holds-every-start-on-its-account.md]
+usage:
+  source: log
+  seconds: 33
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-5
+      input: 4
+      output: 32
+      cache_read: 526373
+      cache_write: 3104
+      cost: 0.2051
 ---
 # T-3643 Decide in an ADR how flai serve holds starts and tells the operator when a run ends on the harness's failed login
 

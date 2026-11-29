@@ -3,10 +3,10 @@ id: S-0845
 type: story
 nature: improvement
 title: A story in review whose close-out fails after main moved waits for the operator to send it back, while its after chain holds the backlog and the board starves
-status: in-progress
+status: done
 owner: alex
 created: 2026-11-17T08:32:56Z
-updated: 2026-11-29T02:59:44Z
+updated: 2026-11-29T03:21:47Z
 transitions:
   - to: ready
     at: 2026-11-18T09:20:05Z
@@ -14,6 +14,12 @@ transitions:
   - to: in-progress
     at: 2026-11-29T02:09:09Z
     by: agent-S-0845
+  - to: review
+    at: 2026-11-29T03:20:29Z
+    by: agent-S-0845
+  - to: done
+    at: 2026-11-29T03:21:47Z
+    by: orchestrator
 tags: [flai, orchestrator]
 topics: [acceptance, verify, orchestration]
 touches: [design/adrs, design/adrs/README.md, design/system/strategic-agents.md, design/system/workflow.md, flai/cmd/accept_resolve.go, flai/cmd/accept_resolve_test.go, flai/internal/mcpserver/resolve.go, flai/internal/mcpserver/resolve_test.go, flai/internal/mcpserver/folder.go, flai/internal/mcpserver/folder_test.go, flai/internal/guard/guard.go, flai/internal/guard/guard_rules.go, flai/internal/guard/orchestrate_test.go, design/workflows/roles/orchestrator.md, template/root/design/workflows/roles/orchestrator.md, flai/internal/serve/resolvejob_test.go, design/conventions/strategic-agents.md, template/root/design/conventions/strategic-agents.md, docs/users/flai.md, docs/users/flai-reference.md, template/CHANGELOG.md, design/issues/I-0386-a-story-in-review-whose-close-out-fails-after-main-moved-waits-for-the-operator.md, design/issues/summary.md, flai/cmd/accept.go, flai/internal/hostapi/writes_outcome.go, flai/internal/hostapi/writes_outcome_test.go, flai/internal/mcpserver/server_test.go, flai/internal/guard/call.go, flai/internal/guard/guard_refusals.go, flai/internal/roles/baseline/orchestrator.md, flai/internal/roles/conditions.go, flai/internal/roles/conditions_test.go]
@@ -24,20 +30,19 @@ agent:
     effort: high
 usage:
   source: log
-  seconds: 3043
-  estimated: true
-  priced_by: estimate
+  seconds: 4301
+  priced_by: harness
   turns:
     - day: 2026-11-29
-      ceremony: 3
-      work: 46
+      ceremony: 5
+      work: 63
   models:
     - model: claude-opus-5-5
-      input: 316
-      output: 2100
-      cache_read: 21594507
-      cache_write: 1049605
-      cost: 8.7686
+      input: 402
+      output: 122188
+      cache_read: 30440122
+      cache_write: 1157792
+      cost: 15.4489
   strategic:
     - kind: planner
       seconds: 65
@@ -112,8 +117,8 @@ finalized:
 This story remediates [I-0386](../../../design/issues/I-0386-a-story-in-review-whose-close-out-fails-after-main-moved-waits-for-the-operator.md), "A story in review whose close-out fails after main moved waits for the operator to send it back, while its after chain holds the backlog and the board starves", which the analysis in [2026-11-16-all.md](../../../design/analysis/2026-11-16-all.md) found. The issue recommends no solution yet: propose one from its instances before building it.
 
 ## Acceptance criteria
-- [ ] The cause I-0386 describes no longer occurs, with a test that reproduces it where one fits
-- [ ] I-0386 is closed with `flai issue close I-0386 --reason` saying what fixed it
+- [x] The cause I-0386 describes no longer occurs, with a test that reproduces it where one fits
+- [x] I-0386 is closed with `flai issue close I-0386 --reason` saying what fixed it
 
 ## Tasks
 - T-3587 Propose in an ADR who asks for rebase and resolve when a review story's close-out stops after main moved, and write it into the design
@@ -154,3 +159,12 @@ Figures:
 
 - Forecast 3h, delivery 2026-11-18T00:30:00Z, adjusted. `flai forecast S-0845` gave 46m with the touches (2m before, with none): 108 s per unit over 186 large improvement stories, times size 25. That median undercounts this story: its first task waits for the operator to accept an ADR before any code, its six tasks run in five layers, and each close-out runs about ten minutes (S-0828's took 9m43s today). The delivery moves from flai's 22:15 by the same 2h15m.
 - Cost of delay 4500 USD a week, as `flai cod S-0845` gave it: the operator's input, 30h lost per 168h cycle, at 150 USD an hour. It stands: 30h is the longest of the three review waits I-0386 measured, and the stalled review lane also starved ready on 48 `ready-empty` events.
+
+### Accepted by the orchestrator
+
+- Verified: 48dd714eee1119758c7ac8311431f9b89c04ea2f
+- At: 2026-11-29T03:21:47Z
+
+Verdict: pass. Both criteria met at 48dd714eee1119758c7ac8311431f9b89c04ea2f; close-out passed every step there.
+- 1: design/adrs/0331-under-accept-reviews-the-orchestrator-asks-flai-serve-for-rebase-and-resolve-of.md, flai/cmd/accept_resolve.go, flai/cmd/accept.go, flai/internal/mcpserver/resolve.go, flai/internal/mcpserver/folder.go, flai/internal/guard/guard.go, flai/internal/guard/guard_rules.go, flai/internal/guard/call.go, flai/internal/guard/guard_refusals.go, flai/internal/hostapi/writes_outcome.go, flai/internal/roles/conditions.go, flai/internal/serve/resolvejob_test.go, flai/cmd/accept_resolve_test.go, flai/internal/mcpserver/resolve_test.go, flai/internal/guard/orchestrate_test.go
+- 2: design/issues/I-0386-a-story-in-review-whose-close-out-fails-after-main-moved-waits-for-the-operator.md, design/issues/summary.md
