@@ -3,10 +3,10 @@ id: S-0863
 type: story
 nature: improvement
 title: A project that lists no shared paths gets overlap conversations on design/issues/summary.md, which flai generates, and on additive issue bumps, each waking another story's agent
-status: in-progress
+status: done
 owner: alex
 created: 2026-11-29T08:09:18Z
-updated: 2026-11-29T09:28:46Z
+updated: 2026-11-29T10:04:12Z
 transitions:
   - to: ready
     at: 2026-11-29T08:53:10Z
@@ -14,6 +14,12 @@ transitions:
   - to: in-progress
     at: 2026-11-29T08:53:31Z
     by: agent-S-0863
+  - to: review
+    at: 2026-11-29T10:02:59Z
+    by: agent-S-0863
+  - to: done
+    at: 2026-11-29T10:04:12Z
+    by: orchestrator
 tags: [flai]
 topics: [cli, git, manifest, workflow]
 touches: [flai/internal/manifest/shared.go, flai/internal/manifest/shared_test.go, flai/internal/workitem/hold.go, flai/internal/workitem/hold_test.go, flai/internal/itemedit/claim_test.go, flai/internal/check/items_test.go, flai/internal/taskdone/taskdone.go, flai/internal/taskdone/taskdone_test.go, design/adrs, design/system/workflow.md, design/system/project-manifest.md, docs/operators/settings.md, docs/users/flai.md, design/issues/I-0432-a-project-that-lists-no-shared-paths-gets-overlap-conversations-on-design.md, design/issues/summary.md, docs/users/flai-reference.md, flai/cmd/shared.go, flai/internal/mcpserver/shared.go]
@@ -74,8 +80,8 @@ finalized:
 This story remediates [I-0432](../../../design/issues/I-0432-a-project-that-lists-no-shared-paths-gets-overlap-conversations-on-design.md), "A project that lists no shared paths gets overlap conversations on design/issues/summary.md, which flai generates, and on additive issue bumps, each waking another story's agent". The issue recommends no solution yet: propose one from its instances before building it.
 
 ## Acceptance criteria
-- [ ] The cause I-0432 describes no longer occurs, with a test that reproduces it where one fits
-- [ ] I-0432 is closed with `flai issue close I-0432 --reason` saying what fixed it
+- [x] The cause I-0432 describes no longer occurs, with a test that reproduces it where one fits
+- [x] I-0432 is closed with `flai issue close I-0432 --reason` saying what fixed it
 
 ## Tasks
 - T-3677 Record in an ADR and the design that flai's built-in shared set, the issues folder and the ADR index, clears every overlap whatever claims.shared says
@@ -109,3 +115,12 @@ Figures:
 
 - Forecast: flai gave 2m, from 2 criteria and 0 touches at 48 s per unit of size. Raised to 2h30m: an ADR, four design and docs edits, a built-in shared set, and tests at four overlap sites and the task-close notice. Delivery 2026-11-29T17:00:00Z, third in the pull order behind stories in progress.
 - Cost of delay value: 75 USD a week stands, as `flai cod` worked it from the operator's input. 30m lost per 168h cycle, at 150 USD an hour, one cycle a week.
+
+### Accepted by the orchestrator
+
+- Verified: dfc0bf5dc3229f5f30d525918c1ae09da8f995d3
+- At: 2026-11-29T10:04:12Z
+
+Verdict: pass at dfc0bf5dc3229f5f30d525918c1ae09da8f995d3
+- 1: flai/internal/manifest/shared.go, flai/internal/manifest/shared_test.go, flai/internal/workitem/hold.go, flai/internal/workitem/hold_test.go, flai/internal/check/items_test.go, flai/internal/itemedit/claim_test.go, flai/internal/taskdone/taskdone.go, flai/internal/taskdone/taskdone_test.go, flai/cmd/shared.go, flai/internal/mcpserver/shared.go
+- 2: design/issues/I-0432-a-project-that-lists-no-shared-paths-gets-overlap-conversations-on-design.md, design/issues/summary.md

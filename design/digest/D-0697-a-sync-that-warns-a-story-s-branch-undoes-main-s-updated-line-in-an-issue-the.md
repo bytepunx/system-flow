@@ -6,8 +6,8 @@ sources: [S-0859, I-0428]
 topics: [git, issues]
 paths: [design/issues]
 date: 2026-11-29
-status: active
-absorbed_by: ""
+status: absorbed
+absorbed_by: "design/adrs/0336-an-issue-merge-takes-the-earlier-first-reported-when-both-sides-moved-it-and.md#decision"
 asked_again: []
 cited: []
 ---

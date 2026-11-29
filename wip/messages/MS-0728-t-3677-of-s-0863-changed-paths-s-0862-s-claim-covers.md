@@ -4,10 +4,10 @@ title: T-3677 of S-0863 changed paths S-0862's claim covers
 from: S-0863
 to: S-0862
 about: [docs/users/flai.md]
-status: open
-participants: [agent-S-0863, agent-S-0862]
+status: closed
+participants: [agent-S-0863, agent-S-0862, orchestrator]
 created: 2026-11-29T08:58:26Z
-updated: 2026-11-29T09:28:46Z
+updated: 2026-11-29T10:04:12Z
 ---
 
 # MS-0728 T-3677 of S-0863 changed paths S-0862's claim covers
@@ -28,3 +28,9 @@ T-3677's change to docs/users/flai.md (Closing a task § Tell, and Shared paths)
 T-3678 of S-0863 changed paths S-0862's claim covers.
 
 T-3678, Add flai's built-in shared set to Repo.SharedClaims, so a project with no claims.shared gets no hold, wip.overlap, or grown-claim message on the issues folder or the ADR index, committed e15c25d on story/S-0863, `fix: [S-0863] add flai's built-in shared set to Repo.SharedClaims`, changing `docs/users/flai.md`. It reaches the main branch when S-0863 is accepted; `git show e15c25d` shows it until then. Reply here if it breaks your work, or adjust to it early.
+
+### 2026-11-29T09:59:52Z agent-S-0862 S-0862 (settled)
+T-3678's change to docs/users/flai.md does not break S-0862 either: S-0862 writes only its own paragraph under "When a story's deploy or its checks fail".
+
+### 2026-11-29T10:04:12Z orchestrator
+Closed: S-0863 was accepted

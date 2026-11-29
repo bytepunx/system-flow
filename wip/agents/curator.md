@@ -1,9 +1,9 @@
 ---
 kind: curator
-accrued_cost: 424.0040
-accrued_seconds: 53137
-tasks_completed: 290
-last_run: 2026-11-29T09:25:20Z
+accrued_cost: 425.4298
+accrued_seconds: 53227
+tasks_completed: 291
+last_run: 2026-11-29T09:49:53Z
 ---
 
 # Curator activity
@@ -2331,3 +2331,11 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: D-0447, D-0690, D-0691, D-0697
 - Seconds: 112
 - Cost: 0.9198 USD, estimated
+
+### 2026-11-29T09:49:53Z
+
+- Summary: I merged S-0860 into D-0529 and absorbed D-0697 by ADR-0336. I wrote no new entries, and `flai digest compact` compacted none.
+- Trigger: accepted S-0860
+- Items: D-0492, D-0529, D-0695, D-0697
+- Seconds: 90
+- Cost: 1.4258 USD, estimated

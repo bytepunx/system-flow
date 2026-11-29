@@ -3,11 +3,11 @@ id: T-3683
 type: task
 nature: remediation
 title: Ask again once, at serve's start, an asked kluster deploy or checks run a restart left interrupted
-status: in-progress
+status: done
 parent: S-0862
 owner: alex
 created: 2026-11-29T08:53:08Z
-updated: 2026-11-29T09:07:04Z
+updated: 2026-11-29T09:59:38Z
 transitions:
   - to: ready
     at: 2026-11-29T09:07:04Z
@@ -15,10 +15,25 @@ transitions:
   - to: in-progress
     at: 2026-11-29T09:07:04Z
     by: agent-S-0862
+  - to: done
+    at: 2026-11-29T09:59:38Z
+    by: agent-S-0862
 stream: S-0862
 tags: []
 touches: [flai/internal/serve/kluster_requests.go, flai/internal/serve/kluster_requests_test.go, flai/internal/kluster/request.go, flai/internal/kluster/request_test.go]
 after: [T-3681]
+usage:
+  source: log
+  seconds: 3137
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-5
+      input: 68
+      output: 341
+      cache_read: 3004515
+      cache_write: 248038
+      cost: 1.2648
 ---
 # T-3683 Ask again once, at serve's start, an asked kluster deploy or checks run a restart left interrupted
 

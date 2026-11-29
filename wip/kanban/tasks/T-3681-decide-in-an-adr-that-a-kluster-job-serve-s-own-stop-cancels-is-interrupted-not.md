@@ -23,7 +23,7 @@ tags: []
 touches: [design/system/kluster.md, design/adrs/0335-a-kluster-job-that-flai-serve-s-own-stop-cuts-ends-interrupted-not-failed-sends.md, design/adrs/README.md]
 usage:
   source: log
-  seconds: 427
+  seconds: 431
   estimated: true
   priced_by: estimate
   models:
@@ -32,7 +32,7 @@ usage:
       output: 361
       cache_read: 5381185
       cache_write: 199109
-      cost: 2.1691
+      cost: 2.1698
 ---
 # T-3681 Decide in an ADR that a kluster job serve's own stop cancels is interrupted, not failed, is run or asked again after the restart, and that the auto-upgrade drains the kluster pass
 
