@@ -16,6 +16,7 @@ import (
 	"github.com/bytepunx/system-flow/flai/internal/check"
 	"github.com/bytepunx/system-flow/flai/internal/execx"
 	"github.com/bytepunx/system-flow/flai/internal/release"
+	"github.com/bytepunx/system-flow/flai/internal/storygit"
 	"github.com/bytepunx/system-flow/flai/internal/verify"
 	"github.com/bytepunx/system-flow/flai/internal/workitem"
 )
@@ -84,6 +85,28 @@ func (g *mainGit) Run(dir, name string, args ...string) (string, error) {
 func (g *mainGit) RunInput(dir, name, _ string, args ...string) (string, error) {
 	return g.Run(dir, name, args...)
 }
+
+// branchTouching scripts story's branch as there, with a change from main
+// that touches paths.
+func (g *mainGit) branchTouching(story string, paths ...string) {
+	branch := storygit.Branch(story)
+	g.script("", "rev-parse", "--verify", "--quiet", "refs/heads/"+branch)
+	g.script(strings.Join(paths, "\n"), "-c", "core.quotePath=false", "diff", "--name-only", "--no-renames", "main..."+branch)
+}
+
+// blockquoteTier is a markdown tier that fails, as markdownlint-cli2 names
+// MD028, on a blank line between two blockquotes, and whose fix leaves it,
+// as the fix cannot make the judgement MD028 needs.
+const blockquoteTier = `tests:
+  - name: markdown
+    command: [awk, 'FNR == 1 { p1 = ""; p2 = "" } /^>/ && p1 == "" && p2 ~ /^>/ { print FILENAME ":" FNR - 1 " error MD028/no-blanks-blockquote Blank line inside blockquote"; s = 1 } { p2 = p1; p1 = $0 } END { exit s }', "{files}"]
+    paths: ["**/*.md"]
+    fix_command: [sh, -c, 'true', sh, "{files}"]
+`
+
+// twoQuotes is a digest entry from S-0001 whose body holds two blockquotes
+// with a blank line between them at line 18, as D-0671 held MD028 (I-0411).
+const twoQuotes = "---\nid: D-0001\ntitle: Two quotes\nkind: decision\nsources: [S-0001]\ntopics: []\npaths: []\ndate: 2026-11-18\nstatus: active\nabsorbed_by: \"\"\nasked_again: []\ncited: []\n---\n\n# D-0001 Two quotes\n\n> The first quote.\n\n> The second quote.\n"
 
 // preflightProject is a project, not a git repository, with its layout's
 // folders and a .gitignore of its cache, so that flai check finds no error
@@ -188,32 +211,43 @@ func TestThePreflightLintPassesInPlace(t *testing.T) {
 	}
 }
 
-// ADR-0234, ADR-0248: a lint finding in place in a file of the shared set,
-// under wip or design, is confirmed in a scratch worktree of main's head,
-// with the file copied in and the fix run there: one the fix leaves holds
-// the queue, by the main checkout's path, file, and rule; one the fix clears
-// holds nothing. The main checkout's file is never changed, and the scratch
-// worktree is removed after.
+// ADR-0234, ADR-0248, ADR-0328: a lint finding in place in a file of the
+// shared set, under wip or design, is confirmed in a scratch worktree of
+// main's head, with the file copied in and the fix run there: one the fix
+// leaves holds the queue, by the main checkout's path, file, and rule, under
+// wip, or outside it when an enqueued story's change touches the file; one
+// the fix clears, or outside wip in a file no enqueued story touches, which
+// the landing leaves uncommitted, holds nothing. The main checkout's file is
+// never changed, and the scratch worktree is removed after.
 func TestThePreflightConfirmsALintFindingInAScratchWorktree(t *testing.T) {
 	for _, tc := range []struct {
 		name, path, note string
-		hold             bool
+		// touched says an enqueued story's change touches the file.
+		touched bool
+		hold    bool
 	}{
 		{name: "the fix leaves it", path: "wip/notes/n.md", note: "# A note\n\n[gone](#BAD)\n", hold: true},
-		{name: "the fix leaves it under design", path: "design/notes/n.md", note: "# A note\n\n[gone](#BAD)\n", hold: true},
+		{name: "the fix leaves it under design in an enqueued story's change", path: "design/notes/n.md", note: "# A note\n\n[gone](#BAD)\n", touched: true, hold: true},
+		{name: "the fix leaves it under design outside every enqueued story's change", path: "design/notes/n.md", note: "# A note\n\n[gone](#BAD)\n"},
 		{name: "the fix clears it", path: "wip/notes/n.md", note: "# A note\n\n[gone](#FIXABLE)\n"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			repo := preflightProject(t, markdownTier)
 			writeFile(t, repo.Root, tc.path, tc.note)
 			g := newMainGit(repo.Root, "?? "+tc.path+"\n")
+			enqueue(t, repo, "S-0001")
+			if tc.touched {
+				g.branchTouching("S-0001", tc.path)
+			} else {
+				g.branchTouching("S-0001", "flai/main.go")
+			}
 			got := preflight(t, g, repo)
 			if tc.hold {
 				if len(got) != 1 || got[0].Path != tc.path || got[0].Rule != "MD051" || got[0].Tier != "markdown" || got[0].Checkout != verify.CheckoutMain || got[0].Line != 1 {
 					t.Errorf("findings %+v, want %s:1 MD051 of the markdown tier, in the main checkout", got, tc.path)
 				}
 			} else if len(got) != 0 {
-				t.Errorf("findings %+v, want none: the landing's fix clears it", got)
+				t.Errorf("findings %+v, want none: the landing's fix clears it, or leaves it uncommitted", got)
 			}
 			if data, err := os.ReadFile(filepath.Join(repo.Root, filepath.FromSlash(tc.path))); err != nil || string(data) != tc.note {
 				t.Errorf("the main checkout's note is %q, %v; want it as it was", data, err)
@@ -227,6 +261,68 @@ func TestThePreflightConfirmsALintFindingInAScratchWorktree(t *testing.T) {
 				t.Errorf("the scratch worktree %s is still there: %v", scratch, err)
 			}
 		})
+	}
+}
+
+// I-0411, ADR-0328 §4: an uncommitted digest entry in the main checkout
+// with lint the fix cannot fix, MD028, holds nothing while no enqueued
+// story's change touches it, an enqueued story with no branch touching
+// none, since the landing leaves it uncommitted; the same entry touched by an
+// enqueued story's change holds the queue with its finding, and such a file
+// under wip holds as before.
+func TestThePreflightHoldsOnlyOnUnfixableLintAnEnqueuedStoryTouches(t *testing.T) {
+	const entry = "design/digest/D-0001-two-quotes.md"
+	for _, tc := range []struct {
+		name, path string
+		// touches is what S-0002's change touches.
+		touches []string
+		hold    bool
+	}{
+		{name: "no enqueued story touches the digest entry", path: entry, touches: []string{"flai/main.go"}},
+		{name: "an enqueued story touches the digest entry", path: entry, touches: []string{"flai/main.go", entry}, hold: true},
+		{name: "the file is under wip", path: "wip/notes/D-0001-two-quotes.md", touches: []string{"flai/main.go"}, hold: true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			repo := preflightProject(t, blockquoteTier)
+			// the entry's source, so that flai check finds no error in it
+			if _, err := repo.Create(workitem.NewOptions{Type: workitem.Story, Title: "Two quotes", Nature: "remediation", Owner: "alex", Now: t0}); err != nil {
+				t.Fatal(err)
+			}
+			writeFile(t, repo.Root, tc.path, twoQuotes)
+			g := newMainGit(repo.Root, "?? "+tc.path+"\n")
+			enqueue(t, repo, "S-0001", "S-0002")
+			g.branchTouching("S-0002", tc.touches...)
+			got := preflight(t, g, repo)
+			if !tc.hold {
+				if len(got) != 0 {
+					t.Errorf("findings %+v, want none: the landing leaves %s uncommitted", got, tc.path)
+				}
+				return
+			}
+			if len(got) != 1 || got[0].Path != tc.path || got[0].Rule != "MD028" || got[0].Line != 18 || got[0].Tier != "markdown" || got[0].Checkout != verify.CheckoutMain {
+				t.Errorf("findings %+v, want %s:18 MD028 of the markdown tier, in the main checkout", got, tc.path)
+			}
+		})
+	}
+}
+
+// ADR-0328 §4: a failing tier that names no file holds the queue whatever
+// the enqueued stories touch, and so does a finding under wip, beside one
+// outside it that no enqueued story touches, which holds nothing.
+func TestHeldLintKeepsFindingsWithNoFileOrUnderWip(t *testing.T) {
+	repo := preflightProject(t, "")
+	g := newMainGit(repo.Root, "")
+	enqueue(t, repo, "S-0001")
+	g.branchTouching("S-0001", "flai/main.go")
+	none := verify.FileFinding{Tier: "markdown", Checkout: verify.CheckoutMain, Message: "the markdown tier fails and names no file"}
+	underWip := verify.FileFinding{Tier: "markdown", Checkout: verify.CheckoutMain, Path: "wip/notes/n.md", Line: 3, Rule: "MD028"}
+	outside := verify.FileFinding{Tier: "markdown", Checkout: verify.CheckoutMain, Path: "design/digest/D-0001-a.md", Line: 18, Rule: "MD028"}
+	got, err := heldLint(g, repo, []verify.FileFinding{none, outside, underWip})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := []verify.FileFinding{none, underWip}; !reflect.DeepEqual(got, want) {
+		t.Errorf("held %+v, want %+v", got, want)
 	}
 }
 

@@ -69,17 +69,20 @@ func MainPreflight(r execx.Runner, now func() time.Time, log *slog.Logger) Prefl
 // after their fix, in the main checkout's uncommitted files but the rest,
 // those outside the shared set of wip, design, and the shared paths, which a
 // landing leaves as they are (ADR-0178, ADR-0248), as flai accept --batch
-// lints them; then each error-level finding of flai check on the main
-// checkout, unscoped. A warning holds nothing, since main always has some
+// lints them, each that names no file or a file under the wip folder, and
+// each on a file outside it that an enqueued story's change touches, since
+// the landing leaves every other such file uncommitted (ADR-0328); then
+// each error-level finding of flai check on the main checkout, unscoped.
+// A warning holds nothing, since main always has some
 // (D-0338). When the check finds an error and running, the flai that runs
 // it, is behind main's flai sub-project, main is checked again with the
 // manifest's flai.command, and only what that check finds counts; where it
 // cannot settle them, the report says why beside the findings (ADR-0311).
-// A lint finding in place is confirmed in a scratch worktree of
-// the main branch's head, PreflightWorktreeName, with those files copied in
-// and the fix run there, and only one that stands there counts; the
-// worktree is removed after. It changes no file of the main checkout. An
-// error is a preflight that could not run.
+// A lint finding in place is confirmed in a scratch worktree of the main
+// branch's head, PreflightWorktreeName, with those files copied in and the
+// fix run there, and only one that stands there counts; the worktree is
+// removed after. It changes no file of the main checkout. An error is a
+// preflight that could not run.
 func Preflight(ctx context.Context, r execx.Runner, repo *workitem.Repo, now time.Time, running buildinfo.Info, log *slog.Logger) (PreflightReport, error) {
 	if log == nil {
 		log = slog.New(slog.DiscardHandler)
@@ -103,7 +106,8 @@ func Preflight(ctx context.Context, r execx.Runner, repo *workitem.Repo, now tim
 // preflightLint is what the lint of the tiers that fix leaves in the main
 // checkout's uncommitted files that a landing commits, all but left: nothing
 // when the lint passes in place, and otherwise what still fails once the fix
-// ran on copies of them in the scratch worktree.
+// ran on copies of them in the scratch worktree and holds the queue
+// (heldLint).
 func preflightLint(ctx context.Context, r execx.Runner, repo *workitem.Repo, left []string, log *slog.Logger) ([]verify.FileFinding, error) {
 	root := repo.MainRoot
 	changed, err := verify.ChangedPaths(r, root, "")
@@ -121,7 +125,73 @@ func preflightLint(ctx context.Context, r execx.Runner, repo *workitem.Repo, lef
 	if res.Passed {
 		return nil, nil
 	}
-	return confirmLint(ctx, r, repo, paths, log)
+	found, err := confirmLint(ctx, r, repo, paths, log)
+	if err != nil || len(found) == 0 {
+		return nil, err
+	}
+	return heldLint(r, repo, found)
+}
+
+// heldLint are the lint findings of found that hold the queue (ADR-0328 §4):
+// each that names no file or a file under the manifest's wip folder, and
+// each on a file outside it that an enqueued story's change touches, since
+// the landing leaves every other such file uncommitted.
+func heldLint(r execx.Runner, repo *workitem.Repo, found []verify.FileFinding) ([]verify.FileFinding, error) {
+	rel, err := filepath.Rel(repo.MainRoot, repo.WipDir())
+	if err != nil {
+		return nil, fmt.Errorf("run the merge queue's preflight: tell which paths are under the wip folder %s: %w; check the layout in the project's manifest", repo.WipDir(), err)
+	}
+	wip := []string{filepath.ToSlash(rel)}
+	var outside []string
+	for _, f := range found {
+		if f.Path != "" && !verify.IsLeft(f.Path, wip) && !slices.Contains(outside, f.Path) {
+			outside = append(outside, f.Path)
+		}
+	}
+	if len(outside) == 0 {
+		return found, nil
+	}
+	touched, err := touchedByEnqueued(r, repo, outside)
+	if err != nil {
+		return nil, err
+	}
+	var held []verify.FileFinding
+	for _, f := range found {
+		if !slices.Contains(outside, f.Path) || slices.Contains(touched, f.Path) {
+			held = append(held, f)
+		}
+	}
+	return held, nil
+}
+
+// touchedByEnqueued are the paths of paths that the change of a story the
+// merge queue's state holds enqueued touches: its branch from the commit it
+// shares with the main branch. A story with no branch touches none.
+func touchedByEnqueued(r execx.Runner, repo *workitem.Repo, paths []string) ([]string, error) {
+	st, err := ReadState(repo.CacheDir())
+	if err != nil {
+		return nil, fmt.Errorf("run the merge queue's preflight: %w", err)
+	}
+	if len(st.Enqueued) == 0 {
+		return nil, nil
+	}
+	main, err := storygit.MainBranch(r, repo.MainRoot)
+	if err != nil {
+		return nil, fmt.Errorf("run the merge queue's preflight: read the main checkout's branch: %w", err)
+	}
+	var touched []string
+	for _, e := range st.Enqueued {
+		branch := storygit.Branch(e.Story)
+		if !storygit.BranchExists(r, repo.MainRoot, branch) {
+			continue
+		}
+		got, err := storygit.ChangedAmong(r, repo.MainRoot, main, branch, paths)
+		if err != nil {
+			return nil, fmt.Errorf("run the merge queue's preflight: see which files the lint fails on %s touches: %w", branch, err)
+		}
+		touched = append(touched, got...)
+	}
+	return touched, nil
 }
 
 // confirmLint runs the fix and then the lint of the tiers that fix over
