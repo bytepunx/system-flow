@@ -3,7 +3,9 @@ package kluster
 import (
 	"context"
 	"errors"
+	"io/fs"
 	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -18,18 +20,24 @@ var quick = Wait{Take: 50 * time.Millisecond, Answer: 5 * time.Second, Poll: 5 *
 // makes of it. The request it took arrives on the channel.
 func serve(t *testing.T, root string, answer func(Request) Answer) <-chan Request {
 	t.Helper()
+	return serveIn(t, HostRequests(root), answer)
+}
+
+// serveIn is serve for the requests folder r.
+func serveIn(t *testing.T, r Requests, answer func(Request) Answer) <-chan Request {
+	t.Helper()
 	got := make(chan Request, 1)
 	go func() {
 		defer close(got)
 		deadline := time.Now().Add(5 * time.Second)
 		for time.Now().Before(deadline) {
-			pending, err := Pending(root)
+			pending, err := r.Pending()
 			if err != nil {
 				t.Errorf("the pending requests: %v", err)
 				return
 			}
 			for _, p := range pending {
-				req, ok, err := Take(root, p.Story, p.Kind)
+				req, ok, err := r.Take(p.Story, p.Kind)
 				if err != nil {
 					t.Errorf("take %s's %s: %v", p.Story, p.Kind, err)
 					return
@@ -38,7 +46,7 @@ func serve(t *testing.T, root string, answer func(Request) Answer) <-chan Reques
 					continue
 				}
 				got <- req
-				if err := WriteAnswer(root, answer(req)); err != nil {
+				if err := r.WriteAnswer(answer(req)); err != nil {
 					t.Errorf("the answer: %v", err)
 				}
 				return
@@ -309,5 +317,141 @@ func TestHasAskedJobNamesOnlyTheJobKeptForTheStory(t *testing.T) {
 	}
 	if HasAskedJob(root, "S-0660", "S-0660-deploy-review") {
 		t.Error("a review job's id is not the kept asked job")
+	}
+}
+
+// ADR-0327 §1: a story's container asks through its agent folder, where flai
+// serve takes and answers the request, and nothing is written under the main
+// checkout's .flai-cache/kluster, which the container does not mount (I-0405).
+func TestAskThroughAStorysAgentFolder(t *testing.T) {
+	t.Parallel()
+	root := t.TempDir()
+	r := AgentRequests(root, "S-0007")
+	queued := time.Date(2026, 11, 28, 9, 0, 0, 0, time.UTC)
+	got := serveIn(t, r, func(q Request) Answer {
+		return Answer{Job: JobID(q.Story, q.Kind, queued), Kind: q.Kind, Story: q.Story, Started: true}
+	})
+	a, err := r.Ask(context.Background(), Request{Story: "S-0007", Kind: KindDeploy, By: "agent-S-0007"}, quick)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if a.Job != "S-0007-deploy-20261128T090000Z" || !a.Started {
+		t.Errorf("the answer: %+v", a)
+	}
+	if req := <-got; req.Story != "S-0007" || req.Kind != KindDeploy {
+		t.Errorf("the request flai serve took: %+v", req)
+	}
+	if _, err := os.Stat(Dir(root)); !errors.Is(err, fs.ErrNotExist) {
+		t.Errorf("the main checkout's .flai-cache/kluster is written: %v", err)
+	}
+}
+
+// ADR-0327 §2: an agent folder's pending requests are its own, not the main
+// checkout's.
+func TestPendingInAnAgentFolderListsOnlyItsOwn(t *testing.T) {
+	t.Parallel()
+	root := t.TempDir()
+	host, agent := HostRequests(root), AgentRequests(root, "S-0007")
+	for _, w := range []struct {
+		r     Requests
+		story string
+	}{{host, "S-0001"}, {agent, "S-0007"}} {
+		if err := w.r.write(w.r.File(w.story, KindDeploy, RequestSuffix), []byte(`{"story":"`+w.story+`","kind":"deploy"}`)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	pending, err := agent.Pending()
+	if err != nil || len(pending) != 1 || pending[0].Story != "S-0007" {
+		t.Errorf("the agent folder's pending requests: %+v %v", pending, err)
+	}
+	pending, err = host.Pending()
+	if err != nil || len(pending) != 1 || pending[0].Story != "S-0001" {
+		t.Errorf("the host folder's pending requests: %+v %v", pending, err)
+	}
+}
+
+// ADR-0327 §1: the requests folder is in the story's agent cache folder,
+// beside its copy and not in it, which a teardown that passes removes whole.
+func TestAgentRequestsDirIsBesideTheCopy(t *testing.T) {
+	t.Parallel()
+	root := t.TempDir()
+	dir, copyDir := AgentRequestsDir(root, "s-0007"), AgentCopyDir(root, "S-0007")
+	if dir == copyDir || strings.HasPrefix(dir, copyDir+string(filepath.Separator)) {
+		t.Errorf("%s is the copy %s or in it", dir, copyDir)
+	}
+	if filepath.Dir(dir) != filepath.Join(root, ".flai-cache", "agents", "S-0007") {
+		t.Errorf("%s is not in S-0007's agent cache folder", dir)
+	}
+}
+
+// ADR-0327 §1: an agent folder's files are 0600 in a folder of 0700, as the
+// copy's are; the main checkout's keep 0644.
+func TestAgentRequestsArePrivate(t *testing.T) {
+	t.Parallel()
+	root := t.TempDir()
+	j := AskedJob{ID: "S-0007-deploy-x", Kind: KindDeploy, Story: "S-0007", By: "agent-S-0007", QueuedAt: time.Now().UTC()}
+	agent := AgentRequests(root, "S-0007")
+	if err := agent.WriteAskedJob(j); err != nil {
+		t.Fatal(err)
+	}
+	if err := agent.WriteAnswer(Answer{Kind: KindDeploy, Story: "S-0007", Reason: "off"}); err != nil {
+		t.Fatal(err)
+	}
+	if err := WriteAskedJob(root, j); err != nil {
+		t.Fatal(err)
+	}
+	for path, want := range map[string]os.FileMode{
+		agent.Dir: 0o700, agent.JobFile("S-0007"): 0o600, agent.File("S-0007", KindDeploy, AnswerSuffix): 0o600,
+		JobFile(root, "S-0007"): 0o644,
+	} {
+		if info, err := os.Stat(path); err != nil || info.Mode().Perm() != want {
+			t.Errorf("%s: want mode %o, got %v %v", path, want, info, err)
+		}
+	}
+}
+
+// ADR-0327 §1: a command asks through the main checkout's folder where its
+// .flai-cache/kluster is there, as on the host, else through the story's.
+func TestRequestsForChoosesTheFolderThere(t *testing.T) {
+	t.Parallel()
+	root := t.TempDir()
+	if r, agent := RequestsFor(root, "s-0007"); !agent || r != AgentRequests(root, "S-0007") {
+		t.Errorf("with no .flai-cache/kluster, the story's folder: %+v %v", r, agent)
+	}
+	if err := os.MkdirAll(Dir(root), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if r, agent := RequestsFor(root, "S-0007"); agent || r != HostRequests(root) {
+		t.Errorf("with .flai-cache/kluster, the main checkout's folder: %+v %v", r, agent)
+	}
+}
+
+// ADR-0327 §2: flai serve takes from every story's requests folder, and
+// passes over a role's folder, a story's with none, and anything else.
+func TestAgentRequestFoldersListsTheStories(t *testing.T) {
+	t.Parallel()
+	root := t.TempDir()
+	if got, err := AgentRequestFolders(root); err != nil || len(got) != 0 {
+		t.Fatalf("no .flai-cache/agents, none: %+v %v", got, err)
+	}
+	agents := filepath.Join(root, ".flai-cache", "agents")
+	for _, dir := range []string{"S-0002/kluster-requests", "s-0001/kluster-requests", "orchestrator/kluster-requests", "S-0003/kluster", "T-0004/kluster-requests"} {
+		if err := os.MkdirAll(filepath.Join(agents, dir), 0o700); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := os.WriteFile(filepath.Join(agents, "S-0005"), nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	got, err := AgentRequestFolders(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []AgentRequestFolder{
+		{Story: "S-0001", Requests: Requests{Dir: filepath.Join(agents, "s-0001", "kluster-requests"), Private: true}},
+		{Story: "S-0002", Requests: Requests{Dir: filepath.Join(agents, "S-0002", "kluster-requests"), Private: true}},
+	}
+	if len(got) != len(want) || got[0] != want[0] || got[1] != want[1] {
+		t.Errorf("the stories' requests folders:\n got %+v\nwant %+v", got, want)
 	}
 }

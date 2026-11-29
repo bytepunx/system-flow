@@ -3,12 +3,16 @@ package kluster
 // The hand-off of a story's kluster job to flai serve (ADR-0292 §1, §5): the
 // files a story's agent writes to ask flai serve to deploy its story's
 // namespace, run its checks against it, or tear it down, and those flai serve
-// writes to answer it and to keep the job's state, under the project's
-// .flai-cache/kluster/requests, as internal/closeout is for a close-out. The
-// asker, the MCP tool, flai kluster deploy --job, or flai checks run --job,
-// writes S-nnnn.<kind>.request.json; flai serve takes it by renaming it to
+// writes to answer it and to keep the job's state, as internal/closeout is
+// for a close-out. On the host they are under the main checkout's
+// .flai-cache/kluster/requests; in a story's container, which does not mount
+// that folder, under the story's agent folder,
+// .flai-cache/agents/S-nnnn/kluster-requests (ADR-0327). The asker, the MCP
+// tool, flai kluster deploy --job, or flai checks run --job, writes
+// S-nnnn.<kind>.request.json; flai serve takes it by renaming it to
 // S-nnnn.<kind>.taken.json and answers in S-nnnn.<kind>.answer.json with the
-// job's id and the jobs ahead of it, or a refusal. The job's state is S-nnnn.job.json, one per story.
+// job's id and the jobs ahead of it, or a refusal. The job's state is
+// S-nnnn.job.json, one per story.
 
 import (
 	"context"
@@ -58,16 +62,133 @@ var ErrServeNotTaking = errors.New("flai serve is not running for this project, 
 // the project run from root.
 func RequestsDir(root string) string { return filepath.Join(Dir(root), "requests") }
 
+// Requests is a folder of kluster requests, answers, and job states: the main
+// checkout's .flai-cache/kluster/requests, or a story's agent folder.
+type Requests struct {
+	// Dir is the folder.
+	Dir string
+	// Private writes folders 0700 and files 0600, as in a story's agent cache
+	// folder (ADR-0319, ADR-0327); else 0755 and 0644.
+	Private bool
+}
+
+// HostRequests is the main checkout's requests folder of the project run
+// from root.
+func HostRequests(root string) Requests { return Requests{Dir: RequestsDir(root)} }
+
+// AgentRequestsDir is story's requests folder in its agent cache folder,
+// .flai-cache/agents/S-nnnn/kluster-requests under root, beside its copy
+// AgentCopyDir (ADR-0327 §1).
+func AgentRequestsDir(root, story string) string {
+	return filepath.Join(root, ".flai-cache", "agents", strings.ToUpper(story), "kluster-requests")
+}
+
+// AgentRequests is story's requests folder in its agent cache folder.
+func AgentRequests(root, story string) Requests {
+	return Requests{Dir: AgentRequestsDir(root, story), Private: true}
+}
+
+// RequestsFor is the folder a command asks story's kluster jobs through: the
+// main checkout's where its .flai-cache/kluster is a folder, as on the host,
+// else the story's agent folder, as in its container, which agent reports
+// (ADR-0327 §1).
+func RequestsFor(root, story string) (r Requests, agent bool) {
+	if info, err := os.Stat(Dir(root)); err == nil && info.IsDir() {
+		return HostRequests(root), false
+	}
+	return AgentRequests(root, story), true
+}
+
+// AgentRequestFolder is a story's requests folder in its agent cache folder.
+type AgentRequestFolder struct {
+	// Story is the story's ID, upper case.
+	Story    string
+	Requests Requests
+}
+
+// AgentRequestFolders lists the requests folders of the stories under root's
+// .flai-cache/agents, sorted by story; a folder not named for a story, such
+// as a role's, and one with no requests folder are passed over, and no
+// .flai-cache/agents is none (ADR-0327 §2).
+func AgentRequestFolders(root string) ([]AgentRequestFolder, error) {
+	agents := filepath.Join(root, ".flai-cache", "agents")
+	entries, err := os.ReadDir(agents)
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, fmt.Errorf("list the stories' agent folders in %s for their kluster requests: %w; check that the project's .flai-cache is readable", agents, err)
+	}
+	var out []AgentRequestFolder
+	for _, e := range entries {
+		if !e.IsDir() || !storyID.MatchString(e.Name()) {
+			continue
+		}
+		dir := filepath.Join(agents, e.Name(), "kluster-requests")
+		info, err := os.Stat(dir)
+		if errors.Is(err, fs.ErrNotExist) {
+			continue
+		}
+		if err != nil {
+			return nil, fmt.Errorf("look for %s's kluster requests at %s: %w; check that the project's .flai-cache is readable", strings.ToUpper(e.Name()), dir, err)
+		}
+		if info.IsDir() {
+			out = append(out, AgentRequestFolder{Story: strings.ToUpper(e.Name()), Requests: Requests{Dir: dir, Private: true}})
+		}
+	}
+	slices.SortStableFunc(out, func(a, b AgentRequestFolder) int {
+		if c := strings.Compare(a.Story, b.Story); c != 0 {
+			return c
+		}
+		return strings.Compare(a.Requests.Dir, b.Requests.Dir)
+	})
+	return out, nil
+}
+
+// dirMode is the mode r's folder is made with.
+func (r Requests) dirMode() os.FileMode {
+	if r.Private {
+		return 0o700
+	}
+	return 0o755
+}
+
+// fileMode is the mode r's files are written with.
+func (r Requests) fileMode() os.FileMode {
+	if r.Private {
+		return 0o600
+	}
+	return 0o644
+}
+
+// write writes data at path in r's folder in one step, making the folder
+// first.
+func (r Requests) write(path string, data []byte) error {
+	if err := os.MkdirAll(r.Dir, r.dirMode()); err != nil {
+		return err
+	}
+	return atomicfile.WriteFile(path, data, r.fileMode())
+}
+
 // RequestFile is story's file of kind with suffix, RequestSuffix,
 // TakenSuffix, or AnswerSuffix, in the requests folder of the project run
 // from root.
 func RequestFile(root, story, kind, suffix string) string {
-	return filepath.Join(RequestsDir(root), story+"."+kind+suffix)
+	return HostRequests(root).File(story, kind, suffix)
+}
+
+// File is story's file of kind with suffix, RequestSuffix, TakenSuffix, or
+// AnswerSuffix, in r.
+func (r Requests) File(story, kind, suffix string) string {
+	return filepath.Join(r.Dir, story+"."+kind+suffix)
 }
 
 // JobFile is the file of story's job state in the requests folder of the
 // project run from root.
-func JobFile(root, story string) string { return filepath.Join(RequestsDir(root), story+JobSuffix) }
+func JobFile(root, story string) string { return HostRequests(root).JobFile(story) }
+
+// JobFile is the file of story's job state in r.
+func (r Requests) JobFile(story string) string { return filepath.Join(r.Dir, story+JobSuffix) }
 
 // JobID is the id of a job of kind for story queued at queued, such as
 // S-0660-deploy-20261113T073353Z.
@@ -236,6 +357,12 @@ func checkRequest(req Request) (Request, error) {
 // wraps ErrServeNotTaking; one it took but did not answer within w.Answer is
 // an error saying where to look.
 func Ask(ctx context.Context, root string, req Request, w Wait) (Answer, error) {
+	return HostRequests(root).Ask(ctx, req, w)
+}
+
+// Ask asks flai serve for req's kluster job through r and waits for its
+// answer there, as the root-based Ask does.
+func (r Requests) Ask(ctx context.Context, req Request, w Wait) (Answer, error) {
 	req, err := checkRequest(req)
 	if err != nil {
 		return Answer{}, err
@@ -245,7 +372,7 @@ func Ask(ctx context.Context, root string, req Request, w Wait) (Answer, error) 
 		req.At = time.Now().UTC()
 	}
 	what := req.Story + "'s " + req.Kind
-	request, taken, answer := RequestFile(root, req.Story, req.Kind, RequestSuffix), RequestFile(root, req.Story, req.Kind, TakenSuffix), RequestFile(root, req.Story, req.Kind, AnswerSuffix)
+	request, taken, answer := r.File(req.Story, req.Kind, RequestSuffix), r.File(req.Story, req.Kind, TakenSuffix), r.File(req.Story, req.Kind, AnswerSuffix)
 	for _, stale := range []string{answer, taken} {
 		if err := os.Remove(stale); err != nil && !errors.Is(err, fs.ErrNotExist) {
 			return Answer{}, fmt.Errorf("remove the stale %s before asking flai serve for %s: %w; check that the project's .flai-cache is writable", stale, what, err)
@@ -255,10 +382,7 @@ func Ask(ctx context.Context, root string, req Request, w Wait) (Answer, error) 
 	if err != nil {
 		return Answer{}, fmt.Errorf("write the request for %s: %w", what, err)
 	}
-	if err := os.MkdirAll(RequestsDir(root), 0o755); err != nil {
-		return Answer{}, fmt.Errorf("write the request for %s: %w; check that the project's .flai-cache is writable", what, err)
-	}
-	if err := atomicfile.WriteFile(request, append(data, '\n'), 0o644); err != nil {
+	if err := r.write(request, append(data, '\n')); err != nil {
 		return Answer{}, fmt.Errorf("write the request for %s at %s: %w; check that the project's .flai-cache is writable", what, request, err)
 	}
 	asked := time.Now()
@@ -318,16 +442,16 @@ func readAnswer(path, what string) (Answer, bool, error) {
 
 // WriteAnswer writes a in the requests folder of the project run from root,
 // where the asker waits for it.
-func WriteAnswer(root string, a Answer) error {
-	path := RequestFile(root, a.Story, a.Kind, AnswerSuffix)
+func WriteAnswer(root string, a Answer) error { return HostRequests(root).WriteAnswer(a) }
+
+// WriteAnswer writes a in r, where the asker waits for it.
+func (r Requests) WriteAnswer(a Answer) error {
+	path := r.File(a.Story, a.Kind, AnswerSuffix)
 	data, err := json.MarshalIndent(a, "", "  ")
 	if err != nil {
 		return fmt.Errorf("answer the request for %s's %s: %w", a.Story, a.Kind, err)
 	}
-	if err := os.MkdirAll(RequestsDir(root), 0o755); err != nil {
-		return fmt.Errorf("answer the request for %s's %s: %w; check that the project's .flai-cache is writable", a.Story, a.Kind, err)
-	}
-	if err := atomicfile.WriteFile(path, append(data, '\n'), 0o644); err != nil {
+	if err := r.write(path, append(data, '\n')); err != nil {
 		return fmt.Errorf("answer the request for %s's %s at %s: %w; check that the project's .flai-cache is writable", a.Story, a.Kind, path, err)
 	}
 	return nil
@@ -336,20 +460,24 @@ func WriteAnswer(root string, a Answer) error {
 // Pending lists the requests waiting in the requests folder of the project
 // run from root for flai serve to take them, oldest first; none when there is
 // no folder. A request that does not read is passed over: Take reports it.
-func Pending(root string) ([]Request, error) {
-	entries, err := os.ReadDir(RequestsDir(root))
+func Pending(root string) ([]Request, error) { return HostRequests(root).Pending() }
+
+// Pending lists the requests waiting in r for flai serve to take them, as the
+// root-based Pending does.
+func (r Requests) Pending() ([]Request, error) {
+	entries, err := os.ReadDir(r.Dir)
 	if errors.Is(err, fs.ErrNotExist) {
 		return nil, nil
 	}
 	if err != nil {
-		return nil, fmt.Errorf("list the kluster requests in %s: %w; check that the project's .flai-cache is readable", RequestsDir(root), err)
+		return nil, fmt.Errorf("list the kluster requests in %s: %w; check that the project's .flai-cache is readable", r.Dir, err)
 	}
 	var out []Request
 	for _, e := range entries {
 		if e.IsDir() || !strings.HasSuffix(e.Name(), RequestSuffix) {
 			continue
 		}
-		data, err := os.ReadFile(filepath.Join(RequestsDir(root), e.Name()))
+		data, err := os.ReadFile(filepath.Join(r.Dir, e.Name()))
 		var req Request
 		if err != nil || json.Unmarshal(data, &req) != nil {
 			if story, kind, ok := strings.Cut(strings.TrimSuffix(e.Name(), RequestSuffix), "."); ok {
@@ -372,8 +500,14 @@ func Pending(root string) ([]Request, error) {
 // taken file, so that the asker knows it was taken, and reads it. A request
 // withdrawn first is false with no error.
 func Take(root, story, kind string) (Request, bool, error) {
-	taken := RequestFile(root, story, kind, TakenSuffix)
-	if err := os.Rename(RequestFile(root, story, kind, RequestSuffix), taken); errors.Is(err, fs.ErrNotExist) {
+	return HostRequests(root).Take(story, kind)
+}
+
+// Take takes story's request of kind in r for flai serve, as the root-based
+// Take does.
+func (r Requests) Take(story, kind string) (Request, bool, error) {
+	taken := r.File(story, kind, TakenSuffix)
+	if err := os.Rename(r.File(story, kind, RequestSuffix), taken); errors.Is(err, fs.ErrNotExist) {
 		return Request{}, false, nil
 	} else if err != nil {
 		return Request{}, false, fmt.Errorf("take the request for %s's %s: %w; check that the project's .flai-cache is writable", story, kind, err)
@@ -392,7 +526,13 @@ func Take(root, story, kind string) (Request, bool, error) {
 // ReadAskedJob is story's job state in the project run from root and true,
 // or false with no error when it has had none.
 func ReadAskedJob(root, story string) (AskedJob, bool, error) {
-	path := JobFile(root, story)
+	return HostRequests(root).ReadAskedJob(story)
+}
+
+// ReadAskedJob is story's job state in r and true, or false with no error
+// when it has had none.
+func (r Requests) ReadAskedJob(story string) (AskedJob, bool, error) {
+	path := r.JobFile(story)
 	data, err := os.ReadFile(path)
 	if errors.Is(err, fs.ErrNotExist) {
 		return AskedJob{}, false, nil
@@ -409,16 +549,16 @@ func ReadAskedJob(root, story string) (AskedJob, bool, error) {
 
 // WriteAskedJob writes j's state in the requests folder of the project run
 // from root, in one step.
-func WriteAskedJob(root string, j AskedJob) error {
-	path := JobFile(root, j.Story)
+func WriteAskedJob(root string, j AskedJob) error { return HostRequests(root).WriteAskedJob(j) }
+
+// WriteAskedJob writes j's state in r, in one step.
+func (r Requests) WriteAskedJob(j AskedJob) error {
+	path := r.JobFile(j.Story)
 	data, err := json.MarshalIndent(j, "", "  ")
 	if err != nil {
 		return fmt.Errorf("write the state of kluster job %s: %w", j.ID, err)
 	}
-	if err := os.MkdirAll(RequestsDir(root), 0o755); err != nil {
-		return fmt.Errorf("write the state of kluster job %s: %w; check that the project's .flai-cache is writable", j.ID, err)
-	}
-	if err := atomicfile.WriteFile(path, append(data, '\n'), 0o644); err != nil {
+	if err := r.write(path, append(data, '\n')); err != nil {
 		return fmt.Errorf("write the state of kluster job %s at %s: %w; check that the project's .flai-cache is writable", j.ID, path, err)
 	}
 	return nil
@@ -429,12 +569,18 @@ func WriteAskedJob(root string, j AskedJob) error {
 // ended. d of 0 or less answers the state at once. A story with no job, or
 // whose job is another by now, is an error, as is a ctx that ends first.
 func Await(ctx context.Context, root, story, id string, d, poll time.Duration) (AskedJob, bool, error) {
+	return HostRequests(root).Await(ctx, story, id, d, poll)
+}
+
+// Await waits at most d for story's job id in r to end, as the root-based
+// Await does.
+func (r Requests) Await(ctx context.Context, story, id string, d, poll time.Duration) (AskedJob, bool, error) {
 	if poll <= 0 {
 		poll = 250 * time.Millisecond
 	}
 	deadline := time.Now().Add(d)
 	for {
-		j, ok, err := ReadAskedJob(root, story)
+		j, ok, err := r.ReadAskedJob(story)
 		switch {
 		case err != nil:
 			return AskedJob{}, false, err
@@ -468,7 +614,10 @@ func (j AskedJob) state() string {
 // HasAskedJob reports whether story's kept job state is the job id, one its
 // agent asked for, which Await can wait on; a review deploy flai serve queued
 // itself keeps none.
-func HasAskedJob(root, story, id string) bool {
-	j, ok, err := ReadAskedJob(root, story)
+func HasAskedJob(root, story, id string) bool { return HostRequests(root).HasAskedJob(story, id) }
+
+// HasAskedJob reports whether story's job state kept in r is the job id.
+func (r Requests) HasAskedJob(story, id string) bool {
+	j, ok, err := r.ReadAskedJob(story)
 	return err == nil && ok && j.ID == id
 }
