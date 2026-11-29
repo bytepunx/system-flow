@@ -1,9 +1,9 @@
 ---
 kind: orchestrator
-accrued_cost: 2302.1212
-accrued_seconds: 1585653
-tasks_completed: 4278
-last_run: 2026-11-29T08:27:16Z
+accrued_cost: 2303.1725
+accrued_seconds: 1585869
+tasks_completed: 4287
+last_run: 2026-11-29T08:31:17Z
 ---
 
 # Orchestrator activity
@@ -29985,6 +29985,69 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: S-0858
 - Seconds: 32
 - Cost: 0.2559 USD, estimated
+
+### 2026-11-29T08:27:52Z
+
+- Summary: Published after the operator's acceptance of S-0813: policy threshold met (count 1 at threshold 1, value 137.06 USD/week under 1000); flai 1.114.9 → 1.115.0 (tag flai/v1.115.0), template 1.1.56 → 1.1.57 (system-flow-template v1.1.57, ff2aec2); items S-0813; pushed
+- Items: S-0813
+- Seconds: 36
+- Cost: 0.1190 USD, estimated
+
+### 2026-11-29T08:28:31Z
+
+- Summary: I've handled all three reasons. S-0858 is not accepted yet: it is waiting on a rebase-and-close-out job.
+- Items: none
+- Seconds: 39
+- Cost: 0.2427 USD, estimated
+
+### 2026-11-29T08:28:59Z
+
+- Summary: Finalized draft S-0861 (flai promote --drafts: complete; criteria, touches, 20m forecast and 45 USD/week value consistent with I-0430), promoted it to ready as promote_candidates' only candidate (wsjf 135/h, rank 1), and applied flai order --by wsjf.
+- Items: S-0861
+- Seconds: 22
+- Cost: 0.1960 USD, estimated
+
+### 2026-11-29T08:29:21Z
+
+- Summary: Release-due on S-0813: did not publish. release_evaluate under threshold is not met: 0 accepted stories pending, value 0 USD against thresholds of count 1 and 1000 USD; S-0813's acceptance is already covered by a release.
+- Items: S-0813
+- Seconds: 22
+- Cost: 0.0285 USD, estimated
+
+### 2026-11-29T08:29:43Z
+
+- Summary: Answered TH-1345, citing no source
+- Items: S-0861
+- Seconds: 22
+- Cost: 0.0879 USD, estimated
+
+### 2026-11-29T08:30:00Z
+
+- Summary: Approved and resolved planner-S-0861's plan thread TH-1345 under plan_backlog_stories: T-3674..T-3676 in three layers, three file touches, 20m forecast, 45 USD/week value fit the story.
+- Items: S-0861, TH-1345
+- Seconds: 17
+- Cost: 0.0000 USD
+
+### 2026-11-29T08:30:22Z
+
+- Summary: I acted on all three reasons. There was no release to publish, and S-0861 is out of draft and already being worked.
+- Items: none
+- Seconds: 22
+- Cost: 0.1348 USD, estimated
+
+### 2026-11-29T08:30:51Z
+
+- Summary: Nothing to do for TH-1345 or planned:S-0861: an earlier run approved the plan and resolved TH-1345; S-0861 is finalized and in progress with T-3674 started.
+- Items: S-0861
+- Seconds: 10
+- Cost: 0.0874 USD, estimated
+
+### 2026-11-29T08:31:17Z
+
+- Summary: Neither reason needed any action: an earlier orchestrator run had already dealt with both.
+- Items: none
+- Seconds: 26
+- Cost: 0.1550 USD, estimated
 
 ## Refusals
 

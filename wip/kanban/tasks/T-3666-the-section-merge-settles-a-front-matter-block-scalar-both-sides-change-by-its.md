@@ -26,14 +26,14 @@ usage:
   source: log
   seconds: 835
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 46
-      output: 288
-      cache_read: 1811164
-      cache_write: 179634
-      cost: 0.7733
+      input: 23
+      output: 5708
+      cache_read: 1965182
+      cache_write: 41305
+      cost: 0.7663
 ---
 # T-3666 The section merge settles a front matter block scalar both sides change, by its lines, sentences, and words
 

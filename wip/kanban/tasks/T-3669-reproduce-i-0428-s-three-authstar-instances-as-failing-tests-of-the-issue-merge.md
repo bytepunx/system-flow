@@ -3,12 +3,18 @@ id: T-3669
 type: task
 nature: improvement
 title: Reproduce I-0428's three authstar instances as failing tests of the issue merge and the undone check
-status: backlog
+status: in-progress
 parent: S-0860
 owner: alex
 created: 2026-11-29T08:00:05Z
-updated: 2026-11-29T08:00:05Z
-transitions: []
+updated: 2026-11-29T08:27:48Z
+transitions:
+  - to: ready
+    at: 2026-11-29T08:27:47Z
+    by: agent-S-0860
+  - to: in-progress
+    at: 2026-11-29T08:27:48Z
+    by: agent-S-0860
 stream: S-0860
 tags: [flai, sync, issues, tests]
 touches: [flai/internal/issues/merge_test.go, flai/cmd/stream_sync_test.go]

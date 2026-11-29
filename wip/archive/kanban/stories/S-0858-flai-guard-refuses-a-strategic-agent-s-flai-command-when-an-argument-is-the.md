@@ -3,10 +3,10 @@ id: S-0858
 type: story
 nature: remediation
 title: flai guard refuses a strategic agent's flai command when an argument is the word git and more words follow, so the curator cannot write a digest entry with --topic git unless it is the last flag
-status: review
+status: done
 owner: alex
 created: 2026-11-29T07:35:33Z
-updated: 2026-11-29T08:25:11Z
+updated: 2026-11-29T08:42:46Z
 transitions:
   - to: ready
     at: 2026-11-29T07:38:55Z
@@ -17,6 +17,9 @@ transitions:
   - to: review
     at: 2026-11-29T08:25:11Z
     by: agent-S-0858
+  - to: done
+    at: 2026-11-29T08:42:46Z
+    by: orchestrator
 tags: [flai]
 topics: [guard]
 touches: [flai/internal/guard/guard_refusals.go, flai/internal/guard/curate_test.go, flai/internal/guard/guard_test.go, design/system/flai-cli.md, design/issues/I-0427-a-story-made-from-an-issue-that-is-still-uncommitted-in-the-main-checkout.md, design/issues/summary.md]
@@ -113,3 +116,12 @@ Figures:
 - No `after`: the story reads no other open story's output.
 
 Tasks: T-3663 changes `refuse` and adds the tests (layer 1). T-3664 writes the rule in `design/system/flai-cli.md` and closes I-0426 (layer 2, after T-3663, since it describes and closes on the rule T-3663 lands).
+
+### Accepted by the orchestrator
+
+- Verified: e68d45b5a5f705780cc716526b4edf97a78f1d70
+- At: 2026-11-29T08:42:46Z
+
+Verdict: pass, verified at e68d45b5a5f705780cc716526b4edf97a78f1d70; close-out passed every tier there.
+- 1: flai/internal/guard/guard_refusals.go, flai/internal/guard/curate_test.go, flai/internal/guard/guard_test.go, design/system/flai-cli.md
+- 2: design/issues/I-0427-a-story-made-from-an-issue-that-is-still-uncommitted-in-the-main-checkout.md, design/issues/summary.md

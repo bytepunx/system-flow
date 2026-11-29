@@ -25,14 +25,14 @@ usage:
   source: log
   seconds: 379
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 102
-      output: 575
-      cache_read: 4706965
-      cache_write: 112852
-      cost: 1.8721
+      input: 55
+      output: 13819
+      cache_read: 4757796
+      cache_write: 100001
+      cost: 1.8552
 ---
 # T-3665 Reproduce the five stops of S-0852's acceptance and propose the fix in an ADR
 

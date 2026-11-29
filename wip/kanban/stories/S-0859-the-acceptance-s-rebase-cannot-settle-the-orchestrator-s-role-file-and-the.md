@@ -3,10 +3,10 @@ id: S-0859
 type: story
 nature: improvement
 title: The acceptance's rebase cannot settle the orchestrator's role file and the strategic-agents convention when two stories each add sentences to one of their one-line paragraphs, so the story is sent back
-status: in-progress
+status: review
 owner: alex
 created: 2026-11-29T07:35:39Z
-updated: 2026-11-29T08:27:36Z
+updated: 2026-11-29T08:42:23Z
 transitions:
   - to: ready
     at: 2026-11-29T08:01:57Z
@@ -14,9 +14,12 @@ transitions:
   - to: in-progress
     at: 2026-11-29T08:02:23Z
     by: agent-S-0859
+  - to: review
+    at: 2026-11-29T08:42:23Z
+    by: agent-S-0859
 tags: [flai, sync, merge]
 topics: [git]
-touches: [flai/internal/storygit/mdmerge.go, flai/internal/storygit/mdmerge_test.go, flai/internal/issues/generated.go, flai/internal/issues/generated_test.go, design/system/workflow.md, docs/users/flai.md, design/adrs/README.md, design/issues/I-0425-the-acceptance-s-rebase-cannot-settle-the-orchestrator-s-role-file-and-the.md, design/adrs/0333-a-section-merge-merges-a-front-matter-block-scalar-both-sides-change-by-its.md, design/issues/summary.md, design/system/flai-cli.md, design/issues/I-0433-a-rebase-cannot-settle-an-issue-file-whose-close-on-the-branch-meets-the.md]
+touches: [flai/internal/storygit/mdmerge.go, flai/internal/storygit/mdmerge_test.go, flai/internal/issues/generated.go, flai/internal/issues/generated_test.go, design/system/workflow.md, docs/users/flai.md, design/adrs/README.md, design/issues/I-0425-the-acceptance-s-rebase-cannot-settle-the-orchestrator-s-role-file-and-the.md, design/adrs/0333-a-section-merge-merges-a-front-matter-block-scalar-both-sides-change-by-its.md, design/issues/summary.md, design/system/flai-cli.md, design/issues/I-0433-a-rebase-cannot-settle-an-issue-file-whose-close-on-the-branch-meets-the.md, design/issues/I-0428-flai-stream-sync-flags-a-rebased-issue-bump-as-undoing-main-s-change-because.md]
 agent:
   harness: claude-code
   model: claude-opus-5-5
@@ -24,20 +27,19 @@ agent:
     effort: high
 usage:
   source: log
-  seconds: 1376
-  estimated: true
-  priced_by: estimate
+  seconds: 2412
+  priced_by: harness
   turns:
     - day: 2026-11-29
-      ceremony: 1
-      work: 38
+      ceremony: 3
+      work: 101
   models:
     - model: claude-opus-5-5
-      input: 274
-      output: 1677
-      cache_read: 14453130
-      cache_write: 706605
-      cost: 5.8883
+      input: 416
+      output: 104472
+      cache_read: 35968129
+      cache_write: 755988
+      cost: 14.0252
   strategic:
     - kind: planner
       seconds: 264
@@ -90,8 +92,8 @@ finalized:
 This story remediates [I-0425](../../../design/issues/I-0425-the-acceptance-s-rebase-cannot-settle-the-orchestrator-s-role-file-and-the.md), "The acceptance's rebase cannot settle the orchestrator's role file and the strategic-agents convention when two stories each add sentences to one of their one-line paragraphs, so the story is sent back". The issue recommends no solution yet: propose one from its instances before building it.
 
 ## Acceptance criteria
-- [ ] The cause I-0425 describes no longer occurs, with a test that reproduces it where one fits
-- [ ] I-0425 is closed with `flai issue close I-0425 --reason` saying what fixed it
+- [x] The cause I-0425 describes no longer occurs, with a test that reproduces it where one fits
+- [x] I-0425 is closed with `flai issue close I-0425 --reason` saying what fixed it
 
 ## Tasks
 - T-3665 Reproduce the five stops of S-0852's acceptance and propose the fix in an ADR

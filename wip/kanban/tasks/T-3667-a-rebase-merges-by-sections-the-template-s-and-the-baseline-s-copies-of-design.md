@@ -26,14 +26,14 @@ usage:
   source: log
   seconds: 861
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 78
-      output: 486
-      cache_read: 3378894
-      cache_write: 183808
-      cost: 1.3839
+      input: 41
+      output: 10215
+      cache_read: 3516857
+      cache_write: 73918
+      cost: 1.3713
 ---
 # T-3667 A rebase merges by sections the template's and the baseline's copies of design markdown, as T-3665's ADR decides
 

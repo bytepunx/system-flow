@@ -24,16 +24,16 @@ touches: [design/system/workflow.md, docs/users/flai.md, design/system/flai-cli.
 after: [T-3666, T-3667]
 usage:
   source: log
-  seconds: 57
+  seconds: 67
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 20
-      output: 108
-      cache_read: 2851181
-      cache_write: 10230
-      cost: 1.1113
+      input: 33
+      output: 8204
+      cache_read: 2824551
+      cache_write: 59367
+      cost: 1.1014
 ---
 # T-3668 workflow.md and the users guide say what the section merge now settles, and I-0425 is closed
 
