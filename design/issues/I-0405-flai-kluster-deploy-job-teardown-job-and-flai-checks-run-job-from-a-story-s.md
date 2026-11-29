@@ -2,12 +2,12 @@
 id: I-0405
 title: flai kluster deploy --job, teardown --job, and flai checks run --job from a story's container write their request under the main checkout's .flai-cache/kluster/requests, which the container does not mount
 class: defect
-status: open
+status: closed
 count: 1
 cost: 10m
 first_reported: 2026-11-18T08:00:16Z
 last_reported: 2026-11-18T08:00:16Z
-updated: 2026-11-21T18:57:50Z
+updated: 2026-11-29T00:58:17Z
 ---
 
 # I-0405 flai kluster deploy --job, teardown --job, and flai checks run --job from a story's container write their request under the main checkout's .flai-cache/kluster/requests, which the container does not mount
@@ -24,3 +24,4 @@ Found by reading the code in S-0834 (T-3549); not run. `askKlusterJob` (flai/cmd
 ## Remediation
 
 Story S-0849 remediates this issue, created from it at 2026-11-21T18:57:50Z.
+Closed 2026-11-29T00:58:17Z: S-0849 fixed it (ADR-0327): in a story's container, where the main checkout's .flai-cache/kluster is absent, flai kluster deploy --job, teardown --job, and flai checks run --job ask through .flai-cache/agents/S-nnnn/kluster-requests/, which the container mounts, and flai serve takes requests from each story's folder, answers there, and writes the job's state there too. TestKlusterDeployJobInAContainerAsksThroughTheAgentFolder reproduces it.
