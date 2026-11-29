@@ -681,7 +681,7 @@ func (j *stateJob) threadText(job *closeout.Job, s closeout.StateStep, log, back
 		}
 		b.WriteString("\n")
 	case j.said != "":
-		b.WriteString("The last lines it printed:\n\n```\n" + j.said + "\n```\n\n")
+		b.WriteString("The last lines it printed:\n\n```text\n" + j.said + "\n```\n\n")
 	}
 	fmt.Fprintf(&b, "Its whole output is in `%s`.\n\n", log)
 	fmt.Fprintf(&b, "flai moved %s back to %s. "+
