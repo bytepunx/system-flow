@@ -45,7 +45,7 @@ var verifyJobWait = closeout.Wait{}
 // newVerifyCmd runs a story's close-out steps and the tiers its branch
 // selects in its worktree and answers one report (S-0270).
 func newVerifyCmd(a *app) *cobra.Command {
-	var record, last, syncOnly, fresh, all, job bool
+	var record, last, syncOnly, asAcceptance, fresh, all, job bool
 	var maxFindings int
 	var message string
 	var suites []string
@@ -150,6 +150,22 @@ run does, and stores no report, so the stored one stays the last full run's.
 The close-out's last check runs it after its commit. It is refused with
 --last and with --record-issues.
 
+--as-acceptance, with --sync-only alone, judges a branch whose sync step
+finds it lacking commits of the main branch outside the wip folder as the
+acceptance's verify_behind_main does, against the story's last passing
+report at the worktree's head: the paths the main branch brought in since
+that report's merge base, those that overlap its change set, and the tiers
+of the suites the workflow's acceptance needs that they send back
+(ADR-0303, ADR-0312 §3). When none is sent back the sync step passes, its
+note saying the main branch moved, by how many paths, and that none sends
+back a tier, and the last line is a pass. When tiers are sent back the sync
+step stops, and the last line is "verify: S-nnnn stopped at sync (sends
+back <tiers> for <paths>)", the tiers and the first overlapping paths. A
+report that did not pass at the head, or a report or main branch that
+cannot be read, stops it, naming why. The rebase step, and a stop at sync
+for anything else, are as without it. A rebase and resolve job's last check
+asks for it (ADR-0330).
+
 --suite <suite>, which may be given more than once, runs only the tiers of
 those suites, a tier's suite key or, with none, its name, that the branch's
 changes select, after the same steps before the tiers; a tier of a suite
@@ -217,6 +233,9 @@ it finished.`,
 			if syncOnly && last {
 				return &exitError{code: exitVerifyUnusable, msg: "--sync-only runs the rebase and sync steps and --last runs nothing; drop one of them"}
 			}
+			if asAcceptance && !syncOnly {
+				return &exitError{code: exitVerifyUnusable, msg: "--as-acceptance judges the last check, --sync-only, as the acceptance does; add --sync-only, or drop --as-acceptance"}
+			}
 			if syncOnly && record {
 				return &exitError{code: exitVerifyUnusable, msg: "--sync-only runs no check, so it has no notes to record; drop --record-issues, or --sync-only to run every step"}
 			}
@@ -249,7 +268,7 @@ it finished.`,
 					return &exitError{code: exitVerifyUnusable, msg: roleContainerVerifyRefusal(cfg, args[0])}
 				}
 			}
-			return a.verifyStory(cmd, repo, args[0], verifyOptions{record: record, syncOnly: syncOnly, fresh: fresh, all: all, max: maxFindings, suites: named})
+			return a.verifyStory(cmd, repo, args[0], verifyOptions{record: record, syncOnly: syncOnly, asAcceptance: asAcceptance, fresh: fresh, all: all, max: maxFindings, suites: named})
 		},
 	}
 	c.SetFlagErrorFunc(func(_ *cobra.Command, err error) error {
@@ -260,6 +279,7 @@ it finished.`,
 	c.Flags().BoolVar(&all, "all", false, "leave no tier to the merge queue: run every tier the branch's changes select")
 	c.Flags().BoolVar(&last, "last", false, "print the story's stored last result and run nothing")
 	c.Flags().BoolVar(&syncOnly, "sync-only", false, "run only the rebase and sync steps, and store no result")
+	c.Flags().BoolVar(&asAcceptance, "as-acceptance", false, "with --sync-only, pass a main branch that moved while the acceptance's verify_behind_main sends back no tier, and name the tiers it sends back")
 	c.Flags().IntVar(&maxFindings, "max", verify.DefaultMax, "the most findings to report across the run")
 	c.Flags().BoolVar(&job, "job", false, "ask flai serve for the story's close-out as a job and print its id at once; wait for its verified event")
 	c.Flags().StringVarP(&message, "message", "m", "", "with --job, the commit message the close-out commits with")
@@ -308,6 +328,9 @@ type verifyOptions struct {
 	// syncOnly runs only the rebase and sync steps and stores no report
 	// (ADR-0135).
 	syncOnly bool
+	// asAcceptance judges, with syncOnly, a main branch the branch lacks as
+	// the acceptance's verify_behind_main does (ADR-0330).
+	asAcceptance bool
 	// fresh runs every selected tier, reusing none from the last run.
 	fresh bool
 	// all leaves no tier to the merge queue (ADR-0174) and selects every
@@ -336,7 +359,7 @@ func (a *app) verifyStory(cmd *cobra.Command, repo *workitem.Repo, story string,
 		return &exitError{code: exitVerifyUnusable, msg: err.Error()}
 	}
 	opts := verify.StoryOptions{
-		Story: id, Project: repo, Worktree: worktree, Git: a.runner, Fresh: o.fresh,
+		Story: id, Project: repo, Worktree: worktree, Git: a.runner, Fresh: o.fresh, AsAcceptance: o.asAcceptance,
 		RunOptions: verify.RunOptions{Max: o.max, Now: a.now},
 	}
 	if o.suites != nil {
@@ -871,12 +894,16 @@ func (a *app) hostActionOn(action, root string) (bool, error) {
 }
 
 // verifyResult is the last line's outcome: the story passed every step, or
-// the step it stopped at and why.
+// the step it stopped at and why, for a sync step that judged main as the
+// acceptance does the tiers it sends back and for which paths (ADR-0330).
 func verifyResult(rep verify.Report, stopped bool) string {
 	if rep.Passed && !stopped {
 		return fmt.Sprintf("verify: %s passed every step", rep.Story)
 	}
 	step, reason := rep.StoppedAt, "failed"
+	if step == verify.StepSync && rep.SentBack != "" && !stopped {
+		return fmt.Sprintf("verify: %s stopped at %s (%s)", rep.Story, step, rep.SentBack)
+	}
 	for _, s := range rep.Steps {
 		if s.Name != rep.StoppedAt {
 			continue

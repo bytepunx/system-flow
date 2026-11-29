@@ -120,6 +120,17 @@ type StoryOptions struct {
 	// holds at the head is still answered, when its fingerprint is this
 	// run's, as it is for the same tiers.
 	NoStore bool
+	// AsAcceptance has SyncOnly judge a branch whose sync step finds it
+	// lacking commits of Base outside the wip folder by the acceptance's
+	// verify_behind_main, against the story's last passing report at the
+	// worktree's head (BehindMain): the step passes, its note saying Base
+	// moved, by how many paths, and that none sends back a tier, when no tier
+	// of the suites the workflow's acceptance needs is sent back, and stops,
+	// naming the tiers and the first overlapping paths, which the report's
+	// SentBack keeps, when one is. A report or a Base that cannot be read
+	// stops it, naming why. Only a rebase and resolve job's last check asks
+	// for it (ADR-0330); Verify ignores it.
+	AsAcceptance bool
 	// RunOptions are the tiers' run's; FS is the worktree, read for the
 	// tiers' packages, and Now times every step and stamps the report.
 	RunOptions
@@ -209,6 +220,12 @@ type Report struct {
 	// has not written its head taken as running at the branch's head (I-0384).
 	// It is not stored; only LastReportAt sets it.
 	Running *closeout.Progress `json:"running,omitempty"`
+	// SentBack is, for a SyncOnly run with AsAcceptance whose sync step
+	// stopped because the paths Base brought in send back tiers the story's
+	// last flai verify ran, "sends back <tiers> for <paths>", the tiers and
+	// the first overlapping paths, which flai verify's last line names
+	// (ADR-0330); "" otherwise.
+	SentBack string `json:"sent_back,omitempty"`
 }
 
 // Step is what one step of Verify did.
@@ -313,6 +330,9 @@ type Note struct {
 // with the report so far, when ctx ends during a tier or the report cannot
 // be stored.
 func Verify(ctx context.Context, opts StoryOptions) (Report, error) {
+	// a full run verifies the branch it has, so it passes over no commit of
+	// main the acceptance would let through (ADR-0330)
+	opts.AsAcceptance = false
 	v, err := newStoryRun(opts)
 	if err != nil {
 		return Report{}, err
@@ -342,8 +362,9 @@ func Verify(ctx context.Context, opts StoryOptions) (Report, error) {
 // SyncOnly runs only Verify's rebase and sync steps for a story, in its
 // worktree, and answers their report, which it does not store, so the
 // story's last report stays the last full run's: what flai verify
-// --sync-only answers (ADR-0135). It returns an error, with no report, when
-// the story, its worktree, or its changes cannot be read.
+// --sync-only answers (ADR-0135); with AsAcceptance, what flai verify
+// --sync-only --as-acceptance answers (ADR-0330). It returns an error, with
+// no report, when the story, its worktree, or its changes cannot be read.
 func SyncOnly(opts StoryOptions) (Report, error) {
 	v, err := newStoryRun(opts)
 	if err != nil {
@@ -352,6 +373,7 @@ func SyncOnly(opts StoryOptions) (Report, error) {
 	start := v.opts.Now()
 	rep := v.newReport(start)
 	v.runSteps(&rep, v.syncSteps())
+	rep.SentBack = v.mainSendsBack
 	rep.DurationMS, rep.Duration = took(v.opts.Now().Sub(start))
 	return rep, nil
 }
@@ -377,6 +399,9 @@ type storyRun struct {
 	// note is what the step running says about what it passed over, which
 	// runSteps puts on its result.
 	note string
+	// mainSendsBack is what the sync step, judging as the acceptance does, found
+	// main sends back, as Report's SentBack has it (ADR-0330).
+	mainSendsBack string
 }
 
 // newStoryRun resolves opts: the story's canonical ID, its worktree, the
@@ -1111,7 +1136,9 @@ func (v *storyRun) rebase() []Finding {
 // sync finds that the story's branch lacks commits of the main branch,
 // unless what they changed since the branch left it is only paths under the
 // manifest's wip folder that the branch does not change; then it passes
-// over them, and its note names them (ADR-0135).
+// over them, and its note names them (ADR-0135). With AsAcceptance, commits
+// that change paths outside the wip folder are judged as the acceptance's
+// verify_behind_main judges them (asAcceptance, ADR-0330).
 func (v *storyRun) sync() []Finding {
 	paths, commits, err := BaseChanges(v.opts.Git, v.worktree, v.base)
 	if err != nil {
@@ -1141,7 +1168,13 @@ func (v *storyRun) sync() []Finding {
 	}
 	switch {
 	case len(outside) > 0:
-		return []Finding{{Name: StepSync, Message: fmt.Sprintf("%s, which %s paths outside %s: %s; %s", behind, change, wip, few(outside, 3), fix)}}
+		stop := fmt.Sprintf("%s, which %s paths outside %s: %s", behind, change, wip, few(outside, 3))
+		// a wip path both change is a conflict the sync must resolve,
+		// whatever the gate would send back
+		if v.opts.AsAcceptance && len(shared) == 0 {
+			return v.asAcceptance(stop, fix)
+		}
+		return []Finding{{Name: StepSync, Message: stop + "; " + fix}}
 	case len(shared) > 0:
 		return []Finding{{Name: StepSync, Message: fmt.Sprintf("%s, which %s %s paths the branch changes too: %s; %s", behind, change, wip, few(shared, 3), fix)}}
 	}

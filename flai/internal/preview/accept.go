@@ -698,8 +698,9 @@ func verifyBehindMainGate(r execx.Runner, repo *workitem.Repo, it *workitem.Item
 	if it.Type != workitem.Story || res.Branch == "" || res.Resumed || opts.Batch != "" {
 		return
 	}
-	var why string
-	res.StaleTiers, why = verifyBehindMain(r, repo, it.ID, workitem.AcceptSuites(repo.Flow(), it.Type))
+	behind := verify.BehindMain(r, repo, it.ID, workitem.AcceptSuites(repo.Flow(), it.Type))
+	res.StaleTiers = behind.Stale
+	why := behind.Why
 	if why == "" {
 		return
 	}
@@ -712,65 +713,6 @@ func verifyBehindMainGate(r execx.Runner, repo *workitem.Repo, it *workitem.Item
 	res.Blockers = append(res.Blockers, b.Message)
 }
 
-// verifyBehindMain is, for story id's last flai verify report, the tiers of
-// the suites need names that it ran and that the paths the main branch
-// brought in since its merge base and that overlap the story's change set
-// send back (ADR-0303, ADR-0312 §3), with the tiers its worktree's manifest
-// declares, or the main checkout's when it has no worktree, selected over the
-// main checkout, and why they are stale, as a sentence fragment; nothing when
-// need is nil, there is no report, the report did not pass, or nothing main
-// brought in overlaps the change set and sends such a tier back. A report, a
-// main, or tiers that cannot be read is why, naming the error, so the gate
-// never opens unread.
-func verifyBehindMain(r execx.Runner, repo *workitem.Repo, id string, need *workflow.Suites) ([]string, string) {
-	if need == nil {
-		return nil, ""
-	}
-	rep, ok, err := verify.LastReport(repo, id)
-	if err != nil {
-		return nil, fmt.Sprintf("cannot %v", err)
-	}
-	if !ok || !rep.Passed {
-		return nil, ""
-	}
-	main, paths, why := mainPathsSinceVerify(r, repo, rep)
-	if why != "" || len(paths) == 0 {
-		return nil, why
-	}
-	root := storyRoot(repo, id)
-	overlap := overlappingMainPaths(repo, root, rep, paths)
-	if len(overlap) == 0 {
-		return nil, ""
-	}
-	tiers, err := verify.CheckoutTiers(root)
-	if err != nil {
-		return nil, fmt.Sprintf("cannot read the tiers of %s: %v", rel(repo.MainRoot, root), err)
-	}
-	names := verify.StaleTiersOf(os.DirFS(repo.MainRoot), tiers, rep, overlap, need)
-	if len(names) == 0 {
-		return nil, ""
-	}
-	return names, verifyBehindMainWhy(rep, main, names, overlap, len(paths))
-}
-
-// mainPathsSinceVerify is the main branch and the paths it brought in since
-// rep's merge base, the wip folder's left out, or why they cannot be listed.
-func mainPathsSinceVerify(r execx.Runner, repo *workitem.Repo, rep verify.Report) (string, []string, string) {
-	main, err := storygit.MainBranch(r, repo.MainRoot)
-	if err != nil {
-		return "", nil, fmt.Sprintf("cannot find the main branch to tell what it brought in since its last flai verify: %v", err)
-	}
-	wip, err := filepath.Rel(repo.MainRoot, repo.WipDir())
-	if err != nil {
-		return "", nil, fmt.Sprintf("cannot tell which paths are under the wip folder %s: %v", repo.WipDir(), err)
-	}
-	paths, err := verify.MainPathsSince(r, repo.MainRoot, rep, main, filepath.ToSlash(wip)+"/")
-	if err != nil {
-		return "", nil, fmt.Sprintf("cannot %v", err)
-	}
-	return main, paths, ""
-}
-
 // storyRoot is story id's worktree when it has one, else the main checkout.
 func storyRoot(repo *workitem.Repo, id string) string {
 	root := repo.WorktreePath(id)
@@ -778,42 +720,6 @@ func storyRoot(repo *workitem.Repo, id string) string {
 		return repo.MainRoot
 	}
 	return root
-}
-
-// overlappingMainPaths are the paths of main's that overlap the change set
-// rep recorded, read in the main checkout and in the story's checkout at
-// root (ADR-0303).
-func overlappingMainPaths(repo *workitem.Repo, root string, rep verify.Report, paths []string) []string {
-	// A report from before the change set was recorded cannot tell what
-	// overlaps it: every path counts, so the gate never opens unread.
-	if len(rep.Paths) == 0 {
-		return paths
-	}
-	return verify.OverlappingPaths(os.DirFS(repo.MainRoot), os.DirFS(root), rep.Paths, paths)
-}
-
-// verifyBehindMainWhy is why the tiers names of rep are stale, as a sentence
-// fragment: how many of the brought paths main brought in overlap the
-// story's change set, and the first of them.
-func verifyBehindMainWhy(rep verify.Report, main string, names, overlap []string, brought int) string {
-	from := rep.MergeBase
-	if from == "" {
-		from = rep.BaseCommit
-	}
-	noun := "paths"
-	if brought == 1 {
-		noun = "path"
-	}
-	return fmt.Sprintf("its last flai verify, at %s, ran over %s at %s, and %d of the %d %s %s brought in since overlap its change set and send back %s, which that verify ran: %s",
-		shortSHA(rep.Commit), main, shortSHA(from), len(overlap), brought, noun, main, strings.Join(names, ", "), firstPaths(overlap, 3))
-}
-
-// firstPaths is the first n of paths joined, and how many more there are.
-func firstPaths(paths []string, n int) string {
-	if len(paths) <= n {
-		return strings.Join(paths, ", ")
-	}
-	return fmt.Sprintf("%s, and %d more", strings.Join(paths[:n], ", "), len(paths)-n)
 }
 
 // VerifyBehindMainBlocker is why story id cannot be accepted while the main branch

@@ -519,6 +519,8 @@ func TestVerifyRefusesAStoryWithNoWorktree(t *testing.T) {
 		"a cap of nothing": {[]string{"verify", "S-004", "--max", "0"}, "--max 0 is not a count of findings"},
 		"sync-only last":   {[]string{"verify", "S-004", "--sync-only", "--last"}, "--sync-only runs the rebase and sync steps and --last runs nothing; drop one of them"},
 		"sync-only record": {[]string{"verify", "S-004", "--sync-only", "--record-issues"}, "--sync-only runs no check, so it has no notes to record; drop --record-issues"},
+		"as-acceptance":    {[]string{"verify", "S-004", "--as-acceptance"}, "--as-acceptance judges the last check, --sync-only, as the acceptance does; add --sync-only, or drop --as-acceptance"},
+		"acceptance job":   {[]string{"verify", "S-004", "--as-acceptance", "--job"}, "add --sync-only, or drop --as-acceptance"},
 	}
 	for name, tc := range cases {
 		t.Run(name, func(t *testing.T) {
@@ -1018,6 +1020,28 @@ func TestVerifyOutcomeNamesTheQueuedTiersBeforeTheReused(t *testing.T) {
 			"verify: S-004 passed every step, a, b and c left to the merge queue (reused 1 tier from 2026-09-17T01:00:00Z)"},
 	} {
 		if got := verifyOutcome(verify.Report{Story: "S-004", Passed: true, Steps: tc.steps}, false); got != tc.want {
+			t.Errorf("outcome %q, want %q", got, tc.want)
+		}
+	}
+}
+
+// ADR-0330: the last check judged as the acceptance does ends, when main
+// sends tiers back, with the line the close-out reads them from, and every
+// other stop at sync as before.
+func TestVerifyOutcomeNamesWhatAMovedMainSendsBack(t *testing.T) {
+	t.Parallel()
+	sync := []verify.Step{{Name: verify.StepRebase, State: verify.Passed}, {Name: verify.StepSync, State: verify.Failed}}
+	for _, tc := range []struct {
+		rep  verify.Report
+		want string
+	}{
+		{verify.Report{Story: "S-004", StoppedAt: verify.StepSync, Steps: sync, SentBack: "sends back go-test, markdown for flai/z.go, design/a.md"},
+			"verify: S-004 stopped at sync (sends back go-test, markdown for flai/z.go, design/a.md)"},
+		{verify.Report{Story: "S-004", StoppedAt: verify.StepSync, Steps: sync}, "verify: S-004 stopped at sync (failed)"},
+		{verify.Report{Story: "S-004", Passed: true, Steps: []verify.Step{{Name: verify.StepRebase, State: verify.Passed}, {Name: verify.StepSync, State: verify.Passed}}},
+			"verify: S-004 passed every step"},
+	} {
+		if got := verifyOutcome(tc.rep, false); got != tc.want {
 			t.Errorf("outcome %q, want %q", got, tc.want)
 		}
 	}
