@@ -1,9 +1,9 @@
 ---
 kind: orchestrator
-accrued_cost: 2303.1725
-accrued_seconds: 1585869
-tasks_completed: 4287
-last_run: 2026-11-29T08:31:17Z
+accrued_cost: 2303.4958
+accrued_seconds: 1585932
+tasks_completed: 4288
+last_run: 2026-11-29T08:43:04Z
 ---
 
 # Orchestrator activity
@@ -30048,6 +30048,13 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: none
 - Seconds: 26
 - Cost: 0.1550 USD, estimated
+
+### 2026-11-29T08:43:04Z
+
+- Summary: Accepted S-0858 at e68d45b5a5f7: close-out passed every tier at the branch head, verifier matched criterion 1 to the guard fix and its tests, criterion 2 to I-0427 and summary.md (I-0426 closed on main with the fix's reason); dry run showed no blockers.
+- Items: S-0858
+- Seconds: 63
+- Cost: 0.3233 USD, estimated
 
 ## Refusals
 
