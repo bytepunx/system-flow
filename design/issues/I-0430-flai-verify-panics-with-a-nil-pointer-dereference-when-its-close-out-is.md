@@ -7,7 +7,7 @@ count: 1
 cost: 9m
 first_reported: 2026-11-29T08:08:54Z
 last_reported: 2026-11-29T08:08:54Z
-updated: 2026-11-29T08:08:54Z
+updated: 2026-11-29T08:09:17Z
 ---
 
 # I-0430 flai verify panics with a nil pointer dereference when its close-out is interrupted under --record-issues
@@ -34,3 +34,5 @@ Two occurrences in the authstar project, 8m and 10m; 18m per cycle is the sum of
 - time_lost_per_cycle: 18m
 
 ## Remediation
+
+Story S-0861 remediates this issue, created from it at 2026-11-29T08:09:17Z.
