@@ -126,20 +126,6 @@ Each step is recorded as it starts and ends, with its outcome, `passed`, `failed
 - **An interrupted job**, as when `flai serve` restarts, is swept and runs again.
 - While a story's state job runs, a close-out or a Rebase and resolve of it is refused.
 
-#### Fast suites before review, slow ones in an integration state (S-0815)
-
-ADR-0312's outcome holds in a project made from the template: its workflow file alone keeps the close-out to the fast suites and runs the slow ones once, after review. The file is `flai/cmd/testdata/e2e-suites-board.md`, given whole as the worked example of [Choose what each step verifies](../../docs/operators/runbooks/change-the-board.md#choose-what-each-step-verifies). Its moves to review and on to `integration` need `static` and `behavior`. Its state `integration`, of the waiting kind between review and done, runs `integration`, `smoke`, and the cluster's deploy and checks. The acceptance leaves from `integration` and needs the fast suites. `verify_at.publish` names the slow suites.
-
-Three tests drive it on the template, each with stub tiers that record which suites ran:
-
-- `TestSuitesE2EReviewNeedsTheFastSuitesAndTheSlowOnesRunInIntegrationAndAtThePublish` in `flai/cmd` shows that the close-out runs only the fast suites. It also shows that a story in `integration` passes `flai check` and `flai verify --all`, that its acceptance is not held by a change to main only the slow suites select, and that `flai release --pending` runs the slow suites at main's head and tags nothing when one fails.
-- `TestSuitesE2EEnteringIntegrationRunsTheSlowSuitesAndTheClusterOnce` in `flai/internal/serve` shows that entering `integration` runs each slow suite once and skips the cluster's steps without a cluster. A failing tier sends the story back with its thread, and a configured cluster deploys and checks the story once, in that state alone.
-- `flaiover/src/lib/server/suites.test.ts` shows that `board.get` lays `integration` out after review with its runs, and that `verify.status` names the suites each move needs and those the close-out ran.
-
-Two steps did not follow the file until this story fixed them. `flai check` judged an item's status against the baseline's states, so `flai verify`, and the state job that runs it, stopped for every story in an added state ([I-0422](../issues/I-0422-flai-check-refuses-a-story-in-a-state-the-project-s-workflow-file-adds-so-flai.md)). A state job's send-back thread failed a linted project's markdown rules, so it was never written and the story's agent was never started ([I-0423](../issues/I-0423-a-state-job-that-sends-a-story-back-writes-no-thread-in-a-project-that-lints.md)).
-
-Two behaviours follow the design and shape such a file. A close-out runs every suite when no move out of the story's state gives `verify`, so the file gives the move from review to `integration` the fast suites too. `kluster.agent_namespaces` holds only states of the active kind, and an acceptance leaves only a waiting state, so it never holds a story in `integration`.
-
 ## Pull policy
 
 Work is pulled, not pushed. An agent starting a session:
@@ -228,6 +214,20 @@ The command line reads these moves from the project's workflow, not from the six
 ### A state added in the workflow file alone (S-0756)
 
 E-0034's outcome holds end to end. In a project rendered from the template, a state added between `in-progress` and `review` in the workflow file alone, `testing` of the `active` kind with a WIP limit, `has-task` on the move into it, and a timer from it to the acceptance, is followed with no change to flai or flaiover: `flai check --strict` passes, and names the state as `workflow.unreachable` when no move enters it; `flai board`, `board.get`, and the dashboard's board lay its column out in place, with its kind in the JSON and its limit; `flai move`, `item_move`, and `item.move` make and refuse the same moves; `flai serve agent restart` starts its story's agent; `flai accept` merges and archives a story that went through it; and `flai stats`, `stats.get`, and the Charts page draw its timer and stack it in time in state and the cumulative flow. `flai/cmd/workflow_e2e_test.go`, in the integration tier, and `flaiover/src/lib/server/workflow.test.ts`, against the built flai, hold it, over the fixture `flai/internal/workflow/testdata/e2e-board.md`. What does not follow yet is recorded: `flai serve` stops the dev server of a story in the added state ([I-0402](../issues/I-0402-flai-serve-stops-the-dev-server-of-a-story-in-a-state-a-project-s-workflow-adds.md)), `has-task`'s refusal names the baseline's states, while `flai board limit`'s help no longer does since S-0844 ([I-0403](../issues/I-0403-a-refusal-and-a-command-s-help-name-the-baseline-s-states-where-a-project-s.md)), and `flai board`'s text gives no column's kind ([I-0404](../issues/I-0404-flai-board-s-text-shows-each-column-s-place-and-limit-but-not-its-kind-which.md)).
+
+### Fast suites before review, slow ones in an integration state (S-0815)
+
+ADR-0312's outcome holds in a project made from the template: its workflow file alone keeps the close-out to the fast suites and runs the slow ones once, after review. The file is `flai/cmd/testdata/e2e-suites-board.md`, given whole as the worked example of [Choose what each step verifies](../../docs/operators/runbooks/change-the-board.md#choose-what-each-step-verifies). Its moves to review and on to `integration` need `static` and `behavior`. Its state `integration`, of the waiting kind between review and done, runs `integration`, `smoke`, and the cluster's deploy and checks. The acceptance leaves from `integration` and needs the fast suites. `verify_at.publish` names the slow suites.
+
+Three tests drive it on the template, each with stub tiers that record which suites ran:
+
+- `TestSuitesE2EReviewNeedsTheFastSuitesAndTheSlowOnesRunInIntegrationAndAtThePublish` in `flai/cmd` shows that the close-out runs only the fast suites. It also shows that a story in `integration` passes `flai check` and `flai verify --all`, that its acceptance is not held by a change to main only the slow suites select, and that `flai release --pending` runs the slow suites at main's head and tags nothing when one fails.
+- `TestSuitesE2EEnteringIntegrationRunsTheSlowSuitesAndTheClusterOnce` in `flai/internal/serve` shows that entering `integration` runs each slow suite once and skips the cluster's steps without a cluster. A failing tier sends the story back with its thread, and a configured cluster deploys and checks the story once, in that state alone.
+- `flaiover/src/lib/server/suites.test.ts` shows that `board.get` lays `integration` out after review with its runs, and that `verify.status` names the suites each move needs and those the close-out ran.
+
+Two steps did not follow the file until this story fixed them. `flai check` judged an item's status against the baseline's states, so `flai verify`, and the state job that runs it, stopped for every story in an added state ([I-0422](../issues/I-0422-flai-check-refuses-a-story-in-a-state-the-project-s-workflow-file-adds-so-flai.md)). A state job's send-back thread failed a linted project's markdown rules, so it was never written and the story's agent was never started ([I-0423](../issues/I-0423-a-state-job-that-sends-a-story-back-writes-no-thread-in-a-project-that-lints.md)).
+
+Two behaviours follow the design and shape such a file. A close-out runs every suite when no move out of the story's state gives `verify`, so the file gives the move from review to `integration` the fast suites too. `kluster.agent_namespaces` holds only states of the active kind, and an acceptance leaves only a waiting state, so it never holds a story in `integration`.
 
 ### An epic follows its stories
 
