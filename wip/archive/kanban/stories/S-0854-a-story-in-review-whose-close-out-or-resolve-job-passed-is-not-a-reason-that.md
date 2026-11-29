@@ -3,10 +3,10 @@ id: S-0854
 type: story
 nature: improvement
 title: A story in review whose close-out or resolve job passed is not a reason that starts the orchestrator, so an eligible story waits for the operator or for an unrelated event
-status: in-progress
+status: done
 owner: alex
 created: 2026-11-27T22:55:26Z
-updated: 2026-11-29T01:49:21Z
+updated: 2026-11-29T02:08:55Z
 transitions:
   - to: ready
     at: 2026-11-28T00:02:05Z
@@ -14,6 +14,12 @@ transitions:
   - to: in-progress
     at: 2026-11-29T01:24:39Z
     by: agent-S-0854
+  - to: review
+    at: 2026-11-29T02:07:34Z
+    by: agent-S-0854
+  - to: done
+    at: 2026-11-29T02:08:55Z
+    by: orchestrator
 tags: [flai, template, serve]
 topics: [orchestration, review]
 touches: [design/adrs/README.md, design/system/strategic-agents.md, design/workflows/roles/README.md, template/root/design/workflows/roles/README.md, design/conventions/strategic-agents.md, template/root/design/conventions/strategic-agents.md, flai/internal/roles/roles.go, flai/internal/roles/roles_test.go, flai/internal/roles/conditions.go, flai/internal/roles/conditions_test.go, flai/internal/serve/orchestrate_reasons.go, flai/internal/serve/orchestrate_reasons_test.go, design/workflows/roles/orchestrator.md, template/root/design/workflows/roles/orchestrator.md, flai/internal/roles/baseline/orchestrator.md, docs/users/flai.md, template/CHANGELOG.md, design/issues/I-0413-a-story-in-review-whose-close-out-or-resolve-job-passed-is-not-a-reason-that.md, design/issues/summary.md, design/adrs/0329-a-passed-close-out-or-rebase-and-resolve-job-of-a-story-still-in-review-starts.md]
@@ -24,19 +30,19 @@ agent:
     effort: high
 usage:
   source: log
-  seconds: 1869
-  estimated: true
-  priced_by: estimate
+  seconds: 2588
+  priced_by: harness
   turns:
     - day: 2026-11-29
-      work: 41
+      ceremony: 1
+      work: 65
   models:
     - model: claude-opus-5-5
-      input: 172
-      output: 911
-      cache_read: 12039830
-      cache_write: 537018
-      cost: 4.861
+      input: 230
+      output: 57882
+      cache_read: 21521484
+      cache_write: 563060
+      cost: 9.3292
   strategic:
     - kind: planner
       seconds: 40
@@ -99,8 +105,8 @@ finalized:
 This story remediates [I-0413](../../../design/issues/I-0413-a-story-in-review-whose-close-out-or-resolve-job-passed-is-not-a-reason-that.md), "A story in review whose close-out or resolve job passed is not a reason that starts the orchestrator, so an eligible story waits for the operator or for an unrelated event", which the analysis in [2026-11-27-all.md](../../../design/analysis/2026-11-27-all.md) found. The issue recommends no solution yet: propose one from its instances before building it.
 
 ## Acceptance criteria
-- [ ] The cause I-0413 describes no longer occurs, with a test that reproduces it where one fits
-- [ ] I-0413 is closed with `flai issue close I-0413 --reason` saying what fixed it
+- [x] The cause I-0413 describes no longer occurs, with a test that reproduces it where one fits
+- [x] I-0413 is closed with `flai issue close I-0413 --reason` saying what fixed it
 
 ## Tasks
 - T-3641 Record in an ADR that a passed close-out or resolve job of a story in review starts the orchestrator, and update the design and conventions
@@ -150,3 +156,12 @@ Figures:
 
 - **Forecast.** With the touches written, `flai forecast` gives 44m: 109 s per unit of size over 187 done large improvement stories on claude-opus-5-5, times size 24, delivered 2026-11-28T07:12Z. It is raised to 2h. The work is five tasks across two Go packages, an ADR, three role-file copies, and the docs, and a close-out takes about 10m. S-0847, a serve change with an ADR and three tasks, took 1h03m in progress. The delivery moves later by the same 1h16m, to 08:28Z.
 - **Cost of delay.** `flai cod` gives 7,200 USD a week: 48h lost per 168h cycle at 150 USD an hour. It comes from the operator's input `time_lost_per_cycle` 48h, carried over from I-0413. It stands as given. In I-0413's instance, two stories with passing verdicts waited six days in review.
+
+### Accepted by the orchestrator
+
+- Verified: ffc56517668c632e2d6430e84fafce1c701bceda
+- At: 2026-11-29T02:08:55Z
+
+Verdict: pass
+- 1: flai/internal/roles/conditions.go, flai/internal/roles/roles.go, flai/internal/serve/orchestrate_reasons.go, flai/internal/serve/orchestrate_reasons_test.go, flai/internal/roles/conditions_test.go, flai/internal/roles/roles_test.go, design/workflows/roles/orchestrator.md, flai/internal/roles/baseline/orchestrator.md, template/root/design/workflows/roles/orchestrator.md
+- 2: design/issues/I-0413-a-story-in-review-whose-close-out-or-resolve-job-passed-is-not-a-reason-that.md, design/issues/summary.md

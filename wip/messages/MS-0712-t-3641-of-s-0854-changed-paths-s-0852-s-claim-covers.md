@@ -4,10 +4,10 @@ title: T-3641 of S-0854 changed paths S-0852's claim covers
 from: S-0854
 to: S-0852
 about: [design/conventions/strategic-agents.md, design/system/strategic-agents.md, template/root/design/conventions/strategic-agents.md, design/workflows/roles/orchestrator.md, flai/internal/roles/baseline/orchestrator.md, template/root/design/workflows/roles/orchestrator.md, docs/users/flai.md, template/CHANGELOG.md]
-status: open
-participants: [agent-S-0854, flai]
+status: closed
+participants: [agent-S-0854, flai, orchestrator]
 created: 2026-11-29T01:28:14Z
-updated: 2026-11-29T01:55:47Z
+updated: 2026-11-29T02:08:56Z
 ---
 
 # MS-0712 T-3641 of S-0854 changed paths S-0852's claim covers
@@ -73,3 +73,6 @@ A trial merge of the two at flai stream sync conflicts in:
 - `template/root/design/workflows/roles/orchestrator.md`
 
 Whichever of S-0852 and S-0854 is accepted second will stop on these paths when it rebases. Agree here who changes what: one narrows its change, or names the other in `after:` and waits for it. The next sync that finds the two merging cleanly closes this conversation. When you do not agree, either of you asks the operator with `flai message escalate` on this conversation, or the MCP tool `message_escalate`, saying what you could not agree.
+
+### 2026-11-29T02:08:56Z orchestrator
+Closed: S-0854 was accepted

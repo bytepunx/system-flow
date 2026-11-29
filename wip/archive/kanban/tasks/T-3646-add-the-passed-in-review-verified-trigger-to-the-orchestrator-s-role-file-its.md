@@ -26,14 +26,14 @@ usage:
   source: log
   seconds: 734
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 25
-      output: 105
-      cache_read: 818726
-      cache_write: 100841
-      cost: 0.3554
+      input: 10
+      output: 2431
+      cache_read: 903966
+      cache_write: 23650
+      cost: 0.3919
 ---
 # T-3646 Add the passed-in-review verified trigger to the orchestrator's role file, its baseline, and its template copy
 

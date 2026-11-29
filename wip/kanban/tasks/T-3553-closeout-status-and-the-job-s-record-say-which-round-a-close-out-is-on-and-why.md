@@ -3,12 +3,18 @@ id: T-3553
 type: task
 nature: improvement
 title: closeout.Status and the job's record say which round a close-out is on and why it started another, and resolve.status answers them
-status: backlog
+status: in-progress
 parent: S-0824
 owner: alex
 created: 2026-11-17T08:33:41Z
-updated: 2026-11-17T08:33:41Z
-transitions: []
+updated: 2026-11-29T01:58:14Z
+transitions:
+  - to: ready
+    at: 2026-11-29T01:58:14Z
+    by: agent-S-0824
+  - to: in-progress
+    at: 2026-11-29T01:58:14Z
+    by: agent-S-0824
 stream: S-0824
 tags: [flai, serve]
 touches: [flai/internal/closeout/closeout.go, flai/internal/closeout/closeout_test.go, flai/internal/hostapi/resolve_status.go, flai/internal/hostapi/resolve_status_test.go]

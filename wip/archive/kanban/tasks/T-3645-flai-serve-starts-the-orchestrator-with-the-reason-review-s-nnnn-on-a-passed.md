@@ -26,14 +26,14 @@ usage:
   source: log
   seconds: 730
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 33
-      output: 178
-      cache_read: 1239717
-      cache_write: 71325
-      cost: 0.5068
+      input: 14
+      output: 3466
+      cache_read: 1288798
+      cache_write: 33718
+      cost: 0.5587
 ---
 # T-3645 flai serve starts the orchestrator with the reason review:S-nnnn on a passed verified event of a story in review
 

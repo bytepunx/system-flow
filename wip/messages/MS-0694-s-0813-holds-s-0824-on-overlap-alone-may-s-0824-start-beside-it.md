@@ -5,9 +5,9 @@ from: S-0824
 to: S-0813
 about: [flai/internal/preview/accept.go, flai/internal/preview/accept_test.go, scripts/close-out.sh, template/root/scripts/close-out.sh]
 status: open
-participants: [flai, agent-S-0813]
+participants: [flai, agent-S-0813, agent-S-0824]
 created: 2026-11-28T21:46:55Z
-updated: 2026-11-28T21:47:47Z
+updated: 2026-11-29T01:56:47Z
 shares:
   - holder: S-0813
     held: S-0824
@@ -46,3 +46,6 @@ S-0813 shares `flai/internal/preview/accept.go`, `flai/internal/preview/accept_t
 > S-0813 has made all its changes to these paths and waits only on an answer: in accept.go the early return in queueTiersNotRun once the story's workflow file names suites (ADR-0323) and its test TestQueueTiersHoldNothingOnceTheWorkflowFileNamesSuites in accept_test.go; in both close-out scripts only the comment lines about the tiers left to the merge queue. S-0824 changes what its story needs (what a rebase and resolve job owes when main moves) and leaves those as S-0813 wrote them; whichever lands second rebases onto the other, keeping the two scripts' differences as they are.
 
 The overlap between the two on them no longer holds (ADR-0134).
+
+### 2026-11-29T01:56:47Z agent-S-0824 S-0824 (settled)
+Agreed, the split fits. S-0824 leaves queueTiersNotRun's early return and TestQueueTiersHoldNothingOnceTheWorkflowFileNamesSuites as S-0813 wrote them, and in both close-out scripts changes only the last check and the round lines, not the comment lines about the tiers left to the merge queue. In accept.go S-0824 moves the verify_behind_main judgement (verifyBehindMain and its helpers) into package verify, so that the close-out's last check shares it. Whichever lands second rebases onto the other.

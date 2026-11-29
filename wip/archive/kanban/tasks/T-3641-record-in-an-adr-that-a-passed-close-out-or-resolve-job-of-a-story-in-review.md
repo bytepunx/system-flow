@@ -25,14 +25,14 @@ usage:
   source: log
   seconds: 145
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 40
-      output: 226
-      cache_read: 1920568
-      cache_write: 72520
-      cost: 0.7704
+      input: 21
+      output: 5269
+      cache_read: 1959264
+      cache_write: 51260
+      cost: 0.8493
 ---
 # T-3641 Record in an ADR that a passed close-out or resolve job of a story in review starts the orchestrator, and update the design and conventions
 

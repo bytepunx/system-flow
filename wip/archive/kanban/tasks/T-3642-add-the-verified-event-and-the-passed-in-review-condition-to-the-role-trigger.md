@@ -26,14 +26,14 @@ usage:
   source: log
   seconds: 487
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 14
-      output: 77
-      cache_read: 2000802
-      cache_write: 17833
-      cost: 0.7802
+      input: 21
+      output: 5337
+      cache_read: 1984352
+      cache_write: 51916
+      cost: 0.8602
 ---
 # T-3642 Add the verified event and the passed-in-review condition to the role trigger vocabulary
 

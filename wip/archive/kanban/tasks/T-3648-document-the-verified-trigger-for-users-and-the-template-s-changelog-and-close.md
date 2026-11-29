@@ -24,16 +24,16 @@ touches: [docs/users/flai.md, template/CHANGELOG.md, design/issues/I-0413-a-stor
 after: [T-3645, T-3646]
 usage:
   source: log
-  seconds: 364
+  seconds: 368
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 16
-      output: 91
-      cache_read: 2352857
-      cache_write: 16728
-      cost: 0.9158
+      input: 25
+      output: 6265
+      cache_read: 2329341
+      cache_write: 60942
+      cost: 1.0097
 ---
 # T-3648 Document the verified trigger for users and the template's changelog, and close I-0413 with what fixed it
 

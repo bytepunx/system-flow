@@ -3,15 +3,36 @@ id: T-3551
 type: task
 nature: improvement
 title: An ADR decides what a rebase and resolve job's close-out owes when main moves under it, and how its record names the round
-status: backlog
+status: done
 parent: S-0824
 owner: alex
 created: 2026-11-17T08:33:20Z
-updated: 2026-11-17T08:33:20Z
-transitions: []
+updated: 2026-11-29T01:58:00Z
+transitions:
+  - to: ready
+    at: 2026-11-29T01:57:27Z
+    by: agent-S-0824
+  - to: in-progress
+    at: 2026-11-29T01:57:27Z
+    by: agent-S-0824
+  - to: done
+    at: 2026-11-29T01:58:00Z
+    by: agent-S-0824
 stream: S-0824
 tags: [flai, adr]
 touches: [design/adrs/README.md]
+usage:
+  source: log
+  seconds: 32
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-5
+      input: 6
+      output: 32
+      cache_read: 547473
+      cache_write: 8360
+      cost: 0.2148
 ---
 # T-3551 An ADR decides what a rebase and resolve job's close-out owes when main moves under it, and how its record names the round
 
