@@ -77,6 +77,71 @@ A rule applies only to the item types it names, and a move's `types` narrows it 
 
 The rule `verified` comes with a move's `verify` ([below](#name-the-suites-a-step-runs)): you need not list it. List it in `rules` to place it among the others; listed on a move with no `verify`, it needs every suite.
 
+## Choose what each step verifies
+
+This board keeps the move to review and the acceptance to the fast suites. It runs the slow suites once before the acceptance, and again at the publish. It is the template's board with an `integration` state added and the suite keys changed. Its whole front matter:
+
+```yaml
+title: Board
+updated: 2026-11-28
+status: active
+states:
+  - {name: backlog, kind: queue, initial: true, order: true}
+  - {name: ready, kind: queue, order: true, limit: true}
+  - {name: in-progress, kind: active, limit: true}
+  - {name: review, kind: waiting, limit: true}
+  - {name: integration, title: Integration, kind: waiting, runs: {suites: [integration, smoke], kluster: [deploy, checks]}}
+  - {name: done, kind: accepted}
+  - {name: cancelled, kind: cancelled}
+transitions:
+  - {from: backlog, to: ready, effects: [commit], rules: [criteria-present, not-draft, after-done]}
+  - {from: ready, to: in-progress, effects: [pull], rules: [not-blocked, not-held, task-after]}
+  - from: in-progress
+    to: review
+    rules: [has-task, no-open-question, clean-worktree, {rule: criteria-ticked, severity: warn}]
+    verify: [static, behavior]
+  - {from: review, to: integration, types: [epic, story], rules: [children-closed, criteria-ticked], verify: [static, behavior]}
+  - {from: integration, to: done, types: [epic, story], by: [acceptance], effects: [accept], rules: [children-closed, criteria-ticked, kluster-verified], verify: [static, behavior]}
+  - {from: review, to: done, types: [task], rules: [children-closed]}
+  - {from: in-progress, to: done, types: [task], rules: [children-closed]}
+  - {from: review, to: in-progress, effects: [send-back], rules: [reason-given, not-blocked, task-after]}
+  - {from: integration, to: in-progress, effects: [send-back], rules: [reason-given, not-blocked, task-after]}
+  - {from: in-progress, to: ready, rules: [criteria-present, not-draft, after-done]}
+  - {from: ready, to: backlog}
+  - {from: [backlog, ready, in-progress], to: cancelled, effects: [cancel], rules: [reason-given]}
+  - {from: [review, integration], to: cancelled, by: [cascade], effects: [cancel], rules: [reason-given]}
+  - {from: cancelled, to: backlog, effects: [reopen], rules: [parent-open]}
+verify_at: {batch: [static, behavior], publish: [integration, smoke], ci: all}
+timers:
+  - {name: lead, title: Lead time, from: created, to: completed}
+  - {name: cycle, title: Cycle time, from: {first: in-progress}, to: completed}
+  - {name: queue, title: Queue time, sum: [ready], until: {first: in-progress}}
+  - {name: review, title: Review time, sum: [review]}
+```
+
+What each step does on this board:
+
+- **The move to review** gives `verify: [static, behavior]`. The close-out before it runs those two suites. The move refuses until both passed at the story's head, since the `verify` gives no `severity`.
+- **The state `integration`** is of the `waiting` kind and sits between `review` and `done`. Its `runs` names the `integration` and `smoke` suites and the cluster's `deploy` and `checks`. A story entering it is rebased onto main, runs both suites, and is then deployed and checked ([Run suites and the cluster in a state](#run-suites-and-the-cluster-in-a-state)).
+- **`review`** gives no `runs`, so a story entering it runs nothing and is not deployed.
+- **The move on to `integration`** gives `verify: [static, behavior]` too. A close-out asked for in `review`, such as Rebase and resolve's, runs the suites the moves out of `review` need, so it runs only the fast suites. Were no move out of `review` to give `verify`, it would run every suite.
+- **A failure in `integration`** sends the story back to `in-progress`, by the move with the `send-back` effect out of the state.
+- **The acceptance** leaves from `integration` and gives `verify: [static, behavior]`. A change to main that only the slow suites select does not hold it in `integration` ([what the acceptance's gates read](../../../design/system/workflow.md#what-the-acceptances-gates-read-s-0808)).
+- **The rule `kluster-verified`** moves from the move to review to the acceptance, since the cluster deploys the story on entering `integration`.
+- **`verify_at`** gives the other points their suites. The merge queue's batch runs the fast suites. The publish runs the slow suites at main's head before it tags ([Run suites before a publish](#run-suites-before-a-publish)). CI runs every suite.
+
+Three things the example shows:
+
+- The file gives `verify`, `runs`, and `verify_at`, so flai reads it exactly as written. A key it leaves out names nothing. So `verify_at` gives `batch` and `ci` as well as `publish` ([Name the suites a step runs](#name-the-suites-a-step-runs)).
+- The template's `integration` and `smoke` tiers are `all_only`. A state's `runs` and the publish run each suite as `--all` does, so those tiers run there.
+- A cluster step is skipped where no cluster is configured: no `kluster:` block, no `deploy`, or the `kluster` host action off. The job records the skip, and a skip never holds the story. Without a cluster, entering `integration` runs the rebase and the two suites alone.
+
+To see the suites each step ran:
+
+- **The close-out and the move to review.** `flai verify S-nnnn --last` prints the story's last run, with a line naming its suites when it ran fewer than every suite ([Verify a story before review](../../users/flai.md#verify-a-story-before-review)). The dashboard's review page groups the tiers by suite, and names the suites each move out of the story's state needs and how each stands at the head ([Reviewing a story](../../users/flaiover.md#reviewing-a-story)).
+- **Entering `integration`.** The review page shows the job as `Runs on entering integration`, with each step and how it went. Its record and log are under `.flai-cache/verify/jobs/`.
+- **The publish.** `flai release --pending --dry-run` names the suites a publish would run, and runs none. Each tier's output is in `.flai-cache/publish/<UTC time>/<tier>.log`.
+
 ## Add a timer
 
 A timer reads the moves every item already records, so it covers past items too. It is the time between two points, or the sum of the time spent in some states:

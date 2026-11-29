@@ -17,7 +17,7 @@ transitions:
     to: review
     rules: [has-task, no-open-question, clean-worktree, {rule: criteria-ticked, severity: warn}]
     verify: [static, behavior]
-  - {from: review, to: integration, types: [epic, story], rules: [children-closed, criteria-ticked]}
+  - {from: review, to: integration, types: [epic, story], rules: [children-closed, criteria-ticked], verify: [static, behavior]}
   - {from: integration, to: done, types: [epic, story], by: [acceptance], effects: [accept], rules: [children-closed, criteria-ticked, kluster-verified], verify: [static, behavior]}
   - {from: review, to: done, types: [task], rules: [children-closed]}
   - {from: in-progress, to: done, types: [task], rules: [children-closed]}
