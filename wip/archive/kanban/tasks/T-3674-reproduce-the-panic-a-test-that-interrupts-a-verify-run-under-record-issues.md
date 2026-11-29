@@ -25,14 +25,14 @@ usage:
   source: log
   seconds: 257
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
       input: 10
-      output: 66
-      cache_read: 1106024
-      cache_write: 7782
-      cost: 0.4329
+      output: 901
+      cache_read: 1101946
+      cache_write: 11860
+      cost: 0.3333
 ---
 # T-3674 Reproduce the panic: a test that interrupts a verify run under --record-issues
 

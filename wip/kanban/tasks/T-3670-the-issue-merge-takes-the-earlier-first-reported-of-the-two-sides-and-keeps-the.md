@@ -3,12 +3,18 @@ id: T-3670
 type: task
 nature: improvement
 title: The issue merge takes the earlier first_reported of the two sides and keeps the count its instances reproduce
-status: backlog
+status: in-progress
 parent: S-0860
 owner: alex
 created: 2026-11-29T08:00:12Z
-updated: 2026-11-29T08:00:30Z
-transitions: []
+updated: 2026-11-29T08:53:35Z
+transitions:
+  - to: ready
+    at: 2026-11-29T08:53:34Z
+    by: agent-S-0860
+  - to: in-progress
+    at: 2026-11-29T08:53:35Z
+    by: agent-S-0860
 stream: S-0860
 tags: [flai, sync, issues]
 touches: [flai/internal/issues/merge.go, flai/internal/issues/merge_test.go]

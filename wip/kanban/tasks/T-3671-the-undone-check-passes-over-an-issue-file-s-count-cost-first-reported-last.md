@@ -3,12 +3,18 @@ id: T-3671
 type: task
 nature: improvement
 title: The undone check passes over an issue file's count, cost, first_reported, last_reported, and updated lines that the branch replaces
-status: backlog
+status: in-progress
 parent: S-0860
 owner: alex
 created: 2026-11-29T08:00:20Z
-updated: 2026-11-29T08:00:20Z
-transitions: []
+updated: 2026-11-29T08:53:35Z
+transitions:
+  - to: ready
+    at: 2026-11-29T08:53:35Z
+    by: agent-S-0860
+  - to: in-progress
+    at: 2026-11-29T08:53:35Z
+    by: agent-S-0860
 stream: S-0860
 tags: [flai, sync, issues]
 touches: [flai/internal/storygit/undone.go, flai/internal/storygit/undone_test.go, flai/internal/storygit/sync.go, flai/internal/storygit/sync_test.go, flai/cmd/stream_sync_test.go]

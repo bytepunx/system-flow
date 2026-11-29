@@ -1,0 +1,27 @@
+---
+id: D-0695
+title: "A story made from an issue still uncommitted in the main checkout closes it with flai issue close in the main checkout, without --commit, since its worktree has no copy of the issue file; the acceptance commits it"
+kind: decision
+sources: [S-0858, I-0427, I-0426]
+topics: [flai, cli, issues]
+paths: [design/issues]
+date: 2026-11-29
+status: active
+absorbed_by: ""
+asked_again: []
+cited: []
+---
+
+# D-0695 A story made from an issue still uncommitted in the main checkout closes it with flai issue close in the main checkout, without --commit, since its worktree has no copy of the issue file; the acceptance commits it
+
+S-0858 was made from I-0426, whose file the main checkout held untracked, not yet on main. The story's worktree, branched from main, has no copy of it, so `flai issue close I-0426 --reason ... --commit` in the worktree answered `I-0426 not found`, though the story's criteria asked for the close.
+
+S-0858's narrative records the decision:
+
+```text
+Closed it in the main checkout without --commit: the acceptance commits main's uncommitted design files (ADR-0248). The issue path stays out of the branch's change; recorded as I-0427.
+```
+
+So a story whose issue is untracked in the main checkout closes it there, without `--commit`, and keeps the issue's path out of its own branch. I-0427 records the friction and is open.
+
+Sources: S-0858 (`wip/archive/agents/S-0858.md` § Decisions), I-0427, I-0426; [ADR-0248](../adrs/0248-every-acceptance-commits-the-main-checkout-s-uncommitted-files-under-wip-design.md).

@@ -3,10 +3,10 @@ id: S-0861
 type: story
 nature: remediation
 title: flai verify panics with a nil pointer dereference when its close-out is interrupted under --record-issues
-status: in-progress
+status: done
 owner: alex
 created: 2026-11-29T08:09:17Z
-updated: 2026-11-29T08:38:33Z
+updated: 2026-11-29T08:58:06Z
 transitions:
   - to: ready
     at: 2026-11-29T08:28:54Z
@@ -14,6 +14,12 @@ transitions:
   - to: in-progress
     at: 2026-11-29T08:29:03Z
     by: agent-S-0861
+  - to: review
+    at: 2026-11-29T08:56:54Z
+    by: agent-S-0861
+  - to: done
+    at: 2026-11-29T08:58:06Z
+    by: orchestrator
 tags: [flai, verify]
 topics: [verify, close-out]
 touches: [flai/cmd/verify.go, flai/cmd/verify_test.go, design/issues/I-0430-flai-verify-panics-with-a-nil-pointer-dereference-when-its-close-out-is.md, design/issues/summary.md]
@@ -24,19 +30,19 @@ agent:
     effort: high
 usage:
   source: log
-  seconds: 571
-  estimated: true
-  priced_by: estimate
+  seconds: 1682
+  priced_by: harness
   turns:
     - day: 2026-11-29
-      work: 23
+      ceremony: 1
+      work: 97
   models:
     - model: claude-opus-5-5
-      input: 52
-      output: 419
-      cache_read: 4084138
-      cache_write: 218922
-      cost: 1.6724
+      input: 204
+      output: 18734
+      cache_read: 22907317
+      cache_write: 246550
+      cost: 6.9294
   strategic:
     - kind: planner
       seconds: 131
@@ -118,3 +124,12 @@ Figures:
 
 - Forecast: `flai forecast` gave 12m, the median 144 s per unit of size over 25 done small remediation stories on claude-opus-5-5, times size 5. Raised to 20m: the reproducing test must cancel a verify run while a tier runs, and `runVerify` in `verify_test.go` executes with no context of its own, so the test needs a little harness. Delivery moved by the same 8m.
 - Cost of delay value: 45.00 USD a week, as `flai cod` works it out from the operator's input, 18m lost per 168h cycle at 150 USD an hour. It stands.
+
+### Accepted by the orchestrator
+
+- Verified: a20b942509edcfe4c866f38fe7bcc2b75fe1366e
+- At: 2026-11-29T08:58:06Z
+
+Verdict: pass
+- 1: flai/cmd/verify.go, flai/cmd/verify_test.go
+- 2: design/issues/I-0430-flai-verify-panics-with-a-nil-pointer-dereference-when-its-close-out-is.md, design/issues/summary.md

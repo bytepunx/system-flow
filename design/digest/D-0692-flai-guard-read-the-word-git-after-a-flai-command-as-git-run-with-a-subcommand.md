@@ -6,8 +6,8 @@ sources: [I-0426, S-0858, T-3663]
 topics: [guard, flai, cli, go, code]
 paths: [flai/internal/guard/guard_refusals.go, flai/internal/guard/curate_test.go, flai/internal/guard/guard_test.go]
 date: 2026-11-29
-status: active
-absorbed_by: ""
+status: absorbed
+absorbed_by: "design/system/flai-cli.md#commands"
 asked_again: []
 cited: []
 ---

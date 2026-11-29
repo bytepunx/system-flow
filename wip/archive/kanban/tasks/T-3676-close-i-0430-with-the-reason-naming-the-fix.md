@@ -24,16 +24,16 @@ touches: [design/issues/I-0430-flai-verify-panics-with-a-nil-pointer-dereference
 after: [T-3675]
 usage:
   source: log
-  seconds: 9
+  seconds: 10
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 6
-      output: 48
-      cache_read: 464842
-      cache_write: 2619
-      cost: 0.1817
+      input: 4
+      output: 378
+      cache_read: 462485
+      cache_write: 4978
+      cost: 0.1399
 ---
 # T-3676 Close I-0430 with the reason naming the fix
 

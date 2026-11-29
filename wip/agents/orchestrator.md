@@ -1,9 +1,9 @@
 ---
 kind: orchestrator
-accrued_cost: 2303.4958
-accrued_seconds: 1585932
-tasks_completed: 4288
-last_run: 2026-11-29T08:43:04Z
+accrued_cost: 2305.3985
+accrued_seconds: 1586303
+tasks_completed: 4304
+last_run: 2026-11-29T08:56:37Z
 ---
 
 # Orchestrator activity
@@ -30055,6 +30055,118 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: S-0858
 - Seconds: 63
 - Cost: 0.3233 USD, estimated
+
+### 2026-11-29T08:43:31Z
+
+- Summary: Published flai 1.115.1 (tag flai/v1.115.1, pushed) bundling S-0858, under threshold: count 1 at or over the threshold of 1 (value 100 of 1000).
+- Items: S-0858
+- Seconds: 27
+- Cost: 0.0306 USD, estimated
+
+### 2026-11-29T08:43:53Z
+
+- Summary: I accepted S-0858 and published it as flai 1.115.1.
+- Items: none
+- Seconds: 22
+- Cost: 0.1665 USD, estimated
+
+### 2026-11-29T08:45:20Z
+
+- Summary: S-0859 in review: last verify passed at the branch head 98809cb, but the accept dry run lists verify_behind_main (main brought design/issues/summary.md and design/system/flai-cli.md since) and undoes_main on design/issues/I-0425-…md (main's line "updated: 2026-11-29T07:35:39Z", replaced by the close's 08:25:13 stamp). Asked flai serve for rebase and resolve (ADR-0331); it is held until flai serve restarts on flai 1.115.1. keep_removals cannot apply: the narrative's ## Decisions does not name the I-0425 path. Left for the run the verified event starts, which reads the dry run again.
+- Items: S-0859
+- Seconds: 56
+- Cost: 0.2657 USD, estimated
+
+### 2026-11-29T08:45:37Z
+
+- Summary: Ready column empty (0/10): promote_candidates lists none under wsjf. flai plan --candidates lists S-0862 and S-0863 (no touches, forecast, cost of delay value, or tasks), so I started their planners under plan_backlog_stories, one after the other. flai promote --drafts: S-0241 is complete (12.5/h) but stays a draft, blocked, as TH-1165 says; S-0862 and S-0863 lack touches, forecast, and value, which their planners write, so no draft thread is opened.
+- Items: S-0862, S-0863, S-0241
+- Seconds: 17
+- Cost: 0.0000 USD
+
+### 2026-11-29T08:45:52Z
+
+- Summary: Release due after S-0858: release_evaluate under threshold is not met (count 0 of 1, value 0 of 1000 USD, nothing pending: the acceptance's release already covered S-0858). Not publishing.
+- Items: S-0858
+- Seconds: 15
+- Cost: 0.0000 USD
+
+### 2026-11-29T08:46:17Z
+
+- Summary: I acted on all three reasons. S-0859 is not accepted yet, two planners are running, and no release was due.
+- Items: none
+- Seconds: 25
+- Cost: 0.1868 USD, estimated
+
+### 2026-11-29T08:52:54Z
+
+- Summary: Finalized draft S-0863 under finalize_drafts: flai promote --drafts lists it complete (wsjf 30/h, value 75/week, forecast 2h30m); its two criteria, touches, and four planner tasks fit I-0432's remedy
+- Items: S-0863
+- Seconds: 22
+- Cost: 0.1495 USD, estimated
+
+### 2026-11-29T08:53:15Z
+
+- Summary: Promoted S-0863 to ready under promote_to_ready (flai promote --candidates rank 1, wsjf 30/h; ready 1 of 10), then applied flai order --by wsjf --apply: S-0863 first
+- Items: S-0863
+- Seconds: 21
+- Cost: 0.0863 USD, estimated
+
+### 2026-11-29T08:53:36Z
+
+- Summary: Answered TH-1346, citing design/conventions/strategic-agents.md § As the orchestrator
+- Items: S-0863
+- Seconds: 21
+- Cost: 0.0890 USD, estimated
+
+### 2026-11-29T08:53:53Z
+
+- Summary: Approved and resolved planner-S-0863's plan thread TH-1346 under plan_backlog_stories: four tasks in three layers, touches, forecast 2h30m, and value 75/week fit S-0863
+- Items: S-0863
+- Seconds: 17
+- Cost: 0.0311 USD, estimated
+
+### 2026-11-29T08:54:13Z
+
+- Summary: I finalized S-0863, moved it to ready, and its agent (`agent-S-0863`) has started on it. Nothing needs you.
+- Items: none
+- Seconds: 20
+- Cost: 0.0701 USD, estimated
+
+### 2026-11-29T08:54:53Z
+
+- Summary: Answered TH-1347, citing design/conventions/strategic-agents.md § As the orchestrator
+- Items: S-0862
+- Seconds: 22
+- Cost: 0.1596 USD, estimated
+
+### 2026-11-29T08:55:20Z
+
+- Summary: Approved and resolved planner-S-0862's plan thread TH-1347 (five tasks, file touches, 2h forecast, 150 USD/week fit I-0431). Finalized draft S-0862, which flai promote --drafts listed complete at 75/h. Moved it to ready as promote candidate 1 (wsjf 75/h) and applied flai order --by wsjf. TH-1346 and the planned S-0863 needed nothing: the plan was approved and the story started in the last run.
+- Items: S-0862, S-0863
+- Seconds: 27
+- Cost: 0.1406 USD, estimated
+
+### 2026-11-29T08:55:44Z
+
+- Summary: I've finished this run's reasons. S-0862 is now first in the ready column. No agent can pull it yet, because in-progress is full (3 of 3).
+- Items: none
+- Seconds: 24
+- Cost: 0.2537 USD, estimated
+
+### 2026-11-29T08:56:18Z
+
+- Summary: No action needed on draft:S-0862, thread:TH-1347, or planned:S-0862. The previous run approved and resolved TH-1347, finalized S-0862 (wsjf 75/h), moved it to ready, and applied flai order --by wsjf. S-0862 is the only ready story and waits for in-progress room (3 of 3).
+- Items: S-0862
+- Seconds: 16
+- Cost: 0.1341 USD, estimated
+
+### 2026-11-29T08:56:37Z
+
+- Summary: The previous orchestrator run had already handled all three reasons, so this run changed nothing.
+- Items: none
+- Seconds: 19
+- Cost: 0.1391 USD, estimated
 
 ## Refusals
 

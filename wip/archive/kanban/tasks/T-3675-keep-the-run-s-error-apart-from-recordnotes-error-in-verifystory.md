@@ -26,14 +26,14 @@ usage:
   source: log
   seconds: 206
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
       input: 4
-      output: 68
-      cache_read: 458055
-      cache_write: 1751
-      cost: 0.1787
+      output: 372
+      cache_read: 454910
+      cache_write: 4896
+      cost: 0.1376
 ---
 # T-3675 Keep the run's error apart from recordNotes' error in verifyStory
 
