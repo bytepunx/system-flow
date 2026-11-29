@@ -2,12 +2,12 @@
 id: I-0386
 title: A story in review whose close-out fails after main moved waits for the operator to send it back, while its after chain holds the backlog and the board starves
 class: efficiency
-status: open
+status: closed
 count: 1
 cost: 30h
 first_reported: 2026-11-16T06:16:10Z
 last_reported: 2026-11-16T06:16:10Z
-updated: 2026-11-17T08:32:56Z
+updated: 2026-11-29T03:09:28Z
 usage:
   strategic:
     - kind: analyzer
@@ -49,3 +49,4 @@ aging[] 2026-11-16: S-0739 in review 108,804 s, S-0742 103,608 s, S-0747 100,939
 Found by the analysis in [2026-11-16-all.md](../analysis/2026-11-16-all.md).
 
 Story S-0845 remediates this issue, created from it at 2026-11-17T08:32:56Z.
+Closed 2026-11-29T03:09:28Z: S-0845 (ADR-0331): under accept_reviews the orchestrator asks flai serve for ADR-0313's rebase and resolve of a review story whose last flai verify did not pass at its head or does not cover main, through the MCP tool resolve and flai accept --resolve --by orchestrator, in place of a thread to the operator; the job sends the story back to its agent when its close-out stops. Tested in flai/cmd/accept_resolve_test.go, flai/internal/guard/orchestrate_test.go, and flai/internal/serve/resolvejob_test.go (TestTheOrchestratorsResolveSendsBackAReviewStoryWhoseCloseOutStopsAfterMainMoved). A story held by a line its branch undoes on main stays the operator's.
