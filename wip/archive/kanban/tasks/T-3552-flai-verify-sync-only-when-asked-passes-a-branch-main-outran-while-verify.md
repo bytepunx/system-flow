@@ -3,11 +3,11 @@ id: T-3552
 type: task
 nature: improvement
 title: flai verify --sync-only, when asked, passes a branch main outran while verify_behind_main would raise no blocker at the head it verified
-status: in-progress
+status: done
 parent: S-0824
 owner: alex
 created: 2026-11-17T08:33:31Z
-updated: 2026-11-29T01:58:14Z
+updated: 2026-11-29T02:23:17Z
 transitions:
   - to: ready
     at: 2026-11-29T01:58:14Z
@@ -15,10 +15,25 @@ transitions:
   - to: in-progress
     at: 2026-11-29T01:58:14Z
     by: agent-S-0824
+  - to: done
+    at: 2026-11-29T02:23:17Z
+    by: agent-S-0824
 stream: S-0824
 tags: [flai, verify]
-touches: [flai/internal/preview/accept.go, flai/internal/preview/accept_test.go, flai/internal/verify/story.go, flai/internal/verify/story_test.go, flai/cmd/verify.go, flai/cmd/verify_test.go, docs/users/flai-reference.md]
+touches: [flai/internal/preview/accept.go, flai/internal/verify/story.go, flai/cmd/verify.go, flai/cmd/verify_test.go, docs/users/flai-reference.md]
 after: [T-3551]
+usage:
+  source: log
+  seconds: 1503
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-5
+      input: 123
+      output: 588
+      cache_read: 6414221
+      cache_write: 527325
+      cost: 2.6867
 ---
 # T-3552 flai verify --sync-only, when asked, passes a branch main outran while verify_behind_main would raise no blocker at the head it verified
 

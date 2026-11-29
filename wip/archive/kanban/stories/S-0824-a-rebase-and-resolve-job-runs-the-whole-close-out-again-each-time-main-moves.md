@@ -3,10 +3,10 @@ id: S-0824
 type: story
 nature: improvement
 title: A rebase and resolve job runs the whole close-out again each time main moves under it, so one took three rounds and 33 minutes while other stories were accepted
-status: in-progress
+status: done
 owner: alex
 created: 2026-11-17T07:13:20Z
-updated: 2026-11-29T01:56:00Z
+updated: 2026-11-29T03:02:08Z
 transitions:
   - to: ready
     at: 2026-11-27T23:54:13Z
@@ -14,9 +14,15 @@ transitions:
   - to: in-progress
     at: 2026-11-29T01:56:00Z
     by: agent-S-0824
+  - to: review
+    at: 2026-11-29T03:00:46Z
+    by: agent-S-0824
+  - to: done
+    at: 2026-11-29T03:02:08Z
+    by: orchestrator
 tags: [flai, flaiover]
 topics: [verify, acceptance, serve, dashboard, template]
-touches: [design/adrs, design/adrs/README.md, flai/internal/preview/accept.go, flai/internal/preview/accept_test.go, flai/internal/verify/story.go, flai/internal/verify/story_test.go, flai/cmd/verify.go, flai/cmd/verify_test.go, flai/internal/closeout/closeout.go, flai/internal/closeout/closeout_test.go, flai/internal/closeout/script_test.go, flai/internal/serve/resolvejob.go, flai/internal/serve/resolvejob_test.go, flai/internal/serve/verifyjob.go, flai/internal/serve/verifyjob_container.go, flai/internal/serve/verifyjob_test.go, flai/internal/hostapi/resolve_status.go, flai/internal/hostapi/resolve_status_test.go, scripts/close-out.sh, template/root/scripts/close-out.sh, template/CHANGELOG.md, flaiover/src/lib/review.ts, flaiover/src/lib/review.test.ts, flaiover/src/lib/components/Review.svelte, flaiover/src/lib/components/Review.svelte.test.ts, design/system/flai-cli.md, design/system/flaiover-dashboard.md, docs/users/flai.md, docs/users/flai-reference.md, docs/users/flaiover.md, design/issues/I-0398-a-rebase-and-resolve-job-runs-the-whole-close-out-again-each-time-main-moves.md, design/issues/summary.md]
+touches: [design/adrs, design/adrs/README.md, flai/internal/preview/accept.go, flai/internal/verify/story.go, flai/cmd/verify.go, flai/cmd/verify_test.go, flai/internal/closeout/closeout.go, flai/internal/closeout/closeout_test.go, flai/internal/closeout/script_test.go, flai/internal/serve/resolvejob_test.go, flai/internal/serve/verifyjob.go, flai/internal/serve/verifyjob_container.go, flai/internal/serve/verifyjob_test.go, flai/internal/hostapi/resolve_status.go, flai/internal/hostapi/resolve_status_test.go, scripts/close-out.sh, template/root/scripts/close-out.sh, template/CHANGELOG.md, flaiover/src/lib/review.ts, flaiover/src/lib/review.test.ts, flaiover/src/lib/components/Review.svelte, flaiover/src/lib/components/Review.svelte.test.ts, design/system/flai-cli.md, design/system/flaiover-dashboard.md, docs/users/flai.md, docs/users/flai-reference.md, docs/users/flaiover.md, design/issues/I-0398-a-rebase-and-resolve-job-runs-the-whole-close-out-again-each-time-main-moves.md, design/issues/summary.md, docs/operators/settings.md, flai/internal/verify/behindmain.go, flai/internal/verify/behindmain_test.go]
 agent:
   harness: claude-code
   model: claude-opus-5-5
@@ -24,19 +30,20 @@ agent:
     effort: high
 usage:
   source: log
-  seconds: 126
+  seconds: 3246
   estimated: true
   priced_by: estimate
   turns:
     - day: 2026-11-29
-      work: 14
+      ceremony: 1
+      work: 33
   models:
     - model: claude-opus-5-5
-      input: 32
-      output: 243
-      cache_read: 2267073
-      cache_write: 264341
-      cost: 0.9785
+      input: 430
+      output: 2342
+      cache_read: 21553807
+      cache_write: 1531088
+      cost: 8.9352
   strategic:
     - kind: planner
       seconds: 102
@@ -85,8 +92,8 @@ This story remediates [I-0398](../../../design/issues/I-0398-a-rebase-and-resolv
 Decide, in an ADR refining ADR-0313 and ADR-0156, what a rebase and resolve job owes when main moves under it, and build it. Options to weigh: the job passes at the base its last round ran on and leaves the rest to the acceptance's own `verify_behind_main` gate (ADR-0291, ADR-0303), which sends back only the tiers the new paths overlap; the later rounds apply ADR-0303's overlap rule in place of every tier main's paths select; or flai serve holds acceptances and resolve jobs in one order, so that main does not move under a job it is about to accept. ADR-0312's acceptance suites (S-0808) bear on the same cost. The job's record and the review page say which round the job is on and why it started another.
 
 ## Acceptance criteria
-- [ ] The cause I-0398 describes no longer occurs, with a test that reproduces it where one fits
-- [ ] I-0398 is closed with `flai issue close I-0398 --reason` saying what fixed it
+- [x] The cause I-0398 describes no longer occurs, with a test that reproduces it where one fits
+- [x] I-0398 is closed with `flai issue close I-0398 --reason` saying what fixed it
 
 ## Tasks
 - T-3551 An ADR decides what a rebase and resolve job's close-out owes when main moves under it, and how its record names the round
@@ -126,3 +133,12 @@ Figures:
 
 - Forecast: `flai forecast` gives 1h2m, from 108 s per unit of size over 186 done large-band improvement stories, times a size of 34 (2 criteria, 32 touches). I raised the duration to 2h30m. Reason: S-0804, which built the resolve job across the same packages, the scripts, the review page, and an ADR, spent 2h17m in progress, and this story has six tasks in four layers. flai's replan keeps that duration and sets the delivery from the pull order.
 - Cost of delay: `flai cod` gives 150 USD a week, from 1h lost per 168h cycle at 150 USD an hour. The value stands: the 1h per cycle is the operator's input from the Impact section, and the value follows from it unchanged.
+
+### Accepted by the orchestrator
+
+- Verified: a2aaded44b495ace6a0521269a4547d13c9e112d
+- At: 2026-11-29T03:02:08Z
+
+Verdict: pass
+- 1: scripts/close-out.sh, template/root/scripts/close-out.sh, flai/internal/serve/verifyjob_container.go, flai/internal/serve/verifyjob.go, flai/internal/verify/story.go, flai/internal/verify/behindmain.go, flai/internal/verify/behindmain_test.go, flai/internal/preview/accept.go, flai/cmd/verify.go, flai/cmd/verify_test.go, flai/internal/closeout/closeout.go, flai/internal/closeout/closeout_test.go, flai/internal/closeout/script_test.go, flai/internal/serve/verifyjob_test.go, flai/internal/serve/resolvejob_test.go, flai/internal/hostapi/resolve_status.go, flai/internal/hostapi/resolve_status_test.go, flaiover/src/lib/review.ts, flaiover/src/lib/review.test.ts, flaiover/src/lib/components/Review.svelte, flaiover/src/lib/components/Review.svelte.test.ts, design/adrs/0330-a-rebase-and-resolve-job-s-close-out-passes-its-last-check-over-a-main-that.md
+- 2: design/issues/I-0398-a-rebase-and-resolve-job-runs-the-whole-close-out-again-each-time-main-moves.md, design/issues/summary.md

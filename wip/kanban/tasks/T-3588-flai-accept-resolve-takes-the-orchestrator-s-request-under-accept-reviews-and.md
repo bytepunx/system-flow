@@ -3,16 +3,37 @@ id: T-3588
 type: task
 nature: improvement
 title: flai accept --resolve takes the orchestrator's request under accept_reviews, and an MCP tool resolve asks for it on the host
-status: backlog
+status: done
 parent: S-0845
 owner: alex
 created: 2026-11-17T12:34:05Z
-updated: 2026-11-17T12:34:05Z
-transitions: []
+updated: 2026-11-29T02:31:37Z
+transitions:
+  - to: ready
+    at: 2026-11-29T02:14:09Z
+    by: agent-S-0845
+  - to: in-progress
+    at: 2026-11-29T02:14:09Z
+    by: agent-S-0845
+  - to: done
+    at: 2026-11-29T02:31:37Z
+    by: agent-S-0845
 stream: S-0845
 tags: [flai, orchestrator]
-touches: [flai/cmd/accept_resolve.go, flai/cmd/accept_resolve_test.go, flai/internal/mcpserver/resolve.go, flai/internal/mcpserver/resolve_test.go, flai/internal/mcpserver/folder.go, flai/internal/mcpserver/folder_test.go]
+touches: [flai/cmd/accept_resolve.go, flai/cmd/accept_resolve_test.go, flai/internal/mcpserver/resolve.go, flai/internal/mcpserver/resolve_test.go, flai/internal/mcpserver/folder.go, flai/internal/mcpserver/folder_test.go, flai/internal/hostapi/writes_outcome.go, flai/internal/hostapi/writes_outcome_test.go, flai/cmd/accept.go, flai/internal/mcpserver/server_test.go, docs/users/flai-reference.md]
 after: [T-3587]
+usage:
+  source: log
+  seconds: 1048
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-5
+      input: 126
+      output: 874
+      cache_read: 8632112
+      cache_write: 181266
+      cost: 3.4129
 ---
 # T-3588 flai accept --resolve takes the orchestrator's request under accept_reviews, and an MCP tool resolve asks for it on the host
 

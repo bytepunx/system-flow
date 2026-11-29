@@ -3,15 +3,36 @@ id: T-3587
 type: task
 nature: improvement
 title: Propose in an ADR who asks for rebase and resolve when a review story's close-out stops after main moved, and write it into the design
-status: backlog
+status: done
 parent: S-0845
 owner: alex
 created: 2026-11-17T12:33:56Z
-updated: 2026-11-17T12:33:56Z
-transitions: []
+updated: 2026-11-29T02:13:46Z
+transitions:
+  - to: ready
+    at: 2026-11-29T02:11:04Z
+    by: agent-S-0845
+  - to: in-progress
+    at: 2026-11-29T02:11:04Z
+    by: agent-S-0845
+  - to: done
+    at: 2026-11-29T02:13:46Z
+    by: agent-S-0845
 stream: S-0845
 tags: [flai, orchestrator]
 touches: [design/adrs/README.md, design/system/strategic-agents.md, design/system/workflow.md]
+usage:
+  source: log
+  seconds: 162
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-5
+      input: 36
+      output: 207
+      cache_read: 2499462
+      cache_write: 93062
+      cost: 1.0039
 ---
 # T-3587 Propose in an ADR who asks for rebase and resolve when a review story's close-out stops after main moved, and write it into the design
 

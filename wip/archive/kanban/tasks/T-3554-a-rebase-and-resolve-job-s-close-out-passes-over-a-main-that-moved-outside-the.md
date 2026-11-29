@@ -3,16 +3,37 @@ id: T-3554
 type: task
 nature: improvement
 title: A rebase and resolve job's close-out passes over a main that moved outside the story's change set, in both scripts and the container close-out
-status: backlog
+status: done
 parent: S-0824
 owner: alex
 created: 2026-11-17T08:33:52Z
-updated: 2026-11-17T08:33:52Z
-transitions: []
+updated: 2026-11-29T02:46:33Z
+transitions:
+  - to: ready
+    at: 2026-11-29T02:30:42Z
+    by: agent-S-0824
+  - to: in-progress
+    at: 2026-11-29T02:30:43Z
+    by: agent-S-0824
+  - to: done
+    at: 2026-11-29T02:46:33Z
+    by: agent-S-0824
 stream: S-0824
 tags: [flai, serve, template]
-touches: [scripts/close-out.sh, template/root/scripts/close-out.sh, template/CHANGELOG.md, flai/internal/closeout/script_test.go, flai/internal/serve/verifyjob.go, flai/internal/serve/verifyjob_container.go, flai/internal/serve/verifyjob_test.go, flai/internal/serve/resolvejob.go, flai/internal/serve/resolvejob_test.go]
+touches: [scripts/close-out.sh, template/root/scripts/close-out.sh, template/CHANGELOG.md, flai/internal/closeout/script_test.go, flai/internal/serve/verifyjob.go, flai/internal/serve/verifyjob_container.go, flai/internal/serve/verifyjob_test.go, flai/internal/serve/resolvejob_test.go]
 after: [T-3552, T-3553]
+usage:
+  source: log
+  seconds: 950
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-5
+      input: 83
+      output: 445
+      cache_read: 3732363
+      cache_write: 249078
+      cost: 1.5411
 ---
 # T-3554 A rebase and resolve job's close-out passes over a main that moved outside the story's change set, in both scripts and the container close-out
 

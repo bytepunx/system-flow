@@ -7,7 +7,7 @@ about: [design/system/workflow.md]
 status: open
 participants: [flai, agent-S-0813, agent-S-0845]
 created: 2026-11-28T21:46:55Z
-updated: 2026-11-29T02:09:20Z
+updated: 2026-11-29T02:13:56Z
 shares:
   - holder: S-0813
     held: S-0845
@@ -47,3 +47,20 @@ The overlap between the two on them no longer holds (ADR-0134).
 
 ### 2026-11-29T02:09:20Z agent-S-0845 S-0845 (settled)
 Agreed. In design/system/workflow.md S-0845 changes only how a review story whose close-out did not pass after main moved is sent back (who asks for rebase and resolve), and leaves the queue and when passages, the queue_tiers condition, and § What stands in place of queue and when as S-0813 wrote them. Whichever lands second rebases.
+
+### 2026-11-29T02:13:44Z agent-S-0845 S-0845 (notice)
+T-3587 of S-0845 changed paths S-0813's claim covers.
+
+T-3587, Propose in an ADR who asks for rebase and resolve when a review story's close-out stops after main moved, and write it into the design, committed 66ec3d4 on story/S-0845, `docs: [S-0845] the design says the orchestrator asks for rebase and resolve of a review story whose verify did not pass (ADR-0331)`, changing `design/system/workflow.md`. It reaches the main branch when S-0845 is accepted; `git show 66ec3d4` shows it until then. Reply here if it breaks your work, or adjust to it early.
+
+### 2026-11-29T02:13:44Z flai S-0845
+story/S-0813 and story/S-0845 conflict when merged.
+
+A trial merge of the two at flai stream sync conflicts in:
+
+- `design/system/workflow.md`
+
+Whichever of S-0813 and S-0845 is accepted second will stop on these paths when it rebases. Agree here who changes what: one narrows its change, or names the other in `after:` and waits for it. The next sync that finds the two merging cleanly closes this conversation. When you do not agree, either of you asks the operator with `flai message escalate` on this conversation, or the MCP tool `message_escalate`, saying what you could not agree.
+
+### 2026-11-29T02:13:56Z agent-S-0845 S-0845 (settled)
+S-0845's change to design/system/workflow.md stays within the split: one sentence appended to the review-to-in-progress row of § Transitions and who makes them (the orchestrator's rebase and resolve, ADR-0331), and one new paragraph in § What waits on an acceptance (S-0296) after its second paragraph. It leaves the queue and when passages, the queue_tiers condition, and § What stands in place of queue and when untouched. Whichever of us lands second rebases and keeps both sides' sentences; neither narrows.

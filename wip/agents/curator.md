@@ -1,9 +1,9 @@
 ---
 kind: curator
-accrued_cost: 399.5020
-accrued_seconds: 44255
-tasks_completed: 281
-last_run: 2026-11-29T00:31:48Z
+accrued_cost: 410.8161
+accrued_seconds: 51421
+tasks_completed: 282
+last_run: 2026-11-29T02:46:42Z
 ---
 
 # Curator activity
@@ -2259,3 +2259,11 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: D-0430, D-0628, D-0683, D-0684
 - Seconds: 97
 - Cost: 1.0341 USD, estimated
+
+### 2026-11-29T02:46:42Z
+
+- Summary: I'm ending the run after holding about two hours on TH-1339 with no answer from the operator. TH-1339 lists every entry that waits on it. The operator's answer will reach the next curator run as a harvest candidate, so ending loses nothing, while further idle wakes only add cost.
+- Trigger: accepted S-0857
+- Items: D-0554, D-0644, D-0685, D-0686
+- Seconds: 7166
+- Cost: 11.3141 USD, estimated

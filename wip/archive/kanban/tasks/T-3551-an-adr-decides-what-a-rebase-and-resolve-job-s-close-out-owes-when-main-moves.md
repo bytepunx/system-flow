@@ -23,7 +23,7 @@ tags: [flai, adr]
 touches: [design/adrs/README.md]
 usage:
   source: log
-  seconds: 32
+  seconds: 33
   estimated: true
   priced_by: estimate
   models:
@@ -32,7 +32,7 @@ usage:
       output: 32
       cache_read: 547473
       cache_write: 8360
-      cost: 0.2148
+      cost: 0.2151
 ---
 # T-3551 An ADR decides what a rebase and resolve job's close-out owes when main moves under it, and how its record names the round
 

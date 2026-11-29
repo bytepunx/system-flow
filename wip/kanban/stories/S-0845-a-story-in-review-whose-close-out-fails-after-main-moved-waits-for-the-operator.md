@@ -6,7 +6,7 @@ title: A story in review whose close-out fails after main moved waits for the op
 status: in-progress
 owner: alex
 created: 2026-11-17T08:32:56Z
-updated: 2026-11-29T02:09:09Z
+updated: 2026-11-29T02:59:44Z
 transitions:
   - to: ready
     at: 2026-11-18T09:20:05Z
@@ -16,16 +16,28 @@ transitions:
     by: agent-S-0845
 tags: [flai, orchestrator]
 topics: [acceptance, verify, orchestration]
-touches: [design/adrs, design/adrs/README.md, design/system/strategic-agents.md, design/system/workflow.md, flai/cmd/accept_resolve.go, flai/cmd/accept_resolve_test.go, flai/internal/mcpserver/resolve.go, flai/internal/mcpserver/resolve_test.go, flai/internal/mcpserver/folder.go, flai/internal/mcpserver/folder_test.go, flai/internal/guard/guard.go, flai/internal/guard/guard_rules.go, flai/internal/guard/orchestrate_test.go, design/workflows/roles/orchestrator.md, template/root/design/workflows/roles/orchestrator.md, flai/internal/serve/resolvejob_test.go, design/conventions/strategic-agents.md, template/root/design/conventions/strategic-agents.md, docs/users/flai.md, docs/users/flai-reference.md, template/CHANGELOG.md, design/issues/I-0386-a-story-in-review-whose-close-out-fails-after-main-moved-waits-for-the-operator.md, design/issues/summary.md]
+touches: [design/adrs, design/adrs/README.md, design/system/strategic-agents.md, design/system/workflow.md, flai/cmd/accept_resolve.go, flai/cmd/accept_resolve_test.go, flai/internal/mcpserver/resolve.go, flai/internal/mcpserver/resolve_test.go, flai/internal/mcpserver/folder.go, flai/internal/mcpserver/folder_test.go, flai/internal/guard/guard.go, flai/internal/guard/guard_rules.go, flai/internal/guard/orchestrate_test.go, design/workflows/roles/orchestrator.md, template/root/design/workflows/roles/orchestrator.md, flai/internal/serve/resolvejob_test.go, design/conventions/strategic-agents.md, template/root/design/conventions/strategic-agents.md, docs/users/flai.md, docs/users/flai-reference.md, template/CHANGELOG.md, design/issues/I-0386-a-story-in-review-whose-close-out-fails-after-main-moved-waits-for-the-operator.md, design/issues/summary.md, flai/cmd/accept.go, flai/internal/hostapi/writes_outcome.go, flai/internal/hostapi/writes_outcome_test.go, flai/internal/mcpserver/server_test.go, flai/internal/guard/call.go, flai/internal/guard/guard_refusals.go, flai/internal/roles/baseline/orchestrator.md, flai/internal/roles/conditions.go, flai/internal/roles/conditions_test.go]
 agent:
   harness: claude-code
   model: claude-opus-5-5
   config:
     effort: high
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 3043
+  estimated: true
+  priced_by: estimate
+  turns:
+    - day: 2026-11-29
+      ceremony: 3
+      work: 46
+  models:
+    - model: claude-opus-5-5
+      input: 316
+      output: 2100
+      cache_read: 21594507
+      cache_write: 1049605
+      cost: 8.7686
   strategic:
     - kind: planner
       seconds: 65

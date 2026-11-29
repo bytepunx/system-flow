@@ -2,7 +2,7 @@
 id: D-0554
 title: A story's agent works a task itself, not through a task sub-agent, when the task is a few lines in a file it has already read, since a hand-off would cost more reading than the edit
 kind: decision
-sources: [S-0649, S-0650, S-0653, S-0651, S-0652, S-0671, S-0703, S-0779, S-0730, S-0795, S-0819, S-0827, S-0835, S-0848]
+sources: [S-0649, S-0650, S-0653, S-0651, S-0652, S-0671, S-0703, S-0779, S-0730, S-0795, S-0819, S-0827, S-0835, S-0848, S-0854]
 topics: [delegation, code, testing]
 paths: [design/conventions/delegation.md]
 date: 2026-11-10
@@ -72,4 +72,10 @@ S-0848, a remediation of I-0407 in three tasks, worked its two code tasks itself
 Worked T-3615 and T-3616 myself rather than through task sub-agents: once the cause was found each was a few lines, quicker than a briefing.
 ```
 
-Sources: S-0649, S-0650, S-0653, S-0651, S-0652, S-0671, S-0703, S-0779, S-0730, S-0795, S-0819, S-0827, S-0835, S-0848 (`wip/archive/agents/<story>.md`, Decisions).
+S-0854, which made a passed close-out of a story in review start the orchestrator, worked one of its five tasks itself, from its Decisions (`wip/archive/agents/S-0854.md`):
+
+```text
+T-3642 was small and in code already read, so the story's agent made it directly rather than through a sub-agent.
+```
+
+Sources: S-0649, S-0650, S-0653, S-0651, S-0652, S-0671, S-0703, S-0779, S-0730, S-0795, S-0819, S-0827, S-0835, S-0848, S-0854 (`wip/archive/agents/<story>.md`, Decisions).

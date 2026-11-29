@@ -3,16 +3,37 @@ id: T-3589
 type: task
 nature: improvement
 title: flai guard and the orchestrator's role file let it ask for rebase and resolve under accept_reviews when a close-out did not pass after main moved
-status: backlog
+status: done
 parent: S-0845
 owner: alex
 created: 2026-11-17T12:34:14Z
-updated: 2026-11-17T12:34:14Z
-transitions: []
+updated: 2026-11-29T02:59:44Z
+transitions:
+  - to: ready
+    at: 2026-11-29T02:36:49Z
+    by: agent-S-0845
+  - to: in-progress
+    at: 2026-11-29T02:36:50Z
+    by: agent-S-0845
+  - to: done
+    at: 2026-11-29T02:59:44Z
+    by: agent-S-0845
 stream: S-0845
 tags: [flai, orchestrator]
-touches: [flai/internal/guard/guard.go, flai/internal/guard/guard_rules.go, flai/internal/guard/orchestrate_test.go, design/workflows/roles/orchestrator.md, template/root/design/workflows/roles/orchestrator.md]
+touches: [flai/internal/guard/guard.go, flai/internal/guard/guard_rules.go, flai/internal/guard/orchestrate_test.go, design/workflows/roles/orchestrator.md, template/root/design/workflows/roles/orchestrator.md, flai/internal/roles/baseline/orchestrator.md, flai/internal/guard/call.go, flai/internal/guard/guard_refusals.go, flai/internal/roles/conditions.go, flai/internal/roles/conditions_test.go]
 after: [T-3588]
+usage:
+  source: log
+  seconds: 1372
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-5
+      input: 69
+      output: 387
+      cache_read: 3500548
+      cache_write: 412014
+      cost: 1.5151
 ---
 # T-3589 flai guard and the orchestrator's role file let it ask for rebase and resolve under accept_reviews when a close-out did not pass after main moved
 

@@ -29,11 +29,11 @@ usage:
   priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 21
-      output: 6673
-      cache_read: 2154431
-      cache_write: 98892
-      cost: 1.2729
+      input: 20
+      output: 6078
+      cache_read: 2162831
+      cache_write: 88557
+      cost: 1.1892
 ---
 # T-3452 The workflow package derives, from a manifest's queue and when, the verify and verify_at.batch lines that stand in their place
 

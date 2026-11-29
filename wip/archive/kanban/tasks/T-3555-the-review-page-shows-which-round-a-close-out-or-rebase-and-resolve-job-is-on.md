@@ -3,16 +3,37 @@ id: T-3555
 type: task
 nature: improvement
 title: The review page shows which round a close-out or Rebase and resolve job is on and why it started each round after the first
-status: backlog
+status: done
 parent: S-0824
 owner: alex
 created: 2026-11-17T08:34:01Z
-updated: 2026-11-17T08:34:01Z
-transitions: []
+updated: 2026-11-29T02:46:40Z
+transitions:
+  - to: ready
+    at: 2026-11-29T02:30:43Z
+    by: agent-S-0824
+  - to: in-progress
+    at: 2026-11-29T02:30:43Z
+    by: agent-S-0824
+  - to: done
+    at: 2026-11-29T02:46:40Z
+    by: agent-S-0824
 stream: S-0824
 tags: [flaiover, dashboard]
 touches: [flaiover/src/lib/review.ts, flaiover/src/lib/review.test.ts, flaiover/src/lib/components/Review.svelte, flaiover/src/lib/components/Review.svelte.test.ts]
 after: [T-3553]
+usage:
+  source: log
+  seconds: 957
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-5
+      input: 57
+      output: 341
+      cache_read: 1941001
+      cache_write: 72459
+      cost: 0.7794
 ---
 # T-3555 The review page shows which round a close-out or Rebase and resolve job is on and why it started each round after the first
 

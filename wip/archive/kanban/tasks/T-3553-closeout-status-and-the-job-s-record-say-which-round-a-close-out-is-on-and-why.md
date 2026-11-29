@@ -3,11 +3,11 @@ id: T-3553
 type: task
 nature: improvement
 title: closeout.Status and the job's record say which round a close-out is on and why it started another, and resolve.status answers them
-status: in-progress
+status: done
 parent: S-0824
 owner: alex
 created: 2026-11-17T08:33:41Z
-updated: 2026-11-29T01:58:14Z
+updated: 2026-11-29T02:22:59Z
 transitions:
   - to: ready
     at: 2026-11-29T01:58:14Z
@@ -15,10 +15,25 @@ transitions:
   - to: in-progress
     at: 2026-11-29T01:58:14Z
     by: agent-S-0824
+  - to: done
+    at: 2026-11-29T02:22:59Z
+    by: agent-S-0824
 stream: S-0824
 tags: [flai, serve]
-touches: [flai/internal/closeout/closeout.go, flai/internal/closeout/closeout_test.go, flai/internal/hostapi/resolve_status.go, flai/internal/hostapi/resolve_status_test.go]
+touches: [flai/internal/closeout/closeout.go, flai/internal/closeout/closeout_test.go, flai/internal/hostapi/resolve_status.go, flai/internal/hostapi/resolve_status_test.go, docs/operators/settings.md, flai/internal/verify/behindmain.go, flai/internal/verify/behindmain_test.go]
 after: [T-3551]
+usage:
+  source: log
+  seconds: 1485
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-5
+      input: 61
+      output: 325
+      cache_read: 2951153
+      cache_write: 295691
+      cost: 1.2567
 ---
 # T-3553 closeout.Status and the job's record say which round a close-out is on and why it started another, and resolve.status answers them
 
