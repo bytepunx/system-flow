@@ -1031,6 +1031,61 @@ func TestSyncLeavesAStopWhoseMergeFailsToTheAgent(t *testing.T) {
 	}
 }
 
+// I-0407: a merge or a writing that panics at a stop leaves the stop to the
+// agent with its paths, as one that fails does, and the sync answers it
+// instead of crashing.
+func TestSyncLeavesAStopWhoseResolverPanicsToTheAgent(t *testing.T) {
+	for _, tc := range []struct {
+		name  string
+		files func(wt string) Files
+	}{
+		{"a merge", func(string) Files {
+			return Files{Merged: MergedFiles{Match: func(p string) bool { return p == "docs/m.md" }, Merge: func(string) error { panic("index out of range") }}}
+		}},
+		{"a generated file's writing", func(wt string) Files {
+			gen := GeneratedFile{Path: "docs/gen.md", Regenerate: func() error { panic("index out of range") }, From: func(p string) bool { return p == "docs/m.md" }}
+			return Files{Generated: []GeneratedFile{gen}, Merged: mergedFiles(t, wt)}
+		}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			repo := syncProject(t)
+			commitFiles(t, repo.MainRoot, "docs: base", "docs/m.md")
+			story, wt := openStory(t, repo, "S-0001", "docs")
+			commitFiles(t, wt, "feat: [S-0001] ours", "docs/m.md")
+			commitFiles(t, repo.MainRoot, "docs: main's", "docs/m.md")
+			o := syncOptions(repo, story)
+			o.Files = tc.files(wt)
+
+			res, err := Sync(o)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if res.Synced || res.Stopped != StopConflicts || strings.Join(res.Conflicts, ",") != "docs/m.md" {
+				t.Fatalf("result: %+v", res)
+			}
+			if !RebaseInProgress(execx.System{}, wt) {
+				t.Error("the rebase is not left waiting")
+			}
+		})
+	}
+}
+
+// I-0407: a resolver's panic is an error naming what panicked and the path,
+// and a resolver's own error passes through as it is.
+func TestUnpanickedTurnsAPanicIntoAnErrorNamingThePath(t *testing.T) {
+	err := unpanicked("merge", "docs/m.md", func() error { panic("index out of range") })
+	if err == nil || !strings.Contains(err.Error(), "merge docs/m.md panicked") || !strings.Contains(err.Error(), "index out of range") {
+		t.Errorf("panic: %v", err)
+	}
+	failed := errors.New("not merged")
+	if err := unpanicked("merge", "docs/m.md", func() error { return failed }); !errors.Is(err, failed) {
+		t.Errorf("error: %v", err)
+	}
+	if err := unpanicked("merge", "docs/m.md", func() error { return nil }); err != nil {
+		t.Errorf("no error: %v", err)
+	}
+}
+
 // ADR-0175: the stops a sync resolves are continued in any worktree, as the
 // merge queue's batch worktree continues a story's rebase stopped there: a
 // stop on files it merges and generated files alone is merged, written

@@ -9,6 +9,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"runtime/debug"
 	"slices"
 	"sort"
 	"strings"
@@ -1104,7 +1105,8 @@ type Settled struct {
 // that stop, so that they are written from the merged files, stages them
 // all, and continues (ADR-0098). It runs no fold. A stop it does not
 // resolve, or whose merge, writing, or staging fails, as a section or
-// declaration merge that does not settle a file does, is left waiting,
+// declaration merge that does not settle a file does, or one that panics
+// (I-0407), is left waiting,
 // logged to log at warn with the error, and with what git said when a
 // continue stopped it with no path in conflict. An error is a continue git failed without
 // stopping; what it settled before it is reported with it.
@@ -1129,7 +1131,7 @@ func ContinueOverResolved(r execx.Runner, dir string, files Files, log *slog.Log
 			return wait()
 		}
 		for _, p := range merge {
-			if err := files.merge(p); err != nil {
+			if err := unpanicked("merge", p, func() error { return files.merge(p) }); err != nil {
 				log.Warn("file not merged; the rebase is left for the agent", "component", "git", "story", story, "path", p, "err", err)
 				return wait()
 			}
@@ -1137,7 +1139,7 @@ func ContinueOverResolved(r execx.Runner, dir string, files Files, log *slog.Log
 			log.Info("file merged to continue the rebase", "component", "git", "story", story, "path", p)
 		}
 		for _, f := range regen {
-			if err := f.Regenerate(); err != nil {
+			if err := unpanicked("write again", f.Path, f.Regenerate); err != nil {
 				log.Warn("generated file not regenerated; the rebase is left for the agent", "component", "git", "story", story, "path", f.Path, "err", err)
 				return wait()
 			}
@@ -1160,6 +1162,19 @@ func ContinueOverResolved(r execx.Runner, dir string, files Files, log *slog.Log
 		}
 	}
 	return s, nil
+}
+
+// unpanicked runs resolve, which does what of path at a stop, and turns a
+// panic in it into an error naming the panic and where it was raised, so that
+// a resolver's defect leaves the stop to the agent with its paths instead of
+// crashing the sync before it reports them (I-0407).
+func unpanicked(what, path string, resolve func() error) (err error) {
+	defer func() {
+		if p := recover(); p != nil {
+			err = fmt.Errorf("%s %s panicked, a defect of flai: %v\n%s; resolve %s by hand", what, path, p, debug.Stack(), path)
+		}
+	}()
+	return resolve()
 }
 
 // resolvable returns, when every one of conflicts is a generated file, one
