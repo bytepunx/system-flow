@@ -3,11 +3,11 @@ id: T-3677
 type: task
 nature: improvement
 title: Record in an ADR and the design that flai's built-in shared set, the issues folder and the ADR index, clears every overlap whatever claims.shared says
-status: in-progress
+status: done
 parent: S-0863
 owner: alex
 created: 2026-11-29T08:52:13Z
-updated: 2026-11-29T08:54:43Z
+updated: 2026-11-29T08:58:29Z
 transitions:
   - to: ready
     at: 2026-11-29T08:54:43Z
@@ -15,9 +15,12 @@ transitions:
   - to: in-progress
     at: 2026-11-29T08:54:43Z
     by: agent-S-0863
+  - to: done
+    at: 2026-11-29T08:58:29Z
+    by: agent-S-0863
 stream: S-0863
 tags: [docs, design]
-touches: [design/adrs/README.md, design/system/workflow.md, design/system/project-manifest.md, docs/operators/settings.md, docs/users/flai.md]
+touches: [design/adrs/README.md, design/system/workflow.md, design/system/project-manifest.md, docs/operators/settings.md, docs/users/flai.md, design/adrs/0334-flai-adds-a-built-in-shared-set-the-design-folder-s-issues-folder-and-the-adr.md]
 ---
 # T-3677 Record in an ADR and the design that flai's built-in shared set, the issues folder and the ADR index, clears every overlap whatever claims.shared says
 
