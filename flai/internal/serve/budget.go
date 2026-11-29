@@ -37,6 +37,8 @@ import (
 // failed login is held the same way, as the limit authentication_failed
 // (usage.LoginFailed, ADR-0332), which names no reset time, so that its hold
 // is the backoff and its probe tells whether the login has been renewed.
+// While such a state is set, each project's launcher keeps a thread to the
+// operator open on its system-flow.yaml (noteLoginThreads, ADR-0332 §4).
 //
 // Before S-0720 a state was kept under the harness alone, such as
 // claude-code. budget.json in that shape is still read: such a state holds
@@ -111,6 +113,10 @@ type Budget struct {
 	// Probe is the run started as the probe once Until passed; nil while
 	// none is.
 	Probe *BudgetProbe `json:"probe,omitempty"`
+	// SetBy is the run whose end set the state, its project, work, session,
+	// and start; nil on a state set before S-0855. The thread on a failed
+	// login names it (ADR-0332 §4).
+	SetBy *BudgetProbe `json:"set_by,omitempty"`
 }
 
 // BudgetProbe is a run as the budget state knows it: the project it runs in,
@@ -495,7 +501,8 @@ func (d Dir) budgetEnded(key string, run BudgetProbe, lim *usage.Limit, now time
 		}
 		ch = budgetChange{Kind: budgetCleared, State: b, Run: run, Why: why}
 	case !ok:
-		b = Budget{Provider: key, Limit: lim.Error, Status: lim.Status, Since: now, Until: now.Add(budgetBackoffFirst), Backoff: budgetBackoffFirst.String()}
+		by := BudgetProbe{Root: run.Root, Work: run.Work, Session: run.Session, Started: run.Started}
+		b = Budget{Provider: key, Limit: lim.Error, Status: lim.Status, Since: now, Until: now.Add(budgetBackoffFirst), Backoff: budgetBackoffFirst.String(), SetBy: &by}
 		if lim.Resets.After(now) {
 			b.Until, b.Reset = lim.Resets.UTC(), lim.Resets.UTC()
 		}
@@ -630,6 +637,7 @@ func (l *launcher) budgetChanged(ch budgetChange) {
 	}
 	l.log("budget state "+ch.Kind, "provider", ch.State.Provider, "limit", ch.State.Limit, "status", ch.State.Status,
 		"until", ch.State.Until.UTC().Format(time.RFC3339), "backoff", ch.State.Backoff, "run", ch.Run.Work, "started", ch.Run.Started)
+	l.dir.noteLoginClear(ch)
 	l.budgetNotice(ch)
 }
 

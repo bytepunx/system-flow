@@ -243,7 +243,9 @@ func (l *launcher) curate(ctx context.Context, cfg AgentConfig, agent *manifest.
 // usage limit when its log ends on it, with why naming the limit and its
 // reset time, and the reset time recorded, whether its exit was seen or not
 // (ADR-0214), raised to the operator on a thread when it was a retry or the
-// harness named no reset time; failed on a failed exit, with why; worked
+// harness named no reset time, unless it ended on the harness's failed login,
+// which the thread on a failed login raises (ADR-0332 §4); failed on a failed
+// exit, with why; worked
 // otherwise, whether it wrote an entry or found nothing to take in, an exit
 // nobody saw included.
 // It logs the run's activity in the curator's activity document, with what
@@ -269,7 +271,9 @@ func (l *launcher) curateEnded(run *AgentRun, exit *int) {
 	switch {
 	case lim != nil:
 		ended.Outcome, ended.Why = OutcomeFailed, limitWhy(lim)
-		if run.Retry || ended.ResetsAt == "" {
+		// a failed login names no reset time, but the thread on it covers
+		// the curator's run with every other (ADR-0332 §4)
+		if !lim.Login() && (run.Retry || ended.ResetsAt == "") {
 			ended.LimitThread = l.raiseCurateLimit(&ended, said)
 		}
 	case exit != nil && *exit != 0:

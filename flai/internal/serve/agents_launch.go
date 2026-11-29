@@ -675,6 +675,9 @@ func (l *launcher) look(ctx context.Context, _ bool) {
 	// then whether nothing can start or be promoted while a lane is free
 	// (ADR-0285)
 	l.noteStarved(repo, stories, holds, free)
+	// and keeps the operator's thread on a failed login open while the
+	// host's budget state holds one, resolving it once it clears (ADR-0332 §4)
+	l.noteLoginThreads(repo)
 	// The first look after flai serve starts is like any other: what keeps a
 	// restart from starting a story twice is its run in serve/agents.json,
 	// not what happened to be ready when flai serve began (S-0112).

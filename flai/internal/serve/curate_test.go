@@ -206,6 +206,31 @@ func TestACuratorRunOnALimitWithNoResetTimeIsRaisedOnce(t *testing.T) {
 		"and the harness named no reset time.", "It ended on the harness's usage limit (usage_limit_reached, 429); it named no reset time.", limitSaid, "starts it too.")
 }
 
+// ADR-0332 §4: a curator run that ends on the harness's failed login, which
+// names no reset time, opens no thread of ADR-0214 §7 saying it ended on the
+// usage limit: it is failed on the login, and the thread on a failed login,
+// which the budget state it sets opens at a look, covers it.
+func TestACuratorRunOnTheFailedLoginOpensNoUsageLimitThread(t *testing.T) {
+	lab := curateLab(t)
+	data, err := os.ReadFile(authExpiredResult)
+	if err != nil {
+		t.Fatal(err)
+	}
+	lab.curatorLimitedOn(strings.Split(strings.TrimSpace(string(data)), "\n"))
+	run := lab.curatorEnded("")
+	if run.Retry || run.Outcome != OutcomeFailed || run.ResetsAt != "" || run.Why != loginWhyText || run.LimitThread != "" {
+		t.Errorf("run = %+v, want a first run failed on the login, with no reset time and no thread", run)
+	}
+	if j := lab.curateEntries(); len(j) != 1 {
+		t.Errorf("journal: %+v, want the start alone", j)
+	}
+	lab.l.look(context.Background(), false)
+	ths := lab.allThreads()
+	if len(ths) != 1 || !strings.HasPrefix(ths[0].Title, loginThreadPrefix) {
+		t.Fatalf("threads = %+v, want the one thread on the failed login", ths)
+	}
+}
+
 // ADR-0214 §7: a thread on the curator's usage limit that cannot be opened is
 // warned of and journalled failed, and no thread is recorded on the run.
 func TestACuratorLimitThreadThatCannotBeOpenedIsWarnedOf(t *testing.T) {
