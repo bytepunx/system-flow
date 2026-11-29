@@ -25,14 +25,14 @@ usage:
   source: log
   seconds: 33
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 4
-      output: 32
-      cache_read: 526373
-      cache_write: 3104
-      cost: 0.2051
+      input: 7
+      output: 2710
+      cache_read: 520864
+      cache_write: 16579
+      cost: 0.2624
 ---
 # T-3643 Decide in an ADR how flai serve holds starts and tells the operator when a run ends on the harness's failed login
 

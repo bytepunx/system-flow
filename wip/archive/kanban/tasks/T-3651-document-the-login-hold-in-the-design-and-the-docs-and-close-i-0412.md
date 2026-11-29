@@ -24,16 +24,16 @@ touches: [design/system/flai-cli.md, design/system/strategic-agents.md, docs/ope
 after: [T-3649, T-3650]
 usage:
   source: log
-  seconds: 163
+  seconds: 170
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 52
-      output: 306
-      cache_read: 2503946
-      cache_write: 98337
-      cost: 1.0083
+      input: 36
+      output: 13320
+      cache_read: 2559982
+      cache_write: 81486
+      cost: 1.2897
 ---
 # T-3651 Document the login hold in the design and the docs, and close I-0412
 

@@ -26,14 +26,14 @@ usage:
   source: log
   seconds: 513
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 26
-      output: 247
-      cache_read: 3626235
-      cache_write: 17166
-      cost: 1.4117
+      input: 50
+      output: 18648
+      cache_read: 3584131
+      cache_write: 114085
+      cost: 1.8056
 ---
 # T-3644 Read a claude-code result that failed to authenticate as a login limit
 

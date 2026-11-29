@@ -26,14 +26,14 @@ usage:
   source: log
   seconds: 1098
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 30
-      output: 206
-      cache_read: 1056609
-      cache_write: 43168
-      cost: 0.4262
+      input: 15
+      output: 5629
+      cache_read: 1081906
+      cache_write: 34438
+      cost: 0.545
 ---
 # T-3650 Make the dashboard's budget banner say the login failed and how to renew it
 

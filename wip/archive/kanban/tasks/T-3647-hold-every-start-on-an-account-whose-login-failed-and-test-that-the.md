@@ -26,14 +26,14 @@ usage:
   source: log
   seconds: 906
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 64
-      output: 338
-      cache_read: 2879000
-      cache_write: 219367
-      cost: 1.2005
+      input: 42
+      output: 15859
+      cache_read: 3048004
+      cache_write: 97020
+      cost: 1.5355
 ---
 # T-3647 Hold every start on an account whose login failed, and test that the orchestrator is not started again each minute
 

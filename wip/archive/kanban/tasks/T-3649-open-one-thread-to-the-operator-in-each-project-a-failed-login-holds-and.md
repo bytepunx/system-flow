@@ -26,14 +26,14 @@ usage:
   source: log
   seconds: 1117
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 86
-      output: 541
-      cache_read: 4820385
-      cache_write: 140979
-      cost: 1.9224
+      input: 68
+      output: 25394
+      cache_read: 4880701
+      cache_write: 155356
+      cost: 2.4588
 ---
 # T-3649 Open one thread to the operator in each project a failed login holds, and resolve it when the hold clears
 
