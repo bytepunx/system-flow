@@ -111,6 +111,7 @@ func addProjectTools(srv *mcp.Server, p projects) {
 	addOrchestrateTools(srv, p)
 	addQueueTools(srv, p)
 	addAcceptTools(srv, p)
+	addResolveTools(srv, p)
 	addSharedTools(srv, p)
 	addSubprojectTools(srv, p)
 }

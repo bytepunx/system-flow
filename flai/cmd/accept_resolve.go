@@ -5,13 +5,17 @@ import (
 	"fmt"
 	"os"
 	"os/signal"
+	"slices"
+	"strings"
 	"syscall"
 
 	"github.com/spf13/cobra"
 
 	"github.com/bytepunx/system-flow/flai/internal/closeout"
 	"github.com/bytepunx/system-flow/flai/internal/guard"
+	"github.com/bytepunx/system-flow/flai/internal/manifest"
 	"github.com/bytepunx/system-flow/flai/internal/preview"
+	"github.com/bytepunx/system-flow/flai/internal/verify"
 	"github.com/bytepunx/system-flow/flai/internal/workitem"
 )
 
@@ -50,17 +54,27 @@ var resolveJobWait = closeout.Wait{}
 var notWithResolve = []string{"dry-run", "batch", "verified", "evidence", "keep-removal", "reason", "without-queue-tiers", "without-kluster", "trailer"}
 
 // resolveAccept is flai accept <id> --resolve (ADR-0302, S-0804): the
-// operator's request that flai serve rebase story it, in review, onto the
-// main branch and close it out again, with no agent. It accepts nothing,
-// moves nothing, and opens no thread. It runs the preview flai accept
-// --dry-run runs, and when that lists a blocker asks flai serve for a job of
-// kind closeout.KindResolve and prints its answer at once; the job sends the
-// story back to its agent only when the rebase stops on conflicts or a step
-// of the close-out fails. A story not in review, one nothing holds, and a
-// request flai serve does not take or refuses are refused.
+// request that flai serve rebase story it, in review, onto the main branch
+// and close it out again, with no agent, the operator's, or under
+// orchestration.permissions.accept_reviews the orchestrator's (ADR-0331). It
+// accepts nothing, moves nothing, and opens no thread. It runs the preview
+// flai accept --dry-run runs, and when that lists a blocker asks flai serve
+// for a job of kind closeout.KindResolve and prints its answer at once; the
+// job sends the story back to its agent only when the rebase stops on
+// conflicts or a step of the close-out fails. A story not in review, one
+// nothing holds, and a request flai serve does not take or refuses are
+// refused, and so is the orchestrator's request while accept_reviews is off
+// or for a story its verify does not hold.
 func (a *app) resolveAccept(cmd *cobra.Command, repo *workitem.Repo, it *workitem.Item, o acceptOptions) error {
-	if err := a.resolveFlagsRefused(cmd, it.ID, o); err != nil {
+	orchestrator, err := a.resolveFlagsRefused(cmd, it.ID, o)
+	if err != nil {
 		return err
+	}
+	if orchestrator {
+		if err := repo.OrchestratorPermits(manifest.PermitAcceptReviews, "asks for a story's rebase and resolve", it.ID); err != nil {
+			return fmt.Errorf("rule: %w (ADR-0331)", err)
+		}
+		o.by = workitem.ActivityOrchestrator
 	}
 	only := "flai accept --resolve asks flai serve to rebase and close out only a story in review whose acceptance something holds"
 	switch {
@@ -74,12 +88,26 @@ func (a *app) resolveAccept(cmd *cobra.Command, repo *workitem.Repo, it *workite
 	if err != nil {
 		return err
 	}
+	var last resolveVerify
+	if orchestrator {
+		if last, err = a.readResolveVerify(repo, it.ID); err != nil {
+			return err
+		}
+		// a verify that passed at the head vouches for it, so that the
+		// preview's blockers are what else holds the story
+		if last.passedAtHead() {
+			opts.Verified = last.head
+		}
+	}
 	res, err := preview.AcceptWith(a.runner, repo, it, by, a.now(), a.logger(), opts)
 	if err != nil {
 		return err
 	}
 	if len(res.Blockers) == 0 {
 		return a.resolveRefused(it.ID, fmt.Sprintf("nothing holds %s's acceptance, so there is nothing to rebase and resolve: accept it with flai accept %s", it.ID, it.ID))
+	}
+	if orchestrator && !last.holds(res) {
+		return a.resolveRefused(it.ID, notHeldByVerify(it.ID, last, res))
 	}
 	ctx, stop := signal.NotifyContext(cmd.Context(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
@@ -127,22 +155,118 @@ func resolveReason(cacheDir, story string, ans closeout.Answer) string {
 	return fmt.Sprintf("rebase and resolve job %s is already running for %s, so nothing more starts: %s; its output is in %s", ans.Job, story, does, ans.Log)
 }
 
-// resolveFlagsRefused refuses flai accept --resolve for story id beside
-// what makes it anything but the operator's request: an acceptance's flags,
-// --yes, the orchestrator's --by, and the orchestrator's role.
-func (a *app) resolveFlagsRefused(cmd *cobra.Command, id string, o acceptOptions) error {
+// resolveFlagsRefused refuses flai accept --resolve for story id beside an
+// acceptance's flags and --yes, and under the orchestrator's role a --by that
+// is not the orchestrator's, and reports whether the request is the
+// orchestrator's: its --by, or its role, under which no --by is the
+// orchestrator's too (ADR-0331).
+func (a *app) resolveFlagsRefused(cmd *cobra.Command, id string, o acceptOptions) (orchestrator bool, err error) {
 	for _, name := range notWithResolve {
 		if cmd.Flags().Changed(name) {
-			return fmt.Errorf("rule: --resolve accepts nothing, so --%s has nothing to do beside it: give one or the other (ADR-0302)", name)
+			return false, fmt.Errorf("rule: --resolve accepts nothing, so --%s has nothing to do beside it: give one or the other (ADR-0302)", name)
 		}
 	}
-	switch {
-	case a.yes:
-		return fmt.Errorf("rule: --resolve accepts nothing and commits nothing, so --yes has nothing to include: leave it out (ADR-0302)")
-	case workitem.IsOrchestrator(o.by) || os.Getenv("FLAI_ROLE") == guard.RoleOrchestrate:
-		return fmt.Errorf("rule: --resolve is the operator's request that flai serve rebase and resolve %s, not the orchestrator's: the operator asks for it with flai accept %s --resolve (ADR-0302)", id, id)
+	if a.yes {
+		return false, fmt.Errorf("rule: --resolve accepts nothing and commits nothing, so --yes has nothing to include: leave it out (ADR-0302)")
 	}
-	return nil
+	orchestrator = workitem.IsOrchestrator(o.by)
+	if os.Getenv("FLAI_ROLE") != guard.RoleOrchestrate {
+		return orchestrator, nil
+	}
+	if o.by != "" && !orchestrator {
+		return false, fmt.Errorf("rule: the orchestrator asks for %s's rebase and resolve only as itself, so give --by %s, not --by %s (ADR-0331)", id, workitem.ActivityOrchestrator, o.by)
+	}
+	return true, nil
+}
+
+// resolveVerify is story's last flai verify report read against the head of
+// its branch, for the orchestrator's flai accept --resolve (ADR-0331).
+type resolveVerify struct {
+	story string
+	// head is the head of the story's branch, "" when it has none git can
+	// read.
+	head string
+	// rep and ok are verify.LastReport's.
+	rep verify.Report
+	ok  bool
+}
+
+// readResolveVerify reads story id's last flai verify report and the head of
+// its branch.
+func (a *app) readResolveVerify(repo *workitem.Repo, id string) (resolveVerify, error) {
+	v := resolveVerify{story: id}
+	if head, err := a.runner.Run(repo.MainRoot, "git", "rev-parse", "--verify", "--quiet", storyBranch(id)+"^{commit}"); err == nil {
+		v.head = strings.TrimSpace(head)
+	}
+	var err error
+	if v.rep, v.ok, err = verify.LastReport(repo, id); err != nil {
+		return resolveVerify{}, fmt.Errorf("read %s's last flai verify to tell whether its verify holds it, which the orchestrator's rebase and resolve needs: %w", id, err)
+	}
+	return v, nil
+}
+
+// passedAtHead reports whether the story's last flai verify passed at the
+// head of its branch.
+func (v resolveVerify) passedAtHead() bool {
+	return v.ok && v.rep.Passed && v.head != "" && v.rep.Commit == v.head
+}
+
+// holds reports whether the verify is what holds the story, whose
+// acceptance preview is res, so that the orchestrator may ask for its
+// rebase and resolve (ADR-0331 §2): it has a branch, and its last flai
+// verify did not pass, passed at a commit other than the branch's head, or
+// does not cover the main branch, verify_behind_main.
+func (v resolveVerify) holds(res *preview.Acceptance) bool {
+	return v.head != "" && (!v.passedAtHead() || res.VerifyBehindMainBlocker != nil)
+}
+
+// notHeldByVerify is the refusal of the orchestrator's rebase and resolve of
+// story id, whose verify v does not hold it, naming what holds it in its
+// acceptance preview res: a rebase and resolve settles none of it, so the
+// story stays the operator's (ADR-0331 §2).
+func notHeldByVerify(id string, v resolveVerify, res *preview.Acceptance) string {
+	why := fmt.Sprintf("%s's last flai verify passed at its head %s and covers the main branch", id, shortCommit(v.head))
+	if v.head == "" {
+		why = fmt.Sprintf("%s has no branch %s to rebase", id, storyBranch(id))
+	}
+	return fmt.Sprintf("the orchestrator asks for a story's rebase and resolve only while its verify holds it, and %s; what holds it is %s, which a rebase and resolve settles none of, so %s stays the operator's (ADR-0331)", why, heldBy(res), id)
+}
+
+// heldBy names what holds an acceptance whose preview is res: the code of
+// each blocker that has one, once each, in order, then the text of each
+// blocker that has none.
+func heldBy(res *preview.Acceptance) string {
+	coded := map[string]string{}
+	add := func(bs ...preview.Blocker) {
+		for _, b := range bs {
+			coded[b.Message] = b.Code
+		}
+	}
+	add(res.OrchestratorBlockers...)
+	add(res.ForgeBlockers...)
+	for _, b := range []*preview.Blocker{res.QueueTiersBlocker, res.KlusterBlocker, res.VerifyBehindMainBlocker, res.VerifySuitesBlocker} {
+		if b != nil {
+			add(*b)
+		}
+	}
+	var codes, others []string
+	for _, msg := range res.Blockers {
+		code, ok := coded[msg]
+		switch {
+		case !ok:
+			others = append(others, msg)
+		case !slices.Contains(codes, code):
+			codes = append(codes, code)
+		}
+	}
+	said := strings.Join(codes, ", ")
+	if len(others) > 0 {
+		if said != "" {
+			said += ", and "
+		}
+		said += strings.Join(others, "; ")
+	}
+	return said
 }
 
 // resolveRefused is the refusal reason of flai accept --resolve for story

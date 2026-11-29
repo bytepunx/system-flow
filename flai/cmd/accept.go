@@ -328,8 +328,8 @@ who accepted, and when under ### Accepted without the kluster gate in its
 Notes. It is refused with --by orchestrator and with --batch, and changes
 nothing while the action is off or the gate passes.
 
---resolve accepts nothing (ADR-0302, S-0804): it is the operator's request
-that flai serve rebase a story in review onto the main branch and close it
+--resolve accepts nothing (ADR-0313, S-0804): it is the request that flai
+serve rebase a story in review onto the main branch and close it
 out again, with no agent. It runs the preview --dry-run runs and, when that
 lists a blocker, asks flai serve for a rebase and resolve job and answers at
 once with the job; it moves nothing and opens no thread. The job rebases the
@@ -344,8 +344,12 @@ job of the story runs answers that job and starts nothing. With --json it
 prints {"id", "job", "started", "running", "log", "reason"}. A story not in
 review, one nothing holds, and a request flai serve does not take or refuses
 are refused with exit 4, with --json as {"refused": {"id", "reason"}}. It is
-the operator's alone: refused with --dry-run, --yes, --batch, --by
-orchestrator, under FLAI_ROLE=orchestrate, and with the flags of an acceptance.`,
+refused with --dry-run, --yes, --batch, and the flags of an acceptance. It is
+the operator's, and the orchestrator's with --by orchestrator or under
+FLAI_ROLE=orchestrate only while orchestration.permissions.accept_reviews is
+on and only for a story its last flai verify did not pass at its branch's
+head, or whose preview lists verify_behind_main; any other blocker leaves the
+story the operator's, refused with exit 4 naming the blockers (ADR-0331).`,
 		Example: `  flai accept S-031 --by alex
   flai accept S-031 --by alex --dry-run
   flai accept S-031 --by orchestrator --verified 4f1c2a9 --dry-run

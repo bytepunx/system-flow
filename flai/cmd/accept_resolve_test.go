@@ -10,6 +10,7 @@ import (
 
 	"github.com/bytepunx/system-flow/flai/internal/closeout"
 	"github.com/bytepunx/system-flow/flai/internal/threads"
+	"github.com/bytepunx/system-flow/flai/internal/verify"
 	"github.com/bytepunx/system-flow/flai/internal/workitem"
 )
 
@@ -183,8 +184,8 @@ func TestAcceptResolveAsksFlaiServeForTheJobAndAnswersAtOnce(t *testing.T) {
 
 // S-0804, ADR-0302: flai accept --resolve on a story nothing holds is
 // refused, saying to accept it, as one on a task and one not in review are;
-// beside an acceptance's flags, --yes, or as the orchestrator it is refused
-// before anything is read. None asks flai serve for anything, and none
+// beside an acceptance's flags, --yes, or as the orchestrator while
+// accept_reviews is off (ADR-0331) it is refused before anything is read. None asks flai serve for anything, and none
 // changes the story or opens a thread.
 func TestAcceptResolveRefusesAStoryNothingHoldsAndTheFlagsOfAnAcceptance(t *testing.T) {
 	t.Parallel()
@@ -210,8 +211,9 @@ func TestAcceptResolveRefusesAStoryNothingHoldsAndTheFlagsOfAnAcceptance(t *test
 			t.Errorf("--resolve %v must be refused: %d %s", args, code, errOut)
 		}
 	}
-	if _, errOut, code := runIn(t, root, "accept", "S-0001", "--by", "orchestrator", "--resolve"); code == 0 || !strings.Contains(errOut, "not the orchestrator's") {
-		t.Errorf("--resolve by the orchestrator must be refused: %d %s", code, errOut)
+	if _, errOut, code := runIn(t, root, "accept", "S-0001", "--by", "orchestrator", "--resolve"); code == 0 ||
+		!strings.Contains(errOut, "the orchestrator asks for a story's rebase and resolve only with orchestration.permissions.accept_reviews, which is off") {
+		t.Errorf("--resolve by the orchestrator while accept_reviews is off must be refused, naming the permission: %d %s", code, errOut)
 	}
 	if _, err := os.Stat(closeout.File(closeout.Dir(cache), "S-0001", closeout.RequestSuffix)); !os.IsNotExist(err) {
 		t.Errorf("a refused --resolve asked flai serve: %v", err)
@@ -298,4 +300,103 @@ func TestAcceptResolveWithoutFlaiServeIsRefused(t *testing.T) {
 		t.Errorf("the request was not withdrawn: %v", err)
 	}
 	assertResolveChangedNothing(t, root, head, mainBefore, before)
+}
+
+// ADR-0331 §1, §2: under accept_reviews the orchestrator's flai accept
+// --resolve, by its --by or by its role with no --by, asks flai serve for
+// the same rebase and resolve job as the operator's, by the orchestrator,
+// while the story's last flai verify did not pass; it moves nothing and
+// opens no thread. Under its role a --by of another's is refused.
+func TestAcceptResolveByTheOrchestratorAsksForTheJobWhileTheVerifyHoldsTheStory(t *testing.T) {
+	root, head := orchestratedStoryInReview(t, true)
+	mainBefore := gitIn(t, root, "rev-parse", "main")
+	repo := openProject(t, root)
+	if err := verify.SaveReport(repo, verify.Report{Story: "S-0001", Commit: head, Passed: false, StoppedAt: "vet"}); err != nil {
+		t.Fatal(err)
+	}
+	before := storyFile(t, root)
+	cache := repo.CacheDir()
+	log := closeout.LogPath(cache, "S-0001")
+	const id = "S-0001-20261129T090000Z"
+	answer := func(r closeout.Request) closeout.Answer {
+		return closeout.Answer{Job: id, Story: r.Story, Started: true, Log: log}
+	}
+
+	got := takeResolve(t, cache, answer)
+	out, _, code := runIn(t, root, "accept", "S-0001", "--by", "orchestrator", "--resolve", "--json")
+	if code != 0 {
+		t.Fatalf("the orchestrator's --resolve: %d\n%s", code, out)
+	}
+	if req := <-got; req.Story != "S-0001" || req.Kind != closeout.KindResolve || req.By != "orchestrator" {
+		t.Errorf("the request flai serve read: %+v", req)
+	}
+	var ans resolveAnswer
+	if err := json.Unmarshal([]byte(out), &ans); err != nil || ans.Job != id || !ans.Started {
+		t.Errorf("--json: %v\n%s", err, out)
+	}
+	assertResolveChangedNothing(t, root, head, mainBefore, before)
+
+	t.Setenv("FLAI_ROLE", "orchestrate")
+	got = takeResolve(t, cache, answer)
+	if out, errOut, code := runIn(t, root, "accept", "S-0001", "--resolve", "--json"); code != 0 {
+		t.Fatalf("--resolve under the orchestrator's role: %d\n%s%s", code, out, errOut)
+	}
+	if req := <-got; req.By != "orchestrator" {
+		t.Errorf("under the orchestrator's role the request is the orchestrator's: %+v", req)
+	}
+	if _, errOut, code := runIn(t, root, "accept", "S-0001", "--by", "alex", "--resolve"); code == 0 ||
+		!strings.Contains(errOut, "the orchestrator asks for S-0001's rebase and resolve only as itself, so give --by orchestrator, not --by alex (ADR-0331)") {
+		t.Errorf("--by another under the orchestrator's role must be refused: %d %s", code, errOut)
+	}
+	assertResolveChangedNothing(t, root, head, mainBefore, before)
+}
+
+// ADR-0331 §2: the orchestrator's flai accept --resolve on a story whose
+// last flai verify passed at its head and covers the main branch is refused
+// with exit 4, naming what holds it, here an open thread by its code and an
+// uncommitted file in its worktree by its text, which a rebase and resolve
+// does not settle; the operator's request on the same story is taken as
+// before. With nothing holding it, the orchestrator's is refused as the
+// operator's is.
+func TestAcceptResolveByTheOrchestratorIsRefusedWhenTheVerifyDoesNotHoldTheStory(t *testing.T) {
+	t.Parallel()
+	root, head := orchestratedStoryInReview(t, true)
+	repo := openProject(t, root)
+	if err := verify.SaveReport(repo, verify.Report{Story: "S-0001", Commit: head, Passed: true}); err != nil {
+		t.Fatal(err)
+	}
+	cache := repo.CacheDir()
+
+	out, _, code := runIn(t, root, "accept", "S-0001", "--by", "orchestrator", "--resolve", "--json")
+	if want := (resolveRefusal{ID: "S-0001", Reason: "nothing holds S-0001's acceptance, so there is nothing to rebase and resolve: accept it with flai accept S-0001"}); code != exitDocRefused || refusedOf(t, out) != want {
+		t.Errorf("a story nothing holds must be refused to the orchestrator with exit %d: %d\n%s", exitDocRefused, code, out)
+	}
+
+	if err := os.WriteFile(filepath.Join(root, ".flai-cache", "worktrees", "S-0001", "cli", "extra.go"), []byte("package cli\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if _, errOut, code := runIn(t, root, "thread", "new", "--on", "S-0001", "--by", "alex", "Is it done?", "Say so."); code != 0 {
+		t.Fatal(errOut)
+	}
+	out, _, code = runIn(t, root, "accept", "S-0001", "--by", "orchestrator", "--resolve", "--json")
+	r := refusedOf(t, out)
+	want := "the orchestrator asks for a story's rebase and resolve only while its verify holds it, and S-0001's last flai verify passed at its head " + head[:7] + " and covers the main branch; what holds it is thread_open, and "
+	if code != exitDocRefused || r.ID != "S-0001" || !strings.HasPrefix(r.Reason, want) || !strings.Contains(r.Reason, "extra.go") ||
+		!strings.HasSuffix(r.Reason, ", which a rebase and resolve settles none of, so S-0001 stays the operator's (ADR-0331)") {
+		t.Errorf("a story its verify does not hold must be refused to the orchestrator with exit %d, naming what holds it: %d\n%s", exitDocRefused, code, out)
+	}
+	if _, err := os.Stat(closeout.File(closeout.Dir(cache), "S-0001", closeout.RequestSuffix)); !os.IsNotExist(err) {
+		t.Errorf("a refused --resolve asked flai serve: %v", err)
+	}
+
+	// the operator's request on the same story is taken
+	got := takeResolve(t, cache, func(r closeout.Request) closeout.Answer {
+		return closeout.Answer{Job: "S-0001-20261129T091000Z", Story: r.Story, Started: true, Log: closeout.LogPath(cache, "S-0001")}
+	})
+	if out, code := resolveS0001(t, root, time.Date(2026, 11, 29, 9, 10, 0, 0, time.UTC)); code != 0 {
+		t.Fatalf("the operator's --resolve: %d\n%s", code, out)
+	}
+	if req := <-got; req.By != "alex" {
+		t.Errorf("the operator's request: %+v", req)
+	}
 }

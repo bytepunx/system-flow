@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"path/filepath"
 	"regexp"
 	"slices"
 	"strings"
@@ -126,7 +127,9 @@ func (pb Publisher) Publish(ctx context.Context, p channel.Project, method, by, 
 // accept.run builds the orchestrator's, refuses it as accept.run does while
 // accept_reviews or, under pull-request acceptance, the forge host action is
 // off, and journals each acceptance with who asked as its By. A dry run only
-// reads, so it is not journaled.
+// reads, so it is not journaled. It also asks, for the orchestrator's MCP tool
+// resolve, for a story's rebase and resolve with flai accept --resolve --by
+// orchestrator (ADR-0331).
 type Accepter struct {
 	// Run runs flai; nil runs this executable (ExecRunner).
 	Run Runner
@@ -207,6 +210,68 @@ func (ac Accepter) Accept(ctx context.Context, p channel.Project, method, by, id
 		}
 		ac.Host.record(entry)
 	}
+	if e != nil {
+		return Written{}, e
+	}
+	return res.(Written), nil
+}
+
+// ResolveArgs is the command line of the orchestrator's request that flai
+// serve rebase and resolve story id in p, before --json: flai accept id
+// --resolve --by orchestrator (ADR-0331). It refuses, before flai runs, an ID
+// that is not an item's, and the request while p's accept_reviews is off.
+func ResolveArgs(p channel.Project, id string) ([]string, *channel.Error) {
+	if e := needID(id); e != nil {
+		return nil, e
+	}
+	if e := orchestratorResolves(p, id); e != nil {
+		return nil, e
+	}
+	return []string{"accept", id, "--resolve", "--by=" + workitem.ActivityOrchestrator}, nil
+}
+
+// orchestratorResolves refuses the orchestrator's rebase and resolve of id
+// while p's orchestration.permissions.accept_reviews is off, as
+// orchestratorAccepts refuses its acceptance (ADR-0331).
+func orchestratorResolves(p channel.Project, id string) *channel.Error {
+	m, err := manifest.Load(filepath.Join(p.Root, manifest.File))
+	if err != nil {
+		return &channel.Error{Code: Rule, Message: fmt.Sprintf("cannot read the project's manifest to check orchestration.permissions.%s, so the orchestrator asks for no rebase and resolve of %s: %v", manifest.PermitAcceptReviews, id, err)}
+	}
+	if err := (&workitem.Repo{Manifest: m}).OrchestratorPermits(manifest.PermitAcceptReviews, "asks for a story's rebase and resolve", id); err != nil {
+		return &channel.Error{Code: Rule, Message: err.Error()}
+	}
+	return nil
+}
+
+// Resolve runs the orchestrator's request that flai serve rebase and resolve
+// story id in p's folder, flai accept id --resolve --by orchestrator, on by's
+// word, and journals it under method (ADR-0331). flai answers at once with
+// the job; its refusal (exit 4), of a story not in review, one nothing or not
+// its verify holds, or a request flai serve does not take, is Refused with
+// its data, and any other refusal is flai's message.
+func (ac Accepter) Resolve(ctx context.Context, p channel.Project, method, by, id string) (Written, *channel.Error) {
+	run, now := ac.Run, ac.Now
+	if run == nil {
+		run = ExecRunner
+	}
+	if now == nil {
+		now = time.Now
+	}
+	args, e := ResolveArgs(p, id)
+	if e != nil {
+		return Written{}, e
+	}
+	entry := Entry{At: now().UTC().Format(time.RFC3339), Action: ActionOrchestrate, Method: method, Project: p.Key, Root: p.Root, By: by}
+	done := perf.Track(ctx, perf.Exec("flai", args))
+	ran, err := run(ctx, Run{Dir: p.Root, Args: withJSON(args)})
+	done()
+	res, e := outcome(ran, err, map[int]int{4: Refused})
+	entry.Outcome, entry.Detail = "done", "asked for the rebase and resolve of "+id
+	if e != nil {
+		entry.Outcome, entry.Detail = "failed", e.Message
+	}
+	ac.Host.record(entry)
 	if e != nil {
 		return Written{}, e
 	}
