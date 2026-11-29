@@ -15,6 +15,28 @@ func TestMergeMarkdownSettles(t *testing.T) {
 	fm := func(updated, status string, body ...string) string {
 		return md(append([]string{"---", "title: X", "updated: " + updated, "status: " + status, "---", ""}, body...)...)
 	}
+	// I-0425, ADR-0333: the orchestrator role file's start prompt as S-0852's
+	// acceptance met it, trimmed. main adds its resolve sentence to the
+	// accept_reviews line and drops the publish formula's sentences from the
+	// publish line; the branch adds its keep_removals sentences to the
+	// accept_reviews line at another place.
+	role := func(updated, accept, publish string) string {
+		return md("---", "title: Orchestrator", "updated: "+updated, "status: active", "start: |",
+			"  {{if .Reasons}}You are {{.Name}}, the orchestrator.{{end}}", "",
+			"  "+accept+"{{if .Queue}}", "", "  "+publish, "---", "", "# Orchestrator")
+	}
+	accept := "While accept_reviews is on, take each story in review in turn. A run that did not pass is a blocker. " +
+		"Then hand its worktree to the verifier. Call accept with dry_run, and read the blockers in the preview it answers. " +
+		"Files the main checkout has not committed stop nothing."
+	resolve := "When the close-out did not pass, call the flai MCP tool resolve with the story (ADR-0331)."
+	keep := "When it lists a path under undoes_main, the branch removes lines main added there. " +
+		"Keep it by passing accept keep_removals (ADR-0322)."
+	publish := "While publish is on, call release_evaluate. Where the project has a publish formula, run flai formula run publish --ready. " +
+		"Where it has none, call release_publish."
+	published := "While publish is on, call release_evaluate. Call release_publish: it publishes only what is pending (ADR-0316)."
+	acceptOurs := strings.Replace(accept, "a blocker. ", "a blocker. "+resolve+" ", 1)
+	acceptTheirs := strings.Replace(accept, "it answers. ", "it answers. "+keep+" ", 1)
+	acceptBoth := strings.Replace(acceptOurs, "it answers. ", "it answers. "+keep+" ", 1)
 	for _, tc := range []struct {
 		name, base, ours, theirs, want string
 	}{
@@ -178,6 +200,20 @@ func TestMergeMarkdownSettles(t *testing.T) {
 			ours:   md("---", "title: X", "tags:", "  - a", "  - b", "status: active", "---", "# T"),
 			theirs: md("---", "title: Y", "tags:", "  - a", "status: active", "---", "# T"),
 			want:   md("---", "title: Y", "tags:", "  - a", "  - b", "status: active", "---", "# T"),
+		},
+		{
+			name:   "a role's start prompt both sides add sentences to merges by its sentences",
+			base:   role("2026-11-15", accept, publish),
+			ours:   role("2026-11-29", acceptOurs, published),
+			theirs: role("2026-11-28", acceptTheirs, publish),
+			want:   role("2026-11-29", acceptBoth, published),
+		},
+		{
+			name:   "sentences each side adds to one indented line of a block scalar are both kept",
+			base:   md("---", "title: X", "notes: >-", "  One is here. Two is here.", "  Last.", "---", "# T"),
+			ours:   md("---", "title: X", "notes: >-", "  One is here. Ours is new. Two is here.", "  Last.", "---", "# T"),
+			theirs: md("---", "title: X", "notes: >-", "  One is here. Two is here. Theirs is new.", "  Last.", "---", "# T"),
+			want:   md("---", "title: X", "notes: >-", "  One is here. Ours is new. Two is here. Theirs is new.", "  Last.", "---", "# T"),
 		},
 		// I-0346, ADR-0287: a paragraph is one line, so two sides changing
 		// different sentences of it change the same line; its sentences merge.
@@ -402,6 +438,28 @@ func TestMergeMarkdownLeavesWhatItCannotSettle(t *testing.T) {
 			ours:   strings.Replace(doc, "status: active", "status: draft", 1),
 			theirs: strings.Replace(doc, "status: active", "status: superseded", 1),
 			where:  `front matter key "status": both sides change it differently`,
+		},
+		{
+			// ADR-0333: a block scalar merges as body text, so a sentence both change is still for the agent.
+			name:   "the same sentence of a front matter block scalar changed differently",
+			base:   md("---", "title: X", "start: |", "  One is here. Two is here.", "---", "# T"),
+			ours:   md("---", "title: X", "start: |", "  One is ours. Two is here.", "---", "# T"),
+			theirs: md("---", "title: X", "start: |", "  One is theirs. Two is here.", "---", "# T"),
+			where:  `front matter key "start": both sides change it differently`,
+		},
+		{
+			name:   "a front matter block scalar whose key line one side changes",
+			base:   md("---", "title: X", "start: |", "  One is here. Two is here.", "---", "# T"),
+			ours:   md("---", "title: X", "start: |", "  One is ours. Two is here.", "---", "# T"),
+			theirs: md("---", "title: X", "start: >", "  One is here. Two is theirs.", "---", "# T"),
+			where:  `front matter key "start": both sides change it differently`,
+		},
+		{
+			name:   "a front matter list both sides add to differently",
+			base:   md("---", "title: X", "tags:", "  - a", "---", "# T"),
+			ours:   md("---", "title: X", "tags:", "  - a", "  - b", "---", "# T"),
+			theirs: md("---", "title: X", "tags:", "  - a", "  - c", "---", "# T"),
+			where:  `front matter key "tags": both sides change it differently`,
 		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

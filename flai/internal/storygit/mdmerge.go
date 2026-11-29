@@ -15,7 +15,8 @@ var ErrNotSettled = errors.New("the markdown file is not settled by sections; re
 //
 // A section both sides change merges by lines, and lines both change that are
 // prose, list items, or table rows merge by their sentences (ADR-0287) or
-// their words (ADR-0314). ours is the branch being
+// their words (ADR-0314); so do the value lines of a front matter block
+// scalar both change under one key line (ADR-0333). ours is the branch being
 // rebased onto and theirs the commit being replayed, as Stages names them. A file it cannot settle is an error wrapping
 // ErrNotSettled that names each section by its heading path, and each front
 // matter key, it could not settle.
@@ -285,7 +286,9 @@ func mergeFrontMatter(b, o, t *frontMatter) (*frontMatter, []string) {
 }
 
 // mergeFrontKey merges one front matter key; updated, changed differently by
-// both, takes the later date. It reports false when the key is not settled.
+// both, takes the later date, and a block scalar both change under one key
+// line merges its value's lines as a section's lines merge (ADR-0333). It
+// reports false when the key is not settled.
 func mergeFrontKey(key string, b, o, t *mdPart) (*mdPart, bool) {
 	switch {
 	case sameText(o, t), sameText(t, b):
@@ -297,8 +300,39 @@ func mergeFrontKey(key string, b, o, t *mdPart) (*mdPart, bool) {
 			return t, true
 		}
 		return o, true
+	case b == nil || o == nil || t == nil:
+		return nil, false
+	case key != preambleKey && blockScalar(b.lines[0]) && o.lines[0] == b.lines[0] && t.lines[0] == b.lines[0]:
+		lines, ok := mergeLines(b.lines[1:], o.lines[1:], t.lines[1:])
+		if !ok {
+			return nil, false
+		}
+		return &mdPart{key: o.key, where: o.where, lines: append([]string{o.lines[0]}, lines...)}, true
 	}
 	return nil, false
+}
+
+// blockScalar reports whether a front matter key line opens a YAML block
+// scalar: its value is '|' or '>', then at most one chomping sign and one
+// indentation indicator, in either order (ADR-0333).
+func blockScalar(line string) bool {
+	_, v, _ := strings.Cut(line, ":")
+	v = strings.TrimSpace(v)
+	if v == "" || (v[0] != '|' && v[0] != '>') {
+		return false
+	}
+	signs, digits := 0, 0
+	for _, c := range v[1:] {
+		switch {
+		case c == '+' || c == '-':
+			signs++
+		case '1' <= c && c <= '9':
+			digits++
+		default:
+			return false
+		}
+	}
+	return signs <= 1 && digits <= 1
 }
 
 // mdChunk is a section of the merged file, and whether it is ours' addition
