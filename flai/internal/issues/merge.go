@@ -12,8 +12,9 @@ import (
 
 // A rebase that stops on an issue file both sides changed merges it by its
 // instances (ADR-0126): the instances both sides added are kept, the count and
-// cost add up, first_reported takes the earlier side and last_reported the
-// later, and every other part takes the side that changed it.
+// cost add up, first_reported takes the earlier side (ADR-0336) and
+// last_reported the later, and every other part takes the side that changed
+// it.
 
 // ErrNotMerged is returned, wrapped with the reason, when an issue file's
 // versions do not merge without a person's judgment.
@@ -395,7 +396,7 @@ func pick[T comparable](base, ours, theirs T) (T, bool) {
 
 // firstReported merges first_reported three ways, as pick does, but takes the
 // earlier of the two sides when both changed it, since a bump on either side
-// only moves it earlier: a merge does not stop on it (I-0428).
+// only moves it earlier: a merge does not stop on it (I-0428, ADR-0336).
 func firstReported(base, ours, theirs string) string {
 	if m, ok := pick(base, ours, theirs); ok {
 		return m

@@ -32,7 +32,7 @@ import (
 // of the number main added it at, not a line of the same text elsewhere
 // (I-0385), and a markdown line a line the branch adds keeps is not (ADR-0297),
 // nor a tally line of an issue file's front matter the branch gives a value
-// of its own (I-0428).
+// of its own (I-0428, ADR-0336).
 // Each path where the branch removes any of them is recorded per story in
 // .flai-cache/undone/S-nnnn.json in the main checkout, beside flai verify's
 // last result, because a later rebase starts past main's change and can no
@@ -496,7 +496,7 @@ func undoneLines(added, removed []string) []string {
 // recomputes from both sides, is kept first by a tally line the branch adds
 // of the same key, whatever its value, before any line is kept by its words:
 // the branch's count or date replaces main's and drops none of its
-// occurrences (I-0428, ADR-0126).
+// occurrences (I-0428, ADR-0126, ADR-0336).
 func notKept(path string, issue bool, undone, branchAdded, mainRemoved []string) []string {
 	if !mayKeep(path, undone, branchAdded) {
 		return undone
