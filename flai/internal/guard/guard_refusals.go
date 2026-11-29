@@ -297,9 +297,13 @@ var (
 // -exec put it further along, so every word is looked at. A word is git run
 // with a subcommand when a plain word follows it after git's own flags, and
 // flai run with one when one of its commands follows; a shell given -c, or
-// eval, has its script checked too.
+// eval, has its script checked too. The words after flai run with one of
+// its commands are flai's arguments, not programs, so they are not looked at
+// (I-0426), up to a word find -exec ends at, ; or +; but those of flai
+// kluster exec, which runs the command it is given, are.
 func (g Guard) refuse(words []string, r rules) (why, needs string) {
-	for i, w := range words {
+	for i := 0; i < len(words); i++ {
+		w := words[i]
 		if assignment.MatchString(w) {
 			continue
 		}
@@ -326,6 +330,9 @@ func (g Guard) refuse(words []string, r rules) (why, needs string) {
 			if why, needs := r.flai(cmd, sub, args); why != "" {
 				return why, needs
 			}
+			if cmd != "kluster" || sub != "exec" {
+				i += flaiArguments(rest)
+			}
 		case "git":
 			cmd, args := gitSubcommand(rest)
 			if r.git == nil || !subcommand.MatchString(cmd) || slices.Contains(gitReads, cmd) || gitListsOnly(cmd, args) {
@@ -335,6 +342,15 @@ func (g Guard) refuse(words []string, r rules) (why, needs string) {
 		}
 	}
 	return "", ""
+}
+
+// flaiArguments is the number of words after flai that are its arguments:
+// those before the first ; or +, which end find -exec's command, or all.
+func flaiArguments(rest []string) int {
+	if end := slices.IndexFunc(rest, func(w string) bool { return w == ";" || w == "+" }); end >= 0 {
+		return end
+	}
+	return len(rest)
 }
 
 // script checks each simple command of a script a shell is given against r.

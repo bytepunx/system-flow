@@ -1907,3 +1907,46 @@ func TestAFlagBeforeFlaisCommandTakesItsValue(t *testing.T) {
 		t.Errorf("the planner's move to review: %q", why)
 	}
 }
+
+// I-0426: the words after flai run with one of its commands are flai's
+// arguments, so the word git among them, with more words after it, is not
+// git run with a subcommand, for the planner, the analyzer, or a sub-agent.
+// A git write in another simple command, after find -exec's ;, in a command
+// substitution, or in what flai kluster exec runs is still refused.
+func TestAFlaiCommandsArgumentGitIsNotAProgram(t *testing.T) {
+	cmds := append(slices.Clone(g.Commands), "kluster")
+	sub := Guard{Commands: cmds, ReadOnly: func(agentType string) bool { return agentType == "verifier" }}
+	reads := []string{
+		"flai doc search git push --json",
+		"scripts/flai.sh doc search --heading git commit history",
+		"flai board --json && flai show S-0001 --topic git --json",
+	}
+	for _, s := range []struct {
+		name string
+		gd   Guard
+		who  string
+	}{
+		{"planner", itsPlanner, ""},
+		{"analyzer", itsAnalyzer, ""},
+		{"verifier", sub, "verifier"},
+	} {
+		for _, c := range reads {
+			if why := s.gd.Check(bash(s.who, c)); why != "" {
+				t.Errorf("the %s, %q refused: %s", s.name, c, why)
+			}
+		}
+	}
+	for _, c := range []string{
+		"flai show S-0001; git push",
+		"flai show S-0001 && git commit -m x",
+		`find . -exec flai show {} \; -exec git commit -m x \;`,
+		"flai show $(git commit -m x)",
+		"flai kluster exec S-0001 -- git push",
+		"flai kluster exec S-0001 -- flai move S-0001 done",
+		"flai doc search x | xargs git rm",
+	} {
+		if why := sub.Check(bash("general-purpose", c)); !strings.Contains(why, "a sub-agent (general-purpose) cannot run") {
+			t.Errorf("%q: %q", c, why)
+		}
+	}
+}

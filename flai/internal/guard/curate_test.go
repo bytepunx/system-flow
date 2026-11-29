@@ -213,3 +213,19 @@ func TestOnlyTheCuratorAbsorbsCitesAndCompacts(t *testing.T) {
 		}
 	}
 }
+
+// I-0426: the word git given to a flai command as a value, with more words
+// after it, is flai's argument, not git run with a subcommand, so the
+// curator's digest entry with --topic git before another flag is not refused
+// as git's write.
+func TestTheCuratorsFlaiArgumentGitIsNotAProgram(t *testing.T) {
+	for _, c := range []string{
+		"flai digest new Fact --kind answer --source TH-0001 --topic git --topic go",
+		"scripts/flai.sh digest edit D-0001 --topic git --topic flai --body-file -",
+		"FLAI_AGENT=curator flai digest new 'git push refuses' --topic git push --kind cause --source I-0001",
+	} {
+		if why := itsCurator.Check(bash("", c)); why != "" {
+			t.Errorf("%q refused: %s", c, why)
+		}
+	}
+}
