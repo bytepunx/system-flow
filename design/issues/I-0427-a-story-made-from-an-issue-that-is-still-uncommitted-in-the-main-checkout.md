@@ -1,0 +1,24 @@
+---
+id: I-0427
+title: A story made from an issue that is still uncommitted in the main checkout cannot close it with flai issue close --commit, since its worktree has no copy of the issue file
+class: efficiency
+status: open
+count: 1
+cost: 5m
+first_reported: 2026-11-29T07:50:53Z
+last_reported: 2026-11-29T07:50:53Z
+updated: 2026-11-29T07:50:53Z
+---
+
+# I-0427 A story made from an issue that is still uncommitted in the main checkout cannot close it with flai issue close --commit, since its worktree has no copy of the issue file
+
+## Description
+A story made from an issue that is still uncommitted in the main checkout cannot close it with flai issue close --commit, since its worktree has no copy of the issue file
+
+## Instances
+
+### 2026-11-29T07:50:53Z
+Story: S-0858.
+S-0858 was made from I-0426, whose file was written in the main checkout and not yet committed (git status there shows it untracked). The story's worktree, branched from main, has no copy, so `flai issue close I-0426 --reason ... --commit` in the worktree failed with `I-0426 not found`, though the planner's T-3664 and the story's second criterion ask for that close. The agent closed it in the main checkout without --commit, leaving it for the acceptance to commit with main's other uncommitted design files (ADR-0248).
+
+## Remediation
