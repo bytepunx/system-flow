@@ -24,16 +24,16 @@ touches: [design/issues/I-0409-a-rebase-stops-on-a-go-test-file-where-two-storie
 after: [T-3630, T-3633]
 usage:
   source: log
-  seconds: 6
+  seconds: 8
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 2
-      output: 24
-      cache_read: 340540
-      cache_write: 993
-      cost: 0.1318
+      input: 4
+      output: 1162
+      cache_read: 336152
+      cache_write: 8712
+      cost: 0.1463
 ---
 # T-3634 Close I-0409 naming the Go merge that settles it
 

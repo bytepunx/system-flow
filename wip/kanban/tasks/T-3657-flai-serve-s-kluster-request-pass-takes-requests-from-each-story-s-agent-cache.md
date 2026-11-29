@@ -3,12 +3,18 @@ id: T-3657
 type: task
 nature: remediation
 title: flai serve's kluster request pass takes requests from each story's agent cache folder and answers there
-status: backlog
+status: in-progress
 parent: S-0849
 owner: alex
 created: 2026-11-28T00:04:55Z
-updated: 2026-11-28T00:04:55Z
-transitions: []
+updated: 2026-11-29T00:42:55Z
+transitions:
+  - to: ready
+    at: 2026-11-29T00:42:55Z
+    by: agent-S-0849
+  - to: in-progress
+    at: 2026-11-29T00:42:55Z
+    by: agent-S-0849
 stream: S-0849
 tags: [flai, kluster, serve]
 touches: [flai/internal/serve/kluster_requests.go, flai/internal/serve/kluster_requests_test.go]

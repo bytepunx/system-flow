@@ -26,14 +26,14 @@ usage:
   source: log
   seconds: 641
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 26
-      output: 159
-      cache_read: 1287074
-      cache_write: 74185
-      cost: 0.5253
+      input: 15
+      output: 4632
+      cache_read: 1339829
+      cache_write: 34723
+      cost: 0.583
 ---
 # T-3625 storygit merges a Go file's three stages when each side only adds whole top-level declarations at one place
 

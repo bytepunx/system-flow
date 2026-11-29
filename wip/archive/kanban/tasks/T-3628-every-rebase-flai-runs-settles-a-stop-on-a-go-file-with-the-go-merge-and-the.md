@@ -26,14 +26,14 @@ usage:
   source: log
   seconds: 749
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 70
-      output: 410
-      cache_read: 3526055
-      cache_write: 171176
-      cost: 1.4268
+      input: 41
+      output: 12582
+      cache_read: 3639025
+      cache_write: 94308
+      cost: 1.5833
 ---
 # T-3628 Every rebase flai runs settles a stop on a Go file with the Go merge, and the trial merge leaves such a pair out
 

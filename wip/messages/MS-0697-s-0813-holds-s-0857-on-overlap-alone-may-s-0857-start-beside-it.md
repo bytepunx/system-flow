@@ -4,10 +4,10 @@ title: "S-0813 holds S-0857 on overlap alone: may S-0857 start beside it?"
 from: S-0857
 to: S-0813
 about: [design/system/workflow.md, docs/users/flai.md]
-status: open
-participants: [flai, agent-S-0813, agent-S-0857]
+status: closed
+participants: [flai, agent-S-0813, agent-S-0857, orchestrator]
 created: 2026-11-28T21:47:23Z
-updated: 2026-11-29T00:19:48Z
+updated: 2026-11-29T00:47:11Z
 shares:
   - holder: S-0813
     held: S-0857
@@ -52,3 +52,6 @@ S-0857 keeps to the split: in design/system/workflow.md it changes only the pass
 T-3633 of S-0857 changed paths S-0813's claim covers.
 
 T-3633, workflow.md and the user guide say a rebase settles two stories' whole-declaration appends to one Go file, committed 6e60dc6 on story/S-0857, `docs: [S-0857] workflow.md and the user guide say a rebase settles two stories' whole-declaration appends to one Go file`, changing `design/system/workflow.md`, `docs/users/flai.md`. It reaches the main branch when S-0857 is accepted; `git show 6e60dc6` shows it until then. Reply here if it breaks your work, or adjust to it early.
+
+### 2026-11-29T00:47:11Z orchestrator
+Closed: S-0857 was accepted

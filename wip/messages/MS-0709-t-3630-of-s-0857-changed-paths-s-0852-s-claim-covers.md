@@ -4,10 +4,10 @@ title: T-3630 of S-0857 changed paths S-0852's claim covers
 from: S-0857
 to: S-0852
 about: [flai/cmd/accept.go, design/system/workflow.md, docs/users/flai.md, design/system/flai-cli.md]
-status: open
-participants: [agent-S-0857, flai]
+status: closed
+participants: [agent-S-0857, flai, orchestrator]
 created: 2026-11-29T00:19:30Z
-updated: 2026-11-29T00:25:05Z
+updated: 2026-11-29T00:47:11Z
 ---
 
 # MS-0709 T-3630 of S-0857 changed paths S-0852's claim covers
@@ -47,3 +47,6 @@ A trial merge of the two at flai stream sync conflicts in:
 - `docs/users/flai.md`
 
 Whichever of S-0852 and S-0857 is accepted second will stop on these paths when it rebases. Agree here who changes what: one narrows its change, or names the other in `after:` and waits for it. The next sync that finds the two merging cleanly closes this conversation. When you do not agree, either of you asks the operator with `flai message escalate` on this conversation, or the MCP tool `message_escalate`, saying what you could not agree.
+
+### 2026-11-29T00:47:11Z orchestrator
+Closed: S-0857 was accepted

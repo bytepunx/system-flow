@@ -26,14 +26,14 @@ usage:
   source: log
   seconds: 570
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 19
-      output: 117
-      cache_read: 1264213
-      cache_write: 46553
-      cost: 0.5058
+      input: 15
+      output: 4461
+      cache_read: 1290123
+      cache_write: 33435
+      cost: 0.5613
 ---
 # T-3633 workflow.md and the user guide say a rebase settles two stories' whole-declaration appends to one Go file
 

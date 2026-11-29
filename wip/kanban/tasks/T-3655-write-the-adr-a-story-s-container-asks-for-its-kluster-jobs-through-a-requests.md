@@ -3,15 +3,36 @@ id: T-3655
 type: task
 nature: remediation
 title: "Write the ADR: a story's container asks for its kluster jobs through a requests folder in its agent cache folder, which flai serve also takes from"
-status: backlog
+status: done
 parent: S-0849
 owner: alex
 created: 2026-11-28T00:04:37Z
-updated: 2026-11-28T00:04:37Z
-transitions: []
+updated: 2026-11-29T00:32:26Z
+transitions:
+  - to: ready
+    at: 2026-11-29T00:31:50Z
+    by: agent-S-0849
+  - to: in-progress
+    at: 2026-11-29T00:31:50Z
+    by: agent-S-0849
+  - to: done
+    at: 2026-11-29T00:32:26Z
+    by: agent-S-0849
 stream: S-0849
 tags: [flai, kluster, adr]
-touches: [design/adrs/README.md]
+touches: [design/adrs/README.md, design/adrs/0327-a-story-s-container-asks-flai-serve-for-its-kluster-jobs-through-a-requests.md]
+usage:
+  source: log
+  seconds: 36
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-5
+      input: 6
+      output: 15
+      cache_read: 839893
+      cache_write: 5667
+      cost: 0.3263
 ---
 # T-3655 Write the ADR: a story's container asks for its kluster jobs through a requests folder in its agent cache folder, which flai serve also takes from
 

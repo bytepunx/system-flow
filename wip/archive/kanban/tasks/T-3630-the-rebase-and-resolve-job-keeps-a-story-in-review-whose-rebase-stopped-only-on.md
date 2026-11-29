@@ -26,14 +26,14 @@ usage:
   source: log
   seconds: 550
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 61
-      output: 339
-      cache_read: 2312081
-      cache_write: 103231
-      cost: 0.9322
+      input: 27
+      output: 8219
+      cache_read: 2377301
+      cache_write: 61610
+      cost: 1.0344
 ---
 # T-3630 The rebase and resolve job keeps a story in review whose rebase stopped only on two appends to one Go test file
 

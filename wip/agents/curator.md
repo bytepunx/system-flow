@@ -1,9 +1,9 @@
 ---
 kind: curator
-accrued_cost: 398.4679
-accrued_seconds: 44158
-tasks_completed: 280
-last_run: 2026-11-28T23:32:20Z
+accrued_cost: 399.5020
+accrued_seconds: 44255
+tasks_completed: 281
+last_run: 2026-11-29T00:31:48Z
 ---
 
 # Curator activity
@@ -2251,3 +2251,11 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: D-0651
 - Seconds: 61
 - Cost: 0.6969 USD, estimated
+
+### 2026-11-29T00:31:48Z
+
+- Summary: I wrote D-0683 and D-0684, merged S-0815 and I-0422 into D-0628, absorbed D-0628 into `design/system/workflow.md` § Fast suites before review, slow ones in an integration state (S-0815), and `flai digest compact` compacted D-0430; I skipped S-0815's other six decisions as plan notes or facts the change-the-board runbook already states, and checked absorption only for the workflow and verify entries, since S-0815 changed only that part of the design.
+- Trigger: accepted S-0815
+- Items: D-0430, D-0628, D-0683, D-0684
+- Seconds: 97
+- Cost: 1.0341 USD, estimated

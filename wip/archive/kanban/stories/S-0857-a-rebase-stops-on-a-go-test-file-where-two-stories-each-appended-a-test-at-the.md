@@ -3,10 +3,10 @@ id: S-0857
 type: story
 nature: improvement
 title: A rebase stops on a Go test file where two stories each appended a test at the same place, which flai cannot settle, so an acceptance sends the story back
-status: in-progress
+status: done
 owner: alex
 created: 2026-11-27T22:55:28Z
-updated: 2026-11-29T00:25:21Z
+updated: 2026-11-29T00:47:10Z
 transitions:
   - to: ready
     at: 2026-11-28T21:47:22Z
@@ -14,6 +14,12 @@ transitions:
   - to: in-progress
     at: 2026-11-28T23:31:20Z
     by: agent-S-0857
+  - to: review
+    at: 2026-11-29T00:45:55Z
+    by: agent-S-0857
+  - to: done
+    at: 2026-11-29T00:47:10Z
+    by: orchestrator
 tags: []
 topics: [git, code]
 touches: [design/adrs/README.md, flai/internal/storygit/gomerge.go, flai/internal/storygit/gomerge_test.go, flai/internal/storygit/sync.go, flai/internal/storygit/sync_test.go, flai/internal/issues/generated.go, flai/internal/issues/generated_test.go, flai/internal/serve/resolvejob.go, flai/internal/serve/resolvejob_test.go, design/system/workflow.md, docs/users/flai.md, design/issues/I-0409-a-rebase-stops-on-a-go-test-file-where-two-stories-each-appended-a-test-at-the.md, design/issues/summary.md, flai/cmd/accept.go, design/system/flai-cli.md, design/adrs/0326-a-rebase-that-stops-on-a-go-file-merges-it-by-top-level-declarations-when-each.md]
@@ -24,22 +30,22 @@ agent:
     effort: high
 usage:
   source: log
-  seconds: 3199
-  estimated: true
-  priced_by: estimate
+  seconds: 4488
+  priced_by: harness
   turns:
     - day: 2026-11-28
       ceremony: 1
       work: 34
     - day: 2026-11-29
-      work: 17
+      ceremony: 2
+      work: 50
   models:
     - model: claude-opus-5-5
-      input: 256
-      output: 1586
-      cache_read: 16348626
-      cache_write: 669816
-      cost: 6.5677
+      input: 336
+      output: 101934
+      cache_read: 29482331
+      cache_write: 764057
+      cost: 12.8276
   strategic:
     - kind: orchestrator
       seconds: 22
@@ -76,8 +82,8 @@ finalized:
 This story remediates [I-0409](../../../design/issues/I-0409-a-rebase-stops-on-a-go-test-file-where-two-stories-each-appended-a-test-at-the.md), "A rebase stops on a Go test file where two stories each appended a test at the same place, which flai cannot settle, so an acceptance sends the story back". The issue recommends no solution yet: propose one from its instances before building it.
 
 ## Acceptance criteria
-- [ ] The cause I-0409 describes no longer occurs, with a test that reproduces it where one fits
-- [ ] I-0409 is closed with `flai issue close I-0409 --reason` saying what fixed it
+- [x] The cause I-0409 describes no longer occurs, with a test that reproduces it where one fits
+- [x] I-0409 is closed with `flai issue close I-0409 --reason` saying what fixed it
 
 ## Tasks
 - T-3623 ADR: a rebase settles a stop on a Go file where each side only adds whole top-level declarations at one place
@@ -116,3 +122,12 @@ Figures.
 - Cost of delay: 37.50 USD a week stands, from flai's inputs (15m lost per 168h cycle at 150 USD an hour). One occurrence so far; D-0644 shows the same conflict worked around by hand by moving a test to its own file.
 
 No `after`: the story reads nothing another open story writes.
+
+### Accepted by the orchestrator
+
+- Verified: b2cda72f508ae16c65dfcbaf0bc5adfb05430e07
+- At: 2026-11-29T00:47:10Z
+
+Verdict: meets all criteria
+- 1: flai/internal/storygit/gomerge.go, flai/internal/storygit/gomerge_test.go, flai/internal/storygit/sync.go, flai/internal/storygit/sync_test.go, flai/internal/serve/resolvejob.go, flai/internal/serve/resolvejob_test.go, flai/cmd/accept.go, design/adrs/0326-a-rebase-that-stops-on-a-go-file-merges-it-by-top-level-declarations-when-each.md, design/adrs/README.md, design/system/flai-cli.md, design/system/workflow.md, docs/users/flai.md
+- 2: design/issues/I-0409-a-rebase-stops-on-a-go-test-file-where-two-stories-each-appended-a-test-at-the.md, design/issues/summary.md, flai/internal/issues/generated.go, flai/internal/issues/generated_test.go

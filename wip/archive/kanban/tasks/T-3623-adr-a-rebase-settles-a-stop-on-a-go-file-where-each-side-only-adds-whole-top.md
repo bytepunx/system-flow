@@ -25,14 +25,14 @@ usage:
   source: log
   seconds: 4
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 2
-      output: 24
-      cache_read: 250925
-      cache_write: 1124
-      cost: 0.0973
+      input: 3
+      output: 858
+      cache_read: 248078
+      cache_write: 6429
+      cost: 0.1079
 ---
 # T-3623 ADR: a rebase settles a stop on a Go file where each side only adds whole top-level declarations at one place
 

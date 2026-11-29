@@ -3,16 +3,37 @@ id: T-3656
 type: task
 nature: remediation
 title: Give the kluster request files a story's container requests folder, keeping the main checkout's for the host
-status: backlog
+status: done
 parent: S-0849
 owner: alex
 created: 2026-11-28T00:04:46Z
-updated: 2026-11-28T00:04:46Z
-transitions: []
+updated: 2026-11-29T00:42:35Z
+transitions:
+  - to: ready
+    at: 2026-11-29T00:32:50Z
+    by: agent-S-0849
+  - to: in-progress
+    at: 2026-11-29T00:32:50Z
+    by: agent-S-0849
+  - to: done
+    at: 2026-11-29T00:42:35Z
+    by: agent-S-0849
 stream: S-0849
 tags: [flai, kluster]
 touches: [flai/internal/kluster/request.go, flai/internal/kluster/request_test.go]
 after: [T-3655]
+usage:
+  source: log
+  seconds: 583
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-5
+      input: 22
+      output: 104
+      cache_read: 1406805
+      cache_write: 143597
+      cost: 0.5983
 ---
 # T-3656 Give the kluster request files a story's container requests folder, keeping the main checkout's for the host
 
