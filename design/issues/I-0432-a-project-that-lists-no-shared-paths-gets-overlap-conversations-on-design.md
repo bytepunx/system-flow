@@ -2,12 +2,12 @@
 id: I-0432
 title: A project that lists no shared paths gets overlap conversations on design/issues/summary.md, which flai generates, and on additive issue bumps, each waking another story's agent
 class: efficiency
-status: open
+status: closed
 count: 1
 cost: 6m
 first_reported: 2026-11-29T08:09:16Z
 last_reported: 2026-11-29T08:09:16Z
-updated: 2026-11-29T08:09:18Z
+updated: 2026-11-29T09:29:21Z
 ---
 
 # I-0432 A project that lists no shared paths gets overlap conversations on design/issues/summary.md, which flai generates, and on additive issue bumps, each waking another story's agent
@@ -36,3 +36,4 @@ Eight recorded occurrences in the authstar project between 2026-11-09 and 2026-1
 ## Remediation
 
 Story S-0863 remediates this issue, created from it at 2026-11-29T08:09:18Z.
+Closed 2026-11-29T09:29:21Z: S-0863, ADR-0334: Repo.SharedClaims adds flai's built-in shared set, the design folder's issues folder and the ADR index, after the manifest's claims.shared, so a project that lists no shared paths gets no hold, wip.overlap, grown-claim message, held-story ask, or acceptance notice on design/issues/summary.md, an issue file, or design/adrs/README.md; and flai task done's change notice leaves out the issues folder's files, so an issue bump tells no other story. A settled message still shows in wait_for_events (ADR-0154 §2) and starts no agent.
