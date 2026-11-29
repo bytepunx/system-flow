@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+## 1.1.53 - 2026-11-29
+
+- S-0854 A story in review whose close-out or resolve job passed is not a reason that starts the orchestrator, so an eligible story waits for the operator or for an unrelated event (patch).
 - S-0854 The orchestrator's role file, `design/workflows/roles/orchestrator.md`, gains the trigger `{event: verified, when: passed-in-review}`, so a close-out or rebase-and-resolve job that passes on a story in review starts the orchestrator, and the strategic-agents convention says it starts the later run that reads the verdict (patch, ADR-0329).
 
 ## 1.1.52 - 2026-11-28

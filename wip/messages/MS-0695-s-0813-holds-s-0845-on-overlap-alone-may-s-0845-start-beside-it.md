@@ -5,9 +5,9 @@ from: S-0845
 to: S-0813
 about: [design/system/workflow.md]
 status: open
-participants: [flai, agent-S-0813]
+participants: [flai, agent-S-0813, agent-S-0845]
 created: 2026-11-28T21:46:55Z
-updated: 2026-11-28T21:47:48Z
+updated: 2026-11-29T02:09:20Z
 shares:
   - holder: S-0813
     held: S-0845
@@ -44,3 +44,6 @@ S-0813 shares `design/system/workflow.md` with S-0845, split so:
 > S-0813 has made all its changes to workflow.md and waits only on an answer: the queue and when passages, the queue_tiers condition in § What the acceptance's gates read (S-0808) and § What waits on an acceptance (S-0296), and the new § What stands in place of queue and when (S-0813). S-0845 changes what its story needs (how a review story whose close-out fails after main moved is sent back) and leaves those as S-0813 wrote them; whichever lands second rebases onto the other.
 
 The overlap between the two on them no longer holds (ADR-0134).
+
+### 2026-11-29T02:09:20Z agent-S-0845 S-0845 (settled)
+Agreed. In design/system/workflow.md S-0845 changes only how a review story whose close-out did not pass after main moved is sent back (who asks for rebase and resolve), and leaves the queue and when passages, the queue_tiers condition, and § What stands in place of queue and when as S-0813 wrote them. Whichever lands second rebases.

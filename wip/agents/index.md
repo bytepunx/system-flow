@@ -1,6 +1,6 @@
 ---
 title: Active streams
-updated: 2026-11-29T02:08:56Z
+updated: 2026-11-29T02:09:09Z
 ---
 
 # Active streams
@@ -9,6 +9,7 @@ updated: 2026-11-29T02:08:56Z
 |--------|-------|--------|------------|---------|
 | [S-0813](S-0813.md) | A tier's queue and when are read as the suites of the batch and the move to review, flai upgrade writes them into a project's file, and the two keys are retired | in-progress | agent-S-0813 | 2026-11-29T01:44:37Z |
 | [S-0824](S-0824.md) | A rebase and resolve job runs the whole close-out again each time main moves under it, so one took three rounds and 33 minutes while other stories were accepted | in-progress | agent-S-0824 | 2026-11-29T01:58:11Z |
+| [S-0845](S-0845.md) | A story in review whose close-out fails after main moved waits for the operator to send it back, while its after chain holds the backlog and the board starves | in-progress | agent-S-0845 | 2026-11-29T02:09:09Z |
 | [S-0852](S-0852.md) | The orchestrator's accept takes no --keep-removal, so a story that rewrites a line main added waits in review for the operator even after the story's agent and the orchestrator agree the removal is right | review | agent-S-0852 | 2026-11-28T03:20:19Z |
 
 ## Strategic agents
