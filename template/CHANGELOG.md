@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+## 1.1.55 - 2026-11-29
+
+- S-0845 A story in review whose close-out fails after main moved waits for the operator to send it back, while its after chain holds the backlog and the board starves (patch).
 - S-0845 Under `accept_reviews` the orchestrator asks for a review story's rebase and resolve, with the MCP tool `resolve` or `flai accept --resolve --by orchestrator`, when its verify did not pass at its head or does not cover main, in place of a thread to the operator (patch, ADR-0331).
 
 ## 1.1.54 - 2026-11-29
