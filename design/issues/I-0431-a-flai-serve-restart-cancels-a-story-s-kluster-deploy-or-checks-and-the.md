@@ -7,7 +7,7 @@ count: 1
 cost: 12m
 first_reported: 2026-11-29T08:09:06Z
 last_reported: 2026-11-29T08:09:06Z
-updated: 2026-11-29T08:09:06Z
+updated: 2026-11-29T08:09:17Z
 ---
 
 # I-0431 A flai serve restart cancels a story's kluster deploy or checks, and the cancelled run is taken as a failure that sends the story back from review
@@ -40,3 +40,5 @@ Seven occurrences in the authstar project between 2026-11-18 and 2026-11-29, 10m
 - time_lost_per_cycle: 1h
 
 ## Remediation
+
+Story S-0862 remediates this issue, created from it at 2026-11-29T08:09:17Z.
