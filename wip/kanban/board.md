@@ -7,7 +7,6 @@ wip_limits:
   in-progress: 3
   review: 2
 order:
-  - S-0854
   - S-0824
   - S-0845
   - S-0855

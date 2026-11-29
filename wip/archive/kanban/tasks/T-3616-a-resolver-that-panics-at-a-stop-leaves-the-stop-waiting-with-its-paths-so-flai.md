@@ -25,14 +25,14 @@ usage:
   source: log
   seconds: 1321
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 20
-      output: 148
-      cache_read: 2680225
-      cache_write: 15501
-      cost: 1.0405
+      input: 22
+      output: 4304
+      cache_read: 2643474
+      cache_write: 52240
+      cost: 1.0328
 ---
 # T-3616 A resolver that panics at a stop leaves the stop waiting with its paths, so flai stream sync reports them instead of crashing
 

@@ -30,20 +30,19 @@ agent:
     effort: high
 usage:
   source: log
-  seconds: 1482
-  estimated: true
-  priced_by: estimate
+  seconds: 2167
+  priced_by: harness
   turns:
     - day: 2026-11-29
-      ceremony: 3
-      work: 35
+      ceremony: 5
+      work: 52
   models:
     - model: claude-opus-5-5
-      input: 82
-      output: 486
-      cache_read: 8710736
-      cache_write: 275681
-      cost: 3.4687
+      input: 122
+      output: 23889
+      cache_read: 14673062
+      cache_write: 289970
+      cost: 5.7326
   strategic:
     - kind: planner
       seconds: 45
@@ -62,15 +61,21 @@ usage:
           cache_write: 60380
           cost: 1.0516
     - kind: orchestrator
-      seconds: 39
+      seconds: 80
       estimated: true
       models:
         - model: claude-opus-5-5
-          input: 10
-          output: 84
-          cache_read: 544892
-          cache_write: 22969
-          cost: 0.1811
+          input: 24
+          output: 246
+          cache_read: 1059431
+          cache_write: 106140
+          cost: 0.3732
+        - model: claude-sonnet-5-5
+          input: 2
+          output: 16
+          cache_read: 0
+          cache_write: 13756
+          cost: 0.0113
 cost_of_delay:
   inputs:
     time_lost_per_cycle: 5m

@@ -24,16 +24,16 @@ touches: [design/issues/I-0407-flai-stream-sync-panics-while-continuing-a-rebase
 after: [T-3615, T-3616]
 usage:
   source: log
-  seconds: 8
+  seconds: 9
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 8
-      output: 64
-      cache_read: 869286
-      cache_write: 2070
-      cost: 0.3363
+      input: 7
+      output: 1391
+      cache_read: 854471
+      cache_write: 16886
+      cost: 0.3338
 ---
 # T-3617 Close I-0407 saying what fixed it
 

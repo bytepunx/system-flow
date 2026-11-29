@@ -25,14 +25,14 @@ usage:
   source: log
   seconds: 969
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 16
-      output: 71
-      cache_read: 2125768
-      cache_write: 7859
-      cost: 0.8235
+      input: 17
+      output: 3406
+      cache_read: 2092268
+      cache_write: 41348
+      cost: 0.8174
 ---
 # T-3615 Find the input that panics the section merge at S-0809's second stop and fix it, with a test that reproduces it
 

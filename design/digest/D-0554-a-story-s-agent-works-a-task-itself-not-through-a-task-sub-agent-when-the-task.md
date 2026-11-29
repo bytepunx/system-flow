@@ -2,7 +2,7 @@
 id: D-0554
 title: A story's agent works a task itself, not through a task sub-agent, when the task is a few lines in a file it has already read, since a hand-off would cost more reading than the edit
 kind: decision
-sources: [S-0649, S-0650, S-0653, S-0651, S-0652, S-0671, S-0703, S-0779, S-0730, S-0795, S-0819, S-0827, S-0835]
+sources: [S-0649, S-0650, S-0653, S-0651, S-0652, S-0671, S-0703, S-0779, S-0730, S-0795, S-0819, S-0827, S-0835, S-0848]
 topics: [delegation, code, testing]
 paths: [design/conventions/delegation.md]
 date: 2026-11-10
@@ -66,4 +66,10 @@ S-0835, a remediation of I-0362 in three tasks of one layer each, worked all thr
 Worked T-3540, T-3542, and T-3544 myself rather than through task sub-agents: each was a few edits in files already open in this session, so a sub-agent's briefing and re-reading would have cost more than the work.
 ```
 
-Sources: S-0649, S-0650, S-0653, S-0651, S-0652, S-0671, S-0703, S-0779, S-0730, S-0795, S-0819, S-0827, S-0835 (`wip/archive/agents/<story>.md`, Decisions).
+S-0848, a remediation of I-0407 in three tasks, worked its two code tasks itself once it had found the cause, from its Decisions (`wip/archive/agents/S-0848.md`):
+
+```text
+Worked T-3615 and T-3616 myself rather than through task sub-agents: once the cause was found each was a few lines, quicker than a briefing.
+```
+
+Sources: S-0649, S-0650, S-0653, S-0651, S-0652, S-0671, S-0703, S-0779, S-0730, S-0795, S-0819, S-0827, S-0835, S-0848 (`wip/archive/agents/<story>.md`, Decisions).
