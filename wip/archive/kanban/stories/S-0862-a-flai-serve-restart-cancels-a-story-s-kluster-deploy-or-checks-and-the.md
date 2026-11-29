@@ -3,10 +3,10 @@ id: S-0862
 type: story
 nature: remediation
 title: A flai serve restart cancels a story's kluster deploy or checks, and the cancelled run is taken as a failure that sends the story back from review
-status: in-progress
+status: done
 owner: alex
 created: 2026-11-29T08:09:17Z
-updated: 2026-11-29T09:06:42Z
+updated: 2026-11-29T10:34:39Z
 transitions:
   - to: ready
     at: 2026-11-29T08:55:13Z
@@ -14,9 +14,15 @@ transitions:
   - to: in-progress
     at: 2026-11-29T08:58:14Z
     by: agent-S-0862
+  - to: review
+    at: 2026-11-29T10:33:14Z
+    by: agent-S-0862
+  - to: done
+    at: 2026-11-29T10:34:39Z
+    by: orchestrator
 tags: []
 topics: [serve, kluster, release]
-touches: [design/system/kluster.md, flai/internal/serve/kluster.go, flai/internal/serve/kluster_test.go, flai/internal/serve/checks.go, flai/internal/serve/checks_test.go, flai/internal/serve/kluster_requests.go, flai/internal/serve/kluster_requests_test.go, flai/internal/kluster/deploy.go, flai/internal/kluster/deploy_test.go, flai/internal/kluster/request.go, flai/internal/kluster/request_test.go, flai/internal/serve/upgrade.go, flai/internal/serve/upgrade_test.go, flai/internal/serve/serve.go, flai/internal/mcpserver/kluster.go, flai/internal/mcpserver/kluster_test.go, flai/cmd/kluster.go, flai/cmd/kluster_test.go, flai/cmd/checks.go, flai/cmd/checks_test.go, docs/operators/index.md, docs/users/flai.md, design/issues/I-0431-a-flai-serve-restart-cancels-a-story-s-kluster-deploy-or-checks-and-the.md, design/issues/summary.md, design/adrs/0335-a-kluster-job-that-flai-serve-s-own-stop-cuts-ends-interrupted-not-failed-sends.md, design/adrs/README.md]
+touches: [design/system/kluster.md, flai/internal/serve/kluster.go, flai/internal/serve/kluster_test.go, flai/internal/serve/checks.go, flai/internal/serve/checks_test.go, flai/internal/serve/kluster_requests.go, flai/internal/serve/kluster_requests_test.go, flai/internal/kluster/deploy.go, flai/internal/kluster/deploy_test.go, flai/internal/kluster/request.go, flai/internal/kluster/request_test.go, flai/internal/serve/upgrade.go, flai/internal/serve/upgrade_test.go, flai/internal/serve/serve.go, flai/internal/mcpserver/kluster.go, flai/internal/mcpserver/kluster_test.go, flai/cmd/kluster.go, flai/cmd/kluster_test.go, flai/cmd/checks_test.go, docs/operators/index.md, docs/users/flai.md, design/issues/I-0431-a-flai-serve-restart-cancels-a-story-s-kluster-deploy-or-checks-and-the.md, design/issues/summary.md, design/adrs/0335-a-kluster-job-that-flai-serve-s-own-stop-cuts-ends-interrupted-not-failed-sends.md, design/adrs/README.md, flai/internal/hostapi/kluster.go, flai/internal/hostapi/kluster_test.go, flai/internal/inbox/events.go, flai/internal/inbox/events_test.go, design/system/flai-cli.md, design/issues/I-0434-flai-guard-refuses-a-story-s-agent-a-bash-line-that-names-a-path-under-flai.md]
 agent:
   harness: claude-code
   model: claude-opus-5-5
@@ -24,20 +30,20 @@ agent:
     effort: high
 usage:
   source: log
-  seconds: 3671
+  seconds: 4927
   estimated: true
   priced_by: estimate
   turns:
     - day: 2026-11-29
-      ceremony: 1
-      work: 27
+      ceremony: 2
+      work: 41
   models:
     - model: claude-opus-5-5
-      input: 308
-      output: 1624
-      cache_read: 20756911
-      cache_write: 1582199
-      cost: 8.6863
+      input: 470
+      output: 2673
+      cache_read: 34472888
+      cache_write: 2063279
+      cost: 14.2088
   strategic:
     - kind: planner
       seconds: 108
@@ -84,8 +90,8 @@ finalized:
 This story remediates [I-0431](../../../design/issues/I-0431-a-flai-serve-restart-cancels-a-story-s-kluster-deploy-or-checks-and-the.md), "A flai serve restart cancels a story's kluster deploy or checks, and the cancelled run is taken as a failure that sends the story back from review". The issue recommends no solution yet: propose one from its instances before building it.
 
 ## Acceptance criteria
-- [ ] The cause I-0431 describes no longer occurs, with a test that reproduces it where one fits
-- [ ] I-0431 is closed with `flai issue close I-0431 --reason` saying what fixed it
+- [x] The cause I-0431 describes no longer occurs, with a test that reproduces it where one fits
+- [x] I-0431 is closed with `flai issue close I-0431 --reason` saying what fixed it
 
 ## Tasks
 - T-3681 Decide in an ADR that a kluster job serve's own stop cancels is interrupted, not failed, is run or asked again after the restart, and that the auto-upgrade drains the kluster pass
@@ -130,3 +136,12 @@ Forecast: 2h. `flai forecast` gave 5m from a size of 2 with no touches, then 53m
 Cost of delay: 150 USD a week, as `flai cod` works it from the input flai carried over from I-0431 (1h lost per 168h cycle at 150 USD an hour). It stands: the issue counts seven occurrences in eleven days, each sending a healthy story back or repeating a deploy.
 
 Assumed: an operator's `flai checks cancel` of a review run keeps today's behaviour; only a cancel by serve's own stop is an interruption. The thread on this story raises it.
+
+### Accepted by the orchestrator
+
+- Verified: 8988bdf586313c92002a4f3a8b1c1f0ff1974ab3
+- At: 2026-11-29T10:34:39Z
+
+Verdict: pass
+- 1: flai/internal/serve/kluster.go, flai/internal/serve/checks.go, flai/internal/serve/kluster_requests.go, flai/internal/serve/upgrade.go, flai/internal/serve/serve.go, flai/internal/kluster/deploy.go, flai/internal/kluster/request.go, flai/internal/serve/kluster_test.go, flai/internal/serve/checks_test.go, flai/internal/serve/kluster_requests_test.go, flai/internal/serve/upgrade_test.go, flai/internal/kluster/deploy_test.go, design/adrs/0335-a-kluster-job-that-flai-serve-s-own-stop-cuts-ends-interrupted-not-failed-sends.md
+- 2: design/issues/I-0431-a-flai-serve-restart-cancels-a-story-s-kluster-deploy-or-checks-and-the.md, design/issues/summary.md

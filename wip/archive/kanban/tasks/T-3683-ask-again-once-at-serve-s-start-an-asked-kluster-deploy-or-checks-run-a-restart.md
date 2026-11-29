@@ -24,16 +24,16 @@ touches: [flai/internal/serve/kluster_requests.go, flai/internal/serve/kluster_r
 after: [T-3681]
 usage:
   source: log
-  seconds: 3137
+  seconds: 3154
   estimated: true
   priced_by: estimate
   models:
     - model: claude-opus-5-5
-      input: 68
-      output: 341
-      cache_read: 3004515
-      cache_write: 248038
-      cost: 1.2648
+      input: 70
+      output: 366
+      cache_read: 3285738
+      cache_write: 257096
+      cost: 1.3778
 ---
 # T-3683 Ask again once, at serve's start, an asked kluster deploy or checks run a restart left interrupted
 

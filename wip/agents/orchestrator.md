@@ -1,9 +1,9 @@
 ---
 kind: orchestrator
-accrued_cost: 2307.4803
-accrued_seconds: 1586777
-tasks_completed: 4322
-last_run: 2026-11-29T10:04:28Z
+accrued_cost: 2307.8903
+accrued_seconds: 1586879
+tasks_completed: 4327
+last_run: 2026-11-29T10:06:50Z
 ---
 
 # Orchestrator activity
@@ -30293,6 +30293,41 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: S-0863
 - Seconds: 63
 - Cost: 0.2297 USD, estimated
+
+### 2026-11-29T10:04:58Z
+
+- Summary: Published flai 1.115.4 -> 1.115.5 (tag flai/v1.115.5, pushed) bundling S-0863, under release policy threshold: count 1 at or over threshold 1 (value 75 USD/week, value threshold 1000)
+- Items: S-0863
+- Seconds: 30
+- Cost: 0.0345 USD, estimated
+
+### 2026-11-29T10:05:11Z
+
+- Summary: TH-1348 (board starved): left alone, its last entry is flai serve's notice; nothing to plan (flai plan --candidates: nothing to plan), no promote candidates, and the only draft S-0241 stays a draft per my open TH-1165 (blocked until headless forks)
+- Items: S-0241
+- Seconds: 13
+- Cost: 0.0346 USD, estimated
+
+### 2026-11-29T10:05:33Z
+
+- Summary: I accepted S-0863 and published it as flai 1.115.5. I did nothing on TH-1348 because there was nothing I could do there.
+- Items: none
+- Seconds: 22
+- Cost: 0.1910 USD, estimated
+
+### 2026-11-29T10:06:30Z
+
+- Summary: Release-due on S-0863: did not publish. release_evaluate under threshold reports count 0 (threshold 1), value 0 USD (threshold 1000), nothing pending: "no accepted story is waiting for a release, so the threshold is not met". S-0863 is already covered by a release.
+- Items: S-0863
+- Seconds: 17
+- Cost: 0.0533 USD, estimated
+
+### 2026-11-29T10:06:50Z
+
+- Summary: I published nothing for S-0863, because there is nothing waiting for a release.
+- Items: none
+- Seconds: 20
+- Cost: 0.0966 USD, estimated
 
 ## Refusals
 

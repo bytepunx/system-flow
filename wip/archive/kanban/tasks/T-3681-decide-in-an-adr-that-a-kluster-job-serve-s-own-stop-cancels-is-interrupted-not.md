@@ -32,7 +32,7 @@ usage:
       output: 361
       cache_read: 5381185
       cache_write: 199109
-      cost: 2.1698
+      cost: 2.1701
 ---
 # T-3681 Decide in an ADR that a kluster job serve's own stop cancels is interrupted, not failed, is run or asked again after the restart, and that the auto-upgrade drains the kluster pass
 

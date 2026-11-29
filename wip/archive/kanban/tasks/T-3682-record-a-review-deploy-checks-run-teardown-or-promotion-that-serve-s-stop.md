@@ -33,7 +33,7 @@ usage:
       output: 667
       cache_read: 9269195
       cache_write: 906599
-      cost: 3.9567
+      cost: 3.9573
 ---
 # T-3682 Record a review deploy, checks run, teardown, or promotion that serve's stop cancels as interrupted, send nothing back, and run it again at the next serve's look
 

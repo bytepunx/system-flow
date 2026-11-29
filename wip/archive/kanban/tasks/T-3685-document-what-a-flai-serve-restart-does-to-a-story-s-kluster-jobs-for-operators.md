@@ -3,16 +3,37 @@ id: T-3685
 type: task
 nature: remediation
 title: Document what a flai serve restart does to a story's kluster jobs for operators and users, and close I-0431
-status: backlog
+status: done
 parent: S-0862
 owner: alex
 created: 2026-11-29T08:53:35Z
-updated: 2026-11-29T08:53:35Z
-transitions: []
+updated: 2026-11-29T10:20:25Z
+transitions:
+  - to: ready
+    at: 2026-11-29T10:19:40Z
+    by: agent-S-0862
+  - to: in-progress
+    at: 2026-11-29T10:19:40Z
+    by: agent-S-0862
+  - to: done
+    at: 2026-11-29T10:20:25Z
+    by: agent-S-0862
 stream: S-0862
 tags: []
-touches: [docs/operators/index.md, docs/users/flai.md, design/issues/I-0431-a-flai-serve-restart-cancels-a-story-s-kluster-deploy-or-checks-and-the.md, design/issues/summary.md]
+touches: [docs/operators/index.md, docs/users/flai.md, design/issues/I-0431-a-flai-serve-restart-cancels-a-story-s-kluster-deploy-or-checks-and-the.md, design/issues/summary.md, design/system/flai-cli.md]
 after: [T-3684]
+usage:
+  source: log
+  seconds: 37
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-5
+      input: 12
+      output: 87
+      cache_read: 1573289
+      cache_write: 10492
+      cost: 0.6159
 ---
 # T-3685 Document what a flai serve restart does to a story's kluster jobs for operators and users, and close I-0431
 

@@ -2,7 +2,7 @@
 id: D-0695
 title: "A story made from an issue still uncommitted in the main checkout closes it with flai issue close in the main checkout, without --commit, since its worktree has no copy of the issue file; the acceptance commits it"
 kind: decision
-sources: [S-0858, I-0427, I-0426]
+sources: [S-0858, I-0427, I-0426, S-0863]
 topics: [flai, cli, issues]
 paths: [design/issues]
 date: 2026-11-29
@@ -24,4 +24,6 @@ Closed it in the main checkout without --commit: the acceptance commits main's u
 
 So a story whose issue is untracked in the main checkout closes it there, without `--commit`, and keeps the issue's path out of its own branch. I-0427 records the friction and is open.
 
-Sources: S-0858 (`wip/archive/agents/S-0858.md` § Decisions), I-0427, I-0426; [ADR-0248](../adrs/0248-every-acceptance-commits-the-main-checkout-s-uncommitted-files-under-wip-design.md).
+The rule turns on where the issue file is. When it is on main, the worktree has its copy, and the story closes it there with `--commit` as usual: S-0863's narrative records "I-0432 was on main, so it was closed in the worktree with --commit (D-0695 did not apply)" (wip/archive/agents/S-0863.md, Decisions).
+
+Sources: S-0858 (`wip/archive/agents/S-0858.md` § Decisions), I-0427, I-0426, S-0863; [ADR-0248](../adrs/0248-every-acceptance-commits-the-main-checkout-s-uncommitted-files-under-wip-design.md).

@@ -3,11 +3,11 @@ id: T-3684
 type: task
 nature: remediation
 title: Hold the auto-upgrade while a kluster job runs, start no kluster job meanwhile, and hold and put back an asked kluster request as a close-out's is
-status: in-progress
+status: done
 parent: S-0862
 owner: alex
 created: 2026-11-29T08:53:15Z
-updated: 2026-11-29T10:00:20Z
+updated: 2026-11-29T10:19:19Z
 transitions:
   - to: ready
     at: 2026-11-29T10:00:07Z
@@ -15,10 +15,25 @@ transitions:
   - to: in-progress
     at: 2026-11-29T10:00:07Z
     by: agent-S-0862
+  - to: done
+    at: 2026-11-29T10:19:19Z
+    by: agent-S-0862
 stream: S-0862
 tags: []
-touches: [flai/internal/serve/upgrade.go, flai/internal/serve/upgrade_test.go, flai/internal/serve/serve.go, flai/internal/serve/kluster.go, flai/internal/serve/kluster_test.go, flai/internal/serve/kluster_requests.go, flai/internal/serve/kluster_requests_test.go, flai/internal/kluster/request.go, flai/internal/kluster/request_test.go, flai/internal/mcpserver/kluster.go, flai/internal/mcpserver/kluster_test.go, flai/cmd/kluster.go, flai/cmd/kluster_test.go, flai/cmd/checks.go, flai/cmd/checks_test.go, flai/internal/inbox/events.go, flai/internal/inbox/events_test.go, flai/internal/hostapi/kluster.go, flai/internal/hostapi/kluster_test.go]
+touches: [flai/internal/serve/upgrade.go, flai/internal/serve/upgrade_test.go, flai/internal/serve/serve.go, flai/internal/serve/kluster.go, flai/internal/serve/kluster_test.go, flai/internal/serve/kluster_requests.go, flai/internal/serve/kluster_requests_test.go, flai/internal/kluster/request.go, flai/internal/kluster/request_test.go, flai/internal/mcpserver/kluster.go, flai/internal/mcpserver/kluster_test.go, flai/cmd/kluster.go, flai/cmd/kluster_test.go, flai/cmd/checks_test.go, flai/internal/inbox/events.go, flai/internal/inbox/events_test.go, flai/internal/hostapi/kluster.go, flai/internal/hostapi/kluster_test.go]
 after: [T-3682, T-3683]
+usage:
+  source: log
+  seconds: 1152
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-5
+      input: 142
+      output: 918
+      cache_read: 10973958
+      cache_write: 454392
+      cost: 4.4445
 ---
 # T-3684 Hold the auto-upgrade while a kluster job runs, start no kluster job meanwhile, and hold and put back an asked kluster request as a close-out's is
 

@@ -2,9 +2,9 @@
 id: D-0529
 title: "A task that adds or changes real-git tests, which skip under flai test's -short, runs them with scripts/integration.sh -run '<tests>' before it closes"
 kind: decision
-sources: [S-0609, S-0702, S-0817, S-0860]
+sources: [S-0609, S-0702, S-0817, S-0860, S-0863]
 topics: [testing, go, flai]
-paths: [scripts/integration.sh, system-flow.yaml, design/conventions/code-quality.md, flai/internal/mergequeue/batch_test.go, flai/cmd/accept_conflict_test.go, flai/cmd/stream_sync_test.go, flai/internal/storygit/sync_test.go, flai/internal/issues/merge_test.go]
+paths: [scripts/integration.sh, system-flow.yaml, design/conventions/code-quality.md, flai/internal/mergequeue/batch_test.go, flai/cmd/accept_conflict_test.go, flai/cmd/stream_sync_test.go, flai/internal/storygit/sync_test.go, flai/internal/issues/merge_test.go, flai/internal/taskdone/taskdone_test.go]
 date: 2026-11-08
 status: active
 absorbed_by: ""
@@ -26,4 +26,6 @@ S-0860, which fixed I-0428, made the same exception for its real-git sync tests 
 
 `scripts/integration.sh` passes its arguments to `go test`, with `-skip '^TestGateway'` and `./...`, so a `-run` filter runs only the named tests and never the paid gateway checks (D-0451). Since S-0722 it runs on one core without `-race` under `-timeout 10m`, and with `--race` first under `-race` on every core with `-timeout 20m` (D-0585). Use it rather than a hand `go test`; a hand `go test` of `flai/internal/serve` must pass `-skip '^TestGateway'` itself.
 
-Sources: S-0609, S-0702, S-0817, S-0860.
+S-0863 did the same for `TestRunTellsNoOneOfAnIssueFile` in `flai/internal/taskdone/taskdone_test.go`: "It was run through scripts/integration.sh -run, since it needs real git and flai test runs only -short; it fails against main's taskdone.go and passes with the fix" (wip/archive/agents/S-0863.md, Decisions).
+
+Sources: S-0609, S-0702, S-0817, S-0860, S-0863.
