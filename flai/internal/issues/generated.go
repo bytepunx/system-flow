@@ -12,6 +12,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/goccy/go-yaml"
+
 	"github.com/bytepunx/system-flow/flai/internal/adrindex"
 	"github.com/bytepunx/system-flow/flai/internal/atomicfile"
 	"github.com/bytepunx/system-flow/flai/internal/execx"
@@ -104,11 +106,13 @@ func conflicted(text string) bool {
 // SyncFiles is what a rebase of story's branch resolves itself in its
 // worktree, run reading git there: the generated files, the summary and the
 // ADR index, the issue files it merges by their instances, the other
-// markdown files inside the manifest's claims.shared or under its design or
-// docs folder it merges by sections, the Go files it merges by their
-// top-level declarations, and the fold of the issues the branch added into
-// the base branch's open issues of the same title (ADR-0098, ADR-0126,
-// ADR-0175, ADR-0228, ADR-0276, ADR-0326).
+// markdown files it merges by sections, those inside the manifest's
+// claims.shared, under its design or docs folder, or outside its wip folder
+// with the documentation standard's front matter in both the stop's ours and
+// theirs versions, the Go files it merges by their top-level declarations,
+// and the fold of the issues the branch added into the base branch's open
+// issues of the same title (ADR-0098, ADR-0126, ADR-0175, ADR-0228,
+// ADR-0276, ADR-0326, ADR-0333).
 func SyncFiles(r *workitem.Repo, story string, run execx.Runner, now func() time.Time) storygit.Files {
 	return FilesIn(r, RepoFor(r, story).Root, run, now)
 }
@@ -116,11 +120,14 @@ func SyncFiles(r *workitem.Repo, story string, run execx.Runner, now func() time
 // FilesIn is what a rebase stopped in the worktree at root, any checkout of
 // r's repository, resolves itself there, as SyncFiles is for a story's
 // worktree: the merge queue's batch worktree among them. A markdown file
-// inside r's claims.shared, or under its design or docs folder, that is not a
-// generated file or an issue file is merged by sections with
-// storygit.MergeMarkdown, and a Go file anywhere in the repository by its
-// top-level declarations with storygit.MergeGo; a file its merge does not
-// settle leaves the stop waiting (ADR-0175, ADR-0276, ADR-0326).
+// that is not a generated file or an issue file is merged by sections with
+// storygit.MergeMarkdown when it is inside r's claims.shared, under its
+// design or docs folder, or outside its wip folder with title, updated, and
+// status in the front matter of both the stop's ours and theirs versions,
+// read with run from the index at root; a Go file anywhere in the repository
+// is merged by its top-level declarations with storygit.MergeGo. A file its
+// merge does not settle leaves the stop waiting (ADR-0175, ADR-0276,
+// ADR-0326, ADR-0333).
 func FilesIn(r *workitem.Repo, root string, run execx.Runner, now func() time.Time) storygit.Files {
 	copied := *r
 	copied.Root = root
@@ -129,7 +136,10 @@ func FilesIn(r *workitem.Repo, root string, run execx.Runner, now func() time.Ti
 	covered := func(p string) bool {
 		return isIssuePath(r, p) || slices.ContainsFunc(generated, func(g storygit.GeneratedFile) bool { return g.Path == p })
 	}
-	markdown := sharedMarkdown(r.SharedClaims(), sectionFolders(r.Manifest), covered)
+	stage := func(n int, p string) (string, error) {
+		return run.Run(root, "git", "show", fmt.Sprintf(":%d:%s", n, p))
+	}
+	markdown := sharedMarkdown(r.SharedClaims(), sectionFolders(r.Manifest), layoutFolder(r.Manifest, "wip"), covered, stage)
 	return storygit.Files{
 		Generated: generated,
 		Merged: storygit.MergedFiles{
@@ -145,9 +155,15 @@ func FilesIn(r *workitem.Repo, root string, run execx.Runner, now func() time.Ti
 }
 
 // sharedMarkdown says whether a path, as git names it, is a markdown file
-// inside claims or under one of folders that the other merge steps, covered,
-// do not settle: the one a stop merges by sections (ADR-0175, ADR-0276).
-func sharedMarkdown(claims manifest.Claims, folders []string, covered func(string) bool) func(string) bool {
+// that the other merge steps, covered, do not settle and that a stop merges
+// by sections: one inside claims or under one of folders (ADR-0175,
+// ADR-0276), or one outside the wip folder, wip, whose stage 2 and stage 3,
+// ours and theirs as stage reads them from the stopped index, both carry the
+// documentation standard's front matter (ADR-0333). A version stage cannot
+// read, as when one side deleted the path or no rebase is stopped, leaves
+// the path out; a wip folder that is the repository root leaves out every
+// path the third case would take.
+func sharedMarkdown(claims manifest.Claims, folders []string, wip string, covered func(string) bool, stage func(n int, p string) (string, error)) func(string) bool {
 	return func(p string) bool {
 		if !strings.HasSuffix(p, ".md") || covered(p) {
 			return false
@@ -155,9 +171,39 @@ func sharedMarkdown(claims manifest.Claims, folders []string, covered func(strin
 		if slices.ContainsFunc(folders, func(f string) bool { return strings.HasPrefix(p, f+"/") }) {
 			return true
 		}
-		_, ok := claims.Match(p)
-		return ok
+		if _, ok := claims.Match(p); ok {
+			return true
+		}
+		if wip == "" || strings.HasPrefix(p, wip+"/") {
+			return false
+		}
+		for _, n := range []int{2, 3} {
+			text, err := stage(n, p)
+			if err != nil || !standardFrontMatter(text) {
+				return false
+			}
+		}
+		return true
 	}
+}
+
+// standardFrontMatter says whether doc's front matter carries the
+// documentation standard's title, updated, and status, each with a value
+// (ADR-0333).
+func standardFrontMatter(doc string) bool {
+	fm, _, err := workitem.SplitFrontMatter(doc)
+	if err != nil {
+		return false
+	}
+	var keys struct {
+		Title   string `yaml:"title"`
+		Updated string `yaml:"updated"`
+		Status  string `yaml:"status"`
+	}
+	if err := yaml.Unmarshal([]byte(fm), &keys); err != nil {
+		return false
+	}
+	return keys.Title != "" && keys.Updated != "" && keys.Status != ""
 }
 
 // goFile says whether a path, as git names it, is a Go file: one a stop
@@ -181,11 +227,20 @@ func mergeFor(p string) func(base, ours, theirs string) (string, error) {
 func sectionFolders(m manifest.Manifest) []string {
 	var out []string
 	for _, k := range []string{"design", "docs"} {
-		if d := strings.Trim(path.Clean(filepath.ToSlash(m.Layout[k])), "/"); d != "" && d != "." {
+		if d := layoutFolder(m, k); d != "" {
 			out = append(out, d)
 		}
 	}
 	return out
+}
+
+// layoutFolder is the manifest's layout folder k as git names it, or empty
+// when it is the repository root.
+func layoutFolder(m manifest.Manifest, k string) string {
+	if d := strings.Trim(path.Clean(filepath.ToSlash(m.Layout[k])), "/"); d != "." {
+		return d
+	}
+	return ""
 }
 
 // isIssuePath reports whether p, relative to the repository root and
