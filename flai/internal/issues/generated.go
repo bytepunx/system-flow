@@ -105,9 +105,10 @@ func conflicted(text string) bool {
 // worktree, run reading git there: the generated files, the summary and the
 // ADR index, the issue files it merges by their instances, the other
 // markdown files inside the manifest's claims.shared or under its design or
-// docs folder it merges by sections, and the fold of the issues the branch
-// added into the base branch's open issues of the same title (ADR-0098,
-// ADR-0126, ADR-0175, ADR-0228, ADR-0276).
+// docs folder it merges by sections, the Go files it merges by their
+// top-level declarations, and the fold of the issues the branch added into
+// the base branch's open issues of the same title (ADR-0098, ADR-0126,
+// ADR-0175, ADR-0228, ADR-0276, ADR-0326).
 func SyncFiles(r *workitem.Repo, story string, run execx.Runner, now func() time.Time) storygit.Files {
 	return FilesIn(r, RepoFor(r, story).Root, run, now)
 }
@@ -117,16 +118,18 @@ func SyncFiles(r *workitem.Repo, story string, run execx.Runner, now func() time
 // worktree: the merge queue's batch worktree among them. A markdown file
 // inside r's claims.shared, or under its design or docs folder, that is not a
 // generated file or an issue file is merged by sections with
-// storygit.MergeMarkdown; one it does not settle leaves the stop waiting
-// (ADR-0175, ADR-0276).
+// storygit.MergeMarkdown, and a Go file anywhere in the repository by its
+// top-level declarations with storygit.MergeGo; a file its merge does not
+// settle leaves the stop waiting (ADR-0175, ADR-0276, ADR-0326).
 func FilesIn(r *workitem.Repo, root string, run execx.Runner, now func() time.Time) storygit.Files {
 	copied := *r
 	copied.Root = root
 	wt := &copied
 	generated := generatedIn(r, wt, run, now)
-	isGenerated := func(p string) bool {
-		return slices.ContainsFunc(generated, func(g storygit.GeneratedFile) bool { return g.Path == p })
+	covered := func(p string) bool {
+		return isIssuePath(r, p) || slices.ContainsFunc(generated, func(g storygit.GeneratedFile) bool { return g.Path == p })
 	}
+	markdown := sharedMarkdown(r.SharedClaims(), sectionFolders(r.Manifest), covered)
 	return storygit.Files{
 		Generated: generated,
 		Merged: storygit.MergedFiles{
@@ -134,8 +137,8 @@ func FilesIn(r *workitem.Repo, root string, run execx.Runner, now func() time.Ti
 			Merge: func(p string) error { return mergeStopped(run, wt, p, Merge) },
 		},
 		Shared: storygit.MergedFiles{
-			Match: sharedMarkdown(r.SharedClaims(), sectionFolders(r.Manifest), func(p string) bool { return isIssuePath(r, p) || isGenerated(p) }),
-			Merge: func(p string) error { return mergeStopped(run, wt, p, storygit.MergeMarkdown) },
+			Match: func(p string) bool { return (goFile(p) && !covered(p)) || markdown(p) },
+			Merge: func(p string) error { return mergeStopped(run, wt, p, mergeFor(p)) },
 		},
 		Fold: func(base string) ([]storygit.Folded, []string, error) { return foldOnto(run, wt, base, now()) },
 	}
@@ -155,6 +158,20 @@ func sharedMarkdown(claims manifest.Claims, folders []string, covered func(strin
 		_, ok := claims.Match(p)
 		return ok
 	}
+}
+
+// goFile says whether a path, as git names it, is a Go file: one a stop
+// merges by its top-level declarations (ADR-0326).
+func goFile(p string) bool { return strings.HasSuffix(p, ".go") }
+
+// mergeFor is the merge a stop on the shared file p takes: by top-level
+// declarations for a Go file (ADR-0326), by sections for a markdown file
+// (ADR-0175, ADR-0276).
+func mergeFor(p string) func(base, ours, theirs string) (string, error) {
+	if goFile(p) {
+		return storygit.MergeGo
+	}
+	return storygit.MergeMarkdown
 }
 
 // sectionFolders is the manifest's design and docs folders, as git names

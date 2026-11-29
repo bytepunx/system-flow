@@ -317,8 +317,9 @@ type FoldFunc func(base string) ([]Folded, []string, error)
 
 // Files is the committed files a rebase of a story's branch resolves itself:
 // the generated files it writes again, the files it merges, the shared
-// markdown files it merges by sections, and the fold after a clean rebase
-// (ADR-0098, ADR-0126, ADR-0175).
+// markdown files it merges by sections and the Go files it merges by
+// top-level declarations, and the fold after a clean rebase (ADR-0098,
+// ADR-0126, ADR-0175, ADR-0326).
 type Files struct {
 	// Generated is every generated file: a stop on them and merged files
 	// alone is continued, and the trial merge leaves them out of a pair's
@@ -327,10 +328,11 @@ type Files struct {
 	// Merged is the files a stop on them and generated files alone merges,
 	// which the trial merge leaves out of a pair's conflicts too.
 	Merged MergedFiles
-	// Shared is the markdown files inside the manifest's claims.shared that
-	// a stop on them, merged files, and generated files alone merges by
-	// sections, Merged taking a path both match. A section merge can fail,
-	// so the trial merge still reports them in a pair's conflicts (ADR-0175).
+	// Shared is the files that a stop on them, merged files, and generated
+	// files alone merges with a merge that can fail, Merged taking a path
+	// both match: the shared markdown files by sections and the Go files by
+	// top-level declarations. Since the merge can fail, the trial merge still
+	// reports them in a pair's conflicts (ADR-0175, ADR-0326).
 	Shared MergedFiles
 	// Fold runs after a clean rebase; nil folds nothing.
 	Fold FoldFunc
@@ -339,8 +341,8 @@ type Files struct {
 // merges says whether path is one of the files flai merges.
 func (f Files) merges(path string) bool { return f.Merged.Match != nil && f.Merged.Match(path) }
 
-// mergesShared says whether path is a shared file flai merges by sections:
-// one Shared matches and Merged does not.
+// mergesShared says whether path is a shared file flai merges by sections
+// or by declarations: one Shared matches and Merged does not.
 func (f Files) mergesShared(path string) bool {
 	return !f.merges(path) && f.Shared.Match != nil && f.Shared.Match(path)
 }
@@ -355,15 +357,16 @@ func (f Files) merge(path string) error {
 }
 
 // resolves says whether a stop on path is flai's to resolve: a generated
-// file, one it merges, or a shared file it merges by sections.
+// file, one it merges, or a shared file it merges by sections or by
+// declarations.
 func (f Files) resolves(path string) bool {
 	return f.merges(path) || f.mergesShared(path) || slices.ContainsFunc(f.Generated, func(g GeneratedFile) bool { return g.Path == path })
 }
 
 // Unresolved is paths less the generated files and the files flai merges,
 // as the trial merge and the conflict log report a stop's paths: a shared
-// markdown file stays among them, since its section merge can fail
-// (ADR-0175).
+// markdown file and a Go file stay among them, since their merges by
+// sections and by declarations can fail (ADR-0175, ADR-0326).
 func (f Files) Unresolved(paths []string) []string { return withoutResolved(paths, f) }
 
 // generatedPaths is the generated files' paths.
@@ -405,8 +408,8 @@ type SyncOptions struct {
 	// old conflict threads it closes.
 	Now time.Time
 	// Files is what the rebase resolves itself: the generated files, the
-	// files it merges, the shared markdown files it merges by sections, and
-	// the fold after a clean rebase.
+	// files it merges, the shared markdown files it merges by sections and
+	// the Go files by declarations, and the fold after a clean rebase.
 	Files Files
 	// Fix runs the project's fix commands over the files the branch changes
 	// after the clean rebase and fold; nil fixes nothing.
@@ -473,8 +476,8 @@ type SyncResult struct {
 	// the branch because they differed from the head's (ADR-0286).
 	RegeneratedAtHead []string `json:"regenerated_at_head"`
 	// Merged is the files merged to continue the rebase, the shared files
-	// merged by sections among them, once for each stop on them (ADR-0126,
-	// ADR-0175).
+	// merged by sections or by declarations among them, once for each stop on
+	// them (ADR-0126, ADR-0175, ADR-0326).
 	Merged []string `json:"merged"`
 	// Changelogs is the CHANGELOG.md files the clean rebase left otherwise
 	// than main's file with the branch's own lines under its top
@@ -514,10 +517,11 @@ func (s SyncResult) RebaseInProgress() bool {
 // waiting on a stop the agent resolved and staged it continues, as Rebase
 // with Resume does, and refuses, touching nothing, one whose stop is not
 // (ADR-0294). A stop whose conflicts are all generated files, files flai
-// merges, and markdown files inside the manifest's claims.shared it merges
-// by sections it resolves and continues (ADR-0098, ADR-0126, ADR-0175); on
-// any other conflict, or a shared file the section merge does not settle,
-// the rebase is left in progress for the agent. Once a rebase that wrote a
+// merges, markdown files inside the manifest's claims.shared it merges by
+// sections, and Go files it merges by top-level declarations it resolves and
+// continues (ADR-0098, ADR-0126, ADR-0175, ADR-0326); on any other conflict,
+// or a shared file its merge does not settle, the rebase is left in progress
+// for the agent. Once a rebase that wrote a
 // generated file again at a stop finishes, it writes every generated file
 // again at the branch's head, from the files there, and commits those that
 // differ from the head's, so that a later commit replayed cleanly over a file
@@ -1075,8 +1079,8 @@ func continueOverGenerated(o SyncOptions, path string, res *SyncResult) (Settled
 // Settled is what ContinueOverResolved did to a stopped rebase.
 type Settled struct {
 	// Merged is the files merged to continue the rebase, the shared files
-	// merged by sections among them, once for each stop on them (ADR-0126,
-	// ADR-0175).
+	// merged by sections or by declarations among them, once for each stop on
+	// them (ADR-0126, ADR-0175, ADR-0326).
 	Merged []string
 	// Regenerated is the generated files written again to continue it, once
 	// for each stop (ADR-0098).
@@ -1093,15 +1097,16 @@ type Settled struct {
 
 // ContinueOverResolved continues the rebase of story stopped in the worktree
 // at dir, whichever worktree it is, for as long as every path of each stop is
-// one files resolves, a generated file, a file flai merges, or a shared
-// markdown file it merges by sections: it merges each of those first
-// (ADR-0126, ADR-0175), then writes the generated files again as the
-// worktree is at that stop, so that they are written from the merged files,
-// stages them all, and continues (ADR-0098). It runs no fold. A stop it does
-// not resolve, or whose merge, writing, or staging fails, as a section merge
-// that does not settle a shared file does, is left waiting, logged to log
-// at warn with the error, and with what git said when a continue stopped it
-// with no path in conflict. An error is a continue git failed without
+// one files resolves, a generated file, a file flai merges, a shared
+// markdown file it merges by sections, or a Go file it merges by top-level
+// declarations: it merges each of those first (ADR-0126, ADR-0175,
+// ADR-0326), then writes the generated files again as the worktree is at
+// that stop, so that they are written from the merged files, stages them
+// all, and continues (ADR-0098). It runs no fold. A stop it does not
+// resolve, or whose merge, writing, or staging fails, as a section or
+// declaration merge that does not settle a file does, is left waiting,
+// logged to log at warn with the error, and with what git said when a
+// continue stopped it with no path in conflict. An error is a continue git failed without
 // stopping; what it settled before it is reported with it.
 func ContinueOverResolved(r execx.Runner, dir string, files Files, log *slog.Logger, story string) (Settled, error) {
 	if log == nil {
@@ -1158,7 +1163,8 @@ func ContinueOverResolved(r execx.Runner, dir string, files Files, log *slog.Log
 }
 
 // resolvable returns, when every one of conflicts is a generated file, one
-// flai merges, or a shared file it merges by sections, those it merges and
+// flai merges, or a shared file it merges by sections or by declarations,
+// those it merges and
 // the generated files to write again: the conflicting ones, and each written
 // from a file it merges. It reports false otherwise, and for a stop with no
 // conflicts.
@@ -1206,8 +1212,9 @@ func relPath(root, p string) string {
 // conflicts: the rebase writes them again or merges them when it stops on
 // them alone, so a pair whose only conflicts are those merges cleanly as far
 // as the check is concerned (ADR-0098, ADR-0126). The shared markdown files
-// the rebase merges by sections are still a pair's conflicts: a section
-// merge can fail (ADR-0175). A pair's conflicts are the paths both
+// the rebase merges by sections and the Go files it merges by declarations
+// are still a pair's conflicts: those merges can fail (ADR-0175, ADR-0326).
+// A pair's conflicts are the paths both
 // stories changed since each left the main branch: the trial merge's base is
 // where the two branches meet, which is the other branch's old base when it
 // is stale, so it also stops where main has since changed what the other
@@ -1268,7 +1275,8 @@ func checkSync(o SyncOptions, res *SyncResult) error {
 // withoutResolved is conflicts less the generated files and the files flai
 // merges, which sync and acceptance write again or merge when a rebase stops
 // on them alone, so no agent settles them (ADR-0098, ADR-0126). The shared
-// files merged by sections stay: that merge can fail (ADR-0175).
+// markdown files merged by sections and the Go files merged by declarations
+// stay: those merges can fail (ADR-0175, ADR-0326).
 func withoutResolved(conflicts []string, files Files) []string {
 	generated := files.generatedPaths()
 	out := []string{}

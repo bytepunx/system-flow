@@ -61,6 +61,33 @@ func TestFilesInMergesTheSharedMarkdownFilesBySections(t *testing.T) {
 	}
 }
 
+// ADR-0326 §6: a rebase merges by top-level declarations every Go file in
+// the repository, inside the claims or not, as one of the merges that can
+// fail, so the trial merge still reports it; an issue file stays the issue
+// merge's.
+func TestFilesInMergesEveryGoFileByDeclarations(t *testing.T) {
+	r := repo(t)
+	files := FilesIn(r, r.Root, execx.System{}, func() time.Time { return t0 })
+	for p, want := range map[string]bool{
+		"flai/internal/verify/select_test.go": true, // I-0409's
+		"main.go":                             true,
+		"design/tools/gen.go":                 true,
+		"flai/internal/verify/select.go.txt":  false,
+		"design/issues/I-0001-a-friction.md":  false, // an issue file, merged by its instances
+	} {
+		if got := files.Shared.Match(p); got != want {
+			t.Errorf("%s merged by the shared merges: %v, want %v", p, got, want)
+		}
+	}
+	if !files.Merged.Match("design/issues/I-0001-a-friction.md") {
+		t.Error("an issue file is not merged by its instances")
+	}
+	paths := []string{"flai/internal/verify/select_test.go", "design/issues/I-0001-a-friction.md"}
+	if got := files.Unresolved(paths); !slices.Equal(got, []string{"flai/internal/verify/select_test.go"}) {
+		t.Errorf("the trial merge reports %q, want the Go file alone", got)
+	}
+}
+
 // ADR-0228 §1: the generated files are the summary and the ADR index, each
 // written again when a file it is written from is merged at a stop: the
 // summary from the issue files, the index from the ADR files beside it.

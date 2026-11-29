@@ -1115,14 +1115,20 @@ func TestSharedFilesAreResolvedAtAStopButStillReportedAsConflicts(t *testing.T) 
 // sharedGuide merges docs/guide.md, at a stop, by sections with
 // MergeMarkdown from its three versions in the index of the worktree wt.
 func sharedGuide(wt string) MergedFiles {
+	return stagedMerge(wt, func(p string) bool { return p == "docs/guide.md" }, MergeMarkdown)
+}
+
+// stagedMerge merges each path match takes, at a stop, with merge from its
+// three versions in the index of the worktree wt.
+func stagedMerge(wt string, match func(string) bool, merge func(base, ours, theirs string) (string, error)) MergedFiles {
 	return MergedFiles{
-		Match: func(p string) bool { return p == "docs/guide.md" },
+		Match: match,
 		Merge: func(p string) error {
 			base, ours, theirs, err := Stages(execx.System{}, wt, p)
 			if err != nil {
 				return err
 			}
-			merged, err := MergeMarkdown(base, ours, theirs)
+			merged, err := merge(base, ours, theirs)
 			if err != nil {
 				return err
 			}
@@ -1198,6 +1204,84 @@ func TestSyncTrialMergeStillReportsASharedMarkdownFile(t *testing.T) {
 	}
 	if len(res.Branches) != 1 || res.Branches[0].Clean || strings.Join(res.Branches[0].Conflicts, ",") != "docs/guide.md" {
 		t.Errorf("branches: %+v, want docs/guide.md reported", res.Branches)
+	}
+}
+
+// goTests is the Go test file the I-0409 tests stop on.
+const goTests = "pkg/select_test.go"
+
+// selectTest is a Go test file with TestOne, which logs one and then two,
+// and then a test of each name in added. TestOne's last lines are the same
+// whatever one is, so that a change to one is a hunk of its own and the
+// tests appended after TestOne stop the rebase.
+func selectTest(one string, added ...string) string {
+	text := "package pkg\n\nimport \"testing\"\n\nfunc TestOne(t *testing.T) {\n\tt.Log(\"" + one + "\")\n\tt.Log(\"two\")\n}\n"
+	for _, name := range added {
+		text += "\nfunc " + name + "(t *testing.T) {\n\tt.Log(\"" + name + "\")\n}\n"
+	}
+	return text
+}
+
+// goStop is the worktree of story S-0001 in a project whose main branch and
+// the story each appended a test after TestOne in goTests, the story's
+// TestOne logging branchOne, and the options to sync it with every Go file
+// merged by its top-level declarations (I-0409).
+func goStop(t *testing.T, branchOne string) (string, SyncOptions) {
+	t.Helper()
+	repo := syncProject(t)
+	if err := os.MkdirAll(filepath.Join(repo.MainRoot, "pkg"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	write(t, repo.MainRoot, goTests, selectTest("one"))
+	git(t, repo.MainRoot, "add", "-A")
+	git(t, repo.MainRoot, "commit", "-q", "-m", "test: one")
+	story, wt := openStory(t, repo, "S-0001", "pkg")
+	write(t, wt, goTests, selectTest(branchOne, "TestByTheBranch"))
+	git(t, wt, "commit", "-q", "-am", "test: [S-0001] the branch's test")
+	write(t, repo.MainRoot, goTests, selectTest("one", "TestByMain"))
+	git(t, repo.MainRoot, "commit", "-q", "-am", "test: main's test")
+	o := syncOptions(repo, story)
+	o.Files.Shared = stagedMerge(wt, func(p string) bool { return strings.HasSuffix(p, ".go") }, MergeGo)
+	return wt, o
+}
+
+// ADR-0326, I-0409: a sync whose rebase stops on a Go test file main and the
+// branch each appended a test to, after the same test, merges it by
+// top-level declarations and continues, main's test first.
+func TestSyncMergesAGoFileBothSidesAppendedATestToByDeclarations(t *testing.T) {
+	wt, o := goStop(t, "one")
+
+	res, err := Sync(o)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !res.Synced || strings.Join(res.Merged, ",") != goTests {
+		t.Fatalf("result: %+v, want synced with %s merged at the stop", res, goTests)
+	}
+	want := selectTest("one", "TestByMain", "TestByTheBranch")
+	if got, _ := (execx.System{}).Run(wt, "git", "show", "HEAD:"+goTests); got+"\n" != want {
+		t.Errorf("%s:\n%s\nwant:\n%s", goTests, got, want)
+	}
+	if RebaseInProgress(execx.System{}, wt) {
+		t.Error("the rebase is left waiting")
+	}
+}
+
+// ADR-0326 §3: a sync whose rebase stops on a Go test file the branch both
+// appended a test to and changed a test of main's in leaves the stop for the
+// agent, as for a shared markdown file its section merge does not settle.
+func TestSyncLeavesAGoFileWhoseSideChangesADeclarationToTheAgent(t *testing.T) {
+	wt, o := goStop(t, "one by the branch")
+
+	res, err := Sync(o)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if res.Synced || res.Stopped != StopConflicts || strings.Join(res.Conflicts, ",") != goTests || len(res.Merged) != 0 {
+		t.Fatalf("result: %+v, want a stop on %s with nothing merged", res, goTests)
+	}
+	if !RebaseInProgress(execx.System{}, wt) {
+		t.Error("the rebase is not left waiting")
 	}
 }
 
