@@ -235,8 +235,18 @@ export type VerifyReport = {
 	/** The suites the close-out runs that have not passed at the head; absent when every one has. */
 	unpassed?: VerifySuiteUnpassed[];
 };
-/** A close-out job as flai answers it (closeout.Progress): its ID, when it started, the head it runs at, and its step. */
-export type CloseoutProgress = { id: string; started: string; head?: string; step?: string };
+/**
+ * A close-out job as flai answers it (closeout.Progress): its ID, when it started, the head it runs
+ * at, its step, and, past its first round, the round it is on and the most it may run (ADR-0330).
+ */
+export type CloseoutProgress = {
+	id: string;
+	started: string;
+	head?: string;
+	step?: string;
+	round?: number;
+	rounds?: number;
+};
 /** What verify.status answers while a close-out job runs for a story that has no report yet (I-0384). */
 export type VerifyRunning = { story: string; running: CloseoutProgress };
 /** What verify.status answers for a story with a report or a running close-out job: the report, or the job alone. */
@@ -464,14 +474,29 @@ export function verifyView(status: VerifyStatus): VerifyView {
 }
 
 /**
- * A running close-out job in words (I-0384): the head it runs at, short, its ID, its step, and when
- * it started; each part left out when flai gives none.
+ * A running close-out job in words (I-0384): the head it runs at, short, its ID, its step, past its
+ * first round the round it is on (ADR-0330), and when it started; each part left out when flai
+ * gives none.
  */
 export function runningNote(job: CloseoutProgress): string {
 	const at = job.head ? ` at ${job.head.slice(0, 12)}` : '';
 	const step = job.step ? `, at ${job.step}` : '';
+	const round = laterRound(job) ? `, in ${roundOf(job)}` : '';
 	const since = job.started ? `, since ${localTime(job.started)}` : '';
-	return `Close-out running${at}: job ${job.id}${step}${since}.`;
+	return `Close-out running${at}: job ${job.id}${step}${round}${since}.`;
+}
+
+/** Whether a job is past its first round: flai names no round for a job of one (ADR-0330 §6). */
+function laterRound(job: { round?: number }): boolean {
+	return (job.round ?? 0) > 1;
+}
+
+/**
+ * The round a job is on, or ended on, in words, led by word: round 2 of 3, or round 2 when flai
+ * gives no most.
+ */
+function roundOf(job: { round?: number; rounds?: number }, word = 'round'): string {
+	return `${word} ${job.round}${job.rounds ? ` of ${job.rounds}` : ''}`;
 }
 
 /**
@@ -554,7 +579,17 @@ export type ResolveJob = {
 	entry?: string;
 	/** A state job's steps in the order they run, each as it stands. */
 	state_steps?: StateJobStep[];
+	/**
+	 * The round of its close-out the job is on, or ended on, and the most it may run (ADR-0330 §6);
+	 * absent for a job of one round.
+	 */
+	round?: number;
+	rounds?: number;
+	/** Why each round after the first started, in the order they ran; absent for a job of one round. */
+	round_reasons?: JobRoundReason[];
 };
+/** Why a close-out started a round after its first (closeout.RoundReason). */
+export type JobRoundReason = { round: number; why: string };
 /** What resolve.status answers: the story, and its last job, absent when it has had none. */
 export type ResolveStatus = { id: string; job?: ResolveJob };
 
@@ -602,6 +637,16 @@ export type JobView = {
 	state: string;
 	/** A state job's steps in the order they run; empty for any other job. */
 	steps: JobStepRow[];
+	/**
+	 * Past its first round, the round it is on with why it started while it runs, or the round it
+	 * ended on once it ended; empty for a job of one round.
+	 */
+	round: string;
+	/**
+	 * Why each round after the first started: while it runs, those before the one it is on; once
+	 * it ended, every one. Empty for a job of one round.
+	 */
+	roundReasons: string[];
 	/** Null while it runs. */
 	end: JobEnd | null;
 };
@@ -727,6 +772,23 @@ function endOf(job: ResolveJob): JobEnd {
 	};
 }
 
+/**
+ * A job's rounds as the review page says them (ADR-0330 §6): while it runs, the round it is on and
+ * why it started, with each earlier round's why; once it ended, the round it ended on, with every
+ * later round's why. Nothing for a job of one round.
+ */
+function roundsOf(job: ResolveJob): Pick<JobView, 'round' | 'roundReasons'> {
+	if (!laterRound(job)) return { round: '', roundReasons: [] };
+	const reasons = job.round_reasons ?? [];
+	const said = (r: JobRoundReason) => `Round ${r.round}: ${r.why}`;
+	if (!job.running) return { round: `Ended in ${roundOf(job)}`, roundReasons: reasons.map(said) };
+	const why = reasons.find((r) => r.round === job.round)?.why;
+	return {
+		round: `${roundOf(job, 'Round')}${why ? `: ${why}` : ''}`,
+		roundReasons: reasons.filter((r) => r.round < (job.round ?? 0)).map(said)
+	};
+}
+
 /** A state job's step as flai's log and threads name it (closeout.StateStep.Label). */
 function stateStepLabel(s: StateJobStep): string {
 	if (s.kind === 'suite' && s.name === 'all') return 'every suite';
@@ -759,7 +821,8 @@ function stateStepRow(s: StateJobStep, running: boolean): JobStepRow {
  * one interrupted, or a close-out's verdict;
  * a state job that stayed in its state, one sent back with its thread, one a step of which failed
  * that sent nothing back, or one interrupted at its step. A state job names its state, and lists
- * each of its steps with its outcome and why, a skipped cluster step's among them.
+ * each of its steps with its outcome and why, a skipped cluster step's among them. Past its first
+ * round, the job names its rounds and why each after the first started (ADR-0330 §6).
  */
 export function jobView(job: ResolveJob): JobView {
 	const isState = job.kind === 'state';
@@ -771,8 +834,9 @@ export function jobView(job: ResolveJob): JobView {
 				? `Runs on entering ${state}`
 				: 'Close-out';
 	const steps = (job.state_steps ?? []).map((s) => stateStepRow(s, job.running));
+	const rounds = roundsOf(job);
 	if (!job.running)
-		return { label, running: false, step: '', tiers: '', state, steps, end: endOf(job) };
+		return { label, running: false, step: '', tiers: '', state, steps, ...rounds, end: endOf(job) };
 	const own = isState ? 'state' : 'resolve';
 	const on = (job.steps ?? []).filter((s) => s.started && !s.ended);
 	const names = on.filter((s) => s.kind === 'step' && s.source === own).map((s) => s.name);
@@ -787,6 +851,7 @@ export function jobView(job: ResolveJob): JobView {
 		tiers: tiers.join(', '),
 		state,
 		steps,
+		...rounds,
 		end: null
 	};
 }

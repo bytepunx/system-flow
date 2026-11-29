@@ -1235,6 +1235,63 @@ describe('Review', () => {
 				expect(offer()).not.toBeNull();
 			});
 
+			// ADR-0330 §6, I-0398: the job says the round of its close-out it is on and why it started,
+			// and once it ended the round it ended on with each later round's why.
+			it('says the round a job is on and why it started each round after the first', async () => {
+				const behind = { round: 2, why: 'the branch is behind main' };
+				const moved = {
+					round: 3,
+					why: 'main moved during the run and sends back integration for flai/internal/verify/story.go'
+				};
+				const rounds = { round: 3, rounds: 3, round_reasons: [behind, moved] };
+				const reasons = () =>
+					[...document.querySelectorAll('[data-testid="resolve-round-reasons"] li')].map((li) =>
+						(li.textContent ?? '').trim()
+					);
+				backend({ preview: held, resolveStatus: statuses(job({ step: 'sync', ...rounds })), log });
+				c = mount(Review, { target: document.body, props: { id: 'S-0041' } });
+				await settle();
+				expect(shown('resolve-round')).toBe(
+					'Round 3 of 3: main moved during the run and sends back integration for flai/internal/verify/story.go'
+				);
+				expect(reasons()).toEqual(['Round 2: the branch is behind main']);
+				unmount(c);
+				document.body.innerHTML = '';
+				backend({ preview: held, resolve: answer, log });
+				c = mount(Review, { target: document.body, props: { id: 'S-0041' } });
+				await settle();
+				const failed = ended({
+					verdict: 'stopped',
+					stopped_at: 'unit',
+					outcome: 'sent back',
+					thread: 'TH-0042',
+					...rounds
+				});
+				backend({ preview: held, resolve: answer, resolveStatus: statuses(failed), log });
+				offer()!.click();
+				await settle();
+				expect(shown('resolve-round')).toBe('Ended in round 3 of 3');
+				expect(reasons()).toEqual([
+					'Round 2: the branch is behind main',
+					'Round 3: main moved during the run and sends back integration for flai/internal/verify/story.go'
+				]);
+				unmount(c);
+				document.body.innerHTML = '';
+				backend({ preview: held, resolve: answer, log });
+				c = mount(Review, { target: document.body, props: { id: 'S-0041' } });
+				await settle();
+				backend({
+					preview: held,
+					resolve: answer,
+					resolveStatus: statuses(ended({ verdict: 'passed', outcome: 'stayed in review' })),
+					log
+				});
+				offer()!.click();
+				await settle();
+				expect(document.querySelector('[data-testid="resolve-end"]')).not.toBeNull();
+				expect(document.querySelector('[data-testid="resolve-round"]')).toBeNull();
+			});
+
 			// S-0814: a job a state's runs started (S-0810) is followed in the same stream, with its
 			// state, its current step, each step with its outcome and why, and how it ended.
 			describe('a job a state’s runs started (S-0814)', () => {

@@ -9,6 +9,7 @@ import {
 	patchLines,
 	patchRuns,
 	readNdjson,
+	runningNote,
 	sectionOf,
 	toggleCriterion,
 	verifyView,
@@ -723,6 +724,8 @@ describe('a close-out or Rebase and resolve job (S-0804)', () => {
 			tiers: '',
 			state: '',
 			steps: [],
+			round: '',
+			roundReasons: [],
 			end: null
 		});
 		const rebasing = jobView({
@@ -874,6 +877,65 @@ describe('a close-out or Rebase and resolve job (S-0804)', () => {
 		});
 		const stopped = jobView(ended({ kind: undefined, verdict: 'stopped', stopped_at: 'lint' }));
 		expect(stopped.end?.headline).toBe('The close-out stopped at lint; no Rebase and resolve ran');
+	});
+
+	// ADR-0330 §6, I-0398: a close-out that ran more than one round says which it is on and why it
+	// started each round after the first.
+	describe('past its first round (ADR-0330)', () => {
+		const behind = { round: 2, why: 'the branch is behind main' };
+		const moved = {
+			round: 3,
+			why: 'main moved during the run and sends back integration for flai/internal/verify/story.go'
+		};
+
+		it('says the round a running job is on and why it started', () => {
+			const v = jobView({
+				...running,
+				step: 'sync',
+				round: 2,
+				rounds: 3,
+				round_reasons: [behind]
+			});
+			expect(v.round).toBe('Round 2 of 3: the branch is behind main');
+			expect(v.roundReasons).toEqual([]);
+			const third = jobView({ ...running, round: 3, rounds: 3, round_reasons: [behind, moved] });
+			expect(third.round).toBe(
+				'Round 3 of 3: main moved during the run and sends back integration for flai/internal/verify/story.go'
+			);
+			expect(third.roundReasons).toEqual(['Round 2: the branch is behind main']);
+		});
+
+		it('says the round an ended job ended on and why each round after the first started', () => {
+			const v = jobView(
+				ended({
+					verdict: 'stopped',
+					stopped_at: 'unit',
+					round: 3,
+					rounds: 3,
+					round_reasons: [behind, moved]
+				})
+			);
+			expect(v.round).toBe('Ended in round 3 of 3');
+			expect(v.roundReasons).toEqual([
+				'Round 2: the branch is behind main',
+				'Round 3: main moved during the run and sends back integration for flai/internal/verify/story.go'
+			]);
+		});
+
+		it('names no round for a job of one round, running or ended', () => {
+			for (const v of [jobView(running), jobView(ended({ verdict: 'passed' }))]) {
+				expect(v.round).toBe('');
+				expect(v.roundReasons).toEqual([]);
+			}
+		});
+
+		it('says the round in a running close-out’s note, and none for a job of one round', () => {
+			const job = { id: 'S-0041-j2', started: '', head: 'fedcba9876543210', step: 'sync' };
+			expect(runningNote({ ...job, round: 2, rounds: 3 })).toBe(
+				'Close-out running at fedcba987654: job S-0041-j2, at sync, in round 2 of 3.'
+			);
+			expect(runningNote(job)).toBe('Close-out running at fedcba987654: job S-0041-j2, at sync.');
+		});
 	});
 });
 

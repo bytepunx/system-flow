@@ -1145,6 +1145,14 @@
 		{:else}
 			<p class="mt-1" data-testid="resolve-progress">{resolveProgress}</p>
 		{/if}
+		{#if resolveView?.round}
+			<p class="mt-1" data-testid="resolve-round">{resolveView.round}</p>
+			{#if resolveView.roundReasons.length}
+				<ul class="mt-1 ml-4 list-disc text-xs" data-testid="resolve-round-reasons">
+					{#each resolveView.roundReasons as r (r)}<li>{r}</li>{/each}
+				</ul>
+			{/if}
+		{/if}
 		{#if resolveFollowError}
 			<p class="mt-1 text-xs text-danger" role="alert" data-testid="resolve-follow-error">
 				The job could not be read: {resolveFollowError}
