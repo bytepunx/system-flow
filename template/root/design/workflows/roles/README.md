@@ -11,7 +11,7 @@ The trigger column says what each baseline file's `trigger` names. `flai serve` 
 | File | Role | Action | Trigger |
 |------|------|--------|---------|
 | [planner.md](planner.md) | `plan` | `plan` | Asked; an edit that makes a story's figures stale; an acceptance, cancellation, or reorder while `planning.replan` is `agent`; `planning.schedule`, for every ready story |
-| [orchestrator.md](orchestrator.md) | `orchestrate` | `orchestrate` | Asked; a thread that awaits it or the operator; a move to review or to backlog; an edit of a draft; a planner's run that wrote items; `release-due`; `ready-empty`; a reorder; `orchestration.schedule`. Each run acts on its reasons and ends |
+| [orchestrator.md](orchestrator.md) | `orchestrate` | `orchestrate` | Asked; a thread that awaits it or the operator; a move to review or to backlog; a job that passed on a story in review; an edit of a draft; a planner's run that wrote items; `release-due`; `ready-empty`; a reorder; `orchestration.schedule`. Each run acts on its reasons and ends |
 | [analyzer.md](analyzer.md) | `analyze` | `analyze` | Asked; `analysis.schedule` |
 | [curator.md](curator.md) | `curate` | `curate` | Asked; an acceptance; `digest.schedule` |
 
@@ -84,8 +84,9 @@ A project changes a built-in role's start prompt for good by adding a `### Start
 | `planned` | A planner's run wrote items beyond the item it planned |
 | `ready-empty` | The ready count fell below the in-progress room, once per draining |
 | `release-due` | An acceptance changed what `flai release --evaluate` answers |
+| `verified` | A close-out, rebase-and-resolve, or state job `flai serve` ran for a story ended, or a request for one was answered from the verify record |
 
-[ADR-0207](../../adrs/0207-a-strategic-role-is-a-markdown-file-under-design-workflows-roles-whose-front.md) defines the first seven. [ADR-0211](../../adrs/0211-the-orchestrator-s-trigger-vocabulary-gains-the-events-moved-thread-planned.md) adds `moved`, `thread`, `planned`, `ready-empty`, and `release-due`.
+[ADR-0207](../../adrs/0207-a-strategic-role-is-a-markdown-file-under-design-workflows-roles-whose-front.md) defines the first seven. [ADR-0211](../../adrs/0211-the-orchestrator-s-trigger-vocabulary-gains-the-events-moved-thread-planned.md) adds `moved`, `thread`, `planned`, `ready-empty`, and `release-due`. [ADR-0329](../../adrs/0329-a-passed-close-out-or-rebase-and-resolve-job-of-a-story-still-in-review-starts.md) adds `verified` and its condition `passed-in-review`.
 
 A condition narrows a trigger to the events it holds for. flai implements each one.
 
@@ -97,5 +98,6 @@ A condition narrows a trigger to the events it holds for. flai implements each o
 | `to`, written `{to: <state>}` | `moved` | The item moved to `<state>`, any state the workflow has; on a call, `item_move` and `flai move`, it allows only a move to `<state>`, which must be the workflow's initial state, `backlog` in the baseline |
 | `draft-changed` | `edited` | The item edited is a story that is a draft after the edit |
 | `awaits-orchestrator` | `thread` | The thread awaits the orchestrator or the operator |
+| `passed-in-review` | `verified` | The verdict is `passed`, a job ran rather than the verify record answering, and the story is in a state of the workflow's waiting kind, `review` in the baseline, when `flai serve` looks |
 
 ADR-0211 adds `draft-changed`, `awaits-orchestrator`, and the two conditions `to-review` and `to-backlog`, which [ADR-0304](../../adrs/0304-a-role-file-names-the-state-a-move-goes-to-with-one-condition-to-written-when.md) makes one, `to`. An entry reads `{event: moved, when: {to: review}}` or `{call: item_move, when: {to: backlog}}`. A state the workflow lacks is `roles.file`, and on a call a state other than the initial state is `roles.grant`. `when: to-review` and `when: to-backlog` still work, with no finding: flai reads them as `{to: review}` and `{to: backlog}`, which a file writes instead.

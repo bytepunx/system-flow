@@ -537,6 +537,7 @@ The host action `orchestrate`, off by default, turns it on for a project: `flai 
 | `asked` | the operator turns `orchestrate` on, or starts the orchestrator |
 | `{event: thread, when: awaits-orchestrator}` | a thread awaits the orchestrator, or the operator in its role ([ADR-0181](../adrs/0181-a-thread-awaits-an-agent-only-when-the-agent-takes-part-in-it-or-it-is-on-the.md)) |
 | `{event: moved, when: {to: review}}` | a story or an epic moved to review |
+| `{event: verified, when: passed-in-review}` | a close-out or rebase-and-resolve job `flai serve` ran for a story passed while the story is in review, in a state of the workflow's waiting kind; a verdict answered from the verify record, and one that did not pass, start nothing ([ADR-0329](../adrs/0329-a-passed-close-out-or-rebase-and-resolve-job-of-a-story-still-in-review-starts.md), [I-0413](../issues/I-0413-a-story-in-review-whose-close-out-or-resolve-job-passed-is-not-a-reason-that.md)) |
 | `{event: moved, when: {to: backlog}}` | a story or an epic moved to the backlog |
 | `{event: edited, when: draft-changed}` | a draft story was edited, but for the replan's forecast edits by `flai` |
 | `{event: planned}` | a planner's run ended having written items |
@@ -545,7 +546,7 @@ The host action `orchestrate`, off by default, turns it on for a project: `flai 
 | `{event: reordered}` | the pull order changed |
 | `{schedule: orchestration.schedule}` | `orchestration.schedule` came round; unset by default |
 
-The events are [ADR-0211](../adrs/0211-the-orchestrator-s-trigger-vocabulary-gains-the-events-moved-thread-planned.md)'s. An event no trigger matches is none: a file change with no event, a task's move, an epic's move following its story, an item cancelled with its parent, and the replan's forecast edits start nothing. When the role file is missing, does not parse, or still says `continuous`, the baseline's triggers above are used (`builtinTriggers`). The queue is kept per project in `serve/orchestrate-reasons.json`, so a `flai serve` started again loses none; a reason already queued is not queued twice.
+The events are [ADR-0211](../adrs/0211-the-orchestrator-s-trigger-vocabulary-gains-the-events-moved-thread-planned.md)'s, and `verified` is [ADR-0329](../adrs/0329-a-passed-close-out-or-rebase-and-resolve-job-of-a-story-still-in-review-starts.md)'s. An event no trigger matches is none: a file change with no event, a task's move, an epic's move following its story, an item cancelled with its parent, and the replan's forecast edits start nothing. When the role file is missing, does not parse, or still says `continuous`, the baseline's triggers above are used (`builtinTriggers`). The queue is kept per project in `serve/orchestrate-reasons.json`, so a `flai serve` started again loses none; a reason already queued is not queued twice.
 
 Turning the action on, or `flai serve` finding it on at its first look with no queue kept, queues one `asked` reason. Events from before are not acted on: that look takes the catch-up's events since the last as history. While the action is off, the schedule keeps up, nothing is queued, and nothing is written in the project.
 
@@ -591,13 +592,15 @@ The launcher's `orchestrate` starts it through the harness adapter with a `harne
 
 | The reason | Its form |
 |------------|----------|
-| A story moved to review | `review:S-nnnn` |
+| A story moved to review, or a job passed on a story in review | `review:S-nnnn` |
 | A story moved to the backlog, or a draft edited | `draft:S-nnnn` |
 | A planner's run ended having written items | `planned:E-nnnn` or `planned:S-nnnn` |
 | A thread awaits the orchestrator | `thread:TH-nnnn` |
 | A release is due | `release` |
 | The ready column drained, or the pull order changed | `ready` |
 | `asked`, or `orchestration.schedule` came round | none |
+
+A story's move to review and its passed job in one coalescing window are two reasons of one run, and the run primes `review:S-nnnn` once.
 
 The prompt tells it to prime with them: the MCP tool `prime` with role `orchestrate` and those `reasons`, or `flai prime --role orchestrate --reason <form>` for each. Step 1 of `orchestrator.md` says the same. The pack holds the role's conventions with the sections those reasons do not need left out, what each reason loads, and the digest's answers ranked against the reasons' threads. It holds no briefs and no catalog: the orchestrator finds the rest with `doc_search` and `doc_get` ([agent-context.md](agent-context.md#primed-for-the-orchestrators-reasons), [flai-cli.md](flai-cli.md#commands)).
 
