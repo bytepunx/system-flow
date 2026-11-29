@@ -12,10 +12,11 @@ export type FlaiOutdated = {
 	message: string;
 };
 
-/** A provider flai serve holds every agent start on, after a run ended on its usage limit (S-0534). */
+/** A provider flai serve holds every agent start on, after a run ended on its usage limit (S-0534)
+ * or on the harness's failed login (ADR-0332). */
 export type BudgetHold = {
 	provider: string;
-	/** The limit the provider named, such as usage_limit_reached. */
+	/** The limit the provider named, such as usage_limit_reached, or LOGIN_FAILED. */
 	limit?: string;
 	/** The HTTP status the provider refused with, such as 429. */
 	status?: number;
@@ -25,6 +26,14 @@ export type BudgetHold = {
 	/** Set while a probe runs to learn whether the limit has reset. */
 	probing?: boolean;
 };
+
+/** The limit a hold names when a run ended on the harness's failed login, not a usage limit (ADR-0332). */
+export const LOGIN_FAILED = 'authentication_failed';
+
+/** Whether the hold is on the harness's failed login, which only renewing the login ends. */
+export function loginFailed(hold: BudgetHold): boolean {
+	return hold.limit === LOGIN_FAILED;
+}
 
 export type HostFlaiStatus = {
 	configured: boolean;
