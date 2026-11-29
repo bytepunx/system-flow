@@ -1,6 +1,6 @@
 ---
 title: Orchestrator
-updated: 2026-11-27
+updated: 2026-11-29
 status: active
 name: orchestrator
 role: orchestrate
@@ -13,6 +13,7 @@ trigger:
   - asked
   - {event: thread, when: awaits-orchestrator}
   - {event: moved, when: {to: review}}
+  - {event: verified, when: passed-in-review}
   - {event: moved, when: {to: backlog}}
   - {event: edited, when: draft-changed}
   - {event: planned}

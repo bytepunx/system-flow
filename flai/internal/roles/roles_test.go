@@ -11,8 +11,8 @@ import (
 )
 
 // orchestratorTrigger is the orchestrator's trigger, ADR-0209 §1's list as
-// ADR-0211 refines it, on one line.
-const orchestratorTrigger = "trigger: [asked, {event: thread, when: awaits-orchestrator}, {event: moved, when: {to: review}}, {event: moved, when: {to: backlog}}, {event: edited, when: draft-changed}, {event: planned}, {event: release-due}, {event: ready-empty}, {event: reordered}, {schedule: orchestration.schedule}]"
+// ADR-0211 and ADR-0329 refine it, on one line.
+const orchestratorTrigger = "trigger: [asked, {event: thread, when: awaits-orchestrator}, {event: moved, when: {to: review}}, {event: verified, when: passed-in-review}, {event: moved, when: {to: backlog}}, {event: edited, when: draft-changed}, {event: planned}, {event: release-due}, {event: ready-empty}, {event: reordered}, {schedule: orchestration.schedule}]"
 
 // orchestratorTriggers are the entries of the orchestrator's trigger, the
 // first on line first and each next one step lines further.
@@ -21,6 +21,7 @@ func orchestratorTriggers(first, step int) []Trigger {
 		{Kind: TriggerAsked},
 		{Kind: TriggerEvent, Event: "thread", When: "awaits-orchestrator"},
 		{Kind: TriggerEvent, Event: "moved", When: CondTo, To: "review"},
+		{Kind: TriggerEvent, Event: "verified", When: "passed-in-review"},
 		{Kind: TriggerEvent, Event: "moved", When: CondTo, To: "backlog"},
 		{Kind: TriggerEvent, Event: "edited", When: "draft-changed"},
 		{Kind: TriggerEvent, Event: "planned"},
@@ -564,7 +565,6 @@ func TestValidateReportsTriggersNoLauncherServes(t *testing.T) {
 		{"curator on a cancellation", "curator.md", edit(t, curatorFile(t), "{event: accepted}", "{event: cancelled}"), "the curator's launcher in flai serve does not serve {event: cancelled}, so nothing would start the role on it; it serves asked, {event: accepted}, and {schedule: <setting>}"},
 		{"curator on replan-agent", "curator.md", edit(t, curatorFile(t), "{event: accepted}", "{event: accepted, when: replan-agent}"), "does not serve {event: accepted, when: replan-agent}"},
 		{"orchestrator on what it reads", "orchestrator.md", orchestratorFile, ""},
-		{"orchestrator on a passed job in review", "orchestrator.md", edit(t, orchestratorFile, "{event: planned}", "{event: verified, when: passed-in-review}, {event: planned}"), ""},
 		{"defined role on each ready story", "reviewer.md", asDefined(t, plannerFile), ""},
 		{"defined role taking items on a schedule", "reviewer.md", asDefined(t, edit(t, plannerFile, "{schedule: planning.schedule, when: each-ready-story}", "{schedule: roles.reviewer.schedule}")),
 			"{schedule: roles.reviewer.schedule} gives the role no item to run on, and it takes one (item: [epic, story]); add when: each-ready-story to run it once for every ready story, or remove the entry (ADR-0250 §4)"},
