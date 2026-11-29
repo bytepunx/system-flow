@@ -2,6 +2,7 @@ package cmd
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"errors"
 	"os"
@@ -124,12 +125,19 @@ func stepStates(rep verify.Report) string {
 // does.
 func runVerify(t *testing.T, dir string, git execx.Runner, args ...string) (string, string, int) {
 	t.Helper()
+	return runVerifyContext(t, context.Background(), dir, git, args...)
+}
+
+// runVerifyContext is runVerify with the command run under ctx, so that a
+// test can interrupt the run as the close-out job's cancel does.
+func runVerifyContext(t *testing.T, ctx context.Context, dir string, git execx.Runner, args ...string) (string, string, int) {
+	t.Helper()
 	var out, errOut bytes.Buffer
 	a := &app{configPath: configOf(t), out: &out, errOut: &errOut, cwd: dir, runner: git, clock: func() time.Time { return time.Date(2026, 9, 17, 1, 0, 0, 0, time.UTC) }}
 	root := testRoot(t, a)
 	root.SetArgs(args)
 	code := 0
-	if err := root.Execute(); err != nil {
+	if err := root.ExecuteContext(ctx); err != nil {
 		var ee *exitError
 		switch {
 		case errors.As(err, &ee):
@@ -284,6 +292,44 @@ func TestVerifyGivesTheNotesOutsideTheStory(t *testing.T) {
 	}
 	if !found {
 		t.Errorf("notes %+v lack E-001 behind its stories", rep.Notes)
+	}
+}
+
+// A run interrupted while a tier runs, under --record-issues as the close-out
+// runs it, reports the stop and the error that stopped it, and exits
+// unusable: recordNotes' nil error no longer takes the run's error's place,
+// which made the stopped case call Error on nil and panic (I-0430).
+func TestVerifyInterruptedUnderRecordIssuesReportsTheStop(t *testing.T) {
+	t.Parallel()
+	started := filepath.Join(t.TempDir(), "started")
+	root, _ := verifyFixture(t, "touch "+started+"; exec sleep 30")
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	go func() {
+		// cancel once the tier has started, as the close-out job's cancel does
+		for ctx.Err() == nil {
+			if _, err := os.Stat(started); err == nil {
+				cancel()
+				return
+			}
+			time.Sleep(10 * time.Millisecond)
+		}
+	}()
+	var out, errOut string
+	code := 0
+	func() {
+		defer func() {
+			if r := recover(); r != nil {
+				t.Fatalf("flai verify panicked on an interrupted run: %v", r)
+			}
+		}()
+		out, errOut, code = runVerifyContext(t, ctx, root, verifyGit{}, "verify", "S-004", "--record-issues")
+	}()
+	if code != exitVerifyUnusable || !strings.Contains(errOut, "the run was stopped before it finished: ") || !strings.Contains(errOut, context.Canceled.Error()) {
+		t.Errorf("exit %d, want %d with the error that stopped the run\n%s", code, exitVerifyUnusable, errOut)
+	}
+	if !strings.HasSuffix(lastLine(out), " (interrupted)") {
+		t.Errorf("the last line should say the run was interrupted:\n%s", out)
 	}
 }
 
