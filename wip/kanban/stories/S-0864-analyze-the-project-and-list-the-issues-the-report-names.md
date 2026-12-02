@@ -3,21 +3,63 @@ id: S-0864
 type: story
 nature: improvement
 title: Analyze the project and list the issues the report names
-status: ready
+status: review
 owner: alex
 created: 2026-11-30T06:00:36Z
-updated: 2026-11-30T06:00:38Z
+updated: 2026-12-02T20:14:52Z
 transitions:
   - to: ready
     at: 2026-11-30T06:00:38Z
     by: flai-serve
+  - to: in-progress
+    at: 2026-11-30T06:00:54Z
+    by: agent-S-0864
+  - to: review
+    at: 2026-12-02T20:14:52Z
+    by: agent-S-0864
+blocked:
+  - from: 2026-11-30T06:02:54Z
+    until: 2026-12-02T06:04:40Z
+    reason: awaiting the operator on TH-1349
+  - from: 2026-12-02T06:05:51Z
+    until: 2026-12-02T20:00:54Z
+    reason: awaiting the operator on TH-1350
 tags: []
-touches: [wip/kanban/stories/S-0864-analyze-the-project-and-list-the-issues-the-report-names.md]
+touches: [wip/kanban/stories/S-0864-analyze-the-project-and-list-the-issues-the-report-names.md, design/issues/I-0435-flai-serve-confirms-after-confirm-after-a-recommendation-whose-action-only-the.md, design/issues/summary.md, design/issues/I-0436-the-dashboard-saves-an-agent-harness-flai-cannot-start-such-as-analysis-agent.md]
 agent:
   harness: claude-code
   model: claude-opus-5-5
   config:
     effort: high
+usage:
+  source: log
+  seconds: 1033
+  priced_by: harness
+  turns:
+    - day: 2026-11-30
+      ceremony: 2
+      work: 14
+    - day: 2026-12-02
+      ceremony: 2
+      work: 59
+  models:
+    - model: claude-opus-5-5
+      input: 168
+      output: 24107
+      cache_read: 15293037
+      cache_write: 576128
+      cost: 8.1504
+  strategic:
+    - kind: orchestrator
+      seconds: 136
+      estimated: true
+      models:
+        - model: claude-opus-5-5
+          input: 60
+          output: 398
+          cache_read: 1730862
+          cache_write: 291748
+          cost: 0.6577
 formula: analysis-cadence
 ---
 # S-0864 Analyze the project and list the issues the report names
@@ -28,8 +70,8 @@ Run the analyzer on its focus, or on all three, and list the open issues its rep
 
 ## Acceptance criteria
 
-- [ ] Run the analyzer and write its report
-- [ ] List the open issues the analyzer's report names
+- [x] Run the analyzer and write its report
+- [x] List the open issues the analyzer's report names
 
 ## Tasks
 - T-3686 Run the analyzer and write its report

@@ -2,9 +2,9 @@
 id: D-0690
 title: Two tasks that change one Go package go in different layers, since task sub-agents editing one package at once break each other's builds and collide on test helper names
 kind: decision
-sources: [S-0852, S-0746, S-0741, S-0859]
+sources: [S-0852, S-0746, S-0741, S-0859, S-0862]
 topics: [planning, go, code]
-paths: [flai/internal/mcpserver, flai/internal/check, flai/internal/storygit]
+paths: [flai/internal/mcpserver, flai/internal/check, flai/internal/storygit, flai/internal/serve, flai/internal/kluster]
 date: 2026-11-29
 status: active
 absorbed_by: ""
@@ -37,4 +37,15 @@ So a planner or a story's agent gives a task that changes a Go package an `after
 
 S-0859 kept two such tasks in one layer and ran one apart instead, from its narrative (`wip/archive/agents/S-0859.md`, Decisions): "T-3667 ran in its own worktree (task/T-3667) because it shares the storygit package with T-3666. Its two files were copied back and the worktree removed." A task worktree keeps the builds apart, but the two can still collide on test helper names when the files come back, so check for duplicate helpers and run `flai test` after the copy. A task worktree is made by hand from `story/S-nnnn` (D-0396).
 
-Sources: S-0852, S-0746, S-0741, S-0859.
+S-0862 ran both tasks of a layer apart this way, each in a task worktree of its own, and tested them together before closing either, from its narrative (`wip/archive/agents/S-0862.md`, Decisions):
+
+```text
+T-3682 and T-3683 ran in parallel, each in its own task worktree (task/T-3682,
+task/T-3683), since both build packages serve and kluster; their diffs touched
+no common file and were applied to the story worktree as patches, then tested
+together (gofmt, vet, golangci-lint, go-test passed) before each close.
+```
+
+So two tasks of one package may share a layer when each runs in its own task worktree, their files do not overlap, and the story's agent applies both to the story's worktree and runs the tests over them together before either task closes.
+
+Sources: S-0852, S-0746, S-0741, S-0859, S-0862.

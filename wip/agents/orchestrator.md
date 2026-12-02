@@ -1,9 +1,9 @@
 ---
 kind: orchestrator
-accrued_cost: 2308.1534
-accrued_seconds: 1586934
-tasks_completed: 4328
-last_run: 2026-11-29T10:34:52Z
+accrued_cost: 2312.6814
+accrued_seconds: 1587668
+tasks_completed: 4368
+last_run: 2026-12-02T20:02:18Z
 ---
 
 # Orchestrator activity
@@ -30335,6 +30335,287 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: S-0862
 - Seconds: 55
 - Cost: 0.2631 USD, estimated
+
+### 2026-11-29T10:35:16Z
+
+- Summary: Published flai 1.115.5 -> 1.115.6 (tag flai/v1.115.6, pushed) under threshold policy: count 1 at or over threshold 1, value 150 of 1000; bundled S-0862.
+- Items: S-0862
+- Seconds: 24
+- Cost: 0.0359 USD, estimated
+
+### 2026-11-29T10:35:37Z
+
+- Summary: I accepted S-0862 and published it as flai 1.115.6. The tag `flai/v1.115.6` is pushed.
+- Items: none
+- Seconds: 21
+- Cost: 0.2172 USD, estimated
+
+### 2026-11-29T10:35:59Z
+
+- Summary: Release-due on S-0862: did not publish. release_evaluate (threshold policy: 1000 USD or 1 story) gives count 0, value 0 USD, nothing pending, so the threshold is not met. S-0862's acceptance appears to be covered by a release already.
+- Items: S-0862
+- Seconds: 7
+- Cost: 0.0533 USD, estimated
+
+### 2026-11-29T10:36:19Z
+
+- Summary: I published nothing for S-0862, because the release policy isn't met.
+- Items: none
+- Seconds: 20
+- Cost: 0.1557 USD, estimated
+
+### 2026-11-30T06:01:45Z
+
+- Summary: TH-1348 (board starved): no action. S-0864 already left the starved list: flai serve moved it to ready and agent-S-0864 pulled it to in-progress at 06:00:54Z. The only backlog story, S-0241, is a blocked complete draft (wsjf 12.5/h) held on TH-1165, my open recommendation awaiting the operator, so I neither finalize it nor open a second thread. flai plan --candidates and promote_candidates list nothing. TH-1348 is flai serve's notice: I leave it for flai serve to resolve.
+- Items: S-0864, S-0241
+- Seconds: 29
+- Cost: 0.1013 USD, estimated
+
+### 2026-11-30T06:02:08Z
+
+- Summary: I took no action on TH-1348, because the board is no longer starved.
+- Items: none
+- Seconds: 23
+- Cost: 0.2366 USD, estimated
+
+### 2026-11-30T06:03:55Z
+
+- Summary: Recommended an answer on TH-1349, citing design/adrs/0261-a-story-or-strategic-agent-that-names-no-harness-falls-back-after-the-project-s.md § Decision
+- Items: S-0864
+- Seconds: 47
+- Cost: 0.2112 USD, estimated
+
+### 2026-11-30T06:04:11Z
+
+- Summary: Recommended on TH-1349 (answer_threads autonomous, escalated: the manifest's analysis.agent is the operator's setting): set analysis.agent harness back to claude-code, model claude-fable-5-2, since this project's claude-code harness already runs program meclod on the host (ADR-0261 §3), so S-0864's analyzer step T-3686 can run.
+- Items: S-0864, T-3686, TH-1349
+- Seconds: 16
+- Cost: 0.0000 USD
+
+### 2026-11-30T06:04:31Z
+
+- Summary: The analyzer step for S-0864 is still blocked until you change one setting. I posted a recommendation on TH-1349 that says what to change.
+- Items: none
+- Seconds: 20
+- Cost: 0.1491 USD, estimated
+
+### 2026-11-30T06:16:41Z
+
+- Summary: TH-1348 (board starved): nothing to act on. flai plan --candidates lists none; promote_candidates lists none; flai promote --drafts lists only S-0241 (complete, wsjf 12.5/h), still blocked, so it stays a draft as TH-1165 recommends. TH-1348 is flai serve's notice, so I leave it unanswered. S-0864, the only in-progress story, waits on the operator's answer to TH-1349. The board refills only when the operator answers TH-1165 or TH-1349, or adds stories.
+- Items: S-0241, S-0864
+- Seconds: 17
+- Cost: 0.1021 USD, estimated
+
+### 2026-11-30T06:17:02Z
+
+- Summary: I took no action on TH-1348: nothing on the board can be moved without your answers.
+- Items: none
+- Seconds: 21
+- Cost: 0.1286 USD, estimated
+
+### 2026-12-02T06:04:39Z
+
+- Summary: flai serve confirmed the orchestrator's recommendation of 2026-11-30T06:03:55Z on TH-1349 after 48h with no answer from the operator (orchestration.permissions.confirm_after)
+- Trigger: orchestration.permissions.confirm_after
+- Items: TH-1349, S-0864
+- Seconds: 0
+- Cost: 0.0000 USD
+
+### 2026-12-02T06:05:25Z
+
+- Summary: TH-1349: no action. flai serve confirmed my recommendation after confirm_after 48h; the last entry is its notice, which I leave alone, and agent-S-0864 has restarted and unblocked T-3686. Changing analysis.agent (still harness meclod) is the operator's; no permission covers it. agent-S-0864 is recording that gap as I-0435 and I-0436.
+- Items: S-0864
+- Seconds: 12
+- Cost: 0.1001 USD, estimated
+
+### 2026-12-02T06:05:44Z
+
+- Summary: I took no action on TH-1349, and the analyzer step for S-0864 is still blocked until you change one setting.
+- Items: none
+- Seconds: 19
+- Cost: 0.1466 USD, estimated
+
+### 2026-12-02T06:06:35Z
+
+- Summary: Recommended an answer on TH-1350, citing design/adrs/0261-a-story-or-strategic-agent-that-names-no-harness-falls-back-after-the-project-s.md § Decision
+- Items: S-0864
+- Seconds: 25
+- Cost: 0.1246 USD, estimated
+
+### 2026-12-02T06:06:50Z
+
+- Summary: TH-1350 (S-0864): recommended under answer_threads autonomous that agent-S-0864 set analysis.agent.harness to claude-code itself as TH-1349's decision, so the confirmation is acted on rather than looping (I-0435); source ADR-0261 § Decision. Not operator_only: a one-field repository manifest change whose value TH-1349 already settled.
+- Items: S-0864
+- Seconds: 15
+- Cost: 0.0000 USD
+
+### 2026-12-02T06:07:09Z
+
+- Summary: S-0864 is still stuck. Its analyzer step T-3686 failed to start for the second time, because `system-flow.yaml` still names harness `meclod` for the analyzer. flai can't start a harness by that name.
+- Items: none
+- Seconds: 19
+- Cost: 0.1766 USD, estimated
+
+### 2026-12-02T19:27:03Z
+
+- Summary: TH-1348 (board starved): nothing to act on. No reply, since the last entry is flai serve's notice. flai plan --candidates lists none: planners are already running for S-0865 (pid 404132) and S-0866 (pid 404503). flai promote --drafts: S-0865 and S-0866 are incomplete (no touches, forecast, or value) until their planners finish. S-0241 is complete (12.5/h) but stays a draft, blocked as TH-1165 recommends. promote_candidates lists none. These drafts can be finalized and promoted once their planners end.
+- Items: S-0865, S-0866, S-0241
+- Seconds: 18
+- Cost: 0.1036 USD, estimated
+
+### 2026-12-02T19:27:29Z
+
+- Summary: I did nothing on the board-starvation thread, TH-1348, because nothing on the board can move yet.
+- Items: none
+- Seconds: 26
+- Cost: 0.2511 USD, estimated
+
+### 2026-12-02T19:29:03Z
+
+- Summary: Finalized draft S-0865 under finalize_drafts: flai promote --drafts lists it complete at 50/h (wsjf, rank 1); its two criteria, touches (undone.go and tests, ADR, design docs, I-0437), 1h forecast, and 50 USD/week value are consistent with remediating I-0437
+- Items: S-0865
+- Seconds: 10
+- Cost: 0.0841 USD, estimated
+
+### 2026-12-02T19:29:23Z
+
+- Summary: Promoted S-0865 to ready under promote_to_ready (flai promote --candidates rank 1, wsjf 50/h; ready 0 of 10), then applied flai order --by wsjf: S-0865 first
+- Items: S-0865
+- Seconds: 20
+- Cost: 0.0867 USD, estimated
+
+### 2026-12-02T19:29:42Z
+
+- Summary: I finalized S-0865 and promoted it to ready. Its agent, agent-S-0865, has already pulled it into in-progress.
+- Items: none
+- Seconds: 19
+- Cost: 0.1730 USD, estimated
+
+### 2026-12-02T19:30:09Z
+
+- Summary: Answered TH-1351, citing design/issues/I-0437-flai-stream-sync-reports-a-rebased-branch-undoes-main-s-line-when-both-extend.md
+- Items: S-0865
+- Seconds: 15
+- Cost: 0.1220 USD, estimated
+
+### 2026-12-02T19:30:29Z
+
+- Summary: Approved and resolved planner-S-0865's plan thread TH-1351 under plan_backlog_stories. The four tasks T-3688 to T-3691, in three layers, cover both criteria. The general rule for a one-line YAML or JSON list is the one I-0437 recommends. The touches fit, and the figures stand: forecast 1h, value 50 USD a week. The planned:S-0865 reason is settled by the same approval.
+- Items: S-0865, TH-1351, T-3688, T-3689, T-3690, T-3691
+- Seconds: 20
+- Cost: 0.0667 USD, estimated
+
+### 2026-12-02T19:30:50Z
+
+- Summary: I approved the planner's plan for S-0865 and closed its thread, TH-1351. The story's agent has already started the first task. I did this under `plan_backlog_stories`, which is on.
+- Items: none
+- Seconds: 21
+- Cost: 0.2162 USD, estimated
+
+### 2026-12-02T19:31:07Z
+
+- Summary: TH-1351 (S-0865 plan) was already approved and resolved under plan_backlog_stories at 19:30:25Z, and agent-S-0865 has taken the plan with S-0865 in progress; nothing more to do.
+- Items: S-0865
+- Seconds: 6
+- Cost: 0.0785 USD, estimated
+
+### 2026-12-02T19:31:27Z
+
+- Summary: TH-1351 needed nothing more, so I took no action on it this run.
+- Items: none
+- Seconds: 20
+- Cost: 0.1181 USD, estimated
+
+### 2026-12-02T19:32:20Z
+
+- Summary: Left draft S-0866 as it is: flai promote --drafts lists it incomplete (no forecast duration, no forecast delivery, no cost of delay value), and planner-S-0866 is still running on it (pid 404503, since 19:26:32Z), so the missing figures are its to write; no thread opened. Its finished plan or the planner's thread will start me again.
+- Items: S-0866
+- Seconds: 15
+- Cost: 0.1112 USD, estimated
+
+### 2026-12-02T19:32:37Z
+
+- Summary: I left S-0866 as a draft because it isn't ready to finalize yet.
+- Items: none
+- Seconds: 17
+- Cost: 0.1180 USD, estimated
+
+### 2026-12-02T19:33:56Z
+
+- Summary: Answered TH-1352, citing design/conventions/strategic-agents.md § As the orchestrator
+- Items: S-0866
+- Seconds: 16
+- Cost: 0.1227 USD, estimated
+
+### 2026-12-02T19:34:16Z
+
+- Summary: Approved and resolved TH-1352, planner-S-0866's plan (four tasks, three layers, from I-0438's recommendation), under plan_backlog_stories; figures kept as the planner set them (2h forecast, 37.50 USD/week); set nothing.
+- Items: S-0866, TH-1352
+- Seconds: 20
+- Cost: 0.0655 USD, estimated
+
+### 2026-12-02T19:34:32Z
+
+- Summary: Finalized draft S-0866 under finalize_drafts: flai promote --drafts lists it complete at position 1, wsjf 18.75/h; criteria, file touches, 2h forecast, and 37.50 USD/week value are consistent with its approved plan.
+- Items: S-0866
+- Seconds: 16
+- Cost: 0.0334 USD, estimated
+
+### 2026-12-02T19:34:50Z
+
+- Summary: Promoted S-0866 to ready under promote_to_ready (flai promote --candidates rank 1, wsjf 18.75/h; ready 0 of 10), then applied flai order --by wsjf: S-0866 at position 1.
+- Items: S-0866
+- Seconds: 18
+- Cost: 0.0673 USD, estimated
+
+### 2026-12-02T19:35:11Z
+
+- Summary: I approved the plan for S-0866 and finalized it. It went to ready, and agent-S-0866 has already pulled it into in-progress.
+- Items: none
+- Seconds: 21
+- Cost: 0.1707 USD, estimated
+
+### 2026-12-02T19:35:43Z
+
+- Summary: planned:S-0866: nothing to do. The planner wrote T-3692 to T-3695 with no thread to settle. The story was already finalized, promoted, and pulled (in progress, T-3692 and T-3693 underway; value 37.5 USD/week, forecast 2h). Ready is empty and in-progress is full (3 of 3), so there is nothing to promote or order.
+- Items: S-0866
+- Seconds: 14
+- Cost: 0.1720 USD, estimated
+
+### 2026-12-02T19:36:01Z
+
+- Summary: I took no action on planned:S-0866 because nothing was left to do.
+- Items: none
+- Seconds: 18
+- Cost: 0.0939 USD, estimated
+
+### 2026-12-02T20:01:23Z
+
+- Summary: Answered TH-1349, citing design/adrs/0261-a-story-or-strategic-agent-that-names-no-harness-falls-back-after-the-project-s.md § Decision
+- Items: S-0864
+- Seconds: 14
+- Cost: 0.0925 USD, estimated
+
+### 2026-12-02T20:01:38Z
+
+- Summary: Answered TH-1350, citing design/adrs/0261-a-story-or-strategic-agent-that-names-no-harness-falls-back-after-the-project-s.md § Decision
+- Items: S-0864
+- Seconds: 15
+- Cost: 0.0275 USD, estimated
+
+### 2026-12-02T20:01:57Z
+
+- Summary: Answered TH-1349 and TH-1350 on S-0864 under answer_threads autonomous (source ADR-0261 § Decision): the operator's commit dc277233b set analysis.agent.harness to claude-code, T-3686 was unblocked, and the analyzer started at 2026-12-02T20:01:02Z; nothing left for the operator; agent-S-0864 owns both threads and resolves them.
+- Items: S-0864, T-3686, TH-1349, TH-1350
+- Seconds: 19
+- Cost: 0.0000 USD
+
+### 2026-12-02T20:02:18Z
+
+- Summary: The analyzer retry on S-0864 is already running, so there was nothing for me to start. I replied on both threads to say so.
+- Items: none
+- Seconds: 21
+- Cost: 0.2144 USD, estimated
 
 ## Refusals
 

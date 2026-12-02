@@ -1,9 +1,9 @@
 ---
 kind: curator
-accrued_cost: 427.0752
-accrued_seconds: 53356
-tasks_completed: 292
-last_run: 2026-11-29T10:06:35Z
+accrued_cost: 428.8250
+accrued_seconds: 53451
+tasks_completed: 293
+last_run: 2026-11-29T10:36:26Z
 ---
 
 # Curator activity
@@ -2347,3 +2347,11 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: D-0529, D-0695, D-0698
 - Seconds: 129
 - Cost: 1.6454 USD, estimated
+
+### 2026-11-29T10:36:26Z
+
+- Summary: I took in one fact this run: S-0862's parallel-task decision went into D-0690. I wrote no new entries, absorbed none, and `flai digest compact` compacted none.
+- Trigger: accepted S-0862
+- Items: D-0690
+- Seconds: 95
+- Cost: 1.7498 USD, estimated

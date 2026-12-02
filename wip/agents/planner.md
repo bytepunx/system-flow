@@ -1,9 +1,9 @@
 ---
 kind: planner
-accrued_cost: 1500.6338
-accrued_seconds: 185078
-tasks_completed: 325
-last_run: 2026-11-29T08:54:45Z
+accrued_cost: 1505.7975
+accrued_seconds: 185488
+tasks_completed: 327
+last_run: 2026-12-02T19:33:25Z
 ---
 
 # Planner activity
@@ -2593,3 +2593,19 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: S-0862, T-3681, T-3682, T-3683, T-3684, T-3685
 - Seconds: 108
 - Cost: 1.1053 USD, estimated
+
+### 2026-12-02T19:29:20Z
+
+- Summary: Planned S-0865 (I-0437): set its tags, topics, touches, a 1h forecast and a 50 USD/week cost of delay with `### Planning` notes, created tasks T-3688, T-3689, T-3690 and T-3691 in three layers, revisited no tasks (it had none), and opened plan thread TH-1351 proposing a fix for one-line YAML and JSON lists in the undone check.
+- Trigger: asked
+- Items: S-0865, T-3688, T-3689, T-3690, T-3691
+- Seconds: 165
+- Cost: 2.9583 USD, estimated
+
+### 2026-12-02T19:33:25Z
+
+- Summary: I planned S-0866 from scratch: I found no thread where the operator asked for a re-plan, so I built the plan from I-0438's "Recommended" paragraph and said so on the plan thread.
+- Trigger: asked
+- Items: S-0866, T-3692, T-3693, T-3694, T-3695
+- Seconds: 245
+- Cost: 2.2054 USD, estimated

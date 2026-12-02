@@ -1,9 +1,9 @@
 ---
 kind: analyzer
-accrued_cost: 46.3509
-accrued_seconds: 2989
-tasks_completed: 4
-last_run: 2026-11-27T22:48:56Z
+accrued_cost: 54.7020
+accrued_seconds: 3733
+tasks_completed: 5
+last_run: 2026-12-02T20:13:29Z
 ---
 
 # Analyzer activity
@@ -43,3 +43,11 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: I-0388, I-0390, I-0411, I-0412, I-0413, I-0414, I-0415, I-0416, I-0417, I-0418
 - Seconds: 853
 - Cost: 14.5219 USD, estimated
+
+### 2026-12-02T20:13:29Z
+
+- Summary: Wrote `design/analysis/2026-12-02-all.md` (window 2026-11-02 to 2026-12-02, active, indexed in `design/analysis/README.md`): a harness name saved from the dashboard stalled S-0864's weekly analysis 62 h (I-0440), flai serve confirmed a recommendation only the operator could carry out (I-0441), the board ran dry 81 h with 18 open issues no story carries (not filed), and three guard and MCP risks read from the code, not run (I-0442 and I-0443 filed, I-0416 bumped); also bumped I-0390 and I-0391; nothing committed.
+- Trigger: formula analysis-cadence S-0864
+- Items: I-0390, I-0391, I-0416, I-0440, I-0441, I-0442, I-0443
+- Seconds: 744
+- Cost: 8.3511 USD, estimated
