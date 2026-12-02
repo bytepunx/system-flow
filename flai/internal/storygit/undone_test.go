@@ -194,6 +194,79 @@ func TestNotKeptLeavesMainsTallyLinesTheBranchRecomputesInAnIssueFile(t *testing
 	}
 }
 
+// i0437Line is the line of a test tier's paths in authstar's
+// system-flow.yaml, a YAML flow list on one line under the tier's list item
+// of tests:, as main extended it in I-0437's case.
+const i0437Line = "    paths: [a.sh, b.sh, c.sh]"
+
+// I-0437: in a YAML or JSON file, main's flow list on one line is kept when
+// a line the branch adds has the same text before its [ and a list holding
+// every element of main's, as a multiset, in any order, quoted or not, with a
+// nested list compared as one element; each added line keeps one of main's
+// at most, so one added line for two of main's keeps one, and main's empty
+// list is kept by any list of the same key.
+func TestNotKeptLeavesMainsFlowListLinesABranchLineExtends(t *testing.T) {
+	t.Skip("I-0437: notKept keeps a line only in markdown, so main's flow list the branch extends in system-flow.yaml is undone")
+	cases := []struct {
+		name, path                       string
+		undone, branchAdded, mainRemoved []string
+	}{
+		{"extended", "system-flow.yaml", []string{i0437Line}, []string{"    paths: [a.sh, b.sh, c.sh, d.sh, e.sh]"}, []string{"    paths: [a.sh]"}},
+		{"reordered", "system-flow.yaml", []string{i0437Line}, []string{"    paths: [d.sh, c.sh, a.sh, b.sh]"}, nil},
+		{"quoted by the branch", "system-flow.yaml", []string{i0437Line}, []string{`    paths: ["a.sh", 'b.sh', "c.sh", d.sh]`}, nil},
+		{"quoted by main", "system-flow.yaml", []string{`    paths: ["a.sh", 'b.sh']`}, []string{"    paths: [a.sh, b.sh, c.sh]"}, nil},
+		{"quoted comma", "system-flow.yaml", []string{`    paths: ["a,b", c]`}, []string{`    paths: [c, "a,b", d]`}, nil},
+		{"nested list", "system-flow.yaml", []string{"    paths: [a, [b, c]]"}, []string{"    paths: [a, [b, c], d]"}, nil},
+		{"nested map", "system-flow.yaml", []string{"    env: [{k: v, w: x}, y]"}, []string{"    env: [y, {k: v, w: x}, z]"}, nil},
+		{"json with a trailing comma", "config/tiers.json", []string{`  "paths": ["a", "b"],`}, []string{`  "paths": ["a", "b", "c"],`}, nil},
+		{"yml", ".github/workflows/ci.yml", []string{"      branches: [main]"}, []string{"      branches: [main, release]"}, nil},
+		{"empty list", "system-flow.yaml", []string{"    paths: []"}, []string{"    paths: [a.sh]"}, nil},
+		{"each added line keeps one", "system-flow.yaml", []string{"    paths: [a.sh]", "    globs: [b]"}, []string{"    globs: [b, c]", "    paths: [a.sh, d.sh]"}, nil},
+	}
+	for _, c := range cases {
+		if got := notKept(c.path, false, c.undone, c.branchAdded, c.mainRemoved); !reflect.DeepEqual(got, []string{}) {
+			t.Errorf("%s: got %q, want nothing undone", c.name, got)
+		}
+	}
+	twice := []string{"    paths: [a.sh]", "    paths: [a.sh]"}
+	if got := notKept("system-flow.yaml", false, twice, []string{"    paths: [a.sh, b.sh]"}, nil); !reflect.DeepEqual(got, twice[:1]) {
+		t.Errorf("one added line keeps one: got %q, want %q", got, twice[:1])
+	}
+}
+
+// I-0437: a flow list line of main's stays undone where the branch's line
+// drops one of its elements, comments it out, moves it under another key or
+// indent, or restores main's old line; a nested list is compared as one
+// element and a quoted comma splits nothing; a line that is no flow list,
+// and a file that is not YAML or JSON, keep the position compare (ADR-0155,
+// ADR-0309).
+func TestNotKeptLeavesUndoneAFlowListLineTheBranchDoesNotExtend(t *testing.T) {
+	cases := []struct {
+		name, path                       string
+		undone, branchAdded, mainRemoved []string
+		want                             []string
+	}{
+		{"element dropped", "system-flow.yaml", []string{i0437Line}, []string{"    paths: [a.sh, c.sh, d.sh]"}, nil, []string{i0437Line}},
+		{"element once of twice", "system-flow.yaml", []string{"    paths: [a, a]"}, []string{"    paths: [a, b]"}, nil, []string{"    paths: [a, a]"}},
+		{"commented out", "system-flow.yaml", []string{i0437Line}, []string{"#    paths: [a.sh, b.sh, c.sh, d.sh]"}, nil, []string{i0437Line}},
+		{"commented out after the indent", "system-flow.yaml", []string{i0437Line}, []string{"    # paths: [a.sh, b.sh, c.sh, d.sh]"}, nil, []string{i0437Line}},
+		{"another key", "system-flow.yaml", []string{i0437Line}, []string{"    globs: [a.sh, b.sh, c.sh, d.sh]"}, nil, []string{i0437Line}},
+		{"another indent", "system-flow.yaml", []string{i0437Line}, []string{"  paths: [a.sh, b.sh, c.sh, d.sh]"}, nil, []string{i0437Line}},
+		{"restores main's removed line", "system-flow.yaml", []string{i0437Line}, []string{"    paths: [a.sh, b.sh, c.sh, d.sh]"}, []string{"    paths: [a.sh, b.sh, c.sh, d.sh]"}, []string{i0437Line}},
+		{"revert adds nothing", "system-flow.yaml", []string{i0437Line}, nil, nil, []string{i0437Line}},
+		{"nested list split", "system-flow.yaml", []string{"    paths: [a, [b, c]]"}, []string{"    paths: [a, [b], c]"}, nil, []string{"    paths: [a, [b, c]]"}},
+		{"quoted comma split", "system-flow.yaml", []string{`    paths: ["a,b", c]`}, []string{"    paths: [a, b, c]"}, nil, []string{`    paths: ["a,b", c]`}},
+		{"not a list", "system-flow.yaml", []string{"    command: x"}, []string{"    command: x y"}, nil, []string{"    command: x"}},
+		{"go", "a.go", []string{"var xs = [a, b]"}, []string{"var xs = [a, b, c]"}, nil, []string{"var xs = [a, b]"}},
+		{"text", "notes.txt", []string{"paths: [a, b]"}, []string{"paths: [a, b, c]"}, nil, []string{"paths: [a, b]"}},
+	}
+	for _, c := range cases {
+		if got := notKept(c.path, false, c.undone, c.branchAdded, c.mainRemoved); !reflect.DeepEqual(got, c.want) {
+			t.Errorf("%s: got %q, want %q", c.name, got, c.want)
+		}
+	}
+}
+
 // The issue file of I-0428's case, as main and the branch change it: main
 // bumps the issue, setting its count and updated lines and adding an
 // instance at line 21, and the branch, resolved by hand, counts on from
@@ -264,6 +337,55 @@ func TestUndoneLeavesAMarkdownLineTheBranchExtends(t *testing.T) {
 	rg.script(fileDiff("flai-cli.md", "@@ -54 +54 @@\n-| `flai check` | old |\n+| `flai check` | main's |"), diffAllArgs("b0", "main", md)...)
 	if got, err := RecordedUndone(rg, repo, "S-0001"); err != nil || len(got) != 0 {
 		t.Errorf("recorded and extended: %+v %v; want nothing still undone", got, err)
+	}
+}
+
+// The hunks of I-0437's case at line 12 of system-flow.yaml: main adds two
+// paths to the tier's one-line list, and the branch, rebased, adds two of its
+// own after main's; in drop.yaml the branch adds its own but drops main's.
+const (
+	i0437Main   = "@@ -12 +12 @@\n-    paths: [a.sh]\n+" + i0437Line
+	i0437Branch = "@@ -12 +12 @@\n-" + i0437Line + "\n+    paths: [a.sh, b.sh, c.sh, d.sh, e.sh]"
+	i0437Drop   = "@@ -12 +12 @@\n-" + i0437Line + "\n+    paths: [a.sh, d.sh, e.sh]"
+)
+
+// I-0437: FindUndone reports nothing where the branch extends main's flow
+// list on one line in system-flow.yaml, but reports the file where it drops
+// main's elements; RecordedUndone drops the manifest recorded before the
+// rule at its next read, and keeps the file whose branch drops main's.
+func TestUndoneLeavesAFlowListLineTheBranchExtends(t *testing.T) {
+	t.Skip("I-0437: notKept keeps a line only in markdown, so main's flow list the branch extends in system-flow.yaml is undone")
+	const manifestPath, drop = "system-flow.yaml", "drop.yaml"
+	g := undoneGit("c4", "b4", []string{drop, manifestPath}, []string{drop, manifestPath})
+	g.script(i0437Main, diffArgs("b4", "c4", manifestPath)...)
+	g.script(i0437Branch, diffArgs("c4", "HEAD", manifestPath)...)
+	g.script(i0437Main, diffArgs("b4", "c4", drop)...)
+	g.script(i0437Drop, diffArgs("c4", "HEAD", drop)...)
+	got, err := FindUndone(g, manifest.Manifest{}, "/wt", "c4", "b4")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := []Undone{{Path: drop, Lines: []string{i0437Line}, OldBase: "b4"}}; !reflect.DeepEqual(got, want) {
+		t.Errorf("found %+v, want %+v", got, want)
+	}
+
+	repo, rg := undoneRepo(t)
+	found := []Undone{{Path: drop, Lines: []string{i0437Line}, OldBase: "b0"}, {Path: manifestPath, Lines: []string{i0437Line}, OldBase: "b0"}}
+	if err := recordUndone(repo.CacheDir(), "S-0005", found, time.Date(2026, 12, 2, 19, 8, 10, 0, time.UTC)); err != nil {
+		t.Fatal(err)
+	}
+	both := []string{drop, manifestPath}
+	rg.script(fileDiff(drop, i0437Drop)+"\n"+fileDiff(manifestPath, i0437Branch), diffAllArgs("main", "story/S-0005", both)...)
+	rg.script(fileDiff(drop, i0437Main)+"\n"+fileDiff(manifestPath, i0437Main), diffAllArgs("b0", "main", both)...)
+	got, err = RecordedUndone(rg, repo, "S-0005")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := found[:1]; !reflect.DeepEqual(got, want) {
+		t.Errorf("still undone %+v, want %+v", got, want)
+	}
+	if rec := readRecord(t, repo, "S-0005"); len(rec.Paths) != 1 || rec.Paths[0].Path != drop {
+		t.Errorf("record not rewritten without %s: %+v", manifestPath, rec)
 	}
 }
 

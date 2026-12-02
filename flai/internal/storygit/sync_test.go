@@ -1968,6 +1968,74 @@ func TestSyncFindsNothingUndoneWhenAResolvedStopKeepsMainsMarkdownRowsWords(t *t
 	}
 }
 
+// i0437Manifest is the project's system-flow.yaml with one test tier, its
+// paths the flow list paths on one line, as authstar's scripts tier is.
+func i0437Manifest(paths string) string {
+	return md("version: 1", "name: t", "key: t", "layout:", "  design: design", "  docs: docs", "  wip: wip",
+		"tests:", "  - name: scripts", "    command: [sh, scripts/test.sh]", "    paths: ["+paths+"]")
+}
+
+// I-0437, ADR-0294: main and the branch each append two scripts to the
+// scripts tier's paths, one flow list on one line of system-flow.yaml, so
+// the sync stops on it. Resolved as S-0065 resolved it, main's paths then
+// the branch's, the branch's line keeps every element of main's, so the sync
+// that resumes the rebase reports nothing undone and records nothing.
+// Resolved with the branch's paths alone, which drops main's, the path is
+// still undone and recorded.
+func TestSyncFindsNothingUndoneWhenAResolvedStopKeepsMainsFlowListElements(t *testing.T) {
+	const manifestPath = "system-flow.yaml"
+	for _, c := range []struct {
+		name, resolved string
+		undone         bool
+	}{
+		{"main's paths then the branch's", "a.sh, b.sh, c.sh, d.sh, e.sh", false},
+		{"the branch's paths alone", "a.sh, d.sh, e.sh", true},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			if !c.undone {
+				t.Skip("I-0437: notKept keeps a line only in markdown, so main's flow list the branch extends in system-flow.yaml is undone")
+			}
+			repo := syncProject(t)
+			r := repo.MainRoot
+			write(t, r, manifestPath, i0437Manifest("a.sh"))
+			git(t, r, "commit", "-q", "-am", "chore: the scripts tier")
+			story, wt := openStory(t, repo, "S-0001", manifestPath)
+			oldBase, _ := (execx.System{}).Run(wt, "git", "rev-parse", "HEAD")
+			write(t, wt, manifestPath, i0437Manifest("a.sh, d.sh, e.sh"))
+			git(t, wt, "commit", "-q", "-am", "test: [S-0001] the release scripts' test")
+			write(t, r, manifestPath, i0437Manifest("a.sh, b.sh, c.sh"))
+			git(t, r, "commit", "-q", "-am", "test: [S-0002] the build scripts' test")
+			res, err := Sync(syncOptions(repo, story))
+			if err != nil || res.Stopped != StopConflicts || strings.Join(res.Conflicts, ",") != manifestPath {
+				t.Fatalf("the first sync: %+v %v", res, err)
+			}
+
+			write(t, wt, manifestPath, i0437Manifest(c.resolved))
+			git(t, wt, "add", manifestPath)
+			res, err = Sync(syncOptions(repo, story))
+			if err != nil || !res.Synced || !res.Resumed || res.Stopped != "" {
+				t.Fatalf("the resumed sync: %+v %v", res, err)
+			}
+			if RebaseInProgress(execx.System{}, wt) {
+				t.Fatal("a rebase still waits")
+			}
+			want := []Undone{}
+			if c.undone {
+				want = []Undone{{Path: manifestPath, Lines: []string{"    paths: [a.sh, b.sh, c.sh]"}, OldBase: oldBase}}
+			}
+			if !reflect.DeepEqual(res.UndoesMain, want) {
+				t.Errorf("undoes main: %+v, want %+v", res.UndoesMain, want)
+			}
+			if _, err := os.Stat(UndoneRecordPath(repo.CacheDir(), "S-0001")); errors.Is(err, os.ErrNotExist) == c.undone {
+				t.Errorf("record written is %v, want %v: %v", !c.undone, c.undone, err)
+			}
+			if got, err := RecordedUndone(execx.System{}, repo, "S-0001"); err != nil || !reflect.DeepEqual(got, want) {
+				t.Errorf("recorded: %+v %v, want %+v", got, err, want)
+			}
+		})
+	}
+}
+
 // i0428Issue is the issue file at i0428Path with count, the dates
 // last_reported and updated are on, and the instances, each a heading and a
 // line.
