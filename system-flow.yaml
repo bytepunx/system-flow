@@ -210,7 +210,7 @@ orchestration:
     policy: threshold
 analysis:
   agent:
-    harness: meclod
+    harness: claude-code
     model: claude-fable-5-2
     config:
       effort: medium
