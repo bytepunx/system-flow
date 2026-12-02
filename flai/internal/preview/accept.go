@@ -178,6 +178,13 @@ type Acceptance struct {
 	SuitesNotRun        []string `json:"suites_not_run,omitempty"`
 	VerifySuitesBlocker *Blocker `json:"verify_suites_blocker,omitempty"`
 	SuitesNotRunQueued  string   `json:"suites_not_run_queued,omitempty"`
+	// Resolvable is whether a rebase and resolve, flai accept --resolve, can
+	// clear what holds the story, and Resolves the codes of what it clears, as
+	// ResolveClears gives them: unverified, verify_behind_main, and
+	// verify_suites. False and empty when nothing holds the story, or when only
+	// what no rebase and close-out settles holds it (I-0438).
+	Resolvable bool     `json:"resolvable,omitempty"`
+	Resolves   []string `json:"resolves,omitempty"`
 }
 
 // RemoteMerge is the merge of a story's pull request on the forge under
@@ -517,8 +524,46 @@ func AcceptWith(r execx.Runner, repo *workitem.Repo, it *workitem.Item, by strin
 	for _, b := range res.OrchestratorBlockers {
 		res.Blockers = append(res.Blockers, b.Message)
 	}
+	// what a rebase and resolve clears, by the rule the orchestrator's
+	// request is taken on (ADR-0331 §2, I-0438)
+	res.Resolves = ResolveClears(last.head, last.rep, last.ok, res)
+	res.Resolvable = len(res.Resolves) > 0
 	threadsToResolve(repo, it, res)
 	return res, nil
+}
+
+// VerifyPassedAt reports whether a story's last flai verify report rep, ok
+// as verify.LastReport gives them, passed at head, the head of its branch;
+// never when head is "".
+func VerifyPassedAt(head string, rep verify.Report, ok bool) bool {
+	return ok && rep.Passed && head != "" && rep.Commit == head
+}
+
+// ResolveClears is the codes of what holds a story's acceptance, whose
+// preview is res, that a rebase and resolve clears, given the head of its
+// branch and its last flai verify report rep, ok as verify.LastReport gives
+// them: unverified while that verify did not pass at the head,
+// verify_behind_main, and verify_suites, in that order, since the job rebases
+// the branch onto the main branch and runs the close-out, with the suites the
+// acceptance needs, at the rebased head (ADR-0313, ADR-0331 §2). Nil when
+// nothing holds the story or it has no branch head: what else holds it, such
+// as a path its branch undoes of main's, an unticked criterion, an open
+// thread, or the kluster gate, no rebase and close-out settles (I-0438).
+func ResolveClears(head string, rep verify.Report, ok bool, res *Acceptance) []string {
+	if head == "" || len(res.Blockers) == 0 {
+		return nil
+	}
+	var codes []string
+	if !VerifyPassedAt(head, rep, ok) {
+		codes = append(codes, BlockUnverified)
+	}
+	if res.VerifyBehindMainBlocker != nil {
+		codes = append(codes, BlockVerifyBehindMain)
+	}
+	if res.VerifySuitesBlocker != nil {
+		codes = append(codes, BlockVerifySuites)
+	}
+	return codes
 }
 
 // dirtyMainBlocker is the blocker dirty_main for story id when its change,

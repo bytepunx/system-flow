@@ -1,6 +1,6 @@
 ---
 title: flai CLI
-updated: 2026-11-29
+updated: 2026-12-02
 status: active
 ---
 
@@ -3546,6 +3546,13 @@ A story in review that cannot be accepted, for a verify behind main or any other
 `flai serve` starts the story's agent on that thread; the agent settles it, closes out again, and moves the story back to review, and `flai serve` then resolves the thread. A blocker the rebase and the close-out do not settle, such as uncommitted files in the main checkout, still holds the story once the job passes: settle it yourself, or send the story back. Asking again while a job of the story runs, a rebase and resolve or a close-out, starts nothing and names that job. When `flai serve` restarts during a job, the job ends `interrupted` and nothing is sent back: ask again. With `--json` the answer is `{id, job, started, running, log, reason}`. A story not in review, or one nothing holds, is refused with exit 4: accept that one instead. So is a story held only by a verify behind main that your acceptance would enqueue, and so is a request when `flai serve` is not running for the project: start it with `flai host start serve`. `--resolve` is yours, and the orchestrator's only under `accept_reviews`: it is refused with `--dry-run`, `--yes`, `--batch`, the flags of an acceptance, and `--by orchestrator` while `accept_reviews` is off.
 
 The orchestrator asks for a rebase and resolve too, while you give it `accept_reviews` ([ADR-0331](../../design/adrs/0331-under-accept-reviews-the-orchestrator-asks-flai-serve-for-rebase-and-resolve-of.md)). It calls the MCP tool `resolve` with the story, which runs `flai accept S-0031 --resolve --by orchestrator --json` on your host, and gets the same job as yours. flai takes it only while the verify is what holds the story: its last `flai verify` did not pass, passed at a commit other than its branch's head, or the preview lists `verify_behind_main`. Otherwise it exits 4 naming the blockers that hold the story instead, such as an open thread, an unticked criterion, or a line its branch undoes on main; those stay yours. The orchestrator asks for it when the close-out it asked for with `verify` does not pass, in place of a thread asking you to send the story back ([When the orchestrator accepts](#when-the-orchestrator-accepts)). The dashboard's Rebase and resolve button stays yours.
+
+`flai accept S-0031 --dry-run --json` says whether a rebase and resolve can clear what holds the story, by the same rule as the orchestrator's request, and the host read `accept.preview` says the same:
+
+- `resolvable` is `true` while a blocker holds the story and a rebase and resolve clears at least one of them. It is left out otherwise.
+- `resolves` lists the codes of what the job clears, in this order: `unverified` while the story's last `flai verify` did not pass at its branch's head, or there is none; `verify_behind_main`; and `verify_suites`. It is left out when the list is empty.
+- A story whose last `flai verify` passed at its head, held only by what no rebase and close-out settles, has neither: a line its branch undoes on main, an unticked criterion, an open thread, `dirty_main`, `kluster`, a forge blocker, or uncommitted files in its worktree.
+- The orchestrator's request is taken on the same codes but `verify_suites`, as ADR-0331 names them.
 
 While the `kluster` host action is on, every acceptance also waits for the story's deploy into its kluster namespace. It is refused with the blocker `kluster` until the deploy, and while `checks` is on the checks run against it, passed at the story's head, and `--without-kluster` lands the story anyway, recorded in its Notes ([When a story's deploy or its checks fail](#when-a-storys-deploy-or-its-checks-fail)).
 

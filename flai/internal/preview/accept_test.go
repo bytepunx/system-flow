@@ -21,6 +21,7 @@ import (
 	"github.com/bytepunx/system-flow/flai/internal/kluster"
 	"github.com/bytepunx/system-flow/flai/internal/manifest"
 	"github.com/bytepunx/system-flow/flai/internal/mergequeue"
+	"github.com/bytepunx/system-flow/flai/internal/storygit"
 	"github.com/bytepunx/system-flow/flai/internal/verify"
 	"github.com/bytepunx/system-flow/flai/internal/workflow"
 	"github.com/bytepunx/system-flow/flai/internal/workitem"
@@ -1092,4 +1093,86 @@ func TestAnAcceptanceThatNeedsNoSuiteHasNoQueueTiersNorVerifyBehindMain(t *testi
 	if res.QueueTiersWhy != "" || res.QueueTiersBlocker != nil || res.VerifyBehindMainBlocker != nil || len(res.StaleTiers) > 0 || len(res.Blockers) > 0 {
 		t.Errorf("an acceptance that needs no suite must hold nothing: %q %+v %+v %q %q", res.QueueTiersWhy, res.QueueTiersBlocker, res.VerifyBehindMainBlocker, res.StaleTiers, res.Blockers)
 	}
+}
+
+// I-0438: a rebase and resolve clears only what a rebase and a close-out
+// settle, a verify that did not pass at the branch's head, verify_behind_main,
+// and verify_suites, so the preview says the story is resolvable only while
+// one of them holds it. S-0065's undone path and unticked criterion, and
+// S-0066's kluster checks not ended at its head, with a verify that passed
+// there, are not; nor is a story nothing holds, or one with no branch head.
+func TestResolveClearsOnlyWhatARebaseAndACloseOutSettle(t *testing.T) {
+	const head, id = "abc1234def", "S-0065"
+	passed := verify.Report{Story: id, Commit: head, Passed: true}
+	undone := storygit.Undone{Path: "system-flow.yaml", Lines: []string{"  - name: kluster"}}
+	criterion := "the acceptance criteria are not all ticked: 4"
+	kluster := KlusterBlocker("S-0066", "its checks have not ended at its head")
+	behind := VerifyBehindMainBlocker(id, "main moved")
+	suites := VerifySuitesBlocker(id, []string{"behavior"})
+	for _, c := range []struct {
+		name string
+		head string
+		rep  verify.Report
+		ok   bool
+		res  *Acceptance
+		want []string
+	}{
+		{"S-0065: an undone path and an unticked criterion", head, passed, true,
+			&Acceptance{UndoesMain: []UndonePath{{Undone: undone}}, Blockers: []string{UndoneBlocker(id, undone), criterion}}, nil},
+		{"S-0066: kluster checks not ended at the head", head, passed, true,
+			&Acceptance{KlusterBlocker: &kluster, Blockers: []string{kluster.Message}}, nil},
+		{"the main checkout's uncommitted file", head, passed, true,
+			&Acceptance{Blockers: []string{DirtyMainMessage(id, []string{"system-flow.yaml"})}}, nil},
+		{"nothing holds it, its verify failed", head, verify.Report{Story: id, Commit: head}, true, &Acceptance{}, nil},
+		{"no branch head", "", verify.Report{}, false, &Acceptance{Blockers: []string{criterion}}, nil},
+		{"verify_behind_main", head, passed, true,
+			&Acceptance{VerifyBehindMainBlocker: &behind, Blockers: []string{behind.Message}}, []string{BlockVerifyBehindMain}},
+		{"verify_suites", head, passed, true,
+			&Acceptance{VerifySuitesBlocker: &suites, Blockers: []string{suites.Message}}, []string{BlockVerifySuites}},
+		{"a verify that failed at the head", head, verify.Report{Story: id, Commit: head, StoppedAt: "vet"}, true,
+			&Acceptance{Blockers: []string{criterion}}, []string{BlockUnverified}},
+		{"a verify that passed at another commit", head, verify.Report{Story: id, Commit: "0123456789", Passed: true}, true,
+			&Acceptance{Blockers: []string{criterion}}, []string{BlockUnverified}},
+		{"no verify", head, verify.Report{}, false, &Acceptance{Blockers: []string{criterion}}, []string{BlockUnverified}},
+	} {
+		if got := ResolveClears(c.head, c.rep, c.ok, c.res); !slices.Equal(got, c.want) {
+			t.Errorf("%s: %q, want %q", c.name, got, c.want)
+		}
+	}
+}
+
+// I-0438: the preview, flai accept --dry-run --json and the host read
+// accept.preview, says a story verify_behind_main holds, or whose verify
+// failed at its head, is resolvable and by what, and leaves both out of its
+// JSON for one held only by what a rebase and resolve does not settle.
+func TestThePreviewSaysWhatARebaseAndResolveClears(t *testing.T) {
+	at := time.Date(2026, 12, 2, 19, 0, 0, 0, time.UTC)
+	log := slog.New(slog.NewTextHandler(io.Discard, nil))
+	repo, s, answers, diff, report := behindMainFixture(t, at)
+	git := withGit{answers}
+	changed := []string{"flai/internal/guard/roles_test.go"}
+	preview := func(name string, want []string) {
+		t.Helper()
+		res, err := AcceptWith(git, repo, s, "alex", at, log, AcceptOptions{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if res.Resolvable != (len(want) > 0) || !slices.Equal(res.Resolves, want) {
+			t.Errorf("%s: resolvable %v, resolves %q; want %q\nblockers %q", name, res.Resolvable, res.Resolves, want, res.Blockers)
+		}
+		data, err := json.Marshal(res)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if has := strings.Contains(string(data), `"resolvable":true`); has != (len(want) > 0) || strings.Contains(string(data), `"resolves"`) != has {
+			t.Errorf("%s: the JSON must carry resolvable and resolves only while resolvable:\n%s", name, data)
+		}
+	}
+	report(true, changed)
+	preview("verify_behind_main", []string{BlockVerifyBehindMain})
+	report(false, changed)
+	preview("a verify that failed at the head", []string{BlockUnverified})
+	report(true, changed)
+	answers[diff] = "wip/kanban/stories/S-0099.md"
+	preview("a verify that passed at the head and covers main", nil)
 }

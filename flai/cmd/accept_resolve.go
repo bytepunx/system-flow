@@ -208,16 +208,20 @@ func (a *app) readResolveVerify(repo *workitem.Repo, id string) (resolveVerify, 
 // passedAtHead reports whether the story's last flai verify passed at the
 // head of its branch.
 func (v resolveVerify) passedAtHead() bool {
-	return v.ok && v.rep.Passed && v.head != "" && v.rep.Commit == v.head
+	return preview.VerifyPassedAt(v.head, v.rep, v.ok)
 }
 
 // holds reports whether the verify is what holds the story, whose
 // acceptance preview is res, so that the orchestrator may ask for its
 // rebase and resolve (ADR-0331 §2): it has a branch, and its last flai
 // verify did not pass, passed at a commit other than the branch's head, or
-// does not cover the main branch, verify_behind_main.
+// does not cover the main branch, verify_behind_main. It is the preview's
+// preview.ResolveClears, the rule the dashboard's Rebase and resolve is
+// offered by, but for verify_suites, which ADR-0331 §2 does not name.
 func (v resolveVerify) holds(res *preview.Acceptance) bool {
-	return v.head != "" && (!v.passedAtHead() || res.VerifyBehindMainBlocker != nil)
+	return slices.ContainsFunc(preview.ResolveClears(v.head, v.rep, v.ok, res), func(code string) bool {
+		return code != preview.BlockVerifySuites
+	})
 }
 
 // notHeldByVerify is the refusal of the orchestrator's rebase and resolve of
