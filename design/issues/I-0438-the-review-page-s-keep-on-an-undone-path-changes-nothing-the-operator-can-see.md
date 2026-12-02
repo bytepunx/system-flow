@@ -2,12 +2,12 @@
 id: I-0438
 title: The review page's Keep on an undone path changes nothing the operator can see while another blocker holds Accept, and Rebase and resolve is offered for blockers no rebase clears
 class: defect
-status: open
+status: closed
 count: 1
 cost: 15m
 first_reported: 2026-12-02T19:26:07Z
 last_reported: 2026-12-02T19:26:07Z
-updated: 2026-12-02T19:26:12Z
+updated: 2026-12-02T20:09:15Z
 ---
 
 # I-0438 The review page's Keep on an undone path changes nothing the operator can see while another blocker holds Accept, and Rebase and resolve is offered for blockers no rebase clears
@@ -36,3 +36,4 @@ One occurrence in the authstar project on 2026-12-02 (S-0065 and S-0066), about 
 ## Remediation
 
 Story S-0866 remediates this issue, created from it at 2026-12-02T19:26:12Z.
+Closed 2026-12-02T20:09:15Z: S-0866: flai's acceptance preview gives resolvable and resolves (preview.ResolveClears, the rule the orchestrator's resolve hold also reads); the review page offers Rebase and resolve under the blockers only when resolvable, naming what it clears, follows the entry job when a resolve is refused beside it, and says a kluster-only story waits for its namespace; a kept removal's card says it is sent with Accept, lists what still holds Accept, and survives a reload in the browser's storage for the same undone record.
