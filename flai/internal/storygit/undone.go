@@ -32,7 +32,8 @@ import (
 // of the number main added it at, not a line of the same text elsewhere
 // (I-0385), and a markdown line a line the branch adds keeps is not (ADR-0297),
 // nor a tally line of an issue file's front matter the branch gives a value
-// of its own (I-0428, ADR-0336).
+// of its own (I-0428, ADR-0336), nor a YAML or JSON flow list on one line
+// that the branch's list under the same key extends (I-0437).
 // Each path where the branch removes any of them is recorded per story in
 // .flai-cache/undone/S-nnnn.json in the main checkout, beside flai verify's
 // last result, because a later rebase starts past main's change and can no
@@ -489,37 +490,68 @@ func undoneLines(added, removed []string) []string {
 // order. An added line that is one of mainRemoved, the lines main removed
 // since the branch's old base, keeps none: the branch restores main's old
 // line, which is the revert ADR-0155 catches. A line with no words, and every
-// line of a file that is not markdown, where a line that keeps every word,
-// such as one commented out, can still undo main's change, is undone as the
-// position compare found it (ADR-0155, ADR-0309). In an issue file, which
+// other line of a file that is not markdown, where a line that keeps every
+// word, such as one commented out, can still undo main's change, is undone
+// as the position compare found it (ADR-0155, ADR-0309). In an issue file, which
 // issue says path is, a tally line of main's, one whose key the issue merge
 // recomputes from both sides, is kept first by a tally line the branch adds
 // of the same key, whatever its value, before any line is kept by its words:
 // the branch's count or date replaces main's and drops none of its
 // occurrences (I-0428, ADR-0126, ADR-0336).
+//
+// In a YAML or JSON file, which listFile says path is, a line of main's that
+// is a flow sequence on one line, the text before its [, then its elements,
+// then ] and at most a comma, is kept when a line the branch adds is one too,
+// with the same text before its [ and every element of main's, as a multiset
+// in any order: so a branch that appends to main's list, such as a test
+// tier's paths in system-flow.yaml, keeps main's line, while one that drops
+// an element, comments the line out, or moves the list to another key or
+// indent does not (I-0437). The same once and not-a-revert hold.
 func notKept(path string, issue bool, undone, branchAdded, mainRemoved []string) []string {
-	if !mayKeep(path, undone, branchAdded) {
+	md, lists := isMarkdown(path), listFile(path)
+	if len(undone) == 0 || len(branchAdded) == 0 || (!md && !lists) {
 		return undone
 	}
-	bags := make([]map[string]int, 0, len(branchAdded))
-	keys := make([]string, 0, len(branchAdded))
+	keepers := make([]keeper, 0, len(branchAdded))
 	for _, a := range branchAdded {
-		if !slices.Contains(mainRemoved, a) {
-			bags = append(bags, wordBag(a))
-			keys = append(keys, tallyKey(issue, a))
+		if slices.Contains(mainRemoved, a) {
+			continue
 		}
+		k := keeper{key: tallyKey(issue, a)}
+		if md {
+			k.words = wordBag(a)
+		}
+		if lists {
+			k.list, k.isList = parseFlowList(a)
+		}
+		keepers = append(keepers, k)
 	}
 	tallied := make([]bool, len(undone))
 	for i, l := range undone {
-		tallied[i] = keepTally(tallyKey(issue, l), keys, bags)
+		tallied[i] = keepTally(tallyKey(issue, l), keepers)
 	}
 	out := []string{}
 	for i, l := range undone {
-		if !tallied[i] && !keepOnce(wordBag(l), bags) {
+		switch {
+		case tallied[i]:
+		case md && keepOnce(wordBag(l), keepers):
+		case lists && keepList(l, keepers):
+		default:
 			out = append(out, l)
 		}
 	}
 	return out
+}
+
+// keeper is a line the branch adds, as the rules of notKept read it: its
+// tally key, its words, and its flow list; used once it has kept one of
+// main's lines.
+type keeper struct {
+	key    string
+	words  map[string]int
+	list   flowList
+	isList bool
+	used   bool
 }
 
 // tallyKeys are the keys of an issue's front matter that the issue merge
@@ -539,16 +571,15 @@ func tallyKey(issue bool, line string) string {
 	return k
 }
 
-// keepTally takes out of bags the first bag not taken yet whose added line,
-// as keys gives them in the same order, is a tally line of key, and reports
-// whether it found one; an empty key is never kept.
-func keepTally(key string, keys []string, bags []map[string]int) bool {
+// keepTally uses the first keeper not used yet whose added line is a tally
+// line of key, and reports whether it found one; an empty key is never kept.
+func keepTally(key string, keepers []keeper) bool {
 	if key == "" {
 		return false
 	}
-	for i, k := range keys {
-		if k == key && bags[i] != nil {
-			bags[i] = nil
+	for i := range keepers {
+		if k := &keepers[i]; !k.used && k.key == key {
+			k.used = true
 			return true
 		}
 	}
@@ -572,25 +603,132 @@ func isIssueFile(m manifest.Manifest, p string) bool {
 	return path.Dir(p) == design+"/issues" && issueFileName.MatchString(path.Base(p))
 }
 
-// mayKeep reports whether a line the branch adds to the file at path may
-// keep one of undone: the file is markdown and both are non-empty.
-func mayKeep(path string, undone, branchAdded []string) bool {
-	return len(undone) > 0 && len(branchAdded) > 0 && strings.EqualFold(filepath.Ext(path), ".md")
+// isMarkdown reports whether the file at path is markdown, by its extension
+// in any case (ADR-0297).
+func isMarkdown(path string) bool {
+	return strings.EqualFold(filepath.Ext(path), ".md")
 }
 
-// keepOnce takes out of bags the first bag that holds every word of words,
-// and reports whether it found one; a line with no words is never kept.
-func keepOnce(words map[string]int, bags []map[string]int) bool {
+// listFile reports whether the file at path is YAML or JSON, by its
+// extension in any case, where a flow sequence on one line may be kept by
+// the branch's longer one (I-0437).
+func listFile(path string) bool {
+	ext := filepath.Ext(path)
+	return strings.EqualFold(ext, ".yaml") || strings.EqualFold(ext, ".yml") || strings.EqualFold(ext, ".json")
+}
+
+// keepOnce uses the first keeper not used yet that holds every word of
+// words, and reports whether it found one; a line with no words is never
+// kept.
+func keepOnce(words map[string]int, keepers []keeper) bool {
 	if len(words) == 0 {
 		return false
 	}
-	for i, b := range bags {
-		if b != nil && holdsAll(b, words) {
-			bags[i] = nil
+	for i := range keepers {
+		if k := &keepers[i]; !k.used && holdsAll(k.words, words) {
+			k.used = true
 			return true
 		}
 	}
 	return false
+}
+
+// keepList uses the first keeper not used yet whose added line is a flow
+// sequence with the same text before its [ as line's and every element of
+// line's, and reports whether it found one; a line that is no flow sequence
+// is never kept.
+func keepList(line string, keepers []keeper) bool {
+	l, ok := parseFlowList(line)
+	if !ok {
+		return false
+	}
+	for i := range keepers {
+		if k := &keepers[i]; !k.used && k.isList && k.list.prefix == l.prefix && holdsAll(k.list.elems, l.elems) {
+			k.used = true
+			return true
+		}
+	}
+	return false
+}
+
+// flowList is a YAML or JSON flow sequence written on one line: the text
+// before its [, and its elements, counted.
+type flowList struct {
+	prefix string
+	elems  map[string]int
+}
+
+// parseFlowList reads line as a flow sequence on one line, the text before
+// its first [, then elements split by commas, then the ] that closes it and
+// at most a comma after it, and reports whether it is one. Elements are split
+// at the top level only, outside quotes and nested brackets or braces, each
+// trimmed of white space and of one pair of matching quotes; an empty element,
+// as after a trailing comma, is none.
+func parseFlowList(line string) (flowList, bool) {
+	open := strings.IndexByte(line, '[')
+	if open < 0 {
+		return flowList{}, false
+	}
+	body := strings.TrimRight(line[open:], " \t")
+	body = strings.TrimRight(strings.TrimSuffix(body, ","), " \t")
+	if len(body) < 2 || body[len(body)-1] != ']' {
+		return flowList{}, false
+	}
+	elems, ok := flowElements(body[1 : len(body)-1])
+	if !ok {
+		return flowList{}, false
+	}
+	return flowList{prefix: line[:open], elems: elems}, true
+}
+
+// flowElements splits inner, what lies between a flow sequence's brackets,
+// into its elements, counted, and reports whether its quotes, brackets, and
+// braces are balanced, so that the sequence's ] closes its [.
+func flowElements(inner string) (map[string]int, bool) {
+	elems := map[string]int{}
+	add := func(e string) {
+		if e = unquote(strings.TrimSpace(e)); e != "" {
+			elems[e]++
+		}
+	}
+	depth, start := 0, 0
+	var quote byte
+	for i := 0; i < len(inner); i++ {
+		c := inner[i]
+		switch {
+		case quote != 0:
+			if c == '\\' && quote == '"' {
+				i++
+			} else if c == quote {
+				quote = 0
+			}
+		case c == '"' || c == '\'':
+			quote = c
+		case c == '[' || c == '{':
+			depth++
+		case c == ']' || c == '}':
+			if depth--; depth < 0 {
+				return nil, false
+			}
+		case c == ',' && depth == 0:
+			add(inner[start:i])
+			start = i + 1
+		}
+	}
+	if quote != 0 || depth != 0 {
+		return nil, false
+	}
+	add(inner[start:])
+	return elems, true
+}
+
+// unquote is e without one pair of matching quotes around it, single or
+// double, or e when it has none.
+func unquote(e string) string {
+	if len(e) >= 2 && (e[0] == '"' || e[0] == '\'') && e[len(e)-1] == e[0] {
+		return e[1 : len(e)-1]
+	}
+	return e
 }
 
 // holdsAll reports whether bag holds each word of words at least as often.

@@ -1992,9 +1992,6 @@ func TestSyncFindsNothingUndoneWhenAResolvedStopKeepsMainsFlowListElements(t *te
 		{"the branch's paths alone", "a.sh, d.sh, e.sh", true},
 	} {
 		t.Run(c.name, func(t *testing.T) {
-			if !c.undone {
-				t.Skip("I-0437: notKept keeps a line only in markdown, so main's flow list the branch extends in system-flow.yaml is undone")
-			}
 			repo := syncProject(t)
 			r := repo.MainRoot
 			write(t, r, manifestPath, i0437Manifest("a.sh"))

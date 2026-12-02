@@ -206,7 +206,6 @@ const i0437Line = "    paths: [a.sh, b.sh, c.sh]"
 // at most, so one added line for two of main's keeps one, and main's empty
 // list is kept by any list of the same key.
 func TestNotKeptLeavesMainsFlowListLinesABranchLineExtends(t *testing.T) {
-	t.Skip("I-0437: notKept keeps a line only in markdown, so main's flow list the branch extends in system-flow.yaml is undone")
 	cases := []struct {
 		name, path                       string
 		undone, branchAdded, mainRemoved []string
@@ -354,7 +353,6 @@ const (
 // main's elements; RecordedUndone drops the manifest recorded before the
 // rule at its next read, and keeps the file whose branch drops main's.
 func TestUndoneLeavesAFlowListLineTheBranchExtends(t *testing.T) {
-	t.Skip("I-0437: notKept keeps a line only in markdown, so main's flow list the branch extends in system-flow.yaml is undone")
 	const manifestPath, drop = "system-flow.yaml", "drop.yaml"
 	g := undoneGit("c4", "b4", []string{drop, manifestPath}, []string{drop, manifestPath})
 	g.script(i0437Main, diffArgs("b4", "c4", manifestPath)...)
