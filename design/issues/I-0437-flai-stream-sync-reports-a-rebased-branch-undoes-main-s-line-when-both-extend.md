@@ -2,12 +2,12 @@
 id: I-0437
 title: flai stream sync reports a rebased branch undoes main's line when both extend the same one-line list in system-flow.yaml and the branch keeps every entry of main's
 class: defect
-status: open
+status: closed
 count: 1
 cost: 20m
 first_reported: 2026-12-02T19:25:52Z
 last_reported: 2026-12-02T19:25:52Z
-updated: 2026-12-02T19:26:11Z
+updated: 2026-12-02T20:19:41Z
 ---
 
 # I-0437 flai stream sync reports a rebased branch undoes main's line when both extend the same one-line list in system-flow.yaml and the branch keeps every entry of main's
@@ -36,3 +36,4 @@ One occurrence in the authstar project on 2026-12-02 (S-0065), about 20m of the 
 ## Remediation
 
 Story S-0865 remediates this issue, created from it at 2026-12-02T19:26:11Z.
+Closed 2026-12-02T20:19:41Z: S-0865 fixed it. In a .yaml, .yml, or .json file, the undone check's notKept (flai/internal/storygit/undone.go, T-3689) keeps a line of main's that is a flow sequence on one line when a line the branch adds has the same text before its [ and every element of main's. So a branch that extends main's one-line list, such as a test tier's paths in system-flow.yaml, is no longer recorded as undoing main's change, and a path recorded before the fix drops out at its next read. T-3688's tests reproduce the authstar case in undone_test.go and sync_test.go.
