@@ -1001,3 +1001,153 @@ export function toggleCriterion(body: string, index: number): string | null {
 	}
 	return null;
 }
+
+/** What the review page knows of what holds Accept (S-0866), as it derives each part. */
+export type AcceptState = {
+	story: string;
+	writable: boolean;
+	inReview: boolean;
+	/** An acceptance is running. */
+	accepting: boolean;
+	/** A Rebase and resolve, or a job a state's runs started, of the story is running. */
+	jobRunning: boolean;
+	accepted: boolean;
+	previewed: boolean;
+	/** The preview's blockers, less those the worktree's, undone paths', and forge's cards show. */
+	blockers: string[];
+	/** The pull request's blockers' messages, under pull-request acceptance (ADR-0169). */
+	forge: string[];
+	/** Uncommitted paths in the story's worktree (S-0140). */
+	worktreeUncommitted: string[];
+	/** Paths the branch undoes of main's change that are neither restored nor kept (ADR-0155). */
+	unresolved: string[];
+	/** Files a lint refusal names that are not saved since (S-0378). */
+	unsaved: string[];
+	/** The story's acceptance criteria, to name the unticked ones flai's rule counts. */
+	criteria: Criterion[];
+};
+
+/**
+ * What holds the review page's Accept, each in words, in the order the page shows them; none when
+ * Accept is on. flai's rule that a story's criteria be ticked is named by each unticked criterion.
+ */
+export function acceptHolds(s: AcceptState): string[] {
+	const holds: string[] = [];
+	if (!s.writable) holds.push('flai is not available to this dashboard');
+	if (!s.inReview) holds.push(`${s.story} is not in review`);
+	if (s.accepting) holds.push('the acceptance is running');
+	if (s.jobRunning) holds.push(`a job of ${s.story} is running`);
+	if (s.accepted) holds.push(`${s.story} is accepted`);
+	if (!s.previewed) holds.push('what accepting would do is not worked out yet');
+	const unticked = s.criteria
+		.map((c, i) => ({ ...c, n: i + 1 }))
+		.filter((c) => !c.checked)
+		.map((c) => `criterion ${c.n} is unticked: ${c.text}`);
+	// as flai's acceptRuleBlocker words the criteria-ticked rule
+	const criteriaRule = `${s.story} has unchecked acceptance criteria`;
+	for (const b of s.blockers) {
+		if (b === criteriaRule && unticked.length) holds.push(...unticked);
+		else holds.push(b);
+	}
+	holds.push(...s.forge);
+	if (s.worktreeUncommitted.length)
+		holds.push(`the worktree has uncommitted changes: ${s.worktreeUncommitted.join(', ')}`);
+	for (const p of s.unresolved) holds.push(`${p} is undone and neither restored nor kept`);
+	if (s.unsaved.length)
+		holds.push(`files the lint refusal names are not saved: ${s.unsaved.join(', ')}`);
+	return holds;
+}
+
+/** A removal kept with its reason (ADR-0155), with the undone record it was kept for. */
+export type KeptRemoval = { old_base: string; lines: string[]; reason: string };
+
+/** The part of the browser's Storage the kept removals are held in. */
+export type KeepStore = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
+
+/** The undone record a removal is kept for: the branch's old base and main's lines it removes. */
+type UndoneRecord = { path: string; old_base: string; lines: string[] };
+
+/** The storage key of a story's kept removals: one JSON object per story, by path. */
+export function keptKey(story: string): string {
+	return `flaiover.keep-removals.${story}`;
+}
+
+function isKept(v: unknown): v is KeptRemoval {
+	const k = v as Partial<KeptRemoval> | null;
+	return (
+		!!k &&
+		typeof k.reason === 'string' &&
+		!!k.reason &&
+		typeof k.old_base === 'string' &&
+		Array.isArray(k.lines) &&
+		k.lines.every((l) => typeof l === 'string')
+	);
+}
+
+/**
+ * The story's kept removals as store holds them; none when there is no store, it throws, or what
+ * it holds is not kept removals.
+ */
+export function readKept(store: KeepStore | null, story: string): Record<string, KeptRemoval> {
+	let raw: string | null;
+	try {
+		raw = store?.getItem(keptKey(story)) ?? null;
+	} catch {
+		// a browser that refuses its storage holds nothing to restore
+		return {};
+	}
+	if (!raw) return {};
+	let parsed: unknown;
+	try {
+		parsed = JSON.parse(raw);
+	} catch {
+		// not ours, or cut short: nothing to restore, and the next write replaces it
+		return {};
+	}
+	if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {};
+	const out: Record<string, KeptRemoval> = {};
+	for (const [path, k] of Object.entries(parsed)) if (isKept(k)) out[path] = k;
+	return out;
+}
+
+/**
+ * Holds the story's kept removals in store, removing its key when there are none; false when there
+ * is no store or it throws (full, or refused), and then a reload drops them.
+ */
+export function writeKept(
+	store: KeepStore | null,
+	story: string,
+	kept: Record<string, KeptRemoval>
+): boolean {
+	if (!store) return false;
+	try {
+		if (Object.keys(kept).length) store.setItem(keptKey(story), JSON.stringify(kept));
+		else store.removeItem(keptKey(story));
+		return true;
+	} catch {
+		return false;
+	}
+}
+
+/**
+ * The kept removals whose path the branch still undoes, for the same record: a removal kept for a
+ * record that changed (another old base, or other lines of main's), or for a path no longer undone,
+ * is dropped.
+ */
+export function keptStill(
+	kept: Record<string, KeptRemoval>,
+	undone: UndoneRecord[]
+): Record<string, KeptRemoval> {
+	const out: Record<string, KeptRemoval> = {};
+	for (const u of undone) {
+		const k = kept[u.path];
+		if (
+			k &&
+			k.old_base === u.old_base &&
+			k.lines.length === u.lines.length &&
+			k.lines.every((l, i) => l === u.lines[i])
+		)
+			out[u.path] = k;
+	}
+	return out;
+}

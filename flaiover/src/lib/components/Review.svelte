@@ -10,14 +10,20 @@
 	import { isUnderway, isWaiting, sendBackMove, stateTitle } from '$lib/workflow';
 	import { resolve } from '$app/paths';
 	import {
+		acceptHolds,
 		criteriaOf,
 		jobElapsed,
 		jobView,
+		keptStill,
 		klusterView,
 		patchLines,
+		readKept,
 		readNdjson,
 		sectionOf,
 		verifyView,
+		writeKept,
+		type KeepStore,
+		type KeptRemoval,
 		type KlusterRunView,
 		type KlusterView,
 		type PatchKind,
@@ -196,9 +202,12 @@
 	// Paths the branch undoes of main's change (S-0388, ADR-0155): a card each, from the preview or
 	// a refusal. Each is restored, and drops out when the preview runs again; or kept with a reason,
 	// by path, which Accept passes as keep_removals; or the story goes back naming them. keeping
-	// holds the reason typed so far on a card whose Keep is open.
+	// holds the reason typed so far on a card whose Keep is open. A kept removal is held in the
+	// browser's storage for the undone record it was kept for, so a reload keeps it until that
+	// record changes (S-0866); keptStored is false when the browser would not hold it.
 	let undone = $state<Undone[]>([]);
-	let kept = $state<Record<string, string>>({});
+	let kept = $state<Record<string, KeptRemoval>>({});
+	let keptStored = $state(true);
 	let keeping = $state<Record<string, string>>({});
 	let restoring = $state<string | null>(null);
 	let undoneErrors = $state<Record<string, string>>({});
@@ -299,19 +308,25 @@
 		interrupted: 'text-warn',
 		'closed-out': ''
 	};
-	const canAccept = $derived(
-		writable &&
-			inReview &&
-			!running &&
-			!resolveRunning &&
-			!result &&
-			!!preview &&
-			!blockers.length &&
-			!forgeBlockers.length &&
-			!preview.worktree_uncommitted?.length &&
-			!unresolved.length &&
-			!unsaved.length
+	// What holds Accept, in words, for a kept removal's card to name (S-0866); Accept is on when none.
+	const holds = $derived(
+		acceptHolds({
+			story: id,
+			writable,
+			inReview,
+			accepting: running,
+			jobRunning: resolveRunning,
+			accepted: !!result,
+			previewed: !!preview,
+			blockers,
+			forge: forgeBlockers.map((b) => b.message),
+			worktreeUncommitted: preview?.worktree_uncommitted ?? [],
+			unresolved: unresolved.map((u) => u.path),
+			unsaved,
+			criteria
+		})
 	);
+	const canAccept = $derived(!holds.length);
 	// Rebase and resolve is offered once, beside the first of what holds the acceptance: the
 	// blockers, then a refused acceptance's text, then the merge queue's refusal.
 	const resolveAt = $derived.by((): 'blockers' | 'failure' | 'queue' | null => {
@@ -512,6 +527,7 @@
 		catalogue = null;
 		undone = [];
 		kept = {};
+		keptStored = true;
 		keeping = {};
 		undoneErrors = {};
 		undoneError = null;
@@ -575,13 +591,31 @@
 		}
 	}
 
-	// The preview's undone paths are the cards: a path restored since drops out (S-0388).
+	// The browser's localStorage, or null where it is missing or refuses to be reached.
+	function keepStore(): KeepStore | null {
+		try {
+			return globalThis.localStorage ?? null;
+		} catch {
+			// a browser that blocks storage: the page holds kept removals until it is reloaded
+			return null;
+		}
+	}
+
+	function storeKept() {
+		keptStored = writeKept(keepStore(), id, kept);
+	}
+
+	// The preview's undone paths are the cards: a path restored since drops out (S-0388). A removal
+	// kept here or in the browser's storage stays kept while its path's undone record is the same,
+	// and is dropped from both once it changes (S-0866).
 	async function loadPreview(target: string) {
 		try {
 			const p = await get<Preview>(`/api/items/${target}/acceptance`);
 			if (target !== id) return;
 			preview = p;
 			undone = p.undoes_main ?? [];
+			kept = keptStill({ ...readKept(keepStore(), target), ...kept }, undone);
+			storeKept();
 		} catch (e) {
 			if (target === id) previewError = e instanceof Error ? e.message : String(e);
 		}
@@ -613,9 +647,16 @@
 
 	function keep(path: string) {
 		const why = keeping[path]?.trim();
-		if (!why) return;
-		kept[path] = why;
+		const u = undone.find((x) => x.path === path);
+		if (!why || !u) return;
+		kept[path] = { old_base: u.old_base, lines: [...u.lines], reason: why };
 		delete keeping[path];
+		storeKept();
+	}
+
+	function unkeep(path: string) {
+		delete kept[path];
+		storeKept();
 	}
 
 	// Two calls in order: a thread on the story naming the paths, for its agent; then the move back,
@@ -976,7 +1017,7 @@
 		warnings = [];
 		const keeps = undone
 			.filter((u) => kept[u.path])
-			.map((u) => ({ path: u.path, reason: kept[u.path] }));
+			.map((u) => ({ path: u.path, reason: kept[u.path].reason }));
 		try {
 			const r = await api(`/api/items/${id}/accept`, {
 				method: 'POST',
@@ -1014,6 +1055,8 @@
 				if (fresh) item = fresh.item;
 			}
 		}
+		// the keeps went with the acceptance: the browser holds them no longer
+		if (result) writeKept(keepStore(), id, {});
 		// the stories only once the story is accepted: a failed acceptance makes none
 		if (result && !failure && toMake.length) await createStories(toMake);
 	}
@@ -1698,13 +1741,37 @@
 						</div>
 						{#if kept[u.path]}
 							<p class="mt-2" data-testid="undoes-main-kept">
-								Kept: {kept[u.path]}
+								Kept: {kept[u.path].reason}
 								{#if undoneActive}<button
 										type="button"
 										class="ml-2 rounded border border-line-strong bg-surface px-2 py-0.5 text-ink"
-										onclick={() => delete kept[u.path]}>Undo</button
+										onclick={() => unkeep(u.path)}>Undo</button
 									>{/if}
 							</p>
+							<!-- The keep is sent with Accept alone (S-0866): say so, and what still holds Accept. -->
+							<div class="mt-1 text-xs" data-testid="undoes-main-kept-held">
+								{#if result}
+									<p>Sent with the acceptance of {item.id}.</p>
+								{:else if running}
+									<p>Sent with the acceptance now running.</p>
+								{:else if holds.length}
+									<p>
+										Not sent yet: the keep is sent when {item.id} is accepted, and Accept is held by:
+									</p>
+									<ul class="mt-1 ml-4 list-disc" data-testid="undoes-main-kept-holds">
+										{#each holds as h (h)}<li>{h}</li>{/each}
+									</ul>
+								{:else}
+									<p data-testid="undoes-main-kept-ready">
+										Not sent yet: the keep is sent when {item.id} is accepted, and Accept is ready.
+									</p>
+								{/if}
+								{#if !keptStored}
+									<p class="mt-1 text-muted" data-testid="undoes-main-kept-unstored">
+										This browser would not store the reason, so reloading the page drops it.
+									</p>
+								{/if}
+							</div>
 						{:else if keeping[u.path] !== undefined}
 							<div class="mt-2">
 								<label class="block text-xs text-muted" for="keep-{u.path}"

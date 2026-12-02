@@ -204,6 +204,7 @@ describe('Review', () => {
 		api.mockReset();
 		openEditor.mockReset();
 		document.body.innerHTML = '';
+		localStorage.clear();
 	});
 
 	it('puts criteria, narrative, diff, and the release plan on one page', async () => {
@@ -491,7 +492,9 @@ describe('Review', () => {
 			undoes_main: paths.map((p) => undone(p))
 		});
 		const cards = () => [...document.querySelectorAll<HTMLElement>('[data-testid="undoes-main"]')];
-		const cardOf = (path: string) => cards().find((c) => c.textContent?.includes(path))!;
+		// by its label: a kept card's text names the other paths that hold Accept
+		const cardOf = (path: string) =>
+			cards().find((c) => c.getAttribute('aria-label')?.endsWith(` change to ${path}`))!;
 		const within = (card: HTMLElement, label: string) =>
 			[...card.querySelectorAll('button')].find((b) =>
 				(b.textContent ?? '').trim().startsWith(label)
@@ -605,6 +608,112 @@ describe('Review', () => {
 				]
 			});
 			expect(document.body.textContent).toContain('S-0041 is accepted');
+		});
+
+		// I-0438, S-0065 in the authstar project: a kept removal is sent with Accept alone, and an
+		// unticked criterion held Accept, so Keep looked ignored and a reload dropped the reason.
+		describe('a kept removal held until Accept (S-0866)', () => {
+			const criteriaRule = 'S-0041 has unchecked acceptance criteria';
+			const key = 'flaiover.keep-removals.S-0041';
+			const stored = () => JSON.parse(localStorage.getItem(key) ?? '{}');
+			const keepWith = (path: string, why: string) => {
+				within(cardOf(path), 'Keep').click();
+				flushSync();
+				type(cardOf(path).querySelector('input')!, why);
+				within(cardOf(path), 'Keep the removal').click();
+				flushSync();
+			};
+			const held = (path: string) =>
+				cardOf(path).querySelector<HTMLElement>('[data-testid="undoes-main-kept-held"]');
+			const holdsOf = (path: string) =>
+				[...held(path)!.querySelectorAll('[data-testid="undoes-main-kept-holds"] li')].map(words);
+			const ready = (path: string) =>
+				held(path)!.querySelector('[data-testid="undoes-main-kept-ready"]');
+
+			it('says the keep waits for Accept and names the unticked criterion', async () => {
+				backend({
+					preview: { ...previewOf('docs/a.md'), blockers: [criteriaRule, blocker('docs/a.md')] }
+				});
+				c = mount(Review, { target: document.body, props: { id: 'S-0041' } });
+				await settle();
+				expect(held('docs/a.md')).toBeNull();
+				keepWith('docs/a.md', 'the story rewrites it');
+				expect(words(cardOf('docs/a.md'))).toContain('Kept: the story rewrites it');
+				expect(words(held('docs/a.md')!)).toContain(
+					'Not sent yet: the keep is sent when S-0041 is accepted, and Accept is held by:'
+				);
+				expect(holdsOf('docs/a.md')).toEqual(['criterion 2 is unticked: Accept as the designer']);
+				expect(button('Accept').disabled).toBe(true);
+				expect(calls('/accept')).toHaveLength(0);
+			});
+
+			it('names another open undone path, then says Accept is ready', async () => {
+				backend({ preview: previewOf('docs/a.md', 'docs/b.md') });
+				c = mount(Review, { target: document.body, props: { id: 'S-0041' } });
+				await settle();
+				keepWith('docs/a.md', 'a is rewritten');
+				expect(holdsOf('docs/a.md')).toEqual(['docs/b.md is undone and neither restored nor kept']);
+				keepWith('docs/b.md', 'b is gone');
+				expect(ready('docs/a.md')).not.toBeNull();
+				expect(words(held('docs/b.md')!)).toContain(
+					'Not sent yet: the keep is sent when S-0041 is accepted, and Accept is ready.'
+				);
+				expect(button('Accept').disabled).toBe(false);
+				button('Accept').click();
+				await settle();
+				expect(words(held('docs/a.md')!)).toBe('Sent with the acceptance of S-0041.');
+				// sent: the browser holds it no longer
+				expect(localStorage.getItem(key)).toBeNull();
+			});
+
+			it('keeps the reason across a fresh page for the same record', async () => {
+				backend({
+					preview: { ...previewOf('docs/a.md'), blockers: [criteriaRule, blocker('docs/a.md')] }
+				});
+				c = mount(Review, { target: document.body, props: { id: 'S-0041' } });
+				await settle();
+				keepWith('docs/a.md', 'the story rewrites it');
+				expect(stored()).toEqual({
+					'docs/a.md': {
+						old_base: '0123456789abcdef',
+						lines: ['kept on main'],
+						reason: 'the story rewrites it'
+					}
+				});
+				unmount(c);
+				document.body.innerHTML = '';
+				c = mount(Review, { target: document.body, props: { id: 'S-0041' } });
+				await settle();
+				expect(words(cardOf('docs/a.md'))).toContain('Kept: the story rewrites it');
+				expect(holdsOf('docs/a.md')).toEqual(['criterion 2 is unticked: Accept as the designer']);
+				within(cardOf('docs/a.md'), 'Undo').click();
+				flushSync();
+				expect(localStorage.getItem(key)).toBeNull();
+			});
+
+			it('drops a stored reason once the undone record changes', async () => {
+				let base = '0123456789abcdef';
+				backend({
+					preview: () => ({
+						...previewOf('docs/a.md'),
+						undoes_main: [{ ...undone('docs/a.md'), old_base: base }]
+					})
+				});
+				c = mount(Review, { target: document.body, props: { id: 'S-0041' } });
+				await settle();
+				keepWith('docs/a.md', 'the story rewrites it');
+				expect(button('Accept').disabled).toBe(false);
+				unmount(c);
+				document.body.innerHTML = '';
+				// the branch was rebased: main's change is undone from another base
+				base = 'fedcba9876543210';
+				c = mount(Review, { target: document.body, props: { id: 'S-0041' } });
+				await settle();
+				expect(cardOf('docs/a.md').querySelector('[data-testid="undoes-main-kept"]')).toBeNull();
+				expect(within(cardOf('docs/a.md'), 'Keep')).toBeDefined();
+				expect(button('Accept').disabled).toBe(true);
+				expect(localStorage.getItem(key)).toBeNull();
+			});
 		});
 
 		it('sends the story back: a thread naming the paths, then the move with that reason', async () => {
