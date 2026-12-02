@@ -3,10 +3,10 @@ id: S-0865
 type: story
 nature: remediation
 title: flai stream sync reports a rebased branch undoes main's line when both extend the same one-line list in system-flow.yaml and the branch keeps every entry of main's
-status: in-progress
+status: done
 owner: alex
 created: 2026-12-02T19:26:11Z
-updated: 2026-12-02T20:34:42Z
+updated: 2026-12-02T20:51:40Z
 transitions:
   - to: ready
     at: 2026-12-02T19:29:19Z
@@ -14,6 +14,12 @@ transitions:
   - to: in-progress
     at: 2026-12-02T19:29:25Z
     by: agent-S-0865
+  - to: review
+    at: 2026-12-02T20:50:31Z
+    by: agent-S-0865
+  - to: done
+    at: 2026-12-02T20:51:40Z
+    by: orchestrator
 blocked:
   - from: 2026-12-02T20:34:06Z
     until: 2026-12-02T20:34:42Z
@@ -28,18 +34,19 @@ agent:
     effort: high
 usage:
   source: log
-  seconds: 3882
+  seconds: 4832
   priced_by: harness
   turns:
     - day: 2026-12-02
-      work: 45
+      ceremony: 3
+      work: 74
   models:
     - model: claude-opus-5-5
-      input: 198
-      output: 56414
-      cache_read: 14123241
-      cache_write: 882961
-      cost: 9.253
+      input: 264
+      output: 60437
+      cache_read: 24624871
+      cache_write: 898369
+      cost: 11.5574
   strategic:
     - kind: planner
       seconds: 165
@@ -123,3 +130,12 @@ Figures:
 - Cost of delay 50 USD a week stands as `flai cod` gives it: 20m lost per weekly cycle at 150 USD an hour, from the input carried from I-0437.
 
 No `after`: the story reads nothing another open story writes.
+
+### Accepted by the orchestrator
+
+- Verified: 4412ac853520c561e68a35f3117743a922a49ef1
+- At: 2026-12-02T20:51:40Z
+
+Verdict: pass at 4412ac853520c561e68a35f3117743a922a49ef1
+- 1: flai/internal/storygit/undone.go, flai/internal/storygit/undone_test.go, flai/internal/storygit/sync_test.go, design/adrs/0337-a-one-line-yaml-or-json-flow-list-of-main-s-that-a-rebased-branch-removes-is.md, design/system/flai-cli.md, design/system/workflow.md, docs/users/flai.md
+- 2: design/issues/I-0437-flai-stream-sync-reports-a-rebased-branch-undoes-main-s-line-when-both-extend.md, design/issues/summary.md

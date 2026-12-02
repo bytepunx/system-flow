@@ -29,11 +29,11 @@ usage:
   priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 24
-      output: 6949
-      cache_read: 1739633
-      cache_write: 108759
-      cost: 1.1397
+      input: 19
+      output: 4357
+      cache_read: 1775065
+      cache_write: 64758
+      cost: 0.8331
   strategic:
     - kind: orchestrator
       seconds: 4
