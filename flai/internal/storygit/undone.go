@@ -33,7 +33,7 @@ import (
 // (I-0385), and a markdown line a line the branch adds keeps is not (ADR-0297),
 // nor a tally line of an issue file's front matter the branch gives a value
 // of its own (I-0428, ADR-0336), nor a YAML or JSON flow list on one line
-// that the branch's list under the same key extends (I-0437).
+// that the branch's list under the same key extends (I-0437, ADR-0337).
 // Each path where the branch removes any of them is recorded per story in
 // .flai-cache/undone/S-nnnn.json in the main checkout, beside flai verify's
 // last result, because a later rebase starts past main's change and can no
@@ -506,7 +506,7 @@ func undoneLines(added, removed []string) []string {
 // in any order: so a branch that appends to main's list, such as a test
 // tier's paths in system-flow.yaml, keeps main's line, while one that drops
 // an element, comments the line out, or moves the list to another key or
-// indent does not (I-0437). The same once and not-a-revert hold.
+// indent does not (I-0437, ADR-0337). The same once and not-a-revert hold.
 func notKept(path string, issue bool, undone, branchAdded, mainRemoved []string) []string {
 	md, lists := isMarkdown(path), listFile(path)
 	if len(undone) == 0 || len(branchAdded) == 0 || (!md && !lists) {
