@@ -25,14 +25,14 @@ usage:
   source: log
   seconds: 948
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 87
-      output: 415
-      cache_read: 4243139
-      cache_write: 123692
-      cost: 1.7008
+      input: 53
+      output: 13659
+      cache_read: 4327476
+      cache_write: 89046
+      cost: 1.6769
 ---
 # T-3693 A kept removal on the review page says it is sent with Accept, names what still holds Accept, and survives a reload
 

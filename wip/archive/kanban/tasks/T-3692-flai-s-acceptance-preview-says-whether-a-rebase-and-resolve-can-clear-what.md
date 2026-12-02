@@ -25,14 +25,14 @@ usage:
   source: log
   seconds: 938
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 89
-      output: 545
-      cache_read: 4678572
-      cache_write: 254048
-      cost: 1.9212
+      input: 60
+      output: 15429
+      cache_read: 4888157
+      cache_write: 100583
+      cost: 1.8942
 ---
 # T-3692 flai's acceptance preview says whether a rebase and resolve can clear what holds the story
 

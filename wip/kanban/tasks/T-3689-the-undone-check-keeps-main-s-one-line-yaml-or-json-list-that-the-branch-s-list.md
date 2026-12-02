@@ -23,9 +23,17 @@ tags: [flai, sync]
 touches: [flai/internal/storygit/undone.go, flai/internal/storygit/undone_test.go, flai/internal/storygit/sync_test.go]
 after: [T-3688]
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 554
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 25
+      output: 7254
+      cache_read: 1815948
+      cache_write: 113530
+      cost: 1.1897
   strategic:
     - kind: orchestrator
       seconds: 4

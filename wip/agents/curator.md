@@ -1,9 +1,9 @@
 ---
 kind: curator
-accrued_cost: 428.8250
-accrued_seconds: 53451
-tasks_completed: 293
-last_run: 2026-11-29T10:36:26Z
+accrued_cost: 430.9361
+accrued_seconds: 53800
+tasks_completed: 294
+last_run: 2026-12-02T20:21:58Z
 ---
 
 # Curator activity
@@ -2355,3 +2355,11 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: D-0690
 - Seconds: 95
 - Cost: 1.7498 USD, estimated
+
+### 2026-12-02T20:21:58Z
+
+- Summary: I wrote D-0701, merged S-0864 and TH-1350 into D-0699 (D-0700 now points to it), absorbed nothing, and `flai digest compact` compacted 27 entries: D-0188, D-0212, D-0316, D-0334, D-0338, D-0400, D-0416, D-0420, D-0423, D-0434, D-0435, D-0437, D-0438, D-0439, D-0440, D-0442, D-0445, D-0447, D-0452, D-0453, D-0454, D-0455, D-0456, D-0458, D-0459, D-0460, D-0467. I skipped I-0435 and I-0436 because each was closed as a duplicate with no fix to record.
+- Trigger: accepted S-0864
+- Items: D-0188, D-0212, D-0316, D-0334, D-0338, D-0400, D-0416, D-0420, D-0423, D-0434, D-0435, D-0437, D-0438, D-0439, D-0440, D-0442, D-0445, D-0447, D-0452, D-0453, D-0454, D-0455, D-0456, D-0458, D-0459, D-0460, D-0467, D-0695, D-0699, D-0700, D-0701
+- Seconds: 349
+- Cost: 2.1111 USD, estimated

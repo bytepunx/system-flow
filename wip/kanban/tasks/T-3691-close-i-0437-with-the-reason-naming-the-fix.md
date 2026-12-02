@@ -3,11 +3,11 @@ id: T-3691
 type: task
 nature: remediation
 title: Close I-0437 with the reason naming the fix
-status: in-progress
+status: done
 parent: S-0865
 owner: alex
 created: 2026-12-02T19:29:05Z
-updated: 2026-12-02T20:10:54Z
+updated: 2026-12-02T20:20:05Z
 transitions:
   - to: ready
     at: 2026-12-02T20:10:54Z
@@ -15,14 +15,25 @@ transitions:
   - to: in-progress
     at: 2026-12-02T20:10:54Z
     by: system-flow
+  - to: done
+    at: 2026-12-02T20:20:05Z
+    by: agent-S-0865
 stream: S-0865
 tags: [issues]
 touches: [design/issues/I-0437-flai-stream-sync-reports-a-rebased-branch-undoes-main-s-line-when-both-extend.md, design/issues/summary.md]
 after: [T-3689]
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 551
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 14
+      output: 3875
+      cache_read: 970004
+      cache_write: 60643
+      cost: 0.6355
   strategic:
     - kind: orchestrator
       seconds: 4

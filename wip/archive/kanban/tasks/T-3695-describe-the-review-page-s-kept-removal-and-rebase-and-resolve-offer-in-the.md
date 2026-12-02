@@ -24,16 +24,16 @@ touches: [design/system/flaiover-dashboard.md, docs/users/flaiover.md, design/is
 after: [T-3694]
 usage:
   source: log
-  seconds: 351
+  seconds: 373
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 50
-      output: 311
-      cache_read: 2192891
-      cache_write: 71911
-      cost: 0.8821
+      input: 38
+      output: 9819
+      cache_read: 3110948
+      cache_write: 64014
+      cost: 1.2055
 ---
 # T-3695 Describe the review page's kept removal and Rebase and resolve offer in the design and the user guide, and close I-0438
 

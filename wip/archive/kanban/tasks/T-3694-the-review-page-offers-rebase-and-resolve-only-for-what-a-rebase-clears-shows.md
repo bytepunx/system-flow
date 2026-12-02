@@ -26,14 +26,14 @@ usage:
   source: log
   seconds: 693
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 112
-      output: 666
-      cache_read: 6781649
-      cache_write: 166825
-      cost: 2.7062
+      input: 85
+      output: 21734
+      cache_read: 6885834
+      cache_write: 141689
+      cost: 2.6683
 ---
 # T-3694 The review page offers Rebase and resolve only for what a rebase clears, shows the entry job running in its place, and says what a story waiting on kluster waits for
 

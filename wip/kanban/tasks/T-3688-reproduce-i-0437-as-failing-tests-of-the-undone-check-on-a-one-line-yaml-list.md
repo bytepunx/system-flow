@@ -22,9 +22,17 @@ stream: S-0865
 tags: [flai, sync, tests]
 touches: [flai/internal/storygit/undone_test.go, flai/internal/storygit/sync_test.go]
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 1833
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 37
+      output: 10509
+      cache_read: 2630867
+      cache_write: 164477
+      cost: 1.7237
   strategic:
     - kind: orchestrator
       seconds: 4

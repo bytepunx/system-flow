@@ -54,15 +54,21 @@ usage:
       cost: 8.1504
   strategic:
     - kind: orchestrator
-      seconds: 136
+      seconds: 201
       estimated: true
       models:
         - model: claude-opus-5-5
-          input: 60
-          output: 398
-          cache_read: 1730862
-          cache_write: 291748
-          cost: 0.6577
+          input: 76
+          output: 506
+          cache_read: 2293231
+          cache_write: 358785
+          cost: 0.8628
+        - model: claude-sonnet-5-5
+          input: 4
+          output: 34
+          cache_read: 14258
+          cache_write: 32186
+          cost: 0.0384
 formula: analysis-cadence
 ---
 # S-0864 Analyze the project and list the issues the report names

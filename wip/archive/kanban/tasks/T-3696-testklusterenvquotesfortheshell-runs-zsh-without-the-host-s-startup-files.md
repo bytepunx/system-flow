@@ -25,14 +25,14 @@ usage:
   source: log
   seconds: 352
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 8
-      output: 90
-      cache_read: 1144452
-      cache_write: 3720
-      cost: 0.4472
+      input: 14
+      output: 3591
+      cache_read: 1137805
+      cache_write: 23412
+      cost: 0.4409
 ---
 # T-3696 TestKlusterEnvQuotesForTheShell runs zsh without the host's startup files
 

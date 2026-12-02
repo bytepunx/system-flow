@@ -3,11 +3,11 @@ id: T-3690
 type: task
 nature: remediation
 title: Record the undone check's rule for a one-line YAML or JSON list in an ADR and the documents that state ADR-0297
-status: in-progress
+status: done
 parent: S-0865
 owner: alex
 created: 2026-12-02T19:29:02Z
-updated: 2026-12-02T20:10:54Z
+updated: 2026-12-02T20:19:58Z
 transitions:
   - to: ready
     at: 2026-12-02T20:10:54Z
@@ -15,14 +15,25 @@ transitions:
   - to: in-progress
     at: 2026-12-02T20:10:54Z
     by: system-flow
+  - to: done
+    at: 2026-12-02T20:19:57Z
+    by: agent-S-0865
 stream: S-0865
 tags: [flai, sync, docs]
-touches: [design/adrs/README.md, design/system/workflow.md, design/system/flai-cli.md, docs/users/flai.md, flai/internal/storygit/undone.go]
+touches: [design/adrs/README.md, design/system/workflow.md, design/system/flai-cli.md, docs/users/flai.md, flai/internal/storygit/undone.go, design/adrs/0337-a-one-line-yaml-or-json-flow-list-of-main-s-that-a-rebased-branch-removes-is.md]
 after: [T-3689]
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 543
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 24
+      output: 6949
+      cache_read: 1739633
+      cache_write: 108759
+      cost: 1.1397
   strategic:
     - kind: orchestrator
       seconds: 4

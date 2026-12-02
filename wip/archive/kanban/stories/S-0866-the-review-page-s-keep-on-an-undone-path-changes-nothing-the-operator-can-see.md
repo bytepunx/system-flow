@@ -3,10 +3,10 @@ id: S-0866
 type: story
 nature: remediation
 title: The review page's Keep on an undone path changes nothing the operator can see while another blocker holds Accept, and Rebase and resolve is offered for blockers no rebase clears
-status: in-progress
+status: done
 owner: alex
 created: 2026-12-02T19:26:12Z
-updated: 2026-12-02T20:09:01Z
+updated: 2026-12-02T20:36:54Z
 transitions:
   - to: ready
     at: 2026-12-02T19:34:47Z
@@ -14,6 +14,12 @@ transitions:
   - to: in-progress
     at: 2026-12-02T19:34:52Z
     by: agent-S-0866
+  - to: review
+    at: 2026-12-02T20:35:40Z
+    by: agent-S-0866
+  - to: done
+    at: 2026-12-02T20:36:54Z
+    by: orchestrator
 tags: [flaiover, flai, review]
 topics: [review, dashboard]
 touches: [flai/internal/preview/accept.go, flai/internal/preview/accept_test.go, flai/cmd/accept_resolve.go, docs/users/flai.md, design/system/flai-cli.md, flaiover/src/lib/components/Review.svelte, flaiover/src/lib/components/Review.svelte.test.ts, flaiover/src/lib/review.ts, flaiover/src/lib/review.test.ts, design/system/flaiover-dashboard.md, docs/users/flaiover.md, design/issues/I-0438-the-review-page-s-keep-on-an-undone-path-changes-nothing-the-operator-can-see.md, design/issues/summary.md, design/issues/I-0439-a-go-test-that-runs-zsh-c-reads-the-host-s-startup-files-so-a-zshenv-that.md, flai/cmd/kluster_test.go]
@@ -24,20 +30,19 @@ agent:
     effort: high
 usage:
   source: log
-  seconds: 2051
-  estimated: true
-  priced_by: estimate
+  seconds: 3659
+  priced_by: harness
   turns:
     - day: 2026-12-02
-      ceremony: 2
-      work: 36
+      ceremony: 3
+      work: 103
   models:
     - model: claude-opus-5-5
-      input: 378
-      output: 2321
-      cache_read: 21206873
-      cache_write: 844699
-      cost: 8.5886
+      input: 526
+      output: 134577
+      cache_read: 42636169
+      cache_write: 877319
+      cost: 16.5218
   strategic:
     - kind: orchestrator
       seconds: 105
@@ -74,8 +79,8 @@ finalized:
 This story remediates [I-0438](../../../design/issues/I-0438-the-review-page-s-keep-on-an-undone-path-changes-nothing-the-operator-can-see.md), "The review page's Keep on an undone path changes nothing the operator can see while another blocker holds Accept, and Rebase and resolve is offered for blockers no rebase clears". The issue recommends no solution yet: propose one from its instances before building it.
 
 ## Acceptance criteria
-- [ ] The cause I-0438 describes no longer occurs, with a test that reproduces it where one fits
-- [ ] I-0438 is closed with `flai issue close I-0438 --reason` saying what fixed it
+- [x] The cause I-0438 describes no longer occurs, with a test that reproduces it where one fits
+- [x] I-0438 is closed with `flai issue close I-0438 --reason` saying what fixed it
 
 ## Tasks
 - T-3692 flai's acceptance preview says whether a rebase and resolve can clear what holds the story
@@ -115,3 +120,12 @@ The story has no `after`: it reads nothing another open story writes.
 Forecast: 2h, adjusted from flai's 29m. flai's figure is 122 s per unit of size times 14, from 2 criteria and 12 touches. This story changes two sub-projects. Four review page stories that each changed flaiover alone took 55m to 2h17m of agent time: S-0788 55m, S-0822 56m, S-0824 1h05m, and S-0804 2h17m. Delivery assumes a start once the operator finalizes it, with room in progress.
 
 Cost of delay: 37.50 USD a week, as flai worked it out from the operator's input. The input is 15m lost per cycle, at 150 USD an hour, one cycle a week. No reason to adjust it.
+
+### Accepted by the orchestrator
+
+- Verified: 164d076280ada3b54acbfb1e52938326d302d713
+- At: 2026-12-02T20:36:54Z
+
+Verdict: pass, verified at 164d076280ada3b54acbfb1e52938326d302d713; the close-out passed every step at that commit.
+- 1: flai/internal/preview/accept.go, flai/internal/preview/accept_test.go, flai/cmd/accept_resolve.go, flaiover/src/lib/components/Review.svelte, flaiover/src/lib/components/Review.svelte.test.ts, flaiover/src/lib/review.ts, flaiover/src/lib/review.test.ts
+- 2: design/issues/I-0438-the-review-page-s-keep-on-an-undone-path-changes-nothing-the-operator-can-see.md, design/issues/summary.md
