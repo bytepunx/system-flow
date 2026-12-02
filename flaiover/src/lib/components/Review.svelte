@@ -16,9 +16,11 @@
 		jobView,
 		keptStill,
 		klusterView,
+		klusterWaiting,
 		patchLines,
 		readKept,
 		readNdjson,
+		resolveClears,
 		sectionOf,
 		verifyView,
 		writeKept,
@@ -98,6 +100,12 @@
 		verify_running?: CloseoutProgress;
 		/** The sentence saying so, present exactly when verify_running is. */
 		verify_running_why?: string;
+		/** What holds the story while the kluster host action is on, also in blockers (ADR-0254 §5a). */
+		kluster_blocker?: { code: string; message: string };
+		/** Whether a Rebase and resolve can clear what holds the story, exactly when resolves is not empty (I-0438). */
+		resolvable?: boolean;
+		/** What it clears, by code: unverified, verify_behind_main, verify_suites. */
+		resolves?: string[];
 		plan?: {
 			level: string;
 			commits: string[];
@@ -328,13 +336,20 @@
 	);
 	const canAccept = $derived(!holds.length);
 	// Rebase and resolve is offered once, beside the first of what holds the acceptance: the
-	// blockers, then a refused acceptance's text, then the merge queue's refusal.
+	// blockers, then a refused acceptance's text, then the merge queue's refusal. Beside the
+	// blockers only when flai's preview says a rebase and close-out clears one of them (I-0438): an
+	// undone path, an unticked criterion, or a namespace not yet checked waits on no rebase.
 	const resolveAt = $derived.by((): 'blockers' | 'failure' | 'queue' | null => {
 		if (!writable || !inReview || result || sentBack || resolveRunning) return null;
-		if (blockers.length) return 'blockers';
+		if (blockers.length) return preview?.resolvable ? 'blockers' : null;
 		if (failure && !findings.length) return 'failure';
 		return queueRefusal ? 'queue' : null;
 	});
+	const clears = $derived(resolveClears(preview?.resolves));
+	// a story its kluster namespace alone holds waits for flai serve's deploy and checks (I-0438)
+	const klusterWait = $derived(
+		klusterWaiting({ story: id, holds, blocker: preview?.kluster_blocker, kluster })
+	);
 	const resolveLine = $derived(
 		`Asks flai serve to rebase ${preview?.branch ?? `story/${id}`} onto main and close it out again, with no agent: ${id} stays in review when the rebase is clean and the close-out passes, and goes back to its agent only when the rebase stops on conflicts or a step fails.`
 	);
@@ -746,9 +761,9 @@
 	}
 
 	// A Rebase and resolve, or a job a state's runs started (S-0814), of the story running as the
-	// page loads is followed; a state job for the story's state that ended is shown with its log
-	// closed, to say how it ended. Anything else, a close-out among them, or a read that fails,
-	// shows nothing.
+	// page loads, or when flai serve refuses a Rebase and resolve beside it (I-0438), is followed;
+	// a state job for the story's state that ended is shown with its log closed, to say how it
+	// ended. Anything else, a close-out among them, or a read that fails, shows nothing.
 	async function loadResolve(target: string, token: number) {
 		try {
 			const { job: last } = await get<ResolveStatus>(`/api/items/${target}/resolve`);
@@ -792,6 +807,7 @@
 		const fresh = await get<{ item: Item }>(`/api/items/${target}`).catch(() => null);
 		if (target !== id) return;
 		if (fresh) item = fresh.item;
+		resolveError = null;
 		if (inReview) void loadPreview(target);
 		void loadVerify(target);
 	}
@@ -1072,6 +1088,9 @@
 			const data = await r.json().catch(() => ({}));
 			if (!r.ok) {
 				resolveError = data.error ?? r.statusText;
+				// flai serve refuses while a job of the story runs, as its job for the story's entry
+				// into review (I-0438): that job is read and followed in place of the offer.
+				if (r.status === 422) await loadResolve(id, ++resolveToken);
 				return;
 			}
 			if (typeof data.job === 'string' && data.job) {
@@ -1133,6 +1152,11 @@
 			onclick={resolveBlockers}>{resolving ? 'Asking flai serve…' : 'Rebase and resolve'}</button
 		>
 		<p class="mt-1 text-xs">{resolveLine}</p>
+		{#if resolveAt === 'blockers' && clears.length}
+			<p class="mt-1 text-xs" data-testid="resolve-clears">
+				A rebase and close-out clears what holds {storyId} here: {clears.join('; ')}.
+			</p>
+		{/if}
 		{#if resolveError}
 			<p class="mt-1" data-testid="resolve-error">
 				Nothing started for {storyId}. flai said: {resolveError}
@@ -1149,6 +1173,11 @@
 		data-running={resolveRunning}
 	>
 		<p class="font-medium">{resolveView?.label ?? 'Rebase and resolve'}</p>
+		{#if resolveError && resolveRunning && !resolveStarted}
+			<p class="mt-1 text-xs text-muted" data-testid="resolve-refused">
+				Rebase and resolve did not start for {storyId} while this job runs. flai said: {resolveError}
+			</p>
+		{/if}
 		{#if resolveStarted}
 			<p class="mt-1 text-xs text-muted" data-testid="resolve-answer">
 				{resolveStarted.reason}
@@ -1888,6 +1917,9 @@
 							{#each blockers as b (b)}<li>{b}</li>{/each}
 						</ul>
 						{#if resolveAt === 'blockers'}{@render resolveOffer(item.id)}{/if}
+						{#if klusterWait}
+							<p class="mt-2" data-testid="kluster-waiting">{klusterWait}</p>
+						{/if}
 					</div>
 				{/if}
 				{#if preview.worktree_uncommitted?.length}

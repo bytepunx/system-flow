@@ -889,9 +889,12 @@ describe('Review', () => {
 	// rebases it and takes each blocker's action; the answer is a send back, shown as one.
 	describe('Rebase and resolve', () => {
 		const BEHIND = 'story/S-0041 is 2 commits behind main: rebase it onto main';
+		// flai's preview says a rebase and close-out clears it (I-0438)
 		const held = {
 			branch: 'story/S-0041',
 			blockers: [BEHIND],
+			resolvable: true,
+			resolves: ['verify_behind_main'],
 			plan: { level: 'none', commits: [], steps: [] }
 		};
 		const reason =
@@ -919,6 +922,12 @@ describe('Review', () => {
 			expect(box.textContent?.replace(/\s+/g, ' ')).toContain(
 				'Asks flai serve to rebase story/S-0041 onto main and close it out again, with no agent'
 			);
+			// it names what it clears, from the preview's resolves (I-0438)
+			const clears = document.querySelector('[data-testid="resolve-clears"]')!;
+			expect(clears.textContent?.replace(/\s+/g, ' ').trim()).toBe(
+				'A rebase and close-out clears what holds S-0041 here: its verify does not cover main.'
+			);
+			expect(document.querySelector('[data-testid="kluster-waiting"]')).toBeNull();
 			expect(button('Accept').disabled).toBe(true);
 			unmount(c);
 			document.body.innerHTML = '';
@@ -927,6 +936,108 @@ describe('Review', () => {
 			await settle();
 			expect(button('Accept').disabled).toBe(false);
 			expect(offer()).toBeNull();
+		});
+
+		// I-0438: authstar's S-0065 was held by an undone path and an unticked criterion, which no
+		// rebase clears, and the page offered Rebase and resolve beside them.
+		it('is not offered when flai’s preview says no rebase clears what holds the story', async () => {
+			const undoneBlocker = `story/S-0041 undoes the main branch's change to docs/a.md, removing 1 line main added since the branch left it; restore main's version with flai stream restore S-0041 --path docs/a.md, keep the removal with flai accept S-0041 --keep-removal docs/a.md --reason "<why>", or send S-0041 back to in-progress (ADR-0155)`;
+			backend({
+				preview: {
+					branch: 'story/S-0041',
+					blockers: ['S-0041 has unchecked acceptance criteria', undoneBlocker],
+					undoes_main: [{ path: 'docs/a.md', lines: ['kept on main'], old_base: '0123456789ab' }],
+					plan: null
+				}
+			});
+			c = mount(Review, { target: document.body, props: { id: 'S-0041' } });
+			await settle();
+			expect(document.body.textContent).toContain('This cannot be accepted from here yet');
+			expect(document.querySelector('[data-testid="undoes-main"]')).not.toBeNull();
+			expect(offer()).toBeNull();
+			expect(document.querySelector('[data-testid="resolve-offer"]')).toBeNull();
+			expect(document.querySelector('[data-testid="kluster-waiting"]')).toBeNull();
+			expect(button('Accept').disabled).toBe(true);
+		});
+
+		// I-0438: authstar's S-0066 was held by its kluster checks not ended at its head alone; the
+		// page offered Rebase and resolve, and nothing said the story waited.
+		describe('a story its kluster namespace alone holds', () => {
+			const HEAD = 'c0ffee000000000000000000000000000000beef';
+			const KLUSTER =
+				'the kluster host action is on, so S-0041 is accepted only once its namespace was deployed at its head and, while the checks host action is on, the checks run against it passed there: no checks run against s-0041 has ended since its deploy; wait for flai serve to deploy it and run its checks, which flai kluster status shows, deploy it with flai kluster deploy S-0041 in a shell on the host, or, as the operator in a shell, accept it with flai accept S-0041 --without-kluster (ADR-0254)';
+			const atHead = { commit: HEAD, head: HEAD, at_head: true, exact: true };
+			const deploy = {
+				commit: HEAD,
+				outcome: 'passed',
+				job: 'deploy',
+				said: 'passed',
+				head: atHead,
+				passed_at_head: true
+			};
+			const report = (kluster: Record<string, unknown>) => {
+				const body = {
+					report: {
+						story: 'S-0041',
+						commit: HEAD,
+						base: 'main',
+						ran_at: '2026-12-02T19:00:00Z',
+						duration_ms: 1000,
+						passed: true,
+						steps: [{ name: 'rebase', state: 'passed', duration_ms: 3 }],
+						kluster: {
+							applies: true,
+							story: 'S-0041',
+							namespace: 's-0041',
+							head: HEAD,
+							checks_on: true,
+							deploy,
+							passed: false,
+							...kluster
+						}
+					}
+				};
+				return () => json(body);
+			};
+			const preview = {
+				branch: 'story/S-0041',
+				blockers: [KLUSTER],
+				kluster_blocker: { code: 'kluster', message: KLUSTER },
+				plan: null
+			};
+			const waiting = () => {
+				const el = document.querySelector('[data-testid="kluster-waiting"]');
+				return el?.textContent?.replace(/\s+/g, ' ').trim();
+			};
+
+			it('offers no Rebase and resolve, and says it waits for the deploy and checks at its head', async () => {
+				backend({ preview, verify: report({}) });
+				c = mount(Review, { target: document.body, props: { id: 'S-0041' } });
+				await settle();
+				expect(offer()).toBeNull();
+				expect(waiting()).toBe(
+					'S-0041 is not stuck: it waits for its namespace s-0041 to be deployed and checked at the head c0ffee000000. flai serve deploys and checks one story at a time, and Accept turns on once its deploy and checks pass there; reload the page to see them.'
+				);
+				expect(button('Accept').disabled).toBe(true);
+			});
+
+			it('says nothing of waiting once its checks failed at the head, or while anything else holds Accept', async () => {
+				const failed = { commit: HEAD, outcome: 'failed', head: atHead, passed_at_head: false };
+				backend({ preview, verify: report({ checks: failed }) });
+				c = mount(Review, { target: document.body, props: { id: 'S-0041' } });
+				await settle();
+				expect(waiting()).toBeUndefined();
+				unmount(c);
+				document.body.innerHTML = '';
+				backend({
+					preview: { ...preview, blockers: [KLUSTER, 'S-0041 has unchecked acceptance criteria'] },
+					verify: report({})
+				});
+				c = mount(Review, { target: document.body, props: { id: 'S-0041' } });
+				await settle();
+				expect(waiting()).toBeUndefined();
+				expect(offer()).toBeNull();
+			});
 		});
 
 		// an older flai's accept.resolve sent the story back to its agent at once (ADR-0302)
@@ -1640,6 +1751,46 @@ describe('Review', () => {
 					c = mount(Review, { target: document.body, props: { id: 'S-0041' } });
 					await settle();
 					expect(document.querySelector('[data-testid="resolve-job"]')).toBeNull();
+				});
+
+				// I-0438: a Rebase and resolve pressed while flai serve's job for the story's entry into
+				// review runs is refused, and the page follows that job in place of the refusal alone.
+				it('follows the entry job a Rebase and resolve is refused beside, with its step', async () => {
+					const why = `flai serve runs no rebase and resolve for S-0041: flai serve's job ${SJOB} for S-0041's entry into review runs, rebasing its branch and running what review runs in its worktree, so no rebase and resolve starts beside it: ask again once it ended; its output is in ${SLOG}`;
+					const refused = () => json({ error: why, refused: { id: 'S-0041', reason: why } }, 422);
+					backend({ preview: held, resolve: refused, log });
+					c = mount(Review, { target: document.body, props: { id: 'S-0041' } });
+					await settle();
+					expect(document.querySelector('[data-testid="resolve-job"]')).toBeNull();
+					// the job started after the page loaded
+					const entry = stateJob({
+						state: 'review',
+						step: 'kluster deploy',
+						state_steps: [
+							rebased,
+							suite({ ended: at(5), outcome: 'passed' }),
+							{ ...deploy, started: at(6) },
+							checks
+						]
+					});
+					backend({ preview: held, resolve: refused, resolveStatus: statuses(entry), log });
+					offer()!.click();
+					await settle();
+					expect(calls('/api/items/S-0041/resolve')).toHaveLength(1);
+					const box = document.querySelector(
+						'[data-testid="review-accept"] [data-testid="resolve-job"]'
+					)!;
+					expect(box.getAttribute('data-running')).toBe('true');
+					expect(box.textContent).toContain('Runs on entering review');
+					expect(shown('resolve-progress')).toMatch(/^At kluster deploy, for /);
+					expect(shown('resolve-refused')).toBe(
+						`Rebase and resolve did not start for S-0041 while this job runs. flai said: ${why}`
+					);
+					expect(rows().map(([o]) => o)).toEqual(['passed', 'passed', 'running', 'pending']);
+					// the job is in place of the offer and its refusal
+					expect(offer()).toBeNull();
+					expect(document.querySelector('[data-testid="resolve-error"]')).toBeNull();
+					expect(button('Accept').disabled).toBe(true);
 				});
 
 				it('shows one for the review state in the Acceptance section, and holds Accept while it runs', async () => {

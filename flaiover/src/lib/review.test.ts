@@ -9,10 +9,12 @@ import {
 	keptKey,
 	keptStill,
 	klusterView,
+	klusterWaiting,
 	patchLines,
 	patchRuns,
 	readKept,
 	readNdjson,
+	resolveClears,
 	runningNote,
 	sectionOf,
 	toggleCriterion,
@@ -1236,6 +1238,94 @@ describe('acceptHolds (S-0866)', () => {
 			'docs/b.md is undone and neither restored nor kept',
 			'files the lint refusal names are not saved: flai/x.go'
 		]);
+	});
+});
+
+describe('resolveClears (I-0438)', () => {
+	it('names what a rebase and resolve clears, in the preview’s order', () => {
+		expect(resolveClears(['unverified', 'verify_behind_main', 'verify_suites'])).toEqual([
+			"its last verify did not pass at the branch's head",
+			'its verify does not cover main',
+			'a suite the move needs did not run'
+		]);
+	});
+
+	it('names a code it does not know as it is, and nothing when there are none', () => {
+		expect(resolveClears(['conflict'])).toEqual(['conflict']);
+		expect(resolveClears(undefined)).toEqual([]);
+		expect(resolveClears([])).toEqual([]);
+	});
+});
+
+describe('klusterWaiting (I-0438)', () => {
+	const HEAD = 'c0ffee000000000000000000000000000000beef';
+	const atHead = { commit: HEAD, head: HEAD, at_head: true, exact: true };
+	const BLOCKER = { message: 'the kluster host action is on, so S-0066 is accepted once…' };
+	const evidence = (over: Partial<KlusterEvidence> = {}): KlusterEvidence => ({
+		applies: true,
+		story: 'S-0066',
+		namespace: 's-0066',
+		head: HEAD,
+		checks_on: true,
+		deploy: {
+			commit: HEAD,
+			outcome: 'passed',
+			job: 'deploy',
+			said: 'passed',
+			head: atHead,
+			passed_at_head: true
+		},
+		passed: false,
+		...over
+	});
+	const wait = (kluster: KlusterEvidence | null, holds = [BLOCKER.message]) =>
+		klusterWaiting({
+			story: 'S-0066',
+			holds,
+			blocker: BLOCKER,
+			kluster: klusterView(kluster, '/ops/deployments')
+		});
+
+	it('says a story its namespace alone holds waits for its deploy and checks at its head', () => {
+		expect(wait(evidence())).toBe(
+			'S-0066 is not stuck: it waits for its namespace s-0066 to be deployed and checked at the head c0ffee000000. flai serve deploys and checks one story at a time, and Accept turns on once its deploy and checks pass there; reload the page to see them.'
+		);
+	});
+
+	it('names the deploy alone while the checks host action is off, and its head when unread', () => {
+		const off = wait(evidence({ checks_on: false }));
+		expect(off).toContain('to be deployed at the head c0ffee000000');
+		expect(off).toContain('once its deploy passes there');
+		expect(wait(null)).toContain('its namespace to be deployed and checked at its head.');
+	});
+
+	it('says nothing while anything else holds Accept, or with no kluster blocker', () => {
+		expect(wait(evidence(), [BLOCKER.message, 'criterion 4 is unticked: x'])).toBe('');
+		expect(wait(evidence(), [])).toBe('');
+		const none = klusterWaiting({
+			story: 'S-0066',
+			holds: [BLOCKER.message],
+			blocker: null,
+			kluster: null
+		});
+		expect(none).toBe('');
+	});
+
+	it('says nothing once a deploy or checks run at the head failed', () => {
+		const failedDeploy = evidence({
+			deploy: { ...evidence().deploy!, outcome: 'failed', said: 'failed at the build step' }
+		});
+		expect(wait(failedDeploy)).toBe('');
+		const timedOut = evidence({
+			checks: { commit: HEAD, outcome: 'timed-out', head: atHead, passed_at_head: false }
+		});
+		expect(wait(timedOut)).toBe('');
+		// a deploy that failed at an older commit is not the head's: the story still waits
+		const older = { commit: 'old', head: HEAD, at_head: false, why: 'not the head' };
+		const failedBefore = evidence({
+			deploy: { ...evidence().deploy!, outcome: 'failed', head: older }
+		});
+		expect(wait(failedBefore)).toContain('is not stuck');
 	});
 });
 

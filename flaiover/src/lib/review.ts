@@ -886,6 +886,8 @@ export type KlusterView = {
 	/** The story branch's head, short; empty when the branch cannot be resolved. */
 	head: string;
 	passed: boolean;
+	/** The checks host action is on, so the checks must pass at the head too. */
+	checksOn: boolean;
 	/** Whether the namespace passed at the head, in a sentence. */
 	headline: string;
 	deploy: KlusterRunView | null;
@@ -971,6 +973,7 @@ export function klusterView(
 		namespace: e.namespace ?? '',
 		head,
 		passed: e.passed,
+		checksOn: e.checks_on,
 		headline,
 		deploy: e.deploy ? deployRun(e.deploy, deploymentsHref) : null,
 		checks: e.checks ? checksRun(e.checks) : null,
@@ -1056,6 +1059,51 @@ export function acceptHolds(s: AcceptState): string[] {
 	if (s.unsaved.length)
 		holds.push(`files the lint refusal names are not saved: ${s.unsaved.join(', ')}`);
 	return holds;
+}
+
+/** What each code of the preview's resolves clears, in words (I-0438). */
+const RESOLVE_CLEARS: Record<string, string> = {
+	unverified: "its last verify did not pass at the branch's head",
+	verify_behind_main: 'its verify does not cover main',
+	verify_suites: 'a suite the move needs did not run'
+};
+
+/**
+ * What a Rebase and resolve clears of what holds the story, each in words, from the codes of the
+ * acceptance preview's resolves in their order; a code this page does not know is named as it is.
+ */
+export function resolveClears(codes: string[] | undefined): string[] {
+	return (codes ?? []).map((c) => RESOLVE_CLEARS[c] ?? c);
+}
+
+/** What the review page knows of a story held by its kluster namespace alone (I-0438). */
+export type KlusterWait = {
+	story: string;
+	/** What holds Accept, as acceptHolds gives it. */
+	holds: string[];
+	/** The preview's kluster blocker, while the kluster host action holds it (ADR-0254 §5a). */
+	blocker?: { message: string } | null;
+	/** The namespace's last deploy and checks run, as klusterView gives them; null when unread. */
+	kluster: KlusterView | null;
+};
+
+/**
+ * Why a story whose only hold on Accept is its kluster namespace waits, in a sentence: for its
+ * namespace's deploy, and checks while the checks host action is on, at its head. Empty when
+ * anything else holds Accept, when no kluster blocker does, or when a deploy or checks run at the
+ * head failed, which the namespace's evidence shows.
+ */
+export function klusterWaiting(w: KlusterWait): string {
+	if (!w.blocker || w.holds.length !== 1 || w.holds[0] !== w.blocker.message) return '';
+	const k = w.kluster;
+	const failedAtHead = [k?.deploy, k?.checks].some((r) => r?.atHead && r.tone === 'failed');
+	if (failedAtHead) return '';
+	const checks = k?.checksOn ?? true;
+	const ns = k?.namespace ? ` ${k.namespace}` : '';
+	const at = k?.head ? `the head ${k.head}` : 'its head';
+	const what = checks ? 'deployed and checked' : 'deployed';
+	const once = checks ? 'its deploy and checks pass' : 'its deploy passes';
+	return `${w.story} is not stuck: it waits for its namespace${ns} to be ${what} at ${at}. flai serve deploys and checks one story at a time, and Accept turns on once ${once} there; reload the page to see them.`;
 }
 
 /** A removal kept with its reason (ADR-0155), with the undone record it was kept for. */
