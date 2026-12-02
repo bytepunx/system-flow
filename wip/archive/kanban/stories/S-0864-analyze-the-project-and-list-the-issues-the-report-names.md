@@ -3,10 +3,10 @@ id: S-0864
 type: story
 nature: improvement
 title: Analyze the project and list the issues the report names
-status: review
+status: done
 owner: alex
 created: 2026-11-30T06:00:36Z
-updated: 2026-12-02T20:14:52Z
+updated: 2026-12-02T20:16:05Z
 transitions:
   - to: ready
     at: 2026-11-30T06:00:38Z
@@ -17,6 +17,9 @@ transitions:
   - to: review
     at: 2026-12-02T20:14:52Z
     by: agent-S-0864
+  - to: done
+    at: 2026-12-02T20:16:05Z
+    by: orchestrator
 blocked:
   - from: 2026-11-30T06:02:54Z
     until: 2026-12-02T06:04:40Z
@@ -80,3 +83,12 @@ Run the analyzer on its focus, or on all three, and list the open issues its rep
 ## Notes
 
 Made by `flai formula run analysis-cadence` from `design/workflows/formulas/analysis-cadence.md`, with the inputs `focus=`.
+
+### Accepted by the orchestrator
+
+- Verified: 48dcf082f1a823c226634c9d9fe54cf8bf19033f
+- At: 2026-12-02T20:16:05Z
+
+Verdict: pass. Close-out passed every step at 48dcf08; the analyzer's report design/analysis/2026-12-02-all.md was written and the open issues it names were listed.
+- 1: T-3686 done
+- 2: T-3687 done
