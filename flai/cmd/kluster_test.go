@@ -1212,13 +1212,18 @@ func TestKlusterEnvPrintsTheNamespacesVariables(t *testing.T) {
 // included.
 func TestKlusterEnvQuotesForTheShell(t *testing.T) {
 	values := []string{"", "plain", "it's", "''", `a "b" $HOME ` + "`id`" + ` \n *`, "two\nlines"}
-	shells := []string{"sh"}
+	// zsh runs with -f, reading none of the host's startup files, which may
+	// print to standard output, as a ~/.zshenv that writes terminal escapes
+	// does: the test is of the quoting, not of the operator's files (S-0866)
+	shells := [][]string{{"sh"}}
 	if _, err := exec.LookPath("zsh"); err == nil {
-		shells = append(shells, "zsh")
+		shells = append(shells, []string{"zsh", "-f"})
 	}
 	for _, v := range values {
-		for _, s := range shells {
-			got, err := exec.Command(s, "-c", `eval "$1"; printf %s "$V"`, s, "export V="+shellQuote(v)).Output()
+		for _, sh := range shells {
+			s := sh[0]
+			args := slices.Concat(sh[1:], []string{"-c", `eval "$1"; printf %s "$V"`, s, "export V=" + shellQuote(v)})
+			got, err := exec.Command(s, args...).Output()
 			if err != nil || string(got) != v {
 				t.Errorf("%s reads %s back as %q: %v %q", s, shellQuote(v), v, err, got)
 			}
