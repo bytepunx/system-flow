@@ -7,7 +7,7 @@ count: 1
 cost: 20m
 first_reported: 2026-12-02T19:25:52Z
 last_reported: 2026-12-02T19:25:52Z
-updated: 2026-12-02T19:25:52Z
+updated: 2026-12-02T19:26:11Z
 ---
 
 # I-0437 flai stream sync reports a rebased branch undoes main's line when both extend the same one-line list in system-flow.yaml and the branch keeps every entry of main's
@@ -34,3 +34,5 @@ One occurrence in the authstar project on 2026-12-02 (S-0065), about 20m of the 
 - time_lost_per_cycle: 20m
 
 ## Remediation
+
+Story S-0865 remediates this issue, created from it at 2026-12-02T19:26:11Z.
