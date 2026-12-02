@@ -7,7 +7,7 @@ count: 1
 cost: 15m
 first_reported: 2026-12-02T19:26:07Z
 last_reported: 2026-12-02T19:26:07Z
-updated: 2026-12-02T19:26:07Z
+updated: 2026-12-02T19:26:12Z
 ---
 
 # I-0438 The review page's Keep on an undone path changes nothing the operator can see while another blocker holds Accept, and Rebase and resolve is offered for blockers no rebase clears
@@ -34,3 +34,5 @@ One occurrence in the authstar project on 2026-12-02 (S-0065 and S-0066), about 
 - time_lost_per_cycle: 15m
 
 ## Remediation
+
+Story S-0866 remediates this issue, created from it at 2026-12-02T19:26:12Z.
