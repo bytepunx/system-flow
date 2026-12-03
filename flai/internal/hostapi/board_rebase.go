@@ -1,0 +1,113 @@
+package hostapi
+
+import (
+	"log/slog"
+	"slices"
+
+	"github.com/bytepunx/system-flow/flai/internal/closeout"
+	"github.com/bytepunx/system-flow/flai/internal/threads"
+	"github.com/bytepunx/system-flow/flai/internal/workflow"
+	"github.com/bytepunx/system-flow/flai/internal/workitem"
+)
+
+// boardRebase sets Rebase on each story card in a state of kind active or
+// waiting, in progress or in review on the baseline, to the step of rebase
+// and resolve the story is on (cardRebase), so that its card can say it
+// (S-0867). It reads each story's job records, a running rebase and resolve
+// job's log, and the thread of one that sent its story back; a card in any
+// other state is not read.
+func boardRebase(repo *workitem.Repo, v *workitem.BoardView) {
+	wf := repo.Flow()
+	open := func(id string) bool {
+		th, err := threads.Get(repo, id)
+		if err != nil {
+			slog.Default().Warn("the thread a rebase and resolve job sent its story back on not read; the card's rebase step left out", "component", "hostapi", "thread", id, "err", err)
+			return false
+		}
+		return th.Open()
+	}
+	for st, col := range v.Columns {
+		if !activeOrWaiting(wf, st) {
+			continue
+		}
+		active := wf.Kind(st) == workflow.KindActive
+		for i := range col {
+			if col[i].Type == workitem.Story {
+				col[i].Rebase = cardRebase(repo.CacheDir(), col[i].ID, active, open)
+			}
+		}
+	}
+}
+
+// cardRebase is the step of rebase and resolve story is on, from its job
+// records under the project's cache dir, or nil when it is on none:
+//
+//   - a rebase and resolve job running gives RebaseRebasing until its log
+//     says its close-out started, then RebaseClosingOut with the tier
+//     running and the round and rounds (runningResolve);
+//   - a state job running its rebase step, as its record says, gives
+//     RebaseRebasing (ADR-0312 §4); its later steps are not a close-out;
+//   - a story active, in progress on the baseline, whose last rebase and
+//     resolve job sent it back on a thread that threadOpen says is still
+//     open gives RebaseResolvingConflicts when the job's rebase stopped on
+//     conflicts, else RebaseFixing with the tier or step it stopped at.
+//
+// Only a running rebase and resolve job's log is read.
+func cardRebase(cacheDir, story string, active bool, threadOpen func(id string) bool) *workitem.CardRebase {
+	j, ok, err := closeout.ReadJob(cacheDir, story)
+	if err != nil {
+		warnRebase(story, err)
+		return nil
+	}
+	resolve := ok && j.Kind == closeout.KindResolve
+	if resolve && j.Running() {
+		if r := runningResolve(cacheDir, story, j.ID); r != nil {
+			return r
+		}
+	}
+	s, ok, err := closeout.ReadStateJob(cacheDir, story)
+	if err != nil {
+		warnRebase(story, err)
+		return nil
+	}
+	if ok && s.Running() && slices.ContainsFunc(s.StateSteps, func(st closeout.StateStep) bool {
+		return st.Kind == closeout.StateStepRebase && !st.Started.IsZero() && st.Ended.IsZero()
+	}) {
+		return &workitem.CardRebase{Step: workitem.RebaseRebasing, Job: s.ID}
+	}
+	if !resolve || !active || j.Running() || j.Outcome != closeout.OutcomeSentBack || j.Thread == "" || !threadOpen(j.Thread) {
+		return nil
+	}
+	if len(j.Conflicts) > 0 {
+		return &workitem.CardRebase{Step: workitem.RebaseResolvingConflicts, Job: j.ID}
+	}
+	return &workitem.CardRebase{Step: workitem.RebaseFixing, Tier: j.StoppedAt, Job: j.ID}
+}
+
+// runningResolve is the step of story's running rebase and resolve job id,
+// as closeout.Status reads it from its log: RebaseClosingOut, with the tier
+// running and the round and rounds, once the log says the job's close-out
+// started, else RebaseRebasing; nil when Status answers another job, a state
+// job that started after it, or cannot read it.
+func runningResolve(cacheDir, story, id string) *workitem.CardRebase {
+	st, ok, err := closeout.Status(cacheDir, story)
+	if err != nil {
+		warnRebase(story, err)
+		return nil
+	}
+	if !ok || st.ID != id {
+		return nil
+	}
+	if !slices.ContainsFunc(st.Steps, func(s closeout.StepProgress) bool {
+		return s.Source == closeout.SourceResolve && s.Kind == closeout.LineStep && s.Name == closeout.StepCloseOut
+	}) {
+		return &workitem.CardRebase{Step: workitem.RebaseRebasing, Job: id}
+	}
+	return &workitem.CardRebase{Step: workitem.RebaseClosingOut, Tier: st.Tier, Round: st.Round, Rounds: st.Rounds, Job: id}
+}
+
+// warnRebase logs that story's job records could not be read, so its card
+// says no rebase step.
+func warnRebase(story string, err error) {
+	slog.Default().Warn("the story's rebase and resolve job not read; the card's rebase step left out", "component", "hostapi", "story", story, "err", err)
+}

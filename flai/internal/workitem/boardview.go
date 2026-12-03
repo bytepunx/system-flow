@@ -50,6 +50,44 @@ type BoardCard struct {
 	// branch still undoes of the main branch's change, sorted (ADR-0155,
 	// S-0388). NewBoardView leaves it empty; the host's board.get fills it.
 	UndoesMain []string `json:"undoes_main,omitempty"`
+	// Rebase is, for a story whose rebase and resolve is under way, the step
+	// it is on, for its card to say (S-0867). NewBoardView leaves it nil; the
+	// host's board.get fills it.
+	Rebase *CardRebase `json:"rebase,omitempty"`
+}
+
+// The steps of rebase and resolve a story's card shows, as CardRebase.Step
+// names them (S-0867).
+const (
+	// RebaseRebasing is a job rebasing the story's branch onto the main
+	// branch.
+	RebaseRebasing = "rebasing"
+	// RebaseClosingOut is a rebase and resolve job running the story's
+	// close-out at the rebased head.
+	RebaseClosingOut = "closing out"
+	// RebaseResolvingConflicts is the story's agent settling the conflicts
+	// rebase and resolve's rebase stopped on, which sent it back.
+	RebaseResolvingConflicts = "resolving conflicts"
+	// RebaseFixing is the story's agent fixing the step rebase and resolve
+	// stopped at after its rebase, which sent it back.
+	RebaseFixing = "fixing"
+)
+
+// CardRebase is the step of rebase and resolve a story is on, as its board
+// card shows it (S-0867).
+type CardRebase struct {
+	// Step is RebaseRebasing, RebaseClosingOut, RebaseResolvingConflicts, or
+	// RebaseFixing.
+	Step string `json:"step"`
+	// Tier is, while closing out, the tier running, and for RebaseFixing the
+	// tier or step the job stopped at; "" when there is none to name.
+	Tier string `json:"tier,omitempty"`
+	// Round is the round of its close-out the job is on, and Rounds the most
+	// it may run; both 0 while it is on its first (ADR-0330 §6).
+	Round  int `json:"round,omitempty"`
+	Rounds int `json:"rounds,omitempty"`
+	// Job is the id of the job the step is of.
+	Job string `json:"job,omitempty"`
 }
 
 // Lane is one column of the board as its workflow defines it (ADR-0301 §2):

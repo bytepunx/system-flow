@@ -508,7 +508,9 @@ func MethodsFor(version string, now func() time.Time, host Host) map[string]chan
 		// its moves as transitions, from which the dashboard draws the board
 		// (ADR-0301 §2, §3, S-0753), each lane with what its state runs, each
 		// move with the suites its verify needs, and verify_at's points with
-		// theirs (ADR-0312 §2, §4, §6, S-0814). all adds epics and tasks.
+		// theirs (ADR-0312 §2, §4, §6, S-0814), and each story card in
+		// progress or in review with the step of rebase and resolve it is on
+		// as rebase (S-0867). all adds epics and tasks.
 		"board.get": func(ctx context.Context, p channel.Project, raw json.RawMessage) (any, *channel.Error) {
 			var in struct {
 				All bool `json:"all"`
@@ -541,6 +543,9 @@ func MethodsFor(version string, now func() time.Time, host Host) map[string]chan
 			done()
 			done = perf.Track(ctx, "undone.read")
 			boardUndone(r, repo, &v)
+			done()
+			done = perf.Track(ctx, "rebase.read")
+			boardRebase(repo, &v)
 			done()
 			return mergequeue.OnBoard(ctx, r, repo, v, slog.Default()), nil
 		},
