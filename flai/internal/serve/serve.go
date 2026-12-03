@@ -810,7 +810,10 @@ func Run(ctx context.Context, o Options) error {
 			// a story's agent's requests for its close-out are taken every
 			// second and run as jobs in its worktree, with no model; a job
 			// running is stopped with the project and waited for (S-0546)
-			newVerifyPass(o, e, &forgeLooks, drain).start(cctx)
+			vp := newVerifyPass(o, e, &forgeLooks, drain)
+			// the dashboard reads a story again as its rebase and resolve job moves on (S-0867)
+			vp.notify = r.client.Notify
+			vp.start(cctx)
 			// the stories in review are deployed into the project's kluster,
 			// one job at a time, behind the kluster host action (S-0579); an
 			// upgrade waits for the job running, as for a close-out (ADR-0335 §4)

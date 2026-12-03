@@ -333,6 +333,11 @@ func TestARebaseAndResolveRunsItsCloseOutWithResolve(t *testing.T) {
 	if !envHas(calls[1].env, closeOutResolveEnv+"=1") {
 		t.Errorf("the close-out lacks %s=1: %q", closeOutResolveEnv, gitEnvSaid(calls[1].env))
 	}
+	// S-0867: the close-out's flai verify --record-issues judges main's new
+	// paths as the acceptance does
+	if !envHas(calls[1].env, closeOutReuseEnv+"=1") {
+		t.Errorf("the close-out lacks %s=1: %q", closeOutReuseEnv, gitEnvSaid(calls[1].env))
+	}
 }
 
 // S-0804 criterion 3: a rebase that stops on conflicts is aborted, the

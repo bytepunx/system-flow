@@ -96,6 +96,12 @@ const (
 	closeOutFreshEnv   = "CLOSE_OUT_FRESH"
 	closeOutAllEnv     = "CLOSE_OUT_ALL"
 	closeOutResolveEnv = "CLOSE_OUT_RESOLVE"
+	// closeOutReuseEnv has a rebase and resolve job's script pass
+	// --as-acceptance to its flai verify --record-issues too, so that across
+	// the rebase only main's paths that overlap the story's change set send a
+	// tier back (S-0867). It is apart from CLOSE_OUT_RESOLVE so that a script
+	// newer than this flai never passes the flag to a flai that refuses it.
+	closeOutReuseEnv = "CLOSE_OUT_RESOLVE_REUSE"
 )
 
 // closeOutEnv is env as a close-out or resolve job has it: without the host's
@@ -106,7 +112,7 @@ const (
 // to 1, so that flai verify writes its steps and tiers to the job's log as
 // each starts and ends.
 func closeOutEnv(env []string, by string) []string {
-	drop := map[string]bool{"FLAI_AGENT": true, "FLAI_SESSION": true, host.URLEnv: true, host.TokenEnv: true, closeOutFreshEnv: true, closeOutAllEnv: true, closeOutResolveEnv: true, closeout.ProgressEnv: true}
+	drop := map[string]bool{"FLAI_AGENT": true, "FLAI_SESSION": true, host.URLEnv: true, host.TokenEnv: true, closeOutFreshEnv: true, closeOutAllEnv: true, closeOutResolveEnv: true, closeOutReuseEnv: true, closeout.ProgressEnv: true}
 	for _, name := range runMarks {
 		drop[name] = true
 	}
@@ -153,6 +159,13 @@ type verifyPass struct {
 	// the pass's own loop reads and writes statesAt.
 	stateEvery time.Duration
 	statesAt   time.Time
+	// auto is what the look for stories in review behind the main branch
+	// keeps between looks (lookBehind); only the pass's own loop reads and
+	// writes it.
+	auto autoResolve
+	// notify tells the dashboard of a rebase and resolve job's steps
+	// (tellResolve), as the project's client's Notify; nil tells nothing.
+	notify func(method string, params any) bool
 
 	mu sync.Mutex
 	// running is counted in drain: track adds to it and forget and
@@ -177,6 +190,7 @@ var errLeftReview = errors.New("the story left review")
 
 func newVerifyPass(o Options, e Entry, wg *sync.WaitGroup, drain *jobDrain) *verifyPass {
 	return &verifyPass{o: o, e: e, wg: wg, drain: drain, every: verifyEvery, limit: verifyJobLimit, run: runCloseOut, exe: os.Executable, stateEvery: stateEvery,
+		auto:    autoResolve{every: autoResolveEvery, asked: map[string]string{}},
 		running: map[string]string{}, states: map[string]string{}, stops: map[string]jobStop{}, recorded: recordedFor(o, e), keepAt: verify.KeepAt}
 }
 
@@ -230,9 +244,11 @@ func (p *verifyPass) dir() string { return closeout.Dir(filepath.Join(p.e.Root, 
 // asking again for those it may, which this look takes (sweep), stops each
 // rebase and resolve job whose story left review (stopLeft), starts, every
 // stateEvery once they are, the state jobs of the stories that
-// entered a state whose runs name something (lookStates), puts back the
-// requests held while no upgrade waits on the drain, then takes each request
-// waiting and answers it; a request another look took first is left to it.
+// entered a state whose runs name something (lookStates), asks, every
+// auto.every once they are, for the rebase and resolve of each story in
+// review behind the main branch (lookBehind), puts back the requests held
+// while no upgrade waits on the drain, then takes each request waiting and
+// answers it; a request another look took first is left to it.
 func (p *verifyPass) look(ctx context.Context) {
 	dir := p.dir()
 	if !p.swept {
@@ -242,6 +258,10 @@ func (p *verifyPass) look(ctx context.Context) {
 	if now := p.o.Now(); p.swept && now.Sub(p.statesAt) >= p.stateEvery {
 		p.statesAt = now
 		p.lookStates(ctx)
+	}
+	if now := p.o.Now(); p.swept && now.Sub(p.auto.at) >= p.auto.every {
+		p.auto.at = now
+		p.lookBehind(ctx)
 	}
 	if _, holding := p.drain.holding(); !holding {
 		p.putBack(dir)
@@ -535,7 +555,8 @@ func (p *verifyPass) startJob(ctx context.Context, dir, worktree string, req clo
 // command is what req's close-out runs in worktree, and the variables it adds
 // to the job's environment: the worktree's close-out script with the commit
 // message, CLOSE_OUT_FRESH and CLOSE_OUT_ALL set to 1 as asked, and
-// CLOSE_OUT_RESOLVE set to 1 for a rebase and resolve job (ADR-0330 §3), or,
+// CLOSE_OUT_RESOLVE and CLOSE_OUT_RESOLVE_REUSE set to 1 for a rebase and
+// resolve job (ADR-0330 §3, S-0867), or,
 // where it has none, this flai's verify with --all and --fresh as asked, which
 // runs no last check. The script is given no flag for them, since one that
 // predates them would take a leading flag for the story; it ignores
@@ -554,7 +575,7 @@ func (p *verifyPass) command(worktree string, req closeout.Request) ([]string, [
 			env = append(env, closeOutAllEnv+"=1")
 		}
 		if req.Kind == closeout.KindResolve {
-			env = append(env, closeOutResolveEnv+"=1")
+			env = append(env, closeOutResolveEnv+"=1", closeOutReuseEnv+"=1")
 		}
 		return argv, env, nil
 	}
@@ -665,6 +686,9 @@ func (p *verifyPass) runJob(ctx context.Context, dir, worktree string, job close
 	p.journal(hostapi.Entry{At: ended.Format(time.RFC3339), Method: jobMethod(job.Kind), By: job.By, Outcome: closeOutOutcome(job.Verdict), Verdict: job.Verdict, DurationMS: job.DurationMS, Detail: detail})
 	if repo != nil {
 		p.announce(repo, job.Story, inbox.Verification{Job: job.ID, Commit: job.Commit, Verdict: job.Verdict, StoppedAt: job.StoppedAt, Duration: duration})
+	}
+	if job.Kind == closeout.KindResolve {
+		p.tellResolve(job.Story, resolveEnded, &job)
 	}
 	level, attrs := p.o.Logger.Info, []any{"component", "serve", "root", p.e.Root, "story", job.Story, "job_id", job.ID, "kind", job.Kind,
 		"verdict", job.Verdict, "stopped_at", job.StoppedAt, "exit_code", code, "duration_ms", job.DurationMS, "timed_out", timedOut,

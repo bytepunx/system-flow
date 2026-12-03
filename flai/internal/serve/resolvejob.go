@@ -16,8 +16,10 @@ import (
 )
 
 // The Rebase and resolve job (S-0804): the operator's flai accept --resolve,
-// or the review page's button, asks flai serve's verify pass for a job of
-// kind closeout.KindResolve on a story in review. With no agent, the job
+// the review page's button, or the verify pass itself for a story in review
+// behind the main branch (lookBehind, S-0867), asks flai serve's verify pass
+// for a job of kind closeout.KindResolve on a story in review, and the job
+// tells the dashboard of its steps (tellResolve). With no agent, the job
 // rebases the story's branch onto the main branch with this flai's flai
 // stream sync, then runs the story's close-out at the rebased head exactly as
 // a close-out job does, its output and its own progress lines in the job's
@@ -108,6 +110,7 @@ func (r *resolveJob) run(ctx context.Context, out io.Writer) (int, error) {
 	line := func(s string) { fmt.Fprintln(out, s) }
 	now := r.p.o.Now
 	line(closeout.StartedLine(closeout.SourceResolve, r.story, closeout.LineStep, closeout.StepRebase, now()))
+	r.p.tellResolve(r.story, closeout.StepRebase, nil)
 	code, err := r.rebase(ctx, out)
 	if r.left(ctx, closeout.StepRebase) {
 		line(closeout.EndedLine(closeout.SourceResolve, r.story, closeout.LineStep, closeout.VerdictStopped, closeout.StepRebase, now()))
@@ -120,6 +123,7 @@ func (r *resolveJob) run(ctx context.Context, out io.Writer) (int, error) {
 	r.rebased = true
 	line(closeout.EndedLine(closeout.SourceResolve, r.story, closeout.LineStep, "passed", closeout.StepRebase, now()))
 	line(closeout.StartedLine(closeout.SourceResolve, r.story, closeout.LineStep, closeout.StepCloseOut, now()))
+	r.p.tellResolve(r.story, closeout.StepCloseOut, nil)
 	code, err = r.closeOut(ctx, out)
 	outcome := "passed"
 	switch {
