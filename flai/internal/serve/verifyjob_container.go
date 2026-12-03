@@ -78,7 +78,9 @@ func (c *containerCloseOut) String() string {
 }
 
 // verifyArgv is the image's flai verify of the story, with all and fresh as
-// the request asks.
+// the request asks, and --as-acceptance for a rebase and resolve job, so that
+// across the rebase only main's paths that overlap the story's change set
+// send a tier back (S-0867).
 func (c *containerCloseOut) verifyArgv() []string {
 	argv := []string{harness.ImageFlai, "verify", c.story, "--record-issues"}
 	if c.req.All {
@@ -86,6 +88,9 @@ func (c *containerCloseOut) verifyArgv() []string {
 	}
 	if c.req.Fresh {
 		argv = append(argv, "--fresh")
+	}
+	if c.req.Kind == closeout.KindResolve {
+		argv = append(argv, "--as-acceptance")
 	}
 	return argv
 }

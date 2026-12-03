@@ -565,8 +565,9 @@ func TestVerifyRefusesAStoryWithNoWorktree(t *testing.T) {
 		"a cap of nothing": {[]string{"verify", "S-004", "--max", "0"}, "--max 0 is not a count of findings"},
 		"sync-only last":   {[]string{"verify", "S-004", "--sync-only", "--last"}, "--sync-only runs the rebase and sync steps and --last runs nothing; drop one of them"},
 		"sync-only record": {[]string{"verify", "S-004", "--sync-only", "--record-issues"}, "--sync-only runs no check, so it has no notes to record; drop --record-issues"},
-		"as-acceptance":    {[]string{"verify", "S-004", "--as-acceptance"}, "--as-acceptance judges the last check, --sync-only, as the acceptance does; add --sync-only, or drop --as-acceptance"},
-		"acceptance job":   {[]string{"verify", "S-004", "--as-acceptance", "--job"}, "add --sync-only, or drop --as-acceptance"},
+		"as-acceptance":    {[]string{"verify", "S-004", "--as-acceptance"}, "it has no worktree at " + worktree},
+		"acceptance last":  {[]string{"verify", "S-004", "--as-acceptance", "--last"}, "--last prints the stored result and runs nothing, so it judges nothing as the acceptance does; drop --as-acceptance"},
+		"acceptance job":   {[]string{"verify", "S-004", "--as-acceptance", "--job"}, "--job asks flai serve for the close-out, whose runs only a rebase and resolve job judges as the acceptance does; drop --as-acceptance"},
 	}
 	for name, tc := range cases {
 		t.Run(name, func(t *testing.T) {

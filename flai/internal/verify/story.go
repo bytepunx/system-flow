@@ -128,8 +128,12 @@ type StoryOptions struct {
 	// of the suites the workflow's acceptance needs is sent back, and stops,
 	// naming the tiers and the first overlapping paths, which the report's
 	// SentBack keeps, when one is. A report or a Base that cannot be read
-	// stops it, naming why. Only a rebase and resolve job's last check asks
-	// for it (ADR-0330); Verify ignores it.
+	// stops it, naming why (ADR-0330). Verify's sync step does not judge so:
+	// with AsAcceptance, Verify reuses a tier across a rebase, with the
+	// branch's patch id unchanged, unless the paths Base brought in that
+	// overlap the branch's change set by the acceptance's rule (ADR-0303)
+	// select it, in place of every path Base brought in (S-0867). Only a
+	// rebase and resolve job's close-out asks for it.
 	AsAcceptance bool
 	// RunOptions are the tiers' run's; FS is the worktree, read for the
 	// tiers' packages, and Now times every step and stamps the report.
@@ -317,8 +321,10 @@ type Note struct {
 // differ, as after a clean rebase, they are reused only when the branch's own
 // change has the same patch id, and only up to the first tier that the paths
 // the main branch brought in select, which runs again with every tier after
-// it (ADR-0156). The report's SuiteRuns record what the run did of each suite.
-// It commits nothing and records
+// it (ADR-0156); with AsAcceptance, only the paths it brought in that
+// overlap the branch's change set count (ADR-0303, S-0867). The report's
+// SuiteRuns record what the run did of each suite. It commits nothing and
+// records
 // no issue. The report, whole, is stored as the story's last (SaveReport)
 // whether it passes or not, and, when the worktree was clean as it began and
 // ctx did not end, kept in the record as the verdict at its head (KeepAt);
@@ -330,9 +336,6 @@ type Note struct {
 // with the report so far, when ctx ends during a tier or the report cannot
 // be stored.
 func Verify(ctx context.Context, opts StoryOptions) (Report, error) {
-	// a full run verifies the branch it has, so it passes over no commit of
-	// main the acceptance would let through (ADR-0330)
-	opts.AsAcceptance = false
 	v, err := newStoryRun(opts)
 	if err != nil {
 		return Report{}, err
@@ -370,6 +373,7 @@ func SyncOnly(opts StoryOptions) (Report, error) {
 	if err != nil {
 		return Report{}, err
 	}
+	v.syncOnly = true
 	start := v.opts.Now()
 	rep := v.newReport(start)
 	v.runSteps(&rep, v.syncSteps())
@@ -396,6 +400,10 @@ type storyRun struct {
 	patch     string
 	// clean says the worktree had nothing uncommitted when it was read.
 	clean bool
+	// syncOnly says the run is SyncOnly's, whose sync step alone judges as
+	// the acceptance does with AsAcceptance; a full run verifies the branch it
+	// has, so its sync step passes over no commit of main (ADR-0330).
+	syncOnly bool
 	// note is what the step running says about what it passed over, which
 	// runSteps puts on its result.
 	note string
@@ -1136,9 +1144,10 @@ func (v *storyRun) rebase() []Finding {
 // sync finds that the story's branch lacks commits of the main branch,
 // unless what they changed since the branch left it is only paths under the
 // manifest's wip folder that the branch does not change; then it passes
-// over them, and its note names them (ADR-0135). With AsAcceptance, commits
-// that change paths outside the wip folder are judged as the acceptance's
-// verify_behind_main judges them (asAcceptance, ADR-0330).
+// over them, and its note names them (ADR-0135). In SyncOnly's run with
+// AsAcceptance, commits that change paths outside the wip folder are judged
+// as the acceptance's verify_behind_main judges them (asAcceptance,
+// ADR-0330).
 func (v *storyRun) sync() []Finding {
 	paths, commits, err := BaseChanges(v.opts.Git, v.worktree, v.base)
 	if err != nil {
@@ -1171,7 +1180,7 @@ func (v *storyRun) sync() []Finding {
 		stop := fmt.Sprintf("%s, which %s paths outside %s: %s", behind, change, wip, few(outside, 3))
 		// a wip path both change is a conflict the sync must resolve,
 		// whatever the gate would send back
-		if v.opts.AsAcceptance && len(shared) == 0 {
+		if v.syncOnly && v.opts.AsAcceptance && len(shared) == 0 {
 			return v.asAcceptance(stop, fix)
 		}
 		return []Finding{{Name: StepSync, Message: stop + "; " + fix}}
@@ -1294,8 +1303,10 @@ func tierStep(tr TierResult) Step {
 // (S-0341). At another, it reuses the suite only when the branch's own
 // change, its patch id, is the same, and stops at the first tier that the
 // paths the main branch brought in between the two merge bases select, but
-// for wip paths the branch does not change (ADR-0135), as the branch's own
-// select its tiers, or that covers one they select; then it answers, as the
+// for wip paths the branch does not change (ADR-0135), and, with
+// AsAcceptance, but for those that do not overlap the branch's change set
+// (ADR-0303, S-0867), as the branch's own select its tiers, or that covers
+// one they select; then it answers, as the
 // note for that tier, why it runs again, and the first tier it reuses across
 // the main branch's new commits says so (ADR-0156, ADR-0312 §7).
 func (v *storyRun) reusable(selected, listed []Selected) (steps []Step, sentBackNote string) {
@@ -1332,7 +1343,7 @@ func (v *storyRun) reusable(selected, listed []Selected) (steps []Step, sentBack
 			break
 		}
 		if g.sentBack[t.Name] {
-			sentBackNote = v.sentBackNote(selected[i:], g.sentBack, g.mainPaths)
+			sentBackNote = v.sentBackNote(selected[i:], g)
 			break
 		}
 		s, lastRan := reusedStep(ran, sel)
@@ -1355,7 +1366,7 @@ func (v *storyRun) reusable(selected, listed []Selected) (steps []Step, sentBack
 		}
 		s.State, s.ReusedFrom = Reused, &from
 		if g.moved && !noted {
-			s.Note, noted = v.reusedNote(g.suite, g.mainPaths), true
+			s.Note, noted = v.reusedNote(g), true
 		}
 		out = append(out, s)
 	}
@@ -1365,19 +1376,25 @@ func (v *storyRun) reusable(selected, listed []Selected) (steps []Step, sentBack
 // suiteGate is what a suite's entry in the last report lets a run reuse: ok
 // when its tiers may be reused at all, moved when the entry is at another
 // head or base commit, the paths the main branch brought in since its merge
-// base, and the tiers they send back.
+// base that count, and the tiers they send back. brought counts every path
+// it brought in but the wip paths left out, and overlapOnly says only those
+// of them that overlap the branch's change set count (S-0867).
 type suiteGate struct {
-	ok, moved bool
-	suite     verifyrecord.Suite
-	mainPaths []string
-	sentBack  map[string]bool
+	ok, moved   bool
+	suite       verifyrecord.Suite
+	mainPaths   []string
+	brought     int
+	overlapOnly bool
+	sentBack    map[string]bool
 }
 
 // gate is the suiteGate of the suite name among the last report's suites:
 // not ok when none is recorded, its fingerprint or its tiers and their order
 // differ from this run's listed ones of it, or, at another head or base
 // commit, the branch's own change may differ or what main brought in since
-// cannot be told (ADR-0156).
+// cannot be told (ADR-0156). With AsAcceptance, the paths main brought in
+// count only when they overlap the branch's change set, as the acceptance's
+// verify_behind_main judges them (ADR-0303, S-0867).
 func (v *storyRun) gate(suites []verifyrecord.Suite, name string, selected, listed []Selected) suiteGate {
 	i := slices.IndexFunc(suites, func(s verifyrecord.Suite) bool { return s.Name == name })
 	if i < 0 {
@@ -1402,6 +1419,11 @@ func (v *storyRun) gate(suites []verifyrecord.Suite, name string, selected, list
 		}
 		if g.mainPaths, err = v.outsideWip(paths); err != nil {
 			return suiteGate{}
+		}
+		g.brought = len(g.mainPaths)
+		if v.opts.AsAcceptance {
+			g.overlapOnly = true
+			g.mainPaths = overlappingMainPaths(v.opts.Project, v.worktree, v.paths, g.mainPaths)
 		}
 	}
 	g.sentBack = v.sentBack(selected, g.mainPaths)
@@ -1458,30 +1480,42 @@ func (v *storyRun) sentBack(selected []Selected, mainPaths []string) map[string]
 }
 
 // sentBackNote says that the tiers from rest on run again, and which of
-// them the main branch's new paths select.
-func (v *storyRun) sentBackNote(rest []Selected, sentBack map[string]bool, mainPaths []string) string {
+// them the main branch's new paths that g counts select.
+func (v *storyRun) sentBackNote(rest []Selected, g suiteGate) string {
 	var names []string
 	for _, s := range rest {
-		if sentBack[s.Tier.Name] {
+		if g.sentBack[s.Tier.Name] {
 			names = append(names, s.Tier.Name)
 		}
 	}
+	n := len(g.mainPaths)
+	if g.overlapOnly {
+		return fmt.Sprintf("run again from here: %d of the %s %s brought in since the last run overlap the branch's change set (ADR-0303) and select %s: %s",
+			n, plural(g.brought, "path"), v.base, strings.Join(names, ", "), few(g.mainPaths, 3))
+	}
 	return fmt.Sprintf("run again from here: the %s %s brought in since the last run %s %s: %s",
-		plural(len(mainPaths), "path"), v.base, selectVerb(len(mainPaths)), strings.Join(names, ", "), few(mainPaths, 3))
+		plural(n, "path"), v.base, selectVerb(n), strings.Join(names, ", "), few(g.mainPaths, 3))
 }
 
 // reusedNote says that a tier was reused across the main branch's new
-// commits since its suite's entry last, and why it could be.
-func (v *storyRun) reusedNote(last verifyrecord.Suite, mainPaths []string) string {
+// commits since its suite's entry g last, and why it could be.
+func (v *storyRun) reusedNote(g suiteGate) string {
+	last := g.suite
 	if last.MergeBase == v.mergeBase {
 		return fmt.Sprintf("reused though %s moved on: the branch's own change is the same as at %s, and it was not rebased", v.base, shortHash(last.Commit))
 	}
-	if len(mainPaths) == 0 {
-		return fmt.Sprintf("reused across the rebase onto %s: the branch's own change is the same as at %s, and %s brought in only wip paths the branch does not change",
-			v.base, shortHash(last.Commit), v.base)
+	same := fmt.Sprintf("reused across the rebase onto %s: the branch's own change is the same as at %s", v.base, shortHash(last.Commit))
+	n := len(g.mainPaths)
+	switch {
+	case g.brought == 0:
+		return fmt.Sprintf("%s, and %s brought in only wip paths the branch does not change", same, v.base)
+	case g.overlapOnly && n == 0:
+		return fmt.Sprintf("%s, and none of the %s %s brought in overlaps its change set (ADR-0303)", same, plural(g.brought, "path"), v.base)
+	case g.overlapOnly:
+		return fmt.Sprintf("%s, and the %d of the %s %s brought in that overlap its change set (ADR-0303) %s none of the tiers reused",
+			same, n, plural(g.brought, "path"), v.base, selectVerb(n))
 	}
-	return fmt.Sprintf("reused across the rebase onto %s: the branch's own change is the same as at %s, and the %s %s brought in %s none of the tiers reused",
-		v.base, shortHash(last.Commit), plural(len(mainPaths), "path"), v.base, selectVerb(len(mainPaths)))
+	return fmt.Sprintf("%s, and the %s %s brought in %s none of the tiers reused", same, plural(n, "path"), v.base, selectVerb(n))
 }
 
 // selectVerb is "select" agreeing with n paths.

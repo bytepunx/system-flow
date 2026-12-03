@@ -28,7 +28,12 @@
 # other job does, passes --as-acceptance to every round's last check, so that
 # a main that moved while the tiers ran ends the close-out in that round when
 # the acceptance's verify_behind_main would send back no tier at the head it
-# verified, and syncs for the next round only when it would (ADR-0330 §3).
+# verified, and syncs for the next round only when it would (ADR-0330 §3). It
+# passes it, under CLOSE_OUT_RESOLVE_REUSE=1, which a flai serve that takes
+# it sets beside CLOSE_OUT_RESOLVE, to every round's flai verify
+# --record-issues too, so that across
+# the rebase, with the branch's own change unchanged, only the paths main
+# brought in that overlap its change set send a tier back (S-0867).
 # The cycle before it (git.md): close each task when it is done with
 # flai task done, which commits, syncs, and checks, resolve what a stopped
 # sync lists, run the task's tests, and close any fix the same way; then
@@ -67,11 +72,13 @@ usage="usage: scripts/close-out.sh [--fresh] [--all] S-nnnn [git commit options]
 fresh=""
 all=""
 resolve=""
+reuse=""
 [ "${CLOSE_OUT_FRESH:-}" != 1 ] || fresh=1
 [ "${CLOSE_OUT_ALL:-}" != 1 ] || all=1
 [ "${CLOSE_OUT_RESOLVE:-}" != 1 ] || resolve=1
+[ "${CLOSE_OUT_RESOLVE_REUSE:-}" != 1 ] || reuse=1
 # The tiers flai verify runs inherit this environment: they are not asked.
-unset CLOSE_OUT_FRESH CLOSE_OUT_ALL CLOSE_OUT_RESOLVE
+unset CLOSE_OUT_FRESH CLOSE_OUT_ALL CLOSE_OUT_RESOLVE CLOSE_OUT_RESOLVE_REUSE
 while [ $# -ge 1 ]; do
   case "$1" in
     --fresh) fresh=1 ;;
@@ -160,12 +167,14 @@ while :; do
   step="flai verify"
   hint="; flai verify's last line above names the step it stopped at, or why it could not run"
   reused=""
-  echo "close-out: $step $story --record-issues${fresh:+ --fresh}${all:+ --all}"
+  echo "close-out: $step $story --record-issues${fresh:+ --fresh}${all:+ --all}${reuse:+ --as-acceptance}"
   # Without --fresh, a second run at an unchanged head and base resumes at the
   # tier that failed, or answers from the record at a commit it passed, and
   # one after a clean rebase reuses the tiers main's new paths do not select
-  # (ADR-0156); verify's last line then ends "(reused N tiers from <time>)".
-  run "$story" --record-issues ${fresh:+"--fresh"} ${all:+"--all"}
+  # (ADR-0156), or, under CLOSE_OUT_RESOLVE_REUSE=1, those main's new paths that
+  # overlap the branch's change set do not select (S-0867); verify's last line
+  # then ends "(reused N tiers from <time>)".
+  run "$story" --record-issues ${fresh:+"--fresh"} ${all:+"--all"} ${reuse:+"--as-acceptance"}
   # Only the first round is fresh: a later one reuses what this run passed.
   fresh=""
   case "$last" in

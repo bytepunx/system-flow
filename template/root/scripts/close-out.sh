@@ -25,7 +25,12 @@
 # other job does, passes --as-acceptance to every round's last check, so that
 # a main that moved while the tiers ran ends the close-out in that round when
 # the acceptance's verify_behind_main would send back no tier at the head it
-# verified, and syncs for the next round only when it would.
+# verified, and syncs for the next round only when it would. Under
+# CLOSE_OUT_RESOLVE_REUSE=1, which a flai serve that takes it sets beside
+# CLOSE_OUT_RESOLVE, it passes it to every round's flai verify
+# --record-issues too, so that across the rebase,
+# with the branch's own change unchanged, only the paths the main branch
+# brought in that overlap its change set send a tier back.
 # The cycle before it (git.md): close each task when it is done with
 # flai task done, which commits, syncs, and checks, resolve what a stopped
 # sync lists, run the task's tests, and close any fix the same way; then
@@ -56,11 +61,13 @@ usage="usage: scripts/close-out.sh [--fresh] [--all] S-nnnn [git commit options]
 fresh=""
 all=""
 resolve=""
+reuse=""
 [ "${CLOSE_OUT_FRESH:-}" != 1 ] || fresh=1
 [ "${CLOSE_OUT_ALL:-}" != 1 ] || all=1
 [ "${CLOSE_OUT_RESOLVE:-}" != 1 ] || resolve=1
+[ "${CLOSE_OUT_RESOLVE_REUSE:-}" != 1 ] || reuse=1
 # The tiers flai verify runs inherit this environment: they are not asked.
-unset CLOSE_OUT_FRESH CLOSE_OUT_ALL CLOSE_OUT_RESOLVE
+unset CLOSE_OUT_FRESH CLOSE_OUT_ALL CLOSE_OUT_RESOLVE CLOSE_OUT_RESOLVE_REUSE
 while [ $# -ge 1 ]; do
   case "$1" in
     --fresh) fresh=1 ;;
@@ -145,8 +152,8 @@ sync_round() {
 while :; do
   step="flai verify"
   hint="; flai verify's last line above names the step it stopped at, or why it could not run"
-  echo "close-out: $step $story --record-issues${fresh:+ --fresh}${all:+ --all}"
-  run "$story" --record-issues ${fresh:+"--fresh"} ${all:+"--all"}
+  echo "close-out: $step $story --record-issues${fresh:+ --fresh}${all:+ --all}${reuse:+ --as-acceptance}"
+  run "$story" --record-issues ${fresh:+"--fresh"} ${all:+"--all"} ${reuse:+"--as-acceptance"}
   # Only the first round is fresh: a later one reuses what this run passed.
   fresh=""
   if [ "$rc" -ne 0 ]; then

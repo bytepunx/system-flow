@@ -76,7 +76,7 @@ func behindMainOf(r execx.Runner, repo *workitem.Repo, root string, rep Report, 
 		res.Why = why
 		return res
 	}
-	res.Overlap = overlappingMainPaths(repo, root, rep, paths)
+	res.Overlap = overlappingMainPaths(repo, root, rep.Paths, paths)
 	if len(res.Overlap) == 0 {
 		return res
 	}
@@ -122,15 +122,16 @@ func storyCheckout(repo *workitem.Repo, id string) string {
 }
 
 // overlappingMainPaths are the paths of main's that overlap the change set
-// rep recorded, read in the main checkout and in the story's checkout at
-// root (ADR-0303).
-func overlappingMainPaths(repo *workitem.Repo, root string, rep Report, paths []string) []string {
+// changed, as a report recorded it or a run read it, read in the main
+// checkout and in the story's checkout at root (ADR-0303). The acceptance's
+// gate and flai verify --as-acceptance's reuse across a rebase share it.
+func overlappingMainPaths(repo *workitem.Repo, root string, changed, paths []string) []string {
 	// A report from before the change set was recorded cannot tell what
 	// overlaps it: every path counts, so the gate never opens unread.
-	if len(rep.Paths) == 0 {
+	if len(changed) == 0 {
 		return paths
 	}
-	return OverlappingPaths(os.DirFS(mainRoot(repo)), os.DirFS(root), rep.Paths, paths)
+	return OverlappingPaths(os.DirFS(mainRoot(repo)), os.DirFS(root), changed, paths)
 }
 
 // behindMainWhy is why the tiers res sends back of rep are stale, as a

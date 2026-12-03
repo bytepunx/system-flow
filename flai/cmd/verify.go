@@ -150,7 +150,7 @@ run does, and stores no report, so the stored one stays the last full run's.
 The close-out's last check runs it after its commit. It is refused with
 --last and with --record-issues.
 
---as-acceptance, with --sync-only alone, judges a branch whose sync step
+--as-acceptance, with --sync-only, judges a branch whose sync step
 finds it lacking commits of the main branch outside the wip folder as the
 acceptance's verify_behind_main does, against the story's last passing
 report at the worktree's head: the paths the main branch brought in since
@@ -164,7 +164,13 @@ back <tiers> for <paths>)", the tiers and the first overlapping paths. A
 report that did not pass at the head, or a report or main branch that
 cannot be read, stops it, naming why. The rebase step, and a stop at sync
 for anything else, are as without it. A rebase and resolve job's last check
-asks for it (ADR-0330).
+asks for it (ADR-0330). Without --sync-only, the sync step is as without it,
+and a tier is reused across a rebase, with the branch's own change
+unchanged, unless the paths the main branch brought in that overlap the
+change set, by the same rule, select it, in place of every path it brought
+in: a rebase that changed none of the story's code runs no tier again. A
+rebase and resolve job's flai verify --record-issues asks for it (S-0867).
+It is refused with --last and --job.
 
 --suite <suite>, which may be given more than once, runs only the tiers of
 those suites, a tier's suite key or, with none, its name, that the branch's
@@ -233,14 +239,17 @@ it finished.`,
 			if syncOnly && last {
 				return &exitError{code: exitVerifyUnusable, msg: "--sync-only runs the rebase and sync steps and --last runs nothing; drop one of them"}
 			}
-			if asAcceptance && !syncOnly {
-				return &exitError{code: exitVerifyUnusable, msg: "--as-acceptance judges the last check, --sync-only, as the acceptance does; add --sync-only, or drop --as-acceptance"}
+			if asAcceptance && last {
+				return &exitError{code: exitVerifyUnusable, msg: "--last prints the stored result and runs nothing, so it judges nothing as the acceptance does; drop --as-acceptance, or --last to run the story again"}
 			}
 			if syncOnly && record {
 				return &exitError{code: exitVerifyUnusable, msg: "--sync-only runs no check, so it has no notes to record; drop --record-issues, or --sync-only to run every step"}
 			}
 			if msg := jobFlagsRefusal(job, last, syncOnly, record, message); msg != "" {
 				return &exitError{code: exitVerifyUnusable, msg: msg}
+			}
+			if asAcceptance && job {
+				return &exitError{code: exitVerifyUnusable, msg: "--job asks flai serve for the close-out, whose runs only a rebase and resolve job judges as the acceptance does; drop --as-acceptance, or --job to run here"}
 			}
 			named := suiteNames(suites)
 			if msg := suiteFlagsRefusal(named, job, last, syncOnly); msg != "" {
@@ -279,7 +288,7 @@ it finished.`,
 	c.Flags().BoolVar(&all, "all", false, "leave no tier to the merge queue: run every tier the branch's changes select")
 	c.Flags().BoolVar(&last, "last", false, "print the story's stored last result and run nothing")
 	c.Flags().BoolVar(&syncOnly, "sync-only", false, "run only the rebase and sync steps, and store no result")
-	c.Flags().BoolVar(&asAcceptance, "as-acceptance", false, "with --sync-only, pass a main branch that moved while the acceptance's verify_behind_main sends back no tier, and name the tiers it sends back")
+	c.Flags().BoolVar(&asAcceptance, "as-acceptance", false, "judge the main branch's new paths as the acceptance's verify_behind_main does: with --sync-only, pass a main branch that moved while they send back no tier, and name the tiers they send back; without it, reuse across a rebase every tier that the paths overlapping the story's change set do not select")
 	c.Flags().IntVar(&maxFindings, "max", verify.DefaultMax, "the most findings to report across the run")
 	c.Flags().BoolVar(&job, "job", false, "ask flai serve for the story's close-out as a job and print its id at once; wait for its verified event")
 	c.Flags().StringVarP(&message, "message", "m", "", "with --job, the commit message the close-out commits with")
@@ -329,7 +338,8 @@ type verifyOptions struct {
 	// (ADR-0135).
 	syncOnly bool
 	// asAcceptance judges, with syncOnly, a main branch the branch lacks as
-	// the acceptance's verify_behind_main does (ADR-0330).
+	// the acceptance's verify_behind_main does (ADR-0330), and, without it,
+	// what main brought in across a rebase by the same rule (S-0867).
 	asAcceptance bool
 	// fresh runs every selected tier, reusing none from the last run.
 	fresh bool

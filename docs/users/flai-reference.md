@@ -1,6 +1,6 @@
 ---
 title: flai command reference
-updated: 2026-11-29
+updated: 2026-12-03
 status: active
 ---
 
@@ -6233,7 +6233,7 @@ Each run's report is stored in the project's .flai-cache/verify, whether it pass
 
 --sync-only runs the rebase and sync steps alone, prints and exits as a full run does, and stores no report, so the stored one stays the last full run's. The close-out's last check runs it after its commit. It is refused with --last and with --record-issues.
 
---as-acceptance, with --sync-only alone, judges a branch whose sync step finds it lacking commits of the main branch outside the wip folder as the acceptance's verify\_behind\_main does, against the story's last passing report at the worktree's head: the paths the main branch brought in since that report's merge base, those that overlap its change set, and the tiers of the suites the workflow's acceptance needs that they send back (ADR-0303, ADR-0312 §3). When none is sent back the sync step passes, its note saying the main branch moved, by how many paths, and that none sends back a tier, and the last line is a pass. When tiers are sent back the sync step stops, and the last line is "verify: S-nnnn stopped at sync (sends back &lt;tiers&gt; for &lt;paths&gt;)", the tiers and the first overlapping paths. A report that did not pass at the head, or a report or main branch that cannot be read, stops it, naming why. The rebase step, and a stop at sync for anything else, are as without it. A rebase and resolve job's last check asks for it (ADR-0330).
+--as-acceptance, with --sync-only, judges a branch whose sync step finds it lacking commits of the main branch outside the wip folder as the acceptance's verify\_behind\_main does, against the story's last passing report at the worktree's head: the paths the main branch brought in since that report's merge base, those that overlap its change set, and the tiers of the suites the workflow's acceptance needs that they send back (ADR-0303, ADR-0312 §3). When none is sent back the sync step passes, its note saying the main branch moved, by how many paths, and that none sends back a tier, and the last line is a pass. When tiers are sent back the sync step stops, and the last line is "verify: S-nnnn stopped at sync (sends back &lt;tiers&gt; for &lt;paths&gt;)", the tiers and the first overlapping paths. A report that did not pass at the head, or a report or main branch that cannot be read, stops it, naming why. The rebase step, and a stop at sync for anything else, are as without it. A rebase and resolve job's last check asks for it (ADR-0330). Without --sync-only, the sync step is as without it, and a tier is reused across a rebase, with the branch's own change unchanged, unless the paths the main branch brought in that overlap the change set, by the same rule, select it, in place of every path it brought in: a rebase that changed none of the story's code runs no tier again. A rebase and resolve job's flai verify --record-issues asks for it (S-0867). It is refused with --last and --job.
 
 --suite &lt;suite&gt;, which may be given more than once, runs only the tiers of those suites, a tier's suite key or, with none, its name, that the branch's changes select, after the same steps before the tiers; a tier of a suite named that only a tier of another suite covers runs itself, and no tier is left to the merge queue. --suite all runs every suite, as no --suite does. A suite no tier is in is refused, naming the suites there are. The report names the suites, and is stored neither as the story's last result nor in the record, so that a run of some suites never stands for the close-out: --last still prints the last run of every suite. flai serve's job for a state whose runs name suites runs it once per suite (ADR-0312 §4). It is refused with --last, --sync-only, and --job.
 
@@ -6264,7 +6264,7 @@ Flags:
 | Flag | Meaning |
 |------|---------|
 | `--all` | leave no tier to the merge queue: run every tier the branch's changes select |
-| `--as-acceptance` | with --sync-only, pass a main branch that moved while the acceptance's verify\_behind\_main sends back no tier, and name the tiers it sends back |
+| `--as-acceptance` | judge the main branch's new paths as the acceptance's verify\_behind\_main does: with --sync-only, pass a main branch that moved while they send back no tier, and name the tiers they send back; without it, reuse across a rebase every tier that the paths overlapping the story's change set do not select |
 | `--fresh` | force a full run: run every selected tier even when the last run at the same head, base, and tiers passed some |
 | `--job` | ask flai serve for the story's close-out as a job and print its id at once; wait for its verified event |
 | `--last` | print the story's stored last result and run nothing |
