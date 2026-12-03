@@ -1016,14 +1016,12 @@ export type AcceptState = {
 	jobRunning: boolean;
 	accepted: boolean;
 	previewed: boolean;
-	/** The preview's blockers, less those the worktree's, undone paths', and forge's cards show. */
+	/** The preview's blockers, less those the worktree's and forge's cards show. */
 	blockers: string[];
 	/** The pull request's blockers' messages, under pull-request acceptance (ADR-0169). */
 	forge: string[];
 	/** Uncommitted paths in the story's worktree (S-0140). */
 	worktreeUncommitted: string[];
-	/** Paths the branch undoes of main's change that are neither restored nor kept (ADR-0155). */
-	unresolved: string[];
 	/** Files a lint refusal names that are not saved since (S-0378). */
 	unsaved: string[];
 	/** The story's acceptance criteria, to name the unticked ones flai's rule counts. */
@@ -1055,7 +1053,6 @@ export function acceptHolds(s: AcceptState): string[] {
 	holds.push(...s.forge);
 	if (s.worktreeUncommitted.length)
 		holds.push(`the worktree has uncommitted changes: ${s.worktreeUncommitted.join(', ')}`);
-	for (const p of s.unresolved) holds.push(`${p} is undone and neither restored nor kept`);
 	if (s.unsaved.length)
 		holds.push(`files the lint refusal names are not saved: ${s.unsaved.join(', ')}`);
 	return holds;
@@ -1104,98 +1101,4 @@ export function klusterWaiting(w: KlusterWait): string {
 	const what = checks ? 'deployed and checked' : 'deployed';
 	const once = checks ? 'its deploy and checks pass' : 'its deploy passes';
 	return `${w.story} is not stuck: it waits for its namespace${ns} to be ${what} at ${at}. flai serve deploys and checks one story at a time, and Accept turns on once ${once} there; reload the page to see them.`;
-}
-
-/** A removal kept with its reason (ADR-0155), with the undone record it was kept for. */
-export type KeptRemoval = { old_base: string; lines: string[]; reason: string };
-
-/** The part of the browser's Storage the kept removals are held in. */
-export type KeepStore = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
-
-/** The undone record a removal is kept for: the branch's old base and main's lines it removes. */
-type UndoneRecord = { path: string; old_base: string; lines: string[] };
-
-/** The storage key of a story's kept removals: one JSON object per story, by path. */
-export function keptKey(story: string): string {
-	return `flaiover.keep-removals.${story}`;
-}
-
-function isKept(v: unknown): v is KeptRemoval {
-	const k = v as Partial<KeptRemoval> | null;
-	return (
-		!!k &&
-		typeof k.reason === 'string' &&
-		!!k.reason &&
-		typeof k.old_base === 'string' &&
-		Array.isArray(k.lines) &&
-		k.lines.every((l) => typeof l === 'string')
-	);
-}
-
-/**
- * The story's kept removals as store holds them; none when there is no store, it throws, or what
- * it holds is not kept removals.
- */
-export function readKept(store: KeepStore | null, story: string): Record<string, KeptRemoval> {
-	let raw: string | null;
-	try {
-		raw = store?.getItem(keptKey(story)) ?? null;
-	} catch {
-		// a browser that refuses its storage holds nothing to restore
-		return {};
-	}
-	if (!raw) return {};
-	let parsed: unknown;
-	try {
-		parsed = JSON.parse(raw);
-	} catch {
-		// not ours, or cut short: nothing to restore, and the next write replaces it
-		return {};
-	}
-	if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {};
-	const out: Record<string, KeptRemoval> = {};
-	for (const [path, k] of Object.entries(parsed)) if (isKept(k)) out[path] = k;
-	return out;
-}
-
-/**
- * Holds the story's kept removals in store, removing its key when there are none; false when there
- * is no store or it throws (full, or refused), and then a reload drops them.
- */
-export function writeKept(
-	store: KeepStore | null,
-	story: string,
-	kept: Record<string, KeptRemoval>
-): boolean {
-	if (!store) return false;
-	try {
-		if (Object.keys(kept).length) store.setItem(keptKey(story), JSON.stringify(kept));
-		else store.removeItem(keptKey(story));
-		return true;
-	} catch {
-		return false;
-	}
-}
-
-/**
- * The kept removals whose path the branch still undoes, for the same record: a removal kept for a
- * record that changed (another old base, or other lines of main's), or for a path no longer undone,
- * is dropped.
- */
-export function keptStill(
-	kept: Record<string, KeptRemoval>,
-	undone: UndoneRecord[]
-): Record<string, KeptRemoval> {
-	const out: Record<string, KeptRemoval> = {};
-	for (const u of undone) {
-		const k = kept[u.path];
-		if (
-			k &&
-			k.old_base === u.old_base &&
-			k.lines.length === u.lines.length &&
-			k.lines.every((l, i) => l === u.lines[i])
-		)
-			out[u.path] = k;
-	}
-	return out;
 }

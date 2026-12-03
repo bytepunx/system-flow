@@ -14,8 +14,7 @@ import type { RequestHandler } from './$types';
  * an older page sends is ignored. dry_run, only for a move to the lane of kind cancelled, changes
  * nothing and answers with what the cancellation would take with it (S-0070, ADR-0028). An
  * acceptance that flai refuses answers 422 with the refused object's findings, each a file to open
- * on its own checkout and correct (ADR-0140), its undoes_main (ADR-0155), or its send back for a
- * rebase that stopped, sent_back with reason, conflicts, and thread (ADR-0248), beside error
+ * on its own checkout and correct (ADR-0140), or its send back for a rebase that stopped, sent_back with reason, conflicts, and thread (ADR-0248), beside error
  * (S-0465).
  */
 type Moved = {

@@ -14,21 +14,14 @@
 		criteriaOf,
 		jobElapsed,
 		jobView,
-		keptStill,
 		klusterView,
 		klusterWaiting,
-		patchLines,
-		readKept,
 		readNdjson,
 		resolveClears,
 		sectionOf,
 		verifyView,
-		writeKept,
-		type KeepStore,
-		type KeptRemoval,
 		type KlusterRunView,
 		type KlusterView,
-		type PatchKind,
 		type CloseoutProgress,
 		type JobEndKind,
 		type ResolveJob,
@@ -90,8 +83,6 @@
 		protected?: string[];
 		/** The sentence saying so, present exactly when protected is. */
 		operator_only?: string;
-		/** Paths the branch undoes of main's change: each blocks until restored or kept (ADR-0155). */
-		undoes_main?: Undone[];
 		/** What the pull request holds acceptance on, under pull-request acceptance, each also in blockers (ADR-0169). */
 		forge_blockers?: ForgeBlocker[];
 		/** The story's pull request's URL, when flai serve kept one. */
@@ -114,8 +105,6 @@
 			unreleased?: { component: string; files: string[] }[];
 		} | null;
 	};
-	/** A path the branch undoes of main's change, as flai's preview and refusal give it (ADR-0155). */
-	type Undone = { path: string; lines: string[]; old_base: string };
 	/** A send back for a rebase that stopped, as flai's refusal gives it (ADR-0248), or for Rebase and
 	 * resolve, as accept.resolve answers it (ADR-0302): the story is in-progress again. */
 	type SentBack = {
@@ -207,21 +196,6 @@
 	let resolveToken = 0;
 	const RESOLVE_EVERY = 2000;
 
-	// Paths the branch undoes of main's change (S-0388, ADR-0155): a card each, from the preview or
-	// a refusal. Each is restored, and drops out when the preview runs again; or kept with a reason,
-	// by path, which Accept passes as keep_removals; or the story goes back naming them. keeping
-	// holds the reason typed so far on a card whose Keep is open. A kept removal is held in the
-	// browser's storage for the undone record it was kept for, so a reload keeps it until that
-	// record changes (S-0866); keptStored is false when the browser would not hold it.
-	let undone = $state<Undone[]>([]);
-	let kept = $state<Record<string, KeptRemoval>>({});
-	let keptStored = $state(true);
-	let keeping = $state<Record<string, string>>({});
-	let restoring = $state<string | null>(null);
-	let undoneErrors = $state<Record<string, string>>({});
-	let sendingUndone = $state(false);
-	let undoneError = $state<string | null>(null);
-
 	// Issues (S-0198): the open issues no open story links, the story's own
 	// first and checked. Accepting makes a backlog story for each checked one,
 	// once the acceptance has succeeded.
@@ -287,8 +261,6 @@
 	// Another refusal's text, each file it names opening the editor on the story's branch.
 	const refusal = $derived(failure ? linkSegments(failure, { story: id }) : []);
 	const unsaved = $derived(unsavedFiles(findings, saved));
-	// an undone path neither kept nor yet restored holds Accept; its blocker is left to the card
-	const unresolved = $derived(undone.filter((u) => !kept[u.path]));
 	// The forge blockers are listed by kind, so the general list leaves out their messages.
 	const forgeBlockers = $derived(preview?.forge_blockers ?? []);
 	const blockers = $derived.by(() => {
@@ -316,7 +288,7 @@
 		interrupted: 'text-warn',
 		'closed-out': ''
 	};
-	// What holds Accept, in words, for a kept removal's card to name (S-0866); Accept is on when none.
+	// What holds Accept, in words (S-0866); Accept is on when none.
 	const holds = $derived(
 		acceptHolds({
 			story: id,
@@ -329,7 +301,6 @@
 			blockers,
 			forge: forgeBlockers.map((b) => b.message),
 			worktreeUncommitted: preview?.worktree_uncommitted ?? [],
-			unresolved: unresolved.map((u) => u.path),
 			unsaved,
 			criteria
 		})
@@ -338,7 +309,7 @@
 	// Rebase and resolve is offered once, beside the first of what holds the acceptance: the
 	// blockers, then a refused acceptance's text, then the merge queue's refusal. Beside the
 	// blockers only when flai's preview says a rebase and close-out clears one of them (I-0438): an
-	// undone path, an unticked criterion, or a namespace not yet checked waits on no rebase.
+	// unticked criterion or a namespace not yet checked waits on no rebase.
 	const resolveAt = $derived.by((): 'blockers' | 'failure' | 'queue' | null => {
 		if (!writable || !inReview || result || sentBack || resolveRunning) return null;
 		if (blockers.length) return preview?.resolvable ? 'blockers' : null;
@@ -357,18 +328,7 @@
 	const queueOffered = $derived(
 		writable && inReview && !result && queueEnabled && !!queueState && !queueState.off
 	);
-	const undoneActive = $derived(
-		writable && inReview && !!backTo && !result && !running && !restoring && !sendingUndone
-	);
 
-	// a line of the branch's change, as DiffView colours it
-	const patchLine: Record<PatchKind, string> = {
-		add: 'bg-good-soft text-good',
-		del: 'bg-danger-soft text-danger',
-		hunk: 'text-muted',
-		context: '',
-		note: 'text-muted'
-	};
 	// a forge blocker's kind in plain words, and what its url opens (ADR-0169)
 	const forgeKind: Record<string, string> = {
 		pull_request_missing: 'No pull request',
@@ -391,8 +351,6 @@
 	const componentsHref = $derived(
 		`${resolve('/design/components')}?story=${encodeURIComponent(id)}`
 	);
-	const branchFile = (path: string) =>
-		((diff?.files ?? []) as DiffFile[]).find((f) => f.path === path);
 
 	// The sidebar (S-0461): a scroll entry for each section the page shows, in its order, and under
 	// Changes one for each changed file. A file's id is its path made fit for an id, kept unique.
@@ -471,11 +429,6 @@
 		document.getElementById(fileId)?.scrollIntoView?.();
 	}
 
-	function undoneOf(data: unknown): Undone[] {
-		const list = (data as { undoes_main?: unknown } | undefined)?.undoes_main;
-		return Array.isArray(list) ? (list as Undone[]) : [];
-	}
-
 	/** The send back a refusal's data carries (ADR-0248), or null when it is another refusal. */
 	function sentBackOf(data: unknown, fallback: string): SentBack | null {
 		const d = (data ?? {}) as {
@@ -540,12 +493,6 @@
 		kluster = null;
 		pullRequest = null;
 		catalogue = null;
-		undone = [];
-		kept = {};
-		keptStored = true;
-		keeping = {};
-		undoneErrors = {};
-		undoneError = null;
 		queueEnabled = false;
 		queueState = null;
 		queueRefusal = null;
@@ -606,116 +553,13 @@
 		}
 	}
 
-	// The browser's localStorage, or null where it is missing or refuses to be reached.
-	function keepStore(): KeepStore | null {
-		try {
-			return globalThis.localStorage ?? null;
-		} catch {
-			// a browser that blocks storage: the page holds kept removals until it is reloaded
-			return null;
-		}
-	}
-
-	function storeKept() {
-		keptStored = writeKept(keepStore(), id, kept);
-	}
-
-	// The preview's undone paths are the cards: a path restored since drops out (S-0388). A removal
-	// kept here or in the browser's storage stays kept while its path's undone record is the same,
-	// and is dropped from both once it changes (S-0866).
 	async function loadPreview(target: string) {
 		try {
 			const p = await get<Preview>(`/api/items/${target}/acceptance`);
 			if (target !== id) return;
 			preview = p;
-			undone = p.undoes_main ?? [];
-			kept = keptStill({ ...readKept(keepStore(), target), ...kept }, undone);
-			storeKept();
 		} catch (e) {
 			if (target === id) previewError = e instanceof Error ? e.message : String(e);
-		}
-	}
-
-	// flai's stream.restore commits main's version of the path onto the branch; the preview and the
-	// diff are read again, so its card clears and the branch's changes are as they now are.
-	async function restore(path: string) {
-		restoring = path;
-		delete undoneErrors[path];
-		try {
-			const r = await api(`/api/items/${id}/restore`, {
-				method: 'POST',
-				headers: { 'content-type': 'application/json' },
-				body: JSON.stringify({ path })
-			});
-			const data = await r.json().catch(() => ({}));
-			if (!r.ok) {
-				undoneErrors[path] = data.error ?? r.statusText;
-				return;
-			}
-			await Promise.all([loadPreview(id), loadDiff(id)]);
-		} catch (e) {
-			undoneErrors[path] = e instanceof Error ? e.message : String(e);
-		} finally {
-			restoring = null;
-		}
-	}
-
-	function keep(path: string) {
-		const why = keeping[path]?.trim();
-		const u = undone.find((x) => x.path === path);
-		if (!why || !u) return;
-		kept[path] = { old_base: u.old_base, lines: [...u.lines], reason: why };
-		delete keeping[path];
-		storeKept();
-	}
-
-	function unkeep(path: string) {
-		delete kept[path];
-		storeKept();
-	}
-
-	// Two calls in order: a thread on the story naming the paths, for its agent; then the move back,
-	// its reason naming them too. The page is loaded again as a send-back does.
-	async function sendBackUndone() {
-		if (!backTo) return;
-		const to = backTo;
-		const paths = undone.map((u) => u.path).join(', ');
-		const branch = preview?.branch ?? `story/${id}`;
-		sendingUndone = true;
-		undoneError = null;
-		try {
-			const t = await api('/api/threads', {
-				method: 'POST',
-				headers: { 'content-type': 'application/json' },
-				body: JSON.stringify({
-					on: id,
-					title: `${branch} undoes main's change to ${paths}`,
-					text: `${branch} removes lines main added since the branch left it, in ${paths}. Restore main's version with flai stream restore ${id} --path <path>, or redo the change, then move ${id} to review again (ADR-0155).`
-				})
-			});
-			if (!t.ok) {
-				const data = await t.json().catch(() => ({}));
-				undoneError = `No thread was opened, and ${id} stays in review: ${data.error ?? t.statusText}`;
-				return;
-			}
-			const m = await api(`/api/items/${id}/move`, {
-				method: 'POST',
-				headers: { 'content-type': 'application/json' },
-				body: JSON.stringify({
-					to,
-					reason: `${branch} undoes main's change to ${paths}: restore main's version or redo the change (ADR-0155)`
-				})
-			});
-			if (!m.ok) {
-				const data = await m.json().catch(() => ({}));
-				undoneError = `The thread is open, but ${id} was not moved back: ${data.error ?? m.statusText}`;
-				return;
-			}
-			await load(id);
-		} catch (e) {
-			undoneError = e instanceof Error ? e.message : String(e);
-		} finally {
-			sendingUndone = false;
 		}
 	}
 
@@ -1031,14 +875,11 @@
 		sentBack = null;
 		progress = [];
 		warnings = [];
-		const keeps = undone
-			.filter((u) => kept[u.path])
-			.map((u) => ({ path: u.path, reason: kept[u.path].reason }));
 		try {
 			const r = await api(`/api/items/${id}/accept`, {
 				method: 'POST',
 				headers: { 'content-type': 'application/json' },
-				body: JSON.stringify({ keep_removals: keeps.length ? keeps : undefined })
+				body: '{}'
 			});
 			if (!r.ok) {
 				failure = (await r.json().catch(() => ({}))).error ?? r.statusText;
@@ -1055,9 +896,6 @@
 					if (sentBack) return;
 					failure = String(l.error);
 					findings = findingsOf(l.data);
-					// a path only the acceptance's own rebase found joins the cards (S-0388)
-					const refused = undoneOf(l.data).filter((u) => !undone.some((x) => x.path === u.path));
-					if (refused.length) undone = [...undone, ...refused];
 				}
 			});
 			if (!result && !failure && !sentBack) failure = 'the acceptance ended without a result';
@@ -1071,8 +909,6 @@
 				if (fresh) item = fresh.item;
 			}
 		}
-		// the keeps went with the acceptance: the browser holds them no longer
-		if (result) writeKept(keepStore(), id, {});
 		// the stories only once the story is accepted: a failed acceptance makes none
 		if (result && !failure && toMake.length) await createStories(toMake);
 	}
@@ -1710,162 +1546,6 @@
 			{:else if !preview && !result}
 				<p class="text-muted">Working it out…</p>
 			{:else if preview}
-				<!-- Each path the branch undoes of main's change, to restore or keep (S-0388, ADR-0155). -->
-				{#each undone as u (u.path)}
-					{@const file = branchFile(u.path)}
-					<div
-						class="mb-2 rounded border p-2 {kept[u.path]
-							? 'border-warn bg-warn-soft'
-							: 'border-danger bg-danger-soft'}"
-						role="group"
-						aria-label="The branch undoes main's change to {u.path}"
-						data-testid="undoes-main"
-					>
-						<p class="font-medium {kept[u.path] ? 'text-warn' : 'text-danger'}">
-							<code>{preview.branch ?? `story/${item.id}`}</code> undoes main's change to
-							<span class="font-mono">{u.path}</span>: it removes {u.lines.length === 1
-								? '1 line'
-								: `${u.lines.length} lines`} main added since the branch left it at
-							<code>{u.old_base.slice(0, 12)}</code>.
-						</p>
-						<div class="mt-2 grid grid-cols-1 gap-2 md:grid-cols-2">
-							<div class="min-w-0">
-								<h3 class="text-xs text-muted">Main's lines the branch removes</h3>
-								<pre
-									class="mt-1 overflow-x-auto rounded bg-ground p-1 font-mono text-xs leading-snug text-danger"
-									data-testid="undoes-main-lines">{u.lines.join('\n')}</pre>
-							</div>
-							<div class="min-w-0" data-testid="undoes-main-branch">
-								<h3 class="text-xs text-muted">The branch's change to it</h3>
-								{#if diffError}
-									<p class="mt-1 text-muted">{diffError}</p>
-								{:else if !diff}
-									<p class="mt-1 text-muted">Loading…</p>
-								{:else if !file}
-									<p class="mt-1">The branch's version of this path is not in its diff.</p>
-								{:else if !file.patch}
-									<p class="mt-1 text-muted">
-										{file.binary
-											? 'Binary file, no hunks.'
-											: file.truncated
-												? 'Left out for size.'
-												: 'No textual changes.'}
-									</p>
-								{:else}
-									<div
-										class="mt-1 overflow-x-auto rounded bg-ground p-1 font-mono text-xs leading-snug"
-									>
-										<div class="w-max min-w-full">
-											{#each patchLines(file.patch) as l, n (n)}
-												<div class="flex {patchLine[l.kind]}" data-line={l.kind}>
-													<span class="w-5 shrink-0 text-center select-none">{l.sign}</span><span
-														class="pr-2 whitespace-pre">{l.text || ' '}</span
-													>
-												</div>
-											{/each}
-										</div>
-									</div>
-								{/if}
-							</div>
-						</div>
-						{#if kept[u.path]}
-							<p class="mt-2" data-testid="undoes-main-kept">
-								Kept: {kept[u.path].reason}
-								{#if undoneActive}<button
-										type="button"
-										class="ml-2 rounded border border-line-strong bg-surface px-2 py-0.5 text-ink"
-										onclick={() => unkeep(u.path)}>Undo</button
-									>{/if}
-							</p>
-							<!-- The keep is sent with Accept alone (S-0866): say so, and what still holds Accept. -->
-							<div class="mt-1 text-xs" data-testid="undoes-main-kept-held">
-								{#if result}
-									<p>Sent with the acceptance of {item.id}.</p>
-								{:else if running}
-									<p>Sent with the acceptance now running.</p>
-								{:else if holds.length}
-									<p>
-										Not sent yet: the keep is sent when {item.id} is accepted, and Accept is held by:
-									</p>
-									<ul class="mt-1 ml-4 list-disc" data-testid="undoes-main-kept-holds">
-										{#each holds as h (h)}<li>{h}</li>{/each}
-									</ul>
-								{:else}
-									<p data-testid="undoes-main-kept-ready">
-										Not sent yet: the keep is sent when {item.id} is accepted, and Accept is ready.
-									</p>
-								{/if}
-								{#if !keptStored}
-									<p class="mt-1 text-muted" data-testid="undoes-main-kept-unstored">
-										This browser would not store the reason, so reloading the page drops it.
-									</p>
-								{/if}
-							</div>
-						{:else if keeping[u.path] !== undefined}
-							<div class="mt-2">
-								<label class="block text-xs text-muted" for="keep-{u.path}"
-									>Why the removal is kept (recorded in the story's notes)</label
-								>
-								<input
-									id="keep-{u.path}"
-									type="text"
-									class="mt-1 w-full rounded border border-line bg-ground p-1"
-									bind:value={keeping[u.path]}
-								/>
-								<button
-									type="button"
-									class="mt-1 rounded border border-line-strong bg-surface px-2 py-0.5 text-ink disabled:opacity-50"
-									disabled={!keeping[u.path].trim() || !undoneActive}
-									onclick={() => keep(u.path)}>Keep the removal</button
-								>
-								<button
-									type="button"
-									class="mt-1 rounded border border-line bg-surface px-2 py-0.5 text-ink"
-									onclick={() => delete keeping[u.path]}>Cancel</button
-								>
-							</div>
-						{:else if writable && inReview && !result}
-							<p class="mt-2 flex flex-wrap gap-2">
-								<button
-									type="button"
-									class="rounded border border-line-strong bg-surface px-2 py-0.5 text-ink disabled:opacity-50"
-									disabled={!undoneActive}
-									onclick={() => restore(u.path)}
-									>{restoring === u.path ? 'Restoring…' : "Restore main's version"}</button
-								>
-								<button
-									type="button"
-									class="rounded border border-line-strong bg-surface px-2 py-0.5 text-ink disabled:opacity-50"
-									disabled={!undoneActive}
-									onclick={() => (keeping[u.path] = '')}>Keep</button
-								>
-								<button
-									type="button"
-									class="rounded border border-line-strong bg-surface px-2 py-0.5 text-ink disabled:opacity-50"
-									disabled={!undoneActive}
-									onclick={sendBackUndone}
-									>{sendingUndone ? 'Sending back…' : 'Send back, naming the undone paths'}</button
-								>
-							</p>
-						{/if}
-						{#if undoneErrors[u.path]}
-							<p class="mt-2 text-danger" role="alert">
-								{u.path} was not restored. flai said: {undoneErrors[u.path]}
-							</p>
-						{/if}
-					</div>
-				{/each}
-				{#if undone.length && writable && inReview && !result}
-					<div class="mb-2">
-						{#if unresolved.length}
-							<p class="text-xs text-muted">
-								Accept is on once each of these is restored or kept; or send {item.id} back for its agent
-								to put right.
-							</p>
-						{/if}
-						{#if undoneError}<p class="mt-1 text-danger" role="alert">{undoneError}</p>{/if}
-					</div>
-				{/if}
 				<!-- What the pull request holds acceptance on, by kind, under pull-request acceptance (ADR-0169). -->
 				{#if forgeBlockers.length}
 					<div

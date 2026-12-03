@@ -90,8 +90,6 @@
 	let plan = $state<Plan | undefined>();
 	// What the item is expected to cost from its forecast or estimate (ADR-0083), when flai sends it.
 	let expectedCost = $state<ExpectedCost | undefined>();
-	// The paths an open story's branch undoes of main's change (ADR-0155), when flai sends any.
-	let undoesMain = $state<string[]>([]);
 	// A story's pull request as flai serve last read it from the forge (S-0394): null for a story
 	// with none, for any other item, and when it cannot be read, and then the page shows nothing.
 	let pullRequest = $state<PullRequestStatus | null>(null);
@@ -137,9 +135,6 @@
 		return { by: t.by, on: localDate(t.at), evidence };
 	});
 	const expected = $derived(expectedCostLine(expectedCost));
-	const undoes = $derived(
-		`undoes main on ${undoesMain.length} ${undoesMain.length === 1 ? 'path' : 'paths'}`
-	);
 	// What strategic agents such as the planner spent on the item, apart from its agents (ADR-0083).
 	const strategic = $derived(strategicLines(item?.usage));
 	// The form for another item of this one's type (S-0171): the dashboard makes epics and stories,
@@ -324,7 +319,6 @@
 		children = data.children;
 		plan = data.plan;
 		expectedCost = data.expected_cost;
-		undoesMain = data.undoes_main ?? [];
 		if (writableFor !== item!.id) {
 			const board = await (await api('/api/board')).json();
 			writable = board.writable;
@@ -546,12 +540,6 @@
 						class="ml-1 font-semibold text-warn"
 						title={hold.reason}
 						data-testid="held">HELD</span
-					>{/if}
-				{#if undoesMain.length}<a
-						class="ml-1 font-semibold text-warn underline"
-						href={resolve('/review/[id]', { id: item.id })}
-						title={undoesMain.join('\n')}
-						data-testid="undoes-main">{undoes}</a
 					>{/if}
 				{#if item.archived}· archived{/if}
 				{#if item.parent}· parent <a

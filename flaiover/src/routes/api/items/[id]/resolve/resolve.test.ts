@@ -4,8 +4,8 @@ import { AgentError } from '$lib/server/agent';
 
 type Handler = (event: never) => Promise<Response>;
 
-// The channel, scripted as restore.test.ts does (S-0788): what the job does is flai's, tested
-// there; here it is what the route asks for and how it passes flai's answer on (S-0804).
+// The channel, scripted by method (S-0788): what the job does is flai's, tested there; here it
+// is what the route asks for and how it passes flai's answer on (S-0804).
 let asked: { method: string; params: Record<string, unknown> }[] = [];
 let script: Record<string, { answer?: unknown; error?: AgentError }> = {};
 const channel = (async (method: string, params: Record<string, unknown> = {}) => {

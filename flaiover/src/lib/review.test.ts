@@ -6,24 +6,18 @@ import {
 	elapsed,
 	jobElapsed,
 	jobView,
-	keptKey,
-	keptStill,
 	klusterView,
 	klusterWaiting,
 	patchLines,
 	patchRuns,
-	readKept,
 	readNdjson,
 	resolveClears,
 	runningNote,
 	sectionOf,
 	toggleCriterion,
 	verifyView,
-	writeKept,
 	type AcceptState,
 	type JobStep,
-	type KeepStore,
-	type KeptRemoval,
 	type KlusterEvidence,
 	type ResolveJob,
 	type StateJobStep,
@@ -1183,7 +1177,6 @@ describe('acceptHolds (S-0866)', () => {
 		blockers: [],
 		forge: [],
 		worktreeUncommitted: [],
-		unresolved: [],
 		unsaved: [],
 		criteria: [{ text: 'A review page', checked: true }]
 	};
@@ -1223,7 +1216,6 @@ describe('acceptHolds (S-0866)', () => {
 				previewed: false,
 				forge: ['check build is failing'],
 				worktreeUncommitted: ['a.go', 'b.go'],
-				unresolved: ['docs/b.md'],
 				unsaved: ['flai/x.go']
 			})
 		).toEqual([
@@ -1235,7 +1227,6 @@ describe('acceptHolds (S-0866)', () => {
 			'what accepting would do is not worked out yet',
 			'check build is failing',
 			'the worktree has uncommitted changes: a.go, b.go',
-			'docs/b.md is undone and neither restored nor kept',
 			'files the lint refusal names are not saved: flai/x.go'
 		]);
 	});
@@ -1326,78 +1317,5 @@ describe('klusterWaiting (I-0438)', () => {
 			deploy: { ...evidence().deploy!, outcome: 'failed', head: older }
 		});
 		expect(wait(failedBefore)).toContain('is not stuck');
-	});
-});
-
-describe('kept removals in the browser’s storage (S-0866)', () => {
-	const memory = (): KeepStore & { data: Map<string, string> } => {
-		const data = new Map<string, string>();
-		return {
-			data,
-			getItem: (k) => data.get(k) ?? null,
-			setItem: (k, v) => void data.set(k, v),
-			removeItem: (k) => void data.delete(k)
-		};
-	};
-	const throwing: KeepStore = {
-		getItem: () => {
-			throw new Error('SecurityError');
-		},
-		setItem: () => {
-			throw new Error('QuotaExceededError');
-		},
-		removeItem: () => {
-			throw new Error('SecurityError');
-		}
-	};
-	const kept: KeptRemoval = { old_base: 'abc', lines: ['one', 'two'], reason: 'rewritten' };
-
-	it('keys one object per story', () => {
-		expect(keptKey('S-0065')).toBe('flaiover.keep-removals.S-0065');
-	});
-
-	it('writes, reads back, and removes the key once none is kept', () => {
-		const store = memory();
-		expect(writeKept(store, 'S-0065', { 'docs/a.md': kept })).toBe(true);
-		expect(readKept(store, 'S-0065')).toEqual({ 'docs/a.md': kept });
-		expect(readKept(store, 'S-0066')).toEqual({});
-		expect(writeKept(store, 'S-0065', {})).toBe(true);
-		expect(store.data.has(keptKey('S-0065'))).toBe(false);
-	});
-
-	it('reads nothing from no store, a throwing one, or one holding something else', () => {
-		expect(readKept(null, 'S-0065')).toEqual({});
-		expect(readKept(throwing, 'S-0065')).toEqual({});
-		const store = memory();
-		store.data.set(keptKey('S-0065'), '{not json');
-		expect(readKept(store, 'S-0065')).toEqual({});
-		store.data.set(keptKey('S-0065'), '["docs/a.md"]');
-		expect(readKept(store, 'S-0065')).toEqual({});
-		store.data.set(
-			keptKey('S-0065'),
-			JSON.stringify({ 'docs/a.md': kept, 'docs/b.md': { reason: '', old_base: 'x', lines: [] } })
-		);
-		expect(readKept(store, 'S-0065')).toEqual({ 'docs/a.md': kept });
-	});
-
-	it('says a write did not hold when there is no store or it throws', () => {
-		expect(writeKept(null, 'S-0065', { 'docs/a.md': kept })).toBe(false);
-		expect(writeKept(throwing, 'S-0065', { 'docs/a.md': kept })).toBe(false);
-	});
-
-	it('keeps a removal only while its path’s undone record is the same', () => {
-		const all = {
-			'docs/a.md': kept,
-			'docs/b.md': { ...kept, reason: 'b' },
-			'docs/c.md': { ...kept, reason: 'c' },
-			'docs/gone.md': { ...kept, reason: 'restored since' }
-		};
-		expect(
-			keptStill(all, [
-				{ path: 'docs/a.md', old_base: 'abc', lines: ['one', 'two'] },
-				{ path: 'docs/b.md', old_base: 'def', lines: ['one', 'two'] },
-				{ path: 'docs/c.md', old_base: 'abc', lines: ['one'] }
-			])
-		).toEqual({ 'docs/a.md': kept });
 	});
 });
