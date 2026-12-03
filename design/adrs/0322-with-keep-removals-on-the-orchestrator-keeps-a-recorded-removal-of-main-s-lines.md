@@ -4,7 +4,7 @@ title: "With keep_removals on, the orchestrator keeps a recorded removal of main
 status: accepted
 date: 2026-11-28
 supersedes: []
-superseded_by: []
+superseded_by: [ADR-0339]
 refines: [ADR-0093, ADR-0155, ADR-0278]
 ---
 

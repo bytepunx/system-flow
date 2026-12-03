@@ -4,7 +4,7 @@ title: "A rebased story branch that undoes main's change to a path is recorded a
 status: accepted
 date: 2026-10-14
 supersedes: []
-superseded_by: []
+superseded_by: [ADR-0339]
 refines: [ADR-0069, ADR-0093, ADR-0098]
 ---
 

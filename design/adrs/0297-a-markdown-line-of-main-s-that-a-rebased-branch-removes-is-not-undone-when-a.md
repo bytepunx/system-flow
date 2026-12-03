@@ -4,7 +4,7 @@ title: "A markdown line of main's that a rebased branch removes is not undone wh
 status: accepted
 date: 2026-11-13
 supersedes: []
-superseded_by: []
+superseded_by: [ADR-0339]
 refines: [ADR-0155]
 ---
 

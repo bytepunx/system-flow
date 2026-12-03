@@ -4,7 +4,7 @@ title: "A line main added is undone only when the rebased branch removes it at t
 status: accepted
 date: 2026-11-16
 supersedes: []
-superseded_by: []
+superseded_by: [ADR-0339]
 refines: [ADR-0155, ADR-0297]
 ---
 

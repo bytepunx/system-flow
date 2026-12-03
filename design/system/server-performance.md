@@ -1,6 +1,6 @@
 ---
 title: Server-side response times
-updated: 2026-11-17
+updated: 2026-12-03
 status: active
 topics: [server-side, back-end, cli, dashboard]
 ---
@@ -872,7 +872,7 @@ The program wrote nothing of its own. The files under this repository's `.flai-c
 
 ### The undone record's git diffs batched (S-0828)
 
-This section remedies [I-0349](../issues/I-0349-board-get-s-undone-read-runs-one-git-diff-per-recorded-path-of-each-story-s.md), the `undone.read` that [S-0698](#the-merge-queues-git-read-once-s-0698) left as the largest part of this repository's `board.get`.
+This section remedies [I-0349](../issues/I-0349-board-get-s-undone-read-runs-one-git-diff-per-recorded-path-of-each-story-s.md), the `undone.read` that [S-0698](#the-merge-queues-git-read-once-s-0698) left as the largest part of this repository's `board.get`. S-0868 removed the undone record and the check that wrote it, so `board.get` no longer runs `undone.read` ([ADR-0339](../adrs/0339-flai-no-longer-records-warns-of-or-blocks-on-a-rebased-story-branch-s-removal.md)).
 
 #### Cause
 

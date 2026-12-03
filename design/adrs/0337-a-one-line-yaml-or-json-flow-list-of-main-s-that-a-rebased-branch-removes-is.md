@@ -4,7 +4,7 @@ title: "A one-line YAML or JSON flow list of main's that a rebased branch remove
 status: accepted
 date: 2026-12-02
 supersedes: []
-superseded_by: []
+superseded_by: [ADR-0339]
 refines: [ADR-0297, ADR-0309]
 ---
 
