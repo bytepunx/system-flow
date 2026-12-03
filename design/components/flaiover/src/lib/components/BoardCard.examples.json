@@ -340,6 +340,138 @@
         }
       },
       "width": 320
+    },
+    {
+      "name": "A story in rebase and resolve, closing out its second round",
+      "props": {
+        "card": {
+          "id": "S-0867",
+          "type": "story",
+          "title": "Rebase and resolve is a first-class feature",
+          "nature": "feature",
+          "parent": "E-0021",
+          "status": "review",
+          "blocked": false,
+          "age_seconds": 5400,
+          "rebase": {
+            "step": "closing out",
+            "tier": "go-test",
+            "round": 2,
+            "rounds": 3,
+            "job": "rr-20261203-1"
+          }
+        },
+        "flow": {
+          "lanes": [
+            {
+              "name": "backlog",
+              "title": "backlog",
+              "kind": "queue",
+              "ordered": true,
+              "initial": true
+            },
+            {
+              "name": "ready",
+              "title": "ready",
+              "kind": "queue",
+              "wip_limit": 5,
+              "takes_limit": true,
+              "ordered": true
+            },
+            {
+              "name": "in-progress",
+              "title": "in-progress",
+              "kind": "active",
+              "wip_limit": 2,
+              "takes_limit": true
+            },
+            {
+              "name": "review",
+              "title": "review",
+              "kind": "waiting",
+              "wip_limit": 3,
+              "takes_limit": true
+            },
+            {
+              "name": "done",
+              "title": "done",
+              "kind": "accepted"
+            },
+            {
+              "name": "cancelled",
+              "title": "cancelled",
+              "kind": "cancelled"
+            }
+          ],
+          "transitions": []
+        }
+      },
+      "width": 320
+    },
+    {
+      "name": "A story sent back by rebase and resolve to fix a tier",
+      "props": {
+        "card": {
+          "id": "S-0867",
+          "type": "story",
+          "title": "Rebase and resolve is a first-class feature",
+          "nature": "feature",
+          "parent": "E-0021",
+          "status": "in-progress",
+          "blocked": false,
+          "age_seconds": 5400,
+          "rebase": {
+            "step": "fixing",
+            "tier": "go-test",
+            "job": "rr-20261203-1"
+          }
+        },
+        "flow": {
+          "lanes": [
+            {
+              "name": "backlog",
+              "title": "backlog",
+              "kind": "queue",
+              "ordered": true,
+              "initial": true
+            },
+            {
+              "name": "ready",
+              "title": "ready",
+              "kind": "queue",
+              "wip_limit": 5,
+              "takes_limit": true,
+              "ordered": true
+            },
+            {
+              "name": "in-progress",
+              "title": "in-progress",
+              "kind": "active",
+              "wip_limit": 2,
+              "takes_limit": true
+            },
+            {
+              "name": "review",
+              "title": "review",
+              "kind": "waiting",
+              "wip_limit": 3,
+              "takes_limit": true
+            },
+            {
+              "name": "done",
+              "title": "done",
+              "kind": "accepted"
+            },
+            {
+              "name": "cancelled",
+              "title": "cancelled",
+              "kind": "cancelled"
+            }
+          ],
+          "transitions": []
+        }
+      },
+      "width": 320
     }
   ]
 }

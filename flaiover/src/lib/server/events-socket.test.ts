@@ -163,7 +163,7 @@ describe('the live events socket (ADR-0182)', () => {
 		expect(await own.next()).toEqual({ type: 'ready' });
 	});
 
-	it("sends ready, then the project's changes and agents, each a JSON message with a type", async () => {
+	it("sends ready, then the project's changes, agents, and resolve steps, each a JSON message", async () => {
 		await serve();
 		const c = await client();
 		expect(await c.next()).toEqual({ type: 'ready' });
@@ -178,6 +178,8 @@ describe('the live events socket (ADR-0182)', () => {
 		expect(await c.next()).toEqual({ type: 'change', path: 'system-flow.yaml' });
 		harbour.emit('agent', 'S-0454');
 		expect(await c.next()).toEqual({ type: 'agent', story: 'S-0454' });
+		harbour.emit('resolve', 'S-0867', 'close-out');
+		expect(await c.next()).toEqual({ type: 'resolve', story: 'S-0867', step: 'close-out' });
 	});
 
 	it("follows the project the URL names, and only that project's Repo", async () => {
@@ -196,10 +198,12 @@ describe('the live events socket (ADR-0182)', () => {
 		await c.next();
 		expect(harbour.listenerCount('change')).toBe(1);
 		expect(harbour.listenerCount('agent')).toBe(1);
+		expect(harbour.listenerCount('resolve')).toBe(1);
 		c.ws.close();
 		await vi.waitFor(() => {
 			expect(harbour.listenerCount('change')).toBe(0);
 			expect(harbour.listenerCount('agent')).toBe(0);
+			expect(harbour.listenerCount('resolve')).toBe(0);
 		});
 	});
 
@@ -226,6 +230,7 @@ describe('the live events socket (ADR-0182)', () => {
 		// torn down at once, before the close handshake, which an upgraded socket's server does not wait for (I-0181, I-0205)
 		expect(harbour.listenerCount('change')).toBe(0);
 		expect(harbour.listenerCount('agent')).toBe(0);
+		expect(harbour.listenerCount('resolve')).toBe(0);
 		expect(await c.closed).toBe(CLOSE_GOING_AWAY);
 		await stopped;
 		expect(harbour.listenerCount('change')).toBe(0);

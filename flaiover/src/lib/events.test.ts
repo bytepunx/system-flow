@@ -66,6 +66,15 @@ describe('listen (S-0154, ADR-0182)', () => {
 		expect(paths).toEqual(['a:wip/threads/TH-0001-x.md', 'b:wip/threads/TH-0001-x.md:thread']);
 		expect(stories).toEqual(['S-0154']);
 
+		// S-0867: a story's rebase and resolve job moving, with its step
+		const steps: string[] = [];
+		const stopC = listen({ resolve: (story, step) => steps.push(`${story} ${step}`) });
+		socket.emit({ type: 'resolve', story: 'S-0867', step: 'close-out' });
+		socket.emit({ type: 'resolve', story: 'S-0867' });
+		expect(steps).toEqual(['S-0867 close-out', 'S-0867 ']);
+		expect(stories).toEqual(['S-0154']);
+		stopC();
+
 		stopA();
 		stopA(); // twice is once
 		expect(socket.closed).toBe(false);

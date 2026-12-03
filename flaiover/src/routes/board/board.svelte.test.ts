@@ -132,6 +132,16 @@ describe('the board follows the work items (S-0161)', () => {
 		expect(counts()).toEqual({ board: 0, publish: 0, agents: 1 });
 	});
 
+	// S-0867: a rebase and resolve job's steps change no file, so its card's step is asked for on its word
+	it("asks once for the board and the queue when flai serve says a story's rebase and resolve moved", async () => {
+		const events = await open();
+		events.emit('resolve', { story: 'S-0867', step: 'rebase' });
+		events.emit('resolve', { story: 'S-0867', step: 'close-out' });
+		await settle(GATHER_MS + 50);
+		const queue = api.mock.calls.filter(([u]) => u === '/api/queue').length;
+		expect({ ...counts(), queue }).toEqual({ board: 1, publish: 0, agents: 0, queue: 1 });
+	});
+
 	// ADR-0182: a socket does not resume, so what changed while it was down is asked for again.
 	it('asks for everything again once the events reconnect after a drop', async () => {
 		const events = await open();

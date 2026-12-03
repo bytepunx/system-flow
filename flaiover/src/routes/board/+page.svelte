@@ -210,8 +210,13 @@
 		// The board and the Publish banner are read from the work items: a narrative, a thread, or a
 		// document changing asks for neither of them, and changes that arrive together ask once
 		// (S-0161). The agents are read from the items and the threads, and flai serve says when one
-		// starts or ends.
+		// starts or ends. A story's rebase and resolve job moving changes no file either, and flai serve
+		// says so: its card's step and its place in the merge queue are asked for again (S-0867).
 		const agents = debounced(() => void loadAgents());
+		const rebase = debounced(() => {
+			load();
+			void loadQueue();
+		});
 		const stops = [
 			follow(['item'], () => {
 				load();
@@ -219,11 +224,12 @@
 				void loadQueue();
 			}),
 			follow(['item', 'thread'], () => void loadAgents()),
-			listen({ agent: () => agents() })
+			listen({ agent: () => agents(), resolve: () => rebase() })
 		];
 		return () => {
 			for (const stop of stops) stop();
 			agents.stop();
+			rebase.stop();
 		};
 	});
 

@@ -1282,6 +1282,13 @@ export class Repo extends EventEmitter {
 		reg.on('agent', (from: string, story: string) => {
 			if (concerns(key, from)) this.emit('agent', story);
 		});
+		// a story's rebase and resolve job moving on changes no file, but its card's step is read from
+		// board.get: the board is asked of flai again (S-0867)
+		reg.on('resolve', (from: string, story: string, step: string) => {
+			if (!concerns(key, from)) return;
+			this.answers.delete('board');
+			this.emit('resolve', story, step);
+		});
 		reg.on('connected', (from: string) => {
 			if (concerns(key, from)) this.changed('system-flow.yaml');
 		});

@@ -193,7 +193,8 @@ describe('Repo over the channel', () => {
 							age_in_column: '1h',
 							age_in_column_seconds: 3600,
 							tasks: { ready: 1, waiting: 2, in_progress: 1, done: 3, layers: 3 },
-							undoes_main: ['quay.md']
+							undoes_main: ['quay.md'],
+							rebase: { step: 'closing out', tier: 'go-test', round: 2, rounds: 3, job: 'rr-1' }
 						},
 						{
 							id: 'S-0001',
@@ -277,6 +278,15 @@ describe('Repo over the channel', () => {
 		// the paths a story's branch undoes of main (S-0388); none adds no key
 		expect(b.columns.ready[0].undoes_main).toEqual(['quay.md']);
 		expect(b.columns.ready[1]).not.toHaveProperty('undoes_main');
+		// the step of rebase and resolve a story is on (S-0867); none adds no key
+		expect(b.columns.ready[0].rebase).toEqual({
+			step: 'closing out',
+			tier: 'go-test',
+			round: 2,
+			rounds: 3,
+			job: 'rr-1'
+		});
+		expect(b.columns.ready[1]).not.toHaveProperty('rebase');
 		// an archived done card says so, or the done lane cannot leave it out while the clone lags its
 		// remote's tags (I-0060); flai omits the flag otherwise, and so does the card
 		expect(b.columns.done[0].archived).toBe(true);

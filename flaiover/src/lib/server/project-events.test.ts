@@ -179,6 +179,41 @@ describe('live changes per project (S-0095)', () => {
 		expect(storiesB).toEqual([]);
 	});
 
+	// S-0867: a rebase and resolve job's step reaches the Repo of its project, and no other, and its
+	// board is asked of flai again, since the card's step is read from board.get.
+	it("each Repo hears its own flai say a story's rebase and resolve moved on, and reads its board again", async () => {
+		let boards = 0;
+		const a = withProject('alpha', () => repo());
+		const b = withProject('beta', () => repo());
+		await a.watch();
+		await b.watch();
+		const heardA: string[] = [];
+		const heardB: string[] = [];
+		a.on('resolve', (s: string, step: string) => heardA.push(`${s} ${step}`));
+		b.on('resolve', (s: string, step: string) => heardB.push(`${s} ${step}`));
+
+		const fa = await connect(url, { key: 'alpha', name: 'Alpha' }, (method) =>
+			method === 'board.get' ? { board: ++boards } : undefined
+		);
+		const fb = await connect(url, { key: 'beta', name: 'Beta' });
+		flais.push(fa, fb);
+		await settle();
+		expect(await a.boardView()).toEqual({ board: 1 });
+		expect(await a.boardView()).toEqual({ board: 1 });
+		fa.ws.send(
+			JSON.stringify({
+				jsonrpc: '2.0',
+				method: 'resolve',
+				params: { project: 'alpha', story: 'S-0001', step: 'close-out' }
+			})
+		);
+		await settle();
+
+		expect(heardA).toEqual(['S-0001 close-out']);
+		expect(heardB).toEqual([]);
+		expect(await a.boardView()).toEqual({ board: 2 });
+	});
+
 	it('the default Repo stops following a project once a second one connects', async () => {
 		const r = repo();
 		await r.watch();

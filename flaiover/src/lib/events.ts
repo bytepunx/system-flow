@@ -13,6 +13,9 @@ export type Listener = {
 	/** A story's agent, the planner for an epic or a story, or the orchestrator, started or
 	 * ended (flai serve's `agent`), which changes no file. */
 	agent?: (story: string) => void;
+	/** A story's rebase and resolve job started its rebase, started its close-out, or ended (flai
+	 * serve's `resolve`, S-0867): `step` is rebase, close-out, or ended. */
+	resolve?: (story: string, step: string) => void;
 };
 
 /** The first wait before opening a dropped socket again, doubled after each drop until a `ready`. */
@@ -50,7 +53,7 @@ function askAgain(s: Stream) {
 }
 
 function receive(s: Stream, data: unknown) {
-	let m: { type?: unknown; path?: unknown; kind?: unknown; story?: unknown };
+	let m: { type?: unknown; path?: unknown; kind?: unknown; story?: unknown; step?: unknown };
 	try {
 		m = JSON.parse(text(data)) ?? {};
 	} catch {
@@ -68,6 +71,8 @@ function receive(s: Stream, data: unknown) {
 		for (const x of [...s.listeners]) x.change?.(path, kind);
 	} else if (m.type === 'agent') {
 		for (const x of [...s.listeners]) x.agent?.(text(m.story));
+	} else if (m.type === 'resolve') {
+		for (const x of [...s.listeners]) x.resolve?.(text(m.story), text(m.step));
 	}
 }
 

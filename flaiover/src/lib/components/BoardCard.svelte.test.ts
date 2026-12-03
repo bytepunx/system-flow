@@ -554,6 +554,60 @@ describe('BoardCard', () => {
 		});
 	});
 
+	// S-0867: a story in rebase and resolve says the step it is on
+	describe('the rebase step', () => {
+		const line = () => document.querySelector<HTMLElement>('[data-testid="rebase"]');
+		const shown = (rebase: NonNullable<Props['card']['rebase']>) => {
+			component = render({ ...base, status: 'review', rebase });
+			const el = line()!;
+			const text = el.textContent;
+			const title = el.getAttribute('title');
+			const colour = el.className.includes('text-warn') ? 'warn' : 'info';
+			unmount(component);
+			component = undefined;
+			return { text, title, colour };
+		};
+
+		it('says each step, with the tier running or stopped at and the round from the second', () => {
+			expect(shown({ step: 'rebasing', job: 'rr-1' })).toEqual({
+				text: 'rebasing',
+				title: 'rebase and resolve job rr-1',
+				colour: 'info'
+			});
+			expect(shown({ step: 'closing out' }).text).toBe('rebasing: closing out');
+			expect(shown({ step: 'closing out', tier: 'go-test' }).text).toBe(
+				'rebasing: closing out go-test'
+			);
+			expect(shown({ step: 'closing out', tier: 'smoke', round: 2, rounds: 3 }).text).toBe(
+				'rebasing: closing out smoke (round 2 of 3)'
+			);
+			expect(shown({ step: 'resolving conflicts', job: 'rr-2' })).toEqual({
+				text: 'rebasing: resolving conflicts',
+				title: 'rebase and resolve job rr-2',
+				colour: 'warn'
+			});
+			expect(shown({ step: 'fixing', tier: 'go-test' })).toEqual({
+				text: 'rebasing: fixing go-test',
+				title: null,
+				colour: 'warn'
+			});
+			expect(shown({ step: 'fixing' }).text).toBe('rebasing: fixing');
+		});
+
+		it('sits in the details row, at the size and weight of the other marks', () => {
+			component = render({ ...base, rebase: { step: 'rebasing' } });
+			const el = line()!;
+			expect(el.parentElement).toBe(details());
+			expect(el.className).toContain('font-semibold');
+			expect(el.className).not.toMatch(sizeClass);
+		});
+
+		it('says nothing on a card without a rebase step', () => {
+			component = render({ ...base, status: 'review' });
+			expect(line()).toBeNull();
+		});
+	});
+
 	// S-0758: whether a story waits on review is its lane's kind, not its state's name
 	describe('a lane’s kind', () => {
 		const mark = () => document.querySelector<HTMLElement>('[data-testid="queue-mark"]');

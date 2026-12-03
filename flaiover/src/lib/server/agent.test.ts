@@ -457,6 +457,42 @@ describe('AgentRegistry and AgentHub', () => {
 		]);
 	});
 
+	// S-0867: a rebase and resolve job's steps change no file, and flai serve says so of itself.
+	it("passes on flai serve's word that a story's rebase and resolve job moved, by its project", async () => {
+		const { registry, hub, url } = await setup();
+		const steps: string[] = [];
+		hub.on('resolve', (story: string, step: string) => steps.push(`${story} ${step}`));
+		const projects: string[] = [];
+		registry.on('resolve', (key: string, story: string, step: string) =>
+			projects.push(`${key} ${story} ${step}`)
+		);
+		const flai = await connect(url, KEY);
+		cleanup.push(() => flai.ws.terminate());
+		const send = (m: object) => flai.ws.send(JSON.stringify({ jsonrpc: '2.0', ...m }));
+		send({ method: 'resolve', params: { project: 'harbour', story: 'S-0867', step: 'rebase' } });
+		send({ method: 'resolve', params: { project: 'harbour', story: 'S-0867', step: 'close-out' } });
+		send({
+			method: 'resolve',
+			params: {
+				project: 'harbour',
+				story: 'S-0867',
+				step: 'ended',
+				verdict: 'passed',
+				outcome: 'merged'
+			}
+		});
+		// not a story, and not a notification: none is announced
+		send({ method: 'resolve', params: { project: 'harbour', story: 7, step: 'rebase' } });
+		send({ id: 97, method: 'resolve', params: { story: 'S-1', step: 'rebase' } });
+		await new Promise((r) => setTimeout(r, 50));
+		expect(steps).toEqual(['S-0867 rebase', 'S-0867 close-out', 'S-0867 ended']);
+		expect(projects).toEqual([
+			'harbour S-0867 rebase',
+			'harbour S-0867 close-out',
+			'harbour S-0867 ended'
+		]);
+	});
+
 	it('says what a flai older than the dashboard does not offer', async () => {
 		const { hub, url } = await setup();
 		const old = await connect(url, KEY, undefined, {}, ['project.info', 'board.get']);

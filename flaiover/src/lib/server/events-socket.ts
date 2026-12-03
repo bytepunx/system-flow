@@ -22,7 +22,8 @@ export const PING_MS = 25000;
 export type EventMessage =
 	| { type: 'ready' }
 	| { type: 'change'; path: string; kind?: string }
-	| { type: 'agent'; story: string };
+	| { type: 'agent'; story: string }
+	| { type: 'resolve'; story: string; step: string };
 
 /** The request's headers as a fetch Headers, which authenticate and decide read. */
 function headersOf(req: IncomingMessage): Headers {
@@ -112,6 +113,7 @@ export class EventsSocket {
 		};
 		const change = (path: string, kind?: string) => send({ type: 'change', path, kind });
 		const agent = (story: string) => send({ type: 'agent', story });
+		const resolve = (story: string, step: string) => send({ type: 'resolve', story, step });
 		let answered = true;
 		const ping = setInterval(() => {
 			if (!answered) return void ws.terminate();
@@ -126,12 +128,14 @@ export class EventsSocket {
 			clearInterval(ping);
 			r.off('change', change);
 			r.off('agent', agent);
+			r.off('resolve', resolve);
 			this.open.delete(ws);
 		};
 		this.open.set(ws, teardown);
 		ws.on('close', teardown);
 		r.on('change', change);
 		r.on('agent', agent);
+		r.on('resolve', resolve);
 		send({ type: 'ready' });
 	}
 }

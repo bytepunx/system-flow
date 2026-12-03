@@ -432,7 +432,8 @@ function same(a: string, b: string): boolean {
  * story's ID when flai serve says that story's agent started or ended (S-0154), an epic's or a story's
  * for its planner (S-0208), ORCHESTRATOR for the project's orchestrator (S-0218), ANALYZER for its
  * analyzer (S-0228), CURATOR for its curator, or a defined role's name for its run on no item
- * (S-0420). An AgentHub never does
+ * (S-0420), and 'resolve' with a story's ID and the step, rebase, close-out, or ended, when flai serve
+ * says that story's rebase and resolve job reached it (S-0867). An AgentHub never does
  * its own handshake: a registry proves the shared credential and hands it a socket already proven,
  * so "no host flai has ever named this project" (unknown) can be told apart from "flai is not
  * connected right now" (this hub exists, `status().connected` is false).
@@ -615,6 +616,14 @@ export class AgentHub extends EventEmitter {
 			if (typeof id === 'string' && id) this.emit('agent', id);
 			return;
 		}
+		// a story's rebase and resolve job started its rebase, started its close-out, or ended, which
+		// need change no file (S-0867)
+		if (m.method === 'resolve' && m.id === undefined) {
+			const p = m.params as { story?: unknown; step?: unknown } | undefined;
+			if (typeof p?.story === 'string' && p.story)
+				this.emit('resolve', p.story, typeof p.step === 'string' ? p.step : '');
+			return;
+		}
 		// flai serve no longer serves the project, and is about to close (S-0121)
 		if (m.method === 'removed' && m.id === undefined) {
 			this.removed = true;
@@ -703,7 +712,7 @@ class UnknownProjectHub extends AgentHub {
  * or asked for a project it has never heard from, answers as AgentHub always has: 503 unconfigured,
  * or (new) 404 unknown.
  *
- * Every hub's 'connected', 'gone', 'change', and 'agent' are re-emitted here with the project's key first
+ * Every hub's 'connected', 'gone', 'change', 'agent', and 'resolve' are re-emitted here with the project's key first
  * (S-0095), so a listener can follow a project that has not connected yet, or follow "the one
  * project" before there is one, instead of binding to whichever hub it happened to resolve first.
  */
@@ -750,6 +759,7 @@ export class AgentRegistry extends EventEmitter {
 			h.on('gone', () => this.emit('gone', key));
 			h.on('change', (path: string) => this.emit('change', key, path));
 			h.on('agent', (story: string) => this.emit('agent', key, story));
+			h.on('resolve', (story: string, step: string) => this.emit('resolve', key, story, step));
 		}
 		return h;
 	}

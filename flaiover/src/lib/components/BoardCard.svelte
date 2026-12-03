@@ -1,3 +1,31 @@
+<script lang="ts" module>
+	/** The step of rebase and resolve a story is on, as flai's board.get gives its card (S-0867). */
+	export type CardRebase = {
+		/** rebasing, closing out, resolving conflicts, or fixing. */
+		step: string;
+		/** While closing out, the tier running; while fixing, the tier or step the job stopped at. */
+		tier?: string;
+		/** The round of its close-out the job is on, and the most it may run; from the second only. */
+		round?: number;
+		rounds?: number;
+		/** The job the step is of. */
+		job?: string;
+	};
+
+	/** The card's line for a rebase step: rebasing, or rebasing: the step, its tier, and its round. */
+	export function rebaseLine(r: CardRebase): string {
+		if (r.step === 'rebasing') return 'rebasing';
+		const tier = r.tier ? ` ${r.tier}` : '';
+		const round = r.round ? ` (round ${r.round}${r.rounds ? ` of ${r.rounds}` : ''})` : '';
+		return `rebasing: ${r.step}${tier}${round}`;
+	}
+
+	/** Whether the step is the story's agent's, which rebase and resolve sent it back for. */
+	export function rebaseSentBack(r: CardRebase): boolean {
+		return r.step === 'resolving conflicts' || r.step === 'fixing';
+	}
+</script>
+
 <script lang="ts">
 	// One card on the kanban board: a single link to the item, draggable when
 	// the board is writable. The bottom row carries nature, type, and the
@@ -13,7 +41,8 @@
 	// paths says so after DRAFT (S-0388), and a click on it opens the story's review page, where they
 	// are listed; it is not a link, since the card is one, so it navigates itself. A story in review
 	// says its place in the merge queue, or that it is not eligible, with every reason on hover and
-	// for a screen reader (S-0398).
+	// for a screen reader (S-0398). A story in rebase and resolve says the step it is on, with its
+	// tier and round while it closes out, and its job's ID on hover (S-0867).
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { age } from '$lib/age';
@@ -48,6 +77,7 @@
 		tasks?: TaskSummary;
 		shared?: Share[];
 		undoes_main?: string[];
+		rebase?: CardRebase;
 	};
 
 	let {
@@ -161,6 +191,12 @@
 			>{/if}
 		{#if activity?.elsewhere}<span class="font-semibold text-warn" data-testid="elsewhere"
 				>{elsewhereLine(activity.elsewhere)}</span
+			>{/if}
+		{#if card.rebase}<span
+				class="font-semibold {rebaseSentBack(card.rebase) ? 'text-warn' : 'text-info'}"
+				data-testid="rebase"
+				title={card.rebase.job ? `rebase and resolve job ${card.rebase.job}` : undefined}
+				>{rebaseLine(card.rebase)}</span
 			>{/if}
 		{#if queueMark && 'place' in queueMark}<span
 				class="font-semibold text-good"
