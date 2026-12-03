@@ -150,9 +150,8 @@ func testStoryBranchLifecycle(t *testing.T) {
 	if code == 0 || !strings.Contains(errOut, "conflicts in docs/guide.md") || !strings.Contains(errOut, "run flai stream sync S-0001 again") || strings.Contains(errOut, "rebase --continue") {
 		t.Fatalf("conflict: %d %s", code, errOut)
 	}
-	// resolved and staged, the stop is continued by the sync run again, whose
-	// undone check (ADR-0155) now runs too, so the resolution keeps main's
-	// line (ADR-0294)
+	// resolved and staged, the stop is continued by the sync run again
+	// (ADR-0294)
 	_ = os.WriteFile(filepath.Join(wt, "docs", "guide.md"), []byte("main's line\nbranch's line\n"), 0o644)
 	gitIn(t, wt, "add", "docs/guide.md")
 	if out, errOut, code := runIn(t, wt, "stream", "sync", "S-0001"); code != 0 || !strings.Contains(out, "the sync continued the rebase") {

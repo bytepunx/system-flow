@@ -161,11 +161,10 @@ func nonNil(l []string) []string {
 // syncStoryBranch rebases the story branch onto the main branch inside its
 // worktree with storygit.Rebase, the rebase of flai stream sync without its
 // checks (ADR-0069, ADR-0098), its lint fix included (S-0367). It answers
-// the paths the rebased branch undoes of the main branch's changes, which the
-// rebase also records (ADR-0155), and what the lint fix after the rebase
-// left, nil when it did not run (S-0609). A refusal or a rebase left for the
-// agent is a *syncStopped, with the conflicting paths when there are any.
-func (a *app) syncStoryBranch(repo *workitem.Repo, id string) (base string, undone []storygit.Undone, fixed *verify.FixOutcome, err error) {
+// the main branch's name and what the lint fix after the rebase left, nil
+// when it did not run (S-0609). A refusal or a rebase left for the agent is
+// a *syncStopped, with the conflicting paths when there are any.
+func (a *app) syncStoryBranch(repo *workitem.Repo, id string) (base string, fixed *verify.FixOutcome, err error) {
 	fix := func(dir string, paths []string) ([]string, error) {
 		out, err := verify.CheckoutFixRemaining(context.Background(), dir, paths, a.logger())
 		if err != nil {
@@ -177,12 +176,12 @@ func (a *app) syncStoryBranch(repo *workitem.Repo, id string) (base string, undo
 	// the rebase reads only the story's ID
 	res, err := storygit.Rebase(storygit.SyncOptions{Runner: a.runner, Repo: repo, Story: &workitem.Item{ID: id}, Now: a.now(), Files: issues.SyncFiles(repo, id, a.runner, a.now), Fix: fix, Log: a.logger()})
 	if err != nil {
-		return res.Base, nil, nil, err
+		return res.Base, nil, err
 	}
 	if !res.Synced {
-		return res.Base, nil, nil, syncStoppedFrom(res)
+		return res.Base, nil, syncStoppedFrom(res)
 	}
-	return res.Base, res.UndoesMain, fixed, nil
+	return res.Base, fixed, nil
 }
 
 // checkoutFix runs the fix commands of the tiers a story's worktree declares
@@ -209,7 +208,7 @@ func (a *app) mergeStoryBranch(repo *workitem.Repo, id string) (bool, error) {
 		if st, _ := a.runner.Run(path, "git", "status", "--porcelain"); strings.TrimSpace(st) != "" {
 			return false, fmt.Errorf("the worktree %s has uncommitted changes; commit them on %s (or discard them) before accepting", relPath(repo.MainRoot, path), branch)
 		}
-		if base, _, fixed, err = a.syncStoryBranch(repo, id); err != nil {
+		if base, fixed, err = a.syncStoryBranch(repo, id); err != nil {
 			return false, err
 		}
 	}

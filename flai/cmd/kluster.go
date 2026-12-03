@@ -19,6 +19,7 @@ import (
 
 	"github.com/bytepunx/system-flow/flai/internal/kluster"
 	"github.com/bytepunx/system-flow/flai/internal/storygit"
+	"github.com/bytepunx/system-flow/flai/internal/workflow"
 	"github.com/bytepunx/system-flow/flai/internal/workitem"
 )
 
@@ -243,6 +244,13 @@ func klusterStoryOf(repo *workitem.Repo, id string) (klusterStory, error) {
 		s.worktree = wt
 	}
 	return s, nil
+}
+
+// worked reports whether status is a state of w a story is worked or awaits
+// acceptance in: of the active or the waiting kind (ADR-0301).
+func worked(w workflow.Workflow, status string) bool {
+	k := w.Kind(status)
+	return k == workflow.KindActive || k == workflow.KindWaiting
 }
 
 // dirExists says whether path is a folder.

@@ -35,7 +35,7 @@ func newStreamCmd(a *app) *cobra.Command {
 		Long: `A stream is the narrative for one story. Set FLAI_AGENT and FLAI_SESSION
 so entries record who wrote them.`,
 	}
-	c.AddCommand(newStreamDiffCmd(a), newStreamOpenCmd(a), newStreamLogCmd(a), newStreamStateCmd(a), newStreamSyncCmd(a), newStreamAnswerCmd(a), newStreamRestoreCmd(a))
+	c.AddCommand(newStreamDiffCmd(a), newStreamOpenCmd(a), newStreamLogCmd(a), newStreamStateCmd(a), newStreamSyncCmd(a), newStreamAnswerCmd(a))
 	return c
 }
 
@@ -265,20 +265,10 @@ conflict thread it resolved. It also lists the paths the branch changed since
 the main branch that the story's touches, and its open tasks', do not cover,
 so that they are widened with flai touches.
 
-After a clean rebase it warns on each path where the rebased branch removes
-lines the main branch added since the branch left it, as when a revert of the
-story's own change is replayed cleanly over main's identical change (I-0124,
-ADR-0155), inside the story's claim or outside it. The warning names flai
-stream restore <id> --path <path>, which commits main's version of the path on
-the branch, and flai accept <id> --keep-removal <path> --reason "<why>", for
-the operator to keep the removal. Each such path is recorded in the main
-checkout's .flai-cache/undone/<id>.json and blocks the story's acceptance
-until it is restored or kept. A later sync, whose rebase starts past main's
-change and cannot find the path itself, warns on it from the record for as
-long as the branch still removes those lines. The sync still exits 0. With
---json, undoes_main lists each path with its path, lines (main's lines the
-branch removes), and old_base (the branch's merge base with main before the
-rebase that found it).
+A clean rebase stands as git made it: where the rebased branch removes lines
+the main branch added since the branch left it, as when a revert of the
+story's own change is replayed cleanly over main's identical change, the
+branch's content is the story's, and the sync says nothing of it (ADR-0339).
 
 In a story's agent container, where the main checkout's .git is read-only, it
 refuses before any git call: the MCP tool task_done syncs on the host, and
@@ -321,7 +311,7 @@ so does the MCP tool verify's close-out.`,
 			if a.jsonOut {
 				return a.printJSON(map[string]any{"story": it.ID, "branch": res.Branch, "base": res.Base, "conflicts": nil, "ok": true, "resumed": res.Resumed,
 					"merged": res.Merged, "regenerated_at_head": res.RegeneratedAtHead, "changelogs": res.Changelogs, "folded": res.Folded, "fixed": res.Fixed,
-					"branches": res.Branches, "trial_merge_skipped": res.TrialMergeSkipped, "trial_merge_failed": res.TrialMergeFailed, "undoes_main": res.UndoesMain, "outside_touches": res.Outside})
+					"branches": res.Branches, "trial_merge_skipped": res.TrialMergeSkipped, "trial_merge_failed": res.TrialMergeFailed, "outside_touches": res.Outside})
 			}
 			fmt.Fprintln(a.out, rebasedLine(res))
 			printSyncChecksOn(a.out, repo.Flow(), it, res)

@@ -88,3 +88,9 @@ func nameOnly(r execx.Runner, dir string, args ...string) ([]string, error) {
 	}
 	return paths, nil
 }
+
+// nameOnlyArgs are git's arguments to list the paths that differ between
+// from and to, unquoted and with no renames, so that each is the path itself.
+func nameOnlyArgs(from, to string) []string {
+	return []string{"-c", "core.quotePath=false", "diff", "--name-only", "--no-renames", from, to}
+}

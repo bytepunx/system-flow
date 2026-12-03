@@ -18,7 +18,7 @@ func TestMergeMarkdownSettles(t *testing.T) {
 	// I-0425, ADR-0333: the orchestrator role file's start prompt as S-0852's
 	// acceptance met it, trimmed. main adds its resolve sentence to the
 	// accept_reviews line and drops the publish formula's sentences from the
-	// publish line; the branch adds its keep_removals sentences to the
+	// publish line; the branch adds two sentences of its own to the
 	// accept_reviews line at another place.
 	role := func(updated, accept, publish string) string {
 		return md("---", "title: Orchestrator", "updated: "+updated, "status: active", "start: |",
@@ -29,14 +29,14 @@ func TestMergeMarkdownSettles(t *testing.T) {
 		"Then hand its worktree to the verifier. Call accept with dry_run, and read the blockers in the preview it answers. " +
 		"Files the main checkout has not committed stop nothing."
 	resolve := "When the close-out did not pass, call the flai MCP tool resolve with the story (ADR-0331)."
-	keep := "When it lists a path under undoes_main, the branch removes lines main added there. " +
-		"Keep it by passing accept keep_removals (ADR-0322)."
+	own := "When it lists a blocker, read the story's narrative for why. " +
+		"Answer it on the story's thread before you accept."
 	publish := "While publish is on, call release_evaluate. Where the project has a publish formula, run flai formula run publish --ready. " +
 		"Where it has none, call release_publish."
 	published := "While publish is on, call release_evaluate. Call release_publish: it publishes only what is pending (ADR-0316)."
 	acceptOurs := strings.Replace(accept, "a blocker. ", "a blocker. "+resolve+" ", 1)
-	acceptTheirs := strings.Replace(accept, "it answers. ", "it answers. "+keep+" ", 1)
-	acceptBoth := strings.Replace(acceptOurs, "it answers. ", "it answers. "+keep+" ", 1)
+	acceptTheirs := strings.Replace(accept, "it answers. ", "it answers. "+own+" ", 1)
+	acceptBoth := strings.Replace(acceptOurs, "it answers. ", "it answers. "+own+" ", 1)
 	for _, tc := range []struct {
 		name, base, ours, theirs, want string
 	}{

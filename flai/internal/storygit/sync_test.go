@@ -1740,17 +1740,14 @@ func TestSyncResolvesAnOldConflictThreadAndOpensNone(t *testing.T) {
 	}
 }
 
-// I-0124, ADR-0155: a branch that changed a path and reverted it, synced
+// I-0124, ADR-0339: a branch that changed a path and reverted it, synced
 // after main made the same change, loses its first commit, now empty, and
-// replays the revert cleanly over main's: the sync reports the path main's
-// lines are removed from and records it. A later sync, whose rebase starts
-// past main's change, finds nothing itself, and the record still holds the
-// path until the branch no longer removes main's lines.
-func TestSyncFindsAndRecordsARevertReplayedOverMainsChange(t *testing.T) {
+// replays the revert cleanly over main's, removing the line main added. The
+// sync accepts the branch's content as it is: it is clean, says nothing of
+// main's line, and records nothing.
+func TestSyncAcceptsARevertReplayedOverMainsChange(t *testing.T) {
 	repo := syncProject(t)
-	r := execx.System{}
 	story, wt := openStory(t, repo, "S-0001", "docs")
-	oldBase, _ := r.Run(wt, "git", "rev-parse", "HEAD")
 	write(t, wt, "docs/guide.md", "line one\nline two\n")
 	git(t, wt, "commit", "-q", "-am", "feat: [S-0001] line two")
 	write(t, wt, "docs/guide.md", "line one\n")
@@ -1768,340 +1765,11 @@ func TestSyncFindsAndRecordsARevertReplayedOverMainsChange(t *testing.T) {
 	if got, _ := os.ReadFile(filepath.Join(wt, "docs", "guide.md")); string(got) != "line one\n" {
 		t.Fatalf("the revert was not replayed over main's change: %q", got)
 	}
-	want := []Undone{{Path: "docs/guide.md", Lines: []string{"line two"}, OldBase: oldBase}}
-	if !reflect.DeepEqual(res.UndoesMain, want) {
-		t.Fatalf("undoes main: %+v, want %+v", res.UndoesMain, want)
+	if data, _ := json.Marshal(res); strings.Contains(string(data), "undoes_main") {
+		t.Errorf("the sync tells of main's line: %s", data)
 	}
-	data, _ := json.Marshal(res)
-	if !strings.Contains(string(data), `"undoes_main":[{"path":"docs/guide.md","lines":["line two"],"old_base":"`+oldBase+`"}]`) {
-		t.Errorf("json: %s", data)
-	}
-	recorded := UndoneRecord{Story: "S-0001", Paths: []UndoneEntry{{Undone: want[0], FoundAt: syncClock}}}
-	if got := readRecord(t, repo, "S-0001"); !reflect.DeepEqual(got, recorded) {
-		t.Errorf("record: %+v, want %+v", got, recorded)
-	}
-
-	commitFiles(t, repo.MainRoot, "docs: main moves on", "design/note.md")
-	// this rebase starts past main's change and finds nothing itself; the
-	// sync gives the path through the record
-	res, err = Sync(syncOptions(repo, story))
-	if err != nil || !res.Synced || !reflect.DeepEqual(res.UndoesMain, want) {
-		t.Fatalf("second sync: %+v %v, want undoes_main %+v", res, err, want)
-	}
-	if got, err := RecordedUndone(r, repo, "S-0001"); err != nil || !reflect.DeepEqual(got, want) {
-		t.Errorf("recorded after the second sync: %+v %v, want %+v", got, err, want)
-	}
-
-	write(t, wt, "docs/guide.md", "line one\nline two\n")
-	git(t, wt, "commit", "-q", "-am", "fix: [S-0001] restore main's line two")
-	if got, err := RecordedUndone(r, repo, "S-0001"); err != nil || len(got) != 0 {
-		t.Errorf("recorded after the restore: %+v %v", got, err)
-	}
-}
-
-// A branch that removes nothing main added since it left main undoes
-// nothing, and has no record.
-func TestSyncFindsNothingUndoneOnABranchThatKeepsMainsChanges(t *testing.T) {
-	repo := syncProject(t)
-	story, wt := openStory(t, repo, "S-0001", "docs")
-	write(t, wt, "docs/guide.md", "line one\nthe branch's line\n")
-	git(t, wt, "commit", "-q", "-am", "feat: [S-0001] the branch's line")
-	write(t, repo.MainRoot, "docs/main.md", "main's\n")
-	write(t, repo.MainRoot, "docs/guide.md", "main's line\nline one\n")
-	git(t, repo.MainRoot, "add", "-A")
-	git(t, repo.MainRoot, "commit", "-q", "-m", "docs: main's lines")
-
-	res, err := Sync(syncOptions(repo, story))
-	if err != nil || !res.Synced {
-		t.Fatalf("sync: %+v %v", res, err)
-	}
-	if res.UndoesMain == nil || len(res.UndoesMain) != 0 {
-		t.Errorf("undoes main: %+v", res.UndoesMain)
-	}
-	if data, _ := json.Marshal(res); !strings.Contains(string(data), `"undoes_main":[]`) {
-		t.Errorf("json: %s", data)
-	}
-	if _, err := os.Stat(UndoneRecordPath(repo.CacheDir(), "S-0001")); !errors.Is(err, os.ErrNotExist) {
-		t.Errorf("a record was written: %v", err)
-	}
-}
-
-// I-0385, ADR-0309: a branch that replaces a loop in board/board.go, so
-// removing its closing "\t}", rebased onto a main that added a function to
-// the end of the same file, with an if block closing in "\t}", undoes
-// nothing: the branch removes no line at the number main added it at, and
-// the text compare before ADR-0309 found main's "\t}" undone. The sync reports
-// none and records none, and a record the text compare wrote for the path,
-// as S-0739's holds, drops out of RecordedUndone and the record.
-func TestSyncFindsNothingUndoneWhenTheBranchRemovesALineOfTheTextMainAddedElsewhere(t *testing.T) {
-	const (
-		path  = "board/board.go"
-		count = "func count(xs []int) int {\n\tn := 0\n\tfor _, x := range xs {\n\t\tn += x\n\t}\n\treturn n\n}\n"
-		name  = "\n// name is the board's name.\nfunc name() string {\n\treturn \"board\"\n}\n"
-		ready = "\n// ready reports whether xs holds any.\nfunc ready(xs []int) bool {\n\tif len(xs) == 0 {\n\t\treturn false\n\t}\n\treturn true\n}\n"
-	)
-	repo := syncProject(t)
-	r := execx.System{}
-	if err := os.MkdirAll(filepath.Join(repo.MainRoot, "board"), 0o755); err != nil {
-		t.Fatal(err)
-	}
-	write(t, repo.MainRoot, path, "package board\n\n"+count+name)
-	git(t, repo.MainRoot, "add", "-A")
-	git(t, repo.MainRoot, "commit", "-q", "-m", "feat: the board")
-	story, wt := openStory(t, repo, "S-0001", "board")
-	oldBase, _ := r.Run(wt, "git", "rev-parse", "HEAD")
-	write(t, wt, path, "package board\n\nfunc count(xs []int) int {\n\treturn len(xs)\n}\n"+name)
-	git(t, wt, "commit", "-q", "-am", "refactor: [S-0001] count without the loop")
-	write(t, repo.MainRoot, path, "package board\n\n"+count+name+ready)
-	git(t, repo.MainRoot, "commit", "-q", "-am", "feat: [S-0002] ready")
-
-	res, err := Sync(syncOptions(repo, story))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if !res.Synced || res.Stopped != "" {
-		t.Fatalf("the rebase is not clean: %+v", res)
-	}
-	if got, _ := os.ReadFile(filepath.Join(wt, "board", "board.go")); !strings.Contains(string(got), "\treturn len(xs)\n") || !strings.HasSuffix(string(got), ready) {
-		t.Fatalf("the branch does not hold both changes: %q", got)
-	}
-	if res.UndoesMain == nil || len(res.UndoesMain) != 0 {
-		t.Errorf("undoes main: %+v", res.UndoesMain)
-	}
-	if _, err := os.Stat(UndoneRecordPath(repo.CacheDir(), "S-0001")); !errors.Is(err, os.ErrNotExist) {
-		t.Errorf("a record was written: %v", err)
-	}
-
-	// the record the text compare before ADR-0309 wrote for the path
-	if err := recordUndone(repo.CacheDir(), "S-0001", []Undone{{Path: path, Lines: []string{"\t}"}, OldBase: oldBase}}, syncClock); err != nil {
-		t.Fatal(err)
-	}
-	if got, err := RecordedUndone(r, repo, "S-0001"); err != nil || len(got) != 0 {
-		t.Errorf("recorded: %+v %v, want none", got, err)
-	}
-	if _, err := os.Stat(UndoneRecordPath(repo.CacheDir(), "S-0001")); !errors.Is(err, os.ErrNotExist) {
-		t.Errorf("the record still holds the path: %v", err)
-	}
-}
-
-// The table I-0360's stop was on, as one long row on one line: in
-// notes/table.md, a markdown file outside the design and docs folders, so
-// that no section merge settles the stop (ADR-0175, ADR-0276).
-const (
-	i0360Path   = "notes/table.md"
-	i0360Head   = "| Issue | What | State |\n|-------|------|-------|\n"
-	i0360Base   = "| I-0360 | The sync counts a line main added as undone. | open |"
-	i0360Branch = "| I-0360 | The sync counts a line main added as undone. The branch adds its sentence. | open |"
-	i0360Main   = "| I-0360 | The sync counts a line main added as undone. | closed |"
-)
-
-// i0360 is I-0360's case, stopped: notes/table.md's one row, which the
-// branch extends with a sentence and main changes another word of, after the
-// branch left main. The sync stops on it, and returns the story, its
-// worktree, and the branch's base before the sync.
-func i0360(t *testing.T) (*workitem.Repo, *workitem.Item, string, string) {
-	t.Helper()
-	repo := syncProject(t)
-	r := repo.MainRoot
-	if err := os.MkdirAll(filepath.Join(r, "notes"), 0o755); err != nil {
-		t.Fatal(err)
-	}
-	write(t, r, i0360Path, i0360Head+i0360Base+"\n")
-	git(t, r, "add", "-A")
-	git(t, r, "commit", "-q", "-m", "docs: the table")
-	story, wt := openStory(t, repo, "S-0001", "notes")
-	oldBase, _ := (execx.System{}).Run(wt, "git", "rev-parse", "HEAD")
-	write(t, wt, i0360Path, i0360Head+i0360Branch+"\n")
-	git(t, wt, "commit", "-q", "-am", "docs: [S-0001] the branch's sentence")
-	write(t, r, i0360Path, i0360Head+i0360Main+"\n")
-	git(t, r, "commit", "-q", "-am", "docs: [S-0002] main closes the row")
-
-	res, err := Sync(syncOptions(repo, story))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if res.Stopped != StopConflicts || strings.Join(res.Conflicts, ",") != i0360Path {
-		t.Fatalf("the first sync: %+v", res)
-	}
-	return repo, story, wt, oldBase
-}
-
-// I-0360, ADR-0294: a stop on one long markdown table row, resolved as
-// S-0761 resolved it, main's row with the branch's sentence added, keeps
-// every word of main's row, so the sync that resumes the rebase
-// reports nothing undone and records nothing. Resolved with the branch's row
-// alone, which drops main's word, the path is still undone and recorded.
-func TestSyncFindsNothingUndoneWhenAResolvedStopKeepsMainsMarkdownRowsWords(t *testing.T) {
-	for _, c := range []struct {
-		name, resolved string
-		undone         bool
-	}{
-		{"main's row with the branch's sentence", "| I-0360 | The sync counts a line main added as undone. The branch adds its sentence. | closed |", false},
-		{"the branch's row alone", i0360Branch, true},
-	} {
-		t.Run(c.name, func(t *testing.T) {
-			repo, story, wt, oldBase := i0360(t)
-			write(t, wt, i0360Path, i0360Head+c.resolved+"\n")
-			git(t, wt, "add", i0360Path)
-
-			res, err := Sync(syncOptions(repo, story))
-			if err != nil || !res.Synced || !res.Resumed || res.Stopped != "" {
-				t.Fatalf("the resumed sync: %+v %v", res, err)
-			}
-			if RebaseInProgress(execx.System{}, wt) {
-				t.Fatal("a rebase still waits")
-			}
-			want := []Undone{}
-			if c.undone {
-				want = []Undone{{Path: i0360Path, Lines: []string{i0360Main}, OldBase: oldBase}}
-			}
-			if !reflect.DeepEqual(res.UndoesMain, want) {
-				t.Errorf("undoes main: %+v, want %+v", res.UndoesMain, want)
-			}
-			if _, err := os.Stat(UndoneRecordPath(repo.CacheDir(), "S-0001")); errors.Is(err, os.ErrNotExist) == c.undone {
-				t.Errorf("record written is %v, want %v: %v", !c.undone, c.undone, err)
-			}
-			if got, err := RecordedUndone(execx.System{}, repo, "S-0001"); err != nil || !reflect.DeepEqual(got, want) {
-				t.Errorf("recorded: %+v %v, want %+v", got, err, want)
-			}
-		})
-	}
-}
-
-// i0437Manifest is the project's system-flow.yaml with one test tier, its
-// paths the flow list paths on one line, as authstar's scripts tier is.
-func i0437Manifest(paths string) string {
-	return md("version: 1", "name: t", "key: t", "layout:", "  design: design", "  docs: docs", "  wip: wip",
-		"tests:", "  - name: scripts", "    command: [sh, scripts/test.sh]", "    paths: ["+paths+"]")
-}
-
-// I-0437, ADR-0294: main and the branch each append two scripts to the
-// scripts tier's paths, one flow list on one line of system-flow.yaml, so
-// the sync stops on it. Resolved as S-0065 resolved it, main's paths then
-// the branch's, the branch's line keeps every element of main's, so the sync
-// that resumes the rebase reports nothing undone and records nothing.
-// Resolved with the branch's paths alone, which drops main's, the path is
-// still undone and recorded.
-func TestSyncFindsNothingUndoneWhenAResolvedStopKeepsMainsFlowListElements(t *testing.T) {
-	const manifestPath = "system-flow.yaml"
-	for _, c := range []struct {
-		name, resolved string
-		undone         bool
-	}{
-		{"main's paths then the branch's", "a.sh, b.sh, c.sh, d.sh, e.sh", false},
-		{"the branch's paths alone", "a.sh, d.sh, e.sh", true},
-	} {
-		t.Run(c.name, func(t *testing.T) {
-			repo := syncProject(t)
-			r := repo.MainRoot
-			write(t, r, manifestPath, i0437Manifest("a.sh"))
-			git(t, r, "commit", "-q", "-am", "chore: the scripts tier")
-			story, wt := openStory(t, repo, "S-0001", manifestPath)
-			oldBase, _ := (execx.System{}).Run(wt, "git", "rev-parse", "HEAD")
-			write(t, wt, manifestPath, i0437Manifest("a.sh, d.sh, e.sh"))
-			git(t, wt, "commit", "-q", "-am", "test: [S-0001] the release scripts' test")
-			write(t, r, manifestPath, i0437Manifest("a.sh, b.sh, c.sh"))
-			git(t, r, "commit", "-q", "-am", "test: [S-0002] the build scripts' test")
-			res, err := Sync(syncOptions(repo, story))
-			if err != nil || res.Stopped != StopConflicts || strings.Join(res.Conflicts, ",") != manifestPath {
-				t.Fatalf("the first sync: %+v %v", res, err)
-			}
-
-			write(t, wt, manifestPath, i0437Manifest(c.resolved))
-			git(t, wt, "add", manifestPath)
-			res, err = Sync(syncOptions(repo, story))
-			if err != nil || !res.Synced || !res.Resumed || res.Stopped != "" {
-				t.Fatalf("the resumed sync: %+v %v", res, err)
-			}
-			if RebaseInProgress(execx.System{}, wt) {
-				t.Fatal("a rebase still waits")
-			}
-			want := []Undone{}
-			if c.undone {
-				want = []Undone{{Path: manifestPath, Lines: []string{"    paths: [a.sh, b.sh, c.sh]"}, OldBase: oldBase}}
-			}
-			if !reflect.DeepEqual(res.UndoesMain, want) {
-				t.Errorf("undoes main: %+v, want %+v", res.UndoesMain, want)
-			}
-			if _, err := os.Stat(UndoneRecordPath(repo.CacheDir(), "S-0001")); errors.Is(err, os.ErrNotExist) == c.undone {
-				t.Errorf("record written is %v, want %v: %v", !c.undone, c.undone, err)
-			}
-			if got, err := RecordedUndone(execx.System{}, repo, "S-0001"); err != nil || !reflect.DeepEqual(got, want) {
-				t.Errorf("recorded: %+v %v, want %+v", got, err, want)
-			}
-		})
-	}
-}
-
-// i0428Issue is the issue file at i0428Path with count, the dates
-// last_reported and updated are on, and the instances, each a heading and a
-// line.
-func i0428Issue(count, at string, instances ...string) string {
-	lines := []string{"---", "id: I-0001", "title: A friction", "status: open"}
-	if count != "" {
-		lines = append(lines, "count: "+count)
-	}
-	lines = append(lines, "last_reported: "+at+"T08:00:00Z", "updated: "+at+"T08:00:05Z", "---", "", "# I-0001 A friction", "", "## Instances")
-	for _, i := range instances {
-		lines = append(lines, "", "### "+i+"T08:00:00Z", "In "+i+".")
-	}
-	return md(lines...)
-}
-
-// I-0428, ADR-0294: main and the branch each bump one issue file, which no
-// merge of the sync's settles, so it stops on it. The agent resolves it as
-// the issue merge would: the count main's plus the branch's bump, the later
-// dates, and both instances; the sync that resumes the rebase reports
-// nothing undone and records nothing, since the branch's tally lines replace
-// main's. Resolved with no count line, main's count line is undone.
-func TestSyncFindsNothingUndoneWhenAResolvedStopRecountsAnIssueFile(t *testing.T) {
-	for _, c := range []struct {
-		name, count string
-		want        []string
-	}{
-		{"recounted", "3", nil},
-		{"count line dropped", "", []string{"count: 2"}},
-	} {
-		t.Run(c.name, func(t *testing.T) {
-			repo := syncProject(t)
-			r := repo.MainRoot
-			if err := os.MkdirAll(filepath.Join(r, "design", "issues"), 0o755); err != nil {
-				t.Fatal(err)
-			}
-			write(t, r, i0428Path, i0428Issue("1", "2026-11-15", "2026-11-15"))
-			git(t, r, "add", "-A")
-			git(t, r, "commit", "-q", "-m", "docs: the issue")
-			story, wt := openStory(t, repo, "S-0001", "design")
-			oldBase, _ := (execx.System{}).Run(wt, "git", "rev-parse", "HEAD")
-			write(t, wt, i0428Path, i0428Issue("2", "2026-11-21", "2026-11-15", "2026-11-21"))
-			git(t, wt, "commit", "-q", "-am", "docs: [S-0001] bump I-0001")
-			write(t, r, i0428Path, i0428Issue("2", "2026-11-20", "2026-11-15", "2026-11-20"))
-			git(t, r, "commit", "-q", "-am", "docs: [S-0002] bump I-0001")
-			res, err := Sync(syncOptions(repo, story))
-			if err != nil || res.Stopped != StopConflicts || strings.Join(res.Conflicts, ",") != i0428Path {
-				t.Fatalf("the first sync: %+v %v", res, err)
-			}
-
-			write(t, wt, i0428Path, i0428Issue(c.count, "2026-11-21", "2026-11-15", "2026-11-20", "2026-11-21"))
-			git(t, wt, "add", i0428Path)
-			res, err = Sync(syncOptions(repo, story))
-			if err != nil || !res.Synced || !res.Resumed || res.Stopped != "" {
-				t.Fatalf("the resumed sync: %+v %v", res, err)
-			}
-			want := []Undone{}
-			if c.want != nil {
-				want = []Undone{{Path: i0428Path, Lines: c.want, OldBase: oldBase}}
-			}
-			if !reflect.DeepEqual(res.UndoesMain, want) {
-				t.Errorf("undoes main: %+v, want %+v", res.UndoesMain, want)
-			}
-			if _, err := os.Stat(UndoneRecordPath(repo.CacheDir(), "S-0001")); errors.Is(err, os.ErrNotExist) == (c.want != nil) {
-				t.Errorf("record written is %v, want %v: %v", c.want == nil, c.want != nil, err)
-			}
-			if got, err := RecordedUndone(execx.System{}, repo, "S-0001"); err != nil || !reflect.DeepEqual(got, want) {
-				t.Errorf("recorded: %+v %v, want %+v", got, err, want)
-			}
-		})
+	if _, err := os.Stat(filepath.Join(repo.CacheDir(), "undone")); !errors.Is(err, os.ErrNotExist) {
+		t.Errorf("the sync recorded what the branch removes: %v", err)
 	}
 }
 
@@ -2132,35 +1800,6 @@ func gainedAfterTheRebase(t *testing.T, g *gainingRunner, wt, path string) {
 	}
 	if _, err := os.Stat(filepath.Join(wt, filepath.FromSlash(path))); !errors.Is(err, os.ErrNotExist) {
 		t.Fatalf("the branch holds %s, which main gained after the rebase: %v", path, err)
-	}
-}
-
-// I-0338, I-0335: two commits main gains while the sync runs, after its
-// rebase, one to a path main changed since the branch left it and one to a
-// new path, neither of which the branch changes, are no lines the branch
-// undoes: the sync reports none and records none.
-func TestSyncFindsNothingUndoneWhenMainGainsCommitsWhileItRuns(t *testing.T) {
-	repo := syncProject(t)
-	story, wt := openStory(t, repo, "S-0001", "docs")
-	commitFiles(t, wt, "feat: [S-0001] the branch's own", "docs/branch.md")
-	commitFiles(t, repo.MainRoot, "docs: main moves on", "design/note.md")
-	o := syncOptions(repo, story)
-	g := &gainingRunner{gain: func() {
-		commitFiles(t, repo.MainRoot, "docs: [S-0002] accepted during the sync", "design/adr.md")
-		commitFiles(t, repo.MainRoot, "docs: [S-0003] main's note again during the sync", "design/note.md")
-	}}
-	o.Runner = g
-
-	res, err := Sync(o)
-	if err != nil || !res.Synced || res.Stopped != "" {
-		t.Fatalf("sync: %+v %v", res, err)
-	}
-	gainedAfterTheRebase(t, g, wt, "design/adr.md")
-	if res.UndoesMain == nil || len(res.UndoesMain) != 0 {
-		t.Errorf("undoes main: %+v", res.UndoesMain)
-	}
-	if _, err := os.Stat(UndoneRecordPath(repo.CacheDir(), "S-0001")); !errors.Is(err, os.ErrNotExist) {
-		t.Errorf("a record was written: %v", err)
 	}
 }
 
@@ -2206,9 +1845,8 @@ func releaseOnMain(t *testing.T, repo *workitem.Repo, version, lines string) {
 }
 
 // settledAs fails t unless the rebased worktree wt holds want as its
-// changelog, with one "## Unreleased", the sync named the changelog and
-// undoes nothing of main, and the settle commit is on top with nothing left
-// uncommitted.
+// changelog, with one "## Unreleased", the sync named the changelog, and the
+// settle commit is on top with nothing left uncommitted.
 func settledAs(t *testing.T, wt, want string, res SyncResult) {
 	t.Helper()
 	got, err := os.ReadFile(filepath.Join(wt, "CHANGELOG.md"))
@@ -2218,8 +1856,8 @@ func settledAs(t *testing.T, wt, want string, res SyncResult) {
 	if string(got) != want || strings.Count(string(got), "## Unreleased") != 1 {
 		t.Errorf("changelog:\n%s\nwant:\n%s", got, want)
 	}
-	if strings.Join(res.Changelogs, ",") != "CHANGELOG.md" || len(res.UndoesMain) != 0 {
-		t.Errorf("changelogs %q, undoes main %+v", res.Changelogs, res.UndoesMain)
+	if strings.Join(res.Changelogs, ",") != "CHANGELOG.md" {
+		t.Errorf("changelogs %q", res.Changelogs)
 	}
 	if subject, _ := (execx.System{}).Run(wt, "git", "log", "-1", "--format=%s"); subject != "docs: [S-0518] put the changelog lines under ## Unreleased" {
 		t.Errorf("head: %q", subject)

@@ -294,7 +294,7 @@ func TestRunContinuesARebaseWhoseStopIsResolvedAndStaged(t *testing.T) {
 	if res.Stopped != StepSync || res.Sync == nil || res.Sync.Stopped != storygit.StopConflicts {
 		t.Fatalf("stopped at %q: %s", res.Stopped, res.Error)
 	}
-	// main's line kept, so the branch undoes nothing of main's (ADR-0155)
+	// the stop resolved with main's line and the branch's
 	resolved := "# good\n\nChanged on main.\n\nChanged on the story's branch.\n"
 	write(t, wt, "README.md", resolved)
 

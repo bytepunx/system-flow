@@ -501,9 +501,6 @@ type SyncResult struct {
 	TrialMergeFailed string `json:"trial_merge_failed,omitempty"`
 	// Outside is the paths the branch changed outside the story's claim.
 	Outside []string `json:"outside_touches"`
-	// UndoesMain is the paths where this rebase left the branch removing
-	// lines the main branch added since the branch's old base (ADR-0155).
-	UndoesMain []Undone `json:"undoes_main"`
 }
 
 // RebaseInProgress reports whether the result leaves a rebase waiting in the
@@ -558,7 +555,6 @@ func Sync(o SyncOptions) (SyncResult, error) {
 	if err != nil || !res.Synced {
 		return res, err
 	}
-	withRecordedUndone(o, &res)
 	if err := checkSync(o, &res); err != nil {
 		// I-0272: a sync whose trial merge did not run never reads clean
 		if res.TrialMergeFailed == "" {
@@ -583,12 +579,10 @@ func Sync(o SyncOptions) (SyncResult, error) {
 // again at the branch's head and commits those that differ from the head's
 // (ADR-0286). After a clean rebase it
 // puts the branch's own changelog lines back under the main branch's top
-// "## Unreleased", committing that on the branch (ADR-0257), then finds the
-// paths where the branch now undoes the main branch's change and records them
-// for the story (ADR-0155). It takes the main branch's head once, as a
-// commit, and rebases onto, checks, settles, and folds against that commit,
-// so a commit main gains while it runs is none of the branch's (I-0338,
-// I-0335). A rebase already waiting in the worktree it refuses, touching
+// "## Unreleased", committing that on the branch (ADR-0257). It takes the
+// main branch's head once, as a commit, and rebases onto, settles, and folds
+// against that commit, so a commit main gains while it runs is none of the
+// branch's (I-0338, I-0335). A rebase already waiting in the worktree it refuses, touching
 // nothing, unless o.Resume is set, as Sync sets it: then it continues one of
 // the branch whose stop the agent resolved and staged, settles the stops
 // after it as its own rebase does, and runs the same steps after the clean
@@ -602,7 +596,7 @@ func Rebase(o SyncOptions) (SyncResult, error) {
 	repo, id := o.Repo, o.Story.ID
 	path := repo.WorktreePath(id)
 	res := SyncResult{Story: id, Branch: Branch(id), Worktree: relPath(repo.MainRoot, path),
-		Uncommitted: []string{}, Conflicts: []string{}, Regenerated: []string{}, RegeneratedAtHead: []string{}, Merged: []string{}, Changelogs: []string{}, Folded: []Folded{}, Fixed: []string{}, Branches: []BranchCheck{}, Outside: []string{}, UndoesMain: []Undone{}}
+		Uncommitted: []string{}, Conflicts: []string{}, Regenerated: []string{}, RegeneratedAtHead: []string{}, Merged: []string{}, Changelogs: []string{}, Folded: []Folded{}, Fixed: []string{}, Branches: []BranchCheck{}, Outside: []string{}}
 	if _, err := os.Stat(path); err != nil {
 		return res, fmt.Errorf("%s has no worktree at %s; open one with flai stream open %s", id, res.Worktree, id)
 	}
@@ -632,10 +626,10 @@ func Rebase(o SyncOptions) (SyncResult, error) {
 	if err != nil {
 		return res, fmt.Errorf("read the head of %s in %s to rebase %s onto: %w; check that %s names a commit there, then run %s again", base, res.Worktree, res.Branch, err, base, again(o))
 	}
-	// ADR-0155: where the branch left main, to find what the rebase undoes
+	// ADR-0257: where the branch left main, to find its own changelog lines
 	oldBase, err := o.Runner.Run(path, "git", "merge-base", onto, "HEAD")
 	if err != nil {
-		o.Log.Warn("the branch's base not read, so what the rebase undoes of the main branch is not checked", "component", "git", "story", id, "err", err)
+		o.Log.Warn("the branch's base not read, so its changelog lines are not put back under Unreleased", "component", "git", "story", id, "err", err)
 		oldBase = ""
 	}
 	// ADR-0257: the branch before the rebase, to find its own changelog lines
@@ -671,11 +665,11 @@ func resume(o SyncOptions, path string, res SyncResult) (SyncResult, error) {
 	if len(unresolved) > 0 {
 		return stopped(o, res, StopRebaseInProgress, unresolved, ""), nil
 	}
-	// ADR-0155, ADR-0257: where the branch left main and its head, as they
-	// were when the rebase started
+	// ADR-0257: where the branch left main and its head, as they were when
+	// the rebase started
 	oldBase, err := o.Runner.Run(path, "git", "merge-base", w.onto, w.oldHead)
 	if err != nil {
-		o.Log.Warn("the branch's base not read, so what the rebase undoes of the main branch is not checked", "component", "git", "story", o.Story.ID, "err", err)
+		o.Log.Warn("the branch's base not read, so its changelog lines are not put back under Unreleased", "component", "git", "story", o.Story.ID, "err", err)
 		oldBase = ""
 	}
 	res.Resumed = true
@@ -729,7 +723,6 @@ func afterClean(o SyncOptions, path, onto, oldBase, oldHead string, res SyncResu
 	if err := settleChangelogs(o, path, onto, oldBase, oldHead, &res); err != nil {
 		return res, err
 	}
-	checkUndone(o, path, onto, oldBase, &res)
 	if err := fold(o, path, onto, &res); err != nil {
 		return res, err
 	}

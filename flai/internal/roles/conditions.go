@@ -480,7 +480,6 @@ var Never = []Forbidden{
 	{Call: "flai stream answer", StoryAgent: true},
 	{Call: "flai stream log", StoryAgent: true},
 	{Call: "flai stream open", StoryAgent: true},
-	{Call: "flai stream restore", StoryAgent: true},
 	{Call: "flai stream state", StoryAgent: true},
 	{Call: "flai stream sync", StoryAgent: true},
 	{Call: "flai message escalate", StoryAgent: true},

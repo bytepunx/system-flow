@@ -84,11 +84,6 @@ func TestAsTester(t *testing.T) {
 		testSharedCheck,
 		testSharedHelpGivesTheDialect,
 		testSharedAddAutocommitsTheManifestAlone,
-		testStreamRestoreCommitsMainsVersionOfAnUndonePath,
-		testStreamRestorePrintsWhatItRestored,
-		testStreamRestoreRefusesUncommittedChangesChangingNothing,
-		testStreamRestoreRefusesAPathTheRecordDoesNotHold,
-		testStreamRestoreRefusesAStoryNotInProgressOrReview,
 		testSyncTrialMergesOtherOpenBranches,
 		testSyncConflictIsAMessageBetweenThePair,
 		testSyncListsPathsChangedOutsideTheClaim,
@@ -126,8 +121,8 @@ func TestAsTester(t *testing.T) {
 		testSyncPutsTheBranchsChangelogLinesBackUnderUnreleased,
 		testAcceptMergesAnIssueBothSidesBumped,
 		testSyncMergesABumpIntoTheIssueMainClosed,
-		testSyncRecordsNoUndoneIssueTheAgentMergedByHand,
-		testSyncWarnsOnAPathTheRebasedBranchUndoesOfMain,
+		testSyncContinuesOverAnIssueTheAgentMergedByHand,
+		testSyncAcceptsAPathTheRebasedBranchRemovesOfMain,
 		testSyncFixesTheLintOfTheFilesTheBranchChanges,
 		testAcceptFixesTheLintOfTheFilesTheBranchChanges,
 		testSubprojectAddCreatesTheFolderAndListShowsIt,
@@ -1772,34 +1767,29 @@ func docStories(t *testing.T, doc, base, one, two string) (root, wt string) {
 // sentences, keeping main's sentence and the story's, and finishes the rebase
 // with no conflict left in the worktree.
 func testSyncMergesBySentencesAParagraphMainChangedAnotherSentenceOf(t *testing.T) {
-	root, wt := sentenceStories(t,
+	_, wt := sentenceStories(t,
 		[]string{adaptersFirstMain, adaptersSecond, adaptersThird},
 		[]string{adaptersFirst, adaptersSecond, adaptersThirdStorys})
-	syncSettles(t, root, wt, adaptersDoc, adaptersText(adaptersFirstMain, adaptersSecond, adaptersThirdStorys))
+	syncSettles(t, wt, adaptersDoc, adaptersText(adaptersFirstMain, adaptersSecond, adaptersThirdStorys))
 }
 
 // syncSettles runs S-0002's sync in wt and fails t unless it finishes the
-// rebase with doc merged, no conflict left, nothing of main's undone, and
-// doc on the branch as want.
-func syncSettles(t *testing.T, root, wt, doc, want string) {
+// rebase with doc merged, no conflict left, and doc on the branch as want.
+func syncSettles(t *testing.T, wt, doc, want string) {
 	t.Helper()
 	js, errOut, code := runIn(t, wt, "--json", "stream", "sync", "S-0002")
 	if code != 0 {
 		t.Fatalf("the sync stopped on %s: %d %s %s", doc, code, js, errOut)
 	}
 	var res struct {
-		OK         bool              `json:"ok"`
-		Merged     []string          `json:"merged"`
-		UndoesMain []storygit.Undone `json:"undoes_main"`
+		OK     bool     `json:"ok"`
+		Merged []string `json:"merged"`
 	}
 	if err := json.Unmarshal([]byte(js), &res); err != nil {
 		t.Fatalf("%v: %s", err, js)
 	}
 	if !res.OK || !slices.Equal(res.Merged, []string{doc}) {
 		t.Errorf("sync --json: ok %v, merged %q; want %s merged", res.OK, res.Merged, doc)
-	}
-	if len(res.UndoesMain) != 0 {
-		t.Errorf("the merge undoes main's change: %+v", res.UndoesMain)
 	}
 	if storygit.RebaseInProgress(execx.System{}, wt) {
 		t.Fatal("the rebase is left in progress")
@@ -1814,13 +1804,6 @@ func syncSettles(t *testing.T, root, wt, doc, want string) {
 		t.Errorf("story/S-0002's commits on main:\n%s", got)
 	}
 	isText(t, "the branch's "+doc, gitIn(t, wt, "show", "HEAD:"+doc), want)
-	repo, err := workitem.Open(root)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if undone, err := storygit.RecordedUndone(execx.System{}, repo, "S-0002"); err != nil || len(undone) != 0 {
-		t.Errorf("S-0002's record holds paths it undoes of main: %v %+v", err, undone)
-	}
 }
 
 // isText fails t unless text, as git show prints it, is want.
@@ -1877,11 +1860,10 @@ func cliStories(t *testing.T, rowOne, sentenceOne, rowTwo, sentenceTwo string) (
 // of one table row and of one sentence of a paragraph of a design document,
 // which neither the line merge nor the sentence merge could keep both of, so
 // the story's sync stopped. The sync now merges those lines by their words,
-// keeping main's words and the story's, and finishes the rebase with nothing
-// of main's undone.
+// keeping main's words and the story's, and finishes the rebase.
 func testSyncMergesByWordsATableRowAndASentenceMainInsertedOtherWordsInto(t *testing.T) {
-	root, wt := cliStories(t, cliRowMain, cliSentenceMain, cliRowStorys, cliSentenceStorys)
-	syncSettles(t, root, wt, cliDoc, cliText(cliRowBoth, cliSentenceBoth))
+	_, wt := cliStories(t, cliRowMain, cliSentenceMain, cliRowStorys, cliSentenceStorys)
+	syncSettles(t, wt, cliDoc, cliText(cliRowBoth, cliSentenceBoth))
 }
 
 // sharedFriction is the issue file bumpStories records on main.
@@ -1991,9 +1973,8 @@ func describeIn(t *testing.T, wt, words string) {
 // resolves it as the merge would have: both sides' instances, the count
 // main's plus the branch's bump, the later last_reported and updated, and
 // main's Description line; then stages it and syncs again. The rebase
-// continues, and the sync records no path the branch undoes of main: the
-// count line main wrote is counted on from, not undone.
-func testSyncRecordsNoUndoneIssueTheAgentMergedByHand(t *testing.T) {
+// continues, and the branch holds the issue as the agent resolved it.
+func testSyncContinuesOverAnIssueTheAgentMergedByHand(t *testing.T) {
 	root, b := bumpStories(t)
 	describeIn(t, filepath.Join(root, ".flai-cache", "worktrees", "S-0001"), "Main's words.")
 	describeIn(t, b, "The branch's words.")
@@ -2026,18 +2007,14 @@ func testSyncRecordsNoUndoneIssueTheAgentMergedByHand(t *testing.T) {
 		t.Fatalf("the sync of the resolved stop: %d %s %s", code, js, errOut)
 	}
 	var res struct {
-		OK         bool              `json:"ok"`
-		Resumed    bool              `json:"resumed"`
-		UndoesMain []storygit.Undone `json:"undoes_main"`
+		OK      bool `json:"ok"`
+		Resumed bool `json:"resumed"`
 	}
 	if err := json.Unmarshal([]byte(js), &res); err != nil {
 		t.Fatalf("%v: %s", err, js)
 	}
-	if !res.OK || !res.Resumed || len(res.UndoesMain) != 0 {
-		t.Errorf("the sync records what the branch undoes of main: %+v\n%s", res, js)
-	}
-	if rec, err := os.ReadFile(storygit.UndoneRecordPath(filepath.Join(root, ".flai-cache"), "S-0002")); err == nil && strings.Contains(string(rec), sharedFriction) {
-		t.Errorf("S-0002's record of undone paths holds the issue file:\n%s", rec)
+	if !res.OK || !res.Resumed {
+		t.Errorf("the sync did not continue the resolved stop: %+v\n%s", res, js)
 	}
 	got := issuesIn(t, b)["I-0001-shared-friction.md"]
 	if got == nil || got.Count != 3 || !strings.Contains(got.Body, "## Description\nMain's words.\n") {
@@ -2099,50 +2076,18 @@ func TestPrintSyncChecksNamesTheFilesFixed(t *testing.T) {
 	}
 }
 
-// The text report warns on each path the branch undoes of main's change,
-// naming flai stream restore and --keep-removal, before the outside-touches
-// note (ADR-0155).
-func TestPrintSyncChecksWarnsOnEachPathTheBranchUndoesOfMain(t *testing.T) {
-	t.Parallel()
-	var out strings.Builder
-	printSyncChecks(&out, &workitem.Item{ID: "S-0002"}, storygit.SyncResult{
-		UndoesMain: []storygit.Undone{
-			{Path: "docs/a.md", Lines: []string{"x"}, OldBase: "0123456789abcdef"},
-			{Path: "docs/b.md", Lines: []string{"y", "z"}, OldBase: "fedcba9876543210"},
-		},
-		Outside: []string{"README.md"},
-	})
-	want := `story/S-0002 removes 1 line main added to docs/a.md since 0123456; restore them with flai stream restore S-0002 --path docs/a.md, or keep the removal at acceptance with flai accept S-0002 --keep-removal docs/a.md --reason "<why>"
-story/S-0002 removes 2 lines main added to docs/b.md since fedcba9; restore them with flai stream restore S-0002 --path docs/b.md, or keep the removal at acceptance with flai accept S-0002 --keep-removal docs/b.md --reason "<why>"
-story/S-0002 changed 1 path outside S-0002's touches: README.md
-`
-	if !strings.HasPrefix(out.String(), want) {
-		t.Errorf("report:\n%s\nwant it to begin:\n%s", out.String(), want)
-	}
-}
-
-// ADR-0155, I-0124: flai stream sync on a revert replayed over main's
-// identical change warns on the path, inside the story's claim, naming flai
-// stream restore, exits 0, and gives it under undoes_main; a later sync,
-// whose rebase starts past main's change and cannot find it, still warns on
-// it from the story's record.
-func testSyncWarnsOnAPathTheRebasedBranchUndoesOfMain(t *testing.T) {
+// I-0124, ADR-0339: flai stream sync on a revert replayed over main's
+// identical change exits 0 and keeps the branch's content, saying nothing of
+// the line it removes of main's, in text or under --json, then or at a later
+// sync whose rebase starts past main's change.
+func testSyncAcceptsAPathTheRebasedBranchRemovesOfMain(t *testing.T) {
 	root := syncProject(t)
 	wt := openSyncStory(t, root, 1, "docs")
 	commitIn(t, wt, "docs/guide.md", "line one\nline two\n")
 	commitIn(t, wt, "docs/guide.md", "line one\n")
-	oldBase := gitIn(t, root, "merge-base", "main", "story/S-0001")
 	_ = os.WriteFile(filepath.Join(root, "docs", "guide.md"), []byte("line one\nline two\n"), 0o644)
 	gitIn(t, root, "add", "docs/guide.md")
 	gitIn(t, root, "commit", "-q", "-m", "feat: [S-0002] line two")
-	unrelated := func(n int) {
-		t.Helper()
-		rel := fmt.Sprintf("design/unrelated-%d.md", n)
-		_ = os.WriteFile(filepath.Join(root, rel), []byte("unrelated\n"), 0o644)
-		gitIn(t, root, "add", rel)
-		gitIn(t, root, "commit", "-q", "-m", "docs: [S-0003] unrelated")
-	}
-	warning := `story/S-0001 removes 1 line main added to docs/guide.md since ` + oldBase[:7] + `; restore them with flai stream restore S-0001 --path docs/guide.md, or keep the removal at acceptance with flai accept S-0001 --keep-removal docs/guide.md --reason "<why>"`
 
 	out, errOut, code := runIn(t, wt, "stream", "sync", "S-0001")
 	if code != 0 {
@@ -2151,40 +2096,23 @@ func testSyncWarnsOnAPathTheRebasedBranchUndoesOfMain(t *testing.T) {
 	if got, _ := os.ReadFile(filepath.Join(wt, "docs", "guide.md")); string(got) != "line one\n" {
 		t.Fatalf("the revert was not replayed over main's change: %q", got)
 	}
-	if !strings.Contains(out, warning) {
-		t.Errorf("sync lacks the warning %q:\n%s", warning, out)
-	}
-	if strings.Contains(out, "outside") {
-		t.Errorf("docs/guide.md is inside the claim, yet the sync says outside:\n%s", out)
+	if strings.Contains(out+errOut, "main added") || strings.Contains(out+errOut, "restore") {
+		t.Errorf("the sync tells of the line the branch removes:\n%s%s", out, errOut)
 	}
 
-	// the next rebase starts past main's change: the record carries it
-	unrelated(1)
+	_ = os.WriteFile(filepath.Join(root, "design", "unrelated.md"), []byte("unrelated\n"), 0o644)
+	gitIn(t, root, "add", "design/unrelated.md")
+	gitIn(t, root, "commit", "-q", "-m", "docs: [S-0003] unrelated")
 	out, errOut, code = runIn(t, wt, "--json", "stream", "sync", "S-0001")
 	if code != 0 {
 		t.Fatalf("second sync: %d %s %s", code, out, errOut)
 	}
-	var res struct {
-		OK         bool              `json:"ok"`
-		UndoesMain []storygit.Undone `json:"undoes_main"`
-	}
+	var res map[string]json.RawMessage
 	if err := json.Unmarshal([]byte(out), &res); err != nil {
 		t.Fatalf("second sync's JSON: %v %s", err, out)
 	}
-	want := []storygit.Undone{{Path: "docs/guide.md", Lines: []string{"line two"}, OldBase: oldBase}}
-	if !res.OK || !slices.EqualFunc(res.UndoesMain, want, func(a, b storygit.Undone) bool {
-		return a.Path == b.Path && a.OldBase == b.OldBase && slices.Equal(a.Lines, b.Lines)
-	}) {
-		t.Errorf("undoes_main: %+v, want %+v:\n%s", res.UndoesMain, want, out)
-	}
-
-	unrelated(2)
-	out, errOut, code = runIn(t, wt, "stream", "sync", "S-0001")
-	if code != 0 {
-		t.Fatalf("third sync: %d %s %s", code, out, errOut)
-	}
-	if !strings.Contains(out, warning) {
-		t.Errorf("a later sync lacks the warning %q:\n%s", warning, out)
+	if undoes, has := res["undoes_main"]; has || string(res["ok"]) != "true" {
+		t.Errorf("second sync: ok %s, undoes_main %s; want ok and no undoes_main:\n%s", res["ok"], undoes, out)
 	}
 }
 
