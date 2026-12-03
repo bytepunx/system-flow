@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+## 1.1.59 - 2026-12-03
+
+- S-0868 Remove "removals from main" (patch).
 - S-0868 flai no longer checks a rebased story branch for lines main added that it removes, so nothing records, warns of, or blocks on such a removal; the git and strategic-agents conventions and the orchestrator's role file drop the `undoes_main` steps, `flai stream restore`, `--keep-removal`, and `keep_removals`, and `orchestration.permissions.keep_removals` is retired: a manifest that still sets it reads with no error and it grants nothing (patch, ADR-0339).
 
 ## 1.1.58 - 2026-12-03
