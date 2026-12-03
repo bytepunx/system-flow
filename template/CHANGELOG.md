@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- S-0867 `scripts/close-out.sh` passes `--as-acceptance` to a rebase and resolve job's record run, `flai verify S-nnnn --record-issues --as-acceptance`, only under `CLOSE_OUT_RESOLVE_REUSE=1`, which a flai serve from this release sets for that job alone, so the job runs no tier again when the rebase changed none of the story's code and main's new paths overlap none of it; an older flai serve never sets it (patch, ADR-0338).
+
 ## 1.1.57 - 2026-11-29
 
 - S-0813 A tier's queue and when are read as the suites of the batch and the move to review, flai upgrade writes them into a project's file, and the two keys are retired (patch).
