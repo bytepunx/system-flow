@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+## 1.1.58 - 2026-12-03
+
+- S-0867 Rebase and resolve is a first-class feature (patch).
 - S-0867 `scripts/close-out.sh` passes `--as-acceptance` to a rebase and resolve job's record run, `flai verify S-nnnn --record-issues --as-acceptance`, only under `CLOSE_OUT_RESOLVE_REUSE=1`, which a flai serve from this release sets for that job alone, so the job runs no tier again when the rebase changed none of the story's code and main's new paths overlap none of it; an older flai serve never sets it (patch, ADR-0338).
 
 ## 1.1.57 - 2026-11-29
