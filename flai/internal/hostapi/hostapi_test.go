@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"io/fs"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -14,9 +13,7 @@ import (
 	"time"
 
 	"github.com/bytepunx/system-flow/flai/internal/channel"
-	"github.com/bytepunx/system-flow/flai/internal/execx"
 	"github.com/bytepunx/system-flow/flai/internal/messages"
-	"github.com/bytepunx/system-flow/flai/internal/storygit"
 	"github.com/bytepunx/system-flow/flai/internal/threads"
 	"github.com/bytepunx/system-flow/flai/internal/usage"
 	"github.com/bytepunx/system-flow/flai/internal/workitem"
@@ -862,115 +859,6 @@ func TestItemGetExpectedCost(t *testing.T) {
 	}
 }
 
-// undoing makes harbour a git repository whose S-0001 branch still removes
-// the lines main added to quay.md and berth.md after it branched, and records
-// those two and restored.md, which the branch no longer undoes, as the paths
-// S-0001 undoes of main (ADR-0155).
-func undoing(t *testing.T) channel.Project {
-	t.Helper()
-	p := harbour(t)
-	r := execx.System{}
-	git := func(args ...string) {
-		t.Helper()
-		if out, err := r.Run(p.Root, "git", args...); err != nil {
-			t.Fatalf("git %v: %v %s", args, err, out)
-		}
-	}
-	write := func(name, text string) {
-		t.Helper()
-		if err := os.WriteFile(filepath.Join(p.Root, name), []byte(text), 0o644); err != nil {
-			t.Fatal(err)
-		}
-	}
-	git("init", "-q", "-b", "main")
-	git("config", "user.email", "t@t")
-	git("config", "user.name", "t")
-	for _, name := range []string{"quay.md", "berth.md", "restored.md"} {
-		write(name, "line\n")
-	}
-	git("add", "-A")
-	git("commit", "-q", "-m", "one")
-	git("branch", storygit.Branch("S-0001"))
-	base, err := r.Run(p.Root, "git", "rev-parse", "HEAD")
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, name := range []string{"quay.md", "berth.md"} {
-		write(name, "line\nmain's\n")
-	}
-	git("commit", "-q", "-am", "main's lines")
-	rec := storygit.UndoneRecord{Story: "S-0001", Paths: []storygit.UndoneEntry{}}
-	for _, name := range []string{"berth.md", "quay.md", "restored.md"} {
-		rec.Paths = append(rec.Paths, storygit.UndoneEntry{Undone: storygit.Undone{Path: name, Lines: []string{"main's"}, OldBase: base}, FoundAt: t0})
-	}
-	data, err := json.Marshal(rec)
-	if err != nil {
-		t.Fatal(err)
-	}
-	path := storygit.UndoneRecordPath(filepath.Join(p.Root, ".flai-cache"), "S-0001")
-	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(path, data, 0o644); err != nil {
-		t.Fatal(err)
-	}
-	return p
-}
-
-// S-0388: a story whose record lists paths its branch still undoes of main
-// carries them, sorted, on its board card and in item.get; a story with no
-// record, and anything not a story, leaves undoes_main out.
-func TestBoardAndItemCarryWhatAStoryUndoesOfMain(t *testing.T) {
-	if testing.Short() {
-		t.Skip("integration: runs real git")
-	}
-	if _, err := exec.LookPath("git"); err != nil {
-		t.Skip("git not installed")
-	}
-	p := undoing(t)
-	want := []string{"berth.md", "quay.md"}
-	var v struct {
-		Columns map[string][]map[string]any
-	}
-	if err := call(t, p, "board.get", `{"all":true}`, &v); err != nil {
-		t.Fatal(err)
-	}
-	seen := 0
-	for _, cards := range v.Columns {
-		for _, c := range cards {
-			undoes, has := c["undoes_main"]
-			switch c["id"] {
-			case "S-0001":
-				seen++
-				if got, _ := json.Marshal(undoes); string(got) != `["berth.md","quay.md"]` {
-					t.Errorf("S-0001's card undoes_main %s, want %v", got, want)
-				}
-			default:
-				if has {
-					t.Errorf("%s's card has undoes_main %v with no record", c["id"], undoes)
-				}
-			}
-		}
-	}
-	if seen != 1 {
-		t.Errorf("S-0001 on the board %d times", seen)
-	}
-
-	var got ItemWithChildren
-	if err := call(t, p, "item.get", `{"id":"S-0001"}`, &got); err != nil || !slices.Equal(got.UndoesMain, want) {
-		t.Errorf("item.get S-0001's undoes_main: %+v %v, want %v", err, got.UndoesMain, want)
-	}
-	for _, id := range []string{"S-0002", "T-0001"} {
-		var raw map[string]any
-		if err := call(t, p, "item.get", `{"id":"`+id+`"}`, &raw); err != nil {
-			t.Fatal(err)
-		}
-		if undoes, has := raw["undoes_main"]; has {
-			t.Errorf("item.get %s has undoes_main %v with no record", id, undoes)
-		}
-	}
-}
-
 // S-0534: a provider's budget state, as agent.status's state carries it to
 // the dashboard's banner, names the provider, the limit, since, and until,
 // and leaves out a limit, a status, and probing the state does not have.
@@ -1054,52 +942,6 @@ func TestProjectRolesAddTheBaselineOfEachBuiltInRole(t *testing.T) {
 	for _, f := range ProjectRoles(p.Root) {
 		if f.Name == "planner" && !strings.Contains(f.Body, "You are the reviewer") {
 			t.Errorf("the project's planner file did not take the baseline's place: %q", f.Body)
-		}
-	}
-}
-
-// S-0747: board.get and item.get read the undone paths of a story in a
-// state the project's workflow gives kind active or waiting, or a queue
-// state other than the initial one (ADR-0301): on a board where testing
-// sits between in-progress and review, renamed acceptance-review, the
-// stories ready, in testing, in acceptance-review, and in its alias review
-// are read, and those in backlog, shipped, and dropped are not.
-func TestBoardUndoneFollowsTheProjectsWorkflow(t *testing.T) {
-	p := harbour(t)
-	withWorkflow(t, testingWorkflow)
-	repo, err := openRepo(p.Root)
-	if err != nil {
-		t.Fatal(err)
-	}
-	g := &undoneGit{undoes: map[string][]string{}}
-	v := workitem.BoardView{Columns: map[string][]workitem.BoardCard{}}
-	read := map[string]bool{"ready": true, "testing": true, "acceptance-review": true, "review": true, "backlog": false, "shipped": false, "dropped": false}
-	n := 0
-	for st := range read {
-		n++
-		id := fmt.Sprintf("S-%04d", 100+n)
-		v.Columns[st] = []workitem.BoardCard{{ID: id, Type: workitem.Story}}
-		g.undoes[id] = []string{"quay.md"}
-		rec := storygit.UndoneRecord{Story: id, Paths: []storygit.UndoneEntry{{Undone: storygit.Undone{Path: "quay.md", Lines: []string{"main's"}, OldBase: "b0"}, FoundAt: t0}}}
-		data, _ := json.Marshal(rec)
-		path := storygit.UndoneRecordPath(repo.CacheDir(), id)
-		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
-			t.Fatal(err)
-		}
-		if err := os.WriteFile(path, data, 0o644); err != nil {
-			t.Fatal(err)
-		}
-	}
-
-	boardUndone(g, repo, &v)
-
-	for st, want := range read {
-		c := v.Columns[st][0]
-		if got := c.UndoesMain != nil; got != want {
-			t.Errorf("%s in %s read %v, want %v: %v", c.ID, st, got, want, c.UndoesMain)
-		}
-		if got := mayUndo(repo.Flow(), st); got != want {
-			t.Errorf("item.get reads a story in %s: %v, want %v", st, got, want)
 		}
 	}
 }

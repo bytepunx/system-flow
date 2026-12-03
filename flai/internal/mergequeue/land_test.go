@@ -41,7 +41,7 @@ type fakeAccept struct {
 	heads []Head
 }
 
-func (a *fakeAccept) accept(_ context.Context, story, by, batch string, _ []KeptRemoval) error {
+func (a *fakeAccept) accept(_ context.Context, story, by, batch string) error {
 	a.calls = append(a.calls, acceptCall{story, by, batch})
 	if err := a.fail[story]; err != nil {
 		return err
@@ -625,7 +625,7 @@ func TestAdvanceDoesNothingWithNoVerifiedBatch(t *testing.T) {
 			writeState(t, repo.CacheDir(), tc.state)
 			before, _ := os.ReadFile(StatePath(repo.CacheDir()))
 			called := false
-			accept := func(context.Context, string, string, string, []KeptRemoval) error {
+			accept := func(context.Context, string, string, string) error {
 				called = true
 				return nil
 			}
@@ -861,7 +861,7 @@ func (k *keptBatch) deps() Deps {
 // Landable that the story may land, moves main's head on, and records the
 // landing with Landed.
 func (k *keptBatch) accepter(calls *[]acceptCall, fail map[string]error) Accepter {
-	return func(_ context.Context, story, by, batch string, _ []KeptRemoval) error {
+	return func(_ context.Context, story, by, batch string) error {
 		*calls = append(*calls, acceptCall{story, by, batch})
 		if err := fail[story]; err != nil {
 			return err

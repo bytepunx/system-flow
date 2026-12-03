@@ -106,19 +106,6 @@ type Enqueued struct {
 	// Evidence is the orchestrator's evidence, a Verdict: line and one
 	// "- <n>: <files>" item per criterion, as given; "" for anyone else.
 	Evidence string `json:"evidence,omitempty"`
-	// KeepRemovals are the recorded paths whose removal of main's lines the
-	// orchestrator keeps, each with its reason, while keep_removals is on
-	// (ADR-0322 §5): the queue's eligibility leaves them out of
-	// undone_main, and its landing passes them to flai accept --batch; nil
-	// for anyone else.
-	KeepRemovals []KeptRemoval `json:"keep_removals,omitempty"`
-}
-
-// KeptRemoval is a recorded path whose removal of main's lines a story is
-// enqueued keeping, and why (ADR-0322 §5).
-type KeptRemoval struct {
-	Path   string `json:"path"`
-	Reason string `json:"reason"`
 }
 
 // Batch is the batch under verification: its stories, in the order they are
@@ -471,27 +458,20 @@ func Add(r execx.Runner, repo *workitem.Repo, story, by string, at time.Time) (C
 }
 
 // AddOptions are what the orchestrator's enqueue adds (ADR-0093, S-0403):
-// the commit its verifier checked, its evidence, and the removals of main's
-// lines it keeps (ADR-0322 §5), recorded with the story, and Vouch, the
-// check that they vouch for it.
+// the commit its verifier checked and its evidence, recorded with the story,
+// and Vouch, the check that they vouch for it.
 type AddOptions struct {
 	Verified string
 	Evidence string
-	// Keep are the recorded paths the enqueue keeps the removal of: they do
-	// not make the story ineligible, as the entry's keeps do not once it is
-	// enqueued.
-	Keep []KeptRemoval
 	// Vouch, when set, is called with the story once it is found in review,
 	// eligible, and not enqueued already; an error from it refuses the
 	// enqueue, as it is, and nothing changes.
 	Vouch func(it *workitem.Item) error
 }
 
-// AddWith is Add with what o adds: o.Verified, o.Evidence, and o.Keep
-// recorded with the story it enqueues, once o.Vouch, when set, passes it,
-// and the story judged eligible with o.Keep's paths left out of what it
-// undoes of main. A story enqueued already keeps what it was enqueued with
-// first.
+// AddWith is Add with what o adds: o.Verified and o.Evidence recorded with
+// the story it enqueues, once o.Vouch, when set, passes it. A story enqueued
+// already keeps what it was enqueued with first.
 func AddWith(r execx.Runner, repo *workitem.Repo, story, by string, at time.Time, o AddOptions) (Change, error) {
 	ch := Change{Action: ActionAdd, Story: story, By: by, At: at.UTC()}
 	if repo.Manifest.Acceptance.PullRequest() {
@@ -515,11 +495,8 @@ func AddWith(r execx.Runner, repo *workitem.Repo, story, by string, at time.Time
 	}
 	if _, ok := (&State{Enqueued: q.Enqueued}).EnqueuedAs(it.ID); !ok {
 		for _, e := range q.Ineligible {
-			if !sameStory(e.Story, it.ID) {
-				continue
-			}
-			if reasons := withoutKept(repo, it.ID, e.Reasons, o.Keep); len(reasons) > 0 {
-				return ch, &Refusal{Story: it.ID, Text: fmt.Sprintf("%s is not enqueued: it is not eligible for the merge queue", it.ID), Reasons: reasons}
+			if sameStory(e.Story, it.ID) {
+				return ch, &Refusal{Story: it.ID, Text: fmt.Sprintf("%s is not enqueued: it is not eligible for the merge queue", it.ID), Reasons: e.Reasons}
 			}
 		}
 		if o.Vouch != nil {
@@ -529,7 +506,7 @@ func AddWith(r execx.Runner, repo *workitem.Repo, story, by string, at time.Time
 		}
 	}
 	ch.State, err = Update(repo.CacheDir(), func(s *State) error {
-		ch.Changed = s.EnqueueEntry(Enqueued{Story: it.ID, By: by, At: at, Verified: o.Verified, Evidence: o.Evidence, KeepRemovals: o.Keep})
+		ch.Changed = s.EnqueueEntry(Enqueued{Story: it.ID, By: by, At: at, Verified: o.Verified, Evidence: o.Evidence})
 		return nil
 	})
 	return ch, err

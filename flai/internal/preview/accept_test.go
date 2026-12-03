@@ -21,7 +21,6 @@ import (
 	"github.com/bytepunx/system-flow/flai/internal/kluster"
 	"github.com/bytepunx/system-flow/flai/internal/manifest"
 	"github.com/bytepunx/system-flow/flai/internal/mergequeue"
-	"github.com/bytepunx/system-flow/flai/internal/storygit"
 	"github.com/bytepunx/system-flow/flai/internal/verify"
 	"github.com/bytepunx/system-flow/flai/internal/workflow"
 	"github.com/bytepunx/system-flow/flai/internal/workitem"
@@ -858,9 +857,8 @@ func TestAnAcceptanceWaitsForAVerifyOverMainsNewPaths(t *testing.T) {
 // operator's acceptance enqueues the story and the batch runs every tier over
 // the main it lands on, so its preview names the stale tiers and that the batch
 // runs them, in place of the blocker verify_behind_main, for a main whose
-// paths cannot be listed too. A held queue, --without-queue-tiers,
-// --without-kluster, and --keep-removal land the story by hand, and keep the
-// blocker.
+// paths cannot be listed too. A held queue, --without-queue-tiers, and
+// --without-kluster land the story by hand, and keep the blocker.
 func TestAnAcceptanceTheQueueTakesLeavesAVerifyBehindMainToTheBatch(t *testing.T) {
 	at := time.Date(2026, 11, 16, 1, 0, 0, 0, time.UTC)
 	log := slog.New(slog.NewTextHandler(io.Discard, nil))
@@ -893,7 +891,6 @@ func TestAnAcceptanceTheQueueTakesLeavesAVerifyBehindMainToTheBatch(t *testing.T
 		"a held queue":          {QueueBatches: true, QueueHeld: true},
 		"--without-queue-tiers": {QueueBatches: true, WithoutQueueTiers: true},
 		"--without-kluster":     {QueueBatches: true, WithoutKluster: true},
-		"--keep-removal":        {QueueBatches: true, Keep: []KeptRemoval{{Path: "flai/internal/metrics/m.go", Reason: "kept"}}},
 	} {
 		res, err := AcceptWith(git, repo, s, "alex", at, log, opts)
 		if err != nil {
@@ -911,7 +908,6 @@ func TestAnAcceptanceTheQueueTakesLeavesAVerifyBehindMainToTheBatch(t *testing.T
 // is not held, and with none of the overrides that land a story by hand is
 // one the merge queue takes.
 func TestAcceptOptionsEnqueues(t *testing.T) {
-	keep := []KeptRemoval{{Path: "a.go", Reason: "kept"}}
 	for name, c := range map[string]struct {
 		opts AcceptOptions
 		want bool
@@ -923,7 +919,6 @@ func TestAcceptOptionsEnqueues(t *testing.T) {
 		"the queue's landing":     {AcceptOptions{QueueBatches: true, Batch: "20261116-010000"}, false},
 		"--without-queue-tiers":   {AcceptOptions{QueueBatches: true, WithoutQueueTiers: true}, false},
 		"--without-kluster":       {AcceptOptions{QueueBatches: true, WithoutKluster: true}, false},
-		"--keep-removal":          {AcceptOptions{QueueBatches: true, Keep: keep}, false},
 		"the kluster host action": {AcceptOptions{QueueBatches: true, KlusterOn: true, ChecksOn: true}, true},
 		"the workflow file":       {AcceptOptions{QueueBatches: true, LandsByHand: true}, false},
 	} {
@@ -1098,13 +1093,12 @@ func TestAnAcceptanceThatNeedsNoSuiteHasNoQueueTiersNorVerifyBehindMain(t *testi
 // I-0438: a rebase and resolve clears only what a rebase and a close-out
 // settle, a verify that did not pass at the branch's head, verify_behind_main,
 // and verify_suites, so the preview says the story is resolvable only while
-// one of them holds it. S-0065's undone path and unticked criterion, and
+// one of them holds it. S-0065's unticked criterion, and
 // S-0066's kluster checks not ended at its head, with a verify that passed
 // there, are not; nor is a story nothing holds, or one with no branch head.
 func TestResolveClearsOnlyWhatARebaseAndACloseOutSettle(t *testing.T) {
 	const head, id = "abc1234def", "S-0065"
 	passed := verify.Report{Story: id, Commit: head, Passed: true}
-	undone := storygit.Undone{Path: "system-flow.yaml", Lines: []string{"  - name: kluster"}}
 	criterion := "the acceptance criteria are not all ticked: 4"
 	kluster := KlusterBlocker("S-0066", "its checks have not ended at its head")
 	behind := VerifyBehindMainBlocker(id, "main moved")
@@ -1117,8 +1111,8 @@ func TestResolveClearsOnlyWhatARebaseAndACloseOutSettle(t *testing.T) {
 		res  *Acceptance
 		want []string
 	}{
-		{"S-0065: an undone path and an unticked criterion", head, passed, true,
-			&Acceptance{UndoesMain: []UndonePath{{Undone: undone}}, Blockers: []string{UndoneBlocker(id, undone), criterion}}, nil},
+		{"S-0065: an unticked criterion", head, passed, true,
+			&Acceptance{Blockers: []string{criterion}}, nil},
 		{"S-0066: kluster checks not ended at the head", head, passed, true,
 			&Acceptance{KlusterBlocker: &kluster, Blockers: []string{kluster.Message}}, nil},
 		{"the main checkout's uncommitted file", head, passed, true,

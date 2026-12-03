@@ -118,8 +118,8 @@ func itemWriteSpecs() map[string]spec {
 	return map[string]spec{
 		// item.move to done from review is acceptance: flai move refuses it as
 		// flai accept does, so its refusal (exit 4) is Refused with the
-		// refused object, findings or undoes_main, as data, as accept.run's
-		// is (I-0145).
+		// refused object, findings or the paths of a rebase sent back, as
+		// data, as accept.run's is (I-0145).
 		"item.move": {exits: map[int]int{4: Refused}, build: moveArgs},
 
 		// story.start: a ready story started in one call, as flai story start
@@ -754,10 +754,8 @@ func itemWriteSpecs() map[string]spec {
 		// evidence (ADR-0093). flai's refusal for lint the fix left (exit 4,
 		// ADR-0140) is Refused, with each finding, its file, line, rule, and
 		// checkout, as data, so the dashboard opens each file (S-0378).
-		// keep_removals are the operator's only (ADR-0155): each a path the
-		// branch undoes of main's change and the reason its removal is kept,
-		// passed as --keep-removal and --reason pairs in order. flai's refusal
-		// for a path still undone (exit 4) is Refused with undoes_main as data.
+		// keep_removals, which older dashboards send, is ignored: no
+		// acceptance waits on what a branch removes of main's lines (S-0868).
 		// Under pull-request acceptance it merges the story's pull request on
 		// the forge (ADR-0170): flai accept runs here, in flai serve's
 		// environment, with the forge token's variable, so it merges directly
@@ -770,12 +768,11 @@ func itemWriteSpecs() map[string]spec {
 		// acceptance commit too; the dashboard offers no choice.
 		"accept.run": {progress: true, exits: map[int]int{4: Refused}, needs: forgeAcceptance, build: func(p channel.Project, raw json.RawMessage) ([]string, string, *channel.Error) {
 			in, e := decode[struct {
-				ID                 string        `json:"id"`
-				IncludeUncommitted bool          `json:"include_uncommitted"`
-				By                 string        `json:"by"`
-				Verified           string        `json:"verified"`
-				Evidence           string        `json:"evidence"`
-				KeepRemovals       []KeptRemoval `json:"keep_removals"`
+				ID                 string `json:"id"`
+				IncludeUncommitted bool   `json:"include_uncommitted"`
+				By                 string `json:"by"`
+				Verified           string `json:"verified"`
+				Evidence           string `json:"evidence"`
 			}](raw)
 			if e != nil {
 				return nil, "", e
@@ -783,18 +780,9 @@ func itemWriteSpecs() map[string]spec {
 			if e := needID(in.ID); e != nil {
 				return nil, "", e
 			}
-			keeps, e := keepArgs(in.KeepRemovals)
-			if e != nil {
-				return nil, "", e
-			}
-			// the dashboard's keep stays the operator's: the orchestrator
-			// keeps through its MCP tool accept alone (ADR-0322 §4)
-			if len(keeps) > 0 && workitem.IsOrchestrator(in.By) {
-				return nil, "", bad("keep_removals are the operator's acceptance only: the orchestrator keeps no removal of the main branch's lines, so leave by out (ADR-0155)")
-			}
 			// Acceptance merges and archives only; it releases nothing (S-0087).
 			// Publishing what has accumulated is a step of its own (publish.run).
-			args, stdin := append([]string{"accept", in.ID, "--by=" + owner(p)}, keeps...), ""
+			args, stdin := []string{"accept", in.ID, "--by=" + owner(p)}, ""
 			switch {
 			case workitem.IsOrchestrator(in.By):
 				if e := orchestratorAccepts(p, in.ID); e != nil {

@@ -110,10 +110,6 @@ type Acceptance struct {
 	// ResolvedThreads are the threads still open or answered on what the
 	// acceptance archives, which it resolves (I-0073), or under DryRun would.
 	ResolvedThreads []string `json:"resolved_threads,omitempty"`
-	// UndoesMain are the paths the story's record says its rebased branch
-	// still undoes of the main branch's changes (ADR-0155), each not kept
-	// also in Blockers.
-	UndoesMain []UndonePath `json:"undoes_main,omitempty"`
 	// ForgeBlockers are the forge blockers under pull-request acceptance
 	// (ADR-0169), each also in Blockers.
 	ForgeBlockers []Blocker `json:"forge_blockers,omitempty"`
@@ -257,21 +253,6 @@ const BlockKluster = "kluster"
 // the shared paths (ADR-0189, ADR-0248).
 const BlockDirtyMain = "dirty_main"
 
-// UndonePath is a path the story's branch undoes of the main branch's change
-// (ADR-0155): main's lines the branch removes, and the operator's reason when
-// the acceptance keeps the removal.
-type UndonePath struct {
-	storygit.Undone
-	KeptReason string `json:"kept_reason,omitempty"`
-}
-
-// KeptRemoval is a path whose removal of the main branch's lines the operator
-// keeps at acceptance, and why (ADR-0155).
-type KeptRemoval struct {
-	Path   string `json:"path"`
-	Reason string `json:"reason"`
-}
-
 // Accept is what accepting a story or an epic would do, worked out before
 // the first change so that an item is never left half accepted: an item
 // that cannot be accepted at all is an error, and everything that would
@@ -290,8 +271,7 @@ func Accept(r execx.Runner, repo *workitem.Repo, it *workitem.Item, by string, n
 // (ADR-0189); for every acceptance but the queue's landing, the blocker
 // dirty_main for a change of the story's that would overwrite a file the
 // main checkout has not committed outside the shared set, which every
-// acceptance commits (ADR-0248); and no blocker for a path the branch
-// undoes of main that opts.Keep keeps (ADR-0155). With opts.Batch, the
+// acceptance commits (ADR-0248). With opts.Batch, the
 // queue's landing, a blocker for each reason the merge queue does not let the
 // story land from that batch now, and the story's rebased head in the batch
 // as the verified commit (ADR-0176). Under pull-request
@@ -438,18 +418,6 @@ func AcceptWith(r execx.Runner, repo *workitem.Repo, it *workitem.Item, by strin
 		} else if b != "" {
 			res.Blockers = append(res.Blockers, b)
 		}
-		// a path the branch undoes of main's change waits for the operator
-		// to restore it or keep the removal (ADR-0155)
-		if undone, err := storygit.RecordedUndone(r, repo, it.ID); err != nil {
-			res.Blockers = append(res.Blockers, fmt.Sprintf("cannot read which paths %s undoes of the main branch's changes: %v", res.Branch, err))
-		} else {
-			res.UndoesMain = UndonePaths(undone, opts.Keep)
-			for _, u := range res.UndoesMain {
-				if u.KeptReason == "" {
-					res.Blockers = append(res.Blockers, UndoneBlocker(it.ID, u.Undone))
-				}
-			}
-		}
 		// a change to a path Claude Code protects takes effect for every
 		// agent once merged, so only the operator accepts it (ADR-0106); so
 		// does a change to the workflow file, which is code the operator runs
@@ -547,8 +515,8 @@ func VerifyPassedAt(head string, rep verify.Report, ok bool) bool {
 // the branch onto the main branch and runs the close-out, with the suites the
 // acceptance needs, at the rebased head (ADR-0313, ADR-0331 §2). Nil when
 // nothing holds the story or it has no branch head: what else holds it, such
-// as a path its branch undoes of main's, an unticked criterion, an open
-// thread, or the kluster gate, no rebase and close-out settles (I-0438).
+// as an unticked criterion, an open thread, or the kluster gate, no rebase
+// and close-out settles (I-0438).
 func ResolveClears(head string, rep verify.Report, ok bool, res *Acceptance) []string {
 	if head == "" || len(res.Blockers) == 0 {
 		return nil
@@ -1153,32 +1121,6 @@ func ConflictMarkers(r execx.Runner, repo *workitem.Repo, id string) (string, er
 		where = fmt.Sprintf("on %s, whose worktree flai stream open %s opens", branch, id)
 	}
 	return fmt.Sprintf("%s carries merge conflict markers at %s; send %s back to in-progress so that its agent resolves each conflict %s, keeping what both sides meant, removes the markers, commits, and moves it to review again (ADR-0248)", branch, workitem.Shorten(found, 20), id, where), nil
-}
-
-// UndonePaths are the paths of undone, each with its reason when keep names
-// it.
-func UndonePaths(undone []storygit.Undone, keep []KeptRemoval) []UndonePath {
-	var out []UndonePath
-	for _, u := range undone {
-		p := UndonePath{Undone: u}
-		for _, k := range keep {
-			if k.Path == u.Path {
-				p.KeptReason = k.Reason
-			}
-		}
-		out = append(out, p)
-	}
-	return out
-}
-
-// UndoneBlocker is why story id cannot be accepted while its branch undoes
-// the main branch's change u, naming the ways out (ADR-0155).
-func UndoneBlocker(id string, u storygit.Undone) string {
-	lines := fmt.Sprintf("%d lines", len(u.Lines))
-	if len(u.Lines) == 1 {
-		lines = "1 line"
-	}
-	return fmt.Sprintf("%s undoes the main branch's change to %s, removing %s main added since the branch left it; restore main's version with flai stream restore %s --path %s, keep the removal with flai accept %s --keep-removal %s --reason \"<why>\", or send %s back to in-progress (ADR-0155)", storygit.Branch(id), u.Path, lines, id, u.Path, id, u.Path, id)
 }
 
 // operators are who accept a story whose branch changes a path Claude Code

@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"io"
 	"os"
-	"path"
 	"path/filepath"
 	"slices"
 	"sort"
@@ -45,14 +44,6 @@ type acceptOptions struct {
 	// batch is the merge queue batch whose verification the acceptance
 	// takes, as flai serve lands the story from it (ADR-0176).
 	batch string
-	// keepRemovals are the paths whose removal of the main branch's lines the
-	// operator keeps, and reasons why: one per path in order, or one for all
-	// (ADR-0155).
-	keepRemovals []string
-	reasons      []string
-	// sharedReason is the command's own --reason, for flai move, which
-	// defines --reason before the acceptance's flags: one reason for all.
-	sharedReason func() []string
 	// withoutQueueTiers is the operator's override: accept while the merge
 	// queue batches though the tiers marked queue did not run at the story's
 	// head (ADR-0221).
@@ -211,33 +202,6 @@ it exits 4 and prints {"refused": {"id", "reason", "sent_back", "branch",
 "base", "conflicts", "thread"}}. The merge queue's landing, --batch, keeps its
 own send back (ADR-0176, ADR-0248).
 
-A story whose rebased branch undoes the main branch's change to a path, as a
-revert replayed over main's identical change does (ADR-0155, I-0124), is
-refused before anything is merged while the path is not kept: each path flai
-stream sync recorded and its branch still undoes, and each path the
-acceptance's own rebase finds. --dry-run lists each under undoes_main, with
-main's lines the branch removes, and each not kept as a blocker. Restore
-main's version with flai stream restore <id> --path <path>, send the story
-back to in-progress, or, as the operator, keep the removal with
---keep-removal <path> (repeatable) and --reason "<why>": one --reason per
---keep-removal in order, or one for them all. A --keep-removal naming a path
-the record does not hold, one without a reason, and a reason on more than one
-line are refused before anything changes. The orchestrator keeps a removal
-too, with --by orchestrator and the same flags, while
-orchestration.permissions.keep_removals and accept_reviews are both on, and
-only of a path the story's narrative, wip/agents/<id>.md in the main
-checkout, names under ## Decisions, where the story's agent records a
-deliberate rewrite (ADR-0322); --dry-run checks the same. Its keep is
-otherwise refused before anything is merged, naming the permission that is
-off, while keep_removals is off the undone path waiting for the operator as
-ADR-0155 has it, or naming the path the narrative's ## Decisions does not.
-While the merge queue batches, the orchestrator lands nothing by hand: it
-keeps through flai queue add or the MCP tool queue_add instead. Each kept
-path, who kept it, and its reason are written, with the commit, under
-### Removals kept in the story's Notes. With
---json the refusal exits 4 and prints {"refused": {"id", "reason",
-"undoes_main"}}, each path with its path, lines, and old_base.
-
 --batch <id> is the merge queue's landing (ADR-0176): flai serve runs it for
 each story of a batch that passed, in queue order, as whoever enqueued the
 story. It takes the batch's verification in place of the story head's own:
@@ -267,17 +231,17 @@ under way, is answered so, changing nothing, and a refusal of the enqueue
 (a story not eligible for the queue) is the acceptance's. With --json it
 prints the story's id and status and, under queue, enqueued (whether this
 acceptance enqueued it), batch (the batch under way holding it), position,
-by, and at. --dry-run, --without-queue-tiers, and --keep-removal are not
-enqueued: the first previews the acceptance by hand, and the others land the
-story by hand, outside the queue, taking it out of the queue and dropping the
-batch that holds it, as below. While the queue is held, an acceptance is
+by, and at. --dry-run and --without-queue-tiers are not enqueued: the first
+previews the acceptance by hand, and the second lands the story by hand,
+outside the queue, taking it out of the queue and dropping the batch that
+holds it, as below. While the queue is held, an acceptance is
 as below too.
 
 While the queue batches, the queue's batch runs the tiers the manifest marks
 queue, which flai verify and the close-out leave to it, so a story accepted
 by hand would land without them (ADR-0221, I-0203). An acceptance that would
 land the story by hand, neither the orchestrator's nor the queue's landing
-(while the queue is held, with --keep-removal, or as --dry-run previews), is
+(while the queue is held, or as --dry-run previews), is
 then refused, before anything is merged, until the story's last flai verify passed
 at its branch's head with every tier marked queue that it selects: none left
 queued and none failed. The refusal names the tiers and flai verify <id>
@@ -364,8 +328,6 @@ story the operator's, refused with exit 4 naming the blockers (ADR-0331).`,
   flai accept S-031 --by alex --dry-run
   flai accept S-031 --by orchestrator --verified 4f1c2a9 --dry-run
   flai accept S-031 --by orchestrator --verified 4f1c2a9 --evidence evidence.md
-  flai accept S-031 --by alex --keep-removal docs/guide.md --reason "the story rewrites the section"
-  flai accept S-031 --by orchestrator --verified 4f1c2a9 --evidence evidence.md --keep-removal docs/guide.md --reason "its narrative records the rewrite"
   flai accept S-031 --by orchestrator --batch 20261019-041200
   flai accept S-031 --by alex --without-queue-tiers
   flai accept S-031 --by alex --without-kluster
@@ -407,17 +369,6 @@ func addAcceptFlags(c *cobra.Command, o *acceptOptions) {
 	c.Flags().StringVar(&o.evidence, "evidence", "", "with --by orchestrator: file holding its evidence, a Verdict: line and - <n>: <files> per criterion, or - <n>: T-nnnn done for a formula's instance (- reads standard input)")
 	c.Flags().BoolVar(&o.withoutQueueTiers, "without-queue-tiers", false, "as the operator: accept while the merge queue batches though the tiers marked queue did not run at the story's head, recorded in its Notes (ADR-0221)")
 	c.Flags().BoolVar(&o.withoutKluster, "without-kluster", false, "as the operator: accept while the kluster host action is on though the story's namespace was not deployed, or its checks did not pass, at its head, recorded in its Notes (ADR-0254)")
-	c.Flags().StringArrayVar(&o.keepRemovals, "keep-removal", nil, "accept the branch's removal of the main branch's lines at this recorded path, with --reason (repeatable): the operator's, or the orchestrator's while keep_removals and accept_reviews are on, for a path its narrative names under ## Decisions (ADR-0322)")
-	if f := c.Flags().Lookup("reason"); f == nil {
-		c.Flags().StringArrayVar(&o.reasons, "reason", nil, "with --keep-removal: why the removal is kept, one per --keep-removal in order or one for all (repeatable)")
-	} else {
-		o.sharedReason = func() []string {
-			if f.Changed {
-				return []string{f.Value.String()}
-			}
-			return nil
-		}
-	}
 	o.stdin = c.InOrStdin
 }
 
@@ -475,9 +426,8 @@ type acceptQueued struct {
 // (S-0552): a story in the state w's acceptance leaves from, not as a dry run,
 // whose opts enqueue it, as the preview reads them (opts.Enqueues, ADR-0308):
 // while the queue batches and is not held, accepted by neither the
-// orchestrator nor the queue's landing, and without --without-queue-tiers,
-// --without-kluster, or --keep-removal, which land it by hand, outside the
-// queue, as before: the queue's landing waits for the story's deploy, which
+// orchestrator nor the queue's landing, and without --without-queue-tiers or
+// --without-kluster, which land it by hand, outside the queue, as before: the queue's landing waits for the story's deploy, which
 // --without-kluster lands it without (ADR-0254 §5a).
 func queuesInstead(w workflow.Workflow, it *workitem.Item, o acceptOptions, opts preview.AcceptOptions) bool {
 	accepts := workitem.Accepts(w, it.Type, it.Status, workitem.AcceptTarget(w, it.Type))
@@ -571,25 +521,12 @@ func (a *app) acceptItem(repo *workitem.Repo, it *workitem.Item, o acceptOptions
 	// --yes, by hand from the shell, includes the rest in the acceptance
 	// commit (ADR-0248)
 	res.IncludesUncommitted = a.yes && o.batch == "" && !opts.Orchestrator
-	// the queue's landing keeps what the story was enqueued with that its
-	// record still holds: a path that dropped out as main moved needs no
-	// keep, and refusing it would drop every batch the story is in
-	// (ADR-0322 §5)
-	if o.batch != "" {
-		opts.Keep = preview.HeldKeeps(res.UndoesMain, opts.Keep)
-	}
-	if err := preview.KeptHeld(it.ID, res.UndoesMain, opts.Keep); err != nil {
-		return nil, err
-	}
 	// under pull-request acceptance the merge is made through the remote,
 	// here or by flai serve, as the token can be read (ADR-0170)
 	if res.Remote != nil {
 		res.Remote.ThroughServe = !a.remoteRoute(repo).direct
 	}
 	if len(res.Blockers) > 0 && !o.dryRun {
-		if left := notKept(res.UndoesMain); len(left) > 0 {
-			return nil, undoneRefused(it.ID, res.Blockers, left)
-		}
 		return nil, fmt.Errorf("%s cannot be accepted yet: %s", it.ID, strings.Join(res.Blockers, "; "))
 	}
 	if o.dryRun {
@@ -637,7 +574,7 @@ func (a *app) acceptItem(repo *workitem.Repo, it *workitem.Item, o acceptOptions
 			}
 			before = a.headOf(repo.MainRoot)
 		}
-		merged, err := a.mergeStoryBranch(repo, it.ID, opts.Keep)
+		merged, err := a.mergeStoryBranch(repo, it.ID)
 		if err != nil {
 			a.logAcceptConflict(repo, it.ID, err)
 			// every acceptance that lands here sends a stop back to the
@@ -681,12 +618,7 @@ func (a *app) acceptItem(repo *workitem.Repo, it *workitem.Item, o acceptOptions
 		if opts.Orchestrator {
 			it.Body = withNotesSection(it.Body, orchestratorNotes(res, enqueued, a.now()))
 		}
-		// so does each removal of main's lines the operator keeps
-		// (ADR-0155), or the orchestrator (ADR-0322)
-		if len(opts.Keep) > 0 {
-			it.Body = withNotesSection(it.Body, keptNotes(opts.Keep, res.By, a.now()))
-		}
-		// and the operator's acceptance without the tiers marked queue
+		// so does the operator's acceptance without the tiers marked queue
 		// (ADR-0221)
 		if opts.WithoutQueueTiers && res.QueueTiersWhy != "" {
 			it.Body = withNotesSection(it.Body, withoutQueueTiersNotes(res, a.now()))
@@ -1286,12 +1218,9 @@ func (a *app) tellAccepted(repo *workitem.Repo, it *workitem.Item, res *preview.
 // while the orchestrator's landing from a batch needs no evidence (ADR-0176);
 // the orchestrator's acceptance but as the queue's landing, a dry run, or the
 // finishing of a story done already, while the merge queue batches, since it
-// enqueues a story instead (S-0403); and --keep-removal as keptRemovals
-// refuses it (ADR-0155), and the orchestrator's, a dry run's included, as
-// preview.OrchestratorKeeps does (ADR-0322); and --without-queue-tiers with
+// enqueues a story instead (S-0403); and --without-queue-tiers with
 // --batch or by the orchestrator, whose acceptances the tiers marked queue
-// do not gate
-// (ADR-0221), and --without-kluster with either, the operator's alone
+// do not gate (ADR-0221), and --without-kluster with either, the operator's alone
 // (ADR-0254 §5a). For the operator's acceptance it says whether the merge
 // queue batches, so that the preview gates it on those tiers, and for every
 // acceptance of a story whether the kluster and checks host actions are on,
@@ -1307,10 +1236,6 @@ func (a *app) acceptance(repo *workitem.Repo, it *workitem.Item, o acceptOptions
 	// whether the merge queue lands the story (I-0256, ADR-0278)
 	if cfg, ok := a.orchestratorInRoleContainer(repo); ok {
 		return preview.AcceptOptions{}, none, fmt.Errorf("rule: the host's actions cannot be read in a role's container (its configuration is %s), so flai accept cannot tell whether the merge queue lands %s: verify it with the MCP tool verify, read the verdict with flai verify %s --last, and accept it with the MCP tool accept, which runs flai accept on the host (ADR-0278)", cfg, it.ID, it.ID)
-	}
-	keep, err := keptRemovals(it.ID, o)
-	if err != nil {
-		return preview.AcceptOptions{}, none, err
 	}
 	orchestrator := workitem.IsOrchestrator(o.by)
 	role := os.Getenv("FLAI_ROLE") == guard.RoleOrchestrate
@@ -1345,7 +1270,7 @@ func (a *app) acceptance(repo *workitem.Repo, it *workitem.Item, o acceptOptions
 	if !orchestrator {
 		// the queue's landing is not gated, so the queue is not read for it
 		batches := o.batch == "" && a.queueBatches(mainRootOf(repo))
-		opts := preview.AcceptOptions{Keep: keep, Batch: o.batch, QueueBatches: batches, WithoutQueueTiers: o.withoutQueueTiers,
+		opts := preview.AcceptOptions{Batch: o.batch, QueueBatches: batches, WithoutQueueTiers: o.withoutQueueTiers,
 			KlusterOn: klusterOn, ChecksOn: checksOn, WithoutKluster: o.withoutKluster}
 		if batches {
 			// the queue never lands a change to the workflow file, so the
@@ -1360,29 +1285,16 @@ func (a *app) acceptance(repo *workitem.Repo, it *workitem.Item, o acceptOptions
 		return opts, none, nil
 	}
 	if err := repo.OrchestratorPermits(manifest.PermitAcceptReviews, "accepts a story", it.ID); err != nil {
-		if len(keep) > 0 {
-			return preview.AcceptOptions{}, none, fmt.Errorf("rule: %w; its --keep-removal needs accept_reviews beside keep_removals (ADR-0322)", err)
-		}
 		return preview.AcceptOptions{}, none, fmt.Errorf("rule: %w", err)
-	}
-	// its keep, which a dry run checks too, so that it learns before it acts
-	if err := preview.OrchestratorKeeps(repo, it.ID, keep); err != nil {
-		return preview.AcceptOptions{}, none, err
 	}
 	// while the queue batches, it lands what the orchestrator would accept;
 	// a dry run changes nothing and previews what an enqueue vouches for, and
 	// a story done already, whose acceptance stopped, is never batched
 	resume := workitem.IsKind(repo.Flow(), it.Status, workflow.KindAccepted)
 	if o.batch == "" && !o.dryRun && !resume && a.queueBatches(mainRootOf(repo)) {
-		instead := enqueueInstead(it.ID)
-		if len(keep) > 0 {
-			// it keeps through the enqueue, which the landing passes on
-			// (ADR-0322 §3, §5)
-			instead = enqueueKeepingInstead(it.ID, keep)
-		}
-		return preview.AcceptOptions{}, none, fmt.Errorf("rule: the merge-queue host action is on and the queue batches, so the merge queue lands %s, not the orchestrator: %s, and flai serve lands it as the orchestrator once its batch passes (ADR-0176)", it.ID, instead)
+		return preview.AcceptOptions{}, none, fmt.Errorf("rule: the merge-queue host action is on and the queue batches, so the merge queue lands %s, not the orchestrator: %s, and flai serve lands it as the orchestrator once its batch passes (ADR-0176)", it.ID, enqueueInstead(it.ID))
 	}
-	opts := preview.AcceptOptions{Orchestrator: true, Verified: o.verified, Batch: o.batch, Keep: keep, KlusterOn: klusterOn, ChecksOn: checksOn}
+	opts := preview.AcceptOptions{Orchestrator: true, Verified: o.verified, Batch: o.batch, KlusterOn: klusterOn, ChecksOn: checksOn}
 	if o.evidence == "" {
 		switch {
 		case o.batch != "":
@@ -1441,18 +1353,6 @@ func (a *app) klusterGateOn(it *workitem.Item, root string) (klusterOn, checksOn
 // queue to land, in place of accepting or landing it itself (S-0403).
 func enqueueInstead(id string) string {
 	return fmt.Sprintf("enqueue %s with flai queue add %s --by %s --verified <commit> --evidence <file>, or the MCP tool queue_add", id, id, workitem.ActivityOrchestrator)
-}
-
-// enqueueKeepingInstead says how the orchestrator enqueues story id with
-// keep, the removals of main's lines it keeps, for the merge queue to land
-// keeping them, in place of keeping them in an acceptance by hand (ADR-0322
-// §3, §5).
-func enqueueKeepingInstead(id string, keep []preview.KeptRemoval) string {
-	var flags strings.Builder
-	for _, k := range keep {
-		fmt.Fprintf(&flags, " --keep-removal %s --reason %q", k.Path, k.Reason)
-	}
-	return fmt.Sprintf("enqueue %s keeping them with flai queue add %s --by %s --verified <commit> --evidence <file>%s, or the MCP tool queue_add with the same keep_removals", id, id, workitem.ActivityOrchestrator, flags.String())
 }
 
 // enqueuedEvidence is opts with the evidence the orchestrator enqueued story
@@ -1524,113 +1424,21 @@ func orchestratorNotes(res *preview.Acceptance, enqueued mergequeue.Enqueued, no
 	return b.String()
 }
 
-// keptRemovals are o's --keep-removal paths, each with its --reason, after
-// refusing what ADR-0155 does not allow: a keep without a reason, an empty
-// one, or one on more than one line; a number of reasons that is neither one
-// nor one per path; a path named twice; and a reason with no keep, for flai
-// accept, whose --reason says only why a removal is kept. The orchestrator's
-// keep is refused further by preview.OrchestratorKeeps (ADR-0322); flai
-// queue add takes the orchestrator's keeps through it too.
-func keptRemovals(id string, o acceptOptions) ([]preview.KeptRemoval, error) {
-	reasons := o.reasons
-	if o.sharedReason != nil {
-		reasons = o.sharedReason()
-	}
-	if len(o.keepRemovals) == 0 {
-		if len(o.reasons) > 0 {
-			return nil, errors.New("rule: --reason says why a --keep-removal is kept; give it with --keep-removal <path>, or leave it out")
-		}
-		return nil, nil
-	}
-	switch {
-	case len(reasons) == 0:
-		return nil, fmt.Errorf("rule: --keep-removal %s needs a --reason saying why the removal of the main branch's lines is kept", strings.Join(o.keepRemovals, ", "))
-	case len(reasons) != 1 && len(reasons) != len(o.keepRemovals):
-		return nil, fmt.Errorf("rule: give one --reason for every --keep-removal, or one per --keep-removal in order: %s for %s", plural(len(reasons), "reason"), plural(len(o.keepRemovals), "path"))
-	}
-	var keep []preview.KeptRemoval
-	for i, p := range o.keepRemovals {
-		p = path.Clean(filepath.ToSlash(p))
-		reason := strings.TrimSpace(reasons[min(i, len(reasons)-1)])
-		switch {
-		case reason == "":
-			return nil, fmt.Errorf("rule: the --reason for --keep-removal %s is empty; say why the removal of the main branch's lines is kept", p)
-		case strings.ContainsAny(reason, "\r\n"):
-			return nil, fmt.Errorf("rule: the --reason for --keep-removal %s spans lines; give it on one line, since it is written as one item under ### Removals kept in the Notes of %s", p, id)
-		case slices.ContainsFunc(keep, func(k preview.KeptRemoval) bool { return k.Path == p }):
-			return nil, fmt.Errorf("rule: --keep-removal %s is given twice; name each path once", p)
-		}
-		keep = append(keep, preview.KeptRemoval{Path: p, Reason: reason})
-	}
-	return keep, nil
-}
-
-// notKept are the paths of undone the acceptance does not keep.
-func notKept(undone []preview.UndonePath) []preview.UndonePath {
-	var left []preview.UndonePath
-	for _, u := range undone {
-		if u.KeptReason == "" {
-			left = append(left, u)
-		}
-	}
-	return left
-}
-
-// undoneRefusal is the refusal of an acceptance whose story branch undoes
-// the main branch's change to a path the operator does not keep (ADR-0155):
-// its text, and the paths as data for flai accept --json, which prints it as
-// {"refused": {...}} and exits 4.
-type undoneRefusal struct {
-	ID         string               `json:"id"`
-	Reason     string               `json:"reason"`
-	UndoesMain []preview.UndonePath `json:"undoes_main"`
-}
-
-// Error is the refusal's text.
-func (e *undoneRefusal) Error() string { return e.Reason }
-
-// undoneRefused is the refusal of id's acceptance for left, the paths not
-// kept, giving blockers as why, or each path's blocker when blockers is nil.
-func undoneRefused(id string, blockers []string, left []preview.UndonePath) *undoneRefusal {
-	if blockers == nil {
-		for _, u := range left {
-			blockers = append(blockers, preview.UndoneBlocker(id, u.Undone))
-		}
-	}
-	return &undoneRefusal{ID: id, Reason: fmt.Sprintf("%s cannot be accepted yet: %s", id, strings.Join(blockers, "; ")), UndoesMain: left}
-}
-
 // acceptRefusal is err as acceptRefused gives it, and under --json, when err
-// is a refusal for paths the branch undoes of main, or the acceptance's send
-// back of a rebase it could not settle, that refusal printed as
-// {"refused": {...}} with exit 4, so the dashboard shows each path (ADR-0155,
-// ADR-0248).
+// is the acceptance's send back of a rebase it could not settle, that
+// refusal printed as {"refused": {...}} with exit 4, so the dashboard shows
+// each path (ADR-0248).
 func (a *app) acceptRefusal(err error) error {
-	var r *undoneRefusal
 	var s *sentBack
 	switch {
 	case !a.jsonOut:
 		return a.acceptRefused(err)
-	case errors.As(err, &r):
-		_ = a.printJSON(map[string]any{"refused": r})
 	case errors.As(err, &s):
 		_ = a.printJSON(map[string]any{"refused": s})
 	default:
 		return a.acceptRefused(err)
 	}
 	return &exitError{code: exitDocRefused, msg: err.Error()}
-}
-
-// keptNotes is what an acceptance that keeps removals of the main branch's
-// lines writes under the story's Notes (ADR-0155): each path, who kept it,
-// the operator or the orchestrator (ADR-0322), when, and why.
-func keptNotes(keep []preview.KeptRemoval, by string, now time.Time) string {
-	var b strings.Builder
-	b.WriteString("### Removals kept\n\n")
-	for _, k := range keep {
-		fmt.Fprintf(&b, "- `%s`, kept by %s at %s: %s\n", k.Path, by, now.UTC().Format(time.RFC3339), k.Reason)
-	}
-	return b.String()
 }
 
 // withoutQueueTiersNotes is what the operator's acceptance with
@@ -1762,11 +1570,6 @@ func (a *app) printAccept(acc *accepted) error {
 		case res.OperatorOnly != "":
 			fmt.Fprintln(a.out, res.OperatorOnly)
 		}
-		for _, u := range res.UndoesMain {
-			if u.KeptReason != "" {
-				fmt.Fprintf(a.out, "would keep the removal of the main branch's lines at %s: %s\n", u.Path, u.KeptReason)
-			}
-		}
 		if res.Remote != nil {
 			fmt.Fprintln(a.out, remotePlanLine(res))
 		} else if res.Branch != "" {
@@ -1809,11 +1612,6 @@ func (a *app) printAccept(acc *accepted) error {
 	fmt.Fprintln(a.out, "; nothing released yet, run flai release --pending to publish")
 	if remote && !res.Remote.BranchDeleted && res.Remote.BranchReason != "" {
 		fmt.Fprintf(a.out, "origin's %s not deleted: %s\n", res.Branch, res.Remote.BranchReason)
-	}
-	for _, u := range res.UndoesMain {
-		if u.KeptReason != "" {
-			fmt.Fprintf(a.out, "kept the removal of the main branch's lines at %s; the reason is under ### Removals kept in the Notes of %s\n", u.Path, res.ID)
-		}
 	}
 	if res.Batch != "" {
 		fmt.Fprintf(a.out, "landed from merge queue batch %s, verified at %s\n", res.Batch, short(res.Verified))

@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"path/filepath"
 	"regexp"
-	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -326,24 +325,6 @@ func fileRel(p channel.Project, rel string) (string, *channel.Error) {
 		return "", bad("%s", err.Error())
 	}
 	return reached, nil
-}
-
-// undonePath checks a path a story branch undoes of main's change (ADR-0155),
-// as stream.restore and accept.run's keep_removals name it: relative to the
-// repository's root, inside it with no .. at all, and never a flag. Whether
-// the story's record holds it is flai's to say.
-func undonePath(field, given string) (string, *channel.Error) {
-	p := strings.TrimSpace(given)
-	clean := filepath.ToSlash(filepath.Clean(p))
-	switch {
-	case strings.ContainsAny(p, "\x00\n\r"):
-		return "", bad("%q in %s holds a line break or NUL", given, field)
-	case strings.HasPrefix(p, "-"):
-		return "", bad("%q in %s is not a path: give it as git names it from the repository's root, such as docs/users/flai.md", given, field)
-	case !filepath.IsLocal(p) || clean == "." || slices.Contains(strings.Split(filepath.ToSlash(p), "/"), ".."):
-		return "", bad("%q in %s is not a file inside the checkout: give it relative to the repository's root, with no .., such as docs/users/flai.md", given, field)
-	}
-	return clean, nil
 }
 
 // decode reads params into v, refusing what is not an object.

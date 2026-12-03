@@ -10,14 +10,11 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"io/fs"
 	"log/slog"
-	"os"
 	"path/filepath"
 	"regexp"
 	"slices"
 	"strings"
-	"sync"
 	"time"
 
 	"github.com/bytepunx/system-flow/flai/internal/channel"
@@ -30,7 +27,6 @@ import (
 	"github.com/bytepunx/system-flow/flai/internal/perf"
 	"github.com/bytepunx/system-flow/flai/internal/release"
 	"github.com/bytepunx/system-flow/flai/internal/roles"
-	"github.com/bytepunx/system-flow/flai/internal/storygit"
 	"github.com/bytepunx/system-flow/flai/internal/threads"
 	"github.com/bytepunx/system-flow/flai/internal/workflow"
 	"github.com/bytepunx/system-flow/flai/internal/workitem"
@@ -79,15 +75,13 @@ type ProjectDashboard struct {
 }
 
 // ItemWithChildren is what item.get answers: a story with tasks has its
-// task plan too (S-0176), an item with a forecast or an estimate its
-// expected cost (ADR-0083), and a story whose record lists any the paths its
-// branch still undoes of the main branch's change (S-0388).
+// task plan too (S-0176), and an item with a forecast or an estimate its
+// expected cost (ADR-0083).
 type ItemWithChildren struct {
 	Item         *workitem.Item        `json:"item"`
 	Children     []*workitem.Item      `json:"children"`
 	Plan         *workitem.Plan        `json:"plan,omitempty"`
 	ExpectedCost *metrics.ExpectedCost `json:"expected_cost,omitempty"`
-	UndoesMain   []string              `json:"undoes_main,omitempty"`
 }
 
 // ItemCount is what items.count answers.
@@ -217,81 +211,11 @@ func relative(root string, items []*workitem.Item, bodies bool) []*workitem.Item
 	return out
 }
 
-// undoesMain is the paths story's record says its branch still undoes of
-// the main branch's change (ADR-0155), sorted; none when it has no record,
-// so that a read with no records runs no git. A record that cannot be read,
-// or checked against main, is logged and left out, and the read stands.
-func undoesMain(r execx.Runner, repo *workitem.Repo, story string) []string {
-	if _, err := os.Stat(storygit.UndoneRecordPath(repo.CacheDir(), story)); errors.Is(err, fs.ErrNotExist) {
-		return nil
-	}
-	undone, err := storygit.RecordedUndone(r, repo, story)
-	if err != nil {
-		slog.Default().Warn("the paths the story's record says its branch undoes of the main branch not read; left out of the answer", "component", "git", "story", story, "err", err)
-		return nil
-	}
-	paths := make([]string, 0, len(undone))
-	for _, u := range undone {
-		paths = append(paths, u.Path)
-	}
-	slices.Sort(paths)
-	return paths
-}
-
-// undoneWorkers bounds how many stories boardUndone reads at once, each read
-// being one git rev-parse, one git diff of the story's branch, and one per
-// distinct old base its record names, whatever its number of paths (I-0349).
-const undoneWorkers = 8
-
-// mayUndo reports whether the undone paths of a story in the state status
-// of wf are read: a state of kind active or waiting, or a queue state other
-// than the one items are created in, so ready, in-progress, and review on
-// the baseline (ADR-0301 §2). An accepted or cancelled story's branch may be
-// gone, and it undoes nothing on main any more.
-func mayUndo(wf workflow.Workflow, status string) bool {
-	if activeOrWaiting(wf, status) {
-		return true
-	}
-	s, ok := wf.State(status)
-	return ok && s.Kind == workflow.KindQueue && !s.Initial
-}
-
 // activeOrWaiting reports whether status names a state of wf of kind active
 // or waiting: in progress or awaiting review on the baseline (ADR-0301 §2).
 func activeOrWaiting(wf workflow.Workflow, status string) bool {
 	k := wf.Kind(status)
 	return k == workflow.KindActive || k == workflow.KindWaiting
-}
-
-// boardUndone sets UndoesMain on each story card in a column mayUndo names,
-// reading the stories at once on at most undoneWorkers goroutines (S-0604),
-// each with the few git processes storygit.RecordedUndone runs (S-0828).
-// Each story has its own record file and each card its own slot, so the
-// reads share no write.
-func boardUndone(r execx.Runner, repo *workitem.Repo, v *workitem.BoardView) {
-	wf := repo.Flow()
-	var cards []*workitem.BoardCard
-	for st, col := range v.Columns {
-		if !mayUndo(wf, st) {
-			continue
-		}
-		for i := range col {
-			if col[i].Type == workitem.Story {
-				cards = append(cards, &col[i])
-			}
-		}
-	}
-	slots := make(chan struct{}, undoneWorkers)
-	var wg sync.WaitGroup
-	for _, c := range cards {
-		wg.Add(1)
-		slots <- struct{}{}
-		go func() {
-			defer func() { <-slots; wg.Done() }()
-			c.UndoesMain = undoesMain(r, repo, c.ID)
-		}()
-	}
-	wg.Wait()
 }
 
 // enabledActions says which host actions the operator enabled for a project,
@@ -541,9 +465,6 @@ func MethodsFor(version string, now func() time.Time, host Host) map[string]chan
 			done = perf.Track(ctx, "board.view")
 			v := workitem.NewBoardView(items, board, now(), in.All, pending, repo.Holds(items))
 			done()
-			done = perf.Track(ctx, "undone.read")
-			boardUndone(r, repo, &v)
-			done()
 			done = perf.Track(ctx, "rebase.read")
 			boardRebase(repo, &v)
 			done()
@@ -665,11 +586,6 @@ func MethodsFor(version string, now func() time.Time, host Host) map[string]chan
 			out := ItemWithChildren{Item: one, Children: relative(repo.MainRoot, children, true)}
 			if it.Type == workitem.Story {
 				out.Plan = workitem.PlanOfIn(repo.Flow(), children, it.ID)
-			}
-			if it.Type == workitem.Story && !it.Archived && mayUndo(repo.Flow(), it.Status) {
-				done = perf.Track(ctx, "undone.read")
-				out.UndoesMain = undoesMain(execx.Timed(ctx, execx.System{}), repo, it.ID)
-				done()
 			}
 			out.ExpectedCost = metrics.ExpectedCostOf(it, metrics.CostPerAgentHour(stories))
 			return out, nil

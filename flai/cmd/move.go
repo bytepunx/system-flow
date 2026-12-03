@@ -75,8 +75,8 @@ story's, and --json returns it as followed.
 Moving a story from review to done is acceptance: it runs the same flow as
 flai accept (merge the story branch, archive, commit), with the same flags.
 It is refused as flai accept is: under --json, a refusal for lint the fix
-left or for a path the branch undoes of main's change exits 4 and prints
-{"refused": {...}}, the same object. There is no other way for a story to
+left or a rebase it sent back exits 4 and prints {"refused": {...}}, the
+same object. There is no other way for a story to
 become done. When the story is its epic's last open one, the epic is accepted
 and archived with it. Acceptance computes no release; see flai release
 --pending.
@@ -86,8 +86,8 @@ held, the operator's move of a story from review to done enqueues it in the
 merge queue, as flai accept does (S-0552), and lands nothing: the story stays
 in review until the queue lands it once its batch passes, and a story
 enqueued already, or in the batch under way, is answered so, changing
-nothing. --without-queue-tiers, --without-kluster, and --keep-removal land it
-by hand as before, outside the queue; see flai accept --help.
+nothing. --without-queue-tiers and --without-kluster land it by hand as
+before, outside the queue; see flai accept --help.
 
 While the kluster host action is on, the move of a story from review to done
 is refused as flai accept refuses it, with the blocker kluster, until its
@@ -185,7 +185,7 @@ word and records it in its Notes (ADR-0254).`,
 			return nil
 		},
 	}
-	c.Flags().StringVar(&reason, "reason", "", "why (required for cancelled and review → in-progress; for done, why each --keep-removal is kept)")
+	c.Flags().StringVar(&reason, "reason", "", "why (required for cancelled and review → in-progress)")
 	c.Flags().BoolVar(&dryRun, "dry-run", false, "for a move to cancelled: list what would be cancelled with it and change nothing")
 	c.Flags().StringVar(&by, "by", "", "who made the change (default: FLAI_AGENT when set, else the config author)")
 	addAcceptFlags(c, &accept)

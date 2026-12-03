@@ -8,11 +8,8 @@ package mergequeue
 import (
 	"cmp"
 	"context"
-	"errors"
 	"fmt"
-	"io/fs"
 	"log/slog"
-	"os"
 	"slices"
 	"strconv"
 	"strings"
@@ -42,8 +39,7 @@ const (
 	KindBranchUnread     = "branch_unread"     // the head of its branch cannot be read
 	KindCriteriaUnticked = "criteria_unticked" // an acceptance criterion is unticked
 	KindThreadOpen       = "thread_open"       // a thread on the story or one of its tasks is not resolved
-	KindUndoneMain       = "undone_main"       // a path is recorded as undoing main's change (ADR-0155)
-	KindUnreadable       = "unreadable"        // its last flai verify result, its record of undone paths, or its kluster namespace's record cannot be read
+	KindUnreadable       = "unreadable"        // its last flai verify result or its kluster namespace's record cannot be read
 	KindDirtyMain        = "dirty_main"        // its change would overwrite files the main checkout has not committed outside the shared set (ADR-0178, ADR-0248)
 	KindKluster          = "kluster"           // the kluster host action is on and its namespace was not deployed, or its checks did not pass, at its head (ADR-0254 §5a)
 	KindWorkflowFile     = "workflow_file"     // its branch changes the workflow file, which the operator alone accepts (ADR-0301 §7)
@@ -157,7 +153,7 @@ type Reason struct {
 	Text     string   `json:"text"`
 	Criteria []int    `json:"criteria,omitempty"` // the unticked criteria's numbers
 	Threads  []string `json:"threads,omitempty"`  // the threads not resolved
-	Paths    []string `json:"paths,omitempty"`    // the paths undoing main's change, the uncommitted files the change would overwrite, or the workflow file
+	Paths    []string `json:"paths,omitempty"`    // the uncommitted files the change would overwrite, or the workflow file
 	// Command is what clears the reason where one command does: for
 	// KindDirtyMain, the git stash push that sets the files aside.
 	Command string `json:"command,omitempty"`
@@ -181,7 +177,7 @@ func Batches(actionOn bool, m manifest.Manifest) bool {
 }
 
 // Compute is the queue of repo's stories in review, reading each story
-// branch's head and its record of undone paths with git through r, and the
+// branch's head with git through r, and the
 // queue's state from the main checkout's .flai-cache. Under pull-request
 // acceptance it is off, with no story listed. A story whose own records
 // cannot be read is ineligible for it; the items, the threads, or the state
@@ -277,10 +273,8 @@ func ComputeWith(r execx.Runner, repo *workitem.Repo, now time.Time, act Actions
 		}
 	}
 	enqueued := map[string]bool{}
-	kept := map[string][]KeptRemoval{}
 	for _, e := range st.Enqueued {
 		enqueued[workitem.CanonicalID(e.Story)] = true
-		kept[workitem.CanonicalID(e.Story)] = e.KeepRemovals
 	}
 	var entries []Entry
 	for i, it := range review {
@@ -294,9 +288,6 @@ func ComputeWith(r execx.Runner, repo *workitem.Repo, now time.Time, act Actions
 			e.Reasons = append(e.Reasons, *reason)
 		}
 		if reason := openThreads(all, items, it.ID); reason != nil {
-			e.Reasons = append(e.Reasons, *reason)
-		}
-		if reason := undoesMain(r, repo, it.ID, kept[workitem.CanonicalID(it.ID)]); reason != nil {
 			e.Reasons = append(e.Reasons, *reason)
 		}
 		if reason := g.dirt.holds(r, repo, it.ID, e.Head); reason != nil {
@@ -712,66 +703,6 @@ func openThreads(all []*threads.Thread, items []*workitem.Item, story string) *R
 		return nil
 	}
 	return &Reason{Kind: KindThreadOpen, Threads: ids, Text: fmt.Sprintf("%s on %s or its tasks: resolve each before the queue takes it", plural(ids, "thread", "is not resolved", "are not resolved"), story)}
-}
-
-// undoesMain is the reason naming the paths story's record says its branch
-// still undoes of main's change (ADR-0155), but those keep, the keeps it is
-// enqueued with, names (ADR-0322 §5), or nil when there is none. A story
-// with no record runs no git.
-func undoesMain(r execx.Runner, repo *workitem.Repo, story string, keep []KeptRemoval) *Reason {
-	if _, err := os.Stat(storygit.UndoneRecordPath(repo.CacheDir(), story)); errors.Is(err, fs.ErrNotExist) {
-		return nil
-	}
-	undone, err := storygit.RecordedUndone(r, repo, story)
-	if err != nil {
-		return &Reason{Kind: KindUnreadable, Text: fmt.Sprintf("cannot read which paths %s undoes of the main branch's change: %v", storygit.Branch(story), err)}
-	}
-	paths := make([]string, 0, len(undone))
-	for _, u := range undone {
-		paths = append(paths, u.Path)
-	}
-	return undoneReason(repo, story, notKept(paths, keep))
-}
-
-// withoutKept are reasons, story's reasons not to be eligible, with keep's
-// paths left out of its undone_main reason, and that reason left out when
-// keep names every path in it (ADR-0322 §5).
-func withoutKept(repo *workitem.Repo, story string, reasons []Reason, keep []KeptRemoval) []Reason {
-	if len(keep) == 0 {
-		return reasons
-	}
-	var out []Reason
-	for _, x := range reasons {
-		if x.Kind != KindUndoneMain {
-			out = append(out, x)
-		} else if left := undoneReason(repo, story, notKept(x.Paths, keep)); left != nil {
-			out = append(out, *left)
-		}
-	}
-	return out
-}
-
-// notKept are paths, but those keep names.
-func notKept(paths []string, keep []KeptRemoval) []string {
-	return slices.DeleteFunc(slices.Clone(paths), func(p string) bool {
-		return slices.ContainsFunc(keep, func(k KeptRemoval) bool { return k.Path == p })
-	})
-}
-
-// undoneReason is the undone_main reason naming paths, sorted, the paths
-// story's branch undoes of main's change and no keep keeps, or nil for none.
-// While keep_removals is on beside accept_reviews it names the
-// orchestrator's keep through the enqueue too (ADR-0322 §5).
-func undoneReason(repo *workitem.Repo, story string, paths []string) *Reason {
-	if len(paths) == 0 {
-		return nil
-	}
-	paths = slices.Sorted(slices.Values(paths))
-	orchestrator := ""
-	if p := repo.Manifest.Orchestration.Permissions; p.Allows(manifest.PermitKeepRemovals) && p.Allows(manifest.PermitAcceptReviews) {
-		orchestrator = fmt.Sprintf("; while orchestration.permissions.keep_removals is on, the orchestrator keeps a path the narrative of %s names under ## %s by enqueuing it with queue_add's keep_removals, or flai queue add %s --by %s --keep-removal <path> --reason \"<why>\" (ADR-0322)", story, workitem.DecisionsSection, story, workitem.ActivityOrchestrator)
-	}
-	return &Reason{Kind: KindUndoneMain, Paths: paths, Text: fmt.Sprintf("%s undoes the main branch's change to %s, and the queue never batches it: restore main's version with flai stream restore %s --path <path>, keep the removal by accepting it with flai accept %s --keep-removal <path> --reason \"<why>\", or send %s back to %s (ADR-0155)%s", storygit.Branch(story), strings.Join(paths, ", "), story, story, story, sentBackTo(repo.Flow()), orchestrator)}
 }
 
 // dirt is the main checkout's uncommitted files outside the shared set and

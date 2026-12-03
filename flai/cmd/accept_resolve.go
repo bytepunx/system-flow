@@ -51,7 +51,7 @@ var resolveJobWait = closeout.Wait{}
 
 // notWithResolve are the flags of an acceptance, which flai accept --resolve,
 // accepting nothing, refuses beside it.
-var notWithResolve = []string{"dry-run", "batch", "verified", "evidence", "keep-removal", "reason", "without-queue-tiers", "without-kluster", "trailer"}
+var notWithResolve = []string{"dry-run", "batch", "verified", "evidence", "without-queue-tiers", "without-kluster", "trailer"}
 
 // resolveAccept is flai accept <id> --resolve (ADR-0302, S-0804): the
 // request that flai serve rebase story it, in review, onto the main branch

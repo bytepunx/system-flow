@@ -23,12 +23,10 @@ const StepLanding = "landing"
 const queueBy = "flai serve"
 
 // Accepter accepts story as by through flai accept's flow, as the landing of
-// merge queue batch batch, keeping the removals of main's lines keep names,
-// the keeps the story was enqueued with (ADR-0322 §5). flai serve gives one
-// that runs flai accept <story> --by <by> --batch <batch>, with a
-// --keep-removal and --reason pair for each of keep, with this flai's own
-// binary in the main checkout.
-type Accepter func(ctx context.Context, story, by, batch string, keep []KeptRemoval) error
+// merge queue batch batch. flai serve gives one that runs flai accept
+// <story> --by <by> --batch <batch> with this flai's own binary in the main
+// checkout.
+type Accepter func(ctx context.Context, story, by, batch string) error
 
 // Landable is whether repo's merge queue lets story land now as part of
 // batch, as the preview of flai accept --batch checks it: the story's heads
@@ -412,7 +410,7 @@ func Land(ctx context.Context, d Deps, accept Accepter, repo *workitem.Repo) (bo
 			d.Log.Info("merge queue batch lands again without a new verification; main is clean", "component", "mergequeue", "batch", batch.ID, "story", story,
 				"stalled_at", resumed.Story, "waited", d.Now().Sub(resumed.At).Round(time.Second).String())
 		}
-		if err := accept(ctx, story, en.By, batch.ID, en.KeepRemovals); err != nil {
+		if err := accept(ctx, story, en.By, batch.ID); err != nil {
 			if ctx.Err() != nil {
 				return landed, ctx.Err()
 			}

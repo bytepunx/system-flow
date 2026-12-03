@@ -256,10 +256,6 @@ func TestEachOtherStoryInReviewHasEveryReasonItIsNotEligible(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	undone, _ := story(t, repo, "Undoes main", []bool{true}, t0.Add(7*time.Hour))
-	passed(t, repo, g, undone.ID, "2222")
-	recordUndone(t, repo, g, undone.ID, "b.go", "a.go")
-
 	broken, _ := story(t, repo, "Broken record", []bool{true}, t0.Add(8*time.Hour))
 	if err := os.WriteFile(verify.ReportPath(repo, broken.ID), []byte("{"), 0o644); err != nil {
 		t.Fatal(err)
@@ -293,7 +289,7 @@ func TestEachOtherStoryInReviewHasEveryReasonItIsNotEligible(t *testing.T) {
 	if got := ids(q.Eligible); !slices.Equal(got, []string{ok.ID}) {
 		t.Errorf("eligible %v, want only %s", got, ok.ID)
 	}
-	wantOrder := []string{all.ID, missing.ID, failed.ID, stale.ID, noBranch.ID, unticked.ID, threaded.ID, undone.ID, broken.ID, syncing.ID, moved.ID, first.ID}
+	wantOrder := []string{all.ID, missing.ID, failed.ID, stale.ID, noBranch.ID, unticked.ID, threaded.ID, broken.ID, syncing.ID, moved.ID, first.ID}
 	if got := ids(q.Ineligible); !slices.Equal(got, wantOrder) {
 		t.Fatalf("ineligible %v, want %v", got, wantOrder)
 	}
@@ -313,7 +309,6 @@ func TestEachOtherStoryInReviewHasEveryReasonItIsNotEligible(t *testing.T) {
 		{noBranch.ID, []string{KindBranchUnread}, []string{"cannot read the head of story/" + noBranch.ID}},
 		{unticked.ID, []string{KindCriteriaUnticked}, []string{"criteria 2, 3 are unticked", "flai criteria tick " + unticked.ID}},
 		{threaded.ID, []string{KindThreadOpen}, []string{"threads " + onStory + ", " + onTask + " are not resolved"}},
-		{undone.ID, []string{KindUndoneMain}, []string{"a.go, b.go", "never batches", "ADR-0155"}},
 		{broken.ID, []string{KindUnreadable}, []string{"cannot read the last flai verify result", "delete it"}},
 		{syncing.ID, []string{KindVerifyRunning}, []string{"failed at its step sync, at 3333", "close-out job job-1 runs at 4444, at its step flai verify", syncing.ID + " is eligible once it passes"}},
 		{moved.ID, []string{KindVerifyFailed}, []string{"failed at its step sync, at 5555, before the head of story/" + moved.ID + " moved to 6666", "flai verify " + moved.ID + " --job"}},
@@ -336,9 +331,6 @@ func TestEachOtherStoryInReviewHasEveryReasonItIsNotEligible(t *testing.T) {
 	}
 	if got := byID[threaded.ID].Reasons[0].Threads; !slices.Equal(got, []string{onStory, onTask}) {
 		t.Errorf("open threads %v, want %s and %s, not the resolved %s", got, onStory, onTask, resolved)
-	}
-	if got := byID[undone.ID].Reasons[0].Paths; !slices.Equal(got, []string{"a.go", "b.go"}) {
-		t.Errorf("undone paths %v, want a.go and b.go", got)
 	}
 	if byID[stale.ID].Head != "dddd" || byID[missing.ID].Head != "" {
 		t.Errorf("heads %q and %q, want the stale story's head and none for the unverified", byID[stale.ID].Head, byID[missing.ID].Head)
@@ -380,34 +372,6 @@ func openThread(t *testing.T, repo *workitem.Repo, on, title string) string {
 		t.Fatal(err)
 	}
 	return th.ID
-}
-
-// recordUndone writes story's record of undone paths and scripts git to say
-// its branch still removes main's line from each.
-func recordUndone(t *testing.T, repo *workitem.Repo, g scriptedGit, story string, paths ...string) {
-	t.Helper()
-	rec := storygit.UndoneRecord{Story: story}
-	var branch, mains []string
-	for _, p := range paths {
-		rec.Paths = append(rec.Paths, storygit.UndoneEntry{Undone: storygit.Undone{Path: p, Lines: []string{"main's line"}, OldBase: "b0"}, FoundAt: t0})
-		branch = append(branch, "diff --git a/"+p+" b/"+p+"\n@@ -1 +0,0 @@\n-main's line")
-		mains = append(mains, "diff --git a/"+p+" b/"+p+"\n@@ -0,0 +1 @@\n+main's line")
-	}
-	// one diff of the branch and one of main since the old base, for every path (I-0349)
-	diff := []string{"-c", "core.quotePath=false", "diff", "--no-ext-diff", "--no-color", "--no-renames", "--src-prefix=a/", "--dst-prefix=b/", "-U0"}
-	g.script(strings.Join(branch, "\n"), slices.Concat(diff, []string{"main", storygit.Branch(story), "--"}, paths)...)
-	g.script(strings.Join(mains, "\n"), slices.Concat(diff, []string{"b0", "main", "--"}, paths)...)
-	data, err := json.Marshal(rec)
-	if err != nil {
-		t.Fatal(err)
-	}
-	path := storygit.UndoneRecordPath(repo.CacheDir(), story)
-	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(path, data, 0o644); err != nil {
-		t.Fatal(err)
-	}
 }
 
 // ADR-0173: under pull-request acceptance the queue is off, says why, and
@@ -1203,87 +1167,5 @@ func TestWhenTheAcceptanceNeedsNoSuiteNoVerifyResultHoldsAStory(t *testing.T) {
 	}
 	if says := "cannot read the head of story/" + noBranch.ID; !strings.Contains(q.Ineligible[0].Reasons[0].Text, says) {
 		t.Errorf("reason %q does not say %q", q.Ineligible[0].Reasons[0].Text, says)
-	}
-}
-
-// I-0415, ADR-0322 §5: the queue leaves out of a story's undone_main reason
-// each path the story is enqueued keeping, so a story whose every recorded
-// path is kept is eligible, and a path it does not keep, as one the record
-// gained after the enqueue, still holds it back, named alone.
-func TestAnEnqueuedKeepLeavesItsPathOutOfUndoneMain(t *testing.T) {
-	repo := project(t, "")
-	g := scriptedGit{}
-	g.script("main", "rev-parse", "--abbrev-ref", "HEAD")
-	all, _ := story(t, repo, "Keeps all", []bool{true}, t0.Add(time.Hour))
-	passed(t, repo, g, all.ID, "aaaa")
-	recordUndone(t, repo, g, all.ID, "design/system/workflow.md")
-	some, _ := story(t, repo, "Keeps one", []bool{true}, t0.Add(2*time.Hour))
-	passed(t, repo, g, some.ID, "bbbb")
-	recordUndone(t, repo, g, some.ID, "a.go", "design/system/workflow.md")
-	if _, err := Update(repo.CacheDir(), func(s *State) error {
-		for _, id := range []string{all.ID, some.ID} {
-			s.EnqueueEntry(Enqueued{Story: id, By: "orchestrator", At: t0, Verified: "x", Evidence: "Verdict: pass",
-				KeepRemovals: []KeptRemoval{{Path: "design/system/workflow.md", Reason: "the story rewrites the sentence"}}})
-		}
-		return nil
-	}); err != nil {
-		t.Fatal(err)
-	}
-	q := compute(t, g, repo)
-	if got := ids(q.Eligible); !slices.Equal(got, []string{all.ID}) {
-		t.Errorf("eligible %v, want %s, whose every recorded path is kept", got, all.ID)
-	}
-	if len(q.Ineligible) != 1 || q.Ineligible[0].Story != some.ID || !slices.Equal(kinds(q.Ineligible[0]), []string{KindUndoneMain}) {
-		t.Fatalf("ineligible %+v, want %s held back by its path not kept", q.Ineligible, some.ID)
-	}
-	r := q.Ineligible[0].Reasons[0]
-	if !slices.Equal(r.Paths, []string{"a.go"}) || !strings.Contains(r.Text, "undoes the main branch's change to a.go, and") {
-		t.Errorf("the reason must name only the path not kept: %+v", r)
-	}
-	if strings.Contains(r.Text, "queue_add") {
-		t.Errorf("with keep_removals off the reason names no keep by the orchestrator: %s", r.Text)
-	}
-
-	repo.Manifest.Orchestration.Permissions.AcceptReviews = true
-	repo.Manifest.Orchestration.Permissions.KeepRemovals = true
-	q = compute(t, g, repo)
-	if len(q.Ineligible) != 1 || !strings.Contains(q.Ineligible[0].Reasons[0].Text, "the orchestrator keeps a path the narrative of "+some.ID+" names under ## Decisions by enqueuing it with queue_add's keep_removals") {
-		t.Errorf("with keep_removals on the reason names the orchestrator's keep through queue_add: %+v", q.Ineligible)
-	}
-}
-
-// I-0415, ADR-0322 §5: AddWith enqueues a story whose every recorded path
-// its Keep keeps, recording the keeps with it, and refuses one with a path
-// it does not keep, naming that path alone.
-func TestAddWithKeepEnqueuesAStoryWhoseEveryUndonePathIsKept(t *testing.T) {
-	repo := project(t, "")
-	g := scriptedGit{}
-	g.script("main", "rev-parse", "--abbrev-ref", "HEAD")
-	s, _ := story(t, repo, "Rewrites", []bool{true}, t0.Add(time.Hour))
-	passed(t, repo, g, s.ID, "aaaa")
-	recordUndone(t, repo, g, s.ID, "a.go", "b.go")
-	keepA := []KeptRemoval{{Path: "a.go", Reason: "rewritten"}}
-	_, err := AddWith(g, repo, s.ID, "orchestrator", t1, AddOptions{Keep: keepA})
-	var refused *Refusal
-	if !errors.As(err, &refused) || len(refused.Reasons) != 1 || !slices.Equal(refused.Reasons[0].Paths, []string{"b.go"}) {
-		t.Fatalf("add keeping a.go alone: %v; want the refusal for b.go alone", err)
-	}
-	if _, err := os.Stat(StatePath(repo.CacheDir())); err == nil {
-		t.Error("a refused add wrote the state")
-	}
-	both := []KeptRemoval{{Path: "a.go", Reason: "rewritten"}, {Path: "b.go", Reason: "also rewritten"}}
-	ch, err := AddWith(g, repo, s.ID, "orchestrator", t1, AddOptions{Verified: "aaaa", Evidence: "Verdict: pass", Keep: both})
-	if err != nil || !ch.Changed {
-		t.Fatalf("add keeping both: %+v %v", ch, err)
-	}
-	st, err := ReadState(repo.CacheDir())
-	if err != nil {
-		t.Fatal(err)
-	}
-	if en, ok := st.EnqueuedAs(s.ID); !ok || !slices.Equal(en.KeepRemovals, both) {
-		t.Errorf("enqueued %+v, want the keeps recorded", st.Enqueued)
-	}
-	if q := compute(t, g, repo); !slices.Equal(ids(q.Eligible), []string{s.ID}) {
-		t.Errorf("once enqueued keeping both, %s must be eligible: %+v", s.ID, q.Ineligible)
 	}
 }

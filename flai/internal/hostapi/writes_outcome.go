@@ -138,61 +138,20 @@ type Accepter struct {
 	Host Host
 }
 
-// KeptRemoval is a recorded path whose removal of main's lines an acceptance
-// keeps, and why: the operator's through accept.run (ADR-0155), or the
-// orchestrator's through its MCP tool accept (ADR-0322).
-type KeptRemoval struct {
-	Path   string `json:"path"`
-	Reason string `json:"reason"`
-}
-
-// keepArgs is flai accept's --keep-removal and --reason pair for each of
-// keeps, in order, each path as undonePath cleans it and each reason on one
-// line. It refuses a path that is not one inside the checkout and a blank
-// reason; flai refuses the rest, a path the record does not hold among them.
-func keepArgs(keeps []KeptRemoval) ([]string, *channel.Error) {
-	var args []string
-	for _, k := range keeps {
-		path, e := undonePath("keep_removals", k.Path)
-		if e != nil {
-			return nil, e
-		}
-		reason := text(k.Reason)
-		if reason == "" {
-			return nil, bad("the reason for keeping the removal at %s is blank: say why the branch's removal of the main branch's lines is kept", path)
-		}
-		args = append(args, "--keep-removal="+path, "--reason="+reason)
-	}
-	return args, nil
-}
-
 // AcceptArgs is the command line and standard input of the orchestrator's
 // acceptance of id in p, before --json: with dryRun, flai accept id --by
 // orchestrator --dry-run, with verified and evidence when given, which only
 // previews; otherwise accept.run's for by orchestrator, verified, and
-// evidence. Either way it ends with a --keep-removal and --reason pair for
-// each of keeps, which flai takes only while keep_removals is on and the
-// story's narrative names the path under ## Decisions (ADR-0322 §4). It
-// refuses, before flai runs, an ID that is not an item's, a verified that is
-// not a commit's name, a keep as keepArgs does, and an acceptance while p's
+// evidence. It refuses, before flai runs, an ID that is not an item's, a
+// verified that is not a commit's name, and an acceptance while p's
 // accept_reviews is off.
-func AcceptArgs(p channel.Project, id, verified, evidence string, keeps []KeptRemoval, dryRun bool) ([]string, string, *channel.Error) {
-	kept, e := keepArgs(keeps)
-	if e != nil {
-		return nil, "", e
-	}
+func AcceptArgs(p channel.Project, id, verified, evidence string, dryRun bool) ([]string, string, *channel.Error) {
 	if !dryRun {
-		// accept.run refuses the dashboard's keeps by the orchestrator, so
-		// they go on after its command line
 		raw, err := json.Marshal(map[string]string{"id": id, "by": workitem.ActivityOrchestrator, "verified": verified, "evidence": evidence})
 		if err != nil {
 			return nil, "", failed(err)
 		}
-		args, stdin, e := itemWriteSpecs()["accept.run"].build(p, raw)
-		if e != nil {
-			return nil, "", e
-		}
-		return append(args, kept...), stdin, nil
+		return itemWriteSpecs()["accept.run"].build(p, raw)
 	}
 	if e := needID(id); e != nil {
 		return nil, "", e
@@ -207,17 +166,16 @@ func AcceptArgs(p channel.Project, id, verified, evidence string, keeps []KeptRe
 	if strings.TrimSpace(evidence) != "" {
 		args, stdin = append(args, "--evidence=-"), evidence
 	}
-	return append(args, kept...), stdin, nil
+	return args, stdin, nil
 }
 
-// Accept runs the orchestrator's acceptance of id in p's folder, keeping the
-// removals keeps names, or with dryRun its preview with them kept, on by's
-// word, and journals an acceptance under method.
+// Accept runs the orchestrator's acceptance of id in p's folder, or with
+// dryRun its preview, on by's word, and journals an acceptance under method.
 // Under pull-request acceptance, while the forge host action is off, it runs
 // nothing and refuses with Disabled, as accept.run does. flai's refusal for
-// lint the fix left or a path still undone (exit 4) is Refused with its
+// lint the fix left or a rebase it sent back (exit 4) is Refused with its
 // data; any other refusal is flai's message.
-func (ac Accepter) Accept(ctx context.Context, p channel.Project, method, by, id, verified, evidence string, keeps []KeptRemoval, dryRun bool) (Written, *channel.Error) {
+func (ac Accepter) Accept(ctx context.Context, p channel.Project, method, by, id, verified, evidence string, dryRun bool) (Written, *channel.Error) {
 	run, now := ac.Run, ac.Now
 	if run == nil {
 		run = ExecRunner
@@ -225,7 +183,7 @@ func (ac Accepter) Accept(ctx context.Context, p channel.Project, method, by, id
 	if now == nil {
 		now = time.Now
 	}
-	args, stdin, e := AcceptArgs(p, id, verified, evidence, keeps, dryRun)
+	args, stdin, e := AcceptArgs(p, id, verified, evidence, dryRun)
 	if e != nil {
 		return Written{}, e
 	}

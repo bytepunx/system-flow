@@ -43,11 +43,6 @@ type Permissions struct {
 	ConfirmAfter string `yaml:"confirm_after,omitempty" json:"confirm_after,omitempty"`
 	// AcceptReviews lets it accept a story in review.
 	AcceptReviews bool `yaml:"accept_reviews,omitempty" json:"accept_reviews,omitempty"`
-	// KeepRemovals lets it keep a recorded removal of main's lines that the
-	// story's narrative names under Decisions, as the operator's
-	// --keep-removal does, only beside AcceptReviews (ADR-0322). No role a
-	// role file defines reads it.
-	KeepRemovals bool `yaml:"keep_removals,omitempty" json:"keep_removals,omitempty"`
 	// Publish lets it release and push accepted work.
 	Publish bool `yaml:"publish,omitempty" json:"publish,omitempty"`
 	// EditSubprojects lets it add, change, and remove the manifest's
@@ -70,14 +65,18 @@ const (
 	PermitAnswerThreads      = "answer_threads"
 	PermitConfirmAfter       = "confirm_after"
 	PermitAcceptReviews      = "accept_reviews"
-	PermitKeepRemovals       = "keep_removals"
 	PermitPublish            = "publish"
 	PermitEditSubprojects    = "edit_subprojects"
 )
 
 // PermissionNames are the keys of orchestration.permissions, in the order
 // they are listed to the operator.
-var PermissionNames = []string{PermitPlanBacklogEpics, PermitPlanBacklogStories, PermitSetCostOfDelay, PermitFinalizeDrafts, PermitPromoteToReady, PermitOrderReady, PermitAnswerThreads, PermitConfirmAfter, PermitAcceptReviews, PermitKeepRemovals, PermitPublish, PermitEditSubprojects}
+var PermissionNames = []string{PermitPlanBacklogEpics, PermitPlanBacklogStories, PermitSetCostOfDelay, PermitFinalizeDrafts, PermitPromoteToReady, PermitOrderReady, PermitAnswerThreads, PermitConfirmAfter, PermitAcceptReviews, PermitPublish, PermitEditSubprojects}
+
+// retiredPermissions are keys of orchestration.permissions that once named a
+// permission and now grant nothing: a manifest that still sets one reads
+// without an error, as no unknown key. keep_removals was retired by S-0868.
+var retiredPermissions = []string{"keep_removals"}
 
 // The values of orchestration.permissions.answer_threads.
 const (
@@ -93,7 +92,8 @@ const (
 var AnswerModes = []string{AnswerOff, AnswerRecommend, AnswerAutonomous}
 
 // UnmarshalYAML reads the permissions and keeps the keys that name none, so
-// that Errors can name a misspelt one rather than leave it silently off.
+// that Errors can name a misspelt one rather than leave it silently off; a
+// retired key is not one of them.
 func (p *Permissions) UnmarshalYAML(unmarshal func(any) error) error {
 	type plain Permissions
 	if err := unmarshal((*plain)(p)); err != nil {
@@ -105,7 +105,7 @@ func (p *Permissions) UnmarshalYAML(unmarshal func(any) error) error {
 	}
 	p.unknown = nil
 	for _, k := range slices.Sorted(maps.Keys(keys)) {
-		if !slices.Contains(PermissionNames, k) {
+		if !slices.Contains(PermissionNames, k) && !slices.Contains(retiredPermissions, k) {
 			p.unknown = append(p.unknown, k)
 		}
 	}
@@ -166,8 +166,6 @@ func (p Permissions) Allows(name string) bool {
 		return err == nil && d > 0
 	case PermitAcceptReviews:
 		return p.AcceptReviews
-	case PermitKeepRemovals:
-		return p.KeepRemovals
 	case PermitPublish:
 		return p.Publish
 	case PermitEditSubprojects:

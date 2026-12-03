@@ -390,9 +390,9 @@ func TestOrchestrationPermissions(t *testing.T) {
 		return m
 	}
 	all := "orchestration:\n  policy: cod\n  permissions:\n    plan_backlog_epics: true\n    plan_backlog_stories: true\n    set_cost_of_delay: true\n    finalize_drafts: true\n" +
-		"    promote_to_ready: true\n    order_ready: true\n    answer_threads: autonomous\n    confirm_after: 48h\n    accept_reviews: true\n    keep_removals: true\n    publish: true\n    edit_subprojects: true\n"
+		"    promote_to_ready: true\n    order_ready: true\n    answer_threads: autonomous\n    confirm_after: 48h\n    accept_reviews: true\n    publish: true\n    edit_subprojects: true\n"
 	o := load(t, all).Orchestration
-	want := Permissions{PlanBacklogEpics: true, PlanBacklogStories: true, SetCostOfDelay: true, FinalizeDrafts: true, PromoteToReady: true, OrderReady: true, AnswerThreads: AnswerAutonomous, ConfirmAfter: "48h", AcceptReviews: true, KeepRemovals: true, Publish: true, EditSubprojects: true}
+	want := Permissions{PlanBacklogEpics: true, PlanBacklogStories: true, SetCostOfDelay: true, FinalizeDrafts: true, PromoteToReady: true, OrderReady: true, AnswerThreads: AnswerAutonomous, ConfirmAfter: "48h", AcceptReviews: true, Publish: true, EditSubprojects: true}
 	if !reflect.DeepEqual(o.Permissions, want) {
 		t.Errorf("read %+v, want %+v", o.Permissions, want)
 	}
@@ -481,42 +481,33 @@ func TestConfirmAfter(t *testing.T) {
 	}
 }
 
-// S-0852, ADR-0322 §1: orchestration.permissions.keep_removals is a boolean
-// permission, off unset and on only when set true, listed after
-// accept_reviews, in the settings catalog as a boolean defaulting to false,
-// and no role's: flai manifest set refuses it under roles.<name>.
-func TestKeepRemovals(t *testing.T) {
-	if i := slices.Index(PermissionNames, PermitKeepRemovals); i < 1 || PermissionNames[i-1] != PermitAcceptReviews {
-		t.Errorf("keep_removals is not listed after accept_reviews: %v", PermissionNames)
+// S-0868: orchestration.permissions.keep_removals, retired, reads without
+// an error and as no unknown key from a manifest that still sets it, as this
+// project's did, and grants nothing: it is no permission, no setting, and
+// allows nothing, on or off.
+func TestKeepRemovalsIsRetired(t *testing.T) {
+	p := filepath.Join(t.TempDir(), File)
+	body := "version: 1\nname: demo\nlayout:\n  design: d\n  docs: docs\n  wip: wip\n" +
+		"orchestration:\n  permissions:\n    accept_reviews: true\n    keep_removals: true\n"
+	if err := os.WriteFile(p, []byte(body), 0o644); err != nil {
+		t.Fatal(err)
 	}
-	for _, c := range []struct {
-		block string
-		want  bool
-	}{
-		{"", false},
-		{"  permissions: {}\n", false},
-		{"  permissions:\n    keep_removals: false\n", false},
-		{"  permissions:\n    keep_removals: true\n", true},
-		{"  permissions:\n    accept_reviews: true\n", false},
-	} {
-		var m Manifest
-		if err := yaml.Unmarshal([]byte("orchestration:\n"+c.block), &m); err != nil {
-			t.Fatal(err)
-		}
-		p := m.Orchestration.Permissions
-		if p.KeepRemovals != c.want || p.Allows(PermitKeepRemovals) != c.want || len(m.Orchestration.Errors()) != 0 {
-			t.Errorf("%q: read %v, allowed %v, %q; want %v", c.block, p.KeepRemovals, p.Allows(PermitKeepRemovals), m.Orchestration.Errors(), c.want)
-		}
+	m, err := Load(p)
+	if err != nil {
+		t.Fatalf("a manifest that sets keep_removals must load: %v", err)
 	}
-	const key = "orchestration.permissions." + PermitKeepRemovals
-	if s, ok := SettingFor(key); !ok || s.Kind != KindBoolean || s.Default != "false" || !strings.Contains(s.Meaning, "## Decisions") || !strings.Contains(s.Meaning, "accept_reviews") || s.Risk == "" {
-		t.Errorf("%s: %+v, %v", key, s, ok)
+	perms := m.Orchestration.Permissions
+	if errs := m.Orchestration.Errors(); len(errs) != 0 {
+		t.Errorf("keep_removals is no unknown key: %q", errs)
 	}
-	if _, ok := SettingFor("roles.code-reviewer.permissions.keep_removals"); ok {
-		t.Error("roles.<name>.permissions.keep_removals is a setting")
+	if !reflect.DeepEqual(perms, Permissions{AcceptReviews: true}) {
+		t.Errorf("read %+v, want accept_reviews alone", perms)
 	}
-	if reason, held := withheldReason("roles.code-reviewer.permissions.keep_removals"); !held || !strings.Contains(reason, "orchestration.permissions.keep_removals") {
-		t.Errorf("roles.<name>.permissions.keep_removals is not refused naming the orchestrator's: %q, %v", reason, held)
+	if perms.Allows("keep_removals") || slices.Contains(PermissionNames, "keep_removals") {
+		t.Errorf("keep_removals grants nothing and is no permission: %v", PermissionNames)
+	}
+	if s, ok := SettingFor("orchestration.permissions.keep_removals"); ok {
+		t.Errorf("keep_removals is a setting: %+v", s)
 	}
 }
 

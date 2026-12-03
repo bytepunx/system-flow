@@ -153,10 +153,6 @@ var permissionText = map[string][2]string{
 		"Lets the orchestrator accept a story in review, as flai accept does.",
 		"Work is merged to the main branch without your review, and a story accepted wrongly has to be undone by hand.",
 	},
-	PermitKeepRemovals: {
-		"Lets the orchestrator keep a recorded removal of main's lines, as flai accept --keep-removal does, through flai accept --by orchestrator --keep-removal, the MCP tool accept, and queue_add, only for a path the story's narrative names under ## Decisions, and only while accept_reviews is on.",
-		"A line main added stays removed without your review, on the word of the story's agent and the orchestrator's own check, and a lost change kept wrongly has to be restored by hand.",
-	},
 	PermitPublish: {
 		"Lets the orchestrator release and push accepted work, as flai release --pending and flai push do.",
 		"A release reaches everyone who pulls or installs the project, and a published release cannot be taken back.",
@@ -466,8 +462,8 @@ const rolePermissionKey = "roles.<name>.permissions.<p>"
 
 // rolePermissionText is what each permission lets a role a role file defines
 // do, by its name: the calls its file lists under the setting, and what they
-// are for. confirm_after and keep_removals are no role's: nothing reads them
-// but the orchestrator's (withheldReason).
+// are for. confirm_after is no role's: nothing reads it but the
+// orchestrator's (withheldReason).
 var rolePermissionText = map[string]string{
 	PermitPlanBacklogEpics:   "such as starting the planner on an epic in the backlog",
 	PermitPlanBacklogStories: "such as starting the planner on a story, giving a story cost of delay inputs, and settling the threads a story's planner opens",
@@ -525,8 +521,6 @@ func withheldReason(key string) (string, bool) {
 		return "is not read: the orchestrator's permissions are orchestration.permissions; set orchestration.permissions." + perm + " instead", true
 	case perm == PermitConfirmAfter:
 		return "is not read for a role a role file defines: flai serve confirms only the orchestrator's recommendations, after orchestration.permissions.confirm_after", true
-	case perm == PermitKeepRemovals:
-		return "is not read for a role a role file defines: only the orchestrator keeps a recorded removal, after orchestration.permissions.keep_removals (ADR-0322)", true
 	}
 	return "", false
 }

@@ -99,36 +99,6 @@ func streamSpecs() map[string]spec {
 			return append([]string{"stream", "state", in.ID}, texts...), "", nil
 		}},
 
-		// stream.restore commits main's version of each path a rebased story
-		// branch undoes onto the branch (ADR-0155): flai stream restore, as one
-		// commit marked as the dashboard's. A story not in progress or in
-		// review, a worktree not clean, and a path the story's record does not
-		// hold are flai's refusals (exit 4), with what makes them so as data.
-		"stream.restore": {exits: map[int]int{4: Refused}, build: func(_ channel.Project, raw json.RawMessage) ([]string, string, *channel.Error) {
-			in, e := decode[struct {
-				ID    string   `json:"id"`
-				Paths []string `json:"paths"`
-			}](raw)
-			if e != nil {
-				return nil, "", e
-			}
-			if e := needStory(in.ID); e != nil {
-				return nil, "", e
-			}
-			if len(in.Paths) == 0 {
-				return nil, "", bad("paths are required: each path the branch undoes of main's change to restore, as flai accept --dry-run lists them under undoes_main")
-			}
-			args := []string{"stream", "restore", in.ID}
-			for _, given := range in.Paths {
-				path, e := undonePath("paths", given)
-				if e != nil {
-					return nil, "", e
-				}
-				args = append(args, "--path="+path)
-			}
-			return append(args, "--trailer="+Trailer), "", nil
-		}},
-
 		"thread.new": one(func(p channel.Project, raw json.RawMessage) ([]string, string, *channel.Error) {
 			in, e := decode[struct {
 				On      string `json:"on"`

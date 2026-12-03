@@ -82,31 +82,6 @@ func testMoveToDoneJSONRefusesTheMainCheckoutsLintAsAcceptDoes(t *testing.T) {
 	}
 }
 
-// I-0145, ADR-0155: with --json, a move to done of a branch that undoes the
-// main branch's change exits 4 with the same refused object as flai accept
-// --json, the path under undoes_main, and changes nothing.
-func TestMoveToDoneJSONRefusesABranchThatUndoesMainAsAcceptDoes(t *testing.T) {
-	t.Parallel()
-	root, wt := undoingStoryInReview(t, true)
-	mainBefore := gitIn(t, root, "rev-parse", "main")
-
-	moved, _, code := runIn(t, root, "move", "S-0001", "done", "--json")
-	var refused struct {
-		Refused undoneRefusal `json:"refused"`
-	}
-	if err := json.Unmarshal([]byte(moved), &refused); err != nil || code != exitDocRefused {
-		t.Fatalf("--json must exit %d with the refusal as data: %d %v %s", exitDocRefused, code, err, moved)
-	}
-	if r := refused.Refused; r.ID != "S-0001" || len(r.UndoesMain) != 1 || r.UndoesMain[0].Path != "docs/guide.md" {
-		t.Errorf("refusal: %+v", r)
-	}
-	accepted, _, _ := runIn(t, root, "accept", "S-0001", "--json")
-	if moved != accepted {
-		t.Errorf("move printed\n%s\nflai accept printed\n%s", moved, accepted)
-	}
-	unchanged(t, root, wt, mainBefore)
-}
-
 // I-0203, ADR-0221: while the merge queue batches, flai move <story> done by
 // hand is refused as flai accept is, for a story whose close-out left a tier
 // marked queue at its head, naming the tier and flai verify --all.

@@ -5,7 +5,6 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
-	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -561,59 +560,4 @@ func TestQueueAddRefusesTheOrchestratorsFlagsToAnyoneElse(t *testing.T) {
 		}
 	}
 	assertNotEnqueued(t, root)
-}
-
-// I-0415, ADR-0322 §5: with keep_removals on, flai queue add --by
-// orchestrator takes --keep-removal and --reason as flai accept does and
-// enqueues a story whose branch undoes main's change to a path its
-// narrative names under ## Decisions, recording the keep; without the keep
-// the enqueue is refused as undone_main, and the flags are refused without
-// --by orchestrator, with a reason count that fits neither rule, and while
-// keep_removals is off.
-func TestQueueAddByTheOrchestratorKeepsARemovalItsNarrativeNames(t *testing.T) {
-	t.Parallel()
-	root, head := rewritingStoryInReview(t, true, true, "- The story rewrites main's sentence in "+rewritten+".")
-	if err := verify.SaveReport(openProject(t, root), verify.Report{Story: "S-0001", Commit: head, Passed: true}); err != nil {
-		t.Fatal(err)
-	}
-	add := []string{"queue", "add", "S-0001", "--by", "orchestrator", "--verified", head, "--evidence", "-"}
-	if _, errOut, code := runStdin(t, root, keepEvidence, add...); code == 0 || !strings.Contains(errOut, "undone_main: story/S-0001 undoes the main branch's change to "+rewritten) || !strings.Contains(errOut, "flai queue add S-0001 --by orchestrator --keep-removal <path>") {
-		t.Fatalf("without the keep the enqueue must be refused as undone_main, naming the orchestrator's keep: %d %s", code, errOut)
-	}
-	for name, c := range map[string]struct {
-		args []string
-		want string
-	}{
-		"not the orchestrator": {[]string{"queue", "add", "S-0001", "--by", "alex", "--keep-removal", rewritten, "--reason", "r"}, "rule: --keep-removal and --reason are the orchestrator's enqueue"},
-		"two reasons, 1 path":  {append(slices.Clone(add), "--keep-removal", rewritten, "--reason", "a", "--reason", "b"), "rule: give one --reason for every --keep-removal, or one per --keep-removal in order"},
-		"no reason":            {append(slices.Clone(add), "--keep-removal", rewritten), "rule: --keep-removal " + rewritten + " needs a --reason"},
-	} {
-		if _, errOut, code := runStdin(t, root, keepEvidence, c.args...); code == 0 || !strings.Contains(errOut, c.want) {
-			t.Errorf("%s: %d %s, want %q", name, code, errOut, c.want)
-		}
-	}
-	assertNotEnqueued(t, root)
-
-	js, errOut, code := runStdin(t, root, keepEvidence, append(add, "--keep-removal", rewritten, "--reason", "the story's narrative records the rewrite", "--json")...)
-	var ch mergequeue.Change
-	if code != 0 || json.Unmarshal([]byte(js), &ch) != nil || !ch.Changed {
-		t.Fatalf("flai queue add --by orchestrator --keep-removal: %d %s %s", code, js, errOut)
-	}
-	want := []mergequeue.KeptRemoval{{Path: rewritten, Reason: "the story's narrative records the rewrite"}}
-	if st := readQueueState(t, root); len(st.Enqueued) != 1 || !reflect.DeepEqual(st.Enqueued[0].KeepRemovals, want) {
-		t.Errorf("enqueued %+v, want the keep %+v recorded", st.Enqueued, want)
-	}
-	var q mergequeue.Queue
-	if out, _, _ := runIn(t, root, "queue", "--json"); json.Unmarshal([]byte(out), &q) != nil || len(q.Eligible) != 1 || q.Eligible[0].Story != "S-0001" {
-		t.Errorf("once enqueued keeping its one recorded path, S-0001 is eligible:\n%s", out)
-	}
-
-	off, offHead := rewritingStoryInReview(t, false, true, "- The story rewrites "+rewritten+".")
-	if err := verify.SaveReport(openProject(t, off), verify.Report{Story: "S-0001", Commit: offHead, Passed: true}); err != nil {
-		t.Fatal(err)
-	}
-	if _, errOut, code := runStdin(t, off, keepEvidence, "queue", "add", "S-0001", "--by", "orchestrator", "--verified", offHead, "--evidence", "-", "--keep-removal", rewritten, "--reason", "r"); code == 0 || !strings.Contains(errOut, "orchestration.permissions.keep_removals, which is off") {
-		t.Errorf("keep_removals off: %d %s", code, errOut)
-	}
-	assertNotEnqueued(t, off)
 }

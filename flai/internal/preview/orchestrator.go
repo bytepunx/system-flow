@@ -68,10 +68,6 @@ type AcceptOptions struct {
 	// takes, as flai serve lands the story from it (ADR-0176); "" for any
 	// other acceptance.
 	Batch string
-	// Keep are the paths whose removal of main's lines the operator keeps,
-	// or the orchestrator while keep_removals is on, each with its reason
-	// (ADR-0155, ADR-0322).
-	Keep []KeptRemoval
 	// QueueBatches says the merge queue can batch for the project, by
 	// ADR-0174's three conditions, which the caller reads from the
 	// configuration; WithoutQueueTiers is the operator's override of the
@@ -105,7 +101,7 @@ type AcceptOptions struct {
 // queue takes in place of a landing by hand (S-0552, ADR-0225).
 func (o AcceptOptions) Enqueues() bool {
 	return o.QueueBatches && !o.QueueHeld && !o.Orchestrator && o.Batch == "" &&
-		!o.WithoutQueueTiers && !o.WithoutKluster && len(o.Keep) == 0 && !o.LandsByHand
+		!o.WithoutQueueTiers && !o.WithoutKluster && !o.LandsByHand
 }
 
 // Evidence is the markdown an orchestrator writes from its verifier's report:

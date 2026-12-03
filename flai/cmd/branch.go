@@ -195,34 +195,27 @@ func (a *app) checkoutFix(ctx context.Context) storygit.FixFunc {
 
 // mergeStoryBranch brings a story's branch into the main branch: the
 // worktree must be clean, the branch is rebased, fast-forwarded into main,
-// and the worktree and branch are removed. A path the rebase finds the branch
-// undoing of main's change is refused unless keep keeps it (ADR-0155).
-// Returns false when the story has no branch.
-func (a *app) mergeStoryBranch(repo *workitem.Repo, id string, keep []preview.KeptRemoval) (bool, error) {
+// and the worktree and branch are removed. Returns false when the story has
+// no branch.
+func (a *app) mergeStoryBranch(repo *workitem.Repo, id string) (bool, error) {
 	if !a.inGitWorkTree(repo.MainRoot) || !a.branchExists(repo.MainRoot, storyBranch(id)) {
 		return false, nil
 	}
 	branch, path := storyBranch(id), repo.WorktreePath(id)
 	hasWorktree, base := false, ""
-	var undone []storygit.Undone
 	var fixed *verify.FixOutcome
 	if _, err := os.Stat(path); err == nil {
 		hasWorktree = true
 		if st, _ := a.runner.Run(path, "git", "status", "--porcelain"); strings.TrimSpace(st) != "" {
 			return false, fmt.Errorf("the worktree %s has uncommitted changes; commit them on %s (or discard them) before accepting", relPath(repo.MainRoot, path), branch)
 		}
-		if base, undone, fixed, err = a.syncStoryBranch(repo, id); err != nil {
+		if base, _, fixed, err = a.syncStoryBranch(repo, id); err != nil {
 			return false, err
 		}
 	}
 	// a conflict git-added unresolved must not reach main (S-0253, I-0066)
 	if err := a.refuseConflictMarkers(repo, id); err != nil {
 		return false, err
-	}
-	// nor a revert this rebase replayed over main's change, unless the
-	// operator keeps it (ADR-0155)
-	if left := notKept(preview.UndonePaths(undone, keep)); len(left) > 0 {
-		return false, undoneRefused(id, nil, left)
 	}
 	// nor lint the fix after the rebase left (S-0367, TH-0413), as its exit
 	// says (S-0609)
