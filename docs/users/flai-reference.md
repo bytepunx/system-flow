@@ -207,13 +207,11 @@ Markdown flai accept commits passes the project's lint (S-0367): the fix command
 
 When the acceptance's rebase of the story branch stops on conflicts that the merge of the issue files, the ADR index, the issue summary, and the shared markdown files does not settle, whoever accepts, by hand, from the dashboard, or as the orchestrator, it aborts the rebase, so the branch and the main branch are as they were, moves the story back to in-progress as flai with the paths in the reason, opens one thread on the story naming them and the branch, which flai serve starts the story's agent on, and exits saying the story was sent back: the agent resolves them, never the operator. With --json it exits 4 and prints {"refused": {"id", "reason", "sent\_back", "branch", "base", "conflicts", "thread"}}. The merge queue's landing, --batch, keeps its own send back (ADR-0176, ADR-0248).
 
-A story whose rebased branch undoes the main branch's change to a path, as a revert replayed over main's identical change does (ADR-0155, I-0124), is refused before anything is merged while the path is not kept: each path flai stream sync recorded and its branch still undoes, and each path the acceptance's own rebase finds. --dry-run lists each under undoes\_main, with main's lines the branch removes, and each not kept as a blocker. Restore main's version with flai stream restore &lt;id&gt; --path &lt;path&gt;, send the story back to in-progress, or, as the operator, keep the removal with --keep-removal &lt;path&gt; (repeatable) and --reason "&lt;why&gt;": one --reason per --keep-removal in order, or one for them all. A --keep-removal naming a path the record does not hold, one without a reason, and a reason on more than one line are refused before anything changes. The orchestrator keeps a removal too, with --by orchestrator and the same flags, while orchestration.permissions.keep\_removals and accept\_reviews are both on, and only of a path the story's narrative, wip/agents/&lt;id&gt;.md in the main checkout, names under ## Decisions, where the story's agent records a deliberate rewrite (ADR-0322); --dry-run checks the same. Its keep is otherwise refused before anything is merged, naming the permission that is off, while keep\_removals is off the undone path waiting for the operator as ADR-0155 has it, or naming the path the narrative's ## Decisions does not. While the merge queue batches, the orchestrator lands nothing by hand: it keeps through flai queue add or the MCP tool queue\_add instead. Each kept path, who kept it, and its reason are written, with the commit, under ### Removals kept in the story's Notes. With --json the refusal exits 4 and prints {"refused": {"id", "reason", "undoes\_main"}}, each path with its path, lines, and old\_base.
-
 --batch &lt;id&gt; is the merge queue's landing (ADR-0176): flai serve runs it for each story of a batch that passed, in queue order, as whoever enqueued the story. It takes the batch's verification in place of the story head's own: the verified commit is the story's rebased head in the batch. It is refused, before anything is merged, unless the queue's batch is the one named, is not dropped, and lets the story land, the story is the next of it to land, the story's branch is still at the head the batch rebased a copy of, and the main branch is where the batch's landing left it. With --by orchestrator it needs no --verified, which it is refused beside, and no --evidence; the batch and its verified commit are written under ### Accepted by the orchestrator, with the evidence when given, else the evidence the orchestrator enqueued the story with and, as Enqueued verified, the commit its verifier checked then; a story enqueued without them lands with the batch's verification alone. The story is recorded as landed in the queue's state, and the batch kept, where an acceptance without --batch takes the story out of the queue and drops the batch that holds it. Under acceptance.mode: pull-request, which has no merge queue, it is refused, and under FLAI\_ROLE=orchestrate too: the orchestrator never lands a story by hand.
 
-While the merge-queue host action is on and the queue batches (accept\_reviews on, under local acceptance) and is not held, the operator's acceptance of a story in review lands nothing (S-0552): it enqueues the story as flai queue add &lt;id&gt; --by &lt;by&gt; does, and says so, and the queue lands it, as whoever enqueued it, once its batch passes. Nothing is merged, moved, or archived, and no batch is dropped; a story enqueued already, or in the batch under way, is answered so, changing nothing, and a refusal of the enqueue (a story not eligible for the queue) is the acceptance's. With --json it prints the story's id and status and, under queue, enqueued (whether this acceptance enqueued it), batch (the batch under way holding it), position, by, and at. --dry-run, --without-queue-tiers, and --keep-removal are not enqueued: the first previews the acceptance by hand, and the others land the story by hand, outside the queue, taking it out of the queue and dropping the batch that holds it, as below. While the queue is held, an acceptance is as below too.
+While the merge-queue host action is on and the queue batches (accept\_reviews on, under local acceptance) and is not held, the operator's acceptance of a story in review lands nothing (S-0552): it enqueues the story as flai queue add &lt;id&gt; --by &lt;by&gt; does, and says so, and the queue lands it, as whoever enqueued it, once its batch passes. Nothing is merged, moved, or archived, and no batch is dropped; a story enqueued already, or in the batch under way, is answered so, changing nothing, and a refusal of the enqueue (a story not eligible for the queue) is the acceptance's. With --json it prints the story's id and status and, under queue, enqueued (whether this acceptance enqueued it), batch (the batch under way holding it), position, by, and at. --dry-run and --without-queue-tiers are not enqueued: the first previews the acceptance by hand, and the second lands the story by hand, outside the queue, taking it out of the queue and dropping the batch that holds it, as below. While the queue is held, an acceptance is as below too.
 
-While the queue batches, the queue's batch runs the tiers the manifest marks queue, which flai verify and the close-out leave to it, so a story accepted by hand would land without them (ADR-0221, I-0203). An acceptance that would land the story by hand, neither the orchestrator's nor the queue's landing (while the queue is held, with --keep-removal, or as --dry-run previews), is then refused, before anything is merged, until the story's last flai verify passed at its branch's head with every tier marked queue that it selects: none left queued and none failed. The refusal names the tiers and flai verify &lt;id&gt; --all, which reuses the tiers the last run passed at the same patch and runs the rest; enqueueing the story with flai queue add &lt;id&gt; lets the batch run them instead. --dry-run lists it as the blocker queue\_tiers, with --json under queue\_tiers\_blocker, and queue\_tiers and queue\_tiers\_why say which tiers did not run and why. --without-queue-tiers lands the story anyway and writes, with the commit, the tiers that did not run, or why when no report at its head names them, who accepted, and when under ### Accepted without the queue tiers in its Notes. It is refused with --by orchestrator and with --batch, and changes nothing while the queue does not batch or the tiers ran.
+While the queue batches, the queue's batch runs the tiers the manifest marks queue, which flai verify and the close-out leave to it, so a story accepted by hand would land without them (ADR-0221, I-0203). An acceptance that would land the story by hand, neither the orchestrator's nor the queue's landing (while the queue is held, or as --dry-run previews), is then refused, before anything is merged, until the story's last flai verify passed at its branch's head with every tier marked queue that it selects: none left queued and none failed. The refusal names the tiers and flai verify &lt;id&gt; --all, which reuses the tiers the last run passed at the same patch and runs the rest; enqueueing the story with flai queue add &lt;id&gt; lets the batch run them instead. --dry-run lists it as the blocker queue\_tiers, with --json under queue\_tiers\_blocker, and queue\_tiers and queue\_tiers\_why say which tiers did not run and why. --without-queue-tiers lands the story anyway and writes, with the commit, the tiers that did not run, or why when no report at its head names them, who accepted, and when under ### Accepted without the queue tiers in its Notes. It is refused with --by orchestrator and with --batch, and changes nothing while the queue does not batch or the tiers ran.
 
 A story's verify covers the main branch it ran over, not the one it would land on (ADR-0291, I-0229): every acceptance of a story with a branch but the merge queue's landing, by hand, from the dashboard, and --by orchestrator alike, is refused, before anything is merged, while the paths the main branch brought in since the story's last passing flai verify, but for the wip paths its branch does not change, overlap the story's change set and select a tier that verify ran (ADR-0303). A path overlaps when the story changes it, when it is in a Go package the story changes, when it is a Go file that imports one, or when a Go file the story changes imports its package; a verify that recorded no changed paths counts every path. The refusal is the blocker verify\_behind\_main, naming the tiers, how many of main's paths overlap, and the first of them; --dry-run lists it, with --json under verify\_behind\_main\_blocker, and stale\_tiers names the tiers. Ask for the story's close-out again, with the MCP tool verify or flai verify &lt;id&gt; --job, which syncs the branch onto the main branch and runs again only the tiers its new paths send back, and accept it once that passes. No flag overrides it, and --batch is not held by it: the batch ran every tier over the main branch it lands on.
 
@@ -230,8 +228,6 @@ flai accept S-031 --by alex
 flai accept S-031 --by alex --dry-run
 flai accept S-031 --by orchestrator --verified 4f1c2a9 --dry-run
 flai accept S-031 --by orchestrator --verified 4f1c2a9 --evidence evidence.md
-flai accept S-031 --by alex --keep-removal docs/guide.md --reason "the story rewrites the section"
-flai accept S-031 --by orchestrator --verified 4f1c2a9 --evidence evidence.md --keep-removal docs/guide.md --reason "its narrative records the rewrite"
 flai accept S-031 --by orchestrator --batch 20261019-041200
 flai accept S-031 --by alex --without-queue-tiers
 flai accept S-031 --by alex --without-kluster
@@ -246,8 +242,6 @@ Flags:
 | `--by` string | who accepted (default: config author) |
 | `--dry-run` | show what would block acceptance and change nothing |
 | `--evidence` string | with --by orchestrator: file holding its evidence, a Verdict: line and - &lt;n&gt;: &lt;files&gt; per criterion, or - &lt;n&gt;: T-nnnn done for a formula's instance (- reads standard input) |
-| `--keep-removal` stringArray | accept the branch's removal of the main branch's lines at this recorded path, with --reason (repeatable): the operator's, or the orchestrator's while keep\_removals and accept\_reviews are on, for a path its narrative names under ## Decisions (ADR-0322) |
-| `--reason` stringArray | with --keep-removal: why the removal is kept, one per --keep-removal in order or one for all (repeatable) |
 | `--resolve` | accept nothing: ask flai serve to rebase a review story its acceptance blockers hold onto the main branch and close it out, sending it back to its agent only on conflicts or a failed step (S-0804) |
 | `--trailer` stringArray | line appended to the commit message (repeatable) |
 | `--verified` string | with --by orchestrator: the commit its verifier passed, the story branch's head |
@@ -3127,7 +3121,6 @@ orchestration.permissions.order_ready (boolean; default false)
 orchestration.permissions.answer_threads (choice: off, recommend, autonomous; default off)
 orchestration.permissions.confirm_after (duration)
 orchestration.permissions.accept_reviews (boolean; default false)
-orchestration.permissions.keep_removals (boolean; default false)
 orchestration.permissions.publish (boolean; default false)
 orchestration.permissions.edit_subprojects (boolean; default false)
 orchestration.policy (choice: cod, wsjf, throughput, fifo; default fifo)
@@ -3548,9 +3541,9 @@ Cancelling an epic cancels every open story under it and their open tasks; cance
 
 A story's epic follows it in the same write (ADR-0076): to ready with its first ready story, to in-progress with its first started one, to review with its last open one, and back only as far as no other story holds it; cancelled stories do not count. The epic's move is printed under the story's, and --json returns it as followed.
 
-Moving a story from review to done is acceptance: it runs the same flow as flai accept (merge the story branch, archive, commit), with the same flags. It is refused as flai accept is: under --json, a refusal for lint the fix left or for a path the branch undoes of main's change exits 4 and prints {"refused": {...}}, the same object. There is no other way for a story to become done. When the story is its epic's last open one, the epic is accepted and archived with it. Acceptance computes no release; see flai release --pending.
+Moving a story from review to done is acceptance: it runs the same flow as flai accept (merge the story branch, archive, commit), with the same flags. It is refused as flai accept is: under --json, a refusal for lint the fix left or a rebase it sent back exits 4 and prints {"refused": {...}}, the same object. There is no other way for a story to become done. When the story is its epic's last open one, the epic is accepted and archived with it. Acceptance computes no release; see flai release --pending.
 
-While the merge-queue host action is on and the queue batches and is not held, the operator's move of a story from review to done enqueues it in the merge queue, as flai accept does (S-0552), and lands nothing: the story stays in review until the queue lands it once its batch passes, and a story enqueued already, or in the batch under way, is answered so, changing nothing. --without-queue-tiers, --without-kluster, and --keep-removal land it by hand as before, outside the queue; see flai accept --help.
+While the merge-queue host action is on and the queue batches and is not held, the operator's move of a story from review to done enqueues it in the merge queue, as flai accept does (S-0552), and lands nothing: the story stays in review until the queue lands it once its batch passes, and a story enqueued already, or in the batch under way, is answered so, changing nothing. --without-queue-tiers and --without-kluster land it by hand as before, outside the queue; see flai accept --help.
 
 While the kluster host action is on, the move of a story from review to done is refused as flai accept refuses it, with the blocker kluster, until its namespace was deployed at its head and, while the checks host action is on, its checks passed there; --without-kluster lands it anyway on the operator's word and records it in its Notes (ADR-0254).
 
@@ -3573,8 +3566,7 @@ Flags:
 | `--by` string | who made the change (default: FLAI\_AGENT when set, else the config author) |
 | `--dry-run` | for a move to cancelled: list what would be cancelled with it and change nothing |
 | `--evidence` string | with --by orchestrator: file holding its evidence, a Verdict: line and - &lt;n&gt;: &lt;files&gt; per criterion, or - &lt;n&gt;: T-nnnn done for a formula's instance (- reads standard input) |
-| `--keep-removal` stringArray | accept the branch's removal of the main branch's lines at this recorded path, with --reason (repeatable): the operator's, or the orchestrator's while keep\_removals and accept\_reviews are on, for a path its narrative names under ## Decisions (ADR-0322) |
-| `--reason` string | why (required for cancelled and review → in-progress; for done, why each --keep-removal is kept) |
+| `--reason` string | why (required for cancelled and review → in-progress) |
 | `--trailer` stringArray | line appended to the commit message (repeatable) |
 | `--verified` string | with --by orchestrator: the commit its verifier passed, the story branch's head |
 | `--without-kluster` | as the operator: accept while the kluster host action is on though the story's namespace was not deployed, or its checks did not pass, at its head, recorded in its Notes (ADR-0254) |
@@ -3813,7 +3805,7 @@ List the stories in review the merge queue would batch, and why each other would
 flai queue
 ```
 
-List the stories in review that the merge queue would batch, in the order they last entered review: the last flai verify passed at the head of the story's branch, every acceptance criterion is ticked, no thread on the story or its tasks is open, and no path is recorded as undoing main's change (ADR-0155). Each other story in review follows, with every reason it is not eligible. Then the batch under verification, its step, the suites it and its bisection run (all, those verify\_at.batch of the workflow file lists, or none; ADR-0312), and its result, and each story's last outcome, from the queue's state in .flai-cache/merge-queue; first, when the queue is held, who held it and when.
+List the stories in review that the merge queue would batch, in the order they last entered review: the last flai verify passed at the head of the story's branch, every acceptance criterion is ticked, and no thread on the story or its tasks is open. Each other story in review follows, with every reason it is not eligible. Then the batch under verification, its step, the suites it and its bisection run (all, those verify\_at.batch of the workflow file lists, or none; ADR-0312), and its result, and each story's last outcome, from the queue's state in .flai-cache/merge-queue; first, when the queue is held, who held it and when.
 
 The listing verifies, merges, and moves nothing (ADR-0173). flai queue add and remove enqueue a story and take it out, and flai queue hold and resume stop the queue building batches and let it again; flai accept takes the story it accepts out of the queue. Under acceptance.mode pull-request the queue does not run, because the forge's required checks gate each story (ADR-0169), and no story is listed.
 
@@ -3847,9 +3839,7 @@ Refused, and nothing changes, for a story not in review, for one not eligible, n
 
 The orchestrator enqueues a story it has verified in place of accepting it, with --by orchestrator, while orchestration.permissions.accept\_reviews is on (ADR-0093). It gives --verified, the commit its verifier checked, and --evidence, a file holding its evidence (- reads standard input): a Verdict: line and one item "- &lt;n&gt;: &lt;files&gt;" per criterion, without headings. Both are recorded with the story, and the queue lands it as the orchestrator with that evidence. The enqueue is refused as flai accept --by orchestrator refuses the orchestrator's acceptance: while accept\_reviews is off, without either, with evidence that cannot be read, and unless --verified is the head of the story's branch, every criterion is ticked, every changed file is under the story's touches, no thread on the story or its tasks is open, the evidence names a changed file for every criterion, and the branch changes no path Claude Code protects.
 
-While orchestration.permissions.keep\_removals is on beside accept\_reviews, the orchestrator's enqueue also keeps the removal of main's lines at a path the story's undone record holds, with --keep-removal &lt;path&gt; (repeatable) and --reason "&lt;why&gt;": one --reason per --keep-removal in order, or one for them all, each on one line, as flai accept takes them (ADR-0322). Each keep is refused, and nothing changes, while keep\_removals is off, for a path the story's narrative, wip/agents/&lt;id&gt;.md in the main checkout, does not name under ## Decisions, and for a path the record does not hold. The queue records the keeps with the story, leaves each kept path out of the story's undone\_main reason, so that a story whose every recorded path is kept is eligible, and lands it with flai accept --batch keeping them, which writes each under ### Removals kept in its Notes as kept by orchestrator. A path the record gains after the enqueue is not kept.
-
---verified, --evidence, --keep-removal, and --reason are refused without --by orchestrator, and under FLAI\_ROLE=orchestrate any --by but orchestrator is. The MCP tool queue\_add enqueues the same way.
+--verified and --evidence are refused without --by orchestrator, and under FLAI\_ROLE=orchestrate any --by but orchestrator is. The MCP tool queue\_add enqueues the same way.
 
 Examples:
 
@@ -3858,7 +3848,6 @@ flai queue add S-0042
 flai queue add S-0042 --json
 flai queue add S-0042 --by orchestrator --verified 4f1c2a9 --evidence evidence.md
 flai queue add S-0042 --by orchestrator --verified 4f1c2a9 --evidence - < evidence.md
-flai queue add S-0042 --by orchestrator --verified 4f1c2a9 --evidence evidence.md --keep-removal docs/guide.md --reason "its narrative records the rewrite"
 ```
 
 Flags:
@@ -3867,8 +3856,6 @@ Flags:
 |------|---------|
 | `--by` string | who enqueues (default FLAI\_AGENT, else the config's author); orchestrator for the orchestrator's enqueue under accept\_reviews |
 | `--evidence` string | with --by orchestrator: file holding its evidence, a Verdict: line and - &lt;n&gt;: &lt;files&gt; per criterion (- reads standard input) |
-| `--keep-removal` stringArray | with --by orchestrator, while keep\_removals is on: keep the branch's removal of the main branch's lines at this recorded path, which its narrative names under ## Decisions, with --reason (repeatable, ADR-0322) |
-| `--reason` stringArray | with --keep-removal: why the removal is kept, one per --keep-removal in order or one for all (repeatable) |
 | `--verified` string | with --by orchestrator: the commit its verifier checked, the story branch's head |
 
 #### flai queue hold
@@ -5413,7 +5400,6 @@ Subcommands:
 - [diff](#flai-stream-diff): What a story branch changes: files and hunks against the main branch
 - [log](#flai-stream-log): Append a timestamped entry to a story's narrative log
 - [open](#flai-stream-open): Create the narrative for a story and check out its branch in a worktree
-- [restore](#flai-stream-restore): Commit main's version of a path the rebased story branch undoes onto the branch
 - [state](#flai-stream-state): Write a story's narrative's Current state, Next steps, Context, Decisions, and Open questions
 - [sync](#flai-stream-sync): Rebase the story branch onto the main branch in its worktree
 
@@ -5478,34 +5464,6 @@ Flags:
 |------|---------|
 | `--no-branch` | narrative only; no branch or worktree |
 
-#### flai stream restore
-
-Commit main's version of a path the rebased story branch undoes onto the branch.
-
-```text
-flai stream restore <story-id> --path <path>... [flags]
-```
-
-Commits the main branch's version of each --path onto story/&lt;story-id&gt;, in the story's worktree, as one commit, "fix: [S-nnnn] restore main's &lt;path&gt;, which the rebased branch undid (ADR-0155)", with each --trailer.
-
-Use it for a path flai stream sync warns the rebased branch undoes main's change to, which the acceptance preview (flai accept --dry-run) lists as a blocker: the branch removes lines main added since the branch left it, as a revert replayed over the same change on main does (I-0124). Once committed, the branch no longer removes main's lines, so the path leaves the story's record of undone paths and no longer blocks the acceptance.
-
-It refuses, changing nothing, with exit 4: a story that is not in progress or in review, one with no worktree, a worktree with uncommitted changes (each named) or a rebase unfinished, a worktree with another branch checked out, and a path the story's record does not hold (naming those it holds). With --json it prints story, branch, commit, and paths, and a refusal as {"refused": {"story", "reason", ...}} with status, uncommitted, not\_held, or held where they apply.
-
-Examples:
-
-```bash
-flai stream restore S-0232 --path scripts/flai-snapshot.sh
-flai stream restore S-0232 --path docs/a.md --path docs/b.md --json
-```
-
-Flags:
-
-| Flag | Meaning |
-|------|---------|
-| `--path` stringArray | a path the story's record of undone paths holds, as git names it from the project's root (repeatable) |
-| `--trailer` stringArray | a trailer line for the commit (repeatable) |
-
 #### flai stream state
 
 Write a story's narrative's Current state, Next steps, Context, Decisions, and Open questions.
@@ -5563,7 +5521,7 @@ Then it runs the fix command of each test tier in system-flow.yaml (fix\_command
 
 After a clean rebase it trial-merges the branch with the branch of every other story in progress or in review (git merge-tree --write-tree, git 2.38 or newer), writing nothing to any worktree, and lists each branch it conflicts with and the conflicting paths. A pair's conflicts are the paths both branches changed since they left the main branch, not what the main branch brought since: a path where main has since changed what a branch behind it did is that story's own rebase to settle (I-0064). Generated files, issue files, and the ADR index are left out, so a pair whose only conflicts are summary.md, issue files, and design/adrs/README.md counts as clean (ADR-0157). A conflict is told to both stories in their conversation, not a thread (ADR-0121): flai messages the other story from the one that synced, about the conflicting paths, and sync names the pair's conversation. A later sync with the same paths adds nothing, and one that finds the pair merging cleanly again, or the other story no longer open, closes the conversation. The two agents agree who changes what; either asks the operator with flai message escalate only when they do not agree. A conflict thread an older flai opened is still resolved the same way, and no sync opens one. With --json each branch names its conversation, and thread names an old conflict thread it resolved. It also lists the paths the branch changed since the main branch that the story's touches, and its open tasks', do not cover, so that they are widened with flai touches.
 
-After a clean rebase it warns on each path where the rebased branch removes lines the main branch added since the branch left it, as when a revert of the story's own change is replayed cleanly over main's identical change (I-0124, ADR-0155), inside the story's claim or outside it. The warning names flai stream restore &lt;id&gt; --path &lt;path&gt;, which commits main's version of the path on the branch, and flai accept &lt;id&gt; --keep-removal &lt;path&gt; --reason "&lt;why&gt;", for the operator to keep the removal. Each such path is recorded in the main checkout's .flai-cache/undone/&lt;id&gt;.json and blocks the story's acceptance until it is restored or kept. A later sync, whose rebase starts past main's change and cannot find the path itself, warns on it from the record for as long as the branch still removes those lines. The sync still exits 0. With --json, undoes\_main lists each path with its path, lines (main's lines the branch removes), and old\_base (the branch's merge base with main before the rebase that found it).
+A clean rebase stands as git made it: where the rebased branch removes lines the main branch added since the branch left it, as when a revert of the story's own change is replayed cleanly over main's identical change, the branch's content is the story's, and the sync says nothing of it (ADR-0339).
 
 In a story's agent container, where the main checkout's .git is read-only, it refuses before any git call: the MCP tool task\_done syncs on the host, and so does the MCP tool verify's close-out.
 
