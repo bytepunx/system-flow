@@ -6,7 +6,7 @@ anchor:
 status: open
 participants: [flai serve]
 created: 2026-12-02T20:30:24Z
-updated: 2026-12-03T21:02:19Z
+updated: 2026-12-03T22:55:44Z
 ---
 
 # TH-1353 The board is starved: nothing in ready can start and no backlog story can be promoted
@@ -35,6 +35,25 @@ Each backlog story, in the pull order, and the decision it waits on:
 - S-0867 Rebase and resolve is a first-class feature: no forecast duration; no cost of delay value.
 
 ### 2026-12-03T21:02:19Z flai serve
+The list changed. No story in ready can start, no backlog story can be promoted, and 2 in-progress lanes stand idle.
+
+This host has no reminder channel, so without one nothing reminds you of this thread off the dashboard. Set one in a shell on the host with `flai serve notify set --url <webhook>` or `flai serve notify set --command <command>`.
+
+Each backlog story, in the pull order, and the decision it waits on:
+
+- S-0241 Measure planned stories again with forked task sub-agents once a headless session offers forks: a draft; finalize it. It waits on TH-1165 S-0241 stays a draft: it is blocked until a headless session offers forks.
+
+### 2026-12-03T22:40:18Z flai serve
+The list changed. No story in ready can start, no backlog story can be promoted, and 3 in-progress lanes stand idle.
+
+This host has no reminder channel, so without one nothing reminds you of this thread off the dashboard. Set one in a shell on the host with `flai serve notify set --url <webhook>` or `flai serve notify set --command <command>`.
+
+Each backlog story, in the pull order, and the decision it waits on:
+
+- S-0241 Measure planned stories again with forked task sub-agents once a headless session offers forks: a draft; finalize it. It waits on TH-1165 S-0241 stays a draft: it is blocked until a headless session offers forks.
+- S-0868 Remove "removals from main": no forecast duration; no cost of delay value.
+
+### 2026-12-03T22:55:44Z flai serve
 The list changed. No story in ready can start, no backlog story can be promoted, and 2 in-progress lanes stand idle.
 
 This host has no reminder channel, so without one nothing reminds you of this thread off the dashboard. Set one in a shell on the host with `flai serve notify set --url <webhook>` or `flai serve notify set --command <command>`.

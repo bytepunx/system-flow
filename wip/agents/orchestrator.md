@@ -1,9 +1,9 @@
 ---
 kind: orchestrator
-accrued_cost: 2316.1732
-accrued_seconds: 1588333
-tasks_completed: 4395
-last_run: 2026-12-03T21:48:47Z
+accrued_cost: 2317.0410
+accrued_seconds: 1588475
+tasks_completed: 4403
+last_run: 2026-12-03T22:56:51Z
 ---
 
 # Orchestrator activity
@@ -30805,6 +30805,62 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: S-0867
 - Seconds: 55
 - Cost: 0.2573 USD, estimated
+
+### 2026-12-03T21:49:18Z
+
+- Summary: Published S-0867 under the threshold policy (count 1 ≥ 1; value 150 < 1000): flai 1.115.8→1.115.9 (flai/v1.115.9), flaiover 0.65.5→0.65.6 (flaiover/v0.65.6), template 1.1.57→1.1.58 (system-flow-template v1.1.58, 42857bc); pushed.
+- Items: S-0867
+- Seconds: 31
+- Cost: 0.0321 USD, estimated
+
+### 2026-12-03T21:49:38Z
+
+- Summary: I accepted S-0867 ("Rebase and resolve is a first-class feature") at commit `9fa40d1` and published it.
+- Items: none
+- Seconds: 20
+- Cost: 0.1853 USD, estimated
+
+### 2026-12-03T21:49:46Z
+
+- Summary: release-due S-0867: did not publish. release_evaluate under threshold is not met (count 0 of 1, value 0 of 1000 USD, nothing pending), because commit c800fa9af already released S-0867 as flai 1.115.9, flaiover 0.65.6, and template 1.1.58.
+- Items: S-0867
+- Seconds: 5
+- Cost: 0.0537 USD, estimated
+
+### 2026-12-03T21:50:04Z
+
+- Summary: I didn't publish a release for S-0867 because it has already been released. Commit c800fa9af published it as flai 1.115.9, flaiover 0.65.6 and template 1.1.58.
+- Items: none
+- Seconds: 18
+- Cost: 0.0972 USD, estimated
+
+### 2026-12-03T22:41:06Z
+
+- Summary: TH-1353 (board starved): no action available. The operator moved S-0868 to ready at 22:40:18Z and agent-S-0868 started it. flai plan --candidates lists nothing. flai promote --candidates lists nothing. The only draft, S-0241 (wsjf 12.5/h, complete), stays a draft: it is blocked, and TH-1165 already asks the operator. TH-1353's last entry is flai serve's notice, so I left it unanswered.
+- Items: S-0868, S-0241
+- Seconds: 15
+- Cost: 0.1022 USD, estimated
+
+### 2026-12-03T22:41:25Z
+
+- Summary: I took no action on TH-1353 (the board is starved). There was nothing within my permissions to promote or plan, and you had already moved S-0868 forward.
+- Items: none
+- Seconds: 19
+- Cost: 0.1654 USD, estimated
+
+### 2026-12-03T22:56:31Z
+
+- Summary: TH-1353 (board starved): nothing to act on. flai plan --candidates: nothing to plan. promote_candidates (wsjf): none; S-0241 is the only backlog story, a blocked draft that TH-1165 keeps as a draft until a headless session offers forks, so I did not finalize it. In progress: S-0868 only. Ready: empty. TH-1353's last entry is a flai serve notice, so I left it unanswered. Starvation clears only when the operator adds or finalizes backlog work.
+- Items: S-0241, S-0868
+- Seconds: 14
+- Cost: 0.1030 USD, estimated
+
+### 2026-12-03T22:56:51Z
+
+- Summary: I took no action on TH-1353: the board is starved and none of my permissions can fix it.
+- Items: none
+- Seconds: 20
+- Cost: 0.1289 USD, estimated
 
 ## Refusals
 
