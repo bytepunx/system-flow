@@ -1,9 +1,9 @@
 ---
 kind: curator
-accrued_cost: 431.5484
-accrued_seconds: 53868
-tasks_completed: 295
-last_run: 2026-12-02T20:38:06Z
+accrued_cost: 432.1845
+accrued_seconds: 53918
+tasks_completed: 296
+last_run: 2026-12-02T20:52:34Z
 ---
 
 # Curator activity
@@ -2371,3 +2371,11 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: D-0462, D-0695, D-0702
 - Seconds: 68
 - Cost: 0.6123 USD, estimated
+
+### 2026-12-02T20:52:34Z
+
+- Summary: I took in S-0865 and wrote no new entries. I merged TH-1354 into D-0462's `asked_again`, absorbed nothing, and `flai digest compact` compacted nothing. ADR-0337 already records S-0865's flow-list rule, and D-0702 already covers its zsh test fix.
+- Trigger: accepted S-0865
+- Items: D-0462
+- Seconds: 50
+- Cost: 0.6361 USD, estimated

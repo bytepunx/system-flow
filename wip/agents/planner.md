@@ -1,9 +1,9 @@
 ---
 kind: planner
-accrued_cost: 1505.7975
-accrued_seconds: 185488
-tasks_completed: 327
-last_run: 2026-12-02T19:33:25Z
+accrued_cost: 1509.5374
+accrued_seconds: 185900
+tasks_completed: 328
+last_run: 2026-12-03T20:56:12Z
 ---
 
 # Planner activity
@@ -2609,3 +2609,11 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: S-0866, T-3692, T-3693, T-3694, T-3695
 - Seconds: 245
 - Cost: 2.2054 USD, estimated
+
+### 2026-12-03T20:56:12Z
+
+- Summary: I enriched S-0867, widened T-3701's touches, and opened TH-1355 with the plan; I created no tasks. The story's agent had already written T-3697 to T-3701 and started work, so I revisited those five instead of drafting duplicates. The planner's T-3701 touches gain `docs/users/flaiover.md` and `design/adrs/README.md`; S-0867 gets file touches, a 2h forecast (flai's 15m sized only two folder touches), a 150 USD/week cost of delay, the topics verify, acceptance, and serve, and a `### Planning` note. The other four tasks stand unchanged, and `flai check --strict` reports nothing on the story or its tasks.
+- Trigger: asked
+- Items: S-0867, T-3697, T-3698, T-3699, T-3700, T-3701
+- Seconds: 412
+- Cost: 3.7399 USD, estimated
