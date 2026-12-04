@@ -1,9 +1,9 @@
 ---
 kind: orchestrator
-accrued_cost: 2317.3704
-accrued_seconds: 1588535
-tasks_completed: 4404
-last_run: 2026-12-03T23:28:29Z
+accrued_cost: 2318.6958
+accrued_seconds: 1588705
+tasks_completed: 4414
+last_run: 2026-12-04T19:06:37Z
 ---
 
 # Orchestrator activity
@@ -30868,6 +30868,76 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: S-0868
 - Seconds: 60
 - Cost: 0.3294 USD, estimated
+
+### 2026-12-03T23:29:01Z
+
+- Summary: Published S-0868 under threshold (count 1 ≥ 1): flai 1.115.9→1.115.10 (flai/v1.115.10), flaiover 0.65.6→0.65.7 (flaiover/v0.65.7), template 1.1.58→1.1.59 (system-flow-template v1.1.59 at faf27be); pushed.
+- Items: S-0868
+- Seconds: 32
+- Cost: 0.0361 USD, estimated
+
+### 2026-12-03T23:29:24Z
+
+- Summary: I accepted S-0868 ("Remove \"removals from main\"") and published it. There were no blockers.
+- Items: none
+- Seconds: 23
+- Cost: 0.2992 USD, estimated
+
+### 2026-12-03T23:29:48Z
+
+- Summary: Release-due S-0868: did not publish. release_evaluate under threshold is not met: count 0 of 1, value 0 of 1000 USD, nothing pending. S-0868 is already released in commit 1543e4d2a (flai 1.115.10, flaiover 0.65.7, template 1.1.59).
+- Items: S-0868
+- Seconds: 6
+- Cost: 0.0750 USD, estimated
+
+### 2026-12-03T23:30:08Z
+
+- Summary: I published nothing for S-0868 because it is already released.
+- Items: none
+- Seconds: 20
+- Cost: 0.1454 USD, estimated
+
+### 2026-12-04T18:45:27Z
+
+- Summary: TH-1353 (board starved): no action. Its last entry is flai serve's notice, so answer_threads leaves it to the operator. flai plan --candidates lists nothing; promote --candidates lists nothing; the one complete draft, S-0241 (wsjf 12.5/h), stays a draft as TH-1165 recommends because it is blocked until a headless session offers forks. S-0869, named in the notice, is now in progress (alex moved it to ready, its agent pulled it), so ready is empty with nothing to order.
+- Items: S-0241, S-0869
+- Seconds: 13
+- Cost: 0.0848 USD, estimated
+
+### 2026-12-04T18:45:46Z
+
+- Summary: I made no changes for TH-1353, because flai gives me nothing I'm allowed to act on.
+- Items: none
+- Seconds: 19
+- Cost: 0.2580 USD, estimated
+
+### 2026-12-04T19:00:50Z
+
+- Summary: TH-1353 (board starved): no action available. flai plan --candidates lists nothing; promote_candidates lists none; the only backlog story, S-0241, is a complete draft (wsjf 12.5/h) but still blocked until a headless session offers forks, so I keep it a draft as TH-1165 recommends (still awaiting the operator). TH-1353's last entry is flai serve's notice, so answer_threads leaves it alone. The board fills again only when the operator adds or unblocks stories.
+- Items: S-0241
+- Seconds: 13
+- Cost: 0.0849 USD, estimated
+
+### 2026-12-04T19:01:09Z
+
+- Summary: The board is still starved (TH-1353), and none of my permissions lets me fix it.
+- Items: none
+- Seconds: 19
+- Cost: 0.0817 USD, estimated
+
+### 2026-12-04T19:06:18Z
+
+- Summary: TH-1356 (S-0869's plan: forecast 35m, cost of delay 50 USD/week) needs no action: the story's agent agreed with the plan and the operator, alex, resolved the thread at 19:05:57Z.
+- Items: S-0869
+- Seconds: 6
+- Cost: 0.0759 USD, estimated
+
+### 2026-12-04T19:06:37Z
+
+- Summary: I didn't need to do anything on TH-1356: you resolved it at 19:05:57Z, before I started.
+- Items: none
+- Seconds: 19
+- Cost: 0.1844 USD, estimated
 
 ## Refusals
 
