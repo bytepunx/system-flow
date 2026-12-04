@@ -1,6 +1,6 @@
 ---
 title: flai CLI
-updated: 2026-12-03
+updated: 2026-12-04
 status: active
 ---
 
@@ -879,6 +879,7 @@ flai unblock S-0678   # S-0678 unblocked at its close, 2026-11-11T06:15:07Z
 ```bash
 flai board          # stories by column with age, nature, blocked flag, WIP counts
 flai board --all    # epics and tasks too
+flai board --epic E-0012   # only the epic, its stories, and their tasks
 flai board --json
 flai board limit in-progress 3   # the column's WIP limit; 0 for none
 ```
@@ -890,6 +891,8 @@ A file flai cannot run stops everything but `flai check`: one that does not pars
 `flai board limit` sets the WIP limit of a state with `limit: true` in the workflow, a state your project adds included, in `wip/kanban/board.md`, the one place flai, `flai serve`, `flai check`, and the dashboard read it from; on the baseline those are `ready`, `in-progress`, and `review`, and it refuses any other state. A move past a limit warns and is made. `flai serve` starts an agent for a ready story only while `in-progress` has room and `review` is under its limit, so raising the in-progress limit lets it start the next one. A full review holds the pull until you accept or send back a story in it; stories already in progress go on (S-0243, [ADR-0073](../../design/adrs/0073-a-full-review-holds-the-pull-and-flai-check-strict-passes-over-review-over-its.md)). The board's lane menu in the dashboard does the same.
 
 `flai board --json` gives a held ready story's card `held`, with `code` and `reason` ([Touches](#touches)). Since S-0338, on a hold on overlap alone, `held` adds `asked`: for each story holding it whose agent `flai serve` asked about the hold since the story last entered ready ([Asked about a hold](#asked-about-a-hold)), `by`, the holding story, `conversation`, the conversation's ID, and `at`, when it asked. A holder not asked is left out. A story in ready, in progress, or in review that a share freed carries `shared`: each share in force on which it is the held story, with `holder`, `held`, `paths`, `split`, `by`, `at`, and `conversation`. The text board prints neither. The MCP `board` tool gives the same, and the dashboard's board shows both on the card ([flaiover.md](flaiover.md#board)).
+
+`flai board --json` gives each story's card `epic`, the epic it belongs to, and each task's card its story's epic. An epic's card, a story with no epic, and a task whose story flai cannot find carry none. `flai board --epic E-nnnn` shows only that epic's card and the cards of its stories and their tasks, in the text and in `--json`; add `--all` to see the epic and the tasks. The ID may take any zero padding, as `E-12`. The WIP counts, the limit warnings, and the pull order stay the whole board's. An ID that is not an epic's is refused.
 
 Under the review column `flai board` adds one line with the merge queue's order and batch, and `flai board --json` carries the queue as `queue` ([The merge queue](#the-merge-queue)).
 

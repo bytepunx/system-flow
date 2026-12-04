@@ -17,6 +17,11 @@ type BoardCard struct {
 	Title  string `json:"title"`
 	Nature string `json:"nature"`
 	Parent string `json:"parent,omitempty"`
+	// Epic is the epic the item belongs to, so the board can be filtered by
+	// one (S-0869): a story's parent, a task's story's parent. It is empty for
+	// an epic, for a story with no epic, and for a task whose story is not
+	// among the items read.
+	Epic string `json:"epic,omitempty"`
 	// ParentTitle, Status, and EnteredAt are what the dashboard's board shows
 	// beyond the CLI's (S-0073): a card names its parent without a second
 	// request, and its age is counted from EnteredAt in the browser.
@@ -309,9 +314,11 @@ func NewBoardView(items []*Item, board *Board, now time.Time, all bool, pendingP
 	sort.Strings(v.Unpublished)
 	// A parent is looked up among every item given, archived ones included.
 	titles := map[string]string{}
+	parents := map[string]string{}
 	tasks := map[string][]*Item{} // by story, for its plan
 	for _, it := range items {
 		titles[it.ID] = it.Title
+		parents[it.ID] = it.Parent
 		if it.Type == Task {
 			tasks[it.Parent] = append(tasks[it.Parent], it)
 		}
@@ -328,6 +335,12 @@ func NewBoardView(items []*Item, board *Board, now time.Time, all bool, pendingP
 			ParentTitle: titles[it.Parent], Status: it.Status, EnteredAt: it.EnteredAt().UTC().Format(TimeFormat),
 			Blocked: it.IsBlocked(), Age: HumanDuration(age), AgeSecs: int64(age.Seconds()),
 			Touches: it.Touches, Archived: it.Archived, Draft: it.Type == Story && it.Draft,
+		}
+		switch it.Type {
+		case Story:
+			card.Epic = it.Parent
+		case Task:
+			card.Epic = parents[it.Parent]
 		}
 		if it.Type == Story && it.Status == source && !it.Archived {
 			card.Held = holds.Of(it)
@@ -371,6 +384,24 @@ func NewBoardView(items []*Item, board *Board, now time.Time, all bool, pendingP
 			v.Breaches = append(v.Breaches, fmt.Sprintf("%s has %d stories, limit %d", st, v.Counts[st], limit))
 		}
 	}
+	return v
+}
+
+// OfEpic is the view with only the cards of epic left on its columns: the
+// epic's own card and those whose Epic is it, in the order they had (S-0869).
+// A column left with no card is left out, as NewBoardView leaves out one
+// with none. The lanes, counts, breaches, and the rest stay the whole
+// board's.
+func (v BoardView) OfEpic(epic string) BoardView {
+	columns := map[string][]BoardCard{}
+	for st, cards := range v.Columns {
+		for _, c := range cards {
+			if c.ID == epic || c.Epic == epic {
+				columns[st] = append(columns[st], c)
+			}
+		}
+	}
+	v.Columns = columns
 	return v
 }
 

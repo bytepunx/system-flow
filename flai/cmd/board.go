@@ -23,6 +23,7 @@ func closedKind(kind string) bool {
 
 func newBoardCmd(a *app) *cobra.Command {
 	var all bool
+	var epic string
 	c := &cobra.Command{
 		Use:   "board",
 		Short: "Print the kanban board",
@@ -40,7 +41,15 @@ func newBoardCmd(a *app) *cobra.Command {
 			if err != nil {
 				return err
 			}
+			if epic != "" {
+				if epic, err = boardEpic(items, epic); err != nil {
+					return err
+				}
+			}
 			base := workitem.NewBoardView(items, board, a.now(), all, release.PendingIDs(a.runner, repo.Root, repo.Manifest, repo), repo.Holds(items))
+			if epic != "" {
+				base = base.OfEpic(epic)
+			}
 			view := mergequeue.OnBoard(cmd.Context(), a.runner, repo, base, a.logger())
 			columns, counts, breaches := view.Columns, view.Counts, view.Breaches
 			if a.jsonOut {
@@ -101,8 +110,26 @@ func newBoardCmd(a *app) *cobra.Command {
 		},
 	}
 	c.Flags().BoolVar(&all, "all", false, "include epics and tasks")
+	c.Flags().StringVar(&epic, "epic", "", "show only this epic's card and its stories' and tasks' cards (E-nnnn, any zero padding); counts and WIP limits stay the whole board's")
 	c.AddCommand(newBoardLimitCmd(a))
 	return c
+}
+
+// boardEpic is id, as flai board --epic gives it in any zero padding, as the
+// ID of an epic among items, archived ones included; an error says how to
+// find one when it names no epic (S-0869).
+func boardEpic(items []*workitem.Item, id string) (string, error) {
+	canon := workitem.CanonicalID(id)
+	for _, it := range items {
+		if it.ID != canon {
+			continue
+		}
+		if it.Type != workitem.Epic {
+			return "", fmt.Errorf("flai board --epic %s: %s is a %s, not an epic; give an epic's ID, E-nnnn, as flai board --all lists them", id, it.ID, it.Type)
+		}
+		return it.ID, nil
+	}
+	return "", fmt.Errorf("flai board --epic %s: no epic has that ID; give an epic's ID, E-nnnn, as flai board --all lists them", id)
 }
 
 func newBoardLimitCmd(a *app) *cobra.Command {

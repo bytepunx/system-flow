@@ -113,3 +113,76 @@ func boardAndQueueJSON(t *testing.T, root string) (board map[string]any, queue a
 	}
 	return board, queue
 }
+
+// S-0869: flai board --epic keeps the epic's card and the cards of its
+// stories and their tasks, in the text and in --json, takes the ID in any
+// zero padding, and leaves the counts and the WIP breaches the whole board's;
+// it refuses an ID that names no epic, saying how to find one.
+func TestBoardShowsOneEpic(t *testing.T) {
+	t.Parallel()
+	useConfig(t, filepath.Join(t.TempDir(), "cfg.json"))
+	root := tempProject(t)
+	for _, args := range [][]string{
+		{"epic", "new", "First epic"},
+		{"epic", "new", "Second epic"},
+		{"story", "new", "Of the first", "--epic", "E-0001"},
+		{"story", "new", "Of the second", "--epic", "E-0002"},
+		{"task", "new", "First piece", "--story", "S-0001"},
+		{"task", "new", "Second piece", "--story", "S-0002"},
+	} {
+		if _, errOut, code := runIn(t, root, args...); code != 0 {
+			t.Fatalf("%v: %s", args, errOut)
+		}
+	}
+	for _, name := range []string{"S-0001-of-the-first.md", "S-0002-of-the-second.md"} {
+		file := filepath.Join(root, "wip/kanban/stories", name)
+		s, _ := os.ReadFile(file)
+		_ = os.WriteFile(file, []byte(strings.Replace(string(s), "## Acceptance criteria\n- [ ]\n", "## Acceptance criteria\n- [x] ok\n", 1)), 0o644)
+	}
+	for _, args := range [][]string{{"move", "S-0001", "ready"}, {"move", "S-0002", "ready"}, {"board", "limit", "ready", "1"}} {
+		if _, errOut, code := runIn(t, root, args...); code != 0 {
+			t.Fatalf("%v: %s", args, errOut)
+		}
+	}
+
+	js, errOut, code := runIn(t, root, "board", "--all", "--epic", "E-1", "--json")
+	if code != 0 {
+		t.Fatalf("board --epic --json: %s", errOut)
+	}
+	var view struct {
+		Columns  map[string][]map[string]any `json:"columns"`
+		Breaches []string                    `json:"breaches"`
+	}
+	if err := json.Unmarshal([]byte(js), &view); err != nil {
+		t.Fatalf("board --json: %v %s", err, js)
+	}
+	got := map[string]any{}
+	for _, cards := range view.Columns {
+		for _, c := range cards {
+			got[c["id"].(string)] = c["epic"]
+		}
+	}
+	if want := map[string]any{"E-0001": nil, "S-0001": "E-0001", "T-0001": "E-0001"}; !reflect.DeepEqual(got, want) {
+		t.Errorf("board --epic --json cards and their epic: %v, want %v", got, want)
+	}
+	if len(view.Breaches) != 1 || !strings.Contains(view.Breaches[0], "ready has 2 stories, limit 1") {
+		t.Errorf("board --epic --json breaches are the whole board's: %v", view.Breaches)
+	}
+
+	out, errOut, code := runIn(t, root, "board", "--epic", "e-0001")
+	if code != 0 {
+		t.Fatalf("board --epic: %s", errOut)
+	}
+	if !strings.Contains(out, "Of the first") || strings.Contains(out, "Of the second") || !strings.Contains(out, "ready (2/1)") {
+		t.Errorf("board --epic shows the epic's stories with the whole board's counts:\n%s", out)
+	}
+
+	for _, tc := range []struct{ id, says string }{
+		{"S-0001", "flai board --epic S-0001: S-0001 is a story, not an epic; give an epic's ID, E-nnnn, as flai board --all lists them"},
+		{"E-0009", "flai board --epic E-0009: no epic has that ID; give an epic's ID, E-nnnn, as flai board --all lists them"},
+	} {
+		if _, errOut, code := runIn(t, root, "board", "--epic", tc.id); code == 0 || !strings.Contains(errOut, tc.says) {
+			t.Errorf("board --epic %s: %d %s", tc.id, code, errOut)
+		}
+	}
+}

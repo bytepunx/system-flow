@@ -751,3 +751,69 @@ func TestBoardViewGivesTheSuitesEachStepNeedsAndRuns(t *testing.T) {
 		t.Error("the view shares the workflow's lists")
 	}
 }
+
+// S-0869: a card names the epic its item belongs to, so the board can be
+// filtered by one: a story its parent, a task its story's parent, looked up
+// among every item given, archived ones included. An epic, a story with no
+// epic, and a task whose story is not given name none, and leave the key out
+// of the JSON. OfEpic keeps the epic's card and those that name it, and
+// leaves the counts the whole board's.
+func TestBoardCardsNameTheirEpic(t *testing.T) {
+	items := []*Item{
+		{ID: "E-0001", Type: Epic, Title: "Epic", Status: InProgress},
+		{ID: "E-0002", Type: Epic, Title: "Other", Status: InProgress},
+		{ID: "S-0001", Type: Story, Title: "Of the epic", Parent: "E-0001", Status: InProgress},
+		{ID: "S-0002", Type: Story, Title: "Of the other", Parent: "E-0002", Status: InProgress},
+		{ID: "S-0003", Type: Story, Title: "Of none", Status: Ready},
+		{ID: "S-0004", Type: Story, Title: "Archived", Parent: "E-0001", Status: Done, Archived: true},
+		{ID: "T-0001", Type: Task, Title: "Of the epic's story", Parent: "S-0001", Status: InProgress},
+		{ID: "T-0002", Type: Task, Title: "Of an archived story", Parent: "S-0004", Status: Ready},
+		{ID: "T-0003", Type: Task, Title: "Of a story not given", Parent: "S-0099", Status: Ready},
+		{ID: "T-0004", Type: Task, Title: "Of the story of none", Parent: "S-0003", Status: Ready},
+	}
+	v := NewBoardView(items, &Board{}, time.Now(), true, nil, nil)
+	cards := map[string]BoardCard{}
+	for _, col := range v.Columns {
+		for _, c := range col {
+			cards[c.ID] = c
+		}
+	}
+	for id, want := range map[string]string{
+		"E-0001": "", "E-0002": "", "S-0001": "E-0001", "S-0002": "E-0002", "S-0003": "",
+		"T-0001": "E-0001", "T-0002": "E-0001", "T-0003": "", "T-0004": "",
+	} {
+		c, ok := cards[id]
+		if !ok {
+			t.Fatalf("%s: no card", id)
+		}
+		if c.Epic != want {
+			t.Errorf("%s: epic %q, want %q", id, c.Epic, want)
+		}
+		data, err := json.Marshal(c)
+		if err != nil {
+			t.Fatalf("%s: marshal: %v", id, err)
+		}
+		if got := strings.Contains(string(data), `"epic":`); got != (want != "") || (want != "" && !strings.Contains(string(data), `"epic":"`+want+`"`)) {
+			t.Errorf("%s: JSON %s", id, data)
+		}
+	}
+
+	of := v.OfEpic("E-0001")
+	var got []string
+	for _, st := range []string{Ready, InProgress} {
+		got = append(got, ids(of.Columns[st])...)
+	}
+	slices.Sort(got)
+	if want := []string{"E-0001", "S-0001", "T-0001", "T-0002"}; !slices.Equal(got, want) {
+		t.Errorf("OfEpic(E-0001): %v, want %v", got, want)
+	}
+	if len(of.Columns) != 2 {
+		t.Errorf("OfEpic leaves out a column with no card: %v", of.Columns)
+	}
+	if !reflect.DeepEqual(of.Counts, v.Counts) || of.Counts[InProgress] != 2 {
+		t.Errorf("OfEpic counts %v, want the whole board's %v", of.Counts, v.Counts)
+	}
+	if len(v.Columns[InProgress]) != 5 {
+		t.Errorf("OfEpic changed the view it was given: %v", ids(v.Columns[InProgress]))
+	}
+}

@@ -1,6 +1,6 @@
 ---
 title: Settings index
-updated: 2026-12-03
+updated: 2026-12-04
 status: active
 ---
 
@@ -433,7 +433,7 @@ Every flag of every flai command, with the commands that take it. What a flag me
 | `--draft` | [flai edit](../users/flai-reference.md#flai-edit), [flai story new](../users/flai-reference.md#flai-story-new) |
 | `--drafts` | [flai promote](../users/flai-reference.md#flai-promote) |
 | `--dry-run` | [flai accept](../users/flai-reference.md#flai-accept), [flai archive](../users/flai-reference.md#flai-archive), [flai digest compact](../users/flai-reference.md#flai-digest-compact), [flai digest seed](../users/flai-reference.md#flai-digest-seed), [flai import](../users/flai-reference.md#flai-import), [flai migrate ids](../users/flai-reference.md#flai-migrate-ids), [flai move](../users/flai-reference.md#flai-move), [flai push](../users/flai-reference.md#flai-push), [flai release](../users/flai-reference.md#flai-release), [flai template push](../users/flai-reference.md#flai-template-push), [flai upgrade](../users/flai-reference.md#flai-upgrade) |
-| `--epic` | [flai formula run](../users/flai-reference.md#flai-formula-run), [flai issue story](../users/flai-reference.md#flai-issue-story), [flai prime](../users/flai-reference.md#flai-prime), [flai story new](../users/flai-reference.md#flai-story-new) |
+| `--epic` | [flai board](../users/flai-reference.md#flai-board), [flai formula run](../users/flai-reference.md#flai-formula-run), [flai issue story](../users/flai-reference.md#flai-issue-story), [flai prime](../users/flai-reference.md#flai-prime), [flai story new](../users/flai-reference.md#flai-story-new) |
 | `--evaluate` | [flai release](../users/flai-reference.md#flai-release) |
 | `--evidence` | [flai accept](../users/flai-reference.md#flai-accept), [flai issue bump](../users/flai-reference.md#flai-issue-bump), [flai issue new](../users/flai-reference.md#flai-issue-new), [flai move](../users/flai-reference.md#flai-move), [flai queue add](../users/flai-reference.md#flai-queue-add) |
 | `--exclude` | [flai components config](../users/flai-reference.md#flai-components-config) |

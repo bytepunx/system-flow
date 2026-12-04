@@ -1,6 +1,6 @@
 ---
 title: flai command reference
-updated: 2026-12-03
+updated: 2026-12-04
 status: active
 ---
 
@@ -531,6 +531,7 @@ Flags:
 | Flag | Meaning |
 |------|---------|
 | `--all` | include epics and tasks |
+| `--epic` string | show only this epic's card and its stories' and tasks' cards (E-nnnn, any zero padding); counts and WIP limits stay the whole board's |
 
 Subcommands:
 
