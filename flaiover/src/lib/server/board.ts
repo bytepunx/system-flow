@@ -14,6 +14,8 @@ export type Card = {
 	parent?: string;
 	/** Title of the parent item, so a card can name its epic or story without a second request. */
 	parent_title?: string;
+	/** The epic a story is of, or a task's story is of (S-0869); absent on an epic and with no epic. */
+	epic?: string;
 	status: string;
 	blocked: boolean;
 	/** A story an agent wrote that the operator has not yet finalized (S-0201); absent otherwise. */
@@ -79,6 +81,7 @@ export async function board(repo: Repo, now = new Date()): Promise<Board> {
 			nature: c.nature,
 			parent: c.parent || undefined,
 			parent_title: c.parent_title || undefined,
+			...(c.epic ? { epic: c.epic } : {}),
 			status: c.status,
 			blocked: c.blocked,
 			...(c.draft ? { draft: true } : {}),

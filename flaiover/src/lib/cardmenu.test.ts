@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { cardMenu } from './cardmenu';
 import type { StoryActivity } from './activity';
-import { addedStateFlow, baselineFlow, testingFlow } from './lanes.fixture';
+import { addedStateFlow, baselineFlow, renamedFlow, testingFlow } from './lanes.fixture';
 
 // S-0202: a board card's menu offers what the item's page does, to a writer
 describe('a card’s menu', () => {
@@ -123,6 +123,39 @@ describe('a card’s menu', () => {
 			'Unblock',
 			'Cancel…'
 		]);
+	});
+	// S-0869: an open epic's card filters the board by it, or clears that filter, read-only or not
+	it('offers Filter by this epic after Open on an open epic not archived, writable or not', () => {
+		const epic = { ...story, id: 'E-0016', type: 'epic', status: 'in-progress' };
+		const planner = { ...writer, planEnabled: true };
+		expect(cardMenu(epic, planner).slice(0, 3)).toEqual([
+			{ action: 'open', label: 'Open' },
+			{ action: 'filter', label: 'Filter by this epic' },
+			{ action: 'plan', label: 'Plan' }
+		]);
+		expect(labels(epic, { ...writer, writable: false })).toEqual(['Open', 'Filter by this epic']);
+		for (const status of ['backlog', 'ready', 'review'])
+			expect(labels({ ...epic, status }, writer)).toContain('Filter by this epic');
+	});
+	it('offers Clear epic filter on the epic the board is filtered by', () => {
+		const epic = { ...story, id: 'E-0016', type: 'epic', status: 'ready' };
+		expect(cardMenu(epic, { ...writer, epic: 'E-0016' })[1]).toEqual({
+			action: 'filter',
+			label: 'Clear epic filter'
+		});
+		expect(labels(epic, { ...writer, epic: 'E-0017' })).toContain('Filter by this epic');
+		expect(labels(epic, { ...writer, epic: null })).toContain('Filter by this epic');
+	});
+	it('offers no epic filter on a closed or archived epic, nor on a story or task', () => {
+		const epic = { ...story, id: 'E-0016', type: 'epic' };
+		const filters = (...args: Parameters<typeof cardMenu>) =>
+			cardMenu(...args).filter((e) => e.action === 'filter');
+		expect(filters({ ...epic, status: 'done' }, writer)).toEqual([]);
+		expect(filters({ ...epic, status: 'cancelled' }, writer)).toEqual([]);
+		expect(filters({ ...epic, archived: true }, writer)).toEqual([]);
+		expect(filters({ ...epic, status: 'dropped' }, { ...writer, flow: renamedFlow })).toEqual([]);
+		expect(filters(story, writer)).toEqual([]);
+		expect(filters({ ...story, type: 'task', id: 'T-0001' }, writer)).toEqual([]);
 	});
 	// S-0758: open, cancelled, and the agent's action are the kinds of the card's state, not its name
 	it("reads the card's state from the flow's lanes and moves", () => {

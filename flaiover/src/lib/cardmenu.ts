@@ -1,18 +1,20 @@
 // A board card's menu (S-0202): what the operator may do with the item from the card, as its page
 // offers it, in the order the menu lists it; open, closed, and cancelled are the kinds of the item's
 // state in the workflow's flow (S-0758).
+// An open epic's card also filters the board by it, or clears that filter (S-0869), whether or not
+// the board is writable: the filter is the browser's, not a write.
 import { agentAction, type StoryActivity } from './activity';
 import type { Flow } from './lanes';
 import { isCancelled, isOpen } from './workflow';
 
 /** What an entry of the card's menu does. */
 export type CardAction =
-	'open' | 'finalize' | 'agent' | 'plan' | 'block' | 'unblock' | 'cancel' | 'archive';
+	'open' | 'filter' | 'finalize' | 'agent' | 'plan' | 'block' | 'unblock' | 'cancel' | 'archive';
 
 /** One entry of the card's menu: its action, its label, and for the agent, which flai runs. */
 export type CardEntry = { action: CardAction; label: string; agent?: 'start' | 'restart' };
 
-/** The card's menu: Open, then only what a writer may do with the item, in order. */
+/** The card's menu: Open, the epic filter on an epic, then only what a writer may do, in order. */
 export function cardMenu(
 	card: {
 		id: string;
@@ -28,12 +30,20 @@ export function cardMenu(
 		activity?: StoryActivity;
 		agentEnabled: boolean;
 		planEnabled: boolean;
+		/** The epic the board is filtered by, if any (S-0869). */
+		epic?: string | null;
 	}
 ): CardEntry[] {
 	const entries: CardEntry[] = [{ action: 'open', label: 'Open' }];
 	const story = card.type === 'story';
 	const changeable = ctx.writable && !card.archived;
 	const open = isOpen(ctx.flow, card.status);
+	// the epics the board's epic filter offers: open and not archived (S-0869)
+	if (card.type === 'epic' && open && !card.archived)
+		entries.push({
+			action: 'filter',
+			label: ctx.epic === card.id ? 'Clear epic filter' : 'Filter by this epic'
+		});
 	if (changeable && story && card.draft === true)
 		entries.push({ action: 'finalize', label: 'Finalize' });
 	const agent = story

@@ -36,6 +36,8 @@
 	import BoardLegend from '$lib/components/BoardLegend.svelte';
 	import { boardTypes, type ItemType } from '$lib/boardtypes.svelte';
 	import { boardNatures } from '$lib/boardnatures.svelte';
+	import { boardEpic, effectiveEpic, epicOptions, inEpic } from '$lib/boardepic.svelte';
+	import EpicFilter from '$lib/components/EpicFilter.svelte';
 	import { laneCollapse } from '$lib/lanecollapse.svelte';
 	import ChevronRightIcon from '@lucide/svelte/icons/chevron-right';
 	import HostAgentNotice from '$lib/components/HostAgentNotice.svelte';
@@ -70,6 +72,7 @@
 		nature: string;
 		parent?: string;
 		parent_title?: string;
+		epic?: string;
 		status: string;
 		blocked: boolean;
 		draft?: boolean;
@@ -251,13 +254,18 @@
 		const column = board?.columns[state] ?? [];
 		return kindOf(state) === 'accepted' ? doneLane(column, publishRemote) : column;
 	};
-	// The types (S-0141, S-0303) and the natures (S-0302) toggled on in its legend: a lane shows a
-	// card only when both let it. Neither hides anything from the WIP counts or reordering, which
-	// count stories regardless, nor from the lane's counts by type (S-0256), which count every card
-	// it holds.
+	// The epics the board's epic filter offers, its open epics not archived, and the one chosen while
+	// it is among them (S-0869).
+	const epics = $derived(epicOptions(Object.values(board?.columns ?? {}).flat(), flow));
+	const epic = $derived(effectiveEpic(boardEpic.selected, epics));
+	// The types (S-0141, S-0303) and the natures (S-0302) toggled on in its legend, and the epic chosen
+	// beside it (S-0869): a lane shows a card only when all three let it. None hides anything from the
+	// WIP counts or reordering, which count stories regardless, nor from the lane's counts by type
+	// (S-0256), which count every card it holds.
 	const cards = (state: string) =>
 		held(state).filter(
-			(c) => boardTypes.shown[c.type as ItemType] && boardNatures.isShown(c.nature)
+			(c) =>
+				boardTypes.shown[c.type as ItemType] && boardNatures.isShown(c.nature) && inEpic(c, epic)
 		);
 	const count = (state: string) =>
 		(board?.columns[state] ?? []).filter((c) => c.type === 'story').length;
@@ -428,6 +436,11 @@
 				if (c.type === 'story' && kindOf(c.status) === 'waiting')
 					void goto(resolve('/review/[id]', { id }));
 				else void goto(resolve('/items/[id]', { id }));
+				return;
+			case 'filter':
+				// the epic filter beside the legend shows it (S-0869)
+				if (epic === id) boardEpic.clear();
+				else boardEpic.set(id);
 				return;
 			case 'finalize':
 				return write(id, 'finalize', {}, `${id} finalized`);
@@ -642,6 +655,7 @@
 			activity={activity[card.id]}
 			agentEnabled={hostAgent?.enabled === true}
 			planEnabled={hostAgent?.plan_enabled === true}
+			{epic}
 			x={menuCard.x}
 			y={menuCard.y}
 			oncard={pickCard}
@@ -709,7 +723,10 @@
 		<span class="text-xs text-muted">pull order: {board.order.join(', ')}</span>
 	{/if}
 </div>
-<div class="mb-3"><BoardLegend /></div>
+<div class="mb-3 flex flex-wrap items-center gap-x-4 gap-y-1">
+	<BoardLegend />
+	<EpicFilter options={epics} />
+</div>
 <HostAgentNotice status={hostAgent} />
 {#if notice?.story && notice.findings?.length}
 	<div class="mb-3">

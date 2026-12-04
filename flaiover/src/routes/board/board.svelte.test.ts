@@ -6,6 +6,7 @@ import { GATHER_MS, RETRY_MS } from '$lib/events';
 import { resetForTests } from '$lib/project.svelte';
 import { BoardTypes, boardTypes, itemTypes } from '$lib/boardtypes.svelte';
 import { BoardNatures, boardNatures, natures } from '$lib/boardnatures.svelte';
+import { boardEpic } from '$lib/boardepic.svelte';
 import { LaneCollapse, laneCollapse } from '$lib/lanecollapse.svelte';
 import { baselineFlow, testingFlow } from '$lib/lanes.fixture';
 
@@ -511,6 +512,140 @@ describe('the type filter (S-0303)', () => {
 		await open();
 		expect(document.querySelector('[data-testid="board-types"]')).toBeNull();
 		expect(document.querySelector('input[type="checkbox"][data-type]')).toBeNull();
+	});
+});
+
+// S-0869: the epic filter beside the legend shows only the chosen epic's card and the stories and
+// tasks of it, None every card; it offers the board's open epics not archived, and hiding a card
+// changes no WIP count and no count by type.
+describe('the epic filter (S-0869)', () => {
+	let c: ReturnType<typeof mount> | undefined;
+	const card = (id: string, type: string, status: string, more: object = {}) => ({
+		id,
+		type,
+		title: `${id} title`,
+		nature: 'feature',
+		status,
+		blocked: false,
+		age_seconds: 0,
+		...more
+	});
+	const withEpics = {
+		...board,
+		wip_limits: { 'in-progress': 3 },
+		columns: {
+			backlog: [card('E-0003', 'epic', 'backlog'), card('S-0003', 'story', 'backlog')],
+			'in-progress': [
+				card('E-0001', 'epic', 'in-progress'),
+				card('E-0002', 'epic', 'in-progress'),
+				card('E-0004', 'epic', 'in-progress', { archived: true }),
+				card('S-0001', 'story', 'in-progress', { epic: 'E-0001' }),
+				card('S-0002', 'story', 'in-progress', { epic: 'E-0002' }),
+				card('T-0001', 'task', 'in-progress', { epic: 'E-0001' }),
+				card('T-0002', 'task', 'in-progress', { epic: 'E-0002' })
+			],
+			done: [card('E-0005', 'epic', 'done'), card('S-0005', 'story', 'done', { epic: 'E-0005' })],
+			cancelled: [card('E-0006', 'epic', 'cancelled')]
+		}
+	};
+	const shown = () =>
+		[...document.querySelectorAll('[data-lane] [data-card]')].map((e) =>
+			e.getAttribute('data-card')
+		);
+	const heading = () =>
+		document.querySelector('[data-lane="in-progress"] h2')!.textContent!.replace(/\s+/g, ' ');
+	const laneCounts = () =>
+		document.querySelector<HTMLElement>('[data-lane="in-progress"] [data-testid="lane-counts"]')!
+			.title;
+	const select = () => document.querySelector<HTMLSelectElement>('[data-testid="epic-filter"]')!;
+	const choose = (value: string) => {
+		select().value = value;
+		select().dispatchEvent(new Event('change', { bubbles: true }));
+		flushSync();
+	};
+	const open = async () => {
+		c = mount(BoardPage, { target: document.body });
+		await settle();
+	};
+	const every = [
+		'E-0003',
+		'S-0003',
+		'E-0001',
+		'E-0002',
+		'E-0004',
+		'S-0001',
+		'S-0002',
+		'T-0001',
+		'T-0002',
+		'E-0005',
+		'S-0005',
+		'E-0006'
+	];
+	beforeEach(() => {
+		resetForTests();
+		vi.stubGlobal('WebSocket', FakeWebSocket);
+		localStorage.clear();
+		boardEpic.clear();
+		for (const t of itemTypes) boardTypes.set(t, true);
+		boardNatures.shown = new BoardNatures().shown;
+		api.mockImplementation(async (url: string) => {
+			if (url === '/api/board') return answer(withEpics);
+			if (url === '/api/publish') return answer({ plans: [], push_enabled: false });
+			return answer({ enabled: false });
+		});
+	});
+	afterEach(() => {
+		if (c) unmount(c);
+		c = undefined;
+		api.mockReset();
+		vi.unstubAllGlobals();
+		document.body.innerHTML = '';
+		boardEpic.clear();
+		localStorage.clear();
+	});
+
+	it('offers None, then only the open epics not archived, by ID, beside the legend', async () => {
+		await open();
+		expect([...select().options].map((o) => [o.value, o.textContent])).toEqual([
+			['', 'None'],
+			['E-0001', 'E-0001 E-0001 title'],
+			['E-0002', 'E-0002 E-0002 title'],
+			['E-0003', 'E-0003 E-0003 title']
+		]);
+		expect(select().value).toBe('');
+		expect(select().labels?.[0]?.textContent).toContain('epic');
+		expect(shown()).toEqual(every);
+	});
+
+	it('hides every story and task not of the chosen epic, and None shows them all again', async () => {
+		await open();
+		const before = { heading: heading(), counts: laneCounts() };
+		expect(before.heading).toContain('2/3');
+		choose('E-0001');
+		expect(shown()).toEqual(['E-0001', 'S-0001', 'T-0001']);
+		expect(boardEpic.selected).toBe('E-0001');
+		expect(localStorage.getItem('flaiover-board-epic')).toBe('E-0001');
+		expect({ heading: heading(), counts: laneCounts() }).toEqual(before);
+		choose('E-0002');
+		expect(shown()).toEqual(['E-0002', 'S-0002', 'T-0002']);
+		choose('');
+		expect(boardEpic.selected).toBeNull();
+		expect(localStorage.getItem('flaiover-board-epic')).toBeNull();
+		expect(shown()).toEqual(every);
+	});
+
+	it('reads a kept epic no longer offered as None', async () => {
+		boardEpic.set('E-0005');
+		await open();
+		expect(select().value).toBe('');
+		expect(shown()).toEqual(every);
+	});
+
+	it('opens on the epic kept in this browser', async () => {
+		boardEpic.set('E-0002');
+		await open();
+		expect(select().value).toBe('E-0002');
+		expect(shown()).toEqual(['E-0002', 'S-0002', 'T-0002']);
 	});
 });
 

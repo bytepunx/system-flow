@@ -16,6 +16,7 @@
 		activity,
 		agentEnabled,
 		planEnabled,
+		epic,
 		x,
 		y,
 		oncard,
@@ -32,6 +33,8 @@
 		activity?: StoryActivity;
 		agentEnabled: boolean;
 		planEnabled: boolean;
+		/** The epic the board is filtered by, if any, for an epic card's filter entry (S-0869). */
+		epic?: string | null;
 		x: number;
 		y: number;
 		oncard: (entry: CardEntry) => void;
@@ -40,7 +43,7 @@
 	} = $props();
 
 	const entries = $derived(
-		cardMenu(card, { flow, writable, activity, agentEnabled, planEnabled }).filter(
+		cardMenu(card, { flow, writable, activity, agentEnabled, planEnabled, epic }).filter(
 			(e) => e.action !== 'cancel' || cancelMove(flow, card.status, card.type) !== undefined
 		)
 	);
