@@ -146,6 +146,15 @@ describe('a card’s menu (S-0202)', () => {
 		expect(document.activeElement?.getAttribute('data-action')).toBe('open');
 	});
 
+	it('shows the card’s ID at its top, above its entries (S-0873)', async () => {
+		await open();
+		rightClick(link('S-0001'));
+		const first = menu()!.querySelector('[role="group"]')!;
+		expect(first.getAttribute('aria-label')).toBe('S-0001');
+		expect(menu()!.textContent!.trim().startsWith('S-0001')).toBe(true);
+		expect(first.firstElementChild!.textContent).toBe('S-0001');
+	});
+
 	it('offers no Finalize on a finalized story', async () => {
 		await open();
 		rightClick(link('S-0002'));

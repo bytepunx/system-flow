@@ -1,6 +1,6 @@
 ---
 title: flaiover dashboard
-updated: 2026-12-03
+updated: 2026-12-05
 status: active
 ---
 
@@ -147,7 +147,7 @@ Board shows one column per state of the project's workflow, in the workflow's or
 
 **Moving.** Drag a card to another column to move it. A column takes the card only when the workflow has a move to it from the card's column that you may make for the card's type. The same rules `flai move` enforces apply, and a refused move shows flai's words. Where the workflow requires a reason for the move, the board asks for one. Moving a story from review back to in-progress sends it back by hand: flai opens a thread on the story with your reason, and flai on the host starts the story's agent on it, which can ask you there ([I-0397](../../design/issues/I-0397-a-story-the-operator-moves-from-review-to-in-progress-by-hand-gets-no-agent-and.md), [flai.md](flai.md#moving-work)). A story's move takes its epic along, as `flai move` does ([flai.md](flai.md#moving-work)). Dropping a card on cancelled, or choosing cancelled on an item's page, opens a confirmation before anything happens: cancelling an epic also cancels every open story under it and their tasks, cancelling a story its open tasks, and the confirmation lists them, points out any story in review (its work stays on its branch, unmerged, so accept it first if you want it), names the branches and worktrees that will be left for you, and asks for the reason, which is written into every item cancelled. A cancelled story can be moved back to backlog later from its lane's menu; what its cancellation cancelled under it stays cancelled. "Keep it" closes the confirmation and changes nothing.
 
-**The card menu.** Right-click a card for what you can do with it without opening it. On a phone or tablet, press and hold the card; without a mouse, focus the card and press the context-menu key or Shift+F10, or Tab to the **⋯** button that appears at its top right when it is hovered or focused, and press Enter. The menu opens on the card and lists, in order:
+**The card menu.** Right-click a card for what you can do with it without opening it. On a phone or tablet, press and hold the card; without a mouse, focus the card and press the context-menu key or Shift+F10, or Tab to the **⋯** button that appears at its top right when it is hovered or focused, and press Enter. The menu opens on the card, headed by the card's ID, such as `S-0001` or `E-0212`, so you can tell which card it is for even when a notice shifts the board under the pointer, and lists, in order:
 
 | Entry | Offered on | What it does |
 |-------|------------|--------------|

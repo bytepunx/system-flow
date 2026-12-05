@@ -1,7 +1,8 @@
 <script lang="ts">
-	// A board card's menu (S-0202): what the item's page offers a writer ($lib/cardmenu), then, under
-	// the lane's name, what the lane's menu offers there, so a right click on a card still reaches it.
-	// Cancel… only where the workflow lets a person cancel the card (S-0753).
+	// A board card's menu (S-0202): under the card's ID, what the item's page offers a writer
+	// ($lib/cardmenu), then, under the lane's name, what the lane's menu offers there, so a right click
+	// on a card still reaches it. The ID says which card the menu is for when the board shifts under
+	// the pointer (S-0873). Cancel… only where the workflow lets a person cancel the card (S-0753).
 	import Menu, { type MenuClose } from './Menu.svelte';
 	import { cardMenu, type CardEntry } from '$lib/cardmenu';
 	import { cancelMove, laneEntries, type Flow, type LaneAction } from '$lib/lanes';
@@ -54,7 +55,10 @@
 	{y}
 	label="{card.id} actions"
 	testid="card-menu"
-	groups={[{ entries }, { heading: lane, entries: laneEntries(flow, lane, laneCount) }]}
+	groups={[
+		{ heading: card.id, entries },
+		{ heading: lane, entries: laneEntries(flow, lane, laneCount) }
+	]}
 	onpick={(action, group) => {
 		if (group === 1) onlane(action as LaneAction);
 		else oncard(entries.find((e) => e.action === action)!);

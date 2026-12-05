@@ -103,11 +103,12 @@ describe('the lane menu (S-0167)', () => {
 		[
 			...document.querySelectorAll<HTMLButtonElement>('[data-testid="lane-menu"] [role="menuitem"]')
 		].map((b) => b.dataset.action);
-	// a right click on a card opens the card's menu, the lane's entries in its lane group (S-0202)
+	// a right click on a card opens the card's menu, the lane's entries in its last group, under the
+	// card's own under its ID (S-0202, S-0873)
 	const cardEntries = () =>
 		[
 			...document.querySelectorAll<HTMLButtonElement>(
-				'[data-testid="card-menu"] [role="group"][aria-label] [role="menuitem"]'
+				'[data-testid="card-menu"] [role="group"]:last-of-type [role="menuitem"]'
 			)
 		].map((b) => b.dataset.action);
 	const pick = async (action: string) => {
