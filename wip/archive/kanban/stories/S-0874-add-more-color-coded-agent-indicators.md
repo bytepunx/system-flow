@@ -3,10 +3,10 @@ id: S-0874
 type: story
 nature: improvement
 title: Add more color coded agent indicators
-status: in-progress
+status: done
 owner: alex
 created: 2026-12-05T20:28:34Z
-updated: 2026-12-05T21:13:25Z
+updated: 2026-12-05T21:42:43Z
 transitions:
   - to: ready
     at: 2026-12-05T20:28:36Z
@@ -14,6 +14,12 @@ transitions:
   - to: in-progress
     at: 2026-12-05T20:28:43Z
     by: agent-S-0874
+  - to: review
+    at: 2026-12-05T21:41:18Z
+    by: agent-S-0874
+  - to: done
+    at: 2026-12-05T21:42:43Z
+    by: orchestrator
 tags: [dashboard, cli]
 touches: [flaiover/src, flai/cmd, flai/internal/roles/roles.go, flai/internal/roles/roles_test.go, flai/internal/roles/baseline/planner.md, flai/internal/serve/agents_state.go, flai/internal/serve/agents_state_test.go, flai/internal/hostapi/hostapi.go, flai/internal/hostapi/board_rebase.go, flai/internal/hostapi/board_rebase_test.go, flai/internal/workitem/boardview.go, design/workflows/roles/planner.md, template/root/design/workflows/roles/planner.md, design/workflows/roles/README.md, template/root/design/workflows/roles/README.md, design/system/strategic-agents.md, design/system/flaiover-dashboard.md, docs/users/flaiover.md, design/components/flaiover/src/lib/components/AgentDot.examples.json, design/components/flaiover/src/lib/components/BoardCard.examples.json, flai/internal/hostapi/contract_test.go, flai/internal/serve/agents_test.go, design/tech/icons.md, design/adrs/0340-a-role-file-may-name-an-indicator-a-hue-and-an-icon-from-vocabularies-flai.md, design/adrs/README.md]
 agent:
@@ -23,20 +29,19 @@ agent:
     effort: high
 usage:
   source: log
-  seconds: 2552
-  estimated: true
-  priced_by: estimate
+  seconds: 4366
+  priced_by: harness
   turns:
     - day: 2026-12-05
-      ceremony: 1
-      work: 53
+      ceremony: 2
+      work: 80
   models:
     - model: claude-opus-5-5
-      input: 360
-      output: 2096
-      cache_read: 27653741
-      cache_write: 902144
-      cost: 11.1382
+      input: 426
+      output: 142805
+      cache_read: 38501571
+      cache_write: 937714
+      cost: 16.3102
   strategic:
     - kind: planner
       seconds: 39
@@ -115,3 +120,14 @@ Figures:
 
 - Forecast: flai gave 5m from size 6 (4 criteria, 2 touches), counting the two declared folders only. Adjusted to 3h: three tasks across Go (a role file key with validation, the role state, a card field read from close-out jobs) and Svelte (an indicator table, a dot component, per-hue colour tokens with contrast tests in two themes, a legend, docs), and a close-out that runs the integration and smoke tiers because the story changes `flai/`.
 - Cost of delay: 5 USD a week, from the operator's `penalty_per_week` of 5 with no revenue or time lost. `flai cod` gives the same, and it stands.
+
+### Accepted by the orchestrator
+
+- Verified: f69cf4b542eb5815aa53bc364efa92deef1adfe5
+- At: 2026-12-05T21:42:43Z
+
+Verdict: pass — every criterion met at f69cf4b; close-out passed every suite (static, behavior, integration, smoke) at that commit.
+- 1: flaiover/src/lib/components/AgentDot.svelte, flaiover/src/routes/layout.css, flaiover/src/lib/theme.test.ts, flaiover/src/lib/indicators.ts, flaiover/src/lib/components/AgentDot.svelte.test.ts, flaiover/src/lib/indicators.test.ts
+- 2: flaiover/src/lib/components/AgentDot.svelte, flaiover/src/lib/components/BoardCard.svelte, flaiover/src/lib/components/StoryAgent.svelte, flaiover/src/lib/components/BoardLegend.svelte, flaiover/src/lib/components/AgentDot.svelte.test.ts
+- 3: flaiover/src/lib/components/AgentDot.svelte, flaiover/src/lib/components/BoardCard.svelte, flaiover/src/lib/components/BoardLegend.svelte
+- 4: flai/internal/roles/roles.go, flai/internal/roles/roles_test.go, flai/internal/serve/agents_state.go, flai/internal/hostapi/hostapi.go, flai/internal/hostapi/board_rebase.go, flai/internal/workitem/boardview.go, flaiover/src/lib/indicators.ts, flaiover/src/lib/roles.ts, flaiover/src/lib/server/board.ts, flaiover/src/routes/board/+page.svelte, design/adrs/0340-a-role-file-may-name-an-indicator-a-hue-and-an-icon-from-vocabularies-flai.md, design/workflows/roles/README.md, design/workflows/roles/planner.md, design/system/strategic-agents.md, docs/users/flaiover.md

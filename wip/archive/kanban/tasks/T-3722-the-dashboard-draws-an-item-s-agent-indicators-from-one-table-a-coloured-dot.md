@@ -24,16 +24,16 @@ touches: [flaiover/src/lib/indicators.ts, flaiover/src/lib/indicators.test.ts, f
 after: [T-3720, T-3721]
 usage:
   source: log
-  seconds: 789
+  seconds: 794
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 170
-      output: 849
-      cache_read: 12870120
-      cache_write: 222792
-      cost: 5.1069
+      input: 143
+      output: 47909
+      cache_read: 12916614
+      cache_write: 314587
+      cost: 5.4718
 ---
 # T-3722 The dashboard draws an item's agent indicators from one table: a coloured dot per indicator with a centred icon, sized in em
 

@@ -25,14 +25,14 @@ usage:
   source: log
   seconds: 887
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 40
-      output: 248
-      cache_read: 2298923
-      cache_write: 139183
-      cost: 0.951
+      input: 27
+      output: 8921
+      cache_read: 2405280
+      cache_write: 58581
+      cost: 1.0189
 ---
 # T-3721 board.get gives a story's card its running close-out job and the tier it runs
 

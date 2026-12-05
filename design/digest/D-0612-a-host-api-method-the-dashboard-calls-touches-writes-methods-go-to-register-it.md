@@ -2,9 +2,9 @@
 id: D-0612
 title: A host API method the dashboard calls touches writes_methods.go to register it, guardreads_test.go to list it as a read or a write, and flaiover's agent.ts REQUIRED_METHODS, which hostapi's contract_test.go checks against flai's table
 kind: decision
-sources: [S-0757, T-3181, S-0785, T-3354, S-0804, T-3430]
+sources: [S-0757, T-3181, S-0785, T-3354, S-0804, T-3430, S-0872, T-3717]
 topics: [flai, flaiover, dashboard, planning]
-paths: [flai/internal/hostapi/writes_methods.go, flai/internal/hostapi/guardreads_test.go, flai/internal/hostapi/contract_test.go, flaiover/src/lib/server/agent.ts, flai/internal/hostapi/writes_actions.go, flai/internal/serve/serve.go, flai/internal/guard/guard_tables.go, flai/internal/hostapi/writes_test.go]
+paths: [flai/internal/hostapi/writes_methods.go, flai/internal/hostapi/guardreads_test.go, flai/internal/hostapi/contract_test.go, flaiover/src/lib/server/agent.ts, flai/internal/hostapi/writes_actions.go, flai/internal/serve/serve.go, flai/internal/guard/guard_tables.go, flai/internal/hostapi/writes_test.go, design/system/flai-cli.md]
 date: 2026-11-13
 status: active
 absorbed_by: ""
@@ -40,3 +40,9 @@ So a new host read also touches:
 
 - `flai/internal/guard/guard_tables.go`, whose `HostAPIReads` lets every agent run it through `flai hostapi` (D-0538).
 - `flai/internal/hostapi/writes_test.go`, whose good and refused tables list it.
+
+S-0872 met it a fourth time when it added the host read `paths.complete` for the dashboard's touches box (T-3717). The planner's touches named only `paths.go`, its test, and `hostapi.go`. Its narrative, `wip/archive/agents/S-0872.md`, records under Decisions:
+
+> T-3717 widened past its touches: paths.complete had to join guard.HostAPIReads (TestTheGuardsHostAPIReadsClassEveryMethod) and flaiover's REQUIRED_METHODS (TestTheDashboardAsksForExactlyWhatFlaiOffers), and flai-cli.md's flai hostapi row names it. Its sub-agent left those to me; I made them and added the paths to T-3717's touches.
+
+So a new host method also touches `design/system/flai-cli.md`, whose `flai hostapi` row names every method.

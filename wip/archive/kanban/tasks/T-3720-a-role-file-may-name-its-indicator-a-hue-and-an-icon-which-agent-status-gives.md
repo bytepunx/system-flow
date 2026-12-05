@@ -25,14 +25,14 @@ usage:
   source: log
   seconds: 861
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 74
-      output: 428
-      cache_read: 4183669
-      cache_write: 262514
-      cost: 1.7343
+      input: 49
+      output: 16269
+      cache_read: 4386326
+      cache_write: 106830
+      cost: 1.8582
 ---
 # T-3720 A role file may name its indicator, a hue and an icon, which agent.status gives its role and the planner's names blue and brain
 
