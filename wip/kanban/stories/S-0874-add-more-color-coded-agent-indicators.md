@@ -3,11 +3,17 @@ id: S-0874
 type: story
 nature: improvement
 title: Add more color coded agent indicators
-status: backlog
+status: in-progress
 owner: alex
 created: 2026-12-05T20:28:34Z
-updated: 2026-12-05T20:28:34Z
-transitions: []
+updated: 2026-12-05T20:31:29Z
+transitions:
+  - to: ready
+    at: 2026-12-05T20:28:36Z
+    by: alex
+  - to: in-progress
+    at: 2026-12-05T20:28:43Z
+    by: agent-S-0874
 tags: [dashboard, cli]
 touches: [flaiover/src, flai/cmd]
 agent:
@@ -43,5 +49,8 @@ Make sure that the implementation is general purpose so that different statuses 
 - [ ] The implementation should be an extensible way of visualizing the agents and their current activity such that an operator defining their own workflows and agents can extend and customize this for their projects.
 
 ## Tasks
+- T-3720 A role file may name its indicator, a hue and an icon, which agent.status gives its role and the planner's names blue and brain
+- T-3721 board.get gives a story's card its running close-out job and the tier it runs
+- T-3722 The dashboard draws an item's agent indicators from one table: a coloured dot per indicator with a centred icon, sized in em
 
 ## Notes

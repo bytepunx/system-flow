@@ -3,16 +3,37 @@ id: T-3718
 type: task
 nature: feature
 title: The touches box on the new item page and the edit form lists the paths under what is typed
-status: backlog
+status: done
 parent: S-0872
 owner: alex
 created: 2026-12-05T19:53:28Z
-updated: 2026-12-05T19:53:28Z
-transitions: []
+updated: 2026-12-05T20:30:00Z
+transitions:
+  - to: ready
+    at: 2026-12-05T20:22:17Z
+    by: agent-S-0872
+  - to: in-progress
+    at: 2026-12-05T20:22:22Z
+    by: agent-S-0872
+  - to: done
+    at: 2026-12-05T20:30:00Z
+    by: agent-S-0872
 stream: S-0872
 tags: []
-touches: [flaiover/src/lib/components/TouchesInput.svelte, flaiover/src/lib/components/TouchesInput.svelte.test.ts, flaiover/src/lib/components/NewItemForm.svelte, flaiover/src/lib/components/ItemEditor.svelte, flaiover/src/lib/components/NewItemForm.svelte.test.ts, flaiover/src/lib/components/ItemEditor.svelte.test.ts, flaiover/src/routes/api/paths/+server.ts, flaiover/src/lib/server/repo.ts, docs/users/flaiover.md, design/system/flaiover-dashboard.md]
+touches: [flaiover/src/lib/components/TouchesInput.svelte, flaiover/src/lib/components/TouchesInput.svelte.test.ts, flaiover/src/lib/components/NewItemForm.svelte, flaiover/src/lib/components/ItemEditor.svelte, flaiover/src/lib/components/NewItemForm.svelte.test.ts, flaiover/src/lib/components/ItemEditor.svelte.test.ts, flaiover/src/routes/api/paths/+server.ts, flaiover/src/routes/api/paths/paths.test.ts, flaiover/src/lib/server/repo.ts, docs/users/flaiover.md, design/system/flaiover-dashboard.md]
 after: [T-3717]
+usage:
+  source: log
+  seconds: 451
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-5
+      input: 100
+      output: 459
+      cache_read: 5515720
+      cache_write: 151841
+      cost: 2.2113
 ---
 # T-3718 The touches box on the new item page and the edit form lists the paths under what is typed
 

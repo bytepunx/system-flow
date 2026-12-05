@@ -3,11 +3,11 @@ id: T-3717
 type: task
 nature: feature
 title: "flai answers paths.complete: the repository's paths under what is typed"
-status: in-progress
+status: done
 parent: S-0872
 owner: alex
 created: 2026-12-05T19:53:18Z
-updated: 2026-12-05T20:05:03Z
+updated: 2026-12-05T20:22:03Z
 transitions:
   - to: ready
     at: 2026-12-05T19:53:41Z
@@ -15,9 +15,24 @@ transitions:
   - to: in-progress
     at: 2026-12-05T19:53:42Z
     by: agent-S-0872
+  - to: done
+    at: 2026-12-05T20:22:03Z
+    by: agent-S-0872
 stream: S-0872
 tags: []
 touches: [flai/internal/hostapi/paths.go, flai/internal/hostapi/paths_test.go, flai/internal/hostapi/hostapi.go, design/system/flaiover-dashboard.md, flai/internal/guard/guard_tables.go, flaiover/src/lib/server/agent.ts, design/system/flai-cli.md]
+usage:
+  source: log
+  seconds: 1701
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-5
+      input: 72
+      output: 386
+      cache_read: 3928468
+      cache_write: 222657
+      cost: 1.6196
 ---
 # T-3717 flai answers paths.complete: the repository's paths under what is typed
 

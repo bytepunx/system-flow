@@ -3,10 +3,10 @@ id: S-0873
 type: story
 nature: improvement
 title: Show the card ID at the top of the right click menu that spawned it
-status: in-progress
+status: done
 owner: alex
 created: 2026-12-05T20:12:55Z
-updated: 2026-12-05T20:15:08Z
+updated: 2026-12-05T20:32:30Z
 transitions:
   - to: ready
     at: 2026-12-05T20:12:57Z
@@ -14,6 +14,12 @@ transitions:
   - to: in-progress
     at: 2026-12-05T20:13:28Z
     by: agent-S-0873
+  - to: review
+    at: 2026-12-05T20:25:34Z
+    by: agent-S-0873
+  - to: done
+    at: 2026-12-05T20:32:30Z
+    by: alex
 tags: [dashboard]
 touches: [flaiover/src, flaiover/src/lib/components/CardMenu.svelte, flaiover/src/routes/board/cardmenu.svelte.test.ts, design/system/flaiover-dashboard.md, docs/users/flaiover.md]
 agent:
@@ -21,6 +27,38 @@ agent:
   model: claude-opus-5-5
   config:
     effort: high
+usage:
+  source: log
+  seconds: 734
+  priced_by: harness
+  turns:
+    - day: 2026-12-05
+      ceremony: 1
+      work: 44
+  models:
+    - model: claude-opus-5-5
+      input: 100
+      output: 13955
+      cache_read: 9560592
+      cache_write: 238350
+      cost: 4.0984
+  strategic:
+    - kind: orchestrator
+      seconds: 64
+      estimated: true
+      models:
+        - model: claude-opus-5-5
+          input: 22
+          output: 142
+          cache_read: 675797
+          cache_write: 114923
+          cost: 0.259
+        - model: claude-sonnet-5-5
+          input: 4
+          output: 32
+          cache_read: 14036
+          cache_write: 16405
+          cost: 0.0253
 forecast:
   duration: 35m
   delivery: 2026-12-05T20:50:00Z
@@ -35,7 +73,7 @@ forecast:
 The right-click menu can be 'spawned' from a right click on a card that can shift underneath it if the board has a temporary notification that appears. To remedy this, lets put the owning card's ID at the top of the menu so that it's clear which card the menu is related to.
 
 ## Acceptance criteria
-- [ ] All right-click menus spawned from a card show it's ID at the top (i.e. `S-0001` or `E-0212`)
+- [x] All right-click menus spawned from a card show it's ID at the top (i.e. `S-0001` or `E-0212`)
 
 ## Tasks
 - T-3719 The card's menu shows the card's ID at its top

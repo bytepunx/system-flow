@@ -3,11 +3,11 @@ id: T-3719
 type: task
 nature: improvement
 title: The card's menu shows the card's ID at its top
-status: in-progress
+status: done
 parent: S-0873
 owner: alex
 created: 2026-12-05T20:14:48Z
-updated: 2026-12-05T20:14:56Z
+updated: 2026-12-05T20:19:09Z
 transitions:
   - to: ready
     at: 2026-12-05T20:14:56Z
@@ -15,9 +15,24 @@ transitions:
   - to: in-progress
     at: 2026-12-05T20:14:56Z
     by: agent-S-0873
+  - to: done
+    at: 2026-12-05T20:19:09Z
+    by: agent-S-0873
 stream: S-0873
 tags: []
-touches: [flaiover/src/lib/components/CardMenu.svelte, flaiover/src/routes/board/cardmenu.svelte.test.ts, design/system/flaiover-dashboard.md, docs/users/flaiover.md]
+touches: [flaiover/src/lib/components/CardMenu.svelte, flaiover/src/routes/board/cardmenu.svelte.test.ts, design/system/flaiover-dashboard.md, docs/users/flaiover.md, flaiover/src/routes/board/lanemenu.svelte.test.ts]
+usage:
+  source: log
+  seconds: 253
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 30
+      output: 4218
+      cache_read: 2889499
+      cache_write: 72037
+      cost: 1.2387
 ---
 # T-3719 The card's menu shows the card's ID at its top
 

@@ -9,7 +9,7 @@ date: 2026-11-15
 status: active
 absorbed_by: ""
 asked_again: []
-cited: []
+cited: [S-0870]
 ---
 
 # D-0637 A test of a package moved onto a state's kind runs it on a workflow that renames in-progress and review with no alias and adds an active state between them, as serve's flow_test.go renamedFlow does, so that no comparison by name passes by accident

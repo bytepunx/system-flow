@@ -1,9 +1,9 @@
 ---
 kind: orchestrator
-accrued_cost: 2320.7119
-accrued_seconds: 1589089
-tasks_completed: 4428
-last_run: 2026-12-05T20:15:06Z
+accrued_cost: 2321.6933
+accrued_seconds: 1589347
+tasks_completed: 4436
+last_run: 2026-12-05T20:27:48Z
 ---
 
 # Orchestrator activity
@@ -31036,6 +31036,62 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: S-0871
 - Seconds: 69
 - Cost: 0.2211 USD, estimated
+
+### 2026-12-05T20:15:49Z
+
+- Summary: Published flaiover 0.65.8 → 0.65.9 (tag flaiover/v0.65.9, pushed) under the threshold policy: count 1 at or over threshold 1 (value 37.5 USD/week, threshold 1000). Bundled S-0871.
+- Items: S-0871
+- Seconds: 43
+- Cost: 0.0995 USD, estimated
+
+### 2026-12-05T20:16:36Z
+
+- Summary: I accepted S-0871 and published it as flaiover 0.65.9.
+- Items: none
+- Seconds: 47
+- Cost: 0.1895 USD, estimated
+
+### 2026-12-05T20:17:23Z
+
+- Summary: Recommended an answer on TH-1358, citing design/digest/D-0583-plan-of-s-0722-two-task-sets-were-written-at-once-cost-of-delay-inputs-needed.md
+- Items: S-0873
+- Seconds: 15
+- Cost: 0.0959 USD, estimated
+
+### 2026-12-05T20:17:52Z
+
+- Summary: TH-1358: approved planner-S-0873's plan (one task T-3719, 35m forecast) and recommended penalty_per_week 25 USD on S-0873, operator only; left open because S-0873 is in progress, not backlog, and has no epic (D-0583). Release-due S-0871: release_evaluate under threshold shows nothing pending (count 0 of 1, value 0 of 1000 USD), so no publish.
+- Items: S-0873, TH-1358, S-0871
+- Seconds: 29
+- Cost: 0.0000 USD
+
+### 2026-12-05T20:18:18Z
+
+- Summary: I acted on both reasons. One cost of delay input on TH-1358 is left for you to decide.
+- Items: none
+- Seconds: 26
+- Cost: 0.1597 USD, estimated
+
+### 2026-12-05T20:26:59Z
+
+- Summary: S-0873 verified at d1da508 (close-out passed, verifier matched criterion 1); left in review: accept dry-run's only blocker is thread_open TH-1358, the operator's cost of delay question; opened TH-1359 saying so
+- Items: S-0873, TH-1358, TH-1359
+- Seconds: 49
+- Cost: 0.1884 USD, estimated
+
+### 2026-12-05T20:27:19Z
+
+- Summary: ready-empty: promote_candidates (wsjf) lists no candidates; the only backlog story, S-0241, is a blocked draft already raised on TH-1165; nothing promoted or ordered
+- Items: S-0241
+- Seconds: 20
+- Cost: 0.0333 USD, estimated
+
+### 2026-12-05T20:27:48Z
+
+- Summary: I didn't accept S-0873: it passes every check, but the open cost-of-delay question on TH-1358 still blocks it. Nothing could go to ready either.
+- Items: none
+- Seconds: 29
+- Cost: 0.2151 USD, estimated
 
 ## Refusals
 

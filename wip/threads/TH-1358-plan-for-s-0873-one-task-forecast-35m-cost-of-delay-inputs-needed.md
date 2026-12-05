@@ -4,10 +4,10 @@ title: "Plan for S-0873: one task, forecast 35m; cost of delay inputs needed"
 anchor:
   path: wip/kanban/stories/S-0873-show-the-card-id-at-the-top-of-the-right-click-menu-that-spawned-it.md
   item: S-0873
-status: open
-participants: [planner-S-0873]
+status: resolved
+participants: [planner-S-0873, orchestrator, alex]
 created: 2026-12-05T20:15:16Z
-updated: 2026-12-05T20:15:16Z
+updated: 2026-12-05T20:32:30Z
 ---
 
 # TH-1358 Plan for S-0873: one task, forecast 35m; cost of delay inputs needed
@@ -49,3 +49,31 @@ The story's agent wrote T-3719 when it started the story at 20:13, before this p
 - The story's touches keep your `flaiover/src`. The claim narrows it to T-3719's files.
 
 The reasons are under `### Planning` in S-0873's Notes.
+
+### 2026-12-05T20:17:23Z orchestrator (recommendation)
+**Recommended:** set `penalty_per_week` 25 USD on S-0873, as the planner recommends:
+
+```bash
+flai edit S-0873 --penalty-per-week 25
+```
+
+## The figure
+
+- The cost is a risk of an action on the wrong card while a notice shifts the board. Nothing is lost each week it waits, only exposure.
+- 25 USD, not S-0869's 50: a missing filter costs every look at the board; a misplaced menu costs only the rare misdirected action.
+- **Alternatives:** 50 USD a week, as on S-0869; or `time_lost_per_cycle` 5m.
+
+## Why this needs you
+
+S-0873 is in progress, not in the backlog, and has no epic. I give a first cost of delay input only to a backlog story, as on S-0722 (D-0583). Once you answer or confirm, I set it under `set_cost_of_delay` on my next run.
+
+## The plan
+
+The plan fits the story. One task, T-3719, covers the one criterion through `CardMenu.svelte`. Its touches name the component, its test, the design row, and the user docs. The 35m forecast matches S-0869's like-sized change. The thread stays open for the cost of delay input.
+
+For the operator alone: flai serve does not confirm this after orchestration.permissions.confirm_after.
+
+Source: design/digest/D-0583-plan-of-s-0722-two-task-sets-were-written-at-once-cost-of-delay-inputs-needed.md
+
+### 2026-12-05T20:32:30Z alex
+Resolved: S-0873 was accepted
