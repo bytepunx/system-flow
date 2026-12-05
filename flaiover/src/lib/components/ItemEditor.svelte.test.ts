@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushSync, mount, unmount } from 'svelte';
 import ItemEditor from './ItemEditor.svelte';
 
@@ -46,6 +46,16 @@ const submit = async () => {
 		.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
 	await settle();
 };
+// A localStorage of the test's own, so that no case's kept edits reach the next (S-0871).
+const fakeStorage = () => {
+	const data = new Map<string, string>();
+	return {
+		getItem: (k: string) => data.get(k) ?? null,
+		setItem: (k: string, v: string) => void data.set(k, v),
+		removeItem: (k: string) => void data.delete(k),
+		clear: () => data.clear()
+	};
+};
 const sent = () => {
 	const put = api.mock.calls.filter((c) => c[1]?.method === 'PUT').at(-1)!;
 	return JSON.parse(put[1].body as string);
@@ -54,19 +64,23 @@ const sent = () => {
 describe('ItemEditor (S-0085)', () => {
 	let c: ReturnType<typeof mount> | undefined;
 	const saved = vi.fn();
+	const cancelled = vi.fn();
 	const mountIt = async () => {
 		c = mount(ItemEditor, {
 			target: document.body,
-			props: { id: 'S-0007', oncancel: () => {}, onsaved: saved }
+			props: { id: 'S-0007', oncancel: cancelled, onsaved: saved }
 		});
 		await settle();
 	};
+	beforeEach(() => vi.stubGlobal('localStorage', fakeStorage()));
 	afterEach(() => {
 		if (c) unmount(c);
 		c = undefined;
 		api.mockReset();
 		saved.mockReset();
+		cancelled.mockReset();
 		document.body.innerHTML = '';
+		vi.unstubAllGlobals();
 	});
 
 	it('shows the fields, says what stays flai’s, and sends only what changed, with the hash', async () => {
@@ -470,6 +484,89 @@ describe('ItemEditor (S-0085)', () => {
 				'S-0007 is not a draft'
 			);
 			expect(box()).not.toBeNull();
+		});
+	});
+
+	// S-0871: what is typed and not saved is kept in the browser and laid over the next read
+	describe('kept edits', () => {
+		const field = (testid: string) =>
+			document.querySelector<HTMLInputElement | HTMLTextAreaElement>(`[data-testid="${testid}"]`)!
+				.value;
+		const notice = () => document.querySelector('[data-testid="edit-restored"]');
+		// The item as the server has it, which a case changes between mounts.
+		let shown: typeof view;
+		const serveIt = () =>
+			api.mockImplementation((_url: string, init?: { method?: string }) =>
+				Promise.resolve(
+					init?.method === 'PUT' ? answer(200, { changed: ['title'] }) : answer(200, shown)
+				)
+			);
+		const remount = async () => {
+			unmount(c!);
+			c = undefined;
+			await mountIt();
+		};
+
+		it('keeps an edit across an unmount and a remount, and an untouched field takes the new read', async () => {
+			shown = view;
+			serveIt();
+			await mountIt();
+			expect(notice()).toBeNull();
+			type('[data-testid="edit-title"]', 'Typed, not saved');
+			shown = { ...view, body: '## Goal\nchanged by an agent\n', hash: 'b'.repeat(64) };
+			await remount();
+			expect(field('edit-title')).toBe('Typed, not saved');
+			expect(field('edit-body')).toBe(shown.body);
+			expect(notice()!.textContent).toContain('Unsaved edits from earlier are restored');
+			await submit();
+			expect(sent()).toEqual({ title: 'Typed, not saved', hash: 'b'.repeat(64) });
+		});
+
+		it('saves with the hash the edits were made on when the new read changed the same field', async () => {
+			shown = view;
+			serveIt();
+			await mountIt();
+			type('[data-testid="edit-title"]', 'Mine');
+			shown = { ...view, title: 'Theirs', hash: 'b'.repeat(64) };
+			await remount();
+			expect(field('edit-title')).toBe('Mine');
+			// and again, so that a second reload still meets the conflict
+			await remount();
+			expect(field('edit-title')).toBe('Mine');
+			await submit();
+			expect(sent()).toEqual({ title: 'Mine', hash: view.hash });
+		});
+
+		it('drops the edits once they are saved', async () => {
+			shown = view;
+			serveIt();
+			await mountIt();
+			type('[data-testid="edit-title"]', 'Saved');
+			await submit();
+			expect(saved).toHaveBeenCalledWith(['title']);
+			await remount();
+			expect(field('edit-title')).toBe(view.title);
+			expect(notice()).toBeNull();
+		});
+
+		it('drops the edits on Cancel and on the notice’s Discard', async () => {
+			shown = view;
+			serveIt();
+			await mountIt();
+			type('[data-testid="edit-title"]', 'Cancelled');
+			[...document.querySelectorAll('button')].find((b) => b.textContent === 'Cancel')!.click();
+			expect(cancelled).toHaveBeenCalled();
+			await remount();
+			expect(field('edit-title')).toBe(view.title);
+			type('[data-testid="edit-title"]', 'Discarded');
+			await remount();
+			expect(field('edit-title')).toBe('Discarded');
+			document.querySelector<HTMLButtonElement>('[data-testid="edit-discard"]')!.click();
+			await settle();
+			expect(field('edit-title')).toBe(view.title);
+			expect(notice()).toBeNull();
+			await remount();
+			expect(field('edit-title')).toBe(view.title);
 		});
 	});
 });

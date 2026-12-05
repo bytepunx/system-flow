@@ -17,6 +17,7 @@
 	import PageSidebar from '$lib/components/PageSidebar.svelte';
 	import type { SidebarEntry } from '$lib/pagesidebar.svelte';
 	import { inboxState } from '$lib/inbox.svelte';
+	import { hasDraft } from '$lib/formdraft';
 	import { toggleCriterion } from '$lib/review';
 	import { page } from '$app/state';
 	import { resolve } from '$app/paths';
@@ -284,6 +285,9 @@
 	// So is whether a story's epic is open (S-0192), once per item and parent; an epic that cannot
 	// be read is taken as not open, and the page does not wait for the answer.
 	let parentFor = '';
+	// An item with edits kept from an earlier visit opens in its editor (S-0871), once per item, so
+	// that Cancel closes it for good.
+	let draftFor = '';
 	async function askParent(of: Item) {
 		const key = `${of.id}>${of.parent ?? ''}`;
 		if (parentFor === key) return;
@@ -324,6 +328,10 @@
 			writable = board.writable;
 			flow = { lanes: board.lanes ?? [], transitions: board.transitions ?? [] };
 			writableFor = item!.id;
+		}
+		if (draftFor !== item!.id) {
+			draftFor = item!.id;
+			if (canEdit && hasDraft(`item:${item!.id}`)) editing = true;
 		}
 		void askParent(item!);
 		void askForge(item!);

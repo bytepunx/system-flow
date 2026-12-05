@@ -4,13 +4,17 @@
 	// decides what is allowed; this form only collects it. What is the item's state, its ID, type,
 	// status, owner, and dates, is shown and is not a field. A draft story says it cannot go to ready
 	// until it is finalized, and is finalized here (S-0201). An epic's or story's cost of delay inputs
-	// are in a closed panel (S-0204); the planner's value is not a field.
+	// are in a closed panel (S-0204); the planner's value is not a field. What is typed and not saved
+	// is kept in the browser and laid over the next read (S-0871), so leaving the pane, a reload of
+	// the page, or a change on the server does not lose it.
+	import { untrack } from 'svelte';
 	import { api } from '$lib/api';
 	import { render } from '$lib/markdown';
 	import { agentFrom, configText, parseConfig, sameAgent, type Agent } from '$lib/agent';
 	import AgentFields from './AgentFields.svelte';
 	import CostOfDelayPanel from './CostOfDelayPanel.svelte';
 	import { costFields, costPatch, DEFAULT_CURRENCY } from '$lib/costofdelay';
+	import { dropDraft, keepDraft, restoreDraft } from '$lib/formdraft';
 	import type { CostOfDelay } from '$lib/planning';
 
 	type View = {
@@ -42,6 +46,22 @@
 		parents: { id: string; title: string }[];
 	};
 	type Finding = { path: string; line: number; level: string; rule: string; message: string };
+	// The form's fields as one plain object, as a kept draft holds them.
+	type Fields = {
+		title: string;
+		nature: string;
+		tags: string;
+		touches: string;
+		topics: string;
+		after: string;
+		parent: string;
+		harness: string;
+		model: string;
+		provider: string;
+		agentConfig: string;
+		cost: ReturnType<typeof costFields>;
+		body: string;
+	};
 
 	let {
 		id,
@@ -70,6 +90,10 @@
 	let error = $state<string | null>(null);
 	let findings = $state<Finding[]>([]);
 	let conflict = $state<{ hash: string } | null>(null);
+	// Edits kept from earlier were laid over the read (S-0871). When the read changed a field they
+	// changed too, the save carries the hash they were made on, so it meets the conflict.
+	let restored = $state(false);
+	let saveHash = $state<string | null>(null);
 
 	const list = (s: string) =>
 		s
@@ -78,22 +102,88 @@
 			.filter(Boolean);
 	const same = (a: string[], b: string[]) => a.length === b.length && a.every((v, i) => v === b[i]);
 
+	/** The key the item's kept edits are under. */
+	const draftKey = (item: string) => `item:${item}`;
+
+	/** The fields as v fills them, the seed a draft's edits are told from. */
+	function seedOf(v: View): Fields {
+		return {
+			title: v.title,
+			nature: v.nature,
+			tags: v.tags.join(', '),
+			touches: v.touches.join(', '),
+			topics: (v.topics ?? []).join(', '),
+			after: (v.after ?? []).join(', '),
+			parent: v.parent ?? '',
+			harness: v.agent?.harness ?? '',
+			model: v.agent?.model ?? '',
+			provider: v.agent?.provider ?? '',
+			agentConfig: configText(v.agent?.config),
+			cost: costFields(v.cost_of_delay),
+			body: v.body
+		};
+	}
+
+	/** The fields as the form has them. */
+	function fields(): Fields {
+		return {
+			title,
+			nature,
+			tags,
+			touches,
+			topics,
+			after,
+			parent,
+			harness,
+			model,
+			provider,
+			agentConfig,
+			cost: $state.snapshot(cost),
+			body
+		};
+	}
+
+	/** Set the form's fields from f. */
+	function setFields(f: Fields) {
+		title = f.title;
+		nature = f.nature;
+		tags = f.tags;
+		touches = f.touches;
+		topics = f.topics;
+		after = f.after;
+		parent = f.parent;
+		harness = f.harness;
+		model = f.model;
+		provider = f.provider;
+		agentConfig = f.agentConfig;
+		cost = f.cost;
+		body = f.body;
+	}
+
 	function fill(v: View) {
 		view = v;
-		title = v.title;
-		nature = v.nature;
-		tags = v.tags.join(', ');
-		touches = v.touches.join(', ');
-		topics = (v.topics ?? []).join(', ');
-		after = (v.after ?? []).join(', ');
-		parent = v.parent ?? '';
-		harness = v.agent?.harness ?? '';
-		model = v.agent?.model ?? '';
-		provider = v.agent?.provider ?? '';
-		agentConfig = configText(v.agent?.config);
-		cost = costFields(v.cost_of_delay);
-		body = v.body;
+		setFields(seedOf(v));
 	}
+
+	/** The seed a draft is kept on: v's fields, or, while the save carries an older hash, nothing for
+	 * each field changed, so that a later restore meets the conflict again. */
+	function keptSeed(v: View, current: Fields): Record<string, unknown> {
+		const seed: Record<string, unknown> = seedOf(v);
+		if (!saveHash) return seed;
+		for (const [k, value] of Object.entries(current))
+			if (JSON.stringify(value) !== JSON.stringify(seed[k])) seed[k] = null;
+		return seed;
+	}
+
+	// Each change of a field is kept for the item; with nothing changed, nothing is.
+	$effect(() => {
+		const current = fields();
+		if (!view?.editable) return;
+		const key = draftKey(view.id);
+		const hash = saveHash ?? view.hash;
+		const seed = keptSeed(view, current);
+		untrack(() => keepDraft<Record<string, unknown>>(key, hash, seed, current));
+	});
 
 	async function load() {
 		error = null;
@@ -105,7 +195,24 @@
 			error = data.error ?? r.statusText;
 			return;
 		}
-		fill(data as View);
+		const fresh = data as View;
+		fill(fresh);
+		const kept = fresh.editable ? restoreDraft(draftKey(fresh.id), seedOf(fresh)) : null;
+		if (kept) setFields(kept.fields);
+		restored = !!kept;
+		saveHash = kept?.conflict ? kept.hash : null;
+	}
+
+	/** Forget the kept edits and read the item again. */
+	async function discard() {
+		dropDraft(draftKey(id));
+		await load();
+	}
+
+	/** Forget the kept edits and close the form. */
+	function cancel() {
+		dropDraft(draftKey(id));
+		oncancel();
 	}
 	$effect(() => {
 		void id;
@@ -159,7 +266,7 @@
 			const r = await api(`/api/items/${id}/edit`, {
 				method: 'PUT',
 				headers: { 'content-type': 'application/json' },
-				body: JSON.stringify({ ...change(), hash: hash ?? view.hash })
+				body: JSON.stringify({ ...change(), hash: hash ?? saveHash ?? view.hash })
 			});
 			const data = await r.json().catch(() => ({}));
 			if (r.status === 409) {
@@ -176,6 +283,7 @@
 				return;
 			}
 			conflict = null;
+			dropDraft(draftKey(id));
 			onsaved(data.changed ?? []);
 		} catch (e) {
 			error = e instanceof Error ? e.message : String(e);
@@ -241,7 +349,7 @@
 {:else if !view.editable}
 	<p class="rounded border border-line-strong bg-raised p-3 text-sm" role="status">
 		{view.reason}
-		<button type="button" class="ml-2 underline" onclick={oncancel}>back</button>
+		<button type="button" class="ml-2 underline" onclick={cancel}>back</button>
 	</p>
 {:else}
 	<form
@@ -392,7 +500,7 @@
 					{view.id} changed after you opened it, an agent or someone else edited it. Nothing was saved.
 				</p>
 				<p class="mt-2 flex flex-wrap gap-2">
-					<button type="button" class="rounded border border-warn px-2 py-1" onclick={load}
+					<button type="button" class="rounded border border-warn px-2 py-1" onclick={discard}
 						>Load the current version (discards your edits)</button
 					>
 					<button
@@ -420,6 +528,18 @@
 				{/if}
 			</div>
 		{/if}
+		{#if restored}
+			<p
+				class="flex flex-wrap items-center gap-2 rounded border border-line-strong bg-raised p-2 text-sm"
+				role="status"
+				data-testid="edit-restored"
+			>
+				Unsaved edits from earlier are restored.
+				<button type="button" class="underline" onclick={discard} data-testid="edit-discard"
+					>Discard them</button
+				>
+			</p>
+		{/if}
 		<div class="flex gap-2">
 			<button
 				type="submit"
@@ -430,7 +550,7 @@
 			<button
 				type="button"
 				class="rounded border border-line-strong px-3 py-1.5 text-sm"
-				onclick={oncancel}>Cancel</button
+				onclick={cancel}>Cancel</button
 			>
 		</div>
 	</form>

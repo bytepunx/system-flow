@@ -1,6 +1,6 @@
 ---
 title: flaiover dashboard
-updated: 2026-12-04
+updated: 2026-12-05
 status: active
 topics: [dashboard]
 ---
@@ -432,6 +432,8 @@ flai records and returns every time in UTC, `YYYY-MM-DDTHH:MM:SSZ`, and the dash
 ### Forms read again (S-0574)
 
 A page reads its data again on a live push, on a reconnect of the live events, and after a save. A form filled from that data never refills from the new read over what the user typed: `rebase(seed, current, fresh)` in `src/lib/form.ts` takes each field from the new read except one whose value differs from the read it was filled from, which the user changed and keeps. A field the new read no longer has goes. The strategic agents' settings (`StrategicSettings.svelte`) rebase on every read, so a change to `system-flow.yaml` or a reconnect leaves an edit in progress as typed. The host settings (`SettingsPanel.svelte`) rebase on the read after a save, and only the saved section takes the read whole, so unsaved edits in the other sections stay. Forms filled once, when they open, need no rebase.
+
+The story and epic editor (`ItemEditor.svelte`) keeps its unsaved fields across a remount and a reload of the page (S-0871). The item page shows one pane at a time, so leaving the Story pane unmounts the editor, and a browser reload starts the page afresh. After each change of a field the editor writes the fields as read and as typed to the browser's `localStorage` through `$lib/formdraft`, under the project and the item. With nothing changed, nothing is kept. When the editor next reads the item, it lays the kept fields over the read with `rebase`, so a field the operator did not change takes the new value. The save carries the read's hash, unless a field the operator changed changed in the read too. Then it carries the hash the edits were made on, so the save meets the usual conflict instead of writing over the other change unseen. Until that save, the kept draft records no read value for the fields the operator changed, so a further reload meets the conflict again. The item page opens the editor on its own when it loads an editable item with a kept draft, once per item, so Cancel closes it for good. The editor says the edits are restored and offers to discard them. The draft is dropped on a save, on Cancel, on that discard, and on the conflict's "Load the current version".
 
 ## What the container can reach (S-0077, [ADR-0031](../adrs/0031-the-dashboard-s-container-holds-nothing-of-the-project-a-port-and-two-secrets.md))
 

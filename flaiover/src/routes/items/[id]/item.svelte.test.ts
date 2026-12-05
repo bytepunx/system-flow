@@ -38,6 +38,7 @@ const changed = (path: string) => events.heard.forEach((l) => l.change?.(path));
 
 import ItemPage from './+page.svelte';
 import { inboxState } from '$lib/inbox.svelte';
+import { keepDraft } from '$lib/formdraft';
 import { page } from '$app/state';
 import { addedStateFlow, baselineFlow } from '$lib/lanes.fixture';
 import type { Flow } from '$lib/lanes';
@@ -1474,6 +1475,81 @@ describe('the item page (S-0154)', () => {
 			click('→ in-progress');
 			await settle();
 			expect(moved()).toEqual([{ to: 'in-progress', reason: 'The tests fail' }]);
+		});
+	});
+
+	// S-0871: a story with edits kept from an earlier visit opens in its editor, with them
+	describe('kept edits (S-0871)', () => {
+		const edit = {
+			...story,
+			tags: [],
+			touches: [],
+			parent: 'E-0001',
+			hash: 'a'.repeat(64),
+			editable: true,
+			natures: ['feature'],
+			parents: [{ id: 'E-0001', title: 'First' }]
+		};
+		const fields = {
+			title: story.title,
+			nature: 'feature',
+			tags: '',
+			touches: '',
+			topics: '',
+			after: '',
+			parent: 'E-0001',
+			harness: '',
+			model: '',
+			provider: '',
+			agentConfig: '',
+			cost: { revenue_per_week: '', penalty_per_week: '', time_lost_per_cycle: '' },
+			body: story.body
+		};
+		beforeEach(() => {
+			const data = new Map<string, string>();
+			vi.stubGlobal('localStorage', {
+				getItem: (k: string) => data.get(k) ?? null,
+				setItem: (k: string, v: string) => void data.set(k, v),
+				removeItem: (k: string) => void data.delete(k)
+			});
+		});
+		afterEach(() => vi.unstubAllGlobals());
+		const serveEditable = () =>
+			api.mockImplementation(async (url: string) => {
+				if (url === '/api/items/S-0154') return answer({ item: story, children: [] });
+				if (url === '/api/board') return board(true);
+				if (url === '/api/items/S-0154/edit') return answer(edit);
+				if (url.startsWith('/api/threads')) return answer([]);
+				return answer({ enabled: false });
+			});
+		const editor = () => document.querySelector('[data-testid="item-editor"]');
+
+		it('opens the editor on its own over a kept draft for an editable story', async () => {
+			keepDraft('item:S-0154', edit.hash, fields, { ...fields, title: 'Typed before the reload' });
+			serveEditable();
+			c = mount(ItemPage, { target: document.body });
+			await settle();
+			expect(editor()).not.toBeNull();
+			expect(document.querySelector<HTMLInputElement>('[data-testid="edit-title"]')!.value).toBe(
+				'Typed before the reload'
+			);
+			expect(document.querySelector('[data-testid="edit-restored"]')).not.toBeNull();
+			// once cancelled, a live update does not open it again, even over a draft kept since
+			[...editor()!.querySelectorAll('button')].find((b) => b.textContent === 'Cancel')!.click();
+			await settle();
+			expect(editor()).toBeNull();
+			keepDraft('item:S-0154', edit.hash, fields, { ...fields, title: 'Kept in another tab' });
+			changed(story.path);
+			await settle();
+			expect(editor()).toBeNull();
+		});
+
+		it('stays closed without a kept draft', async () => {
+			serveEditable();
+			c = mount(ItemPage, { target: document.body });
+			await settle();
+			expect(editor()).toBeNull();
+			expect(document.querySelector('[data-testid="edit-item"]')).not.toBeNull();
 		});
 	});
 

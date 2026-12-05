@@ -608,6 +608,8 @@ An agent working on the story is told. Its `inbox` reports the edit with what ch
 
 Tasks are not edited here: they are the agent's to write. A task's page says so, and its body can still be opened as a document.
 
+What you type and have not saved is kept in your browser. It survives leaving the Story section, a reload of the page, and the page's live updates. After a reload, the page opens the editor with your edits and says they are restored. A field you did not change shows its current value. Discard your edits with **Cancel**, or with **Discard them** on the notice. If someone else changed a field you changed too, Save gives you the usual choice: load the current version, or save yours over it.
+
 ## ADRs
 
 ADRs lists the architecture decisions with status, date, and which decisions supersede which; each opens in the explorer. When the dashboard can write, "+ new ADR" records a decision from there.
