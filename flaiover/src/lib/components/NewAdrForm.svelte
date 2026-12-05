@@ -5,17 +5,37 @@
 	// answered is shown, with the text kept on a refusal.
 	import { api } from '$lib/api';
 	import { render } from '$lib/markdown';
+	import { dropDraft, keepDraft, restoreDraft } from '$lib/formdraft';
 
 	type Finding = { level: string; rule: string; path: string; line: number; message: string };
 	type Adr = { id: string; title: string; status: string };
 
 	let { oncreated }: { oncreated: (path: string, id: string) => void } = $props();
 
-	let title = $state('');
-	let status = $state<'proposed' | 'accepted'>('proposed');
-	let supersedes = $state<string[]>([]);
-	let refines = $state<string[]>([]);
-	let body = $state('');
+	// What the designer types is kept in the browser until flai records the ADR (S-0871), so a
+	// reload or a remount loses none of it. The seed is the fields as the form filled them, the
+	// template's body included; only a change from it is kept.
+	const DRAFT = 'new-adr';
+	type Fields = {
+		title: string;
+		status: 'proposed' | 'accepted';
+		supersedes: string[];
+		refines: string[];
+		body: string;
+	};
+	const opened: Fields = { title: '', status: 'proposed', supersedes: [], refines: [], body: '' };
+	const kept = restoreDraft(DRAFT, opened);
+	const start = kept?.fields ?? opened;
+	let seed = $state(structuredClone(opened));
+	let restored = $state(kept !== null && JSON.stringify(start) !== JSON.stringify(opened));
+
+	let title = $state(start.title);
+	let status = $state<'proposed' | 'accepted'>(start.status);
+	let supersedes = $state<string[]>(structuredClone(start.supersedes));
+	let refines = $state<string[]>(structuredClone(start.refines));
+	let body = $state(start.body);
+	// Recorded: the ADR exists, so no draft of it is kept.
+	let recorded = $state(false);
 	let existing = $state<Adr[]>([]);
 	let error = $state<string | null>(null);
 	let findings = $state<Finding[]>([]);
@@ -25,11 +45,37 @@
 	const both = $derived(supersedes.filter((id) => refines.includes(id)));
 	const ready = $derived(title.trim() !== '' && body.trim() !== '' && both.length === 0 && !busy);
 
+	/** The form's typed fields as one plain object, the shape its draft is kept in. */
+	function fields(): Fields {
+		return {
+			title,
+			status,
+			supersedes: $state.snapshot(supersedes),
+			refines: $state.snapshot(refines),
+			body
+		};
+	}
+	$effect(() => {
+		const now = fields();
+		if (!recorded) keepDraft(DRAFT, '', $state.snapshot(seed), now);
+	});
+	/** Forget the kept draft and put every field back as the form filled it. */
+	function discard() {
+		dropDraft(DRAFT);
+		restored = false;
+		const s = $state.snapshot(seed);
+		({ title, status, supersedes, refines, body } = s);
+	}
+
 	$effect(() => {
 		void (async () => {
 			try {
 				const r = await api('/api/adrs/template');
-				if (r.ok && body.trim() === '') body = (await r.json()).body;
+				if (!r.ok) return;
+				// the form opened on the template; a kept draft's body is the designer's text, so the
+				// template fills only an empty one
+				seed.body = (await r.json()).body;
+				if (body.trim() === '') body = seed.body;
 			} catch {
 				// the form still works from an empty body
 			}
@@ -62,6 +108,8 @@
 				findings = answer.findings ?? [];
 				return;
 			}
+			recorded = true;
+			dropDraft(DRAFT);
 			oncreated(answer.path, answer.id);
 		} catch (err) {
 			error = err instanceof Error ? err.message : String(err);
@@ -71,6 +119,17 @@
 	}
 </script>
 
+{#if restored}
+	<p
+		class="mb-4 rounded border border-line bg-info-soft px-3 py-2 text-sm text-info"
+		data-testid="adr-restored"
+	>
+		Your unsaved edits to this form were restored.
+		<button type="button" class="ml-2 underline" onclick={discard} data-testid="adr-discard"
+			>Discard them</button
+		>
+	</p>
+{/if}
 <form class="space-y-4" onsubmit={create} data-testid="new-adr">
 	<label class="block text-sm">
 		<span class="mb-1 block text-xs text-muted">title: the decision, as a sentence</span>

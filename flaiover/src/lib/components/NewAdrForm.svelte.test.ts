@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushSync, mount, unmount } from 'svelte';
 import NewAdrForm from './NewAdrForm.svelte';
 
@@ -38,6 +38,17 @@ const type = (el: HTMLInputElement | HTMLTextAreaElement, value: string) => {
 const box = (group: string, id: string) =>
 	q(group).querySelector<HTMLInputElement>(`input[value="${id}"]`)!;
 const button = () => document.querySelector<HTMLButtonElement>('form button')!;
+const has = (id: string) => document.querySelector(`[data-testid="${id}"]`) !== null;
+// jsdom's localStorage is shared by every test; each test keeps its drafts in a store of its own
+function fakeStorage() {
+	const data = new Map<string, string>();
+	return {
+		getItem: (k: string) => data.get(k) ?? null,
+		setItem: (k: string, v: string) => void data.set(k, v),
+		removeItem: (k: string) => void data.delete(k),
+		clear: () => data.clear()
+	};
+}
 const submit = async () => {
 	q<HTMLFormElement>('new-adr').dispatchEvent(
 		new Event('submit', { bubbles: true, cancelable: true })
@@ -47,11 +58,15 @@ const submit = async () => {
 
 describe('NewAdrForm', () => {
 	let c: ReturnType<typeof mount> | undefined;
+	beforeEach(() => {
+		vi.stubGlobal('localStorage', fakeStorage());
+	});
 	afterEach(() => {
 		if (c) unmount(c);
 		c = undefined;
 		api.mockReset();
 		document.body.innerHTML = '';
+		vi.unstubAllGlobals();
 	});
 
 	it('starts from the template’s sections, proposed, with no front matter and no template to pick', async () => {
@@ -137,5 +152,88 @@ describe('NewAdrForm', () => {
 		);
 		expect(q<HTMLTextAreaElement>('body').value).toBe('## Context\nmine\n');
 		expect(oncreated).not.toHaveBeenCalled();
+	});
+
+	// S-0871: what is typed is kept in the browser until flai records the ADR
+	describe('the draft it keeps', () => {
+		const remount = async (oncreated = vi.fn()) => {
+			if (c) unmount(c);
+			document.body.innerHTML = '';
+			c = mount(NewAdrForm, { target: document.body, props: { oncreated } });
+			await settle();
+		};
+
+		it('keeps every typed field across an unmount and a remount', async () => {
+			backend();
+			await remount();
+			expect(has('adr-restored')).toBe(false);
+			type(q<HTMLInputElement>('title'), 'Typed before a reload');
+			document.querySelector<HTMLInputElement>('input[type=radio][value=accepted]')!.click();
+			box('supersedes', 'ADR-0007').click();
+			box('refines', 'ADR-0018').click();
+			type(q<HTMLTextAreaElement>('body'), '## Context\nMine.\n');
+			flushSync();
+			await remount();
+			expect(has('adr-restored')).toBe(true);
+			expect(q<HTMLInputElement>('title').value).toBe('Typed before a reload');
+			expect(document.querySelector<HTMLInputElement>('input[value=accepted]')!.checked).toBe(true);
+			expect(box('supersedes', 'ADR-0007').checked).toBe(true);
+			expect(box('refines', 'ADR-0018').checked).toBe(true);
+			expect(q<HTMLTextAreaElement>('body').value).toBe('## Context\nMine.\n');
+		});
+
+		it('keeps nothing while every field is as the form filled it', async () => {
+			backend();
+			await remount();
+			await remount();
+			expect(has('adr-restored')).toBe(false);
+			expect(q<HTMLTextAreaElement>('body').value).toBe(TEMPLATE);
+		});
+
+		it('does not write the template over a kept body, and fills a draft that holds none', async () => {
+			backend();
+			await remount();
+			type(q<HTMLTextAreaElement>('body'), '## Context\nKept.\n');
+			await remount();
+			expect(q<HTMLTextAreaElement>('body').value).toBe('## Context\nKept.\n');
+
+			type(q<HTMLTextAreaElement>('body'), TEMPLATE);
+			type(q<HTMLInputElement>('title'), 'Only a title');
+			await remount();
+			expect(q<HTMLInputElement>('title').value).toBe('Only a title');
+			expect(q<HTMLTextAreaElement>('body').value).toBe(TEMPLATE);
+		});
+
+		it('discards a restored draft and starts again from the template', async () => {
+			backend();
+			await remount();
+			type(q<HTMLInputElement>('title'), 'Thrown away');
+			box('supersedes', 'ADR-0007').click();
+			type(q<HTMLTextAreaElement>('body'), '## Context\nGone.\n');
+			flushSync();
+			await remount();
+			q<HTMLButtonElement>('adr-discard').click();
+			flushSync();
+			expect(has('adr-restored')).toBe(false);
+			expect(q<HTMLInputElement>('title').value).toBe('');
+			expect(box('supersedes', 'ADR-0007').checked).toBe(false);
+			expect(q<HTMLTextAreaElement>('body').value).toBe(TEMPLATE);
+			await remount();
+			expect(has('adr-restored')).toBe(false);
+		});
+
+		it('drops the draft once flai has recorded the ADR', async () => {
+			const oncreated = vi.fn();
+			backend();
+			await remount(oncreated);
+			type(q<HTMLInputElement>('title'), 'Recorded');
+			type(q<HTMLTextAreaElement>('body'), '## Context\nRecorded.\n');
+			await submit();
+			expect(oncreated).toHaveBeenCalledWith('design/adrs/0027-x.md', 'ADR-0027');
+			await remount();
+			expect(has('adr-restored')).toBe(false);
+			expect(q<HTMLInputElement>('title').value).toBe('');
+			expect(q<HTMLTextAreaElement>('body').value).toBe(TEMPLATE);
+		});
 	});
 });

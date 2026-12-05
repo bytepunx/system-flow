@@ -50,6 +50,17 @@ const type = (el: HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement, va
 	flushSync();
 };
 const button = () => document.querySelector<HTMLButtonElement>('form button')!;
+const has = (id: string) => document.querySelector(`[data-testid="${id}"]`) !== null;
+// jsdom's localStorage is shared by every test; each test keeps its drafts in a store of its own
+function fakeStorage() {
+	const data = new Map<string, string>();
+	return {
+		getItem: (k: string) => data.get(k) ?? null,
+		setItem: (k: string, v: string) => void data.set(k, v),
+		removeItem: (k: string) => void data.delete(k),
+		clear: () => data.clear()
+	};
+}
 
 describe('NewItemForm', () => {
 	let c: ReturnType<typeof mount> | undefined;
@@ -57,6 +68,7 @@ describe('NewItemForm', () => {
 	const scrolled: Element[] = [];
 	const scrollIntoView = Element.prototype.scrollIntoView;
 	beforeEach(() => {
+		vi.stubGlobal('localStorage', fakeStorage());
 		scrolled.length = 0;
 		Element.prototype.scrollIntoView = function (this: Element) {
 			scrolled.push(this);
@@ -68,6 +80,7 @@ describe('NewItemForm', () => {
 		c = undefined;
 		api.mockReset();
 		document.body.innerHTML = '';
+		vi.unstubAllGlobals();
 	});
 
 	it('starts from the template’s sections, shows no front matter, and offers open epics only', async () => {
@@ -418,6 +431,95 @@ describe('NewItemForm', () => {
 		);
 		await settle();
 		expect(sent?.agent).toEqual({ provider: 'openrouter' });
+	});
+
+	// S-0871: what is typed is kept in the browser until flai makes the item
+	describe('the draft it keeps', () => {
+		const remount = async (props: Record<string, unknown> = {}) => {
+			if (c) unmount(c);
+			document.body.innerHTML = '';
+			c = mount(NewItemForm, { target: document.body, props: { oncreated: vi.fn(), ...props } });
+			await settle();
+		};
+
+		it('keeps a typed title and body across an unmount and a remount', async () => {
+			backend();
+			await remount();
+			expect(has('new-restored')).toBe(false);
+			type(q<HTMLInputElement>('title'), 'Typed before a reload');
+			type(q<HTMLTextAreaElement>('body'), '## Goal\nMine.\n');
+			await remount();
+			expect(q<HTMLInputElement>('title').value).toBe('Typed before a reload');
+			expect(q<HTMLTextAreaElement>('body').value).toBe('## Goal\nMine.\n');
+			expect(has('new-restored')).toBe(true);
+		});
+
+		it('keeps nothing while every field is as the form filled it', async () => {
+			backend();
+			await remount({ initialParent: 'E-0006' });
+			await remount({ initialParent: 'E-0006' });
+			expect(has('new-restored')).toBe(false);
+			expect(q<HTMLTextAreaElement>('body').value).toBe(STORY_BODY);
+		});
+
+		it('does not write the template over a kept body, and fills a draft that holds none', async () => {
+			backend();
+			await remount();
+			type(q<HTMLTextAreaElement>('body'), '## Goal\nKept.\n');
+			await remount();
+			expect(q<HTMLTextAreaElement>('body').value).toBe('## Goal\nKept.\n');
+
+			type(q<HTMLTextAreaElement>('body'), STORY_BODY);
+			type(q<HTMLInputElement>('title'), 'Only a title');
+			await remount();
+			expect(q<HTMLInputElement>('title').value).toBe('Only a title');
+			expect(q<HTMLTextAreaElement>('body').value).toBe(STORY_BODY);
+		});
+
+		it('takes a new link’s epic over one left alone, and keeps one the designer chose', async () => {
+			backend();
+			await remount({ initialParent: 'E-0004' });
+			type(q<HTMLInputElement>('title'), 'Under whichever epic');
+			await remount({ initialParent: 'E-0006' });
+			expect(q<HTMLSelectElement>('parent').value).toBe('E-0006');
+			expect(q<HTMLInputElement>('title').value).toBe('Under whichever epic');
+
+			type(q<HTMLSelectElement>('parent'), 'E-0004');
+			await remount({ initialParent: 'E-0006' });
+			expect(q<HTMLSelectElement>('parent').value).toBe('E-0004');
+		});
+
+		it('discards a restored draft and starts again from the template', async () => {
+			backend();
+			await remount();
+			type(q<HTMLInputElement>('title'), 'Thrown away');
+			type(q<HTMLTextAreaElement>('body'), '## Goal\nGone.\n');
+			await remount();
+			q<HTMLButtonElement>('new-discard').click();
+			flushSync();
+			expect(has('new-restored')).toBe(false);
+			expect(q<HTMLInputElement>('title').value).toBe('');
+			expect(q<HTMLTextAreaElement>('body').value).toBe(STORY_BODY);
+			await remount();
+			expect(has('new-restored')).toBe(false);
+		});
+
+		it('drops the draft once flai has made the item', async () => {
+			const oncreated = vi.fn();
+			backend();
+			await remount({ oncreated });
+			type(q<HTMLInputElement>('title'), 'Made');
+			type(q<HTMLTextAreaElement>('body'), '## Goal\nMade.\n');
+			q<HTMLFormElement>('new-item').dispatchEvent(
+				new Event('submit', { bubbles: true, cancelable: true })
+			);
+			await settle();
+			expect(oncreated).toHaveBeenCalledWith('S-0099');
+			await remount();
+			expect(has('new-restored')).toBe(false);
+			expect(q<HTMLInputElement>('title').value).toBe('');
+			expect(q<HTMLTextAreaElement>('body').value).toBe(STORY_BODY);
+		});
 	});
 
 	// S-0204: a closed cost of delay panel in the manifest's currency; only the inputs given are sent

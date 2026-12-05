@@ -14,6 +14,7 @@
 	import { costFields, costInputs, DEFAULT_CURRENCY } from '$lib/costofdelay';
 	import { movesTo, startLane, startLanes, type Flow } from '$lib/lanes';
 	import { isOpen } from '$lib/workflow';
+	import { dropDraft, keepDraft, restoreDraft } from '$lib/formdraft';
 
 	type Finding = { level: string; rule: string; path: string; line: number; message: string };
 	type Epic = { id: string; title: string; status: string; archived: boolean };
@@ -31,36 +32,112 @@
 		initialParent?: string;
 	} = $props();
 
+	// What the designer types is kept in the browser until flai makes the item (S-0871), so a reload
+	// or a remount loses none of it. The seed is the fields as the form filled them: the URL's type
+	// and epic, the template's body, and the epic it settled on; only a change from it is kept. A
+	// URL value the designer left alone gives way to a new link's; one they changed stays theirs.
+	const DRAFT = 'new-item';
+	type Fields = {
+		type: 'epic' | 'story';
+		chosen: string | null;
+		title: string;
+		nature: string;
+		parent: string;
+		tags: string;
+		topics: string;
+		touches: string;
+		body: string;
+		harness: string;
+		model: string;
+		provider: string;
+		agentConfig: string;
+		cost: ReturnType<typeof costFields>;
+	};
+	const opened: Fields = untrack(() => ({
+		type: initialType,
+		chosen: null,
+		title: '',
+		nature: 'feature',
+		// A story made from another story's page starts under that story's epic (S-0171).
+		parent: initialParent,
+		tags: '',
+		topics: '',
+		touches: '',
+		body: '',
+		harness: '',
+		model: '',
+		provider: '',
+		agentConfig: '',
+		cost: costFields()
+	}));
+	const kept = restoreDraft(DRAFT, opened);
+	const start = kept?.fields ?? opened;
+	let seed = $state(structuredClone(opened));
+	let restored = $state(kept !== null && JSON.stringify(start) !== JSON.stringify(opened));
+
 	// The props say where the form starts; from there the choices are the designer's.
-	let type = $state<'epic' | 'story'>(untrack(() => initialType));
+	let type = $state<'epic' | 'story'>(start.type);
 	// The lane it starts in (S-0167): flai makes every item in the workflow's initial lane, and the
 	// form moves it on by the moves a person may make (S-0753), which the board's answer gives.
 	let flow = $state<Flow>({ lanes: [], transitions: [] });
-	let chosen = $state<string | null>(null);
+	let chosen = $state<string | null>(start.chosen);
 	const lanes = $derived(startLanes(flow, type));
 	const lane = $derived(
 		chosen !== null && lanes.includes(chosen) ? chosen : startLane(flow, initialLane, type)
 	);
 	// Made, but not moved as far as asked: it exists, so the form must not make it again.
 	let created = $state<string | null>(null);
-	let title = $state('');
-	let nature = $state('feature');
-	// A story made from another story's page starts under that story's epic (S-0171).
-	let parent = $state(untrack(() => initialParent));
-	let tags = $state('');
-	let topics = $state('');
-	let touches = $state('');
-	let body = $state('');
+	// Made at all: flai has it, so no draft of it is kept.
+	let made = false;
+	let title = $state(start.title);
+	let nature = $state(start.nature);
+	let parent = $state(start.parent);
+	let tags = $state(start.tags);
+	let topics = $state(start.topics);
+	let touches = $state(start.touches);
+	let body = $state(start.body);
 	let templateBody = $state('');
 	let epics = $state<Epic[]>([]);
 	// a story's agent over the project's default (S-0103): only what is typed is sent
-	let harness = $state('');
-	let model = $state('');
-	let provider = $state('');
-	let agentConfig = $state('');
+	let harness = $state(start.harness);
+	let model = $state(start.model);
+	let provider = $state(start.provider);
+	let agentConfig = $state(start.agentConfig);
 	let defaultAgent = $state<Agent | undefined>(undefined);
 	// the cost of delay inputs (S-0204), in the manifest's currency; only those given are sent
-	let cost = $state(costFields());
+	let cost = $state(structuredClone(start.cost));
+
+	/** The form's typed fields as one plain object, the shape its draft is kept in. */
+	function fields(): Fields {
+		return {
+			type,
+			chosen,
+			title,
+			nature,
+			parent,
+			tags,
+			topics,
+			touches,
+			body,
+			harness,
+			model,
+			provider,
+			agentConfig,
+			cost: $state.snapshot(cost)
+		};
+	}
+	$effect(() => {
+		const now = fields();
+		if (!made) keepDraft(DRAFT, '', $state.snapshot(seed), now);
+	});
+	/** Forget the kept draft and put every field back as the form filled it. */
+	function discard() {
+		dropDraft(DRAFT);
+		restored = false;
+		({ type, chosen, title, nature, parent, tags, topics, touches, body } = seed);
+		({ harness, model, provider, agentConfig } = seed);
+		cost = $state.snapshot(seed.cost);
+	}
 	let currency = $state(DEFAULT_CURRENCY);
 	let error = $state<string | null>(null);
 	let findings = $state<Finding[]>([]);
@@ -99,13 +176,15 @@
 
 	// The sections come from the project's item template, through flai. Text the designer has
 	// already written is never replaced: a change of type swaps the body only while it is still
-	// the template's.
+	// the template's. A kept draft's body is written text too, so the template fills only a draft
+	// that holds none; the body the form opened on is the template of the type it opened as.
 	async function loadTemplate(t: 'epic' | 'story') {
 		try {
 			const r = await api(`/api/items/template?type=${t}`);
 			if (!r.ok) return;
 			const next = (await r.json()).body as string;
 			if (body.trim() === '' || body === templateBody) body = next;
+			if (t === seed.type) seed.body = next;
 			templateBody = next;
 		} catch {
 			// the form still works from an empty body
@@ -117,9 +196,12 @@
 			if (!r.ok) return;
 			// open by the kind of its state's lane, whatever the workflow names it (I-0399)
 			epics = ((await r.json()) as Epic[]).filter((e) => isOpen(flow, e.status));
+			const untouched = parent === seed.parent;
 			// an epic it was started under that has since closed is not offered, so it is not chosen
 			if (parent && !epics.some((e) => e.id === parent)) parent = '';
 			if (!parent && epics.length === 1) parent = epics[0].id;
+			// the epic the form settled on is not the designer's change, so it is no draft
+			if (untouched) seed.parent = parent;
 		} catch {
 			epics = [];
 		}
@@ -196,6 +278,8 @@
 				return;
 			}
 			const id = answer.item.id as string;
+			made = true;
+			dropDraft(DRAFT);
 			// Each move is one of flai's, with its rules: a story needs acceptance criteria to be ready.
 			for (const to of movesTo(flow, lane, type)) {
 				const m = await api(`/api/items/${id}/move`, {
@@ -221,6 +305,17 @@
 	}
 </script>
 
+{#if restored}
+	<p
+		class="mb-4 rounded border border-line bg-info-soft px-3 py-2 text-sm text-info"
+		data-testid="new-restored"
+	>
+		Your unsaved edits to this form were restored.
+		<button type="button" class="ml-2 underline" onclick={discard} data-testid="new-discard"
+			>Discard them</button
+		>
+	</p>
+{/if}
 <form class="space-y-4" onsubmit={create} data-testid="new-item">
 	<div class="flex flex-wrap items-end gap-4">
 		<fieldset class="text-sm">
