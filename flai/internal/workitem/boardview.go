@@ -57,6 +57,20 @@ type BoardCard struct {
 	// it is on, for its card to say (S-0867). NewBoardView leaves it nil; the
 	// host's board.get fills it.
 	Rebase *CardRebase `json:"rebase,omitempty"`
+	// CloseOut is, for a story whose own close-out job runs, that job and
+	// the tier it runs, for its card to say (S-0874). NewBoardView leaves it
+	// nil; the host's board.get fills it.
+	CloseOut *CardCloseOut `json:"closeout,omitempty"`
+}
+
+// CardCloseOut is a story's running close-out job, as its board card shows
+// it (S-0874).
+type CardCloseOut struct {
+	// Job is the id of the close-out job.
+	Job string `json:"job"`
+	// Tier is the tier the job runs; "" before its first and when its log
+	// cannot say.
+	Tier string `json:"tier,omitempty"`
 }
 
 // StorySummary is an epic's stories counted for its card on the board

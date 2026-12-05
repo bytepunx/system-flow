@@ -213,3 +213,65 @@ func TestBoardGetAnswersTheRebaseStep(t *testing.T) {
 		t.Errorf("S-0002 is on the board %d times, want once", seen)
 	}
 }
+
+// S-0874: board.get gives each story card in progress or in review whose own
+// close-out job runs that job and the tier it runs, no tier before its first.
+// A close-out that ended, a story in rebase and resolve, which keeps its
+// rebase step, and a story in another state carry none.
+func TestBoardRebaseGivesARunningCloseOutItsJobAndTier(t *testing.T) {
+	l := newRebaseLab(t)
+
+	// in progress, a close-out running unit
+	l.job("S-0201", closeout.Job{})
+	l.log("S-0201",
+		"close-out: flai verify S-0201 --json",
+		closeout.StartedLine(closeout.SourceVerify, "S-0201", closeout.LineTier, "gofmt", l.at(1)),
+		closeout.EndedLine(closeout.SourceVerify, "S-0201", closeout.LineTier, "passed", "gofmt", l.at(2)),
+		closeout.StartedLine(closeout.SourceVerify, "S-0201", closeout.LineTier, "unit", l.at(3)),
+	)
+	// in review, a close-out running before its first tier
+	l.job("S-0202", closeout.Job{})
+	l.log("S-0202", "close-out: flai verify S-0202 --json")
+	// in review, a close-out that ended
+	l.job("S-0203", closeout.Job{Ended: l.at(30), Verdict: closeout.VerdictPassed})
+	// in review, a rebase and resolve job closing out
+	l.job("S-0204", closeout.Job{Kind: closeout.KindResolve})
+	l.log("S-0204",
+		closeout.StartedLine(closeout.SourceResolve, "S-0204", closeout.LineStep, closeout.StepRebase, l.at(0)),
+		closeout.EndedLine(closeout.SourceResolve, "S-0204", closeout.LineStep, "passed", closeout.StepRebase, l.at(2)),
+		closeout.StartedLine(closeout.SourceResolve, "S-0204", closeout.LineStep, closeout.StepCloseOut, l.at(3)),
+		"close-out: flai verify S-0204 --json",
+		closeout.StartedLine(closeout.SourceVerify, "S-0204", closeout.LineTier, "unit", l.at(4)),
+	)
+	// done, with a close-out running: not read
+	l.job("S-0205", closeout.Job{})
+
+	story := func(id string) workitem.BoardCard { return workitem.BoardCard{ID: id, Type: workitem.Story} }
+	v := workitem.BoardView{Columns: map[string][]workitem.BoardCard{
+		workitem.InProgress: {story("S-0201")},
+		workitem.Review:     {story("S-0202"), story("S-0203"), story("S-0204")},
+		workitem.Done:       {story("S-0205")},
+	}}
+
+	boardRebase(l.repo, &v)
+
+	job := func(id string) string { return id + "-20261203T090000Z" }
+	want := map[string]*workitem.CardCloseOut{
+		"S-0201": {Job: job("S-0201"), Tier: "unit"},
+		"S-0202": {Job: job("S-0202")},
+	}
+	for st, cards := range v.Columns {
+		for _, c := range cards {
+			w := want[c.ID]
+			switch {
+			case w == nil && c.CloseOut != nil:
+				t.Errorf("%s in %s has closeout %+v, want none", c.ID, st, *c.CloseOut)
+			case w != nil && (c.CloseOut == nil || *c.CloseOut != *w):
+				t.Errorf("%s in %s has closeout %+v, want %+v", c.ID, st, c.CloseOut, *w)
+			}
+			if c.ID == "S-0204" && (c.Rebase == nil || c.Rebase.Step != workitem.RebaseClosingOut) {
+				t.Errorf("S-0204 in %s has rebase %+v, want closing out", st, c.Rebase)
+			}
+		}
+	}
+}

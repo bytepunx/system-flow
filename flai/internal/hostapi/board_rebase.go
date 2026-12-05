@@ -13,9 +13,10 @@ import (
 // boardRebase sets Rebase on each story card in a state of kind active or
 // waiting, in progress or in review on the baseline, to the step of rebase
 // and resolve the story is on (cardRebase), so that its card can say it
-// (S-0867). It reads each story's job records, a running rebase and resolve
-// job's log, and the thread of one that sent its story back; a card in any
-// other state is not read.
+// (S-0867), and CloseOut to its own close-out job while that runs
+// (cardCloseOut, S-0874). It reads each story's job records, a running
+// job's log, and the thread of a rebase and resolve job that sent its story
+// back; a card in any other state is not read.
 func boardRebase(repo *workitem.Repo, v *workitem.BoardView) {
 	wf := repo.Flow()
 	open := func(id string) bool {
@@ -34,6 +35,7 @@ func boardRebase(repo *workitem.Repo, v *workitem.BoardView) {
 		for i := range col {
 			if col[i].Type == workitem.Story {
 				col[i].Rebase = cardRebase(repo.CacheDir(), col[i].ID, active, open)
+				col[i].CloseOut = cardCloseOut(repo.CacheDir(), col[i].ID)
 			}
 		}
 	}
@@ -104,6 +106,37 @@ func runningResolve(cacheDir, story, id string) *workitem.CardRebase {
 		return &workitem.CardRebase{Step: workitem.RebaseRebasing, Job: id}
 	}
 	return &workitem.CardRebase{Step: workitem.RebaseClosingOut, Tier: st.Tier, Round: st.Round, Rounds: st.Rounds, Job: id}
+}
+
+// cardCloseOut is story's own close-out job, of kind "", while it runs, with
+// the tier its log says runs when closeout.Status answers that job; nil when
+// its job is of another kind, has ended, or cannot be read. A rebase and
+// resolve job's close-out is its card's Rebase, not this.
+func cardCloseOut(cacheDir, story string) *workitem.CardCloseOut {
+	j, ok, err := closeout.ReadJob(cacheDir, story)
+	if err != nil {
+		warnCloseOut(story, err)
+		return nil
+	}
+	if !ok || j.Kind != "" || !j.Running() {
+		return nil
+	}
+	c := &workitem.CardCloseOut{Job: j.ID}
+	st, ok, err := closeout.Status(cacheDir, story)
+	if err != nil {
+		warnCloseOut(story, err)
+		return c
+	}
+	if ok && st.ID == j.ID {
+		c.Tier = st.Tier
+	}
+	return c
+}
+
+// warnCloseOut logs that story's close-out job or its log could not be read,
+// so its card says no close-out or no tier.
+func warnCloseOut(story string, err error) {
+	slog.Default().Warn("the story's close-out job not read; the card's close-out or its tier left out", "component", "hostapi", "story", story, "err", err)
 }
 
 // warnRebase logs that story's job records could not be read, so its card
