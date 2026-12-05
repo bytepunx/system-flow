@@ -25,14 +25,14 @@ usage:
   source: log
   seconds: 660
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 16
-      output: 93
-      cache_read: 1895213
-      cache_write: 9943
-      cost: 0.7428
+      input: 14
+      output: 1247
+      cache_read: 1894848
+      cache_write: 10310
+      cost: 0.4864
 ---
 # T-3709 flai gives each epic's board card its stories counted: total, ready, in progress, done
 

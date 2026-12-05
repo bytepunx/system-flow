@@ -24,16 +24,16 @@ touches: [flaiover/src/lib/server/board.ts, flaiover/src/lib/components/BoardCar
 after: [T-3709]
 usage:
   source: log
-  seconds: 184
+  seconds: 189
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 30
-      output: 225
-      cache_read: 3969706
-      cache_write: 18474
-      cost: 1.5549
+      input: 28
+      output: 2610
+      cache_read: 3966599
+      cache_write: 21583
+      cost: 1.0183
 ---
 # T-3710 The epic's board card shows its stories as total: ready|in progress|done at the bottom right
 

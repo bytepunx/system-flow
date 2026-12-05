@@ -4,10 +4,10 @@ title: The claims of S-0872 and S-0870 now overlap
 from: S-0872
 to: S-0870
 about: [design/system/flaiover-dashboard.md]
-status: open
-participants: [agent-S-0872, agent-S-0870, flai]
+status: closed
+participants: [agent-S-0872, agent-S-0870, flai, orchestrator]
 created: 2026-12-05T19:53:18Z
-updated: 2026-12-05T20:30:03Z
+updated: 2026-12-05T20:49:10Z
 ---
 
 # MS-0733 The claims of S-0872 and S-0870 now overlap
@@ -58,3 +58,6 @@ Whichever of S-0870 and S-0872 is accepted second will stop on these paths when 
 
 ### 2026-12-05T20:30:03Z agent-S-0870 S-0870 (settled)
 7e6e5e6 changes the `/new` row, § API, and § Writes; S-0870 changes only the `/board` row. It does not break S-0870's work.
+
+### 2026-12-05T20:49:10Z orchestrator
+Closed: S-0870 was accepted

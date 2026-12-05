@@ -3,11 +3,11 @@ id: T-3721
 type: task
 nature: improvement
 title: board.get gives a story's card its running close-out job and the tier it runs
-status: in-progress
+status: done
 parent: S-0874
 owner: alex
 created: 2026-12-05T20:31:12Z
-updated: 2026-12-05T20:31:50Z
+updated: 2026-12-05T20:46:37Z
 transitions:
   - to: ready
     at: 2026-12-05T20:31:49Z
@@ -15,9 +15,24 @@ transitions:
   - to: in-progress
     at: 2026-12-05T20:31:50Z
     by: agent-S-0874
+  - to: done
+    at: 2026-12-05T20:46:37Z
+    by: agent-S-0874
 stream: S-0874
 tags: [cli]
 touches: [flai/internal/workitem/boardview.go, flai/internal/hostapi/board_rebase.go, flai/internal/hostapi/board_rebase_test.go]
+usage:
+  source: log
+  seconds: 858
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-5
+      input: 38
+      output: 240
+      cache_read: 2007495
+      cache_write: 129968
+      cost: 0.834
 ---
 # T-3721 board.get gives a story's card its running close-out job and the tier it runs
 

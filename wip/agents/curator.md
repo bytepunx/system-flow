@@ -1,9 +1,9 @@
 ---
 kind: curator
-accrued_cost: 438.0280
-accrued_seconds: 54569
-tasks_completed: 300
-last_run: 2026-12-05T20:19:15Z
+accrued_cost: 438.4808
+accrued_seconds: 54605
+tasks_completed: 301
+last_run: 2026-12-05T20:33:12Z
 ---
 
 # Curator activity
@@ -2411,3 +2411,11 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: D-0317, D-0403, D-0583, D-0637
 - Seconds: 248
 - Cost: 2.2218 USD, estimated
+
+### 2026-12-05T20:33:12Z
+
+- Summary: I wrote, merged, and absorbed no entries this run, and `flai digest compact` compacted none (it recorded citers on 1 entry); the harvest's three S-0873 decisions held nothing new: one was progress, the card-menu ID heading is already stated in `design/system/flaiover-dashboard.md`, and the lane-menu test's group lookup is noted in the test's own code comment; I skipped the full absorption sweep of all 206 active entries because no design change landed after my last run and S-0873's own dashboard edit touches no active entry.
+- Trigger: accepted S-0873
+- Items: D-0346
+- Seconds: 36
+- Cost: 0.4528 USD, estimated

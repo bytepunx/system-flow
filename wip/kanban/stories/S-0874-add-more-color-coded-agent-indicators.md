@@ -6,7 +6,7 @@ title: Add more color coded agent indicators
 status: in-progress
 owner: alex
 created: 2026-12-05T20:28:34Z
-updated: 2026-12-05T20:32:48Z
+updated: 2026-12-05T20:46:10Z
 transitions:
   - to: ready
     at: 2026-12-05T20:28:36Z
@@ -15,12 +15,49 @@ transitions:
     at: 2026-12-05T20:28:43Z
     by: agent-S-0874
 tags: [dashboard, cli]
-touches: [flaiover/src, flai/cmd, flai/internal/roles/roles.go, flai/internal/roles/roles_test.go, flai/internal/roles/baseline/planner.md, flai/internal/serve/agents_state.go, flai/internal/serve/agents_state_test.go, flai/internal/hostapi/hostapi.go, flai/internal/hostapi/board_rebase.go, flai/internal/hostapi/board_rebase_test.go, flai/internal/workitem/boardview.go, design/workflows/roles/planner.md, template/root/design/workflows/roles/planner.md, design/workflows/roles/README.md, template/root/design/workflows/roles/README.md, design/system/strategic-agents.md, design/system/flaiover-dashboard.md, docs/users/flaiover.md, design/components/flaiover/src/lib/components/AgentDot.examples.json, design/components/flaiover/src/lib/components/BoardCard.examples.json]
+touches: [flaiover/src, flai/cmd, flai/internal/roles/roles.go, flai/internal/roles/roles_test.go, flai/internal/roles/baseline/planner.md, flai/internal/serve/agents_state.go, flai/internal/serve/agents_state_test.go, flai/internal/hostapi/hostapi.go, flai/internal/hostapi/board_rebase.go, flai/internal/hostapi/board_rebase_test.go, flai/internal/workitem/boardview.go, design/workflows/roles/planner.md, template/root/design/workflows/roles/planner.md, design/workflows/roles/README.md, template/root/design/workflows/roles/README.md, design/system/strategic-agents.md, design/system/flaiover-dashboard.md, docs/users/flaiover.md, design/components/flaiover/src/lib/components/AgentDot.examples.json, design/components/flaiover/src/lib/components/BoardCard.examples.json, flai/internal/hostapi/contract_test.go, flai/internal/serve/agents_test.go]
 agent:
   harness: claude-code
   model: claude-opus-5-5
   config:
     effort: high
+usage:
+  source: log
+  seconds: 1047
+  estimated: true
+  priced_by: estimate
+  turns:
+    - day: 2026-12-05
+      ceremony: 1
+      work: 34
+  models:
+    - model: claude-opus-5-5
+      input: 166
+      output: 1122
+      cache_read: 11080298
+      cache_write: 650654
+      cost: 4.5772
+  strategic:
+    - kind: planner
+      seconds: 39
+      estimated: true
+      models:
+        - model: claude-opus-5-5
+          input: 8
+          output: 1641
+          cache_read: 357925
+          cache_write: 9849
+          cost: 0.1832
+    - kind: orchestrator
+      seconds: 44
+      estimated: true
+      models:
+        - model: claude-opus-5-5
+          input: 16
+          output: 120
+          cache_read: 532554
+          cache_write: 60225
+          cost: 0.1943
 cost_of_delay:
   inputs:
     penalty_per_week: 5
