@@ -26,7 +26,7 @@ export type RoleState<R extends RoleRun = RoleRun> = {
 	trigger: string[];
 	action: RoleAction;
 	/** How a run of it under way shows on its item, as its file names it (S-0874); null when it names none. */
-	indicator: RoleIndicator | null;
+	indicator?: RoleIndicator | null;
 	run: R | null;
 	running: R[];
 	runs: R[];
@@ -41,11 +41,7 @@ export type RoleState<R extends RoleRun = RoleRun> = {
 export type RoleIndicator = { hue: string; icon: string; label: string };
 
 /** A role entry as flai may answer it, a list null or absent. */
-export type RawRoleState = Omit<
-	RoleState,
-	'item' | 'trigger' | 'running' | 'runs' | 'run' | 'indicator'
-> & {
-	indicator?: RoleIndicator | null;
+export type RawRoleState = Omit<RoleState, 'item' | 'trigger' | 'running' | 'runs' | 'run'> & {
 	item?: string[] | null;
 	trigger?: string[] | null;
 	run?: RoleRun | null;

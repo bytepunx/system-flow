@@ -32,6 +32,7 @@ const role = (name: string, over: Partial<RoleState> = {}): RoleState => ({
 	item: [],
 	trigger: ['asked'],
 	action: { name: 'review', enabled: true },
+	indicator: null,
 	run: null,
 	running: [],
 	runs: [],

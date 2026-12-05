@@ -67,6 +67,7 @@ const status = () => ({
 				item: ['story'],
 				trigger: ['asked', 'schedule'],
 				action: { name: 'review', enabled: true },
+				indicator: null,
 				run: reviewing,
 				running: [reviewing],
 				runs: [reviewed],
