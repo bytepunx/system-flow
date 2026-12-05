@@ -610,6 +610,17 @@ Tasks are not edited here: they are the agent's to write. A task's page says so,
 
 What you type and have not saved is kept in your browser. It survives leaving the Story section, a reload of the page, and the page's live updates. After a reload, the page opens the editor with your edits and says they are restored. A field you did not change shows its current value. Discard your edits with **Cancel**, or with **Discard them** on the notice. If someone else changed a field you changed too, Save gives you the usual choice: load the current version, or save yours over it.
 
+### Unsaved edits
+
+The dashboard keeps what you type in a form and have not saved, in your browser, per project. A live update, a move to another section, or a reload of the page does not lose it. These forms keep your edits:
+
+- **The story and epic editor**, as the section above says.
+- **The new item page and the new ADR form.** Reopened, they show what you typed, say your edits are restored, and offer **Discard them**. A link that names a type, a lane, or an epic still sets a field you left alone. Creating the item or the ADR forgets the edits.
+- **The document editor**, per document and branch. Reopened, it shows your text and says it is restored. If the document changed on disk meanwhile, it says so, and Save shows the usual conflict. Saving, **Discard them**, or confirming that you close the editor or leave the page forgets the edits; a browser reload keeps them.
+- **The deploy settings** on the Klusters and Deployments pages. A read of the settings changes only the fields you did not change, and a reload shows your unsaved fields again until you save.
+
+The edits stay in this browser only: another browser or a private window does not see them.
+
 ## ADRs
 
 ADRs lists the architecture decisions with status, date, and which decisions supersede which; each opens in the explorer. When the dashboard can write, "+ new ADR" records a decision from there.
