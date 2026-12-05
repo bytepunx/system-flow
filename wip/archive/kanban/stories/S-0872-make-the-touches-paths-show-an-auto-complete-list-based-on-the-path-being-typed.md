@@ -49,6 +49,23 @@ usage:
       cache_read: 12265411
       cache_write: 607861
       cost: 5.0227
+  strategic:
+    - kind: orchestrator
+      seconds: 46
+      estimated: true
+      models:
+        - model: claude-opus-5-5
+          input: 14
+          output: 162
+          cache_read: 488461
+          cache_write: 72003
+          cost: 0.1838
+        - model: claude-sonnet-5-5
+          input: 4
+          output: 58
+          cache_read: 13816
+          cache_write: 30552
+          cost: 0.0368
 ---
 # S-0872 Make the touches paths show an auto-complete list based on the path being typed into the box
 
