@@ -108,6 +108,38 @@ describe('ItemEditor (S-0085)', () => {
 		expect(saved).toHaveBeenCalledWith(['title', 'tags']);
 	});
 
+	it('lists the paths that complete what is typed in Touches, and saves the one taken (S-0872)', async () => {
+		api.mockImplementation((url: string, init?: { method?: string }) =>
+			Promise.resolve(
+				init?.method === 'PUT'
+					? answer(200, { changed: ['touches'] })
+					: url.startsWith('/api/paths?')
+						? answer(200, {
+								prefix: 'flai/c',
+								entries: [{ path: 'flai/cmd/', dir: true }],
+								truncated: false
+							})
+						: answer(200, view)
+			)
+		);
+		await mountIt();
+		const touches = document.querySelector<HTMLInputElement>('[data-testid="edit-touches"]')!;
+		expect(touches.placeholder).toBe('paths or components, comma separated');
+		expect(document.querySelector('label[for="edit-touches"]')!.textContent).toBe('Touches');
+		touches.focus();
+		type('[data-testid="edit-touches"]', 'flai/c');
+		await new Promise((r) => setTimeout(r, 200));
+		await settle();
+		expect(api).toHaveBeenCalledWith('/api/paths?prefix=flai%2Fc');
+		const option = document.querySelector<HTMLElement>('[role="option"]')!;
+		expect(option.textContent!.trim()).toBe('flai/cmd/');
+		option.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true }));
+		flushSync();
+		expect(touches.value).toBe('flai/cmd/');
+		await submit();
+		expect(sent()).toEqual({ touches: ['flai/cmd/'], hash: view.hash });
+	});
+
 	it('keeps the text and lists the findings when the check refuses', async () => {
 		api.mockImplementation((_url: string, init?: { method?: string }) =>
 			Promise.resolve(

@@ -13,6 +13,7 @@
 	import { agentFrom, configText, parseConfig, sameAgent, type Agent } from '$lib/agent';
 	import AgentFields from './AgentFields.svelte';
 	import CostOfDelayPanel from './CostOfDelayPanel.svelte';
+	import TouchesInput from './TouchesInput.svelte';
 	import { costFields, costPatch, DEFAULT_CURRENCY } from '$lib/costofdelay';
 	import { dropDraft, keepDraft, restoreDraft } from '$lib/formdraft';
 	import type { CostOfDelay } from '$lib/planning';
@@ -429,14 +430,17 @@
 				>
 			</label>
 			{#if view.type !== 'epic'}
-				<label class="block text-sm">
-					<span class="mb-1 block font-medium">Touches</span>
-					<input
+				<!-- not a wrapping label: the list of paths below the box is no part of its name -->
+				<div class="block text-sm">
+					<label class="mb-1 block font-medium" for="edit-touches">Touches</label>
+					<TouchesInput
 						class="w-full rounded border border-line-strong px-2 py-1 font-mono text-xs"
 						bind:value={touches}
 						placeholder="paths or components, comma separated"
+						id="edit-touches"
+						testid="edit-touches"
 					/>
-				</label>
+				</div>
 			{/if}
 			{#if view.type === 'story'}
 				<label class="block text-sm">

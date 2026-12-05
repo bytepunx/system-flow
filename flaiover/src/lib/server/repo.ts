@@ -246,6 +246,17 @@ export type DesignProposal = {
 	paths: string[];
 };
 
+/**
+ * The repository's folders and files that complete a typed path, as flai's paths.complete answers
+ * them (S-0872, Go's hostapi.PathCompletion): folders first, each ending in /, and whether more
+ * matched than the limit let in.
+ */
+export type PathCompletion = {
+	prefix: string;
+	entries: { path: string; dir: boolean }[];
+	truncated: boolean;
+};
+
 /** A text file that is not markdown as flai's file.get answers it (ADR-0147): raw, with its SHA-256. */
 export type ProjectFile = { path: string; content: string; hash: string };
 
@@ -1063,6 +1074,16 @@ export class Repo extends EventEmitter {
 	 */
 	async designProposals(): Promise<DesignProposal[]> {
 		return this.ask<DesignProposal[]>('design.proposals');
+	}
+
+	/**
+	 * The folders and files one level below a typed path's folder that complete it (S-0872), as flai's
+	 * paths.complete answers them, from the files git tracks or would add. Asked afresh each time:
+	 * flai announces no change to a file outside design, docs, and wip, so a kept answer would miss
+	 * a file added there.
+	 */
+	async pathsComplete(prefix: string, limit?: number): Promise<PathCompletion> {
+		return this.ask<PathCompletion>('paths.complete', limit ? { prefix, limit } : { prefix });
 	}
 
 	/**

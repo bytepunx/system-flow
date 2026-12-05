@@ -22,6 +22,12 @@ const EPICS = [
 	{ id: 'E-0006', title: 'Workbench', status: 'ready', archived: false },
 	{ id: 'E-0004', title: 'Documentation', status: 'backlog', archived: false }
 ];
+// What GET /api/paths answers to any prefix (S-0872).
+const PATHS = {
+	prefix: 'flai/c',
+	entries: [{ path: 'flai/cmd/', dir: true }],
+	truncated: false
+};
 
 function backend(
 	create: (body: Record<string, unknown>) => unknown = () => ok({ item: { id: 'S-0099' } }),
@@ -31,6 +37,7 @@ function backend(
 ) {
 	api.mockImplementation(async (url: string, init?: { method?: string; body?: string }) => {
 		if (url === '/api/board') return ok(flow);
+		if (url.startsWith('/api/paths?')) return ok(PATHS);
 		const moving = url.match(/^\/api\/items\/([^/]+)\/move$/);
 		if (moving) return move(moving[1], JSON.parse(init!.body!).to);
 		if (url.startsWith('/api/items/template'))
@@ -254,6 +261,34 @@ describe('NewItemForm', () => {
 		expect(oncreated).toHaveBeenCalledWith('S-0099');
 	});
 
+	it('lists the paths that complete what is typed in touches, and sends the one taken (S-0872)', async () => {
+		let sent: Record<string, unknown> | undefined;
+		backend((body) => {
+			sent = body;
+			return ok({ item: { id: 'S-0099' } });
+		});
+		c = mount(NewItemForm, { target: document.body, props: { oncreated: vi.fn() } });
+		await settle();
+		type(q<HTMLInputElement>('title'), 'Completed paths');
+		const touches = q<HTMLInputElement>('touches');
+		expect(touches.placeholder).toBe('flaiover/src flai/cmd');
+		touches.focus();
+		type(touches, 'flai/c');
+		await new Promise((r) => setTimeout(r, 200));
+		await settle();
+		expect(api).toHaveBeenCalledWith('/api/paths?prefix=flai%2Fc');
+		const option = document.querySelector<HTMLElement>('[role="option"]')!;
+		expect(option.textContent!.trim()).toBe('flai/cmd/');
+		option.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true }));
+		flushSync();
+		expect(touches.value).toBe('flai/cmd/');
+		q<HTMLFormElement>('new-item').dispatchEvent(
+			new Event('submit', { bubbles: true, cancelable: true })
+		);
+		await settle();
+		expect(sent?.touches).toEqual(['flai/cmd/']);
+	});
+
 	it('shows a refusal with its findings and keeps the text', async () => {
 		backend(() => ({
 			ok: false,
@@ -451,6 +486,21 @@ describe('NewItemForm', () => {
 			await remount();
 			expect(q<HTMLInputElement>('title').value).toBe('Typed before a reload');
 			expect(q<HTMLTextAreaElement>('body').value).toBe('## Goal\nMine.\n');
+			expect(has('new-restored')).toBe(true);
+		});
+
+		it('keeps a path taken from the touches list (S-0872)', async () => {
+			backend();
+			await remount();
+			type(q<HTMLInputElement>('touches'), 'flai/c');
+			await new Promise((r) => setTimeout(r, 200));
+			await settle();
+			document
+				.querySelector('[role="option"]')!
+				.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true }));
+			flushSync();
+			await remount();
+			expect(q<HTMLInputElement>('touches').value).toBe('flai/cmd/');
 			expect(has('new-restored')).toBe(true);
 		});
 

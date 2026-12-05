@@ -11,6 +11,7 @@
 	import { agentFrom, parseConfig, type Agent } from '$lib/agent';
 	import AgentFields from './AgentFields.svelte';
 	import CostOfDelayPanel from './CostOfDelayPanel.svelte';
+	import TouchesInput from './TouchesInput.svelte';
 	import { costFields, costInputs, DEFAULT_CURRENCY } from '$lib/costofdelay';
 	import { movesTo, startLane, startLanes, type Flow } from '$lib/lanes';
 	import { isOpen } from '$lib/workflow';
@@ -394,15 +395,19 @@
 				data-testid="topics"
 			/>
 		</label>
-		<label class="block text-sm">
-			<span class="mb-1 block text-xs text-muted">touches, optional: paths this work changes</span>
-			<input
+		<!-- not a wrapping label: the list of paths below the box is no part of its name -->
+		<div class="block text-sm">
+			<label class="mb-1 block text-xs text-muted" for="new-item-touches"
+				>touches, optional: paths this work changes</label
+			>
+			<TouchesInput
 				class="w-full rounded border border-line-strong bg-surface px-3 py-1.5"
 				bind:value={touches}
 				placeholder="flaiover/src flai/cmd"
-				data-testid="touches"
+				id="new-item-touches"
+				testid="touches"
 			/>
-		</label>
+		</div>
 	</div>
 
 	<CostOfDelayPanel bind:fields={cost} {currency} />
