@@ -27,7 +27,7 @@
 	import AcceptConfirm from '$lib/components/AcceptConfirm.svelte';
 	import AcceptFindings, { findingsOf, type Finding } from '$lib/components/AcceptFindings.svelte';
 	import CancelConfirm from '$lib/components/CancelConfirm.svelte';
-	import BoardCard from '$lib/components/BoardCard.svelte';
+	import BoardCard, { type StorySummary } from '$lib/components/BoardCard.svelte';
 	import MergeQueue, {
 		queueMarks,
 		verifying,
@@ -80,6 +80,7 @@
 		archived?: boolean;
 		tasks?: TaskSummary;
 		shared?: Share[];
+		stories?: StorySummary;
 	};
 	type Board = Flow & {
 		wip_limits: Record<string, number>;

@@ -207,6 +207,32 @@ describe('Repo over the channel', () => {
 							age_in_column_seconds: 7200
 						}
 					],
+					'in-progress': [
+						{
+							id: 'E-0001',
+							type: 'epic',
+							title: 'Quay',
+							nature: 'feature',
+							status: 'in-progress',
+							entered_at: '2026-09-20T05:00:00Z',
+							blocked: false,
+							age_in_column: '4h',
+							age_in_column_seconds: 14400,
+							stories: { total: 7, ready: 2, in_progress: 1, done: 3 }
+						},
+						{
+							id: 'E-0002',
+							type: 'epic',
+							title: 'Breakwater',
+							nature: 'feature',
+							status: 'in-progress',
+							entered_at: '2026-09-20T05:00:00Z',
+							blocked: false,
+							age_in_column: '4h',
+							age_in_column_seconds: 14400,
+							stories: null
+						}
+					],
 					review: null,
 					done: [
 						{
@@ -282,6 +308,14 @@ describe('Repo over the channel', () => {
 			job: 'rr-1'
 		});
 		expect(b.columns.ready[1]).not.toHaveProperty('rebase');
+		// an epic's stories in counts (S-0870); an epic with none, which flai gives as null, adds no key
+		expect(b.columns['in-progress'][0].stories).toEqual({
+			total: 7,
+			ready: 2,
+			in_progress: 1,
+			done: 3
+		});
+		expect(b.columns['in-progress'][1]).not.toHaveProperty('stories');
 		// an archived done card says so, or the done lane cannot leave it out while the clone lags its
 		// remote's tags (I-0060); flai omits the flag otherwise, and so does the card
 		expect(b.columns.done[0].archived).toBe(true);

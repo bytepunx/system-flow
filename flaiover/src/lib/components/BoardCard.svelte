@@ -20,6 +20,27 @@
 		return `rebasing: ${r.step}${tier}${round}`;
 	}
 
+	/** An epic's stories counted for its card, by where each is, as flai's board.get gives them (S-0870). */
+	export type StorySummary = {
+		/** Every story of the epic but a cancelled one, those in the backlog included. */
+		total: number;
+		ready: number;
+		/** Started and not yet accepted: in progress or in review. */
+		in_progress: number;
+		done: number;
+	};
+
+	/** The card's line for an epic's stories: the total, then ready, in progress, and done. */
+	export function storiesLine(s: StorySummary): string {
+		return `${s.total}: ${s.ready}|${s.in_progress}|${s.done}`;
+	}
+
+	/** The same line in words, for the card's tooltip and accessible name. */
+	export function storiesTitle(s: StorySummary): string {
+		const stories = s.total === 1 ? 'story' : 'stories';
+		return `${s.total} ${stories}: ${s.ready} ready, ${s.in_progress} in progress, ${s.done} done`;
+	}
+
 	/** Whether the step is the story's agent's, which rebase and resolve sent it back for. */
 	export function rebaseSentBack(r: CardRebase): boolean {
 		return r.step === 'resolving conflicts' || r.step === 'fixing';
@@ -40,7 +61,9 @@
 	// the card, since a link cannot hold another. A story in review says its place in the merge
 	// queue, or that it is not eligible, with every reason on hover and for a screen reader (S-0398).
 	// A story in rebase and resolve says the step it is on, with its tier and round while it closes
-	// out, and its job's ID on hover (S-0867).
+	// out, and its job's ID on hover (S-0867). An epic counts its stories at the right end of the
+	// bottom row, where a story names its parent: the total, then ready, in progress, and done, as
+	// `N: r|p|d`, in words on hover and for a screen reader (S-0870).
 	import { resolve } from '$app/paths';
 	import { age } from '$lib/age';
 	import { stripeFor, tintFor } from '$lib/cardcolour';
@@ -74,6 +97,7 @@
 		tasks?: TaskSummary;
 		shared?: Share[];
 		rebase?: CardRebase;
+		stories?: StorySummary;
 	};
 
 	let {
@@ -192,6 +216,12 @@
 			>{/if}
 		{#if waiting}<span class="font-semibold text-warn" data-testid="waiting-to-publish"
 				>waiting to publish</span
+			>{/if}
+		{#if card.type === 'epic' && card.stories}<span
+				class="ml-auto shrink-0 font-mono"
+				data-testid="stories"
+				title={storiesTitle(card.stories)}
+				aria-label={storiesTitle(card.stories)}>{storiesLine(card.stories)}</span
 			>{/if}
 		{#if card.parent}
 			<span

@@ -545,6 +545,50 @@ describe('BoardCard', () => {
 		});
 	});
 
+	// S-0870: an epic counts its stories at the right end of its bottom row
+	describe('an epic’s stories', () => {
+		const epic = {
+			id: 'E-0003',
+			type: 'epic',
+			title: 'Flaiover dashboard',
+			nature: 'feature',
+			status: 'in-progress',
+			blocked: false,
+			age_seconds: 3600
+		};
+		const counts = () => document.querySelector<HTMLElement>('[data-testid="stories"]');
+
+		it('shows the total, then ready, in progress, and done, in words on hover', () => {
+			component = render({
+				...epic,
+				stories: { total: 9, ready: 2, in_progress: 3, done: 4 }
+			});
+			const el = counts()!;
+			expect(el.textContent).toBe('9: 2|3|4');
+			expect(el.getAttribute('title')).toBe('9 stories: 2 ready, 3 in progress, 4 done');
+			expect(el.getAttribute('aria-label')).toBe('9 stories: 2 ready, 3 in progress, 4 done');
+			// last in the details row, pushed to the right edge, at the row's size
+			expect(el.parentElement).toBe(details());
+			expect(details()!.lastElementChild).toBe(el);
+			expect(el.className).toContain('ml-auto');
+			expect(el.className).not.toMatch(sizeClass);
+		});
+
+		it('says one story in the singular', () => {
+			component = render({ ...epic, stories: { total: 1, ready: 0, in_progress: 0, done: 1 } });
+			expect(counts()!.textContent).toBe('1: 0|0|1');
+			expect(counts()!.getAttribute('title')).toBe('1 story: 0 ready, 0 in progress, 1 done');
+		});
+
+		it('shows nothing on an epic with no stories, nor on a story', () => {
+			component = render(epic);
+			expect(counts()).toBeNull();
+			unmount(component);
+			component = render({ ...base, stories: { total: 1, ready: 1, in_progress: 0, done: 0 } });
+			expect(counts()).toBeNull();
+		});
+	});
+
 	// S-0758: whether a story waits on review is its lane's kind, not its state's name
 	describe('a lane’s kind', () => {
 		const mark = () => document.querySelector<HTMLElement>('[data-testid="queue-mark"]');

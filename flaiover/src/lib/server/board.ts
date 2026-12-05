@@ -4,7 +4,7 @@ import type { TaskSummary } from '$lib/taskplan';
 import type { Share } from '$lib/activity';
 import type { MergeQueueState } from '$lib/components/MergeQueue.svelte';
 import type { Lane, Move } from '$lib/lanes';
-import type { CardRebase } from '$lib/components/BoardCard.svelte';
+import type { CardRebase, StorySummary } from '$lib/components/BoardCard.svelte';
 
 export type Card = {
 	id: string;
@@ -30,6 +30,8 @@ export type Card = {
 	shared?: Share[];
 	/** The step of rebase and resolve the story is on (S-0867); absent when none. */
 	rebase?: CardRebase;
+	/** An epic's stories by where they are (S-0870); absent when it has none. */
+	stories?: StorySummary;
 };
 
 export type Board = {
@@ -46,11 +48,12 @@ export type Board = {
 };
 
 /** A card as flai's board.get gives it (internal/workitem BoardCard). */
-type FlaiCard = Omit<Card, 'age_seconds' | 'tasks' | 'shared' | 'rebase'> & {
+type FlaiCard = Omit<Card, 'age_seconds' | 'tasks' | 'shared' | 'rebase' | 'stories'> & {
 	age_in_column_seconds: number;
 	tasks?: TaskSummary | null;
 	shared?: Share[] | null;
 	rebase?: CardRebase | null;
+	stories?: StorySummary | null;
 };
 type FlaiBoard = {
 	lanes: Lane[] | null;
@@ -90,7 +93,8 @@ export async function board(repo: Repo, now = new Date()): Promise<Board> {
 			age_seconds: Math.max(0, Math.round((now.getTime() - Date.parse(c.entered_at)) / 1000)),
 			...(c.tasks ? { tasks: c.tasks } : {}),
 			...(c.shared?.length ? { shared: c.shared } : {}),
-			...(c.rebase ? { rebase: c.rebase } : {})
+			...(c.rebase ? { rebase: c.rebase } : {}),
+			...(c.stories ? { stories: c.stories } : {})
 		}));
 	}
 	return {
