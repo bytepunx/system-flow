@@ -1,6 +1,6 @@
 ---
 title: flai CLI
-updated: 2026-12-04
+updated: 2026-12-05
 status: active
 ---
 
@@ -892,7 +892,7 @@ A file flai cannot run stops everything but `flai check`: one that does not pars
 
 `flai board --json` gives a held ready story's card `held`, with `code` and `reason` ([Touches](#touches)). Since S-0338, on a hold on overlap alone, `held` adds `asked`: for each story holding it whose agent `flai serve` asked about the hold since the story last entered ready ([Asked about a hold](#asked-about-a-hold)), `by`, the holding story, `conversation`, the conversation's ID, and `at`, when it asked. A holder not asked is left out. A story in ready, in progress, or in review that a share freed carries `shared`: each share in force on which it is the held story, with `holder`, `held`, `paths`, `split`, `by`, `at`, and `conversation`. The text board prints neither. The MCP `board` tool gives the same, and the dashboard's board shows both on the card ([flaiover.md](flaiover.md#board)).
 
-`flai board --json` gives each story's card `epic`, the epic it belongs to, and each task's card its story's epic. An epic's card, a story with no epic, and a task whose story flai cannot find carry none. `flai board --epic E-nnnn` shows only that epic's card and the cards of its stories and their tasks, in the text and in `--json`; add `--all` to see the epic and the tasks. The ID may take any zero padding, as `E-12`. The WIP counts, the limit warnings, and the pull order stay the whole board's. An ID that is not an epic's is refused.
+`flai board --json` gives each story's card `epic`, the epic it belongs to, and each task's card its story's epic. An epic's card, a story with no epic, and a task whose story flai cannot find carry none. With `--all`, an epic's card gives `stories`, its stories counted by the kind of each one's state, archived ones included: `total`, every story but a cancelled one; `ready`, those in the pull's source; `in_progress`, those in an active or waiting state; and `done`, those accepted. An epic with no story carries none. `flai board --epic E-nnnn` shows only that epic's card and the cards of its stories and their tasks, in the text and in `--json`; add `--all` to see the epic and the tasks. The ID may take any zero padding, as `E-12`. The WIP counts, the limit warnings, and the pull order stay the whole board's. An ID that is not an epic's is refused.
 
 Under the review column `flai board` adds one line with the merge queue's order and batch, and `flai board --json` carries the queue as `queue` ([The merge queue](#the-merge-queue)).
 

@@ -817,3 +817,61 @@ func TestBoardCardsNameTheirEpic(t *testing.T) {
 		t.Errorf("OfEpic changed the view it was given: %v", ids(v.Columns[InProgress]))
 	}
 }
+
+// S-0870: an epic's card counts its stories by the kind of each one's state,
+// among every item given, archived ones included, so that the accepted ones
+// count: every story but a cancelled one in the total, backlog included, then
+// those ready, those started and not accepted, and those accepted. An epic
+// with no story leaves the key out of the JSON, and no other card carries it.
+func TestEpicCardsCountTheirStories(t *testing.T) {
+	for _, f := range boardFlows(t) {
+		items := []*Item{
+			{ID: "E-0001", Type: Epic, Status: f.state(InProgress)},
+			{ID: "E-0002", Type: Epic, Status: Backlog},
+			{ID: "S-0001", Type: Story, Parent: "E-0001", Status: Backlog},
+			{ID: "S-0002", Type: Story, Parent: "E-0001", Status: Ready},
+			{ID: "S-0003", Type: Story, Parent: "E-0001", Status: Ready},
+			{ID: "S-0004", Type: Story, Parent: "E-0001", Status: f.state(InProgress)},
+			{ID: "S-0005", Type: Story, Parent: "E-0001", Status: Review},
+			{ID: "S-0006", Type: Story, Parent: "E-0001", Status: Done, Archived: true},
+			{ID: "S-0007", Type: Story, Parent: "E-0001", Status: Cancelled, Archived: true},
+			{ID: "S-0008", Type: Story, Status: Ready},
+			{ID: "T-0001", Type: Task, Parent: "S-0004", Status: Ready},
+		}
+		want := StorySummary{Total: 6, Ready: 2, InProgress: 2, Done: 1}
+		if f.name == "fixture" {
+			items = append(items, &Item{ID: "S-0009", Type: Story, Parent: "E-0001", Status: fixtureTesting})
+			want = StorySummary{Total: 7, Ready: 2, InProgress: 3, Done: 1}
+		}
+		v := NewBoardView(items, f.board, time.Now(), true, nil, nil)
+		cards := map[string]BoardCard{}
+		for _, col := range v.Columns {
+			for _, c := range col {
+				cards[c.ID] = c
+			}
+		}
+		if got := cards["E-0001"].Stories; got == nil || *got != want {
+			t.Errorf("%s: E-0001 stories %+v, want %+v", f.name, got, want)
+		}
+		for _, id := range []string{"E-0002", "S-0002", "S-0008", "T-0001"} {
+			c := cards[id]
+			if c.Stories != nil {
+				t.Errorf("%s: %s stories %+v, want none", f.name, id, c.Stories)
+			}
+			data, err := json.Marshal(c)
+			if err != nil {
+				t.Fatalf("%s: marshal: %v", id, err)
+			}
+			if strings.Contains(string(data), `"stories":`) {
+				t.Errorf("%s: %s JSON %s", f.name, id, data)
+			}
+		}
+		data, err := json.Marshal(cards["E-0001"])
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !strings.Contains(string(data), fmt.Sprintf(`"stories":{"total":%d,"ready":2,"in_progress":%d,"done":1}`, want.Total, want.InProgress)) {
+			t.Errorf("%s: E-0001 JSON %s", f.name, data)
+		}
+	}
+}

@@ -48,6 +48,8 @@ type BoardCard struct {
 	Shared []Share `json:"shared,omitempty"`
 	// Tasks is a story's task plan in counts, when it has tasks (S-0176).
 	Tasks *TaskSummary `json:"tasks,omitempty"`
+	// Stories is an epic's stories in counts, when it has any (S-0870).
+	Stories *StorySummary `json:"stories,omitempty"`
 	// Draft marks a story an agent wrote that the operator has not finalized,
 	// so the board can say so on its card (S-0201).
 	Draft bool `json:"draft,omitempty"`
@@ -55,6 +57,53 @@ type BoardCard struct {
 	// it is on, for its card to say (S-0867). NewBoardView leaves it nil; the
 	// host's board.get fills it.
 	Rebase *CardRebase `json:"rebase,omitempty"`
+}
+
+// StorySummary is an epic's stories counted for its card on the board
+// (S-0870), each by the kind of its state, so that a renamed state counts as
+// the one it stands for. Archived stories count, so that the accepted ones
+// do; cancelled ones do not.
+type StorySummary struct {
+	// Total is every story of the epic but a cancelled one, those in the
+	// backlog included.
+	Total int `json:"total"`
+	// Ready is those in the pull's source.
+	Ready int `json:"ready"`
+	// InProgress is those started and not yet accepted: in a state of kind
+	// active or waiting.
+	InProgress int `json:"in_progress"`
+	// Done is those in a state of kind accepted.
+	Done int `json:"done"`
+}
+
+// storySummaries counts the stories among items by their epic, under w.
+func storySummaries(w workflow.Workflow, items []*Item) map[string]*StorySummary {
+	source := pullSource(w)
+	out := map[string]*StorySummary{}
+	for _, it := range items {
+		if it.Type != Story || it.Parent == "" {
+			continue
+		}
+		kind := w.Kind(it.Status)
+		if kind == workflow.KindCancelled {
+			continue
+		}
+		s := out[it.Parent]
+		if s == nil {
+			s = &StorySummary{}
+			out[it.Parent] = s
+		}
+		s.Total++
+		switch {
+		case it.Status == source:
+			s.Ready++
+		case underwayKind(kind):
+			s.InProgress++
+		case kind == workflow.KindAccepted:
+			s.Done++
+		}
+	}
+	return out
 }
 
 // The steps of rebase and resolve a story's card shows, as CardRebase.Step
@@ -282,7 +331,8 @@ func (v BoardView) boardFlow() workflow.Workflow {
 // ADR-0230); nil judges with none of them. A story in the pull's source, or
 // in an active or waiting state, carries the shares in force on which it is
 // the held story (S-0338). A story with tasks carries its task plan in
-// counts (S-0176). Acceptance archives a story the moment it merges
+// counts (S-0176), and an epic with stories its stories in counts, archived
+// ones included (S-0870). Acceptance archives a story the moment it merges
 // (S-0087); pendingPublish names the stories a release has not yet covered,
 // so an accepted, archived story stays on its column until it is published,
 // instead of vanishing the instant it is accepted, before anyone has had the
@@ -323,6 +373,7 @@ func NewBoardView(items []*Item, board *Board, now time.Time, all bool, pendingP
 			tasks[it.Parent] = append(tasks[it.Parent], it)
 		}
 	}
+	stories := storySummaries(w, items)
 	for _, it := range items {
 		kind := w.Kind(it.Status)
 		archivedButPending := it.Archived && kind == workflow.KindAccepted && pendingPublish[it.ID]
@@ -352,6 +403,9 @@ func NewBoardView(items []*Item, board *Board, now time.Time, all bool, pendingP
 			if p := PlanOfIn(w, tasks[it.ID], it.ID); p != nil {
 				card.Tasks = p.Summary()
 			}
+		}
+		if it.Type == Epic {
+			card.Stories = stories[it.ID]
 		}
 		v.Columns[it.Status] = append(v.Columns[it.Status], card)
 		if it.Type == Story {
