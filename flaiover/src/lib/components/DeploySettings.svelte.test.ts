@@ -102,22 +102,23 @@ describe('DeploySettings (S-0595, ADR-0263)', () => {
 	let epics: unknown[] = [];
 	const saved = vi.fn();
 
-	const show = async (props: Record<string, unknown> = {}) => {
-		c = mount(DeploySettings, {
-			target: document.body,
-			props: {
-				settings: SETTINGS,
-				settingsOn: true,
-				settingsEnable: 'flai serve enable settings',
-				deployable: true,
-				saved,
-				...props
-			}
+	/** Mounts the form with props a test may change, as a page does when it reads the settings again. */
+	const show = async (over: Record<string, unknown> = {}) => {
+		const props = $state({
+			settings: SETTINGS,
+			settingsOn: true,
+			settingsEnable: 'flai serve enable settings',
+			deployable: true,
+			saved,
+			...over
 		});
+		c = mount(DeploySettings, { target: document.body, props });
 		await settle();
+		return props;
 	};
 
 	beforeEach(() => {
+		localStorage.clear();
 		writes = {};
 		flow = baselineFlow;
 		epics = [
@@ -142,7 +143,20 @@ describe('DeploySettings (S-0595, ADR-0263)', () => {
 		if (c) unmount(c);
 		c = undefined;
 		document.body.innerHTML = '';
+		localStorage.clear();
 	});
+
+	/** The settings as read again: each named key with a new value. */
+	const readAgain = (
+		from: KlusterSetting[],
+		values: Record<string, KlusterSetting['value']>
+	): KlusterSetting[] =>
+		from.map((s) => (s.key in values ? { ...s, value: values[s.key], set: true } : s));
+	/** The keys of the form drafts kept in the browser. */
+	const drafts = () =>
+		Array.from({ length: localStorage.length }, (_, i) => localStorage.key(i)!).filter((k) =>
+			k.startsWith('flaiover-draft')
+		);
 
 	it('saves a changed command as its argument list, and gives saved the status again', async () => {
 		await show();
@@ -339,5 +353,70 @@ describe('DeploySettings (S-0595, ADR-0263)', () => {
 		await show();
 		const options = [...document.querySelectorAll<HTMLOptionElement>('select option')];
 		expect(options.map((o) => o.value)).toEqual(['E-0003']);
+	});
+
+	// S-0871: a live read of the settings refilled the form whole and threw away an edit in progress.
+	it('keeps a changed field and shows the new read in an untouched one (S-0871)', async () => {
+		const props = await show();
+		type(fieldOf('kluster.deploy'), 'scripts/deploy-mine.sh');
+		props.settings = readAgain(SETTINGS, {
+			'kluster.deploy': ['scripts/deploy-theirs.sh'],
+			'kluster.teardown': ['scripts/down.sh']
+		});
+		await settle();
+		expect(fieldOf('kluster.deploy').value).toBe('scripts/deploy-mine.sh');
+		expect(fieldOf('kluster.teardown').value).toBe('scripts/down.sh');
+		writes['/api/settings'] = answer({});
+		buttonNamed('Save')!.click();
+		await settle();
+		expect(sent('/api/settings')).toEqual({
+			kind: 'manifest',
+			set: { 'kluster.deploy': ['scripts/deploy-mine.sh'] }
+		});
+	});
+
+	it('keeps changed component rows whole, and takes a new read of rows left alone (S-0871)', async () => {
+		const props = await show({ settings: COMPONENTS });
+		const rebuilt = [{ name: 'api', build: ['scripts/build.sh', 'api', '--fast'] }];
+		props.settings = readAgain(COMPONENTS, { 'kluster.components': rebuilt });
+		await settle();
+		expect((all('component-name') as HTMLInputElement[]).map((i) => i.value)).toEqual(['api']);
+		buttonNamed('Add a component')!.click();
+		flushSync();
+		type(all('component-name')[1] as HTMLInputElement, 'worker');
+		props.settings = readAgain(COMPONENTS, {
+			'kluster.components': [{ name: 'web', build: ['scripts/build.sh', 'web'] }]
+		});
+		await settle();
+		expect((all('component-name') as HTMLInputElement[]).map((i) => i.value)).toEqual([
+			'api',
+			'worker'
+		]);
+	});
+
+	it('keeps an unsaved edit across a remount, over the read it mounts with (S-0871)', async () => {
+		await show();
+		type(fieldOf('kluster.deploy'), 'scripts/deploy-mine.sh');
+		unmount(c!);
+		c = undefined;
+		document.body.innerHTML = '';
+		await show({ settings: readAgain(SETTINGS, { 'kluster.timeout': '45m' }) });
+		expect(fieldOf('kluster.deploy').value).toBe('scripts/deploy-mine.sh');
+		expect(fieldOf('kluster.timeout').value).toBe('45m');
+	});
+
+	it('forgets the edit once flai accepts its save (S-0871)', async () => {
+		await show();
+		type(fieldOf('kluster.deploy'), 'scripts/deploy-mine.sh');
+		expect(drafts()).toHaveLength(1);
+		writes['/api/settings'] = answer({ commit: 'abc1234' });
+		buttonNamed('Save')!.click();
+		await settle();
+		expect(drafts()).toEqual([]);
+		unmount(c!);
+		c = undefined;
+		document.body.innerHTML = '';
+		await show();
+		expect(fieldOf('kluster.deploy').value).toBe('scripts/kluster-deploy.sh');
 	});
 });

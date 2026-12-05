@@ -7,7 +7,9 @@
 	// and needs the settings host action; flai's refusals are shown beside the field they name. A
 	// command is typed one argument a line. Write these with an agent makes a backlog story for an
 	// agent to write the project's scripts. After a save the component reads kluster.status again and
-	// gives it to saved, so the page shows what flai now says.
+	// gives it to saved, so the page shows what flai now says. A new read of the settings is rebased
+	// under the form (S-0574, S-0871): what the operator changed and has not saved stays, the rest
+	// shows the read, and the unsaved edits are kept in the browser across a reload until saved.
 	import type { KlusterSetting, KlusterStatus } from '$lib/server/repo';
 	import {
 		argv,
@@ -20,8 +22,10 @@
 		type Refusal
 	} from '$lib/settings';
 	import { api } from '$lib/api';
+	import { rebase } from '$lib/form';
+	import { dropDraft, keepDraft, restoreDraft } from '$lib/formdraft';
 	import { resolve } from '$app/paths';
-	import { onMount } from 'svelte';
+	import { onMount, untrack } from 'svelte';
 	import type { Flow } from '$lib/lanes';
 	import { isOpen } from '$lib/workflow';
 
@@ -63,12 +67,42 @@
 	type Said = { ok: boolean; text: string };
 	type Epic = { id: string; title: string; status: string };
 	type Mode = 'one' | 'components';
+	// What the form holds: the plain fields by key, the component rows, and the build mode. rebase
+	// walks fields key by key and takes rows, an array, as one field.
+	type Filled = { fields: Record<string, string>; rows: ComponentRow[]; mode: Mode };
+	// The draft's key in the browser's storage; the read has no hash, so every draft says ''.
+	const DRAFT = 'deploy-settings';
 
-	let form = $state<Record<string, string>>({});
-	let before = $state<Record<string, string>>({});
-	let rows = $state<ComponentRow[]>([]);
-	let beforeComponents = $state<BuildComponent[]>([]);
-	let mode = $state<Mode>('one');
+	const typed = (s: KlusterSetting) =>
+		s.kind === 'command'
+			? lines(Array.isArray(s.value) ? (s.value as string[]) : undefined)
+			: typeof s.value === 'string'
+				? s.value
+				: typeof s.value === 'number'
+					? String(s.value)
+					: '';
+
+	/** The form as a read of the settings fills it. */
+	function filled(read: KlusterSetting[]): Filled {
+		const fields: Record<string, string> = {};
+		for (const s of read) if (s.kind !== 'components') fields[s.key] = typed(s);
+		const r = componentRows(read.find((s) => s.key === 'kluster.components')?.value);
+		return { fields, rows: r, mode: r.length ? 'components' : 'one' };
+	}
+
+	// The first read, with the edits a reload or a remount left unsaved laid over it.
+	const first = untrack(() => filled(settings));
+	const restored = restoreDraft(DRAFT, first);
+	const start = restored?.fields ?? structuredClone(first);
+
+	// seed is the read the form was last filled from; the form differs from it where the operator
+	// changed a field, and a save sends only those.
+	let seed = $state<Filled>(first);
+	let form = $state<Record<string, string>>(start.fields);
+	let rows = $state<ComponentRow[]>(start.rows);
+	let mode = $state<Mode>(start.mode);
+	const before = $derived(seed.fields);
+	const beforeComponents = $derived(componentList(seed.rows));
 	let refused = $state<Refusal[]>([]);
 	let saveSaid = $state<Said | null>(null);
 	let busy = $state(false);
@@ -84,30 +118,44 @@
 	const disabled = $derived(!settingsOn || busy);
 	const refusalOf = (key: string) => refused.find((r) => r.field === key)?.reason;
 	const errorText = (e: unknown) => (e instanceof Error ? e.message : String(e));
-	const typed = (s: KlusterSetting) =>
-		s.kind === 'command'
-			? lines(Array.isArray(s.value) ? (s.value as string[]) : undefined)
-			: typeof s.value === 'string'
-				? s.value
-				: typeof s.value === 'number'
-					? String(s.value)
-					: '';
 
-	// The form follows the settings flai answers: read again whenever they change, as after a save.
-	let shown = '';
+	/** The form as the operator has it now, a plain copy. */
+	function current(): Filled {
+		return { fields: $state.snapshot(form), rows: $state.snapshot(rows), mode };
+	}
+
+	/** Shows next in the form and makes fresh, the read it came from, the seed. */
+	function fill(next: Filled, fresh: Filled) {
+		form = next.fields;
+		rows = next.rows;
+		mode = next.mode;
+		seed = fresh;
+	}
+
+	/** Fills the form from read whole, dropping any edit, as after a save flai accepted. */
+	function take(read: KlusterSetting[]) {
+		shown = JSON.stringify(read);
+		const fresh = filled(read);
+		fill(structuredClone(fresh), fresh);
+	}
+
+	// The form follows the settings flai answers: each new read, a live one or the one after a save,
+	// is rebased under the form, so a field the operator changed keeps what they typed.
+	let shown = untrack(() => JSON.stringify(settings));
 	$effect(() => {
 		const now = JSON.stringify(settings);
 		if (now === shown) return;
 		shown = now;
-		const f: Record<string, string> = {};
-		for (const s of settings) if (s.kind !== 'components') f[s.key] = typed(s);
-		form = f;
-		before = { ...f };
-		const comps = settings.find((s) => s.key === 'kluster.components');
-		const next = componentRows(comps?.value);
-		rows = next;
-		beforeComponents = componentList(next);
-		mode = next.length ? 'components' : 'one';
+		untrack(() => {
+			const fresh = filled(settings);
+			fill(rebase($state.snapshot(seed), current(), fresh), fresh);
+		});
+	});
+
+	// The unsaved edits are kept in the browser after each change, and forgotten once the form is
+	// the read again.
+	$effect(() => {
+		keepDraft(DRAFT, '', $state.snapshot(seed), current());
 	});
 
 	function addRow() {
@@ -195,8 +243,14 @@
 				ok: true,
 				text: body.commit ? `Saved in ${String(body.commit).slice(0, 7)}.` : 'Saved.'
 			};
+			// The save sent the whole form, so all of it takes the read whole and nothing is kept.
+			dropDraft(DRAFT);
 			const s = await api('/api/kluster');
-			if (s.ok) await saved?.((await s.json()) as KlusterStatus);
+			if (s.ok) {
+				const status = (await s.json()) as KlusterStatus;
+				if (status.settings) take(status.settings);
+				await saved?.(status);
+			}
 		} catch (e) {
 			saveSaid = { ok: false, text: errorText(e) };
 		} finally {
