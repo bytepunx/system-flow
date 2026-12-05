@@ -80,6 +80,8 @@ export const REQUIRED_METHODS = [
 	'messages.list',
 	'messages.get',
 	'docs.tree',
+	// S-0872: the paths a story's touches box offers as the user types
+	'paths.complete',
 	'doc.get',
 	'doc.lint',
 	'design.get',
