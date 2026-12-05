@@ -45,15 +45,21 @@ usage:
       cost: 15.8479
   strategic:
     - kind: orchestrator
-      seconds: 11
+      seconds: 63
       estimated: true
       models:
         - model: claude-opus-5-5
-          input: 5
-          output: 35
-          cache_read: 116953
-          cache_write: 37650
-          cost: 0.0506
+          input: 19
+          output: 182
+          cache_read: 579468
+          cache_write: 100910
+          cost: 0.223
+        - model: claude-sonnet-5-5
+          input: 12
+          output: 80
+          cache_read: 145306
+          cache_write: 39241
+          cost: 0.1531
 ---
 # S-0870 Display count of child stories in planned/in-progress/complete on the epic footer
 
