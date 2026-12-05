@@ -4,15 +4,21 @@
 	import { page } from '$app/state';
 	import { beforeNavigate } from '$app/navigation';
 	import DocEditor from '$lib/components/DocEditor.svelte';
+	import { docDraftKey } from '$lib/edit';
+	import { dropDraft } from '$lib/formdraft';
 
 	const path = $derived(page.params.path ?? '');
 	const line = $derived(Number(page.url.searchParams.get('line')) || undefined);
 	const story = $derived(page.url.searchParams.get('story') || undefined);
 	let dirty = $state(false);
 
-	// Unsaved text is only in this tab: ask before leaving it, inside the app and out of it.
+	// Ask before leaving unsaved text, inside the app and out of it. Leaving the app, as a reload
+	// does, asks through the browser and keeps the draft (S-0871); leaving inside it discards it.
 	beforeNavigate((nav) => {
-		if (dirty && !confirm('Leave without saving your changes?')) nav.cancel();
+		if (!dirty) return;
+		if (nav.type === 'leave') nav.cancel();
+		else if (confirm('Leave without saving your changes?')) dropDraft(docDraftKey(path, story));
+		else nav.cancel();
 	});
 </script>
 

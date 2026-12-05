@@ -11,6 +11,11 @@ export function splitRaw(doc: string): { frontMatter: string | null; body: strin
 	return { frontMatter: rest.slice(0, end + 1), body: rest.slice(end + 5) };
 }
 
+/** The key of the unsaved edits kept for a document (S-0871), on a story's branch or on main. */
+export function docDraftKey(path: string, story?: string): string {
+	return `doc:${story ?? ''}:${path}`;
+}
+
 /** The inverse of splitRaw. */
 export function compose(frontMatter: string | null, body: string): string {
 	if (frontMatter === null) return body;

@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushSync, mount, unmount } from 'svelte';
 import DocEditor from './DocEditor.svelte';
 import { addedStateFlow, baselineFlow } from '$lib/lanes.fixture';
@@ -61,6 +61,7 @@ const sent = () =>
 
 describe('DocEditor', () => {
 	let c: ReturnType<typeof mount> | undefined;
+	beforeEach(() => localStorage.clear());
 	afterEach(() => {
 		if (c) unmount(c);
 		c = undefined;
@@ -375,6 +376,114 @@ describe('DocEditor', () => {
 			hash: 'h2',
 			commit: 'abc1234',
 			committed: true
+		});
+	});
+
+	// S-0871: unsaved text is kept in the browser and laid over the next read
+	describe('drafts', () => {
+		const PATH = 'design/system/plan.md';
+		const open = async (story?: string) => {
+			c = mount(DocEditor, { target: document.body, props: { path: PATH, story } });
+			await settle();
+		};
+		const close = () => {
+			unmount(c!);
+			c = undefined;
+		};
+		const testid = (id: string) => document.querySelector(`[data-testid="${id}"]`);
+		const drafts = () =>
+			Object.keys(localStorage).filter((k) => k.startsWith('flaiover-draft:')).length;
+		const what = () =>
+			document.querySelector('input[aria-label="What changed"]') as HTMLInputElement;
+
+		it('keeps an edit across an unmount and a remount, per story branch', async () => {
+			backend({ path: PATH, content: DOC, hash: 'h1', mode: 'full' }, () =>
+				json({ hash: 'h2', committed: true, commit: 'abc' })
+			);
+			await open();
+			type(bodyBox(), bodyBox().value.replace('text', 'my text'));
+			what().value = 'Sharper shape';
+			what().dispatchEvent(new Event('input', { bubbles: true }));
+			await settle();
+			close();
+
+			await open();
+			expect(bodyBox().value).toContain('my text');
+			expect(what().value).toBe('Sharper shape');
+			expect(testid('doc-draft-restored')).not.toBeNull();
+			expect(testid('doc-draft-stale')).toBeNull();
+			expect(saveButton().disabled).toBe(false);
+			saveButton().click();
+			await settle();
+			expect(sent()).toMatchObject({
+				hash: 'h1',
+				content: DOC.replace('text', 'my text'),
+				message: 'Sharper shape'
+			});
+			close();
+
+			// the same path on a story's branch is another draft
+			await open('S-0001');
+			expect(bodyBox().value).not.toContain('my text');
+			expect(testid('doc-draft-restored')).toBeNull();
+		});
+
+		it('warns when the document changed under a kept draft, and saves with the draft’s hash', async () => {
+			backend({ path: PATH, content: DOC, hash: 'h1', mode: 'full' });
+			await open();
+			type(bodyBox(), bodyBox().value.replace('text', 'my text'));
+			await settle();
+			close();
+
+			const theirs = DOC.replace('title: Plan', 'title: Their plan');
+			backend({ path: PATH, content: theirs, hash: 'h-theirs', mode: 'full' }, () =>
+				json({ error: 'changed', current: theirs, hash: 'h-theirs', diff: '-text\n+my text' }, 409)
+			);
+			await open();
+			const fm = document.querySelector(
+				'textarea[aria-label="Front matter (YAML)"]'
+			) as HTMLTextAreaElement;
+			expect(fm.value).toContain('title: Their plan'); // what they changed and I did not
+			expect(bodyBox().value).toContain('my text'); // what I changed wins
+			expect(testid('doc-draft-stale')).not.toBeNull();
+			expect(testid('doc-draft-restored')).toBeNull();
+			saveButton().click();
+			await settle();
+			expect(sent().hash).toBe('h1');
+			expect(document.querySelector('[role=alert]')!.textContent).toContain('+my text');
+		});
+
+		it('drops the draft on a save flai accepted', async () => {
+			backend({ path: PATH, content: DOC, hash: 'h1', mode: 'full' }, () =>
+				json({ hash: 'h2', committed: true, commit: 'abc' })
+			);
+			await open();
+			type(bodyBox(), bodyBox().value + 'more\n');
+			await settle();
+			expect(drafts()).toBe(1);
+			saveButton().click();
+			await settle();
+			expect(drafts()).toBe(0);
+			close();
+			await open();
+			expect(bodyBox().value).not.toContain('more');
+			expect(testid('doc-draft-restored')).toBeNull();
+		});
+
+		it('drops the draft and reads the document again on discard', async () => {
+			backend({ path: PATH, content: DOC, hash: 'h1', mode: 'full' });
+			await open();
+			type(bodyBox(), bodyBox().value + 'more\n');
+			await settle();
+			close();
+			await open();
+			expect(bodyBox().value).toContain('more');
+			testid('doc-draft-restored')!.querySelector('button')!.click();
+			await settle();
+			expect(bodyBox().value).not.toContain('more');
+			expect(testid('doc-draft-restored')).toBeNull();
+			expect(saveButton().disabled).toBe(true);
+			expect(drafts()).toBe(0);
 		});
 	});
 });

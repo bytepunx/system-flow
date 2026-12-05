@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { flushSync, mount, unmount } from 'svelte';
 import EditorDialog from './EditorDialog.svelte';
 import { closeEditor, editorState, openEditor } from '$lib/editor.svelte';
+import { hasDraft } from '$lib/formdraft';
 
 const api = vi.fn();
 vi.mock('$lib/api', () => ({ api: (...args: unknown[]) => api(...args) }));
@@ -56,6 +57,7 @@ describe('EditorDialog', () => {
 		api.mockReset();
 		vi.restoreAllMocks();
 		document.body.innerHTML = '';
+		localStorage.clear();
 	});
 
 	it('opens the document openEditor names, at its line and on its story, over the page', async () => {
@@ -90,10 +92,13 @@ describe('EditorDialog', () => {
 		flushSync();
 		expect(ask).toHaveBeenCalledTimes(2);
 		expect(dialog()).not.toBeNull();
+		expect(hasDraft('doc::docs/users/guide.md')).toBe(true);
 		ask.mockReturnValue(true);
 		button(/^Close$/).click();
 		flushSync();
 		expect(dialog()).toBeNull();
+		// closing over them discards them, the kept draft too (S-0871)
+		expect(hasDraft('doc::docs/users/guide.md')).toBe(false);
 	});
 
 	it('closes without asking when nothing changed', async () => {
@@ -124,6 +129,7 @@ describe('EditorDialog', () => {
 		flushSync();
 		expect(editorState.target?.path).toBe('docs/users/other.md');
 		expect(editorState.dirty).toBe(false);
+		expect(hasDraft('doc::docs/users/guide.md')).toBe(false);
 	});
 
 	it('calls onsaved after flai accepted the save', async () => {

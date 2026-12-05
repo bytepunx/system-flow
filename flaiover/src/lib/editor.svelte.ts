@@ -1,7 +1,8 @@
 // The document editor over any page (S-0378): a link in a report, a refusal, a thread, or a page
 // opens a file at a line, on a story's branch when it names one, without leaving the page.
 // EditorDialog, mounted once in the layout, shows whatever is open here.
-import type { Saved } from './edit';
+import { docDraftKey, type Saved } from './edit';
+import { dropDraft } from './formdraft';
 
 /** What to open: a repository path, the 1-based file line to put the caret on, and the story whose branch to save on. */
 export type EditorTarget = {
@@ -26,7 +27,11 @@ export const editorState = new EditorState();
  */
 export function openEditor(target: EditorTarget): void {
 	const replace = 'Open another document without saving your changes?';
-	if (editorState.target && editorState.dirty && !confirm(replace)) return;
+	const open = editorState.target;
+	if (open && editorState.dirty) {
+		if (!confirm(replace)) return;
+		dropDraft(docDraftKey(open.path, open.story));
+	}
 	editorState.dirty = false;
 	editorState.target = { ...target };
 }

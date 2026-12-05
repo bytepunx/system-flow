@@ -3,8 +3,11 @@
 	// edited and whether a save is accepted; this component shows the text,
 	// a preview with the explorer's renderer, and what flai answered. It opens
 	// at a line, saves on a story's branch when given one, and lists flai's
-	// markdown lint findings as the text is edited (S-0378).
+	// markdown lint findings as the text is edited (S-0378). Unsaved text is kept in the browser per
+	// story branch and path, and laid over the next read of the document (S-0871).
 	import { api } from '$lib/api';
+	import { dropDraft, keepDraft, restoreDraft } from '$lib/formdraft';
+	import { docDraftKey } from '$lib/edit';
 	import { resolve } from '$app/paths';
 	import { tick, untrack } from 'svelte';
 	import { themeState } from '$lib/theme.svelte';
@@ -33,6 +36,7 @@
 	type Finding = { level: string; rule: string; path: string; line: number; message: string };
 	type Conflict = { current: string; hash: string; diff?: string };
 	type LintFinding = { line: number; rule: string; alias?: string; message: string };
+	type Fields = { frontMatter: string | null; body: string; message: string };
 
 	let {
 		path,
@@ -75,6 +79,16 @@
 	// The host's flai answered 501: it has no doc.lint, so the editor shows no findings.
 	let lintMissing = $state(false);
 	let lintRun = 0;
+	// The kept draft of this document: its key, the hash a stale draft saves with so the save meets
+	// the conflict view, and which notice says it was laid over the read.
+	let draftKey = '';
+	let draftHash = $state<string | null>(null);
+	let restored = $state<'restored' | 'stale' | null>(null);
+	const RESTORED = {
+		restored: 'Restored your unsaved changes.',
+		stale:
+			'Restored your unsaved changes, but the document changed since you made them. Saving shows what changed first, so you can choose which to keep.'
+	};
 
 	const content = $derived(compose(frontMatter, body));
 	const dirty = $derived(doc !== null && content !== doc.content);
@@ -83,6 +97,15 @@
 
 	$effect(() => ondirty?.(dirty));
 
+	// Keep the operator's edits after each change, with the hash and the text as read; none for the
+	// text as read.
+	$effect(() => {
+		const d = doc;
+		const current: Fields = { frontMatter, body, message };
+		if (!d || d.mode === 'none') return;
+		keepDraft(draftKey, draftHash ?? d.hash, asRead(d), current);
+	});
+
 	function adopt(d: Doc) {
 		doc = d;
 		const parts = splitRaw(d.content);
@@ -90,6 +113,34 @@
 		body = parts.body;
 		conflict = null;
 		findings = [];
+		draftHash = restored = null;
+	}
+
+	/** The fields the operator edits, as the document d was read. */
+	function asRead(d: Doc): Fields {
+		const parts = splitRaw(d.content);
+		return { frontMatter: parts.frontMatter, body: parts.body, message: '' };
+	}
+
+	/** Lay the draft kept for the document over its fresh read d: the operator's text wins, and a
+	 * draft of a document changed on disk since keeps its hash, so its save meets the conflict view. */
+	function restore(d: Doc) {
+		if (d.mode === 'none') return;
+		const fresh = asRead(d);
+		const kept = restoreDraft(draftKey, fresh);
+		if (!kept) return;
+		const f = kept.fields;
+		if (f.frontMatter === fresh.frontMatter && f.body === fresh.body && f.message === '') {
+			dropDraft(draftKey);
+			return;
+		}
+		const changed = f.frontMatter !== fresh.frontMatter || f.body !== fresh.body;
+		const stale = kept.conflict || (changed && kept.hash !== d.hash);
+		frontMatter = f.frontMatter;
+		body = f.body;
+		message = f.message;
+		draftHash = stale ? kept.hash : null;
+		restored = stale ? 'stale' : 'restored';
 	}
 
 	const editUrl = (target: string, on?: string) =>
@@ -99,11 +150,14 @@
 	async function load(target: string, on?: string, at?: number) {
 		error = notice = null;
 		doc = null;
+		message = '';
+		draftKey = docDraftKey(target, on);
 		try {
 			const r = await api(editUrl(target, on));
 			const data = await r.json();
 			if (!r.ok) throw new Error(data.error ?? r.statusText);
 			adopt(data);
+			restore(data);
 			if (at) await goTo(at);
 		} catch (e) {
 			error = e instanceof Error ? e.message : String(e);
@@ -220,7 +274,7 @@
 				body: JSON.stringify({
 					path: doc.path,
 					content,
-					hash: overHash ?? doc.hash,
+					hash: overHash ?? draftHash ?? doc.hash,
 					message: message || undefined,
 					story
 				})
@@ -249,9 +303,11 @@
 					commit: data.commit,
 					committed: data.committed
 				};
-				// flai may have set the updated date; take what is on disk now.
-				const fresh = await api(editUrl(doc.path, story));
-				if (fresh.ok) adopt(await fresh.json());
+				// flai may have set the updated date; take what is on disk now, or what was saved.
+				const sent = { ...doc, content, hash: data.hash ?? doc.hash };
+				const fresh = await api(editUrl(doc.path, story)).catch(() => null);
+				adopt(fresh?.ok ? await fresh.json() : sent);
+				dropDraft(draftKey);
 				onsaved?.(saved);
 			}
 		} catch (e) {
@@ -266,6 +322,12 @@
 		adopt({ ...doc, content: conflict.current, hash: conflict.hash });
 		error = null;
 		notice = 'Loaded the current version. Your edits were discarded.';
+	}
+
+	/** Forget the kept draft and read the document again. */
+	function discardDraft() {
+		dropDraft(draftKey);
+		void load(path, story);
 	}
 
 	function caret(e: Event) {
@@ -307,6 +369,24 @@
 					<input type="checkbox" bind:checked={acknowledged} /> I know; let me save anyway
 				</label>
 			{/if}
+		</div>
+	{/if}
+
+	{#if restored}
+		<div
+			class={[
+				'mb-3 flex flex-wrap items-center gap-2 rounded border px-3 py-2 text-xs',
+				restored === 'stale' ? 'border-warn bg-warn-soft text-warn' : 'border-line bg-surface'
+			]}
+			role="status"
+			data-testid="doc-draft-{restored}"
+		>
+			<p class="min-w-0 flex-1">{RESTORED[restored]}</p>
+			<button
+				type="button"
+				class="rounded border border-line-strong px-2 py-0.5"
+				onclick={discardDraft}>Discard them</button
+			>
 		</div>
 	{/if}
 

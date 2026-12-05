@@ -4,13 +4,18 @@
 	// thread is fixed without leaving the page. Mounted once, in the layout.
 	import DocEditor from '$lib/components/DocEditor.svelte';
 	import { closeEditor, editorState } from '$lib/editor.svelte';
-	import type { Saved } from '$lib/edit';
+	import { docDraftKey, type Saved } from '$lib/edit';
+	import { dropDraft } from '$lib/formdraft';
 
 	const target = $derived(editorState.target);
 
-	// Unsaved text is only in this dialog: ask before closing it, as the /edit page asks before leaving.
+	// Ask before closing over unsaved text, as the /edit page asks before leaving. Closing with them
+	// discards them, kept draft included (S-0871); a reload keeps the draft.
 	function close() {
-		if (editorState.dirty && !confirm('Close without saving your changes?')) return;
+		if (editorState.dirty) {
+			if (!confirm('Close without saving your changes?')) return;
+			if (target) dropDraft(docDraftKey(target.path, target.story));
+		}
 		closeEditor();
 	}
 
