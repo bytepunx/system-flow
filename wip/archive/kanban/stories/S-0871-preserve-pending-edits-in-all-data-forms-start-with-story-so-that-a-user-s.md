@@ -3,10 +3,10 @@ id: S-0871
 type: story
 nature: remediation
 title: Preserve pending edits in all data forms (start with story) so that a user's edits are preserved if the page/form refreshes mid-edit before they can save
-status: in-progress
+status: done
 owner: alex
 created: 2026-12-05T19:47:19Z
-updated: 2026-12-05T20:05:32Z
+updated: 2026-12-05T20:15:01Z
 transitions:
   - to: ready
     at: 2026-12-05T19:47:20Z
@@ -14,6 +14,12 @@ transitions:
   - to: in-progress
     at: 2026-12-05T19:48:03Z
     by: agent-S-0871
+  - to: review
+    at: 2026-12-05T20:13:21Z
+    by: agent-S-0871
+  - to: done
+    at: 2026-12-05T20:15:01Z
+    by: orchestrator
 tags: []
 topics: [dashboard]
 touches: [flaiover/src, flaiover/src/lib/formdraft.ts, flaiover/src/lib/formdraft.test.ts, flaiover/src/lib/components/ItemEditor.svelte, flaiover/src/lib/components/ItemEditor.svelte.test.ts, "flaiover/src/routes/items/[id]/+page.svelte", "flaiover/src/routes/items/[id]/item.svelte.test.ts", flaiover/src/lib/components/NewItemForm.svelte, flaiover/src/lib/components/NewItemForm.svelte.test.ts, flaiover/src/lib/components/NewAdrForm.svelte, flaiover/src/lib/components/NewAdrForm.svelte.test.ts, flaiover/src/lib/components/DocEditor.svelte, flaiover/src/lib/components/DocEditor.svelte.test.ts, flaiover/src/lib/components/DeploySettings.svelte, flaiover/src/lib/components/DeploySettings.svelte.test.ts, design/system/flaiover-dashboard.md, docs/users/flaiover.md]
@@ -24,36 +30,55 @@ agent:
     effort: high
 usage:
   source: log
-  seconds: 997
-  estimated: true
-  priced_by: estimate
+  seconds: 1530
+  priced_by: harness
   turns:
     - day: 2026-12-05
-      ceremony: 2
-      work: 47
+      ceremony: 3
+      hand_edits: 1
+      work: 68
   models:
     - model: claude-opus-5-5
-      input: 310
-      output: 1558
-      cache_read: 16842068
-      cache_write: 653026
-      cost: 6.8211
+      input: 368
+      output: 150685
+      cache_read: 25531024
+      cache_write: 704948
+      cost: 12.6764
   strategic:
+    - kind: planner
+      seconds: 1104
+      estimated: true
+      models:
+        - model: claude-haiku-5-5
+          input: 42
+          output: 29958
+          cache_read: 1350158
+          cache_write: 101656
+          cost: 0.075
+        - model: claude-opus-5-5
+          input: 190
+          output: 24660
+          cache_read: 9314393
+          cache_write: 134772
+          cost: 3.435
     - kind: orchestrator
-      seconds: 17
+      seconds: 56
       estimated: true
       models:
         - model: claude-opus-5-5
-          input: 8
-          output: 64
-          cache_read: 185273
-          cache_write: 49675
-          cost: 0.0769
+          input: 18
+          output: 160
+          cache_read: 485420
+          cache_write: 129677
+          cost: 0.2014
 cost_of_delay:
   inputs:
     time_lost_per_cycle: 15m
     by: alex
     at: 2026-12-05T20:05:32Z
+  value: 37.5
+  by: planner-S-0871
+  at: 2026-12-05T20:05:50Z
 forecast:
   duration: 2h30m
   delivery: 2026-12-05T22:20:00Z
@@ -68,7 +93,7 @@ forecast:
 When attempting to edit a story, something causes the form to re-fresh and any pending changes to any field are lost as it re-populates (including an empty value) the entire form. An operator should never lose edits due to an update from the server or refresh event in the browser.
 
 ## Acceptance criteria
-- [ ] When an operator is making changes to one or more form fields, those changes persist despite data arriving from the server or the page refreshing.
+- [x] When an operator is making changes to one or more form fields, those changes persist despite data arriving from the server or the page refreshing.
 
 ## Tasks
 - T-3711 A form's pending edits are kept per browser and laid over a fresh read when the form opens again
@@ -95,6 +120,18 @@ Touches:
 
 Forecast: 2h30m, delivered about 22:20Z from the start at 19:49Z. `flai forecast` gave 6m, sizing the story at 2 from one criterion and one touch; six tasks of about 25m each over three layers stand behind 2h30m.
 
-Cost of delay: no value. The story has no inputs and no epic, so `flai cod` cannot work one out; the input is asked of the operator on the plan's thread.
+Cost of delay: 37.50 USD a week, as `flai cod` works it out from the operator's input on TH-1357, `time_lost_per_cycle: 15m` at 150 USD an hour, one cycle a week. Kept as given: a lost edit costs the operator retyping time, with no revenue or penalty.
 
 No `after`: the story reads nothing another open story writes.
+
+### Verification
+
+Criterion 1 is verified by component tests in jsdom, in the close-out at 75d6bdb. They cover each form keeping a typed edit across an unmount and remount with the draft in `localStorage`, which is what a page reload restores from, and a new read of the data laid over the form without losing the edit. Each test file says which form it covers: `ItemEditor`, the item page, `NewItemForm`, `NewAdrForm`, `DocEditor`, `EditorDialog`, and `DeploySettings`. It was not tried in a live browser.
+
+### Accepted by the orchestrator
+
+- Verified: 75d6bdbe3e9fb4aac9b3549921bfe99e96359da2
+- At: 2026-12-05T20:15:01Z
+
+Verdict: Criterion 1 is met for all seven forms, every changed file is under the story's touches, and the close-out passed at 75d6bdb.
+- 1: flaiover/src/lib/formdraft.ts, flaiover/src/lib/formdraft.test.ts, flaiover/src/lib/components/ItemEditor.svelte, flaiover/src/lib/components/ItemEditor.svelte.test.ts, flaiover/src/routes/items/[id]/+page.svelte, flaiover/src/routes/items/[id]/item.svelte.test.ts, flaiover/src/lib/components/NewItemForm.svelte, flaiover/src/lib/components/NewItemForm.svelte.test.ts, flaiover/src/lib/components/NewAdrForm.svelte, flaiover/src/lib/components/NewAdrForm.svelte.test.ts, flaiover/src/lib/components/DocEditor.svelte, flaiover/src/lib/components/DocEditor.svelte.test.ts, flaiover/src/lib/edit.ts, flaiover/src/lib/components/EditorDialog.svelte, flaiover/src/lib/components/EditorDialog.svelte.test.ts, flaiover/src/lib/editor.svelte.ts, flaiover/src/routes/edit/[...path]/+page.svelte, flaiover/src/lib/components/DeploySettings.svelte, flaiover/src/lib/components/DeploySettings.svelte.test.ts, design/system/flaiover-dashboard.md, docs/users/flaiover.md

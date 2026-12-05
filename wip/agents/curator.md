@@ -1,9 +1,9 @@
 ---
 kind: curator
-accrued_cost: 434.1369
-accrued_seconds: 54081
-tasks_completed: 298
-last_run: 2026-12-03T23:29:53Z
+accrued_cost: 435.8062
+accrued_seconds: 54321
+tasks_completed: 299
+last_run: 2026-12-04T19:20:46Z
 ---
 
 # Curator activity
@@ -2395,3 +2395,11 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: D-0593, D-0665, D-0703
 - Seconds: 99
 - Cost: 1.2762 USD, estimated
+
+### 2026-12-04T19:20:46Z
+
+- Summary: I found nothing to take in: I wrote, merged, and absorbed no entries, and `flai digest compact` compacted none. The harvest's seven S-0869 decisions are in `design/system/flai-cli.md` and `design/system/flaiover-dashboard.md` already, or are only plan and progress notes. No active entry is stated by a design document, convention, or ADR yet.
+- Trigger: accepted S-0869
+- Items: none
+- Seconds: 240
+- Cost: 1.6693 USD, estimated

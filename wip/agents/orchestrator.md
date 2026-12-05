@@ -1,9 +1,9 @@
 ---
 kind: orchestrator
-accrued_cost: 2318.8836
-accrued_seconds: 1588762
-tasks_completed: 4415
-last_run: 2026-12-04T19:16:57Z
+accrued_cost: 2320.4908
+accrued_seconds: 1589020
+tasks_completed: 4427
+last_run: 2026-12-05T20:08:02Z
 ---
 
 # Orchestrator activity
@@ -30945,6 +30945,90 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: S-0869
 - Seconds: 57
 - Cost: 0.1878 USD, estimated
+
+### 2026-12-04T19:17:20Z
+
+- Summary: Published release under threshold policy (count 1 >= threshold 1; value 50 USD/week): flai 1.115.10→1.115.11 (flai/v1.115.11), flaiover 0.65.7→0.65.8 (flaiover/v0.65.8), bundling S-0869; pushed.
+- Items: S-0869
+- Seconds: 23
+- Cost: 0.0323 USD, estimated
+
+### 2026-12-04T19:17:41Z
+
+- Summary: I accepted S-0869 (filter the board's stories by their parent epic) at commit 2e6a761 and published it as a release.
+- Items: none
+- Seconds: 21
+- Cost: 0.2812 USD, estimated
+
+### 2026-12-04T19:17:56Z
+
+- Summary: Release-due S-0869: did not publish. release_evaluate under threshold is not met: 0 accepted stories pending (count threshold 1), value 0 USD (threshold 1000). Nothing is waiting, so another publish already released S-0869.
+- Items: S-0869
+- Seconds: 5
+- Cost: 0.0547 USD, estimated
+
+### 2026-12-04T19:18:15Z
+
+- Summary: I published nothing for S-0869, because no accepted work is waiting for a release.
+- Items: none
+- Seconds: 19
+- Cost: 0.1657 USD, estimated
+
+### 2026-12-05T19:44:32Z
+
+- Summary: TH-1353 (board starved): nothing to act on. alex moved S-0870 to ready and its agent took it to in-progress at 19:43:46Z. flai plan --candidates lists none; promote --candidates lists none; the only draft, S-0241 (complete, 12.5/h wsjf), stays unfinalized while blocked, per my pending TH-1165. TH-1353 is a flai serve notice, which is not mine to answer; flai serve resolves it.
+- Items: S-0870, S-0241
+- Seconds: 21
+- Cost: 0.1012 USD, estimated
+
+### 2026-12-05T19:45:00Z
+
+- Summary: I did nothing on TH-1353, because there was nothing I could act on. The board is no longer starved: you moved S-0870 to ready, and its agent took it to in-progress at 19:43:46Z.
+- Items: none
+- Seconds: 28
+- Cost: 0.2367 USD, estimated
+
+### 2026-12-05T19:53:27Z
+
+- Summary: Recommended an answer on TH-1357, citing design/digest/D-0583-plan-of-s-0722-two-task-sets-were-written-at-once-cost-of-delay-inputs-needed.md
+- Items: S-0871
+- Seconds: 17
+- Cost: 0.0769 USD, estimated
+
+### 2026-12-05T19:53:56Z
+
+- Summary: TH-1357: endorsed planner-S-0871's plan (six tasks, touches, 2h30m forecast fit the story) and recommended, operator-only, time_lost_per_cycle 15m on S-0871 as the planner recommends; left the thread open, since S-0871 is in progress with no epic, so a first cost of delay input is the operator's (D-0583).
+- Items: S-0871, TH-1357
+- Seconds: 29
+- Cost: 0.0000 USD
+
+### 2026-12-05T19:54:25Z
+
+- Summary: I've posted a recommendation on TH-1357. I did not set a cost of delay input on S-0871: it is in progress, not in the backlog, and has no epic, so a first input is yours to decide (as with S-0722 on TH-1069, D-0583).
+- Items: none
+- Seconds: 29
+- Cost: 0.2370 USD, estimated
+
+### 2026-12-05T20:07:08Z
+
+- Summary: Answered TH-1357, citing no source
+- Items: S-0871
+- Seconds: 12
+- Cost: 0.0896 USD, estimated
+
+### 2026-12-05T20:07:35Z
+
+- Summary: Settled planner thread TH-1357 on S-0871 under plan_backlog_stories: the plan fits the story (six tasks in three layers, all done; forecast 2h30m), the operator set time_lost_per_cycle 15m and the planner wrote the value 37.50 USD a week; I set nothing, replied, and resolved the thread. planned:S-0871 needs nothing more: the story is in progress, not in the backlog.
+- Items: S-0871
+- Seconds: 27
+- Cost: 0.0349 USD, estimated
+
+### 2026-12-05T20:08:02Z
+
+- Summary: I've closed TH-1357, the planner's thread on S-0871, and there's nothing more to do on either reason I was started for.
+- Items: none
+- Seconds: 27
+- Cost: 0.2970 USD, estimated
 
 ## Refusals
 
