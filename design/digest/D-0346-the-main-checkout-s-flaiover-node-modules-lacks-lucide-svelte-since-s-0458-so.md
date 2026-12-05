@@ -9,7 +9,7 @@ date: 2026-10-21
 status: compacted
 absorbed_by: ""
 asked_again: []
-cited: []
+cited: [TH-1360]
 ---
 
 # D-0346 The main checkout's flaiover/node_modules lacks @lucide/svelte since S-0458, so every close-out fails integration: Recommended: the operator runs `scripts/flaiover-install.sh --if-needed` in the main…
