@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 1.1.60 - 2026-12-05
+
+- S-0874 Add more color coded agent indicators (patch).
+
 ## 1.1.59 - 2026-12-03
 
 - S-0868 Remove "removals from main" (patch).
