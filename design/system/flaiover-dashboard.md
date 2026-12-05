@@ -490,7 +490,7 @@ Charts (`src/lib/viz/palette.ts`) follow the same brand: slot 0 is the blue fami
 
 ## Agent indicators (S-0874)
 
-An item's agents show as a row of round dots beside its ID on a board card, at the head of a story's Agent pane, and on the activity page: one dot per indicator, each in its hue with an icon centred inside it. `$lib/indicators.ts` holds the one table every dot is drawn from, and `AgentDot.svelte` draws them. A new state is an entry in the table, and a role is one key in its file.
+An item's agents show as a row of round dots beside its ID on a board card, at the head of a story's Agent pane, and on the activity page: one dot per indicator, each in its hue with an icon centred inside it. `$lib/indicators.ts` holds the one table every dot is drawn from, and `AgentDot.svelte` draws them. A new state is an entry in the table, and a role is one key in its file ([ADR-0340](../adrs/0340-a-role-file-may-name-an-indicator-a-hue-and-an-icon-from-vocabularies-flai.md)).
 
 | Key | Shows when | Hue | Icon | Pulses |
 |-----|-----------|-----|------|--------|
