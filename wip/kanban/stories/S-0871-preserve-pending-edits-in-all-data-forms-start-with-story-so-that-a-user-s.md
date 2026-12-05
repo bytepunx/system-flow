@@ -6,12 +6,13 @@ title: Preserve pending edits in all data forms (start with story) so that a use
 status: ready
 owner: alex
 created: 2026-12-05T19:47:19Z
-updated: 2026-12-05T19:47:28Z
+updated: 2026-12-05T19:47:56Z
 transitions:
   - to: ready
     at: 2026-12-05T19:47:20Z
     by: alex
 tags: []
+touches: [flaiover/src]
 agent:
   harness: claude-code
   model: claude-opus-5-5
