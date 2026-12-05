@@ -212,7 +212,7 @@ describe('BoardCard', () => {
 	});
 
 	// S-0104: what the story's agent is doing, as a dot beside the ID
-	it('shows a green, yellow, or red dot for the story’s agent, and none once it finished', () => {
+	it('shows the story’s agent’s indicator, and none once it finished', () => {
 		const run = {
 			story: 'S-0048',
 			harness: 'claude-code',
@@ -224,14 +224,15 @@ describe('BoardCard', () => {
 		const dot = () => document.querySelector<HTMLElement>('[data-testid="agent-dot"]');
 		component = render(base);
 		expect(dot()).toBeNull();
-		for (const [state, colour] of [
-			['working', 'bg-dot-working'],
-			['waiting', 'bg-dot-waiting'],
-			['failed', 'bg-dot-failed']
+		for (const [state, key, colour] of [
+			['working', 'implementing', 'bg-dot-green'],
+			['waiting', 'held', 'bg-dot-yellow'],
+			['failed', 'failed', 'bg-dot-red']
 		] as const) {
 			unmount(component);
 			component = render(base, { activity: { state, why: 'why so', run } });
 			expect(dot()!.dataset.state).toBe(state);
+			expect(dot()!.dataset.indicator).toBe(key);
 			expect(dot()!.className).toContain(colour);
 			expect(dot()!.getAttribute('aria-label')).toContain(
 				`agent ${state} (claude-code, claude-haiku-4-5)`
@@ -243,7 +244,7 @@ describe('BoardCard', () => {
 	});
 
 	// S-0129: a held story in ready is yellow and says what it waits for, after BLOCKED
-	it('shows a held story’s yellow dot and what it waits for, after BLOCKED', () => {
+	it('shows a held story’s yellow hourglass and what it waits for, after BLOCKED', () => {
 		const hold = {
 			code: 'overlap',
 			reason:
@@ -258,7 +259,8 @@ describe('BoardCard', () => {
 		const held = () => document.querySelector<HTMLElement>('[data-testid="held"]');
 		component = render({ ...base, blocked: true, parent: 'E-0009' }, { activity });
 		const dot = document.querySelector<HTMLElement>('[data-testid="agent-dot"]')!;
-		expect(dot.className).toContain('bg-dot-waiting');
+		expect(dot.dataset.indicator).toBe('held');
+		expect(dot.className).toContain('bg-dot-yellow');
 		expect(dot.getAttribute('aria-label')).toBe(hold.reason);
 		expect(held()!.textContent).toBe('held (overlap): S-0133');
 		const spans = [...details()!.children].map((e) => e.textContent?.trim());
@@ -612,6 +614,58 @@ describe('BoardCard', () => {
 		it('links a story in review under the added state’s workflow to its review page', () => {
 			component = render({ ...base, status: 'review' }, { flow: addedStateFlow });
 			expect(href()).toBe('/review/S-0048');
+		});
+	});
+
+	// S-0874: an item's agent indicators, beside its ID
+	describe('the agent indicators', () => {
+		const run = {
+			harness: 'claude-code',
+			model: 'claude-opus-4-5',
+			command: 'claude',
+			agent: 'planner-E-0009',
+			started: '2026-12-05T20:00:00Z'
+		};
+		const planner = {
+			name: 'planner',
+			indicator: { hue: 'blue', icon: 'brain', label: 'planning' },
+			run: { ...run, item: 'E-0009' }
+		};
+		const keys = () =>
+			[...document.querySelectorAll<HTMLElement>('[data-testid="agent-dot"]')].map(
+				(d) => d.dataset.indicator
+			);
+
+		it('shows the planner’s blue brain on an epic it plans', () => {
+			component = render(
+				{ ...base, id: 'E-0009', type: 'epic', title: 'Agents' },
+				{ roles: [planner] }
+			);
+			const dot = document.querySelector<HTMLElement>('[data-testid="agent-dot"]')!;
+			expect(dot.dataset.indicator).toBe('role:planner');
+			expect(dot.className).toContain('bg-dot-blue');
+			expect(dot.className).toContain('motion-safe:animate-pulse');
+			expect(dot.getAttribute('aria-label')).toBe(
+				'planning: the planner (claude-code, claude-opus-4-5)'
+			);
+		});
+
+		it('shows closing-out in place of implementing while the story’s close-out runs', () => {
+			const activity = {
+				state: 'working' as const,
+				run: { ...run, story: 'S-0048', agent: 'agent-S-0048' }
+			};
+			component = render({ ...base, closeout: { job: 'J-0001', tier: 'go-test' } }, { activity });
+			expect(keys()).toEqual(['closing-out']);
+			const dot = document.querySelector<HTMLElement>('[data-testid="agent-dot"]')!;
+			expect(dot.dataset.state).toBe('working');
+			expect(dot.getAttribute('aria-label')).toBe('closing out go-test (job J-0001)');
+			unmount(component);
+			component = render(
+				{ ...base, rebase: { step: 'closing out', tier: 'vitest', job: 'J-0002' } },
+				{ activity, roles: [{ ...planner, run: { ...planner.run, item: 'S-0048' } }] }
+			);
+			expect(keys()).toEqual(['closing-out', 'role:planner']);
 		});
 	});
 });

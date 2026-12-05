@@ -2,6 +2,7 @@
 // Values mirror src/routes/layout.css; change both together.
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
+import { HUES } from './indicators';
 
 function lum(hex: string): number {
 	const c = hex.replace('#', '');
@@ -70,6 +71,11 @@ const shownPairs: [string, string][] = natures.flatMap((n): [string, string][] =
 	['muted', `nature-${n}-shown`]
 ]);
 
+// An item's agent indicators (S-0874): each hue's icon reads at 3:1 against its dot, as a graphic
+// must, and no two hues share a dot colour. The hues are the ones flai names (flai/internal/roles).
+const hues = [...HUES];
+const dotPairs: [string, string][] = hues.map((h): [string, string] => [`on-dot-${h}`, `dot-${h}`]);
+
 describe.each([
 	['light', light],
 	['dark', dark]
@@ -94,7 +100,8 @@ describe.each([
 			'info',
 			...natures.map((n) => `nature-${n}`),
 			...natures.map((n) => `nature-${n}-shown`),
-			...types.map((t) => `type-${t}`)
+			...types.map((t) => `type-${t}`),
+			...hues.flatMap((h) => [`dot-${h}`, `on-dot-${h}`])
 		]) {
 			expect(t[k], k).toMatch(/^#[0-9a-f]{6}$/);
 		}
@@ -118,6 +125,12 @@ describe.each([
 	});
 	it.each(controlPairs)('%s against %s clears 3:1 for controls', (fg, bg) => {
 		expect(contrast(t[fg], t[bg])).toBeGreaterThanOrEqual(3);
+	});
+	it.each(dotPairs)('%s against %s clears 3:1 for an indicator’s icon', (fg, bg) => {
+		expect(contrast(t[fg], t[bg])).toBeGreaterThanOrEqual(3);
+	});
+	it('gives every indicator hue a dot of its own', () => {
+		expect(new Set(hues.map((h) => t[`dot-${h}`])).size).toBe(hues.length);
 	});
 });
 

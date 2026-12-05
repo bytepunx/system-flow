@@ -18,7 +18,7 @@
       }
     },
     {
-      "name": "Agent waiting for the designer",
+      "name": "Agent asking the designer",
       "props": {
         "activity": {
           "state": "waiting",
@@ -31,6 +31,50 @@
             "agent": "agent-S-0444",
             "pid": 41210,
             "started": "2026-10-16T09:12:00Z"
+          },
+          "thread": "TH-0444"
+        }
+      }
+    },
+    {
+      "name": "Agent collaborating with another story's agent",
+      "props": {
+        "activity": {
+          "state": "waiting",
+          "why": "waits on the agent of S-0443 in MS-0012",
+          "waits_on": [
+            "S-0443"
+          ],
+          "conversations": [
+            "MS-0012"
+          ],
+          "run": {
+            "story": "S-0444",
+            "harness": "claude",
+            "model": "opus",
+            "command": "claude",
+            "agent": "agent-S-0444",
+            "pid": 41210,
+            "started": "2026-10-16T09:12:00Z"
+          }
+        }
+      }
+    },
+    {
+      "name": "Story held",
+      "props": {
+        "activity": {
+          "state": "waiting",
+          "why": "held (overlap): touches flaiover/src, which S-0443 (in progress) touches; starts when S-0443 is accepted, cancelled, or sent back",
+          "hold": {
+            "code": "overlap",
+            "reason": "held (overlap): touches flaiover/src, which S-0443 (in progress) touches; starts when S-0443 is accepted, cancelled, or sent back"
+          },
+          "run": {
+            "story": "S-0444",
+            "command": "",
+            "agent": "",
+            "started": ""
           }
         }
       }
@@ -51,6 +95,102 @@
             "started": "2026-10-16T09:12:00Z"
           }
         }
+      }
+    },
+    {
+      "name": "Close-out running, the planner at work too",
+      "props": {
+        "activity": {
+          "state": "working",
+          "run": {
+            "story": "S-0444",
+            "harness": "claude",
+            "model": "opus",
+            "command": "claude",
+            "agent": "agent-S-0444",
+            "pid": 41210,
+            "started": "2026-10-16T09:12:00Z"
+          }
+        },
+        "closeout": {
+          "job": "J-0042",
+          "tier": "vitest"
+        },
+        "roles": [
+          {
+            "name": "planner",
+            "indicator": {
+              "hue": "blue",
+              "icon": "brain",
+              "label": "planning"
+            },
+            "run": {
+              "item": "S-0444",
+              "harness": "claude",
+              "model": "opus",
+              "command": "claude",
+              "agent": "planner-S-0444",
+              "started": "2026-10-16T09:30:00Z",
+              "trigger": "asked"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Every built-in indicator, as the legend draws them",
+      "props": {
+        "decorative": true,
+        "indicators": [
+          {
+            "key": "implementing",
+            "label": "implementing",
+            "hue": "green",
+            "icon": "pencil",
+            "pulses": true,
+            "meaning": "the story's agent is working"
+          },
+          {
+            "key": "closing-out",
+            "label": "closing out",
+            "hue": "green",
+            "icon": "test-tube",
+            "pulses": true,
+            "meaning": "the story's close-out is running"
+          },
+          {
+            "key": "collaborating",
+            "label": "collaborating",
+            "hue": "green",
+            "icon": "conversation",
+            "pulses": true,
+            "meaning": "the agent waits on another story's agent to reply"
+          },
+          {
+            "key": "asking",
+            "label": "asking",
+            "hue": "orange",
+            "icon": "question",
+            "pulses": false,
+            "meaning": "the agent waits on you to answer its question"
+          },
+          {
+            "key": "held",
+            "label": "held",
+            "hue": "yellow",
+            "icon": "hourglass",
+            "pulses": false,
+            "meaning": "the story is held, or its agent waits for room, its image, or another host"
+          },
+          {
+            "key": "failed",
+            "label": "failed",
+            "hue": "red",
+            "icon": "cross",
+            "pulses": false,
+            "meaning": "the agent failed or was stopped"
+          }
+        ]
       }
     }
   ]

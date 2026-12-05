@@ -12,6 +12,13 @@
 		job?: string;
 	};
 
+	/** A story's own close-out job while it runs, as flai's board.get gives its card (S-0874). */
+	export type CardCloseOut = {
+		job: string;
+		/** The tier it runs; absent before its first and when its log cannot say. */
+		tier?: string;
+	};
+
 	/** The card's line for a rebase step: rebasing, or rebasing: the step, its tier, and its round. */
 	export function rebaseLine(r: CardRebase): string {
 		if (r.step === 'rebasing') return 'rebasing';
@@ -63,7 +70,9 @@
 	// A story in rebase and resolve says the step it is on, with its tier and round while it closes
 	// out, and its job's ID on hover (S-0867). An epic counts its stories at the right end of the
 	// bottom row, where a story names its parent: the total, then ready, in progress, and done, as
-	// `N: r|p|d`, in words on hover and for a screen reader (S-0870).
+	// `N: r|p|d`, in words on hover and for a screen reader (S-0870). Beside the ID, the item's agent
+	// indicators: its story's agent, its close-out while it runs, and each role run under way on it,
+	// such as the planner's on an epic or a story it plans (S-0874).
 	import { resolve } from '$app/paths';
 	import { age } from '$lib/age';
 	import { stripeFor, tintFor } from '$lib/cardcolour';
@@ -80,6 +89,7 @@
 	import { tasksLine, tasksTitle, type TaskSummary } from '$lib/taskplan';
 	import type { Flow } from '$lib/lanes';
 	import { isWaiting } from '$lib/workflow';
+	import type { RoleOn } from '$lib/indicators';
 	import AgentDot from './AgentDot.svelte';
 	import type { QueueMark } from './MergeQueue.svelte';
 
@@ -98,6 +108,7 @@
 		shared?: Share[];
 		rebase?: CardRebase;
 		stories?: StorySummary;
+		closeout?: CardCloseOut;
 	};
 
 	let {
@@ -107,6 +118,7 @@
 		dragging = false,
 		waiting = false,
 		activity,
+		roles = [],
 		queue,
 		ondragstart,
 		ondragend,
@@ -121,8 +133,10 @@
 		/** Merged to main but not yet published (S-0087); the done column's own state, meaningless
 		 * elsewhere. */
 		waiting?: boolean;
-		/** What the story's agent is doing (S-0104): a dot beside the ID. */
+		/** What the story's agent is doing (S-0104): its indicators beside the ID (S-0874). */
 		activity?: StoryActivity;
+		/** The role runs under way on the item, each with its role's indicator (S-0874). */
+		roles?: RoleOn[];
 		/** Its place in the merge queue, or why it is not eligible (S-0398); shown in review only. */
 		queue?: QueueMark;
 		ondragstart?: () => void;
@@ -168,7 +182,12 @@
 >
 	<div class="flex items-center justify-between">
 		<span class="flex items-center gap-1.5"
-			><span class="font-mono font-medium">{card.id}</span><AgentDot {activity} /></span
+			><span class="font-mono font-medium">{card.id}</span><AgentDot
+				{activity}
+				closeout={card.type === 'story' ? card.closeout : undefined}
+				rebase={card.type === 'story' ? card.rebase : undefined}
+				{roles}
+			/></span
 		>
 		<span class="text-muted">{age(card.age_seconds)}</span>
 	</div>

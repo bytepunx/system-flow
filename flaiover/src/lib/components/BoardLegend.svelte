@@ -4,12 +4,24 @@
 	// border, a hidden one the cards' pastel tint. The type entries are toggles too (S-0303):
 	// a shown type is highlighted in a tint of its own colour, a hidden one keeps the plain
 	// look. aria-pressed and the title carry the state for those who cannot tell the colourings
-	// apart. The global :focus-visible rule rings them.
+	// apart. The global :focus-visible rule rings them. The agent indicators (S-0874) list the
+	// built-in ones and each role's whose file names one, each its dot beside its words, with what it
+	// means on hover.
+	import { legendIndicators, type RoleKey } from '$lib/indicators';
+	import AgentDot from './AgentDot.svelte';
 	import { natureShownTint, natureTint, typeHighlight, typeSwatch } from '$lib/cardcolour';
 	import { boardNatures, natures } from '$lib/boardnatures.svelte';
 	import { boardTypes, itemTypes, type BoardTypes, type ItemType } from '$lib/boardtypes.svelte';
 
-	let { types = boardTypes }: { types?: BoardTypes } = $props();
+	let {
+		types = boardTypes,
+		roles = []
+	}: {
+		types?: BoardTypes;
+		/** The roles whose files name an indicator, by name (S-0874). */
+		roles?: RoleKey[];
+	} = $props();
+	const indicators = $derived(legendIndicators(roles));
 	const plural: Record<ItemType, string> = { epic: 'epics', story: 'stories', task: 'tasks' };
 </script>
 
@@ -51,6 +63,18 @@
 					><span class="inline-block h-3 w-1 rounded-sm {typeSwatch[type]}" aria-hidden="true"
 					></span>{type}</button
 				>
+			</dd>
+		{/each}
+	</div>
+	<div class="flex flex-wrap items-center gap-x-2 gap-y-1">
+		<dt>agents</dt>
+		{#each indicators as i (i.key)}
+			<dd
+				class="flex items-center gap-1"
+				data-indicator={i.key}
+				title="{i.label}: {i.meaning}{i.pulses ? ', pulsing while at work' : ''}"
+			>
+				<AgentDot indicators={[i]} decorative />{i.label}
 			</dd>
 		{/each}
 	</div>

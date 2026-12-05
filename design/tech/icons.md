@@ -1,6 +1,6 @@
 ---
 title: Icons
-updated: 2026-10-21
+updated: 2026-12-05
 status: active
 topics: [dashboard]
 ---
@@ -10,7 +10,7 @@ topics: [dashboard]
 | | |
 |-|-|
 | Library | `@lucide/svelte` 1.61, ISC licence, one Svelte component per icon, imported by name so the build keeps only the icons used |
-| Used in | `flaiover`: the nav rail's groups and pages, defined in `flaiover/src/lib/sitemenu.ts` (S-0458) |
+| Used in | `flaiover`: the nav rail's groups and pages, defined in `flaiover/src/lib/sitemenu.ts` (S-0458), and the icons inside the agent indicators' dots, named by the vocabulary `flai/internal/roles` checks and mapped in `flaiover/src/lib/indicators.ts` (S-0874) |
 
 ## Why
 

@@ -27,7 +27,10 @@
 	import AcceptConfirm from '$lib/components/AcceptConfirm.svelte';
 	import AcceptFindings, { findingsOf, type Finding } from '$lib/components/AcceptFindings.svelte';
 	import CancelConfirm from '$lib/components/CancelConfirm.svelte';
-	import BoardCard, { type StorySummary } from '$lib/components/BoardCard.svelte';
+	import BoardCard, {
+		type CardCloseOut,
+		type StorySummary
+	} from '$lib/components/BoardCard.svelte';
 	import MergeQueue, {
 		queueMarks,
 		verifying,
@@ -63,6 +66,7 @@
 	} from '$lib/reorder';
 	import { onMount, tick } from 'svelte';
 	import { debounced, follow, listen } from '$lib/events';
+	import { roleKeys, roleRunsByItem } from '$lib/indicators';
 	import type { TaskSummary } from '$lib/taskplan';
 
 	type Card = {
@@ -81,6 +85,7 @@
 		tasks?: TaskSummary;
 		shared?: Share[];
 		stories?: StorySummary;
+		closeout?: CardCloseOut;
 	};
 	type Board = Flow & {
 		wip_limits: Record<string, number>;
@@ -152,7 +157,7 @@
 			// keep what we had: a failed question is not news
 		}
 	}
-	// What flai on the host knows of the agents it started (S-0104): a dot on each story's card and
+	// What flai on the host knows of the agents it started (S-0104): the indicators on each card and
 	// the notice above the board, from one answer. An agent ends without changing a file, so while
 	// one runs the board asks again now and then.
 	let hostAgent = $state<HostAgent | null>(null);
@@ -165,6 +170,10 @@
 		}
 	}
 	const activity = $derived(storyActivity(hostAgent));
+	// The role runs under way on each item, and the roles the legend names, for the roles whose files
+	// name an indicator, the planner's among them (S-0874).
+	const roleRuns = $derived(roleRunsByItem(hostAgent?.state?.roles));
+	const roleLegend = $derived(roleKeys(hostAgent?.state?.roles));
 	$effect(() => {
 		if (!anyRunning(hostAgent)) return;
 		const t = setInterval(() => void loadAgents(), 15000);
@@ -725,7 +734,7 @@
 	{/if}
 </div>
 <div class="mb-3 flex flex-wrap items-center gap-x-4 gap-y-1">
-	<BoardLegend />
+	<BoardLegend roles={roleLegend} />
 	<EpicFilter options={epics} />
 </div>
 <HostAgentNotice status={hostAgent} />
@@ -942,6 +951,7 @@
 								dragging={dragging === c.id}
 								waiting={lane.kind === 'accepted' && waitingIds.has(c.id)}
 								activity={activity[c.id]}
+								roles={roleRuns[c.id]}
 								queue={marks[c.id]}
 								ondragstart={() => {
 									dragging = c.id;

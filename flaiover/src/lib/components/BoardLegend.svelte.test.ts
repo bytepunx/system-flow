@@ -155,4 +155,44 @@ describe('BoardLegend', () => {
 		expect(b.title).toBe('click to hide feature');
 		expect(JSON.parse(localStorage.getItem(KEY)!).feature).toBe(true);
 	});
+
+	// S-0874: the agent indicators, the built-in ones and each role's its file names
+	it('lists every built-in agent indicator and each role’s, each dot beside its words', () => {
+		component = mount(BoardLegend, {
+			target: document.body,
+			props: {
+				types: new BoardTypes(),
+				roles: [
+					{ name: 'planner', indicator: { hue: 'blue', icon: 'brain', label: 'planning' } },
+					{ name: 'reviewer', indicator: { hue: 'teal', icon: 'telescope', label: 'reviewing' } }
+				]
+			}
+		});
+		flushSync();
+		const entries = [...document.querySelectorAll<HTMLElement>('dd[data-indicator]')];
+		expect(entries.map((e) => [e.dataset.indicator, e.textContent!.trim()])).toEqual([
+			['implementing', 'implementing'],
+			['closing-out', 'closing out'],
+			['collaborating', 'collaborating'],
+			['asking', 'asking'],
+			['held', 'held'],
+			['failed', 'failed'],
+			['role:planner', 'planning'],
+			['role:reviewer', 'reviewing']
+		]);
+		const dot = (key: string) =>
+			document.querySelector<HTMLElement>(
+				`dd[data-indicator="${key}"] [data-testid="legend-dot"]`
+			)!;
+		expect(dot('role:planner').className).toContain('bg-dot-blue');
+		// a hue or an icon this dashboard does not know is drawn grey
+		expect(dot('role:reviewer').dataset.hue).toBe('grey');
+		// the words say it, so the dot is hidden from a screen reader, and it does not pulse
+		expect(dot('asking').getAttribute('aria-hidden')).toBe('true');
+		expect(dot('implementing').className).not.toContain('animate-pulse');
+		expect(document.querySelector<HTMLElement>('dd[data-indicator="asking"]')!.title).toBe(
+			'asking: the agent waits on you to answer its question'
+		);
+		expect(document.querySelector('[data-testid="agent-dot"]')).toBeNull();
+	});
 });

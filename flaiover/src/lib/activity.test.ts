@@ -5,7 +5,6 @@ import {
 	anyRunning,
 	askedLine,
 	askedTitle,
-	dotClass,
 	elsewhereLine,
 	holdLine,
 	holdWaitsFor,
@@ -33,12 +32,6 @@ const run = {
 };
 
 describe('agent activity (S-0104)', () => {
-	it('is green while working, yellow while waiting, red when failed, and no dot once finished', () => {
-		expect(dotClass('working')).toBe('bg-dot-working');
-		expect(dotClass('waiting')).toBe('bg-dot-waiting');
-		expect(dotClass('failed')).toBe('bg-dot-failed');
-		expect(dotClass('worked')).toBeNull();
-	});
 	it('says what the agent is doing, with which harness and model, and why', () => {
 		const a: StoryActivity = {
 			state: 'waiting',
@@ -69,6 +62,23 @@ describe('agent activity (S-0104)', () => {
 				state: { command: '', stories: { 'S-0104': { state: 'waiting', run } } }
 			})
 		).toBe(true);
+	});
+	// S-0874: a role's run under way shows on its item only when its role names an indicator
+	it('counts a run under way of a role that names an indicator', () => {
+		const role = {
+			name: 'planner',
+			role: 'plan',
+			path: 'design/workflows/roles/planner.md',
+			action: { name: 'plan', enabled: true },
+			running: [{ ...run, item: 'E-0001' }],
+			held: false
+		};
+		const status = (indicator: { hue: string; icon: string; label: string } | null) => ({
+			enabled: true,
+			state: { command: '', roles: { planner: { ...role, indicator } } }
+		});
+		expect(anyRunning(status({ hue: 'blue', icon: 'brain', label: 'planning' }))).toBe(true);
+		expect(anyRunning(status(null))).toBe(false);
 	});
 });
 

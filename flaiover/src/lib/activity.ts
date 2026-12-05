@@ -1,10 +1,11 @@
-// What a story's agent is doing (S-0104), as flai on the host reports it in agent.status: working
-// (green), waiting for the designer or, queued by a retry, for room (yellow), failed (red), or
-// worked, which shows no dot. A story in ready that another's claim holds is waiting too, with the
+// What a story's agent is doing (S-0104), as flai on the host reports it in agent.status: working,
+// waiting for the designer, another story's agent, or, queued by a retry, for room, failed, or
+// worked, which shows no indicator ($lib/indicators.ts, S-0874). A story in ready that another's claim holds is waiting too, with the
 // hold (S-0129), and so is a story in progress that this host has had no agent for, with where it was
 // begun (S-0177).
 
 import type { Flow } from '$lib/lanes';
+import type { RawRoleState } from '$lib/roles';
 import { splitLogPaths } from '$lib/logs';
 import { settingsPage, type SettingsPageSlug } from '$lib/settingspages';
 import { isActive, isPullable } from '$lib/workflow';
@@ -148,6 +149,11 @@ export type HostAgent = {
 		 * plans no item.
 		 */
 		orchestrator?: AgentRun | null;
+		/**
+		 * Every role the project runs, by its name (S-0420), each with its runs under way and the
+		 * indicator its file names (S-0874); absent from an older flai.
+		 */
+		roles?: Record<string, RawRoleState> | null;
 	};
 };
 
@@ -175,20 +181,6 @@ export function orchestratorLine(run: AgentRun): string {
  * what started it (ADR-0084): asked, or the replanner's triggers separated by semicolons (S-0259).
  */
 export type PlanRun = Omit<AgentRun, 'story'> & { item: string; trigger?: string };
-
-/** The dot's colour, or none for an agent that finished its story. */
-export function dotClass(state: ActivityState): string | null {
-	switch (state) {
-		case 'working':
-			return 'bg-dot-working';
-		case 'waiting':
-			return 'bg-dot-waiting';
-		case 'failed':
-			return 'bg-dot-failed';
-		default:
-			return null;
-	}
-}
 
 /**
  * What each story's agent is doing, for the dots: every story while the `agent` action is on, and
@@ -386,11 +378,16 @@ export function agentAction(
 }
 
 /**
- * Whether any agent is still running, so its state is worth asking for again. A story begun elsewhere
- * has none here, and changes only when its files do.
+ * Whether any agent is still running, so its state is worth asking for again: a story's, or a run
+ * of a role whose indicator an item shows (S-0874). A story begun elsewhere has none here, and
+ * changes only when its files do.
  */
 export function anyRunning(h: HostAgent | null): boolean {
-	return Object.values(h?.state?.stories ?? {}).some(
+	const stories = Object.values(h?.state?.stories ?? {}).some(
 		(a) => (a.state === 'working' || a.state === 'waiting') && !a.elsewhere
+	);
+	return (
+		stories ||
+		Object.values(h?.state?.roles ?? {}).some((r) => !!r.indicator && !!r.running?.length)
 	);
 }

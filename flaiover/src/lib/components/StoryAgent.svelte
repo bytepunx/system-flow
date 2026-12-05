@@ -1,5 +1,5 @@
 <script lang="ts">
-	// What the agent flai started for this story is doing (S-0104): the board card's dot, with the
+	// What the agent flai started for this story is doing (S-0104): the card's indicators, with the
 	// harness, the model, when it started, and why it waits or failed. It asks flai again when the
 	// project's files change, when flai serve says the story's agent started or ended (S-0154), and,
 	// while the agent runs, now and then, for a flai that does not say so. Nothing shows for a story no agent was started for. For a story in ready or
@@ -38,6 +38,7 @@
 	} from '$lib/activity';
 	import type { Flow } from '$lib/lanes';
 	import { isClosed } from '$lib/workflow';
+	import { roleRunsByItem } from '$lib/indicators';
 	import AgentDot from './AgentDot.svelte';
 	import AgentStream from './AgentStream.svelte';
 	import { imageJobAnchor } from './ImageJob.svelte';
@@ -106,6 +107,8 @@
 	});
 
 	const activity = $derived(storyActivity(status)[story]);
+	// The role runs under way on the story, such as the planner's, beside its agent's (S-0874).
+	const roles = $derived(roleRunsByItem(status?.state?.roles)[story]);
 	$effect(() => {
 		onhold?.(activity?.hold);
 	});
@@ -182,7 +185,7 @@
 {#if activity}
 	<section class="rounded border border-line bg-surface p-3" data-testid="story-agent">
 		<div class="mb-2 flex items-center gap-2">
-			<h2 class="flex items-center gap-2 font-medium"><AgentDot {activity} /> Agent</h2>
+			<h2 class="flex items-center gap-2 font-medium"><AgentDot {activity} {roles} /> Agent</h2>
 			{#if canRetry}
 				<button
 					class="ml-auto rounded border border-line px-2 py-1 text-xs disabled:opacity-60"

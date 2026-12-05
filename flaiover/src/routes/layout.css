@@ -33,11 +33,24 @@
 	--t-danger-soft: #f9e1dc;
 	--t-info: #0f5d70;
 	--t-info-soft: #d6eef2;
-	/* A story's agent (S-0104): green at work, yellow waiting, red failed. A dot, so the colour
-	   is what it says; its label says it in words. */
+	/* The threads' typing dots (S-0104). */
 	--t-dot-working: #1f9d3a;
-	--t-dot-waiting: #e0b000;
-	--t-dot-failed: #d32f2f;
+	/* An item's agent indicators (S-0874): a dot per hue, and the colour of the icon inside it, at
+	   3:1 or more against its dot, which theme.test.ts checks. The label says it in words. */
+	--t-dot-blue: #1d4ed8;
+	--t-on-dot-blue: #ffffff;
+	--t-dot-green: #15803d;
+	--t-on-dot-green: #ffffff;
+	--t-dot-yellow: #d4a106;
+	--t-on-dot-yellow: #1c1917;
+	--t-dot-orange: #ea580c;
+	--t-on-dot-orange: #1c1917;
+	--t-dot-red: #b91c1c;
+	--t-on-dot-red: #ffffff;
+	--t-dot-purple: #7e22ce;
+	--t-on-dot-purple: #ffffff;
+	--t-dot-grey: #6b7280;
+	--t-on-dot-grey: #ffffff;
 	/* Board cards: a pastel tint per nature and a colour per type (S-0055). Telling them
 	   apart by colour alone is waived, the card says both in text; reading the text on
 	   them is not, and theme.test.ts checks it. Each -shown tint is its pastel's hue lit
@@ -82,8 +95,20 @@
 	--t-info: #6fd0e6;
 	--t-info-soft: #0f3f4c;
 	--t-dot-working: #62c96f;
-	--t-dot-waiting: #f5c542;
-	--t-dot-failed: #f26b60;
+	--t-dot-blue: #60a5fa;
+	--t-on-dot-blue: #0b1b33;
+	--t-dot-green: #4ade80;
+	--t-on-dot-green: #052e16;
+	--t-dot-yellow: #facc15;
+	--t-on-dot-yellow: #2a1f00;
+	--t-dot-orange: #fb923c;
+	--t-on-dot-orange: #2b1400;
+	--t-dot-red: #f87171;
+	--t-on-dot-red: #2a0705;
+	--t-dot-purple: #c084fc;
+	--t-on-dot-purple: #1e0a33;
+	--t-dot-grey: #a8a29e;
+	--t-on-dot-grey: #1c1917;
 	--t-nature-feature: #1b2634;
 	--t-nature-improvement: #1c291e;
 	--t-nature-remediation: #322517;
@@ -124,8 +149,20 @@
 	--color-info: var(--t-info);
 	--color-info-soft: var(--t-info-soft);
 	--color-dot-working: var(--t-dot-working);
-	--color-dot-waiting: var(--t-dot-waiting);
-	--color-dot-failed: var(--t-dot-failed);
+	--color-dot-blue: var(--t-dot-blue);
+	--color-on-dot-blue: var(--t-on-dot-blue);
+	--color-dot-green: var(--t-dot-green);
+	--color-on-dot-green: var(--t-on-dot-green);
+	--color-dot-yellow: var(--t-dot-yellow);
+	--color-on-dot-yellow: var(--t-on-dot-yellow);
+	--color-dot-orange: var(--t-dot-orange);
+	--color-on-dot-orange: var(--t-on-dot-orange);
+	--color-dot-red: var(--t-dot-red);
+	--color-on-dot-red: var(--t-on-dot-red);
+	--color-dot-purple: var(--t-dot-purple);
+	--color-on-dot-purple: var(--t-on-dot-purple);
+	--color-dot-grey: var(--t-dot-grey);
+	--color-on-dot-grey: var(--t-on-dot-grey);
 	--color-nature-feature: var(--t-nature-feature);
 	--color-nature-improvement: var(--t-nature-improvement);
 	--color-nature-remediation: var(--t-nature-remediation);

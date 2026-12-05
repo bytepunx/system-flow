@@ -678,7 +678,7 @@ describe('StoryAgent (S-0104)', () => {
 			]);
 			expect(text()).not.toContain('started');
 			expect(document.querySelector('[data-testid="agent-dot"]')!.className).toContain(
-				'bg-dot-waiting'
+				'bg-dot-yellow'
 			);
 		});
 

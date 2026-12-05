@@ -550,6 +550,188 @@
         }
       },
       "width": 320
+    },
+    {
+      "name": "An epic the planner is planning",
+      "props": {
+        "card": {
+          "id": "E-0003",
+          "type": "epic",
+          "title": "Flaiover dashboard",
+          "nature": "feature",
+          "status": "in-progress",
+          "blocked": false,
+          "age_seconds": 86400,
+          "stories": {
+            "total": 9,
+            "ready": 2,
+            "in_progress": 3,
+            "done": 4
+          }
+        },
+        "flow": {
+          "lanes": [
+            {
+              "name": "backlog",
+              "title": "backlog",
+              "kind": "queue",
+              "ordered": true,
+              "initial": true
+            },
+            {
+              "name": "ready",
+              "title": "ready",
+              "kind": "queue",
+              "wip_limit": 5,
+              "takes_limit": true,
+              "ordered": true
+            },
+            {
+              "name": "in-progress",
+              "title": "in-progress",
+              "kind": "active",
+              "wip_limit": 2,
+              "takes_limit": true
+            },
+            {
+              "name": "review",
+              "title": "review",
+              "kind": "waiting",
+              "wip_limit": 3,
+              "takes_limit": true
+            },
+            {
+              "name": "done",
+              "title": "done",
+              "kind": "accepted"
+            },
+            {
+              "name": "cancelled",
+              "title": "cancelled",
+              "kind": "cancelled"
+            }
+          ],
+          "transitions": []
+        },
+        "draggable": true,
+        "activity": {
+          "state": "working",
+          "run": {
+            "story": "S-0444",
+            "harness": "claude",
+            "model": "opus",
+            "command": "claude",
+            "agent": "agent-S-0444",
+            "pid": 41210,
+            "started": "2026-10-16T09:12:00Z"
+          }
+        },
+        "roles": [
+          {
+            "name": "planner",
+            "indicator": {
+              "hue": "blue",
+              "icon": "brain",
+              "label": "planning"
+            },
+            "run": {
+              "item": "E-0003",
+              "harness": "claude",
+              "model": "opus",
+              "command": "claude",
+              "agent": "planner-E-0003",
+              "started": "2026-10-16T09:30:00Z",
+              "trigger": "asked"
+            }
+          }
+        ]
+      },
+      "width": 320
+    },
+    {
+      "name": "A story whose close-out runs",
+      "props": {
+        "card": {
+          "id": "S-0444",
+          "type": "story",
+          "title": "Flaiover's components load its stylesheet and leave out what only the app can fill",
+          "nature": "improvement",
+          "parent": "E-0003",
+          "parent_title": "Flaiover dashboard",
+          "status": "in-progress",
+          "blocked": false,
+          "age_seconds": 7200,
+          "tasks": {
+            "ready": 2,
+            "waiting": 1,
+            "in_progress": 1,
+            "done": 3,
+            "layers": 3
+          },
+          "closeout": {
+            "job": "J-0042",
+            "tier": "vitest"
+          }
+        },
+        "flow": {
+          "lanes": [
+            {
+              "name": "backlog",
+              "title": "backlog",
+              "kind": "queue",
+              "ordered": true,
+              "initial": true
+            },
+            {
+              "name": "ready",
+              "title": "ready",
+              "kind": "queue",
+              "wip_limit": 5,
+              "takes_limit": true,
+              "ordered": true
+            },
+            {
+              "name": "in-progress",
+              "title": "in-progress",
+              "kind": "active",
+              "wip_limit": 2,
+              "takes_limit": true
+            },
+            {
+              "name": "review",
+              "title": "review",
+              "kind": "waiting",
+              "wip_limit": 3,
+              "takes_limit": true
+            },
+            {
+              "name": "done",
+              "title": "done",
+              "kind": "accepted"
+            },
+            {
+              "name": "cancelled",
+              "title": "cancelled",
+              "kind": "cancelled"
+            }
+          ],
+          "transitions": []
+        },
+        "draggable": true,
+        "activity": {
+          "state": "working",
+          "run": {
+            "story": "S-0444",
+            "harness": "claude",
+            "model": "opus",
+            "command": "claude",
+            "agent": "agent-S-0444",
+            "pid": 41210,
+            "started": "2026-10-16T09:12:00Z"
+          }
+        }
+      },
+      "width": 320
     }
   ]
 }
