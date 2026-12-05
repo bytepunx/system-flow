@@ -1,13 +1,16 @@
 ---
 id: S-0871
 type: story
-nature: feature
+nature: remediation
 title: Preserve pending edits in all data forms (start with story) so that a user's edits are preserved if the page/form refreshes mid-edit before they can save
-status: backlog
+status: ready
 owner: alex
 created: 2026-12-05T19:47:19Z
-updated: 2026-12-05T19:47:19Z
-transitions: []
+updated: 2026-12-05T19:47:28Z
+transitions:
+  - to: ready
+    at: 2026-12-05T19:47:20Z
+    by: alex
 tags: []
 agent:
   harness: claude-code
