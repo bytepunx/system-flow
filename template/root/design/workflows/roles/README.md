@@ -2,7 +2,7 @@
 
 One file per strategic role, `<name>.md`: an agent `flai serve` starts as a session of its own behind a host action. flai reads every `*.md` here but this README. [ADR-0207](../../adrs/0207-a-strategic-role-is-a-markdown-file-under-design-workflows-roles-whose-front.md) defines the format.
 
-A role file's front matter names the role (`name`, `role`), the harness definition flai generates for it (`definition`: `description`, `tools`, `model`), the host action that gates it (`action`), what starts it (`trigger`), the items a run takes (`item`), its `topics`, how its usage is charged (`charge`), and the calls the guard allows it: flai's MCP tools (`tools`), flai's commands (`commands`), the folders it may edit (`files`), the calls only an operator's setting allows (`permissions`), and what one run is told (`start`). A call is named plainly or under a condition flai implements. The body is the definition's prompt, with the baseline marker; a project adds its own below it, under `## Project additions`, and keeps it through `flai upgrade`, as it keeps its `topics`.
+A role file's front matter names the role (`name`, `role`), the harness definition flai generates for it (`definition`: `description`, `tools`, `model`), the host action that gates it (`action`), what starts it (`trigger`), the items a run takes (`item`), its `topics`, how its usage is charged (`charge`), and the calls the guard allows it: flai's MCP tools (`tools`), flai's commands (`commands`), the folders it may edit (`files`), the calls only an operator's setting allows (`permissions`), what one run is told (`start`), and, optionally, how the dashboard shows a run of it under way (`indicator`, [The indicator](#the-indicator)). A call is named plainly or under a condition flai implements. The body is the definition's prompt, with the baseline marker; a project adds its own below it, under `## Project additions`, and keeps it through `flai upgrade`, as it keeps its `topics`.
 
 The template ships four baseline roles. A role file the template does not ship is the project's own. `flai role list` prints every role; `flai check` reports `roles.file`, `roles.grant`, and `roles.definition`, and advises `roles.baseline` for each of the four the project lacks, whose baseline flai runs in its place. Convention: [strategic-agents.md](../../conventions/strategic-agents.md).
 
@@ -14,6 +14,18 @@ The trigger column says what each baseline file's `trigger` names. `flai serve` 
 | [orchestrator.md](orchestrator.md) | `orchestrate` | `orchestrate` | Asked; a thread that awaits it or the operator; a move to review or to backlog; a job that passed on a story in review; an edit of a draft; a planner's run that wrote items; `release-due`; `ready-empty`; a reorder; `orchestration.schedule`. Each run acts on its reasons and ends |
 | [analyzer.md](analyzer.md) | `analyze` | `analyze` | Asked; `analysis.schedule` |
 | [curator.md](curator.md) | `curate` | `curate` | Asked; an acceptance; `digest.schedule` |
+
+## The indicator
+
+`indicator` is optional: `{hue: <hue>, icon: <icon>, label: <words>}`. The dashboard draws a run of the role under way on an item as a dot in the hue with the icon centred in it, and gives the label to a screen reader and a tooltip. A role you define names its own here, with no change to flai or the dashboard.
+
+| Key | Takes |
+|-----|-------|
+| `hue` | `blue`, `green`, `yellow`, `orange`, `red`, `purple`, `grey` |
+| `icon` | `brain`, `pencil`, `hourglass`, `question`, `conversation`, `test-tube`, `cross`, `search`, `eye`, `wrench`, `shield`, `sparkles`, `bot`, `book`, `merge`, `rocket`, `bug`, `checklist` |
+| `label` | Words, such as `planning` |
+
+The baseline planner names `{hue: blue, icon: brain, label: planning}`; the other baseline roles name none. `flai check` reports `roles.file` for an empty `indicator`, a hue or icon not in its list, or a label with no words.
 
 ## The harness definition
 

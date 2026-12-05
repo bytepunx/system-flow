@@ -2183,7 +2183,7 @@ func TestRoleStatesCarryEveryRolesRuns(t *testing.T) {
 	if r.Run == nil || r.Run.PID != 7 || len(r.Runs) != pastRuns || r.Runs[0].PID != 100 || r.Runs[pastRuns-1].PID != 100+pastRuns-1 || r.Held || !r.Action.Enabled {
 		t.Errorf("reviewer = run %+v, %d runs from %v; want 7 under way and the %d newest ended", r.Run, len(r.Runs), pids(r.Runs), pastRuns)
 	}
-	if b, err := json.Marshal(got["curator"]); err != nil || string(b) != `{"name":"curator","role":"curate","path":"design/workflows/roles/curator.md","item":[],"trigger":[],"action":{"name":"curate","enabled":false},"run":null,"running":[],"runs":[],"held":false}` {
+	if b, err := json.Marshal(got["curator"]); err != nil || string(b) != `{"name":"curator","role":"curate","path":"design/workflows/roles/curator.md","item":[],"trigger":[],"action":{"name":"curate","enabled":false},"indicator":null,"run":null,"running":[],"runs":[],"held":false}` {
 		t.Errorf("a role with no runs reads %s, %v", b, err)
 	}
 }

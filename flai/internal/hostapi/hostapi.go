@@ -132,6 +132,10 @@ type RoleState[R any] struct {
 	// Action is the host action its file names, and whether the operator has
 	// it on for the project.
 	Action RoleAction `json:"action"`
+	// Indicator is how the dashboard shows a run of it under way on an item,
+	// its file's hue, icon, and label, null when its file names none
+	// (S-0874).
+	Indicator *roles.Indicator `json:"indicator"`
 	// Run is its newest run under way, null when none is; Running is every
 	// run of it under way, newest first, more than Run for a role that runs
 	// one at a time per item, as the planner does.

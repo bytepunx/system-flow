@@ -82,6 +82,12 @@ var (
 	// EditTools are the harness tools that edit a file, which a definition
 	// lists only when files names a folder.
 	EditTools = []string{"Edit", "MultiEdit", "Write", "NotebookEdit"}
+	// IndicatorHues are the hues an indicator names, which the dashboard
+	// maps to its colours (S-0874).
+	IndicatorHues = []string{"blue", "green", "yellow", "orange", "red", "purple", "grey"}
+	// IndicatorIcons are the icons an indicator names, which the dashboard
+	// draws inside its dot (S-0874).
+	IndicatorIcons = []string{"brain", "pencil", "hourglass", "question", "conversation", "test-tube", "cross", "search", "eye", "wrench", "shield", "sparkles", "bot", "book", "merge", "rocket", "bug", "checklist"}
 )
 
 // MCPPrefix starts a flai MCP tool's name in a definition's tools.
@@ -109,6 +115,9 @@ type Role struct {
 	Commands    []Call       `yaml:"commands" json:"commands"`
 	Files       []string     `yaml:"files" json:"files"`
 	Permissions []Permission `yaml:"permissions" json:"permissions"`
+	// Indicator is how the dashboard shows a run of the role under way on an
+	// item, nil when the file names none (S-0874).
+	Indicator *Indicator `yaml:"indicator" json:"indicator,omitempty"`
 	// Start is the start prompt, a Go text/template rendered over a run's
 	// StartFields, empty when the file has none (ADR-0250 §1).
 	Start string `yaml:"start" json:"start,omitempty"`
@@ -127,7 +136,8 @@ type Role struct {
 	// when there is none.
 	StartAdditionsLine int `yaml:"-" json:"-"`
 	// Lines are the file lines of the front matter's top-level keys, and of
-	// definition's as definition.<key>; a key not there is absent.
+	// definition's and indicator's as definition.<key> and indicator.<key>; a
+	// key not there is absent.
 	Lines map[string]int `yaml:"-" json:"-"`
 }
 
@@ -137,6 +147,15 @@ type Definition struct {
 	Description string   `yaml:"description" json:"description"`
 	Tools       []string `yaml:"tools" json:"tools"`
 	Model       string   `yaml:"model" json:"model"`
+}
+
+// Indicator is how the dashboard shows a run of a role under way on an item:
+// a hue from IndicatorHues, an icon from IndicatorIcons, and the words a
+// screen reader and a tooltip give (S-0874).
+type Indicator struct {
+	Hue   string `yaml:"hue" json:"hue"`
+	Icon  string `yaml:"icon" json:"icon"`
+	Label string `yaml:"label" json:"label"`
 }
 
 // Call is a call entry: the call's name, plainly or under a condition.
@@ -283,10 +302,10 @@ func Parse(rel, content string) (Role, *Problem) {
 		for _, kv := range pairs(node) {
 			key := kv.Key.GetToken()
 			r.Lines[key.Value] = key.Position.Line
-			if key.Value == "definition" {
+			if key.Value == "definition" || key.Value == "indicator" {
 				for _, sub := range pairs(kv.Value) {
 					t := sub.Key.GetToken()
-					r.Lines["definition."+t.Value] = t.Position.Line
+					r.Lines[key.Value+"."+t.Value] = t.Position.Line
 				}
 			}
 		}
@@ -642,7 +661,42 @@ func (c *checker) role(r Role) {
 		c.add(r, CodeFile, 1, "the baseline marker appears %d times; keep exactly one", n)
 	}
 	c.definition(r)
+	c.indicator(r)
 	c.start(r)
+}
+
+// indicator checks the file's indicator, when it names one: its hue and its
+// icon are in their vocabularies, and its label has words (S-0874).
+func (c *checker) indicator(r Role) {
+	if r.Lines["indicator"] == 0 {
+		return
+	}
+	at := func(key, format string, args ...any) {
+		line := r.Lines["indicator."+key]
+		if line == 0 {
+			line = r.line("indicator")
+		}
+		c.add(r, CodeFile, line, format, args...)
+	}
+	in := r.Indicator
+	if in == nil {
+		at("", "indicator is empty; give {hue: <hue>, icon: <icon>, label: <words>}, or remove it")
+		return
+	}
+	for _, k := range []struct {
+		key, value string
+		vocabulary []string
+	}{{"hue", in.Hue, IndicatorHues}, {"icon", in.Icon, IndicatorIcons}} {
+		switch {
+		case k.value == "":
+			at(k.key, "indicator needs %s; name one of %s", k.key, strings.Join(k.vocabulary, ", "))
+		case !slices.Contains(k.vocabulary, k.value):
+			at(k.key, "indicator %s %q is none of %s; name one of them", k.key, k.value, strings.Join(k.vocabulary, ", "))
+		}
+	}
+	if strings.TrimSpace(in.Label) == "" {
+		at("label", "indicator needs label, the words a screen reader and a tooltip give, such as planning")
+	}
 }
 
 // start checks the file's start prompt and its additions' Start prompt

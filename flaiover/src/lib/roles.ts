@@ -25,14 +25,27 @@ export type RoleState<R extends RoleRun = RoleRun> = {
 	/** Its triggers' kinds, asked, event, or schedule, each once. */
 	trigger: string[];
 	action: RoleAction;
+	/** How a run of it under way shows on its item, as its file names it (S-0874); null when it names none. */
+	indicator: RoleIndicator | null;
 	run: R | null;
 	running: R[];
 	runs: R[];
 	held: boolean;
 };
 
+/**
+ * A role's indicator as its file names it (S-0874): a hue and an icon from the vocabularies flai
+ * checks (flai/internal/roles IndicatorHues, IndicatorIcons), and the words a tooltip and a screen
+ * reader give.
+ */
+export type RoleIndicator = { hue: string; icon: string; label: string };
+
 /** A role entry as flai may answer it, a list null or absent. */
-export type RawRoleState = Omit<RoleState, 'item' | 'trigger' | 'running' | 'runs' | 'run'> & {
+export type RawRoleState = Omit<
+	RoleState,
+	'item' | 'trigger' | 'running' | 'runs' | 'run' | 'indicator'
+> & {
+	indicator?: RoleIndicator | null;
 	item?: string[] | null;
 	trigger?: string[] | null;
 	run?: RoleRun | null;
@@ -44,6 +57,7 @@ export type RawRoleState = Omit<RoleState, 'item' | 'trigger' | 'running' | 'run
 export function roleState(raw: RawRoleState): RoleState {
 	return {
 		...raw,
+		indicator: raw.indicator ?? null,
 		item: raw.item ?? [],
 		trigger: raw.trigger ?? [],
 		run: raw.run ?? null,

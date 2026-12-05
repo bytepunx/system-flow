@@ -1,6 +1,6 @@
 ---
 title: Planner
-updated: 2026-11-15
+updated: 2026-12-05
 status: active
 name: planner
 role: plan
@@ -20,6 +20,7 @@ item: [epic, story]
 topics: [planning]
 works_story: false
 charge: item
+indicator: {hue: blue, icon: brain, label: planning}
 tools:
   - activity_log
   - inbox

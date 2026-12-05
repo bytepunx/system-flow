@@ -74,7 +74,7 @@ func TestTheDashboardReadsTheRoleEntryFlaiAnswers(t *testing.T) {
 		}
 		fields = append(fields, name)
 	}
-	if want := []string{"name", "role", "path", "item", "trigger", "action", "run", "running", "runs", "held"}; !slices.Equal(fields, want) {
+	if want := []string{"name", "role", "path", "item", "trigger", "action", "indicator", "run", "running", "runs", "held"}; !slices.Equal(fields, want) {
 		t.Errorf("a role entry's fields are %v, want %v: change flaiover's RoleState with them", fields, want)
 	}
 	src, err := os.ReadFile("../../../flaiover/src/lib/roles.ts")

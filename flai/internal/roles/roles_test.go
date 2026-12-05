@@ -891,3 +891,70 @@ func TestEntriesReadAsTheFileWritesThem(t *testing.T) {
 		}
 	}
 }
+
+// S-0874: a role file may name its indicator, a hue and an icon from their
+// vocabularies and a label, and the role carries it; a file with none has
+// none.
+func TestAnIndicatorParses(t *testing.T) {
+	r, p := Parse("design/workflows/roles/planner.md", edit(t, plannerFile, "charge: item\n", "charge: item\nindicator:\n  hue: blue\n  icon: brain\n  label: planning\n"))
+	if p != nil {
+		t.Fatal(p)
+	}
+	if r.Indicator == nil || *r.Indicator != (Indicator{Hue: "blue", Icon: "brain", Label: "planning"}) {
+		t.Fatalf("indicator = %+v, want the blue brain labelled planning", r.Indicator)
+	}
+	for key, want := range map[string]int{"indicator": 21, "indicator.hue": 22, "indicator.icon": 23, "indicator.label": 24} {
+		if got := r.Lines[key]; got != want {
+			t.Errorf("line of %s = %d, want %d", key, got, want)
+		}
+	}
+	if got := Validate([]Role{r}, "design", vocab); len(got) != 0 {
+		t.Errorf("Validate = %v, want none", got)
+	}
+	if r, _ := Parse("design/workflows/roles/planner.md", plannerFile); r.Indicator != nil {
+		t.Errorf("a file with no indicator has %+v", r.Indicator)
+	}
+}
+
+// S-0874: an indicator that is empty, names a hue or an icon outside its
+// vocabulary, or has no label is a roles.file problem at the line of its
+// key, or of indicator when the key is absent.
+func TestValidateReportsABadIndicator(t *testing.T) {
+	cases := []struct {
+		name, indicator string
+		line            int
+		want            string
+	}{
+		{"unknown hue", "indicator: {hue: teal, icon: brain, label: planning}\n", 21, `indicator hue "teal" is none of blue, green, yellow, orange, red, purple, grey`},
+		{"unknown icon", "indicator:\n  hue: blue\n  icon: lightbulb\n  label: planning\n", 23, `indicator icon "lightbulb" is none of brain, pencil,`},
+		{"empty label", "indicator:\n  hue: blue\n  icon: brain\n  label: \"  \"\n", 24, "indicator needs label"},
+		{"no label", "indicator:\n  hue: blue\n  icon: brain\n", 21, "indicator needs label"},
+		{"no hue", "indicator:\n  icon: brain\n  label: planning\n", 21, "indicator needs hue; name one of blue,"},
+		{"no icon", "indicator: {hue: blue, label: planning}\n", 21, "indicator needs icon; name one of brain,"},
+		{"empty", "indicator:\n", 21, "indicator is empty"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			rs, problems := load(t, map[string]string{"planner.md": edit(t, plannerFile, "charge: item\n", "charge: item\n"+tc.indicator)})
+			if len(problems) != 0 {
+				t.Fatalf("load problems: %v", problems)
+			}
+			got := Validate(rs, "design", vocab)
+			if len(got) != 1 {
+				t.Fatalf("Validate = %v, want one problem", got)
+			}
+			if p := got[0]; p.Code != CodeFile || p.Path != "design/workflows/roles/planner.md" || p.Line != tc.line || !strings.Contains(p.Message, tc.want) {
+				t.Errorf("problem = %s, want %s at line %d containing %q", p, CodeFile, tc.line, tc.want)
+			}
+		})
+	}
+}
+
+// S-0874: an indicator key outside hue, icon, and label keeps the file
+// from parsing, as any unknown key does.
+func TestAnIndicatorWithAnUnknownKeyDoesNotParse(t *testing.T) {
+	_, p := Parse("design/workflows/roles/planner.md", edit(t, plannerFile, "charge: item\n", "charge: item\nindicator: {hue: blue, icon: brain, label: planning, pulse: true}\n"))
+	if p == nil || p.Code != CodeFile || p.Line != 21 || !strings.Contains(p.Message, "does not parse") {
+		t.Errorf("problem = %v, want roles.file at line 21 saying the front matter does not parse", p)
+	}
+}

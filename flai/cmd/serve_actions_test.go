@@ -2679,7 +2679,7 @@ func TestServeEnableTakesADefinedRolesAction(t *testing.T) {
 		}
 		return string(got)
 	}
-	if got := status(); !strings.Contains(got, `"reviewer":{"name":"reviewer","role":"review","path":"design/workflows/roles/reviewer.md","item":["story"],"trigger":["asked","schedule"],"action":{"name":"review","enabled":false},"run":null,"running":[],"runs":[],"held":false}`) {
+	if got := status(); !strings.Contains(got, `"reviewer":{"name":"reviewer","role":"review","path":"design/workflows/roles/reviewer.md","item":["story"],"trigger":["asked","schedule"],"action":{"name":"review","enabled":false},"indicator":null,"run":null,"running":[],"runs":[],"held":false}`) {
 		t.Errorf("agent.status before any run: %s", got)
 	}
 	if _, errOut, code := runIn(t, root, "serve", "enable", "audit"); code == 0 || !strings.Contains(errOut, `there is no host action \"audit\"`) || !strings.Contains(errOut, ", review, ") {
@@ -2703,7 +2703,7 @@ func TestServeEnableTakesADefinedRolesAction(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(dir, "agents.json"), []byte(run), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if got := status(); !strings.Contains(got, `"action":{"name":"review","enabled":true},"run":{"story":"","item":"S-0001",`) || !strings.Contains(got, `"role_name":"reviewer"`) || !strings.Contains(got, `"agent":"reviewer-S-0001"`) {
+	if got := status(); !strings.Contains(got, `"action":{"name":"review","enabled":true},"indicator":null,"run":{"story":"","item":"S-0001",`) || !strings.Contains(got, `"role_name":"reviewer"`) || !strings.Contains(got, `"agent":"reviewer-S-0001"`) {
 		t.Errorf("agent.status with a run: %s", got)
 	}
 	// a role file gone, its action is still turned off

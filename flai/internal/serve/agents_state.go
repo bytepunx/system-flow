@@ -86,7 +86,8 @@ type RoleState = hostapi.RoleState[AgentRun]
 // runs, with enabled saying whether a host action is on for the project
 // (S-0420): its runs under way newest first, Run the first of them, and its
 // ended runs newest first, at most pastRuns; held on the orchestrator alone,
-// while the operator holds it stopped (S-0228). A built-in role's runs are those st keeps for it apart, the
+// while the operator holds it stopped (S-0228); and its file's indicator, a
+// copy, when the file names one (S-0874). A built-in role's runs are those st keeps for it apart, the
 // planner's in Plans, the orchestrator's, the analyzer's, and the curator's
 // each in its own field, with their past runs; any other role's are under
 // Roles and PastRoles by its name.
@@ -95,6 +96,10 @@ func RoleStates(st AgentState, files []roles.Role, enabled func(action string) b
 	for _, f := range files {
 		r := RoleState{Name: f.Name, Role: f.Role, Path: f.Path, Item: slices.Clone(f.Item), Trigger: []string{}, Running: []*AgentRun{}, Runs: []*AgentRun{}}
 		r.Action = hostapi.RoleAction{Name: f.Action, Enabled: f.Action != "" && enabled != nil && enabled(f.Action)}
+		if f.Indicator != nil {
+			in := *f.Indicator
+			r.Indicator = &in
+		}
 		if r.Item == nil {
 			r.Item = []string{}
 		}
