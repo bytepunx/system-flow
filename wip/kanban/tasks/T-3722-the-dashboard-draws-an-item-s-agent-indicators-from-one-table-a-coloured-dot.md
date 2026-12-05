@@ -3,19 +3,37 @@ id: T-3722
 type: task
 nature: improvement
 title: "The dashboard draws an item's agent indicators from one table: a coloured dot per indicator with a centred icon, sized in em"
-status: ready
+status: done
 parent: S-0874
 owner: alex
 created: 2026-12-05T20:31:29Z
-updated: 2026-12-05T20:32:33Z
+updated: 2026-12-05T21:13:19Z
 transitions:
   - to: ready
     at: 2026-12-05T20:31:50Z
     by: agent-S-0874
+  - to: in-progress
+    at: 2026-12-05T20:58:04Z
+    by: agent-S-0874
+  - to: done
+    at: 2026-12-05T21:11:18Z
+    by: agent-S-0874
 stream: S-0874
 tags: [dashboard]
-touches: [flaiover/src/lib/indicators.ts, flaiover/src/lib/indicators.test.ts, flaiover/src/lib/activity.ts, flaiover/src/lib/activity.test.ts, flaiover/src/lib/roles.ts, flaiover/src/lib/server/board.ts, flaiover/src/routes/board/+page.svelte, flaiover/src/lib/components/AgentDot.svelte, flaiover/src/lib/components/AgentDot.svelte.test.ts, flaiover/src/lib/components/BoardCard.svelte, flaiover/src/lib/components/BoardCard.svelte.test.ts, flaiover/src/lib/components/BoardLegend.svelte, flaiover/src/lib/components/BoardLegend.svelte.test.ts, flaiover/src/lib/components/StoryAgent.svelte, flaiover/src/lib/components/ActivityView.svelte, flaiover/src/routes/layout.css, flaiover/src/lib/theme.test.ts, design/components/flaiover/src/lib/components/AgentDot.examples.json, design/components/flaiover/src/lib/components/BoardCard.examples.json, design/system/flaiover-dashboard.md, docs/users/flaiover.md]
+touches: [flaiover/src/lib/indicators.ts, flaiover/src/lib/indicators.test.ts, flaiover/src/lib/activity.ts, flaiover/src/lib/activity.test.ts, flaiover/src/lib/roles.ts, flaiover/src/lib/server/board.ts, flaiover/src/routes/board/+page.svelte, flaiover/src/lib/components/AgentDot.svelte, flaiover/src/lib/components/AgentDot.svelte.test.ts, flaiover/src/lib/components/BoardCard.svelte, flaiover/src/lib/components/BoardCard.svelte.test.ts, flaiover/src/lib/components/BoardLegend.svelte, flaiover/src/lib/components/BoardLegend.svelte.test.ts, flaiover/src/lib/components/StoryAgent.svelte, flaiover/src/routes/layout.css, flaiover/src/lib/theme.test.ts, design/components/flaiover/src/lib/components/AgentDot.examples.json, design/components/flaiover/src/lib/components/BoardCard.examples.json, design/system/flaiover-dashboard.md, docs/users/flaiover.md, design/tech/icons.md, flaiover/src/lib/components/StoryAgent.svelte.test.ts, design/system/strategic-agents.md]
 after: [T-3720, T-3721]
+usage:
+  source: log
+  seconds: 789
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-5
+      input: 170
+      output: 849
+      cache_read: 12870120
+      cache_write: 222792
+      cost: 5.1069
 ---
 # T-3722 The dashboard draws an item's agent indicators from one table: a coloured dot per indicator with a centred icon, sized in em
 

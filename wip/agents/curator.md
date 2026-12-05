@@ -1,9 +1,9 @@
 ---
 kind: curator
-accrued_cost: 438.4808
-accrued_seconds: 54605
-tasks_completed: 301
-last_run: 2026-12-05T20:33:12Z
+accrued_cost: 439.1642
+accrued_seconds: 54709
+tasks_completed: 302
+last_run: 2026-12-05T20:51:00Z
 ---
 
 # Curator activity
@@ -2419,3 +2419,11 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: D-0346
 - Seconds: 36
 - Cost: 0.4528 USD, estimated
+
+### 2026-12-05T20:51:00Z
+
+- Summary: Wrote D-0704 and merged S-0870 into D-0269. Absorbed none, and `flai digest compact` compacted none. Of S-0870's six decisions, two were new facts; the other four were plan notes, progress, or the `N: r|p|d` format, which `design/system/flaiover-dashboard.md` already states. S-0870's design edits state no active entry's fact.
+- Trigger: accepted S-0870
+- Items: D-0269, D-0704
+- Seconds: 104
+- Cost: 0.6834 USD, estimated

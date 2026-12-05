@@ -3,10 +3,10 @@ id: S-0872
 type: story
 nature: improvement
 title: Make the touches paths show an auto-complete list based on the path being typed into the box
-status: in-progress
+status: done
 owner: alex
 created: 2026-12-05T19:50:17Z
-updated: 2026-12-05T20:31:15Z
+updated: 2026-12-05T21:14:27Z
 transitions:
   - to: ready
     at: 2026-12-05T19:50:18Z
@@ -14,6 +14,12 @@ transitions:
   - to: in-progress
     at: 2026-12-05T19:50:25Z
     by: agent-S-0872
+  - to: review
+    at: 2026-12-05T21:13:12Z
+    by: agent-S-0872
+  - to: done
+    at: 2026-12-05T21:14:27Z
+    by: orchestrator
 tags: [dashboard, cli]
 touches: [flai/internal/hostapi/paths.go, flai/internal/hostapi/paths_test.go, flai/internal/hostapi/hostapi.go, design/system/flaiover-dashboard.md, flaiover/src/lib/components/TouchesInput.svelte, flaiover/src/lib/components/TouchesInput.svelte.test.ts, flaiover/src/lib/components/NewItemForm.svelte, flaiover/src/lib/components/ItemEditor.svelte, flaiover/src/lib/components/NewItemForm.svelte.test.ts, flaiover/src/lib/components/ItemEditor.svelte.test.ts, flaiover/src/routes/api/paths/+server.ts, flaiover/src/lib/server/repo.ts, docs/users/flaiover.md, design/system/flai-cli.md, flai/internal/guard/guard_tables.go, flaiover/src/lib/server/agent.ts, flaiover/src/routes/api/paths/paths.test.ts]
 agent:
@@ -58,3 +64,11 @@ When a user is attempting to add touches via the story creation/edit form, displ
 - T-3718 The touches box on the new item page and the edit form lists the paths under what is typed
 
 ## Notes
+
+### Accepted by the orchestrator
+
+- Verified: 454da67b17723dfd78b52fb2566c0457665e33c0
+- At: 2026-12-05T21:14:27Z
+
+Verdict: meets criterion 1; close-out passed every step at 454da67b17723dfd78b52fb2566c0457665e33c0.
+- 1: flaiover/src/lib/components/TouchesInput.svelte, flaiover/src/lib/components/NewItemForm.svelte, flaiover/src/lib/components/ItemEditor.svelte, flaiover/src/routes/api/paths/+server.ts, flaiover/src/lib/server/repo.ts, flaiover/src/lib/server/agent.ts, flai/internal/hostapi/paths.go, flai/internal/hostapi/hostapi.go

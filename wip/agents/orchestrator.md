@@ -1,9 +1,9 @@
 ---
 kind: orchestrator
-accrued_cost: 2322.6106
-accrued_seconds: 1589548
-tasks_completed: 4443
-last_run: 2026-12-05T20:49:37Z
+accrued_cost: 2323.2654
+accrued_seconds: 1589705
+tasks_completed: 4450
+last_run: 2026-12-05T21:04:24Z
 ---
 
 # Orchestrator activity
@@ -31141,6 +31141,55 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: S-0870
 - Seconds: 52
 - Cost: 0.3255 USD, estimated
+
+### 2026-12-05T20:50:17Z
+
+- Summary: Published under threshold (count 1 of 1, value 0 of 1000 USD, S-0870 unvalued): flai 1.115.11→1.115.12 (flai/v1.115.12), flaiover 0.65.10→0.65.11 (flaiover/v0.65.11), bundling S-0870; pushed.
+- Items: S-0870
+- Seconds: 40
+- Cost: 0.0297 USD, estimated
+
+### 2026-12-05T20:50:42Z
+
+- Summary: Ready-empty: nothing to promote or plan. flai plan --candidates lists nothing; promote --candidates has none (S-0241 is a draft, left as TH-1165 says: blocked until headless forks). Ready column stays 0/10; no order to apply.
+- Items: S-0241
+- Seconds: 25
+- Cost: 0.0599 USD, estimated
+
+### 2026-12-05T20:51:05Z
+
+- Summary: I accepted and published S-0870, but nothing could go to ready: no story qualifies to be promoted or planned.
+- Items: none
+- Seconds: 23
+- Cost: 0.1487 USD, estimated
+
+### 2026-12-05T20:51:22Z
+
+- Summary: Release-due S-0870: did not publish. release_evaluate under threshold is not met (pending count 0 of 1, value 0 of 1000 USD). S-0870 already shipped in commit 2b33defe3, tags flai/v1.115.12 and flaiover/v0.65.11.
+- Items: S-0870
+- Seconds: 7
+- Cost: 0.0738 USD, estimated
+
+### 2026-12-05T20:51:46Z
+
+- Summary: I did not publish for S-0870 because it is already released.
+- Items: none
+- Seconds: 24
+- Cost: 0.0775 USD, estimated
+
+### 2026-12-05T21:04:00Z
+
+- Summary: TH-1361 (board starved, flai serve notice): no action. No epic or story to plan (flai plan --candidates empty), no promote candidates. The only backlog story, S-0241, is a complete draft (wsjf 12.5/h) but blocked until a headless session offers forks; my TH-1165 recommending it stay a draft still awaits the operator, so I did not finalize it. Left TH-1361 alone: its last entry is flai serve's notice, not a story agent's or planner's. New stories need the operator.
+- Items: S-0241
+- Seconds: 14
+- Cost: 0.0999 USD, estimated
+
+### 2026-12-05T21:04:24Z
+
+- Summary: I took no action on TH-1361: the board needs new stories from you, and nothing I'm allowed to do would start or promote work.
+- Items: none
+- Seconds: 24
+- Cost: 0.1653 USD, estimated
 
 ## Refusals
 

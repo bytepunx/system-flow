@@ -23,16 +23,16 @@ tags: [cli]
 touches: [flai/internal/workitem/boardview.go, flai/internal/hostapi/board_rebase.go, flai/internal/hostapi/board_rebase_test.go]
 usage:
   source: log
-  seconds: 858
+  seconds: 887
   estimated: true
   priced_by: estimate
   models:
     - model: claude-opus-5-5
-      input: 38
-      output: 240
-      cache_read: 2007495
-      cache_write: 129968
-      cost: 0.834
+      input: 40
+      output: 248
+      cache_read: 2298923
+      cache_write: 139183
+      cost: 0.951
 ---
 # T-3721 board.get gives a story's card its running close-out job and the tier it runs
 

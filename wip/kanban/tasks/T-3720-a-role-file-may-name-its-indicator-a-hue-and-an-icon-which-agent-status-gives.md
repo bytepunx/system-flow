@@ -7,7 +7,7 @@ status: done
 parent: S-0874
 owner: alex
 created: 2026-12-05T20:31:09Z
-updated: 2026-12-05T20:46:10Z
+updated: 2026-12-05T20:57:42Z
 transitions:
   - to: ready
     at: 2026-12-05T20:31:48Z
@@ -20,10 +20,10 @@ transitions:
     by: agent-S-0874
 stream: S-0874
 tags: [cli]
-touches: [flai/internal/roles/roles.go, flai/internal/roles/roles_test.go, flai/internal/roles/baseline/planner.md, flai/internal/serve/agents_state.go, flai/internal/serve/agents_state_test.go, flai/internal/serve/agents_test.go, flai/internal/hostapi/hostapi.go, flai/internal/hostapi/contract_test.go, flai/cmd/serve_actions_test.go, flaiover/src/lib/roles.ts, design/workflows/roles/planner.md, template/root/design/workflows/roles/planner.md, design/system/strategic-agents.md, design/workflows/roles/README.md, template/root/design/workflows/roles/README.md]
+touches: [flai/internal/roles/roles.go, flai/internal/roles/roles_test.go, flai/internal/roles/baseline/planner.md, flai/internal/serve/agents_state.go, flai/internal/serve/agents_state_test.go, flai/internal/serve/agents_test.go, flai/internal/hostapi/hostapi.go, flai/internal/hostapi/contract_test.go, flai/cmd/serve_actions_test.go, flaiover/src/lib/roles.ts, design/workflows/roles/planner.md, template/root/design/workflows/roles/planner.md, design/system/strategic-agents.md, design/workflows/roles/README.md, template/root/design/workflows/roles/README.md, flaiover/src/lib/roles.test.ts, "flaiover/src/routes/api/roles/[name]/roles.test.ts"]
 usage:
   source: log
-  seconds: 859
+  seconds: 861
   estimated: true
   priced_by: estimate
   models:
@@ -32,7 +32,7 @@ usage:
       output: 428
       cache_read: 4183669
       cache_write: 262514
-      cost: 1.7348
+      cost: 1.7343
 ---
 # T-3720 A role file may name its indicator, a hue and an icon, which agent.status gives its role and the planner's names blue and brain
 
