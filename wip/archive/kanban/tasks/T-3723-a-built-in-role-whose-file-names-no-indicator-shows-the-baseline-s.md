@@ -25,14 +25,14 @@ usage:
   source: log
   seconds: 541
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 22
-      output: 145
-      cache_read: 3197314
-      cache_write: 11421
-      cost: 1.2524
+      input: 28
+      output: 5235
+      cache_read: 3168844
+      cache_write: 48443
+      cost: 1.1005
 ---
 # T-3723 A built-in role whose file names no indicator shows the baseline's
 

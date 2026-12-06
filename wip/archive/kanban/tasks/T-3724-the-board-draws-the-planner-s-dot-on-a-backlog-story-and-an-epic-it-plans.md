@@ -25,14 +25,14 @@ usage:
   source: log
   seconds: 211
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 44
-      output: 409
-      cache_read: 1801977
-      cache_write: 73020
-      cost: 0.732
+      input: 17
+      output: 3059
+      cache_read: 1851718
+      cache_write: 28308
+      cost: 0.6431
 ---
 # T-3724 The board draws the planner's dot on a backlog story and an epic it plans
 

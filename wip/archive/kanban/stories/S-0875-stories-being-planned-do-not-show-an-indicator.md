@@ -3,10 +3,10 @@ id: S-0875
 type: story
 nature: remediation
 title: Stories being planned do not show an indicator
-status: in-progress
+status: done
 owner: alex
 created: 2026-12-06T07:26:07Z
-updated: 2026-12-06T07:43:25Z
+updated: 2026-12-06T08:12:07Z
 transitions:
   - to: ready
     at: 2026-12-06T07:26:09Z
@@ -14,6 +14,12 @@ transitions:
   - to: in-progress
     at: 2026-12-06T07:26:17Z
     by: agent-S-0875
+  - to: review
+    at: 2026-12-06T08:08:10Z
+    by: agent-S-0875
+  - to: done
+    at: 2026-12-06T08:12:07Z
+    by: orchestrator
 tags: [dashboard, cli]
 topics: [planning]
 touches: [flai/internal/hostapi/hostapi.go, flai/internal/hostapi/hostapi_test.go, design/system/flaiover-dashboard.md, design/system/strategic-agents.md, design/workflows/roles/README.md, template/root/design/workflows/roles/README.md, flaiover/src/routes/board/board.svelte.test.ts, flaiover/src/routes/api/host-agent/host-agent.test.ts]
@@ -24,19 +30,19 @@ agent:
     effort: high
 usage:
   source: log
-  seconds: 1021
-  estimated: true
-  priced_by: estimate
+  seconds: 2523
+  priced_by: harness
   turns:
     - day: 2026-12-06
-      work: 63
+      ceremony: 1
+      work: 88
   models:
     - model: claude-opus-5-5
-      input: 166
-      output: 1102
-      cache_read: 16497943
-      cache_write: 368950
-      cost: 6.5836
+      input: 226
+      output: 41893
+      cache_read: 25356605
+      cache_write: 387637
+      cost: 8.8057
   strategic:
     - kind: orchestrator
       seconds: 57
@@ -98,3 +104,11 @@ Forecast: `flai forecast` gave 8m, from 152 s per unit of size times size 3. Adj
 Cost of delay: 37.50 USD a week, as `flai cod` worked it from the operator's 15m lost per cycle at 150 USD an hour, one cycle a week. It stands as given.
 
 No `after`: the story reads nothing from another open story.
+
+### Accepted by the orchestrator
+
+- Verified: e8b9fe07e2f31b99f5dc8994f06a5377546f15e5
+- At: 2026-12-06T08:12:07Z
+
+Verdict: S-0875 meets its one acceptance criterion; no convention breach; close-out passed every step at e8b9fe0.
+- 1: flai/internal/hostapi/hostapi.go, flai/internal/hostapi/hostapi_test.go, flaiover/src/routes/api/host-agent/host-agent.test.ts, flaiover/src/routes/board/board.svelte.test.ts, design/system/flaiover-dashboard.md, design/system/strategic-agents.md, design/workflows/roles/README.md, template/root/design/workflows/roles/README.md
