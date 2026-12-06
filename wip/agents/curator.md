@@ -1,9 +1,9 @@
 ---
 kind: curator
-accrued_cost: 439.9969
-accrued_seconds: 54796
-tasks_completed: 303
-last_run: 2026-12-05T21:15:59Z
+accrued_cost: 440.6655
+accrued_seconds: 54886
+tasks_completed: 304
+last_run: 2026-12-05T21:44:18Z
 ---
 
 # Curator activity
@@ -2435,3 +2435,11 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: D-0612, D-0705
 - Seconds: 87
 - Cost: 0.8327 USD, estimated
+
+### 2026-12-05T21:44:18Z
+
+- Summary: I wrote D-0706, merged nothing, absorbed nothing, and `flai digest compact` compacted nothing. D-0706 records S-0874's rule that a new field on agent.status's role entry has no omitempty, joins TestTheDashboardReadsTheRoleEntryFlaiAnswers's field list and is typed in flaiover's roles.ts. I left out S-0874's other five decisions: ADR-0340 and flaiover-dashboard.md already record the indicator extension point, the card's closeout and the pulse rule, the task plan was progress, and a code comment states the empty close-out kind. Prime with role curate failed: the installed flai rejects the new `indicator` field in design/workflows/roles/planner.md until S-0874 is released.
+- Trigger: accepted S-0874
+- Items: D-0706
+- Seconds: 90
+- Cost: 0.6686 USD, estimated

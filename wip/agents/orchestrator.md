@@ -1,9 +1,9 @@
 ---
 kind: orchestrator
-accrued_cost: 2324.1809
-accrued_seconds: 1589897
-tasks_completed: 4456
-last_run: 2026-12-05T21:43:03Z
+accrued_cost: 2325.4369
+accrued_seconds: 1590132
+tasks_completed: 4467
+last_run: 2026-12-06T07:35:17Z
 ---
 
 # Orchestrator activity
@@ -31232,6 +31232,83 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: S-0874
 - Seconds: 56
 - Cost: 0.2507 USD, estimated
+
+### 2026-12-05T21:43:38Z
+
+- Summary: Published S-0874 under threshold (count 1 >= 1; value 5 USD/week): flai 1.115.13→1.115.14 (flai/v1.115.14), flaiover 0.65.12→0.65.13 (flaiover/v0.65.13), template 1.1.59→1.1.60 (v1.1.60, e1fe04d); pushed.
+- Items: S-0874
+- Seconds: 35
+- Cost: 0.0307 USD, estimated
+
+### 2026-12-05T21:44:03Z
+
+- Summary: I accepted S-0874 and published it.
+- Items: none
+- Seconds: 25
+- Cost: 0.2473 USD, estimated
+
+### 2026-12-05T21:44:38Z
+
+- Summary: release-due S-0874: did not publish. release_evaluate under threshold: 0 pending, value 0 of 1000, count 0 of 1, not met; S-0874 is already released in commit 2e24db7eb (flai 1.115.14, flaiover 0.65.13, template 1.1.60). Note: prime --role orchestrate failed because this host's flai 1.115.13 cannot parse the indicator field S-0874 added to design/workflows/roles/planner.md; it clears once the host runs flai 1.115.14 (flai host upgrade).
+- Items: S-0874
+- Seconds: 6
+- Cost: 0.0445 USD, estimated
+
+### 2026-12-05T21:44:59Z
+
+- Summary: I didn't publish anything for S-0874 because it's already released. Commit 2e24db7eb on main published flai 1.115.14, flaiover 0.65.13 and template 1.1.60 right after S-0874 was accepted. `release_evaluate` shows nothing waiting (0 stories, value 0 against the threshold policy of 1 story or 1000 USD), so the policy isn't met. I logged that decision against S-0874.
+- Items: none
+- Seconds: 21
+- Cost: 0.0987 USD, estimated
+
+### 2026-12-06T07:27:01Z
+
+- Summary: TH-1361 (board starved): no action. S-0875 is in progress now (operator moved it to ready). flai plan --candidates and promote --candidates list nothing. S-0241, the only complete draft (wsjf 12.5/h), stays a draft: it is blocked, and TH-1165 awaits the operator. TH-1361 is a flai serve notice, so I leave it unanswered.
+- Items: S-0875, S-0241
+- Seconds: 18
+- Cost: 0.0999 USD, estimated
+
+### 2026-12-06T07:27:27Z
+
+- Summary: I took no action on TH-1361, the "board is starved" thread. Most of it has cleared: you moved S-0875 to ready, and its agent has started it.
+- Items: none
+- Seconds: 26
+- Cost: 0.2309 USD, estimated
+
+### 2026-12-06T07:33:27Z
+
+- Summary: Answered TH-1362, citing no source
+- Items: S-0875
+- Seconds: 15
+- Cost: 0.0622 USD, estimated
+
+### 2026-12-06T07:33:49Z
+
+- Summary: Approved and resolved planner-S-0875's plan on TH-1362 under plan_backlog_stories. Two tasks in one layer (T-3723, T-3724), touches within the story's, forecast 1h30m, cost of delay 37.50 USD/week from the operator's 15m input (nothing set). Answered: held plans stay out of scope.
+- Items: S-0875, TH-1362
+- Seconds: 22
+- Cost: 0.0262 USD, estimated
+
+### 2026-12-06T07:34:16Z
+
+- Summary: I approved the planner's plan for S-0875 on TH-1362 and resolved the thread. `plan_backlog_stories` is on, so settling the planner's threads is mine to do.
+- Items: none
+- Seconds: 27
+- Cost: 0.1288 USD, estimated
+
+### 2026-12-06T07:34:48Z
+
+- Summary: Read the planner's run on S-0875 (tasks T-3723, T-3724; forecast 1h30m; cost of delay value 37.5 USD/week): the story is already in progress with its agent, and planner-S-0875 opened no thread, so there is nothing to approve or settle. promote_candidates lists none (S-0241 stays a draft, TH-1165), so the ready column is unchanged.
+- Items: S-0875
+- Seconds: 11
+- Cost: 0.1318 USD, estimated
+
+### 2026-12-06T07:35:17Z
+
+- Summary: The planner's run on S-0875 needed nothing from me, so I changed nothing and logged it.
+- Items: none
+- Seconds: 29
+- Cost: 0.1550 USD, estimated
 
 ## Refusals
 
