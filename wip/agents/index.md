@@ -1,13 +1,12 @@
 ---
 title: Active streams
-updated: 2026-12-06T07:54:33Z
+updated: 2026-12-06T08:12:07Z
 ---
 
 # Active streams
 
 | Stream | Title | Status | Last agent | Updated |
 |--------|-------|--------|------------|---------|
-| [S-0875](S-0875.md) | Stories being planned do not show an indicator | in-progress | agent-S-0875 | 2026-12-06T07:43:29Z |
 
 ## Strategic agents
 
