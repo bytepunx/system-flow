@@ -1183,6 +1183,94 @@ describe('a board for a workflow with a state renamed and one added (S-0753)', (
 	});
 });
 
+// S-0875: a run of the planner under way on a backlog story or an epic draws the planner's dot,
+// pulsing, on that card, from agent.status's roles as /api/host-agent passes them on
+describe("the planner's dot on the items it plans (S-0875)", () => {
+	let c: ReturnType<typeof mount> | undefined;
+	const card = (id: string, type: string) => ({
+		id,
+		type,
+		title: id,
+		nature: 'feature',
+		status: 'backlog',
+		blocked: false,
+		age_seconds: 0
+	});
+	const planRun = (item: string) => ({
+		item,
+		role: 'plan',
+		command: 'claude',
+		agent: `planner-${item}`,
+		started: '2026-12-06T07:00:00Z'
+	});
+	beforeEach(() => {
+		resetForTests();
+		vi.stubGlobal('WebSocket', FakeWebSocket);
+		for (const t of itemTypes) boardTypes.set(t, true);
+		api.mockImplementation(async (url: string) => {
+			if (url === '/api/board')
+				return answer({
+					...board,
+					columns: {
+						backlog: [card('E-0001', 'epic'), card('S-0001', 'story'), card('S-0002', 'story')]
+					}
+				});
+			if (url === '/api/publish') return answer({ plans: [], push_enabled: false });
+			return answer({
+				enabled: true,
+				state: {
+					command: 'claude',
+					stories: {},
+					roles: {
+						planner: {
+							name: 'planner',
+							role: 'plan',
+							path: 'design/workflows/roles/planner.md',
+							action: { name: 'plan', enabled: true },
+							held: false,
+							indicator: { hue: 'blue', icon: 'brain', label: 'planning' },
+							running: [planRun('S-0001'), planRun('E-0001')]
+						}
+					}
+				}
+			});
+		});
+	});
+	afterEach(() => {
+		if (c) unmount(c);
+		c = undefined;
+		api.mockReset();
+		vi.unstubAllGlobals();
+		document.body.innerHTML = '';
+	});
+
+	it('draws it, pulsing, on the backlog story and the epic a run is on, and on no other card', async () => {
+		c = mount(BoardPage, { target: document.body });
+		await settle();
+		const dots = (id: string) =>
+			[
+				...document.querySelectorAll<HTMLElement>(`[data-card="${id}"] [data-testid="agent-dot"]`)
+			].map((d) => ({
+				key: d.dataset.indicator,
+				hue: d.dataset.hue,
+				brain: !!d.querySelector('svg')?.getAttribute('class')?.includes('lucide-brain'),
+				label: d.getAttribute('aria-label')?.split(':')[0],
+				pulses: d.classList.contains('motion-safe:animate-pulse')
+			}));
+		const planner = {
+			key: 'role:planner',
+			hue: 'blue',
+			brain: true,
+			label: 'planning',
+			pulses: true
+		};
+		expect(dots('S-0001')).toEqual([planner]);
+		expect(dots('E-0001')).toEqual([planner]);
+		expect(document.querySelector('[data-card="S-0002"]')).not.toBeNull();
+		expect(dots('S-0002')).toEqual([]);
+	});
+});
+
 // S-0814, criterion 3: a lane whose state has runs says what entering it runs, below its counts
 describe("a lane's runs below its title (S-0814)", () => {
 	let c: ReturnType<typeof mount> | undefined;

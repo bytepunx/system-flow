@@ -44,6 +44,34 @@ describe('host-agent route over the channel (S-0263)', () => {
 		expect((await (await get()).json()).plan_enabled).toBe(false);
 	});
 
+	// S-0875: the board draws a role's dot from its indicator and its running runs, so the route
+	// passes both on as flai gave them
+	it("passes a role's indicator and its runs under way on unchanged (S-0875)", async () => {
+		const planRun = (item: string, started: string) => ({
+			item,
+			command: 'claude',
+			agent: `planner-${item}`,
+			started
+		});
+		const planner = {
+			name: 'planner',
+			role: 'plan',
+			path: 'design/workflows/roles/planner.md',
+			action: { name: 'plan', enabled: true },
+			held: false,
+			indicator: { hue: 'blue', icon: 'brain', label: 'planning' },
+			running: [
+				planRun('S-0001', '2026-12-06T07:00:00Z'),
+				planRun('E-0001', '2026-12-06T07:01:00Z')
+			]
+		};
+		script = {
+			'agent.status': { answer: { ...status, state: { ...status.state, roles: { planner } } } },
+			'project.info': { answer: {} }
+		};
+		expect((await (await get()).json()).state.roles.planner).toEqual(planner);
+	});
+
 	it('asks agent.status for the open and live runs alone, with no finished (S-0611)', async () => {
 		// the board and the activity page ask every 15 s and show the open stories' runs alone, so
 		// the route leaves finished out
