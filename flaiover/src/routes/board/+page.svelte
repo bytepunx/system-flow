@@ -41,6 +41,7 @@
 	import { boardNatures } from '$lib/boardnatures.svelte';
 	import { boardEpic, effectiveEpic, epicOptions, inEpic } from '$lib/boardepic.svelte';
 	import EpicFilter from '$lib/components/EpicFilter.svelte';
+	import BoardControls from '$lib/components/BoardControls.svelte';
 	import { laneCollapse } from '$lib/lanecollapse.svelte';
 	import ChevronRightIcon from '@lucide/svelte/icons/chevron-right';
 	import HostAgentNotice from '$lib/components/HostAgentNotice.svelte';
@@ -733,11 +734,16 @@
 		<span class="text-xs text-muted">pull order: {board.order.join(', ')}</span>
 	{/if}
 </div>
-<div class="mb-3 flex flex-wrap items-center gap-x-4 gap-y-1">
-	<BoardLegend roles={roleLegend} />
-	<EpicFilter options={epics} />
-</div>
-<HostAgentNotice status={hostAgent} />
+<BoardControls>
+	<!-- the notice keeps its own bottom margin elsewhere; in the pane the column's gap spaces it -->
+	<div class="flex flex-col gap-2 [&>[data-testid=host-agent]]:mb-0">
+		<div class="flex flex-wrap items-start gap-x-4 gap-y-2">
+			<BoardLegend roles={roleLegend} />
+			<EpicFilter options={epics} />
+		</div>
+		<HostAgentNotice status={hostAgent} />
+	</div>
+</BoardControls>
 {#if notice?.story && notice.findings?.length}
 	<div class="mb-3">
 		<AcceptFindings id={notice.story} findings={notice.findings} {saved} onsaved={fileSaved} />
