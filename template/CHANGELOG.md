@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 1.1.61 - 2026-12-06
+
+- S-0875 Stories being planned do not show an indicator (patch).
+
 ## 1.1.60 - 2026-12-05
 
 - S-0874 Add more color coded agent indicators (patch).
