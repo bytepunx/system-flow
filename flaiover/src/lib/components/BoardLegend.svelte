@@ -6,7 +6,9 @@
 	// look. aria-pressed and the title carry the state for those who cannot tell the colourings
 	// apart. The global :focus-visible rule rings them. The agent indicators (S-0874) list the
 	// built-in ones and each role's whose file names one, each its dot beside its words, with what it
-	// means on hover.
+	// means on hover. Each group (S-0876) is a thin frame of its own, its title at the top and its
+	// entries stacked one per line below it; the frames sit side by side, top-aligned, and wrap
+	// onto a new line only when the width runs out.
 	import { legendIndicators, type RoleKey } from '$lib/indicators';
 	import AgentDot from './AgentDot.svelte';
 	import { natureShownTint, natureTint, typeHighlight, typeSwatch } from '$lib/cardcolour';
@@ -25,15 +27,15 @@
 	const plural: Record<ItemType, string> = { epic: 'epics', story: 'stories', task: 'tasks' };
 </script>
 
-<dl class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted" data-testid="legend">
-	<div class="flex flex-wrap items-center gap-x-2 gap-y-1">
+<dl class="flex flex-wrap items-start gap-2 text-xs text-muted" data-testid="legend">
+	<div class="flex flex-col gap-1 rounded border border-line p-2" data-legend-group="nature">
 		<dt>nature</dt>
 		{#each natures as nature (nature)}
 			{@const shown = boardNatures.shown[nature]}
 			<dd>
 				<button
 					type="button"
-					class="cursor-pointer rounded border px-1.5 py-0.5 text-ink {shown
+					class="w-full cursor-pointer rounded border px-1.5 py-0.5 text-left text-ink {shown
 						? `border-line-strong ${natureShownTint[nature]}`
 						: `border-line ${natureTint[nature]}`}"
 					data-nature={nature}
@@ -46,14 +48,14 @@
 			</dd>
 		{/each}
 	</div>
-	<div class="flex flex-wrap items-center gap-x-2 gap-y-1">
+	<div class="flex flex-col gap-1 rounded border border-line p-2" data-legend-group="type">
 		<dt>type</dt>
 		{#each itemTypes as type (type)}
 			{@const shown = types.shown[type]}
 			<dd>
 				<button
 					type="button"
-					class="flex cursor-pointer items-center gap-1 rounded border px-1.5 py-0.5 {shown
+					class="flex w-full cursor-pointer items-center gap-1 rounded border px-1.5 py-0.5 {shown
 						? `text-ink ${typeHighlight[type]}`
 						: 'border-line'}"
 					data-type={type}
@@ -66,11 +68,11 @@
 			</dd>
 		{/each}
 	</div>
-	<div class="flex flex-wrap items-center gap-x-2 gap-y-1">
+	<div class="flex flex-col gap-1 rounded border border-line p-2" data-legend-group="agents">
 		<dt>agents</dt>
 		{#each indicators as i (i.key)}
 			<dd
-				class="flex items-center gap-1"
+				class="flex items-center gap-1 px-1.5 py-0.5"
 				data-indicator={i.key}
 				title="{i.label}: {i.meaning}{i.pulses ? ', pulsing while at work' : ''}"
 			>

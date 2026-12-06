@@ -156,6 +156,36 @@ describe('BoardLegend', () => {
 		expect(JSON.parse(localStorage.getItem(KEY)!).feature).toBe(true);
 	});
 
+	// S-0876: each group is a thin frame, its title first and its entries stacked below it; the
+	// frames sit in one row, top-aligned, wrapping only when the width runs out
+	it('frames each group, its title first and its entries stacked, the frames in one row', () => {
+		legend(new BoardTypes());
+		const dl = document.querySelector<HTMLElement>('[data-testid="legend"]')!;
+		for (const c of ['flex', 'flex-wrap', 'items-start']) expect(dl.classList).toContain(c);
+		expect(dl.classList).not.toContain('flex-col');
+		const groups = [...dl.querySelectorAll<HTMLElement>(':scope > [data-legend-group]')];
+		expect(groups.map((g) => g.dataset.legendGroup)).toEqual(['nature', 'type', 'agents']);
+		expect(dl.children.length).toBe(3);
+		const entries: Record<string, string> = {
+			nature: 'dd > button[data-nature]',
+			type: 'dd > button[data-type]',
+			agents: 'dd[data-indicator]'
+		};
+		for (const g of groups) {
+			for (const c of ['flex', 'flex-col', 'rounded', 'border', 'border-line'])
+				expect(g.classList).toContain(c);
+			const kids = [...g.children];
+			expect(kids[0].tagName).toBe('DT');
+			expect(kids[0].textContent!.trim()).toBe(g.dataset.legendGroup);
+			expect(kids.slice(1).length).toBeGreaterThan(0);
+			for (const k of kids.slice(1)) expect(k.tagName).toBe('DD');
+			expect(g.querySelectorAll(entries[g.dataset.legendGroup!]).length).toBe(kids.length - 1);
+		}
+		// a toggle in a stack fills its line, so the stack reads as one column
+		const toggles = dl.querySelectorAll<HTMLElement>('button[data-nature], button[data-type]');
+		for (const b of toggles) expect(b.classList).toContain('w-full');
+	});
+
 	// S-0874: the agent indicators, the built-in ones and each role's its file names
 	it('lists every built-in agent indicator and each role’s, each dot beside its words', () => {
 		component = mount(BoardLegend, {
