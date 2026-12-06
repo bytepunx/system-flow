@@ -25,7 +25,7 @@ The trigger column says what each baseline file's `trigger` names. `flai serve` 
 | `icon` | `brain`, `pencil`, `hourglass`, `question`, `conversation`, `test-tube`, `cross`, `search`, `eye`, `wrench`, `shield`, `sparkles`, `bot`, `book`, `merge`, `rocket`, `bug`, `checklist` |
 | `label` | Words, such as `planning` |
 
-The baseline planner names `{hue: blue, icon: brain, label: planning}`; the other baseline roles name none. `flai check` reports `roles.file` for an empty `indicator`, a hue or icon not in its list, or a label with no words.
+The baseline planner names `{hue: blue, icon: brain, label: planning}`; the other baseline roles name none. A project's file for a built-in role that names no `indicator`, as one made before the key existed does, shows the baseline's, which the next `flai upgrade` writes there. `flai check` reports `roles.file` for an empty `indicator`, a hue or icon not in its list, or a label with no words.
 
 ## The harness definition
 

@@ -243,7 +243,11 @@ func enabledActions(host Host, root string) map[string]bool {
 // name: each role file under the design folder's workflows/roles that loads,
 // and the baseline flai carries of each built-in role whose file the project
 // lacks or that does not load, as roles.Builtin runs it. A project whose
-// manifest or role file folder cannot be read runs the baseline's alone.
+// manifest or role file folder cannot be read runs the baseline's alone. A
+// built-in role whose file names no indicator takes the baseline's, as the
+// next flai upgrade would write it there (S-0875): a role file made from a
+// template before the key existed names none, and its runs would show no
+// dot. A role the project defines keeps what its file names.
 func ProjectRoles(root string) []roles.Role {
 	design := "design"
 	if m, err := manifest.Load(filepath.Join(root, manifest.File)); err == nil && m.Layout["design"] != "" {
@@ -251,8 +255,13 @@ func ProjectRoles(root string) []roles.Role {
 	}
 	files, _, _ := roles.Load(root, design)
 	for _, b := range roles.Baseline(design) {
-		if !slices.ContainsFunc(files, func(f roles.Role) bool { return f.Name == b.Name }) {
+		i := slices.IndexFunc(files, func(f roles.Role) bool { return f.Name == b.Name })
+		switch {
+		case i < 0:
 			files = append(files, b)
+		case files[i].Indicator == nil && b.Indicator != nil:
+			in := *b.Indicator
+			files[i].Indicator = &in
 		}
 	}
 	slices.SortFunc(files, func(a, b roles.Role) int { return strings.Compare(a.Name, b.Name) })

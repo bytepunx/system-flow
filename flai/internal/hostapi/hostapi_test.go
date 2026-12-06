@@ -14,6 +14,7 @@ import (
 
 	"github.com/bytepunx/system-flow/flai/internal/channel"
 	"github.com/bytepunx/system-flow/flai/internal/messages"
+	"github.com/bytepunx/system-flow/flai/internal/roles"
 	"github.com/bytepunx/system-flow/flai/internal/threads"
 	"github.com/bytepunx/system-flow/flai/internal/usage"
 	"github.com/bytepunx/system-flow/flai/internal/workitem"
@@ -943,5 +944,35 @@ func TestProjectRolesAddTheBaselineOfEachBuiltInRole(t *testing.T) {
 		if f.Name == "planner" && !strings.Contains(f.Body, "You are the reviewer") {
 			t.Errorf("the project's planner file did not take the baseline's place: %q", f.Body)
 		}
+	}
+}
+
+// S-0875: a project's file for a built-in role that names no indicator, as
+// one made from a template before the key existed, takes the baseline's, so
+// the planner's runs still show the blue brain; a role the project defines
+// keeps none when its file names none.
+func TestProjectRolesGiveABuiltInRoleTheBaselineIndicator(t *testing.T) {
+	p := withDocs(t)
+	withRoles(t, p)
+	planner := strings.NewReplacer("name: reviewer", "name: planner", "role: review", "role: plan", "action: review", "action: plan").Replace(reviewerRole)
+	if strings.Contains(planner, "indicator") {
+		t.Fatal("the fixture names an indicator; the test needs a file that names none")
+	}
+	if err := os.WriteFile(filepath.Join(p.Root, "design", "workflows", "roles", "planner.md"), []byte(planner), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	want, ok := roles.BaselineFor("design", "plan")
+	if !ok || want.Indicator == nil {
+		t.Fatal("the baseline planner names no indicator")
+	}
+	got := map[string]*roles.Indicator{}
+	for _, f := range ProjectRoles(p.Root) {
+		got[f.Name] = f.Indicator
+	}
+	if in := got["planner"]; in == nil || *in != *want.Indicator {
+		t.Errorf("planner's indicator = %+v, want the baseline's %+v", in, *want.Indicator)
+	}
+	if in := got["reviewer"]; in != nil {
+		t.Errorf("reviewer, a role the project defines, took an indicator its file does not name: %+v", in)
 	}
 }
