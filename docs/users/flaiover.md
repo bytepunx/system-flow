@@ -1,6 +1,6 @@
 ---
 title: flaiover dashboard
-updated: 2026-12-06
+updated: 2026-12-07
 status: active
 ---
 
@@ -595,6 +595,8 @@ Under Strategic Cost, a line states the ratio, or why there is none. About this 
 Docs shows every markdown file under `design/`, `docs/`, and `wip/` in a collapsible tree. The rail's Documentation group opens it at three places: System at `design/system/README.md`, Conventions at `design/conventions/README.md`, and Issues at `design/issues/summary.md`. The analyzer's reports are there, in `design/analysis/`, one per run beside the folder's README, as experiments' results are in `design/experiments/`; a report's front matter names its focus and the window its figures cover, `from` and `to`. A document renders with its Mermaid diagrams, highlighted code, task-list checkboxes, and heading anchors; raw HTML in it, such as a `<div>` or a `<script>`, is shown as text, never run, here and wherever the dashboard shows markdown; links between documents open in the explorer, and a link to a heading lands on it. A wide table scrolls sideways inside the document. The front matter is shown in a panel above the text, and the threads on the document below it. When a story in progress or in review says it touches the document, the page names the story: an edit here may collide with that story's branch. When the dashboard can write, an **Edit** link opens the editor.
 
 The tree sits at the left of the document, in a box that scrolls on its own. Under it, **On this page** lists the open document's headings, each nested under the heading it belongs to: click one to scroll to it. The heading you are reading is highlighted. On a wide window the tree and the headings are a column beside the document, and stay in view as you scroll; on a narrow one they are above it, the headings in a row you can scroll sideways.
+
+The Issues page, `design/issues/summary.md`, has an **Issues** section above the summary. It lists every open issue that no open story is already working, each with a checkbox, its ID, which opens its document, its title, and its class. None is checked when the page opens. Check the issues you want stories for, or use **Select all** to check every one and **Select none** to clear them. **Create Story for Selected Issues** turns on once at least one issue is checked, when the dashboard can write. It makes a backlog story for each checked issue, linked to it, and names each story it made and each issue it could not, with flai's reason. The issues that now have a story leave the list. This is what the review page's [Issues](#reviewing-a-story) section does when you accept a story, without accepting anything. When no open issue is left without a story, the section says so.
 
 ### Editing documents
 
