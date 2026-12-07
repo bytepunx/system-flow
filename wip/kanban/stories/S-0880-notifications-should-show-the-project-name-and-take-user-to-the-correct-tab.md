@@ -1,0 +1,35 @@
+---
+id: S-0880
+type: story
+nature: improvement
+title: Notifications should show the project name and take user to the correct tab
+status: backlog
+owner: alex
+created: 2026-12-07T23:15:13Z
+updated: 2026-12-07T23:15:13Z
+transitions: []
+tags: []
+agent:
+  harness: claude-code
+  model: claude-opus-5-5
+  config:
+    effort: high
+cost_of_delay:
+  inputs:
+    time_lost_per_cycle: 5m
+    by: alex
+    at: 2026-12-07T23:15:13Z
+---
+# S-0880 Notifications should show the project name and take user to the correct tab
+
+## Goal
+
+When flaiover pops up a notification, it should include the project's full name and clicking the notification should take the operator to the proper page/tab.
+
+## Acceptance criteria
+- [ ] Notifications contain the project's full name (either in the header or in place of the URL)
+- [ ] Clicking a notification should take the operator to the appropriate page/tab
+
+## Tasks
+
+## Notes
