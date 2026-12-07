@@ -1,13 +1,13 @@
 ---
 title: Active streams
-updated: 2026-12-07T23:15:29Z
+updated: 2026-12-07T23:21:30Z
 ---
 
 # Active streams
 
 | Stream | Title | Status | Last agent | Updated |
 |--------|-------|--------|------------|---------|
-| [S-0879](S-0879.md) | Allow operators to create stories from issues in the Issues view | in-progress | agent-S-0879 | 2026-12-07T23:15:00Z |
+| [S-0880](S-0880.md) | Notifications should show the project name and take user to the correct tab | in-progress | agent-S-0880 | 2026-12-07T23:20:50Z |
 
 ## Strategic agents
 
