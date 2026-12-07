@@ -23,16 +23,16 @@ tags: []
 touches: [flaiover/src/lib/inbox.svelte.ts, flaiover/src/lib/inbox.svelte.test.ts, design/system/flaiover-dashboard.md]
 usage:
   source: log
-  seconds: 230
+  seconds: 234
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 28
-      output: 173
-      cache_read: 3327604
-      cache_write: 12888
-      cost: 1.3065
+      input: 31
+      output: 4227
+      cache_read: 3284887
+      cache_write: 55603
+      cost: 1.1865
 ---
 # T-3735 Desktop notifications name the project and open the entry's page in its tab on a click
 

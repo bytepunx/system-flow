@@ -1,9 +1,9 @@
 ---
 kind: orchestrator
-accrued_cost: 2329.5188
-accrued_seconds: 1590915
-tasks_completed: 4502
-last_run: 2026-12-07T23:21:33Z
+accrued_cost: 2330.0776
+accrued_seconds: 1591029
+tasks_completed: 4508
+last_run: 2026-12-07T23:25:27Z
 ---
 
 # Orchestrator activity
@@ -31554,6 +31554,48 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: S-0879
 - Seconds: 41
 - Cost: 0.1771 USD, estimated
+
+### 2026-12-07T23:22:02Z
+
+- Summary: Published flaiover 0.65.15 -> 0.65.16 (tag flaiover/v0.65.16, pushed) bundling S-0879, under release policy threshold: count 1 at or over threshold 1 (value 300 of 1000 USD/week).
+- Items: S-0879
+- Seconds: 29
+- Cost: 0.0870 USD, estimated
+
+### 2026-12-07T23:22:24Z
+
+- Summary: I accepted S-0879 and published it as flaiover 0.65.16.
+- Items: none
+- Seconds: 22
+- Cost: 0.0817 USD, estimated
+
+### 2026-12-07T23:22:40Z
+
+- Summary: Release due on S-0879: release_evaluate (threshold policy) is not met. Nothing is pending (count 0 of threshold 1, value 0 of 1000 USD) because commit 07a01b5a5 already released S-0879 as flaiover/v0.65.16. No publish.
+- Items: S-0879
+- Seconds: 7
+- Cost: 0.0763 USD, estimated
+
+### 2026-12-07T23:22:58Z
+
+- Summary: I didn't publish anything: S-0879 was already released as `flaiover/v0.65.16`, in commit `07a01b5a5`.
+- Items: none
+- Seconds: 18
+- Cost: 0.0839 USD, estimated
+
+### 2026-12-07T23:25:05Z
+
+- Summary: TH-1361 (board starved): nothing to act on. No reply, because the last entry is flai serve's notice. flai plan --candidates lists nothing. promote_candidates lists nothing. The only backlog story is S-0241: a complete draft, but blocked, left unfinalized as TH-1165 recommends, still awaiting the operator. One story in progress (S-0880), ready and review empty.
+- Items: S-0241
+- Seconds: 16
+- Cost: 0.1020 USD, estimated
+
+### 2026-12-07T23:25:27Z
+
+- Summary: I took no action on TH-1361, because nothing on the board can be moved yet and the thread's last entry is a notice from flai serve. My rules say I don't reply to notices like that.
+- Items: none
+- Seconds: 22
+- Cost: 0.1279 USD, estimated
 
 ## Refusals
 

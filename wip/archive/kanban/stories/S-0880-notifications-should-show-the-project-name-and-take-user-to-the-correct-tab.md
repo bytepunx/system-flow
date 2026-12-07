@@ -3,10 +3,10 @@ id: S-0880
 type: story
 nature: improvement
 title: Notifications should show the project name and take user to the correct tab
-status: in-progress
+status: done
 owner: alex
 created: 2026-12-07T23:15:13Z
-updated: 2026-12-07T23:20:48Z
+updated: 2026-12-07T23:28:32Z
 transitions:
   - to: ready
     at: 2026-12-07T23:15:14Z
@@ -14,6 +14,12 @@ transitions:
   - to: in-progress
     at: 2026-12-07T23:15:35Z
     by: agent-S-0880
+  - to: review
+    at: 2026-12-07T23:27:28Z
+    by: agent-S-0880
+  - to: done
+    at: 2026-12-07T23:28:32Z
+    by: orchestrator
 tags: []
 touches: [flaiover/src, design/system/flaiover-dashboard.md]
 agent:
@@ -23,19 +29,19 @@ agent:
     effort: high
 usage:
   source: log
-  seconds: 303
-  estimated: true
-  priced_by: estimate
+  seconds: 722
+  priced_by: harness
   turns:
     - day: 2026-12-07
-      work: 35
+      ceremony: 2
+      work: 61
   models:
     - model: claude-opus-5-5
-      input: 74
-      output: 442
-      cache_read: 6862161
-      cache_write: 229070
-      cost: 2.7734
+      input: 132
+      output: 18175
+      cache_read: 14124913
+      cache_write: 239090
+      cost: 5.1017
 cost_of_delay:
   inputs:
     time_lost_per_cycle: 5m
@@ -56,3 +62,12 @@ When flaiover pops up a notification, it should include the project's full name 
 - T-3735 Desktop notifications name the project and open the entry's page in its tab on a click
 
 ## Notes
+
+### Accepted by the orchestrator
+
+- Verified: 122adde52dfc04ddb47b609b571a21ea2e901ce6
+- At: 2026-12-07T23:28:32Z
+
+Verdict: pass at 122adde52dfc04ddb47b609b571a21ea2e901ce6
+- 1: flaiover/src/lib/inbox.svelte.ts, flaiover/src/lib/inbox.svelte.test.ts, design/system/flaiover-dashboard.md
+- 2: flaiover/src/lib/inbox.svelte.ts, flaiover/src/lib/inbox.svelte.test.ts, design/system/flaiover-dashboard.md
