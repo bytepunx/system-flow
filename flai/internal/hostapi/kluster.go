@@ -1512,6 +1512,11 @@ type KlusterAsked struct {
 	// Job is the job's id, such as S-0663-deploy-20261113T073353Z; absent
 	// for an answer from the record.
 	Job string `json:"job,omitempty"`
+	// JobKind is the kind of the job Job names, deploy, checks, or teardown:
+	// a checks request answered with the story's deploy that waits or runs,
+	// whose checks run as its tail, names deploy; absent when no job
+	// answers.
+	JobKind string `json:"job_kind,omitempty"`
 	// Ahead is how many jobs of the queue wait or run before it.
 	Ahead int `json:"ahead"`
 	// Queued is whether this request queued the job; false when the story's
@@ -1555,7 +1560,7 @@ func askServe(ctx context.Context, host Host, p channel.Project, c KlusterCluste
 	}
 	return written(KlusterAsked{
 		KlusterJob: KlusterJob{Action: kind, Cluster: c.Named().Name, Story: story, Namespace: ns, StartedAt: at.Format(time.RFC3339), Log: log, Logs: klusterRel(p.Root, kluster.LogDir(p.Root, ns))},
-		Job:        a.Job, Ahead: a.Ahead, Queued: a.Started, Recorded: a.Recorded, Commit: a.Commit, Outcome: a.Outcome, AskedBy: by,
+		Job:        a.Job, JobKind: a.JobKind, Ahead: a.Ahead, Queued: a.Started, Recorded: a.Recorded, Commit: a.Commit, Outcome: a.Outcome, AskedBy: by,
 		Held: a.Held, Reason: klusterRelative(p.Root, a.Reason),
 	})
 }
@@ -1581,6 +1586,13 @@ func describeKlusterAsked(res any, err *channel.Error) (outcome, detail string) 
 		return "done", fmt.Sprintf("%s: answered from the namespace's record, %s at %s", what, a.Outcome, a.Commit)
 	case a.Queued:
 		return "done", fmt.Sprintf("%s: queued in flai serve's kluster queue as %s with %d ahead, its output in %s", what, a.Job, a.Ahead, a.Log)
+	}
+	if a.JobKind != "" && a.JobKind != a.Action {
+		tail := ""
+		if a.JobKind == kluster.KindDeploy && a.Action == kluster.KindChecks {
+			tail = ", whose checks run as its tail"
+		}
+		return "done", fmt.Sprintf("%s: answered with %s's %s job %s, which waits or runs, with %d ahead%s, its output in %s", what, a.Story, a.JobKind, a.Job, a.Ahead, tail, a.Log)
 	}
 	return "done", fmt.Sprintf("%s: answered with %s's job %s, which waits or runs, with %d ahead", what, a.Story, a.Job, a.Ahead)
 }

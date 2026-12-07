@@ -255,7 +255,7 @@ func (p *klusterPass) answerRequest(repo *workitem.Repo, in kluster.Requests, fi
 		p.o.Logger.Warn("kluster job's state not written", "component", "serve", "root", p.e.Root, "story", story, "job_id", j.id, "err", err.Error())
 	}
 	p.o.Logger.Info("kluster job queued for a story's agent", "component", "serve", "root", p.e.Root, "story", story, "kind", kind, "job_id", j.id, "by", j.by, "commit", head, "ahead", ahead, "again", req.Again)
-	return kluster.Answer{Job: j.id, Kind: kind, Story: story, Ahead: ahead, Started: true, Log: p.logOf(kind, root, ns)}, true
+	return kluster.Answer{Job: j.id, JobKind: kind, Kind: kind, Story: story, Ahead: ahead, Started: true, Log: p.logOf(kind, root, ns)}, true
 }
 
 // hold keeps req, taken from the folder in for file's story and kind, as
@@ -339,12 +339,14 @@ func (p *klusterPass) answerReview(repo *workitem.Repo, file kluster.Request, st
 }
 
 // found answers the request in file with j, the job of its story that waits
-// with ahead jobs before it, or runs.
+// with ahead jobs before it, or runs, naming j's kind, and the log folder of
+// the request's kind: the checks runs' for a checks request answered with a
+// deploy, whose checks run as its tail (I-0448).
 func (p *klusterPass) found(file kluster.Request, j klusterJob, ahead int) kluster.Answer {
 	p.o.Logger.Info("kluster request answered with the job of its story", "component", "serve", "root", p.e.Root, "story", file.Story, "kind", file.Kind, "by", file.By, "job_id", j.id, "job_kind", j.kind, "ahead", ahead)
 	root := p.klusterRequestRoot()
 	ns, _ := kluster.StoryNamespace(file.Story)
-	return kluster.Answer{Job: j.id, Kind: file.Kind, Story: file.Story, Ahead: ahead, Log: kluster.LogDir(root, ns)}
+	return kluster.Answer{Job: j.id, JobKind: j.kind, Kind: file.Kind, Story: file.Story, Ahead: ahead, Log: p.logOf(file.Kind, root, ns)}
 }
 
 // jobOf is the job of story that runs, or else the first that waits, with

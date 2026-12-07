@@ -1052,6 +1052,42 @@ func TestAChecksRequestForAStoryInReviewIsAnsweredFromTheRecord(t *testing.T) {
 	}
 }
 
+// I-0448: a checks request for a story in review while the review's deploy
+// runs is answered with that deploy, whose checks run as its tail: it names
+// the job's kind, queues nothing, and gives the checks runs' log folder, not
+// the namespace's deploy logs.
+func TestAChecksRequestWhileTheReviewsDeployRunsIsAnsweredWithItsKindAndTheChecksLog(t *testing.T) {
+	lab := newKlusterLab(t, klusterBlock)
+	cfg, _ := nsCheck(t, 0)
+	lab.withChecks(cfg)
+	story := lab.inReview("Review", klHeadA)
+	lab.kluster.gate = make(chan struct{})
+	lab.kluster.started = make(chan string, 1)
+	lab.pass.look(context.Background())
+	drained := make(chan struct{})
+	go func() {
+		defer close(drained)
+		lab.drain()
+	}()
+	if got := <-lab.kluster.started; got != story {
+		t.Fatalf("the deploy that runs is %s's, want %s's", got, story)
+	}
+
+	a := lab.ask(story, kluster.KindChecks, klAgent)
+	queued := lab.queued()
+	lab.kluster.gate <- struct{}{}
+	<-drained
+	if !strings.HasPrefix(a.Job, story+"-deploy-") || a.JobKind != kluster.KindDeploy || a.Kind != kluster.KindChecks || a.Started || a.Refused() || a.Recorded {
+		t.Fatalf("answer = %+v, want the review's running deploy found, its kind named", a)
+	}
+	if want := lab.opts.Dir.checksDir(); a.Log != want {
+		t.Errorf("answer's log = %s, want the checks runs' log folder %s", a.Log, want)
+	}
+	if queued != 0 {
+		t.Errorf("the checks request queued %d jobs, want none", queued)
+	}
+}
+
 // S-0743: under a workflow with in-progress and review renamed and a state
 // of the active kind between them, an agent's request is taken in either
 // active state and counted against kluster.agent_namespaces, refused in a

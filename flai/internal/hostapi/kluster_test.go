@@ -1200,6 +1200,38 @@ func TestKlusterChecksOfAStoryInProgressIsAskedOfFlaiServeAsTheOperator(t *testi
 	}
 }
 
+// I-0448: kluster.checks answered with the story's deploy that waits or runs
+// names the deploy as the job's kind and the checks runs' log folder as its
+// output, and the journal says the checks run as the deploy's tail.
+func TestKlusterChecksAnsweredWithTheStorysDeployNamesTheDeploy(t *testing.T) {
+	on, checks, journal := true, true, []Entry{}
+	c := &fakeCluster{name: "harbour"}
+	p, heads := berth(t, c)
+	id, head := capstanAt(t, p, heads)
+	recordAt(t, p.Root, kluster.Record{Story: id, Namespace: "s-0004", Commit: head, StartedAt: t0, Outcome: kluster.OutcomePassed, Steps: passedSteps(kluster.StepDeploy)})
+	checksDir := filepath.Join(p.Root, ".flai-cache", "serve", "checks")
+	deploy := kluster.JobID(id, kluster.KindDeploy, t0)
+	servesRequests(t, p.Root, func(r kluster.Request) kluster.Answer {
+		return kluster.Answer{Job: deploy, JobKind: kluster.KindDeploy, Kind: r.Kind, Story: r.Story, Log: checksDir}
+	})
+	host := klusterChecksHost(&on, &checks, &journal, NewKlusterJobs(context.Background(), KlusterJobsOptions{Now: func() time.Time { return t0 }}))
+	var w struct {
+		Data KlusterAsked `json:"data"`
+	}
+	if e := ask(t, host, p, "kluster.checks", `{"story":"`+id+`","request_id":"req-00000001"}`, &w); e != nil {
+		t.Fatal(e)
+	}
+	want := KlusterAsked{KlusterJob: KlusterJob{Action: "checks", Cluster: "harbour", Story: id, Namespace: "s-0004", StartedAt: "2026-09-20T08:00:00Z", Log: ".flai-cache/serve/checks", Logs: ".flai-cache/kluster/logs/s-0004"},
+		Job: deploy, JobKind: "deploy", AskedBy: "olive"}
+	if w.Data != want {
+		t.Errorf("kluster.checks answers the story's deploy: %+v, want %+v", w.Data, want)
+	}
+	detail := "kluster checks of " + id + " in the namespace s-0004, asked by olive: answered with " + id + "'s deploy job " + deploy + ", which waits or runs, with 0 ahead, whose checks run as its tail, its output in .flai-cache/serve/checks"
+	if len(journal) != 1 || journal[0].Outcome != "done" || journal[0].Detail != detail {
+		t.Errorf("the journal names the deploy: %+v, want %q", journal, detail)
+	}
+}
+
 // S-0663: kluster.checks refuses in kluster.deploy's order: the kluster host
 // action off, a story that is not an ID, a flai that runs no kluster jobs, no
 // kluster: block, the namespace not deployed at the story branch's head with

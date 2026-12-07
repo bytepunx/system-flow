@@ -220,9 +220,15 @@ type Request struct {
 // Answer is flai serve's answer to a kluster request.
 type Answer struct {
 	// Job is the job's id; "" when none is queued or found for the request.
-	Job   string `json:"job,omitempty"`
-	Kind  string `json:"kind"`
-	Story string `json:"story"`
+	Job string `json:"job,omitempty"`
+	// JobKind is the kind of the job Job names, KindDeploy, KindChecks, or
+	// KindTeardown, which differs from Kind when a job of the story that
+	// waits or runs answers a request of another kind, such as a deploy,
+	// whose checks run as its tail, answering a checks request; "" when no
+	// job answers, as for a record, a refusal, or a held request.
+	JobKind string `json:"job_kind,omitempty"`
+	Kind    string `json:"kind"`
+	Story   string `json:"story"`
 	// Ahead is how many jobs of the queue wait or run before it.
 	Ahead int `json:"ahead"`
 	// Started is whether this request queued the job; false when a job of the
@@ -235,8 +241,10 @@ type Answer struct {
 	Recorded bool   `json:"recorded,omitempty"`
 	Commit   string `json:"commit,omitempty"`
 	Outcome  string `json:"outcome,omitempty"`
-	// Log is where the job's output is, or the record's logs: for a
-	// KindChecks request answered from the record, its checks run's log.
+	// Log is where the request's output is, or the record's logs: the
+	// checks runs' log folder for a KindChecks request answered with a job,
+	// even a deploy whose checks run as its tail, and its checks run's log
+	// for one answered from the record.
 	Log string `json:"log,omitempty"`
 	// Reason is why flai serve queued nothing for the request, saying what to
 	// do; "" when it queued a job, found one, or answered from the record.
