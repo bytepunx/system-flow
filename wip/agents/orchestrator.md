@@ -1,9 +1,9 @@
 ---
 kind: orchestrator
-accrued_cost: 2325.6450
-accrued_seconds: 1590174
-tasks_completed: 4468
-last_run: 2026-12-06T08:12:22Z
+accrued_cost: 2326.3220
+accrued_seconds: 1590334
+tasks_completed: 4475
+last_run: 2026-12-07T06:02:07Z
 ---
 
 # Orchestrator activity
@@ -31316,6 +31316,55 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: S-0875
 - Seconds: 42
 - Cost: 0.2081 USD, estimated
+
+### 2026-12-06T08:13:04Z
+
+- Summary: Published under threshold (count 2 >= 1, value 57.5 USD/week < 1000): flai 1.115.14 -> 1.115.15 (flai/v1.115.15), flaiover 0.65.13 -> 0.65.14 (flaiover/v0.65.14), template 1.1.60 -> 1.1.61 (ae836f1); bundled S-0875, S-0876; pushed.
+- Items: S-0875, S-0876
+- Seconds: 42
+- Cost: 0.0757 USD, estimated
+
+### 2026-12-06T08:13:31Z
+
+- Summary: No other action: TH-1361 is flai serve's notice and TH-1363 was resolved when S-0876 was accepted, so neither needs a reply. S-0876 was already accepted by alex. There is nothing to plan, promote, or order. S-0241 stays a draft while it is blocked (TH-1165, WSJF 12.5/h).
+- Items: S-0876, S-0241
+- Seconds: 27
+- Cost: 0.0383 USD, estimated
+
+### 2026-12-06T08:13:59Z
+
+- Summary: I accepted S-0875 and published a release with S-0875 and S-0876. The board is now empty: nothing is in progress, ready, or review.
+- Items: none
+- Seconds: 28
+- Cost: 0.1183 USD, estimated
+
+### 2026-12-06T08:14:20Z
+
+- Summary: release-due for S-0875: did not publish. release_evaluate (threshold policy, value 1000 USD/count 1) is not met: 0 accepted stories pending, value 0 USD. S-0875's acceptance is already covered by an earlier release, so there is nothing to publish.
+- Items: S-0875
+- Seconds: 5
+- Cost: 0.0524 USD, estimated
+
+### 2026-12-06T08:14:41Z
+
+- Summary: I published nothing for S-0875. The release policy isn't met because no accepted story is waiting for a release.
+- Items: none
+- Seconds: 21
+- Cost: 0.1537 USD, estimated
+
+### 2026-12-07T06:01:47Z
+
+- Summary: TH-1361 (board starved): nothing to act on. flai plan --candidates lists none; promote_candidates lists none (S-0241 is a draft); flai promote --drafts lists S-0241 complete (wsjf 12.5/h) but it stays a blocked draft until a headless session offers forks, as TH-1165 already tells the operator. S-0877 has since gone to ready and in-progress. TH-1361 is flai serve's notice, so left to the operator.
+- Items: TH-1361, S-0241, S-0877
+- Seconds: 17
+- Cost: 0.1049 USD, estimated
+
+### 2026-12-07T06:02:07Z
+
+- Summary: I took no action on TH-1361, the board-starvation notice, because nothing on the board can be started or promoted. The thread is flai serve's own notice, so I left it for you.
+- Items: none
+- Seconds: 20
+- Cost: 0.1337 USD, estimated
 
 ## Refusals
 

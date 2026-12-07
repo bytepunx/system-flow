@@ -1,9 +1,9 @@
 ---
 kind: curator
-accrued_cost: 440.6655
-accrued_seconds: 54886
-tasks_completed: 304
-last_run: 2026-12-05T21:44:18Z
+accrued_cost: 442.4233
+accrued_seconds: 55625
+tasks_completed: 306
+last_run: 2026-12-06T08:24:13Z
 ---
 
 # Curator activity
@@ -2443,3 +2443,19 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: D-0706
 - Seconds: 90
 - Cost: 0.6686 USD, estimated
+
+### 2026-12-06T08:12:56Z
+
+- Summary: Nothing new went into the digest this run. S-0876's six decisions were either already in `design/system/flaiover-dashboard.md` or were task-planning notes. No entries were written, merged, or absorbed, and `flai digest compact` compacted none.
+- Trigger: accepted S-0876
+- Items: none
+- Seconds: 85
+- Cost: 1.0589 USD, estimated
+
+### 2026-12-06T08:24:13Z
+
+- Summary: Nothing new went into the digest this run: no entries written, merged, or absorbed, and `flai digest compact` compacted none. The harvest since 2026-12-06T08:12:56Z found no candidates. I also checked S-0875, accepted just before that time: its one lasting decision, that a built-in role with no indicator takes the baseline's, is already in `design/system/strategic-agents.md` and `flaiover-dashboard.md`, and its other decisions were planning or progress. Searching the design for all 209 active entries found no document, convention, or ADR that states an entry's fact.
+- Trigger: accepted S-0875
+- Items: none
+- Seconds: 654
+- Cost: 0.6989 USD, estimated

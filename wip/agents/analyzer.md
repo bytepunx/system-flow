@@ -1,9 +1,9 @@
 ---
 kind: analyzer
-accrued_cost: 54.7020
-accrued_seconds: 3733
-tasks_completed: 5
-last_run: 2026-12-02T20:13:29Z
+accrued_cost: 63.0104
+accrued_seconds: 4237
+tasks_completed: 6
+last_run: 2026-12-07T06:10:09Z
 ---
 
 # Analyzer activity
@@ -51,3 +51,11 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: I-0390, I-0391, I-0416, I-0440, I-0441, I-0442, I-0443
 - Seconds: 744
 - Cost: 8.3511 USD, estimated
+
+### 2026-12-07T06:10:09Z
+
+- Summary: Wrote design/analysis/2026-12-07-all.md (focus all, 2026-11-07 to 2026-12-07): five of fourteen close-outs ran two or three rounds because main moved under them, once for digest entries alone (filed I-0444); the board ran dry again with 18 open issues no story carries; each starved-board notice starts an orchestrator run that can do nothing (filed I-0445); bumped I-0441 and I-0390; no new risk found, and the eight open risk issues stand.
+- Trigger: formula analysis-cadence S-0877
+- Items: I-0390, I-0441, I-0444, I-0445
+- Seconds: 504
+- Cost: 8.3084 USD, estimated
