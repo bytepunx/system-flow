@@ -1,8 +1,10 @@
 // The designer's inbox in the browser (S-0042): one fetch shared by the
 // navigation badge and the inbox page, refreshed on repository change events,
 // with optional desktop notifications for entries that appear while open.
+import { goto } from '$app/navigation';
 import { api } from '$lib/api';
-import { projectState } from './project.svelte';
+import { projectState, type Project } from './project.svelte';
+import { projectHref } from './projectlinks';
 import { follow } from './events';
 
 export type InboxEntry = {
@@ -31,6 +33,32 @@ export type Inbox = {
 /** Entries whose key was not known before; nothing is new on the first look (known is null). */
 export function newEntries(known: Set<string> | null, entries: InboxEntry[]): InboxEntry[] {
 	return known === null ? [] : entries.filter((e) => !known.has(e.key));
+}
+
+/** A desktop notification's title (S-0880): the project's name first, else its key, since the
+ * browser names only the dashboard's address and one dashboard serves every project. */
+export function notificationTitle(
+	project: Pick<Project, 'key' | 'name'> | undefined,
+	key: string | null,
+	title: string
+): string {
+	return `${project?.name || project?.key || key || 'flaiover'}: ${title}`;
+}
+
+/** Raise an entry's desktop notification; a click brings this tab forward and opens the entry's
+ * page in the project it was raised for, which the tab may have switched away from meanwhile. */
+function raise(e: InboxEntry): void {
+	const key = projectState.current;
+	const n = new Notification(notificationTitle(projectState.project, key, e.title), {
+		body: e.detail ?? e.kind,
+		tag: e.key
+	});
+	n.onclick = () => {
+		window.focus();
+		n.close();
+		// eslint-disable-next-line svelte/no-navigation-without-resolve -- the server gave the href (hrefFor), a page path no resolve() here can name
+		void goto(projectHref(e.href, key));
+	};
 }
 
 const NOTIFY_KEY = 'flaiover.inbox.notify';
@@ -84,9 +112,7 @@ class InboxState {
 			this.#known = new Set(next.entries.map((e) => e.key));
 			this.data = next;
 			this.error = null;
-			if (this.notify && this.permission === 'granted')
-				for (const e of fresh)
-					new Notification('flaiover: ' + e.title, { body: e.detail ?? e.kind, tag: e.key });
+			if (this.notify && this.permission === 'granted') for (const e of fresh) raise(e);
 		} catch (e) {
 			this.error = e instanceof Error ? e.message : String(e);
 		}
