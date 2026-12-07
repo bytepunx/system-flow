@@ -1,6 +1,7 @@
 // S-0223: the documents page shows the analyzer's reports under design/analysis as it shows
 // design/experiments, and opens a report with its front matter, the focus and window among it.
 // S-0461: the tree heads the page's sidebar, and the open document's headings are its entries.
+// S-0879: the Issues page, design/issues/summary.md, offers the open issues to make stories from.
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { flushSync, mount, unmount } from 'svelte';
 
@@ -324,5 +325,65 @@ describe('the documents page sidebar (S-0461)', () => {
 		expect(document.querySelector('[data-sidebar-content]')!.textContent).toContain(
 			'Pick a document from the tree.'
 		);
+	});
+});
+
+describe('the Issues page (S-0879)', () => {
+	let c: ReturnType<typeof mount> | undefined;
+	afterEach(() => {
+		if (c) unmount(c);
+		c = undefined;
+		api.mockReset();
+		page.params = { path: '' };
+		document.body.innerHTML = '';
+	});
+
+	const summaryPath = 'design/issues/summary.md';
+	const summary = { path: summaryPath, frontMatter: null, body: '# Issues\n\nThe summary.\n' };
+	const open = async (path: string) => {
+		page.params = { path };
+		api.mockImplementation(async (url: string) => {
+			if (url === '/api/docs/tree') return answer(tree);
+			if (url === `/api/docs/file?path=${encodeURIComponent(summaryPath)}`) return answer(summary);
+			if (url === `/api/docs/file?path=${encodeURIComponent(overviewPath)}`)
+				return answer(overview);
+			if (url === '/api/board') return answer({ writable: true });
+			if (url === '/api/issues')
+				return answer([
+					{
+						id: 'I-0007',
+						title: 'A recurring friction',
+						class: 'friction',
+						status: 'open',
+						count: 2,
+						path: '/repo/design/issues/I-0007-friction.md',
+						stories: [],
+						story: ''
+					}
+				]);
+			return answer([]);
+		});
+		c = mount(DocsPage, { target: document.body });
+		await settle();
+	};
+
+	it('shows the issues to make stories from above the summary', async () => {
+		await open(summaryPath);
+		const section = document.querySelector('[data-testid="issue-stories"]')!;
+		expect(section).not.toBeNull();
+		expect(section.querySelector('[data-issue="I-0007"]')!.textContent).toContain(
+			'A recurring friction'
+		);
+		expect(
+			section.compareDocumentPosition(document.querySelector('article')!) &
+				Node.DOCUMENT_POSITION_FOLLOWING
+		).toBeTruthy();
+		expect(document.querySelector('article')!.textContent).toContain('The summary.');
+	});
+
+	it('leaves them out of every other document', async () => {
+		await open(overviewPath);
+		expect(document.querySelector('[data-testid="issue-stories"]')).toBeNull();
+		expect(api).not.toHaveBeenCalledWith('/api/issues');
 	});
 });

@@ -11,6 +11,7 @@
 	import type { Flow } from '$lib/lanes';
 	import { touching, type Worker } from '$lib/touches';
 	import PageSidebar from '$lib/components/PageSidebar.svelte';
+	import IssueStories from '$lib/components/IssueStories.svelte';
 	import { hashId, type SidebarEntry } from '$lib/pagesidebar.svelte';
 
 	type Node = {
@@ -29,6 +30,8 @@
 	let content: HTMLElement | undefined = $state();
 
 	const current = $derived(page.params.path ?? '');
+	// The rail's Issues page (S-0879): above the summary, the open issues to make stories from.
+	const ISSUES_SUMMARY = 'design/issues/summary.md';
 	let workers = $state<Worker[]>([]);
 	let writable = $state(false);
 	let flow = $state<Flow>({ lanes: [], transitions: [] });
@@ -170,6 +173,9 @@
 						{/each}
 					</dl>
 				</details>
+			{/if}
+			{#if current === ISSUES_SUMMARY}
+				<IssueStories {writable} />
 			{/if}
 			<article bind:this={content} class="prose max-w-none overflow-x-auto">
 				<!-- eslint-disable-next-line svelte/no-at-html-tags -- markdown from the mounted repository, rendered client side -->

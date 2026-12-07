@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { acceptLabel, issueDocPath, issueRows, type Issue } from './issues';
+import {
+	acceptLabel,
+	allChecked,
+	issueDocPath,
+	issueRows,
+	openIssues,
+	selectLabel,
+	toggleAll,
+	type Issue
+} from './issues';
 
 const issue = (id: string, over: Partial<Issue> = {}): Issue => ({
 	id,
@@ -87,5 +96,61 @@ describe('issueDocPath', () => {
 		expect(issueDocPath('/repo/.flai-cache/worktrees/S-0198/design/issues/I-0012-x.md')).toBe(
 			'design/issues/I-0012-x.md'
 		);
+	});
+});
+
+describe('openIssues', () => {
+	it('lists the open issues no open story links, by number, none checked', () => {
+		const issues = [
+			issue('I-0010'),
+			issue('I-0001', { status: 'closed' }),
+			issue('I-0002', { story: 'S-0150' }),
+			issue('I-0003', { count: 4, stories: ['S-0100'] })
+		];
+		expect(openIssues(issues)).toEqual([
+			{
+				id: 'I-0003',
+				title: 'Title of I-0003',
+				class: 'efficiency',
+				count: 4,
+				doc: 'design/issues/I-0003-slug.md',
+				checked: false
+			},
+			{
+				id: 'I-0010',
+				title: 'Title of I-0010',
+				class: 'efficiency',
+				count: 1,
+				doc: 'design/issues/I-0010-slug.md',
+				checked: false
+			}
+		]);
+	});
+
+	it('is empty when there are no issues', () => {
+		expect(openIssues([])).toEqual([]);
+	});
+});
+
+describe('the select toggle', () => {
+	const rows = (...checked: boolean[]) => checked.map((c, i) => ({ id: `I-${i}`, checked: c }));
+
+	it('counts every row checked only when there are rows', () => {
+		expect(allChecked(rows(true, true))).toBe(true);
+		expect(allChecked(rows(true, false))).toBe(false);
+		expect(allChecked(rows())).toBe(false);
+	});
+
+	it('offers to select all until every row is checked, then to select none', () => {
+		expect(selectLabel(rows(false, false))).toBe('Select all');
+		expect(selectLabel(rows(true, false))).toBe('Select all');
+		expect(selectLabel(rows(true, true))).toBe('Select none');
+		expect(selectLabel(rows())).toBe('Select all');
+	});
+
+	it('checks every row unless all are checked, and then clears them', () => {
+		expect(toggleAll(rows(true, false))).toEqual(rows(true, true));
+		expect(toggleAll(rows(false, false))).toEqual(rows(true, true));
+		expect(toggleAll(rows(true, true))).toEqual(rows(false, false));
 	});
 });

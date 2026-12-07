@@ -1,4 +1,4 @@
-// Pure helpers for the issues the review page offers as stories (S-0198).
+// Pure helpers for the issues the review page (S-0198) and the Issues page (S-0879) offer as stories.
 
 /** An issue as flai's issue.list gives it. */
 export type Issue = {
@@ -65,4 +65,38 @@ export function acceptLabel(checked: number, running: boolean): string {
 /** The path of an issue's document, for a link to it: design/issues and its file name. */
 export function issueDocPath(path: string): string {
 	return `design/issues/${path.split('/').pop()}`;
+}
+
+/** One issue offered on the Issues page: an IssueRow with nothing recorded by a story. */
+export type IssuePick = Omit<IssueRow, 'recorded'>;
+
+/** The issues the Issues page offers: every open one no open story links, by number, unchecked. */
+export function openIssues(issues: Issue[]): IssuePick[] {
+	return issues
+		.filter((issue) => issue.status === 'open' && !issue.story)
+		.map((issue) => ({
+			id: issue.id,
+			title: issue.title,
+			class: issue.class,
+			count: issue.count,
+			doc: issueDocPath(issue.path),
+			checked: false
+		}))
+		.sort((a, b) => num(a.id) - num(b.id));
+}
+
+/** Whether there are rows and every one is checked. */
+export function allChecked(rows: { checked: boolean }[]): boolean {
+	return rows.length > 0 && rows.every((row) => row.checked);
+}
+
+/** The select toggle's words: it selects none once every row is checked, and all otherwise. */
+export function selectLabel(rows: { checked: boolean }[]): string {
+	return allChecked(rows) ? 'Select none' : 'Select all';
+}
+
+/** The rows after the select toggle: all unchecked when every one was checked, else all checked. */
+export function toggleAll<T extends { checked: boolean }>(rows: T[]): T[] {
+	const checked = !allChecked(rows);
+	return rows.map((row) => ({ ...row, checked }));
 }

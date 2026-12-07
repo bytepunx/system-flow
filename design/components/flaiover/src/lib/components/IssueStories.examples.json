@@ -1,0 +1,159 @@
+{
+  "examples": [
+    {
+      "name": "Writable, three open issues without a story",
+      "props": {
+        "writable": true
+      },
+      "answers": [
+        {
+          "path": "/api/issues",
+          "method": "GET",
+          "body": [
+            {
+              "id": "I-0431",
+              "title": "A worktree's node_modules is installed afresh for every story",
+              "class": "efficiency",
+              "status": "open",
+              "count": 3,
+              "cost": "about 2 minutes a story",
+              "path": "design/issues/I-0431-a-worktree-s-node-modules-is-installed-afresh.md",
+              "stories": [
+                "S-0861"
+              ],
+              "story": ""
+            },
+            {
+              "id": "I-0447",
+              "title": "flai kluster deploy builds and loads the main checkout's kluster.components, not the story branch's",
+              "class": "defect",
+              "status": "open",
+              "count": 1,
+              "path": "design/issues/I-0447-flai-kluster-deploy-builds-the-main-checkout.md",
+              "stories": [
+                "S-0877"
+              ],
+              "story": ""
+            },
+            {
+              "id": "I-0448",
+              "title": "The deployments page's Run checks drops kluster.checks's answer",
+              "class": "defect",
+              "status": "open",
+              "count": 1,
+              "path": "design/issues/I-0448-the-deployments-page-s-run-checks-drops-its-answer.md",
+              "stories": [
+                "S-0878"
+              ],
+              "story": ""
+            },
+            {
+              "id": "I-0440",
+              "title": "A story already links this issue",
+              "class": "friction",
+              "status": "open",
+              "count": 2,
+              "path": "design/issues/I-0440-a-story-already-links-this-issue.md",
+              "stories": [],
+              "story": "S-0870"
+            },
+            {
+              "id": "I-0400",
+              "title": "A closed issue",
+              "class": "friction",
+              "status": "closed",
+              "count": 1,
+              "path": "design/issues/I-0400-a-closed-issue.md",
+              "stories": [],
+              "story": ""
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Read-only",
+      "props": {
+        "writable": false
+      },
+      "answers": [
+        {
+          "path": "/api/issues",
+          "method": "GET",
+          "body": [
+            {
+              "id": "I-0431",
+              "title": "A worktree's node_modules is installed afresh for every story",
+              "class": "efficiency",
+              "status": "open",
+              "count": 3,
+              "cost": "about 2 minutes a story",
+              "path": "design/issues/I-0431-a-worktree-s-node-modules-is-installed-afresh.md",
+              "stories": [
+                "S-0861"
+              ],
+              "story": ""
+            },
+            {
+              "id": "I-0447",
+              "title": "flai kluster deploy builds and loads the main checkout's kluster.components, not the story branch's",
+              "class": "defect",
+              "status": "open",
+              "count": 1,
+              "path": "design/issues/I-0447-flai-kluster-deploy-builds-the-main-checkout.md",
+              "stories": [
+                "S-0877"
+              ],
+              "story": ""
+            },
+            {
+              "id": "I-0448",
+              "title": "The deployments page's Run checks drops kluster.checks's answer",
+              "class": "defect",
+              "status": "open",
+              "count": 1,
+              "path": "design/issues/I-0448-the-deployments-page-s-run-checks-drops-its-answer.md",
+              "stories": [
+                "S-0878"
+              ],
+              "story": ""
+            },
+            {
+              "id": "I-0440",
+              "title": "A story already links this issue",
+              "class": "friction",
+              "status": "open",
+              "count": 2,
+              "path": "design/issues/I-0440-a-story-already-links-this-issue.md",
+              "stories": [],
+              "story": "S-0870"
+            },
+            {
+              "id": "I-0400",
+              "title": "A closed issue",
+              "class": "friction",
+              "status": "closed",
+              "count": 1,
+              "path": "design/issues/I-0400-a-closed-issue.md",
+              "stories": [],
+              "story": ""
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "No open issue without a story",
+      "props": {
+        "writable": true
+      },
+      "answers": [
+        {
+          "path": "/api/issues",
+          "method": "GET",
+          "body": []
+        }
+      ]
+    }
+  ]
+}
