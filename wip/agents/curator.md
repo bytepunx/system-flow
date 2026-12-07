@@ -1,9 +1,9 @@
 ---
 kind: curator
-accrued_cost: 442.8549
-accrued_seconds: 55650
-tasks_completed: 307
-last_run: 2026-12-07T06:12:30Z
+accrued_cost: 443.6290
+accrued_seconds: 55686
+tasks_completed: 308
+last_run: 2026-12-07T20:33:25Z
 ---
 
 # Curator activity
@@ -2467,3 +2467,11 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: D-0168, D-0342, D-0383, D-0384, D-0403, D-0482, D-0483, D-0484, D-0487, D-0489, D-0490, D-0493, D-0496, D-0501, D-0502, D-0508, D-0510, D-0516, D-0517, D-0518, D-0519, D-0520, D-0521, D-0522, D-0523
 - Seconds: 25
 - Cost: 0.4316 USD, estimated
+
+### 2026-12-07T20:33:25Z
+
+- Summary: I wrote, merged, and absorbed no entries. `flai digest compact` compacted D-0422, D-0436, D-0461, D-0494, D-0497 and D-0499. The harvest since 2026-12-07T06:12:30Z found 7 decisions from S-0878, and I took none of them in. Three are already in `design/system/flaiover-dashboard.md` (how links keep the tab's project, how `api()` tags requests, the notify webhook's `hrefFor`). The other four are plan and progress notes. The absorption check covered only the active entries that bear on the two files changed since the last full search: `design/system/flaiover-dashboard.md` and `docs/users/flaiover.md`. None of those entries is stated by them.
+- Trigger: accepted S-0878
+- Items: D-0422, D-0436, D-0461, D-0494, D-0497, D-0499
+- Seconds: 36
+- Cost: 0.7741 USD, estimated
