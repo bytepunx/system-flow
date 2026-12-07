@@ -3,14 +3,24 @@
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { resolve } from '$app/paths';
+	import { projectState } from '$lib/project.svelte';
+	import { projectHref } from '$lib/projectlinks';
 
 	let token = $state('');
 	let error = $state<string | null>(null);
 	let busy = $state(false);
 
+	// next is the page that sent the visitor here, with its query (S-0878): a path on this origin
+	// only, never one a browser would read as another host's (//host, /\host).
 	function nextPath(): string {
 		const n = page.url.searchParams.get('next') ?? '/';
-		return n.startsWith('/') && !n.startsWith('//') ? n : '/';
+		return n.startsWith('/') && !n.startsWith('//') && !n.startsWith('/\\') ? n : '/';
+	}
+
+	/** An API path for the project next names, else the tab's own (S-0878). */
+	function forProject(path: string): string {
+		const named = new URL(nextPath(), 'http://x').searchParams.get('project');
+		return named ? projectHref(path, named) : projectState.tag(path);
 	}
 
 	async function submit(value: string) {
@@ -29,7 +39,8 @@
 		// The token was right. Whether the browser kept the session cookie is another matter: ask
 		// for something that needs it before going on, or a dropped cookie shows up as this page
 		// asking for the token again, with no reason given (S-0083).
-		const kept = await fetch('/api/agent').catch(() => null);
+		// /api/agent answers for a project, so ask it for the one being logged in to (S-0878).
+		const kept = await fetch(forProject('/api/agent')).catch(() => null);
 		busy = false;
 		if (kept && kept.status === 401) {
 			error =

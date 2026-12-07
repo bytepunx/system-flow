@@ -93,14 +93,17 @@ export type Decision =
  * Policy for one request. Health and readiness are open; /login and the app
  * bundle are open so the login page can render; /metrics is open only when
  * FLAIOVER_METRICS_PUBLIC=true; everything else needs a token. Cookie-backed
- * writes must also carry the CSRF header.
+ * writes must also carry the CSRF header. search is the request's URL search,
+ * handed on in a login's next with the path (S-0878), so ?project= and the
+ * rest of the query survive the login.
  */
 export function decide(
 	path: string,
 	method: string,
 	auth: AuthKind | null,
 	headers: Headers,
-	env: NodeJS.ProcessEnv = process.env
+	env: NodeJS.ProcessEnv = process.env,
+	search = ''
 ): Decision {
 	if (
 		path === '/_health' ||
@@ -117,7 +120,7 @@ export function decide(
 	if (path === '/mcp') return { kind: 'allow' };
 	if (!auth) {
 		if (method === 'GET' && !path.startsWith('/api/') && path !== '/metrics') {
-			return { kind: 'login', next: path };
+			return { kind: 'login', next: loginNext(path, search) };
 		}
 		return { kind: 'unauthorized' };
 	}
@@ -130,6 +133,16 @@ export function decide(
 		return { kind: 'forbidden' };
 	}
 	return { kind: 'allow' };
+}
+
+/**
+ * Where the login page goes on to: the path with its query (a URL's search, '' or '?...'), as long as
+ * the path is one on this origin. A path a browser would read as another host's (//host, /\host)
+ * goes to the root instead, so the login page never becomes an open redirect.
+ */
+export function loginNext(path: string, search = ''): string {
+	if (!path.startsWith('/') || path.startsWith('//') || path.startsWith('/\\')) return '/';
+	return path + search;
 }
 
 /** Set-Cookie value for a session; Secure whenever the page is served over HTTPS. */

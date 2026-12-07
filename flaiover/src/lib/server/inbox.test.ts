@@ -7,6 +7,7 @@ import { Repo, type Ask } from './repo';
 import { flaiAsk, shell } from './testing';
 import { activity } from './activity';
 import { hrefFor, inbox } from './inbox';
+import { defaultProjectKey, withProject } from './agent';
 
 const fixture = resolve('../flai/internal/metrics/testdata/good');
 const bin = process.env.FLAI_BIN ?? resolve('../bin/flai');
@@ -81,6 +82,56 @@ describe('where an inbox entry leads', () => {
 			})
 		).toBe('/items/S-0149?thread=TH-0032');
 		expect(hrefFor({ kind: 'overlap' })).toBe('/board');
+	});
+});
+
+// S-0878: a link from the inbox, or from the webhook that posts its entries, names the project the
+// entry belongs to, so it opens there and not in whichever project the browser picked last.
+describe('the project an inbox entry leads into', () => {
+	it('names the project in the link, after any query the link has', () => {
+		expect(hrefFor({ kind: 'blocked', item: 'T-0001' }, 'alpha')).toBe(
+			'/items/T-0001?project=alpha'
+		);
+		expect(hrefFor({ kind: 'overlap' }, 'alpha')).toBe('/board?project=alpha');
+		expect(
+			hrefFor({ kind: 'question', key: 'question:S-0001:abc', item: 'S-0001' }, 'alpha beta')
+		).toBe('/items/S-0001?question=question%3AS-0001%3Aabc&project=alpha%20beta');
+		expect(hrefFor({ kind: 'thread', key: 'thread:TH-0017' }, 'alpha')).toBe(
+			'/threads?thread=TH-0017&project=alpha'
+		);
+	});
+
+	it('adds nothing without a project', () => {
+		expect(hrefFor({ kind: 'review', item: 'S-0004' }, null)).toBe('/review/S-0004');
+		expect(hrefFor({ kind: 'review', item: 'S-0004' })).toBe('/review/S-0004');
+	});
+
+	const entries = {
+		total: 2,
+		counts: { thread: 1, question: 0, review: 1, blocked: 0, overlap: 0 },
+		notes: null,
+		entries: [
+			{ key: 'review:S-0004', kind: 'review', title: 'S-0004 in review', item: 'S-0004' },
+			{ key: 'thread:TH-0017', kind: 'thread', title: 'A thread', path: 'wip/kanban/board.md' }
+		]
+	};
+	const ask: Ask = async <T>() => structuredClone(entries) as T;
+
+	it("names the request's project in every entry's link", async () => {
+		const box = await withProject('alpha', () => inbox(new Repo('/nowhere', ask)));
+		expect(box.entries.map((e) => e.href)).toEqual([
+			'/review/S-0004?project=alpha',
+			'/threads?thread=TH-0017&project=alpha'
+		]);
+		const named = await inbox(new Repo('/nowhere', ask), 'beta');
+		expect(named.entries[0].href).toBe('/review/S-0004?project=beta');
+	});
+
+	it('names none for a dashboard serving one project with no key', async () => {
+		const box = await inbox(new Repo('/nowhere', ask));
+		expect(box.entries.map((e) => e.href)).toEqual(['/review/S-0004', '/threads?thread=TH-0017']);
+		const solo = await inbox(new Repo('/nowhere', ask), defaultProjectKey);
+		expect(solo.entries[0].href).toBe('/review/S-0004');
 	});
 });
 

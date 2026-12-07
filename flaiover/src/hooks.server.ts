@@ -103,7 +103,15 @@ export const handle: Handle = async ({ event, resolve }) => {
 				try {
 					const auth = authenticate(event.request.headers);
 					event.locals.auth = auth;
-					const decision = decide(path, method, auth, event.request.headers);
+					// the query goes with the path into a login's next, so ?project= outlives it (S-0878)
+					const decision = decide(
+						path,
+						method,
+						auth,
+						event.request.headers,
+						process.env,
+						event.url.search
+					);
 					if (decision.kind === 'unauthorized') {
 						const response = json({ error: 'unauthorized' }, { status: 401 });
 						status = 401;

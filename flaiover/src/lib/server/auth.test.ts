@@ -64,6 +64,29 @@ describe('auth', () => {
 		expect(decide('/api/items', 'GET', 'off', H())).toEqual({ kind: 'allow' });
 	});
 
+	// S-0878: a link that sends its visitor to log in keeps its project, and the rest of its query.
+	it('keeps the query in next, and never leaves this origin', () => {
+		expect(decide('/board', 'GET', null, H(), {}, '?project=alpha')).toEqual({
+			kind: 'login',
+			next: '/board?project=alpha'
+		});
+		expect(
+			decide('/items/S-0001', 'GET', null, H(), {}, '?thread=TH-0017&project=alpha%20beta')
+		).toEqual({ kind: 'login', next: '/items/S-0001?thread=TH-0017&project=alpha%20beta' });
+		expect(decide('/board', 'GET', null, H(), {}, '')).toEqual({ kind: 'login', next: '/board' });
+		expect(decide('//evil.example/x', 'GET', null, H(), {}, '?project=a')).toEqual({
+			kind: 'login',
+			next: '/'
+		});
+		expect(decide('/\\evil.example/x', 'GET', null, H(), {}, '')).toEqual({
+			kind: 'login',
+			next: '/'
+		});
+		expect(decide('/api/items', 'GET', null, H(), {}, '?project=alpha')).toEqual({
+			kind: 'unauthorized'
+		});
+	});
+
 	it('builds cookies', () => {
 		expect(sessionCookie('a b', false)).toBe(
 			'flaiover_session=a%20b; Path=/; HttpOnly; SameSite=Lax; Max-Age=2592000'

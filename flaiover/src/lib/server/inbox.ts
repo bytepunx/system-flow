@@ -2,6 +2,8 @@
 // in review, blocked items, and overlapping touches. flai on the host composes it from the files
 // (S-0074, inbox.designer; not the agent's MCP inbox); the dashboard adds its own link to each entry.
 import type { Repo } from './repo';
+import { currentProjectKey, defaultProjectKey } from './agent';
+import { projectHref } from '$lib/projectlinks';
 
 export type InboxKind = 'thread' | 'question' | 'review' | 'blocked' | 'overlap';
 export type InboxEntry = {
@@ -58,13 +60,22 @@ export function itemOf(path: string | undefined): string | undefined {
  * page for a story in review; a question to its story's page, opened on it; a thread on an item, or
  * on an item's file or narrative, to that item's page opened on the thread (S-0155); any other
  * thread to the threads page opened on it (TH-0041); anything else to its item, else the board.
+ * With a project, the link names it in its query (S-0878), so one opened from a notification or in
+ * a new tab lands in the entry's project, not in whichever one the browser picked last.
  */
-export function hrefFor(e: {
-	kind: InboxKind;
-	key?: string;
-	item?: string;
-	path?: string;
-}): string {
+export function hrefFor(
+	e: {
+		kind: InboxKind;
+		key?: string;
+		item?: string;
+		path?: string;
+	},
+	project?: string | null
+): string {
+	return projectHref(pageFor(e), project);
+}
+
+function pageFor(e: { kind: InboxKind; key?: string; item?: string; path?: string }): string {
 	const item = e.item || itemOf(e.path);
 	if (e.kind === 'review' && item) return `/review/${item}`;
 	if (e.kind === 'question' && item && e.key)
@@ -78,7 +89,13 @@ export function hrefFor(e: {
 	return '/board';
 }
 
-export async function inbox(repo: Repo): Promise<Inbox> {
+/**
+ * What needs a human in repo's project. project is the key its links name (S-0878): by default the
+ * project of the request in progress; none for the default key, a dashboard serving one project with
+ * no key, whose links have always been right without one.
+ */
+export async function inbox(repo: Repo, project: string = currentProjectKey()): Promise<Inbox> {
+	const key = project === defaultProjectKey ? null : project;
 	const got = await repo.remember<Omit<Inbox, 'entries'> & { entries: FlaiEntry[] | null }>(
 		'inbox',
 		'inbox.designer'
@@ -92,7 +109,7 @@ export async function inbox(repo: Repo): Promise<Inbox> {
 			detail: e.detail || undefined,
 			at: e.at || undefined,
 			item: e.item || undefined,
-			href: hrefFor({ kind: e.kind, key: e.key, item: e.item, path }),
+			href: hrefFor({ kind: e.kind, key: e.key, item: e.item, path }, key),
 			...(p && {
 				recommendation: {
 					author: p.author,

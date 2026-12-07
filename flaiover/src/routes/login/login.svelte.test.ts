@@ -3,12 +3,12 @@ import { flushSync, mount, unmount } from 'svelte';
 
 const goto = vi.fn(async () => {});
 vi.mock('$app/navigation', () => ({ goto: (...a: unknown[]) => goto(...(a as [])) }));
-vi.mock('$app/state', () => ({
-	page: { url: new URL('http://192.168.0.162:4242/login?next=/board') }
-}));
+const page = vi.hoisted(() => ({ url: new URL('http://192.168.0.162:4242/login?next=/board') }));
+vi.mock('$app/state', () => ({ page }));
 vi.mock('$app/paths', () => ({ resolve: (p: string) => p }));
 
 import Login from './+page.svelte';
+import { projectState, resetForTests } from '$lib/project.svelte';
 
 const settle = async () => {
 	for (let i = 0; i < 6; i++) await new Promise((r) => setTimeout(r, 0));
@@ -36,15 +36,18 @@ describe('the login page', () => {
 		goto.mockClear();
 		vi.unstubAllGlobals();
 		document.body.innerHTML = '';
+		page.url = new URL('http://192.168.0.162:4242/login?next=/board');
+		resetForTests();
 	});
-	const answers = (login: number, session: number) =>
-		vi.stubGlobal(
-			'fetch',
-			vi.fn(async (url: string) => ({
-				ok: (url === '/api/login' ? login : session) < 400,
-				status: url === '/api/login' ? login : session
-			}))
-		);
+	const answers = (login: number, session: number) => {
+		const fetch = vi.fn(async (url: string) => ({
+			ok: (url === '/api/login' ? login : session) < 400,
+			status: url === '/api/login' ? login : session
+		}));
+		vi.stubGlobal('fetch', fetch);
+		return fetch;
+	};
+	const asked = (fetch: ReturnType<typeof answers>) => fetch.mock.calls.map(([url]) => url);
 
 	it('goes on when the token is accepted and the session is kept', async () => {
 		answers(200, 200);
@@ -69,5 +72,40 @@ describe('the login page', () => {
 		expect(error()).toContain('The token is right');
 		expect(error()).toContain('did not keep the session cookie');
 		expect(goto).not.toHaveBeenCalled();
+	});
+
+	// S-0878: a link that sent its visitor to log in lands in the project it named, and the session
+	// is checked against that project, not whichever one the browser picked last.
+	it('goes on to next with its project and query, and asks for the session in that project', async () => {
+		page.url = new URL(
+			'http://192.168.0.162:4242/login?next=' +
+				encodeURIComponent('/items/S-0001?thread=TH-0017&project=alpha')
+		);
+		projectState.pick('beta', false);
+		const fetch = answers(200, 200);
+		c = mount(Login, { target: document.body });
+		await submit('the-token');
+		expect(error()).toBeNull();
+		expect(asked(fetch)).toEqual(['/api/login', '/api/agent?project=alpha']);
+		expect(goto).toHaveBeenCalledWith('/items/S-0001?thread=TH-0017&project=alpha');
+	});
+
+	it("asks for the session in the tab's project when next names none", async () => {
+		projectState.pick('beta', false);
+		const fetch = answers(200, 200);
+		c = mount(Login, { target: document.body });
+		await submit('the-token');
+		expect(asked(fetch)).toEqual(['/api/login', '/api/agent?project=beta']);
+		expect(goto).toHaveBeenCalledWith('/board');
+	});
+
+	it('goes nowhere but this origin', async () => {
+		page.url = new URL(
+			'http://192.168.0.162:4242/login?next=' + encodeURIComponent('/\\evil.example')
+		);
+		answers(200, 200);
+		c = mount(Login, { target: document.body });
+		await submit('the-token');
+		expect(goto).toHaveBeenCalledWith('/');
 	});
 });
