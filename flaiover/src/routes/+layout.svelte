@@ -1,7 +1,7 @@
 <script lang="ts">
 	import './layout.css';
 	import favicon from '$lib/assets/favicon.png';
-	import { flushSync, onMount } from 'svelte';
+	import { flushSync, onMount, untrack } from 'svelte';
 	import { themeState } from '$lib/theme.svelte';
 	import { inboxState } from '$lib/inbox.svelte';
 	import MenuIcon from '@lucide/svelte/icons/menu';
@@ -16,10 +16,11 @@
 	import ImportPrompt from '$lib/components/ImportPrompt.svelte';
 	import EditorDialog from '$lib/components/EditorDialog.svelte';
 	import { withProject } from '$lib/sitemenu';
+	import { keepProjectInUrl, tagAll, tagLinks, urlProject } from '$lib/projectlinks';
 	import { api } from '$lib/api';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
-	import { afterNavigate } from '$app/navigation';
+	import { afterNavigate, replaceState } from '$app/navigation';
 
 	let { children } = $props();
 	const OVERVIEW = resolve('/');
@@ -36,6 +37,9 @@
 	} as const;
 	onMount(() => {
 		themeState.start();
+		// Every link any page draws carries the tab's project (S-0878), so that a reload, a link
+		// opened in a new tab, or a copied link stays in it; the whole document, for the dialogs too.
+		return tagLinks(document.body, () => projectState.current);
 	});
 
 	// The inbox, the host flai badge, and the project switcher all need a session; the login page has
@@ -127,9 +131,34 @@
 		chose = true;
 		closeDrawer();
 	}
+	// The address bar names the tab's project after every navigation (S-0878): a goto() or a form
+	// that left ?project= out gets it back, without a new history entry. SvelteKit's replaceState,
+	// not history's, so the router's record of the entry is kept and it does not warn; it can only be
+	// called once the router has started, which afterNavigate's first call says. An address naming
+	// another project, from a link that named its own or from going back past a switch, is followed:
+	// the page shows the project a reload of that address would.
+	let routed = false;
+	function keepUrl() {
+		if (!signedIn) return;
+		// eslint-disable-next-line svelte/no-navigation-without-resolve -- the address already shown, with ?project= added
+		keepProjectInUrl(projectState.current, (url) => replaceState(url, page.state));
+	}
 	afterNavigate(() => {
 		if (chose) toggle?.focus();
 		chose = false;
+		routed = true;
+		const named = urlProject();
+		if (signedIn && named && named !== projectState.current) projectState.pick(named);
+		else keepUrl();
+	});
+	// A project switched to: links the tagger tagged for the old one are retagged, and the address
+	// bar named again if it names none (S-0878).
+	$effect(() => {
+		const current = projectState.current;
+		untrack(() => {
+			tagAll(document.body, current);
+			if (routed) keepUrl();
+		});
 	});
 	// Widening the window to md docks the rail, so an open drawer closes.
 	$effect(() => {

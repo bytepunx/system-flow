@@ -41,6 +41,7 @@ import WorkflowIcon from '@lucide/svelte/icons/workflow';
 // The catalogue, not viz/charts, so the layout's bundle does not take in the charts' builders.
 import { CHART_GROUPS, TITLES, type ChartGroupKey, type Kind } from '$lib/viz/catalog';
 import { ROLE_NAME } from '$lib/strategic';
+import { projectHref } from '$lib/projectlinks';
 
 /** A page the rail links to: the paths it answers, and the href that opens it. */
 export type LinkedPage = {
@@ -446,9 +447,10 @@ export function locate(pathname: string, menu: MenuGroup[] = SITE_MENU): Located
 	return { group: null, page: null, child: null };
 }
 
-/** A page's href with the project it was followed from, for a copied link. */
+/** A page's href with the project it was followed from, for a copied link: added to the query the
+ * href has, before its hash (S-0878). */
 export function withProject(href: string, project: string | null | undefined): string {
-	return project ? `${href}?project=${encodeURIComponent(project)}` : href;
+	return projectHref(href, project);
 }
 
 /** The indicators a group shows: its pages', each once, in page order. */

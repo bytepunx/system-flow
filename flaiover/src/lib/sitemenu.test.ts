@@ -293,6 +293,13 @@ describe('the nav rail (S-0458)', () => {
 		expect(withProject('/board', 'harbour')).toBe('/board?project=harbour');
 		expect(withProject('/settings/agents', 'a b')).toBe('/settings/agents?project=a%20b');
 	});
+
+	it('adds the project to the query a page’s href has, before its hash (S-0878)', () => {
+		expect(withProject('/ops/log?path=a.log#end', 'harbour')).toBe(
+			'/ops/log?path=a.log&project=harbour#end'
+		);
+		expect(withProject('/board?project=other', 'harbour')).toBe('/board?project=other');
+	});
 });
 
 // S-0420: the Agents group lists a page for each role agent.status reports, the orchestrator's, the
