@@ -42,6 +42,23 @@ usage:
       cache_read: 7762208
       cache_write: 299548
       cost: 4.611
+  strategic:
+    - kind: orchestrator
+      seconds: 46
+      estimated: true
+      models:
+        - model: claude-opus-5-5
+          input: 14
+          output: 168
+          cache_read: 442232
+          cache_write: 58044
+          cost: 0.165
+        - model: claude-sonnet-5-5
+          input: 4
+          output: 44
+          cache_read: 13734
+          cache_write: 29514
+          cost: 0.036
 ---
 # S-0881 Restore the Issues page table
 
