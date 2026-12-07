@@ -6,7 +6,7 @@ title: The deployments page's Run checks drops kluster.checks's answer, so a cli
 status: backlog
 owner: alex
 created: 2026-12-07T23:36:35Z
-updated: 2026-12-07T23:36:35Z
+updated: 2026-12-07T23:36:48Z
 transitions: []
 tags: []
 agent:
@@ -14,12 +14,14 @@ agent:
   model: claude-opus-5-5
   config:
     effort: high
-draft: true
 cost_of_delay:
   inputs:
     time_lost_per_cycle: 20m
     by: flai
     at: 2026-12-07T23:36:35Z
+finalized:
+  by: alex
+  at: 2026-12-07T23:36:48Z
 ---
 # S-0882 The deployments page's Run checks drops kluster.checks's answer, so a click answered with a running job or queuing nothing looks like it did nothing
 
