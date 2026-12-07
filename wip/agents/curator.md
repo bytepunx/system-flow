@@ -1,9 +1,9 @@
 ---
 kind: curator
-accrued_cost: 442.4233
-accrued_seconds: 55625
-tasks_completed: 306
-last_run: 2026-12-06T08:24:13Z
+accrued_cost: 442.8549
+accrued_seconds: 55650
+tasks_completed: 307
+last_run: 2026-12-07T06:12:30Z
 ---
 
 # Curator activity
@@ -2459,3 +2459,11 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: none
 - Seconds: 654
 - Cost: 0.6989 USD, estimated
+
+### 2026-12-07T06:12:30Z
+
+- Summary: Nothing new went into the digest. No entries were written, merged or absorbed, and `flai digest compact` compacted 25 entries that nothing had cited within 720h: D-0168, D-0342, D-0383, D-0384, D-0403, D-0482, D-0483, D-0484, D-0487, D-0489, D-0490, D-0493, D-0496, D-0501, D-0502, D-0508, D-0510, D-0516, D-0517, D-0518, D-0519, D-0520, D-0521, D-0522, D-0523. The harvest since 2026-12-06T08:24:13Z found one candidate, from S-0877, and I left it out because its decision only repeats the analysis-cadence formula and ADR-0239. I did not search the design again for each active entry this run: no file under `design/system`, `design/conventions`, `design/adrs`, `design/tech` or `docs` has changed since the last run, whose search of all 209 active entries found none to absorb.
+- Trigger: accepted S-0877
+- Items: D-0168, D-0342, D-0383, D-0384, D-0403, D-0482, D-0483, D-0484, D-0487, D-0489, D-0490, D-0493, D-0496, D-0501, D-0502, D-0508, D-0510, D-0516, D-0517, D-0518, D-0519, D-0520, D-0521, D-0522, D-0523
+- Seconds: 25
+- Cost: 0.4316 USD, estimated
