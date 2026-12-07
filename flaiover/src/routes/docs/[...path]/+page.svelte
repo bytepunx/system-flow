@@ -30,8 +30,10 @@
 	let content: HTMLElement | undefined = $state();
 
 	const current = $derived(page.params.path ?? '');
-	// The rail's Issues page (S-0879): above the summary, the open issues to make stories from.
+	// The rail's Issues page (S-0879, S-0881): the summary's table gains a Create Story column, with
+	// its toggle and button above it, once the markdown is drawn; `drawn` counts each drawing.
 	const ISSUES_SUMMARY = 'design/issues/summary.md';
+	let drawn = $state(0);
 	let workers = $state<Worker[]>([]);
 	let writable = $state(false);
 	let flow = $state<Flow>({ lanes: [], transitions: [] });
@@ -108,6 +110,7 @@
 				html = render(doc!.body, path);
 				await tick();
 				if (content) await enhance(content, themeState.dark);
+				drawn += 1;
 				// A link to one of its headings, from another document or shared, lands on it once drawn.
 				const at = hashId(location.hash);
 				if (at && headings.some((h) => h.id === at))
@@ -175,7 +178,7 @@
 				</details>
 			{/if}
 			{#if current === ISSUES_SUMMARY}
-				<IssueStories {writable} />
+				<IssueStories {writable} {content} {drawn} />
 			{/if}
 			<article bind:this={content} class="prose max-w-none overflow-x-auto">
 				<!-- eslint-disable-next-line svelte/no-at-html-tags -- markdown from the mounted repository, rendered client side -->

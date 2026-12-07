@@ -1,4 +1,5 @@
-// Pure helpers for the issues the review page (S-0198) and the Issues page (S-0879) offer as stories.
+// Pure helpers for the issues the review page (S-0198) and the Issues page (S-0879, S-0881) offer
+// as stories.
 
 /** An issue as flai's issue.list gives it. */
 export type Issue = {
@@ -43,7 +44,7 @@ export function issueRows(story: string, main: Issue[], own: Issue[]): IssueRow[
 		byId.set(issue.id, { issue, recorded: (issue.stories ?? []).includes(story) });
 	for (const issue of own) byId.set(issue.id, { issue, recorded: true });
 	const rows = [...byId.values()]
-		.filter(({ issue }) => issue.status === 'open' && !issue.story)
+		.filter(({ issue }) => storyless(issue))
 		.map(({ issue, recorded }) => ({
 			id: issue.id,
 			title: issue.title,
@@ -67,36 +68,22 @@ export function issueDocPath(path: string): string {
 	return `design/issues/${path.split('/').pop()}`;
 }
 
-/** One issue offered on the Issues page: an IssueRow with nothing recorded by a story. */
-export type IssuePick = Omit<IssueRow, 'recorded'>;
-
-/** The issues the Issues page offers: every open one no open story links, by number, unchecked. */
-export function openIssues(issues: Issue[]): IssuePick[] {
-	return issues
-		.filter((issue) => issue.status === 'open' && !issue.story)
-		.map((issue) => ({
-			id: issue.id,
-			title: issue.title,
-			class: issue.class,
-			count: issue.count,
-			doc: issueDocPath(issue.path),
-			checked: false
-		}))
-		.sort((a, b) => num(a.id) - num(b.id));
+/** Whether an issue is offered as a story: it is open, and no open story links it. */
+export function storyless(issue: Issue): boolean {
+	return issue.status === 'open' && !issue.story;
 }
 
-/** Whether there are rows and every one is checked. */
-export function allChecked(rows: { checked: boolean }[]): boolean {
-	return rows.length > 0 && rows.every((row) => row.checked);
+/** Whether there are issues offered and every one is checked. */
+export function allChecked(offered: string[], checked: string[]): boolean {
+	return offered.length > 0 && offered.every((id) => checked.includes(id));
 }
 
-/** The select toggle's words: it selects none once every row is checked, and all otherwise. */
-export function selectLabel(rows: { checked: boolean }[]): string {
-	return allChecked(rows) ? 'Select none' : 'Select all';
+/** The select toggle's words: it selects none once every issue offered is checked, and all otherwise. */
+export function selectLabel(offered: string[], checked: string[]): string {
+	return allChecked(offered, checked) ? 'Select none' : 'Select all';
 }
 
-/** The rows after the select toggle: all unchecked when every one was checked, else all checked. */
-export function toggleAll<T extends { checked: boolean }>(rows: T[]): T[] {
-	const checked = !allChecked(rows);
-	return rows.map((row) => ({ ...row, checked }));
+/** The issues checked after the select toggle: none when every one offered was, else all offered. */
+export function toggleAll(offered: string[], checked: string[]): string[] {
+	return allChecked(offered, checked) ? [] : [...offered];
 }

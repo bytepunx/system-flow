@@ -2,6 +2,7 @@
 // design/experiments, and opens a report with its front matter, the focus and window among it.
 // S-0461: the tree heads the page's sidebar, and the open document's headings are its entries.
 // S-0879: the Issues page, design/issues/summary.md, offers the open issues to make stories from.
+// S-0881: it does so in the summary's own table, which gains a Create Story column.
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { flushSync, mount, unmount } from 'svelte';
 
@@ -339,7 +340,21 @@ describe('the Issues page (S-0879)', () => {
 	});
 
 	const summaryPath = 'design/issues/summary.md';
-	const summary = { path: summaryPath, frontMatter: null, body: '# Issues\n\nThe summary.\n' };
+	const summary = {
+		path: summaryPath,
+		frontMatter: null,
+		body: [
+			'# Open issues',
+			'',
+			'The summary.',
+			'',
+			'| ID | Class | Title | Count | Avg cost | Total cost | Last reported |',
+			'|----|-------|-------|-------|----------|------------|---------------|',
+			'| [I-0007](I-0007-friction.md) | friction | A recurring friction | 2 | 48h | 96h | 2026-12-07T06:09:45Z |',
+			'| [I-0008](I-0008-linked.md) | defect | A linked defect | 1 | 15m | 15m | 2026-12-06T06:09:45Z |',
+			''
+		].join('\n')
+	};
 	const open = async (path: string) => {
 		page.params = { path };
 		api.mockImplementation(async (url: string) => {
@@ -359,6 +374,16 @@ describe('the Issues page (S-0879)', () => {
 						path: '/repo/design/issues/I-0007-friction.md',
 						stories: [],
 						story: ''
+					},
+					{
+						id: 'I-0008',
+						title: 'A linked defect',
+						class: 'defect',
+						status: 'open',
+						count: 1,
+						path: '/repo/design/issues/I-0008-linked.md',
+						stories: [],
+						story: 'S-0900'
 					}
 				]);
 			return answer([]);
@@ -367,23 +392,38 @@ describe('the Issues page (S-0879)', () => {
 		await settle();
 	};
 
-	it('shows the issues to make stories from above the summary', async () => {
+	it('adds a Create Story column to the summary table, with the toggle and button above it', async () => {
 		await open(summaryPath);
-		const section = document.querySelector('[data-testid="issue-stories"]')!;
-		expect(section).not.toBeNull();
-		expect(section.querySelector('[data-issue="I-0007"]')!.textContent).toContain(
-			'A recurring friction'
-		);
-		expect(
-			section.compareDocumentPosition(document.querySelector('article')!) &
-				Node.DOCUMENT_POSITION_FOLLOWING
-		).toBeTruthy();
-		expect(document.querySelector('article')!.textContent).toContain('The summary.');
+		const bar = document.querySelector('[data-testid="issue-stories"]')!;
+		expect(bar.querySelector('[data-testid="issue-stories-create"]')).not.toBeNull();
+		const article = document.querySelector('article')!;
+		expect(bar.compareDocumentPosition(article) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+		expect(article.textContent).toContain('The summary.');
+		const table = article.querySelector('table')!;
+		expect([...table.querySelectorAll('thead th')].map((th) => th.textContent)).toEqual([
+			'ID',
+			'Class',
+			'Title',
+			'Count',
+			'Avg cost',
+			'Total cost',
+			'Last reported',
+			'Create Story'
+		]);
+		const rows = [...table.querySelectorAll('tbody tr')];
+		expect(rows.map((tr) => tr.children.length)).toEqual([8, 8]);
+		expect(rows[0].children[5].textContent).toBe('96h');
+		const check = rows[0].lastElementChild!.querySelector('[data-testid="issue-stories-check"]')!;
+		expect(check.getAttribute('data-issue')).toBe('I-0007');
+		const story = rows[1].lastElementChild!.querySelector('a')!;
+		expect(story.textContent).toBe('S-0900');
+		expect(story.getAttribute('href')).toBe('/items/S-0900');
 	});
 
 	it('leaves them out of every other document', async () => {
 		await open(overviewPath);
 		expect(document.querySelector('[data-testid="issue-stories"]')).toBeNull();
+		expect(document.querySelector('[data-testid="issue-stories-column"]')).toBeNull();
 		expect(api).not.toHaveBeenCalledWith('/api/issues');
 	});
 });

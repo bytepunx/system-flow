@@ -1,29 +1,46 @@
 <script lang="ts">
-	// The Issues page's picker (S-0879): the open issues no open story links, each with a checkbox,
-	// a select all / none toggle, and a button that makes a backlog story for each one checked, as
-	// the review page's Issues section does on acceptance (S-0198).
+	// The Issues page's picker (S-0879, S-0881): the summary's own table, drawn from markdown, gains
+	// a Create Story column, a checkbox in each row whose issue is open with no open story linking it
+	// and the story's ID in each row an open story links; above the table, a select all / none toggle
+	// and a button that makes a backlog story for each one checked, as the review page's Issues
+	// section does on acceptance (S-0198). The column is added in the DOM once the page has drawn the
+	// markdown, because issue.list has neither the last report nor the total cost the table shows.
 	import { onMount } from 'svelte';
 	import { resolve } from '$app/paths';
 	import { api } from '$lib/api';
-	import { openIssues, selectLabel, toggleAll, type Issue, type IssuePick } from '$lib/issues';
+	import { selectLabel, storyless, toggleAll, type Issue } from '$lib/issues';
 
-	let { writable }: { writable: boolean } = $props();
+	let {
+		writable,
+		content,
+		drawn = 0
+	}: {
+		writable: boolean;
+		/** The element the page draws the summary's markdown in. */
+		content?: HTMLElement;
+		/** Bumped by the page each time it has drawn the markdown, so the column is added again. */
+		drawn?: number;
+	} = $props();
 
-	let rows = $state<IssuePick[]>([]);
+	let issues = $state<Issue[]>([]);
 	let loaded = $state(false);
 	let error = $state<string | null>(null);
 	let creating = $state(false);
+	let checked = $state<string[]>([]);
+	// The checkboxes in the table's rows, one per issue offered, as last added.
+	let boxes = $state.raw<HTMLInputElement[]>([]);
 	let made = $state<{ issue: string; id: string; title: string; note?: string }[]>([]);
 	let unmade = $state<{ issue: string; error: string }[]>([]);
 
-	const checked = $derived(rows.filter((row) => row.checked));
+	const offered = $derived(boxes.map((box) => box.dataset.issue!));
+	const picked = $derived(checked.filter((id) => offered.includes(id)));
 
 	async function load() {
 		try {
 			const r = await api('/api/issues');
 			const data = await r.json();
 			if (!r.ok) throw new Error(data.error ?? r.statusText);
-			rows = openIssues(Array.isArray(data) ? (data as Issue[]) : []);
+			issues = Array.isArray(data) ? (data as Issue[]) : [];
 			error = null;
 		} catch (e) {
 			error = e instanceof Error ? e.message : String(e);
@@ -33,11 +50,11 @@
 
 	// One at a time: each makes a commit of its own on the main checkout.
 	async function create() {
-		const picked = checked.map((row) => row.id);
+		const ids = picked;
 		creating = true;
 		made = [];
 		unmade = [];
-		for (const issue of picked) {
+		for (const issue of ids) {
 			try {
 				const r = await api(`/api/issues/${issue}/story`, {
 					method: 'POST',
@@ -60,65 +77,115 @@
 				unmade = [...unmade, { issue, error: e instanceof Error ? e.message : String(e) }];
 			}
 		}
+		checked = [];
 		await load();
 		creating = false;
 	}
+
+	// The summary's table: the one whose first header cell reads ID.
+	function summaryTable(root: HTMLElement | undefined): HTMLTableElement | undefined {
+		const tables = [...(root?.querySelectorAll('table') ?? [])];
+		return tables.find((table) => table.querySelector('thead th')?.textContent?.trim() === 'ID');
+	}
+
+	function toggle() {
+		checked = toggleAll(offered, checked);
+	}
+
+	// Add the column once to the table drawn, then fill each row's cell from the issues as read.
+	$effect(() => {
+		void drawn;
+		const table = summaryTable(content);
+		if (!table) {
+			boxes = [];
+			return;
+		}
+		const doc = table.ownerDocument;
+		const rows = [...table.querySelectorAll<HTMLTableRowElement>(':scope > tbody > tr')];
+		if (!table.hasAttribute('data-issue-stories')) {
+			table.setAttribute('data-issue-stories', '');
+			const th = doc.createElement('th');
+			th.textContent = 'Create Story';
+			th.dataset.testid = 'issue-stories-column';
+			table.querySelector('thead tr')?.append(th);
+			for (const row of rows) {
+				const td = doc.createElement('td');
+				td.dataset.issueStoriesCell = '';
+				row.append(td);
+			}
+		}
+		const byId = new Map(issues.map((issue) => [issue.id, issue]));
+		const added: HTMLInputElement[] = [];
+		for (const row of rows) {
+			const cell = row.querySelector<HTMLElement>(':scope > td[data-issue-stories-cell]');
+			if (!cell) continue;
+			const first = row.cells[0];
+			const id = (first?.querySelector('a') ?? first)?.textContent?.trim() ?? '';
+			const issue = byId.get(id);
+			if (issue && storyless(issue)) {
+				const box = doc.createElement('input');
+				box.type = 'checkbox';
+				box.dataset.testid = 'issue-stories-check';
+				box.dataset.issue = id;
+				box.setAttribute('aria-label', `Create a story for ${id}`);
+				box.addEventListener('change', () => {
+					const others = checked.filter((other) => other !== id);
+					checked = box.checked ? [...others, id] : others;
+				});
+				cell.replaceChildren(box);
+				added.push(box);
+			} else if (issue?.story) {
+				const a = doc.createElement('a');
+				a.className = 'underline';
+				a.href = resolve('/items/[id]', { id: issue.story });
+				a.textContent = issue.story;
+				cell.replaceChildren(a);
+			} else cell.replaceChildren();
+		}
+		boxes = added;
+	});
+
+	// Keep each checkbox as the picker's state says.
+	$effect(() => {
+		for (const box of boxes) {
+			box.checked = checked.includes(box.dataset.issue!);
+			box.disabled = !writable || creating;
+		}
+	});
 
 	onMount(() => {
 		void load();
 	});
 </script>
 
-<section class="mb-4 rounded border border-line bg-surface p-3 text-sm" data-testid="issue-stories">
-	<h2 class="mb-2 font-medium">
-		Issues
-		<span class="text-xs font-normal text-muted"
-			>{writable
-				? 'a backlog story is made for each one checked'
-				: 'read-only: no story can be made here'}</span
+<div class="mb-2 text-sm" data-testid="issue-stories">
+	<p class="flex flex-wrap items-center gap-2">
+		<button
+			type="button"
+			class="rounded border border-line px-2 py-1 disabled:opacity-60"
+			data-testid="issue-stories-toggle"
+			disabled={creating || !writable || offered.length === 0}
+			onclick={toggle}>{selectLabel(offered, checked)}</button
 		>
-	</h2>
-	{#if error}
-		<p class="text-muted" data-testid="issue-stories-error">{error}</p>
-	{:else if !loaded}
-		<p class="text-muted">Reading the issues…</p>
-	{:else if !rows.length}
-		<p class="text-muted" data-testid="issue-stories-empty">No open issue without a story.</p>
-	{:else}
-		<p class="mb-2">
-			<button
-				type="button"
-				class="rounded border border-line px-2 py-1 disabled:opacity-60"
-				data-testid="issue-stories-toggle"
-				disabled={creating || !writable}
-				onclick={() => (rows = toggleAll(rows))}>{selectLabel(rows)}</button
-			>
-		</p>
-		<ul class="space-y-1">
-			{#each rows as row (row.id)}
-				<li data-testid="issue-stories-row" data-issue={row.id}>
-					<label class="flex items-baseline gap-2">
-						<input type="checkbox" bind:checked={row.checked} disabled={creating || !writable} />
-						<span>
-							<a class="underline" href={resolve('/docs/[...path]', { path: row.doc })}>{row.id}</a>
-							{row.title}
-							<span class="text-xs text-muted">{row.class}</span>
-						</span>
-					</label>
-				</li>
-			{/each}
-		</ul>
-	{/if}
-	<p class="mt-3">
 		<button
 			type="button"
 			class="rounded bg-primary px-3 py-1 text-on-primary disabled:opacity-50"
 			data-testid="issue-stories-create"
-			disabled={!writable || creating || checked.length === 0}
+			disabled={!writable || creating || picked.length === 0}
 			onclick={create}>Create Story for Selected Issues</button
 		>
+		{#if !writable}
+			<span class="text-xs text-muted">The dashboard is read-only: no story can be made here.</span>
+		{:else if loaded && !error && offered.length === 0}
+			<span class="text-xs text-muted" data-testid="issue-stories-empty"
+				>No open issue without a story.</span
+			>
+		{/if}
+		{#if creating}<span>Making stories for the checked issues…</span>{/if}
 	</p>
-	{#if creating}<p class="mt-2">Making stories for the checked issues…</p>{/if}
+	{#if error}
+		<p class="mt-2 text-muted" data-testid="issue-stories-error">{error}</p>
+	{/if}
 	{#each made as m (m.issue)}
 		<p class="mt-2" data-testid="issue-story-made">
 			Made <a class="underline" href={resolve('/items/[id]', { id: m.id })}>{m.id}</a>
@@ -140,4 +207,4 @@
 			</ul>
 		</div>
 	{/if}
-</section>
+</div>

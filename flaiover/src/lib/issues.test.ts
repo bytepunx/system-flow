@@ -4,8 +4,8 @@ import {
 	allChecked,
 	issueDocPath,
 	issueRows,
-	openIssues,
 	selectLabel,
+	storyless,
 	toggleAll,
 	type Issue
 } from './issues';
@@ -99,58 +99,33 @@ describe('issueDocPath', () => {
 	});
 });
 
-describe('openIssues', () => {
-	it('lists the open issues no open story links, by number, none checked', () => {
-		const issues = [
-			issue('I-0010'),
-			issue('I-0001', { status: 'closed' }),
-			issue('I-0002', { story: 'S-0150' }),
-			issue('I-0003', { count: 4, stories: ['S-0100'] })
-		];
-		expect(openIssues(issues)).toEqual([
-			{
-				id: 'I-0003',
-				title: 'Title of I-0003',
-				class: 'efficiency',
-				count: 4,
-				doc: 'design/issues/I-0003-slug.md',
-				checked: false
-			},
-			{
-				id: 'I-0010',
-				title: 'Title of I-0010',
-				class: 'efficiency',
-				count: 1,
-				doc: 'design/issues/I-0010-slug.md',
-				checked: false
-			}
-		]);
-	});
-
-	it('is empty when there are no issues', () => {
-		expect(openIssues([])).toEqual([]);
+describe('storyless', () => {
+	it('offers an open issue no open story links, and no other', () => {
+		expect(storyless(issue('I-0003', { stories: ['S-0100'] }))).toBe(true);
+		expect(storyless(issue('I-0001', { status: 'closed' }))).toBe(false);
+		expect(storyless(issue('I-0002', { story: 'S-0150' }))).toBe(false);
 	});
 });
 
 describe('the select toggle', () => {
-	const rows = (...checked: boolean[]) => checked.map((c, i) => ({ id: `I-${i}`, checked: c }));
+	const offered = ['I-0001', 'I-0002'];
 
-	it('counts every row checked only when there are rows', () => {
-		expect(allChecked(rows(true, true))).toBe(true);
-		expect(allChecked(rows(true, false))).toBe(false);
-		expect(allChecked(rows())).toBe(false);
+	it('counts every issue offered checked only when some are offered', () => {
+		expect(allChecked(offered, ['I-0002', 'I-0001'])).toBe(true);
+		expect(allChecked(offered, ['I-0001'])).toBe(false);
+		expect(allChecked([], [])).toBe(false);
 	});
 
-	it('offers to select all until every row is checked, then to select none', () => {
-		expect(selectLabel(rows(false, false))).toBe('Select all');
-		expect(selectLabel(rows(true, false))).toBe('Select all');
-		expect(selectLabel(rows(true, true))).toBe('Select none');
-		expect(selectLabel(rows())).toBe('Select all');
+	it('offers to select all until every issue offered is checked, then to select none', () => {
+		expect(selectLabel(offered, [])).toBe('Select all');
+		expect(selectLabel(offered, ['I-0001'])).toBe('Select all');
+		expect(selectLabel(offered, ['I-0001', 'I-0002'])).toBe('Select none');
+		expect(selectLabel([], [])).toBe('Select all');
 	});
 
-	it('checks every row unless all are checked, and then clears them', () => {
-		expect(toggleAll(rows(true, false))).toEqual(rows(true, true));
-		expect(toggleAll(rows(false, false))).toEqual(rows(true, true));
-		expect(toggleAll(rows(true, true))).toEqual(rows(false, false));
+	it('checks every issue offered unless all are checked, and then clears them', () => {
+		expect(toggleAll(offered, ['I-0001'])).toEqual(offered);
+		expect(toggleAll(offered, [])).toEqual(offered);
+		expect(toggleAll(offered, ['I-0002', 'I-0001'])).toEqual([]);
 	});
 });

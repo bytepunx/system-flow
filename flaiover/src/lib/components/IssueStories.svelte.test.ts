@@ -1,5 +1,7 @@
-// S-0879: the Issues page's picker lists the open issues no open story links, selects all or
-// none, and makes a backlog story for each one checked, one request at a time.
+// S-0879: the Issues page's picker selects all or none of the open issues no open story links, and
+// makes a backlog story for each one checked, one request at a time.
+// S-0881: it does so in the summary's own table, drawn from markdown, which gains a Create Story
+// column: a checkbox in each row whose issue no open story links, the story's ID where one does.
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { flushSync, mount, unmount } from 'svelte';
 
@@ -33,16 +35,28 @@ const issue = (id: string, over: Record<string, unknown> = {}) => ({
 	...over
 });
 
+const COLUMNS = ['ID', 'Class', 'Title', 'Count', 'Avg cost', 'Total cost', 'Last reported'];
+const head = `<thead><tr>${COLUMNS.map((c) => `<th>${c}</th>`).join('')}</tr></thead>`;
+// A row as the page draws it: the ID a link, with an edit control beside it.
+const row = (id: string) =>
+	`<tr><td><a href="/docs/design/issues/${id}-slug.md">${id}</a><button data-edit>e</button></td>` +
+	`<td>friction</td><td>Title of ${id}</td><td>2</td><td>48h</td><td>96h</td>` +
+	'<td>2026-12-07T06:09:45Z</td></tr>';
+const summary = (...ids: string[]) =>
+	`<h1>Open issues</h1><table>${head}<tbody>${ids.map(row).join('')}</tbody></table>`;
+
 const q = <T extends Element>(id: string) => document.querySelector<T>(`[data-testid="${id}"]`);
-const rows = () =>
-	[...document.querySelectorAll('[data-testid="issue-stories-row"]')].map((li) =>
-		li.getAttribute('data-issue')
-	);
-const box = (id: string) =>
-	document.querySelector<HTMLInputElement>(`[data-issue="${id}"] input[type="checkbox"]`)!;
+const table = () => document.querySelector('article table')!;
 const boxes = () => [
-	...document.querySelectorAll<HTMLInputElement>('[data-testid="issue-stories-row"] input')
+	...document.querySelectorAll<HTMLInputElement>('[data-testid="issue-stories-check"]')
 ];
+const offered = () => boxes().map((b) => b.getAttribute('data-issue'));
+const box = (id: string) => boxes().find((b) => b.dataset.issue === id)!;
+// The last cell of the row with the ID.
+const cell = (id: string) => {
+	const links = [...table().querySelectorAll('tbody td:first-child a')];
+	return links.find((a) => a.textContent === id)!.closest('tr')!.lastElementChild!;
+};
 const create = () => q<HTMLButtonElement>('issue-stories-create')!;
 const toggle = () => q<HTMLButtonElement>('issue-stories-toggle')!;
 const tick = (input: HTMLInputElement) => {
@@ -59,35 +73,76 @@ describe('IssueStories', () => {
 		document.body.innerHTML = '';
 	});
 
-	const open = async (writable: boolean) => {
-		c = mount(IssueStories, { target: document.body, props: { writable } });
+	const props = $state({ writable: true, content: undefined as HTMLElement | undefined, drawn: 0 });
+	const open = async (writable: boolean, ...ids: string[]) => {
+		const bar = document.body.appendChild(document.createElement('div'));
+		const article = document.body.appendChild(document.createElement('article'));
+		article.innerHTML = summary(...ids);
+		props.writable = writable;
+		props.content = article;
+		props.drawn = 1;
+		c = mount(IssueStories, { target: bar, props });
 		await settle();
 	};
 	const serve = (list: unknown[]) =>
 		api.mockImplementation(async (url: string) => (url === '/api/issues' ? json(list) : json({})));
 
-	it('lists only the open issues no open story links, by number, each linking its document', async () => {
+	it('adds a Create Story column to the summary table, keeping every column it had', async () => {
+		serve([issue('I-0012'), issue('I-0004', { story: 'S-0800' }), issue('I-0002')]);
+		await open(true, 'I-0012', 'I-0004', 'I-0002');
+		expect(api).toHaveBeenCalledWith('/api/issues');
+		const heads = [...table().querySelectorAll('thead th')].map((th) => th.textContent);
+		expect(heads).toEqual([...COLUMNS, 'Create Story']);
+		expect(table().querySelector('thead th:last-child')!.getAttribute('data-testid')).toBe(
+			'issue-stories-column'
+		);
+		expect(table().hasAttribute('data-issue-stories')).toBe(true);
+		for (const tr of table().querySelectorAll('tbody tr')) {
+			expect(tr.children).toHaveLength(COLUMNS.length + 1);
+			expect(tr.children[5].textContent).toBe('96h');
+			expect(tr.children[6].textContent).toBe('2026-12-07T06:09:45Z');
+		}
+	});
+
+	it('checks only the rows whose issue no open story links, and names the story where one does', async () => {
 		serve([
 			issue('I-0012'),
 			issue('I-0003', { status: 'closed' }),
 			issue('I-0004', { story: 'S-0800' }),
 			issue('I-0002')
 		]);
-		await open(true);
-		expect(api).toHaveBeenCalledWith('/api/issues');
-		expect(rows()).toEqual(['I-0002', 'I-0012']);
-		const link = document.querySelector('[data-issue="I-0002"] a')!;
-		expect(link.getAttribute('href')).toBe('/docs/design/issues/I-0002-slug.md');
-		expect(document.querySelector('[data-issue="I-0002"]')!.textContent).toContain(
-			'Title of I-0002'
-		);
-		expect(document.querySelector('[data-issue="I-0002"]')!.textContent).toContain('friction');
-		expect(boxes().every((b) => !b.checked)).toBe(true);
+		// I-0009 is in the summary but not in the list read
+		await open(true, 'I-0012', 'I-0004', 'I-0003', 'I-0002', 'I-0009');
+		expect(offered()).toEqual(['I-0012', 'I-0002']);
+		expect(boxes().every((b) => !b.checked && !b.disabled)).toBe(true);
+		expect(cell('I-0012').querySelector('input')).toBe(box('I-0012'));
+		const story = cell('I-0004').querySelector('a')!;
+		expect(story.textContent).toBe('S-0800');
+		expect(story.getAttribute('href')).toBe('/items/S-0800');
+		expect(cell('I-0004').querySelector('input')).toBeNull();
+		expect(cell('I-0003').childNodes).toHaveLength(0);
+		expect(cell('I-0009').childNodes).toHaveLength(0);
+	});
+
+	it('adds the column once, and again when the markdown is drawn afresh', async () => {
+		serve([issue('I-0001')]);
+		await open(true, 'I-0001');
+		tick(box('I-0001'));
+		props.drawn = 2;
+		flushSync();
+		expect(table().querySelectorAll('thead th')).toHaveLength(COLUMNS.length + 1);
+		expect(box('I-0001').checked).toBe(true);
+		props.content!.innerHTML = summary('I-0001');
+		props.drawn = 3;
+		flushSync();
+		expect(table().querySelectorAll('thead th')).toHaveLength(COLUMNS.length + 1);
+		expect(offered()).toEqual(['I-0001']);
+		expect(box('I-0001').checked).toBe(true);
 	});
 
 	it('enables the button only once an issue is checked', async () => {
 		serve([issue('I-0001'), issue('I-0002')]);
-		await open(true);
+		await open(true, 'I-0001', 'I-0002');
 		expect(create().textContent!.trim()).toBe('Create Story for Selected Issues');
 		expect(create().disabled).toBe(true);
 		tick(box('I-0002'));
@@ -98,7 +153,7 @@ describe('IssueStories', () => {
 
 	it('selects all, then reads select none and clears them', async () => {
 		serve([issue('I-0001'), issue('I-0002'), issue('I-0003')]);
-		await open(true);
+		await open(true, 'I-0001', 'I-0002', 'I-0003');
 		tick(box('I-0001'));
 		expect(toggle().textContent!.trim()).toBe('Select all');
 		toggle().click();
@@ -115,7 +170,7 @@ describe('IssueStories', () => {
 
 	it('makes nothing when the dashboard is read-only', async () => {
 		serve([issue('I-0001')]);
-		await open(false);
+		await open(false, 'I-0001');
 		expect(create().disabled).toBe(true);
 		expect(box('I-0001').disabled).toBe(true);
 		expect(toggle().disabled).toBe(true);
@@ -143,7 +198,7 @@ describe('IssueStories', () => {
 			}
 			return json({ error: 'the check refused it' }, false, 'Unprocessable Entity');
 		});
-		await open(true);
+		await open(true, 'I-0001', 'I-0002', 'I-0003');
 		tick(box('I-0001'));
 		tick(box('I-0003'));
 		create().click();
@@ -158,20 +213,24 @@ describe('IssueStories', () => {
 		expect(failed.getAttribute('role')).toBe('alert');
 		expect(failed.textContent).toContain('No story was made for these issues. flai said:');
 		expect(failed.textContent).toContain('I-0003: the check refused it');
-		// the list is read again: I-0001, now linked, drops out
-		expect(rows()).toEqual(['I-0002', 'I-0003']);
+		// the list is read again: I-0001, now linked, shows its story in place of a checkbox
+		expect(offered()).toEqual(['I-0002', 'I-0003']);
+		expect(cell('I-0001').querySelector('a')!.textContent).toBe('S-0900');
+		expect(boxes().every((b) => !b.checked && !b.disabled)).toBe(true);
 	});
 
 	it('says so when no open issue lacks a story', async () => {
 		serve([issue('I-0001', { status: 'closed' })]);
-		await open(true);
+		await open(true, 'I-0001');
 		expect(q('issue-stories-empty')!.textContent).toContain('No open issue without a story.');
 		expect(create().disabled).toBe(true);
+		expect(toggle().disabled).toBe(true);
 	});
 
 	it('shows the error when the issues cannot be read', async () => {
 		api.mockResolvedValue(json({ error: 'flai is not connected' }, false, 'Bad Gateway'));
-		await open(true);
+		await open(true, 'I-0001');
 		expect(q('issue-stories-error')!.textContent).toBe('flai is not connected');
+		expect(boxes()).toEqual([]);
 	});
 });
