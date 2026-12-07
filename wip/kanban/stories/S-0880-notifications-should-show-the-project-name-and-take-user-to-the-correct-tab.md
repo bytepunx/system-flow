@@ -3,12 +3,16 @@ id: S-0880
 type: story
 nature: improvement
 title: Notifications should show the project name and take user to the correct tab
-status: backlog
+status: ready
 owner: alex
 created: 2026-12-07T23:15:13Z
-updated: 2026-12-07T23:15:13Z
-transitions: []
+updated: 2026-12-07T23:15:29Z
+transitions:
+  - to: ready
+    at: 2026-12-07T23:15:14Z
+    by: alex
 tags: []
+touches: [flaiover/src]
 agent:
   harness: claude-code
   model: claude-opus-5-5
