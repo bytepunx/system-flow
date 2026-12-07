@@ -4,7 +4,7 @@
 // an open epic since S-0869) and then the lane's menu, and makes the page's writes.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushSync, mount, unmount } from 'svelte';
-import { resetForTests } from '$lib/project.svelte';
+import { projectState, resetForTests } from '$lib/project.svelte';
 
 const api = vi.fn();
 const goto = vi.fn();
@@ -220,6 +220,17 @@ describe('a card’s menu (S-0202)', () => {
 		rightClick(link('S-0002'));
 		await pick('open');
 		expect(goto).toHaveBeenLastCalledWith('/items/[id]');
+	});
+
+	it('opens a card in the tab’s project (S-0878)', async () => {
+		projectState.pick('alpha', false);
+		await open();
+		rightClick(link('S-0005'));
+		await pick('open');
+		expect(goto).toHaveBeenCalledWith('/review/[id]?project=alpha');
+		rightClick(link('S-0002'));
+		await pick('open');
+		expect(goto).toHaveBeenLastCalledWith('/items/[id]?project=alpha');
 	});
 
 	it('is not offered on a read-only board', async () => {

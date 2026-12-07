@@ -2,6 +2,8 @@
 	import { api } from '$lib/api';
 	import { resolve } from '$app/paths';
 	import { goto } from '$app/navigation';
+	import { projectState } from '$lib/project.svelte';
+	import { projectHref } from '$lib/projectlinks';
 	import LaneMenu, { type LaneAction } from '$lib/components/LaneMenu.svelte';
 	import CardMenu from '$lib/components/CardMenu.svelte';
 	import type { MenuClose } from '$lib/components/Menu.svelte';
@@ -397,8 +399,11 @@
 	}
 	function pickLane(action: LaneAction, lane: string, card?: string) {
 		if (action === 'create') {
-			// eslint-disable-next-line svelte/no-navigation-without-resolve -- the path is resolve()d; the rule does not follow the query added to it
-			void goto(resolve('/new') + `?status=${encodeURIComponent(lane)}`);
+			// the tab's project goes along, so the page it opens is in it (S-0878)
+			void goto(
+				// eslint-disable-next-line svelte/no-navigation-without-resolve -- the path is resolve()d; the rule does not follow the query added to it
+				projectHref(resolve('/new') + `?status=${encodeURIComponent(lane)}`, projectState.current)
+			);
 			return;
 		}
 		if (action === 'limit') {
@@ -443,10 +448,17 @@
 		if (!c) return;
 		switch (entry.action) {
 			case 'open':
-				// the card's own link: a story waiting in review opens on its review
-				if (c.type === 'story' && kindOf(c.status) === 'waiting')
-					void goto(resolve('/review/[id]', { id }));
-				else void goto(resolve('/items/[id]', { id }));
+				// the card's own link: a story waiting in review opens on its review, in the tab's project
+				// (S-0878)
+				void goto(
+					// eslint-disable-next-line svelte/no-navigation-without-resolve -- the path is resolve()d; only ?project= is added
+					projectHref(
+						c.type === 'story' && kindOf(c.status) === 'waiting'
+							? resolve('/review/[id]', { id })
+							: resolve('/items/[id]', { id }),
+						projectState.current
+					)
+				);
 				return;
 			case 'filter':
 				// the epic filter beside the legend shows it (S-0869)

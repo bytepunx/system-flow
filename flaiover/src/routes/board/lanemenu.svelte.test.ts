@@ -4,7 +4,7 @@
 // since S-0343, archive every card the cancelled lane shows.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushSync, mount, unmount } from 'svelte';
-import { resetForTests } from '$lib/project.svelte';
+import { projectState, resetForTests } from '$lib/project.svelte';
 import { baselineFlow } from '$lib/lanes.fixture';
 
 const api = vi.fn();
@@ -183,6 +183,14 @@ describe('the lane menu (S-0167)', () => {
 		await pick('create');
 		// the create screen starts anything but backlog, ready, and in-progress in backlog
 		expect(goto).toHaveBeenLastCalledWith('/new?status=review');
+	});
+
+	it('creates an item in the tab’s project, keeping the lane (S-0878)', async () => {
+		projectState.pick('alpha', false);
+		await open();
+		rightClick(lane('in-progress'));
+		await pick('create');
+		expect(goto).toHaveBeenCalledWith('/new?status=in-progress&project=alpha');
 	});
 
 	it('moves the ticked backlog stories forward to ready, the card clicked ticked first', async () => {
