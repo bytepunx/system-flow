@@ -2,12 +2,12 @@
 id: I-0424
 title: flai stream sync rebases a story's branch under its own running close-out job, so the job runs its tiers over a tree that changes beneath it
 class: defect
-status: open
+status: closed
 count: 1
 cost: 25m
 first_reported: 2026-11-29T00:07:39Z
 last_reported: 2026-11-29T00:07:39Z
-updated: 2026-12-08T08:46:49Z
+updated: 2026-12-08T10:49:02Z
 ---
 
 # I-0424 flai stream sync rebases a story's branch under its own running close-out job, so the job runs its tiers over a tree that changes beneath it
@@ -24,3 +24,4 @@ S-0813's close-out job S-0813-20261128T220727Z, held for flai serve's upgrade, s
 ## Remediation
 
 Story S-0889 remediates this issue, created from it at 2026-12-08T08:46:49Z.
+Closed 2026-12-08T10:49:02Z: S-0889 (ADR-0344): storygit.Sync, behind flai stream sync and flai task done's sync, refuses before any git call while a close-out, rebase and resolve, or state job of the story runs, and flai task done refuses before it commits. Every process a job starts carries its id in FLAI_JOB, so the job's own sync runs, and a job whose flai serve no longer runs, by the serve PID and start its file records, refuses nothing. TestSyncRefusesWhileAnotherJobOfTheStoryRuns in flai/internal/storygit reproduces the case.
