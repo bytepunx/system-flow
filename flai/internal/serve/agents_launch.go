@@ -102,6 +102,11 @@ type launcher struct {
 	holdsMu    sync.Mutex
 	imageHolds []*imageHold
 	imageAfter *imageJob
+	// checks is Options.Checks, the project's checks setting, which reads
+	// the host configuration again at each call; the look asks it whether
+	// the host holds a host-wide checks list (ADR-0341 §4). Nil keeps no
+	// thread on one.
+	checks func(repo *workitem.Repo) (ChecksConfig, error)
 }
 
 // told records a run in the host's state and tells changed.
@@ -142,7 +147,7 @@ func (l *launcher) ended(run *AgentRun) (first bool) {
 }
 
 func newLauncher(o Options, e Entry) *launcher {
-	return &launcher{dir: o.Dir, entry: e, config: o.Agent, record: o.Host.Record, now: o.Now, waiting: map[int]bool{}, again: make(chan struct{}, 1), git: gitOf(o), docker: dockerOf(o), imageCheck: o.imageCheck, notify: o.Notify, imageJobs: o.imageJobs, flow: o.Workflow,
+	return &launcher{dir: o.Dir, entry: e, config: o.Agent, record: o.Host.Record, now: o.Now, waiting: map[int]bool{}, again: make(chan struct{}, 1), git: gitOf(o), docker: dockerOf(o), imageCheck: o.imageCheck, notify: o.Notify, imageJobs: o.imageJobs, flow: o.Workflow, checks: o.Checks,
 		log: func(msg string, args ...any) {
 			o.Logger.Info(msg, append([]any{"component", "serve", "project", e.Key}, args...)...)
 		},
@@ -678,6 +683,10 @@ func (l *launcher) look(ctx context.Context, _ bool) {
 	// and keeps the operator's thread on a failed login open while the
 	// host's budget state holds one, resolving it once it clears (ADR-0332 §4)
 	l.noteLoginThreads(repo)
+	// and, reading the host configuration again, keeps the operator's thread
+	// on a held host-wide checks list open while it refuses every checks run,
+	// resolving it once the keys are gone (ADR-0341 §4)
+	l.noteChecksThread(repo)
 	// The first look after flai serve starts is like any other: what keeps a
 	// restart from starting a story twice is its run in serve/agents.json,
 	// not what happened to be ready when flai serve began (S-0112).
