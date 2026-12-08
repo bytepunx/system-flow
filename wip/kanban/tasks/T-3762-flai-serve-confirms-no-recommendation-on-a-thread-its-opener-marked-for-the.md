@@ -3,15 +3,36 @@ id: T-3762
 type: task
 nature: remediation
 title: flai serve confirms no recommendation on a thread its opener marked for the operator alone, with a test that reproduces TH-1349
-status: backlog
+status: done
 parent: S-0893
 owner: alex
 created: 2026-12-08T08:57:07Z
-updated: 2026-12-08T11:07:53Z
-transitions: []
+updated: 2026-12-08T11:18:02Z
+transitions:
+  - to: ready
+    at: 2026-12-08T11:08:10Z
+    by: agent-S-0893
+  - to: in-progress
+    at: 2026-12-08T11:08:11Z
+    by: agent-S-0893
+  - to: done
+    at: 2026-12-08T11:18:02Z
+    by: agent-S-0893
 stream: S-0893
 tags: [flai, orchestration]
 touches: [flai/internal/threads/threads.go, flai/internal/threads/threads_test.go, flai/internal/serve/confirm.go, flai/internal/serve/confirm_test.go]
+usage:
+  source: log
+  seconds: 591
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-5
+      input: 57
+      output: 316
+      cache_read: 1804953
+      cache_write: 166475
+      cost: 0.7729
 ---
 # T-3762 flai serve confirms no recommendation on a thread its opener marked for the operator alone, with a test that reproduces TH-1349
 

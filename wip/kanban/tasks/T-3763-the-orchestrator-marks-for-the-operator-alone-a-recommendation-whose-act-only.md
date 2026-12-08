@@ -3,15 +3,36 @@ id: T-3763
 type: task
 nature: improvement
 title: The orchestrator marks for the operator alone a recommendation whose act only the operator performs, in its role file, its convention, and the template
-status: backlog
+status: done
 parent: S-0893
 owner: alex
 created: 2026-12-08T08:57:37Z
-updated: 2026-12-08T11:07:54Z
-transitions: []
+updated: 2026-12-08T11:18:10Z
+transitions:
+  - to: ready
+    at: 2026-12-08T11:08:11Z
+    by: agent-S-0893
+  - to: in-progress
+    at: 2026-12-08T11:08:11Z
+    by: agent-S-0893
+  - to: done
+    at: 2026-12-08T11:18:10Z
+    by: agent-S-0893
 stream: S-0893
 tags: [flai, orchestration, template]
 touches: [design/workflows/roles/orchestrator.md, template/root/design/workflows/roles/orchestrator.md, flai/internal/roles/baseline/orchestrator.md, design/conventions/strategic-agents.md, template/root/design/conventions/strategic-agents.md, flai/internal/harness/harness_test.go, template/CHANGELOG.md]
+usage:
+  source: log
+  seconds: 599
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-5
+      input: 35
+      output: 267
+      cache_read: 1255960
+      cache_write: 59473
+      cost: 0.5158
 ---
 # T-3763 The orchestrator marks for the operator alone a recommendation whose act only the operator performs, in its role file, its convention, and the template
 

@@ -23,9 +23,17 @@ tags: [flai, docs]
 touches: [design/system/flai-cli.md, docs/operators/index.md, docs/operators/runbooks/update.md]
 after: [T-3782]
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 23
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 14
+      output: 2523
+      cache_read: 1301846
+      cache_write: 34669
+      cost: 0.5388
   strategic:
     - kind: orchestrator
       seconds: 8

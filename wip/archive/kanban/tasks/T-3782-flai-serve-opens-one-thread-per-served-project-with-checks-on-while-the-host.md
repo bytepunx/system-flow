@@ -22,9 +22,17 @@ stream: S-0894
 tags: [flai]
 touches: [flai/internal/serve/checks_thread.go, flai/internal/serve/checks_thread_test.go, flai/internal/serve/agents_launch.go]
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 885
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 34
+      output: 6214
+      cache_read: 3206553
+      cache_write: 85393
+      cost: 1.3271
   strategic:
     - kind: orchestrator
       seconds: 8

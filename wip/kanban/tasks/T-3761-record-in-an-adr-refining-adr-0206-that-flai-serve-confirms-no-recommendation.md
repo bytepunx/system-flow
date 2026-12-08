@@ -3,15 +3,36 @@ id: T-3761
 type: task
 nature: improvement
 title: Record in an ADR refining ADR-0206 that flai serve confirms no recommendation whose act only the operator performs, and the design that follows
-status: backlog
+status: done
 parent: S-0893
 owner: alex
 created: 2026-12-08T08:56:59Z
-updated: 2026-12-08T11:07:53Z
-transitions: []
+updated: 2026-12-08T11:17:49Z
+transitions:
+  - to: ready
+    at: 2026-12-08T11:08:10Z
+    by: agent-S-0893
+  - to: in-progress
+    at: 2026-12-08T11:08:10Z
+    by: agent-S-0893
+  - to: done
+    at: 2026-12-08T11:17:49Z
+    by: agent-S-0893
 stream: S-0893
 tags: [flai, orchestration]
 touches: [design/adrs/0345-flai-serve-confirms-no-recommendation-on-a-thread-whose-opener-marked-it-for.md, design/adrs/README.md, design/system/strategic-agents.md, design/system/project-manifest.md]
+usage:
+  source: log
+  seconds: 579
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-5
+      input: 32
+      output: 165
+      cache_read: 1082522
+      cache_write: 61598
+      cost: 0.4486
 ---
 # T-3761 Record in an ADR refining ADR-0206 that flai serve confirms no recommendation whose act only the operator performs, and the design that follows
 

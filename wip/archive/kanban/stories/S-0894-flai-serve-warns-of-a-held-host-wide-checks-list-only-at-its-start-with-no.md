@@ -3,10 +3,10 @@ id: S-0894
 type: story
 nature: improvement
 title: "flai serve warns of a held host-wide checks list only at its start, with no thread per served project as ADR-0341 §4 names"
-status: in-progress
+status: done
 owner: alex
 created: 2026-12-08T08:46:53Z
-updated: 2026-12-08T10:57:43Z
+updated: 2026-12-08T11:31:54Z
 transitions:
   - to: ready
     at: 2026-12-08T09:05:05Z
@@ -14,6 +14,12 @@ transitions:
   - to: in-progress
     at: 2026-12-08T10:41:02Z
     by: agent-S-0894
+  - to: review
+    at: 2026-12-08T11:30:21Z
+    by: agent-S-0894
+  - to: done
+    at: 2026-12-08T11:31:54Z
+    by: orchestrator
 tags: [flai]
 topics: [checks, configuration]
 touches: [flai/internal/serve/checks_thread.go, flai/internal/serve/checks_thread_test.go, flai/internal/serve/agents_launch.go, design/system/flai-cli.md, docs/operators/index.md, docs/operators/runbooks/update.md, design/issues/I-0450-flai-serve-warns-of-a-held-host-wide-checks-list-only-at-its-start-with-no.md, design/issues/summary.md]
@@ -23,9 +29,20 @@ agent:
   config:
     effort: high
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 2968
+  priced_by: harness
+  turns:
+    - day: 2026-12-08
+      ceremony: 2
+      work: 72
+  models:
+    - model: claude-opus-5-5
+      input: 222
+      output: 40748
+      cache_read: 21026750
+      cache_write: 559958
+      cost: 8.7021
   strategic:
     - kind: planner
       seconds: 146
@@ -78,8 +95,8 @@ finalized:
 This story remediates [I-0450](../../../design/issues/I-0450-flai-serve-warns-of-a-held-host-wide-checks-list-only-at-its-start-with-no.md), "flai serve warns of a held host-wide checks list only at its start, with no thread per served project as ADR-0341 §4 names". The issue recommends no solution yet: propose one from its instances before building it.
 
 ## Acceptance criteria
-- [ ] The cause I-0450 describes no longer occurs, with a test that reproduces it where one fits
-- [ ] I-0450 is closed with `flai issue close I-0450 --reason` saying what fixed it
+- [x] The cause I-0450 describes no longer occurs, with a test that reproduces it where one fits
+- [x] I-0450 is closed with `flai issue close I-0450 --reason` saying what fixed it
 
 ## Tasks
 - T-3782 flai serve opens one thread per served project with checks on while the host holds a host-wide checks list, and resolves it once the keys are gone
@@ -117,3 +134,12 @@ Figures:
 
 - Forecast 1h, raised from `flai forecast`'s 21m (125 s a unit × size 10). The story adds one new serve pass with six tested behaviours, three doc edits, and an issue close. Its close-out runs flai's integration and smoke tiers, about 10m alone on S-0886. Delivery is `flai forecast`'s 2026-12-08T11:26Z, 6th in the pull order, moved later by the extra 39m.
 - Cost of delay value 25 USD a week, as `flai cod` works it from the operator's input. The 10m lost per cycle is one dashboard-only operator learning of the list only at a refused checks run. Nothing argues for another figure.
+
+### Accepted by the orchestrator
+
+- Verified: 9f197f8bb09251ecf86cda20155e7423c8780b5f
+- At: 2026-12-08T11:31:54Z
+
+Verdict: pass. Close-out passed every step at 9f197f8, integration and smoke included; the diff meets both criteria.
+- 1: flai/internal/serve/checks_thread.go, flai/internal/serve/checks_thread_test.go, flai/internal/serve/agents_launch.go, design/system/flai-cli.md, docs/operators/index.md, docs/operators/runbooks/update.md
+- 2: design/issues/I-0450-flai-serve-warns-of-a-held-host-wide-checks-list-only-at-its-start-with-no.md, design/issues/summary.md

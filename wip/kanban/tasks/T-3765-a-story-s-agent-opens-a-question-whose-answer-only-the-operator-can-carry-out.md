@@ -3,16 +3,37 @@ id: T-3765
 type: task
 nature: improvement
 title: A story's agent opens a question whose answer only the operator can carry out with operator_only, in work-management.md and the template
-status: backlog
+status: done
 parent: S-0893
 owner: alex
 created: 2026-12-08T08:57:52Z
-updated: 2026-12-08T11:07:54Z
-transitions: []
+updated: 2026-12-08T11:26:16Z
+transitions:
+  - to: ready
+    at: 2026-12-08T11:18:17Z
+    by: agent-S-0893
+  - to: in-progress
+    at: 2026-12-08T11:18:17Z
+    by: agent-S-0893
+  - to: done
+    at: 2026-12-08T11:26:16Z
+    by: agent-S-0893
 stream: S-0893
 tags: [flai, template]
 touches: [design/conventions/work-management.md, template/root/design/conventions/work-management.md, template/CHANGELOG.md]
 after: [T-3763]
+usage:
+  source: log
+  seconds: 454
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-5
+      input: 20
+      output: 110
+      cache_read: 1197480
+      cache_write: 37259
+      cost: 0.4841
 ---
 # T-3765 A story's agent opens a question whose answer only the operator can carry out with operator_only, in work-management.md and the template
 

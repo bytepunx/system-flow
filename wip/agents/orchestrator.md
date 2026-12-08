@@ -1,9 +1,9 @@
 ---
 kind: orchestrator
-accrued_cost: 2347.5861
-accrued_seconds: 1594091
-tasks_completed: 4635
-last_run: 2026-12-08T11:07:40Z
+accrued_cost: 2348.2024
+accrued_seconds: 1594190
+tasks_completed: 4640
+last_run: 2026-12-08T11:31:18Z
 ---
 
 # Orchestrator activity
@@ -32485,6 +32485,41 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: S-0892
 - Seconds: 49
 - Cost: 0.2503 USD, estimated
+
+### 2026-12-08T11:08:07Z
+
+- Summary: Published flai 1.115.22 → 1.115.23 (tag flai/v1.115.23, pushed) under the threshold policy. The count of 1 pending story met the count threshold of 1; its value was 47.5 against a value threshold of 1000. Bundled: S-0892.
+- Items: S-0892
+- Seconds: 27
+- Cost: 0.0716 USD, estimated
+
+### 2026-12-08T11:08:28Z
+
+- Summary: I accepted S-0892 and published it as flai 1.115.23.
+- Items: none
+- Seconds: 21
+- Cost: 0.1104 USD, estimated
+
+### 2026-12-08T11:09:04Z
+
+- Summary: release-due S-0892: did not publish. release_evaluate (threshold policy) is not met: 0 stories pending, value 0 USD, count 0 (thresholds are 1000 USD or 1 story). S-0892 is already released in flai 1.115.23 (tag flai/v1.115.23, commit 0a2f5e5d7).
+- Items: S-0892
+- Seconds: 7
+- Cost: 0.0863 USD, estimated
+
+### 2026-12-08T11:09:25Z
+
+- Summary: I didn't publish a release for S-0892 because it is already out. It shipped in flai 1.115.23 (tag `flai/v1.115.23`, commit `0a2f5e5d7`), which landed just after S-0892 was accepted.
+- Items: none
+- Seconds: 21
+- Cost: 0.1010 USD, estimated
+
+### 2026-12-08T11:31:18Z
+
+- Summary: ready: nothing to promote or order. flai plan --candidates lists nothing to plan, and flai promote --drafts lists no drafts. Left S-0241, the only promote candidate (rank 1, 12.5/h wsjf), in backlog: it is blocked, and its Notes say not to ready it until a headless session offers forks (TH-1165). The ready column stays empty (0/10), so there was nothing to order.
+- Items: S-0241
+- Seconds: 23
+- Cost: 0.2470 USD, estimated
 
 ## Refusals
 
