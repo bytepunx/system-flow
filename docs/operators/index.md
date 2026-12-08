@@ -652,6 +652,7 @@ The project's build, deploy, and teardown scripts are the project's code. The Kl
 - A head is deployed once in a state. A deploy that failed at a head is not tried again in that state until the story's head changes, or the story comes back to the state after a send-back.
 - A story never deployed is not torn down. Acceptances seen at one look promote once. An acceptance made while `flai serve` was stopped, or while the action was off, promotes nothing; run `flai kluster promote` then.
 - A job that finds another holding kluster's lock, such as `flai kluster deploy` in your shell, waits for the next look.
+- Before each deploy, teardown, promotion, and checks run, flai checks that the kept kubeconfig, `.flai-cache/kluster/kubeconfig`, still reaches the cluster (S-0891). That fails when the cluster's k3d containers restarted and its API port moved. flai then writes the kubeconfig again, with each story namespace's own, while the cluster runs, so you need not run `flai kluster up` for it. `flai serve` logs `kluster kubeconfig healed before a checks run` when a checks run heals it. A heal that fails ends the job, naming `flai kluster up` ([kluster.md](../../design/system/kluster.md#the-projects-cluster)).
 - The host journal records each job's start and its end, done or failed, under the action `kluster`, with the story, the namespace, the commit, and the step that failed.
 - `flai serve` never takes the cluster down. Turning the action off starts no job and tears nothing down.
 
