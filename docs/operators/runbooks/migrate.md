@@ -1,6 +1,6 @@
 ---
 title: "Runbook: migrate"
-updated: 2026-10-15
+updated: 2026-12-08
 status: active
 ---
 
@@ -35,7 +35,6 @@ The host's registry (`serve/projects.json`, `removed.json`, `dashboards.json`) a
    ```bash
    for action in push agent checks dashboard host settings; do flai serve disable "$action" --all-projects; done
    flai serve agent show      # a harness --program or an agent command with an old path
-   flai serve checks show     # check commands with an old path
    flai serve import list     # import folders: flai serve import remove the old ones, add the new
    ```
 
@@ -44,8 +43,11 @@ The host's registry (`serve/projects.json`, `removed.json`, `dashboards.json`) a
    ```bash
    flai dashboard
    flai serve enable push     # and each other action you had on for it
+   flai serve checks show     # its checks: commands with an old path, and where each came from
    flai check --strict
    ```
+
+   A project's own checks on the host are keyed by its main checkout. When the project is now at another path, the entry under the old one is read for no project: name its checks again with `flai serve checks set` and `flai serve checks timeout` ([the checks host action](../index.md#the-checks-host-action-s-0082)).
 
 5. Agents that reach flai's MCP server over HTTP are given the new address and token (`flai mcp status`, `flai mcp token`).
 
@@ -57,7 +59,7 @@ Nothing moves: the first `flai dashboard` on the new machine starts a container 
 
 ## A project to another folder on the same machine
 
-1. In the project, before moving it: `flai serve project remove .` (which leaves the dashboard running for your other projects; `flai dashboard stop` also stops it if this was the last), and `flai serve disable <action>` for each host action on for it (`flai serve actions` lists them).
+1. In the project, before moving it: `flai serve project remove .` (which leaves the dashboard running for your other projects; `flai dashboard stop` also stops it if this was the last), and `flai serve disable <action>` for each host action on for it (`flai serve actions` lists them). Note its checks with `flai serve checks show`.
 2. Move it, then reconnect its story worktrees, which git links by absolute path:
 
    ```bash
@@ -67,7 +69,7 @@ Nothing moves: the first `flai dashboard` on the new machine starts a container 
    ```
 
    With `worktrees.relative_paths` on, worktrees made since then need no repair; it has a cost, in [the flai guide](../../users/flai.md#relative-worktree-links-opt-in).
-3. Register it again, and enable its host actions again: `flai serve project add` (or `flai dashboard`), `flai serve enable <action>`. Forgot step 1? `flai serve project list` shows the old folder as not served because it is gone; `flai serve project remove <key>` takes it out, and then `add` in the new folder is not refused for its key.
+3. Register it again, and enable its host actions again: `flai serve project add` (or `flai dashboard`), `flai serve enable <action>`. Its own checks on this host were keyed by the old folder, so name them again with `flai serve checks set` and `flai serve checks timeout`; `flai serve checks show` in the new folder says what applies now. Forgot step 1? `flai serve project list` shows the old folder as not served because it is gone; `flai serve project remove <key>` takes it out, and then `add` in the new folder is not refused for its key.
 
 ## A project to a newer template
 
