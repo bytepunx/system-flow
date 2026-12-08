@@ -1509,7 +1509,8 @@ func TestServeChecksCommands(t *testing.T) {
 	}
 
 	// the manifest's checks: and checks_timeout_minutes apply with nothing
-	// named here; a host-wide list still read as before is named as such
+	// named here; a host-wide list the host still holds is read for no
+	// project, and show says every run is refused until it is moved
 	if err := os.WriteFile(filepath.Join(root, "system-flow.yaml"), []byte("version: 1\nname: t\nkey: t\nlayout:\n  design: design\n  docs: docs\n  wip: wip\n"+
 		"checks:\n  - name: own\n    command: [make, test]\nchecks_timeout_minutes: 40\n"), 0o644); err != nil {
 		t.Fatal(err)
@@ -1525,12 +1526,13 @@ func TestServeChecksCommands(t *testing.T) {
 		t.Fatal(err)
 	}
 	out, _, _ = runIn(t, root, "serve", "checks", "show")
-	if !strings.Contains(out, "commands: the host-wide checks.commands") || !strings.Contains(out, `golden: "scripts/golden.sh"`) ||
-		!strings.Contains(out, "timeout: 40 minutes (the manifest's checks_timeout_minutes)") || !strings.Contains(out, "the manifest's checks:, not run") {
-		t.Errorf("the host-wide list, as before this story: %s", out)
+	if !strings.Contains(out, "commands: the manifest's checks:") || !strings.Contains(out, `golden: "scripts/golden.sh"`) ||
+		!strings.Contains(out, "timeout: 40 minutes (the manifest's checks_timeout_minutes)") || strings.Contains(out, "the manifest's checks:, not run") ||
+		!strings.Contains(out, serve.HostWideRefusal(legacy.Checks)) {
+		t.Errorf("the host-wide list reaches no project, and every run is refused until it is moved: %s", out)
 	}
-	if js, _, _ := runIn(t, root, "serve", "checks", "show", "--json"); !strings.Contains(js, `"host_wide"`) || !strings.Contains(js, `"source": "host-wide"`) {
-		t.Errorf("show --json names the host-wide list: %s", js)
+	if js, _, _ := runIn(t, root, "serve", "checks", "show", "--json"); !strings.Contains(js, `"host_wide"`) || !strings.Contains(js, `"source": "manifest"`) {
+		t.Errorf("show --json names the host-wide list, not read: %s", js)
 	}
 }
 
@@ -1617,9 +1619,11 @@ func TestServeComponentsActionAndIdle(t *testing.T) {
 	}
 }
 
-// S-0082: the host's own named commands are used when there are any; the
-// manifest's checks: only when the host names none. Never a merge.
-func TestChecksConfigResolvesHostOverManifest(t *testing.T) {
+// S-0082, ADR-0341: the project's own named commands on this host are used
+// when there are any; the manifest's checks: only when it names none. Never a
+// merge. A host-wide list is read for no project: while the host holds one,
+// every run is refused with it.
+func TestChecksConfigResolvesOwnOverManifestAndRefusesHostWide(t *testing.T) {
 	t.Parallel()
 	useConfig(t, filepath.Join(t.TempDir(), "cfg.json"))
 	root := tempProject(t)
@@ -1651,22 +1655,38 @@ func TestChecksConfigResolvesHostOverManifest(t *testing.T) {
 		t.Fatalf("falls back to the manifest: %+v %v", cc, err)
 	}
 
-	// the host-wide list names a different one: it is used, not a merge
-	// (flai serve checks set writes the project's own since ADR-0341)
+	// the project's own names a different one: it is used, not a merge
+	if _, errOut, code := runIn(t, root, "serve", "checks", "set", "--name", "flaiover", "--", "true"); code != 0 {
+		t.Fatalf("set: %s", errOut)
+	}
+	cc, err = a.checksConfig(repo)
+	if err != nil || len(cc.Commands) != 1 || cc.Commands[0].Name != "flaiover" || cc.Refused != "" {
+		t.Fatalf("the project's own commands, not merged with the manifest's: %+v %v", cc, err)
+	}
+	if cc.Enabled {
+		t.Error("still off until enabled")
+	}
+
+	// a host-wide list is not read, and refuses every run, the project's own
+	// too, until it is moved or removed
 	hostWide, _, err := config.Load(configOf(t))
 	if err != nil {
 		t.Fatal(err)
 	}
-	hostWide.Checks.Commands = []config.NamedCommand{{Name: "flaiover", Command: []string{"true"}}}
+	hostWide.Checks.Commands = []config.NamedCommand{{Name: "golden", Command: []string{"true"}}}
 	if err := config.Save(configOf(t), hostWide); err != nil {
 		t.Fatal(err)
 	}
 	cc, err = a.checksConfig(repo)
-	if err != nil || len(cc.Commands) != 1 || cc.Commands[0].Name != "flaiover" {
-		t.Fatalf("the host's own commands, not merged with the manifest's: %+v %v", cc, err)
+	if err != nil || len(cc.Commands) != 1 || cc.Commands[0].Name != "flaiover" || cc.Refused != serve.HostWideRefusal(hostWide.Checks) || cc.Refused == "" {
+		t.Fatalf("the host-wide list refuses, and is never run: %+v %v", cc, err)
 	}
-	if cc.Enabled {
-		t.Error("still off until enabled")
+	if _, errOut, code := runIn(t, root, "checks", "run", "S-0001"); code == 0 || !strings.Contains(errOut, "flai serve checks clear --host-wide") {
+		t.Errorf("flai checks run is refused with it: %d %s", code, errOut)
+	}
+	runIn(t, root, "serve", "checks", "clear", "--host-wide")
+	if cc, err = a.checksConfig(repo); err != nil || cc.Refused != "" || cc.Commands[0].Name != "flaiover" {
+		t.Fatalf("once removed, the project runs its own: %+v %v", cc, err)
 	}
 	runIn(t, root, "serve", "enable", "checks")
 	if cc, err := a.checksConfig(repo); err != nil || !cc.Enabled {

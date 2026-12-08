@@ -298,8 +298,8 @@ func TestCancelChecksRefusesWhenNothingIsRunning(t *testing.T) {
 	}
 }
 
-// A project's own list, the host-wide list, and the manifest's are each
-// answered whole and in order, never merged, and as copies a run may not
+// A project's own list and the manifest's are each answered whole and in
+// order, never merged, and as copies a run may not
 // change the manifest or the configuration through.
 func TestResolveProjectChecksAnswersOneWholeListAsACopy(t *testing.T) {
 	t.Parallel()
@@ -325,19 +325,15 @@ func TestResolveProjectChecksAnswersOneWholeListAsACopy(t *testing.T) {
 	if len(got.Commands) != 1 || got.Commands[0].Name != "own" {
 		t.Errorf("the project's own list alone, merged with neither the host-wide nor the manifest's: %+v", got.Commands)
 	}
-	got = ResolveProjectChecks(config.ChecksConfig{Commands: own.Commands}, root, man)
-	if len(got.Commands) != 1 || got.Commands[0].Name != "host" {
-		t.Errorf("the host-wide list alone, not merged with the manifest's: %+v", got.Commands)
-	}
 	got.Commands[0].Command[0] = "changed"
-	if own.Commands[0].Command[0] != "true" {
-		t.Error("the resolved host-wide commands are copies, not the configuration's own")
+	if own.Projects[root].Commands[0].Command[0] != "true" {
+		t.Error("the resolved commands of the project's own are copies, not the configuration's own")
 	}
 }
 
-// ADR-0341 §1, §2: a project's commands are its own entry's, else the
-// host-wide list's, else its manifest's, never a merge; its timeout, field by
-// field, its own, else its manifest's, else the host-wide one, else 15.
+// ADR-0341 §1, §2, §4: a project's commands are its own entry's, else its
+// manifest's, never a merge; its timeout, field by field, its own, else its
+// manifest's, else 15. The host-wide list and timeout are never read.
 func TestResolveProjectChecksNamesEachSource(t *testing.T) {
 	t.Parallel()
 	named := func(name string) []config.NamedCommand {
@@ -356,12 +352,15 @@ func TestResolveProjectChecksNamesEachSource(t *testing.T) {
 	}{
 		{name: "nothing named anywhere", wantNoCommands: true, wantTimeout: 15, timeoutFrom: ChecksFromDefault},
 		{name: "the manifest's alone", m: man, wantName: "manifest", source: ChecksFromManifest, wantTimeout: 40, timeoutFrom: ChecksFromManifest},
-		{name: "the host-wide list over the manifest's, the manifest's timeout over the host-wide one",
+		{name: "the host-wide list and timeout are never read over the manifest's",
 			cfg: config.ChecksConfig{Commands: named("host"), TimeoutMinutes: 25}, m: man,
-			wantName: "host", source: ChecksFromHostWide, wantTimeout: 40, timeoutFrom: ChecksFromManifest},
-		{name: "the host-wide timeout when the manifest sets none",
+			wantName: "manifest", source: ChecksFromManifest, wantTimeout: 40, timeoutFrom: ChecksFromManifest},
+		{name: "the host-wide timeout is never read when the manifest sets none",
 			cfg: config.ChecksConfig{TimeoutMinutes: 25}, m: manifest.Manifest{Checks: man.Checks},
-			wantName: "manifest", source: ChecksFromManifest, wantTimeout: 25, timeoutFrom: ChecksFromHostWide},
+			wantName: "manifest", source: ChecksFromManifest, wantTimeout: 15, timeoutFrom: ChecksFromDefault},
+		{name: "the host-wide list is never read when nothing else is named",
+			cfg: config.ChecksConfig{Commands: named("host"), TimeoutMinutes: 25}, m: manifest.Manifest{},
+			wantNoCommands: true, wantTimeout: 15, timeoutFrom: ChecksFromDefault},
 		{name: "the project's own over both",
 			cfg: config.ChecksConfig{Commands: named("host"), TimeoutMinutes: 25, Projects: map[string]config.ProjectChecks{one: {Commands: named("own"), TimeoutMinutes: 60}}}, m: man,
 			wantName: "own", source: ChecksFromProject, wantTimeout: 60, timeoutFrom: ChecksFromProject},
@@ -401,6 +400,66 @@ func TestResolveProjectChecksNamesEachSource(t *testing.T) {
 	a.Commands[0].Command[0] = "changed"
 	if cfg.Projects[one].Commands[0].Command[0] != "true" {
 		t.Error("the resolved commands are copies, not the configuration's own")
+	}
+}
+
+// ADR-0341 §4: while the host holds a host-wide list, the refusal names the
+// list, the timeout, and the two commands that settle it; with none held
+// there is none.
+func TestHostWideRefusalNamesTheListAndTheCommands(t *testing.T) {
+	t.Parallel()
+	if got := HostWideRefusal(config.ChecksConfig{}); got != "" {
+		t.Errorf("nothing held: %q", got)
+	}
+	own := config.ChecksConfig{Projects: map[string]config.ProjectChecks{"/srv/one": {Commands: []config.NamedCommand{{Name: "own", Command: []string{"true"}}}, TimeoutMinutes: 5}}}
+	if got := HostWideRefusal(own); got != "" {
+		t.Errorf("a project's own entry is no host-wide list: %q", got)
+	}
+	held := own
+	held.Commands = []config.NamedCommand{{Name: "golden", Command: []string{"true"}}, {Name: "lint", Command: []string{"true"}}}
+	held.TimeoutMinutes = 25
+	got := HostWideRefusal(held)
+	for _, want := range []string{"checks.commands: golden, lint", "checks.timeout_minutes: 25", "every checks run on this host is refused",
+		"flai serve checks move --to <root> [--to <root> ...]", "flai serve checks clear --host-wide"} {
+		if !strings.Contains(got, want) {
+			t.Errorf("the refusal names %q: %s", want, got)
+		}
+	}
+	if got := HostWideRefusal(config.ChecksConfig{TimeoutMinutes: 25}); !strings.Contains(got, "checks.timeout_minutes: 25") || strings.Contains(got, "checks.commands") {
+		t.Errorf("a host-wide timeout alone is held and named alone: %q", got)
+	}
+}
+
+// ADR-0341 §4: a run refused for a host-wide list never starts, though the
+// project names its own commands.
+func TestRunChecksRefusesWhileTheHostHoldsAHostWideList(t *testing.T) {
+	t.Parallel()
+	dir, worktree := checksLab(t)
+	marker := filepath.Join(worktree, "ran")
+	refusal := HostWideRefusal(config.ChecksConfig{Commands: []config.NamedCommand{{Name: "golden", Command: []string{"true"}}}})
+	cfg := ChecksConfig{Enabled: true, Commands: []manifest.NamedCommand{{Name: "own", Command: []string{"touch", marker}}}, Timeout: time.Minute, Refused: refusal}
+	_, err := dir.Run("S-0001", worktree, cfg, nowFixed)
+	if err == nil || err.Error() != refusal {
+		t.Fatalf("refused with the host-wide refusal: %v", err)
+	}
+	if _, statErr := os.Stat(marker); statErr == nil {
+		t.Error("the project's own command ran")
+	}
+	if _, ok := dir.State("S-0001"); ok {
+		t.Error("a refused run keeps no state")
+	}
+
+	// the kluster pass and the review pass refuse with it too, before they
+	// say no checks are named
+	for _, c := range []ChecksConfig{cfg, {Enabled: true, Refused: refusal}} {
+		o := Options{Checks: func(*workitem.Repo) (ChecksConfig, error) { return c, nil }}
+		if got, why := checksConfigOf(o, nil); why != refusal || got.Commands != nil {
+			t.Errorf("checksConfigOf with %+v: %+v %q", c, got, why)
+		}
+	}
+	o := Options{Checks: func(*workitem.Repo) (ChecksConfig, error) { return ChecksConfig{Refused: refusal}, nil }}
+	if _, why := checksConfigOf(o, nil); !strings.Contains(why, "checks host action is off") {
+		t.Errorf("the action off is said first: %q", why)
 	}
 }
 

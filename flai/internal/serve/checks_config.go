@@ -1,6 +1,7 @@
 package serve
 
 import (
+	"fmt"
 	"slices"
 	"strings"
 	"time"
@@ -29,6 +30,35 @@ type ChecksConfig struct {
 	Enabled  bool
 	Commands []manifest.NamedCommand
 	Timeout  time.Duration
+	// Refused, when set, is why no checks run on this host at all, as
+	// HostWideRefusal words it: every run is refused with it, whatever
+	// Commands names.
+	Refused string
+}
+
+// HostWideRefusal is why every checks run on this host is refused while its
+// configuration holds the retired host-wide checks list or timeout, naming
+// them and the two commands that settle it (ADR-0341 §4), or "" when it holds
+// neither.
+func HostWideRefusal(cfg config.ChecksConfig) string {
+	if !cfg.HostWideHeld() {
+		return ""
+	}
+	var held []string
+	if len(cfg.Commands) > 0 {
+		names := make([]string, len(cfg.Commands))
+		for i, nc := range cfg.Commands {
+			names[i] = nc.Name
+		}
+		held = append(held, "checks.commands: "+strings.Join(names, ", "))
+	}
+	if cfg.TimeoutMinutes > 0 {
+		held = append(held, fmt.Sprintf("checks.timeout_minutes: %d", cfg.TimeoutMinutes))
+	}
+	return fmt.Sprintf("this host's configuration still holds a host-wide checks list (%s), which reaches no project since ADR-0341: "+
+		"every checks run on this host is refused until the operator moves it to the projects it was written for with "+
+		"flai serve checks move --to <root> [--to <root> ...], or removes it with flai serve checks clear --host-wide",
+		strings.Join(held, "; "))
 }
 
 // DefaultChecksTimeout is used when the operator has not set one.
@@ -39,9 +69,6 @@ const DefaultChecksTimeout = 15 * time.Minute
 const (
 	// ChecksFromProject is the project's own entry under checks.projects.
 	ChecksFromProject = "project"
-	// ChecksFromHostWide is the host-wide checks.commands or
-	// checks.timeout_minutes, the legacy keys ADR-0341 §4 retires.
-	ChecksFromHostWide = "host-wide"
 	// ChecksFromManifest is the manifest's checks: or checks_timeout_minutes.
 	ChecksFromManifest = "manifest"
 	// ChecksFromDefault is DefaultChecksTimeout, when nothing sets one.
@@ -54,12 +81,12 @@ type ResolvedChecks struct {
 	// Commands are the checks that run, in order; nil when none is named.
 	Commands []manifest.NamedCommand
 	// Source is where Commands came from: ChecksFromProject,
-	// ChecksFromHostWide, ChecksFromManifest, or "" when none is named.
+	// ChecksFromManifest, or "" when none is named.
 	Source string
 	// TimeoutMinutes bounds one run of every command together.
 	TimeoutMinutes int
 	// TimeoutFrom is where TimeoutMinutes came from: ChecksFromProject,
-	// ChecksFromManifest, ChecksFromHostWide, or ChecksFromDefault.
+	// ChecksFromManifest, or ChecksFromDefault.
 	TimeoutFrom string
 }
 
@@ -71,19 +98,18 @@ func (r ResolvedChecks) Timeout() time.Duration {
 // ResolveProjectChecks is the checks and timeout of the project whose main
 // checkout is root, given the host's checks settings and the project's
 // manifest (ADR-0341 §1, §2). The commands are the project's own entry's when
-// it names any, else the host-wide list when it names any (the legacy reach
-// S-0886 replaces), else the manifest's checks:, never a merge. The timeout
-// is resolved apart: the project's own, else the manifest's
-// checks_timeout_minutes, else the host-wide one, else DefaultChecksTimeout.
-// No other project's entry is ever read. The lists are copies.
+// it names any, else the manifest's checks:, never a merge. The timeout is
+// resolved apart: the project's own, else the manifest's
+// checks_timeout_minutes, else DefaultChecksTimeout. Neither another
+// project's entry nor the retired host-wide list or timeout is ever read
+// (ADR-0341 §4: while the host holds them, HostWideRefusal refuses every
+// run instead). The lists are copies.
 func ResolveProjectChecks(cfg config.ChecksConfig, root string, m manifest.Manifest) ResolvedChecks {
 	own := cfg.Project(root)
 	var out ResolvedChecks
 	switch {
 	case len(own.Commands) > 0:
 		out.Commands, out.Source = copyCommands(own.Commands), ChecksFromProject
-	case len(cfg.Commands) > 0:
-		out.Commands, out.Source = copyCommands(cfg.Commands), ChecksFromHostWide
 	case len(m.Checks) > 0:
 		out.Commands, out.Source = copyCommands(m.Checks), ChecksFromManifest
 	}
@@ -92,8 +118,6 @@ func ResolveProjectChecks(cfg config.ChecksConfig, root string, m manifest.Manif
 		out.TimeoutMinutes, out.TimeoutFrom = own.TimeoutMinutes, ChecksFromProject
 	case m.ChecksTimeoutMinutes > 0:
 		out.TimeoutMinutes, out.TimeoutFrom = m.ChecksTimeoutMinutes, ChecksFromManifest
-	case cfg.TimeoutMinutes > 0:
-		out.TimeoutMinutes, out.TimeoutFrom = cfg.TimeoutMinutes, ChecksFromHostWide
 	default:
 		out.TimeoutMinutes, out.TimeoutFrom = int(DefaultChecksTimeout/time.Minute), ChecksFromDefault
 	}

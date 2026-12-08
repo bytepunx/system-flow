@@ -202,7 +202,7 @@ func TestServeSettingsShowTheProjectsOwnChecks(t *testing.T) {
 	}
 
 	// a host-wide list the host still holds is shown beside each project's,
-	// and which applies says when it is the one read
+	// and is never the one that applies
 	cfg, _, err := config.Load(configOf(t))
 	if err != nil {
 		t.Fatal(err)
@@ -214,10 +214,10 @@ func TestServeSettingsShowTheProjectsOwnChecks(t *testing.T) {
 	if v := viewOf(mine); v.HostWide == nil || len(v.HostWide.Commands) != 1 || v.HostWide.TimeoutMinutes != 0 || v.Applies.Source != "project" {
 		t.Errorf("the host-wide list beside the project's own: %+v", v)
 	}
-	if v := viewOf(theirs); v.HostWide == nil || v.Applies.Source != "host-wide" || v.Applies.Commands[0].Name != "golden" || v.Applies.TimeoutFrom != "manifest" {
-		t.Errorf("the host-wide list read for a project with none of its own: %+v", v)
+	if v := viewOf(theirs); v.HostWide == nil || v.Applies.Source != "manifest" || v.Applies.Commands[0].Name != "own" || v.Applies.TimeoutFrom != "manifest" {
+		t.Errorf("the host-wide list is read for no project, not one with none of its own (ADR-0341 §4): %+v", v)
 	}
-	if out := settings(theirs); !strings.Contains(out, "  the host-wide list: golden, timeout unset\n") {
+	if out := settings(theirs); !strings.Contains(out, "  the host-wide list, which reaches no project and refuses every checks run on this host until flai serve checks move or clear --host-wide removes it: golden, timeout unset\n") {
 		t.Errorf("text, the host-wide list: %s", out)
 	}
 }

@@ -964,20 +964,25 @@ func checkForges(forges map[string]ForgeHost) error {
 // ChecksConfig is the operator's say about running checks for a story in
 // review, on this host.
 type ChecksConfig struct {
-	// Commands are the host-wide named checks, run in order, in the story's
-	// worktree, for a project with none of its own under Projects: the legacy
-	// list a host configuration may still hold (ADR-0341 §4). Empty means:
-	// use the manifest's checks: instead.
+	// Commands are the host-wide named checks, the legacy list a host
+	// configuration may still hold, retired by ADR-0341 §4: no run reads them.
+	// Kept so that the configuration still parses, and read only by flai serve
+	// checks move and clear --host-wide, which remove them, and by the
+	// refusal and the warnings that name them (HostWideHeld).
 	Commands []NamedCommand `json:"commands,omitempty"`
-	// TimeoutMinutes is the host-wide bound on one run of every command
-	// together, read when neither the project's entry nor its manifest sets
-	// one; 15 when zero.
+	// TimeoutMinutes is the host-wide bound on one run, retired with Commands
+	// and read only where they are.
 	TimeoutMinutes int `json:"timeout_minutes,omitempty"`
 	// Projects are each project's own checks and timeout, by the absolute path
 	// of its main checkout, as host_actions and agent.projects are keyed
 	// (ADR-0341 §1). Read a project's entry through Project.
 	Projects map[string]ProjectChecks `json:"projects,omitempty"`
 }
+
+// HostWideHeld reports whether the host configuration still holds the retired
+// host-wide checks list or timeout, while which every checks run on the host
+// is refused (ADR-0341 §4).
+func (c ChecksConfig) HostWideHeld() bool { return len(c.Commands) > 0 || c.TimeoutMinutes > 0 }
 
 // ProjectChecks is one project's own checks on this host, over its
 // manifest's (ADR-0341 §1, §2).

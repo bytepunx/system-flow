@@ -4610,6 +4610,8 @@ flai serve can run checks for a story in review, in the story's worktree, and ke
 
 Each subcommand acts on the project in the working directory, or on the one --project &lt;root&gt; names, by its main checkout, and refuses with neither.
 
+A host-wide list, checks.commands and checks.timeout\_minutes, which flai read for every project before ADR-0341, reaches no project: while this host's configuration holds one, every checks run on the host is refused, for every project. flai serve checks move --to &lt;root&gt; [--to &lt;root&gt; ...] moves it into the own checks of each project you name, leaving the own checks a project already has as they are, and removes it; flai serve checks clear --host-wide removes it.
+
 Each command is an argument list, run as it stands in the worktree, as you, never through a shell. In an argument {story} is replaced by the story's ID and {root} by the worktree's directory; nothing else is interpreted. Every named command runs in order; the first to fail stops the rest. One run per story at a time; every run and every refusal is in flai serve journal.
 
 Examples:
@@ -4621,6 +4623,8 @@ flai serve checks show --project ~/git/other
 flai serve enable checks
 flai serve checks clear flaiover
 flai serve checks timeout 20
+flai serve checks move --to ~/git/one --to ~/git/two
+flai serve checks clear --host-wide
 ```
 
 Flags:
@@ -4631,26 +4635,46 @@ Flags:
 
 Subcommands:
 
-- [clear](#flai-serve-checks-clear): Remove one of the project's own named commands, or, with no name, every one and its timeout
+- [clear](#flai-serve-checks-clear): Remove one of the project's own named commands, or, with no name, every one and its timeout; or the host-wide list
+- [move](#flai-serve-checks-move): Move the host-wide checks list and timeout into the own checks of each project named, then remove them
 - [set](#flai-serve-checks-set): Add or replace one of the project's own named commands, as an argument list after --
 - [show](#flai-serve-checks-show): Print the project's own commands and timeout, its manifest's, which apply, and whether the action is on for it
 - [timeout](#flai-serve-checks-timeout): Bound how long one run of every command of the project's together may take, over its manifest's
 
 ##### flai serve checks clear
 
-Remove one of the project's own named commands, or, with no name, every one and its timeout.
+Remove one of the project's own named commands, or, with no name, every one and its timeout; or the host-wide list.
 
 ```text
-flai serve checks clear [--project <root>] [name] [flags]
+flai serve checks clear [--project <root>] [name] | clear --host-wide [flags]
 ```
 
 Removes one of the project's own named commands on this host; with no name, every one of them and its timeout, so that the project runs its manifest's checks: and checks\_timeout\_minutes again.
+
+With --host-wide, and neither a name nor --project, it removes the host-wide checks.commands and checks.timeout\_minutes instead, which reach no project and refuse every checks run on this host while they are held (ADR-0341); flai serve checks move moves them into the projects they were written for first.
 
 Flags:
 
 | Flag | Meaning |
 |------|---------|
+| `--host-wide` | remove the host-wide checks.commands and checks.timeout\_minutes, which reach no project, instead of a project's own |
 | `--project` string | the main checkout of the project whose checks to remove, not the one in the working directory |
+
+##### flai serve checks move
+
+Move the host-wide checks list and timeout into the own checks of each project named, then remove them.
+
+```text
+flai serve checks move --to <root> [--to <root> ...] [flags]
+```
+
+Copies the host-wide checks.commands and checks.timeout\_minutes into the own checks on this host of each project --to names, by its main checkout, and then removes them from the host configuration (ADR-0341). A project that already has checks of its own here keeps them as they are, and is named. It refuses, writing nothing, with no --to, with a --to that is not a system-flow project's checkout, or when the host holds no host-wide list.
+
+Flags:
+
+| Flag | Meaning |
+|------|---------|
+| `--to` stringArray | the main checkout of a project to move the host-wide list into; give it once for each |
 
 ##### flai serve checks set
 

@@ -33,7 +33,7 @@ const exitImportNotCommitted = 5
 const exitImportTestsFailed = exitImportNotCommitted
 
 // Where the tests an import runs come from: the checks the host names for
-// the project (its own, or the host-wide list), what the repository has (its
+// the project (its own on this host), what the repository has (its
 // manifest's checks:, else the tests found in it), none found, or, for
 // --formula, the import formula's instance, which runs them after the commit
 // (S-0424, ADR-0341).

@@ -185,7 +185,7 @@ func writeSettingsChecks(w io.Writer, v hostSettingsView) {
 		place("the manifest's", v.ManifestChecks, v.ManifestChecksTimeout)
 	}
 	if h := v.ChecksHostWide; h != nil {
-		place("the host-wide list", h.Commands, h.TimeoutMinutes)
+		place("the host-wide list, which reaches no project and refuses every checks run on this host until flai serve checks move or clear --host-wide removes it", h.Commands, h.TimeoutMinutes)
 	}
 }
 

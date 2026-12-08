@@ -828,6 +828,24 @@ func TestChecksRoundTrip(t *testing.T) {
 		t.Errorf("the host-wide keys alone: %+v %v", got.Checks, err)
 	}
 
+	// ADR-0341 §4: the host holds a host-wide list while either key is set,
+	// and a project's own entry is no host-wide list.
+	for _, held := range []struct {
+		name string
+		c    ChecksConfig
+		want bool
+	}{
+		{"nothing", ChecksConfig{}, false},
+		{"a project's own entry alone", ChecksConfig{Projects: map[string]ProjectChecks{"/srv/one": {Commands: []NamedCommand{{Name: "one", Command: []string{"true"}}}, TimeoutMinutes: 5}}}, false},
+		{"the host-wide commands", ChecksConfig{Commands: []NamedCommand{{Name: "golden", Command: []string{"true"}}}}, true},
+		{"the host-wide timeout alone", ChecksConfig{TimeoutMinutes: 25}, true},
+		{"the legacy file", got.Checks, true},
+	} {
+		if got := held.c.HostWideHeld(); got != held.want {
+			t.Errorf("HostWideHeld of %s: %v, want %v", held.name, got, held.want)
+		}
+	}
+
 	// checks.projects is refused as agent.projects is: a key that is not an
 	// absolute path, a name the check-name rule refuses, an empty program,
 	// and a negative timeout, by Parse, Save, and WithProject alike.

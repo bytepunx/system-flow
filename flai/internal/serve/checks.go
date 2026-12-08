@@ -175,10 +175,14 @@ func (c Checks) RunIn(ctx context.Context, story, worktree string, cfg ChecksCon
 	return c.RunAs(ctx, "", story, worktree, cfg, env, in, now)
 }
 
-// RunAs is RunIn for by, who asked for the run, as its AskedBy keeps it.
+// RunAs is RunIn for by, who asked for the run, as its AskedBy keeps it. It
+// refuses with cfg.Refused when that is set, before it looks at the commands.
 func (c Checks) RunAs(ctx context.Context, by, story, worktree string, cfg ChecksConfig, env []string, in *CheckContainer, now func() time.Time) (ChecksRun, error) {
 	if existing, ok := c.State(story); ok && existing.Running && Alive(existing.PID) {
 		return ChecksRun{}, fmt.Errorf("a checks run for %s is already active (pid %d); flai checks status %s says more", story, existing.PID, story)
+	}
+	if cfg.Refused != "" {
+		return ChecksRun{}, errors.New(cfg.Refused)
 	}
 	if len(cfg.Commands) == 0 {
 		return ChecksRun{}, fmt.Errorf("no checks are named for this project; flai serve checks set, or checks: in the manifest")

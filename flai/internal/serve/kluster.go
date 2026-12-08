@@ -1340,7 +1340,8 @@ func (p *klusterPass) checksReady(repo *workitem.Repo, story string, atHead bool
 // checksConfigOf is the project's checks configuration in repo as o's
 // checks host action gives it, or why flai serve runs no checks for it, in a
 // refusal's words naming what the operator does: the checks host action off,
-// no checks named, or checks that cannot be read.
+// a host-wide list the host still holds (HostWideRefusal), no checks named,
+// or checks that cannot be read.
 func checksConfigOf(o Options, repo *workitem.Repo) (ChecksConfig, string) {
 	const off = "the checks host action is off for this project: turning it on with flai serve enable checks is the operator's"
 	if o.Checks == nil {
@@ -1352,6 +1353,8 @@ func checksConfigOf(o Options, repo *workitem.Repo) (ChecksConfig, string) {
 		return ChecksConfig{}, fmt.Sprintf("flai serve could not read the project's checks (%v)", err)
 	case !cfg.Enabled:
 		return ChecksConfig{}, off
+	case cfg.Refused != "":
+		return ChecksConfig{}, cfg.Refused
 	case len(cfg.Commands) == 0:
 		return ChecksConfig{}, "no checks are named for this project: naming them with flai serve checks set, or checks: in the manifest, is the operator's"
 	}

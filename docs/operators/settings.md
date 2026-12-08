@@ -457,6 +457,7 @@ Every flag of every flai command, with the commands that take it. What a flag me
 | `--harness` | [flai agent set](../users/flai-reference.md#flai-agent-set), [flai edit](../users/flai-reference.md#flai-edit), [flai guard](../users/flai-reference.md#flai-guard), [flai story new](../users/flai-reference.md#flai-story-new) |
 | `--hash` | [flai criteria tick](../users/flai-reference.md#flai-criteria-tick), [flai criteria untick](../users/flai-reference.md#flai-criteria-untick), [flai doc save](../users/flai-reference.md#flai-doc-save), [flai edit](../users/flai-reference.md#flai-edit), [flai file save](../users/flai-reference.md#flai-file-save) |
 | `--heading` | [flai digest absorb](../users/flai-reference.md#flai-digest-absorb), [flai doc show](../users/flai-reference.md#flai-doc-show), [flai thread new](../users/flai-reference.md#flai-thread-new) |
+| `--host-wide` | [flai serve checks clear](../users/flai-reference.md#flai-serve-checks-clear) |
 | `--idle` | [flai mcp http](../users/flai-reference.md#flai-mcp-http), [flai mcp start](../users/flai-reference.md#flai-mcp-start) |
 | `--image` | [flai dashboard](../users/flai-reference.md#flai-dashboard), [flai dashboard check](../users/flai-reference.md#flai-dashboard-check), [flai dashboard restart](../users/flai-reference.md#flai-dashboard-restart), [flai dashboard upgrade](../users/flai-reference.md#flai-dashboard-upgrade), [flai serve agent harness](../users/flai-reference.md#flai-serve-agent-harness) |
 | `--include` | [flai components config](../users/flai-reference.md#flai-components-config) |
@@ -561,6 +562,7 @@ Every flag of every flai command, with the commands that take it. What a flag me
 | `--time-lost-per-cycle` | [flai edit](../users/flai-reference.md#flai-edit), [flai epic new](../users/flai-reference.md#flai-epic-new), [flai issue bump](../users/flai-reference.md#flai-issue-bump), [flai issue new](../users/flai-reference.md#flai-issue-new), [flai story new](../users/flai-reference.md#flai-story-new) |
 | `--timing` | [flai hostapi](../users/flai-reference.md#flai-hostapi) |
 | `--title` | [flai edit](../users/flai-reference.md#flai-edit) |
+| `--to` | [flai serve checks move](../users/flai-reference.md#flai-serve-checks-move) |
 | `--token-env` | [flai serve forge](../users/flai-reference.md#flai-serve-forge) |
 | `--top` | [flai order](../users/flai-reference.md#flai-order) |
 | `--topic` | [flai digest edit](../users/flai-reference.md#flai-digest-edit), [flai digest list](../users/flai-reference.md#flai-digest-list), [flai digest new](../users/flai-reference.md#flai-digest-new) |

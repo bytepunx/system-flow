@@ -212,19 +212,26 @@ func (a *app) agentScope(project string, all bool) (string, error) {
 	case all:
 		return "", nil
 	case project != "":
-		abs, err := filepath.Abs(config.ExpandHome(project))
-		if err != nil {
-			return "", fmt.Errorf("--project %q: resolve it to an absolute path: %w", project, err)
-		}
-		repo, err := workitem.Open(abs)
-		if err != nil {
-			return "", fmt.Errorf("--project %q: %w; name the main checkout of a system-flow project", project, err)
-		}
-		return mainRootOf(repo), nil
+		return namedProjectRoot("--project", project)
 	}
 	repo, err := a.project()
 	if err != nil {
 		return "", fmt.Errorf("%w; or name a project with --project <root>, or every project with --all-projects", err)
+	}
+	return mainRootOf(repo), nil
+}
+
+// namedProjectRoot is the main checkout of the project the flag named as
+// project, a path that may begin with ~, refusing one that is not a
+// system-flow project's.
+func namedProjectRoot(flag, project string) (string, error) {
+	abs, err := filepath.Abs(config.ExpandHome(project))
+	if err != nil {
+		return "", fmt.Errorf("%s %q: resolve it to an absolute path: %w", flag, project, err)
+	}
+	repo, err := workitem.Open(abs)
+	if err != nil {
+		return "", fmt.Errorf("%s %q: %w; name the main checkout of a system-flow project", flag, project, err)
 	}
 	return mainRootOf(repo), nil
 }
@@ -425,8 +432,9 @@ func autoRestartsSaid(agent config.AgentStart) string {
 // checksConfig is the operator's say about running checks for a story in
 // review, for repo: the commands and timeout serve.ResolveProjectChecks
 // answers for repo's main checkout, so that a project's own checks, never
-// another's, run its stories, read fresh at every question (S-0082,
-// ADR-0341 §1, §2).
+// another's, run its stories, and, while the host holds a host-wide list,
+// the refusal every run gets, read fresh at every question (S-0082,
+// ADR-0341 §1, §2, §4).
 func (a *app) checksConfig(repo *workitem.Repo) (serve.ChecksConfig, error) {
 	cfg, _, err := a.loadConfig()
 	if err != nil {
@@ -438,6 +446,7 @@ func (a *app) checksConfig(repo *workitem.Repo) (serve.ChecksConfig, error) {
 		Enabled:  cfg.ActionEnabled(hostapi.ActionChecks, root),
 		Commands: resolved.Commands,
 		Timeout:  resolved.Timeout(),
+		Refused:  serve.HostWideRefusal(cfg.Checks),
 	}, nil
 }
 

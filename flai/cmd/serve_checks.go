@@ -3,6 +3,7 @@ package cmd
 import (
 	"fmt"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -35,6 +36,14 @@ in place of the manifest's (ADR-0341).
 Each subcommand acts on the project in the working directory, or on the one
 --project <root> names, by its main checkout, and refuses with neither.
 
+A host-wide list, checks.commands and checks.timeout_minutes, which flai
+read for every project before ADR-0341, reaches no project: while this
+host's configuration holds one, every checks run on the host is refused,
+for every project. flai serve checks move --to <root> [--to <root> ...]
+moves it into the own checks of each project you name, leaving the own
+checks a project already has as they are, and removes it; flai serve
+checks clear --host-wide removes it.
+
 Each command is an argument list, run as it stands in the worktree, as you,
 never through a shell. In an argument {story} is replaced by the story's ID
 and {root} by the worktree's directory; nothing else is interpreted. Every
@@ -45,7 +54,9 @@ story at a time; every run and every refusal is in flai serve journal.`,
   flai serve checks show --project ~/git/other
   flai serve enable checks
   flai serve checks clear flaiover
-  flai serve checks timeout 20`,
+  flai serve checks timeout 20
+  flai serve checks move --to ~/git/one --to ~/git/two
+  flai serve checks clear --host-wide`,
 		Args: cobra.NoArgs,
 		RunE: func(*cobra.Command, []string) error { return a.showProjectChecks(showProject) },
 	}
@@ -93,14 +104,27 @@ story at a time; every run and every refusal is in flai serve journal.`,
 	}
 	timeout.Flags().StringVar(&timeoutProject, "project", "", "the main checkout of the project whose timeout this is, not the one in the working directory")
 	var clearProject string
+	var clearHostWide bool
 	clear := &cobra.Command{
-		Use:   "clear [--project <root>] [name]",
-		Short: "Remove one of the project's own named commands, or, with no name, every one and its timeout",
+		Use:   "clear [--project <root>] [name] | clear --host-wide",
+		Short: "Remove one of the project's own named commands, or, with no name, every one and its timeout; or the host-wide list",
 		Long: `Removes one of the project's own named commands on this host; with no name,
 every one of them and its timeout, so that the project runs its manifest's
-checks: and checks_timeout_minutes again.`,
+checks: and checks_timeout_minutes again.
+
+With --host-wide, and neither a name nor --project, it removes the host-wide
+checks.commands and checks.timeout_minutes instead, which reach no project
+and refuse every checks run on this host while they are held (ADR-0341);
+flai serve checks move moves them into the projects they were written for
+first.`,
 		Args: cobra.MaximumNArgs(1),
 		RunE: func(_ *cobra.Command, args []string) error {
+			if clearHostWide {
+				if len(args) > 0 || clearProject != "" {
+					return fmt.Errorf("--host-wide removes the host-wide list alone: give it without a name and without --project")
+				}
+				return a.clearHostWideChecks()
+			}
 			return a.editProjectChecks(clearProject, func(p *config.ProjectChecks) {
 				if len(args) == 0 {
 					*p = config.ProjectChecks{}
@@ -117,10 +141,25 @@ checks: and checks_timeout_minutes again.`,
 		},
 	}
 	clear.Flags().StringVar(&clearProject, "project", "", "the main checkout of the project whose checks to remove, not the one in the working directory")
+	clear.Flags().BoolVar(&clearHostWide, "host-wide", false, "remove the host-wide checks.commands and checks.timeout_minutes, which reach no project, instead of a project's own")
+	var moveTo []string
+	move := &cobra.Command{
+		Use:   "move --to <root> [--to <root> ...]",
+		Short: "Move the host-wide checks list and timeout into the own checks of each project named, then remove them",
+		Long: `Copies the host-wide checks.commands and checks.timeout_minutes into the
+own checks on this host of each project --to names, by its main checkout,
+and then removes them from the host configuration (ADR-0341). A project that
+already has checks of its own here keeps them as they are, and is named. It
+refuses, writing nothing, with no --to, with a --to that is not a
+system-flow project's checkout, or when the host holds no host-wide list.`,
+		Args: cobra.NoArgs,
+		RunE: func(*cobra.Command, []string) error { return a.moveHostWideChecks(moveTo) },
+	}
+	move.Flags().StringArrayVar(&moveTo, "to", nil, "the main checkout of a project to move the host-wide list into; give it once for each")
 	show := &cobra.Command{Use: "show [--project <root>]", Short: "Print the project's own commands and timeout, its manifest's, which apply, and whether the action is on for it", Args: cobra.NoArgs,
 		RunE: func(*cobra.Command, []string) error { return a.showProjectChecks(showProject) }}
 	show.Flags().StringVar(&showProject, "project", "", "the main checkout of the project whose checks to show, not the one in the working directory")
-	c.AddCommand(set, timeout, clear, show)
+	c.AddCommand(set, timeout, clear, move, show)
 	return c
 }
 
@@ -182,21 +221,19 @@ type checksShown struct {
 var (
 	checksFromSaid = map[string]string{
 		serve.ChecksFromProject:  "this project's own, on this host",
-		serve.ChecksFromHostWide: "the host-wide checks.commands, read for every project with none of its own",
 		serve.ChecksFromManifest: "the manifest's checks:",
 	}
 	timeoutFromSaid = map[string]string{
 		serve.ChecksFromProject:  "this project's own, on this host",
-		serve.ChecksFromHostWide: "the host-wide checks.timeout_minutes",
 		serve.ChecksFromManifest: "the manifest's checks_timeout_minutes",
 		serve.ChecksFromDefault:  "the default",
 	}
 )
 
 // showChecksOf prints the checks of the project at root (ADR-0341): its own
-// on this host, the host-wide list when the host holds one, its manifest's,
-// which apply and where they came from, and whether the checks action is on
-// for it.
+// on this host, its manifest's, which apply and where they came from, the
+// host-wide list when the host holds one with the refusal every run gets
+// until it is moved or removed, and whether the checks action is on for it.
 func (a *app) showChecksOf(root string) error {
 	cfg, _, err := a.loadConfig()
 	if err != nil {
@@ -208,15 +245,9 @@ func (a *app) showChecksOf(root string) error {
 	}
 	own := cfg.Checks.Project(root)
 	applies := serve.ResolveProjectChecks(cfg.Checks, root, m)
-	hostWide := len(cfg.Checks.Commands) > 0 || cfg.Checks.TimeoutMinutes > 0
+	hostWide := cfg.Checks.HostWideHeld()
 	enabled := cfg.ActionEnabled(hostapi.ActionChecks, root)
 	if a.jsonOut {
-		listed := func(cmds []config.NamedCommand) []config.NamedCommand {
-			if cmds == nil {
-				return []config.NamedCommand{}
-			}
-			return cmds
-		}
 		manifestChecks, appliedCommands := m.Checks, applies.Commands
 		if manifestChecks == nil {
 			manifestChecks = []manifest.NamedCommand{}
@@ -226,20 +257,20 @@ func (a *app) showChecksOf(root string) error {
 		}
 		shown := map[string]any{
 			"project":  root,
-			"override": checksShown{Commands: listed(own.Commands), TimeoutMinutes: own.TimeoutMinutes},
+			"override": checksShown{Commands: nonNilChecks(own.Commands), TimeoutMinutes: own.TimeoutMinutes},
 			"manifest": map[string]any{"checks": manifestChecks, "checks_timeout_minutes": m.ChecksTimeoutMinutes},
 			"applies": map[string]any{"source": applies.Source, "commands": appliedCommands,
 				"timeout_minutes": applies.TimeoutMinutes, "timeout_from": applies.TimeoutFrom},
 			"enabled_here": enabled,
 		}
 		if hostWide {
-			shown["host_wide"] = checksShown{Commands: listed(cfg.Checks.Commands), TimeoutMinutes: cfg.Checks.TimeoutMinutes}
+			shown["host_wide"] = checksShown{Commands: nonNilChecks(cfg.Checks.Commands), TimeoutMinutes: cfg.Checks.TimeoutMinutes}
 		}
 		return a.printJSON(shown)
 	}
 	fmt.Fprintf(a.out, "project: %s\n", root)
 	if applies.Source == "" {
-		fmt.Fprintln(a.out, "no command is named for this project: not here, not host-wide, and not in its manifest's checks:; flai serve checks set --name <name> -- <program> [args...] names one")
+		fmt.Fprintln(a.out, "no command is named for this project: not here and not in its manifest's checks:; flai serve checks set --name <name> -- <program> [args...] names one")
 	} else {
 		fmt.Fprintf(a.out, "commands: %s\n", checksFromSaid[applies.Source])
 		for _, nc := range applies.Commands {
@@ -247,8 +278,8 @@ func (a *app) showChecksOf(root string) error {
 		}
 	}
 	fmt.Fprintf(a.out, "timeout: %d minute%s (%s)\n", applies.TimeoutMinutes, map[bool]string{true: "", false: "s"}[applies.TimeoutMinutes == 1], timeoutFromSaid[applies.TimeoutFrom])
-	if applies.Source != serve.ChecksFromHostWide && len(cfg.Checks.Commands) > 0 {
-		fmt.Fprintln(a.out, "the host-wide checks.commands, not run for this project:")
+	if hostWide {
+		fmt.Fprintln(a.out, serve.HostWideRefusal(cfg.Checks))
 		for _, nc := range cfg.Checks.Commands {
 			fmt.Fprintf(a.out, "  %s: %s\n", nc.Name, quoteArgs(nc.Command))
 		}
@@ -265,4 +296,105 @@ func (a *app) showChecksOf(root string) error {
 		fmt.Fprintln(a.out, "the checks action is off for this project; flai serve enable checks turns it on")
 	}
 	return nil
+}
+
+// checksMoved is what flai serve checks move did for one project: "moved"
+// when the host-wide list became its own, "kept" when it had its own already.
+type checksMoved struct {
+	Project string `json:"project"`
+	Outcome string `json:"outcome"`
+}
+
+// moveHostWideChecks copies the host-wide checks list and timeout into the
+// own entry of each project to names that has none, keeps the entry of one
+// that has, removes the host-wide keys, and saves once (ADR-0341 §4). It
+// writes nothing when any root is refused or the host holds no host-wide
+// list.
+func (a *app) moveHostWideChecks(to []string) error {
+	if len(to) == 0 {
+		return fmt.Errorf("name each project to move the host-wide checks into with --to <root>; or remove them with flai serve checks clear --host-wide")
+	}
+	var roots []string
+	for _, project := range to {
+		root, err := namedProjectRoot("--to", project)
+		if err != nil {
+			return fmt.Errorf("%w; nothing is moved", err)
+		}
+		if !slices.Contains(roots, root) {
+			roots = append(roots, root)
+		}
+	}
+	cfg, path, err := a.loadConfig()
+	if err != nil {
+		return err
+	}
+	held := cfg.Checks
+	if !held.HostWideHeld() {
+		return fmt.Errorf("this host's configuration holds no host-wide checks list, so there is nothing to move: each project runs its own, as flai serve checks show --project <root> says")
+	}
+	moved := make([]checksMoved, 0, len(roots))
+	for _, root := range roots {
+		if !cfg.Checks.Project(root).IsZero() {
+			moved = append(moved, checksMoved{Project: root, Outcome: "kept"})
+			continue
+		}
+		own := config.ProjectChecks{Commands: cloneChecks(held.Commands), TimeoutMinutes: held.TimeoutMinutes}
+		if cfg.Checks, err = cfg.Checks.WithProject(root, own); err != nil {
+			return fmt.Errorf("move the host-wide checks into %s: %w; nothing is moved", root, err)
+		}
+		moved = append(moved, checksMoved{Project: root, Outcome: "moved"})
+	}
+	cfg.Checks.Commands, cfg.Checks.TimeoutMinutes = nil, 0
+	if err := config.Save(path, cfg); err != nil {
+		return err
+	}
+	if a.jsonOut {
+		return a.printJSON(map[string]any{"projects": moved, "host_wide_removed": true,
+			"host_wide": checksShown{Commands: nonNilChecks(held.Commands), TimeoutMinutes: held.TimeoutMinutes}})
+	}
+	for _, m := range moved {
+		if m.Outcome == "kept" {
+			fmt.Fprintf(a.out, "%s: kept its own checks as they are; the host-wide list is not moved into it\n", m.Project)
+		} else {
+			fmt.Fprintf(a.out, "%s: moved the host-wide list into its own checks, on this host\n", m.Project)
+		}
+	}
+	fmt.Fprintln(a.out, "the host-wide checks.commands and checks.timeout_minutes are removed from this host's configuration, so checks runs are no longer refused for them")
+	return nil
+}
+
+// clearHostWideChecks removes the host-wide checks list and timeout from the
+// host configuration (ADR-0341 §4). With neither held it says so and writes
+// nothing.
+func (a *app) clearHostWideChecks() error {
+	cfg, path, err := a.loadConfig()
+	if err != nil {
+		return err
+	}
+	held := cfg.Checks
+	if held.HostWideHeld() {
+		cfg.Checks.Commands, cfg.Checks.TimeoutMinutes = nil, 0
+		if err := config.Save(path, cfg); err != nil {
+			return err
+		}
+	}
+	if a.jsonOut {
+		return a.printJSON(map[string]any{"host_wide_removed": held.HostWideHeld(),
+			"host_wide": checksShown{Commands: nonNilChecks(held.Commands), TimeoutMinutes: held.TimeoutMinutes}})
+	}
+	if !held.HostWideHeld() {
+		fmt.Fprintln(a.out, "this host's configuration holds no host-wide checks list: nothing is removed")
+		return nil
+	}
+	fmt.Fprintln(a.out, "the host-wide checks.commands and checks.timeout_minutes are removed from this host's configuration, so checks runs are no longer refused for them; each project runs its own checks, else its manifest's checks:")
+	return nil
+}
+
+// cloneChecks copies named commands, each argument list too.
+func cloneChecks(cmds []config.NamedCommand) []config.NamedCommand {
+	out := make([]config.NamedCommand, len(cmds))
+	for i, nc := range cmds {
+		out[i] = config.NamedCommand{Name: nc.Name, Command: slices.Clone(nc.Command)}
+	}
+	return out
 }
