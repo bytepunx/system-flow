@@ -24,11 +24,15 @@ func newCheckCmd(a *app) *cobra.Command {
 narratives and their index, the board, and documentation front matter.
 
 Findings print as path:line: level: rule: message. Errors exit 1; with
---strict warnings do too, except three that only the operator clears: the
+--strict warnings do too, except four that only the operator clears: the
 review column over its limit, which acceptance clears, an epic behind its
-stories (epic.lags-stories), which moving or accepting the epic clears, and
+stories (epic.lags-stories), which moving or accepting the epic clears,
 a built-in role file the project lacks (roles.baseline), whose baseline
-flai runs in its place and which flai upgrade clears by adding the file.
+flai runs in its place and which flai upgrade clears by adding the file, and
+a host-wide checks list the host's configuration still holds
+(checks.host-wide, read from FLAI_CONFIG, else ~/.flai/config.json, never
+written), which refuses every checks run on the host until flai serve checks
+move or flai serve checks clear --host-wide removes it (ADR-0341).
 
 With --story S-nnnn, a finding is inside the story when it is on the
 story's item file or one of its tasks', its narrative, a thread anchored on
@@ -59,7 +63,9 @@ under the folder it names, which only installing the tool clears, the
 agent.image findings that the project's image layer
 went unchecked for want of docker or is not built, unless the story changes
 system-flow.yaml or the layer's Dockerfile, which only the host's Docker and
-its built image clear, and a markdown or narrative.state finding on the
+its built image clear, a checks.host-wide, a host-wide checks list the host's
+configuration still holds, unless the story changes system-flow.yaml, which
+only the operator's flai serve checks move or clear --host-wide clears, and a markdown or narrative.state finding on the
 narrative of another story that is neither done nor cancelled, which that
 story's own close-out finds. A finding outside keeps its level and is printed with
 "(outside S-nnnn)"; it is a note that neither an error nor --strict fails
@@ -177,7 +183,7 @@ again; each file rewritten is printed as "rewrote <path> (<rule>)", or
 				fmt.Fprintf(a.out, "%d items checked, %d errors, %d warnings", res.Items, res.Errors, res.Warnings)
 				if res.Advisory > 0 {
 					// S-0243: say which warnings --strict does not fail on.
-					fmt.Fprintf(a.out, " (%d that --strict passes over: review over its limit, an epic behind its stories, and a built-in role file the project lacks, which only the operator clears, or a narrative not yet written, which flai stream state writes, or component examples left unchecked for want of node, a Svelte sub-project, or a sub-project's svelte, or the project's image layer not built or left unchecked for want of docker, which only building it clears, or a story in progress keeping a folder touch or a story three or more open stories name in after, which only their stories clear, or two stories in progress whose claims overlap, which the trial merge judged (ADR-0230))", res.Advisory)
+					fmt.Fprintf(a.out, " (%d that --strict passes over: review over its limit, an epic behind its stories, and a built-in role file the project lacks, which only the operator clears, or a narrative not yet written, which flai stream state writes, or component examples left unchecked for want of node, a Svelte sub-project, or a sub-project's svelte, or the project's image layer not built or left unchecked for want of docker, which only building it clears, or a host-wide checks list the host configuration still holds, which only the operator moves or clears, or a story in progress keeping a folder touch or a story three or more open stories name in after, which only their stories clear, or two stories in progress whose claims overlap, which the trial merge judged (ADR-0230))", res.Advisory)
 				}
 				if res.Outside > 0 {
 					// S-0249: say how many findings were notes outside the story.

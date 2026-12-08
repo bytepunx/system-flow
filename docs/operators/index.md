@@ -474,10 +474,19 @@ A project's checks are its own ([ADR-0341](../../design/adrs/0341-a-project-s-ch
 
 The project's own default is its manifest's `checks:`, committed and visible to everyone, and its `checks_timeout_minutes`. Naming any command here, on this host, runs this list for the project instead, never a merge of both. A timeout named here bounds the project's runs in place of the manifest's. Which applies:
 
-- The commands: the project's own here, else the host-wide `checks.commands` an older flai wrote, while the configuration still holds it, else the manifest's `checks:`, else none.
-- The timeout: the project's own here, else the manifest's `checks_timeout_minutes`, else the host-wide `checks.timeout_minutes`, else 15 minutes.
+- The commands: the project's own here, else the manifest's `checks:`, else none.
+- The timeout: the project's own here, else the manifest's `checks_timeout_minutes`, else 15 minutes.
 
 `flai serve checks show` says which list and which timeout apply, and where each came from.
+
+**A host-wide list from an older flai.** Before ADR-0341, `checks.commands` and `checks.timeout_minutes` held one list and one timeout for every project. They reach no project now. An upgrade leaves the configuration as it is, so a host that held them still holds them. While it does, every checks run on the host is refused, for every project: `flai checks run`, the review page's run, and the kluster pass. The refusal names the list and both ways out. `flai serve checks show` prints it. `flai check` warns `checks.host-wide` on `system-flow.yaml` of each project with the checks action on, and `--strict` passes over it. `flai serve` logs one warning at its start and writes one journal entry. Move the list into the projects it was written for, by their main checkouts, or remove it:
+
+```bash
+flai serve checks move --to ~/git/one --to ~/git/two   # each project's own checks; one it already has is kept
+flai serve checks clear --host-wide                    # remove it, moving it nowhere
+```
+
+`move` copies the list and the timeout into each named project's own entry, keeps the entry of a project that already has one as it is, and removes the host-wide keys. It writes nothing when no `--to` is given, a `--to` is not a system-flow project's checkout, or the host holds no list ([`flai serve checks move`](../users/flai-reference.md#flai-serve-checks-move)).
 
 **Understand what enabling it means.** Whoever holds the dashboard token can run every named check, in order, in a story's worktree, on your machine, as you, and cancel a run early. Each command is an argument list, run as it stands, never through a shell; `{story}` and `{root}` are replaced in an argument, nothing else is interpreted. The first command to fail stops the rest; a run is bounded by the timeout above, and cancelling it (terminate, then, after a short grace period, kill) reaches the whole process tree the command started, not only its direct child. One run per story at a time: a second while one is active is refused, not queued. The outcome and duration stay with the story (`flai checks status <id>`) until you accept it.
 

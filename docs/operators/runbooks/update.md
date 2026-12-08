@@ -1,6 +1,6 @@
 ---
 title: "Runbook: update"
-updated: 2026-10-20
+updated: 2026-12-08
 status: active
 ---
 
@@ -47,6 +47,15 @@ Before either, read the release notes on the [releases page](https://github.com/
 
 5. Or let `flai serve` do it: with the `auto-upgrade` host action on for a project (`flai serve enable auto-upgrade`, in a shell), `flai serve` asks the host for each newer flai release tagged in the project's history, within about a minute of its being published. Off, it asks you on a thread on the project's `system-flow.yaml`. A host older than flai 1.50.1 has no such check: upgrade it once by hand, as in step 2, first. See [Keeping the host's flai current](../index.md#keeping-the-hosts-flai-current).
 6. Agents already running keep the flai they started with: an MCP server that `.mcp.json` started over stdio runs until its session ends. An MCP server that is flai 1.51.1 or newer closes tasks through the flai now installed ([ADR-0160](../../../design/adrs/0160-an-outdated-mcp-server-s-task-done-closes-the-task-with-the-installed-flai-once.md)). An older one keeps refusing `task_done` after a release that stops agents, as step 1 says: start its session again, or have its agent run `flai task done` in a shell.
+7. Look for a host-wide checks list. An upgrade does not change the host configuration. A host-wide `checks.commands` or `checks.timeout_minutes` from an older flai reaches no project, and while the configuration holds either, every checks run on the host is refused ([ADR-0341](../../../design/adrs/0341-a-project-s-checks-and-timeout-are-named-in-its-manifest-and-may-be-overridden.md)). `flai serve`'s start warning and `flai check`'s `checks.host-wide` say so too.
+
+   ```bash
+   flai serve checks show                                 # prints the refusal and the list, when one is held
+   flai serve checks move --to ~/git/one --to ~/git/two   # into the projects it was written for
+   flai serve checks clear --host-wide                    # or remove it
+   ```
+
+   What each does is in [The checks host action](../index.md#the-checks-host-action-s-0082).
 
 ### To go back, or to a chosen release
 
