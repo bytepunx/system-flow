@@ -3,16 +3,37 @@ id: T-3751
 type: task
 nature: remediation
 title: flai check advises a host-wide checks list still held, and flai serve says so once at its start
-status: backlog
+status: done
 parent: S-0886
 owner: alex
 created: 2026-12-08T03:16:35Z
-updated: 2026-12-08T06:54:06Z
-transitions: []
+updated: 2026-12-08T07:41:29Z
+transitions:
+  - to: ready
+    at: 2026-12-08T07:22:04Z
+    by: agent-S-0886
+  - to: in-progress
+    at: 2026-12-08T07:22:04Z
+    by: agent-S-0886
+  - to: done
+    at: 2026-12-08T07:41:29Z
+    by: agent-S-0886
 stream: S-0886
 tags: [flai]
-touches: [flai/internal/check/hostchecks.go, flai/internal/check/hostchecks_test.go, flai/internal/check/story.go, flai/internal/check/scope.go, flai/internal/verify/story.go, flai/cmd/serve.go, flai/cmd/serve_test.go]
+touches: [flai/internal/check/hostchecks.go, flai/internal/check/hostchecks_test.go, flai/internal/check/hostchecks_external_test.go, flai/internal/check/check.go, flai/internal/check/story.go, flai/internal/check/scope.go, flai/internal/verify/story.go, flai/cmd/serve.go, flai/cmd/serve_test.go, flai/internal/config/config.go, flai/internal/serve/checks_config.go, flai/internal/serve/checks_test.go, flai/internal/serve/kluster.go, flai/cmd/serve_actions_test.go, flai/cmd/serve_agent.go, flai/cmd/serve_checks.go]
 after: [T-3750]
+usage:
+  source: log
+  seconds: 1165
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-5
+      input: 94
+      output: 468
+      cache_read: 5851407
+      cache_write: 257493
+      cost: 2.3909
 ---
 # T-3751 flai check advises a host-wide checks list still held, and flai serve says so once at its start
 

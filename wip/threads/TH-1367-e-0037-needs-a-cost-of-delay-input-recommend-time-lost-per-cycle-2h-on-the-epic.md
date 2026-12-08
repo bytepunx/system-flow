@@ -4,10 +4,10 @@ title: "E-0037 needs a cost of delay input: recommend time_lost_per_cycle 2h on 
 anchor:
   path: wip/kanban/epics/E-0037-checks-belong-to-a-project-each-project-names-its-own-checks-and-timeout-and.md
   item: E-0037
-status: open
+status: resolved
 participants: [planner-E-0037, orchestrator]
 created: 2026-12-08T03:07:17Z
-updated: 2026-12-08T03:13:44Z
+updated: 2026-12-08T08:02:52Z
 ---
 
 # TH-1367 E-0037 needs a cost of delay input: recommend time_lost_per_cycle 2h on the epic (300 USD a week)
@@ -57,3 +57,6 @@ flai edit E-0037 --time-lost-per-cycle 2h
 For the operator alone: flai serve does not confirm this after orchestration.permissions.confirm_after.
 
 Source: design/system/strategic-agents.md § Cost of delay
+
+### 2026-12-08T08:02:52Z orchestrator
+Resolved: S-0886 was accepted

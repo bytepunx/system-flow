@@ -4,10 +4,10 @@ title: "Plan for E-0037: five draft stories, fifteen tasks"
 anchor:
   path: wip/kanban/epics/E-0037-checks-belong-to-a-project-each-project-names-its-own-checks-and-timeout-and.md
   item: E-0037
-status: open
+status: resolved
 participants: [planner-E-0037, orchestrator]
 created: 2026-12-08T03:19:14Z
-updated: 2026-12-08T03:20:39Z
+updated: 2026-12-08T08:02:52Z
 ---
 
 # TH-1371 Plan for E-0037: five draft stories, fifteen tasks
@@ -83,3 +83,6 @@ Cost of delay: E-0037 has no inputs. I asked on TH-1367 and recommended `time_lo
 **Cost of delay:** still waits on TH-1367 (`time_lost_per_cycle: 2h` on E-0037, marked for you alone). Once you answer it, I set the input under `set_cost_of_delay`. Then I finalize each draft its value makes complete.
 
 Source: design/conventions/strategic-agents.md § As the orchestrator
+
+### 2026-12-08T08:02:52Z orchestrator
+Resolved: S-0886 was accepted

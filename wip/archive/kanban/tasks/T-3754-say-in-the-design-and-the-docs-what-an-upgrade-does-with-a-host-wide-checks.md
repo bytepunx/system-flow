@@ -3,16 +3,37 @@ id: T-3754
 type: task
 nature: remediation
 title: Say in the design and the docs what an upgrade does with a host-wide checks list and how to move it
-status: backlog
+status: done
 parent: S-0886
 owner: alex
 created: 2026-12-08T03:16:51Z
-updated: 2026-12-08T03:16:51Z
-transitions: []
+updated: 2026-12-08T07:50:47Z
+transitions:
+  - to: ready
+    at: 2026-12-08T07:41:51Z
+    by: agent-S-0886
+  - to: in-progress
+    at: 2026-12-08T07:41:51Z
+    by: agent-S-0886
+  - to: done
+    at: 2026-12-08T07:50:47Z
+    by: agent-S-0886
 stream: S-0886
 tags: [flai]
-touches: [docs/operators/index.md, docs/operators/runbooks/update.md, docs/operators/settings.md, docs/users/flai.md, docs/users/flai-reference.md, design/system/flai-cli.md]
+touches: [docs/operators/index.md, docs/operators/runbooks/update.md, docs/operators/settings.md, docs/users/flai.md, docs/users/flai-reference.md, design/system/flai-cli.md, design/system/project-manifest.md, design/system/workflow.md, flai/cmd/check.go, flai/cmd/check_stats_test.go]
 after: [T-3750, T-3751]
+usage:
+  source: log
+  seconds: 529
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-5
+      input: 96
+      output: 568
+      cache_read: 5691262
+      cache_write: 119083
+      cost: 2.2741
 ---
 # T-3754 Say in the design and the docs what an upgrade does with a host-wide checks list and how to move it
 

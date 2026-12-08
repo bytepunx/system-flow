@@ -3,10 +3,10 @@ id: E-0037
 type: epic
 nature: improvement
 title: "Checks belong to a project: each project names its own checks and timeout and keeps its own runs, and nothing set for one project reaches another's stories"
-status: in-progress
+status: done
 owner: alex
 created: 2026-12-08T03:04:20Z
-updated: 2026-12-08T03:43:13Z
+updated: 2026-12-08T08:02:52Z
 transitions:
   - to: ready
     at: 2026-12-08T03:43:07Z
@@ -14,16 +14,24 @@ transitions:
   - to: in-progress
     at: 2026-12-08T03:43:13Z
     by: agent-S-0883
+  - to: review
+    at: 2026-12-08T08:01:24Z
+    by: agent-S-0886
+  - to: done
+    at: 2026-12-08T08:02:52Z
+    by: orchestrator
 tags: [cli, dashboard]
 topics: [checks, kluster, configuration]
 usage:
   source: sum
-  seconds: 10085
-  priced_by: harness
+  seconds: 13563
+  estimated: true
+  priced_by: estimate
   turns:
     - day: 2026-12-08
       ceremony: 13
-      work: 165
+      test_runs: 1
+      work: 209
   models:
     - model: claude-haiku-5-5
       input: 46
@@ -32,11 +40,11 @@ usage:
       cache_write: 98446
       cost: 0.0343
     - model: claude-opus-5-5
-      input: 1110
-      output: 339367
-      cache_read: 75109648
-      cache_write: 3121874
-      cost: 41.636
+      input: 1432
+      output: 340976
+      cache_read: 94950087
+      cache_write: 4043293
+      cost: 49.7617
   strategic:
     - kind: planner
       seconds: 2320
@@ -55,15 +63,15 @@ usage:
           cache_write: 327425
           cost: 10.5774
     - kind: orchestrator
-      seconds: 475
+      seconds: 504
       estimated: true
       models:
         - model: claude-opus-5-5
-          input: 150
-          output: 1232
-          cache_read: 4692586
-          cache_write: 885270
-          cost: 1.8445
+          input: 160
+          output: 1340
+          cache_read: 4997649
+          cache_write: 925522
+          cost: 1.9589
         - model: claude-sonnet-5-5
           input: 26
           output: 255
@@ -113,3 +121,5 @@ To be drafted by the planner. The slicing proposed:
 - `design/system/flai-cli.md`, `design/system/kluster.md`, `docs/operators/settings.md`, `docs/users/flai.md`, and the template follow in each story that changes what they describe
 - 2026-12-08T03:43:07Z: moved to ready: follows S-0883, which moved to ready
 - 2026-12-08T03:43:13Z: moved to in-progress: follows S-0883, which moved to in-progress
+- 2026-12-08T08:01:24Z: moved to review: follows S-0886, which moved to review
+- 2026-12-08T08:02:52Z: moved to done: follows S-0886, which moved to done

@@ -3,11 +3,11 @@ id: S-0886
 type: story
 nature: remediation
 title: A host-wide checks list is moved to the projects the operator names, and flai check and flai serve say while a host still holds one
-status: in-progress
+status: done
 parent: E-0037
 owner: alex
 created: 2026-12-08T03:14:03Z
-updated: 2026-12-08T06:52:59Z
+updated: 2026-12-08T08:02:52Z
 transitions:
   - to: ready
     at: 2026-12-08T03:43:16Z
@@ -15,9 +15,15 @@ transitions:
   - to: in-progress
     at: 2026-12-08T06:52:59Z
     by: agent-S-0886
+  - to: review
+    at: 2026-12-08T08:01:24Z
+    by: agent-S-0886
+  - to: done
+    at: 2026-12-08T08:02:52Z
+    by: orchestrator
 tags: [flai]
 topics: [checks, configuration]
-touches: [flai/internal/config/config.go, flai/internal/config/config_test.go, flai/cmd/serve_checks.go, flai/cmd/serve_actions_test.go, flai/internal/serve/checks_config.go, flai/internal/serve/checks_test.go, flai/internal/check/hostchecks.go, flai/internal/check/hostchecks_test.go, flai/internal/check/story.go, flai/cmd/serve.go, flai/cmd/serve_test.go, docs/operators/index.md, docs/operators/runbooks/update.md, docs/operators/settings.md, docs/users/flai.md, docs/users/flai-reference.md, design/system/flai-cli.md]
+touches: [flai/internal/config/config.go, flai/internal/config/config_test.go, flai/cmd/serve_checks.go, flai/cmd/serve_actions_test.go, flai/internal/serve/checks_config.go, flai/internal/serve/checks_test.go, flai/internal/check/hostchecks.go, flai/internal/check/hostchecks_test.go, flai/internal/check/story.go, flai/cmd/serve.go, flai/cmd/serve_test.go, docs/operators/index.md, docs/operators/runbooks/update.md, docs/operators/settings.md, docs/users/flai.md, docs/users/flai-reference.md, design/system/flai-cli.md, flai/cmd/import_commit.go, flai/cmd/serve_agent.go, flai/cmd/serve_checks_test.go, flai/cmd/serve_settings.go, flai/cmd/serve_settings_test.go, flai/internal/serve/checks.go, flai/internal/serve/kluster.go, flai/internal/check/check.go, flai/internal/check/hostchecks_external_test.go, flai/internal/check/scope.go, flai/internal/verify/story.go, design/issues/I-0450-flai-serve-warns-of-a-held-host-wide-checks-list-only-at-its-start-with-no.md, design/issues/summary.md, design/system/project-manifest.md, design/system/workflow.md, flai/cmd/check.go, flai/cmd/check_stats_test.go]
 after: [S-0883, S-0885]
 agent:
   harness: claude-code
@@ -25,9 +31,21 @@ agent:
   config:
     effort: high
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 3478
+  estimated: true
+  priced_by: estimate
+  turns:
+    - day: 2026-12-08
+      test_runs: 1
+      work: 44
+  models:
+    - model: claude-opus-5-5
+      input: 322
+      output: 1609
+      cache_read: 19840439
+      cache_write: 921419
+      cost: 8.1257
   strategic:
     - kind: orchestrator
       seconds: 13
@@ -57,11 +75,11 @@ A host whose configuration still holds the host-wide `checks.commands` and `chec
 
 ## Acceptance criteria
 
-- [ ] The operator moves a host-wide list and timeout to the projects they name with one command, such as `flai serve checks move --project <root>`, which writes each named project's checks and timeout and removes the host-wide keys once every project that needed them has them, with a test that proves it
-- [ ] While a host-wide list is held, `flai check` in a served project advises it, naming the list, the projects it reaches, and the command that moves it, and `flai serve` says so once at its start in its log and journal
-- [ ] Until it is moved, a host-wide list reaches only the projects the ADR names, and a project with checks of its own never runs it, with a test that proves it
-- [ ] A host with no host-wide list gets no advice and no log line
-- [ ] `docs/operators/index.md`, `docs/operators/runbooks/update.md`, `docs/operators/settings.md`, `docs/users/flai.md`, `docs/users/flai-reference.md`, and `design/system/flai-cli.md` say what an upgrade does with a host-wide list and how to move it
+- [x] The operator moves a host-wide list and timeout to the projects they name with one command, such as `flai serve checks move --project <root>`, which writes each named project's checks and timeout and removes the host-wide keys once every project that needed them has them, with a test that proves it
+- [x] While a host-wide list is held, `flai check` in a served project advises it, naming the list, the projects it reaches, and the command that moves it, and `flai serve` says so once at its start in its log and journal
+- [x] Until it is moved, a host-wide list reaches only the projects the ADR names, and a project with checks of its own never runs it, with a test that proves it
+- [x] A host with no host-wide list gets no advice and no log line
+- [x] `docs/operators/index.md`, `docs/operators/runbooks/update.md`, `docs/operators/settings.md`, `docs/users/flai.md`, `docs/users/flai-reference.md`, and `design/system/flai-cli.md` say what an upgrade does with a host-wide list and how to move it
 
 ## Tasks
 - T-3750 Move a host-wide checks list and timeout to the projects the operator names, and bound its reach until it is moved
@@ -110,3 +128,15 @@ Figures:
 
 - Forecast 1h30m, raised from `flai forecast`'s 28m. A new command, a new check rule, a start-up line, six documents and a regenerated reference, and a close-out that runs flai's integration and smoke tiers. Delivery is set after S-0885's.
 - Cost of delay value: waits for the operator's input on E-0037, asked on TH-1367.
+
+### Accepted by the orchestrator
+
+- Verified: 0e12cef092b99210a5af1aff61a3638d2bbd7038
+- At: 2026-12-08T08:02:52Z
+
+Verdict: all five criteria met at 0e12cef; criterion 2's advice names no projects because ADR-0341 §4 has the host-wide list reach none, and the rest of §4's warnings are recorded as I-0450.
+- 1: flai/cmd/serve_checks.go, flai/cmd/serve_checks_test.go, flai/internal/config/config.go, flai/internal/config/config_test.go
+- 2: flai/internal/check/hostchecks.go, flai/internal/check/hostchecks_test.go, flai/internal/check/story.go, flai/internal/check/scope.go, flai/cmd/serve.go, flai/cmd/serve_test.go
+- 3: flai/internal/serve/checks_config.go, flai/internal/serve/checks.go, flai/internal/serve/checks_test.go
+- 4: flai/cmd/serve.go, flai/cmd/serve_test.go, flai/internal/check/hostchecks.go
+- 5: docs/operators/index.md, docs/operators/runbooks/update.md, docs/operators/settings.md, docs/users/flai.md, docs/users/flai-reference.md, design/system/flai-cli.md

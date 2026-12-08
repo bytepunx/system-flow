@@ -3,11 +3,11 @@ id: T-3750
 type: task
 nature: remediation
 title: Move a host-wide checks list and timeout to the projects the operator names, and bound its reach until it is moved
-status: in-progress
+status: done
 parent: S-0886
 owner: alex
 created: 2026-12-08T03:16:28Z
-updated: 2026-12-08T06:54:14Z
+updated: 2026-12-08T07:21:48Z
 transitions:
   - to: ready
     at: 2026-12-08T06:54:14Z
@@ -15,9 +15,24 @@ transitions:
   - to: in-progress
     at: 2026-12-08T06:54:14Z
     by: agent-S-0886
+  - to: done
+    at: 2026-12-08T07:21:48Z
+    by: agent-S-0886
 stream: S-0886
 tags: [flai]
-touches: [flai/internal/config/config.go, flai/internal/config/config_test.go, flai/cmd/serve_checks.go, flai/cmd/serve_actions_test.go, flai/internal/serve/checks_config.go, flai/internal/serve/checks_test.go, flai/internal/serve/checks.go, flai/internal/serve/kluster.go, flai/cmd/serve_agent.go]
+touches: [flai/internal/config/config.go, flai/internal/config/config_test.go, flai/cmd/serve_checks.go, flai/cmd/serve_checks_test.go, flai/cmd/serve_actions_test.go, flai/internal/serve/checks_config.go, flai/internal/serve/checks_test.go, flai/internal/serve/checks.go, flai/internal/serve/kluster.go, flai/cmd/serve_agent.go, flai/cmd/serve_settings.go, flai/cmd/serve_settings_test.go, flai/cmd/import_commit.go, docs/users/flai-reference.md, docs/operators/settings.md]
+usage:
+  source: log
+  seconds: 1654
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-5
+      input: 94
+      output: 403
+      cache_read: 5401904
+      cache_write: 301731
+      cost: 2.2323
 ---
 # T-3750 Move a host-wide checks list and timeout to the projects the operator names, and bound its reach until it is moved
 
