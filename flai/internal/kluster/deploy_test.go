@@ -94,12 +94,14 @@ users:
 // sets $FAKE_TOKEN to another; neither is a real token.
 const fakeToken = "fake-token-1"
 
-// deploySetup makes a project with a cluster that is up, a story's worktree
-// with build and deploy scripts, and a fake docker and kubectl first on
-// PATH, with two nodes of the cluster and one other container.
+// deploySetup makes a project with a cluster that is up, whose kept
+// kubeconfig the probe finds answering, a story's worktree with build and
+// deploy scripts, and a fake docker and kubectl first on PATH, with two nodes
+// of the cluster and one other container.
 func deploySetup(t *testing.T) deployFixture {
 	t.Helper()
 	f := deployFixture{fixture: setup(t, authstarConfig), worktree: resolvedTempDir(t), env: t.TempDir()}
+	f.c.probe = func(context.Context, kubeCluster) error { return nil }
 	bin := t.TempDir()
 	for name, script := range map[string]string{"docker": fakeDocker, "kubectl": fakeKubectl} {
 		if err := os.WriteFile(filepath.Join(bin, name), []byte(script), 0o755); err != nil {
@@ -1534,5 +1536,116 @@ func TestATeardownTheStopCutsIsInterruptedAtTheTeardownStep(t *testing.T) {
 	}
 	if job, _ := lastJob(f.root, kept); job != StepTeardown {
 		t.Errorf("the record's last job is %s, want the teardown", job)
+	}
+}
+
+// staleDeploy makes f's kept kubeconfig name staleServer, the probe refuse
+// it, kluster status list the cluster running, and kluster kubeconfig write
+// one naming freshServer.
+func (f *deployFixture) staleDeploy(t *testing.T) {
+	t.Helper()
+	stale := strings.Replace(clusterKubeconfig, "https://0.0.0.0:6550", staleServer, 1)
+	if err := os.WriteFile(KubeconfigPath(f.root), []byte(stale), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(f.status, []byte(runningStatus), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	fresh := filepath.Join(t.TempDir(), "kubeconfig")
+	if err := os.WriteFile(fresh, []byte(strings.Replace(clusterKubeconfig, "https://0.0.0.0:6550", freshServer, 1)), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("FAKE_KUBECONFIG", fresh)
+	var probed []string
+	f.c.probe = refused(&probed)
+}
+
+// The kluster calls of a heal, as the fake logs them.
+func healCalls(root string) []string {
+	return []string{
+		root + " --config integration/kluster.yaml --provider k3d status",
+		root + " --config integration/kluster.yaml --provider k3d kubeconfig --name authstar-integration --output " + KubeconfigPath(root),
+	}
+}
+
+// TestADeployHealsAStaleKubeconfigBeforeItsFirstStep reproduces I-0446: the
+// k3d containers restarted and the API port moved, so the deploy script
+// passed but the flai-agent step made the namespace's kubeconfig from the
+// kept one, naming the dead port.
+func TestADeployHealsAStaleKubeconfigBeforeItsFirstStep(t *testing.T) {
+	f := deploySetup(t)
+	f.staleDeploy(t)
+	var out bytes.Buffer
+	r, err := f.c.Deploy(context.Background(), f.m, "S-0578", "review", f.worktree, commitA, &out)
+	if err != nil || r.Outcome != OutcomePassed {
+		t.Fatalf("the deploy passes once its kubeconfig is healed: %v %+v\n%s", err, r, out.String())
+	}
+	calls := f.calls(t)
+	if len(calls) < 3 || !slices.Equal(calls[:2], healCalls(f.root)) || calls[2] != "build "+f.worktree+" --all" {
+		t.Errorf("the heal runs before the first step: %q", calls)
+	}
+	if !strings.Contains(out.String(), staleServer) || !strings.Contains(out.String(), "writes it again") {
+		t.Errorf("the job's output says the kubeconfig is written again: %q", out.String())
+	}
+	data, err := os.ReadFile(AgentKubeconfigPath(f.root, "S-0578"))
+	if err != nil || !strings.Contains(string(data), freshServer) || strings.Contains(string(data), staleServer) {
+		t.Errorf("the namespace's kubeconfig names the cluster's new server: %v %q", err, data)
+	}
+}
+
+func TestAHealThatCannotWriteTheKubeconfigFailsTheDeployBeforeItsFirstStep(t *testing.T) {
+	f := deploySetup(t)
+	f.staleDeploy(t)
+	t.Setenv("FAKE_FAIL", "kubeconfig")
+	_, err := f.c.Deploy(context.Background(), f.m, "S-0578", "review", f.worktree, commitA, &bytes.Buffer{})
+	if err == nil || !strings.Contains(err.Error(), "kluster kubeconfig") || !strings.Contains(err.Error(), "flai kluster up") {
+		t.Fatalf("a heal that fails fails the deploy, naming flai kluster up: %v", err)
+	}
+	if calls := f.calls(t); !slices.Equal(calls, healCalls(f.root)) {
+		t.Errorf("no step runs after the heal fails: %q", calls)
+	}
+	if _, ok, _ := ReadRecord(f.root, "s-0578"); ok {
+		t.Error("no record is written")
+	}
+	if _, ok := Running(f.root); ok {
+		t.Error("the lock is released")
+	}
+}
+
+func TestATeardownAndAPromotionHealAStaleKubeconfigFirst(t *testing.T) {
+	for _, tc := range []struct {
+		job   string
+		run   func(f deployFixture, out *bytes.Buffer) error
+		first string
+	}{
+		{"teardown", func(f deployFixture, out *bytes.Buffer) error {
+			_, err := f.c.Teardown(context.Background(), f.m, "S-0578", f.worktree, out)
+			return err
+		}, deleteS0578},
+		{"promote", func(f deployFixture, out *bytes.Buffer) error {
+			_, err := f.c.Promote(context.Background(), f.m, "main", out)
+			return err
+		}, "git "},
+	} {
+		t.Run(tc.job, func(t *testing.T) {
+			f := teardownSetup(t)
+			f.deployed(t, "S-0578")
+			f.reset(t)
+			f.staleDeploy(t)
+			var out bytes.Buffer
+			if err := tc.run(f, &out); err != nil {
+				t.Fatalf("the %s passes once its kubeconfig is healed: %v\n%s", tc.job, err, out.String())
+			}
+			calls := f.calls(t)
+			if len(calls) < 3 || !slices.Equal(calls[:2], healCalls(f.root)) || !strings.HasPrefix(calls[2], tc.first) {
+				t.Errorf("the heal runs before the %s's first command: %q", tc.job, calls)
+			}
+			if !strings.Contains(out.String(), "writes it again") {
+				t.Errorf("the job's output says the kubeconfig is written again: %q", out.String())
+			}
+			if data, _ := os.ReadFile(KubeconfigPath(f.root)); !strings.Contains(string(data), freshServer) {
+				t.Errorf("the kept kubeconfig names the new server: %q", data)
+			}
+		})
 	}
 }

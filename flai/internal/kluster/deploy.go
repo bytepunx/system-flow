@@ -679,7 +679,7 @@ func withTimeout(ctx context.Context, m manifest.Manifest) (context.Context, con
 }
 
 // deploy runs a deploy of t under the project's lock, recorded as kind and
-// asked for by by.
+// asked for by by, once Heal has healed a stale kubeconfig.
 func (c Cluster) deploy(ctx context.Context, m manifest.Manifest, kind, by string, t Target, out io.Writer) (Record, error) {
 	if err := c.ready(m, true); err != nil {
 		return Record{}, err
@@ -694,6 +694,9 @@ func (c Cluster) deploy(ctx context.Context, m manifest.Manifest, kind, by strin
 	defer release()
 	ctx, cancel := withTimeout(ctx, m)
 	defer cancel()
+	if _, err := c.Heal(ctx, out); err != nil {
+		return Record{}, err
+	}
 	return c.runDeploy(ctx, m, by, t, out)
 }
 
@@ -995,7 +998,8 @@ var ErrNotDeployed = errors.New("no deployment is recorded for it, so there is n
 // folder are removed, and the record as it was is returned. A failure keeps
 // them, the record marked failed at the teardown step, or interrupted there
 // when flai serve's stop cut it, and is a StepError. A story with no record
-// is ErrNotDeployed and runs nothing. It runs while no other kluster job runs for the project.
+// is ErrNotDeployed and runs nothing. It runs while no other kluster job runs for the project,
+// and heals a stale kubeconfig with Heal before its step.
 // Neither its job nor a record it keeps says who asked; TeardownBy's do.
 func (c Cluster) Teardown(ctx context.Context, m manifest.Manifest, story, dir string, out io.Writer) (Record, error) {
 	return c.TeardownBy(ctx, m, "", story, dir, out)
@@ -1030,6 +1034,9 @@ func (c Cluster) TeardownBy(ctx context.Context, m manifest.Manifest, by, story,
 	t.Commit = r.Commit
 	ctx, cancel := withTimeout(ctx, m)
 	defer cancel()
+	if _, err := c.Heal(ctx, out); err != nil {
+		return r, err
+	}
 	if err := os.MkdirAll(LogDir(c.Root, t.Namespace), 0o755); err != nil {
 		return r, fmt.Errorf("make the folder %s for the namespace %s: %w", LogDir(c.Root, t.Namespace), t.Namespace, err)
 	}
@@ -1086,7 +1093,8 @@ func MainWorktree(root string) string { return filepath.Join(Dir(root), "main") 
 // namespace: it makes, or moves, a detached worktree of that head at
 // MainWorktree, then builds, loads, and deploys there as a story's deploy
 // does, recorded under the default namespace. The worktree is prepared under
-// the project's lock, so two promotions never race on it.
+// the project's lock, so two promotions never race on it, once Heal has
+// healed a stale kubeconfig.
 func (c Cluster) Promote(ctx context.Context, m manifest.Manifest, branch string, out io.Writer) (Record, error) {
 	if err := c.ready(m, true); err != nil {
 		return Record{}, err
@@ -1102,6 +1110,9 @@ func (c Cluster) Promote(ctx context.Context, m manifest.Manifest, branch string
 	defer release()
 	ctx, cancel := withTimeout(ctx, m)
 	defer cancel()
+	if _, err := c.Heal(ctx, out); err != nil {
+		return Record{}, err
+	}
 	commit, err := c.checkoutMain(ctx, branch, out)
 	if err != nil {
 		return Record{}, err

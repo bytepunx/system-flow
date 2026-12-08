@@ -8,11 +8,17 @@ package kluster
 
 import (
 	"bytes"
+	"cmp"
 	"context"
+	"crypto/tls"
+	"crypto/x509"
+	"encoding/base64"
 	"errors"
 	"fmt"
 	"io"
 	"io/fs"
+	"net"
+	"net/url"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -74,6 +80,10 @@ type Cluster struct {
 	// Workflow is the workflow a story's state is judged by, its kind and
 	// not its name (ADR-0301); nil is the baseline.
 	Workflow *workflow.Workflow
+	// probe says why the server of e, the kept kubeconfig's entry of the
+	// cluster, did not answer as the cluster, nil when it did; nil is
+	// tlsProbe. Tests set it so that a heal needs no network.
+	probe func(ctx context.Context, e kubeCluster) error
 }
 
 // flowOf is the workflow w gives, the baseline when nil.
@@ -205,6 +215,115 @@ func (c Cluster) writeKubeconfig(ctx context.Context, out io.Writer) error {
 		return fmt.Errorf("make the folder for the kubeconfig of the cluster %s: %w", c.Name, err)
 	}
 	return c.run(ctx, out, "kubeconfig", c.KubeconfigArgs())
+}
+
+// probeTimeout is the most a probe of the kept kubeconfig's server takes.
+const probeTimeout = 5 * time.Second
+
+// Heal writes the cluster's kubeconfig again when the one flai keeps no
+// longer reaches the cluster while it runs, saying so to out; healed is
+// whether it wrote it.
+func (c Cluster) Heal(ctx context.Context, out io.Writer) (healed bool, err error) {
+	path := KubeconfigPath(c.Root)
+	data, err := os.ReadFile(path)
+	if errors.Is(err, fs.ErrNotExist) {
+		return false, nil
+	}
+	if err != nil {
+		return false, fmt.Errorf("read the kubeconfig %s of the cluster %s, to check that it still reaches the cluster: %w; run flai kluster up to write it again", path, c.Name, err)
+	}
+	stale := c.reach(ctx, data, path)
+	if stale == nil {
+		return false, nil
+	}
+	s, err := c.Status(ctx)
+	if err != nil {
+		return false, fmt.Errorf("the kept kubeconfig %s does not reach the cluster %s (%w), and flai could not read whether the cluster runs, to write it again: %w; run flai kluster up", path, c.Name, stale, err)
+	}
+	if !s.Exists || !s.Running {
+		return false, nil
+	}
+	fmt.Fprintf(out, "the kept kubeconfig %s does not reach the cluster %s: %v; the cluster runs, so flai writes it again\n", path, c.Name, stale)
+	if err := c.rewrite(ctx, out); err != nil {
+		return false, err
+	}
+	return true, nil
+}
+
+// rewrite writes the kubeconfig of the cluster, which runs, again, once the
+// kept one did not reach it, kluster's output to out.
+func (c Cluster) rewrite(ctx context.Context, out io.Writer) error {
+	if err := c.writeKubeconfig(ctx, out); err != nil {
+		return fmt.Errorf("write the kubeconfig of the cluster %s again, since the kept one %s does not reach it: %w; run flai kluster up", c.Name, KubeconfigPath(c.Root), err)
+	}
+	return nil
+}
+
+// reach says why the kept kubeconfig, data read from path, does not reach the
+// cluster: it names no server for the cluster's context, or the server did
+// not answer as the cluster to the probe; nil when it did.
+func (c Cluster) reach(ctx context.Context, data []byte, path string) error {
+	e, err := clusterEntry(data, path, c.Context())
+	if err != nil {
+		return err
+	}
+	probe := c.probe
+	if probe == nil {
+		probe = tlsProbe
+	}
+	if err := probe(ctx, e); err != nil {
+		return fmt.Errorf("its server %s did not answer as the cluster: %w", e.Server, err)
+	}
+	return nil
+}
+
+// tlsProbe makes a TLS handshake with e's server, port 443 when its URL names
+// none, verified against e's certificate authority for e's tls-server-name, or
+// the server's host, within probeTimeout.
+func tlsProbe(ctx context.Context, e kubeCluster) error {
+	u, err := url.Parse(e.Server)
+	if err != nil || u.Hostname() == "" {
+		return fmt.Errorf("%q is not a URL with a host", e.Server)
+	}
+	roots, err := authority(e)
+	if err != nil {
+		return err
+	}
+	cfg := &tls.Config{RootCAs: roots, ServerName: cmp.Or(e.TLSServerName, u.Hostname()), MinVersion: tls.VersionTLS12}
+	ctx, cancel := context.WithTimeout(ctx, probeTimeout)
+	defer cancel()
+	conn, err := (&tls.Dialer{Config: cfg}).DialContext(ctx, "tcp", net.JoinHostPort(u.Hostname(), cmp.Or(u.Port(), "443")))
+	if err != nil {
+		return err
+	}
+	return conn.Close()
+}
+
+// authority is the pool of e's certificate authority, from its data or its
+// file; nil, the host's own, when e names none.
+func authority(e kubeCluster) (*x509.CertPool, error) {
+	var pem []byte
+	switch {
+	case e.CertificateAuthorityData != "":
+		b, err := base64.StdEncoding.DecodeString(e.CertificateAuthorityData)
+		if err != nil {
+			return nil, fmt.Errorf("its certificate-authority-data is not base64: %w", err)
+		}
+		pem = b
+	case e.CertificateAuthority != "":
+		b, err := os.ReadFile(e.CertificateAuthority)
+		if err != nil {
+			return nil, fmt.Errorf("read its certificate authority: %w", err)
+		}
+		pem = b
+	default:
+		return nil, nil
+	}
+	pool := x509.NewCertPool()
+	if !pool.AppendCertsFromPEM(pem) {
+		return nil, errors.New("its certificate authority holds no PEM certificate")
+	}
+	return pool, nil
 }
 
 // Down takes the cluster down with kluster down, without kluster's own
