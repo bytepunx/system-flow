@@ -6,7 +6,7 @@ title: "Design sentences the code contradicts: ci.md's race detector on macOS, m
 status: ready
 owner: alex
 created: 2026-12-08T08:46:51Z
-updated: 2026-12-08T09:08:34Z
+updated: 2026-12-08T09:57:51Z
 transitions:
   - to: ready
     at: 2026-12-08T09:08:33Z
@@ -35,15 +35,15 @@ usage:
           cache_write: 130708
           cost: 2.0084
     - kind: orchestrator
-      seconds: 43
+      seconds: 53
       estimated: true
       models:
         - model: claude-opus-5-5
-          input: 6
-          output: 57
-          cache_read: 313573
-          cache_write: 15006
-          cost: 0.1092
+          input: 10
+          output: 78
+          cache_read: 442755
+          cache_write: 26927
+          cost: 0.1561
     - kind: analyzer
       seconds: 418
       estimated: true
@@ -82,10 +82,10 @@ cost_of_delay:
   at: 2026-12-08T09:04:33Z
 forecast:
   duration: 1h
-  delivery: 2026-12-08T11:12:00Z
-  basis: "Its own forecast of 1h; 2nd in the pull order with an in-progress limit of 3, behind S-0888, S-0890, S-0891 and S-0889."
+  delivery: 2026-12-08T11:11:00Z
+  basis: "Its own forecast of 1h; 1st in the pull order with an in-progress limit of 3, behind S-0888, S-0889 and S-0890."
   by: flai
-  at: 2026-12-08T09:08:34Z
+  at: 2026-12-08T09:57:51Z
 finalized:
   by: orchestrator
   at: 2026-12-08T09:07:39Z
