@@ -1,6 +1,6 @@
 ---
 title: flaiover dashboard
-updated: 2026-12-07
+updated: 2026-12-08
 status: active
 ---
 
@@ -260,7 +260,7 @@ Below them, a list of the page's sections sits at the left. Click an entry to sc
 | Changes | What the story's branch changes against main, file by file. Under its entry, one entry per changed file, by its file name: click one to open that file's changes and scroll to them. A link copied from that entry opens the page at the same file |
 | Release plan | What accepting will do: the branch that is merged, the move to done and the archive, and the release it would cut once published |
 | Issues | The open issues that no open story is already working. Not shown when there are none |
-| Checks | The host's checks for the story: the last run, its steps and output, and **Run checks** or **Cancel** when the dashboard can write. Off until the operator runs `flai serve enable checks` on the host |
+| Checks | This project's checks for the story, run on the host: the project's own last run of the story, its steps and output, and **Run checks** or **Cancel**, which act on that run, when the dashboard can write. Another project's story of the same ID has its own run, which is never shown here. Off until the operator runs `flai serve enable checks` on the host |
 | Verification | The story's last `flai verify`, and the close-out running at another commit. Not shown when the story has neither |
 
 **Changes.** Each file is a line with its path and the lines added and removed. Click the line, which has an arrow at its start, to open the file's changes below it, and again to close them. A removed line has `-` in the margin and a dim red background, an added line `+` and a dim green one, and lines removed or added one after another share one brighter outline, so a block that was replaced reads as two blocks, the old above the new. Large patches are cut and marked; the rest is a `git diff` away. A story that was not worked on a branch says so instead. When the branch changes a component, the section names the components first, with **Open in Components**, which shows them from the story's worktree ([A story's components](#a-storys-components)).
@@ -689,7 +689,13 @@ Host actions lists every host action flai has, `plan` and `orchestrate` among th
 
 `kluster` is listed for every project. For a project whose `system-flow.yaml` has no `kluster:` block, turning it on writes one, and a `kluster.yaml` for it, and commits both; [Klusters](#klusters) leads you through the rest. Turning it on lets `flai serve` deploy each story that enters review into its own namespace of the project's cluster, check it there, tear it down when it leaves review, and promote main on each acceptance. It also lets the [Ops](#klusters) pages act. [The kluster host action](../operators/index.md#the-kluster-host-action-s-0577) says what runs and when.
 
-Checks are the commands run on a story in review on this host, each with its name. **Save** changes one, **Remove** deletes it, and **Add check** takes a name and a command. With none set on the host, the section says so and names the manifest's checks, which are used instead. The time limit, in minutes, bounds one run of every check together. Checks are kept for every project on the host.
+Checks are this project's own: the commands run on a story in review, each with its name, and their time limit, kept for this project on this host. No other project reads them, and a change here changes no other project's. The section shows three things:
+
+- Which checks and time limit this project's runs take, and where each came from: this project's own, its manifest's, or flai's default of 15 minutes.
+- The manifest's `checks:` and `checks_timeout_minutes`, which apply where the project sets none of its own.
+- The project's own checks, with **Save** to change one, **Remove** to delete it, and **Add check**, which takes a name and a command. The time limit, in minutes, bounds one run of every check together.
+
+A check is a program run on the host, so changing one needs the `settings` action on for every project. While the host still holds a host-wide list from before each project had its own, the section says so and names the two commands that settle it on the host: `flai serve checks move --to <root>`, which makes it the own checks of each project named, and `flai serve checks clear`, which removes it ([ADR-0341](../../design/adrs/0341-a-project-s-checks-and-timeout-are-named-in-its-manifest-and-may-be-overridden.md)).
 
 ### Agents
 
