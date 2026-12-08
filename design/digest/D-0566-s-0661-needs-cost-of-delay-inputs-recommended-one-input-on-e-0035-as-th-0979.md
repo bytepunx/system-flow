@@ -9,7 +9,7 @@ date: 2026-11-10
 status: active
 absorbed_by: ""
 asked_again: []
-cited: []
+cited: [TH-1367]
 ---
 
 # D-0566 S-0661 needs cost-of-delay inputs: recommended one input on E-0035, as TH-0979 asks: Recommended: take this thread's alternative, a `revenue_per_week` on E-0035, with the figure yours

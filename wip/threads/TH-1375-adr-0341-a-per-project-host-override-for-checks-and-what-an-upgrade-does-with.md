@@ -4,10 +4,10 @@ title: "ADR-0341: a per-project host override for checks, and what an upgrade do
 anchor:
   path: wip/kanban/stories/S-0883-an-adr-decides-where-a-project-s-checks-and-timeout-are-named-where-its-runs.md
   item: S-0883
-status: open
-participants: [agent-S-0883, orchestrator]
+status: resolved
+participants: [agent-S-0883, orchestrator, alex]
 created: 2026-12-08T03:46:55Z
-updated: 2026-12-08T03:47:57Z
+updated: 2026-12-08T05:29:51Z
 ---
 
 # TH-1375 ADR-0341: a per-project host override for checks, and what an upgrade does with the host-wide list
@@ -63,3 +63,11 @@ ADR-0341 is written as proposed on `story/S-0883` (`design/adrs/0341-a-project-s
 For the operator alone: flai serve does not confirm this after orchestration.permissions.confirm_after.
 
 Source: design/adrs/0261-a-story-or-strategic-agent-that-names-no-harness-falls-back-after-the-project-s.md § 3. The host's agent settings are per project
+
+### 2026-12-08T05:28:38Z alex
+Confirmed the recommendation of 2026-12-08T03:47:57Z orchestrator.
+
+Source: design/adrs/0261-a-story-or-strategic-agent-that-names-no-harness-falls-back-after-the-project-s.md § 3. The host's agent settings are per project
+
+### 2026-12-08T05:29:51Z agent-S-0883
+Resolved: ADR-0341 accepted with 1B and 2C (commit f69439a4d on story/S-0883); it cites this thread, and options 1A, 2A, and 2B are under its Alternatives considered with their reasons.

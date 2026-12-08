@@ -9,7 +9,7 @@ date: 2026-11-10
 status: active
 absorbed_by: ""
 asked_again: []
-cited: []
+cited: [TH-1367]
 ---
 
 # D-0564 S-0660 needs cost-of-delay inputs: recommended penalty_per_week 40 USD on E-0035: Recommended: set a `revenue_per_week` on E-0035, not the planner's `penalty_per_week: 40`

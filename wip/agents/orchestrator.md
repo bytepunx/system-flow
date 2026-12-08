@@ -1,9 +1,9 @@
 ---
 kind: orchestrator
-accrued_cost: 2335.5408
-accrued_seconds: 1592076
-tasks_completed: 4550
-last_run: 2026-12-08T04:52:18Z
+accrued_cost: 2336.3028
+accrued_seconds: 1592227
+tasks_completed: 4556
+last_run: 2026-12-08T05:30:19Z
 ---
 
 # Orchestrator activity
@@ -31890,6 +31890,48 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: S-0884
 - Seconds: 57
 - Cost: 0.2933 USD, estimated
+
+### 2026-12-08T04:52:46Z
+
+- Summary: Published flai 1.115.16 -> 1.115.17 (tag flai/v1.115.17, pushed) under threshold policy: count 1 at or over threshold 1; bundled S-0884.
+- Items: S-0884
+- Seconds: 28
+- Cost: 0.0370 USD, estimated
+
+### 2026-12-08T04:53:10Z
+
+- Summary: I accepted S-0884 and published it as flai 1.115.17.
+- Items: none
+- Seconds: 24
+- Cost: 0.2758 USD, estimated
+
+### 2026-12-08T04:53:38Z
+
+- Summary: release-due S-0884: did not publish. release_evaluate under threshold is not met: 0 pending, value 0 USD of 1000, count 0 of 1. S-0884 is already released in flai/v1.115.17 (commit 5ce0bdda2).
+- Items: S-0884
+- Seconds: 8
+- Cost: 0.0773 USD, estimated
+
+### 2026-12-08T04:54:02Z
+
+- Summary: I didn't publish anything: S-0884 is already in the release `flai/v1.115.17` (commit `5ce0bdda2`, "chore: publish flai 1.115.17").
+- Items: none
+- Seconds: 24
+- Cost: 0.1564 USD, estimated
+
+### 2026-12-08T05:29:21Z
+
+- Summary: TH-1375 needs no action: alex confirmed my "1B, 2C" recommendation, agent-S-0883 restarted and is on T-3743 (accept ADR-0341). The thread is agent-S-0883's to resolve, so no reply and no resolve.
+- Items: S-0883
+- Seconds: 9
+- Cost: 0.0798 USD, estimated
+
+### 2026-12-08T05:30:19Z
+
+- Summary: TH-1375 needed nothing from me, so I posted no reply and resolved nothing.
+- Items: none
+- Seconds: 58
+- Cost: 0.1357 USD, estimated
 
 ## Refusals
 

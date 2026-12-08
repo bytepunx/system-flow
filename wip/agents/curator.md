@@ -1,9 +1,9 @@
 ---
 kind: curator
-accrued_cost: 446.8757
-accrued_seconds: 56080
-tasks_completed: 312
-last_run: 2026-12-08T00:32:55Z
+accrued_cost: 448.7698
+accrued_seconds: 56171
+tasks_completed: 313
+last_run: 2026-12-08T04:53:39Z
 ---
 
 # Curator activity
@@ -2507,3 +2507,11 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: D-0525, D-0526, D-0527, D-0528, D-0529, D-0530, D-0695
 - Seconds: 269
 - Cost: 0.8961 USD, estimated
+
+### 2026-12-08T04:53:39Z
+
+- Summary: I took in S-0884 and wrote two new digest entries: D-0708 says flaiover's sample checks-log paths under `.flai-cache/serve/checks` are left on purpose, and D-0709 says a checks run's state needs no lock. No entry needed merging or absorbing, and `flai digest compact` compacted D-0402.
+- Trigger: accepted S-0884
+- Items: D-0363, D-0402, D-0430, D-0564, D-0566, D-0568, D-0604, D-0622, D-0679, D-0708, D-0709
+- Seconds: 91
+- Cost: 1.8941 USD, estimated

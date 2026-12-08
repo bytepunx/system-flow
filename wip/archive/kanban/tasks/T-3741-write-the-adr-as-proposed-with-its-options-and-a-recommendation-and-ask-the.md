@@ -34,11 +34,11 @@ usage:
       cache_write: 98446
       cost: 0.0343
     - model: claude-opus-5-5
-      input: 14
-      output: 6392
-      cache_read: 1087153
-      cache_write: 96632
-      cost: 1.1184
+      input: 12
+      output: 4160
+      cache_read: 1090948
+      cache_write: 92839
+      cost: 1.0442
 ---
 # T-3741 Write the ADR as proposed, with its options and a recommendation, and ask the operator on a thread
 

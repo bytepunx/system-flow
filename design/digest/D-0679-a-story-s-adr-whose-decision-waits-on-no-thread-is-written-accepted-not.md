@@ -9,7 +9,7 @@ date: 2026-11-28
 status: active
 absorbed_by: ""
 asked_again: []
-cited: []
+cited: [S-0883]
 ---
 
 # D-0679 A story's ADR whose decision waits on no thread is written accepted, not proposed: the operator reviews it when they accept the story, and a proposed ADR would leave the code with no decision to follow

@@ -9,7 +9,7 @@ date: 2026-11-14
 status: active
 absorbed_by: ""
 asked_again: []
-cited: []
+cited: [TH-1367]
 ---
 
 # D-0622 S-0737 cannot be finalized yet: no forecast delivery and no cost of delay value until E-0034 has inputs: the epic now has a 10h penalty associated with it

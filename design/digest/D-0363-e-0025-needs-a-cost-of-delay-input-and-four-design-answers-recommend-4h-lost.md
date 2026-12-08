@@ -9,7 +9,7 @@ date: 2026-10-21
 status: absorbed
 absorbed_by: "design/adrs/0191-the-digest-is-one-markdown-file-per-entry-under-the-design-folder-s-digest.md#decision"
 asked_again: []
-cited: [S-0431, S-0432]
+cited: [S-0431, S-0432, TH-1367]
 ---
 
 # D-0363 E-0025 needs a cost of delay input and four design answers: recommend 4h lost per cycle, one file per entry under design/digest, a curator role of its own, a 30-day compaction window: Recommended…

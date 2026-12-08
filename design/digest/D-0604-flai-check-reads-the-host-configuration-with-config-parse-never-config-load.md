@@ -9,7 +9,7 @@ date: 2026-11-13
 status: active
 absorbed_by: ""
 asked_again: []
-cited: []
+cited: [S-0886, T-3751]
 ---
 
 # D-0604 flai check reads the host configuration with config.Parse, never config.Load, which writes a missing config file, from the file FLAI_CONFIG names, else ~/.flai/config.json, never a --config flag

@@ -9,7 +9,7 @@ date: 2026-11-10
 status: active
 absorbed_by: ""
 asked_again: []
-cited: []
+cited: [TH-1367]
 ---
 
 # D-0568 S-0659 cost of delay: give E-0035 a revenue_per_week input; I recommend 1250 USD/week, as E-0032's: Recommended: set a `revenue_per_week` on E-0035
