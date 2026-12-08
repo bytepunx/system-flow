@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/bytepunx/system-flow/flai/internal/kluster"
 	"github.com/bytepunx/system-flow/flai/internal/serve"
@@ -121,6 +122,94 @@ func TestChecksRunRefusesWithoutAWorktree(t *testing.T) {
 	}
 	if _, errOut, code := runIn(t, root, "checks", "run", "S-0099"); code == 0 || !strings.Contains(errOut, "no worktree") || !strings.Contains(errOut, "flai stream open S-0099") {
 		t.Errorf("run without a worktree: %d %s", code, errOut)
+	}
+}
+
+// twoProjectChecksProject is a project with a worktree directory for S-0001,
+// with extra appended to its manifest, on the host configuration t already
+// uses, so that two of them share one host.
+func twoProjectChecksProject(t *testing.T, extra string) string {
+	t.Helper()
+	root := tempProject(t)
+	if extra != "" {
+		f, err := os.OpenFile(filepath.Join(root, "system-flow.yaml"), os.O_APPEND|os.O_WRONLY, 0)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := f.WriteString(extra); err != nil {
+			t.Fatal(err)
+		}
+		if err := f.Close(); err != nil {
+			t.Fatal(err)
+		}
+	}
+	repo, err := workitem.Open(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(repo.WorktreePath("S-0001"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	return root
+}
+
+// S-0885 criterion 1, ADR-0341 §1, §2: two projects on one host, one with its
+// own checks and timeout on the host and the other with its manifest's
+// checks: and checks_timeout_minutes, each run their own commands within
+// their own timeout, through flai checks run and through checksConfig, which
+// the review pass (serve.Options.Checks) and the kluster pass
+// (checksConfigOf) read.
+func TestTwoProjectsOnOneHostRunTheirOwnChecksWithinTheirOwnTimeout(t *testing.T) {
+	t.Parallel()
+	useConfig(t, filepath.Join(t.TempDir(), "cfg.json"))
+	own := twoProjectChecksProject(t, "")
+	manifested := twoProjectChecksProject(t, "checks:\n  - name: theirs\n    command: [sh, -c, 'echo theirs ran']\nchecks_timeout_minutes: 7\n")
+	for _, args := range [][]string{
+		{"serve", "checks", "set", "--name", "own", "--", "sh", "-c", "echo own ran"},
+		{"serve", "checks", "timeout", "3"},
+	} {
+		if _, errOut, code := runIn(t, own, args...); code != 0 {
+			t.Fatalf("%v: %d %s", args, code, errOut)
+		}
+	}
+	for _, root := range []string{own, manifested} {
+		if _, errOut, code := runIn(t, root, "serve", "enable", "checks"); code != 0 {
+			t.Fatalf("enable checks in %s: %d %s", root, code, errOut)
+		}
+	}
+
+	a := &app{configPath: configOf(t)}
+	for root, want := range map[string]struct {
+		name, ran, not string
+		timeout        time.Duration
+	}{
+		own:        {name: "own", ran: "own ran", not: "theirs ran", timeout: 3 * time.Minute},
+		manifested: {name: "theirs", ran: "theirs ran", not: "own ran", timeout: 7 * time.Minute},
+	} {
+		repo, err := workitem.Open(root)
+		if err != nil {
+			t.Fatal(err)
+		}
+		cc, err := a.checksConfig(repo)
+		if err != nil || !cc.Enabled || len(cc.Commands) != 1 || cc.Commands[0].Name != want.name || cc.Timeout != want.timeout {
+			t.Errorf("checksConfig of %s, as the review and kluster passes read it: %+v %v, want %s within %s", root, cc, err, want.name, want.timeout)
+		}
+
+		out, errOut, code := runIn(t, root, "checks", "run", "S-0001", "--json")
+		if code != 0 {
+			t.Fatalf("checks run in %s: %d %s %s", root, code, out, errOut)
+		}
+		var run serve.ChecksRun
+		if err := json.Unmarshal([]byte(out), &run); err != nil {
+			t.Fatal(err)
+		}
+		if run.Outcome != "passed" || len(run.Steps) != 1 || run.Steps[0].Name != want.name {
+			t.Errorf("checks run in %s: %+v, want %s alone, passed", root, run, want.name)
+		}
+		log, err := os.ReadFile(run.Log)
+		if err != nil || !strings.Contains(string(log), want.ran) || strings.Contains(string(log), want.not) {
+			t.Errorf("the log of %s's run: %q %v, want %q and not %q", root, log, err, want.ran, want.not)
+		}
 	}
 }
 

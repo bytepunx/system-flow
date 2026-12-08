@@ -22,7 +22,7 @@ import (
 )
 
 // Running checks for a story in review (S-0082, ADR-0029): the operator's
-// named commands (ResolveChecks), run in order in the story's worktree,
+// named commands (ResolveProjectChecks), run in order in the story's worktree,
 // stopping at the first failure. One run per story of a project at a time,
 // kept under the project (Checks). A run's process, and everything it
 // spawned, is reachable to cancel: Detach gives each one its own process

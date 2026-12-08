@@ -9,14 +9,12 @@ import (
 	"slices"
 	"strconv"
 	"strings"
-	"time"
 
 	"github.com/spf13/cobra"
 
 	"github.com/bytepunx/system-flow/flai/internal/config"
 	"github.com/bytepunx/system-flow/flai/internal/harness"
 	"github.com/bytepunx/system-flow/flai/internal/hostapi"
-	"github.com/bytepunx/system-flow/flai/internal/manifest"
 	"github.com/bytepunx/system-flow/flai/internal/serve"
 	"github.com/bytepunx/system-flow/flai/internal/workitem"
 )
@@ -425,25 +423,21 @@ func autoRestartsSaid(agent config.AgentStart) string {
 }
 
 // checksConfig is the operator's say about running checks for a story in
-// review, for repo: the host's own named commands when it names any, else
-// the manifest's, read fresh at every question (S-0082).
+// review, for repo: the commands and timeout serve.ResolveProjectChecks
+// answers for repo's main checkout, so that a project's own checks, never
+// another's, run its stories, read fresh at every question (S-0082,
+// ADR-0341 §1, §2).
 func (a *app) checksConfig(repo *workitem.Repo) (serve.ChecksConfig, error) {
 	cfg, _, err := a.loadConfig()
 	if err != nil {
 		return serve.ChecksConfig{}, err
 	}
-	host := make([]manifest.NamedCommand, len(cfg.Checks.Commands))
-	for i, nc := range cfg.Checks.Commands {
-		host[i] = manifest.NamedCommand{Name: nc.Name, Command: nc.Command}
-	}
-	timeout := serve.DefaultChecksTimeout
-	if cfg.Checks.TimeoutMinutes > 0 {
-		timeout = time.Duration(cfg.Checks.TimeoutMinutes) * time.Minute
-	}
+	root := mainRootOf(repo)
+	resolved := serve.ResolveProjectChecks(cfg.Checks, root, repo.Manifest)
 	return serve.ChecksConfig{
-		Enabled:  cfg.ActionEnabled(hostapi.ActionChecks, mainRootOf(repo)),
-		Commands: serve.ResolveChecks(host, repo.Manifest.Checks),
-		Timeout:  timeout,
+		Enabled:  cfg.ActionEnabled(hostapi.ActionChecks, root),
+		Commands: resolved.Commands,
+		Timeout:  resolved.Timeout(),
 	}, nil
 }
 

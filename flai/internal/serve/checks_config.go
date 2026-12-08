@@ -34,16 +34,6 @@ type ChecksConfig struct {
 // DefaultChecksTimeout is used when the operator has not set one.
 const DefaultChecksTimeout = 15 * time.Minute
 
-// ResolveChecks is the operator's real choice of where to name checks: the
-// host's own configuration, when it names any, else the manifest's. Never
-// both, never a merge of the two.
-func ResolveChecks(hostCommands, manifestCommands []manifest.NamedCommand) []manifest.NamedCommand {
-	if len(hostCommands) > 0 {
-		return hostCommands
-	}
-	return manifestCommands
-}
-
 // Where a project's checks or their timeout come from (ADR-0341 §1, §2), as
 // ResolvedChecks says it.
 const (
@@ -91,11 +81,11 @@ func ResolveProjectChecks(cfg config.ChecksConfig, root string, m manifest.Manif
 	var out ResolvedChecks
 	switch {
 	case len(own.Commands) > 0:
-		out.Commands, out.Source = manifestCommands(own.Commands), ChecksFromProject
+		out.Commands, out.Source = copyCommands(own.Commands), ChecksFromProject
 	case len(cfg.Commands) > 0:
-		out.Commands, out.Source = manifestCommands(cfg.Commands), ChecksFromHostWide
+		out.Commands, out.Source = copyCommands(cfg.Commands), ChecksFromHostWide
 	case len(m.Checks) > 0:
-		out.Commands, out.Source = slices.Clone(m.Checks), ChecksFromManifest
+		out.Commands, out.Source = copyCommands(m.Checks), ChecksFromManifest
 	}
 	switch {
 	case own.TimeoutMinutes > 0:
@@ -110,12 +100,15 @@ func ResolveProjectChecks(cfg config.ChecksConfig, root string, m manifest.Manif
 	return out
 }
 
-// manifestCommands copies the host configuration's named commands into the
-// manifest's type, which a checks run takes.
-func manifestCommands(cmds []config.NamedCommand) []manifest.NamedCommand {
+// copyCommands copies named commands, the host configuration's or the
+// manifest's, each argument list too, into the manifest's type, which a checks
+// run takes.
+func copyCommands[C config.NamedCommand | manifest.NamedCommand](cmds []C) []manifest.NamedCommand {
 	out := make([]manifest.NamedCommand, len(cmds))
 	for i, nc := range cmds {
-		out[i] = manifest.NamedCommand{Name: nc.Name, Command: slices.Clone(nc.Command)}
+		c := manifest.NamedCommand(nc)
+		c.Command = slices.Clone(c.Command)
+		out[i] = c
 	}
 	return out
 }

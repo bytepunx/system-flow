@@ -298,14 +298,40 @@ func TestCancelChecksRefusesWhenNothingIsRunning(t *testing.T) {
 	}
 }
 
-func TestResolveChecksPrefersTheHostOverTheManifestNeverBoth(t *testing.T) {
-	host := []manifest.NamedCommand{{Name: "host", Command: []string{"true"}}}
-	man := []manifest.NamedCommand{{Name: "manifest", Command: []string{"true"}}}
-	if got := ResolveChecks(nil, man); len(got) != 1 || got[0].Name != "manifest" {
-		t.Errorf("falls back to the manifest: %+v", got)
+// A project's own list, the host-wide list, and the manifest's are each
+// answered whole and in order, never merged, and as copies a run may not
+// change the manifest or the configuration through.
+func TestResolveProjectChecksAnswersOneWholeListAsACopy(t *testing.T) {
+	t.Parallel()
+	const root = "/srv/one"
+	man := manifest.Manifest{Checks: []manifest.NamedCommand{
+		{Name: "lint", Command: []string{"make", "lint"}},
+		{Name: "test", Command: []string{"make", "test", "{story}"}},
+	}}
+	got := ResolveProjectChecks(config.ChecksConfig{}, root, man)
+	if len(got.Commands) != 2 || got.Commands[0].Name != "lint" || got.Commands[1].Name != "test" || got.Commands[1].Command[2] != "{story}" {
+		t.Fatalf("the manifest's list, whole and in order: %+v", got.Commands)
 	}
-	if got := ResolveChecks(host, man); len(got) != 1 || got[0].Name != "host" {
-		t.Errorf("the host's own, not merged: %+v", got)
+	got.Commands[1].Command[0] = "changed"
+	if man.Checks[1].Command[0] != "make" {
+		t.Error("the resolved manifest commands are copies, not the manifest's own")
+	}
+
+	own := config.ChecksConfig{
+		Commands: []config.NamedCommand{{Name: "host", Command: []string{"true"}}},
+		Projects: map[string]config.ProjectChecks{root: {Commands: []config.NamedCommand{{Name: "own", Command: []string{"true"}}}}},
+	}
+	got = ResolveProjectChecks(own, root, man)
+	if len(got.Commands) != 1 || got.Commands[0].Name != "own" {
+		t.Errorf("the project's own list alone, merged with neither the host-wide nor the manifest's: %+v", got.Commands)
+	}
+	got = ResolveProjectChecks(config.ChecksConfig{Commands: own.Commands}, root, man)
+	if len(got.Commands) != 1 || got.Commands[0].Name != "host" {
+		t.Errorf("the host-wide list alone, not merged with the manifest's: %+v", got.Commands)
+	}
+	got.Commands[0].Command[0] = "changed"
+	if own.Commands[0].Command[0] != "true" {
+		t.Error("the resolved host-wide commands are copies, not the configuration's own")
 	}
 }
 

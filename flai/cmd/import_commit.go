@@ -14,6 +14,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/bytepunx/system-flow/flai/internal/config"
 	"github.com/bytepunx/system-flow/flai/internal/importer"
 	"github.com/bytepunx/system-flow/flai/internal/lock"
 	"github.com/bytepunx/system-flow/flai/internal/manifest"
@@ -31,9 +32,11 @@ const exitImportNotCommitted = 5
 // (S-0424), the code --commit gives for the same.
 const exitImportTestsFailed = exitImportNotCommitted
 
-// Where the tests an import runs come from: the host's checks, what the
-// repository has, none found, or, for --formula, the import formula's
-// instance, which runs them after the commit (S-0424).
+// Where the tests an import runs come from: the checks the host names for
+// the project (its own, or the host-wide list), what the repository has (its
+// manifest's checks:, else the tests found in it), none found, or, for
+// --formula, the import formula's instance, which runs them after the commit
+// (S-0424, ADR-0341).
 const (
 	importTestsHost       = "host"
 	importTestsRepository = "repository"
@@ -80,14 +83,23 @@ func (a *app) importPreflight(an *importer.Analysis, flag string) error {
 	return nil
 }
 
-// importTests are the commands --commit runs: the host's checks when it names
-// any (flai serve checks set), else what the repository itself has.
+// importTests are the commands --commit runs in the project at root, which
+// importTestsOf picks from the checks resolved for root and its manifest.
 func (a *app) importTests(root string, ownMakefile bool, projects []importer.Project) ([]importer.TestCommand, string) {
-	cfg, _, err := a.loadConfig()
-	if err == nil && len(cfg.Checks.Commands) > 0 {
-		var out []importer.TestCommand
-		for _, c := range cfg.Checks.Commands {
+	return a.importTestsOf(root, a.importChecks(root, importManifest(root)), ownMakefile, projects)
+}
+
+// importTestsOf are the commands an import runs in root: the project's own
+// checks, resolved for it as its stories' are (ADR-0341 §1), when they name
+// any, else what the repository itself has.
+func (a *app) importTestsOf(root string, checks serve.ResolvedChecks, ownMakefile bool, projects []importer.Project) ([]importer.TestCommand, string) {
+	if len(checks.Commands) > 0 {
+		out := make([]importer.TestCommand, 0, len(checks.Commands))
+		for _, c := range checks.Commands {
 			out = append(out, importer.TestCommand{Name: c.Name, Dir: ".", Command: serve.Substitute(c.Command, "", root)})
+		}
+		if checks.Source == serve.ChecksFromManifest {
+			return out, importTestsRepository
 		}
 		return out, importTestsHost
 	}
@@ -98,13 +110,31 @@ func (a *app) importTests(root string, ownMakefile bool, projects []importer.Pro
 	return found, importTestsRepository
 }
 
-// runImportTests runs each command in turn, all of them however the first
-// ones went, so the operator sees every failure at once.
-func (a *app) runImportTests(root string, cmds []importer.TestCommand) []importTestResult {
-	timeout := serve.DefaultChecksTimeout
-	if cfg, _, err := a.loadConfig(); err == nil && cfg.Checks.TimeoutMinutes > 0 {
-		timeout = time.Duration(cfg.Checks.TimeoutMinutes) * time.Minute
+// importChecks is the checks and timeout of the project whose main checkout
+// is root, with manifest m (ADR-0341 §1, §2); a host configuration that cannot
+// be read names none, as the import's tests did before.
+func (a *app) importChecks(root string, m manifest.Manifest) serve.ResolvedChecks {
+	cfg, _, err := a.loadConfig()
+	if err != nil {
+		cfg = config.Config{}
 	}
+	return serve.ResolveProjectChecks(cfg.Checks, root, m)
+}
+
+// importManifest is the manifest at root, or none when it cannot be read: an
+// import's preview runs before the manifest is written.
+func importManifest(root string) manifest.Manifest {
+	m, err := manifest.Load(filepath.Join(root, manifest.File))
+	if err != nil {
+		return manifest.Manifest{}
+	}
+	return m
+}
+
+// runImportTests runs each command in turn, all of them however the first
+// ones went, so the operator sees every failure at once, all of them together
+// within timeout, the project's checks timeout.
+func (a *app) runImportTests(root string, cmds []importer.TestCommand, timeout time.Duration) []importTestResult {
 	ctx, cancel := context.WithTimeout(context.Background(), timeout)
 	defer cancel()
 	log := a.logger().With("component", "import")
@@ -126,7 +156,7 @@ func (a *app) runImportTests(root string, cmds []importer.TestCommand) []importT
 			r.ExitCode, r.Error = -1, err.Error()
 		}
 		if ctx.Err() != nil {
-			r.OK, r.Error = false, fmt.Sprintf("stopped after %s, the time the host allows a run of checks", timeout)
+			r.OK, r.Error = false, fmt.Sprintf("stopped after %s, the time a run of the project's checks may take", timeout)
 		}
 		if r.OK {
 			log.Info("tests passed", "name", c.Name, "seconds", r.Seconds)
@@ -148,8 +178,9 @@ func tail(s string, n int) string {
 // commitImport runs the tests and, when every one passed or there were none,
 // commits exactly the paths the import wrote or moved.
 func (a *app) commitImport(root string, ownMakefile bool, projects []importer.Project, written []string, moved []importer.Move, trailers []string) (importCommit, error) {
-	cmds, from := a.importTests(root, ownMakefile, projects)
-	res := importCommit{Source: from, Tests: a.runImportTests(root, cmds)}
+	checks := a.importChecks(root, importManifest(root))
+	cmds, from := a.importTestsOf(root, checks, ownMakefile, projects)
+	res := importCommit{Source: from, Tests: a.runImportTests(root, cmds, checks.Timeout())}
 	var failed []string
 	for _, t := range res.Tests {
 		if !t.OK {
@@ -290,8 +321,9 @@ func (a *app) runImportTest(dir string) error {
 	for _, p := range repo.Manifest.Projects {
 		projects = append(projects, importer.Project{Name: p.Name, Path: p.Path, Kind: p.Kind})
 	}
-	cmds, from := a.importTests(repo.Root, a.importOwnMakefile(repo), projects)
-	run := importTestRun{Root: repo.Root, Source: from, Tests: a.runImportTests(repo.Root, cmds), OK: true}
+	checks := a.importChecks(mainRootOf(repo), repo.Manifest)
+	cmds, from := a.importTestsOf(repo.Root, checks, a.importOwnMakefile(repo), projects)
+	run := importTestRun{Root: repo.Root, Source: from, Tests: a.runImportTests(repo.Root, cmds, checks.Timeout()), OK: true}
 	var failed []string
 	for _, t := range run.Tests {
 		if !t.OK {

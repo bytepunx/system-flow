@@ -8,6 +8,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/bytepunx/system-flow/flai/internal/config"
 	"github.com/bytepunx/system-flow/flai/internal/execx"
 )
 
@@ -401,5 +402,64 @@ func TestImportTestRunsTheRepositorysTests(t *testing.T) {
 	out, errOut, code = runIn(t, failing, "import", "test")
 	if code != exitImportTestsFailed || !strings.Contains(out, "go test ./...: FAILED") || !strings.Contains(out, "one and one") || !strings.Contains(errOut, "tests failed: go test ./...") {
 		t.Errorf("failing: %d %s %s", code, out, errOut)
+	}
+}
+
+// S-0885, ADR-0341 §1: flai import --commit and flai import test run the
+// imported project's own checks, resolved for its root, before what the
+// repository itself has, and never another project's: a project with its own
+// on the host runs those, one whose manifest names checks: runs those, and
+// one with neither runs the tests found in it.
+func TestImportRunsTheImportedProjectsOwnChecks(t *testing.T) {
+	t.Parallel()
+	templateOrSkip(t)
+	useConfig(t, filepath.Join(t.TempDir(), "cfg.json"))
+	own, plain := goRepo(t, true), goRepo(t, true)
+	cfg, _, err := config.Load(configOf(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cfg.Checks, err = cfg.Checks.WithProject(own, config.ProjectChecks{Commands: []config.NamedCommand{{Name: "own", Command: []string{"sh", "-c", "echo own ran in {root}"}}}}); err != nil {
+		t.Fatal(err)
+	}
+	if err := config.Save(configOf(t), cfg); err != nil {
+		t.Fatal(err)
+	}
+
+	for root, want := range map[string][2]string{own: {"own", importTestsHost}, plain: {"go test ./...", importTestsRepository}} {
+		out, errOut, code := runIn(t, ".", "import", root, "--template", "../../template", "--yes", "--commit", "--json")
+		if code != 0 {
+			t.Fatalf("import --commit %s: %d %s %s", root, code, out, errOut)
+		}
+		var got importAnswer
+		if err := json.Unmarshal([]byte(out), &got); err != nil {
+			t.Fatalf("%v: %s", err, out)
+		}
+		if c := got.Commit; !c.Committed || c.Source != want[1] || len(c.Tests) != 1 || c.Tests[0].Name != want[0] || !c.Tests[0].OK {
+			t.Errorf("import --commit %s: %+v, want %s from %s", root, c, want[0], want[1])
+		}
+		if root == own && !strings.Contains(got.Commit.Tests[0].Output, "own ran in "+own) {
+			t.Errorf("the project's own check ran in its root: %q", got.Commit.Tests[0].Output)
+		}
+	}
+
+	// once plain's manifest names checks:, flai import test runs those in
+	// place of its tests, and own still runs its own
+	f, err := os.OpenFile(filepath.Join(plain, "system-flow.yaml"), os.O_APPEND|os.O_WRONLY, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.WriteString("checks:\n  - name: theirs\n    command: [sh, -c, 'echo theirs ran']\n"); err != nil {
+		t.Fatal(err)
+	}
+	if err := f.Close(); err != nil {
+		t.Fatal(err)
+	}
+	for root, want := range map[string][2]string{own: {"own", importTestsHost}, plain: {"theirs", importTestsRepository}} {
+		out, errOut, code := runIn(t, ".", "import", "test", root, "--json")
+		var run importTestRun
+		if err := json.Unmarshal([]byte(out), &run); err != nil || code != 0 || !run.OK || run.Source != want[1] || len(run.Tests) != 1 || run.Tests[0].Name != want[0] {
+			t.Errorf("import test %s: %d %+v %v %s, want %s from %s", root, code, run, err, errOut, want[0], want[1])
+		}
 	}
 }
