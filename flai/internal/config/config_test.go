@@ -785,6 +785,84 @@ func TestChecksRoundTrip(t *testing.T) {
 	if _, err := Default().Set("checks.timeout_minutes", "5"); err == nil {
 		t.Error("flai config set refuses the key, at least while nothing is named yet")
 	}
+
+	// ADR-0341 §1: each project's entry, by its main checkout, round-trips
+	// apart from another's and from the host-wide keys.
+	c = Default()
+	c.Checks, err = c.Checks.WithProject("/srv/one", ProjectChecks{Commands: []NamedCommand{{Name: "one", Command: []string{"make", "one"}}}, TimeoutMinutes: 30})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if c.Checks, err = c.Checks.WithProject("/srv/two", ProjectChecks{TimeoutMinutes: 5}); err != nil {
+		t.Fatal(err)
+	}
+	path := filepath.Join(t.TempDir(), "config.json")
+	if err := Save(path, c); err != nil {
+		t.Fatal(err)
+	}
+	data, err = os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, err = Parse(data); err != nil {
+		t.Fatal(err)
+	}
+	one, two := got.Checks.Project("/srv/one"), got.Checks.Project("/srv/two")
+	if len(one.Commands) != 1 || one.Commands[0].Name != "one" || one.TimeoutMinutes != 30 {
+		t.Errorf("the first project's entry: %+v", one)
+	}
+	if len(two.Commands) != 0 || two.TimeoutMinutes != 5 {
+		t.Errorf("the second project's entry, apart from the first's: %+v", two)
+	}
+	if len(got.Checks.Commands) != 0 || got.Checks.TimeoutMinutes != 0 || !got.Checks.Project("/srv/three").IsZero() {
+		t.Errorf("no project's entry reaches the host-wide keys or another project: %+v", got.Checks)
+	}
+	if c.Checks, err = c.Checks.WithProject("/srv/two", ProjectChecks{}); err != nil || len(c.Checks.Projects) != 1 {
+		t.Errorf("an entry that sets nothing is removed: %+v %v", c.Checks.Projects, err)
+	}
+
+	// A file holding only the host-wide keys, as every host's did before
+	// ADR-0341, still parses.
+	legacy := `{"checks":{"commands":[{"name":"golden","command":["scripts/golden.sh"]}],"timeout_minutes":25}}`
+	if got, err = Parse([]byte(legacy)); err != nil || len(got.Checks.Commands) != 1 || got.Checks.TimeoutMinutes != 25 || got.Checks.Projects != nil {
+		t.Errorf("the host-wide keys alone: %+v %v", got.Checks, err)
+	}
+
+	// checks.projects is refused as agent.projects is: a key that is not an
+	// absolute path, a name the check-name rule refuses, an empty program,
+	// and a negative timeout, by Parse, Save, and WithProject alike.
+	for _, bad := range []struct{ json, want string }{
+		{`{"checks":{"projects":{"one":{"timeout_minutes":5}}}}`, `checks.projects["one"] is keyed by "one", which is not the absolute path`},
+		{`{"checks":{"projects":{"/srv/one":{"commands":[{"name":"` + strings.Repeat("a", 33) + `","command":["true"]}]}}}}`, "which is not a check's name"},
+		{`{"checks":{"projects":{"/srv/one":{"commands":[{"name":"x","command":[" "]}]}}}}`, "has an empty program"},
+		{`{"checks":{"projects":{"/srv/one":{"timeout_minutes":-1}}}}`, "timeout_minutes is -1"},
+	} {
+		if _, err := Parse([]byte(bad.json)); err == nil || !strings.Contains(err.Error(), bad.want) {
+			t.Errorf("Parse(%s): %v, want %q", bad.json, err, bad.want)
+		}
+	}
+	if _, err := c.Checks.WithProject("relative", ProjectChecks{TimeoutMinutes: 1}); err == nil {
+		t.Error("WithProject refuses a root that is not an absolute path")
+	}
+	bad := Default()
+	bad.Checks.Projects = map[string]ProjectChecks{"/srv/one": {TimeoutMinutes: -2}}
+	if err := Save(filepath.Join(t.TempDir(), "config.json"), bad); err == nil {
+		t.Error("Save refuses what Parse would refuse")
+	}
+}
+
+// The check-name rule: a letter or digit, then up to 31 more of letters,
+// digits, dots, underscores, and hyphens.
+func TestCheckName(t *testing.T) {
+	t.Parallel()
+	for name, want := range map[string]bool{
+		"flai": true, "flai.v2_x-y": true, "9": true, strings.Repeat("a", 32): true,
+		"": false, "-flai": false, ".x": false, "a b": false, "a/b": false, strings.Repeat("a", 33): false,
+	} {
+		if got := CheckName.MatchString(name); got != want {
+			t.Errorf("CheckName(%q) = %v, want %v", name, got, want)
+		}
+	}
 }
 
 // S-0498 (ADR-0205): the reminder channel is unset and unwritten by default,

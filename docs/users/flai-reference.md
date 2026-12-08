@@ -4117,7 +4117,7 @@ Subcommands:
 - [actions](#flai-serve-actions): The host actions there are, what each lets a dashboard do, and where each is enabled
 - [agent](#flai-serve-agent): What flai serve starts when a story becomes ready: each story's harness, or your command
 - [budget](#flai-serve-budget): The budget states that hold starts on this host after a usage limit, and how long each holds
-- [checks](#flai-serve-checks): The named commands a story in review is checked with, on this host
+- [checks](#flai-serve-checks): A project's own named commands a story in review is checked with, on this host
 - [components](#flai-serve-components): How long flai serve keeps a component dev server nobody looks at, and how many it runs, on this host
 - [disable](#flai-serve-disable): Stop flai serve performing a host action for this project
 - [enable](#flai-serve-enable): Let flai serve perform a host action for this project when its dashboard asks
@@ -4600,13 +4600,15 @@ flai serve budget clear
 
 #### flai serve checks
 
-The named commands a story in review is checked with, on this host.
+A project's own named commands a story in review is checked with, on this host.
 
 ```text
-flai serve checks
+flai serve checks [flags]
 ```
 
-flai serve can run checks for a story in review, in the story's worktree, and keep the outcome with it until it is accepted. It is a host action, off until you enable it (flai serve enable checks), and by default nothing is named here: the manifest's own checks: is used instead. Naming any command here, on this host, uses this list instead of the manifest's, for this host only.
+flai serve can run checks for a story in review, in the story's worktree, and keep the outcome with it until it is accepted. It is a host action, off until you enable it (flai serve enable checks). A project's checks are named in its manifest's checks:, and its timeout in checks\_timeout\_minutes; by default nothing is named here. Naming any command here, on this host, for one project, runs this list in place of that project's manifest's, never a merge of the two, and for that project alone; a timeout named here bounds its runs in place of the manifest's (ADR-0341).
+
+Each subcommand acts on the project in the working directory, or on the one --project &lt;root&gt; names, by its main checkout, and refuses with neither.
 
 Each command is an argument list, run as it stands in the worktree, as you, never through a shell. In an argument {story} is replaced by the story's ID and {root} by the worktree's directory; nothing else is interpreted. Every named command runs in order; the first to fail stops the rest. One run per story at a time; every run and every refusal is in flai serve journal.
 
@@ -4615,56 +4617,83 @@ Examples:
 ```bash
 flai serve checks set --name flai -- scripts/flai-test.sh
 flai serve checks set --name flaiover -- bash -c "cd flaiover && pnpm run check && pnpm run test:unit -- run && pnpm run lint"
-flai serve checks show
+flai serve checks show --project ~/git/other
 flai serve enable checks
 flai serve checks clear flaiover
 flai serve checks timeout 20
-```
-
-Subcommands:
-
-- [clear](#flai-serve-checks-clear): Remove one named command, or every one when no name is given
-- [set](#flai-serve-checks-set): Add or replace one named command, as an argument list after --
-- [show](#flai-serve-checks-show): Print the named commands and whether the action is enabled here
-- [timeout](#flai-serve-checks-timeout): Bound how long one run of every command together may take (default 15)
-
-##### flai serve checks clear
-
-Remove one named command, or every one when no name is given.
-
-```text
-flai serve checks clear [name]
-```
-
-##### flai serve checks set
-
-Add or replace one named command, as an argument list after --.
-
-```text
-flai serve checks set --name <name> -- <program> [args...] [flags]
 ```
 
 Flags:
 
 | Flag | Meaning |
 |------|---------|
-| `--name` string | the check's name (required) |
+| `--project` string | the main checkout of the project whose checks to show, not the one in the working directory |
+
+Subcommands:
+
+- [clear](#flai-serve-checks-clear): Remove one of the project's own named commands, or, with no name, every one and its timeout
+- [set](#flai-serve-checks-set): Add or replace one of the project's own named commands, as an argument list after --
+- [show](#flai-serve-checks-show): Print the project's own commands and timeout, its manifest's, which apply, and whether the action is on for it
+- [timeout](#flai-serve-checks-timeout): Bound how long one run of every command of the project's together may take, over its manifest's
+
+##### flai serve checks clear
+
+Remove one of the project's own named commands, or, with no name, every one and its timeout.
+
+```text
+flai serve checks clear [--project <root>] [name] [flags]
+```
+
+Removes one of the project's own named commands on this host; with no name, every one of them and its timeout, so that the project runs its manifest's checks: and checks\_timeout\_minutes again.
+
+Flags:
+
+| Flag | Meaning |
+|------|---------|
+| `--project` string | the main checkout of the project whose checks to remove, not the one in the working directory |
+
+##### flai serve checks set
+
+Add or replace one of the project's own named commands, as an argument list after --.
+
+```text
+flai serve checks set --name <name> [--project <root>] -- <program> [args...] [flags]
+```
+
+Flags:
+
+| Flag | Meaning |
+|------|---------|
+| `--name` string | the check's name (required): a letter or digit, then up to 31 letters, digits, '.', '\_', or '-' |
+| `--project` string | the main checkout of the project whose check this is, not the one in the working directory |
 
 ##### flai serve checks show
 
-Print the named commands and whether the action is enabled here.
+Print the project's own commands and timeout, its manifest's, which apply, and whether the action is on for it.
 
 ```text
-flai serve checks show
+flai serve checks show [--project <root>] [flags]
 ```
+
+Flags:
+
+| Flag | Meaning |
+|------|---------|
+| `--project` string | the main checkout of the project whose checks to show, not the one in the working directory |
 
 ##### flai serve checks timeout
 
-Bound how long one run of every command together may take (default 15).
+Bound how long one run of every command of the project's together may take, over its manifest's.
 
 ```text
-flai serve checks timeout <minutes>
+flai serve checks timeout [--project <root>] <minutes> [flags]
 ```
+
+Flags:
+
+| Flag | Meaning |
+|------|---------|
+| `--project` string | the main checkout of the project whose timeout this is, not the one in the working directory |
 
 #### flai serve components
 

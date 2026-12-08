@@ -38,9 +38,13 @@ type Manifest struct {
 	Dashboard   Dashboard         `yaml:"dashboard"`
 	// Checks are the commands a story in review is checked with, in the
 	// story's worktree, in order (S-0082). Used only when the host's own
-	// configuration names none: that is the operator's choice of where to
-	// name them, not a merge of both.
+	// configuration names none for the project: that is the operator's
+	// choice of where to name them, not a merge of both (ADR-0341 §1).
 	Checks []NamedCommand `yaml:"checks,omitempty" json:"checks,omitempty"`
+	// ChecksTimeoutMinutes bounds one run of every check together, in
+	// minutes, unless the host's own entry for the project sets one
+	// (ADR-0341 §2); zero leaves it to the host, else 15.
+	ChecksTimeoutMinutes int `yaml:"checks_timeout_minutes,omitempty" json:"checks_timeout_minutes,omitempty"`
 	// Tests are the project's test tiers, cheapest first, that flai test runs
 	// for the paths each selects (S-0273). Nil, with no tests key, means the
 	// default TestTiers gives; an empty list means none.
@@ -488,6 +492,9 @@ func Load(path string) (Manifest, error) {
 		if m.Layout[k] == "" {
 			return Manifest{}, fmt.Errorf("%s: layout.%s is required", path, k)
 		}
+	}
+	if m.ChecksTimeoutMinutes < 0 {
+		return Manifest{}, fmt.Errorf("%s: checks_timeout_minutes is %d; write a positive number of minutes, or remove it for the host's, else 15", path, m.ChecksTimeoutMinutes)
 	}
 	if r := repoPathProblem(strings.TrimSpace(m.Design.Tokens), "a file", DefaultDesignTokens, DefaultDesignTokens); r != "" {
 		return Manifest{}, fmt.Errorf("%s: design.tokens %q %s", path, m.Design.Tokens, r)

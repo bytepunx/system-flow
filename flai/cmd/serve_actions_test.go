@@ -1387,19 +1387,32 @@ func TestServeAgentAutoRestarts(t *testing.T) {
 	}
 }
 
-// S-0082: the checks commands are the operator's, named argument lists with
-// no default, several at once, managed on the host and nowhere else.
+// S-0082, ADR-0341: the checks commands are the operator's, named argument
+// lists with no default, several at once, managed on the host and nowhere
+// else, each project's own: set, timeout, and clear on one project leave
+// another's as it was.
 func TestServeChecksCommands(t *testing.T) {
 	t.Parallel()
 	useConfig(t, filepath.Join(t.TempDir(), "cfg.json"))
-	root := tempProject(t)
+	root, other := tempProject(t), tempProject(t)
+	load := func() config.Config {
+		t.Helper()
+		cfg, _, err := config.Load(configOf(t))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return cfg
+	}
 	out, _, _ := runIn(t, root, "serve", "checks")
-	if !strings.Contains(out, "no command is named here; the manifest's own checks: is used instead") ||
-		!strings.Contains(out, "timeout: 15 minutes") || !strings.Contains(out, "off for this project") {
+	if !strings.Contains(out, "no command is named for this project") ||
+		!strings.Contains(out, "timeout: 15 minutes (the default)") || !strings.Contains(out, "off for this project") {
 		t.Errorf("by default: %s", out)
 	}
 	if out, _, _ := runIn(t, root, "serve", "actions"); !strings.Contains(out, "checks: off everywhere") || !strings.Contains(out, "in a story's worktree") {
 		t.Errorf("actions names it and what it means: %s", out)
+	}
+	if _, errOut, code := runIn(t, t.TempDir(), "serve", "checks", "show"); code == 0 || !strings.Contains(errOut, "--project <root>") {
+		t.Errorf("outside a project, with no --project, show refuses naming the flag: %d %s", code, errOut)
 	}
 	if _, _, code := runIn(t, root, "serve", "checks", "set", "--", "go", "test", "./..."); code == 0 {
 		t.Error("set needs --name")
@@ -1407,8 +1420,12 @@ func TestServeChecksCommands(t *testing.T) {
 	if _, _, code := runIn(t, root, "serve", "checks", "set", "--name", "flai"); code == 0 {
 		t.Error("set needs a program")
 	}
+	long := strings.Repeat("a", 33)
+	if _, errOut, code := runIn(t, root, "serve", "checks", "set", "--name", long, "--", "true"); code == 0 || !strings.Contains(errOut, long) || !strings.Contains(errOut, "is not a check's name") {
+		t.Errorf("a 33-character name is refused, as the host API refuses it: %d %s", code, errOut)
+	}
 	out, errOut, code := runIn(t, root, "serve", "checks", "set", "--name", "flai", "--", "scripts/flai-test.sh")
-	if code != 0 || !strings.Contains(out, `flai: "scripts/flai-test.sh"`) {
+	if code != 0 || !strings.Contains(out, `flai: "scripts/flai-test.sh"`) || !strings.Contains(out, "commands: this project's own, on this host") {
 		t.Fatalf("set: %d %s %s", code, out, errOut)
 	}
 	out, _, code = runIn(t, root, "serve", "checks", "set", "--name", "flaiover", "--", "bash", "-c", "cd flaiover; pnpm test")
@@ -1420,29 +1437,100 @@ func TestServeChecksCommands(t *testing.T) {
 		t.Fatalf("the same name replaces: %d %s", code, out)
 	}
 	cfg, _ := os.ReadFile(configOf(t))
-	if !strings.Contains(string(cfg), `"cd flaiover; pnpm test"`) || !strings.Contains(string(cfg), `"name": "flaiover"`) {
-		t.Errorf("kept as an argument list, as written: %s", cfg)
+	if !strings.Contains(string(cfg), `"cd flaiover; pnpm test"`) || !strings.Contains(string(cfg), `"name": "flaiover"`) || !strings.Contains(string(cfg), `"projects"`) {
+		t.Errorf("kept as an argument list, as written, under the project: %s", cfg)
 	}
 	if _, errOut, code := runIn(t, root, "config", "set", "checks.commands", "rm -rf /"); code == 0 {
 		t.Errorf("flai config set does not reach it: %s", errOut)
 	}
 	out, _, code = runIn(t, root, "serve", "checks", "timeout", "20")
-	if code != 0 || !strings.Contains(out, "timeout: 20 minutes") {
+	if code != 0 || !strings.Contains(out, "timeout: 20 minutes (this project's own, on this host)") {
 		t.Fatalf("timeout: %d %s", code, out)
 	}
 	if _, _, code := runIn(t, root, "serve", "checks", "timeout", "0"); code == 0 {
 		t.Error("timeout must be positive")
 	}
+
+	// the other project, named with --project from the first, gets its own
+	// entry, and changing it leaves the first project's as it was
+	if out, _, code := runIn(t, root, "serve", "checks", "set", "--project", other, "--name", "lint", "--", "make", "lint"); code != 0 || !strings.Contains(out, "project: "+other) || strings.Contains(out, "flaiover") {
+		t.Fatalf("set --project: %d %s", code, out)
+	}
+	runIn(t, root, "serve", "checks", "timeout", "--project", other, "5")
+	runIn(t, root, "serve", "checks", "clear", "--project", other, "lint")
+	got := load()
+	mine, theirs := got.Checks.Project(root), got.Checks.Project(other)
+	if len(mine.Commands) != 2 || mine.TimeoutMinutes != 20 {
+		t.Errorf("changing the other project changed this one: %+v", mine)
+	}
+	if len(theirs.Commands) != 0 || theirs.TimeoutMinutes != 5 {
+		t.Errorf("the other project's own entry: %+v", theirs)
+	}
+	if len(got.Checks.Commands) != 0 || got.Checks.TimeoutMinutes != 0 {
+		t.Errorf("nothing is written host-wide: %+v", got.Checks)
+	}
+
 	runIn(t, root, "serve", "enable", "checks")
 	js, _, _ := runIn(t, root, "serve", "checks", "show", "--json")
-	if !strings.Contains(js, `"enabled_here": true`) || !strings.Contains(js, `"timeout_minutes": 20`) || !strings.Contains(js, `"flai"`) || !strings.Contains(js, `"flaiover"`) {
+	var shown struct {
+		Project  string `json:"project"`
+		Override struct {
+			Commands       []config.NamedCommand `json:"commands"`
+			TimeoutMinutes int                   `json:"timeout_minutes"`
+		} `json:"override"`
+		HostWide *struct{} `json:"host_wide"`
+		Manifest struct {
+			Checks  []manifest.NamedCommand `json:"checks"`
+			Timeout int                     `json:"checks_timeout_minutes"`
+		} `json:"manifest"`
+		Applies struct {
+			Source         string                  `json:"source"`
+			Commands       []manifest.NamedCommand `json:"commands"`
+			TimeoutMinutes int                     `json:"timeout_minutes"`
+			TimeoutFrom    string                  `json:"timeout_from"`
+		} `json:"applies"`
+		Enabled bool `json:"enabled_here"`
+	}
+	if err := json.Unmarshal([]byte(js), &shown); err != nil {
+		t.Fatalf("show --json: %v\n%s", err, js)
+	}
+	if shown.Project != root || !shown.Enabled || shown.HostWide != nil || len(shown.Override.Commands) != 2 || shown.Override.TimeoutMinutes != 20 ||
+		shown.Applies.Source != "project" || len(shown.Applies.Commands) != 2 || shown.Applies.TimeoutMinutes != 20 || shown.Applies.TimeoutFrom != "project" {
 		t.Errorf("show --json: %s", js)
 	}
 	if out, _, _ := runIn(t, root, "serve", "checks", "clear", "flai"); strings.Contains(out, `flai:`) || !strings.Contains(out, `flaiover:`) {
 		t.Errorf("clear one name: %s", out)
 	}
-	if out, _, _ := runIn(t, root, "serve", "checks", "clear"); !strings.Contains(out, "no command is named here") {
-		t.Errorf("clear with no name clears all: %s", out)
+	if out, _, _ := runIn(t, root, "serve", "checks", "clear"); !strings.Contains(out, "no command is named for this project") || !strings.Contains(out, "timeout: 15 minutes (the default)") {
+		t.Errorf("clear with no name clears every command and the timeout: %s", out)
+	}
+	if got := load(); len(got.Checks.Projects) != 1 || got.Checks.Project(other).TimeoutMinutes != 5 {
+		t.Errorf("an entry left setting nothing is removed, the other's kept: %+v", got.Checks.Projects)
+	}
+
+	// the manifest's checks: and checks_timeout_minutes apply with nothing
+	// named here; a host-wide list still read as before is named as such
+	if err := os.WriteFile(filepath.Join(root, "system-flow.yaml"), []byte("version: 1\nname: t\nkey: t\nlayout:\n  design: design\n  docs: docs\n  wip: wip\n"+
+		"checks:\n  - name: own\n    command: [make, test]\nchecks_timeout_minutes: 40\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if out, _, _ := runIn(t, root, "serve", "checks", "show"); !strings.Contains(out, "commands: the manifest's checks:") || !strings.Contains(out, `own: "make" "test"`) ||
+		!strings.Contains(out, "timeout: 40 minutes (the manifest's checks_timeout_minutes)") {
+		t.Errorf("the manifest's: %s", out)
+	}
+	legacy := load()
+	legacy.Checks.Commands = []config.NamedCommand{{Name: "golden", Command: []string{"scripts/golden.sh"}}}
+	legacy.Checks.TimeoutMinutes = 25
+	if err := config.Save(configOf(t), legacy); err != nil {
+		t.Fatal(err)
+	}
+	out, _, _ = runIn(t, root, "serve", "checks", "show")
+	if !strings.Contains(out, "commands: the host-wide checks.commands") || !strings.Contains(out, `golden: "scripts/golden.sh"`) ||
+		!strings.Contains(out, "timeout: 40 minutes (the manifest's checks_timeout_minutes)") || !strings.Contains(out, "the manifest's checks:, not run") {
+		t.Errorf("the host-wide list, as before this story: %s", out)
+	}
+	if js, _, _ := runIn(t, root, "serve", "checks", "show", "--json"); !strings.Contains(js, `"host_wide"`) || !strings.Contains(js, `"source": "host-wide"`) {
+		t.Errorf("show --json names the host-wide list: %s", js)
 	}
 }
 
@@ -1563,8 +1651,16 @@ func TestChecksConfigResolvesHostOverManifest(t *testing.T) {
 		t.Fatalf("falls back to the manifest: %+v %v", cc, err)
 	}
 
-	// the host names a different one: the host's is used, not a merge
-	runIn(t, root, "serve", "checks", "set", "--name", "flaiover", "--", "true")
+	// the host-wide list names a different one: it is used, not a merge
+	// (flai serve checks set writes the project's own since ADR-0341)
+	hostWide, _, err := config.Load(configOf(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	hostWide.Checks.Commands = []config.NamedCommand{{Name: "flaiover", Command: []string{"true"}}}
+	if err := config.Save(configOf(t), hostWide); err != nil {
+		t.Fatal(err)
+	}
 	cc, err = a.checksConfig(repo)
 	if err != nil || len(cc.Commands) != 1 || cc.Commands[0].Name != "flaiover" {
 		t.Fatalf("the host's own commands, not merged with the manifest's: %+v %v", cc, err)
@@ -1604,7 +1700,16 @@ func TestServeSettingsAreShownToTheDashboard(t *testing.T) {
 		t.Errorf("the retired minutes were stored: %+v", loaded.Agent)
 	}
 	runIn(t, root, "serve", "enable", "settings")
-	runIn(t, root, "serve", "checks", "set", "--name", "unit", "--", "go", "test", "./...")
+	// the host-wide list settings.get shows (flai serve checks set writes the
+	// project's own since ADR-0341)
+	hostWide, _, err := config.Load(configOf(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	hostWide.Checks.Commands = []config.NamedCommand{{Name: "unit", Command: []string{"go", "test", "./..."}}}
+	if err := config.Save(configOf(t), hostWide); err != nil {
+		t.Fatal(err)
+	}
 	// S-0488: a temp directory's name may hold 4242, so the import root holds
 	// it always, and only the registered entry's URL is refused below
 	importRoot := filepath.Join(t.TempDir(), "harbour-4242")

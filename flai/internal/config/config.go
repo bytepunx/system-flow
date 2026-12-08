@@ -58,8 +58,8 @@ type Config struct {
 	// Keys.
 	Forges map[string]ForgeHost `json:"forges,omitempty"`
 	// Checks are the commands a story in review is checked with, once the
-	// checks action is enabled (S-0082). When Commands is empty the
-	// manifest's own checks: are used instead; this is not among Keys, and
+	// checks action is enabled (S-0082): each project's own under Projects
+	// (ADR-0341), over its manifest's checks:; this is not among Keys, and
 	// flai serve checks manages it.
 	Checks ChecksConfig `json:"checks,omitzero"`
 	// Components is the host's say about the component dev servers flai
@@ -964,11 +964,99 @@ func checkForges(forges map[string]ForgeHost) error {
 // ChecksConfig is the operator's say about running checks for a story in
 // review, on this host.
 type ChecksConfig struct {
-	// Commands are the named checks, run in order, in the story's worktree.
-	// Empty means: use the manifest's checks: instead.
+	// Commands are the host-wide named checks, run in order, in the story's
+	// worktree, for a project with none of its own under Projects: the legacy
+	// list a host configuration may still hold (ADR-0341 §4). Empty means:
+	// use the manifest's checks: instead.
 	Commands []NamedCommand `json:"commands,omitempty"`
-	// TimeoutMinutes bounds one run of every command together; 15 when zero.
+	// TimeoutMinutes is the host-wide bound on one run of every command
+	// together, read when neither the project's entry nor its manifest sets
+	// one; 15 when zero.
 	TimeoutMinutes int `json:"timeout_minutes,omitempty"`
+	// Projects are each project's own checks and timeout, by the absolute path
+	// of its main checkout, as host_actions and agent.projects are keyed
+	// (ADR-0341 §1). Read a project's entry through Project.
+	Projects map[string]ProjectChecks `json:"projects,omitempty"`
+}
+
+// ProjectChecks is one project's own checks on this host, over its
+// manifest's (ADR-0341 §1, §2).
+type ProjectChecks struct {
+	// Commands are the project's named checks, in place of its manifest's
+	// checks: when it names any, never merged with them.
+	Commands []NamedCommand `json:"commands,omitempty"`
+	// TimeoutMinutes bounds one run of every command together, over the
+	// manifest's checks_timeout_minutes; zero leaves it unset.
+	TimeoutMinutes int `json:"timeout_minutes,omitempty"`
+}
+
+// IsZero reports whether the entry sets nothing.
+func (p ProjectChecks) IsZero() bool { return len(p.Commands) == 0 && p.TimeoutMinutes == 0 }
+
+// CheckName is the rule a check's name follows, wherever it is named: a
+// letter or digit, then up to 31 letters, digits, dots, underscores, or
+// hyphens.
+var CheckName = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._-]{0,31}$`)
+
+// Project is the project at root's own entry, empty when it sets nothing. The
+// commands are copied.
+func (c ChecksConfig) Project(root string) ProjectChecks {
+	p := c.Projects[root]
+	p.Commands = slices.Clone(p.Commands)
+	return p
+}
+
+// WithProject returns the settings with the project at root's entry set to p,
+// refusing what checkChecksProjects refuses; an entry that sets nothing is
+// removed. The map is copied.
+func (c ChecksConfig) WithProject(root string, p ProjectChecks) (ChecksConfig, error) {
+	if err := checkChecksProjects(map[string]ProjectChecks{root: p}); err != nil {
+		return c, err
+	}
+	next := maps.Clone(c.Projects)
+	if next == nil {
+		next = map[string]ProjectChecks{}
+	}
+	if p.IsZero() {
+		delete(next, root)
+	} else {
+		next[root] = p
+	}
+	if len(next) == 0 {
+		next = nil
+	}
+	c.Projects = next
+	return c, nil
+}
+
+// checkChecksProjects refuses a checks.projects entry keyed by anything but an
+// absolute path, a command whose name CheckName refuses or whose program is
+// empty, and a negative timeout, each naming the project.
+func checkChecksProjects(projects map[string]ProjectChecks) error {
+	var errs []string
+	for _, root := range slices.Sorted(maps.Keys(projects)) {
+		p := projects[root]
+		key := fmt.Sprintf("checks.projects[%q]", root)
+		if !filepath.IsAbs(root) {
+			errs = append(errs, fmt.Sprintf("%s is keyed by %q, which is not the absolute path of a project's main checkout: set a project's own checks with flai serve checks set in the project, or with --project <root>", key, root))
+			continue
+		}
+		for _, nc := range p.Commands {
+			if !CheckName.MatchString(nc.Name) {
+				errs = append(errs, fmt.Sprintf("%s.commands names %q, which is not a check's name: a letter or digit, then up to 31 letters, digits, '.', '_', or '-'; clear it with flai serve checks clear --project %s", key, nc.Name, root))
+			}
+			if len(nc.Command) == 0 || strings.TrimSpace(nc.Command[0]) == "" {
+				errs = append(errs, fmt.Sprintf("%s.commands %q has an empty program: set it with flai serve checks set --project %s --name %s -- <program> [args...]", key, nc.Name, root, nc.Name))
+			}
+		}
+		if p.TimeoutMinutes < 0 {
+			errs = append(errs, fmt.Sprintf("%s.timeout_minutes is %d: set a positive number of minutes with flai serve checks timeout --project %s <minutes>", key, p.TimeoutMinutes, root))
+		}
+	}
+	if len(errs) > 0 {
+		return errors.New(strings.Join(errs, "; "))
+	}
+	return nil
 }
 
 // ComponentsConfig is the operator's say about the component dev servers
@@ -1204,7 +1292,8 @@ func Load(path string) (cfg Config, created bool, err error) {
 
 // Parse decodes JSON into a Config, rejecting unknown keys, a negative
 // agent.auto_restarts, an agent.harnesses entry checkHarnesses refuses, an
-// agent.projects entry checkProjects refuses, an agent.providers entry that
+// agent.projects entry checkProjects refuses, a checks.projects entry
+// checkChecksProjects refuses, an agent.providers entry that
 // is not whole or sets a value flai refuses, a forges entry checkForges
 // refuses, a dashboard.allowed_hosts entry that is not a host name with an
 // optional port, a notify channel checkNotify refuses, and an mcp.bind
@@ -1227,6 +1316,9 @@ func Parse(data []byte) (Config, error) {
 	if err := checkProjects(cfg.Agent.Projects); err != nil {
 		return Config{}, err
 	}
+	if err := checkChecksProjects(cfg.Checks.Projects); err != nil {
+		return Config{}, err
+	}
 	if err := checkProviders(cfg.Agent.Providers); err != nil {
 		return Config{}, err
 	}
@@ -1246,13 +1338,17 @@ func Parse(data []byte) (Config, error) {
 }
 
 // Save writes cfg to path atomically, creating parent directories. It
-// refuses an agent.harnesses entry checkHarnesses refuses and an
-// agent.projects entry checkProjects refuses, which Load would refuse.
+// refuses an agent.harnesses entry checkHarnesses refuses, an agent.projects
+// entry checkProjects refuses, and a checks.projects entry
+// checkChecksProjects refuses, which Load would refuse.
 func Save(path string, cfg Config) error {
 	if err := checkHarnesses(cfg.Agent.Harnesses); err != nil {
 		return err
 	}
 	if err := checkProjects(cfg.Agent.Projects); err != nil {
+		return err
+	}
+	if err := checkChecksProjects(cfg.Checks.Projects); err != nil {
 		return err
 	}
 	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {

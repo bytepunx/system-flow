@@ -17,6 +17,7 @@ import (
 	"time"
 
 	"github.com/bytepunx/system-flow/flai/internal/agentimage"
+	"github.com/bytepunx/system-flow/flai/internal/config"
 	"github.com/bytepunx/system-flow/flai/internal/harness"
 	"github.com/bytepunx/system-flow/flai/internal/kluster"
 	"github.com/bytepunx/system-flow/flai/internal/manifest"
@@ -305,6 +306,75 @@ func TestResolveChecksPrefersTheHostOverTheManifestNeverBoth(t *testing.T) {
 	}
 	if got := ResolveChecks(host, man); len(got) != 1 || got[0].Name != "host" {
 		t.Errorf("the host's own, not merged: %+v", got)
+	}
+}
+
+// ADR-0341 §1, §2: a project's commands are its own entry's, else the
+// host-wide list's, else its manifest's, never a merge; its timeout, field by
+// field, its own, else its manifest's, else the host-wide one, else 15.
+func TestResolveProjectChecksNamesEachSource(t *testing.T) {
+	t.Parallel()
+	named := func(name string) []config.NamedCommand {
+		return []config.NamedCommand{{Name: name, Command: []string{"true"}}}
+	}
+	const one, two = "/srv/one", "/srv/two"
+	man := manifest.Manifest{Checks: []manifest.NamedCommand{{Name: "manifest", Command: []string{"true"}}}, ChecksTimeoutMinutes: 40}
+	cases := []struct {
+		name             string
+		cfg              config.ChecksConfig
+		m                manifest.Manifest
+		wantName, source string
+		wantTimeout      int
+		timeoutFrom      string
+		wantNoCommands   bool
+	}{
+		{name: "nothing named anywhere", wantNoCommands: true, wantTimeout: 15, timeoutFrom: ChecksFromDefault},
+		{name: "the manifest's alone", m: man, wantName: "manifest", source: ChecksFromManifest, wantTimeout: 40, timeoutFrom: ChecksFromManifest},
+		{name: "the host-wide list over the manifest's, the manifest's timeout over the host-wide one",
+			cfg: config.ChecksConfig{Commands: named("host"), TimeoutMinutes: 25}, m: man,
+			wantName: "host", source: ChecksFromHostWide, wantTimeout: 40, timeoutFrom: ChecksFromManifest},
+		{name: "the host-wide timeout when the manifest sets none",
+			cfg: config.ChecksConfig{TimeoutMinutes: 25}, m: manifest.Manifest{Checks: man.Checks},
+			wantName: "manifest", source: ChecksFromManifest, wantTimeout: 25, timeoutFrom: ChecksFromHostWide},
+		{name: "the project's own over both",
+			cfg: config.ChecksConfig{Commands: named("host"), TimeoutMinutes: 25, Projects: map[string]config.ProjectChecks{one: {Commands: named("own"), TimeoutMinutes: 60}}}, m: man,
+			wantName: "own", source: ChecksFromProject, wantTimeout: 60, timeoutFrom: ChecksFromProject},
+		{name: "the project's own timeout alone leaves the commands to the next place",
+			cfg: config.ChecksConfig{Projects: map[string]config.ProjectChecks{one: {TimeoutMinutes: 60}}}, m: man,
+			wantName: "manifest", source: ChecksFromManifest, wantTimeout: 60, timeoutFrom: ChecksFromProject},
+		{name: "the project's own commands alone leave the timeout to the next place",
+			cfg: config.ChecksConfig{Projects: map[string]config.ProjectChecks{one: {Commands: named("own")}}}, m: man,
+			wantName: "own", source: ChecksFromProject, wantTimeout: 40, timeoutFrom: ChecksFromManifest},
+		{name: "another project's entry is never read",
+			cfg: config.ChecksConfig{Projects: map[string]config.ProjectChecks{two: {Commands: named("two"), TimeoutMinutes: 5}}}, m: man,
+			wantName: "manifest", source: ChecksFromManifest, wantTimeout: 40, timeoutFrom: ChecksFromManifest},
+	}
+	for _, c := range cases {
+		got := ResolveProjectChecks(c.cfg, one, c.m)
+		if c.wantNoCommands {
+			if got.Commands != nil || got.Source != "" {
+				t.Errorf("%s: commands %+v from %q, want none", c.name, got.Commands, got.Source)
+			}
+		} else if len(got.Commands) != 1 || got.Commands[0].Name != c.wantName || got.Source != c.source {
+			t.Errorf("%s: commands %+v from %q, want %s from %q", c.name, got.Commands, got.Source, c.wantName, c.source)
+		}
+		if got.TimeoutMinutes != c.wantTimeout || got.TimeoutFrom != c.timeoutFrom || got.Timeout() != time.Duration(c.wantTimeout)*time.Minute {
+			t.Errorf("%s: timeout %d from %q, want %d from %q", c.name, got.TimeoutMinutes, got.TimeoutFrom, c.wantTimeout, c.timeoutFrom)
+		}
+	}
+
+	// two projects, each with its own entry, resolve apart
+	cfg := config.ChecksConfig{Projects: map[string]config.ProjectChecks{
+		one: {Commands: named("one"), TimeoutMinutes: 10},
+		two: {Commands: named("two"), TimeoutMinutes: 20},
+	}}
+	a, b := ResolveProjectChecks(cfg, one, man), ResolveProjectChecks(cfg, two, man)
+	if a.Commands[0].Name != "one" || a.TimeoutMinutes != 10 || b.Commands[0].Name != "two" || b.TimeoutMinutes != 20 {
+		t.Errorf("two projects: %+v and %+v", a, b)
+	}
+	a.Commands[0].Command[0] = "changed"
+	if cfg.Projects[one].Commands[0].Command[0] != "true" {
+		t.Error("the resolved commands are copies, not the configuration's own")
 	}
 }
 

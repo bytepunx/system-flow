@@ -119,8 +119,38 @@ func TestChecksRoundTrip(t *testing.T) {
 		_ = os.WriteFile(p2, []byte(body), 0o644)
 		return p2
 	}())
-	if err != nil || m2.Checks != nil {
-		t.Errorf("no checks: named: %v %+v", err, m2.Checks)
+	if err != nil || m2.Checks != nil || m2.ChecksTimeoutMinutes != 0 {
+		t.Errorf("no checks: named: %v %+v %d", err, m2.Checks, m2.ChecksTimeoutMinutes)
+	}
+}
+
+// ADR-0341 §2: checks_timeout_minutes sits beside checks:, leaves checks: a
+// list, and a negative value is refused naming the key.
+func TestChecksTimeoutMinutes(t *testing.T) {
+	head := "version: 1\nname: demo\nkey: d\nlayout:\n  design: d\n  docs: docs\n  wip: wip\n" +
+		"checks:\n  - name: flai\n    command: [scripts/flai-test.sh]\n"
+	p := filepath.Join(t.TempDir(), File)
+	if err := os.WriteFile(p, []byte(head+"checks_timeout_minutes: 40\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	m, err := Load(p)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if m.ChecksTimeoutMinutes != 40 || len(m.Checks) != 1 {
+		t.Errorf("checks_timeout_minutes beside checks: %d %+v", m.ChecksTimeoutMinutes, m.Checks)
+	}
+	if data, err := yaml.Marshal(Manifest{ChecksTimeoutMinutes: 40}); err != nil || !strings.Contains(string(data), "checks_timeout_minutes: 40") {
+		t.Errorf("written back: %v\n%s", err, data)
+	}
+	if data, _ := yaml.Marshal(Manifest{}); strings.Contains(string(data), "checks_timeout_minutes") {
+		t.Errorf("an unset timeout is written:\n%s", data)
+	}
+	if err := os.WriteFile(p, []byte(head+"checks_timeout_minutes: -5\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := Load(p); err == nil || !strings.Contains(err.Error(), "checks_timeout_minutes is -5") {
+		t.Errorf("a negative timeout: %v", err)
 	}
 }
 
