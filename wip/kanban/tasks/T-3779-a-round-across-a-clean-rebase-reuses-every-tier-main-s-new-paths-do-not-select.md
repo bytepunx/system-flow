@@ -3,11 +3,11 @@ id: T-3779
 type: task
 nature: improvement
 title: A round across a clean rebase reuses every tier main's new paths do not select, not only the tiers before the first they do
-status: in-progress
+status: done
 parent: S-0888
 owner: alex
 created: 2026-12-08T08:59:12Z
-updated: 2026-12-08T09:37:25Z
+updated: 2026-12-08T09:58:22Z
 transitions:
   - to: ready
     at: 2026-12-08T09:37:25Z
@@ -15,9 +15,12 @@ transitions:
   - to: in-progress
     at: 2026-12-08T09:37:25Z
     by: agent-S-0888
+  - to: done
+    at: 2026-12-08T09:58:22Z
+    by: agent-S-0888
 stream: S-0888
 tags: [verify, cli]
-touches: [flai/internal/verify/story.go, flai/internal/verify/story_test.go]
+touches: [flai/internal/verify/story.go, flai/internal/verify/story_test.go, flai/internal/verify/asacceptance_reuse_test.go]
 after: [T-3776, T-3778]
 ---
 # T-3779 A round across a clean rebase reuses every tier main's new paths do not select, not only the tiers before the first they do

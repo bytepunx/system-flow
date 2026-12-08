@@ -1,13 +1,13 @@
 ---
 title: Active streams
-updated: 2026-12-08T09:57:51Z
+updated: 2026-12-08T09:58:22Z
 ---
 
 # Active streams
 
 | Stream | Title | Status | Last agent | Updated |
 |--------|-------|--------|------------|---------|
-| [S-0888](S-0888.md) | A close-out runs its slow tiers again whole each time main moves under it, and a commit of digest entries alone moves it | in-progress | agent-S-0888 | 2026-12-08T09:35:37Z |
+| [S-0888](S-0888.md) | A close-out runs its slow tiers again whole each time main moves under it, and a commit of digest entries alone moves it | in-progress | agent-S-0888 | 2026-12-08T09:58:22Z |
 | [S-0889](S-0889.md) | flai stream sync rebases a story's branch under its own running close-out job, so the job runs its tiers over a tree that changes beneath it | in-progress | agent-S-0889 | 2026-12-08T09:56:44Z |
 | [S-0890](S-0890.md) | flai kluster deploy builds and loads the main checkout's kluster.components, not the story branch's, so a story that adds a component cannot deploy it before acceptance | in-progress | agent-S-0890 | 2026-12-08T09:57:41Z |
 
