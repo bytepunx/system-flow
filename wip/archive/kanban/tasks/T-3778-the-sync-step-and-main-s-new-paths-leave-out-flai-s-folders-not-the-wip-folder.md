@@ -24,16 +24,16 @@ touches: [flai/internal/verify/story.go, flai/internal/verify/story_test.go, fla
 after: [T-3776]
 usage:
   source: log
-  seconds: 1635
+  seconds: 1637
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 158
-      output: 893
-      cache_read: 9582958
-      cache_write: 335814
-      cost: 6.7612
+      input: 1367
+      output: 46785
+      cache_read: 9818342
+      cache_write: 339636
+      cost: 4.9634
 ---
 # T-3778 The sync step and main's new paths leave out flai's folders, not the wip folder alone, with a test that reproduces I-0444
 

@@ -3,16 +3,37 @@ id: T-3768
 type: task
 nature: remediation
 title: Mark every child of a close-out, resolve, or state job with its job id, and give closeout the reader a sync asks
-status: backlog
+status: done
 parent: S-0889
 owner: alex
 created: 2026-12-08T08:58:17Z
-updated: 2026-12-08T08:58:17Z
-transitions: []
+updated: 2026-12-08T10:12:58Z
+transitions:
+  - to: ready
+    at: 2026-12-08T10:00:14Z
+    by: agent-S-0889
+  - to: in-progress
+    at: 2026-12-08T10:00:14Z
+    by: agent-S-0889
+  - to: done
+    at: 2026-12-08T10:12:58Z
+    by: agent-S-0889
 stream: S-0889
 tags: [close-out, serve]
 touches: [flai/internal/closeout/closeout.go, flai/internal/closeout/closeout_test.go, flai/internal/serve/verifyjob.go, flai/internal/serve/verifyjob_test.go, flai/internal/serve/verifyjob_container.go, flai/internal/serve/resolvejob.go, flai/internal/serve/statejob.go]
 after: [T-3767]
+usage:
+  source: log
+  seconds: 763
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-5
+      input: 90
+      output: 480
+      cache_read: 4510094
+      cache_write: 244044
+      cost: 2.6421
 ---
 # T-3768 Mark every child of a close-out, resolve, or state job with its job id, and give closeout the reader a sync asks
 

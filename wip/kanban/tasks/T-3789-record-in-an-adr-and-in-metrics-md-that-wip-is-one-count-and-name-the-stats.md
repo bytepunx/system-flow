@@ -3,12 +3,18 @@ id: T-3789
 type: task
 nature: remediation
 title: Record in an ADR and in metrics.md that WIP is one count and name the stats report's top-level keys
-status: backlog
+status: in-progress
 parent: S-0892
 owner: alex
 created: 2026-12-08T09:05:36Z
-updated: 2026-12-08T09:05:36Z
-transitions: []
+updated: 2026-12-08T10:22:53Z
+transitions:
+  - to: ready
+    at: 2026-12-08T10:22:53Z
+    by: system-flow
+  - to: in-progress
+    at: 2026-12-08T10:22:53Z
+    by: system-flow
 stream: S-0892
 tags: [docs, metrics]
 touches: [design/system/metrics.md, design/adrs/README.md]

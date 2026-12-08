@@ -9,7 +9,7 @@ date: 2026-12-08
 status: active
 absorbed_by: ""
 asked_again: []
-cited: []
+cited: [S-0894, T-3782, TH-1383]
 ---
 
 # D-0715 flai serve checks move takes --to <root> and clearing the host-wide keys is clear --host-wide, not --project or clear with no project as ADR-0341 §4 words them, since --project and a missing --project already name the project a checks subcommand acts on

@@ -25,14 +25,14 @@ usage:
   source: log
   seconds: 100
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 46
-      output: 8383
-      cache_read: 4456883
-      cache_write: 191901
-      cost: 3.1743
+      input: 641
+      output: 21927
+      cache_read: 4601686
+      cache_write: 159182
+      cost: 2.3263
 ---
 # T-3776 Propose the fix for I-0444 to the operator in an ADR that refines ADR-0135 and ADR-0156
 

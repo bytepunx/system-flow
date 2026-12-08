@@ -3,12 +3,18 @@ id: T-3788
 type: task
 nature: remediation
 title: Add flai-cli.md's missing configuration keys, stored entries, command rows, and the subprojects MCP tools
-status: backlog
+status: in-progress
 parent: S-0892
 owner: alex
 created: 2026-12-08T09:05:30Z
-updated: 2026-12-08T09:05:30Z
-transitions: []
+updated: 2026-12-08T10:22:53Z
+transitions:
+  - to: ready
+    at: 2026-12-08T10:22:53Z
+    by: system-flow
+  - to: in-progress
+    at: 2026-12-08T10:22:53Z
+    by: system-flow
 stream: S-0892
 tags: [docs, flai]
 touches: [design/system/flai-cli.md]

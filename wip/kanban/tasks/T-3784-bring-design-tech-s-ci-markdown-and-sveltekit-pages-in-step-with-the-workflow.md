@@ -3,12 +3,18 @@ id: T-3784
 type: task
 nature: remediation
 title: Bring design/tech's CI, markdown, and SvelteKit pages in step with the workflow and flaiover's lockfile
-status: backlog
+status: in-progress
 parent: S-0892
 owner: alex
 created: 2026-12-08T09:05:11Z
-updated: 2026-12-08T09:05:11Z
-transitions: []
+updated: 2026-12-08T10:22:51Z
+transitions:
+  - to: ready
+    at: 2026-12-08T10:22:51Z
+    by: system-flow
+  - to: in-progress
+    at: 2026-12-08T10:22:51Z
+    by: system-flow
 stream: S-0892
 tags: [docs]
 touches: [design/tech/ci.md, design/tech/markdown.md, design/tech/sveltekit.md]

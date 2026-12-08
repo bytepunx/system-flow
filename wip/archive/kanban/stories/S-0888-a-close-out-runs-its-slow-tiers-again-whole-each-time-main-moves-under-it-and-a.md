@@ -3,10 +3,10 @@ id: S-0888
 type: story
 nature: improvement
 title: A close-out runs its slow tiers again whole each time main moves under it, and a commit of digest entries alone moves it
-status: in-progress
+status: done
 owner: alex
 created: 2026-12-08T08:46:48Z
-updated: 2026-12-08T09:35:37Z
+updated: 2026-12-08T10:23:31Z
 transitions:
   - to: ready
     at: 2026-12-08T09:02:40Z
@@ -14,13 +14,19 @@ transitions:
   - to: in-progress
     at: 2026-12-08T09:02:45Z
     by: agent-S-0888
+  - to: review
+    at: 2026-12-08T10:22:15Z
+    by: agent-S-0888
+  - to: done
+    at: 2026-12-08T10:23:31Z
+    by: orchestrator
 blocked:
   - from: 2026-12-08T09:04:47Z
     until: 2026-12-08T09:07:46Z
     reason: awaiting the operator on TH-1384
 tags: [flai, cli]
 topics: [verify, testing, conventions, template]
-touches: [design/adrs, design/adrs/README.md, flai/internal/verify/story.go, flai/internal/verify/story_test.go, flai/internal/verify/behindmain.go, flai/internal/verify/behindmain_test.go, flai/internal/storygit/committed.go, flai/cmd/verify.go, flai/cmd/verify_test.go, design/system/flai-cli.md, docs/users/flai.md, docs/users/flai-reference.md, design/conventions/work-management.md, template/root/design/conventions/work-management.md, template/CHANGELOG.md, design/issues/I-0444-a-close-out-runs-its-slow-tiers-again-whole-each-time-main-moves-under-it-and-a.md, design/issues/summary.md, flai/internal/storygit/committed_test.go, flai/internal/verify/asacceptance_reuse_test.go]
+touches: [design/adrs, design/adrs/README.md, flai/internal/verify/story.go, flai/internal/verify/story_test.go, flai/internal/verify/behindmain.go, flai/internal/verify/behindmain_test.go, flai/internal/storygit/committed.go, flai/cmd/verify.go, flai/cmd/verify_test.go, design/system/flai-cli.md, docs/users/flai.md, docs/users/flai-reference.md, design/conventions/work-management.md, template/root/design/conventions/work-management.md, template/CHANGELOG.md, design/issues/I-0444-a-close-out-runs-its-slow-tiers-again-whole-each-time-main-moves-under-it-and-a.md, design/issues/summary.md, flai/internal/storygit/committed_test.go, flai/internal/verify/asacceptance_reuse_test.go, design/system/devex.md, design/system/workflow.md, scripts/README.md, scripts/close-out.sh, template/root/scripts/README.md, template/root/scripts/close-out.sh]
 agent:
   harness: claude-code
   model: claude-opus-5-5
@@ -28,20 +34,19 @@ agent:
     effort: high
 usage:
   source: log
-  seconds: 1790
-  estimated: true
-  priced_by: estimate
+  seconds: 4597
+  priced_by: harness
   turns:
     - day: 2026-12-08
-      ceremony: 2
-      work: 29
+      ceremony: 6
+      work: 57
   models:
     - model: claude-opus-5-5
-      input: 222
-      output: 13248
-      cache_read: 15780392
-      cache_write: 614391
-      cost: 11.1837
+      input: 4771
+      output: 163231
+      cache_read: 34255779
+      cache_write: 1184976
+      cost: 17.3172
   strategic:
     - kind: planner
       seconds: 56
@@ -110,8 +115,8 @@ finalized:
 This story remediates [I-0444](../../../design/issues/I-0444-a-close-out-runs-its-slow-tiers-again-whole-each-time-main-moves-under-it-and-a.md), "A close-out runs its slow tiers again whole each time main moves under it, and a commit of digest entries alone moves it", which the analysis in [2026-12-07-all.md](../../../design/analysis/2026-12-07-all.md) found. The issue recommends no solution yet: propose one from its instances before building it.
 
 ## Acceptance criteria
-- [ ] The cause I-0444 describes no longer occurs, with a test that reproduces it where one fits
-- [ ] I-0444 is closed with `flai issue close I-0444 --reason` saying what fixed it
+- [x] The cause I-0444 describes no longer occurs, with a test that reproduces it where one fits
+- [x] I-0444 is closed with `flai issue close I-0444 --reason` saying what fixed it
 
 ## Tasks
 - T-3776 Propose the fix for I-0444 to the operator in an ADR that refines ADR-0135 and ADR-0156
@@ -174,3 +179,12 @@ T-3776 puts both parts to the operator in an ADR, refining ADR-0135 and ADR-0156
 
 - Forecast: 1h, delivery 2026-12-08T10:30:00Z. `flai forecast` gives 36m, 112 s a unit times size 19. It is raised to 1h for three reasons: an ADR the operator answers first, two behaviour changes in verify's reuse, and a baseline convention changed in the template too. Comparable stories took 35m to 65m of agent time: S-0374, which built ADR-0156 with less to document, took 35m, and S-0824 took 65m. The delivery adds the operator's answer on T-3776 to flai's place in the pull order.
 - Cost of delay value: 225 USD a week, as `flai cod` gives it from the operator's input. The input is `time_lost_per_cycle` 1h30m at 150 USD an hour, one cycle a week. It stands. The input is seven extra rounds a week at about 13 minutes each. The fix removes the rounds flai's folders start, and the slow tiers of the rounds whose main paths select only cheap tiers.
+
+### Accepted by the orchestrator
+
+- Verified: c6e1c2c90d4d77fab2f30851c17f9c491edbaa14
+- At: 2026-12-08T10:23:31Z
+
+Verdict: pass. Close-out passed at c6e1c2c90d4d77fab2f30851c17f9c491edbaa14, every tier including integration and smoke; the diff meets both criteria.
+- 1: flai/internal/storygit/committed.go, flai/internal/storygit/committed_test.go, flai/internal/verify/story.go, flai/internal/verify/story_test.go, flai/internal/verify/behindmain.go, flai/internal/verify/behindmain_test.go, flai/internal/verify/asacceptance_reuse_test.go, flai/cmd/verify.go, flai/cmd/verify_test.go
+- 2: design/issues/I-0444-a-close-out-runs-its-slow-tiers-again-whole-each-time-main-moves-under-it-and-a.md, design/issues/summary.md

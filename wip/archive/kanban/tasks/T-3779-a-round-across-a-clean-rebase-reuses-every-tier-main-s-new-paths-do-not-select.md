@@ -22,6 +22,18 @@ stream: S-0888
 tags: [verify, cli]
 touches: [flai/internal/verify/story.go, flai/internal/verify/story_test.go, flai/internal/verify/asacceptance_reuse_test.go]
 after: [T-3776, T-3778]
+usage:
+  source: log
+  seconds: 1257
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 991
+      output: 33895
+      cache_read: 7113289
+      cache_write: 246063
+      cost: 3.5959
 ---
 # T-3779 A round across a clean rebase reuses every tier main's new paths do not select, not only the tiers before the first they do
 

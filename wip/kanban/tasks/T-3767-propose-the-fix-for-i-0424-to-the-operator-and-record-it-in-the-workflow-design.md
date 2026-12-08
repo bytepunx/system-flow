@@ -3,11 +3,11 @@ id: T-3767
 type: task
 nature: remediation
 title: Propose the fix for I-0424 to the operator and record it in the workflow design
-status: in-progress
+status: done
 parent: S-0889
 owner: alex
 created: 2026-12-08T08:58:09Z
-updated: 2026-12-08T09:58:10Z
+updated: 2026-12-08T09:59:54Z
 transitions:
   - to: ready
     at: 2026-12-08T09:58:10Z
@@ -15,9 +15,24 @@ transitions:
   - to: in-progress
     at: 2026-12-08T09:58:10Z
     by: agent-S-0889
+  - to: done
+    at: 2026-12-08T09:59:54Z
+    by: agent-S-0889
 stream: S-0889
 tags: [close-out, design]
 touches: [design/system/workflow.md]
+usage:
+  source: log
+  seconds: 54
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-5
+      input: 42
+      output: 4551
+      cache_read: 3838144
+      cache_write: 124270
+      cost: 2.2044
 ---
 # T-3767 Propose the fix for I-0424 to the operator and record it in the workflow design
 

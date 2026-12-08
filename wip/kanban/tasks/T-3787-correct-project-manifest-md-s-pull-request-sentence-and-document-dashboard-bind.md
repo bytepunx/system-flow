@@ -3,12 +3,18 @@ id: T-3787
 type: task
 nature: remediation
 title: Correct project-manifest.md's pull-request sentence and document dashboard.bind
-status: backlog
+status: in-progress
 parent: S-0892
 owner: alex
 created: 2026-12-08T09:05:25Z
-updated: 2026-12-08T09:05:25Z
-transitions: []
+updated: 2026-12-08T10:22:53Z
+transitions:
+  - to: ready
+    at: 2026-12-08T10:22:52Z
+    by: system-flow
+  - to: in-progress
+    at: 2026-12-08T10:22:53Z
+    by: system-flow
 stream: S-0892
 tags: [docs, manifest]
 touches: [design/system/project-manifest.md]

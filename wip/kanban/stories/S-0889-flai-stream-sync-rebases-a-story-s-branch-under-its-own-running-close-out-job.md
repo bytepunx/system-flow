@@ -6,7 +6,7 @@ title: flai stream sync rebases a story's branch under its own running close-out
 status: in-progress
 owner: alex
 created: 2026-12-08T08:46:49Z
-updated: 2026-12-08T09:56:44Z
+updated: 2026-12-08T09:59:32Z
 transitions:
   - to: ready
     at: 2026-12-08T09:02:41Z
@@ -14,6 +14,13 @@ transitions:
   - to: in-progress
     at: 2026-12-08T09:56:44Z
     by: agent-S-0889
+blocked:
+  - from: 2026-12-08T09:58:36Z
+    until: 2026-12-08T09:58:36Z
+    reason: awaiting the operator on TH-1386
+  - from: 2026-12-08T09:58:50Z
+    until: 2026-12-08T09:59:32Z
+    reason: awaiting the operator on TH-1386
 tags: [flai, close-out]
 topics: [cli]
 touches: [design/system/workflow.md, flai/internal/closeout/closeout.go, flai/internal/closeout/closeout_test.go, flai/internal/serve/verifyjob.go, flai/internal/serve/verifyjob_test.go, flai/internal/serve/verifyjob_container.go, flai/internal/serve/resolvejob.go, flai/internal/serve/statejob.go, flai/internal/storygit/sync.go, flai/internal/storygit/sync_test.go, flai/cmd/stream.go, flai/cmd/stream_sync_test.go, flai/internal/taskdone/taskdone.go, flai/internal/taskdone/taskdone_test.go, design/system/flai-cli.md, docs/users/flai.md, design/adrs/README.md, design/issues/I-0424-flai-stream-sync-rebases-a-story-s-branch-under-its-own-running-close-out-job.md, design/issues/summary.md]
@@ -23,9 +30,21 @@ agent:
   config:
     effort: high
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 926
+  estimated: true
+  priced_by: estimate
+  turns:
+    - day: 2026-12-08
+      ceremony: 2
+      work: 36
+  models:
+    - model: claude-opus-5-5
+      input: 168
+      output: 10968
+      cache_read: 11679679
+      cache_write: 506943
+      cost: 6.7781
   strategic:
     - kind: planner
       seconds: 3
@@ -44,15 +63,15 @@ usage:
           cache_write: 7262
           cost: 0.1591
     - kind: orchestrator
-      seconds: 63
+      seconds: 85
       estimated: true
       models:
         - model: claude-opus-5-5
-          input: 20
-          output: 144
-          cache_read: 868544
-          cache_write: 138206
-          cost: 0.3343
+          input: 38
+          output: 292
+          cache_read: 1320098
+          cache_write: 238416
+          cost: 0.5179
 cost_of_delay:
   inputs:
     time_lost_per_cycle: 19m

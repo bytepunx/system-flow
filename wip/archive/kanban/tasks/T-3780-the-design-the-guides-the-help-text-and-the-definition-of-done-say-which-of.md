@@ -3,16 +3,37 @@ id: T-3780
 type: task
 nature: improvement
 title: The design, the guides, the help text, and the definition of done say which of main's commits a close-out passes over and which tiers a round runs again
-status: backlog
+status: done
 parent: S-0888
 owner: alex
 created: 2026-12-08T08:59:20Z
-updated: 2026-12-08T08:59:20Z
-transitions: []
+updated: 2026-12-08T10:06:27Z
+transitions:
+  - to: ready
+    at: 2026-12-08T09:58:46Z
+    by: agent-S-0888
+  - to: in-progress
+    at: 2026-12-08T09:58:46Z
+    by: agent-S-0888
+  - to: done
+    at: 2026-12-08T10:06:27Z
+    by: agent-S-0888
 stream: S-0888
 tags: [docs, conventions, template]
-touches: [design/system/flai-cli.md, docs/users/flai.md, flai/cmd/verify.go, docs/users/flai-reference.md, design/conventions/work-management.md, template/root/design/conventions/work-management.md, template/CHANGELOG.md]
+touches: [design/system/flai-cli.md, docs/users/flai.md, flai/cmd/verify.go, docs/users/flai-reference.md, design/conventions/work-management.md, template/root/design/conventions/work-management.md, template/CHANGELOG.md, design/system/devex.md, design/system/workflow.md, scripts/README.md, scripts/close-out.sh, template/root/scripts/README.md, template/root/scripts/close-out.sh]
 after: [T-3778, T-3779]
+usage:
+  source: log
+  seconds: 461
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 1040
+      output: 35593
+      cache_read: 7469646
+      cache_write: 258390
+      cost: 3.7761
 ---
 # T-3780 The design, the guides, the help text, and the definition of done say which of main's commits a close-out passes over and which tiers a round runs again
 

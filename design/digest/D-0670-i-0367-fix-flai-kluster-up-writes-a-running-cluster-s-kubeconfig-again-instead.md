@@ -9,7 +9,7 @@ date: 2026-11-18
 status: absorbed
 absorbed_by: "design/system/kluster.md#the-projects-cluster"
 asked_again: []
-cited: []
+cited: [S-0891, T-3756]
 ---
 
 # D-0670 I-0367 fix: flai kluster up writes a running cluster's kubeconfig again instead of failing on kluster up: Recommended: option 1, as agent-S-0840 wrote it

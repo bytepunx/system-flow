@@ -3,12 +3,18 @@ id: T-3786
 type: task
 nature: remediation
 title: Make the analyzer's and the curator's guard rows in strategic-agents.md name MultiEdit and ADR-0141's shell refusal
-status: backlog
+status: in-progress
 parent: S-0892
 owner: alex
 created: 2026-12-08T09:05:21Z
-updated: 2026-12-08T09:05:21Z
-transitions: []
+updated: 2026-12-08T10:22:52Z
+transitions:
+  - to: ready
+    at: 2026-12-08T10:22:52Z
+    by: system-flow
+  - to: in-progress
+    at: 2026-12-08T10:22:52Z
+    by: system-flow
 stream: S-0892
 tags: [docs, guard]
 touches: [design/system/strategic-agents.md]

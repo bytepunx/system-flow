@@ -9,7 +9,7 @@ date: 2026-11-13
 status: active
 absorbed_by: ""
 asked_again: []
-cited: []
+cited: [T-3757]
 ---
 
 # D-0618 A flai/cmd test that needs a port free or held injects the free-port check as a value, and one that must use real ports retries on new ones, rather than count on a port it closed or never held staying free (I-0372)

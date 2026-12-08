@@ -3,14 +3,17 @@ id: S-0892
 type: story
 nature: remediation
 title: "Design sentences the code contradicts: ci.md's race detector on macOS, markdown.md's yaml in flaiover, metrics.md's WIP series and unnamed keys, flai-cli.md's missing dashboard logs row, the analyzer's MultiEdit"
-status: ready
+status: in-progress
 owner: alex
 created: 2026-12-08T08:46:51Z
-updated: 2026-12-08T09:57:51Z
+updated: 2026-12-08T10:22:20Z
 transitions:
   - to: ready
     at: 2026-12-08T09:08:33Z
     by: orchestrator
+  - to: in-progress
+    at: 2026-12-08T10:22:20Z
+    by: agent-S-0892
 tags: [docs, flai]
 topics: [documentation, metrics]
 touches: [CLAUDE.md, design/conventions/tooling.md, design/tech/ci.md, design/tech/markdown.md, design/tech/sveltekit.md, design/system/strategic-agents.md, design/system/project-manifest.md, design/system/flai-cli.md, design/system/metrics.md, design/adrs/README.md, flai/cmd/design_doc_test.go, design/issues/I-0390-design-sentences-the-code-contradicts-ci-md-s-race-detector-on-macos-markdown.md]
