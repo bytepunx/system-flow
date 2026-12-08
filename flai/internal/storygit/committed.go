@@ -200,21 +200,24 @@ func readCommitted(r execx.Runner, root, main string, folders []string) (map[str
 }
 
 // FlaiFolders are the folders flai writes in a project, from the root, without
-// a trailing slash (ADR-0284): the manifest's wip folder, and the digest,
-// analysis, and issues folders of its design folder, "design" when the
-// layout names none. A story's commits and its touches under them are left
-// out of the touches drift. The three names are digest.Folder,
-// analysis.Folder, and the issues folder, written out here because the
-// digest package imports this one.
+// a trailing slash (ADR-0284): the manifest's wip folder, "wip" when the
+// layout names none, and the digest, analysis, and issues folders of its
+// design folder, "design" when the layout names none. A story's commits and
+// its touches under them are left out of the touches drift, and main's new
+// paths under them that a branch does not change are passed over by flai
+// verify (ADR-0342). The three names are digest.Folder, analysis.Folder,
+// and the issues folder, written out here because the digest package
+// imports this one.
 func FlaiFolders(m manifest.Manifest) []string {
-	var out []string
-	if w := strings.Trim(path.Clean("/"+strings.TrimSpace(m.Layout["wip"])), "/"); w != "" {
-		out = append(out, w)
+	wip := strings.Trim(path.Clean("/"+strings.TrimSpace(m.Layout["wip"])), "/")
+	if wip == "" {
+		wip = "wip"
 	}
 	design := strings.Trim(path.Clean("/"+strings.TrimSpace(m.Layout["design"])), "/")
 	if design == "" {
 		design = "design"
 	}
+	out := []string{wip}
 	for _, f := range []string{"digest", "analysis", "issues"} {
 		out = append(out, design+"/"+f)
 	}

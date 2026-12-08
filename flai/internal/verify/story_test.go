@@ -248,7 +248,7 @@ func TestVerifyStopsAtTheFirstStepThatFails(t *testing.T) {
 		{name: "a branch behind main", stopped: 1, setup: func(_ *testing.T, f *verifyFixture) {
 			f.git.out["diff --no-renames --name-only HEAD...main"] = "flai/go.mod\nwip/kanban/board.md"
 			f.git.out["rev-list --abbrev-commit HEAD..main"] = "c3c3c3c\nb2b2b2b\na1a1a1a"
-		}, want: Finding{Name: "sync", Message: "the branch does not contain main, 3 commits behind it, which change paths outside wip/: flai/go.mod; run flai stream sync S-004, resolve what it reports, and verify again"}},
+		}, want: Finding{Name: "sync", Message: "the branch does not contain main, 3 commits behind it, which change paths outside " + flaiFoldersText + ": flai/go.mod; run flai stream sync S-004, resolve what it reports, and verify again"}},
 		{name: "a main branch git cannot read", stopped: 1, setup: func(_ *testing.T, f *verifyFixture) {
 			delete(f.git.out, "diff --no-renames --name-only HEAD...main")
 		}, want: Finding{Name: "sync", Message: "cannot tell whether the branch contains main: list what main changed since the checkout left it: fatal: not a git repository; check that main is a branch of the repository"}},
@@ -352,8 +352,13 @@ func TestVerifySkipsATierThatASelectedTierCovers(t *testing.T) {
 	}
 }
 
-// ADR-0135: the sync step passes over commits of main that change only wip/
-// paths the branch does not change, and names them in its note.
+// flaiFoldersText names a fixture's flai folders as the sync step's messages
+// and the reuse's note name them.
+const flaiFoldersText = "flai's folders (wip/, design/digest/, design/analysis/, design/issues/)"
+
+// ADR-0135, ADR-0342: the sync step passes over commits of main that change
+// only paths under flai's folders the branch does not change, and names them
+// in its note.
 func TestVerifySyncPassesOverCommitsThatChangeOnlyWipPathsTheBranchDoesNotChange(t *testing.T) {
 	var twelve []string
 	for i := range 12 {
@@ -365,18 +370,27 @@ func TestVerifySyncPassesOverCommitsThatChangeOnlyWipPathsTheBranchDoesNotChange
 		message                     string
 	}{
 		{name: "one replan", diff: "wip/kanban/stories/S-009-nine.md", commits: "a1a1a1a", passed: true,
-			message: "passed over 1 commit of main that changes only wip/ paths the branch does not change: a1a1a1a"},
+			message: "passed over 1 commit of main that changes only paths under " + flaiFoldersText + " the branch does not change: a1a1a1a"},
 		{name: "twelve commits, a rename, a deletion", diff: "wip/archive/kanban/stories/S-009-nine.md\nwip/kanban/board.md\nwip/kanban/stories/S-009-nine.md",
 			commits: strings.Join(twelve, "\n"), passed: true,
-			message: "passed over 12 commits of main that change only wip/ paths the branch does not change: " + strings.Join(twelve[:10], ", ") + " and 2 more"},
+			message: "passed over 12 commits of main that change only paths under " + flaiFoldersText + " the branch does not change: " + strings.Join(twelve[:10], ", ") + " and 2 more"},
 		{name: "commits whose changes undo each other", commits: "b2b2b2b\na1a1a1a", passed: true,
-			message: "passed over 2 commits of main that change only wip/ paths the branch does not change: b2b2b2b, a1a1a1a"},
+			message: "passed over 2 commits of main that change only paths under " + flaiFoldersText + " the branch does not change: b2b2b2b, a1a1a1a"},
 		{name: "an acceptance", diff: "flai/a.go\nflai/b.go\nflai/c.go\nflai/d.go\nwip/kanban/board.md", commits: "a1a1a1a",
-			message: "the branch does not contain main, 1 commit behind it, which changes paths outside wip/: flai/a.go, flai/b.go, flai/c.go and 1 more; run flai stream sync S-004, resolve what it reports, and verify again"},
+			message: "the branch does not contain main, 1 commit behind it, which changes paths outside " + flaiFoldersText + ": flai/a.go, flai/b.go, flai/c.go and 1 more; run flai stream sync S-004, resolve what it reports, and verify again"},
 		{name: "a path with the folder's name but outside it", diff: "wipe.md", commits: "a1a1a1a",
-			message: "the branch does not contain main, 1 commit behind it, which changes paths outside wip/: wipe.md; run flai stream sync S-004, resolve what it reports, and verify again"},
+			message: "the branch does not contain main, 1 commit behind it, which changes paths outside " + flaiFoldersText + ": wipe.md; run flai stream sync S-004, resolve what it reports, and verify again"},
 		{name: "a wip path the branch has not committed", diff: "wip/kanban/board.md\nwip/agents/S-004.md", commits: "a1a1a1a", status: "M wip/agents/S-004.md",
-			message: "the branch does not contain main, 1 commit behind it, which changes wip/ paths the branch changes too: wip/agents/S-004.md; run flai stream sync S-004, resolve what it reports, and verify again"},
+			message: "the branch does not contain main, 1 commit behind it, which changes paths under " + flaiFoldersText + " the branch changes too: wip/agents/S-004.md; run flai stream sync S-004, resolve what it reports, and verify again"},
+		// I-0444: the curator's digest entries, the analyzer's report, and
+		// an issue are flai's writes as wip/ is
+		{name: "a digest entry, an analysis report, and an issue", commits: "b2b2b2b\na1a1a1a", passed: true,
+			diff:    "design/analysis/2026-12-07-all.md\ndesign/digest/D-0001-a.md\ndesign/issues/I-0001-a.md\ndesign/issues/summary.md\nwip/kanban/board.md",
+			message: "passed over 2 commits of main that change only paths under " + flaiFoldersText + " the branch does not change: b2b2b2b, a1a1a1a"},
+		{name: "an issue path the branch changes too", diff: "design/digest/D-0001-a.md\ndesign/issues/summary.md", commits: "a1a1a1a", status: "M design/issues/summary.md",
+			message: "the branch does not contain main, 1 commit behind it, which changes paths under " + flaiFoldersText + " the branch changes too: design/issues/summary.md; run flai stream sync S-004, resolve what it reports, and verify again"},
+		{name: "a design path outside flai's folders", diff: "design/digest/D-0001-a.md\ndesign/digestion.md\ndesign/system/a.md", commits: "a1a1a1a",
+			message: "the branch does not contain main, 1 commit behind it, which changes paths outside " + flaiFoldersText + ": design/digestion.md, design/system/a.md; run flai stream sync S-004, resolve what it reports, and verify again"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			f := newVerifyFixture(t)
@@ -484,7 +498,7 @@ func TestSyncOnlyPassesOverWipCommitsOnMainDuringACloseOut(t *testing.T) {
 	writeFile(t, worktree, "wip/agents/S-004.md", "the story's\n")
 	writeFile(t, root, "wip/agents/S-004.md", "main's\n")
 	runGit(t, root, "commit", "-q", "-am", "chore: narrative")
-	if s := sync(t); s.State != Failed || !strings.Contains(s.Findings[0].Message, "paths the branch changes too: wip/agents/S-004.md") {
+	if s := sync(t); s.State != Failed || !strings.Contains(s.Findings[0].Message, "the branch changes too: wip/agents/S-004.md") {
 		t.Errorf("after main changed a wip path the branch changes, sync %+v", s)
 	}
 	runGit(t, worktree, "checkout", "-q", "--", "wip/agents/S-004.md")
@@ -496,7 +510,7 @@ func TestSyncOnlyPassesOverWipCommitsOnMainDuringACloseOut(t *testing.T) {
 	writeFile(t, root, "flai/y.go", "package x\n")
 	runGit(t, root, "add", "-A")
 	runGit(t, root, "commit", "-q", "-m", "merge: S-0005")
-	if s := sync(t); s.State != Failed || !strings.Contains(s.Findings[0].Message, "outside wip/: flai/y.go; run flai stream sync S-004") {
+	if s := sync(t); s.State != Failed || !strings.Contains(s.Findings[0].Message, "outside "+flaiFoldersText+": flai/y.go; run flai stream sync S-004") {
 		t.Errorf("after an acceptance on main, sync %+v", s)
 	}
 	if _, ok, err := LastReport(repo, "S-004"); ok || err != nil {
@@ -1131,11 +1145,11 @@ var rebaseTiers = []Tier{
 	{Name: "smoke", AllOnly: true, Paths: []string{"flai/**"}, Command: []string{"smoke"}},
 }
 
-// wipTiers are rebaseTiers with an integration tier that wip paths select
-// too, as a markdown tier selects wip's markdown.
+// wipTiers are rebaseTiers with an integration tier that the paths of flai's
+// folders select too, as a markdown tier selects their markdown.
 var wipTiers = []Tier{
 	{Name: "unit", Paths: []string{"flai/**/*.go"}, Command: []string{"unit", "{files}"}},
-	{Name: "integration", AllOnly: true, Paths: []string{"flai/**", "wip/**"}, Command: []string{"integration"}},
+	{Name: "integration", AllOnly: true, Paths: []string{"flai/**", "wip/**", "design/**"}, Command: []string{"integration"}},
 	{Name: "smoke", AllOnly: true, Paths: []string{"flai/**"}, Command: []string{"smoke"}},
 }
 
@@ -1365,6 +1379,80 @@ func TestVerifyReusesTheTiersWhenMainGainsOnlyWipCommits(t *testing.T) {
 	}
 }
 
+// markdownTiers are tiers laid out as this repository's manifest lays them
+// out: a markdown tier that selects every Markdown file, before the slow
+// tiers that only flai's files select.
+var markdownTiers = []Tier{
+	{Name: "unit", Paths: []string{"flai/**/*.go"}, Command: []string{"unit", "{files}"}},
+	{Name: "markdown", Paths: []string{"**/*.md"}, Command: []string{"markdown", "{files}"}},
+	{Name: "integration", AllOnly: true, Paths: []string{"flai/**"}, Command: []string{"integration"}},
+	{Name: "smoke", AllOnly: true, Paths: []string{"flai/**"}, Command: []string{"smoke"}},
+}
+
+// I-0444, ADR-0342: a close-out passed, and while it ran main gained a commit
+// of flai's that changes only the curator's digest entry, the analyzer's
+// report, or an issue; its last check stopped at sync, and the round after
+// the rebase ran markdown, integration, and smoke again, though the branch
+// changes none of those paths. The last check passes over the commit, a full
+// run reuses every tier, and so does a run after the rebase.
+func TestVerifyPassesOverAndReusesAcrossMainsCommitsUnderFlaiFolders(t *testing.T) {
+	for _, tc := range []struct {
+		name   string
+		commit func(t *testing.T, f *rebaseFixture)
+	}{
+		{name: "a digest entry", commit: func(t *testing.T, f *rebaseFixture) { f.commitOnMain(t, "design/digest/D-0001-a.md") }},
+		{name: "an analysis report", commit: func(t *testing.T, f *rebaseFixture) { f.commitOnMain(t, "design/analysis/2026-12-07-all.md") }},
+		{name: "an issue", commit: func(t *testing.T, f *rebaseFixture) {
+			if _, err := issues.New(f.opts.Project, issues.NewOptions{Title: "Main friction", Class: "defect", Now: f.proc.now}); err != nil {
+				t.Fatal(err)
+			}
+			if _, err := issues.WriteSummary(f.opts.Project, f.proc.now); err != nil {
+				t.Fatal(err)
+			}
+			runGit(t, f.root, "add", "-A")
+			runGit(t, f.root, "commit", "-q", "-m", "chore: record an issue")
+		}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			f := newRebaseFixture(t)
+			f.opts.Tiers = markdownTiers
+			writeFile(t, f.worktree, "docs/s-004.md", "---\ntitle: S-004\nupdated: 2026-10-14\n---\n\n# S-004\n")
+			runGit(t, f.worktree, "add", "-A")
+			runGit(t, f.worktree, "commit", "-q", "-m", "S-004's docs")
+			if first := f.verify(t); !first.Passed || len(f.proc.ran) != 4 {
+				t.Fatalf("first run %v, ran %q; want every tier run", states(first), f.proc.ran)
+			}
+			tc.commit(t, f)
+			last, err := SyncOnly(f.opts)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if s := last.Steps[1]; !last.Passed || s.State != Passed || !strings.HasPrefix(s.Note, "passed over 1 commit of main that changes only paths under "+flaiFoldersText) {
+				t.Errorf("the last check: %v, sync %+v; want it passed over the commit", states(last), s)
+			}
+			want := []string{"unit:reused", "markdown:reused", "integration:reused", "smoke:reused"}
+			full := f.verify(t)
+			if !full.Passed || len(f.proc.ran) != 0 || (!full.FromRecord && !reflect.DeepEqual(tierStates(full), want)) {
+				t.Errorf("a full run: steps %v, ran %q; want every tier reused or the record's verdict", states(full), f.proc.ran)
+			}
+			f.rebase(t)
+			rebased := f.verify(t)
+			if !rebased.Passed || !reflect.DeepEqual(tierStates(rebased), want) || len(f.proc.ran) != 0 {
+				t.Fatalf("after the rebase: tiers %v, ran %q; want %v and nothing run", tierStates(rebased), f.proc.ran, want)
+			}
+			note := "and main brought in only paths under " + flaiFoldersText + " the branch does not change"
+			if s := rebased.Steps[4]; !strings.HasPrefix(s.Note, "reused across the rebase onto main") || !strings.HasSuffix(s.Note, note) {
+				t.Errorf("first reused tier %+v; want a note ending %q", s, note)
+			}
+			for _, s := range append(full.Steps, rebased.Steps...) {
+				if strings.Contains(s.Note, "run again from here") {
+					t.Errorf("%s was sent back: %q", s.Name, s.Note)
+				}
+			}
+		})
+	}
+}
+
 // I-0196: the branch and main each recorded an issue, so the rebase stopped
 // on the issues summary, which the sync wrote again; the branch's summary
 // differs after it, but its patch id leaves the summary out, and main's
@@ -1456,7 +1544,13 @@ func TestVerifyAcrossARebaseReusesUpToWhatMainsNewPathsSelect(t *testing.T) {
 		{name: "main's paths are wip paths the branch does not change", tiers: wipTiers,
 			change: func(f *verifyFixture) { f.git.out["diff --no-renames --name-only mb1 mb2"] = "wip/kanban/notes.md" },
 			want:   []string{"unit:reused", "integration:reused", "smoke:reused"},
-			notes:  []string{"reused across the rebase onto main: the branch's own change is the same as at 0123abc, and main brought in only wip paths the branch does not change"}},
+			notes:  []string{"reused across the rebase onto main: the branch's own change is the same as at 0123abc, and main brought in only paths under " + flaiFoldersText + " the branch does not change"}},
+		{name: "main's paths are digest, analysis, and issues paths the branch does not change", tiers: wipTiers,
+			change: func(f *verifyFixture) {
+				f.git.out["diff --no-renames --name-only mb1 mb2"] = "design/analysis/a.md\ndesign/digest/D-0001-a.md\ndesign/issues/summary.md"
+			},
+			want:  []string{"unit:reused", "integration:reused", "smoke:reused"},
+			notes: []string{"reused across the rebase onto main: the branch's own change is the same as at 0123abc, and main brought in only paths under " + flaiFoldersText + " the branch does not change"}},
 		{name: "another patch", change: func(f *verifyFixture) { f.git.out["patch-id --stable"] = "p2 4567def" },
 			want: []string{"unit:passed", "integration:passed", "smoke:passed"}, ran: every},
 		{name: "fresh", change: func(f *verifyFixture) { f.opts.Fresh = true },
@@ -2169,38 +2263,42 @@ func TestVerifyTellsTheTiersTheCheckAndTheTiersThatPassed(t *testing.T) {
 	}
 }
 
-// ADR-0291: the paths main brought in since a report's merge base, or its
-// base commit when it recorded none, leave out wip paths the branch does not
-// change; a report with neither, and a diff git cannot make, are errors.
+// ADR-0291, ADR-0342: the paths main brought in since a report's merge base,
+// or its base commit when it recorded none, leave out those under flai's
+// folders the branch does not change; a report with neither, and a diff git
+// cannot make, are errors.
 func TestMainPathsSince(t *testing.T) {
+	mainPaths := "wip/kanban/stories/S-0002.md\nwip/agents/S-0001.md\nflai/internal/roles/conditions.go\ndocs/users/flai.md\n" +
+		"design/digest/D-0001-a.md\ndesign/analysis/2026-12-07-all.md\ndesign/issues/I-0001-a.md\ndesign/issues/summary.md\ndesign/system/a.md"
 	git := &fakeGit{
 		out: map[string]string{
-			"diff --no-renames --name-only mb main":   "wip/kanban/stories/S-0002.md\nwip/agents/S-0001.md\nflai/internal/roles/conditions.go\ndocs/users/flai.md",
+			"diff --no-renames --name-only mb main":   mainPaths,
 			"diff --no-renames --name-only base main": "flai/a.go",
 		},
 		err: map[string]error{"diff --no-renames --name-only gone main": errors.New("bad revision")},
 	}
-	rep := Report{Story: "S-0001", MergeBase: "mb", BaseCommit: "base", Paths: []string{"wip/agents/S-0001.md", "flai/internal/guard/roles_test.go"}}
-	got, err := MainPathsSince(git, "/repo", rep, "main", "wip/")
-	if want := []string{"docs/users/flai.md", "flai/internal/roles/conditions.go", "wip/agents/S-0001.md"}; err != nil || !reflect.DeepEqual(got, want) {
+	folders := []string{"wip", "design/digest", "design/analysis", "design/issues"}
+	rep := Report{Story: "S-0001", MergeBase: "mb", BaseCommit: "base", Paths: []string{"wip/agents/S-0001.md", "design/issues/summary.md", "flai/internal/guard/roles_test.go"}}
+	got, err := MainPathsSince(git, "/repo", rep, "main", folders)
+	if want := []string{"design/issues/summary.md", "design/system/a.md", "docs/users/flai.md", "flai/internal/roles/conditions.go", "wip/agents/S-0001.md"}; err != nil || !reflect.DeepEqual(got, want) {
 		t.Errorf("from the merge base: %q, %v; want %q", got, err, want)
 	}
 	rep.MergeBase = ""
-	if got, err := MainPathsSince(git, "/repo", rep, "main", "wip/"); err != nil || !reflect.DeepEqual(got, []string{"flai/a.go"}) {
+	if got, err := MainPathsSince(git, "/repo", rep, "main", folders); err != nil || !reflect.DeepEqual(got, []string{"flai/a.go"}) {
 		t.Errorf("from the base commit: %q, %v; want flai/a.go", got, err)
 	}
 	rep.BaseCommit, rep.Commit = "", "head"
 	git.out["merge-base head main"] = "met\n"
 	git.out["diff --no-renames --name-only met main"] = "flai/b.go"
-	if got, err := MainPathsSince(git, "/repo", rep, "main", "wip/"); err != nil || !reflect.DeepEqual(got, []string{"flai/b.go"}) {
+	if got, err := MainPathsSince(git, "/repo", rep, "main", folders); err != nil || !reflect.DeepEqual(got, []string{"flai/b.go"}) {
 		t.Errorf("from where its commit and main meet: %q, %v; want flai/b.go", got, err)
 	}
 	rep.Commit = ""
-	if _, err := MainPathsSince(git, "/repo", rep, "main", "wip/"); err == nil || !strings.Contains(err.Error(), "records no merge base") {
+	if _, err := MainPathsSince(git, "/repo", rep, "main", folders); err == nil || !strings.Contains(err.Error(), "records no merge base") {
 		t.Errorf("with none, error %v; want one saying the report records no merge base", err)
 	}
 	rep.MergeBase = "gone"
-	if _, err := MainPathsSince(git, "/repo", rep, "main", "wip/"); err == nil || !strings.Contains(err.Error(), "bad revision") {
+	if _, err := MainPathsSince(git, "/repo", rep, "main", folders); err == nil || !strings.Contains(err.Error(), "bad revision") {
 		t.Errorf("with a diff git cannot make, error %v; want git's", err)
 	}
 }

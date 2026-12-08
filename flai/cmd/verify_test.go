@@ -702,14 +702,16 @@ func TestVerifyRunsWithAMainCheckoutOfOnlyGitWipAndManifest(t *testing.T) {
 
 // I-0119, ADR-0135: the close-out's last check, flai verify --sync-only,
 // passes over commits flai made on main's wip/ while the close-out ran, and
-// says so under the sync step; a commit outside wip/ still fails it, naming
+// says so under the sync step; a commit outside flai's folders still fails
+// it, naming
 // flai stream sync. Neither touches the stored report.
 func TestVerifySyncOnlyPassesOverWipCommitsAndStoresNoReport(t *testing.T) {
 	t.Parallel()
 	root, _ := verifyFixture(t, "exit 3")
 	report := verify.ReportPath(openProject(t, root), "S-004")
 	replan := verifyGit{commits: "a1a1a1a", paths: "wip/kanban/board.md"}
-	note := "\npassed sync (0s)\n    passed over 1 commit of main that changes only wip/ paths the branch does not change: a1a1a1a\n"
+	flaiFolders := "flai's folders (wip/, design/digest/, design/analysis/, design/issues/)"
+	note := "\npassed sync (0s)\n    passed over 1 commit of main that changes only paths under " + flaiFolders + " the branch does not change: a1a1a1a\n"
 
 	out, errOut, code := runVerify(t, root, replan, "verify", "S-004", "--sync-only")
 	if code != 0 || !strings.HasPrefix(out, "passed rebase (") || !strings.Contains(out, note) || lastLine(out) != "verify: S-004 passed every step" {
@@ -742,7 +744,7 @@ func TestVerifySyncOnlyPassesOverWipCommitsAndStoresNoReport(t *testing.T) {
 
 	release := verifyGit{commits: "b2b2b2b\na1a1a1a", paths: "flai/go.mod\nwip/kanban/board.md"}
 	out, errOut, code = runVerify(t, root, release, "verify", "S-004", "--sync-only")
-	if code != 1 || !strings.Contains(out, "\nfailed sync (") || !strings.Contains(out, "\n    ") || !strings.Contains(out, "outside wip/: flai/go.mod; run flai stream sync S-004") ||
+	if code != 1 || !strings.Contains(out, "\nfailed sync (") || !strings.Contains(out, "\n    ") || !strings.Contains(out, "outside "+flaiFolders+": flai/go.mod; run flai stream sync S-004") ||
 		strings.Contains(out, "passed over") || lastLine(out) != "verify: S-004 stopped at sync (failed)" {
 		t.Errorf("a branch behind main by a release: exit %d, want 1 naming flai stream sync\n%s%s", code, out, errOut)
 	}

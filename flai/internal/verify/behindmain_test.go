@@ -87,7 +87,7 @@ func TestSyncOnlyAsAcceptancePassesOverAMainTheAcceptanceWouldLetThrough(t *test
 	writeFile(t, root, "flai/other/y.go", "package other\n")
 	runGit(t, root, "add", "-A")
 	runGit(t, root, "commit", "-q", "-m", "merge: S-0005")
-	if rep, s := syncOnly(t, false); rep.Passed || s.State != Failed || !strings.Contains(s.Findings[0].Message, "outside wip/: design/notes.md, flai/other/y.go; run flai stream sync S-004") || rep.SentBack != "" {
+	if rep, s := syncOnly(t, false); rep.Passed || s.State != Failed || !strings.Contains(s.Findings[0].Message, "outside "+flaiFoldersText+": design/notes.md, flai/other/y.go; run flai stream sync S-004") || rep.SentBack != "" {
 		t.Errorf("without AsAcceptance, a moved main stops sync: %+v %+v", rep, s)
 	}
 	want := "main moved by 2 paths since " + mergeBase[:7] + ", none of which sends back a tier its last flai verify ran (ADR-0330)"
@@ -155,5 +155,41 @@ func TestBehindMainNamesTheTiersAndThePathsMainSendsBack(t *testing.T) {
 	}
 	if res := BehindMain(execx.System{}, repo, "S-004", nil); res.Stale != nil || res.Why != "" {
 		t.Errorf("an acceptance that needs no suite sends nothing back: %+v", res)
+	}
+}
+
+// ADR-0342 §4, I-0444: the acceptance's verify_behind_main leaves out of what
+// main brought in the paths under flai's folders the branch does not change,
+// so the curator's digest entry sends nothing back, even for a report that
+// recorded no change set, for which every path main brought in counts; one
+// the branch changes too is kept.
+func TestBehindMainLeavesOutMainsPathsUnderFlaiFolders(t *testing.T) {
+	root, worktree, repo, _ := behindMainRepo(t)
+	saveBehindMainReport(t, repo, worktree)
+	need := workitem.AcceptSuites(repo.Flow(), workitem.Story)
+	writeFile(t, root, "design/digest/D-0001-a.md", "# D-0001 A fact\n")
+	runGit(t, root, "add", "-A")
+	runGit(t, root, "commit", "-q", "-m", "chore: curate the digest")
+	rep, ok, err := LastReport(repo, "S-004")
+	if err != nil || !ok {
+		t.Fatalf("the last report: %v, %v", ok, err)
+	}
+	for _, tc := range []struct {
+		name    string
+		paths   []string
+		brought int
+		stale   []string
+	}{
+		{name: "a report with its change set", paths: []string{"flai/x.go"}},
+		{name: "a report that recorded no change set"},
+		{name: "a report whose branch changes the entry too", paths: []string{"flai/x.go", "design/digest/D-0001-a.md"}, brought: 1, stale: []string{"markdown"}},
+	} {
+		rep.Paths = tc.paths
+		if err := SaveReport(repo, rep); err != nil {
+			t.Fatal(err)
+		}
+		if res := BehindMain(execx.System{}, repo, "S-004", need); !slices.Equal(res.Stale, tc.stale) || res.Brought != tc.brought || (tc.stale == nil && res.Why != "") {
+			t.Errorf("%s: BehindMain %+v; want %d paths brought in and %v sent back", tc.name, res, tc.brought, tc.stale)
+		}
 	}
 }

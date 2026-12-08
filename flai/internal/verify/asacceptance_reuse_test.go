@@ -123,7 +123,7 @@ func TestVerifyAsAcceptanceStillStopsAtSyncOnABranchBehindMain(t *testing.T) {
 	if rep.Passed || rep.StoppedAt != StepSync || len(f.proc.ran) != 0 || rep.SentBack != "" {
 		t.Fatalf("steps %v, ran %q, sent back %q; want a stop at sync and nothing run", states(rep), f.proc.ran, rep.SentBack)
 	}
-	if msg := rep.Steps[1].Findings[0].Message; !strings.Contains(msg, "outside wip/: lib/y.txt; run flai stream sync S-004") {
+	if msg := rep.Steps[1].Findings[0].Message; !strings.Contains(msg, "outside "+flaiFoldersText+": lib/y.txt; run flai stream sync S-004") {
 		t.Errorf("sync's finding %q", msg)
 	}
 }

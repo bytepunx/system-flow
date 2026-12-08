@@ -30,8 +30,9 @@ type BehindMainResult struct {
 	// From is the commit the report ran over, its merge base or else its
 	// base commit; "" when the report records neither.
 	From string
-	// Brought counts the paths Main brought in since From, the wip folder's
-	// left out but for those the report's branch changes (MainPathsSince).
+	// Brought counts the paths Main brought in since From, those under flai's
+	// folders left out but for those the report's branch changes
+	// (MainPathsSince).
 	Brought int
 	// Overlap are the paths of those that overlap the report's change set
 	// (OverlappingPaths), every one of them for a report that recorded none.
@@ -93,18 +94,15 @@ func behindMainOf(r execx.Runner, repo *workitem.Repo, root string, rep Report, 
 }
 
 // mainPathsSinceVerify is the main branch and the paths it brought in since
-// rep's merge base, the wip folder's left out, or why they cannot be listed.
+// rep's merge base, those under flai's folders left out, or why they cannot
+// be listed.
 func mainPathsSinceVerify(r execx.Runner, repo *workitem.Repo, rep Report) (string, []string, string) {
 	root := mainRoot(repo)
 	main, err := storygit.MainBranch(r, root)
 	if err != nil {
 		return "", nil, fmt.Sprintf("cannot find the main branch to tell what it brought in since its last flai verify: %v", err)
 	}
-	wip, err := filepath.Rel(root, repo.WipDir())
-	if err != nil {
-		return "", nil, fmt.Sprintf("cannot tell which paths are under the wip folder %s: %v", repo.WipDir(), err)
-	}
-	paths, err := MainPathsSince(r, root, rep, main, filepath.ToSlash(wip)+"/")
+	paths, err := MainPathsSince(r, root, rep, main, storygit.FlaiFolders(repo.Manifest))
 	if err != nil {
 		return "", nil, fmt.Sprintf("cannot %v", err)
 	}
@@ -163,8 +161,8 @@ func relTo(root, p string) string {
 }
 
 // asAcceptance judges, for flai verify --sync-only --as-acceptance, a branch
-// whose sync step found it lacking commits of the main branch outside the
-// wip folder, which stop is, and fix the way out, by the acceptance's gate
+// whose sync step found it lacking commits of the main branch outside flai's
+// folders, which stop is, and fix the way out, by the acceptance's gate
 // against the story's last passing report at the worktree's head (ADR-0330
 // §1): it passes, its note saying main moved, by how many paths, and that
 // none sends back a tier, when the gate sends none back; else it stops,

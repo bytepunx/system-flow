@@ -121,7 +121,7 @@ type StoryOptions struct {
 	// run's, as it is for the same tiers.
 	NoStore bool
 	// AsAcceptance has SyncOnly judge a branch whose sync step finds it
-	// lacking commits of Base outside the wip folder by the acceptance's
+	// lacking commits of Base outside flai's folders by the acceptance's
 	// verify_behind_main, against the story's last passing report at the
 	// worktree's head (BehindMain): the step passes, its note saying Base
 	// moved, by how many paths, and that none sends back a tier, when no tier
@@ -294,13 +294,13 @@ type Note struct {
 
 // Verify runs a story's close-out checks in its worktree and answers one
 // report: no rebase is unfinished, the branch contains Base but for commits
-// that change only wip paths the branch does not change, the narrative's
-// Current state and Next steps are written, flai check --strict scoped to the
-// story passes, while the main checkout's manifest has a kluster: block the
-// story's namespace's deploy and checks run did not fail at its head (the
-// kluster step, which runs nothing and keeps what it read as the report's
-// Kluster), and then each tier of Suites, nil for every suite, that the
-// branch's changes select (SelectStorySuites) passes, run with
+// that change only paths under flai's folders the branch does not change
+// (ADR-0342), the narrative's Current state and Next steps are written, flai
+// check --strict scoped to the story passes, while the main checkout's
+// manifest has a kluster: block the story's namespace's deploy and checks
+// run did not fail at its head (the kluster step, which runs nothing and
+// keeps what it read as the report's Kluster), and then each tier of Suites,
+// nil for every suite, that the branch's changes select (SelectStorySuites) passes, run with
 // CLOSE_OUT_STORY set to the story. It stops at the first
 // step that fails; the steps after it are not reached, but for a tier that
 // another selected tier covers, which is skipped either way. With
@@ -936,12 +936,12 @@ func jobText(p closeout.Progress, head, atHead string) string {
 // MainPathsSince are the paths the main branch, at the commit or branch main,
 // brought in since a story's report rep ran: what changed from the report's
 // merge base to main, read in the checkout at dir, but for the paths under
-// wip, the wip folder with a trailing slash, that the report's branch does not
-// change, which no tier's result reads (ADR-0135, ADR-0291). A report that
-// recorded no merge base is taken from its base commit, else from where its
-// commit and main meet now. A report that recorded none of the three, and a
-// diff git cannot make, are errors.
-func MainPathsSince(r execx.Runner, dir string, rep Report, main, wip string) ([]string, error) {
+// folders, flai's folders (storygit.FlaiFolders), that the report's branch
+// does not change, which no tier's result reads (ADR-0135, ADR-0291,
+// ADR-0342). A report that recorded no merge base is taken from its base
+// commit, else from where its commit and main meet now. A report that
+// recorded none of the three, and a diff git cannot make, are errors.
+func MainPathsSince(r execx.Runner, dir string, rep Report, main string, folders []string) ([]string, error) {
 	from := rep.MergeBase
 	if from == "" {
 		from = rep.BaseCommit
@@ -960,13 +960,19 @@ func MainPathsSince(r execx.Runner, dir string, rep Report, main, wip string) ([
 	if err != nil {
 		return nil, err
 	}
+	return outsideFolders(paths, folders, rep.Paths), nil
+}
+
+// outsideFolders are the paths that are not under folders, and those under
+// them that changed, a branch's own paths, holds too (ADR-0342).
+func outsideFolders(paths, folders, changed []string) []string {
 	var out []string
 	for _, p := range paths {
-		if !strings.HasPrefix(p, wip) || slices.Contains(rep.Paths, p) {
+		if !storygit.InFolders(p, folders) || slices.Contains(changed, p) {
 			out = append(out, p)
 		}
 	}
-	return out, nil
+	return out
 }
 
 // StaleTiers are the tiers a story's report rep ran, passed or reused, that
@@ -1142,12 +1148,12 @@ func (v *storyRun) rebase() []Finding {
 }
 
 // sync finds that the story's branch lacks commits of the main branch,
-// unless what they changed since the branch left it is only paths under the
-// manifest's wip folder that the branch does not change; then it passes
-// over them, and its note names them (ADR-0135). In SyncOnly's run with
-// AsAcceptance, commits that change paths outside the wip folder are judged
-// as the acceptance's verify_behind_main judges them (asAcceptance,
-// ADR-0330).
+// unless what they changed since the branch left it is only paths under
+// flai's folders (storygit.FlaiFolders) that the branch does not change; then
+// it passes over them, and its note names them (ADR-0135, ADR-0342). In
+// SyncOnly's run with AsAcceptance, commits that change paths outside flai's
+// folders are judged as the acceptance's verify_behind_main judges them
+// (asAcceptance, ADR-0330).
 func (v *storyRun) sync() []Finding {
 	paths, commits, err := BaseChanges(v.opts.Git, v.worktree, v.base)
 	if err != nil {
@@ -1156,19 +1162,17 @@ func (v *storyRun) sync() []Finding {
 	if len(commits) == 0 {
 		return nil
 	}
-	wip, err := v.wipPrefix()
-	if err != nil {
-		return []Finding{{Name: StepSync, Message: err.Error()}}
-	}
+	folders := storygit.FlaiFolders(v.opts.Project.Manifest)
 	var outside, shared []string
 	for _, p := range paths {
 		switch {
-		case !strings.HasPrefix(p, wip):
+		case !storygit.InFolders(p, folders):
 			outside = append(outside, p)
 		case slices.Contains(v.paths, p):
 			shared = append(shared, p)
 		}
 	}
+	named := foldersText(folders)
 	behind := fmt.Sprintf("the branch does not contain %s, %s behind it", v.base, plural(len(commits), "commit"))
 	fix := fmt.Sprintf("run flai stream sync %s, resolve what it reports, and verify again", v.story)
 	change := "change"
@@ -1177,28 +1181,24 @@ func (v *storyRun) sync() []Finding {
 	}
 	switch {
 	case len(outside) > 0:
-		stop := fmt.Sprintf("%s, which %s paths outside %s: %s", behind, change, wip, few(outside, 3))
-		// a wip path both change is a conflict the sync must resolve,
-		// whatever the gate would send back
+		stop := fmt.Sprintf("%s, which %s paths outside %s: %s", behind, change, named, few(outside, 3))
+		// a path under flai's folders both change is a conflict the sync
+		// must resolve, whatever the gate would send back
 		if v.syncOnly && v.opts.AsAcceptance && len(shared) == 0 {
 			return v.asAcceptance(stop, fix)
 		}
 		return []Finding{{Name: StepSync, Message: stop + "; " + fix}}
 	case len(shared) > 0:
-		return []Finding{{Name: StepSync, Message: fmt.Sprintf("%s, which %s %s paths the branch changes too: %s; %s", behind, change, wip, few(shared, 3), fix)}}
+		return []Finding{{Name: StepSync, Message: fmt.Sprintf("%s, which %s paths under %s the branch changes too: %s; %s", behind, change, named, few(shared, 3), fix)}}
 	}
-	v.note = fmt.Sprintf("passed over %s of %s that %s only %s paths the branch does not change: %s", plural(len(commits), "commit"), v.base, change, wip, few(commits, 10))
+	v.note = fmt.Sprintf("passed over %s of %s that %s only paths under %s the branch does not change: %s", plural(len(commits), "commit"), v.base, change, named, few(commits, 10))
 	return nil
 }
 
-// wipPrefix is the manifest's wip folder relative to the project's root,
-// with a trailing slash, as git names the paths under it.
-func (v *storyRun) wipPrefix() (string, error) {
-	wip, err := filepath.Rel(mainRoot(v.opts.Project), v.opts.Project.WipDir())
-	if err != nil {
-		return "", fmt.Errorf("cannot tell which paths are under the wip folder %s: %w; check the layout in the project's manifest", v.opts.Project.WipDir(), err)
-	}
-	return filepath.ToSlash(wip) + "/", nil
+// foldersText names flai's folders for a message, each with a trailing
+// slash, as git names the paths under it.
+func foldersText(folders []string) string {
+	return "flai's folders (" + strings.Join(folders, "/, ") + "/)"
 }
 
 // plural is n and the noun, plural but for one.
@@ -1305,11 +1305,11 @@ func tierStep(tr TierResult) Step {
 // (S-0341). At another, it reuses the suite only when the branch's own
 // change, its patch id, is the same, and stops at the first tier that the
 // paths the main branch brought in between the two merge bases select, but
-// for wip paths the branch does not change (ADR-0135), and, with
-// AsAcceptance, but for those that do not overlap the branch's change set
-// (ADR-0303, S-0867), as the branch's own select its tiers, or that covers
-// one they select; then it answers, as the
-// note for that tier, why it runs again, and the first tier it reuses across
+// for paths under flai's folders the branch does not change (ADR-0135,
+// ADR-0342), and, with AsAcceptance, but for those that do not overlap the
+// branch's change set (ADR-0303, S-0867), as the branch's own select its
+// tiers, or that covers one they select; then it answers, as the note for
+// that tier, why it runs again, and the first tier it reuses across
 // the main branch's new commits says so (ADR-0156, ADR-0312 §7).
 func (v *storyRun) reusable(selected, listed []Selected) (steps []Step, sentBackNote string) {
 	if v.opts.Fresh || v.baseCommit == "" {
@@ -1379,8 +1379,9 @@ func (v *storyRun) reusable(selected, listed []Selected) (steps []Step, sentBack
 // when its tiers may be reused at all, moved when the entry is at another
 // head or base commit, the paths the main branch brought in since its merge
 // base that count, and the tiers they send back. brought counts every path
-// it brought in but the wip paths left out, and overlapOnly says only those
-// of them that overlap the branch's change set count (S-0867).
+// it brought in but those under flai's folders left out, and overlapOnly
+// says only those of them that overlap the branch's change set count
+// (S-0867).
 type suiteGate struct {
 	ok, moved   bool
 	suite       verifyrecord.Suite
@@ -1419,9 +1420,7 @@ func (v *storyRun) gate(suites []verifyrecord.Suite, name string, selected, list
 		if err != nil {
 			return suiteGate{}
 		}
-		if g.mainPaths, err = v.outsideWip(paths); err != nil {
-			return suiteGate{}
-		}
+		g.mainPaths = v.outsideFlaiFolders(paths)
 		g.brought = len(g.mainPaths)
 		if v.opts.AsAcceptance {
 			g.overlapOnly = true
@@ -1444,21 +1443,12 @@ func reusedStep(ran map[string]Step, sel Selected) (step Step, lastRan bool) {
 	return Step{Name: sel.Tier.Name, Tier: true, Command: sel.Argv, Dir: sel.Tier.Dir}, false
 }
 
-// outsideWip leaves out of paths the main branch brought in those under the
-// wip folder that the branch does not change: no tier's result reads them
-// (ADR-0135), so they send no tier back, as they hold no sync back.
-func (v *storyRun) outsideWip(paths []string) ([]string, error) {
-	wip, err := v.wipPrefix()
-	if err != nil {
-		return nil, err
-	}
-	var out []string
-	for _, p := range paths {
-		if !strings.HasPrefix(p, wip) || slices.Contains(v.paths, p) {
-			out = append(out, p)
-		}
-	}
-	return out, nil
+// outsideFlaiFolders leaves out of paths the main branch brought in those
+// under flai's folders that the branch does not change: no tier's result
+// reads them (ADR-0135, ADR-0342), so they send no tier back, as they hold
+// no sync back.
+func (v *storyRun) outsideFlaiFolders(paths []string) []string {
+	return outsideFolders(paths, storygit.FlaiFolders(v.opts.Project.Manifest), v.paths)
 }
 
 // sentBack are the names of the selected tiers that the paths the main
@@ -1510,7 +1500,7 @@ func (v *storyRun) reusedNote(g suiteGate) string {
 	n := len(g.mainPaths)
 	switch {
 	case g.brought == 0:
-		return fmt.Sprintf("%s, and %s brought in only wip paths the branch does not change", same, v.base)
+		return fmt.Sprintf("%s, and %s brought in only paths under %s the branch does not change", same, v.base, foldersText(storygit.FlaiFolders(v.opts.Project.Manifest)))
 	case g.overlapOnly && n == 0:
 		return fmt.Sprintf("%s, and none of the %s %s brought in overlaps its change set (ADR-0303)", same, plural(g.brought, "path"), v.base)
 	case g.overlapOnly:

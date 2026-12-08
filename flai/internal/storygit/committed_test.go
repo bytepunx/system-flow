@@ -109,7 +109,7 @@ func TestFlaiFolders(t *testing.T) {
 	}{
 		{map[string]string{"wip": "wip", "design": "design"}, []string{"wip", "design/digest", "design/analysis", "design/issues"}},
 		{map[string]string{"wip": "./work/", "design": "docs/design/"}, []string{"work", "docs/design/digest", "docs/design/analysis", "docs/design/issues"}},
-		{nil, []string{"design/digest", "design/analysis", "design/issues"}},
+		{nil, []string{"wip", "design/digest", "design/analysis", "design/issues"}},
 	} {
 		if got := FlaiFolders(manifest.Manifest{Layout: c.layout}); !reflect.DeepEqual(got, c.want) {
 			t.Errorf("FlaiFolders(%v) = %v, want %v", c.layout, got, c.want)
