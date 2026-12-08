@@ -11,9 +11,9 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
-	"sync"
 	"time"
 
+	"github.com/bytepunx/system-flow/flai/internal/atomicfile"
 	"github.com/bytepunx/system-flow/flai/internal/execx"
 	"github.com/bytepunx/system-flow/flai/internal/harness"
 	"github.com/bytepunx/system-flow/flai/internal/kluster"
@@ -23,10 +23,11 @@ import (
 
 // Running checks for a story in review (S-0082, ADR-0029): the operator's
 // named commands (ResolveChecks), run in order in the story's worktree,
-// stopping at the first failure. One run per story at a time. A run's
-// process, and everything it spawned, is reachable to cancel: Detach gives
-// each one its own process group, so TerminateGroup and, if it does not
-// answer, KillGroup reach the whole tree, not only the direct child.
+// stopping at the first failure. One run per story of a project at a time,
+// kept under the project (Checks). A run's process, and everything it
+// spawned, is reachable to cancel: Detach gives each one its own process
+// group, so TerminateGroup and, if it does not answer, KillGroup reach the
+// whole tree, not only the direct child.
 
 // CheckStep is one named command's own record within a run.
 type CheckStep struct {
@@ -63,18 +64,35 @@ type ChecksRun struct {
 	Commit    string `json:"commit,omitempty"`
 }
 
-func (d Dir) checksDir() string                { return filepath.Join(string(d), "checks") }
-func (d Dir) checksState(story string) string  { return filepath.Join(d.checksDir(), story+".json") }
-func (d Dir) checksCancel(story string) string { return filepath.Join(d.checksDir(), story+".cancel") }
+// Checks is where one project's checks runs are kept (S-0884): each story's
+// state, <story>.json, its cancel file, <story>.cancel, and the log of each
+// run, <story>-<UTC stamp>.log, in the folder .flai-cache/checks of the
+// project's main checkout, so that two projects one flai serve serves, each
+// with a story of the same ID, run, read, and cancel their own runs. Nothing
+// of a checks run is written under flai serve's own folder.
+type Checks struct{ root string }
 
-var checksMu sync.Mutex
+// ChecksOf is the checks runs of the project whose main checkout is root.
+func ChecksOf(root string) Checks { return Checks{root: root} }
 
-// ChecksState reads the last known state of a story's checks, if any run
-// has ever started.
-func (d Dir) ChecksState(story string) (ChecksRun, bool) {
-	checksMu.Lock()
-	defer checksMu.Unlock()
-	data, err := os.ReadFile(d.checksState(story))
+// Dir is the folder the project's checks runs are kept in.
+func (c Checks) Dir() string { return filepath.Join(c.root, ".flai-cache", "checks") }
+
+func (c Checks) statePath(story string) string  { return filepath.Join(c.Dir(), story+".json") }
+func (c Checks) cancelPath(story string) string { return filepath.Join(c.Dir(), story+".cancel") }
+
+// mkdir makes the project's checks folder, saying what to fix when it cannot.
+func (c Checks) mkdir() error {
+	if err := os.MkdirAll(c.Dir(), 0o700); err != nil {
+		return fmt.Errorf("make the project's checks folder %s: %w; check that the project's .flai-cache is writable", c.Dir(), err)
+	}
+	return nil
+}
+
+// State reads the last known state of a story's checks, if any run has
+// ever started in the project.
+func (c Checks) State(story string) (ChecksRun, bool) {
+	data, err := os.ReadFile(c.statePath(story))
 	if err != nil {
 		return ChecksRun{}, false
 	}
@@ -85,35 +103,44 @@ func (d Dir) ChecksState(story string) (ChecksRun, bool) {
 	return run, true
 }
 
-func (d Dir) writeChecksState(run ChecksRun) error {
-	checksMu.Lock()
-	defer checksMu.Unlock()
-	if err := os.MkdirAll(d.checksDir(), 0o700); err != nil {
+// writeState replaces the state of run's story in one step, so that a
+// reader sees the old state or the new, never a partial one; only the run
+// itself writes it.
+func (c Checks) writeState(run ChecksRun) error {
+	if err := c.mkdir(); err != nil {
 		return err
 	}
-	return d.write(d.checksState(run.Story), run)
+	data, err := json.MarshalIndent(run, "", "  ")
+	if err != nil {
+		return err
+	}
+	path := c.statePath(run.Story)
+	if err := atomicfile.WriteFile(path, append(data, '\n'), 0o600); err != nil {
+		return fmt.Errorf("record the checks run of %s at %s: %w; check that the project's .flai-cache is writable", run.Story, path, err)
+	}
+	return nil
 }
 
-// CancelChecks asks a story's active run to stop: it touches a sentinel
-// file the run itself watches for and kills its own current step on
-// (below), then waits up to grace for the state file to say it is no
-// longer running. It never signals a process directly: only the run's own
-// process, which alone writes this story's state, ever does that, so there
-// is nothing here for two processes to race over.
-func (d Dir) CancelChecks(story string, grace time.Duration, sleep func(time.Duration)) error {
-	run, ok := d.ChecksState(story)
+// Cancel asks a story's active run to stop: it touches a sentinel file the
+// run itself watches for and kills its own current step on (below), then
+// waits up to grace for the state file to say it is no longer running. It
+// never signals a process directly: only the run's own process, which alone
+// writes this story's state, ever does that, so there is nothing here for
+// two processes to race over.
+func (c Checks) Cancel(story string, grace time.Duration, sleep func(time.Duration)) error {
+	run, ok := c.State(story)
 	if !ok || !run.Running {
 		return fmt.Errorf("no checks run is active for %s", story)
 	}
-	if err := os.MkdirAll(d.checksDir(), 0o700); err != nil {
+	if err := c.mkdir(); err != nil {
 		return err
 	}
-	if err := os.WriteFile(d.checksCancel(story), nil, 0o600); err != nil {
-		return err
+	if err := os.WriteFile(c.cancelPath(story), nil, 0o600); err != nil {
+		return fmt.Errorf("ask the checks run of %s to stop at %s: %w; check that the project's .flai-cache is writable", story, c.cancelPath(story), err)
 	}
 	deadline := time.Now().Add(grace)
 	for time.Now().Before(deadline) {
-		if run, ok := d.ChecksState(story); ok && !run.Running {
+		if run, ok := c.State(story); ok && !run.Running {
 			return nil
 		}
 		sleep(50 * time.Millisecond)
@@ -121,37 +148,36 @@ func (d Dir) CancelChecks(story string, grace time.Duration, sleep func(time.Dur
 	return fmt.Errorf("%s did not stop within %s; flai checks status %s says whether it has since", story, grace, story)
 }
 
-// RunChecks runs every configured command in order, in the worktree, for
-// story, refusing if a run is already active for it. It blocks until the
-// sequence ends, is cancelled, or cfg.Timeout passes, writing the state
+// Run runs every configured command in order, in the worktree, for story,
+// refusing if a run is already active for it in the project. It blocks until
+// the sequence ends, is cancelled, or cfg.Timeout passes, writing the state
 // file as it goes so any process asking (flai checks status, flai checks
 // tail, a concurrent cancel) sees it live, not only once this returns.
-func (d Dir) RunChecks(story, root, worktree string, cfg ChecksConfig, now func() time.Time) (ChecksRun, error) {
-	return d.RunChecksWith(context.Background(), story, root, worktree, cfg, nil, now)
+func (c Checks) Run(story, worktree string, cfg ChecksConfig, now func() time.Time) (ChecksRun, error) {
+	return c.RunWith(context.Background(), story, worktree, cfg, nil, now)
 }
 
-// RunChecksWith is RunChecks with env added to each check's environment,
-// over flai's own, such as a kluster namespace's variables (S-0579,
-// ADR-0254 §8), and cut short when ctx ends: interrupted when flai serve's
-// stop ended it, kluster.Stopped, else cancelled (checksCut). With no env
-// each check gets flai's environment as it is.
-func (d Dir) RunChecksWith(ctx context.Context, story, root, worktree string, cfg ChecksConfig, env []string, now func() time.Time) (ChecksRun, error) {
-	return d.RunChecksIn(ctx, story, root, worktree, cfg, env, nil, now)
+// RunWith is Run with env added to each check's environment, over flai's
+// own, such as a kluster namespace's variables (S-0579, ADR-0254 §8), and
+// cut short when ctx ends: interrupted when flai serve's stop ended it,
+// kluster.Stopped, else cancelled (checksCut). With no env each check gets
+// flai's environment as it is.
+func (c Checks) RunWith(ctx context.Context, story, worktree string, cfg ChecksConfig, env []string, now func() time.Time) (ChecksRun, error) {
+	return c.RunIn(ctx, story, worktree, cfg, env, nil, now)
 }
 
-// RunChecksIn is RunChecksWith with each check run in the story's container,
-// in, when in is not nil, as ChecksContainer gives it for a story whose agent
-// runs on the container harness (ADR-0274, I-0295): no check's program runs on
-// the host then, and a container that cannot run fails the check. With in nil
-// each check runs on the host, in the worktree, as RunChecksWith runs it.
-func (d Dir) RunChecksIn(ctx context.Context, story, root, worktree string, cfg ChecksConfig, env []string, in *CheckContainer, now func() time.Time) (ChecksRun, error) {
-	return d.RunChecksAs(ctx, "", story, root, worktree, cfg, env, in, now)
+// RunIn is RunWith with each check run in the story's container, in, when
+// in is not nil, as ChecksContainer gives it for a story whose agent runs on
+// the container harness (ADR-0274, I-0295): no check's program runs on the
+// host then, and a container that cannot run fails the check. With in nil
+// each check runs on the host, in the worktree, as RunWith runs it.
+func (c Checks) RunIn(ctx context.Context, story, worktree string, cfg ChecksConfig, env []string, in *CheckContainer, now func() time.Time) (ChecksRun, error) {
+	return c.RunAs(ctx, "", story, worktree, cfg, env, in, now)
 }
 
-// RunChecksAs is RunChecksIn for by, who asked for the run, as its AskedBy
-// keeps it.
-func (d Dir) RunChecksAs(ctx context.Context, by, story, root, worktree string, cfg ChecksConfig, env []string, in *CheckContainer, now func() time.Time) (ChecksRun, error) {
-	if existing, ok := d.ChecksState(story); ok && existing.Running && Alive(existing.PID) {
+// RunAs is RunIn for by, who asked for the run, as its AskedBy keeps it.
+func (c Checks) RunAs(ctx context.Context, by, story, worktree string, cfg ChecksConfig, env []string, in *CheckContainer, now func() time.Time) (ChecksRun, error) {
+	if existing, ok := c.State(story); ok && existing.Running && Alive(existing.PID) {
 		return ChecksRun{}, fmt.Errorf("a checks run for %s is already active (pid %d); flai checks status %s says more", story, existing.PID, story)
 	}
 	if len(cfg.Commands) == 0 {
@@ -160,22 +186,23 @@ func (d Dir) RunChecksAs(ctx context.Context, by, story, root, worktree string, 
 	if _, err := os.Stat(worktree); err != nil {
 		return ChecksRun{}, fmt.Errorf("%s has no worktree at %s; open one with flai stream open %s", story, worktree, story)
 	}
-	_ = os.Remove(d.checksCancel(story)) // a stale one from a run that ended on its own
+	cancelFile := c.cancelPath(story)
+	_ = os.Remove(cancelFile) // a stale one from a run that ended on its own
 
-	if err := os.MkdirAll(d.checksDir(), 0o700); err != nil {
+	if err := c.mkdir(); err != nil {
 		return ChecksRun{}, err
 	}
-	logPath := filepath.Join(d.checksDir(), fmt.Sprintf("%s-%s.log", story, now().UTC().Format("20060102T150405Z")))
+	logPath := filepath.Join(c.Dir(), fmt.Sprintf("%s-%s.log", story, now().UTC().Format("20060102T150405Z")))
 	logFile, err := os.OpenFile(logPath, os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o600)
 	if err != nil {
-		return ChecksRun{}, err
+		return ChecksRun{}, fmt.Errorf("open the checks log of %s at %s: %w; check that the project's .flai-cache is writable", story, logPath, err)
 	}
 	defer func() { _ = logFile.Close() }()
 
 	started := now().UTC()
-	run := ChecksRun{Story: story, Root: root, Running: true, Started: started.Format(time.RFC3339), Log: logPath, AskedBy: by,
+	run := ChecksRun{Story: story, Root: c.root, Running: true, Started: started.Format(time.RFC3339), Log: logPath, AskedBy: by,
 		Namespace: envValue(env, "FLAI_KLUSTER_NAMESPACE"), Commit: envValue(env, "FLAI_KLUSTER_COMMIT")}
-	if err := d.writeChecksState(run); err != nil {
+	if err := c.writeState(run); err != nil {
 		return ChecksRun{}, err
 	}
 
@@ -190,7 +217,7 @@ func (d Dir) RunChecksAs(ctx context.Context, by, story, root, worktree string, 
 		// The wait for the image job is not the checks' own time, so it is
 		// outside their timeout; a cancel ends it as it ends a check.
 		var killedBy string
-		if in, killedBy = in.ready(ctx, d.checksCancel(story), logFile); killedBy != "" {
+		if in, killedBy = in.ready(ctx, cancelFile, logFile); killedBy != "" {
 			outcome, commands = killedBy, nil
 		}
 	}
@@ -209,16 +236,16 @@ stepLoop:
 		step := CheckStep{Name: nc.Name, Command: filepath.Base(argv[0]), Started: now().UTC().Format(time.RFC3339)}
 		onStart := func(pid int) {
 			run.PID, run.Current = pid, nc.Name
-			_ = d.writeChecksState(run)
+			_ = c.writeState(run)
 		}
 		var exitCode *int
 		var killedBy string
 		var startErr error
 		if in == nil {
-			exitCode, killedBy, startErr = runOneCheck(ctx, d.checksCancel(story), worktree, argv, env, logFile, onStart, nil)
+			exitCode, killedBy, startErr = runOneCheck(ctx, cancelFile, worktree, argv, env, logFile, onStart, nil)
 		} else {
 			id := fmt.Sprintf("%s-%d", started.Format("20060102T150405Z"), i+1)
-			exitCode, killedBy, startErr = in.run(ctx, d.checksCancel(story), root, story, id, worktree, argv, env, logFile, onStart)
+			exitCode, killedBy, startErr = in.run(ctx, cancelFile, c.root, story, id, worktree, argv, env, logFile, onStart)
 		}
 		step.Ended = now().UTC().Format(time.RFC3339)
 		step.Exit = exitCode
@@ -236,14 +263,14 @@ stepLoop:
 			outcome = "failed"
 			break stepLoop
 		}
-		_ = d.writeChecksState(run)
+		_ = c.writeState(run)
 	}
 
 	run.Running, run.Current, run.PID = false, "", 0
 	run.Outcome = outcome
 	run.Ended = now().UTC().Format(time.RFC3339)
-	_ = os.Remove(d.checksCancel(story))
-	if err := d.writeChecksState(run); err != nil {
+	_ = os.Remove(cancelFile)
+	if err := c.writeState(run); err != nil {
 		return run, err
 	}
 	return run, nil

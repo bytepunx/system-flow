@@ -1805,7 +1805,7 @@ func TestAReviewChecksRunServesStopCutsSendsNothingBackAndRunsAgain(t *testing.T
 	lab := stopCutLab(t)
 	story := lab.inReview("Cut", klHeadB)
 	stop, wait := stopCutStart(lab)
-	waitForRunning(t, lab.opts.Dir, story)
+	waitForRunning(t, lab.checks(), story)
 	stop()
 	wait()
 
@@ -1819,7 +1819,7 @@ func TestAReviewChecksRunServesStopCutsSendsNothingBackAndRunsAgain(t *testing.T
 	if r, _, _ := kluster.ReadRecord(lab.root, ns); r.Outcome != kluster.OutcomePassed || r.ChecksCommit != klHeadB || r.ChecksOutcome != kluster.OutcomeInterrupted {
 		t.Errorf("the record = %+v, want the deploy passed and the checks interrupted at %s", r, short(klHeadB))
 	}
-	if run, ok := lab.opts.Dir.ChecksState(story); !ok || run.Outcome != kluster.OutcomeInterrupted {
+	if run, ok := lab.checks().State(story); !ok || run.Outcome != kluster.OutcomeInterrupted {
 		t.Errorf("the checks status = %+v, want the run interrupted", run)
 	}
 	if _, tried := readKlusterTried(lab.root, ns); tried {
@@ -1961,8 +1961,8 @@ func TestAReviewChecksRunCancelledOrTimedOutIsStillSentBack(t *testing.T) {
 				lab.round()
 			}()
 			if c.want == "cancelled" {
-				waitForRunning(t, lab.opts.Dir, story)
-				if err := lab.opts.Dir.CancelChecks(story, 10*time.Second, func(d time.Duration) { time.Sleep(d) }); err != nil {
+				waitForRunning(t, lab.checks(), story)
+				if err := lab.checks().Cancel(story, 10*time.Second, func(d time.Duration) { time.Sleep(d) }); err != nil {
 					t.Fatal(err)
 				}
 			}

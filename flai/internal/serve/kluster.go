@@ -1376,7 +1376,7 @@ func (p *klusterPass) runChecks(ctx context.Context, repo *workitem.Repo, j klus
 		agents = p.o.Agent(p.e.Root)
 	}
 	in := checksContainerOf(repo, j.story, agents, dockerOf(p.o), p.o.imageJobs, p.e.Key)
-	run, err := p.o.Dir.RunChecksAs(ctx, j.asker(), j.story, mainCheckout(repo), repo.WorktreePath(j.story), cfg, env, in, p.o.Now)
+	run, err := ChecksOf(mainCheckout(repo)).RunAs(ctx, j.asker(), j.story, repo.WorktreePath(j.story), cfg, env, in, p.o.Now)
 	if err != nil {
 		p.journalJob(j, "failed", fmt.Sprintf("checks of %s against %s at %s not run: %v", j.story, ns, short(commit), err))
 		p.o.Logger.Info("kluster checks not run", "component", "serve", "root", p.e.Root, "story", j.story, "namespace", ns, "err", err.Error())

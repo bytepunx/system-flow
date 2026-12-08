@@ -810,7 +810,7 @@ func TestAnAskedChecksRunIsRecordedWithItsCommitOutcomeLogAndAsker(t *testing.T)
 	if got := lab.kluster.since(calls); len(got) != 0 {
 		t.Errorf("an asked checks run called the kluster: %v", got)
 	}
-	run, ok := lab.opts.Dir.ChecksState(story)
+	run, ok := lab.checks().State(story)
 	if !ok || run.Outcome != kluster.OutcomePassed || run.AskedBy != agent || run.Commit != klHeadA || run.Namespace != ns || run.Log == "" {
 		t.Fatalf("checks status = %+v, want a passed run at %s against %s asked by %s", run, short(klHeadA), ns, agent)
 	}
@@ -864,7 +864,7 @@ func TestAFailedAskedChecksRunOpensNoThreadAndItsEventNamesTheCheck(t *testing.T
 	if got := lab.status(story); got != workitem.InProgress {
 		t.Fatalf("the story is %s after its asked checks run failed, want it left in progress", got)
 	}
-	run, _ := lab.opts.Dir.ChecksState(story)
+	run, _ := lab.checks().State(story)
 	j := lab.asked(story)
 	if j.ID != a.Job || j.Outcome != kluster.OutcomeFailed || j.FailedStep != "golden" || j.ExitCode == nil || *j.ExitCode != 3 || j.Log != run.Log || !strings.Contains(j.Error, "the check golden") {
 		t.Fatalf("the job's state = %+v, want it failed at the check golden with exit code 3 and the run's log", j)
@@ -1040,7 +1040,7 @@ func TestAChecksRequestForAStoryInReviewIsAnsweredFromTheRecord(t *testing.T) {
 	if r.ChecksLog == "" || r.AskedBy != forgeAuthor {
 		t.Fatalf("the review's record = %+v, want its checks log kept and asked by %s", r, forgeAuthor)
 	}
-	if run, _ := lab.opts.Dir.ChecksState(story); run.AskedBy != forgeAuthor || run.Commit != klHeadA || run.Namespace != ns {
+	if run, _ := lab.checks().State(story); run.AskedBy != forgeAuthor || run.Commit != klHeadA || run.Namespace != ns {
 		t.Errorf("the review's checks status = %+v, want it asked by %s at %s against %s", run, forgeAuthor, short(klHeadA), ns)
 	}
 	a := lab.ask(story, kluster.KindChecks, klAgent)
@@ -1080,7 +1080,7 @@ func TestAChecksRequestWhileTheReviewsDeployRunsIsAnsweredWithItsKindAndTheCheck
 	if !strings.HasPrefix(a.Job, story+"-deploy-") || a.JobKind != kluster.KindDeploy || a.Kind != kluster.KindChecks || a.Started || a.Refused() || a.Recorded {
 		t.Fatalf("answer = %+v, want the review's running deploy found, its kind named", a)
 	}
-	if want := lab.opts.Dir.checksDir(); a.Log != want {
+	if want := lab.checks().Dir(); a.Log != want {
 		t.Errorf("answer's log = %s, want the checks runs' log folder %s", a.Log, want)
 	}
 	if queued != 0 {
