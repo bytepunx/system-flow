@@ -2,12 +2,12 @@
 id: I-0446
 title: After a k3d API port moves, flai kluster deploy's own flai-agent ServiceAccount step reads the stale kept kubeconfig and fails a deploy whose deploy script passed
 class: blocker
-status: open
+status: closed
 count: 2
 cost: 40m
 first_reported: 2026-12-07T19:57:37Z
 last_reported: 2026-12-08T08:46:46Z
-updated: 2026-12-08T08:46:51Z
+updated: 2026-12-08T09:45:06Z
 ---
 
 # I-0446 After a k3d API port moves, flai kluster deploy's own flai-agent ServiceAccount step reads the stale kept kubeconfig and fails a deploy whose deploy script passed
@@ -27,3 +27,4 @@ Transferred from the signet project, where it is I-0020, remediated on signet's 
 ## Remediation
 
 Story S-0891 remediates this issue, created from it at 2026-12-08T08:46:51Z.
+Closed 2026-12-08T09:45:06Z: S-0891 fixed it. Before each deploy, teardown, and promotion, once it holds the job lock, and before each checks run flai serve makes, Cluster.Heal probes the kept kubeconfig's server. The probe is a TLS handshake verified against the kept certificate authority. When it fails, as on a refused connection or a certificate another cluster signed, and kluster status lists the cluster running, Heal writes the kubeconfig again with kluster kubeconfig. It then writes each story namespace's own kubeconfig again, keeping its token. TestADeployHealsAStaleKubeconfigBeforeItsFirstStep reproduces the failed flai-agent step.
