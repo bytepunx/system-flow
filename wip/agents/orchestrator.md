@@ -1,9 +1,9 @@
 ---
 kind: orchestrator
-accrued_cost: 2349.2882
-accrued_seconds: 1594383
-tasks_completed: 4648
-last_run: 2026-12-08T11:54:40Z
+accrued_cost: 2349.7898
+accrued_seconds: 1594475
+tasks_completed: 4652
+last_run: 2026-12-08T11:56:21Z
 ---
 
 # Orchestrator activity
@@ -32576,6 +32576,34 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: S-0893
 - Seconds: 45
 - Cost: 0.3537 USD, estimated
+
+### 2026-12-08T11:55:15Z
+
+- Summary: Published S-0893 under the threshold policy: 1 story at 1800 USD/week, against thresholds of count 1 and 1000 USD/week. flai went 1.115.24 → 1.115.25 (tag flai/v1.115.25). The template went 1.1.62 → 1.1.63, pushed to system-flow-template at 47dbc41.
+- Items: S-0893
+- Seconds: 35
+- Cost: 0.0345 USD, estimated
+
+### 2026-12-08T11:55:36Z
+
+- Summary: I accepted S-0893 and published it.
+- Items: none
+- Seconds: 21
+- Cost: 0.1674 USD, estimated
+
+### 2026-12-08T11:56:00Z
+
+- Summary: Release-due for S-0893: no publish. release_evaluate (threshold) is not met: 0 stories pending, 0 USD/week, against count 1 and 1000 USD/week. S-0893 is already released as flai 1.115.25 (tag flai/v1.115.25) and template 1.1.63, commit dc88a7a6f. Left TH-1388 to the operator: its last entry is the curator's, not a story's agent's or a planner's, and it asks for an operator decision that is not recorded yet (does finalizing a draft answer its plan thread, and is ADR-0345 accepted).
+- Items: S-0893
+- Seconds: 15
+- Cost: 0.1274 USD, estimated
+
+### 2026-12-08T11:56:21Z
+
+- Summary: I published nothing and answered nothing this run. S-0893 was already released, and TH-1388 is yours to answer.
+- Items: none
+- Seconds: 21
+- Cost: 0.1723 USD, estimated
 
 ## Refusals
 

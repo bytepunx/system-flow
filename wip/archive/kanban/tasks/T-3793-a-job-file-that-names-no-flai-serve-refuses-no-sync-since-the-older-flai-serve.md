@@ -23,16 +23,16 @@ tags: []
 touches: [flai/internal/closeout/closeout.go, flai/internal/closeout/closeout_test.go, flai/internal/storygit/sync_test.go, flai/cmd/stream.go, design/adrs, design/system/workflow.md, design/system/flai-cli.md, docs/users/flai.md, docs/users/flai-reference.md]
 usage:
   source: log
-  seconds: 483
+  seconds: 491
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 10
-      output: 105
-      cache_read: 685424
-      cache_write: 5551
-      cost: 0.3528
+      input: 55
+      output: 2256
+      cache_read: 683446
+      cache_write: 17933
+      cost: 0.2955
 ---
 # T-3793 A job file that names no flai serve refuses no sync, since the older flai serve that wrote it gives its processes no FLAI_JOB
 

@@ -25,14 +25,14 @@ usage:
   source: log
   seconds: 54
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 53
-      output: 16442
-      cache_read: 3850072
-      cache_write: 157529
-      cost: 2.0545
+      input: 317
+      output: 12938
+      cache_read: 3919222
+      cache_write: 102836
+      cost: 1.6943
 ---
 # T-3767 Propose the fix for I-0424 to the operator and record it in the workflow design
 

@@ -3,10 +3,10 @@ id: S-0889
 type: story
 nature: remediation
 title: flai stream sync rebases a story's branch under its own running close-out job, so the job runs its tiers over a tree that changes beneath it
-status: in-progress
+status: done
 owner: alex
 created: 2026-12-08T08:46:49Z
-updated: 2026-12-08T11:42:10Z
+updated: 2026-12-08T12:14:07Z
 transitions:
   - to: ready
     at: 2026-12-08T09:02:41Z
@@ -14,6 +14,12 @@ transitions:
   - to: in-progress
     at: 2026-12-08T09:56:44Z
     by: agent-S-0889
+  - to: review
+    at: 2026-12-08T12:12:54Z
+    by: agent-S-0889
+  - to: done
+    at: 2026-12-08T12:14:07Z
+    by: orchestrator
 blocked:
   - from: 2026-12-08T09:58:36Z
     until: 2026-12-08T09:58:36Z
@@ -31,20 +37,19 @@ agent:
     effort: high
 usage:
   source: log
-  seconds: 6285
-  estimated: true
-  priced_by: estimate
+  seconds: 7662
+  priced_by: harness
   turns:
     - day: 2026-12-08
-      ceremony: 6
-      work: 156
+      ceremony: 8
+      work: 179
   models:
     - model: claude-opus-5-5
-      input: 538
-      output: 102125
-      cache_read: 37846741
-      cache_write: 1090283
-      cost: 19.9321
+      input: 3397
+      output: 138637
+      cache_read: 41997770
+      cache_write: 1101975
+      cost: 18.1562
   strategic:
     - kind: planner
       seconds: 3
@@ -144,3 +149,12 @@ Tasks, in four layers:
 2. T-3768, after T-3767: every child of a close-out, resolve, or state job carries its job id. `closeout` gains the reader a sync asks.
 3. T-3769, after T-3768: `storygit.Sync` refuses while another job of the story runs, with the test that reproduces I-0424.
 4. T-3771 and T-3773, both after T-3769, run together: the ADR, the CLI design, and the user guide; and the issue's close.
+
+### Accepted by the orchestrator
+
+- Verified: 85a8450d595903a4ad12ed6a120a3b43bd666ebb
+- At: 2026-12-08T12:14:07Z
+
+Verdict: pass at 85a8450d595903a4ad12ed6a120a3b43bd666ebb: a sync now refuses while another job of the story runs, a test reproduces the case, and I-0424 is closed with a reason.
+- 1: flai/internal/storygit/sync.go, flai/internal/storygit/sync_test.go, flai/internal/closeout/closeout.go, flai/internal/closeout/closeout_test.go, flai/cmd/stream.go, flai/cmd/stream_sync_test.go, flai/cmd/task_done.go, flai/internal/taskdone/taskdone.go, flai/internal/taskdone/taskdone_test.go, flai/internal/serve/verifyjob.go, flai/internal/serve/verifyjob_container.go, flai/internal/serve/resolvejob.go, flai/internal/serve/statejob.go, flai/internal/serve/verifyjob_test.go, flai/internal/proc/proc.go
+- 2: design/issues/I-0424-flai-stream-sync-rebases-a-story-s-branch-under-its-own-running-close-out-job.md, design/issues/summary.md

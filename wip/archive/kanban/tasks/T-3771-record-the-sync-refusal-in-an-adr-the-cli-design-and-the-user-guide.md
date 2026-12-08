@@ -26,14 +26,14 @@ usage:
   source: log
   seconds: 59
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 13
-      output: 4155
-      cache_read: 972983
-      cache_write: 39810
-      cost: 0.5192
+      input: 80
+      output: 3270
+      cache_read: 990458
+      cache_write: 25989
+      cost: 0.4282
 ---
 # T-3771 Record the sync refusal in an ADR, the CLI design, and the user guide
 

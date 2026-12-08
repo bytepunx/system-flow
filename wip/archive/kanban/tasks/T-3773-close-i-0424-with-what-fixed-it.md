@@ -26,14 +26,14 @@ usage:
   source: log
   seconds: 81
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 23
-      output: 7035
-      cache_read: 1647414
-      cache_write: 67405
-      cost: 0.8791
+      input: 136
+      output: 5536
+      cache_read: 1677003
+      cache_write: 44003
+      cost: 0.725
 ---
 # T-3773 Close I-0424 with what fixed it
 

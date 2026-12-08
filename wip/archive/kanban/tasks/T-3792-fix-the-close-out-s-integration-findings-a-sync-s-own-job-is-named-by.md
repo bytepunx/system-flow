@@ -25,14 +25,14 @@ usage:
   source: log
   seconds: 460
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 12
-      output: 122
-      cache_read: 594885
-      cache_write: 5271
-      cost: 0.3065
+      input: 48
+      output: 1960
+      cache_read: 593620
+      cache_write: 15576
+      cost: 0.2566
 ---
 
 # T-3792 Fix the close-out's integration findings: a sync's own job is named by SyncOptions.Job, and settings.md names FLAI_JOB
