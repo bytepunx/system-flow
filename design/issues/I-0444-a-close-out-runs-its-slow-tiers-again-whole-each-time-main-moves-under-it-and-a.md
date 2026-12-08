@@ -2,12 +2,12 @@
 id: I-0444
 title: A close-out runs its slow tiers again whole each time main moves under it, and a commit of digest entries alone moves it
 class: efficiency
-status: open
+status: closed
 count: 1
 cost: 13m
 first_reported: 2026-12-07T06:09:35Z
 last_reported: 2026-12-07T06:09:35Z
-updated: 2026-12-08T08:46:48Z
+updated: 2026-12-08T09:58:51Z
 usage:
   strategic:
     - kind: analyzer
@@ -49,3 +49,4 @@ flai stats closeouts.weeks[] p50_seconds 314, 474, 602, 677, 738 from W45 to W49
 Found by the analysis in [2026-12-07-all.md](../analysis/2026-12-07-all.md).
 
 Story S-0888 remediates this issue, created from it at 2026-12-08T08:46:48Z.
+Closed 2026-12-08T09:58:51Z: S-0888, by ADR-0342. The close-out's sync step and last check, main's new paths for the reuse across a clean rebase, and the acceptance's verify_behind_main now leave out every folder flai writes (storygit.FlaiFolders: wip, design/digest, design/analysis, design/issues) but for the paths the branch changes, so a commit of digest entries, an analysis report, or an issue alone starts no round (TestVerifyPassesOverAndReusesAcrossMainsCommitsUnderFlaiFolders reproduces S-0872's round 2). A round reuses every tier main's new paths do not select, wherever it stands, so a markdown file on main runs only markdown again, not flaiover, integration, and smoke (TestVerifyReusesTheSlowTiersAfterAMarkdownTierMainsNewPathsSelect).
