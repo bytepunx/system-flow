@@ -6,8 +6,8 @@ sources: [TH-1375]
 topics: [checks, configuration, kluster, flai, cli, go, code, all]
 paths: [design/adrs, design/adrs/README.md]
 date: 2026-12-08
-status: active
-absorbed_by: ""
+status: absorbed
+absorbed_by: "design/adrs/0341-a-project-s-checks-and-timeout-are-named-in-its-manifest-and-may-be-overridden.md#decision"
 asked_again: []
 cited: []
 ---

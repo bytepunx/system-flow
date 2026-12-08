@@ -3,18 +3,27 @@ id: S-0885
 type: story
 nature: improvement
 title: A project's checks and timeout resolve per project, so flai checks run, the review pass, the kluster pass, and flai serve checks act on that project's own
-status: ready
+status: done
 parent: E-0037
 owner: alex
 created: 2026-12-08T03:13:49Z
-updated: 2026-12-08T05:31:34Z
+updated: 2026-12-08T06:52:39Z
 transitions:
   - to: ready
     at: 2026-12-08T03:43:13Z
     by: alex
+  - to: in-progress
+    at: 2026-12-08T05:31:39Z
+    by: agent-S-0885
+  - to: review
+    at: 2026-12-08T06:51:16Z
+    by: agent-S-0885
+  - to: done
+    at: 2026-12-08T06:52:39Z
+    by: orchestrator
 tags: [flai]
 topics: [checks, configuration, kluster]
-touches: [flai/internal/config/config.go, flai/internal/config/config_test.go, flai/cmd/serve_checks.go, flai/cmd/serve_actions_test.go, flai/internal/manifest/manifest.go, flai/internal/manifest/manifest_test.go, flai/internal/serve/checks_config.go, flai/internal/serve/checks_test.go, flai/cmd/serve_agent.go, flai/cmd/checks.go, flai/cmd/import_commit.go, flai/cmd/import_commit_test.go, flai/cmd/serve_view.go, flai/cmd/serve_settings.go, flai/cmd/serve_settings_test.go, flai/internal/hostapi/settings.go, flai/internal/hostapi/settings_test.go, flai/internal/hostapi/writes_test.go, docs/operators/settings.md, docs/users/flai.md, docs/users/flai-reference.md, docs/operators/index.md, docs/operators/runbooks/migrate.md, design/system/flai-cli.md, design/system/project-manifest.md]
+touches: [flai/internal/config/config.go, flai/internal/config/config_test.go, flai/cmd/serve_checks.go, flai/cmd/serve_actions_test.go, flai/internal/manifest/manifest.go, flai/internal/manifest/manifest_test.go, flai/internal/serve/checks_config.go, flai/internal/serve/checks_test.go, flai/cmd/serve_agent.go, flai/cmd/import_commit.go, flai/cmd/import_commit_test.go, flai/cmd/serve_view.go, flai/cmd/serve_settings.go, flai/cmd/serve_settings_test.go, flai/internal/hostapi/settings.go, flai/internal/hostapi/settings_test.go, flai/internal/hostapi/writes_test.go, docs/operators/settings.md, docs/users/flai.md, docs/users/flai-reference.md, docs/operators/index.md, docs/operators/runbooks/migrate.md, design/system/flai-cli.md, design/system/project-manifest.md, flai/cmd/checks_test.go, flai/internal/serve/checks.go]
 after: [S-0883]
 agent:
   harness: claude-code
@@ -22,9 +31,20 @@ agent:
   config:
     effort: high
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 4787
+  priced_by: harness
+  turns:
+    - day: 2026-12-08
+      ceremony: 4
+      work: 51
+  models:
+    - model: claude-opus-5-5
+      input: 484
+      output: 156439
+      cache_read: 30814023
+      cache_write: 1332143
+      cost: 16.9148
   strategic:
     - kind: orchestrator
       seconds: 14
@@ -54,13 +74,13 @@ The commands a story is checked with and the time one run may take are the proje
 
 ## Acceptance criteria
 
-- [ ] Two projects on one host, each with its own checks and timeout, each run their own commands within their own timeout, through `flai checks run`, the review pass, and the kluster pass, with a test that proves it
-- [ ] Changing one project's checks or timeout, with `flai serve checks set|timeout|clear --project <root>` or the host API's `settings.check` and `settings.checks_timeout`, changes nothing in another project
-- [ ] A project with no checks of its own runs its manifest's `checks:`; which wins when more than one place names checks is what S-0883's ADR says
-- [ ] `flai serve checks show` and the host API's `settings.get` give each project's checks, its timeout, and its manifest's, and say which applies
-- [ ] `flai serve checks set` refuses a name the host API refuses, the same 32-character rule in both
-- [ ] A host configuration that still holds the host-wide `checks.commands` and `checks.timeout_minutes` still parses, and no project loses or gains checks by this story alone: S-0886 moves that list
-- [ ] `docs/operators/settings.md`, `docs/users/flai.md`, `docs/users/flai-reference.md`, `docs/operators/index.md`, `docs/operators/runbooks/migrate.md`, `design/system/flai-cli.md`, and `design/system/project-manifest.md` describe the project's checks and timeout
+- [x] Two projects on one host, each with its own checks and timeout, each run their own commands within their own timeout, through `flai checks run`, the review pass, and the kluster pass, with a test that proves it
+- [x] Changing one project's checks or timeout, with `flai serve checks set|timeout|clear --project <root>` or the host API's `settings.check` and `settings.checks_timeout`, changes nothing in another project
+- [x] A project with no checks of its own runs its manifest's `checks:`; which wins when more than one place names checks is what S-0883's ADR says
+- [x] `flai serve checks show` and the host API's `settings.get` give each project's checks, its timeout, and its manifest's, and say which applies
+- [x] `flai serve checks set` refuses a name the host API refuses, the same 32-character rule in both
+- [x] A host configuration that still holds the host-wide `checks.commands` and `checks.timeout_minutes` still parses, and no project loses or gains checks by this story alone: S-0886 moves that list
+- [x] `docs/operators/settings.md`, `docs/users/flai.md`, `docs/users/flai-reference.md`, `docs/operators/index.md`, `docs/operators/runbooks/migrate.md`, `design/system/flai-cli.md`, and `design/system/project-manifest.md` describe the project's checks and timeout
 
 ## Tasks
 - T-3746 Name a project's checks and timeout where the ADR says, and give flai serve checks the project it acts on
@@ -114,3 +134,17 @@ Figures:
 
 - Forecast 2h, raised from `flai forecast`'s 25m. A config shape read by four callers, a new flag, the host API's settings writes, seven documents and a regenerated reference, and a close-out that runs flai's integration and smoke tiers and flaiover's tests of the built flai. Delivery is set after S-0883's.
 - Cost of delay value: waits for the operator's input on E-0037, asked on TH-1367.
+
+### Accepted by the orchestrator
+
+- Verified: 6b4a0cde6bdce32d0290c17ff46f72693cdbba7c
+- At: 2026-12-08T06:52:39Z
+
+Verdict: pass at 6b4a0cde6bdce32d0290c17ff46f72693cdbba7c; close-out passed every tier (integration, smoke included); all seven criteria met by the diff.
+- 1: flai/cmd/checks_test.go, flai/internal/serve/checks_config.go, flai/internal/serve/checks_test.go, flai/cmd/serve_agent.go, flai/cmd/import_commit.go
+- 2: flai/internal/config/config.go, flai/internal/config/config_test.go, flai/cmd/serve_checks.go, flai/cmd/serve_actions_test.go, flai/internal/hostapi/settings.go, flai/internal/hostapi/settings_test.go, flai/internal/hostapi/writes_test.go
+- 3: flai/internal/serve/checks_config.go, flai/internal/manifest/manifest.go, flai/internal/manifest/manifest_test.go, flai/internal/serve/checks_test.go
+- 4: flai/cmd/serve_view.go, flai/cmd/serve_settings.go, flai/cmd/serve_settings_test.go, flai/internal/hostapi/settings.go, flai/internal/hostapi/settings_test.go
+- 5: flai/internal/config/config.go, flai/cmd/serve_checks.go, flai/internal/hostapi/settings.go, flai/internal/config/config_test.go
+- 6: flai/internal/config/config.go, flai/internal/config/config_test.go, flai/internal/serve/checks_config.go
+- 7: docs/operators/settings.md, docs/users/flai.md, docs/users/flai-reference.md, docs/operators/index.md, docs/operators/runbooks/migrate.md, design/system/flai-cli.md, design/system/project-manifest.md

@@ -7,7 +7,6 @@ wip_limits:
   in-progress: 3
   review: 2
 order:
-  - S-0885
   - S-0886
   - S-0887
 ---

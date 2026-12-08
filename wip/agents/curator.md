@@ -1,9 +1,9 @@
 ---
 kind: curator
-accrued_cost: 448.7698
-accrued_seconds: 56171
-tasks_completed: 313
-last_run: 2026-12-08T04:53:39Z
+accrued_cost: 449.6819
+accrued_seconds: 56253
+tasks_completed: 314
+last_run: 2026-12-08T05:33:00Z
 ---
 
 # Curator activity
@@ -2515,3 +2515,11 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: D-0363, D-0402, D-0430, D-0564, D-0566, D-0568, D-0604, D-0622, D-0679, D-0708, D-0709
 - Seconds: 91
 - Cost: 1.8941 USD, estimated
+
+### 2026-12-08T05:33:00Z
+
+- Summary: I wrote no new entries, merged S-0883 and TH-1375 into D-0430, absorbed D-0710 into the Decision section of ADR-0341, and `flai digest compact` compacted none.
+- Trigger: accepted S-0883
+- Items: D-0430, D-0710
+- Seconds: 82
+- Cost: 0.9121 USD, estimated
