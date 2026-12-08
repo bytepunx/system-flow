@@ -2643,38 +2643,36 @@ func TestKlusterErrors(t *testing.T) {
 
 // S-0890, I-0447: ReadKluster reads a manifest's kluster: block from its
 // bytes, as a story's deploy reads the manifest at its branch's head, and
-// judges only its builds.
+// judges the whole block as flai check does, but for its config file.
 func TestReadKluster(t *testing.T) {
 	const head = "version: 1\nname: demo\n"
 	t.Run("components", func(t *testing.T) {
-		k, faults, err := ReadKluster([]byte(head + "kluster:\n  config: k.yaml\n  components:\n    - {name: api, build: [scripts/build.sh, api]}\n    - name: hook\n      build: [scripts/build.sh, hook]\n"))
+		m, faults, err := ReadKluster([]byte(head + "kluster:\n  config: k.yaml\n  deploy: [d.sh]\n  timeout: 45m\n  components:\n    - {name: api, build: [scripts/build.sh, api]}\n    - name: hook\n      build: [scripts/build.sh, hook]\n"))
 		if err != nil || len(faults) != 0 {
 			t.Fatalf("err %v, faults %q", err, faults)
 		}
+		k := m.Kluster
 		want := []KlusterComponent{{Name: "api", Build: []string{"scripts/build.sh", "api"}}, {Name: "hook", Build: []string{"scripts/build.sh", "hook"}}}
 		if !slices.EqualFunc(k.Components, want, func(a, b KlusterComponent) bool { return a.Name == b.Name && slices.Equal(a.Build, b.Build) }) {
 			t.Errorf("components = %+v, want %+v", k.Components, want)
 		}
+		if m.Name != "demo" || k.Config != "k.yaml" || !slices.Equal(k.Deploy, []string{"d.sh"}) || m.KlusterTimeout() != 45*time.Minute {
+			t.Errorf("name %q, config %q, deploy %q, timeout %v", m.Name, k.Config, k.Deploy, m.KlusterTimeout())
+		}
 	})
 	t.Run("build", func(t *testing.T) {
-		k, faults, err := ReadKluster([]byte(head + "kluster:\n  config: k.yaml\n  build: [scripts/build.sh, --all]\n"))
+		m, faults, err := ReadKluster([]byte(head + "kluster:\n  config: k.yaml\n  build: [scripts/build.sh, --all]\n"))
 		if err != nil || len(faults) != 0 {
 			t.Fatalf("err %v, faults %q", err, faults)
 		}
-		if !slices.Equal(k.Build, []string{"scripts/build.sh", "--all"}) || len(k.Components) != 0 {
+		if k := m.Kluster; !slices.Equal(k.Build, []string{"scripts/build.sh", "--all"}) || len(k.Components) != 0 {
 			t.Errorf("build = %q, components %+v", k.Build, k.Components)
 		}
 	})
 	t.Run("no block", func(t *testing.T) {
-		k, faults, err := ReadKluster([]byte(head))
-		if err != nil || k != nil || faults != nil {
-			t.Errorf("got %+v, %q, %v; want nil, none, nil", k, faults, err)
-		}
-	})
-	t.Run("other keys are not judged", func(t *testing.T) {
-		_, faults, err := ReadKluster([]byte(head + "kluster:\n  colour: blue\n  timeout: soon\n  build: [b.sh]\n"))
-		if err != nil || len(faults) != 0 {
-			t.Errorf("err %v, faults %q; want none", err, faults)
+		m, faults, err := ReadKluster([]byte(head))
+		if err != nil || m.Kluster != nil || faults != nil {
+			t.Errorf("got %+v, %q, %v; want no block, no faults, no error", m.Kluster, faults, err)
 		}
 	})
 	for _, c := range []struct{ name, block, want string }{
@@ -2683,6 +2681,9 @@ func TestReadKluster(t *testing.T) {
 		{"components not a list", "  components: api\n", "kluster.components is not a list"},
 		{"build not a list", "  build: scripts/build.sh\n", "kluster.build is not an argument list"},
 		{"build with no program", "  build: ['', x]\n", "kluster.build has no program first"},
+		{"unknown key", "  colour: blue\n", `kluster has no key "colour"`},
+		{"timeout not a duration", "  timeout: soon\n", `kluster.timeout "soon" is not a duration`},
+		{"deploy not a list", "  deploy: d.sh\n", "kluster.deploy is not an argument list"},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			_, faults, err := ReadKluster([]byte(head + "kluster:\n  config: k.yaml\n" + c.block))

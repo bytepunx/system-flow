@@ -5,6 +5,8 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"slices"
@@ -52,6 +54,68 @@ type deployFixture struct {
 	fixture
 	worktree, env string
 	m             manifest.Manifest
+	// branch answers the git show of the story's branch a deploy and a
+	// teardown read their kluster: block with (S-0890).
+	branch *branchFiles
+}
+
+// branchFiles is the Exec of deploySetup's cluster. It answers git show
+// <commit>:<path>, as a story's deploy and teardown read the kluster: block
+// of their branch (S-0890, I-0447), with what a test committed there, files
+// keyed by <commit>:<path> or, for every commit, by <path>; else, for
+// system-flow.yaml, with the fixture's manifest as it stands when shown, so
+// that a branch's block is main's unless a test says otherwise; else with the
+// file of the main checkout, root. It fails for a commit in gone, as git does
+// for one it no longer has, and runs every other program as System does.
+type branchFiles struct {
+	System
+	root, name string
+	kluster    *manifest.Kluster
+	files      map[string]string
+	gone       map[string]bool
+	// shown is each git show answered, as <dir> <commit>:<path>.
+	shown []string
+}
+
+func (b *branchFiles) Command(ctx context.Context, c Cmd) error {
+	if c.Name != "git" || len(c.Args) != 2 || c.Args[0] != "show" {
+		return b.System.Command(ctx, c)
+	}
+	b.shown = append(b.shown, c.Dir+" "+c.Args[1])
+	commit, path, _ := strings.Cut(c.Args[1], ":")
+	if b.gone[commit] {
+		fmt.Fprintf(c.Out, "fatal: invalid object name '%s'.\n", commit)
+		return errors.New("exit status 128")
+	}
+	data, ok := b.files[c.Args[1]]
+	if !ok {
+		data, ok = b.files[path]
+	}
+	if !ok && path == "system-flow.yaml" {
+		// JSON is YAML, and the block's JSON keys are its YAML keys
+		raw, err := json.Marshal(map[string]any{"version": 1, "name": b.name, "kluster": b.kluster})
+		if err != nil {
+			return err
+		}
+		data, ok = string(raw), true
+	}
+	if !ok {
+		raw, err := os.ReadFile(filepath.Join(b.root, filepath.FromSlash(path)))
+		if err != nil {
+			fmt.Fprintf(c.Out, "fatal: path '%s' does not exist in '%s'\n", path, commit)
+			return errors.New("exit status 128")
+		}
+		data = string(raw)
+	}
+	_, err := io.WriteString(c.Out, data)
+	return err
+}
+
+// branchManifest is the authstar manifest on a story's branch, with the
+// kluster: block whose config is integration/kluster.yaml and whose other
+// keys block gives, each line indented two spaces.
+func branchManifest(block string) string {
+	return "version: 1\nname: authstar\nkluster:\n  config: integration/kluster.yaml\n" + block
 }
 
 const (
@@ -134,6 +198,8 @@ func deploySetup(t *testing.T) deployFixture {
 		Build:  []string{"scripts/build.sh", "--all"},
 		Deploy: []string{"scripts/deploy.sh"},
 	}}
+	f.branch = &branchFiles{root: f.root, name: f.m.Name, kluster: f.m.Kluster, files: map[string]string{}, gone: map[string]bool{}}
+	f.c.Exec = f.branch
 	return f
 }
 
@@ -1647,5 +1713,213 @@ func TestATeardownAndAPromotionHealAStaleKubeconfigFirst(t *testing.T) {
 				t.Errorf("the kept kubeconfig names the new server: %q", data)
 			}
 		})
+	}
+}
+
+// writeScripts writes each script named, the fake step, into the story's
+// worktree's scripts folder.
+func (f deployFixture) writeScripts(t *testing.T, names ...string) {
+	t.Helper()
+	for _, name := range names {
+		if err := os.WriteFile(filepath.Join(f.worktree, "scripts", name+".sh"), []byte(fakeStep), 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+}
+
+// S-0890, I-0447: a story's deploy builds the component its branch adds to
+// kluster.components, as a step of its own with the command the branch's
+// block gives it, and loads the images it lists, though main's block, the
+// one the deploy is given, does not list it yet. Before S-0890 the deploy
+// built main's components alone: build-a, load, and deploy.
+func TestAStoryDeploysTheComponentItsBranchAdds(t *testing.T) {
+	f := deploySetup(t)
+	f.m.Kluster.Build = nil
+	f.m.Kluster.Components = []manifest.KlusterComponent{{Name: "a", Build: []string{"scripts/build-a.sh", "a"}}}
+	f.writeScripts(t, "build-a", "build-b")
+	f.branch.files["system-flow.yaml"] = branchManifest("  deploy: [scripts/deploy.sh]\n  components:\n    - {name: a, build: [scripts/build-a.sh, a]}\n    - {name: b, build: [scripts/build-b.sh, b, --branch]}\n")
+	r, err := f.c.Deploy(context.Background(), f.m, "S-0578", "in-progress", f.worktree, commitA, &bytes.Buffer{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, want := stepNames(r.Steps), []string{"build-a=passed", "build-b=passed", "load=passed", "deploy=passed"}; !slices.Equal(got, want) {
+		t.Errorf("the branch's components are built, each as its own step:\n got %q\nwant %q", got, want)
+	}
+	if calls := f.calls(t); !slices.Contains(calls, "build-b "+f.worktree+" b --branch") {
+		t.Errorf("b is built with the command the branch's block gives it, in the worktree: %q", calls)
+	}
+	if env := f.envOf(t, "build-b"); env["FLAI_KLUSTER_COMPONENT"] != "b" {
+		t.Errorf("b's build gets its component: %v", env)
+	}
+	want := []string{"acme/a:s-0578-0123456789ab", "acme/b:s-0578-0123456789ab"}
+	var saved []string
+	for _, c := range f.calls(t) {
+		if s, ok := strings.CutPrefix(c, "docker save "); ok {
+			saved = append(saved, s)
+		}
+	}
+	if !slices.Equal(saved, want) || !slices.Equal(r.Images, want) {
+		t.Errorf("the load takes b's images too, and the record names them:\n saved %q\nrecord %q\n  want %q", saved, r.Images, want)
+	}
+	if kept, _, _ := ReadRecord(f.root, "s-0578"); !slices.Equal(stepNames(kept.Steps), stepNames(r.Steps)) {
+		t.Errorf("the kept record has b's build step: %q", stepNames(kept.Steps))
+	}
+	if got, want := f.branch.shown, []string{f.worktree + " " + commitA + ":system-flow.yaml", f.worktree + " " + commitA + ":integration/kluster.yaml"}; !slices.Equal(got, want) {
+		t.Errorf("the block and its config are read at the deployed commit, in the worktree:\n got %q\nwant %q", got, want)
+	}
+}
+
+// S-0890, I-0447: a story's deploy runs with the rest of its branch's block
+// too, whole: its deploy command, its timeout, and the cluster its config
+// file names at the commit.
+func TestAStoryDeploysWithItsBranchsDeployTimeoutAndCluster(t *testing.T) {
+	t.Run("deploy", func(t *testing.T) {
+		f := deploySetup(t)
+		f.writeScripts(t, "deploy-next")
+		f.branch.files["system-flow.yaml"] = branchManifest("  build: [scripts/build.sh, --all]\n  deploy: [scripts/deploy-next.sh, --next]\n")
+		if _, err := f.c.Deploy(context.Background(), f.m, "S-0578", "review", f.worktree, commitA, &bytes.Buffer{}); err != nil {
+			t.Fatal(err)
+		}
+		calls := f.calls(t)
+		if !slices.Contains(calls, "deploy-next "+f.worktree+" --next") {
+			t.Errorf("the branch's deploy command runs: %q", calls)
+		}
+		for _, c := range calls {
+			if strings.HasPrefix(c, "deploy ") {
+				t.Errorf("main's deploy command runs: %q", c)
+			}
+		}
+	})
+	t.Run("timeout", func(t *testing.T) {
+		f := deploySetup(t)
+		if err := os.WriteFile(filepath.Join(f.worktree, "scripts", "build.sh"), []byte(stopCutScript), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		f.branch.files["system-flow.yaml"] = branchManifest("  build: [scripts/build.sh]\n  deploy: [scripts/deploy.sh]\n  timeout: 300ms\n")
+		_, err := f.c.Deploy(context.Background(), f.m, "S-0578", "review", f.worktree, commitA, &bytes.Buffer{})
+		var se *StepError
+		if !errors.As(err, &se) || se.Step != StepBuild || !strings.Contains(err.Error(), "kluster.timeout") {
+			t.Fatalf("the build step past the branch's kluster.timeout, not main's 30m, fails naming it: %v", err)
+		}
+	})
+	t.Run("cluster", func(t *testing.T) {
+		f := deploySetup(t)
+		f.branch.files["integration/kluster.yaml"] = "name: authstar-next\nprofile: authstar\nprovider: k3d\n"
+		// the deploy's last part, the namespace's kubeconfig, finds no
+		// k3d-authstar-next in flai's kubeconfig: what ran before is the test
+		_, _ = f.c.Deploy(context.Background(), f.m, "S-0578", "review", f.worktree, commitA, &bytes.Buffer{})
+		if env := f.envOf(t, "deploy"); env["FLAI_KLUSTER_NAME"] != "authstar-next" || env["FLAI_KLUSTER_CONTEXT"] != "k3d-authstar-next" {
+			t.Errorf("the steps get the cluster the branch's config names: %v", env)
+		}
+		if calls := f.calls(t); !slices.Contains(calls, `docker ps --filter label=k3d.cluster=authstar-next --format {{.Names}} {{.Label "k3d.role"}}`) {
+			t.Errorf("the load lists the nodes of the branch's cluster: %q", calls)
+		}
+	})
+}
+
+// S-0890: a story's deploy refuses, before any step runs and with no record
+// written, a branch whose system-flow.yaml at the commit git cannot show, has
+// no kluster: block, or has one flai check would fault, naming the fault.
+func TestAStoryDeployRefusesABranchWithNoValidBlock(t *testing.T) {
+	for _, c := range []struct {
+		name, manifest string
+		gone           bool
+		want           []string
+	}{
+		{name: "invalid", manifest: branchManifest("  build: [scripts/build.sh]\n  deploy: [scripts/deploy.sh]\n  components:\n    - {name: a, build: [scripts/build-a.sh]}\n"), want: []string{"is not valid", "kluster.components and kluster.build are both set", "fix it on the story's branch"}},
+		{name: "no block", manifest: "version: 1\nname: authstar\n", want: []string{"system-flow.yaml at 0123456789ab has no kluster: block"}},
+		{name: "commit gone", gone: true, want: []string{"read system-flow.yaml at 0123456789ab", "invalid object name"}},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			f := deploySetup(t)
+			if c.manifest != "" {
+				f.branch.files["system-flow.yaml"] = c.manifest
+			}
+			f.branch.gone[commitA] = c.gone
+			_, err := f.c.Deploy(context.Background(), f.m, "S-0578", "review", f.worktree, commitA, &bytes.Buffer{})
+			for _, w := range c.want {
+				if err == nil || !strings.Contains(err.Error(), w) {
+					t.Errorf("the deploy is refused, saying %q: %v", w, err)
+				}
+			}
+			if calls := f.calls(t); len(calls) != 0 {
+				t.Errorf("nothing runs: %q", calls)
+			}
+			if _, ok, _ := ReadRecord(f.root, "s-0578"); ok {
+				t.Error("a refused deploy writes no record")
+			}
+			if _, err := os.Stat(LogDir(f.root, "s-0578")); !errors.Is(err, os.ErrNotExist) {
+				t.Errorf("a refused deploy clears and makes no logs: %v", err)
+			}
+		})
+	}
+}
+
+// S-0890: a teardown runs the teardown command of the block at the commit
+// the namespace was deployed at, and main's, saying so, when git cannot show
+// that commit, so that a namespace can always be torn down.
+func TestATeardownRunsTheBlockAtTheRecordsCommit(t *testing.T) {
+	branch := branchManifest("  deploy: [scripts/deploy.sh]\n  teardown: [scripts/teardown.sh, --branch]\n")
+	t.Run("the record's commit", func(t *testing.T) {
+		f := teardownSetup(t)
+		f.m.Kluster.Teardown = []string{"scripts/teardown.sh", "--main"}
+		f.branch.files[commitA+":system-flow.yaml"] = branch
+		f.deployed(t, "S-0578")
+		f.reset(t)
+		f.branch.shown = nil
+		var out bytes.Buffer
+		if _, err := f.c.Teardown(context.Background(), f.m, "S-0578", f.worktree, &out); err != nil {
+			t.Fatal(err)
+		}
+		if got, want := f.calls(t), []string{"teardown " + f.worktree + " --branch", deleteS0578 + KubeconfigPath(f.root)}; !slices.Equal(got, want) {
+			t.Errorf("the teardown command of the block at the record's commit runs:\n got %q\nwant %q", got, want)
+		}
+		if len(f.branch.shown) == 0 || f.branch.shown[0] != f.worktree+" "+commitA+":system-flow.yaml" {
+			t.Errorf("the block is read at the record's commit: %q", f.branch.shown)
+		}
+		if strings.Contains(out.String(), "main's") {
+			t.Errorf("a teardown that read its block says nothing of main's: %q", out.String())
+		}
+	})
+	t.Run("main's when the commit cannot be read", func(t *testing.T) {
+		f := teardownSetup(t)
+		f.m.Kluster.Teardown = []string{"scripts/teardown.sh", "--main"}
+		f.branch.files[commitA+":system-flow.yaml"] = branch
+		f.deployed(t, "S-0578")
+		f.reset(t)
+		f.branch.gone[commitA] = true
+		var out bytes.Buffer
+		if _, err := f.c.Teardown(context.Background(), f.m, "S-0578", f.worktree, &out); err != nil {
+			t.Fatal(err)
+		}
+		if got, want := f.calls(t), []string{"teardown " + f.worktree + " --main", deleteS0578 + KubeconfigPath(f.root)}; !slices.Equal(got, want) {
+			t.Errorf("main's teardown command runs:\n got %q\nwant %q", got, want)
+		}
+		if s := out.String(); !strings.Contains(s, "s-0578: tearing down with main's kluster: block") || !strings.Contains(s, "invalid object name") {
+			t.Errorf("the teardown says it runs with main's block, and why: %q", s)
+		}
+		if _, ok, _ := ReadRecord(f.root, "s-0578"); ok {
+			t.Error("the namespace is torn down and its record removed")
+		}
+	})
+}
+
+// S-0890: a promotion deploys main's head with main's block, the one it is
+// given, and reads no branch's.
+func TestPromoteBuildsMainsBlock(t *testing.T) {
+	f := teardownSetup(t)
+	f.branch.files["system-flow.yaml"] = branchManifest("  deploy: [scripts/deploy.sh]\n  components:\n    - {name: z, build: [scripts/build-z.sh, z]}\n")
+	r, err := f.c.Promote(context.Background(), f.m, "main", &bytes.Buffer{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, want := stepNames(r.Steps), []string{"build=passed", "load=passed", "deploy=passed"}; !slices.Equal(got, want) {
+		t.Errorf("main's build runs:\n got %q\nwant %q", got, want)
+	}
+	if calls := f.calls(t); !slices.Contains(calls, "build "+MainWorktree(f.root)+" --all") {
+		t.Errorf("main's build command runs: %q", calls)
+	}
+	if len(f.branch.shown) != 0 {
+		t.Errorf("a promotion reads no branch's block: %q", f.branch.shown)
 	}
 }

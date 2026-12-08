@@ -1014,6 +1014,23 @@ type KlusterDeployments struct {
 // replace it.
 var klusterGit = func() execx.Runner { return execx.System{} }
 
+// klusterBound is m with the kluster.timeout a story's deploy or teardown at
+// commit in dir runs within: that of system-flow.yaml at commit, whose
+// kluster: block the job runs with whole (S-0890, TH-1382), so that the
+// job's bound is never shorter than its own. It is m when that manifest
+// cannot be read, as the job then runs with main's block or refuses.
+func klusterBound(ctx context.Context, m manifest.Manifest, dir, commit string) manifest.Manifest {
+	out, err := execx.Timed(ctx, klusterGit()).Run(dir, "git", "show", commit+":system-flow.yaml")
+	if err != nil {
+		return m
+	}
+	bm, _, err := manifest.ReadKluster([]byte(out))
+	if err != nil || bm.Kluster == nil {
+		return m
+	}
+	return bm
+}
+
 // klusterHead resolves rev to a commit in dir with git.
 func klusterHead(ctx context.Context, dir, rev string) (string, error) {
 	out, err := execx.Timed(ctx, klusterGit()).Run(dir, "git", "rev-parse", "--verify", "--quiet", rev+"^{commit}")
@@ -1430,7 +1447,7 @@ func klusterDeployDo(ctx context.Context, host Host, p channel.Project, raw json
 	}
 	ns, _ := kluster.StoryNamespace(it.ID)
 	id, status := it.ID, it.Status
-	return startDeployJob(host, p, m, KlusterJob{Action: KlusterDeploy, Cluster: c.Named().Name, Story: id, Namespace: ns}, func(ctx context.Context, out io.Writer) error {
+	return startDeployJob(host, p, klusterBound(ctx, m, wt, commit), KlusterJob{Action: KlusterDeploy, Cluster: c.Named().Name, Story: id, Namespace: ns}, func(ctx context.Context, out io.Writer) error {
 		_, err := c.Deploy(ctx, m, id, status, wt, commit, out)
 		return err
 	})
@@ -1438,7 +1455,7 @@ func klusterDeployDo(ctx context.Context, host Host, p channel.Project, raw json
 
 // klusterTeardownDo answers kluster.teardown: the story's namespace torn
 // down, started, refused when no deployment of it is recorded.
-func klusterTeardownDo(_ context.Context, host Host, p channel.Project, raw json.RawMessage) (any, *channel.Error) {
+func klusterTeardownDo(ctx context.Context, host Host, p channel.Project, raw json.RawMessage) (any, *channel.Error) {
 	story, e := klusterStory(raw)
 	if e != nil {
 		return nil, e
@@ -1451,7 +1468,8 @@ func klusterTeardownDo(_ context.Context, host Host, p channel.Project, raw json
 	if err != nil {
 		return nil, bad("%s", err.Error())
 	}
-	if _, ok, err := kluster.ReadRecord(p.Root, ns); err != nil {
+	rec, ok, err := kluster.ReadRecord(p.Root, ns)
+	if err != nil {
 		return nil, failed(errors.New(klusterRelative(p.Root, err.Error())))
 	} else if !ok {
 		return nil, &channel.Error{Code: Rule, Message: fmt.Sprintf("%s has no deployment recorded; nothing to tear down", story)}
@@ -1465,7 +1483,14 @@ func klusterTeardownDo(_ context.Context, host Host, p channel.Project, raw json
 		dir = wt
 	}
 	jobs := host.Kluster
-	return startDeployJob(host, p, m, KlusterJob{Action: KlusterTeardown, Cluster: c.Named().Name, Story: story, Namespace: ns}, func(ctx context.Context, out io.Writer) error {
+	bound := m
+	if at := dir; rec.Commit != "" {
+		if at == "" {
+			at = p.Root
+		}
+		bound = klusterBound(ctx, m, at, rec.Commit)
+	}
+	return startDeployJob(host, p, bound, KlusterJob{Action: KlusterTeardown, Cluster: c.Named().Name, Story: story, Namespace: ns}, func(ctx context.Context, out io.Writer) error {
 		// a forward into a namespace being torn down has nothing left to reach
 		jobs.StopForwards(p.Root, ns)
 		_, err := c.Teardown(ctx, m, story, dir, out)

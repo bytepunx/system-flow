@@ -615,7 +615,64 @@ func (c Cluster) DeployBy(ctx context.Context, m manifest.Manifest, by, story, s
 	if err != nil {
 		return Record{}, err
 	}
-	return c.deploy(ctx, m, "deploy", by, t, out)
+	if err := c.ready(m, false); err != nil {
+		return Record{}, err
+	}
+	if !hexCommit.MatchString(t.Commit) {
+		return Record{}, fmt.Errorf("%q is not a commit's whole hash; give the head of the checkout %s", t.Commit, t.Dir)
+	}
+	bc, bm, err := c.AtCommit(ctx, t.Dir, t.Commit)
+	if err != nil {
+		return Record{}, err
+	}
+	return bc.deploy(ctx, bm, "deploy", by, t, out)
+}
+
+// AtCommit is the cluster and the kluster: block a story's deploy or
+// teardown runs with: those of system-flow.yaml at commit in dir, the story's
+// worktree, whole, and the cluster its kluster.config file names at that
+// commit, with c's Root, Exec, and Workflow (S-0890, TH-1382, I-0447). The
+// manifest it answers holds only the name and the block. It refuses a
+// manifest at commit that git cannot show, that does not parse, that has no
+// kluster: block, or whose block flai check would fault, naming each fault,
+// and a config file it cannot read or that names no cluster.
+func (c Cluster) AtCommit(ctx context.Context, dir, commit string) (Cluster, manifest.Manifest, error) {
+	show := func(path string) ([]byte, error) {
+		var buf bytes.Buffer
+		args := []string{"show", commit + ":" + path}
+		if err := c.Exec.Command(ctx, Cmd{Dir: dir, Out: &buf, Name: "git", Args: args}); err != nil {
+			return nil, fmt.Errorf("read %s at %s with git %s in %s: %w\n%s", path, shortCommit(commit), strings.Join(args, " "), dir, err, strings.TrimSpace(buf.String()))
+		}
+		return buf.Bytes(), nil
+	}
+	data, err := show("system-flow.yaml")
+	if err != nil {
+		return Cluster{}, manifest.Manifest{}, err
+	}
+	m, faults, err := manifest.ReadKluster(data)
+	switch {
+	case err != nil:
+		return Cluster{}, manifest.Manifest{}, fmt.Errorf("system-flow.yaml at %s: %w; fix it on the story's branch, commit, and deploy again", shortCommit(commit), err)
+	case m.Kluster == nil:
+		return Cluster{}, manifest.Manifest{}, fmt.Errorf("system-flow.yaml at %s has no kluster: block, and a story deploys with its branch's block; put the block back on the story's branch, commit, and deploy again", shortCommit(commit))
+	case len(faults) > 0:
+		return Cluster{}, manifest.Manifest{}, fmt.Errorf("the kluster: block of system-flow.yaml at %s is not valid: %s; fix it on the story's branch, run flai check, commit, and deploy again", shortCommit(commit), strings.Join(faults, "; "))
+	}
+	cfg := strings.TrimSpace(m.Kluster.Config)
+	data, err = show(cfg)
+	if err != nil {
+		return Cluster{}, manifest.Manifest{}, err
+	}
+	kc, err := manifest.ParseKlusterConfig(data, cfg)
+	switch {
+	case err != nil:
+		return Cluster{}, manifest.Manifest{}, fmt.Errorf("the kluster config %s at %s: %w; fix it on the story's branch, commit, and deploy again", cfg, shortCommit(commit), err)
+	case kc.Name == "":
+		return Cluster{}, manifest.Manifest{}, fmt.Errorf("the kluster config %s at %s names no cluster; give it a name: on the story's branch, commit, and deploy again", cfg, shortCommit(commit))
+	}
+	b := c
+	b.Config, b.Name, b.Provider, b.Profile = cfg, kc.Name, kc.Provider, kc.Profile
+	return b, m, nil
 }
 
 // underwayWords names the states of flow's active and waiting kinds, in
@@ -678,14 +735,12 @@ func withTimeout(ctx context.Context, m manifest.Manifest) (context.Context, con
 	return context.WithCancel(ctx)
 }
 
-// deploy runs a deploy of t under the project's lock, recorded as kind and
-// asked for by by, once Heal has healed a stale kubeconfig.
+// deploy runs a deploy of t, whose commit its caller checked, under the
+// project's lock, recorded as kind and asked for by by, once Heal has healed
+// a stale kubeconfig.
 func (c Cluster) deploy(ctx context.Context, m manifest.Manifest, kind, by string, t Target, out io.Writer) (Record, error) {
 	if err := c.ready(m, true); err != nil {
 		return Record{}, err
-	}
-	if !hexCommit.MatchString(t.Commit) {
-		return Record{}, fmt.Errorf("%q is not a commit's whole hash; give the head of the checkout %s", t.Commit, t.Dir)
 	}
 	release, err := acquire(c.Root, Job{Kind: kind, Story: t.Story, Namespace: t.Namespace, StartedAt: time.Now().UTC(), PID: os.Getpid(), By: by})
 	if err != nil {
@@ -1032,6 +1087,15 @@ func (c Cluster) TeardownBy(ctx context.Context, m manifest.Manifest, by, story,
 		return Record{}, fmt.Errorf("%s: %w", t.Story, ErrNotDeployed)
 	}
 	t.Commit = r.Commit
+	if hexCommit.MatchString(r.Commit) {
+		// the block the namespace was deployed with tears it down; main's
+		// when that commit cannot be read, so a namespace can always go
+		if bc, bm, err := c.AtCommit(ctx, t.Dir, r.Commit); err == nil {
+			c, m = bc, bm
+		} else {
+			fmt.Fprintf(out, "%s: tearing down with main's kluster: block: %v\n", t.Namespace, err)
+		}
+	}
 	ctx, cancel := withTimeout(ctx, m)
 	defer cancel()
 	if _, err := c.Heal(ctx, out); err != nil {
