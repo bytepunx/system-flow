@@ -3,15 +3,21 @@ id: T-3750
 type: task
 nature: remediation
 title: Move a host-wide checks list and timeout to the projects the operator names, and bound its reach until it is moved
-status: backlog
+status: in-progress
 parent: S-0886
 owner: alex
 created: 2026-12-08T03:16:28Z
-updated: 2026-12-08T03:16:28Z
-transitions: []
+updated: 2026-12-08T06:54:14Z
+transitions:
+  - to: ready
+    at: 2026-12-08T06:54:14Z
+    by: agent-S-0886
+  - to: in-progress
+    at: 2026-12-08T06:54:14Z
+    by: agent-S-0886
 stream: S-0886
 tags: [flai]
-touches: [flai/internal/config/config.go, flai/internal/config/config_test.go, flai/cmd/serve_checks.go, flai/cmd/serve_actions_test.go, flai/internal/serve/checks_config.go, flai/internal/serve/checks_test.go]
+touches: [flai/internal/config/config.go, flai/internal/config/config_test.go, flai/cmd/serve_checks.go, flai/cmd/serve_actions_test.go, flai/internal/serve/checks_config.go, flai/internal/serve/checks_test.go, flai/internal/serve/checks.go, flai/internal/serve/kluster.go, flai/cmd/serve_agent.go]
 ---
 # T-3750 Move a host-wide checks list and timeout to the projects the operator names, and bound its reach until it is moved
 

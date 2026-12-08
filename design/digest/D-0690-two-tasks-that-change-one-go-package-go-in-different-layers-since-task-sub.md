@@ -2,9 +2,9 @@
 id: D-0690
 title: Two tasks that change one Go package go in different layers, since task sub-agents editing one package at once break each other's builds and collide on test helper names
 kind: decision
-sources: [S-0852, S-0746, S-0741, S-0859, S-0862]
+sources: [S-0852, S-0746, S-0741, S-0859, S-0862, S-0885]
 topics: [planning, go, code]
-paths: [flai/internal/mcpserver, flai/internal/check, flai/internal/storygit, flai/internal/serve, flai/internal/kluster]
+paths: [flai/internal/mcpserver, flai/internal/check, flai/internal/storygit, flai/internal/serve, flai/internal/kluster, flai/cmd]
 date: 2026-11-29
 status: active
 absorbed_by: ""
@@ -46,6 +46,14 @@ no common file and were applied to the story worktree as patches, then tested
 together (gofmt, vet, golangci-lint, go-test passed) before each close.
 ```
 
+S-0885 did the same for two tasks that both build and test `flai/cmd`, from its narrative (`wip/archive/agents/S-0885.md`, Decisions):
+
+```text
+Layer 2 ran in task worktrees (task/T-3747, task/T-3748), since both build and
+test package flai/cmd; their diffs were applied to the story worktree, tested
+together, and closed one by one.
+```
+
 So two tasks of one package may share a layer when each runs in its own task worktree, their files do not overlap, and the story's agent applies both to the story's worktree and runs the tests over them together before either task closes.
 
-Sources: S-0852, S-0746, S-0741, S-0859, S-0862.
+Sources: S-0852, S-0746, S-0741, S-0859, S-0862, S-0885.

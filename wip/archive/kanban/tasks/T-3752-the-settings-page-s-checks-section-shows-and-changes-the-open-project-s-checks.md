@@ -3,15 +3,36 @@ id: T-3752
 type: task
 nature: improvement
 title: The settings page's checks section shows and changes the open project's checks and time limit
-status: backlog
+status: done
 parent: S-0887
 owner: alex
 created: 2026-12-08T03:16:41Z
-updated: 2026-12-08T03:16:41Z
-transitions: []
+updated: 2026-12-08T07:01:47Z
+transitions:
+  - to: ready
+    at: 2026-12-08T06:53:56Z
+    by: system-flow
+  - to: in-progress
+    at: 2026-12-08T06:53:56Z
+    by: system-flow
+  - to: done
+    at: 2026-12-08T07:01:47Z
+    by: agent-S-0887
 stream: S-0887
 tags: [flaiover]
 touches: [flaiover/src/lib/settings.ts, flaiover/src/lib/components/SettingsPanel.svelte, flaiover/src/lib/components/SettingsPanel.svelte.test.ts, flaiover/src/routes/api/settings/+server.ts, flaiover/src/routes/api/settings/settings.test.ts, flaiover/src/lib/server/writes.test.ts]
+usage:
+  source: log
+  seconds: 471
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 93
+      output: 27654
+      cache_read: 6800238
+      cache_write: 190875
+      cost: 3.1564
 ---
 # T-3752 The settings page's checks section shows and changes the open project's checks and time limit
 

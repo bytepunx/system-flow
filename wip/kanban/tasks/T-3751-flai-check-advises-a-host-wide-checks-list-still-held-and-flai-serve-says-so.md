@@ -7,11 +7,11 @@ status: backlog
 parent: S-0886
 owner: alex
 created: 2026-12-08T03:16:35Z
-updated: 2026-12-08T03:16:35Z
+updated: 2026-12-08T06:54:06Z
 transitions: []
 stream: S-0886
 tags: [flai]
-touches: [flai/internal/check/hostchecks.go, flai/internal/check/hostchecks_test.go, flai/internal/check/story.go, flai/cmd/serve.go, flai/cmd/serve_test.go]
+touches: [flai/internal/check/hostchecks.go, flai/internal/check/hostchecks_test.go, flai/internal/check/story.go, flai/internal/check/scope.go, flai/internal/verify/story.go, flai/cmd/serve.go, flai/cmd/serve_test.go]
 after: [T-3750]
 ---
 # T-3751 flai check advises a host-wide checks list still held, and flai serve says so once at its start

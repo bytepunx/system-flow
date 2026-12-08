@@ -18,12 +18,12 @@ tags: [cli, dashboard]
 topics: [checks, kluster, configuration]
 usage:
   source: sum
-  seconds: 9212
+  seconds: 10085
   priced_by: harness
   turns:
     - day: 2026-12-08
-      ceremony: 9
-      work: 123
+      ceremony: 13
+      work: 165
   models:
     - model: claude-haiku-5-5
       input: 46
@@ -32,11 +32,11 @@ usage:
       cache_write: 98446
       cost: 0.0343
     - model: claude-opus-5-5
-      input: 848
-      output: 261068
-      cache_read: 55855861
-      cache_write: 2581443
-      cost: 32.6992
+      input: 1110
+      output: 339367
+      cache_read: 75109648
+      cache_write: 3121874
+      cost: 41.636
   strategic:
     - kind: planner
       seconds: 2320
@@ -55,15 +55,15 @@ usage:
           cache_write: 327425
           cost: 10.5774
     - kind: orchestrator
-      seconds: 399
+      seconds: 430
       estimated: true
       models:
         - model: claude-opus-5-5
-          input: 130
-          output: 1077
-          cache_read: 4119921
-          cache_write: 784639
-          cost: 1.6214
+          input: 140
+          output: 1150
+          cache_read: 4407857
+          cache_write: 822855
+          cost: 1.7295
         - model: claude-sonnet-5-5
           input: 18
           output: 192
