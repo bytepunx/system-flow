@@ -243,6 +243,67 @@ func TestNoRecommendationIsConfirmedThatDoesNotQualify(t *testing.T) {
 	}
 }
 
+// I-0441, TH-1349, ADR-0345: agent-S-0864 asked the operator to set
+// analysis.agent in system-flow.yaml, an act only the operator can carry
+// out; the orchestrator recommended it without marking its recommendation,
+// and after confirm_after flai serve confirmed it and started the agent
+// again with nothing changed. A thread its opener marked for the operator
+// alone is passed over: no flai serve entry, the thread open, nothing in the
+// orchestrator's activity, no warning, and the run that ended asking on it is
+// not answered, so the launcher does not start the agent again. The same
+// thread unmarked is still confirmed, and its run answered.
+func TestAThreadItsOpenerMarkedForTheOperatorAloneIsNotConfirmed(t *testing.T) {
+	for _, tc := range []struct {
+		name   string
+		marked bool
+	}{{"marked", true}, {"unmarked", false}} {
+		marked := tc.marked
+		t.Run(tc.name, func(t *testing.T) {
+			lab := newConfirmLab(t, "48h")
+			agent := "agent-" + lab.story
+			asked := lab.at
+			th, err := threads.New(lab.repo, threads.NewOptions{Title: "Set analysis.agent back to claude-code?", On: lab.story, Author: agent,
+				Text: "Set analysis.agent to claude-code in system-flow.yaml: I may not write it.", Now: asked, OperatorOnly: marked})
+			if err != nil {
+				t.Fatal(err)
+			}
+			id := th.ID
+			lab.after(3 * time.Minute)
+			if _, err := threads.ReplyWith(lab.repo, id, "orchestrator", "Set it to claude-code. I change no files.", lab.at,
+				threads.Marks{Recommendation: true, Source: threads.Source{Path: "design"}}); err != nil {
+				t.Fatal(err)
+			}
+			// the run of the story's agent that ended asking on the thread
+			run := AgentRun{Story: lab.story, Agent: agent, Thread: id, Outcome: OutcomeAsked,
+				Started: asked.Add(-time.Hour).Format(time.RFC3339), Ended: asked.Format(time.RFC3339)}
+			before := lab.file(id)
+			lab.after(48 * time.Hour)
+			lab.look()
+			th = lab.thread(id)
+			es := th.Entries()
+			confirmed := es[len(es)-1].ConfirmsByTimeout()
+			if !marked {
+				if !confirmed || th.Status != "answered" || answered(lab.repo, &run) != id {
+					t.Fatalf("the unmarked thread was not confirmed and answered (status %s):\n%s", th.Status, lab.file(id))
+				}
+				return
+			}
+			if after := lab.file(id); after != before || confirmed || th.Status != "open" || th.PendingRecommendation() == nil {
+				t.Errorf("flai serve confirmed a thread its opener marked for the operator alone (status %s):\n%s", th.Status, after)
+			}
+			if got := answered(lab.repo, &run); got != "" {
+				t.Errorf("the asking agent's run is answered by %q: the launcher would start it again with nothing changed", got)
+			}
+			if n := len(lab.activity().Entries); n != 0 {
+				t.Errorf("the orchestrator's activity has %d entries, want none", n)
+			}
+			if strings.Contains(lab.logs.String(), "level=WARN") {
+				t.Errorf("a marked thread was warned of, not passed over:\n%s", lab.logs.String())
+			}
+		})
+	}
+}
+
 // A setting that is not a duration confirms nothing and is warned of once,
 // not every minute.
 func TestAConfirmAfterNotADurationIsWarnedOfOnce(t *testing.T) {

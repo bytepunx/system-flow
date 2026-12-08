@@ -577,6 +577,76 @@ func TestARecommendationMarkedForTheOperatorAloneReadsBack(t *testing.T) {
 	}
 }
 
+// ADR-0345, I-0441: a thread its opener marks for the operator alone ends
+// its opening entry with the mark's paragraph, reads back as marked from
+// disk, and flai serve's confirmation by timeout refuses a recommendation on
+// it, writing nothing. A thread opened without the mark, or with the words
+// in a later entry only, is not marked.
+func TestAThreadItsOpenerMarksForTheOperatorAloneReadsBackAndIsNotConfirmedByTimeout(t *testing.T) {
+	r := project(t)
+	wipLint(t, r)
+	after := 48 * time.Hour
+	th, err := New(r, NewOptions{Title: "Set analysis.agent", On: "design/system/plan.md", Author: "agent-S-0001",
+		Text: "Set analysis.agent to claude-code in system-flow.yaml.", Now: t0, OperatorOnly: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(th.Body, "\n### 2026-09-17T21:00:00Z agent-S-0001\nSet analysis.agent to claude-code in system-flow.yaml.\n\n"+
+		"For the operator alone: flai serve does not confirm a recommendation on this thread after orchestration.permissions.confirm_after.\n") ||
+		!strings.HasSuffix(th.Body, "orchestration.permissions.confirm_after.\n") {
+		t.Errorf("the mark does not end the opening entry:\n%s", th.Body)
+	}
+	lintClean(t, r, th)
+	back, err := Read(th.Path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !back.OpenedForOperatorAlone() {
+		t.Errorf("read back, the thread is not marked:\n%s", back.Body)
+	}
+	if e := back.Entries(); len(e) != 1 || e[0].OperatorOnly || e[0].Recommendation {
+		t.Errorf("the opening entry reads as a recommendation's mark: %+v", e)
+	}
+	rec := t0.Add(time.Minute)
+	th, err = ReplyWith(r, th.ID, "orchestrator", "Set it to claude-code. I change no files.", rec, Marks{Recommendation: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if p := th.PendingRecommendation(); p == nil || p.OperatorOnly {
+		t.Fatalf("the recommendation is pending and not itself marked: %+v", p)
+	}
+	was, _ := os.ReadFile(th.Path)
+	if _, err := ConfirmByTimeout(r, th.ID, after, rec.Add(2*after)); err == nil ||
+		!strings.Contains(err.Error(), "TH-0001's opener agent-S-0001 marked it for the operator alone (ADR-0345): only the operator confirms") {
+		t.Errorf("a thread its opener marked is refused, naming the mark: %v", err)
+	}
+	if got, _ := os.ReadFile(th.Path); string(got) != string(was) {
+		t.Error("a refused confirmation leaves the thread as it was")
+	}
+	// the operator still confirms it
+	if th, err = Confirm(r, th.ID, "designer", rec.Add(2*after)); err != nil || th.Status != "answered" {
+		t.Errorf("the operator's confirmation on a marked thread: %v", err)
+	}
+
+	// unmarked, and the words in a later entry only: not the opener's mark
+	th, err = New(r, NewOptions{Title: "Which port", On: "design/system/plan.md", Author: "agent-S-0001", Text: "Eight or nine?", Now: t0})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if th.OpenedForOperatorAlone() || strings.Contains(th.Body, "For the operator alone") {
+		t.Errorf("an unmarked thread reads as marked:\n%s", th.Body)
+	}
+	if th, err = Reply(r, th.ID, "agent-S-0001", "For the operator alone: I would ask.", rec); err != nil {
+		t.Fatal(err)
+	}
+	if th.OpenedForOperatorAlone() {
+		t.Error("the words in a later entry are not the opener's mark")
+	}
+	if (&Thread{}).OpenedForOperatorAlone() {
+		t.Error("a thread of no entries is not marked")
+	}
+}
+
 // ADR-0206: WroteSince tells whether an author the predicate accepts wrote
 // after an entry, an entry of the same second by another author included.
 func TestWroteSinceLooksAfterTheEntry(t *testing.T) {

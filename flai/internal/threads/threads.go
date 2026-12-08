@@ -146,6 +146,9 @@ const (
 	operatorOnlyPrefix = "For the operator alone: "
 	// operatorOnlyLine is that paragraph, written above the source line.
 	operatorOnlyLine = operatorOnlyPrefix + "flai serve does not confirm this after orchestration.permissions.confirm_after."
+	// openedForOperatorLine is the paragraph that ends an opening entry its
+	// opener marked for the operator alone (ADR-0345).
+	openedForOperatorLine = operatorOnlyPrefix + "flai serve does not confirm a recommendation on this thread after orchestration.permissions.confirm_after."
 )
 
 var (
@@ -365,6 +368,15 @@ func (th *Thread) OpenedByAgent() bool {
 	return storyAgent.MatchString(opener) || workitem.IsPlanner("", opener)
 }
 
+// OpenedForOperatorAlone reports whether the thread's opener marked it for
+// the operator alone (ADR-0345): a line of the first entry, the opener's,
+// starts "For the operator alone: ". A mark in a later entry is not the
+// opener's and does not count.
+func (th *Thread) OpenedForOperatorAlone() bool {
+	es := th.Entries()
+	return len(es) > 0 && hasLine(es[0].Text, operatorOnlyPrefix)
+}
+
 // PendingRecommendation is the recommendation awaiting the operator's
 // confirmation, or nil: the newest entry by someone other than the opener,
 // when it is a recommendation, no entry after it confirms it, and the thread
@@ -518,6 +530,11 @@ type NewOptions struct {
 	Author  string
 	Text    string
 	Now     time.Time
+	// OperatorOnly marks the thread for the operator alone: its answer is an
+	// act only the operator can carry out, so flai serve confirms no
+	// recommendation on it after orchestration.permissions.confirm_after
+	// (ADR-0345).
+	OperatorOnly bool
 }
 
 // New opens a thread. The anchor is validated: an item must exist, a path
@@ -544,7 +561,11 @@ func New(r *workitem.Repo, opt NewOptions) (*Thread, error) {
 	if anchor.Heading != "" {
 		where += " § " + anchor.Heading
 	}
-	th.Body = fmt.Sprintf("\n# %s %s\n\nOn %s.\n\n## Entries\n\n### %s %s\n%s\n", th.ID, th.Title, where, now, opt.Author, strings.TrimSpace(opt.Text))
+	text := strings.TrimSpace(opt.Text)
+	if opt.OperatorOnly {
+		text += "\n\n" + openedForOperatorLine
+	}
+	th.Body = fmt.Sprintf("\n# %s %s\n\nOn %s.\n\n## Entries\n\n### %s %s\n%s\n", th.ID, th.Title, where, now, opt.Author, text)
 	if err := r.LintGuard(th.Path, "", th.Marshal()); err != nil {
 		return nil, err
 	}
@@ -705,8 +726,8 @@ func Confirm(r *workitem.Repo, id, author string, now time.Time) (*Thread, error
 // TimeoutAuthor, written as Confirm writes the operator's and saying it came
 // after the given confirm_after with no answer from the operator, with the
 // status answered. It is refused when no recommendation is pending, when it
-// is marked for the operator alone, when it was written less than after
-// before now, and when the operator, the manifest's owner or the story's
+// or the thread's opening entry is marked for the operator alone (ADR-0206,
+// ADR-0345), when it was written less than after before now, and when the operator, the manifest's owner or the story's
 // owner, wrote on the thread since it. Which threads it is asked for is the
 // caller's.
 func ConfirmByTimeout(r *workitem.Repo, id string, after time.Duration, now time.Time) (*Thread, error) {
@@ -716,6 +737,9 @@ func ConfirmByTimeout(r *workitem.Repo, id string, after time.Duration, now time
 	return confirm(r, id, TimeoutAuthor, now, func(th *Thread, p *Entry) (string, error) {
 		if p.OperatorOnly {
 			return "", fmt.Errorf("the recommendation of %s %s on %s is marked for the operator alone: only the operator confirms it", p.At, p.Author, th.ID)
+		}
+		if th.OpenedForOperatorAlone() {
+			return "", fmt.Errorf("%s's opener %s marked it for the operator alone (ADR-0345): only the operator confirms the recommendation of %s %s on it, with flai thread confirm %s or on the dashboard", th.ID, th.Opener(), p.At, p.Author, th.ID)
 		}
 		at, err := time.Parse(workitem.TimeFormat, p.At)
 		if err != nil {

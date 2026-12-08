@@ -22,12 +22,13 @@ import (
 // the manifest's orchestration.permissions.confirm_after is set, it confirms,
 // as flai serve (threads.ConfirmByTimeout), the pending recommendation of the
 // orchestrator's on each open thread that a story's agent or a planner
-// opened, that is no permission prompt's, on a document or on a work item
-// in no state that closes it, done or cancelled in the baseline, when the
-// recommendation is not marked for the operator alone, has waited
-// confirm_after, and has no entry by the operator after it. The thread is then answered, and the launcher, which
-// sees the change under threads, starts the asking agent again as on the
-// operator's confirmation.
+// opened, that is no permission prompt's and that its opener did not mark for
+// the operator alone (ADR-0345), on a document or on a work item in no state
+// that closes it, done or cancelled in the baseline, when the recommendation
+// is not marked for the operator alone, has waited confirm_after, and has no
+// entry by the operator after it. The thread is then answered, and the
+// launcher, which sees the change under threads, starts the asking agent
+// again as on the operator's confirmation.
 //
 // Each confirmation is logged, and recorded in the orchestrator's activity
 // document as an activity of no seconds and no cost naming the thread and
@@ -109,12 +110,13 @@ func (c *confirmer) look(ctx context.Context) {
 
 // dueConfirmation answers, of th, the orchestrator's recommendation flai
 // serve confirms at now and when it was written; ok is false when th does
-// not qualify (ADR-0206 item 3). threads.ConfirmByTimeout refuses again what
-// it can tell, the operator-only mark, the age, and the operator's entry
-// since; they are tested here first so that a thread that is not due is
-// passed over without a warning.
+// not qualify (ADR-0206 item 3, ADR-0345 item 3). threads.ConfirmByTimeout
+// refuses again what it can tell, the operator-only marks, the
+// recommendation's and the opener's, the age, and the operator's entry since;
+// they are tested here first so that a thread that is not due is passed over
+// without a warning.
 func dueConfirmation(repo *workitem.Repo, th *threads.Thread, after time.Duration, now time.Time) (rec *threads.Entry, at time.Time, ok bool) {
-	if !th.Open() || !th.OpenedByAgent() || permissionPrompt(th) {
+	if !th.Open() || !th.OpenedByAgent() || permissionPrompt(th) || th.OpenedForOperatorAlone() {
 		return nil, at, false
 	}
 	rec = th.PendingRecommendation()
