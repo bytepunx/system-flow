@@ -1,6 +1,6 @@
 ---
 title: Strategic agents
-updated: 2026-12-06
+updated: 2026-12-08
 status: active
 topics: [planning, orchestration, analysis]
 ---
@@ -953,12 +953,12 @@ The analyzer writes its issues through flai alone, never by editing a file under
 
 | Kind | Passes | Refused |
 |------|--------|---------|
-| File tools | `Edit`, `Write`, and `NotebookEdit` on a file inside the reports folder: its report and the folder's README | the same on any other file, a file under `design/issues/` among them, and on every file when the project cannot be read |
+| File tools | `Edit`, `MultiEdit`, `Write`, and `NotebookEdit` on a file inside the reports folder: its report and the folder's README | the same on any other file, a file under `design/issues/` among them, and on every file when the project cannot be read |
 | flai MCP tools | the reads a sub-agent has; `inbox`, `activity_log`, `thread_open`, `thread_reply`, and `wait_for_events`, and since S-0224 `issue_new` and `issue_bump` (`guard.MCPAnalyzes`) | `item_new`, `item_edit`, `item_move`, and `issue_story`, since the analyzer authors no stories; every other tool, `plan`, `analyze`, and `release_publish` among them |
 | flai commands | the reads, `flai stats` and `issue list` among them; since S-0224 `issue new` and `bump` (`cliAnalyzes`) | `story`, `epic`, `task`, `issue story`, and since S-0421 `formula run`, which makes a story and its tasks (`cliAuthors`), since the analyzer authors no stories; every other command that writes, `issue close`, `plan`, and `analyze` among them |
 | git | the reads a sub-agent has | every other git command |
 
-A file's path is taken from the project's root when it is relative, cleaned, and resolved along the part of it that exists, symbolic links followed, as the folder's is (`inReports`), so that neither `..` nor a link leads out of the folder. A refused edit names the folder. Each refusal says that the analyzer files or bumps an issue for each actionable finding with `flai issue new` and `bump` and edits nothing but its report and the index, and to put what it found, and the stories it would suggest, in its report, or ask the operator with `thread_open`. Other shell commands pass, as a sub-agent's do (ADR-0060), so a file written through the shell is not seen. The analyzer's sub-agents, the explorer among them, are held as every sub-agent is.
+A file's path is taken from the project's root when it is relative, cleaned, and resolved along the part of it that exists, symbolic links followed, as the folder's is (`inReports`), so that neither `..` nor a link leads out of the folder. A refused edit names the folder. Each refusal says that the analyzer files or bumps an issue for each actionable finding with `flai issue new` and `bump` and edits nothing but its report and the index, and to put what it found, and the stories it would suggest, in its report, or ask the operator with `thread_open`. Other shell commands pass (ADR-0060), but for the `kluster` program other than `kluster status` and a line that names flai's kubeconfig for the cluster, which the guard refuses every session `flai serve` starts ([ADR-0292](../adrs/0292-a-story-s-agent-asks-flai-serve-to-deploy-check-and-tear-down-its-own-story-s.md) §2). A file the analyzer writes through the shell is not seen: [ADR-0141](../adrs/0141-flai-guard-refuses-a-read-only-sub-agent-a-shell-command-that-writes-a-file.md)'s refusal of a shell command that writes a file outside the temporary folder holds a read-only sub-agent alone. The analyzer's sub-agents are held as every sub-agent is, so a read-only one, the explorer among them, writes no file through the shell but under the temporary folder.
 
 The analyzer writes as itself alone, as the planner does ([The guard](#the-guard), [ADR-0143](../adrs/0143-flai-guard-refuses-a-story-s-agent-the-planner-and-the-analyzer-a-call-that.md)): a `--by` or `--placed-by` naming another, an assignment of `FLAI_AGENT` or `FLAI_SESSION` other than its own, and `unset` of either are refused. Its own name is the hook's `FLAI_AGENT`, or `analyzer`.
 
@@ -1060,7 +1060,7 @@ With `FLAI_ROLE=curate`, the guard checks the session's own calls against the cu
 | flai commands | the reads, `digest list` and `show` among them; `digest harvest`, `new`, `edit`, `absorb`, `cited`, and `compact` (`cliCurates`, [ADR-0199](../adrs/0199-the-curator-runs-after-acceptances-coalesced-and-on-digest-schedule-marks.md)) | `digest seed`, which writes an entry for every candidate without judging it; every other command that writes |
 | git | the reads a sub-agent has | every other git command |
 
-Each refusal says that the curator writes digest entries only with `flai digest new`, `edit`, `absorb`, `cited`, and `compact`, edits no file, and authors no work item, and to ask the operator with `thread_open` when an entry needs their judgement. Other shell commands pass, as a sub-agent's do (ADR-0060), so a file written through the shell is not seen. The curator's sub-agents, the explorer among them, are held as every sub-agent is.
+Each refusal says that the curator writes digest entries only with `flai digest new`, `edit`, `absorb`, `cited`, and `compact`, edits no file, and authors no work item, and to ask the operator with `thread_open` when an entry needs their judgement. Other shell commands pass (ADR-0060), but for the `kluster` program and flai's kubeconfig, as for the analyzer ([The analyzer's guard](#the-analyzers-guard)). A file the curator writes through the shell is not seen: [ADR-0141](../adrs/0141-flai-guard-refuses-a-read-only-sub-agent-a-shell-command-that-writes-a-file.md)'s refusal holds a read-only sub-agent alone. The curator's sub-agents are held as every sub-agent is, so a read-only one, the explorer among them, writes no file through the shell but under the temporary folder.
 
 The curator writes as itself alone, as the analyzer does ([ADR-0143](../adrs/0143-flai-guard-refuses-a-story-s-agent-the-planner-and-the-analyzer-a-call-that.md)). Its own name is the hook's `FLAI_AGENT`, or `curator`. `--by` on `flai digest absorb` names a document, not an author, so the guard does not read it as one, for the curator or any other session (`bySubNamesNoAuthor`).
 
