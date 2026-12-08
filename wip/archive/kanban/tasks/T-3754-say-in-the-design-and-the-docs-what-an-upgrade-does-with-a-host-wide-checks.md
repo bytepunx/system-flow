@@ -24,16 +24,16 @@ touches: [docs/operators/index.md, docs/operators/runbooks/update.md, docs/opera
 after: [T-3750, T-3751]
 usage:
   source: log
-  seconds: 529
+  seconds: 536
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 96
-      output: 568
-      cache_read: 5691262
-      cache_write: 119083
-      cost: 2.2741
+      input: 85
+      output: 27562
+      cache_read: 5634106
+      cache_write: 267565
+      cost: 3.2598
 ---
 # T-3754 Say in the design and the docs what an upgrade does with a host-wide checks list and how to move it
 

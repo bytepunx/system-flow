@@ -26,14 +26,14 @@ usage:
   source: log
   seconds: 1165
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 94
-      output: 468
-      cache_read: 5851407
-      cache_write: 257493
-      cost: 2.3909
+      input: 89
+      output: 28978
+      cache_read: 5923599
+      cache_write: 281313
+      cost: 3.4273
 ---
 # T-3751 flai check advises a host-wide checks list still held, and flai serve says so once at its start
 

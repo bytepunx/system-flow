@@ -25,14 +25,14 @@ usage:
   source: log
   seconds: 1654
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 94
-      output: 403
-      cache_read: 5401904
-      cache_write: 301731
-      cost: 2.2323
+      input: 84
+      output: 27056
+      cache_read: 5530632
+      cache_write: 262651
+      cost: 3.2
 ---
 # T-3750 Move a host-wide checks list and timeout to the projects the operator names, and bound its reach until it is moved
 

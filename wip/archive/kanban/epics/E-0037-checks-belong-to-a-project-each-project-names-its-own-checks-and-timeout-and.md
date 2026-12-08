@@ -24,14 +24,13 @@ tags: [cli, dashboard]
 topics: [checks, kluster, configuration]
 usage:
   source: sum
-  seconds: 13563
-  estimated: true
-  priced_by: estimate
+  seconds: 14217
+  priced_by: harness
   turns:
     - day: 2026-12-08
-      ceremony: 13
+      ceremony: 15
       test_runs: 1
-      work: 209
+      work: 214
   models:
     - model: claude-haiku-5-5
       input: 46
@@ -40,11 +39,11 @@ usage:
       cache_write: 98446
       cost: 0.0343
     - model: claude-opus-5-5
-      input: 1432
-      output: 340976
-      cache_read: 94950087
-      cache_write: 4043293
-      cost: 49.7617
+      input: 1454
+      output: 450791
+      cache_read: 97886663
+      cache_write: 4203560
+      cost: 54.8145
   strategic:
     - kind: planner
       seconds: 2320
@@ -63,21 +62,21 @@ usage:
           cache_write: 327425
           cost: 10.5774
     - kind: orchestrator
-      seconds: 504
+      seconds: 563
       estimated: true
       models:
         - model: claude-opus-5-5
-          input: 160
-          output: 1340
-          cache_read: 4997649
-          cache_write: 925522
-          cost: 1.9589
+          input: 174
+          output: 1451
+          cache_read: 5507535
+          cache_write: 1004985
+          cost: 2.1542
         - model: claude-sonnet-5-5
-          input: 26
-          output: 255
-          cache_read: 215919
-          cache_write: 153313
-          cost: 0.3076
+          input: 36
+          output: 319
+          cache_read: 348403
+          cache_write: 201348
+          cost: 0.458
 ---
 # E-0037 Checks belong to a project: each project names its own checks and timeout and keeps its own runs, and nothing set for one project reaches another's stories
 
