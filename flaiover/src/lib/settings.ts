@@ -30,16 +30,22 @@ export type SettingsRead = (typeof SETTINGS_READS)[number];
  * Settings kept in the host's configuration for every project: they need settings on everywhere.
  * The agent's command, name, and harnesses are not among them: they are this project's, over a
  * host-wide fallback, and need settings on everywhere only when saved for every project (ADR-0261;
- * see PER_PROJECT).
+ * see PER_PROJECT). Nor are the checks: they are this project's alone (see PROJECT_CHECKS).
  */
 export const HOSTWIDE: readonly SettingsKind[] = [
 	'provider',
-	'check',
-	'checks_timeout',
 	'import',
 	'dashboard_token',
 	'dashboard_hosts'
 ];
+
+/**
+ * Settings of this project alone, kept for it on the host (ADR-0341 §1, §2): its checks and their
+ * time limit. No other project reads them, and there is no host-wide fallback to save them as, so
+ * they have no everywhere. A check is a program run on the host, so changing one needs settings on
+ * everywhere, as flai's host API gates settings.check and settings.checks_timeout.
+ */
+export const PROJECT_CHECKS: readonly SettingsKind[] = ['check', 'checks_timeout'];
 
 /**
  * Settings kept for this project on the host over a host-wide fallback (ADR-0261): the agent's
@@ -85,6 +91,82 @@ export type Harness = {
 	from?: AgentFrom;
 };
 export type NamedCommand = { name: string; command: string[] };
+
+/** A list of checks and the time one run of them all may take, in minutes, 0 when it sets none. */
+export type ChecksSetting = { commands: NamedCommand[]; timeout_minutes: number };
+
+/**
+ * Where a project's checks or their time limit come from (ADR-0341 §1, §2), as flai's
+ * ResolveProjectChecks says: its own entry on this host, the host's legacy host-wide list, its
+ * manifest, flai's default, or nowhere, when no check is named.
+ */
+export type ChecksFrom = 'project' | 'host-wide' | 'manifest' | 'default' | '';
+
+/** Which checks and time limit a project's runs take, and where each came from (ADR-0341). */
+export type ChecksApplies = {
+	source: ChecksFrom;
+	commands: NamedCommand[];
+	timeout_minutes: number;
+	timeout_from: ChecksFrom;
+};
+
+/** What a checks source reads as on the page. */
+export function checksFromLabel(from: ChecksFrom | undefined): string {
+	switch (from) {
+		case 'project':
+			return "this project's own on this host";
+		case 'host-wide':
+			return "the host's host-wide list";
+		case 'manifest':
+			return "the manifest's";
+		case 'default':
+			return "flai's default";
+		case '':
+			return 'none named';
+		default:
+			return '';
+	}
+}
+
+/** What the checks section says of whose checks it shows and who may change them. */
+export const CHECKS_SCOPE =
+	"These are this project's checks and time limit on this host, not every project's: a change here writes this project's own in the host's configuration, and no other project's. Where it sets none, its manifest's are used. A check is a program run on the host, so changing one needs settings on for every project.";
+
+/** The heading of the project's own checks, the list the page changes. */
+export const OWN_CHECKS_TITLE =
+	"This project's own on this host, which run in place of the manifest's";
+
+/** What settles a host-wide list, the two commands below it (ADR-0341 §4). */
+export const HOSTWIDE_SETTLE =
+	'On the host, run the first to make it the own checks of each project named by its main checkout, or the second to remove it:';
+export const CHECKS_MOVE = 'flai serve checks move --to <root>';
+export const CHECKS_CLEAR = 'flai serve checks clear';
+
+/** The names of a list of checks, for a sentence. */
+function checkNames(list: NamedCommand[]): string {
+	return list.map((c) => c.name).join(', ');
+}
+
+/** Which checks and time limit a project's runs take, and where each came from, as a sentence. */
+export function checksAppliesText(a: ChecksApplies): string {
+	const from = checksFromLabel(a.source);
+	let checks = 'no check is named, so its runs are refused';
+	if (a.commands.length) checks = `the checks ${checkNames(a.commands)} (${from})`;
+	const limit = `a time limit of ${a.timeout_minutes} minutes (${checksFromLabel(a.timeout_from)})`;
+	return `Which apply: ${checks}, and ${limit}.`;
+}
+
+/**
+ * What the page says of a host-wide list the host still holds (ADR-0341 §4): its checks and time
+ * limit, and whether this project's runs still take it, as source, where they come from, says.
+ */
+export function hostwideText(hw: ChecksSetting, source: ChecksFrom | undefined): string {
+	let held = hw.commands.length ? checkNames(hw.commands) : 'no commands';
+	if (hw.timeout_minutes) held += `, a time limit of ${hw.timeout_minutes} minutes`;
+	let reach = 'and no run of this project reads it';
+	if (source === 'host-wide') reach = "though this project's runs take it while it is there";
+	return `The host still holds a host-wide list, from before each project had its own: ${held}. It is no project's own, ${reach}.`;
+}
 
 /**
  * A provider on the host (S-0359, ADR-0129): the API its gateway speaks, its base URL, the name of
@@ -234,8 +316,22 @@ export type SettingsView = {
 			/** The host's providers by name (S-0359); absent from a flai that has none to say. */
 			providers?: Record<string, Provider>;
 		};
-		checks: { commands: NamedCommand[]; timeout_minutes: number };
+		/**
+		 * This project's own checks on this host, as settings.check and settings.checks_timeout write
+		 * them (ADR-0341 §1, §2): no other project's, the time limit 0 while it sets none.
+		 */
+		checks: ChecksSetting;
+		/**
+		 * The host-wide list and time limit, present only while the host still holds either: no
+		 * project's own, settled on the host by flai serve checks move or clear (ADR-0341 §4).
+		 */
+		checks_hostwide?: ChecksSetting;
+		/** The manifest's checks:, null when it names none. */
 		manifest_checks?: NamedCommand[] | null;
+		/** The manifest's checks_timeout_minutes, 0 when it sets none. */
+		manifest_checks_timeout_minutes?: number;
+		/** Which checks and time limit this project's runs take, and where each came from. */
+		checks_applies?: ChecksApplies;
 		import_roots: string[];
 		projects?: ProjectsView;
 		mcp?: { running: boolean; url?: string; pid?: number };
@@ -678,16 +774,33 @@ export function health(p: ServedProject): string {
 	}
 }
 
+/** The heading of the manifest's checks, with its checks_timeout_minutes when it sets one. */
+export function manifestChecksTitle(h: NonNullable<SettingsView['host']>): string {
+	const minutes = h.manifest_checks_timeout_minutes;
+	return `The manifest's checks:${minutes ? `, a time limit of ${minutes} minutes` : ''}`;
+}
+
+/** What the page says while the project sets no checks of its own on the host. */
+export function ownChecksNone(h: NonNullable<SettingsView['host']>): string {
+	const manifest = h.manifest_checks ?? [];
+	let used = '';
+	if (manifest.length) used = `: the manifest's are used (${checkNames(manifest)})`;
+	return `None set for this project on this host${used}.`;
+}
+
 /**
  * Whether the page may change a setting of this kind, and if not the command that allows it. A
- * PER_PROJECT setting saved for every project, everywhere, needs what a HOSTWIDE one does.
+ * PER_PROJECT setting saved for every project, everywhere, needs what a HOSTWIDE one does, and so
+ * does a PROJECT_CHECKS one, which changes this project's alone.
  */
 export function allowed(
 	view: SettingsView,
 	kind: SettingsKind,
 	everywhere = false
 ): { ok: boolean; enable: string } {
-	return HOSTWIDE.includes(kind) || (everywhere && PER_PROJECT.includes(kind))
+	const forEvery = everywhere && PER_PROJECT.includes(kind);
+	const hostwide = HOSTWIDE.includes(kind) || PROJECT_CHECKS.includes(kind) || forEvery;
+	return hostwide
 		? { ok: view.everywhere, enable: view.enable_everywhere }
 		: { ok: view.here, enable: view.enable };
 }

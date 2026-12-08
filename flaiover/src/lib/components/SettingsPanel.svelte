@@ -14,9 +14,18 @@
 	import {
 		allowed,
 		argv,
+		CHECKS_CLEAR,
+		CHECKS_MOVE,
+		CHECKS_SCOPE,
+		checksAppliesText,
 		fromLabel,
 		health,
+		HOSTWIDE_SETTLE,
+		hostwideText,
 		lines,
+		manifestChecksTitle,
+		OWN_CHECKS_TITLE,
+		ownChecksNone,
 		PER_PROJECT,
 		PROVIDER_APIS,
 		providerChange,
@@ -30,6 +39,7 @@
 		SUBPROJECT_KINDS,
 		type AgentFrom,
 		type Harness,
+		type NamedCommand,
 		type ProviderForm,
 		type ServedProject,
 		type SettingsKind,
@@ -138,7 +148,8 @@
 				Object.entries(h.agent.providers ?? {}).map(([n, p]) => [n, providerForm(p)])
 			),
 			checkForm: Object.fromEntries(h.checks.commands.map((c) => [c.name, lines(c.command)])),
-			timeout: String(h.checks.timeout_minutes)
+			// this project's own time limit, empty while it sets none and another applies
+			timeout: h.checks.timeout_minutes ? String(h.checks.timeout_minutes) : ''
 		};
 	}
 
@@ -588,6 +599,17 @@
 	{/if}
 {/snippet}
 
+{#snippet commandList(list: NamedCommand[])}
+	<ul class="mt-1 space-y-1">
+		{#each list as c (c.name)}
+			<li data-testid="listed-{c.name}">
+				<span class="font-mono text-xs">{c.name}</span>
+				<code class="ml-2 rounded bg-surface px-1 text-xs">{c.command.join(' ')}</code>
+			</li>
+		{/each}
+	</ul>
+{/snippet}
+
 {#snippet result(section: string)}
 	{#if said[section]}
 		<p
@@ -673,14 +695,37 @@
 
 		{#if shows('checks')}
 			<section data-testid="section-checks">
-				<h2 class="mb-2 font-medium">Checks, run on a story in review, on this host</h2>
+				<h2 class="mb-2 font-medium">Checks, this project's, run on a story in review</h2>
+				<p class="text-xs text-muted" data-testid="checks-scope">{CHECKS_SCOPE}</p>
 				{@render gate('check')}
+				{#if h.checks_hostwide}
+					{@const held = hostwideText(h.checks_hostwide, h.checks_applies?.source)}
+					<div
+						class="mt-2 rounded border border-line-strong bg-raised p-2 text-xs"
+						data-testid="checks-hostwide"
+					>
+						<p class="font-semibold text-warn">{held}</p>
+						<p class="mt-1">{HOSTWIDE_SETTLE}</p>
+						<ul class="mt-1 space-y-1">
+							<li><code class="rounded bg-surface px-1">{CHECKS_MOVE}</code></li>
+							<li><code class="rounded bg-surface px-1">{CHECKS_CLEAR}</code></li>
+						</ul>
+					</div>
+				{/if}
+				{#if h.checks_applies}
+					<p class="mt-2" data-testid="checks-applies">{checksAppliesText(h.checks_applies)}</p>
+				{/if}
+				<div class="mt-2" data-testid="checks-manifest">
+					<h3 class="text-xs text-muted">{manifestChecksTitle(h)}</h3>
+					{#if h.manifest_checks?.length}
+						{@render commandList(h.manifest_checks)}
+					{:else}
+						<p class="text-xs text-muted">none named in system-flow.yaml</p>
+					{/if}
+				</div>
+				<h3 class="mt-3 text-xs text-muted" data-testid="checks-own">{OWN_CHECKS_TITLE}</h3>
 				{#if h.checks.commands.length === 0}
-					<p class="text-xs text-muted">
-						None set on the host{h.manifest_checks?.length
-							? `: the manifest's are used (${h.manifest_checks.map((c) => c.name).join(', ')})`
-							: ''}.
-					</p>
+					<p class="text-xs text-muted" data-testid="checks-own-none">{ownChecksNone(h)}</p>
 				{/if}
 				{#each h.checks.commands as c (c.name)}
 					<div class="mt-2" data-testid="check-{c.name}">
@@ -738,16 +783,18 @@
 					}}>Add check</button
 				>
 				<label class="mt-3 flex items-center gap-2">
-					<span class="text-xs text-muted">time limit, minutes</span>
+					<span class="text-xs text-muted">this project's time limit on this host, minutes</span>
 					<input
 						class="w-20 rounded border border-line-strong bg-surface px-2 py-1"
 						bind:value={timeout}
 						inputmode="numeric"
+						placeholder={String(h.checks_applies?.timeout_minutes ?? '')}
 						data-testid="checks-timeout"
 					/>
 					<button
 						class="rounded border border-line-strong px-3 py-1 disabled:opacity-50"
-						disabled={!can('checks_timeout').ok || busy !== null}
+						disabled={!can('checks_timeout').ok || busy !== null || !timeout.trim()}
+						data-testid="save-checks-timeout"
 						onclick={() => change('checks', 'checks_timeout', { minutes: Number(timeout) })}
 						>Save</button
 					>

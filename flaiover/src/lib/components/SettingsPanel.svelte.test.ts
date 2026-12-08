@@ -334,6 +334,127 @@ describe('SettingsPanel (S-0105)', () => {
 		expect(q('once-dashboard')!.textContent).toContain('http://x/login#token=abc');
 	});
 
+	// S-0887, ADR-0341: the checks are the project's own on the host, beside its manifest's.
+	describe("the project's own checks (S-0887, ADR-0341)", () => {
+		/** A project with a check and a time limit of its own, and its manifest's beside them. */
+		const own = (here: boolean, everywhere: boolean): SettingsView => {
+			const v = view(here, everywhere);
+			v.host!.checks = {
+				commands: [{ name: 'e2e', command: ['scripts/e2e.sh', '{story}'] }],
+				timeout_minutes: 30
+			};
+			v.host!.manifest_checks_timeout_minutes = 20;
+			v.host!.checks_applies = {
+				source: 'project',
+				commands: [{ name: 'e2e', command: ['scripts/e2e.sh', '{story}'] }],
+				timeout_minutes: 30,
+				timeout_from: 'project'
+			};
+			return v;
+		};
+		const text = (id: string) => q(id)!.textContent!.replace(/\s+/g, ' ');
+
+		it("lists the project's own checks, the manifest's, and which apply, and says they are the project's", async () => {
+			backend(own(false, false));
+			await show('features');
+			expect(text('checks-scope')).toContain("this project's checks and time limit on this host");
+			expect(text('checks-scope')).toContain("not every project's");
+			expect(q('check-e2e')).not.toBeNull();
+			expect(q<HTMLInputElement>('checks-timeout')!.value).toBe('30');
+			expect(text('checks-manifest')).toContain('a time limit of 20 minutes');
+			expect(text('checks-manifest')).toContain('make test');
+			expect(q('checks-manifest')!.querySelector('[data-testid="listed-unit"]')).not.toBeNull();
+			expect(text('checks-applies')).toContain(
+				"the checks e2e (this project's own on this host), and a time limit of 30 minutes (this project's own on this host)"
+			);
+			expect(q('checks-own-none')).toBeNull();
+			expect(q('checks-hostwide')).toBeNull();
+		});
+
+		it("says the manifest's apply while the project sets none, and the time limit's own source", async () => {
+			const v = view(false, false);
+			v.host!.checks = { commands: [], timeout_minutes: 0 };
+			v.host!.checks_applies = {
+				source: 'manifest',
+				commands: [{ name: 'unit', command: ['make', 'test'] }],
+				timeout_minutes: 15,
+				timeout_from: 'default'
+			};
+			backend(v);
+			await show('features');
+			expect(text('checks-own-none')).toContain(
+				"None set for this project on this host: the manifest's are used (unit)"
+			);
+			expect(text('checks-applies')).toContain(
+				"the checks unit (the manifest's), and a time limit of 15 minutes (flai's default)"
+			);
+			// no time limit of its own: the field is empty, showing the one that applies
+			const field = q<HTMLInputElement>('checks-timeout')!;
+			expect(field.value).toBe('');
+			expect(field.placeholder).toBe('15');
+		});
+
+		it('says the host still holds a host-wide list, and the commands that settle it', async () => {
+			const v = own(false, false);
+			v.host!.checks_hostwide = {
+				commands: [{ name: 'golden', command: ['integration/scripts/scenario-golden-path.sh'] }],
+				timeout_minutes: 45
+			};
+			backend(v);
+			await show('features');
+			const notice = text('checks-hostwide');
+			expect(notice).toContain('The host still holds a host-wide list');
+			expect(notice).toContain('golden, a time limit of 45 minutes');
+			expect(notice).toContain('no run of this project reads it');
+			expect(notice).toContain('flai serve checks move --to <root>');
+			expect(notice).toContain('flai serve checks clear');
+			// a flai whose runs still take it says so
+			v.host!.checks_applies = { ...v.host!.checks_applies!, source: 'host-wide' };
+			backend(v);
+			await show('features');
+			expect(text('checks-hostwide')).toContain("this project's runs take it while it is there");
+			expect(text('checks-applies')).toContain("(the host's host-wide list)");
+		});
+
+		it('is read-only until settings is on for every project, though it changes this project alone', async () => {
+			backend(own(true, false));
+			await show('features');
+			expect(q<HTMLButtonElement>('save-checks-timeout')!.disabled).toBe(true);
+			expect(text('section-checks')).toContain('flai serve enable settings --all-projects');
+		});
+
+		it('posts an add, a removal, and a time limit as check and checks_timeout', async () => {
+			const sent = backend(own(true, true));
+			await show('features');
+			q<HTMLInputElement>('new-check-name')!.value = 'unit';
+			q<HTMLInputElement>('new-check-name')!.dispatchEvent(new Event('input', { bubbles: true }));
+			q<HTMLTextAreaElement>('new-check-command')!.value = 'make\ntest';
+			q<HTMLTextAreaElement>('new-check-command')!.dispatchEvent(
+				new Event('input', { bubbles: true })
+			);
+			await settle();
+			q<HTMLButtonElement>('add-check')!.click();
+			await settle();
+			const remove = [...q('check-e2e')!.querySelectorAll('button')].find(
+				(b) => b.textContent === 'Remove'
+			)!;
+			remove.click();
+			await settle();
+			const field = q<HTMLInputElement>('checks-timeout')!;
+			field.value = '40';
+			field.dispatchEvent(new Event('input', { bubbles: true }));
+			await settle();
+			q<HTMLButtonElement>('save-checks-timeout')!.click();
+			await settle();
+			expect(sent).toEqual([
+				{ kind: 'check', name: 'unit', command: ['make', 'test'] },
+				{ kind: 'check', name: 'e2e', command: null },
+				{ kind: 'checks_timeout', minutes: 40 }
+			]);
+			expect(text('said-checks')).toContain('saved');
+		});
+	});
+
 	describe('a harness’s guard and deny_protected (S-0355, ADR-0131)', () => {
 		const lifted = (): SettingsView => {
 			const v = view(true, true);

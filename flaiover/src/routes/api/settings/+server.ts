@@ -13,9 +13,9 @@ import type { RequestHandler } from './$types';
 
 /**
  * GET: the host's settings as they apply to this project (S-0105), flai's settings.get: every host
- * action and where it is on, the default agent, the agent's command and harnesses, the checks,
- * the import folders, the MCP server, and whether the dashboard may change them, here and for
- * every project. No token is ever in it.
+ * action and where it is on, the default agent, the agent's command and harnesses, this project's
+ * own checks beside its manifest's and which apply (ADR-0341), the import folders, the MCP server,
+ * and whether the dashboard may change them, here and for every project. No token is ever in it.
  */
 export const GET: RequestHandler = () => respond(() => repo().ask<SettingsView>('settings.get'));
 
@@ -33,6 +33,8 @@ export const GET: RequestHandler = () => respond(() => repo().ask<SettingsView>(
  * manifest's projects: kind names the setting, so the sub-project's own kind comes as
  * subproject_kind and goes to flai as kind, and flai's answer's project, the entry as written,
  * comes back as subproject, since every answer's project is this project's name and key (ADR-0024).
+ * check and checks_timeout change this project's own checks alone (ADR-0341 §1, §2): the request
+ * names its project as every one does, and flai writes that project's entry.
  */
 export const POST: RequestHandler = async ({ request, url }) => {
 	const body = (await request.json().catch(() => ({}))) as Record<string, unknown>;

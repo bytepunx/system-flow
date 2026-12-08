@@ -63,6 +63,30 @@ describe('/api/settings (S-0105)', () => {
 		expect(call.params.kind).toBeUndefined();
 	});
 
+	it("passes the project's own checks and time limit to flai as writes (S-0887, ADR-0341)", async () => {
+		script['settings.check'] = { data: { name: 'unit' } };
+		script['settings.checks_timeout'] = { data: { timeout_minutes: 40 } };
+		expect((await post({ kind: 'check', name: 'unit', command: ['make', 'test'] })).status).toBe(
+			200
+		);
+		expect((await post({ kind: 'check', name: 'unit', command: null })).status).toBe(200);
+		expect((await post({ kind: 'checks_timeout', minutes: 40 })).status).toBe(200);
+		expect(asked.filter((a) => a.method.startsWith('settings.'))).toEqual([
+			{
+				method: 'settings.check',
+				params: { name: 'unit', command: ['make', 'test'], request_id: expect.any(String) }
+			},
+			{
+				method: 'settings.check',
+				params: { name: 'unit', command: null, request_id: expect.any(String) }
+			},
+			{
+				method: 'settings.checks_timeout',
+				params: { minutes: 40, request_id: expect.any(String) }
+			}
+		]);
+	});
+
 	it('serves and removes a project through flai serve (S-0122)', async () => {
 		script['settings.serve'] = { data: { project: { key: 'shop' } } };
 		script['settings.unserve'] = { data: { removed: { key: 'blog' } } };

@@ -637,6 +637,103 @@ describe.skipIf(!haveFlai)('host settings through flai', () => {
 	}, 30000); // about twenty flai processes: 4.6 to 5.1 s on a loaded host, over the 5 s default (S-0116)
 });
 
+// S-0887, ADR-0341: a project's checks are its own. A check and a time limit written through one
+// project change that project's entry on the host alone; another project on the same host keeps its
+// own and its manifest's.
+describe.skipIf(!haveFlai)("a project's own checks through flai", () => {
+	let a: string;
+	let b: string;
+	let cfgDir: string;
+	const was = process.env.FLAI_CONFIG;
+	type Checks = { commands: { name: string; command: string[] }[]; timeout_minutes: number };
+	type Settings = {
+		host: {
+			checks: Checks;
+			checks_hostwide?: Checks;
+			manifest_checks?: { name: string; command: string[] }[] | null;
+			manifest_checks_timeout_minutes?: number;
+			checks_applies?: Checks & { source: string; timeout_from: string };
+		};
+	};
+	const get = (root: string) => new Repo(root, flaiAsk(root)).ask<Settings>('settings.get');
+	const write = (root: string, method: string, params: Record<string, unknown>) =>
+		new Repo(root, flaiAsk(root)).write(method, params);
+	beforeAll(async () => {
+		cfgDir = await mkdtemp(join(tmpdir(), 'flaiover-checks-cfg-'));
+		process.env.FLAI_CONFIG = join(cfgDir, 'config.json');
+		a = await mkdtemp(join(tmpdir(), 'flaiover-checks-a-'));
+		b = await mkdtemp(join(tmpdir(), 'flaiover-checks-b-'));
+		for (const dir of [a, b]) {
+			await cp(fixture, dir, { recursive: true });
+			// ignored as a project made from the template ignores it (D-0402)
+			await writeFile(join(dir, '.gitignore'), '.flai-cache/\n');
+		}
+		// B's manifest names checks of its own, which its runs take while it sets none on the host
+		const manifest = join(b, 'system-flow.yaml');
+		await writeFile(
+			manifest,
+			(await readFile(manifest, 'utf8')) +
+				'checks:\n  - name: unit\n    command: [make, test]\nchecks_timeout_minutes: 25\n'
+		);
+	});
+	afterAll(async () => {
+		if (was === undefined) delete process.env.FLAI_CONFIG;
+		else process.env.FLAI_CONFIG = was;
+		for (const dir of [a, b, cfgDir]) await rm(dir, { recursive: true, force: true });
+	});
+
+	it("writes the project's checks and time limit alone, and the other project keeps its own", async () => {
+		await shell(a, ['serve', 'enable', 'settings', '--all-projects']);
+		// B has a check and a time limit of its own before A changes anything
+		await write(b, 'settings.check', { name: 'lint', command: ['make', 'lint'] });
+		await write(b, 'settings.checks_timeout', { minutes: 10 });
+		const bBefore = (await get(b)).host;
+
+		await write(a, 'settings.check', { name: 'e2e', command: ['scripts/e2e.sh', '{story}'] });
+		await write(a, 'settings.checks_timeout', { minutes: 30 });
+		const sa = (await get(a)).host;
+		expect(sa.checks).toEqual({
+			commands: [{ name: 'e2e', command: ['scripts/e2e.sh', '{story}'] }],
+			timeout_minutes: 30
+		});
+		expect(sa.checks_hostwide).toBeUndefined();
+		expect(sa.checks_applies).toEqual({
+			source: 'project',
+			commands: [{ name: 'e2e', command: ['scripts/e2e.sh', '{story}'] }],
+			timeout_minutes: 30,
+			timeout_from: 'project'
+		});
+
+		// B is as it was: its own check and time limit, none of A's, beside its manifest's
+		const sb = (await get(b)).host;
+		expect({ checks: sb.checks, applies: sb.checks_applies }).toEqual({
+			checks: bBefore.checks,
+			applies: bBefore.checks_applies
+		});
+		expect(sb.checks).toEqual({
+			commands: [{ name: 'lint', command: ['make', 'lint'] }],
+			timeout_minutes: 10
+		});
+		expect(sb.manifest_checks).toEqual([{ name: 'unit', command: ['make', 'test'] }]);
+		expect(sb.manifest_checks_timeout_minutes).toBe(25);
+		expect(sb.checks_applies).toMatchObject({ source: 'project', timeout_from: 'project' });
+
+		// clearing B's check alone leaves A's, and B's runs take its manifest's again
+		await write(b, 'settings.check', { name: 'lint', command: null });
+		const after = (await get(b)).host;
+		expect(after.checks.commands).toEqual([]);
+		expect(after.checks_applies).toEqual({
+			source: 'manifest',
+			commands: [{ name: 'unit', command: ['make', 'test'] }],
+			timeout_minutes: 10,
+			timeout_from: 'project'
+		});
+		expect((await get(a)).host.checks.commands).toEqual([
+			{ name: 'e2e', command: ['scripts/e2e.sh', '{story}'] }
+		]);
+	}, 60000); // about a dozen flai processes, each reading the host configuration (D-0073)
+});
+
 describe('documents edited from the dashboard (S-0378)', () => {
 	it("passes a story's ID through, leaves none out, and refuses anything else with 400", () => {
 		expect(storyParam('S-0042')).toBe('S-0042');
