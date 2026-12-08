@@ -2045,6 +2045,13 @@ the deploy step for the namespace s-0578 failed with exit code 3: exit status 3;
 
 Deploy again at a new commit to update the namespace in place.
 
+A story's namespace runs with its branch's `kluster:` block, whole (S-0890, [kluster.md](../../design/system/kluster.md#the-steps-and-their-variables)). The CLI, the dashboard, and flai serve's job behave alike:
+
+- **A deploy.** It reads `system-flow.yaml` at the commit it deploys, the worktree's head. It runs with that block's `build` or `components`, `deploy`, and `timeout`, and with the cluster that commit's `config` file names. A story that adds a component, or changes how it deploys, can deploy it before acceptance.
+- **A refusal.** flai refuses the deploy before it starts when the manifest at that commit has no `kluster:` block, has a block `flai check` reports under `manifest.kluster`, or names a config file it cannot read. The error names the commit and each fault. Nothing is recorded. Main's block must still be there, and its cluster must have a kubeconfig.
+- **A teardown.** It runs with the block of the commit its namespace was deployed at. When flai cannot read that block, it tears down with main's block and says so.
+- **What stays main's.** `promote`, and so the default namespace, runs with main's block. `kluster.agent_namespaces`, `checks`, and `checks_timeout_minutes` are read from main's manifest.
+
 - Each step's output is in `.flai-cache/kluster/logs/<namespace>/<step>.log`, cleared at each deploy; a component's build is the step `build-<name>`. The record of each namespace's last job is `.flai-cache/kluster/deployments/<namespace>.json`: its commit, tag, images, outcome, and each step's outcome, times, and log. It lists every step the job will run as `pending` before the first starts, so it says which steps passed, which runs, and which wait; the steps after a failure are `skipped`.
 - `teardown` runs the block's `teardown` command, when it names one, then deletes the namespace with `kubectl delete namespace`. It runs in the story's worktree, or in the main checkout once the worktree is gone. It asks first on a terminal; `--yes` answers, and is needed without a terminal. When it passes, flai removes the namespace's record, state folder, logs, and own kubeconfig. A story never deployed has nothing to tear down: flai says so and exits 0.
 - `promote` puts a worktree of the main branch's head at `.flai-cache/kluster/main` and deploys it, as `deploy` does a story, into the default namespace, `kluster.namespace` or the project's name. The images are tagged `main-` and the commit's first 12 digits.
