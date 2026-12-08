@@ -3,35 +3,58 @@ id: S-0884
 type: story
 nature: remediation
 title: A checks run's state, cancel file, and log are kept under its project, so a story ID two projects share no longer shares a run
-status: backlog
+status: done
 parent: E-0037
 owner: alex
 created: 2026-12-08T03:13:33Z
-updated: 2026-12-08T03:42:55Z
-transitions: []
+updated: 2026-12-08T04:52:04Z
+transitions:
+  - to: ready
+    at: 2026-12-08T03:43:11Z
+    by: alex
+  - to: in-progress
+    at: 2026-12-08T03:43:16Z
+    by: agent-S-0884
+  - to: review
+    at: 2026-12-08T04:50:40Z
+    by: agent-S-0884
+  - to: done
+    at: 2026-12-08T04:52:04Z
+    by: orchestrator
 tags: [flai]
 topics: [checks, kluster]
-touches: [flai/internal/serve/checks.go, flai/internal/serve/checks_test.go, flai/internal/serve/kluster.go, flai/internal/serve/kluster_test.go, flai/internal/serve/statejob_test.go, flai/cmd/checks.go, flai/cmd/checks_test.go, flai/internal/hostapi/writes_host.go, flai/internal/hostapi/writes_test.go, flai/internal/hostapi/logs.go, flai/internal/hostapi/logs_test.go, design/system/kluster.md, design/system/flai-cli.md, docs/operators/index.md, docs/operators/runbooks/backup.md, docs/users/flai.md]
+touches: [flai/internal/serve/checks.go, flai/internal/serve/checks_test.go, flai/internal/serve/kluster.go, flai/internal/serve/kluster_test.go, flai/cmd/checks.go, flai/cmd/checks_test.go, flai/internal/hostapi/writes_host.go, flai/internal/hostapi/writes_test.go, flai/internal/hostapi/logs.go, flai/internal/hostapi/logs_test.go, design/system/kluster.md, design/system/flai-cli.md, docs/operators/index.md, docs/operators/runbooks/backup.md, docs/users/flai.md, flai/internal/serve/kluster_requests.go, flai/internal/serve/kluster_requests_test.go, docs/users/flai-reference.md]
 agent:
   harness: claude-code
   model: claude-opus-5-5
   config:
     effort: high
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 4051
+  priced_by: harness
+  turns:
+    - day: 2026-12-08
+      ceremony: 2
+      work: 47
+  models:
+    - model: claude-opus-5-5
+      input: 298
+      output: 81195
+      cache_read: 18897063
+      cache_write: 726383
+      cost: 9.9032
   strategic:
     - kind: orchestrator
-      seconds: 15
+      seconds: 26
       estimated: true
       models:
         - model: claude-opus-5-5
-          input: 6
-          output: 43
-          cache_read: 172824
-          cache_write: 33445
-          cost: 0.0681
+          input: 12
+          output: 83
+          cache_read: 312966
+          cache_write: 86362
+          cost: 0.1319
 forecast:
   duration: 1h30m
   delivery: 2026-12-08T04:50:00Z
@@ -50,11 +73,11 @@ A checks run is kept under the project it ran for. Its state, cancel file, and l
 
 ## Acceptance criteria
 
-- [ ] A checks run writes its state, cancel file, and log under the main checkout's `.flai-cache` of the project it ran for, and nothing under the host's serve folder
-- [ ] Two projects with a story of the same ID can run their checks at once; each run's state and log are its own, and a cancel in one stops only its own run, with a test that proves it
-- [ ] `flai checks status`, `cancel`, and `tail` in a project read that project's run, and the host API's `checks.status`, `checks.tail`, `checks.run`, and `checks.cancel` read and write the run of the project the request names
-- [ ] The kluster pass's checks run and the namespace record's `checks_log` name the run kept under the project, and the dashboard's `log.read` reads that log
-- [ ] `design/system/kluster.md`, `design/system/flai-cli.md`, `docs/operators/index.md`, `docs/operators/runbooks/backup.md`, and `docs/users/flai.md` say where a run is kept, and that the old folder `~/.flai/serve/checks/` is no longer written
+- [x] A checks run writes its state, cancel file, and log under the main checkout's `.flai-cache` of the project it ran for, and nothing under the host's serve folder
+- [x] Two projects with a story of the same ID can run their checks at once; each run's state and log are its own, and a cancel in one stops only its own run, with a test that proves it
+- [x] `flai checks status`, `cancel`, and `tail` in a project read that project's run, and the host API's `checks.status`, `checks.tail`, `checks.run`, and `checks.cancel` read and write the run of the project the request names
+- [x] The kluster pass's checks run and the namespace record's `checks_log` name the run kept under the project, and the dashboard's `log.read` reads that log
+- [x] `design/system/kluster.md`, `design/system/flai-cli.md`, `docs/operators/index.md`, `docs/operators/runbooks/backup.md`, and `docs/users/flai.md` say where a run is kept, and that the old folder `~/.flai/serve/checks/` is no longer written
 
 ## Tasks
 - T-3742 Keep a checks run's state, cancel file, and log under its project's .flai-cache
@@ -103,3 +126,15 @@ Figures:
 
 - Forecast 1h30m, raised from `flai forecast`'s 27m. The change runs through `serve`, `cmd`, and `hostapi` with a two-project concurrency test, and its close-out runs flai's integration and smoke tiers and flaiover's tests of the built flai, which a `hostapi` change selects.
 - Cost of delay value: waits for the operator's input on E-0037, asked on TH-1367.
+
+### Accepted by the orchestrator
+
+- Verified: d7c36e840631bc9e82bafb25b2017282afc66a95
+- At: 2026-12-08T04:52:04Z
+
+Verdict: pass, verified at d7c36e840631bc9e82bafb25b2017282afc66a95; close-out passed every step at that head.
+- 1: flai/internal/serve/checks.go, flai/internal/serve/kluster.go
+- 2: flai/internal/serve/checks_test.go
+- 3: flai/cmd/checks.go, flai/cmd/checks_test.go, flai/internal/hostapi/writes_host.go, flai/internal/hostapi/writes_test.go
+- 4: flai/internal/serve/kluster_requests.go, flai/internal/serve/kluster_requests_test.go, flai/internal/hostapi/logs.go, flai/internal/hostapi/logs_test.go, flai/internal/serve/kluster_test.go
+- 5: design/system/kluster.md, design/system/flai-cli.md, docs/operators/index.md, docs/operators/runbooks/backup.md, docs/users/flai.md, docs/users/flai-reference.md

@@ -3,12 +3,21 @@ id: S-0883
 type: story
 nature: research
 title: An ADR decides where a project's checks and timeout are named, where its runs are kept, and what becomes of a host-wide list on upgrade
-status: backlog
+status: in-progress
 parent: E-0037
 owner: alex
 created: 2026-12-08T03:13:17Z
-updated: 2026-12-08T03:42:37Z
-transitions: []
+updated: 2026-12-08T03:47:52Z
+transitions:
+  - to: ready
+    at: 2026-12-08T03:43:07Z
+    by: alex
+  - to: in-progress
+    at: 2026-12-08T03:43:13Z
+    by: agent-S-0883
+blocked:
+  - from: 2026-12-08T03:47:52Z
+    reason: awaiting the operator on TH-1375
 tags: [flai]
 topics: [checks, configuration]
 touches: [design/adrs, design/adrs/README.md]
@@ -18,20 +27,37 @@ agent:
   config:
     effort: high
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 281
+  priced_by: harness
+  turns:
+    - day: 2026-12-08
+      ceremony: 2
+      work: 14
+  models:
+    - model: claude-haiku-5-5
+      input: 46
+      output: 15428
+      cache_read: 1424861
+      cache_write: 98446
+      cost: 0.0343
+    - model: claude-opus-5-5
+      input: 36
+      output: 16668
+      cache_read: 2835049
+      cache_write: 251995
+      cost: 2.9165
   strategic:
     - kind: orchestrator
-      seconds: 22
+      seconds: 52
       estimated: true
       models:
         - model: claude-opus-5-5
-          input: 9
-          output: 64
-          cache_read: 260866
-          cache_write: 51294
-          cost: 0.1031
+          input: 24
+          output: 156
+          cache_read: 709492
+          cache_write: 127898
+          cost: 0.2767
 forecast:
   duration: 49m
   delivery: 2026-12-08T07:33:00Z

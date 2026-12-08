@@ -1,9 +1,9 @@
 ---
 kind: curator
-accrued_cost: 445.9796
-accrued_seconds: 55811
-tasks_completed: 311
-last_run: 2026-12-07T23:59:23Z
+accrued_cost: 446.8757
+accrued_seconds: 56080
+tasks_completed: 312
+last_run: 2026-12-08T00:32:55Z
 ---
 
 # Curator activity
@@ -2499,3 +2499,11 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: D-0695
 - Seconds: 42
 - Cost: 0.5350 USD, estimated
+
+### 2026-12-08T00:32:55Z
+
+- Summary: Wrote none; merged S-0882 into D-0695; absorbed none; flai digest compact compacted D-0525, D-0526, D-0527, D-0528, D-0529, D-0530; the rest of S-0882 and I-0448 is already in design/system/kluster.md.
+- Trigger: accepted S-0882
+- Items: D-0525, D-0526, D-0527, D-0528, D-0529, D-0530, D-0695
+- Seconds: 269
+- Cost: 0.8961 USD, estimated
