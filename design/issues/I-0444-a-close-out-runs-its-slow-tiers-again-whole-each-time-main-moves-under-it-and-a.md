@@ -7,7 +7,7 @@ count: 1
 cost: 13m
 first_reported: 2026-12-07T06:09:35Z
 last_reported: 2026-12-07T06:09:35Z
-updated: 2026-12-07T06:09:35Z
+updated: 2026-12-08T08:46:48Z
 usage:
   strategic:
     - kind: analyzer
@@ -47,3 +47,5 @@ flai stats closeouts.weeks[] p50_seconds 314, 474, 602, 677, 738 from W45 to W49
 ## Remediation
 
 Found by the analysis in [2026-12-07-all.md](../analysis/2026-12-07-all.md).
+
+Story S-0888 remediates this issue, created from it at 2026-12-08T08:46:48Z.
