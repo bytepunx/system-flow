@@ -420,6 +420,10 @@ type SyncOptions struct {
 	// Again is the command a stop tells the agent to run once it is
 	// resolved; flai stream sync <story> when empty.
 	Again string
+	// Job is the id of the job of flai serve's this sync runs in, which
+	// flai stream sync takes from closeout.JobEnv: Sync does not refuse for
+	// its own job (I-0424). Empty refuses for any job of the story's.
+	Job string
 	// Resume continues a rebase of the story's branch found waiting on a stop
 	// the agent resolved and staged, as Sync sets it (ADR-0294); without it,
 	// as flai accept and the merge queue call Rebase, a rebase in progress is
@@ -551,7 +555,7 @@ func Sync(o SyncOptions) (SyncResult, error) {
 	if o.Log == nil {
 		o.Log = slog.New(slog.DiscardHandler)
 	}
-	if err := JobRefusal(o.Repo, o.Story.ID, again(o)); err != nil {
+	if err := JobRefusal(o.Repo, o.Story.ID, o.Job, again(o)); err != nil {
 		return SyncResult{Story: o.Story.ID, Branch: Branch(o.Story.ID)}, err
 	}
 	o.Resume = true
@@ -581,15 +585,16 @@ func Sync(o SyncOptions) (SyncResult, error) {
 }
 
 // JobRefusal is why story's branch must not be synced now: nil while no job
-// of flai serve's runs for the story, or while the one that runs is this
-// process's own, whose FLAI_JOB names it; otherwise an error naming the job,
+// of flai serve's runs for the story, or while the one that runs is own, the
+// caller's job, as closeout.JobEnv names it to the processes the job starts;
+// otherwise an error naming the job,
 // its kind, and its log, and saying to wait for it to end, then run again,
 // the command that syncs, and ask for the close-out again. A close-out,
 // rebase and resolve, or state job runs its tiers in the story's worktree, and
 // a rebase under it changes the files they read and loses the run (I-0424).
 // A job whose flai serve has ended refuses nothing. again is the command
 // that syncs; flai stream sync <story> when empty.
-func JobRefusal(repo *workitem.Repo, story, again string) error {
+func JobRefusal(repo *workitem.Repo, story, own, again string) error {
 	if again == "" {
 		again = "flai stream sync " + story
 	}
@@ -598,7 +603,7 @@ func JobRefusal(repo *workitem.Repo, story, again string) error {
 	if err != nil {
 		return fmt.Errorf("read whether a job of %s's runs before syncing %s: %w", story, Branch(story), err)
 	}
-	if !ok || j.ID == os.Getenv(closeout.JobEnv) {
+	if !ok || (own != "" && j.ID == own) {
 		return nil
 	}
 	return fmt.Errorf("%s's %s %s runs in its worktree, so %s is not synced: a rebase now would change the files its tiers read and lose its run (I-0424); its log is %s. "+

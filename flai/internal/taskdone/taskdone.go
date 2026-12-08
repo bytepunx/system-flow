@@ -80,6 +80,11 @@ type Options struct {
 	// commands select (S-0367), before the commit and after the sync's
 	// rebase; nil runs the fix commands the worktree's manifest declares.
 	Fix storygit.FixFunc
+	// Job is the id of the job of flai serve's the close runs in, which
+	// flai task done takes from closeout.JobEnv: the commit and sync steps
+	// do not refuse for that job (I-0424). Empty refuses for any job of the
+	// story's.
+	Job string
 }
 
 // Result is what each step did, nil for a step not reached, and the step
@@ -411,7 +416,7 @@ func (r *run) git(args ...string) (string, error) { return r.o.Runner.Run(r.wt, 
 // worktree it commits nothing and refuses, as the sync would (I-0424).
 func (r *run) commit() error {
 	r.res.Left = []string{}
-	if err := storygit.JobRefusal(r.o.Repo, r.story.ID, r.again()); err != nil {
+	if err := storygit.JobRefusal(r.o.Repo, r.story.ID, r.o.Job, r.again()); err != nil {
 		return err
 	}
 	if storygit.RebaseInProgress(r.o.Runner, r.wt) {
@@ -621,7 +626,7 @@ func (r *run) notice(cov itemedit.Covered) string {
 func (r *run) sync() error {
 	res, err := storygit.Sync(storygit.SyncOptions{
 		Runner: r.o.Runner, Repo: r.o.Repo, Story: r.story, Now: r.o.Now(),
-		Files: issues.SyncFiles(r.o.Repo, r.story.ID, r.o.Runner, r.o.Now), Fix: r.o.Fix, Again: r.again(), Log: r.logger,
+		Files: issues.SyncFiles(r.o.Repo, r.story.ID, r.o.Runner, r.o.Now), Fix: r.o.Fix, Again: r.again(), Job: r.o.Job, Log: r.logger,
 	})
 	r.res.Sync = &res
 	if err != nil {

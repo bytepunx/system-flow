@@ -461,10 +461,11 @@ func goStopLab(t *testing.T) (*verifyLab, *fakeCloseOut) {
 
 // streamSync rebases the lab's story's branch as flai stream sync does in
 // its worktree: storygit.Sync of the project opened there, with the files
-// issues.SyncFiles has a rebase resolve itself. It writes what the sync did
-// to out and answers 0 when it synced, 1 when it did not, and 2 when it could
-// not run.
-func (lab *verifyLab) streamSync(out io.Writer) int {
+// issues.SyncFiles has a rebase resolve itself, as the job's own sync, job
+// being the closeout.JobEnv in the environment the job ran it with. It writes
+// what the sync did to out and answers 0 when it synced, 1 when it did not,
+// and 2 when it could not run.
+func (lab *verifyLab) streamSync(out io.Writer, job string) int {
 	repo, err := workitem.Open(lab.worktree)
 	var it *workitem.Item
 	if err == nil {
@@ -474,7 +475,7 @@ func (lab *verifyLab) streamSync(out io.Writer) int {
 		fmt.Fprintf(out, "flai stream sync: %v\n", err)
 		return 2
 	}
-	res, err := storygit.Sync(storygit.SyncOptions{Runner: execx.System{}, Repo: repo, Story: it, Now: time.Now(), Files: issues.SyncFiles(repo, it.ID, execx.System{}, time.Now)})
+	res, err := storygit.Sync(storygit.SyncOptions{Runner: execx.System{}, Repo: repo, Story: it, Now: time.Now(), Files: issues.SyncFiles(repo, it.ID, execx.System{}, time.Now), Job: job})
 	if err != nil {
 		fmt.Fprintf(out, "flai stream sync: %v\n", err)
 		return 2
@@ -498,7 +499,8 @@ func TestARebaseAndResolveWhoseRebaseStopsOnAGoFileBothSidesAppendedATestToLeave
 	before := runGit(t, lab.worktree, "rev-parse", "HEAD")
 	fake.answer = func(argv []string, out io.Writer) int {
 		if strings.Join(argv, " ") == syncArgv(lab.story) {
-			return lab.streamSync(out)
+			calls := fake.ran()
+			return lab.streamSync(out, envValue(calls[len(calls)-1].env, closeout.JobEnv))
 		}
 		_, _ = io.WriteString(out, "close-out: "+lab.story+" passed every step; ready to move to review\n")
 		return 0

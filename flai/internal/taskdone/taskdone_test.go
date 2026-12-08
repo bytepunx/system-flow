@@ -284,7 +284,6 @@ func TestRunStopsAtARefusedSyncBeforeTheMove(t *testing.T) {
 // stops at the commit step before it commits anything, naming the job and
 // saying to close the task again once it ended; the task stays as it was.
 func TestRunStopsBeforeItCommitsWhileAJobOfTheStoryRuns(t *testing.T) {
-	t.Setenv(closeout.JobEnv, "")
 	repo, wt := project(t)
 	write(t, repo.Root, "README.md", "# good\n\nChanged on main.\n")
 	git(t, repo.Root, "commit", "-q", "-am", "docs: main's readme")

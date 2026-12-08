@@ -3,12 +3,14 @@ package cmd
 import (
 	"fmt"
 	"io"
+	"os"
 	"strings"
 
 	"github.com/spf13/cobra"
 
 	"github.com/bytepunx/system-flow/flai/internal/buildinfo"
 	"github.com/bytepunx/system-flow/flai/internal/check"
+	"github.com/bytepunx/system-flow/flai/internal/closeout"
 	"github.com/bytepunx/system-flow/flai/internal/inbox"
 	"github.com/bytepunx/system-flow/flai/internal/storygit"
 	"github.com/bytepunx/system-flow/flai/internal/taskdone"
@@ -126,6 +128,7 @@ version behind it (ADR-0142).`,
 			res, err := taskdone.Run(cmd.Context(), taskdone.Options{
 				Repo: repo, Runner: a.runner, Task: args[0], Message: message, LogEntry: logEntry,
 				Agent: agent, Session: session, Now: a.now, Version: buildinfo.Version, Logger: a.logger(),
+				Job: os.Getenv(closeout.JobEnv),
 			})
 			if err != nil {
 				return err

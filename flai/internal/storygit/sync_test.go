@@ -2000,9 +2000,9 @@ func deadPID(t *testing.T) int {
 // refuses nothing once it ended, while the one that runs is the caller's
 // own, or when the flai serve that ran it has ended or is another process.
 func TestJobRefusalNamesTheJobThatRunsAndItsLog(t *testing.T) {
-	t.Setenv(closeout.JobEnv, "")
+	t.Parallel()
 	repo := &workitem.Repo{Root: t.TempDir()}
-	if err := JobRefusal(repo, "S-0001", ""); err != nil {
+	if err := JobRefusal(repo, "S-0001", "", ""); err != nil {
 		t.Fatalf("no job: %v", err)
 	}
 	refusals := map[string]struct {
@@ -2017,7 +2017,7 @@ func TestJobRefusalNamesTheJobThatRunsAndItsLog(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			repo := &workitem.Repo{Root: t.TempDir()}
 			writeJob(t, repo.CacheDir(), c.job)
-			err := JobRefusal(repo, "S-0001", "")
+			err := JobRefusal(repo, "S-0001", "", "")
 			if err == nil {
 				t.Fatal("a sync is not refused while the job runs")
 			}
@@ -2026,10 +2026,10 @@ func TestJobRefusalNamesTheJobThatRunsAndItsLog(t *testing.T) {
 					t.Errorf("the refusal lacks %q: %v", want, err)
 				}
 			}
-			if err := JobRefusal(repo, "S-0001", "flai task done T-0001"); err == nil || !strings.Contains(err.Error(), "then run flai task done T-0001 again") {
+			if err := JobRefusal(repo, "S-0001", "", "flai task done T-0001"); err == nil || !strings.Contains(err.Error(), "then run flai task done T-0001 again") {
 				t.Errorf("the refusal does not name the command it was given: %v", err)
 			}
-			if err := JobRefusal(repo, "S-0002", ""); err != nil {
+			if err := JobRefusal(repo, "S-0002", "", ""); err != nil {
 				t.Errorf("another story's sync is refused: %v", err)
 			}
 		})
@@ -2048,15 +2048,17 @@ func TestJobRefusalNamesTheJobThatRunsAndItsLog(t *testing.T) {
 	for name, j := range refusesNothing {
 		repo := &workitem.Repo{Root: t.TempDir()}
 		writeJob(t, repo.CacheDir(), j)
-		if err := JobRefusal(repo, "S-0001", ""); err != nil {
+		if err := JobRefusal(repo, "S-0001", "", ""); err != nil {
 			t.Errorf("%s: %v", name, err)
 		}
 	}
 	own := &workitem.Repo{Root: t.TempDir()}
 	writeJob(t, own.CacheDir(), runningJob("", ""))
-	t.Setenv(closeout.JobEnv, runningJob("", "").ID)
-	if err := JobRefusal(own, "S-0001", ""); err != nil {
+	if err := JobRefusal(own, "S-0001", runningJob("", "").ID, ""); err != nil {
 		t.Errorf("the job's own sync: %v", err)
+	}
+	if err := JobRefusal(own, "S-0001", "S-0001-20261208T080000Z", ""); err == nil {
+		t.Error("another job's sync is not refused")
 	}
 }
 
@@ -2066,7 +2068,7 @@ func TestJobRefusalNamesTheJobThatRunsAndItsLog(t *testing.T) {
 // nothing, while a close-out or a state job runs; and syncs when the job is
 // the sync's own, has ended, or its flai serve has.
 func TestSyncRefusesWhileAnotherJobOfTheStoryRuns(t *testing.T) {
-	t.Setenv(closeout.JobEnv, "")
+	t.Parallel()
 	repo := syncProject(t)
 	story, wt := openStory(t, repo, "S-0001", "docs")
 	commitFiles(t, wt, "feat: [S-0001] guide", "docs/guide.md")
@@ -2090,9 +2092,11 @@ func TestSyncRefusesWhileAnotherJobOfTheStoryRuns(t *testing.T) {
 			t.Errorf("%s: a rebase waits in the worktree", what)
 		}
 	}
-	synced := func(what, mainFile string) {
+	synced := func(what, mainFile, job string) {
 		t.Helper()
-		res, err := Sync(syncOptions(repo, story))
+		o := syncOptions(repo, story)
+		o.Job = job
+		res, err := Sync(o)
 		if err != nil || !res.Synced {
 			t.Fatalf("%s: the sync did not rebase: %+v, %v", what, res, err)
 		}
@@ -2110,16 +2114,15 @@ func TestSyncRefusesWhileAnotherJobOfTheStoryRuns(t *testing.T) {
 
 	state.Ended = syncClock.Add(time.Minute)
 	writeJob(t, repo.CacheDir(), state)
-	synced("both jobs ended", "design/note.md")
+	synced("both jobs ended", "design/note.md", "")
 
 	commitFiles(t, repo.MainRoot, "docs: main moves on again", "design/second.md")
 	closeOut.Ended, closeOut.ServePID = time.Time{}, deadPID(t)
 	writeJob(t, repo.CacheDir(), closeOut)
-	synced("the close-out's flai serve ended", "design/second.md")
+	synced("the close-out's flai serve ended", "design/second.md", "")
 
 	commitFiles(t, repo.MainRoot, "docs: main moves on a third time", "design/third.md")
 	closeOut.ServePID = os.Getpid()
 	writeJob(t, repo.CacheDir(), closeOut)
-	t.Setenv(closeout.JobEnv, closeOut.ID)
-	synced("the close-out's own sync", "design/third.md")
+	synced("the close-out's own sync", "design/third.md", closeOut.ID)
 }
