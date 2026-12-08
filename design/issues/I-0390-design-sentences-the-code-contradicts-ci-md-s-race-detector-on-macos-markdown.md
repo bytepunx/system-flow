@@ -7,7 +7,7 @@ count: 4
 cost: 15m
 first_reported: 2026-11-16T06:16:30Z
 last_reported: 2026-12-07T06:09:50Z
-updated: 2026-12-07T06:09:50Z
+updated: 2026-12-08T08:46:51Z
 usage:
   strategic:
     - kind: analyzer
@@ -79,3 +79,5 @@ Found by the analysis in [2026-11-27-all.md](../analysis/2026-11-27-all.md).
 Found by the analysis in [2026-12-02-all.md](../analysis/2026-12-02-all.md).
 
 Found by the analysis in [2026-12-07-all.md](../analysis/2026-12-07-all.md).
+
+Story S-0892 remediates this issue, created from it at 2026-12-08T08:46:51Z.
