@@ -3,15 +3,18 @@ id: S-0887
 type: story
 nature: improvement
 title: The dashboard's checks settings and a story's checks panel show and change the project's own checks, timeout, and run
-status: ready
+status: in-progress
 parent: E-0037
 owner: alex
 created: 2026-12-08T03:14:16Z
-updated: 2026-12-08T06:52:40Z
+updated: 2026-12-08T06:52:59Z
 transitions:
   - to: ready
     at: 2026-12-08T03:43:17Z
     by: alex
+  - to: in-progress
+    at: 2026-12-08T06:52:59Z
+    by: agent-S-0887
 tags: [flaiover]
 topics: [checks, dashboard]
 touches: [flaiover/src/lib/settings.ts, flaiover/src/lib/components/SettingsPanel.svelte, flaiover/src/lib/components/SettingsPanel.svelte.test.ts, flaiover/src/routes/api/settings/+server.ts, flaiover/src/routes/api/settings/settings.test.ts, flaiover/src/lib/server/writes.test.ts, flaiover/src/lib/components/Review.svelte, flaiover/src/lib/components/Review.svelte.test.ts, "flaiover/src/routes/api/items/[id]/checks/checks.test.ts", design/system/flaiover-dashboard.md, docs/users/flaiover.md]

@@ -1,12 +1,14 @@
 ---
 title: Active streams
-updated: 2026-12-08T06:52:40Z
+updated: 2026-12-08T06:52:59Z
 ---
 
 # Active streams
 
 | Stream | Title | Status | Last agent | Updated |
 |--------|-------|--------|------------|---------|
+| [S-0886](S-0886.md) | A host-wide checks list is moved to the projects the operator names, and flai check and flai serve say while a host still holds one | in-progress | agent-S-0886 | 2026-12-08T06:52:59Z |
+| [S-0887](S-0887.md) | The dashboard's checks settings and a story's checks panel show and change the project's own checks, timeout, and run | in-progress | agent-S-0887 | 2026-12-08T06:52:59Z |
 
 ## Strategic agents
 

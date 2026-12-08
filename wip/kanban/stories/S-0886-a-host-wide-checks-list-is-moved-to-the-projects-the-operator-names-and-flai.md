@@ -3,15 +3,18 @@ id: S-0886
 type: story
 nature: remediation
 title: A host-wide checks list is moved to the projects the operator names, and flai check and flai serve say while a host still holds one
-status: ready
+status: in-progress
 parent: E-0037
 owner: alex
 created: 2026-12-08T03:14:03Z
-updated: 2026-12-08T06:52:40Z
+updated: 2026-12-08T06:52:59Z
 transitions:
   - to: ready
     at: 2026-12-08T03:43:16Z
     by: alex
+  - to: in-progress
+    at: 2026-12-08T06:52:59Z
+    by: agent-S-0886
 tags: [flai]
 topics: [checks, configuration]
 touches: [flai/internal/config/config.go, flai/internal/config/config_test.go, flai/cmd/serve_checks.go, flai/cmd/serve_actions_test.go, flai/internal/serve/checks_config.go, flai/internal/serve/checks_test.go, flai/internal/check/hostchecks.go, flai/internal/check/hostchecks_test.go, flai/internal/check/story.go, flai/cmd/serve.go, flai/cmd/serve_test.go, docs/operators/index.md, docs/operators/runbooks/update.md, docs/operators/settings.md, docs/users/flai.md, docs/users/flai-reference.md, design/system/flai-cli.md]
