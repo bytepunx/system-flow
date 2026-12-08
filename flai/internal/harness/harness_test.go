@@ -2267,7 +2267,10 @@ func TestTheOrchestratorsPromptSaysWhatToDoWithThreads(t *testing.T) {
 }
 
 // ADR-0206, I-0195: the orchestrator marks a recommendation on money or a
-// change to the host operator_only, and is told that while
+// change to the host operator_only, and, since ADR-0345 and I-0441, one whose
+// act only the operator can carry out, such as an edit of a setting in
+// system-flow.yaml that is the operator's, or one in which it changes nothing
+// itself and asks the operator to act. It is told that while
 // orchestration.permissions.confirm_after is set flai serve confirms its
 // other recommendations on a thread a story's agent or a planner opened, so
 // it recommends there only what it would stand behind as the answer. The
@@ -2277,7 +2280,9 @@ func TestTheOrchestratorsPromptMarksARecommendationForTheOperatorAlone(t *testin
 	wants := []string{
 		"Wherever you post a recommendation, under answer_threads or plan_backlog_stories, give thread_reply operator_only true with it when it is about money, such as spend, a paid service, or a price, or about a change to the host, such as installing or upgrading software, configuration outside the repository, or credentials: that answer is the operator's alone.",
 		"While orchestration.permissions.confirm_after is set, flai serve confirms your other recommendations on a thread a story's agent or a planner opened once they have waited that long with no answer from the operator.",
-		"Recommend there only an answer you would stand behind as the answer (ADR-0206).",
+		"Mark it so too when its act is one only the operator can carry out, one that neither you nor the asking agent will make once it is confirmed: a setting in system-flow.yaml that is the operator's, such as analysis, an agent, a permission, or a host action, a settings page, a login, a purchase, or anything outside the repository.",
+		"A recommendation in which you change nothing yourself and ask the operator to act is one of these.",
+		"Recommend there only an answer you would stand behind as the answer (ADR-0206, ADR-0345).",
 	}
 	queued := orchestrateReq(nil)
 	queued.Queue = true
@@ -2686,8 +2691,11 @@ func TestTheOrchestratorsDefinitionSaysWhatEachPermissionDoes(t *testing.T) {
 			"Log each with `activity_log`.",
 			"save the cost of delay inputs a story's planner asks for under `plan_backlog_stories`",
 			"Never resolve a thread you did not open, but a story planner's under `plan_backlog_stories`",
-			// the operator-alone mark and the confirmation by timeout (ADR-0206)
+			// the operator-alone mark and the confirmation by timeout (ADR-0206),
+			// widened to an act only the operator can carry out (ADR-0345, I-0441)
 			"give `thread_reply` `operator_only: true` with it when it is about money (spend, a paid service, a price) or a change to the host (installing or upgrading software, configuration outside the repository, credentials)",
+			"Mark it so too when its act is one only the operator can carry out, one that neither you nor the asking agent will make once it is confirmed: a setting in `system-flow.yaml` that is the operator's (`analysis`, an agent, a permission, a host action), a settings page, a login, a purchase, or anything outside the repository.",
+			"A recommendation in which you change nothing yourself and ask the operator to act is one of these.",
 			"While `orchestration.permissions.confirm_after` is set, flai serve confirms your other recommendations on a thread a story's agent or a planner opened once they have waited that long with no answer from the operator.",
 			"Recommend there only an answer you would stand behind as the answer.",
 			"mcp__flai__thread_reply, mcp__flai__thread_resolve",

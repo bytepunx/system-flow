@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- S-0893 The orchestrator's role file, `design/workflows/roles/orchestrator.md`, and the strategic-agents convention have the orchestrator mark `operator_only` a recommendation whose act only the operator can carry out, one that neither it nor the asking agent will make once it is confirmed, such as a setting in `system-flow.yaml` that is the operator's, a settings page, a login, a purchase, or anything outside the repository, beside money and host changes, so `flai serve` does not confirm it after `orchestration.permissions.confirm_after` (patch, ADR-0345, I-0441).
+
 ## 1.1.62 - 2026-12-08
 
 - S-0888 A close-out runs its slow tiers again whole each time main moves under it, and a commit of digest entries alone moves it (patch).
