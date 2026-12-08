@@ -244,8 +244,10 @@ func TestKlusterUpFails(t *testing.T) {
 // lists one server node and a load balancer, saves an image to the file -o
 // names, and reads an import from its standard input; kubectl only logs; git
 // answers the head of a checkout with $FAKE_HEAD, the main branch with main,
-// and makes a worktree with the project's scripts in it, and fails anything
-// else as outside a repository.
+// makes a worktree with the project's scripts in it, shows a file at a
+// commit with the real git, $FAKE_REAL_GIT, reading $FAKE_HEAD, the head it
+// answers, as the checkout's real HEAD, and fails anything else as outside a
+// repository.
 const (
 	fakeDocker = `#!/bin/sh
 echo "docker $*" >> "$FAKE_LOG"
@@ -291,6 +293,7 @@ case "$*" in
   "worktree prune") exit 0 ;;
   "worktree add --detach --force "*) echo "git $*" >> "$FAKE_LOG"; mkdir -p "$5"; echo "gitdir: x" > "$5/.git"; cp -R scripts "$5/"; exit 0 ;;
   "-C "*) echo "git $*" >> "$FAKE_LOG"; exit 0 ;;
+  "show "*:*) at="$2"; case "$at" in "$FAKE_HEAD":*) at="HEAD:${at#*:}" ;; esac; exec "$FAKE_REAL_GIT" show "$at" ;;
 esac
 echo "fatal: not a git repository" >&2
 exit 128
@@ -313,11 +316,19 @@ const klusterHead = "0123456789abcdef0123456789abcdef01234567"
 
 // deployProject is a klusterProject whose block builds, deploys, and tears
 // down with scripts, its default namespace demo, with a kubeconfig kept, the
-// fakes on PATH, and the story S-0007 in status with a worktree holding the
-// scripts. It returns the root and the fakes' log.
+// fakes on PATH, and the story S-0007 in status with a worktree that is a
+// git repository whose head commits the scripts, system-flow.yaml, and the
+// kluster config, as a story's deploy reads its block at its head (S-0890).
+// It returns the root and the fakes' log.
 func deployProject(t *testing.T, status string) (root, log string) {
 	t.Helper()
 	root, log = klusterProject(t, "")
+	// on klusterProject's PATH, which holds no fake git yet, even when a
+	// test makes a second project
+	realGit, err := exec.LookPath("git")
+	if err != nil {
+		t.Skip("git not installed in /usr/bin or /bin")
+	}
 	b, _ := os.ReadFile(filepath.Join(root, "system-flow.yaml"))
 	b = append(b, []byte("  namespace: demo\n  build: [scripts/kluster-build.sh]\n  teardown: [scripts/kluster-teardown.sh]\n")...)
 	scripts := map[string]string{
@@ -335,6 +346,8 @@ func deployProject(t *testing.T, status string) (root, log string) {
 		files[p] = s
 		files[".flai-cache/worktrees/S-0007/"+p] = s
 	}
+	files[".flai-cache/worktrees/S-0007/system-flow.yaml"] = string(b)
+	files[".flai-cache/worktrees/S-0007/integration/kluster.yaml"] = "name: demo-integration\nprofile: authstar\nprovider: k3d\n"
 	writeFiles(t, root, files)
 	for p := range scripts {
 		for _, f := range []string{filepath.Join(root, p), filepath.Join(root, ".flai-cache/worktrees/S-0007", p)} {
@@ -343,6 +356,10 @@ func deployProject(t *testing.T, status string) (root, log string) {
 			}
 		}
 	}
+	t.Setenv("FAKE_REAL_GIT", realGit)
+	wt := filepath.Join(root, ".flai-cache", "worktrees", "S-0007")
+	realGitIn(t, wt, "init", "-q", "-b", "story/S-0007")
+	commitStory(t, root, nil)
 	bin := strings.SplitN(os.Getenv("PATH"), string(os.PathListSeparator), 2)[0]
 	for name, s := range map[string]string{"docker": fakeDocker, "kubectl": fakeKubectl, "git": fakeGit} {
 		if err := os.WriteFile(filepath.Join(bin, name), []byte(s), 0o755); err != nil {
@@ -353,6 +370,31 @@ func deployProject(t *testing.T, status string) (root, log string) {
 	t.Setenv("FAKE_STORY_HEAD", "")
 	t.Setenv("FAKE_DEPLOY_EXIT", "")
 	return root, log
+}
+
+// realGitIn runs the real git, $FAKE_REAL_GIT, in dir, as a deployProject's
+// fakes on PATH would answer in its place, failing the test on error.
+func realGitIn(t *testing.T, dir string, args ...string) string {
+	t.Helper()
+	c := exec.Command(os.Getenv("FAKE_REAL_GIT"), append([]string{"-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false"}, args...)...)
+	c.Dir = dir
+	out, err := c.CombinedOutput()
+	if err != nil {
+		t.Fatalf("git %v: %v %s", args, err, out)
+	}
+	return strings.TrimSpace(string(out))
+}
+
+// commitStory writes files, by their paths in the worktree, into a
+// deployProject's worktree of S-0007, commits everything in it with the real
+// git, and returns the commit's whole hash.
+func commitStory(t *testing.T, root string, files map[string]string) string {
+	t.Helper()
+	wt := filepath.Join(root, ".flai-cache", "worktrees", "S-0007")
+	writeFiles(t, wt, files)
+	realGitIn(t, wt, "add", "-A")
+	realGitIn(t, wt, "commit", "-q", "-m", "S-0007")
+	return realGitIn(t, wt, "rev-parse", "HEAD")
 }
 
 // S-0578: flai kluster deploy builds in the story's worktree, loads the
@@ -398,6 +440,39 @@ func TestKlusterDeploy(t *testing.T) {
 	}
 	if !strings.Contains(errOut, "s-0007: deploy, log") {
 		t.Errorf("with --json the step lines go to standard error: %s", errOut)
+	}
+}
+
+// S-0890, I-0447: flai kluster deploy builds the components of the
+// kluster: block its story's branch commits, read with the real git at the
+// head of the story's worktree, not main's: a branch whose system-flow.yaml
+// adds the component web, which main's manifest lacks, builds it as its own
+// step, build-web, and its record lists the images that build listed.
+func TestKlusterDeployBuildsTheBranchsComponents(t *testing.T) {
+	root, _ := deployProject(t, "in-progress")
+	m, _ := os.ReadFile(filepath.Join(root, "system-flow.yaml"))
+	if strings.Contains(string(m), "components:") || !strings.Contains(string(m), "  build: [scripts/kluster-build.sh]\n") {
+		t.Fatalf("main's manifest builds with kluster.build and names no component:\n%s", m)
+	}
+	branch := strings.Replace(string(m), "  build: [scripts/kluster-build.sh]\n", "  components:\n    - {name: web, build: [scripts/kluster-build.sh]}\n", 1)
+	head := commitStory(t, root, map[string]string{"system-flow.yaml": branch})
+	t.Setenv("FAKE_HEAD", head)
+
+	out, errOut, code := runKluster(t, root, false, "", "kluster", "deploy", "S-0007", "--json")
+	var r kluster.Record
+	if code != 0 || json.Unmarshal([]byte(out), &r) != nil {
+		t.Fatalf("deploy of the branch's components: %d %s %s", code, out, errOut)
+	}
+	var steps []string
+	for _, s := range r.Steps {
+		steps = append(steps, s.Name+" "+s.Outcome)
+	}
+	if want := []string{"build-web passed", "load passed", "deploy passed"}; !slices.Equal(steps, want) {
+		t.Errorf("the deploy ran the branch's component as its own step: got %q, want %q", steps, want)
+	}
+	tag := "s-0007-" + head[:12]
+	if r.Commit != head || r.Outcome != kluster.OutcomePassed || !slices.Equal(r.Images, []string{"demo/app:" + tag}) {
+		t.Errorf("the record is of the branch's head and lists the images its build listed: commit %s, outcome %s, images %q", r.Commit, r.Outcome, r.Images)
 	}
 }
 
