@@ -279,7 +279,7 @@ func (a *app) showChecksOf(root string) error {
 	}
 	fmt.Fprintf(a.out, "timeout: %d minute%s (%s)\n", applies.TimeoutMinutes, map[bool]string{true: "", false: "s"}[applies.TimeoutMinutes == 1], timeoutFromSaid[applies.TimeoutFrom])
 	if hostWide {
-		fmt.Fprintln(a.out, serve.HostWideRefusal(cfg.Checks))
+		fmt.Fprintln(a.out, cfg.Checks.HostWideRefusal())
 		for _, nc := range cfg.Checks.Commands {
 			fmt.Fprintf(a.out, "  %s: %s\n", nc.Name, quoteArgs(nc.Command))
 		}

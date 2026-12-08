@@ -102,6 +102,28 @@ func warnReleaseStamp(log *slog.Logger, s buildinfo.Stamp) {
 	log.Warn("release stamp not valid", attrs...)
 }
 
+// warnHostWideChecks says once, at start, in the log and in the journal,
+// that the host configuration's checks still hold the retired host-wide list
+// or timeout, which reaches no project and refuses every checks run on this
+// host until the operator moves or clears it, with the advice
+// config.ChecksConfig.HostWideRefusal words (ADR-0341 §4); a host that holds
+// neither is told nothing.
+func (a *app) warnHostWideChecks(checks config.ChecksConfig) {
+	refusal := checks.HostWideRefusal()
+	if refusal == "" {
+		return
+	}
+	names := make([]string, len(checks.Commands))
+	for i, nc := range checks.Commands {
+		names[i] = nc.Name
+	}
+	a.logger().Warn("host-wide checks list held", "component", "serve", "commands", names, "timeout_minutes", checks.TimeoutMinutes, "advice", refusal)
+	e := hostapi.Entry{At: a.now().UTC().Format(time.RFC3339), Action: hostapi.ActionChecks, Method: "serve.start", By: "flai serve", Outcome: "refused", Detail: refusal}
+	if err := a.journal(e); err != nil {
+		a.logger().Warn("host-wide checks list not journalled", "component", "serve", "err", err.Error())
+	}
+}
+
 func newServeCmd(a *app) *cobra.Command {
 	var exitWith int
 	c := &cobra.Command{
@@ -146,7 +168,10 @@ there does.`,
 			// The flai it runs for a dashboard reads and writes the configuration
 			// this one does, --config included (S-0105): a setting changed from
 			// the dashboard lands where flai serve reads it.
-			if _, path, err := a.loadConfig(); err == nil && path != "" {
+			// A configuration that does not load is the zero one, which holds
+			// no host-wide checks list to warn of.
+			cfg, path, cfgErr := a.loadConfig()
+			if cfgErr == nil && path != "" {
 				_ = os.Setenv(config.EnvVar, path)
 			}
 			folder := ""
@@ -155,6 +180,7 @@ there does.`,
 			}
 			servePprof(ctx, a.logger())
 			warnReleaseStamp(a.logger(), buildinfo.OwnStamp())
+			a.warnHostWideChecks(cfg.Checks)
 			// the component dev servers stop when it does (S-0438)
 			host, stopComponents := a.serveHost(ctx)
 			defer stopComponents()

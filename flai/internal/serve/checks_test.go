@@ -408,24 +408,24 @@ func TestResolveProjectChecksNamesEachSource(t *testing.T) {
 // there is none.
 func TestHostWideRefusalNamesTheListAndTheCommands(t *testing.T) {
 	t.Parallel()
-	if got := HostWideRefusal(config.ChecksConfig{}); got != "" {
+	if got := (config.ChecksConfig{}).HostWideRefusal(); got != "" {
 		t.Errorf("nothing held: %q", got)
 	}
 	own := config.ChecksConfig{Projects: map[string]config.ProjectChecks{"/srv/one": {Commands: []config.NamedCommand{{Name: "own", Command: []string{"true"}}}, TimeoutMinutes: 5}}}
-	if got := HostWideRefusal(own); got != "" {
+	if got := own.HostWideRefusal(); got != "" {
 		t.Errorf("a project's own entry is no host-wide list: %q", got)
 	}
 	held := own
 	held.Commands = []config.NamedCommand{{Name: "golden", Command: []string{"true"}}, {Name: "lint", Command: []string{"true"}}}
 	held.TimeoutMinutes = 25
-	got := HostWideRefusal(held)
+	got := held.HostWideRefusal()
 	for _, want := range []string{"checks.commands: golden, lint", "checks.timeout_minutes: 25", "every checks run on this host is refused",
 		"flai serve checks move --to <root> [--to <root> ...]", "flai serve checks clear --host-wide"} {
 		if !strings.Contains(got, want) {
 			t.Errorf("the refusal names %q: %s", want, got)
 		}
 	}
-	if got := HostWideRefusal(config.ChecksConfig{TimeoutMinutes: 25}); !strings.Contains(got, "checks.timeout_minutes: 25") || strings.Contains(got, "checks.commands") {
+	if got := (config.ChecksConfig{TimeoutMinutes: 25}).HostWideRefusal(); !strings.Contains(got, "checks.timeout_minutes: 25") || strings.Contains(got, "checks.commands") {
 		t.Errorf("a host-wide timeout alone is held and named alone: %q", got)
 	}
 }
@@ -436,7 +436,7 @@ func TestRunChecksRefusesWhileTheHostHoldsAHostWideList(t *testing.T) {
 	t.Parallel()
 	dir, worktree := checksLab(t)
 	marker := filepath.Join(worktree, "ran")
-	refusal := HostWideRefusal(config.ChecksConfig{Commands: []config.NamedCommand{{Name: "golden", Command: []string{"true"}}}})
+	refusal := (config.ChecksConfig{Commands: []config.NamedCommand{{Name: "golden", Command: []string{"true"}}}}).HostWideRefusal()
 	cfg := ChecksConfig{Enabled: true, Commands: []manifest.NamedCommand{{Name: "own", Command: []string{"touch", marker}}}, Timeout: time.Minute, Refused: refusal}
 	_, err := dir.Run("S-0001", worktree, cfg, nowFixed)
 	if err == nil || err.Error() != refusal {

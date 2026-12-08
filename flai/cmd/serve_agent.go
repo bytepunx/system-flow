@@ -446,7 +446,7 @@ func (a *app) checksConfig(repo *workitem.Repo) (serve.ChecksConfig, error) {
 		Enabled:  cfg.ActionEnabled(hostapi.ActionChecks, root),
 		Commands: resolved.Commands,
 		Timeout:  resolved.Timeout(),
-		Refused:  serve.HostWideRefusal(cfg.Checks),
+		Refused:  cfg.Checks.HostWideRefusal(),
 	}, nil
 }
 

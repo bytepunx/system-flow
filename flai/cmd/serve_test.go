@@ -18,7 +18,9 @@ import (
 
 	"github.com/bytepunx/system-flow/flai/internal/buildinfo"
 	"github.com/bytepunx/system-flow/flai/internal/channel"
+	"github.com/bytepunx/system-flow/flai/internal/config"
 	"github.com/bytepunx/system-flow/flai/internal/host"
+	"github.com/bytepunx/system-flow/flai/internal/hostapi"
 	"github.com/bytepunx/system-flow/flai/internal/serve"
 	"github.com/bytepunx/system-flow/flai/internal/workitem"
 )
@@ -171,6 +173,69 @@ func TestServeWarnsOnceWithoutAValidReleaseStamp(t *testing.T) {
 			}
 			if r, _ := ev["reason"].(string); r != c.reason {
 				t.Errorf("reason %q, want %q", r, c.reason)
+			}
+		})
+	}
+}
+
+// S-0886, ADR-0341 §4: flai serve says once, at its start, in its log and in
+// its journal, that the host still holds a host-wide checks list, naming it
+// and config.ChecksConfig.HostWideRefusal's advice; a host that holds none is told nothing,
+// in either.
+func TestServeWarnsOfAHostWideChecksListAtStart(t *testing.T) {
+	t.Parallel()
+	at := time.Date(2026, 12, 8, 9, 0, 0, 0, time.UTC)
+	start := func(t *testing.T, checks config.ChecksConfig) (string, string) {
+		t.Helper()
+		var logged bytes.Buffer
+		a := &app{configPath: filepath.Join(t.TempDir(), "cfg.json"), log: slog.New(slog.NewJSONHandler(&logged, nil)), clock: func() time.Time { return at }}
+		a.warnHostWideChecks(checks)
+		journal, err := os.ReadFile(a.serveDir().Journal())
+		if err != nil && !os.IsNotExist(err) {
+			t.Fatal(err)
+		}
+		return logged.String(), string(journal)
+	}
+
+	held := config.ChecksConfig{TimeoutMinutes: 25, Commands: []config.NamedCommand{
+		{Name: "golden", Command: []string{"make", "golden"}}, {Name: "lint", Command: []string{"make", "lint"}},
+	}}
+	refusal := held.HostWideRefusal()
+	logged, journal := start(t, held)
+	lines := strings.Split(strings.TrimSpace(logged), "\n")
+	if len(lines) != 1 {
+		t.Fatalf("want one log event, got %q", logged)
+	}
+	var ev map[string]any
+	if err := json.Unmarshal([]byte(lines[0]), &ev); err != nil {
+		t.Fatal(err)
+	}
+	if ev["level"] != "WARN" || ev["msg"] != "host-wide checks list held" || ev["component"] != "serve" ||
+		ev["timeout_minutes"] != float64(25) || ev["advice"] != refusal || !reflect.DeepEqual(ev["commands"], []any{"golden", "lint"}) {
+		t.Errorf("event: %v", ev)
+	}
+	entries := strings.Split(strings.TrimSpace(journal), "\n")
+	if len(entries) != 1 {
+		t.Fatalf("want one journal entry, got %q", journal)
+	}
+	var e hostapi.Entry
+	if err := json.Unmarshal([]byte(entries[0]), &e); err != nil {
+		t.Fatal(err)
+	}
+	if want := (hostapi.Entry{At: "2026-12-08T09:00:00Z", Action: hostapi.ActionChecks, Method: "serve.start", By: "flai serve", Outcome: "refused", Detail: refusal}); e != want {
+		t.Errorf("journal entry:\n got %+v\nwant %+v", e, want)
+	}
+
+	for _, c := range []struct {
+		name   string
+		checks config.ChecksConfig
+	}{
+		{"nothing set", config.ChecksConfig{}},
+		{"only projects' own", config.ChecksConfig{Projects: map[string]config.ProjectChecks{"/p/harbour": {TimeoutMinutes: 5}}}},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			if logged, journal := start(t, c.checks); logged != "" || journal != "" {
+				t.Errorf("no list held, yet told: log %q, journal %q", logged, journal)
 			}
 		})
 	}

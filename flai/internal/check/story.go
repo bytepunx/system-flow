@@ -11,8 +11,8 @@ import (
 )
 
 // RunScoped runs the check on repo as flai check does: with the findings of
-// the installed git's version and of the agent image docker has or lacks,
-// and, given stories, each finding outside what every one of them owns or
+// the installed git's version, of the agent image docker has or lacks, and of
+// a host-wide checks list the host's configuration still holds, and, given stories, each finding outside what every one of them owns or
 // changes marked a note (ADR-0085). Given none, every finding counts.
 func RunScoped(repo *workitem.Repo, r execx.Runner, now time.Time, stories ...string) (*Result, error) {
 	res, err := Run(repo, now)
@@ -26,6 +26,8 @@ func RunScoped(repo *workitem.Repo, r execx.Runner, now time.Time, stories ...st
 	}
 	// The project's agent image layer, when it names one (S-0510).
 	AgentImage(res, repo, DockerImage(r))
+	// A host-wide checks list the host still holds (ADR-0341 §4).
+	HostChecks(res, repo, HostConfig)
 	if len(stories) == 0 {
 		return res, nil
 	}

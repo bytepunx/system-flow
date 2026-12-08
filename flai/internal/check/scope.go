@@ -68,7 +68,10 @@ import (
 // and the layer's image not built, unless one of changed is system-flow.yaml
 // or the layer's Dockerfile, or a folder of changed holds either: only
 // installing or starting Docker, or building the image, clears them, which no
-// story branch does (ADR-0255, I-0264). So is a markdown or
+// story branch does (ADR-0255, I-0264). So is a checks.host-wide, unless one
+// of changed is system-flow.yaml or a folder of changed holds it: only the
+// operator's flai serve checks move or clear on the host clears it (ADR-0341
+// §4). So is a markdown or
 // narrative.state finding on the narrative of another story that is neither
 // done nor cancelled: that story's own close-out finds it (ADR-0123, I-0096;
 // ADR-0125, I-0109). So is a touches.folder on another story, and a

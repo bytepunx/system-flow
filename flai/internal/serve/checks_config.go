@@ -1,7 +1,6 @@
 package serve
 
 import (
-	"fmt"
 	"slices"
 	"strings"
 	"time"
@@ -31,34 +30,9 @@ type ChecksConfig struct {
 	Commands []manifest.NamedCommand
 	Timeout  time.Duration
 	// Refused, when set, is why no checks run on this host at all, as
-	// HostWideRefusal words it: every run is refused with it, whatever
-	// Commands names.
+	// config.ChecksConfig.HostWideRefusal words it: every run is refused
+	// with it, whatever Commands names.
 	Refused string
-}
-
-// HostWideRefusal is why every checks run on this host is refused while its
-// configuration holds the retired host-wide checks list or timeout, naming
-// them and the two commands that settle it (ADR-0341 §4), or "" when it holds
-// neither.
-func HostWideRefusal(cfg config.ChecksConfig) string {
-	if !cfg.HostWideHeld() {
-		return ""
-	}
-	var held []string
-	if len(cfg.Commands) > 0 {
-		names := make([]string, len(cfg.Commands))
-		for i, nc := range cfg.Commands {
-			names[i] = nc.Name
-		}
-		held = append(held, "checks.commands: "+strings.Join(names, ", "))
-	}
-	if cfg.TimeoutMinutes > 0 {
-		held = append(held, fmt.Sprintf("checks.timeout_minutes: %d", cfg.TimeoutMinutes))
-	}
-	return fmt.Sprintf("this host's configuration still holds a host-wide checks list (%s), which reaches no project since ADR-0341: "+
-		"every checks run on this host is refused until the operator moves it to the projects it was written for with "+
-		"flai serve checks move --to <root> [--to <root> ...], or removes it with flai serve checks clear --host-wide",
-		strings.Join(held, "; "))
 }
 
 // DefaultChecksTimeout is used when the operator has not set one.
@@ -102,7 +76,7 @@ func (r ResolvedChecks) Timeout() time.Duration {
 // resolved apart: the project's own, else the manifest's
 // checks_timeout_minutes, else DefaultChecksTimeout. Neither another
 // project's entry nor the retired host-wide list or timeout is ever read
-// (ADR-0341 §4: while the host holds them, HostWideRefusal refuses every
+// (ADR-0341 §4: while the host holds them, ChecksConfig.HostWideRefusal refuses every
 // run instead). The lists are copies.
 func ResolveProjectChecks(cfg config.ChecksConfig, root string, m manifest.Manifest) ResolvedChecks {
 	own := cfg.Project(root)

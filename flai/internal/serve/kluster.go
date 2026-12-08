@@ -1340,7 +1340,7 @@ func (p *klusterPass) checksReady(repo *workitem.Repo, story string, atHead bool
 // checksConfigOf is the project's checks configuration in repo as o's
 // checks host action gives it, or why flai serve runs no checks for it, in a
 // refusal's words naming what the operator does: the checks host action off,
-// a host-wide list the host still holds (HostWideRefusal), no checks named,
+// a host-wide list the host still holds (config.ChecksConfig.HostWideRefusal), no checks named,
 // or checks that cannot be read.
 func checksConfigOf(o Options, repo *workitem.Repo) (ChecksConfig, string) {
 	const off = "the checks host action is off for this project: turning it on with flai serve enable checks is the operator's"

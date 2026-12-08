@@ -44,7 +44,9 @@ type Finding struct {
 	// note that examples were left unchecked for want of a tool on the host or
 	// in the worktree, node or a sub-project's svelte (ADR-0171), or an
 	// agent.image finding that the layer's image went unchecked for want of
-	// docker or is not built (ADR-0255, I-0264). A check scoped to a story
+	// docker or is not built (ADR-0255, I-0264), or checks.host-wide, a
+	// host-wide checks list the host configuration still holds (ADR-0341
+	// §4). A check scoped to a story
 	// leaves it out unless the story changes its path or one of inside.
 	unchecked bool
 	// inside are the paths, relative to the project root, besides Path, whose

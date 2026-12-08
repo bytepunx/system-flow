@@ -1253,6 +1253,8 @@ func (v *storyRun) check(rep *Report) []Finding {
 	}
 	// The project's agent image layer, when it names one (S-0510).
 	check.AgentImage(res, repo, check.DockerImage(v.opts.Git))
+	// A host-wide checks list the host still holds (ADR-0341 §4).
+	check.HostChecks(res, repo, check.HostConfig)
 	changed, err := storygit.StoryChanges(v.opts.Git, repo, v.story)
 	if err != nil {
 		return []Finding{{Name: StepCheck, Message: fmt.Sprintf("scope the check to %s: %v", v.story, err)}}

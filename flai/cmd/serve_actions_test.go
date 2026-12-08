@@ -1528,7 +1528,7 @@ func TestServeChecksCommands(t *testing.T) {
 	out, _, _ = runIn(t, root, "serve", "checks", "show")
 	if !strings.Contains(out, "commands: the manifest's checks:") || !strings.Contains(out, `golden: "scripts/golden.sh"`) ||
 		!strings.Contains(out, "timeout: 40 minutes (the manifest's checks_timeout_minutes)") || strings.Contains(out, "the manifest's checks:, not run") ||
-		!strings.Contains(out, serve.HostWideRefusal(legacy.Checks)) {
+		!strings.Contains(out, legacy.Checks.HostWideRefusal()) {
 		t.Errorf("the host-wide list reaches no project, and every run is refused until it is moved: %s", out)
 	}
 	if js, _, _ := runIn(t, root, "serve", "checks", "show", "--json"); !strings.Contains(js, `"host_wide"`) || !strings.Contains(js, `"source": "manifest"`) {
@@ -1678,7 +1678,7 @@ func TestChecksConfigResolvesOwnOverManifestAndRefusesHostWide(t *testing.T) {
 		t.Fatal(err)
 	}
 	cc, err = a.checksConfig(repo)
-	if err != nil || len(cc.Commands) != 1 || cc.Commands[0].Name != "flaiover" || cc.Refused != serve.HostWideRefusal(hostWide.Checks) || cc.Refused == "" {
+	if err != nil || len(cc.Commands) != 1 || cc.Commands[0].Name != "flaiover" || cc.Refused != hostWide.Checks.HostWideRefusal() || cc.Refused == "" {
 		t.Fatalf("the host-wide list refuses, and is never run: %+v %v", cc, err)
 	}
 	if _, errOut, code := runIn(t, root, "checks", "run", "S-0001"); code == 0 || !strings.Contains(errOut, "flai serve checks clear --host-wide") {

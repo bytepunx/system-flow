@@ -984,6 +984,31 @@ type ChecksConfig struct {
 // is refused (ADR-0341 §4).
 func (c ChecksConfig) HostWideHeld() bool { return len(c.Commands) > 0 || c.TimeoutMinutes > 0 }
 
+// HostWideRefusal is why every checks run on this host is refused while the
+// configuration holds the retired host-wide checks list or timeout, naming
+// them and the two commands that settle it (ADR-0341 §4), or "" when it holds
+// neither.
+func (c ChecksConfig) HostWideRefusal() string {
+	if !c.HostWideHeld() {
+		return ""
+	}
+	var held []string
+	if len(c.Commands) > 0 {
+		names := make([]string, len(c.Commands))
+		for i, nc := range c.Commands {
+			names[i] = nc.Name
+		}
+		held = append(held, "checks.commands: "+strings.Join(names, ", "))
+	}
+	if c.TimeoutMinutes > 0 {
+		held = append(held, fmt.Sprintf("checks.timeout_minutes: %d", c.TimeoutMinutes))
+	}
+	return fmt.Sprintf("this host's configuration still holds a host-wide checks list (%s), which reaches no project since ADR-0341: "+
+		"every checks run on this host is refused until the operator moves it to the projects it was written for with "+
+		"flai serve checks move --to <root> [--to <root> ...], or removes it with flai serve checks clear --host-wide",
+		strings.Join(held, "; "))
+}
+
 // ProjectChecks is one project's own checks on this host, over its
 // manifest's (ADR-0341 §1, §2).
 type ProjectChecks struct {
