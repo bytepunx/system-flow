@@ -32,7 +32,9 @@ import (
 // gate before it ends. With stopCutDeploy, each deploy, and with
 // stopCutPromote each promotion, says it started on started and runs until
 // its context ends, then fails as the kluster package does when flai serve's
-// stop cuts a step: interrupted, wrapping the context's cause.
+// stop cuts a step: interrupted, wrapping the context's cause. Heal counts
+// its calls in heals, apart from calls, and answers what heal does, or that
+// the kubeconfig was not stale while heal is nil.
 type fakeKluster struct {
 	mu          sync.Mutex
 	calls       []string // "absent", "up", "deploy S-nnnn <head>", "teardown S-nnnn", or "promote <branch>"
@@ -46,6 +48,8 @@ type fakeKluster struct {
 	inFlight    int
 	most        int
 	by          []string // who each deploy and teardown was for, in order
+	heal        func() (bool, error)
+	heals       int
 
 	stopCutDeploy, stopCutPromote bool
 }
@@ -171,6 +175,24 @@ func (f *fakeKluster) Promote(ctx context.Context, _ string, _ manifest.Manifest
 		return r, f.promoteErr
 	}
 	return r, nil
+}
+
+func (f *fakeKluster) Heal(context.Context, string, manifest.Manifest) (bool, error) {
+	f.mu.Lock()
+	f.heals++
+	heal := f.heal
+	f.mu.Unlock()
+	if heal == nil {
+		return false, nil
+	}
+	return heal()
+}
+
+// healed is the number of heals so far.
+func (f *fakeKluster) healed() int {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return f.heals
 }
 
 // since are the calls made after the first n.
@@ -1978,5 +2000,86 @@ func TestAReviewChecksRunCancelledOrTimedOutIsStillSentBack(t *testing.T) {
 				t.Errorf("the checks failure threads = %d, want one saying the run ended %s", len(ths), c.want)
 			}
 		})
+	}
+}
+
+// I-0446, S-0891: a checks run its agent asks for heals the cluster's kept
+// kubeconfig before it runs the checks with it, so a k3d API port that moved
+// fails no check, and flai serve logs the heal, the operator's only trace.
+func TestAnAskedChecksRunHealsTheKubeconfigBeforeItRunsTheChecks(t *testing.T) {
+	lab := newKlusterLab(t, klusterBlock)
+	cfg, out := nsCheck(t, 0)
+	lab.withChecks(cfg)
+	story := lab.deployed("Healed")
+	_ = os.Remove(out)
+	var log strings.Builder
+	lab.pass.o.Logger = slog.New(slog.NewTextHandler(&log, nil))
+	checked := true
+	lab.kluster.heal = func() (bool, error) {
+		_, err := os.Stat(out)
+		checked = err == nil
+		return true, nil
+	}
+
+	lab.ask(story, kluster.KindChecks, klAgent)
+	lab.drain()
+	if n := lab.kluster.healed(); n != 1 {
+		t.Fatalf("the checks run healed the kubeconfig %d times, want once", n)
+	}
+	if checked {
+		t.Error("the checks ran before the heal")
+	}
+	if j := lab.asked(story); j.Outcome != kluster.OutcomePassed {
+		t.Fatalf("the job's state = %+v, want the checks passed after the heal", j)
+	}
+	if data, _ := os.ReadFile(out); len(data) == 0 {
+		t.Error("the checks did not run after the heal")
+	}
+	if got := log.String(); !strings.Contains(got, "kluster kubeconfig healed before a checks run") || !strings.Contains(got, "story="+story) {
+		t.Errorf("flai serve's log does not name the heal for %s:\n%s", story, got)
+	}
+}
+
+// S-0891: a checks run whose heal fails runs no checks and ends refused,
+// naming the heal's error and flai kluster up, which writes the kubeconfig
+// again.
+func TestAChecksRunWhoseHealFailsRunsNoChecksAndNamesKlusterUp(t *testing.T) {
+	lab := newKlusterLab(t, klusterBlock)
+	cfg, out := nsCheck(t, 0)
+	lab.withChecks(cfg)
+	story := lab.deployed("Unhealed")
+	_ = os.Remove(out)
+	lab.kluster.heal = func() (bool, error) { return false, errors.New("kluster status: exit status 1") }
+
+	lab.ask(story, kluster.KindChecks, klAgent)
+	lab.drain()
+	if _, err := os.Stat(out); err == nil {
+		t.Error("the checks ran though the heal failed")
+	}
+	j := lab.asked(story)
+	if j.Outcome != kluster.OutcomeRefused || !strings.Contains(j.Error, "kluster status: exit status 1") || !strings.Contains(j.Error, "flai kluster up") {
+		t.Fatalf("the job's state = %+v, want it refused naming the heal's error and flai kluster up", j)
+	}
+}
+
+// S-0891: a checks run refused because its namespace is no longer deployed at
+// the head heals nothing.
+func TestAChecksRunRefusedBeforeItRunsHealsNothing(t *testing.T) {
+	lab := newKlusterLab(t, klusterBlock)
+	cfg, out := nsCheck(t, 0)
+	lab.withChecks(cfg)
+	story := lab.deployed("Moved")
+	_ = os.Remove(out)
+	if a := lab.ask(story, kluster.KindChecks, klAgent); !a.Started {
+		t.Fatalf("answer = %+v, want a checks job queued", a)
+	}
+	lab.git.set(story, klHeadB)
+
+	lab.drain()
+	if n := lab.kluster.healed(); n != 0 {
+		t.Errorf("a refused checks run healed the kubeconfig %d times", n)
+	}
+	if j := lab.asked(story); j.Outcome != kluster.OutcomeRefused || !strings.Contains(j.Error, "not at the story branch's head") {
+		t.Fatalf("the job's state = %+v, want it refused for the moved head", j)
 	}
 }

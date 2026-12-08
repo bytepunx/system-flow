@@ -130,6 +130,9 @@ type KlusterRunner interface {
 	// Promote deploys the head of the main branch branch into the default
 	// namespace, and answers its record.
 	Promote(ctx context.Context, root string, m manifest.Manifest, branch string) (kluster.Record, error)
+	// Heal writes the cluster's kept kubeconfig again when it no longer
+	// reaches the cluster, which runs, and says whether it did.
+	Heal(ctx context.Context, root string, m manifest.Manifest) (bool, error)
 }
 
 // SystemKluster is the KlusterRunner with this host's kluster, docker, and
@@ -201,6 +204,16 @@ func (SystemKluster) Promote(ctx context.Context, root string, m manifest.Manife
 		return kluster.Record{}, err
 	}
 	return c.Promote(ctx, m, branch, io.Discard)
+}
+
+// Heal heals the kept kubeconfig as each flai kluster job does before its
+// first step, kluster's output left out.
+func (SystemKluster) Heal(ctx context.Context, root string, m manifest.Manifest) (bool, error) {
+	c, err := kluster.New(root, m, kluster.System{})
+	if err != nil {
+		return false, err
+	}
+	return c.Heal(ctx, io.Discard)
 }
 
 // klusterOf is the runner the options name, SystemKluster with their
@@ -1164,8 +1177,10 @@ func (p *klusterPass) deploy(ctx context.Context, repo *workitem.Repo, j kluster
 // with the namespace's variables and flai's whole kubeconfig. It runs nothing
 // and ends refused when the checks host action went off, no checks are named,
 // or the namespace is no longer deployed at the story branch's head with a
-// deploy that passed. A run that does not pass ends the job failed at the
-// check it stopped at, with that check's exit code, and opens no thread.
+// deploy that passed. Otherwise it heals the cluster's kept kubeconfig first,
+// and ends refused when that fails. A run that does not pass ends the job
+// failed at the check it stopped at, with that check's exit code, and opens
+// no thread.
 func (p *klusterPass) checksJob(ctx context.Context, repo *workitem.Repo, j klusterJob) klusterEnd {
 	ns, _ := kluster.StoryNamespace(j.story)
 	cfg, env, why := p.checksReady(repo, j.story, !j.asked())
@@ -1173,6 +1188,9 @@ func (p *klusterPass) checksJob(ctx context.Context, repo *workitem.Repo, j klus
 		return refusedEnd(why + ", so flai serve ran no checks for " + j.story + ": " + deployFirst(j.story))
 	}
 	p.startAsked(j)
+	if end, ok := p.healFor(ctx, repo, j); !ok {
+		return end
+	}
 	run, err := p.runChecks(ctx, repo, j, ns, cfg, env)
 	switch {
 	case err != nil && kluster.Stopped(ctx), err == nil && run.Outcome == kluster.OutcomeInterrupted:
@@ -1191,6 +1209,25 @@ func (p *klusterPass) checksJob(ctx context.Context, repo *workitem.Repo, j klus
 		end.fail = klusterFailure{step: step, exit: failedExit(*run), log: run.Log, err: checksEnded(*run)}
 	}
 	return end
+}
+
+// healFor heals the cluster's kept kubeconfig before j's checks run with it,
+// as each flai kluster job does before its first step, logging a heal, since
+// flai serve's jobs keep no output. When the heal fails it answers how the
+// job ends, ok false: refused, naming the error, or with no outcome when
+// flai serve's stop cut it.
+func (p *klusterPass) healFor(ctx context.Context, repo *workitem.Repo, j klusterJob) (end klusterEnd, ok bool) {
+	healed, err := p.jobs.Heal(ctx, mainCheckout(repo), repo.Manifest)
+	switch {
+	case err != nil && kluster.Stopped(ctx):
+		return klusterEnd{}, false // flai serve stops: the next start ends it interrupted
+	case err != nil:
+		p.o.Logger.Info("kluster checks not run", "component", "serve", "root", p.e.Root, "story", j.story, "err", err.Error())
+		return refusedEnd(fmt.Sprintf("flai serve could not heal the cluster's kubeconfig before the checks of %s: %v. Run flai kluster up, which writes the kubeconfig again, and ask again", j.story, err)), false
+	case healed:
+		p.o.Logger.Info("kluster kubeconfig healed before a checks run", "component", "serve", "root", p.e.Root, "story", j.story)
+	}
+	return klusterEnd{}, true
 }
 
 // deployFirst says what a story's agent does when its namespace is not
