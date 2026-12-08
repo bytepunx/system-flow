@@ -2,12 +2,12 @@
 id: I-0448
 title: The deployments page's Run checks drops kluster.checks's answer, so a click answered with a running job or queuing nothing looks like it did nothing
 class: defect
-status: open
+status: closed
 count: 1
 cost: 20m
 first_reported: 2026-12-07T23:00:45Z
 last_reported: 2026-12-07T23:00:45Z
-updated: 2026-12-07T23:36:35Z
+updated: 2026-12-08T00:13:21Z
 ---
 
 # I-0448 The deployments page's Run checks drops kluster.checks's answer, so a click answered with a running job or queuing nothing looks like it did nothing
@@ -23,3 +23,4 @@ authstar S-0092, 2026-12-07 (flai 1.115.15, 11a663af0). The operator pressed Run
 ## Remediation
 
 Story S-0882 remediates this issue, created from it at 2026-12-07T23:36:35Z.
+Closed 2026-12-08T00:13:21Z: S-0882 fixed it. flai serve's klusterPass.found now answers a checks request with the checks runs' log folder, and kluster.Answer and the host API's KlusterAsked carry job_kind, so a checks request the story's running deploy answers names that deploy, whose checks run as its tail (T-3738). POST /api/kluster/checks now returns kluster.checks's answer as asked beside the deployments, and the Deployments page shows it after Run checks: queued, answered by the story's job and its kind, from the record with the checks' commit and outcome, or held, with the log. A story in review's row says beside Run checks that the click queues nothing (T-3739).
