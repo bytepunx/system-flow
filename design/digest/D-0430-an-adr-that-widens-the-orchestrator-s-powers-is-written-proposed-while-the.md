@@ -9,7 +9,7 @@ date: 2026-10-30
 status: compacted
 absorbed_by: ""
 asked_again: []
-cited: [S-0883, S-0893, T-3761]
+cited: [S-0883, S-0893, T-3761, TH-1388]
 ---
 
 # D-0430 An ADR that widens the orchestrator's powers is written proposed while the operator's answer on its plan thread is pending, and accepted on that answer, a confirm_after confirmation included

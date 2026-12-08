@@ -6,8 +6,8 @@ sources: [TH-1386]
 topics: [cli, flai, go, code, all]
 paths: [design/system/workflow.md, flai/internal/closeout/closeout.go, flai/internal/closeout/closeout_test.go, flai/internal/serve/verifyjob.go, flai/internal/serve/verifyjob_test.go, flai/internal/serve/verifyjob_container.go, flai/internal/serve/resolvejob.go, flai/internal/serve/statejob.go, flai/internal/storygit/sync.go, flai/internal/storygit/sync_test.go, flai/cmd/stream.go, flai/cmd/stream_sync_test.go, flai/internal/taskdone/taskdone.go, flai/internal/taskdone/taskdone_test.go, design/system/flai-cli.md, docs/users/flai.md, design/adrs/README.md, design/issues/I-0424-flai-stream-sync-rebases-a-story-s-branch-under-its-own-running-close-out-job.md, design/issues/summary.md]
 date: 2026-12-08
-status: active
-absorbed_by: ""
+status: absorbed
+absorbed_by: "design/adrs/0344-flai-stream-sync-and-flai-task-done-refuse-while-another-close-out-rebase-and.md#decision"
 asked_again: []
 cited: []
 ---
