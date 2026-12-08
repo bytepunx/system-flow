@@ -274,7 +274,8 @@ func (a *app) runChecksTail(story string, from int64, wait time.Duration) error 
 			return err
 		}
 		from = next
-		if !run.Running || a.now().After(deadline) {
+		// with --wait 0 it answers at once, whatever the clock says
+		if !run.Running || !a.now().Before(deadline) {
 			if a.jsonOut {
 				return a.printJSON(map[string]any{"offset": from, "running": run.Running, "outcome": run.Outcome})
 			}
