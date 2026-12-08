@@ -6,7 +6,7 @@ title: flai serve confirms after confirm_after a recommendation whose action onl
 status: backlog
 owner: alex
 created: 2026-12-08T08:46:52Z
-updated: 2026-12-08T09:08:34Z
+updated: 2026-12-08T09:28:09Z
 transitions: []
 tags: [flai, template]
 topics: [orchestration, cli]
@@ -63,7 +63,6 @@ usage:
           cache_read: 3853476
           cache_write: 112758
           cost: 0.2382
-draft: true
 cost_of_delay:
   inputs:
     time_lost_per_cycle: 48h
@@ -78,6 +77,9 @@ forecast:
   basis: "Its own forecast of 2h; 5th in the pull order with an in-progress limit of 3, behind S-0888, S-0890, S-0891, S-0889, S-0892, S-0894 and S-0241."
   by: flai
   at: 2026-12-08T09:08:34Z
+finalized:
+  by: alex
+  at: 2026-12-08T09:28:09Z
 ---
 # S-0893 flai serve confirms after confirm_after a recommendation whose action only the operator can take, and starts the story's agent again with nothing changed
 
