@@ -3,11 +3,27 @@ id: S-0891
 type: story
 nature: remediation
 title: After a k3d API port moves, flai kluster deploy's own flai-agent ServiceAccount step reads the stale kept kubeconfig and fails a deploy whose deploy script passed
-status: backlog
+status: done
 owner: alex
 created: 2026-12-08T08:46:51Z
-updated: 2026-12-08T08:52:52Z
-transitions: []
+updated: 2026-12-08T09:57:51Z
+transitions:
+  - to: ready
+    at: 2026-12-08T08:53:19Z
+    by: alex
+  - to: in-progress
+    at: 2026-12-08T08:53:39Z
+    by: agent-S-0891
+  - to: review
+    at: 2026-12-08T09:56:40Z
+    by: agent-S-0891
+  - to: done
+    at: 2026-12-08T09:57:51Z
+    by: orchestrator
+blocked:
+  - from: 2026-12-08T08:54:53Z
+    until: 2026-12-08T08:55:05Z
+    reason: awaiting the operator on TH-1377
 tags: [flai, kluster]
 topics: [kluster]
 touches: [design/system/kluster.md, flai/internal/kluster/kluster.go, flai/internal/kluster/kluster_test.go, flai/internal/kluster/deploy.go, flai/internal/kluster/deploy_test.go, flai/internal/kluster/agentconfig.go, flai/internal/kluster/agentconfig_test.go, flai/internal/serve/kluster.go, flai/internal/serve/kluster_test.go, docs/users/flai.md, docs/operators/index.md, design/issues/I-0446-after-a-k3d-api-port-moves-flai-kluster-deploy-s-own-flai-agent-serviceaccount.md, design/issues/summary.md]
@@ -17,20 +33,47 @@ agent:
   config:
     effort: high
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 3776
+  priced_by: harness
+  turns:
+    - day: 2026-12-08
+      ceremony: 1
+      work: 53
+  models:
+    - model: claude-opus-5-5
+      input: 294
+      output: 97562
+      cache_read: 21115849
+      cache_write: 1305175
+      cost: 13.7444
   strategic:
+    - kind: planner
+      seconds: 356
+      estimated: true
+      models:
+        - model: claude-haiku-5-5
+          input: 56
+          output: 31287
+          cache_read: 2555773
+          cache_write: 167924
+          cost: 0.2256
+        - model: claude-opus-5-5
+          input: 56
+          output: 22764
+          cache_read: 4316651
+          cache_write: 206635
+          cost: 2.9719
     - kind: orchestrator
-      seconds: 22
+      seconds: 70
       estimated: true
       models:
         - model: claude-opus-5-5
-          input: 12
-          output: 78
-          cache_read: 360061
-          cache_write: 61041
-          cost: 0.1396
+          input: 36
+          output: 201
+          cache_read: 1134161
+          cache_write: 184337
+          cost: 0.4372
 cost_of_delay:
   inputs:
     time_lost_per_cycle: 1h20m
@@ -56,8 +99,8 @@ finalized:
 This story remediates [I-0446](../../../design/issues/I-0446-after-a-k3d-api-port-moves-flai-kluster-deploy-s-own-flai-agent-serviceaccount.md), "After a k3d API port moves, flai kluster deploy's own flai-agent ServiceAccount step reads the stale kept kubeconfig and fails a deploy whose deploy script passed". The issue recommends no solution yet: propose one from its instances before building it.
 
 ## Acceptance criteria
-- [ ] The cause I-0446 describes no longer occurs, with a test that reproduces it where one fits
-- [ ] I-0446 is closed with `flai issue close I-0446 --reason` saying what fixed it
+- [x] The cause I-0446 describes no longer occurs, with a test that reproduces it where one fits
+- [x] I-0446 is closed with `flai issue close I-0446 --reason` saying what fixed it
 
 ## Tasks
 - T-3756 Propose the fix for I-0446 to the operator and record it in the kluster design
@@ -105,3 +148,12 @@ Forecast: `flai forecast` gave 31m, from 122 s per unit of size over 97 large re
 Cost of delay: `flai cod` gives 200 USD a week, from 1h20m lost per 168h cycle at 150 USD an hour. The value stands as flai worked it out from the inputs, which are the operator's.
 
 `after`: none. S-0840, the only story whose output this one reads, is done.
+
+### Accepted by the orchestrator
+
+- Verified: 9699b73a521a9821f531feffcdef134684b866c1
+- At: 2026-12-08T09:57:51Z
+
+Verdict: pass. Both criteria met; close-out passed every step at 9699b73, no convention breach.
+- 1: flai/internal/kluster/kluster.go, flai/internal/kluster/kluster_test.go, flai/internal/kluster/deploy.go, flai/internal/kluster/deploy_test.go, flai/internal/kluster/agentconfig.go, flai/internal/kluster/agentconfig_test.go, flai/internal/serve/kluster.go, flai/internal/serve/kluster_test.go
+- 2: design/issues/I-0446-after-a-k3d-api-port-moves-flai-kluster-deploy-s-own-flai-agent-serviceaccount.md, design/issues/summary.md

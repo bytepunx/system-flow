@@ -3,14 +3,17 @@ id: S-0889
 type: story
 nature: remediation
 title: flai stream sync rebases a story's branch under its own running close-out job, so the job runs its tiers over a tree that changes beneath it
-status: ready
+status: in-progress
 owner: alex
 created: 2026-12-08T08:46:49Z
-updated: 2026-12-08T09:08:34Z
+updated: 2026-12-08T09:56:44Z
 transitions:
   - to: ready
     at: 2026-12-08T09:02:41Z
     by: orchestrator
+  - to: in-progress
+    at: 2026-12-08T09:56:44Z
+    by: agent-S-0889
 tags: [flai, close-out]
 topics: [cli]
 touches: [design/system/workflow.md, flai/internal/closeout/closeout.go, flai/internal/closeout/closeout_test.go, flai/internal/serve/verifyjob.go, flai/internal/serve/verifyjob_test.go, flai/internal/serve/verifyjob_container.go, flai/internal/serve/resolvejob.go, flai/internal/serve/statejob.go, flai/internal/storygit/sync.go, flai/internal/storygit/sync_test.go, flai/cmd/stream.go, flai/cmd/stream_sync_test.go, flai/internal/taskdone/taskdone.go, flai/internal/taskdone/taskdone_test.go, design/system/flai-cli.md, docs/users/flai.md, design/adrs/README.md, design/issues/I-0424-flai-stream-sync-rebases-a-story-s-branch-under-its-own-running-close-out-job.md, design/issues/summary.md]
@@ -41,15 +44,15 @@ usage:
           cache_write: 7262
           cost: 0.1591
     - kind: orchestrator
-      seconds: 54
+      seconds: 63
       estimated: true
       models:
         - model: claude-opus-5-5
-          input: 17
-          output: 123
-          cache_read: 739363
-          cache_write: 126285
-          cost: 0.2874
+          input: 20
+          output: 144
+          cache_read: 868544
+          cache_write: 138206
+          cost: 0.3343
 cost_of_delay:
   inputs:
     time_lost_per_cycle: 19m
