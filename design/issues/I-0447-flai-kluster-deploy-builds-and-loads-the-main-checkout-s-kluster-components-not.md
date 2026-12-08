@@ -2,12 +2,12 @@
 id: I-0447
 title: flai kluster deploy builds and loads the main checkout's kluster.components, not the story branch's, so a story that adds a component cannot deploy it before acceptance
 class: blocker
-status: open
+status: closed
 count: 1
 cost: 30m
 first_reported: 2026-12-07T22:31:10Z
 last_reported: 2026-12-07T22:31:10Z
-updated: 2026-12-08T08:46:50Z
+updated: 2026-12-08T09:56:09Z
 ---
 
 # I-0447 flai kluster deploy builds and loads the main checkout's kluster.components, not the story branch's, so a story that adds a component cannot deploy it before acceptance
@@ -24,3 +24,4 @@ Transferred from the authstar project, where it was I-0072, worked by authstar's
 ## Remediation
 
 Story S-0890 remediates this issue, created from it at 2026-12-08T08:46:50Z.
+Closed 2026-12-08T09:56:09Z: S-0890: a story's deploy and teardown now run with the kluster: block of system-flow.yaml at the story branch's commit, whole, read with git show in its worktree (Cluster.AtCommit, manifest.ReadKluster), as the operator decided on TH-1382, so a branch that adds a component builds and loads it before acceptance. Promote, kluster.agent_namespaces, and the checks stay main's; I-0451 records the checks. Reproduced by TestAStoryDeploysTheComponentItsBranchAdds (flai/internal/kluster) and TestKlusterDeployBuildsTheBranchsComponents (flai/cmd).
