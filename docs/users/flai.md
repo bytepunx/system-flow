@@ -2387,7 +2387,7 @@ The steps run in this order, and the run stops at the first that fails. The step
 | Step | Passes when |
 |------|-------------|
 | `rebase` | No rebase is left unfinished in the worktree |
-| `sync` | The story's branch contains the main branch, but for commits that change only `wip/` paths the branch does not change; otherwise run `flai stream sync` |
+| `sync` | The story's branch contains the main branch, but for commits that change only paths under flai's folders that the branch does not change; otherwise run `flai stream sync` |
 | `narrative` | The narrative's `## Current state` and `## Next steps` are written; otherwise write them with `flai stream state` |
 | `check` | `flai check --strict`, scoped to the story, finds nothing in it ([Check the repository](#check-the-repository)) |
 | `kluster` | Only in a project whose `system-flow.yaml` has a `kluster:` block. It runs nothing, and passes unless the story's namespace's deploy, or its checks run, failed at the story's head ([What flai says of the namespace before review](#what-flai-says-of-the-namespace-before-review)) |
@@ -2403,14 +2403,14 @@ suites static, behavior: those the moves out of the story's state need
 
 The tiers run one after another unless the manifest marks them `parallel: true` ([ADR-0266](../../design/adrs/0266-a-test-tier-marked-parallel-starts-once-the-unmarked-tiers-before-it-have-ended.md)). A marked tier starts once the unmarked tiers before it have passed, beside the marked ones; an unmarked tier waits for every tier before it. When a tier fails, a running tier after it is stopped, and every tier after it reads `not-reached`, so the result is the one a serial run gives. Each tier runs with `FLAI_VERIFY_PASSED` naming what passed before it that it may rely on: `step:check` for the check step, each reused tier, and each tier it waited for, as `<tier>`, or `<tier>:all` when it ran its whole command. In this repository `smoke` reads it (S-0610). It skips the template's render and check when `template` passed. It skips the repository check when `step:check` passed and the branch changes nothing under `flai/`, since the check step runs the running flai while `smoke` runs the tree's. It skips the markdown lint when `markdown` passed and the branch changes neither the markdownlint configuration nor `scripts/lint-md.sh`. It prints a line for each step it skips. Under `make smoke` and `flai test smoke` the variable is unset, and every step runs.
 
-flai commits `wip/` on the main branch all the time: replans, edits of work items, the moves of other stories. A story's branch does not change `wip/`, and acceptance merges those commits like any other, so the `sync` step passes over them ([ADR-0135](../../design/adrs/0135-the-sync-step-of-flai-verify-and-the-close-out-s-last-check-pass-over-commits.md)). It looks at what the main branch changed since the branch left it. When every path is under `wip/` and the branch changes none of them, the step passes with a note under it that names how many commits it passed over and their short hashes. Any other change fails the step: an acceptance, a release, or a `wip/` commit to a path the branch changes too, such as its narrative. The note is not a check note, and `--record-issues` records nothing for it.
+flai commits to its own folders on the main branch all the time. Those folders are `wip/` and the design folder's `digest/`, `analysis/`, and `issues/`, as your manifest's layout names them. In `wip/` flai commits replans, edits of work items, and the moves of other stories. In the design folder it commits the curator's digest entries, the analyzer's reports, and issues. A story's branch rarely changes those paths, and acceptance merges those commits like any other, so the `sync` step passes over them ([ADR-0135](../../design/adrs/0135-the-sync-step-of-flai-verify-and-the-close-out-s-last-check-pass-over-commits.md), [ADR-0342](../../design/adrs/0342-the-close-out-s-sync-step-its-last-check-its-reuse-across-a-clean-rebase-and.md)). It looks at what the main branch changed since the branch left it. When every path is under flai's folders and the branch changes none of them, the step passes with a note under it that names how many commits it passed over and their short hashes. Any other change fails the step: an acceptance, a release, or a commit under flai's folders to a path the branch changes too, such as its narrative or an issue it records. The note is not a check note, and `--record-issues` records nothing for it.
 
 The answer is a line per step, a passing step's note and the failing step's findings under it, at most `--max` across the run (5 by default), then the check's findings outside the story, which are notes and do not fail it. The last line names the outcome:
 
 ```text
 passed rebase (8ms)
 passed sync (21ms)
-    passed over 2 commits of main that change only wip/ paths the branch does not change: 305964d, 764e155
+    passed over 2 commits of main that change only paths under flai's folders (wip/, design/digest/, design/analysis/, design/issues/) the branch does not change: 305964d, 764e155
 passed narrative (2ms)
 passed check (1.4s)
 passed tier gofmt (190ms)
@@ -2436,7 +2436,7 @@ A run resumes from the stored report when nothing that decides the tiers has cha
 | `base_commit` | The main branch's commit | A commit on main, or a `flai stream sync` that takes one |
 | `fingerprint` | A hash of the manifest's `tests` and of the selected tiers' names, directories, and commands, those left to the merge queue included | An edit to `tests`, or a change that selects other tiers |
 
-The four steps before the tiers always run. The tiers before the first one the last run showed `failed`, `not-reached`, or `queued` do not: each is `reused`, with the command, exit code, and duration of the run that ran it, and the run goes on from that first tier. A last run that stopped before the tiers reuses none; one that passed every tier reuses them all. A report from an older flai, with no `fingerprint` or `base_commit`, gives a full run. `--fresh` forces a full run. `flai test` never resumes.
+The four steps before the tiers always run. Each tier the last run showed `passed` or `reused` does not: it is `reused`, with the command, exit code, and duration of the run that ran it, wherever it stands in the order. The run runs the tiers the last run showed `failed`, `not-reached`, or `queued`, in the order `tests` lists them. The answer lists every tier in that order, reused or run. A tier reused after one that fails stays `reused`, since its pass at the same patch stands ([ADR-0342](../../design/adrs/0342-the-close-out-s-sync-step-its-last-check-its-reuse-across-a-clean-rebase-and.md)). A last run that stopped before the tiers reuses none; one that passed every tier reuses them all. A report from an older flai, with no `fingerprint` or `base_commit`, gives a full run. `--fresh` forces a full run. `flai test` never resumes.
 
 A reused tier's line gives, in place of its duration, when the run that ran it began. The last line counts the reused tiers and gives the earliest such time:
 
@@ -2507,7 +2507,7 @@ queued tier smoke: left to the merge queue
 verify: S-0037 passed every step, smoke left to the merge queue
 ```
 
-`--all` leaves no tier to the queue: every tier the branch selects runs. Whether a run leaves tiers to the queue does not change its fingerprint, so `--all` after a close-out at the same patch reuses each tier the close-out passed, a `queue` tier its `when` ran included, and runs only those it left `queued`, here `smoke` ([ADR-0221](../../design/adrs/0221-while-the-merge-queue-can-batch-a-hand-acceptance-is-refused-until-the-queue.md)). Reuse stops at the first `queued` tier in the order `tests` lists them, so a `queue` tier listed before others runs those again too. While the queue batches and is not held, your acceptance enqueues the story, and its batch runs them; an acceptance that lands the story by hand waits for such a run ([Accepting by hand while the queue batches](#accepting-by-hand-while-the-queue-batches)). The close-out runs `flai verify` without `--all`, so it leaves the same tiers. `flai test --all` ignores the key and runs every tier.
+`--all` leaves no tier to the queue: every tier the branch selects runs. Whether a run leaves tiers to the queue does not change its fingerprint, so `--all` after a close-out at the same patch reuses each tier the close-out passed, a `queue` tier its `when` ran included, and runs only those it left `queued`, here `smoke` ([ADR-0221](../../design/adrs/0221-while-the-merge-queue-can-batch-a-hand-acceptance-is-refused-until-the-queue.md)). A `queue` tier listed before others does not make those run again. While the queue batches and is not held, your acceptance enqueues the story, and its batch runs them; an acceptance that lands the story by hand waits for such a run ([Accepting by hand while the queue batches](#accepting-by-hand-while-the-queue-batches)). The close-out runs `flai verify` without `--all`, so it leaves the same tiers. `flai test --all` ignores the key and runs every tier.
 
 ### Resuming across a clean rebase
 
@@ -2517,14 +2517,26 @@ After `flai stream sync` rebases the branch onto a newer main branch, its `commi
 - The `fingerprint` and the list of tiers match, as for a resume.
 - `--fresh` is not given.
 
-The paths the main branch brought in between the report's `merge_base` and this run's select tiers as the branch's own paths do, `{importers}` included. Paths under the `wip` folder that the branch does not change are left out, since no tier's result reads them. The run reuses the tiers before the first tier those paths select. That tier runs again, and so does every tier after it. A note under the first reused tier says the tiers were reused across the rebase, and a note under the first tier run again names the tiers main's paths select and the first of those paths:
+The paths the main branch brought in between the report's `merge_base` and this run's select tiers as the branch's own paths do, `{importers}` included. Paths under flai's folders that the branch does not change are left out, since no tier's result reads them ([ADR-0342](../../design/adrs/0342-the-close-out-s-sync-step-its-last-check-its-reuse-across-a-clean-rebase-and.md)). The run runs again each tier those paths select, and each tier that covers one they select. It reuses every other tier the report passed or reused, wherever it stands in the order: a tier after one they send back is reused when they do not select it. A note under the first reused tier says the tiers were reused across the rebase and why, and a note under the first tier run again names the tiers main's paths select and the first of those paths:
 
 ```text
 reused tier go-test (from 2026-10-14T21:50:02Z)
     reused across the rebase onto main: the branch's own change is the same as at 4997ac6, and the 1 path main brought in selects none of the tiers reused
 passed tier integration (4m51s)
-    run again from here: the 1 path main brought in since the last run selects integration, smoke: flai/go.sum
+    run again: the 1 path main brought in since the last run selects integration, smoke: flai/go.sum
 ```
+
+A tier run again can stand between reused ones. Here main brought in two documents, which select the `markdown` tier alone, so the slower tiers after it are reused:
+
+```text
+passed tier markdown (2.4s)
+    run again: the 2 paths main brought in since the last run select markdown: README.md, docs/users/flai.md
+reused tier integration (from 2026-12-05T10:12:40Z)
+    reused across the rebase onto main: the branch's own change is the same as at 4997ac6, and the 2 paths main brought in select none of the tiers reused
+reused tier smoke (from 2026-12-05T10:12:40Z)
+```
+
+When main brought in only paths under flai's folders, every tier the report passed is reused, and the note under the first says `main brought in only paths under flai's folders (wip/, design/digest/, design/analysis/, design/issues/) the branch does not change`.
 
 A branch whose own change differs, such as one with a commit added since, reuses nothing.
 
@@ -3511,7 +3523,7 @@ A story whose branch changes the workflow file, `design/workflows/board.md`, is 
 
 While the merge queue batches and is not held, your acceptance lands nothing: it enqueues the story, and the queue lands it once its batch passes. While the queue is held, with `--without-queue-tiers`, or for a story that changes the workflow file, your acceptance lands the story by hand, and then waits for the tiers the close-out left to the queue to run at the story's head. It is refused with the blocker `queue_tiers` until `flai verify S-0031 --all` has run them, and `--without-queue-tiers` lands the story without them, recorded in its Notes ([Accepting by hand while the queue batches](#accepting-by-hand-while-the-queue-batches)).
 
-Every acceptance that lands a story by hand also waits for a `flai verify` over what main brought in since the story's last one: yours, from the board and the dashboard, and the orchestrator's, with the merge queue on or off (S-0683, [ADR-0291](../../design/adrs/0291-every-acceptance-but-the-merge-queue-s-landing-waits-for-a-flai-verify-over.md)). An acceptance runs no tier, so without it a story whose test still expects what another story changed could land and leave main red. Only what main changed since that verify, outside `wip/`, that meets the story's own change counts (S-0792, [ADR-0303](../../design/adrs/0303-an-acceptance-s-verify-behind-main-sends-back-only-the-tiers-selected-by-the.md)): a file the story changes, a file in the same Go package as one, a Go file that imports a package the story changes, or a file in a package that a Go file the story changes imports. When those files select a tier the verify ran, the acceptance is refused before anything is merged, with the blocker `verify_behind_main`:
+Every acceptance that lands a story by hand also waits for a `flai verify` over what main brought in since the story's last one: yours, from the board and the dashboard, and the orchestrator's, with the merge queue on or off (S-0683, [ADR-0291](../../design/adrs/0291-every-acceptance-but-the-merge-queue-s-landing-waits-for-a-flai-verify-over.md)). An acceptance runs no tier, so without it a story whose test still expects what another story changed could land and leave main red. Only what main changed since that verify, outside flai's folders (`wip/` and the design folder's `digest/`, `analysis/`, and `issues/`, [ADR-0342](../../design/adrs/0342-the-close-out-s-sync-step-its-last-check-its-reuse-across-a-clean-rebase-and.md)), that meets the story's own change counts (S-0792, [ADR-0303](../../design/adrs/0303-an-acceptance-s-verify-behind-main-sends-back-only-the-tiers-selected-by-the.md)): a file the story changes, a file in the same Go package as one, a Go file that imports a package the story changes, or a file in a package that a Go file the story changes imports. When those files select a tier the verify ran, the acceptance is refused before anything is merged, with the blocker `verify_behind_main`:
 
 ```text
 S-0031's verify does not cover the main branch it would land on: its last flai verify, at 6c25aad, ran over main at 1dfa57c, and 1 of the 4 paths main brought in since overlap its change set and send back go-test, integration, which that verify ran: flai/internal/roles/conditions.go; ask for its close-out again, with the MCP tool verify or flai verify S-0031 --job, which syncs story/S-0031 onto the main branch and runs again only the tiers its new paths send back, and accept it once that passes (ADR-0291, ADR-0303)

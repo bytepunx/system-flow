@@ -181,7 +181,8 @@ while :; do
   # The branch still contains the main branch flai verify checked it against,
   # which may have moved while the tiers ran: flai verify --sync-only asks again
   # at the new head, and passes over commits on the main branch that change only
-  # wip paths the branch does not change, such as flai's replans.
+  # paths under the folders flai writes, wip and the design folder's digest,
+  # analysis, and issues, that the branch does not change, such as flai's replans.
   step="the sync check"
   hint="; run flai stream sync $story, resolve what it reports, and run this again"
   # Under CLOSE_OUT_RESOLVE=1 it passes over a main that moved when the

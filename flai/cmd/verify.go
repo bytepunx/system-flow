@@ -59,8 +59,10 @@ after it are not reached:
 
   rebase     no rebase is left unfinished in the worktree
   sync       the story's branch contains the main branch, but for commits
-             that change only paths under the wip folder that the branch
-             does not change, which a note under the step names
+             that change only paths under flai's folders, the wip folder
+             and the design folder's digest, analysis, and issues, that the
+             branch does not change, which a note under the step names
+             (ADR-0135, ADR-0342)
   narrative  the narrative's Current state and Next steps are written
   check      flai check --strict, scoped to the story, passes
   kluster    while the main checkout's system-flow.yaml has a kluster: block,
@@ -109,20 +111,24 @@ configuration this flai reads, and --json carries it as queue_off (S-0466).
 
 When the story's last run was at the same head and base commit, and the
 tiers, their commands, and those the branch selects are the same, the steps
-before the tiers run again but the tiers before the first the last run showed
-failed or not reached do not: each is reported reused, with the time of the
-run that ran it, and the run goes on from the tier that failed (S-0341).
+before the tiers run again but each tier the last run passed or reused does
+not, wherever it stands in their order: it is reported reused, with the time
+of the run that ran it (S-0341, ADR-0342). The tiers the last run showed
+failed, not reached, or queued run, in their order, and the answer lists
+every tier in that order, reused or run; a tier reused after one that fails
+stays reused.
 After a clean rebase onto a newer main branch the head and base commit
 differ, but when the branch's own change has the same patch id
 (git patch-id --stable of its diff from the merge base, recorded only from a
 worktree with nothing uncommitted; it leaves out the files flai writes again
 at a sync, design/issues/summary.md, which differ after a rebase though the
-branch's own change does not), the tiers are reused all the same, up to
-the first that the paths the main branch brought in between the two merge
-bases select, but for wip paths the branch does not change; that tier runs
-again with every tier after it. A note under the first reused tier, or under
-the first tier run again, says why (ADR-0156). Any other change makes the
-run full; --fresh forces one.
+branch's own change does not), the tiers are reused all the same, but for
+each that the paths the main branch brought in between the two merge bases
+select, leaving out those under flai's folders the branch does not change,
+and each that covers one they select: those run again. A tier after one run
+again is reused when the paths do not select it. A note under the first
+reused tier, or under the first tier run again, says why (ADR-0156,
+ADR-0342). Any other change makes the run full; --fresh forces one.
 
 flai verify commits nothing. The answer is a line for each step, its state
 and duration, the failing step's first findings under it, at most --max
@@ -151,7 +157,7 @@ The close-out's last check runs it after its commit. It is refused with
 --last and with --record-issues.
 
 --as-acceptance, with --sync-only, judges a branch whose sync step
-finds it lacking commits of the main branch outside the wip folder as the
+finds it lacking commits of the main branch outside flai's folders as the
 acceptance's verify_behind_main does, against the story's last passing
 report at the worktree's head: the paths the main branch brought in since
 that report's merge base, those that overlap its change set, and the tiers

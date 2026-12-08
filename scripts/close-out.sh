@@ -168,12 +168,13 @@ while :; do
   hint="; flai verify's last line above names the step it stopped at, or why it could not run"
   reused=""
   echo "close-out: $step $story --record-issues${fresh:+ --fresh}${all:+ --all}${reuse:+ --as-acceptance}"
-  # Without --fresh, a second run at an unchanged head and base resumes at the
-  # tier that failed, or answers from the record at a commit it passed, and
-  # one after a clean rebase reuses the tiers main's new paths do not select
-  # (ADR-0156), or, under CLOSE_OUT_RESOLVE_REUSE=1, those main's new paths that
-  # overlap the branch's change set do not select (S-0867); verify's last line
-  # then ends "(reused N tiers from <time>)".
+  # Without --fresh, a second run at an unchanged head and base runs again only
+  # the tiers that did not pass, or answers from the record at a commit it
+  # passed, and one after a clean rebase reuses the tiers main's new paths do
+  # not select, wherever they stand (ADR-0156, ADR-0342), or, under
+  # CLOSE_OUT_RESOLVE_REUSE=1, those main's new paths that overlap the
+  # branch's change set do not select (S-0867); verify's last line then ends
+  # "(reused N tiers from <time>)".
   run "$story" --record-issues ${fresh:+"--fresh"} ${all:+"--all"} ${reuse:+"--as-acceptance"}
   # Only the first round is fresh: a later one reuses what this run passed.
   fresh=""
@@ -205,7 +206,8 @@ while :; do
   # The branch still contains the main branch flai verify checked it against,
   # which may have moved while the tiers ran: flai verify --sync-only asks again
   # at the new head, and passes over commits on the main branch that change only
-  # wip paths the branch does not change, such as flai's replans (ADR-0135).
+  # paths under flai's folders (wip/ and design/digest, analysis, and issues)
+  # the branch does not change, such as flai's replans (ADR-0135, ADR-0342).
   step="the sync check"
   hint="; run flai stream sync $story, resolve what it reports, and run this again"
   # Under CLOSE_OUT_RESOLVE=1 it passes over a main that moved when the

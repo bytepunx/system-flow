@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- S-0888 A close-out passes over main's commits under every folder flai writes, and a round reuses each tier main's new paths do not select (patch, ADR-0342, I-0444): the definition of done and the close-out rule in `work-management.md` say that a story's branch may lack commits on the main branch that change only paths under `wip/` and the design folder's `digest/`, `analysis/`, and `issues/` that the branch does not change, and that across a clean rebase only the tiers main's new paths select run again, wherever they stand in the order. `flai verify`'s sync step, the close-out's last check, and the acceptance's `verify_behind_main` pass over such commits, so a curator's digest entries or an analyzer's report on main start no round. `scripts/close-out.sh` is unchanged. It needs a flai that has it, the release after flai 1.115.20 that carries S-0888: an older flai verify passes over `wip/` alone and runs again every tier after the first main's paths select.
+
 ## 1.1.61 - 2026-12-06
 
 - S-0875 Stories being planned do not show an indicator (patch).
