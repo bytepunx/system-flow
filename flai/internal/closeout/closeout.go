@@ -215,8 +215,9 @@ type Job struct {
 	// ServePID and ServeStart are the PID of the flai serve that runs the
 	// job and when that process started, as the system counts it, so that a
 	// reader can tell a job its flai serve left running when it ended
-	// (RunningJob); 0 in a job written before S-0889, and ServeStart 0 where
-	// the start is not known.
+	// (RunningJob); 0 in a job a flai serve older than S-0889 wrote, which
+	// RunningJob does not count as running, and ServeStart 0 where the start
+	// is not known.
 	ServePID   int   `json:"serve_pid,omitempty"`
 	ServeStart int64 `json:"serve_start,omitempty"`
 	// Head is the worktree's head when the job's run began, written once it
@@ -472,16 +473,18 @@ func lastJob(cacheDir, story string) (Job, bool, error) {
 
 // RunningJob is story's job under the project's cache dir that runs now, its
 // close-out or resolve job or its state job, and true; false with no error
-// when neither runs. A job whose flai serve alive says has ended does not run.
+// when neither runs. A job whose flai serve alive says has ended does not run,
+// nor does one that names no flai serve (ADR-0346).
 func RunningJob(cacheDir, story string, alive func(pid int, start int64) bool) (Job, bool, error) {
 	for _, read := range []func(string, string) (Job, bool, error){ReadJob, ReadStateJob} {
 		j, ok, err := read(cacheDir, story)
 		if err != nil {
 			return Job{}, false, err
 		}
-		// a job written before S-0889 names no flai serve: it runs until
-		// the next flai serve's sweep ends it
-		if ok && j.Running() && (j.ServePID == 0 || alive(j.ServePID, j.ServeStart)) {
+		// a job that names no flai serve was written by one older than
+		// S-0889, which gives the job's processes no JobEnv: its own syncs
+		// could not be told from another's, so it refuses none (ADR-0346)
+		if ok && j.Running() && j.ServePID != 0 && alive(j.ServePID, j.ServeStart) {
 			return j, true, nil
 		}
 	}

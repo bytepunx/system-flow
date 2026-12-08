@@ -647,8 +647,8 @@ func TestAStateJobIsKeptApartAndStandsAsTheLastJobOnlyOnceItRanAStep(t *testing.
 
 // S-0889, I-0424: RunningJob is the story's job that runs now, its close-out
 // or its state job, even a state job that has run no step yet; never an
-// ended job, another story's, or one whose flai serve has ended. A job that
-// names no flai serve, written before S-0889, runs until a sweep ends it.
+// ended job, another story's, one whose flai serve has ended, or one that
+// names no flai serve, as a flai serve older than S-0889 wrote it (ADR-0346).
 func TestRunningJobIsTheStorysJobThatRunsNow(t *testing.T) {
 	t.Parallel()
 	// the one flai serve alive is PID 100, started at 7
@@ -678,7 +678,7 @@ func TestRunningJobIsTheStorysJobThatRunsNow(t *testing.T) {
 		{"a running state job that has run no step", []Job{ended, state}, state.ID},
 		{"a running job whose flai serve has ended", []Job{dead}, ""},
 		{"a running job whose flai serve's PID another process has", []Job{reused}, ""},
-		{"a running job written before S-0889", []Job{unnamed}, unnamed.ID},
+		{"a running job a flai serve older than S-0889 wrote", []Job{unnamed}, ""},
 		{"another story's running job", []Job{other}, ""},
 	} {
 		t.Run(c.name, func(t *testing.T) {

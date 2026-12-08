@@ -201,7 +201,8 @@ call, touching nothing, and exits non-zero: a rebase would change the files
 the job's tiers read and lose its run (I-0424). The refusal names the job, its
 kind, and its log; wait for the job's verified event, or for it to end, then
 sync again and ask for the close-out again. A sync the job runs itself, whose
-FLAI_JOB names it, is not refused, nor is one whose flai serve has ended.
+FLAI_JOB names it, is not refused, nor is one beside a job whose flai serve has
+ended or that a flai serve too old to set FLAI_JOB started (ADR-0346).
 
 Conflicts stop the rebase inside the worktree. Each conflicting path is listed
 on a line of its own, with how to continue (resolve each path, git add it, and
