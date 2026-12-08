@@ -1821,19 +1821,21 @@ describe('Review', () => {
 		// polls checks.status in a loop of its own once a run is found active, at a pace this test
 		// does not control, so the mock must answer from real state (flipped by the actions under
 		// test) rather than a sequence indexed by call count. Everything else still goes through
-		// the ordinary backend().
-		function liveChecksBackend(initial: Record<string, unknown> = {}) {
-			backend({});
+		// the ordinary backend(). It answers only the story's own checks routes, so a request for
+		// any other story's falls through to backend()'s answer: checks off, no run.
+		function liveChecksBackend(initial: Record<string, unknown> = {}, story = 'S-0041') {
+			backend({ item: { ...STORY, id: story } });
 			const base = api.getMockImplementation()!;
+			const route = `/api/items/${story}/checks`;
 			let run: Record<string, unknown> = {
-				story: 'S-0041',
+				story,
 				running: false,
 				checks_enabled: true,
 				...initial
 			};
 			let tailSent = false;
 			api.mockImplementation(async (url: string, init?: { method?: string; body?: string }) => {
-				if (url.includes('/checks/tail')) {
+				if (url.startsWith(`${route}/tail`)) {
 					// A real flai checks.tail blocks server-side, for real time; a mock that answers
 					// on the spot lets watchChecks's loop spin on nothing but resolved microtasks,
 					// which starves the event loop before it ever runs settle()'s own timers. One
@@ -1842,17 +1844,17 @@ describe('Review', () => {
 					if (!tailSent && run.running) {
 						tailSent = true;
 						return ndjson([
-							{ event: 'line', text: '=== flai: scripts/flai-test.sh ===' },
+							{ event: 'line', text: `=== ${story} flai: scripts/flai-test.sh ===` },
 							{ event: 'done', offset: 40, running: run.running }
 						]);
 					}
 					return ndjson([{ event: 'done', offset: 40, running: run.running }]);
 				}
-				if (url.endsWith('/checks') && init?.method === 'POST') {
+				if (url === route && init?.method === 'POST') {
 					const body = JSON.parse(init.body ?? '{}') as { action?: string };
 					if (body.action === 'run') {
 						run = {
-							story: 'S-0041',
+							story,
 							running: true,
 							checks_enabled: true,
 							current: 'flai',
@@ -1864,7 +1866,7 @@ describe('Review', () => {
 					}
 					return json(run);
 				}
-				if (url.endsWith('/checks')) return json(run);
+				if (url === route) return json(run);
 				return base(url, init);
 			});
 			return {
@@ -1913,6 +1915,40 @@ describe('Review', () => {
 			expect(document.querySelector('[data-testid="checks-section"]')!.textContent).toContain(
 				'cancelled'
 			);
+		});
+
+		// S-0887 (ADR-0341 §3): the panel reads, runs, cancels, and tails the story's own checks
+		// routes, which api() tags with the open project; checks.test.ts proves a route answers
+		// that project's run of the story alone.
+		it("shows its story's own status and log, and runs and cancels on that story's route", async () => {
+			liveChecksBackend({}, 'S-0007');
+			c = mount(Review, { target: document.body, props: { id: 'S-0007' } });
+			await settle();
+			document.querySelector<HTMLButtonElement>('[data-testid="checks-run"]')!.click();
+			await settle();
+			expect(document.querySelector('[data-testid="checks-summary"]')!.textContent).toContain(
+				'Running flai'
+			);
+			expect(document.querySelector('[data-testid="checks-output"]')!.textContent).toContain(
+				'=== S-0007 flai: scripts/flai-test.sh ==='
+			);
+			document.querySelector<HTMLButtonElement>('[data-testid="checks-cancel"]')!.click();
+			await settle();
+			expect(document.querySelector('[data-testid="checks-summary"]')!.textContent).toContain(
+				'cancelled'
+			);
+
+			const checks = api.mock.calls
+				.map((call) => String(call[0]))
+				.filter((u) => u.includes('/checks'));
+			expect(checks.some((u) => u.startsWith('/api/items/S-0007/checks/tail?from='))).toBe(true);
+			expect(checks.every((u) => u.startsWith('/api/items/S-0007/checks'))).toBe(true);
+			expect(
+				calls('/checks').map((call) => [call[0], (call[1] as { body?: string }).body])
+			).toEqual([
+				['/api/items/S-0007/checks', JSON.stringify({ action: 'run' })],
+				['/api/items/S-0007/checks', JSON.stringify({ action: 'cancel' })]
+			]);
 		});
 
 		it('shows what flai said when a run could not be started', async () => {

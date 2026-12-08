@@ -205,11 +205,14 @@
 	let made = $state<{ issue: string; id: string; title: string; note?: string }[]>([]);
 	let unmade = $state<{ issue: string; error: string }[]>([]);
 
-	// Checks (S-0082): the operator's named commands, run in the story's
+	// Checks (S-0082): the project's named commands, run in the story's
 	// worktree, gated on the checks host action. checksEnabled comes from
 	// project.info's host_actions, asked afresh each load; checksRun is the
-	// last known state, kept live by watchChecks while a run is active. watchToken guards against a stale loop from a previous
-	// story still running after id changes.
+	// last known state, kept live by watchChecks while a run is active.
+	// watchToken guards against a stale loop from a previous story still
+	// running after id changes. The run, its state, and its log are the open
+	// project's own (S-0884, S-0887): api() names that project on every
+	// request, so another project's story of the same ID never shows here.
 	let checksEnabled = $state(false);
 	let checksRun = $state<ChecksRun | null>(null);
 	let checksLines = $state<string[]>([]);
