@@ -137,6 +137,16 @@ describe('DeploymentRow examples', () => {
 		expect(q('deployment-checks-tail')!.textContent).toContain('GET /_ready answered 503');
 		expect(buttonNamed('Run checks')).toBeDefined();
 		expect(buttonNamed('Deploy')).toBeUndefined();
+		// I-0448: in review flai serve runs the checks itself, so the click queues nothing
+		expect(text('deployment-checks-review')).toBe(
+			"In review, flai serve runs the checks itself. Run checks queues nothing: it shows the job that waits or runs, or the namespace's record."
+		);
+	});
+
+	it('says nothing of review beside Run checks for a story in progress', () => {
+		render(example(CHECKED));
+		expect(buttonNamed('Run checks')).toBeDefined();
+		expect(q('deployment-checks-review')).toBeNull();
 	});
 
 	it('shows a running deploy its agent asked for, Set up deploys, and Teardown disabled', () => {

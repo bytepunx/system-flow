@@ -4,8 +4,8 @@ import {
 	Repo,
 	useRepo,
 	type Ask,
-	type KlusterDeployments,
-	type KlusterJob
+	type KlusterAsked,
+	type KlusterDeployments
 } from '$lib/server/repo';
 
 // /api/kluster/checks asks flai's kluster.checks (S-0663) of a stubbed host: a real checks run needs
@@ -52,13 +52,19 @@ const deployments = (over: Partial<KlusterDeployments> = {}): KlusterDeployments
 	review: [],
 	...over
 });
-const run: KlusterJob = {
+const run: KlusterAsked = {
 	action: 'checks',
 	cluster: 'authstar',
 	story: 'S-0005',
 	namespace: 's-0005',
 	started_at: '2026-11-13T02:00:00Z',
-	log: '.flai-cache/serve/checks/s-0005-20261113T020000Z.log'
+	log: '.flai-cache/serve/checks',
+	logs: '.flai-cache/kluster/logs/s-0005',
+	job: 'S-0005-checks-20261113T020000Z',
+	job_kind: 'checks',
+	ahead: 0,
+	queued: true,
+	asked_by: 'designer'
 };
 
 let asked: { method: string; params: Record<string, unknown> }[] = [];
@@ -97,7 +103,7 @@ describe('/api/kluster/checks (S-0663)', () => {
 	});
 	afterAll(() => useRepo(null));
 
-	it("starts a story in progress's checks with its story and a request ID, then answers the deployments", async () => {
+	it("starts a story in progress's checks with its story and a request ID, then answers the deployments with flai's answer", async () => {
 		const passed = deployments({
 			deployments: [
 				{
@@ -112,12 +118,32 @@ describe('/api/kluster/checks (S-0663)', () => {
 		script['kluster.deployments'] = { data: passed };
 		const r = await post({ story: 'S-0005' });
 		expect(r.status).toBe(200);
-		expect(await r.json()).toMatchObject(passed);
+		const out = await r.json();
+		expect(out).toMatchObject(passed);
+		expect(out.asked).toEqual(run);
 		expect(asks('kluster.checks')).toHaveLength(1);
 		const { request_id, ...rest } = asks('kluster.checks')[0].params;
 		expect(typeof request_id).toBe('string');
 		expect(rest).toEqual({ story: 'S-0005' });
 		expect(asks('kluster.deployments')).toHaveLength(1);
+	});
+
+	// I-0448: a checks request for a story in review whose deploy waits or runs queues nothing and
+	// is answered with the deploy; the answer reaches the page beside the deployments, so the click
+	// is not taken for one that did nothing.
+	it("answers flai's answer beside the deployments: the story's deploy that runs, nothing queued", async () => {
+		const deploy: KlusterAsked = {
+			...run,
+			job: 'S-0005-deploy-20261113T015900Z',
+			job_kind: 'deploy',
+			queued: false
+		};
+		script['kluster.checks'] = { data: deploy };
+		const r = await post({ story: 'S-0005' });
+		expect(r.status).toBe(200);
+		const out = await r.json();
+		expect(out.asked).toEqual(deploy);
+		expect(out).toMatchObject(deployments());
 	});
 
 	it('refuses a body that names no story with 400, before flai is asked', async () => {

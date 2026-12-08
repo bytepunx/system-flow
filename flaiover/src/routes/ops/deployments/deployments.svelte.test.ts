@@ -16,7 +16,12 @@
 // it; and a port-forward into a story in progress's namespace starts and stops as one in review's.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushSync, mount, unmount } from 'svelte';
-import type { KlusterDeployment, KlusterDeployments, KlusterJob } from '$lib/server/repo';
+import type {
+	KlusterAsked,
+	KlusterDeployment,
+	KlusterDeployments,
+	KlusterJob
+} from '$lib/server/repo';
 import { localTime } from '$lib/localtime';
 import { addedStateFlow, baselineFlow } from '$lib/lanes.fixture';
 
@@ -892,6 +897,125 @@ describe('Deployments page (S-0581)', () => {
 		buttonIn(rowOf('S-0663'), 'Run checks')!.click();
 		await settle();
 		expect(q('deployments-action-error')!.textContent!.trim()).toBe(no);
+	});
+
+	// I-0448: Run checks answered by a running job, or for a story in review queuing nothing, looked
+	// like a click that did nothing, since the page took only the deployments. It now says what flai
+	// serve did with the request, with where the output goes.
+	const CHECKS_LOGS = '.flai-cache/serve/checks';
+	const asked = (id: string, over: Partial<KlusterAsked> = {}): KlusterAsked => ({
+		action: 'checks',
+		cluster: 'authstar',
+		story: id,
+		namespace: id.toLowerCase(),
+		started_at: '2026-11-13T08:00:00Z',
+		log: CHECKS_LOGS,
+		logs: `.flai-cache/kluster/logs/${id.toLowerCase()}`,
+		job: `${id}-checks-20261113T080000Z`,
+		job_kind: 'checks',
+		ahead: 0,
+		queued: true,
+		asked_by: 'designer',
+		...over
+	});
+	const runChecks = async (id: string, a: KlusterAsked) => {
+		writes['/api/kluster/checks'] = answer({ ...live(), asked: a });
+		buttonIn(rowOf(id), 'Run checks')!.click();
+		await settle();
+	};
+
+	it('says a checks request for a story in review is answered by its deploy that runs, queuing nothing (I-0448)', async () => {
+		reads = [answer(live())];
+		await show();
+		expect(said(rowOf('S-0581'), 'deployment-checks-review')).toContain(
+			'In review, flai serve runs the checks itself.'
+		);
+		await runChecks(
+			'S-0581',
+			asked('S-0581', {
+				job: 'S-0581-deploy-20261113T075900Z',
+				job_kind: 'deploy',
+				queued: false,
+				ahead: 1
+			})
+		);
+		expect(said(document.body, 'deployments-checks-asked-line')).toBe(
+			"Nothing new is queued: S-0581's deploy S-0581-deploy-20261113T075900Z waits or runs, with 1 ahead. Its checks run as the deploy's tail."
+		);
+		expect(said(document.body, 'deployments-checks-asked-log')).toBe(
+			`The checks runs' logs go to ${CHECKS_LOGS}.`
+		);
+		expect(q('deployments-action-error')).toBeNull();
+		// the deployments are taken as before, without flai's answer among them
+		expect(all('deployment-row').map((r) => r.getAttribute('data-story'))).toContain('S-0663');
+	});
+
+	it('says a checks run was queued, with its job and the jobs ahead, and clears it on the next action', async () => {
+		reads = [answer(live())];
+		await show();
+		await runChecks('S-0663', asked('S-0663', { ahead: 2 }));
+		expect(said(document.body, 'deployments-checks-asked-line')).toBe(
+			"S-0663's checks are queued as S-0663-checks-20261113T080000Z, with 2 ahead."
+		);
+		writes['/api/kluster/deploy'] = answer(live());
+		buttonIn(rowOf('S-0664'), 'Deploy')!.click();
+		await settle();
+		expect(q('deployments-checks-asked')).toBeNull();
+	});
+
+	it("says a checks request was answered by the story's checks job that waits", async () => {
+		reads = [answer(live())];
+		await show();
+		await runChecks('S-0663', asked('S-0663', { queued: false, ahead: 1 }));
+		expect(said(document.body, 'deployments-checks-asked-line')).toBe(
+			"Nothing new is queued: S-0663's checks job S-0663-checks-20261113T080000Z waits or runs, with 1 ahead."
+		);
+	});
+
+	it("says a story in review's checks request was answered from the record, linking its checks log", async () => {
+		const log = '.flai-cache/serve/checks/S-0581-20261113T070000Z.log';
+		reads = [answer(live())];
+		await show();
+		await runChecks(
+			'S-0581',
+			asked('S-0581', {
+				job: undefined,
+				job_kind: undefined,
+				queued: false,
+				recorded: true,
+				commit: HEAD,
+				outcome: 'passed',
+				log
+			})
+		);
+		expect(said(document.body, 'deployments-checks-asked-line')).toBe(
+			"S-0581 is in review, so nothing is queued: the namespace's record answers. Its checks at 0123456789ab passed."
+		);
+		const link = q('deployments-checks-asked-log')!.querySelector('[data-testid="log-link"]')!;
+		expect(link.textContent).toBe(log);
+	});
+
+	it('says a held checks request queues nothing yet, with the reason', async () => {
+		const reason =
+			'flai serve waits for its jobs to end to install flai 1.9.0, and takes the request once it has restarted';
+		reads = [answer(live())];
+		await show();
+		await runChecks(
+			'S-0663',
+			asked('S-0663', {
+				job: undefined,
+				job_kind: undefined,
+				queued: false,
+				held: true,
+				reason,
+				log: ''
+			})
+		);
+		expect(said(document.body, 'deployments-checks-asked-line')).toBe(
+			"flai serve holds S-0663's checks request and queues nothing yet."
+		);
+		expect(said(document.body, 'deployments-checks-asked-reason')).toBe(reason);
+		expect(q('deployments-checks-asked-log')).toBeNull();
 	});
 
 	it('says how many story namespaces live against the limit, and which request was refused for it', async () => {

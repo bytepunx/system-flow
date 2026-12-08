@@ -6,11 +6,13 @@
 	// Its actions are the page's to run, through flai behind the kluster host action: Deploy, for a
 	// story deployed at a commit other than its head or whose deploy failed or was interrupted,
 	// giving way to Set up deploys when the block names no deploy; Run checks, once the namespace
-	// is deployed at its head with a deploy that passed; and Teardown, which the row asks the
-	// operator to confirm before it calls the page. A checks run has no step log for kluster.log
-	// to read, so the row shows the end of its log itself. Each log file it names, the checks run's
-	// and the failed step's, links the log page, and a log path in its error does too (S-0785); the
-	// folder of a deploy's step logs is no file, so Its log opens Logs, which links each step's.
+	// is deployed at its head with a deploy that passed, saying for a story in review that flai
+	// serve runs its checks itself, so the click queues nothing (I-0448); and Teardown, which the
+	// row asks the operator to confirm before it calls the page. A checks run has no step log for
+	// kluster.log to read, so the row shows the end of its log itself. Each log file it names, the
+	// checks run's and the failed step's, links the log page, and a log path in its error does too
+	// (S-0785); the folder of a deploy's step logs is no file, so Its log opens Logs, which links
+	// each step's.
 	// The column is named, toned, and open for a deploy by its lane's kind (S-0758).
 	import type { Flow } from '$lib/lanes';
 	import type { KlusterDeployment, KlusterStep } from '$lib/server/repo';
@@ -89,6 +91,8 @@
 		open && (behind || d.outcome === 'failed' || d.outcome === 'interrupted')
 	);
 	const checkable = $derived(!!d.at_head && d.outcome === 'passed');
+	// in review flai serve runs the checks itself, so Run checks queues nothing there
+	const reviewed = $derived(checkable && isWaiting(flow, column));
 	const deployOutcome = $derived(
 		d.failed_step ? `${d.outcome}, at its ${d.failed_step} step` : d.outcome
 	);
@@ -171,6 +175,12 @@
 			>
 		</div>
 	</div>
+	{#if reviewed}
+		<p class="mt-1 text-xs text-muted" data-testid="deployment-checks-review">
+			In review, flai serve runs the checks itself. Run checks queues nothing: it shows the job that
+			waits or runs, or the namespace's record.
+		</p>
+	{/if}
 	<dl class="mt-2 grid grid-cols-[max-content_1fr] gap-x-4 gap-y-1 text-sm">
 		<dt class="text-muted">Namespace</dt>
 		<dd><code class="font-mono">{d.namespace}</code></dd>

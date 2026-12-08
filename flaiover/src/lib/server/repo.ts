@@ -457,6 +457,34 @@ export type KlusterJob = {
 	log_tail?: string;
 };
 
+/**
+ * What flai's kluster.checks answers (Go's hostapi.KlusterAsked, S-0663): the job flai serve's
+ * kluster pass queued for the request, the story's job it found waiting or running, the
+ * namespace's record for a story in review, or the request held until flai serve has restarted.
+ * log is where the checks run's output goes: the checks runs' log folder for a job, the checks
+ * run's log for an answer from the record.
+ */
+export type KlusterAsked = Omit<KlusterJob, 'action' | 'outcome'> & {
+	action: 'deploy' | 'checks';
+	/** The job's id, such as S-0663-checks-20261113T073353Z; absent for an answer from the record. */
+	job?: string;
+	/** The kind of the job job names; deploy for a checks request the story's deploy answers. */
+	job_kind?: 'deploy' | 'checks' | 'teardown';
+	/** How many jobs of the queue wait or run before it. */
+	ahead: number;
+	/** Whether this request queued the job; false when the story's job or the record answers. */
+	queued: boolean;
+	/** An answer from the namespace's record: commit and outcome are the record's. */
+	recorded?: boolean;
+	commit?: string;
+	outcome?: string;
+	/** A request flai serve keeps, queuing nothing, until it has restarted; reason says why. */
+	held?: boolean;
+	reason?: string;
+	/** Who the request names as asking: the operator. */
+	asked_by: string;
+};
+
 /** What flai's kluster.status answers (Go's hostapi.KlusterStatus, S-0580). */
 export type KlusterStatus = {
 	/** Whether the kluster host action is on for the project. */
@@ -1234,11 +1262,11 @@ export class Repo extends EventEmitter {
 
 	/**
 	 * Start the project's checks run against a story's namespace, flai's kluster.checks under the
-	 * kluster host action (S-0663), as klusterDeploy starts a deploy: flai answers the run at once.
+	 * kluster host action (S-0663): flai answers at once with what flai serve did with the request.
 	 */
-	async klusterChecks(story: string): Promise<KlusterJob> {
+	async klusterChecks(story: string): Promise<KlusterAsked> {
 		const { data } = await upgraded(`run the checks of ${story}`, () =>
-			this.write<KlusterJob>('kluster.checks', { story })
+			this.write<KlusterAsked>('kluster.checks', { story })
 		);
 		return data;
 	}

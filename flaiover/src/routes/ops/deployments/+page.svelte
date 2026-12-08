@@ -27,10 +27,14 @@
 	//   saved through settings.manifest, so no one edits system-flow.yaml; the cluster and its config
 	//   file stay on the Klusters page.
 	// flai runs each job in the background and answers at once, so while one runs the page says so and
-	// asks again every few seconds until it ends. flai's refusal or error is shown word for word. With
+	// asks again every few seconds until it ends. After Run checks it says what flai serve did with
+	// the request (I-0448): queued a checks run, answered with the story's job that waits or runs,
+	// answered from the namespace's record for a story in review, or held it until it has
+	// restarted, with where the output goes. flai's refusal or error is shown word for word. With
 	// the kluster host action off, or no kluster: block, the page says which and links the Klusters
 	// page's setup, naming no command and no file to edit (S-0586).
 	import type {
+		KlusterAsked,
 		KlusterDeployment,
 		KlusterDeployments,
 		KlusterForward,
@@ -68,6 +72,8 @@
 	let kstatus = $state<KlusterStatus | null>(null);
 	// flai's refusal or error for the last action, word for word.
 	let actionError = $state<string | null>(null);
+	// flai serve's answer to the last Run checks, until the next action.
+	let checksAsked = $state<KlusterAsked | null>(null);
 	let busy = $state(false);
 	// flai's refusal or error for a port-forward's start or stop, beside its row, by forwardKey.
 	let forwardSaid = $state<Record<string, string>>({});
@@ -161,6 +167,16 @@
 			: j.namespace
 				? `kluster ${j.action} of main into the namespace ${j.namespace}`
 				: `kluster ${j.action} of the cluster ${j.cluster}`;
+	// what flai serve did with a Run checks, in a sentence; a held request's reason follows it
+	const askedLine = (a: KlusterAsked) => {
+		if (a.held) return `flai serve holds ${a.story}'s checks request and queues nothing yet.`;
+		if (a.recorded)
+			return `${a.story} is in review, so nothing is queued: the namespace's record answers. Its checks at ${short(a.commit)} ${a.outcome}.`;
+		if (a.queued) return `${a.story}'s checks are queued as ${a.job}, with ${a.ahead} ahead.`;
+		if (a.job_kind === 'deploy' && a.action === 'checks')
+			return `Nothing new is queued: ${a.story}'s deploy ${a.job} waits or runs, with ${a.ahead} ahead. Its checks run as the deploy's tail.`;
+		return `Nothing new is queued: ${a.story}'s ${a.job_kind ?? 'kluster'} job ${a.job} waits or runs, with ${a.ahead} ahead.`;
+	};
 	const outcomeClass = (o: string | undefined) =>
 		o === 'failed' || o === 'interrupted'
 			? 'text-danger'
@@ -266,10 +282,11 @@
 	}
 
 	/** Deploys, checks, tears down, or promotes through flai, taking the deployments the host
-	 * answers. */
+	 * answers, and for checks what flai serve did with the request. */
 	async function act(action: 'deploy' | 'checks' | 'teardown' | 'promote', story?: string) {
 		busy = true;
 		actionError = null;
+		checksAsked = null;
 		try {
 			const r = await api(`/api/kluster/${action}`, {
 				method: 'POST',
@@ -279,7 +296,9 @@
 			});
 			const body = await r.json().catch(() => ({}));
 			if (r.ok) {
-				data = body as KlusterDeployments;
+				const { asked, ...deployments } = body as KlusterDeployments & { asked?: KlusterAsked };
+				data = deployments;
+				checksAsked = asked ?? null;
 				picked = undefined;
 				return;
 			}
@@ -914,6 +933,29 @@
 		>
 			<LogText text={actionError} />
 		</p>
+	{/if}
+	{#if checksAsked}
+		<div
+			class="mt-4 rounded border border-line p-3 text-sm"
+			role="status"
+			data-testid="deployments-checks-asked"
+		>
+			<p data-testid="deployments-checks-asked-line">{askedLine(checksAsked)}</p>
+			{#if checksAsked.held && checksAsked.reason}
+				<p class="mt-1 text-muted" data-testid="deployments-checks-asked-reason">
+					<LogText text={checksAsked.reason} />
+				</p>
+			{/if}
+			{#if checksAsked.log}
+				<p class="mt-1 text-muted" data-testid="deployments-checks-asked-log">
+					{#if checksAsked.log.endsWith('.log')}
+						Its log: <LogLink path={checksAsked.log} />
+					{:else}
+						The checks runs' logs go to <code class="font-mono">{checksAsked.log}</code>.
+					{/if}
+				</p>
+			{/if}
+		</div>
 	{/if}
 	{#if data.running}
 		<p

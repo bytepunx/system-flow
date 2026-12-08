@@ -749,7 +749,7 @@ The chosen namespace is the one the reader picked, else the running job's, else 
 | Last checks | The outcome; the commit it ran at, and who asked, `checks_asked_by`, or `a shell or the dashboard` when empty; then, in a fold, the run's log path and `checks_log_tail`. With no run, `none since this deploy` |
 | Steps | A badge per step with its outcome, which opens Build for a build step and Logs for any other, at that step |
 
-The row also shows the record's error and the job that runs against it.
+The row also shows the record's error and the job that runs against it. Beside **Run checks** for a story in review, a story in the board's waiting lane, it says that in review flai serve runs the checks itself, so the click queues nothing and shows the job that waits or runs, or the namespace's record.
 
 **The count against the limit** (S-0663). Above the rows Overview says `N of L story namespaces live for stories in progress: S-…. Stories in review do not count.`, the stories `holding` names after the colon, left out with none. At limit 0 it says `Deploys before review are off: no story in progress may hold a namespace. Stories in review do not count.` When `refusals` lists one, it adds the newest, `Refused for the limit: S-…'s deploy, asked by … at <time>.`, `a shell` for an empty asker, with flai's reason under it. A flai that sends no `limit`, one older than S-0663, gets neither the line nor the badge.
 
@@ -763,6 +763,18 @@ Overview's actions, each through flai under the `kluster` host action:
 | Main not deployed | **Promote**, beside the sentence saying so |
 
 A deploy of a story in progress and a checks run are asked of flai serve's kluster pass on the operator's behalf, as [the host methods](#the-host-methods) say: the deploy counts against the limit and is refused over it, and the page shows the pass's refusal word for word. A teardown of a story in progress runs as one of a story in review does.
+
+**What Run checks answers** (I-0448). `POST /api/kluster/checks` answers the deployments with `asked`, flai's `KlusterAsked`, beside their fields. After the click, a notice above the rows says what flai serve did with the request, in one of these sentences:
+
+| Answer | What the notice says |
+|--------|----------------------|
+| `queued` | The checks are queued as the job `job`, with `ahead` jobs ahead |
+| A job of the story waits or runs, `job_kind` `deploy` | Nothing new is queued: the story's deploy `job` waits or runs, with `ahead` ahead, and its checks run as the deploy's tail |
+| A job of the story waits or runs, another `job_kind` | Nothing new is queued: the story's job of that kind waits or runs, with `ahead` ahead |
+| `recorded` | The story is in review, so nothing is queued: the namespace's record answers, with the checks' commit and outcome |
+| `held` | flai serve holds the request and queues nothing yet, with `reason` under it |
+
+Under the sentence the notice names `log`: the folder the checks runs' logs go to, for a job, or a link to the checks run's log, for an answer from the record. The notice stays until the next action. flai's refusal shows in its place, word for word.
 
 With no `deploy` set, read from `kluster.status`'s `deployable`, Overview says deploys are not set up yet, and **Deploy** and **Promote** give way to **Set up deploys**, which opens Setup and asks flai nothing; **Run checks** and **Teardown** stay. While a job runs, or the host action is off, the actions wait, and while a job runs the page asks for the deployments again every 3 seconds until it ends. flai's refusals and errors are shown word for word.
 
