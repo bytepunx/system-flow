@@ -6,7 +6,7 @@ title: "flai serve warns of a held host-wide checks list only at its start, with
 status: ready
 owner: alex
 created: 2026-12-08T08:46:53Z
-updated: 2026-12-08T09:08:34Z
+updated: 2026-12-08T10:23:32Z
 transitions:
   - to: ready
     at: 2026-12-08T09:05:05Z
@@ -60,10 +60,10 @@ cost_of_delay:
   at: 2026-12-08T09:02:41Z
 forecast:
   duration: 1h
-  delivery: 2026-12-08T11:15:00Z
-  basis: "Its own forecast of 1h; 3rd in the pull order with an in-progress limit of 3, behind S-0888, S-0890, S-0891, S-0889 and S-0892."
+  delivery: 2026-12-08T11:36:00Z
+  basis: "Its own forecast of 1h; 1st in the pull order with an in-progress limit of 3, behind S-0889, S-0890 and S-0892."
   by: flai
-  at: 2026-12-08T09:08:34Z
+  at: 2026-12-08T10:23:32Z
 finalized:
   by: orchestrator
   at: 2026-12-08T09:04:00Z

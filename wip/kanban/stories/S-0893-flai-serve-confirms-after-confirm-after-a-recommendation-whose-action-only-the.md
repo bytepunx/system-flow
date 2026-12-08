@@ -6,7 +6,7 @@ title: flai serve confirms after confirm_after a recommendation whose action onl
 status: ready
 owner: alex
 created: 2026-12-08T08:46:52Z
-updated: 2026-12-08T09:57:51Z
+updated: 2026-12-08T10:23:32Z
 transitions:
   - to: ready
     at: 2026-12-08T09:28:14Z
@@ -76,10 +76,10 @@ cost_of_delay:
   at: 2026-12-08T08:58:37Z
 forecast:
   duration: 2h
-  delivery: 2026-12-08T13:48:00Z
-  basis: "Its own forecast of 2h; 3rd in the pull order with an in-progress limit of 3, behind S-0888, S-0889, S-0890, S-0892 and S-0894."
+  delivery: 2026-12-08T13:47:00Z
+  basis: "Its own forecast of 2h; 2nd in the pull order with an in-progress limit of 3, behind S-0889, S-0890, S-0892 and S-0894."
   by: flai
-  at: 2026-12-08T09:57:51Z
+  at: 2026-12-08T10:23:32Z
 finalized:
   by: alex
   at: 2026-12-08T09:28:09Z
