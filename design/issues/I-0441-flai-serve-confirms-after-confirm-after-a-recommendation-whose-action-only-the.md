@@ -2,12 +2,12 @@
 id: I-0441
 title: flai serve confirms after confirm_after a recommendation whose action only the operator can take, and starts the story's agent again with nothing changed
 class: efficiency
-status: open
+status: closed
 count: 2
 cost: 48h
 first_reported: 2026-12-02T20:10:18Z
 last_reported: 2026-12-07T06:09:45Z
-updated: 2026-12-08T08:46:52Z
+updated: 2026-12-08T11:34:03Z
 usage:
   strategic:
     - kind: analyzer
@@ -57,3 +57,4 @@ Found by the analysis in [2026-12-02-all.md](../analysis/2026-12-02-all.md).
 Found by the analysis in [2026-12-07-all.md](../analysis/2026-12-07-all.md).
 
 Story S-0893 remediates this issue, created from it at 2026-12-08T08:46:52Z.
+Closed 2026-12-08T11:34:03Z: S-0893 (ADR-0345, refining ADR-0206). The opener's mark: flai thread new --operator-only and thread_open operator_only end a thread's opening entry with "For the operator alone: ...", and flai serve's confirmer (dueConfirmation) passes over such a thread while threads.ConfirmByTimeout refuses it. TestAThreadItsOpenerMarkedForTheOperatorAloneIsNotConfirmed in flai/internal/serve/confirm_test.go reproduces TH-1349. work-management.md tells a story's agent to use the mark. The orchestrator's operator_only mark now covers any act only the operator can carry out, in its role file, the strategic-agents convention, and the template.
