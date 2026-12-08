@@ -3,10 +3,10 @@ id: S-0893
 type: story
 nature: improvement
 title: flai serve confirms after confirm_after a recommendation whose action only the operator can take, and starts the story's agent again with nothing changed
-status: in-progress
+status: done
 owner: alex
 created: 2026-12-08T08:46:52Z
-updated: 2026-12-08T11:25:55Z
+updated: 2026-12-08T11:54:25Z
 transitions:
   - to: ready
     at: 2026-12-08T09:28:14Z
@@ -14,6 +14,12 @@ transitions:
   - to: in-progress
     at: 2026-12-08T11:06:22Z
     by: agent-S-0893
+  - to: review
+    at: 2026-12-08T11:53:11Z
+    by: agent-S-0893
+  - to: done
+    at: 2026-12-08T11:54:25Z
+    by: orchestrator
 tags: [flai, template]
 topics: [orchestration, cli]
 touches: [design/adrs/0345-flai-serve-confirms-no-recommendation-on-a-thread-whose-opener-marked-it-for.md, design/adrs/README.md, design/system/strategic-agents.md, design/system/project-manifest.md, design/system/flai-cli.md, flai/internal/threads/threads.go, flai/internal/threads/threads_test.go, flai/internal/serve/confirm.go, flai/internal/serve/confirm_test.go, flai/cmd/thread.go, flai/cmd/thread_test.go, flai/internal/mcpserver/server.go, flai/internal/mcpserver/server_test.go, docs/users/flai.md, docs/users/flai-reference.md, docs/operators/settings.md, design/workflows/roles/orchestrator.md, template/root/design/workflows/roles/orchestrator.md, flai/internal/roles/baseline/orchestrator.md, design/conventions/strategic-agents.md, template/root/design/conventions/strategic-agents.md, design/conventions/work-management.md, template/root/design/conventions/work-management.md, flai/internal/harness/harness_test.go, template/CHANGELOG.md, design/issues/I-0441-flai-serve-confirms-after-confirm-after-a-recommendation-whose-action-only-the.md, design/issues/summary.md, flai/internal/mcpserver/folder.go]
@@ -24,20 +30,19 @@ agent:
     effort: high
 usage:
   source: log
-  seconds: 1171
-  estimated: true
-  priced_by: estimate
+  seconds: 2819
+  priced_by: harness
   turns:
     - day: 2026-12-08
       ceremony: 1
-      work: 30
+      work: 54
   models:
     - model: claude-opus-5-5
-      input: 230
-      output: 1422
-      cache_read: 10217914
-      cache_write: 636342
-      cost: 4.2554
+      input: 294
+      output: 69872
+      cache_read: 18475118
+      cache_write: 786760
+      cost: 9.9832
   strategic:
     - kind: planner
       seconds: 266
@@ -106,8 +111,8 @@ finalized:
 This story remediates [I-0441](../../../design/issues/I-0441-flai-serve-confirms-after-confirm-after-a-recommendation-whose-action-only-the.md), "flai serve confirms after confirm_after a recommendation whose action only the operator can take, and starts the story's agent again with nothing changed", which the analyses in [2026-12-02-all.md](../../../design/analysis/2026-12-02-all.md) and [2026-12-07-all.md](../../../design/analysis/2026-12-07-all.md) found. The issue recommends no solution yet: propose one from its instances before building it.
 
 ## Acceptance criteria
-- [ ] The cause I-0441 describes no longer occurs, with a test that reproduces it where one fits
-- [ ] I-0441 is closed with `flai issue close I-0441 --reason` saying what fixed it
+- [x] The cause I-0441 describes no longer occurs, with a test that reproduces it where one fits
+- [x] I-0441 is closed with `flai issue close I-0441 --reason` saying what fixed it
 
 ## Tasks
 - T-3761 Record in an ADR refining ADR-0206 that flai serve confirms no recommendation whose act only the operator performs, and the design that follows
@@ -144,3 +149,12 @@ No `after`: the story reads no other story's output.
 Forecast: `flai forecast` said 54m, from size 29 at 112 s a unit. I raised it to 2h. The story has six tasks in five serial layers, Go changes with tests in three packages, a regenerated reference, and a close-out that runs the integration and smoke tiers for `flai/` and `template/`. That close-out took S-0886 10 minutes. Delivery moves by the same 66 minutes, to 2026-12-08T12:30:00Z.
 
 Cost of delay: `flai cod` gives 7200 USD a week: 48h lost at 150 USD an hour, one cycle a week. I set the value to 1800 USD a week. The cause occurred once in the 30 days to 2026-12-07: the only `threads.timeout` wait in `waiting.weeks[]`. I-0441's count of 2 is that one instance reported twice. So I took 0.25 cycles a week: 48h × 150 USD × 0.25. The input, `time_lost_per_cycle` 48h, is unchanged.
+
+### Accepted by the orchestrator
+
+- Verified: d6bba46e56fe87f1d59a4e5bd0262f31a6ff645a
+- At: 2026-12-08T11:54:25Z
+
+Verdict: meets. Both criteria are met at d6bba46e56fe87f1d59a4e5bd0262f31a6ff645a, and every changed file is under the story's touches.
+- 1: flai/internal/serve/confirm.go, flai/internal/serve/confirm_test.go, flai/internal/threads/threads.go, flai/internal/threads/threads_test.go, flai/cmd/thread.go, flai/cmd/thread_test.go, flai/internal/mcpserver/server.go, flai/internal/mcpserver/server_test.go, design/adrs/0345-flai-serve-confirms-no-recommendation-on-a-thread-whose-opener-marked-it-for.md
+- 2: design/issues/I-0441-flai-serve-confirms-after-confirm-after-a-recommendation-whose-action-only-the.md, design/issues/summary.md

@@ -24,16 +24,16 @@ touches: [flai/cmd/thread.go, flai/cmd/thread_test.go, flai/internal/mcpserver/s
 after: [T-3762]
 usage:
   source: log
-  seconds: 455
+  seconds: 459
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 52
-      output: 398
-      cache_read: 2092577
-      cache_write: 72518
-      cost: 0.8489
+      input: 34
+      output: 7979
+      cache_read: 2109670
+      cache_write: 89840
+      cost: 1.14
 ---
 # T-3764 thread_open and flai thread new take operator_only, which marks a question whose answer only the operator can carry out
 

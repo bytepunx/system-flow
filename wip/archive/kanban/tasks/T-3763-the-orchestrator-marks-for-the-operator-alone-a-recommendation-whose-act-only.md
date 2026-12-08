@@ -25,14 +25,14 @@ usage:
   source: log
   seconds: 599
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 35
-      output: 267
-      cache_read: 1255960
-      cache_write: 59473
-      cost: 0.5158
+      input: 20
+      output: 4848
+      cache_read: 1281764
+      cache_write: 54584
+      cost: 0.6926
 ---
 # T-3763 The orchestrator marks for the operator alone a recommendation whose act only the operator performs, in its role file, its convention, and the template
 

@@ -25,14 +25,14 @@ usage:
   source: log
   seconds: 579
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 32
-      output: 165
-      cache_read: 1082522
-      cache_write: 61598
-      cost: 0.4486
+      input: 18
+      output: 4216
+      cache_read: 1114837
+      cache_write: 47475
+      cost: 0.6024
 ---
 # T-3761 Record in an ADR refining ADR-0206 that flai serve confirms no recommendation whose act only the operator performs, and the design that follows
 

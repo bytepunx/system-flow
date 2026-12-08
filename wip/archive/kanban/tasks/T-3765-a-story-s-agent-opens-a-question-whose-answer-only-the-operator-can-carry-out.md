@@ -24,16 +24,16 @@ touches: [design/conventions/work-management.md, template/root/design/convention
 after: [T-3763]
 usage:
   source: log
-  seconds: 454
+  seconds: 479
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 20
-      output: 110
-      cache_read: 1197480
-      cache_write: 37259
-      cost: 0.4841
+      input: 24
+      output: 5691
+      cache_read: 1504858
+      cache_write: 64084
+      cost: 0.8132
 ---
 # T-3765 A story's agent opens a question whose answer only the operator can carry out with operator_only, in work-management.md and the template
 

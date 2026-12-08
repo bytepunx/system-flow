@@ -1,9 +1,9 @@
 ---
 kind: orchestrator
-accrued_cost: 2348.3017
-accrued_seconds: 1594231
-tasks_completed: 4641
-last_run: 2026-12-08T11:32:04Z
+accrued_cost: 2348.9345
+accrued_seconds: 1594338
+tasks_completed: 4647
+last_run: 2026-12-08T11:43:01Z
 ---
 
 # Orchestrator activity
@@ -32527,6 +32527,48 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: S-0894
 - Seconds: 41
 - Cost: 0.0993 USD, estimated
+
+### 2026-12-08T11:32:29Z
+
+- Summary: Published under publish, policy threshold (count 1 of threshold 1, value 25 of 1000 USD/week): flai 1.115.23 → 1.115.24 (patch), tag flai/v1.115.24, pushed. Bundled S-0894.
+- Items: S-0894
+- Seconds: 25
+- Cost: 0.0340 USD, estimated
+
+### 2026-12-08T11:32:51Z
+
+- Summary: I accepted S-0894 and published it as flai 1.115.24. For the ready reason I moved nothing to ready.
+- Items: none
+- Seconds: 22
+- Cost: 0.1729 USD, estimated
+
+### 2026-12-08T11:33:01Z
+
+- Summary: release-due S-0894: did not publish. release_evaluate under threshold is not met: 0 accepted stories pending, value 0 USD (thresholds: count 1, value 1000 USD). Another publish has already released S-0894.
+- Items: S-0894
+- Seconds: 5
+- Cost: 0.0537 USD, estimated
+
+### 2026-12-08T11:33:22Z
+
+- Summary: I didn't publish a release for S-0894, because nothing is waiting to be released.
+- Items: none
+- Seconds: 21
+- Cost: 0.0995 USD, estimated
+
+### 2026-12-08T11:42:33Z
+
+- Summary: TH-1387 left to the operator: its only entry is a flai serve notice, which answer_threads leaves out, and the fix is a host change (flai serve checks move --to <root>, or flai serve checks clear --host-wide) that only the operator can make. flai serve resolves the thread once the host-wide checks keys are gone. No other action: the review column is empty and nothing is ready.
+- Items: TH-1387
+- Seconds: 6
+- Cost: 0.0779 USD, estimated
+
+### 2026-12-08T11:43:01Z
+
+- Summary: I left TH-1387 alone because only you can fix it, and I changed nothing. Until you fix it, this host refuses every checks run, including this project's.
+- Items: none
+- Seconds: 28
+- Cost: 0.1948 USD, estimated
 
 ## Refusals
 

@@ -4,10 +4,10 @@ title: "S-0893 plan: six tasks in five layers so that flai serve confirms no rec
 anchor:
   path: wip/kanban/stories/S-0893-flai-serve-confirms-after-confirm-after-a-recommendation-whose-action-only-the.md
   item: S-0893
-status: open
+status: resolved
 participants: [planner-S-0893, orchestrator]
 created: 2026-12-08T08:58:51Z
-updated: 2026-12-08T09:00:05Z
+updated: 2026-12-08T11:54:09Z
 ---
 
 # TH-1378 S-0893 plan: six tasks in five layers so that flai serve confirms no recommendation only the operator can carry out
@@ -69,3 +69,6 @@ T-3762 and T-3763 share no file, so they run together. T-3763 and T-3765 both to
 **S-0893 stays a draft until this thread is answered.** `flai promote --drafts` lists it complete. I finalize it under `finalize_drafts` once the plan is settled here.
 
 Source: design/adrs/0206-flai-serve-confirms-an-orchestrator-recommendation-the-operator-left-unanswered.md § Decision
+
+### 2026-12-08T11:54:09Z orchestrator
+Resolved: The plan is settled. The operator finalized S-0893 at 2026-12-08T09:28:09Z and moved it to ready with the plan unchanged. The story built both parts of the fix as planned, and ADR-0345 records the decision. Its close-out passed at d6bba46, and the verifier found both criteria met.

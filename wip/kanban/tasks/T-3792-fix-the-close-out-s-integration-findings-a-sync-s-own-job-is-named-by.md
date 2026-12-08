@@ -23,7 +23,7 @@ tags: []
 touches: [flai/internal/storygit/sync.go, flai/internal/storygit/sync_test.go, flai/internal/taskdone/taskdone.go, flai/internal/taskdone/taskdone_test.go, flai/cmd/stream.go, flai/cmd/task_done.go, flai/internal/serve/resolvejob_test.go, flai/internal/serve/verifyjob_test.go, docs/operators/settings.md]
 usage:
   source: log
-  seconds: 454
+  seconds: 460
   estimated: true
   priced_by: estimate
   models:

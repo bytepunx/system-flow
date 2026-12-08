@@ -2,7 +2,7 @@
 id: D-0695
 title: "A story made from an issue still uncommitted in the main checkout closes it with flai issue close in the main checkout, without --commit, since its worktree has no copy of the issue file; the acceptance commits it"
 kind: decision
-sources: [S-0858, I-0427, I-0426, S-0863, S-0866, S-0882, S-0891, S-0888, S-0892]
+sources: [S-0858, I-0427, I-0426, S-0863, S-0866, S-0882, S-0891, S-0888, S-0892, S-0894]
 topics: [flai, cli, issues]
 paths: [design/issues]
 date: 2026-11-29
@@ -24,6 +24,16 @@ Closed it in the main checkout without --commit: the acceptance commits main's u
 
 So a story whose issue is untracked in the main checkout closes it there, without `--commit`, and keeps the issue's path out of its own branch. I-0427 records the friction and is open.
 
-The rule turns on where the issue file is. When it is on main, the worktree has its copy, and the story closes it there with `--commit` as usual: S-0863's narrative records "I-0432 was on main, so it was closed in the worktree with --commit (D-0695 did not apply)" (wip/archive/agents/S-0863.md, Decisions), S-0866's "I-0438 is on main, so it is closed in the worktree with --commit (D-0695 does not apply)" (wip/archive/agents/S-0866.md, Decisions), S-0882's "I-0448 is on main, so T-3740 closes it in the worktree with --commit (D-0695 does not apply)" (wip/archive/agents/S-0882.md, Decisions), S-0891's "I-0446 is on main, so T-3760 closes it in the worktree with --commit (D-0695 does not apply)" (wip/archive/agents/S-0891.md, Decisions), S-0888's "I-0444 was on main, so it was closed in the worktree with commit (98a3f0451)" (wip/archive/agents/S-0888.md, Decisions), and S-0892's "I-0390 is on main, so T-3791 closes it in the worktree with --commit (D-0695 does not apply)" (wip/archive/agents/S-0892.md, Decisions).
+The rule turns on where the issue file is. When it is on main, the worktree has its copy, and the story closes it there with `--commit` as usual. Each of these stories' narratives records that case under Decisions, in the words "I-nnnn is on main, so it is closed in the worktree with --commit (D-0695 does not apply)":
 
-Sources: S-0858 (`wip/archive/agents/S-0858.md` § Decisions), I-0427, I-0426, S-0863, S-0866, S-0882, S-0891, S-0888, S-0892; [ADR-0248](../adrs/0248-every-acceptance-commits-the-main-checkout-s-uncommitted-files-under-wip-design.md).
+| Story | Issue | Narrative |
+|-------|-------|-----------|
+| S-0863 | I-0432 | `wip/archive/agents/S-0863.md` |
+| S-0866 | I-0438 | `wip/archive/agents/S-0866.md` |
+| S-0882 | I-0448 | `wip/archive/agents/S-0882.md` |
+| S-0888 | I-0444 | `wip/archive/agents/S-0888.md` |
+| S-0891 | I-0446 | `wip/archive/agents/S-0891.md` |
+| S-0892 | I-0390 | `wip/archive/agents/S-0892.md` |
+| S-0894 | I-0450 | `wip/archive/agents/S-0894.md` |
+
+Sources: S-0858 (`wip/archive/agents/S-0858.md` § Decisions), I-0427, I-0426, S-0863, S-0866, S-0882, S-0888, S-0891, S-0892, S-0894; [ADR-0248](../adrs/0248-every-acceptance-commits-the-main-checkout-s-uncommitted-files-under-wip-design.md).

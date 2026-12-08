@@ -25,14 +25,14 @@ usage:
   source: log
   seconds: 591
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 57
-      output: 316
-      cache_read: 1804953
-      cache_write: 166475
-      cost: 0.7729
+      input: 31
+      output: 7265
+      cache_read: 1920973
+      cache_write: 81804
+      cost: 1.038
 ---
 # T-3762 flai serve confirms no recommendation on a thread its opener marked for the operator alone, with a test that reproduces TH-1349
 
