@@ -3,12 +3,15 @@ id: S-0887
 type: story
 nature: improvement
 title: The dashboard's checks settings and a story's checks panel show and change the project's own checks, timeout, and run
-status: backlog
+status: ready
 parent: E-0037
 owner: alex
 created: 2026-12-08T03:14:16Z
-updated: 2026-12-08T03:43:02Z
-transitions: []
+updated: 2026-12-08T04:52:05Z
+transitions:
+  - to: ready
+    at: 2026-12-08T03:43:17Z
+    by: alex
 tags: [flaiover]
 topics: [checks, dashboard]
 touches: [flaiover/src/lib/settings.ts, flaiover/src/lib/components/SettingsPanel.svelte, flaiover/src/lib/components/SettingsPanel.svelte.test.ts, flaiover/src/routes/api/settings/+server.ts, flaiover/src/routes/api/settings/settings.test.ts, flaiover/src/lib/server/writes.test.ts, flaiover/src/lib/components/Review.svelte, flaiover/src/lib/components/Review.svelte.test.ts, "flaiover/src/routes/api/items/[id]/checks/checks.test.ts", design/system/flaiover-dashboard.md, docs/users/flaiover.md]
@@ -24,21 +27,21 @@ usage:
   models: []
   strategic:
     - kind: orchestrator
-      seconds: 9
+      seconds: 13
       estimated: true
       models:
         - model: claude-opus-5-5
-          input: 4
-          output: 26
-          cache_read: 129749
-          cache_write: 25691
-          cost: 0.0513
+          input: 6
+          output: 48
+          cache_read: 233156
+          cache_write: 44535
+          cost: 0.0917
 forecast:
   duration: 1h30m
-  delivery: 2026-12-08T11:03:00Z
-  basis: "flai forecast's 23m (median 125 s per unit over 45 done medium-band improvement stories on claude-opus-5-5, size 11), raised to 1h30m: two Svelte components with their tests, two tests that drive the built flai over two projects, and svelte-check on the whole flaiover project; delivery after S-0885's"
-  by: planner-E-0037
-  at: 2026-12-08T03:18:37Z
+  delivery: 2026-12-08T12:03:00Z
+  basis: "Its own forecast of 1h30m; 3rd in the pull order with an in-progress limit of 3, behind S-0883, S-0885 and S-0886."
+  by: flai
+  at: 2026-12-08T04:52:05Z
 finalized:
   by: alex
   at: 2026-12-08T03:43:02Z

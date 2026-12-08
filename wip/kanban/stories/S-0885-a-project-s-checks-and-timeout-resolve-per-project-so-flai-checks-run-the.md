@@ -3,12 +3,15 @@ id: S-0885
 type: story
 nature: improvement
 title: A project's checks and timeout resolve per project, so flai checks run, the review pass, the kluster pass, and flai serve checks act on that project's own
-status: backlog
+status: ready
 parent: E-0037
 owner: alex
 created: 2026-12-08T03:13:49Z
-updated: 2026-12-08T03:42:57Z
-transitions: []
+updated: 2026-12-08T04:52:05Z
+transitions:
+  - to: ready
+    at: 2026-12-08T03:43:13Z
+    by: alex
 tags: [flai]
 topics: [checks, configuration, kluster]
 touches: [flai/internal/config/config.go, flai/internal/config/config_test.go, flai/cmd/serve_checks.go, flai/cmd/serve_actions_test.go, flai/internal/manifest/manifest.go, flai/internal/manifest/manifest_test.go, flai/internal/serve/checks_config.go, flai/internal/serve/checks_test.go, flai/cmd/serve_agent.go, flai/cmd/checks.go, flai/cmd/import_commit.go, flai/cmd/import_commit_test.go, flai/cmd/serve_view.go, flai/cmd/serve_settings.go, flai/cmd/serve_settings_test.go, flai/internal/hostapi/settings.go, flai/internal/hostapi/settings_test.go, flai/internal/hostapi/writes_test.go, docs/operators/settings.md, docs/users/flai.md, docs/users/flai-reference.md, docs/operators/index.md, docs/operators/runbooks/migrate.md, design/system/flai-cli.md, design/system/project-manifest.md]
@@ -24,21 +27,21 @@ usage:
   models: []
   strategic:
     - kind: orchestrator
-      seconds: 10
+      seconds: 14
       estimated: true
       models:
         - model: claude-opus-5-5
-          input: 5
-          output: 28
-          cache_read: 129750
-          cache_write: 25692
-          cost: 0.0513
+          input: 8
+          output: 50
+          cache_read: 233158
+          cache_write: 44536
+          cost: 0.0917
 forecast:
   duration: 2h
-  delivery: 2026-12-08T09:33:00Z
-  basis: "flai forecast's 25m (median 112 s per unit over 206 done large-band improvement stories on claude-opus-5-5, size 13), raised to 2h: a config shape change read by four callers, a CLI flag, the host API's settings writes, seven documents and a regenerated reference, and a close-out that runs flai's integration and smoke tiers and flaiover's tests of the built flai; delivery after S-0883's"
-  by: planner-E-0037
-  at: 2026-12-08T03:18:06Z
+  delivery: 2026-12-08T09:54:00Z
+  basis: "Its own forecast of 2h; 1st in the pull order with an in-progress limit of 3, behind S-0883."
+  by: flai
+  at: 2026-12-08T04:52:05Z
 finalized:
   by: alex
   at: 2026-12-08T03:42:57Z

@@ -3,12 +3,15 @@ id: S-0886
 type: story
 nature: remediation
 title: A host-wide checks list is moved to the projects the operator names, and flai check and flai serve say while a host still holds one
-status: backlog
+status: ready
 parent: E-0037
 owner: alex
 created: 2026-12-08T03:14:03Z
-updated: 2026-12-08T03:42:59Z
-transitions: []
+updated: 2026-12-08T04:52:05Z
+transitions:
+  - to: ready
+    at: 2026-12-08T03:43:16Z
+    by: alex
 tags: [flai]
 topics: [checks, configuration]
 touches: [flai/internal/config/config.go, flai/internal/config/config_test.go, flai/cmd/serve_checks.go, flai/cmd/serve_actions_test.go, flai/internal/serve/checks_config.go, flai/internal/serve/checks_test.go, flai/internal/check/hostchecks.go, flai/internal/check/hostchecks_test.go, flai/internal/check/story.go, flai/cmd/serve.go, flai/cmd/serve_test.go, docs/operators/index.md, docs/operators/runbooks/update.md, docs/operators/settings.md, docs/users/flai.md, docs/users/flai-reference.md, design/system/flai-cli.md]
@@ -24,21 +27,21 @@ usage:
   models: []
   strategic:
     - kind: orchestrator
-      seconds: 9
+      seconds: 13
       estimated: true
       models:
         - model: claude-opus-5-5
-          input: 4
-          output: 28
-          cache_read: 129749
-          cache_write: 25692
-          cost: 0.0513
+          input: 7
+          output: 50
+          cache_read: 233157
+          cache_write: 44536
+          cost: 0.0917
 forecast:
   duration: 1h30m
-  delivery: 2026-12-08T11:03:00Z
-  basis: "flai forecast's 28m (median 164 s per unit over 77 done medium-band remediation stories on claude-opus-5-5, size 10), raised to 1h30m: a new command, a new check rule, a start-up log line, six documents and a regenerated reference, and a close-out that runs flai's integration and smoke tiers; delivery after S-0885's"
-  by: planner-E-0037
-  at: 2026-12-08T03:18:24Z
+  delivery: 2026-12-08T11:41:00Z
+  basis: "Its own forecast of 1h30m; 2nd in the pull order with an in-progress limit of 3, behind S-0883 and S-0885."
+  by: flai
+  at: 2026-12-08T04:52:05Z
 finalized:
   by: alex
   at: 2026-12-08T03:42:59Z
