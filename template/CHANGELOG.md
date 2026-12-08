@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+## 1.1.63 - 2026-12-08
+
+- S-0893 flai serve confirms after confirm_after a recommendation whose action only the operator can take, and starts the story's agent again with nothing changed (patch).
 - S-0893 The orchestrator's role file, `design/workflows/roles/orchestrator.md`, and the strategic-agents convention have the orchestrator mark `operator_only` a recommendation whose act only the operator can carry out, one that neither it nor the asking agent will make once it is confirmed, such as a setting in `system-flow.yaml` that is the operator's, a settings page, a login, a purchase, or anything outside the repository, beside money and host changes, so `flai serve` does not confirm it after `orchestration.permissions.confirm_after` (patch, ADR-0345, I-0441).
 - S-0893 A story's agent marks for the operator alone a question whose answer only the operator can carry out (patch, ADR-0345, I-0441): the rule in `work-management.md` on asking the designer says to open such a question, a setting in `system-flow.yaml` the guard refuses, a settings page, a host action, or anything outside the repository, with `thread_open`'s `operator_only` or `flai thread new --operator-only`, so `flai serve` never confirms a recommendation on it after `orchestration.permissions.confirm_after`, and to mark no question whose answer is a decision the agent then carries out. It needs a flai that has it, the release after flai 1.115.23 that carries S-0893: an older flai has no `operator_only` on `thread_open` and no `--operator-only` on `flai thread new`.
 
