@@ -1,6 +1,6 @@
 ---
 title: Flow metrics
-updated: 2026-11-17
+updated: 2026-12-08
 status: active
 topics: [cli, dashboard, analysis]
 ---
@@ -36,16 +36,21 @@ An item's figures are readings of its history: its `created` and its recorded tr
 
 A timer between two points has no value while either point is none; a sum has none for an item never in its states (ADR-0305 §3). A timer's `counts` says which completed items its aggregates take: `accepted`, the baseline's for all four, leaves cancelled items out of the lead, cycle, and queue time aggregates, which count them in the cancellation rate instead. A workflow that renames a state names the new one in its timers, and the figures follow. The field names in `flai stats --json` stay the same on every workflow.
 
+`flai stats --json` lists every item of the report's type, open or closed, under `items`, each with these values.
+
 ## Aggregates
 
-Computed over a window (default 30 days, by `completed`) and groupable by `type`, `nature`, and `parent`.
+Computed over a window (default 30 days, by `completed`) and groupable by `type`, `nature`, and `parent`. `flai stats --json` gives the report's type as `type`, its now as `generated_at`, and the window as `window_days` and `window_start`. The aggregates over every item of the type are under `summary`, and with `--by`, those of each group under `groups`, one summary per group, in the same shape ([ADR-0343](../adrs/0343-metrics-md-defines-wip-as-the-one-count-flai-stats-reports-and-names-the-stats.md)).
 
-- **Throughput**: items completed per week, one bucket per ISO week of the window, a week with nothing done among them with zero (S-0166).
-- **Cycle time distribution**: median, 85th percentile, and max. The 85th percentile is the number used for forecasting.
-- **WIP**: count of items in `in-progress` plus `review` at each point in time, reconstructed from transitions.
-- **Flow efficiency**: `(cycle time - blocked time) / cycle time`, averaged.
-- **Cancellation rate**: cancelled over cancelled plus done.
-- **Time-in-state share**: total time per state as a share of total lead time, the chart that shows which part of the process to optimise.
+- **Throughput**: items completed per week, one bucket per ISO week of the window, a week with nothing done among them with zero (S-0166). The buckets are `throughput`, each with `week`, `start`, `done`, and `by_nature`; the mean per week is `summary.throughput_per_week`.
+- **Cycle time distribution**: median, 85th percentile, and max. The 85th percentile is the number used for forecasting. It is `summary.cycle_time`, beside `summary.lead_time` and `summary.queue_time`.
+- **WIP**: one count, `summary.wip`: the items of the report's type in a state of kind `active` or `waiting` when the report is made, `in-progress` and `review` on the baseline ([ADR-0343](../adrs/0343-metrics-md-defines-wip-as-the-one-count-flai-stats-reports-and-names-the-stats.md)). It is not windowed. No field carries WIP over time; the Cumulative Flow chart shows it per day, from `cfd`.
+- **Flow efficiency**: `(cycle time - blocked time) / cycle time`, averaged, `summary.flow_efficiency`.
+- **Cancellation rate**: cancelled over cancelled plus done, `summary.cancellation_rate`.
+- **Time-in-state share**: total time per state as a share of total lead time, the chart that shows which part of the process to optimise, `summary.time_in_state_share`.
+- **Burn-up**: per day of the window, the items created so far and those done, under `burnup`: the whole type under `all`, and the items of each parent under its ID, a story's epic.
+- **Cumulative flow**: per day of the window, the items in each state at the end of the day, `cfd`, each point a `date` and its `counts` by state.
+- **Aging**: the items in a state of kind `active` or `waiting` now, oldest first, `aging`: each with its `age_seconds` since it started, and `over_p85` when that is past `summary.cycle_time`'s 85th percentile.
 
 ## Workflow timers (S-0752)
 
@@ -202,7 +207,7 @@ Their cost and use per day, beside delivery, are in [Strategic use per day](#str
 
 ## Planning, waiting, and claims (S-0205)
 
-What the planner's figures, the operator's cost of delay, waiting, and claims come to, for the charts of E-0016 ([ADR-0081](../adrs/0081-flai-stats-reports-forecast-error-cost-of-delay-waiting-holds-touches-drift-and.md)). Each value is of the report's type, as the other aggregates are: a story's here, an epic's with `--type epic`. Per-item values are under `items[]`, absent when an input is. The aggregates cover the items of the type completed in the window, cancelled ones left out, unless a row says otherwise. A series by the day runs from the day that holds the window's start to the day that holds now, one point per day; one by the week, from the ISO week that holds the window's start to the one that holds now.
+What the planner's figures, the operator's cost of delay, waiting, and claims come to, for the charts of E-0016 ([ADR-0081](../adrs/0081-flai-stats-reports-forecast-error-cost-of-delay-waiting-holds-touches-drift-and.md)). Each value is of the report's type, as the other aggregates are: a story's here, an epic's with `--type epic`. Per-item values are under `items[]`, absent when an input is. The aggregates are under `forecasts`, `cost_of_delay`, `waiting`, and `claims`, one key per section below. The aggregates cover the items of the type completed in the window, cancelled ones left out, unless a row says otherwise. A series by the day runs from the day that holds the window's start to the day that holds now, one point per day; one by the week, from the ISO week that holds the window's start to the one that holds now.
 
 ### Forecasts and estimates
 
@@ -326,7 +331,7 @@ The replay has no trial-merge judge ([ADR-0230](../adrs/0230-a-ready-story-whose
 
 ### Concurrency and the ready wait (S-0551)
 
-How many stories ran at once over the window, and how long ready stories waited to start ([ADR-0231](../adrs/0231-flai-stats-reports-the-share-of-the-window-with-n-stories-in-progress-at-once.md)). Both keys are at the top of `flai stats --json`, beside `claims`. T-2410 implements them to these names.
+How many stories ran at once over the window, and how long ready stories waited to start ([ADR-0231](../adrs/0231-flai-stats-reports-the-share-of-the-window-with-n-stories-in-progress-at-once.md)). Both keys, `concurrency` and `ready_wait`, are at the top of `flai stats --json`, beside `claims`. T-2410 implements them to these names.
 
 | Value | Definition | Precision |
 |-------|------------|-----------|
@@ -421,7 +426,7 @@ A line of the conflict log:
 | `where` | `trial`: the trial merge at `flai stream sync` sent a conflict message to the pair's conversation, or changed the paths of the one there ([ADR-0121](../adrs/0121-flai-tells-two-stories-of-a-trial-merge-conflict-or-a-grown-overlap-with-a.md)). The conversation skips a message naming the same paths as its newest, so a pair counts once per distinct conflict, not once per sync. `sync`: the story branch's rebase stopped on conflicts in `storygit.Rebase`, at `flai stream sync` or `flai task done`. `accept`: the rebase in `flai accept` stopped on conflicts, before the acceptance was refused |
 | `paths` | The conflicting paths, sorted. Generated files the sync settles itself ([ADR-0098](../adrs/0098-flai-stream-sync-and-flai-accept-regenerate-design-issues-summary-md-when-a.md)) are left out, and a stop settled by them alone writes no line |
 
-Each value is counted in the ISO week that holds its event, from the window's start to now, as `claims.weeks[].stories` is.
+Each value is counted in the ISO week that holds its event, from the window's start to now, as `claims.weeks[].stories` is. `flai stats --json` carries them under `coordination`.
 
 | Value | Definition | Precision |
 |-------|------------|-----------|
