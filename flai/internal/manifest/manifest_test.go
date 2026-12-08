@@ -2641,6 +2641,63 @@ func TestKlusterErrors(t *testing.T) {
 	}
 }
 
+// S-0890, I-0447: ReadKluster reads a manifest's kluster: block from its
+// bytes, as a story's deploy reads the manifest at its branch's head, and
+// judges only its builds.
+func TestReadKluster(t *testing.T) {
+	const head = "version: 1\nname: demo\n"
+	t.Run("components", func(t *testing.T) {
+		k, faults, err := ReadKluster([]byte(head + "kluster:\n  config: k.yaml\n  components:\n    - {name: api, build: [scripts/build.sh, api]}\n    - name: hook\n      build: [scripts/build.sh, hook]\n"))
+		if err != nil || len(faults) != 0 {
+			t.Fatalf("err %v, faults %q", err, faults)
+		}
+		want := []KlusterComponent{{Name: "api", Build: []string{"scripts/build.sh", "api"}}, {Name: "hook", Build: []string{"scripts/build.sh", "hook"}}}
+		if !slices.EqualFunc(k.Components, want, func(a, b KlusterComponent) bool { return a.Name == b.Name && slices.Equal(a.Build, b.Build) }) {
+			t.Errorf("components = %+v, want %+v", k.Components, want)
+		}
+	})
+	t.Run("build", func(t *testing.T) {
+		k, faults, err := ReadKluster([]byte(head + "kluster:\n  config: k.yaml\n  build: [scripts/build.sh, --all]\n"))
+		if err != nil || len(faults) != 0 {
+			t.Fatalf("err %v, faults %q", err, faults)
+		}
+		if !slices.Equal(k.Build, []string{"scripts/build.sh", "--all"}) || len(k.Components) != 0 {
+			t.Errorf("build = %q, components %+v", k.Build, k.Components)
+		}
+	})
+	t.Run("no block", func(t *testing.T) {
+		k, faults, err := ReadKluster([]byte(head))
+		if err != nil || k != nil || faults != nil {
+			t.Errorf("got %+v, %q, %v; want nil, none, nil", k, faults, err)
+		}
+	})
+	t.Run("other keys are not judged", func(t *testing.T) {
+		_, faults, err := ReadKluster([]byte(head + "kluster:\n  colour: blue\n  timeout: soon\n  build: [b.sh]\n"))
+		if err != nil || len(faults) != 0 {
+			t.Errorf("err %v, faults %q; want none", err, faults)
+		}
+	})
+	for _, c := range []struct{ name, block, want string }{
+		{"both set", "  build: [b.sh]\n  components: [{name: api, build: [c.sh]}]\n", "kluster.components and kluster.build are both set"},
+		{"component with no build", "  components: [{name: api}]\n", "kluster.components[1].build is required"},
+		{"components not a list", "  components: api\n", "kluster.components is not a list"},
+		{"build not a list", "  build: scripts/build.sh\n", "kluster.build is not an argument list"},
+		{"build with no program", "  build: ['', x]\n", "kluster.build has no program first"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			_, faults, err := ReadKluster([]byte(head + "kluster:\n  config: k.yaml\n" + c.block))
+			if err != nil || len(faults) != 1 || !strings.Contains(faults[0], c.want) {
+				t.Errorf("err %v, faults %q; want one with %q", err, faults, c.want)
+			}
+		})
+	}
+	t.Run("not yaml", func(t *testing.T) {
+		if _, _, err := ReadKluster([]byte("kluster: [\n")); err == nil {
+			t.Error("YAML that does not parse read with no error")
+		}
+	})
+}
+
 // S-0577: a kluster config is read for its name, provider, and profile, the
 // provider k3d when it names none.
 func TestReadKlusterConfig(t *testing.T) {

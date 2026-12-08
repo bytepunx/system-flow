@@ -443,6 +443,43 @@ func (k *Kluster) componentErrors() []string {
 	return errs
 }
 
+// ReadKluster parses the kluster: block of the manifest data holds, as Load
+// reads it, and nothing else of the manifest: nil when it has none. faults
+// are what is wrong with the block's builds, kluster.build and
+// kluster.components, one sentence each beginning with the key, as
+// KlusterErrors gives them; the block's other keys are not judged. A story's
+// deploy reads its branch's builds this way, from the manifest at the commit
+// it deploys (design/system/kluster.md § The steps and their variables). An
+// error says the data does not parse as YAML.
+func ReadKluster(data []byte) (k *Kluster, faults []string, err error) {
+	var doc struct {
+		Kluster *Kluster `yaml:"kluster"`
+	}
+	if err := yaml.Unmarshal(data, &doc); err != nil {
+		return nil, nil, fmt.Errorf("parse the manifest: %w", err)
+	}
+	if doc.Kluster == nil {
+		return nil, nil, nil
+	}
+	return doc.Kluster, doc.Kluster.buildErrors(), nil
+}
+
+// buildErrors are what is wrong with the block's builds: the problems its
+// reading found in the block as a whole, in kluster.build, or in
+// kluster.components, a build with no program first, and componentErrors.
+func (k *Kluster) buildErrors() []string {
+	var errs []string
+	for _, p := range k.problems {
+		if strings.HasPrefix(p, "kluster is not") || strings.HasPrefix(p, "kluster.build") || strings.HasPrefix(p, "kluster.components") {
+			errs = append(errs, p)
+		}
+	}
+	if len(k.Build) > 0 && strings.TrimSpace(k.Build[0]) == "" {
+		errs = append(errs, "kluster.build has no program first; write the program, then its arguments, such as [scripts/kluster-build.sh]")
+	}
+	return append(errs, k.componentErrors()...)
+}
+
 // namespaceProblems say why ns, the default namespace, cannot be one, each
 // sentence beginning with key and then said, which names the value.
 func namespaceProblems(key, said, ns string) []string {
