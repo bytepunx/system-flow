@@ -51,9 +51,9 @@ func notesOf(rep Report) []string {
 // acceptance does. With the branch's own change unchanged, paths that overlap
 // nothing it changes send no tier back, so a rebase that changed none of its
 // code runs no tier again, though they select every tier; a path that
-// overlaps its change set sends back the tiers it selects, and every tier
-// after them, as before. Without AsAcceptance, every path main brought in
-// counts (ADR-0156 §3); and a changed patch reuses nothing either way.
+// overlaps its change set sends back the tiers it selects, as before.
+// Without AsAcceptance, every path main brought in counts (ADR-0156 §3);
+// and a changed patch reuses nothing either way.
 func TestVerifyAsAcceptanceReusesAcrossARebaseUnlessMainsPathsOverlapTheChangeSet(t *testing.T) {
 	every := []string{"unit:passed", "integration:passed", "smoke:passed"}
 	ranEvery := []string{"unit flai/x.go", "integration", "smoke"}
@@ -78,13 +78,13 @@ func TestVerifyAsAcceptanceReusesAcrossARebaseUnlessMainsPathsOverlapTheChangeSe
 			main: map[string]string{"flai/z.go": "package x\n", "lib/y.txt": "main's\n"},
 			want: every, ran: ranEvery,
 			notes: func(string) []string {
-				return []string{"run again from here: 1 of the 2 paths main brought in since the last run overlap the branch's change set (ADR-0303) and select unit, integration, smoke: flai/z.go"}
+				return []string{"run again: 1 of the 2 paths main brought in since the last run overlap the branch's change set (ADR-0303) and select unit, integration, smoke: flai/z.go"}
 			}},
 		{name: "without AsAcceptance every path main brought in counts",
 			main: map[string]string{"flai/y/y.go": "package y\n"},
 			want: every, ran: ranEvery,
 			notes: func(string) []string {
-				return []string{"run again from here: the 1 path main brought in since the last run selects unit, integration, smoke: flai/y/y.go"}
+				return []string{"run again: the 1 path main brought in since the last run selects unit, integration, smoke: flai/y/y.go"}
 			}},
 		{name: "a changed patch", asAcceptance: true, branch: true,
 			main: map[string]string{"flai/y/y.go": "package y\n"},

@@ -571,46 +571,9 @@ func (v *storyRun) run(ctx context.Context) (Report, error) {
 	rep.Fingerprint = fp
 	var runErr error
 	if rep.Passed {
-		reused, sentBack := v.reusable(selected, listed)
-		for i := range reused {
-			// why this run, not the last, did not leave a queue tier out
-			reused[i].RanFor = ""
-			if reused[i].State == Reused {
-				reused[i].RanFor = selected[i].RanFor
-			}
-		}
-		rep.Steps = append(rep.Steps, reused...)
-		v.endedUnrun(reused)
-		ro := v.opts.RunOptions
-		// the check step passed, as every step before the tiers did, and the
-		// reused tiers passed in the run they come from (S-0610)
-		passed := []string{PassedStepCheck}
-		for i, step := range reused {
-			if step.State == Reused {
-				passed = append(passed, PassedWord(selected[i]))
-			}
-		}
-		ro.Env = append(append([]string{}, ro.Env...), StoryEnv+"="+v.story, PassedEnv+"="+strings.Join(passed, " "))
-		ro.TierStarted, ro.TierEnded = v.opts.Started, nil
-		if v.opts.Ended != nil {
-			ro.TierEnded = func(tier string, state State) { v.opts.Ended(Step{Name: tier, Tier: true, State: state}) }
-		}
-		var res Result
-		res, runErr = Run(ctx, v.worktree, selected[len(reused):], ro)
-		for i, tr := range res.Tiers {
-			step := tierStep(tr)
-			if i == 0 {
-				step.Note = sentBack
-			}
-			if tr.State == Passed || tr.State == Failed {
-				step.RanFor = selected[len(reused)+i].RanFor
-			}
-			rep.Steps = append(rep.Steps, step)
-			v.endedUnrun([]Step{step})
-			if tr.State == Failed && rep.Passed {
-				rep.Passed, rep.StoppedAt = false, tr.Name
-			}
-		}
+		var tiers []Step
+		tiers, runErr = v.runTiers(ctx, &rep, selected, listed)
+		rep.Steps = append(rep.Steps, tiers...)
 	} else {
 		for _, s := range selected {
 			step := unrunStep(s)
@@ -626,6 +589,59 @@ func (v *storyRun) run(ctx context.Context) (Report, error) {
 	rep.SuiteRuns = v.suiteRecords(rep, listed)
 	rep.DurationMS, rep.Duration = took(v.opts.Now().Sub(start))
 	return rep, runErr
+}
+
+// runTiers reuses what the story's last report lets it of the selected
+// tiers, runs the rest through Run, and answers a step for every selected
+// tier in its order, reused, skipped, or run, wherever each stands
+// (ADR-0342 §5). The first tier that fails stops rep there, as Run stops:
+// the tiers it runs after that one are not reached, and those it reused
+// stay reused. It answers ctx's error when ctx ends during a tier.
+func (v *storyRun) runTiers(ctx context.Context, rep *Report, selected, listed []Selected) ([]Step, error) {
+	r := v.reusable(selected, listed)
+	steps := make([]Step, len(selected))
+	// the check step passed, as every step before the tiers did, and the
+	// reused tiers passed in the run they come from (S-0610)
+	passed := []string{PassedStepCheck}
+	var run []Selected
+	var at []int
+	for i, kept := range r.kept {
+		if kept == nil {
+			run, at = append(run, selected[i]), append(at, i)
+			continue
+		}
+		steps[i] = *kept
+		// why this run, not the last, did not leave a queue tier out
+		steps[i].RanFor = ""
+		if kept.State == Reused {
+			steps[i].RanFor = selected[i].RanFor
+			passed = append(passed, PassedWord(selected[i]))
+		}
+		v.endedUnrun(steps[i : i+1])
+	}
+	ro := v.opts.RunOptions
+	ro.Env = append(append([]string{}, ro.Env...), StoryEnv+"="+v.story, PassedEnv+"="+strings.Join(passed, " "))
+	ro.TierStarted, ro.TierEnded = v.opts.Started, nil
+	if v.opts.Ended != nil {
+		ro.TierEnded = func(tier string, state State) { v.opts.Ended(Step{Name: tier, Tier: true, State: state}) }
+	}
+	res, err := Run(ctx, v.worktree, run, ro)
+	for j, tr := range res.Tiers {
+		i := at[j]
+		step := tierStep(tr)
+		if tr.Name == r.noteAt {
+			step.Note = r.note
+		}
+		if tr.State == Passed || tr.State == Failed {
+			step.RanFor = selected[i].RanFor
+		}
+		steps[i] = step
+		v.endedUnrun([]Step{step})
+		if tr.State == Failed && rep.Passed {
+			rep.Passed, rep.StoppedAt = false, tr.Name
+		}
+	}
+	return steps, err
 }
 
 // suiteRecords are what the run rep recorded of each suite of the tiers it
@@ -1289,35 +1305,47 @@ func tierStep(tr TierResult) Step {
 	}
 }
 
-// reusable is the steps of the selected tiers that the story's last report
-// lets this run reuse, in order, always the first of selected: each tier is
-// paired with its entry in the report's record of its suite, and those
-// before the first it shows failed, not reached, or left Queued to the merge
-// queue are each Reused with the time of the run that ran it, but for a tier
-// another selected tier covers, which stays Skipped. Pairing by name lets a
-// run that leaves tiers to the queue reuse what one that ran them passed, and
-// the other way round, since the fingerprint is the same (ADR-0174, I-0203).
+// reuse is what a run keeps of the story's last report: kept holds, for each
+// selected tier in its order, the step the run keeps, reused or skipped, or
+// nil when the tier runs; noteAt names the first tier the main branch's new
+// paths send back, whose step carries note, "" when they send back none.
+type reuse struct {
+	kept   []*Step
+	noteAt string
+	note   string
+}
+
+// reusable is what the story's last report lets this run reuse of the
+// selected tiers, judged tier by tier wherever each stands in their order
+// (ADR-0342 §5): each tier is paired with its entry in the report's record of
+// its suite, and is Reused, with the time of the run that ran it, when that
+// entry shows it passed or reused; a tier another selected tier covers, whose
+// entry shows it skipped, stays Skipped. Pairing by name lets a run that
+// leaves tiers to the queue reuse what one that ran them passed, and the
+// other way round, since the fingerprint is the same (ADR-0174, I-0203).
 // listed is the run's tiers, run and left to the queue, as the fingerprint
-// hashes them. It is none with Fresh or with no last report; every tier, when
-// it passed them all. It stops at the first tier whose suite the report
-// holds no entry of, or an entry with another fingerprint or other tiers in
-// another order. At the head and base commit of the suite's entry that is all
-// (S-0341). At another, it reuses the suite only when the branch's own
-// change, its patch id, is the same, and stops at the first tier that the
+// hashes them. Every tier runs with Fresh or with no last report. A tier
+// runs whose entry shows it failed, not reached, or left Queued to the merge
+// queue, or whose suite the report holds no entry of, or an entry with
+// another fingerprint or other tiers in another order; the tiers after it
+// are judged as ever. At the head and base commit of the suite's entry that
+// is all (S-0341). At another, it reuses the suite only when the branch's
+// own change, its patch id, is the same, and runs again each tier that the
 // paths the main branch brought in between the two merge bases select, but
 // for paths under flai's folders the branch does not change (ADR-0135,
 // ADR-0342), and, with AsAcceptance, but for those that do not overlap the
 // branch's change set (ADR-0303, S-0867), as the branch's own select its
-// tiers, or that covers one they select; then it answers, as the note for
-// that tier, why it runs again, and the first tier it reuses across
-// the main branch's new commits says so (ADR-0156, ADR-0312 §7).
-func (v *storyRun) reusable(selected, listed []Selected) (steps []Step, sentBackNote string) {
+// tiers, and each that covers one they select. The first of those carries
+// the note of why they run again, and the first tier it reuses across the
+// main branch's new commits says why it could (ADR-0156, ADR-0312 §7).
+func (v *storyRun) reusable(selected, listed []Selected) reuse {
+	r := reuse{kept: make([]*Step, len(selected))}
 	if v.opts.Fresh || v.baseCommit == "" {
-		return nil, ""
+		return r
 	}
 	last, ok, err := LastReport(v.opts.Project, v.story)
 	if err != nil || !ok {
-		return nil, ""
+		return r
 	}
 	// the last run's tier steps by name, whose command, duration, and log a
 	// tier it ran or reused keeps when reused again
@@ -1328,7 +1356,8 @@ func (v *storyRun) reusable(selected, listed []Selected) (steps []Step, sentBack
 		}
 	}
 	gates := map[string]suiteGate{}
-	var out []Step
+	var sent []string
+	var sentGate suiteGate
 	noted := false
 	for i, sel := range selected {
 		name := sel.Tier.SuiteOrName()
@@ -1338,26 +1367,29 @@ func (v *storyRun) reusable(selected, listed []Selected) (steps []Step, sentBack
 			gates[name] = g
 		}
 		if !g.ok {
-			break
+			continue
 		}
 		t, ok := g.suite.Tier(sel.Tier.Name)
 		if !ok {
-			break
+			continue
 		}
 		if g.sentBack[t.Name] {
-			sentBackNote = v.sentBackNote(selected[i:], g)
-			break
+			if sent == nil {
+				r.noteAt, sentGate = t.Name, g
+			}
+			sent = append(sent, t.Name)
+			continue
 		}
 		s, lastRan := reusedStep(ran, sel)
-		// A tier another selected tier covers ran nothing, so it neither
-		// stops the reuse nor is reused: it stays Skipped (S-0342).
+		// A tier another selected tier covers ran nothing, so it is not
+		// reused: it stays Skipped (S-0342).
 		if t.State == verifyrecord.Skipped && sel.CoveredBy != "" {
 			s.State, s.CoveredBy, s.ReusedFrom = Skipped, sel.CoveredBy, nil
-			out = append(out, s)
+			r.kept[i] = &s
 			continue
 		}
 		if t.State != verifyrecord.Passed && t.State != verifyrecord.Reused {
-			break
+			continue
 		}
 		from := g.suite.RanAt.UTC()
 		if lastRan {
@@ -1370,9 +1402,12 @@ func (v *storyRun) reusable(selected, listed []Selected) (steps []Step, sentBack
 		if g.moved && !noted {
 			s.Note, noted = v.reusedNote(g), true
 		}
-		out = append(out, s)
+		r.kept[i] = &s
 	}
-	return out, sentBackNote
+	if sent != nil {
+		r.note = v.sentBackNote(sent, sentGate)
+	}
+	return r
 }
 
 // suiteGate is what a suite's entry in the last report lets a run reuse: ok
@@ -1471,21 +1506,17 @@ func (v *storyRun) sentBack(selected []Selected, mainPaths []string) map[string]
 	return out
 }
 
-// sentBackNote says that the tiers from rest on run again, and which of
-// them the main branch's new paths that g counts select.
-func (v *storyRun) sentBackNote(rest []Selected, g suiteGate) string {
-	var names []string
-	for _, s := range rest {
-		if g.sentBack[s.Tier.Name] {
-			names = append(names, s.Tier.Name)
-		}
-	}
+// sentBackNote says that the tiers names run again because the main
+// branch's new paths that g counts select them, or a tier they cover, and
+// which paths those are; it does not say the tiers after the first run
+// again, since those the paths do not select may be reused (ADR-0342 §5).
+func (v *storyRun) sentBackNote(names []string, g suiteGate) string {
 	n := len(g.mainPaths)
 	if g.overlapOnly {
-		return fmt.Sprintf("run again from here: %d of the %s %s brought in since the last run overlap the branch's change set (ADR-0303) and select %s: %s",
+		return fmt.Sprintf("run again: %d of the %s %s brought in since the last run overlap the branch's change set (ADR-0303) and select %s: %s",
 			n, plural(g.brought, "path"), v.base, strings.Join(names, ", "), few(g.mainPaths, 3))
 	}
-	return fmt.Sprintf("run again from here: the %s %s brought in since the last run %s %s: %s",
+	return fmt.Sprintf("run again: the %s %s brought in since the last run %s %s: %s",
 		plural(n, "path"), v.base, selectVerb(n), strings.Join(names, ", "), few(g.mainPaths, 3))
 }
 

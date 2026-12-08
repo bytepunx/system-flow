@@ -1266,20 +1266,23 @@ func TestVerifyReusesTheTiersAcrossACleanRebaseWhenMainsPathsSelectNone(t *testi
 	}
 }
 
-// ADR-0156: a tier that main's new paths select, and every tier after it,
-// runs again after the rebase; the tiers before it are reused.
-func TestVerifyRunsAgainTheTiersMainsNewPathsSelectAndThoseAfterThem(t *testing.T) {
+// ADR-0156, ADR-0342 §5: a tier that main's new paths select runs again after
+// the rebase, and a tier they do not select is reused wherever it stands, the
+// tiers after one run again included; the first tier run again names those
+// main's paths select.
+func TestVerifyRunsAgainOnlyTheTiersMainsNewPathsSelect(t *testing.T) {
 	for _, tc := range []struct {
 		name, path string
 		want, ran  []string
+		noteAt     string
 		note       string
 	}{
 		{name: "a path integration selects", path: "lib/y.txt",
-			want: []string{"unit:reused", "integration:passed", "smoke:passed"}, ran: []string{"integration", "smoke"},
-			note: "run again from here: the 1 path main brought in since the last run selects integration: lib/y.txt"},
+			want: []string{"unit:reused", "integration:passed", "smoke:reused"}, ran: []string{"integration"},
+			noteAt: "integration", note: "run again: the 1 path main brought in since the last run selects integration: lib/y.txt"},
 		{name: "a Go file of another package", path: "flai/y/y.go",
 			want: []string{"unit:passed", "integration:passed", "smoke:passed"}, ran: []string{"unit flai/x.go", "integration", "smoke"},
-			note: "run again from here: the 1 path main brought in since the last run selects unit, integration, smoke: flai/y/y.go"},
+			noteAt: "unit", note: "run again: the 1 path main brought in since the last run selects unit, integration, smoke: flai/y/y.go"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			f := newRebaseFixture(t)
@@ -1292,11 +1295,73 @@ func TestVerifyRunsAgainTheTiersMainsNewPathsSelectAndThoseAfterThem(t *testing.
 			if !rep.Passed || !reflect.DeepEqual(tierStates(rep), tc.want) || !reflect.DeepEqual(f.proc.ran, tc.ran) {
 				t.Fatalf("tiers %v, ran %q; want %v, %q", tierStates(rep), f.proc.ran, tc.want, tc.ran)
 			}
-			at := 4 + len(tc.want) - len(tc.ran)
-			if s := rep.Steps[at]; s.Note != tc.note {
-				t.Errorf("first tier run again %+v; want the note %q", s, tc.note)
+			for _, s := range rep.Steps[4:] {
+				if s.State != Reused && s.Name != tc.noteAt && s.Note != "" {
+					t.Errorf("%s, run again, has a note: %q", s.Name, s.Note)
+				}
+				if s.Name == tc.noteAt && s.Note != tc.note {
+					t.Errorf("first tier run again %+v; want the note %q", s, tc.note)
+				}
 			}
 		})
+	}
+}
+
+// I-0444, ADR-0342 §5: the markdown tier selects every Markdown file and
+// stands before the slow tiers. An acceptance on main that changes only a
+// document sent back markdown and, with it, integration and smoke, which no
+// path of main's selects; now markdown alone runs again, and the slow tiers
+// are reused and told to it as passed (S-0610).
+func TestVerifyReusesTheSlowTiersAfterAMarkdownTierMainsNewPathsSelect(t *testing.T) {
+	f := newMarkdownRebaseFixture(t)
+	f.commitOnMain(t, "docs/guide.md")
+	f.rebase(t)
+	f.proc.envs = nil
+	rep := f.verify(t)
+	want := []string{"unit:reused", "markdown:passed", "integration:reused", "smoke:reused"}
+	if !rep.Passed || !reflect.DeepEqual(tierStates(rep), want) || !reflect.DeepEqual(f.proc.ran, []string{"markdown docs/s-004.md"}) {
+		t.Fatalf("tiers %v, ran %q; want %v and markdown alone run", tierStates(rep), f.proc.ran, want)
+	}
+	if got := toldPassed(f.proc); !reflect.DeepEqual(got, []string{"markdown docs/s-004.md: step:check unit integration:all smoke:all"}) {
+		t.Errorf("markdown was told %q; want the reused tiers passed", got)
+	}
+	reused := "reused across the rebase onto main: the branch's own change is the same as at " + f.first.Commit[:7] +
+		", and the 1 path main brought in selects none of the tiers reused"
+	again := "run again: the 1 path main brought in since the last run selects markdown: docs/guide.md"
+	if got := notesOf(rep); !reflect.DeepEqual(got, []string{reused, again}) || rep.Steps[5].Note != again {
+		t.Errorf("notes %q; want %q under unit and %q under markdown", got, reused, again)
+	}
+	for _, s := range rep.Steps[6:] {
+		if s.ReusedFrom == nil || !s.ReusedFrom.Equal(f.first.RanAt) {
+			t.Errorf("%s reused from %v, want the first run's %v", s.Name, s.ReusedFrom, f.first.RanAt)
+		}
+	}
+}
+
+// ADR-0342 §5: a tier main's new paths send back fails, so the run stops
+// there; the tiers after it that the paths do not select stay reused, since
+// their pass at the same patch stands, and the record keeps them so: the run
+// after the fix runs the failed tier alone.
+func TestVerifyKeepsTheTiersReusedAfterASentBackTierThatFails(t *testing.T) {
+	f := newMarkdownRebaseFixture(t)
+	f.commitOnMain(t, "docs/guide.md")
+	f.rebase(t)
+	f.proc.steps = map[string]step{"markdown": {stdout: "docs/s-004.md:1 MD041\n", exit: 1}}
+	rep := f.verify(t)
+	want := []string{"unit:reused", "markdown:failed", "integration:reused", "smoke:reused"}
+	if rep.Passed || rep.StoppedAt != "markdown" || !reflect.DeepEqual(tierStates(rep), want) || !reflect.DeepEqual(f.proc.ran, []string{"markdown docs/s-004.md"}) {
+		t.Fatalf("passed %v at %q, tiers %v, ran %q; want %v", rep.Passed, rep.StoppedAt, tierStates(rep), f.proc.ran, want)
+	}
+	for _, s := range rep.SuiteRuns {
+		if tier, _ := s.Tier(s.Name); s.Name != "markdown" && (tier.State != verifyrecord.Reused || !s.Passed) {
+			t.Errorf("the record of %s %+v; want it reused and passed", s.Name, s)
+		}
+	}
+	f.proc.steps = nil
+	fixed := f.verify(t)
+	want[1] = "markdown:passed"
+	if !fixed.Passed || !reflect.DeepEqual(tierStates(fixed), want) || !reflect.DeepEqual(f.proc.ran, []string{"markdown docs/s-004.md"}) {
+		t.Errorf("after the fix, tiers %v, ran %q; want %v and markdown alone run", tierStates(fixed), f.proc.ran, want)
 	}
 }
 
@@ -1389,6 +1454,29 @@ var markdownTiers = []Tier{
 	{Name: "smoke", AllOnly: true, Paths: []string{"flai/**"}, Command: []string{"smoke"}},
 }
 
+// markdownRebaseFixture is a rebaseFixture with markdownTiers, whose branch
+// changes a document as well as flai/x.go, so that it selects every tier,
+// and its first run, which ran and passed them all.
+type markdownRebaseFixture struct {
+	*rebaseFixture
+	first Report
+}
+
+// newMarkdownRebaseFixture is a markdownRebaseFixture after its first run.
+func newMarkdownRebaseFixture(t *testing.T) markdownRebaseFixture {
+	t.Helper()
+	f := newRebaseFixture(t)
+	f.opts.Tiers = markdownTiers
+	writeFile(t, f.worktree, "docs/s-004.md", "---\ntitle: S-004\nupdated: 2026-10-14\n---\n\n# S-004\n")
+	runGit(t, f.worktree, "add", "-A")
+	runGit(t, f.worktree, "commit", "-q", "-m", "S-004's docs")
+	first := f.verify(t)
+	if !first.Passed || len(f.proc.ran) != 4 {
+		t.Fatalf("first run %v, ran %q; want every tier run", states(first), f.proc.ran)
+	}
+	return markdownRebaseFixture{rebaseFixture: f, first: first}
+}
+
 // I-0444, ADR-0342: a close-out passed, and while it ran main gained a commit
 // of flai's that changes only the curator's digest entry, the analyzer's
 // report, or an issue; its last check stopped at sync, and the round after
@@ -1414,14 +1502,7 @@ func TestVerifyPassesOverAndReusesAcrossMainsCommitsUnderFlaiFolders(t *testing.
 		}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			f := newRebaseFixture(t)
-			f.opts.Tiers = markdownTiers
-			writeFile(t, f.worktree, "docs/s-004.md", "---\ntitle: S-004\nupdated: 2026-10-14\n---\n\n# S-004\n")
-			runGit(t, f.worktree, "add", "-A")
-			runGit(t, f.worktree, "commit", "-q", "-m", "S-004's docs")
-			if first := f.verify(t); !first.Passed || len(f.proc.ran) != 4 {
-				t.Fatalf("first run %v, ran %q; want every tier run", states(first), f.proc.ran)
-			}
+			f := newMarkdownRebaseFixture(t).rebaseFixture
 			tc.commit(t, f)
 			last, err := SyncOnly(f.opts)
 			if err != nil {
@@ -1445,7 +1526,7 @@ func TestVerifyPassesOverAndReusesAcrossMainsCommitsUnderFlaiFolders(t *testing.
 				t.Errorf("first reused tier %+v; want a note ending %q", s, note)
 			}
 			for _, s := range append(full.Steps, rebased.Steps...) {
-				if strings.Contains(s.Note, "run again from here") {
+				if strings.HasPrefix(s.Note, "run again") {
 					t.Errorf("%s was sent back: %q", s.Name, s.Note)
 				}
 			}
@@ -1515,9 +1596,11 @@ func patchDiff(mb string) string {
 	return "diff --no-color --no-ext-diff --full-index " + mb + " HEAD -- :(top,exclude)design/issues/summary.md :(top,exclude)design/adrs/README.md"
 }
 
-// ADR-0156, without real git: what a run after a rebase reuses, by what git
-// answers for the branch's merge base, its patch id, and main's new paths.
-func TestVerifyAcrossARebaseReusesUpToWhatMainsNewPathsSelect(t *testing.T) {
+// ADR-0156, ADR-0342 §5, without real git: what a run after a rebase reuses,
+// by what git answers for the branch's merge base, its patch id, and main's
+// new paths: every tier but those main's new paths select, and those that
+// cover one they select, wherever it stands.
+func TestVerifyAcrossARebaseReusesWhatMainsNewPathsDoNotSelect(t *testing.T) {
 	covering := []Tier{
 		{Name: "lint", Paths: []string{"flai/**/*.go"}, Command: []string{"lint", "{files}"}, Covers: []string{"check-y"}},
 		{Name: "unit", Paths: []string{"flai/**/*.go"}, Command: []string{"unit", "{files}"}},
@@ -1535,12 +1618,12 @@ func TestVerifyAcrossARebaseReusesUpToWhatMainsNewPathsSelect(t *testing.T) {
 		{name: "main's paths select no tier", want: []string{"unit:reused", "integration:reused", "smoke:reused"},
 			notes: []string{"reused across the rebase onto main: the branch's own change is the same as at 0123abc, and the 1 path main brought in selects none of the tiers reused"}},
 		{name: "main's paths select integration", change: func(f *verifyFixture) { f.git.out["diff --no-renames --name-only mb1 mb2"] = "lib/y.txt" },
-			want: []string{"unit:reused", "integration:passed", "smoke:passed"}, ran: []string{"integration", "smoke"},
-			notes: []string{"reused across the rebase onto main: the branch's own change is the same as at 0123abc, and the 1 path main brought in selects none of the tiers reused", "run again from here: the 1 path main brought in since the last run selects integration: lib/y.txt"}},
+			want: []string{"unit:reused", "integration:passed", "smoke:reused"}, ran: []string{"integration"},
+			notes: []string{"reused across the rebase onto main: the branch's own change is the same as at 0123abc, and the 1 path main brought in selects none of the tiers reused", "run again: the 1 path main brought in since the last run selects integration: lib/y.txt"}},
 		{name: "main's paths select a tier that one before it covers", tiers: covering,
 			change: func(f *verifyFixture) { f.git.out["diff --no-renames --name-only mb1 mb2"] = "lib/y.txt" },
-			want:   []string{"lint:passed", "unit:passed", "check-y:skipped"}, ran: []string{"lint flai/internal/x/x.go", "unit flai/internal/x/x.go"},
-			notes: []string{"run again from here: the 1 path main brought in since the last run selects lint, check-y: lib/y.txt"}},
+			want:   []string{"lint:passed", "unit:reused", "check-y:skipped"}, ran: []string{"lint flai/internal/x/x.go"},
+			notes: []string{"run again: the 1 path main brought in since the last run selects lint, check-y: lib/y.txt", "reused across the rebase onto main: the branch's own change is the same as at 0123abc, and the 1 path main brought in selects none of the tiers reused"}},
 		{name: "main's paths are wip paths the branch does not change", tiers: wipTiers,
 			change: func(f *verifyFixture) { f.git.out["diff --no-renames --name-only mb1 mb2"] = "wip/kanban/notes.md" },
 			want:   []string{"unit:reused", "integration:reused", "smoke:reused"},
@@ -1633,9 +1716,11 @@ func TestVerifyRecordsNoPatchWithAnUncommittedChange(t *testing.T) {
 	}
 }
 
-// ADR-0312 §7: a run reuses the tiers of a suite whose entry has the same
-// fingerprint and tiers, though the paths now select a tier of another suite
-// that the last run did not select; that tier runs, and every tier after it.
+// ADR-0312 §7, ADR-0342 §5: a run reuses the tiers of a suite whose entry
+// has the same fingerprint and tiers, though the paths now select a tier of
+// another suite that the last run did not select; that tier runs, and so does
+// the tier the last run failed, but the tier between them it passed is
+// reused.
 func TestVerifyReusesASuiteThoughAnotherSuiteGainsATier(t *testing.T) {
 	f := newVerifyFixture(t)
 	f.proc.steps["smoke.sh"] = step{exit: 1}
@@ -1645,9 +1730,9 @@ func TestVerifyReusesASuiteThoughAnotherSuiteGainsATier(t *testing.T) {
 	f.proc.steps["smoke.sh"] = step{}
 	f.git.out["diff --name-only --diff-filter=d main...HEAD"] = "flai/internal/x/x.go\ndocs/a.md"
 	rep := f.verifyAgain(t)
-	want := []string{"go-test:reused", "markdown:passed", "integration:passed", "smoke:passed"}
-	if !rep.Passed || !reflect.DeepEqual(tierStates(rep), want) || len(f.proc.ran) != 3 || f.proc.ran[0] != "lint-md docs/a.md" {
-		t.Fatalf("tiers %v, ran %q; want %v and go-test alone reused", tierStates(rep), f.proc.ran, want)
+	want := []string{"go-test:reused", "markdown:passed", "integration:reused", "smoke:passed"}
+	if !rep.Passed || !reflect.DeepEqual(tierStates(rep), want) || !reflect.DeepEqual(f.proc.ran, []string{"lint-md docs/a.md", "smoke.sh"}) {
+		t.Fatalf("tiers %v, ran %q; want %v and markdown and smoke alone run", tierStates(rep), f.proc.ran, want)
 	}
 }
 
@@ -1674,11 +1759,12 @@ func suiteNamed(t *testing.T, rep Report, name string) verifyrecord.Suite {
 	return verifyrecord.Suite{}
 }
 
-// ADR-0312 §7, ADR-0156: the report records each suite's tiers and the head
-// and base they passed at; after a clean rebase a suite whose tiers main's
-// new paths do not select is reused, and one whose tiers they select runs
-// again, recorded at the new head.
-func TestVerifyReusesASuiteAcrossACleanRebaseUntilMainsNewPathsSelectItsTiers(t *testing.T) {
+// ADR-0312 §7, ADR-0156, ADR-0342 §5: the report records each suite's tiers
+// and the head and base they passed at; after a clean rebase a suite whose
+// tiers main's new paths do not select is reused, and in one whose tiers
+// they select those tiers run again and the rest are reused, recorded at the
+// new head.
+func TestVerifyReusesASuiteAcrossACleanRebaseButTheTiersMainsNewPathsSelect(t *testing.T) {
 	for _, tc := range []struct {
 		name, path string
 		want, ran  []string
@@ -1686,7 +1772,7 @@ func TestVerifyReusesASuiteAcrossACleanRebaseUntilMainsNewPathsSelectItsTiers(t 
 		{name: "main's paths select no tier", path: "other/notes.txt",
 			want: []string{"unit:reused", "integration:reused", "smoke:reused"}},
 		{name: "main's paths select a behavior tier", path: "lib/y.txt",
-			want: []string{"unit:reused", "integration:passed", "smoke:passed"}, ran: []string{"integration", "smoke"}},
+			want: []string{"unit:reused", "integration:passed", "smoke:reused"}, ran: []string{"integration"}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			f := newRebaseFixture(t)
