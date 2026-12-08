@@ -3,16 +3,37 @@ id: T-3739
 type: task
 nature: remediation
 title: The Deployments page shows kluster.checks's answer after Run checks and says up front that in review it queues nothing
-status: backlog
+status: done
 parent: S-0882
 owner: alex
 created: 2026-12-07T23:39:08Z
-updated: 2026-12-07T23:39:08Z
-transitions: []
+updated: 2026-12-08T00:12:15Z
+transitions:
+  - to: ready
+    at: 2026-12-08T00:06:38Z
+    by: agent-S-0882
+  - to: in-progress
+    at: 2026-12-08T00:06:41Z
+    by: agent-S-0882
+  - to: done
+    at: 2026-12-08T00:12:15Z
+    by: agent-S-0882
 stream: S-0882
 tags: [flaiover]
 touches: [flaiover/src/lib/server/repo.ts, flaiover/src/routes/api/kluster/checks/+server.ts, flaiover/src/routes/api/kluster/checks/checks.test.ts, flaiover/src/routes/ops/deployments/+page.svelte, flaiover/src/routes/ops/deployments/deployments.svelte.test.ts, flaiover/src/lib/components/DeploymentRow.svelte, flaiover/src/lib/components/DeploymentRow.svelte.test.ts, docs/users/flaiover.md, design/system/kluster.md]
 after: [T-3738]
+usage:
+  source: log
+  seconds: 334
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 80
+      output: 19933
+      cache_read: 4624542
+      cache_write: 203752
+      cost: 2.6452
 ---
 # T-3739 The Deployments page shows kluster.checks's answer after Run checks and says up front that in review it queues nothing
 

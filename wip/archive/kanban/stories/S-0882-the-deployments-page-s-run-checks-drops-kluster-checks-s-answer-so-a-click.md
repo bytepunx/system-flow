@@ -3,10 +3,10 @@ id: S-0882
 type: story
 nature: remediation
 title: The deployments page's Run checks drops kluster.checks's answer, so a click answered with a running job or queuing nothing looks like it did nothing
-status: in-progress
+status: done
 owner: alex
 created: 2026-12-07T23:36:35Z
-updated: 2026-12-07T23:40:47Z
+updated: 2026-12-08T00:28:22Z
 transitions:
   - to: ready
     at: 2026-12-07T23:40:39Z
@@ -14,18 +14,38 @@ transitions:
   - to: in-progress
     at: 2026-12-07T23:40:47Z
     by: agent-S-0882
+  - to: review
+    at: 2026-12-08T00:27:06Z
+    by: agent-S-0882
+  - to: done
+    at: 2026-12-08T00:28:22Z
+    by: orchestrator
 tags: [flai, flaiover]
 topics: [kluster, dashboard]
-touches: [flai/internal/kluster/request.go, flai/internal/serve/kluster_requests.go, flai/internal/serve/kluster_requests_test.go, flai/internal/hostapi/kluster.go, flai/internal/hostapi/kluster_test.go, design/system/kluster.md, flaiover/src/lib/server/repo.ts, flaiover/src/routes/api/kluster/checks/+server.ts, flaiover/src/routes/api/kluster/checks/checks.test.ts, flaiover/src/routes/ops/deployments/+page.svelte, flaiover/src/routes/ops/deployments/deployments.svelte.test.ts, flaiover/src/lib/components/DeploymentRow.svelte, flaiover/src/lib/components/DeploymentRow.svelte.test.ts, docs/users/flaiover.md, design/issues/I-0448-the-deployments-page-s-run-checks-drops-kluster-checks-s-answer-so-a-click.md]
+touches: [flai/internal/kluster/request.go, flai/internal/serve/kluster_requests.go, flai/internal/serve/kluster_requests_test.go, flai/internal/hostapi/kluster.go, flai/internal/hostapi/kluster_test.go, design/system/kluster.md, flaiover/src/lib/server/repo.ts, flaiover/src/routes/api/kluster/checks/+server.ts, flaiover/src/routes/api/kluster/checks/checks.test.ts, flaiover/src/routes/ops/deployments/+page.svelte, flaiover/src/routes/ops/deployments/deployments.svelte.test.ts, flaiover/src/lib/components/DeploymentRow.svelte, flaiover/src/lib/components/DeploymentRow.svelte.test.ts, docs/users/flaiover.md, design/issues/I-0448-the-deployments-page-s-run-checks-drops-kluster-checks-s-answer-so-a-click.md, design/issues/summary.md]
 agent:
   harness: claude-code
   model: claude-opus-5-5
   config:
     effort: high
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 2788
+  priced_by: harness
+  turns:
+    - day: 2026-12-07
+      ceremony: 1
+      work: 14
+    - day: 2026-12-08
+      ceremony: 3
+      work: 14
+  models:
+    - model: claude-opus-5-5
+      input: 208
+      output: 52133
+      cache_read: 12094833
+      cache_write: 532884
+      cost: 6.9181
   strategic:
     - kind: planner
       seconds: 168
@@ -72,8 +92,8 @@ finalized:
 This story remediates [I-0448](../../../design/issues/I-0448-the-deployments-page-s-run-checks-drops-kluster-checks-s-answer-so-a-click.md), "The deployments page's Run checks drops kluster.checks's answer, so a click answered with a running job or queuing nothing looks like it did nothing". The issue recommends no solution yet: propose one from its instances before building it.
 
 ## Acceptance criteria
-- [ ] The cause I-0448 describes no longer occurs, with a test that reproduces it where one fits
-- [ ] I-0448 is closed with `flai issue close I-0448 --reason` saying what fixed it
+- [x] The cause I-0448 describes no longer occurs, with a test that reproduces it where one fits
+- [x] I-0448 is closed with `flai issue close I-0448 --reason` saying what fixed it
 
 ## Tasks
 - T-3738 flai serve answers a checks request with the checks log and the kind of the job that answered it
@@ -109,3 +129,12 @@ Figures:
 
 - Forecast 1h, raised from `flai forecast`'s 35m. The change spans flai and flaiover, so the close-out runs flai's integration and smoke tiers and flaiover's tiers too.
 - Cost of delay value 50 USD a week, as `flai cod` works it out from the operator's input: 20m lost per 168h cycle at 150 USD an hour. Kept unchanged.
+
+### Accepted by the orchestrator
+
+- Verified: ec8cb93f1373a7d9fff6c6456e54f6603fd51572
+- At: 2026-12-08T00:28:22Z
+
+Verdict: S-0882 meets both acceptance criteria, with reproducing tests across flai and flaiover, and the close-out passed at the branch head.
+- 1: flai/internal/kluster/request.go, flai/internal/serve/kluster_requests.go, flai/internal/serve/kluster_requests_test.go, flai/internal/hostapi/kluster.go, flai/internal/hostapi/kluster_test.go, flaiover/src/lib/server/repo.ts, flaiover/src/routes/api/kluster/checks/+server.ts, flaiover/src/routes/api/kluster/checks/checks.test.ts, flaiover/src/routes/ops/deployments/+page.svelte, flaiover/src/routes/ops/deployments/deployments.svelte.test.ts, flaiover/src/lib/components/DeploymentRow.svelte, flaiover/src/lib/components/DeploymentRow.svelte.test.ts, design/system/kluster.md, docs/users/flaiover.md
+- 2: design/issues/I-0448-the-deployments-page-s-run-checks-drops-kluster-checks-s-answer-so-a-click.md, design/issues/summary.md

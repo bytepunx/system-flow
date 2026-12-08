@@ -3,11 +3,11 @@ id: T-3738
 type: task
 nature: remediation
 title: flai serve answers a checks request with the checks log and the kind of the job that answered it
-status: in-progress
+status: done
 parent: S-0882
 owner: alex
 created: 2026-12-07T23:38:57Z
-updated: 2026-12-07T23:41:30Z
+updated: 2026-12-07T23:59:16Z
 transitions:
   - to: ready
     at: 2026-12-07T23:41:25Z
@@ -15,9 +15,24 @@ transitions:
   - to: in-progress
     at: 2026-12-07T23:41:30Z
     by: agent-S-0882
+  - to: done
+    at: 2026-12-07T23:59:16Z
+    by: agent-S-0882
 stream: S-0882
 tags: [flai]
 touches: [flai/internal/kluster/request.go, flai/internal/serve/kluster_requests.go, flai/internal/serve/kluster_requests_test.go, flai/internal/hostapi/kluster.go, flai/internal/hostapi/kluster_test.go, design/system/kluster.md]
+usage:
+  source: log
+  seconds: 1066
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 40
+      output: 10060
+      cache_read: 2333975
+      cache_write: 102832
+      cost: 1.335
 ---
 # T-3738 flai serve answers a checks request with the checks log and the kind of the job that answered it
 

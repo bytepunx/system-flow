@@ -44,15 +44,15 @@ usage:
       cost: 4.611
   strategic:
     - kind: orchestrator
-      seconds: 46
+      seconds: 82
       estimated: true
       models:
         - model: claude-opus-5-5
-          input: 14
-          output: 168
-          cache_read: 442232
-          cache_write: 58044
-          cost: 0.165
+          input: 22
+          output: 298
+          cache_read: 664492
+          cache_write: 102198
+          cost: 0.2529
         - model: claude-sonnet-5-5
           input: 4
           output: 44
