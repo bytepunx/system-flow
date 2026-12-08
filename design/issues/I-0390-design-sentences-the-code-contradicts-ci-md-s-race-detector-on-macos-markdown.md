@@ -2,12 +2,12 @@
 id: I-0390
 title: "Design sentences the code contradicts: ci.md's race detector on macOS, markdown.md's yaml in flaiover, metrics.md's WIP series and unnamed keys, flai-cli.md's missing dashboard logs row, the analyzer's MultiEdit"
 class: defect
-status: open
+status: closed
 count: 4
 cost: 15m
 first_reported: 2026-11-16T06:16:30Z
 last_reported: 2026-12-07T06:09:50Z
-updated: 2026-12-08T08:46:51Z
+updated: 2026-12-08T10:36:36Z
 usage:
   strategic:
     - kind: analyzer
@@ -81,3 +81,4 @@ Found by the analysis in [2026-12-02-all.md](../analysis/2026-12-02-all.md).
 Found by the analysis in [2026-12-07-all.md](../analysis/2026-12-07-all.md).
 
 Story S-0892 remediates this issue, created from it at 2026-12-08T08:46:51Z.
+Closed 2026-12-08T10:36:36Z: S-0892 corrected every standing sentence: CLAUDE.md and tooling.md now say flai dashboard runs flaiover; design/tech/ci.md runs the race detector on Linux only; markdown.md drops yaml; sveltekit.md matches pnpm-lock.yaml; strategic-agents.md names MultiEdit and ADR-0141's shell refusal in the analyzer's and curator's guards and the curator's role page; project-manifest.md says what acts on pull-request acceptance (ADR-0166, ADR-0169, ADR-0170) and names dashboard.bind; flai-cli.md gains dashboard.no_restart, the components and mcp entries, max-servers, --with-limit, --ready, and the subprojects tools; metrics.md defines WIP as one count and names every stats report key (ADR-0343). flai/cmd/design_doc_test.go now fails when flai-cli.md misses a registered MCP tool or metrics.md a top-level key of metrics.Report. ADR-0101's Consequences sentence is left to I-0440, since an accepted ADR is immutable.
