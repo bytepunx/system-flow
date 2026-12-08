@@ -1150,4 +1150,4 @@ A curator activity charges no item: digest entries are not work items, and the c
 
 ### The curator on the dashboard
 
-The Settings page lists the `curate` action with the others, to turn on and off while `settings` is on. A dashboard starts the curator with `curate.run`. No page shows the curator's runs yet.
+The Settings page lists the `curate` action with the others, to turn on and off while `settings` is on. A dashboard starts the curator with `curate.run`. The Curator page (`/workflow/curator`) is the role page every role gets (S-0420): it shows the run under way with its stream, its activity document, `wip/agents/curator.md`, and its runs that ended.
