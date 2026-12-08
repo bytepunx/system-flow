@@ -23,14 +23,13 @@ import (
 // are, gated by the settings host action, which only a shell turns on and
 // off. What the host's configuration keeps for every project (the agent's
 // command and harnesses, kept per project since ADR-0261 over a host-wide
-// fallback, the providers, the checks, the import folders, the dashboard
-// token and accepted hosts) needs it on for every project; what belongs to
-// one project (its host actions, its default agent, its shared paths, its MCP
-// token) needs it on for that project.
+// fallback, the providers, the checks, kept per project since ADR-0341, the
+// import folders, the dashboard token and accepted hosts) needs it on for
+// every project; what belongs to one project (its host actions, its default
+// agent, its shared paths, its MCP token) needs it on for that project.
 
 var (
 	agentName   = regexp.MustCompile(`^[a-z][a-z0-9-]{0,31}$`)
-	checkName   = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._-]{0,31}$`)
 	harnessName = regexp.MustCompile(`^[a-z][a-z0-9._-]{0,63}$`)
 	// itemLike is an entry flai shared check reads as a work item's ID, not
 	// a path.
@@ -54,6 +53,17 @@ func projectScope(everywhere bool) []string {
 		return []string{"--all-projects"}
 	}
 	return nil
+}
+
+// checksProject is the flag that makes flai serve checks act on the entry of
+// the project the request arrives through (ADR-0341 §1), by its main
+// checkout; none when the project is not named, as when a write's journal
+// line is read from its params alone.
+func checksProject(p channel.Project) []string {
+	if p.Root == "" {
+		return nil
+	}
+	return []string{"--project=" + p.Root}
 }
 
 // EnableEverywhere is what the operator runs for a host-wide setting.
@@ -91,7 +101,7 @@ func served(what, verb string) spec {
 		if !filepath.IsAbs(in.Root) || filepath.Clean(in.Root) != in.Root || strings.ContainsAny(in.Root, "\x00\n\r") {
 			return nil, "", bad("%q is not an absolute, clean path", in.Root)
 		}
-		if in.Key != "" && !checkName.MatchString(in.Key) {
+		if in.Key != "" && !config.CheckName.MatchString(in.Key) {
 			return nil, "", bad("%q is not a project key", in.Key)
 		}
 		return []string{"serve", "project", verb, "--", in.Root}, "", nil
@@ -721,8 +731,12 @@ func settingsSpecs() map[string]spec {
 		"settings.provider": {action: ActionSettings, hostwide: true, exits: map[int]int{1: Rule},
 			describe: settingsDone("a provider set or removed"), say: sayArgs(providerEdit), build: providerEdit},
 
-		// settings.check: one named check command, or null to remove it.
-		"settings.check": hostwide("a check command changed", func(_ channel.Project, raw json.RawMessage) ([]string, string, *channel.Error) {
+		// settings.check: one of the project's own named check commands on
+		// this host, or null to remove it (ADR-0341 §1). It changes the
+		// entry of the project the request arrives through alone, but a check
+		// is a program run on the host, so like settings.agent's command it
+		// needs the settings action on for every project.
+		"settings.check": hostwide("a check command changed", func(p channel.Project, raw json.RawMessage) ([]string, string, *channel.Error) {
 			var in struct {
 				Name    string          `json:"name"`
 				Command json.RawMessage `json:"command"`
@@ -730,11 +744,11 @@ func settingsSpecs() map[string]spec {
 			if e := params(raw, &in); e != nil {
 				return nil, "", e
 			}
-			if !checkName.MatchString(in.Name) {
+			if !config.CheckName.MatchString(in.Name) {
 				return nil, "", bad("%q is not a check's name", in.Name)
 			}
 			if len(in.Command) == 0 || string(in.Command) == "null" {
-				return []string{"serve", "checks", "clear", in.Name}, "", nil
+				return append(append([]string{"serve", "checks", "clear"}, checksProject(p)...), in.Name), "", nil
 			}
 			var cmd []string
 			if err := json.Unmarshal(in.Command, &cmd); err != nil {
@@ -743,10 +757,14 @@ func settingsSpecs() map[string]spec {
 			if e := argList("the check", cmd, true); e != nil {
 				return nil, "", e
 			}
-			return append([]string{"serve", "checks", "set", "--name=" + in.Name, "--"}, cmd...), "", nil
+			args := append([]string{"serve", "checks", "set", "--name=" + in.Name}, checksProject(p)...)
+			return append(append(args, "--"), cmd...), "", nil
 		}),
 
-		"settings.checks_timeout": hostwide("the checks' time limit changed", func(_ channel.Project, raw json.RawMessage) ([]string, string, *channel.Error) {
+		// settings.checks_timeout: the time one run of the project's checks
+		// may take, its own on this host (ADR-0341 §2), under the settings
+		// action on for every project, as settings.check is.
+		"settings.checks_timeout": hostwide("the checks' time limit changed", func(p channel.Project, raw json.RawMessage) ([]string, string, *channel.Error) {
 			in, e := decode[struct {
 				Minutes int `json:"minutes"`
 			}](raw)
@@ -756,7 +774,7 @@ func settingsSpecs() map[string]spec {
 			if in.Minutes < 1 || in.Minutes > 1440 {
 				return nil, "", bad("the time limit is 1 to 1440 minutes")
 			}
-			return []string{"serve", "checks", "timeout", strconv.Itoa(in.Minutes)}, "", nil
+			return append(append([]string{"serve", "checks", "timeout"}, checksProject(p)...), strconv.Itoa(in.Minutes)), "", nil
 		}),
 
 		// settings.import: a folder whose repositories the board offers to

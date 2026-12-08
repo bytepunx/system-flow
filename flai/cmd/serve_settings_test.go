@@ -2,11 +2,13 @@ package cmd
 
 import (
 	"encoding/json"
+	"os"
 	"path/filepath"
 	"reflect"
 	"strings"
 	"testing"
 
+	"github.com/bytepunx/system-flow/flai/internal/config"
 	"github.com/bytepunx/system-flow/flai/internal/workitem"
 )
 
@@ -110,5 +112,112 @@ func TestServeSettingsShowImageSettings(t *testing.T) {
 	}
 	if got := imageOf(); !reflect.DeepEqual(got, map[string]any{"command": []any{"scripts/agent-image.sh", "--layer"}, "auto": false, "auto_set": true}) {
 		t.Errorf("--json: %v", got)
+	}
+}
+
+// S-0885, ADR-0341: settings.get, and flai serve settings from it, give the
+// project's own checks and timeout on this host as checks, the shape
+// settings.check writes, its manifest's beside them, the host-wide list
+// while the host holds one, and which its runs take and where each came
+// from; one project's own reach no other's view.
+func TestServeSettingsShowTheProjectsOwnChecks(t *testing.T) {
+	t.Parallel()
+	useConfig(t, filepath.Join(t.TempDir(), "cfg.json"))
+	mine, theirs := tempProject(t), tempProject(t)
+	if err := os.WriteFile(filepath.Join(theirs, "system-flow.yaml"), []byte("version: 1\nname: t\nkey: t\nlayout:\n  design: design\n  docs: docs\n  wip: wip\n"+
+		"checks:\n  - name: own\n    command: [make, test]\nchecks_timeout_minutes: 40\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	type list struct {
+		Commands       []config.NamedCommand `json:"commands"`
+		TimeoutMinutes int                   `json:"timeout_minutes"`
+	}
+	type view struct {
+		Checks          list                  `json:"checks"`
+		HostWide        *list                 `json:"checks_hostwide"`
+		Manifest        []config.NamedCommand `json:"manifest_checks"`
+		ManifestTimeout int                   `json:"manifest_checks_timeout_minutes"`
+		Applies         struct {
+			Source         string                `json:"source"`
+			Commands       []config.NamedCommand `json:"commands"`
+			TimeoutMinutes int                   `json:"timeout_minutes"`
+			TimeoutFrom    string                `json:"timeout_from"`
+		} `json:"checks_applies"`
+	}
+	settings := func(root string, args ...string) string {
+		t.Helper()
+		out, errOut, code := runWithApp(t, &app{configPath: configOf(t), cwd: root, runner: mcpDocker{engine: "Ubuntu 24.04 LTS"}}, append([]string{"serve", "settings"}, args...)...)
+		if code != 0 {
+			t.Fatalf("flai serve settings %v in %s: %d %s", args, root, code, errOut)
+		}
+		return out
+	}
+	viewOf := func(root string) view {
+		t.Helper()
+		js := settings(root, "--json")
+		var v view
+		if err := json.Unmarshal([]byte(js), &v); err != nil {
+			t.Fatalf("--json: %v\n%s", err, js)
+		}
+		if strings.Contains(js, `"commands":null`) {
+			t.Errorf("a list is [] when empty, never null: %s", js)
+		}
+		return v
+	}
+
+	// nothing named anywhere: an empty list and no timeout of the project's
+	// own, the default timeout applies, and no host-wide list is shown
+	if v := viewOf(mine); len(v.Checks.Commands) != 0 || v.Checks.TimeoutMinutes != 0 || v.HostWide != nil ||
+		v.Applies.Source != "" || v.Applies.TimeoutMinutes != 15 || v.Applies.TimeoutFrom != "default" {
+		t.Errorf("nothing named: %+v", v)
+	}
+	if out := settings(mine); !strings.Contains(out, "checks: none named for this project\n  timeout 15 minutes (the default)\n"+
+		"  this project's own on this host: none, timeout unset\n  the manifest's: none, timeout unset\n") {
+		t.Errorf("text, nothing named: %s", out)
+	}
+
+	// the project's own, set from the other project's folder, reach its view alone
+	for _, args := range [][]string{{"set", "--project", mine, "--name", "unit", "--", "go", "test", "./..."}, {"timeout", "--project", mine, "30"}} {
+		if _, errOut, code := runIn(t, theirs, append([]string{"serve", "checks"}, args...)...); code != 0 {
+			t.Fatalf("flai serve checks %v: %d %s", args, code, errOut)
+		}
+	}
+	v := viewOf(mine)
+	if len(v.Checks.Commands) != 1 || v.Checks.Commands[0].Name != "unit" || v.Checks.TimeoutMinutes != 30 ||
+		v.Applies.Source != "project" || len(v.Applies.Commands) != 1 || v.Applies.TimeoutMinutes != 30 || v.Applies.TimeoutFrom != "project" {
+		t.Errorf("the project's own: %+v", v)
+	}
+	if out := settings(mine); !strings.Contains(out, "checks: this project's own, on this host\n  unit: go test ./...\n  timeout 30 minutes (this project's own, on this host)\n"+
+		"  this project's own on this host: unit, timeout 30 minutes\n") {
+		t.Errorf("text, the project's own: %s", out)
+	}
+	v = viewOf(theirs)
+	if len(v.Checks.Commands) != 0 || v.Checks.TimeoutMinutes != 0 || len(v.Manifest) != 1 || v.ManifestTimeout != 40 ||
+		v.Applies.Source != "manifest" || len(v.Applies.Commands) != 1 || v.Applies.Commands[0].Name != "own" || v.Applies.TimeoutMinutes != 40 || v.Applies.TimeoutFrom != "manifest" {
+		t.Errorf("another project runs its manifest's, untouched by the first's: %+v", v)
+	}
+	if out := settings(theirs); !strings.Contains(out, "checks: the manifest's checks:\n  own: make test\n  timeout 40 minutes (the manifest's checks_timeout_minutes)\n"+
+		"  this project's own on this host: none, timeout unset\n  the manifest's: own, timeout 40 minutes\n") {
+		t.Errorf("text, the manifest's: %s", out)
+	}
+
+	// a host-wide list the host still holds is shown beside each project's,
+	// and which applies says when it is the one read
+	cfg, _, err := config.Load(configOf(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	cfg.Checks.Commands = []config.NamedCommand{{Name: "golden", Command: []string{"scripts/golden.sh"}}}
+	if err := config.Save(configOf(t), cfg); err != nil {
+		t.Fatal(err)
+	}
+	if v := viewOf(mine); v.HostWide == nil || len(v.HostWide.Commands) != 1 || v.HostWide.TimeoutMinutes != 0 || v.Applies.Source != "project" {
+		t.Errorf("the host-wide list beside the project's own: %+v", v)
+	}
+	if v := viewOf(theirs); v.HostWide == nil || v.Applies.Source != "host-wide" || v.Applies.Commands[0].Name != "golden" || v.Applies.TimeoutFrom != "manifest" {
+		t.Errorf("the host-wide list read for a project with none of its own: %+v", v)
+	}
+	if out := settings(theirs); !strings.Contains(out, "  the host-wide list: golden, timeout unset\n") {
+		t.Errorf("text, the host-wide list: %s", out)
 	}
 }

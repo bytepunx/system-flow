@@ -30,7 +30,8 @@ import (
 
 const rid = `"request_id":"req-00000001"`
 
-// good is one valid call per write method and the command line it must become.
+// good is one valid call per write method and the command line it must
+// become, {root} in it standing for the main checkout of the project asked.
 // TestEveryWriteIsCovered fails when a method is added without an entry here
 // and in refused below.
 var good = map[string]struct {
@@ -108,8 +109,8 @@ var good = map[string]struct {
 		"agent set --replace --autocommit --trailer=Co-Authored-By: flaiover <flaiover@localhost> --harness=claude-code --model=claude-opus-5-5 --provider=litellm --config=effort=high --role-model=verify=sonnet --json", ""},
 	"settings.agent":           {`{"name":"builder","attended_minutes":10,"command":["claude","-p","work on {story}; echo $HOME"],` + rid + `}`, "serve agent set --name=builder --json -- claude -p work on {story}; echo $HOME", ""},
 	"settings.harness":         {`{"name":"claude-code","program":"/opt/claude","args":["--permission-mode","acceptEdits"],"guard":"none","deny_protected":true,` + rid + `}`, "serve agent harness claude-code --program=/opt/claude --guard=none --deny-protected=true --json -- --permission-mode acceptEdits", ""},
-	"settings.check":           {`{"name":"flai","command":["scripts/flai-test.sh","--short"],` + rid + `}`, "serve checks set --name=flai --json -- scripts/flai-test.sh --short", ""},
-	"settings.checks_timeout":  {`{"minutes":20,` + rid + `}`, "serve checks timeout 20 --json", ""},
+	"settings.check":           {`{"name":"flai","command":["scripts/flai-test.sh","--short"],` + rid + `}`, "serve checks set --name=flai --project={root} --json -- scripts/flai-test.sh --short", ""},
+	"settings.checks_timeout":  {`{"minutes":20,` + rid + `}`, "serve checks timeout --project={root} 20 --json", ""},
 	"settings.import":          {`{"folder":"/home/me/git","add":true,` + rid + `}`, "serve import add --json -- /home/me/git", ""},
 	"settings.serve":           {`{"root":"/home/me/git/blog","key":"blog",` + rid + `}`, "serve project add --json -- /home/me/git/blog", ""},
 	"settings.unserve":         {`{"root":"/home/me/git/blog",` + rid + `}`, "serve project remove --json -- /home/me/git/blog", ""},
@@ -383,8 +384,9 @@ func TestWritesBecomeTheCommandLinesTheDashboardUsedToRun(t *testing.T) {
 			t.Errorf("%s: %+v", name, rerr)
 			continue
 		}
-		if len(rec.runs) != 1 || strings.Join(rec.runs[0].Args, " ") != c.args || rec.runs[0].Stdin != c.stdin || rec.runs[0].Dir != p.Root {
-			t.Errorf("%s ran\n  %q\nwant\n  %q (stdin %q, dir %s)", name, strings.Join(rec.runs[0].Args, " "), c.args, rec.runs[0].Stdin, rec.runs[0].Dir)
+		want := strings.ReplaceAll(c.args, "{root}", p.Root)
+		if len(rec.runs) != 1 || strings.Join(rec.runs[0].Args, " ") != want || rec.runs[0].Stdin != c.stdin || rec.runs[0].Dir != p.Root {
+			t.Errorf("%s ran\n  %q\nwant\n  %q (stdin %q, dir %s)", name, strings.Join(rec.runs[0].Args, " "), want, rec.runs[0].Stdin, rec.runs[0].Dir)
 		}
 		if w, ok := res.(Written); !ok || string(w.Data) != `{"ok":true}` || w.Warnings == nil {
 			t.Errorf("%s answered %#v", name, res)

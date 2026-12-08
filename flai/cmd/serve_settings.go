@@ -102,13 +102,19 @@ type hostSettingsView struct {
 		Provider string `json:"provider"`
 	} `json:"default_agent"`
 	AllowedHosts string `json:"allowed_hosts"`
-	Checks       struct {
-		Commands []struct {
-			Name    string   `json:"name"`
-			Command []string `json:"command"`
-		} `json:"commands"`
-		TimeoutMinutes int `json:"timeout_minutes"`
-	} `json:"checks"`
+	// Checks is the project's own on this host, ChecksHostWide the host-wide
+	// list while the host holds one, ManifestChecks and
+	// ManifestChecksTimeout its manifest's, and ChecksApplies which its runs
+	// take and where each came from (ADR-0341).
+	Checks                settingsChecksList  `json:"checks"`
+	ChecksHostWide        *settingsChecksList `json:"checks_hostwide"`
+	ManifestChecks        []settingsCheck     `json:"manifest_checks"`
+	ManifestChecksTimeout int                 `json:"manifest_checks_timeout_minutes"`
+	ChecksApplies         *struct {
+		settingsChecksList
+		Source      string `json:"source"`
+		TimeoutFrom string `json:"timeout_from"`
+	} `json:"checks_applies"`
 	ImportRoots []string `json:"import_roots"`
 	Shared      []string `json:"shared"`
 	Projects    struct {
@@ -130,6 +136,57 @@ type hostSettingsView struct {
 		PID     int    `json:"pid"`
 		mcpBindView
 	} `json:"mcp"`
+}
+
+// settingsCheck is one named check as settings.get gives it.
+type settingsCheck struct {
+	Name    string   `json:"name"`
+	Command []string `json:"command"`
+}
+
+// settingsChecksList is one place's checks and timeout as settings.get gives
+// them, the timeout 0 where that place sets none.
+type settingsChecksList struct {
+	Commands       []settingsCheck `json:"commands"`
+	TimeoutMinutes int             `json:"timeout_minutes"`
+}
+
+// writeSettingsChecks writes the checks part of the summary of v: the
+// commands and timeout the project's runs take and where each came from, then
+// what each place names, the project's own on this host, its manifest's, and
+// the host-wide list while the host holds one (ADR-0341).
+func writeSettingsChecks(w io.Writer, v hostSettingsView) {
+	if a := v.ChecksApplies; a != nil {
+		if a.Source == "" {
+			fmt.Fprintln(w, "checks: none named for this project")
+		} else {
+			fmt.Fprintf(w, "checks: %s\n", checksFromSaid[a.Source])
+		}
+		for _, c := range a.Commands {
+			fmt.Fprintf(w, "  %s: %s\n", c.Name, strings.Join(c.Command, " "))
+		}
+		fmt.Fprintf(w, "  timeout %d minutes (%s)\n", a.TimeoutMinutes, timeoutFromSaid[a.TimeoutFrom])
+	} else {
+		fmt.Fprintln(w, "checks:")
+	}
+	place := func(what string, cmds []settingsCheck, minutes int) {
+		names := make([]string, len(cmds))
+		for i, c := range cmds {
+			names[i] = c.Name
+		}
+		timeout := "unset"
+		if minutes > 0 {
+			timeout = fmt.Sprintf("%d minutes", minutes)
+		}
+		fmt.Fprintf(w, "  %s: %s, timeout %s\n", what, orNone(strings.Join(names, ", ")), timeout)
+	}
+	place("this project's own on this host", v.Checks.Commands, v.Checks.TimeoutMinutes)
+	if v.ChecksApplies != nil {
+		place("the manifest's", v.ManifestChecks, v.ManifestChecksTimeout)
+	}
+	if h := v.ChecksHostWide; h != nil {
+		place("the host-wide list", h.Commands, h.TimeoutMinutes)
+	}
 }
 
 // writeHostSettings writes the summary of v, the host settings for the
@@ -190,10 +247,7 @@ func writeHostSettings(w io.Writer, name, root string, v hostSettingsView) {
 	if d := v.DefaultAgent; d != nil && (d.Harness != "" || d.Model != "" || d.Provider != "") {
 		fmt.Fprintf(w, "default agent: %s\n", strings.Join(nonEmpty(d.Harness, d.Model, d.Provider), " "))
 	}
-	fmt.Fprintf(w, "checks: timeout %d minutes\n", v.Checks.TimeoutMinutes)
-	for _, c := range v.Checks.Commands {
-		fmt.Fprintf(w, "  %s: %s\n", c.Name, strings.Join(c.Command, " "))
-	}
+	writeSettingsChecks(w, v)
 	fmt.Fprintf(w, "import roots: %s\n", orNone(strings.Join(v.ImportRoots, ", ")))
 	fmt.Fprintf(w, "allowed hosts: %s\n", orNone(strings.ReplaceAll(v.AllowedHosts, ",", ", ")))
 	fmt.Fprintf(w, "shared paths: %s\n", orNone(strings.Join(v.Shared, ", ")))

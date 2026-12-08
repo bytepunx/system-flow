@@ -209,3 +209,66 @@ func TestSettingsAgentAndHarnessWriteTheProjectsOwnUnlessEverywhere(t *testing.T
 		}
 	}
 }
+
+// S-0885, ADR-0341 §1, §2: settings.check and settings.checks_timeout write
+// the checks of the project the request arrives through alone, naming its
+// main checkout to flai serve checks with --project and running there; a
+// write for one project names no other's root; and each needs the settings
+// action on for its own project only, not for every project.
+func TestSettingsChecksWriteTheProjectsOwnAlone(t *testing.T) {
+	p, other := harbour(t), harbour(t)
+	var journal []Entry
+	rec := &recorder{ran: Ran{Stdout: []byte(`{}`)}}
+	m := writeMethods(rec.run, time.Now, Host{
+		Enabled: func(a, _ string) bool { return a == ActionSettings },
+		Record:  func(e Entry) { journal = append(journal, e) },
+	})
+	for i, c := range []struct{ method, params, want string }{
+		{"settings.check", `{"name":"unit","command":["go","test","./..."]`, "serve checks set --name=unit --project=" + p.Root + " --json -- go test ./..."},
+		{"settings.check", `{"name":"unit","command":null`, "serve checks clear --project=" + p.Root + " unit --json"},
+		{"settings.checks_timeout", `{"minutes":30`, "serve checks timeout --project=" + p.Root + " 30 --json"},
+	} {
+		n := len(rec.runs)
+		if _, e := m[c.method](context.Background(), p, json.RawMessage(fmt.Sprintf(`%s,"request_id":"req-%08d"}`, c.params, 801+i))); e != nil {
+			t.Fatalf("%s %s, with settings on for every project: %+v", c.method, c.params, e)
+		}
+		if len(rec.runs) != n+1 {
+			t.Fatalf("%s %s ran nothing", c.method, c.params)
+		}
+		got := strings.Join(rec.runs[n].Args, " ")
+		if got != c.want || rec.runs[n].Dir != p.Root || strings.Contains(got, other.Root) {
+			t.Errorf("%s %s ran %q in %s, want %q in %s", c.method, c.params, got, rec.runs[n].Dir, c.want, p.Root)
+		}
+	}
+	if len(journal) != 3 || journal[0].Root != p.Root || journal[0].Outcome != "done" || journal[0].Detail != "flai serve checks set --name=unit -- go test ./..." {
+		t.Errorf("journal: %+v", journal)
+	}
+	// a check is a program run on the host: with the settings action on for
+	// this project alone, not every project, the write is refused, naming
+	// the command that enables it everywhere, and nothing runs
+	n := len(rec.runs)
+	here := writeMethods(rec.run, time.Now, Host{
+		Enabled: func(a, root string) bool { return a == ActionSettings && root == p.Root },
+	})
+	for i, c := range []struct{ method, params string }{
+		{"settings.check", `{"name":"unit","command":["true"]`},
+		{"settings.checks_timeout", `{"minutes":30`},
+	} {
+		_, e := here[c.method](context.Background(), p, json.RawMessage(fmt.Sprintf(`%s,"request_id":"req-%08d"}`, c.params, 811+i)))
+		if e == nil || e.Code != Disabled || !strings.Contains(e.Message, "--all-projects") {
+			t.Errorf("%s with settings on for this project alone: %+v", c.method, e)
+		}
+	}
+	if len(rec.runs) != n {
+		t.Errorf("a refused write ran %v", rec.runs[n:])
+	}
+	// the host API refuses the names flai serve checks set refuses, one rule
+	for i, name := range []string{strings.Repeat("a", 33), "-x", ".x", "a b"} {
+		if _, e := m["settings.check"](context.Background(), p, json.RawMessage(fmt.Sprintf(`{"name":%q,"command":["true"],"request_id":"req-%08d"}`, name, 821+i))); e == nil || !strings.Contains(e.Message, "is not a check's name") {
+			t.Errorf("%q: %+v", name, e)
+		}
+	}
+	if len(rec.runs) != n {
+		t.Errorf("a refused name ran %v", rec.runs[n:])
+	}
+}

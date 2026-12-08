@@ -122,14 +122,10 @@ func (a *app) hostSettings(ctx context.Context, root string) any {
 	})
 	everywhere := map[string]any{"name": cfg.Agent.Name, "command": nonNil(cfg.Agent.Command),
 		"harnesses": a.hostHarnesses(cfg.Agent.ForProject(""), nil)}
-	checks := cfg.Checks.Commands
-	if checks == nil {
-		checks = []config.NamedCommand{}
-	}
-	timeout := cfg.Checks.TimeoutMinutes
-	if timeout <= 0 {
-		timeout = int(serve.DefaultChecksTimeout / time.Minute)
-	}
+	// checks is the project's own on this host, as settings.check and
+	// settings.checks_timeout write them, the timeout 0 while it sets none
+	// (ADR-0341 §1, §2)
+	ownChecks := cfg.Checks.Project(root)
 	roots := cfg.ImportRoots
 	if roots == nil {
 		roots = []string{}
@@ -148,9 +144,14 @@ func (a *app) hostSettings(ctx context.Context, root string) any {
 			"harnesses": harnesses, "providers": providers, "everywhere": everywhere,
 			"image": agentImageShown(cfg.Agent, root)},
 		"allowed_hosts": config.NormalizeAllowedHosts(cfg.Dashboard.AllowedHosts),
-		"checks":        map[string]any{"commands": checks, "timeout_minutes": timeout},
+		"checks":        map[string]any{"commands": nonNilChecks(ownChecks.Commands), "timeout_minutes": ownChecks.TimeoutMinutes},
 		"import_roots":  roots,
 		"projects":      projects,
+	}
+	// the host-wide list and timeout, while the host still holds either
+	// (ADR-0341 §4)
+	if len(cfg.Checks.Commands) > 0 || cfg.Checks.TimeoutMinutes > 0 {
+		out["checks_hostwide"] = map[string]any{"commands": nonNilChecks(cfg.Checks.Commands), "timeout_minutes": cfg.Checks.TimeoutMinutes}
 	}
 	defer perf.Track(ctx, "settings.project")()
 	if repo, err := workitem.Open(root); err == nil {
@@ -158,6 +159,16 @@ func (a *app) hostSettings(ctx context.Context, root string) any {
 		// the shared paths as the manifest has them now (S-0295, ADR-0096)
 		out["shared"] = nonNil(repo.Manifest.Claims.Shared)
 		out["manifest_checks"] = repo.Manifest.Checks
+		out["manifest_checks_timeout_minutes"] = repo.Manifest.ChecksTimeoutMinutes
+		// which commands and timeout the project's runs take, and where each
+		// came from (ADR-0341 §1, §2)
+		applies := serve.ResolveProjectChecks(cfg.Checks, root, repo.Manifest)
+		applied := applies.Commands
+		if applied == nil {
+			applied = []manifest.NamedCommand{}
+		}
+		out["checks_applies"] = map[string]any{"source": applies.Source, "commands": applied,
+			"timeout_minutes": applies.TimeoutMinutes, "timeout_from": applies.TimeoutFrom}
 		out["planning"] = planningTriggers(repo.Manifest.Planning, cfg.ActionEnabled(hostapi.ActionPlan, root), a.now())
 		out["strategic"] = strategicSettings(root, repo.Manifest, cfg.ActionEnabled(hostapi.ActionSettings, root))
 		// bind is mcp.bind's first address as written, with bind_set saying
@@ -259,4 +270,13 @@ func (a *app) servedView() map[string]any {
 		unserved = append(unserved, project{Key: f.Key, Name: f.Name, Root: f.Root, Reason: f.Reason, Removed: f.Removed, Settings: cfg.ActionEnabled(hostapi.ActionSettings, f.Root)})
 	}
 	return map[string]any{"running": l.Running, "served": served, "unserved": unserved}
+}
+
+// nonNilChecks is cmds, or an empty list in its place, so that the
+// dashboard is given [] for no command, never null.
+func nonNilChecks(cmds []config.NamedCommand) []config.NamedCommand {
+	if cmds == nil {
+		return []config.NamedCommand{}
+	}
+	return cmds
 }
