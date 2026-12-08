@@ -7,12 +7,12 @@ status: backlog
 parent: S-0893
 owner: alex
 created: 2026-12-08T08:57:56Z
-updated: 2026-12-08T08:57:56Z
+updated: 2026-12-08T11:07:55Z
 transitions: []
 stream: S-0893
 tags: [flai]
 touches: [design/issues/I-0441-flai-serve-confirms-after-confirm-after-a-recommendation-whose-action-only-the.md, design/issues/summary.md]
-after: [T-3763, T-3765]
+after: [T-3761, T-3762, T-3763, T-3764, T-3765]
 ---
 # T-3766 Close I-0441 with the reason naming the opener's mark and the widened orchestrator rule
 

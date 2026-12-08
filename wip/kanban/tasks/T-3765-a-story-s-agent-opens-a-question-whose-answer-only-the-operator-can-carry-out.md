@@ -7,12 +7,12 @@ status: backlog
 parent: S-0893
 owner: alex
 created: 2026-12-08T08:57:52Z
-updated: 2026-12-08T08:57:52Z
+updated: 2026-12-08T11:07:54Z
 transitions: []
 stream: S-0893
 tags: [flai, template]
 touches: [design/conventions/work-management.md, template/root/design/conventions/work-management.md, template/CHANGELOG.md]
-after: [T-3764]
+after: [T-3763]
 ---
 # T-3765 A story's agent opens a question whose answer only the operator can carry out with operator_only, in work-management.md and the template
 

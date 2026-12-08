@@ -7,12 +7,11 @@ status: backlog
 parent: S-0893
 owner: alex
 created: 2026-12-08T08:57:37Z
-updated: 2026-12-08T08:57:37Z
+updated: 2026-12-08T11:07:54Z
 transitions: []
 stream: S-0893
 tags: [flai, orchestration, template]
 touches: [design/workflows/roles/orchestrator.md, template/root/design/workflows/roles/orchestrator.md, flai/internal/roles/baseline/orchestrator.md, design/conventions/strategic-agents.md, template/root/design/conventions/strategic-agents.md, flai/internal/harness/harness_test.go, template/CHANGELOG.md]
-after: [T-3761]
 ---
 # T-3763 The orchestrator marks for the operator alone a recommendation whose act only the operator performs, in its role file, its convention, and the template
 

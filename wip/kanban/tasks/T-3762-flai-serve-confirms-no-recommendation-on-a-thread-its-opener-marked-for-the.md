@@ -7,12 +7,11 @@ status: backlog
 parent: S-0893
 owner: alex
 created: 2026-12-08T08:57:07Z
-updated: 2026-12-08T08:57:07Z
+updated: 2026-12-08T11:07:53Z
 transitions: []
 stream: S-0893
 tags: [flai, orchestration]
 touches: [flai/internal/threads/threads.go, flai/internal/threads/threads_test.go, flai/internal/serve/confirm.go, flai/internal/serve/confirm_test.go]
-after: [T-3761]
 ---
 # T-3762 flai serve confirms no recommendation on a thread its opener marked for the operator alone, with a test that reproduces TH-1349
 
