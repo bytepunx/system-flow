@@ -39,6 +39,101 @@ func (f Folder) AgentKubeconfig(ns string) string {
 	return filepath.Join(string(f), "agents", ns+".kubeconfig")
 }
 
+// rewriteAgentKubeconfigs writes each story namespace's own kubeconfig again
+// with the cluster entry the kept kubeconfig, just written again, names, and
+// that story's agent copy after it, saying in out how many it wrote and which
+// it could not; a failure fails nothing, and no token goes to out.
+func (c Cluster) rewriteAgentKubeconfigs(out io.Writer) {
+	dir := filepath.Join(Dir(c.Root), "agents")
+	entries, err := os.ReadDir(dir)
+	if errors.Is(err, fs.ErrNotExist) {
+		return
+	}
+	if err != nil {
+		fmt.Fprintf(out, "flai could not list the namespaces' kubeconfigs in %s to write them again with the cluster's new server: %v; deploy each namespace again to write a new one\n", dir, err)
+		return
+	}
+	var stories []string
+	for _, e := range entries {
+		ns, ok := strings.CutSuffix(e.Name(), ".kubeconfig")
+		if !ok || !e.Type().IsRegular() {
+			continue
+		}
+		if got, err := StoryNamespace(ns); err == nil && got == ns {
+			stories = append(stories, strings.ToUpper(ns))
+		}
+	}
+	if len(stories) == 0 {
+		return
+	}
+	src := KubeconfigPath(c.Root)
+	data, err := os.ReadFile(src)
+	if err != nil {
+		fmt.Fprintf(out, "flai could not read the cluster's kubeconfig %s to write the namespaces' kubeconfigs again: %v; deploy each namespace again to write a new one\n", src, err)
+		return
+	}
+	entry, err := clusterEntry(data, src, c.Context())
+	if err != nil {
+		fmt.Fprintf(out, "flai could not write the namespaces' kubeconfigs again: %v; deploy each namespace again to write a new one\n", err)
+		return
+	}
+	wrote := 0
+	for _, story := range stories {
+		ns := strings.ToLower(story)
+		if err := c.rewriteAgentKubeconfig(AgentKubeconfigPath(c.Root, story), entry); err != nil {
+			fmt.Fprintf(out, "flai could not write the namespace %s's kubeconfig again with the cluster's new server: %v; deploy it again to write a new one\n", ns, err)
+			continue
+		}
+		wrote++
+		_, ok, err := ReadRecord(c.Root, ns)
+		if err == nil && ok {
+			err = writeAgentCopy(c.Root, story)
+		}
+		if err != nil {
+			fmt.Fprintf(out, "flai: the copy of the namespace %s for %s's agent, in %s, is not up to date: %v\n", ns, story, AgentCopyDir(c.Root, story), err)
+		}
+	}
+	fmt.Fprintf(out, "flai wrote again %d of %d namespaces' kubeconfigs, each keeping its token, with the cluster's server %s\n", wrote, len(stories), entry.Server)
+}
+
+// rewriteAgentKubeconfig writes the namespace's kubeconfig at path again,
+// whole and readable by its owner alone, with e in place of the cluster its
+// context, the cluster's, names, and the rest of it, its token among it, as
+// it was.
+func (c Cluster) rewriteAgentKubeconfig(path string, e kubeCluster) error {
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return fmt.Errorf("read %s: %w", path, err)
+	}
+	var kc kubeconfig
+	if err := yaml.Unmarshal(data, &kc); err != nil {
+		return fmt.Errorf("parse %s: %w", path, err)
+	}
+	name := ""
+	for _, x := range kc.Contexts {
+		if x.Name == c.Context() {
+			name = x.Context.Cluster
+		}
+	}
+	replaced := false
+	for i := range kc.Clusters {
+		if name != "" && kc.Clusters[i].Name == name {
+			kc.Clusters[i].Cluster, replaced = e, true
+		}
+	}
+	if !replaced {
+		return fmt.Errorf("%s has no context %s naming a cluster it lists", path, c.Context())
+	}
+	out, err := yaml.Marshal(kc)
+	if err != nil {
+		return fmt.Errorf("encode %s: %w", path, err)
+	}
+	if err := atomicfile.WriteFile(path, out, 0o600); err != nil {
+		return fmt.Errorf("write %s: %w", path, err)
+	}
+	return nil
+}
+
 // inlineAuthority is the kubeconfig data, read from path, with the
 // certificate authority file each of its clusters names, made absolute from
 // path's folder, written into it as certificate-authority-data in place of

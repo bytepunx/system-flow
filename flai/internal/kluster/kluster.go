@@ -251,11 +251,13 @@ func (c Cluster) Heal(ctx context.Context, out io.Writer) (healed bool, err erro
 }
 
 // rewrite writes the kubeconfig of the cluster, which runs, again, once the
-// kept one did not reach it, kluster's output to out.
+// kept one did not reach it, and then each story namespace's own, kluster's
+// output to out.
 func (c Cluster) rewrite(ctx context.Context, out io.Writer) error {
 	if err := c.writeKubeconfig(ctx, out); err != nil {
 		return fmt.Errorf("write the kubeconfig of the cluster %s again, since the kept one %s does not reach it: %w; run flai kluster up", c.Name, KubeconfigPath(c.Root), err)
 	}
+	c.rewriteAgentKubeconfigs(out)
 	return nil
 }
 

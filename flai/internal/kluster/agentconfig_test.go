@@ -367,3 +367,146 @@ func TestWithAPIHost(t *testing.T) {
 		}
 	}
 }
+
+// newCA is the certificate authority data of the kubeconfig kluster writes
+// after the cluster's API port moved, "NEW-CA", unlike the kept one's.
+const newCA = "TkVXLUNB"
+
+// staleNamespace is a deploy fixture whose S-0578 was deployed, then whose
+// cluster's API port moved (I-0446): the kept kubeconfig, the namespace's
+// own, and its agent copy name staleServer, the probe refuses it, kluster
+// status lists the cluster running, and kluster kubeconfig writes one naming
+// freshServer and newCA.
+func staleNamespace(t *testing.T) deployFixture {
+	t.Helper()
+	f := deploySetup(t)
+	f.deployed(t, "S-0578")
+	f.reset(t)
+	f.staleDeploy(t)
+	fresh := filepath.Join(t.TempDir(), "kubeconfig")
+	data := strings.Replace(strings.Replace(clusterKubeconfig, "https://0.0.0.0:6550", freshServer, 1), "RkFLRS1DQQ==", newCA, 1)
+	if err := os.WriteFile(fresh, []byte(data), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("FAKE_KUBECONFIG", fresh)
+	path := AgentKubeconfigPath(f.root, "S-0578")
+	kept, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(path, []byte(strings.Replace(string(kept), "https://0.0.0.0:6550", staleServer, 1)), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := writeAgentCopy(f.root, "S-0578"); err != nil {
+		t.Fatal(err)
+	}
+	return f
+}
+
+// TestAHealWritesTheNamespacesKubeconfigsAgainKeepingTheirTokens reproduces
+// I-0446's namespace half: after the API port moved, a heal wrote flai's
+// kubeconfig again, but the namespace's own still named the dead port, so
+// flai kluster env and exec failed until the next deploy.
+func TestAHealWritesTheNamespacesKubeconfigsAgainKeepingTheirTokens(t *testing.T) {
+	f := staleNamespace(t)
+	var out bytes.Buffer
+	if healed, err := f.c.Heal(context.Background(), &out); err != nil || !healed {
+		t.Fatalf("the stale kubeconfig is healed: %v %v\n%s", healed, err, out.String())
+	}
+	kc := f.readAgentKubeconfig(t, "S-0578")
+	if len(kc.Clusters) != 1 || kc.Clusters[0].Name != "k3d-authstar-integration" || kc.Clusters[0].Cluster != (kubeCluster{Server: freshServer, CertificateAuthorityData: newCA}) {
+		t.Errorf("the namespace's kubeconfig names the new server and authority: %+v", kc.Clusters)
+	}
+	if len(kc.Users) != 1 || kc.Users[0].Name != AgentAccount || kc.Users[0].User.Token != fakeToken {
+		t.Errorf("the namespace's kubeconfig keeps its token: %+v", kc.Users)
+	}
+	if len(kc.Contexts) != 1 || kc.Contexts[0].Context != (kubeContext{Cluster: "k3d-authstar-integration", User: AgentAccount, Namespace: "s-0578"}) || kc.CurrentContext != "k3d-authstar-integration" {
+		t.Errorf("the namespace's kubeconfig keeps its context: %+v %q", kc.Contexts, kc.CurrentContext)
+	}
+	if fi, err := os.Stat(AgentKubeconfigPath(f.root, "S-0578")); err != nil || fi.Mode().Perm() != 0o600 {
+		t.Errorf("the namespace's kubeconfig is its owner's alone: %v %v", fi, err)
+	}
+	if !strings.Contains(out.String(), "wrote again 1 of 1 namespaces' kubeconfigs") || strings.Contains(out.String(), fakeToken) {
+		t.Errorf("the heal says how many it wrote again, and not the token: %q", out.String())
+	}
+
+	env, err := f.c.AgentEnv("S-0578", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	kube := ""
+	for _, v := range env {
+		if p, ok := strings.CutPrefix(v, "KUBECONFIG="); ok {
+			kube = p
+		}
+	}
+	if data, err := os.ReadFile(kube); err != nil || !strings.Contains(string(data), freshServer) || strings.Contains(string(data), staleServer) {
+		t.Errorf("flai kluster env's KUBECONFIG %q names the new server: %v %q", kube, err, data)
+	}
+
+	cp := Folder(AgentCopyDir(f.root, "S-0578")).AgentKubeconfig("s-0578")
+	data, err := os.ReadFile(cp)
+	if err != nil || !strings.Contains(string(data), freshServer) || strings.Contains(string(data), staleServer) || !strings.Contains(string(data), fakeToken) {
+		t.Errorf("the story's agent copy names the new server and keeps the token: %v %q", err, data)
+	}
+}
+
+// A container's kubeconfig is not a namespace's own and is not written; one
+// that does not read is reported and passed over, the others are written
+// again, and the heal passes; a namespace without a record gets no copy.
+func TestAHealPassesOverANamespaceKubeconfigItCannotWrite(t *testing.T) {
+	f := staleNamespace(t)
+	kept, err := os.ReadFile(AgentKubeconfigPath(f.root, "S-0578"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	agents := filepath.Join(Dir(f.root), "agents")
+	files := map[string]string{
+		filepath.Join(agents, "s-0578.container.kubeconfig"): string(kept),
+		AgentKubeconfigPath(f.root, "S-0579"):                "clusters: [",
+		AgentKubeconfigPath(f.root, "S-0580"):                strings.ReplaceAll(string(kept), "s-0578", "s-0580"),
+	}
+	for path, data := range files {
+		if err := os.WriteFile(path, []byte(data), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	var out bytes.Buffer
+	if healed, err := f.c.Heal(context.Background(), &out); err != nil || !healed {
+		t.Fatalf("a namespace kubeconfig that cannot be written fails no heal: %v %v\n%s", healed, err, out.String())
+	}
+	for _, w := range []string{"namespace s-0579's kubeconfig", AgentKubeconfigPath(f.root, "S-0579"), "deploy it again to write a new one", "wrote again 2 of 3 namespaces' kubeconfigs"} {
+		if !strings.Contains(out.String(), w) {
+			t.Errorf("the heal says %q: %q", w, out.String())
+		}
+	}
+	for _, story := range []string{"S-0578", "S-0580"} {
+		if kc := f.readAgentKubeconfig(t, story); kc.Clusters[0].Cluster.Server != freshServer || kc.Users[0].User.Token != fakeToken {
+			t.Errorf("%s's kubeconfig is written again: %+v %+v", story, kc.Clusters, kc.Users)
+		}
+	}
+	for path, data := range map[string]string{filepath.Join(agents, "s-0578.container.kubeconfig"): string(kept), AgentKubeconfigPath(f.root, "S-0579"): "clusters: ["} {
+		if got, _ := os.ReadFile(path); string(got) != data {
+			t.Errorf("%s is not written: %q", path, got)
+		}
+	}
+	if _, err := os.Stat(AgentCopyDir(f.root, "S-0580")); !errors.Is(err, os.ErrNotExist) {
+		t.Errorf("a namespace with no record gets no copy: %v", err)
+	}
+}
+
+func TestAHealWhoseProbePassesWritesNoNamespaceKubeconfig(t *testing.T) {
+	f := staleNamespace(t)
+	f.c.probe = func(context.Context, kubeCluster) error { return nil }
+	kept, err := os.ReadFile(AgentKubeconfigPath(f.root, "S-0578"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var out bytes.Buffer
+	if healed, err := f.c.Heal(context.Background(), &out); err != nil || healed || out.Len() != 0 {
+		t.Errorf("a kubeconfig that answers is not healed: %v %v %q", healed, err, out.String())
+	}
+	if got, _ := os.ReadFile(AgentKubeconfigPath(f.root, "S-0578")); string(got) != string(kept) {
+		t.Errorf("the namespace's kubeconfig is not written: %q", got)
+	}
+}
