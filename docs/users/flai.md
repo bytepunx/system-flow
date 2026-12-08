@@ -1,6 +1,6 @@
 ---
 title: flai CLI
-updated: 2026-12-05
+updated: 2026-12-08
 status: active
 ---
 
@@ -2113,6 +2113,7 @@ The MCP tool `kluster_checks` asks the same, with `wait_seconds`, 0 to 45. Witho
 
 - **What runs.** The project's checks, as the review runs them, with the namespace's variables and flai's whole kubeconfig, in the one kluster queue after the jobs ahead. Its outcome and log go in the namespace's record, as the review's do ([kluster.md](../../design/system/kluster.md#what-the-agent-runs-against-its-namespace-s-0660-s-0661-s-0763)).
 - **The answer and the wait** are those of a deploy request. The wait also names each check, its outcome, exit code, and log, and the check it failed at. Read a run later with `flai checks status S-nnnn`, or hold `wait_for_events` for the `kluster` event, of kind `checks`, which names the failed check and its exit code.
+- **Where a run is kept.** Every checks run, from a request or your shell, is kept under its project, in `.flai-cache/checks/` of the main checkout: the story's state `<story>.json`, its cancel file `<story>.cancel`, and each run's log `<story>-<UTC stamp>.log`. flai no longer writes `~/.flai/serve/checks/`; an old run there may be deleted.
 - **A failure is yours.** It opens no thread and sends nothing back: read the check's log, fix, commit, and deploy again. A run that passes resolves the story's open checks thread.
 - **A story in review.** A request is answered from the record when the deploy and the checks passed at its head; otherwise the review deploys and checks it.
 - **One job per story.** A request while any job of the story waits or runs is answered with that job. A checks run does not count against `kluster.agent_namespaces`.
@@ -2186,7 +2187,7 @@ and a line saying to deploy and check before review. It comes from the manifest 
 ```text
 kluster: S-0662's namespace s-0662 is deployed and checked at the head 4f1c2a9e0b7d
     deploy at 4f1c2a9: passed, asked by agent-S-0662, ended 2026-11-13T07:51:46Z, at the head
-    checks at 4f1c2a9: passed, log /home/you/.flai/serve/checks/S-0662-20261113T074902Z.log, at the head
+    checks at 4f1c2a9: passed, log /home/you/system-flow/.flai-cache/checks/S-0662-20261113T074902Z.log, at the head
 ```
 
 A deploy line names its exit code and the failed step's log when it failed, and `asked in a shell` when no agent asked. A record behind the head says `not at the head:` and why. A checks line says `checks: none ended since the deploy` when none has.

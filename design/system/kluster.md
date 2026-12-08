@@ -1,6 +1,6 @@
 ---
 title: Running a project's kluster
-updated: 2026-12-07
+updated: 2026-12-08
 status: active
 topics: [kluster, deployment, manifest]
 ---
@@ -290,7 +290,7 @@ What `.flai-cache/agents/S-nnnn/kluster/` holds:
 ### What is recorded and read (S-0660, S-0661, S-0662)
 
 - **The namespace's record** holds a deploy the agent asked for as it holds a review's. Its `asked_by` names the agent that asked, `flai serve` for the review pass, and is empty for a job run in a shell. A failed teardown's kept record names its asker too. `job.json`, the job that holds the lock, names it as `by`. Since S-0661 it keeps `checks_log`, the last checks run's log, beside `checks_commit` and `checks_outcome`, for a checks run the agent asked for and for the review's alike.
-- **The checks status** (S-0661). `serve/checks/<story>.json` beside the host configuration (`serve.ChecksRun`), which `flai checks status` reads, gains `asked_by`, the agent that asked, `flai serve` for the review pass, and empty for a run from a shell or the dashboard; and `namespace` and `commit`, the namespace the run ran against and the commit it was deployed at, empty for a run with no namespace.
+- **The checks status** (S-0661). `.flai-cache/checks/<story>.json` in the project's main checkout (`serve.ChecksRun`, S-0884), which `flai checks status` reads, gains `asked_by`, the agent that asked, `flai serve` for the review pass, and empty for a run from a shell or the dashboard; and `namespace` and `commit`, the namespace the run ran against and the commit it was deployed at, empty for a run with no namespace.
 - **The journal** names who asked, as [flai serve (S-0579)](#flai-serve-s-0579) says, for a checks run too.
 - **Who reads it** (S-0662). The move to review, the close-out, `flai verify --last`, `item_get`, the review page, and the orchestrator's acceptance read the record as the evidence below, judged at the head. An acceptance reads it through the `kluster` blocker, at the head the same way: a deploy and checks run the agent asked for that passed at the head lift it without a review deploy. The Deployments page will show the namespaces of stories in progress (S-0663).
 
@@ -588,7 +588,7 @@ A job carries `action` (`up`, `down`, `deploy`, `teardown`, or `promote`), `clus
 | `recorded`, optional | True for an answer from the namespace's record, as for a story in review whose run passed at its head; `commit` and `outcome` are then the record's |
 | `asked_by` | Who the request names as asking, the operator |
 
-The journal names the job's kind when it differs from the request's action, as `answered with S-0092's deploy job S-0092-deploy-20261113T073353Z, which waits or runs, with 0 ahead, whose checks run as its tail, its output in .flai-cache/serve/checks`.
+The journal names the job's kind when it differs from the request's action, as `answered with S-0092's deploy job S-0092-deploy-20261113T073353Z, which waits or runs, with 0 ahead, whose checks run as its tail, its output in /home/you/authstar/.flai-cache/checks`.
 
 `kluster.deployments` answers these fields. Those marked optional are left out when empty.
 

@@ -1,6 +1,6 @@
 ---
 title: "Runbook: back up"
-updated: 2026-11-11
+updated: 2026-12-08
 status: active
 ---
 
@@ -18,7 +18,8 @@ What there is to keep, and how. A project's work is in git; flai keeps a little 
 | `~/.flai/config.json` | Your settings, host actions, agent and check commands, import folders ([settings](../settings.md#flai-configuration)) | Yes |
 | `~/.flai/serve/dashboard.token`, `dashboard.agent-key` | The dashboard's login token and the credential `flai serve` proves itself with; secrets, mode 0600 | Yes, to keep logins working; otherwise they are made again |
 | `~/.flai/serve/journal.jsonl` | Every host action asked for, and what became of it | Yes, as a record |
-| `~/.flai/serve/agents.json`, `agents/`, `checks/` | Each story's newest agent run, agents' logs, check results and logs | Yes, on the same machine; see [restore](restore.md) |
+| `~/.flai/serve/agents.json`, `agents/` | Each story's newest agent run, and agents' logs | Yes, on the same machine; see [restore](restore.md) |
+| `~/.flai/serve/checks/` | Old check results and logs, kept there by older releases; flai no longer writes it, and `flai checks` no longer reads it | No: history; delete it freely |
 | `~/.flai/serve/dashboard-container.json` | The dashboard container `flai dashboard` last started (name, image, published address), which flai host restarts it from ([the dashboard's watch](../index.md#the-dashboards-watch)) | On the same machine only; without it nothing is restarted until the next `flai dashboard` |
 | `~/.flai/serve/projects.json`, `removed.json`, `dashboards.json` | Which projects `flai serve` serves, which it does not serve from below a folder because you removed them, and where their dashboards are, by absolute path | On the same machine only |
 | `~/.flai/serve/claude-checks.json` | Each Claude Code version checked against `permission_prompt`, and its outcome (S-0286) | Optional; without it each version is checked again |
@@ -26,6 +27,7 @@ What there is to keep, and how. A project's work is in git; flai keeps a little 
 | `~/.flai/serve/budget.json` | Each provider, or harness program and login (S-0720), `flai serve` holds every agent start on after a run ended on its usage limit, until when, and the probe running (S-0534, [what it holds](../index.md#when-a-provider-is-out-of-budget-s-0534)) | Optional; without it starts go again, and the next run on the limit sets it again |
 | `~/.flai/serve/state.json`, `requests.json`, `serve.log`, `~/.flai/host/` | What runs now, recent requests, logs, and the host's token, remade at every start | No |
 | `~/.flai/cache`, `~/.flai/bin` | Template clones, the release lists' signature verdicts (`releases/verdicts.json`), and the binary | No: fetched again |
+| A project's `.flai-cache/checks/` | Each story's last checks run's state, `<story>.json`, its cancel file, `<story>.cancel`, and each run's log, `<story>-<UTC stamp>.log` (S-0884) | No: like the rest of `.flai-cache`, the steps below do not copy it; without it `flai checks status` shows no run until the story's next |
 | A project's `.flai-cache/merge-queue/batches/` | Each merge queue batch's and bisection step's tier output, a `<tier>.log` per tier (S-0457) | No: diagnostic, and the queue keeps only the newest 20 batches |
 | A project's `.flai-cache/items-<folder>.jsonl` and `lint-findings-<hash>.json` | The work items each flai process parsed, one file per item folder, and each `wip` file's markdown findings, keyed by each file's size and modification time (S-0600, S-0676) | No: a cache, rebuilt from `wip` on the next run; deleting them costs one cold run. An `items-<folder>.json` beside them was written by a flai older than S-0676 and is never read by a newer one: delete it freely. An older flai still on the host, such as an installed MCP server, writes it again |
 | A project's `.flai-cache/digest-problems-<hash>.json` and `conflict-markers-<hash>.json` | The digest rule's per-entry problems and the conflict-marker rule's per-file marker lines, each kept by the file's size and modification time (S-0677) | No: a cache, rebuilt on the next `flai check`; deleting them costs one cold run |

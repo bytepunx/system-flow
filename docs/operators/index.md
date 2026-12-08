@@ -1,6 +1,6 @@
 ---
 title: Operators guide
-updated: 2026-12-03
+updated: 2026-12-08
 status: active
 ---
 
@@ -16,7 +16,7 @@ status: active
 | The dashboard's health and metrics | `/_health`, `/_ready`, and `/metrics` on the same address ([Telemetry](#telemetry)) |
 | Whether everything runs | `flai dashboard status` (the container, whether it is running, not answering, port held, or gone, and its host flai), `flai host status` (the host, `flai serve`, each MCP server), `flai serve status` (the projects served and the dashboards connected), `flai mcp status` (a project's MCP server) |
 | What the dashboard asked the host to do | `flai serve journal`; `flai serve actions` for what is enabled where |
-| Logs | `flai dashboard logs` (the container); `~/.flai/serve/serve.log`, each agent's under `~/.flai/serve/agents/`, each check run's under `~/.flai/serve/checks/`; `~/.flai/host/host.log`; a project's MCP server in its `.flai-cache/mcp-http.log` |
+| Logs | `flai dashboard logs` (the container); `~/.flai/serve/serve.log`, each agent's under `~/.flai/serve/agents/`; `~/.flai/host/host.log`; a project's MCP server in its `.flai-cache/mcp-http.log`, and each of its check runs under its `.flai-cache/checks/` ([where a run is kept](#the-checks-host-action-s-0082)) |
 | State and secrets on the host | `~/.flai/config.json`, and the folders `serve` and `host` beside it; what each file is, in the [backup runbook](runbooks/backup.md#what-exists-and-what-is-worth-keeping) |
 | Whether a provider or a login is out of budget, and how to clear its hold | `flai serve budget` (each hold, and the command that clears it), `flai serve status` (a `budget:` line per hold), the dashboard's banner, and `budget.json` in `~/.flai/serve/`; `flai serve budget clear <key>` clears one by hand ([When a provider is out of budget](#when-a-provider-is-out-of-budget-s-0534)) |
 | Every command and flag | [the flai command reference](../users/flai-reference.md) |
@@ -472,6 +472,8 @@ In this repository a story's close-out runs `flai verify`, which runs the tiers 
 Naming nothing here leaves the manifest's own `checks:` in effect instead — the project's own default, committed and visible to everyone. Naming any command here, on this host, uses this list instead, for this host only: your own real choice of where to name them, never a merge of both.
 
 **Understand what enabling it means.** Whoever holds the dashboard token can run every named check, in order, in a story's worktree, on your machine, as you, and cancel a run early. Each command is an argument list, run as it stands, never through a shell; `{story}` and `{root}` are replaced in an argument, nothing else is interpreted. The first command to fail stops the rest; a run is bounded by the timeout above, and cancelling it (terminate, then, after a short grace period, kill) reaches the whole process tree the command started, not only its direct child. One run per story at a time: a second while one is active is refused, not queued. The outcome and duration stay with the story (`flai checks status <id>`) until you accept it.
+
+**Where a run is kept** (S-0884). A checks run is kept under the project it ran for, in `.flai-cache/checks/` of its main checkout. The story's state is `<story>.json`, which `flai checks status` reads. A cancel writes `<story>.cancel`, which the run reads to stop. Each run's log is `<story>-<UTC stamp>.log`, such as `S-0042-20261208T101500Z.log`. So two projects that `flai serve` serves, each with a story of the same ID, each run, read, cancel, and tail their own run. flai no longer writes `~/.flai/serve/checks/`, where older releases kept every run beside the configuration, and `flai checks` no longer reads it. A run there is history: the dashboard still shows its log, and you may delete the folder.
 
 **A story whose agent runs in a container** (S-0628, [ADR-0274](../../design/adrs/0274-the-close-out-of-a-story-whose-agent-runs-in-a-container-runs-its-verify-in.md)). Its checks run in its container, not on your machine: each check in a container of its own, `flai-check-<story>-<stamp>-<n>`, from the image its agent runs in, with the story's worktree as the working directory and the mounts the agent has but its login and cache folder. The check's argument list is the container's command, its first word the entrypoint, so that program must be in the image. The run's variables go in by name, their values never in the command line. A cancel or the timeout runs `docker stop` on the container's name before it ends the run. When `docker` or the image is missing, each check fails, naming the fix, and nothing runs on your machine in its place. `flai checks run` says `checks run in its agent's container`. A kluster check of such a story gets the namespace's `FLAI_KLUSTER_*` variables and `KUBECONFIG`, but the kubeconfig and the namespace's state are under the main checkout's `.flai-cache`, which the container does not mount, so the check cannot reach the cluster through them. A story on any other harness is checked on your machine as above.
 
