@@ -7,7 +7,7 @@ count: 2
 cost: 40m
 first_reported: 2026-12-07T19:57:37Z
 last_reported: 2026-12-08T08:46:46Z
-updated: 2026-12-08T08:46:46Z
+updated: 2026-12-08T08:46:51Z
 ---
 
 # I-0446 After a k3d API port moves, flai kluster deploy's own flai-agent ServiceAccount step reads the stale kept kubeconfig and fails a deploy whose deploy script passed
@@ -25,3 +25,5 @@ Transferred from the authstar project, where it was I-0074, worked by authstar's
 Transferred from the signet project, where it is I-0020, remediated on signet's side by signet's S-0053 (not this project's S-0053); signet's TH-0079 and TH-0085 found the cause is flai's to fix. On 2026-12-06 flai serve's deploys of signet's S-0028, S-0033, S-0036, and S-0037 all failed at the first kubectl command of signet's scripts/kluster-deploy.sh, before anything was applied, against https://127.0.0.1:41154: 'tls: failed to verify certificate: x509: certificate signed by unknown authority'. The symptom differs from the first instance, an untrusted certificate rather than a refused connection, but the cause is likely the same: the kubeconfig flai keeps and gives the job no longer matches the cluster, and 41154 is the port authstar's cluster moved to on 2026-12-04, so the kept server address may have reached another cluster's API server. Not established. None of the four stories changed a deploy script, chart, or manifest; the operator recreated the cluster and S-0028 then deployed at the same commit. A story's agent may not run flai kluster up and a project script must not write flai's kept kubeconfig, so signet's S-0053 only checks the API server before step 1, exits 1 having applied nothing, and names flai kluster up as the remedy: it cannot meet its criterion that the cause no longer occurs. The fix this issue names, flai writing the kept kubeconfig again before a kluster job when its server does not answer or is not trusted and kluster status says the cluster runs, would cover both instances. Cost: 40m, four failed deploys at 10m each.
 
 ## Remediation
+
+Story S-0891 remediates this issue, created from it at 2026-12-08T08:46:51Z.
