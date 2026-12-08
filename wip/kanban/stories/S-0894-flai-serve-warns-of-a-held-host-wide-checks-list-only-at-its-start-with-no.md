@@ -3,14 +3,17 @@ id: S-0894
 type: story
 nature: improvement
 title: "flai serve warns of a held host-wide checks list only at its start, with no thread per served project as ADR-0341 §4 names"
-status: ready
+status: in-progress
 owner: alex
 created: 2026-12-08T08:46:53Z
-updated: 2026-12-08T10:23:32Z
+updated: 2026-12-08T10:41:02Z
 transitions:
   - to: ready
     at: 2026-12-08T09:05:05Z
     by: orchestrator
+  - to: in-progress
+    at: 2026-12-08T10:41:02Z
+    by: agent-S-0894
 tags: [flai]
 topics: [checks, configuration]
 touches: [flai/internal/serve/checks_thread.go, flai/internal/serve/checks_thread_test.go, flai/internal/serve/agents_launch.go, design/system/flai-cli.md, docs/operators/index.md, docs/operators/runbooks/update.md, design/issues/I-0450-flai-serve-warns-of-a-held-host-wide-checks-list-only-at-its-start-with-no.md, design/issues/summary.md]

@@ -3,11 +3,11 @@ id: T-3769
 type: task
 nature: remediation
 title: flai stream sync and flai task done's sync refuse while another job of the story runs, with a test that reproduces I-0424
-status: in-progress
+status: done
 parent: S-0889
 owner: alex
 created: 2026-12-08T08:58:26Z
-updated: 2026-12-08T10:13:20Z
+updated: 2026-12-08T10:39:19Z
 transitions:
   - to: ready
     at: 2026-12-08T10:13:19Z
@@ -15,10 +15,25 @@ transitions:
   - to: in-progress
     at: 2026-12-08T10:13:20Z
     by: agent-S-0889
+  - to: done
+    at: 2026-12-08T10:39:19Z
+    by: agent-S-0889
 stream: S-0889
 tags: [close-out, sync]
-touches: [flai/internal/storygit/sync.go, flai/internal/storygit/sync_test.go, flai/cmd/stream.go, flai/cmd/stream_sync_test.go, flai/internal/taskdone/taskdone.go, flai/internal/taskdone/taskdone_test.go, flai/internal/proc/proc.go, flai/internal/proc/proc_unix.go, flai/internal/proc/proc_linux.go, flai/internal/proc/proc_other.go, flai/internal/proc/proc_windows.go, flai/internal/proc/proc_test.go, flai/internal/proc/proc_linux_test.go, flai/internal/serve/proc_unix.go, flai/internal/serve/proc_linux.go, flai/internal/serve/proc_linux_test.go, flai/internal/serve/proc_other.go, flai/internal/serve/proc_windows.go, flai/internal/serve/verifyjob.go, flai/internal/serve/verifyjob_test.go]
+touches: [flai/internal/storygit/sync.go, flai/internal/storygit/sync_test.go, flai/cmd/stream.go, flai/cmd/stream_sync_test.go, flai/internal/taskdone/taskdone.go, flai/internal/taskdone/taskdone_test.go, flai/internal/proc/proc.go, flai/internal/proc/proc_unix.go, flai/internal/proc/proc_linux.go, flai/internal/proc/proc_other.go, flai/internal/proc/proc_windows.go, flai/internal/proc/proc_test.go, flai/internal/proc/proc_linux_test.go, flai/internal/serve/proc_unix.go, flai/internal/serve/proc_linux.go, flai/internal/serve/proc_linux_test.go, flai/internal/serve/proc_other.go, flai/internal/serve/proc_windows.go, flai/internal/serve/verifyjob.go, flai/internal/serve/verifyjob_test.go, docs/users/flai-reference.md]
 after: [T-3768]
+usage:
+  source: log
+  seconds: 1555
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-5
+      input: 112
+      output: 549
+      cache_read: 5747408
+      cache_write: 392191
+      cost: 3.412
 ---
 # T-3769 flai stream sync and flai task done's sync refuse while another job of the story runs, with a test that reproduces I-0424
 

@@ -26,14 +26,14 @@ usage:
   source: log
   seconds: 1660
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 66
-      output: 342
-      cache_read: 3272807
-      cache_write: 396298
-      cost: 1.437
+      input: 727
+      output: 12351
+      cache_read: 3629999
+      cache_write: 103210
+      cost: 1.6426
 ---
 # T-3774 A story's deploy builds and loads the kluster.build or kluster.components of the manifest at its branch's head, with a test that reproduces I-0447
 

@@ -3,11 +3,11 @@ id: T-3787
 type: task
 nature: remediation
 title: Correct project-manifest.md's pull-request sentence and document dashboard.bind
-status: in-progress
+status: done
 parent: S-0892
 owner: alex
 created: 2026-12-08T09:05:25Z
-updated: 2026-12-08T10:22:53Z
+updated: 2026-12-08T10:28:19Z
 transitions:
   - to: ready
     at: 2026-12-08T10:22:52Z
@@ -15,9 +15,24 @@ transitions:
   - to: in-progress
     at: 2026-12-08T10:22:53Z
     by: system-flow
+  - to: done
+    at: 2026-12-08T10:28:19Z
+    by: agent-S-0892
 stream: S-0892
 tags: [docs, manifest]
 touches: [design/system/project-manifest.md]
+usage:
+  source: log
+  seconds: 326
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 23
+      output: 5171
+      cache_read: 1085717
+      cache_write: 44253
+      cost: 0.5979
 ---
 # T-3787 Correct project-manifest.md's pull-request sentence and document dashboard.bind
 

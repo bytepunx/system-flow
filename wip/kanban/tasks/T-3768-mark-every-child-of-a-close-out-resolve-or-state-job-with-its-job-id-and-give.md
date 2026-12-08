@@ -24,7 +24,7 @@ touches: [flai/internal/closeout/closeout.go, flai/internal/closeout/closeout_te
 after: [T-3767]
 usage:
   source: log
-  seconds: 763
+  seconds: 764
   estimated: true
   priced_by: estimate
   models:

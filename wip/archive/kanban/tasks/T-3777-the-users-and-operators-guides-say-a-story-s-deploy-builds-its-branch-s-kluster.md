@@ -24,16 +24,16 @@ touches: [docs/users/flai.md, docs/operators/settings.md, design/issues/I-0447-f
 after: [T-3774]
 usage:
   source: log
-  seconds: 690
+  seconds: 769
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 19
-      output: 75
-      cache_read: 746540
-      cache_write: 48528
-      cost: 0.3114
+      input: 249
+      output: 4237
+      cache_read: 1245283
+      cache_write: 35407
+      cost: 0.5635
 ---
 # T-3777 The users' and operators' guides say a story's deploy builds its branch's kluster components, and I-0447 is closed
 

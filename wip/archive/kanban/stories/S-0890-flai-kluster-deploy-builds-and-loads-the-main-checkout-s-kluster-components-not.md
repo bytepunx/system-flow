@@ -3,10 +3,10 @@ id: S-0890
 type: story
 nature: remediation
 title: flai kluster deploy builds and loads the main checkout's kluster.components, not the story branch's, so a story that adds a component cannot deploy it before acceptance
-status: in-progress
+status: done
 owner: alex
 created: 2026-12-08T08:46:50Z
-updated: 2026-12-08T09:57:25Z
+updated: 2026-12-08T10:42:17Z
 transitions:
   - to: ready
     at: 2026-12-08T09:00:30Z
@@ -14,6 +14,12 @@ transitions:
   - to: in-progress
     at: 2026-12-08T09:00:35Z
     by: agent-S-0890
+  - to: review
+    at: 2026-12-08T10:40:57Z
+    by: agent-S-0890
+  - to: done
+    at: 2026-12-08T10:42:17Z
+    by: orchestrator
 tags: [flai, kluster]
 topics: [kluster, manifest]
 touches: [design/system/kluster.md, flai/internal/manifest/manifest_kluster.go, flai/internal/manifest/manifest_test.go, flai/internal/kluster/deploy.go, flai/internal/kluster/deploy_test.go, flai/cmd/kluster_test.go, docs/users/flai.md, docs/operators/settings.md, design/issues/I-0447-flai-kluster-deploy-builds-and-loads-the-main-checkout-s-kluster-components-not.md, design/issues/summary.md, design/issues/I-0451-a-story-s-checks-run-against-its-namespace-uses-main-s-checks-list-and-checks.md, flai/internal/hostapi/kluster.go]
@@ -24,21 +30,21 @@ agent:
     effort: high
 usage:
   source: log
-  seconds: 3317
-  estimated: true
-  priced_by: estimate
+  seconds: 6036
+  priced_by: harness
   turns:
     - day: 2026-12-08
-      ceremony: 3
+      ceremony: 6
       test_runs: 1
-      work: 59
+      hand_edits: 1
+      work: 176
   models:
     - model: claude-opus-5-5
-      input: 256
-      output: 1362
-      cache_read: 20796552
-      cache_write: 851028
-      cost: 8.4779
+      input: 6935
+      output: 117854
+      cache_read: 34637103
+      cache_write: 984819
+      cost: 15.6734
   strategic:
     - kind: planner
       seconds: 34
@@ -142,3 +148,12 @@ Cost of delay: `flai cod` gives 75 USD a week, from 30m lost per 168h cycle at 1
 ### Follow-up
 
 The operator decided on TH-1382 (D-0717) that a story's deploy and teardown run with its branch's `kluster:` block, whole. `kluster.agent_namespaces` and the checks (`checks`, `checks_timeout_minutes`) stay main's in this story. [I-0451](../../../design/issues/I-0451-a-story-s-checks-run-against-its-namespace-uses-main-s-checks-list-and-checks.md) records the checks, for the operator to make a story of at acceptance.
+
+### Accepted by the orchestrator
+
+- Verified: 15967ad5589f6f9e89379c18ae14005f2aa2b649
+- At: 2026-12-08T10:42:17Z
+
+Verdict: both criteria met at 15967ad5589f6f9e89379c18ae14005f2aa2b649; the close-out passed every step there and no convention break was found.
+- 1: flai/internal/kluster/deploy.go, flai/internal/kluster/deploy_test.go, flai/internal/manifest/manifest_kluster.go, flai/internal/manifest/manifest_test.go, flai/cmd/kluster_test.go, flai/internal/hostapi/kluster.go, design/system/kluster.md, docs/users/flai.md, docs/operators/settings.md
+- 2: design/issues/I-0447-flai-kluster-deploy-builds-and-loads-the-main-checkout-s-kluster-components-not.md, design/issues/summary.md, design/issues/I-0451-a-story-s-checks-run-against-its-namespace-uses-main-s-checks-list-and-checks.md

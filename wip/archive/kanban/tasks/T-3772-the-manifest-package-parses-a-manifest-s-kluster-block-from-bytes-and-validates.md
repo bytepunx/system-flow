@@ -25,14 +25,14 @@ usage:
   source: log
   seconds: 546
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 2
-      output: 29
-      cache_read: 268184
-      cache_write: 347
-      cost: 0.1052
+      input: 53
+      output: 904
+      cache_read: 265665
+      cache_write: 7554
+      cost: 0.1202
 ---
 # T-3772 The manifest package parses a manifest's kluster: block from bytes and validates its builds
 

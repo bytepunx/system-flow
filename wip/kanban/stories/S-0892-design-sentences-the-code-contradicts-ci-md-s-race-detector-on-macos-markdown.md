@@ -6,7 +6,7 @@ title: "Design sentences the code contradicts: ci.md's race detector on macOS, m
 status: in-progress
 owner: alex
 created: 2026-12-08T08:46:51Z
-updated: 2026-12-08T10:22:20Z
+updated: 2026-12-08T10:41:32Z
 transitions:
   - to: ready
     at: 2026-12-08T09:08:33Z
@@ -16,16 +16,26 @@ transitions:
     by: agent-S-0892
 tags: [docs, flai]
 topics: [documentation, metrics]
-touches: [CLAUDE.md, design/conventions/tooling.md, design/tech/ci.md, design/tech/markdown.md, design/tech/sveltekit.md, design/system/strategic-agents.md, design/system/project-manifest.md, design/system/flai-cli.md, design/system/metrics.md, design/adrs/README.md, flai/cmd/design_doc_test.go, design/issues/I-0390-design-sentences-the-code-contradicts-ci-md-s-race-detector-on-macos-markdown.md]
+touches: [CLAUDE.md, design/conventions/tooling.md, design/tech/ci.md, design/tech/markdown.md, design/tech/sveltekit.md, design/system/strategic-agents.md, design/system/project-manifest.md, design/system/flai-cli.md, design/system/metrics.md, design/adrs/README.md, flai/cmd/design_doc_test.go, design/issues/I-0390-design-sentences-the-code-contradicts-ci-md-s-race-detector-on-macos-markdown.md, design/adrs/0343-metrics-md-defines-wip-as-the-one-count-flai-stats-reports-and-names-the-stats.md, design/issues/summary.md]
 agent:
   harness: claude-code
   model: claude-opus-5-5
   config:
     effort: high
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 890
+  priced_by: harness
+  turns:
+    - day: 2026-12-08
+      work: 40
+  models:
+    - model: claude-opus-5-5
+      input: 368
+      output: 81319
+      cache_read: 17072802
+      cache_write: 695881
+      cost: 9.4014
   strategic:
     - kind: planner
       seconds: 183
@@ -100,8 +110,8 @@ finalized:
 This story remediates [I-0390](../../../design/issues/I-0390-design-sentences-the-code-contradicts-ci-md-s-race-detector-on-macos-markdown.md), "Design sentences the code contradicts: ci.md's race detector on macOS, markdown.md's yaml in flaiover, metrics.md's WIP series and unnamed keys, flai-cli.md's missing dashboard logs row, the analyzer's MultiEdit", which the analyses in [2026-11-16-all.md](../../../design/analysis/2026-11-16-all.md), [2026-11-27-all.md](../../../design/analysis/2026-11-27-all.md), [2026-12-02-all.md](../../../design/analysis/2026-12-02-all.md) and [2026-12-07-all.md](../../../design/analysis/2026-12-07-all.md) found. The issue recommends no solution yet: propose one from its instances before building it.
 
 ## Acceptance criteria
-- [ ] The cause I-0390 describes no longer occurs, with a test that reproduces it where one fits
-- [ ] I-0390 is closed with `flai issue close I-0390 --reason` saying what fixed it
+- [x] The cause I-0390 describes no longer occurs, with a test that reproduces it where one fits
+- [x] I-0390 is closed with `flai issue close I-0390 --reason` saying what fixed it
 
 ## Tasks
 - T-3784 Bring design/tech's CI, markdown, and SvelteKit pages in step with the workflow and flaiover's lockfile

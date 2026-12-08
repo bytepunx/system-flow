@@ -3,11 +3,11 @@ id: T-3789
 type: task
 nature: remediation
 title: Record in an ADR and in metrics.md that WIP is one count and name the stats report's top-level keys
-status: in-progress
+status: done
 parent: S-0892
 owner: alex
 created: 2026-12-08T09:05:36Z
-updated: 2026-12-08T10:22:53Z
+updated: 2026-12-08T10:27:43Z
 transitions:
   - to: ready
     at: 2026-12-08T10:22:53Z
@@ -15,9 +15,24 @@ transitions:
   - to: in-progress
     at: 2026-12-08T10:22:53Z
     by: system-flow
+  - to: done
+    at: 2026-12-08T10:27:43Z
+    by: agent-S-0892
 stream: S-0892
 tags: [docs, metrics]
-touches: [design/system/metrics.md, design/adrs/README.md]
+touches: [design/system/metrics.md, design/adrs/README.md, design/adrs/0343-metrics-md-defines-wip-as-the-one-count-flai-stats-reports-and-names-the-stats.md]
+usage:
+  source: log
+  seconds: 290
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 54
+      output: 12000
+      cache_read: 2519351
+      cache_write: 102688
+      cost: 1.3873
 ---
 # T-3789 Record in an ADR and in metrics.md that WIP is one count and name the stats report's top-level keys
 

@@ -3,11 +3,11 @@ id: T-3785
 type: task
 nature: remediation
 title: Say in CLAUDE.md and tooling.md's project additions that the flaiover dashboard is built and run by flai dashboard
-status: in-progress
+status: done
 parent: S-0892
 owner: alex
 created: 2026-12-08T09:05:16Z
-updated: 2026-12-08T10:22:52Z
+updated: 2026-12-08T10:28:08Z
 transitions:
   - to: ready
     at: 2026-12-08T10:22:52Z
@@ -15,9 +15,24 @@ transitions:
   - to: in-progress
     at: 2026-12-08T10:22:52Z
     by: system-flow
+  - to: done
+    at: 2026-12-08T10:28:08Z
+    by: agent-S-0892
 stream: S-0892
 tags: [docs]
 touches: [CLAUDE.md, design/conventions/tooling.md]
+usage:
+  source: log
+  seconds: 316
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 15
+      output: 3209
+      cache_read: 673822
+      cache_write: 27465
+      cost: 0.371
 ---
 # T-3785 Say in CLAUDE.md and tooling.md's project additions that the flaiover dashboard is built and run by flai dashboard
 

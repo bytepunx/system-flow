@@ -3,16 +3,37 @@ id: T-3790
 type: task
 nature: remediation
 title: Test that flai-cli.md names every MCP tool the server registers and metrics.md every top-level key of the stats report
-status: backlog
+status: done
 parent: S-0892
 owner: alex
 created: 2026-12-08T09:05:44Z
-updated: 2026-12-08T09:05:44Z
-transitions: []
+updated: 2026-12-08T10:36:02Z
+transitions:
+  - to: ready
+    at: 2026-12-08T10:28:45Z
+    by: system-flow
+  - to: in-progress
+    at: 2026-12-08T10:28:45Z
+    by: system-flow
+  - to: done
+    at: 2026-12-08T10:36:02Z
+    by: agent-S-0892
 stream: S-0892
 tags: [flai, test]
 touches: [flai/cmd/design_doc_test.go, design/system/flai-cli.md]
 after: [T-3788, T-3789]
+usage:
+  source: log
+  seconds: 437
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 30
+      output: 6531
+      cache_read: 1371190
+      cache_write: 55889
+      cost: 0.7551
 ---
 # T-3790 Test that flai-cli.md names every MCP tool the server registers and metrics.md every top-level key of the stats report
 

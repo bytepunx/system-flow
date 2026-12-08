@@ -6,7 +6,7 @@ title: flai stream sync rebases a story's branch under its own running close-out
 status: in-progress
 owner: alex
 created: 2026-12-08T08:46:49Z
-updated: 2026-12-08T09:59:32Z
+updated: 2026-12-08T10:39:19Z
 transitions:
   - to: ready
     at: 2026-12-08T09:02:41Z
@@ -23,7 +23,7 @@ blocked:
     reason: awaiting the operator on TH-1386
 tags: [flai, close-out]
 topics: [cli]
-touches: [design/system/workflow.md, flai/internal/closeout/closeout.go, flai/internal/closeout/closeout_test.go, flai/internal/serve/verifyjob.go, flai/internal/serve/verifyjob_test.go, flai/internal/serve/verifyjob_container.go, flai/internal/serve/resolvejob.go, flai/internal/serve/statejob.go, flai/internal/storygit/sync.go, flai/internal/storygit/sync_test.go, flai/cmd/stream.go, flai/cmd/stream_sync_test.go, flai/internal/taskdone/taskdone.go, flai/internal/taskdone/taskdone_test.go, design/system/flai-cli.md, docs/users/flai.md, design/adrs/README.md, design/issues/I-0424-flai-stream-sync-rebases-a-story-s-branch-under-its-own-running-close-out-job.md, design/issues/summary.md]
+touches: [design/system/workflow.md, flai/internal/closeout/closeout.go, flai/internal/closeout/closeout_test.go, flai/internal/serve/verifyjob.go, flai/internal/serve/verifyjob_test.go, flai/internal/serve/verifyjob_container.go, flai/internal/serve/resolvejob.go, flai/internal/serve/statejob.go, flai/internal/storygit/sync.go, flai/internal/storygit/sync_test.go, flai/cmd/stream.go, flai/cmd/stream_sync_test.go, flai/internal/taskdone/taskdone.go, flai/internal/taskdone/taskdone_test.go, design/system/flai-cli.md, docs/users/flai.md, design/adrs/README.md, design/issues/I-0424-flai-stream-sync-rebases-a-story-s-branch-under-its-own-running-close-out-job.md, design/issues/summary.md, docs/users/flai-reference.md, flai/internal/proc/proc.go, flai/internal/proc/proc_linux.go, flai/internal/proc/proc_linux_test.go, flai/internal/proc/proc_other.go, flai/internal/proc/proc_test.go, flai/internal/proc/proc_unix.go, flai/internal/proc/proc_windows.go, flai/internal/serve/proc_linux.go, flai/internal/serve/proc_linux_test.go, flai/internal/serve/proc_other.go, flai/internal/serve/proc_unix.go, flai/internal/serve/proc_windows.go]
 agent:
   harness: claude-code
   model: claude-opus-5-5
@@ -31,20 +31,20 @@ agent:
     effort: high
 usage:
   source: log
-  seconds: 926
+  seconds: 2504
   estimated: true
   priced_by: estimate
   turns:
     - day: 2026-12-08
-      ceremony: 2
-      work: 36
+      ceremony: 3
+      work: 40
   models:
     - model: claude-opus-5-5
-      input: 168
-      output: 10968
-      cache_read: 11679679
-      cache_write: 506943
-      cost: 6.7781
+      input: 284
+      output: 11529
+      cache_read: 18010138
+      cache_write: 906360
+      cost: 10.5182
   strategic:
     - kind: planner
       seconds: 3

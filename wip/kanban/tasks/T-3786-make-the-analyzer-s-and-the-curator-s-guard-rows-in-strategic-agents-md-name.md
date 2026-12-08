@@ -3,11 +3,11 @@ id: T-3786
 type: task
 nature: remediation
 title: Make the analyzer's and the curator's guard rows in strategic-agents.md name MultiEdit and ADR-0141's shell refusal
-status: in-progress
+status: done
 parent: S-0892
 owner: alex
 created: 2026-12-08T09:05:21Z
-updated: 2026-12-08T10:22:52Z
+updated: 2026-12-08T10:28:14Z
 transitions:
   - to: ready
     at: 2026-12-08T10:22:52Z
@@ -15,9 +15,24 @@ transitions:
   - to: in-progress
     at: 2026-12-08T10:22:52Z
     by: system-flow
+  - to: done
+    at: 2026-12-08T10:28:14Z
+    by: agent-S-0892
 stream: S-0892
 tags: [docs, guard]
 touches: [design/system/strategic-agents.md]
+usage:
+  source: log
+  seconds: 322
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 34
+      output: 7618
+      cache_read: 1599440
+      cache_write: 65193
+      cost: 0.8808
 ---
 # T-3786 Make the analyzer's and the curator's guard rows in strategic-agents.md name MultiEdit and ADR-0141's shell refusal
 

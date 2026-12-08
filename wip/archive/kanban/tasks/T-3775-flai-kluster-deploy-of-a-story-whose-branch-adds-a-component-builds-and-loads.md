@@ -26,14 +26,14 @@ usage:
   source: log
   seconds: 690
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 51
-      output: 284
-      cache_read: 1901224
-      cache_write: 77149
-      cost: 0.7749
+      input: 392
+      output: 6660
+      cache_read: 1957301
+      cache_write: 55651
+      cost: 0.8857
 ---
 # T-3775 flai kluster deploy of a story whose branch adds a component builds and loads it, end to end
 

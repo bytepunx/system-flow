@@ -25,14 +25,14 @@ usage:
   source: log
   seconds: 853
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 70
-      output: 450
-      cache_read: 10127719
-      cache_write: 75373
-      cost: 3.9958
+      input: 2021
+      output: 34346
+      cache_read: 10094232
+      cache_write: 287004
+      cost: 4.5677
 ---
 # T-3770 Propose the fix for I-0447 to the operator and record it in the kluster design
 

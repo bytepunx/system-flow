@@ -3,16 +3,37 @@ id: T-3791
 type: task
 nature: remediation
 title: Close I-0390 saying which sentences were corrected and which test now guards them
-status: backlog
+status: done
 parent: S-0892
 owner: alex
 created: 2026-12-08T09:05:49Z
-updated: 2026-12-08T09:05:49Z
-transitions: []
+updated: 2026-12-08T10:36:43Z
+transitions:
+  - to: ready
+    at: 2026-12-08T10:36:08Z
+    by: system-flow
+  - to: in-progress
+    at: 2026-12-08T10:36:08Z
+    by: system-flow
+  - to: done
+    at: 2026-12-08T10:36:43Z
+    by: agent-S-0892
 stream: S-0892
 tags: [issues]
-touches: [design/issues/I-0390-design-sentences-the-code-contradicts-ci-md-s-race-detector-on-macos-markdown.md]
+touches: [design/issues/I-0390-design-sentences-the-code-contradicts-ci-md-s-race-detector-on-macos-markdown.md, design/system/strategic-agents.md]
 after: [T-3784, T-3785, T-3786, T-3787, T-3788, T-3789, T-3790]
+usage:
+  source: log
+  seconds: 35
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 57
+      output: 12682
+      cache_read: 2662507
+      cache_write: 108523
+      cost: 1.4661
 ---
 # T-3791 Close I-0390 saying which sentences were corrected and which test now guards them
 
