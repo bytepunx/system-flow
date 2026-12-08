@@ -6,7 +6,7 @@ title: flai stream sync rebases a story's branch under its own running close-out
 status: in-progress
 owner: alex
 created: 2026-12-08T08:46:49Z
-updated: 2026-12-08T10:39:19Z
+updated: 2026-12-08T10:49:09Z
 transitions:
   - to: ready
     at: 2026-12-08T09:02:41Z
@@ -23,7 +23,7 @@ blocked:
     reason: awaiting the operator on TH-1386
 tags: [flai, close-out]
 topics: [cli]
-touches: [design/system/workflow.md, flai/internal/closeout/closeout.go, flai/internal/closeout/closeout_test.go, flai/internal/serve/verifyjob.go, flai/internal/serve/verifyjob_test.go, flai/internal/serve/verifyjob_container.go, flai/internal/serve/resolvejob.go, flai/internal/serve/statejob.go, flai/internal/storygit/sync.go, flai/internal/storygit/sync_test.go, flai/cmd/stream.go, flai/cmd/stream_sync_test.go, flai/internal/taskdone/taskdone.go, flai/internal/taskdone/taskdone_test.go, design/system/flai-cli.md, docs/users/flai.md, design/adrs/README.md, design/issues/I-0424-flai-stream-sync-rebases-a-story-s-branch-under-its-own-running-close-out-job.md, design/issues/summary.md, docs/users/flai-reference.md, flai/internal/proc/proc.go, flai/internal/proc/proc_linux.go, flai/internal/proc/proc_linux_test.go, flai/internal/proc/proc_other.go, flai/internal/proc/proc_test.go, flai/internal/proc/proc_unix.go, flai/internal/proc/proc_windows.go, flai/internal/serve/proc_linux.go, flai/internal/serve/proc_linux_test.go, flai/internal/serve/proc_other.go, flai/internal/serve/proc_unix.go, flai/internal/serve/proc_windows.go]
+touches: [design/system/workflow.md, flai/internal/closeout/closeout.go, flai/internal/closeout/closeout_test.go, flai/internal/serve/verifyjob.go, flai/internal/serve/verifyjob_test.go, flai/internal/serve/verifyjob_container.go, flai/internal/serve/resolvejob.go, flai/internal/serve/statejob.go, flai/internal/storygit/sync.go, flai/internal/storygit/sync_test.go, flai/cmd/stream.go, flai/cmd/stream_sync_test.go, flai/internal/taskdone/taskdone.go, flai/internal/taskdone/taskdone_test.go, design/system/flai-cli.md, docs/users/flai.md, design/adrs/README.md, design/issues/I-0424-flai-stream-sync-rebases-a-story-s-branch-under-its-own-running-close-out-job.md, design/issues/summary.md, docs/users/flai-reference.md, flai/internal/proc/proc.go, flai/internal/proc/proc_linux.go, flai/internal/proc/proc_linux_test.go, flai/internal/proc/proc_other.go, flai/internal/proc/proc_test.go, flai/internal/proc/proc_unix.go, flai/internal/proc/proc_windows.go, flai/internal/serve/proc_linux.go, flai/internal/serve/proc_linux_test.go, flai/internal/serve/proc_other.go, flai/internal/serve/proc_unix.go, flai/internal/serve/proc_windows.go, design/adrs/0344-flai-stream-sync-and-flai-task-done-refuse-while-another-close-out-rebase-and.md]
 agent:
   harness: claude-code
   model: claude-opus-5-5
@@ -31,20 +31,19 @@ agent:
     effort: high
 usage:
   source: log
-  seconds: 2504
-  estimated: true
-  priced_by: estimate
+  seconds: 3119
+  priced_by: harness
   turns:
     - day: 2026-12-08
       ceremony: 3
-      work: 40
+      work: 54
   models:
     - model: claude-opus-5-5
-      input: 284
-      output: 11529
-      cache_read: 18010138
-      cache_write: 906360
-      cost: 10.5182
+      input: 320
+      output: 99555
+      cache_read: 23312577
+      cache_write: 953854
+      cost: 12.4405
   strategic:
     - kind: planner
       seconds: 3
@@ -97,8 +96,8 @@ finalized:
 This story remediates [I-0424](../../../design/issues/I-0424-flai-stream-sync-rebases-a-story-s-branch-under-its-own-running-close-out-job.md), "flai stream sync rebases a story's branch under its own running close-out job, so the job runs its tiers over a tree that changes beneath it". The issue recommends no solution yet: propose one from its instances before building it.
 
 ## Acceptance criteria
-- [ ] The cause I-0424 describes no longer occurs, with a test that reproduces it where one fits
-- [ ] I-0424 is closed with `flai issue close I-0424 --reason` saying what fixed it
+- [x] The cause I-0424 describes no longer occurs, with a test that reproduces it where one fits
+- [x] I-0424 is closed with `flai issue close I-0424 --reason` saying what fixed it
 
 ## Tasks
 - T-3767 Propose the fix for I-0424 to the operator and record it in the workflow design

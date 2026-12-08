@@ -28,11 +28,11 @@ usage:
   priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 23
-      output: 5146
-      cache_read: 1080381
-      cache_write: 44036
-      cost: 0.5949
+      input: 15
+      output: 2673
+      cache_read: 1087310
+      cache_write: 21949
+      cost: 0.4098
 ---
 # T-3784 Bring design/tech's CI, markdown, and SvelteKit pages in step with the workflow and flaiover's lockfile
 

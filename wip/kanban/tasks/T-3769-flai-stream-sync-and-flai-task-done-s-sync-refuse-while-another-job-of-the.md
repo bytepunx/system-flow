@@ -24,16 +24,16 @@ touches: [flai/internal/storygit/sync.go, flai/internal/storygit/sync_test.go, f
 after: [T-3768]
 usage:
   source: log
-  seconds: 1555
+  seconds: 1559
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 112
-      output: 549
-      cache_read: 5747408
-      cache_write: 392191
-      cost: 3.412
+      input: 82
+      output: 25476
+      cache_read: 5965575
+      cache_write: 244087
+      cost: 3.1835
 ---
 # T-3769 flai stream sync and flai task done's sync refuse while another job of the story runs, with a test that reproduces I-0424
 

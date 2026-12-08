@@ -6,8 +6,8 @@ sources: [TH-1382, I-0447, S-0890]
 topics: [kluster, manifest, flai, cli, go, code, all]
 paths: [design/system/kluster.md, flai/internal/manifest/manifest.go, flai/internal/manifest/manifest_kluster.go, flai/internal/manifest/manifest_test.go, flai/internal/kluster/deploy.go, flai/internal/kluster/deploy_test.go, flai/cmd/kluster_test.go, docs/users/flai.md, docs/operators/settings.md, design/issues/I-0447-flai-kluster-deploy-builds-and-loads-the-main-checkout-s-kluster-components-not.md, design/issues/summary.md]
 date: 2026-12-08
-status: active
-absorbed_by: ""
+status: absorbed
+absorbed_by: "design/system/kluster.md#the-steps-and-their-variables"
 asked_again: []
 cited: [S-0890, TH-1382]
 ---

@@ -29,11 +29,11 @@ usage:
   priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 30
-      output: 6531
-      cache_read: 1371190
-      cache_write: 55889
-      cost: 0.7551
+      input: 19
+      output: 3393
+      cache_read: 1379983
+      cache_write: 27857
+      cost: 0.5201
 ---
 # T-3790 Test that flai-cli.md names every MCP tool the server registers and metrics.md every top-level key of the stats report
 

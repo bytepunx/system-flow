@@ -28,11 +28,11 @@ usage:
   priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 54
-      output: 12000
-      cache_read: 2519351
-      cache_write: 102688
-      cost: 1.3873
+      input: 34
+      output: 6234
+      cache_read: 2535507
+      cache_write: 51184
+      cost: 0.9557
 ---
 # T-3789 Record in an ADR and in metrics.md that WIP is one count and name the stats report's top-level keys
 

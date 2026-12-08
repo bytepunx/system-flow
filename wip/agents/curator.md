@@ -1,9 +1,9 @@
 ---
 kind: curator
-accrued_cost: 456.2680
-accrued_seconds: 56929
-tasks_completed: 319
-last_run: 2026-12-08T10:24:47Z
+accrued_cost: 457.0274
+accrued_seconds: 56985
+tasks_completed: 320
+last_run: 2026-12-08T10:43:17Z
 ---
 
 # Curator activity
@@ -2563,3 +2563,11 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: D-0695, D-0718
 - Seconds: 71
 - Cost: 0.8528 USD, estimated
+
+### 2026-12-08T10:43:17Z
+
+- Summary: I wrote and merged no entries, absorbed D-0717 into `design/system/kluster.md` § "The steps and their variables", and `flai digest compact` compacted nothing. All 13 harvest candidates are S-0890 decisions that D-0717 already cites and that section now states.
+- Trigger: accepted S-0890
+- Items: D-0695, D-0717
+- Seconds: 56
+- Cost: 0.7594 USD, estimated

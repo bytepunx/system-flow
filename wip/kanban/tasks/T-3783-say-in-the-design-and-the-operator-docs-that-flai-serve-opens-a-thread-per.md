@@ -3,15 +3,24 @@ id: T-3783
 type: task
 nature: improvement
 title: Say in the design and the operator docs that flai serve opens a thread per project while a host-wide checks list is held, and close I-0450
-status: backlog
+status: done
 parent: S-0894
 owner: alex
 created: 2026-12-08T09:02:17Z
-updated: 2026-12-08T09:02:17Z
-transitions: []
+updated: 2026-12-08T10:57:37Z
+transitions:
+  - to: ready
+    at: 2026-12-08T10:57:14Z
+    by: agent-S-0894
+  - to: in-progress
+    at: 2026-12-08T10:57:14Z
+    by: agent-S-0894
+  - to: done
+    at: 2026-12-08T10:57:37Z
+    by: agent-S-0894
 stream: S-0894
 tags: [flai, docs]
-touches: [design/system/flai-cli.md, docs/operators/index.md, docs/operators/runbooks/update.md, design/issues/I-0450-flai-serve-warns-of-a-held-host-wide-checks-list-only-at-its-start-with-no.md, design/issues/summary.md]
+touches: [design/system/flai-cli.md, docs/operators/index.md, docs/operators/runbooks/update.md]
 after: [T-3782]
 usage:
   source: sum

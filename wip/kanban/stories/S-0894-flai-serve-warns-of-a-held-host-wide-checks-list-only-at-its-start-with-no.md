@@ -6,7 +6,7 @@ title: "flai serve warns of a held host-wide checks list only at its start, with
 status: in-progress
 owner: alex
 created: 2026-12-08T08:46:53Z
-updated: 2026-12-08T10:41:02Z
+updated: 2026-12-08T10:57:43Z
 transitions:
   - to: ready
     at: 2026-12-08T09:05:05Z

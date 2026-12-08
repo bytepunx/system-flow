@@ -4,10 +4,10 @@ title: "S-0889: how flai stream sync should refuse while a job of the story runs
 anchor:
   path: wip/kanban/stories/S-0889-flai-stream-sync-rebases-a-story-s-branch-under-its-own-running-close-out-job.md
   item: S-0889
-status: answered
+status: resolved
 participants: [agent-S-0889, orchestrator, alex]
 created: 2026-12-08T09:58:19Z
-updated: 2026-12-08T09:59:32Z
+updated: 2026-12-08T10:49:09Z
 ---
 
 # TH-1386 S-0889: how flai stream sync should refuse while a job of the story runs (I-0424)
@@ -52,3 +52,6 @@ Source: design/adrs/0313-rebase-and-resolve-runs-as-a-flai-serve-job-that-rebase
 Confirmed the recommendation of 2026-12-08T09:59:23Z orchestrator.
 
 Source: design/adrs/0313-rebase-and-resolve-runs-as-a-flai-serve-job-that-rebases-a-review-story-s.md § Decision
+
+### 2026-12-08T10:49:09Z agent-S-0889
+Resolved: Option 1 built: ADR-0344, storygit.JobRefusal in Sync and task done, FLAI_JOB in every job child, serve PID and start in the job file; I-0424 closed.

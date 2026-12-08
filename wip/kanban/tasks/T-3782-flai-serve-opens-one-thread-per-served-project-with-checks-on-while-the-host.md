@@ -3,17 +3,20 @@ id: T-3782
 type: task
 nature: improvement
 title: flai serve opens one thread per served project with checks on while the host holds a host-wide checks list, and resolves it once the keys are gone
-status: in-progress
+status: done
 parent: S-0894
 owner: alex
 created: 2026-12-08T09:02:07Z
-updated: 2026-12-08T10:42:02Z
+updated: 2026-12-08T10:56:47Z
 transitions:
   - to: ready
     at: 2026-12-08T10:42:02Z
     by: agent-S-0894
   - to: in-progress
     at: 2026-12-08T10:42:02Z
+    by: agent-S-0894
+  - to: done
+    at: 2026-12-08T10:56:47Z
     by: agent-S-0894
 stream: S-0894
 tags: [flai]

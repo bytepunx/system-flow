@@ -28,11 +28,11 @@ usage:
   priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 15
-      output: 3209
-      cache_read: 673822
-      cache_write: 27465
-      cost: 0.371
+      input: 9
+      output: 1667
+      cache_read: 678143
+      cache_write: 13689
+      cost: 0.2556
 ---
 # T-3785 Say in CLAUDE.md and tooling.md's project additions that the flaiover dashboard is built and run by flai dashboard
 

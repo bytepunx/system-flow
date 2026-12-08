@@ -26,14 +26,14 @@ usage:
   source: log
   seconds: 764
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 90
-      output: 480
-      cache_read: 4510094
-      cache_write: 244044
-      cost: 2.6421
+      input: 63
+      output: 19727
+      cache_read: 4619388
+      cache_write: 189006
+      cost: 2.4651
 ---
 # T-3768 Mark every child of a close-out, resolve, or state job with its job id, and give closeout the reader a sync asks
 

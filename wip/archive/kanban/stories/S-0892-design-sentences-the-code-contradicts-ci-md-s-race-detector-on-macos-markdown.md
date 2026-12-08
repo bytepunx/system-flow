@@ -3,10 +3,10 @@ id: S-0892
 type: story
 nature: remediation
 title: "Design sentences the code contradicts: ci.md's race detector on macOS, markdown.md's yaml in flaiover, metrics.md's WIP series and unnamed keys, flai-cli.md's missing dashboard logs row, the analyzer's MultiEdit"
-status: in-progress
+status: done
 owner: alex
 created: 2026-12-08T08:46:51Z
-updated: 2026-12-08T10:41:32Z
+updated: 2026-12-08T11:07:35Z
 transitions:
   - to: ready
     at: 2026-12-08T09:08:33Z
@@ -14,6 +14,12 @@ transitions:
   - to: in-progress
     at: 2026-12-08T10:22:20Z
     by: agent-S-0892
+  - to: review
+    at: 2026-12-08T11:06:18Z
+    by: agent-S-0892
+  - to: done
+    at: 2026-12-08T11:07:35Z
+    by: orchestrator
 tags: [docs, flai]
 topics: [documentation, metrics]
 touches: [CLAUDE.md, design/conventions/tooling.md, design/tech/ci.md, design/tech/markdown.md, design/tech/sveltekit.md, design/system/strategic-agents.md, design/system/project-manifest.md, design/system/flai-cli.md, design/system/metrics.md, design/adrs/README.md, flai/cmd/design_doc_test.go, design/issues/I-0390-design-sentences-the-code-contradicts-ci-md-s-race-detector-on-macos-markdown.md, design/adrs/0343-metrics-md-defines-wip-as-the-one-count-flai-stats-reports-and-names-the-stats.md, design/issues/summary.md]
@@ -24,18 +30,18 @@ agent:
     effort: high
 usage:
   source: log
-  seconds: 890
+  seconds: 2454
   priced_by: harness
   turns:
     - day: 2026-12-08
-      work: 40
+      work: 97
   models:
     - model: claude-opus-5-5
-      input: 368
-      output: 81319
-      cache_read: 17072802
-      cache_write: 695881
-      cost: 9.4014
+      input: 486
+      output: 87877
+      cache_read: 35742359
+      cache_write: 721520
+      cost: 13.472
   strategic:
     - kind: planner
       seconds: 183
@@ -164,3 +170,12 @@ No folder touch, and no `after`: the story reads nothing another open story writ
 Forecast: `flai forecast` gave 29m from 122 s per unit over 97 done large-band remediation stories, times size 14. Raised to 1h: eight tasks, one a new ADR and one a new Go test that must find the MCP tool registry and the stats report's keys, which the median doc-fix story does not carry. Delivery moved by the same 31 minutes, to 2026-12-08T11:08:00Z.
 
 Cost of delay: `flai cod` gave 47.50 USD a week from flai's input, 19m lost per 168h cycle at 150 USD an hour. It stands: every agent reads the CLAUDE.md and `tooling.md` sentences each session, but the input is the operator's, set from the issue's count.
+
+### Accepted by the orchestrator
+
+- Verified: 3ed91b5e556c7b9883148a6a9dbdbee72e1ebf6d
+- At: 2026-12-08T11:07:35Z
+
+Verdict: pass at 3ed91b5e556c7b9883148a6a9dbdbee72e1ebf6d
+- 1: CLAUDE.md, design/conventions/tooling.md, design/tech/ci.md, design/tech/markdown.md, design/tech/sveltekit.md, design/system/strategic-agents.md, design/system/project-manifest.md, design/system/flai-cli.md, design/system/metrics.md, design/adrs/0343-metrics-md-defines-wip-as-the-one-count-flai-stats-reports-and-names-the-stats.md, design/adrs/README.md, flai/cmd/design_doc_test.go
+- 2: design/issues/I-0390-design-sentences-the-code-contradicts-ci-md-s-race-detector-on-macos-markdown.md, design/issues/summary.md

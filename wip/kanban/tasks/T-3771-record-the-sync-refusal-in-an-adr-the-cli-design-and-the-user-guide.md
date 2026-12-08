@@ -3,16 +3,37 @@ id: T-3771
 type: task
 nature: remediation
 title: Record the sync refusal in an ADR, the CLI design, and the user guide
-status: backlog
+status: done
 parent: S-0889
 owner: alex
 created: 2026-12-08T08:58:33Z
-updated: 2026-12-08T08:58:33Z
-transitions: []
+updated: 2026-12-08T10:48:45Z
+transitions:
+  - to: ready
+    at: 2026-12-08T10:47:45Z
+    by: agent-S-0889
+  - to: in-progress
+    at: 2026-12-08T10:47:46Z
+    by: agent-S-0889
+  - to: done
+    at: 2026-12-08T10:48:45Z
+    by: agent-S-0889
 stream: S-0889
 tags: [close-out, docs]
-touches: [design/adrs/README.md, design/system/flai-cli.md, docs/users/flai.md]
+touches: [design/adrs/README.md, design/system/flai-cli.md, docs/users/flai.md, design/system/workflow.md]
 after: [T-3769]
+usage:
+  source: log
+  seconds: 59
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 13
+      output: 4155
+      cache_read: 972983
+      cache_write: 39810
+      cost: 0.5192
 ---
 # T-3771 Record the sync refusal in an ADR, the CLI design, and the user guide
 

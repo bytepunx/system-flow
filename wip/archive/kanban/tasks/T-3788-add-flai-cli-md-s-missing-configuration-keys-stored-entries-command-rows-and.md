@@ -28,11 +28,11 @@ usage:
   priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 65
-      output: 14291
-      cache_read: 3000439
-      cache_write: 122297
-      cost: 1.6522
+      input: 41
+      output: 7424
+      cache_read: 3019680
+      cache_write: 60957
+      cost: 1.1382
 ---
 # T-3788 Add flai-cli.md's missing configuration keys, stored entries, command rows, and the subprojects MCP tools
 

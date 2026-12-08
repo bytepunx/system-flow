@@ -29,11 +29,11 @@ usage:
   priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 57
-      output: 12682
-      cache_read: 2662507
-      cache_write: 108523
-      cost: 1.4661
+      input: 36
+      output: 6588
+      cache_read: 2679581
+      cache_write: 54092
+      cost: 1.01
 ---
 # T-3791 Close I-0390 saying which sentences were corrected and which test now guards them
 

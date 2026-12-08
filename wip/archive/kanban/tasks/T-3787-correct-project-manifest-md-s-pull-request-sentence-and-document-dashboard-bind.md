@@ -28,11 +28,11 @@ usage:
   priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 23
-      output: 5171
-      cache_read: 1085717
-      cache_write: 44253
-      cost: 0.5979
+      input: 15
+      output: 2686
+      cache_read: 1092680
+      cache_write: 22058
+      cost: 0.4119
 ---
 # T-3787 Correct project-manifest.md's pull-request sentence and document dashboard.bind
 

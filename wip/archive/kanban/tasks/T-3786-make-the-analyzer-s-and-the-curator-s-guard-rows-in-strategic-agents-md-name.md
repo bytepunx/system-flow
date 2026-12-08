@@ -28,11 +28,11 @@ usage:
   priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 34
-      output: 7618
-      cache_read: 1599440
-      cache_write: 65193
-      cost: 0.8808
+      input: 22
+      output: 3958
+      cache_read: 1609697
+      cache_write: 32494
+      cost: 0.6067
 ---
 # T-3786 Make the analyzer's and the curator's guard rows in strategic-agents.md name MultiEdit and ADR-0141's shell refusal
 

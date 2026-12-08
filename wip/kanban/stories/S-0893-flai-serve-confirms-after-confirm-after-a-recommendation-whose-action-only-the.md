@@ -3,14 +3,17 @@ id: S-0893
 type: story
 nature: improvement
 title: flai serve confirms after confirm_after a recommendation whose action only the operator can take, and starts the story's agent again with nothing changed
-status: ready
+status: in-progress
 owner: alex
 created: 2026-12-08T08:46:52Z
-updated: 2026-12-08T10:23:32Z
+updated: 2026-12-08T11:06:22Z
 transitions:
   - to: ready
     at: 2026-12-08T09:28:14Z
     by: alex
+  - to: in-progress
+    at: 2026-12-08T11:06:22Z
+    by: agent-S-0893
 tags: [flai, template]
 topics: [orchestration, cli]
 touches: [design/adrs/0342-flai-serve-confirms-no-recommendation-whose-act-only-the-operator-performs.md, design/adrs/README.md, design/system/strategic-agents.md, design/system/project-manifest.md, design/system/flai-cli.md, flai/internal/threads/threads.go, flai/internal/threads/threads_test.go, flai/internal/serve/confirm.go, flai/internal/serve/confirm_test.go, flai/cmd/thread.go, flai/cmd/thread_test.go, flai/internal/mcpserver/server.go, flai/internal/mcpserver/server_test.go, docs/users/flai.md, docs/users/flai-reference.md, docs/operators/settings.md, design/workflows/roles/orchestrator.md, template/root/design/workflows/roles/orchestrator.md, flai/internal/roles/baseline/orchestrator.md, design/conventions/strategic-agents.md, template/root/design/conventions/strategic-agents.md, design/conventions/work-management.md, template/root/design/conventions/work-management.md, flai/internal/harness/harness_test.go, template/CHANGELOG.md, design/issues/I-0441-flai-serve-confirms-after-confirm-after-a-recommendation-whose-action-only-the.md, design/issues/summary.md]
