@@ -498,7 +498,7 @@ Every flag of every flai command, with the commands that take it. What a flag me
 | `--note` | [flai issue bump](../users/flai-reference.md#flai-issue-bump), [flai issue new](../users/flai-reference.md#flai-issue-new) |
 | `--on` | [flai thread list](../users/flai-reference.md#flai-thread-list), [flai thread new](../users/flai-reference.md#flai-thread-new) |
 | `--open` | [flai dashboard](../users/flai-reference.md#flai-dashboard) |
-| `--operator-only` | [flai thread reply](../users/flai-reference.md#flai-thread-reply) |
+| `--operator-only` | [flai thread new](../users/flai-reference.md#flai-thread-new), [flai thread reply](../users/flai-reference.md#flai-thread-reply) |
 | `--output` | [flai formula stop](../users/flai-reference.md#flai-formula-stop) |
 | `--outside` | [flai serve agent harness](../users/flai-reference.md#flai-serve-agent-harness) |
 | `--owner` | [flai epic new](../users/flai-reference.md#flai-epic-new), [flai issue story](../users/flai-reference.md#flai-issue-story), [flai story new](../users/flai-reference.md#flai-story-new), [flai task new](../users/flai-reference.md#flai-task-new) |

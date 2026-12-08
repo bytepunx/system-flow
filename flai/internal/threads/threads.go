@@ -120,8 +120,9 @@ func ParseSource(v string) (Source, error) {
 // cites. The zero value is a plain reply.
 type Marks struct {
 	Recommendation bool
-	// OperatorOnly marks a recommendation on money or a host change as the
-	// operator's alone to confirm; it needs Recommendation.
+	// OperatorOnly marks a recommendation on money, a host change, or an act
+	// only the operator can carry out as the operator's alone to confirm
+	// (ADR-0206, ADR-0345); it needs Recommendation.
 	OperatorOnly bool
 	// Source is a repository path or item ID, validated as an anchor is; an
 	// empty Path cites nothing.

@@ -1752,6 +1752,33 @@ func TestAThreadReplyMarksARecommendationForTheOperatorAlone(t *testing.T) {
 	}
 }
 
+// ADR-0345, I-0441: thread_open's operator_only ends the opening entry with
+// the opener's paragraph, and the thread reads back as opened for the
+// operator alone; without it the entry has no such paragraph.
+func TestAThreadOpenMarksTheThreadForTheOperatorAlone(t *testing.T) {
+	t.Parallel()
+	f := setup(t)
+	const mark = "For the operator alone: flai serve does not confirm a recommendation on this thread after orchestration.permissions.confirm_after."
+	for _, marked := range []bool{true, false} {
+		in := map[string]any{"on": f.story.ID, "title": "Analysis agent", "text": "Set analysis.agent back to claude-code in system-flow.yaml."}
+		if marked {
+			in["operator_only"] = true
+		}
+		out, failed := f.call(t, "thread_open", in)
+		if failed != "" {
+			t.Fatal(failed)
+		}
+		th, err := threads.Get(f.repo, out["id"].(string))
+		if err != nil {
+			t.Fatal(err)
+		}
+		es := th.Entries()
+		if len(es) != 1 || strings.Contains(es[0].Text, mark) != marked || th.OpenedForOperatorAlone() != marked {
+			t.Errorf("operator_only %v: opened for the operator alone %v:\n%s", marked, th.OpenedForOperatorAlone(), th.Body)
+		}
+	}
+}
+
 // S-0220: the orchestrator's thread_reply is logged in its activity
 // document, saying whether it recommended or answered and what it cited,
 // with the thread's story as its item.

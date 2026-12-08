@@ -536,15 +536,16 @@ func (s *server) threadGet(_ context.Context, _ *mcp.CallToolRequest, in ThreadI
 
 // ThreadOpenIn opens a thread.
 type ThreadOpenIn struct {
-	Project string `json:"project,omitempty" jsonschema:"the project, by key or folder: needed only when the server serves more than one"`
-	On      string `json:"on" jsonschema:"repository path or work item ID the thread is about"`
-	Heading string `json:"heading,omitempty" jsonschema:"a heading in the document; it must exist"`
-	Title   string `json:"title"`
-	Text    string `json:"text" jsonschema:"the first entry"`
+	Project      string `json:"project,omitempty" jsonschema:"the project, by key or folder: needed only when the server serves more than one"`
+	On           string `json:"on" jsonschema:"repository path or work item ID the thread is about"`
+	Heading      string `json:"heading,omitempty" jsonschema:"a heading in the document; it must exist"`
+	Title        string `json:"title"`
+	Text         string `json:"text" jsonschema:"the first entry"`
+	OperatorOnly bool   `json:"operator_only,omitempty" jsonschema:"marks the thread for the operator alone (ADR-0345): its answer is an act only the operator can carry out, such as an operator's setting in system-flow.yaml, a settings page, or anything outside the repository, so flai serve never confirms a recommendation on it after orchestration.permissions.confirm_after; written as the paragraph For the operator alone: at the end of the first entry; leave it off for a question that asks for a decision an agent then carries out"`
 }
 
 func (s *server) threadOpen(_ context.Context, _ *mcp.CallToolRequest, in ThreadOpenIn) (*mcp.CallToolResult, ThreadDetail, error) {
-	th, err := threads.New(s.repo, threads.NewOptions{Title: in.Title, On: in.On, Heading: in.Heading, Author: s.agent, Text: in.Text, Now: s.now()})
+	th, err := threads.New(s.repo, threads.NewOptions{Title: in.Title, On: in.On, Heading: in.Heading, Author: s.agent, Text: in.Text, Now: s.now(), OperatorOnly: in.OperatorOnly})
 	if err != nil {
 		return nil, ThreadDetail{}, err
 	}
@@ -557,7 +558,7 @@ type ThreadReplyIn struct {
 	ID             string `json:"id"`
 	Text           string `json:"text"`
 	Recommendation bool   `json:"recommendation,omitempty" jsonschema:"the reply is a recommendation: the thread keeps its status and awaits the operator, who confirms it to make it the answer; refused on a resolved thread and on a thread you opened"`
-	OperatorOnly   bool   `json:"operator_only,omitempty" jsonschema:"marks a recommendation on money or a host change as the operator's alone, so flai serve never confirms it after orchestration.permissions.confirm_after (ADR-0206); written as the paragraph For the operator alone: above the source line; needs recommendation"`
+	OperatorOnly   bool   `json:"operator_only,omitempty" jsonschema:"marks a recommendation on money, a host change, or an act only the operator can carry out as the operator's alone, so flai serve never confirms it after orchestration.permissions.confirm_after (ADR-0206, ADR-0345); written as the paragraph For the operator alone: above the source line; needs recommendation"`
 	Source         string `json:"source,omitempty" jsonschema:"what the reply rests on: a repository path, such as an ADR, a design document, a convention, or a digest entry (design/digest/D-nnnn-<slug>.md, the answer the operator gave last time), or <path>#<heading> for a heading in it; both must exist. Written as the entry's last line, Source: <path> § <heading>"`
 }
 

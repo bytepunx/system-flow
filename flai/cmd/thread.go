@@ -81,18 +81,23 @@ func (a *app) printAnswered(repo *workitem.Repo, th *threads.Thread, e *digest.A
 
 func newThreadNewCmd(a *app) *cobra.Command {
 	var on, heading, by string
+	var operatorOnly bool
 	c := &cobra.Command{
 		Use:   "new \"<title>\" \"<text>\"",
 		Short: "Open a thread on a document, a heading in it, or a work item",
+		Long: `Opens a thread on a repository path, a heading in it, or a work item, with the text as its first entry.
+
+--operator-only marks the thread for the operator alone (ADR-0345): its answer is an act only the operator can carry out, such as an operator's setting in system-flow.yaml, a settings page, or anything outside the repository. It ends the first entry with the paragraph "For the operator alone: flai serve does not confirm a recommendation on this thread after orchestration.permissions.confirm_after.", and flai serve never confirms a recommendation on the thread in the operator's absence. Leave it off for a question that asks for a decision an agent then carries out.`,
 		Example: `  flai thread new --on design/system/flaiover-dashboard.md --heading "Workbench (E-0006)" "Should threads mirror into docs?" "Question text"
-  flai thread new --on S-0038 "Anchor format" "Do we need line anchors?"`,
+  flai thread new --on S-0038 "Anchor format" "Do we need line anchors?"
+  flai thread new --on S-0864 --operator-only "Analysis agent" "Set analysis.agent back to claude-code in system-flow.yaml."`,
 		Args: cobra.ExactArgs(2),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			repo, err := a.project()
 			if err != nil {
 				return err
 			}
-			th, err := threads.New(repo, threads.NewOptions{Title: args[0], Text: args[1], On: on, Heading: heading, Author: a.threadAuthor(by), Now: a.now()})
+			th, err := threads.New(repo, threads.NewOptions{Title: args[0], Text: args[1], On: on, Heading: heading, Author: a.threadAuthor(by), Now: a.now(), OperatorOnly: operatorOnly})
 			if err != nil {
 				return err
 			}
@@ -109,6 +114,7 @@ func newThreadNewCmd(a *app) *cobra.Command {
 	c.Flags().StringVar(&on, "on", "", "repository path or item ID the thread is about")
 	c.Flags().StringVar(&heading, "heading", "", "heading in the document (must exist)")
 	c.Flags().StringVar(&by, "by", "", "author (default: FLAI_AGENT, then config author)")
+	c.Flags().BoolVar(&operatorOnly, "operator-only", false, "the thread's answer is an act only the operator can carry out, such as an operator's setting in system-flow.yaml, a settings page, or anything outside the repository, so flai serve never confirms a recommendation on it after orchestration.permissions.confirm_after (ADR-0345)")
 	_ = c.MarkFlagRequired("on")
 	return c
 }
@@ -123,7 +129,7 @@ func newThreadReplyCmd(a *app) *cobra.Command {
 
 With --recommend the entry is a recommendation (ADR-0090): its heading says (recommendation), the status stays as it was, and the thread awaits the operator, who makes it the answer with flai thread confirm or answers otherwise. A recommendation is refused on a resolved thread and from the thread's opener.
 
---operator-only, with --recommend, marks a recommendation on money or a host change as the operator's alone (ADR-0206): it writes the paragraph "For the operator alone: flai serve does not confirm this after orchestration.permissions.confirm_after." above the source line, and flai serve never confirms it in the operator's absence.
+--operator-only, with --recommend, marks a recommendation on money, a host change, or an act only the operator can carry out as the operator's alone (ADR-0206, ADR-0345): it writes the paragraph "For the operator alone: flai serve does not confirm this after orchestration.permissions.confirm_after." above the source line, and flai serve never confirms it in the operator's absence.
 
 --source cites what the reply rests on: a file in the repository, or an item ID, and after # a heading in it. Both must exist. It is written as the entry's last line, Source: <path> § <heading>.
 
@@ -163,7 +169,7 @@ An answer by the operator (the manifest's owner) on a thread someone else opened
 	}
 	c.Flags().StringVar(&by, "by", "", "author (default: FLAI_AGENT, then config author)")
 	c.Flags().BoolVar(&recommend, "recommend", false, "post a recommendation: the status stays and the thread awaits the operator's confirmation (ADR-0090)")
-	c.Flags().BoolVar(&operatorOnly, "operator-only", false, "with --recommend: the recommendation, on money or a host change, is the operator's alone, and flai serve never confirms it after orchestration.permissions.confirm_after (ADR-0206)")
+	c.Flags().BoolVar(&operatorOnly, "operator-only", false, "with --recommend: the recommendation, on money, a host change, or an act only the operator can carry out, is the operator's alone, and flai serve never confirms it after orchestration.permissions.confirm_after (ADR-0206, ADR-0345)")
 	c.Flags().StringVar(&source, "source", "", "what the reply rests on, <path>[#<heading>]: a file in the repository and a heading in it")
 	return c
 }

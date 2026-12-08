@@ -7,6 +7,9 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/bytepunx/system-flow/flai/internal/threads"
+	"github.com/bytepunx/system-flow/flai/internal/workitem"
 )
 
 // S-0220, ADR-0090: flai thread reply posts a recommendation citing a
@@ -130,6 +133,36 @@ func TestAThreadRecommendationIsMarkedForTheOperatorAlone(t *testing.T) {
 	}
 	if want := "Buy it.\n\nFor the operator alone: flai serve does not confirm this after orchestration.permissions.confirm_after.\n\nSource: design/system/plan.md § Hosts"; last.Text != want {
 		t.Errorf("text %q, want %q", last.Text, want)
+	}
+}
+
+// ADR-0345, I-0441: flai thread new --operator-only ends the opening entry
+// with the opener's paragraph, and the thread reads back as opened for the
+// operator alone; without the flag the entry has no such paragraph.
+func TestAThreadIsOpenedForTheOperatorAlone(t *testing.T) {
+	t.Parallel()
+	useConfig(t, filepath.Join(t.TempDir(), "cfg.json"))
+	root := tempProject(t)
+	if _, errOut, code := runIn(t, root, "thread", "new", "--on", "system-flow.yaml", "--by", "agent-S-0001", "--operator-only", "Analysis agent", "Set analysis.agent back to claude-code in system-flow.yaml."); code != 0 {
+		t.Fatalf("thread new --operator-only: %d %s", code, errOut)
+	}
+	if _, errOut, code := runIn(t, root, "thread", "new", "--on", "system-flow.yaml", "--by", "agent-S-0001", "Which port?", "Eight or nine?"); code != 0 {
+		t.Fatalf("thread new: %d %s", code, errOut)
+	}
+	repo, err := workitem.Open(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	const mark = "For the operator alone: flai serve does not confirm a recommendation on this thread after orchestration.permissions.confirm_after."
+	for id, want := range map[string]bool{"TH-0001": true, "TH-0002": false} {
+		th, err := threads.Get(repo, id)
+		if err != nil {
+			t.Fatal(err)
+		}
+		es := th.Entries()
+		if len(es) != 1 || strings.Contains(es[0].Text, mark) != want || th.OpenedForOperatorAlone() != want {
+			t.Errorf("%s: opened for the operator alone %v, want %v:\n%s", id, th.OpenedForOperatorAlone(), want, th.Body)
+		}
 	}
 }
 

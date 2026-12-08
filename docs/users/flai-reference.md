@@ -6020,11 +6020,16 @@ Open a thread on a document, a heading in it, or a work item.
 flai thread new "<title>" "<text>" [flags]
 ```
 
+Opens a thread on a repository path, a heading in it, or a work item, with the text as its first entry.
+
+--operator-only marks the thread for the operator alone (ADR-0345): its answer is an act only the operator can carry out, such as an operator's setting in system-flow.yaml, a settings page, or anything outside the repository. It ends the first entry with the paragraph "For the operator alone: flai serve does not confirm a recommendation on this thread after orchestration.permissions.confirm\_after.", and flai serve never confirms a recommendation on the thread in the operator's absence. Leave it off for a question that asks for a decision an agent then carries out.
+
 Examples:
 
 ```bash
 flai thread new --on design/system/flaiover-dashboard.md --heading "Workbench (E-0006)" "Should threads mirror into docs?" "Question text"
 flai thread new --on S-0038 "Anchor format" "Do we need line anchors?"
+flai thread new --on S-0864 --operator-only "Analysis agent" "Set analysis.agent back to claude-code in system-flow.yaml."
 ```
 
 Flags:
@@ -6034,6 +6039,7 @@ Flags:
 | `--by` string | author (default: FLAI\_AGENT, then config author) |
 | `--heading` string | heading in the document (must exist) |
 | `--on` string | repository path or item ID the thread is about |
+| `--operator-only` | the thread's answer is an act only the operator can carry out, such as an operator's setting in system-flow.yaml, a settings page, or anything outside the repository, so flai serve never confirms a recommendation on it after orchestration.permissions.confirm\_after (ADR-0345) |
 
 #### flai thread reply
 
@@ -6047,7 +6053,7 @@ Adds an entry to a thread. A reply from anyone but the opener marks the thread a
 
 With --recommend the entry is a recommendation (ADR-0090): its heading says (recommendation), the status stays as it was, and the thread awaits the operator, who makes it the answer with flai thread confirm or answers otherwise. A recommendation is refused on a resolved thread and from the thread's opener.
 
---operator-only, with --recommend, marks a recommendation on money or a host change as the operator's alone (ADR-0206): it writes the paragraph "For the operator alone: flai serve does not confirm this after orchestration.permissions.confirm\_after." above the source line, and flai serve never confirms it in the operator's absence.
+--operator-only, with --recommend, marks a recommendation on money, a host change, or an act only the operator can carry out as the operator's alone (ADR-0206, ADR-0345): it writes the paragraph "For the operator alone: flai serve does not confirm this after orchestration.permissions.confirm\_after." above the source line, and flai serve never confirms it in the operator's absence.
 
 --source cites what the reply rests on: a file in the repository, or an item ID, and after # a heading in it. Both must exist. It is written as the entry's last line, Source: &lt;path&gt; § &lt;heading&gt;.
 
@@ -6066,7 +6072,7 @@ Flags:
 | Flag | Meaning |
 |------|---------|
 | `--by` string | author (default: FLAI\_AGENT, then config author) |
-| `--operator-only` | with --recommend: the recommendation, on money or a host change, is the operator's alone, and flai serve never confirms it after orchestration.permissions.confirm\_after (ADR-0206) |
+| `--operator-only` | with --recommend: the recommendation, on money, a host change, or an act only the operator can carry out, is the operator's alone, and flai serve never confirms it after orchestration.permissions.confirm\_after (ADR-0206, ADR-0345) |
 | `--recommend` | post a recommendation: the status stays and the thread awaits the operator's confirmation (ADR-0090) |
 | `--source` string | what the reply rests on, &lt;path&gt;[#&lt;heading&gt;]: a file in the repository and a heading in it |
 
