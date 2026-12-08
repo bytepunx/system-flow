@@ -7,7 +7,7 @@ count: 2
 cost: 48h
 first_reported: 2026-12-02T20:10:18Z
 last_reported: 2026-12-07T06:09:45Z
-updated: 2026-12-07T06:09:45Z
+updated: 2026-12-08T08:46:52Z
 usage:
   strategic:
     - kind: analyzer
@@ -55,3 +55,5 @@ flai stats waiting.weeks[] 2026-W49 threads.timeout: count 1, total_seconds 172,
 Found by the analysis in [2026-12-02-all.md](../analysis/2026-12-02-all.md).
 
 Found by the analysis in [2026-12-07-all.md](../analysis/2026-12-07-all.md).
+
+Story S-0893 remediates this issue, created from it at 2026-12-08T08:46:52Z.
