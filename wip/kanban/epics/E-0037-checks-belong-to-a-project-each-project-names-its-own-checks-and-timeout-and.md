@@ -55,15 +55,21 @@ usage:
           cache_write: 327425
           cost: 10.5774
     - kind: orchestrator
-      seconds: 162
+      seconds: 219
       estimated: true
       models:
         - model: claude-opus-5-5
-          input: 68
-          output: 485
-          cache_read: 2095455
-          cache_write: 394873
-          cost: 0.8226
+          input: 82
+          output: 562
+          cache_read: 2586335
+          cache_write: 506094
+          cost: 1.0217
+        - model: claude-sonnet-5-5
+          input: 8
+          output: 100
+          cache_read: 77298
+          cache_write: 35854
+          cost: 0.0942
 ---
 # E-0037 Checks belong to a project: each project names its own checks and timeout and keeps its own runs, and nothing set for one project reaches another's stories
 
