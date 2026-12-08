@@ -83,7 +83,8 @@ func TestLogReadReadsEachKindOfLogFlaiWritesForTheProject(t *testing.T) {
 		"planner's run":            {filepath.Join(serve, "agents", "shipyard-planner-20261114T100000Z.log"), filepath.Join(serve, "agents", "shipyard-planner-20261114T100000Z.log")},
 		"defined role's run":       {filepath.Join(serve, "agents", "shipyard-reviewer-20261114T100000Z.log"), filepath.Join(serve, "agents", "shipyard-reviewer-20261114T100000Z.log")},
 		"image job":                {jobs.logs["20261113T093000Z-001"], "~/.flai/serve/image-jobs/20261113T093000Z-001.log"},
-		"checks run":               {filepath.Join(serve, "checks", "S-0001-20261114T100000Z.log"), filepath.Join(serve, "checks", "S-0001-20261114T100000Z.log")},
+		"checks run":               {filepath.Join(p.Root, ".flai-cache", "checks", "S-0001-20261114T100000Z.log"), ".flai-cache/checks/S-0001-20261114T100000Z.log"},
+		"checks run before S-0884": {filepath.Join(serve, "checks", "S-0001-20261114T100000Z.log"), filepath.Join(serve, "checks", "S-0001-20261114T100000Z.log")},
 		"flai serve's own log":     {filepath.Join(serve, "serve.log"), "~/.flai/serve/serve.log"},
 		"the host's log beside it": {filepath.Join(home, ".flai", "host", "host.log"), "~/.flai/host/host.log"},
 	} {
@@ -97,6 +98,32 @@ func TestLogReadReadsEachKindOfLogFlaiWritesForTheProject(t *testing.T) {
 		if got != want {
 			t.Errorf("%s:\n got %+v\nwant %+v", name, got, want)
 		}
+	}
+}
+
+// S-0884: a checks run's log is kept under its project's .flai-cache/checks,
+// so log.read reads a project's own by the path its run names, relative or
+// absolute, and refuses another project's of the same story, which lies
+// outside the project's .flai-cache.
+func TestLogReadReadsTheProjectsChecksRunAndNotAnothers(t *testing.T) {
+	own, other := shipyard(t), harbour(t)
+	_, host := logsHome(t, nil)
+	const name = "S-0007-20261207T100000Z.log"
+	ownLog := filepath.Join(own.Root, ".flai-cache", "checks", name)
+	otherLog := filepath.Join(other.Root, ".flai-cache", "checks", name)
+	writeLog(t, ownLog, "shipyard's checks\n")
+	writeLog(t, otherLog, "harbour's checks\n")
+	for _, given := range []string{ownLog, ".flai-cache/checks/" + name} {
+		got, e := readLogPart(t, host, own, given, 0)
+		if e != nil || got.Text != "shipyard's checks\n" {
+			t.Errorf("the project's own checks run, %s: %+v %v", given, got, e)
+		}
+	}
+	if got, e := readLogPart(t, host, other, otherLog, 0); e != nil || got.Text != "harbour's checks\n" {
+		t.Errorf("the other project reads its own: %+v %v", got, e)
+	}
+	if got, e := readLogPart(t, host, own, otherLog, 0); e == nil || e.Code != channel.CodeInvalidParams || strings.Contains(e.Message, "harbour's checks") {
+		t.Errorf("another project's checks run of the same story: %+v %v, want a refusal", got, e)
 	}
 }
 

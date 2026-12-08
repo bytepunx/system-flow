@@ -1,6 +1,6 @@
 ---
 title: flai command reference
-updated: 2026-12-04
+updated: 2026-12-08
 status: active
 ---
 
@@ -616,7 +616,7 @@ Run every named check, in order, in the story's worktree, or with --job ask flai
 flai checks run <story-id> [flags]
 ```
 
-Runs each check named in flai serve checks set, or, when it names none, the manifest's checks:, in order, in the story's worktree, stopping at the first to fail. Bounded by the configured time limit (flai serve checks timeout); flai checks cancel stops it early. This blocks until the run ends, real minutes, not seconds; the outcome and duration stay with the story (flai checks status) until it is accepted.
+Runs each check named in flai serve checks set, or, when it names none, the manifest's checks:, in order, in the story's worktree, stopping at the first to fail. Bounded by the configured time limit (flai serve checks timeout); flai checks cancel stops it early. This blocks until the run ends, real minutes, not seconds; the outcome and duration stay with the story (flai checks status) until it is accepted. A run, its state and its log, is kept under the project's .flai-cache/checks, so flai checks status, tail, and cancel read the run of the project they run in.
 
 With --job it runs nothing here: it asks flai serve to run the checks against the story's kluster namespace as it is deployed, at the story branch's head, with the namespace's variables, as a job (ADR-0292), and is how a story's agent asks for its own story alone: FLAI\_STORY, else the story in an agent name of the form agent-S-nnnn. A session with a story of its own is refused another before anything is asked; with neither, as in the operator's shell, the story given is asked for. On the host it writes a request under .flai-cache/kluster/requests. In a story's container, where the main checkout's .flai-cache/kluster is absent, it writes the request under the story's agent cache folder, .flai-cache/agents/S-nnnn/kluster-requests (ADR-0327). It waits at most ten seconds for flai serve to take it, and prints the answer: the job's id and the jobs ahead of it, and whether this request queued it or found a job of the story already queued or running, which queues nothing again, and where the log goes; or, for a story in review, the record's checks run, its commit, outcome, and log, with nothing queued. A refusal prints flai serve's reason and exits 1: while the namespace is not deployed at the story branch's head with a deploy that passed, saying to deploy it first with flai kluster deploy S-nnnn --job; while the checks host action or the kluster host action is off; with no checks named or no kluster.deploy set; with uncommitted changes in the worktree; or for a story not in progress. A request no flai serve takes is withdrawn, and flai says flai serve is not running and exits 1.
 

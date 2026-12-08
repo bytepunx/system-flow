@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/bytepunx/system-flow/flai/internal/kluster"
+	"github.com/bytepunx/system-flow/flai/internal/serve"
 	"github.com/bytepunx/system-flow/flai/internal/workitem"
 )
 
@@ -96,6 +97,15 @@ func TestChecksRunEndToEndThroughTheCLI(t *testing.T) {
 		t.Errorf("tail should have read something: %+v", tailResult)
 	}
 
+	// the run is kept under the project's .flai-cache/checks (S-0884)
+	dir := filepath.Join(root, ".flai-cache", "checks")
+	if log, _ := run["log"].(string); filepath.Dir(log) != dir || !strings.HasPrefix(filepath.Base(log), story+"-") {
+		t.Errorf("the run's log is %q, want one in %s", run["log"], dir)
+	}
+	if _, err := os.Stat(filepath.Join(dir, story+".json")); err != nil {
+		t.Errorf("the run's state is not in the project's .flai-cache/checks: %v", err)
+	}
+
 	// a second run is fine now that the first has ended
 	if _, errOut, code := runIn(t, root, "checks", "run", story); code != 0 {
 		t.Errorf("a second run once the first ended: %d %s", code, errOut)
@@ -122,6 +132,73 @@ func TestChecksCancelRefusesWhenNothingIsRunning(t *testing.T) {
 	}
 }
 
+// checksOf is a project for flai checks to read a run in: its .gitignore
+// lists .flai-cache/ (D-0402), and run, S-0007's run, is kept under its
+// .flai-cache/checks with its log holding logText.
+func checksOf(t *testing.T, run serve.ChecksRun, logText string) string {
+	t.Helper()
+	root := tempProject(t)
+	dir := filepath.Join(root, ".flai-cache", "checks")
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(root, ".gitignore"), []byte(".flai-cache/\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	run.Story, run.Root, run.Log = "S-0007", root, filepath.Join(dir, "S-0007-20261207T100000Z.log")
+	if err := os.WriteFile(run.Log, []byte(logText), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	data, err := json.Marshal(run)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "S-0007.json"), data, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	return root
+}
+
+// S-0884: a checks run is kept under its project, so flai checks status,
+// tail, and cancel in a project read that project's run of S-0007, never
+// another's of the same story.
+func TestChecksStatusTailAndCancelReadTheProjectsOwnRun(t *testing.T) {
+	t.Parallel()
+	useConfig(t, filepath.Join(t.TempDir(), "cfg.json"))
+	passed := checksOf(t, serve.ChecksRun{Outcome: "passed", Started: "2026-12-07T10:00:00Z", Ended: "2026-12-07T10:01:00Z"}, "passed's output\n")
+	running := checksOf(t, serve.ChecksRun{Running: true, Current: "e2e", PID: 4242, Started: "2026-12-07T11:00:00Z"}, "running's output\n")
+
+	for root, want := range map[string]string{
+		passed:  "S-0007: passed, started 2026-12-07T10:00:00Z, ended 2026-12-07T10:01:00Z",
+		running: "S-0007: running e2e (pid 4242), started 2026-12-07T11:00:00Z",
+	} {
+		if out, errOut, code := runIn(t, root, "checks", "status", "S-0007"); code != 0 || !strings.Contains(out, want) {
+			t.Errorf("status in %s: %d %q %s, want %q", root, code, out, errOut, want)
+		}
+	}
+	for root, logs := range map[string][2]string{passed: {"passed's output", "running's output"}, running: {"running's output", "passed's output"}} {
+		_, errOut, code := runIn(t, root, "checks", "tail", "S-0007", "--from", "0", "--wait", "0")
+		if code != 0 || !strings.Contains(errOut, logs[0]) || strings.Contains(errOut, logs[1]) {
+			t.Errorf("tail in %s: %d %s, want its own log, %q", root, code, errOut, logs[0])
+		}
+	}
+
+	// cancel asks the running project's run to stop, and refuses in the
+	// project whose run has ended, asking nothing of the other's
+	if _, errOut, code := runIn(t, passed, "checks", "cancel", "S-0007", "--grace-seconds", "0"); code == 0 || !strings.Contains(errOut, "no checks run is active for S-0007") {
+		t.Errorf("cancel where the run ended: %d %s", code, errOut)
+	}
+	if _, errOut, code := runIn(t, running, "checks", "cancel", "S-0007", "--grace-seconds", "0"); code == 0 || !strings.Contains(errOut, "S-0007 did not stop within 0s") {
+		t.Errorf("cancel where it runs, with no run there to stop it: %d %s", code, errOut)
+	}
+	if _, err := os.Stat(filepath.Join(running, ".flai-cache", "checks", "S-0007.cancel")); err != nil {
+		t.Errorf("cancel did not ask the running project's run to stop: %v", err)
+	}
+	if _, err := os.Stat(filepath.Join(passed, ".flai-cache", "checks", "S-0007.cancel")); !os.IsNotExist(err) {
+		t.Errorf("cancel asked the other project's run to stop: %v", err)
+	}
+}
+
 // checksJob is S-0007's checks job, ended with outcome when it is not empty:
 // in its namespace s-0007, with the checks unit and e2e, e2e failing with
 // exit code 3 when outcome is failed.
@@ -131,7 +208,7 @@ func checksJob(root string, started bool, outcome string) kluster.AskedJob {
 	if outcome == "" {
 		return j
 	}
-	log := filepath.Join(root, ".flai-cache", "serve", "checks", "S-0007.log")
+	log := filepath.Join(root, ".flai-cache", "checks", "S-0007-20261207T100000Z.log")
 	zero, three := 0, 3
 	j.Log = log
 	j.Checks = &kluster.ChecksResult{Outcome: outcome, Commit: klusterHead, Log: log, Checks: []kluster.Check{
@@ -158,7 +235,7 @@ func queuedChecks(job kluster.AskedJob, log string) func(kluster.Request) kluste
 func TestChecksRunJobAsksFlaiServe(t *testing.T) {
 	root := jobProject(t)
 	running := checksJob(root, false, "")
-	dir := filepath.Join(root, ".flai-cache", "serve", "checks")
+	dir := filepath.Join(root, ".flai-cache", "checks")
 	got := serveKluster(t, root, "S-0007", kluster.KindChecks, queuedChecks(running, dir), running)
 	out, errOut, code := runKluster(t, root, false, "", "checks", "run", "S-7", "--job")
 	if code != 0 {

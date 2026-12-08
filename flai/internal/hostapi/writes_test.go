@@ -2393,6 +2393,34 @@ func TestChecksHostActionJournalEntry(t *testing.T) {
 	}
 }
 
+// S-0884: a checks run is kept under its project's .flai-cache/checks, so
+// each checks.* method runs flai in the root of the project the request
+// names: two projects with a story S-0007 each run, read, tail, and cancel
+// their own run.
+func TestChecksMethodsRunInTheProjectTheRequestNames(t *testing.T) {
+	projects := []channel.Project{harbour(t), shipyard(t)}
+	host := Host{Enabled: func(action, root string) bool {
+		return action == ActionChecks && slices.ContainsFunc(projects, func(p channel.Project) bool { return p.Root == root })
+	}}
+	for _, p := range projects {
+		for name, params := range map[string]string{
+			"checks.run":    `{"id":"S-0007",` + rid + `}`,
+			"checks.status": `{"id":"S-0007"}`,
+			"checks.tail":   `{"id":"S-0007","from":0}`,
+			"checks.cancel": `{"id":"S-0007",` + rid + `}`,
+		} {
+			rec := &recorder{ran: Ran{Stdout: []byte(`{"story":"S-0007","outcome":"passed"}`)}}
+			if _, e := writeMethods(rec.run, time.Now, host)[name](context.Background(), p, json.RawMessage(params)); e != nil {
+				t.Errorf("%s in %s: %+v", name, p.Key, e)
+				continue
+			}
+			if len(rec.runs) != 1 || rec.runs[0].Dir != p.Root || !slices.Contains(rec.runs[0].Args, "S-0007") {
+				t.Errorf("%s in %s ran %+v, want flai checks for S-0007 in %s", name, p.Key, rec.runs, p.Root)
+			}
+		}
+	}
+}
+
 // S-0273: test.run runs flai test --json in a story's worktree under the
 // checks host action, and answers its result whether the tiers passed or a
 // tier failed; flai test unable to answer is an error with flai's words.

@@ -167,7 +167,10 @@ func hostSpecs() map[string]spec {
 		}},
 
 		// checks.status: a read of what flai checks status already reports:
-		// the current or last run for a story (S-0082).
+		// the current or last run for a story (S-0082). Like every checks.*
+		// method it runs flai in the root of the project the request names,
+		// whose .flai-cache/checks keeps that project's runs, so a story ID
+		// two projects share reads and writes each project's own (S-0884).
 		"checks.status": read(func(_ channel.Project, raw json.RawMessage) ([]string, string, *channel.Error) {
 			in, e := decode[struct {
 				ID string `json:"id"`

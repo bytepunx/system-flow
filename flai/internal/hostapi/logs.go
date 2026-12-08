@@ -8,8 +8,9 @@ package hostapi
 // flai's state folder holds its tokens beside the logs, so log.read reads a
 // regular .log file only, by its real path, and only where flai writes the
 // project's logs: under the project's .flai-cache but not in its worktrees,
-// and in flai serve's state folder, Host.ServeDir, serve.log, the host's
-// host.log beside it, and the agent runs, image jobs, and checks runs whose
+// among them its checks runs' logs in .flai-cache/checks (S-0884), and in
+// flai serve's state folder, Host.ServeDir, serve.log, the host's host.log
+// beside it, and the agent runs, image jobs, and older checks runs whose
 // names or records say they are the project's.
 
 import (
@@ -33,8 +34,9 @@ import (
 
 // The folders and files of flai serve's state folder that log.read reads, as
 // flai serve names them: serve.Dir.Log, the launcher's openLog under agents,
-// the image jobs' folder, and the checks runs' folder; and host.Dir.Log in
-// the host's folder beside it, both named for the folder of the config file.
+// the image jobs' folder, and the folder checks runs were kept in before
+// S-0884; and host.Dir.Log in the host's folder beside it, both named for the
+// folder of the config file.
 const (
 	serveLogName   = "serve.log"
 	serveAgents    = "agents"
@@ -220,8 +222,8 @@ func logConfined(host Host, p channel.Project, given, real string) *channel.Erro
 // serveLogOwned refuses real, at rel in flai serve's state folder, unless
 // it is serve.log or a log of the project's own: an agent run's, named for
 // the project's key and a subject of the project's; an image job's that
-// Host.Images says is the project's; or a checks run's of a story whose
-// checks record names the project's root.
+// Host.Images says is the project's; or an older checks run's of a story
+// whose checks record names the project's root.
 func serveLogOwned(host Host, p channel.Project, given, real, rel string) *channel.Error {
 	folder, name, inFolder := strings.Cut(rel, "/")
 	if !inFolder {
@@ -300,7 +302,10 @@ func roleNames(root string) []string {
 // folder dir, is a checks run of the project at root: <story>-<stamp>.log,
 // whose story's checks record, <story>.json beside it, names root. The
 // record is the story's newest run's, so a story's older runs are read
-// while its newest is the project's.
+// while its newest is the project's. flai no longer writes there: since
+// S-0884 a checks run is kept under its project's .flai-cache/checks, which
+// log.read reads as the project's .flai-cache, so this reads only the runs
+// left in flai serve's folder from before.
 func checksLogOwned(root, dir, name string) bool {
 	m := checksLogName.FindStringSubmatch(name)
 	if m == nil {

@@ -38,7 +38,9 @@ manifest's checks:, in order, in the story's worktree, stopping at the
 first to fail. Bounded by the configured time limit (flai serve checks
 timeout); flai checks cancel stops it early. This blocks until the run
 ends, real minutes, not seconds; the outcome and duration stay with the
-story (flai checks status) until it is accepted.
+story (flai checks status) until it is accepted. A run, its state and its
+log, is kept under the project's .flai-cache/checks, so flai checks status,
+tail, and cancel read the run of the project they run in.
 
 ` + checksJobHelp,
 		Example: `  flai checks run S-0578
@@ -154,7 +156,7 @@ func (a *app) runChecksRun(story string) error {
 		fmt.Fprintf(a.errOut, "%s: checks run in its agent's container\n", story)
 	}
 	worktree := repo.WorktreePath(story)
-	run, err := a.serveDir().RunChecksIn(context.Background(), story, mainRootOf(repo), worktree, cfg, env, in, a.now)
+	run, err := serve.ChecksOf(mainRootOf(repo)).RunIn(context.Background(), story, worktree, cfg, env, in, a.now)
 	if err != nil {
 		return err
 	}
@@ -167,7 +169,11 @@ func newChecksStatusCmd(a *app) *cobra.Command {
 		Short: "The current or last run for a story: which check, pass or fail so far, outcome and duration once ended",
 		Args:  cobra.ExactArgs(1),
 		RunE: func(_ *cobra.Command, args []string) error {
-			run, ok := a.serveDir().ChecksState(args[0])
+			checks, err := a.projectChecks()
+			if err != nil {
+				return err
+			}
+			run, ok := checks.State(args[0])
 			if !ok {
 				run = serve.ChecksRun{Story: args[0]}
 			}
@@ -183,16 +189,31 @@ func newChecksCancelCmd(a *app) *cobra.Command {
 		Short: "Stop an active run: terminate, then, if it has not gone, kill",
 		Args:  cobra.ExactArgs(1),
 		RunE: func(_ *cobra.Command, args []string) error {
-			d := time.Duration(grace) * time.Second
-			if err := a.serveDir().CancelChecks(args[0], d, a.sleep); err != nil {
+			checks, err := a.projectChecks()
+			if err != nil {
 				return err
 			}
-			run, _ := a.serveDir().ChecksState(args[0])
+			d := time.Duration(grace) * time.Second
+			if err := checks.Cancel(args[0], d, a.sleep); err != nil {
+				return err
+			}
+			run, _ := checks.State(args[0])
 			return a.printChecksRun(run)
 		},
 	}
 	c.Flags().IntVar(&grace, "grace-seconds", 10, "how long to wait for the run to stop before giving up on reporting it (the kill itself has its own, shorter grace period)")
 	return c
+}
+
+// projectChecks is the checks runs of the project flai runs in, kept under
+// its main checkout's .flai-cache, so that a story ID another project shares
+// never reaches this project's run (S-0884).
+func (a *app) projectChecks() (serve.Checks, error) {
+	repo, err := a.project()
+	if err != nil {
+		return serve.Checks{}, err
+	}
+	return serve.ChecksOf(mainRootOf(repo)), nil
 }
 
 func (a *app) printChecksRun(run serve.ChecksRun) error {
@@ -241,9 +262,13 @@ loop for as long as the review page (or a shell) wants to keep watching.`,
 }
 
 func (a *app) runChecksTail(story string, from int64, wait time.Duration) error {
+	checks, err := a.projectChecks()
+	if err != nil {
+		return err
+	}
 	deadline := a.now().Add(wait)
 	for {
-		run, _ := a.serveDir().ChecksState(story)
+		run, _ := checks.State(story)
 		next, err := a.tailOnce(run.Log, from)
 		if err != nil {
 			return err
