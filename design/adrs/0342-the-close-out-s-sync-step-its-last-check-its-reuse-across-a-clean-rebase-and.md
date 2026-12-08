@@ -1,7 +1,7 @@
 ---
 id: ADR-0342
 title: "The close-out's sync step, its last check, its reuse across a clean rebase, and the acceptance's verify_behind_main leave out of main's new paths every folder flai writes, not the wip folder alone, and a round reuses every tier main's new paths do not select, wherever it stands in the order"
-status: proposed
+status: accepted
 date: 2026-12-08
 supersedes: []
 superseded_by: []
