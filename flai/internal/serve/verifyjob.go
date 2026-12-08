@@ -127,17 +127,6 @@ func closeOutEnv(env []string, by, job string) []string {
 	return append(out, "FLAI_AGENT="+by, closeout.JobEnv+"="+job, closeout.ProgressEnv+"=1")
 }
 
-// StillRuns reports whether process pid, started at start, still runs: the
-// alive closeout.RunningJob takes for the flai serve a job names. A start that
-// is not known, on either side, is taken as the same.
-func StillRuns(pid int, start int64) bool {
-	if !Alive(pid) {
-		return false
-	}
-	at := Started(pid)
-	return start == 0 || at == 0 || at == start
-}
-
 // verifyPass takes the close-out requests of one served project every second
 // and answers each: from the verify record, with the id of the story's job
 // that runs, by starting one, or, while an upgrade waits on the drain, by

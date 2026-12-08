@@ -407,9 +407,13 @@ func (r *run) git(args ...string) (string, error) { return r.o.Runner.Run(r.wt, 
 // message. While a rebase of the story's branch waits on a stop the agent
 // resolved and staged, it commits nothing and leaves the rebase to the sync
 // step, which continues it (ADR-0294); any other rebase in progress it
-// refuses, as the sync does.
+// refuses, as the sync does. While another job of the story's runs in its
+// worktree it commits nothing and refuses, as the sync would (I-0424).
 func (r *run) commit() error {
 	r.res.Left = []string{}
+	if err := storygit.JobRefusal(r.o.Repo, r.story.ID, r.again()); err != nil {
+		return err
+	}
 	if storygit.RebaseInProgress(r.o.Runner, r.wt) {
 		return r.waitingRebase()
 	}

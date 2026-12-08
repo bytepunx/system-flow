@@ -15,10 +15,12 @@ import (
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
+	"github.com/bytepunx/system-flow/flai/internal/closeout"
 	"github.com/bytepunx/system-flow/flai/internal/execx"
 	"github.com/bytepunx/system-flow/flai/internal/issues"
 	"github.com/bytepunx/system-flow/flai/internal/mcpserver"
 	"github.com/bytepunx/system-flow/flai/internal/messages"
+	"github.com/bytepunx/system-flow/flai/internal/proc"
 	"github.com/bytepunx/system-flow/flai/internal/storygit"
 	"github.com/bytepunx/system-flow/flai/internal/threads"
 	"github.com/bytepunx/system-flow/flai/internal/workitem"
@@ -569,6 +571,57 @@ func TestSyncRefusesInAStorysContainer(t *testing.T) {
 	useConfig(t, filepath.Join(t.TempDir(), "host.json"))
 	if out, errOut, code := runIn(t, wt, "stream", "sync", "S-0001"); code != 0 || !strings.Contains(out, "story/S-0001 is rebased onto main") {
 		t.Errorf("sync on the host rebases: exit %d\n%s%s", code, out, errOut)
+	}
+}
+
+// I-0424: while the story's close-out job runs in its worktree, flai stream
+// sync refuses before any git call, exits non-zero, and names the job, its
+// log, and what to do; the branch and HEAD stay as they were. Run with the
+// job's id in FLAI_JOB, as the job's own sync, it rebases.
+func TestSyncRefusesWhileTheStorysCloseOutJobRuns(t *testing.T) {
+	t.Setenv("FLAI_AGENT", "tester")
+	t.Setenv(closeout.JobEnv, "")
+	root := syncProject(t)
+	wt := openSyncStory(t, root, 1, "docs")
+	commitIn(t, wt, "docs/guide.md", "branch's line\n")
+	// main moves on, so a rebase would have something to do
+	_ = os.WriteFile(filepath.Join(root, "README.md"), []byte("readme\n"), 0o644)
+	gitIn(t, root, "add", "README.md")
+	gitIn(t, root, "commit", "-q", "-m", "docs: readme")
+	head := gitIn(t, wt, "rev-parse", "HEAD")
+	dir := closeout.Dir(filepath.Join(root, ".flai-cache"))
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	job := closeout.Job{ID: "S-0001-20261208T090000Z", Story: "S-0001", By: "agent-S-0001", Started: time.Now(),
+		ServePID: os.Getpid(), ServeStart: proc.Started(os.Getpid())}
+	if err := closeout.WriteJob(dir, job); err != nil {
+		t.Fatal(err)
+	}
+
+	out, errOut, code := runIn(t, wt, "stream", "sync", "S-0001")
+	if code == 0 || out != "" {
+		t.Fatalf("sync while the close-out job runs must be refused: exit %d\n%s", code, out)
+	}
+	for _, want := range []string{
+		"S-0001's close-out job S-0001-20261208T090000Z runs in its worktree, so story/S-0001 is not synced",
+		"its log is .flai-cache/verify/jobs/S-0001.log",
+		"Wait for the job's verified event (the MCP tool wait_for_events), or for it to end, then run flai stream sync S-0001 again and ask for the close-out again",
+	} {
+		if !strings.Contains(errOut, want) {
+			t.Errorf("the refusal must say %q:\n%s", want, errOut)
+		}
+	}
+	if got := gitIn(t, wt, "rev-parse", "HEAD"); got != head {
+		t.Errorf("a refused sync moved HEAD from %s to %s", head, got)
+	}
+	if storygit.RebaseInProgress(execx.System{}, wt) {
+		t.Error("a refused sync started a rebase")
+	}
+
+	t.Setenv(closeout.JobEnv, job.ID)
+	if out, errOut, code := runIn(t, wt, "stream", "sync", "S-0001"); code != 0 || !strings.Contains(out, "story/S-0001 is rebased onto main") {
+		t.Errorf("the job's own sync rebases: exit %d\n%s%s", code, out, errOut)
 	}
 }
 

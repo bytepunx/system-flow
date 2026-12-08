@@ -194,6 +194,14 @@ inside its worktree (ADR-0069). It never stashes: a worktree with uncommitted
 changes is refused, touching nothing, and each uncommitted path is named, so
 commit each task on the story branch before you sync.
 
+While another job of the story's runs in its worktree, a close-out, a rebase
+and resolve, or a state job of flai serve's, it is refused before any git
+call, touching nothing, and exits non-zero: a rebase would change the files
+the job's tiers read and lose its run (I-0424). The refusal names the job, its
+kind, and its log; wait for the job's verified event, or for it to end, then
+sync again and ask for the close-out again. A sync the job runs itself, whose
+FLAI_JOB names it, is not refused, nor is one whose flai serve has ended.
+
 Conflicts stop the rebase inside the worktree. Each conflicting path is listed
 on a line of its own, with how to continue (resolve each path, git add it, and
 sync again) and how to abort (git rebase --abort in the worktree, which puts

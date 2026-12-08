@@ -19,12 +19,14 @@ import (
 
 	"github.com/bytepunx/system-flow/flai/internal/buildinfo"
 	"github.com/bytepunx/system-flow/flai/internal/check"
+	"github.com/bytepunx/system-flow/flai/internal/closeout"
 	ctxpack "github.com/bytepunx/system-flow/flai/internal/context"
 	"github.com/bytepunx/system-flow/flai/internal/execx"
 	"github.com/bytepunx/system-flow/flai/internal/gittest"
 	"github.com/bytepunx/system-flow/flai/internal/inbox"
 	"github.com/bytepunx/system-flow/flai/internal/issues"
 	"github.com/bytepunx/system-flow/flai/internal/messages"
+	"github.com/bytepunx/system-flow/flai/internal/proc"
 	"github.com/bytepunx/system-flow/flai/internal/storygit"
 	"github.com/bytepunx/system-flow/flai/internal/threads"
 	"github.com/bytepunx/system-flow/flai/internal/workflow"
@@ -275,6 +277,53 @@ func TestRunStopsAtARefusedSyncBeforeTheMove(t *testing.T) {
 	}
 	if !storygit.RebaseInProgress(execx.System{}, wt) {
 		t.Fatal("the refused call touched the rebase")
+	}
+}
+
+// I-0424: while another job of the story runs in its worktree, the close
+// stops at the commit step before it commits anything, naming the job and
+// saying to close the task again once it ended; the task stays as it was.
+func TestRunStopsBeforeItCommitsWhileAJobOfTheStoryRuns(t *testing.T) {
+	t.Setenv(closeout.JobEnv, "")
+	repo, wt := project(t)
+	write(t, repo.Root, "README.md", "# good\n\nChanged on main.\n")
+	git(t, repo.Root, "commit", "-q", "-am", "docs: main's readme")
+	write(t, wt, "docs/T-003.md", "the task's work\n")
+	head := git(t, wt, "rev-parse", "HEAD")
+	before := narrative(t, repo)
+	dir := closeout.Dir(repo.CacheDir())
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	job := closeout.Job{ID: "S-004-20260901T115000Z", Story: "S-004", By: "agent-S-004", Started: clock.Add(-10 * time.Minute),
+		ServePID: os.Getpid(), ServeStart: proc.Started(os.Getpid())}
+	if err := closeout.WriteJob(dir, job); err != nil {
+		t.Fatal(err)
+	}
+
+	res, err := Run(context.Background(), options(repo, "feat: [S-004] T-003 the task's work"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if res.Stopped != StepCommit || res.ExitCode() != 1 || res.Commit != nil || res.Sync != nil {
+		t.Fatalf("stopped at %q: %s, commit %+v, sync %+v", res.Stopped, res.Error, res.Commit, res.Sync)
+	}
+	for _, want := range []string{"S-004's close-out job S-004-20260901T115000Z runs", ".flai-cache/verify/jobs/S-004.log", "then run flai task done T-003 again"} {
+		if !strings.Contains(res.Error, want) {
+			t.Errorf("the stop lacks %q: %s", want, res.Error)
+		}
+	}
+	if now := git(t, wt, "rev-parse", "HEAD"); now != head {
+		t.Errorf("HEAD moved: %s, was %s", now, head)
+	}
+	if status := git(t, wt, "status", "--porcelain"); !strings.Contains(status, "docs/") {
+		t.Errorf("the task's work is not left uncommitted: %q", status)
+	}
+	if st := get(t, repo, "T-003").Status; st != workitem.InProgress {
+		t.Errorf("T-003 is %s", st)
+	}
+	if narrative(t, repo) != before {
+		t.Error("the narrative was logged to")
 	}
 }
 

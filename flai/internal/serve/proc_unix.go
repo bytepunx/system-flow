@@ -6,22 +6,12 @@ import (
 	"os"
 	"os/exec"
 	"syscall"
+
+	"github.com/bytepunx/system-flow/flai/internal/proc"
 )
 
-// Alive reports whether pid names a process this user can signal and that
-// has not ended: a zombie, which signal 0 still reaches until its parent
-// reaps it, is not alive where the system says so (I-0299).
-func Alive(pid int) bool {
-	if pid <= 0 {
-		return false
-	}
-	p, err := os.FindProcess(pid)
-	if err != nil || p.Signal(syscall.Signal(0)) != nil {
-		return false
-	}
-	_, _, ended, err := process(pid)
-	return err != nil || !ended
-}
+// Alive reports whether pid names a process that has not ended (proc.Alive).
+func Alive(pid int) bool { return proc.Alive(pid) }
 
 // Owns reports whether pid is still the process Detach started (S-0170):
 // alive, not a zombie, the leader of its own session, and, when start is
@@ -29,26 +19,11 @@ func Alive(pid int) bool {
 // process since, after a reboot, is not, and is never signalled for the run
 // that had it.
 func Owns(pid int, start int64) bool {
-	if pid <= 0 {
-		return false
-	}
-	p, err := os.FindProcess(pid)
-	if err != nil || p.Signal(syscall.Signal(0)) != nil {
-		return false
-	}
-	sid, at, ended, err := process(pid)
-	return err == nil && !ended && sid == pid && (start == 0 || at == 0 || at == start)
+	return proc.StillRuns(pid, start) && proc.LeadsSession(pid)
 }
 
-// Started is when pid started as the system counts it, which no two
-// processes of one boot share with one PID: 0 where it is not known.
-func Started(pid int) int64 {
-	_, at, _, err := process(pid)
-	if err != nil {
-		return 0
-	}
-	return at
-}
+// Started is when pid started as the system counts it (proc.Started).
+func Started(pid int) int64 { return proc.Started(pid) }
 
 // Detach makes cmd outlive the terminal and the process that started it.
 func Detach(cmd *exec.Cmd) { cmd.SysProcAttr = &syscall.SysProcAttr{Setsid: true} }

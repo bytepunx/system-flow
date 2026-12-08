@@ -12,8 +12,10 @@ import (
 	"testing"
 	"time"
 
+	"github.com/bytepunx/system-flow/flai/internal/closeout"
 	"github.com/bytepunx/system-flow/flai/internal/execx"
 	"github.com/bytepunx/system-flow/flai/internal/messages"
+	"github.com/bytepunx/system-flow/flai/internal/proc"
 	"github.com/bytepunx/system-flow/flai/internal/threads"
 	"github.com/bytepunx/system-flow/flai/internal/workflow"
 	"github.com/bytepunx/system-flow/flai/internal/workitem"
@@ -1957,4 +1959,167 @@ func TestSyncLeavesAChangelogTheBranchDidNotChange(t *testing.T) {
 	if string(got) != string(main) {
 		t.Errorf("changelog:\n%s\nmain's:\n%s", got, main)
 	}
+}
+
+// writeJob writes j's state under the project's cache dir at cacheDir, as
+// flai serve writes a job's.
+func writeJob(t *testing.T, cacheDir string, j closeout.Job) {
+	t.Helper()
+	dir := closeout.Dir(cacheDir)
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := closeout.WriteJob(dir, j); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// runningJob is a job of S-0001's of kind, for state when it is a state
+// job, that runs now under a flai serve that is this test's process.
+func runningJob(kind, state string) closeout.Job {
+	j := closeout.Job{ID: "S-0001-20261208T090000Z", Story: "S-0001", Kind: kind, State: state, By: "agent-S-0001", Started: syncClock,
+		ServePID: os.Getpid(), ServeStart: proc.Started(os.Getpid())}
+	if kind == closeout.KindState {
+		j.ID += "-state"
+	}
+	return j
+}
+
+// deadPID is the PID of a process that has ended and been reaped.
+func deadPID(t *testing.T) int {
+	t.Helper()
+	cmd := exec.Command("true")
+	if err := cmd.Run(); err != nil {
+		t.Skip("cannot run true: ", err)
+	}
+	return cmd.ProcessState.Pid()
+}
+
+// JobRefusal refuses while a close-out, rebase and resolve, or state job of
+// the story runs, naming the job, its kind, its log, and what to do; and
+// refuses nothing once it ended, while the one that runs is the caller's
+// own, or when the flai serve that ran it has ended or is another process.
+func TestJobRefusalNamesTheJobThatRunsAndItsLog(t *testing.T) {
+	t.Setenv(closeout.JobEnv, "")
+	repo := &workitem.Repo{Root: t.TempDir()}
+	if err := JobRefusal(repo, "S-0001", ""); err != nil {
+		t.Fatalf("no job: %v", err)
+	}
+	refusals := map[string]struct {
+		job  closeout.Job
+		want []string
+	}{
+		"close-out": {runningJob("", ""), []string{"S-0001's close-out job S-0001-20261208T090000Z runs in its worktree, so story/S-0001 is not synced", ".flai-cache/verify/jobs/S-0001.log"}},
+		"resolve":   {runningJob(closeout.KindResolve, ""), []string{"S-0001's rebase and resolve job S-0001-20261208T090000Z runs", ".flai-cache/verify/jobs/S-0001.log"}},
+		"state":     {runningJob(closeout.KindState, "review"), []string{"S-0001's state job for review S-0001-20261208T090000Z-state runs", ".flai-cache/verify/jobs/S-0001.state.log"}},
+	}
+	for name, c := range refusals {
+		t.Run(name, func(t *testing.T) {
+			repo := &workitem.Repo{Root: t.TempDir()}
+			writeJob(t, repo.CacheDir(), c.job)
+			err := JobRefusal(repo, "S-0001", "")
+			if err == nil {
+				t.Fatal("a sync is not refused while the job runs")
+			}
+			for _, want := range append(c.want, "wait_for_events", "then run flai stream sync S-0001 again and ask for the close-out again") {
+				if !strings.Contains(err.Error(), want) {
+					t.Errorf("the refusal lacks %q: %v", want, err)
+				}
+			}
+			if err := JobRefusal(repo, "S-0001", "flai task done T-0001"); err == nil || !strings.Contains(err.Error(), "then run flai task done T-0001 again") {
+				t.Errorf("the refusal does not name the command it was given: %v", err)
+			}
+			if err := JobRefusal(repo, "S-0002", ""); err != nil {
+				t.Errorf("another story's sync is refused: %v", err)
+			}
+		})
+	}
+	ended := runningJob("", "")
+	ended.Ended = syncClock.Add(time.Minute)
+	deadServe := runningJob("", "")
+	deadServe.ServePID = deadPID(t)
+	refusesNothing := map[string]closeout.Job{"ended": ended, "its flai serve ended": deadServe}
+	// where the system tells when a process started, a flai serve whose PID
+	// another process has since taken has ended too
+	if anotherServe := runningJob("", ""); anotherServe.ServeStart != 0 {
+		anotherServe.ServeStart++
+		refusesNothing["its flai serve's PID is another process's"] = anotherServe
+	}
+	for name, j := range refusesNothing {
+		repo := &workitem.Repo{Root: t.TempDir()}
+		writeJob(t, repo.CacheDir(), j)
+		if err := JobRefusal(repo, "S-0001", ""); err != nil {
+			t.Errorf("%s: %v", name, err)
+		}
+	}
+	own := &workitem.Repo{Root: t.TempDir()}
+	writeJob(t, own.CacheDir(), runningJob("", ""))
+	t.Setenv(closeout.JobEnv, runningJob("", "").ID)
+	if err := JobRefusal(own, "S-0001", ""); err != nil {
+		t.Errorf("the job's own sync: %v", err)
+	}
+}
+
+// TestSyncRefusesWhileAnotherJobOfTheStoryRuns reproduces I-0424: a sync
+// while the story's close-out job ran in its worktree rebased the branch
+// under the job's tiers, and the run was lost. It now refuses, touching
+// nothing, while a close-out or a state job runs; and syncs when the job is
+// the sync's own, has ended, or its flai serve has.
+func TestSyncRefusesWhileAnotherJobOfTheStoryRuns(t *testing.T) {
+	t.Setenv(closeout.JobEnv, "")
+	repo := syncProject(t)
+	story, wt := openStory(t, repo, "S-0001", "docs")
+	commitFiles(t, wt, "feat: [S-0001] guide", "docs/guide.md")
+	commitFiles(t, repo.MainRoot, "docs: main moves on", "design/note.md")
+	head, _ := (execx.System{}).Run(wt, "git", "rev-parse", "HEAD")
+	closeOut, state := runningJob("", ""), runningJob(closeout.KindState, "review")
+
+	refused := func(what string) {
+		t.Helper()
+		res, err := Sync(syncOptions(repo, story))
+		if err == nil || !strings.Contains(err.Error(), "is not synced") || res.Synced {
+			t.Fatalf("%s: the sync is not refused: %+v, %v", what, res, err)
+		}
+		if now, _ := (execx.System{}).Run(wt, "git", "rev-parse", "HEAD"); now != head {
+			t.Errorf("%s: HEAD moved: %s, was %s", what, now, head)
+		}
+		if _, err := os.Stat(filepath.Join(wt, "design", "note.md")); err == nil {
+			t.Errorf("%s: main's commit is under the branch", what)
+		}
+		if RebaseInProgress(execx.System{}, wt) {
+			t.Errorf("%s: a rebase waits in the worktree", what)
+		}
+	}
+	synced := func(what, mainFile string) {
+		t.Helper()
+		res, err := Sync(syncOptions(repo, story))
+		if err != nil || !res.Synced {
+			t.Fatalf("%s: the sync did not rebase: %+v, %v", what, res, err)
+		}
+		if _, err := os.Stat(filepath.Join(wt, mainFile)); err != nil {
+			t.Errorf("%s: main's commit is not under the branch: %v", what, err)
+		}
+	}
+
+	writeJob(t, repo.CacheDir(), closeOut)
+	refused("a close-out job runs")
+	closeOut.Ended = syncClock.Add(time.Minute)
+	writeJob(t, repo.CacheDir(), closeOut)
+	writeJob(t, repo.CacheDir(), state)
+	refused("a state job runs")
+
+	state.Ended = syncClock.Add(time.Minute)
+	writeJob(t, repo.CacheDir(), state)
+	synced("both jobs ended", "design/note.md")
+
+	commitFiles(t, repo.MainRoot, "docs: main moves on again", "design/second.md")
+	closeOut.Ended, closeOut.ServePID = time.Time{}, deadPID(t)
+	writeJob(t, repo.CacheDir(), closeOut)
+	synced("the close-out's flai serve ended", "design/second.md")
+
+	commitFiles(t, repo.MainRoot, "docs: main moves on a third time", "design/third.md")
+	closeOut.ServePID = os.Getpid()
+	writeJob(t, repo.CacheDir(), closeOut)
+	t.Setenv(closeout.JobEnv, closeOut.ID)
+	synced("the close-out's own sync", "design/third.md")
 }

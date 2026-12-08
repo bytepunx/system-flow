@@ -7,18 +7,19 @@ import (
 	"os/exec"
 	"strconv"
 	"syscall"
+
+	"github.com/bytepunx/system-flow/flai/internal/proc"
 )
 
-// Alive cannot probe with a signal on Windows; the fresh status
-// file is the evidence there.
-func Alive(pid int) bool { return pid > 0 }
+// Alive reports whether pid names a process that has not ended (proc.Alive).
+func Alive(pid int) bool { return proc.Alive(pid) }
 
 // Owns cannot tell a reused PID on Windows: a live PID is taken as the
 // process started.
 func Owns(pid int, _ int64) bool { return Alive(pid) }
 
-// Started is not known on Windows.
-func Started(int) int64 { return 0 }
+// Started is when pid started as the system counts it (proc.Started).
+func Started(pid int) int64 { return proc.Started(pid) }
 
 // Detach starts cmd in its own process group, without a console.
 func Detach(cmd *exec.Cmd) {

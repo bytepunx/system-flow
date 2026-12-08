@@ -15,9 +15,11 @@ import (
 	"strings"
 	"time"
 
+	"github.com/bytepunx/system-flow/flai/internal/closeout"
 	"github.com/bytepunx/system-flow/flai/internal/execx"
 	"github.com/bytepunx/system-flow/flai/internal/gitver"
 	"github.com/bytepunx/system-flow/flai/internal/messages"
+	"github.com/bytepunx/system-flow/flai/internal/proc"
 	"github.com/bytepunx/system-flow/flai/internal/release"
 	"github.com/bytepunx/system-flow/flai/internal/threads"
 	"github.com/bytepunx/system-flow/flai/internal/workflow"
@@ -542,10 +544,15 @@ func (s SyncResult) RebaseInProgress() bool {
 // rebase git stops with no path in conflict, as when it cannot write the main
 // checkout's .git, is a StopGitError with what git said (I-0272). A rebase stopped on
 // conflicts, and each conflict message a trial merge sends or changes, is a
-// line of the conflict log (S-0337).
+// line of the conflict log (S-0337). Before any of it, it refuses, touching
+// nothing, while another job of the story's runs in its worktree, as
+// JobRefusal says (I-0424).
 func Sync(o SyncOptions) (SyncResult, error) {
 	if o.Log == nil {
 		o.Log = slog.New(slog.DiscardHandler)
+	}
+	if err := JobRefusal(o.Repo, o.Story.ID, again(o)); err != nil {
+		return SyncResult{Story: o.Story.ID, Branch: Branch(o.Story.ID)}, err
 	}
 	o.Resume = true
 	res, err := Rebase(o)
@@ -571,6 +578,43 @@ func Sync(o SyncOptions) (SyncResult, error) {
 		o.Log.Warn("old conflict threads not resolved", "component", "threads", "story", o.Story.ID, "err", err)
 	}
 	return res, nil
+}
+
+// JobRefusal is why story's branch must not be synced now: nil while no job
+// of flai serve's runs for the story, or while the one that runs is this
+// process's own, whose FLAI_JOB names it; otherwise an error naming the job,
+// its kind, and its log, and saying to wait for it to end, then run again,
+// the command that syncs, and ask for the close-out again. A close-out,
+// rebase and resolve, or state job runs its tiers in the story's worktree, and
+// a rebase under it changes the files they read and loses the run (I-0424).
+// A job whose flai serve has ended refuses nothing. again is the command
+// that syncs; flai stream sync <story> when empty.
+func JobRefusal(repo *workitem.Repo, story, again string) error {
+	if again == "" {
+		again = "flai stream sync " + story
+	}
+	cacheDir := repo.CacheDir()
+	j, ok, err := closeout.RunningJob(cacheDir, story, proc.StillRuns)
+	if err != nil {
+		return fmt.Errorf("read whether a job of %s's runs before syncing %s: %w", story, Branch(story), err)
+	}
+	if !ok || j.ID == os.Getenv(closeout.JobEnv) {
+		return nil
+	}
+	return fmt.Errorf("%s's %s %s runs in its worktree, so %s is not synced: a rebase now would change the files its tiers read and lose its run (I-0424); its log is %s. "+
+		"Wait for the job's verified event (the MCP tool wait_for_events), or for it to end, then run %s again and ask for the close-out again",
+		story, jobKind(j), j.ID, Branch(story), relPath(filepath.Dir(cacheDir), closeout.JobLogPath(cacheDir, j)), again)
+}
+
+// jobKind names the kind of job j is, as a refusal names it.
+func jobKind(j closeout.Job) string {
+	switch j.Kind {
+	case closeout.KindResolve:
+		return "rebase and resolve job"
+	case closeout.KindState:
+		return "state job for " + j.State
+	}
+	return "close-out job"
 }
 
 // Rebase is Sync's rebase, fold, and lint fix without the checks after them,
