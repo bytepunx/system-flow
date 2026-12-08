@@ -37,6 +37,7 @@ echo "close-out $*"
 echo "agent=$FLAI_AGENT"
 echo "fresh=${CLOSE_OUT_FRESH:-} all=${CLOSE_OUT_ALL:-}"
 echo "resolve=${CLOSE_OUT_RESOLVE:-}"
+echo "job=${FLAI_JOB:-}"
 [ ! -e next-head ] || cp next-head HEAD
 exit "$(cat exit-code 2>/dev/null || echo 0)"
 `
@@ -666,15 +667,86 @@ func TestAFreshOrAllCloseOutAsksTheWorktreesScriptForThem(t *testing.T) {
 }
 
 // The job's environment never carries flai serve's own CLOSE_OUT_FRESH,
-// CLOSE_OUT_ALL, or CLOSE_OUT_RESOLVE: only the request and the job's kind
-// set them (ADR-0330 §3). It always sets
+// CLOSE_OUT_ALL, CLOSE_OUT_RESOLVE, or FLAI_JOB: only the request and the
+// job set them (ADR-0330 §3, S-0889). It always sets FLAI_JOB to the job's
+// id, so that the job's own flai stream sync is known as its own, and
 // FLAI_VERIFY_PROGRESS to 1, whatever flai serve's own says, so that flai
 // verify writes its steps and tiers to the job's log (S-0804).
 func TestACloseOutJobDropsServesOwnFreshAndAll(t *testing.T) {
 	t.Parallel()
-	env := closeOutEnv([]string{"PATH=/bin", "CLOSE_OUT_FRESH=1", "CLOSE_OUT_ALL=1", "CLOSE_OUT_RESOLVE=1", closeout.ProgressEnv + "=0"}, "agent-S-0001")
-	if !slices.Equal(env, []string{"PATH=/bin", "FLAI_AGENT=agent-S-0001", closeout.ProgressEnv + "=1"}) {
+	env := closeOutEnv([]string{"PATH=/bin", "CLOSE_OUT_FRESH=1", "CLOSE_OUT_ALL=1", "CLOSE_OUT_RESOLVE=1", closeout.JobEnv + "=S-0002-20261208T080000Z", closeout.ProgressEnv + "=0"}, "agent-S-0001", "S-0001-20261208T090000Z")
+	if !slices.Equal(env, []string{"PATH=/bin", "FLAI_AGENT=agent-S-0001", closeout.JobEnv + "=S-0001-20261208T090000Z", closeout.ProgressEnv + "=1"}) {
 		t.Errorf("the job's environment: %q", env)
+	}
+}
+
+// S-0889, I-0424: a close-out job's script runs with FLAI_JOB naming the job,
+// not flai serve's own, so that the flai stream sync it runs is known as the
+// job's own, and the job's state names this flai serve, its PID and its
+// start, so that a reader can tell a job whose flai serve has ended. It sets
+// the host's environment, so it does not run in parallel.
+func TestACloseOutJobsScriptCarriesItsIDAndTheJobNamesItsServe(t *testing.T) {
+	t.Setenv(closeout.JobEnv, "S-0999-20261208T080000Z")
+	lab := newVerifyLab(t, true)
+	lab.release()
+	lab.start()
+	a := lab.ask(closeout.Request{Message: "close out"})
+	if !a.Started || !strings.HasPrefix(a.Job, lab.story+"-") {
+		t.Fatalf("the answer: %+v", a)
+	}
+	lab.awaitVerified(1)
+	out, err := os.ReadFile(closeout.LogPath(lab.repo.CacheDir(), lab.story))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if lines := strings.Split(strings.TrimSpace(string(out)), "\n"); !slices.Contains(lines, "job="+a.Job) {
+		t.Errorf("the close-out job's script lacks %s=%s: %q", closeout.JobEnv, a.Job, out)
+	}
+	job, ok, err := closeout.ReadJob(lab.repo.CacheDir(), lab.story)
+	if err != nil || !ok || job.ServePID != os.Getpid() || job.ServeStart != Started(os.Getpid()) {
+		t.Errorf("the job's state names %d started at %d, want this flai serve, %d: %+v %v", job.ServePID, job.ServeStart, os.Getpid(), ok, err)
+	}
+}
+
+// S-0889, I-0424: a rebase and resolve job's flai stream sync and its
+// close-out both run with FLAI_JOB naming the job, so that the sync is known
+// as the job's own, and its state names this flai serve.
+func TestARebaseAndResolveJobsProcessesCarryItsID(t *testing.T) {
+	t.Parallel()
+	lab, fake, _ := newResolveLab(t)
+	lab.start()
+	a := lab.askResolve()
+	if !a.Started {
+		t.Fatalf("the answer: %+v", a)
+	}
+	job := lab.endedJob()
+	if job.ServePID != os.Getpid() {
+		t.Errorf("the job's state names flai serve %d, want %d", job.ServePID, os.Getpid())
+	}
+	calls := fake.ran()
+	if len(calls) != 2 || strings.Join(calls[0].argv, " ") != syncArgv(lab.story) {
+		t.Fatalf("the job ran %q, want the sync, then the close-out", argvs(calls))
+	}
+	for _, c := range calls {
+		if !envHas(c.env, closeout.JobEnv+"="+a.Job) {
+			t.Errorf("the job's %q runs without %s=%s", c.argv, closeout.JobEnv, a.Job)
+		}
+	}
+}
+
+// StillRuns is true of this process, started when it did, and of no process
+// that has ended or whose PID another process has.
+func TestStillRunsIsThisProcessAsItStarted(t *testing.T) {
+	t.Parallel()
+	pid, start := os.Getpid(), Started(os.Getpid())
+	if !StillRuns(pid, start) || !StillRuns(pid, 0) {
+		t.Errorf("this process, started at %d, is not alive", start)
+	}
+	if start != 0 && StillRuns(pid, start+1) {
+		t.Error("this process is alive with another start")
+	}
+	if StillRuns(0, 0) || StillRuns(-1, 0) {
+		t.Error("no PID is alive")
 	}
 }
 
@@ -885,6 +957,7 @@ func TestAContainerStorysCloseOutRunsItsVerifyInItsContainerAndNothingFromTheWor
 		" -v " + filepath.Join(root, "wip") + ":" + filepath.Join(root, "wip") + ":ro ",
 		" -v " + filepath.Join(root, "system-flow.yaml") + ":" + filepath.Join(root, "system-flow.yaml") + ":ro ",
 		" -e FLAI_AGENT ",
+		" -e " + closeout.JobEnv + " ",
 		" -e " + closeout.ProgressEnv + " ",
 		" --entrypoint " + harness.ImageFlai + " " + harness.DefaultImages[harness.ClaudeCode] + " verify " + lab.story + " --record-issues ",
 	} {
@@ -975,6 +1048,14 @@ func TestAContainerStorysCloseOutCommitsAndSyncsOnTheHost(t *testing.T) {
 	}
 	if !slices.Equal(got, want) {
 		t.Errorf("the steps\n%q\nwant\n%q", got, want)
+	}
+	// S-0889: the container's verify, through the docker client, and the
+	// host's flai stream sync carry the job's id, so that the sync is known
+	// as the job's own
+	for _, c := range fake.ran() {
+		if !envHas(c.env, closeout.JobEnv+"="+lab.story+"-"+id) {
+			t.Errorf("the job's %q runs without %s=%s-%s", c.argv, closeout.JobEnv, lab.story, id)
+		}
 	}
 	out, err := os.ReadFile(closeout.LogPath(lab.repo.CacheDir(), lab.story))
 	if err != nil || !strings.HasSuffix(string(out), "close-out: "+lab.story+" passed every step in round 2 of 3; ready to move to review\n") {

@@ -72,6 +72,9 @@ type containerCloseOut struct {
 	id       string // the job's start, which names its containers
 }
 
+// jobID is the id of the job the close-out runs in.
+func (c *containerCloseOut) jobID() string { return c.story + "-" + c.id }
+
 // String is the close-out's command as the job's start logs it.
 func (c *containerCloseOut) String() string {
 	return "flai verify " + c.story + " --record-issues in the story's container, then the commit and the sync on the host"
@@ -158,8 +161,8 @@ func (c *containerCloseOut) run(ctx context.Context, out io.Writer) (int, error)
 	if err != nil {
 		return end(-1, fmt.Errorf("this flai's executable is not known, so the host's sync check cannot run: %w", err))
 	}
-	base := closeOutEnv(withoutGitEnv(os.Environ()), c.req.By)
-	hostEnv := containerHostEnv(root, c.req.By)
+	base := closeOutEnv(withoutGitEnv(os.Environ()), c.req.By, c.jobID())
+	hostEnv := containerHostEnv(root, c.req.By, c.jobID())
 	gitEnv := append(slices.Clone(hostEnv), storyGitDir(root, story, c.worktree)...)
 	// stoppedAtSync says whether a flai verify's output ends at the sync step:
 	// the branch lacks commits of main's.
@@ -190,7 +193,7 @@ func (c *containerCloseOut) run(ctx context.Context, out io.Writer) (int, error)
 			name = fmt.Sprintf("%s-r%d", c.id, round)
 		}
 		cmd, err := harness.ContainerCommand(harness.CommandRun{Root: root, Story: story, Purpose: "closeout", ID: name, Image: image,
-			Env: []string{"FLAI_AGENT", closeout.ProgressEnv}, Argv: c.verifyArgv()}, host)
+			Env: []string{"FLAI_AGENT", closeout.JobEnv, closeout.ProgressEnv}, Argv: c.verifyArgv()}, host)
 		if err != nil {
 			return end(-1, err)
 		}
@@ -271,7 +274,7 @@ func (c *containerCloseOut) image(ctx context.Context, out io.Writer) (harness.H
 	}
 	j := wait.job
 	fmt.Fprintf(out, "close-out: %s: waiting for flai serve's image job %s, which makes them, its log %s\n", wait.why, j.ID(), j.Log())
-	p.o.Logger.Info("close-out waits for an image job", "component", "serve", "root", root, "story", c.story, "job_id", c.story+"-"+c.id, "image_job", j.ID(), "image", wait.image)
+	p.o.Logger.Info("close-out waits for an image job", "component", "serve", "root", root, "story", c.story, "job_id", c.jobID(), "image_job", j.ID(), "image", wait.image)
 	if _, err := j.wait(ctx); err != nil {
 		return harness.Host{}, "", err
 	}
@@ -315,11 +318,11 @@ func hostGitConfig(root string) []string {
 }
 
 // containerHostEnv is the environment of the flai a container story's job,
-// asked for by by, runs on the host, its flai verify --sync-only and its flai
-// stream sync: the job's, with no git variables of the host's own and with
-// hostGitConfig for the main checkout at root.
-func containerHostEnv(root, by string) []string {
-	return append(closeOutEnv(withoutGitEnv(os.Environ()), by), hostGitConfig(root)...)
+// job, asked for by by, runs on the host, its flai verify --sync-only and its
+// flai stream sync: the job's, with no git variables of the host's own and
+// with hostGitConfig for the main checkout at root.
+func containerHostEnv(root, by, job string) []string {
+	return append(closeOutEnv(withoutGitEnv(os.Environ()), by, job), hostGitConfig(root)...)
 }
 
 // storyGitDir names story's git dir, its common dir, and its work tree from

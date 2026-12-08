@@ -644,3 +644,59 @@ func TestAStateJobIsKeptApartAndStandsAsTheLastJobOnlyOnceItRanAStep(t *testing.
 		t.Errorf("a close-out after the state job is not the last job: %+v %v %v", st, ok, err)
 	}
 }
+
+// S-0889, I-0424: RunningJob is the story's job that runs now, its close-out
+// or its state job, even a state job that has run no step yet; never an
+// ended job, another story's, or one whose flai serve has ended. A job that
+// names no flai serve, written before S-0889, runs until a sweep ends it.
+func TestRunningJobIsTheStorysJobThatRunsNow(t *testing.T) {
+	t.Parallel()
+	// the one flai serve alive is PID 100, started at 7
+	alive := func(pid int, start int64) bool { return pid == 100 && start == 7 }
+	code := 0
+	closeOut := Job{ID: "S-0001-20261208T090000Z", Story: "S-0001", By: "agent-S-0001", Started: minute(0), ServePID: 100, ServeStart: 7}
+	ended := closeOut
+	ended.Ended, ended.ExitCode, ended.Verdict = minute(1), &code, VerdictPassed
+	state := Job{ID: "S-0001-20261208T090500Z", Story: "S-0001", Kind: KindState, By: "flai", Started: minute(5), State: "review", Entry: minute(4), ServePID: 100, ServeStart: 7,
+		StateSteps: []StateStep{{Kind: StateStepRebase, Name: StepRebase}, {Kind: StateStepSuite, Name: "smoke"}}}
+	dead := closeOut
+	dead.ServePID = 200
+	reused := closeOut
+	reused.ServeStart = 8
+	unnamed := closeOut
+	unnamed.ServePID, unnamed.ServeStart = 0, 0
+	other := closeOut
+	other.ID, other.Story = "S-0002-20261208T090000Z", "S-0002"
+	for _, c := range []struct {
+		name string
+		jobs []Job
+		want string
+	}{
+		{"no job", nil, ""},
+		{"an ended job", []Job{ended}, ""},
+		{"a running close-out", []Job{closeOut}, closeOut.ID},
+		{"a running state job that has run no step", []Job{ended, state}, state.ID},
+		{"a running job whose flai serve has ended", []Job{dead}, ""},
+		{"a running job whose flai serve's PID another process has", []Job{reused}, ""},
+		{"a running job written before S-0889", []Job{unnamed}, unnamed.ID},
+		{"another story's running job", []Job{other}, ""},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
+			cache := t.TempDir()
+			dir := Dir(cache)
+			if err := os.MkdirAll(dir, 0o755); err != nil {
+				t.Fatal(err)
+			}
+			for _, j := range c.jobs {
+				if err := WriteJob(dir, j); err != nil {
+					t.Fatal(err)
+				}
+			}
+			j, ok, err := RunningJob(cache, "S-0001", alive)
+			if err != nil || ok != (c.want != "") || j.ID != c.want {
+				t.Errorf("the running job: %+v %v %v, want %q", j, ok, err, c.want)
+			}
+		})
+	}
+}

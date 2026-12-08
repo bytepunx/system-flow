@@ -108,11 +108,12 @@ const (
 // address and token, the variables that mark an agent's run or session, the
 // forges' default token variables, as an agent's, and the close-out script's
 // own fresh, all, and resolve, which only the request and the job's kind set,
-// and with FLAI_AGENT naming the agent that asked and closeout.ProgressEnv set
-// to 1, so that flai verify writes its steps and tiers to the job's log as
-// each starts and ends.
-func closeOutEnv(env []string, by string) []string {
-	drop := map[string]bool{"FLAI_AGENT": true, "FLAI_SESSION": true, host.URLEnv: true, host.TokenEnv: true, closeOutFreshEnv: true, closeOutAllEnv: true, closeOutResolveEnv: true, closeOutReuseEnv: true, closeout.ProgressEnv: true}
+// and with FLAI_AGENT naming the agent that asked, closeout.JobEnv naming the
+// job, job, so that a flai stream sync the job runs is known as its own
+// (S-0889), and closeout.ProgressEnv set to 1, so that flai verify writes its
+// steps and tiers to the job's log as each starts and ends.
+func closeOutEnv(env []string, by, job string) []string {
+	drop := map[string]bool{"FLAI_AGENT": true, "FLAI_SESSION": true, host.URLEnv: true, host.TokenEnv: true, closeOutFreshEnv: true, closeOutAllEnv: true, closeOutResolveEnv: true, closeOutReuseEnv: true, closeout.ProgressEnv: true, closeout.JobEnv: true}
 	for _, name := range runMarks {
 		drop[name] = true
 	}
@@ -123,7 +124,18 @@ func closeOutEnv(env []string, by string) []string {
 		name, _, _ := strings.Cut(kv, "=")
 		return drop[name]
 	})
-	return append(out, "FLAI_AGENT="+by, closeout.ProgressEnv+"=1")
+	return append(out, "FLAI_AGENT="+by, closeout.JobEnv+"="+job, closeout.ProgressEnv+"=1")
+}
+
+// StillRuns reports whether process pid, started at start, still runs: the
+// alive closeout.RunningJob takes for the flai serve a job names. A start that
+// is not known, on either side, is taken as the same.
+func StillRuns(pid int, start int64) bool {
+	if !Alive(pid) {
+		return false
+	}
+	at := Started(pid)
+	return start == 0 || at == 0 || at == start
 }
 
 // verifyPass takes the close-out requests of one served project every second
@@ -507,6 +519,7 @@ func (p *verifyPass) startJob(ctx context.Context, dir, worktree string, req clo
 	story := req.Story
 	started := p.o.Now().UTC()
 	stamp := started.Format("20060102T150405Z")
+	id := story + "-" + stamp
 	var body jobBody
 	command := ""
 	if ca != nil {
@@ -518,17 +531,18 @@ func (p *verifyPass) startJob(ctx context.Context, dir, worktree string, req clo
 			return refused(err.Error())
 		}
 		body = func(jctx context.Context, out io.Writer) (int, error) {
-			return p.run(jctx, worktree, append(closeOutEnv(os.Environ(), req.By), extra...), out, argv)
+			return p.run(jctx, worktree, append(closeOutEnv(os.Environ(), req.By, id), extra...), out, argv)
 		}
 		command = strings.Join(append(slices.Clone(extra), argv...), " ")
 	}
 	var settle func(*workitem.Repo, *closeout.Job, verify.Report, bool)
 	if req.Kind == closeout.KindResolve {
-		r := newResolveJob(p, story, worktree, req.By, ca != nil, body)
+		r := newResolveJob(p, story, id, worktree, req.By, ca != nil, body)
 		body, settle = r.run, r.settle
 		command = "flai stream sync " + story + ", then " + command
 	}
-	job := closeout.Job{ID: story + "-" + stamp, Story: story, Kind: req.Kind, By: req.By, Message: req.Message, All: req.All, Fresh: req.Fresh, Again: req.Again, Started: started}
+	job := closeout.Job{ID: id, Story: story, Kind: req.Kind, By: req.By, Message: req.Message, All: req.All, Fresh: req.Fresh, Again: req.Again, Started: started,
+		ServePID: os.Getpid(), ServeStart: Started(os.Getpid())}
 	if !p.track(story, job.ID, "") {
 		// the upgrade began to wait on the drain since answer looked
 		version, _ := p.drain.holding()

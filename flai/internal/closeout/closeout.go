@@ -212,6 +212,13 @@ type Job struct {
 	// again when it is interrupted too (ADR-0320 §5).
 	Again   bool      `json:"again,omitempty"`
 	Started time.Time `json:"started"`
+	// ServePID and ServeStart are the PID of the flai serve that runs the
+	// job and when that process started, as the system counts it, so that a
+	// reader can tell a job its flai serve left running when it ended
+	// (RunningJob); 0 in a job written before S-0889, and ServeStart 0 where
+	// the start is not known.
+	ServePID   int   `json:"serve_pid,omitempty"`
+	ServeStart int64 `json:"serve_start,omitempty"`
 	// Head is the worktree's head when the job's run began, written once it
 	// is read, before the close-out starts; "" until then, when it could not
 	// be read, and in a job written before S-0799.
@@ -287,6 +294,10 @@ const (
 // progress line to stderr as each of its steps and tiers starts and ends,
 // for a job's log.
 const ProgressEnv = "FLAI_VERIFY_PROGRESS"
+
+// JobEnv names the variable that carries the id of the job of flai serve's
+// that started the process, in every process a job starts (S-0889).
+const JobEnv = "FLAI_JOB"
 
 // The sources of the progress lines a job's log holds: flai verify's, with
 // ProgressEnv set, the resolve job's own, and the state job's own.
@@ -457,6 +468,24 @@ func lastJob(cacheDir, story string) (Job, bool, error) {
 		return s, true, nil
 	}
 	return j, ok, nil
+}
+
+// RunningJob is story's job under the project's cache dir that runs now, its
+// close-out or resolve job or its state job, and true; false with no error
+// when neither runs. A job whose flai serve alive says has ended does not run.
+func RunningJob(cacheDir, story string, alive func(pid int, start int64) bool) (Job, bool, error) {
+	for _, read := range []func(string, string) (Job, bool, error){ReadJob, ReadStateJob} {
+		j, ok, err := read(cacheDir, story)
+		if err != nil {
+			return Job{}, false, err
+		}
+		// a job written before S-0889 names no flai serve: it runs until
+		// the next flai serve's sweep ends it
+		if ok && j.Running() && (j.ServePID == 0 || alive(j.ServePID, j.ServeStart)) {
+			return j, true, nil
+		}
+	}
+	return Job{}, false, nil
 }
 
 // readJobLog is what job j's log under the project's cache dir says of its

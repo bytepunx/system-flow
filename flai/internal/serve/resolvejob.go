@@ -59,8 +59,11 @@ func resolveRefusal(repo *workitem.Repo, story string) string {
 // job's (ADR-0312 §4), with what it found, which only the job's own
 // goroutine reads and writes.
 type branchRebase struct {
-	p        *verifyPass
-	story    string
+	p     *verifyPass
+	story string
+	// id is the job's, which every process it starts carries in
+	// closeout.JobEnv, so that its flai stream sync is known as its own.
+	id       string
 	worktree string
 	by       string
 	// container is whether the story's agent runs in a container, whose
@@ -95,10 +98,10 @@ type resolveJob struct {
 	leftAt string
 }
 
-// newResolveJob is the rebase and resolve of story in worktree, which by
-// asked for, running closeOut once the rebase is clean.
-func newResolveJob(p *verifyPass, story, worktree, by string, container bool, closeOut jobBody) *resolveJob {
-	return &resolveJob{branchRebase: branchRebase{p: p, story: story, worktree: worktree, by: by, container: container, source: closeout.SourceResolve}, closeOut: closeOut}
+// newResolveJob is the rebase and resolve of story in worktree, the job id,
+// which by asked for, running closeOut once the rebase is clean.
+func newResolveJob(p *verifyPass, story, id, worktree, by string, container bool, closeOut jobBody) *resolveJob {
+	return &resolveJob{branchRebase: branchRebase{p: p, story: story, id: id, worktree: worktree, by: by, container: container, source: closeout.SourceResolve}, closeOut: closeOut}
 }
 
 // run is the job's body: the rebase, then, when it is clean, the close-out,
@@ -160,12 +163,12 @@ func (r *branchRebase) rebase(ctx context.Context, out io.Writer) (int, error) {
 	if err != nil {
 		return -1, fmt.Errorf("this flai's executable is not known, so %s's branch cannot be rebased: run flai stream sync %s in its worktree yourself: %w", r.story, r.story, err)
 	}
-	env := closeOutEnv(os.Environ(), r.by)
+	env := closeOutEnv(os.Environ(), r.by, r.id)
 	if r.container {
 		if err := gitPointers(root, r.story, r.worktree); err != nil {
 			return -1, err
 		}
-		env = containerHostEnv(root, r.by)
+		env = containerHostEnv(root, r.by, r.id)
 	}
 	found := storygit.RebaseInProgress(git, r.worktree)
 	code, err := p.run(ctx, r.worktree, env, out, []string{flai, "stream", "sync", r.story})

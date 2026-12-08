@@ -154,7 +154,6 @@ func stepEnd(passed bool, reason string) (outcome, why string) {
 // goroutine reads and writes.
 type stateJob struct {
 	branchRebase
-	id    string
 	stamp string
 	state string
 	// entry is when the story entered the state, the entry the job runs for.
@@ -175,8 +174,8 @@ type stateJob struct {
 func newStateJob(p *verifyPass, repo *workitem.Repo, it *workitem.Item, entry time.Time, stamp string, runs *workflow.Runs) *stateJob {
 	story := it.ID
 	j := &stateJob{
-		branchRebase: branchRebase{p: p, story: story, worktree: repo.WorktreePath(story), by: storygit.SentBackAuthor, source: closeout.SourceState},
-		id:           story + "-" + stamp, stamp: stamp, state: it.Status, entry: entry, agent: p.containerAgentOf(repo, story),
+		branchRebase: branchRebase{p: p, story: story, id: story + "-" + stamp, worktree: repo.WorktreePath(story), by: storygit.SentBackAuthor, source: closeout.SourceState},
+		stamp:        stamp, state: it.Status, entry: entry, agent: p.containerAgentOf(repo, story),
 	}
 	j.container = j.agent != nil
 	j.plan(repo, it, runs)
@@ -260,7 +259,8 @@ func (p *verifyPass) startState(ctx context.Context, repo *workitem.Repo, it *wo
 	dir := p.dir()
 	started := p.o.Now().UTC()
 	j := newStateJob(p, repo, it, entry, started.Format("20060102T150405Z"), runs)
-	job := closeout.Job{ID: j.id, Story: it.ID, Kind: closeout.KindState, By: j.by, Started: started, State: j.state, Entry: entry}
+	job := closeout.Job{ID: j.id, Story: it.ID, Kind: closeout.KindState, By: j.by, Started: started, State: j.state, Entry: entry,
+		ServePID: os.Getpid(), ServeStart: Started(os.Getpid())}
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		p.o.Logger.Warn("state job not started", "component", "serve", "root", p.e.Root, "story", it.ID, "state", j.state, "err", err.Error())
 		return
@@ -549,18 +549,18 @@ func (j *stateJob) runSuite(ctx context.Context, out io.Writer, suite string) (b
 		}
 		j.containers++
 		cmd, err := harness.ContainerCommand(harness.CommandRun{Root: p.e.Root, Story: j.story, Purpose: "state", ID: fmt.Sprintf("%s-%d", j.stamp, j.containers), Image: image,
-			Env: []string{"FLAI_AGENT", closeout.ProgressEnv}, Argv: j.verifyArgv(harness.ImageFlai, suite)}, host)
+			Env: []string{"FLAI_AGENT", closeout.JobEnv, closeout.ProgressEnv}, Argv: j.verifyArgv(harness.ImageFlai, suite)}, host)
 		if err != nil {
 			return false, fmt.Sprintf("%s could not run in %s's container: %v", words, j.story, err)
 		}
-		run, env = cmd.Argv, append(closeOutEnv(withoutGitEnv(os.Environ()), j.by), cmd.Env...)
+		run, env = cmd.Argv, append(closeOutEnv(withoutGitEnv(os.Environ()), j.by, j.id), cmd.Env...)
 		fmt.Fprintf(out, "state: %s in the container %s\n", words, cmd.Name)
 	} else {
 		flai, err := p.exe()
 		if err != nil {
 			return false, fmt.Sprintf("this flai's executable is not known, so %s cannot run: run it in the story's worktree yourself: %v", words, err)
 		}
-		run, env = j.verifyArgv(flai, suite), closeOutEnv(os.Environ(), j.by)
+		run, env = j.verifyArgv(flai, suite), closeOutEnv(os.Environ(), j.by, j.id)
 	}
 	var said bytes.Buffer
 	code, err := p.run(ctx, j.worktree, env, io.MultiWriter(out, &said), run)
