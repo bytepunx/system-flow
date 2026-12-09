@@ -3,10 +3,10 @@ id: S-0919
 type: story
 nature: improvement
 title: flai guard's reading of a shell line passes a refused command inside a double-quoted substitution, behind a backslash or a variable, piped into a shell, or beside a -h given as a flag's value
-status: ready
+status: in-progress
 owner: alex
 created: 2026-12-09T00:06:30Z
-updated: 2026-12-09T23:15:07Z
+updated: 2026-12-09T23:15:22Z
 transitions:
   - to: ready
     at: 2026-12-09T05:12:13Z
@@ -17,6 +17,9 @@ transitions:
   - to: ready
     at: 2026-12-09T17:16:17Z
     by: orchestrator
+  - to: in-progress
+    at: 2026-12-09T23:15:22Z
+    by: agent-S-0919
 tags: [guard, security]
 touches: [design/adrs, design/adrs/README.md, flai/internal/guard/guard_shell.go, flai/internal/guard/guard_refusals.go, flai/internal/guard/authors.go, flai/internal/guard/guard_test.go, flai/internal/guard/guard_shell_test.go, flai/internal/guard/guard_help_test.go, flai/internal/guard/guard_expansion_test.go, flai/internal/guard/guard_scripts_test.go, design/system/flai-cli.md, design/system/agent-context.md, docs/users/flai.md, design/issues/I-0442-flai-guard-s-reading-of-a-shell-line-passes-a-refused-command-inside-a-double.md, design/issues/summary.md]
 agent:
