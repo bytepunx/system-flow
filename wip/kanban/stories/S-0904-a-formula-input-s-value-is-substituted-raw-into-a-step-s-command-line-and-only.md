@@ -6,7 +6,7 @@ title: A formula input's value is substituted raw into a step's command line, an
 status: ready
 owner: alex
 created: 2026-12-09T00:06:14Z
-updated: 2026-12-09T20:40:52Z
+updated: 2026-12-09T21:13:33Z
 transitions:
   - to: ready
     at: 2026-12-09T05:09:06Z
@@ -82,10 +82,10 @@ cost_of_delay:
   at: 2026-12-09T05:06:24Z
 forecast:
   duration: 1h30m
-  delivery: 2026-12-10T03:40:00Z
-  basis: "Its own forecast of 1h30m; 4th in the pull order with an in-progress limit of 2, behind S-0905, S-0922, S-0909, S-0917 and S-0919."
+  delivery: 2026-12-10T01:51:00Z
+  basis: "Its own forecast of 1h30m; 3rd in the pull order with an in-progress limit of 2, behind S-0922, S-0917 and S-0919."
   by: flai
-  at: 2026-12-09T20:40:52Z
+  at: 2026-12-09T21:13:33Z
 finalized:
   by: orchestrator
   at: 2026-12-09T05:08:41Z
