@@ -3,11 +3,11 @@ id: T-3814
 type: task
 nature: remediation
 title: "The host methods issue.list and issue.story take the open stories' branch issues: issue.list an open_stories option, issue.story the recording story"
-status: in-progress
+status: done
 parent: S-0900
 owner: alex
 created: 2026-12-09T00:36:08Z
-updated: 2026-12-09T02:04:01Z
+updated: 2026-12-09T02:27:21Z
 transitions:
   - to: ready
     at: 2026-12-09T02:04:01Z
@@ -15,9 +15,12 @@ transitions:
   - to: in-progress
     at: 2026-12-09T02:04:01Z
     by: agent-S-0900
+  - to: done
+    at: 2026-12-09T02:27:21Z
+    by: agent-S-0900
 stream: S-0900
 tags: [flai, hostapi]
-touches: [flai/internal/hostapi/writes_items.go, flai/internal/hostapi/writes_spec.go, flai/internal/hostapi/writes_test.go]
+touches: [flai/internal/hostapi/writes_items.go, flai/internal/hostapi/writes_test.go]
 after: [T-3813]
 ---
 # T-3814 The host methods issue.list and issue.story take the open stories' branch issues: issue.list an open_stories option, issue.story the recording story
@@ -46,3 +49,8 @@ It waits on T-3813 because `issue.list` passes the flag that task adds.
 - `flai test` passes on the changed paths.
 
 ## Notes
+
+- `issue.list` takes `open_stories` and passes `--open-stories`; with `story` it is refused before flai runs. `TestIssueListWithOpenStories` and two `refused` cases in `flai/internal/hostapi/writes_test.go` cover it.
+- The link from a new story's Goal to an issue main does not hold yet: `flai check --strict` does not report it. No rule in `flai/internal/check` resolves a relative link in a work item's body; the only link checks are the ADR index, the analysis index, and `narrative.index`. The link resolves once the recording story is accepted, and stays broken, unreported, if it is cancelled.
+- The Remediation edit is a blocker. `flai issue story --story` writes it in the recording story's worktree and commits nothing there (`flai/cmd/issue.go`, "an issue in another story's worktree is that story's to commit"). The recording story's next `flai task done` would commit it under an unrelated message; with no task left, the move to review refuses on `clean-worktree`, acceptance shows `WorktreeUncommitted`, and `flai stream sync` refuses a dirty worktree. A branch issue's recording story is often in review, so a click on the Issues page would leave it unacceptable, and the write lands in another agent's live worktree.
+- So `story` is left out of `issue.story`, and the question is on TH-1397. The Issues page shows a branch issue's Create Story disabled until its recording story is accepted (T-3815).
