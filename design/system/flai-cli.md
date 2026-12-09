@@ -13,7 +13,7 @@ Source: `./flai` in this monorepo. Module `github.com/bytepunx/system-flow/flai`
 
 ## Configuration
 
-`~/.flai/config.json`, created on first run with defaults. Overridable with `FLAI_CONFIG` and `--config`. `scripts/agent-container.sh` sets `FLAI_CONFIG` to `.flai-cache/agents/S-nnnn/flai/config.json` and `FLAI_CACHE_DIR` to `.flai-cache/agents/S-nnnn/flai/cache`, host paths mounted at the same path, so the container's flai writes nothing under the container's home (I-0219, [agent-container.md](../../docs/operators/runbooks/agent-container.md#what-it-mounts)).
+`~/.flai/config.json`, created on first run with defaults. Overridable with `FLAI_CONFIG` and `--config`. `config.Save` writes it with mode 0600 (`config.FileMode`), since a notify channel's URL may carry a secret, and `config.Load` narrows an existing file whose group or others may read it to 0600, warning and reading on when the change fails, as for another user's file or a read-only mount; on Windows, which keeps no group or other bits, `Load` narrows nothing (S-0908, I-0417). `scripts/agent-container.sh` sets `FLAI_CONFIG` to `.flai-cache/agents/S-nnnn/flai/config.json` and `FLAI_CACHE_DIR` to `.flai-cache/agents/S-nnnn/flai/cache`, host paths mounted at the same path, so the container's flai writes nothing under the container's home (I-0219, [agent-container.md](../../docs/operators/runbooks/agent-container.md#what-it-mounts)).
 
 ```json
 {

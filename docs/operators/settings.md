@@ -22,7 +22,7 @@ When a setting can be made in more than one place, the first of these wins: a fl
 
 ## flai configuration
 
-`~/.flai/config.json`, created with the defaults on the first command that needs it. A key flai does not know is refused when the file is read. The whole file is explained in [the flai guide's Configuration](../users/flai.md#configuration). `flai config path` names the file in use.
+`~/.flai/config.json`, created with the defaults on the first command that needs it. flai writes it readable by its owner alone, mode 0600, since a notify channel's URL in it may carry a secret, and narrows a file its group or others may read to 0600 when it reads it; one it cannot change, such as another user's, it leaves as it is with a warning. A key flai does not know is refused when the file is read. The whole file is explained in [the flai guide's Configuration](../users/flai.md#configuration). `flai config path` names the file in use.
 
 Keys `flai config set` reaches:
 

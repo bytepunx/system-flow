@@ -174,7 +174,7 @@ go tool pprof 'http://127.0.0.1:6060/debug/pprof/profile?seconds=30'
 }
 ```
 
-A key flai does not know is refused when the file is read, so a typo is an error rather than a silent default. `flai host` and `flai serve` keep their state, tokens, and logs in the folders `host` and `serve` beside this file, so a different `FLAI_CONFIG` gives them a separate home too. An agent container's flai gets `FLAI_CONFIG` and `FLAI_CACHE_DIR`, both pointing into the story's agent folder, so it writes nothing under the container's home ([Run a story's agent in a container](../operators/runbooks/agent-container.md#what-it-mounts)).
+A key flai does not know is refused when the file is read, so a typo is an error rather than a silent default. flai writes the file with mode 0600, readable by you alone, since a notify channel's URL in it may carry a secret. A file an older flai wrote readable by others is narrowed to 0600 the next time flai reads it; when flai cannot change it, it warns and reads it as it is. `flai host` and `flai serve` keep their state, tokens, and logs in the folders `host` and `serve` beside this file, so a different `FLAI_CONFIG` gives them a separate home too. An agent container's flai gets `FLAI_CONFIG` and `FLAI_CACHE_DIR`, both pointing into the story's agent folder, so it writes nothing under the container's home ([Run a story's agent in a container](../operators/runbooks/agent-container.md#what-it-mounts)).
 
 Read and change it by dotted key:
 
