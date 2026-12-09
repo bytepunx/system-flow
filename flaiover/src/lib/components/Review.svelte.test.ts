@@ -1509,6 +1509,50 @@ describe('Review', () => {
 		expect(button('Accept').disabled).toBe(false);
 	});
 
+	// ADR-0301 §7, I-0420: a branch that changes the workflow file alone is accepted by the
+	// operator only too; the box shows whenever operator_only is set, and names the file.
+	it('names the workflow file and that only the operator accepts, with no protected path', async () => {
+		const sentence =
+			'only the operator (alex) accepts S-0041: its branch changes the workflow file design/workflows/board.md (ADR-0301 §7)';
+		backend({
+			preview: {
+				branch: 'story/S-0041',
+				plan: null,
+				workflow_file: 'design/workflows/board.md',
+				operator_only: sentence
+			}
+		});
+		c = mount(Review, { target: document.body, props: { id: 'S-0041' } });
+		await settle();
+		const box = document.querySelector('[data-testid="accept-protected"]')!;
+		expect(box).not.toBeNull();
+		expect(box.textContent).toContain(sentence);
+		expect([...box.querySelectorAll('li')].map((li) => li.textContent)).toEqual([
+			'design/workflows/board.md'
+		]);
+		expect(button('Accept').disabled).toBe(false);
+	});
+
+	it('lists the workflow file before the protected paths when the branch changes both', async () => {
+		backend({
+			preview: {
+				branch: 'story/S-0041',
+				plan: null,
+				protected: ['.mcp.json'],
+				workflow_file: 'design/workflows/board.md',
+				operator_only:
+					'only the operator (alex) accepts S-0041: its branch changes the workflow file design/workflows/board.md (ADR-0301 §7) and paths Claude Code protects'
+			}
+		});
+		c = mount(Review, { target: document.body, props: { id: 'S-0041' } });
+		await settle();
+		const box = document.querySelector('[data-testid="accept-protected"]')!;
+		expect([...box.querySelectorAll('li')].map((li) => li.textContent)).toEqual([
+			'design/workflows/board.md',
+			'.mcp.json'
+		]);
+	});
+
 	it('says nothing of protected paths when the branch changes none', async () => {
 		backend({});
 		c = mount(Review, { target: document.body, props: { id: 'S-0041' } });

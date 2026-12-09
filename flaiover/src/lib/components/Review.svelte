@@ -81,7 +81,9 @@
 		worktree_uncommitted?: string[];
 		/** Files the branch changes on a path Claude Code protects: only the operator accepts it (ADR-0106). */
 		protected?: string[];
-		/** The sentence saying so, present exactly when protected is. */
+		/** The project's workflow file, when the branch changes it: only the operator accepts it (ADR-0301 §7). */
+		workflow_file?: string;
+		/** The sentence saying only the operator accepts the story, present exactly when protected or workflow_file is. */
 		operator_only?: string;
 		/** What the pull request holds acceptance on, under pull-request acceptance, each also in blockers (ADR-0169). */
 		forge_blockers?: ForgeBlocker[];
@@ -343,6 +345,11 @@
 	};
 	const forgeLink = (code: string) =>
 		code.startsWith('check_') ? 'log' : code === 'changes_requested' ? 'review' : 'pull request';
+	// The files that make only the operator's acceptance count: the workflow file, then the protected paths.
+	const operatorOnlyPaths = (p: Preview): string[] => [
+		...(p.workflow_file ? [p.workflow_file] : []),
+		...(p.protected ?? [])
+	];
 	// The catalogue's components the branch changes, from the diff the page already holds.
 	const changedList = $derived.by((): Component[] => {
 		if (!catalogue || !diff) return [];
@@ -1615,14 +1622,16 @@
 						/>
 					</div>
 				{/if}
-				{#if preview.protected?.length}
+				<!-- Only the operator accepts a branch that changes a protected path (ADR-0106) or
+				     the workflow file (ADR-0301 §7): the box lists both, the workflow file first. -->
+				{#if preview.operator_only}
 					<div
 						class="mb-2 rounded border border-warn bg-warn-soft p-2 text-warn"
 						data-testid="accept-protected"
 					>
 						<p class="font-medium">{preview.operator_only}</p>
 						<ul class="mt-1 ml-4 list-disc font-mono text-xs">
-							{#each preview.protected as p (p)}<li>{p}</li>{/each}
+							{#each operatorOnlyPaths(preview) as p (p)}<li>{p}</li>{/each}
 						</ul>
 					</div>
 				{/if}
