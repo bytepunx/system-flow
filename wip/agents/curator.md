@@ -1,9 +1,9 @@
 ---
 kind: curator
-accrued_cost: 458.4991
-accrued_seconds: 57103
-tasks_completed: 322
-last_run: 2026-12-08T11:33:04Z
+accrued_cost: 460.0458
+accrued_seconds: 76450
+tasks_completed: 323
+last_run: 2026-12-08T17:16:55Z
 ---
 
 # Curator activity
@@ -2587,3 +2587,11 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: D-0695
 - Seconds: 66
 - Cost: 0.8996 USD, estimated
+
+### 2026-12-08T17:16:55Z
+
+- Summary: API Error: Unable to connect to API: SSL certificate hostname mismatch
+- Trigger: accepted S-0893
+- Items: D-0430, D-0650, D-0719
+- Seconds: 19347
+- Cost: 1.5467 USD, estimated

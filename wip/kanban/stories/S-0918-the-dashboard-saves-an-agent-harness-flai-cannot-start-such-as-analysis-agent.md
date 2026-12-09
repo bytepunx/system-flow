@@ -3,14 +3,17 @@ id: S-0918
 type: story
 nature: remediation
 title: The dashboard saves an agent harness flai cannot start, such as analysis.agent harness meclod, and the run that needs it fails only when it starts
-status: ready
+status: in-progress
 owner: alex
 created: 2026-12-09T00:06:29Z
-updated: 2026-12-09T00:43:50Z
+updated: 2026-12-09T00:55:52Z
 transitions:
   - to: ready
     at: 2026-12-09T00:43:47Z
     by: orchestrator
+  - to: in-progress
+    at: 2026-12-09T00:55:52Z
+    by: agent-S-0918
 tags: [flai, settings]
 topics: [settings, harness]
 touches: [flai/internal/manifest/agent.go, flai/internal/manifest/agent_test.go, flai/internal/manifest/settings_test.go, flai/internal/harness/harness_test.go, flai/internal/check/analysis_test.go, flai/cmd/agent_test.go, flai/cmd/manifest_test.go, flai/internal/hostapi/writes_test.go, design/system/agent-adapters.md, docs/operators/settings.md, docs/users/flai.md, design/issues/I-0440-the-dashboard-saves-an-agent-harness-flai-cannot-start-such-as-analysis-agent.md, design/issues/summary.md]
@@ -35,15 +38,15 @@ usage:
           cache_write: 67600
           cost: 0.9532
     - kind: orchestrator
-      seconds: 12
+      seconds: 33
       estimated: true
       models:
         - model: claude-opus-5-5
-          input: 1
-          output: 21
-          cache_read: 34832
-          cache_write: 1397
-          cost: 0.0121
+          input: 6
+          output: 47
+          cache_read: 225879
+          cache_write: 19498
+          cost: 0.082
     - kind: analyzer
       seconds: 106
       estimated: true

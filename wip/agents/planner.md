@@ -1,9 +1,9 @@
 ---
 kind: planner
-accrued_cost: 1560.6272
-accrued_seconds: 192913
-tasks_completed: 345
-last_run: 2026-12-08T09:06:03Z
+accrued_cost: 1573.0510
+accrued_seconds: 193572
+tasks_completed: 351
+last_run: 2026-12-09T00:38:44Z
 ---
 
 # Planner activity
@@ -2753,3 +2753,51 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: S-0892, T-3784, T-3785, T-3786, T-3787, T-3788, T-3789, T-3790, T-3791
 - Seconds: 183
 - Cost: 2.0084 USD, estimated
+
+### 2026-12-09T00:10:33Z
+
+- Summary: S-0895 planned for the first time (the `asked` thread this run was started for does not exist, and the story had no earlier plan): created tasks T-3794 (ADR and workflow.md), T-3795 (messages and wait_for_events skip the story's own notice), T-3796 (judgeIn fails an error exit, restarts runs stuck on a notice, tests reproduce I-0452) and T-3797 (flai.md, close I-0452) in four layers, revisited none, set 13 file touches, topics agents and messages, a 45m forecast (raised from 32m) and a 187.50 USD/week cost of delay, and opened plan thread TH-1389.
+- Trigger: asked
+- Items: S-0895, T-3794, T-3795, T-3796, T-3797
+- Seconds: 199
+- Cost: 1.8171 USD, estimated
+
+### 2026-12-09T00:32:42Z
+
+- Summary: I planned S-0899 from scratch (no "asked" thread and no earlier plan existed). I created T-3798, a test that runs zsh against a printing ~/.zshenv, and T-3799, which closes I-0439 after it; set the story's touches, a 20m forecast and a cost of delay of 25 USD/week; opened TH-1390 with the plan. There were no tasks to revisit.
+- Trigger: asked
+- Items: S-0899, T-3798, T-3799
+- Seconds: 98
+- Cost: 4.1504 USD, estimated
+
+### 2026-12-09T00:33:45Z
+
+- Summary: S-0906 is planned: I created tasks T-3800, T-3801 and T-3804, revisited none (it had no tasks), and opened plan thread TH-1391. There was no "asked" thread on S-0906 and no earlier plan, so I planned it from scratch.
+- Trigger: asked
+- Items: S-0906, T-3800, T-3801, T-3804
+- Seconds: 63
+- Cost: 2.6849 USD, estimated
+
+### 2026-12-09T00:35:26Z
+
+- Summary: Revisited S-0896 (planned at the same moment by a parallel run: T-3803, T-3806, T-3808, T-3809, T-3810, T-3811); created T-3812 (flaiover Deployments page shows kept namespaces), made T-3811 also wait for T-3812, added `flai`/`flaiover` tags and 4 flaiover/design touches, raised the forecast to 1h15m, kept the cost of delay at 37.50 USD/week, and recorded the revision on TH-1393.
+- Trigger: asked
+- Items: S-0896, T-3803, T-3806, T-3808, T-3809, T-3810, T-3811, T-3812
+- Seconds: 101
+- Cost: 1.6642 USD, estimated
+
+### 2026-12-09T00:37:23Z
+
+- Summary: I planned S-0900 from scratch: I set its touches, forecast and cost of delay, created tasks T-3813–T-3817, revisited none, and summarised the plan on thread TH-1394.
+- Trigger: asked
+- Items: S-0900, T-3813, T-3814, T-3815, T-3816, T-3817
+- Seconds: 117
+- Cost: 1.1540 USD, estimated
+
+### 2026-12-09T00:38:44Z
+
+- Summary: Planned S-0918 with no tasks revisited (it had none, and no "asked" thread exists on it). Created T-3818 (validate refuses unknown harnesses), T-3819 (reproducing tests, after T-3818), T-3820 (docs, after T-3818) and T-3821 (close I-0440, after T-3819 and T-3820). Wrote 13 file touches, forecast 1h (raised from 32m), cost of delay 9300 USD/week and the Planning notes, and summarised the plan on TH-1395.
+- Trigger: asked
+- Items: S-0918, T-3818, T-3819, T-3820, T-3821
+- Seconds: 81
+- Cost: 0.9532 USD, estimated

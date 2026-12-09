@@ -1,9 +1,9 @@
 ---
 kind: orchestrator
-accrued_cost: 2349.9775
-accrued_seconds: 1594518
-tasks_completed: 4653
-last_run: 2026-12-08T12:14:21Z
+accrued_cost: 2353.6260
+accrued_seconds: 1595465
+tasks_completed: 4680
+last_run: 2026-12-09T00:45:54Z
 ---
 
 # Orchestrator activity
@@ -32611,6 +32611,195 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: S-0889
 - Seconds: 43
 - Cost: 0.1877 USD, estimated
+
+### 2026-12-08T12:14:45Z
+
+- Summary: Published flai 1.115.25 → 1.115.26 (tag flai/v1.115.26, pushed) under the threshold policy: count 1 at or over the threshold of 1, value 47.5 USD/week under 1000. Bundled S-0889 (patch).
+- Items: S-0889
+- Seconds: 24
+- Cost: 0.0315 USD, estimated
+
+### 2026-12-08T12:15:05Z
+
+- Summary: I accepted S-0889 and published it as flai 1.115.26.
+- Items: none
+- Seconds: 20
+- Cost: 0.1944 USD, estimated
+
+### 2026-12-08T12:16:04Z
+
+- Summary: Release-due S-0889: did not publish. release_evaluate (threshold) is not met: 0 stories pending, value 0 of 1000 USD, count 0 of 1. S-0889 is already released in flai/v1.115.26 (commit 0ac1719c8, "chore: publish flai 1.115.26").
+- Items: S-0889
+- Seconds: 8
+- Cost: 0.0764 USD, estimated
+
+### 2026-12-08T12:16:24Z
+
+- Summary: I published nothing for S-0889: it is already released in `flai/v1.115.26` (commit `0ac1719c8`).
+- Items: none
+- Seconds: 20
+- Cost: 0.3298 USD, estimated
+
+### 2026-12-09T00:09:55Z
+
+- Summary: Left draft S-0895 unfinalized for now: flai promote --drafts lists it complete (WSJF 250/h; value 187.50 USD/week, forecast 45m), but its planner planner-S-0895 is still running. The plan names four tasks that are not written yet, and the plan thread is not open yet. The next edit or planner thread will start me again to settle the plan and finalize the draft.
+- Items: S-0895
+- Seconds: 21
+- Cost: 0.1755 USD, estimated
+
+### 2026-12-09T00:10:36Z
+
+- Summary: I didn't finalize S-0895 yet, because its planner, planner-S-0895, is still running.
+- Items: none
+- Seconds: 41
+- Cost: 0.1315 USD, estimated
+
+### 2026-12-09T00:12:21Z
+
+- Summary: Answered TH-1389, citing design/conventions/strategic-agents.md
+- Items: S-0895
+- Seconds: 23
+- Cost: 0.1493 USD, estimated
+
+### 2026-12-09T00:13:04Z
+
+- Summary: Approved and resolved TH-1389, planner-S-0895's plan (4 tasks in 4 layers, 13 file touches, 45m forecast, 187.50 USD/week); finalized S-0895, which flai promote --drafts lists complete at 250/h under wsjf.
+- Items: S-0895, TH-1389
+- Seconds: 43
+- Cost: 0.0349 USD, estimated
+
+### 2026-12-09T00:13:47Z
+
+- Summary: Promoted S-0895 to ready (promote_candidates rank 1, 250/h under wsjf) and applied flai order --by wsjf; left S-0241 (rank 2, 12.5/h) in backlog: it is blocked until a headless session offers forks, as its Notes and TH-1165 say.
+- Items: S-0895, S-0241
+- Seconds: 43
+- Cost: 0.1088 USD, estimated
+
+### 2026-12-09T00:14:29Z
+
+- Summary: S-0895 is approved, finalized, promoted to ready, and its agent has already pulled it into in-progress.
+- Items: none
+- Seconds: 42
+- Cost: 0.1930 USD, estimated
+
+### 2026-12-09T00:33:09Z
+
+- Summary: Left drafts S-0896, S-0898, S-0906 unfinalized: their planners (started by the operator) are still running. flai promote --drafts lists S-0896 (37.5/h) and S-0898 (30/h) complete, but neither has tasks yet and plan threads may follow. S-0906 lacks a forecast duration and a cost of delay value. I finalize once each plan is settled.
+- Items: S-0896, S-0898, S-0906
+- Seconds: 49
+- Cost: 0.3658 USD, estimated
+
+### 2026-12-09T00:33:45Z
+
+- Summary: I left all three drafts (S-0896, S-0898, S-0906) as drafts, because their planners were still working when this run looked.
+- Items: none
+- Seconds: 36
+- Cost: 0.1777 USD, estimated
+
+### 2026-12-09T00:35:41Z
+
+- Summary: Answered TH-1390, citing design/conventions/strategic-agents.md § As the orchestrator
+- Items: S-0899
+- Seconds: 35
+- Cost: 0.1871 USD, estimated
+
+### 2026-12-09T00:36:08Z
+
+- Summary: Answered TH-1391, citing design/conventions/strategic-agents.md § As the orchestrator
+- Items: S-0906
+- Seconds: 27
+- Cost: 0.0000 USD
+
+### 2026-12-09T00:36:41Z
+
+- Summary: Answered TH-1392, citing design/conventions/strategic-agents.md § As the orchestrator
+- Items: S-0898
+- Seconds: 33
+- Cost: 0.0000 USD
+
+### 2026-12-09T00:37:16Z
+
+- Summary: Recommended an answer on TH-1393, citing design/adrs/0292-a-story-s-agent-asks-flai-serve-to-deploy-check-and-tear-down-its-own-story-s.md § 4. How many namespaces live at once
+- Items: S-0896
+- Seconds: 35
+- Cost: 0.0898 USD, estimated
+
+### 2026-12-09T00:38:10Z
+
+- Summary: Settled four story-planner threads under plan_backlog_stories. Approved and resolved TH-1390 (S-0899, 20m, 25 USD/wk), TH-1391 (S-0906, 45m, 5 USD/wk), and TH-1392 (S-0898, 30m, 15 USD/wk): their tasks, touches, and figures fit. Recommended approval on TH-1393 (S-0896, 1h15m, 37.50 USD/wk) and left it open, because its fix reverses ADR-0292 §4 through a new ADR, a decision not yet recorded.
+- Items: S-0899, S-0906, S-0898, S-0896
+- Seconds: 54
+- Cost: 0.0476 USD, estimated
+
+### 2026-12-09T00:38:31Z
+
+- Summary: Finalized S-0899, S-0906, and S-0898 under finalize_drafts. flai promote --drafts lists each as complete, their plans are approved, and their criteria, touches, forecasts, and values are consistent. Left S-0896 a draft while TH-1393 awaits the operator.
+- Items: S-0899, S-0906, S-0898, S-0896
+- Seconds: 21
+- Cost: 0.0000 USD
+
+### 2026-12-09T00:39:03Z
+
+- Summary: Promoted S-0899 (wsjf 75/h, rank 1), S-0898 (30/h, rank 2), and S-0906 (6.67/h, rank 4) to ready under promote_to_ready, in promote_candidates order, with the ready column at 0 of 10. Passed over S-0241 (rank 3): it is blocked until a headless session offers forks (TH-1165) and is not one of this run's reasons. Then ran flai order --by wsjf --apply: S-0899, S-0898, S-0906.
+- Items: S-0899, S-0898, S-0906
+- Seconds: 32
+- Cost: 0.1484 USD, estimated
+
+### 2026-12-09T00:39:37Z
+
+- Summary: I settled this run's four planning threads. Three of those stories are now ready and being worked, and S-0896 waits on your decision on TH-1393.
+- Items: none
+- Seconds: 34
+- Cost: 0.2685 USD, estimated
+
+### 2026-12-09T00:41:10Z
+
+- Summary: Answered TH-1394, citing design/conventions/strategic-agents.md § As the orchestrator
+- Items: S-0900
+- Seconds: 45
+- Cost: 0.1622 USD, estimated
+
+### 2026-12-09T00:42:03Z
+
+- Summary: Answered TH-1395, citing design/digest/D-0668-s-0840-plan-three-tasks-in-three-layers-to-make-flai-kluster-up-write-a-running.md
+- Items: S-0918
+- Seconds: 53
+- Cost: 0.0000 USD
+
+### 2026-12-09T00:42:50Z
+
+- Summary: Approved and resolved the planner's plans TH-1394 (S-0900: 5 tasks, 58m, 25 USD/wk) and TH-1395 (S-0918: 4 tasks, 1h, 9300 USD/wk; follow-up stories not drafted, per D-0668), then finalized S-0900 and S-0918, which flai promote --drafts lists complete (wsjf 25.86/h and 9300/h). S-0896 stays a draft while my recommendation on TH-1393 awaits the operator; S-0898 was already finalized and is in progress.
+- Items: S-0900, S-0918, S-0896, S-0898
+- Seconds: 47
+- Cost: 0.0484 USD, estimated
+
+### 2026-12-09T00:43:53Z
+
+- Summary: Promoted S-0918 (wsjf rank 1, 9300/h) and S-0900 (rank 2, 25.86/h) to ready from flai promote --candidates, with ready at 1 of 10; left S-0241 (rank 3, 12.5/h) in backlog because it is blocked until a headless session offers forks (TH-1165). Applied flai order --by wsjf: S-0918, S-0900, S-0906.
+- Items: S-0918, S-0900, S-0906, S-0241
+- Seconds: 63
+- Cost: 0.1549 USD, estimated
+
+### 2026-12-09T00:44:36Z
+
+- Summary: I've handled all ten reasons. S-0900 and S-0918 are now ready, and S-0896 stays a draft until you decide on TH-1393.
+- Items: none
+- Seconds: 43
+- Cost: 0.3316 USD, estimated
+
+### 2026-12-09T00:45:17Z
+
+- Summary: Reordered (ready): applied flai order --by wsjf, which left the ready column as it was: S-0918 (9300/h), S-0900 (25.86/h), S-0906 (6.67/h). Promoted nothing: the only candidate, S-0241 (rank 1, 12.5/h), stays in backlog because it is blocked until a headless session offers forks (TH-1165); in-progress is full (3 of 3).
+- Items: S-0918, S-0900, S-0906, S-0241
+- Seconds: 18
+- Cost: 0.1247 USD, estimated
+
+### 2026-12-09T00:45:54Z
+
+- Summary: The ready column was already in wsjf order, and nothing was promoted.
+- Items: none
+- Seconds: 37
+- Cost: 0.1167 USD, estimated
 
 ## Refusals
 
