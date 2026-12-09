@@ -6,7 +6,7 @@ title: When checks are running, the UI needs to reflect this
 status: in-progress
 owner: alex
 created: 2026-12-09T17:14:55Z
-updated: 2026-12-09T17:47:19Z
+updated: 2026-12-09T18:11:10Z
 transitions:
   - to: ready
     at: 2026-12-09T17:14:59Z
@@ -16,16 +16,28 @@ transitions:
     by: agent-S-0921
 tags: [dashboard, cli]
 topics: [dashboard, kluster]
-touches: [flaiover/src, flai/cmd, design/adrs/README.md, flai/internal/workitem/boardview.go, flai/internal/workitem/boardview_test.go, flai/internal/hostapi/board_rebase.go, flai/internal/hostapi/board_rebase_test.go, flai/internal/hostapi/timing_test.go, flai/internal/serve/kluster_requests.go, flai/internal/serve/kluster_requests_test.go, flai/internal/serve/checks.go, flai/internal/serve/checks_test.go, design/system/flai-cli.md, flaiover/src/lib/server/agent.ts, flaiover/src/lib/server/agent.test.ts, flaiover/src/lib/server/events-socket.ts, flaiover/src/lib/server/events-socket.test.ts, flaiover/src/lib/events.ts, flaiover/src/lib/events.test.ts, flaiover/src/lib/indicators.ts, flaiover/src/lib/indicators.test.ts, flaiover/src/lib/components/AgentDot.svelte, flaiover/src/lib/components/AgentDot.svelte.test.ts, flaiover/src/lib/components/BoardCard.svelte, flaiover/src/lib/components/BoardCard.svelte.test.ts, flaiover/src/lib/components/BoardLegend.svelte.test.ts, flaiover/src/routes/board/+page.svelte, flaiover/src/routes/board/board.svelte.test.ts, flai/internal/roles/roles.go, flai/internal/roles/roles_test.go, design/workflows/roles/README.md, template/root/design/workflows/roles/README.md, design/components/flaiover/src/lib/components/BoardCard.examples.json, design/components/flaiover/src/lib/components/AgentDot.examples.json, design/system/flaiover-dashboard.md, flaiover/src/routes/ops/deployments/+page.svelte, flaiover/src/routes/ops/deployments/deployments.svelte.test.ts, flaiover/src/lib/components/DeploymentRow.svelte, flaiover/src/lib/components/DeploymentRow.svelte.test.ts, design/components/flaiover/src/lib/components/DeploymentRow.examples.json, design/system/kluster.md, flaiover/src/lib/components/Review.svelte, flaiover/src/lib/components/Review.svelte.test.ts, flaiover/src/lib/review.ts, flaiover/src/lib/review.test.ts, docs/users/flaiover.md]
+touches: [flaiover/src, design/adrs/README.md, design/adrs/0357-a-story-s-card-names-its-running-deploy-and-checks-run-flai-serve-tells-the.md, flai/internal/checksstate/checksstate.go, flai/internal/checksstate/checksstate_test.go, flai/internal/serve/checks.go, flai/internal/workitem/boardview.go, flai/internal/workitem/boardview_test.go, flai/internal/hostapi/board_rebase.go, flai/internal/hostapi/board_rebase_test.go, flai/internal/serve/jobwatch.go, flai/internal/serve/jobwatch_test.go, flai/internal/serve/serve.go, design/system/flai-cli.md, flaiover/src/lib/server/agent.ts, flaiover/src/lib/server/agent.test.ts, flaiover/src/lib/server/events-socket.ts, flaiover/src/lib/server/events-socket.test.ts, flaiover/src/lib/events.ts, flaiover/src/lib/events.test.ts, flaiover/src/lib/indicators.ts, flaiover/src/lib/indicators.test.ts, flaiover/src/lib/components/AgentDot.svelte, flaiover/src/lib/components/AgentDot.svelte.test.ts, flaiover/src/lib/components/BoardCard.svelte, flaiover/src/lib/components/BoardCard.svelte.test.ts, flaiover/src/lib/components/BoardLegend.svelte.test.ts, flaiover/src/routes/board/+page.svelte, flaiover/src/routes/board/board.svelte.test.ts, flai/internal/roles/roles.go, flai/internal/roles/roles_test.go, design/workflows/roles/README.md, template/root/design/workflows/roles/README.md, design/components/flaiover/src/lib/components/BoardCard.examples.json, design/components/flaiover/src/lib/components/AgentDot.examples.json, design/system/flaiover-dashboard.md, flaiover/src/routes/ops/deployments/+page.svelte, flaiover/src/routes/ops/deployments/deployments.svelte.test.ts, flaiover/src/lib/components/DeploymentRow.svelte, flaiover/src/lib/components/DeploymentRow.svelte.test.ts, design/components/flaiover/src/lib/components/DeploymentRow.examples.json, design/system/kluster.md, flaiover/src/lib/components/Review.svelte, flaiover/src/lib/components/Review.svelte.test.ts, flaiover/src/lib/review.ts, flaiover/src/lib/review.test.ts, docs/users/flaiover.md]
 agent:
   harness: claude-code
   model: claude-opus-5-5
   config:
     effort: high
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 1430
+  estimated: true
+  priced_by: estimate
+  turns:
+    - day: 2026-12-09
+      ceremony: 3
+      work: 25
+  models:
+    - model: claude-opus-5-5
+      input: 218
+      output: 1344
+      cache_read: 11531581
+      cache_write: 589282
+      cost: 4.7754
   strategic:
     - kind: planner
       seconds: 516

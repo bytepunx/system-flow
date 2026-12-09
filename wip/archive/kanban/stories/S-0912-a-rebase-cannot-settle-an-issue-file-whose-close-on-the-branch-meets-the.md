@@ -3,10 +3,10 @@ id: S-0912
 type: story
 nature: improvement
 title: A rebase cannot settle an issue file whose close on the branch meets the remediates line main wrote when it made the story, so the story's first sync after the close stops
-status: in-progress
+status: done
 owner: alex
 created: 2026-12-09T00:06:21Z
-updated: 2026-12-09T17:34:07Z
+updated: 2026-12-09T18:21:07Z
 transitions:
   - to: ready
     at: 2026-12-09T05:12:11Z
@@ -14,6 +14,12 @@ transitions:
   - to: in-progress
     at: 2026-12-09T16:33:31Z
     by: agent-S-0912
+  - to: review
+    at: 2026-12-09T18:20:00Z
+    by: agent-S-0912
+  - to: done
+    at: 2026-12-09T18:21:07Z
+    by: orchestrator
 tags: [flai, sync, issues]
 topics: [git, issues]
 touches: [flai/internal/issues/merge.go, flai/internal/issues/merge_test.go, flai/cmd/stream_sync_test.go, design/adrs, design/adrs/README.md, design/system/continuous-improvement.md, design/system/flai-cli.md, docs/users/flai.md, design/issues/I-0433-a-rebase-cannot-settle-an-issue-file-whose-close-on-the-branch-meets-the.md, design/issues/summary.md]
@@ -84,7 +90,7 @@ finalized:
 This story remediates [I-0433](../../../design/issues/I-0433-a-rebase-cannot-settle-an-issue-file-whose-close-on-the-branch-meets-the.md), "A rebase cannot settle an issue file whose close on the branch meets the remediates line main wrote when it made the story, so the story's first sync after the close stops". The issue recommends no solution yet: propose one from its instances before building it.
 
 ## Acceptance criteria
-- [ ] The cause I-0433 describes no longer occurs, with a test that reproduces it where one fits
+- [x] The cause I-0433 describes no longer occurs, with a test that reproduces it where one fits
 - [x] I-0433 is closed with `flai issue close I-0433 --reason` saying what fixed it
 
 ## Tasks
@@ -118,3 +124,12 @@ Figures:
 - Cost of delay 10 USD a week stands as `flai cod` gives it: 4m lost per weekly cycle at 150 USD an hour, from the input flai set from I-0433.
 
 No `after`: the story reads nothing another open story writes. S-0911 (closing an issue still uncommitted in the main checkout) and S-0916 (`issues.summary` at close-out) work near the same files, but this story builds on neither; a trial merge judges any overlap.
+
+### Accepted by the orchestrator
+
+- Verified: b6c500f896e2340dd7bf21f735a6896d8577a7b4
+- At: 2026-12-09T18:21:07Z
+
+Verdict: pass
+- 1: flai/internal/issues/merge.go, flai/internal/issues/merge_test.go, flai/cmd/stream_sync_test.go, design/adrs/0356-an-issue-merge-merges-the-body-before-or-after-an-issue-s-instances-by-sections.md, design/adrs/README.md, design/system/continuous-improvement.md, design/system/flai-cli.md, docs/users/flai.md
+- 2: design/issues/I-0433-a-rebase-cannot-settle-an-issue-file-whose-close-on-the-branch-meets-the.md, design/issues/summary.md

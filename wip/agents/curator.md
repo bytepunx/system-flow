@@ -1,9 +1,9 @@
 ---
 kind: curator
-accrued_cost: 476.3941
-accrued_seconds: 79605
-tasks_completed: 338
-last_run: 2026-12-09T17:29:30Z
+accrued_cost: 477.0874
+accrued_seconds: 79679
+tasks_completed: 339
+last_run: 2026-12-09T17:49:48Z
 ---
 
 # Curator activity
@@ -2715,3 +2715,11 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: D-0503, D-0577, D-0592, D-0695, D-0729
 - Seconds: 97
 - Cost: 0.8791 USD, estimated
+
+### 2026-12-09T17:49:48Z
+
+- Summary: Merged S-0910's ADR-by-hand decision into D-0554; wrote no entries and absorbed none, since S-0910's other five decisions are planning or already in ADR-0355 and `git.md`, and no active entry is stated by S-0910's design changes; `flai digest compact` compacted none.
+- Trigger: accepted S-0910
+- Items: D-0554, D-0695
+- Seconds: 74
+- Cost: 0.6933 USD, estimated

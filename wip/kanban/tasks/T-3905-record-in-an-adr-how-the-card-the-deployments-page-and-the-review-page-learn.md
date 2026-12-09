@@ -3,11 +3,11 @@ id: T-3905
 type: task
 nature: feature
 title: Record in an ADR how the card, the Deployments page, and the review page learn that a story's deploy or checks run is running
-status: in-progress
+status: done
 parent: S-0921
 owner: alex
 created: 2026-12-09T17:21:32Z
-updated: 2026-12-09T17:47:54Z
+updated: 2026-12-09T17:55:16Z
 transitions:
   - to: ready
     at: 2026-12-09T17:47:53Z
@@ -15,9 +15,24 @@ transitions:
   - to: in-progress
     at: 2026-12-09T17:47:54Z
     by: agent-S-0921
+  - to: done
+    at: 2026-12-09T17:55:16Z
+    by: agent-S-0921
 stream: S-0921
 tags: [adr, dashboard]
-touches: [design/adrs/README.md]
+touches: [design/adrs/README.md, design/adrs/0357-a-story-s-card-names-its-running-deploy-and-checks-run-flai-serve-tells-the.md]
+usage:
+  source: log
+  seconds: 442
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-5
+      input: 96
+      output: 542
+      cache_read: 4392499
+      cache_write: 131697
+      cost: 1.7825
 ---
 # T-3905 Record in an ADR how the card, the Deployments page, and the review page learn that a story's deploy or checks run is running
 
