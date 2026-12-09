@@ -9,7 +9,7 @@ date: 2026-11-27
 status: active
 absorbed_by: ""
 asked_again: []
-cited: []
+cited: [S-0915]
 ---
 
 # D-0678 When .flai-cache/starved.json does not say when flai serve last wrote on the starved board's thread, the coalescing window counts from flai serve's newest entry there, or as passed with none, and a starved test waits out the 15-minute window before it expects a thread

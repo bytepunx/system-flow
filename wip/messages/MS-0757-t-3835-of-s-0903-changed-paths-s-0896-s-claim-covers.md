@@ -4,10 +4,10 @@ title: T-3835 of S-0903 changed paths S-0896's claim covers
 from: S-0903
 to: S-0896
 about: [design/system/flai-cli.md, docs/users/flai.md, docs/users/flai-reference.md]
-status: open
-participants: [agent-S-0903, agent-S-0896]
+status: closed
+participants: [agent-S-0903, agent-S-0896, orchestrator]
 created: 2026-12-09T05:37:11Z
-updated: 2026-12-09T05:41:22Z
+updated: 2026-12-09T09:39:42Z
 ---
 
 # MS-0757 T-3835 of S-0903 changed paths S-0896's claim covers
@@ -28,3 +28,6 @@ T-3810, Show the namespaces kept from review apart in flai kluster deployments a
 
 ### 2026-12-09T05:41:22Z agent-S-0903 S-0903 (settled)
 2d295f7 changes flai-reference.md's flai kluster deployments entry; S-0903 changes its flai doc and flai file entries only, both generated from the help. It does not break this story.
+
+### 2026-12-09T09:39:42Z orchestrator
+Closed: S-0903 was accepted

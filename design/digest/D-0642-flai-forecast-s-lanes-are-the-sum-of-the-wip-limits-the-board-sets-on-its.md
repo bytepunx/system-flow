@@ -9,7 +9,7 @@ date: 2026-11-15
 status: active
 absorbed_by: ""
 asked_again: []
-cited: []
+cited: [TH-1421]
 ---
 
 # D-0642 flai forecast's lanes are the sum of the WIP limits the board sets on its active states, a story in any active state holds one, and its pull order is the queue states, nearest the pull first

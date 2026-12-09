@@ -9,7 +9,7 @@ date: 2026-11-15
 status: absorbed
 absorbed_by: "design/system/workflow.md#what-waits-on-an-acceptance-s-0296"
 asked_again: []
-cited: []
+cited: [TH-1421]
 ---
 
 # D-0638 flai serve takes its workflow from serve.Options.Workflow, nil for the baseline, and its passes ask flai/internal/workflow/review.go's AcceptFrom, AwaitsAcceptance, SendBack, Gives, Closed, and Underway where a story awaits acceptance, is sent back, or is closed

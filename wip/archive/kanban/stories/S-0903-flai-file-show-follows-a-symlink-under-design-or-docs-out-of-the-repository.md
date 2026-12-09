@@ -3,10 +3,10 @@ id: S-0903
 type: story
 nature: improvement
 title: "flai file show follows a symlink under design or docs out of the repository: docedit/file.go confines by string prefix and os.Stat, unlike hostapi/docs.go's EvalSymlinks"
-status: review
+status: done
 owner: alex
 created: 2026-12-09T00:06:13Z
-updated: 2026-12-09T05:50:25Z
+updated: 2026-12-09T09:39:42Z
 transitions:
   - to: ready
     at: 2026-12-09T05:09:05Z
@@ -17,6 +17,9 @@ transitions:
   - to: review
     at: 2026-12-09T05:50:25Z
     by: agent-S-0903
+  - to: done
+    at: 2026-12-09T09:39:42Z
+    by: orchestrator
 tags: [flai, security]
 topics: [security]
 touches: [flai/internal/docedit/confine.go, flai/internal/docedit/confine_test.go, flai/internal/docedit/file.go, flai/internal/docedit/file_test.go, flai/internal/docedit/docedit.go, flai/internal/docedit/docedit_test.go, flai/cmd/file.go, flai/cmd/doc.go, docs/users/flai-reference.md, design/system/flai-cli.md, design/issues/I-0392-flai-file-show-follows-a-symlink-under-design-or-docs-out-of-the-repository.md, design/issues/summary.md, docs/users/flai.md]
@@ -58,21 +61,21 @@ usage:
           cache_write: 70438
           cost: 2.3769
     - kind: orchestrator
-      seconds: 65
+      seconds: 97
       estimated: true
       models:
         - model: claude-opus-5-5
-          input: 20
-          output: 175
-          cache_read: 1021495
-          cache_write: 110117
-          cost: 0.3806
+          input: 28
+          output: 246
+          cache_read: 1398932
+          cache_write: 145619
+          cost: 0.5197
         - model: claude-sonnet-5-5
-          input: 6
-          output: 56
-          cache_read: 44816
-          cache_write: 31662
-          cost: 0.064
+          input: 12
+          output: 893
+          cache_read: 96824
+          cache_write: 62937
+          cost: 0.1344
     - kind: analyzer
       seconds: 99
       estimated: true
@@ -149,3 +152,12 @@ Forecast: `flai forecast S-0903` gave 27m. I raised it to 45m because the fix re
 Cost of delay: `flai cod S-0903` gives 5.00 USD a week from the 2m time-lost input. I kept that value. The inputs price no risk of a host file being read or overwritten through a link. That is the operator's to add as `penalty_per_week` if they want this story pulled sooner.
 
 No `after`: the story reads no other story's output.
+
+### Accepted by the orchestrator
+
+- Verified: e07894f165f6dfde4ca3d60f3b3e646075209ceb
+- At: 2026-12-09T09:39:42Z
+
+Verdict: pass at e07894f165f6dfde4ca3d60f3b3e646075209ceb
+- 1: flai/internal/docedit/confine.go, flai/internal/docedit/confine_test.go, flai/internal/docedit/file.go, flai/internal/docedit/file_test.go, flai/internal/docedit/docedit.go, flai/internal/docedit/docedit_test.go
+- 2: design/issues/I-0392-flai-file-show-follows-a-symlink-under-design-or-docs-out-of-the-repository.md, design/issues/summary.md

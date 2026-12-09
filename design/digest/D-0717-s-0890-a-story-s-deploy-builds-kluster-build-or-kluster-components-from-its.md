@@ -9,7 +9,7 @@ date: 2026-12-08
 status: absorbed
 absorbed_by: "design/system/kluster.md#the-steps-and-their-variables"
 asked_again: []
-cited: [S-0890, TH-1382]
+cited: [S-0890, S-0901, T-3860, TH-1382, TH-1415]
 ---
 
 # D-0717 S-0890: a story's deploy builds kluster.build or kluster.components from its branch's head, the rest of the block stays main's — approve the fix for I-0447: alternative - the branch should have…

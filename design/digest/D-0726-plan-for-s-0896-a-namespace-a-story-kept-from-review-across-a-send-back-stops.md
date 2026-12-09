@@ -9,7 +9,7 @@ date: 2026-12-09
 status: active
 absorbed_by: ""
 asked_again: []
-cited: []
+cited: [S-0896, TH-1393]
 ---
 
 # D-0726 Plan for S-0896: a namespace a story kept from review across a send-back stops counting against kluster.agent_namespaces: Recommended: approve the planner's fix
