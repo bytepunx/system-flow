@@ -6,7 +6,7 @@ status: open
 count: 1
 first_reported: 2026-12-02T20:10:12Z
 last_reported: 2026-12-02T20:10:12Z
-updated: 2026-12-02T20:10:12Z
+updated: 2026-12-09T00:06:29Z
 usage:
   strategic:
     - kind: analyzer
@@ -46,3 +46,5 @@ flai stats aging[]: S-0864 in progress 223,226 s (2d14h), over_p85. Serve journa
 ## Remediation
 
 Found by the analysis in [2026-12-02-all.md](../analysis/2026-12-02-all.md).
+
+Story S-0918 remediates this issue, created from it at 2026-12-09T00:06:29Z.
