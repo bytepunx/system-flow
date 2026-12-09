@@ -9,6 +9,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log/slog"
 	"maps"
 	"net"
 	"net/url"
@@ -16,6 +17,7 @@ import (
 	"os/user"
 	"path/filepath"
 	"regexp"
+	"runtime"
 	"slices"
 	"strconv"
 	"strings"
@@ -1299,8 +1301,13 @@ func ResolvePath(override string) string {
 	return DefaultPath()
 }
 
+// FileMode is the mode Save writes the config with: readable by its owner
+// alone, since a notify channel's URL in it may carry a secret (I-0417).
+const FileMode os.FileMode = 0o600
+
 // Load reads the config at path. If the file does not exist it is created
-// with defaults and created reports true.
+// with defaults and created reports true. An existing file that its group or
+// others may read is narrowed to FileMode, as an older flai wrote it 0644.
 func Load(path string) (cfg Config, created bool, err error) {
 	data, err := os.ReadFile(path)
 	if errors.Is(err, os.ErrNotExist) {
@@ -1317,7 +1324,25 @@ func Load(path string) (cfg Config, created bool, err error) {
 	if err != nil {
 		return Config{}, false, fmt.Errorf("parse %s: %w", path, err)
 	}
+	narrow(path)
 	return cfg, false, nil
+}
+
+// narrow sets the config at path to FileMode when its group or others may
+// read it. A file it cannot change, one another user owns or on a read-only
+// mount, is left as it is with a warning, since the read itself succeeded.
+// Windows keeps no such bits, so nothing is done there.
+func narrow(path string) {
+	if runtime.GOOS == "windows" {
+		return
+	}
+	info, err := os.Stat(path)
+	if err != nil || info.Mode().Perm()&0o077 == 0 {
+		return
+	}
+	if err := os.Chmod(path, FileMode); err != nil {
+		slog.Default().Warn("config readable by others not narrowed; run chmod 600 on it", "component", "config", "path", path, "mode", info.Mode().Perm().String(), "err", err)
+	}
 }
 
 // Parse decodes JSON into a Config, rejecting unknown keys, a negative
@@ -1367,7 +1392,8 @@ func Parse(data []byte) (Config, error) {
 	return cfg, nil
 }
 
-// Save writes cfg to path atomically, creating parent directories. It
+// Save writes cfg to path atomically with FileMode, creating parent
+// directories. It
 // refuses an agent.harnesses entry checkHarnesses refuses, an agent.projects
 // entry checkProjects refuses, and a checks.projects entry
 // checkChecksProjects refuses, which Load would refuse.
@@ -1403,7 +1429,7 @@ func Save(path string, cfg Config) error {
 		_ = os.Remove(tmpName)
 		return fmt.Errorf("write config: %w", err)
 	}
-	if err := os.Chmod(tmpName, 0o644); err != nil {
+	if err := os.Chmod(tmpName, FileMode); err != nil {
 		_ = os.Remove(tmpName)
 		return fmt.Errorf("write config: %w", err)
 	}

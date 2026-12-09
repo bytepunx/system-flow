@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"runtime"
 	"slices"
 	"strings"
 	"testing"
@@ -35,6 +36,90 @@ func TestLoadCreatesDefaultsOnFirstRun(t *testing.T) {
 	}
 	if !reflect.DeepEqual(cfg2, cfg) {
 		t.Fatalf("round trip mismatch:\n%+v\n%+v", cfg, cfg2)
+	}
+}
+
+// I-0417: a notify URL may carry a secret, so the file is the owner's alone.
+func TestSaveWritesTheConfigReadableByItsOwnerAlone(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("Windows keeps no group or other permission bits")
+	}
+	path := filepath.Join(t.TempDir(), "config.json")
+	if err := Save(path, Default()); err != nil {
+		t.Fatalf("Save: %v", err)
+	}
+	assertMode(t, path, 0o600)
+	// a second save replaces the file through a new temporary file
+	if err := os.Chmod(path, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := Save(path, Default()); err != nil {
+		t.Fatalf("second Save: %v", err)
+	}
+	assertMode(t, path, 0o600)
+}
+
+func TestLoadCreatesTheConfigReadableByItsOwnerAlone(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("Windows keeps no group or other permission bits")
+	}
+	t.Setenv(CacheEnvVar, "/tmp/flai-test-cache")
+	path := filepath.Join(t.TempDir(), "config.json")
+	if _, created, err := Load(path); err != nil || !created {
+		t.Fatalf("Load: created=%v err=%v", created, err)
+	}
+	assertMode(t, path, 0o600)
+}
+
+// A config an older flai wrote 0644 is narrowed by the next Load, not left
+// readable until the next Save.
+func TestLoadNarrowsAConfigOthersMayRead(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("Windows keeps no group or other permission bits")
+	}
+	for _, mode := range []os.FileMode{0o644, 0o640, 0o604, 0o666} {
+		path := filepath.Join(t.TempDir(), "config.json")
+		if err := os.WriteFile(path, []byte("{}\n"), mode); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.Chmod(path, mode); err != nil {
+			t.Fatal(err)
+		}
+		if _, created, err := Load(path); err != nil || created {
+			t.Fatalf("Load %v: created=%v err=%v", mode, created, err)
+		}
+		assertMode(t, path, 0o600)
+	}
+}
+
+// A config already the owner's alone keeps its mode, 0400 included.
+func TestLoadLeavesAConfigOnlyItsOwnerMayRead(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("Windows keeps no group or other permission bits")
+	}
+	for _, mode := range []os.FileMode{0o600, 0o400} {
+		path := filepath.Join(t.TempDir(), "config.json")
+		if err := os.WriteFile(path, []byte("{}\n"), mode); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.Chmod(path, mode); err != nil {
+			t.Fatal(err)
+		}
+		if _, _, err := Load(path); err != nil {
+			t.Fatalf("Load %v: %v", mode, err)
+		}
+		assertMode(t, path, mode)
+	}
+}
+
+func assertMode(t *testing.T, path string, want os.FileMode) {
+	t.Helper()
+	info, err := os.Stat(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := info.Mode().Perm(); got != want {
+		t.Fatalf("%s mode = %v, want %v", path, got, want)
 	}
 }
 
