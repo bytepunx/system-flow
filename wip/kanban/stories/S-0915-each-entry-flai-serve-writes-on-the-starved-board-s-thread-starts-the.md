@@ -3,26 +3,43 @@ id: S-0915
 type: story
 nature: improvement
 title: Each entry flai serve writes on the starved board's thread starts the orchestrator, which leaves a flai serve notice alone and finds nothing to plan or promote
-status: ready
+status: review
 owner: alex
 created: 2026-12-09T00:06:25Z
-updated: 2026-12-09T05:12:15Z
+updated: 2026-12-09T06:14:47Z
 transitions:
   - to: ready
     at: 2026-12-09T05:12:09Z
     by: alex
+  - to: in-progress
+    at: 2026-12-09T05:36:23Z
+    by: agent-S-0915
+  - to: review
+    at: 2026-12-09T06:14:47Z
+    by: agent-S-0915
 tags: [flai, template]
 topics: [orchestration, threads]
-touches: [design/adrs, design/adrs/README.md, design/system/strategic-agents.md, design/system/workflow.md, design/workflows/roles/README.md, template/root/design/workflows/roles/README.md, template/CHANGELOG.md, docs/users/flai.md, flai/internal/serve/orchestrate_reasons.go, flai/internal/serve/orchestrate_reasons_test.go, flai/internal/serve/starved_test.go, flai/internal/roles/conditions.go, flai/internal/roles/conditions_test.go, flai/internal/threads/threads.go, design/issues/I-0445-each-entry-flai-serve-writes-on-the-starved-board-s-thread-starts-the.md, design/issues/summary.md]
+touches: [design/adrs, design/adrs/README.md, design/system/strategic-agents.md, design/system/workflow.md, design/workflows/roles/README.md, template/root/design/workflows/roles/README.md, template/CHANGELOG.md, docs/users/flai.md, flai/internal/serve/orchestrate_reasons.go, flai/internal/serve/orchestrate_reasons_test.go, flai/internal/roles/conditions.go, flai/internal/roles/conditions_test.go, flai/internal/threads/threads.go, design/issues/I-0445-each-entry-flai-serve-writes-on-the-starved-board-s-thread-starts-the.md, design/issues/summary.md]
 agent:
   harness: claude-code
   model: claude-opus-5-5
   config:
     effort: high
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 2316
+  priced_by: harness
+  turns:
+    - day: 2026-12-09
+      ceremony: 3
+      work: 33
+  models:
+    - model: claude-opus-5-5
+      input: 204
+      output: 49109
+      cache_read: 11152204
+      cache_write: 557043
+      cost: 6.8644
   strategic:
     - kind: planner
       seconds: 22
@@ -34,6 +51,22 @@ usage:
           cache_read: 2503717
           cache_write: 48265
           cost: 0.9339
+    - kind: orchestrator
+      seconds: 46
+      estimated: true
+      models:
+        - model: claude-opus-5-5
+          input: 23
+          output: 2140
+          cache_read: 993794
+          cache_write: 114369
+          cost: 1.0616
+        - model: claude-sonnet-5-5
+          input: 6
+          output: 1024
+          cache_read: 36940
+          cache_write: 22962
+          cost: 0.0714
     - kind: analyzer
       seconds: 126
       estimated: true
@@ -75,8 +108,8 @@ finalized:
 This story remediates [I-0445](../../../design/issues/I-0445-each-entry-flai-serve-writes-on-the-starved-board-s-thread-starts-the.md), "Each entry flai serve writes on the starved board's thread starts the orchestrator, which leaves a flai serve notice alone and finds nothing to plan or promote", which the analysis in [2026-12-07-all.md](../../../design/analysis/2026-12-07-all.md) found. The issue recommends no solution yet: propose one from its instances before building it.
 
 ## Acceptance criteria
-- [ ] The cause I-0445 describes no longer occurs, with a test that reproduces it where one fits
-- [ ] I-0445 is closed with `flai issue close I-0445 --reason` saying what fixed it
+- [x] The cause I-0445 describes no longer occurs, with a test that reproduces it where one fits
+- [x] I-0445 is closed with `flai issue close I-0445 --reason` saying what fixed it
 
 ## Tasks
 - T-3891 Record in an ADR that a thread awaiting the operator starts the orchestrator only when its newest entry is by a story's agent or a planner, and say so in the design

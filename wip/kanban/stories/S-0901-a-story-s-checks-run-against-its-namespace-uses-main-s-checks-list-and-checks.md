@@ -6,7 +6,7 @@ title: A story's checks run against its namespace uses main's checks list and ch
 status: ready
 owner: alex
 created: 2026-12-09T00:06:11Z
-updated: 2026-12-09T05:12:15Z
+updated: 2026-12-09T09:37:01Z
 transitions:
   - to: ready
     at: 2026-12-09T05:12:09Z
@@ -35,15 +35,15 @@ usage:
           cache_write: 6433
           cost: 0.1555
     - kind: orchestrator
-      seconds: 50
+      seconds: 59
       estimated: true
       models:
         - model: claude-opus-5-5
-          input: 5
-          output: 45
-          cache_read: 276712
-          cache_write: 1955
-          cost: 0.0934
+          input: 8
+          output: 57
+          cache_read: 466394
+          cache_write: 15205
+          cost: 0.1615
 cost_of_delay:
   inputs:
     time_lost_per_cycle: 10m
@@ -54,10 +54,10 @@ cost_of_delay:
   at: 2026-12-09T05:08:14Z
 forecast:
   duration: 1h45m
-  delivery: 2026-12-09T08:24:00Z
-  basis: "Its own forecast of 1h45m; 2nd in the pull order with an in-progress limit of 3, behind S-0896, S-0903, S-0908 and S-0915."
+  delivery: 2026-12-09T12:05:00Z
+  basis: "Its own forecast of 1h45m; 1st in the pull order with an in-progress limit of 3, with nothing ahead of it."
   by: flai
-  at: 2026-12-09T05:12:15Z
+  at: 2026-12-09T09:37:01Z
 finalized:
   by: alex
   at: 2026-12-09T05:11:53Z

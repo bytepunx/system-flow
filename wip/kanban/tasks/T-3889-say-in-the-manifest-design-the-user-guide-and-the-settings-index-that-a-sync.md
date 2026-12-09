@@ -1,0 +1,36 @@
+---
+id: T-3889
+type: task
+nature: improvement
+title: Say in the manifest design, the user guide, and the settings index that a sync installs a sub-project whose install paths main changed
+status: backlog
+parent: S-0914
+owner: alex
+created: 2026-12-09T05:08:11Z
+updated: 2026-12-09T05:08:11Z
+transitions: []
+stream: S-0914
+tags: [flai, docs]
+touches: [design/system/project-manifest.md, docs/users/flai.md, docs/operators/settings.md]
+after: [T-3882]
+---
+# T-3889 Say in the manifest design, the user guide, and the settings index that a sync installs a sub-project whose install paths main changed
+
+## Work
+
+Describe the rule T-3882's ADR records, in the present tense, linking the ADR.
+
+- `design/system/project-manifest.md`: extend the `projects[].install` bullet so that it says `flai stream sync` and `flai task done`'s sync run the command in the story's worktree when the rebase brings in a matching path, beside `flai accept` in the main checkout.
+- `docs/users/flai.md`: under Story branches, add a bullet after "The lint fix" that says what a sync installs, when, where, what a failure prints, and `installs` in `--json`. Under Accept and release, make the install paragraph name the sync too, in one sentence that links the bullet.
+- `docs/operators/settings.md`: make the `projects[].install.command` and `projects[].install.paths` rows say that a sync runs it too.
+
+Waits for T-3882 alone: the ADR fixes the behaviour and the `installs` key, so this runs beside T-3884 and T-3886, whose files it does not share.
+
+## Done when
+
+- The three documents describe the sync's install and link the ADR.
+- The markdown lint and `flai test` on the changed paths pass, `settings-index` among them.
+
+## Notes
+
+Each document gets its own sentence or bullet, so no line lists which stories have landed.

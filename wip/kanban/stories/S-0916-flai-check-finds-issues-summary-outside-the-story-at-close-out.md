@@ -3,13 +3,16 @@ id: S-0916
 type: story
 nature: improvement
 title: "flai check finds `issues.summary` outside the story at close-out"
-status: ready
+status: backlog
 owner: alex
 created: 2026-12-09T00:06:26Z
-updated: 2026-12-09T05:12:15Z
+updated: 2026-12-09T09:37:01Z
 transitions:
   - to: ready
     at: 2026-12-09T05:12:13Z
+    by: alex
+  - to: backlog
+    at: 2026-12-09T05:12:18Z
     by: alex
 tags: [flai, accept, issues]
 topics: [issues]
@@ -35,15 +38,15 @@ usage:
           cache_write: 131074
           cost: 2.057
     - kind: orchestrator
-      seconds: 29
+      seconds: 33
       estimated: true
       models:
         - model: claude-opus-5-5
-          input: 13
-          output: 186
-          cache_read: 436805
-          cache_write: 75503
-          cost: 0.1721
+          input: 14
+          output: 195
+          cache_read: 531205
+          cache_write: 86837
+          cost: 0.2076
 cost_of_delay:
   inputs:
     time_lost_per_cycle: 2m
@@ -54,10 +57,10 @@ cost_of_delay:
   at: 2026-12-09T05:10:57Z
 forecast:
   duration: 1h30m
-  delivery: 2026-12-09T13:31:00Z
-  basis: "Its own forecast of 1h30m; 15th in the pull order with an in-progress limit of 3, behind S-0896, S-0903, S-0908, S-0915, S-0901, S-0913, S-0920, S-0914, S-0911, S-0912, S-0910, S-0907, S-0905, S-0909, S-0917, S-0919 and S-0904."
+  delivery: 2026-12-09T16:11:00Z
+  basis: "Its own forecast of 1h30m; 14th in the pull order with an in-progress limit of 3, behind S-0901, S-0913, S-0920, S-0914, S-0911, S-0912, S-0910, S-0907, S-0905, S-0241, S-0902, S-0904 and S-0909."
   by: flai
-  at: 2026-12-09T05:12:15Z
+  at: 2026-12-09T09:37:01Z
 finalized:
   by: alex
   at: 2026-12-09T05:12:02Z

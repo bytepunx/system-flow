@@ -3,13 +3,16 @@ id: S-0902
 type: story
 nature: improvement
 title: Narrative, index, and notice-log writes take no lock, and docedit's atomic write does not sync before its rename
-status: ready
+status: backlog
 owner: alex
 created: 2026-12-09T00:06:12Z
-updated: 2026-12-09T05:12:15Z
+updated: 2026-12-09T09:37:01Z
 transitions:
   - to: ready
     at: 2026-12-09T05:12:13Z
+    by: alex
+  - to: backlog
+    at: 2026-12-09T05:12:18Z
     by: alex
 tags: []
 topics: [cli]
@@ -40,6 +43,16 @@ usage:
           cache_read: 1345132
           cache_write: 19315
           cost: 0.4862
+    - kind: orchestrator
+      seconds: 5
+      estimated: true
+      models:
+        - model: claude-opus-5-5
+          input: 1
+          output: 10
+          cache_read: 94400
+          cache_write: 11335
+          cost: 0.0355
     - kind: analyzer
       seconds: 206
       estimated: true
@@ -72,10 +85,10 @@ cost_of_delay:
   at: 2026-12-09T05:08:02Z
 forecast:
   duration: 2h
-  delivery: 2026-12-09T14:52:00Z
-  basis: "Its own forecast of 2h; 16th in the pull order with an in-progress limit of 3, behind S-0896, S-0903, S-0908, S-0915, S-0901, S-0913, S-0920, S-0914, S-0911, S-0912, S-0910, S-0907, S-0905, S-0909, S-0917, S-0919, S-0904 and S-0916."
+  delivery: 2026-12-09T15:11:00Z
+  basis: "Its own forecast of 2h; 11th in the pull order with an in-progress limit of 3, behind S-0901, S-0913, S-0920, S-0914, S-0911, S-0912, S-0910, S-0907, S-0905 and S-0241."
   by: flai
-  at: 2026-12-09T05:12:15Z
+  at: 2026-12-09T09:37:01Z
 finalized:
   by: alex
   at: 2026-12-09T05:11:54Z

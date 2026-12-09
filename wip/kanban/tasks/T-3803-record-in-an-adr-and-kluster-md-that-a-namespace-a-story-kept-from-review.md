@@ -3,15 +3,36 @@ id: T-3803
 type: task
 nature: remediation
 title: Record in an ADR and kluster.md that a namespace a story kept from review across a send-back does not count against kluster.agent_namespaces
-status: backlog
+status: done
 parent: S-0896
 owner: alex
 created: 2026-12-09T00:32:40Z
-updated: 2026-12-09T00:32:40Z
-transitions: []
+updated: 2026-12-09T05:06:51Z
+transitions:
+  - to: ready
+    at: 2026-12-09T05:03:36Z
+    by: agent-S-0896
+  - to: in-progress
+    at: 2026-12-09T05:03:36Z
+    by: agent-S-0896
+  - to: done
+    at: 2026-12-09T05:06:51Z
+    by: agent-S-0896
 stream: S-0896
 tags: [kluster, adr]
-touches: [design/adrs/README.md, design/system/kluster.md, design/system/flai-cli.md]
+touches: [design/adrs/README.md, design/system/kluster.md, design/system/flai-cli.md, design/adrs/0349-a-story-s-kluster-namespace-kept-from-review-whose-record-was-first-made-before.md]
+usage:
+  source: log
+  seconds: 195
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 315
+      output: 11658
+      cache_read: 2545815
+      cache_write: 132878
+      cost: 1.535
 ---
 # T-3803 Record in an ADR and kluster.md that a namespace a story kept from review across a send-back does not count against kluster.agent_namespaces
 

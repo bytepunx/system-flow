@@ -2,12 +2,12 @@
 id: D-0723
 title: "Make a story from a branch-only issue before its recording story is accepted: Recommended: keep S-0900 to listing, as its agent proposes"
 kind: answer
-sources: [TH-1397]
+sources: [TH-1397, S-0900, I-0449, I-0456]
 topics: [issues, dashboard, flai, cli, go, flaiover, sveltekit, code, all]
-paths: [flai/cmd/issue.go, flai/cmd/issue_test.go, flai/internal/issues/stories.go, flai/internal/issues/stories_test.go, flai/internal/hostapi/writes_items.go, flai/internal/hostapi/writes_test.go, flaiover/src/routes/api/issues/+server.ts, flaiover/src/routes/api/issues/issues.test.ts, flaiover/src/lib/issues.ts, flaiover/src/lib/issues.test.ts, flaiover/src/lib/components/IssueStories.svelte, flaiover/src/lib/components/IssueStories.svelte.test.ts, "flaiover/src/routes/docs/[...path]/+page.svelte", flaiover/src/routes/docs/docs.svelte.test.ts, design/components/flaiover/src/lib/components/IssueStories.examples.json, design/system/flaiover-dashboard.md, design/system/flai-cli.md, docs/users/flaiover.md, docs/users/flai.md, docs/users/flai-reference.md, docs/operators/settings.md, design/issues/I-0449-the-dashboard-s-issues-page-lists-only-main-s-issues-so-an-issue-a-story-in.md, design/issues/summary.md]
+paths: [flai/cmd/issue.go, flai/cmd/issue_test.go, flai/internal/issues/stories.go, flai/internal/issues/stories_test.go, flai/internal/hostapi/writes_items.go, flai/internal/hostapi/writes_test.go, flaiover/src/routes/api/issues/+server.ts, flaiover/src/routes/api/issues/issues.test.ts, flaiover/src/lib/issues.ts, flaiover/src/lib/issues.test.ts, flaiover/src/lib/components/IssueStories.svelte, flaiover/src/lib/components/IssueStories.svelte.test.ts, "flaiover/src/routes/docs/[...path]/+page.svelte", flaiover/src/routes/docs/docs.svelte.test.ts, design/components/flaiover/src/lib/components/IssueStories.examples.json, design/system/flaiover-dashboard.md, design/system/flai-cli.md, docs/users/flaiover.md, docs/users/flai.md, docs/users/flai-reference.md, docs/operators/settings.md, design/issues/I-0449-the-dashboard-s-issues-page-lists-only-main-s-issues-so-an-issue-a-story-in.md, design/issues/summary.md, design/issues/I-0456-the-dashboard-cannot-make-a-story-from-an-issue-an-open-story-recorded-on-its.md]
 date: 2026-12-09
-status: active
-absorbed_by: ""
+status: absorbed
+absorbed_by: "design/system/flaiover-dashboard.md#views"
 asked_again: []
 cited: []
 ---
@@ -44,4 +44,12 @@ The answer:
 Source: design/conventions/work-management.md § When in doubt
 ```
 
-Source: TH-1397.
+The outcome, from S-0900's narrative (`wip/archive/agents/S-0900.md` § Decisions):
+
+```text
+TH-1397, operator confirmed the orchestrator's recommendation: S-0900 stays to listing. Making a story from a branch issue before its recording story is accepted moves to I-0456, recorded on S-0900's branch; S-0900's Notes say so, and S-0900 still closes I-0449.
+```
+
+So the dashboard lists an issue an open story recorded on its branch, but makes no story from it until that story is accepted. Making one sooner is I-0456's to settle, since `flai issue story --story` would write into another agent's live worktree and commit nothing.
+
+Sources: TH-1397, S-0900, I-0449, [I-0456](../issues/I-0456-the-dashboard-cannot-make-a-story-from-an-issue-an-open-story-recorded-on-its.md).

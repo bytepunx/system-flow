@@ -3,14 +3,17 @@ id: S-0904
 type: story
 nature: improvement
 title: A formula input's value is substituted raw into a step's command line, and only ADR-0273's wording keeps the orchestrator's judgement shell-safe
-status: ready
+status: backlog
 owner: alex
 created: 2026-12-09T00:06:14Z
-updated: 2026-12-09T05:12:15Z
+updated: 2026-12-09T09:37:01Z
 transitions:
   - to: ready
     at: 2026-12-09T05:09:06Z
     by: orchestrator
+  - to: backlog
+    at: 2026-12-09T05:12:18Z
+    by: alex
 tags: [flai, template]
 topics: [formulas]
 touches: [flai/internal/formulas/formulas.go, flai/internal/formulas/formulas_test.go, flai/cmd/formula_test.go, flai/internal/mcpserver/role.go, flai/internal/mcpserver/role_test.go, design/system/strategic-agents.md, design/workflows/formulas/README.md, template/root/design/workflows/formulas/README.md, template/CHANGELOG.md, docs/users/flai.md, design/issues/I-0393-a-formula-input-s-value-is-substituted-raw-into-a-step-s-command-line-and-only.md, design/system/flai-cli.md]
@@ -41,15 +44,15 @@ usage:
           cache_write: 22712
           cost: 0.6028
     - kind: orchestrator
-      seconds: 13
+      seconds: 15
       estimated: true
       models:
         - model: claude-opus-5-5
-          input: 3
-          output: 53
-          cache_read: 274883
-          cache_write: 8687
-          cost: 0.0952
+          input: 4
+          output: 59
+          cache_read: 329741
+          cache_write: 16070
+          cost: 0.1161
     - kind: analyzer
       seconds: 98
       estimated: true
@@ -76,10 +79,10 @@ cost_of_delay:
   at: 2026-12-09T05:06:24Z
 forecast:
   duration: 1h30m
-  delivery: 2026-12-09T12:40:00Z
-  basis: "Its own forecast of 1h30m; 14th in the pull order with an in-progress limit of 3, behind S-0896, S-0903, S-0908, S-0915, S-0901, S-0913, S-0920, S-0914, S-0911, S-0912, S-0910, S-0907, S-0905, S-0909, S-0917 and S-0919."
+  delivery: 2026-12-09T15:29:00Z
+  basis: "Its own forecast of 1h30m; 12th in the pull order with an in-progress limit of 3, behind S-0901, S-0913, S-0920, S-0914, S-0911, S-0912, S-0910, S-0907, S-0905, S-0241 and S-0902."
   by: flai
-  at: 2026-12-09T05:12:15Z
+  at: 2026-12-09T09:37:01Z
 finalized:
   by: orchestrator
   at: 2026-12-09T05:08:41Z

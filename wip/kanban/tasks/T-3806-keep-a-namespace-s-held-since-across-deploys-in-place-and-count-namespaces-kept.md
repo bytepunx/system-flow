@@ -3,16 +3,37 @@ id: T-3806
 type: task
 nature: remediation
 title: Keep a namespace's held_since across deploys in place and count namespaces kept from review apart in kluster.List
-status: backlog
+status: done
 parent: S-0896
 owner: alex
 created: 2026-12-09T00:32:50Z
-updated: 2026-12-09T00:32:50Z
-transitions: []
+updated: 2026-12-09T05:19:17Z
+transitions:
+  - to: ready
+    at: 2026-12-09T05:06:55Z
+    by: system-flow
+  - to: in-progress
+    at: 2026-12-09T05:06:56Z
+    by: system-flow
+  - to: done
+    at: 2026-12-09T05:19:17Z
+    by: agent-S-0896
 stream: S-0896
 tags: [kluster, go]
 touches: [flai/internal/kluster/deploy.go, flai/internal/kluster/deploy_test.go]
 after: [T-3803]
+usage:
+  source: log
+  seconds: 741
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 179
+      output: 6632
+      cache_read: 1448284
+      cache_write: 75593
+      cost: 0.8732
 ---
 # T-3806 Keep a namespace's held_since across deploys in place and count namespaces kept from review apart in kluster.List
 

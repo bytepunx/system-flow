@@ -17,7 +17,7 @@ cited: [TH-1218, TH-1219, TH-1220]
 S-0738 made `Repo.Move` run the rules a transition lists, each refusing or warning by its severity (ADR-0301 §4). Its narrative's Decisions (`wip/archive/agents/S-0738.md`) record what a rule says:
 
 > T-3202: a rule's check gives a refusal text and a warning text, alike for all but criteria-ticked, which keeps today's two (refuse at done, warn at review); a transition's severity picks one. A worktree git cannot read always warns.
-
+>
 > Accepted as it is: a rule an operator's workflow puts on another transition keeps its words, so has-task says 'before it goes to review' and criteria-ticked at warn says 'goes to review with unticked acceptance criteria' wherever they are listed. Today's words are what criterion 3 holds; texts per transition can come with a story that asks for them.
 
 S-0906 was that story, the fix of I-0403. Each move rule's text now names the state the move goes to (`c.to` in `flai/internal/workitem/rules.go`): `has-task`, `no-open-question`, `clean-worktree`, and the `criteria-ticked` warning. So `has-task` on the move into an added `testing` state says the story needs a task before it goes to `testing`. From its Decisions (`wip/archive/agents/S-0906.md`):

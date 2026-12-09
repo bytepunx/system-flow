@@ -6,7 +6,7 @@ title: flai guard checks no shell write of a strategic role's session, so the pl
 status: ready
 owner: alex
 created: 2026-12-09T00:06:31Z
-updated: 2026-12-09T05:12:15Z
+updated: 2026-12-09T09:37:01Z
 transitions:
   - to: ready
     at: 2026-12-09T05:12:10Z
@@ -24,6 +24,26 @@ usage:
   seconds: 0
   models: []
   strategic:
+    - kind: planner
+      seconds: 77
+      estimated: true
+      models:
+        - model: claude-opus-5-5
+          input: 34
+          output: 8895
+          cache_read: 1180916
+          cache_write: 52260
+          cost: 0.8323
+    - kind: orchestrator
+      seconds: 124
+      estimated: true
+      models:
+        - model: claude-opus-5-5
+          input: 31
+          output: 127
+          cache_read: 2845006
+          cache_write: 247464
+          cost: 1.0386
     - kind: analyzer
       seconds: 106
       estimated: true
@@ -50,10 +70,10 @@ cost_of_delay:
   at: 2026-12-09T05:11:52Z
 forecast:
   duration: 45m
-  delivery: 2026-12-09T08:03:00Z
-  basis: "Its own forecast of 45m; 4th in the pull order with an in-progress limit of 3, behind S-0896, S-0903, S-0908, S-0915, S-0901 and S-0913."
+  delivery: 2026-12-09T10:41:00Z
+  basis: "Its own forecast of 45m; 3rd in the pull order with an in-progress limit of 3, behind S-0901 and S-0913."
   by: flai
-  at: 2026-12-09T05:12:15Z
+  at: 2026-12-09T09:37:01Z
 finalized:
   by: alex
   at: 2026-12-09T05:12:05Z

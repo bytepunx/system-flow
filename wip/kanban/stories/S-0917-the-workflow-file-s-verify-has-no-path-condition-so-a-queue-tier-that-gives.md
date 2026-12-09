@@ -3,13 +3,16 @@ id: S-0917
 type: story
 nature: improvement
 title: The workflow file's verify has no path condition, so a queue tier that gives when cannot be migrated and keeps both keys
-status: ready
+status: backlog
 owner: alex
 created: 2026-12-09T00:06:27Z
-updated: 2026-12-09T05:12:15Z
+updated: 2026-12-09T09:37:01Z
 transitions:
   - to: ready
     at: 2026-12-09T05:12:12Z
+    by: alex
+  - to: backlog
+    at: 2026-12-09T05:12:19Z
     by: alex
 tags: [flai, template]
 touches: [design/system/workflow.md, design/adrs/0174-while-the-merge-queue-can-batch-flai-verify-and-the-close-out-leave-the-test.md, design/adrs/0221-while-the-merge-queue-can-batch-a-hand-acceptance-is-refused-until-the-queue.md, design/adrs/0233-while-the-merge-queue-can-batch-the-close-out-runs-a-queue-tier-whose-when.md, design/adrs/README.md, flai/internal/workflow/suites.go, flai/internal/workflow/suites_test.go, flai/internal/workflow/fields.go, flai/internal/workflow/fields_test.go, flai/internal/workflow/baseline.go, flai/internal/workflow/baseline_test.go, flai/internal/workflow/rules.go, flai/internal/workflow/rules_test.go, flai/internal/workitem/front-matter-fields.txt, flai/internal/check/check_workflow.go, flai/internal/check/workflow_test.go, flai/internal/verify/select.go, flai/internal/verify/select_test.go, flai/internal/verify/suites.go, flai/internal/verify/suites_test.go, flai/internal/verify/story.go, flai/internal/verify/story_test.go, flai/cmd/verify.go, flai/cmd/verify_test.go, flai/internal/workitem/rules.go, flai/internal/workitem/rules_test.go, flai/internal/hostapi/verify_suites.go, flai/internal/hostapi/verify_suites_test.go, flai/cmd/accept.go, flai/cmd/accept_suites_test.go, flai/internal/preview/accept.go, flai/internal/preview/accept_test.go, flai/internal/mergequeue/eligible.go, flai/internal/mergequeue/eligible_test.go, flai/internal/mergequeue/batch_test.go, flai/internal/verify/behindmain.go, flai/internal/verify/behindmain_test.go, flai/internal/workitem/transition.go, flai/internal/workitem/transition_test.go, flai/internal/workflow/migrate.go, flai/internal/workflow/migrate_test.go, flai/internal/check/check_layout.go, flai/internal/check/tests_test.go, flai/internal/upgrade/upgrade.go, flai/internal/upgrade/upgrade_test.go, flai/internal/verify/manifest.go, flai/internal/verify/manifest_test.go, flai/cmd/accept_queue_tiers_test.go, docs/operators/settings.md, docs/operators/runbooks/change-the-board.md, docs/users/flai.md, design/system/project-manifest.md, design/system/flai-cli.md, flai/internal/workflow/baseline/board.md, template/root/design/workflows/board.md, template/CHANGELOG.md, scripts/close-out.sh, template/root/scripts/close-out.sh, design/workflows/board.md, system-flow.yaml, flai/cmd/suites_e2e_test.go, flai/cmd/testdata/e2e-suites-board.md, design/conventions/tooling.md, design/issues/I-0429-the-workflow-file-s-verify-has-no-path-condition-so-a-queue-tier-that-gives.md]
@@ -34,15 +37,15 @@ usage:
           cache_write: 5309
           cost: 0.1138
     - kind: orchestrator
-      seconds: 7
+      seconds: 11
       estimated: true
       models:
         - model: claude-opus-5-5
-          input: 0
-          output: 10
-          cache_read: 33732
-          cache_write: 1347
-          cost: 0.0118
+          input: 1
+          output: 19
+          cache_read: 128132
+          cache_write: 12681
+          cost: 0.0473
 cost_of_delay:
   inputs:
     time_lost_per_cycle: 5m
@@ -53,10 +56,10 @@ cost_of_delay:
   at: 2026-12-09T05:10:52Z
 forecast:
   duration: 2h30m
-  delivery: 2026-12-09T13:12:00Z
-  basis: "Its own forecast of 2h30m; 12th in the pull order with an in-progress limit of 3, behind S-0896, S-0903, S-0908, S-0915, S-0901, S-0913, S-0920, S-0914, S-0911, S-0912, S-0910, S-0907, S-0905 and S-0909."
+  delivery: 2026-12-09T18:24:00Z
+  basis: "Its own forecast of 2h30m; 15th in the pull order with an in-progress limit of 3, behind S-0901, S-0913, S-0920, S-0914, S-0911, S-0912, S-0910, S-0907, S-0905, S-0241, S-0902, S-0904, S-0909 and S-0916."
   by: flai
-  at: 2026-12-09T05:12:15Z
+  at: 2026-12-09T09:37:01Z
 finalized:
   by: alex
   at: 2026-12-09T05:12:03Z

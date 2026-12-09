@@ -3,16 +3,37 @@ id: T-3812
 type: task
 nature: remediation
 title: Show the namespaces kept from review apart on the flaiover Deployments page
-status: backlog
+status: done
 parent: S-0896
 owner: alex
 created: 2026-12-09T00:34:39Z
-updated: 2026-12-09T00:34:39Z
-transitions: []
+updated: 2026-12-09T05:43:58Z
+transitions:
+  - to: ready
+    at: 2026-12-09T05:41:33Z
+    by: system-flow
+  - to: in-progress
+    at: 2026-12-09T05:41:33Z
+    by: system-flow
+  - to: done
+    at: 2026-12-09T05:43:58Z
+    by: agent-S-0896
 stream: S-0896
 tags: [kluster, flaiover, sveltekit]
 touches: [flaiover/src/lib/server/repo.ts, flaiover/src/routes/ops/deployments/+page.svelte, flaiover/src/routes/ops/deployments/deployments.svelte.test.ts, design/system/flaiover-dashboard.md]
 after: [T-3810]
+usage:
+  source: log
+  seconds: 145
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 178
+      output: 6577
+      cache_read: 1436191
+      cache_write: 74961
+      cost: 0.8659
 ---
 # T-3812 Show the namespaces kept from review apart on the flaiover Deployments page
 

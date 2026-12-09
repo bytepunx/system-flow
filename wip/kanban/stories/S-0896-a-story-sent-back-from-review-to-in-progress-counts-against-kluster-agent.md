@@ -3,23 +3,43 @@ id: S-0896
 type: story
 nature: remediation
 title: A story sent back from review to in-progress counts against kluster.agent_namespaces past the in-progress limit, so another story in progress is refused a deploy
-status: backlog
+status: review
 owner: alex
 created: 2026-12-09T00:06:01Z
-updated: 2026-12-09T04:22:34Z
-transitions: []
+updated: 2026-12-09T05:56:50Z
+transitions:
+  - to: ready
+    at: 2026-12-09T05:02:30Z
+    by: alex
+  - to: in-progress
+    at: 2026-12-09T05:02:34Z
+    by: agent-S-0896
+  - to: review
+    at: 2026-12-09T05:56:50Z
+    by: agent-S-0896
 tags: [flai, flaiover]
 topics: [kluster, deployment]
-touches: [design/adrs/README.md, design/system/kluster.md, design/system/flai-cli.md, design/system/project-manifest.md, design/system/flaiover-dashboard.md, flai/internal/kluster/deploy.go, flai/internal/kluster/deploy_test.go, flai/internal/serve/kluster_requests.go, flai/internal/serve/kluster_requests_test.go, flai/internal/serve/kluster.go, flai/internal/serve/kluster_test.go, flai/cmd/kluster.go, flai/cmd/kluster_test.go, flai/internal/hostapi/kluster.go, flai/internal/hostapi/kluster_test.go, flaiover/src/lib/server/repo.ts, flaiover/src/routes/ops/deployments/+page.svelte, flaiover/src/routes/ops/deployments/deployments.svelte.test.ts, docs/users/flai.md, docs/users/flaiover.md, docs/operators/settings.md, design/issues/I-0453-a-story-sent-back-from-review-to-in-progress-counts-against-kluster-agent.md, design/issues/summary.md]
+touches: [design/adrs/README.md, design/system/kluster.md, design/system/flai-cli.md, design/system/project-manifest.md, design/system/flaiover-dashboard.md, flai/internal/kluster/deploy.go, flai/internal/kluster/deploy_test.go, flai/internal/serve/kluster_requests.go, flai/internal/serve/kluster_requests_test.go, flai/internal/serve/kluster.go, flai/cmd/kluster.go, flai/cmd/kluster_test.go, flai/internal/hostapi/kluster.go, flai/internal/hostapi/kluster_test.go, flaiover/src/lib/server/repo.ts, flaiover/src/routes/ops/deployments/+page.svelte, flaiover/src/routes/ops/deployments/deployments.svelte.test.ts, docs/users/flai.md, docs/users/flaiover.md, docs/operators/settings.md, design/issues/I-0453-a-story-sent-back-from-review-to-in-progress-counts-against-kluster-agent.md, design/issues/summary.md, design/adrs/0349-a-story-s-kluster-namespace-kept-from-review-whose-record-was-first-made-before.md, docs/users/flai-reference.md]
 agent:
   harness: claude-code
   model: claude-opus-5-5
   config:
     effort: high
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 3263
+  priced_by: harness
+  turns:
+    - day: 2026-12-09
+      ceremony: 4
+      work: 53
+  models:
+    - model: claude-opus-5-5
+      input: 2830
+      output: 104831
+      cache_read: 22892227
+      cache_write: 1194852
+      cost: 13.8027
   strategic:
     - kind: planner
       seconds: 101
@@ -38,16 +58,21 @@ usage:
           cache_write: 57513
           cost: 1.3339
     - kind: orchestrator
-      seconds: 77
+      seconds: 134
       estimated: true
       models:
         - model: claude-opus-5-5
-          input: 12
-          output: 114
-          cache_read: 663382
-          cache_write: 42514
-          cost: 0.2357
-draft: true
+          input: 34
+          output: 273
+          cache_read: 1421540
+          cache_write: 192696
+          cost: 0.5413
+        - model: claude-sonnet-5-5
+          input: 6
+          output: 43
+          cache_read: 45438
+          cache_write: 34997
+          cost: 0.0673
 cost_of_delay:
   inputs:
     time_lost_per_cycle: 15m
@@ -62,6 +87,9 @@ forecast:
   basis: "Its own forecast of 1h15m; 2nd in the pull order with an in-progress limit of 3, behind S-0241."
   by: flai
   at: 2026-12-09T04:22:34Z
+finalized:
+  by: alex
+  at: 2026-12-09T05:02:29Z
 ---
 # S-0896 A story sent back from review to in-progress counts against kluster.agent_namespaces past the in-progress limit, so another story in progress is refused a deploy
 
@@ -70,8 +98,8 @@ forecast:
 This story remediates [I-0453](../../../design/issues/I-0453-a-story-sent-back-from-review-to-in-progress-counts-against-kluster-agent.md), "A story sent back from review to in-progress counts against kluster.agent_namespaces past the in-progress limit, so another story in progress is refused a deploy". The issue recommends no solution yet: propose one from its instances before building it.
 
 ## Acceptance criteria
-- [ ] The cause I-0453 describes no longer occurs, with a test that reproduces it where one fits
-- [ ] I-0453 is closed with `flai issue close I-0453 --reason` saying what fixed it
+- [x] The cause I-0453 describes no longer occurs, with a test that reproduces it where one fits
+- [x] I-0453 is closed with `flai issue close I-0453 --reason` saying what fixed it
 
 ## Tasks
 - T-3803 Record in an ADR and kluster.md that a namespace a story kept from review across a send-back does not count against kluster.agent_namespaces

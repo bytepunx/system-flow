@@ -3,16 +3,37 @@ id: T-3809
 type: task
 nature: remediation
 title: Count only the namespaces that count when flai serve refuses a deploy or passes over a story for kluster.agent_namespaces, with a test of I-0453's instance
-status: backlog
+status: done
 parent: S-0896
 owner: alex
 created: 2026-12-09T00:33:02Z
-updated: 2026-12-09T00:33:14Z
-transitions: []
+updated: 2026-12-09T05:41:02Z
+transitions:
+  - to: ready
+    at: 2026-12-09T05:19:59Z
+    by: system-flow
+  - to: in-progress
+    at: 2026-12-09T05:20:00Z
+    by: system-flow
+  - to: done
+    at: 2026-12-09T05:41:02Z
+    by: agent-S-0896
 stream: S-0896
 tags: [kluster, serve, go]
-touches: [flai/internal/serve/kluster_requests.go, flai/internal/serve/kluster_requests_test.go, flai/internal/serve/kluster.go, flai/internal/serve/kluster_test.go]
+touches: [flai/internal/serve/kluster_requests.go, flai/internal/serve/kluster_requests_test.go, flai/internal/serve/kluster.go]
 after: [T-3806]
+usage:
+  source: log
+  seconds: 1262
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 241
+      output: 8933
+      cache_read: 1950625
+      cache_write: 101812
+      cost: 1.1761
 ---
 # T-3809 Count only the namespaces that count when flai serve refuses a deploy or passes over a story for kluster.agent_namespaces, with a test of I-0453's instance
 

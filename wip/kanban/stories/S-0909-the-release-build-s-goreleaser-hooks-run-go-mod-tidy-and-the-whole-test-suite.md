@@ -3,13 +3,16 @@ id: S-0909
 type: story
 nature: improvement
 title: The release build's goreleaser hooks run go mod tidy and the whole test suite with the cosign key and its password in the environment
-status: ready
+status: backlog
 owner: alex
 created: 2026-12-09T00:06:18Z
-updated: 2026-12-09T05:12:15Z
+updated: 2026-12-09T09:37:01Z
 transitions:
   - to: ready
     at: 2026-12-09T05:12:12Z
+    by: alex
+  - to: backlog
+    at: 2026-12-09T05:12:20Z
     by: alex
 tags: [flai, ci, release]
 topics: [release, security, ci]
@@ -40,6 +43,22 @@ usage:
           cache_read: 9303600
           cache_write: 101709
           cost: 2.7698
+    - kind: orchestrator
+      seconds: 41
+      estimated: true
+      models:
+        - model: claude-opus-5-5
+          input: 11
+          output: 102
+          cache_read: 542754
+          cache_write: 79367
+          cost: 0.2093
+        - model: claude-sonnet-5-5
+          input: 6
+          output: 48
+          cache_read: 50097
+          cache_write: 22661
+          cost: 0.0608
     - kind: analyzer
       seconds: 85
       estimated: true
@@ -66,10 +85,10 @@ cost_of_delay:
   at: 2026-12-09T05:07:29Z
 forecast:
   duration: 1h30m
-  delivery: 2026-12-09T11:10:00Z
-  basis: "Its own forecast of 1h30m; 11th in the pull order with an in-progress limit of 3, behind S-0896, S-0903, S-0908, S-0915, S-0901, S-0913, S-0920, S-0914, S-0911, S-0912, S-0910, S-0907 and S-0905."
+  delivery: 2026-12-09T16:29:00Z
+  basis: "Its own forecast of 1h30m; 13th in the pull order with an in-progress limit of 3, behind S-0901, S-0913, S-0920, S-0914, S-0911, S-0912, S-0910, S-0907, S-0905, S-0241, S-0902 and S-0904."
   by: flai
-  at: 2026-12-09T05:12:15Z
+  at: 2026-12-09T09:37:01Z
 finalized:
   by: alex
   at: 2026-12-09T05:11:56Z

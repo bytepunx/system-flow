@@ -41,7 +41,7 @@ S-0852 met the case where the answer comes from a session the operator delegated
 S-0883 applied the rule to an ADR-only story whose choices were the operator's: ADR-0341, where a project's checks are named and what an upgrade does with a host-wide list. Its two tasks sat in two layers, the first writing the ADR `proposed` and asking on TH-1375, the second accepting it with the answer. From its Decisions (`wip/archive/agents/S-0883.md`):
 
 > ADR-0341 is proposed, not accepted (D-0679 / D-0430): its decision waits on the operator's answer on TH-1375.
-
+>
 > Operator's answer on TH-1375 (2026-12-08, confirming the orchestrator's recommendation): 1B and 2C. ADR-0341's Decision states them and cites the thread; it was accepted with flai adr accept, which regenerated the index row.
 
 The orchestrator's recommendation there was marked for the operator alone, since it changes host configuration, so only the operator's own confirmation could settle it. A sibling story, S-0884, was accepted while the thread waited, and the agent updated ADR-0341's Consequences to say so before accepting it.

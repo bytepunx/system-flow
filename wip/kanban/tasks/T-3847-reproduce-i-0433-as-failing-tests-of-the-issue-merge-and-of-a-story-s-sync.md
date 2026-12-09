@@ -1,0 +1,31 @@
+---
+id: T-3847
+type: task
+nature: improvement
+title: Reproduce I-0433 as failing tests of the issue merge and of a story's sync after it closes its issue
+status: backlog
+parent: S-0912
+owner: alex
+created: 2026-12-09T05:06:30Z
+updated: 2026-12-09T05:06:55Z
+transitions: []
+stream: S-0912
+tags: [flai, sync, issues, tests]
+touches: [flai/internal/issues/merge_test.go, flai/cmd/stream_sync_test.go]
+---
+# T-3847 Reproduce I-0433 as failing tests of the issue merge and of a story's sync after it closes its issue
+
+## Work
+
+Write the tests that show I-0433 before anything is fixed, so the fix is chosen from what they show. It waits for no task.
+
+- In `flai/internal/issues/merge_test.go`, merge three versions of one open issue as S-0859 had I-0425: the base with an empty `## Remediation`; main adding `Story S-nnnn remediates this issue, created from it at <ts>.` there and a later `updated`, as `flai/internal/issues/stories.go` writes it; the branch closing it with `issues.Close`, which sets `status: closed` and `updated` and appends `Closed <ts>: <reason>`. Assert the merged file holds both Remediation lines, main's first, `status: closed`, and the later `updated`. Add a case where the branch also adds an instance, and one where both sides add different text to `## Description`, which must still refuse.
+- In `flai/cmd/stream_sync_test.go`, beside `testSyncMergesAnIssueBothSidesBumped`, sync a story branch that closed an issue with `flai issue close` while main wrote the remediates line on it since the branch's base, and assert the sync finishes with no stop and the merged issue file as above.
+- Mark each test that fails today with `t.Skip` naming I-0433, so the packages stay green until the fix; T-3850's fix removes the skip.
+
+## Done when
+
+- The tests exist, fail without their skip for the reason I-0433 names, and `flai test flai/internal/issues flai/cmd` passes with the skips.
+- This task's Notes say which part `Merge` refuses today (the body after `## Instances`, or anything else) in the words of its error.
+
+## Notes

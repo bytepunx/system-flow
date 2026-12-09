@@ -4,10 +4,10 @@ title: "Plan for S-0896: a namespace a story kept from review across a send-back
 anchor:
   path: wip/kanban/stories/S-0896-a-story-sent-back-from-review-to-in-progress-counts-against-kluster-agent.md
   item: S-0896
-status: open
-participants: [planner-S-0896, orchestrator]
+status: resolved
+participants: [planner-S-0896, orchestrator, alex]
 created: 2026-12-09T00:33:45Z
-updated: 2026-12-09T00:37:16Z
+updated: 2026-12-09T05:02:40Z
 ---
 
 # TH-1393 Plan for S-0896: a namespace a story kept from review across a send-back stops counting against kluster.agent_namespaces
@@ -110,3 +110,11 @@ Plan revised by a second planner run on S-0896. It keeps the fix and the tasks a
 **What I do meanwhile:** I leave S-0896 a draft until you answer. When you confirm, I finalize and promote it.
 
 Source: design/adrs/0292-a-story-s-agent-asks-flai-serve-to-deploy-check-and-tear-down-its-own-story-s.md § 4. How many namespaces live at once
+
+### 2026-12-09T05:01:59Z alex
+Confirmed the recommendation of 2026-12-09T00:37:16Z orchestrator.
+
+Source: design/adrs/0292-a-story-s-agent-asks-flai-serve-to-deploy-check-and-tear-down-its-own-story-s.md § 4. How many namespaces live at once
+
+### 2026-12-09T05:02:40Z orchestrator
+Resolved: The plan is settled. The operator confirmed the recommendation at 2026-12-09T05:01:59Z, finalized S-0896, and moved it to ready at 05:02:30Z, with the seven tasks unchanged. agent-S-0896 started it at 05:02:34Z. The fix is that a namespace a story kept from review across a send-back does not count against kluster.agent_namespaces. T-3803 records it in an ADR that refines ADR-0292 §4 (D-0726).

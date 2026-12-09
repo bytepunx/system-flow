@@ -6,7 +6,7 @@ title: The review page reads a state's runs job only when it loads, so a job tha
 status: ready
 owner: alex
 created: 2026-12-09T00:06:19Z
-updated: 2026-12-09T05:12:15Z
+updated: 2026-12-09T09:37:01Z
 transitions:
   - to: ready
     at: 2026-12-09T05:12:11Z
@@ -34,6 +34,16 @@ usage:
           cache_read: 938908
           cache_write: 15080
           cost: 0.323
+    - kind: orchestrator
+      seconds: 7
+      estimated: true
+      models:
+        - model: claude-opus-5-5
+          input: 1
+          output: 10
+          cache_read: 189681
+          cache_write: 13249
+          cost: 0.0681
 cost_of_delay:
   inputs:
     time_lost_per_cycle: 3m
@@ -44,10 +54,10 @@ cost_of_delay:
   at: 2026-12-09T05:09:26Z
 forecast:
   duration: 1h
-  delivery: 2026-12-09T09:28:00Z
-  basis: "Its own forecast of 1h; 8th in the pull order with an in-progress limit of 3, behind S-0896, S-0903, S-0908, S-0915, S-0901, S-0913, S-0920, S-0914, S-0911 and S-0912."
+  delivery: 2026-12-09T12:47:00Z
+  basis: "Its own forecast of 1h; 7th in the pull order with an in-progress limit of 3, behind S-0901, S-0913, S-0920, S-0914, S-0911 and S-0912."
   by: flai
-  at: 2026-12-09T05:12:15Z
+  at: 2026-12-09T09:37:01Z
 finalized:
   by: alex
   at: 2026-12-09T05:11:57Z
