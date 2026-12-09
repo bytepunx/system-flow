@@ -3,10 +3,10 @@ id: S-0916
 type: story
 nature: improvement
 title: "flai check finds `issues.summary` outside the story at close-out"
-status: backlog
+status: ready
 owner: alex
 created: 2026-12-09T00:06:26Z
-updated: 2026-12-09T17:15:14Z
+updated: 2026-12-09T17:27:49Z
 transitions:
   - to: ready
     at: 2026-12-09T05:12:13Z
@@ -14,6 +14,9 @@ transitions:
   - to: backlog
     at: 2026-12-09T05:12:18Z
     by: alex
+  - to: ready
+    at: 2026-12-09T17:16:19Z
+    by: orchestrator
 tags: [flai, accept, issues]
 topics: [issues]
 touches: [flai/cmd/accept.go, flai/cmd/accept_summary_test.go, design/adrs/README.md, design/system/continuous-improvement.md, design/system/workflow.md, design/system/flai-cli.md, docs/users/flai.md, docs/users/flai-reference.md, design/issues/I-0419-flai-check-finds-issues-summary-outside-the-story-at-close-out.md, design/issues/summary.md]
@@ -38,15 +41,15 @@ usage:
           cache_write: 131074
           cost: 2.057
     - kind: orchestrator
-      seconds: 33
+      seconds: 39
       estimated: true
       models:
         - model: claude-opus-5-5
-          input: 14
-          output: 195
-          cache_read: 531205
-          cache_write: 86837
-          cost: 0.2076
+          input: 18
+          output: 237
+          cache_read: 726042
+          cache_write: 98398
+          cost: 0.2774
 cost_of_delay:
   inputs:
     time_lost_per_cycle: 2m
@@ -57,10 +60,10 @@ cost_of_delay:
   at: 2026-12-09T05:10:57Z
 forecast:
   duration: 1h30m
-  delivery: 2026-12-09T23:58:00Z
-  basis: "Its own forecast of 1h30m; 8th in the pull order with an in-progress limit of 2, behind S-0910, S-0912, S-0914, S-0921, S-0907, S-0905, S-0241, S-0902, S-0904 and S-0909."
+  delivery: 2026-12-10T01:20:00Z
+  basis: "Its own forecast of 1h30m; 8th in the pull order with an in-progress limit of 2, behind S-0910, S-0912, S-0921, S-0907, S-0905, S-0909, S-0917, S-0919 and S-0904."
   by: flai
-  at: 2026-12-09T17:15:14Z
+  at: 2026-12-09T17:27:49Z
 finalized:
   by: alex
   at: 2026-12-09T05:12:02Z

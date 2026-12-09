@@ -3,10 +3,10 @@ id: S-0904
 type: story
 nature: improvement
 title: A formula input's value is substituted raw into a step's command line, and only ADR-0273's wording keeps the orchestrator's judgement shell-safe
-status: backlog
+status: ready
 owner: alex
 created: 2026-12-09T00:06:14Z
-updated: 2026-12-09T17:15:14Z
+updated: 2026-12-09T17:27:49Z
 transitions:
   - to: ready
     at: 2026-12-09T05:09:06Z
@@ -14,6 +14,9 @@ transitions:
   - to: backlog
     at: 2026-12-09T05:12:18Z
     by: alex
+  - to: ready
+    at: 2026-12-09T17:16:18Z
+    by: orchestrator
 tags: [flai, template]
 topics: [formulas]
 touches: [flai/internal/formulas/formulas.go, flai/internal/formulas/formulas_test.go, flai/cmd/formula_test.go, flai/internal/mcpserver/role.go, flai/internal/mcpserver/role_test.go, design/system/strategic-agents.md, design/workflows/formulas/README.md, template/root/design/workflows/formulas/README.md, template/CHANGELOG.md, docs/users/flai.md, design/issues/I-0393-a-formula-input-s-value-is-substituted-raw-into-a-step-s-command-line-and-only.md, design/system/flai-cli.md]
@@ -44,15 +47,15 @@ usage:
           cache_write: 22712
           cost: 0.6028
     - kind: orchestrator
-      seconds: 15
+      seconds: 22
       estimated: true
       models:
         - model: claude-opus-5-5
-          input: 4
-          output: 59
-          cache_read: 329741
-          cache_write: 16070
-          cost: 0.1161
+          input: 9
+          output: 101
+          cache_read: 524579
+          cache_write: 27631
+          cost: 0.1859
     - kind: analyzer
       seconds: 98
       estimated: true
@@ -79,10 +82,10 @@ cost_of_delay:
   at: 2026-12-09T05:06:24Z
 forecast:
   duration: 1h30m
-  delivery: 2026-12-09T22:51:00Z
-  basis: "Its own forecast of 1h30m; 6th in the pull order with an in-progress limit of 2, behind S-0910, S-0912, S-0914, S-0921, S-0907, S-0905, S-0241 and S-0902."
+  delivery: 2026-12-10T01:12:00Z
+  basis: "Its own forecast of 1h30m; 7th in the pull order with an in-progress limit of 2, behind S-0910, S-0912, S-0921, S-0907, S-0905, S-0909, S-0917 and S-0919."
   by: flai
-  at: 2026-12-09T17:15:14Z
+  at: 2026-12-09T17:27:49Z
 finalized:
   by: orchestrator
   at: 2026-12-09T05:08:41Z

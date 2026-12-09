@@ -3,10 +3,10 @@ id: S-0909
 type: story
 nature: improvement
 title: The release build's goreleaser hooks run go mod tidy and the whole test suite with the cosign key and its password in the environment
-status: backlog
+status: ready
 owner: alex
 created: 2026-12-09T00:06:18Z
-updated: 2026-12-09T17:15:14Z
+updated: 2026-12-09T17:27:49Z
 transitions:
   - to: ready
     at: 2026-12-09T05:12:12Z
@@ -14,6 +14,9 @@ transitions:
   - to: backlog
     at: 2026-12-09T05:12:20Z
     by: alex
+  - to: ready
+    at: 2026-12-09T17:16:15Z
+    by: orchestrator
 tags: [flai, ci, release]
 topics: [release, security, ci]
 touches: [flai/.goreleaser.yaml, ".github/workflows/release-flai.yml", ".github/workflows/flai.yml", scripts/flai-snapshot.sh, scripts/ci-pins.sh, scripts/ci-pins-test.sh, scripts/smoke.sh, design/tech/ci.md, design/system/release-signing.md, design/issues/I-0418-the-release-build-s-goreleaser-hooks-run-go-mod-tidy-and-the-whole-test-suite.md, design/issues/summary.md]
@@ -44,15 +47,15 @@ usage:
           cache_write: 101709
           cost: 2.7698
     - kind: orchestrator
-      seconds: 41
+      seconds: 48
       estimated: true
       models:
         - model: claude-opus-5-5
-          input: 11
-          output: 102
-          cache_read: 542754
-          cache_write: 79367
-          cost: 0.2093
+          input: 16
+          output: 145
+          cache_read: 737592
+          cache_write: 90928
+          cost: 0.2791
         - model: claude-sonnet-5-5
           input: 6
           output: 48
@@ -85,10 +88,10 @@ cost_of_delay:
   at: 2026-12-09T05:07:29Z
 forecast:
   duration: 1h30m
-  delivery: 2026-12-09T23:12:00Z
-  basis: "Its own forecast of 1h30m; 7th in the pull order with an in-progress limit of 2, behind S-0910, S-0912, S-0914, S-0921, S-0907, S-0905, S-0241, S-0902 and S-0904."
+  delivery: 2026-12-09T22:12:00Z
+  basis: "Its own forecast of 1h30m; 4th in the pull order with an in-progress limit of 2, behind S-0910, S-0912, S-0921, S-0907 and S-0905."
   by: flai
-  at: 2026-12-09T17:15:14Z
+  at: 2026-12-09T17:27:49Z
 finalized:
   by: alex
   at: 2026-12-09T05:11:56Z

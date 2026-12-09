@@ -3,10 +3,10 @@ id: S-0919
 type: story
 nature: improvement
 title: flai guard's reading of a shell line passes a refused command inside a double-quoted substitution, behind a backslash or a variable, piped into a shell, or beside a -h given as a flag's value
-status: backlog
+status: ready
 owner: alex
 created: 2026-12-09T00:06:30Z
-updated: 2026-12-09T17:15:14Z
+updated: 2026-12-09T17:27:49Z
 transitions:
   - to: ready
     at: 2026-12-09T05:12:13Z
@@ -14,6 +14,9 @@ transitions:
   - to: backlog
     at: 2026-12-09T05:12:19Z
     by: alex
+  - to: ready
+    at: 2026-12-09T17:16:17Z
+    by: orchestrator
 tags: [guard, security]
 touches: [design/adrs, design/adrs/README.md, flai/internal/guard/guard_shell.go, flai/internal/guard/guard_refusals.go, flai/internal/guard/authors.go, flai/internal/guard/guard_test.go, flai/internal/guard/guard_shell_test.go, flai/internal/guard/guard_help_test.go, flai/internal/guard/guard_expansion_test.go, flai/internal/guard/guard_scripts_test.go, design/system/flai-cli.md, design/system/agent-context.md, docs/users/flai.md, design/issues/I-0442-flai-guard-s-reading-of-a-shell-line-passes-a-refused-command-inside-a-double.md, design/issues/summary.md]
 agent:
@@ -43,15 +46,15 @@ usage:
           cache_write: 130117
           cost: 2.9529
     - kind: orchestrator
-      seconds: 13
+      seconds: 20
       estimated: true
       models:
         - model: claude-opus-5-5
-          input: 2
-          output: 21
-          cache_read: 128132
-          cache_write: 12682
-          cost: 0.0473
+          input: 7
+          output: 64
+          cache_read: 322970
+          cache_write: 24243
+          cost: 0.1171
     - kind: analyzer
       seconds: 106
       estimated: true
@@ -78,10 +81,10 @@ cost_of_delay:
   at: 2026-12-09T05:07:12Z
 forecast:
   duration: 2h
-  delivery: 2026-12-10T02:34:00Z
-  basis: "Its own forecast of 2h; 10th in the pull order with an in-progress limit of 2, behind S-0910, S-0912, S-0914, S-0921, S-0907, S-0905, S-0241, S-0902, S-0904, S-0909, S-0916 and S-0917."
+  delivery: 2026-12-10T00:25:00Z
+  basis: "Its own forecast of 2h; 6th in the pull order with an in-progress limit of 2, behind S-0910, S-0912, S-0921, S-0907, S-0905, S-0909 and S-0917."
   by: flai
-  at: 2026-12-09T17:15:14Z
+  at: 2026-12-09T17:27:49Z
 finalized:
   by: alex
   at: 2026-12-09T05:12:04Z

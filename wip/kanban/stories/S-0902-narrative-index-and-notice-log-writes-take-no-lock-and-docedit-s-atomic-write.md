@@ -3,10 +3,10 @@ id: S-0902
 type: story
 nature: improvement
 title: Narrative, index, and notice-log writes take no lock, and docedit's atomic write does not sync before its rename
-status: backlog
+status: ready
 owner: alex
 created: 2026-12-09T00:06:12Z
-updated: 2026-12-09T17:15:14Z
+updated: 2026-12-09T17:27:49Z
 transitions:
   - to: ready
     at: 2026-12-09T05:12:13Z
@@ -14,6 +14,9 @@ transitions:
   - to: backlog
     at: 2026-12-09T05:12:18Z
     by: alex
+  - to: ready
+    at: 2026-12-09T17:16:20Z
+    by: orchestrator
 tags: []
 topics: [cli]
 touches: [flai/internal/workitem/narrative.go, flai/internal/workitem/itemlock.go, flai/internal/workitem/narrative_test.go, flai/internal/docedit/docedit.go, flai/internal/docedit/docedit_test.go, flai/internal/atomicfile/atomicfile.go, flai/internal/atomicfile/atomicfile_test.go, flai/internal/itemedit/notice.go, flai/internal/itemedit/notice_test.go, flai/cmd/accept_batch_dirty.go, flai/cmd/accept_batch_dirty_test.go, flai/cmd/accept.go, design/system/agent-narrative.md, design/system/flai-cli.md, design/issues/I-0391-narrative-index-and-notice-log-writes-take-no-lock-and-docedit-s-atomic-write.md, design/issues/summary.md, design/adrs]
@@ -44,15 +47,15 @@ usage:
           cache_write: 19315
           cost: 0.4862
     - kind: orchestrator
-      seconds: 5
+      seconds: 11
       estimated: true
       models:
         - model: claude-opus-5-5
-          input: 1
-          output: 10
-          cache_read: 94400
-          cache_write: 11335
-          cost: 0.0355
+          input: 5
+          output: 52
+          cache_read: 289237
+          cache_write: 22895
+          cost: 0.1053
     - kind: analyzer
       seconds: 206
       estimated: true
@@ -85,10 +88,10 @@ cost_of_delay:
   at: 2026-12-09T05:08:02Z
 forecast:
   duration: 2h
-  delivery: 2026-12-09T21:55:00Z
-  basis: "Its own forecast of 2h; 5th in the pull order with an in-progress limit of 2, behind S-0910, S-0912, S-0914, S-0921, S-0907, S-0905 and S-0241."
+  delivery: 2026-12-10T03:25:00Z
+  basis: "Its own forecast of 2h; 9th in the pull order with an in-progress limit of 2, behind S-0910, S-0912, S-0921, S-0907, S-0905, S-0909, S-0917, S-0919, S-0904 and S-0916."
   by: flai
-  at: 2026-12-09T17:15:14Z
+  at: 2026-12-09T17:27:49Z
 finalized:
   by: alex
   at: 2026-12-09T05:11:54Z
