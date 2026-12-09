@@ -1,6 +1,7 @@
 package serve
 
 import (
+	"crypto/subtle"
 	"encoding/json"
 	"maps"
 	"os"
@@ -176,6 +177,29 @@ func (s *AgentState) of(r *AgentRun) *AgentRun {
 		return s.Plans[r.Item]
 	}
 	return s.Stories[r.Story]
+}
+
+// RunWithCredential is the current run whose MCPCredentialHash is hash, as
+// mcphttp.CredentialHash makes it from the credential a caller presents,
+// among each story's newest run (Stories), each item's newest planner run
+// (Plans), the orchestrator's, the analyzer's, and the curator's newest, and
+// each defined role's newest on each item (Roles); never a past run. Nil when
+// none matches, and for an empty hash. It does not judge whether the run is
+// still alive: the caller does (ADR-0348).
+func (s AgentState) RunWithCredential(hash string) *AgentRun {
+	if hash == "" {
+		return nil
+	}
+	runs := slices.Concat(slices.Collect(maps.Values(s.Stories)), slices.Collect(maps.Values(s.Plans)), []*AgentRun{s.Orchestrator, s.Analyzer, s.Curator})
+	for _, byItem := range s.Roles {
+		runs = append(runs, slices.Collect(maps.Values(byItem))...)
+	}
+	for _, r := range runs {
+		if r != nil && r.MCPCredentialHash != "" && subtle.ConstantTimeCompare([]byte(r.MCPCredentialHash), []byte(hash)) == 1 {
+			return r
+		}
+	}
+	return nil
 }
 
 // put records a run as its story's newest, and keeps Running and Last true,

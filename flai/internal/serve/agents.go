@@ -386,6 +386,12 @@ type AgentRun struct {
 	// needed no job; ImageJob stays on the run that went on, or failed.
 	ImageJob  string `json:"image_job,omitempty"`
 	ImageHeld bool   `json:"image_held,omitempty"`
+	// MCPCredentialHash is the hash, mcphttp.CredentialHash, of the credential
+	// flai serve made for this start and handed the run in MCPTokenEnv, which
+	// binds a caller of the HTTP MCP server that presents it to this run;
+	// never the credential itself. It is empty on a run that reaches flai
+	// over stdio, and on runs before S-0897 (ADR-0348).
+	MCPCredentialHash string `json:"mcp_credential_hash,omitempty"`
 }
 
 // imageHeld is a run whose start waits for its image job (S-0751): not

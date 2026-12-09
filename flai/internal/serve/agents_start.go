@@ -21,6 +21,7 @@ import (
 	"github.com/bytepunx/system-flow/flai/internal/hostapi"
 	"github.com/bytepunx/system-flow/flai/internal/inbox"
 	"github.com/bytepunx/system-flow/flai/internal/manifest"
+	"github.com/bytepunx/system-flow/flai/internal/mcphttp"
 	"github.com/bytepunx/system-flow/flai/internal/messages"
 	"github.com/bytepunx/system-flow/flai/internal/roles"
 	"github.com/bytepunx/system-flow/flai/internal/workitem"
@@ -59,23 +60,26 @@ const (
 // MCPAsker is an adapter whose agent reaches flai's MCP server over HTTP
 // rather than starting flai mcp on stdio, such as one that runs it in a
 // container: flai serve hands each of its runs the project's server's URL
-// and token as MCPURLEnv and MCPTokenEnv, in the run's environment alone,
-// never its argv, a start request, or a log line (S-0506). An adapter that
+// and a credential of the run's own as MCPURLEnv and MCPTokenEnv, in the
+// run's environment alone, never its argv, a start request, or a log line
+// (S-0506, ADR-0348). An adapter that
 // does not implement it, claude-code on the host among them, gets neither.
 type MCPAsker interface {
 	// MCPOverHTTP says whether the adapter's agent reaches the server over HTTP.
 	MCPOverHTTP() bool
 }
 
-// mcpEnv is what a run of adapter, the harness name, is handed of the HTTP
-// MCP server of the project at root: its URL and token, as MCPURLEnv and
-// MCPTokenEnv, when the adapter asks for them (MCPAsker), and nothing
-// otherwise, with the addresses the server listens on, host:port, which the
-// run is not handed and the container harness checks (containerReachable).
-// It refuses a start that asks while the server is not running at now or
-// its token cannot be read, saying what to run and never the token; now is
-// read only for an adapter that asks.
-func mcpEnv(adapter harness.Adapter, name, root string, now func() time.Time) (env, addrs []string, err error) {
+// mcpEnv is what run, a run of adapter, the harness name, is handed of the
+// HTTP MCP server of the project at root: its URL, as MCPURLEnv, and a
+// credential of its own that binds it to run, made afresh for this start, as
+// MCPTokenEnv in place of the project's token, when the adapter asks for
+// them (MCPAsker), and nothing otherwise, with the addresses the server
+// listens on, host:port, which the run is not handed and the container
+// harness checks (containerReachable). It records the credential's hash on
+// run, never the credential (ADR-0348). It refuses a start that asks while
+// the server is not running at now, saying what to run; now is read, and run
+// changed, only for an adapter that asks.
+func mcpEnv(adapter harness.Adapter, name, root string, run *AgentRun, now func() time.Time) (env, addrs []string, err error) {
 	if asker, ok := adapter.(MCPAsker); !ok || !asker.MCPOverHTTP() {
 		return nil, nil, nil
 	}
@@ -87,12 +91,12 @@ func mcpEnv(adapter harness.Adapter, name, root string, now func() time.Time) (e
 	if !ok {
 		return nil, nil, fmt.Errorf("harness %s reaches flai's MCP server over HTTP, and the project's is not running: flai host starts it for every project flai serve serves, or run flai mcp start in the project, and start the agent again", name)
 	}
-	data, err := os.ReadFile(filepath.Join(repo.CacheDir(), MCPTokenFile))
-	token := strings.TrimSpace(string(data))
-	if err != nil || token == "" {
-		return nil, nil, fmt.Errorf("harness %s reaches flai's MCP server over HTTP, and the server's token in %s cannot be read: run flai mcp token in the project, and start the agent again", name, filepath.Join(repo.CacheDir(), MCPTokenFile))
+	credential, err := mcphttp.NewCredential()
+	if err != nil {
+		return nil, nil, fmt.Errorf("harness %s reaches flai's MCP server over HTTP: %w; start the agent again", name, err)
 	}
-	return []string{MCPURLEnv + "=" + server.URL, MCPTokenEnv + "=" + token}, server.Addrs, nil
+	run.MCPCredentialHash = mcphttp.CredentialHash(credential)
+	return []string{MCPURLEnv + "=" + server.URL, MCPTokenEnv + "=" + credential}, server.Addrs, nil
 }
 
 // mcpServer is what the HTTP MCP server's state says of where it listens:
@@ -621,8 +625,9 @@ func (r *AgentRun) startedSaid() string {
 // startOf is what adapter starts for req, the run of the harness name, with
 // the provider the agent names resolved into req and recorded on run, and the
 // variables that carry the provider's key into the child (ADR-0129), with the
-// project's HTTP MCP server's URL and token when the adapter asks for them
-// (mcpEnv, S-0506), the URL's host the container's own name for the host
+// project's HTTP MCP server's URL and the run's credential when the adapter
+// asks for them, the credential's hash recorded on run (mcpEnv, S-0506,
+// ADR-0348), the URL's host the container's own name for the host
 // when the container harness's network is not the host's (S-0508), and the
 // container's image the project's layer when its manifest names one
 // (containerImageHost, S-0510), but for a strategic agent, which runs on the
@@ -637,7 +642,7 @@ func (r *AgentRun) startedSaid() string {
 // addresses are known, refusing a server that listens on no address a native
 // engine's bridge reaches (S-0619, I-0254, S-0732), and containerReady once
 // the adapter has taken the start.
-// The keys and the token go to spawnWith's env and nowhere else, not run, a log
+// The keys and the credential go to spawnWith's env and nowhere else, not run, a log
 // line, the journal, or an error, so that a secret flai serve holds reaches
 // the child alone. A refusal is the start's
 // failure, as an adapter's refusal is.
@@ -694,7 +699,7 @@ func (l *launcher) startOf(cfg AgentConfig, run *AgentRun, adapter harness.Adapt
 	if err != nil {
 		return harness.Start{}, nil, err
 	}
-	mcp, listens, err := mcpEnv(adapter, name, l.entry.Root, l.now)
+	mcp, listens, err := mcpEnv(adapter, name, l.entry.Root, run, l.now)
 	if err != nil {
 		return harness.Start{}, nil, err
 	}

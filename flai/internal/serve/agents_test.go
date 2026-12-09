@@ -29,6 +29,7 @@ import (
 	"github.com/bytepunx/system-flow/flai/internal/inbox"
 	"github.com/bytepunx/system-flow/flai/internal/kluster"
 	"github.com/bytepunx/system-flow/flai/internal/manifest"
+	"github.com/bytepunx/system-flow/flai/internal/mcphttp"
 	"github.com/bytepunx/system-flow/flai/internal/mergequeue"
 	"github.com/bytepunx/system-flow/flai/internal/messages"
 	"github.com/bytepunx/system-flow/flai/internal/roles"
@@ -3048,12 +3049,14 @@ type mcpAsking struct{ harness.Adapter }
 
 func (mcpAsking) MCPOverHTTP() bool { return true }
 
-// S-0506: a start for an adapter that asks for the HTTP MCP server gets its
-// URL, the one the server's state names, and its token in FLAI_MCP_URL and
-// FLAI_MCP_TOKEN, in its environment alone: not its argv, run, record,
-// journal, or flai serve's log. A start for claude-code gets neither, not
-// even the token flai serve was handed itself; and one that asks while the
-// server is not running is refused, saying what to run.
+// S-0506, ADR-0348: a start for an adapter that asks for the HTTP MCP server
+// gets its URL, the one the server's state names, and a credential of its
+// own in FLAI_MCP_URL and FLAI_MCP_TOKEN, in its environment alone: not its
+// argv, run, record, journal, or flai serve's log. The credential is never
+// the project's token (I-0416), each start's is another, and the run records
+// its hash alone. A start for claude-code gets neither, not even the token
+// flai serve was handed itself; and one that asks while the server is not
+// running is refused, saying what to run.
 func TestAnAdapterThatAsksIsHandedTheMCPServerByEnvironment(t *testing.T) {
 	const handed, token, url = "handed-to-serve-sentinel", "mcp-token-sentinel-S0506", "http://127.0.0.1:4299/mcp"
 	t.Setenv(MCPURLEnv, "http://serve.example.com/mcp")
@@ -3082,33 +3085,110 @@ func TestAnAdapterThatAsksIsHandedTheMCPServerByEnvironment(t *testing.T) {
 		t.Fatal(err)
 	}
 	asking = lab.readyOn("Over HTTP", &manifest.Agent{Harness: mcpAskingHarness})
+	again := lab.readyOn("Over HTTP again", &manifest.Agent{Harness: mcpAskingHarness})
 	stdio := lab.readyWith("On stdio", &manifest.Agent{Harness: harness.ClaudeCode})
+	lab.limit(5) // the refused start's story holds a place in progress
 	lab.l.look(ctx, false)
-	waitFor(t, "both ended", func() bool {
-		a, s := lab.run(asking), lab.run(stdio)
-		return a != nil && !a.live() && s != nil && !s.live()
+	waitFor(t, "all ended", func() bool {
+		a, g, s := lab.run(asking), lab.run(again), lab.run(stdio)
+		return a != nil && !a.live() && g != nil && !g.live() && s != nil && !s.live()
 	})
-	got, _ := os.ReadFile(filepath.Join(lab.outDir, asking+".txt"))
-	args, _, _ := strings.Cut(string(got), "\n")
-	if !strings.Contains(string(got), "mcp: "+url+" "+token+"\n") || strings.Contains(args, url) || strings.Contains(args, token) {
-		t.Errorf("the asking adapter's agent was not handed the server by environment alone:\n%s", got)
+	credentials := map[string]string{}
+	for _, id := range []string{asking, again} {
+		got, _ := os.ReadFile(filepath.Join(lab.outDir, id+".txt"))
+		args, _, _ := strings.Cut(string(got), "\n")
+		credential := handedCredential(t, string(got), url)
+		if strings.Contains(args, url) || strings.Contains(args, credential) {
+			t.Errorf("%s: the asking adapter's agent was not handed the server by environment alone:\n%s", id, got)
+		}
+		if credential == token || credential == handed || !strings.HasPrefix(credential, "flai-run-") {
+			t.Errorf("%s: the agent was handed %q, not a credential of its own (I-0416)", id, credential)
+		}
+		if r := lab.run(id); r.MCPCredentialHash == "" || r.MCPCredentialHash != mcphttp.CredentialHash(credential) {
+			t.Errorf("%s: the run records %q, not the hash of the credential it was handed", id, r.MCPCredentialHash)
+		}
+		credentials[id] = credential
+	}
+	if credentials[asking] == credentials[again] {
+		t.Errorf("two starts were handed one credential: %q", credentials[asking])
 	}
 	if got, _ := os.ReadFile(filepath.Join(lab.outDir, stdio+".txt")); !strings.Contains(string(got), "mcp: unset unset\n") {
 		t.Errorf("claude-code's agent was handed the server:\n%s", got)
 	}
+	if r := lab.run(stdio); r.MCPCredentialHash != "" {
+		t.Errorf("a run on stdio records a credential's hash: %q", r.MCPCredentialHash)
+	}
 	record, _ := os.ReadFile(lab.o.Dir.agents())
+	for _, id := range []string{asking, again} {
+		if !strings.Contains(string(record), `"mcp_credential_hash": "`+lab.run(id).MCPCredentialHash+`"`) {
+			t.Errorf("serve/agents.json does not hold the hash of %s's credential:\n%s", id, record)
+		}
+	}
 	texts := map[string]string{"serve/agents.json": string(record), "the journal": fmt.Sprintf("%+v", lab.entries()), "flai serve's log": lab.logText()}
-	for _, id := range []string{asking, stdio} {
+	for _, id := range []string{asking, again, stdio} {
 		r := lab.run(id)
 		runLog, _ := os.ReadFile(r.Log)
 		texts["the run log of "+id], texts["the run of "+id] = string(runLog), fmt.Sprintf("%+v", *r)
 	}
 	for what, text := range texts {
-		for _, secret := range []string{token, handed} {
+		for _, secret := range []string{token, handed, credentials[asking], credentials[again]} {
 			if strings.Contains(text, secret) {
-				t.Errorf("%s holds the token %q:\n%s", what, secret, text)
+				t.Errorf("%s holds the secret %q:\n%s", what, secret, text)
 			}
 		}
+	}
+}
+
+// handedCredential is the FLAI_MCP_TOKEN the stub agent wrote it was handed,
+// from got, its output, beside url, the FLAI_MCP_URL it was handed.
+func handedCredential(t *testing.T, got, url string) string {
+	t.Helper()
+	for line := range strings.Lines(got) {
+		if rest, ok := strings.CutPrefix(strings.TrimSuffix(line, "\n"), "mcp: "+url+" "); ok {
+			return rest
+		}
+	}
+	t.Fatalf("the agent was not handed the server at %s:\n%s", url, got)
+	return ""
+}
+
+// S-0897, ADR-0348: RunWithCredential finds the current run whose recorded
+// hash is the one asked for, a story's agent's, a planner's, the
+// orchestrator's, the analyzer's, the curator's, or a defined role's, and no
+// run for a hash no current run records, one only a past run records, or an
+// empty one.
+func TestRunWithCredentialFindsTheCurrentRunThatRecordsTheHash(t *testing.T) {
+	hash := func(s string) string { return mcphttp.CredentialHash("flai-run-" + s) }
+	story := &AgentRun{Story: "S-0001", Agent: "agent-S-0001", MCPCredentialHash: hash("story")}
+	stdio := &AgentRun{Story: "S-0002", Agent: "agent-S-0002"}
+	planner := &AgentRun{Item: "E-0001", Agent: "planner-E-0001", MCPCredentialHash: hash("planner")}
+	orchestrator := &AgentRun{Agent: workitem.ActivityOrchestrator, MCPCredentialHash: hash("orchestrator")}
+	analyzer := &AgentRun{Agent: workitem.ActivityAnalyzer, Focus: "risk", MCPCredentialHash: hash("analyzer")}
+	curator := &AgentRun{Agent: workitem.ActivityCurator, Role: conventions.RoleCurate, MCPCredentialHash: hash("curator")}
+	role := &AgentRun{Agent: "reviewer-S-0001", RoleName: "reviewer", Item: "S-0001", MCPCredentialHash: hash("role")}
+	st := AgentState{
+		Stories:           map[string]*AgentRun{"S-0001": story, "S-0002": stdio},
+		Plans:             map[string]*AgentRun{"E-0001": planner},
+		Orchestrator:      orchestrator,
+		Analyzer:          analyzer,
+		Curator:           curator,
+		Roles:             map[string]map[string]*AgentRun{"reviewer": {"S-0001": role}},
+		PastOrchestrators: []*AgentRun{{Agent: workitem.ActivityOrchestrator, MCPCredentialHash: hash("past orchestrator")}},
+		PastPlans:         []*AgentRun{{Item: "E-0001", MCPCredentialHash: hash("past planner")}},
+		PastRoles:         map[string][]*AgentRun{"reviewer": {{RoleName: "reviewer", Item: "S-0001", MCPCredentialHash: hash("past role")}}},
+	}
+	for name, want := range map[string]*AgentRun{"story": story, "planner": planner, "orchestrator": orchestrator, "analyzer": analyzer, "curator": curator, "role": role} {
+		if got := st.RunWithCredential(hash(name)); got != want {
+			t.Errorf("the %s's hash found %+v", name, got)
+		}
+	}
+	for _, h := range []string{"", hash("unknown"), hash("past orchestrator"), hash("past planner"), hash("past role"), mcphttp.CredentialHash("")} {
+		if got := st.RunWithCredential(h); got != nil {
+			t.Errorf("hash %q found %+v", h, got)
+		}
+	}
+	if got := (AgentState{}).RunWithCredential(hash("story")); got != nil {
+		t.Errorf("an empty state found %+v", got)
 	}
 }
 

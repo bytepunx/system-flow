@@ -20,6 +20,7 @@ import (
 	"github.com/bytepunx/system-flow/flai/internal/conventions"
 	"github.com/bytepunx/system-flow/flai/internal/harness"
 	"github.com/bytepunx/system-flow/flai/internal/manifest"
+	"github.com/bytepunx/system-flow/flai/internal/mcphttp"
 	"github.com/bytepunx/system-flow/flai/internal/threads"
 	"github.com/bytepunx/system-flow/flai/internal/workitem"
 )
@@ -135,7 +136,7 @@ func (lab *agentLab) pilotRequest(story string) harness.Request {
 
 // S-0508: a story on the container harness is started as docker run, with
 // pilot's start request on its standard input, closed once written, and the
-// provider's key and the MCP server's token in the docker client's
+// provider's key and the run's own MCP credential (ADR-0348) in the docker client's
 // environment alone, the URL's host the container's name for the host. The
 // image's Claude Code version is read and recorded on the run, and, with no
 // image check, as outside flai serve's run, a version this host has no passed
@@ -165,7 +166,12 @@ func TestAStoryOnTheContainerHarnessIsStartedWithItsRequestOnStandardInput(t *te
 			t.Errorf("docker's arguments lack %q: %s", want, args)
 		}
 	}
-	for _, want := range []string{"story: " + id + "\n", "agent: " + r.Agent + "\n", "started_by: flai-serve\n", "mcp: http://host.docker.internal:4299/mcp " + token + "\n", "key: " + key + "\n",
+	// ADR-0348: the run is handed a credential of its own, never the
+	// project's token, and records its hash.
+	if cred := handedCredential(t, string(got), "http://host.docker.internal:4299/mcp"); cred == token || !strings.HasPrefix(cred, "flai-run-") || mcphttp.CredentialHash(cred) != r.MCPCredentialHash {
+		t.Errorf("the run is not handed a credential of its own whose hash it records: %q, recorded %q", cred, r.MCPCredentialHash)
+	}
+	for _, want := range []string{"story: " + id + "\n", "agent: " + r.Agent + "\n", "started_by: flai-serve\n", "key: " + key + "\n",
 		"config: " + filepath.Join(harness.ContainerCache(lab.root, id), "flai", "config.json") + "\n"} {
 		if !strings.Contains(string(got), want) {
 			t.Errorf("docker's environment lacks %q:\n%s", want, got)
@@ -503,8 +509,8 @@ func TestAContainerStartPassesWhenTheServerListensWhereTheContainerReaches(t *te
 				t.Fatalf("run: %+v", r)
 			}
 			got, _ := os.ReadFile(filepath.Join(lab.outDir, id+".txt"))
-			if !strings.Contains(string(got), "mcp: http://host.docker.internal:4299/mcp "+token+"\n") {
-				t.Errorf("the agent is not handed the server at host.docker.internal:\n%s", got)
+			if cred := handedCredential(t, string(got), "http://host.docker.internal:4299/mcp"); cred == token || !strings.HasPrefix(cred, "flai-run-") {
+				t.Errorf("the agent is handed the project's token, not a credential of its own: %q", cred)
 			}
 			if args, _, _ := strings.Cut(string(got), "\n"); strings.Contains(args, "--network host") {
 				t.Errorf("the container runs on the host's network: %s", args)
