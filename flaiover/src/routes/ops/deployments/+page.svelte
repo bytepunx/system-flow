@@ -27,10 +27,15 @@
 	//   saved through settings.manifest, so no one edits system-flow.yaml; the cluster and its config
 	//   file stay on the Klusters page.
 	// flai runs each job in the background and answers at once, so while one runs the page says so and
-	// asks again every few seconds until it ends. After Run checks it says what flai serve did with
-	// the request (I-0448): queued a checks run, answered with the story's job that waits or runs,
-	// answered from the namespace's record for a story in review, or held it until it has
-	// restarted, with where the output goes. flai's refusal or error is shown word for word. With
+	// asks again every few seconds until it ends. flai serve also says as a deploy, a teardown, a
+	// promotion, or a story's checks run starts, moves on, and ends, wherever it was started, and the
+	// page reads the deployments again on its word (ADR-0357 §2), so a checks run alone, which holds
+	// no lock, shows too. Each story's checks status, flai's checks.status, is read once as its row
+	// first shows, again on flai serve's word for that story, and every few seconds while it runs,
+	// and passed to its row, which shows the run running and follows its log (S-0921). After Run
+	// checks it says what flai serve did with the request (I-0448): queued a checks run, answered
+	// with the story's job that waits or runs, answered from the namespace's record for a story in
+	// review, or held it until it has restarted, with where the output goes. flai's refusal or error is shown word for word. With
 	// the kluster host action off, or no kluster: block, the page says which and links the Klusters
 	// page's setup, naming no command and no file to edit (S-0586).
 	import type {
@@ -48,14 +53,16 @@
 	import type { Flow } from '$lib/lanes';
 	import { isActive, isWaiting, kindOf, stateTitle } from '$lib/workflow';
 	import { localTime } from '$lib/localtime';
-	import { onMount } from 'svelte';
+	import { onMount, untrack } from 'svelte';
+	import { SvelteSet } from 'svelte/reactivity';
+	import { debounced, listen } from '$lib/events';
 	import { resolve } from '$app/paths';
 	import PageSidebar from '$lib/components/PageSidebar.svelte';
 	import LogFeed from '$lib/components/LogFeed.svelte';
 	import LogLink from '$lib/components/LogLink.svelte';
 	import LogText from '$lib/components/LogText.svelte';
 	import DeploySettings from '$lib/components/DeploySettings.svelte';
-	import DeploymentRow from '$lib/components/DeploymentRow.svelte';
+	import DeploymentRow, { type ChecksStatus } from '$lib/components/DeploymentRow.svelte';
 
 	// How often the page asks again while a deploy, a teardown, or a promotion runs; each takes minutes.
 	const POLL_MS = 3000;
@@ -86,6 +93,10 @@
 	// The board's lanes and moves, from board.get (S-0758), which name a story's column; empty until
 	// read, and from a flai that cannot answer them.
 	let flow = $state<Flow>({ lanes: [], transitions: [] });
+	// Each story's checks run as checks.status answers it, by story, for its row (S-0921).
+	let checksRuns = $state<Record<string, ChecksStatus>>({});
+	// The stories whose checks status has been asked for, so a row's is read once as it first shows.
+	const checksSeen = new SvelteSet<string>();
 
 	// Whether the block names a deploy, as kluster.status says; undefined from a flai older than
 	// S-0586, or when it could not be read, and then Deploy and Promote are offered as before.
@@ -260,6 +271,33 @@
 		}
 	}
 
+	/** Reads a story's checks run; a failed read keeps what was last shown. A run seen to end reads the
+	 * deployments again, for the namespace's record of it, as when flai serve's word was missed. */
+	async function loadChecks(story: string) {
+		try {
+			const r = await api(`/api/items/${encodeURIComponent(story)}/checks`);
+			if (!r.ok) return;
+			const run = (await r.json()) as ChecksStatus;
+			const ended = !!checksRuns[story]?.running && !run.running;
+			checksRuns = { ...checksRuns, [story]: run };
+			if (ended) void loadDeployments();
+		} catch {
+			// unknown: the row shows the namespace's record of the last run
+		}
+	}
+
+	// a story's checks status is read once as its row first shows
+	$effect(() => {
+		const stories = (data?.deployments ?? []).map((d) => d.story).filter(Boolean);
+		untrack(() => {
+			for (const story of stories) {
+				if (checksSeen.has(story)) continue;
+				checksSeen.add(story);
+				void loadChecks(story);
+			}
+		});
+	});
+
 	/** Reads the board's lanes and moves; a failed read leaves the columns named as flai sends them. */
 	async function loadFlow() {
 		try {
@@ -349,11 +387,30 @@
 		void loadDeployments();
 		void loadStatus();
 		void loadFlow();
-		// asked again only while a job runs: nothing else here changes without the page asking
+		// asked again only while a job or a checks run runs, or on flai serve's word that one started,
+		// moved on, or ended (ADR-0357 §2): nothing else here changes without the page asking
 		const timer = setInterval(() => {
 			if (runs) void loadDeployments();
+			for (const [story, run] of Object.entries(checksRuns))
+				if (run.running) void loadChecks(story);
 		}, POLL_MS);
-		return () => clearInterval(timer);
+		const deployments = debounced(() => void loadDeployments());
+		const checksOf = debounced<string>((stories) => {
+			for (const story of new Set(stories)) void loadChecks(story);
+		});
+		const stop = listen({
+			kluster: () => deployments(),
+			checks: (story) => {
+				deployments();
+				if (story) checksOf(story);
+			}
+		});
+		return () => {
+			clearInterval(timer);
+			stop();
+			deployments.stop();
+			checksOf.stop();
+		};
 	});
 </script>
 
@@ -681,6 +738,7 @@
 					<DeploymentRow
 						deployment={d}
 						{flow}
+						checks={checksRuns[d.story]}
 						deployable={!undeployable}
 						busy={disabled}
 						onDeploy={(id) => act('deploy', id)}

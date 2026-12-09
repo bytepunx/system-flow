@@ -3,10 +3,18 @@
 // with their outcomes, logs, and who asked, a badge per step, and the actions Deploy (or Set up
 // deploys), Run checks, and Teardown once confirmed, each a callback the page runs, all disabled
 // while busy. Each case of its examples file is rendered here, so the examples stay what it shows.
-import { afterEach, describe, expect, it, vi } from 'vitest';
+// S-0921 (ADR-0357 §4): the last deploy and the last checks run are each running, passed, or
+// failed, in words and colour, with the board card's pulsing blue dot while it runs, and the checks
+// run's log is a pane read through /api/log, followed live and open while the run runs, folded once
+// it ended.
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushSync, mount, unmount } from 'svelte';
 import { readFileSync } from 'node:fs';
 import type { KlusterDeployment } from '$lib/server/repo';
+import type { ChecksStatus } from './DeploymentRow.svelte';
+
+const api = vi.fn();
+vi.mock('$lib/api', () => ({ api: (...args: unknown[]) => api(...args) }));
 
 vi.mock('$app/paths', () => ({
 	resolve: (route: string, params?: Record<string, string>) =>
@@ -17,7 +25,13 @@ import DeploymentRow from './DeploymentRow.svelte';
 import type { Flow } from '$lib/lanes';
 import { addedStateFlow, testingFlow } from '$lib/lanes.fixture';
 
-type Props = { deployment: KlusterDeployment; flow: Flow; deployable?: boolean; busy?: boolean };
+type Props = {
+	deployment: KlusterDeployment;
+	flow: Flow;
+	checks?: ChecksStatus;
+	deployable?: boolean;
+	busy?: boolean;
+};
 type Example = { name: string; props: Props };
 
 const FILE =
@@ -34,6 +48,7 @@ const BEHIND = 'In progress, behind its head';
 const FAILED = 'Its deploy failed';
 const REVIEW = 'In review, its checks failed';
 const AGENT = 'Asked for by its agent, while a job runs and with no deploy set up';
+const CHECKING = 'Its checks run runs';
 
 let component: ReturnType<typeof mount> | undefined;
 
@@ -52,6 +67,41 @@ const buttonNamed = (label: string, within: ParentNode = document) =>
 const steps = () => Array.from(document.querySelectorAll<HTMLAnchorElement>('a[data-step]'));
 const step = (name: string) => steps().find((s) => s.dataset.step === name)!;
 
+// what GET /api/log answers for each path the row reads, all of the log at once
+let logs: Record<string, string> = {};
+const reads = () =>
+	api.mock.calls
+		.map(([u]) => String(u))
+		.filter((u) => u.startsWith('/api/log?'))
+		.map((u) => new URLSearchParams(u.slice(u.indexOf('?') + 1)));
+const settle = async () => {
+	for (let i = 0; i < 10; i++) await new Promise((r) => setTimeout(r, 0));
+	flushSync();
+};
+const feed = () => q('deployment-checks-log')!.querySelector<HTMLDetailsElement>('details')!;
+
+beforeEach(() => {
+	logs = {};
+	api.mockReset();
+	api.mockImplementation(async (url: string) => {
+		const at = new URLSearchParams(url.slice(url.indexOf('?') + 1));
+		const path = at.get('path')!;
+		const text = logs[path] ?? '';
+		return {
+			ok: true,
+			status: 200,
+			json: async () => ({
+				path,
+				exists: path in logs,
+				offset: 0,
+				next: text.length,
+				size: text.length,
+				text
+			})
+		};
+	});
+});
+
 afterEach(() => {
 	if (component) unmount(component);
 	component = undefined;
@@ -60,7 +110,7 @@ afterEach(() => {
 
 describe('DeploymentRow examples', () => {
 	it('names every case the component is shown in', () => {
-		expect(EXAMPLES.map((e) => e.name)).toEqual([CHECKED, BEHIND, FAILED, REVIEW, AGENT]);
+		expect(EXAMPLES.map((e) => e.name)).toEqual([CHECKED, BEHIND, FAILED, REVIEW, AGENT, CHECKING]);
 	});
 
 	it('shows a story in progress at its head and checked, with Run checks', () => {
@@ -78,7 +128,7 @@ describe('DeploymentRow examples', () => {
 		expect(text('deployment-asked-by')).toContain('asked by agent-S-0663');
 		expect(text('deployment-checks-outcome')).toBe('passed');
 		expect(text('deployment-checks-asked-by')).toBe('at bb8cec4f4d2e, asked by agent-S-0663');
-		const log = '.flai-cache/serve/checks/S-0663-20261113T091700Z.log';
+		const log = '.flai-cache/checks/S-0663-20261113T091700Z.log';
 		expect(text('deployment-checks-log')).toContain(log);
 		// S-0785: the checks run's log is a link to the log page, not a path to copy
 		const checks = logLink(q('deployment-checks-log')!);
@@ -90,7 +140,9 @@ describe('DeploymentRow examples', () => {
 		expect(q('deployment-logs')!.getAttribute('title')).toBeNull();
 		expect(q('deployment-failed-log')).toBeNull();
 		expect(document.querySelectorAll('[data-testid="log-link"]')).toHaveLength(1);
-		expect(q('deployment-checks-tail')!.textContent).toContain('check api passed');
+		// the run ended: its log's pane is folded, and read only once opened
+		expect(feed().open).toBe(false);
+		expect(q('deployment-checks-tail')).toBeNull();
 		expect(buttonNamed('Deploy')).toBeUndefined();
 		expect(buttonNamed('Run checks')).toBeDefined();
 		expect(buttonNamed('Teardown')).toBeDefined();
@@ -134,7 +186,7 @@ describe('DeploymentRow examples', () => {
 		expect(text('deployment-checks-outcome')).toBe('failed');
 		expect(q('deployment-checks-outcome')!.className).toContain('text-danger');
 		expect(text('deployment-checks-asked-by')).toContain('asked by flai serve');
-		expect(q('deployment-checks-tail')!.textContent).toContain('GET /_ready answered 503');
+		expect(feed().open).toBe(false);
 		expect(buttonNamed('Run checks')).toBeDefined();
 		expect(buttonNamed('Deploy')).toBeUndefined();
 		// I-0448: in review flai serve runs the checks itself, so the click queues nothing
@@ -153,7 +205,7 @@ describe('DeploymentRow examples', () => {
 		render(example(AGENT));
 		expect(text('deployment-asked-by')).toContain('asked by agent-S-0640');
 		expect(text('deployment-job')).toContain('kluster deploy runs against it');
-		expect(text('deployment-outcome')).toBe('running');
+		expect(text('deployment-outcome')).toBe('running, at its build step');
 		expect(buttonNamed('Deploy')).toBeUndefined();
 		expect(text('deployment-to-setup')).toBe('Set up deploys');
 		expect(buttonNamed('Teardown')!.disabled).toBe(true);
@@ -286,5 +338,180 @@ describe('DeploymentRow actions', () => {
 		expect(buttonNamed('Tear it down')!.disabled).toBe(true);
 		buttonNamed('Tear it down')!.click();
 		expect(onTeardown).not.toHaveBeenCalled();
+	});
+});
+
+// S-0921 (ADR-0357 §4): each of the last deploy and the last checks run is running, passed, or
+// failed, in words and colour, with a pulsing blue dot only while it runs.
+describe('DeploymentRow states', () => {
+	const dot = (id: string) =>
+		q(id)!.querySelector<HTMLElement>('[data-testid="agent-dot"]') ?? undefined;
+	const state = (id: string) => q(id)!.dataset.state;
+
+	it('shows a deploy and a checks run that passed in green, with no dot', () => {
+		render(example(CHECKED));
+		expect(state('deployment-outcome')).toBe('passed');
+		expect(q('deployment-outcome')!.className).toContain('text-good-strong');
+		expect(dot('deployment-outcome')).toBeUndefined();
+		expect(state('deployment-checks-outcome')).toBe('passed');
+		expect(q('deployment-checks-outcome')!.className).toContain('text-good-strong');
+		expect(dot('deployment-checks-outcome')).toBeUndefined();
+	});
+
+	it('shows a deploy and a checks run that failed in red, with no dot', () => {
+		render(example(FAILED));
+		expect(state('deployment-outcome')).toBe('failed');
+		expect(q('deployment-outcome')!.className).toContain('text-danger');
+		expect(dot('deployment-outcome')).toBeUndefined();
+		unmount(component!);
+		render(example(REVIEW));
+		expect(text('deployment-checks-outcome')).toBe('failed');
+		expect(state('deployment-checks-outcome')).toBe('failed');
+		expect(q('deployment-checks-outcome')!.className).toContain('text-danger');
+		expect(dot('deployment-checks-outcome')).toBeUndefined();
+	});
+
+	it("shows a running deploy in blue, with the card's pulsing deploying dot titled with its step", () => {
+		render(example(AGENT));
+		expect(state('deployment-outcome')).toBe('running');
+		expect(q('deployment-outcome')!.className).toContain('text-info');
+		const d = dot('deployment-outcome')!;
+		expect(d.dataset.indicator).toBe('deploying');
+		expect(d.dataset.hue).toBe('blue');
+		expect(d.className).toContain('animate-pulse');
+		expect(d.getAttribute('title')).toMatch(/^deploying: build/);
+	});
+
+	it("takes a deploy kluster's lock names as running, though its record has not said so yet", () => {
+		const props = example(CHECKED);
+		props.deployment.job = {
+			kind: 'deploy',
+			story: 'S-0663',
+			namespace: 's-0663',
+			started_at: '2026-11-13T10:00:00Z',
+			pid: 7
+		};
+		render(props);
+		expect(text('deployment-outcome')).toBe('running');
+		expect(dot('deployment-outcome')!.dataset.indicator).toBe('deploying');
+		// a teardown against the namespace is no deploy
+		unmount(component!);
+		props.deployment.job = { ...props.deployment.job, kind: 'teardown' };
+		render(props);
+		expect(text('deployment-outcome')).toBe('passed');
+		expect(dot('deployment-outcome')).toBeUndefined();
+	});
+
+	it("shows a running checks run in blue, with the card's pulsing checking dot titled with its check", () => {
+		render(example(CHECKING));
+		// the record's last run failed; the run that runs now is what the row says
+		expect(text('deployment-checks-outcome')).toBe('running, at its api check');
+		expect(state('deployment-checks-outcome')).toBe('running');
+		expect(q('deployment-checks-outcome')!.className).toContain('text-info');
+		const d = dot('deployment-checks-outcome')!;
+		expect(d.dataset.indicator).toBe('checking');
+		expect(d.dataset.hue).toBe('blue');
+		expect(d.className).toContain('animate-pulse');
+		expect(d.getAttribute('title')).toMatch(/^running checks: api/);
+		expect(text('deployment-checks-asked-by')).toMatch(
+			/^at fa912594e1b2, since .+, asked by agent-S-0921$/
+		);
+		// the deploy that passed shows no dot
+		expect(dot('deployment-outcome')).toBeUndefined();
+	});
+
+	it('shows a checks run that runs though the record has none since the deploy', () => {
+		const props = example(BEHIND);
+		props.checks = { running: true, current: 'web', started: '2026-11-13T10:00:00Z' };
+		render(props);
+		expect(text('deployment-checks-outcome')).toBe('running, at its web check');
+		expect(dot('deployment-checks-outcome')!.dataset.indicator).toBe('checking');
+	});
+
+	it('passes over a checks status that names another namespace, or says the run ended', () => {
+		const props = example(REVIEW);
+		props.checks = { running: true, current: 'api', namespace: 's-0001', started: '' };
+		render(props);
+		expect(text('deployment-checks-outcome')).toBe('failed');
+		expect(dot('deployment-checks-outcome')).toBeUndefined();
+		unmount(component!);
+		props.checks = { running: false, outcome: 'passed' };
+		render(props);
+		expect(text('deployment-checks-outcome')).toBe('failed');
+	});
+});
+
+// S-0921 (ADR-0357 §4): the checks run's log is a LogFeed read through /api/log, open and followed
+// live while the run runs, folded once it ended, and the reader opens or folds it at any time.
+describe('DeploymentRow checks log', () => {
+	const RUNNING_LOG = '.flai-cache/checks/S-0921-20261209T102000Z.log';
+	const ENDED_LOG = '.flai-cache/checks/S-0663-20261113T091700Z.log';
+
+	it("reads the running run's log through /api/log, open and live", async () => {
+		logs[RUNNING_LOG] = 'check web passed\ncheck api running\n';
+		render(example(CHECKING));
+		await settle();
+		expect(feed().open).toBe(true);
+		expect(feed().textContent).toContain('· live');
+		expect(reads().map((r) => [r.get('path'), r.get('offset')])).toEqual([[RUNNING_LOG, '0']]);
+		expect(q('log-feed-text')!.textContent).toContain('check api running');
+		// the link names the running run's log, not the record's last
+		expect(logLink(q('deployment-checks-log')!).dataset.path).toBe(RUNNING_LOG);
+	});
+
+	it("reads an ended run's log only once the reader opens it", async () => {
+		logs[ENDED_LOG] = 'check web passed\ncheck api passed\n';
+		render(example(CHECKED));
+		await settle();
+		expect(feed().open).toBe(false);
+		expect(reads()).toEqual([]);
+		feed().open = true;
+		feed().dispatchEvent(new Event('toggle'));
+		await settle();
+		expect(reads().map((r) => r.get('path'))).toEqual([ENDED_LOG]);
+		expect(q('log-feed-text')!.textContent).toContain('check api passed');
+		expect(feed().textContent).not.toContain('· live');
+	});
+
+	it('folds the pane once the run ends, and opens it as the next run starts', async () => {
+		const props = $state(example(CHECKING));
+		render(props);
+		await settle();
+		expect(feed().open).toBe(true);
+		props.checks = { ...props.checks, running: false, outcome: 'passed' };
+		props.deployment = {
+			...props.deployment,
+			checks_outcome: 'passed',
+			checks_log: RUNNING_LOG
+		};
+		flushSync();
+		await settle();
+		expect(text('deployment-checks-outcome')).toBe('passed');
+		expect(q('deployment-checks-outcome')!.querySelector('[data-testid="agent-dot"]')).toBeNull();
+		expect(feed().open).toBe(false);
+		props.checks = { ...props.checks, running: true, current: 'web', outcome: undefined };
+		flushSync();
+		await settle();
+		expect(feed().open).toBe(true);
+	});
+
+	it("shows the end of the record's log from a flai that names no log file", () => {
+		const props = example(REVIEW);
+		delete props.deployment.checks_log;
+		render(props);
+		expect(q('deployment-checks-tail')!.textContent).toContain('GET /_ready answered 503');
+		expect(q('log-feed')).toBeNull();
+	});
+
+	it("says flai's refusal to read the log word for word", async () => {
+		api.mockImplementation(async () => ({
+			ok: false,
+			status: 403,
+			statusText: 'Forbidden',
+			json: async () => ({ error: 'the path is outside the project' })
+		}));
+		render(example(CHECKING));
+		await settle();
+		expect(q('log-feed-error')!.textContent).toBe('the path is outside the project');
 	});
 });

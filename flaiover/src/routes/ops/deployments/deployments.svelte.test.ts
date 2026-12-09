@@ -14,6 +14,9 @@
 // checks of, and tears down a story in progress through /api/kluster/deploy, /checks, and
 // /teardown; it counts the story namespaces against the limit and names the request refused for
 // it; and a port-forward into a story in progress's namespace starts and stops as one in review's.
+// S-0921 (ADR-0357 §2): the page reads the deployments again when flai serve says a kluster job or
+// a checks run started, moved on, or ended, and reads each story's checks status for its row: once
+// as the row first shows, again on flai serve's word for that story, and while the run runs.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushSync, mount, unmount } from 'svelte';
 import type {
@@ -23,6 +26,8 @@ import type {
 	KlusterJob
 } from '$lib/server/repo';
 import { localTime } from '$lib/localtime';
+import { GATHER_MS } from '$lib/events';
+import { resetForTests } from '$lib/project.svelte';
 import { addedStateFlow, baselineFlow } from '$lib/lanes.fixture';
 
 const api = vi.fn();
@@ -33,6 +38,20 @@ vi.mock('$app/paths', () => ({
 }));
 
 import DeploymentsPage from './+page.svelte';
+
+/** Stands in for the browser's WebSocket, as /api/events speaks through it. */
+class FakeWebSocket {
+	static opened: FakeWebSocket[] = [];
+	onmessage: ((e: { data: string }) => void) | null = null;
+	onclose: (() => void) | null = null;
+	constructor(public url: string) {
+		FakeWebSocket.opened.push(this);
+	}
+	close() {}
+	emit(type: string, data: object = {}) {
+		this.onmessage?.({ data: JSON.stringify({ type, ...data }) });
+	}
+}
 
 const answer = (body: unknown, status = 200) => ({
 	ok: status < 400,
@@ -175,6 +194,9 @@ describe('Deployments page (S-0581)', () => {
 	let status: ReturnType<typeof answer> = answer({ block: true, deployable: true });
 	// what GET /api/board answers: only its lanes and transitions are read here
 	let board: ReturnType<typeof answer> = answer(baselineFlow);
+	// what GET /api/items/:id/checks, checks.status, answers for each story, in turn; the last is
+	// kept, and a story not named has no run
+	let checksOf: Record<string, ReturnType<typeof answer>[]> = {};
 
 	const show = async () => {
 		c = mount(DeploymentsPage, { target: document.body });
@@ -192,6 +214,10 @@ describe('Deployments page (S-0581)', () => {
 		writes = {};
 		status = answer({ block: true, deployable: true });
 		board = answer(baselineFlow);
+		checksOf = {};
+		resetForTests();
+		FakeWebSocket.opened = [];
+		vi.stubGlobal('WebSocket', FakeWebSocket);
 		api.mockReset();
 		api.mockImplementation(async (path: string) => {
 			if (path === '/api/kluster/deployments') return reads.length > 1 ? reads.shift()! : reads[0];
@@ -200,6 +226,13 @@ describe('Deployments page (S-0581)', () => {
 			if (path.startsWith('/api/kluster/log?'))
 				return answer({ exists: true, offset: 0, next: 4, size: 4, text: 'log\n' });
 			if (path.startsWith('/api/items?')) return answer([]);
+			const checks = path.match(/^\/api\/items\/([^/]+)\/checks$/);
+			if (checks) {
+				const turns = checksOf[checks[1]] ?? [answer({ running: false })];
+				return turns.length > 1 ? turns.shift()! : turns[0];
+			}
+			if (path.startsWith('/api/log?'))
+				return answer({ exists: true, offset: 0, next: 14, size: 14, text: 'checks passed\n' });
 			const w = writes[path];
 			if (!w) throw new Error(`unexpected ${path}`);
 			return w;
@@ -210,6 +243,7 @@ describe('Deployments page (S-0581)', () => {
 		c = undefined;
 		document.body.innerHTML = '';
 		vi.useRealTimers();
+		vi.unstubAllGlobals();
 	});
 
 	it("lists main first, then each story's namespace, then the stories in review not deployed", async () => {
@@ -750,7 +784,7 @@ describe('Deployments page (S-0581)', () => {
 			checks_commit: HEAD,
 			checks_outcome: 'passed',
 			checks_asked_by: 'agent-S-0663',
-			checks_log: '.flai-cache/kluster/checks/s-0663.log',
+			checks_log: '.flai-cache/checks/S-0663-20261113T091700Z.log',
 			checks_log_tail: 'checks passed\n'
 		});
 	const live = (over: Partial<KlusterDeployments> = {}) =>
@@ -809,7 +843,11 @@ describe('Deployments page (S-0581)', () => {
 		expect(said(row, 'deployment-asked-by')).toContain('asked by agent-S-0663');
 		expect(said(row, 'deployment-checks-outcome')).toBe('passed');
 		expect(said(row, 'deployment-checks-asked-by')).toBe('at 0123456789ab, asked by agent-S-0663');
-		expect(said(row, 'deployment-checks-tail')).toBe('checks passed');
+		expect(
+			row
+				.querySelector('[data-testid="deployment-checks-log"] [data-testid="log-link"]')!
+				.getAttribute('data-path')
+		).toBe('.flai-cache/checks/S-0663-20261113T091700Z.log');
 		expect(buttonIn(row, 'Run checks')).toBeDefined();
 		expect(buttonIn(row, 'Deploy')).toBeUndefined();
 		expect(buttonIn(row, 'Teardown')).toBeDefined();
@@ -1120,5 +1158,105 @@ describe('Deployments page (S-0581)', () => {
 			(p) => p.querySelector<HTMLDetailsElement>('[data-testid="log-feed"]')!.open
 		);
 		expect(open).toEqual([false, true]);
+	});
+
+	// S-0921 (ADR-0357 §2): a job or a checks run that starts anywhere shows without a reload
+	const calls = (path: string) => api.mock.calls.filter(([p]) => p === path).length;
+	const later = async (ms: number) => {
+		await new Promise((r) => setTimeout(r, ms));
+		await settle();
+	};
+	const RUNNING = {
+		story: 'S-0663',
+		running: true,
+		current: 'api',
+		started: '2026-12-09T10:20:00Z',
+		log: '.flai-cache/checks/S-0663-20261209T102000Z.log',
+		namespace: 's-0663',
+		commit: HEAD
+	};
+
+	it("reads each story's checks status once as its row first shows", async () => {
+		reads = [answer(live())];
+		await show();
+		expect(calls('/api/items/S-0581/checks')).toBe(1);
+		expect(calls('/api/items/S-0663/checks')).toBe(1);
+		expect(calls('/api/items/S-0664/checks')).toBe(1);
+		// main's namespace has no story, and a story with no deployment no row of its own
+		expect(calls('/api/items//checks')).toBe(0);
+		expect(calls('/api/items/S-0665/checks')).toBe(0);
+	});
+
+	it('reads the deployments again, once, when flai serve says a kluster job started, moved on, or ended', async () => {
+		reads = [answer(live())];
+		await show();
+		const events = FakeWebSocket.opened[0];
+		const before = calls('/api/kluster/deployments');
+		events.emit('kluster', { story: 'S-0664', kind: 'deploy', step: 'started' });
+		events.emit('kluster', { story: 'S-0664', kind: 'deploy', step: 'build' });
+		events.emit('kluster', { story: '', kind: 'promote', step: 'ended' });
+		await later(GATHER_MS + 50);
+		expect(calls('/api/kluster/deployments')).toBe(before + 1);
+		// a kluster job is no checks run: no story's checks status is asked again
+		expect(calls('/api/items/S-0664/checks')).toBe(1);
+	});
+
+	it("reads the deployments and the story's checks status again when flai serve says its checks run moved, and shows it running", async () => {
+		reads = [answer(live())];
+		checksOf['S-0663'] = [answer({ running: false }), answer(RUNNING)];
+		await show();
+		expect(said(rowOf('S-0663'), 'deployment-checks-outcome')).toBe('passed');
+		const events = FakeWebSocket.opened[0];
+		const before = calls('/api/kluster/deployments');
+		events.emit('checks', { story: 'S-0663', step: 'started' });
+		events.emit('checks', { story: 'S-0663', step: 'api' });
+		await later(GATHER_MS + 50);
+		expect(calls('/api/kluster/deployments')).toBe(before + 1);
+		expect(calls('/api/items/S-0663/checks')).toBe(2);
+		expect(calls('/api/items/S-0581/checks')).toBe(1);
+		const row = rowOf('S-0663');
+		expect(said(row, 'deployment-checks-outcome')).toBe('running, at its api check');
+		const dot = row.querySelector<HTMLElement>(
+			'[data-testid="deployment-checks-outcome"] [data-testid="agent-dot"]'
+		)!;
+		expect(dot.dataset.indicator).toBe('checking');
+		// the running run's log is open and read through log.read
+		const pane = row.querySelector<HTMLDetailsElement>(
+			'[data-testid="deployment-checks-log"] details'
+		)!;
+		expect(pane.open).toBe(true);
+		expect(
+			api.mock.calls.some(([p]) =>
+				String(p).startsWith(`/api/log?path=${encodeURIComponent(RUNNING.log)}&offset=0`)
+			)
+		).toBe(true);
+	});
+
+	it("asks a running checks run's status again while it runs, and the deployments once it ends", async () => {
+		vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
+		reads = [answer(live())];
+		checksOf['S-0663'] = [
+			answer(RUNNING),
+			answer(RUNNING),
+			answer({ ...RUNNING, running: false, outcome: 'passed', ended: '2026-12-09T10:24:00Z' })
+		];
+		await show();
+		expect(said(rowOf('S-0663'), 'deployment-checks-outcome')).toBe('running, at its api check');
+		const before = calls('/api/kluster/deployments');
+		vi.advanceTimersByTime(3000);
+		await settle();
+		expect(calls('/api/items/S-0663/checks')).toBe(2);
+		expect(calls('/api/kluster/deployments')).toBe(before);
+		vi.advanceTimersByTime(3000);
+		await settle();
+		expect(calls('/api/items/S-0663/checks')).toBe(3);
+		expect(calls('/api/kluster/deployments')).toBe(before + 1);
+		expect(said(rowOf('S-0663'), 'deployment-checks-outcome')).toBe('passed');
+		// with nothing running, the page asks nothing again
+		vi.advanceTimersByTime(30000);
+		await settle();
+		expect(calls('/api/items/S-0663/checks')).toBe(3);
+		expect(calls('/api/items/S-0581/checks')).toBe(1);
+		expect(calls('/api/kluster/deployments')).toBe(before + 1);
 	});
 });
