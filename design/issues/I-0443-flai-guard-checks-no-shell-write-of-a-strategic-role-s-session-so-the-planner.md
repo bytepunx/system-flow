@@ -6,7 +6,7 @@ status: open
 count: 1
 first_reported: 2026-12-02T20:10:41Z
 last_reported: 2026-12-02T20:10:41Z
-updated: 2026-12-02T20:10:41Z
+updated: 2026-12-09T00:06:31Z
 usage:
   strategic:
     - kind: analyzer
@@ -44,3 +44,5 @@ Read from the code at dc277233b, not run. flai/internal/guard/roles.go asRole, c
 ## Remediation
 
 Found by the analysis in [2026-12-02-all.md](../analysis/2026-12-02-all.md).
+
+Story S-0920 remediates this issue, created from it at 2026-12-09T00:06:31Z.
