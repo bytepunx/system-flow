@@ -3,10 +3,10 @@ id: S-0909
 type: story
 nature: improvement
 title: The release build's goreleaser hooks run go mod tidy and the whole test suite with the cosign key and its password in the environment
-status: ready
+status: done
 owner: alex
 created: 2026-12-09T00:06:18Z
-updated: 2026-12-09T20:40:52Z
+updated: 2026-12-09T21:13:25Z
 transitions:
   - to: ready
     at: 2026-12-09T05:12:12Z
@@ -17,18 +17,39 @@ transitions:
   - to: ready
     at: 2026-12-09T17:16:15Z
     by: orchestrator
+  - to: in-progress
+    at: 2026-12-09T20:55:11Z
+    by: agent-S-0909
+  - to: review
+    at: 2026-12-09T21:12:19Z
+    by: agent-S-0909
+  - to: done
+    at: 2026-12-09T21:13:25Z
+    by: orchestrator
 tags: [flai, ci, release]
 topics: [release, security, ci]
-touches: [flai/.goreleaser.yaml, ".github/workflows/release-flai.yml", ".github/workflows/flai.yml", scripts/flai-snapshot.sh, scripts/ci-pins.sh, scripts/ci-pins-test.sh, scripts/smoke.sh, design/tech/ci.md, design/system/release-signing.md, design/issues/I-0418-the-release-build-s-goreleaser-hooks-run-go-mod-tidy-and-the-whole-test-suite.md, design/issues/summary.md]
+touches: [flai/.goreleaser.yaml, ".github/workflows/release-flai.yml", ".github/workflows/flai.yml", scripts/flai-snapshot.sh, scripts/ci-pins.sh, scripts/smoke.sh, design/tech/ci.md, design/system/release-signing.md, design/issues/I-0418-the-release-build-s-goreleaser-hooks-run-go-mod-tidy-and-the-whole-test-suite.md, design/issues/summary.md, scripts/ci-pins-release-key-test.sh, scripts/README.md]
 agent:
   harness: claude-code
   model: claude-opus-5-5
   config:
     effort: high
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 246
+  estimated: true
+  priced_by: estimate
+  turns:
+    - day: 2026-12-09
+      ceremony: 2
+      work: 40
+  models:
+    - model: claude-opus-5-5
+      input: 90
+      output: 694
+      cache_read: 9639815
+      cache_write: 298306
+      cost: 3.9223
   strategic:
     - kind: planner
       seconds: 29
@@ -103,8 +124,8 @@ finalized:
 This story remediates [I-0418](../../../design/issues/I-0418-the-release-build-s-goreleaser-hooks-run-go-mod-tidy-and-the-whole-test-suite.md), "The release build's goreleaser hooks run go mod tidy and the whole test suite with the cosign key and its password in the environment", which the analysis in [2026-11-27-all.md](../../../design/analysis/2026-11-27-all.md) found. The issue recommends no solution yet: propose one from its instances before building it.
 
 ## Acceptance criteria
-- [ ] The cause I-0418 describes no longer occurs, with a test that reproduces it where one fits
-- [ ] I-0418 is closed with `flai issue close I-0418 --reason` saying what fixed it
+- [x] The cause I-0418 describes no longer occurs, with a test that reproduces it where one fits
+- [x] I-0418 is closed with `flai issue close I-0418 --reason` saying what fixed it
 
 ## Tasks
 - T-3843 The release workflow checks the tagged tree in a job without the release key, and GoReleaser runs no before hooks
@@ -153,3 +174,12 @@ Figures:
 
 - Forecast 1h30m, raised from flai's 25m. The story touches `flai/`, so its close-out runs the integration and smoke tiers, which took 14m and 31m for S-0897 and S-0900 today. The awk rule and its fixture test add work. Delivery is flai's 07:17Z moved by the same 65m.
 - Cost of delay 7.50 USD a week, as `flai cod` gives it from flai's input of 3m lost per cycle. It stands: the inputs measure the analyzer's five minutes, not the exposure of the release key, which only the operator can price.
+
+### Accepted by the orchestrator
+
+- Verified: 12955dd9205f656dbb569b115e92a1a271809c7f
+- At: 2026-12-09T21:13:25Z
+
+Verdict: pass. Both criteria are met at 12955dd; the close-out passed every step there.
+- 1: flai/.goreleaser.yaml, .github/workflows/release-flai.yml, .github/workflows/flai.yml, scripts/ci-pins.sh, scripts/ci-pins-release-key-test.sh, scripts/smoke.sh, scripts/flai-snapshot.sh, design/system/release-signing.md, design/tech/ci.md, scripts/README.md
+- 2: design/issues/I-0418-the-release-build-s-goreleaser-hooks-run-go-mod-tidy-and-the-whole-test-suite.md, design/issues/summary.md

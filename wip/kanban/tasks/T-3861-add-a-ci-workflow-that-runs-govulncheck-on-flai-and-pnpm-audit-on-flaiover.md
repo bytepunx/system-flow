@@ -3,15 +3,36 @@ id: T-3861
 type: task
 nature: improvement
 title: Add a CI workflow that runs govulncheck on flai and pnpm audit on flaiover
-status: backlog
+status: done
 parent: S-0905
 owner: alex
 created: 2026-12-09T05:06:53Z
-updated: 2026-12-09T05:06:53Z
-transitions: []
+updated: 2026-12-09T20:47:17Z
+transitions:
+  - to: ready
+    at: 2026-12-09T20:41:24Z
+    by: agent-S-0905
+  - to: in-progress
+    at: 2026-12-09T20:41:39Z
+    by: agent-S-0905
+  - to: done
+    at: 2026-12-09T20:47:17Z
+    by: agent-S-0905
 stream: S-0905
 tags: [ci, supply-chain]
 touches: [".github/workflows/vulnerability-scan.yml", design/tech/ci.md]
+usage:
+  source: log
+  seconds: 338
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 27
+      output: 12142
+      cache_read: 1547174
+      cache_write: 61256
+      cost: 0.9532
 ---
 # T-3861 Add a CI workflow that runs govulncheck on flai and pnpm audit on flaiover
 

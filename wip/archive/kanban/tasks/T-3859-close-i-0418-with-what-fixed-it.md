@@ -3,16 +3,31 @@ id: T-3859
 type: task
 nature: remediation
 title: Close I-0418 with what fixed it
-status: backlog
+status: done
 parent: S-0909
 owner: alex
 created: 2026-12-09T05:06:51Z
-updated: 2026-12-09T05:06:51Z
-transitions: []
+updated: 2026-12-09T20:59:16Z
+transitions:
+  - to: ready
+    at: 2026-12-09T20:59:14Z
+    by: agent-S-0909
+  - to: in-progress
+    at: 2026-12-09T20:59:14Z
+    by: agent-S-0909
+  - to: done
+    at: 2026-12-09T20:59:16Z
+    by: agent-S-0909
 stream: S-0909
 tags: [issues]
 touches: [design/issues/I-0418-the-release-build-s-goreleaser-hooks-run-go-mod-tidy-and-the-whole-test-suite.md, design/issues/summary.md]
 after: [T-3845, T-3848]
+usage:
+  source: log
+  seconds: 2
+  estimated: true
+  priced_by: estimate
+  models: []
 ---
 # T-3859 Close I-0418 with what fixed it
 

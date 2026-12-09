@@ -6,7 +6,7 @@ title: A send-back's Notes line re-conflicts every acceptance rebase of a story 
 status: in-progress
 owner: alex
 created: 2026-12-09T17:29:03Z
-updated: 2026-12-09T19:31:36Z
+updated: 2026-12-09T20:47:32Z
 transitions:
   - to: ready
     at: 2026-12-09T17:39:20Z
@@ -24,19 +24,19 @@ agent:
     effort: high
 usage:
   source: log
-  seconds: 2388
+  seconds: 4529
   estimated: true
   priced_by: estimate
   turns:
     - day: 2026-12-09
-      work: 16
+      work: 23
   models:
     - model: claude-opus-5-5
-      input: 122
-      output: 648
-      cache_read: 6197402
-      cache_write: 777094
-      cost: 2.751
+      input: 252
+      output: 1363
+      cache_read: 13341323
+      cache_write: 1375029
+      cost: 5.8073
   strategic:
     - kind: planner
       seconds: 476
@@ -100,7 +100,7 @@ The story's agent recorded the cause as signet I-0060 on the first rounds but co
 
 ## Acceptance criteria
 
-- [ ] A send-back no longer writes to a place in the story file that a story's branch may also edit at the same spot (for example a front-matter field, or the transition's own `reason`, instead of a line appended to the end of `## Notes`), or flai's acceptance merge settles a story-file conflict whose one side is only lines flai wrote, keeping both sides; with a test that rebases a branch appending to Notes across two send-backs and finds no conflict
+- [x] A send-back no longer writes to a place in the story file that a story's branch may also edit at the same spot (for example a front-matter field, or the transition's own `reason`, instead of a line appended to the end of `## Notes`), or flai's acceptance merge settles a story-file conflict whose one side is only lines flai wrote, keeping both sides; with a test that rebases a branch appending to Notes across two send-backs and finds no conflict
 - [ ] What a send-back writes to the main checkout is committed before the story goes back to its agent, so `flai stream sync` rebases onto what the next acceptance will see; with a test
 - [ ] The same story sent back on a conflict in the same paths a second time without a new commit on main outside flai's own is escalated to the operator on its thread instead of resolved when it returns to review
 - [ ] `flai verify`'s sync step (or item_move to review) reports when a trial rebase of the branch onto main, with the main checkout's pending wip committed, would stop on conflicts, so a story that would be sent back again does not go to review

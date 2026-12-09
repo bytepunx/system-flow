@@ -3,20 +3,37 @@ id: T-3848
 type: task
 nature: remediation
 title: release-signing.md says the release key's jobs run no test or tidy, and a job without the key checks the tagged tree
-status: backlog
+status: done
 parent: S-0909
 owner: alex
 created: 2026-12-09T05:06:32Z
-updated: 2026-12-09T05:06:32Z
-transitions: []
+updated: 2026-12-09T20:59:08Z
+transitions:
+  - to: ready
+    at: 2026-12-09T20:57:43Z
+    by: agent-S-0909
+  - to: in-progress
+    at: 2026-12-09T20:57:43Z
+    by: agent-S-0909
+  - to: done
+    at: 2026-12-09T20:59:08Z
+    by: agent-S-0909
 stream: S-0909
 tags: [release, docs]
 touches: [design/system/release-signing.md]
 after: [T-3843]
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 85
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-5
+      input: 16
+      output: 141
+      cache_read: 2258437
+      cache_write: 14703
+      cost: 0.8971
   strategic:
     - kind: orchestrator
       seconds: 18

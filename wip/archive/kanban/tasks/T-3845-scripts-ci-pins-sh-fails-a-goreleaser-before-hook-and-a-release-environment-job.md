@@ -3,16 +3,37 @@ id: T-3845
 type: task
 nature: remediation
 title: scripts/ci-pins.sh fails a GoReleaser before hook and a release-environment job that runs the tree's tests or tooling
-status: backlog
+status: done
 parent: S-0909
 owner: alex
 created: 2026-12-09T05:06:26Z
-updated: 2026-12-09T05:06:39Z
-transitions: []
+updated: 2026-12-09T20:59:03Z
+transitions:
+  - to: ready
+    at: 2026-12-09T20:57:42Z
+    by: agent-S-0909
+  - to: in-progress
+    at: 2026-12-09T20:57:43Z
+    by: agent-S-0909
+  - to: done
+    at: 2026-12-09T20:59:03Z
+    by: agent-S-0909
 stream: S-0909
 tags: [ci, release, scripts]
-touches: [scripts/ci-pins.sh, scripts/ci-pins-test.sh, scripts/smoke.sh, design/tech/ci.md]
+touches: [scripts/ci-pins.sh, scripts/smoke.sh, design/tech/ci.md, scripts/ci-pins-release-key-test.sh, scripts/README.md]
 after: [T-3843]
+usage:
+  source: log
+  seconds: 80
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-5
+      input: 12
+      output: 93
+      cache_read: 1681637
+      cache_write: 9646
+      cost: 0.6675
 ---
 # T-3845 scripts/ci-pins.sh fails a GoReleaser before hook and a release-environment job that runs the tree's tests or tooling
 

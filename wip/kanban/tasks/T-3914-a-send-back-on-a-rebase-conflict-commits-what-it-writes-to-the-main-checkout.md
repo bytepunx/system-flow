@@ -3,12 +3,18 @@ id: T-3914
 type: task
 nature: remediation
 title: A send-back on a rebase conflict commits what it writes to the main checkout before the story goes back to its agent
-status: backlog
+status: in-progress
 parent: S-0922
 owner: alex
 created: 2026-12-09T17:36:35Z
-updated: 2026-12-09T17:36:35Z
-transitions: []
+updated: 2026-12-09T20:47:33Z
+transitions:
+  - to: ready
+    at: 2026-12-09T20:47:33Z
+    by: agent-S-0922
+  - to: in-progress
+    at: 2026-12-09T20:47:33Z
+    by: agent-S-0922
 stream: S-0922
 tags: [flai, accept, send-back]
 touches: [flai/internal/sendback/sendback.go, flai/internal/sendback/sendback_test.go, flai/cmd/accept.go, flai/cmd/accept_conflict_test.go, flai/internal/serve/resolvejob.go, flai/internal/serve/resolvejob_test.go, flai/internal/mergequeue/batch.go, flai/internal/mergequeue/bisect.go, flai/internal/mergequeue/batch_test.go]

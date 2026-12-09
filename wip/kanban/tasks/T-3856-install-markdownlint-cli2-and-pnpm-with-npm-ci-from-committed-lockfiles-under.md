@@ -3,15 +3,36 @@ id: T-3856
 type: task
 nature: improvement
 title: Install markdownlint-cli2 and pnpm with npm ci from committed lockfiles under scripts/tools
-status: backlog
+status: done
 parent: S-0905
 owner: alex
 created: 2026-12-09T05:06:46Z
-updated: 2026-12-09T05:06:46Z
-transitions: []
+updated: 2026-12-09T20:46:59Z
+transitions:
+  - to: ready
+    at: 2026-12-09T20:41:23Z
+    by: agent-S-0905
+  - to: in-progress
+    at: 2026-12-09T20:41:39Z
+    by: agent-S-0905
+  - to: done
+    at: 2026-12-09T20:46:59Z
+    by: agent-S-0905
 stream: S-0905
 tags: [ci, supply-chain]
 touches: [scripts/tools/markdownlint/package.json, scripts/tools/markdownlint/package-lock.json, scripts/tools/pnpm/package.json, scripts/tools/pnpm/package-lock.json, scripts/install-tools.sh, scripts/lint-md.sh, ".github/dependabot.yml", design/tech/node.md]
+usage:
+  source: log
+  seconds: 320
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 46
+      output: 20667
+      cache_read: 2633372
+      cache_write: 104261
+      cost: 1.6225
 ---
 # T-3856 Install markdownlint-cli2 and pnpm with npm ci from committed lockfiles under scripts/tools
 

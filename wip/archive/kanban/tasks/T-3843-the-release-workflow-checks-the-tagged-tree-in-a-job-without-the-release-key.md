@@ -3,15 +3,36 @@ id: T-3843
 type: task
 nature: remediation
 title: The release workflow checks the tagged tree in a job without the release key, and GoReleaser runs no before hooks
-status: backlog
+status: done
 parent: S-0909
 owner: alex
 created: 2026-12-09T05:06:18Z
-updated: 2026-12-09T05:06:58Z
-transitions: []
+updated: 2026-12-09T20:57:34Z
+transitions:
+  - to: ready
+    at: 2026-12-09T20:56:44Z
+    by: agent-S-0909
+  - to: in-progress
+    at: 2026-12-09T20:56:45Z
+    by: agent-S-0909
+  - to: done
+    at: 2026-12-09T20:57:34Z
+    by: agent-S-0909
 stream: S-0909
 tags: [flai, ci, release]
 touches: [flai/.goreleaser.yaml, ".github/workflows/release-flai.yml", ".github/workflows/flai.yml", scripts/flai-snapshot.sh, design/tech/ci.md]
+usage:
+  source: log
+  seconds: 49
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-5
+      input: 20
+      output: 233
+      cache_read: 2287070
+      cache_write: 13875
+      cost: 0.9081
 ---
 # T-3843 The release workflow checks the tagged tree in a job without the release key, and GoReleaser runs no before hooks
 

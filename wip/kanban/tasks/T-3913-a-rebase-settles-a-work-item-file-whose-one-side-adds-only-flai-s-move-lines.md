@@ -3,11 +3,11 @@ id: T-3913
 type: task
 nature: remediation
 title: A rebase settles a work item file whose one side adds only flai's move lines, keeping both sides
-status: in-progress
+status: done
 parent: S-0922
 owner: alex
 created: 2026-12-09T17:36:28Z
-updated: 2026-12-09T20:11:52Z
+updated: 2026-12-09T20:47:03Z
 transitions:
   - to: ready
     at: 2026-12-09T20:11:52Z
@@ -15,10 +15,25 @@ transitions:
   - to: in-progress
     at: 2026-12-09T20:11:52Z
     by: agent-S-0922
+  - to: done
+    at: 2026-12-09T20:47:03Z
+    by: agent-S-0922
 stream: S-0922
 tags: [flai, rebase]
 touches: [flai/internal/storygit/itemmerge.go, flai/internal/storygit/itemmerge_test.go, flai/internal/storygit/sync.go, flai/internal/storygit/sync_test.go]
 after: [T-3912]
+usage:
+  source: log
+  seconds: 2111
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-5
+      input: 122
+      output: 675
+      cache_read: 6344764
+      cache_write: 584021
+      cost: 2.7342
 ---
 # T-3913 A rebase settles a work item file whose one side adds only flai's move lines, keeping both sides
 

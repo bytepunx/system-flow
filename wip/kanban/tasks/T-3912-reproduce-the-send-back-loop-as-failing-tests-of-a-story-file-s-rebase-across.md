@@ -23,7 +23,7 @@ tags: [flai, accept, rebase]
 touches: [flai/internal/storygit/sync_test.go, flai/cmd/accept_conflict_test.go]
 usage:
   source: log
-  seconds: 2330
+  seconds: 2331
   estimated: true
   priced_by: estimate
   models:
@@ -32,7 +32,7 @@ usage:
       output: 532
       cache_read: 4980316
       cache_write: 544442
-      cost: 2.1792
+      cost: 2.1802
 ---
 # T-3912 Reproduce the send-back loop as failing tests of a story file's rebase across two send-backs and of the uncommitted send-back line
 

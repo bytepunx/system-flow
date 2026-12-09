@@ -7,7 +7,6 @@ wip_limits:
   in-progress: 2
   review: 2
 order:
-  - S-0909
   - S-0917
   - S-0919
   - S-0904
