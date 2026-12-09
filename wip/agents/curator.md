@@ -1,9 +1,9 @@
 ---
 kind: curator
-accrued_cost: 480.1616
-accrued_seconds: 79845
-tasks_completed: 341
-last_run: 2026-12-09T19:34:32Z
+accrued_cost: 481.2072
+accrued_seconds: 79960
+tasks_completed: 342
+last_run: 2026-12-09T20:21:34Z
 ---
 
 # Curator activity
@@ -2739,3 +2739,11 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: D-0730, D-0731, D-0732
 - Seconds: 92
 - Cost: 1.7904 USD, estimated
+
+### 2026-12-09T20:21:34Z
+
+- Summary: I took in S-0923, the one story accepted since my last run: no new entries, merged D-0690 and D-0674, no absorptions, and `flai digest compact` compacted none.
+- Trigger: accepted S-0923
+- Items: D-0674, D-0690
+- Seconds: 115
+- Cost: 1.0456 USD, estimated

@@ -2,7 +2,7 @@
 id: D-0674
 title: "S-0810 left three limits of the state job's cluster steps: the kluster pass may deploy a story's pre-rebase head once, a checks step the pass never records waits out the job's two hours, and the review page labels a state job a close-out until S-0814"
 kind: decision
-sources: [S-0810, S-0835, S-0814]
+sources: [S-0810, S-0835, S-0814, S-0923]
 topics: [kluster, workflow, verify, flai, go, code, flaiover, dashboard]
 paths: [flai/internal/serve/statejob.go, flai/internal/serve/kluster.go, flai/internal/kluster/deploy.go, flai/internal/hostapi/resolve_status.go, flaiover/src/lib/review.ts]
 date: 2026-11-21
@@ -38,6 +38,10 @@ S-0814 closed the third. The review page now follows a state job, labelled `Runs
 >
 > T-3485 follows a state job when the review page loads, as S-0804's stream does. A job that starts while the page is open shows after a reload. I recorded this as I-0421 rather than widen the story.
 
-A story that changes how the kluster pass and the state job meet starts from the two limits that stand.
+S-0923 (ADR-0358) changed two of the state job's cluster step's waits: it ends one and reports the other. A story's branch that moves off the job's head, a fast-forward included, now ends the job `stopped` with the outcome `head moved`, and the next look starts a job at the new head (ADR-0358 §3). A wait of 15 minutes or more, a checks run never recorded among them, now opens a thread for the operator on the story (ADR-0358 §4). Its narrative's Decisions (`wip/archive/agents/S-0923.md`) say why the step reads the branch, not the worktree:
 
-Sources: the Decisions of S-0810's, S-0835's, and S-0814's narratives.
+> It reads the branch ref with kluster.StoryHead, as the kluster pass does, not the worktree's HEAD, which a rebase in it detaches meanwhile.
+
+A story that changes how the kluster pass and the state job meet starts from the two limits that stand and from ADR-0358.
+
+Sources: the Decisions of S-0810's, S-0835's, S-0814's, and S-0923's narratives.

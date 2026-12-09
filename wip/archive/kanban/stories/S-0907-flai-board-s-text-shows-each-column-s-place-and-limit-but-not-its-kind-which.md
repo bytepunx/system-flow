@@ -3,10 +3,10 @@ id: S-0907
 type: story
 nature: improvement
 title: flai board's text shows each column's place and limit but not its kind, which only --json and board.get give
-status: in-progress
+status: done
 owner: alex
 created: 2026-12-09T00:06:17Z
-updated: 2026-12-09T20:18:24Z
+updated: 2026-12-09T20:40:51Z
 transitions:
   - to: ready
     at: 2026-12-09T05:09:06Z
@@ -14,17 +14,34 @@ transitions:
   - to: in-progress
     at: 2026-12-09T20:18:24Z
     by: agent-S-0907
+  - to: review
+    at: 2026-12-09T20:39:41Z
+    by: agent-S-0907
+  - to: done
+    at: 2026-12-09T20:40:51Z
+    by: orchestrator
 tags: [flai]
-touches: [flai/cmd/board.go, flai/cmd/board_test.go, design/system/flai-cli.md, docs/users/flai.md, design/issues/I-0404-flai-board-s-text-shows-each-column-s-place-and-limit-but-not-its-kind-which.md]
+touches: [flai/cmd/board.go, flai/cmd/board_test.go, design/system/flai-cli.md, docs/users/flai.md, design/issues/I-0404-flai-board-s-text-shows-each-column-s-place-and-limit-but-not-its-kind-which.md, flai/cmd/commands_workflow_test.go, flai/cmd/workflow_e2e_test.go, design/issues/summary.md]
 agent:
   harness: claude-code
   model: claude-opus-5-5
   config:
     effort: high
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 1284
+  priced_by: harness
+  turns:
+    - day: 2026-12-09
+      ceremony: 3
+      work: 38
+  models:
+    - model: claude-opus-5-5
+      input: 90
+      output: 14170
+      cache_read: 9089597
+      cache_write: 260042
+      cost: 4.182
   strategic:
     - kind: planner
       seconds: 123
@@ -77,8 +94,8 @@ finalized:
 This story remediates [I-0404](../../../design/issues/I-0404-flai-board-s-text-shows-each-column-s-place-and-limit-but-not-its-kind-which.md), "flai board's text shows each column's place and limit but not its kind, which only --json and board.get give". The issue recommends no solution yet: propose one from its instances before building it.
 
 ## Acceptance criteria
-- [ ] The cause I-0404 describes no longer occurs, with a test that reproduces it where one fits
-- [ ] I-0404 is closed with `flai issue close I-0404 --reason` saying what fixed it
+- [x] The cause I-0404 describes no longer occurs, with a test that reproduces it where one fits
+- [x] I-0404 is closed with `flai issue close I-0404 --reason` saying what fixed it
 
 ## Tasks
 - T-3827 flai board's text prints each column's kind in its header, with a test
@@ -111,3 +128,12 @@ Figures:
 - Cost of delay value: 5.00 USD a week, as `flai cod` gives it from flai's input of 2m lost per 168h cycle at 150 USD an hour. It stands: the inputs are flai's from I-0404, and the impression costs little.
 
 No `after`: the story reads no other story's output.
+
+### Accepted by the orchestrator
+
+- Verified: 910a57e788ee511998bcf9b7388483a74fa67edb
+- At: 2026-12-09T20:40:51Z
+
+Verdict: Accept. Both criteria are met and no convention breaks.
+- 1: flai/cmd/board.go, flai/cmd/board_test.go, flai/cmd/commands_workflow_test.go, flai/cmd/workflow_e2e_test.go, design/system/flai-cli.md, docs/users/flai.md
+- 2: design/issues/I-0404-flai-board-s-text-shows-each-column-s-place-and-limit-but-not-its-kind-which.md, design/issues/summary.md

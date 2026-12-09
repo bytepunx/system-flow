@@ -3,16 +3,37 @@ id: T-3828
 type: task
 nature: improvement
 title: Say in flai-cli.md and the users guide that flai board's text names each column's kind
-status: backlog
+status: done
 parent: S-0907
 owner: alex
 created: 2026-12-09T05:04:54Z
-updated: 2026-12-09T05:04:54Z
-transitions: []
+updated: 2026-12-09T20:26:24Z
+transitions:
+  - to: ready
+    at: 2026-12-09T20:26:02Z
+    by: agent-S-0907
+  - to: in-progress
+    at: 2026-12-09T20:26:02Z
+    by: agent-S-0907
+  - to: done
+    at: 2026-12-09T20:26:24Z
+    by: agent-S-0907
 stream: S-0907
 tags: [flai, docs]
 touches: [design/system/flai-cli.md, docs/users/flai.md]
 after: [T-3827]
+usage:
+  source: log
+  seconds: 22
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 10
+      output: 1550
+      cache_read: 994069
+      cache_write: 28439
+      cost: 0.4574
 ---
 # T-3828 Say in flai-cli.md and the users guide that flai board's text names each column's kind
 

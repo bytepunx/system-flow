@@ -2,7 +2,7 @@
 id: D-0690
 title: Two tasks that change one Go package go in different layers, since task sub-agents editing one package at once break each other's builds and collide on test helper names
 kind: decision
-sources: [S-0852, S-0746, S-0741, S-0859, S-0862, S-0885, S-0891]
+sources: [S-0852, S-0746, S-0741, S-0859, S-0862, S-0885, S-0891, S-0923]
 topics: [planning, go, code]
 paths: [flai/internal/mcpserver, flai/internal/check, flai/internal/storygit, flai/internal/serve, flai/internal/kluster, flai/cmd]
 date: 2026-11-29
@@ -65,4 +65,15 @@ and the task worktree was removed.
 
 So two tasks of one package may share a layer when each runs in its own task worktree, their files do not overlap, and the story's agent applies both to the story's worktree and runs the tests over them together before either task closes.
 
-Sources: S-0852, S-0746, S-0741, S-0859, S-0862, S-0885, S-0891.
+S-0923 took the third way and ran its layer's tasks one at a time, since all three changed one package and each was short, from its narrative (`wip/archive/agents/S-0923.md`, Decisions):
+
+```text
+Layer 2 runs one task at a time, not at once: its three tasks all change
+package flai/internal/serve, so in one worktree a half-done edit breaks the
+others' builds, and separate task worktrees collide on test helper names at
+merge. Each task is 20 to 40 minutes, so the time saved is small.
+```
+
+So when a layer's tasks share a package and each is short, running them one after the other costs less than task worktrees and their merge.
+
+Sources: S-0852, S-0746, S-0741, S-0859, S-0862, S-0885, S-0891, S-0923.
