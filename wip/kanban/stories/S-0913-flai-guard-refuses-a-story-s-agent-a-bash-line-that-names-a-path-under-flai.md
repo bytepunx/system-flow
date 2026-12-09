@@ -6,7 +6,7 @@ title: flai guard refuses a story's agent a Bash line that names a path under fl
 status: ready
 owner: alex
 created: 2026-12-09T00:06:22Z
-updated: 2026-12-09T09:37:01Z
+updated: 2026-12-09T09:39:43Z
 transitions:
   - to: ready
     at: 2026-12-09T05:12:10Z
@@ -60,10 +60,10 @@ cost_of_delay:
   at: 2026-12-09T05:05:39Z
 forecast:
   duration: 45m
-  delivery: 2026-12-09T10:32:00Z
+  delivery: 2026-12-09T10:34:00Z
   basis: "Its own forecast of 45m; 2nd in the pull order with an in-progress limit of 3, behind S-0901."
   by: flai
-  at: 2026-12-09T09:37:01Z
+  at: 2026-12-09T09:39:43Z
 finalized:
   by: alex
   at: 2026-12-09T05:11:59Z
