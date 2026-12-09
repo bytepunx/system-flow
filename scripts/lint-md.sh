@@ -11,17 +11,31 @@
 # MERGE_QUEUE_STORIES, it does the same for what the batch's checkout changes,
 # so a bad line on main's wip fails no batch either (I-0174). The main branch
 # is the one the main checkout has, as close-out.sh takes it.
-# Runs the markdownlint-cli2 on PATH when it is the pinned version, as
-# scripts/install-tools.sh installs it into the main checkout's bin/, which
-# env.sh puts on PATH; that saves npx's start, about 0.7 to 0.9 s a run (S-0609,
-# cause 19 in design/system/server-performance.md). Otherwise it runs the pinned
-# version through npx (Node only; the npm cache lives in .flai-cache via env.sh),
-# so it works on a fresh clone and in CI without installing anything.
+# The pinned markdownlint-cli2 is the version scripts/tools/markdownlint/
+# package.json names, and that folder's package-lock.json pins it and every
+# package under it by hash (S-0905, I-0394). It runs the markdownlint-cli2 on
+# PATH when that is the pinned version, as scripts/install-tools.sh links it
+# from the main checkout's bin/, which env.sh puts on PATH (S-0609, cause 19 in
+# design/system/server-performance.md). Otherwise it runs the copy in env.sh's
+# tool cache, $TOOL_CACHE/markdownlint, and first installs it there with npm ci
+# from that lockfile when it is missing or not the pinned one, so it works on a
+# fresh clone and in CI with Node alone. The install goes to a temporary folder
+# beside it, renamed into place once whole, since many worktrees and close-outs
+# lint at once: a run that loses the race keeps the winner's copy.
 set -eu
 . "$(dirname "$0")/env.sh"
 cd "$ROOT"
-# The one pinned version: scripts/install-tools.sh installs this one.
-MDLINT_VERSION="${MDLINT_VERSION:-0.20.0}"
+MDLINT_TOOL="$ROOT/scripts/tools/markdownlint"
+MDLINT_PIN="$(sed -n 's/^[[:space:]]*"markdownlint-cli2":[[:space:]]*"\([0-9][^"]*\)".*/\1/p' "$MDLINT_TOOL/package.json")"
+if [ -z "$MDLINT_PIN" ]; then
+  echo "lint-md: scripts/tools/markdownlint/package.json names no exact version of markdownlint-cli2" >&2
+  exit 1
+fi
+if [ -n "${MDLINT_VERSION:-}" ] && [ "$MDLINT_VERSION" != "$MDLINT_PIN" ]; then
+  echo "lint-md: MDLINT_VERSION is $MDLINT_VERSION, but scripts/tools/markdownlint/package.json pins markdownlint-cli2 $MDLINT_PIN; unset MDLINT_VERSION, or change the pin there and regenerate its lockfile with npm install --package-lock-only" >&2
+  exit 1
+fi
+MDLINT_VERSION="$MDLINT_PIN"
 # mdlint_installed says whether the markdownlint-cli2 on PATH is MDLINT_VERSION,
 # from the package.json beside the script its link resolves to, without
 # starting node.
@@ -31,13 +45,51 @@ mdlint_installed() {
   mdlint_pkg="$(dirname "$mdlint_real")/package.json"
   [ -f "$mdlint_pkg" ] && grep -q "\"version\": \"$MDLINT_VERSION\"" "$mdlint_pkg"
 }
+# mdlint_cached says whether prefix $1 holds what scripts/tools/markdownlint
+# pins: the same lockfile, and markdownlint-cli2 at MDLINT_VERSION.
+mdlint_cached() {
+  cmp -s "$MDLINT_TOOL/package-lock.json" "$1/package-lock.json" &&
+    grep -qs "\"version\": \"$MDLINT_VERSION\"" "$1/node_modules/markdownlint-cli2/package.json" &&
+    [ -x "$1/node_modules/.bin/markdownlint-cli2" ]
+}
+# mdlint_install installs scripts/tools/markdownlint into MDLINT_PREFIX with npm
+# ci from its lockfile, which refuses a package whose hash differs from the
+# lockfile's. It installs into a temporary folder beside MDLINT_PREFIX and
+# renames that into place, so another run sees no copy or a whole one; when
+# another run's copy took the place first, it keeps that one and removes its own.
+mdlint_install() {
+  command -v npm >/dev/null 2>&1 || { echo "lint-md: npm not found; install Node, or markdownlint-cli2 $MDLINT_VERSION with scripts/install-tools.sh" >&2; exit 1; }
+  mdlint_tmp="$(mktemp -d "$MDLINT_PREFIX.tmp.XXXXXX")"
+  trap 'rm -rf "$mdlint_tmp"' EXIT
+  cp "$MDLINT_TOOL/package.json" "$MDLINT_TOOL/package-lock.json" "$mdlint_tmp/"
+  npm ci --prefix "$mdlint_tmp" --no-audit --no-fund --loglevel=error
+  if [ -e "$MDLINT_PREFIX" ] && ! mdlint_cached "$MDLINT_PREFIX"; then
+    # Another version, as an earlier pin left it: set it aside, then remove it.
+    # When the rename fails, another run has set it aside already.
+    if mv "$MDLINT_PREFIX" "$MDLINT_PREFIX.old.$$" 2>/dev/null; then
+      rm -rf "$MDLINT_PREFIX.old.$$"
+    fi
+  fi
+  if [ ! -e "$MDLINT_PREFIX" ]; then
+    mv "$mdlint_tmp" "$MDLINT_PREFIX"
+  fi
+  # When another run's copy took the place between the test and the rename, mv
+  # moved this one inside it; remove it there, or where it was made.
+  rm -rf "$mdlint_tmp" "${MDLINT_PREFIX:?}/${mdlint_tmp##*/}"
+  trap - EXIT
+}
 if mdlint_installed; then
   echo "lint-md: markdownlint-cli2 $MDLINT_VERSION, installed"
   mdlint() { markdownlint-cli2 "$@"; }
 else
-  command -v npx >/dev/null 2>&1 || { echo "lint-md: npx not found; install Node, or markdownlint-cli2 $MDLINT_VERSION with scripts/install-tools.sh" >&2; exit 1; }
-  echo "lint-md: markdownlint-cli2 $MDLINT_VERSION, through npx"
-  mdlint() { npx --yes "markdownlint-cli2@$MDLINT_VERSION" "$@"; }
+  MDLINT_PREFIX="$TOOL_CACHE/markdownlint"
+  if mdlint_cached "$MDLINT_PREFIX"; then
+    echo "lint-md: markdownlint-cli2 $MDLINT_VERSION, from $MDLINT_PREFIX"
+  else
+    echo "lint-md: markdownlint-cli2 $MDLINT_VERSION, installing into $MDLINT_PREFIX from scripts/tools/markdownlint/package-lock.json"
+    mdlint_install
+  fi
+  mdlint() { "$MDLINT_PREFIX/node_modules/.bin/markdownlint-cli2" "$@"; }
 fi
 if [ "$#" -gt 0 ]; then
   mdlint "$@"

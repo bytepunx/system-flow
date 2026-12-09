@@ -1,6 +1,6 @@
 #!/usr/bin/env sh
 # Install the development tools this repo needs (golangci-lint, GoReleaser, ShellCheck, markdownlint-cli2) into the main checkout's bin/ (git-ignored),
-# which env.sh puts on PATH in every story worktree too. Does not touch ~/go/bin.
+# which env.sh puts on PATH in every story worktree too, and pnpm into .flai-cache/pnpm. Does not touch ~/go/bin.
 set -eu
 . "$(dirname "$0")/env.sh"
 GOLANGCI_LINT_VERSION="${GOLANGCI_LINT_VERSION:-v2.5.0}"
@@ -58,26 +58,59 @@ else
   rm -rf "$sc_tmp"
   trap - EXIT
 fi
-# markdownlint-cli2 at the version scripts/lint-md.sh pins, which it then runs
-# from bin/ in place of starting it through npx each time (S-0609).
-# shellcheck disable=SC2016 # the sed pattern matches lint-md.sh's literal ${MDLINT_VERSION:-...}, which must not expand
-MDLINT_VERSION="${MDLINT_VERSION:-$(sed -n 's/^MDLINT_VERSION="\${MDLINT_VERSION:-\(.*\)}"$/\1/p' "$ROOT/scripts/lint-md.sh")}"
-if [ -z "$MDLINT_VERSION" ]; then
-  echo "install-tools: no MDLINT_VERSION found in scripts/lint-md.sh; set MDLINT_VERSION" >&2
-  exit 1
-fi
+# markdownlint-cli2 and pnpm, each only through npm ci from its committed
+# lockfile, scripts/tools/<tool>/package-lock.json: npm ci refuses a package
+# whose hash differs from the lockfile's, as the ShellCheck pin above does for
+# its archive (S-0905, I-0394). Each version's one home is the package.json
+# beside that lockfile.
+# npm_tool_pin prints the exact version of package $2 that
+# scripts/tools/$1/package.json names, and fails when the environment variable
+# named $3, whose value is $4, asks for another.
+npm_tool_pin() {
+  pin="$(sed -n "s/^[[:space:]]*\"$2\":[[:space:]]*\"\([0-9][^\"]*\)\".*/\1/p" "$ROOT/scripts/tools/$1/package.json")"
+  if [ -z "$pin" ]; then
+    echo "install-tools: scripts/tools/$1/package.json names no exact version of $2" >&2
+    exit 1
+  fi
+  if [ -n "$4" ] && [ "$4" != "$pin" ]; then
+    echo "install-tools: $3 is $4, but scripts/tools/$1/package.json pins $2 $pin; unset $3, or change the pin there and regenerate its lockfile with npm install --package-lock-only" >&2
+    exit 1
+  fi
+  printf '%s\n' "$pin"
+}
+# npm_tool_current says whether prefix $2 holds what scripts/tools/$1 pins: the
+# same lockfile, and package $3 installed at version $4.
+npm_tool_current() {
+  cmp -s "$ROOT/scripts/tools/$1/package-lock.json" "$2/package-lock.json" &&
+    grep -qs "\"version\": *\"$4\"" "$2/node_modules/$3/package.json"
+}
+# npm_tool_ci installs scripts/tools/$1 into prefix $2 with npm ci, over the
+# package.json and lockfile an earlier npm install left there.
+npm_tool_ci() {
+  mkdir -p "$2"
+  cp "$ROOT/scripts/tools/$1/package.json" "$ROOT/scripts/tools/$1/package-lock.json" "$2/"
+  npm ci --prefix "$2" --no-audit --no-fund --loglevel=error
+}
+# markdownlint-cli2, linked from bin/, so lint-md.sh runs it from PATH (S-0609).
+MDLINT_VERSION="$(npm_tool_pin markdownlint markdownlint-cli2 MDLINT_VERSION "${MDLINT_VERSION:-}")"
 MDLINT_PREFIX="$CACHE_ROOT/.flai-cache/markdownlint"
-if grep -qs "\"version\": \"$MDLINT_VERSION\"" "$MDLINT_PREFIX/node_modules/markdownlint-cli2/package.json" && [ -L "$BIN/markdownlint-cli2" ]; then
+if npm_tool_current markdownlint "$MDLINT_PREFIX" markdownlint-cli2 "$MDLINT_VERSION" && [ -L "$BIN/markdownlint-cli2" ]; then
   echo "markdownlint-cli2 $MDLINT_VERSION already in $BIN"
 else
-  echo "installing markdownlint-cli2 $MDLINT_VERSION into $MDLINT_PREFIX, linked from $BIN"
-  npm install --prefix "$MDLINT_PREFIX" --no-audit --no-fund --loglevel=error "markdownlint-cli2@$MDLINT_VERSION"
+  echo "installing markdownlint-cli2 $MDLINT_VERSION into $MDLINT_PREFIX from scripts/tools/markdownlint/package-lock.json, linked from $BIN"
+  npm_tool_ci markdownlint "$MDLINT_PREFIX"
   ln -sf "$MDLINT_PREFIX/node_modules/.bin/markdownlint-cli2" "$BIN/markdownlint-cli2"
 fi
-PNPM_VERSION="${PNPM_VERSION:-10.34.5}"
-echo "installing pnpm $PNPM_VERSION into $CACHE_ROOT/.flai-cache/pnpm"
-npm install --prefix "$CACHE_ROOT/.flai-cache/pnpm" --no-audit --no-fund --loglevel=error "pnpm@$PNPM_VERSION"
-"$CACHE_ROOT/.flai-cache/pnpm/node_modules/.bin/pnpm" --version
+# pnpm, which env.sh puts on PATH from its prefix.
+PNPM_VERSION="$(npm_tool_pin pnpm pnpm PNPM_VERSION "${PNPM_VERSION:-}")"
+PNPM_PREFIX="$CACHE_ROOT/.flai-cache/pnpm"
+if npm_tool_current pnpm "$PNPM_PREFIX" pnpm "$PNPM_VERSION"; then
+  echo "pnpm $PNPM_VERSION already in $PNPM_PREFIX"
+else
+  echo "installing pnpm $PNPM_VERSION into $PNPM_PREFIX from scripts/tools/pnpm/package-lock.json"
+  npm_tool_ci pnpm "$PNPM_PREFIX"
+fi
+"$PNPM_PREFIX/node_modules/.bin/pnpm" --version
 "$BIN/golangci-lint" version
 "$BIN/goreleaser" --version | head -1
 "$BIN/shellcheck" --version | sed -n 's/^version: /shellcheck /p'

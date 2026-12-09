@@ -12,6 +12,12 @@ updates:
     directory: /flaiover
     schedule:
       interval: weekly
+  - package-ecosystem: npm
+    directories:
+      - /scripts/tools/markdownlint
+      - /scripts/tools/pnpm
+    schedule:
+      interval: weekly
   - package-ecosystem: docker
     directories:
       - /flaiover
