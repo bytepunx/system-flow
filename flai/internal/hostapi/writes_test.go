@@ -226,7 +226,7 @@ var refused = map[string][]string{
 	},
 	"item.new":           {`{"type":"task","title":"t","body":"b",` + rid + `}`, `{"type":"story","title":"t","body":"b","parent":"S-0001",` + rid + `}`, `{"type":"epic","title":"t","body":"b","parent":"E-0001",` + rid + `}`, `{"type":"epic","title":"t","body":"b","tags":["a,b"],` + rid + `}`, `{"type":"epic","title":"t","body":"b","tags":["--owner=eve"],` + rid + `}`, `{"type":"epic","title":"t","body":"b","topics":["two words"],` + rid + `}`, `{"type":"epic","title":"t","body":"b","topics":["--owner=eve"],` + rid + `}`, `{"type":"epic","title":"t","body":"b","nature":"urgent",` + rid + `}`, `{"type":"epic","title":"","body":"b",` + rid + `}`, `{"type":"epic","title":"t","body":"  ",` + rid + `}`, `{"type":"epic","title":"t","body":"b","draft":true,` + rid + `}`},
 	"item.template":      {`{"type":"task"}`},
-	"issue.list":         {`{"story":"--all"}`, `{"story":"T-0001"}`, `{"story":"S-1 --all"}`, `[]`},
+	"issue.list":         {`{"story":"--all"}`, `{"story":"T-0001"}`, `{"story":"S-1 --all"}`, `[]`, `{"open_stories":true,"story":"S-0198"}`, `{"open_stories":"--open-stories"}`},
 	"issue.story":        {`{"id":"--help",` + rid + `}`, `{"id":"S-0001",` + rid + `}`, `{"id":"I-0001 --story=S-1",` + rid + `}`, `{"id":"I-0001","epic":"S-0001",` + rid + `}`, `{"id":"I-0001","epic":"--json",` + rid + `}`, `{"id":"I-0001"}`},
 	"accept.resolve":     {`{"id":"S-1 --yes",` + rid + `}`, `{"id":"E-0001",` + rid + `}`, `{"id":"--dry-run",` + rid + `}`},
 	"accept.run":         {`{"id":"S-1 --no-push",` + rid + `}`, `{"id":"S-0001","by":"alex",` + rid + `}`, `{"id":"S-0001","verified":"abc1234",` + rid + `}`, `{"id":"S-0001","evidence":"Verdict: pass",` + rid + `}`},
@@ -467,6 +467,31 @@ func TestIssueMethodsWithTheirOptionsLeftOut(t *testing.T) {
 	_, e := writeMethods(rec.run, time.Now, Host{})["issue.story"](context.Background(), p, json.RawMessage(good["issue.story"].params))
 	if e == nil || e.Code != Refused || e.Data.(map[string]any)["findings"] == nil {
 		t.Errorf("a refusal: %+v", e)
+	}
+}
+
+// S-0900: issue.list with open_stories passes --open-stories, so the
+// dashboard lists the issues the open stories recorded on their branches
+// beside main's; with story beside it, it is refused before flai runs, as
+// flai refuses --open-stories with --story.
+func TestIssueListWithOpenStories(t *testing.T) {
+	p := withDocs(t)
+	for params, want := range map[string]string{
+		`{"open_stories":true}`:                   "issue list --open-stories --json",
+		`{"open_stories":false,"story":"S-0198"}`: "issue list --story=S-0198 --json",
+	} {
+		rec := &recorder{ran: Ran{Stdout: []byte(`[]`)}}
+		if _, e := writeMethods(rec.run, time.Now, Host{})["issue.list"](context.Background(), p, json.RawMessage(params)); e != nil {
+			t.Fatalf("%s: %+v", params, e)
+		}
+		if got := strings.Join(rec.runs[0].Args, " "); got != want {
+			t.Errorf("%s ran %q, want %q", params, got, want)
+		}
+	}
+	rec := &recorder{}
+	_, e := writeMethods(rec.run, time.Now, Host{})["issue.list"](context.Background(), p, json.RawMessage(`{"open_stories":true,"story":"S-0198"}`))
+	if e == nil || e.Code != channel.CodeInvalidParams || !strings.Contains(e.Message, "open_stories") || !strings.Contains(e.Message, "story") || len(rec.runs) != 0 {
+		t.Errorf("open_stories with story: error %+v, ran %d command(s)", e, len(rec.runs))
 	}
 }
 

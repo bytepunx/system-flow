@@ -631,15 +631,25 @@ func itemWriteSpecs() map[string]spec {
 
 		// issue.list: every issue, with the stories it names and the open
 		// story that links it, or only those a story recorded, read from its
-		// worktree while it has one (S-0198).
+		// worktree while it has one (S-0198). open_stories adds the open
+		// issues each story in progress or in review recorded on its branch,
+		// each with recorded_by naming the story and its state (S-0900); it
+		// lists every story's, so it is refused with story.
 		"issue.list": read(func(_ channel.Project, raw json.RawMessage) ([]string, string, *channel.Error) {
 			in, e := decode[struct {
-				Story string `json:"story"`
+				Story       string `json:"story"`
+				OpenStories bool   `json:"open_stories"`
 			}](raw)
 			if e != nil {
 				return nil, "", e
 			}
 			args := []string{"issue", "list"}
+			if in.OpenStories {
+				if in.Story != "" {
+					return nil, "", bad("open_stories lists every open story's issues, so it is refused with story; give one of them")
+				}
+				args = append(args, "--open-stories")
+			}
 			if in.Story != "" {
 				if e := needStory(in.Story); e != nil {
 					return nil, "", e
