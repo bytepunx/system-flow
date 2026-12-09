@@ -26,6 +26,7 @@ import (
 	"github.com/bytepunx/system-flow/flai/internal/sendback"
 	"github.com/bytepunx/system-flow/flai/internal/storygit"
 	"github.com/bytepunx/system-flow/flai/internal/threads"
+	"github.com/bytepunx/system-flow/flai/internal/verify"
 	"github.com/bytepunx/system-flow/flai/internal/workflow"
 	"github.com/bytepunx/system-flow/flai/internal/workitem"
 )
@@ -388,7 +389,7 @@ type accepted struct {
 	wip string
 	// Installs are the sub-projects' install commands the acceptance ran in
 	// the main checkout after its commit (ADR-0185).
-	Installs []installRun `json:"installs,omitempty"`
+	Installs []verify.InstallRun `json:"installs,omitempty"`
 	// Queue is where the merge queue holds the story when the operator's
 	// acceptance enqueued it, or found it enqueued already, in place of
 	// landing it, while the queue batches and is not held (S-0552); nil for
@@ -1637,9 +1638,9 @@ func (a *app) printAccept(acc *accepted) error {
 	}
 	for _, r := range acc.Installs {
 		if r.OK {
-			fmt.Fprintf(a.out, "installed %s: %s\n", r.Project, commandLine(r.Command))
+			fmt.Fprintf(a.out, "installed %s: %s\n", r.Project, verify.CommandLine(r.Command))
 		} else {
-			fmt.Fprintln(a.out, r.failedLine())
+			fmt.Fprintln(a.out, r.FailedLine())
 		}
 	}
 	return nil

@@ -2,10 +2,7 @@ package cmd
 
 import (
 	"bytes"
-	"context"
 	"encoding/json"
-	"errors"
-	"io"
 	"os"
 	"path/filepath"
 	"slices"
@@ -14,94 +11,8 @@ import (
 
 	"github.com/bytepunx/system-flow/flai/internal/manifest"
 	"github.com/bytepunx/system-flow/flai/internal/preview"
+	"github.com/bytepunx/system-flow/flai/internal/verify"
 )
-
-// installProc is a verify.Proc that records each run and answers the exit
-// status or start error its command's program names, printing out first.
-type installProc struct {
-	ran   [][]string
-	dirs  []string
-	exits map[string]int
-	fails map[string]error
-	out   string
-}
-
-func (f *installProc) Run(_ context.Context, dir string, argv, _ []string, stdout, _ io.Writer) (int, error) {
-	f.ran = append(f.ran, argv)
-	f.dirs = append(f.dirs, dir)
-	if err := f.fails[argv[0]]; err != nil {
-		return 0, err
-	}
-	_, _ = io.WriteString(stdout, f.out)
-	return f.exits[argv[0]], nil
-}
-
-// installProjects are three sub-projects, two of which install.
-func installProjects() []manifest.Project {
-	return []manifest.Project{
-		{Name: "web", Path: "web", Install: &manifest.Install{Command: []string{"pnpm", "install"}, Paths: []string{"package.json", "pnpm-lock.yaml"}}},
-		{Name: "cli", Path: "cli"},
-		{Name: "api", Path: "svc/api", Install: &manifest.Install{Command: []string{"go", "mod", "download"}, Paths: []string{"go.sum"}}},
-	}
-}
-
-// ADR-0185: each sub-project whose install paths a changed path matches runs
-// its command once, in manifest order, in its folder under the main
-// checkout, with its output on the writer given; the others run nothing.
-func TestRunInstallsRunsEachMatchingProjectOnceInOrder(t *testing.T) {
-	t.Parallel()
-	proc := &installProc{out: "added 1 package\n"}
-	var out bytes.Buffer
-	changed := []string{"svc/api/go.sum", "web/pnpm-lock.yaml", "web/package.json", "cli/go.sum", "docs/x.md"}
-
-	runs := runInstalls(context.Background(), proc, installProjects(), "/main", changed, &out)
-
-	want := []installRun{
-		{Project: "web", Command: []string{"pnpm", "install"}, OK: true, folder: filepath.Join("/main", "web")},
-		{Project: "api", Command: []string{"go", "mod", "download"}, OK: true, folder: filepath.Join("/main", "svc", "api")},
-	}
-	if len(runs) != len(want) {
-		t.Fatalf("runs %+v, want %+v", runs, want)
-	}
-	for i := range want {
-		if r := runs[i]; r.Project != want[i].Project || !slices.Equal(r.Command, want[i].Command) || r.OK != want[i].OK || r.folder != want[i].folder || r.Error != "" {
-			t.Errorf("run %d: %+v, want %+v", i, r, want[i])
-		}
-	}
-	if !slices.Equal(proc.dirs, []string{want[0].folder, want[1].folder}) {
-		t.Errorf("ran in %v", proc.dirs)
-	}
-	if got := out.String(); got != "added 1 package\nadded 1 package\n" {
-		t.Errorf("the commands' output was not passed on: %q", got)
-	}
-	if runs := runInstalls(context.Background(), proc, installProjects(), "/main", []string{"web/src/app.ts", "cli/go.sum"}, io.Discard); len(runs) != 0 {
-		t.Errorf("a change to no install path ran %+v", runs)
-	}
-}
-
-// ADR-0185: a command that exits non-zero or cannot start is recorded with
-// why, and the last lines of what it printed; the runs after it still run.
-func TestRunInstallsRecordsAFailureAndGoesOn(t *testing.T) {
-	t.Parallel()
-	proc := &installProc{exits: map[string]int{"pnpm": 3}, fails: map[string]error{"go": errors.New("exec: \"go\": executable file not found in $PATH")}}
-	proc.out = strings.Repeat("progress\n", 30) + "\nERR_PNPM_FETCH_404 left-pad\n"
-
-	runs := runInstalls(context.Background(), proc, installProjects(), "/main", []string{"web/package.json", "svc/api/go.sum"}, io.Discard)
-
-	if len(runs) != 2 {
-		t.Fatalf("runs %+v", runs)
-	}
-	web, api := runs[0], runs[1]
-	if web.OK || web.Error != "exit status 3" || web.exit != 3 {
-		t.Errorf("the failing run: %+v", web)
-	}
-	if lines := strings.Split(web.output, "\n"); len(lines) != installTailLines || lines[len(lines)-1] != "ERR_PNPM_FETCH_404 left-pad" {
-		t.Errorf("the failing run kept %q, want its last %d lines that are not blank", web.output, installTailLines)
-	}
-	if api.OK || api.Error != `cannot start: exec: "go": executable file not found in $PATH` || api.exit != -1 {
-		t.Errorf("the run that could not start: %+v", api)
-	}
-}
 
 // ADR-0185: the text output names each run, and for one that failed the
 // reason and the command to run by hand, quoted for a shell, and where.
@@ -109,9 +20,9 @@ func TestPrintAcceptNamesEachInstall(t *testing.T) {
 	t.Parallel()
 	var out bytes.Buffer
 	a := &app{configPath: configOf(t), out: &out}
-	acc := &accepted{Acceptance: &preview.Acceptance{ID: "S-0001"}, Installs: []installRun{
-		{Project: "web", Command: []string{"pnpm", "install"}, OK: true, folder: "/main/web"},
-		{Project: "site", Command: []string{"sh", "-c", "it's done"}, Error: "exit status 3", folder: "/main/site"},
+	acc := &accepted{Acceptance: &preview.Acceptance{ID: "S-0001"}, Installs: []verify.InstallRun{
+		{Project: "web", Command: []string{"pnpm", "install"}, OK: true, Folder: "/main/web"},
+		{Project: "site", Command: []string{"sh", "-c", "it's done"}, Error: "exit status 3", Folder: "/main/site", Exit: 3, Output: "boom"},
 	}}
 	if err := a.printAccept(acc); err != nil {
 		t.Fatal(err)
@@ -123,6 +34,23 @@ func TestPrintAcceptNamesEachInstall(t *testing.T) {
 		if !strings.Contains(out.String(), want) {
 			t.Errorf("the output lacks %q:\n%s", want, out.String())
 		}
+	}
+}
+
+// ADR-0185: --json names each run's project, command, whether it went, and
+// why not, and nothing of where it ran or what it printed.
+func TestAcceptJSONNamesEachInstall(t *testing.T) {
+	t.Parallel()
+	runs := []verify.InstallRun{
+		{Project: "web", Command: []string{"pnpm", "install"}, OK: true, Folder: "/main/web"},
+		{Project: "site", Command: []string{"sh"}, Error: "exit status 3", Folder: "/main/site", Exit: 3, Output: "boom"},
+	}
+	got, err := json.Marshal(runs)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := `[{"project":"web","command":["pnpm","install"],"ok":true},{"project":"site","command":["sh"],"ok":false,"error":"exit status 3"}]`; string(got) != want {
+		t.Errorf("installs JSON %s, want %s", got, want)
 	}
 }
 
