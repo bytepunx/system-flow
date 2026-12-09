@@ -7,7 +7,7 @@ set -eu
 
 # scripts/flai-snapshot.sh --local X.Y.Z [--dist DIR] builds a release for the
 # smoke test's local release server (S-0340): the host's target only (go env
-# GOOS/GOARCH), no before hooks, unsigned, version X.Y.Z, and the archive
+# GOOS/GOARCH), unsigned, version X.Y.Z, and the archive
 # flai_X.Y.Z_<os>_<arch>.tar.gz, as a release tagged flai/vX.Y.Z names it, with
 # its checksums.txt, into DIR (relative to flai/) or else flai/dist. With no
 # arguments it builds every target as a snapshot, below.
@@ -63,7 +63,7 @@ if [ "$#" -gt 0 ]; then
   done
 
   FLAI_LOCAL_VERSION="$version" goreleaser release --snapshot --clean \
-    --skip=publish,before,sign --config "$config"
+    --skip=publish,sign --config "$config"
   exit 0
 fi
 cd "$ROOT/flai"

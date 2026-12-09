@@ -8,7 +8,31 @@ permissions:
   contents: read
 
 jobs:
+  # The tagged tree, checked outside the environment `release` and with no
+  # secret (I-0418): go.mod and go.sum must be tidy at the tag, and the Go
+  # tests must pass, before anything is built or signed. The job that holds the
+  # release key runs neither, so no test and no dependency's code runs with the
+  # key readable; scripts/ci-pins.sh fails an environment job that does.
+  verify:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: flai
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version-file: flai/go.mod
+      # Fails, writing nothing, when go mod tidy would change go.mod or go.sum.
+      - name: go.mod is tidy at the tag
+        run: go mod tidy -diff
+      - name: Go tests
+        run: go test -count=1 -timeout 30m ./...
+
   goreleaser:
+    needs: verify
     runs-on: ubuntu-latest
     # contents: write publishes the GitHub release and its assets; id-token
     # and attestations are for the build provenance attestation.
