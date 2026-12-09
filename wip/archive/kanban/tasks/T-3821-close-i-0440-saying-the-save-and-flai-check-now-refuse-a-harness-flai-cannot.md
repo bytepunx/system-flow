@@ -24,16 +24,16 @@ touches: [design/issues/I-0440-the-dashboard-saves-an-agent-harness-flai-cannot-
 after: [T-3819, T-3820]
 usage:
   source: log
-  seconds: 8
+  seconds: 13
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 6
-      output: 60
-      cache_read: 868365
-      cache_write: 1926
-      cost: 0.3417
+      input: 11
+      output: 1651
+      cache_read: 854450
+      cache_write: 21897
+      cost: 0.3334
 ---
 # T-3821 Close I-0440 saying the save and flai check now refuse a harness flai cannot start
 

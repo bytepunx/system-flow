@@ -1,9 +1,9 @@
 ---
 kind: orchestrator
-accrued_cost: 2355.9131
-accrued_seconds: 1595994
-tasks_completed: 4694
-last_run: 2026-12-09T02:09:40Z
+accrued_cost: 2357.6419
+accrued_seconds: 1596349
+tasks_completed: 4708
+last_run: 2026-12-09T02:20:34Z
 ---
 
 # Orchestrator activity
@@ -32898,6 +32898,104 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: S-0906
 - Seconds: 51
 - Cost: 0.4117 USD, estimated
+
+### 2026-12-09T02:10:15Z
+
+- Summary: Published under threshold (count 1 >= 1, value 5 USD/wk): flai 1.115.28->1.115.29 (flai/v1.115.29), flaiover 0.65.21->0.65.22 (flaiover/v0.65.22), bundling S-0906; pushed
+- Items: S-0906
+- Seconds: 35
+- Cost: 0.0368 USD, estimated
+
+### 2026-12-09T02:10:41Z
+
+- Summary: Ready-empty: started the planner for S-0897 under plan_backlog_stories, the first of 19 stories flai plan --candidates lists (no touches, forecast, value, or tasks); left S-0241, promote_candidates' only candidate (wsjf 12.5/h), in backlog: it is blocked and its Notes forbid ready until a headless session offers forks, as TH-1165 records
+- Items: S-0897, S-0241
+- Seconds: 26
+- Cost: 0.0370 USD, estimated
+
+### 2026-12-09T02:11:14Z
+
+- Summary: I accepted S-0906, published it, and started the planner for S-0897. The ready column is still empty, because no story can go there yet.
+- Items: none
+- Seconds: 33
+- Cost: 0.1786 USD, estimated
+
+### 2026-12-09T02:11:42Z
+
+- Summary: Did not publish after S-0906's acceptance: release_evaluate under threshold is not met (count 0 of 1, value 0 of 1000 USD, nothing pending); S-0906 is already covered by flai/v1.115.29 and flaiover/v0.65.22 (commit 677bf223e).
+- Items: S-0906
+- Seconds: 13
+- Cost: 0.1300 USD, estimated
+
+### 2026-12-09T02:12:11Z
+
+- Summary: I published nothing for S-0906 because it had already been released, in flai 1.115.29 and flaiover 0.65.22 (commit `677bf223e`, tags `flai/v1.115.29` and `flaiover/v0.65.22`).
+- Items: none
+- Seconds: 29
+- Cost: 0.1522 USD, estimated
+
+### 2026-12-09T02:16:00Z
+
+- Summary: Left draft S-0897 as it is: flai promote --drafts lists it incomplete (no forecast duration, no forecast delivery, no cost of delay value), and its planner is still running (pid 3725403, started 02:09Z), mid-edit with a 5h forecast in its Notes. No thread opened; its planner's end or its plan thread will start me again.
+- Items: S-0897
+- Seconds: 20
+- Cost: 0.1392 USD, estimated
+
+### 2026-12-09T02:16:24Z
+
+- Summary: I left draft S-0897 as a draft and opened no thread on it, because its planner is still running.
+- Items: none
+- Seconds: 24
+- Cost: 0.1692 USD, estimated
+
+### 2026-12-09T02:17:54Z
+
+- Summary: Answered TH-1396, citing design/adrs/0278-the-orchestrator-accepts-through-an-mcp-tool-that-runs-flai-accept-on-the-host.md § Decision
+- Items: S-0897
+- Seconds: 37
+- Cost: 0.1731 USD, estimated
+
+### 2026-12-09T02:18:20Z
+
+- Summary: Approved and resolved TH-1396, planner-S-0897's plan, under plan_backlog_stories: five tasks in four layers, touches, forecast 2h, and value 15 USD a week fit S-0897; the bound credential enforces ADR-0243 §2 and ADR-0278 §3 rather than reversing them.
+- Items: S-0897
+- Seconds: 26
+- Cost: 0.0654 USD, estimated
+
+### 2026-12-09T02:18:42Z
+
+- Summary: Finalized draft S-0897 under finalize_drafts: flai promote --drafts lists it complete (rank 2), and its two criteria, touches, forecast 2h, and value 15 USD a week are consistent with the plan approved on TH-1396.
+- Items: S-0897
+- Seconds: 22
+- Cost: 0.0000 USD
+
+### 2026-12-09T02:19:09Z
+
+- Summary: Promoted S-0897 to ready under promote_to_ready (candidate rank 2, wsjf 7.5/h; ready 0 of 10) and applied flai order --by wsjf: S-0897 first. Left candidate S-0241 (rank 1, 12.5/h) in backlog: it is blocked until a headless session offers forks, as TH-1165 says.
+- Items: S-0897
+- Seconds: 27
+- Cost: 0.1148 USD, estimated
+
+### 2026-12-09T02:19:36Z
+
+- Summary: I approved S-0897's plan and moved the story to ready. Its agent has already started it.
+- Items: none
+- Seconds: 27
+- Cost: 0.2110 USD, estimated
+
+### 2026-12-09T02:20:10Z
+
+- Summary: planned:S-0897: nothing to do. Its plan thread TH-1396 is resolved, the story is finalized and promoted (wsjf, value 15 USD/week over 2h) and in progress with agent-S-0897, and the planner's tasks T-3822 to T-3826 fit it.
+- Items: S-0897
+- Seconds: 12
+- Cost: 0.1452 USD, estimated
+
+### 2026-12-09T02:20:34Z
+
+- Summary: I took no action on S-0897 because an earlier run had already handled its plan.
+- Items: none
+- Seconds: 24
+- Cost: 0.1763 USD, estimated
 
 ## Refusals
 

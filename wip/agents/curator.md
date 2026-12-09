@@ -1,9 +1,9 @@
 ---
 kind: curator
-accrued_cost: 462.1520
-accrued_seconds: 76662
-tasks_completed: 325
-last_run: 2026-12-09T01:26:31Z
+accrued_cost: 462.9385
+accrued_seconds: 76756
+tasks_completed: 326
+last_run: 2026-12-09T02:11:12Z
 ---
 
 # Curator activity
@@ -2611,3 +2611,11 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: D-0695, D-0702
 - Seconds: 65
 - Cost: 0.6787 USD, estimated
+
+### 2026-12-09T02:11:12Z
+
+- Summary: I wrote D-0721 (the MCP server's `ReviewKluster.Warnings` finds the unticked-criteria warning by its exact words) and merged S-0906 and I-0403 into D-0632 and S-0906 into D-0554. I absorbed nothing: I only checked entries touching the one design change since the last run, `design/system/workflow.md`, which states only part of D-0632, and `flai digest compact` compacted nothing.
+- Trigger: accepted S-0906
+- Items: D-0554, D-0632, D-0721
+- Seconds: 94
+- Cost: 0.7865 USD, estimated

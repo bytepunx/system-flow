@@ -3,10 +3,10 @@ id: S-0918
 type: story
 nature: remediation
 title: The dashboard saves an agent harness flai cannot start, such as analysis.agent harness meclod, and the run that needs it fails only when it starts
-status: in-progress
+status: done
 owner: alex
 created: 2026-12-09T00:06:29Z
-updated: 2026-12-09T01:52:17Z
+updated: 2026-12-09T02:26:36Z
 transitions:
   - to: ready
     at: 2026-12-09T00:43:47Z
@@ -14,6 +14,12 @@ transitions:
   - to: in-progress
     at: 2026-12-09T00:55:52Z
     by: agent-S-0918
+  - to: review
+    at: 2026-12-09T02:25:06Z
+    by: agent-S-0918
+  - to: done
+    at: 2026-12-09T02:26:36Z
+    by: orchestrator
 tags: [flai, settings]
 topics: [settings, harness]
 touches: [flai/internal/manifest/agent.go, flai/internal/manifest/agent_test.go, flai/internal/manifest/settings_test.go, flai/internal/harness/harness_test.go, flai/internal/check/analysis_test.go, flai/cmd/agent_test.go, flai/cmd/manifest_test.go, flai/internal/hostapi/writes_test.go, design/system/agent-adapters.md, docs/operators/settings.md, docs/users/flai.md, design/issues/I-0440-the-dashboard-saves-an-agent-harness-flai-cannot-start-such-as-analysis-agent.md, design/issues/summary.md, flai/internal/mcpserver/items_write_test.go, flai/internal/serve/agents_test.go, flai/internal/serve/default_agent_test.go, design/system/project-manifest.md]
@@ -24,20 +30,19 @@ agent:
     effort: high
 usage:
   source: log
-  seconds: 3454
-  estimated: true
-  priced_by: estimate
+  seconds: 5364
+  priced_by: harness
   turns:
     - day: 2026-12-09
-      ceremony: 2
-      work: 38
+      ceremony: 4
+      work: 106
   models:
     - model: claude-opus-5-5
-      input: 332
-      output: 2003
-      cache_read: 16932805
-      cache_write: 969401
-      cost: 7.0291
+      input: 480
+      output: 75384
+      cache_read: 39013568
+      cache_write: 999789
+      cost: 15.2213
   strategic:
     - kind: planner
       seconds: 81
@@ -100,8 +105,8 @@ finalized:
 This story remediates [I-0440](../../../design/issues/I-0440-the-dashboard-saves-an-agent-harness-flai-cannot-start-such-as-analysis-agent.md), "The dashboard saves an agent harness flai cannot start, such as analysis.agent harness meclod, and the run that needs it fails only when it starts", which the analysis in [2026-12-02-all.md](../../../design/analysis/2026-12-02-all.md) found. The issue recommends no solution yet: propose one from its instances before building it.
 
 ## Acceptance criteria
-- [ ] The cause I-0440 describes no longer occurs, with a test that reproduces it where one fits
-- [ ] I-0440 is closed with `flai issue close I-0440 --reason` saying what fixed it
+- [x] The cause I-0440 describes no longer occurs, with a test that reproduces it where one fits
+- [x] I-0440 is closed with `flai issue close I-0440 --reason` saying what fixed it
 
 ## Tasks
 - T-3818 manifest refuses an agent harness flai cannot start, in validate, with the names it can start
@@ -143,3 +148,12 @@ Touches, by source:
 Forecast: `flai forecast` gives 32m (median 128 s per size unit over 101 done remediation stories, size 15). Raised to 1h: the four tasks run in three sequential layers, and the touches under `flai/` select the integration tier at close-out, about 20 minutes alone.
 
 Cost of delay: `flai cod` gives 9300 USD a week from the operator's input, 62h lost per 168h cycle at 150 USD an hour, one cycle a week. It stands as flai works it out from the input. It is an upper bound: I-0440 records one occurrence, and the 62h is the weekly analysis's stall rather than hours of work, so a smaller `time_lost_per_cycle` would lower it; that input is the operator's.
+
+### Accepted by the orchestrator
+
+- Verified: 0efa60537148ee0d9202553bec8c3d652d6fa5b3
+- At: 2026-12-09T02:26:36Z
+
+Verdict: pass at 0efa60537148ee0d9202553bec8c3d652d6fa5b3
+- 1: flai/internal/manifest/agent.go, flai/internal/manifest/agent_test.go, flai/internal/hostapi/writes_test.go, flai/internal/harness/harness_test.go, flai/internal/check/analysis_test.go, flai/cmd/agent_test.go, flai/cmd/manifest_test.go, flai/internal/manifest/settings_test.go, design/system/agent-adapters.md, design/system/project-manifest.md, docs/operators/settings.md, docs/users/flai.md
+- 2: design/issues/I-0440-the-dashboard-saves-an-agent-harness-flai-cannot-start-such-as-analysis-agent.md, design/issues/summary.md

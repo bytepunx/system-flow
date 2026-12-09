@@ -25,14 +25,14 @@ usage:
   source: log
   seconds: 2361
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 118
-      output: 761
-      cache_read: 4829572
-      cache_write: 469406
-      cost: 2.0807
+      input: 64
+      output: 10053
+      cache_read: 5202606
+      cache_write: 133326
+      cost: 2.0298
 ---
 # T-3818 manifest refuses an agent harness flai cannot start, in validate, with the names it can start
 

@@ -26,14 +26,14 @@ usage:
   source: log
   seconds: 962
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 77
-      output: 494
-      cache_read: 4291449
-      cache_write: 84759
-      cost: 1.7183
+      input: 53
+      output: 8302
+      cache_read: 4296593
+      cache_write: 110107
+      cost: 1.6763
 ---
 # T-3820 Docs say a save and flai check refuse a harness flai cannot start, naming the ones it can
 

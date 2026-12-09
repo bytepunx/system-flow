@@ -26,14 +26,14 @@ usage:
   source: log
   seconds: 912
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 95
-      output: 500
-      cache_read: 4178350
-      cache_write: 179267
-      cost: 1.711
+      input: 53
+      output: 8267
+      cache_read: 4278358
+      cache_write: 109640
+      cost: 1.6692
 ---
 # T-3819 flai check, flai manifest set, flai agent set, and the host API's settings.manifest each refuse harness meclod, tested
 
