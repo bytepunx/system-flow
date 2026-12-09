@@ -6,7 +6,7 @@ title: flai board's text shows each column's place and limit but not its kind, w
 status: ready
 owner: alex
 created: 2026-12-09T00:06:17Z
-updated: 2026-12-09T09:39:43Z
+updated: 2026-12-09T10:05:54Z
 transitions:
   - to: ready
     at: 2026-12-09T05:09:06Z
@@ -59,10 +59,10 @@ cost_of_delay:
   at: 2026-12-09T05:04:40Z
 forecast:
   duration: 1h
-  delivery: 2026-12-09T12:37:00Z
+  delivery: 2026-12-09T13:03:00Z
   basis: "Its own forecast of 1h; 8th in the pull order with an in-progress limit of 3, behind S-0901, S-0913, S-0920, S-0914, S-0911, S-0912 and S-0910."
   by: flai
-  at: 2026-12-09T09:39:43Z
+  at: 2026-12-09T10:05:54Z
 finalized:
   by: orchestrator
   at: 2026-12-09T05:08:40Z

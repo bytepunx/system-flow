@@ -6,7 +6,7 @@ title: A story's checks run against its namespace uses main's checks list and ch
 status: ready
 owner: alex
 created: 2026-12-09T00:06:11Z
-updated: 2026-12-09T09:39:43Z
+updated: 2026-12-09T10:05:54Z
 transitions:
   - to: ready
     at: 2026-12-09T05:12:09Z
@@ -54,10 +54,10 @@ cost_of_delay:
   at: 2026-12-09T05:08:14Z
 forecast:
   duration: 1h45m
-  delivery: 2026-12-09T12:08:00Z
+  delivery: 2026-12-09T12:35:00Z
   basis: "Its own forecast of 1h45m; 1st in the pull order with an in-progress limit of 3, with nothing ahead of it."
   by: flai
-  at: 2026-12-09T09:39:43Z
+  at: 2026-12-09T10:05:54Z
 finalized:
   by: alex
   at: 2026-12-09T05:11:53Z
