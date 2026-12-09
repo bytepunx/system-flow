@@ -2,12 +2,12 @@
 id: I-0454
 title: flai stream sync and the close-out do not reinstall a worktree's dependencies when a synced commit changes a package.json or lockfile, so a story fails another project's tier on a dependency it never touched
 class: efficiency
-status: open
+status: closed
 count: 1
 cost: 5m
 first_reported: 2026-12-08T23:37:57Z
 last_reported: 2026-12-08T23:37:57Z
-updated: 2026-12-09T00:06:23Z
+updated: 2026-12-09T17:07:52Z
 ---
 
 # I-0454 flai stream sync and the close-out do not reinstall a worktree's dependencies when a synced commit changes a package.json or lockfile, so a story fails another project's tier on a dependency it never touched
@@ -23,3 +23,4 @@ authstar, first recorded there as its I-0090 on story/S-0092 at 2026-12-08T08:37
 ## Remediation
 
 Story S-0914 remediates this issue, created from it at 2026-12-09T00:06:23Z.
+Closed 2026-12-09T17:07:52Z: S-0914 fixed it (ADR-0354): flai stream sync and flai task done's sync now run, in the story's worktree, the projects[].install command of each sub-project whose install.paths match a path the rebase brought in from main, so the close-out and the rebase and resolve job, which run flai stream sync, install too; a failed install warns and the sync stands. A project gets it by declaring install on the sub-project whose dependencies changed, as I-0454's project must for keep.
