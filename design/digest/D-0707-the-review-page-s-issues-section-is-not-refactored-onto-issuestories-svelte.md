@@ -9,7 +9,7 @@ date: 2026-12-07
 status: active
 absorbed_by: ""
 asked_again: []
-cited: []
+cited: [S-0900, T-3815, TH-1394]
 ---
 
 # D-0707 The review page's Issues section is not refactored onto IssueStories.svelte, since it differs: its issues are checked by default and its stories are made on Accept

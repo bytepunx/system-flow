@@ -2,14 +2,14 @@
 id: D-0695
 title: "A story made from an issue still uncommitted in the main checkout closes it with flai issue close in the main checkout, without --commit, since its worktree has no copy of the issue file; the acceptance commits it"
 kind: decision
-sources: [S-0858, I-0427, I-0426, S-0863, S-0866, S-0882, S-0891, S-0888, S-0892, S-0894]
+sources: [S-0858, I-0427, I-0426, S-0863, S-0866, S-0882, S-0891, S-0888, S-0892, S-0894, S-0898, S-0895]
 topics: [flai, cli, issues]
 paths: [design/issues]
 date: 2026-11-29
 status: active
 absorbed_by: ""
 asked_again: []
-cited: [S-0863, S-0865, S-0866, S-0882, S-0888, S-0891, S-0892, S-0894]
+cited: [S-0863, S-0865, S-0866, S-0882, S-0888, S-0891, S-0892, S-0894, S-0895, S-0898, S-0899, S-0900, S-0918]
 ---
 
 # D-0695 A story made from an issue still uncommitted in the main checkout closes it with flai issue close in the main checkout, without --commit, since its worktree has no copy of the issue file; the acceptance commits it
@@ -35,5 +35,9 @@ The rule turns on where the issue file is. When it is on main, the worktree has 
 | S-0891 | I-0446 | `wip/archive/agents/S-0891.md` |
 | S-0892 | I-0390 | `wip/archive/agents/S-0892.md` |
 | S-0894 | I-0450 | `wip/archive/agents/S-0894.md` |
+| S-0898 | I-0420 | `wip/archive/agents/S-0898.md` |
+| S-0895 | I-0452 | `wip/archive/agents/S-0895.md` |
 
-Sources: S-0858 (`wip/archive/agents/S-0858.md` § Decisions), I-0427, I-0426, S-0863, S-0866, S-0882, S-0888, S-0891, S-0892, S-0894; [ADR-0248](../adrs/0248-every-acceptance-commits-the-main-checkout-s-uncommitted-files-under-wip-design.md).
+S-0895 closed I-0452 with `flai issue close --commit` after its last task's `task_done`, so the close is a commit of its own on the branch.
+
+Sources: S-0858 (`wip/archive/agents/S-0858.md` § Decisions), I-0427, I-0426, S-0863, S-0866, S-0882, S-0888, S-0891, S-0892, S-0894, S-0898, S-0895; [ADR-0248](../adrs/0248-every-acceptance-commits-the-main-checkout-s-uncommitted-files-under-wip-design.md).

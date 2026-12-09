@@ -3,10 +3,10 @@ id: S-0899
 type: story
 nature: remediation
 title: "A Go test that runs zsh -c reads the host's startup files, so a ~/.zshenv that prints terminal escapes fails TestKlusterEnvQuotesForTheShell"
-status: review
+status: done
 owner: alex
 created: 2026-12-09T00:06:09Z
-updated: 2026-12-09T01:22:16Z
+updated: 2026-12-09T01:25:21Z
 transitions:
   - to: ready
     at: 2026-12-09T00:38:57Z
@@ -17,6 +17,9 @@ transitions:
   - to: review
     at: 2026-12-09T01:22:16Z
     by: agent-S-0899
+  - to: done
+    at: 2026-12-09T01:25:21Z
+    by: orchestrator
 tags: []
 topics: [testing]
 touches: [flai/cmd/kluster_test.go, design/issues/I-0439-a-go-test-that-runs-zsh-c-reads-the-host-s-startup-files-so-a-zshenv-that.md, design/issues/summary.md]
@@ -117,3 +120,12 @@ Figures:
 - Cost of delay 25 USD a week, as `flai cod S-0899` gives it from the inputs flai set (10m lost per 168h cycle at 150 USD an hour); it stands. The defect no longer occurs on main, so the figure overstates what waiting costs now.
 
 Tasks: T-3798 (first layer) writes the test; T-3799 (second layer, after T-3798) closes I-0439, since its reason names that test. No `after` on another story.
+
+### Accepted by the orchestrator
+
+- Verified: b52ded8f810b5d1a33b8c38c544ff27321c33716
+- At: 2026-12-09T01:25:21Z
+
+Verdict: pass
+- 1: flai/cmd/kluster_test.go
+- 2: design/issues/I-0439-a-go-test-that-runs-zsh-c-reads-the-host-s-startup-files-so-a-zshenv-that.md, design/issues/summary.md
