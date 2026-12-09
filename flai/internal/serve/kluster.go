@@ -546,9 +546,10 @@ func klusterSkip(o Options, root string, repo *workitem.Repo, it *workitem.Item,
 // state of flow's active kind bounds its stories' namespaces, by m's
 // kluster.agent_namespaces (ADR-0292 §4): a story there with no namespace
 // record, while the limit is 0, or other stories in states of the active
-// kind hold as many namespaces, has none. A story in any other state, review
-// in the baseline, always has one, and so does one whose namespace has a
-// record.
+// kind hold as many namespaces that count, has none; a namespace kept from
+// review does not count (namespaceHolders, ADR-0349 §3). A story in any other
+// state, review in the baseline, always has one, and so does one whose
+// namespace has a record, kept from review or not.
 func namespaceUnavailable(m manifest.Manifest, items []*workitem.Item, flow workflow.Workflow, root string, it *workitem.Item) string {
 	if flow.Kind(it.Status) != workflow.KindActive {
 		return ""

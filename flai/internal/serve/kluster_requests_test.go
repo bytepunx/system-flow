@@ -303,6 +303,128 @@ func TestTheLimitRefusesAThirdStoryAndNeverOneHoldingANamespace(t *testing.T) {
 	}
 }
 
+// sentBack makes a story with a worktree folder and its branch at head that
+// was pulled at base, moved to review a minute on, deployed there two
+// minutes on, and moved back to in-progress three minutes on, the
+// namespace's record kept; when again, a teardown and a new deploy four
+// minutes on made its namespace again after that move.
+func (lab *klusterLab) sentBack(title, head string, base time.Time, again bool) string {
+	lab.t.Helper()
+	epic, err := lab.repo.Create(workitem.NewOptions{Type: workitem.Epic, Title: "Epic " + title, Owner: "alex", Now: base})
+	if err != nil {
+		lab.t.Fatal(err)
+	}
+	st, err := lab.repo.Create(workitem.NewOptions{Type: workitem.Story, Title: title, Parent: epic.ID, Owner: "alex", Now: base})
+	if err != nil {
+		lab.t.Fatal(err)
+	}
+	data, _ := os.ReadFile(st.Path)
+	if err := os.WriteFile(st.Path, []byte(strings.Replace(string(data), "## Acceptance criteria\n", "## Acceptance criteria\n- [ ] deploys\n", 1)), 0o644); err != nil {
+		lab.t.Fatal(err)
+	}
+	for i, to := range []string{workitem.Ready, workitem.InProgress, workitem.Review} {
+		if to == workitem.Review {
+			if _, err := lab.repo.Create(workitem.NewOptions{Type: workitem.Task, Title: "Work", Parent: st.ID, Owner: "builder", Now: base}); err != nil {
+				lab.t.Fatal(err)
+			}
+		}
+		it, err := lab.repo.Get(st.ID)
+		if err != nil {
+			lab.t.Fatal(err)
+		}
+		if _, err := lab.repo.Transition(it, to, "alex", "the test moves it", base.Add(time.Duration(max(i-1, 0))*time.Minute)); err != nil {
+			lab.t.Fatal(err)
+		}
+	}
+	writeFakeRecord(lab.root, kluster.Record{Story: st.ID, Commit: head, Outcome: kluster.OutcomePassed, StartedAt: base.Add(2 * time.Minute).UTC()})
+	it, err := lab.repo.Get(st.ID)
+	if err != nil {
+		lab.t.Fatal(err)
+	}
+	if _, err := lab.repo.Transition(it, workitem.InProgress, sendBackBy, "the review's deploy failed", base.Add(3*time.Minute)); err != nil {
+		lab.t.Fatal(err)
+	}
+	if again {
+		writeFakeRecord(lab.root, kluster.Record{Story: st.ID, Commit: head, Outcome: kluster.OutcomePassed, StartedAt: base.Add(4 * time.Minute).UTC()})
+	}
+	if err := os.MkdirAll(lab.repo.WorktreePath(st.ID), 0o755); err != nil {
+		lab.t.Fatal(err)
+	}
+	lab.git.set(st.ID, head)
+	return st.ID
+}
+
+// unavailable is namespaceUnavailable for story in the lab's project as it
+// stands.
+func (lab *klusterLab) unavailable(story string) string {
+	lab.t.Helper()
+	items, err := lab.repo.List(false)
+	if err != nil {
+		lab.t.Fatal(err)
+	}
+	it, err := lab.repo.Get(story)
+	if err != nil {
+		lab.t.Fatal(err)
+	}
+	return namespaceUnavailable(lab.repo.Manifest, items, lab.repo.Flow(), lab.root, it)
+}
+
+// I-0453, ADR-0349 §1 and §3: two stories sent back from review to
+// in-progress, each holding the namespace its review deploy made, do not
+// count against kluster.agent_namespaces, so a story pulled into progress
+// with no namespace is queued, not refused, and its state job's cluster step
+// finds a namespace available.
+func TestStoriesSentBackFromReviewDoNotCountAgainstTheLimit(t *testing.T) {
+	lab := newKlusterLab(t, klusterBlock+"  agent_namespaces: 2\n")
+	base := time.Now().Add(-time.Hour).Truncate(time.Second)
+	kept := []string{lab.sentBack("Sent back one", klHeadA, base, false), lab.sentBack("Sent back two", klHeadB, base, false)}
+	pulled := lab.inProgress("Pulled", klHeadC)
+
+	if why := lab.unavailable(pulled); why != "" {
+		t.Errorf("no namespace available for %s beside %v kept from review: %s", pulled, kept, why)
+	}
+	a := lab.ask(pulled, kluster.KindDeploy, "agent-"+pulled)
+	if a.Refused() || !a.Started || a.Job == "" {
+		t.Fatalf("%s's deploy beside %v kept from review = %+v, want it queued", pulled, kept, a)
+	}
+	for _, s := range kept {
+		if why := lab.unavailable(s); why != "" {
+			t.Errorf("%s, which holds a namespace kept from review, has none available: %s", s, why)
+		}
+	}
+}
+
+// ADR-0349 §1: a namespace made again after the story was sent back counts,
+// as does one of a story pulled into progress; the refusal over the limit
+// names those two and not a story whose namespace is kept from review.
+func TestTheLimitCountsANamespaceMadeAgainAfterTheSendBack(t *testing.T) {
+	lab := newKlusterLab(t, klusterBlock+"  agent_namespaces: 2\n")
+	base := time.Now().Add(-time.Hour).Truncate(time.Second)
+	kept := lab.sentBack("Kept", klHeadA, base, false)
+	again := lab.sentBack("Made again", klHeadB, base, true)
+	pulled := lab.inProgress("Pulled", klHeadA)
+	lab.ask(pulled, kluster.KindDeploy, "agent-"+pulled)
+	lab.drain()
+	third := lab.inProgress("Third", klHeadC)
+
+	a := lab.ask(third, kluster.KindDeploy, "agent-"+third)
+	if !a.Refused() || a.Job != "" {
+		t.Fatalf("%s's deploy = %+v, want a refusal for the limit", third, a)
+	}
+	for _, w := range []string{"2 stories in progress hold one already", again, pulled} {
+		if !strings.Contains(a.Reason, w) {
+			t.Errorf("the refusal does not name %q:\n%s", w, a.Reason)
+		}
+	}
+	if strings.Contains(a.Reason, kept) {
+		t.Errorf("the refusal names %s, whose namespace is kept from review:\n%s", kept, a.Reason)
+	}
+	why := lab.unavailable(third)
+	if !strings.Contains(why, again) || !strings.Contains(why, pulled) || strings.Contains(why, kept) {
+		t.Errorf("why no namespace is available for %s = %q, want %s and %s named and not %s", third, why, again, pulled, kept)
+	}
+}
+
 // ADR-0292 §3: a namespace stays while its story is in progress, and is torn
 // down on a move to ready, on cancellation, and on a teardown its agent asks
 // for.

@@ -392,9 +392,9 @@ func (p *klusterPass) queueAsked(j klusterJob) (klusterJob, int) {
 }
 
 // holders names each story in progress, in a state of flow's active kind,
-// but story that holds a namespace, or for which a deploy its agent asked for
-// waits or runs, which will make one, as namespaceHolders names them
-// (ADR-0292 §4).
+// but story that holds a namespace that counts, not one kept from review, or
+// for which a deploy its agent asked for waits or runs, which will make one,
+// as namespaceHolders names them (ADR-0292 §4, ADR-0349 §1).
 func (p *klusterPass) holders(repo *workitem.Repo, flow workflow.Workflow, root, story string) []string {
 	items, err := repo.List(false)
 	if err != nil {
@@ -409,7 +409,10 @@ func (p *klusterPass) holders(repo *workitem.Repo, flow workflow.Workflow, root,
 // root, its record's commit and when its deploy started, or has a deploy its
 // agent asked for in asked, by story, which will make one (ADR-0292 §4).
 // Stories in any other state, review in the baseline, never count, nor do
-// archived ones.
+// archived ones, nor a story whose namespace is kept from review: it last
+// entered its active state from a state of the waiting kind, and its
+// namespace is held since before that entry (kluster.KeptFromReview,
+// ADR-0349 §1).
 func namespaceHolders(items []*workitem.Item, flow workflow.Workflow, root, story string, asked map[string]klusterJob) []string {
 	var out []string
 	for _, it := range items {
@@ -421,6 +424,9 @@ func namespaceHolders(items []*workitem.Item, flow workflow.Workflow, root, stor
 			continue
 		}
 		if r, ok, _ := kluster.ReadRecord(root, ns); ok {
+			if kluster.KeptFromReview(r, it.Transitions, flow) {
+				continue
+			}
 			out = append(out, fmt.Sprintf("%s, deployed at %s, started %s", it.ID, short(r.Commit), r.StartedAt.UTC().Format(time.RFC3339)))
 		} else if j, ok := asked[it.ID]; ok {
 			out = append(out, fmt.Sprintf("%s, its deploy at %s asked for by %s and queued %s", it.ID, short(j.head), j.by, j.queued.Format(time.RFC3339)))
