@@ -16,7 +16,8 @@ import (
 // cost add up, first_reported takes the earlier side (ADR-0336) and
 // last_reported the later, and every other part takes the side that changed
 // it; the body around the instances, when both sides changed it, is merged by
-// sections, as storygit.MergeMarkdown merges a markdown file (ADR-0175).
+// sections, as storygit.MergeMarkdown merges a markdown file (ADR-0175,
+// ADR-0356).
 
 // ErrNotMerged is returned, wrapped with the reason, when an issue file's
 // versions do not merge without a person's judgment.
@@ -27,9 +28,9 @@ var ErrNotMerged = errors.New("issue file not merged")
 // text; it returns an error wrapping ErrNotMerged when they do not merge. The
 // body before the instances and the body after their section each take the
 // side that changed it, and when both did, are merged by sections, as
-// storygit.MergeMarkdown merges a markdown file (ADR-0175): lines both sides
-// add at one place take ours's first, which in a rebase is the branch being
-// rebased onto.
+// storygit.MergeMarkdown merges a markdown file (ADR-0175, ADR-0356): lines
+// both sides add at one place take ours's first, which in a rebase is the
+// branch being rebased onto.
 func Merge(base, ours, theirs string) (string, error) {
 	if strings.TrimSpace(base) == "" {
 		return "", fmt.Errorf("%w: there is no base version to merge the two sides from; merge the file by hand", ErrNotMerged)
