@@ -3,15 +3,36 @@ id: T-3860
 type: task
 nature: improvement
 title: Record that a story's checks run reads checks and checks_timeout_minutes from its branch, in an ADR refining ADR-0341 and the design
-status: backlog
+status: done
 parent: S-0901
 owner: alex
 created: 2026-12-09T05:06:51Z
-updated: 2026-12-09T05:06:51Z
-transitions: []
+updated: 2026-12-09T10:17:32Z
+transitions:
+  - to: ready
+    at: 2026-12-09T10:06:58Z
+    by: system-flow
+  - to: in-progress
+    at: 2026-12-09T10:06:59Z
+    by: system-flow
+  - to: done
+    at: 2026-12-09T10:17:32Z
+    by: agent-S-0901
 stream: S-0901
 tags: [design, adr, checks, kluster]
 touches: [design/adrs/README.md, design/system/project-manifest.md, design/system/kluster.md, design/system/flai-cli.md]
+usage:
+  source: log
+  seconds: 633
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-5
+      input: 79
+      output: 436
+      cache_read: 3219314
+      cache_write: 96603
+      cost: 1.3048
 ---
 # T-3860 Record that a story's checks run reads checks and checks_timeout_minutes from its branch, in an ADR refining ADR-0341 and the design
 

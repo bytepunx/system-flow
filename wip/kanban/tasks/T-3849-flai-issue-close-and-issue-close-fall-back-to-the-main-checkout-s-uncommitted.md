@@ -3,12 +3,15 @@ id: T-3849
 type: task
 nature: improvement
 title: flai issue close and issue_close fall back to the main checkout's uncommitted issue a story's worktree lacks
-status: backlog
+status: cancelled
 parent: S-0911
 owner: alex
 created: 2026-12-09T05:06:33Z
-updated: 2026-12-09T05:06:33Z
-transitions: []
+updated: 2026-12-09T10:08:13Z
+transitions:
+  - to: cancelled
+    at: 2026-12-09T10:08:13Z
+    by: agent-S-0911
 stream: S-0911
 tags: [flai, issues, mcp]
 touches: [flai/cmd/issue.go, flai/cmd/issue_test.go, flai/internal/mcpserver/issues.go, flai/internal/mcpserver/issues_test.go]
@@ -29,3 +32,4 @@ Add a test for each, the command and the tool, that reproduces I-0427's instance
 - `flai test` passes on the changed paths.
 
 ## Notes
+- 2026-12-09T10:08:13Z: moved to cancelled: ADR-0352 chose the fix at the root (T-3846): the fallback at the close would leave the close off the branch and keep S-0912's conflict

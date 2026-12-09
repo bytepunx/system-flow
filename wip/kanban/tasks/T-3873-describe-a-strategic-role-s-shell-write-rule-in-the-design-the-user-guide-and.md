@@ -3,16 +3,34 @@ id: T-3873
 type: task
 nature: improvement
 title: Describe a strategic role's shell-write rule in the design, the user guide, and flai guard's help
-status: backlog
+status: in-progress
 parent: S-0920
 owner: alex
 created: 2026-12-09T05:07:21Z
-updated: 2026-12-09T05:07:21Z
-transitions: []
+updated: 2026-12-09T15:24:46Z
+transitions:
+  - to: ready
+    at: 2026-12-09T15:24:46Z
+    by: agent-S-0920
+  - to: in-progress
+    at: 2026-12-09T15:24:46Z
+    by: agent-S-0920
 stream: S-0920
 tags: [guard, docs]
 touches: [design/system/strategic-agents.md, design/system/flai-cli.md, docs/users/flai.md, flai/cmd/guard.go, docs/users/flai-reference.md]
 after: [T-3869]
+usage:
+  source: log
+  seconds: 8
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-5
+      input: 2
+      output: 13
+      cache_read: 291356
+      cache_write: 755
+      cost: 0.1149
 ---
 # T-3873 Describe a strategic role's shell-write rule in the design, the user guide, and flai guard's help
 

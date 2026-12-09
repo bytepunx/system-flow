@@ -6,7 +6,7 @@ title: flai guard checks no shell write of a strategic role's session, so the pl
 status: in-progress
 owner: alex
 created: 2026-12-09T00:06:31Z
-updated: 2026-12-09T10:06:10Z
+updated: 2026-12-09T15:24:59Z
 transitions:
   - to: ready
     at: 2026-12-09T05:12:10Z
@@ -23,9 +23,20 @@ agent:
   config:
     effort: high
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 1772
+  estimated: true
+  priced_by: estimate
+  turns:
+    - day: 2026-12-09
+      work: 30
+  models:
+    - model: claude-opus-5-5
+      input: 114
+      output: 639
+      cache_read: 7817453
+      cache_write: 824536
+      cost: 3.4004
   strategic:
     - kind: planner
       seconds: 77
@@ -89,7 +100,7 @@ This story remediates [I-0443](../../../design/issues/I-0443-flai-guard-checks-n
 
 ## Acceptance criteria
 - [ ] The cause I-0443 describes no longer occurs, with a test that reproduces it where one fits
-- [ ] I-0443 is closed with `flai issue close I-0443 --reason` saying what fixed it
+- [x] I-0443 is closed with `flai issue close I-0443 --reason` saying what fixed it
 
 ## Tasks
 - T-3863 Record in an ADR that flai guard holds a strategic role's shell writes to its role file's folders

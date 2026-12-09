@@ -3,15 +3,36 @@ id: T-3844
 type: task
 nature: research
 title: Propose the fix for I-0427 from its instance and record it as an ADR
-status: backlog
+status: done
 parent: S-0911
 owner: alex
 created: 2026-12-09T05:06:20Z
-updated: 2026-12-09T05:06:50Z
-transitions: []
+updated: 2026-12-09T10:08:22Z
+transitions:
+  - to: ready
+    at: 2026-12-09T10:07:48Z
+    by: agent-S-0911
+  - to: in-progress
+    at: 2026-12-09T10:07:49Z
+    by: agent-S-0911
+  - to: done
+    at: 2026-12-09T10:08:22Z
+    by: agent-S-0911
 stream: S-0911
 tags: [flai, issues]
 touches: [design/adrs/README.md]
+usage:
+  source: log
+  seconds: 33
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-5
+      input: 4
+      output: 27
+      cache_read: 525445
+      cache_write: 2855
+      cost: 0.2079
 ---
 # T-3844 Propose the fix for I-0427 from its instance and record it as an ADR
 

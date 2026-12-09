@@ -3,12 +3,15 @@ id: T-3875
 type: task
 nature: remediation
 title: Close I-0451 saying what fixed it
-status: backlog
+status: ready
 parent: S-0901
 owner: alex
 created: 2026-12-09T05:07:26Z
-updated: 2026-12-09T05:07:26Z
-transitions: []
+updated: 2026-12-09T10:06:59Z
+transitions:
+  - to: ready
+    at: 2026-12-09T10:06:59Z
+    by: system-flow
 stream: S-0901
 tags: [issues, checks]
 touches: [design/issues/I-0451-a-story-s-checks-run-against-its-namespace-uses-main-s-checks-list-and-checks.md, design/issues/summary.md]

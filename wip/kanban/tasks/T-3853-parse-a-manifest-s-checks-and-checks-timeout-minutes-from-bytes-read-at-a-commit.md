@@ -3,15 +3,36 @@ id: T-3853
 type: task
 nature: improvement
 title: Parse a manifest's checks and checks_timeout_minutes from bytes read at a commit
-status: backlog
+status: done
 parent: S-0901
 owner: alex
 created: 2026-12-09T05:06:42Z
-updated: 2026-12-09T05:07:38Z
-transitions: []
+updated: 2026-12-09T10:17:22Z
+transitions:
+  - to: ready
+    at: 2026-12-09T10:06:58Z
+    by: system-flow
+  - to: in-progress
+    at: 2026-12-09T10:06:59Z
+    by: system-flow
+  - to: done
+    at: 2026-12-09T10:17:22Z
+    by: agent-S-0901
 stream: S-0901
 tags: [flai, manifest, checks]
-touches: [flai/internal/manifest/manifest_checks.go, flai/internal/manifest/manifest_checks_test.go, flai/internal/manifest/manifest.go]
+touches: [flai/internal/manifest/manifest_checks.go, flai/internal/manifest/manifest_checks_test.go, flai/internal/manifest/manifest.go, design/adrs/0353-a-story-s-checks-run-takes-its-commands-and-timeout-from-the-host-s-override.md]
+usage:
+  source: log
+  seconds: 623
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-5
+      input: 19
+      output: 101
+      cache_read: 832040
+      cache_write: 62525
+      cost: 0.352
 ---
 # T-3853 Parse a manifest's checks and checks_timeout_minutes from bytes read at a commit
 

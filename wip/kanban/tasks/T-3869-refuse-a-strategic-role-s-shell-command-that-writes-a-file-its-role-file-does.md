@@ -3,16 +3,37 @@ id: T-3869
 type: task
 nature: improvement
 title: Refuse a strategic role's shell command that writes a file its role file does not let it edit
-status: backlog
+status: done
 parent: S-0920
 owner: alex
 created: 2026-12-09T05:07:13Z
-updated: 2026-12-09T05:07:13Z
-transitions: []
+updated: 2026-12-09T15:24:32Z
+transitions:
+  - to: ready
+    at: 2026-12-09T10:08:04Z
+    by: agent-S-0920
+  - to: in-progress
+    at: 2026-12-09T10:08:04Z
+    by: agent-S-0920
+  - to: done
+    at: 2026-12-09T15:24:32Z
+    by: agent-S-0920
 stream: S-0920
 tags: [guard, go]
 touches: [flai/internal/guard/writes.go, flai/internal/guard/roles.go, flai/internal/guard/writes_test.go, flai/internal/guard/roles_test.go, flai/cmd/guard_test.go]
 after: [T-3863]
+usage:
+  source: log
+  seconds: 1621
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-5
+      input: 66
+      output: 343
+      cache_read: 3609434
+      cache_write: 562684
+      cost: 1.6416
 ---
 # T-3869 Refuse a strategic role's shell command that writes a file its role file does not let it edit
 

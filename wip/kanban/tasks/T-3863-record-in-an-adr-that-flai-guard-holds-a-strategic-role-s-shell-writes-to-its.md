@@ -3,15 +3,36 @@ id: T-3863
 type: task
 nature: improvement
 title: Record in an ADR that flai guard holds a strategic role's shell writes to its role file's folders
-status: backlog
+status: done
 parent: S-0920
 owner: alex
 created: 2026-12-09T05:07:03Z
-updated: 2026-12-09T05:07:03Z
-transitions: []
+updated: 2026-12-09T10:07:55Z
+transitions:
+  - to: ready
+    at: 2026-12-09T10:07:28Z
+    by: agent-S-0920
+  - to: in-progress
+    at: 2026-12-09T10:07:28Z
+    by: agent-S-0920
+  - to: done
+    at: 2026-12-09T10:07:55Z
+    by: agent-S-0920
 stream: S-0920
 tags: [guard, adr]
-touches: [design/adrs/README.md]
+touches: [design/adrs/README.md, design/adrs/0351-flai-guard-holds-a-strategic-role-s-shell-command-to-the-folders-its-role-file.md]
+usage:
+  source: log
+  seconds: 27
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-5
+      input: 6
+      output: 49
+      cache_read: 776950
+      cache_write: 3142
+      cost: 0.3069
 ---
 # T-3863 Record in an ADR that flai guard holds a strategic role's shell writes to its role file's folders
 

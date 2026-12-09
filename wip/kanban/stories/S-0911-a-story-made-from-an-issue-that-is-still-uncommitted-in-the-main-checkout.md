@@ -6,7 +6,7 @@ title: A story made from an issue that is still uncommitted in the main checkout
 status: in-progress
 owner: alex
 created: 2026-12-09T00:06:20Z
-updated: 2026-12-09T10:06:10Z
+updated: 2026-12-09T15:26:17Z
 transitions:
   - to: ready
     at: 2026-12-09T05:12:11Z
@@ -15,16 +15,28 @@ transitions:
     at: 2026-12-09T10:06:10Z
     by: agent-S-0911
 tags: []
-touches: [flai/cmd/branch.go, flai/internal/storygit/open.go, flai/internal/storygit/open_test.go, flai/cmd/stream_open_test.go, flai/internal/issues/stories.go, flai/internal/issues/stories_test.go, flai/cmd/issue.go, flai/cmd/issue_test.go, flai/internal/mcpserver/issues.go, flai/internal/mcpserver/issues_test.go, design/adrs/README.md, design/system/continuous-improvement.md, docs/users/flai.md, design/issues/I-0427-a-story-made-from-an-issue-that-is-still-uncommitted-in-the-main-checkout.md, design/issues/summary.md]
+touches: [flai/cmd/branch.go, flai/internal/storygit/open.go, flai/internal/storygit/open_test.go, flai/cmd/stream_open_test.go, flai/internal/issues/stories.go, flai/internal/issues/stories_test.go, flai/cmd/issue.go, flai/cmd/issue_test.go, flai/internal/mcpserver/issues.go, flai/internal/mcpserver/issues_test.go, design/adrs/README.md, design/system/continuous-improvement.md, docs/users/flai.md, design/issues/I-0427-a-story-made-from-an-issue-that-is-still-uncommitted-in-the-main-checkout.md, design/issues/summary.md, design/adrs/0352-flai-story-start-and-flai-stream-open-commit-the-main-checkout-s-uncommitted.md, flai/internal/serve/container.go, flai/internal/storystart/start.go, design/system/flai-cli.md]
 agent:
   harness: claude-code
   model: claude-opus-5-5
   config:
     effort: high
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 2116
+  estimated: true
+  priced_by: estimate
+  turns:
+    - day: 2026-12-09
+      ceremony: 4
+      work: 46
+  models:
+    - model: claude-opus-5-5
+      input: 198
+      output: 1093
+      cache_read: 9281547
+      cache_write: 583026
+      cost: 3.8817
   strategic:
     - kind: planner
       seconds: 22

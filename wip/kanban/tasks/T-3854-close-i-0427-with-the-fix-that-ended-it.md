@@ -3,16 +3,37 @@ id: T-3854
 type: task
 nature: remediation
 title: Close I-0427 with the fix that ended it
-status: backlog
+status: done
 parent: S-0911
 owner: alex
 created: 2026-12-09T05:06:42Z
-updated: 2026-12-09T05:06:42Z
-transitions: []
+updated: 2026-12-09T15:26:37Z
+transitions:
+  - to: ready
+    at: 2026-12-09T15:26:28Z
+    by: agent-S-0911
+  - to: in-progress
+    at: 2026-12-09T15:26:29Z
+    by: agent-S-0911
+  - to: done
+    at: 2026-12-09T15:26:37Z
+    by: agent-S-0911
 stream: S-0911
 tags: [issues]
 touches: [design/issues/I-0427-a-story-made-from-an-issue-that-is-still-uncommitted-in-the-main-checkout.md, design/issues/summary.md]
 after: [T-3851]
+usage:
+  source: log
+  seconds: 2
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-5
+      input: 2
+      output: 24
+      cache_read: 118252
+      cache_write: 602
+      cost: 0.0468
 ---
 # T-3854 Close I-0427 with the fix that ended it
 

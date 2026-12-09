@@ -3,10 +3,10 @@ id: S-0915
 type: story
 nature: improvement
 title: Each entry flai serve writes on the starved board's thread starts the orchestrator, which leaves a flai serve notice alone and finds nothing to plan or promote
-status: review
+status: done
 owner: alex
 created: 2026-12-09T00:06:25Z
-updated: 2026-12-09T06:14:47Z
+updated: 2026-12-09T15:31:11Z
 transitions:
   - to: ready
     at: 2026-12-09T05:12:09Z
@@ -17,6 +17,9 @@ transitions:
   - to: review
     at: 2026-12-09T06:14:47Z
     by: agent-S-0915
+  - to: done
+    at: 2026-12-09T15:31:11Z
+    by: orchestrator
 tags: [flai, template]
 topics: [orchestration, threads]
 touches: [design/adrs, design/adrs/README.md, design/system/strategic-agents.md, design/system/workflow.md, design/workflows/roles/README.md, template/root/design/workflows/roles/README.md, template/CHANGELOG.md, docs/users/flai.md, flai/internal/serve/orchestrate_reasons.go, flai/internal/serve/orchestrate_reasons_test.go, flai/internal/roles/conditions.go, flai/internal/roles/conditions_test.go, flai/internal/threads/threads.go, design/issues/I-0445-each-entry-flai-serve-writes-on-the-starved-board-s-thread-starts-the.md, design/issues/summary.md]
@@ -150,3 +153,12 @@ Forecast: `flai forecast S-0915` gave 32m, 112 s a unit of size over 211 done im
 Cost of delay: `flai cod S-0915` gave 25 USD a week from the input alone, 10m lost per 168h cycle at 150 USD an hour. It stands: I-0445's eleven runs in five days, at under a minute each, fit 10m a week. The input is flai's from I-0445 and is left as it is.
 
 After: none. No other story writes something this one reads.
+
+### Accepted by the orchestrator
+
+- Verified: b0b3163b8cd1535ce868fef89d19e492a6e39de5
+- At: 2026-12-09T15:31:11Z
+
+Verdict: pass — close-out passed every step at b0b3163; diff meets both criteria.
+- 1: flai/internal/roles/conditions.go, flai/internal/serve/orchestrate_reasons.go, flai/internal/threads/threads.go, flai/internal/serve/orchestrate_reasons_test.go, flai/internal/roles/conditions_test.go
+- 2: design/issues/I-0445-each-entry-flai-serve-writes-on-the-starved-board-s-thread-starts-the.md, design/issues/summary.md

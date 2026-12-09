@@ -3,16 +3,34 @@ id: T-3872
 type: task
 nature: improvement
 title: Say in the operators' and users' guides that a story's checks run takes its checks, timeout, and cluster from its branch
-status: backlog
+status: in-progress
 parent: S-0901
 owner: alex
 created: 2026-12-09T05:07:18Z
-updated: 2026-12-09T05:07:18Z
-transitions: []
+updated: 2026-12-09T10:17:38Z
+transitions:
+  - to: ready
+    at: 2026-12-09T10:06:59Z
+    by: system-flow
+  - to: in-progress
+    at: 2026-12-09T10:17:38Z
+    by: agent-S-0901
 stream: S-0901
 tags: [docs, checks, kluster]
 touches: [docs/users/flai.md, docs/operators/settings.md, docs/operators/index.md]
 after: [T-3860]
+usage:
+  source: log
+  seconds: 544
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-5
+      input: 19
+      output: 69
+      cache_read: 385957
+      cache_write: 42352
+      cost: 0.1685
 ---
 # T-3872 Say in the operators' and users' guides that a story's checks run takes its checks, timeout, and cluster from its branch
 

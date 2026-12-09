@@ -3,16 +3,37 @@ id: T-3877
 type: task
 nature: improvement
 title: Close I-0443 with the reason that names the fix
-status: backlog
+status: done
 parent: S-0920
 owner: alex
 created: 2026-12-09T05:07:27Z
-updated: 2026-12-09T05:07:27Z
-transitions: []
+updated: 2026-12-09T15:24:56Z
+transitions:
+  - to: ready
+    at: 2026-12-09T15:24:47Z
+    by: agent-S-0920
+  - to: in-progress
+    at: 2026-12-09T15:24:47Z
+    by: agent-S-0920
+  - to: done
+    at: 2026-12-09T15:24:56Z
+    by: agent-S-0920
 stream: S-0920
 tags: [issues]
 touches: [design/issues/I-0443-flai-guard-checks-no-shell-write-of-a-strategic-role-s-session-so-the-planner.md, design/issues/summary.md]
 after: [T-3869]
+usage:
+  source: log
+  seconds: 7
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-5
+      input: 2
+      output: 13
+      cache_read: 291356
+      cache_write: 755
+      cost: 0.1149
 ---
 # T-3877 Close I-0443 with the reason that names the fix
 

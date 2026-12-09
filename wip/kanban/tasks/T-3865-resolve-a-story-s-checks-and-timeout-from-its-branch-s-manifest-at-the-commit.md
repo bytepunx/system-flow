@@ -3,16 +3,34 @@ id: T-3865
 type: task
 nature: improvement
 title: Resolve a story's checks and timeout from its branch's manifest at the commit the run checks, from every entry point
-status: backlog
+status: in-progress
 parent: S-0901
 owner: alex
 created: 2026-12-09T05:07:04Z
-updated: 2026-12-09T05:07:04Z
-transitions: []
+updated: 2026-12-09T10:17:38Z
+transitions:
+  - to: ready
+    at: 2026-12-09T10:06:58Z
+    by: system-flow
+  - to: in-progress
+    at: 2026-12-09T10:17:38Z
+    by: agent-S-0901
 stream: S-0901
 tags: [flai, serve, checks, kluster]
 touches: [flai/internal/serve/checks_config.go, flai/internal/serve/checks.go, flai/internal/serve/kluster.go, flai/internal/serve/kluster_requests.go, flai/internal/serve/checks_test.go, flai/cmd/serve_agent.go, flai/cmd/serve.go, flai/cmd/checks.go, flai/cmd/checks_test.go, flai/cmd/serve_actions_test.go]
 after: [T-3853]
+usage:
+  source: log
+  seconds: 544
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-5
+      input: 87
+      output: 430
+      cache_read: 5677296
+      cache_write: 178198
+      cost: 2.304
 ---
 # T-3865 Resolve a story's checks and timeout from its branch's manifest at the commit the run checks, from every entry point
 
