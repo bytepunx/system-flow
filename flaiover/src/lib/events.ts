@@ -13,8 +13,9 @@ export type Listener = {
 	/** A story's agent, the planner for an epic or a story, or the orchestrator, started or
 	 * ended (flai serve's `agent`), which changes no file. */
 	agent?: (story: string) => void;
-	/** A story's rebase and resolve job started its rebase, started its close-out, or ended (flai
-	 * serve's `resolve`, S-0867): `step` is rebase, close-out, or ended. */
+	/** A story's rebase and resolve job started its rebase, started its close-out, or ended, or its
+	 * state's runs job started (flai serve's `resolve`, S-0867, ADR-0355): `step` is rebase,
+	 * close-out, ended, or state. */
 	resolve?: (story: string, step: string) => void;
 };
 

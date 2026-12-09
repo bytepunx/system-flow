@@ -51,7 +51,8 @@
 	import VerifySuites, { verifyStep } from './VerifySuites.svelte';
 	import { changedComponents, componentFile, diffPaths } from '$lib/explorer/changed';
 	import type { Component, ComponentsCatalogue } from '$lib/server/repo';
-	import { tick } from 'svelte';
+	import { listen } from '$lib/events';
+	import { onMount, tick } from 'svelte';
 
 	type Item = {
 		id: string;
@@ -186,8 +187,9 @@
 	let resolving = $state(false);
 	let resolveError = $state<string | null>(null);
 	// The job followed: resolveStarted is accept.resolve's answer, resolveJob what resolve.status
-	// last said of the job, read again every RESOLVE_EVERY until it ends; on load, a Rebase and
-	// resolve or a state job (S-0814) of the story running is followed as one the page started.
+	// last said of the job, read again every RESOLVE_EVERY until it ends; on load, and on flai
+	// serve's resolve message for the story while none is followed (ADR-0355), a Rebase and resolve
+	// or a state job (S-0814) of the story running is followed as one the page started.
 	// now is the clock its time counts up on. resolveToken stops a loop from another story's load,
 	// or from a page gone.
 	let resolveStarted = $state<ResolveStarted | null>(null);
@@ -633,6 +635,17 @@
 			// an older flai or none connected: the page has no job to follow
 		}
 	}
+
+	// flai serve's resolve message says a job of the story started or moved on (ADR-0355): a state
+	// job, or a Rebase and resolve flai serve asked for on its own, that started after the page
+	// loaded is read as load reads one. While the page follows a job its own reads see it, and
+	// before the story is read load's read comes after the message. A read under way is passed over
+	// for this one, so one loop at most follows the job.
+	function jobMoved(story: string) {
+		if (story !== id || item?.id !== id || item.type !== 'story' || resolveRunning) return;
+		void loadResolve(id, ++resolveToken);
+	}
+	onMount(() => listen({ resolve: jobMoved }));
 
 	// resolve.status every RESOLVE_EVERY until the job of that ID ends, an older job read meanwhile
 	// passed over; a read that fails is shown and tried again. Once it ended, the story and its

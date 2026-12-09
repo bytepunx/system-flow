@@ -1429,6 +1429,82 @@ describe('Review', () => {
 					expect(document.querySelector('[data-testid="resolve-job"]')).toBeNull();
 				});
 
+				// I-0421, ADR-0355: flai serve's resolve message on the live-events socket says a job of a
+				// story started, and the page reads the story's job again while it follows none.
+				describe('that starts while the page is open', () => {
+					/** Stands in for the browser's WebSocket, as /api/events speaks through it. */
+					class FakeWebSocket {
+						static opened: FakeWebSocket[] = [];
+						onmessage: ((e: { data: string }) => void) | null = null;
+						constructor(public url: string) {
+							FakeWebSocket.opened.push(this);
+						}
+						close() {}
+						emit(message: object) {
+							this.onmessage?.({ data: JSON.stringify(message) });
+						}
+					}
+					const resolveMessage = (story: string, step: string) =>
+						FakeWebSocket.opened.at(-1)!.emit({ type: 'resolve', story, step });
+					const reads = () =>
+						api.mock.calls.filter(([url]) => url === '/api/items/S-0041/resolve').length;
+					beforeEach(() => {
+						FakeWebSocket.opened = [];
+						vi.stubGlobal('WebSocket', FakeWebSocket);
+					});
+					afterEach(() => {
+						vi.unstubAllGlobals();
+					});
+
+					it('shows it on flai serve’s resolve message for the story, with no reload', async () => {
+						let recorded = false;
+						backend({
+							item: testing,
+							flow: addedStateFlow,
+							resolveStatus: () => json({ id: 'S-0041', job: recorded ? stateJob() : undefined }),
+							log
+						});
+						c = mount(Review, { target: document.body, props: { id: 'S-0041' } });
+						await settle();
+						expect(document.querySelector('[data-testid="resolve-job"]')).toBeNull();
+						recorded = true;
+						resolveMessage('S-0041', 'state');
+						await settle();
+						const box = document.querySelector(
+							'[data-testid="review-state-job"] [data-testid="resolve-job"]'
+						)!;
+						expect(box.getAttribute('data-running')).toBe('true');
+						expect(box.textContent).toContain('Runs on entering testing');
+						expect(shown('resolve-progress')).toMatch(/^At suite integration, for /);
+					});
+
+					it('reads nothing on a message for another story, nor while it follows a job', async () => {
+						backend({ item: testing, flow: addedStateFlow, log });
+						c = mount(Review, { target: document.body, props: { id: 'S-0041' } });
+						await settle();
+						expect(reads()).toBe(1);
+						resolveMessage('S-0042', 'state');
+						await settle();
+						expect(reads()).toBe(1);
+						unmount(c);
+						document.body.innerHTML = '';
+						api.mockClear();
+						backend({
+							item: testing,
+							flow: addedStateFlow,
+							resolveStatus: statuses(stateJob()),
+							log
+						});
+						c = mount(Review, { target: document.body, props: { id: 'S-0041' } });
+						await settle();
+						// the load's read, and the first of the follow's
+						expect(reads()).toBe(2);
+						resolveMessage('S-0041', 'rebase');
+						await settle();
+						expect(reads()).toBe(2);
+					});
+				});
+
 				// I-0438: a Rebase and resolve pressed while flai serve's job for the story's entry into
 				// review runs is refused, and the page follows that job in place of the refusal alone.
 				it('follows the entry job a Rebase and resolve is refused beside, with its step', async () => {
