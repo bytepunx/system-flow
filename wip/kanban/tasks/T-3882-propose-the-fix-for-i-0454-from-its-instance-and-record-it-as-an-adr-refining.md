@@ -21,6 +21,18 @@ transitions:
 stream: S-0914
 tags: [flai, adr]
 touches: [design/adrs/README.md, design/adrs/0354-flai-stream-sync-and-flai-task-done-s-sync-run-a-sub-project-s-install-command.md]
+usage:
+  source: log
+  seconds: 40
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-5
+      input: 14
+      output: 124
+      cache_read: 1651634
+      cache_write: 15099
+      cost: 0.656
 ---
 # T-3882 Propose the fix for I-0454 from its instance and record it as an ADR refining ADR-0185
 

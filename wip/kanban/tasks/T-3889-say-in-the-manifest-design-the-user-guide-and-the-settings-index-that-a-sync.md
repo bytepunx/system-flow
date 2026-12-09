@@ -3,15 +3,18 @@ id: T-3889
 type: task
 nature: improvement
 title: Say in the manifest design, the user guide, and the settings index that a sync installs a sub-project whose install paths main changed
-status: ready
+status: in-progress
 parent: S-0914
 owner: alex
 created: 2026-12-09T05:08:11Z
-updated: 2026-12-09T16:06:01Z
+updated: 2026-12-09T16:07:29Z
 transitions:
   - to: ready
     at: 2026-12-09T16:06:01Z
     by: system-flow
+  - to: in-progress
+    at: 2026-12-09T16:07:29Z
+    by: agent-S-0914
 stream: S-0914
 tags: [flai, docs]
 touches: [design/system/project-manifest.md, docs/users/flai.md, docs/operators/settings.md]
