@@ -2,12 +2,12 @@
 id: I-0452
 title: A story's agent that ends with only a notice open to another story is judged asked, waiting for a reply the notice never needs, so flai serve never starts it again, even when it crashed
 class: defect
-status: open
+status: closed
 count: 1
 cost: 1h15m
 first_reported: 2026-12-08T22:59:31Z
 last_reported: 2026-12-08T22:59:31Z
-updated: 2026-12-09T00:05:59Z
+updated: 2026-12-09T00:57:33Z
 ---
 
 # I-0452 A story's agent that ends with only a notice open to another story is judged asked, waiting for a reply the notice never needs, so flai serve never starts it again, even when it crashed
@@ -23,3 +23,4 @@ authstar S-0096, 2026-12-08 (flai 1.115.26). agent-S-0096 (pid 1551239) died at 
 ## Remediation
 
 Story S-0895 remediates this issue, created from it at 2026-12-09T00:05:59Z.
+Closed 2026-12-09T00:57:33Z: S-0895 fixed it (ADR-0347): a story's own task-done notice makes its conversation await no reply on that story's side (messages.Conversation.AwaitsOtherFor, used by AwaitingOther and wait_for_events), so it makes no run asked and a run already asked on it starts again; and judgeIn records a run that ends on a non-zero exit with no question of its own open as failed, whatever conversations are open, so agent.auto_restarts restarts it. TestACrashOrAStorysOwnNoticeIsNoQuestion and TestAnAgentThatCrashedWithItsNoticeOpenIsRestarted reproduce I-0452.
