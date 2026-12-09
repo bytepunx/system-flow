@@ -390,3 +390,44 @@ func TestWorkflowFileIsOutOfFileSavesReach(t *testing.T) {
 		}
 	}
 }
+
+// I-0392: a markdown file under the design, docs, or wip folder whose links
+// lead out of the checkout is neither shown nor saved over, in the main
+// checkout or a story's worktree; a link that stays inside it is followed.
+func TestShowAndSaveRefuseALinkOutOfTheCheckout(t *testing.T) {
+	outside := t.TempDir()
+	const secret = "---\ntitle: Host\nupdated: 2026-09-01\nstatus: active\n---\n\n# Host\n\nsecret\n"
+	put(t, filepath.Join(outside, "host.md"), secret)
+	repo, root, wt := project(t)
+	link(t, filepath.Join(outside, "host.md"), filepath.Join(root, "design/system/leak.md"))
+	link(t, outside, filepath.Join(root, "docs/away"))
+	link(t, filepath.Join(outside, "host.md"), filepath.Join(wt, "design/system/leak.md"))
+	link(t, "plan.md", filepath.Join(root, "design/system/alias.md"))
+	const refused = "leads outside the repository through a link"
+
+	for _, c := range []struct{ rel, story string }{
+		{"design/system/leak.md", ""},
+		{"docs/away/host.md", ""},
+		{"design/system/leak.md", "S-1"},
+	} {
+		if doc, err := Show(repo, c.rel, c.story); err == nil || !strings.Contains(err.Error(), refused) {
+			t.Errorf("show %s (story %q) is refused: %+v %v", c.rel, c.story, doc, err)
+		}
+		if _, _, err := Resolve(repo, c.rel); c.story == "" && (err == nil || !strings.Contains(err.Error(), refused)) {
+			t.Errorf("resolve %s is refused: %v", c.rel, err)
+		}
+	}
+	git := &fakeGit{branch: "main"}
+	if _, err := Save(repo, git, "design/system/leak.md", mainPlan, SaveOptions{Hash: Hash(secret), Now: now}); err == nil || !strings.Contains(err.Error(), refused) {
+		t.Errorf("a save over the link is refused: %v", err)
+	}
+	if got := read(t, filepath.Join(outside, "host.md")); got != secret {
+		t.Errorf("the file outside is left as it was:\n%s", got)
+	}
+	if committed(git) {
+		t.Errorf("nothing is committed: %v", git.calls)
+	}
+	if doc, err := Show(repo, "design/system/alias.md", ""); err != nil || doc.Content != mainPlan {
+		t.Errorf("a link inside the checkout is followed: %+v %v", doc, err)
+	}
+}

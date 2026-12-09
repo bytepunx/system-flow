@@ -100,7 +100,8 @@ func Resolve(repo *workitem.Repo, rel string) (abs, clean string, err error) {
 }
 
 // resolveIn is Resolve looking for the file under roots, in order; where
-// ends the message for a file none of them has.
+// ends the message for a file none of them has. A file whose links lead out
+// of the root it was found in is refused.
 func resolveIn(repo *workitem.Repo, rel, where string, roots ...string) (abs, clean string, err error) {
 	clean = filepath.ToSlash(filepath.Clean(strings.TrimPrefix(rel, "./")))
 	if clean == "." || strings.HasPrefix(clean, "../") || filepath.IsAbs(clean) || !strings.HasSuffix(clean, ".md") {
@@ -122,6 +123,11 @@ func resolveIn(repo *workitem.Repo, rel, where string, roots ...string) (abs, cl
 		}
 		p := filepath.Join(root, filepath.FromSlash(clean))
 		if st, err := os.Stat(p); err == nil && st.Mode().IsRegular() {
+			// A link out of the checkout is refused, not passed over for the
+			// next root (I-0392).
+			if err := confine(root, p, clean); err != nil {
+				return "", "", err
+			}
 			return p, clean, nil
 		}
 	}
