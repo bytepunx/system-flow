@@ -7,7 +7,7 @@ count: 2
 cost: 5m
 first_reported: 2026-11-27T22:46:58Z
 last_reported: 2026-12-02T20:10:30Z
-updated: 2026-12-02T20:10:30Z
+updated: 2026-12-09T00:06:03Z
 usage:
   strategic:
     - kind: analyzer
@@ -65,3 +65,5 @@ flai/cmd/mcp_http.go mcpHTTPRole (lines 299-304) gives guard.RoleOrchestrate to 
 Found by the analysis in [2026-11-27-all.md](../analysis/2026-11-27-all.md).
 
 Found by the analysis in [2026-12-02-all.md](../analysis/2026-12-02-all.md).
+
+Story S-0897 remediates this issue, created from it at 2026-12-09T00:06:03Z.
