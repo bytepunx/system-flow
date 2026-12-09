@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
+	"maps"
 	"os"
 	"path/filepath"
 	"slices"
@@ -507,6 +508,57 @@ func TestTheBaselinesReviewRebasesNothingAndSendsNothingBack(t *testing.T) {
 	}
 	if _, ok, err := closeout.Status(lab.repo.CacheDir(), lab.story); ok || err != nil {
 		t.Errorf("a state job that ran nothing stands as the story's last job: %v %v", ok, err)
+	}
+}
+
+// S-0910 criterion 1 (I-0421, ADR-0355): a state job that runs something
+// tells the dashboard once, with the notification resolve at step state, as
+// soon as it is recorded, so that an open review page reads it; a job whose
+// steps all skip tells nothing. Before S-0910 a state job told nothing, and
+// the page showed it only after a reload.
+func TestAStateJobTellsTheDashboardOnceItIsRecorded(t *testing.T) {
+	t.Parallel()
+	lab, fake, _ := newStateLab(t)
+	fake.answer = passing(lab)
+	tells := &resolveTells{}
+	var (
+		mu       sync.Mutex
+		recorded []bool
+	)
+	lab.pass.notify = func(method string, params any) bool {
+		j, ok, err := closeout.ReadStateJob(lab.repo.CacheDir(), lab.story)
+		mu.Lock()
+		recorded = append(recorded, err == nil && ok && j.Running())
+		mu.Unlock()
+		return tells.notify(method, params)
+	}
+	lab.moveStory(integration)
+	lab.lookOnce()
+	want := map[string]string{"project": "t", "story": lab.story, "step": resolveState}
+	if notes := tells.all(); len(notes) != 1 || !maps.Equal(notes[0], want) {
+		t.Fatalf("the state job told %v; want %v once", notes, want)
+	}
+	mu.Lock()
+	told := slices.Clone(recorded)
+	mu.Unlock()
+	if len(told) != 1 || !told[0] {
+		t.Errorf("the state job told the dashboard before it was recorded running: %v", told)
+	}
+	lab.lookOnce()
+	if n := len(tells.all()); n != 1 {
+		t.Errorf("a later look at the same entry told the dashboard again: %d notifications", n)
+	}
+
+	idle, _, _ := newResolveLab(t)
+	idle.pass.stateEvery = 0
+	none := &resolveTells{}
+	idle.pass.notify = none.notify
+	idle.lookOnce()
+	if _, ok := idle.stateJob(); !ok {
+		t.Fatal("the baseline's review recorded no state job")
+	}
+	if notes := none.all(); len(notes) != 0 {
+		t.Errorf("a state job that runs nothing told the dashboard %v", notes)
 	}
 }
 

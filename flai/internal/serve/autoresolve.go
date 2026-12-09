@@ -44,13 +44,16 @@ const (
 	autoResolveAsked = "asked"
 	// ResolveChanged is the notification flai serve sends a dashboard when a
 	// story's rebase and resolve job starts its rebase, starts its close-out,
-	// or ends, with the project, the story, and the step: rebase, close-out,
-	// or ended, which carries the job's verdict and, when it has one, its
-	// outcome.
+	// or ends, or a state's runs job that runs something starts (ADR-0355),
+	// with the project, the story, and the step: rebase, close-out, ended,
+	// which carries the job's verdict and, when it has one, its outcome, or
+	// state.
 	ResolveChanged = "resolve"
 	// resolveEnded is the step of the notification of a rebase and resolve
 	// job's end.
 	resolveEnded = "ended"
+	// resolveState is the step of the notification of a state job's start.
+	resolveState = "state"
 )
 
 // autoResolve is what the verify pass's look for stories behind the main
@@ -259,8 +262,9 @@ func (p *verifyPass) askBehind(dir, story, head, why string) {
 
 // tellResolve tells the dashboard that story's rebase and resolve job is at
 // step: closeout.StepRebase as it starts, closeout.StepCloseOut as its
-// close-out starts, or resolveEnded, with job, once it ended. Nothing is told
-// without a dashboard to tell.
+// close-out starts, or resolveEnded, with job, once it ended; or, at
+// resolveState, that story's state job started. Nothing is told without a
+// dashboard to tell.
 func (p *verifyPass) tellResolve(story, step string, job *closeout.Job) {
 	if p.notify == nil {
 		return

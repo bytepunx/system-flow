@@ -253,8 +253,9 @@ func (j *stateJob) records() []closeout.StateStep {
 // startState starts the job of it's entry, at entry, into its state, whose
 // runs are runs. A job that runs nothing is recorded ended at once, every
 // step skipped with its reason, nothing rebased, journaled, or announced;
-// any other is recorded and journaled as it starts and runs in the
-// background, the story's one job meanwhile.
+// any other is recorded and journaled as it starts, told to the dashboard
+// (tellResolve, ADR-0355), and runs in the background, the story's one job
+// meanwhile.
 func (p *verifyPass) startState(ctx context.Context, repo *workitem.Repo, it *workitem.Item, runs *workflow.Runs, entry time.Time) {
 	dir := p.dir()
 	started := p.o.Now().UTC()
@@ -292,6 +293,7 @@ func (p *verifyPass) startState(ctx context.Context, repo *workitem.Repo, it *wo
 	}
 	p.journal(hostapi.Entry{At: started.Format(time.RFC3339), Method: stateMethod, By: job.By, Outcome: "started", Detail: fmt.Sprintf("%s job %s on entering %s", it.ID, job.ID, j.state)})
 	p.o.Logger.Info("state job started", "component", "serve", "root", p.e.Root, "story", it.ID, "state", j.state, "job_id", job.ID, "entry", entry.Format(time.RFC3339))
+	p.tellResolve(it.ID, resolveState, nil)
 	p.wg.Add(1)
 	go func() {
 		defer p.wg.Done()
