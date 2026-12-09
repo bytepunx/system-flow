@@ -1,6 +1,6 @@
 ---
 title: Flow metrics
-updated: 2026-12-08
+updated: 2026-12-09
 status: active
 topics: [cli, dashboard, analysis]
 ---
@@ -423,7 +423,8 @@ A line of the conflict log:
 | `at` | When the conflict was found or met, `YYYY-MM-DDTHH:MM:SSZ` |
 | `story` | The story whose sync or acceptance found or met it |
 | `other` | On a `trial` line only, the other story of the pair |
-| `where` | `trial`: the trial merge at `flai stream sync` sent a conflict message to the pair's conversation, or changed the paths of the one there ([ADR-0121](../adrs/0121-flai-tells-two-stories-of-a-trial-merge-conflict-or-a-grown-overlap-with-a.md)). The conversation skips a message naming the same paths as its newest, so a pair counts once per distinct conflict, not once per sync. `sync`: the story branch's rebase stopped on conflicts in `storygit.Rebase`, at `flai stream sync` or `flai task done`. `accept`: the rebase in `flai accept` stopped on conflicts, before the acceptance was refused |
+| `where` | `trial`: the trial merge at `flai stream sync` sent a conflict message to the pair's conversation, or changed the paths of the one there ([ADR-0121](../adrs/0121-flai-tells-two-stories-of-a-trial-merge-conflict-or-a-grown-overlap-with-a.md)). The conversation skips a message naming the same paths as its newest, so a pair counts once per distinct conflict, not once per sync. `sync`: the story branch's rebase stopped on conflicts in `storygit.Rebase`, at `flai stream sync` or `flai task done`. `accept`: the rebase in `flai accept` stopped on conflicts, before the acceptance was refused. `resolve`: the rebase of `flai serve`'s rebase and resolve job stopped on conflicts and the job sent the story back; the job's own `flai stream sync` wrote a `sync` line for the same stop, so `flai stats` does not count `resolve` lines ([ADR-0360](../adrs/0360-a-rebase-settles-a-work-item-file-one-side-changes-only-by-flai-s-move-notes-a.md)) |
+| `main` | On an `accept` or `resolve` line only, the main branch's head commit when the line was written. A send-back reads it to tell whether it repeats the story's last over the same paths with only flai's commits on main since (ADR-0360). Lines written before it have none |
 | `paths` | The conflicting paths, sorted. Generated files the sync settles itself ([ADR-0098](../adrs/0098-flai-stream-sync-and-flai-accept-regenerate-design-issues-summary-md-when-a.md)) are left out, and a stop settled by them alone writes no line |
 
 Each value is counted in the ISO week that holds its event, from the window's start to now, as `claims.weeks[].stories` is. `flai stats --json` carries them under `coordination`.
