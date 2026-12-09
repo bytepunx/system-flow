@@ -32,7 +32,7 @@ usage:
       output: 124
       cache_read: 1651634
       cache_write: 15099
-      cost: 0.656
+      cost: 0.6562
 ---
 # T-3882 Propose the fix for I-0454 from its instance and record it as an ADR refining ADR-0185
 

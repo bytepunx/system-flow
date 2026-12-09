@@ -24,16 +24,16 @@ touches: [design/issues/I-0451-a-story-s-checks-run-against-its-namespace-uses-m
 after: [T-3865, T-3870]
 usage:
   source: log
-  seconds: 5
+  seconds: 9
   estimated: true
   priced_by: estimate
   models:
     - model: claude-opus-5-5
-      input: 4
-      output: 48
-      cache_read: 396918
-      cache_write: 1831
-      cost: 0.157
+      input: 6
+      output: 1181
+      cache_read: 386764
+      cache_write: 14506
+      cost: 0.184
 ---
 # T-3875 Close I-0451 saying what fixed it
 

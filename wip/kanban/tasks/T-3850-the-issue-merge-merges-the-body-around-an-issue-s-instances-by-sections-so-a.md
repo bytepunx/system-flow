@@ -3,12 +3,18 @@ id: T-3850
 type: task
 nature: improvement
 title: The issue merge merges the body around an issue's instances by sections, so a close on the branch meets main's remediates line without a stop
-status: backlog
+status: in-progress
 parent: S-0912
 owner: alex
 created: 2026-12-09T05:06:38Z
-updated: 2026-12-09T05:06:38Z
-transitions: []
+updated: 2026-12-09T16:56:56Z
+transitions:
+  - to: ready
+    at: 2026-12-09T16:56:55Z
+    by: agent-S-0912
+  - to: in-progress
+    at: 2026-12-09T16:56:56Z
+    by: agent-S-0912
 stream: S-0912
 tags: [flai, sync, issues]
 touches: [flai/internal/issues/merge.go, flai/internal/issues/merge_test.go, flai/cmd/stream_sync_test.go]

@@ -29,11 +29,11 @@ usage:
   priced_by: estimate
   models:
     - model: claude-opus-5-5
-      input: 57
-      output: 266
-      cache_read: 2050659
-      cache_write: 109912
-      cost: 0.8505
+      input: 44
+      output: 5201
+      cache_read: 2066160
+      cache_write: 105369
+      cost: 0.9952
 ---
 # T-3872 Say in the operators' and users' guides that a story's checks run takes its checks, timeout, and cluster from its branch
 

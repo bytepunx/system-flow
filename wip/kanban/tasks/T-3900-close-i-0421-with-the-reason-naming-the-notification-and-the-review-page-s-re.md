@@ -3,12 +3,15 @@ id: T-3900
 type: task
 nature: improvement
 title: Close I-0421 with the reason naming the notification and the review page's re-read
-status: backlog
+status: ready
 parent: S-0910
 owner: alex
 created: 2026-12-09T05:09:08Z
-updated: 2026-12-09T05:09:08Z
-transitions: []
+updated: 2026-12-09T17:04:15Z
+transitions:
+  - to: ready
+    at: 2026-12-09T17:04:15Z
+    by: system-flow
 stream: S-0910
 tags: [issues]
 touches: [design/issues/I-0421-the-review-page-reads-a-state-s-runs-job-only-when-it-loads-so-a-job-that.md, design/issues/summary.md]

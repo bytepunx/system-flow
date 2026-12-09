@@ -3,11 +3,11 @@ id: T-3886
 type: task
 nature: improvement
 title: flai stream sync and task done's sync run a sub-project's install in the worktree when the rebase brings in its install paths, with a test that reproduces I-0454
-status: in-progress
+status: done
 parent: S-0914
 owner: alex
 created: 2026-12-09T05:08:02Z
-updated: 2026-12-09T16:26:31Z
+updated: 2026-12-09T17:03:00Z
 transitions:
   - to: ready
     at: 2026-12-09T16:06:01Z
@@ -15,10 +15,25 @@ transitions:
   - to: in-progress
     at: 2026-12-09T16:26:31Z
     by: agent-S-0914
+  - to: done
+    at: 2026-12-09T17:03:00Z
+    by: agent-S-0914
 stream: S-0914
 tags: [flai]
-touches: [flai/internal/storygit/sync.go, flai/internal/storygit/install.go, flai/internal/storygit/install_test.go, flai/internal/verify/install.go, flai/cmd/stream.go, flai/cmd/stream_sync.go, flai/cmd/stream_sync_test.go, flai/internal/taskdone/taskdone.go, docs/users/flai-reference.md]
+touches: [flai/internal/storygit/sync.go, flai/internal/storygit/install.go, flai/internal/storygit/install_test.go, flai/internal/verify/install.go, flai/cmd/stream.go, flai/cmd/stream_sync.go, flai/cmd/stream_sync_test.go, flai/internal/taskdone/taskdone.go, docs/users/flai-reference.md, flai/cmd/accept.go, flai/internal/verify/install_test.go]
 after: [T-3884]
+usage:
+  source: log
+  seconds: 2180
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-5
+      input: 120
+      output: 652
+      cache_read: 6819292
+      cache_write: 413271
+      cost: 2.8476
 ---
 # T-3886 flai stream sync and task done's sync run a sub-project's install in the worktree when the rebase brings in its install paths, with a test that reproduces I-0454
 

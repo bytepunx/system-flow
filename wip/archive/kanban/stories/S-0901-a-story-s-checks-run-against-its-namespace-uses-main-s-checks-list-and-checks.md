@@ -3,10 +3,10 @@ id: S-0901
 type: story
 nature: improvement
 title: A story's checks run against its namespace uses main's checks list and checks_timeout_minutes, not its branch's, though the operator wants the branch to control how its namespace is tested
-status: in-progress
+status: done
 owner: alex
 created: 2026-12-09T00:06:11Z
-updated: 2026-12-09T16:21:28Z
+updated: 2026-12-09T17:04:30Z
 transitions:
   - to: ready
     at: 2026-12-09T05:12:09Z
@@ -14,6 +14,12 @@ transitions:
   - to: in-progress
     at: 2026-12-09T10:06:10Z
     by: agent-S-0901
+  - to: review
+    at: 2026-12-09T17:02:51Z
+    by: system-flow
+  - to: done
+    at: 2026-12-09T17:04:30Z
+    by: orchestrator
 tags: [flai, serve, checks, kluster]
 topics: [kluster, checks]
 touches: [design/adrs, design/adrs/README.md, design/system/project-manifest.md, design/system/kluster.md, design/system/flai-cli.md, flai/internal/manifest/manifest_checks.go, flai/internal/manifest/manifest_checks_test.go, flai/internal/manifest/manifest.go, flai/internal/serve/checks_config.go, flai/internal/serve/checks.go, flai/internal/serve/kluster.go, flai/internal/serve/kluster_requests.go, flai/internal/serve/checks_test.go, flai/internal/serve/kluster_test.go, flai/cmd/serve_agent.go, flai/cmd/checks.go, flai/cmd/checks_test.go, flai/cmd/serve_actions_test.go, docs/users/flai.md, docs/operators/settings.md, docs/operators/index.md, design/issues/I-0451-a-story-s-checks-run-against-its-namespace-uses-main-s-checks-list-and-checks.md, design/issues/summary.md, design/issues/I-0457-flai-kluster-env-and-flai-kluster-exec-give-a-story-s-agent-main-s-cluster-not.md, flai/internal/kluster/deploy.go, flai/internal/kluster/deploy_test.go, flai/internal/serve/agents_test.go, flai/internal/serve/kluster_env.go, flai/internal/serve/statejob_test.go]
@@ -24,21 +30,21 @@ agent:
     effort: high
 usage:
   source: log
-  seconds: 5273
+  seconds: 7741
   estimated: true
   priced_by: estimate
   turns:
     - day: 2026-12-09
-      ceremony: 2
+      ceremony: 3
       test_runs: 2
-      work: 69
+      work: 113
   models:
     - model: claude-opus-5-5
-      input: 482
-      output: 2539
-      cache_read: 24849464
-      cache_write: 1300265
-      cost: 10.2932
+      input: 578
+      output: 72182
+      cache_read: 34658027
+      cache_write: 1467110
+      cost: 16.5496
   strategic:
     - kind: planner
       seconds: 2
@@ -85,8 +91,8 @@ finalized:
 This story remediates [I-0451](../../../design/issues/I-0451-a-story-s-checks-run-against-its-namespace-uses-main-s-checks-list-and-checks.md), "A story's checks run against its namespace uses main's checks list and checks_timeout_minutes, not its branch's, though the operator wants the branch to control how its namespace is tested". The issue recommends no solution yet: propose one from its instances before building it.
 
 ## Acceptance criteria
-- [ ] The cause I-0451 describes no longer occurs, with a test that reproduces it where one fits
-- [ ] I-0451 is closed with `flai issue close I-0451 --reason` saying what fixed it
+- [x] The cause I-0451 describes no longer occurs, with a test that reproduces it where one fits
+- [x] I-0451 is closed with `flai issue close I-0451 --reason` saying what fixed it
 
 ## Tasks
 - T-3853 Parse a manifest's checks and checks_timeout_minutes from bytes read at a commit
@@ -128,3 +134,12 @@ Forecast: `flai forecast` gave 2m from size 2 before the touches were written, a
 Cost of delay: `flai cod` gave 25.00 USD a week from the operator's input, 10m lost per 168h cycle at 150 USD an hour. It stands: there is one occurrence, and until this lands it hurts only a project with no host override and a story that changes its checks.
 
 No `after`: the story reads nothing an open story writes. S-0890 and S-0894, whose code it builds on, are accepted.
+
+### Accepted by the orchestrator
+
+- Verified: 245a914fd117c6a650d6aef7ef89e64259f9c4d8
+- At: 2026-12-09T17:04:30Z
+
+Verdict: pass at 245a914fd117c6a650d6aef7ef89e64259f9c4d8
+- 1: flai/internal/serve/checks_config.go, flai/internal/manifest/manifest_checks.go, flai/internal/serve/checks.go, flai/internal/serve/kluster.go, flai/internal/serve/kluster_env.go, flai/internal/serve/kluster_requests.go, flai/internal/kluster/deploy.go, flai/cmd/checks.go, flai/cmd/serve_agent.go, flai/internal/serve/checks_test.go, flai/internal/serve/kluster_test.go, flai/internal/manifest/manifest_checks_test.go, flai/internal/kluster/deploy_test.go, flai/cmd/checks_test.go, flai/cmd/serve_actions_test.go, design/adrs/0353-a-story-s-checks-run-takes-its-commands-and-timeout-from-the-host-s-override.md, design/adrs/README.md, design/system/flai-cli.md, design/system/kluster.md, design/system/project-manifest.md, docs/operators/index.md, docs/operators/settings.md, docs/users/flai.md
+- 2: design/issues/I-0451-a-story-s-checks-run-against-its-namespace-uses-main-s-checks-list-and-checks.md, design/issues/summary.md

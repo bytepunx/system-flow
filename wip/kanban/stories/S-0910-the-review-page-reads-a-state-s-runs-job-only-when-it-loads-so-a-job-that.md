@@ -3,14 +3,17 @@ id: S-0910
 type: story
 nature: improvement
 title: The review page reads a state's runs job only when it loads, so a job that starts while the page is open shows only after a reload
-status: ready
+status: in-progress
 owner: alex
 created: 2026-12-09T00:06:19Z
-updated: 2026-12-09T16:34:44Z
+updated: 2026-12-09T17:02:58Z
 transitions:
   - to: ready
     at: 2026-12-09T05:12:11Z
     by: alex
+  - to: in-progress
+    at: 2026-12-09T17:02:58Z
+    by: agent-S-0910
 tags: [flai, flaiover, dashboard]
 topics: [dashboard]
 touches: [design/adrs/README.md, flai/internal/serve/statejob.go, flai/internal/serve/statejob_test.go, flai/internal/serve/autoresolve.go, design/system/flai-cli.md, flaiover/src/lib/components/Review.svelte, flaiover/src/lib/components/Review.svelte.test.ts, design/system/flaiover-dashboard.md, docs/users/flaiover.md, design/issues/I-0421-the-review-page-reads-a-state-s-runs-job-only-when-it-loads-so-a-job-that.md, design/issues/summary.md]

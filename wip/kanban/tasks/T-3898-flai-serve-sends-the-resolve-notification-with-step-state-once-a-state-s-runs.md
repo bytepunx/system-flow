@@ -3,12 +3,15 @@ id: T-3898
 type: task
 nature: improvement
 title: flai serve sends the resolve notification with step state once a state's runs job is recorded, with a test
-status: backlog
+status: ready
 parent: S-0910
 owner: alex
 created: 2026-12-09T05:08:55Z
-updated: 2026-12-09T05:08:55Z
-transitions: []
+updated: 2026-12-09T17:04:14Z
+transitions:
+  - to: ready
+    at: 2026-12-09T17:04:14Z
+    by: system-flow
 stream: S-0910
 tags: [flai, serve]
 touches: [flai/internal/serve/statejob.go, flai/internal/serve/statejob_test.go, flai/internal/serve/autoresolve.go, design/system/flai-cli.md]

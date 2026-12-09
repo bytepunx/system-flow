@@ -3,12 +3,15 @@ id: T-3899
 type: task
 nature: improvement
 title: The review page re-reads resolve.status on a resolve notification for its story while it follows no job, with a test
-status: backlog
+status: ready
 parent: S-0910
 owner: alex
 created: 2026-12-09T05:09:03Z
-updated: 2026-12-09T05:09:03Z
-transitions: []
+updated: 2026-12-09T17:04:14Z
+transitions:
+  - to: ready
+    at: 2026-12-09T17:04:14Z
+    by: system-flow
 stream: S-0910
 tags: [flaiover, dashboard]
 touches: [flaiover/src/lib/components/Review.svelte, flaiover/src/lib/components/Review.svelte.test.ts, design/system/flaiover-dashboard.md, docs/users/flaiover.md]

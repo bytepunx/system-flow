@@ -3,12 +3,18 @@ id: T-3897
 type: task
 nature: improvement
 title: Record in an ADR that flai serve tells the dashboard when a state's runs job starts and the review page re-reads its job then
-status: backlog
+status: in-progress
 parent: S-0910
 owner: alex
 created: 2026-12-09T05:08:48Z
-updated: 2026-12-09T05:08:48Z
-transitions: []
+updated: 2026-12-09T17:04:15Z
+transitions:
+  - to: ready
+    at: 2026-12-09T17:04:14Z
+    by: system-flow
+  - to: in-progress
+    at: 2026-12-09T17:04:15Z
+    by: system-flow
 stream: S-0910
 tags: [flai, flaiover, adr]
 touches: [design/adrs/README.md]

@@ -24,16 +24,16 @@ touches: [design/system/project-manifest.md, docs/users/flai.md, docs/operators/
 after: [T-3882]
 usage:
   source: log
-  seconds: 1110
+  seconds: 1128
   estimated: true
   priced_by: estimate
   models:
     - model: claude-opus-5-5
-      input: 66
-      output: 511
-      cache_read: 2898236
-      cache_write: 71967
-      cost: 1.1692
+      input: 68
+      output: 535
+      cache_read: 3169937
+      cache_write: 76495
+      cost: 1.2783
 ---
 # T-3889 Say in the manifest design, the user guide, and the settings index that a sync installs a sub-project whose install paths main changed
 

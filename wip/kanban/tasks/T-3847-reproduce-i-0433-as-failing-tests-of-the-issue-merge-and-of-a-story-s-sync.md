@@ -3,11 +3,11 @@ id: T-3847
 type: task
 nature: improvement
 title: Reproduce I-0433 as failing tests of the issue merge and of a story's sync after it closes its issue
-status: in-progress
+status: done
 parent: S-0912
 owner: alex
 created: 2026-12-09T05:06:30Z
-updated: 2026-12-09T16:34:17Z
+updated: 2026-12-09T16:56:17Z
 transitions:
   - to: ready
     at: 2026-12-09T16:34:15Z
@@ -15,9 +15,24 @@ transitions:
   - to: in-progress
     at: 2026-12-09T16:34:17Z
     by: agent-S-0912
+  - to: done
+    at: 2026-12-09T16:56:17Z
+    by: agent-S-0912
 stream: S-0912
 tags: [flai, sync, issues, tests]
 touches: [flai/internal/issues/merge_test.go, flai/cmd/stream_sync_test.go]
+usage:
+  source: log
+  seconds: 1319
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-5
+      input: 62
+      output: 347
+      cache_read: 2690974
+      cache_write: 248556
+      cost: 1.1573
 ---
 # T-3847 Reproduce I-0433 as failing tests of the issue merge and of a story's sync after it closes its issue
 
@@ -35,3 +50,8 @@ Write the tests that show I-0433 before anything is fixed, so the fix is chosen 
 - This task's Notes say which part `Merge` refuses today (the body after `## Instances`, or anything else) in the words of its error.
 
 ## Notes
+
+- `Merge` refuses today with `issue file not merged: I-0001: the two sides changed the body after its Instances section differently; merge the file by hand`. It names the tail alone: `status`, changed on the branch only, and `updated`, which takes the later side, do not stop it, as the planner judged against I-0433's instance.
+- Tests added, skipped until T-3850: `TestMergeKeepsTheRemediatesLineMainWroteAndTheBranchsClose`, `TestMergeKeepsTheRemediatesLineMainWroteAndTheBranchsBumpAndClose` (`merge_test.go`), and `testSyncMergesTheBranchsCloseWithTheRemediatesLineMainWrote` (`stream_sync_test.go`, run from `TestAsTester`). Each failed with its skip removed: the two unit tests with the error above, the sync with `ok: false` and the issue file in conflict.
+- Added, not skipped, passing today: `TestMergeRefusesARemediationLineBothSidesChangedDifferently`, a Remediation line both sides change by the same word differently, which must keep refusing. The existing `description` case of `TestMergeRefusesWhatBothSidesChangedDifferently` covers the head.
+- Main's line first is asserted with main as ours, as a rebase calls `Merge`; with the sides swapped only both lines are asserted.

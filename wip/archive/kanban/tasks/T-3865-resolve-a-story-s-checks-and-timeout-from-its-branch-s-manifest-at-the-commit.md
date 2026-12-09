@@ -29,11 +29,11 @@ usage:
   priced_by: estimate
   models:
     - model: claude-opus-5-5
-      input: 117
-      output: 587
-      cache_read: 6951451
-      cache_write: 232600
-      cost: 2.8278
+      input: 106
+      output: 4366
+      cache_read: 6965924
+      cache_write: 226528
+      cost: 3.2904
 ---
 # T-3865 Resolve a story's checks and timeout from its branch's manifest at the commit the run checks, from every entry point
 

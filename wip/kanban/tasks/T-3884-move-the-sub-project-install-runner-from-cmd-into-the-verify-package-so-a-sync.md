@@ -33,7 +33,7 @@ usage:
       output: 247
       cache_read: 2084418
       cache_write: 66041
-      cost: 0.8465
+      cost: 0.8467
 ---
 # T-3884 Move the sub-project install runner from cmd into the verify package so a sync can call it
 

@@ -29,11 +29,11 @@ usage:
   priced_by: estimate
   models:
     - model: claude-opus-5-5
-      input: 164
-      output: 910
-      cache_read: 8702951
-      cache_write: 547692
-      cost: 3.6413
+      input: 135
+      output: 27404
+      cache_read: 8972662
+      cache_write: 336523
+      cost: 4.2687
 ---
 # T-3870 Give a story's checks run the namespace variables of the kluster block its namespace was deployed with
 
