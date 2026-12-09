@@ -878,7 +878,7 @@ flai unblock S-0678   # S-0678 unblocked at its close, 2026-11-11T06:15:07Z
 ### The board
 
 ```bash
-flai board          # stories by column with age, nature, blocked flag, WIP counts
+flai board          # stories by column, each headed by its kind and WIP count, with age, nature, blocked flag
 flai board --all    # epics and tasks too
 flai board --epic E-0012   # only the epic, its stories, and their tasks
 flai board --json
@@ -886,6 +886,19 @@ flai board limit in-progress 3   # the column's WIP limit; 0 for none
 ```
 
 The columns are the states of the project's workflow file, `design/workflows/board.md`, with the moves between them and the rules each passes ([ADR-0301](../../design/adrs/0301-the-board-is-a-workflow-file-design-workflows-board-md-whose-front-matter-names.md)). A project with no file runs the baseline flai carries: `backlog`, `ready`, `in-progress`, `review`, `done`, and `cancelled`. flai reads the file of the checkout it runs in: in a story's worktree, the story branch's file, so a story that changes the board runs it there first; in the main checkout, and for `flai serve` and the dashboard, main's. The MCP server reads the file again at a call when it changed since it last read it ([ADR-0307](../../design/adrs/0307-flai-reads-the-workflow-file-of-the-checkout-it-opens-refuses-to-open-a.md)).
+
+`flai board` heads each column with its state, its kind in brackets, and, where the column has a WIP limit, its count of stories against it. The kind is the one the workflow file gives the state: `queue`, `active`, `waiting`, `accepted`, or `cancelled`. On the baseline the headers read:
+
+```text
+backlog [queue]
+ready [queue] (0/5)
+in-progress [active] (0/2)
+review [waiting] (0/3)
+done [accepted]
+cancelled [cancelled]
+```
+
+A state your workflow adds reads the same way, such as `testing [active] (0/2)`. `flai board --json` and the MCP `board` tool give the kind as each lane's `kind`.
 
 A file flai cannot run stops everything but `flai check`: one that does not parse, or has an error under a `workflow.` code but `workflow.suite`, which only `flai check` reports ([Check the repository](#check-the-repository)). Every command and `flai serve` refuse to open the project with `open the project at <root>: its workflow file cannot be run:`, then the finding's path and line, code, and message. The MCP server still starts, and refuses each tool call with the finding until the file is fixed; it reads the file again at the next call. Nothing falls back to the baseline. `flai serve` logs a refused open once per finding. A warning, `workflow.unreachable`, and `workflow.item`, an item naming a state the file lacks, stop nothing. How to change the file is the [change the board runbook](../operators/runbooks/change-the-board.md).
 
