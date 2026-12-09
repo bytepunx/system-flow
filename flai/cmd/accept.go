@@ -1543,6 +1543,14 @@ func (a *app) printAccept(acc *accepted) error {
 		if res.VerifyRunningWhy != "" {
 			fmt.Fprintf(a.out, "close-out running: %s\n", res.VerifyRunningWhy)
 		}
+		// what the blocked acceptance waits on, link by link (S-0923)
+		for i, w := range res.Waits {
+			if i == 0 {
+				fmt.Fprintf(a.out, "waits on: %s\n", w.What)
+				continue
+			}
+			fmt.Fprintf(a.out, "  which waits on: %s\n", w.What)
+		}
 		// wip is committed as a matter of course and goes unlisted; the
 		// shared set's other files are named, as the operator may not expect
 		// them in the commit

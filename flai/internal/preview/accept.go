@@ -181,7 +181,52 @@ type Acceptance struct {
 	// what no rebase and close-out settles holds it (I-0438).
 	Resolvable bool     `json:"resolvable,omitempty"`
 	Resolves   []string `json:"resolves,omitempty"`
+	// Waits is what a blocked acceptance waits on, link by link: the story's
+	// running close-out, resolve, or state job, what that job waits on, and
+	// what that waits on in turn, as far as the records go (S-0923). It is a
+	// note beside the blockers, which it does not change; nil while nothing
+	// blocks the acceptance or no job of the story runs.
+	Waits []Wait `json:"waits,omitempty"`
 }
+
+// Wait is one link of what a blocked acceptance waits on (S-0923).
+type Wait struct {
+	// What is the link as one phrase.
+	What string `json:"what"`
+	// Kind is what the link is: the running job's kind, WaitCloseOut,
+	// closeout.KindResolve, or closeout.KindState, for the first;
+	// closeout.WaitKlusterDeploy or closeout.WaitKlusterChecks for what that
+	// job waits on; and WaitKlusterRunning, WaitUpgrade, or WaitKlusterPass
+	// for what that waits on.
+	Kind string `json:"kind"`
+	// Job is the running job's id, on the first link.
+	Job string `json:"job,omitempty"`
+	// Story and Commit are the story and the head the link is at.
+	Story  string `json:"story,omitempty"`
+	Commit string `json:"commit,omitempty"`
+	// Since is when the link began: the job's start, its wait's, or the
+	// running deploy's.
+	Since time.Time `json:"since,omitzero"`
+	// Release is the flai release whose upgrade holds the kluster pass's
+	// jobs, on a WaitUpgrade link.
+	Release string `json:"release,omitempty"`
+}
+
+// The kinds of a Wait that are not a job's kind nor what a job waits on
+// (S-0923).
+const (
+	// WaitCloseOut is a running close-out job.
+	WaitCloseOut = "close-out"
+	// WaitKlusterRunning is the namespace's deploy at the awaited head,
+	// running as its record says.
+	WaitKlusterRunning = "kluster running"
+	// WaitUpgrade is flai serve's upgrade, whose drain holds the kluster
+	// pass's jobs.
+	WaitUpgrade = "upgrade"
+	// WaitKlusterPass is flai serve's kluster pass, which has recorded no
+	// such deploy or checks run yet.
+	WaitKlusterPass = "kluster pass"
+)
 
 // RemoteMerge is the merge of a story's pull request on the forge under
 // pull-request acceptance (ADR-0170): what the preview read of it from the
@@ -296,7 +341,8 @@ func Accept(r execx.Runner, repo *workitem.Repo, it *workitem.Item, by string, n
 // them, have the blocker verify_suites while the story's last flai verify did
 // not run one of those suites (ADR-0312 §3). A story's close-out job running
 // at another commit than its last report is named beside the blockers, which
-// it does not change (I-0384).
+// it does not change (I-0384), and so, for a blocked acceptance, is the job of
+// the story that runs and what it waits on (S-0923).
 func AcceptWith(r execx.Runner, repo *workitem.Repo, it *workitem.Item, by string, now time.Time, log *slog.Logger, opts AcceptOptions) (*Acceptance, error) {
 	// Without git (a project that is not a repository) acceptance is the
 	// transition and the archive; with git it also merges and commits.
@@ -491,6 +537,11 @@ func AcceptWith(r execx.Runner, repo *workitem.Repo, it *workitem.Item, by strin
 	}
 	for _, b := range res.OrchestratorBlockers {
 		res.Blockers = append(res.Blockers, b.Message)
+	}
+	// a blocked acceptance names the job of the story that runs and what it
+	// waits on, as far as the records go (S-0923)
+	if it.Type == workitem.Story && !res.Resumed && len(res.Blockers) > 0 {
+		res.Waits = waitChain(repo, it.ID, log)
 	}
 	// what a rebase and resolve clears, by the rule the orchestrator's
 	// request is taken on (ADR-0331 §2, I-0438)
@@ -846,6 +897,106 @@ func klusterHeld(r execx.Runner, repo *workitem.Repo, id string, checksOn bool) 
 // action is on, for the reason why gives, naming the ways out (ADR-0254 §5a).
 func KlusterBlocker(id, why string) Blocker {
 	return Blocker{Code: BlockKluster, Message: fmt.Sprintf("the kluster host action is on, so %s is accepted only once its namespace was deployed at its head and, while the checks host action is on, the checks run against it passed there: %s; wait for flai serve to deploy it and run its checks, which flai kluster status shows, deploy it with flai kluster deploy %s in a shell on the host, or, as the operator in a shell, accept it with flai accept %s --without-kluster (ADR-0254)", id, why, id, id)}
+}
+
+// waitChain is what story id's running job waits on, link by link (S-0923):
+// the job, its state job before its close-out or resolve job; what it waits
+// on, as its record says, without the upgrade that holds it; and what that
+// waits on in turn, the deploy of the story's namespace running at the
+// awaited head as its record says, else the upgrade that holds the kluster
+// pass's jobs, else the kluster pass that has recorded nothing yet. Nil while
+// no job of the story runs. A job or a record that cannot be read ends the
+// chain before it, logged, so that it moves no blocker.
+func waitChain(repo *workitem.Repo, id string, log *slog.Logger) []Wait {
+	j, ok := runningJob(repo.CacheDir(), id, log)
+	if !ok {
+		return nil
+	}
+	chain := []Wait{jobLink(j)}
+	if j.WaitsOn == nil {
+		return chain
+	}
+	w := *j.WaitsOn
+	held := w.Held
+	w.Held = ""
+	chain = append(chain, Wait{What: w.Describe(), Kind: w.Kind, Story: w.Story, Commit: w.Commit, Since: w.Since})
+	if l, ok := klusterLink(repo, w, held, log); ok {
+		chain = append(chain, l)
+	}
+	return chain
+}
+
+// runningJob is story id's state job when it runs, else its close-out or
+// resolve job when that runs, under cacheDir, and true; false when neither
+// runs or the one that might cannot be read, which is logged.
+func runningJob(cacheDir, id string, log *slog.Logger) (closeout.Job, bool) {
+	for _, read := range []func(string, string) (closeout.Job, bool, error){closeout.ReadStateJob, closeout.ReadJob} {
+		j, ok, err := read(cacheDir, id)
+		if err != nil {
+			log.Warn("cannot tell what a job of the story waits on", "component", "accept", "item", id, "err", err)
+			continue
+		}
+		if ok && j.Running() {
+			return j, true
+		}
+	}
+	return closeout.Job{}, false
+}
+
+// jobLink is the first link of a wait chain, running job j: its story, kind,
+// id, the state a state job runs for, and its head.
+func jobLink(j closeout.Job) Wait {
+	name, kind := "close-out job", WaitCloseOut
+	switch j.Kind {
+	case closeout.KindState:
+		name, kind = "state job", closeout.KindState
+	case closeout.KindResolve:
+		name, kind = "resolve job", closeout.KindResolve
+	}
+	what := j.Story + "'s " + name + " " + j.ID
+	if j.Kind == closeout.KindState && j.State != "" {
+		what += " on entering " + j.State
+	}
+	if j.Head != "" {
+		what += ", at " + short(j.Head)
+	}
+	return Wait{What: what, Kind: kind, Job: j.ID, Story: j.Story, Commit: j.Head, Since: j.Started}
+}
+
+// klusterLink is what w, a wait on the kluster pass's deploy or checks run,
+// waits on: the deploy of its story's namespace when the namespace's record
+// says it runs at w's head, else held, the flai release whose upgrade holds
+// the kluster pass's jobs, when one does, else the kluster pass, which has
+// recorded no such deploy or checks run yet; false for a wait on anything
+// else, and for a record that cannot be read, which is logged.
+func klusterLink(repo *workitem.Repo, w closeout.JobWait, held string, log *slog.Logger) (Wait, bool) {
+	if w.Kind != closeout.WaitKlusterDeploy && w.Kind != closeout.WaitKlusterChecks {
+		return Wait{}, false
+	}
+	ns, err := kluster.StoryNamespace(w.Story)
+	if err != nil {
+		log.Warn("cannot tell what a job's wait on the kluster pass waits on", "component", "accept", "item", w.Story, "err", err)
+		return Wait{}, false
+	}
+	rec, ok, err := kluster.ReadRecord(repo.MainRoot, ns)
+	if err != nil {
+		log.Warn("cannot tell what a job's wait on the kluster pass waits on", "component", "accept", "item", w.Story, "err", err)
+		return Wait{}, false
+	}
+	switch {
+	case ok && rec.Outcome == kluster.OutcomeRunning && rec.Commit == w.Commit:
+		what := fmt.Sprintf("the deploy of namespace %s at %s, running since %s", ns, short(w.Commit), rec.StartedAt.UTC().Format("15:04:05Z"))
+		return Wait{What: what, Kind: WaitKlusterRunning, Story: w.Story, Commit: w.Commit, Since: rec.StartedAt}, true
+	case held != "":
+		what := "flai serve's upgrade to flai " + held + ", whose drain holds the kluster pass's jobs"
+		return Wait{What: what, Kind: WaitUpgrade, Release: held}, true
+	}
+	run := "deploy"
+	if w.Kind == closeout.WaitKlusterChecks {
+		run = "checks run"
+	}
+	what := fmt.Sprintf("flai serve's kluster pass, which has recorded no %s of %s at %s yet", run, w.Story, short(w.Commit))
+	return Wait{What: what, Kind: WaitKlusterPass, Story: w.Story, Commit: w.Commit}, true
 }
 
 // doneBy is who made it's last move to a state of w's accepted kind, as its

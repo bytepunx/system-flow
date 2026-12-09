@@ -576,6 +576,101 @@ func TestTheKlusterGateNeverOpensUnread(t *testing.T) {
 	}
 }
 
+// writeStateJob writes j, a state job, as story j.Story's under repo's cache
+// dir, as flai serve keeps it.
+func writeStateJob(t *testing.T, repo *workitem.Repo, j closeout.Job) {
+	t.Helper()
+	dir := closeout.Dir(repo.CacheDir())
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	j.Kind = closeout.KindState
+	if err := closeout.WriteJob(dir, j); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// S-0923 criterion 4: the preview of an acceptance the kluster gate blocks
+// names the story's state job, what it waits on, the deploy at its head, and
+// what that waits on: the upgrade that holds the kluster pass's jobs, naming
+// its release, the deploy running at the head once its record says so, or
+// else the kluster pass that has recorded none yet. A close-out job that waits
+// on nothing is the chain alone; an acceptance nothing blocks, or one no job
+// runs for, has none.
+func TestABlockedAcceptanceNamesTheJobItWaitsOnAndWhatThatWaitsOn(t *testing.T) {
+	at := time.Date(2026, 12, 9, 17, 40, 0, 0, time.UTC)
+	log := slog.New(slog.NewTextHandler(io.Discard, nil))
+	repo, s := forgeRepo(t, "local", at)
+	repo.Manifest.Kluster = &manifest.Kluster{Config: "kluster.yaml"}
+	git := withGit{gitAnswers{
+		"rev-parse --is-inside-work-tree":                                   "true",
+		"rev-parse --verify --quiet refs/heads/story/" + s.ID:               forgeHead,
+		"rev-parse --verify --quiet refs/heads/story/" + s.ID + "^{commit}": forgeHead,
+	}}
+	accept := func(opts AcceptOptions) *Acceptance {
+		t.Helper()
+		res, err := AcceptWith(git, repo, s, "alex", at, log, opts)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return res
+	}
+	on := AcceptOptions{KlusterOn: true, ChecksOn: true}
+	if res := accept(on); res.KlusterBlocker == nil || res.Waits != nil {
+		t.Fatalf("with no job running a blocked acceptance names no wait: %+v %+v", res.KlusterBlocker, res.Waits)
+	}
+
+	started := time.Date(2026, 12, 9, 17, 24, 4, 0, time.UTC)
+	id := s.ID + "-20261209T172404Z"
+	wait := &closeout.JobWait{Kind: closeout.WaitKlusterDeploy, Story: s.ID, Commit: forgeHead, Since: started, Held: "1.115.43"}
+	writeStateJob(t, repo, closeout.Job{ID: id, Story: s.ID, By: "flai-serve", Started: started, Head: forgeHead, State: workitem.Review, Entry: started, WaitsOn: wait})
+	job := Wait{What: s.ID + "'s state job " + id + " on entering review, at abc1234def56", Kind: closeout.KindState, Job: id, Story: s.ID, Commit: forgeHead, Since: started}
+	deploy := Wait{What: "the kluster deploy of " + s.ID + " at abc1234def56 since 17:24:04Z", Kind: closeout.WaitKlusterDeploy, Story: s.ID, Commit: forgeHead, Since: started}
+	upgrade := Wait{What: "flai serve's upgrade to flai 1.115.43, whose drain holds the kluster pass's jobs", Kind: WaitUpgrade, Release: "1.115.43"}
+	res := accept(on)
+	if res.KlusterBlocker == nil || !slices.Equal(res.Waits, []Wait{job, deploy, upgrade}) {
+		t.Errorf("the chain must name the state job, the deploy at its head, and the upgrade that holds it:\n got %+v\nwant %+v", res.Waits, []Wait{job, deploy, upgrade})
+	}
+	if data, err := json.Marshal(res); err != nil || !strings.Contains(string(data), `"waits":[{"what":"`+s.ID+`'s state job `+id) || !strings.Contains(string(data), `"release":"1.115.43"`) {
+		t.Errorf("--json must carry waits: %s %v", data, err)
+	}
+	if res := accept(AcceptOptions{KlusterOn: true, ChecksOn: true, Orchestrator: true}); !slices.Equal(res.Waits, []Wait{job, deploy, upgrade}) {
+		t.Errorf("the orchestrator's blocked acceptance names the chain too: %+v", res.Waits)
+	}
+
+	// the deploy running at the head, as its record says, is what it waits on
+	ns := strings.ToLower(s.ID)
+	deployStart := started.Add(time.Minute)
+	writeKlusterRecord(t, repo, kluster.Record{Story: s.ID, Namespace: ns, Commit: forgeHead, StartedAt: deployStart, Outcome: kluster.OutcomeRunning})
+	running := Wait{What: "the deploy of namespace " + ns + " at abc1234def56, running since 17:25:04Z", Kind: WaitKlusterRunning, Story: s.ID, Commit: forgeHead, Since: deployStart}
+	if res := accept(on); !slices.Equal(res.Waits, []Wait{job, deploy, running}) {
+		t.Errorf("a deploy running at the head ends the chain:\n got %+v\nwant %+v", res.Waits, []Wait{job, deploy, running})
+	}
+
+	// nothing holds it and nothing runs: the kluster pass has recorded none yet
+	writeKlusterRecord(t, repo, kluster.Record{Story: s.ID, Namespace: ns, Commit: forgeOther, StartedAt: deployStart, Outcome: kluster.OutcomeRunning})
+	wait.Held = ""
+	writeStateJob(t, repo, closeout.Job{ID: id, Story: s.ID, By: "flai-serve", Started: started, Head: forgeHead, State: workitem.Review, Entry: started, WaitsOn: wait})
+	pass := Wait{What: "flai serve's kluster pass, which has recorded no deploy of " + s.ID + " at abc1234def56 yet", Kind: WaitKlusterPass, Story: s.ID, Commit: forgeHead}
+	if res := accept(on); !slices.Equal(res.Waits, []Wait{job, deploy, pass}) {
+		t.Errorf("a deploy neither held nor running waits on the kluster pass:\n got %+v\nwant %+v", res.Waits, []Wait{job, deploy, pass})
+	}
+
+	// an acceptance nothing blocks, here a project without git, names no wait,
+	// though the job runs
+	if res, err := AcceptWith(gitAnswers{}, repo, s, "alex", at, log, on); err != nil || len(res.Blockers) != 0 || res.Waits != nil {
+		t.Errorf("an acceptance nothing blocks names no wait: %q %+v %v", res.Blockers, res.Waits, err)
+	}
+
+	// the state job ended: the close-out job that runs is the chain alone
+	writeStateJob(t, repo, closeout.Job{ID: id, Story: s.ID, By: "flai-serve", Started: started, Head: forgeHead, State: workitem.Review, Entry: started, Ended: at})
+	writeRunningJob(t, repo, closeout.Job{ID: "job-9", Story: s.ID, By: "agent-" + s.ID, Started: started, Head: forgeHead})
+	closeOut := Wait{What: s.ID + "'s close-out job job-9, at abc1234def56", Kind: WaitCloseOut, Job: "job-9", Story: s.ID, Commit: forgeHead, Since: started}
+	if res := accept(on); !slices.Equal(res.Waits, []Wait{closeOut}) {
+		t.Errorf("a close-out job that waits on nothing is the chain alone:\n got %+v\nwant %+v", res.Waits, []Wait{closeOut})
+	}
+}
+
 // S-0422 criterion 4: a story whose branch changes nothing beyond main is
 // accepted as any story, formula or not: its preview names no blocker for the
 // empty diff. Under the orchestrator, an ordinary story's evidence is still
