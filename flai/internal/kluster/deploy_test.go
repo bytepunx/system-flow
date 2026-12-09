@@ -17,6 +17,7 @@ import (
 
 	"github.com/bytepunx/system-flow/flai/internal/manifest"
 	"github.com/bytepunx/system-flow/flai/internal/workflow"
+	"github.com/bytepunx/system-flow/flai/internal/workitem"
 )
 
 // fakeDocker is a docker on PATH that logs each call to $FAKE_LOG; lists
@@ -1921,5 +1922,184 @@ func TestPromoteBuildsMainsBlock(t *testing.T) {
 	}
 	if len(f.branch.shown) != 0 {
 		t.Errorf("a promotion reads no branch's block: %q", f.branch.shown)
+	}
+}
+
+// ADR-0349 §2: a namespace's first deploy holds it from its start, a deploy
+// in place carries the time it reads on, a record written before held_since
+// was kept gives its started_at, and a record with no time at all is held
+// from the deploy.
+func TestHeldSince(t *testing.T) {
+	start := time.Date(2026, 12, 8, 12, 0, 0, 0, time.UTC)
+	held := start.Add(-3 * time.Hour)
+	started := start.Add(-time.Hour)
+	for _, c := range []struct {
+		name string
+		prev Record
+		had  bool
+		want time.Time
+	}{
+		{"a first deploy", Record{}, false, start},
+		{"a deploy in place", Record{HeldSince: held, StartedAt: started}, true, held},
+		{"a deploy in place over a record written before held_since", Record{StartedAt: started}, true, started},
+		{"a deploy over a record with no time", Record{}, true, start},
+	} {
+		if got := heldSince(c.prev, c.had, start); !got.Equal(c.want) {
+			t.Errorf("%s: held since %v, want %v", c.name, got, c.want)
+		}
+	}
+	if got := (Record{StartedAt: started}).Held(); !got.Equal(started) {
+		t.Errorf("a record with no held_since is held since its started_at: %v", got)
+	}
+	if got := (Record{HeldSince: held, StartedAt: started}).Held(); !got.Equal(held) {
+		t.Errorf("a record is held since its held_since: %v", got)
+	}
+}
+
+// ADR-0349 §2: a deploy in place keeps the namespace's held_since, and a
+// teardown drops it with the record, so the next deploy holds the namespace
+// afresh; a deploy in place over a record written before held_since was kept
+// carries its started_at on.
+func TestADeployInPlaceKeepsHeldSinceAndATeardownDropsIt(t *testing.T) {
+	f := teardownSetup(t)
+	f.deployed(t, "S-0578")
+	first, _, err := ReadRecord(f.root, "s-0578")
+	if err != nil || first.HeldSince.IsZero() || !first.HeldSince.Equal(first.StartedAt) {
+		t.Fatalf("the first deploy holds the namespace from its start: %+v %v", first, err)
+	}
+	if _, err := f.c.Deploy(context.Background(), f.m, "S-0578", "in-progress", f.worktree, commitB, &bytes.Buffer{}); err != nil {
+		t.Fatal(err)
+	}
+	again, _, err := ReadRecord(f.root, "s-0578")
+	if err != nil || again.Commit != commitB || !again.HeldSince.Equal(first.HeldSince) {
+		t.Errorf("a deploy in place keeps held_since %v: %+v %v", first.HeldSince, again, err)
+	}
+	if _, err := f.c.Teardown(context.Background(), f.m, "S-0578", f.worktree, &bytes.Buffer{}); err != nil {
+		t.Fatal(err)
+	}
+	f.deployed(t, "S-0578")
+	fresh, _, err := ReadRecord(f.root, "s-0578")
+	if err != nil || !fresh.HeldSince.Equal(fresh.StartedAt) || !fresh.HeldSince.After(first.HeldSince) {
+		t.Errorf("a deploy after a teardown holds the namespace afresh, after %v: %+v %v", first.HeldSince, fresh, err)
+	}
+
+	old := fresh
+	old.HeldSince, old.StartedAt = time.Time{}, time.Date(2026, 12, 1, 9, 0, 0, 0, time.UTC)
+	if err := putRecord(f.root, old); err != nil {
+		t.Fatal(err)
+	}
+	if data, err := os.ReadFile(RecordPath(f.root, "s-0578")); err != nil || strings.Contains(string(data), "held_since") {
+		t.Fatalf("a record with no held_since writes none: %s %v", data, err)
+	}
+	f.deployed(t, "S-0578")
+	if r, _, err := ReadRecord(f.root, "s-0578"); err != nil || !r.HeldSince.Equal(old.StartedAt) {
+		t.Errorf("a deploy in place over a record written before held_since carries its started_at %v: %+v %v", old.StartedAt, r, err)
+	}
+}
+
+// moves are a story's transitions into states at the times given, oldest
+// first.
+func moves(steps ...string) []workitem.Transition {
+	var out []workitem.Transition
+	for i := 0; i+1 < len(steps); i += 2 {
+		out = append(out, workitem.Transition{To: steps[i], At: steps[i+1], By: "agent"})
+	}
+	return out
+}
+
+// ADR-0349 §1: a namespace is kept from review when its story last entered
+// its active state from a waiting one after the namespace was first deployed.
+func TestKeptFromReview(t *testing.T) {
+	flow := workflow.Baseline()
+	before := Record{HeldSince: time.Date(2026, 12, 8, 9, 0, 0, 0, time.UTC)}
+	after := Record{HeldSince: time.Date(2026, 12, 8, 11, 0, 0, 0, time.UTC)}
+	legacy := Record{StartedAt: before.HeldSince}
+	sentBack := moves("ready", "2026-12-08T07:00:00Z", "in-progress", "2026-12-08T08:00:00Z", "review", "2026-12-08T08:30:00Z", "in-progress", "2026-12-08T10:00:00Z")
+	for _, c := range []struct {
+		name   string
+		r      Record
+		moves  []workitem.Transition
+		status string
+		kept   bool
+		counts bool
+	}{
+		{"sent back after the namespace was made", before, sentBack, "in-progress", true, false},
+		{"sent back, a record written before held_since", legacy, sentBack, "in-progress", true, false},
+		{"sent back, the namespace made again since", after, sentBack, "in-progress", false, true},
+		{"pulled from ready", before, moves("ready", "2026-12-08T07:00:00Z", "in-progress", "2026-12-08T10:00:00Z"), "in-progress", false, true},
+		{"in review", before, sentBack[:3], "review", false, false},
+		{"no record, its asked deploy waiting", Record{}, sentBack, "in-progress", false, true},
+		{"no moves", before, nil, "in-progress", false, true},
+		{"an entry whose time cannot be read", before, moves("review", "2026-12-08T08:30:00Z", "in-progress", "yesterday"), "in-progress", false, true},
+		{"moved into in-progress twice after review", before, append(slices.Clone(sentBack), workitem.Transition{To: "in-progress", At: "2026-12-08T12:00:00Z"}), "in-progress", true, false},
+	} {
+		if got := KeptFromReview(c.r, c.moves, flow); got != c.kept {
+			t.Errorf("%s: kept from review = %t, want %t", c.name, got, c.kept)
+		}
+		if got := Counts(c.status, c.r, c.moves, flow); got != c.counts {
+			t.Errorf("%s: counts = %t, want %t", c.name, got, c.counts)
+		}
+	}
+}
+
+// ADR-0349 §1, §3, I-0453: List names apart, and leaves out of the count, a
+// story in progress whose namespace is kept from review: sent back after its
+// namespace was made, by held_since or, in a record written before it, by
+// started_at. A story pulled into in-progress, and one sent back that made its
+// namespace again since, count; with no transitions none is kept.
+func TestListLeavesANamespaceKeptFromReviewOutOfTheCount(t *testing.T) {
+	root := t.TempDir()
+	sentBackAt := time.Date(2026, 12, 8, 10, 0, 0, 0, time.UTC)
+	sentBack := moves("ready", "2026-12-08T07:00:00Z", "in-progress", "2026-12-08T08:00:00Z", "review", "2026-12-08T08:30:00Z", "in-progress", sentBackAt.Format(time.RFC3339))
+	pulled := moves("ready", "2026-12-08T07:00:00Z", "in-progress", sentBackAt.Format(time.RFC3339))
+	inReview := sentBack[:3]
+	for _, r := range []Record{
+		{Story: "S-0097", HeldSince: sentBackAt.Add(-time.Hour), StartedAt: sentBackAt.Add(time.Hour)},
+		{Story: "S-0093", StartedAt: sentBackAt.Add(-time.Hour)},
+		{Story: "S-0092", HeldSince: sentBackAt.Add(time.Hour), StartedAt: sentBackAt.Add(time.Hour)},
+		{Story: "S-0094", HeldSince: sentBackAt.Add(time.Minute), StartedAt: sentBackAt.Add(time.Minute)},
+		{Story: "S-0095", StartedAt: sentBackAt.Add(time.Minute)},
+		{Story: "S-0096", HeldSince: sentBackAt.Add(-2 * time.Hour), StartedAt: sentBackAt.Add(-2 * time.Hour)},
+	} {
+		r.Namespace, r.Outcome, r.Steps = strings.ToLower(r.Story), OutcomePassed, []Step{}
+		if err := putRecord(root, r); err != nil {
+			t.Fatal(err)
+		}
+	}
+	queued := time.Date(2026, 12, 8, 11, 0, 0, 0, time.UTC)
+	if err := WriteAskedJob(root, AskedJob{ID: "S-0098-deploy", Kind: KindDeploy, Story: "S-0098", By: "agent-S-0098", QueuedAt: queued}); err != nil {
+		t.Fatal(err)
+	}
+	history := map[string][]workitem.Transition{
+		"S-0097": sentBack, // sent back, its namespace made before
+		"S-0093": sentBack, // the same, its record written before held_since
+		"S-0092": sentBack, // sent back, torn down and deployed again since
+		"S-0094": pulled,   // pulled, deployed since
+		"S-0095": sentBack, // a record written before held_since, deployed since
+		"S-0096": inReview, // in review
+		"S-0098": sentBack, // no record, its asked deploy waiting
+	}
+	column := func(s string) string { return history[s][len(history[s])-1].To }
+	l, err := List(root, ListOptions{Limit: 2, Column: column, Transitions: func(s string) []workitem.Transition { return history[s] }})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := []string{"S-0092", "S-0094", "S-0095", "S-0098"}; l.Live != 4 || !slices.Equal(l.Holding, want) {
+		t.Errorf("held = %d, %q, want %q", l.Live, l.Holding, want)
+	}
+	if want := []string{"S-0093", "S-0097"}; !slices.Equal(l.Kept, want) {
+		t.Errorf("kept from review = %q, want %q", l.Kept, want)
+	}
+
+	bare, err := List(root, ListOptions{Limit: 2, Column: column})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := []string{"S-0092", "S-0093", "S-0094", "S-0095", "S-0097", "S-0098"}; bare.Live != 6 || !slices.Equal(bare.Holding, want) || bare.Kept == nil || len(bare.Kept) != 0 {
+		t.Errorf("with no transitions none is kept: held %q, kept %q", bare.Holding, bare.Kept)
+	}
+	data, err := json.Marshal(bare)
+	if err != nil || !strings.Contains(string(data), `"kept":[]`) {
+		t.Errorf("a listing with none kept says so with an empty list: %s %v", data, err)
 	}
 }

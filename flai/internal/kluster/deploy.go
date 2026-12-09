@@ -23,6 +23,7 @@ import (
 	"github.com/bytepunx/system-flow/flai/internal/filelock"
 	"github.com/bytepunx/system-flow/flai/internal/manifest"
 	"github.com/bytepunx/system-flow/flai/internal/workflow"
+	"github.com/bytepunx/system-flow/flai/internal/workitem"
 )
 
 // Cmd is one program for Exec.Command to run: in Dir, with Env laid over
@@ -222,6 +223,11 @@ type Record struct {
 	Checkout  string    `json:"checkout"`
 	Images    []string  `json:"images"`
 	StartedAt time.Time `json:"started_at"`
+	// HeldSince is when the namespace's first deploy started: a deploy in
+	// place carries it on, and a teardown, which removes the record, drops
+	// it. A record written before it was kept has none, and Held reads its
+	// StartedAt in its place (ADR-0349 §2).
+	HeldSince time.Time `json:"held_since,omitzero"`
 	EndedAt   time.Time `json:"ended_at,omitzero"`
 	// Outcome is running while the deployment runs, then passed, failed, or
 	// interrupted when flai serve's stop cut it (ADR-0335 §2).
@@ -766,7 +772,11 @@ func (c Cluster) runDeploy(ctx context.Context, m manifest.Manifest, by string, 
 			return Record{}, fmt.Errorf("make the folder %s for the namespace %s: %w", d, t.Namespace, err)
 		}
 	}
-	r := Record{Story: t.Story, Namespace: t.Namespace, Commit: t.Commit, Tag: t.Tag(), Checkout: t.Dir, Images: []string{}, StartedAt: time.Now().UTC(), Outcome: OutcomeRunning, Steps: plan(m.Kluster, time.Now().UTC()), AskedBy: by}
+	// a record that cannot be read is written over, as before, and its
+	// namespace held from this deploy on
+	prev, had, _ := ReadRecord(c.Root, t.Namespace)
+	start := time.Now().UTC()
+	r := Record{Story: t.Story, Namespace: t.Namespace, Commit: t.Commit, Tag: t.Tag(), Checkout: t.Dir, Images: []string{}, StartedAt: start, HeldSince: heldSince(prev, had, start), Outcome: OutcomeRunning, Steps: plan(m.Kluster, start), AskedBy: by}
 	if err := writeRecord(c.Root, r); err != nil {
 		return r, err
 	}
@@ -785,6 +795,74 @@ func (c Cluster) runDeploy(ctx context.Context, m manifest.Manifest, by string, 
 		err = werr
 	}
 	return r, err
+}
+
+// heldSince is the HeldSince of the record a deploy that starts at start
+// writes (ADR-0349 §2): prev's Held when the namespace has a record, prev,
+// had, and so is deployed in place, and start for its first deploy, or when
+// prev holds no time at all.
+func heldSince(prev Record, had bool, start time.Time) time.Time {
+	if h := prev.Held(); had && !h.IsZero() {
+		return h
+	}
+	return start
+}
+
+// Held is when r's namespace was first deployed: its HeldSince, else, in a
+// record written before flai kept it, its StartedAt (ADR-0349 §2).
+func (r Record) Held() time.Time {
+	if !r.HeldSince.IsZero() {
+		return r.HeldSince
+	}
+	return r.StartedAt
+}
+
+// KeptFromReview says whether the namespace r records is kept from review,
+// and so does not count against kluster.agent_namespaces (ADR-0349 §1): the
+// story, whose moves are transitions, oldest first, stands in a state of
+// flow's active kind, which it last entered from a state of the waiting
+// kind, and r's namespace is held since before that entry. Who moved it does
+// not matter. A namespace made again after the entry, by a teardown and a
+// new deploy, is not kept; nor is one whose record holds no time, such as
+// the zero Record of a story with none, nor one whose entry's time cannot be
+// read.
+func KeptFromReview(r Record, transitions []workitem.Transition, flow workflow.Workflow) bool {
+	held := r.Held()
+	if held.IsZero() || len(transitions) == 0 {
+		return false
+	}
+	state := func(name string) string {
+		if s, ok := flow.State(name); ok {
+			return s.Name
+		}
+		return name
+	}
+	now := state(transitions[len(transitions)-1].To)
+	if flow.Kind(now) != workflow.KindActive {
+		return false
+	}
+	// the entry is the first of the last run of moves into the state it
+	// stands in, the move before it the one it came from
+	entry := len(transitions) - 1
+	for entry > 0 && state(transitions[entry-1].To) == now {
+		entry--
+	}
+	if entry == 0 || flow.Kind(transitions[entry-1].To) != workflow.KindWaiting {
+		return false
+	}
+	at, err := time.Parse(time.RFC3339, transitions[entry].At)
+	return err == nil && held.Before(at)
+}
+
+// Counts says whether a story in state status, whose moves are transitions,
+// oldest first, holds a namespace that counts against kluster.agent_namespaces
+// (ADR-0292 §4, ADR-0349 §1): status is of flow's active kind, and the
+// namespace r records is not kept from review. r is the zero Record for a
+// story with no record whose agent's asked deploy waits or runs, which counts
+// whenever it is in progress. Whether the story holds a namespace at all, a
+// record or such a deploy, is the caller's to know.
+func Counts(status string, r Record, transitions []workitem.Transition, flow workflow.Workflow) bool {
+	return status != "" && flow.Kind(status) == workflow.KindActive && !KeptFromReview(r, transitions, flow)
 }
 
 // lastStepLog is the log of the last step r records that ran, empty when
@@ -1385,19 +1463,31 @@ type ListOptions struct {
 	// of the active kind, in progress, holds a namespace against Limit
 	// (ADR-0292 §4, ADR-0301); nil is the baseline.
 	Workflow *workflow.Workflow
+	// Transitions are a story's moves, oldest first, by which List judges
+	// whether its namespace is kept from review (ADR-0349 §1); nil judges
+	// none kept.
+	Transitions func(story string) []workitem.Transition
 }
 
 // Listing is the list of the namespaces flai kluster deployments and the
 // Deployments page show (S-0663): each namespace's record with its story's
 // column and head, the stories in progress that hold a namespace against
-// the limit, and the deploy requests refused for it, newest first.
+// the limit, those whose namespace is kept from review and does not count
+// (ADR-0349), and the deploy requests refused for it, newest first.
 type Listing struct {
 	Deployments []Deployment `json:"deployments"`
-	// Live is how many stories in progress hold a namespace, Holding which,
-	// by their number: a story with a record, or with a deploy its agent
-	// asked for that waits or runs (ADR-0292 §4).
+	// Live is how many stories in progress hold a namespace that counts
+	// against the limit, Holding which, by their number: a story with a
+	// record whose namespace is not kept from review, or with no record and
+	// a deploy its agent asked for that waits or runs (ADR-0292 §4,
+	// ADR-0349 §1).
 	Live    int      `json:"live"`
 	Holding []string `json:"holding"`
+	// Kept names, by their number, the stories in progress whose namespace
+	// is kept from review and does not count against the limit: each last
+	// entered its state from a waiting one after its namespace was first
+	// deployed (ADR-0349 §1, §3). None is an empty list.
+	Kept []string `json:"kept"`
 	// Limit is kluster.agent_namespaces.
 	Limit int `json:"limit"`
 	// Refusals are the deploy requests refused for the limit, newest first,
@@ -1407,10 +1497,12 @@ type Listing struct {
 
 // List lists the namespaces' records kept under root, as Deployments does,
 // each story's with its column and its branch's head, and counts the stories
-// in progress that hold a namespace against o.Limit: those with a record, and
-// those with no record yet whose agent asked for a deploy that waits or runs.
-// An asked-for job left by a flai serve that stopped counts until the next
-// flai serve ends it interrupted.
+// in progress that hold a namespace against o.Limit: those with a record
+// whose namespace is not kept from review, and those with no record yet whose
+// agent asked for a deploy that waits or runs. A story in progress whose
+// namespace is kept from review, as o.Transitions tell, is named in Kept and
+// not counted (ADR-0349). An asked-for job left by a flai serve that stopped
+// counts until the next flai serve ends it interrupted.
 func List(root string, o ListOptions) (Listing, error) {
 	list, err := Deployments(root, o.DefaultNamespace)
 	if err != nil {
@@ -1420,9 +1512,13 @@ func List(root string, o ListOptions) (Listing, error) {
 	if column == nil {
 		column = func(string) string { return "" }
 	}
+	transitions := o.Transitions
+	if transitions == nil {
+		transitions = func(string) []workitem.Transition { return nil }
+	}
 	flow := flowOf(o.Workflow)
 	active := func(col string) bool { return col != "" && flow.Kind(col) == workflow.KindActive }
-	out := Listing{Deployments: list, Holding: []string{}, Limit: o.Limit}
+	out := Listing{Deployments: list, Holding: []string{}, Kept: []string{}, Limit: o.Limit}
 	recorded := map[string]bool{}
 	for i := range list {
 		d := &list[i]
@@ -1433,8 +1529,11 @@ func List(root string, o ListOptions) (Listing, error) {
 		story := strings.ToUpper(d.Story)
 		recorded[story] = true
 		d.Column = column(story)
-		if active(d.Column) {
+		switch {
+		case Counts(d.Column, d.Record, transitions(story), flow):
 			out.Holding = append(out.Holding, story)
+		case active(d.Column):
+			out.Kept = append(out.Kept, story)
 		}
 		if o.Git == nil {
 			continue
@@ -1454,9 +1553,11 @@ func List(root string, o ListOptions) (Listing, error) {
 			out.Holding = append(out.Holding, story)
 		}
 	}
-	slices.SortFunc(out.Holding, func(a, b string) int {
+	byNumber := func(a, b string) int {
 		return cmp.Or(storyNumber(a)-storyNumber(b), strings.Compare(a, b))
-	})
+	}
+	slices.SortFunc(out.Holding, byNumber)
+	slices.SortFunc(out.Kept, byNumber)
 	out.Live = len(out.Holding)
 	if out.Refusals, err = Refusals(root); err != nil {
 		return Listing{}, err
