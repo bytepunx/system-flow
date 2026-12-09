@@ -283,3 +283,72 @@ func TestVerifySuitesGroupsAReportFromBeforeSuitesByTheManifest(t *testing.T) {
 		t.Errorf("an old report, kept nowhere at the head: %+v, want %+v", got.Unpassed, wantUnpassed)
 	}
 }
+
+// verifyWhenFlow is testingWorkflow whose move to testing needs every suite,
+// at warn, but integration only for a story that matches flai/**
+// (ADR-0359 §1).
+var verifyWhenFlow = strings.NewReplacer(
+	"{from: in-progress, to: testing}", `{from: in-progress, to: testing, verify: {suites: all, severity: warn, when: {integration: ["flai/**"]}}}`,
+).Replace(testingWorkflow)
+
+// verifyWhenReport is a report of S-0001 at the head of a run that changed
+// paths and ran gofmt, vet, and go-test, and whose integration step is the
+// one given, its suites grouped as verifySuitesReport groups them.
+func verifyWhenReport(paths []string, integration verify.Step) verify.Report {
+	rep := verifySuitesReport(verifySuitesHead, t0, []string{"gofmt", "vet", "go-test"})
+	rep.Paths = paths
+	integration.Name, integration.Tier = "integration", true
+	rep.Steps = append(rep.Steps, integration)
+	data := verifyrecord.Record{Story: rep.Story, Commit: rep.Commit, Base: rep.Base, RanAt: rep.RanAt, Passed: true, Clean: true}
+	for _, s := range rep.Steps {
+		data.Steps = append(data.Steps, verifyrecord.Step{Name: s.Name, Tier: s.Tier, State: verifyrecord.State(s.State)})
+	}
+	byName := map[string]string{"gofmt": "static", "vet": "static", "go-test": "behavior"}
+	rep.SuiteRuns = verifyrecord.Group(data, func(name string) string { return byName[name] })
+	return rep
+}
+
+// ADR-0359 §2, I-0429: the review page answers the suites under a verify's
+// when. While the run found the queue able to batch, a story that changed
+// only scripts/integration.sh leaves integration to the batch: the move
+// names it in left and not in its suites, and it is not unpassed, at the
+// head or after the head moved. One that changed flai/x.go needs it. A run
+// that left nothing to the queue needs it whatever the story changed.
+func TestVerifySuitesAnswerTheSuitesUnderAVerifysWhen(t *testing.T) {
+	repo := verifySuitesProject(t, verifyWhenFlow, "in-progress")
+	when := map[string][]string{"integration": {"flai/**"}}
+
+	left := verifyWhenReport([]string{"scripts/integration.sh"}, verify.Step{State: verify.Queued})
+	verifySuitesKeep(t, repo, left)
+	got := verifySuitesOfS0001(t, repo, left, verifySuitesHead)
+	wantNext := []verifyMoveSuites{{To: "testing", Severity: "warn", All: true, Suites: []string{"static", "behavior"}, When: when, Left: []string{"integration"}}}
+	if !reflect.DeepEqual(got.Next, wantNext) {
+		t.Errorf("scripts/integration.sh: next %+v, want %+v", got.Next, wantNext)
+	}
+	if len(got.Unpassed) != 0 {
+		t.Errorf("scripts/integration.sh: unpassed %+v, want none", got.Unpassed)
+	}
+	const moved = "feed000000000000000000000000000000000000"
+	got = verifySuitesOfS0001(t, repo, left, moved)
+	for _, u := range got.Unpassed {
+		if u.Name == "integration" {
+			t.Errorf("scripts/integration.sh, the head moved: unpassed %+v, want integration left out", got.Unpassed)
+		}
+	}
+
+	ran := verifyWhenReport([]string{"flai/x.go"}, verify.Step{State: verify.Passed, RanFor: "its when flai/** matches flai/x.go"})
+	got = verifySuitesOfS0001(t, repo, ran, moved)
+	wantNext = []verifyMoveSuites{{To: "testing", Severity: "warn", All: true, Suites: []string{"static", "behavior", "integration"}, When: when}}
+	if !reflect.DeepEqual(got.Next, wantNext) {
+		t.Errorf("flai/x.go: next %+v, want %+v", got.Next, wantNext)
+	}
+	if n := len(got.Unpassed); n != 3 || got.Unpassed[2].Name != "integration" {
+		t.Errorf("flai/x.go, the head moved: unpassed %+v, want static, behavior, and integration", got.Unpassed)
+	}
+
+	off := verifyWhenReport([]string{"scripts/integration.sh"}, verify.Step{State: verify.Passed})
+	got = verifySuitesOfS0001(t, repo, off, moved)
+	if !reflect.DeepEqual(got.Next[0].Suites, []string{"static", "behavior", "integration"}) || got.Next[0].Left != nil {
+		t.Errorf("the queue off: next %+v, want every suite needed", got.Next)
+	}
+}

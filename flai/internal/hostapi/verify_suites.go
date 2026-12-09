@@ -59,12 +59,17 @@ type verifySuiteTiers struct {
 // verifyMoveSuites is a move out of the story's state whose transition reads
 // the verify record: the state it goes to, the suites it needs, all of them
 // when All says its verify gives all, and the severity of its verified rule,
-// empty on the acceptance, whose gates judge its suites (ADR-0312 §3).
+// empty on the acceptance, whose gates judge its suites (ADR-0312 §3). When
+// are the path patterns of each suite its verify conditions, and Left those
+// of them it leaves to the merge queue's batch for the story while the queue
+// can batch, which Suites lacks (ADR-0359 §2).
 type verifyMoveSuites struct {
-	To       string   `json:"to"`
-	Severity string   `json:"severity,omitempty"`
-	All      bool     `json:"all,omitempty"`
-	Suites   []string `json:"suites"`
+	To       string              `json:"to"`
+	Severity string              `json:"severity,omitempty"`
+	All      bool                `json:"all,omitempty"`
+	Suites   []string            `json:"suites"`
+	When     map[string][]string `json:"when,omitempty"`
+	Left     []string            `json:"left,omitempty"`
 }
 
 // verifySuiteUnpassed is a suite the story's close-out runs that has not
@@ -83,6 +88,10 @@ type verifySuiteUnpassed struct {
 // read as the manifest's suites but those whose every tier is manual; and the
 // suites the story's close-out runs (verify.NeededSuites) that the verify
 // record does not hold as passed at head, as the verified rule reads it.
+// Under a verify's when, a move and the close-out need a suite it conditions
+// only for a story whose claim or the paths rep verified match one of its
+// patterns, while the queue can batch as rep's run found it
+// (verifyQueueBatched); otherwise it is left to the batch (ADR-0359 §2).
 func verifySuitesOf(repo *workitem.Repo, rep verify.Report, head string) (verifySuites, error) {
 	suiteOf := verifySuiteOfTier(repo.Manifest.Tests)
 	grouped, err := verifyReportSuites(rep, suiteOf)
@@ -98,11 +107,14 @@ func verifySuitesOf(repo *workitem.Repo, rep verify.Report, head string) (verify
 		return verifySuites{}, fmt.Errorf("find the suites %s's next moves need: %w; name a story of this project", rep.Story, err)
 	}
 	flow, every := repo.Flow(), verifyEverySuite(repo.Manifest.Tests)
-	out.Next = verifyNextMoves(flow, it.Status, every)
+	claim, batches := verify.StoryClaim(repo, it.ID), verifyQueueBatched(rep)
+	out.Next = verifyNextMoves(flow, it.Status, every, claim, rep.Paths, batches)
 	needed := verify.NeededSuites(flow, it.Status)
 	if needed == nil {
 		needed = every
 	}
+	left := verify.LeftSuites(flow, it.Status, claim, rep.Paths, batches)
+	needed = slices.DeleteFunc(slices.Clone(needed), func(s string) bool { return slices.Contains(left, s) })
 	out.Unpassed, err = verifyUnpassed(repo.CacheDir(), it.ID, head, needed, grouped, suiteOf)
 	if err != nil {
 		return verifySuites{}, err
@@ -150,11 +162,25 @@ func verifyEverySuite(tiers []manifest.TestTier) []string {
 	return verify.Suites(verify.FromManifest(run))
 }
 
+// verifyQueueBatched reports whether rep's run found the merge queue able to
+// batch: it left a tier to the queue, or ran a queue tier for its when, as a
+// run does only then (ADR-0174, ADR-0233). A run that did neither, the queue
+// off or every tier asked for, reads as one that could not, under which every
+// suite a verify names is needed.
+func verifyQueueBatched(rep verify.Report) bool {
+	return slices.ContainsFunc(rep.Steps, func(s verify.Step) bool {
+		return s.Tier && (s.State == verify.Queued || s.RanFor != "")
+	})
+}
+
 // verifyNextMoves are the moves a story in state may take whose transition
 // reads the verify record, in file order: those whose verify flow gives, as
 // VerifyOf reads it, and those that list verified with none, which need every
-// suite; all is read as every.
-func verifyNextMoves(flow workflow.Workflow, state string, every []string) []verifyMoveSuites {
+// suite; all is read as every. While batches says the merge queue can batch,
+// a suite its verify's when conditions that neither claim nor a path of
+// changed matches is left to the batch, named in Left and not in Suites
+// (ADR-0359 §2).
+func verifyNextMoves(flow workflow.Workflow, state string, every, claim, changed []string, batches bool) []verifyMoveSuites {
 	var moves []verifyMoveSuites
 	for _, t := range flow.From(workitem.Story, state) {
 		v, refs := flow.VerifyOf(workitem.Story, t), flow.MoveRules(workitem.Story, t)
@@ -169,6 +195,11 @@ func verifyNextMoves(flow workflow.Workflow, state string, every []string) []ver
 		m := verifyMoveSuites{To: t.To, All: suites.All, Suites: slices.Clone(suites.Names)}
 		if suites.All {
 			m.Suites = slices.Clone(every)
+		}
+		m.When = v.WhenOf()
+		if batches {
+			_, m.Left = v.Split(claim, changed)
+			m.Suites = slices.DeleteFunc(m.Suites, func(s string) bool { return slices.Contains(m.Left, s) })
 		}
 		if rule >= 0 {
 			m.Severity = refs[rule].SeverityOf()

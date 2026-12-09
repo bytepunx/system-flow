@@ -2645,3 +2645,107 @@ func TestSuitesNotRunTextNamesTheSuitesAndTheCloseOut(t *testing.T) {
 		t.Errorf("SuitesNotRunText = %q; want it to name suites static, behavior", two)
 	}
 }
+
+// whenFixture is verifyFixture in a project whose own workflow file's move
+// to review gives when: {integration: ["flai/**"]}, with an integration tier
+// that gives no queue and that scripts/integration.sh selects too, as this
+// repository's does (I-0429), and whose branch changed the path given.
+func whenFixture(t *testing.T, changed string) *verifyFixture {
+	t.Helper()
+	f := newVerifyFixture(t)
+	board := edited(t, toReview, `    verify: {suites: all, severity: warn, when: {integration: ["flai/**"]}}`)
+	path := filepath.Join(f.root, "design", "workflows", "board.md")
+	if err := os.WriteFile(path, []byte(board), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	repo, err := workitem.Open(f.root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	f.opts.Project = repo
+	tiers := slices.Clone(storyTiers)
+	tiers[2].Paths = []string{"flai/**", "scripts/integration.sh"}
+	f.opts.Tiers = tiers
+	f.git.out["diff --name-only --diff-filter=d main...HEAD"] = changed
+	return f
+}
+
+// ADR-0359 §2, I-0429: while the merge queue can batch, the close-out of a
+// story that changed flai/x.go runs integration, which the move to review's
+// verify names with when flai/**, its step saying why; one that changed only
+// scripts/integration.sh leaves integration to the batch, queued, its note
+// saying why, and passes without it. While the queue cannot batch, it runs
+// integration for either. The tiers given are not changed.
+func TestVerifyRunsASuiteVerifysWhenNamesOnlyForAStoryItMatches(t *testing.T) {
+	t.Parallel()
+	f := whenFixture(t, "flai/internal/x/x.go")
+	f.opts.LeaveToQueue = true
+	rep, err := Verify(context.Background(), f.opts)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, want := tierStates(rep), []string{"go-test:passed", "integration:passed", "smoke:passed"}; !rep.Passed || !reflect.DeepEqual(got, want) {
+		t.Fatalf("flai/x.go: passed %v, tiers %v, want %v; steps %+v", rep.Passed, got, want, rep.Steps)
+	}
+	if got, want := rep.Steps[5].RanFor, "its when flai/** matches flai/internal/x/x.go"; got != want {
+		t.Errorf("flai/x.go: integration ran for %q, want %q", got, want)
+	}
+	if f.opts.Tiers[2].Queue || f.opts.Tiers[2].When != nil {
+		t.Errorf("the tiers given were changed: %+v", f.opts.Tiers[2])
+	}
+
+	f = whenFixture(t, "scripts/integration.sh")
+	f.opts.LeaveToQueue = true
+	if rep, err = Verify(context.Background(), f.opts); err != nil {
+		t.Fatal(err)
+	}
+	if got, want := tierStates(rep), []string{"smoke:passed", "integration:queued"}; !rep.Passed || !reflect.DeepEqual(got, want) {
+		t.Fatalf("scripts/integration.sh: passed %v, tiers %v, want %v; steps %+v", rep.Passed, got, want, rep.Steps)
+	}
+	queued := rep.Steps[len(rep.Steps)-1]
+	if want := "its when flai/** matches neither the story's claim nor a path its branch changed"; queued.Note != want || queued.RanFor != "" {
+		t.Errorf("queued integration %+v, want the note %q", queued, want)
+	}
+	if !slices.Equal(f.proc.ran, []string{"smoke.sh"}) {
+		t.Errorf("ran %q, want smoke.sh alone", f.proc.ran)
+	}
+	i := slices.IndexFunc(rep.SuiteRuns, func(s verifyrecord.Suite) bool { return s.Name == "integration" })
+	if i < 0 || len(rep.SuiteRuns[i].Tiers) != 1 || rep.SuiteRuns[i].Tiers[0].State != verifyrecord.Queued {
+		t.Errorf("suite runs %+v, want integration recorded queued", rep.SuiteRuns)
+	}
+
+	// the queue cannot batch: integration runs, and the report says why
+	f = whenFixture(t, "scripts/integration.sh")
+	f.opts.QueueOff = "the queue is off"
+	if rep, err = Verify(context.Background(), f.opts); err != nil {
+		t.Fatal(err)
+	}
+	if got, want := tierStates(rep), []string{"integration:passed", "smoke:passed"}; !rep.Passed || !reflect.DeepEqual(got, want) {
+		t.Fatalf("queue off: passed %v, tiers %v, want %v", rep.Passed, got, want)
+	}
+	if want := "tier integration ran here, not left to the merge queue: the queue is off"; rep.QueueOff != want {
+		t.Errorf("queue off: queue_off %q, want %q", rep.QueueOff, want)
+	}
+}
+
+// A workflow file that gives no when leaves the tiers as given: a tier that
+// gives no queue runs whatever the story changed (ADR-0359 §5).
+func TestVerifyWithoutWhenRunsTheTiersAsGiven(t *testing.T) {
+	t.Parallel()
+	f := whenFixture(t, "scripts/integration.sh")
+	if err := os.WriteFile(filepath.Join(f.root, "design", "workflows", "board.md"), []byte(baselineBoard(t)), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	repo, err := workitem.Open(f.root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	f.opts.Project, f.opts.LeaveToQueue = repo, true
+	rep, err := Verify(context.Background(), f.opts)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, want := tierStates(rep), []string{"integration:passed", "smoke:passed"}; !rep.Passed || !reflect.DeepEqual(got, want) {
+		t.Fatalf("passed %v, tiers %v, want %v", rep.Passed, got, want)
+	}
+}

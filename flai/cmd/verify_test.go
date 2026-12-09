@@ -1762,3 +1762,68 @@ func TestVerifySuiteRunsOnlyThoseSuitesAndStoresNoReport(t *testing.T) {
 		}
 	}
 }
+
+// verifyWhenFixture is queueFixture with no tier marked queue but an
+// integration tier, all_only, for the files under docs/ and for
+// scripts/integration.sh, as this repository's is (I-0429), in a project
+// whose workflow file's move to review gives when: {integration: ["docs/**"]}
+// and whose merge queue can batch. It answers the main checkout.
+func verifyWhenFixture(t *testing.T) string {
+	t.Helper()
+	root := queueFixture(t, true, func(root string) []string { return []string{root} })
+	worktree := filepath.Join(root, ".flai-cache", "worktrees", "S-004")
+	good, err := os.ReadFile("../internal/metrics/testdata/good/system-flow.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	tiers := verifyTier("exit 0") + "  - name: integration\n    command: [sh, -c, 'exit 0']\n    paths: [\"docs/**\", \"scripts/integration.sh\"]\n    all_only: true\n"
+	if err := os.WriteFile(filepath.Join(worktree, "system-flow.yaml"), append(good, tiers...), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	baseline, err := os.ReadFile("../internal/workflow/baseline/board.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	const toReview = "    verify: {suites: all, severity: warn}\n"
+	if !strings.Contains(string(baseline), toReview) {
+		t.Fatalf("the baseline board has no %q", toReview)
+	}
+	board := strings.Replace(string(baseline), toReview, "    verify: {suites: all, severity: warn, when: {integration: [\"docs/**\"]}}\n", 1)
+	if err := os.WriteFile(filepath.Join(root, "design", "workflows", "board.md"), []byte(board), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	return root
+}
+
+// ADR-0359 §2, I-0429: while the merge queue can batch, flai verify runs
+// integration, which the move to review's verify names with when docs/**,
+// for a story that changed docs/README.md, saying why; for one that changed
+// only scripts/integration.sh it leaves integration to the queue, saying why
+// under its line, and passes. --all runs it either way.
+func TestVerifyRunsASuiteVerifysWhenNamesOnlyForAStoryItMatches(t *testing.T) {
+	t.Parallel()
+	root := verifyWhenFixture(t)
+	out, errOut, code := runVerify(t, root, verifyGit{}, "verify", "S-004")
+	if code != 0 || !strings.Contains(out, "\npassed tier integration (0s): ran here, its when docs/** matches docs/README.md\n") {
+		t.Fatalf("docs/README.md: exit %d, want integration run for its when\n%s%s", code, out, errOut)
+	}
+	if lastLine(out) != "verify: S-004 passed every step" {
+		t.Errorf("docs/README.md: last line %q", lastLine(out))
+	}
+
+	root = verifyWhenFixture(t)
+	git := changedGit{changed: "scripts/integration.sh\n"}
+	out, errOut, code = runVerify(t, root, git, "verify", "S-004")
+	want := "\nqueued tier integration: left to the merge queue\n    its when docs/** matches neither the story's claim nor a path its branch changed\n"
+	if code != 0 || !strings.Contains(out, want) || lastLine(out) != "verify: S-004 passed every step, integration left to the merge queue" {
+		t.Fatalf("scripts/integration.sh: exit %d, want integration left to the queue with %q\n%s%s", code, want, out, errOut)
+	}
+	out, _, _ = runVerify(t, root, git, "verify", "S-004", "--json", "--last")
+	if rep := decodeReport(t, out); !strings.HasSuffix(stepStates(rep), ",check:passed,tier integration:queued") || !rep.Passed {
+		t.Errorf("scripts/integration.sh: passed %v, steps %s", rep.Passed, stepStates(rep))
+	}
+	out, errOut, code = runVerify(t, root, git, "verify", "S-004", "--all")
+	if code != 0 || !strings.Contains(out, "\npassed tier integration (") || strings.Contains(out, "merge queue") {
+		t.Errorf("--all: exit %d, want integration run\n%s%s", code, out, errOut)
+	}
+}

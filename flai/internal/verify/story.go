@@ -69,7 +69,10 @@ type StoryOptions struct {
 	// changes are counted against; "" is the branch the main checkout has.
 	Base string
 	// Tiers are the project's tiers, cheapest first, as the worktree's
-	// manifest declares them.
+	// manifest declares them. The run gives the tiers of each suite the
+	// verify of the moves out of the story's state names with when, as
+	// Workflow.WhenFrom joins them, that when and Queue (WithWhen), so that
+	// they are judged as a queue tier with a when is (ADR-0359 §3).
 	Tiers []Tier
 	// Git runs git; nil is execx.System.
 	Git execx.Runner
@@ -434,6 +437,9 @@ func newStoryRun(opts StoryOptions) (*storyRun, error) {
 	if opts.Now == nil {
 		opts.Now = time.Now
 	}
+	// a suite the verify of the moves out of the story's state names with
+	// when is judged as a queue tier with that when (ADR-0359 §3)
+	opts.Tiers = WithWhen(opts.Tiers, opts.Project.Flow().WhenFrom(workitem.Story, it.Status))
 	v := &storyRun{opts: opts, story: it.ID, worktree: opts.Worktree, base: opts.Base, max: opts.Max}
 	if v.worktree == "" {
 		v.worktree = opts.Project.WorktreePath(it.ID)
@@ -732,22 +738,11 @@ func (v *storyRun) selection() (selected, queued []Selected, fp string) {
 	return selected, queued, fingerprint(v.opts.Tiers, inListOrder(v.opts.Tiers, selected, queued))
 }
 
-// claim is the story's claim, as Holds.Claim reads it from the project's
-// items (ADR-0096): its touches, each folder narrowed to its tasks' touches
-// inside it, and its open tasks' touches. It is none when the items cannot
-// be read or do not hold the story, so that the changed paths alone choose
-// the queue tiers a run does not leave to the merge queue (ADR-0233).
+// claim is the story's claim, as StoryClaim reads it, so that with the
+// changed paths it chooses the queue tiers a run does not leave to the merge
+// queue (ADR-0233).
 func (v *storyRun) claim() []string {
-	items, err := v.opts.Project.List(false)
-	if err != nil {
-		return nil
-	}
-	for _, it := range items {
-		if it.Type == workitem.Story && it.ID == v.story {
-			return workitem.NewHoldsIn(v.opts.Project.Flow(), items, v.opts.Project.Manifest.Projects).Claim(it)
-		}
-	}
-	return nil
+	return StoryClaim(v.opts.Project, v.story)
 }
 
 // queueOffText is Report's QueueOff for a run that selected these tiers and
@@ -1038,9 +1033,14 @@ func StaleTiersOf(fsys fs.FS, tiers []Tier, rep Report, mainPaths []string, need
 
 // queuedStep is a selected tier left to the merge queue's batch as a step:
 // queued, whatever the steps before it did, since the batch runs it
-// (ADR-0174).
+// (ADR-0174). A tier with a when, its own or a verify's (ADR-0359 §3), says
+// in its note why it was left: none of the when's patterns matched.
 func queuedStep(s Selected) Step {
-	return Step{Name: s.Tier.Name, Tier: true, State: Queued, Command: s.Argv, Dir: s.Tier.Dir}
+	step := Step{Name: s.Tier.Name, Tier: true, State: Queued, Command: s.Argv, Dir: s.Tier.Dir}
+	if len(s.Tier.When) > 0 {
+		step.Note = "its when " + strings.Join(s.Tier.When, ", ") + " matches neither the story's claim nor a path its branch changed"
+	}
+	return step
 }
 
 // unrunStep is a selected tier that does not run as a step: skipped, naming

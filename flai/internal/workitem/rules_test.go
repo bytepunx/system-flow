@@ -1226,3 +1226,32 @@ func TestMoveRulesNameTheStateTheMoveGoesTo(t *testing.T) {
 		letThrough(t, w, err, "S-0001 goes to testing with unticked acceptance criteria (1 of 2): tick each one verified with flai criteria tick S-0001 <n>, and say in its notes why any other is left unticked")
 	})
 }
+
+// ADR-0359 §2, I-0429: under a move to review whose verify gives when
+// {integration: ["flai/**"]}, the close-out of a story that changed only
+// scripts/integration.sh leaves integration to the merge queue, queued, and
+// the move passes; one that changed flai/x.go ran integration, and the move
+// needs it passed.
+func TestVerifiedJudgesASuiteVerifysWhenLeftToTheMergeQueue(t *testing.T) {
+	when := &workflow.Verify{Suites: workflow.Suites{All: true}, When: map[string][]string{"integration": {"flai/**"}}}
+	r, s := verifyStory(t, when)
+	keepRecord(t, r, verifiedHead, true,
+		suite("behavior", verifiedHead, "go-test", "passed"),
+		suite("integration", verifiedHead, "integration", "queued"))
+	w, err := moveWith(t, r, s, Review, MoveOptions{})
+	letThrough(t, w, err)
+
+	r, s = verifyStory(t, when)
+	keepRecord(t, r, verifiedHead, true,
+		suite("behavior", verifiedHead, "go-test", "passed"),
+		suite("integration", verifiedHead, "integration", "passed"))
+	w, err = moveWith(t, r, s, Review, MoveOptions{})
+	letThrough(t, w, err)
+
+	r, s = verifyStory(t, when)
+	keepRecord(t, r, verifiedHead, false,
+		suite("behavior", verifiedHead, "go-test", "passed"),
+		suite("integration", verifiedHead, "integration", "failed"))
+	_, err = moveWith(t, r, s, Review, MoveOptions{})
+	refused(t, err, "rule: "+notVerified("every suite", "at 1111111 it did not pass integration (0 of 1 tiers passed)"))
+}

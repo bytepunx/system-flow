@@ -4,6 +4,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 
@@ -122,5 +123,45 @@ func TestStorySuitesReadTheProjectsWorkflowAtTheStorysState(t *testing.T) {
 	}
 	if _, err := StorySuites(repo, "S-999"); err == nil || !strings.Contains(err.Error(), "name a story of this project") {
 		t.Errorf("no such story: %v", err)
+	}
+}
+
+// ADR-0359 §2: while the queue can batch, a story leaves to the batch the
+// suites the when of the verify out of its state conditions that neither its
+// claim nor a changed path matches; nothing while the queue cannot batch, in
+// a state whose moves need the suite without condition, or with no when.
+func TestLeftSuitesAreThoseAVerifysWhenMatchesNothingOf(t *testing.T) {
+	when := parsedBoard(t, edited(t, toReview, `    verify: {suites: all, severity: warn, when: {integration: ["flai/**"], smoke: ["template/**"]}}`))
+	for _, tc := range []struct {
+		name           string
+		w              workflow.Workflow
+		state          string
+		claim, changed []string
+		batches        bool
+		want           []string
+	}{
+		{"a changed path matches integration's", when, "in-progress", nil, []string{"flai/x.go"}, true, []string{"smoke"}},
+		{"the claim matches smoke's", when, "in-progress", []string{"template"}, []string{"scripts/integration.sh"}, true, []string{"integration"}},
+		{"nothing matches", when, "in-progress", nil, []string{"scripts/integration.sh"}, true, []string{"integration", "smoke"}},
+		{"the queue cannot batch", when, "in-progress", nil, []string{"scripts/integration.sh"}, false, nil},
+		{"the acceptance needs every suite", when, "review", nil, []string{"scripts/integration.sh"}, true, nil},
+		{"the baseline gives no when", parsedBoard(t, baselineBoard(t)), "in-progress", nil, []string{"scripts/integration.sh"}, true, nil},
+	} {
+		if got := LeftSuites(tc.w, tc.state, tc.claim, tc.changed, tc.batches); !reflect.DeepEqual(got, tc.want) {
+			t.Errorf("%s: left %#v, want %#v", tc.name, got, tc.want)
+		}
+	}
+}
+
+// StoryClaim is the story's claim, its touches and its open tasks', and none
+// for an ID that names no story.
+func TestStoryClaimReadsTheStorysTouches(t *testing.T) {
+	f := newVerifyFixture(t)
+	f.touch(t, "stories/S-004-four.md", "docs/users")
+	if got := StoryClaim(f.opts.Project, "S-004"); !slices.Contains(got, "docs/users") {
+		t.Errorf("claim %#v, want it to hold docs/users", got)
+	}
+	if got := StoryClaim(f.opts.Project, "S-999"); got != nil {
+		t.Errorf("no such story: claim %#v, want none", got)
 	}
 }

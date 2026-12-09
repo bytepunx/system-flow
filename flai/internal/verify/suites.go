@@ -50,3 +50,38 @@ func StorySuites(project *workitem.Repo, story string) ([]string, error) {
 	}
 	return NeededSuites(project.Flow(), it.Status), nil
 }
+
+// LeftSuites are the suites a story in state needs that its close-out leaves
+// to the merge queue's batch for a claim and changed paths these, while
+// batches says the queue can batch (ADR-0359 §2): those the when of the verify
+// of the transitions out of state conditions (Workflow.WhenFrom) and that
+// neither the claim nor a changed path matches a pattern of, sorted by name.
+// The close-out records their tiers queued, as it records a queue tier's
+// (WithWhen). Nil while the queue cannot batch, when every suite the verify
+// names is needed, and for a workflow that gives no when.
+func LeftSuites(w workflow.Workflow, state string, claim, changed []string, batches bool) []string {
+	if !batches {
+		return nil
+	}
+	_, left := workflow.SplitWhen(w.WhenFrom(workitem.Story, state), claim, changed)
+	return left
+}
+
+// StoryClaim is the claim of the story id, as Holds.Claim reads it from the
+// project's items (ADR-0096): its touches, each folder narrowed to its tasks'
+// touches inside it, and its open tasks' touches, which a verify's when and
+// a queue tier's match with the paths its branch changed (ADR-0233,
+// ADR-0359 §2). It is none when the items cannot be read or do not hold the
+// story, so that the changed paths alone decide.
+func StoryClaim(project *workitem.Repo, id string) []string {
+	items, err := project.List(false)
+	if err != nil {
+		return nil
+	}
+	for _, it := range items {
+		if it.Type == workitem.Story && it.ID == id {
+			return workitem.NewHoldsIn(project.Flow(), items, project.Manifest.Projects).Claim(it)
+		}
+	}
+	return nil
+}
