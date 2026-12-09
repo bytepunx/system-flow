@@ -2,12 +2,12 @@
 id: I-0434
 title: flai guard refuses a story's agent a Bash line that names a path under flai/internal/kluster/, reading it as the kluster program
 class: efficiency
-status: open
+status: closed
 count: 1
 cost: 5m
 first_reported: 2026-11-29T10:20:46Z
 last_reported: 2026-11-29T10:20:46Z
-updated: 2026-12-09T00:06:22Z
+updated: 2026-12-09T16:05:51Z
 ---
 
 # I-0434 flai guard refuses a story's agent a Bash line that names a path under flai/internal/kluster/, reading it as the kluster program
@@ -24,3 +24,4 @@ S-0862's agent ran `wc -l flai/internal/serve/kluster.go ... flai/internal/klust
 ## Remediation
 
 Story S-0913 remediates this issue, created from it at 2026-12-09T00:06:22Z.
+Closed 2026-12-09T16:05:51Z: S-0913 fixed it: flai guard's shell reading (parse in flai/internal/guard/guard_shell.go) keeps a brace expansion such as flai/internal/kluster/{deploy.go,request.go} in its word and splits a line at a brace only where it is a group's own word, so a path naming the kluster folder is an argument, not the kluster program; TestNoAgentRunsTheKlusterProgramOrFlaisKubeconfig and TestCommandsKeepARedirectionWhole reproduce it
