@@ -50,7 +50,11 @@ import (
 // story left the state or entered it again meanwhile, or the state has no
 // send-back transition, when the failure is recorded and nothing moves. A
 // cluster step that fails sends nothing back from the job: the kluster pass
-// sends the story back, once, with its own thread.
+// sends the story back, once, with its own thread. A cluster step whose
+// story's branch moves off the head it waits at, which the kluster pass,
+// deploying the branch's head, will never deploy, ends the job there, as
+// closeout.OutcomeMoved, moving nothing, and the next look starts a job for
+// the same entry at the new head (S-0923).
 
 const (
 	// stateEvery is how often the verify pass looks for a story that entered
@@ -73,9 +77,10 @@ const (
 
 // lookStates starts a state job for each story, not archived, that is in a
 // state whose runs name something and whose entry into it has had no job,
-// or one that flai serve's restart interrupted; a story a job of which runs
-// is left to it and looked at again at a later look. While an upgrade waits
-// on the drain it starts none: the entries run once it lifts (ADR-0320).
+// or one that flai serve's restart interrupted or that ended as its branch
+// moved (closeout.OutcomeMoved); a story a job of which runs is left to it
+// and looked at again at a later look. While an upgrade waits on the drain
+// it starts none: the entries run once it lifts (ADR-0320).
 func (p *verifyPass) lookStates(ctx context.Context) {
 	if _, holding := p.drain.holding(); holding {
 		return
@@ -121,15 +126,16 @@ func (p *verifyPass) busy(story string) bool {
 }
 
 // entryHadJob reports whether story's entry into state at entry had a state
-// job that was not interrupted; a state job that cannot be read is taken as
-// none, so that the next one writes over it.
+// job that was neither interrupted nor ended as the story's branch moved; a
+// state job that cannot be read is taken as none, so that the next one
+// writes over it.
 func (p *verifyPass) entryHadJob(story, state string, entry time.Time) bool {
 	j, ok, err := closeout.ReadStateJob(filepath.Join(p.e.Root, ".flai-cache"), story)
 	if err != nil {
 		p.o.Logger.Warn("state job not read", "component", "serve", "root", p.e.Root, "story", story, "err", err.Error())
 		return false
 	}
-	return ok && j.State == state && j.Entry.Equal(entry) && j.Verdict != closeout.VerdictInterrupted
+	return ok && j.State == state && j.Entry.Equal(entry) && j.Verdict != closeout.VerdictInterrupted && j.Outcome != closeout.OutcomeMoved
 }
 
 // stateStep is a step of a state job with how it runs.
@@ -170,6 +176,16 @@ type stateJob struct {
 	// onWait records in the job's state what it waits on, nil once it waits
 	// on nothing; runState sets it, and nil records nothing.
 	onWait func(*closeout.JobWait)
+	// moved is the move of the story's branch off the head a cluster step
+	// waited at, which ended the job; nil while none did.
+	moved *headMove
+}
+
+// headMove is a move of a story's branch, seen while the state job's
+// cluster step step waited at the head from, to the head to, and why it
+// ends the step.
+type headMove struct {
+	step, from, to, why string
 }
 
 // waitOn records w as what the job waits on, nil once it waits on nothing.
@@ -314,9 +330,10 @@ func (p *verifyPass) startState(ctx context.Context, repo *workitem.Repo, it *wo
 // runState runs j's steps in order, each between the progress lines that say
 // it started and how it ended, for at most the pass's limit, its output in
 // the job's log, writing the job's state as each starts and ends; once one
-// fails, those after it are skipped. Then it settles how the job ended. When
-// ctx ends first, the job is left running in its state, for the next flai
-// serve to end interrupted and run again, and nothing is settled.
+// fails, or a cluster step sees the story's branch move off the head it
+// waits at, those after it are skipped. Then it settles how the job ended.
+// When ctx ends first, the job is left running in its state, for the next
+// flai serve to end interrupted and run again, and nothing is settled.
 func (p *verifyPass) runState(ctx context.Context, dir string, j *stateJob, job closeout.Job) {
 	story := job.Story
 	logPath := closeout.File(dir, story, closeout.StateLogSuffix)
@@ -344,9 +361,13 @@ func (p *verifyPass) runState(ctx context.Context, dir string, j *stateJob, job 
 	failed := -1
 	for i := range j.steps {
 		s := &j.steps[i]
-		if s.run == nil || failed >= 0 {
-			if s.run != nil {
+		if s.run == nil || failed >= 0 || j.moved != nil {
+			switch {
+			case s.run == nil:
+			case failed >= 0:
 				s.Reason = j.steps[failed].Label() + " failed before it"
+			default:
+				s.Reason = fmt.Sprintf("%s ended before it, as %s moved from %s to %s", j.moved.step, storygit.Branch(story), short(j.moved.from), short(j.moved.to))
 			}
 			s.Ended, s.Outcome = p.o.Now().UTC(), closeout.StepSkipped
 			line(closeout.EndedLine(closeout.SourceState, story, closeout.LineStep, closeout.StepSkipped, s.Label(), s.Ended))
@@ -374,8 +395,11 @@ func (p *verifyPass) runState(ctx context.Context, dir string, j *stateJob, job 
 	ended := p.o.Now().UTC()
 	code := 0
 	job.Verdict = closeout.VerdictPassed
-	if failed >= 0 {
+	switch {
+	case failed >= 0:
 		code, job.Verdict, job.StoppedAt = 1, closeout.VerdictStopped, j.steps[failed].Label()
+	case j.moved != nil:
+		code, job.Verdict, job.StoppedAt = 1, closeout.VerdictStopped, j.moved.step
 	}
 	job.Ended, job.ExitCode, job.DurationMS, job.Commit = ended, &code, ended.Sub(job.Started).Milliseconds(), p.head(j.worktree)
 	// a project that cannot be opened is nil, which settle sends nothing back for
@@ -444,9 +468,11 @@ func klusterThreadTitle(step, story string) string {
 // flai serve's kluster pass recorded of the story at the head the job left
 // in its worktree says how the step ended (klusterSaid), for as long as ctx,
 // bounded by the job's limit, lets it. Checks after a deploy that was
-// skipped are skipped. While it waits, the job's state records what it waits
-// on and since when, and the upgrade that holds the kluster pass's jobs
-// meanwhile, if one does (S-0923); once it no longer waits, nothing.
+// skipped are skipped. A step whose story's branch moves off the head it
+// waits at, before the pass recorded the step there, is skipped saying so,
+// and ends the job (movedOff). While it waits, the job's state records what
+// it waits on and since when, and the upgrade that holds the kluster pass's
+// jobs meanwhile, if one does (S-0923); once it no longer waits, nothing.
 func (j *stateJob) awaitKluster(ctx context.Context, out io.Writer, step string, deploys bool) (string, string) {
 	p := j.p
 	if step == workflow.KlusterChecks {
@@ -473,6 +499,13 @@ func (j *stateJob) awaitKluster(ctx context.Context, out io.Writer, step string,
 			fmt.Fprintf(out, "state: kluster %s %s: %s\n", step, outcome, reason)
 			return outcome, reason
 		}
+		// the branch's head, as the kluster pass reads it to deploy, not the
+		// worktree's, which a rebase in it detaches meanwhile
+		if now, err := kluster.StoryHead(gitOf(p.o), j.worktree, j.story); err == nil && now != head {
+			reason := j.movedOff(step, head, now)
+			fmt.Fprintf(out, "state: kluster %s %s: %s\n", step, closeout.StepSkipped, reason)
+			return closeout.StepSkipped, reason
+		}
 		if held := drainRelease(p.drain); held != wait.Held {
 			wait.Held = held
 			j.waitOn(&wait)
@@ -483,6 +516,23 @@ func (j *stateJob) awaitKluster(ctx context.Context, out io.Writer, step string,
 		case <-time.After(poll):
 		}
 	}
+}
+
+// movedOff records that the story's branch moved from the head from, at
+// which the job's cluster step step waited, to the head to, which ends the
+// job, and answers why the step ends. flai serve's kluster pass deploys the
+// branch's head, to, and a deploy at to is never at from as kluster.AtHead
+// judges it, to not being in from's history, so the step ends whether or
+// not to contains from: a fast-forward ends it as a rewrite does (S-0923).
+func (j *stateJob) movedOff(step, from, to string) string {
+	how := "which does not contain it, so flai serve's kluster pass will record no"
+	if _, err := gitOf(j.p.o).Run(j.worktree, "git", "merge-base", "--is-ancestor", from, to); err == nil {
+		how = "which flai serve's kluster pass deploys in its place, recording no"
+	}
+	why := fmt.Sprintf("%s moved from %s to %s, %s %s of %s at %s; a state job starts at the new head",
+		storygit.Branch(j.story), short(from), short(to), how, step, j.story, short(from))
+	j.moved = &headMove{step: closeout.StateStep{Kind: closeout.StateStepKluster, Name: step}.Label(), from: from, to: to, why: why}
+	return why
 }
 
 // drainRelease is the flai release an upgrade waits on d to ask for, "" when none
@@ -637,9 +687,18 @@ func outputTail(said, story string, n int) string {
 // state with no send-back transition or a project that could not be opened,
 // repo nil, and job's reason says so. A cluster step that failed moves
 // nothing: the kluster pass sends the story back itself, with its own
-// thread, so that it is sent back once.
+// thread, so that it is sent back once. A job that ended as the story's
+// branch moved off the head its cluster step waited at moves nothing and
+// opens no thread either: the next look runs the entry again at the new
+// head.
 func (j *stateJob) settle(repo *workitem.Repo, job *closeout.Job, failed int) {
 	p, story, state := j.p, j.story, j.state
+	if m := j.moved; m != nil && failed < 0 {
+		job.Outcome = closeout.OutcomeMoved
+		job.Reason = fmt.Sprintf("state job %s on entering %s ended at its %s: %s; flai moved nothing, so %s stays in %s", job.ID, state, m.step, m.why, story, state)
+		p.o.Logger.Info("state job ended as its branch moved", "component", "serve", "root", p.e.Root, "story", story, "job_id", job.ID, "from", m.from, "to", m.to)
+		return
+	}
 	if failed < 0 {
 		job.Outcome = closeout.OutcomeStayedInState
 		job.Reason = fmt.Sprintf("every step of %s's job that ran passed at %s, so %s stays in %s", state, short(job.Commit), story, state)

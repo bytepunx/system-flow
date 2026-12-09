@@ -92,6 +92,12 @@ const (
 	// state has no send-back transition, or the move was refused; its Reason
 	// says which.
 	OutcomeNotSentBack = "not sent back"
+	// OutcomeMoved is a state job whose cluster step waited at a head the
+	// story's branch moved off, which flai serve's kluster pass would never
+	// deploy: it ended there, stopped at that step, moving nothing and
+	// opening no thread, and the next look starts a state job for the same
+	// entry at the new head (S-0923).
+	OutcomeMoved = "head moved"
 )
 
 // The kinds of a state job's steps, in the order they run: the rebase, each
@@ -234,9 +240,9 @@ type Job struct {
 	Commit     string    `json:"commit,omitempty"`
 	DurationMS int64     `json:"duration_ms,omitempty"`
 	// Outcome is how a resolve job ended, OutcomeStayed, OutcomeSentBack, or
-	// OutcomeLeft, or a state job, OutcomeStayedInState, OutcomeSentBack, or
-	// OutcomeNotSentBack; "" for a close-out, for a job while it runs, and
-	// for one interrupted.
+	// OutcomeLeft, or a state job, OutcomeStayedInState, OutcomeSentBack,
+	// OutcomeNotSentBack, or OutcomeMoved; "" for a close-out, for a job
+	// while it runs, and for one interrupted.
 	Outcome string `json:"outcome,omitempty"`
 	// Thread is the send-back thread a resolve or state job opened; "" when
 	// it sent nothing back.

@@ -865,6 +865,123 @@ func TestAStateJobRecordsWhatItsClusterStepWaitsOn(t *testing.T) {
 	}
 }
 
+// ancestorGit is branchGit answering that the commit from is in the history
+// of the commit to, as git merge-base --is-ancestor from to answers of a
+// fast-forward.
+type ancestorGit struct {
+	branchGit
+	from, to string
+}
+
+func (g ancestorGit) Run(dir, name string, args ...string) (string, error) {
+	if name == "git" && slices.Equal(args, []string{"merge-base", "--is-ancestor", g.from, g.to}) {
+		return "", nil
+	}
+	return g.branchGit.Run(dir, name, args...)
+}
+
+func (g ancestorGit) RunInput(dir, name, _ string, args ...string) (string, error) {
+	return g.Run(dir, name, args...)
+}
+
+// S-0923 criterion 2: a state job whose deploy waits at the rebased head,
+// whose story's branch then moves to another head, rewritten or
+// fast-forwarded, ends at its deploy saying so, naming both heads, its
+// checks skipped, with nothing sent back and no thread; the next look starts
+// a state job for the same entry, which waits at the new head and passes
+// once flai serve's kluster pass deployed it there. Before S-0923 the job
+// waited for a deploy at the old head, which the pass, deploying the
+// branch's head, never made, until the operator sent the story back.
+func TestAStateJobWhoseBranchMovesEndsAndOneStartsAtTheNewHead(t *testing.T) {
+	t.Parallel()
+	for _, c := range []struct {
+		name        string
+		fastForward bool
+		says        string
+	}{
+		{name: "rewritten", says: "which does not contain it"},
+		{name: "fast-forward", fastForward: true, says: "which flai serve's kluster pass deploys in its place"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
+			lab, fake, git := newStateLabOn(t, klusterChecksFlow)
+			checks, _ := nsCheck(t, 0)
+			kp, fk := lab.klusterOn(git, klusterBlock, true, &checks)
+			if c.fastForward {
+				lab.pass.o.Git = ancestorGit{branchGit: lab.pass.o.Git.(branchGit), from: "head-r", to: "head-n"}
+			}
+			pass := passing(lab)
+			fake.answer = func(argv []string, out io.Writer) int {
+				// the rebase of the moved branch leaves it at head-n
+				if data, _ := os.ReadFile(filepath.Join(lab.worktree, "HEAD")); strings.TrimSpace(string(data)) == "head-n" {
+					return 0
+				}
+				return pass(argv, out)
+			}
+			waitsAt := func(head string) {
+				t.Helper()
+				waitFor(t, "the deploy waits at "+head, func() bool {
+					j, found, err := closeout.ReadStateJob(lab.repo.CacheDir(), lab.story)
+					return err == nil && found && j.WaitsOn != nil && j.WaitsOn.Commit == head
+				})
+			}
+			lab.moveStory(integration)
+			lab.pass.lookStates(context.Background())
+			waitsAt("head-r")
+			first, _ := lab.stateJob()
+			moved := filepath.Join(lab.worktree, "HEAD.moved")
+			if err := os.WriteFile(moved, []byte("head-n\n"), 0o644); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.Rename(moved, filepath.Join(lab.worktree, "HEAD")); err != nil {
+				t.Fatal(err)
+			}
+			lab.wg.Wait()
+
+			ended, _ := lab.stateJob()
+			wantSteps := []string{"rebase:passed", "kluster deploy:skipped", "kluster checks:skipped"}
+			if ended.ID != first.ID || !slices.Equal(outcomes(ended), wantSteps) || ended.Outcome != closeout.OutcomeMoved ||
+				ended.Verdict != closeout.VerdictStopped || ended.StoppedAt != "kluster deploy" || ended.WaitsOn != nil || ended.Thread != "" {
+				t.Fatalf("the moved job: %+v, steps %v; want %v, stopped at the deploy as %q", ended, outcomes(ended), wantSteps, closeout.OutcomeMoved)
+			}
+			deploy, _ := stepOf(ended, "kluster deploy")
+			wantWhy := "story/" + lab.story + " moved from head-r to head-n, " + c.says
+			if !strings.Contains(deploy.Reason, wantWhy) || !strings.Contains(ended.Reason, wantWhy) {
+				t.Errorf("the deploy's reason %q, the job's %q; want both saying %q", deploy.Reason, ended.Reason, wantWhy)
+			}
+			if check, _ := stepOf(ended, "kluster checks"); !strings.Contains(check.Reason, "kluster deploy ended before it") {
+				t.Errorf("the checks' reason %q; want it saying the deploy ended before it", check.Reason)
+			}
+			if j := lab.stateJournal(); len(j) != 2 || !strings.Contains(j[1].Detail, closeout.OutcomeMoved) {
+				t.Errorf("the state job's journal: %+v; want its start and its end as %q", j, closeout.OutcomeMoved)
+			}
+			if status, _ := lab.status(); status != integration || lab.sendBacks() != 0 {
+				t.Errorf("the story is %s after %d send backs; want it left in %s", status, lab.sendBacks(), integration)
+			}
+			if th := lab.threadsOn(); len(th) != 0 {
+				t.Errorf("a job whose branch moved opened threads: %+v", th)
+			}
+
+			lab.pass.lookStates(context.Background())
+			waitsAt("head-n")
+			klusterRound(kp)
+			lab.wg.Wait()
+			if got := strings.Join(fk.deploys(), ";"); got != "deploy "+lab.story+" head-n" {
+				t.Fatalf("deploys = %q, want one at the new head head-n", got)
+			}
+			again, _ := lab.stateJob()
+			wantSteps = []string{"rebase:passed", "kluster deploy:passed", "kluster checks:passed"}
+			if !slices.Equal(outcomes(again), wantSteps) || again.Outcome != closeout.OutcomeStayedInState || !again.Entry.Equal(first.Entry) ||
+				!strings.Contains(again.StateSteps[1].Reason, "at the head head-n") {
+				t.Fatalf("the job at the new head: %+v, steps %v; want %v", again, outcomes(again), wantSteps)
+			}
+			if status, _ := lab.status(); status != integration || len(lab.threadsOn()) != 0 {
+				t.Errorf("the story is %s with threads %+v; want it left in %s with none", status, lab.threadsOn(), integration)
+			}
+		})
+	}
+}
+
 // S-0810 criteria 2 and 4: a deploy, or the checks after it, that fails in
 // a state that names them sends the story back by that state's send-back
 // transition once, with the kluster pass's one thread, and the state job
