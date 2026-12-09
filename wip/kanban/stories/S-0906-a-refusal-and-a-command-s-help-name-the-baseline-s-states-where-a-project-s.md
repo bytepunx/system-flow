@@ -6,7 +6,7 @@ title: "A refusal and a command's help name the baseline's states where a projec
 status: ready
 owner: alex
 created: 2026-12-09T00:06:16Z
-updated: 2026-12-09T00:43:50Z
+updated: 2026-12-09T01:22:36Z
 transitions:
   - to: ready
     at: 2026-12-09T00:38:58Z
@@ -60,10 +60,10 @@ cost_of_delay:
   at: 2026-12-09T00:33:06Z
 forecast:
   duration: 45m
-  delivery: 2026-12-09T02:06:00Z
-  basis: "Its own forecast of 45m; 3rd in the pull order with an in-progress limit of 3, behind S-0895, S-0898, S-0899, S-0918 and S-0900."
+  delivery: 2026-12-09T02:17:00Z
+  basis: "Its own forecast of 45m; 1st in the pull order with an in-progress limit of 3, behind S-0900 and S-0918."
   by: flai
-  at: 2026-12-09T00:43:50Z
+  at: 2026-12-09T01:22:36Z
 finalized:
   by: orchestrator
   at: 2026-12-09T00:38:28Z
