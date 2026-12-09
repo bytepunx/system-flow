@@ -2,12 +2,12 @@
 id: I-0453
 title: A story sent back from review to in-progress counts against kluster.agent_namespaces past the in-progress limit, so another story in progress is refused a deploy
 class: defect
-status: open
+status: closed
 count: 1
 cost: 15m
 first_reported: 2026-12-08T23:37:57Z
 last_reported: 2026-12-08T23:37:57Z
-updated: 2026-12-09T00:06:01Z
+updated: 2026-12-09T05:44:26Z
 ---
 
 # I-0453 A story sent back from review to in-progress counts against kluster.agent_namespaces past the in-progress limit, so another story in progress is refused a deploy
@@ -23,3 +23,4 @@ authstar, first recorded there as its I-0087 on story/S-0092 at 2026-12-07T23:47
 ## Remediation
 
 Story S-0896 remediates this issue, created from it at 2026-12-09T00:06:01Z.
+Closed 2026-12-09T05:44:26Z: S-0896: ADR-0349 decides that a namespace a story kept from review across a send-back does not count against kluster.agent_namespaces. The record keeps held_since, kluster.KeptFromReview judges it, and flai serve's namespaceHolders, so the deploy refusal and namespaceUnavailable, count only the namespaces that count. flai kluster deployments, kluster.deployments, and the Deployments page name the kept stories apart. TestStoriesSentBackFromReviewDoNotCountAgainstTheLimit in flai/internal/serve reproduces the instance and fails without the fix.
