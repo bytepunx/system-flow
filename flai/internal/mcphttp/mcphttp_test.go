@@ -8,7 +8,9 @@ import (
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -29,7 +31,10 @@ func newServer(agent string) *mcp.Server {
 
 func lab(t *testing.T, o Options) *httptest.Server {
 	t.Helper()
-	o.Token, o.ProjectKey, o.ProjectName, o.NewServer = token, "lab", "the lab", newServer
+	o.Token, o.ProjectKey, o.ProjectName = token, "lab", "the lab"
+	if o.NewServer == nil {
+		o.NewServer = newServer
+	}
 	srv := httptest.NewServer(Handler(o))
 	t.Cleanup(srv.Close)
 	return srv
@@ -298,13 +303,18 @@ func TestARequestsLogNamesTheAgentAndNeverTheToken(t *testing.T) {
 	}
 }
 
-// bearer adds what an agent's configuration adds: the token and its name,
-// and, for an agent in a container, the name it dials the host by.
-type bearer struct{ agent, host string }
+// bearer adds what an agent's configuration adds: the token, or the run's
+// credential in its place, and its name, and, for an agent in a container,
+// the name it dials the host by.
+type bearer struct{ agent, host, credential string }
 
 func (b bearer) RoundTrip(r *http.Request) (*http.Response, error) {
 	r = r.Clone(r.Context())
-	r.Header.Set("Authorization", "Bearer "+token)
+	if b.credential != "" {
+		r.Header.Set("Authorization", "Bearer "+b.credential)
+	} else {
+		r.Header.Set("Authorization", "Bearer "+token)
+	}
 	if b.agent != "" {
 		r.Header.Set(AgentHeader, b.agent)
 	}
@@ -353,5 +363,296 @@ func TestBothRevisionsWithTheSDKClient(t *testing.T) {
 				t.Errorf("agent: %+v", res.Content[0])
 			}
 		})
+	}
+}
+
+// fleet stands in for the runs flai serve records: each running run's agent
+// by its credential's hash, as agents.json keeps it (ADR-0348).
+type fleet struct {
+	mu   sync.Mutex
+	runs map[string]string
+}
+
+// start records a run of agent and returns the credential it is handed.
+func (f *fleet) start(t *testing.T, agent string) string {
+	t.Helper()
+	c, err := NewCredential()
+	if err != nil {
+		t.Fatal(err)
+	}
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if f.runs == nil {
+		f.runs = map[string]string{}
+	}
+	f.runs[CredentialHash(c)] = agent
+	return c
+}
+
+// end ends the run credential was handed to.
+func (f *fleet) end(credential string) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	delete(f.runs, CredentialHash(credential))
+}
+
+func (f *fleet) bind(credential string) (string, bool) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	agent, ok := f.runs[CredentialHash(credential)]
+	return agent, ok
+}
+
+// built records the servers built, each as "bound" or "unbound" and its name,
+// which is also what its whoami answers.
+type built struct {
+	mu    sync.Mutex
+	names []string
+}
+
+func (b *built) by(kind string) func(string) *mcp.Server {
+	return func(agent string) *mcp.Server {
+		b.mu.Lock()
+		b.names = append(b.names, kind+" "+agent)
+		b.mu.Unlock()
+		return newServer(kind + " " + agent)
+	}
+}
+
+func (b *built) list() []string {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	return slices.Clone(b.names)
+}
+
+// boundLab is lab with runs that bind their callers.
+func boundLab(t *testing.T, o Options) (*httptest.Server, *fleet, *built) {
+	t.Helper()
+	f, b := &fleet{}, &built{}
+	o.Bind, o.NewServer, o.NewBoundServer = f.bind, b.by("unbound"), b.by("bound")
+	return lab(t, o), f, b
+}
+
+// revisions are the two the server serves, by the version an SDK client asks
+// for: the newest it knows, with no sessions, and the one before, with them.
+var revisions = map[string]string{"2026-07-28": "", "2025-11-25": "2025-11-25"}
+
+// connect opens an SDK client of version over b.
+func connect(t *testing.T, url, version string, b bearer) *mcp.ClientSession {
+	t.Helper()
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	client := mcp.NewClient(&mcp.Implementation{Name: "sdk client", Version: "1"}, nil)
+	transport := &mcp.StreamableClientTransport{Endpoint: url, HTTPClient: &http.Client{Transport: b}, DisableStandaloneSSE: true}
+	cs, err := client.Connect(ctx, transport, &mcp.ClientSessionOptions{ProtocolVersion: version})
+	if err != nil {
+		t.Fatalf("connect: %v", err)
+	}
+	t.Cleanup(func() { _ = cs.Close() })
+	return cs
+}
+
+// whoamiOf answers what the server behind cs says it was built for.
+func whoamiOf(cs *mcp.ClientSession) (string, error) {
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	res, err := cs.CallTool(ctx, &mcp.CallToolParams{Name: "whoami"})
+	if err != nil {
+		return "", err
+	}
+	if text, _ := res.Content[0].(*mcp.TextContent); text != nil {
+		return text.Text, nil
+	}
+	return "", nil
+}
+
+// I-0416: a caller with its run's credential is served as that run, whatever
+// X-Flai-Agent or its client's name claims, and by a server NewServer never
+// built.
+func TestABoundCallerIsServedAsItsRunWhateverItClaims(t *testing.T) {
+	for name, version := range revisions {
+		t.Run(name, func(t *testing.T) {
+			srv, f, b := boundLab(t, Options{})
+			cred := f.start(t, "agent-S-0001")
+			cs := connect(t, srv.URL, version, bearer{agent: "orchestrator", credential: cred})
+			if got, err := whoamiOf(cs); err != nil || got != "bound agent-S-0001" {
+				t.Errorf("served as %q, %v; want its run's agent, bound", got, err)
+			}
+			for _, n := range b.list() {
+				if n != "bound agent-S-0001" {
+					t.Errorf("a server built for a bound caller: %s", n)
+				}
+			}
+		})
+	}
+}
+
+// The project token's caller is served under the name it claims, the
+// orchestrator's included, and never by a bound server.
+func TestTheProjectTokensCallerIsServedUnboundUnderTheNameItClaims(t *testing.T) {
+	for name, version := range revisions {
+		t.Run(name, func(t *testing.T) {
+			srv, _, b := boundLab(t, Options{})
+			cs := connect(t, srv.URL, version, bearer{agent: "orchestrator"})
+			if got, err := whoamiOf(cs); err != nil || got != "unbound orchestrator" {
+				t.Errorf("served as %q, %v; want the name it claims, unbound", got, err)
+			}
+			for _, n := range b.list() {
+				if n != "unbound orchestrator" {
+					t.Errorf("a server built for an unbound caller: %s", n)
+				}
+			}
+		})
+	}
+}
+
+func TestABoundAndAnUnboundCallerOfOneNameGetTwoServers(t *testing.T) {
+	for name, version := range revisions {
+		t.Run(name, func(t *testing.T) {
+			srv, f, b := boundLab(t, Options{})
+			cred := f.start(t, "agent-S-0001")
+			bound := connect(t, srv.URL, version, bearer{credential: cred})
+			unbound := connect(t, srv.URL, version, bearer{agent: "agent-S-0001"})
+			for _, c := range []struct {
+				cs   *mcp.ClientSession
+				want string
+			}{{bound, "bound agent-S-0001"}, {unbound, "unbound agent-S-0001"}, {bound, "bound agent-S-0001"}} {
+				if got, err := whoamiOf(c.cs); err != nil || got != c.want {
+					t.Errorf("served as %q, %v; want %q", got, err, c.want)
+				}
+			}
+			if got := b.list(); len(got) != 2 {
+				t.Errorf("one server each, bound and unbound: %v", got)
+			}
+		})
+	}
+}
+
+// I-0416: the server kept a caller's server, and the role it was built with,
+// after the run it was named for had ended. A run's credential is checked on
+// every request, a session's included, and refused once its run ends.
+func TestARunsCredentialIsRefusedOnceItsRunEnds(t *testing.T) {
+	srv, f, _ := boundLab(t, Options{})
+	unknown, err := NewCredential()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if r := send(t, "POST", srv.URL, initialize("x"), map[string]string{"Authorization": "Bearer " + unknown}); r.status != 401 || r.header.Get("WWW-Authenticate") == "" {
+		t.Errorf("a credential no run holds is refused: %d %s", r.status, r.body)
+	}
+
+	cred := f.start(t, "orchestrator")
+	auth := map[string]string{"Authorization": "Bearer " + cred}
+	r := send(t, "POST", srv.URL, initialize("x"), auth)
+	sid := r.header.Get(sessionHeader)
+	if r.status != 200 || sid == "" {
+		t.Fatalf("initialize: %d %s", r.status, r.body)
+	}
+	auth[sessionHeader] = sid
+	if r := send(t, "POST", srv.URL, initialized, auth); r.status != 202 {
+		t.Fatalf("initialized: %d %s", r.status, r.body)
+	}
+	if r := send(t, "POST", srv.URL, whoami, auth); r.status != 200 || !strings.Contains(r.body, `"bound orchestrator"`) {
+		t.Fatalf("a call while the run runs: %d %s", r.status, r.body)
+	}
+	f.end(cred)
+	if r := send(t, "POST", srv.URL, whoami, auth); r.status != 401 || r.message.Error == nil || !strings.Contains(r.message.Error.Message, "Bearer") {
+		t.Errorf("a call in the session once its run has ended is refused: %d %s", r.status, r.body)
+	}
+
+	cred = f.start(t, "orchestrator")
+	cs := connect(t, srv.URL, "", bearer{credential: cred})
+	if got, err := whoamiOf(cs); err != nil || got != "bound orchestrator" {
+		t.Fatalf("a request standing alone while the run runs: %q, %v", got, err)
+	}
+	f.end(cred)
+	if got, err := whoamiOf(cs); err == nil {
+		t.Errorf("a request standing alone once its run has ended is refused: served as %q", got)
+	}
+}
+
+// ADR-0348: an unbound caller never reaches a bound caller's server, not even
+// with its session's ID, and a run's credential reaches no other run's.
+func TestASessionAnswersOnlyTheCallerThatOpenedIt(t *testing.T) {
+	srv, f, _ := boundLab(t, Options{})
+	cred := f.start(t, "orchestrator")
+	auth := map[string]string{"Authorization": "Bearer " + cred}
+	r := send(t, "POST", srv.URL, initialize("x"), auth)
+	sid := r.header.Get(sessionHeader)
+	if r.status != 200 || sid == "" {
+		t.Fatalf("initialize: %d %s", r.status, r.body)
+	}
+	auth[sessionHeader] = sid
+	if r := send(t, "POST", srv.URL, initialized, auth); r.status != 202 {
+		t.Fatalf("initialized: %d %s", r.status, r.body)
+	}
+	other := f.start(t, "agent-S-0001")
+	for name, headers := range map[string]map[string]string{
+		"the project token": {AgentHeader: "orchestrator", sessionHeader: sid},
+		"another run's":     {"Authorization": "Bearer " + other, sessionHeader: sid},
+	} {
+		if r := send(t, "POST", srv.URL, whoami, headers); r.status != 403 || strings.Contains(r.body, "bound orchestrator") {
+			t.Errorf("%s in a bound session is refused: %d %s", name, r.status, r.body)
+		}
+	}
+	if r := send(t, "POST", srv.URL, whoami, auth); r.status != 200 || !strings.Contains(r.body, `"bound orchestrator"`) {
+		t.Errorf("the run that opened it is served still: %d %s", r.status, r.body)
+	}
+	unbound := open(t, srv.URL, "x", map[string]string{AgentHeader: "agent-S-0001"})
+	if r := send(t, "POST", srv.URL, whoami, map[string]string{"Authorization": "Bearer " + other, sessionHeader: unbound}); r.status != 403 {
+		t.Errorf("a run's credential in an unbound session is refused: %d %s", r.status, r.body)
+	}
+}
+
+// ADR-0348: a request's log lines say whether its caller is bound, and none
+// carries a run's credential or its hash, served or refused.
+func TestALogSaysACallerIsBoundAndNeverCarriesItsCredential(t *testing.T) {
+	var logs bytes.Buffer
+	srv, f, _ := boundLab(t, Options{Logger: slog.New(slog.NewJSONHandler(&logs, &slog.HandlerOptions{Level: slog.LevelDebug}))})
+	cred := f.start(t, "agent-S-0001")
+	auth := map[string]string{"Authorization": "Bearer " + cred, AgentHeader: "orchestrator"}
+	r := send(t, "POST", srv.URL, initialize("orchestrator"), auth)
+	sid := r.header.Get(sessionHeader)
+	if r.status != 200 || sid == "" {
+		t.Fatalf("initialize: %d %s", r.status, r.body)
+	}
+	auth[sessionHeader] = sid
+	if r := send(t, "POST", srv.URL, whoami, auth); r.status != 200 {
+		t.Fatalf("a call in the session: %d %s", r.status, r.body)
+	}
+	if got, err := whoamiOf(connect(t, srv.URL, "", bearer{agent: "orchestrator", credential: cred})); err != nil || got != "bound agent-S-0001" {
+		t.Fatalf("a request standing alone: %q, %v", got, err)
+	}
+	open(t, srv.URL, "x", map[string]string{AgentHeader: "orchestrator"})
+	f.end(cred)
+	if r := send(t, "POST", srv.URL, whoami, auth); r.status != 401 {
+		t.Fatalf("a call once the run has ended: %d %s", r.status, r.body)
+	}
+	bound, unbound := 0, 0
+	for line := range strings.Lines(logs.String()) {
+		var e struct {
+			Agent string `json:"agent"`
+			Bound *bool  `json:"bound"`
+		}
+		if err := json.Unmarshal([]byte(line), &e); err != nil {
+			t.Fatalf("a log line that is not JSON: %s", line)
+		}
+		switch {
+		case e.Bound == nil:
+		case *e.Bound && e.Agent == "agent-S-0001":
+			bound++
+		case *e.Bound:
+			t.Errorf("a bound line names another agent: %s", line)
+		default:
+			unbound++
+		}
+	}
+	if bound < 3 || unbound < 1 {
+		t.Errorf("the request lines say who is bound: %d bound, %d unbound:\n%s", bound, unbound, logs.String())
+	}
+	for _, secret := range []string{cred, strings.TrimPrefix(cred, "flai-run-"), CredentialHash(cred)} {
+		if strings.Contains(logs.String(), secret) {
+			t.Errorf("the log carries %q:\n%s", secret, logs.String())
+		}
 	}
 }

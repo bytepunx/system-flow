@@ -3,6 +3,11 @@
 // as on stdio; this package decides only who may ask, under what name, and
 // how many at once.
 //
+// A caller is bound or unbound (ADR-0348). A bound caller presents the
+// credential flai serve made for its run and is served under that run's name,
+// whatever it claims. An unbound caller presents the project's token and is
+// served under the name it claims. The two never share an MCP server.
+//
 // Two revisions of the transport are served side by side, because the SDK
 // serves them differently: up to 2025-11-25 a client initializes a session,
 // which idles out and is capped; from 2026-07-28 there are no sessions and
@@ -27,7 +32,8 @@ import (
 )
 
 const (
-	// AgentHeader names the agent behind a session or a request.
+	// AgentHeader names the agent behind an unbound caller's session or
+	// request; a bound caller's is ignored.
 	AgentHeader = "X-Flai-Agent"
 	// ClientTimeout is the per-server timeout the MCP file flai writes for
 	// this server names, so that a call that does work runs past Claude
@@ -47,21 +53,40 @@ const (
 	maxAgents      = 256     // servers kept by agent name before idle ones are dropped
 )
 
-// Options configure the handler.
+// Options configure the handler. A caller with Token is unbound and named by
+// what it claims; a caller with a credential Bind knows is bound to its run
+// and named by it (ADR-0348).
 type Options struct {
-	Token       string // the bearer token; required
+	Token       string // the project's bearer token; required
 	ProjectKey  string
 	ProjectName string
-	// NewServer builds the MCP server for an agent name. It is called once
-	// per name and revision; the server is shared by that agent's sessions.
-	NewServer   func(agent string) *mcp.Server
-	MaxSessions int           // sessions at once, default 16
-	MaxInFlight int           // requests at once, default 64
-	Idle        time.Duration // a session with no request for this long ends, default 30m
-	Logger      *slog.Logger
+	// Bind is called with a bearer that is not Token, on every request. It
+	// answers ok when the bearer is the credential of a run that is still
+	// running, and agent is that run's name. Nil means only Token admits.
+	Bind func(credential string) (agent string, ok bool)
+	// NewServer builds the MCP server for an unbound agent name. It is called
+	// once per name and revision; the server is shared by that agent's
+	// sessions.
+	NewServer func(agent string) *mcp.Server
+	// NewBoundServer builds the MCP server for a bound agent name, as
+	// NewServer does for an unbound one; when nil, NewServer builds it. Either
+	// way a bound caller's server is kept apart from an unbound caller's of
+	// the same name.
+	NewBoundServer func(agent string) *mcp.Server
+	MaxSessions    int           // sessions at once, default 16
+	MaxInFlight    int           // requests at once, default 64
+	Idle           time.Duration // a session with no request for this long ends, default 30m
+	Logger         *slog.Logger
 }
 
 type ctxKey struct{}
+
+// caller is who a request is served as: its name, and whether a run's
+// credential bound it to that name.
+type caller struct {
+	agent string
+	bound bool
+}
 
 type handler struct {
 	opt       Options
@@ -72,29 +97,52 @@ type handler struct {
 	inFlight  chan struct{}
 }
 
-// pool keeps one server per agent name.
+// pool keeps one server per caller: per agent name, bound and unbound apart.
 type pool struct {
 	mu      sync.Mutex
-	build   func(string) *mcp.Server
-	servers map[string]*mcp.Server
+	build   func(caller) *mcp.Server
+	servers map[caller]*mcp.Server
 }
 
-func (p *pool) get(agent string) *mcp.Server {
+func (p *pool) get(c caller) *mcp.Server {
 	p.mu.Lock()
 	defer p.mu.Unlock()
-	if s, ok := p.servers[agent]; ok {
+	if s, ok := p.servers[c]; ok {
 		return s
 	}
 	if len(p.servers) >= maxAgents {
-		for name, s := range p.servers {
+		for kept, s := range p.servers {
 			if count(s) == 0 {
-				delete(p.servers, name)
+				delete(p.servers, kept)
 			}
 		}
 	}
-	s := p.build(agent)
-	p.servers[agent] = s
+	s := p.build(c)
+	p.servers[c] = s
 	return s
+}
+
+// admits tells whether c may use a session opened by o: an unbound caller
+// one an unbound caller opened, a bound caller one its own agent's run opened.
+func (o caller) admits(c caller) bool {
+	if o.bound != c.bound {
+		return false
+	}
+	return !c.bound || o.agent == c.agent
+}
+
+// owner answers the caller whose server holds the session sid.
+func (p *pool) owner(sid string) (caller, bool) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	for c, s := range p.servers {
+		for ss := range s.Sessions() {
+			if ss.ID() == sid {
+				return c, true
+			}
+		}
+	}
+	return caller{}, false
 }
 
 func (p *pool) live() int {
@@ -129,16 +177,22 @@ func Handler(opt Options) http.Handler {
 	if opt.Logger == nil {
 		opt.Logger = slog.New(slog.DiscardHandler)
 	}
+	build := func(c caller) *mcp.Server {
+		if c.bound && opt.NewBoundServer != nil {
+			return opt.NewBoundServer(c.agent)
+		}
+		return opt.NewServer(c.agent)
+	}
 	h := &handler{
 		opt:       opt,
-		stateful:  &pool{build: opt.NewServer, servers: map[string]*mcp.Server{}},
-		stateless: &pool{build: opt.NewServer, servers: map[string]*mcp.Server{}},
+		stateful:  &pool{build: build, servers: map[caller]*mcp.Server{}},
+		stateless: &pool{build: build, servers: map[caller]*mcp.Server{}},
 		inFlight:  make(chan struct{}, opt.MaxInFlight),
 	}
 	pick := func(p *pool) func(*http.Request) *mcp.Server {
 		return func(r *http.Request) *mcp.Server {
-			agent, _ := r.Context().Value(ctxKey{}).(string)
-			return p.get(agent)
+			c, _ := r.Context().Value(ctxKey{}).(caller)
+			return p.get(c)
 		}
 	}
 	// JSON answers, not event streams: nothing is sent while a call runs, and
@@ -171,8 +225,8 @@ func (h *handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		h.refuse(w, r, http.StatusForbidden, "requests from a browser are refused: this endpoint is for agents, which send no Origin header")
 		return
 	}
-	given, ok := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer ")
-	if !ok || h.opt.Token == "" || subtle.ConstantTimeCompare([]byte(strings.TrimSpace(given)), []byte(h.opt.Token)) != 1 {
+	c, ok := h.authenticate(r)
+	if !ok {
 		w.Header().Set("WWW-Authenticate", `Bearer realm="flai mcp"`)
 		h.refuse(w, r, http.StatusUnauthorized, "send the token as Authorization: Bearer <token>; flai mcp token prints it")
 		return
@@ -186,6 +240,15 @@ func (h *handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 
 	alone := r.Header.Get(versionHeader) >= sessionless
+	// A session answers only the kind of caller that opened it, and a bound
+	// one only its run's agent, so that an unbound caller that learns a bound
+	// session's ID does not reach the server built for it (ADR-0348).
+	if sid := r.Header.Get(sessionHeader); !alone && sid != "" {
+		if owner, ok := h.stateful.owner(sid); ok && !owner.admits(c) {
+			h.refuse(w, r, http.StatusForbidden, "this session was opened by another caller; open one of your own")
+			return
+		}
+	}
 	// The limit bounds what sessions cost; two that open in the same instant
 	// may both pass it, which is not worth a lock held across a request.
 	opening := !alone && r.Method == http.MethodPost && r.Header.Get(sessionHeader) == ""
@@ -193,29 +256,57 @@ func (h *handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		h.refuse(w, r, http.StatusServiceUnavailable, "this server already has its limit of MCP sessions; end one with DELETE or wait for an idle one to expire")
 		return
 	}
-	// The request's log line names the agent, from X-Flai-Agent where the
-	// request has one, and carries no header's value, the token's least.
-	logged := SafeAgent(r.Header.Get(AgentHeader))
-	if alone || opening {
-		agent := SafeAgent(r.Header.Get(AgentHeader))
-		if agent == "" && r.Method == http.MethodPost {
-			agent = SafeAgent(clientName(w, r))
-		}
-		if agent == "" {
-			agent = "agent"
-		}
-		r = r.WithContext(context.WithValue(r.Context(), ctxKey{}, agent))
-		logged = agent
-		if opening {
-			h.opt.Logger.Info("mcp session requested", "agent", agent, "sessions", h.stateful.live())
+	// A bound caller has its run's name already. An unbound one is named by
+	// X-Flai-Agent, else, where a session opens or a request stands alone, by
+	// the client's name in the body, else "agent".
+	if !c.bound {
+		c.agent = SafeAgent(r.Header.Get(AgentHeader))
+		if alone || opening {
+			if c.agent == "" && r.Method == http.MethodPost {
+				c.agent = SafeAgent(clientName(w, r))
+			}
+			if c.agent == "" {
+				c.agent = "agent"
+			}
 		}
 	}
-	h.opt.Logger.Debug("mcp request", "agent", logged, "method", r.Method, "sessionless", alone)
+	r = r.WithContext(context.WithValue(r.Context(), ctxKey{}, c))
+	// The request's log lines name the caller and whether it is bound, and
+	// carry no header's value, the token's and the credential's least.
+	if opening {
+		h.opt.Logger.Info("mcp session requested", "agent", c.agent, "bound", c.bound, "sessions", h.stateful.live())
+	}
+	h.opt.Logger.Debug("mcp request", "agent", c.agent, "bound", c.bound, "method", r.Method, "sessionless", alone)
 	if alone {
 		h.alone.ServeHTTP(w, r)
 		return
 	}
 	h.sessions.ServeHTTP(w, r)
+}
+
+// authenticate tells who r's bearer is: unbound with the project's token,
+// bound to a run with a credential Bind knows, else no one. Bind is asked on
+// every request, a session's included, so a run's credential stops admitting
+// once its run ends (ADR-0348).
+func (h *handler) authenticate(r *http.Request) (caller, bool) {
+	given, ok := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer ")
+	given = strings.TrimSpace(given)
+	if !ok || given == "" {
+		return caller{}, false
+	}
+	if h.opt.Token != "" && subtle.ConstantTimeCompare([]byte(given), []byte(h.opt.Token)) == 1 {
+		return caller{}, true
+	}
+	if h.opt.Bind == nil {
+		return caller{}, false
+	}
+	agent, ok := h.opt.Bind(given)
+	agent = SafeAgent(agent)
+	// A credential whose run has no name binds no one.
+	if !ok || agent == "" {
+		return caller{}, false
+	}
+	return caller{agent: agent, bound: true}, true
 }
 
 var unsafeAgent = regexp.MustCompile(`[^A-Za-z0-9._-]+`)
