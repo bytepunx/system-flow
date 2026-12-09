@@ -3,16 +3,37 @@ id: T-3801
 type: task
 nature: remediation
 title: The end-to-end tests check that has-task's refusal of the move into testing names testing
-status: backlog
+status: done
 parent: S-0906
 owner: alex
 created: 2026-12-09T00:32:37Z
-updated: 2026-12-09T00:32:37Z
-transitions: []
+updated: 2026-12-09T01:49:53Z
+transitions:
+  - to: ready
+    at: 2026-12-09T01:49:39Z
+    by: agent-S-0906
+  - to: in-progress
+    at: 2026-12-09T01:49:39Z
+    by: agent-S-0906
+  - to: done
+    at: 2026-12-09T01:49:53Z
+    by: agent-S-0906
 stream: S-0906
 tags: [flai, test]
 touches: [flai/cmd/workflow_e2e_test.go, flaiover/src/lib/server/workflow.test.ts]
 after: [T-3800]
+usage:
+  source: log
+  seconds: 14
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-5
+      input: 2
+      output: 6
+      cache_read: 255135
+      cache_write: 2873
+      cost: 0.1013
 ---
 # T-3801 The end-to-end tests check that has-task's refusal of the move into testing names testing
 

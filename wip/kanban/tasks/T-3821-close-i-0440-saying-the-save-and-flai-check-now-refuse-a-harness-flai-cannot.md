@@ -3,16 +3,37 @@ id: T-3821
 type: task
 nature: remediation
 title: Close I-0440 saying the save and flai check now refuse a harness flai cannot start
-status: backlog
+status: done
 parent: S-0918
 owner: alex
 created: 2026-12-09T00:37:47Z
-updated: 2026-12-09T00:37:47Z
-transitions: []
+updated: 2026-12-09T01:53:29Z
+transitions:
+  - to: ready
+    at: 2026-12-09T01:53:16Z
+    by: agent-S-0918
+  - to: in-progress
+    at: 2026-12-09T01:53:16Z
+    by: agent-S-0918
+  - to: done
+    at: 2026-12-09T01:53:29Z
+    by: agent-S-0918
 stream: S-0918
 tags: [issues]
 touches: [design/issues/I-0440-the-dashboard-saves-an-agent-harness-flai-cannot-start-such-as-analysis-agent.md, design/issues/summary.md]
 after: [T-3819, T-3820]
+usage:
+  source: log
+  seconds: 8
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-5
+      input: 6
+      output: 60
+      cache_read: 868365
+      cache_write: 1926
+      cost: 0.3417
 ---
 # T-3821 Close I-0440 saying the save and flai check now refuse a harness flai cannot start
 

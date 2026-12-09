@@ -6,7 +6,7 @@ title: The dashboard saves an agent harness flai cannot start, such as analysis.
 status: in-progress
 owner: alex
 created: 2026-12-09T00:06:29Z
-updated: 2026-12-09T00:55:52Z
+updated: 2026-12-09T01:52:17Z
 transitions:
   - to: ready
     at: 2026-12-09T00:43:47Z
@@ -16,16 +16,28 @@ transitions:
     by: agent-S-0918
 tags: [flai, settings]
 topics: [settings, harness]
-touches: [flai/internal/manifest/agent.go, flai/internal/manifest/agent_test.go, flai/internal/manifest/settings_test.go, flai/internal/harness/harness_test.go, flai/internal/check/analysis_test.go, flai/cmd/agent_test.go, flai/cmd/manifest_test.go, flai/internal/hostapi/writes_test.go, design/system/agent-adapters.md, docs/operators/settings.md, docs/users/flai.md, design/issues/I-0440-the-dashboard-saves-an-agent-harness-flai-cannot-start-such-as-analysis-agent.md, design/issues/summary.md]
+touches: [flai/internal/manifest/agent.go, flai/internal/manifest/agent_test.go, flai/internal/manifest/settings_test.go, flai/internal/harness/harness_test.go, flai/internal/check/analysis_test.go, flai/cmd/agent_test.go, flai/cmd/manifest_test.go, flai/internal/hostapi/writes_test.go, design/system/agent-adapters.md, docs/operators/settings.md, docs/users/flai.md, design/issues/I-0440-the-dashboard-saves-an-agent-harness-flai-cannot-start-such-as-analysis-agent.md, design/issues/summary.md, flai/internal/mcpserver/items_write_test.go, flai/internal/serve/agents_test.go, flai/internal/serve/default_agent_test.go, design/system/project-manifest.md]
 agent:
   harness: claude-code
   model: claude-opus-5-5
   config:
     effort: high
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 3454
+  estimated: true
+  priced_by: estimate
+  turns:
+    - day: 2026-12-09
+      ceremony: 2
+      work: 38
+  models:
+    - model: claude-opus-5-5
+      input: 332
+      output: 2003
+      cache_read: 16932805
+      cache_write: 969401
+      cost: 7.0291
   strategic:
     - kind: planner
       seconds: 81

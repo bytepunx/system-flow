@@ -3,16 +3,37 @@ id: T-3819
 type: task
 nature: remediation
 title: flai check, flai manifest set, flai agent set, and the host API's settings.manifest each refuse harness meclod, tested
-status: backlog
+status: done
 parent: S-0918
 owner: alex
 created: 2026-12-09T00:37:36Z
-updated: 2026-12-09T00:37:36Z
-transitions: []
+updated: 2026-12-09T01:52:17Z
+transitions:
+  - to: ready
+    at: 2026-12-09T01:37:05Z
+    by: agent-S-0918
+  - to: in-progress
+    at: 2026-12-09T01:37:05Z
+    by: agent-S-0918
+  - to: done
+    at: 2026-12-09T01:52:17Z
+    by: agent-S-0918
 stream: S-0918
 tags: [flai, tests, harness]
-touches: [flai/internal/check/analysis_test.go, flai/cmd/agent_test.go, flai/cmd/manifest_test.go, flai/internal/hostapi/writes_test.go]
+touches: [flai/internal/check/analysis_test.go, flai/cmd/agent_test.go, flai/cmd/manifest_test.go, flai/internal/hostapi/writes_test.go, design/system/project-manifest.md]
 after: [T-3818]
+usage:
+  source: log
+  seconds: 912
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-5
+      input: 95
+      output: 500
+      cache_read: 4178350
+      cache_write: 179267
+      cost: 1.711
 ---
 # T-3819 flai check, flai manifest set, flai agent set, and the host API's settings.manifest each refuse harness meclod, tested
 

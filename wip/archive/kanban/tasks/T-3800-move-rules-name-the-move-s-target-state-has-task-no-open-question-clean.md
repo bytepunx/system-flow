@@ -3,15 +3,36 @@ id: T-3800
 type: task
 nature: remediation
 title: "Move rules name the move's target state: has-task, no-open-question, clean-worktree, and criteria-ticked say the state the refused move goes to"
-status: backlog
+status: done
 parent: S-0906
 owner: alex
 created: 2026-12-09T00:32:31Z
-updated: 2026-12-09T00:32:31Z
-transitions: []
+updated: 2026-12-09T01:49:23Z
+transitions:
+  - to: ready
+    at: 2026-12-09T01:39:20Z
+    by: agent-S-0906
+  - to: in-progress
+    at: 2026-12-09T01:39:21Z
+    by: agent-S-0906
+  - to: done
+    at: 2026-12-09T01:49:23Z
+    by: agent-S-0906
 stream: S-0906
 tags: [flai, workflow]
-touches: [flai/internal/workitem/rules.go, flai/internal/workitem/rules_test.go]
+touches: [flai/internal/workitem/rules.go, flai/internal/workitem/rules_test.go, flai/internal/mcpserver/server.go]
+usage:
+  source: log
+  seconds: 602
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-5
+      input: 4
+      output: 29
+      cache_read: 493828
+      cache_write: 1704
+      cost: 0.1946
 ---
 # T-3800 Move rules name the move's target state: has-task, no-open-question, clean-worktree, and criteria-ticked say the state the refused move goes to
 

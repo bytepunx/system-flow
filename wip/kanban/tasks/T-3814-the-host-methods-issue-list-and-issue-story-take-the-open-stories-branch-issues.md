@@ -3,12 +3,18 @@ id: T-3814
 type: task
 nature: remediation
 title: "The host methods issue.list and issue.story take the open stories' branch issues: issue.list an open_stories option, issue.story the recording story"
-status: backlog
+status: in-progress
 parent: S-0900
 owner: alex
 created: 2026-12-09T00:36:08Z
-updated: 2026-12-09T00:36:08Z
-transitions: []
+updated: 2026-12-09T02:04:01Z
+transitions:
+  - to: ready
+    at: 2026-12-09T02:04:01Z
+    by: agent-S-0900
+  - to: in-progress
+    at: 2026-12-09T02:04:01Z
+    by: agent-S-0900
 stream: S-0900
 tags: [flai, hostapi]
 touches: [flai/internal/hostapi/writes_items.go, flai/internal/hostapi/writes_spec.go, flai/internal/hostapi/writes_test.go]

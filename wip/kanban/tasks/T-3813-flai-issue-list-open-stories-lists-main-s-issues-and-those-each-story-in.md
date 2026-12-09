@@ -3,11 +3,11 @@ id: T-3813
 type: task
 nature: remediation
 title: flai issue list --open-stories lists main's issues and those each story in progress or review recorded on its branch, marked with the story and its state
-status: in-progress
+status: done
 parent: S-0900
 owner: alex
 created: 2026-12-09T00:35:59Z
-updated: 2026-12-09T01:22:22Z
+updated: 2026-12-09T01:51:36Z
 transitions:
   - to: ready
     at: 2026-12-09T01:22:20Z
@@ -15,9 +15,24 @@ transitions:
   - to: in-progress
     at: 2026-12-09T01:22:22Z
     by: agent-S-0900
+  - to: done
+    at: 2026-12-09T01:51:36Z
+    by: agent-S-0900
 stream: S-0900
 tags: [flai, issues]
 touches: [flai/cmd/issue.go, flai/cmd/issue_test.go, flai/internal/issues/stories.go, flai/internal/issues/stories_test.go, docs/users/flai.md, docs/users/flai-reference.md, docs/operators/settings.md, design/system/flai-cli.md]
+usage:
+  source: log
+  seconds: 1740
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-5
+      input: 100
+      output: 617
+      cache_read: 4706192
+      cache_write: 204250
+      cost: 1.9284
 ---
 # T-3813 flai issue list --open-stories lists main's issues and those each story in progress or review recorded on its branch, marked with the story and its state
 

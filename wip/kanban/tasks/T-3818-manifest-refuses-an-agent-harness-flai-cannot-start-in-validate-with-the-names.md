@@ -3,11 +3,11 @@ id: T-3818
 type: task
 nature: remediation
 title: manifest refuses an agent harness flai cannot start, in validate, with the names it can start
-status: in-progress
+status: done
 parent: S-0918
 owner: alex
 created: 2026-12-09T00:37:28Z
-updated: 2026-12-09T00:56:48Z
+updated: 2026-12-09T01:36:09Z
 transitions:
   - to: ready
     at: 2026-12-09T00:56:47Z
@@ -15,9 +15,24 @@ transitions:
   - to: in-progress
     at: 2026-12-09T00:56:48Z
     by: agent-S-0918
+  - to: done
+    at: 2026-12-09T01:36:09Z
+    by: agent-S-0918
 stream: S-0918
 tags: [flai, manifest, harness]
-touches: [flai/internal/manifest/agent.go, flai/internal/manifest/agent_test.go, flai/internal/manifest/settings_test.go, flai/internal/harness/harness_test.go]
+touches: [flai/internal/manifest/agent.go, flai/internal/manifest/agent_test.go, flai/internal/manifest/settings_test.go, flai/internal/harness/harness_test.go, flai/internal/serve/agents_test.go, flai/internal/serve/default_agent_test.go, flai/cmd/agent_test.go, flai/internal/mcpserver/items_write_test.go]
+usage:
+  source: log
+  seconds: 2361
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-5
+      input: 118
+      output: 761
+      cache_read: 4829572
+      cache_write: 469406
+      cost: 2.0807
 ---
 # T-3818 manifest refuses an agent harness flai cannot start, in validate, with the names it can start
 

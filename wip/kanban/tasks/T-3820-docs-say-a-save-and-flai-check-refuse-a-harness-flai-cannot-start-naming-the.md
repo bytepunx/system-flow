@@ -3,16 +3,37 @@ id: T-3820
 type: task
 nature: remediation
 title: Docs say a save and flai check refuse a harness flai cannot start, naming the ones it can
-status: backlog
+status: done
 parent: S-0918
 owner: alex
 created: 2026-12-09T00:37:41Z
-updated: 2026-12-09T00:37:41Z
-transitions: []
+updated: 2026-12-09T01:53:08Z
+transitions:
+  - to: ready
+    at: 2026-12-09T01:37:06Z
+    by: agent-S-0918
+  - to: in-progress
+    at: 2026-12-09T01:37:06Z
+    by: agent-S-0918
+  - to: done
+    at: 2026-12-09T01:53:08Z
+    by: agent-S-0918
 stream: S-0918
 tags: [docs, harness]
 touches: [design/system/agent-adapters.md, docs/operators/settings.md, docs/users/flai.md]
 after: [T-3818]
+usage:
+  source: log
+  seconds: 962
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-5
+      input: 77
+      output: 494
+      cache_read: 4291449
+      cache_write: 84759
+      cost: 1.7183
 ---
 # T-3820 Docs say a save and flai check refuse a harness flai cannot start, naming the ones it can
 

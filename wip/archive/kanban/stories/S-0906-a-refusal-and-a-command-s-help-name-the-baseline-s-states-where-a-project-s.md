@@ -3,10 +3,10 @@ id: S-0906
 type: story
 nature: remediation
 title: "A refusal and a command's help name the baseline's states where a project's workflow adds one: has-task says before it goes to review, flai board limit lists ready, in-progress, or review"
-status: in-progress
+status: done
 owner: alex
 created: 2026-12-09T00:06:16Z
-updated: 2026-12-09T01:23:06Z
+updated: 2026-12-09T02:09:18Z
 transitions:
   - to: ready
     at: 2026-12-09T00:38:58Z
@@ -14,18 +14,35 @@ transitions:
   - to: in-progress
     at: 2026-12-09T01:23:06Z
     by: agent-S-0906
+  - to: review
+    at: 2026-12-09T02:07:58Z
+    by: agent-S-0906
+  - to: done
+    at: 2026-12-09T02:09:18Z
+    by: orchestrator
 tags: [flai]
 topics: [workflow]
-touches: [flai/internal/workitem/rules.go, flai/internal/workitem/rules_test.go, flai/cmd/workflow_e2e_test.go, flaiover/src/lib/server/workflow.test.ts, design/system/workflow.md, design/issues/I-0403-a-refusal-and-a-command-s-help-name-the-baseline-s-states-where-a-project-s.md, design/issues/summary.md]
+touches: [flai/internal/workitem/rules.go, flai/internal/workitem/rules_test.go, flai/cmd/workflow_e2e_test.go, flaiover/src/lib/server/workflow.test.ts, design/system/workflow.md, design/issues/I-0403-a-refusal-and-a-command-s-help-name-the-baseline-s-states-where-a-project-s.md, design/issues/summary.md, flai/internal/mcpserver/server.go]
 agent:
   harness: claude-code
   model: claude-opus-5-5
   config:
     effort: high
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 1634
+  estimated: true
+  priced_by: estimate
+  turns:
+    - day: 2026-12-09
+      work: 26
+  models:
+    - model: claude-opus-5-5
+      input: 56
+      output: 352
+      cache_read: 4990387
+      cache_write: 245031
+      cost: 2.0559
   strategic:
     - kind: planner
       seconds: 63
@@ -78,8 +95,8 @@ finalized:
 This story remediates [I-0403](../../../design/issues/I-0403-a-refusal-and-a-command-s-help-name-the-baseline-s-states-where-a-project-s.md), "A refusal and a command's help name the baseline's states where a project's workflow adds one: has-task says before it goes to review, flai board limit lists ready, in-progress, or review". The issue recommends no solution yet: propose one from its instances before building it.
 
 ## Acceptance criteria
-- [ ] The cause I-0403 describes no longer occurs, with a test that reproduces it where one fits
-- [ ] I-0403 is closed with `flai issue close I-0403 --reason` saying what fixed it
+- [x] The cause I-0403 describes no longer occurs, with a test that reproduces it where one fits
+- [x] I-0403 is closed with `flai issue close I-0403 --reason` saying what fixed it
 
 ## Tasks
 - T-3800 Move rules name the move's target state: has-task, no-open-question, clean-worktree, and criteria-ticked say the state the refused move goes to
@@ -109,3 +126,12 @@ Forecast: flai forecast gave 25m (164 s per unit of size over 77 medium-band rem
 Cost of delay: flai cod's 5.00 USD a week, from the operator's input of 2m lost per 168h cycle at 150 USD an hour. It stands: one occurrence, and wording only.
 
 No `after`: the story reads no other open story's output.
+
+### Accepted by the orchestrator
+
+- Verified: 91e1422924ccbd79ccc0cb1602afcb5196dc0cf8
+- At: 2026-12-09T02:09:18Z
+
+Verdict: pass at 91e1422924ccbd79ccc0cb1602afcb5196dc0cf8
+- 1: flai/internal/workitem/rules.go, flai/internal/workitem/rules_test.go, flai/internal/mcpserver/server.go, flai/cmd/workflow_e2e_test.go, flaiover/src/lib/server/workflow.test.ts, design/system/workflow.md
+- 2: design/issues/I-0403-a-refusal-and-a-command-s-help-name-the-baseline-s-states-where-a-project-s.md, design/issues/summary.md
