@@ -361,13 +361,17 @@ func (th *Thread) WroteSince(after Entry, by func(author string) bool) bool {
 	return false
 }
 
-// OpenedByAgent reports whether the thread's opener is a story's agent
-// (agent-S-nnnn) or a planner (planner-…), the openers whose threads flai
-// serve may confirm a recommendation on (ADR-0206).
-func (th *Thread) OpenedByAgent() bool {
-	opener := th.Opener()
-	return storyAgent.MatchString(opener) || workitem.IsPlanner("", opener)
+// AgentAuthor reports whether author is a story's agent (agent-S-nnnn) or a
+// planner (planner-…): the openers whose threads flai serve may confirm a
+// recommendation on (ADR-0206), and the authors whose newest entry on a
+// thread awaiting the operator gives the orchestrator a reason (ADR-0350).
+func AgentAuthor(author string) bool {
+	return storyAgent.MatchString(author) || workitem.IsPlanner("", author)
 }
+
+// OpenedByAgent reports whether the thread's opener is an AgentAuthor, whose
+// threads flai serve may confirm a recommendation on (ADR-0206).
+func (th *Thread) OpenedByAgent() bool { return AgentAuthor(th.Opener()) }
 
 // OpenedForOperatorAlone reports whether the thread's opener marked it for
 // the operator alone (ADR-0345): a line of the first entry, the opener's,

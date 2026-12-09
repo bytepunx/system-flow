@@ -10,6 +10,7 @@ import (
 	"github.com/bytepunx/system-flow/flai/internal/cron"
 	"github.com/bytepunx/system-flow/flai/internal/inbox"
 	"github.com/bytepunx/system-flow/flai/internal/roles"
+	"github.com/bytepunx/system-flow/flai/internal/threads"
 	"github.com/bytepunx/system-flow/flai/internal/workflow"
 	"github.com/bytepunx/system-flow/flai/internal/workitem"
 )
@@ -493,7 +494,9 @@ const replanBy = "flai"
 // occurrenceOf is e in roles' terms, without its event's name: the state a
 // move went to, by its current name in wf (ADR-0304), whether an edited item is
 // a story that is a draft after the edit, whom a thread awaits, "you"
-// for the reader, whose names you says, or "operator", and a verified
+// for the reader, whose names you says, or "operator", and then whether its
+// newest entry, the event's By, is by a story's agent or a planner
+// (ADR-0350), and a verified
 // event's verdict, whether it was answered from the verify record, and
 // whether its story is in a state of wf's waiting kind as flai serve looks
 // (ADR-0329).
@@ -509,6 +512,7 @@ func occurrenceOf(wf workflow.Workflow, e inbox.Event, byID map[string]*workitem
 		switch awaits := e.Fields[inbox.FieldAwaits]; {
 		case awaits == "operator":
 			o.Awaits = "operator"
+			o.ByAgent = threads.AgentAuthor(e.By) // the newest entry's author (ADR-0350)
 		case awaits != "" && you(awaits):
 			o.Awaits = "you"
 		}

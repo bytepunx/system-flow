@@ -86,6 +86,11 @@ type Occurrence struct {
 	// Awaits is whom a thread event's thread awaits: "you" for the reader,
 	// or "operator" (ADR-0181).
 	Awaits string
+	// ByAgent is whether a thread event's thread's newest entry is by a
+	// story's agent (agent-S-nnnn) or a planner, the authors whose threads
+	// the orchestrator may answer; a thread that awaits the operator matches
+	// awaits-orchestrator only then (ADR-0350).
+	ByAgent bool
 	// Item is the item an edited event is on, as read after the edit; nil
 	// when it is not known.
 	Item *workitem.Item
@@ -220,7 +225,7 @@ func once(ids []string) []string {
 // argument, is Trigger.Holds's.
 var matches = map[string]func(Occurrence) bool{
 	"draft-changed":       func(o Occurrence) bool { return o.Draft },
-	"awaits-orchestrator": func(o Occurrence) bool { return o.Awaits == "you" || o.Awaits == "operator" },
+	"awaits-orchestrator": func(o Occurrence) bool { return o.Awaits == "you" || o.Awaits == "operator" && o.ByAgent },
 	"stale-figures":       func(o Occurrence) bool { return len(StaleFigures(o.Item, o.Edit)) > 0 },
 	"replan-agent":        func(o Occurrence) bool { return o.Replan == manifest.ReplanAgent },
 	"each-ready-story":    func(Occurrence) bool { return true },
@@ -236,9 +241,10 @@ const VerdictPassed = "passed"
 // qualifies one, and the condition's match holds. implemented is false for a
 // condition with no match against an occurrence: a call or files condition,
 // and to, whose argument only Trigger.Holds sees. awaits-orchestrator reads
-// the orchestrator as the reader, so a thread that awaits it ("you") or the
-// operator holds. stale-figures holds when StaleFigures names a field of
-// o.Edit on o.Item. replan-agent and each-ready-story say only whether the
+// the orchestrator as the reader, so a thread that awaits it ("you") holds,
+// and one that awaits the operator holds only when its newest entry is by a
+// story's agent or a planner, o.ByAgent (ADR-0350). stale-figures holds
+// when StaleFigures names a field of o.Edit on o.Item. replan-agent and each-ready-story say only whether the
 // trigger applies, not on what: a run under replan-agent is on each story
 // ReplanAgent gives, not the event's item, and one under each-ready-story on
 // each story EachReadyStory gives.
@@ -314,7 +320,7 @@ var Conditions = []Cond{
 	{Name: "replan-agent", Events: []string{"accepted", "cancelled", "reordered"}, Allows: "only while planning.replan is agent, for each story whose delivery moved, in the order the replay moved them"},
 	{Name: "each-ready-story", Schedule: true, Allows: "once for every ready story, in pull order"},
 	{Name: "draft-changed", Events: []string{"edited"}, Allows: "only an edit of a story that is a draft after the edit"},
-	{Name: "awaits-orchestrator", Events: []string{"thread"}, Allows: "only a thread that awaits the orchestrator or the operator (ADR-0181)"},
+	{Name: "awaits-orchestrator", Events: []string{"thread"}, Allows: "only a thread that awaits the orchestrator, or the operator when its newest entry is by a story's agent or a planner (ADR-0181, ADR-0350)"},
 	{Name: "passed-in-review", Events: []string{"verified"}, Allows: "only a job flai serve ran that passed, not a verdict answered from the verify record, on a story in a state of the workflow's waiting kind when flai serve looks (ADR-0329)"},
 }
 

@@ -181,7 +181,11 @@ func TestMatches(t *testing.T) {
 		{"draft-changed", Occurrence{Event: "edited"}, false},
 		{"draft-changed", Occurrence{Event: "moved", Draft: true}, false},
 		{"awaits-orchestrator", Occurrence{Event: "thread", Awaits: "you"}, true},
-		{"awaits-orchestrator", Occurrence{Event: "thread", Awaits: "operator"}, true},
+		// ADR-0350: a thread awaiting the operator holds only when its newest
+		// entry is by a story's agent or a planner, not by flai serve, the
+		// orchestrator, or the operator
+		{"awaits-orchestrator", Occurrence{Event: "thread", Awaits: "operator", ByAgent: true}, true},
+		{"awaits-orchestrator", Occurrence{Event: "thread", Awaits: "operator"}, false},
 		{"awaits-orchestrator", Occurrence{Event: "thread", Awaits: "planner-S-0001"}, false},
 		{"awaits-orchestrator", Occurrence{Event: "thread"}, false},
 		{"awaits-orchestrator", Occurrence{Event: "thread-opened", Awaits: "you"}, false},

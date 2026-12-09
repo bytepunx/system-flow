@@ -445,13 +445,18 @@ func TestTheRoleFilesTriggersChooseTheReasons(t *testing.T) {
 	ev := func(kind, typ, id, to string, fields map[string]string) inbox.Event {
 		return inbox.Event{Change: workitem.Change{Kind: kind, Type: typ, ID: id, Title: "T\nwo", To: to}, Summary: "s", Fields: fields}
 	}
+	by := func(e inbox.Event, author string) inbox.Event {
+		e.By = author
+		return e
+	}
 	events := []inbox.Event{
 		ev(workitem.Moved, workitem.Story, "S-0001", workitem.Review, nil),
 		ev(workitem.Moved, workitem.Task, "T-0001", workitem.Backlog, nil),
 		ev(workitem.Moved, workitem.Story, "S-0002", workitem.Backlog, nil),
 		ev(workitem.Moved, workitem.Story, "S-0003", workitem.InProgress, nil),
 		ev(inbox.Thread, inbox.Thread, "TH-0001", "you", map[string]string{inbox.FieldAwaits: "orchestrator"}),
-		ev(inbox.Thread, inbox.Thread, "TH-0002", "operator", map[string]string{inbox.FieldAwaits: "operator"}),
+		by(ev(inbox.Thread, inbox.Thread, "TH-0002", "operator", map[string]string{inbox.FieldAwaits: "operator"}), "agent-S-0001"),
+		by(ev(inbox.Thread, inbox.Thread, "TH-0003", "operator", map[string]string{inbox.FieldAwaits: "operator"}), readyEmptyAuthor),
 		ev(inbox.Agent, inbox.RoleType, "orchestrator", inbox.AgentEnded, nil),
 		ev(inbox.Overlapped, workitem.Story, "S-0004", "docs", nil),
 		ev(reordered, "board", "board", "", nil),
@@ -477,6 +482,84 @@ func TestTheRoleFilesTriggersChooseTheReasons(t *testing.T) {
 	if got := reasonsOf(workflow.Baseline(), events, legacy, nil); len(got) != 1 || got[0].ID != "S-0001" {
 		t.Errorf("{event: review}: %+v", got)
 	}
+}
+
+// ADR-0350: a thread event that awaits the operator is a reason under
+// awaits-orchestrator only when its newest entry is by a story's agent or a
+// planner, never by flai serve, the orchestrator, the operator, or anyone
+// else; one that awaits the orchestrator is a reason whoever wrote it.
+func TestAThreadAwaitingTheOperatorIsAReasonByItsNewestEntrysAuthor(t *testing.T) {
+	cases := []struct {
+		awaits, by string
+		want       bool
+	}{
+		{"operator", "agent-S-0001", true},
+		{"operator", "planner-S-0001", true},
+		{"operator", readyEmptyAuthor, false},
+		{"operator", workitem.ActivityOrchestrator, false},
+		{"operator", "alex", false},
+		{"operator", "builder-S-0001", false},
+		{"operator", "", false},
+		{workitem.ActivityOrchestrator, readyEmptyAuthor, true},
+		{workitem.ActivityOrchestrator, "alex", true},
+	}
+	for _, c := range cases {
+		e := inbox.Event{Change: workitem.Change{Kind: inbox.Thread, Type: inbox.Thread, ID: "TH-0001", Title: "Which way", To: "operator", By: c.by},
+			Fields: map[string]string{inbox.FieldAwaits: c.awaits}}
+		if got := len(reasonsOf(workflow.Baseline(), []inbox.Event{e}, builtinTriggers, nil)) == 1; got != c.want {
+			t.Errorf("a thread awaiting %s with its newest entry by %q is a reason: %v, want %v", c.awaits, c.by, got, c.want)
+		}
+	}
+}
+
+// I-0445, ADR-0350: the entries flai serve writes on the starved board's
+// thread, which leave it awaiting the operator, start no orchestrator run
+// and queue no reason, however long the window; an entry a story's agent
+// then writes on it, which leaves it awaiting the operator too, starts one
+// for the thread.
+func TestAStarvedBoardThreadEntryOfI0445StartsNoOrchestrator(t *testing.T) {
+	lab := newOrchestrateLab(t)
+	lab.history()
+	story, _ := lab.inProgress("Reviewed")
+	base := time.Now().UTC().Truncate(time.Second)
+	first := lab.firstRun(base)
+	th, err := threads.New(lab.repo, threads.NewOptions{Title: starvedTitle, On: "wip/kanban/board.md", Author: readyEmptyAuthor, Text: "Nothing in ready can start.", Now: base.Add(time.Second)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := threads.Reply(lab.repo, th.ID, readyEmptyAuthor, "The list changed.", base.Add(2*time.Second)); err != nil {
+		t.Fatal(err)
+	}
+	for _, at := range []time.Time{base.Add(3 * time.Second), base.Add(3*time.Second + manifest.DefaultCoalesce)} {
+		lab.at = at
+		lab.look()
+		if r := lab.orchestrator(); r.Session != first.Session {
+			t.Fatalf("at %s, flai serve's entries on the starved board's thread started a run: %+v", at, r)
+		}
+	}
+	if q := lab.o.Dir.reasonQueue(lab.root); len(q.Reasons) != 0 {
+		t.Fatalf("flai serve's entries queued reasons: %+v", q)
+	}
+
+	// after the last look, whose cursor would pass an entry made before it
+	replied := base.Add(4*time.Second + manifest.DefaultCoalesce)
+	if _, err := threads.Reply(lab.repo, th.ID, "agent-"+story, "I can take the next one.", replied); err != nil {
+		t.Fatal(err)
+	}
+	queued := replied.Add(time.Second)
+	lab.at = queued
+	lab.look()
+	lab.at = queued.Add(manifest.DefaultCoalesce)
+	lab.look()
+	run := lab.orchestrator()
+	if run.Session == first.Session {
+		t.Fatalf("the agent's entry on the starved board's thread started no run: %+v", run)
+	}
+	want := "thread " + th.ID + " awaits the operator: " + starvedTitle
+	if got := lab.reasonsGiven(run.PID); strings.Join(got, "\n") != want {
+		t.Errorf("FLAI_REASONS =\n%s\nwant\n%s", strings.Join(got, "\n"), want)
+	}
+	lab.ended(run.Session)
 }
 
 // verifyingBoard is the baseline board's front matter with a state of the
