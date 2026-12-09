@@ -24,7 +24,7 @@ touches: [flai/internal/serve/agents_launch.go, flai/internal/serve/agents_activ
 after: [T-3795]
 usage:
   source: log
-  seconds: 890
+  seconds: 893
   estimated: true
   priced_by: estimate
   models:

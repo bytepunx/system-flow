@@ -6,7 +6,7 @@ title: A story's agent that ends with only a notice open to another story is jud
 status: in-progress
 owner: alex
 created: 2026-12-09T00:05:59Z
-updated: 2026-12-09T00:18:17Z
+updated: 2026-12-09T00:57:36Z
 transitions:
   - to: ready
     at: 2026-12-09T00:13:42Z
@@ -16,7 +16,7 @@ transitions:
     by: agent-S-0895
 tags: []
 topics: [agents, messages]
-touches: [design/adrs/README.md, design/system/workflow.md, flai/internal/messages/messages.go, flai/internal/messages/messages_test.go, flai/internal/mcpserver/server.go, flai/internal/mcpserver/server_test.go, flai/internal/serve/agents_launch.go, flai/internal/serve/agents_activity.go, flai/internal/serve/agents_test.go, docs/users/flai.md, design/issues/I-0452-a-story-s-agent-that-ends-with-only-a-notice-open-to-another-story-is-judged.md, design/issues/summary.md, design/adrs/0347-a-story-s-own-task-done-notice-makes-its-conversation-await-no-reply-on-that.md]
+touches: [design/adrs/README.md, design/system/workflow.md, flai/internal/messages/messages.go, flai/internal/messages/messages_test.go, flai/internal/mcpserver/server.go, flai/internal/mcpserver/server_test.go, flai/internal/serve/agents_launch.go, flai/internal/serve/agents_activity.go, flai/internal/serve/agents_test.go, docs/users/flai.md, design/adrs/0347-a-story-s-own-task-done-notice-makes-its-conversation-await-no-reply-on-that.md, design/issues/I-0452-a-story-s-agent-that-ends-with-only-a-notice-open-to-another-story-is-judged.md, design/issues/summary.md]
 agent:
   harness: claude-code
   model: claude-opus-5-5
@@ -24,20 +24,20 @@ agent:
     effort: high
 usage:
   source: log
-  seconds: 2586
+  seconds: 2607
   estimated: true
   priced_by: estimate
   turns:
     - day: 2026-12-09
       ceremony: 4
-      work: 22
+      work: 26
   models:
     - model: claude-opus-5-5
-      input: 194
-      output: 1007
-      cache_read: 8615227
-      cache_write: 692747
-      cost: 3.6547
+      input: 202
+      output: 1103
+      cache_read: 9775483
+      cache_write: 702975
+      cost: 4.1142
   strategic:
     - kind: planner
       seconds: 199
@@ -84,8 +84,8 @@ finalized:
 This story remediates [I-0452](../../../design/issues/I-0452-a-story-s-agent-that-ends-with-only-a-notice-open-to-another-story-is-judged.md), "A story's agent that ends with only a notice open to another story is judged asked, waiting for a reply the notice never needs, so flai serve never starts it again, even when it crashed". The issue recommends no solution yet: propose one from its instances before building it.
 
 ## Acceptance criteria
-- [ ] The cause I-0452 describes no longer occurs, with a test that reproduces it where one fits
-- [ ] I-0452 is closed with `flai issue close I-0452 --reason` saying what fixed it
+- [x] The cause I-0452 describes no longer occurs, with a test that reproduces it where one fits
+- [x] I-0452 is closed with `flai issue close I-0452 --reason` saying what fixed it
 
 ## Tasks
 - T-3794 Record the fix in an ADR and in workflow.md: a story's own notice awaits no reply, and an error exit with no question of its own is failed

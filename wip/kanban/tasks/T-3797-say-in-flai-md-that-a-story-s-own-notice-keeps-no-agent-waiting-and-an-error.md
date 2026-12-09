@@ -3,11 +3,11 @@ id: T-3797
 type: task
 nature: remediation
 title: Say in flai.md that a story's own notice keeps no agent waiting and an error exit restarts it, and close I-0452
-status: in-progress
+status: done
 parent: S-0895
 owner: alex
 created: 2026-12-09T00:10:14Z
-updated: 2026-12-09T00:57:06Z
+updated: 2026-12-09T00:57:22Z
 transitions:
   - to: ready
     at: 2026-12-09T00:57:04Z
@@ -15,10 +15,25 @@ transitions:
   - to: in-progress
     at: 2026-12-09T00:57:06Z
     by: agent-S-0895
+  - to: done
+    at: 2026-12-09T00:57:22Z
+    by: agent-S-0895
 stream: S-0895
 tags: [docs, issues]
-touches: [docs/users/flai.md, design/issues/I-0452-a-story-s-agent-that-ends-with-only-a-notice-open-to-another-story-is-judged.md, design/issues/summary.md]
+touches: [docs/users/flai.md]
 after: [T-3795, T-3796]
+usage:
+  source: log
+  seconds: 7
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-5
+      input: 6
+      output: 88
+      cache_read: 876602
+      cache_write: 2407
+      cost: 0.3451
 ---
 # T-3797 Say in flai.md that a story's own notice keeps no agent waiting and an error exit restarts it, and close I-0452
 
