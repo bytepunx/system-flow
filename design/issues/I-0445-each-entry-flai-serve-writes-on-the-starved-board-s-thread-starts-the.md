@@ -2,12 +2,12 @@
 id: I-0445
 title: Each entry flai serve writes on the starved board's thread starts the orchestrator, which leaves a flai serve notice alone and finds nothing to plan or promote
 class: efficiency
-status: open
+status: closed
 count: 1
 cost: 1m
 first_reported: 2026-12-07T06:09:42Z
 last_reported: 2026-12-07T06:09:42Z
-updated: 2026-12-09T00:06:25Z
+updated: 2026-12-09T05:57:21Z
 usage:
   strategic:
     - kind: analyzer
@@ -49,3 +49,4 @@ The serve journal holds eleven orchestrator starts between 2026-12-02T20:30:54Z 
 Found by the analysis in [2026-12-07-all.md](../analysis/2026-12-07-all.md).
 
 Story S-0915 remediates this issue, created from it at 2026-12-09T00:06:25Z.
+Closed 2026-12-09T05:57:21Z: S-0915 (ADR-0350): the awaits-orchestrator condition now holds for a thread awaiting the operator only when its newest entry is by a story's agent or a planner (roles.Occurrence.ByAgent, set in serve.occurrenceOf through threads.AgentAuthor), so an entry flai serve writes on the starved board's thread, or any other flai serve notice, starts no orchestrator run. TestAStarvedBoardThreadEntryOfI0445StartsNoOrchestrator reproduces it.
