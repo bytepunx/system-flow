@@ -675,6 +675,90 @@ func TestTheAnalyzerAndTheCuratorAreHeldToTheirRoleFiles(t *testing.T) {
 	}
 }
 
+// I-0443, S-0920, ADR-0351: a strategic role's own shell command is held to
+// the folders its role file lets it edit, as its Edit and Write are: the
+// planner, the orchestrator, and the curator write no file of the checkout
+// through the shell, the analyzer writes under the design folder's analysis/
+// alone, and every file a command writes is judged, a relative one from the
+// project's root with its links followed. A file under the temporary folder,
+// /dev/null, and a descriptor duplication pass.
+func TestARolesShellWriteIsHeldToTheFoldersItsFileLetsItEdit(t *testing.T) {
+	root := t.TempDir()
+	for _, dir := range []string{"design/analysis", "design/system"} {
+		if err := os.MkdirAll(filepath.Join(root, dir), 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := os.Symlink(filepath.Join(root, "design", "system"), filepath.Join(root, "design", "analysis", "system")); err != nil {
+		t.Fatal(err)
+	}
+	planner := Guard{Commands: g.Commands, Role: RolePlan, Root: root, Design: "design"}
+	orchestrator := orchestrating(allOn, nil)
+	orchestrator.Root = root
+	curator := Guard{Commands: append(slices.Clone(g.Commands), "digest"), Role: RoleCurate, Root: root, Design: "design"}
+	analyzer := Guard{Commands: g.Commands, Role: RoleAnalyze, Root: root, Design: "design"}
+	shell := func(gr Guard, command string) Verdict {
+		return Decide(gr, Call{Role: gr.Role, Kind: Shell, Command: command})
+	}
+
+	v := shell(planner, "sed -i s/a/b/ x.go")
+	want := `the role planner cannot run "sed -i s/a/b/ x.go": this writes x.go, and its role file names no folder it may edit. Ask the operator with thread_open on the item if it needs doing (design/workflows/roles/planner.md, ADR-0207).`
+	if v.Outcome != Deny || v.Reason != want || v.Call != "sed -i s/a/b/ x.go" {
+		t.Errorf("the planner's sed -i: %+v", v)
+	}
+	for _, c := range []struct {
+		gr            Guard
+		command, file string
+		why           string
+	}{
+		{orchestrator, "echo x > wip/kanban/board.md", "wip/kanban/board.md", "its role file names no folder it may edit"},
+		{curator, "cp /tmp/a design/digest/D-1.md", "design/digest/D-1.md", "its role file names no folder it may edit"},
+		{planner, "flai board --json && bash -c 'rm -rf design'", "design", "its role file names no folder it may edit"},
+		{planner, `echo x > "$TMPDIR/x"`, "$TMPDIR/x", "its role file names no folder it may edit"},
+		{analyzer, "tee design/analysis/r.md design/system/x.md", "design/system/x.md", "it edits only a file under design/analysis/"},
+		{analyzer, "cp a ../design/analysis/r.md", "../design/analysis/r.md", "it edits only a file under design/analysis/"},
+		{analyzer, "cp a design/analysis/system/x.md", "design/analysis/system/x.md", "it edits only a file under design/analysis/"},
+	} {
+		v := shell(c.gr, c.command)
+		if v.Outcome != Deny || !strings.HasPrefix(v.Reason, "the role ") || !strings.Contains(v.Reason, ": this writes "+c.file+", and "+c.why+". ") || v.Call == "" {
+			t.Errorf("%s: %q: %+v", c.gr.Role, c.command, v)
+		}
+	}
+	for _, c := range []struct {
+		gr      Guard
+		command string
+	}{
+		{analyzer, "cat > design/analysis/2026-12-09-all.md"},
+		{analyzer, "tee -a design/analysis/README.md < /tmp/entry 2>&1"},
+	} {
+		if v := shell(c.gr, c.command); v.Outcome != Allow {
+			t.Errorf("%s: %q refused: %s", c.gr.Role, c.command, v.Reason)
+		}
+	}
+	for _, gr := range []Guard{planner, orchestrator, curator, analyzer} {
+		for _, command := range []string{"go test ./... > /tmp/out 2>&1", "flai board 2>/dev/null", "mkdir -p /tmp/x && cp a /tmp/x/ >&2", "grep -r x . | sort > /dev/null"} {
+			if v := shell(gr, command); v.Outcome != Allow {
+				t.Errorf("%s: %q refused: %s", gr.Role, command, v.Reason)
+			}
+		}
+	}
+	// a flai command its rule refuses is refused as before, a redirection to
+	// the temporary folder or not
+	for _, command := range []string{"flai move S-0001 ready > /tmp/out 2>&1", "flai move S-0001 ready > notes.md"} {
+		if v := shell(planner, command); v.Outcome != Deny || !strings.Contains(v.Reason, "it moves an item to backlog and no further") {
+			t.Errorf("%q: %+v", command, v)
+		}
+	}
+	// while the file cannot hold the role, every write is refused for its
+	// problem
+	problem := "design/workflows/roles/analyzer.md does not parse: front matter does not parse; run flai check"
+	broken := analyzer
+	broken.RoleProblem = problem
+	if v := shell(broken, "cat > design/analysis/r.md"); v.Outcome != Deny || !strings.Contains(v.Reason, ": "+problem+". ") {
+		t.Errorf("a write under analysis/ with no file to hold the role: %+v", v)
+	}
+}
+
 // S-0416: a built-in role whose project file does not parse reads and is
 // refused every other call, naming the file and flai check, rather than
 // falling back on the baseline file.

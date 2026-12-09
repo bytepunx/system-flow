@@ -324,6 +324,34 @@ func TestGuardRefusesAReadOnlySubAgentsShellWrite(t *testing.T) {
 	}
 }
 
+// I-0443, S-0920, ADR-0351: flai guard holds a strategic role's own shell
+// command to the folders its role file lets it edit, with exit 2 and the
+// role's refusal: the planner's sed -i is refused, and the analyzer writes
+// under the design folder's analysis/ and nowhere else.
+func TestGuardHoldsARolesShellWriteToItsRoleFile(t *testing.T) {
+	root := tempProject(t)
+	bash := func(command string) string {
+		in, _ := json.Marshal(map[string]any{"tool_name": "Bash", "tool_input": map[string]string{"command": command}})
+		return string(in)
+	}
+	for _, c := range []struct {
+		role, command string
+		code          int
+		err           string
+	}{
+		{"plan", "sed -i s/a/b/ x.go", 2, `the role planner cannot run "sed -i s/a/b/ x.go": this writes x.go, and its role file names no folder it may edit.`},
+		{"plan", "go test ./... > /tmp/out 2>&1", 0, ""},
+		{"analyze", "cat > design/analysis/2026-12-09-all.md", 0, ""},
+		{"analyze", "tee design/analysis/r.md design/system/x.md", 2, `the role analyzer cannot run "tee design/analysis/r.md design/system/x.md": this writes design/system/x.md, and it edits only a file under design/analysis/.`},
+	} {
+		t.Setenv("FLAI_ROLE", c.role)
+		_, errOut, code := runStdin(t, root, bash(c.command), "guard")
+		if code != c.code || (c.err == "" && errOut != "") || !strings.Contains(errOut, c.err) {
+			t.Errorf("%s: %q: code %d, stderr %q", c.role, c.command, code, errOut)
+		}
+	}
+}
+
 // I-0165, I-0156, S-0477, ADR-0186: flai guard, with flai's own command
 // names, lets a task sub-agent list and serve the component library, through
 // bin/flai and scripts/flai.sh alike, lets a read-only one list but refuses

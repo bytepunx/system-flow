@@ -141,52 +141,54 @@ var patchValues = map[string]bool{"-B": true, "-D": true, "-F": true, "-V": true
 // patchNames stands for what patch writes when no operand names the file.
 const patchNames = "the files the patch names"
 
-// written is a file the simple command c writes outside the temporary folder
-// (S-0368, ADR-0141), "" when it writes none: a target of its redirections,
-// or an operand of tee, sed -i, perl -i, cp, mv, rm, touch, mkdir, rmdir,
-// truncate, ln, install, patch, or dd of=, or of a formatter given its write
-// flag. Its program is found past assignments and wrappers such as env,
-// sudo, timeout, and xargs; a shell's -c script, eval's words, and find
-// -exec's command are judged too.
-func written(c simple) string {
-	if file := outside(c.targets); file != "" {
-		return file
-	}
+// written is the first file the simple command c writes outside the
+// temporary folder (S-0368, ADR-0141), as writes finds them, "" when it
+// writes none.
+func written(c simple) string { return outside(writes(c)) }
+
+// writes are every file the simple command c writes, under the temporary
+// folder or not, in the order it names them (S-0920, ADR-0351): the targets
+// of its redirections, and the operands of tee, sed -i, perl -i, cp, mv, rm,
+// touch, mkdir, rmdir, truncate, ln, install, patch, or dd of=, or of a
+// formatter given its write flag. Its program is found past assignments and
+// wrappers such as env, sudo, timeout, and xargs; a shell's -c script,
+// eval's words, and find -exec's command are judged too.
+func writes(c simple) []string {
+	files := slices.Clone(c.targets)
 	i := program(c.args)
 	if i == len(c.args) {
-		return ""
+		return files
 	}
 	name, rest := path.Base(c.args[i]), c.args[i+1:]
 	switch {
 	case slices.Contains(shells, name):
 		for j, f := range rest {
 			if shellFlags.MatchString(f) && j+1 < len(rest) {
-				return writtenBy(rest[j+1])
+				return append(files, writesOf(rest[j+1])...)
 			}
 		}
-		return ""
+		return files
 	case name == "eval":
-		return writtenBy(strings.Join(rest, " "))
+		return append(files, writesOf(strings.Join(rest, " "))...)
 	case name == "find":
 		for j, f := range rest {
 			if f == "-exec" || f == "-execdir" || f == "-ok" || f == "-okdir" {
-				return written(simple{args: rest[j+1:]})
+				return append(files, writes(simple{args: rest[j+1:]})...)
 			}
 		}
-		return ""
+		return files
 	}
-	return outside(operands(name, rest))
+	return append(files, operands(name, rest)...)
 }
 
-// writtenBy is a file a script writes outside the temporary folder, as
-// written finds one in each of its simple commands.
-func writtenBy(script string) string {
+// writesOf are every file a script writes, as writes finds them in each of
+// its simple commands.
+func writesOf(script string) []string {
+	var files []string
 	for _, c := range parse(script) {
-		if file := written(c); file != "" {
-			return file
-		}
+		files = append(files, writes(c)...)
 	}
-	return ""
+	return files
 }
 
 // outside is the first of files that is not under the temporary folder.
@@ -199,9 +201,10 @@ func outside(files []string) string {
 	return ""
 }
 
-// temporary says whether a file is one a read-only sub-agent may write: an
-// absolute path in or under /tmp, os.TempDir, or /dev, so that a folder
-// there may be a cp's or mv's destination. A relative path resolves inside
+// temporary says whether a file is one a read-only sub-agent, or a strategic
+// role whatever its role file says (ADR-0351), may write: an absolute path
+// in or under /tmp, os.TempDir, or /dev, so that a folder there may be a
+// cp's or mv's destination. A relative path resolves inside
 // the checkout, and a variable is not expanded, so neither is (ADR-0141). An
 // os.TempDir of / is not taken as the temporary folder.
 func temporary(file string) bool {

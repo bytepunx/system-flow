@@ -3,6 +3,7 @@ package guard
 import (
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -97,6 +98,48 @@ func TestWrittenFindsAShellCommandsWrite(t *testing.T) {
 		}
 		if got != c.want {
 			t.Errorf("%q writes %q, want %q", c.line, got, c.want)
+		}
+	}
+}
+
+// I-0443, S-0920, ADR-0351: writes finds every file a simple command writes,
+// under the temporary folder or not, in the order it names them: each target
+// of its redirections and each operand, in a shell's script, eval's words,
+// and find -exec's command too; a descriptor duplication and a read write
+// none, and written is the first of them outside the temporary folder.
+func TestWritesFindsEveryFileACommandWrites(t *testing.T) {
+	for _, c := range []struct {
+		line    string
+		want    []string
+		written string
+	}{
+		{"tee design/analysis/r.md design/system/x.md", []string{"design/analysis/r.md", "design/system/x.md"}, "design/analysis/r.md"},
+		{"echo x > /tmp/a > b 2>&1", []string{"/tmp/a", "b"}, "b"},
+		{"cp a b > /tmp/log 2> err", []string{"/tmp/log", "err", "b"}, "err"},
+		{"rm -f x y /tmp/z", []string{"x", "y", "/tmp/z"}, "x"},
+		{"bash -c 'echo a > /tmp/a; touch b c'", []string{"/tmp/a", "b", "c"}, "b"},
+		{"eval 'cp a /tmp/b && rm c'", []string{"/tmp/b", "c"}, "c"},
+		{"find . -exec sed -i s/a/b/ {} + > /dev/null", []string{"/dev/null", "{}", "+"}, "{}"},
+		{"go test ./... > /tmp/out 2>&1", []string{"/tmp/out"}, ""},
+		{"flai board 2>/dev/null", []string{"/dev/null"}, ""},
+		{"cat < in.txt", nil, ""},
+		{"grep -r x .", nil, ""},
+	} {
+		var got []string
+		for _, s := range parse(c.line) {
+			got = append(got, writes(s)...)
+		}
+		if !slices.Equal(got, c.want) {
+			t.Errorf("%q writes %q, want %q", c.line, got, c.want)
+		}
+		first := ""
+		for _, s := range parse(c.line) {
+			if first = written(s); first != "" {
+				break
+			}
+		}
+		if first != c.written {
+			t.Errorf("%q: written %q, want %q", c.line, first, c.written)
 		}
 	}
 }

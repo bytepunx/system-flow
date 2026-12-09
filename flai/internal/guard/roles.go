@@ -132,13 +132,17 @@ func (g Guard) designFolder() string {
 // defines, or of a built-in role's, held to its file: a refusal of the
 // file's is worded by the built-in role's rule in Go when that rule refuses
 // the call too, and by the file otherwise or for a flai formula run, naming
-// the call and the setting that would allow it.
+// the call and the setting that would allow it. A command line whose flai and
+// git commands pass is held to the folders the file lets the role edit, as
+// its Edit and Write are (S-0920, ADR-0351).
 func (g Guard) asRole(c Call) Verdict {
 	h := g.roleHeld(c.Role)
 	var call, what, why, needs string
 	// formula says the refused command is a flai formula run, which a
-	// built-in role's rule in Go knows nothing of (S-0423)
-	formula := false
+	// built-in role's rule in Go knows nothing of (S-0423), and wrote that it
+	// writes a file the role's file refuses it, which none of those rules
+	// judges (S-0920)
+	formula, wrote := false, false
 	switch c.Kind {
 	case FlaiTool:
 		if slices.Contains(MCPReads, c.Tool) {
@@ -161,6 +165,10 @@ func (g Guard) asRole(c Call) Verdict {
 				break
 			}
 		}
+		if why == "" {
+			call, what, why = h.shellWrite(c.Command)
+			wrote = why != ""
+		}
 	case FileWrite:
 		call, what = strings.TrimSpace(c.Name+" "+c.Path), fmt.Sprintf("use %s on %s", c.Name, cmp.Or(c.Path, "no file"))
 		why = h.edit(c.Path)
@@ -171,12 +179,33 @@ func (g Guard) asRole(c Call) Verdict {
 	// S-0423: the file words a refusal of a formula run, naming the formulas
 	// it lets the role run or the setting that would allow it, as the
 	// orchestrator's publish under orchestration.permissions.publish
-	if explain, ok := explains[c.Role]; ok && h.problem == "" && !formula {
+	if explain, ok := explains[c.Role]; ok && h.problem == "" && !formula && !wrote {
 		if v := explain(g, c); v.Outcome != Allow {
 			return v
 		}
 	}
 	return h.refused(call, what, why, needs)
+}
+
+// shellWrite is the first simple command of a command line that writes a file
+// the role's file refuses it, as edit judges a file a file tool writes, said
+// as the call and what it does, with why (S-0920, ADR-0351). Every file it
+// writes but those under the temporary folder is judged, as writes finds
+// them, a relative one from the project's root; all three are "" when the
+// file refuses none.
+func (h held) shellWrite(line string) (call, what, why string) {
+	for _, s := range parse(line) {
+		for _, file := range writes(s) {
+			if temporary(file) {
+				continue
+			}
+			if why := h.edit(file); why != "" {
+				call = strings.Join(s.words, " ")
+				return call, fmt.Sprintf("run %q", call), "this writes " + file + ", and " + why
+			}
+		}
+	}
+	return "", "", ""
 }
 
 // refused is the role's refusal of call, said as what, for why; needs is the
