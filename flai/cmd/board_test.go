@@ -58,7 +58,7 @@ func TestBoardCarriesTheMergeQueue(t *testing.T) {
 	writeQueueState(t, root, mergequeue.State{Batch: &mergequeue.Batch{Stories: []string{"S-0001"}, Step: "verify"}})
 
 	out, errOut, code := runIn(t, root, "board")
-	if code != 0 || !strings.Contains(out, "\n         queue: S-0001; batch: S-0001, step verify\ndone") {
+	if code != 0 || !strings.Contains(out, "\n         queue: S-0001; batch: S-0001, step verify\ndone [accepted]") {
 		t.Errorf("flai board names the queue's order and batch under review: %d %s\n%s", code, errOut, out)
 	}
 	if strings.Contains(out, "verify_missing") {
@@ -90,13 +90,36 @@ func TestBoardSaysTheQueueIsOffUnderPullRequest(t *testing.T) {
 	_ = os.WriteFile(m, []byte(read(t, m)+"acceptance:\n  mode: pull-request\n"), 0o644)
 
 	out, errOut, code := runIn(t, root, "board")
-	if code != 0 || !strings.Contains(out, "\n         queue off under acceptance.mode pull-request\ndone") || strings.Contains(out, "queue: ") {
+	if code != 0 || !strings.Contains(out, "\n         queue off under acceptance.mode pull-request\ndone [accepted]") || strings.Contains(out, "queue: ") {
 		t.Errorf("flai board: %d %s\n%s", code, errOut, out)
 	}
 	board, queue := boardAndQueueJSON(t, root)
 	q, _ := board["queue"].(map[string]any)
 	if !reflect.DeepEqual(board["queue"], queue) || q["off"] != true || q["off_reason"] != mergequeue.OffUnderPullRequest || len(q["eligible"].([]any)) != 0 {
 		t.Errorf("board --json queue: %v", board["queue"])
+	}
+}
+
+// S-0907, I-0404: flai board's text names each column's kind in its header,
+// between the state's name and its WIP count, as --json does, so an operator
+// reading the text can tell an active column from a waiting one.
+func TestBoardTextNamesEachColumnsKind(t *testing.T) {
+	t.Parallel()
+	useConfig(t, filepath.Join(t.TempDir(), "cfg.json"))
+	root := tempProject(t)
+	out, errOut, code := runIn(t, root, "board")
+	if code != 0 {
+		t.Fatalf("flai board: %s", errOut)
+	}
+	headers := []string{}
+	for _, line := range strings.Split(out, "\n") {
+		if line != "" && !strings.HasPrefix(line, " ") && !strings.HasPrefix(line, "pull order") {
+			headers = append(headers, line)
+		}
+	}
+	want := []string{"backlog [queue]", "ready [queue] (0/5)", "in-progress [active] (0/2)", "review [waiting] (0/3)", "done [accepted]", "cancelled [cancelled]"}
+	if !reflect.DeepEqual(headers, want) {
+		t.Errorf("flai board's column headers:\n%q\nwant:\n%q", headers, want)
 	}
 }
 
@@ -173,7 +196,7 @@ func TestBoardShowsOneEpic(t *testing.T) {
 	if code != 0 {
 		t.Fatalf("board --epic: %s", errOut)
 	}
-	if !strings.Contains(out, "Of the first") || strings.Contains(out, "Of the second") || !strings.Contains(out, "ready (2/1)") {
+	if !strings.Contains(out, "Of the first") || strings.Contains(out, "Of the second") || !strings.Contains(out, "ready [queue] (2/1)") {
 		t.Errorf("board --epic shows the epic's stories with the whole board's counts:\n%s", out)
 	}
 

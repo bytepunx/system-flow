@@ -19,7 +19,7 @@ func boardColumn(out, state string) []string {
 		case header && in:
 			return lines
 		case header:
-			in = line == state || strings.HasPrefix(line, state+" (")
+			in = strings.Fields(line)[0] == state
 		case in:
 			lines = append(lines, line)
 		}

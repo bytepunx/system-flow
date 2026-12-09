@@ -333,7 +333,7 @@ func TestWorkflowE2EAStateAddedInTheTemplatesWorkflowFileIsFollowed(t *testing.T
 
 	t.Run("3 flai board and board.get show testing in its place with its kind and WIP limit", func(t *testing.T) {
 		out := p.must(t, "board")
-		order := []string{"in-progress", "testing (0/2)", "review"}
+		order := []string{"in-progress [active]", "testing [active] (0/2)", "review [waiting]"}
 		at := -1
 		for _, want := range order {
 			i := slices.IndexFunc(strings.Split(out, "\n"), func(l string) bool { return strings.HasPrefix(l, want) })

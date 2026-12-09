@@ -61,11 +61,17 @@ func newBoardCmd(a *app) *cobra.Command {
 			awaiting := workitem.AcceptSource(wf, workitem.Story)
 			for _, st := range wf.Names() {
 				cards := columns[st]
+				// each column names its kind, so the text tells an active
+				// column from a waiting one as --json does (I-0404)
+				kind := ""
+				if k := wf.Kind(st); k != "" {
+					kind = " [" + k + "]"
+				}
 				limit := ""
 				if l, ok := board.WIPLimits[st]; ok && l > 0 {
 					limit = fmt.Sprintf(" (%d/%d)", counts[st], l)
 				}
-				fmt.Fprintf(a.out, "%s%s\n", st, limit)
+				fmt.Fprintf(a.out, "%s%s%s\n", st, kind, limit)
 				if len(cards) == 0 {
 					fmt.Fprintln(a.out, "  -")
 				}
