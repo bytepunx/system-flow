@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 1.1.65 - 2026-12-09
+
+- S-0921 When checks are running, the UI needs to reflect this (patch).
+
 ## 1.1.64 - 2026-12-09
 
 - S-0915 Each entry flai serve writes on the starved board's thread starts the orchestrator, which leaves a flai serve notice alone and finds nothing to plan or promote (patch).
