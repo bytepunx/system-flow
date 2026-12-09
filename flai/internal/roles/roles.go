@@ -87,7 +87,7 @@ var (
 	IndicatorHues = []string{"blue", "green", "yellow", "orange", "red", "purple", "grey"}
 	// IndicatorIcons are the icons an indicator names, which the dashboard
 	// draws inside its dot (S-0874).
-	IndicatorIcons = []string{"brain", "pencil", "hourglass", "question", "conversation", "test-tube", "cross", "search", "eye", "wrench", "shield", "sparkles", "bot", "book", "merge", "rocket", "bug", "checklist"}
+	IndicatorIcons = []string{"brain", "pencil", "hourglass", "question", "conversation", "test-tube", "cross", "search", "eye", "wrench", "shield", "sparkles", "bot", "book", "merge", "rocket", "bug", "checklist", "helm"}
 )
 
 // MCPPrefix starts a flai MCP tool's name in a definition's tools.

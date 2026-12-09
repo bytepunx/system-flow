@@ -1,8 +1,9 @@
 // An item's agent indicators (S-0874): one table of what an agent at work on an item can show, a
 // coloured dot each with an icon inside it, from which every dot the dashboard draws is taken. The
-// built-in entries say what the story's own agent is doing and whether its close-out runs; a role
-// whose file names an indicator (flai/internal/roles, agent.status's roles) adds its own, shown on
-// each item one of its runs is under way on, as the planner's blue brain is on what it plans.
+// built-in entries say what the story's own agent is doing and whether its close-out, its deploy, or
+// its checks run is running (ADR-0357); a role whose file names an indicator (flai/internal/roles,
+// agent.status's roles) adds its own, shown on each item one of its runs is under way on, as the
+// planner's blue brain is on what it plans.
 import type { LucideIcon } from '@lucide/svelte';
 // Each icon by its own module, so dev and tests load the icons used and not the whole library.
 import BookIcon from '@lucide/svelte/icons/book';
@@ -18,6 +19,7 @@ import MessagesSquareIcon from '@lucide/svelte/icons/messages-square';
 import PencilIcon from '@lucide/svelte/icons/pencil';
 import RocketIcon from '@lucide/svelte/icons/rocket';
 import SearchIcon from '@lucide/svelte/icons/search';
+import ShipWheelIcon from '@lucide/svelte/icons/ship-wheel';
 import ShieldIcon from '@lucide/svelte/icons/shield';
 import SparklesIcon from '@lucide/svelte/icons/sparkles';
 import TestTubeIcon from '@lucide/svelte/icons/test-tube';
@@ -26,7 +28,8 @@ import XIcon from '@lucide/svelte/icons/x';
 import { activityLine, type ActivityState, type StoryActivity } from '$lib/activity';
 import type { RawRoleState, RoleIndicator } from '$lib/roles';
 import type { RoleRun } from '$lib/strategic';
-import type { CardCloseOut, CardRebase } from '$lib/components/BoardCard.svelte';
+import type { CardCloseOut, CardJob, CardRebase } from '$lib/components/BoardCard.svelte';
+import { duration } from '$lib/usage';
 
 /** The hues an indicator may name, as flai/internal/roles IndicatorHues has them. */
 export const HUES = ['blue', 'green', 'yellow', 'orange', 'red', 'purple', 'grey'] as const;
@@ -51,7 +54,9 @@ export const ICONS: Record<string, LucideIcon> = {
 	merge: GitMergeIcon,
 	rocket: RocketIcon,
 	bug: BugIcon,
-	checklist: ListChecksIcon
+	checklist: ListChecksIcon,
+	// A ship's wheel, not the Helm project's logo (ADR-0357 §3).
+	helm: ShipWheelIcon
 };
 
 /** What an indicator from a newer flai that this dashboard does not know is drawn as. */
@@ -119,6 +124,22 @@ export const BUILT_IN: readonly Indicator[] = [
 		icon: 'test-tube',
 		pulses: true,
 		meaning: "the story's close-out is running"
+	},
+	{
+		key: 'deploying',
+		label: 'deploying',
+		hue: 'blue',
+		icon: 'helm',
+		pulses: true,
+		meaning: "the story's deploy is running"
+	},
+	{
+		key: 'checking',
+		label: 'running checks',
+		hue: 'blue',
+		icon: 'checklist',
+		pulses: true,
+		meaning: "the story's checks run is running"
 	},
 	{
 		key: 'collaborating',
@@ -194,12 +215,18 @@ export function roleRunsByItem(
 	return out;
 }
 
-/** What an item's indicators are read from: its story's agent, its close-out, its role runs. */
+/**
+ * What an item's indicators are read from: its story's agent, its close-out, its deploy, its checks
+ * run, its role runs, and the time a job's run is counted to, in milliseconds since the epoch.
+ */
 export type IndicatorSource = {
 	activity?: StoryActivity;
 	closeout?: CardCloseOut;
 	rebase?: CardRebase;
+	deploy?: CardJob;
+	checks?: CardJob;
 	roles?: RoleOn[];
+	now?: number;
 };
 
 const who = (r: Pick<RoleRun, 'harness' | 'model' | 'command'>) =>
@@ -211,6 +238,14 @@ function closeOutLine(closeout?: CardCloseOut, rebase?: CardRebase): string | nu
 	if (rebase?.step !== 'closing out') return null;
 	const job = rebase.job ? ` (job ${rebase.job})` : '';
 	return `rebase and resolve closing out${tier(rebase.tier)}${job}`;
+}
+
+/** A job's line: its indicator's label, the step that runs, and how long the job has run. */
+export function jobLine(label: string, job: CardJob, now: number): string {
+	const step = job.step ? `: ${job.step}` : '';
+	const from = Date.parse(job.started);
+	const ran = Number.isNaN(from) ? '' : `, ${duration(Math.max(0, (now - from) / 1000))}`;
+	return `${label}${step}${ran}`;
 }
 
 function collaboratingLine(a: StoryActivity): string {
@@ -225,14 +260,19 @@ function collaboratingLine(a: StoryActivity): string {
  * it waits on another story's agent (both when it waits on both), held for a hold or any other
  * wait, and failed when it failed or was stopped; an agent that finished shows none. Closing-out
  * shows while the story's close-out runs, and takes implementing's place, and that of a wait with
- * no other cause, since the agent waits on it. Each role run under way shows its role's indicator,
- * pulsing. The agent's own carry its state, and its activity line as their title.
+ * no other cause, since the agent waits on it. Deploying shows while the story's deploy runs and
+ * checking while its checks run is running, each titled with the step and how long the job has run
+ * (ADR-0357 §3). Each role run under way shows its role's indicator, pulsing. The agent's own carry
+ * its state, and its activity line as their title.
  */
 export function itemIndicators({
 	activity: a,
 	closeout,
 	rebase,
-	roles = []
+	deploy,
+	checks,
+	roles = [],
+	now = Date.now()
 }: IndicatorSource): Shown[] {
 	const shown: Shown[] = [];
 	const add = (key: string, title: string, state?: ActivityState) =>
@@ -240,6 +280,8 @@ export function itemIndicators({
 	const closing = closeOutLine(closeout, rebase);
 	if (a?.state === 'working' && !closing) add('implementing', activityLine(a), a.state);
 	if (closing) add('closing-out', closing, a?.state);
+	if (deploy) add('deploying', jobLine(builtIn('deploying').label, deploy, now));
+	if (checks) add('checking', jobLine(builtIn('checking').label, checks, now));
 	if (a?.state === 'waiting') {
 		const asking = !a.hold && !!a.thread;
 		const collaborating = !a.hold && !!(a.waits_on?.length || a.conversations?.length);

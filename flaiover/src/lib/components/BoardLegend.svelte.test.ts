@@ -203,6 +203,8 @@ describe('BoardLegend', () => {
 		expect(entries.map((e) => [e.dataset.indicator, e.textContent!.trim()])).toEqual([
 			['implementing', 'implementing'],
 			['closing-out', 'closing out'],
+			['deploying', 'deploying'],
+			['checking', 'running checks'],
 			['collaborating', 'collaborating'],
 			['asking', 'asking'],
 			['held', 'held'],
@@ -215,6 +217,18 @@ describe('BoardLegend', () => {
 				`dd[data-indicator="${key}"] [data-testid="legend-dot"]`
 			)!;
 		expect(dot('role:planner').className).toContain('bg-dot-blue');
+		// ADR-0357: a deploy's ship's wheel and a checks run's checklist, both blue
+		expect(dot('deploying').className).toContain('bg-dot-blue');
+		expect(dot('deploying').querySelector('svg')!.getAttribute('class')).toContain(
+			'lucide-ship-wheel'
+		);
+		expect(dot('checking').className).toContain('bg-dot-blue');
+		expect(dot('checking').querySelector('svg')!.getAttribute('class')).toContain(
+			'lucide-list-checks'
+		);
+		expect(document.querySelector<HTMLElement>('dd[data-indicator="deploying"]')!.title).toBe(
+			"deploying: the story's deploy is running, pulsing while at work"
+		);
 		// a hue or an icon this dashboard does not know is drawn grey
 		expect(dot('role:reviewer').dataset.hue).toBe('grey');
 		// the words say it, so the dot is hidden from a screen reader, and it does not pulse

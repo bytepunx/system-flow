@@ -916,6 +916,18 @@ func TestAnIndicatorParses(t *testing.T) {
 	}
 }
 
+// ADR-0357 §3: helm, the ship's wheel the deploying indicator draws, is an
+// icon a role file may name too.
+func TestARoleMayNameTheHelm(t *testing.T) {
+	r, p := Parse("design/workflows/roles/planner.md", edit(t, plannerFile, "charge: item\n", "charge: item\nindicator:\n  hue: blue\n  icon: helm\n  label: steering\n"))
+	if p != nil {
+		t.Fatal(p)
+	}
+	if got := Validate([]Role{r}, "design", vocab); len(got) != 0 {
+		t.Errorf("Validate = %v, want none", got)
+	}
+}
+
 // S-0874: an indicator that is empty, names a hue or an icon outside its
 // vocabulary, or has no label is a roles.file problem at the line of its
 // key, or of indicator when the key is absent.

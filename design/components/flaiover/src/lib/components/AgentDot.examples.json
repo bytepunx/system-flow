@@ -138,6 +138,31 @@
       }
     },
     {
+      "name": "Deploy and checks run running",
+      "props": {
+        "activity": {
+          "state": "working",
+          "run": {
+            "story": "S-0444",
+            "harness": "claude",
+            "model": "opus",
+            "command": "claude",
+            "agent": "agent-S-0444",
+            "pid": 41210,
+            "started": "2026-10-16T09:12:00Z"
+          }
+        },
+        "deploy": {
+          "step": "build-web",
+          "started": "2026-10-16T09:40:00Z"
+        },
+        "checks": {
+          "step": "vitest",
+          "started": "2026-10-16T09:41:30Z"
+        }
+      }
+    },
+    {
       "name": "Every built-in indicator, as the legend draws them",
       "props": {
         "decorative": true,
@@ -157,6 +182,22 @@
             "icon": "test-tube",
             "pulses": true,
             "meaning": "the story's close-out is running"
+          },
+          {
+            "key": "deploying",
+            "label": "deploying",
+            "hue": "blue",
+            "icon": "helm",
+            "pulses": true,
+            "meaning": "the story's deploy is running"
+          },
+          {
+            "key": "checking",
+            "label": "running checks",
+            "hue": "blue",
+            "icon": "checklist",
+            "pulses": true,
+            "meaning": "the story's checks run is running"
           },
           {
             "key": "collaborating",

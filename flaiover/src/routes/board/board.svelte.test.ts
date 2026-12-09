@@ -143,6 +143,20 @@ describe('the board follows the work items (S-0161)', () => {
 		expect({ ...counts(), queue }).toEqual({ board: 1, publish: 0, agents: 0, queue: 1 });
 	});
 
+	// ADR-0357: a deploy or a checks run moving changes no project file, so the cards' dots are asked
+	// for on flai serve's word
+	it("asks once for the board when flai serve says a story's deploy or checks run moved", async () => {
+		const events = await open();
+		events.emit('kluster', { story: 'S-0921', kind: 'deploy', step: 'started' });
+		events.emit('kluster', { story: 'S-0921', kind: 'deploy', step: 'build-web' });
+		events.emit('checks', { story: 'S-0921', step: 'go-test' });
+		await settle(GATHER_MS + 50);
+		expect(counts()).toEqual({ board: 1, publish: 0, agents: 0 });
+		events.emit('checks', { story: 'S-0921', step: 'ended' });
+		await settle(GATHER_MS + 50);
+		expect(counts()).toEqual({ board: 2, publish: 0, agents: 0 });
+	});
+
 	// ADR-0182: a socket does not resume, so what changed while it was down is asked for again.
 	it('asks for everything again once the events reconnect after a drop', async () => {
 		const events = await open();

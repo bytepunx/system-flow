@@ -4,10 +4,11 @@
 	// The dot and the icon are sized in em, so they grow with the text around them and with the
 	// browser's zoom, and an indicator of an agent at work pulses, only where motion is welcome. Each
 	// dot is an image named by its title: the agent's activity line on the story's agent's own. An
-	// item none is at work on shows nothing. The legend draws given indicators as decoration beside
-	// their words.
+	// item none is at work on shows nothing. A story's deploy and its checks run each show a blue dot
+	// while they run, titled with the step and how long the job has run (ADR-0357). The legend draws
+	// given indicators as decoration beside their words.
 	import type { StoryActivity } from '$lib/activity';
-	import type { CardCloseOut, CardRebase } from './BoardCard.svelte';
+	import type { CardCloseOut, CardJob, CardRebase } from './BoardCard.svelte';
 	import {
 		hueClass,
 		iconOf,
@@ -22,6 +23,8 @@
 		activity,
 		closeout,
 		rebase,
+		deploy,
+		checks,
 		roles = [],
 		indicators,
 		decorative = false
@@ -32,6 +35,10 @@
 		closeout?: CardCloseOut;
 		/** The step of rebase and resolve the story is on (S-0867): closing out shows. */
 		rebase?: CardRebase;
+		/** The story's deploy while it runs (ADR-0357). */
+		deploy?: CardJob;
+		/** The story's checks run while it runs (ADR-0357). */
+		checks?: CardJob;
 		/** The role runs under way on the item, each with its role's indicator. */
 		roles?: RoleOn[];
 		/** Indicators to draw in place of the item's, as the legend does. */
@@ -41,7 +48,7 @@
 	} = $props();
 
 	const shown = $derived<(Indicator | Shown)[]>(
-		indicators ?? itemIndicators({ activity, closeout, rebase, roles })
+		indicators ?? itemIndicators({ activity, closeout, rebase, deploy, checks, roles })
 	);
 	const title = (i: Indicator | Shown) => ('title' in i ? i.title : i.label);
 </script>

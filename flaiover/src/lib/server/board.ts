@@ -4,7 +4,12 @@ import type { TaskSummary } from '$lib/taskplan';
 import type { Share } from '$lib/activity';
 import type { MergeQueueState } from '$lib/components/MergeQueue.svelte';
 import type { Lane, Move } from '$lib/lanes';
-import type { CardCloseOut, CardRebase, StorySummary } from '$lib/components/BoardCard.svelte';
+import type {
+	CardCloseOut,
+	CardJob,
+	CardRebase,
+	StorySummary
+} from '$lib/components/BoardCard.svelte';
 
 export type Card = {
 	id: string;
@@ -34,6 +39,10 @@ export type Card = {
 	stories?: StorySummary;
 	/** A story's own close-out job while it runs (S-0874); absent when none runs. */
 	closeout?: CardCloseOut;
+	/** A story's running deploy (ADR-0357 §1); absent when none runs. */
+	deploy?: CardJob;
+	/** A story's running checks run (ADR-0357 §1); absent when none runs. */
+	checks?: CardJob;
 };
 
 export type Board = {
@@ -52,7 +61,7 @@ export type Board = {
 /** A card as flai's board.get gives it (internal/workitem BoardCard). */
 type FlaiCard = Omit<
 	Card,
-	'age_seconds' | 'tasks' | 'shared' | 'rebase' | 'stories' | 'closeout'
+	'age_seconds' | 'tasks' | 'shared' | 'rebase' | 'stories' | 'closeout' | 'deploy' | 'checks'
 > & {
 	age_in_column_seconds: number;
 	tasks?: TaskSummary | null;
@@ -60,6 +69,8 @@ type FlaiCard = Omit<
 	rebase?: CardRebase | null;
 	stories?: StorySummary | null;
 	closeout?: CardCloseOut | null;
+	deploy?: CardJob | null;
+	checks?: CardJob | null;
 };
 type FlaiBoard = {
 	lanes: Lane[] | null;
@@ -101,7 +112,9 @@ export async function board(repo: Repo, now = new Date()): Promise<Board> {
 			...(c.shared?.length ? { shared: c.shared } : {}),
 			...(c.rebase ? { rebase: c.rebase } : {}),
 			...(c.stories ? { stories: c.stories } : {}),
-			...(c.closeout ? { closeout: c.closeout } : {})
+			...(c.closeout ? { closeout: c.closeout } : {}),
+			...(c.deploy ? { deploy: c.deploy } : {}),
+			...(c.checks ? { checks: c.checks } : {})
 		}));
 	}
 	return {

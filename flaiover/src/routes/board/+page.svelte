@@ -31,6 +31,7 @@
 	import CancelConfirm from '$lib/components/CancelConfirm.svelte';
 	import BoardCard, {
 		type CardCloseOut,
+		type CardJob,
 		type StorySummary
 	} from '$lib/components/BoardCard.svelte';
 	import MergeQueue, {
@@ -89,6 +90,8 @@
 		shared?: Share[];
 		stories?: StorySummary;
 		closeout?: CardCloseOut;
+		deploy?: CardJob;
+		checks?: CardJob;
 	};
 	type Board = Flow & {
 		wip_limits: Record<string, number>;
@@ -227,12 +230,15 @@
 		// document changing asks for neither of them, and changes that arrive together ask once
 		// (S-0161). The agents are read from the items and the threads, and flai serve says when one
 		// starts or ends. A story's rebase and resolve job moving changes no file either, and flai serve
-		// says so: its card's step and its place in the merge queue are asked for again (S-0867).
+		// says so: its card's step and its place in the merge queue are asked for again (S-0867). Nor
+		// does a story's deploy or checks run starting, moving on, or ending, and flai serve says so:
+		// the board is asked for again, for the card's deploying and checking dots (ADR-0357).
 		const agents = debounced(() => void loadAgents());
 		const rebase = debounced(() => {
 			load();
 			void loadQueue();
 		});
+		const jobs = debounced(() => load());
 		const stops = [
 			follow(['item'], () => {
 				load();
@@ -240,12 +246,18 @@
 				void loadQueue();
 			}),
 			follow(['item', 'thread'], () => void loadAgents()),
-			listen({ agent: () => agents(), resolve: () => rebase() })
+			listen({
+				agent: () => agents(),
+				resolve: () => rebase(),
+				kluster: () => jobs(),
+				checks: () => jobs()
+			})
 		];
 		return () => {
 			for (const stop of stops) stop();
 			agents.stop();
 			rebase.stop();
+			jobs.stop();
 		};
 	});
 

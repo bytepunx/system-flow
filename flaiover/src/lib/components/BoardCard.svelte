@@ -19,6 +19,15 @@
 		tier?: string;
 	};
 
+	/** A story's running deploy or checks run, as flai's board.get gives its card (ADR-0357 §1). */
+	export type CardJob = {
+		/** The step that runs: a deploy's build, build-<component>, load, or deploy, or the check a
+		 * checks run runs; absent before the first starts. */
+		step?: string;
+		/** When the job or the run started, in RFC 3339. */
+		started: string;
+	};
+
 	/** The card's line for a rebase step: rebasing, or rebasing: the step, its tier, and its round. */
 	export function rebaseLine(r: CardRebase): string {
 		if (r.step === 'rebasing') return 'rebasing';
@@ -72,7 +81,8 @@
 	// bottom row, where a story names its parent: the total, then ready, in progress, and done, as
 	// `N: r|p|d`, in words on hover and for a screen reader (S-0870). Beside the ID, the item's agent
 	// indicators: its story's agent, its close-out while it runs, and each role run under way on it,
-	// such as the planner's on an epic or a story it plans (S-0874).
+	// such as the planner's on an epic or a story it plans (S-0874), and its deploy and its checks run
+	// while each runs (ADR-0357).
 	import { resolve } from '$app/paths';
 	import { age } from '$lib/age';
 	import { stripeFor, tintFor } from '$lib/cardcolour';
@@ -109,6 +119,8 @@
 		rebase?: CardRebase;
 		stories?: StorySummary;
 		closeout?: CardCloseOut;
+		deploy?: CardJob;
+		checks?: CardJob;
 	};
 
 	let {
@@ -186,6 +198,8 @@
 				{activity}
 				closeout={card.type === 'story' ? card.closeout : undefined}
 				rebase={card.type === 'story' ? card.rebase : undefined}
+				deploy={card.type === 'story' ? card.deploy : undefined}
+				checks={card.type === 'story' ? card.checks : undefined}
 				{roles}
 			/></span
 		>

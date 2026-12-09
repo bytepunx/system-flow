@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { flushSync, mount, unmount, type ComponentProps } from 'svelte';
 import AgentDot from './AgentDot.svelte';
 
@@ -94,6 +94,28 @@ describe('AgentDot (S-0874)', () => {
 		unmount(component);
 		component = render({ activity: { state: 'worked', run } });
 		expect(document.querySelector('[data-testid="agent-indicators"]')).toBeNull();
+	});
+
+	// ADR-0357 §3
+	it('draws a story’s deploy and its checks run as pulsing blue dots, titled with step and time', () => {
+		vi.spyOn(Date, 'now').mockReturnValue(Date.parse('2026-12-09T10:03:00Z'));
+		component = render({
+			deploy: { step: 'build-web', started: '2026-12-09T10:00:00Z' },
+			checks: { step: 'vitest', started: '2026-12-09T10:02:20Z' }
+		});
+		vi.restoreAllMocks();
+		const [deploying, checking] = dots();
+		expect(dots().map((d) => d.dataset.indicator)).toEqual(['deploying', 'checking']);
+		for (const dot of [deploying, checking]) {
+			expect(dot.className).toContain('bg-dot-blue');
+			expect(dot.className).toContain('motion-safe:animate-pulse');
+			expect(dot.getAttribute('role')).toBe('img');
+			expect(dot.title).toBe(dot.getAttribute('aria-label'));
+		}
+		expect(deploying.querySelector('svg')!.getAttribute('class')).toContain('lucide-ship-wheel');
+		expect(checking.querySelector('svg')!.getAttribute('class')).toContain('lucide-list-checks');
+		expect(deploying.title).toBe('deploying: build-web, 3m');
+		expect(checking.title).toBe('running checks: vitest, 40s');
 	});
 
 	it('draws a hue or an icon it does not know grey, with the bot', () => {

@@ -667,5 +667,45 @@ describe('BoardCard', () => {
 			);
 			expect(keys()).toEqual(['closing-out', 'role:planner']);
 		});
+
+		// ADR-0357 §3: the card reflects its story's deploy and checks run while each runs
+		it('shows a blue ship’s wheel while the story deploys and a blue checklist while its checks run', () => {
+			vi.spyOn(Date, 'now').mockReturnValue(Date.parse('2026-12-09T10:02:00Z'));
+			const activity = {
+				state: 'working' as const,
+				run: { ...run, story: 'S-0048', agent: 'agent-S-0048' }
+			};
+			component = render(
+				{
+					...base,
+					deploy: { step: 'build-web', started: '2026-12-09T10:00:00Z' },
+					checks: { step: 'go-test', started: '2026-12-09T10:01:30Z' }
+				},
+				{ activity }
+			);
+			vi.restoreAllMocks();
+			expect(keys()).toEqual(['implementing', 'deploying', 'checking']);
+			const dot = (key: string) =>
+				document.querySelector<HTMLElement>(`[data-testid="agent-dot"][data-indicator="${key}"]`)!;
+			for (const key of ['deploying', 'checking']) {
+				expect(dot(key).className).toContain('bg-dot-blue');
+				expect(dot(key).className).toContain('motion-safe:animate-pulse');
+			}
+			expect(dot('deploying').getAttribute('aria-label')).toBe('deploying: build-web, 2m');
+			expect(dot('checking').getAttribute('aria-label')).toBe('running checks: go-test, 30s');
+			unmount(component);
+			// a deploy before its first step, and on no card but a story's
+			component = render({ ...base, deploy: { started: '2026-12-09T10:00:00Z' } });
+			expect(keys()).toEqual(['deploying']);
+			unmount(component);
+			component = render({
+				...base,
+				id: 'E-0009',
+				type: 'epic',
+				deploy: { started: '2026-12-09T10:00:00Z' },
+				checks: { started: '2026-12-09T10:00:00Z' }
+			});
+			expect(keys()).toEqual([]);
+		});
 	});
 });

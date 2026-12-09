@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import BotIcon from '@lucide/svelte/icons/bot';
 import BrainIcon from '@lucide/svelte/icons/brain';
+import ShipWheelIcon from '@lucide/svelte/icons/ship-wheel';
 import {
 	BUILT_IN,
 	HUES,
@@ -31,6 +32,8 @@ describe('the built-in indicators (S-0874)', () => {
 		expect(BUILT_IN.map((i) => [i.key, i.hue, i.icon, i.pulses])).toEqual([
 			['implementing', 'green', 'pencil', true],
 			['closing-out', 'green', 'test-tube', true],
+			['deploying', 'blue', 'helm', true],
+			['checking', 'blue', 'checklist', true],
 			['collaborating', 'green', 'conversation', true],
 			['asking', 'orange', 'question', false],
 			['held', 'yellow', 'hourglass', false],
@@ -64,10 +67,13 @@ describe('the built-in indicators (S-0874)', () => {
 			'merge',
 			'rocket',
 			'bug',
-			'checklist'
+			'checklist',
+			'helm'
 		];
 		expect(Object.keys(ICONS).sort()).toEqual(flaiIcons.sort());
 		expect(iconOf('brain')).toBe(BrainIcon);
+		// a ship's wheel, not the Helm project's logo (ADR-0357 §3)
+		expect(iconOf('helm')).toBe(ShipWheelIcon);
 		expect(iconOf('telescope')).toBe(BotIcon);
 		expect(hueClass('blue')).toBe('bg-dot-blue text-on-dot-blue');
 		expect(hueClass('teal')).toBe('bg-dot-grey text-on-dot-grey');
@@ -157,6 +163,28 @@ describe('an item’s indicators (S-0874)', () => {
 			'closing-out',
 			'asking'
 		]);
+	});
+
+	// ADR-0357 §3: a story's deploy and its checks run, each a pulsing blue dot while it runs
+	it('shows deploying and checking while the story’s deploy and checks run run', () => {
+		const now = Date.parse('2026-12-09T10:02:30Z');
+		const deploy = { step: 'build-web', started: '2026-12-09T10:00:00Z' };
+		const checks = { step: 'go-test', started: '2026-12-09T10:02:15Z' };
+		const working: StoryActivity = { state: 'working', run };
+		const shown = itemIndicators({ activity: working, deploy, checks, now });
+		expect(shown.map((i) => [i.key, i.hue, i.icon, i.pulses, i.state])).toEqual([
+			['implementing', 'green', 'pencil', true, 'working'],
+			['deploying', 'blue', 'helm', true, undefined],
+			['checking', 'blue', 'checklist', true, undefined]
+		]);
+		expect(shown[1].title).toBe('deploying: build-web, 2m');
+		expect(shown[2].title).toBe('running checks: go-test, 15s');
+		// before its first step, and with a start that cannot be read
+		const [first] = itemIndicators({ deploy: { started: '2026-12-09T10:00:00Z' }, now });
+		expect(first.title).toBe('deploying, 2m');
+		const [unread] = itemIndicators({ checks: { step: 'vitest', started: 'soon' }, now });
+		expect(unread.title).toBe('running checks: vitest');
+		expect(keys({})).toEqual([]);
 	});
 
 	it('shows each role run under way with its role’s indicator, pulsing, after the agent', () => {

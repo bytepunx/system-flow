@@ -193,7 +193,9 @@ describe('Repo over the channel', () => {
 							age_in_column: '1h',
 							age_in_column_seconds: 3600,
 							tasks: { ready: 1, waiting: 2, in_progress: 1, done: 3, layers: 3 },
-							rebase: { step: 'closing out', tier: 'go-test', round: 2, rounds: 3, job: 'rr-1' }
+							rebase: { step: 'closing out', tier: 'go-test', round: 2, rounds: 3, job: 'rr-1' },
+							deploy: { step: 'build-web', started: '2026-09-20T08:50:00Z' },
+							checks: { step: 'smoke', started: '2026-09-20T08:55:00Z' }
 						},
 						{
 							id: 'S-0001',
@@ -308,6 +310,14 @@ describe('Repo over the channel', () => {
 			job: 'rr-1'
 		});
 		expect(b.columns.ready[1]).not.toHaveProperty('rebase');
+		// a story's running deploy and checks run (ADR-0357 §1); none adds no key
+		expect(b.columns.ready[0].deploy).toEqual({
+			step: 'build-web',
+			started: '2026-09-20T08:50:00Z'
+		});
+		expect(b.columns.ready[0].checks).toEqual({ step: 'smoke', started: '2026-09-20T08:55:00Z' });
+		expect(b.columns.ready[1]).not.toHaveProperty('deploy');
+		expect(b.columns.ready[1]).not.toHaveProperty('checks');
 		// an epic's stories in counts (S-0870); an epic with none, which flai gives as null, adds no key
 		expect(b.columns['in-progress'][0].stories).toEqual({
 			total: 7,
