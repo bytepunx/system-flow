@@ -6,7 +6,7 @@ title: "flai check finds `issues.summary` outside the story at close-out"
 status: ready
 owner: alex
 created: 2026-12-09T00:06:26Z
-updated: 2026-12-09T17:39:41Z
+updated: 2026-12-09T17:48:30Z
 transitions:
   - to: ready
     at: 2026-12-09T05:12:13Z
@@ -41,15 +41,15 @@ usage:
           cache_write: 131074
           cost: 2.057
     - kind: orchestrator
-      seconds: 39
+      seconds: 40
       estimated: true
       models:
         - model: claude-opus-5-5
-          input: 18
-          output: 237
-          cache_read: 726042
-          cache_write: 98398
-          cost: 0.2774
+          input: 19
+          output: 242
+          cache_read: 760220
+          cache_write: 103246
+          cost: 0.2906
 cost_of_delay:
   inputs:
     time_lost_per_cycle: 2m
@@ -60,10 +60,10 @@ cost_of_delay:
   at: 2026-12-09T05:10:57Z
 forecast:
   duration: 1h30m
-  delivery: 2026-12-10T03:20:00Z
-  basis: "Its own forecast of 1h30m; 9th in the pull order with an in-progress limit of 2, behind S-0910, S-0912, S-0921, S-0922, S-0907, S-0905, S-0909, S-0917, S-0919 and S-0904."
+  delivery: 2026-12-10T03:05:00Z
+  basis: "Its own forecast of 1h30m; 8th in the pull order with an in-progress limit of 2, behind S-0912, S-0921, S-0922, S-0907, S-0905, S-0909, S-0917, S-0919 and S-0904."
   by: flai
-  at: 2026-12-09T17:39:41Z
+  at: 2026-12-09T17:48:30Z
 finalized:
   by: alex
   at: 2026-12-09T05:12:02Z

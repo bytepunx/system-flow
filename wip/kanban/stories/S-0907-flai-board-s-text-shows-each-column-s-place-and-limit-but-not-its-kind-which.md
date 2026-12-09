@@ -6,7 +6,7 @@ title: flai board's text shows each column's place and limit but not its kind, w
 status: ready
 owner: alex
 created: 2026-12-09T00:06:17Z
-updated: 2026-12-09T17:39:41Z
+updated: 2026-12-09T17:48:30Z
 transitions:
   - to: ready
     at: 2026-12-09T05:09:06Z
@@ -40,15 +40,15 @@ usage:
           cache_write: 1858755
           cost: 11.5694
     - kind: orchestrator
-      seconds: 76
+      seconds: 77
       estimated: true
       models:
         - model: claude-opus-5-5
-          input: 22
-          output: 141
-          cache_read: 1473558
-          cache_write: 52620
-          cost: 0.5123
+          input: 23
+          output: 146
+          cache_read: 1507737
+          cache_write: 57468
+          cost: 0.5255
 cost_of_delay:
   inputs:
     time_lost_per_cycle: 2m
@@ -59,10 +59,10 @@ cost_of_delay:
   at: 2026-12-09T05:04:40Z
 forecast:
   duration: 1h
-  delivery: 2026-12-09T21:51:00Z
-  basis: "Its own forecast of 1h; 3rd in the pull order with an in-progress limit of 2, behind S-0910, S-0912, S-0921 and S-0922."
+  delivery: 2026-12-09T21:59:00Z
+  basis: "Its own forecast of 1h; 2nd in the pull order with an in-progress limit of 2, behind S-0912, S-0921 and S-0922."
   by: flai
-  at: 2026-12-09T17:39:41Z
+  at: 2026-12-09T17:48:30Z
 finalized:
   by: orchestrator
   at: 2026-12-09T05:08:40Z

@@ -6,7 +6,7 @@ title: A formula input's value is substituted raw into a step's command line, an
 status: ready
 owner: alex
 created: 2026-12-09T00:06:14Z
-updated: 2026-12-09T17:39:41Z
+updated: 2026-12-09T17:48:30Z
 transitions:
   - to: ready
     at: 2026-12-09T05:09:06Z
@@ -47,15 +47,15 @@ usage:
           cache_write: 22712
           cost: 0.6028
     - kind: orchestrator
-      seconds: 22
+      seconds: 23
       estimated: true
       models:
         - model: claude-opus-5-5
-          input: 9
-          output: 101
-          cache_read: 524579
-          cache_write: 27631
-          cost: 0.1859
+          input: 10
+          output: 106
+          cache_read: 558757
+          cache_write: 32479
+          cost: 0.1991
     - kind: analyzer
       seconds: 98
       estimated: true
@@ -82,10 +82,10 @@ cost_of_delay:
   at: 2026-12-09T05:06:24Z
 forecast:
   duration: 1h30m
-  delivery: 2026-12-10T03:19:00Z
-  basis: "Its own forecast of 1h30m; 8th in the pull order with an in-progress limit of 2, behind S-0910, S-0912, S-0921, S-0922, S-0907, S-0905, S-0909, S-0917 and S-0919."
+  delivery: 2026-12-10T03:26:00Z
+  basis: "Its own forecast of 1h30m; 7th in the pull order with an in-progress limit of 2, behind S-0912, S-0921, S-0922, S-0907, S-0905, S-0909, S-0917 and S-0919."
   by: flai
-  at: 2026-12-09T17:39:41Z
+  at: 2026-12-09T17:48:30Z
 finalized:
   by: orchestrator
   at: 2026-12-09T05:08:41Z

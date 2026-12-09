@@ -6,7 +6,7 @@ title: A send-back's Notes line re-conflicts every acceptance rebase of a story 
 status: ready
 owner: alex
 created: 2026-12-09T17:29:03Z
-updated: 2026-12-09T17:39:41Z
+updated: 2026-12-09T17:48:30Z
 transitions:
   - to: ready
     at: 2026-12-09T17:39:20Z
@@ -41,15 +41,15 @@ usage:
           cache_write: 192800
           cost: 3.5282
     - kind: orchestrator
-      seconds: 145
+      seconds: 167
       estimated: true
       models:
         - model: claude-opus-5-5
-          input: 52
-          output: 323
-          cache_read: 2156276
-          cache_write: 246657
-          cost: 0.8139
+          input: 55
+          output: 344
+          cache_read: 2313843
+          cache_write: 253071
+          cost: 0.8694
 cost_of_delay:
   inputs:
     time_lost_per_cycle: 10m
@@ -60,10 +60,10 @@ cost_of_delay:
   at: 2026-12-09T17:36:11Z
 forecast:
   duration: 4h
-  delivery: 2026-12-09T22:35:00Z
-  basis: "Its own forecast of 4h; 2nd in the pull order with an in-progress limit of 2, behind S-0910, S-0912 and S-0921."
+  delivery: 2026-12-09T22:21:00Z
+  basis: "Its own forecast of 4h; 1st in the pull order with an in-progress limit of 2, behind S-0912 and S-0921."
   by: flai
-  at: 2026-12-09T17:39:41Z
+  at: 2026-12-09T17:48:30Z
 finalized:
   by: orchestrator
   at: 2026-12-09T17:38:58Z

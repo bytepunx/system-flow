@@ -6,7 +6,7 @@ title: The workflow file's verify has no path condition, so a queue tier that gi
 status: ready
 owner: alex
 created: 2026-12-09T00:06:27Z
-updated: 2026-12-09T17:39:41Z
+updated: 2026-12-09T17:48:30Z
 transitions:
   - to: ready
     at: 2026-12-09T05:12:12Z
@@ -40,15 +40,15 @@ usage:
           cache_write: 5309
           cost: 0.1138
     - kind: orchestrator
-      seconds: 18
+      seconds: 19
       estimated: true
       models:
         - model: claude-opus-5-5
-          input: 6
-          output: 62
-          cache_read: 322970
-          cache_write: 24242
-          cost: 0.1171
+          input: 7
+          output: 67
+          cache_read: 357149
+          cache_write: 29090
+          cost: 0.1303
 cost_of_delay:
   inputs:
     time_lost_per_cycle: 5m
@@ -59,10 +59,10 @@ cost_of_delay:
   at: 2026-12-09T05:10:52Z
 forecast:
   duration: 2h30m
-  delivery: 2026-12-10T02:14:00Z
-  basis: "Its own forecast of 2h30m; 6th in the pull order with an in-progress limit of 2, behind S-0910, S-0912, S-0921, S-0922, S-0907, S-0905 and S-0909."
+  delivery: 2026-12-10T02:21:00Z
+  basis: "Its own forecast of 2h30m; 5th in the pull order with an in-progress limit of 2, behind S-0912, S-0921, S-0922, S-0907, S-0905 and S-0909."
   by: flai
-  at: 2026-12-09T17:39:41Z
+  at: 2026-12-09T17:48:30Z
 finalized:
   by: alex
   at: 2026-12-09T05:12:03Z
