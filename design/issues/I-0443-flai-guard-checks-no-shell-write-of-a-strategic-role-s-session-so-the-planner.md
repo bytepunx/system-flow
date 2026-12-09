@@ -2,11 +2,11 @@
 id: I-0443
 title: flai guard checks no shell write of a strategic role's session, so the planner, the orchestrator, the analyzer, and the curator are held to their files by the file tools alone
 class: impression
-status: open
+status: closed
 count: 1
 first_reported: 2026-12-02T20:10:41Z
 last_reported: 2026-12-02T20:10:41Z
-updated: 2026-12-09T00:06:31Z
+updated: 2026-12-09T15:24:53Z
 usage:
   strategic:
     - kind: analyzer
@@ -46,3 +46,4 @@ Read from the code at dc277233b, not run. flai/internal/guard/roles.go asRole, c
 Found by the analysis in [2026-12-02-all.md](../analysis/2026-12-02-all.md).
 
 Story S-0920 remediates this issue, created from it at 2026-12-09T00:06:31Z.
+Closed 2026-12-09T15:24:53Z: S-0920 fixed it: flai guard now judges every file a strategic role's own shell command writes outside the temporary folder by held.edit, the rule that judges its Edit and Write, so the planner, the orchestrator, and the curator write no file of the checkout through the shell and the analyzer writes under {design}/analysis/ alone (ADR-0351; TestARolesShellWriteIsHeldToTheFoldersItsFileLetsItEdit, TestGuardHoldsARolesShellWriteToItsRoleFile).
