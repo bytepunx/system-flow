@@ -7,7 +7,7 @@ count: 2
 cost: 3m
 first_reported: 2026-11-16T06:16:35Z
 last_reported: 2026-12-02T20:10:24Z
-updated: 2026-12-02T20:10:24Z
+updated: 2026-12-09T00:06:12Z
 usage:
   strategic:
     - kind: analyzer
@@ -61,3 +61,5 @@ Serve journal, 2026-11-29T01:55:40Z, orchestrate failed: "commit the acceptance 
 Found by the analysis in [2026-11-16-all.md](../analysis/2026-11-16-all.md).
 
 Found by the analysis in [2026-12-02-all.md](../analysis/2026-12-02-all.md).
+
+Story S-0902 remediates this issue, created from it at 2026-12-09T00:06:12Z.
