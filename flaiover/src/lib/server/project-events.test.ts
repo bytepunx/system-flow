@@ -224,9 +224,13 @@ describe('live changes per project (S-0095)', () => {
 		await b.watch();
 		const heardA: string[] = [];
 		const heardB: string[] = [];
-		a.on('kluster', (s: string, kind: string, step: string) => heardA.push(`kluster ${s} ${kind} ${step}`));
+		a.on('kluster', (s: string, kind: string, step: string) =>
+			heardA.push(`kluster ${s} ${kind} ${step}`)
+		);
 		a.on('checks', (s: string, step: string) => heardA.push(`checks ${s} ${step}`));
-		b.on('kluster', (s: string, kind: string, step: string) => heardB.push(`kluster ${s} ${kind} ${step}`));
+		b.on('kluster', (s: string, kind: string, step: string) =>
+			heardB.push(`kluster ${s} ${kind} ${step}`)
+		);
 		b.on('checks', (s: string, step: string) => heardB.push(`checks ${s} ${step}`));
 
 		const fa = await connect(url, { key: 'alpha', name: 'Alpha' }, (method) =>
@@ -240,7 +244,13 @@ describe('live changes per project (S-0095)', () => {
 			JSON.stringify({
 				jsonrpc: '2.0',
 				method: 'kluster',
-				params: { project: 'alpha', kind: 'deploy', story: 'S-0001', namespace: 'sf-s-0001', step: 'build' }
+				params: {
+					project: 'alpha',
+					kind: 'deploy',
+					story: 'S-0001',
+					namespace: 'sf-s-0001',
+					step: 'build'
+				}
 			})
 		);
 		await settle();
