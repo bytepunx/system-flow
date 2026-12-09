@@ -3,16 +3,37 @@ id: T-3923
 type: task
 nature: remediation
 title: Write the ADR and update the design and docs for the drain, the moved head, the wait report, and the dry run
-status: backlog
+status: done
 parent: S-0923
 owner: alex
 created: 2026-12-09T18:11:25Z
-updated: 2026-12-09T18:11:25Z
-transitions: []
+updated: 2026-12-09T20:07:22Z
+transitions:
+  - to: ready
+    at: 2026-12-09T20:03:43Z
+    by: agent-S-0923
+  - to: in-progress
+    at: 2026-12-09T20:03:44Z
+    by: agent-S-0923
+  - to: done
+    at: 2026-12-09T20:07:22Z
+    by: agent-S-0923
 stream: S-0923
 tags: [serve, upgrade, kluster, flai]
 touches: [design/adrs/README.md, design/system/kluster.md, design/system/workflow.md, design/system/flai-cli.md, docs/users/flai.md, docs/operators/index.md, docs/operators/runbooks/update.md]
 after: [T-3919, T-3920, T-3921, T-3922]
+usage:
+  source: log
+  seconds: 218
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 500
+      output: 20813
+      cache_read: 3459962
+      cache_write: 198170
+      cost: 2.2413
 ---
 # T-3923 Write the ADR and update the design and docs for the drain, the moved head, the wait report, and the dry run
 

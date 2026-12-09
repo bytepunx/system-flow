@@ -25,14 +25,14 @@ usage:
   source: log
   seconds: 688
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 58
-      output: 342
-      cache_read: 2322169
-      cache_write: 171036
-      cost: 0.9827
+      input: 351
+      output: 14624
+      cache_read: 2431093
+      cache_write: 139241
+      cost: 1.5748
 ---
 # T-3918 Record in a job's record what it waits on, and since when
 

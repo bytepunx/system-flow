@@ -26,14 +26,14 @@ usage:
   source: log
   seconds: 627
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 90
-      output: 563
-      cache_read: 4291290
-      cache_write: 264937
-      cost: 1.7958
+      input: 642
+      output: 26725
+      cache_read: 4442704
+      cache_write: 254457
+      cost: 2.8779
 ---
 # T-3919 Start, during an upgrade's drain, a kluster job that a running state job waits on
 

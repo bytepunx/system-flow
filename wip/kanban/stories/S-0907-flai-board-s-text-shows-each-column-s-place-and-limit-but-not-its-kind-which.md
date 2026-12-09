@@ -3,14 +3,17 @@ id: S-0907
 type: story
 nature: improvement
 title: flai board's text shows each column's place and limit but not its kind, which only --json and board.get give
-status: ready
+status: in-progress
 owner: alex
 created: 2026-12-09T00:06:17Z
-updated: 2026-12-09T18:21:17Z
+updated: 2026-12-09T20:18:24Z
 transitions:
   - to: ready
     at: 2026-12-09T05:09:06Z
     by: orchestrator
+  - to: in-progress
+    at: 2026-12-09T20:18:24Z
+    by: agent-S-0907
 tags: [flai]
 touches: [flai/cmd/board.go, flai/cmd/board_test.go, design/system/flai-cli.md, docs/users/flai.md, design/issues/I-0404-flai-board-s-text-shows-each-column-s-place-and-limit-but-not-its-kind-which.md]
 agent:

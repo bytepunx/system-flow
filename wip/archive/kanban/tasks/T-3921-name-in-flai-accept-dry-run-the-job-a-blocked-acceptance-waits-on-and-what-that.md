@@ -3,16 +3,37 @@ id: T-3921
 type: task
 nature: remediation
 title: Name in flai accept --dry-run the job a blocked acceptance waits on and what that job waits on
-status: backlog
+status: done
 parent: S-0923
 owner: alex
 created: 2026-12-09T18:11:08Z
-updated: 2026-12-09T18:11:08Z
-transitions: []
+updated: 2026-12-09T19:56:21Z
+transitions:
+  - to: ready
+    at: 2026-12-09T19:38:54Z
+    by: system-flow
+  - to: in-progress
+    at: 2026-12-09T19:38:55Z
+    by: system-flow
+  - to: done
+    at: 2026-12-09T19:56:21Z
+    by: agent-S-0923
 stream: S-0923
 tags: [close-out, kluster, flai]
 touches: [flai/internal/preview/accept.go, flai/internal/preview/accept_test.go, flai/cmd/accept.go, flai/cmd/accept_waiting_test.go]
 after: [T-3918, T-3919]
+usage:
+  source: log
+  seconds: 1046
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 510
+      output: 21247
+      cache_read: 3532024
+      cache_write: 202298
+      cost: 2.288
 ---
 # T-3921 Name in flai accept --dry-run the job a blocked acceptance waits on and what that job waits on
 

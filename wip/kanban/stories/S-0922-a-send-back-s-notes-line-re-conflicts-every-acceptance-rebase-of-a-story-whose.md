@@ -23,9 +23,20 @@ agent:
   config:
     effort: high
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 2388
+  estimated: true
+  priced_by: estimate
+  turns:
+    - day: 2026-12-09
+      work: 16
+  models:
+    - model: claude-opus-5-5
+      input: 122
+      output: 648
+      cache_read: 6197402
+      cache_write: 777094
+      cost: 2.751
   strategic:
     - kind: planner
       seconds: 476

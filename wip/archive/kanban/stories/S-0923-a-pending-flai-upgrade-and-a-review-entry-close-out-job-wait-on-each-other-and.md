@@ -3,10 +3,10 @@ id: S-0923
 type: story
 nature: remediation
 title: A pending flai upgrade and a review-entry close-out job wait on each other, and the job waits for a deploy at a head its branch no longer has
-status: in-progress
+status: done
 owner: alex
 created: 2026-12-09T18:05:17Z
-updated: 2026-12-09T19:09:04Z
+updated: 2026-12-09T20:19:35Z
 transitions:
   - to: ready
     at: 2026-12-09T18:13:32Z
@@ -14,9 +14,15 @@ transitions:
   - to: in-progress
     at: 2026-12-09T18:20:04Z
     by: agent-S-0923
+  - to: review
+    at: 2026-12-09T20:18:20Z
+    by: agent-S-0923
+  - to: done
+    at: 2026-12-09T20:19:35Z
+    by: orchestrator
 tags: [serve, upgrade, kluster, close-out, flai]
 topics: [flai-serve, upgrade, kluster, acceptance]
-touches: [flai/internal/closeout/closeout.go, flai/internal/closeout/closeout_test.go, flai/internal/serve/statejob.go, flai/internal/serve/statejob_test.go, flai/internal/serve/kluster.go, flai/internal/serve/kluster_test.go, flai/internal/serve/upgrade.go, flai/internal/serve/jobwait.go, flai/internal/serve/jobwait_test.go, flai/internal/serve/verifyjob.go, flai/internal/sendback/sendback.go, flai/internal/sendback/sendback_test.go, flai/internal/preview/accept.go, flai/internal/preview/accept_test.go, flai/cmd/accept.go, flai/cmd/accept_waiting_test.go, design/adrs, design/adrs/README.md, design/system/kluster.md, design/system/workflow.md, design/system/flai-cli.md, docs/users/flai.md, docs/operators/index.md, docs/operators/runbooks/update.md, flai/internal/serve/kluster_awaited.go]
+touches: [flai/internal/closeout/closeout.go, flai/internal/closeout/closeout_test.go, flai/internal/serve/statejob.go, flai/internal/serve/statejob_test.go, flai/internal/serve/kluster.go, flai/internal/serve/kluster_test.go, flai/internal/serve/upgrade.go, flai/internal/serve/jobwait.go, flai/internal/serve/jobwait_test.go, flai/internal/serve/verifyjob.go, flai/internal/sendback/sendback.go, flai/internal/sendback/sendback_test.go, flai/internal/preview/accept.go, flai/internal/preview/accept_test.go, flai/cmd/accept.go, flai/cmd/accept_waiting_test.go, design/adrs, design/adrs/README.md, design/system/kluster.md, design/system/workflow.md, design/system/flai-cli.md, docs/users/flai.md, docs/operators/index.md, docs/operators/runbooks/update.md, flai/internal/serve/kluster_awaited.go, design/issues/I-0459-flaiover-s-review-page-headlines-a-state-job-that-ended-as-head-moved-as-a.md, design/issues/summary.md, design/adrs/0358-the-upgrade-s-drain-starts-a-kluster-job-a-running-state-job-waits-on-a-state.md]
 agent:
   harness: claude-code
   model: claude-opus-5-5
@@ -24,19 +30,19 @@ agent:
     effort: high
 usage:
   source: log
-  seconds: 2926
-  estimated: true
-  priced_by: estimate
+  seconds: 7104
+  priced_by: harness
   turns:
     - day: 2026-12-09
-      work: 32
+      ceremony: 4
+      work: 80
   models:
     - model: claude-opus-5-5
-      input: 296
-      output: 1666
-      cache_read: 16337957
-      cache_write: 967327
-      cost: 6.8206
+      input: 4918
+      output: 204717
+      cache_read: 34031884
+      cache_write: 1949184
+      cost: 22.0449
   strategic:
     - kind: planner
       seconds: 468
@@ -106,8 +112,8 @@ Two defects:
 
 - [x] While an upgrade waits, a kluster job that a running close-out or state job waits on is started, not held; or the upgrade does not wait for a job that waits on a held one. With a test: an upgrade pending while a state job waits on its deploy ends with the deploy run and the upgrade done
 - [x] A state job whose story's branch moves to a head that does not contain the job's head ends, saying so, and a new state job starts at the new head, instead of waiting for a deploy at a head the kluster pass will not deploy. With a test
-- [ ] A state or close-out job that has waited on another job past a limit is reported on its story's thread and to the operator, naming what it waits on, rather than waiting without a word
-- [ ] `flai accept --dry-run` names the job a blocked acceptance waits on and what that job waits on, as far as the chain goes
+- [x] A state or close-out job that has waited on another job past a limit is reported on its story's thread and to the operator, naming what it waits on, rather than waiting without a word
+- [x] `flai accept --dry-run` names the job a blocked acceptance waits on and what that job waits on, as far as the chain goes
 
 ## Tasks
 - T-3918 Record in a job's record what it waits on, and since when
@@ -155,3 +161,14 @@ Figures:
 
 - Forecast 4h, raised from `flai forecast`'s 1h5m. Its 134 s per unit over 25 touches does not weigh the work. The story changes three mechanisms in concurrent serve code: the drain, the state job's wait, and a new watch. It also adds a field to the job record, a preview chain, an ADR, and six design and docs sections. S-0922 has a similar shape (four mechanisms and an ADR) and was forecast at 4h. Delivery 2026-12-10T09:00:00Z is flai's play-out of the pull order (06:01) moved by the 2h55m added, rounded up.
 - Cost of delay 100 USD a week stands as `flai cod` gives it: 40m lost per weekly cycle at 150 USD an hour. The input is the one the orchestrator set on TH-1428 at the planner's recommendation.
+
+### Accepted by the orchestrator
+
+- Verified: d80b7453f1ef68829cf93d323dfd1d7b98a227ae
+- At: 2026-12-09T20:19:35Z
+
+Verdict: S-0923 meets all four acceptance criteria with tests, stays within its touches, and has its ADR and docs; the close-out passed at d80b745.
+- 1: flai/internal/serve/kluster_awaited.go, flai/internal/serve/kluster.go, flai/internal/serve/upgrade.go, flai/internal/serve/kluster_test.go
+- 2: flai/internal/serve/statejob.go, flai/internal/serve/kluster_awaited.go, flai/internal/closeout/closeout.go, flai/internal/serve/statejob_test.go
+- 3: flai/internal/serve/jobwait.go, flai/internal/serve/verifyjob.go, flai/internal/sendback/sendback.go, flai/internal/closeout/closeout.go, flai/internal/serve/jobwait_test.go, flai/internal/serve/statejob_test.go, flai/internal/closeout/closeout_test.go, flai/internal/sendback/sendback_test.go
+- 4: flai/internal/preview/accept.go, flai/cmd/accept.go, flai/internal/preview/accept_test.go, flai/cmd/accept_waiting_test.go

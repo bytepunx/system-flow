@@ -26,14 +26,14 @@ usage:
   source: log
   seconds: 1469
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 110
-      output: 584
-      cache_read: 6930102
-      cache_write: 264678
-      cost: 2.8356
+      input: 1014
+      output: 42201
+      cache_read: 7015483
+      cache_write: 401813
+      cost: 4.5444
 ---
 # T-3920 End a state job whose story's branch moved off its head, and start one at the new head
 
