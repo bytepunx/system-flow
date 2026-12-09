@@ -61,6 +61,25 @@ type BoardCard struct {
 	// the tier it runs, for its card to say (S-0874). NewBoardView leaves it
 	// nil; the host's board.get fills it.
 	CloseOut *CardCloseOut `json:"closeout,omitempty"`
+	// Deploy is, for a story whose namespace's deploy runs, its step and
+	// start, for its card to say (ADR-0357 §1). NewBoardView leaves it nil;
+	// the host's board.get fills it.
+	Deploy *CardJob `json:"deploy,omitempty"`
+	// Checks is, for a story whose checks run runs, its check and start, for
+	// its card to say (ADR-0357 §1). NewBoardView leaves it nil; the host's
+	// board.get fills it.
+	Checks *CardJob `json:"checks,omitempty"`
+}
+
+// CardJob is a story's running deploy or checks run, as its board card shows
+// it (ADR-0357 §1).
+type CardJob struct {
+	// Step is the step that runs: a deploy's build, build-<component>, load,
+	// or deploy, as its record says, or the check a checks run runs; "" before
+	// the first starts.
+	Step string `json:"step,omitempty"`
+	// Started is when the job or the run started, in RFC 3339, UTC.
+	Started string `json:"started"`
 }
 
 // CardCloseOut is a story's running close-out job, as its board card shows

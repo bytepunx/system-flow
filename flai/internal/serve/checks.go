@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/bytepunx/system-flow/flai/internal/atomicfile"
+	"github.com/bytepunx/system-flow/flai/internal/checksstate"
 	"github.com/bytepunx/system-flow/flai/internal/execx"
 	"github.com/bytepunx/system-flow/flai/internal/harness"
 	"github.com/bytepunx/system-flow/flai/internal/kluster"
@@ -30,40 +31,13 @@ import (
 // group, so TerminateGroup and, if it does not answer, KillGroup reach the
 // whole tree, not only the direct child.
 
-// CheckStep is one named command's own record within a run.
-type CheckStep struct {
-	Name    string `json:"name"`
-	Command string `json:"command"` // argv[0]'s base name, not the full command
-	Started string `json:"started,omitempty"`
-	Ended   string `json:"ended,omitempty"`
-	Exit    *int   `json:"exit,omitempty"`
-}
+// CheckStep is one named command's own record within a run
+// (checksstate.Step).
+type CheckStep = checksstate.Step
 
-// ChecksRun is one run of every configured check for one story.
-type ChecksRun struct {
-	Story   string      `json:"story"`
-	Root    string      `json:"root"`
-	Running bool        `json:"running"`
-	PID     int         `json:"pid,omitempty"`     // of the step now running
-	Current string      `json:"current,omitempty"` // its name
-	Steps   []CheckStep `json:"steps"`
-	// Outcome is passed, failed, timed-out, cancelled, or interrupted, once
-	// Running is false: interrupted when flai serve's own stop cut the run
-	// (ADR-0335 §2), cancelled for an operator's cancel.
-	Outcome string `json:"outcome,omitempty"`
-	Started string `json:"started"`
-	Ended   string `json:"ended,omitempty"`
-	Log     string `json:"log,omitempty"`
-	// AskedBy is who asked for the run: the story's agent that asked flai
-	// serve, flai serve for the review pass, or empty for a run from a shell
-	// or the dashboard (ADR-0292 §6).
-	AskedBy string `json:"asked_by,omitempty"`
-	// Namespace and Commit are the kluster namespace the run ran against and
-	// the commit it was deployed at, as its variables name them; empty for a
-	// run with no namespace.
-	Namespace string `json:"namespace,omitempty"`
-	Commit    string `json:"commit,omitempty"`
-}
+// ChecksRun is one run of every configured check for one story
+// (checksstate.Run), as its state keeps it.
+type ChecksRun = checksstate.Run
 
 // Checks is where one project's checks runs are kept (S-0884): each story's
 // state, <story>.json, its cancel file, <story>.cancel, and the log of each
@@ -77,9 +51,9 @@ type Checks struct{ root string }
 func ChecksOf(root string) Checks { return Checks{root: root} }
 
 // Dir is the folder the project's checks runs are kept in.
-func (c Checks) Dir() string { return filepath.Join(c.root, ".flai-cache", "checks") }
+func (c Checks) Dir() string { return checksstate.Dir(c.root) }
 
-func (c Checks) statePath(story string) string  { return filepath.Join(c.Dir(), story+".json") }
+func (c Checks) statePath(story string) string  { return checksstate.StatePath(c.root, story) }
 func (c Checks) cancelPath(story string) string { return filepath.Join(c.Dir(), story+".cancel") }
 
 // mkdir makes the project's checks folder, saying what to fix when it cannot.
@@ -91,18 +65,8 @@ func (c Checks) mkdir() error {
 }
 
 // State reads the last known state of a story's checks, if any run has
-// ever started in the project.
-func (c Checks) State(story string) (ChecksRun, bool) {
-	data, err := os.ReadFile(c.statePath(story))
-	if err != nil {
-		return ChecksRun{}, false
-	}
-	var run ChecksRun
-	if json.Unmarshal(data, &run) != nil {
-		return ChecksRun{}, false
-	}
-	return run, true
-}
+// ever started in the project (checksstate.Read).
+func (c Checks) State(story string) (ChecksRun, bool) { return checksstate.Read(c.root, story) }
 
 // writeState replaces the state of run's story in one step, so that a
 // reader sees the old state or the new, never a partial one; only the run
@@ -205,7 +169,7 @@ func (c Checks) RunAs(ctx context.Context, by, story, worktree string, cfg Check
 	defer func() { _ = logFile.Close() }()
 
 	started := now().UTC()
-	run := ChecksRun{Story: story, Root: c.root, Running: true, Started: started.Format(time.RFC3339), Log: logPath, AskedBy: by,
+	run := ChecksRun{Story: story, Root: c.root, Running: true, Owner: os.Getpid(), Started: started.Format(time.RFC3339), Log: logPath, AskedBy: by,
 		Namespace: envValue(env, "FLAI_KLUSTER_NAMESPACE"), Commit: envValue(env, "FLAI_KLUSTER_COMMIT")}
 	if err := c.writeState(run); err != nil {
 		return ChecksRun{}, err

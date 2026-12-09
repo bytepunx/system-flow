@@ -2,9 +2,13 @@ package hostapi
 
 import (
 	"log/slog"
+	"path/filepath"
 	"slices"
+	"time"
 
+	"github.com/bytepunx/system-flow/flai/internal/checksstate"
 	"github.com/bytepunx/system-flow/flai/internal/closeout"
+	"github.com/bytepunx/system-flow/flai/internal/kluster"
 	"github.com/bytepunx/system-flow/flai/internal/threads"
 	"github.com/bytepunx/system-flow/flai/internal/workflow"
 	"github.com/bytepunx/system-flow/flai/internal/workitem"
@@ -14,11 +18,16 @@ import (
 // waiting, in progress or in review on the baseline, to the step of rebase
 // and resolve the story is on (cardRebase), so that its card can say it
 // (S-0867), and CloseOut to its own close-out job while that runs
-// (cardCloseOut, S-0874). It reads each story's job records, a running
-// job's log, and the thread of a rebase and resolve job that sent its story
-// back; a card in any other state is not read.
+// (cardCloseOut, S-0874), and Deploy and Checks to its running deploy and
+// checks run (cardDeploy, cardChecks, ADR-0357 §1). It reads each story's job
+// records, a running job's log, the thread of a rebase and resolve job that
+// sent its story back, and its checks state, and the project's kluster job
+// and its namespace's record once for every card; a card in any other state
+// is not read.
 func boardRebase(repo *workitem.Repo, v *workitem.BoardView) {
 	wf := repo.Flow()
+	root := filepath.Dir(repo.CacheDir())
+	deployNS, deploy := runningDeploy(root)
 	open := func(id string) bool {
 		th, err := threads.Get(repo, id)
 		if err != nil {
@@ -36,6 +45,8 @@ func boardRebase(repo *workitem.Repo, v *workitem.BoardView) {
 			if col[i].Type == workitem.Story {
 				col[i].Rebase = cardRebase(repo.CacheDir(), col[i].ID, active, open)
 				col[i].CloseOut = cardCloseOut(repo.CacheDir(), col[i].ID)
+				col[i].Deploy = cardDeploy(deployNS, deploy, col[i].ID)
+				col[i].Checks = cardChecks(root, col[i].ID)
 			}
 		}
 	}
@@ -131,6 +142,57 @@ func cardCloseOut(cacheDir, story string) *workitem.CardCloseOut {
 		c.Tier = st.Tier
 	}
 	return c
+}
+
+// runningDeploy is the project's running kluster job, as kluster.Running
+// names it in the folder .flai-cache/kluster of its main checkout root, when
+// it is a deploy: its namespace, and its card's step and start. The step is
+// the one its namespace's record says runs, "" before the first starts or
+// when the record cannot be read. Any other job, a teardown or a promotion,
+// and no job give "" and nil.
+func runningDeploy(root string) (string, *workitem.CardJob) {
+	j, ok := kluster.Running(root)
+	if !ok || j.Kind != kluster.KindDeploy || j.Namespace == "" {
+		return "", nil
+	}
+	c := &workitem.CardJob{Started: j.StartedAt.UTC().Format(time.RFC3339)}
+	r, ok, err := kluster.ReadRecord(root, j.Namespace)
+	if err != nil {
+		slog.Default().Warn("the running deploy's record not read; the card's deploy step left out", "component", "hostapi", "namespace", j.Namespace, "err", err)
+		return j.Namespace, c
+	}
+	if ok && r.Outcome == kluster.OutcomeRunning {
+		if at := slices.IndexFunc(r.Steps, func(s kluster.Step) bool { return s.Outcome == kluster.OutcomeRunning }); at >= 0 {
+			c.Step = r.Steps[at].Name
+		}
+	}
+	return j.Namespace, c
+}
+
+// cardDeploy is story's running deploy, deploy, when ns, the namespace it
+// deploys, is story's (kluster.StoryNamespace); nil for any other story, or
+// when no deploy runs.
+func cardDeploy(ns string, deploy *workitem.CardJob, story string) *workitem.CardJob {
+	if deploy == nil {
+		return nil
+	}
+	if own, err := kluster.StoryNamespace(story); err != nil || own != ns {
+		return nil
+	}
+	c := *deploy
+	return &c
+}
+
+// cardChecks is story's checks run while it runs (checksstate.Run.Live), the
+// check that runs and the run's start, from its state in the project whose
+// main checkout is root; nil when none runs, or its process died with its
+// state still saying running.
+func cardChecks(root, story string) *workitem.CardJob {
+	run, ok := checksstate.Read(root, story)
+	if !ok || !run.Live() {
+		return nil
+	}
+	return &workitem.CardJob{Step: run.Current, Started: run.Started}
 }
 
 // warnCloseOut logs that story's close-out job or its log could not be read,

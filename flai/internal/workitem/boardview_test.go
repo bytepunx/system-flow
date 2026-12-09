@@ -875,3 +875,41 @@ func TestEpicCardsCountTheirStories(t *testing.T) {
 		}
 	}
 }
+
+// ADR-0357 §1: a card gives its running deploy and checks run as deploy and
+// checks, each its step, left out before the first, and its start; a card
+// with neither leaves both keys out of the JSON.
+func TestBoardCardsGiveTheirDeployAndChecksRun(t *testing.T) {
+	started := "2026-12-09T10:00:00Z"
+	for _, tc := range []struct {
+		name string
+		card BoardCard
+		want []string
+		none []string
+	}{
+		{"neither", BoardCard{ID: "S-0001", Type: Story}, nil, []string{`"deploy"`, `"checks"`}},
+		{"a deploy building", BoardCard{ID: "S-0001", Type: Story, Deploy: &CardJob{Step: "build-api", Started: started}},
+			[]string{`"deploy":{"step":"build-api","started":"` + started + `"}`}, []string{`"checks"`}},
+		{"a deploy before its first step", BoardCard{ID: "S-0001", Type: Story, Deploy: &CardJob{Started: started}},
+			[]string{`"deploy":{"started":"` + started + `"}`}, []string{`"checks"`}},
+		{"a checks run", BoardCard{ID: "S-0001", Type: Story, Checks: &CardJob{Step: "go-test", Started: started}},
+			[]string{`"checks":{"step":"go-test","started":"` + started + `"}`}, []string{`"deploy"`}},
+		{"both", BoardCard{ID: "S-0001", Type: Story, Deploy: &CardJob{Step: "load", Started: started}, Checks: &CardJob{Step: "lint", Started: started}},
+			[]string{`"deploy":{"step":"load","started":"` + started + `"}`, `"checks":{"step":"lint","started":"` + started + `"}`}, nil},
+	} {
+		data, err := json.Marshal(tc.card)
+		if err != nil {
+			t.Fatalf("%s: marshal: %v", tc.name, err)
+		}
+		for _, w := range tc.want {
+			if !strings.Contains(string(data), w) {
+				t.Errorf("%s: JSON %s lacks %s", tc.name, data, w)
+			}
+		}
+		for _, n := range tc.none {
+			if strings.Contains(string(data), n) {
+				t.Errorf("%s: JSON %s has %s", tc.name, data, n)
+			}
+		}
+	}
+}

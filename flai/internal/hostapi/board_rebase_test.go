@@ -1,12 +1,17 @@
 package hostapi
 
 import (
+	"encoding/json"
 	"os"
+	"os/exec"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
 
+	"github.com/bytepunx/system-flow/flai/internal/checksstate"
 	"github.com/bytepunx/system-flow/flai/internal/closeout"
+	"github.com/bytepunx/system-flow/flai/internal/kluster"
 	"github.com/bytepunx/system-flow/flai/internal/threads"
 	"github.com/bytepunx/system-flow/flai/internal/workitem"
 )
@@ -273,5 +278,126 @@ func TestBoardRebaseGivesARunningCloseOutItsJobAndTier(t *testing.T) {
 				t.Errorf("S-0204 in %s has rebase %+v, want closing out", st, c.Rebase)
 			}
 		}
+	}
+}
+
+// checks writes run as story's checks state in the lab's project.
+func (l *rebaseLab) checks(story string, run checksstate.Run) {
+	l.t.Helper()
+	run.Story = story
+	data, err := json.Marshal(run)
+	if err != nil {
+		l.t.Fatal(err)
+	}
+	if err := os.MkdirAll(checksstate.Dir(l.repo.Root), 0o700); err != nil {
+		l.t.Fatal(err)
+	}
+	if err := os.WriteFile(checksstate.StatePath(l.repo.Root, story), data, 0o600); err != nil {
+		l.t.Fatal(err)
+	}
+}
+
+// deploy holds the project's kluster lock for a job of kind of story's
+// namespace, started at the lab's start, whose record lists steps.
+func (l *rebaseLab) deploy(kind, story string, steps ...kluster.Step) {
+	l.t.Helper()
+	ns, err := kluster.StoryNamespace(story)
+	if err != nil {
+		l.t.Fatal(err)
+	}
+	data, err := json.Marshal(kluster.Record{Story: story, Namespace: ns, StartedAt: l.started, Outcome: kluster.OutcomeRunning, Steps: steps})
+	if err != nil {
+		l.t.Fatal(err)
+	}
+	path := kluster.RecordPath(l.repo.Root, ns)
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+		l.t.Fatal(err)
+	}
+	if err := os.WriteFile(path, data, 0o644); err != nil {
+		l.t.Fatal(err)
+	}
+	holdKlusterLock(l.t, l.repo.Root, kluster.Job{Kind: kind, Story: story, Namespace: ns, StartedAt: l.started, PID: os.Getpid()})
+}
+
+// endedPID is the PID of a process that has ended and been reaped.
+func endedPID(t *testing.T) int {
+	t.Helper()
+	cmd := exec.Command("true")
+	if err := cmd.Run(); err != nil {
+		t.Skip("cannot run true: ", err)
+	}
+	return cmd.ProcessState.Pid()
+}
+
+// ADR-0357 §1: board.get gives each story card in progress or in review its
+// namespace's running deploy, with the step its record says runs and the
+// job's start, and its live checks run, with the check that runs and the
+// run's start, both when both run. A checks state that says running for a
+// process that died, a story with neither, and a story in another state
+// carry neither; nor does any card while a teardown runs, and a deploy
+// before its first step has no step.
+func TestBoardRebaseGivesACardItsRunningDeployAndChecksRun(t *testing.T) {
+	alive, dead := os.Getpid(), endedPID(t)
+	started := "2026-12-03T09:00:00Z"
+	step := func(name, outcome string) kluster.Step { return kluster.Step{Name: name, Outcome: outcome} }
+	story := func(id string) workitem.BoardCard { return workitem.BoardCard{ID: id, Type: workitem.Story} }
+	for _, tc := range []struct {
+		name   string
+		set    func(l *rebaseLab)
+		deploy map[string]*workitem.CardJob
+		checks map[string]*workitem.CardJob
+	}{
+		{
+			name: "a deploy building and checks runs",
+			set: func(l *rebaseLab) {
+				l.deploy(kluster.KindDeploy, "S-0301", step("build-api", kluster.OutcomePassed), step("build-web", kluster.OutcomeRunning), step(kluster.StepLoad, kluster.OutcomePending))
+				l.checks("S-0301", checksstate.Run{Running: true, Owner: alive, PID: alive, Current: "lint", Started: started})
+				l.checks("S-0302", checksstate.Run{Running: true, Owner: alive, Started: started})
+				l.checks("S-0303", checksstate.Run{Running: true, Owner: dead, PID: dead, Current: "unit", Started: started})
+				l.checks("S-0305", checksstate.Run{Owner: alive, Outcome: "passed", Started: started})
+				l.checks("S-0306", checksstate.Run{Running: true, Owner: alive, PID: alive, Current: "lint", Started: started})
+			},
+			deploy: map[string]*workitem.CardJob{"S-0301": {Step: "build-web", Started: started}},
+			checks: map[string]*workitem.CardJob{"S-0301": {Step: "lint", Started: started}, "S-0302": {Started: started}},
+		},
+		{
+			name: "a deploy before its first step",
+			set: func(l *rebaseLab) {
+				l.deploy(kluster.KindDeploy, "S-0302", step(kluster.StepBuild, kluster.OutcomePending), step(kluster.StepDeploy, kluster.OutcomePending))
+			},
+			deploy: map[string]*workitem.CardJob{"S-0302": {Started: started}},
+		},
+		{
+			name: "a teardown",
+			set: func(l *rebaseLab) {
+				l.deploy(kluster.KindTeardown, "S-0301", step(kluster.StepTeardown, kluster.OutcomeRunning))
+			},
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			l := newRebaseLab(t)
+			tc.set(l)
+			v := workitem.BoardView{Columns: map[string][]workitem.BoardCard{
+				workitem.InProgress: {story("S-0301"), story("S-0302"), {ID: "T-0301", Type: workitem.Task}},
+				workitem.Review:     {story("S-0303"), story("S-0304"), story("S-0305")},
+				workitem.Done:       {story("S-0306")},
+			}}
+
+			boardRebase(l.repo, &v)
+
+			for st, cards := range v.Columns {
+				for _, c := range cards {
+					for field, pair := range map[string][2]*workitem.CardJob{"deploy": {c.Deploy, tc.deploy[c.ID]}, "checks": {c.Checks, tc.checks[c.ID]}} {
+						got, want := pair[0], pair[1]
+						switch {
+						case want == nil && got != nil:
+							t.Errorf("%s in %s has %s %+v, want none", c.ID, st, field, *got)
+						case want != nil && (got == nil || *got != *want):
+							t.Errorf("%s in %s has %s %+v, want %+v", c.ID, st, field, got, *want)
+						}
+					}
+				}
+			}
+		})
 	}
 }
