@@ -4,7 +4,8 @@
 # agent-container.sh runs the manifest's layer image (I-0279) and that
 # agent-image.sh builds with no login when the credential helper fails (I-0339);
 # and check that flai-build.sh stamps a story worktree's bin/flai with the
-# worktree's own commit, not the main checkout's (I-0348).
+# worktree's own commit, not the main checkout's (I-0348); and check that
+# ci-pins.sh fails a release job that runs the tests with the key (I-0418).
 # Under flai verify, in a close-out or a merge queue batch, the repository check
 # and the markdown lint run here: TestMonorepoIsClean, in the integration tier,
 # skips there, and so does TestRepositoryLintsClean unless the stories change
@@ -103,6 +104,9 @@ echo "smoke: go build stamps a story's worktree in the agent image with the harn
 
 echo "smoke: flai-build.sh stamps a story worktree's bin/flai with the worktree's own commit (I-0348)"
 "$ROOT/scripts/flai-build-stamp-test.sh"
+
+echo "smoke: ci-pins.sh fails GoReleaser before hooks and a release-environment job that runs the tests or go mod (I-0418)"
+"$ROOT/scripts/ci-pins-release-key-test.sh"
 
 if has markdown:all; then
   echo "smoke: markdown lint: skipped, the markdown tier linted every file in this run"

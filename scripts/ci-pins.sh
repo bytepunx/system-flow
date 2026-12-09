@@ -7,6 +7,12 @@
 #     SHA; a local ./ action is exempt
 #   - a workflow with no top-level permissions:, or one whose top-level block
 #     grants a write or is write-all: writes belong on the jobs that use them
+#   - a job that names an environment:, whose secrets it can read, and has a
+#     run: step whose command is go test, go mod, go generate, go run, go get,
+#     go install, go tool, make, npm, npx, pnpm, or yarn, which run the tree's
+#     tests or a dependency's code with the secrets readable; and a top-level
+#     before: in flai/.goreleaser.yaml or .goreleaser.yaml, whose hooks run in
+#     the release job, which holds the release key (I-0418)
 #   - a FROM in flaiover/Dockerfile or flai/images/*/Dockerfile, or an image: in
 #     flaiover/compose.yaml, that names latest, main-stable, no tag, or a tag of
 #     fewer than three version parts, or an -alpine variant that names no Alpine
@@ -107,6 +113,62 @@ for f in flaiover/Dockerfile flai/images/*/Dockerfile; do
       else if (f in release && ref !~ /@sha256:[0-9a-f]+$/ && ref !~ /:local$/) print f ":" NR ": image " ref " has no @sha256: digest, and a signed release builds from this file"
     }
   ' "$f" >>"$out"
+done
+
+# The release key's jobs (I-0418): a job that names an environment: runs no
+# tests and no tooling that runs a dependency's code. A job is a key indented
+# two spaces under the top-level jobs:, and its environment: is indented four.
+# A run: step's command is the first word of each part of its line, or of each
+# line of its block scalar, split at &&, ||, ;, and |, after any VAR=value.
+for f in .github/workflows/*.yml .github/workflows/*.yaml; do
+  [ -f "$f" ] || continue
+  awk -v f="$f" '
+    function flush() {
+      if (job != "" && env != "") for (k = 1; k <= nfound; k++) print found[k]
+      nfound = 0; env = ""
+    }
+    function check(text, line,   segs, n, k, w, nw, i) {
+      sub(/[[:space:]]+#.*$/, "", text)
+      gsub(/&&|\|\||;|\|/, "\n", text)
+      n = split(text, segs, "\n")
+      for (k = 1; k <= n; k++) {
+        nw = split(segs[k], w, /[[:space:]]+/)
+        i = 1
+        while (i <= nw && (w[i] == "" || w[i] ~ /^[A-Za-z_][A-Za-z0-9_]*=/)) i++
+        if (w[i] == "go" && w[i + 1] ~ /^(test|mod|generate|run|get|install|tool)$/) cmd = "go " w[i + 1]
+        else if (w[i] ~ /^(make|npm|npx|pnpm|yarn)$/) cmd = w[i]
+        else continue
+        found[++nfound] = f ":" line ": job " job " names the environment " env " and runs " cmd ", which runs the tree'\''s tests or a dependency'\''s code with its secrets readable; run it in a job with no environment (I-0418)"
+      }
+    }
+    {
+      match($0, /^[[:space:]]*/); lead = RLENGTH
+      if (inrun) {
+        if ($0 ~ /^[[:space:]]*$/ || lead > ind) {
+          if ($0 !~ /^[[:space:]]*#/) check($0, NR)
+          next
+        }
+        inrun = 0
+      }
+    }
+    /^[^[:space:]#]/ { flush(); job = ""; injobs = ($0 ~ /^jobs:/); next }
+    injobs && /^  [A-Za-z0-9_-]+:/ { flush(); job = $1; sub(/:$/, "", job); next }
+    job != "" && /^    environment:/ {
+      env = $0; sub(/^    environment:[[:space:]]*/, "", env); sub(/[[:space:]]*#.*$/, "", env)
+      if (env == "") env = "(named below)"
+      next
+    }
+    job != "" && /^[[:space:]]*(-[[:space:]]+)?run:/ {
+      v = $0; sub(/^[[:space:]]*(-[[:space:]]+)?run:[[:space:]]*/, "", v)
+      if (v ~ /^[|>][-+0-9]*[[:space:]]*(#.*)?$/) { inrun = 1; ind = lead; next }
+      check(v, NR)
+    }
+    END { flush() }
+  ' "$f" >>"$out"
+done
+for f in flai/.goreleaser.yaml flai/.goreleaser.yml .goreleaser.yaml .goreleaser.yml; do
+  [ -f "$f" ] || continue
+  awk -v f="$f" '/^before:/ { print f ":" NR ": GoReleaser before hooks run in the release job, which holds the release key; check the tree in a job with no environment (I-0418)" }' "$f" >>"$out"
 done
 
 # The local stack's compose file.
