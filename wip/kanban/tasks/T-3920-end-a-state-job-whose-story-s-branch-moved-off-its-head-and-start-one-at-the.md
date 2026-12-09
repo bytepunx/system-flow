@@ -3,16 +3,37 @@ id: T-3920
 type: task
 nature: remediation
 title: End a state job whose story's branch moved off its head, and start one at the new head
-status: backlog
+status: done
 parent: S-0923
 owner: alex
 created: 2026-12-09T18:11:02Z
-updated: 2026-12-09T18:11:02Z
-transitions: []
+updated: 2026-12-09T19:08:49Z
+transitions:
+  - to: ready
+    at: 2026-12-09T18:44:20Z
+    by: system-flow
+  - to: in-progress
+    at: 2026-12-09T18:44:20Z
+    by: system-flow
+  - to: done
+    at: 2026-12-09T19:08:49Z
+    by: agent-S-0923
 stream: S-0923
 tags: [serve, kluster, close-out, flai]
-touches: [flai/internal/serve/statejob.go, flai/internal/serve/statejob_test.go]
+touches: [flai/internal/serve/statejob.go, flai/internal/serve/statejob_test.go, flai/internal/closeout/closeout.go, flai/internal/serve/kluster.go, flai/internal/serve/kluster_awaited.go]
 after: [T-3918]
+usage:
+  source: log
+  seconds: 1469
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-5
+      input: 110
+      output: 584
+      cache_read: 6930102
+      cache_write: 264678
+      cost: 2.8356
 ---
 # T-3920 End a state job whose story's branch moved off its head, and start one at the new head
 

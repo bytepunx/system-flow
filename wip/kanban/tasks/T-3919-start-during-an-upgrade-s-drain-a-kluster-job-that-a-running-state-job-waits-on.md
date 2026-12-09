@@ -3,16 +3,37 @@ id: T-3919
 type: task
 nature: remediation
 title: Start, during an upgrade's drain, a kluster job that a running state job waits on
-status: backlog
+status: done
 parent: S-0923
 owner: alex
 created: 2026-12-09T18:10:52Z
-updated: 2026-12-09T18:10:52Z
-transitions: []
+updated: 2026-12-09T18:44:15Z
+transitions:
+  - to: ready
+    at: 2026-12-09T18:33:48Z
+    by: system-flow
+  - to: in-progress
+    at: 2026-12-09T18:33:48Z
+    by: system-flow
+  - to: done
+    at: 2026-12-09T18:44:15Z
+    by: agent-S-0923
 stream: S-0923
 tags: [serve, upgrade, kluster, flai]
-touches: [flai/internal/serve/kluster.go, flai/internal/serve/kluster_test.go, flai/internal/serve/upgrade.go, flai/internal/serve/upgrade_test.go]
+touches: [flai/internal/serve/kluster.go, flai/internal/serve/kluster_test.go, flai/internal/serve/upgrade.go]
 after: [T-3918]
+usage:
+  source: log
+  seconds: 627
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-5
+      input: 90
+      output: 563
+      cache_read: 4291290
+      cache_write: 264937
+      cost: 1.7958
 ---
 # T-3919 Start, during an upgrade's drain, a kluster job that a running state job waits on
 

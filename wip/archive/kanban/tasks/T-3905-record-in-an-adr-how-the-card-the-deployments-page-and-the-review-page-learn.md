@@ -25,14 +25,14 @@ usage:
   source: log
   seconds: 442
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 96
-      output: 542
-      cache_read: 4392499
-      cache_write: 131697
-      cost: 1.7825
+      input: 289
+      output: 26115
+      cache_read: 4495423
+      cache_write: 144355
+      cost: 2.2961
 ---
 # T-3905 Record in an ADR how the card, the Deployments page, and the review page learn that a story's deploy or checks run is running
 

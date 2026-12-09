@@ -3,11 +3,11 @@ id: T-3907
 type: task
 nature: feature
 title: flai serve tells the dashboard when a story's kluster job or checks run starts and ends, and flaiover relays it to the browser, with tests
-status: in-progress
+status: done
 parent: S-0921
 owner: alex
 created: 2026-12-09T17:21:48Z
-updated: 2026-12-09T18:19:08Z
+updated: 2026-12-09T18:31:31Z
 transitions:
   - to: ready
     at: 2026-12-09T18:19:07Z
@@ -15,10 +15,25 @@ transitions:
   - to: in-progress
     at: 2026-12-09T18:19:08Z
     by: agent-S-0921
+  - to: done
+    at: 2026-12-09T18:31:31Z
+    by: agent-S-0921
 stream: S-0921
 tags: [flai, serve, flaiover]
-touches: [flai/internal/serve/jobwatch.go, flai/internal/serve/jobwatch_test.go, flai/internal/serve/serve.go, design/system/flai-cli.md, flaiover/src/lib/server/agent.ts, flaiover/src/lib/server/agent.test.ts, flaiover/src/lib/server/events-socket.ts, flaiover/src/lib/server/events-socket.test.ts, flaiover/src/lib/events.ts, flaiover/src/lib/events.test.ts]
+touches: [flai/internal/serve/jobwatch.go, flai/internal/serve/jobwatch_test.go, flai/internal/serve/serve.go, design/system/flai-cli.md, flaiover/src/lib/server/agent.ts, flaiover/src/lib/server/agent.test.ts, flaiover/src/lib/server/events-socket.ts, flaiover/src/lib/server/events-socket.test.ts, flaiover/src/lib/events.ts, flaiover/src/lib/events.test.ts, flaiover/src/lib/server/repo.ts, flaiover/src/lib/server/project-events.test.ts]
 after: [T-3906]
+usage:
+  source: log
+  seconds: 743
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 416
+      output: 37615
+      cache_read: 6475106
+      cache_write: 207926
+      cost: 3.3073
 ---
 # T-3907 flai serve tells the dashboard when a story's kluster job or checks run starts and ends, and flaiover relays it to the browser, with tests
 

@@ -24,16 +24,16 @@ touches: [flai/internal/checksstate/checksstate.go, flai/internal/checksstate/ch
 after: [T-3905]
 usage:
   source: log
-  seconds: 894
+  seconds: 897
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 84
-      output: 515
-      cache_read: 4023173
-      cache_write: 203962
-      cost: 1.6654
+      input: 270
+      output: 24400
+      cache_read: 4200246
+      cache_write: 134877
+      cost: 2.1454
 ---
 # T-3906 board.get's story card carries the story's running kluster job and checks run, with a test
 

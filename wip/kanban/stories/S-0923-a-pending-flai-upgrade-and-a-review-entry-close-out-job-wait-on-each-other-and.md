@@ -6,7 +6,7 @@ title: A pending flai upgrade and a review-entry close-out job wait on each othe
 status: in-progress
 owner: alex
 created: 2026-12-09T18:05:17Z
-updated: 2026-12-09T18:20:04Z
+updated: 2026-12-09T19:09:04Z
 transitions:
   - to: ready
     at: 2026-12-09T18:13:32Z
@@ -16,16 +16,27 @@ transitions:
     by: agent-S-0923
 tags: [serve, upgrade, kluster, close-out, flai]
 topics: [flai-serve, upgrade, kluster, acceptance]
-touches: [flai/internal/closeout/closeout.go, flai/internal/closeout/closeout_test.go, flai/internal/serve/statejob.go, flai/internal/serve/statejob_test.go, flai/internal/serve/kluster.go, flai/internal/serve/kluster_test.go, flai/internal/serve/upgrade.go, flai/internal/serve/upgrade_test.go, flai/internal/serve/jobwait.go, flai/internal/serve/jobwait_test.go, flai/internal/serve/verifyjob.go, flai/internal/sendback/sendback.go, flai/internal/sendback/sendback_test.go, flai/internal/preview/accept.go, flai/internal/preview/accept_test.go, flai/cmd/accept.go, flai/cmd/accept_waiting_test.go, design/adrs, design/adrs/README.md, design/system/kluster.md, design/system/workflow.md, design/system/flai-cli.md, docs/users/flai.md, docs/operators/index.md, docs/operators/runbooks/update.md]
+touches: [flai/internal/closeout/closeout.go, flai/internal/closeout/closeout_test.go, flai/internal/serve/statejob.go, flai/internal/serve/statejob_test.go, flai/internal/serve/kluster.go, flai/internal/serve/kluster_test.go, flai/internal/serve/upgrade.go, flai/internal/serve/jobwait.go, flai/internal/serve/jobwait_test.go, flai/internal/serve/verifyjob.go, flai/internal/sendback/sendback.go, flai/internal/sendback/sendback_test.go, flai/internal/preview/accept.go, flai/internal/preview/accept_test.go, flai/cmd/accept.go, flai/cmd/accept_waiting_test.go, design/adrs, design/adrs/README.md, design/system/kluster.md, design/system/workflow.md, design/system/flai-cli.md, docs/users/flai.md, docs/operators/index.md, docs/operators/runbooks/update.md, flai/internal/serve/kluster_awaited.go]
 agent:
   harness: claude-code
   model: claude-opus-5-5
   config:
     effort: high
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 2926
+  estimated: true
+  priced_by: estimate
+  turns:
+    - day: 2026-12-09
+      work: 32
+  models:
+    - model: claude-opus-5-5
+      input: 296
+      output: 1666
+      cache_read: 16337957
+      cache_write: 967327
+      cost: 6.8206
   strategic:
     - kind: planner
       seconds: 468
@@ -93,8 +104,8 @@ Two defects:
 
 ## Acceptance criteria
 
-- [ ] While an upgrade waits, a kluster job that a running close-out or state job waits on is started, not held; or the upgrade does not wait for a job that waits on a held one. With a test: an upgrade pending while a state job waits on its deploy ends with the deploy run and the upgrade done
-- [ ] A state job whose story's branch moves to a head that does not contain the job's head ends, saying so, and a new state job starts at the new head, instead of waiting for a deploy at a head the kluster pass will not deploy. With a test
+- [x] While an upgrade waits, a kluster job that a running close-out or state job waits on is started, not held; or the upgrade does not wait for a job that waits on a held one. With a test: an upgrade pending while a state job waits on its deploy ends with the deploy run and the upgrade done
+- [x] A state job whose story's branch moves to a head that does not contain the job's head ends, saying so, and a new state job starts at the new head, instead of waiting for a deploy at a head the kluster pass will not deploy. With a test
 - [ ] A state or close-out job that has waited on another job past a limit is reported on its story's thread and to the operator, naming what it waits on, rather than waiting without a word
 - [ ] `flai accept --dry-run` names the job a blocked acceptance waits on and what that job waits on, as far as the chain goes
 

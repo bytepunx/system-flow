@@ -2,9 +2,9 @@
 id: D-0695
 title: "A story made from an issue still uncommitted in the main checkout closes it with flai issue close in the main checkout, without --commit, since its worktree has no copy of the issue file; the acceptance commits it"
 kind: decision
-sources: [S-0858, I-0427, I-0426, S-0863, S-0866, S-0882, S-0891, S-0888, S-0892, S-0894, S-0898, S-0895, S-0899, S-0918, S-0900, S-0908, S-0915, S-0920, S-0911, S-0901, S-0914]
+sources: [S-0858, I-0427, I-0426, S-0863, S-0866, S-0882, S-0891, S-0888, S-0892, S-0894, S-0898, S-0895, S-0899, S-0918, S-0900, S-0908, S-0915, S-0920, S-0911, S-0901, S-0914, S-0912]
 topics: [flai, cli, issues]
-paths: [design/issues, flai/internal/issues/stories.go, flai/internal/storygit/open.go]
+paths: [design/issues, flai/internal/issues/stories.go, flai/internal/storygit/open.go, flai/internal/issues/merge.go]
 date: 2026-11-29
 status: active
 absorbed_by: ""
@@ -45,8 +45,11 @@ The rule turns on where the issue file is. When it is on main, the worktree has 
 | S-0920 | I-0443 | `wip/archive/agents/S-0920.md` |
 | S-0901 | I-0451 | `wip/archive/agents/S-0901.md` |
 | S-0914 | I-0454 | `wip/archive/agents/S-0914.md` |
+| S-0912 | I-0433 | `wip/archive/agents/S-0912.md` |
 
 S-0895 closed I-0452 with `flai issue close --commit` after its last task's `task_done`, so the close is a commit of its own on the branch.
+
+A close with `--commit` on the branch of a story made from the issue used to stop the story's first sync after it: main's `Story S-nnnn remediates this issue` line and the branch's `Closed` line both changed `## Remediation` (I-0433). S-0912 fixed that ([ADR-0356](../adrs/0356-an-issue-merge-merges-the-body-before-or-after-an-issue-s-instances-by-sections.md), accepted 2026-12-09): the issue merge now merges that part by sections, main's line first, so the close no longer stops the sync.
 
 S-0911 removed the cause ([ADR-0352](../adrs/0352-flai-story-start-and-flai-stream-open-commit-the-main-checkout-s-uncommitted.md), accepted 2026-12-09). `flai story start`, `flai stream open`, and `flai serve`'s container launch now commit the main checkout's issues folder on main, in a commit of their own, before they cut a new story branch whose story an uncommitted issue there names as made from it. The story's worktree then has the issue, and the story closes it there with `--commit`. S-0911's narrative records:
 
@@ -56,4 +59,4 @@ D-0695's workaround stays for a failed commit.
 
 So the workaround above applies only when that commit fails, which flai logs as a warning naming the paths, or when the story was started by a flai older than the release that carries S-0911. S-0911 was accepted 2026-12-09 and was not yet released then.
 
-Sources: S-0858 (`wip/archive/agents/S-0858.md` § Decisions), I-0427, I-0426, S-0863, S-0866, S-0882, S-0888, S-0891, S-0892, S-0894, S-0898, S-0895, S-0899, S-0918, S-0900, S-0908, S-0915, S-0920, S-0901, S-0914, S-0911 (`wip/archive/agents/S-0911.md` § Decisions); [ADR-0248](../adrs/0248-every-acceptance-commits-the-main-checkout-s-uncommitted-files-under-wip-design.md).
+Sources: S-0858 (`wip/archive/agents/S-0858.md` § Decisions), I-0427, I-0426, S-0863, S-0866, S-0882, S-0888, S-0891, S-0892, S-0894, S-0898, S-0895, S-0899, S-0918, S-0900, S-0908, S-0915, S-0920, S-0901, S-0914, S-0912 (`wip/archive/agents/S-0912.md` § Decisions), S-0911 (`wip/archive/agents/S-0911.md` § Decisions); [ADR-0248](../adrs/0248-every-acceptance-commits-the-main-checkout-s-uncommitted-files-under-wip-design.md).

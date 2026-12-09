@@ -3,16 +3,37 @@ id: T-3910
 type: task
 nature: feature
 title: The review page shows the story's deploy and checks run as running, passed, or failed, with a collapsible live output pane, with tests
-status: backlog
+status: done
 parent: S-0921
 owner: alex
 created: 2026-12-09T17:22:22Z
-updated: 2026-12-09T17:22:22Z
-transitions: []
+updated: 2026-12-09T19:16:20Z
+transitions:
+  - to: ready
+    at: 2026-12-09T19:07:55Z
+    by: agent-S-0921
+  - to: in-progress
+    at: 2026-12-09T19:07:55Z
+    by: agent-S-0921
+  - to: done
+    at: 2026-12-09T19:16:20Z
+    by: agent-S-0921
 stream: S-0921
 tags: [flaiover, dashboard, kluster]
 touches: [flaiover/src/lib/components/Review.svelte, flaiover/src/lib/components/Review.svelte.test.ts, flaiover/src/lib/review.ts, flaiover/src/lib/review.test.ts, design/system/flaiover-dashboard.md, design/system/kluster.md]
 after: [T-3907, T-3908, T-3909]
+usage:
+  source: log
+  seconds: 505
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 343
+      output: 31030
+      cache_read: 5341525
+      cache_write: 171525
+      cost: 2.7283
 ---
 # T-3910 The review page shows the story's deploy and checks run as running, passed, or failed, with a collapsible live output pane, with tests
 

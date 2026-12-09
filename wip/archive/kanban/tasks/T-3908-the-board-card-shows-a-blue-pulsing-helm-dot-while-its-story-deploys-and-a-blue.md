@@ -3,16 +3,37 @@ id: T-3908
 type: task
 nature: feature
 title: The board card shows a blue pulsing helm dot while its story deploys and a blue pulsing checklist dot while its checks run, with tests
-status: backlog
+status: done
 parent: S-0921
 owner: alex
 created: 2026-12-09T17:22:05Z
-updated: 2026-12-09T17:22:05Z
-transitions: []
+updated: 2026-12-09T18:48:05Z
+transitions:
+  - to: ready
+    at: 2026-12-09T18:33:13Z
+    by: agent-S-0921
+  - to: in-progress
+    at: 2026-12-09T18:33:14Z
+    by: agent-S-0921
+  - to: done
+    at: 2026-12-09T18:48:05Z
+    by: agent-S-0921
 stream: S-0921
 tags: [flaiover, dashboard, roles]
-touches: [flaiover/src/lib/indicators.ts, flaiover/src/lib/indicators.test.ts, flaiover/src/lib/components/AgentDot.svelte, flaiover/src/lib/components/AgentDot.svelte.test.ts, flaiover/src/lib/components/BoardCard.svelte, flaiover/src/lib/components/BoardCard.svelte.test.ts, flaiover/src/lib/components/BoardLegend.svelte.test.ts, flaiover/src/routes/board/+page.svelte, flaiover/src/routes/board/board.svelte.test.ts, flai/internal/roles/roles.go, flai/internal/roles/roles_test.go, design/workflows/roles/README.md, template/root/design/workflows/roles/README.md, design/components/flaiover/src/lib/components/BoardCard.examples.json, design/components/flaiover/src/lib/components/AgentDot.examples.json, design/system/flaiover-dashboard.md]
+touches: [flaiover/src/lib/indicators.ts, flaiover/src/lib/indicators.test.ts, flaiover/src/lib/components/AgentDot.svelte, flaiover/src/lib/components/AgentDot.svelte.test.ts, flaiover/src/lib/components/BoardCard.svelte, flaiover/src/lib/components/BoardCard.svelte.test.ts, flaiover/src/lib/components/BoardLegend.svelte.test.ts, flaiover/src/routes/board/+page.svelte, flaiover/src/routes/board/board.svelte.test.ts, flaiover/src/lib/server/board.ts, flaiover/src/lib/server/repo-channel.test.ts, flai/internal/roles/roles.go, flai/internal/roles/roles_test.go, design/workflows/roles/README.md, template/root/design/workflows/roles/README.md, design/components/flaiover/src/lib/components/BoardCard.examples.json, design/components/flaiover/src/lib/components/AgentDot.examples.json, design/system/flaiover-dashboard.md]
 after: [T-3906, T-3907]
+usage:
+  source: log
+  seconds: 891
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 567
+      output: 51334
+      cache_read: 8836623
+      cache_write: 283759
+      cost: 4.5135
 ---
 # T-3908 The board card shows a blue pulsing helm dot while its story deploys and a blue pulsing checklist dot while its checks run, with tests
 

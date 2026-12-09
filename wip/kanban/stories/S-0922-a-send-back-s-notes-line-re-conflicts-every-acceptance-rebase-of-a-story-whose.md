@@ -3,14 +3,17 @@ id: S-0922
 type: story
 nature: remediation
 title: A send-back's Notes line re-conflicts every acceptance rebase of a story whose branch appends to its Notes, sending it back forever
-status: ready
+status: in-progress
 owner: alex
 created: 2026-12-09T17:29:03Z
-updated: 2026-12-09T18:21:17Z
+updated: 2026-12-09T19:31:36Z
 transitions:
   - to: ready
     at: 2026-12-09T17:39:20Z
     by: orchestrator
+  - to: in-progress
+    at: 2026-12-09T19:31:36Z
+    by: agent-S-0922
 tags: [flai, template, accept, send-back, rebase]
 topics: [acceptance, stream-sync, flai-serve, git, conventions]
 touches: [flai/internal/storygit/sync.go, flai/internal/storygit/sync_test.go, flai/internal/storygit/itemmerge.go, flai/internal/storygit/itemmerge_test.go, flai/internal/storygit/conflicts.go, flai/internal/storygit/conflicts_test.go, flai/internal/storygit/trial.go, flai/internal/storygit/trial_test.go, flai/cmd/accept.go, flai/cmd/accept_conflict_test.go, flai/internal/sendback/sendback.go, flai/internal/sendback/sendback_test.go, flai/internal/serve/resolvejob.go, flai/internal/serve/resolvejob_test.go, flai/internal/serve/agents_restart.go, flai/internal/serve/agents_restart_test.go, flai/internal/mergequeue/batch.go, flai/internal/mergequeue/bisect.go, flai/internal/mergequeue/batch_test.go, flai/internal/verify/story.go, flai/internal/verify/story_test.go, design/adrs, design/adrs/README.md, design/system/workflow.md, design/system/strategic-agents.md, design/system/flai-cli.md, docs/users/flai.md, design/conventions/strategic-agents.md, template/root/design/conventions/strategic-agents.md, template/CHANGELOG.md]

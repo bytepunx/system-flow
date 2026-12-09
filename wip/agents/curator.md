@@ -1,9 +1,9 @@
 ---
 kind: curator
-accrued_cost: 477.0874
-accrued_seconds: 79679
-tasks_completed: 339
-last_run: 2026-12-09T17:49:48Z
+accrued_cost: 478.3712
+accrued_seconds: 79753
+tasks_completed: 340
+last_run: 2026-12-09T18:22:35Z
 ---
 
 # Curator activity
@@ -2723,3 +2723,11 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: D-0554, D-0695
 - Seconds: 74
 - Cost: 0.6933 USD, estimated
+
+### 2026-12-09T18:22:35Z
+
+- Summary: I merged D-0695 and wrote, absorbed, and compacted nothing. This run's only candidates were five decisions from S-0912: one adds a case to D-0695, two are already in ADR-0356, and two are progress notes.
+- Trigger: accepted S-0912
+- Items: D-0695
+- Seconds: 74
+- Cost: 1.2838 USD, estimated

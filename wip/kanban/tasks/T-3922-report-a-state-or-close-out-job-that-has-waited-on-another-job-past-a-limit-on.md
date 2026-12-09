@@ -3,12 +3,18 @@ id: T-3922
 type: task
 nature: remediation
 title: Report a state or close-out job that has waited on another job past a limit, on its story's thread and to the operator
-status: backlog
+status: in-progress
 parent: S-0923
 owner: alex
 created: 2026-12-09T18:11:15Z
-updated: 2026-12-09T18:11:15Z
-transitions: []
+updated: 2026-12-09T19:09:10Z
+transitions:
+  - to: ready
+    at: 2026-12-09T19:09:10Z
+    by: system-flow
+  - to: in-progress
+    at: 2026-12-09T19:09:10Z
+    by: system-flow
 stream: S-0923
 tags: [serve, close-out, flai]
 touches: [flai/internal/serve/jobwait.go, flai/internal/serve/jobwait_test.go, flai/internal/serve/verifyjob.go, flai/internal/sendback/sendback.go, flai/internal/sendback/sendback_test.go]

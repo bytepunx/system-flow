@@ -3,15 +3,36 @@ id: T-3918
 type: task
 nature: remediation
 title: Record in a job's record what it waits on, and since when
-status: backlog
+status: done
 parent: S-0923
 owner: alex
 created: 2026-12-09T18:10:43Z
-updated: 2026-12-09T18:10:43Z
-transitions: []
+updated: 2026-12-09T18:33:30Z
+transitions:
+  - to: ready
+    at: 2026-12-09T18:22:01Z
+    by: system-flow
+  - to: in-progress
+    at: 2026-12-09T18:22:02Z
+    by: system-flow
+  - to: done
+    at: 2026-12-09T18:33:30Z
+    by: agent-S-0923
 stream: S-0923
 tags: [serve, close-out, flai]
 touches: [flai/internal/closeout/closeout.go, flai/internal/closeout/closeout_test.go, flai/internal/serve/statejob.go, flai/internal/serve/statejob_test.go]
+usage:
+  source: log
+  seconds: 688
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-5
+      input: 58
+      output: 342
+      cache_read: 2322169
+      cache_write: 171036
+      cost: 0.9827
 ---
 # T-3918 Record in a job's record what it waits on, and since when
 

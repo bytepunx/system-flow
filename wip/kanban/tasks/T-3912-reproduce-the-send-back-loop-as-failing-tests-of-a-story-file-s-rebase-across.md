@@ -3,12 +3,18 @@ id: T-3912
 type: task
 nature: remediation
 title: Reproduce the send-back loop as failing tests of a story file's rebase across two send-backs and of the uncommitted send-back line
-status: backlog
+status: in-progress
 parent: S-0922
 owner: alex
 created: 2026-12-09T17:36:19Z
-updated: 2026-12-09T17:36:19Z
-transitions: []
+updated: 2026-12-09T19:32:32Z
+transitions:
+  - to: ready
+    at: 2026-12-09T19:32:31Z
+    by: agent-S-0922
+  - to: in-progress
+    at: 2026-12-09T19:32:32Z
+    by: agent-S-0922
 stream: S-0922
 tags: [flai, accept, rebase]
 touches: [flai/internal/storygit/sync_test.go, flai/cmd/accept_conflict_test.go]
