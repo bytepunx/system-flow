@@ -199,14 +199,14 @@ func (g Guard) impersonatesIn(c Call, text string) string {
 
 // names says why the words after flai name an author other than the agent's
 // own, or "" when they do not: --by, but on order, stats, and digest
-// absorb, and --placed-by, each as its last occurrence gives it. An empty value falls
-// back to FLAI_AGENT and passes; so does a word flai that runs none of its
-// commands, or asks for help. The command is read as flai finds it, past any
-// flag before it and its value, as in flai --wait 5m thread reply
-// (FlaiCommand, I-0358).
+// absorb, and --placed-by, each as its last occurrence gives it. An empty
+// value falls back to FLAI_AGENT and passes; so does a word flai that runs
+// none of its commands, or asks for help with -h or --help as a flag
+// (asksForHelp). The command is read as flai finds it, past any flag before
+// it and its value, as in flai --wait 5m thread reply (FlaiCommand, I-0358).
 func (g Guard) names(c Call, rest []string) string {
 	cmd, sub, rest := g.flaiWords(rest)
-	if !slices.Contains(g.Commands, cmd) || slices.Contains(rest, "--help") || slices.Contains(rest, "-h") {
+	if !slices.Contains(g.Commands, cmd) || g.asksForHelp(cmd, rest) {
 		return ""
 	}
 	for _, f := range authorFlags {

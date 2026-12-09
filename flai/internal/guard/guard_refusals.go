@@ -324,7 +324,7 @@ func (g Guard) refuse(words []string, r rules) (why, needs string) {
 			}
 		case "flai", "flai.sh":
 			cmd, sub, args := g.flaiWords(rest)
-			if !slices.Contains(g.Commands, cmd) || slices.Contains(args, "--help") || slices.Contains(args, "-h") {
+			if !slices.Contains(g.Commands, cmd) || g.asksForHelp(cmd, args) {
 				continue
 			}
 			if why, needs := r.flai(cmd, sub, args); why != "" {
@@ -467,6 +467,27 @@ func (g Guard) flaiWords(words []string) (cmd, sub string, joined []string) {
 		sub = words[subAt]
 	}
 	return words[at], sub, joined
+}
+
+// asksForHelp says whether the words after flai, as flaiWords joins them,
+// ask flai's command cmd for its help: -h or --help stands among them as a
+// flag, as FlaiCommand reads flags with those of flai itself and of cmd that
+// take no value, and not as the value of a flag that takes one, as in
+// --reason -h, nor after -- (ADR-0361).
+func (g Guard) asksForHelp(cmd string, joined []string) bool {
+	nv := g.noValue()
+	none := slices.Concat(nv[""], nv[cmd])
+	for i := 0; i < len(joined); i++ {
+		switch w := joined[i]; {
+		case w == "--":
+			return false
+		case w == "-h" || w == "--help":
+			return true
+		case takesNext(w, none):
+			i++
+		}
+	}
+	return false
 }
 
 // noValue is the Guard's NoValue, or flai's own, flaiNoValue, while it is nil.
