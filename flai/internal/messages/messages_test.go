@@ -682,8 +682,8 @@ func TestANoticeIsMarkedAndAwaitsTheToldStory(t *testing.T) {
 	if n.Awaiting() != "S-0002" {
 		t.Errorf("a notice awaits %q, want the told story S-0002", n.Awaiting())
 	}
-	if list, err := AwaitingOther(r2, "S-0001"); err != nil || ids(list) != n.ID {
-		t.Errorf("S-0001 awaits S-0002's reply to its notice: %s %v", ids(list), err)
+	if list, err := AwaitingOther(r2, "S-0001"); err != nil || len(list) != 0 {
+		t.Errorf("S-0001 awaits no reply to its own notice (ADR-0347): %s %v", ids(list), err)
 	}
 	data, err := json.Marshal(View(r2, n))
 	if err != nil {
@@ -695,6 +695,74 @@ func TestANoticeIsMarkedAndAwaitsTheToldStory(t *testing.T) {
 
 	if got := entryHeadingOf("2026-10-07T09:00:00Z", "a", "S-0001", Marks{Notice: true, Settled: true}); got != "2026-10-07T09:00:00Z a S-0001 (notice)" {
 		t.Errorf("a notice is never settled: %q", got)
+	}
+}
+
+// ADR-0347, I-0452: on a story's side a conversation awaits the other
+// story's reply only while its newest entry from either story, the story's
+// own notices passed over, is the story's own and not settled; the told
+// story still owes its reply to the notice.
+func TestAStorysOwnNoticeAwaitsNoReplyOnItsSide(t *testing.T) {
+	notice := func(t *testing.T, r *workitem.Repo, at time.Time) *Conversation {
+		t.Helper()
+		c, err := Notify(r, SendOptions{From: "S-0001", To: "S-0002", Author: "agent-S-0001", Text: "T-0001 of S-0001 changed board.go.", About: []string{"board.go"}, Now: at, Notice: true})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return c
+	}
+	reply := func(t *testing.T, r *workitem.Repo, c *Conversation, story string, marks Marks) *Conversation {
+		t.Helper()
+		c, err := ReplyWith(r, c.ID, story, "agent-"+story, "Agreed.", t0.Add(time.Minute), marks)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return c
+	}
+	for _, tc := range []struct {
+		name        string
+		build       func(t *testing.T, r *workitem.Repo) *Conversation
+		awaits      bool
+		otherAwaits bool
+		awaiting    string
+	}{
+		{"only its own notice", func(t *testing.T, r *workitem.Repo) *Conversation {
+			return notice(t, r, t0)
+		}, false, false, "S-0002"},
+		{"its own notice on its unanswered message", func(t *testing.T, r *workitem.Repo) *Conversation {
+			send(t, r, "S-0001", "S-0002", "May I take board.go?", t0)
+			return notice(t, r, t0.Add(time.Minute))
+		}, true, false, "S-0002"},
+		{"its own message after its notice", func(t *testing.T, r *workitem.Repo) *Conversation {
+			return reply(t, r, notice(t, r, t0), "S-0001", Marks{})
+		}, true, false, "S-0002"},
+		{"the other story's reply to its message", func(t *testing.T, r *workitem.Repo) *Conversation {
+			return reply(t, r, send(t, r, "S-0001", "S-0002", "May I take board.go?", t0), "S-0002", Marks{})
+		}, false, true, "S-0001"},
+		{"its own settled reply", func(t *testing.T, r *workitem.Repo) *Conversation {
+			return reply(t, r, send(t, r, "S-0002", "S-0001", "May I take board.go?", t0), "S-0001", Marks{Settled: true})
+		}, false, false, ""},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			r := project(t)
+			c := tc.build(t, r)
+			if got := c.AwaitsOtherFor("s-1"); got != tc.awaits {
+				t.Errorf("awaits the other story on S-0001's side: %v, want %v", got, tc.awaits)
+			}
+			if got := c.Awaiting(); got != tc.awaiting {
+				t.Errorf("awaiting %q, want %q", got, tc.awaiting)
+			}
+			want := ""
+			if tc.awaits {
+				want = c.ID
+			}
+			if got := ids(AwaitingOtherIn(r, []*Conversation{c}, "S-0001")); got != want {
+				t.Errorf("awaiting other for S-0001: %q, want %q", got, want)
+			}
+			if got := c.AwaitsOtherFor("S-0002"); got != tc.otherAwaits {
+				t.Errorf("awaits the other story on S-0002's side: %v, want %v", got, tc.otherAwaits)
+			}
+		})
 	}
 }
 

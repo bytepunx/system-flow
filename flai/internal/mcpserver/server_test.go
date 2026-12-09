@@ -2334,6 +2334,65 @@ func TestWaitForEventsHoldsWhileTheStoryOwesAReply(t *testing.T) {
 	}
 }
 
+// notify writes a task-done notice from one story to another, as send
+// writes a message, and sets the agent's cursor after it.
+func (f *fixture) notify(t *testing.T, from, to string) *messages.Conversation {
+	t.Helper()
+	author := "agent-" + from
+	if from == f.story.ID {
+		author = "claude"
+	}
+	c, err := messages.Notify(f.repo, messages.SendOptions{From: from, To: to, Author: author, Text: "T-0001 of " + from + " changed plan.md.", About: []string{"design/system/plan.md"}, Now: t0, Notice: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, failed := f.call(t, "inbox", map[string]any{}); failed != "" {
+		t.Fatal(failed)
+	}
+	return c
+}
+
+// ADR-0347, I-0452: a conversation whose newest entry is the story's own
+// notice awaits no reply on its side, so alone it does not end the wait; a
+// message of the story's own after it, or one behind it still unanswered,
+// awaits the other story's reply and ends it.
+func TestWaitForEventsEndsNoStorysAgentOnItsOwnNotice(t *testing.T) {
+	t.Parallel()
+	f, d := storysAgent(t)
+	other := f.otherInProgress(t)
+	c := f.notify(t, f.story.ID, other.ID)
+	f.holds(t, d)
+	if _, err := messages.Reply(f.repo, c.ID, f.story.ID, "claude", "Will you leave plan.md to me?", t0); err != nil {
+		t.Fatal(err)
+	}
+	why, _ := f.endsAtOnce(t, d)["why"].(string)
+	if want := f.story.ID + " has " + c.ID + " awaiting " + other.ID + "'s agent and no task in progress"; !strings.HasPrefix(why, want) {
+		t.Errorf("its message after its notice awaits the other story:\n  %q\nwant it to start\n  %q", why, want)
+	}
+
+	f, d = storysAgent(t)
+	other = f.otherInProgress(t)
+	mine := f.send(t, f.story.ID, other.ID)
+	if c := f.notify(t, f.story.ID, other.ID); c.ID != mine.ID {
+		t.Fatalf("the notice went on %s, not on the open %s", c.ID, mine.ID)
+	}
+	why, _ = f.endsAtOnce(t, d)["why"].(string)
+	if want := f.story.ID + " has " + mine.ID + " awaiting " + other.ID + "'s agent and no task in progress"; !strings.HasPrefix(why, want) {
+		t.Errorf("its unanswered message behind its notice awaits the other story:\n  %q\nwant it to start\n  %q", why, want)
+	}
+}
+
+// ADR-0347: on the told story's side a notice still awaits its reply, a
+// message it owes: its agent holds beside its own question to the designer.
+func TestWaitForEventsHoldsWhileTheStoryOwesAReplyToANotice(t *testing.T) {
+	t.Parallel()
+	f, d := storysAgent(t)
+	other := f.otherInProgress(t)
+	f.ask(t, f.story.ID)
+	f.notify(t, other.ID, f.story.ID)
+	f.holds(t, d)
+}
+
 // headRunner answers git rev-parse with head, as for a story branch whose
 // head is head, and git for-each-ref with each of branches at head, and runs
 // no other git.

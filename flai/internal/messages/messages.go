@@ -275,6 +275,23 @@ func (c *Conversation) Awaiting() string {
 	return c.To
 }
 
+// AwaitsOtherFor reports whether c awaits the other story's reply on story's
+// side: its newest entry from either story, story's own notices passed over,
+// is story's own and not settled (ADR-0347). It does not ask whether c is
+// closed.
+func (c *Conversation) AwaitsOtherFor(story string) bool {
+	self := workitem.CanonicalID(story)
+	es := c.Entries()
+	for i := len(es) - 1; i >= 0; i-- {
+		own := workitem.CanonicalID(es[i].Story) == self
+		if es[i].Story == "" || own && es[i].Notice {
+			continue
+		}
+		return own && !es[i].Settled
+	}
+	return false
+}
+
 // Names reports whether the story, in any padding, is one of the two.
 func (c *Conversation) Names(story string) bool {
 	s := workitem.CanonicalID(story)
@@ -433,9 +450,10 @@ func (c *Conversation) Other(story string) string {
 }
 
 // AwaitingOther returns story's conversations that read as open and await
-// the other story's reply: those story sent or answered last, in ID order,
-// and not settled. One whose other story is not in a state of the
-// active-work or the wait kind, on the baseline in progress or in review, is
+// the other story's reply: those story sent or answered last, its own
+// notices passed over, in ID order, and not settled (ADR-0347). One whose
+// other story is not in a state of the active-work or the wait kind, on the
+// baseline in progress or in review, is
 // left out: a ready story, such as one flai asked about a hold for, has no
 // agent to reply until it starts, so a reply to it awaits no one (ADR-0134).
 func AwaitingOther(r *workitem.Repo, story string) ([]*Conversation, error) {
@@ -447,14 +465,17 @@ func AwaitingOther(r *workitem.Repo, story string) ([]*Conversation, error) {
 }
 
 // AwaitingOtherIn is AwaitingOther over all, the conversations already read
-// with List or ReadAll, so that one read serves many stories (S-0603).
+// with List or ReadAll, so that one read serves many stories (S-0603). A
+// conversation whose newest entry is story's own notice is left out, unless
+// a message of story's own that is no notice stands unanswered behind it
+// (ADR-0347).
 func AwaitingOtherIn(r *workitem.Repo, all []*Conversation, story string) []*Conversation {
 	var out []*Conversation
 	for _, c := range forIn(all, story) {
 		if closed, _ := c.Closed(r); closed {
 			continue
 		}
-		if a := c.Awaiting(); a == "" || workitem.CanonicalID(a) == workitem.CanonicalID(story) {
+		if !c.AwaitsOtherFor(story) {
 			continue
 		}
 		if it, err := r.Get(c.Other(story)); err == nil && !talks(r.Flow(), it.Status) {
