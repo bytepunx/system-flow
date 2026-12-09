@@ -1,10 +1,12 @@
 package storygit
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
 	"reflect"
+	"slices"
 	"strings"
 	"sync"
 
@@ -239,6 +241,164 @@ func gitReady(r execx.Runner) error {
 		gitPassed.mu.Unlock()
 	}
 	return nil
+}
+
+// ErrTrialUnavailable marks a trial over the main checkout's pending files
+// that cannot run here: git is older than merge-tree --write-tree, or the
+// repository's objects cannot be written, as in a story's container, which
+// mounts the main checkout's .git read-only (ADR-0246).
+var ErrTrialUnavailable = errors.New("the trial merge over the main checkout's pending files cannot run here")
+
+// ErrPendingUnread marks a trial over the main checkout's pending files that
+// did not run because git could not read which files are pending there.
+var ErrPendingUnread = errors.New("the main checkout's pending files could not be read")
+
+// PendingTrial is what TrialOverPending found: the main checkout's pending
+// files it laid over main, and the paths the merge stops on that flai's
+// rebase does not settle itself.
+type PendingTrial struct {
+	Pending   []string
+	Conflicts []string
+}
+
+// TrialOverPending trial-merges head, a story's branch, onto main as the next
+// acceptance's rebase meets it: main with the main checkout's uncommitted
+// files of the shared set (InSharedSet: under wip, under design, and in
+// claims.shared) laid over it, as the acceptance commits them before it
+// rebases (ADR-0248). It answers the conflicts but the generated files and
+// the files that files merges, as Unresolved leaves them out, and but the
+// work item files MergeWorkItem settles from the merge base's, main's with the
+// pending files, and head's versions (S-0922); the shared markdown and Go
+// files stay, as their merges can fail (ADR-0175, ADR-0326). It writes the
+// commit of the pending files through an index of its own in a temporary
+// folder, so it changes neither the main checkout's index, its files, nor any
+// ref. With nothing pending, or a main checkout that is not here or is no git
+// repository, it runs no trial and answers nothing: the acceptance then meets
+// main alone. An error wrapping ErrPendingUnread says git could not read what
+// is pending; one wrapping ErrTrialUnavailable says why git cannot run the
+// trial here; any other says what could not be read.
+func TrialOverPending(r execx.Runner, repo *workitem.Repo, main, head string, files Files) (PendingTrial, error) {
+	root := repo.MainRoot
+	if root == "" || repo.MainAbsent != "" || !hasGit(root) {
+		return PendingTrial{}, nil
+	}
+	dirty, err := DirtyMain(r, repo)
+	if err != nil {
+		return PendingTrial{}, fmt.Errorf("%w: %w", ErrPendingUnread, err)
+	}
+	if len(dirty.Shared) == 0 {
+		return PendingTrial{}, nil
+	}
+	if err := gitReady(r); err != nil {
+		return PendingTrial{}, fmt.Errorf("%w: %w", ErrTrialUnavailable, err)
+	}
+	onto, err := overPending(r, root, main, dirty.Shared)
+	if err != nil {
+		return PendingTrial{}, err
+	}
+	conflicts, err := TrialMerge(r, root, onto, head)
+	if err != nil {
+		return PendingTrial{}, fmt.Errorf("%w: trial merge of %s onto %s in %s: %s", ErrTrialUnavailable, head, main, root, gitSaid(err))
+	}
+	res := PendingTrial{Pending: dirty.Shared}
+	res.Conflicts, err = unsettledItems(r, root, onto, head, files.Unresolved(conflicts), files)
+	return res, err
+}
+
+// hasGit says whether the checkout at root has a .git, a folder or a file.
+func hasGit(root string) bool {
+	_, err := os.Stat(filepath.Join(root, ".git"))
+	return err == nil
+}
+
+// overPending writes a commit whose parent is main and whose tree is main's
+// with paths, as the checkout at root has them, laid over it, deleted ones
+// deleted, and answers it. It stages them in an index of its own, in a
+// temporary git folder that shares root's repository by its commondir, as a
+// linked worktree's registration does, so root's index, files, and refs stay
+// as they are. A git that cannot write the objects is an error wrapping
+// ErrTrialUnavailable.
+func overPending(r execx.Runner, root, main string, paths []string) (string, error) {
+	common, err := r.Run(root, "git", "rev-parse", "--path-format=absolute", "--git-common-dir")
+	if err != nil {
+		return "", fmt.Errorf("read the repository folder of %s to lay its pending files over %s: %w", root, main, err)
+	}
+	dir, err := os.MkdirTemp("", "flai-trial-")
+	if err != nil {
+		return "", fmt.Errorf("%w: make a temporary git folder for the index of %s's pending files: %w; check that the temporary folder is writable", ErrTrialUnavailable, root, err)
+	}
+	defer func() { _ = os.RemoveAll(dir) }()
+	// HEAD names an unborn branch: git needs one to take the folder for a
+	// repository, and nothing here reads it
+	for name, data := range map[string]string{"commondir": common + "\n", "HEAD": "ref: refs/heads/flai-trial\n"} {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte(data), 0o644); err != nil {
+			return "", fmt.Errorf("%w: write %s in the temporary git folder %s: %w", ErrTrialUnavailable, name, dir, err)
+		}
+	}
+	git := []string{"-c", "core.fsmonitor=false", "--git-dir=" + dir, "--work-tree=" + root}
+	if _, err := r.Run(root, "git", slices.Concat(git, []string{"read-tree", main})...); err != nil {
+		return "", fmt.Errorf("read %s into the index of %s's pending files: %w", main, root, err)
+	}
+	add := slices.Concat(git, []string{"--literal-pathspecs", "add", "-A", "--pathspec-from-file=-", "--pathspec-file-nul"})
+	if _, err := r.RunInput(root, "git", strings.Join(paths, "\x00"), add...); err != nil {
+		return "", fmt.Errorf("%w: stage %s's pending files over %s: %s", ErrTrialUnavailable, root, main, gitSaid(err))
+	}
+	tree, err := r.Run(root, "git", slices.Concat(git, []string{"write-tree"})...)
+	if err != nil {
+		return "", fmt.Errorf("%w: write the tree of %s's pending files over %s: %s", ErrTrialUnavailable, root, main, gitSaid(err))
+	}
+	commit, err := r.Run(root, "git", "-c", "user.name=flai", "-c", "user.email=flai@localhost", "-c", "commit.gpgSign=false",
+		"commit-tree", "-p", main, "-m", "trial: the main checkout's pending files over "+main, strings.TrimSpace(tree))
+	if err != nil {
+		return "", fmt.Errorf("%w: commit the tree of %s's pending files over %s: %s", ErrTrialUnavailable, root, main, gitSaid(err))
+	}
+	return strings.TrimSpace(commit), nil
+}
+
+// unsettledItems is conflicts, which Unresolved has left, less the work item
+// files MergeWorkItem settles from their three versions: at the merge base of
+// onto and head, at onto, and at head. A work item file Shared merges, or one
+// a version of which is absent, stays.
+func unsettledItems(r execx.Runner, root, onto, head string, conflicts []string, files Files) ([]string, error) {
+	isItem := WorkItemFiles(root)
+	base := ""
+	out := []string{}
+	for _, p := range conflicts {
+		if files.mergesShared(p) || !isItem(p) {
+			out = append(out, p)
+			continue
+		}
+		if base == "" {
+			mb, err := r.Run(root, "git", "merge-base", onto, head)
+			if err != nil {
+				return nil, fmt.Errorf("read where %s and %s meet to judge %s: %w", onto, head, p, err)
+			}
+			base = strings.TrimSpace(mb)
+		}
+		if !settlesItem(r, root, p, base, onto, head) {
+			out = append(out, p)
+		}
+	}
+	return out, nil
+}
+
+// settlesItem says whether MergeWorkItem settles the work item file p from
+// its versions at base, ours, and theirs, read with git show; one git cannot
+// read, as one a side deleted, settles nothing.
+func settlesItem(r execx.Runner, root, p, base, ours, theirs string) bool {
+	var v [3]string
+	for i, rev := range []string{base, ours, theirs} {
+		out, err := r.Run(root, "git", "show", rev+":"+p)
+		if err != nil {
+			return false
+		}
+		if out != "" {
+			out += "\n"
+		}
+		v[i] = out
+	}
+	_, err := MergeWorkItem(v[0], v[1], v[2])
+	return err == nil
 }
 
 // gitTooOld is an error naming git's version when it has no merge-tree

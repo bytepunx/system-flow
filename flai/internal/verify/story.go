@@ -295,7 +295,9 @@ type Note struct {
 // Verify runs a story's close-out checks in its worktree and answers one
 // report: no rebase is unfinished, the branch contains Base but for commits
 // that change only paths under flai's folders the branch does not change
-// (ADR-0342), the narrative's Current state and Next steps are written, flai
+// (ADR-0342), and the next acceptance's rebase would not stop on Base with
+// the main checkout's pending files of the shared set laid over it (S-0922),
+// the narrative's Current state and Next steps are written, flai
 // check --strict scoped to the story passes, while the main checkout's
 // manifest has a kluster: block the story's namespace's deploy and checks
 // run did not fail at its head (the kluster step, which runs nothing and
@@ -1163,14 +1165,65 @@ func (v *storyRun) rebase() []Finding {
 	return []Finding{{Name: StepRebase, Message: fmt.Sprintf("a rebase is in progress; resolve each conflicting path, git add it, and finish it with flai stream sync %s, which continues it, or undo it with git rebase --abort, then verify again", v.story)}}
 }
 
-// sync finds that the story's branch lacks commits of the main branch,
+// sync finds that the story's branch lacks commits of the main branch, as
+// behind judges them, and then, once it passes that, that the next
+// acceptance's rebase would stop on conflicts, as pending judges them.
+func (v *storyRun) sync() []Finding {
+	if found := v.behind(); len(found) > 0 {
+		return found
+	}
+	return v.pending()
+}
+
+// pending trial-merges the branch's head onto main with the main checkout's
+// pending files of the shared set laid over it, as the next acceptance
+// commits them before it rebases (storygit.TrialOverPending, ADR-0248), and
+// finds the paths the merge stops on that flai's rebase does not settle
+// itself: the acceptance would stop on them and send the story back
+// (S-0922). With nothing pending, or a main checkout whose status git cannot
+// read, it runs no trial and finds nothing: the acceptance meets main alone,
+// which behind judged. A trial git cannot run here, as one older than
+// merge-tree --write-tree or one whose objects are read-only in a story's
+// container (ADR-0246), passes with a note saying so; the host's last check,
+// SyncOnly, runs it there.
+func (v *storyRun) pending() []Finding {
+	files := issues.SyncFiles(v.opts.Project, v.story, v.opts.Git, v.opts.Now)
+	res, err := storygit.TrialOverPending(v.opts.Git, v.opts.Project, v.base, v.commit, files)
+	switch {
+	case errors.Is(err, storygit.ErrPendingUnread):
+		// nothing known to be pending leaves behind's judgement standing
+		return nil
+	case errors.Is(err, storygit.ErrTrialUnavailable):
+		v.addNote(fmt.Sprintf("did not trial-merge the branch onto %s with the main checkout's uncommitted files under wip, design, and the shared paths, which the next acceptance commits before it rebases: %v", v.base, err))
+		return nil
+	case err != nil:
+		return []Finding{{Name: StepSync, Message: fmt.Sprintf("cannot tell whether the next acceptance's rebase of the branch onto %s stops: %v; check that git can read the main checkout and verify again", v.base, err)}}
+	case len(res.Conflicts) == 0:
+		return nil
+	}
+	over := fmt.Sprintf("%s with the main checkout's %s uncommitted under wip, design, and the shared paths, which it commits before it rebases", v.base, plural(len(res.Pending), "file"))
+	paths := strings.Join(res.Conflicts, ", ")
+	return []Finding{{Name: StepSync, Message: fmt.Sprintf(
+		"the next acceptance's rebase of the branch onto %s would stop on conflicts in %s and send %s back; run flai stream sync %s once the main checkout's pending files are committed (an acceptance or flai's own commits commit them), or move the branch's change away from them",
+		over, paths, v.story, v.story)}}
+}
+
+// addNote adds what a step passed over to the note of the step running.
+func (v *storyRun) addNote(note string) {
+	if v.note != "" {
+		note = v.note + "; " + note
+	}
+	v.note = note
+}
+
+// behind finds that the story's branch lacks commits of the main branch,
 // unless what they changed since the branch left it is only paths under
 // flai's folders (storygit.FlaiFolders) that the branch does not change; then
 // it passes over them, and its note names them (ADR-0135, ADR-0342). In
 // SyncOnly's run with AsAcceptance, commits that change paths outside flai's
 // folders are judged as the acceptance's verify_behind_main judges them
 // (asAcceptance, ADR-0330).
-func (v *storyRun) sync() []Finding {
+func (v *storyRun) behind() []Finding {
 	paths, commits, err := BaseChanges(v.opts.Git, v.worktree, v.base)
 	if err != nil {
 		return []Finding{{Name: StepSync, Message: fmt.Sprintf("cannot tell whether the branch contains %s: %v; check that %s is a branch of the repository", v.base, err, v.base)}}
