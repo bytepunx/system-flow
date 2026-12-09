@@ -7,7 +7,7 @@ count: 1
 cost: 1m
 first_reported: 2026-12-07T06:09:42Z
 last_reported: 2026-12-07T06:09:42Z
-updated: 2026-12-07T06:09:42Z
+updated: 2026-12-09T00:06:25Z
 usage:
   strategic:
     - kind: analyzer
@@ -47,3 +47,5 @@ The serve journal holds eleven orchestrator starts between 2026-12-02T20:30:54Z 
 ## Remediation
 
 Found by the analysis in [2026-12-07-all.md](../analysis/2026-12-07-all.md).
+
+Story S-0915 remediates this issue, created from it at 2026-12-09T00:06:25Z.
