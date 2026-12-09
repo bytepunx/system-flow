@@ -3,12 +3,18 @@ id: T-3827
 type: task
 nature: improvement
 title: flai board's text prints each column's kind in its header, with a test
-status: backlog
+status: in-progress
 parent: S-0907
 owner: alex
 created: 2026-12-09T05:04:50Z
-updated: 2026-12-09T05:04:50Z
-transitions: []
+updated: 2026-12-09T20:19:44Z
+transitions:
+  - to: ready
+    at: 2026-12-09T20:19:44Z
+    by: system-flow
+  - to: in-progress
+    at: 2026-12-09T20:19:44Z
+    by: system-flow
 stream: S-0907
 tags: [flai]
 touches: [flai/cmd/board.go, flai/cmd/board_test.go]
