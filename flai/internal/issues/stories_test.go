@@ -1,6 +1,7 @@
 package issues
 
 import (
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -607,5 +608,114 @@ func TestStoriesMadeAreTheStoriesLinkStoryNamed(t *testing.T) {
 	}
 	if got := StoriesMade(&Issue{Body: "# I-0002 y\n\n## Description\nNone.\n"}); got != nil {
 		t.Fatalf("StoriesMade with no Remediation = %v, want nil", got)
+	}
+}
+
+// I-0449: a story with no worktree folder has none, so its issues are not
+// read from the main checkout in its place, as RepoFor reads them.
+func TestWorktreeIsNoneWithoutTheFolder(t *testing.T) {
+	r := repo(t)
+	if wt, ok := Worktree(r, "S-0007"); ok || wt != nil {
+		t.Errorf("a story with no worktree folder: %v %v", wt, ok)
+	}
+	if RepoFor(r, "S-0007") != r {
+		t.Error("RepoFor still falls back to the main checkout")
+	}
+	if err := os.MkdirAll(r.WorktreePath("S-0007"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if wt, ok := Worktree(r, "s-7"); !ok || wt.Root != r.WorktreePath("S-0007") {
+		t.Errorf("a story with a worktree folder, its ID in any padding: %v %v", wt, ok)
+	}
+}
+
+// I-0449: the issues each story in progress or review recorded on its
+// branch, which main does not hold, are listed with the story and its
+// state; an issue main holds is main's even when the branch changed it, one
+// whose ID main uses for another issue is listed apart, and a story in
+// another state or with no worktree is left out.
+func TestOnOpenStoriesListsWhatEachStoryRecordedOnItsBranch(t *testing.T) {
+	r := repo(t)
+	now := time.Now()
+	held, err := New(r, NewOptions{Title: "On main", Class: "defect", Story: "S-0005", Now: now})
+	if err != nil {
+		t.Fatal(err)
+	}
+	branch := func(story string) *workitem.Repo {
+		t.Helper()
+		if err := os.MkdirAll(filepath.Join(r.WorktreePath(story), "design", "issues"), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		wt, ok := Worktree(r, story)
+		if !ok {
+			t.Fatalf("%s's worktree", story)
+		}
+		data, err := os.ReadFile(held.Path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(Dir(wt), filepath.Base(held.Path)), data, 0o644); err != nil {
+			t.Fatal(err)
+		}
+		return wt
+	}
+	record := func(r *workitem.Repo, title, story string) *Issue {
+		t.Helper()
+		is, err := New(r, NewOptions{Title: title, Class: "defect", Story: story, Now: now})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return is
+	}
+	five := branch("S-0005")
+	mainOne, err := Get(five, held.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := Bump(mainOne, "S-0005", "", "again on the branch", now); err != nil {
+		t.Fatal(err)
+	}
+	record(five, "Harness fails every second run", "S-0005")
+	record(five, "Recorded for no story", "")
+	six := branch("S-0006")
+	record(six, "Found in review", "S-0006")
+	closed := record(six, "Fixed on the branch", "S-0006")
+	if err := Close(closed, "fixed", now); err != nil {
+		t.Fatal(err)
+	}
+	record(branch("S-0008"), "Ready, not started", "S-0008")
+	record(r, "Second on main", "")
+	if _, err := WriteSummary(r, now); err != nil {
+		t.Fatal(err)
+	}
+	mainList, err := List(r)
+	if err != nil {
+		t.Fatal(err)
+	}
+	items := []*workitem.Item{
+		{ID: "S-0005", Type: workitem.Story, Status: workitem.InProgress},
+		{ID: "S-0006", Type: workitem.Story, Status: workitem.Review},
+		{ID: "S-0007", Type: workitem.Story, Status: workitem.InProgress},
+		{ID: "S-0008", Type: workitem.Story, Status: workitem.Ready},
+		{ID: "T-0009", Type: workitem.Task, Status: workitem.InProgress},
+	}
+	rows := func(all bool) string {
+		t.Helper()
+		got, err := OnOpenStories(r, items, mainList, all)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var s []string
+		for _, b := range got {
+			s = append(s, b.ID+" "+b.Title+" "+b.RecordedBy.Story+" "+b.RecordedBy.State)
+		}
+		return strings.Join(s, "; ")
+	}
+	want := "I-0002 Harness fails every second run S-0005 in-progress; I-0002 Found in review S-0006 review"
+	if got := rows(false); got != want {
+		t.Errorf("open issues on the branches:\n got %s\nwant %s", got, want)
+	}
+	if got, want := rows(true), want+"; I-0003 Fixed on the branch S-0006 review"; got != want {
+		t.Errorf("with all, the closed ones too:\n got %s\nwant %s", got, want)
 	}
 }

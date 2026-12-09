@@ -2676,11 +2676,14 @@ List issues without touching files. --story lists only the issues with an occurr
 
 --report lists only the open issues with an instance that names the analysis report, closed ones too with --all: a markdown file under design/analysis, or latest for the newest report there, the one named for the latest day, of those the last written. The text starts with a line naming the report, and --json gives {report, issues}, the issues as above. It is the analysis-cadence formula's listing of what the analyzer's report found (S-0424).
 
+--open-stories lists main's issues, then, for each story in progress or in review whose worktree exists, the open issues it recorded on its branch that main does not hold, closed ones too with --all. An issue main holds, of the same ID and title, is listed once, from main. A branch issue whose ID main uses for another issue is listed apart. Each branch issue is marked with the story that recorded it and the story's state, and --json gives it as recorded\_by {story, state} (I-0449). It is refused with --story or --report.
+
 Flags:
 
 | Flag | Meaning |
 |------|---------|
 | `--all` | include closed issues |
+| `--open-stories` | also list the open issues each story in progress or review recorded on its branch, marked with the story and its state |
 | `--report` string | list only the open issues with an instance naming this analysis report: its path under design/analysis, or latest for the newest |
 | `--story` string | list only the issues with an occurrence recorded for this story, from its worktree when it has one |
 

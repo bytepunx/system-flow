@@ -521,7 +521,7 @@ func newIssueSummaryCmd(a *app) *cobra.Command {
 }
 
 func newIssueListCmd(a *app) *cobra.Command {
-	var all bool
+	var all, openStories bool
 	var story, report string
 	c := &cobra.Command{
 		Use:   "list",
@@ -538,9 +538,20 @@ report, closed ones too with --all: a markdown file under design/analysis, or
 latest for the newest report there, the one named for the latest day, of those
 the last written. The text starts with a line naming the report, and --json
 gives {report, issues}, the issues as above. It is the analysis-cadence
-formula's listing of what the analyzer's report found (S-0424).`,
+formula's listing of what the analyzer's report found (S-0424).
+
+--open-stories lists main's issues, then, for each story in progress or in
+review whose worktree exists, the open issues it recorded on its branch that
+main does not hold, closed ones too with --all. An issue main holds, of the
+same ID and title, is listed once, from main. A branch issue whose ID main
+uses for another issue is listed apart. Each branch issue is marked with the
+story that recorded it and the story's state, and --json gives it as
+recorded_by {story, state} (I-0449). It is refused with --story or --report.`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
+			if openStories && (story != "" || report != "") {
+				return fmt.Errorf("--open-stories lists every story's issues, so it is refused with --story or --report; give one of them")
+			}
 			repo, err := a.project()
 			if err != nil {
 				return err
@@ -564,14 +575,28 @@ formula's listing of what the analyzer's report found (S-0424).`,
 				}
 				list = namingReport(list, named, all)
 			}
-			if a.jsonOut {
-				items, err := repo.List(false)
-				if err != nil {
+			var items []*workitem.Item
+			if a.jsonOut || openStories {
+				if items, err = repo.List(false); err != nil {
 					return err
 				}
-				out := make([]issueListed, 0, len(list))
+			}
+			var onBranches []issues.OnBranch
+			if openStories {
+				if onBranches, err = issues.OnOpenStories(repo, items, list, all); err != nil {
+					return err
+				}
+			}
+			if a.jsonOut {
+				out := make([]issueListed, 0, len(list)+len(onBranches))
+				listed := func(is *issues.Issue, by *issues.Recorder) {
+					out = append(out, issueListed{Issue: is, Stories: append([]string{}, issues.Stories(is)...), Story: issues.LinkedBy(is, items), RecordedBy: by})
+				}
 				for _, is := range list {
-					out = append(out, issueListed{Issue: is, Stories: append([]string{}, issues.Stories(is)...), Story: issues.LinkedBy(is, items)})
+					listed(is, nil)
+				}
+				for _, b := range onBranches {
+					listed(b.Issue, &b.RecordedBy)
 				}
 				if report != "" {
 					return a.printJSON(issuesOfReport{Report: report, Issues: out})
@@ -585,12 +610,16 @@ formula's listing of what the analyzer's report found (S-0424).`,
 				if !all && is.Status != "open" {
 					continue
 				}
-				fmt.Fprintf(a.out, "%-6s %-11s %-7s %3d  %-5s %s\n", is.ID, is.Class, is.Status, is.Count, orDefault(is.Cost, "-"), is.Title)
+				fmt.Fprintln(a.out, issueLine(is))
+			}
+			for _, b := range onBranches {
+				fmt.Fprintf(a.out, "%s  (recorded by %s, %s, on its branch until accepted)\n", issueLine(b.Issue), b.RecordedBy.Story, strings.ReplaceAll(b.RecordedBy.State, "-", " "))
 			}
 			return nil
 		},
 	}
 	c.Flags().BoolVar(&all, "all", false, "include closed issues")
+	c.Flags().BoolVar(&openStories, "open-stories", false, "also list the open issues each story in progress or review recorded on its branch, marked with the story and its state")
 	c.Flags().StringVar(&story, "story", "", "list only the issues with an occurrence recorded for this story, from its worktree when it has one")
 	c.Flags().StringVar(&report, "report", "", "list only the open issues with an instance naming this analysis report: its path under design/analysis, or latest for the newest")
 	return c
@@ -686,11 +715,19 @@ func namingReport(list []*issues.Issue, named []string, all bool) []*issues.Issu
 	return out
 }
 
-// issueListed is an issue as flai issue list --json gives it.
+// issueListed is an issue as flai issue list --json gives it. RecordedBy is
+// the story that recorded it on its branch, for an issue --open-stories adds,
+// else nil.
 type issueListed struct {
 	*issues.Issue
-	Stories []string `json:"stories"`
-	Story   string   `json:"story"`
+	Stories    []string         `json:"stories"`
+	Story      string           `json:"story"`
+	RecordedBy *issues.Recorder `json:"recorded_by,omitempty"`
+}
+
+// issueLine is an issue as a row of flai issue list's text.
+func issueLine(is *issues.Issue) string {
+	return fmt.Sprintf("%-6s %-11s %-7s %3d  %-5s %s", is.ID, is.Class, is.Status, is.Count, orDefault(is.Cost, "-"), is.Title)
 }
 
 // issueStoryMade is the story flai issue story --json says it made.

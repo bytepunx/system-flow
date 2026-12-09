@@ -2,6 +2,7 @@ package cmd
 
 import (
 	"encoding/json"
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -464,6 +465,109 @@ func TestIssueStoryWorktree(t *testing.T) {
 	_, errOut, code = runIn(t, root, "issue", "story", "I-0002", "--story", "S-0005")
 	if code == 0 || !strings.Contains(errOut, "already linked by open story S-0001") {
 		t.Errorf("the worktree's issue, now linked, should be refused: %d %s", code, errOut)
+	}
+}
+
+// storyIn writes a story in the given state to the project at root.
+func storyIn(t *testing.T, root, id, status string) {
+	t.Helper()
+	writeIn(t, root, "wip/kanban/stories/"+id+"-story.md", "---\nid: "+id+"\ntype: story\nnature: feature\ntitle: Story\nstatus: "+status+
+		"\nowner: agent\ncreated: 2026-12-01T09:00:00Z\nupdated: 2026-12-01T09:00:00Z\ntransitions: []\ntags: []\n---\n\n# "+id+
+		" Story\n\n## Goal\ng\n\n## Acceptance criteria\n- [ ] works\n\n## Tasks\n\n## Notes\n")
+}
+
+// I-0449: an issue a story in progress committed on its branch, absent from
+// main, is listed by flai issue list --open-stories with the story that
+// recorded it and its state, and not by a plain flai issue list. An issue
+// main holds is listed once, from main, even when the branch changed it; one
+// whose ID main uses for another issue is listed apart; a story in review
+// counts; a story with no worktree is left out.
+func TestIssueListOpenStories(t *testing.T) {
+	t.Parallel()
+	root := issueProject(t)
+	storyIn(t, root, "S-0005", "in-progress")
+	storyIn(t, root, "S-0006", "review")
+	storyIn(t, root, "S-0007", "in-progress")
+	if _, errOut, code := runIn(t, root, "issue", "new", "On main", "--class", "defect", "--story", "S-0007"); code != 0 {
+		t.Fatalf("issue new in the root: %s", errOut)
+	}
+	// each worktree holds main's issues as of its last sync, and its own
+	branch := func(story string, args ...[]string) {
+		t.Helper()
+		wt := filepath.Join(root, ".flai-cache", "worktrees", story)
+		_ = os.MkdirAll(filepath.Join(wt, "design", "issues"), 0o755)
+		for _, f := range []string{"system-flow.yaml", "design/issues/I-0001-on-main.md"} {
+			data, _ := os.ReadFile(filepath.Join(root, f))
+			_ = os.WriteFile(filepath.Join(wt, f), data, 0o644)
+		}
+		for _, a := range args {
+			if _, errOut, code := runIn(t, wt, a...); code != 0 {
+				t.Fatalf("%v in %s's worktree: %s", a, story, errOut)
+			}
+		}
+	}
+	branch("S-0005",
+		[]string{"issue", "bump", "I-0001", "--story", "S-0005"},
+		[]string{"issue", "new", "Harness fails every second run", "--class", "defect", "--story", "S-0005"})
+	branch("S-0006",
+		[]string{"issue", "new", "Found in review", "--class", "defect", "--story", "S-0006"},
+		[]string{"issue", "new", "Fixed on the branch", "--class", "defect", "--story", "S-0006"},
+		[]string{"issue", "close", "I-0003", "--reason", "fixed"})
+	if _, errOut, code := runIn(t, root, "issue", "new", "Second on main", "--class", "defect"); code != 0 {
+		t.Fatalf("issue new in the root: %s", errOut)
+	}
+
+	type row struct {
+		ID         string `json:"id"`
+		Title      string `json:"title"`
+		Count      int    `json:"count"`
+		RecordedBy *struct {
+			Story string `json:"story"`
+			State string `json:"state"`
+		} `json:"recorded_by"`
+	}
+	rows := func(args ...string) string {
+		t.Helper()
+		out, errOut, code := runIn(t, root, append([]string{"issue", "list", "--json"}, args...)...)
+		var list []row
+		if code != 0 || json.Unmarshal([]byte(out), &list) != nil {
+			t.Fatalf("list --json %v: %d %s %s", args, code, out, errOut)
+		}
+		var s []string
+		for _, r := range list {
+			by := "main"
+			if r.RecordedBy != nil {
+				by = r.RecordedBy.Story + " " + r.RecordedBy.State
+			}
+			s = append(s, fmt.Sprintf("%s %s %d %s", r.ID, r.Title, r.Count, by))
+		}
+		return strings.Join(s, "; ")
+	}
+	if got, want := rows(), "I-0001 On main 1 main; I-0002 Second on main 1 main"; got != want {
+		t.Errorf("a plain list reads main alone:\n got %s\nwant %s", got, want)
+	}
+	want := "I-0001 On main 1 main; I-0002 Second on main 1 main; I-0002 Harness fails every second run 1 S-0005 in-progress; I-0002 Found in review 1 S-0006 review"
+	if got := rows("--open-stories"); got != want {
+		t.Errorf("list --open-stories --json:\n got %s\nwant %s", got, want)
+	}
+	if got, want := rows("--open-stories", "--all"), want+"; I-0003 Fixed on the branch 1 S-0006 review"; got != want {
+		t.Errorf("list --open-stories --all --json:\n got %s\nwant %s", got, want)
+	}
+	if out, _, _ := runIn(t, root, "issue", "list", "--json"); strings.Contains(out, "recorded_by") {
+		t.Errorf("main's rows carry no recorded_by: %s", out)
+	}
+
+	out, errOut, code := runIn(t, root, "issue", "list", "--open-stories")
+	if code != 0 || strings.Count(out, "On main") != 1 || strings.Contains(out, "Fixed on the branch") ||
+		!strings.Contains(out, "Harness fails every second run  (recorded by S-0005, in progress, on its branch until accepted)\n") ||
+		!strings.Contains(out, "Found in review  (recorded by S-0006, review, on its branch until accepted)\n") {
+		t.Errorf("list --open-stories: %d %s %s", code, out, errOut)
+	}
+	for _, args := range [][]string{{"--story", "S-0005"}, {"--report", "latest"}} {
+		_, errOut, code := runIn(t, root, append([]string{"issue", "list", "--open-stories"}, args...)...)
+		if code == 0 || !strings.Contains(errOut, "--open-stories lists every story's issues, so it is refused with --story or --report") {
+			t.Errorf("--open-stories with %v should be refused: %d %s", args, code, errOut)
+		}
 	}
 }
 

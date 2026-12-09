@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/bytepunx/system-flow/flai/internal/usage"
+	"github.com/bytepunx/system-flow/flai/internal/workflow"
 	"github.com/bytepunx/system-flow/flai/internal/workitem"
 )
 
@@ -481,11 +482,76 @@ func RepoFor(r *workitem.Repo, story string) *workitem.Repo {
 	if strings.TrimSpace(story) == "" {
 		return r
 	}
+	if wt, ok := Worktree(r, story); ok {
+		return wt
+	}
+	return r
+}
+
+// Worktree is the project to read the issues of a story with a worktree
+// from: a copy of r whose Root is the story's worktree, and true. It is nil
+// and false when the story has no worktree folder.
+func Worktree(r *workitem.Repo, story string) (*workitem.Repo, bool) {
 	path := r.WorktreePath(workitem.CanonicalID(strings.TrimSpace(story)))
 	if fi, err := os.Stat(path); err != nil || !fi.IsDir() {
-		return r
+		return nil, false
 	}
 	wt := *r
 	wt.Root = path
-	return &wt
+	return &wt, true
+}
+
+// Recorder is the story that recorded an issue on its branch, and the state
+// the story is in, named as its item carries it (I-0449).
+type Recorder struct {
+	Story string `json:"story"`
+	State string `json:"state"`
+}
+
+// OnBranch is an issue a story in progress or review recorded on its
+// branch, which main does not hold until the story is accepted.
+type OnBranch struct {
+	*Issue
+	RecordedBy Recorder
+}
+
+// OnOpenStories returns the issues each story of items in progress or
+// review, in a state of the active or the waiting kind, recorded on its
+// branch and held does not hold, in the order of items: the open ones, and
+// the closed ones too when all. held holds an issue when it has one of the
+// same ID and title, so an issue a branch changed is held's, and a branch
+// issue whose ID held uses for another issue is returned apart. A story with
+// no worktree folder is left out (I-0449).
+func OnOpenStories(r *workitem.Repo, items []*workitem.Item, held []*Issue, all bool) ([]OnBranch, error) {
+	key := func(is *Issue) string { return is.ID + "\x00" + is.Title }
+	seen := map[string]bool{}
+	for _, is := range held {
+		seen[key(is)] = true
+	}
+	flow := r.Flow()
+	var out []OnBranch
+	for _, it := range items {
+		if it.Type != workitem.Story || it.Archived {
+			continue
+		}
+		if kind := flow.Kind(it.Status); kind != workflow.KindActive && kind != workflow.KindWaiting {
+			continue
+		}
+		wt, ok := Worktree(r, it.ID)
+		if !ok {
+			continue
+		}
+		list, err := List(wt)
+		if err != nil {
+			return nil, fmt.Errorf("reading the issues %s recorded in its worktree %s: %w; fix or remove the file named there", it.ID, wt.Root, err)
+		}
+		for _, is := range RecordedBy(list, it.ID) {
+			if seen[key(is)] || !all && is.Status != "open" {
+				continue
+			}
+			seen[key(is)] = true
+			out = append(out, OnBranch{Issue: is, RecordedBy: Recorder{Story: it.ID, State: it.Status}})
+		}
+	}
+	return out, nil
 }
