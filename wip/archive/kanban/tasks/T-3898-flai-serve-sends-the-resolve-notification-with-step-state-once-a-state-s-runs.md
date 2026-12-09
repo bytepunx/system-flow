@@ -26,14 +26,14 @@ usage:
   source: log
   seconds: 592
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 35
-      output: 241
-      cache_read: 1599440
-      cache_write: 85011
-      cost: 0.6634
+      input: 14
+      output: 1880
+      cache_read: 1669593
+      cache_write: 21629
+      cost: 0.5173
 ---
 # T-3898 flai serve sends the resolve notification with step state once a state's runs job is recorded, with a test
 

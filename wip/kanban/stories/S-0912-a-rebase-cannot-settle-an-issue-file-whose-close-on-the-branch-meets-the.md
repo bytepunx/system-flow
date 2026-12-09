@@ -6,7 +6,7 @@ title: A rebase cannot settle an issue file whose close on the branch meets the 
 status: in-progress
 owner: alex
 created: 2026-12-09T00:06:21Z
-updated: 2026-12-09T16:33:31Z
+updated: 2026-12-09T17:34:07Z
 transitions:
   - to: ready
     at: 2026-12-09T05:12:11Z
@@ -85,7 +85,7 @@ This story remediates [I-0433](../../../design/issues/I-0433-a-rebase-cannot-set
 
 ## Acceptance criteria
 - [ ] The cause I-0433 describes no longer occurs, with a test that reproduces it where one fits
-- [ ] I-0433 is closed with `flai issue close I-0433 --reason` saying what fixed it
+- [x] I-0433 is closed with `flai issue close I-0433 --reason` saying what fixed it
 
 ## Tasks
 - T-3847 Reproduce I-0433 as failing tests of the issue merge and of a story's sync after it closes its issue

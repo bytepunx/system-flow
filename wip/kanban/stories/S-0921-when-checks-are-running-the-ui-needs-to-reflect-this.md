@@ -3,14 +3,17 @@ id: S-0921
 type: story
 nature: feature
 title: When checks are running, the UI needs to reflect this
-status: ready
+status: in-progress
 owner: alex
 created: 2026-12-09T17:14:55Z
-updated: 2026-12-09T17:39:41Z
+updated: 2026-12-09T17:47:19Z
 transitions:
   - to: ready
     at: 2026-12-09T17:14:59Z
     by: alex
+  - to: in-progress
+    at: 2026-12-09T17:47:19Z
+    by: agent-S-0921
 tags: [dashboard, cli]
 topics: [dashboard, kluster]
 touches: [flaiover/src, flai/cmd, design/adrs/README.md, flai/internal/workitem/boardview.go, flai/internal/workitem/boardview_test.go, flai/internal/hostapi/board_rebase.go, flai/internal/hostapi/board_rebase_test.go, flai/internal/hostapi/timing_test.go, flai/internal/serve/kluster_requests.go, flai/internal/serve/kluster_requests_test.go, flai/internal/serve/checks.go, flai/internal/serve/checks_test.go, design/system/flai-cli.md, flaiover/src/lib/server/agent.ts, flaiover/src/lib/server/agent.test.ts, flaiover/src/lib/server/events-socket.ts, flaiover/src/lib/server/events-socket.test.ts, flaiover/src/lib/events.ts, flaiover/src/lib/events.test.ts, flaiover/src/lib/indicators.ts, flaiover/src/lib/indicators.test.ts, flaiover/src/lib/components/AgentDot.svelte, flaiover/src/lib/components/AgentDot.svelte.test.ts, flaiover/src/lib/components/BoardCard.svelte, flaiover/src/lib/components/BoardCard.svelte.test.ts, flaiover/src/lib/components/BoardLegend.svelte.test.ts, flaiover/src/routes/board/+page.svelte, flaiover/src/routes/board/board.svelte.test.ts, flai/internal/roles/roles.go, flai/internal/roles/roles_test.go, design/workflows/roles/README.md, template/root/design/workflows/roles/README.md, design/components/flaiover/src/lib/components/BoardCard.examples.json, design/components/flaiover/src/lib/components/AgentDot.examples.json, design/system/flaiover-dashboard.md, flaiover/src/routes/ops/deployments/+page.svelte, flaiover/src/routes/ops/deployments/deployments.svelte.test.ts, flaiover/src/lib/components/DeploymentRow.svelte, flaiover/src/lib/components/DeploymentRow.svelte.test.ts, design/components/flaiover/src/lib/components/DeploymentRow.examples.json, design/system/kluster.md, flaiover/src/lib/components/Review.svelte, flaiover/src/lib/components/Review.svelte.test.ts, flaiover/src/lib/review.ts, flaiover/src/lib/review.test.ts, docs/users/flaiover.md]
@@ -41,15 +44,15 @@ usage:
           cache_write: 251250
           cost: 3.5698
     - kind: orchestrator
-      seconds: 78
+      seconds: 79
       estimated: true
       models:
         - model: claude-opus-5-5
-          input: 34
-          output: 215
-          cache_read: 1252191
-          cache_write: 148377
-          cost: 0.4739
+          input: 35
+          output: 220
+          cache_read: 1286370
+          cache_write: 153226
+          cost: 0.4871
 cost_of_delay:
   inputs:
     time_lost_per_cycle: 30m

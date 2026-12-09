@@ -2,14 +2,14 @@
 id: D-0592
 title: flai stream sync --json prints a map that flai/cmd/stream.go builds by hand, not the JSON of storygit's sync result, so a new result field needs its key added there too
 kind: decision
-sources: [S-0702, S-0689, T-3030]
+sources: [S-0702, S-0689, T-3030, S-0914]
 topics: [cli, go, flai, git]
 paths: [flai/cmd/stream.go, flai/internal/storygit/sync.go]
 date: 2026-11-11
 status: active
 absorbed_by: ""
 asked_again: []
-cited: [S-0751, S-0836, T-3529, T-3558, TH-1277, TH-1279]
+cited: [S-0751, S-0836, S-0914, T-3529, T-3558, TH-1277, TH-1279]
 ---
 
 # D-0592 flai stream sync --json prints a map that flai/cmd/stream.go builds by hand, not the JSON of storygit's sync result, so a new result field needs its key added there too
@@ -22,4 +22,12 @@ S-0689 met it again: "T-3030 widened to flai/cmd/stream.go and flai/internal/tas
 
 A story that adds a sync result field puts `flai/cmd/stream.go` and `flai/cmd/stream_sync.go` in its touches, with `flai/internal/taskdone/taskdone.go` when it adds a stop, and documents the key in `docs/users/flai.md`.
 
-Sources: S-0702, S-0689 (T-3030).
+S-0914 added `installs`, the sub-project install commands the sync ran. Its narrative records (`wip/archive/agents/S-0914.md`, Decisions):
+
+```text
+installs is in flai stream sync --json's finished map only: installs run only after a clean rebase, as fixed and folded do (D-0592).
+```
+
+So a result field that only a clean rebase fills goes in the finished map alone, not in the stopped one.
+
+Sources: S-0702, S-0689 (T-3030), S-0914.

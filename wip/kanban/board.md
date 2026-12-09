@@ -7,7 +7,7 @@ wip_limits:
   in-progress: 2
   review: 2
 order:
-  - S-0921
+  - S-0922
   - S-0907
   - S-0905
   - S-0909
@@ -16,10 +16,6 @@ order:
   - S-0904
   - S-0916
   - S-0902
-placed:
-  S-0921:
-    by: flaiover
-    at: 2026-12-09T17:15:13Z
 ---
 
 # Board

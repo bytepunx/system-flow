@@ -3,11 +3,11 @@ id: T-3855
 type: task
 nature: improvement
 title: Record in an ADR, the design, and the user docs that the issue merge merges the body around the instances by sections
-status: in-progress
+status: done
 parent: S-0912
 owner: alex
 created: 2026-12-09T05:06:44Z
-updated: 2026-12-09T17:22:36Z
+updated: 2026-12-09T17:33:50Z
 transitions:
   - to: ready
     at: 2026-12-09T17:22:34Z
@@ -15,9 +15,12 @@ transitions:
   - to: in-progress
     at: 2026-12-09T17:22:36Z
     by: agent-S-0912
+  - to: done
+    at: 2026-12-09T17:33:50Z
+    by: agent-S-0912
 stream: S-0912
 tags: [flai, sync, issues, docs]
-touches: [design/adrs/README.md, design/system/continuous-improvement.md, design/system/flai-cli.md, docs/users/flai.md, flai/internal/issues/merge.go]
+touches: [design/adrs/README.md, design/system/continuous-improvement.md, design/system/flai-cli.md, docs/users/flai.md, flai/internal/issues/merge.go, design/adrs/0356-an-issue-merge-merges-the-body-before-or-after-an-issue-s-instances-by-sections.md]
 after: [T-3850]
 usage:
   source: log

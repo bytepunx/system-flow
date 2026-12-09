@@ -3,10 +3,10 @@ id: S-0910
 type: story
 nature: improvement
 title: The review page reads a state's runs job only when it loads, so a job that starts while the page is open shows only after a reload
-status: in-progress
+status: done
 owner: alex
 created: 2026-12-09T00:06:19Z
-updated: 2026-12-09T17:16:00Z
+updated: 2026-12-09T17:48:29Z
 transitions:
   - to: ready
     at: 2026-12-09T05:12:11Z
@@ -14,6 +14,12 @@ transitions:
   - to: in-progress
     at: 2026-12-09T17:02:58Z
     by: agent-S-0910
+  - to: review
+    at: 2026-12-09T17:47:14Z
+    by: agent-S-0910
+  - to: done
+    at: 2026-12-09T17:48:29Z
+    by: orchestrator
 tags: [flai, flaiover, dashboard]
 topics: [dashboard]
 touches: [design/adrs/README.md, flai/internal/serve/statejob.go, flai/internal/serve/statejob_test.go, flai/internal/serve/autoresolve.go, design/system/flai-cli.md, flaiover/src/lib/components/Review.svelte, flaiover/src/lib/components/Review.svelte.test.ts, design/system/flaiover-dashboard.md, docs/users/flaiover.md, design/issues/I-0421-the-review-page-reads-a-state-s-runs-job-only-when-it-loads-so-a-job-that.md, design/issues/summary.md, design/adrs/0355-flai-serve-tells-the-dashboard-when-a-state-s-runs-job-starts-and-the-review.md, flaiover/src/lib/events.ts, flaiover/src/lib/server/agent.ts]
@@ -24,19 +30,19 @@ agent:
     effort: high
 usage:
   source: log
-  seconds: 889
-  estimated: true
-  priced_by: estimate
+  seconds: 2665
+  priced_by: harness
   turns:
     - day: 2026-12-09
-      work: 30
+      ceremony: 1
+      work: 138
   models:
     - model: claude-opus-5-5
-      input: 136
-      output: 1016
-      cache_read: 8338127
-      cache_write: 428974
-      cost: 3.4527
+      input: 362
+      output: 47524
+      cache_read: 42207751
+      cache_write: 546795
+      cost: 13.077
   strategic:
     - kind: planner
       seconds: 15
@@ -83,8 +89,8 @@ finalized:
 This story remediates [I-0421](../../../design/issues/I-0421-the-review-page-reads-a-state-s-runs-job-only-when-it-loads-so-a-job-that.md), "The review page reads a state's runs job only when it loads, so a job that starts while the page is open shows only after a reload". The issue recommends no solution yet: propose one from its instances before building it.
 
 ## Acceptance criteria
-- [ ] The cause I-0421 describes no longer occurs, with a test that reproduces it where one fits
-- [ ] I-0421 is closed with `flai issue close I-0421 --reason` saying what fixed it
+- [x] The cause I-0421 describes no longer occurs, with a test that reproduces it where one fits
+- [x] I-0421 is closed with `flai issue close I-0421 --reason` saying what fixed it
 
 ## Tasks
 - T-3897 Record in an ADR that flai serve tells the dashboard when a state's runs job starts and the review page re-reads its job then
@@ -122,3 +128,12 @@ Forecast: `flai forecast` gave 26m (126 s per unit over 46 medium improvement st
 Cost of delay: 7.50 USD a week, as `flai cod` works it from the input flai set from I-0421 (3m lost per 168h cycle at 150 USD an hour). Kept: the issue has one instance, and no other input is given.
 
 No `after`: the story reads nothing another open story writes.
+
+### Accepted by the orchestrator
+
+- Verified: 961f4bc4d8d434363d0b8c738dfd68ec32853b89
+- At: 2026-12-09T17:48:29Z
+
+Verdict: pass, verified at 961f4bc4d8d434363d0b8c738dfd68ec32853b89; close-out passed every step at that commit
+- 1: flai/internal/serve/statejob.go, flai/internal/serve/autoresolve.go, flai/internal/serve/statejob_test.go, flaiover/src/lib/components/Review.svelte, flaiover/src/lib/components/Review.svelte.test.ts, flaiover/src/lib/events.ts, flaiover/src/lib/server/agent.ts, design/adrs/0355-flai-serve-tells-the-dashboard-when-a-state-s-runs-job-starts-and-the-review.md
+- 2: design/issues/I-0421-the-review-page-reads-a-state-s-runs-job-only-when-it-loads-so-a-job-that.md, design/issues/summary.md

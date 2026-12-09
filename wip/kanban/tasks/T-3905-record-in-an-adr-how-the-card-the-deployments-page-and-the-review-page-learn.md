@@ -3,12 +3,18 @@ id: T-3905
 type: task
 nature: feature
 title: Record in an ADR how the card, the Deployments page, and the review page learn that a story's deploy or checks run is running
-status: backlog
+status: in-progress
 parent: S-0921
 owner: alex
 created: 2026-12-09T17:21:32Z
-updated: 2026-12-09T17:21:32Z
-transitions: []
+updated: 2026-12-09T17:47:54Z
+transitions:
+  - to: ready
+    at: 2026-12-09T17:47:53Z
+    by: agent-S-0921
+  - to: in-progress
+    at: 2026-12-09T17:47:54Z
+    by: agent-S-0921
 stream: S-0921
 tags: [adr, dashboard]
 touches: [design/adrs/README.md]

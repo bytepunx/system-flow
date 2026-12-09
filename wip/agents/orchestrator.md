@@ -1,9 +1,9 @@
 ---
 kind: orchestrator
-accrued_cost: 2376.7304
-accrued_seconds: 1599616
-tasks_completed: 4819
-last_run: 2026-12-09T17:28:07Z
+accrued_cost: 2378.9397
+accrued_seconds: 1599975
+tasks_completed: 4836
+last_run: 2026-12-09T17:40:54Z
 ---
 
 # Orchestrator activity
@@ -33773,6 +33773,125 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: S-0914
 - Seconds: 58
 - Cost: 0.2793 USD, estimated
+
+### 2026-12-09T17:28:35Z
+
+- Summary: Published flai 1.115.42 (tag flai/v1.115.42, patch from 1.115.41) bundling S-0914 under threshold policy: count 1 at or over threshold 1 (value 12.5 USD/week vs 1000).
+- Items: S-0914
+- Seconds: 28
+- Cost: 0.0392 USD, estimated
+
+### 2026-12-09T17:28:59Z
+
+- Summary: I accepted S-0914 and published it as flai 1.115.42.
+- Items: none
+- Seconds: 24
+- Cost: 0.2367 USD, estimated
+
+### 2026-12-09T17:29:09Z
+
+- Summary: release-due S-0914: did not publish. release_evaluate under threshold is not met: 0 accepted stories pending (count threshold 1), value 0 USD (threshold 1000); nothing awaits a release, so S-0914 is already covered by an earlier publish.
+- Items: S-0914
+- Seconds: 6
+- Cost: 0.0898 USD, estimated
+
+### 2026-12-09T17:29:37Z
+
+- Summary: I didn't publish a release for S-0914 because nothing is waiting to be released.
+- Items: none
+- Seconds: 28
+- Cost: 0.2127 USD, estimated
+
+### 2026-12-09T17:30:54Z
+
+- Summary: Answered TH-1426, citing design/conventions/strategic-agents.md § As the orchestrator
+- Items: S-0922
+- Seconds: 11
+- Cost: 0.1327 USD, estimated
+
+### 2026-12-09T17:31:15Z
+
+- Summary: Set S-0922's first cost of delay input, time_lost_per_cycle 10m, as planner-S-0922 recommended on TH-1426 (no epic, no inputs, no reason for 4m or 30m); replied and resolved TH-1426. The planner works out the value (recommended 25 USD/week).
+- Items: S-0922, TH-1426
+- Seconds: 21
+- Cost: 0.0309 USD, estimated
+
+### 2026-12-09T17:31:39Z
+
+- Summary: I've handled TH-1426: S-0922 now has `time_lost_per_cycle: 10m`, its first cost of delay input. The thread is resolved.
+- Items: none
+- Seconds: 24
+- Cost: 0.1071 USD, estimated
+
+### 2026-12-09T17:37:21Z
+
+- Summary: Left S-0922 a draft for now under finalize_drafts. flai promote --drafts lists it complete (wsjf 6.25/h, value 25, forecast 4h), but planner-S-0922 is still running: it added T-3916 at 17:36:51 and edited topics at 17:37:08. The plan also has no task yet for its design/docs/ADR/convention/template touches. I will judge it once the planner's run ends.
+- Items: S-0922
+- Seconds: 36
+- Cost: 0.3848 USD, estimated
+
+### 2026-12-09T17:37:41Z
+
+- Summary: I left S-0922 as a draft and did not finalize it, because its planner was still running.
+- Items: none
+- Seconds: 20
+- Cost: 0.0920 USD, estimated
+
+### 2026-12-09T17:38:23Z
+
+- Summary: Answered TH-1427, citing design/conventions/strategic-agents.md § As the orchestrator
+- Items: S-0922
+- Seconds: 28
+- Cost: 0.1011 USD, estimated
+
+### 2026-12-09T17:38:44Z
+
+- Summary: Approved and resolved TH-1427, planner-S-0922's plan for S-0922 (plan_backlog_stories): six tasks T-3912..T-3917 in four layers cover the four criteria, touches inside the story's, forecast 4h, value 25 USD/week (wsjf 6.25/h); noted to T-3914 that criterion 2 reads as every send-back.
+- Items: S-0922, TH-1427
+- Seconds: 21
+- Cost: 0.0813 USD, estimated
+
+### 2026-12-09T17:39:01Z
+
+- Summary: Finalized draft S-0922 (finalize_drafts): flai promote --drafts lists it complete at wsjf 6.25/h; criteria, touches, 4h forecast, and 25 USD/week value are consistent and its plan thread TH-1427 is settled.
+- Items: S-0922
+- Seconds: 17
+- Cost: 0.0414 USD, estimated
+
+### 2026-12-09T17:39:22Z
+
+- Summary: Promoted S-0922 to ready (promote_to_ready), candidate 2 at wsjf 6.25/h, filling the last ready slot (9 of 10 before). Passed over candidate 1, S-0241 (12.5/h): it is blocked and its Notes say not to move it to ready until a headless session offers forks (TH-1165).
+- Items: S-0922, S-0241
+- Seconds: 21
+- Cost: 0.0835 USD, estimated
+
+### 2026-12-09T17:39:43Z
+
+- Summary: Ordered the ready column by wsjf after S-0922's promotion (order_ready): S-0921 kept first (placed by hand, 25/h), S-0922 second at 6.25/h, then S-0907, S-0905, S-0909, S-0917, S-0919 at 5/h, S-0904 and S-0916 at 3.33/h, S-0902 at 1.25/h.
+- Items: S-0922
+- Seconds: 21
+- Cost: 0.0423 USD, estimated
+
+### 2026-12-09T17:40:06Z
+
+- Summary: S-0922 is now ready, second in the pull order, and all three reasons I was started for are done.
+- Items: none
+- Seconds: 23
+- Cost: 0.2314 USD, estimated
+
+### 2026-12-09T17:40:34Z
+
+- Summary: Reason reordered: applied flai order --by wsjf to the ready column; the order was already wsjf's (S-0921 25/h, kept as placed by flaiover at 17:15:13Z; S-0922 6.25/h; S-0907, S-0905, S-0909, S-0917, S-0919 5/h; S-0904, S-0916 3.33/h; S-0902 1.25/h), so nothing moved. No promotion: ready is full (10 of 10).
+- Items: S-0921, S-0922, S-0907, S-0905, S-0909, S-0917, S-0919, S-0904, S-0916, S-0902
+- Seconds: 10
+- Cost: 0.1323 USD, estimated
+
+### 2026-12-09T17:40:54Z
+
+- Summary: I applied the wsjf order to the ready column, and it was already in that order, so no story moved.
+- Items: none
+- Seconds: 20
+- Cost: 0.1701 USD, estimated
 
 ## Refusals
 

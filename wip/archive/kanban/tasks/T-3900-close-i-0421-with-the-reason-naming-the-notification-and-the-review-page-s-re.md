@@ -24,16 +24,16 @@ touches: [design/issues/I-0421-the-review-page-reads-a-state-s-runs-job-only-whe
 after: [T-3898, T-3899]
 usage:
   source: log
-  seconds: 2
+  seconds: 5
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
       input: 2
-      output: 24
-      cache_read: 283395
-      cache_write: 417
-      cost: 0.1118
+      output: 317
+      cache_read: 281305
+      cache_write: 3644
+      cost: 0.0872
 ---
 # T-3900 Close I-0421 with the reason naming the notification and the review page's re-read
 

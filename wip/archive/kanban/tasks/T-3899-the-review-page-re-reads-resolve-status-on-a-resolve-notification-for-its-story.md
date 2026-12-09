@@ -26,14 +26,14 @@ usage:
   source: log
   seconds: 619
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 53
-      output: 335
-      cache_read: 2597826
-      cache_write: 100701
-      cost: 1.0627
+      input: 23
+      output: 3012
+      cache_read: 2674724
+      cache_write: 34651
+      cost: 0.8287
 ---
 # T-3899 The review page re-reads resolve.status on a resolve notification for its story while it follows no job, with a test
 

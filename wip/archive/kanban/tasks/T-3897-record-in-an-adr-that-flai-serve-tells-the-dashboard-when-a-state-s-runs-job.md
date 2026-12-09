@@ -25,14 +25,14 @@ usage:
   source: log
   seconds: 62
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
       input: 10
-      output: 103
-      cache_read: 1224627
-      cache_write: 5562
-      cost: 0.4845
+      output: 1373
+      cache_read: 1219325
+      cache_write: 15796
+      cost: 0.3778
 ---
 # T-3897 Record in an ADR that flai serve tells the dashboard when a state's runs job starts and the review page re-reads its job then
 

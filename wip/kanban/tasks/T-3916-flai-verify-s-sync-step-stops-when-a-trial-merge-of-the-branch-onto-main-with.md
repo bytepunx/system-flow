@@ -1,0 +1,34 @@
+---
+id: T-3916
+type: task
+nature: remediation
+title: flai verify's sync step stops when a trial merge of the branch onto main with the main checkout's pending wip would conflict
+status: backlog
+parent: S-0922
+owner: alex
+created: 2026-12-09T17:36:51Z
+updated: 2026-12-09T17:36:51Z
+transitions: []
+stream: S-0922
+tags: [flai, verify, rebase]
+touches: [flai/internal/storygit/trial.go, flai/internal/storygit/trial_test.go, flai/internal/verify/story.go, flai/internal/verify/story_test.go]
+after: [T-3913]
+---
+# T-3916 flai verify's sync step stops when a trial merge of the branch onto main with the main checkout's pending wip would conflict
+
+## Work
+
+Settle criterion 4. It waits for T-3913, so that a conflict its work item merge settles is not reported.
+
+- In `flai/internal/storygit/trial.go`, add a helper that makes a commit of main with the main checkout's uncommitted files under `wip/` and the design folder laid over it, through a temporary index (`GIT_INDEX_FILE`, `read-tree`, `update-index`, `write-tree`, `commit-tree`), touching neither the main checkout's index nor its working tree, and trial-merges the story's branch against it with `TrialMerge`.
+- Leave out of what it reports each path flai's rebase settles: the generated files, issue files, Go files, and the markdown the section merge takes, and a work item file T-3913's merge settles, judged from the three versions.
+- In `flai/internal/verify/story.go`, have `storyRun.sync` run it after its check that the branch contains main, and stop the step on a conflict, naming the paths and that the next acceptance would send the story back, with the advice to run `flai stream sync` once the main checkout's pending files are committed, or to move the branch's change away from them.
+- Where git is older than 2.38, or objects cannot be written (a read-only `.git` in a story's container, ADR-0246), skip the trial with a note rather than fail the step; say in this task's Notes which applies in a container.
+- Tests: a branch appending to its story file's Notes against pending send-back lines that T-3913's merge settles passes; a branch whose change conflicts with a pending `wip/` file another way stops the step.
+
+## Done when
+
+- The tests above pass.
+- `flai test flai/internal/storygit flai/internal/verify` passes.
+
+## Notes
