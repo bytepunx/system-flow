@@ -37,6 +37,18 @@ func TestAnalysisSettingsAreChecked(t *testing.T) {
 	}
 }
 
+// S-0918 (I-0440): an analysis.agent whose harness has a name's shape but is
+// not one flai can start, as the dashboard saved meclod, is an error on the
+// analysis key naming the harnesses flai can start, not a failure at the
+// analyzer's start.
+func TestAnalysisAgentsHarnessFlaiCannotStartIsReported(t *testing.T) {
+	got := findings(t, planningProject(t, "analysis:\n  agent:\n    harness: meclod\n"), "manifest.analysis")
+	want := `analysis.agent harness "meclod" is not a harness flai can start; it can start claude-code, command, container, opencode: name one of those, or none for an agent that runs elsewhere`
+	if len(got) != 1 || got[0].Level != Error || got[0].Path != "system-flow.yaml" || got[0].Line != 8 || !strings.Contains(got[0].Message, want) {
+		t.Errorf("want one error on line 8 saying %q: %+v", want, got)
+	}
+}
+
 // S-0223: flai check validates every report in design/analysis and warns of
 // one that the folder's README.md does not list, and of a row that links to a
 // report that is not there; a good, listed report is not reported, and the

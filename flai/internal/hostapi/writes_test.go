@@ -1718,6 +1718,35 @@ func TestSettingsManifestSavesThroughFlaiManifestSet(t *testing.T) {
 	}
 }
 
+// S-0918 (I-0440): the dashboard's save of an analysis.agent whose harness
+// flai cannot start, as it saved meclod, is refused before flai manifest set
+// runs, with the field and the reason in Data, so nothing writes the
+// manifest.
+func TestSettingsManifestRefusesAnAgentHarnessFlaiCannotStart(t *testing.T) {
+	p := withDocs(t)
+	rec := &recorder{}
+	host := Host{Enabled: func(a, root string) bool { return a == ActionSettings && root == p.Root }, Record: func(Entry) {}}
+	m := writeMethods(rec.run, time.Now, host)["settings.manifest"]
+	res, e := m(context.Background(), p, json.RawMessage(`{"set":{"analysis.agent":{"harness":"meclod"}},`+rid+`}`))
+	if e == nil || e.Code != channel.CodeInvalidParams {
+		t.Fatalf("want the save refused, got %+v %+v", res, e)
+	}
+	data, _ := json.Marshal(e.Data)
+	var got struct {
+		Refused []struct{ Field, Reason string } `json:"refused"`
+	}
+	says := `harness "meclod" is not a harness flai can start; it can start claude-code, command, container, opencode: name one of those, or none for an agent that runs elsewhere`
+	if json.Unmarshal(data, &got) != nil || len(got.Refused) != 1 || got.Refused[0].Field != "analysis.agent" || !strings.Contains(got.Refused[0].Reason, says) {
+		t.Errorf("the refusal carries the field and the reason %q: %s", says, data)
+	}
+	if !strings.Contains(e.Message, says) {
+		t.Errorf("the message says why: %q", e.Message)
+	}
+	if len(rec.runs) != 0 {
+		t.Errorf("flai ran, so the manifest could be written: %+v", rec.runs)
+	}
+}
+
 // S-0491: settings.subproject adds, changes, and removes a sub-project
 // through flai subproject, under this project's settings action, committed
 // with the dashboard's trailer and journalled as the command it ran; an empty

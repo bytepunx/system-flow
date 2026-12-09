@@ -55,6 +55,28 @@ func TestFlaiAgentSetsTheDefaultNewStoriesGet(t *testing.T) {
 	}
 }
 
+// S-0918 (I-0440): flai agent set refuses a harness flai cannot start, one
+// with a name's shape such as meclod, naming those it can start, and leaves
+// the default as it was.
+func TestFlaiAgentSetRefusesAHarnessFlaiCannotStart(t *testing.T) {
+	t.Parallel()
+	useConfig(t, filepath.Join(t.TempDir(), "cfg.json"))
+	root := tempProject(t)
+	if _, errOut, code := runIn(t, root, "agent", "set", "--harness", "claude-code", "--model", "claude-opus-5-5"); code != 0 {
+		t.Fatalf("set: %d %s", code, errOut)
+	}
+	file := filepath.Join(root, "system-flow.yaml")
+	before, _ := os.ReadFile(file)
+	// the error is a JSON log line on standard error, its quotes escaped
+	says := `harness \"meclod\" is not a harness flai can start; it can start claude-code, command, container, opencode: name one of those, or none for an agent that runs elsewhere`
+	if _, errOut, code := runIn(t, root, "agent", "set", "--harness", "meclod"); code == 0 || !strings.Contains(errOut, says) {
+		t.Errorf("harness meclod: %d %s, want refused saying %q", code, errOut, says)
+	}
+	if after, _ := os.ReadFile(file); string(after) != string(before) {
+		t.Errorf("the refusal changed the manifest:\n%s", after)
+	}
+}
+
 // S-0103: the story's own agent, given when it is created and changed with
 // flai edit: merged into what it has, a key given with no value removed,
 // --clear-agent alone removing it and with other flags replacing it.
