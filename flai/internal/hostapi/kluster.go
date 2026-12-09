@@ -996,11 +996,17 @@ type KlusterDeployments struct {
 	// Undeployed are the stories in progress or in review with no deployment
 	// recorded, in ID order (S-0663).
 	Undeployed []KlusterUndeployed `json:"undeployed"`
-	// Live is how many stories in progress hold a namespace, Holding which,
-	// against Limit, kluster.agent_namespaces (0 with no block); Refusals are
+	// Live is how many stories in progress hold a namespace that counts,
+	// Holding which, against Limit, kluster.agent_namespaces (0 with no
+	// block), judged by the project's workflow (ADR-0349 §3); Refusals are
 	// the deploy requests refused for the limit, newest first (S-0663).
-	Live     int               `json:"live"`
-	Holding  []string          `json:"holding"`
+	Live    int      `json:"live"`
+	Holding []string `json:"holding"`
+	// Kept are the stories in progress whose namespace is kept from review
+	// and does not count against Limit, by their number: each last entered
+	// its active state from a waiting one after its namespace was first
+	// deployed (ADR-0349 §3). None is an empty list.
+	Kept     []string          `json:"kept"`
 	Limit    int               `json:"limit"`
 	Refusals []kluster.Refusal `json:"refusals"`
 	// Running is the deploy, teardown, or promotion that runs now, whoever
@@ -1088,10 +1094,11 @@ func klusterAccess(context, ns string, services []KlusterService, servicesErr st
 
 // klusterDeployments answers kluster.deployments: each namespace's record,
 // the stories in progress or in review with none, the count against
-// kluster.agent_namespaces, and the deploy that runs.
+// kluster.agent_namespaces, the stories kept from review and not counted
+// (ADR-0349), and the deploy that runs.
 func klusterDeployments(ctx context.Context, host Host, p channel.Project, _ json.RawMessage) (any, *channel.Error) {
 	out := KlusterDeployments{Enabled: host.enabled(ActionKluster, p.Root), Enable: EnableCommand(ActionKluster), Deployments: []KlusterDeployment{}, Review: []KlusterReview{},
-		Undeployed: []KlusterUndeployed{}, Holding: []string{}, Refusals: []kluster.Refusal{}}
+		Undeployed: []KlusterUndeployed{}, Holding: []string{}, Kept: []string{}, Refusals: []kluster.Refusal{}}
 	if host.Kluster != nil {
 		running, last := host.Kluster.DeployState(p.Root)
 		out.Running, out.Last = withTail(p.Root, running), withTail(p.Root, last)
@@ -1129,7 +1136,9 @@ func klusterDeployments(ctx context.Context, host Host, p channel.Project, _ jso
 			out.Running = &KlusterJob{Action: j.Kind, Cluster: named.Name, Story: j.Story, Namespace: j.Namespace, StartedAt: j.StartedAt.UTC().Format(time.RFC3339)}
 		}
 	}
-	listing, err := kluster.List(p.Root, kluster.ListOptions{DefaultNamespace: out.DefaultNamespace, Limit: out.Limit, Column: storyColumn(repo), Git: execx.Timed(ctx, klusterGit())})
+	flow := repo.Flow()
+	listing, err := kluster.List(p.Root, kluster.ListOptions{DefaultNamespace: out.DefaultNamespace, Limit: out.Limit, Column: storyColumn(repo),
+		Transitions: storyTransitions(repo), Workflow: &flow, Git: execx.Timed(ctx, klusterGit())})
 	if err != nil {
 		return nil, failed(errors.New(klusterRelative(p.Root, err.Error())))
 	}
@@ -1137,6 +1146,9 @@ func klusterDeployments(ctx context.Context, host Host, p channel.Project, _ jso
 	out.Live, out.Limit = listing.Live, listing.Limit
 	if listing.Holding != nil {
 		out.Holding = listing.Holding
+	}
+	if listing.Kept != nil {
+		out.Kept = listing.Kept
 	}
 	if listing.Refusals != nil {
 		out.Refusals = listing.Refusals
@@ -1206,6 +1218,18 @@ func storyColumn(repo *workitem.Repo) func(story string) string {
 			return it.Status
 		}
 		return ""
+	}
+}
+
+// storyTransitions are a story's moves in repo, oldest first, nil for one
+// repo does not hold, by which kluster.List judges whether its namespace is
+// kept from review (ADR-0349 §1).
+func storyTransitions(repo *workitem.Repo) func(story string) []workitem.Transition {
+	return func(story string) []workitem.Transition {
+		if it, err := repo.Get(story); err == nil {
+			return it.Transitions
+		}
+		return nil
 	}
 }
 

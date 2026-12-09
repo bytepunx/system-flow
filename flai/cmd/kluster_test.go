@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -679,6 +680,85 @@ func TestKlusterDeploymentsListsColumnHeadChecksAndTheLimit(t *testing.T) {
 	}
 	if _, errOut, code := runKluster(t, root, false, "", "kluster", "deployments", "--with-limit"); code == 0 || !strings.Contains(errOut, "give --json with it") {
 		t.Errorf("--with-limit without --json: %d %s", code, errOut)
+	}
+}
+
+// I-0453, ADR-0349: flai kluster deployments leaves out of the count the
+// namespaces kept from review, made before their stories were sent back from
+// review to in-progress, and names those stories after it; --json
+// --with-limit carries them in kept. authstar's case: S-0093 and S-0097 were
+// sent back holding the namespaces their review deploys made, and S-0092,
+// pulled within the limit, deployed fresh.
+func TestKlusterDeploymentsNamesTheNamespacesKeptFromReviewApartFromTheCount(t *testing.T) {
+	root, _ := klusterProject(t, "")
+	story := func(id string, moves ...string) string {
+		var b strings.Builder
+		for i, to := range moves {
+			fmt.Fprintf(&b, "  - {to: %s, at: 2026-11-07T00:%02d:00Z, by: alex}\n", to, 10*i)
+		}
+		return "---\nid: " + id + "\ntitle: Demo\ntype: story\nnature: feature\nstatus: " + moves[len(moves)-1] +
+			"\ncreated: 2026-11-07T00:00:00Z\nupdated: 2026-11-07T00:00:00Z\ntransitions:\n" + b.String() + "---\n\n# " + id + " Demo\n"
+	}
+	sentBack := []string{"ready", "in-progress", "review", "in-progress"}
+	writeFiles(t, root, map[string]string{
+		"wip/kanban/stories/S-0092-demo.md": story("S-0092", "ready", "in-progress"),
+		"wip/kanban/stories/S-0093-demo.md": story("S-0093", sentBack...),
+		"wip/kanban/stories/S-0097-demo.md": story("S-0097", sentBack...),
+	})
+	// S-0093's and S-0097's were made in review, at 00:25, before their
+	// send-back at 00:30; S-0092's after its pull at 00:10
+	at := func(m int) time.Time { return time.Date(2026, 11, 7, 0, m, 0, 0, time.UTC) }
+	for story, held := range map[string]time.Time{"S-0092": at(40), "S-0093": at(25), "S-0097": at(25)} {
+		ns := strings.ToLower(story)
+		r := kluster.Record{Story: story, Namespace: ns, Commit: klusterHead, Images: []string{}, StartedAt: held.Add(time.Hour), HeldSince: held, EndedAt: held.Add(time.Hour + time.Minute), Outcome: kluster.OutcomePassed}
+		data, _ := json.Marshal(r)
+		if err := os.MkdirAll(filepath.Dir(kluster.RecordPath(root, ns)), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(kluster.RecordPath(root, ns), data, 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	out, errOut, code := runKluster(t, root, false, "", "kluster", "deployments")
+	if code != 0 {
+		t.Fatalf("deployments: %d %s %s", code, out, errOut)
+	}
+	lines := strings.Split(strings.TrimSpace(out), "\n")
+	if want := "story namespaces live: 1 of 2, kluster.agent_namespaces (S-0092); kept from review, not counted: S-0093, S-0097; no request refused for the limit"; lines[len(lines)-1] != want {
+		t.Errorf("the line under the table = %q, want %q", lines[len(lines)-1], want)
+	}
+
+	out, _, code = runKluster(t, root, false, "", "kluster", "deployments", "--json", "--with-limit")
+	var l struct {
+		Live    int       `json:"live"`
+		Holding []string  `json:"holding"`
+		Kept    *[]string `json:"kept"`
+		Limit   int       `json:"limit"`
+	}
+	if code != 0 || json.Unmarshal([]byte(out), &l) != nil {
+		t.Fatalf("--json --with-limit: %d %s", code, out)
+	}
+	if l.Live != 1 || !slices.Equal(l.Holding, []string{"S-0092"}) || l.Kept == nil || !slices.Equal(*l.Kept, []string{"S-0093", "S-0097"}) || l.Limit != 2 {
+		t.Errorf("--json --with-limit counts S-0092 and keeps S-0093 and S-0097 apart: %s", out)
+	}
+}
+
+// ADR-0349 §3: with no namespace kept from review, the line names none
+// kept, and --json --with-limit carries kept as an empty list.
+func TestKlusterDeploymentsWithNoneKeptGivesAnEmptyKept(t *testing.T) {
+	root, _ := klusterProject(t, "")
+	out, errOut, code := runKluster(t, root, false, "", "kluster", "deployments")
+	if code != 0 || strings.Contains(out, "kept from review") {
+		t.Errorf("none kept names none: %d %s %s", code, out, errOut)
+	}
+	out, _, code = runKluster(t, root, false, "", "kluster", "deployments", "--json", "--with-limit")
+	var l map[string]any
+	if code != 0 || json.Unmarshal([]byte(out), &l) != nil {
+		t.Fatalf("--json --with-limit: %d %s", code, out)
+	}
+	if k, ok := l["kept"].([]any); !ok || len(k) != 0 {
+		t.Errorf("kept with none kept is an empty list: %s", out)
 	}
 }
 

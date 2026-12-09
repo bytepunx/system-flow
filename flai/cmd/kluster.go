@@ -520,11 +520,16 @@ interrupted.
 A line under the table counts the stories in progress that hold a namespace,
 by a record or by a deploy their agent asked for that waits or runs, against
 kluster.agent_namespaces, and names the last deploy request refused for it.
+A story whose namespace is kept from review, one that last entered its
+active state from a waiting one, review on the baseline, after its namespace
+was first deployed, is named after the count as kept from review and not
+counted (ADR-0349). Columns and their kinds are the project's workflow's.
 
 --json prints an array of records, each with default, log, column, head,
 head_error, at_head, checks_asked_by, and, while a job runs on it, job.
 --json --with-limit prints one object instead: deployments, that array;
-live and holding, the count and the stories; limit; and refusals, the
+live and holding, the count and the stories; kept, the stories kept from
+review and not counted, an empty list when none; limit; and refusals, the
 requests refused for the limit, newest first, each with story, by, at,
 limit, and reason. It only reads, so any agent may run it.`,
 		Example: `  flai kluster deployments
@@ -543,6 +548,7 @@ limit, and reason. It only reads, so any agent may run it.`,
 			if _, err := kluster.New(root, repo.Manifest, kluster.System{}); err != nil {
 				return err
 			}
+			flow := repo.Flow()
 			l, err := kluster.List(root, kluster.ListOptions{
 				DefaultNamespace: repo.Manifest.KlusterNamespace(),
 				Limit:            repo.Manifest.KlusterAgentNamespaces(),
@@ -552,7 +558,14 @@ limit, and reason. It only reads, so any agent may run it.`,
 					}
 					return ""
 				},
-				Git: a.runner,
+				Transitions: func(story string) []workitem.Transition {
+					if it, err := repo.Get(story); err == nil {
+						return it.Transitions
+					}
+					return nil
+				},
+				Workflow: &flow,
+				Git:      a.runner,
 			})
 			if err != nil {
 				return err
@@ -624,13 +637,17 @@ func checksCell(d kluster.Deployment) string {
 	return d.ChecksOutcome + " by " + d.ChecksAskedBy
 }
 
-// limitLine counts l's story namespaces against the limit and names the
-// last request refused for it.
+// limitLine counts l's story namespaces against the limit, names the
+// stories whose namespace is kept from review and not counted (ADR-0349 §3),
+// and names the last request refused for it.
 func limitLine(l kluster.Listing) string {
 	var b strings.Builder
 	fmt.Fprintf(&b, "story namespaces live: %d of %d, kluster.agent_namespaces", l.Live, l.Limit)
 	if len(l.Holding) > 0 {
 		b.WriteString(" (" + strings.Join(l.Holding, ", ") + ")")
+	}
+	if len(l.Kept) > 0 {
+		b.WriteString("; kept from review, not counted: " + strings.Join(l.Kept, ", "))
 	}
 	if l.Limit == 0 {
 		b.WriteString("; deploys before review are off")

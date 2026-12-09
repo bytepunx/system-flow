@@ -711,7 +711,7 @@ func TestKlusterDeploymentsListsAStoryInProgressWithItsColumnHeadChecksAndWhoAsk
 	if e := ask(t, klusterHost(&on, &journal, nil), p, "kluster.deployments", `{}`, &whole); e != nil {
 		t.Fatal(e)
 	}
-	for _, k := range []string{"live", "holding", "limit", "refusals", "undeployed", "review"} {
+	for _, k := range []string{"live", "holding", "kept", "limit", "refusals", "undeployed", "review"} {
 		if _, ok := whole[k]; !ok {
 			t.Errorf("kluster.deployments answers %s: %v", k, whole)
 		}
@@ -728,6 +728,83 @@ func TestKlusterDeploymentsListsAStoryInProgressWithItsColumnHeadChecksAndWhoAsk
 		if _, ok := raw.Undeployed[2][k]; !ok {
 			t.Errorf("an undeployed row has %s: %v", k, raw.Undeployed[2])
 		}
+	}
+}
+
+// I-0453, ADR-0349: kluster.deployments counts a namespace kept from review,
+// made in review before its story was sent back to in-progress, apart from
+// the limit and names its story in kept; one made again after the send-back,
+// and one of a story never in review, count.
+func TestKlusterDeploymentsKeepsANamespaceKeptFromReviewOutOfTheCount(t *testing.T) {
+	c := &fakeCluster{name: "harbour"}
+	p, _ := berth(t, c)
+	kubeconfigAt(t, p.Root)
+	repo, err := workitem.Open(p.Root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	move := func(id string, at time.Duration, states ...string) {
+		for i, to := range states {
+			it, _ := repo.Get(id)
+			if _, err := repo.Transition(it, to, "olive", "checks failed", t0.Add(at+time.Duration(i)*time.Minute)); err != nil {
+				t.Fatalf("%s to %s: %v", id, to, err)
+			}
+		}
+	}
+	// sentBack is a story in progress that went to review at t0+5m and was
+	// sent back to in-progress at t0+10m
+	sentBack := func(title string) string {
+		id := inProgress(t, p.Root, title)
+		task, err := repo.Create(workitem.NewOptions{Type: workitem.Task, Title: "Rig " + title, Parent: id, Owner: "olive", Now: t0})
+		if err != nil {
+			t.Fatal(err)
+		}
+		move(task.ID, 2*time.Minute, workitem.Ready, workitem.InProgress, workitem.Done)
+		move(id, 5*time.Minute, workitem.Review)
+		move(id, 10*time.Minute, workitem.InProgress)
+		return id
+	}
+	kept, again, pulled := sentBack("Capstan"), sentBack("Winch"), inProgress(t, p.Root, "Bollard")
+	for story, held := range map[string]time.Time{kept: t0.Add(6 * time.Minute), again: t0.Add(20 * time.Minute), pulled: t0.Add(3 * time.Minute)} {
+		ns, err := kluster.StoryNamespace(story)
+		if err != nil {
+			t.Fatal(err)
+		}
+		recordAt(t, p.Root, kluster.Record{Story: story, Namespace: ns, Commit: strings.Repeat("d", 40), Images: []string{}, StartedAt: held.Add(time.Hour), HeldSince: held,
+			EndedAt: held.Add(time.Hour + time.Minute), Outcome: kluster.OutcomePassed, Steps: passedSteps(kluster.StepDeploy)})
+	}
+	var got KlusterDeployments
+	on, journal := true, []Entry{}
+	if e := ask(t, klusterHost(&on, &journal, nil), p, "kluster.deployments", `{}`, &got); e != nil {
+		t.Fatal(e)
+	}
+	if want := []string{again, pulled}; got.Live != 2 || !slices.Equal(got.Holding, want) || got.Limit != manifest.DefaultKlusterAgentNamespaces {
+		t.Errorf("live %d %v of %d, want 2 %v: the one kept from review is not counted", got.Live, got.Holding, got.Limit, want)
+	}
+	if !slices.Equal(got.Kept, []string{kept}) {
+		t.Errorf("kept = %v, want [%s]", got.Kept, kept)
+	}
+	var raw map[string]any
+	if e := ask(t, klusterHost(&on, &journal, nil), p, "kluster.deployments", `{}`, &raw); e != nil {
+		t.Fatal(e)
+	}
+	if k, ok := raw["kept"].([]any); !ok || len(k) != 1 || k[0] != kept {
+		t.Errorf("the answer's kept = %v", raw["kept"])
+	}
+}
+
+// ADR-0349 §3: kluster.deployments answers kept as an empty list when no
+// namespace is kept from review.
+func TestKlusterDeploymentsAnswersAnEmptyKeptWithNoneKept(t *testing.T) {
+	c := &fakeCluster{name: "harbour"}
+	p, _ := berth(t, c)
+	var raw map[string]any
+	on, journal := true, []Entry{}
+	if e := ask(t, klusterHost(&on, &journal, nil), p, "kluster.deployments", `{}`, &raw); e != nil {
+		t.Fatal(e)
+	}
+	if k, ok := raw["kept"].([]any); !ok || len(k) != 0 {
+		t.Errorf("kept with none kept is an empty list: %#v", raw["kept"])
 	}
 }
 

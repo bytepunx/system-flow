@@ -2870,9 +2870,9 @@ flai kluster deployments [flags]
 
 Lists the deployments flai recorded under .flai-cache/kluster/deployments: the default namespace's first, then each story's by its number. Each row gives the namespace, the story, its column on the board, the commit, whether that is the story branch's head (yes, no, or - when it is not known), the deploy's outcome, the last checks run's outcome and who asked for it, who asked for the deploy (the story's agent, flai serve for the review pass, or - for a shell), and when it ended. A namespace a job acts on now shows that job; a record a job left running when it ended without its outcome shows interrupted.
 
-A line under the table counts the stories in progress that hold a namespace, by a record or by a deploy their agent asked for that waits or runs, against kluster.agent\_namespaces, and names the last deploy request refused for it.
+A line under the table counts the stories in progress that hold a namespace, by a record or by a deploy their agent asked for that waits or runs, against kluster.agent\_namespaces, and names the last deploy request refused for it. A story whose namespace is kept from review, one that last entered its active state from a waiting one, review on the baseline, after its namespace was first deployed, is named after the count as kept from review and not counted (ADR-0349). Columns and their kinds are the project's workflow's.
 
---json prints an array of records, each with default, log, column, head, head\_error, at\_head, checks\_asked\_by, and, while a job runs on it, job. --json --with-limit prints one object instead: deployments, that array; live and holding, the count and the stories; limit; and refusals, the requests refused for the limit, newest first, each with story, by, at, limit, and reason. It only reads, so any agent may run it.
+--json prints an array of records, each with default, log, column, head, head\_error, at\_head, checks\_asked\_by, and, while a job runs on it, job. --json --with-limit prints one object instead: deployments, that array; live and holding, the count and the stories; kept, the stories kept from review and not counted, an empty list when none; limit; and refusals, the requests refused for the limit, newest first, each with story, by, at, limit, and reason. It only reads, so any agent may run it.
 
 Examples:
 
