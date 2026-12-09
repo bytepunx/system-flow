@@ -6,7 +6,7 @@ title: Narrative, index, and notice-log writes take no lock, and docedit's atomi
 status: backlog
 owner: alex
 created: 2026-12-09T00:06:12Z
-updated: 2026-12-09T17:04:30Z
+updated: 2026-12-09T17:15:12Z
 transitions:
   - to: ready
     at: 2026-12-09T05:12:13Z
@@ -85,10 +85,10 @@ cost_of_delay:
   at: 2026-12-09T05:08:02Z
 forecast:
   duration: 2h
-  delivery: 2026-12-09T20:58:00Z
-  basis: "Its own forecast of 2h; 4th in the pull order with an in-progress limit of 3, behind S-0910, S-0912, S-0914, S-0907, S-0905 and S-0241."
+  delivery: 2026-12-09T22:03:00Z
+  basis: "Its own forecast of 2h; 5th in the pull order with an in-progress limit of 2, behind S-0910, S-0912, S-0914, S-0907, S-0921, S-0905 and S-0241."
   by: flai
-  at: 2026-12-09T17:04:30Z
+  at: 2026-12-09T17:15:12Z
 finalized:
   by: alex
   at: 2026-12-09T05:11:54Z

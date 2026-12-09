@@ -6,7 +6,7 @@ title: "flai check finds `issues.summary` outside the story at close-out"
 status: backlog
 owner: alex
 created: 2026-12-09T00:06:26Z
-updated: 2026-12-09T16:34:44Z
+updated: 2026-12-09T17:15:12Z
 transitions:
   - to: ready
     at: 2026-12-09T05:12:13Z
@@ -57,10 +57,10 @@ cost_of_delay:
   at: 2026-12-09T05:10:57Z
 forecast:
   duration: 1h30m
-  delivery: 2026-12-09T21:50:00Z
-  basis: "Its own forecast of 1h30m; 8th in the pull order with an in-progress limit of 3, behind S-0901, S-0912, S-0914, S-0910, S-0907, S-0905, S-0241, S-0902, S-0904 and S-0909."
+  delivery: 2026-12-09T23:50:00Z
+  basis: "Its own forecast of 1h30m; 8th in the pull order with an in-progress limit of 2, behind S-0910, S-0912, S-0914, S-0907, S-0921, S-0905, S-0241, S-0902, S-0904 and S-0909."
   by: flai
-  at: 2026-12-09T16:34:44Z
+  at: 2026-12-09T17:15:12Z
 finalized:
   by: alex
   at: 2026-12-09T05:12:02Z
