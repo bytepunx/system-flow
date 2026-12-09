@@ -22,4 +22,4 @@ The decision, from S-0903's Decisions (`wip/archive/agents/S-0903.md`):
 No re-check of the file between the confine and the read, unlike ADR-0300's log.read: changing a file into a link in that window needs write access to the checkout, which reaches the outside files already. The fix is for committed links, as I-0392 describes.
 ```
 
-So a later story need not add a check-then-read guard to `docedit` for that window. ADR-0300 (`design/adrs/0300-the-dashboard-reads-a-log-flai-wrote-through-log-read-confined-to-the-project-s.md`) refuses a file that changes between the check and the read for `log.read`, which reads paths outside the checkout. `docedit` reads only inside it.
+So a later story need not add a check-then-read guard to `docedit` for that window. ADR-0300 (`design/adrs/0300-the-dashboard-reads-a-log-flai-wrote-through-log-read-confined-to-the-project-s.md`) refuses a file that changes between the check and the read for `log.read`, which also reads flai serve's state folder, outside the checkout, where every served project's agent runs live.
