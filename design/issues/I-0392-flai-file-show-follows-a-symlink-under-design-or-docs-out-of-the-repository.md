@@ -7,7 +7,7 @@ count: 1
 cost: 5m
 first_reported: 2026-11-16T06:16:39Z
 last_reported: 2026-11-16T06:16:39Z
-updated: 2026-11-16T06:16:39Z
+updated: 2026-12-09T00:06:13Z
 usage:
   strategic:
     - kind: analyzer
@@ -45,3 +45,5 @@ flai/internal/docedit/file.go:52-80 FileReach checks the path by string prefix, 
 ## Remediation
 
 Found by the analysis in [2026-11-16-all.md](../analysis/2026-11-16-all.md).
+
+Story S-0903 remediates this issue, created from it at 2026-12-09T00:06:13Z.
