@@ -1,6 +1,7 @@
 #!/usr/bin/env sh
 # Smoke tests: end-to-end. Render the template and check it; check this repository
-# and its CI pins (scripts/ci-pins.sh, S-0630); check without Docker that
+# and its CI pins (scripts/ci-pins.sh, S-0630), with ci-pins-test.sh, which
+# checks the rules for I-0394 on a copy; check without Docker that
 # agent-container.sh runs the manifest's layer image (I-0279) and that
 # agent-image.sh builds with no login when the credential helper fails (I-0339);
 # and check that flai-build.sh stamps a story worktree's bin/flai with the
@@ -87,8 +88,12 @@ else
   "$ROOT/scripts/check.sh"
 fi
 
-echo "smoke: CI pins: actions by commit SHA, read-only top-level permissions, exact images, one lockfile"
+echo "smoke: CI pins: actions by commit SHA, read-only top-level permissions, exact images, one lockfile, the vulnerability scans, npm tools from lockfiles"
 "$ROOT/scripts/ci-pins.sh"
+
+# ci-pins.sh's own test: it fails a copy that drops a scan or installs an npm package as I-0394 found
+echo "smoke: ci-pins.sh fails a missing vulnerability scan and an npm install outside a lockfile (I-0394)"
+"$ROOT/scripts/ci-pins-test.sh"
 
 echo "smoke: agent-container.sh runs the manifest's layer image (I-0279)"
 "$ROOT/scripts/agent-container-test.sh"

@@ -25,12 +25,24 @@
 #     claude-code layer's ${BASE} is, which the release passes by its digest
 #   - scripts/litellm.sh's default LITELLM_IMAGE, checked as an image is
 #   - more than one lockfile under flaiover/, or a package-lock.json at the root
-# smoke.sh runs it, so CI's system-flow-check.yml and the close-out run it.
+#   - no workflow under .github/workflows that runs govulncheck, pnpm audit, or
+#     npm audit, one finding for each scan missing, read from the run: steps
+#     alone (S-0905, I-0394)
+#   - a command in a script under scripts/ that runs npx with a package, or npm
+#     install, i, add, exec, or x with one, rather than npm ci from a committed
+#     lockfile, as scripts/tools/<tool>/ holds (S-0905, I-0394). A command is
+#     the first word of a line or of what follows &&, ||, ;, or |, after exec,
+#     then, do, and the like and any VAR=value; a comment, a quoted string, or a
+#     word inside one is not, so an echo that names npm install is not flagged
+# smoke.sh runs it, and then ci-pins-test.sh, which checks each rule against a
+# copy of this repository, so CI's system-flow-check.yml and the close-out run
+# them.
 set -eu
 ROOT=${1:-"$(cd "$(dirname "$0")/.." && pwd)"}
 cd "$ROOT"
 out=$(mktemp)
-trap 'rm -f "$out"' EXIT
+runs=$(mktemp)
+trap 'rm -f "$out" "$runs"' EXIT
 
 # The tag check, shared by every image reference: $1 is the reference with its
 # ARGs expanded. It prints the reason the reference fails, or nothing.
@@ -81,7 +93,88 @@ for f in .github/workflows/*.yml .github/workflows/*.yaml; do
     }
     END { if (!seen) report(1, "no top-level permissions: block; grant contents: read") }
   ' "$f" >>"$out"
+  # What its run: steps run, one line each: a run: line's command, or each
+  # line of its block scalar, comments left out.
+  awk '
+    {
+      match($0, /^[[:space:]]*/); lead = RLENGTH
+      if (inrun) {
+        if ($0 ~ /^[[:space:]]*$/ || lead > ind) {
+          if ($0 !~ /^[[:space:]]*#/) print
+          next
+        }
+        inrun = 0
+      }
+    }
+    /^[[:space:]]*(-[[:space:]]+)?run:/ {
+      v = $0; sub(/^[[:space:]]*(-[[:space:]]+)?run:[[:space:]]*/, "", v)
+      if (v ~ /^[|>][-+0-9]*[[:space:]]*(#.*)?$/) { inrun = 1; ind = lead; next }
+      sub(/[[:space:]]+#.*$/, "", v)
+      print v
+    }
+  ' "$f" >>"$runs"
 done
+
+# Vulnerability scans: some workflow runs each of them. need_scan names the
+# scan $1, the extended regular expression $2 that finds it in a run: step, and
+# what it scans, $3.
+need_scan() {
+  if ! grep -Eq "$2" "$runs"; then
+    echo ".github/workflows:1: no workflow runs $1, which scans $3; run it in .github/workflows/vulnerability-scan.yml (I-0394)" >>"$out"
+  fi
+}
+need_scan govulncheck '(^|[^[:alnum:]_-])govulncheck([^[:alnum:]_-]|$)' "flai/'s modules and the Go standard library it reaches"
+need_scan "pnpm audit" '(^|[^[:alnum:]_-])pnpm[[:space:]]+audit([^[:alnum:]_-]|$)' "flaiover/pnpm-lock.yaml"
+need_scan "npm audit" '(^|[^[:alnum:]_-])npm[[:space:]]+audit([^[:alnum:]_-]|$)' "the npm tools' lockfiles under scripts/tools/"
+
+# Scripts: npx, or npm install, with a package, which installs it from no
+# lockfile. Lines continued with a backslash are joined, and reported at their
+# first line. Quoted strings become one word, Q, so a separator or a command
+# name inside one is not read, while a quoted package still counts as one.
+find scripts -name node_modules -prune -o -type f -name '*.sh' -exec awk '
+  function report(reason) { print FILENAME ":" start ": " reason }
+  # option_value says whether npm or npx option o takes the next word as its value.
+  function option_value(o) {
+    return o ~ /^(--prefix|--registry|--cache|--userconfig|--globalconfig|--loglevel|--tag|--workspace|-w|--omit|--include|--install-strategy|--before|-C|--package|-p|--call|-c)$/
+  }
+  # package_after says whether words w[j] onward name a package: a word that is
+  # no option, no option value, and no redirection.
+  function package_after(w, j, n) {
+    for (; j <= n; j++) {
+      if (w[j] ~ /^[0-9]*[<>]/) { if (w[j] ~ /^[0-9]*[<>]&?$/) j++; continue }
+      if (w[j] ~ /^-/) { if (index(w[j], "=") == 0 && option_value(w[j])) j++; continue }
+      if (w[j] != "") return 1
+    }
+    return 0
+  }
+  function check(cmd,   w, n, i, s) {
+    sub(/^[[:space:]]+/, "", cmd)
+    n = split(cmd, w, /[[:space:]]+/)
+    i = 1
+    while (i <= n && (w[i] ~ /^(exec|then|do|else|if|elif|while|until|!|\{|\(|time|env|nohup)$/ || w[i] ~ /^[A-Za-z_][A-Za-z0-9_]*=/)) i++
+    if (w[i] == "npx") {
+      if (package_after(w, i + 1, n)) report("npx runs a package from no lockfile; install it with npm ci from a lockfile under scripts/tools/ and run its bin")
+      return
+    }
+    if (w[i] != "npm") return
+    for (s = i + 1; s <= n && w[s] ~ /^-/; s++) if (index(w[s], "=") == 0 && option_value(w[s])) s++
+    if (w[s] ~ /^(install|i|in|isntall|add)$/ && package_after(w, s + 1, n)) report("npm " w[s] " installs a package from no lockfile; install it with npm ci from a lockfile under scripts/tools/")
+    else if (w[s] ~ /^(exec|x)$/ && package_after(w, s + 1, n)) report("npm " w[s] " runs a package from no lockfile; install it with npm ci from a lockfile under scripts/tools/ and run its bin")
+  }
+  FNR == 1 { joined = "" }
+  {
+    if (joined == "") start = FNR
+    if ($0 ~ /\\$/) { joined = joined substr($0, 1, length($0) - 1) " "; next }
+    line = joined $0; joined = ""
+    if (line ~ /^[[:space:]]*#/) next
+    gsub(/"([^"\\]|\\.)*"/, "Q", line)
+    gsub(/'\''[^'\'']*'\''/, "Q", line)
+    sub(/(^|[[:space:]])#.*$/, "", line)
+    gsub(/&&|\|\||;|\|/, "\n", line)
+    n = split(line, seg, "\n")
+    for (k = 1; k <= n; k++) check(seg[k])
+  }
+' {} + >>"$out"
 
 # Dockerfiles: each FROM, with ARG defaults expanded.
 for f in flaiover/Dockerfile flai/images/*/Dockerfile; do
@@ -215,4 +308,4 @@ if [ -s "$out" ]; then
   echo "ci-pins: $(wc -l <"$out" | tr -d ' ') findings: pin each to an exact version or commit (design/tech/ci.md)" >&2
   exit 1
 fi
-echo "ci-pins: every action, image, workflow permission, and lockfile is pinned"
+echo "ci-pins: every action, image, workflow permission, and lockfile is pinned, the workflows run every vulnerability scan, and no script installs an npm package outside a lockfile"

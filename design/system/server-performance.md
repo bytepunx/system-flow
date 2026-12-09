@@ -1,6 +1,6 @@
 ---
 title: Server-side response times
-updated: 2026-12-03
+updated: 2026-12-09
 status: active
 topics: [server-side, back-end, cli, dashboard]
 ---
@@ -1055,7 +1055,7 @@ A warm 365-day call took 0.91 times a warm 30-day one, against 1.33 times before
 
 ### Cause 19 fixed: flai accept lints each set once with the installed markdownlint (S-0609)
 
-- `scripts/lint-md.sh` runs the `markdownlint-cli2` on `PATH` when it is the pinned version, read from its `package.json` without starting node, and falls back to `npx` otherwise. `scripts/install-tools.sh` installs the pinned version into `.flai-cache/markdownlint` and links it into `bin/`. `flai task done` gains from this alone: it still runs the fix twice.
+- `scripts/lint-md.sh` runs the `markdownlint-cli2` on `PATH` when it is the pinned version, read from its `package.json` without starting node. Otherwise it installs the pinned version once, with `npm ci` from `scripts/tools/markdownlint/`'s lockfile, into the tool cache, and runs it from there. `scripts/install-tools.sh` installs the pinned version the same way into `.flai-cache/markdownlint` and links it into `bin/`. `flai task done` gains from this alone: it still runs the fix twice.
 - `verify.FixRemaining` runs each tier's fix command once and answers what its exit says remains. `flai accept` refuses from that, at preflight over the main checkout's uncommitted files and after the rebase over the branch's files, and runs the check after the fix only when the fix cannot say ([ADR-0265](../adrs/0265-flai-accept-takes-a-tier-s-fix-command-s-exit-as-what-the-fix-left-exit-0.md)). The fixes before the acceptance's commits run only over files new or changed since the preflight fix, by content. So an acceptance runs the markdown tier three times, not five: once for each set, and once over the files it wrote itself, such as the archive.
 - The preview reads the main checkout's `git status --porcelain` once and answers every question it asks from it. The preflight lint and the fix before the shared-set commit take the preview's lists. An acceptance reads the main checkout's status twice, not three times: before anything changes, and after the merge and the archive. Resuming an acceptance whose commit failed reads it twice, not five times.
 

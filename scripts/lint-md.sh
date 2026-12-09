@@ -22,9 +22,20 @@
 # fresh clone and in CI with Node alone. The install goes to a temporary folder
 # beside it, renamed into place once whole, since many worktrees and close-outs
 # lint at once: a run that loses the race keeps the winner's copy.
+# With --bin, it lints nothing: it finds, or installs, that markdownlint-cli2
+# the same way and prints the path of the executable to run, alone on stdout,
+# so mdlint-fixtures.sh runs the version this script does.
 set -eu
 . "$(dirname "$0")/env.sh"
 cd "$ROOT"
+bin_only=
+if [ "${1:-}" = --bin ]; then
+  bin_only=1
+  shift
+  # Its progress lines go to stderr, and so does npm ci's output, so stdout
+  # holds the path alone.
+  exec 3>&1 1>&2
+fi
 MDLINT_TOOL="$ROOT/scripts/tools/markdownlint"
 MDLINT_PIN="$(sed -n 's/^[[:space:]]*"markdownlint-cli2":[[:space:]]*"\([0-9][^"]*\)".*/\1/p' "$MDLINT_TOOL/package.json")"
 if [ -z "$MDLINT_PIN" ]; then
@@ -90,6 +101,14 @@ else
     mdlint_install
   fi
   mdlint() { "$MDLINT_PREFIX/node_modules/.bin/markdownlint-cli2" "$@"; }
+fi
+if [ -n "$bin_only" ]; then
+  if mdlint_installed; then
+    command -v markdownlint-cli2 >&3
+  else
+    printf '%s\n' "$MDLINT_PREFIX/node_modules/.bin/markdownlint-cli2" >&3
+  fi
+  exit 0
 fi
 if [ "$#" -gt 0 ]; then
   mdlint "$@"
