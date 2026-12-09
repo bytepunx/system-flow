@@ -7,7 +7,7 @@ count: 1
 cost: 5m
 first_reported: 2026-11-16T06:16:44Z
 last_reported: 2026-11-16T06:16:44Z
-updated: 2026-11-16T06:16:44Z
+updated: 2026-12-09T00:06:14Z
 usage:
   strategic:
     - kind: analyzer
@@ -45,3 +45,5 @@ flai/internal/formulas/formulas.go:458-465 Fill replaces {{name}} with the value
 ## Remediation
 
 Found by the analysis in [2026-11-16-all.md](../analysis/2026-11-16-all.md).
+
+Story S-0904 remediates this issue, created from it at 2026-12-09T00:06:14Z.
