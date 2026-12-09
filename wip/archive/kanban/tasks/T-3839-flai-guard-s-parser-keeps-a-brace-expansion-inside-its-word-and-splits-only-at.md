@@ -25,14 +25,14 @@ usage:
   source: log
   seconds: 1048
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
       input: 26
-      output: 175
-      cache_read: 3076616
-      cache_write: 13810
-      cost: 1.2163
+      output: 3113
+      cache_read: 3045681
+      cache_write: 44745
+      cost: 1.0295
 ---
 # T-3839 flai guard's parser keeps a brace expansion inside its word and splits only at a group's braces
 

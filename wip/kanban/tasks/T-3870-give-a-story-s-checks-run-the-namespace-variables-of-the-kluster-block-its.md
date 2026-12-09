@@ -3,11 +3,11 @@ id: T-3870
 type: task
 nature: improvement
 title: Give a story's checks run the namespace variables of the kluster block its namespace was deployed with
-status: in-progress
+status: done
 parent: S-0901
 owner: alex
 created: 2026-12-09T05:07:13Z
-updated: 2026-12-09T15:34:19Z
+updated: 2026-12-09T16:21:28Z
 transitions:
   - to: ready
     at: 2026-12-09T10:06:59Z
@@ -15,10 +15,25 @@ transitions:
   - to: in-progress
     at: 2026-12-09T15:34:19Z
     by: system-flow
+  - to: done
+    at: 2026-12-09T16:21:28Z
+    by: agent-S-0901
 stream: S-0901
 tags: [flai, serve, checks, kluster]
-touches: [flai/internal/serve/kluster.go, flai/internal/serve/kluster_test.go]
+touches: [flai/internal/serve/kluster.go, flai/internal/serve/kluster_test.go, flai/internal/kluster/deploy.go, flai/internal/kluster/deploy_test.go, flai/internal/serve/agents_test.go, flai/internal/serve/checks_test.go, flai/internal/serve/kluster_env.go, flai/internal/serve/statejob_test.go]
 after: [T-3865]
+usage:
+  source: log
+  seconds: 2829
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-5
+      input: 164
+      output: 910
+      cache_read: 8702951
+      cache_write: 547692
+      cost: 3.6413
 ---
 # T-3870 Give a story's checks run the namespace variables of the kluster block its namespace was deployed with
 

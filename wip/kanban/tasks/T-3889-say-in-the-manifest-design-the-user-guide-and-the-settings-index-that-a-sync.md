@@ -3,11 +3,11 @@ id: T-3889
 type: task
 nature: improvement
 title: Say in the manifest design, the user guide, and the settings index that a sync installs a sub-project whose install paths main changed
-status: in-progress
+status: done
 parent: S-0914
 owner: alex
 created: 2026-12-09T05:08:11Z
-updated: 2026-12-09T16:07:29Z
+updated: 2026-12-09T16:26:17Z
 transitions:
   - to: ready
     at: 2026-12-09T16:06:01Z
@@ -15,10 +15,25 @@ transitions:
   - to: in-progress
     at: 2026-12-09T16:07:29Z
     by: agent-S-0914
+  - to: done
+    at: 2026-12-09T16:26:17Z
+    by: agent-S-0914
 stream: S-0914
 tags: [flai, docs]
 touches: [design/system/project-manifest.md, docs/users/flai.md, docs/operators/settings.md]
 after: [T-3882]
+usage:
+  source: log
+  seconds: 1110
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-5
+      input: 66
+      output: 511
+      cache_read: 2898236
+      cache_write: 71967
+      cost: 1.1692
 ---
 # T-3889 Say in the manifest design, the user guide, and the settings index that a sync installs a sub-project whose install paths main changed
 

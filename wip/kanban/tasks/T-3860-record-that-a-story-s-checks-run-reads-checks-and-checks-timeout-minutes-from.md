@@ -32,7 +32,7 @@ usage:
       output: 436
       cache_read: 3219314
       cache_write: 96603
-      cost: 1.3048
+      cost: 1.3053
 ---
 # T-3860 Record that a story's checks run reads checks and checks_timeout_minutes from its branch, in an ADR refining ADR-0341 and the design
 

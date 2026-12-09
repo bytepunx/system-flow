@@ -2,14 +2,14 @@
 id: D-0695
 title: "A story made from an issue still uncommitted in the main checkout closes it with flai issue close in the main checkout, without --commit, since its worktree has no copy of the issue file; the acceptance commits it"
 kind: decision
-sources: [S-0858, I-0427, I-0426, S-0863, S-0866, S-0882, S-0891, S-0888, S-0892, S-0894, S-0898, S-0895, S-0899, S-0918, S-0900, S-0908, S-0915, S-0920]
+sources: [S-0858, I-0427, I-0426, S-0863, S-0866, S-0882, S-0891, S-0888, S-0892, S-0894, S-0898, S-0895, S-0899, S-0918, S-0900, S-0908, S-0915, S-0920, S-0911]
 topics: [flai, cli, issues]
-paths: [design/issues]
+paths: [design/issues, flai/internal/issues/stories.go, flai/internal/storygit/open.go]
 date: 2026-11-29
 status: active
 absorbed_by: ""
 asked_again: []
-cited: [S-0863, S-0865, S-0866, S-0882, S-0888, S-0891, S-0892, S-0894, S-0895, S-0898, S-0899, S-0900, S-0901, S-0903, S-0908, S-0911, S-0915, S-0918, S-0920, T-3844, TH-1408]
+cited: [S-0863, S-0865, S-0866, S-0882, S-0888, S-0891, S-0892, S-0894, S-0895, S-0898, S-0899, S-0900, S-0901, S-0903, S-0908, S-0911, S-0913, S-0914, S-0915, S-0918, S-0920, T-3844, TH-1408]
 ---
 
 # D-0695 A story made from an issue still uncommitted in the main checkout closes it with flai issue close in the main checkout, without --commit, since its worktree has no copy of the issue file; the acceptance commits it
@@ -22,7 +22,7 @@ S-0858's narrative records the decision:
 Closed it in the main checkout without --commit: the acceptance commits main's uncommitted design files (ADR-0248). The issue path stays out of the branch's change; recorded as I-0427.
 ```
 
-So a story whose issue is untracked in the main checkout closes it there, without `--commit`, and keeps the issue's path out of its own branch. I-0427 records the friction and is open.
+So a story whose issue is untracked in the main checkout closes it there, without `--commit`, and keeps the issue's path out of its own branch. I-0427 recorded the friction; S-0911 fixed it.
 
 The rule turns on where the issue file is. When it is on main, the worktree has its copy, and the story closes it there with `--commit` as usual. Each of these stories' narratives records that case under Decisions, in the words "I-nnnn is on main, so it is closed in the worktree with --commit (D-0695 does not apply)":
 
@@ -46,4 +46,12 @@ The rule turns on where the issue file is. When it is on main, the worktree has 
 
 S-0895 closed I-0452 with `flai issue close --commit` after its last task's `task_done`, so the close is a commit of its own on the branch.
 
-Sources: S-0858 (`wip/archive/agents/S-0858.md` § Decisions), I-0427, I-0426, S-0863, S-0866, S-0882, S-0888, S-0891, S-0892, S-0894, S-0898, S-0895, S-0899, S-0918, S-0900, S-0908, S-0915, S-0920; [ADR-0248](../adrs/0248-every-acceptance-commits-the-main-checkout-s-uncommitted-files-under-wip-design.md).
+S-0911 removed the cause ([ADR-0352](../adrs/0352-flai-story-start-and-flai-stream-open-commit-the-main-checkout-s-uncommitted.md), accepted 2026-12-09). `flai story start`, `flai stream open`, and `flai serve`'s container launch now commit the main checkout's issues folder on main, in a commit of their own, before they cut a new story branch whose story an uncommitted issue there names as made from it. The story's worktree then has the issue, and the story closes it there with `--commit`. S-0911's narrative records:
+
+```text
+D-0695's workaround stays for a failed commit.
+```
+
+So the workaround above applies only when that commit fails, which flai logs as a warning naming the paths, or when the story was started by a flai older than the release that carries S-0911. S-0911 was accepted 2026-12-09 and was not yet released then.
+
+Sources: S-0858 (`wip/archive/agents/S-0858.md` § Decisions), I-0427, I-0426, S-0863, S-0866, S-0882, S-0888, S-0891, S-0892, S-0894, S-0898, S-0895, S-0899, S-0918, S-0900, S-0908, S-0915, S-0920, S-0911 (`wip/archive/agents/S-0911.md` § Decisions); [ADR-0248](../adrs/0248-every-acceptance-commits-the-main-checkout-s-uncommitted-files-under-wip-design.md).

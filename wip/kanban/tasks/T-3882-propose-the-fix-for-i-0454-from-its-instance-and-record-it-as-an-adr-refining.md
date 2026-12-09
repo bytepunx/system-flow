@@ -23,7 +23,7 @@ tags: [flai, adr]
 touches: [design/adrs/README.md, design/adrs/0354-flai-stream-sync-and-flai-task-done-s-sync-run-a-sub-project-s-install-command.md]
 usage:
   source: log
-  seconds: 40
+  seconds: 43
   estimated: true
   priced_by: estimate
   models:

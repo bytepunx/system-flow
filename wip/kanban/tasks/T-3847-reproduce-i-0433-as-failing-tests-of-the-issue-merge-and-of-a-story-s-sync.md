@@ -3,12 +3,18 @@ id: T-3847
 type: task
 nature: improvement
 title: Reproduce I-0433 as failing tests of the issue merge and of a story's sync after it closes its issue
-status: backlog
+status: in-progress
 parent: S-0912
 owner: alex
 created: 2026-12-09T05:06:30Z
-updated: 2026-12-09T05:06:55Z
-transitions: []
+updated: 2026-12-09T16:34:17Z
+transitions:
+  - to: ready
+    at: 2026-12-09T16:34:15Z
+    by: agent-S-0912
+  - to: in-progress
+    at: 2026-12-09T16:34:17Z
+    by: agent-S-0912
 stream: S-0912
 tags: [flai, sync, issues, tests]
 touches: [flai/internal/issues/merge_test.go, flai/cmd/stream_sync_test.go]

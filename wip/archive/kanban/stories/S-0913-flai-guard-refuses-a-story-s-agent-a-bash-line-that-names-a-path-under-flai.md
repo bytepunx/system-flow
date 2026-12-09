@@ -3,10 +3,10 @@ id: S-0913
 type: story
 nature: improvement
 title: flai guard refuses a story's agent a Bash line that names a path under flai/internal/kluster/, reading it as the kluster program
-status: in-progress
+status: done
 owner: alex
 created: 2026-12-09T00:06:22Z
-updated: 2026-12-09T16:04:49Z
+updated: 2026-12-09T16:34:43Z
 transitions:
   - to: ready
     at: 2026-12-09T05:12:10Z
@@ -14,6 +14,12 @@ transitions:
   - to: in-progress
     at: 2026-12-09T15:46:28Z
     by: agent-S-0913
+  - to: review
+    at: 2026-12-09T16:33:27Z
+    by: agent-S-0913
+  - to: done
+    at: 2026-12-09T16:34:43Z
+    by: orchestrator
 tags: [flai, guard]
 topics: [guard, kluster]
 touches: [flai/internal/guard/guard_shell.go, flai/internal/guard/guard_test.go, flai/internal/guard/kluster_test.go, design/system/kluster.md, docs/users/flai.md, design/issues/I-0434-flai-guard-refuses-a-story-s-agent-a-bash-line-that-names-a-path-under-flai.md, design/issues/summary.md, flai/internal/guard/guard_rules.go]
@@ -24,20 +30,19 @@ agent:
     effort: high
 usage:
   source: log
-  seconds: 1167
-  estimated: true
-  priced_by: estimate
+  seconds: 2829
+  priced_by: harness
   turns:
     - day: 2026-12-09
-      ceremony: 2
-      work: 32
+      ceremony: 3
+      work: 72
   models:
     - model: claude-opus-5-5
-      input: 72
-      output: 623
-      cache_read: 7076772
-      cache_write: 252142
-      cost: 2.8845
+      input: 158
+      output: 19195
+      cache_read: 18782183
+      cache_write: 275935
+      cost: 6.3484
   strategic:
     - kind: planner
       seconds: 32
@@ -90,8 +95,8 @@ finalized:
 This story remediates [I-0434](../../../design/issues/I-0434-flai-guard-refuses-a-story-s-agent-a-bash-line-that-names-a-path-under-flai.md), "flai guard refuses a story's agent a Bash line that names a path under flai/internal/kluster/, reading it as the kluster program". The issue recommends no solution yet: propose one from its instances before building it.
 
 ## Acceptance criteria
-- [ ] The cause I-0434 describes no longer occurs, with a test that reproduces it where one fits
-- [ ] I-0434 is closed with `flai issue close I-0434 --reason` saying what fixed it
+- [x] The cause I-0434 describes no longer occurs, with a test that reproduces it where one fits
+- [x] I-0434 is closed with `flai issue close I-0434 --reason` saying what fixed it
 
 ## Tasks
 - T-3839 flai guard's parser keeps a brace expansion inside its word and splits only at a group's braces
@@ -124,3 +129,12 @@ Touches:
 Figures: flai forecast answered 2m with no touches, then 19m with these seven; raised to 45m, for the reasons in the forecast's basis. Cost of delay value 10 USD a week, as flai cod computed from the 4m per 168h cycle at 150 USD an hour; it stands.
 
 No `after`: the story reads no other story's output.
+
+### Accepted by the orchestrator
+
+- Verified: d70d00e770197cdb5d7b8bab0c363c6f7ad5c4c6
+- At: 2026-12-09T16:34:43Z
+
+Verdict: met at d70d00e770197cdb5d7b8bab0c363c6f7ad5c4c6
+- 1: flai/internal/guard/guard_shell.go, flai/internal/guard/guard_rules.go, flai/internal/guard/kluster_test.go, flai/internal/guard/guard_test.go, design/system/kluster.md, docs/users/flai.md
+- 2: design/issues/I-0434-flai-guard-refuses-a-story-s-agent-a-bash-line-that-names-a-path-under-flai.md, design/issues/summary.md

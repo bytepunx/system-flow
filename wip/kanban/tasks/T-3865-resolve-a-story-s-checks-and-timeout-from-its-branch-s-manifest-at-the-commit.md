@@ -24,16 +24,16 @@ touches: [flai/internal/serve/checks_config.go, flai/internal/serve/checks.go, f
 after: [T-3853]
 usage:
   source: log
-  seconds: 544
+  seconds: 1622
   estimated: true
   priced_by: estimate
   models:
     - model: claude-opus-5-5
-      input: 87
-      output: 430
-      cache_read: 5677296
-      cache_write: 178198
-      cost: 2.304
+      input: 117
+      output: 587
+      cache_read: 6951451
+      cache_write: 232600
+      cost: 2.8278
 ---
 # T-3865 Resolve a story's checks and timeout from its branch's manifest at the commit the run checks, from every entry point
 

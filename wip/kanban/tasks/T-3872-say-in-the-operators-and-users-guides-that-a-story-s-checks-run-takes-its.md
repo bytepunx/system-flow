@@ -24,16 +24,16 @@ touches: [docs/users/flai.md, docs/operators/settings.md, docs/operators/index.m
 after: [T-3860]
 usage:
   source: log
-  seconds: 544
+  seconds: 1656
   estimated: true
   priced_by: estimate
   models:
     - model: claude-opus-5-5
-      input: 19
-      output: 69
-      cache_read: 385957
-      cache_write: 42352
-      cost: 0.1685
+      input: 57
+      output: 266
+      cache_read: 2050659
+      cache_write: 109912
+      cost: 0.8505
 ---
 # T-3872 Say in the operators' and users' guides that a story's checks run takes its checks, timeout, and cluster from its branch
 

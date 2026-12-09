@@ -24,16 +24,16 @@ touches: [design/issues/I-0434-flai-guard-refuses-a-story-s-agent-a-bash-line-th
 after: [T-3839]
 usage:
   source: log
-  seconds: 4
+  seconds: 8
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
       input: 2
-      output: 24
-      cache_read: 266846
-      cache_write: 768
-      cost: 0.1053
+      output: 270
+      cache_read: 263739
+      cache_write: 3875
+      cost: 0.0891
 ---
 # T-3842 Close I-0434 with what fixed it
 

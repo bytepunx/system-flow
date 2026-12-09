@@ -32,7 +32,7 @@ usage:
       output: 101
       cache_read: 832040
       cache_write: 62525
-      cost: 0.352
+      cost: 0.3521
 ---
 # T-3853 Parse a manifest's checks and checks_timeout_minutes from bytes read at a commit
 

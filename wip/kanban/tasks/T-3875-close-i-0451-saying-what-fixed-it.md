@@ -3,19 +3,37 @@ id: T-3875
 type: task
 nature: remediation
 title: Close I-0451 saying what fixed it
-status: ready
+status: done
 parent: S-0901
 owner: alex
 created: 2026-12-09T05:07:26Z
-updated: 2026-12-09T10:06:59Z
+updated: 2026-12-09T16:21:57Z
 transitions:
   - to: ready
     at: 2026-12-09T10:06:59Z
     by: system-flow
+  - to: in-progress
+    at: 2026-12-09T16:21:48Z
+    by: system-flow
+  - to: done
+    at: 2026-12-09T16:21:57Z
+    by: agent-S-0901
 stream: S-0901
 tags: [issues, checks]
 touches: [design/issues/I-0451-a-story-s-checks-run-against-its-namespace-uses-main-s-checks-list-and-checks.md, design/issues/summary.md]
 after: [T-3865, T-3870]
+usage:
+  source: log
+  seconds: 5
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-5
+      input: 4
+      output: 48
+      cache_read: 396918
+      cache_write: 1831
+      cost: 0.157
 ---
 # T-3875 Close I-0451 saying what fixed it
 

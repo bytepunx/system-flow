@@ -3,15 +3,18 @@ id: T-3886
 type: task
 nature: improvement
 title: flai stream sync and task done's sync run a sub-project's install in the worktree when the rebase brings in its install paths, with a test that reproduces I-0454
-status: ready
+status: in-progress
 parent: S-0914
 owner: alex
 created: 2026-12-09T05:08:02Z
-updated: 2026-12-09T16:06:01Z
+updated: 2026-12-09T16:26:31Z
 transitions:
   - to: ready
     at: 2026-12-09T16:06:01Z
     by: system-flow
+  - to: in-progress
+    at: 2026-12-09T16:26:31Z
+    by: agent-S-0914
 stream: S-0914
 tags: [flai]
 touches: [flai/internal/storygit/sync.go, flai/internal/storygit/install.go, flai/internal/storygit/install_test.go, flai/internal/verify/install.go, flai/cmd/stream.go, flai/cmd/stream_sync.go, flai/cmd/stream_sync_test.go, flai/internal/taskdone/taskdone.go, docs/users/flai-reference.md]

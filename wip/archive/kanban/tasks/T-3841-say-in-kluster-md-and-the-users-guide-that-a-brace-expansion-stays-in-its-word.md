@@ -26,14 +26,14 @@ usage:
   source: log
   seconds: 15
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
       input: 4
-      output: 90
-      cache_read: 521823
-      cache_write: 900
-      cost: 0.2057
+      output: 526
+      cache_read: 515154
+      cache_write: 7568
+      cost: 0.1741
 ---
 # T-3841 Say in kluster.md and the users' guide that a brace expansion stays in its word for flai guard
 

@@ -6,7 +6,7 @@ title: flai stream sync and the close-out do not reinstall a worktree's dependen
 status: in-progress
 owner: alex
 created: 2026-12-09T00:06:23Z
-updated: 2026-12-09T16:06:39Z
+updated: 2026-12-09T16:25:59Z
 transitions:
   - to: ready
     at: 2026-12-09T05:12:10Z
@@ -16,7 +16,7 @@ transitions:
     by: agent-S-0914
 tags: [flai]
 topics: [git, dependencies]
-touches: [design/adrs/README.md, flai/internal/verify/install.go, flai/internal/verify/install_test.go, flai/cmd/accept_install.go, flai/cmd/accept_install_test.go, flai/internal/storygit/sync.go, flai/internal/storygit/install.go, flai/internal/storygit/install_test.go, flai/cmd/stream.go, flai/cmd/stream_sync.go, flai/cmd/stream_sync_test.go, flai/internal/taskdone/taskdone.go, docs/users/flai-reference.md, design/system/project-manifest.md, docs/users/flai.md, docs/operators/settings.md, design/issues/I-0454-flai-stream-sync-and-the-close-out-do-not-reinstall-a-worktree-s-dependencies.md, design/issues/summary.md, design/adrs/0354-flai-stream-sync-and-flai-task-done-s-sync-run-a-sub-project-s-install-command.md]
+touches: [design/adrs/README.md, flai/internal/verify/install.go, flai/internal/verify/install_test.go, flai/cmd/accept_install.go, flai/cmd/accept_install_test.go, flai/internal/storygit/sync.go, flai/internal/storygit/install.go, flai/internal/storygit/install_test.go, flai/cmd/stream.go, flai/cmd/stream_sync.go, flai/cmd/stream_sync_test.go, flai/internal/taskdone/taskdone.go, docs/users/flai-reference.md, design/system/project-manifest.md, docs/users/flai.md, docs/operators/settings.md, design/issues/I-0454-flai-stream-sync-and-the-close-out-do-not-reinstall-a-worktree-s-dependencies.md, design/issues/summary.md, design/adrs/0354-flai-stream-sync-and-flai-task-done-s-sync-run-a-sub-project-s-install-command.md, flai/cmd/accept.go]
 agent:
   harness: claude-code
   model: claude-opus-5-5
@@ -24,20 +24,20 @@ agent:
     effort: high
 usage:
   source: log
-  seconds: 83
+  seconds: 1239
   estimated: true
   priced_by: estimate
   turns:
     - day: 2026-12-09
-      ceremony: 2
-      work: 16
+      ceremony: 3
+      work: 30
   models:
     - model: claude-opus-5-5
-      input: 38
-      output: 306
-      cache_read: 2988456
-      cache_write: 227886
-      cost: 1.2659
+      input: 150
+      output: 1101
+      cache_read: 8713111
+      cache_write: 373123
+      cost: 3.5767
   strategic:
     - kind: planner
       seconds: 9

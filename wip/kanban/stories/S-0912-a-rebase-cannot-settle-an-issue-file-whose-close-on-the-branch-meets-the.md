@@ -3,14 +3,17 @@ id: S-0912
 type: story
 nature: improvement
 title: A rebase cannot settle an issue file whose close on the branch meets the remediates line main wrote when it made the story, so the story's first sync after the close stops
-status: ready
+status: in-progress
 owner: alex
 created: 2026-12-09T00:06:21Z
-updated: 2026-12-09T15:47:36Z
+updated: 2026-12-09T16:33:31Z
 transitions:
   - to: ready
     at: 2026-12-09T05:12:11Z
     by: alex
+  - to: in-progress
+    at: 2026-12-09T16:33:31Z
+    by: agent-S-0912
 tags: [flai, sync, issues]
 topics: [git, issues]
 touches: [flai/internal/issues/merge.go, flai/internal/issues/merge_test.go, flai/cmd/stream_sync_test.go, design/adrs, design/adrs/README.md, design/system/continuous-improvement.md, design/system/flai-cli.md, docs/users/flai.md, design/issues/I-0433-a-rebase-cannot-settle-an-issue-file-whose-close-on-the-branch-meets-the.md, design/issues/summary.md]

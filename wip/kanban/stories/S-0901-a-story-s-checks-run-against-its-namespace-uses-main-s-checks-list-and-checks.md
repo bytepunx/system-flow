@@ -6,7 +6,7 @@ title: A story's checks run against its namespace uses main's checks list and ch
 status: in-progress
 owner: alex
 created: 2026-12-09T00:06:11Z
-updated: 2026-12-09T15:32:45Z
+updated: 2026-12-09T16:21:28Z
 transitions:
   - to: ready
     at: 2026-12-09T05:12:09Z
@@ -16,7 +16,7 @@ transitions:
     by: agent-S-0901
 tags: [flai, serve, checks, kluster]
 topics: [kluster, checks]
-touches: [design/adrs, design/adrs/README.md, design/system/project-manifest.md, design/system/kluster.md, design/system/flai-cli.md, flai/internal/manifest/manifest_checks.go, flai/internal/manifest/manifest_checks_test.go, flai/internal/manifest/manifest.go, flai/internal/serve/checks_config.go, flai/internal/serve/checks.go, flai/internal/serve/kluster.go, flai/internal/serve/kluster_requests.go, flai/internal/serve/checks_test.go, flai/internal/serve/kluster_test.go, flai/cmd/serve_agent.go, flai/cmd/checks.go, flai/cmd/checks_test.go, flai/cmd/serve_actions_test.go, docs/users/flai.md, docs/operators/settings.md, docs/operators/index.md, design/issues/I-0451-a-story-s-checks-run-against-its-namespace-uses-main-s-checks-list-and-checks.md, design/issues/summary.md]
+touches: [design/adrs, design/adrs/README.md, design/system/project-manifest.md, design/system/kluster.md, design/system/flai-cli.md, flai/internal/manifest/manifest_checks.go, flai/internal/manifest/manifest_checks_test.go, flai/internal/manifest/manifest.go, flai/internal/serve/checks_config.go, flai/internal/serve/checks.go, flai/internal/serve/kluster.go, flai/internal/serve/kluster_requests.go, flai/internal/serve/checks_test.go, flai/internal/serve/kluster_test.go, flai/cmd/serve_agent.go, flai/cmd/checks.go, flai/cmd/checks_test.go, flai/cmd/serve_actions_test.go, docs/users/flai.md, docs/operators/settings.md, docs/operators/index.md, design/issues/I-0451-a-story-s-checks-run-against-its-namespace-uses-main-s-checks-list-and-checks.md, design/issues/summary.md, design/issues/I-0457-flai-kluster-env-and-flai-kluster-exec-give-a-story-s-agent-main-s-cluster-not.md, flai/internal/kluster/deploy.go, flai/internal/kluster/deploy_test.go, flai/internal/serve/agents_test.go, flai/internal/serve/kluster_env.go, flai/internal/serve/statejob_test.go]
 agent:
   harness: claude-code
   model: claude-opus-5-5
@@ -24,20 +24,21 @@ agent:
     effort: high
 usage:
   source: log
-  seconds: 1246
+  seconds: 5273
   estimated: true
   priced_by: estimate
   turns:
     - day: 2026-12-09
-      ceremony: 1
-      work: 17
+      ceremony: 2
+      test_runs: 2
+      work: 69
   models:
     - model: claude-opus-5-5
-      input: 228
-      output: 1143
-      cache_read: 11398169
-      cache_write: 594740
-      cost: 4.719
+      input: 482
+      output: 2539
+      cache_read: 24849464
+      cache_write: 1300265
+      cost: 10.2932
   strategic:
     - kind: planner
       seconds: 2

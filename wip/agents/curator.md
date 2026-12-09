@@ -1,9 +1,9 @@
 ---
 kind: curator
-accrued_cost: 472.0004
-accrued_seconds: 79236
-tasks_completed: 334
-last_run: 2026-12-09T15:48:32Z
+accrued_cost: 472.9426
+accrued_seconds: 79306
+tasks_completed: 335
+last_run: 2026-12-09T16:08:23Z
 ---
 
 # Curator activity
@@ -2683,3 +2683,11 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: D-0695
 - Seconds: 52
 - Cost: 0.5859 USD, estimated
+
+### 2026-12-09T16:08:23Z
+
+- Summary: I took in S-0911's 6 candidates: wrote no new entry, merged S-0911 (ADR-0352: the commit at story start replaces the workaround, which now covers only a failed commit or a story started before the release) into D-0695, absorbed none, and `flai digest compact` compacted none.
+- Trigger: accepted S-0911
+- Items: D-0695
+- Seconds: 70
+- Cost: 0.9422 USD, estimated
