@@ -2,12 +2,12 @@
 id: I-0416
 title: The HTTP MCP server takes an agent's identity from the X-Flai-Agent header or the client name, so any holder of the project's one token is served as any agent
 class: impression
-status: open
+status: closed
 count: 2
 cost: 5m
 first_reported: 2026-11-27T22:46:58Z
 last_reported: 2026-12-02T20:10:30Z
-updated: 2026-12-09T00:06:03Z
+updated: 2026-12-09T03:36:33Z
 usage:
   strategic:
     - kind: analyzer
@@ -67,3 +67,4 @@ Found by the analysis in [2026-11-27-all.md](../analysis/2026-11-27-all.md).
 Found by the analysis in [2026-12-02-all.md](../analysis/2026-12-02-all.md).
 
 Story S-0897 remediates this issue, created from it at 2026-12-09T00:06:03Z.
+Closed 2026-12-09T03:36:33Z: S-0897 fixed it (ADR-0348): flai serve hands each HTTP run a random credential of its own in FLAI_MCP_TOKEN and records only its hash on the run; the HTTP MCP server names a caller with that credential by its run, re-checked against the live run at every request, and gives the orchestrator role and auto-approve only to such bound callers; the project token's caller is served under the name it claims with neither. Tests in flai/internal/mcphttp, flai/internal/serve, and flai/cmd reproduce the claimed-name and kept-server cases.
