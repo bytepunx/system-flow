@@ -1289,16 +1289,27 @@ func TestKlusterEnvQuotesForTheShell(t *testing.T) {
 	values := []string{"", "plain", "it's", "''", `a "b" $HOME ` + "`id`" + ` \n *`, "two\nlines"}
 	// zsh runs with -f, reading none of the host's startup files, which may
 	// print to standard output, as a ~/.zshenv that writes terminal escapes
-	// does: the test is of the quoting, not of the operator's files (S-0866)
+	// does: the test is of the quoting, not of the operator's files (S-0866).
+	// Its ZDOTDIR and HOME are a folder whose .zshenv prints such escapes, so
+	// that without -f the test fails on every host, not only on one whose own
+	// ~/.zshenv prints (I-0439, S-0899).
 	shells := [][]string{{"sh"}}
 	if _, err := exec.LookPath("zsh"); err == nil {
 		shells = append(shells, []string{"zsh", "-f"})
+	}
+	zdot := t.TempDir()
+	if err := os.WriteFile(filepath.Join(zdot, ".zshenv"), []byte(`printf '\033[<u\033[>4;0m'`+"\n"), 0o600); err != nil {
+		t.Fatal(err)
 	}
 	for _, v := range values {
 		for _, sh := range shells {
 			s := sh[0]
 			args := slices.Concat(sh[1:], []string{"-c", `eval "$1"; printf %s "$V"`, s, "export V=" + shellQuote(v)})
-			got, err := exec.Command(s, args...).Output()
+			cmd := exec.Command(s, args...)
+			if s == "zsh" {
+				cmd.Env = append(os.Environ(), "ZDOTDIR="+zdot, "HOME="+zdot)
+			}
+			got, err := cmd.Output()
 			if err != nil || string(got) != v {
 				t.Errorf("%s reads %s back as %q: %v %q", s, shellQuote(v), v, err, got)
 			}
