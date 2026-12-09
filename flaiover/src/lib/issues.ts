@@ -14,7 +14,39 @@ export type Issue = {
 	stories: string[];
 	/** The open story that links it, or "" when none does. */
 	story: string;
+	/**
+	 * Only for issue.list with open_stories (S-0900): the story in progress or in review that recorded
+	 * the issue on its branch, which main does not hold until the story is accepted, and the story's
+	 * state as the item carries it, such as in-progress. Main's own issues have none.
+	 */
+	recorded_by?: Recorder;
 };
+
+/** The open story that recorded an issue on its branch, and its state. */
+export type Recorder = { story: string; state: string };
+
+/** An issue an open story recorded on its branch. */
+export type BranchIssue = Issue & { recorded_by: Recorder };
+
+/** Main's own issues, those the summary's table lists: every one without `recorded_by`. */
+export function mainIssues(issues: Issue[]): Issue[] {
+	return issues.filter((issue) => !issue.recorded_by);
+}
+
+/** The issues open stories recorded on their branches: every one with `recorded_by`. */
+export function branchIssues(issues: Issue[]): BranchIssue[] {
+	return issues.filter((issue): issue is BranchIssue => !!issue.recorded_by);
+}
+
+/** A branch issue's key: its ID and its story, since a branch may reuse an ID main holds. */
+export function branchKey(issue: BranchIssue): string {
+	return `${issue.id}@${issue.recorded_by.story}`;
+}
+
+/** A state's words, as the page shows them: in-progress reads "in progress". */
+export function stateWords(state: string): string {
+	return state.replaceAll('-', ' ');
+}
 
 /** One issue offered on a story's review page. */
 export type IssueRow = {

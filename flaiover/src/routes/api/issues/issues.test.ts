@@ -37,6 +37,26 @@ describe('issues routes over the channel', () => {
 		expect(lists).toEqual([{}, { story: 'S-0198' }]);
 	});
 
+	it('passes open_stories on with ?open_stories=1, and answers the branch issues as flai gives them', async () => {
+		const branch = { id: 'I-0449', recorded_by: { story: 'S-0900', state: 'in-progress' } };
+		answers['issue.list'] = { data: [{ id: 'I-0001' }, branch], warnings: [] };
+		const r = await list({ url: new URL('http://x/api/issues?open_stories=1') } as never);
+		expect(await r.json()).toEqual([{ id: 'I-0001' }, branch]);
+		// only 1 turns it on
+		await list({ url: new URL('http://x/api/issues?open_stories=0') } as never);
+		const lists = asked.filter((a) => a.method === 'issue.list').map((a) => a.params);
+		expect(lists).toEqual([{ open_stories: true }, {}]);
+	});
+
+	it('refuses open_stories with story, asking flai for no list', async () => {
+		const r = await list({
+			url: new URL('http://x/api/issues?story=S-0198&open_stories=1')
+		} as never);
+		expect(r.status).toBe(400);
+		expect((await r.json()).error).toContain('open_stories');
+		expect(asked.filter((a) => a.method === 'issue.list')).toEqual([]);
+	});
+
 	it('makes a story from an issue, with its epic when given, and answers what flai made', async () => {
 		answers['issue.story'] = {
 			data: { id: 'S-0201', title: 'Fixture was ignored', issue: 'I-0012', committed: true },

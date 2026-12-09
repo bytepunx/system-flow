@@ -2,9 +2,13 @@ import { describe, expect, it } from 'vitest';
 import {
 	acceptLabel,
 	allChecked,
+	branchIssues,
+	branchKey,
 	issueDocPath,
 	issueRows,
+	mainIssues,
 	selectLabel,
+	stateWords,
 	storyless,
 	toggleAll,
 	type Issue
@@ -127,5 +131,31 @@ describe('the select toggle', () => {
 		expect(toggleAll(offered, ['I-0001'])).toEqual(offered);
 		expect(toggleAll(offered, [])).toEqual(offered);
 		expect(toggleAll(offered, ['I-0002', 'I-0001'])).toEqual([]);
+	});
+});
+
+describe('branch issues (S-0900)', () => {
+	const list = [
+		issue('I-0001'),
+		issue('I-0449', { recorded_by: { story: 'S-0900', state: 'in-progress' } }),
+		// a branch may reuse an ID main holds for another issue
+		issue('I-0001', { title: 'Another', recorded_by: { story: 'S-0901', state: 'review' } })
+	];
+
+	it('keeps main’s issues apart from those open stories recorded on their branches', () => {
+		expect(mainIssues(list).map((i) => i.id)).toEqual(['I-0001']);
+		expect(branchIssues(list).map((i) => [i.id, i.recorded_by.story])).toEqual([
+			['I-0449', 'S-0900'],
+			['I-0001', 'S-0901']
+		]);
+	});
+
+	it('keys a branch issue by its ID and its story', () => {
+		expect(branchIssues(list).map(branchKey)).toEqual(['I-0449@S-0900', 'I-0001@S-0901']);
+	});
+
+	it('reads a state’s hyphens as spaces', () => {
+		expect(stateWords('in-progress')).toBe('in progress');
+		expect(stateWords('review')).toBe('review');
 	});
 });

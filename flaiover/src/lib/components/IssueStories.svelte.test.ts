@@ -2,6 +2,8 @@
 // makes a backlog story for each one checked, one request at a time.
 // S-0881: it does so in the summary's own table, drawn from markdown, which gains a Create Story
 // column: a checkbox in each row whose issue no open story links, the story's ID where one does.
+// S-0900 (I-0449): below it, the issues stories in progress or in review recorded on their branches,
+// each with its story and state, which main's list does not hold until the story is accepted.
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { flushSync, mount, unmount } from 'svelte';
 
@@ -35,6 +37,8 @@ const issue = (id: string, over: Record<string, unknown> = {}) => ({
 	...over
 });
 
+// The list the component asks for: main's issues, then those open stories recorded on their branches.
+const ISSUES = '/api/issues?open_stories=1';
 const COLUMNS = ['ID', 'Class', 'Title', 'Count', 'Avg cost', 'Total cost', 'Last reported'];
 const head = `<thead><tr>${COLUMNS.map((c) => `<th>${c}</th>`).join('')}</tr></thead>`;
 // A row as the page draws it: the ID a link, with an edit control beside it.
@@ -85,12 +89,12 @@ describe('IssueStories', () => {
 		await settle();
 	};
 	const serve = (list: unknown[]) =>
-		api.mockImplementation(async (url: string) => (url === '/api/issues' ? json(list) : json({})));
+		api.mockImplementation(async (url: string) => (url === ISSUES ? json(list) : json({})));
 
 	it('adds a Create Story column to the summary table, keeping every column it had', async () => {
 		serve([issue('I-0012'), issue('I-0004', { story: 'S-0800' }), issue('I-0002')]);
 		await open(true, 'I-0012', 'I-0004', 'I-0002');
-		expect(api).toHaveBeenCalledWith('/api/issues');
+		expect(api).toHaveBeenCalledWith(ISSUES);
 		const heads = [...table().querySelectorAll('thead th')].map((th) => th.textContent);
 		expect(heads).toEqual([...COLUMNS, 'Create Story']);
 		expect(table().querySelector('thead th:last-child')!.getAttribute('data-testid')).toBe(
@@ -181,7 +185,7 @@ describe('IssueStories', () => {
 		let list = [issue('I-0001'), issue('I-0002'), issue('I-0003')];
 		const posts: string[] = [];
 		api.mockImplementation(async (url: string, init?: RequestInit) => {
-			if (url === '/api/issues') return json(list);
+			if (url === ISSUES) return json(list);
 			posts.push(url);
 			expect(init).toMatchObject({ method: 'POST', body: '{}' });
 			if (url === '/api/issues/I-0001/story') {
@@ -232,5 +236,71 @@ describe('IssueStories', () => {
 		await open(true, 'I-0001');
 		expect(q('issue-stories-error')!.textContent).toBe('flai is not connected');
 		expect(boxes()).toEqual([]);
+	});
+
+	const branches = () => [
+		...document.querySelectorAll<HTMLElement>('[data-testid="issue-branch"]')
+	];
+
+	it('lists the issues open stories recorded on their branches below, each with its story and state (I-0449)', async () => {
+		serve([
+			issue('I-0012'),
+			issue('I-0449', {
+				class: 'defect',
+				title: 'The issues page lists only main’s issues',
+				stories: ['S-0900'],
+				recorded_by: { story: 'S-0900', state: 'in-progress' }
+			}),
+			// a branch may reuse an ID main holds, for another issue: it is listed apart
+			issue('I-0012', {
+				title: 'Another issue, on a branch',
+				stories: ['S-0901'],
+				recorded_by: { story: 'S-0901', state: 'review' }
+			})
+		]);
+		await open(true, 'I-0012');
+		expect(api).toHaveBeenCalledWith(ISSUES);
+		// the summary's table offers main's I-0012 alone
+		expect(offered()).toEqual(['I-0012']);
+		const section = q('issue-branches')!;
+		expect(section.querySelector('h2')!.textContent).toBe("Recorded on open stories' branches");
+		expect(section.getAttribute('aria-labelledby')).toBe(section.querySelector('h2')!.id);
+		expect(branches().map((tr) => [tr.dataset.issue, tr.dataset.story])).toEqual([
+			['I-0449', 'S-0900'],
+			['I-0012', 'S-0901']
+		]);
+		const [first, second] = branches();
+		expect(first.textContent).toContain('I-0449');
+		expect(first.textContent).toContain('The issues page lists only main’s issues');
+		const recorded = first.querySelector('[data-testid="issue-branch-recorded"]')!;
+		expect(recorded.textContent).toBe(
+			'recorded by S-0900, in progress, on its branch until accepted'
+		);
+		const story = recorded.querySelector('a')!;
+		expect(story.textContent).toBe('S-0900');
+		expect(story.getAttribute('href')).toBe('/items/S-0900');
+		expect(second.querySelector('[data-testid="issue-branch-recorded"]')!.textContent).toBe(
+			'recorded by S-0901, review, on its branch until accepted'
+		);
+		// no story is made from it until its story is accepted, and the page says why
+		const check = first.querySelector<HTMLInputElement>('[data-testid="issue-branch-check"]')!;
+		expect(check.disabled).toBe(true);
+		expect(check.getAttribute('aria-label')).toBe('Create a story for I-0449');
+		const reason = document.getElementById(check.getAttribute('aria-describedby')!)!;
+		expect(reason.textContent).toBe('make a story once S-0900 is accepted');
+		expect(check.closest('label')!.getAttribute('title')).toBe(
+			'make a story once S-0900 is accepted'
+		);
+		// select all leaves it out, and the table's own row keeps main's issue
+		toggle().click();
+		flushSync();
+		expect(box('I-0012').checked).toBe(true);
+		expect(check.checked).toBe(false);
+	});
+
+	it('draws no branches’ section when no open story recorded an issue', async () => {
+		serve([issue('I-0001')]);
+		await open(true, 'I-0001');
+		expect(q('issue-branches')).toBeNull();
 	});
 });

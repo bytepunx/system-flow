@@ -72,6 +72,78 @@
       ]
     },
     {
+      "name": "Writable, with issues open stories recorded on their branches",
+      "props": {
+        "writable": true
+      },
+      "answers": [
+        {
+          "path": "/api/issues?open_stories=1",
+          "method": "GET",
+          "body": [
+            {
+              "id": "I-0431",
+              "title": "A worktree's node_modules is installed afresh for every story",
+              "class": "efficiency",
+              "status": "open",
+              "count": 3,
+              "cost": "about 2 minutes a story",
+              "path": "design/issues/I-0431-a-worktree-s-node-modules-is-installed-afresh.md",
+              "stories": [
+                "S-0861"
+              ],
+              "story": ""
+            },
+            {
+              "id": "I-0447",
+              "title": "flai kluster deploy builds and loads the main checkout's kluster.components, not the story branch's",
+              "class": "defect",
+              "status": "open",
+              "count": 1,
+              "path": "design/issues/I-0447-flai-kluster-deploy-builds-the-main-checkout.md",
+              "stories": [
+                "S-0877"
+              ],
+              "story": ""
+            },
+            {
+              "id": "I-0449",
+              "title": "The dashboard's issues page lists only main's issues, so an issue a story in progress recorded on its branch is invisible there until the story is accepted",
+              "class": "defect",
+              "status": "open",
+              "count": 1,
+              "cost": "10m",
+              "path": "design/issues/I-0449-the-dashboard-s-issues-page-lists-only-main-s-issues.md",
+              "stories": [
+                "S-0900"
+              ],
+              "story": "",
+              "recorded_by": {
+                "story": "S-0900",
+                "state": "in-progress"
+              }
+            },
+            {
+              "id": "I-0431",
+              "title": "A story in review recorded this issue under an ID main holds for another",
+              "class": "friction",
+              "status": "open",
+              "count": 1,
+              "path": "design/issues/I-0431-a-story-in-review-recorded-this-issue.md",
+              "stories": [
+                "S-0897"
+              ],
+              "story": "",
+              "recorded_by": {
+                "story": "S-0897",
+                "state": "review"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
       "name": "Read-only",
       "props": {
         "writable": false

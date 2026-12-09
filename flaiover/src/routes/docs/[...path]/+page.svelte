@@ -177,13 +177,19 @@
 					</dl>
 				</details>
 			{/if}
+			{#snippet article()}
+				<article bind:this={content} class="prose max-w-none overflow-x-auto">
+					<!-- eslint-disable-next-line svelte/no-at-html-tags -- markdown from the mounted repository, rendered client side -->
+					{@html html}
+				</article>
+			{/snippet}
+			<!-- The Issues page's summary is drawn between its toggle and button and the issues open
+			     stories recorded on their branches (S-0900). -->
 			{#if current === ISSUES_SUMMARY}
-				<IssueStories {writable} {content} {drawn} />
+				<IssueStories {writable} {content} {drawn}>{@render article()}</IssueStories>
+			{:else}
+				{@render article()}
 			{/if}
-			<article bind:this={content} class="prose max-w-none overflow-x-auto">
-				<!-- eslint-disable-next-line svelte/no-at-html-tags -- markdown from the mounted repository, rendered client side -->
-				{@html html}
-			</article>
 			<Threads on={current} headings={doc ? headingsOf(doc.body) : []} />
 		{/if}
 	</section>

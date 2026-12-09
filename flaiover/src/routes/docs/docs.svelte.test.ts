@@ -363,7 +363,7 @@ describe('the Issues page (S-0879)', () => {
 			if (url === `/api/docs/file?path=${encodeURIComponent(overviewPath)}`)
 				return answer(overview);
 			if (url === '/api/board') return answer({ writable: true });
-			if (url === '/api/issues')
+			if (url === '/api/issues?open_stories=1')
 				return answer([
 					{
 						id: 'I-0007',
@@ -384,6 +384,17 @@ describe('the Issues page (S-0879)', () => {
 						path: '/repo/design/issues/I-0008-linked.md',
 						stories: [],
 						story: 'S-0900'
+					},
+					{
+						id: 'I-0009',
+						title: 'Recorded on a branch',
+						class: 'defect',
+						status: 'open',
+						count: 1,
+						path: '/repo/design/issues/I-0009-branch.md',
+						stories: ['S-0901'],
+						story: '',
+						recorded_by: { story: 'S-0901', state: 'in-progress' }
 					}
 				]);
 			return answer([]);
@@ -420,10 +431,25 @@ describe('the Issues page (S-0879)', () => {
 		expect(story.getAttribute('href')).toBe('/items/S-0900');
 	});
 
+	it('lists the issues open stories recorded on their branches below the summary (S-0900)', async () => {
+		await open(summaryPath);
+		const article = document.querySelector('article')!;
+		const branches = document.querySelector('[data-testid="issue-branches"]')!;
+		const position = article.compareDocumentPosition(branches);
+		expect(position & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+		expect(article.contains(branches)).toBe(false);
+		const row = branches.querySelector('[data-testid="issue-branch"]')!;
+		expect(row.textContent).toContain(
+			'recorded by S-0901, in progress, on its branch until accepted'
+		);
+		// the summary's table does not take it in
+		expect(article.textContent).not.toContain('I-0009');
+	});
+
 	it('leaves them out of every other document', async () => {
 		await open(overviewPath);
 		expect(document.querySelector('[data-testid="issue-stories"]')).toBeNull();
 		expect(document.querySelector('[data-testid="issue-stories-column"]')).toBeNull();
-		expect(api).not.toHaveBeenCalledWith('/api/issues');
+		expect(api.mock.calls.some(([url]) => String(url).startsWith('/api/issues'))).toBe(false);
 	});
 });
