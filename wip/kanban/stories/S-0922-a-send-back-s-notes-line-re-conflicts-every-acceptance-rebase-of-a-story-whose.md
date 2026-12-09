@@ -6,7 +6,7 @@ title: A send-back's Notes line re-conflicts every acceptance rebase of a story 
 status: ready
 owner: alex
 created: 2026-12-09T17:29:03Z
-updated: 2026-12-09T17:48:30Z
+updated: 2026-12-09T18:21:17Z
 transitions:
   - to: ready
     at: 2026-12-09T17:39:20Z
@@ -60,10 +60,10 @@ cost_of_delay:
   at: 2026-12-09T17:36:11Z
 forecast:
   duration: 4h
-  delivery: 2026-12-09T22:21:00Z
-  basis: "Its own forecast of 4h; 1st in the pull order with an in-progress limit of 2, behind S-0912 and S-0921."
+  delivery: 2026-12-10T01:20:00Z
+  basis: "Its own forecast of 4h; 1st in the pull order with an in-progress limit of 2, behind S-0921 and S-0923."
   by: flai
-  at: 2026-12-09T17:48:30Z
+  at: 2026-12-09T18:21:17Z
 finalized:
   by: orchestrator
   at: 2026-12-09T17:38:58Z

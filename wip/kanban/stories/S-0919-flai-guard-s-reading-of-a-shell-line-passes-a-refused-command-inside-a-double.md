@@ -6,7 +6,7 @@ title: flai guard's reading of a shell line passes a refused command inside a do
 status: ready
 owner: alex
 created: 2026-12-09T00:06:30Z
-updated: 2026-12-09T17:48:30Z
+updated: 2026-12-09T18:21:17Z
 transitions:
   - to: ready
     at: 2026-12-09T05:12:13Z
@@ -81,10 +81,10 @@ cost_of_delay:
   at: 2026-12-09T05:07:12Z
 forecast:
   duration: 2h
-  delivery: 2026-12-10T02:10:00Z
-  basis: "Its own forecast of 2h; 6th in the pull order with an in-progress limit of 2, behind S-0912, S-0921, S-0922, S-0907, S-0905, S-0909 and S-0917."
+  delivery: 2026-12-10T04:41:00Z
+  basis: "Its own forecast of 2h; 6th in the pull order with an in-progress limit of 2, behind S-0921, S-0923, S-0922, S-0907, S-0905, S-0909 and S-0917."
   by: flai
-  at: 2026-12-09T17:48:30Z
+  at: 2026-12-09T18:21:17Z
 finalized:
   by: alex
   at: 2026-12-09T05:12:04Z
