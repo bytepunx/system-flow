@@ -2,12 +2,12 @@
 id: I-0417
 title: config.Save writes the host configuration world-readable while its notify URL may carry a secret
 class: impression
-status: open
+status: closed
 count: 1
 cost: 5m
 first_reported: 2026-11-27T22:47:02Z
 last_reported: 2026-11-27T22:47:02Z
-updated: 2026-12-09T00:06:18Z
+updated: 2026-12-09T05:22:37Z
 usage:
   strategic:
     - kind: analyzer
@@ -47,3 +47,4 @@ flai/internal/config/config.go:1280 config.Save: os.Chmod(tmpName, 0o644) before
 Found by the analysis in [2026-11-27-all.md](../analysis/2026-11-27-all.md).
 
 Story S-0908 remediates this issue, created from it at 2026-12-09T00:06:18Z.
+Closed 2026-12-09T05:22:37Z: S-0908 fixed it: config.Save writes ~/.flai/config.json with mode 0600 (config.FileMode) in place of 0644, and config.Load narrows an existing file its group or others may read to 0600, so one an older flai wrote is not left readable until the next save; a file it cannot change is left with a warning. Tests in flai/internal/config/config_test.go reproduce it.
