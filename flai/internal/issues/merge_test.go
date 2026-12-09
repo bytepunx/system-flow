@@ -137,6 +137,115 @@ func TestMergeRefusesWhatBothSidesChangedDifferently(t *testing.T) {
 	}
 }
 
+// remediated is text as main writes it when it makes story S-0009 from the
+// issue at at: its Remediation section names the story (LinkStory).
+func remediated(t *testing.T, text string, at time.Time) string {
+	t.Helper()
+	is := version(t, text)
+	if err := LinkStory(is, "S-0009", at); err != nil {
+		t.Fatal(err)
+	}
+	return is.Marshal()
+}
+
+// closed is text closed for reason at at.
+func closed(t *testing.T, text, reason string, at time.Time) string {
+	t.Helper()
+	is := version(t, text)
+	if err := Close(is, reason, at); err != nil {
+		t.Fatal(err)
+	}
+	return is.Marshal()
+}
+
+// remediationLines are the lines of text's Remediation section that are not
+// blank, in order.
+func remediationLines(t *testing.T, text string) []string {
+	t.Helper()
+	is, err := Parse(text)
+	if err != nil {
+		t.Fatal(err)
+	}
+	start, end, ok := section(is.Body, "## Remediation")
+	if !ok {
+		t.Fatalf("no Remediation section:\n%s", text)
+	}
+	var out []string
+	for _, line := range strings.Split(is.Body[start:end], "\n") {
+		if strings.TrimSpace(line) != "" {
+			out = append(out, line)
+		}
+	}
+	return out
+}
+
+// I-0433, as S-0859 met it closing I-0425: main wrote the remediates line
+// under ## Remediation when it made the story from the issue, and the story's
+// branch closed the issue, adding its Closed line under the same heading.
+// The merge keeps both lines, main's first, as the hand resolution did, the
+// branch's status, and the later updated. In a rebase ours is main, the
+// branch being rebased onto; a merge with the sides the other way holds both
+// lines too, but may keep ours's first, so only the order with main as ours
+// is asserted.
+func TestMergeKeepsTheRemediatesLineMainWroteAndTheBranchsClose(t *testing.T) {
+	t.Skip("I-0433: Merge takes the body after the Instances section whole, so it refuses two additions to ## Remediation")
+	base := baseIssue(t)
+	main := remediated(t, base, t0.Add(time.Hour))
+	branch := closed(t, base, "fixed by S-0009", t0.Add(2*time.Hour))
+	got := merged(t, base, main, branch)
+	linked := "Story S-0009 remediates this issue, created from it at 2026-09-16T11:00:00Z."
+	closing := "Closed 2026-09-16T12:00:00Z: fixed by S-0009"
+	if lines := remediationLines(t, got); strings.Join(lines, "\n") != linked+"\n"+closing {
+		t.Errorf("Remediation lines %q, want main's remediates line and then the branch's close:\n%s", lines, got)
+	}
+	is, _ := Parse(got)
+	if is.Status != "closed" || is.Updated != "2026-09-16T12:00:00Z" || is.Count != 1 || is.LastReported != "2026-09-16T10:00:00Z" {
+		t.Errorf("closed, the later updated, the base's one instance: %+v", is)
+	}
+	if made := StoriesMade(is); len(made) != 1 || made[0] != "S-0009" {
+		t.Errorf("the merge no longer names the story made from it: %v", made)
+	}
+	swapped := remediationLines(t, merged(t, base, branch, main))
+	if len(swapped) != 2 || !contains(swapped, linked) || !contains(swapped, closing) {
+		t.Errorf("with the branch as ours, Remediation lines %q, want both", swapped)
+	}
+}
+
+// I-0433 with a bump: the branch records an occurrence and then closes the
+// issue, while main names the story made from it. The merge holds the
+// branch's instance, counted, and both Remediation lines, main's first.
+func TestMergeKeepsTheRemediatesLineMainWroteAndTheBranchsBumpAndClose(t *testing.T) {
+	t.Skip("I-0433: Merge takes the body after the Instances section whole, so it refuses two additions to ## Remediation")
+	base := baseIssue(t)
+	main := remediated(t, base, t0.Add(time.Hour))
+	branch := closed(t, bumped(t, base, "S-0009", "20m", "Again.", t0.Add(2*time.Hour)), "fixed by S-0009", t0.Add(3*time.Hour))
+	got := merged(t, base, main, branch)
+	is, _ := Parse(got)
+	if is.Status != "closed" || is.Count != 2 || is.Cost != "15m" || is.LastReported != "2026-09-16T12:00:00Z" || is.Updated != "2026-09-16T13:00:00Z" {
+		t.Errorf("closed, counting the branch's bump, the later updated: %+v", is)
+	}
+	if !strings.Contains(is.Body, "### 2026-09-16T12:00:00Z\nStory: S-0009.\nAgain.\n") {
+		t.Errorf("the merge lacks the branch's instance:\n%s", got)
+	}
+	want := "Story S-0009 remediates this issue, created from it at 2026-09-16T11:00:00Z.\nClosed 2026-09-16T13:00:00Z: fixed by S-0009"
+	if lines := remediationLines(t, got); strings.Join(lines, "\n") != want {
+		t.Errorf("Remediation lines %q, want main's remediates line and then the branch's close:\n%s", lines, got)
+	}
+}
+
+// A Remediation line both sides change differently, a word each, still needs
+// a person's judgment, as the Description line in
+// TestMergeRefusesWhatBothSidesChangedDifferently does.
+func TestMergeRefusesARemediationLineBothSidesChangedDifferently(t *testing.T) {
+	base := strings.Replace(baseIssue(t), "## Remediation\n", "## Remediation\n\nRetry the push.\n", 1)
+	ours := strings.Replace(base, "Retry the push.", "Retry the fetch.", 1)
+	theirs := strings.Replace(base, "Retry the push.", "Retry the pull.", 1)
+	out, err := Merge(base, ours, theirs)
+	if !errors.Is(err, ErrNotMerged) || !strings.Contains(err.Error(), "the body after its Instances section") {
+		t.Errorf("want ErrNotMerged naming the body after its Instances section, got %v:\n%s", err, out)
+	}
+}
+
 func TestMergeRefusesWhatIsNotAnIssue(t *testing.T) {
 	base := baseIssue(t)
 	for name, c := range map[string][3]string{

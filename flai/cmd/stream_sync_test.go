@@ -109,6 +109,7 @@ func TestAsTester(t *testing.T) {
 		testSyncResolvesAThreadOnWhatMainBrought,
 		testSyncFoldsTheBranchsIssueIntoMainsOfTheSameTitle,
 		testSyncMergesAnIssueBothSidesBumped,
+		testSyncMergesTheBranchsCloseWithTheRemediatesLineMainWrote,
 		testSyncTrialMergeLeavesOutIssueFiles,
 		testSyncMergesBySectionsADesignDocumentOutsideTheSharedPaths,
 		testAcceptMergesBySectionsADesignDocumentOutsideTheSharedPaths,
@@ -1650,6 +1651,68 @@ func testSyncMergesAnIssueBothSidesBumped(t *testing.T) {
 	summary := gitIn(t, b, "show", "HEAD:design/issues/summary.md")
 	if !strings.Contains(summary, "[I-0001]") || strings.Contains(summary, strings.Repeat("<", 7)) {
 		t.Errorf("the summary is not written from the merged issue:\n%s", summary)
+	}
+}
+
+// I-0433, as S-0859 met it closing I-0425: main names the story made from an
+// open issue in the issue's Remediation section, as flai issue story does
+// (LinkStory), and the story's branch closes the issue, which adds its Closed
+// line under the same heading. The sync stopped on the issue file; it now
+// merges it, keeping main's remediates line and then the branch's close, the
+// branch's status, and the later updated, writes the summary again, and goes
+// on.
+func testSyncMergesTheBranchsCloseWithTheRemediatesLineMainWrote(t *testing.T) {
+	t.Skip("I-0433: the sync's issue merge refuses two additions to ## Remediation, so the rebase stops on the issue file")
+	at := func(h int) time.Time { return issueClock.Add(time.Duration(h) * time.Hour) }
+	stamp := func(h int) string { return at(h).Format(workitem.TimeFormat) }
+	root := syncProject(t)
+	if _, errOut, code := runInAt(t, root, issueClock, "issue", "new", "Shared friction", "--class", "efficiency"); code != 0 {
+		t.Fatal(errOut)
+	}
+	gitIn(t, root, "add", "design")
+	gitIn(t, root, "commit", "-q", "-m", "docs: record shared friction")
+	openSyncStory(t, root, 1, "design,docs")
+	b := openSyncStory(t, root, 2, "design,docs")
+	is, err := issues.Read(filepath.Join(root, filepath.FromSlash(sharedFriction)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := issues.LinkStory(is, "S-0002", at(1)); err != nil {
+		t.Fatal(err)
+	}
+	gitIn(t, root, "add", "design")
+	gitIn(t, root, "commit", "-q", "-m", "docs: S-0002 remediates shared friction")
+	if _, errOut, code := runInAt(t, b, at(2), "issue", "close", "I-0001", "--reason", "fixed by S-0002"); code != 0 {
+		t.Fatal(errOut)
+	}
+	gitIn(t, b, "add", "-A")
+	gitIn(t, b, "commit", "-q", "-m", "docs: close shared friction")
+	stopsOnSharedFriction(t, root)
+
+	res := syncIssuesJSON(t, b)
+	if strings.Join(res.Merged, ",") != sharedFriction || len(res.Folded) != 0 {
+		t.Errorf("merged %v, folded %+v", res.Merged, res.Folded)
+	}
+	got := issuesIn(t, b)["I-0001-shared-friction.md"]
+	if got == nil {
+		t.Fatal("the merged issue is missing")
+	}
+	if got.Status != "closed" || got.Count != 1 || got.Updated != stamp(2) {
+		t.Errorf("closed, the later updated: %+v", got)
+	}
+	hasInstances(t, got, 0)
+	linked := "Story S-0002 remediates this issue, created from it at " + stamp(1) + "."
+	closing := "Closed " + stamp(2) + ": fixed by S-0002"
+	_, remediation, _ := strings.Cut(got.Body, "## Remediation\n")
+	if i, j := strings.Index(remediation, linked), strings.Index(remediation, closing); i < 0 || j < i {
+		t.Errorf("the merged issue's Remediation lacks main's remediates line and then the branch's close:\n%s", got.Body)
+	}
+	if subjects := gitIn(t, b, "log", "--format=%s", "main..HEAD"); subjects != "docs: close shared friction" {
+		t.Errorf("story/S-0002's commits on main:\n%s", subjects)
+	}
+	summary := gitIn(t, b, "show", "HEAD:design/issues/summary.md")
+	if strings.Contains(summary, "[I-0001]") || strings.Contains(summary, strings.Repeat("<", 7)) || strings.Contains(summary, strings.Repeat(">", 7)) {
+		t.Errorf("the summary is not written from the closed issue:\n%s", summary)
 	}
 }
 
