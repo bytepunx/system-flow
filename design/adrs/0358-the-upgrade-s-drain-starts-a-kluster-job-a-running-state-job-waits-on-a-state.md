@@ -42,7 +42,7 @@ A running state or close-out job whose record has waited on another job for 15 m
 
 ### 5. The dry run names the chain
 
-`preview.Acceptance` gains `waits`: while the acceptance is blocked and the story's state or close-out job runs, the chain of waits as far as the records go. Its first link is the running job and its head. Its second is what the job's record waits on. Its third is what holds that: a deploy the namespace's record shows running at the commit, the upgrade whose drain holds the kluster pass's jobs, or the kluster pass that has recorded nothing yet. `flai accept --dry-run` prints it under the blockers as `waits on:` and `  which waits on:` lines, and `--json` and the `accept` MCP tool give it. It is a note: it adds no blocker.
+`preview.Acceptance` gains `waits`: while the acceptance is blocked and the story's state or close-out job runs, the chain of waits as far as the records go. Its first link is the running job and its head. Its second is what the job's record waits on. Its third is what holds that: a deploy the namespace's record shows running at the commit, the upgrade whose drain holds the kluster pass's jobs, or the kluster pass that has recorded nothing yet. `flai accept --dry-run` prints it under the blockers as `waits on:` and `which waits on:` lines, and `--json` and the `accept` MCP tool give it. It is a note: it adds no blocker.
 
 ## Consequences
 
