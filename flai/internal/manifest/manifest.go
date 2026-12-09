@@ -493,8 +493,8 @@ func Load(path string) (Manifest, error) {
 			return Manifest{}, fmt.Errorf("%s: layout.%s is required", path, k)
 		}
 	}
-	if m.ChecksTimeoutMinutes < 0 {
-		return Manifest{}, fmt.Errorf("%s: checks_timeout_minutes is %d; write a positive number of minutes, or remove it for the host's, else 15", path, m.ChecksTimeoutMinutes)
+	if err := checksTimeoutError(m.ChecksTimeoutMinutes); err != nil {
+		return Manifest{}, fmt.Errorf("%s: %w", path, err)
 	}
 	if r := repoPathProblem(strings.TrimSpace(m.Design.Tokens), "a file", DefaultDesignTokens, DefaultDesignTokens); r != "" {
 		return Manifest{}, fmt.Errorf("%s: design.tokens %q %s", path, m.Design.Tokens, r)
