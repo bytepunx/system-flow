@@ -1662,7 +1662,6 @@ func testSyncMergesAnIssueBothSidesBumped(t *testing.T) {
 // branch's status, and the later updated, writes the summary again, and goes
 // on.
 func testSyncMergesTheBranchsCloseWithTheRemediatesLineMainWrote(t *testing.T) {
-	t.Skip("I-0433: the sync's issue merge refuses two additions to ## Remediation, so the rebase stops on the issue file")
 	at := func(h int) time.Time { return issueClock.Add(time.Duration(h) * time.Hour) }
 	stamp := func(h int) string { return at(h).Format(workitem.TimeFormat) }
 	root := syncProject(t)

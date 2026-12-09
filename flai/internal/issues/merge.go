@@ -7,6 +7,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/bytepunx/system-flow/flai/internal/storygit"
 	"github.com/bytepunx/system-flow/flai/internal/workitem"
 )
 
@@ -14,7 +15,8 @@ import (
 // instances (ADR-0126): the instances both sides added are kept, the count and
 // cost add up, first_reported takes the earlier side (ADR-0336) and
 // last_reported the later, and every other part takes the side that changed
-// it.
+// it; the body around the instances, when both sides changed it, is merged by
+// sections, as storygit.MergeMarkdown merges a markdown file (ADR-0175).
 
 // ErrNotMerged is returned, wrapped with the reason, when an issue file's
 // versions do not merge without a person's judgment.
@@ -22,7 +24,12 @@ var ErrNotMerged = errors.New("issue file not merged")
 
 // Merge merges three versions of one issue file's text, base and the two sides
 // that changed it, ours and theirs, by their instances, and returns the merged
-// text; it returns an error wrapping ErrNotMerged when they do not merge.
+// text; it returns an error wrapping ErrNotMerged when they do not merge. The
+// body before the instances and the body after their section each take the
+// side that changed it, and when both did, are merged by sections, as
+// storygit.MergeMarkdown merges a markdown file (ADR-0175): lines both sides
+// add at one place take ours's first, which in a rebase is the branch being
+// rebased onto.
 func Merge(base, ours, theirs string) (string, error) {
 	if strings.TrimSpace(base) == "" {
 		return "", fmt.Errorf("%w: there is no base version to merge the two sides from; merge the file by hand", ErrNotMerged)
@@ -67,9 +74,19 @@ func Merge(base, ours, theirs string) (string, error) {
 		m.Usage = t.Usage
 	}
 	m.Unknown = mergeUnknown(b.Unknown, o.Unknown, t.Unknown, func(name string) { conflicts = append(conflicts, name) })
+	text := func(name, inBase, inOurs, inTheirs string) string {
+		if m, ok := pick(inBase, inOurs, inTheirs); ok {
+			return m
+		}
+		m, err := storygit.MergeMarkdown(inBase, inOurs, inTheirs)
+		if err != nil {
+			conflicts = append(conflicts, fmt.Sprintf("%s (%s)", name, strings.TrimPrefix(err.Error(), storygit.ErrNotSettled.Error()+": ")))
+		}
+		return m
+	}
 	parts := instances{
-		head: str("the body before its instances", p[0].head, p[1].head, p[2].head),
-		tail: str("the body after its Instances section", p[0].tail, p[1].tail, p[2].tail),
+		head: text("the body before its instances", p[0].head, p[1].head, p[2].head),
+		tail: text("the body after its Instances section", p[0].tail, p[1].tail, p[2].tail),
 	}
 	oursAdded, oursKept := addedTo(p[0].blocks, p[1].blocks)
 	theirsAdded, theirsKept := addedTo(p[0].blocks, p[2].blocks)

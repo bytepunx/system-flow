@@ -188,7 +188,6 @@ func remediationLines(t *testing.T, text string) []string {
 // lines too, but may keep ours's first, so only the order with main as ours
 // is asserted.
 func TestMergeKeepsTheRemediatesLineMainWroteAndTheBranchsClose(t *testing.T) {
-	t.Skip("I-0433: Merge takes the body after the Instances section whole, so it refuses two additions to ## Remediation")
 	base := baseIssue(t)
 	main := remediated(t, base, t0.Add(time.Hour))
 	branch := closed(t, base, "fixed by S-0009", t0.Add(2*time.Hour))
@@ -215,7 +214,6 @@ func TestMergeKeepsTheRemediatesLineMainWroteAndTheBranchsClose(t *testing.T) {
 // issue, while main names the story made from it. The merge holds the
 // branch's instance, counted, and both Remediation lines, main's first.
 func TestMergeKeepsTheRemediatesLineMainWroteAndTheBranchsBumpAndClose(t *testing.T) {
-	t.Skip("I-0433: Merge takes the body after the Instances section whole, so it refuses two additions to ## Remediation")
 	base := baseIssue(t)
 	main := remediated(t, base, t0.Add(time.Hour))
 	branch := closed(t, bumped(t, base, "S-0009", "20m", "Again.", t0.Add(2*time.Hour)), "fixed by S-0009", t0.Add(3*time.Hour))
