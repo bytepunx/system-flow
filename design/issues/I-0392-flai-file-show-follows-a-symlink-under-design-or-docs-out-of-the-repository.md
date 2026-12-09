@@ -2,12 +2,12 @@
 id: I-0392
 title: "flai file show follows a symlink under design or docs out of the repository: docedit/file.go confines by string prefix and os.Stat, unlike hostapi/docs.go's EvalSymlinks"
 class: impression
-status: open
+status: closed
 count: 1
 cost: 5m
 first_reported: 2026-11-16T06:16:39Z
 last_reported: 2026-11-16T06:16:39Z
-updated: 2026-12-09T00:06:13Z
+updated: 2026-12-09T05:32:49Z
 usage:
   strategic:
     - kind: analyzer
@@ -47,3 +47,4 @@ flai/internal/docedit/file.go:52-80 FileReach checks the path by string prefix, 
 Found by the analysis in [2026-11-16-all.md](../analysis/2026-11-16-all.md).
 
 Story S-0903 remediates this issue, created from it at 2026-12-09T00:06:13Z.
+Closed 2026-12-09T05:32:49Z: S-0903: flai/internal/docedit/confine.go judges a path by its real location, every link followed, against the real root of the checkout or worktree it was found in, as hostapi/docs.go does. locateFile (flai file show and save, file.get and file.save), the token save's stylesheet, WriteStylesheet, and resolveIn (flai doc show and save, doc_get) refuse a file whose links lead out, and a create in a linked folder outside; a link inside is still followed. Tests: TestConfine, TestFileRefusesALinkOutOfTheCheckout, TestFileSaveRefusesAStylesheetLinkedOut, TestShowAndSaveRefuseALinkOutOfTheCheckout.
