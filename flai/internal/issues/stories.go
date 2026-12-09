@@ -7,10 +7,13 @@ import (
 	"path"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
 
+	"github.com/bytepunx/system-flow/flai/internal/execx"
+	"github.com/bytepunx/system-flow/flai/internal/storygit"
 	"github.com/bytepunx/system-flow/flai/internal/usage"
 	"github.com/bytepunx/system-flow/flai/internal/workflow"
 	"github.com/bytepunx/system-flow/flai/internal/workitem"
@@ -499,6 +502,96 @@ func Worktree(r *workitem.Repo, story string) (*workitem.Repo, bool) {
 	wt := *r
 	wt.Root = path
 	return &wt, true
+}
+
+// Committed is the commit CommitRemediated made on the main branch: its
+// short hash and the paths it holds, sorted, relative to the main checkout
+// as git names them. It is the zero value when there was nothing to commit.
+type Committed struct {
+	Hash  string
+	Paths []string
+}
+
+// CommitRemediated commits on the main branch, in repo's main checkout, every
+// uncommitted path of the main checkout's issues folder, the issue files and
+// summary.md together, when an issue there whose Remediation names story as
+// made from it (StoriesMade) is untracked or changed, as a story's branch is
+// about to be cut new from the main branch (ADR-0352, I-0427). Only that
+// folder is staged and committed; what the index holds staged elsewhere
+// stays staged. Outside a git work tree, or with no such issue uncommitted,
+// it commits nothing. On an error the paths it meant to commit are returned
+// with it, with no hash.
+func CommitRemediated(r execx.Runner, repo *workitem.Repo, story string) (Committed, error) {
+	id := workitem.CanonicalID(strings.TrimSpace(story))
+	if !storygit.InWorkTree(r, repo.MainRoot) {
+		return Committed{}, nil
+	}
+	main := *repo
+	main.Root = repo.MainRoot
+	list, err := List(&main)
+	if err != nil {
+		return Committed{}, fmt.Errorf("read the issues of the main checkout %s to commit those %s remediates: %w; fix or remove the file named there", Dir(&main), id, err)
+	}
+	var made []string
+	for _, is := range list {
+		if !contains(StoriesMade(is), id) {
+			continue
+		}
+		if rel, err := filepath.Rel(main.Root, is.Path); err == nil {
+			made = append(made, filepath.ToSlash(rel))
+		}
+	}
+	if len(made) == 0 {
+		return Committed{}, nil
+	}
+	rel, err := filepath.Rel(main.Root, Dir(&main))
+	if err != nil {
+		return Committed{}, fmt.Errorf("name the issues folder %s from the main checkout %s: %w", Dir(&main), main.Root, err)
+	}
+	folder := filepath.ToSlash(rel)
+	st, err := r.Run(main.Root, "git", "-c", "core.quotePath=false", "status", "--porcelain", "--no-renames", "--untracked-files=all", "--", folder)
+	if err != nil {
+		return Committed{}, fmt.Errorf("read the uncommitted files of %s in %s: %w; check that git can read it", folder, main.Root, err)
+	}
+	paths := workitem.PorcelainPaths(st)
+	slices.Sort(paths)
+	if !slices.ContainsFunc(made, func(p string) bool { return slices.Contains(paths, p) }) {
+		return Committed{}, nil
+	}
+	c := Committed{Paths: paths}
+	if _, err := storygit.RunPastIndexLock(r, main.Root, "add", "--", folder); err != nil {
+		return c, fmt.Errorf("stage %s in %s: %w; commit them on the main branch by hand with git add -- %s && git commit -- %s", strings.Join(paths, ", "), main.Root, err, folder, folder)
+	}
+	msg := fmt.Sprintf("chore: [%s] commit the issues it remediates before its branch is cut", id)
+	// With the folder as its pathspec, git commit takes only its paths,
+	// leaving the rest of the index as it was.
+	if _, err := storygit.RunPastIndexLock(r, main.Root, "commit", "-q", "-m", msg, "--", folder); err != nil {
+		return c, fmt.Errorf("commit %s on the main branch in %s: %w; commit them by hand with git commit -- %s", strings.Join(paths, ", "), main.Root, err, folder)
+	}
+	hash, err := r.Run(main.Root, "git", "rev-parse", "--short", "HEAD")
+	if err != nil {
+		return c, fmt.Errorf("committed %s on the main branch in %s, but could not read the commit's hash: %w", strings.Join(paths, ", "), main.Root, err)
+	}
+	c.Hash = strings.TrimSpace(hash)
+	return c, nil
+}
+
+// BeforeNewBranch is the storygit.OpenOptions.BeforeNew of every opener of a
+// story's branch, flai story start, flai stream open, and flai serve's
+// container launch (ADR-0352): it calls CommitRemediated for story and
+// logs the commit with info, or a failure with warn, leaving the branch to
+// be cut as before, so a story never fails to start for it. A nil info or
+// warn logs nothing.
+func BeforeNewBranch(r execx.Runner, repo *workitem.Repo, story string, info, warn func(msg string, args ...any)) func() {
+	return func() {
+		c, err := CommitRemediated(r, repo, story)
+		switch {
+		case err != nil && warn != nil:
+			warn("issues the story remediates left uncommitted on the main branch; close them in the main checkout without --commit", "component", "issues", "story", story, "paths", c.Paths, "err", err)
+		case err == nil && c.Hash != "" && info != nil:
+			info("issues the story remediates committed on the main branch before its branch is cut", "component", "issues", "story", story, "commit", c.Hash, "paths", c.Paths)
+		}
+	}
 }
 
 // Recorder is the story that recorded an issue on its branch, and the state

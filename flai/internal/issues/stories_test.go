@@ -2,11 +2,14 @@ package issues
 
 import (
 	"os"
+	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
 
+	"github.com/bytepunx/system-flow/flai/internal/execx"
 	"github.com/bytepunx/system-flow/flai/internal/mdlint"
 	"github.com/bytepunx/system-flow/flai/internal/usage"
 	"github.com/bytepunx/system-flow/flai/internal/workitem"
@@ -717,5 +720,106 @@ func TestOnOpenStoriesListsWhatEachStoryRecordedOnItsBranch(t *testing.T) {
 	}
 	if got, want := rows(true), want+"; I-0003 Fixed on the branch S-0006 review"; got != want {
 		t.Errorf("with all, the closed ones too:\n got %s\nwant %s", got, want)
+	}
+}
+
+// ADR-0352, I-0427: CommitRemediated commits the main checkout's uncommitted
+// issues folder, the issue files and summary.md together, on the main
+// branch when an issue there names the story as made from it and is
+// untracked or changed, and nothing else: an untracked file outside the
+// folder stays untracked, and a file staged elsewhere stays staged. With
+// the folder clean, or only another story's issue uncommitted, or outside
+// git, it commits nothing. Integration: it runs real git.
+func TestCommitRemediatedCommitsTheIssuesFolderOnMain(t *testing.T) {
+	if testing.Short() {
+		t.Skip("integration: runs real git")
+	}
+	if _, err := exec.LookPath("git"); err != nil {
+		t.Skip("git not installed")
+	}
+	run := execx.System{}
+	if c, err := CommitRemediated(run, repo(t), "S-0001"); err != nil || c.Hash != "" || c.Paths != nil {
+		t.Errorf("outside git: %+v %v; want nothing", c, err)
+	}
+
+	r := repo(t)
+	root := r.MainRoot
+	if err := os.WriteFile(filepath.Join(root, ".gitignore"), []byte(".flai-cache/\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	git(t, root, "init", "-q", "-b", "main")
+	git(t, root, "config", "user.email", "t@t")
+	git(t, root, "config", "user.name", "t")
+	now := time.Now()
+	made := func(title, story string) *Issue {
+		t.Helper()
+		is, err := New(r, NewOptions{Title: title, Class: "defect", Cost: "5m", Now: now})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := LinkStory(is, story, now); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := WriteSummary(r, now); err != nil {
+			t.Fatal(err)
+		}
+		return is
+	}
+	onMain := made("Committed already", "S-0002")
+	git(t, root, "add", "-A")
+	git(t, root, "commit", "-q", "-m", "init")
+	commits := func() string { return strings.TrimSpace(git(t, root, "rev-list", "--count", "HEAD")) }
+	nothing := func(story string) {
+		t.Helper()
+		before := commits()
+		if c, err := CommitRemediated(run, r, story); err != nil || c.Hash != "" || c.Paths != nil {
+			t.Errorf("%s: %+v %v; want nothing", story, c, err)
+		}
+		if after := commits(); after != before {
+			t.Errorf("%s: %s commits, was %s", story, after, before)
+		}
+	}
+	nothing("S-0002")
+
+	other := made("Made for another story", "S-0003")
+	nothing("S-0001")
+
+	this := made("Made for this story", "S-0001")
+	if err := os.WriteFile(filepath.Join(root, "notes.md"), []byte("not an issue\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(root, "staged.md"), []byte("staged elsewhere\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	git(t, root, "add", "staged.md")
+	rel := func(is *Issue) string { return "design/issues/" + filepath.Base(is.Path) }
+	want := []string{rel(other), rel(this), "design/issues/summary.md"}
+	c, err := CommitRemediated(run, r, "s-1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if c.Hash != strings.TrimSpace(git(t, root, "rev-parse", "--short", "HEAD")) || !slices.Equal(c.Paths, want) {
+		t.Errorf("CommitRemediated = %+v; want HEAD's short hash and %q", c, want)
+	}
+	if got := strings.TrimSpace(git(t, root, "log", "-1", "--format=%s")); got != "chore: [S-0001] commit the issues it remediates before its branch is cut" {
+		t.Errorf("HEAD's subject: %q", got)
+	}
+	if got := strings.Fields(git(t, root, "show", "--name-only", "--format=", "HEAD")); !slices.Equal(got, want) {
+		t.Errorf("the commit holds %q; want %q", got, want)
+	}
+	if got := git(t, root, "status", "--porcelain"); got != "A  staged.md\n?? notes.md\n" {
+		t.Errorf("what is left in the main checkout:\n%s", got)
+	}
+
+	// an issue on main whose line naming the story is uncommitted is
+	// committed too
+	if err := LinkStory(onMain, "S-0004", now); err != nil {
+		t.Fatal(err)
+	}
+	if c, err := CommitRemediated(run, r, "S-0004"); err != nil || !slices.Equal(c.Paths, []string{rel(onMain)}) {
+		t.Errorf("a changed issue on main: %+v %v", c, err)
+	}
+	if got := git(t, root, "status", "--porcelain"); got != "A  staged.md\n?? notes.md\n" {
+		t.Errorf("what is left in the main checkout:\n%s", got)
 	}
 }

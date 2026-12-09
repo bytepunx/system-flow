@@ -33,6 +33,10 @@ type OpenOptions struct {
 	RelativePaths func() bool
 	// Log takes the branch Open checked out; nil discards it.
 	Log *slog.Logger
+	// BeforeNew is called once, just before Open cuts a new branch from the
+	// main branch, as ADR-0352 commits the issues a story remediates there
+	// first; nil does nothing.
+	BeforeNew func()
 }
 
 // Opened is the story branch Open checked out, all "" when git is not in
@@ -114,6 +118,9 @@ func Open(o OpenOptions) (Opened, error) {
 	} else {
 		res.From = FromMain
 		args = append(args, "-b", res.Branch, res.Worktree, base)
+		if o.BeforeNew != nil {
+			o.BeforeNew()
+		}
 	}
 	if _, err := r.Run(repo.MainRoot, "git", args...); err != nil {
 		return Opened{}, err

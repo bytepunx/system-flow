@@ -16,6 +16,7 @@ import (
 	"github.com/bytepunx/system-flow/flai/internal/conventions"
 	"github.com/bytepunx/system-flow/flai/internal/execx"
 	"github.com/bytepunx/system-flow/flai/internal/harness"
+	"github.com/bytepunx/system-flow/flai/internal/issues"
 	"github.com/bytepunx/system-flow/flai/internal/manifest"
 	"github.com/bytepunx/system-flow/flai/internal/storygit"
 	"github.com/bytepunx/system-flow/flai/internal/workitem"
@@ -441,7 +442,8 @@ func (l *launcher) containerWorktree(story string) error {
 		return nil
 	}
 	_, narrativeErr := os.Stat(repo.NarrativePath(story))
-	if _, err := storygit.Open(storygit.OpenOptions{Runner: l.git, Repo: repo, Story: story, FromRemote: narrativeErr == nil}); err != nil {
+	if _, err := storygit.Open(storygit.OpenOptions{Runner: l.git, Repo: repo, Story: story, FromRemote: narrativeErr == nil,
+		BeforeNew: issues.BeforeNewBranch(l.git, repo, story, l.log, l.warn)}); err != nil {
 		return fmt.Errorf("open %s's worktree, which the container harness mounts: %w", story, err)
 	}
 	if _, err := os.Stat(worktree); err != nil {

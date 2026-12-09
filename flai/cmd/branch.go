@@ -36,9 +36,13 @@ func (a *app) branchExists(root, branch string) bool {
 }
 
 // openStoryBranch checks story/<id> out in a worktree with storygit.Open,
-// with the command's runner, logger, and worktrees.relative_paths.
+// with the command's runner, logger, and worktrees.relative_paths. Before it
+// cuts a new branch from the main branch it commits the main checkout's
+// uncommitted issues the story remediates there (ADR-0352).
 func (a *app) openStoryBranch(repo *workitem.Repo, id string, fromRemote bool) (storygit.Opened, error) {
-	return storygit.Open(storygit.OpenOptions{Runner: a.runner, Repo: repo, Story: id, FromRemote: fromRemote, RelativePaths: a.relativeWorktrees, Log: a.logger()})
+	log := a.logger()
+	return storygit.Open(storygit.OpenOptions{Runner: a.runner, Repo: repo, Story: id, FromRemote: fromRemote, RelativePaths: a.relativeWorktrees, Log: log,
+		BeforeNew: issues.BeforeNewBranch(a.runner, repo, id, log.Info, log.Warn)})
 }
 
 // relativeWorktrees reports whether to link a new worktree with relative

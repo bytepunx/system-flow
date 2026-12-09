@@ -117,6 +117,37 @@ func TestOpenReusesAnExistingWorktree(t *testing.T) {
 	}
 }
 
+// ADR-0352: BeforeNew runs once, before the branch is cut, when Open cuts a
+// new branch from the main branch, and not when this clone has the branch
+// already or the worktree is there.
+func TestOpenCallsBeforeNewOnlyForANewBranch(t *testing.T) {
+	repo := openRepo(t)
+	calls := map[string]int{}
+	open := func(id string) Opened {
+		t.Helper()
+		got, err := Open(OpenOptions{Runner: execx.System{}, Repo: repo, Story: id, BeforeNew: func() {
+			calls[id]++
+			if BranchExists(execx.System{}, repo.MainRoot, Branch(id)) {
+				t.Errorf("%s: BeforeNew ran after the branch was cut", id)
+			}
+		}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return got
+	}
+	if got := open("S-0001"); got.From != FromMain || calls["S-0001"] != 1 {
+		t.Errorf("a new branch from main: %+v, BeforeNew ran %d times, want once", got, calls["S-0001"])
+	}
+	if got := open("S-0001"); got.From != "" || calls["S-0001"] != 1 {
+		t.Errorf("the worktree there already: %+v, BeforeNew ran %d times in all, want once", got, calls["S-0001"])
+	}
+	git(t, repo.MainRoot, "branch", "story/S-0002", "main")
+	if got := open("S-0002"); got.From != FromLocal || calls["S-0002"] != 0 {
+		t.Errorf("this clone's branch: %+v, BeforeNew ran %d times, want none", got, calls["S-0002"])
+	}
+}
+
 // zeroFiles leaves every file under root at zero bytes, as the host crash of
 // I-0137 left what a story's start had written.
 func zeroFiles(t *testing.T, root string) {

@@ -13,6 +13,7 @@ import (
 	ctxpack "github.com/bytepunx/system-flow/flai/internal/context"
 	"github.com/bytepunx/system-flow/flai/internal/execx"
 	"github.com/bytepunx/system-flow/flai/internal/inbox"
+	"github.com/bytepunx/system-flow/flai/internal/issues"
 	"github.com/bytepunx/system-flow/flai/internal/storygit"
 	"github.com/bytepunx/system-flow/flai/internal/workflow"
 	"github.com/bytepunx/system-flow/flai/internal/workitem"
@@ -302,7 +303,8 @@ func openStream(o Options, story *workitem.Item, now time.Time, res *Result) err
 	if err := o.Repo.WriteIndex(items, now); err != nil {
 		return fmt.Errorf("write the stream index: %w", err)
 	}
-	opened, err := storygit.Open(storygit.OpenOptions{Runner: o.Runner, Repo: o.Repo, Story: story.ID, FromRemote: reopen, RelativePaths: o.RelativePaths, Log: o.Log})
+	opened, err := storygit.Open(storygit.OpenOptions{Runner: o.Runner, Repo: o.Repo, Story: story.ID, FromRemote: reopen, RelativePaths: o.RelativePaths, Log: o.Log,
+		BeforeNew: issues.BeforeNewBranch(o.Runner, o.Repo, story.ID, o.Log.Info, o.Log.Warn)})
 	if err != nil {
 		return fmt.Errorf("narrative opened but the branch was not: %w", err)
 	}
