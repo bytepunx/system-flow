@@ -7,7 +7,7 @@ count: 1
 cost: 5m
 first_reported: 2026-11-27T22:47:08Z
 last_reported: 2026-11-27T22:47:08Z
-updated: 2026-11-27T22:47:08Z
+updated: 2026-12-09T00:06:18Z
 usage:
   strategic:
     - kind: analyzer
@@ -45,3 +45,5 @@ flai/.goreleaser.yaml:16-19 before.hooks: go mod tidy, go test ./...; .github/wo
 ## Remediation
 
 Found by the analysis in [2026-11-27-all.md](../analysis/2026-11-27-all.md).
+
+Story S-0909 remediates this issue, created from it at 2026-12-09T00:06:18Z.
