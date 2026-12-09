@@ -111,6 +111,9 @@
 	// The story namespaces of stories in progress against kluster.agent_namespaces, and the newest
 	// request refused for it; absent from a flai older than S-0663.
 	const holding = $derived(data?.holding ?? []);
+	// The stories sent back from review that keep their namespace out of the count (ADR-0349);
+	// absent from an older flai.
+	const kept = $derived(data?.kept ?? []);
 	const limitBadge = $derived(
 		data?.limit === undefined
 			? undefined
@@ -620,6 +623,11 @@
 				{/if}
 				Stories in review do not count.
 			</p>
+			{#if kept.length}
+				<p class="mt-2" data-testid="deployments-kept">
+					Kept from review, not counted: {kept.join(', ')}.
+				</p>
+			{/if}
 			{#if refusal}
 				<p class="mt-2 text-warn" data-testid="deployments-refused">
 					Refused for the limit: {refusal.story}'s deploy, asked by {refusal.by || 'a shell'} at

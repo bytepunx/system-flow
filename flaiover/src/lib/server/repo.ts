@@ -807,6 +807,11 @@ export type KlusterDeployments = {
 	live?: number;
 	/** Which stories in progress hold one. */
 	holding?: string[];
+	/**
+	 * The stories sent back from review whose namespace is kept out of live and holding (ADR-0349);
+	 * a host flai older than S-0896 sends none.
+	 */
+	kept?: string[];
 	/** kluster.agent_namespaces, the most stories in progress that may hold one; 0 with no block. */
 	limit?: number;
 	/** The deploys refused for the limit, newest first. */

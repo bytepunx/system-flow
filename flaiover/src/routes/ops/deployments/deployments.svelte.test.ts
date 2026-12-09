@@ -1030,6 +1030,18 @@ describe('Deployments page (S-0581)', () => {
 		expect(line.textContent!.replace(/\s+/g, ' ')).toContain(
 			'2 of 2 story namespaces live for stories in progress: S-0663, S-0664. Stories in review do not count.'
 		);
+		expect(q('deployments-kept')).toBeNull();
+	});
+
+	it('names a namespace kept from review apart, out of the count against the limit (ADR-0349, I-0453)', async () => {
+		reads = [answer(live({ live: 1, holding: ['S-0663'], kept: ['S-0664'], refusals: [] }))];
+		await show();
+		expect(said(document.body, 'deployments-limit')).toBe('1 of 2 story namespaces');
+		const line = q('deployments-limit-line')!;
+		expect(line.textContent!.replace(/\s+/g, ' ')).toContain(
+			'1 of 2 story namespaces live for stories in progress: S-0663. Stories in review do not count.'
+		);
+		expect(said(line, 'deployments-kept')).toBe('Kept from review, not counted: S-0664.');
 	});
 
 	it('says deploys before review are off at a limit of 0, and nothing of the limit from an older flai', async () => {
