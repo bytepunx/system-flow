@@ -920,9 +920,11 @@ func (s *server) mover() string {
 // configuration; an error says the configuration could not be read.
 type HostAction func(action, root string) (bool, error)
 
-// untickedWarning is how workitem's warning of a story going to review with
-// unticked acceptance criteria goes on after the story's ID.
-const untickedWarning = " goes to review with unticked acceptance criteria ("
+// untickedWarning is how workitem's warning of a story going on with
+// unticked acceptance criteria goes on after the story's ID and the state the
+// move goes to, which is review on the baseline and may be another state a
+// project's workflow file names.
+const untickedWarning = " with unticked acceptance criteria ("
 
 // ReviewKluster answers the kluster-verified rule of one move flai move or
 // item_move makes, where its transition names the rule (ADR-0312), from what
@@ -985,7 +987,7 @@ func (k *ReviewKluster) Warnings(it *workitem.Item, warnings []string) []string 
 	}
 	out := make([]string, 0, len(warnings))
 	for _, w := range warnings {
-		if strings.HasPrefix(w, it.ID+untickedWarning) {
+		if strings.HasPrefix(w, it.ID+" goes to ") && strings.Contains(w, untickedWarning) {
 			w += "; " + k.read.Summary()
 		}
 		out = append(out, w)

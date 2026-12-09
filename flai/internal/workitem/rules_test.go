@@ -805,7 +805,7 @@ func TestMoveRunsTheRepositorysOwnRules(t *testing.T) {
 		w, err := moveWith(t, r, s, Review, MoveOptions{})
 		letThrough(t, w, err, `a story needs at least one task before it goes to review (flai task new --story S-0001 "...")`)
 		w, err = moveWith(t, r, s, Done, MoveOptions{})
-		letThrough(t, w, err, reviewWithUnticked)
+		letThrough(t, w, err, strings.Replace(reviewWithUnticked, " goes to review ", " goes to done ", 1))
 	})
 	t.Run("a rule is skipped for a type it does not apply to", func(t *testing.T) {
 		r := repoWithWorkflow(t, ownWorkflow)
@@ -818,7 +818,7 @@ func TestMoveRunsTheRepositorysOwnRules(t *testing.T) {
 		lone := ruleStory(t, r, "- [ ] one\n")
 		mustMove(t, r, lone, Ready, "")
 		_, err = moveWith(t, r, lone, Backlog, MoveOptions{})
-		refused(t, err, `rule: a story needs at least one task before it goes to review (flai task new --story S-0002 "...")`)
+		refused(t, err, `rule: a story needs at least one task before it goes to backlog (flai task new --story S-0002 "...")`)
 	})
 	t.Run("a transition with no rules lets through what the baseline refuses", func(t *testing.T) {
 		r := repoWithWorkflow(t, ownWorkflow)
@@ -1176,5 +1176,53 @@ func TestMoveChecksKlusterVerifiedWithTheMovesCheck(t *testing.T) {
 		if len(asked) != 0 {
 			t.Errorf("the check was asked of %v, want none", asked)
 		}
+	})
+}
+
+// I-0403: a move rule names the state the move goes to, not review, so on a
+// workflow that puts the review rules on the move into an added state,
+// testing, each refusal and warning names testing; on the baseline they
+// still name review.
+func TestMoveRulesNameTheStateTheMoveGoesTo(t *testing.T) {
+	from := "  - {from: doing, to: testing}\n"
+	if !strings.Contains(testFlowFile, from) {
+		t.Fatalf("the fixture lost its move into testing, %q", from)
+	}
+	text := strings.Replace(testFlowFile, from, "  - {from: doing, to: testing, rules: [has-task, no-open-question, clean-worktree, {rule: criteria-ticked, severity: warn}]}\n", 1)
+	// inDoing makes S-0001 with criteria, moves it to doing, and gives it a
+	// task when task is true.
+	inDoing := func(t *testing.T, criteria string, task bool) (*Repo, *Item) {
+		t.Helper()
+		r := repoWithWorkflow(t, text)
+		mustCreate(t, r, Epic, "E", "")
+		s := ruleStory(t, r, criteria)
+		mustMove(t, r, s, Ready, "")
+		mustMove(t, r, s, fixtureDoing, "")
+		if task {
+			mustCreate(t, r, Task, "T", s.ID)
+		}
+		return r, s
+	}
+	t.Run("has-task", func(t *testing.T) {
+		r, s := inDoing(t, "- [x] one\n", false)
+		_, err := moveWith(t, r, s, fixtureTesting, MoveOptions{})
+		refused(t, err, `rule: a story needs at least one task before it goes to testing (flai task new --story S-0001 "...")`)
+	})
+	t.Run("no-open-question", func(t *testing.T) {
+		r, s := inDoing(t, "- [x] one\n", true)
+		writeNarrative(t, r, s.ID, "## Open questions\n- Which way?\n")
+		_, err := moveWith(t, r, s, fixtureTesting, MoveOptions{})
+		refused(t, err, `rule: S-0001 has an open question in its narrative (`+r.NarrativePath(s.ID)+`): "Which way?"; it needs an answer before testing (the operator answers it from the dashboard's inbox, or: flai stream answer S-0001 "Which way?" "<answer>")`)
+	})
+	t.Run("clean-worktree", func(t *testing.T) {
+		r, s := inDoing(t, "- [x] one\n", true)
+		dirtyWorktree(t, r, s.ID, " M flai/x.go\n", nil)
+		_, err := moveWith(t, r, s, fixtureTesting, MoveOptions{})
+		refused(t, err, "rule: the worktree .flai-cache/worktrees/S-0001 has uncommitted changes (flai/x.go); commit them on story/S-0001, or discard them, before it goes to testing")
+	})
+	t.Run("criteria-ticked", func(t *testing.T) {
+		r, s := inDoing(t, "- [ ] one\n- [x] two\n", true)
+		w, err := moveWith(t, r, s, fixtureTesting, MoveOptions{})
+		letThrough(t, w, err, "S-0001 goes to testing with unticked acceptance criteria (1 of 2): tick each one verified with flai criteria tick S-0001 <n>, and say in its notes why any other is left unticked")
 	})
 }

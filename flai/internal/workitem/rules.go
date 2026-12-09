@@ -201,7 +201,7 @@ var ruleChecks = map[string]func(c *moveCheck) *finding{
 		if len(Children(c.opt.Items, c.it.ID)) > 0 {
 			return nil
 		}
-		return found("a story needs at least one task before it goes to review (flai task new --story %s \"...\")", c.it.ID)
+		return found("a story needs at least one task before it goes to %s (flai task new --story %s \"...\")", c.to, c.it.ID)
 	},
 	workflow.RuleNoOpenQuestion: func(c *moveCheck) *finding {
 		n, err := ReadNarrative(c.r.NarrativePath(c.it.ID))
@@ -212,7 +212,7 @@ var ruleChecks = map[string]func(c *moveCheck) *finding{
 		if len(qs) == 0 {
 			return nil
 		}
-		return found("%s has an open question in its narrative (%s): %q; it needs an answer before review (the operator answers it from the dashboard's inbox, or: flai stream answer %s %q \"<answer>\")", c.it.ID, n.Path, qs[0], c.it.ID, qs[0])
+		return found("%s has an open question in its narrative (%s): %q; it needs an answer before %s (the operator answers it from the dashboard's inbox, or: flai stream answer %s %q \"<answer>\")", c.it.ID, n.Path, qs[0], c.to, c.it.ID, qs[0])
 	},
 	// Work left uncommitted in the worktree stops the acceptance later, when
 	// its agent has gone (S-0140). A worktree git cannot read here (I-0017)
@@ -225,7 +225,7 @@ var ruleChecks = map[string]func(c *moveCheck) *finding{
 		if len(dirty) == 0 {
 			return nil
 		}
-		return found("%s", c.r.UncommittedRule(c.it.ID, dirty, "it goes to review"))
+		return found("%s", c.r.UncommittedRule(c.it.ID, dirty, "it goes to "+c.to))
 	},
 	// The operator reads the ticks as what the agent verified (S-0282), so
 	// the baseline warns of an unticked box at review and refuses it at done.
@@ -236,7 +236,7 @@ var ruleChecks = map[string]func(c *moveCheck) *finding{
 		}
 		return &finding{
 			refusal: fmt.Sprintf("%s has unchecked acceptance criteria", c.it.ID),
-			warning: fmt.Sprintf("%s goes to review with unticked acceptance criteria (%d of %d): tick each one verified with flai criteria tick %s <n>, and say in its notes why any other is left unticked", c.it.ID, open, CriteriaCount(c.it.Body), c.it.ID),
+			warning: fmt.Sprintf("%s goes to %s with unticked acceptance criteria (%d of %d): tick each one verified with flai criteria tick %s <n>, and say in its notes why any other is left unticked", c.it.ID, c.to, open, CriteriaCount(c.it.Body), c.it.ID),
 		}
 	},
 	// The namespace's record is the host's, not the repository's: the move's
