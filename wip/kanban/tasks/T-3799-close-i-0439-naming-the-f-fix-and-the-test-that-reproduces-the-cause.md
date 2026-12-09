@@ -24,16 +24,16 @@ touches: [design/issues/I-0439-a-go-test-that-runs-zsh-c-reads-the-host-s-startu
 after: [T-3798]
 usage:
   source: log
-  seconds: 2
+  seconds: 4
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
       input: 2
-      output: 24
-      cache_read: 240745
-      cache_write: 505
-      cost: 0.0947
+      output: 231
+      cache_read: 236689
+      cache_write: 4561
+      cost: 0.0885
 ---
 # T-3799 Close I-0439, naming the -f fix and the test that reproduces the cause
 

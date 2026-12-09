@@ -25,14 +25,14 @@ usage:
   source: log
   seconds: 915
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 16
-      output: 202
-      cache_read: 1826815
-      cache_write: 8131
-      cost: 0.7205
+      input: 17
+      output: 1761
+      cache_read: 1800253
+      cache_write: 34692
+      cost: 0.6729
 ---
 # T-3798 TestKlusterEnvQuotesForTheShell runs its zsh against a ~/.zshenv that prints terminal escapes, and passes
 

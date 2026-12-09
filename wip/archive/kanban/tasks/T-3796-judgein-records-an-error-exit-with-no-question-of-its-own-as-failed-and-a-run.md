@@ -26,14 +26,14 @@ usage:
   source: log
   seconds: 893
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 68
-      output: 346
-      cache_read: 2761926
-      cache_write: 168175
-      cost: 1.1505
+      input: 46
+      output: 12417
+      cache_read: 2836650
+      cache_write: 136784
+      cost: 1.6658
 ---
 # T-3796 judgeIn records an error exit with no question of its own as failed, and a run asked on its own notice is answered and started again
 

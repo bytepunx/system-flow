@@ -3,14 +3,17 @@ id: S-0900
 type: story
 nature: remediation
 title: The dashboard's issues page lists only main's issues, so an issue a story in progress recorded on its branch is invisible there until the story is accepted
-status: ready
+status: in-progress
 owner: alex
 created: 2026-12-09T00:06:10Z
-updated: 2026-12-09T00:43:50Z
+updated: 2026-12-09T01:21:18Z
 transitions:
   - to: ready
     at: 2026-12-09T00:43:47Z
     by: orchestrator
+  - to: in-progress
+    at: 2026-12-09T01:21:18Z
+    by: agent-S-0900
 tags: [flai, flaiover]
 topics: [issues, dashboard]
 touches: [flai/cmd/issue.go, flai/cmd/issue_test.go, flai/internal/issues/stories.go, flai/internal/issues/stories_test.go, flai/internal/hostapi/writes_items.go, flai/internal/hostapi/writes_spec.go, flai/internal/hostapi/writes_test.go, flaiover/src/routes/api/issues/+server.ts, "flaiover/src/routes/api/issues/[id]/story/+server.ts", flaiover/src/routes/api/issues/issues.test.ts, flaiover/src/lib/issues.ts, flaiover/src/lib/issues.test.ts, flaiover/src/lib/components/IssueStories.svelte, flaiover/src/lib/components/IssueStories.svelte.test.ts, "flaiover/src/routes/docs/[...path]/+page.svelte", flaiover/src/routes/docs/docs.svelte.test.ts, design/components/flaiover/src/lib/components/IssueStories.examples.json, design/system/flaiover-dashboard.md, design/system/flai-cli.md, docs/users/flaiover.md, docs/users/flai.md, docs/users/flai-reference.md, docs/operators/settings.md, design/issues/I-0449-the-dashboard-s-issues-page-lists-only-main-s-issues-so-an-issue-a-story-in.md, design/issues/summary.md]

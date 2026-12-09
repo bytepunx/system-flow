@@ -26,14 +26,14 @@ usage:
   source: log
   seconds: 1354
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 50
-      output: 271
-      cache_read: 1880140
-      cache_write: 201266
-      cost: 0.8173
+      input: 33
+      output: 8820
+      cache_read: 2015025
+      cache_write: 97165
+      cost: 1.1833
 ---
 # T-3795 A conversation whose newest entry is the story's own notice awaits no reply from the other story in AwaitingOther and wait_for_events
 

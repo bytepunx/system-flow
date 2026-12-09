@@ -25,14 +25,14 @@ usage:
   source: log
   seconds: 220
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 44
-      output: 213
-      cache_read: 1696101
-      cache_write: 80877
-      cost: 0.6977
+      input: 28
+      output: 7530
+      cache_read: 1720307
+      cache_write: 82954
+      cost: 1.0102
 ---
 # T-3794 Record the fix in an ADR and in workflow.md: a story's own notice awaits no reply, and an error exit with no question of its own is failed
 

@@ -24,16 +24,16 @@ touches: [docs/users/flai.md]
 after: [T-3795, T-3796]
 usage:
   source: log
-  seconds: 7
+  seconds: 16
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 6
-      output: 88
-      cache_read: 876602
-      cache_write: 2407
-      cost: 0.3451
+      input: 14
+      output: 3725
+      cache_read: 850960
+      cache_write: 41034
+      cost: 0.4997
 ---
 # T-3797 Say in flai.md that a story's own notice keeps no agent waiting and an error exit restarts it, and close I-0452
 

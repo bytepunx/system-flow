@@ -3,16 +3,19 @@ id: S-0899
 type: story
 nature: remediation
 title: "A Go test that runs zsh -c reads the host's startup files, so a ~/.zshenv that prints terminal escapes fails TestKlusterEnvQuotesForTheShell"
-status: in-progress
+status: review
 owner: alex
 created: 2026-12-09T00:06:09Z
-updated: 2026-12-09T00:56:09Z
+updated: 2026-12-09T01:22:16Z
 transitions:
   - to: ready
     at: 2026-12-09T00:38:57Z
     by: orchestrator
   - to: in-progress
     at: 2026-12-09T00:39:27Z
+    by: agent-S-0899
+  - to: review
+    at: 2026-12-09T01:22:16Z
     by: agent-S-0899
 tags: []
 topics: [testing]
@@ -24,19 +27,18 @@ agent:
     effort: high
 usage:
   source: log
-  seconds: 996
-  estimated: true
-  priced_by: estimate
+  seconds: 2576
+  priced_by: harness
   turns:
     - day: 2026-12-09
-      work: 18
+      work: 55
   models:
     - model: claude-opus-5-5
-      input: 40
-      output: 349
-      cache_read: 2991341
-      cache_write: 225778
-      cost: 1.2632
+      input: 116
+      output: 12173
+      cache_read: 12446295
+      cache_write: 239846
+      cost: 4.652
   strategic:
     - kind: planner
       seconds: 98

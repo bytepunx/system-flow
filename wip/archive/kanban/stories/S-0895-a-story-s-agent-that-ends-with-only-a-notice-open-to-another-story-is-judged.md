@@ -3,10 +3,10 @@ id: S-0895
 type: story
 nature: remediation
 title: A story's agent that ends with only a notice open to another story is judged asked, waiting for a reply the notice never needs, so flai serve never starts it again, even when it crashed
-status: in-progress
+status: done
 owner: alex
 created: 2026-12-09T00:05:59Z
-updated: 2026-12-09T00:57:36Z
+updated: 2026-12-09T01:22:35Z
 transitions:
   - to: ready
     at: 2026-12-09T00:13:42Z
@@ -14,6 +14,12 @@ transitions:
   - to: in-progress
     at: 2026-12-09T00:13:49Z
     by: agent-S-0895
+  - to: review
+    at: 2026-12-09T01:21:11Z
+    by: agent-S-0895
+  - to: done
+    at: 2026-12-09T01:22:35Z
+    by: orchestrator
 tags: []
 topics: [agents, messages]
 touches: [design/adrs/README.md, design/system/workflow.md, flai/internal/messages/messages.go, flai/internal/messages/messages_test.go, flai/internal/mcpserver/server.go, flai/internal/mcpserver/server_test.go, flai/internal/serve/agents_launch.go, flai/internal/serve/agents_activity.go, flai/internal/serve/agents_test.go, docs/users/flai.md, design/adrs/0347-a-story-s-own-task-done-notice-makes-its-conversation-await-no-reply-on-that.md, design/issues/I-0452-a-story-s-agent-that-ends-with-only-a-notice-open-to-another-story-is-judged.md, design/issues/summary.md]
@@ -24,20 +30,19 @@ agent:
     effort: high
 usage:
   source: log
-  seconds: 2607
-  estimated: true
-  priced_by: estimate
+  seconds: 4053
+  priced_by: harness
   turns:
     - day: 2026-12-09
-      ceremony: 4
-      work: 26
+      ceremony: 6
+      work: 39
   models:
     - model: claude-opus-5-5
-      input: 202
-      output: 1103
-      cache_read: 9775483
-      cache_write: 702975
-      cost: 4.1142
+      input: 240
+      output: 64723
+      cache_read: 14786224
+      cache_write: 712998
+      cost: 8.683
   strategic:
     - kind: planner
       seconds: 199
@@ -121,3 +126,12 @@ Touches, by source:
 Forecast: `flai forecast` gives 32m (median 128 s per size unit over 101 done remediation stories, size 15). Raised to 45m: the four tasks run in four sequential layers, and the touches under `flai/` select the integration tier at close-out.
 
 Cost of delay: `flai cod` gives 187.50 USD a week from the operator's input, 1h15m lost per 168h cycle at 150 USD an hour. It stands: one occurrence is all I-0452 records, and no input is changed.
+
+### Accepted by the orchestrator
+
+- Verified: 6f36cce5545f132dac4949942c7c5a1dc72cf121
+- At: 2026-12-09T01:22:35Z
+
+Verdict: accept; the close-out passed every step at 6f36cce5545f132dac4949942c7c5a1dc72cf121, and the diff meets both criteria.
+- 1: flai/internal/messages/messages.go, flai/internal/messages/messages_test.go, flai/internal/serve/agents_launch.go, flai/internal/serve/agents_activity.go, flai/internal/serve/agents_test.go, flai/internal/mcpserver/server.go, flai/internal/mcpserver/server_test.go, design/adrs/0347-a-story-s-own-task-done-notice-makes-its-conversation-await-no-reply-on-that.md
+- 2: design/issues/I-0452-a-story-s-agent-that-ends-with-only-a-notice-open-to-another-story-is-judged.md, design/issues/summary.md
