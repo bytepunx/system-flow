@@ -52,18 +52,22 @@
 # commits (S-0249).
 # The tiers left to the merge queue's batch are those of the suites the
 # workflow file's verify on the move to review leaves out, which this
-# repository's file does not, and each queue tier that gives when, which keeps
-# its meaning (ADR-0323); the batch runs the suites its verify_at.batch names.
-# A queue tier without when is honoured only while the workflow file names no
-# suites. While the merge queue can batch for the project (the merge-queue
-# host action on for it in the configuration flai reads, which scripts/flai.sh
-# sets to .flai-cache/config.json, accept_reviews on, acceptance local), flai
-# verify leaves the queue tiers it honours, here integration and smoke unless
-# their when matches the story, to the batch and lists each as queued
-# (ADR-0174, ADR-0233); while it is off, flai verify runs them and says why on
-# a line before its last (S-0466). Turn the host action on in that
-# configuration with scripts/flai.sh serve enable merge-queue: flai serve's
-# own configuration does not count here.
+# repository's file does not, and those of each suite its verify's when names
+# for a story whose claim and changed paths match none of the suite's
+# patterns (ADR-0359); the batch runs the suites its verify_at.batch names.
+# Once any transition's verify gives when, flai ignores queue and when on
+# every tier. While none does, as in this repository, a queue tier that gives
+# when keeps its meaning (ADR-0323), and a queue tier without when is honoured
+# only while the workflow file names no suites. While the merge queue can
+# batch for the project (the merge-queue host action on for it in the
+# configuration flai reads, which scripts/flai.sh sets to
+# .flai-cache/config.json, accept_reviews on, acceptance local), flai verify
+# leaves those tiers, here integration and smoke unless their when matches the
+# story, to the batch and lists each as queued (ADR-0174, ADR-0233); while it
+# is off, flai verify runs them and says why on a line before its last
+# (S-0466). Turn the host action on in that configuration with
+# scripts/flai.sh serve enable merge-queue: flai serve's own configuration
+# does not count here.
 set -eu
 . "$(dirname "$0")/env.sh"
 cd "$ROOT"

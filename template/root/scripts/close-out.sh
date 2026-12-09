@@ -47,13 +47,16 @@
 # design/issues, which the commit step commits. Add this project's other
 # checks as tiers in system-flow.yaml's tests, not as steps here.
 # The tiers left to the merge queue's batch are those of the suites the
-# workflow file's verify on the move to review leaves out, and each queue tier
-# that gives when, which keeps its meaning; the batch runs the suites its
-# verify_at.batch names. A queue tier without when is honoured only while the
+# workflow file's verify on the move to review leaves out, and those of each
+# suite its verify's when names for a story whose claim and changed paths
+# match none of the suite's patterns; the batch runs the suites its
+# verify_at.batch names. Once any transition's verify gives when, flai ignores
+# queue and when on every tier. While none does, a queue tier that gives when
+# keeps its meaning, and a queue tier without when is honoured only while the
 # workflow file names no suites. While the merge queue can batch for the
 # project (the merge-queue host action on for it, accept_reviews on,
-# acceptance local), flai verify leaves the queue tiers it honours to the
-# batch, unless their when matches the story, and lists each as queued.
+# acceptance local), flai verify leaves those tiers to the batch, a queue
+# tier only when its when does not match the story, and lists each as queued.
 set -eu
 cd "$(dirname "$0")/.."
 

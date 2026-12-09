@@ -1,6 +1,6 @@
 ---
 title: "Runbook: change the board"
-updated: 2026-11-28
+updated: 2026-12-09
 status: active
 ---
 
@@ -192,6 +192,14 @@ Each test tier in `system-flow.yaml`'s `tests` belongs to a suite: its `suite`, 
 
 Each takes `all`, every suite, or a list of suites. One suite is a list of one, `[static]`. A move by default refuses when its suites have not passed. To let it through with a warning, give `verify` as `{suites: ..., severity: warn}`.
 
+The mapping form of `verify` also takes `when`, a map from a suite to a list of path patterns in the language a tier's `paths` uses ([ADR-0359](../../../design/adrs/0359-a-transition-s-verify-gives-when-path-patterns-per-suite-so-that-while-the.md)):
+
+- While the merge queue can batch, a move by the transition needs a suite in `when` only for a story whose claim or changed paths match one of the suite's patterns. Otherwise the suite's tiers are left to the batch and recorded `queued`, which the move counts as passed.
+- While the queue cannot batch, the move needs every suite `verify` names, `when` or not.
+- Under `suites: all`, `when` conditions only the suites it names, so a suite added later is needed without condition.
+- Under a list of suites, `when` names only suites the list names.
+- `verify_at` and a state's `runs` take no `when`.
+
 The baseline gives today's behaviour: the move to review needs every suite, at `warn`; the acceptance needs every suite; review runs the cluster's deploy and checks; and the batch and CI run every suite. A project that keeps the move to review and the acceptance to its fast suites, and runs the slow ones at publish:
 
 ```yaml
@@ -207,6 +215,23 @@ transitions:
   - {from: review, to: done, types: [epic, story], by: [acceptance], effects: [accept], rules: [children-closed, criteria-ticked], verify: [static, behavior]}
 verify_at: {batch: [static, behavior], publish: [integration, smoke], ci: all}
 ```
+
+A project that runs its slow suites before review only for a story that touches its code, and leaves them to the batch for the rest, gives them in `when` on the move to review and on the acceptance:
+
+```yaml
+transitions:
+  # ... the baseline's other moves
+  - from: in-progress
+    to: review
+    rules: [has-task, no-open-question, clean-worktree, {rule: criteria-ticked, severity: warn}, kluster-verified]
+    verify: {suites: all, severity: warn, when: {integration: ["src/**"], smoke: ["src/**"]}}
+  - {from: review, to: done, types: [epic, story], by: [acceptance], effects: [accept], rules: [children-closed, criteria-ticked], verify: {suites: all, when: {integration: ["src/**"], smoke: ["src/**"]}}}
+verify_at: {batch: all, ci: all}
+```
+
+The acceptance's `when` makes a hand acceptance wait, while the queue batches, for the tiers of those suites that the story's close-out left to the batch ([Accepting by hand while the queue batches](../../users/flai.md#accepting-by-hand-while-the-queue-batches)).
+
+Once any transition's `verify` gives `when`, flai ignores `queue` and `when` on every tier in `system-flow.yaml`'s `tests`: remove them. `flai check` advises each tier that sets `queue` with `manifest.tests-retired`. Before then it gives the lines to write here, `when` included, and from then it says flai ignores the tier's keys. A suite whose tiers give different `when` lists gets their union, and the check says so. A suite that mixes a `queue` tier with `when` and a tier without `queue` gets no `when`: the check advises giving the `queue` tier a suite of its own ([what stands in place of queue and when](../../../design/system/workflow.md#what-stands-in-place-of-queue-and-when-s-0813)).
 
 Since S-0807 a story's move and its close-out read `verify` ([The move needs the suites passed at the head](../../users/flai.md#the-move-needs-the-suites-passed-at-the-head)):
 
@@ -225,6 +250,8 @@ A state's `runs` decides what `flai serve` runs when a story enters the state, a
 The publish runs the suites `verify_at.publish` names, as [run suites before a publish](#run-suites-before-a-publish) says.
 
 The keys need a flai that knows them. The first publish from the flai release that carries them raises `flai.minimum` in `system-flow.yaml`, and from then an older flai stops before it reads the file, naming the release to install ([Keeping the host's flai current](../index.md#keeping-the-hosts-flai-current)). Before that publish, an older flai refuses a file that uses them with its parse error, an unknown field.
+
+`when` inside `verify` is such a key too: the first publish from the release that carries it raises `flai.minimum` to that release, and an older flai refuses a file that gives it.
 
 ## Run suites and the cluster in a state
 
