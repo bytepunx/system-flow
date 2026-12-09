@@ -167,6 +167,16 @@ type stateJob struct {
 	containers int
 	// said is the last lines of the output of the suite that failed.
 	said string
+	// onWait records in the job's state what it waits on, nil once it waits
+	// on nothing; runState sets it, and nil records nothing.
+	onWait func(*closeout.JobWait)
+}
+
+// waitOn records w as what the job waits on, nil once it waits on nothing.
+func (j *stateJob) waitOn(w *closeout.JobWait) {
+	if j.onWait != nil {
+		j.onWait(w)
+	}
 }
 
 // newStateJob is the job of story it's entry, at entry, into its state,
@@ -324,6 +334,10 @@ func (p *verifyPass) runState(ctx context.Context, dir string, j *stateJob, job 
 			p.o.Logger.Warn("state job's state not written", "component", "serve", "root", p.e.Root, "story", story, "job_id", job.ID, "err", err.Error())
 		}
 	}
+	j.onWait = func(w *closeout.JobWait) {
+		job.WaitsOn = w
+		write()
+	}
 	job.Head = p.head(j.worktree)
 	jctx, cancel := context.WithTimeout(ctx, p.limit)
 	defer cancel()
@@ -430,7 +444,9 @@ func klusterThreadTitle(step, story string) string {
 // flai serve's kluster pass recorded of the story at the head the job left
 // in its worktree says how the step ended (klusterSaid), for as long as ctx,
 // bounded by the job's limit, lets it. Checks after a deploy that was
-// skipped are skipped.
+// skipped are skipped. While it waits, the job's state records what it waits
+// on and since when, and the upgrade that holds the kluster pass's jobs
+// meanwhile, if one does (S-0923); once it no longer waits, nothing.
 func (j *stateJob) awaitKluster(ctx context.Context, out io.Writer, step string, deploys bool) (string, string) {
 	p := j.p
 	if step == workflow.KlusterChecks {
@@ -445,10 +461,21 @@ func (j *stateJob) awaitKluster(ctx context.Context, out io.Writer, step string,
 	}
 	fmt.Fprintf(out, "state: waiting for flai serve's kluster pass to record the %s of %s at %s\n", step, j.story, short(head))
 	poll := max(p.stateEvery, klusterPollLeast)
+	kind := closeout.WaitKlusterDeploy
+	if step == workflow.KlusterChecks {
+		kind = closeout.WaitKlusterChecks
+	}
+	wait := closeout.JobWait{Kind: kind, Story: j.story, Commit: head, Since: p.o.Now().UTC(), Held: drainRelease(p.drain)}
+	j.waitOn(&wait)
+	defer j.waitOn(nil)
 	for {
 		if outcome, reason := j.klusterSaid(step, head, deploys); outcome != "" {
 			fmt.Fprintf(out, "state: kluster %s %s: %s\n", step, outcome, reason)
 			return outcome, reason
+		}
+		if held := drainRelease(p.drain); held != wait.Held {
+			wait.Held = held
+			j.waitOn(&wait)
 		}
 		select {
 		case <-ctx.Done():
@@ -456,6 +483,15 @@ func (j *stateJob) awaitKluster(ctx context.Context, out io.Writer, step string,
 		case <-time.After(poll):
 		}
 	}
+}
+
+// drainRelease is the flai release an upgrade waits on d to ask for, "" when none
+// does.
+func drainRelease(d *jobDrain) string {
+	if version, holding := d.holding(); holding {
+		return version
+	}
+	return ""
 }
 
 // klusterSaid is how the job's cluster step step ended, by what the kluster

@@ -160,6 +160,52 @@ func TestReadJobReadsWhatWriteJobWrote(t *testing.T) {
 	}
 }
 
+// S-0923: what a running job waits on reads back as written, and is gone
+// from its record once cleared; before S-0923 a job recorded no wait.
+func TestAJobsWaitReadsBackAsWritten(t *testing.T) {
+	t.Parallel()
+	cache := t.TempDir()
+	dir := Dir(cache)
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	since := time.Date(2026, 12, 9, 17, 24, 4, 0, time.UTC)
+	want := JobWait{Kind: WaitKlusterDeploy, Story: "S-0001", Commit: "90fea6956561aa", Since: since, Held: "1.2.3"}
+	job := Job{ID: "S-0001-20261209T172400Z", Story: "S-0001", Kind: KindState, By: "flai", Started: since, WaitsOn: &want}
+	if err := WriteJob(dir, job); err != nil {
+		t.Fatal(err)
+	}
+	j, ok, err := ReadStateJob(cache, "S-0001")
+	if err != nil || !ok || j.WaitsOn == nil || *j.WaitsOn != want {
+		t.Fatalf("the waiting job: %+v %v %v; want it waiting on %+v", j, ok, err, want)
+	}
+	job.WaitsOn = nil
+	if err := WriteJob(dir, job); err != nil {
+		t.Fatal(err)
+	}
+	data, err := os.ReadFile(File(dir, "S-0001", StateSuffix))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(string(data), "waits_on") {
+		t.Errorf("a job that waits on nothing records a wait: %s", data)
+	}
+}
+
+// S-0923: a wait describes itself in one phrase, naming the upgrade that
+// holds it only when one does.
+func TestAWaitDescribesItself(t *testing.T) {
+	t.Parallel()
+	w := JobWait{Kind: WaitKlusterDeploy, Story: "S-0079", Commit: "90fea6956561aabbccdd", Since: time.Date(2026, 12, 9, 17, 24, 4, 0, time.UTC)}
+	if got, want := w.Describe(), "the kluster deploy of S-0079 at 90fea6956561 since 17:24:04Z"; got != want {
+		t.Errorf("Describe() = %q, want %q", got, want)
+	}
+	w.Kind, w.Held = WaitKlusterChecks, "1.115.43"
+	if got, want := w.Describe(), "the kluster checks of S-0079 at 90fea6956561 since 17:24:04Z, held for the upgrade to flai 1.115.43"; got != want {
+		t.Errorf("Describe() = %q, want %q", got, want)
+	}
+}
+
 // closeOutLog is the log of S-0001's close-out script so far: a round whose
 // flai verify passed, printing its steps at its end, a commit, and a sync
 // check that stopped at sync, naming the tier main sends back; a second

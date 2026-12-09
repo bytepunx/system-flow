@@ -821,6 +821,50 @@ func TestAStateJobsDeployPassesOnceThePassDeployedTheRebasedHead(t *testing.T) {
 	}
 }
 
+// S-0923: while the state job's deploy waits for flai serve's kluster pass,
+// its record says it waits on the kluster deploy of the story at the head
+// the job left, since when, and the upgrade that holds the kluster pass's
+// jobs while one does; once the pass recorded the deploy, the record waits
+// on nothing. Before S-0923 only the job's log said what it waited on.
+func TestAStateJobRecordsWhatItsClusterStepWaitsOn(t *testing.T) {
+	t.Parallel()
+	lab, fake, git := newStateLab(t)
+	fake.answer = passing(lab)
+	kp, _ := lab.klusterOn(git, klusterBlock, true, nil)
+	lab.moveStory(integration)
+	lab.pass.lookStates(context.Background())
+	waits := func(what string, ok func(w closeout.JobWait) bool) closeout.JobWait {
+		t.Helper()
+		var w closeout.JobWait
+		waitFor(t, what, func() bool {
+			j, found, err := closeout.ReadStateJob(lab.repo.CacheDir(), lab.story)
+			if err != nil || !found || j.WaitsOn == nil {
+				return false
+			}
+			w = *j.WaitsOn
+			return ok(w)
+		})
+		return w
+	}
+	w := waits("the deploy waits", func(closeout.JobWait) bool { return true })
+	job, _ := lab.stateJob()
+	if w.Kind != closeout.WaitKlusterDeploy || w.Story != lab.story || w.Commit != "head-r" || w.Since.Before(job.Started) || w.Held != "" {
+		t.Errorf("the wait: %+v; want the kluster deploy of %s at head-r since the job started, held by nothing", w, lab.story)
+	}
+	lab.drain.hold("1.2.3")
+	if held := waits("the wait names the upgrade", func(w closeout.JobWait) bool { return w.Held != "" }); held.Held != "1.2.3" || !held.Since.Equal(w.Since) {
+		t.Errorf("the wait while the drain holds: %+v; want it held for 1.2.3 since %s", held, w.Since)
+	}
+	lab.drain.lift()
+	waits("the wait no longer names the upgrade", func(w closeout.JobWait) bool { return w.Held == "" })
+	klusterRound(kp)
+	lab.wg.Wait()
+	job, _ = lab.stateJob()
+	if s, _ := stepOf(job, "kluster deploy"); s.Outcome != closeout.StepPassed || job.WaitsOn != nil {
+		t.Errorf("the ended job: %+v; want its deploy passed and its record waiting on nothing", job)
+	}
+}
+
 // S-0810 criteria 2 and 4: a deploy, or the checks after it, that fails in
 // a state that names them sends the story back by that state's send-back
 // transition once, with the kluster pass's one thread, and the state job

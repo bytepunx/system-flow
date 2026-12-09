@@ -254,6 +254,48 @@ type Job struct {
 	// StateSteps are a state job's steps in the order they run, each as it
 	// stands.
 	StateSteps []StateStep `json:"state_steps,omitempty"`
+	// WaitsOn is what the running job waits on, and since when; nil while it
+	// waits on nothing, once it ended, and in a job a flai older than S-0923
+	// wrote, which ignores it.
+	WaitsOn *JobWait `json:"waits_on,omitempty"`
+}
+
+// What a running job waits on, JobWait's Kind (S-0923).
+const (
+	// WaitKlusterDeploy is flai serve's kluster pass recording the deploy of
+	// the story at a head.
+	WaitKlusterDeploy = "kluster deploy"
+	// WaitKlusterChecks is flai serve's kluster pass recording the checks
+	// run of the story at a head.
+	WaitKlusterChecks = "kluster checks"
+)
+
+// JobWait is what a running job waits on, and since when (S-0923).
+type JobWait struct {
+	// Kind is what is awaited: WaitKlusterDeploy or WaitKlusterChecks.
+	Kind  string `json:"kind"`
+	Story string `json:"story"`
+	// Commit is the head the awaited deploy or checks run must be recorded at.
+	Commit string    `json:"commit"`
+	Since  time.Time `json:"since"`
+	// Held is the flai release an upgrade waits on the drain to ask for while
+	// the job waits, which holds the kluster pass's jobs (ADR-0320,
+	// ADR-0335); "" when none.
+	Held string `json:"held,omitempty"`
+}
+
+// Describe is the wait as one phrase: what, of which story, at which head,
+// since when, and the upgrade that holds it, if one does.
+func (w JobWait) Describe() string {
+	commit := w.Commit
+	if len(commit) > 12 {
+		commit = commit[:12]
+	}
+	s := fmt.Sprintf("the %s of %s at %s since %s", w.Kind, w.Story, commit, w.Since.UTC().Format("15:04:05Z"))
+	if w.Held != "" {
+		s += ", held for the upgrade to flai " + w.Held
+	}
+	return s
 }
 
 // Running reports whether the job has not ended.
