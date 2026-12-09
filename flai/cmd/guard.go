@@ -122,6 +122,19 @@ correction in its final message. Every other sub-agent, a task sub-agent
 and general-purpose among them, writes through the shell as before, as it
 does when the definition or the project cannot be read.
 
+A strategic role's own shell command that writes a file is held to the
+folders its role file's files names, as its Edit and Write are (S-0920,
+ADR-0351): the planner's, the orchestrator's, the analyzer's, the
+curator's, and a defined role's. Every file a simple command writes, by the
+forms above, passes only when it is under /tmp, the system temporary
+folder, or /dev, or under such a folder; a descriptor duplication (2>&1)
+writes none. A relative path is taken from the project's root; one held in
+a variable is refused. The analyzer may write under the design folder's
+analysis/; the planner, the orchestrator, and the curator, whose files name
+no folder, write nowhere else. The refusal names the command, the file, and
+the folders the role may edit. A write by an interpreter or a script, such
+as python -c or make, is not seen.
+
 Every sub-agent may run flai components list, and a sub-agent that is not
 read-only, a story's task sub-agent among them, may run flai components
 serve, with or without --story (S-0477, ADR-0186). A read-only sub-agent is
@@ -178,8 +191,9 @@ hook runs in, read at each call: orchestration.permissions.<p> for the
 orchestrator, roles.<name>.permissions.<p> for any other role. An entry
 flai check reports as roles.grant is never granted. Everything else is
 refused, naming the role, the rule, and the file, and telling it to ask the
-operator with thread_open on the item. A built-in role with no file in the
-project is held to flai's baseline copy of it. A defined role with no file
+operator with thread_open on the item. A shell command that writes a file
+is held to its files as an edit is, as above. A built-in role with no file
+in the project is held to flai's baseline copy of it. A defined role with no file
 or whose project cannot be read, and any role whose own file does not
 parse, fail closed: reads pass, and every write is refused, naming the file
 and flai check. A thread condition passes only a --by naming the role

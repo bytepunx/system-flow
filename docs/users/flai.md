@@ -3210,7 +3210,7 @@ It also gives `roles.baseline`, an advisory warning `--strict` passes over, for 
 
 A role runs as you, on your machine, with your credentials, so a role file is code you run: change one only through a story you accept. No role may edit `design/workflows/`.
 
-`flai guard` reads each role's rules from its file (S-0416, [ADR-0207](../../design/adrs/0207-a-strategic-role-is-a-markdown-file-under-design-workflows-roles-whose-front.md)). This holds the four agents above and any role your project defines, whose session runs with `FLAI_ROLE` set to the file's `role`. The reads every agent has pass. Each MCP tool, flai command, and folder to edit that the file lists passes, under its condition when it names one. A call under a `permissions` entry passes only while you have that setting on: `orchestration.permissions.<p>` for the orchestrator, `roles.<name>.permissions.<p>` in `system-flow.yaml` for any other role. The guard reads the setting at each call, so a change applies at the role's next call. Everything else is refused, naming the role, the rule, and its file, and telling the agent to ask you with `thread_open`.
+`flai guard` reads each role's rules from its file (S-0416, [ADR-0207](../../design/adrs/0207-a-strategic-role-is-a-markdown-file-under-design-workflows-roles-whose-front.md)). This holds the four agents above and any role your project defines, whose session runs with `FLAI_ROLE` set to the file's `role`. The reads every agent has pass. Each MCP tool, flai command, and folder to edit that the file lists passes, under its condition when it names one. A shell command that writes a file is held to those folders as an edit is ([Sub-agents](#sub-agents)). A call under a `permissions` entry passes only while you have that setting on: `orchestration.permissions.<p>` for the orchestrator, `roles.<name>.permissions.<p>` in `system-flow.yaml` for any other role. The guard reads the setting at each call, so a change applies at the role's next call. Everything else is refused, naming the role, the rule, and its file, and telling the agent to ask you with `thread_open`.
 
 ```yaml
 roles:
@@ -3221,7 +3221,7 @@ roles:
 
 A built-in role your project has no file for is held to flai's own copy of it. A role your project defines with no file, or any role whose own file does not parse, is refused every write until you fix the file; the refusal names it and `flai check`. A role writes as itself alone: the guard refuses it a `--by` or `--placed-by` naming another, and setting `FLAI_AGENT` or `FLAI_SESSION` to anything but its own ([ADR-0210](../../design/adrs/0210-flai-guard-holds-a-role-a-role-file-defines-to-its-own-name-and-session-as-adr.md)). Its own name is its `FLAI_AGENT`, or its file's `name`, or `<name>-<item>` for a run on an item.
 
-The guard judges a role's shell command by its arguments, its redirections left out (S-0613). A redirection such as `2>&1` or `2>/dev/null` neither allows nor refuses a command, wherever it stands: `flai order --by throughput --apply 2>&1` passes the orchestrator under `order_ready` as it does without the redirection, and `flai 2>/dev/null accept S-0001 --by orchestrator` is refused as it is without it. The same holds for every check `flai guard` makes of a shell command, a sub-agent's and the host configuration's included. A redirection to a file is still a write where the guard refuses writes to a read-only sub-agent.
+The guard judges a role's shell command by its arguments, its redirections left out (S-0613). A redirection such as `2>&1` or `2>/dev/null` neither allows nor refuses a command, wherever it stands: `flai order --by throughput --apply 2>&1` passes the orchestrator under `order_ready` as it does without the redirection, and `flai 2>/dev/null accept S-0001 --by orchestrator` is refused as it is without it. The same holds for every check `flai guard` makes of a shell command, a sub-agent's and the host configuration's included. A redirection to a file is still a write where the guard refuses writes to a read-only sub-agent or a role.
 
 In this release flai still decides from its own code when each of the four agents starts. Since S-0553 flai generates each one's whole harness definition from its role file at every start: its description, tools, and model, and its body, your additions below the marker included, as the prompt ([ADR-0236](../../design/adrs/0236-a-built-in-role-s-claude-code-definition-is-generated-into-flai-cache-agents-by.md)). You change a strategic agent in its role file alone, never in `.claude/agents/`; `flai guard` reads its tools from the generated definition too. A role your project defines starts on its file's `trigger` since S-0418 ([What starts a role your project defines](#what-starts-a-role-your-project-defines)).
 
@@ -3342,6 +3342,19 @@ A command writes a file when it has one of these forms. The guard judges each co
 | A formatter's write flag | `gofmt -w`, `goimports -w`, `go fmt`, `prettier --write` or `-w`, `eslint --fix`, `golangci-lint` with `--fix` |
 
 The command passes when its target is under `/tmp` or the system temporary folder, or is `/dev/null` or another `/dev/` path. A descriptor duplication, such as `2>&1` or `>&2`, passes too. A relative target is refused, since it resolves inside the checkout. The guard does not expand a variable, so `> "$TMPDIR/x"` is refused: write to a `/tmp/...` path written out. The refusal names the command and the file, and tells the sub-agent to put the change in its final message for the story's agent to make.
+
+A strategic role's own shell command is held the same way, to the folders its role file lets it edit (S-0920, [ADR-0351](../../design/adrs/0351-flai-guard-holds-a-strategic-role-s-shell-command-to-the-folders-its-role-file.md)). This holds the planner, the orchestrator, the analyzer, the curator, and a role your project defines. Every file a command writes, by the forms above, is judged as the role's `Edit` and `Write` are. A file under `/tmp`, the system temporary folder, or `/dev` passes. A relative path is taken from the project's root. The analyzer may write under `design/analysis/` through the shell. The planner, the orchestrator, and the curator write nowhere else. A role's sub-agents keep the rule for sub-agents.
+
+| Role | Writes through the shell |
+|------|--------------------------|
+| The planner, the orchestrator, the curator | Under the temporary folder alone |
+| The analyzer | Under `design/analysis/` and the temporary folder |
+| A role your project defines | Under the folders its file's `files` names and the temporary folder |
+
+```bash
+echo '{"tool_name":"Bash","tool_input":{"command":"sed -i s/a/b/ x.go"}}' | FLAI_ROLE=plan flai guard
+# the role planner cannot run "sed -i s/a/b/ x.go": this writes x.go, and its role file names no folder it may edit. ... ; exit status 2
+```
 
 The guard looks at every word of a command line, so `env`, `sudo`, `timeout`, `xargs`, `find -exec`, and `bash -c` do not hide a command from it. A heredoc's text is input, not commands, so a `cat > file <<'EOF'` or `python3 - <<'EOF'` whose text names a flai command passes the rules on flai and git, unless a shell on its line reads it, as `bash <<EOF` and `cat <<EOF | sh` do. It is not a shell, and a command hidden on purpose, in a variable or with a backslash in its name, gets past it. Nor does it see a file written by a script or an interpreter, such as `python -c` or `make`. Such a file still shows in `git status` before the story can go to review.
 
