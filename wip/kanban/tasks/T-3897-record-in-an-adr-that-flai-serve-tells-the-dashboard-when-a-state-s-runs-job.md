@@ -21,6 +21,18 @@ transitions:
 stream: S-0910
 tags: [flai, flaiover, adr]
 touches: [design/adrs/README.md, design/adrs/0355-flai-serve-tells-the-dashboard-when-a-state-s-runs-job-starts-and-the-review.md]
+usage:
+  source: log
+  seconds: 62
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-5
+      input: 10
+      output: 103
+      cache_read: 1224627
+      cache_write: 5562
+      cost: 0.4845
 ---
 # T-3897 Record in an ADR that flai serve tells the dashboard when a state's runs job starts and the review page re-reads its job then
 

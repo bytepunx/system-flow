@@ -3,19 +3,37 @@ id: T-3899
 type: task
 nature: improvement
 title: The review page re-reads resolve.status on a resolve notification for its story while it follows no job, with a test
-status: ready
+status: done
 parent: S-0910
 owner: alex
 created: 2026-12-09T05:09:03Z
-updated: 2026-12-09T17:04:14Z
+updated: 2026-12-09T17:16:00Z
 transitions:
   - to: ready
     at: 2026-12-09T17:04:14Z
     by: system-flow
+  - to: in-progress
+    at: 2026-12-09T17:05:41Z
+    by: system-flow
+  - to: done
+    at: 2026-12-09T17:16:00Z
+    by: agent-S-0910
 stream: S-0910
 tags: [flaiover, dashboard]
-touches: [flaiover/src/lib/components/Review.svelte, flaiover/src/lib/components/Review.svelte.test.ts, design/system/flaiover-dashboard.md, docs/users/flaiover.md]
+touches: [flaiover/src/lib/components/Review.svelte, flaiover/src/lib/components/Review.svelte.test.ts, design/system/flaiover-dashboard.md, docs/users/flaiover.md, flaiover/src/lib/events.ts, flaiover/src/lib/server/agent.ts]
 after: [T-3897]
+usage:
+  source: log
+  seconds: 619
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-5
+      input: 53
+      output: 335
+      cache_read: 2597826
+      cache_write: 100701
+      cost: 1.0627
 ---
 # T-3899 The review page re-reads resolve.status on a resolve notification for its story while it follows no job, with a test
 

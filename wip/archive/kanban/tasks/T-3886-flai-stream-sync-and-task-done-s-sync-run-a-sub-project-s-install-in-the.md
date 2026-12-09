@@ -24,16 +24,16 @@ touches: [flai/internal/storygit/sync.go, flai/internal/storygit/install.go, fla
 after: [T-3884]
 usage:
   source: log
-  seconds: 2180
+  seconds: 2189
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 120
-      output: 652
-      cache_read: 6819292
-      cache_write: 413271
-      cost: 2.8476
+      input: 78
+      output: 15870
+      cache_read: 7115126
+      cache_write: 168521
+      cost: 2.7693
 ---
 # T-3886 flai stream sync and task done's sync run a sub-project's install in the worktree when the rebase brings in its install paths, with a test that reproduces I-0454
 

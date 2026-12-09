@@ -1,9 +1,9 @@
 ---
 kind: orchestrator
-accrued_cost: 2374.5504
-accrued_seconds: 1599263
-tasks_completed: 4807
-last_run: 2026-12-09T17:04:58Z
+accrued_cost: 2376.4511
+accrued_seconds: 1599558
+tasks_completed: 4818
+last_run: 2026-12-09T17:26:27Z
 ---
 
 # Orchestrator activity
@@ -33689,6 +33689,83 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: S-0901
 - Seconds: 62
 - Cost: 0.2470 USD, estimated
+
+### 2026-12-09T17:05:36Z
+
+- Summary: Published flai 1.115.40 → 1.115.41 (tag flai/v1.115.41, pushed) bundling S-0901, under the threshold policy: 1 accepted story pending, count threshold 1 (value 25 USD/week against 1000).
+- Items: S-0901
+- Seconds: 38
+- Cost: 0.0383 USD, estimated
+
+### 2026-12-09T17:06:01Z
+
+- Summary: I accepted S-0901 and published it as flai 1.115.41.
+- Items: none
+- Seconds: 25
+- Cost: 0.2332 USD, estimated
+
+### 2026-12-09T17:06:29Z
+
+- Summary: Release-due on S-0901: did not publish. release_evaluate under threshold is not met: 0 accepted stories pending (count threshold 1), value 0 USD (threshold 1000 USD). A publish released S-0901 already.
+- Items: S-0901
+- Seconds: 7
+- Cost: 0.0798 USD, estimated
+
+### 2026-12-09T17:06:56Z
+
+- Summary: I didn't publish a release for S-0901, because no accepted story is waiting to be released.
+- Items: none
+- Seconds: 27
+- Cost: 0.2021 USD, estimated
+
+### 2026-12-09T17:16:25Z
+
+- Summary: Reordered (ready): promoted S-0909, S-0917, S-0919 (wsjf 5/h, ranks 2-4), S-0904, S-0916 (3.33/h, ranks 5-6), S-0902 (1.25/h, rank 7) from flai promote --candidates under promote_to_ready, ready 3 to 9 of 10; left rank 1 S-0241 (12.5/h) in backlog, blocked until a headless session offers forks (TH-1165). Applied flai order --by wsjf: S-0921 kept first (placed by hand 17:15Z), then S-0907, S-0905, S-0909, S-0917, S-0919, S-0904, S-0916, S-0902.
+- Items: S-0909, S-0917, S-0919, S-0904, S-0916, S-0902
+- Seconds: 40
+- Cost: 0.4189 USD, estimated
+
+### 2026-12-09T17:16:56Z
+
+- Summary: I promoted six backlog stories to ready, so ready now holds 9 of its 10. I then applied the wsjf ordering policy to the ready column.
+- Items: none
+- Seconds: 31
+- Cost: 0.1279 USD, estimated
+
+### 2026-12-09T17:24:34Z
+
+- Summary: Answered TH-1425, citing design/adrs/0096-a-story-in-review-holds-nothing-an-overlap-inside-the-manifest-s-shared-paths.md § 3. Tasks narrow a folder claim
+- Items: S-0921
+- Seconds: 34
+- Cost: 0.1542 USD, estimated
+
+### 2026-12-09T17:24:57Z
+
+- Summary: Approved and resolved planner thread TH-1425 on S-0921 under plan_backlog_stories. Seven tasks in five layers cover both criteria. The 3h forecast and the cost of delay of 75 USD a week (from the operator's 30m input) fit. Agreed to drop the unused folder touch flai/cmd (ADR-0096 §3), for the story's agent to apply.
+- Items: S-0921
+- Seconds: 23
+- Cost: 0.0353 USD, estimated
+
+### 2026-12-09T17:25:23Z
+
+- Summary: I approved the planner's plan for S-0921 and resolved its thread, TH-1425. That was done under `plan_backlog_stories`, and the action is logged.
+- Items: none
+- Seconds: 26
+- Cost: 0.2419 USD, estimated
+
+### 2026-12-09T17:26:04Z
+
+- Summary: Reason planned:S-0921: plan thread TH-1425 already approved and resolved by an earlier run; ready column already in wsjf order (S-0921 first at 25/h, kept by the operator's placement at 17:15Z), so nothing applied.
+- Items: S-0921
+- Seconds: 21
+- Cost: 0.2844 USD, estimated
+
+### 2026-12-09T17:26:27Z
+
+- Summary: S-0921 needed nothing new this run, so I made no changes.
+- Items: none
+- Seconds: 23
+- Cost: 0.0847 USD, estimated
 
 ## Refusals
 

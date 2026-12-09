@@ -26,14 +26,14 @@ usage:
   source: log
   seconds: 1128
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 68
-      output: 535
-      cache_read: 3169937
-      cache_write: 76495
-      cost: 1.2783
+      input: 35
+      output: 7123
+      cache_read: 3193729
+      cache_write: 75643
+      cost: 1.2431
 ---
 # T-3889 Say in the manifest design, the user guide, and the settings index that a sync installs a sub-project whose install paths main changed
 

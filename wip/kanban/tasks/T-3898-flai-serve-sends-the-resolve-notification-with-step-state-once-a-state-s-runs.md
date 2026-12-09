@@ -3,19 +3,37 @@ id: T-3898
 type: task
 nature: improvement
 title: flai serve sends the resolve notification with step state once a state's runs job is recorded, with a test
-status: ready
+status: done
 parent: S-0910
 owner: alex
 created: 2026-12-09T05:08:55Z
-updated: 2026-12-09T17:04:14Z
+updated: 2026-12-09T17:15:33Z
 transitions:
   - to: ready
     at: 2026-12-09T17:04:14Z
     by: system-flow
+  - to: in-progress
+    at: 2026-12-09T17:05:41Z
+    by: system-flow
+  - to: done
+    at: 2026-12-09T17:15:33Z
+    by: agent-S-0910
 stream: S-0910
 tags: [flai, serve]
 touches: [flai/internal/serve/statejob.go, flai/internal/serve/statejob_test.go, flai/internal/serve/autoresolve.go, design/system/flai-cli.md]
 after: [T-3897]
+usage:
+  source: log
+  seconds: 592
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-5
+      input: 35
+      output: 241
+      cache_read: 1599440
+      cache_write: 85011
+      cost: 0.6634
 ---
 # T-3898 flai serve sends the resolve notification with step state once a state's runs job is recorded, with a test
 

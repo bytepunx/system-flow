@@ -3,11 +3,11 @@ id: T-3850
 type: task
 nature: improvement
 title: The issue merge merges the body around an issue's instances by sections, so a close on the branch meets main's remediates line without a stop
-status: in-progress
+status: done
 parent: S-0912
 owner: alex
 created: 2026-12-09T05:06:38Z
-updated: 2026-12-09T16:56:56Z
+updated: 2026-12-09T17:10:51Z
 transitions:
   - to: ready
     at: 2026-12-09T16:56:55Z
@@ -15,10 +15,25 @@ transitions:
   - to: in-progress
     at: 2026-12-09T16:56:56Z
     by: agent-S-0912
+  - to: done
+    at: 2026-12-09T17:10:51Z
+    by: agent-S-0912
 stream: S-0912
 tags: [flai, sync, issues]
 touches: [flai/internal/issues/merge.go, flai/internal/issues/merge_test.go, flai/cmd/stream_sync_test.go]
 after: [T-3847]
+usage:
+  source: log
+  seconds: 835
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-5
+      input: 48
+      output: 287
+      cache_read: 2110169
+      cache_write: 132104
+      cost: 0.8831
 ---
 # T-3850 The issue merge merges the body around an issue's instances by sections, so a close on the branch meets main's remediates line without a stop
 

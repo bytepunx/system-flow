@@ -25,14 +25,14 @@ usage:
   source: log
   seconds: 43
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 14
-      output: 124
-      cache_read: 1651634
-      cache_write: 15099
-      cost: 0.6562
+      input: 18
+      output: 3657
+      cache_read: 1639656
+      cache_write: 38835
+      cost: 0.6382
 ---
 # T-3882 Propose the fix for I-0454 from its instance and record it as an ADR refining ADR-0185
 

@@ -3,19 +3,37 @@ id: T-3893
 type: task
 nature: improvement
 title: Close I-0454 with what fixed it
-status: ready
+status: done
 parent: S-0914
 owner: alex
 created: 2026-12-09T05:08:17Z
-updated: 2026-12-09T16:06:01Z
+updated: 2026-12-09T17:07:58Z
 transitions:
   - to: ready
     at: 2026-12-09T16:06:01Z
     by: system-flow
+  - to: in-progress
+    at: 2026-12-09T17:07:52Z
+    by: agent-S-0914
+  - to: done
+    at: 2026-12-09T17:07:58Z
+    by: agent-S-0914
 stream: S-0914
 tags: [flai, issues]
 touches: [design/issues/I-0454-flai-stream-sync-and-the-close-out-do-not-reinstall-a-worktree-s-dependencies.md, design/issues/summary.md]
 after: [T-3886, T-3889]
+usage:
+  source: log
+  seconds: 6
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 3
+      output: 681
+      cache_read: 305298
+      cache_write: 7231
+      cost: 0.1188
 ---
 # T-3893 Close I-0454 with what fixed it
 

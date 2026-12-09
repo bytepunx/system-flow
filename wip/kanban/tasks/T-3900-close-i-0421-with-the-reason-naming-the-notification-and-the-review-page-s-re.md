@@ -3,19 +3,37 @@ id: T-3900
 type: task
 nature: improvement
 title: Close I-0421 with the reason naming the notification and the review page's re-read
-status: ready
+status: done
 parent: S-0910
 owner: alex
 created: 2026-12-09T05:09:08Z
-updated: 2026-12-09T17:04:15Z
+updated: 2026-12-09T17:17:48Z
 transitions:
   - to: ready
     at: 2026-12-09T17:04:15Z
     by: system-flow
+  - to: in-progress
+    at: 2026-12-09T17:17:43Z
+    by: system-flow
+  - to: done
+    at: 2026-12-09T17:17:48Z
+    by: agent-S-0910
 stream: S-0910
 tags: [issues]
 touches: [design/issues/I-0421-the-review-page-reads-a-state-s-runs-job-only-when-it-loads-so-a-job-that.md, design/issues/summary.md]
 after: [T-3898, T-3899]
+usage:
+  source: log
+  seconds: 2
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-5
+      input: 2
+      output: 24
+      cache_read: 283395
+      cache_write: 417
+      cost: 0.1118
 ---
 # T-3900 Close I-0421 with the reason naming the notification and the review page's re-read
 

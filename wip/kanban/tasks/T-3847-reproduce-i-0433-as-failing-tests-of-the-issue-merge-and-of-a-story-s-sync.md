@@ -23,7 +23,7 @@ tags: [flai, sync, issues, tests]
 touches: [flai/internal/issues/merge_test.go, flai/cmd/stream_sync_test.go]
 usage:
   source: log
-  seconds: 1319
+  seconds: 1320
   estimated: true
   priced_by: estimate
   models:
@@ -32,7 +32,7 @@ usage:
       output: 347
       cache_read: 2690974
       cache_write: 248556
-      cost: 1.1573
+      cost: 1.1577
 ---
 # T-3847 Reproduce I-0433 as failing tests of the issue merge and of a story's sync after it closes its issue
 

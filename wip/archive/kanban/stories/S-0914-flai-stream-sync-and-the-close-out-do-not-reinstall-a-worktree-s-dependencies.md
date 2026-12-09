@@ -3,10 +3,10 @@ id: S-0914
 type: story
 nature: improvement
 title: flai stream sync and the close-out do not reinstall a worktree's dependencies when a synced commit changes a package.json or lockfile, so a story fails another project's tier on a dependency it never touched
-status: in-progress
+status: done
 owner: alex
 created: 2026-12-09T00:06:23Z
-updated: 2026-12-09T16:25:59Z
+updated: 2026-12-09T17:27:48Z
 transitions:
   - to: ready
     at: 2026-12-09T05:12:10Z
@@ -14,6 +14,12 @@ transitions:
   - to: in-progress
     at: 2026-12-09T16:05:21Z
     by: agent-S-0914
+  - to: review
+    at: 2026-12-09T17:26:22Z
+    by: agent-S-0914
+  - to: done
+    at: 2026-12-09T17:27:48Z
+    by: orchestrator
 tags: [flai]
 topics: [git, dependencies]
 touches: [design/adrs/README.md, flai/internal/verify/install.go, flai/internal/verify/install_test.go, flai/cmd/accept_install.go, flai/cmd/accept_install_test.go, flai/internal/storygit/sync.go, flai/internal/storygit/install.go, flai/internal/storygit/install_test.go, flai/cmd/stream.go, flai/cmd/stream_sync.go, flai/cmd/stream_sync_test.go, flai/internal/taskdone/taskdone.go, docs/users/flai-reference.md, design/system/project-manifest.md, docs/users/flai.md, docs/operators/settings.md, design/issues/I-0454-flai-stream-sync-and-the-close-out-do-not-reinstall-a-worktree-s-dependencies.md, design/issues/summary.md, design/adrs/0354-flai-stream-sync-and-flai-task-done-s-sync-run-a-sub-project-s-install-command.md, flai/cmd/accept.go]
@@ -24,20 +30,20 @@ agent:
     effort: high
 usage:
   source: log
-  seconds: 3451
-  estimated: true
-  priced_by: estimate
+  seconds: 4873
+  priced_by: harness
   turns:
     - day: 2026-12-09
-      ceremony: 4
-      work: 39
+      ceremony: 5
+      test_runs: 1
+      work: 102
   models:
     - model: claude-opus-5-5
-      input: 274
-      output: 1785
-      cache_read: 16080333
-      cache_write: 794259
-      cost: 6.644
+      input: 414
+      output: 84766
+      cache_read: 38004081
+      cache_write: 900123
+      cost: 14.7918
   strategic:
     - kind: planner
       seconds: 9
@@ -84,8 +90,8 @@ finalized:
 This story remediates [I-0454](../../../design/issues/I-0454-flai-stream-sync-and-the-close-out-do-not-reinstall-a-worktree-s-dependencies.md), "flai stream sync and the close-out do not reinstall a worktree's dependencies when a synced commit changes a package.json or lockfile, so a story fails another project's tier on a dependency it never touched". The issue recommends no solution yet: propose one from its instances before building it.
 
 ## Acceptance criteria
-- [ ] The cause I-0454 describes no longer occurs, with a test that reproduces it where one fits
-- [ ] I-0454 is closed with `flai issue close I-0454 --reason` saying what fixed it
+- [x] The cause I-0454 describes no longer occurs, with a test that reproduces it where one fits
+- [x] I-0454 is closed with `flai issue close I-0454 --reason` saying what fixed it
 
 ## Tasks
 - T-3882 Propose the fix for I-0454 from its instance and record it as an ADR refining ADR-0185
@@ -124,3 +130,12 @@ Figures:
 
 - Forecast: flai gave 38m, 112 s per unit of size times 20. It is raised to 1h because the five tasks run over the sync path that every story uses, with real-git tests, and recent close-outs alone took 14 to 31 minutes. The delivery moves by the same 22 minutes.
 - Cost of delay: 12.50 USD a week, as `flai cod` works it out from the operator's input of 5m lost per 168h cycle at 150 USD an hour. It stands. The issue has one instance. In this repository the flaiover tiers already install `--if-needed`, so the loss falls on projects whose tiers do not.
+
+### Accepted by the orchestrator
+
+- Verified: d2c9fee8975380012e85af02f9c0a5a15c98d974
+- At: 2026-12-09T17:27:48Z
+
+Verdict: pass — verifier checked d2c9fee; flai verify S-0914 --last passed every step (check, gofmt, vet, golangci-lint, markdown, integration, smoke).
+- 1: flai/internal/storygit/sync.go, flai/internal/storygit/install.go, flai/internal/storygit/install_test.go, flai/internal/verify/install.go, flai/internal/verify/install_test.go, flai/cmd/stream.go, flai/cmd/stream_sync.go, flai/cmd/stream_sync_test.go, flai/internal/taskdone/taskdone.go, flai/cmd/accept_install.go, flai/cmd/accept.go, design/adrs/0354-flai-stream-sync-and-flai-task-done-s-sync-run-a-sub-project-s-install-command.md, design/system/project-manifest.md, docs/users/flai.md, docs/operators/settings.md, docs/users/flai-reference.md
+- 2: design/issues/I-0454-flai-stream-sync-and-the-close-out-do-not-reinstall-a-worktree-s-dependencies.md, design/issues/summary.md

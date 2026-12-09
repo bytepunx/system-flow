@@ -3,16 +3,37 @@ id: T-3858
 type: task
 nature: improvement
 title: Close I-0433 with the reason naming the fix
-status: backlog
+status: done
 parent: S-0912
 owner: alex
 created: 2026-12-09T05:06:48Z
-updated: 2026-12-09T05:06:48Z
-transitions: []
+updated: 2026-12-09T17:22:43Z
+transitions:
+  - to: ready
+    at: 2026-12-09T17:22:33Z
+    by: agent-S-0912
+  - to: in-progress
+    at: 2026-12-09T17:22:35Z
+    by: agent-S-0912
+  - to: done
+    at: 2026-12-09T17:22:43Z
+    by: agent-S-0912
 stream: S-0912
 tags: [issues]
 touches: [design/issues/I-0433-a-rebase-cannot-settle-an-issue-file-whose-close-on-the-branch-meets-the.md, design/issues/summary.md]
 after: [T-3850]
+usage:
+  source: log
+  seconds: 5
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-5
+      input: 6
+      output: 48
+      cache_read: 574101
+      cache_write: 2339
+      cost: 0.227
 ---
 # T-3858 Close I-0433 with the reason naming the fix
 

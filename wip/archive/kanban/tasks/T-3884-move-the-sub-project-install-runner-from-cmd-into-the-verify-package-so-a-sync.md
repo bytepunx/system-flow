@@ -26,14 +26,14 @@ usage:
   source: log
   seconds: 1110
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 38
-      output: 247
-      cache_read: 2084418
-      cache_write: 66041
-      cost: 0.8467
+      input: 23
+      output: 4719
+      cache_read: 2115540
+      cache_write: 50106
+      cost: 0.8234
 ---
 # T-3884 Move the sub-project install runner from cmd into the verify package so a sync can call it
 

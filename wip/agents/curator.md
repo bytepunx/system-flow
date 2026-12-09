@@ -1,9 +1,9 @@
 ---
 kind: curator
-accrued_cost: 474.5118
-accrued_seconds: 79389
-tasks_completed: 336
-last_run: 2026-12-09T16:36:11Z
+accrued_cost: 475.5150
+accrued_seconds: 79508
+tasks_completed: 337
+last_run: 2026-12-09T17:06:33Z
 ---
 
 # Curator activity
@@ -2699,3 +2699,11 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: none
 - Seconds: 83
 - Cost: 1.5692 USD, estimated
+
+### 2026-12-09T17:06:33Z
+
+- Summary: Wrote D-0728 (from S-0901/T-3870: in review, a checks run alone whose manifest or kluster block can't be read at the namespace's commit fails and sends the story back, while a checks run someone asks for is refused); merged S-0901 into D-0695 (I-0451 closed in the worktree with `--commit`) and D-0717 (absorbed entry; noted that ADR-0353 now takes a story's checks and timeout from its branch, closing I-0451); absorbed none, since S-0901's design changes state no active entry; `flai digest compact` compacted none.
+- Trigger: accepted S-0901
+- Items: D-0695, D-0717, D-0728
+- Seconds: 119
+- Cost: 1.0032 USD, estimated
