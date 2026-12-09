@@ -1,9 +1,9 @@
 ---
 kind: curator
-accrued_cost: 460.0458
-accrued_seconds: 76450
-tasks_completed: 323
-last_run: 2026-12-08T17:16:55Z
+accrued_cost: 461.4733
+accrued_seconds: 76597
+tasks_completed: 324
+last_run: 2026-12-09T01:25:07Z
 ---
 
 # Curator activity
@@ -2595,3 +2595,11 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: D-0430, D-0650, D-0719
 - Seconds: 19347
 - Cost: 1.5467 USD, estimated
+
+### 2026-12-09T01:25:07Z
+
+- Summary: I wrote D-0720, merged S-0898 and S-0895 into D-0695, absorbed nothing, and `flai digest compact` compacted D-0531, D-0533, D-0536, D-0538, D-0539, D-0540, D-0541, D-0542 and D-0543. D-0720 records a case S-0895 left unfixed: when a story's own task-done notice follows the other story's message, `wait_for_events` does not keep its agent working on the reply it owes, and no issue records this. I also checked the S-0893 and S-0889 candidates the failed 17:16 run may have missed: D-0650 already holds S-0893, and ADR-0344, ADR-0345 and ADR-0346 now state the S-0889 and I-0441 decisions.
+- Trigger: accepted S-0895
+- Items: D-0531, D-0533, D-0536, D-0538, D-0539, D-0540, D-0541, D-0542, D-0543, D-0668, D-0695, D-0707, D-0720
+- Seconds: 147
+- Cost: 1.4275 USD, estimated
