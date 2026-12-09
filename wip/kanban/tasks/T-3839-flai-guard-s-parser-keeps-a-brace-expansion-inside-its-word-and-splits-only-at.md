@@ -3,12 +3,18 @@ id: T-3839
 type: task
 nature: remediation
 title: flai guard's parser keeps a brace expansion inside its word and splits only at a group's braces
-status: backlog
+status: in-progress
 parent: S-0913
 owner: alex
 created: 2026-12-09T05:05:53Z
-updated: 2026-12-09T05:05:53Z
-transitions: []
+updated: 2026-12-09T15:47:21Z
+transitions:
+  - to: ready
+    at: 2026-12-09T15:47:20Z
+    by: agent-S-0913
+  - to: in-progress
+    at: 2026-12-09T15:47:21Z
+    by: agent-S-0913
 stream: S-0913
 tags: [flai, guard]
 touches: [flai/internal/guard/guard_shell.go, flai/internal/guard/guard_test.go, flai/internal/guard/kluster_test.go]

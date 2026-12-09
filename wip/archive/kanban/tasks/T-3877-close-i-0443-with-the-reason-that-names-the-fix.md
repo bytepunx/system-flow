@@ -24,16 +24,16 @@ touches: [design/issues/I-0443-flai-guard-checks-no-shell-write-of-a-strategic-r
 after: [T-3869]
 usage:
   source: log
-  seconds: 7
+  seconds: 9
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
       input: 2
-      output: 13
-      cache_read: 291356
-      cache_write: 755
-      cost: 0.1149
+      output: 409
+      cache_read: 189726
+      cache_write: 6680
+      cost: 0.0949
 ---
 # T-3877 Close I-0443 with the reason that names the fix
 

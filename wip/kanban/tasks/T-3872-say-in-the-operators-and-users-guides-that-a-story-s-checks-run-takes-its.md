@@ -3,17 +3,20 @@ id: T-3872
 type: task
 nature: improvement
 title: Say in the operators' and users' guides that a story's checks run takes its checks, timeout, and cluster from its branch
-status: in-progress
+status: done
 parent: S-0901
 owner: alex
 created: 2026-12-09T05:07:18Z
-updated: 2026-12-09T10:17:38Z
+updated: 2026-12-09T15:33:19Z
 transitions:
   - to: ready
     at: 2026-12-09T10:06:59Z
     by: system-flow
   - to: in-progress
     at: 2026-12-09T10:17:38Z
+    by: agent-S-0901
+  - to: done
+    at: 2026-12-09T15:33:19Z
     by: agent-S-0901
 stream: S-0901
 tags: [docs, checks, kluster]

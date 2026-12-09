@@ -26,14 +26,14 @@ usage:
   source: log
   seconds: 1621
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 66
-      output: 343
-      cache_read: 3609434
-      cache_write: 562684
-      cost: 1.6416
+      input: 29
+      output: 5848
+      cache_read: 2709827
+      cache_write: 95413
+      cost: 1.3557
 ---
 # T-3869 Refuse a strategic role's shell command that writes a file its role file does not let it edit
 

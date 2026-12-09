@@ -3,14 +3,17 @@ id: T-3870
 type: task
 nature: improvement
 title: Give a story's checks run the namespace variables of the kluster block its namespace was deployed with
-status: ready
+status: in-progress
 parent: S-0901
 owner: alex
 created: 2026-12-09T05:07:13Z
-updated: 2026-12-09T10:06:59Z
+updated: 2026-12-09T15:34:19Z
 transitions:
   - to: ready
     at: 2026-12-09T10:06:59Z
+    by: system-flow
+  - to: in-progress
+    at: 2026-12-09T15:34:19Z
     by: system-flow
 stream: S-0901
 tags: [flai, serve, checks, kluster]

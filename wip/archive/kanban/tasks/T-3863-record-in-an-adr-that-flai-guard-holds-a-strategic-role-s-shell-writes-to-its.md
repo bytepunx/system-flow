@@ -25,14 +25,14 @@ usage:
   source: log
   seconds: 27
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 6
-      output: 49
-      cache_read: 776950
-      cache_write: 3142
-      cost: 0.3069
+      input: 5
+      output: 1093
+      cache_read: 506672
+      cache_write: 17840
+      cost: 0.2535
 ---
 # T-3863 Record in an ADR that flai guard holds a strategic role's shell writes to its role file's folders
 

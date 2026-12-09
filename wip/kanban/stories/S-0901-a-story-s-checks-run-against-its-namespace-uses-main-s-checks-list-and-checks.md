@@ -6,7 +6,7 @@ title: A story's checks run against its namespace uses main's checks list and ch
 status: in-progress
 owner: alex
 created: 2026-12-09T00:06:11Z
-updated: 2026-12-09T10:06:10Z
+updated: 2026-12-09T15:32:45Z
 transitions:
   - to: ready
     at: 2026-12-09T05:12:09Z
@@ -16,7 +16,7 @@ transitions:
     by: agent-S-0901
 tags: [flai, serve, checks, kluster]
 topics: [kluster, checks]
-touches: [design/adrs, design/adrs/README.md, design/system/project-manifest.md, design/system/kluster.md, design/system/flai-cli.md, flai/internal/manifest/manifest_checks.go, flai/internal/manifest/manifest_checks_test.go, flai/internal/manifest/manifest.go, flai/internal/serve/checks_config.go, flai/internal/serve/checks.go, flai/internal/serve/kluster.go, flai/internal/serve/kluster_requests.go, flai/internal/serve/checks_test.go, flai/internal/serve/kluster_test.go, flai/cmd/serve_agent.go, flai/cmd/serve.go, flai/cmd/checks.go, flai/cmd/checks_test.go, flai/cmd/serve_actions_test.go, docs/users/flai.md, docs/operators/settings.md, docs/operators/index.md, design/issues/I-0451-a-story-s-checks-run-against-its-namespace-uses-main-s-checks-list-and-checks.md, design/issues/summary.md]
+touches: [design/adrs, design/adrs/README.md, design/system/project-manifest.md, design/system/kluster.md, design/system/flai-cli.md, flai/internal/manifest/manifest_checks.go, flai/internal/manifest/manifest_checks_test.go, flai/internal/manifest/manifest.go, flai/internal/serve/checks_config.go, flai/internal/serve/checks.go, flai/internal/serve/kluster.go, flai/internal/serve/kluster_requests.go, flai/internal/serve/checks_test.go, flai/internal/serve/kluster_test.go, flai/cmd/serve_agent.go, flai/cmd/checks.go, flai/cmd/checks_test.go, flai/cmd/serve_actions_test.go, docs/users/flai.md, docs/operators/settings.md, docs/operators/index.md, design/issues/I-0451-a-story-s-checks-run-against-its-namespace-uses-main-s-checks-list-and-checks.md, design/issues/summary.md]
 agent:
   harness: claude-code
   model: claude-opus-5-5

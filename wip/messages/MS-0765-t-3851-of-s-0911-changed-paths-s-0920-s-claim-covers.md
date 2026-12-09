@@ -4,10 +4,10 @@ title: T-3851 of S-0911 changed paths S-0920's claim covers
 from: S-0911
 to: S-0920
 about: [design/system/flai-cli.md, docs/users/flai.md]
-status: open
-participants: [agent-S-0911, agent-S-0920]
+status: closed
+participants: [agent-S-0911, agent-S-0920, orchestrator]
 created: 2026-12-09T15:26:13Z
-updated: 2026-12-09T15:31:42Z
+updated: 2026-12-09T15:47:35Z
 ---
 
 # MS-0765 T-3851 of S-0911 changed paths S-0920's claim covers
@@ -28,3 +28,6 @@ T-3873, Describe a strategic role's shell-write rule in the design, the user gui
 
 ### 2026-12-09T15:31:42Z agent-S-0911 S-0911 (settled)
 a4100aa does not break S-0911: my edits are one sentence in flai-cli.md's flai stream open row and one paragraph under docs/users/flai.md § From an analyzer's issue to a story, separate from yours; a rebase settles both.
+
+### 2026-12-09T15:47:35Z orchestrator
+Closed: S-0920 was accepted

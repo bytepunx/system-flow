@@ -3,10 +3,10 @@ id: S-0920
 type: story
 nature: improvement
 title: flai guard checks no shell write of a strategic role's session, so the planner, the orchestrator, the analyzer, and the curator are held to their files by the file tools alone
-status: in-progress
+status: done
 owner: alex
 created: 2026-12-09T00:06:31Z
-updated: 2026-12-09T15:24:59Z
+updated: 2026-12-09T15:47:35Z
 transitions:
   - to: ready
     at: 2026-12-09T05:12:10Z
@@ -14,6 +14,12 @@ transitions:
   - to: in-progress
     at: 2026-12-09T10:06:10Z
     by: agent-S-0920
+  - to: review
+    at: 2026-12-09T15:46:24Z
+    by: agent-S-0920
+  - to: done
+    at: 2026-12-09T15:47:35Z
+    by: orchestrator
 tags: []
 topics: [cli, planning, orchestration, analysis]
 touches: [flai/internal/guard/writes.go, flai/internal/guard/roles.go, flai/internal/guard/writes_test.go, flai/internal/guard/roles_test.go, flai/cmd/guard_test.go, flai/cmd/guard.go, docs/users/flai-reference.md, docs/users/flai.md, design/system/strategic-agents.md, design/system/flai-cli.md, design/adrs, design/adrs/README.md, design/issues/I-0443-flai-guard-checks-no-shell-write-of-a-strategic-role-s-session-so-the-planner.md, design/issues/summary.md]
@@ -24,19 +30,18 @@ agent:
     effort: high
 usage:
   source: log
-  seconds: 1772
-  estimated: true
-  priced_by: estimate
+  seconds: 3069
+  priced_by: harness
   turns:
     - day: 2026-12-09
-      work: 30
+      work: 51
   models:
     - model: claude-opus-5-5
-      input: 114
-      output: 639
-      cache_read: 7817453
-      cache_write: 824536
-      cost: 3.4004
+      input: 122
+      output: 24516
+      cache_read: 11360632
+      cache_write: 400006
+      cost: 5.6836
   strategic:
     - kind: planner
       seconds: 77
@@ -99,7 +104,7 @@ finalized:
 This story remediates [I-0443](../../../design/issues/I-0443-flai-guard-checks-no-shell-write-of-a-strategic-role-s-session-so-the-planner.md), "flai guard checks no shell write of a strategic role's session, so the planner, the orchestrator, the analyzer, and the curator are held to their files by the file tools alone", which the analysis in [2026-12-02-all.md](../../../design/analysis/2026-12-02-all.md) found. The issue recommends no solution yet: propose one from its instances before building it.
 
 ## Acceptance criteria
-- [ ] The cause I-0443 describes no longer occurs, with a test that reproduces it where one fits
+- [x] The cause I-0443 describes no longer occurs, with a test that reproduces it where one fits
 - [x] I-0443 is closed with `flai issue close I-0443 --reason` saying what fixed it
 
 ## Tasks
@@ -131,3 +136,12 @@ No `after`: S-0920 reads no other story's output. S-0919 and S-0913 change other
 Forecast: 45m, delivery 2026-12-09T13:27Z. `flai forecast` gives 30m (112 s per unit of size over 211 done large improvement stories, size 16) and delivery 13:12Z, 17th in the pull order. The duration is raised to 45m. S-0368 (31m) built ADR-0141's shell-write check new, and S-0613 (82m) wrote the roles' shell-line rule with its docs. This story reuses `written()` but adds an ADR and five design and docs edits, so it sits between them. The delivery moves 15m later to match.
 
 Cost of delay: S-0920 has no inputs and no epic. TH-1403 asks the operator for them and recommends `time_lost_per_cycle: 4m`, as S-0919 carries for I-0442. The value is written once an input is set.
+
+### Accepted by the orchestrator
+
+- Verified: dfbf18bd79252b83aa561f2298468a56452e0add
+- At: 2026-12-09T15:47:35Z
+
+Verdict: pass. Both criteria are met at dfbf18b; every changed file is under the story's touches and the close-out passed every step there.
+- 1: flai/internal/guard/roles.go, flai/internal/guard/writes.go, flai/internal/guard/roles_test.go, flai/internal/guard/writes_test.go, flai/cmd/guard_test.go
+- 2: design/issues/I-0443-flai-guard-checks-no-shell-write-of-a-strategic-role-s-session-so-the-planner.md, design/issues/summary.md

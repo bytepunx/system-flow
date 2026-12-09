@@ -3,14 +3,17 @@ id: S-0913
 type: story
 nature: improvement
 title: flai guard refuses a story's agent a Bash line that names a path under flai/internal/kluster/, reading it as the kluster program
-status: ready
+status: in-progress
 owner: alex
 created: 2026-12-09T00:06:22Z
-updated: 2026-12-09T15:31:12Z
+updated: 2026-12-09T15:46:28Z
 transitions:
   - to: ready
     at: 2026-12-09T05:12:10Z
     by: alex
+  - to: in-progress
+    at: 2026-12-09T15:46:28Z
+    by: agent-S-0913
 tags: [flai, guard]
 topics: [guard, kluster]
 touches: [flai/internal/guard/guard_shell.go, flai/internal/guard/guard_test.go, flai/internal/guard/kluster_test.go, design/system/kluster.md, docs/users/flai.md, design/issues/I-0434-flai-guard-refuses-a-story-s-agent-a-bash-line-that-names-a-path-under-flai.md, design/issues/summary.md]

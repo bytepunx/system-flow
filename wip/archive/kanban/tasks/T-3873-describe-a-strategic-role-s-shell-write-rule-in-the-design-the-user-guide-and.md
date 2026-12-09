@@ -24,16 +24,16 @@ touches: [design/system/strategic-agents.md, design/system/flai-cli.md, docs/use
 after: [T-3869]
 usage:
   source: log
-  seconds: 8
+  seconds: 417
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 2
-      output: 13
-      cache_read: 291356
-      cache_write: 755
-      cost: 0.1149
+      input: 24
+      output: 4845
+      cache_read: 2245261
+      cache_write: 79055
+      cost: 1.1233
 ---
 # T-3873 Describe a strategic role's shell-write rule in the design, the user guide, and flai guard's help
 
