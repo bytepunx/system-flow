@@ -2,12 +2,12 @@
 id: I-0449
 title: The dashboard's issues page lists only main's issues, so an issue a story in progress recorded on its branch is invisible there until the story is accepted
 class: defect
-status: open
+status: closed
 count: 1
 cost: 10m
 first_reported: 2026-12-07T23:42:24Z
 last_reported: 2026-12-07T23:42:24Z
-updated: 2026-12-09T00:06:10Z
+updated: 2026-12-09T03:49:05Z
 ---
 
 # I-0449 The dashboard's issues page lists only main's issues, so an issue a story in progress recorded on its branch is invisible there until the story is accepted
@@ -23,3 +23,4 @@ authstar, 2026-12-07 (flai 1.115.15, 11a663af0). agent-S-0092 recorded I-0083 wi
 ## Remediation
 
 Story S-0900 remediates this issue, created from it at 2026-12-09T00:06:10Z.
+Closed 2026-12-09T03:49:05Z: S-0900: flai issue list --open-stories lists main's issues, then the open issues each story in progress or in review recorded on its branch, each with recorded_by naming the story and its state; the host method issue.list passes it as open_stories, and the Issues page asks with it and lists those issues below the summary table, each with its story linked and its state. TestIssueListOpenStories, TestIssueListWithOpenStories, and IssueStories.svelte.test.ts reproduce the instance. A story is made from a branch issue once its recording story is accepted: making one before is I-0456 (TH-1397).
