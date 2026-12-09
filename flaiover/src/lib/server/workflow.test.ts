@@ -164,8 +164,9 @@ describe.skipIf(!haveFlai || !haveGit || !existsSync(join(template, 'template.ya
 			for (const id of ['S-0001', 'S-0002']) {
 				// no transition leads from in-progress to review on this board
 				await refused(id, 'review', 'cannot go from in-progress to review');
-				// has-task refuses the move into testing until the story has a task
-				await refused(id, 'testing', 'needs at least one task');
+				// has-task refuses the move into testing until the story has a task, naming testing,
+				// the state the move goes to (I-0403)
+				await refused(id, 'testing', 'needs at least one task before it goes to testing');
 				await shell(dir, ['task', 'new', '--story', id, 'Step']);
 				await move(id, 'testing');
 			}

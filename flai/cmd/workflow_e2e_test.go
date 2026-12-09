@@ -414,8 +414,9 @@ func TestWorkflowE2EAStateAddedInTheTemplatesWorkflowFileIsFollowed(t *testing.T
 			}
 			// no transition leads from in-progress to review on this board
 			refuses("review", "cannot go from in-progress to review")
-			// has-task refuses the move into testing until the story has a task
-			refuses("testing", "needs at least one task")
+			// has-task refuses the move into testing until the story has a
+			// task, naming testing, the state the move goes to (I-0403)
+			refuses("testing", "needs at least one task before it goes to testing")
 			p.must(t, "task", "new", "--story", s.story, "Step")
 			moves("testing")
 			moves("review")
