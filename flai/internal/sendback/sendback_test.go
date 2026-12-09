@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/bytepunx/system-flow/flai/internal/execx"
+	"github.com/bytepunx/system-flow/flai/internal/inbox"
 	"github.com/bytepunx/system-flow/flai/internal/storygit"
 	"github.com/bytepunx/system-flow/flai/internal/threads"
 	"github.com/bytepunx/system-flow/flai/internal/workitem"
@@ -374,5 +375,175 @@ func TestCommitThatFailsIsWarnedOfAndUndoesNothing(t *testing.T) {
 	outside, story := newProject(t)
 	if c := Begin(execx.System{}, outside, story.ID).Commit(nil, story.Path); c != nil {
 		t.Errorf("committed %+v outside git", c)
+	}
+}
+
+// repeatLab is a project in git with a story and its earlier send back by
+// an acceptance logged over paths at the main branch's head, and what makes
+// the next one.
+type repeatLab struct {
+	t     *testing.T
+	repo  *workitem.Repo
+	story *workitem.Item
+	git   func(args ...string) string
+	first storygit.Conflict
+}
+
+// newRepeatLab logs the acceptance's send back of a new story over paths, an
+// hour ago, at the main branch's head.
+func newRepeatLab(t *testing.T, paths ...string) *repeatLab {
+	t.Helper()
+	repo, st, git := gitProject(t)
+	lab := &repeatLab{t: t, repo: repo, story: st, git: git}
+	lab.first = lab.log(storygit.WhereAccept, time.Now().Add(-time.Hour), paths...)
+	return lab
+}
+
+// head is the main branch's head commit.
+func (lab *repeatLab) head() string { return strings.TrimSpace(lab.git("rev-parse", "HEAD")) }
+
+// commit commits a change to path, from the project's root, on main.
+func (lab *repeatLab) commit(path string) {
+	lab.t.Helper()
+	abs := filepath.Join(lab.repo.Root, filepath.FromSlash(path))
+	if err := os.MkdirAll(filepath.Dir(abs), 0o755); err != nil {
+		lab.t.Fatal(err)
+	}
+	data, _ := os.ReadFile(abs)
+	if err := os.WriteFile(abs, append(data, []byte("one more line\n")...), 0o644); err != nil {
+		lab.t.Fatal(err)
+	}
+	lab.git("add", "--", path)
+	lab.git("commit", "-q", "-m", "change "+path)
+}
+
+// log appends the story's line met where at at, over paths, at the main
+// branch's head, and answers it as the log has it.
+func (lab *repeatLab) log(where string, at time.Time, paths ...string) storygit.Conflict {
+	lab.t.Helper()
+	c, ok := storygit.RecordConflict(lab.repo.CacheDir(), storygit.Conflict{At: at, Story: lab.story.ID, Where: where, Paths: paths, Main: lab.head()}, storygit.Files{}, nil)
+	if !ok {
+		lab.t.Fatalf("no line logged for %v", paths)
+	}
+	return c
+}
+
+// S-0922 criterion 3: a send back over the same paths as the story's earlier
+// one by an acceptance or the rebase and resolve job, over a main branch that
+// gained only commits under flai's folders, the send backs' own among them,
+// repeats it; whichever made either.
+func TestASendBackOverTheSamePathsAndOnlyFlaisCommitsRepeats(t *testing.T) {
+	t.Parallel()
+	lab := newRepeatLab(t, "wip/kanban/stories/S-0002-x.md", "src/app.go")
+	lab.commit("wip/kanban/stories/S-0002-x.md")
+	lab.commit("design/digest/D-0001-x.md")
+	// the agent's own sync over the same paths is no send back
+	lab.log(storygit.WhereSync, time.Now().Add(-30*time.Minute), "src/app.go", "wip/kanban/stories/S-0002-x.md")
+	again := lab.log(storygit.WhereResolve, time.Now(), "src/app.go", "wip/kanban/stories/S-0002-x.md")
+	prev, err := Repeat(execx.System{}, lab.repo, again)
+	if err != nil || prev == nil {
+		t.Fatalf("Repeat = %+v, %v, want the acceptance's send back", prev, err)
+	}
+	if prev.Where != storygit.WhereAccept || prev.Main != lab.first.Main || !prev.At.Equal(lab.first.At) {
+		t.Errorf("Repeat = %+v, want %+v", prev, lab.first)
+	}
+	if prev, err := Repeat(execx.System{}, lab.repo, lab.first); err != nil || prev != nil {
+		t.Errorf("the first send back repeats %+v, %v", prev, err)
+	}
+}
+
+// S-0922 criterion 3: no repeat after a commit on the main branch outside
+// flai's folders, over other paths, for another story, from the agent's own
+// sync alone, after an earlier line that recorded no main head, or for a
+// line that records none itself.
+func TestASendBackIsNoRepeatWhenMainOrThePathsChanged(t *testing.T) {
+	t.Parallel()
+	paths := []string{"src/app.go"}
+	noRepeat := func(t *testing.T, lab *repeatLab, c storygit.Conflict) {
+		t.Helper()
+		if prev, err := Repeat(execx.System{}, lab.repo, c); err != nil || prev != nil {
+			t.Errorf("Repeat = %+v, %v, want none", prev, err)
+		}
+	}
+	t.Run("a commit outside flai's folders", func(t *testing.T) {
+		lab := newRepeatLab(t, paths...)
+		lab.commit("wip/agents/S-0002.md")
+		lab.commit("docs/guide.md")
+		noRepeat(t, lab, lab.log(storygit.WhereAccept, time.Now(), paths...))
+	})
+	t.Run("other paths", func(t *testing.T) {
+		lab := newRepeatLab(t, paths...)
+		noRepeat(t, lab, lab.log(storygit.WhereAccept, time.Now(), "src/app.go", "src/other.go"))
+	})
+	t.Run("another story", func(t *testing.T) {
+		lab := newRepeatLab(t, paths...)
+		c := lab.log(storygit.WhereAccept, time.Now(), paths...)
+		c.Story = "S-0999"
+		noRepeat(t, lab, c)
+	})
+	t.Run("the agent's own sync alone", func(t *testing.T) {
+		lab := newRepeatLab(t, "src/other.go")
+		lab.log(storygit.WhereSync, time.Now().Add(-time.Minute), paths...)
+		noRepeat(t, lab, lab.log(storygit.WhereAccept, time.Now(), paths...))
+	})
+	t.Run("an earlier line with no main head", func(t *testing.T) {
+		lab := newRepeatLab(t, "src/other.go")
+		if err := storygit.AppendConflict(lab.repo.CacheDir(), storygit.Conflict{At: time.Now().Add(-time.Minute), Story: lab.story.ID, Where: storygit.WhereAccept, Paths: paths}); err != nil {
+			t.Fatal(err)
+		}
+		noRepeat(t, lab, lab.log(storygit.WhereAccept, time.Now(), paths...))
+	})
+	t.Run("no main head of its own", func(t *testing.T) {
+		lab := newRepeatLab(t, paths...)
+		c := lab.log(storygit.WhereAccept, time.Now(), paths...)
+		c.Main = ""
+		noRepeat(t, lab, c)
+	})
+}
+
+// S-0922 criterion 3: Escalate writes on a repeated send back's thread, by
+// flai, the entry for the operator naming the paths and both send backs, so
+// that the thread awaits the operator and IsRepeat finds it; it writes
+// nothing on a send back that repeats none.
+func TestEscalateAsksTheOperatorOnARepeatedSendBacksThread(t *testing.T) {
+	t.Parallel()
+	lab := newRepeatLab(t, "src/app.go")
+	th, err := Thread(lab.repo, lab.story.ID, storygit.SentBackPrefix+"story/"+lab.story.ID+" stopped rebasing onto main", "sent back", time.Now())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if prev, err := Escalate(execx.System{}, lab.repo, th.ID, lab.first, time.Now()); err != nil || prev != nil {
+		t.Fatalf("the first send back was escalated: %+v %v", prev, err)
+	}
+	if got, _ := threads.Get(lab.repo, th.ID); IsRepeat(got) || len(got.Entries()) != 1 {
+		t.Fatalf("the first send back's thread holds %+v", got.Entries())
+	}
+	lab.commit("wip/kanban/stories/S-0002-x.md")
+	again := lab.log(storygit.WhereAccept, time.Now(), "src/app.go")
+	prev, err := Escalate(execx.System{}, lab.repo, th.ID, again, time.Now())
+	if err != nil || prev == nil {
+		t.Fatalf("the repeated send back was not escalated: %+v %v", prev, err)
+	}
+	got, err := threads.Get(lab.repo, th.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !IsRepeat(got) {
+		t.Error("IsRepeat does not find the entry Escalate wrote")
+	}
+	// written in the same second as the send back's words, by flai, the
+	// entry joins theirs
+	entries := got.Entries()
+	last := entries[len(entries)-1]
+	if last.Author != storygit.SentBackAuthor || !strings.Contains(last.Text, "\n\n"+RepeatLine+"\n\n") {
+		t.Errorf("the last entry: %+v", last)
+	}
+	for _, want := range []string{"`src/app.go`", again.At.UTC().Format(workitem.TimeFormat), lab.first.At.UTC().Format(workitem.TimeFormat), again.Main[:12], lab.first.Main[:12], "cannot settle them alone", "resolve this thread"} {
+		if !strings.Contains(last.Text, want) {
+			t.Errorf("the entry for the operator lacks %q:\n%s", want, last.Text)
+		}
+	}
+	if sum := inbox.Summarize(lab.repo, inbox.Reader{Agent: "alex"}, got); sum.Awaiting != "operator" {
+		t.Errorf("the thread awaits %q, want the operator", sum.Awaiting)
 	}
 }

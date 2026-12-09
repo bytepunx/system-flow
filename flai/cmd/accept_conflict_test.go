@@ -11,6 +11,8 @@ import (
 	"time"
 
 	"github.com/bytepunx/system-flow/flai/internal/execx"
+	"github.com/bytepunx/system-flow/flai/internal/inbox"
+	"github.com/bytepunx/system-flow/flai/internal/sendback"
 	"github.com/bytepunx/system-flow/flai/internal/storygit"
 	"github.com/bytepunx/system-flow/flai/internal/threads"
 	"github.com/bytepunx/system-flow/flai/internal/workitem"
@@ -132,6 +134,7 @@ func TestAcceptLogsTheConflictItsRebaseStopsOn(t *testing.T) {
 	_ = os.WriteFile(filepath.Join(root, "design", "x.md"), []byte("\n# X\n\nmain's\nend\n"), 0o644)
 	gitIn(t, root, "add", "design/x.md")
 	gitIn(t, root, "commit", "-q", "-m", "docs: main's x")
+	mainBefore := gitIn(t, root, "rev-parse", "HEAD")
 
 	_, errOut, code := runIn(t, root, "accept", "S-0001")
 	if code == 0 || !strings.Contains(errOut, "stopped on conflicts in design/x.md") {
@@ -141,7 +144,7 @@ func TestAcceptLogsTheConflictItsRebaseStopsOn(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := []storygit.Conflict{{At: time.Date(2026, 9, 15, 21, 0, 0, 0, time.UTC), Story: "S-0001", Where: storygit.WhereAccept, Paths: []string{"design/x.md"}}}
+	want := []storygit.Conflict{{At: time.Date(2026, 9, 15, 21, 0, 0, 0, time.UTC), Story: "S-0001", Where: storygit.WhereAccept, Paths: []string{"design/x.md"}, Main: mainBefore}}
 	if !reflect.DeepEqual(got, want) {
 		t.Errorf("conflict log: %+v, want %+v", got, want)
 	}
@@ -254,17 +257,63 @@ func TestAnAcceptanceByHandSendsBackAStoryWhoseRebaseItCannotSettle(t *testing.T
 	if !strings.Contains(r.Reason, "which the acceptance of S-0001 by alex cannot settle") || !strings.Contains(r.Reason, "its agent resolves them on "+all[0].ID) {
 		t.Errorf("the reason names the acceptance and the thread: %s", r.Reason)
 	}
-	if again, _ := threads.For(repo, "S-0001"); len(again) != 1 || len(again[0].Entries()) != 2 || again[0].Entries()[1].Author != "flai" {
-		t.Errorf("the second send back writes on the open thread: %+v", again)
+	// S-0922 criterion 3: main gained only the send back's commit and the
+	// acceptance's of the wip folder between the two, so the second repeats
+	// the first, and flai asks the operator on the thread too, in the same
+	// entry as the send back's words, written in the same second
+	again, _ := threads.For(repo, "S-0001")
+	if len(again) != 1 || len(again[0].Entries()) != 2 || again[0].Entries()[1].Author != "flai" {
+		t.Fatalf("the second send back writes on the open thread: %+v", again)
+	}
+	if ask := again[0].Entries()[1]; !strings.Contains(ask.Text, "\n\n"+sendback.RepeatLine+"\n\n") || !strings.Contains(ask.Text, "`cli/feature.go`") || !sendback.IsRepeat(again[0]) || sendback.IsRepeat(all[0]) {
+		t.Errorf("the repeated send back does not ask the operator: %+v", ask)
+	}
+	if sum := inbox.Summarize(repo, inbox.Reader{Agent: "alex"}, again[0]); sum.Awaiting != "operator" {
+		t.Errorf("the repeated send back's thread awaits %q, want the operator", sum.Awaiting)
+	}
+	if !strings.Contains(r.Reason, "it repeats the send back at 2026-09-15T21:00:00Z") || !strings.Contains(r.Reason, all[0].ID+" awaits the operator") {
+		t.Errorf("the reason does not say the send back repeats the first: %s", r.Reason)
 	}
 	if story, _ = repo.Get("S-0001"); story.Status != workitem.InProgress {
 		t.Errorf("the story is sent back again: %s", story.Status)
 	}
 
-	// each stop is a line of the conflict log
+	// each stop is a line of the conflict log, with main's head
 	got, _ := storygit.ReadConflicts(filepath.Join(root, ".flai-cache"))
-	if len(got) != 2 || got[0].Where != storygit.WhereAccept || got[1].Where != storygit.WhereAccept || !reflect.DeepEqual(got[1].Paths, []string{"cli/feature.go"}) {
+	if len(got) != 2 || got[0].Where != storygit.WhereAccept || got[1].Where != storygit.WhereAccept || !reflect.DeepEqual(got[1].Paths, []string{"cli/feature.go"}) || got[0].Main == "" || got[1].Main == got[0].Main {
 		t.Errorf("conflict log: %+v", got)
+	}
+}
+
+// S-0922 criterion 3: a story sent back again over the same paths after a
+// commit on main outside flai's folders is no repeat: the thread gets the
+// send back's words alone, for its agent.
+func TestASendBackAfterMainChangedIsNoRepeat(t *testing.T) {
+	t.Parallel()
+	root, _ := orchestratedStoryInReview(t, false)
+	_ = os.WriteFile(filepath.Join(root, "cli", "feature.go"), []byte("package cli\n\n// main's\n"), 0o644)
+	gitIn(t, root, "add", "cli/feature.go")
+	gitIn(t, root, "commit", "-q", "-m", "feat: main's feature")
+	if _, errOut, code := runIn(t, root, "accept", "S-0001", "--by", "alex"); code == 0 || !strings.Contains(errOut, "S-0001 was sent back to in-progress") {
+		t.Fatalf("the first acceptance must send S-0001 back: %d %s", code, errOut)
+	}
+	if _, errOut, code := runIn(t, root, "move", "S-0001", "review"); code != 0 {
+		t.Fatal(errOut)
+	}
+	_ = os.WriteFile(filepath.Join(root, "cli", "other.go"), []byte("package cli\n\n// another change\n"), 0o644)
+	gitIn(t, root, "add", "cli/other.go")
+	gitIn(t, root, "commit", "-q", "-m", "feat: another change")
+	_, errOut, code := runInAt(t, root, time.Date(2026, 9, 15, 21, 5, 0, 0, time.UTC), "accept", "S-0001", "--by", "alex")
+	if code == 0 || !strings.Contains(errOut, "S-0001 was sent back to in-progress") || strings.Contains(errOut, "repeats the send back") {
+		t.Fatalf("the second acceptance must send S-0001 back as no repeat: %d %s", code, errOut)
+	}
+	repo, err := workitem.Open(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	all, err := threads.For(repo, "S-0001")
+	if err != nil || len(all) != 1 || len(all[0].Entries()) != 2 || sendback.IsRepeat(all[0]) {
+		t.Errorf("the thread of a send back that repeats none: %+v %v", all, err)
 	}
 }
 

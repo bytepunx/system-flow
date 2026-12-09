@@ -107,3 +107,35 @@ func TestRecordConflictLeavesOutResolvedFilesAndWarnsOnAFailedWrite(t *testing.T
 		}
 	}
 }
+
+// S-0922: a send back's line records the main branch's head, a line of the
+// rebase and resolve job is taken, and a line written before main was
+// recorded still reads, with none; RecordConflict answers the line as it
+// wrote it, and false for a stop on resolved files alone.
+func TestConflictLinesRecordTheMainBranchsHead(t *testing.T) {
+	dir := t.TempDir()
+	old := `{"at":"2026-10-12T15:30:15Z","story":"S-0001","where":"accept","paths":["a.md"]}`
+	if err := os.WriteFile(ConflictsPath(dir), []byte(old+"\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	at := time.Date(2026, 12, 9, 17, 4, 5, 700, time.FixedZone("CET", 3600))
+	got, ok := RecordConflict(dir, Conflict{At: at, Story: "S-0001", Where: WhereResolve, Paths: []string{"b.md", "a.md"}, Main: "abc123"}, Files{}, nil)
+	want := Conflict{At: time.Date(2026, 12, 9, 16, 4, 5, 0, time.UTC), Story: "S-0001", Where: WhereResolve, Paths: []string{"a.md", "b.md"}, Main: "abc123"}
+	if !ok || !reflect.DeepEqual(got, want) {
+		t.Errorf("RecordConflict answered %+v %v, want %+v", got, ok, want)
+	}
+	if _, ok := RecordConflict(dir, Conflict{At: at, Story: "S-0001", Where: WhereAccept, Paths: []string{"design/issues/summary.md"}}, Files{Generated: []GeneratedFile{{Path: "design/issues/summary.md"}}}, nil); ok {
+		t.Error("a stop on resolved files alone was answered as a line")
+	}
+	data, err := os.ReadFile(ConflictsPath(dir))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if line := `{"at":"2026-12-09T16:04:05Z","story":"S-0001","where":"resolve","paths":["a.md","b.md"],"main":"abc123"}`; string(data) != old+"\n"+line+"\n" {
+		t.Errorf("log:\n%s\nwant the old line and\n%s", data, line)
+	}
+	lines := conflictLog(t, dir)
+	if len(lines) != 2 || lines[0].Main != "" || lines[0].Where != WhereAccept || !reflect.DeepEqual(lines[1], want) {
+		t.Errorf("read: %+v", lines)
+	}
+}

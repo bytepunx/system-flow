@@ -31,15 +31,28 @@ const (
 	WhereSync = "sync"
 	// WhereAccept is the rebase of flai accept that stopped on conflicts.
 	WhereAccept = "accept"
+	// WhereResolve is the rebase of flai serve's rebase and resolve job that
+	// stopped on conflicts and sent the story back (S-0922). The job's own
+	// flai stream sync wrote a WhereSync line for the same stop, so flai stats
+	// counts no WhereResolve line.
+	WhereResolve = "resolve"
 )
+
+// wheres are the places a conflict is met, as AppendConflict takes them.
+var wheres = []string{WhereTrial, WhereSync, WhereAccept, WhereResolve}
 
 // Conflict is one line of the conflict log.
 type Conflict struct {
 	At    time.Time `json:"at"`              // when it was met, UTC
 	Story string    `json:"story"`           // the story whose sync or acceptance met it
 	Other string    `json:"other,omitempty"` // the other story of a trial merge's pair
-	Where string    `json:"where"`           // WhereTrial, WhereSync, or WhereAccept
+	Where string    `json:"where"`           // WhereTrial, WhereSync, WhereAccept, or WhereResolve
 	Paths []string  `json:"paths"`           // the conflicting paths, sorted
+	// Main is the main branch's head commit when it was met, written by a
+	// send back's line, WhereAccept and WhereResolve, so that the next send
+	// back of the story can tell whether the main branch changed between
+	// them (S-0922); "" on other lines and on lines written before.
+	Main string `json:"main,omitempty"`
 }
 
 // ConflictsPath is where the conflict log is in the cache folder cacheDir.
@@ -48,8 +61,8 @@ func ConflictsPath(cacheDir string) string { return filepath.Join(cacheDir, "con
 // AppendConflict appends c to the conflict log in cacheDir as one line, its
 // time in UTC to the second and its paths sorted.
 func AppendConflict(cacheDir string, c Conflict) error {
-	if c.Story == "" || !slices.Contains([]string{WhereTrial, WhereSync, WhereAccept}, c.Where) {
-		return fmt.Errorf("log a conflict with story %q and where %q: a conflict needs a story and where it was met, one of %s, %s, %s", c.Story, c.Where, WhereTrial, WhereSync, WhereAccept)
+	if c.Story == "" || !slices.Contains(wheres, c.Where) {
+		return fmt.Errorf("log a conflict with story %q and where %q: a conflict needs a story and where it was met, one of %s", c.Story, c.Where, strings.Join(wheres, ", "))
 	}
 	c.At = c.At.UTC().Truncate(time.Second)
 	c.Paths = append([]string{}, c.Paths...)
@@ -104,19 +117,24 @@ func ReadConflicts(cacheDir string) ([]Conflict, error) {
 
 // RecordConflict appends c to the conflict log in cacheDir with the files
 // flai resolves itself left out of its paths, and appends nothing when no
-// path is left. A line it cannot append is logged at warn: the sync or the
+// path is left. It answers c as the line has it, its time in UTC to the
+// second and its paths sorted, and false when no path is left. A line it
+// cannot append is logged at warn, and still answered: the sync or the
 // acceptance that met the conflict goes on.
-func RecordConflict(cacheDir string, c Conflict, files Files, log *slog.Logger) {
+func RecordConflict(cacheDir string, c Conflict, files Files, log *slog.Logger) (Conflict, bool) {
 	c.Paths = withoutResolved(c.Paths, files)
 	if len(c.Paths) == 0 {
-		return
+		return c, false
 	}
+	c.At = c.At.UTC().Truncate(time.Second)
+	slices.Sort(c.Paths)
 	if err := AppendConflict(cacheDir, c); err != nil {
 		if log == nil {
 			log = slog.New(slog.DiscardHandler)
 		}
 		log.Warn("conflict not logged", "component", "storygit", "story", c.Story, "where", c.Where, "err", err)
 	}
+	return c, true
 }
 
 // recordConflict records c, met at o.Now, in the conflict log of o.Repo.

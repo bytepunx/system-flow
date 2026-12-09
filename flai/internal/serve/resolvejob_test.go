@@ -18,6 +18,7 @@ import (
 	"github.com/bytepunx/system-flow/flai/internal/hostapi"
 	"github.com/bytepunx/system-flow/flai/internal/inbox"
 	"github.com/bytepunx/system-flow/flai/internal/issues"
+	"github.com/bytepunx/system-flow/flai/internal/sendback"
 	"github.com/bytepunx/system-flow/flai/internal/storygit"
 	"github.com/bytepunx/system-flow/flai/internal/threads"
 	"github.com/bytepunx/system-flow/flai/internal/verify"
@@ -587,6 +588,66 @@ func TestARebaseAndResolveSendBackCommitsWhatItWritesToTheMainCheckout(t *testin
 	}
 	if got, want := runGit(t, root, "log", "-1", "--format=%s", "main"), "chore: ["+lab.story+"] send back to its agent"; got != want {
 		t.Errorf("main's last commit is %q, want %q", got, want)
+	}
+}
+
+// S-0922 criterion 3: a rebase and resolve whose rebase stops on the same
+// path an acceptance sent the story back over, with main where it was then,
+// logs its own line of the conflict log with main's head, asks the operator
+// on the send back's thread, and says so in the job's reason.
+func TestARebaseAndResolveThatRepeatsASendBackAsksTheOperator(t *testing.T) {
+	t.Parallel()
+	lab, fake := goStopLab(t)
+	root := lab.repo.Root
+	writeIn(t, lab.worktree, "notes.txt", "the branch's\n")
+	runGit(t, lab.worktree, "add", "notes.txt")
+	runGit(t, lab.worktree, "commit", "-q", "-m", "docs: ["+lab.story+"] the branch's notes")
+	writeIn(t, root, "notes.txt", "main's\n")
+	runGit(t, root, "add", "notes.txt")
+	runGit(t, root, "commit", "-q", "-m", "docs: main's notes")
+	mainBefore := runGit(t, root, "rev-parse", "main")
+	earlier := storygit.Conflict{At: time.Now().Add(-time.Hour), Story: lab.story, Where: storygit.WhereAccept, Paths: []string{"notes.txt"}, Main: mainBefore}
+	if err := storygit.AppendConflict(lab.repo.CacheDir(), earlier); err != nil {
+		t.Fatal(err)
+	}
+	fake.answer = func(argv []string, out io.Writer) int {
+		if strings.Join(argv, " ") == syncArgv(lab.story) {
+			calls := fake.ran()
+			return lab.streamSync(out, envValue(calls[len(calls)-1].env, closeout.JobEnv))
+		}
+		return 0
+	}
+	lab.start()
+	lab.askResolve()
+	job := lab.endedJob()
+	if job.Outcome != closeout.OutcomeSentBack || job.Thread == "" || !strings.Contains(job.Reason, "repeats the send back at") {
+		t.Fatalf("the ended job: %+v\n%s", job, lab.logged())
+	}
+	lines, err := storygit.ReadConflicts(lab.repo.CacheDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	var resolve []storygit.Conflict
+	for _, l := range lines {
+		if l.Where == storygit.WhereResolve {
+			resolve = append(resolve, l)
+		}
+	}
+	if len(resolve) != 1 || resolve[0].Main != mainBefore || !slices.Equal(resolve[0].Paths, []string{"notes.txt"}) {
+		t.Errorf("the job's lines of the conflict log: %+v", resolve)
+	}
+	ths := lab.threadsOn()
+	if len(ths) != 1 || !sendback.IsRepeat(ths[0]) {
+		t.Fatalf("the send back's thread does not ask the operator: %+v", ths)
+	}
+	last := ths[0].Entries()[len(ths[0].Entries())-1]
+	for _, want := range []string{sendback.RepeatLine, "flai serve's rebase and resolve job", "an acceptance", "`notes.txt`", mainBefore[:12]} {
+		if !strings.Contains(last.Text, want) {
+			t.Errorf("the entry for the operator lacks %q:\n%s", want, last.Text)
+		}
+	}
+	if status := runGit(t, root, "status", "--porcelain", "--untracked-files=all"); strings.Contains(status, "wip/") {
+		t.Errorf("the send back's writes are left uncommitted in the main checkout:\n%s", status)
 	}
 }
 

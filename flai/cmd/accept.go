@@ -577,12 +577,12 @@ func (a *app) acceptItem(repo *workitem.Repo, it *workitem.Item, o acceptOptions
 		}
 		merged, err := a.mergeStoryBranch(repo, it.ID)
 		if err != nil {
-			a.logAcceptConflict(repo, it.ID, err)
+			met := a.logAcceptConflict(repo, it.ID, err)
 			// every acceptance that lands here sends a stop back to the
 			// story's agent; the queue's landing keeps its own send back
 			// (ADR-0248)
 			if o.batch == "" {
-				return nil, a.sendBackUnsettled(repo, it, res.By, err)
+				return nil, a.sendBackUnsettled(repo, it, res.By, err, met)
 			}
 			return nil, err
 		}
@@ -746,15 +746,20 @@ func notOrchestratorsToResume(id string, res *preview.Acceptance) error {
 
 // logAcceptConflict writes a line of the conflict log (S-0337) when err is
 // the acceptance's own rebase of story's branch stopped on conflicts, with
-// the files flai resolves itself left out of its paths; a rebase found in
-// progress, or any other refusal, is not one.
-func (a *app) logAcceptConflict(repo *workitem.Repo, story string, err error) {
+// the files flai resolves itself left out of its paths and the main branch's
+// head (S-0922), and answers it; nil when there is none: a rebase found in
+// progress, any other refusal, or a stop on files flai resolves alone.
+func (a *app) logAcceptConflict(repo *workitem.Repo, story string, err error) *storygit.Conflict {
 	var stop *syncStopped
 	if !errors.As(err, &stop) || !stop.RebaseInProgress || stop.Found {
-		return
+		return nil
 	}
-	c := storygit.Conflict{At: a.now(), Story: story, Where: storygit.WhereAccept, Paths: stop.Conflicts}
-	storygit.RecordConflict(repo.CacheDir(), c, issues.SyncFiles(repo, story, a.runner, a.now), a.logger())
+	c := storygit.Conflict{At: a.now(), Story: story, Where: storygit.WhereAccept, Paths: stop.Conflicts, Main: a.headOf(repo.MainRoot)}
+	logged, ok := storygit.RecordConflict(repo.CacheDir(), c, issues.SyncFiles(repo, story, a.runner, a.now), a.logger())
+	if !ok {
+		return nil
+	}
+	return &logged
 }
 
 // sentBack is an acceptance of a story it sent back to in-progress over a
@@ -785,9 +790,12 @@ func (e *sentBack) Error() string { return e.Reason }
 // answer is a *sentBack saying so. A rebase the sync found already in
 // progress in the worktree, which the acceptance did not start, is left as it
 // is and the story sent back the same way, for its agent to finish or abort:
-// no acceptance tells the operator to resolve one. Any other err is answered
-// as it is.
-func (a *app) sendBackUnsettled(repo *workitem.Repo, it *workitem.Item, by string, err error) error {
+// no acceptance tells the operator to resolve one. When met, the conflict
+// log's line of the stop, repeats an earlier send back of the story over the
+// same paths with only flai's commits on the main branch between, the thread
+// asks the operator too (sendback.Escalate, S-0922). Any other err is
+// answered as it is.
+func (a *app) sendBackUnsettled(repo *workitem.Repo, it *workitem.Item, by string, err error, met *storygit.Conflict) error {
 	var stop *syncStopped
 	if !errors.As(err, &stop) || !stop.RebaseInProgress {
 		return err
@@ -819,6 +827,7 @@ func (a *app) sendBackUnsettled(repo *workitem.Repo, it *workitem.Item, by strin
 		return fmt.Errorf("%s was sent back to %s: %s, and %s; but its thread could not be opened: %w; tell its agent with flai thread new --on %s", it.ID, back, stopped, did, terr, it.ID)
 	}
 	a.logger().Info("story sent back from its acceptance", "component", "accept", "item", it.ID, "by", by, "branch", branch, "paths", stop.Conflicts, "found", stop.Found, "thread", th.ID)
+	repeats := a.escalateRepeat(repo, th.ID, met)
 	writes.Commit(a.logger(), it.Path, th.Path)
 	state := fmt.Sprintf("flai aborted the rebase, so %s and %s are as they were", branch, stop.Base)
 	if stop.Found {
@@ -826,9 +835,31 @@ func (a *app) sendBackUnsettled(repo *workitem.Repo, it *workitem.Item, by strin
 	}
 	return &sentBack{
 		ID: it.ID, SentBack: true, Branch: branch, Base: stop.Base, Conflicts: nonNil(stop.Conflicts), Thread: th.ID,
-		Reason: fmt.Sprintf("%s was sent back to %s: %s, which %s cannot settle; %s, and its agent resolves them on %s (ADR-0248)",
-			it.ID, back, stopped, who, state, th.ID),
+		Reason: fmt.Sprintf("%s was sent back to %s: %s, which %s cannot settle; %s, and its agent resolves them on %s (ADR-0248)%s",
+			it.ID, back, stopped, who, state, th.ID, repeats),
 	}
+}
+
+// escalateRepeat asks the operator on the send back's thread id when met,
+// the conflict log's line of the acceptance's stop, repeats an earlier send
+// back of its story (sendback.Escalate, S-0922), and answers what the send
+// back's words add for it; "" when met is nil or no repeat. One it cannot
+// judge or write is warned of, and the send back stands.
+func (a *app) escalateRepeat(repo *workitem.Repo, id string, met *storygit.Conflict) string {
+	if met == nil {
+		return ""
+	}
+	prev, err := sendback.Escalate(a.runner, repo, id, *met, a.now())
+	if err != nil {
+		a.logger().Warn("repeated send back not told to the operator", "component", "accept", "item", met.Story, "thread", id, "err", err.Error())
+		return ""
+	}
+	if prev == nil {
+		return ""
+	}
+	a.logger().Info("repeated send back told to the operator", "component", "accept", "item", met.Story, "thread", id, "paths", met.Paths, "earlier", prev.At, "earlier_main", prev.Main, "main", met.Main)
+	return fmt.Sprintf("; it repeats the send back at %s over the same paths with only flai's commits on the main branch since, so %s awaits the operator, and flai serve leaves it open once %s is back in review",
+		prev.At.UTC().Format(workitem.TimeFormat), id, met.Story)
 }
 
 // acceptanceBy names the acceptance of story by by, as the send back's words

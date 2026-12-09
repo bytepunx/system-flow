@@ -7,8 +7,10 @@ import (
 	"io"
 	"os"
 	"strings"
+	"time"
 
 	"github.com/bytepunx/system-flow/flai/internal/closeout"
+	"github.com/bytepunx/system-flow/flai/internal/issues"
 	"github.com/bytepunx/system-flow/flai/internal/sendback"
 	"github.com/bytepunx/system-flow/flai/internal/storygit"
 	"github.com/bytepunx/system-flow/flai/internal/verify"
@@ -317,9 +319,13 @@ func leftReview(story string, it *workitem.Item) string {
 // the send back's thread titled title and saying text, or writes on the one
 // still open, recording both in job, and commits what they wrote to the main
 // checkout on the main branch, a commit that fails only warned of (S-0922).
-// A story no longer in review is left as it is, its outcome
-// closeout.OutcomeLeft, and job's reason says where it is; so is one in a
-// project that could not be opened, repo nil, with no outcome.
+// A send back over the job's rebase that stopped on conflicts writes its
+// line of the conflict log, and, when it repeats an earlier send back of the
+// story over the same paths with only flai's commits on the main branch
+// between, asks the operator on the thread too (S-0922). A story no longer in
+// review is left as it is, its outcome closeout.OutcomeLeft, and job's reason
+// says where it is; so is one in a project that could not be opened, repo
+// nil, with no outcome.
 func (r *resolveJob) sendBack(repo *workitem.Repo, job *closeout.Job, reason, title string, text func(back string) string) {
 	p, now := r.p, r.p.o.Now()
 	warn := func(msg string, err error) {
@@ -350,6 +356,7 @@ func (r *resolveJob) sendBack(repo *workitem.Repo, job *closeout.Job, reason, ti
 		return
 	}
 	job.Outcome, job.Reason = closeout.OutcomeSentBack, reason
+	met, logged := r.logConflict(repo, now)
 	th, err := sendback.Thread(repo, r.story, title, text(back), now)
 	if err != nil {
 		writes.Commit(p.o.Logger, it.Path)
@@ -357,10 +364,47 @@ func (r *resolveJob) sendBack(repo *workitem.Repo, job *closeout.Job, reason, ti
 		warn("rebase and resolve's send back thread not opened", err)
 		return
 	}
-	writes.Commit(p.o.Logger, it.Path, th.Path)
 	job.Thread = th.ID
 	p.o.Logger.Info("story sent back from rebase and resolve", "component", "serve", "root", p.e.Root, "story", r.story, "job_id", job.ID,
 		"to", back, "stopped_at", job.StoppedAt, "paths", r.conflicts, "thread", th.ID)
+	if logged {
+		r.escalateRepeat(repo, job, th.ID, met)
+	}
+	writes.Commit(p.o.Logger, it.Path, th.Path)
+}
+
+// logConflict writes the conflict log's line of the send back of the job's
+// story over the rebase of its own that stopped on r.conflicts and that it
+// aborted, met at now, with the files flai resolves itself left out of its
+// paths and the main branch's head (S-0922), and answers it; false when
+// there is none: no path in conflict, a rebase that still waits in the
+// worktree, or a stop on files flai resolves alone.
+func (r *resolveJob) logConflict(repo *workitem.Repo, now time.Time) (storygit.Conflict, bool) {
+	if len(r.conflicts) == 0 || r.waits != "" {
+		return storygit.Conflict{}, false
+	}
+	git := gitOf(r.p.o)
+	c := storygit.Conflict{At: now, Story: r.story, Where: storygit.WhereResolve, Paths: r.conflicts, Main: sendback.MainHead(git, repo)}
+	return storygit.RecordConflict(repo.CacheDir(), c, issues.SyncFiles(repo, r.story, git, r.p.o.Now), r.p.o.Logger)
+}
+
+// escalateRepeat asks the operator on the send back's thread id when met,
+// the conflict log's line of the job's stop, repeats an earlier send back of
+// its story (sendback.Escalate, S-0922), and adds so to job's reason. One it
+// cannot judge or write is warned of, and the send back stands.
+func (r *resolveJob) escalateRepeat(repo *workitem.Repo, job *closeout.Job, id string, met storygit.Conflict) {
+	p := r.p
+	prev, err := sendback.Escalate(gitOf(p.o), repo, id, met, p.o.Now())
+	if err != nil {
+		p.o.Logger.Warn("repeated send back not told to the operator", "component", "serve", "root", p.e.Root, "story", r.story, "job_id", job.ID, "thread", id, "err", err.Error())
+		return
+	}
+	if prev == nil {
+		return
+	}
+	job.Reason += fmt.Sprintf("; it repeats the send back at %s over the same paths with only flai's commits on the main branch since, so %s awaits the operator", prev.At.UTC().Format(workitem.TimeFormat), id)
+	p.o.Logger.Info("repeated send back told to the operator", "component", "serve", "root", p.e.Root, "story", r.story, "job_id", job.ID, "thread", id,
+		"paths", met.Paths, "earlier", prev.At, "earlier_main", prev.Main, "main", met.Main)
 }
 
 // base is the main branch the story's branch was rebased onto, or words for

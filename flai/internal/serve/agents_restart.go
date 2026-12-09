@@ -217,6 +217,8 @@ func queueSendBackThread(repo *workitem.Repo, story string) (string, bool) {
 // hand (I-0397), whose thread flai move opens with the same prefix, starts
 // its agent the same way, told who sent it back rather than of a rebase, and
 // so does a state job's (ADR-0312 §4), told the state and what stopped it.
+// A send back that repeats an earlier one (sendback.IsRepeat, S-0922) starts
+// its agent too, told that the thread awaits the operator.
 func (l *launcher) startAcceptSentBack(ctx context.Context, cfg AgentConfig, repo *workitem.Repo, st AgentState) {
 	for _, th := range acceptSentBackThreads(repo) {
 		it, err := repo.Get(th.Anchor.Item)
@@ -247,6 +249,9 @@ func (l *launcher) startAcceptSentBack(ctx context.Context, cfg AgentConfig, rep
 			b.What = fmt.Sprintf("the acceptance of %s found that %s, which it cannot settle, and sent the story back; the thread says how to settle it in its worktree and sync it with flai stream sync %s",
 				it.ID, strings.TrimPrefix(th.Title, storygit.SentBackPrefix), it.ID)
 		}
+		if sendback.IsRepeat(th) {
+			b.What += "; it repeats an earlier send back over the same paths with only flai's commits on the main branch between, so flai asked the operator on the thread, which stays open once the story is back in review until the operator resolves it: leave the thread to the operator and do what they answer there"
+		}
 		s := readyStory{ID: it.ID, Agent: agent, SentBack: b}
 		if run.Session != "" {
 			s.Resume, s.SentBack.Resumed = run, true
@@ -263,12 +268,14 @@ func (l *launcher) startAcceptSentBack(ctx context.Context, cfg AgentConfig, rep
 // opened, so that the thread holds the next acceptance of it no longer; a
 // state job's thread (ADR-0312 §4) once the story is back in the state the
 // job ran for, entered after the thread was opened, where the job runs
-// again. One that cannot be resolved is warned of and tried again at the
-// next look.
+// again. A thread whose send back repeated an earlier one over the same
+// conflict (sendback.IsRepeat, S-0922) awaits the operator and is left open,
+// for them to resolve. One that cannot be resolved is warned of and tried
+// again at the next look.
 func (l *launcher) resolveAcceptSentBack(repo *workitem.Repo) {
 	for _, th := range acceptSentBackThreads(repo) {
 		it, err := repo.Get(th.Anchor.Item)
-		if err != nil {
+		if err != nil || sendback.IsRepeat(th) {
 			continue
 		}
 		state, _, ofState := sendback.StateJobOf(th.Title)

@@ -8,7 +8,9 @@
 // agent (I-0397), all use it, so none imports another. The acceptance's, the
 // Rebase and resolve job's, and the merge queue's send back over a conflict
 // with the main branch commit what they wrote to the main checkout with
-// Writes (S-0922).
+// Writes (S-0922), and the acceptance's and the job's that repeat an earlier
+// one over the same conflict, with only flai's own commits on the main branch
+// between, ask the operator on their thread with Escalate.
 package sendback
 
 import (
@@ -190,6 +192,164 @@ func (w *Writes) uncommitted() ([]string, error) {
 		return nil, fmt.Errorf("read the uncommitted files under %s in the main checkout %s: %w", w.wip, w.root, err)
 	}
 	return workitem.PorcelainPaths(out), nil
+}
+
+// sentBackWheres are the conflict log's lines of a send back over a conflict
+// with the main branch that Repeat compares: the acceptance's and the rebase
+// and resolve job's, not the agent's own sync's nor a trial merge's.
+var sentBackWheres = []string{storygit.WhereAccept, storygit.WhereResolve}
+
+// RepeatLine opens the entry Escalate writes for the operator on the thread
+// of a send back that repeats an earlier one, which IsRepeat finds (S-0922).
+const RepeatLine = "Sent back again over the same conflict: this thread awaits the operator."
+
+// MainHead is the head commit of repo's main checkout, for a send back's line
+// of the conflict log; "" when git cannot say.
+func MainHead(r execx.Runner, repo *workitem.Repo) string {
+	root := repo.MainRoot
+	if root == "" {
+		root = repo.Root
+	}
+	out, err := r.Run(root, "git", "rev-parse", "HEAD")
+	if err != nil {
+		return ""
+	}
+	return strings.TrimSpace(out)
+}
+
+// Repeat is the earlier send back of c.Story that c, the conflict log's line
+// of a send back of it by the acceptance or the rebase and resolve job,
+// repeats (S-0922): the newest line before c in the conflict log in repo's
+// cache folder, by the acceptance or the rebase and resolve job, of the same
+// story and naming the same paths, when it recorded the main branch's head
+// and every commit on the main branch from that head to c's changes only
+// paths under flai's folders (storygit.FlaiFolders), as the send backs' own
+// commits do: then the story's agent synced onto a main branch that brought
+// nothing but flai's writes, and its rebase met the same conflict again, which
+// it cannot settle alone. It is nil when c is no repeat: c records no main
+// head, no such earlier line names the same paths, the newest that does
+// records none, or the main branch changed more than flai's folders since.
+// It fails when the log or the main branch's commits cannot be read.
+func Repeat(r execx.Runner, repo *workitem.Repo, c storygit.Conflict) (*storygit.Conflict, error) {
+	if c.Main == "" || !slices.Contains(sentBackWheres, c.Where) {
+		return nil, nil
+	}
+	lines, err := storygit.ReadConflicts(repo.CacheDir())
+	if err != nil {
+		return nil, err
+	}
+	story, paths := workitem.CanonicalID(c.Story), slices.Sorted(slices.Values(c.Paths))
+	for i := len(lines) - 1; i >= 0; i-- {
+		l := lines[i]
+		if !l.At.Before(c.At) || workitem.CanonicalID(l.Story) != story || !slices.Contains(sentBackWheres, l.Where) ||
+			!slices.Equal(slices.Sorted(slices.Values(l.Paths)), paths) {
+			continue
+		}
+		if l.Main == "" {
+			return nil, nil
+		}
+		changed, err := changedOutside(r, repo, l.Main, c.Main)
+		if err != nil {
+			return nil, err
+		}
+		if len(changed) > 0 {
+			return nil, nil
+		}
+		return &l, nil
+	}
+	return nil, nil
+}
+
+// changedOutside is the paths outside flai's folders that the commits on the
+// main branch from from to to change, from repo's root, each once; none when
+// they change only flai's folders.
+func changedOutside(r execx.Runner, repo *workitem.Repo, from, to string) ([]string, error) {
+	root := repo.MainRoot
+	if root == "" {
+		root = repo.Root
+	}
+	out, err := r.Run(root, "git", "-c", "core.quotePath=false", "log", "--no-renames", "--relative", "--name-only", "--format=", from+".."+to, "--", ".")
+	if err != nil {
+		return nil, fmt.Errorf("read the commits on the main branch from %s to %s in %s, to tell whether a send back repeats an earlier one: %w", from, to, root, err)
+	}
+	folders := storygit.FlaiFolders(repo.Manifest)
+	var changed []string
+	for _, p := range strings.Split(out, "\n") {
+		if p = strings.TrimSpace(p); p != "" && !storygit.InFolders(p, folders) && !slices.Contains(changed, p) {
+			changed = append(changed, p)
+		}
+	}
+	return changed, nil
+}
+
+// Escalate writes on the thread id, the send back's over the conflict c, the
+// entry RepeatText words for the operator, by storygit.SentBackAuthor at now,
+// when Repeat finds c repeats an earlier send back, and answers that earlier
+// send back; nil when c is no repeat. Its last entry, by flai, leaves the
+// thread awaiting the operator (ADR-0181), and flai serve, which finds the
+// entry with IsRepeat, leaves it open once the story is back in review, so
+// that it holds the orchestrator's next acceptance until the operator
+// resolves it.
+func Escalate(r execx.Runner, repo *workitem.Repo, id string, c storygit.Conflict, now time.Time) (*storygit.Conflict, error) {
+	prev, err := Repeat(r, repo, c)
+	if err != nil || prev == nil {
+		return nil, err
+	}
+	if _, err := threads.Reply(repo, id, storygit.SentBackAuthor, RepeatText(repo, c, *prev), now); err != nil {
+		return nil, fmt.Errorf("tell the operator on %s that %s's send back repeats the one at %s: %w", id, c.Story, prev.At.UTC().Format(workitem.TimeFormat), err)
+	}
+	return prev, nil
+}
+
+// RepeatText is the entry for the operator on the thread of the send back
+// over the conflict c that repeats the earlier one, prev: RepeatLine, both
+// send backs with their times and the main branch's heads, the paths, that
+// the story's agent cannot settle them alone, and what the operator does.
+func RepeatText(repo *workitem.Repo, c, prev storygit.Conflict) string {
+	var b strings.Builder
+	story := workitem.CanonicalID(c.Story)
+	fmt.Fprintf(&b, "%s\n\n", RepeatLine)
+	fmt.Fprintf(&b, "%s was sent back by %s at %s, with the main branch at `%s`, on a conflict in the same paths as when %s sent it back at %s, with the main branch at `%s`, ",
+		story, sentBackBy(c.Where), c.At.UTC().Format(workitem.TimeFormat), shortHash(c.Main),
+		sentBackBy(prev.Where), prev.At.UTC().Format(workitem.TimeFormat), shortHash(prev.Main))
+	fmt.Fprintf(&b, "and every commit on the main branch between them changes only flai's own folders (%s), so %s's agent synced onto nothing new and its rebase cannot settle them alone:\n\n",
+		strings.Join(storygit.FlaiFolders(repo.Manifest), ", "), story)
+	for _, p := range c.Paths {
+		fmt.Fprintf(&b, "- `%s`\n", p)
+	}
+	fmt.Fprintf(&b, "\nOperator: find what writes these paths on the main branch and on `%s` both, settle them or tell %s's agent here what to do, and resolve this thread. "+
+		"flai serve leaves it open once %s is back in review, and while it is open the orchestrator does not accept %s.",
+		storygit.Branch(story), story, story, story)
+	return b.String()
+}
+
+// IsRepeat reports whether th, a send back's thread, holds the words
+// Escalate wrote for the operator on a send back that repeats an earlier one:
+// a line RepeatLine in an entry by storygit.SentBackAuthor, which joins the
+// send back's own entry when written in the same second.
+func IsRepeat(th *threads.Thread) bool {
+	for _, e := range th.Entries() {
+		if e.Author == storygit.SentBackAuthor && slices.Contains(strings.Split(e.Text, "\n"), RepeatLine) {
+			return true
+		}
+	}
+	return false
+}
+
+// sentBackBy names who made the send back a conflict log line's where names.
+func sentBackBy(where string) string {
+	if where == storygit.WhereResolve {
+		return "flai serve's rebase and resolve job"
+	}
+	return "an acceptance"
+}
+
+// shortHash is the first twelve characters of a commit's hash.
+func shortHash(h string) string {
+	if len(h) > 12 {
+		return h[:12]
+	}
+	return h
 }
 
 // stateJobWords stand between the story and the state in the title of a

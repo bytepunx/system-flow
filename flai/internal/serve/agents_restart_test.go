@@ -123,3 +123,63 @@ func TestAStateJobsSendBackIsResolvedOnceTheStoryIsBackInItsState(t *testing.T) 
 		t.Errorf("the thread once the story is back in %s: %s %+v", integration, got.Status, entries)
 	}
 }
+
+// S-0922 criterion 3: once the story is back in review, an acceptance's send
+// back thread is resolved, but one whose send back repeated an earlier one
+// over the same conflict, which flai asked the operator on, is left open,
+// awaiting them.
+func TestARepeatedSendBacksThreadStaysOpenOnceTheStoryIsBackInReview(t *testing.T) {
+	lab := newAgentLab(t)
+	at := time.Now().Add(-time.Hour).UTC().Truncate(time.Second)
+	sentBack := func(title string, repeat bool) (string, string) {
+		t.Helper()
+		id := lab.backlog(title, nil)
+		moveAt := func(to string, n int) {
+			t.Helper()
+			st, err := lab.repo.Get(id)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if _, err := lab.repo.Transition(st, to, "builder-"+id, "the test moves it", at.Add(time.Duration(n)*time.Minute)); err != nil {
+				t.Fatal(err)
+			}
+		}
+		if _, err := lab.repo.Create(workitem.NewOptions{Type: workitem.Task, Title: "Work", Parent: id, Owner: "builder-" + id, Now: at}); err != nil {
+			t.Fatal(err)
+		}
+		for n, to := range []string{workitem.Ready, workitem.InProgress, workitem.Review, workitem.InProgress} {
+			moveAt(to, n)
+		}
+		th, err := sendback.Thread(lab.repo, id, storygit.SentBackTitle(storygit.Branch(id), "main", []string{"src/app.go"}), "The rebase stopped.", at.Add(3*time.Minute))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if repeat {
+			if _, err := threads.Reply(lab.repo, th.ID, storygit.SentBackAuthor, sendback.RepeatLine+"\n\nOperator: settle it.", at.Add(3*time.Minute)); err != nil {
+				t.Fatal(err)
+			}
+		}
+		moveAt(workitem.Review, 4)
+		return id, th.ID
+	}
+	once, onceThread := sentBack("Sent back once", false)
+	again, againThread := sentBack("Sent back again", true)
+	lab.l.resolveAcceptSentBack(lab.repo)
+	got, err := threads.Get(lab.repo, onceThread)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.Open() {
+		t.Errorf("the thread of %s, sent back once and back in review, is %s", once, got.Status)
+	}
+	got, err = threads.Get(lab.repo, againThread)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !got.Open() {
+		t.Errorf("the thread of %s's repeated send back was resolved with the story back in review: %+v", again, got.Entries())
+	}
+	if last := got.Entries()[len(got.Entries())-1]; last.Author != storygit.SentBackAuthor || !strings.Contains(last.Text, sendback.RepeatLine) {
+		t.Errorf("the repeated send back's thread ends %+v, not the words for the operator", last)
+	}
+}
