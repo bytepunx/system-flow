@@ -25,14 +25,14 @@ usage:
   source: log
   seconds: 49
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
       input: 20
-      output: 233
-      cache_read: 2287070
-      cache_write: 13875
-      cost: 0.9081
+      output: 5090
+      cache_read: 2241704
+      cache_write: 59241
+      cost: 1.0242
 ---
 # T-3843 The release workflow checks the tagged tree in a job without the release key, and GoReleaser runs no before hooks
 

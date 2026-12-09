@@ -26,14 +26,14 @@ usage:
   source: log
   seconds: 80
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 12
-      output: 93
-      cache_read: 1681637
-      cache_write: 9646
-      cost: 0.6675
+      input: 15
+      output: 3742
+      cache_read: 1647731
+      cache_write: 43544
+      cost: 0.7528
 ---
 # T-3845 scripts/ci-pins.sh fails a GoReleaser before hook and a release-environment job that runs the tree's tests or tooling
 

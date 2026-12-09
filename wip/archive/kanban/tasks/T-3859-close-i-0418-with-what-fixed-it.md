@@ -26,7 +26,7 @@ usage:
   source: log
   seconds: 2
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models: []
 ---
 # T-3859 Close I-0418 with what fixed it
