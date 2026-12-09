@@ -3,17 +3,20 @@ id: T-3873
 type: task
 nature: improvement
 title: Describe a strategic role's shell-write rule in the design, the user guide, and flai guard's help
-status: in-progress
+status: done
 parent: S-0920
 owner: alex
 created: 2026-12-09T05:07:21Z
-updated: 2026-12-09T15:24:46Z
+updated: 2026-12-09T15:31:43Z
 transitions:
   - to: ready
     at: 2026-12-09T15:24:46Z
     by: agent-S-0920
   - to: in-progress
     at: 2026-12-09T15:24:46Z
+    by: agent-S-0920
+  - to: done
+    at: 2026-12-09T15:31:43Z
     by: agent-S-0920
 stream: S-0920
 tags: [guard, docs]

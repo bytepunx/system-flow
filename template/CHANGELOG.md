@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+## 1.1.64 - 2026-12-09
+
+- S-0915 Each entry flai serve writes on the starved board's thread starts the orchestrator, which leaves a flai serve notice alone and finds nothing to plan or promote (patch).
 - S-0915 The roles README's `awaits-orchestrator` row, `design/workflows/roles/README.md`, names the authors whose threads awaiting the operator start the orchestrator: a thread that awaits the operator qualifies only when its newest entry is by a story's agent or a planner, so the starved board's thread and `flai serve`'s other notices start no run (patch, ADR-0350, I-0445).
 
 ## 1.1.63 - 2026-12-08
