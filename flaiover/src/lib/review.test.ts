@@ -520,6 +520,7 @@ describe('klusterView (S-0662)', () => {
 			label: 'Deploy',
 			commit: 'c0ffee000000',
 			outcome: 'passed',
+			state: 'passed',
 			tone: 'passed',
 			asked: 'asked by agent-S-0662',
 			endedAt: '2026-11-13T09:30:00Z',
@@ -533,6 +534,7 @@ describe('klusterView (S-0662)', () => {
 			label: 'Checks',
 			commit: 'c0ffee000000',
 			outcome: 'passed',
+			state: 'passed',
 			tone: 'passed',
 			asked: 'who asked is not recorded',
 			endedAt: '',
@@ -653,6 +655,141 @@ describe('klusterView (S-0662)', () => {
 		expect(branchless.headline).toBe(
 			'S-0662 has no branch story/S-0662, so nothing is at its head'
 		);
+	});
+
+	// S-0921 (ADR-0357 §4): each run is running, passed, or failed, and while it runs carries the
+	// board card's job for its pulsing deploying or checking dot
+	describe('running, passed, or failed (S-0921)', () => {
+		const LOG = '.flai-cache/checks/S-0662-20261209T120000Z.log';
+		const running = {
+			...AT_HEAD.deploy!,
+			outcome: 'running',
+			said: 'is still running',
+			ended_at: undefined,
+			steps: [
+				{ name: 'build', outcome: 'passed', log: '.flai-cache/kluster/logs/s-0662/build.log' },
+				{ name: 'load', outcome: 'running', log: '.flai-cache/kluster/logs/s-0662/load.log' }
+			],
+			passed_at_head: false
+		};
+		const checks = {
+			story: 'S-0662',
+			running: true,
+			current: 'api',
+			started: '2026-12-09T12:00:00Z',
+			log: LOG,
+			asked_by: 'flai serve',
+			namespace: 's-0662',
+			commit: HEAD
+		};
+
+		it('shows a deploy its record says runs as running, at the step that runs, with its job', () => {
+			const v = klusterView({ ...AT_HEAD, passed: false, deploy: running }, '/ops/deployments')!;
+			expect(v.deploy).toMatchObject({
+				outcome: 'running, at its load step',
+				state: 'running',
+				tone: 'running',
+				job: { step: 'load', started: '2026-11-13T09:29:00Z' }
+			});
+			// before its first step, it runs at none
+			const first = klusterView(
+				{ ...AT_HEAD, passed: false, deploy: { ...running, steps: [] } },
+				'/ops/deployments'
+			)!;
+			expect(first.deploy).toMatchObject({
+				outcome: 'is still running',
+				state: 'running',
+				job: { step: undefined, started: '2026-11-13T09:29:00Z' }
+			});
+			// a teardown that runs is running, with no deploying dot
+			const teardown = klusterView(
+				{ ...AT_HEAD, passed: false, deploy: { ...running, job: 'teardown' } },
+				'/ops/deployments'
+			)!;
+			expect(teardown.deploy).toMatchObject({ label: 'Teardown', state: 'running' });
+			expect(teardown.deploy!.job).toBeUndefined();
+		});
+
+		it('counts a deploy interrupted, or whose record says running with no job, as failed', () => {
+			const gone = klusterView(
+				{
+					...AT_HEAD,
+					passed: false,
+					deploy: { ...running, said: 'was interrupted before it recorded its outcome' }
+				},
+				'/ops/deployments'
+			)!;
+			expect(gone.deploy).toMatchObject({
+				outcome: 'was interrupted before it recorded its outcome',
+				state: 'failed',
+				tone: 'failed',
+				interrupted: true
+			});
+			expect(gone.deploy!.job).toBeUndefined();
+			const stopped = klusterView(
+				{
+					...AT_HEAD,
+					passed: false,
+					deploy: {
+						...AT_HEAD.deploy!,
+						outcome: 'interrupted',
+						said: 'was interrupted as flai serve stopped'
+					}
+				},
+				'/ops/deployments'
+			)!;
+			expect(stopped.deploy).toMatchObject({ state: 'failed', tone: 'failed', interrupted: true });
+		});
+
+		it('counts a checks run that timed out as failed, and a cancelled one as it is', () => {
+			const ended = (outcome: string) =>
+				klusterView({ ...AT_HEAD, checks: { ...AT_HEAD.checks!, outcome } }, '/ops/deployments')!
+					.checks;
+			expect(ended('timed-out')).toMatchObject({ state: 'failed', tone: 'failed' });
+			expect(ended('interrupted')).toMatchObject({ state: 'failed', interrupted: true });
+			expect(ended('cancelled')).toMatchObject({ state: 'cancelled', tone: 'other' });
+			expect(ended('passed')!.job).toBeUndefined();
+		});
+
+		it('shows a checks run the status says runs in place of the last that ended', () => {
+			const v = klusterView(AT_HEAD, '/ops/deployments', checks)!;
+			expect(v.checks).toEqual({
+				kind: 'checks',
+				label: 'Checks',
+				commit: 'c0ffee000000',
+				outcome: 'running, at its api check',
+				state: 'running',
+				tone: 'running',
+				job: { step: 'api', started: '2026-12-09T12:00:00Z' },
+				asked: 'asked by flai serve',
+				endedAt: '',
+				atHead: true,
+				head: 'at the head',
+				logHref: CHECKS_LOG_HREF,
+				logLabel: 'its log'
+			});
+			// with no run that ended since the deploy too
+			const first = klusterView({ ...AT_HEAD, checks: undefined }, '/ops/deployments', checks)!;
+			expect(first.checks).toMatchObject({ state: 'running' });
+			// at another commit, flai judges it against the head only once it ends
+			const older = klusterView(AT_HEAD, '/ops/deployments', { ...checks, commit: OLDER })!;
+			expect(older.checks).toMatchObject({
+				commit: '0dd000000000',
+				atHead: false,
+				head: 'not the head itself: flai judges how it stands to the head once it ends'
+			});
+		});
+
+		it('passes over a checks run that ended, or runs against another namespace', () => {
+			const ended = { ...checks, running: false, outcome: 'passed' };
+			expect(klusterView(AT_HEAD, '/ops/deployments', ended)!.checks).toMatchObject({
+				state: 'passed',
+				asked: 'who asked is not recorded'
+			});
+			const elsewhere = { ...checks, namespace: 's-9999' };
+			expect(klusterView(AT_HEAD, '/ops/deployments', elsewhere)!.checks!.state).toBe('passed');
+			expect(klusterView(AT_HEAD, '/ops/deployments', null)!.checks!.state).toBe('passed');
+		});
 	});
 
 	it('is absent when no evidence applies or the report has none', () => {
@@ -1317,5 +1454,21 @@ describe('klusterWaiting (I-0438)', () => {
 			deploy: { ...evidence().deploy!, outcome: 'failed', head: older }
 		});
 		expect(wait(failedBefore)).toContain('is not stuck');
+	});
+
+	// S-0921: an interrupted run counts as failed, but flai serve tries it again
+	it('still says the story waits once a deploy or checks run at the head was interrupted', () => {
+		const interrupted = evidence({
+			deploy: {
+				...evidence().deploy!,
+				outcome: 'interrupted',
+				said: 'was interrupted as flai serve stopped'
+			}
+		});
+		expect(wait(interrupted)).toContain('is not stuck');
+		const checks = evidence({
+			checks: { commit: HEAD, outcome: 'interrupted', head: atHead, passed_at_head: false }
+		});
+		expect(wait(checks)).toContain('is not stuck');
 	});
 });

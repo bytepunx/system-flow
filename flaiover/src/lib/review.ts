@@ -866,8 +866,20 @@ export type KlusterRunView = {
 	commit: string;
 	/** Its outcome in words. */
 	outcome: string;
+	/**
+	 * Its state (ADR-0357 §4): running, passed, or failed, a run that timed out or was interrupted
+	 * counting as failed; another outcome, such as a cancelled checks run, as it is.
+	 */
+	state: string;
 	/** Its outcome's colour: a run that failed or timed out failed. */
-	tone: 'passed' | 'failed' | 'other';
+	tone: 'running' | 'passed' | 'failed' | 'other';
+	/** It was interrupted, which counts as failed, and flai serve tries it again; absent otherwise. */
+	interrupted?: boolean;
+	/**
+	 * While it runs, the board card's job (ADR-0357 §3): the step or the check that runs and when it
+	 * started, for the pulsing deploying or checking dot; absent once it ended, and for a teardown.
+	 */
+	job?: { step?: string; started: string };
 	/** Who asked for it, in words. */
 	asked: string;
 	/** When it ended, in UTC; empty when it has not or the record does not say. */
@@ -912,14 +924,71 @@ function headWords(j: KlusterHeadJudgement): string {
 
 const asked = (by: string | undefined) => (by ? `asked by ${by}` : 'who asked is not recorded');
 
-/** A deploy's view: its log is the Deployments page's Logs pane, deploymentsHref#logs. */
+/**
+ * A deploy's or a checks run's state (ADR-0357 §4): running, passed, or failed, a run that timed out
+ * or was interrupted counting as failed; another outcome, such as a cancelled checks run, as it is.
+ */
+export function runState(outcome: string | undefined): string {
+	if (outcome === 'running') return 'running';
+	if (outcome === 'passed' || outcome === 'done') return 'passed';
+	if (outcome === 'failed' || outcome === 'interrupted' || outcome === 'timed-out') return 'failed';
+	return outcome ?? '';
+}
+
+const toneOf = (state: string): KlusterRunView['tone'] =>
+	state === 'running' || state === 'passed' || state === 'failed' ? state : 'other';
+
+/**
+ * A story's checks run as flai's checks.status answers it through GET /api/items/:id/checks (Go's
+ * checksstate.Run), as much of it as the review page reads: whether it runs, the check that runs,
+ * its steps, its outcome once it ended, when it started and ended, its log, who asked, and the
+ * namespace and commit it runs against.
+ */
+export type ChecksStatus = {
+	story?: string;
+	running?: boolean;
+	/** The check that runs. */
+	current?: string;
+	steps?: {
+		name: string;
+		command?: string;
+		started?: string;
+		ended?: string;
+		exit?: number | null;
+	}[];
+	/** passed, failed, timed-out, cancelled, or interrupted, once it ended. */
+	outcome?: string;
+	started?: string;
+	ended?: string;
+	/** The run's log, from the project's root: .flai-cache/checks/<story>-<stamp>.log. */
+	log?: string;
+	asked_by?: string;
+	namespace?: string;
+	commit?: string;
+};
+
+/**
+ * A deploy's view: its log is the Deployments page's Logs pane, deploymentsHref#logs. It runs while
+ * its record says running and flai does not say it was interrupted, which flai says of a record
+ * still saying running once kluster's lock no longer names its job (lastJob); its job, for the
+ * deploying dot, names the step its record says runs. A running teardown has no dot (ADR-0357 §1).
+ */
 function deployRun(d: KlusterDeployEvidence, deploymentsHref: string): KlusterRunView {
+	const interrupted = d.outcome === 'running' && (d.said ?? '').startsWith('was interrupted');
+	const state = runState(interrupted ? 'interrupted' : d.outcome);
+	const step = d.steps?.find((s) => s.outcome === 'running')?.name;
 	return {
 		kind: 'deploy',
 		label: d.job === 'teardown' ? 'Teardown' : 'Deploy',
 		commit: short(d.commit),
-		outcome: d.said || d.outcome,
-		tone: d.outcome === 'passed' ? 'passed' : d.outcome === 'failed' ? 'failed' : 'other',
+		outcome: state === 'running' && step ? `running, at its ${step} step` : d.said || d.outcome,
+		state,
+		tone: toneOf(state),
+		interrupted: d.outcome === 'interrupted' || interrupted || undefined,
+		job:
+			state === 'running' && d.job !== 'teardown'
+				? { step, started: d.started_at ?? '' }
+				: undefined,
 		asked: asked(d.asked_by),
 		endedAt: d.ended_at ?? '',
 		atHead: d.head.at_head,
@@ -931,17 +1000,15 @@ function deployRun(d: KlusterDeployEvidence, deploymentsHref: string): KlusterRu
 
 /** A checks run's view: its log is where the review page shows checks logs. */
 function checksRun(c: KlusterChecksEvidence): KlusterRunView {
+	const state = runState(c.outcome);
 	return {
 		kind: 'checks',
 		label: 'Checks',
 		commit: short(c.commit),
 		outcome: c.outcome === 'timed-out' ? 'timed out' : c.outcome,
-		tone:
-			c.outcome === 'passed'
-				? 'passed'
-				: c.outcome === 'failed' || c.outcome === 'timed-out'
-					? 'failed'
-					: 'other',
+		state,
+		tone: toneOf(state),
+		interrupted: c.outcome === 'interrupted' || undefined,
 		asked: asked(undefined),
 		endedAt: '',
 		atHead: c.head.at_head,
@@ -952,15 +1019,45 @@ function checksRun(c: KlusterChecksEvidence): KlusterRunView {
 }
 
 /**
+ * A checks run that runs, as checks.status says (ADR-0357 §4): the namespace's record names a run
+ * only once it ended, so the page's read of the story's checks status says one runs. flai judges how
+ * a commit stands to the head only once the run ended, so until then the run is at the head only
+ * when its commit is the head itself.
+ */
+function checksRunning(c: ChecksStatus, head: string | undefined): KlusterRunView {
+	const exact = !!c.commit && c.commit === head;
+	return {
+		kind: 'checks',
+		label: 'Checks',
+		commit: short(c.commit),
+		outcome: c.current ? `running, at its ${c.current} check` : 'running',
+		state: 'running',
+		tone: 'running',
+		job: { step: c.current, started: c.started ?? '' },
+		asked: asked(c.asked_by),
+		endedAt: '',
+		atHead: exact,
+		head: exact
+			? 'at the head'
+			: 'not the head itself: flai judges how it stands to the head once it ends',
+		logHref: c.log ? CHECKS_LOG_HREF : '',
+		logLabel: 'its log'
+	};
+}
+
+/**
  * A story's kluster evidence as the review page shows it beside the criteria (S-0662): the
  * namespace's last deploy and checks run, each with its commit, outcome, who asked, when it ended,
  * whether it is at the head and why not, and where its log is. A deploy's log opens the Deployments
- * page, at deploymentsHref, on its Logs pane; a checks run's opens the page's Checks section. Null
- * when no evidence applies, and the page shows nothing.
+ * page, at deploymentsHref, on its Logs pane; a checks run's opens the page's Checks section. Each
+ * is running, passed, or failed (ADR-0357 §4, S-0921): a deploy runs while its record says so, and a
+ * checks run while checks, the story's checks status as the page last read it, says so, in place of
+ * the last run that ended. Null when no evidence applies, and the page shows nothing.
  */
 export function klusterView(
 	e: KlusterEvidence | undefined | null,
-	deploymentsHref: string
+	deploymentsHref: string,
+	checks?: ChecksStatus | null
 ): KlusterView | null {
 	if (!e?.applies) return null;
 	const head = short(e.head);
@@ -969,6 +1066,11 @@ export function klusterView(
 	if (!head) headline = `${e.story} has no branch story/${e.story}, so nothing is at its head`;
 	else if (e.passed) headline = `Its namespace is ${what} at the head ${head}`;
 	else headline = `Its namespace is not ${what} at the head ${head}`;
+	// a checks run that runs against the namespace, or names none, stands in for the last that ended
+	const running =
+		checks?.running && (!checks.namespace || !e.namespace || checks.namespace === e.namespace)
+			? checks
+			: null;
 	return {
 		namespace: e.namespace ?? '',
 		head,
@@ -976,7 +1078,7 @@ export function klusterView(
 		checksOn: e.checks_on,
 		headline,
 		deploy: e.deploy ? deployRun(e.deploy, deploymentsHref) : null,
-		checks: e.checks ? checksRun(e.checks) : null,
+		checks: running ? checksRunning(running, e.head) : e.checks ? checksRun(e.checks) : null,
 		noDeploy: 'No deploy of the namespace is recorded.',
 		noChecks: e.checks_on
 			? 'No checks run against it has ended since its deploy.'
@@ -1093,7 +1195,10 @@ export type KlusterWait = {
 export function klusterWaiting(w: KlusterWait): string {
 	if (!w.blocker || w.holds.length !== 1 || w.holds[0] !== w.blocker.message) return '';
 	const k = w.kluster;
-	const failedAtHead = [k?.deploy, k?.checks].some((r) => r?.atHead && r.tone === 'failed');
+	// a run interrupted counts as failed, but flai serve tries it again, so the story still waits
+	const failedAtHead = [k?.deploy, k?.checks].some(
+		(r) => r?.atHead && r.tone === 'failed' && !r.interrupted
+	);
 	if (failedAtHead) return '';
 	const checks = k?.checksOn ?? true;
 	const ns = k?.namespace ? ` ${k.namespace}` : '';

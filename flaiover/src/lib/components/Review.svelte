@@ -18,8 +18,11 @@
 		klusterWaiting,
 		readNdjson,
 		resolveClears,
+		runState,
 		sectionOf,
 		verifyView,
+		type ChecksStatus,
+		type KlusterEvidence,
 		type KlusterRunView,
 		type KlusterView,
 		type CloseoutProgress,
@@ -31,6 +34,9 @@
 		type VerifyView
 	} from '$lib/review';
 	import LogFeed, { type LogPart } from './LogFeed.svelte';
+	import LogLink from './LogLink.svelte';
+	import AgentDot from './AgentDot.svelte';
+	import type { CardJob } from './BoardCard.svelte';
 	import type { LogRead } from '$lib/logs';
 	import { acceptLabel, issueRows, type Issue, type IssueRow } from '$lib/issues';
 	import DiffView from '$lib/components/DiffView.svelte';
@@ -51,7 +57,7 @@
 	import VerifySuites, { verifyStep } from './VerifySuites.svelte';
 	import { changedComponents, componentFile, diffPaths } from '$lib/explorer/changed';
 	import type { Component, ComponentsCatalogue } from '$lib/server/repo';
-	import { listen } from '$lib/events';
+	import { debounced, listen } from '$lib/events';
 	import { onMount, tick } from 'svelte';
 
 	type Item = {
@@ -129,22 +135,8 @@
 		patch: string;
 	};
 	type Progress = { step: string; msg: string };
-	type CheckStep = {
-		name: string;
-		command?: string;
-		started?: string;
-		ended?: string;
-		exit?: number | null;
-	};
-	type ChecksRun = {
-		story?: string;
-		running?: boolean;
-		current?: string;
-		steps?: CheckStep[];
-		outcome?: string;
-		started?: string;
-		ended?: string;
-	};
+	/** The story's checks run as checks.status answers it, its log and who asked among it (S-0921). */
+	type ChecksRun = ChecksStatus;
 
 	let { id }: { id: string } = $props();
 
@@ -214,9 +206,15 @@
 	// project.info's host_actions, asked afresh each load; checksRun is the
 	// last known state, kept live by watchChecks while a run is active.
 	// watchToken guards against a stale loop from a previous story still
-	// running after id changes. The run, its state, and its log are the open
-	// project's own (S-0884, S-0887): api() names that project on every
-	// request, so another project's story of the same ID never shows here.
+	// running after id changes, or from a page gone; following is the token
+	// of the loop that follows a run, so one loop at most follows it. The run,
+	// its state, and its log are the open project's own (S-0884, S-0887):
+	// api() names that project on every request, so another project's story
+	// of the same ID never shows here.
+	// A run that starts while the page is open, wherever it was asked for,
+	// is followed too: flai serve says as a checks run or a kluster job of
+	// the story starts, moves on, and ends, and the page reads the checks
+	// status and the namespace again on its word (ADR-0357 §2, S-0921).
 	let checksEnabled = $state(false);
 	let checksRun = $state<ChecksRun | null>(null);
 	let checksLines = $state<string[]>([]);
@@ -224,6 +222,20 @@
 	let checksError = $state<string | null>(null);
 	let tailOffset = 0;
 	let watchToken = 0;
+	let following = 0;
+	// How often a run whose log flai names is read again: its LogFeed reads the log itself.
+	const CHECKS_EVERY = 2000;
+	// The run is running, passed, or failed, in words and colour (ADR-0357 §4): a run that timed out
+	// or was interrupted failed; a cancelled one is cancelled. While it runs, the board card's pulsing
+	// blue checking dot names the check that runs and how long the run has run.
+	const checksRunning = $derived(!!checksRun?.running);
+	const checksState = $derived(runState(checksRunning ? 'running' : checksRun?.outcome));
+	const checksJob = $derived<CardJob | undefined>(
+		checksRunning ? { step: checksRun?.current, started: checksRun?.started ?? '' } : undefined
+	);
+	// its log's pane is open while the run runs and folded once it ended; the reader opens or folds
+	// it at any time between
+	let checksOpen = $derived(checksRunning);
 
 	// Verification (S-0270): the last flai verify stored for the story, read
 	// through verify.status; null when there is none or no flai is connected,
@@ -232,8 +244,10 @@
 	let verifyError = $state<string | null>(null);
 	// The story's kluster namespace (S-0662): its last deploy and checks run against the head, as
 	// verify.status reads them on the host with the report; null when none applies, and then the
-	// criteria show nothing of it.
-	let kluster = $state<KlusterView | null>(null);
+	// criteria show nothing of it. A deploy runs while its record says so, and a checks run while
+	// the story's checks status says so, which stands in for the last run that ended (S-0921).
+	let klusterRecord = $state<KlusterEvidence | null | undefined>(null);
+	const kluster = $derived(klusterView(klusterRecord, resolve('/ops/deployments'), checksRun));
 
 	// The pull request (S-0394): the story's, its required checks and its reviews, as flai serve
 	// last read them from the forge; null when it has none or it cannot be read, and then the
@@ -502,7 +516,7 @@
 		unmade = [];
 		verify = null;
 		verifyError = null;
-		kluster = null;
+		klusterRecord = null;
 		pullRequest = null;
 		catalogue = null;
 		queueEnabled = false;
@@ -609,8 +623,7 @@
 			const { report } = await get<{ report: VerifyStatus | null }>(`/api/items/${target}/verify`);
 			if (target !== id) return;
 			verify = report ? verifyView(report) : null;
-			const evidence = report && 'kluster' in report ? report.kluster : undefined;
-			kluster = klusterView(evidence, resolve('/ops/deployments'));
+			klusterRecord = report && 'kluster' in report ? report.kluster : undefined;
 		} catch (e) {
 			if (target === id) verifyError = e instanceof Error ? e.message : String(e);
 		}
@@ -645,7 +658,32 @@
 		if (story !== id || item?.id !== id || item.type !== 'story' || resolveRunning) return;
 		void loadResolve(id, ++resolveToken);
 	}
-	onMount(() => listen({ resolve: jobMoved }));
+	// flai serve's kluster and checks messages say a deploy or a checks run of the story started,
+	// moved on, or ended (ADR-0357 §2), wherever it was asked for: the page reads the namespace and
+	// the checks status again, once for a burst, so a run that starts while the page is open shows
+	// and is followed as one started here, and one that ends shows its outcome with no reload.
+	function klusterMoved() {
+		const target = id;
+		if (item?.id !== target) return;
+		void loadVerify(target);
+		void checksMoved(target);
+	}
+	onMount(() => {
+		const moved = debounced(klusterMoved);
+		const stop = listen({
+			resolve: jobMoved,
+			kluster: (story) => {
+				if (story === id) moved();
+			},
+			checks: (story) => {
+				if (story === id) moved();
+			}
+		});
+		return () => {
+			stop();
+			moved.stop();
+		};
+	});
 
 	// resolve.status every RESOLVE_EVERY until the job of that ID ends, an older job read meanwhile
 	// passed over; a read that fails is shown and tried again. Once it ended, the story and its
@@ -680,8 +718,13 @@
 	}
 
 	// The job's log, read as LogViewer reads one: GET /api/log, flai's log.read.
-	async function readResolveLog(offset: number): Promise<LogPart> {
-		const r = await api(`/api/log?path=${encodeURIComponent(resolveLog)}&offset=${offset}`);
+	function readResolveLog(offset: number): Promise<LogPart> {
+		return readLog(resolveLog, offset);
+	}
+
+	// A log on the host from an offset: a job's, or a checks run's (S-0921).
+	async function readLog(path: string, offset: number): Promise<LogPart> {
+		const r = await api(`/api/log?path=${encodeURIComponent(path)}&offset=${offset}`);
 		const body = await r.json().catch(() => ({}));
 		if (!r.ok)
 			throw new Error(body.error || r.statusText || `the log could not be read (${r.status})`);
@@ -749,9 +792,10 @@
 	$effect(() => {
 		void load(id);
 	});
-	// a job followed is let go when the page goes
+	// a job or a checks run followed is let go when the page goes
 	$effect(() => () => {
 		resolveToken++;
+		watchToken++;
 	});
 	// a running job's time counts up each second
 	const ticking = $derived(!!resolveJob?.running);
@@ -767,8 +811,14 @@
 			const data = await r.json();
 			if (token !== watchToken) return;
 			if (r.ok) {
+				const read = data as ChecksRun;
+				// another run's output starts over: one that started since the last read
+				if (checksRun?.started && read.started !== checksRun.started) {
+					checksLines = [];
+					tailOffset = 0;
+				}
 				checksEnabled = data.checks_enabled === true;
-				checksRun = data as ChecksRun;
+				checksRun = read;
 			}
 		} catch {
 			// leave the last known state showing rather than clear it
@@ -793,16 +843,42 @@
 		if (token === watchToken && checksRun?.running) void watchChecks(target, token);
 	}
 
+	// flai serve's word on a checks run or a kluster job of the story: the checks status is read
+	// again, and a run seen running that no loop follows is followed from here on (S-0921).
+	async function checksMoved(target: string) {
+		const token = watchToken;
+		await refreshChecksStatus(target, token);
+		if (token === watchToken && checksRun?.running && following !== token)
+			void watchChecks(target, token);
+	}
+
 	// Drives the live output while a run is active: checks.status for the
-	// summary (which check, pass/fail so far), checks.tail in a loop for
-	// the output — each call returns once it has new content or its own
-	// wait elapses, then the client calls again with the returned offset
+	// summary (which check, pass/fail so far), and, from a flai that names
+	// no log for the run's LogFeed to read, checks.tail in a loop for the
+	// output — each call returns once it has new content or its own wait
+	// elapses, then the client calls again with the returned offset
 	// (review.ts's readNdjson reads the same NDJSON shape accept already
-	// uses). Stops itself once running is false.
+	// uses). With a log named, the status is read every CHECKS_EVERY. Stops
+	// itself once running is false, and reads the namespace again for its
+	// record of the run that ended.
 	async function watchChecks(target: string, token: number) {
+		following = token;
+		try {
+			await followChecks(target, token);
+		} finally {
+			if (following === token) following = 0;
+		}
+	}
+
+	async function followChecks(target: string, token: number) {
 		while (token === watchToken) {
 			await refreshChecksStatus(target, token);
-			if (token !== watchToken || !checksRun?.running) return;
+			if (token !== watchToken) return;
+			if (!checksRun?.running) return void loadVerify(target);
+			if (checksRun.log) {
+				await sleep(CHECKS_EVERY);
+				continue;
+			}
 			let ok = true;
 			try {
 				const r = await api(`/api/items/${target}/checks/tail?from=${tailOffset}`);
@@ -854,7 +930,7 @@
 		}
 		const token = watchToken;
 		await refreshChecksStatus(target, token);
-		void watchChecks(target, token);
+		if (following !== token) void watchChecks(target, token);
 		if (outcome === 'started') {
 			// The write had not answered within the short wait: it is still
 			// running for real, so once it eventually does, take one more look
@@ -1120,18 +1196,24 @@
 	{/each}
 {/snippet}
 
-<!-- A deploy or checks run of the story's namespace (S-0662); a checks log links the Checks section only while the page shows it. -->
+<!-- A deploy or checks run of the story's namespace (S-0662), running, passed, or failed, with the card's pulsing deploying or checking dot while it runs (ADR-0357); a checks log links the Checks section only while the page shows it. -->
 {#snippet klusterRun(run: KlusterRunView)}
-	<li data-testid="kluster-run">
-		<span class="flex flex-wrap items-baseline gap-2">
+	<li data-testid="kluster-run" data-kind={run.kind} data-state={run.state}>
+		<span class="flex flex-wrap items-center gap-2">
 			<span class="font-medium">{run.label}</span>
 			<code class="rounded bg-ground px-1 text-ink">{run.commit}</code>
 			<span
-				class={run.tone === 'passed'
+				class="inline-flex items-center gap-1.5 {run.tone === 'passed'
 					? 'text-good'
 					: run.tone === 'failed'
 						? 'font-medium text-danger'
-						: 'text-muted'}>{run.outcome}</span
+						: run.tone === 'running'
+							? 'text-info'
+							: 'text-muted'}"
+				data-testid="kluster-run-outcome"
+				>{#if run.job && run.kind === 'deploy'}<AgentDot
+						deploy={run.job}
+					/>{:else if run.job}<AgentDot checks={run.job} />{/if}<span>{run.outcome}</span></span
 			>
 			<span class="text-xs text-muted"
 				>{run.asked}{#if run.endedAt}, ended {localTime(run.endedAt)}{/if}</span
@@ -1370,20 +1452,42 @@
 				</p>
 			{/if}
 			{#if checksRun?.started}
-				<p data-testid="checks-summary">
-					{#if checksRun.running}
-						Running {checksRun.current}, started {localTime(checksRun.started)}.
-					{:else}
-						{checksRun.outcome}, started {localTime(checksRun.started)}, ended
-						{localTime(checksRun.ended ?? '')}.
-					{/if}
+				<p
+					class="flex items-center gap-1.5 {checksState === 'running'
+						? 'text-info'
+						: checksState === 'passed'
+							? 'text-good-strong'
+							: checksState === 'failed'
+								? 'text-danger'
+								: 'text-muted'}"
+					data-testid="checks-summary"
+					data-state={checksState}
+				>
+					{#if checksJob}<AgentDot checks={checksJob} />{/if}<span
+						>{#if checksRun.running}
+							running{checksRun.current ? `, at its ${checksRun.current} check` : ''}, started
+							{localTime(checksRun.started)}.
+						{:else}
+							{checksState === 'failed' && checksRun.outcome !== 'failed'
+								? `failed: ${checksRun.outcome}`
+								: checksRun.outcome}, started {localTime(checksRun.started)}, ended
+							{localTime(checksRun.ended ?? '')}.
+						{/if}</span
+					>
 				</p>
+				{#if checksRun.asked_by}
+					<p class="text-xs text-muted" data-testid="checks-asked-by">
+						Asked by {checksRun.asked_by}.
+					</p>
+				{/if}
 				{#if checksRun.steps?.length}
 					<ul class="mt-1 ml-4 list-disc">
 						{#each checksRun.steps as s (s.name)}
 							<li>
 								{s.name}: {s.exit == null
-									? 'did not start'
+									? checksRun.running && s.name === checksRun.current
+										? 'running'
+										: 'did not start'
 									: s.exit === 0
 										? 'ok'
 										: `exit ${s.exit}`}
@@ -1391,7 +1495,22 @@
 						{/each}
 					</ul>
 				{/if}
-				{#if checksLines.length}
+				{#if checksRun.log}
+					<!-- the run's log, read through log.read: open and followed while it runs, folded once it ended (ADR-0357 §4) -->
+					{@const log = checksRun.log}
+					<div class="mt-2" data-testid="checks-log">
+						<LogFeed
+							step={log}
+							label="Its log"
+							outcome={checksState}
+							follow={checksRunning}
+							bind:open={checksOpen}
+							read={(offset) => readLog(log, offset)}
+						/>
+						<p class="mt-1 text-xs text-muted"><LogLink path={log} /></p>
+					</div>
+				{:else if checksLines.length}
+					<!-- a flai that names no log: the tail checks.tail sends -->
 					<pre
 						class="mt-2 max-h-64 overflow-y-auto rounded bg-ground p-2 font-mono text-xs whitespace-pre-wrap"
 						data-testid="checks-output">{checksLines.join('\n')}</pre>

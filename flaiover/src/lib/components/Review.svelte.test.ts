@@ -3,6 +3,7 @@ import { flushSync, mount, unmount } from 'svelte';
 import Review from './Review.svelte';
 import type { Flow } from '$lib/lanes';
 import { addedStateFlow, baselineFlow, testingFlow } from '$lib/lanes.fixture';
+import { GATHER_MS } from '$lib/events';
 
 const api = vi.fn();
 vi.mock('$lib/api', () => ({ api: (...args: unknown[]) => api(...args) }));
@@ -2023,8 +2024,9 @@ describe('Review', () => {
 			c = mount(Review, { target: document.body, props: { id: 'S-0041' } });
 			await settle();
 			expect(document.querySelector('[data-testid="checks-run"]')).toBeNull();
-			expect(document.querySelector('[data-testid="checks-summary"]')!.textContent).toContain(
-				'Running flai, started 2026-09-21 20:00 EDT.'
+			const summary = document.querySelector('[data-testid="checks-summary"]')!.textContent!;
+			expect(summary.replace(/\s+/g, ' ')).toContain(
+				'running, at its flai check, started 2026-09-21 20:00 EDT.'
 			);
 			document.querySelector<HTMLButtonElement>('[data-testid="checks-cancel"]')!.click();
 			await settle();
@@ -2047,7 +2049,7 @@ describe('Review', () => {
 			document.querySelector<HTMLButtonElement>('[data-testid="checks-run"]')!.click();
 			await settle();
 			expect(document.querySelector('[data-testid="checks-summary"]')!.textContent).toContain(
-				'Running flai'
+				'running, at its flai check'
 			);
 			expect(document.querySelector('[data-testid="checks-output"]')!.textContent).toContain(
 				'=== S-0007 flai: scripts/flai-test.sh ==='
@@ -2083,6 +2085,264 @@ describe('Review', () => {
 			expect(document.querySelector('[data-testid="checks-error"]')!.textContent).toContain(
 				'already active'
 			);
+		});
+
+		// S-0921 (ADR-0357 §4): a run is running, passed, or failed, in words and colour, a run that
+		// timed out or was interrupted counting as failed
+		it('shows a run that failed, timed out, or was interrupted as failed, in red', async () => {
+			for (const outcome of ['failed', 'timed-out', 'interrupted']) {
+				backend({
+					checksStatuses: [
+						{
+							story: 'S-0041',
+							running: false,
+							checks_enabled: true,
+							outcome,
+							started: '2026-09-22T00:00:00Z',
+							ended: '2026-09-22T00:05:00Z'
+						}
+					]
+				});
+				c = mount(Review, { target: document.body, props: { id: 'S-0041' } });
+				await settle();
+				const summary = document.querySelector<HTMLElement>('[data-testid="checks-summary"]')!;
+				expect(summary.dataset.state).toBe('failed');
+				expect(summary.className).toContain('text-danger');
+				expect(summary.textContent!.replace(/\s+/g, ' ').trim()).toMatch(
+					outcome === 'failed' ? /^failed, started / : new RegExp(`^failed: ${outcome}, started `)
+				);
+				expect(summary.querySelector('[data-testid="agent-dot"]')).toBeNull();
+				unmount(c);
+				c = undefined;
+				document.body.innerHTML = '';
+			}
+		});
+
+		// S-0921 (ADR-0357 §2, §4): flai serve says as a checks run or a kluster job of the story
+		// starts, moves on, and ends, wherever it was asked for, and the page reads the checks status
+		// and the namespace again: a run that starts after load shows, is followed, and its log's pane,
+		// open while it runs, folds once it ended.
+		describe('that starts while the page is open (S-0921)', () => {
+			/** Stands in for the browser's WebSocket, as /api/events speaks through it. */
+			class FakeWebSocket {
+				static opened: FakeWebSocket[] = [];
+				onmessage: ((e: { data: string }) => void) | null = null;
+				constructor(public url: string) {
+					FakeWebSocket.opened.push(this);
+				}
+				close() {}
+				emit(message: object) {
+					this.onmessage?.({ data: JSON.stringify(message) });
+				}
+			}
+			const message = (m: object) => FakeWebSocket.opened.at(-1)!.emit(m);
+			// the page reads again once a burst of messages settled
+			const gathered = async () => {
+				await new Promise((r) => setTimeout(r, GATHER_MS + 50));
+				await settle();
+			};
+			const HEAD = 'c0ffee000000000000000000000000000000beef';
+			const atHead = { commit: HEAD, head: HEAD, at_head: true, exact: true };
+			const LOG = '.flai-cache/checks/S-0041-20261209T120000Z.log';
+			const STARTED = '2026-12-09T12:00:00Z';
+			const DEPLOYED = {
+				commit: HEAD,
+				outcome: 'passed',
+				job: 'deploy',
+				said: 'passed',
+				asked_by: 'flai serve',
+				started_at: '2026-12-09T11:50:00Z',
+				ended_at: '2026-12-09T11:55:00Z',
+				steps: [
+					{ name: 'deploy', outcome: 'passed', log: '.flai-cache/kluster/logs/s-0041/deploy.log' }
+				],
+				head: atHead,
+				passed_at_head: true
+			};
+			const DEPLOYING = {
+				...DEPLOYED,
+				outcome: 'running',
+				said: 'is still running',
+				ended_at: undefined,
+				steps: [
+					{ name: 'build', outcome: 'running', log: '.flai-cache/kluster/logs/s-0041/build.log' }
+				],
+				passed_at_head: false
+			};
+			const report = (deploy: unknown) => ({
+				report: {
+					story: 'S-0041',
+					commit: HEAD,
+					base: 'main',
+					ran_at: '2026-12-09T11:00:00Z',
+					duration_ms: 1000,
+					passed: true,
+					steps: [{ name: 'rebase', state: 'passed', duration_ms: 3 }],
+					kluster: {
+						applies: true,
+						story: 'S-0041',
+						namespace: 's-0041',
+						head: HEAD,
+						checks_on: true,
+						deploy,
+						passed: false
+					}
+				}
+			});
+			beforeEach(() => {
+				FakeWebSocket.opened = [];
+				vi.stubGlobal('WebSocket', FakeWebSocket);
+			});
+			afterEach(() => {
+				vi.unstubAllGlobals();
+			});
+
+			/** The story's checks status and its namespace as the test sets them, and the run's log. */
+			function elsewhere() {
+				const state = {
+					run: { story: 'S-0041', running: false, checks_enabled: true } as Record<string, unknown>,
+					deploy: DEPLOYED as unknown
+				};
+				backend({ verify: () => json(report(state.deploy)) });
+				const base = api.getMockImplementation()!;
+				api.mockImplementation(async (url: string, init?: { method?: string }) => {
+					if (url === '/api/items/S-0041/checks' && !init?.method) return json(state.run);
+					if (url.startsWith('/api/log?')) {
+						const q = new URLSearchParams(url.slice('/api/log?'.length));
+						const [path, offset] = [q.get('path') ?? '', Number(q.get('offset'))];
+						const text = path === LOG ? 'check flai running\n' : '';
+						const part = offset ? '' : text;
+						return json({
+							path,
+							exists: true,
+							offset,
+							next: offset + part.length,
+							size: text.length,
+							text: part
+						});
+					}
+					return base(url, init);
+				});
+				return state;
+			}
+			const q = (id: string) => document.querySelector<HTMLElement>(`[data-testid="${id}"]`);
+			const feed = () => q('checks-log')!.querySelector<HTMLDetailsElement>('details')!;
+			const row = (kind: string) =>
+				document.querySelector<HTMLElement>(`[data-testid="kluster-run"][data-kind="${kind}"]`)!;
+			const checksReads = () =>
+				api.mock.calls.filter(([url, init]) => url === '/api/items/S-0041/checks' && !init).length;
+
+			it('shows a run that starts after load on flai serve’s checks message, running, with its log open and live', async () => {
+				const state = elsewhere();
+				c = mount(Review, { target: document.body, props: { id: 'S-0041' } });
+				await settle();
+				expect(q('checks-summary')).toBeNull();
+				expect(row('checks')).toBeNull();
+				const reads = checksReads();
+				// a message for another story reads nothing again
+				message({ type: 'checks', story: 'S-0042', step: 'started' });
+				await gathered();
+				expect(checksReads()).toBe(reads);
+
+				state.run = {
+					story: 'S-0041',
+					running: true,
+					checks_enabled: true,
+					current: 'flai',
+					started: STARTED,
+					log: LOG,
+					asked_by: 'flai serve',
+					namespace: 's-0041',
+					commit: HEAD
+				};
+				message({ type: 'checks', story: 'S-0041', step: 'started' });
+				await gathered();
+				const summary = q('checks-summary')!;
+				expect(summary.dataset.state).toBe('running');
+				expect(summary.className).toContain('text-info');
+				expect(summary.textContent!.replace(/\s+/g, ' ')).toContain('running, at its flai check');
+				const dot = summary.querySelector<HTMLElement>('[data-testid="agent-dot"]')!;
+				expect(dot.dataset.indicator).toBe('checking');
+				expect(dot.className).toContain('animate-pulse');
+				expect(q('checks-asked-by')!.textContent).toContain('Asked by flai serve.');
+				expect(q('checks-cancel')).not.toBeNull();
+				// its log is a LogFeed read through log.read, open and followed live
+				expect(feed().open).toBe(true);
+				expect(feed().textContent).toContain('· live');
+				expect(q('log-feed-text')!.textContent).toContain('check flai running');
+				expect(q('checks-output')).toBeNull();
+				// the namespace's checks row runs too, with the checking dot
+				expect(row('checks').dataset.state).toBe('running');
+				expect(row('checks').textContent).toContain('running, at its flai check');
+				const rowDot = row('checks').querySelector<HTMLElement>('[data-testid="agent-dot"]')!;
+				expect(rowDot.dataset.indicator).toBe('checking');
+			});
+
+			it('shows the run passed once flai serve says it ended, and folds its log', async () => {
+				const state = elsewhere();
+				state.run = {
+					story: 'S-0041',
+					running: true,
+					checks_enabled: true,
+					current: 'flai',
+					started: STARTED,
+					log: LOG,
+					namespace: 's-0041',
+					commit: HEAD
+				};
+				c = mount(Review, { target: document.body, props: { id: 'S-0041' } });
+				await settle();
+				expect(feed().open).toBe(true);
+
+				state.run = {
+					...state.run,
+					running: false,
+					current: undefined,
+					outcome: 'passed',
+					ended: '2026-12-09T12:05:00Z'
+				};
+				message({ type: 'checks', story: 'S-0041', step: 'ended' });
+				await gathered();
+				const summary = q('checks-summary')!;
+				expect(summary.dataset.state).toBe('passed');
+				expect(summary.className).toContain('text-good-strong');
+				expect(summary.textContent!.replace(/\s+/g, ' ')).toContain('passed, started');
+				expect(summary.querySelector('[data-testid="agent-dot"]')).toBeNull();
+				expect(feed().open).toBe(false);
+				expect(feed().textContent).not.toContain('· live');
+				expect(q('checks-run')).not.toBeNull();
+				// the reader opens it again
+				feed().open = true;
+				feed().dispatchEvent(new Event('toggle'));
+				await settle();
+				expect(q('log-feed-text')!.textContent).toContain('check flai running');
+			});
+
+			it('shows a deploy that starts after load on flai serve’s kluster message, running, with the deploying dot', async () => {
+				const state = elsewhere();
+				c = mount(Review, { target: document.body, props: { id: 'S-0041' } });
+				await settle();
+				expect(row('deploy').dataset.state).toBe('passed');
+				expect(row('deploy').querySelector('[data-testid="agent-dot"]')).toBeNull();
+
+				state.deploy = DEPLOYING;
+				message({ type: 'kluster', story: 'S-0041', kind: 'deploy', step: 'started' });
+				await gathered();
+				expect(row('deploy').dataset.state).toBe('running');
+				const outcome = row('deploy').querySelector<HTMLElement>(
+					'[data-testid="kluster-run-outcome"]'
+				)!;
+				expect(outcome.className).toContain('text-info');
+				expect(outcome.textContent).toContain('running, at its build step');
+				const dot = row('deploy').querySelector<HTMLElement>('[data-testid="agent-dot"]')!;
+				expect(dot.dataset.indicator).toBe('deploying');
+
+				state.deploy = { ...DEPLOYED, outcome: 'failed', said: 'failed at the build step' };
+				message({ type: 'kluster', story: 'S-0041', kind: 'deploy', step: 'ended' });
+				await gathered();
+				expect(row('deploy').dataset.state).toBe('failed');
+				expect(row('deploy').querySelector('[data-testid="agent-dot"]')).toBeNull();
+			});
 		});
 	});
 
