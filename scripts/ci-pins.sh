@@ -131,7 +131,9 @@ need_scan "npm audit" '(^|[^[:alnum:]_-])npm[[:space:]]+audit([^[:alnum:]_-]|$)'
 # lockfile. Lines continued with a backslash are joined, and reported at their
 # first line. Quoted strings become one word, Q, so a separator or a command
 # name inside one is not read, while a quoted package still counts as one.
-find scripts -name node_modules -prune -o -type f -name '*.sh' -exec awk '
+# A root with no scripts/ folder, as a test's copy of the workflows alone, has
+# none to check.
+[ ! -d scripts ] || find scripts -name node_modules -prune -o -type f -name '*.sh' -exec awk '
   function report(reason) { print FILENAME ":" start ": " reason }
   # option_value says whether npm or npx option o takes the next word as its value.
   function option_value(o) {
