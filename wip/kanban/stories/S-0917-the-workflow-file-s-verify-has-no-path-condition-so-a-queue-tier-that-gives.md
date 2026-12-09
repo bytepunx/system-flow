@@ -6,7 +6,7 @@ title: The workflow file's verify has no path condition, so a queue tier that gi
 status: ready
 owner: alex
 created: 2026-12-09T00:06:27Z
-updated: 2026-12-09T19:32:57Z
+updated: 2026-12-09T20:19:36Z
 transitions:
   - to: ready
     at: 2026-12-09T05:12:12Z
@@ -59,10 +59,10 @@ cost_of_delay:
   at: 2026-12-09T05:10:52Z
 forecast:
   duration: 2h30m
-  delivery: 2026-12-10T03:54:00Z
-  basis: "Its own forecast of 2h30m; 4th in the pull order with an in-progress limit of 2, behind S-0922, S-0923, S-0907, S-0905 and S-0909."
+  delivery: 2026-12-10T03:05:00Z
+  basis: "Its own forecast of 2h30m; 3rd in the pull order with an in-progress limit of 2, behind S-0907, S-0922, S-0905 and S-0909."
   by: flai
-  at: 2026-12-09T19:32:57Z
+  at: 2026-12-09T20:19:36Z
 finalized:
   by: alex
   at: 2026-12-09T05:12:03Z
