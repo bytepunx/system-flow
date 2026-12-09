@@ -7,7 +7,7 @@ count: 1
 cost: 5m
 first_reported: 2026-11-27T22:47:02Z
 last_reported: 2026-11-27T22:47:02Z
-updated: 2026-11-27T22:47:02Z
+updated: 2026-12-09T00:06:18Z
 usage:
   strategic:
     - kind: analyzer
@@ -45,3 +45,5 @@ flai/internal/config/config.go:1280 config.Save: os.Chmod(tmpName, 0o644) before
 ## Remediation
 
 Found by the analysis in [2026-11-27-all.md](../analysis/2026-11-27-all.md).
+
+Story S-0908 remediates this issue, created from it at 2026-12-09T00:06:18Z.
