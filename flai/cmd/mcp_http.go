@@ -271,36 +271,81 @@ func (a *app) mcpHTTPOptions(repo *workitem.Repo, agent string, closing <-chan s
 	return mcpserver.Options{Repo: repo, Agent: agent, Version: buildinfo.Version, Now: a.now, Runner: a.runner, Closing: closing, Logger: a.logger(), Agents: a.mcpAgents, Plans: a.mcpPlan, Analyses: a.mcpAnalyze, Curations: a.mcpCurate, Roles: a.mcpRoleRun, Activities: a.mcpActivity, AutoApprove: a.mcpAutoApprove, ServedAgent: a.mcpServedAgent, Publish: a.mcpPublisher(), Accept: a.mcpAccepter(), RelativePaths: a.relativeWorktrees, Installed: installed, PermissionHold: mcpserver.HTTPPermissionHold, MaxWait: mcpserver.HTTPLongestWait, Budgets: a.mcpBudgets(), HostAction: a.hostActionOn}.WithSession(mcpserver.SessionFromEnv())
 }
 
+// runsNow reports whether run is one flai serve records as still running: not
+// ended, started without error, and its process alive and the one it started.
+func runsNow(run *serve.AgentRun) bool {
+	return run != nil && run.Ended == "" && run.Error == "" && run.PID > 0 && serve.Owns(run.PID, run.Start)
+}
+
 // mcpServedAgent reports whether agent is the name of the run flai serve
 // records, in its folder beside the configuration, as started for story in
 // the project at root and still running: the process it started is alive and
 // is the one it started (ADR-0243). A state it cannot read names no run.
 func (a *app) mcpServedAgent(root, agent, story string) bool {
 	run := a.serveDir().AgentStates()[root].Stories[story]
-	return run != nil && run.Agent == agent && run.Ended == "" && run.Error == "" && run.PID > 0 && serve.Owns(run.PID, run.Start)
+	return runsNow(run) && run.Agent == agent
 }
 
-// mcpServedOrchestrator reports whether agent is the name of the
-// orchestrator's run flai serve records for the project at root and that is
-// still running: the process it started is alive and is the one it started.
-// The server over HTTP is a child of flai host, whose FLAI_ROLE says nothing
-// of its callers, so it knows the orchestrator by this alone (ADR-0278): a
-// name is only a claim, which every holder of the token can make. A state
-// it cannot read names no run.
-func (a *app) mcpServedOrchestrator(root, agent string) bool {
-	run := a.serveDir().AgentStates()[root].Orchestrator
-	return agent != "" && run != nil && run.Agent == agent && run.Ended == "" && run.Error == "" && run.PID > 0 && serve.Owns(run.PID, run.Start)
-}
-
-// mcpHTTPRole is the role of the caller named agent of the server over HTTP
-// for the project at root, read when its session starts: the orchestrator's
-// for the orchestrator's run flai serve records, else none, which keeps the
-// role SessionFromEnv read from FLAI_ROLE (ADR-0278).
-func (a *app) mcpHTTPRole(root, agent string) string {
-	if a.mcpServedOrchestrator(root, agent) {
-		return guard.RoleOrchestrate
+// mcpBind binds a caller of the server over HTTP for the project at root to
+// the run flai serve records with the hash of the credential it presents,
+// while that run still runs, and names it by the run's agent (ADR-0348). A
+// state it cannot read binds no one.
+func (a *app) mcpBind(root string) func(credential string) (string, bool) {
+	return func(credential string) (string, bool) {
+		run := a.serveDir().AgentStates()[root].RunWithCredential(mcphttp.CredentialHash(credential))
+		if !runsNow(run) {
+			return "", false
+		}
+		return run.Agent, true
 	}
-	return ""
+}
+
+// notServed is the ServedAgent of an unbound caller's server: it holds no
+// run's credential, so no run flai serve started is its, whatever name it
+// claims, and permission_prompt asks it on a thread even under auto-approve
+// (ADR-0348).
+func notServed(_, _, _ string) bool { return false }
+
+// mcpHTTPServer is the MCP server of a caller of the server over HTTP named
+// agent. A bound caller, one a run's credential names, gets the orchestrator's
+// role when its run is the orchestrator's (ADR-0278 §3), and auto-approve
+// when its run is the story's agent (ADR-0243); an unbound caller, the
+// project token's, gets neither, whatever name it claims (ADR-0348). No
+// caller takes the orchestrator's role from the server's own FLAI_ROLE. The
+// role goes by the orchestrator's run's name alone, not by whether that run
+// is alive as the server is built: every request of a bound caller is bound
+// again to a run that is alive (mcpBind), so a server kept for the name
+// answers only while an orchestrator's run runs, and a run that ended as it
+// was built cannot leave the next one a server without the role.
+func (a *app) mcpHTTPServer(repo *workitem.Repo, agent string, bound bool, closing <-chan struct{}, installed string) *mcp.Server {
+	opt := a.mcpHTTPOptions(repo, agent, closing, installed)
+	if opt.Role == guard.RoleOrchestrate {
+		opt.Role = ""
+	}
+	if run := a.serveDir().AgentStates()[mainRootOf(repo)].Orchestrator; bound && agent != "" && run != nil && run.Agent == agent {
+		opt.Role = guard.RoleOrchestrate
+	}
+	if !bound {
+		opt.ServedAgent = notServed
+	}
+	return mcpserver.New(opt)
+}
+
+// mcpHTTPHandler is the HTTP handler of the server for repo: the project
+// token admits an unbound caller, and a run's credential a caller bound to
+// that run, checked against flai serve's record at every request (ADR-0348).
+func (a *app) mcpHTTPHandler(repo *workitem.Repo, token string, closing <-chan struct{}, installed string, maxSessions int, idle time.Duration, log *slog.Logger) http.Handler {
+	return mcphttp.Handler(mcphttp.Options{
+		Token: token, ProjectKey: repo.Manifest.Key, ProjectName: repo.Manifest.Name,
+		MaxSessions: maxSessions, Idle: idle, Logger: log,
+		Bind: a.mcpBind(mainRootOf(repo)),
+		NewServer: func(agent string) *mcp.Server {
+			return a.mcpHTTPServer(repo, agent, false, closing, installed)
+		},
+		NewBoundServer: func(agent string) *mcp.Server {
+			return a.mcpHTTPServer(repo, agent, true, closing, installed)
+		},
+	})
 }
 
 // serveMCPHTTP runs the server on every address in addrs, one port, until
@@ -326,19 +371,8 @@ func (a *app) serveMCPHTTP(ctx context.Context, repo *workitem.Repo, addrs []str
 	primary := lns[primaryAddr(bound)]
 	closing := make(chan struct{})
 	installed := a.mcpInstalled()
-	handler := mcphttp.Handler(mcphttp.Options{
-		Token: token, ProjectKey: repo.Manifest.Key, ProjectName: repo.Manifest.Name,
-		MaxSessions: maxSessions, Idle: idle, Logger: log,
-		NewServer: func(agent string) *mcp.Server {
-			opt := a.mcpHTTPOptions(repo, agent, closing, installed)
-			if role := a.mcpHTTPRole(mainRootOf(repo), agent); role != "" {
-				opt.Role = role
-			}
-			return mcpserver.New(opt)
-		},
-	})
 	mux := http.NewServeMux()
-	mux.Handle(mcpPath, handler)
+	mux.Handle(mcpPath, a.mcpHTTPHandler(repo, token, closing, installed, maxSessions, idle, log))
 	// No write timeout: a call such as task_done may run past any bound, and
 	// the SDK pauses a session's --idle timer while one of its requests is
 	// open; wait_for_events and wait_for_work hold one for up to
@@ -451,8 +485,10 @@ func (a *app) stopMCPHTTP(repo *workitem.Repo) (mcpState, bool, error) {
 	return st, true, nil
 }
 
-// mcpClientConfig is the sample client configuration flai mcp status prints,
-// naming the per-server timeout flai's own MCP file names (ADR-0258).
+// mcpClientConfig is the sample client configuration flai mcp status prints
+// for a session started by hand, which presents the project's token and names
+// itself (ADR-0348), naming the per-server timeout flai's own MCP file names
+// (ADR-0258).
 func mcpClientConfig(url string) string {
 	return fmt.Sprintf(`{ "mcpServers": { "flai": { "type": "http", "url": %q,
     "headers": { "Authorization": "Bearer <flai mcp token>", "X-Flai-Agent": "<the agent's name>" },
@@ -494,11 +530,17 @@ otherwise. --addr may be given more than once, every address on the same port,
 such as loopback for clients here and a Docker network's gateway for agents in
 containers; the loopback one (else the first) is remembered for this project
 and named as the server's URL. Every request
-carries the token in .flai-cache/mcp.token as a bearer header; a request from
-a browser (one with an Origin header) is refused. The token is the gate,
-whatever Host a request names, so an agent in a container may dial
-host.docker.internal (ADR-0216). The agent is named by the X-Flai-Agent
-header, else by the client's own name.
+carries a bearer header, the token in .flai-cache/mcp.token or a run's own
+credential; a request from a browser (one with an Origin header) is refused.
+The bearer is the gate, whatever Host a request names, so an agent in a
+container may dial host.docker.internal (ADR-0216).
+
+A run flai serve starts presents the credential it was handed as
+` + serve.MCPTokenEnv + `, which admits it only while the run runs, and is named by
+its run, whatever it claims (ADR-0348). A session started by hand presents
+the token and is named by the X-Flai-Agent header, else by the client's own
+name; it gets no orchestrator role, and permission_prompt asks it on a thread
+even under auto-approve.
 
 An address beyond this machine is allowed and warned about: the token travels
 in every request, and TLS is a proxy's or a tunnel's job, not flai's. A Docker
@@ -628,12 +670,14 @@ created the first time it is needed. It is not the dashboard's token: that
 one opens the dashboard, this one lets an agent act on the project. --rotate
 writes a new one and restarts a running server, which ends every session.
 
-In a run flai serve started for a harness that reaches the server over HTTP,
-such as one in a container, the token is handed to the run as ` + serve.MCPTokenEnv + `,
-with the server's URL as ` + serve.MCPURLEnv + ` (S-0506): while ` + serve.MCPTokenEnv + ` is set,
-flai mcp token prints it, the token in force, and reads no file, so that it
-answers where there is no .flai-cache. --rotate ignores ` + serve.MCPTokenEnv + ` and
-rotates the project's file.`,
+A session started by hand presents this token. A run flai serve started for
+a harness that reaches the server over HTTP, such as one in a container, is
+handed instead a credential of its own as ` + serve.MCPTokenEnv + `, which binds it to
+that run while it runs, with the server's URL as ` + serve.MCPURLEnv + ` (S-0506,
+ADR-0348): while ` + serve.MCPTokenEnv + ` is set, flai mcp token prints it, the
+bearer in force, and reads no file, so that it answers where there is no
+.flai-cache. --rotate ignores ` + serve.MCPTokenEnv + ` and rotates the project's file;
+a run's credential ends with its run.`,
 		Args: cobra.NoArgs,
 		RunE: func(*cobra.Command, []string) error {
 			if tok := strings.TrimSpace(os.Getenv(serve.MCPTokenEnv)); tok != "" && !rotate {

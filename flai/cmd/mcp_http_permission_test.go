@@ -4,14 +4,23 @@ package cmd
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
+	"log/slog"
+	"net/http/httptest"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
+	"github.com/modelcontextprotocol/go-sdk/mcp"
+
+	"github.com/bytepunx/system-flow/flai/internal/mcphttp"
 	"github.com/bytepunx/system-flow/flai/internal/serve"
+	"github.com/bytepunx/system-flow/flai/internal/threads"
+	"github.com/bytepunx/system-flow/flai/internal/workitem"
 )
 
 // ADR-0243: the server over HTTP reads the auto-approve host action as flai
@@ -73,5 +82,67 @@ func TestMCPOverHTTPAutoApprovesOnlyTheAgentFlaiServeRunsForTheStory(t *testing.
 	<-waited
 	if a.mcpServedAgent("/p", "agent-S-0001", "S-0001") {
 		t.Error("once the process flai serve started has gone, its name is no longer flai serve's agent")
+	}
+}
+
+// I-0416, ADR-0348: under auto-approve, the server over HTTP allowed a
+// protected write at once to any holder of the project's token that named
+// the story's running agent in X-Flai-Agent. Now it allows it at once only to
+// the caller presenting the credential flai serve made for the story's run,
+// whatever name it claims, and asks the project token's caller on a thread,
+// whatever name it claims.
+func TestMCPOverHTTPAutoApprovesOnlyTheStorysRunsCredential(t *testing.T) {
+	t.Parallel()
+	pid, _ := standInRun(t)
+	root := moveProject(t)
+	for _, args := range [][]string{{"move", "S-0001", "ready"}, {"move", "S-0001", "in-progress"}, {"serve", "enable", "auto-approve"}} {
+		if _, errOut, code := runIn(t, root, args...); code != 0 {
+			t.Fatalf("flai %v: %s", args, errOut)
+		}
+	}
+	repo, err := workitem.Open(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	cfg := configOf(t)
+	a := &app{configPath: cfg, out: &bytes.Buffer{}, errOut: &bytes.Buffer{}, cwd: root, log: slog.New(slog.DiscardHandler)}
+	const credential = "flai-run-story"
+	now := time.Now().UTC().Format(time.RFC3339)
+	writeServeAgents(t, cfg, map[string]serve.AgentState{mainRootOf(repo): {Stories: map[string]*serve.AgentRun{
+		"S-0001": {Story: "S-0001", Agent: "agent-S-0001", PID: pid, Started: now, MCPCredentialHash: mcphttp.CredentialHash(credential)},
+	}}})
+	// closed, so that a write asked on a thread is refused at once, naming
+	// it, rather than held for the operator's answer
+	closing := make(chan struct{})
+	close(closing)
+	srv := httptest.NewServer(a.mcpHTTPHandler(repo, "token", closing, "", 0, 0, nil))
+	defer srv.Close()
+	ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
+	defer cancel()
+	write := mcp.CallToolParams{Name: "permission_prompt", Arguments: map[string]any{"tool_name": "Write", "input": map[string]any{"file_path": filepath.Join(repo.WorktreePath("S-0001"), ".claude", "settings.json"), "content": "{}"}}}
+	asks := func(bearer, agent string) (string, []*threads.Thread) {
+		t.Helper()
+		cs, err := mcpHTTPClient(ctx, srv.URL, bearer, agent)
+		if err != nil {
+			t.Fatalf("connect as %s: %v", agent, err)
+		}
+		defer func() { _ = cs.Close() }()
+		got := mcpAnswer(ctx, t, cs, write)
+		all, err := threads.List(repo)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return got, all
+	}
+
+	if got, all := asks(credential, "claude"); !strings.Contains(got, `"behavior":"allow"`) || len(all) != 0 {
+		t.Errorf("the story's run's credential is not allowed the write at once: %s, %d threads", got, len(all))
+	}
+	got, all := asks("token", "agent-S-0001")
+	if len(all) != 1 || !all[0].Open() {
+		t.Fatalf("the project token's caller naming the story's agent is not asked on a thread: %s, %+v", got, all)
+	}
+	if !strings.Contains(got, `"behavior":"deny"`) || !strings.Contains(got, "No answer on "+all[0].ID+" yet") {
+		t.Errorf("the project token's caller naming the story's agent is not refused naming the thread it was asked on: %s", got)
 	}
 }

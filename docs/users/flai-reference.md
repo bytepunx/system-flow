@@ -1,6 +1,6 @@
 ---
 title: flai command reference
-updated: 2026-12-08
+updated: 2026-12-09
 status: active
 ---
 
@@ -3209,7 +3209,7 @@ Standard output is the protocol channel; log events go to standard error.
 
 Started in a folder that is not a project, ~/git say, it serves every system-flow project in the folder and below it (S-0101): inbox, wait\_for\_work, and wait\_for\_events cover them all, and the other tools take the project's key.
 
-An agent that cannot start a process here reaches the same server over Streamable HTTP (ADR-0030): flai mcp start runs it in the background for this project, flai mcp status says where it listens and what an agent's configuration looks like, and flai mcp token prints its bearer token. A run flai serve starts for a harness that reaches the server over HTTP, such as one in a container, is handed its URL and token by environment, as FLAI\_MCP\_URL and FLAI\_MCP\_TOKEN, never in its arguments (S-0506).
+An agent that cannot start a process here reaches the same server over Streamable HTTP (ADR-0030): flai mcp start runs it in the background for this project, flai mcp status says where it listens and what an agent's configuration looks like, and flai mcp token prints its bearer token. A run flai serve starts for a harness that reaches the server over HTTP, such as one in a container, is handed its URL and a credential of its own by environment, as FLAI\_MCP\_URL and FLAI\_MCP\_TOKEN, never in its arguments (S-0506): the server names it by its run, and the project's token, which a session started by hand presents, gets no orchestrator role and no auto-approve (ADR-0348).
 
 Examples:
 
@@ -3244,7 +3244,9 @@ Serve MCP over Streamable HTTP in the foreground, on this machine only unless --
 flai mcp http [flags]
 ```
 
-The same server as flai mcp, over HTTP at /mcp, for agents that cannot start a process here (ADR-0030). It listens on 127.0.0.1:4243 unless --addr says otherwise. --addr may be given more than once, every address on the same port, such as loopback for clients here and a Docker network's gateway for agents in containers; the loopback one (else the first) is remembered for this project and named as the server's URL. Every request carries the token in .flai-cache/mcp.token as a bearer header; a request from a browser (one with an Origin header) is refused. The token is the gate, whatever Host a request names, so an agent in a container may dial host.docker.internal (ADR-0216). The agent is named by the X-Flai-Agent header, else by the client's own name.
+The same server as flai mcp, over HTTP at /mcp, for agents that cannot start a process here (ADR-0030). It listens on 127.0.0.1:4243 unless --addr says otherwise. --addr may be given more than once, every address on the same port, such as loopback for clients here and a Docker network's gateway for agents in containers; the loopback one (else the first) is remembered for this project and named as the server's URL. Every request carries a bearer header, the token in .flai-cache/mcp.token or a run's own credential; a request from a browser (one with an Origin header) is refused. The bearer is the gate, whatever Host a request names, so an agent in a container may dial host.docker.internal (ADR-0216).
+
+A run flai serve starts presents the credential it was handed as FLAI\_MCP\_TOKEN, which admits it only while the run runs, and is named by its run, whatever it claims (ADR-0348). A session started by hand presents the token and is named by the X-Flai-Agent header, else by the client's own name; it gets no orchestrator role, and permission\_prompt asks it on a thread even under auto-approve.
 
 An address beyond this machine is allowed and warned about: the token travels in every request, and TLS is a proxy's or a tunnel's job, not flai's. A Docker network's gateway, which only the host and its containers reach, is not.
 
@@ -3298,7 +3300,7 @@ flai mcp token [flags]
 
 The token lives at .flai-cache/mcp.token (mode 0600, git-ignored) and is created the first time it is needed. It is not the dashboard's token: that one opens the dashboard, this one lets an agent act on the project. --rotate writes a new one and restarts a running server, which ends every session.
 
-In a run flai serve started for a harness that reaches the server over HTTP, such as one in a container, the token is handed to the run as FLAI\_MCP\_TOKEN, with the server's URL as FLAI\_MCP\_URL (S-0506): while FLAI\_MCP\_TOKEN is set, flai mcp token prints it, the token in force, and reads no file, so that it answers where there is no .flai-cache. --rotate ignores FLAI\_MCP\_TOKEN and rotates the project's file.
+A session started by hand presents this token. A run flai serve started for a harness that reaches the server over HTTP, such as one in a container, is handed instead a credential of its own as FLAI\_MCP\_TOKEN, which binds it to that run while it runs, with the server's URL as FLAI\_MCP\_URL (S-0506, ADR-0348): while FLAI\_MCP\_TOKEN is set, flai mcp token prints it, the bearer in force, and reads no file, so that it answers where there is no .flai-cache. --rotate ignores FLAI\_MCP\_TOKEN and rotates the project's file; a run's credential ends with its run.
 
 Flags:
 

@@ -18,13 +18,13 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
 	"github.com/bytepunx/system-flow/flai/internal/ask"
-	"github.com/bytepunx/system-flow/flai/internal/guard"
 	"github.com/bytepunx/system-flow/flai/internal/mcphttp"
 	"github.com/bytepunx/system-flow/flai/internal/mcpserver"
 	"github.com/bytepunx/system-flow/flai/internal/serve"
@@ -584,65 +584,149 @@ func mcpAnswer(ctx context.Context, t *testing.T, cs *mcp.ClientSession, call mc
 	return answer
 }
 
-// ADR-0278 §3: the server over HTTP, a child of flai host with no FLAI_ROLE
-// of its callers, gives a caller the orchestrator's role only when its name
-// is the orchestrator's run flai serve records for the project and still
-// runs; any other name, a run that ended, or another project's gets none.
-func TestMCPOverHTTPKnowsTheOrchestratorByFlaiServesRun(t *testing.T) {
-	t.Parallel()
+// standInRun is a process standing in for a run flai serve started, the
+// leader of its own session as flai serve starts an agent; end stops it, and
+// so does t's end.
+func standInRun(t *testing.T) (pid int, end func()) {
+	t.Helper()
 	if runtime.GOOS == "windows" {
 		t.Skip("the run is a process sleep stands in for")
 	}
-	cfg := filepath.Join(t.TempDir(), "cfg.json")
-	a := &app{configPath: cfg, out: &bytes.Buffer{}, errOut: &bytes.Buffer{}}
-	if a.mcpHTTPRole("/p", "orchestrator") != "" {
-		t.Error("with no state flai serve wrote, no caller is the orchestrator")
-	}
-	run := exec.Command("sleep", "30")
-	serve.Detach(run) // the leader of its own session, as flai serve starts an agent
+	run := exec.Command("sleep", "60")
+	serve.Detach(run)
 	if err := run.Start(); err != nil {
 		t.Fatal(err)
 	}
 	waited := make(chan struct{})
 	go func() { _ = run.Wait(); close(waited) }()
-	t.Cleanup(func() { _ = run.Process.Kill(); <-waited })
+	var once sync.Once
+	end = func() { once.Do(func() { _ = run.Process.Kill(); <-waited }) }
+	t.Cleanup(end)
+	return run.Process.Pid, end
+}
+
+// writeServeAgents writes state as flai serve's agents.json in its folder
+// beside cfg, through a new file renamed over the old, as a reader that
+// keeps what it parsed sees a change.
+func writeServeAgents(t *testing.T, cfg string, state map[string]serve.AgentState) {
+	t.Helper()
+	dir := string(serve.DirFor(cfg))
+	if err := os.MkdirAll(dir, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	data, err := json.Marshal(state)
+	if err != nil {
+		t.Fatal(err)
+	}
+	tmp := filepath.Join(dir, "agents.json.tmp")
+	if err := os.WriteFile(tmp, data, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Rename(tmp, filepath.Join(dir, "agents.json")); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// mcpHTTPClient is a session with the server at url, of the 2025-11-25
+// revision, presenting bearer and naming agent in X-Flai-Agent.
+func mcpHTTPClient(ctx context.Context, url, bearer, agent string) (*mcp.ClientSession, error) {
+	client := mcp.NewClient(&mcp.Implementation{Name: "test", Version: "1"}, nil)
+	return client.Connect(ctx, &mcp.StreamableClientTransport{Endpoint: url, HTTPClient: &http.Client{Transport: mcpBearer{bearer, agent}}, DisableStandaloneSSE: true}, &mcp.ClientSessionOptions{ProtocolVersion: "2025-11-25"})
+}
+
+// orchestratorOnly is what an orchestrator-only tool answers a caller without
+// the orchestrator's role.
+const orchestratorOnly = "queue_add is the orchestrator's"
+
+// I-0416, ADR-0348: the server over HTTP gave the orchestrator's role to any
+// holder of the project's token that sent X-Flai-Agent: orchestrator while
+// the orchestrator ran, and a kept server kept it after the run ended. Now
+// only a caller presenting the credential flai serve made for the
+// orchestrator's run gets it, named by that run whatever it claims; the
+// project token's caller and a story's agent claiming the name are refused
+// an orchestrator-only tool; and once the run ends, its credential is
+// refused with 401, in a session it opened before as on a fresh one.
+func TestMCPOverHTTPGivesTheOrchestratorsRoleOnlyToItsRunsCredential(t *testing.T) {
+	t.Parallel()
+	pid, end := standInRun(t)
+	root := tempProject(t)
+	repo, err := workitem.Open(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	cfg := configOf(t)
+	a := &app{configPath: cfg, out: &bytes.Buffer{}, errOut: &bytes.Buffer{}, cwd: root, log: slog.New(slog.DiscardHandler)}
+	const orchestrator, story = "flai-run-orchestrator", "flai-run-story"
 	now := time.Now().UTC().Format(time.RFC3339)
-	write := func(state map[string]serve.AgentState) {
+	state := func(ended string) map[string]serve.AgentState {
+		return map[string]serve.AgentState{mainRootOf(repo): {
+			Orchestrator: &serve.AgentRun{Agent: "orchestrator", PID: pid, Started: now, Ended: ended, MCPCredentialHash: mcphttp.CredentialHash(orchestrator)},
+			Stories:      map[string]*serve.AgentRun{"S-0001": {Story: "S-0001", Agent: "agent-S-0001", PID: pid, Started: now, MCPCredentialHash: mcphttp.CredentialHash(story)}},
+		}}
+	}
+	writeServeAgents(t, cfg, state(""))
+	srv := httptest.NewServer(a.mcpHTTPHandler(repo, "token", nil, "", 0, 0, nil))
+	defer srv.Close()
+	ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
+	defer cancel()
+	queueAdd := mcp.CallToolParams{Name: "queue_add", Arguments: map[string]any{"story": "S-0001", "verified": "abc1234", "evidence": "Verdict: pass"}}
+	session := func(bearer, agent string) *mcp.ClientSession {
 		t.Helper()
-		dir := serve.DirFor(cfg)
-		if err := os.MkdirAll(string(dir), 0o700); err != nil {
-			t.Fatal(err)
+		cs, err := mcpHTTPClient(ctx, srv.URL, bearer, agent)
+		if err != nil {
+			t.Fatalf("connect with %s's bearer as %s: %v", bearer, agent, err)
 		}
-		data, _ := json.Marshal(state)
-		if err := os.WriteFile(filepath.Join(string(dir), "agents.json"), data, 0o600); err != nil {
-			t.Fatal(err)
-		}
+		t.Cleanup(func() { _ = cs.Close() })
+		return cs
 	}
-	write(map[string]serve.AgentState{
-		"/p": {Orchestrator: &serve.AgentRun{Agent: "orchestrator", PID: run.Process.Pid, Started: now},
-			Stories: map[string]*serve.AgentRun{"S-0001": {Story: "S-0001", Agent: "agent-S-0001", PID: run.Process.Pid, Started: now}}},
-		"/q": {Orchestrator: &serve.AgentRun{Agent: "orchestrator", PID: run.Process.Pid, Started: now, Ended: now}},
-	})
-	for _, c := range []struct {
-		why         string
-		root, agent string
-		want        string
-	}{
-		{"the orchestrator's run", "/p", "orchestrator", guard.RoleOrchestrate},
-		{"a story's agent", "/p", "agent-S-0001", ""},
-		{"a name any holder of the token can claim", "/p", "claude", ""},
-		{"no name", "/p", "", ""},
-		{"an orchestrator's run that ended", "/q", "orchestrator", ""},
-		{"another project", "/r", "orchestrator", ""},
-	} {
-		if got := a.mcpHTTPRole(c.root, c.agent); got != c.want {
-			t.Errorf("%s: role %q, want %q", c.why, got, c.want)
+	servedAs := func(cs *mcp.ClientSession) string {
+		t.Helper()
+		var in struct {
+			Agent string `json:"agent"`
 		}
+		got := mcpAnswer(ctx, t, cs, mcp.CallToolParams{Name: "inbox"})
+		if err := json.Unmarshal([]byte(got), &in); err != nil {
+			t.Fatalf("inbox: %v: %s", err, got)
+		}
+		return in.Agent
 	}
-	_ = run.Process.Kill()
-	<-waited
-	if a.mcpHTTPRole("/p", "orchestrator") != "" {
-		t.Error("once the process flai serve started has gone, its name is no longer the orchestrator")
+
+	claimed := session("token", "orchestrator")
+	if got := mcpAnswer(ctx, t, claimed, queueAdd); !strings.Contains(got, orchestratorOnly) {
+		t.Errorf("the project token's caller claiming the orchestrator's name, while its run runs, has its role: %s", got)
+	}
+	ownRun := session(story, "orchestrator")
+	if got := servedAs(ownRun); got != "agent-S-0001" {
+		t.Errorf("a story's agent claiming the orchestrator's name is served as %q, not as its own run", got)
+	}
+	if got := mcpAnswer(ctx, t, ownRun, queueAdd); !strings.Contains(got, orchestratorOnly) {
+		t.Errorf("a story's agent claiming the orchestrator's name has its role: %s", got)
+	}
+	bound := session(orchestrator, "claude")
+	if got := servedAs(bound); got != "orchestrator" {
+		t.Errorf("the orchestrator's run's credential is served as %q, not as its run", got)
+	}
+	if got := mcpAnswer(ctx, t, bound, queueAdd); strings.Contains(got, orchestratorOnly) {
+		t.Errorf("the orchestrator's run's credential is refused the orchestrator's role: %s", got)
+	}
+	if got := mcpAnswer(ctx, t, claimed, queueAdd); !strings.Contains(got, orchestratorOnly) {
+		t.Errorf("the project token's caller under the orchestrator's name reaches the server built with the role: %s", got)
+	}
+
+	writeServeAgents(t, cfg, state(now))
+	if _, err := bound.CallTool(ctx, &queueAdd); err == nil || !strings.Contains(err.Error(), http.StatusText(http.StatusUnauthorized)) {
+		t.Errorf("once the orchestrator's run has ended, the session its credential opened is still answered: %v", err)
+	}
+	if cs, err := mcpHTTPClient(ctx, srv.URL, orchestrator, "orchestrator"); err == nil {
+		_ = cs.Close()
+		t.Error("once the orchestrator's run has ended, its credential still opens a session")
+	}
+	if got := servedAs(ownRun); got != "agent-S-0001" {
+		t.Errorf("a run still running is still served: %q", got)
+	}
+	end()
+	if _, err := ownRun.CallTool(ctx, &mcp.CallToolParams{Name: "inbox"}); err == nil || !strings.Contains(err.Error(), http.StatusText(http.StatusUnauthorized)) {
+		t.Errorf("once the process of a story's run has gone, its credential is still answered: %v", err)
 	}
 }
 

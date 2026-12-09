@@ -40,8 +40,11 @@ Streamable HTTP (ADR-0030): flai mcp start runs it in the background for
 this project, flai mcp status says where it listens and what an agent's
 configuration looks like, and flai mcp token prints its bearer token. A run
 flai serve starts for a harness that reaches the server over HTTP, such as
-one in a container, is handed its URL and token by environment, as
-FLAI_MCP_URL and FLAI_MCP_TOKEN, never in its arguments (S-0506).`,
+one in a container, is handed its URL and a credential of its own by
+environment, as FLAI_MCP_URL and FLAI_MCP_TOKEN, never in its arguments
+(S-0506): the server names it by its run, and the project's token, which a
+session started by hand presents, gets no orchestrator role and no
+auto-approve (ADR-0348).`,
 		Example: `  flai mcp              # stdio, as .mcp.json starts it
   flai mcp start        # over HTTP, in the background, on this machine only
   flai mcp status
