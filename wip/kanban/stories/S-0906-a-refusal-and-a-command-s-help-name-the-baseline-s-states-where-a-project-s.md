@@ -3,14 +3,17 @@ id: S-0906
 type: story
 nature: remediation
 title: "A refusal and a command's help name the baseline's states where a project's workflow adds one: has-task says before it goes to review, flai board limit lists ready, in-progress, or review"
-status: ready
+status: in-progress
 owner: alex
 created: 2026-12-09T00:06:16Z
-updated: 2026-12-09T01:22:36Z
+updated: 2026-12-09T01:23:06Z
 transitions:
   - to: ready
     at: 2026-12-09T00:38:58Z
     by: orchestrator
+  - to: in-progress
+    at: 2026-12-09T01:23:06Z
+    by: agent-S-0906
 tags: [flai]
 topics: [workflow]
 touches: [flai/internal/workitem/rules.go, flai/internal/workitem/rules_test.go, flai/cmd/workflow_e2e_test.go, flaiover/src/lib/server/workflow.test.ts, design/system/workflow.md, design/issues/I-0403-a-refusal-and-a-command-s-help-name-the-baseline-s-states-where-a-project-s.md, design/issues/summary.md]
