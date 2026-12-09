@@ -13,6 +13,21 @@ stream: S-0917
 tags: [flai]
 touches: [design/workflows/board.md, system-flow.yaml, flai/cmd/suites_e2e_test.go, flai/cmd/testdata/e2e-suites-board.md, design/conventions/tooling.md]
 after: [T-3874, T-3878, T-3880]
+usage:
+  source: sum
+  seconds: 0
+  models: []
+  strategic:
+    - kind: orchestrator
+      seconds: 8
+      estimated: true
+      models:
+        - model: claude-opus-5-5
+          input: 1
+          output: 1
+          cache_read: 41675
+          cache_write: 1671
+          cost: 0.0148
 ---
 # T-3888 Move this repository's integration and smoke from queue and when to verify's when in design/workflows/board.md, with no change to what any step runs
 

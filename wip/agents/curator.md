@@ -1,9 +1,9 @@
 ---
 kind: curator
-accrued_cost: 481.9686
-accrued_seconds: 80043
-tasks_completed: 343
-last_run: 2026-12-09T20:42:18Z
+accrued_cost: 483.6253
+accrued_seconds: 80089
+tasks_completed: 344
+last_run: 2026-12-09T21:14:22Z
 ---
 
 # Curator activity
@@ -2755,3 +2755,11 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: D-0695, D-0733
 - Seconds: 83
 - Cost: 0.7614 USD, estimated
+
+### 2026-12-09T21:14:22Z
+
+- Summary: Nothing new to take in: the design already states S-0909's fix for I-0418 (`design/system/release-signing.md` § Keys, `design/tech/ci.md`), and the other S-0909 candidates were progress notes, so I wrote and merged no entries, absorbed none (D-0606's reason is still in no document), and `flai digest compact` compacted none.
+- Trigger: accepted S-0909
+- Items: D-0694
+- Seconds: 46
+- Cost: 1.6567 USD, estimated

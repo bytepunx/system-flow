@@ -3,10 +3,10 @@ id: S-0922
 type: story
 nature: remediation
 title: A send-back's Notes line re-conflicts every acceptance rebase of a story whose branch appends to its Notes, sending it back forever
-status: in-progress
+status: done
 owner: alex
 created: 2026-12-09T17:29:03Z
-updated: 2026-12-09T20:47:32Z
+updated: 2026-12-09T23:15:06Z
 transitions:
   - to: ready
     at: 2026-12-09T17:39:20Z
@@ -14,9 +14,15 @@ transitions:
   - to: in-progress
     at: 2026-12-09T19:31:36Z
     by: agent-S-0922
+  - to: review
+    at: 2026-12-09T23:13:45Z
+    by: agent-S-0922
+  - to: done
+    at: 2026-12-09T23:15:06Z
+    by: orchestrator
 tags: [flai, template, accept, send-back, rebase]
 topics: [acceptance, stream-sync, flai-serve, git, conventions]
-touches: [flai/internal/storygit/sync.go, flai/internal/storygit/sync_test.go, flai/internal/storygit/itemmerge.go, flai/internal/storygit/itemmerge_test.go, flai/internal/storygit/conflicts.go, flai/internal/storygit/conflicts_test.go, flai/internal/storygit/trial.go, flai/internal/storygit/trial_test.go, flai/cmd/accept.go, flai/cmd/accept_conflict_test.go, flai/internal/sendback/sendback.go, flai/internal/sendback/sendback_test.go, flai/internal/serve/resolvejob.go, flai/internal/serve/resolvejob_test.go, flai/internal/serve/agents_restart.go, flai/internal/serve/agents_restart_test.go, flai/internal/mergequeue/batch.go, flai/internal/mergequeue/bisect.go, flai/internal/mergequeue/batch_test.go, flai/internal/verify/story.go, flai/internal/verify/story_test.go, design/adrs, design/adrs/README.md, design/system/workflow.md, design/system/strategic-agents.md, design/system/flai-cli.md, docs/users/flai.md, design/conventions/strategic-agents.md, template/root/design/conventions/strategic-agents.md, template/CHANGELOG.md]
+touches: [flai/internal/storygit/sync.go, flai/internal/storygit/sync_test.go, flai/internal/storygit/itemmerge.go, flai/internal/storygit/itemmerge_test.go, flai/internal/storygit/conflicts.go, flai/internal/storygit/conflicts_test.go, flai/internal/storygit/trial.go, flai/internal/storygit/trial_test.go, flai/cmd/accept.go, flai/cmd/accept_conflict_test.go, flai/internal/sendback/sendback.go, flai/internal/sendback/sendback_test.go, flai/internal/serve/resolvejob.go, flai/internal/serve/resolvejob_test.go, flai/internal/serve/agents_restart.go, flai/internal/serve/agents_restart_test.go, flai/internal/mergequeue/batch.go, flai/internal/mergequeue/batch_test.go, flai/internal/verify/story.go, design/adrs, design/adrs/README.md, design/system/workflow.md, design/system/strategic-agents.md, design/system/flai-cli.md, docs/users/flai.md, design/conventions/strategic-agents.md, template/root/design/conventions/strategic-agents.md, template/CHANGELOG.md, flai/internal/verify/story_pending_test.go, design/system/metrics.md]
 agent:
   harness: claude-code
   model: claude-opus-5-5
@@ -24,19 +30,19 @@ agent:
     effort: high
 usage:
   source: log
-  seconds: 4529
-  estimated: true
-  priced_by: estimate
+  seconds: 13341
+  priced_by: harness
   turns:
     - day: 2026-12-09
-      work: 23
+      ceremony: 2
+      work: 63
   models:
     - model: claude-opus-5-5
-      input: 252
-      output: 1363
-      cache_read: 13341323
-      cache_write: 1375029
-      cost: 5.8073
+      input: 3826
+      output: 325353
+      cache_read: 53139460
+      cache_write: 4422270
+      cost: 40.531
   strategic:
     - kind: planner
       seconds: 476
@@ -101,9 +107,9 @@ The story's agent recorded the cause as signet I-0060 on the first rounds but co
 ## Acceptance criteria
 
 - [x] A send-back no longer writes to a place in the story file that a story's branch may also edit at the same spot (for example a front-matter field, or the transition's own `reason`, instead of a line appended to the end of `## Notes`), or flai's acceptance merge settles a story-file conflict whose one side is only lines flai wrote, keeping both sides; with a test that rebases a branch appending to Notes across two send-backs and finds no conflict
-- [ ] What a send-back writes to the main checkout is committed before the story goes back to its agent, so `flai stream sync` rebases onto what the next acceptance will see; with a test
-- [ ] The same story sent back on a conflict in the same paths a second time without a new commit on main outside flai's own is escalated to the operator on its thread instead of resolved when it returns to review
-- [ ] `flai verify`'s sync step (or item_move to review) reports when a trial rebase of the branch onto main, with the main checkout's pending wip committed, would stop on conflicts, so a story that would be sent back again does not go to review
+- [x] What a send-back writes to the main checkout is committed before the story goes back to its agent, so `flai stream sync` rebases onto what the next acceptance will see; with a test
+- [x] The same story sent back on a conflict in the same paths a second time without a new commit on main outside flai's own is escalated to the operator on its thread instead of resolved when it returns to review
+- [x] `flai verify`'s sync step (or item_move to review) reports when a trial rebase of the branch onto main, with the main checkout's pending wip committed, would stop on conflicts, so a story that would be sent back again does not go to review
 
 ## Tasks
 - T-3912 Reproduce the send-back loop as failing tests of a story file's rebase across two send-backs and of the uncommitted send-back line
@@ -157,3 +163,14 @@ Figures:
 - Cost of delay 25 USD a week stands as `flai cod` gives it: 10m lost per weekly cycle at 150 USD an hour, from the input the orchestrator set on TH-1426 at the planner's recommendation.
 
 No `after`: the story reads nothing another open story writes. S-0912 (issue merge), S-0916 (`flai/cmd/accept.go`), S-0902 (`flai/cmd/accept.go`), and S-0917 (`flai/internal/verify/story.go`) work in the same files; a trial merge judges any overlap.
+
+### Accepted by the orchestrator
+
+- Verified: 9203a521c1b39e7c9864c957d252edf15fbba157
+- At: 2026-12-09T23:15:06Z
+
+Verdict: pass at 9203a521c1b39e7c9864c957d252edf15fbba157; flai verify S-0922 --last passed every step at that head
+- 1: flai/internal/storygit/itemmerge.go, flai/internal/storygit/itemmerge_test.go, flai/internal/storygit/sync.go, flai/internal/storygit/sync_test.go
+- 2: flai/internal/sendback/sendback.go, flai/internal/sendback/sendback_test.go, flai/cmd/accept.go, flai/cmd/accept_conflict_test.go, flai/internal/serve/resolvejob.go, flai/internal/serve/resolvejob_test.go, flai/internal/mergequeue/batch.go, flai/internal/mergequeue/batch_test.go
+- 3: flai/internal/storygit/conflicts.go, flai/internal/storygit/conflicts_test.go, flai/internal/sendback/sendback.go, flai/internal/serve/agents_restart.go, flai/internal/serve/agents_restart_test.go, flai/internal/serve/resolvejob.go
+- 4: flai/internal/storygit/trial.go, flai/internal/storygit/trial_test.go, flai/internal/verify/story.go, flai/internal/verify/story_pending_test.go

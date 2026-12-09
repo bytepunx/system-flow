@@ -28,11 +28,11 @@ usage:
   priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 27
-      output: 12142
-      cache_read: 1547174
-      cache_write: 61256
-      cost: 0.9532
+      input: 21
+      output: 8055
+      cache_read: 1555423
+      cache_write: 40620
+      cost: 0.742
 ---
 # T-3861 Add a CI workflow that runs govulncheck on flai and pnpm audit on flaiover
 

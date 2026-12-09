@@ -3,16 +3,37 @@ id: T-3916
 type: task
 nature: remediation
 title: flai verify's sync step stops when a trial merge of the branch onto main with the main checkout's pending wip would conflict
-status: backlog
+status: done
 parent: S-0922
 owner: alex
 created: 2026-12-09T17:36:51Z
-updated: 2026-12-09T17:36:51Z
-transitions: []
+updated: 2026-12-09T22:56:57Z
+transitions:
+  - to: ready
+    at: 2026-12-09T21:57:22Z
+    by: agent-S-0922
+  - to: in-progress
+    at: 2026-12-09T21:57:22Z
+    by: agent-S-0922
+  - to: done
+    at: 2026-12-09T22:50:35Z
+    by: agent-S-0922
 stream: S-0922
 tags: [flai, verify, rebase]
-touches: [flai/internal/storygit/trial.go, flai/internal/storygit/trial_test.go, flai/internal/verify/story.go, flai/internal/verify/story_test.go]
+touches: [flai/internal/storygit/trial.go, flai/internal/storygit/trial_test.go, flai/internal/verify/story.go, flai/internal/verify/story_pending_test.go]
 after: [T-3913]
+usage:
+  source: log
+  seconds: 3193
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 622
+      output: 52863
+      cache_read: 8634001
+      cache_write: 718522
+      cost: 6.5854
 ---
 # T-3916 flai verify's sync step stops when a trial merge of the branch onto main with the main checkout's pending wip would conflict
 

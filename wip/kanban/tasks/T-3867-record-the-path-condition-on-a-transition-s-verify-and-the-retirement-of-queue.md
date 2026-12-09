@@ -3,15 +3,36 @@ id: T-3867
 type: task
 nature: improvement
 title: "Record the path condition on a transition's verify, and the retirement of queue and when, in an ADR refining ADR-0312 §2 and ADR-0323"
-status: backlog
+status: done
 parent: S-0917
 owner: alex
 created: 2026-12-09T05:07:07Z
-updated: 2026-12-09T05:09:22Z
-transitions: []
+updated: 2026-12-09T21:19:45Z
+transitions:
+  - to: ready
+    at: 2026-12-09T21:15:35Z
+    by: agent-S-0917
+  - to: in-progress
+    at: 2026-12-09T21:15:35Z
+    by: agent-S-0917
+  - to: done
+    at: 2026-12-09T21:19:45Z
+    by: agent-S-0917
 stream: S-0917
 tags: [flai, adr]
-touches: [design/system/workflow.md, design/adrs/0174-while-the-merge-queue-can-batch-flai-verify-and-the-close-out-leave-the-test.md, design/adrs/0221-while-the-merge-queue-can-batch-a-hand-acceptance-is-refused-until-the-queue.md, design/adrs/0233-while-the-merge-queue-can-batch-the-close-out-runs-a-queue-tier-whose-when.md, design/adrs/README.md]
+touches: [design/system/workflow.md, design/adrs/README.md, design/adrs/0359-a-transition-s-verify-gives-when-path-patterns-per-suite-so-that-while-the.md]
+usage:
+  source: log
+  seconds: 250
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 285
+      output: 34358
+      cache_read: 4672580
+      cache_write: 337722
+      cost: 3.4652
 ---
 # T-3867 Record the path condition on a transition's verify, and the retirement of queue and when, in an ADR refining ADR-0312 §2 and ADR-0323
 

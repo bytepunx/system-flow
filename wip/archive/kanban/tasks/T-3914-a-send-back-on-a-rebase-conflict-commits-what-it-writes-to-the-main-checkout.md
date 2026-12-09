@@ -3,11 +3,11 @@ id: T-3914
 type: task
 nature: remediation
 title: A send-back on a rebase conflict commits what it writes to the main checkout before the story goes back to its agent
-status: in-progress
+status: done
 parent: S-0922
 owner: alex
 created: 2026-12-09T17:36:35Z
-updated: 2026-12-09T20:47:33Z
+updated: 2026-12-09T21:15:45Z
 transitions:
   - to: ready
     at: 2026-12-09T20:47:33Z
@@ -15,10 +15,25 @@ transitions:
   - to: in-progress
     at: 2026-12-09T20:47:33Z
     by: agent-S-0922
+  - to: done
+    at: 2026-12-09T21:15:45Z
+    by: agent-S-0922
 stream: S-0922
 tags: [flai, accept, send-back]
-touches: [flai/internal/sendback/sendback.go, flai/internal/sendback/sendback_test.go, flai/cmd/accept.go, flai/cmd/accept_conflict_test.go, flai/internal/serve/resolvejob.go, flai/internal/serve/resolvejob_test.go, flai/internal/mergequeue/batch.go, flai/internal/mergequeue/bisect.go, flai/internal/mergequeue/batch_test.go]
+touches: [flai/internal/sendback/sendback.go, flai/internal/sendback/sendback_test.go, flai/cmd/accept.go, flai/cmd/accept_conflict_test.go, flai/internal/serve/resolvejob.go, flai/internal/serve/resolvejob_test.go, flai/internal/mergequeue/batch.go, flai/internal/mergequeue/batch_test.go]
 after: [T-3912]
+usage:
+  source: log
+  seconds: 1692
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 741
+      output: 63025
+      cache_read: 10293708
+      cache_write: 856643
+      cost: 7.8513
 ---
 # T-3914 A send-back on a rebase conflict commits what it writes to the main checkout before the story goes back to its agent
 

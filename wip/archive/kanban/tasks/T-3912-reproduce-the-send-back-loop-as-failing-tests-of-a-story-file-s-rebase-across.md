@@ -25,14 +25,14 @@ usage:
   source: log
   seconds: 2331
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 100
-      output: 532
-      cache_read: 4980316
-      cache_write: 544442
-      cost: 2.1802
+      input: 376
+      output: 31995
+      cache_read: 5225679
+      cache_write: 434881
+      cost: 3.9858
 ---
 # T-3912 Reproduce the send-back loop as failing tests of a story file's rebase across two send-backs and of the uncommitted send-back line
 

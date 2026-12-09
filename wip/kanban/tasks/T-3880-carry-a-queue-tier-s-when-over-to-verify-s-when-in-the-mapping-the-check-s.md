@@ -3,16 +3,37 @@ id: T-3880
 type: task
 nature: improvement
 title: Carry a queue tier's when over to verify's when in the mapping, the check's advice, and the upgrade, and ignore queue and when once the file decides
-status: backlog
+status: done
 parent: S-0917
 owner: alex
 created: 2026-12-09T05:07:37Z
-updated: 2026-12-09T05:10:10Z
-transitions: []
+updated: 2026-12-09T22:26:06Z
+transitions:
+  - to: ready
+    at: 2026-12-09T21:55:09Z
+    by: agent-S-0917
+  - to: in-progress
+    at: 2026-12-09T21:55:09Z
+    by: agent-S-0917
+  - to: done
+    at: 2026-12-09T22:26:06Z
+    by: agent-S-0917
 stream: S-0917
 tags: [flai]
 touches: [flai/internal/workflow/migrate.go, flai/internal/workflow/migrate_test.go, flai/internal/check/check_layout.go, flai/internal/check/tests_test.go, flai/internal/upgrade/upgrade.go, flai/internal/upgrade/upgrade_test.go, flai/internal/verify/manifest.go, flai/internal/verify/manifest_test.go, flai/internal/verify/select_test.go, flai/cmd/accept_queue_tiers_test.go]
 after: [T-3871]
+usage:
+  source: log
+  seconds: 1857
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 470
+      output: 56677
+      cache_read: 7707894
+      cache_write: 557107
+      cost: 5.7161
 ---
 # T-3880 Carry a queue tier's when over to verify's when in the mapping, the check's advice, and the upgrade, and ignore queue and when once the file decides
 

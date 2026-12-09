@@ -3,16 +3,37 @@ id: T-3917
 type: task
 nature: remediation
 title: Record the work item merge, the committed send-back, the repeat escalation, and the verify trial in an ADR, the design, the convention, and the user docs
-status: backlog
+status: done
 parent: S-0922
 owner: alex
 created: 2026-12-09T17:37:05Z
-updated: 2026-12-09T17:37:05Z
-transitions: []
+updated: 2026-12-09T23:02:28Z
+transitions:
+  - to: ready
+    at: 2026-12-09T22:57:04Z
+    by: agent-S-0922
+  - to: in-progress
+    at: 2026-12-09T22:57:04Z
+    by: agent-S-0922
+  - to: done
+    at: 2026-12-09T23:02:28Z
+    by: agent-S-0922
 stream: S-0922
 tags: [flai, template, docs]
-touches: [design/adrs/README.md, design/system/workflow.md, design/system/strategic-agents.md, design/system/flai-cli.md, docs/users/flai.md, design/conventions/strategic-agents.md, template/root/design/conventions/strategic-agents.md, template/CHANGELOG.md]
+touches: [design/adrs/README.md, design/system/workflow.md, design/system/strategic-agents.md, design/system/flai-cli.md, docs/users/flai.md, design/conventions/strategic-agents.md, template/root/design/conventions/strategic-agents.md, template/CHANGELOG.md, design/system/metrics.md, design/adrs/0360-a-rebase-settles-a-work-item-file-one-side-changes-only-by-flai-s-move-notes-a.md]
 after: [T-3913, T-3914, T-3915, T-3916]
+usage:
+  source: log
+  seconds: 324
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 416
+      output: 35390
+      cache_read: 5780241
+      cache_write: 481032
+      cost: 4.4088
 ---
 # T-3917 Record the work item merge, the committed send-back, the repeat escalation, and the verify trial in an ADR, the design, the convention, and the user docs
 

@@ -3,16 +3,37 @@ id: T-3878
 type: task
 nature: improvement
 title: The acceptance's gates and the merge queue's eligibility read verify's when on the transition they judge
-status: backlog
+status: done
 parent: S-0917
 owner: alex
 created: 2026-12-09T05:07:30Z
-updated: 2026-12-09T05:09:41Z
-transitions: []
+updated: 2026-12-09T22:26:34Z
+transitions:
+  - to: ready
+    at: 2026-12-09T21:55:09Z
+    by: agent-S-0917
+  - to: in-progress
+    at: 2026-12-09T21:55:09Z
+    by: agent-S-0917
+  - to: done
+    at: 2026-12-09T22:26:33Z
+    by: agent-S-0917
 stream: S-0917
 tags: [flai]
-touches: [flai/cmd/accept.go, flai/cmd/accept_suites_test.go, flai/internal/preview/accept.go, flai/internal/preview/accept_test.go, flai/internal/mergequeue/eligible.go, flai/internal/mergequeue/eligible_test.go, flai/internal/mergequeue/batch_test.go, flai/internal/verify/behindmain.go, flai/internal/verify/behindmain_test.go, flai/internal/workitem/transition.go, flai/internal/workitem/transition_test.go]
+touches: [flai/cmd/accept_suites_test.go, flai/internal/preview/accept.go, flai/internal/preview/accept_test.go, flai/internal/mergequeue/eligible.go, flai/internal/mergequeue/eligible_test.go, flai/internal/mergequeue/batch_test.go, flai/internal/verify/behindmain.go, flai/internal/verify/behindmain_test.go, flai/internal/workitem/transition.go, flai/internal/workitem/transition_test.go]
 after: [T-3871]
+usage:
+  source: log
+  seconds: 1884
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 435
+      output: 52468
+      cache_read: 7135552
+      cache_write: 515739
+      cost: 5.2917
 ---
 # T-3878 The acceptance's gates and the merge queue's eligibility read verify's when on the transition they judge
 

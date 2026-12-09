@@ -26,14 +26,14 @@ usage:
   source: log
   seconds: 2111
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 122
-      output: 675
-      cache_read: 6344764
-      cache_write: 584021
-      cost: 2.7342
+      input: 472
+      output: 40126
+      cache_read: 6553697
+      cache_write: 545399
+      cost: 4.9987
 ---
 # T-3913 A rebase settles a work item file whose one side adds only flai's move lines, keeping both sides
 

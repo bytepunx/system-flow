@@ -3,16 +3,37 @@ id: T-3871
 type: task
 nature: improvement
 title: Parse and check the path condition on a transition's verify in the workflow file
-status: backlog
+status: done
 parent: S-0917
 owner: alex
 created: 2026-12-09T05:07:14Z
-updated: 2026-12-09T05:10:02Z
-transitions: []
+updated: 2026-12-09T21:47:20Z
+transitions:
+  - to: ready
+    at: 2026-12-09T21:20:03Z
+    by: agent-S-0917
+  - to: in-progress
+    at: 2026-12-09T21:20:03Z
+    by: agent-S-0917
+  - to: done
+    at: 2026-12-09T21:47:20Z
+    by: agent-S-0917
 stream: S-0917
 tags: [flai]
 touches: [flai/internal/workflow/suites.go, flai/internal/workflow/suites_test.go, flai/internal/workflow/fields.go, flai/internal/workflow/fields_test.go, flai/internal/workflow/baseline.go, flai/internal/workflow/baseline_test.go, flai/internal/workflow/rules.go, flai/internal/workflow/rules_test.go, flai/internal/workitem/front-matter-fields.txt, flai/internal/check/check_workflow.go, flai/internal/check/workflow_test.go, flai/internal/verify/select.go, flai/internal/verify/select_test.go]
 after: [T-3867]
+usage:
+  source: log
+  seconds: 1637
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 287
+      output: 34632
+      cache_read: 4709792
+      cache_write: 340412
+      cost: 3.4928
 ---
 # T-3871 Parse and check the path condition on a transition's verify in the workflow file
 

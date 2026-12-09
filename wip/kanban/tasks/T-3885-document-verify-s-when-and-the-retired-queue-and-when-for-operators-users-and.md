@@ -3,16 +3,37 @@ id: T-3885
 type: task
 nature: improvement
 title: Document verify's when and the retired queue and when for operators, users, and the template's workflow file
-status: backlog
+status: done
 parent: S-0917
 owner: alex
 created: 2026-12-09T05:07:58Z
-updated: 2026-12-09T05:09:47Z
-transitions: []
+updated: 2026-12-09T21:47:12Z
+transitions:
+  - to: ready
+    at: 2026-12-09T21:20:03Z
+    by: agent-S-0917
+  - to: in-progress
+    at: 2026-12-09T21:20:03Z
+    by: agent-S-0917
+  - to: done
+    at: 2026-12-09T21:47:12Z
+    by: agent-S-0917
 stream: S-0917
 tags: [flai, docs, template]
-touches: [docs/operators/settings.md, docs/operators/runbooks/change-the-board.md, docs/users/flai.md, design/system/project-manifest.md, design/system/flai-cli.md, flai/internal/workflow/baseline/board.md, template/root/design/workflows/board.md, template/CHANGELOG.md, scripts/close-out.sh, template/root/scripts/close-out.sh]
+touches: [docs/operators/settings.md, docs/operators/runbooks/change-the-board.md, docs/users/flai.md, design/system/project-manifest.md, design/system/flai-cli.md, flai/internal/workflow/baseline/board.md, template/root/design/workflows/board.md, template/CHANGELOG.md, scripts/close-out.sh, template/root/scripts/close-out.sh, docs/operators/index.md]
 after: [T-3867]
+usage:
+  source: log
+  seconds: 1629
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 327
+      output: 39376
+      cache_read: 5355012
+      cache_write: 387047
+      cost: 3.9712
 ---
 # T-3885 Document verify's when and the retired queue and when for operators, users, and the template's workflow file
 

@@ -28,11 +28,11 @@ usage:
   priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 46
-      output: 20667
-      cache_read: 2633372
-      cache_write: 104261
-      cost: 1.6225
+      input: 35
+      output: 13710
+      cache_read: 2647413
+      cache_write: 69137
+      cost: 1.2629
 ---
 # T-3856 Install markdownlint-cli2 and pnpm with npm ci from committed lockfiles under scripts/tools
 

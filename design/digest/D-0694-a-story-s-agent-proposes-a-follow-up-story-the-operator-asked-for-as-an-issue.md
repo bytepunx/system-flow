@@ -9,7 +9,7 @@ date: 2026-11-29
 status: active
 absorbed_by: ""
 asked_again: []
-cited: []
+cited: [S-0905]
 ---
 
 # D-0694 A story's agent proposes a follow-up story the operator asked for as an issue, not under the narrative's Open questions, since an open question refuses the move to review; the review page lists the issue for the operator to make a story at acceptance
