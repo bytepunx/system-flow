@@ -75,6 +75,25 @@ describe('listen (S-0154, ADR-0182)', () => {
 		expect(stories).toEqual(['S-0154']);
 		stopC();
 
+		// ADR-0357 §2: the project's kluster job and a story's checks run moving, with their steps
+		const jobs: string[] = [];
+		const stopD = listen({
+			kluster: (story, kind, step) => jobs.push(`kluster ${story} ${kind} ${step}`),
+			checks: (story, step) => jobs.push(`checks ${story} ${step}`)
+		});
+		socket.emit({ type: 'kluster', story: 'S-0921', kind: 'deploy', step: 'build' });
+		socket.emit({ type: 'kluster', story: '', kind: 'promote', step: 'started' });
+		socket.emit({ type: 'checks', story: 'S-0921', step: 'ended' });
+		socket.emit({ type: 'checks', story: 'S-0921' });
+		expect(jobs).toEqual([
+			'kluster S-0921 deploy build',
+			'kluster  promote started',
+			'checks S-0921 ended',
+			'checks S-0921 '
+		]);
+		expect(steps).toEqual(['S-0867 close-out', 'S-0867 ']);
+		stopD();
+
 		stopA();
 		stopA(); // twice is once
 		expect(socket.closed).toBe(false);

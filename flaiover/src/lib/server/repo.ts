@@ -1338,6 +1338,18 @@ export class Repo extends EventEmitter {
 			this.answers.delete('board');
 			this.emit('resolve', story, step);
 		});
+		// a story's deploy or checks run moving on changes no file the watcher sees, but its card reads
+		// them from board.get: the board is asked of flai again (ADR-0357 §2)
+		reg.on('kluster', (from: string, story: string, kind: string, step: string) => {
+			if (!concerns(key, from)) return;
+			this.answers.delete('board');
+			this.emit('kluster', story, kind, step);
+		});
+		reg.on('checks', (from: string, story: string, step: string) => {
+			if (!concerns(key, from)) return;
+			this.answers.delete('board');
+			this.emit('checks', story, step);
+		});
 		reg.on('connected', (from: string) => {
 			if (concerns(key, from)) this.changed('system-flow.yaml');
 		});

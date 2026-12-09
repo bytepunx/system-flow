@@ -814,6 +814,12 @@ func Run(ctx context.Context, o Options) error {
 			// the dashboard reads a story again as its rebase and resolve job moves on (S-0867)
 			vp.notify = r.client.Notify
 			vp.start(cctx)
+			// the dashboard reads the board, the Deployments page, and a
+			// story's review page again as a kluster job or a checks run
+			// starts, moves on, and ends, wherever it started (ADR-0357 §2)
+			jw := newJobWatch(e, &forgeLooks)
+			jw.notify = r.client.Notify
+			jw.start(cctx)
 			// the stories in review are deployed into the project's kluster,
 			// one job at a time, behind the kluster host action (S-0579); an
 			// upgrade waits for the job running, as for a close-out (ADR-0335 §4)

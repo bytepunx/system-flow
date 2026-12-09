@@ -163,7 +163,7 @@ describe('the live events socket (ADR-0182)', () => {
 		expect(await own.next()).toEqual({ type: 'ready' });
 	});
 
-	it("sends ready, then the project's changes, agents, and resolve steps, each a JSON message", async () => {
+	it("sends ready, then the project's changes, agents, resolve steps, and kluster and checks steps, each a JSON message", async () => {
 		await serve();
 		const c = await client();
 		expect(await c.next()).toEqual({ type: 'ready' });
@@ -180,6 +180,16 @@ describe('the live events socket (ADR-0182)', () => {
 		expect(await c.next()).toEqual({ type: 'agent', story: 'S-0454' });
 		harbour.emit('resolve', 'S-0867', 'close-out');
 		expect(await c.next()).toEqual({ type: 'resolve', story: 'S-0867', step: 'close-out' });
+		// ADR-0357 §2
+		harbour.emit('kluster', 'S-0921', 'deploy', 'build');
+		expect(await c.next()).toEqual({
+			type: 'kluster',
+			story: 'S-0921',
+			kind: 'deploy',
+			step: 'build'
+		});
+		harbour.emit('checks', 'S-0921', 'ended');
+		expect(await c.next()).toEqual({ type: 'checks', story: 'S-0921', step: 'ended' });
 	});
 
 	it("follows the project the URL names, and only that project's Repo", async () => {
@@ -199,11 +209,15 @@ describe('the live events socket (ADR-0182)', () => {
 		expect(harbour.listenerCount('change')).toBe(1);
 		expect(harbour.listenerCount('agent')).toBe(1);
 		expect(harbour.listenerCount('resolve')).toBe(1);
+		expect(harbour.listenerCount('kluster')).toBe(1);
+		expect(harbour.listenerCount('checks')).toBe(1);
 		c.ws.close();
 		await vi.waitFor(() => {
 			expect(harbour.listenerCount('change')).toBe(0);
 			expect(harbour.listenerCount('agent')).toBe(0);
 			expect(harbour.listenerCount('resolve')).toBe(0);
+			expect(harbour.listenerCount('kluster')).toBe(0);
+			expect(harbour.listenerCount('checks')).toBe(0);
 		});
 	});
 
@@ -231,6 +245,8 @@ describe('the live events socket (ADR-0182)', () => {
 		expect(harbour.listenerCount('change')).toBe(0);
 		expect(harbour.listenerCount('agent')).toBe(0);
 		expect(harbour.listenerCount('resolve')).toBe(0);
+		expect(harbour.listenerCount('kluster')).toBe(0);
+		expect(harbour.listenerCount('checks')).toBe(0);
 		expect(await c.closed).toBe(CLOSE_GOING_AWAY);
 		await stopped;
 		expect(harbour.listenerCount('change')).toBe(0);

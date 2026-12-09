@@ -17,6 +17,13 @@ export type Listener = {
 	 * state's runs job started (flai serve's `resolve`, S-0867, ADR-0355): `step` is rebase,
 	 * close-out, ended, or state. */
 	resolve?: (story: string, step: string) => void;
+	/** The project's kluster job started, started a step, or ended (flai serve's `kluster`,
+	 * ADR-0357): `story` is empty for a promotion, `kind` is deploy, teardown, or promote, and `step`
+	 * is started, a step's name, or ended. */
+	kluster?: (story: string, kind: string, step: string) => void;
+	/** A story's checks run started, started a check, or ended (flai serve's `checks`, ADR-0357):
+	 * `step` is started, a check's name, or ended. */
+	checks?: (story: string, step: string) => void;
 };
 
 /** The first wait before opening a dropped socket again, doubled after each drop until a `ready`. */
@@ -74,6 +81,10 @@ function receive(s: Stream, data: unknown) {
 		for (const x of [...s.listeners]) x.agent?.(text(m.story));
 	} else if (m.type === 'resolve') {
 		for (const x of [...s.listeners]) x.resolve?.(text(m.story), text(m.step));
+	} else if (m.type === 'kluster') {
+		for (const x of [...s.listeners]) x.kluster?.(text(m.story), text(m.kind), text(m.step));
+	} else if (m.type === 'checks') {
+		for (const x of [...s.listeners]) x.checks?.(text(m.story), text(m.step));
 	}
 }
 

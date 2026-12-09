@@ -493,6 +493,64 @@ describe('AgentRegistry and AgentHub', () => {
 		]);
 	});
 
+	// ADR-0357 §2: a kluster job and a checks run start, move on, and end outside the project's files.
+	it("passes on flai serve's word that a kluster job or a checks run moved, by its project", async () => {
+		const { registry, hub, url } = await setup();
+		const heard: string[] = [];
+		hub.on('kluster', (story: string, kind: string, step: string) =>
+			heard.push(`kluster ${story} ${kind} ${step}`)
+		);
+		hub.on('checks', (story: string, step: string) => heard.push(`checks ${story} ${step}`));
+		const projects: string[] = [];
+		registry.on('kluster', (key: string, story: string, kind: string, step: string) =>
+			projects.push(`${key} kluster ${story} ${kind} ${step}`)
+		);
+		registry.on('checks', (key: string, story: string, step: string) =>
+			projects.push(`${key} checks ${story} ${step}`)
+		);
+		const flai = await connect(url, KEY);
+		cleanup.push(() => flai.ws.terminate());
+		const send = (m: object) => flai.ws.send(JSON.stringify({ jsonrpc: '2.0', ...m }));
+		const deploy = { project: 'harbour', kind: 'deploy', story: 'S-0921', namespace: 's-0921' };
+		send({ method: 'kluster', params: { ...deploy, step: 'started' } });
+		send({ method: 'kluster', params: { ...deploy, step: 'build' } });
+		send({ method: 'kluster', params: { ...deploy, step: 'ended', outcome: 'failed' } });
+		send({
+			method: 'kluster',
+			params: { project: 'harbour', kind: 'promote', story: '', namespace: 'flow', step: 'started' }
+		});
+		send({ method: 'checks', params: { project: 'harbour', story: 'S-0921', step: 'started' } });
+		send({ method: 'checks', params: { project: 'harbour', story: 'S-0921', step: 'unit' } });
+		send({
+			method: 'checks',
+			params: { project: 'harbour', story: 'S-0921', step: 'ended', outcome: 'passed' }
+		});
+		// no kind, not a story, and not a notification: none is announced
+		send({ method: 'kluster', params: { project: 'harbour', story: 'S-0921', step: 'build' } });
+		send({ method: 'checks', params: { project: 'harbour', story: 7, step: 'unit' } });
+		send({ id: 96, method: 'kluster', params: { ...deploy, step: 'load' } });
+		send({ id: 97, method: 'checks', params: { story: 'S-1', step: 'unit' } });
+		await new Promise((r) => setTimeout(r, 50));
+		expect(heard).toEqual([
+			'kluster S-0921 deploy started',
+			'kluster S-0921 deploy build',
+			'kluster S-0921 deploy ended',
+			'kluster  promote started',
+			'checks S-0921 started',
+			'checks S-0921 unit',
+			'checks S-0921 ended'
+		]);
+		expect(projects).toEqual([
+			'harbour kluster S-0921 deploy started',
+			'harbour kluster S-0921 deploy build',
+			'harbour kluster S-0921 deploy ended',
+			'harbour kluster  promote started',
+			'harbour checks S-0921 started',
+			'harbour checks S-0921 unit',
+			'harbour checks S-0921 ended'
+		]);
+	});
+
 	it('says what a flai older than the dashboard does not offer', async () => {
 		const { hub, url } = await setup();
 		const old = await connect(url, KEY, undefined, {}, ['project.info', 'board.get']);

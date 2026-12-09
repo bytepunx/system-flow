@@ -214,6 +214,51 @@ describe('live changes per project (S-0095)', () => {
 		expect(await a.boardView()).toEqual({ board: 2 });
 	});
 
+	// ADR-0357 §2: a story's deploy and checks run moving on reach the Repo of its project, and no
+	// other, and its board is asked of flai again, since the card reads them from board.get.
+	it("each Repo hears its own flai say a story's deploy or checks run moved on, and reads its board again", async () => {
+		let boards = 0;
+		const a = withProject('alpha', () => repo());
+		const b = withProject('beta', () => repo());
+		await a.watch();
+		await b.watch();
+		const heardA: string[] = [];
+		const heardB: string[] = [];
+		a.on('kluster', (s: string, kind: string, step: string) => heardA.push(`kluster ${s} ${kind} ${step}`));
+		a.on('checks', (s: string, step: string) => heardA.push(`checks ${s} ${step}`));
+		b.on('kluster', (s: string, kind: string, step: string) => heardB.push(`kluster ${s} ${kind} ${step}`));
+		b.on('checks', (s: string, step: string) => heardB.push(`checks ${s} ${step}`));
+
+		const fa = await connect(url, { key: 'alpha', name: 'Alpha' }, (method) =>
+			method === 'board.get' ? { board: ++boards } : undefined
+		);
+		const fb = await connect(url, { key: 'beta', name: 'Beta' });
+		flais.push(fa, fb);
+		await settle();
+		expect(await a.boardView()).toEqual({ board: 1 });
+		fa.ws.send(
+			JSON.stringify({
+				jsonrpc: '2.0',
+				method: 'kluster',
+				params: { project: 'alpha', kind: 'deploy', story: 'S-0001', namespace: 'sf-s-0001', step: 'build' }
+			})
+		);
+		await settle();
+		expect(await a.boardView()).toEqual({ board: 2 });
+		fa.ws.send(
+			JSON.stringify({
+				jsonrpc: '2.0',
+				method: 'checks',
+				params: { project: 'alpha', story: 'S-0001', step: 'started' }
+			})
+		);
+		await settle();
+
+		expect(heardA).toEqual(['kluster S-0001 deploy build', 'checks S-0001 started']);
+		expect(heardB).toEqual([]);
+		expect(await a.boardView()).toEqual({ board: 3 });
+	});
+
 	it('the default Repo stops following a project once a second one connects', async () => {
 		const r = repo();
 		await r.watch();

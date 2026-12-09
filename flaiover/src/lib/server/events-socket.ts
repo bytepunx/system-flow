@@ -23,7 +23,9 @@ export type EventMessage =
 	| { type: 'ready' }
 	| { type: 'change'; path: string; kind?: string }
 	| { type: 'agent'; story: string }
-	| { type: 'resolve'; story: string; step: string };
+	| { type: 'resolve'; story: string; step: string }
+	| { type: 'kluster'; story: string; kind: string; step: string }
+	| { type: 'checks'; story: string; step: string };
 
 /** The request's headers as a fetch Headers, which authenticate and decide read. */
 function headersOf(req: IncomingMessage): Headers {
@@ -114,6 +116,9 @@ export class EventsSocket {
 		const change = (path: string, kind?: string) => send({ type: 'change', path, kind });
 		const agent = (story: string) => send({ type: 'agent', story });
 		const resolve = (story: string, step: string) => send({ type: 'resolve', story, step });
+		const kluster = (story: string, kind: string, step: string) =>
+			send({ type: 'kluster', story, kind, step });
+		const checks = (story: string, step: string) => send({ type: 'checks', story, step });
 		let answered = true;
 		const ping = setInterval(() => {
 			if (!answered) return void ws.terminate();
@@ -129,6 +134,8 @@ export class EventsSocket {
 			r.off('change', change);
 			r.off('agent', agent);
 			r.off('resolve', resolve);
+			r.off('kluster', kluster);
+			r.off('checks', checks);
 			this.open.delete(ws);
 		};
 		this.open.set(ws, teardown);
@@ -136,6 +143,8 @@ export class EventsSocket {
 		r.on('change', change);
 		r.on('agent', agent);
 		r.on('resolve', resolve);
+		r.on('kluster', kluster);
+		r.on('checks', checks);
 		send({ type: 'ready' });
 	}
 }
