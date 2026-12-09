@@ -6,7 +6,7 @@ title: The review page reads a state's runs job only when it loads, so a job tha
 status: ready
 owner: alex
 created: 2026-12-09T00:06:19Z
-updated: 2026-12-09T10:05:54Z
+updated: 2026-12-09T15:31:12Z
 transitions:
   - to: ready
     at: 2026-12-09T05:12:11Z
@@ -54,10 +54,10 @@ cost_of_delay:
   at: 2026-12-09T05:09:26Z
 forecast:
   duration: 1h
-  delivery: 2026-12-09T13:16:00Z
-  basis: "Its own forecast of 1h; 7th in the pull order with an in-progress limit of 3, behind S-0901, S-0913, S-0920, S-0914, S-0911 and S-0912."
+  delivery: 2026-12-09T17:42:00Z
+  basis: "Its own forecast of 1h; 4th in the pull order with an in-progress limit of 3, behind S-0901, S-0911, S-0920, S-0913, S-0914 and S-0912."
   by: flai
-  at: 2026-12-09T10:05:54Z
+  at: 2026-12-09T15:31:12Z
 finalized:
   by: alex
   at: 2026-12-09T05:11:57Z

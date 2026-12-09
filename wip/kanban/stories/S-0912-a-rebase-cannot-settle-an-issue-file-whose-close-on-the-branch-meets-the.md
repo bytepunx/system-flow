@@ -6,7 +6,7 @@ title: A rebase cannot settle an issue file whose close on the branch meets the 
 status: ready
 owner: alex
 created: 2026-12-09T00:06:21Z
-updated: 2026-12-09T10:05:54Z
+updated: 2026-12-09T15:31:12Z
 transitions:
   - to: ready
     at: 2026-12-09T05:12:11Z
@@ -54,10 +54,10 @@ cost_of_delay:
   at: 2026-12-09T05:07:17Z
 forecast:
   duration: 1h
-  delivery: 2026-12-09T13:03:00Z
-  basis: "Its own forecast of 1h; 6th in the pull order with an in-progress limit of 3, behind S-0901, S-0913, S-0920, S-0914 and S-0911."
+  delivery: 2026-12-09T16:44:00Z
+  basis: "Its own forecast of 1h; 3rd in the pull order with an in-progress limit of 3, behind S-0901, S-0911, S-0920, S-0913 and S-0914."
   by: flai
-  at: 2026-12-09T10:05:54Z
+  at: 2026-12-09T15:31:12Z
 finalized:
   by: alex
   at: 2026-12-09T05:11:58Z
