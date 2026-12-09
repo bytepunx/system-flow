@@ -2195,7 +2195,6 @@ func TestSyncSettlesAStoryFileWhoseMainSideAddsOnlyFlaisSendBackLines(t *testing
 		t.Fatalf("main's story file does not end in the two send-back lines:\n%s", got)
 	}
 
-	t.Skip("S-0922: a rebase does not yet settle a work item file whose one side adds only flai's move lines (T-3913)")
 	res, err := Sync(syncOptions(repo, story))
 	if err != nil {
 		t.Fatal(err)
@@ -2214,6 +2213,11 @@ func TestSyncSettlesAStoryFileWhoseMainSideAddsOnlyFlaisSendBackLines(t *testing
 		if !strings.Contains(got, want) {
 			t.Errorf("the rebased story file lacks %q:\n%s", want, got)
 		}
+	}
+	// main's send-back lines end the Notes it appended them to, before the
+	// branch's section
+	if want := "A note.\n" + strings.Join(lines, "\n") + "\n" + strings.TrimRight(section, "\n"); !strings.Contains(got, want) {
+		t.Errorf("the rebased story file does not hold main's lines, then the branch's section:\n%s", got)
 	}
 	if strings.Contains(got, strings.Repeat("<", 7)) || strings.Contains(got, strings.Repeat(">", 7)) {
 		t.Errorf("the rebased story file carries conflict markers:\n%s", got)
