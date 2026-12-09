@@ -1,10 +1,11 @@
 ---
 id: ADR-0355
 title: "flai serve tells the dashboard when a state's runs job starts, and the review page reads its story's job again on that notification while it follows none"
-status: proposed
+status: accepted
 date: 2026-12-09
 supersedes: []
 superseded_by: []
+topics: [dashboard, cli]
 ---
 
 # ADR-0355 flai serve tells the dashboard when a state's runs job starts, and the review page reads its story's job again on that notification while it follows none
