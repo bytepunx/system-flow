@@ -6,6 +6,7 @@ import (
 	"bytes"
 	"fmt"
 	"io/fs"
+	"maps"
 	"os"
 	"path"
 	"path/filepath"
@@ -45,7 +46,7 @@ type Change struct {
 	NewHash string      `json:"new_hash"`
 	Why     string      `json:"why,omitempty"` // why a retired file is retained
 	topics  []string    // the template's topics on a marker file, for the lock
-	Note    string      `json:"note,omitempty"` // what upgrade says of the workflow file it adds with the tests' queue and when written in (ADR-0323 §4)
+	Note    string      `json:"note,omitempty"` // what upgrade says of the workflow file it adds with the tests' queue and when written in (ADR-0323 §4, ADR-0359 §5)
 }
 
 // Plan is the whole upgrade.
@@ -227,14 +228,15 @@ func recordedHash(lk *lock.Lock, path string) string {
 }
 
 // migrated is the template's workflow file, at rel, as upgrade adds it to a
-// project that has none, and what upgrade says of it (ADR-0323 §4). When a
-// test tier gives queue and no when, the file's move from in-progress to
-// review verifies the suites ADR-0323 §1 maps them to in place of the
-// template's, and the note says so and that such a queue is read no longer;
-// when the mapping verifies all, the file is the template's and the note
-// says the same. A queue tier that gives when is left out: it keeps both,
-// honoured whatever the file says (ADR-0323 §1, TH-1336). With no queue
-// tier without when, or a template file that names no suites, it is the
+// project that has none, and what upgrade says of it (ADR-0323 §4,
+// ADR-0359 §5). When a test tier gives queue and no when, the file's move
+// from in-progress to review verifies the suites ADR-0323 §1 maps them to in
+// place of the template's; when the tiers of a suite give queue and when,
+// the file's move to review and its acceptance give the suite's when in
+// verify.when (ADR-0359 §4); and the note says so, and that the tiers' keys
+// are read no longer. When the mapping changes nothing but a tier gives
+// queue and no when, the file is the template's and the note says the same.
+// With neither, or a template file that names no suites, it is the
 // template's file and no note.
 func migrated(root, rel string, content []byte) ([]byte, string, error) {
 	mf, err := manifest.Load(filepath.Join(root, manifest.File))
@@ -242,15 +244,22 @@ func migrated(root, rel string, content []byte) ([]byte, string, error) {
 		return nil, "", fmt.Errorf("read the tests' queue and when to write into %s: %w", rel, err)
 	}
 	tiers := make([]workflow.QueueTier, len(mf.Tests))
+	bare := false
 	for i, t := range mf.Tests {
 		tiers[i] = workflow.QueueTier{Name: t.Name, Suite: t.SuiteOrDefault(), Queue: t.Queue, Manual: t.Manual, When: t.When}
+		bare = bare || (t.Queue && len(t.When) == 0)
 	}
 	mig := workflow.MigrateQueueKeys(tiers)
-	if !mig.Keys {
+	if !bare && len(mig.When) == 0 {
+		// a queue tier that gives when and is not carried over keeps both
+		// while the file gives no verify.when (ADR-0359 §5)
 		return content, "", nil
 	}
 	remove := fmt.Sprintf("flai reads %s in place of a queue without when (ADR-0323 §2): remove queue from the tests in %s that give no when", rel, manifest.File)
-	if mig.Review.All {
+	if len(mig.When) > 0 {
+		remove = fmt.Sprintf("flai reads %s in place of every tier's queue and when once a transition's verify gives when, as its now does (ADR-0359 §5): remove queue and when from the tests in %s", rel, manifest.File)
+	}
+	if mig.Review.All && len(mig.When) == 0 {
 		if !namesSuites(rel, content) {
 			return content, "", nil
 		}
@@ -260,8 +269,16 @@ func migrated(root, rel string, content []byte) ([]byte, string, error) {
 	if err != nil {
 		return nil, "", fmt.Errorf("the template's workflow file: %w", err)
 	}
-	return []byte(out), fmt.Sprintf("added %s with its move from in-progress to review verifying the suites [%s] in place of the template's, leaving %s to the merge queue's batch as the tests' queue does (ADR-0323 §4); %s",
-		rel, strings.Join(mig.Review.Names, ", "), strings.Join(mig.Left, ", "), remove), nil
+	var with []string
+	if !mig.Review.All {
+		with = append(with, fmt.Sprintf("its move from in-progress to review verifying the suites [%s] in place of the template's, leaving %s to the merge queue's batch as the tests' queue does (ADR-0323 §4)",
+			strings.Join(mig.Review.Names, ", "), strings.Join(mig.Left, ", ")))
+	}
+	if len(mig.When) > 0 {
+		with = append(with, fmt.Sprintf("its move from in-progress to review and its acceptance giving verify.when for the suites [%s], which while the merge queue can batch a move needs only for a story their patterns match, as the tests' queue and when say (ADR-0359 §4)",
+			strings.Join(slices.Sorted(maps.Keys(mig.When)), ", ")))
+	}
+	return []byte(out), fmt.Sprintf("added %s with %s; %s", rel, strings.Join(with, ", and "), remove), nil
 }
 
 // namesSuites reports whether the workflow file content, at rel, parses and

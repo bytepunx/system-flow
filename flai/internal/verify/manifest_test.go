@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -121,5 +122,46 @@ func TestCheckoutTiersForSaysTheFlaiIsOlderThanTheProject(t *testing.T) {
 	}
 	if _, err := CheckoutTiersFor(bad(), nil, "1.40.1"); err == nil || !strings.Contains(err.Error(), "flai manifest set tests=") {
 		t.Errorf("no runner: %v, want the manifest's fix", err)
+	}
+}
+
+// ADR-0359 §3: WithWhen gives each tier that is not manual of a suite the
+// when names Queue and that suite's patterns as its When; a manual tier and
+// a tier of a suite the when does not name are kept as they are; the tiers
+// given are not changed; and with no when they come back as given.
+func TestWithWhen(t *testing.T) {
+	tiers := []Tier{
+		{Name: "unit", Suite: "behavior"},
+		{Name: "integration"},
+		{Name: "race", Suite: "integration", Manual: true},
+		{Name: "smoke", Suite: "slow", Queue: true, When: []string{"old/**"}},
+		{Name: "e2e", Suite: "slow"},
+		{Name: "lint", Queue: true},
+	}
+	before := slices.Clone(tiers)
+	when := map[string][]string{"integration": {"flai/**", "template/**"}, "slow": {"src/**"}, "absent": {"x/**"}}
+	got := WithWhen(tiers, when)
+	want := []Tier{
+		{Name: "unit", Suite: "behavior"},
+		{Name: "integration", Queue: true, When: []string{"flai/**", "template/**"}},
+		{Name: "race", Suite: "integration", Manual: true},
+		{Name: "smoke", Suite: "slow", Queue: true, When: []string{"src/**"}},
+		{Name: "e2e", Suite: "slow", Queue: true, When: []string{"src/**"}},
+		{Name: "lint", Queue: true},
+	}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("WithWhen =\n%+v\nwant\n%+v", got, want)
+	}
+	if !reflect.DeepEqual(tiers, before) {
+		t.Errorf("WithWhen changed the tiers given: %+v", tiers)
+	}
+	got[1].When[0] = "changed"
+	if when["integration"][0] != "flai/**" {
+		t.Error("WithWhen's When shares its list with the when given")
+	}
+	for _, none := range []map[string][]string{nil, {}} {
+		if got := WithWhen(tiers, none); !reflect.DeepEqual(got, tiers) {
+			t.Errorf("WithWhen(%v) = %+v, want the tiers as given", none, got)
+		}
 	}
 }

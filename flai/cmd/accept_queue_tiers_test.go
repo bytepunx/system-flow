@@ -2,7 +2,9 @@ package cmd
 
 import (
 	"encoding/json"
+	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -162,4 +164,72 @@ func TestWithoutQueueTiersIsRefusedForTheOrchestratorAndTheQueuesLanding(t *test
 		}
 	}
 	assertNothingAccepted(t, root, mainBefore)
+}
+
+// commitRetirementBoard commits on the main checkout at root the baseline
+// workflow file with the verify of its move to review replaced by review
+// and that of its acceptance by accept, and returns main's new head.
+func commitRetirementBoard(t *testing.T, root, review, accept string) string {
+	t.Helper()
+	base, err := os.ReadFile(filepath.Join("..", "internal", "workflow", "baseline", "board.md"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	const (
+		reviewVerify = "    verify: {suites: all, severity: warn}\n"
+		acceptVerify = "effects: [accept], rules: [children-closed, criteria-ticked], verify: all}"
+	)
+	for _, want := range []string{reviewVerify, acceptVerify} {
+		if !strings.Contains(string(base), want) {
+			t.Fatalf("the baseline workflow file no longer gives %q", want)
+		}
+	}
+	file := strings.Replace(string(base), reviewVerify, "    verify: "+review+"\n", 1)
+	file = strings.Replace(file, acceptVerify, strings.Replace(acceptVerify, "verify: all", "verify: "+accept, 1), 1)
+	return commitOnMain(t, root, "design/workflows/board.md", file, "chore: the move to review and the acceptance verify")
+}
+
+// S-0917 (ADR-0359 §5): while the merge queue batches, a hand acceptance of
+// a story whose close-out left integration, a queue tier that gives when, to
+// the queue waits for it once the workflow file names suites but gives no
+// verify.when, as it did; once a transition's verify gives when, the tier's
+// queue and when are ignored, so queue_tiers holds nothing while the
+// acceptance's verify gives no when, and judges integration again once that
+// when names its suite.
+func TestQueueTiersFollowTheRetirementOfQueueAndWhen(t *testing.T) {
+	t.Parallel()
+	root, _ := orchestratedStoryInReview(t, true)
+	m, err := os.ReadFile(filepath.Join(root, "system-flow.yaml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	tiers := "tests:\n" +
+		"  - name: go-test\n    suite: behavior\n    command: [\"true\"]\n    paths: [\"cli/**\"]\n" +
+		"  - name: integration\n    command: [\"true\"]\n    paths: [\"cli/**\"]\n    queue: true\n    when: [\"cli/**\"]\n"
+	commitOnMain(t, root, "system-flow.yaml", string(m)+tiers, "chore: the tiers")
+	commitOnMain(t, root, "go.mod", "module example.com/fixture\n", "chore: the Go module")
+	mergeQueueOn(t, root)
+	// held, so the hand acceptance lands rather than enqueues (S-0552)
+	writeQueueState(t, root, mergequeue.State{Held: true})
+
+	// at returns the --dry-run's acceptance once main commits the board.
+	at := func(review, accept string) accepted {
+		t.Helper()
+		commitRetirementBoard(t, root, review, accept)
+		storeS0001Report(t, root, rebaseS0001(t, root), verify.Queued)
+		return dryRunAccept(t, root)
+	}
+	const when = `when: {integration: ["cli/**"]}`
+	res := at("{suites: all, severity: warn}", "[behavior, integration]")
+	if b := res.QueueTiersBlocker; b == nil || b.Code != preview.BlockQueueTiers || !slices.Equal(res.QueueTiers, []string{"integration"}) {
+		t.Errorf("a file that names suites but gives no verify.when keeps integration's queue and when, so queue_tiers names it: %+v %q %q", b, res.QueueTiers, res.Blockers)
+	}
+	res = at("{suites: all, severity: warn, "+when+"}", "[behavior, integration]")
+	if res.QueueTiersBlocker != nil || len(res.QueueTiers) > 0 || res.QueueTiersWhy != "" {
+		t.Errorf("once a verify gives when, integration's queue and when are ignored, and the acceptance's verify gives none, so queue_tiers holds nothing: %+v %q %q", res.QueueTiersBlocker, res.QueueTiers, res.QueueTiersWhy)
+	}
+	res = at("{suites: all, severity: warn, "+when+"}", "{suites: [behavior, integration], "+when+"}")
+	if b := res.QueueTiersBlocker; b == nil || b.Code != preview.BlockQueueTiers || !slices.Equal(res.QueueTiers, []string{"integration"}) {
+		t.Errorf("the acceptance's verify.when names integration, so queue_tiers names it: %+v %q %q", b, res.QueueTiers, res.Blockers)
+	}
 }

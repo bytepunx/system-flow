@@ -3,6 +3,7 @@ package upgrade
 import (
 	"os"
 	"path/filepath"
+	"reflect"
 	"slices"
 	"strings"
 	"testing"
@@ -747,7 +748,9 @@ func TestUpgradeRemovesARetiredFileOnlyWhenUnchanged(t *testing.T) {
 // has none with the move from in-progress to review verifying the suites
 // ADR-0323 §1 maps the tests' queue without when to, and says so; the lock
 // records the template's hash, so the next upgrade is quiet; a project's own
-// file it never writes (ADR-0323 §4).
+// file it never writes (ADR-0323 §4). S-0917 (ADR-0359 §4, §5): queue tiers
+// that give when are carried over to verify.when on the move to review and
+// the acceptance, and the note says so and to remove both keys.
 func TestUpgradeWritesTheTestsQueueAndWhenIntoTheWorkflowFileItAdds(t *testing.T) {
 	const board = "design/workflows/board.md"
 	baseline, err := os.ReadFile("../workflow/baseline/board.md")
@@ -756,7 +759,7 @@ func TestUpgradeWritesTheTestsQueueAndWhenIntoTheWorkflowFileItAdds(t *testing.T
 	}
 	const (
 		queued = "  - {name: unit, command: [go, test], paths: [\"**\"]}\n  - {name: integration, command: [scripts/integration.sh], paths: [\"**\"], queue: true}\n"
-		when   = "  - {name: unit, command: [go, test], paths: [\"**\"]}\n  - {name: integration, command: [scripts/integration.sh], paths: [\"**\"], queue: true, when: [\"flai/**\"]}\n"
+		when   = "  - {name: unit, command: [go, test], paths: [\"**\"]}\n  - {name: integration, command: [scripts/integration.sh], paths: [\"**\"], queue: true, when: [\"flai/**\", \"template/**\"]}\n  - {name: smoke, command: [scripts/smoke.sh], all_only: true, queue: true, when: [\"flai/**\", \"template/**\"]}\n"
 		plain  = "  - {name: unit, command: [go, test], paths: [\"**\"]}\n"
 	)
 	// project is a rendered project whose manifest gives tiers.
@@ -822,14 +825,48 @@ func TestUpgradeWritesTheTestsQueueAndWhenIntoTheWorkflowFileItAdds(t *testing.T
 		}
 	})
 
-	t.Run("queue tiers that give when leave the template's file and say nothing", func(t *testing.T) {
+	t.Run("queue tiers that give when are carried over to verify.when", func(t *testing.T) {
 		root, lk := project(t, when)
-		plan, c, _, _ := boardPlan(t, root, string(baseline), lk)
-		if c.Note != "" || strings.Contains(Describe(plan), "remove queue") {
-			t.Errorf("a queue that gives when keeps both (TH-1336), so nothing is said: note %q: %s", c.Note, Describe(plan))
+		plan, c, src, m := boardPlan(t, root, string(baseline), lk)
+		if c.Class != Add {
+			t.Fatalf("class %s, want add", c.Class)
 		}
-		if got := added(t, root, plan); got != string(baseline) {
-			t.Errorf("added:\n%s\nwant the template's", got)
+		say := Describe(plan)
+		for _, want := range []string{"added " + board + " with its move from in-progress to review and its acceptance giving verify.when for the suites [integration, smoke]",
+			"(ADR-0359 §4)", "remove queue and when from the tests in system-flow.yaml"} {
+			if !strings.Contains(say, want) {
+				t.Errorf("the plan does not say %q: %s", want, say)
+			}
+		}
+		if strings.Contains(say, "verifying the suites") {
+			t.Errorf("no suite is left to the batch, so the plan names none: %s", say)
+		}
+		got := added(t, root, plan)
+		const line = `    verify: {suites: all, severity: warn, when: {integration: ["flai/**", "template/**"], smoke: ["flai/**", "template/**"]}}` + "\n"
+		if !strings.Contains(got, line) {
+			t.Errorf("the added file's move to review does not give\n%s\n%s", line, got)
+		}
+		w, prob := workflow.Parse(board, got)
+		if prob != nil {
+			t.Fatalf("the added file does not parse: %s", prob)
+		}
+		want := map[string][]string{"integration": {"flai/**", "template/**"}, "smoke": {"flai/**", "template/**"}}
+		review, _ := w.Find(workflow.TypeStory, "in-progress", "review")
+		accept, _ := w.WithEffect(workflow.TypeStory, workflow.EffectAccept)
+		for name, v := range map[string]*workflow.Verify{"move to review": review.Verify, "acceptance": accept.Verify} {
+			if v == nil || !v.Suites.All || !reflect.DeepEqual(v.When, want) {
+				t.Errorf("the %s verifies %+v, want all with when %v:\n%s", name, v, want, got)
+			}
+		}
+		nl := NewLock(plan, src, m.Version, time.Now())
+		again, err := Compute(root, m, src, template.Options{Vars: vars(), Source: src}, nl, m.Version)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, ch := range again.Changes {
+			if ch.Path == board && (ch.Class != Same || ch.Note != "") {
+				t.Errorf("the second upgrade gives the workflow file class %s, note %q: %s", ch.Class, ch.Note, Describe(again))
+			}
 		}
 	})
 

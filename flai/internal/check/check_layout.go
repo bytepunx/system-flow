@@ -1,9 +1,11 @@
 package check
 
 import (
+	"cmp"
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"github.com/goccy/go-yaml"
@@ -15,8 +17,8 @@ import (
 	"github.com/bytepunx/system-flow/flai/internal/workitem"
 )
 
-// codeTestsRetired is the advisory on a test tier that sets queue without
-// when (ADR-0323 §3).
+// codeTestsRetired is the advisory on a test tier that sets queue, with or
+// without when (ADR-0323 §3, ADR-0359 §5).
 const codeTestsRetired = "manifest.tests-retired"
 
 func (c *checker) layout() {
@@ -138,18 +140,22 @@ func (c *checker) sharedPatterns() {
 	}
 }
 
-// retiredQueueKeys advises each test tier that sets queue without when, under
-// manifest.tests-retired, on its queue key's line (ADR-0323 §3); --strict
-// passes over it, so that a project that still sets it is not refused. A
-// queue tier that gives when is left out: the workflow file cannot say what
-// its when says, so it keeps both (ADR-0323 §1, TH-1336). While the keys are honoured, the project having no
-// workflow file or one that gives none of ADR-0312's keys (ADR-0323 §2), the
-// first such tier's advice gives the lines to write into the workflow file
-// in their place, or for flai upgrade to add it with, the others' point at
-// it, and a queue tier whose suite stays in the move to review is told to
-// take a suite of its own. A workflow file flai check finds refused runs the
-// baseline in its place, so its tiers get that advice too. Once the file
-// names suites, each is told that flai ignores its queue and to remove it.
+// retiredQueueKeys advises each test tier that sets queue, with or without
+// when, under manifest.tests-retired, on its queue key's line (ADR-0323 §3,
+// ADR-0359 §5); --strict passes over it, so that a project that still sets
+// them is not refused. While flai honours a tier's keys, the project having
+// no workflow file or one that gives none of ADR-0312's keys (ADR-0323 §2),
+// or, for a queue tier that gives when, one whose transitions give no
+// verify.when, the first such tier's advice gives the lines to write into
+// the workflow file in their place, its when included, or for flai upgrade
+// to add it with, the others' point at it; a queue tier whose suite stays in
+// the move to review without a condition is told to take a suite of its own,
+// and one whose suite's tiers give different when lists is told the lines
+// give their union. Each such advice says flai ignores queue and when once a
+// transition's verify gives when. A workflow file flai check finds refused
+// runs the baseline in its place, so its tiers get that advice too. Once the
+// file names suites, a queue without when is told that flai ignores it and
+// to remove it, and once it gives verify.when, so is a queue with when.
 func (c *checker) retiredQueueKeys() {
 	tests := c.repo.Manifest.Tests
 	tiers := make([]workflow.QueueTier, len(tests))
@@ -168,6 +174,7 @@ func (c *checker) retiredQueueKeys() {
 	// runs, gives ADR-0312's keys, but is not a file that decides
 	flow := c.repo.Flow()
 	decides := flow.Path != workflow.BaselinePath && flow.UsesSuiteKeys()
+	gives := decides && flow.GivesVerifyWhen()
 	write := "write into " + rel
 	if _, err := os.Stat(filepath.Join(c.repo.Root, filepath.FromSlash(rel))); err != nil {
 		write = "run flai upgrade, which adds " + rel + " with"
@@ -180,11 +187,19 @@ func (c *checker) retiredQueueKeys() {
 		}
 		tier := fmt.Sprintf("tests[%d] (tier %q)", i, t.Name)
 		line := tierKeyLine(file, i, keyLine(mf, "tests"))
-		if decides {
+		when := len(t.When) > 0
+		switch {
+		case gives:
+			c.advise(codeTestsRetired, mf, line, "%s sets %s, which flai ignores: a transition's verify in %s gives when, so the close-out, the acceptance, and the batch run what its verify, its when, and verify_at say (ADR-0359 §5); remove %s from the tier", tier, keys, rel, keys)
+			continue
+		case decides && !when:
 			c.advise(codeTestsRetired, mf, line, "%s sets %s without when, which flai ignores: %s names suites, so the close-out and the batch run what its verify and verify_at say (ADR-0323 §2); remove %s from the tier", tier, keys, rel, keys)
 			continue
 		}
 		msg := fmt.Sprintf("%s sets %s without when, which ADR-0323 retires: in its place, %s ", tier, keys, write)
+		if when {
+			msg = fmt.Sprintf("%s sets %s, which ADR-0359 retires: in their place, %s ", tier, keys, write)
+		}
 		if first == "" {
 			first = tier
 			msg += "these lines: " + mig.Lines()
@@ -193,19 +208,35 @@ func (c *checker) retiredQueueKeys() {
 		}
 		msg += ". Then remove " + keys + " from the tier"
 		for _, mx := range mig.Mixed {
-			if mx.Tier == tiers[i].Name {
+			if mx.Tier != tiers[i].Name {
+				continue
+			}
+			if when {
+				msg += fmt.Sprintf(". Its suite %s also has tiers that are not queue tiers with when, so the lines keep the suite in the move to review without a when; to leave the tier to the batch for a story its when does not match, give it a suite of its own", mx.Suite)
+			} else {
 				msg += fmt.Sprintf(". Its suite %s also has tiers the close-out runs, so the lines keep the suite in the move to review; to leave the tier to the batch, give it a suite of its own", mx.Suite)
 			}
+		}
+		suite := cmp.Or(tiers[i].Suite, tiers[i].Name)
+		if when && slices.Contains(mig.Unioned, suite) {
+			msg += ". The tiers of its suite give different when lists, so the lines give the suite their union, which runs them for a story any of the patterns matches"
+		}
+		if when {
+			msg += ". Once a transition's verify gives when, flai ignores queue and when on every tier (ADR-0359 §5)"
 		}
 		c.advise(codeTestsRetired, mf, line, "%s", msg)
 	}
 }
 
-// retiredKeys names the retired key tier t sets, "queue" for a queue without
-// when; empty otherwise, a queue with when included (ADR-0323 §1).
+// retiredKeys names the retired keys tier t sets: "queue" for a queue
+// without when, "queue and when" for a queue with when (ADR-0359 §5); empty
+// otherwise.
 func retiredKeys(t manifest.TestTier) string {
-	if t.Queue && len(t.When) == 0 {
+	switch {
+	case t.Queue && len(t.When) == 0:
 		return "queue"
+	case t.Queue:
+		return "queue and when"
 	}
 	return ""
 }

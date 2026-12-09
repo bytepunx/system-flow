@@ -632,12 +632,15 @@ func TestFirstMatchingReadsAClaimsFoldersAndSubProjects(t *testing.T) {
 	}
 }
 
-// ADR-0323 §2: a checkout with no workflow file, one whose file gives none
-// of ADR-0312's keys, or one whose file flai cannot run honours its tiers'
-// queue and when, so a close-out leaves the queue tiers its when does not
-// match to the batch and QueueTiersNotRun names them; once its file gives
-// any of the keys, every tier reads as giving neither: the close-out leaves
-// none to the batch, when chooses nothing, and QueueTiersNotRun names none.
+// ADR-0323 §2, ADR-0359 §5: a checkout with no workflow file, one whose
+// file gives none of ADR-0312's keys, or one whose file flai cannot run
+// honours its tiers' queue and when, so a close-out leaves the queue tiers
+// its when does not match to the batch and QueueTiersNotRun names them; once
+// its file gives any of the keys, a tier's queue without when reads as none,
+// while a queue tier that gives when keeps both; and once any transition's
+// verify gives when, every tier reads as giving neither: the close-out leaves
+// none to the batch, when chooses nothing, and QueueTiersNotRun names none,
+// until the file's when is given back to them with WithWhen.
 func TestCheckoutTiersIgnoreQueueWithoutWhenOnceTheWorkflowFileNamesSuites(t *testing.T) {
 	baseline, err := os.ReadFile(filepath.Join("..", "workflow", "baseline", "board.md"))
 	if err != nil {
@@ -649,21 +652,32 @@ func TestCheckoutTiersIgnoreQueueWithoutWhenOnceTheWorkflowFileNamesSuites(t *te
 		", verify: all}", "}",
 		"verify_at: {batch: all, ci: all}\n", "",
 	).Replace(string(baseline))
+	when := strings.Replace(string(baseline), "    verify: {suites: all, severity: warn}\n",
+		"    verify: {suites: all, severity: warn, when: {smoke: [\"docs/**\"]}}\n", 1)
+	if when == string(baseline) {
+		t.Fatal("the baseline's move to review no longer gives verify: {suites: all, severity: warn}")
+	}
 	tests := "tests:\n" +
 		"  - name: unit\n    command: [go, test]\n    paths: [\"flai/**\"]\n" +
 		"  - name: integration\n    command: [scripts/integration.sh]\n    paths: [\"flai/**\"]\n    queue: true\n    when: [\"flai/internal/serve/**\"]\n" +
 		"  - name: smoke\n    command: [scripts/smoke.sh]\n    paths: [\"flai/**\"]\n    queue: true\n"
 	const head = "0123abcdef0123abcdef"
+	const (
+		honoured = iota // queue and when
+		withWhen        // queue beside when only
+		ignored         // neither
+	)
 	for _, tc := range []struct {
-		name     string
-		file     string
-		broken   bool
-		honoured bool
+		name   string
+		file   string
+		broken bool
+		step   int
 	}{
-		{"no workflow file", "", false, true},
-		{"a file that gives none of the keys", keyless, false, true},
-		{"a file flai cannot run", "---\nstates: [\n", true, true},
-		{"a file that names suites", string(baseline), false, false},
+		{"no workflow file", "", false, honoured},
+		{"a file that gives none of the keys", keyless, false, honoured},
+		{"a file flai cannot run", "---\nstates: [\n", true, honoured},
+		{"a file that names suites", string(baseline), false, withWhen},
+		{"a file that gives verify.when", when, false, ignored},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			root := checkout(t, tests, "scripts/integration.sh", "scripts/smoke.sh", "flai/main.go")
@@ -679,43 +693,35 @@ func TestCheckoutTiersIgnoreQueueWithoutWhenOnceTheWorkflowFileNamesSuites(t *te
 			if _, err := workflow.Load(root, "design"); (err != nil) != tc.broken {
 				t.Fatalf("the workflow file loads with %v", err)
 			}
-			if got := QueueKeysHonoured(root); got != tc.honoured {
-				t.Errorf("QueueKeysHonoured = %v, want %v", got, tc.honoured)
+			if got := QueueKeysHonoured(root); got != (tc.step == honoured) {
+				t.Errorf("QueueKeysHonoured = %v, want %v", got, tc.step == honoured)
 			}
 			tiers, err := CheckoutTiers(root)
 			if err != nil {
 				t.Fatal(err)
 			}
-			// integration's when keeps its queue honoured whatever the file
-			// says (ADR-0323 §1, TH-1336); smoke's queue only while the file
-			// names no suites
+			// integration's when keeps its queue honoured until the file
+			// gives verify.when (ADR-0323 §1, ADR-0359 §5); smoke's queue
+			// only while the file names no suites
 			integration, _ := SelectTier(tiers, "integration")
-			if !integration.Tier.Queue || !reflect.DeepEqual(integration.Tier.When, []string{"flai/internal/serve/**"}) {
-				t.Errorf("integration gives queue %v, when %q; want both kept", integration.Tier.Queue, integration.Tier.When)
+			if kept := tc.step != ignored; integration.Tier.Queue != kept || (len(integration.Tier.When) > 0) != kept {
+				t.Errorf("integration gives queue %v, when %q; want both kept %v", integration.Tier.Queue, integration.Tier.When, kept)
 			}
-			if smoke, _ := SelectTier(tiers, "smoke"); smoke.Tier.Queue != tc.honoured {
-				t.Errorf("smoke gives queue %v, want %v", smoke.Tier.Queue, tc.honoured)
+			if smoke, _ := SelectTier(tiers, "smoke"); smoke.Tier.Queue != (tc.step == honoured) || smoke.Tier.When != nil {
+				t.Errorf("smoke gives queue %v, when %q, want queue %v and no when", smoke.Tier.Queue, smoke.Tier.When, tc.step == honoured)
 			}
 
-			run, queued := SelectStoryLeavingQueue(os.DirFS(root), tiers, []string{"flai/internal/serve/x.go"}, nil, nil)
-			var ran, left []string
-			rep := Report{Commit: head, Passed: true, Steps: []Step{{Name: StepCheck, State: Passed}}}
-			for _, s := range run {
-				ran = append(ran, s.Tier.Name+" "+s.RanFor)
-				rep.Steps = append(rep.Steps, Step{Name: s.Tier.Name, Tier: true, State: Passed})
-			}
-			for _, s := range queued {
-				left = append(left, s.Tier.Name)
-				rep.Steps = append(rep.Steps, Step{Name: s.Tier.Name, Tier: true, State: Queued})
-			}
+			ran, left, names, why := closeOut(root, tiers, head)
 			wantRan := []string{"unit ", "integration its when flai/internal/serve/** matches flai/internal/serve/x.go", "smoke "}
 			wantLeft := []string(nil)
-			names, why := QueueTiersNotRun(rep, true, head, tiers)
 			wantNames, wantWhy := []string(nil), ""
-			if tc.honoured {
+			switch tc.step {
+			case honoured:
 				wantRan = wantRan[:2]
 				wantLeft = []string{"smoke"}
 				wantNames, wantWhy = []string{"smoke"}, "its last flai verify did not run tier smoke, marked queue"
+			case ignored:
+				wantRan[1] = "integration "
 			}
 			if !reflect.DeepEqual(ran, wantRan) || !reflect.DeepEqual(left, wantLeft) {
 				t.Errorf("the close-out runs %q and leaves %q; want %q and %q", ran, left, wantRan, wantLeft)
@@ -723,8 +729,44 @@ func TestCheckoutTiersIgnoreQueueWithoutWhenOnceTheWorkflowFileNamesSuites(t *te
 			if !reflect.DeepEqual(names, wantNames) || why != wantWhy {
 				t.Errorf("QueueTiersNotRun answers %q, %q; want %q, %q", names, why, wantNames, wantWhy)
 			}
+			if tc.step != ignored {
+				return
+			}
+			// the file's when, given back, leaves smoke, which docs/** does
+			// not match, to the batch, and integration, which it does not
+			// name, runs
+			w, err := workflow.Load(root, "design")
+			if err != nil {
+				t.Fatal(err)
+			}
+			ran, left, names, why = closeOut(root, WithWhen(tiers, w.WhenFrom(workflow.TypeStory, "in-progress")), head)
+			if want := []string{"unit ", "integration "}; !reflect.DeepEqual(ran, want) || !reflect.DeepEqual(left, []string{"smoke"}) {
+				t.Errorf("with the file's when the close-out runs %q and leaves %q; want %q and [smoke]", ran, left, want)
+			}
+			if !reflect.DeepEqual(names, []string{"smoke"}) || why != "its last flai verify did not run tier smoke, marked queue" {
+				t.Errorf("with the file's when QueueTiersNotRun answers %q, %q; want smoke", names, why)
+			}
 		})
 	}
+}
+
+// closeOut is what a close-out of a story that changed
+// flai/internal/serve/x.go runs of tiers in the checkout at root, as
+// "<tier> <ran for>", what it leaves to the merge queue, and what
+// QueueTiersNotRun answers of its report at head.
+func closeOut(root string, tiers []Tier, head string) (ran, left, names []string, why string) {
+	run, queued := SelectStoryLeavingQueue(os.DirFS(root), tiers, []string{"flai/internal/serve/x.go"}, nil, nil)
+	rep := Report{Commit: head, Passed: true, Steps: []Step{{Name: StepCheck, State: Passed}}}
+	for _, s := range run {
+		ran = append(ran, s.Tier.Name+" "+s.RanFor)
+		rep.Steps = append(rep.Steps, Step{Name: s.Tier.Name, Tier: true, State: Passed})
+	}
+	for _, s := range queued {
+		left = append(left, s.Tier.Name)
+		rep.Steps = append(rep.Steps, Step{Name: s.Tier.Name, Tier: true, State: Queued})
+	}
+	names, why = QueueTiersNotRun(rep, true, head, tiers)
+	return ran, left, names, why
 }
 
 // I-0105: this repository's manifest has flai test check a changed flaiover
