@@ -6,7 +6,7 @@ title: A story sent back from review to in-progress counts against kluster.agent
 status: backlog
 owner: alex
 created: 2026-12-09T00:06:01Z
-updated: 2026-12-09T01:25:22Z
+updated: 2026-12-09T02:09:34Z
 transitions: []
 tags: [flai, flaiover]
 topics: [kluster, deployment]
@@ -58,10 +58,10 @@ cost_of_delay:
   at: 2026-12-09T00:32:26Z
 forecast:
   duration: 1h15m
-  delivery: 2026-12-09T03:33:00Z
-  basis: "Its own forecast of 1h15m; 2nd in the pull order with an in-progress limit of 3, behind S-0900, S-0906, S-0918 and S-0241."
+  delivery: 2026-12-09T03:34:00Z
+  basis: "Its own forecast of 1h15m; 2nd in the pull order with an in-progress limit of 3, behind S-0900, S-0918 and S-0241."
   by: flai
-  at: 2026-12-09T01:25:22Z
+  at: 2026-12-09T02:09:34Z
 ---
 # S-0896 A story sent back from review to in-progress counts against kluster.agent_namespaces past the in-progress limit, so another story in progress is refused a deploy
 
