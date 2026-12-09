@@ -4,6 +4,7 @@ import (
 	"path"
 	"slices"
 	"strings"
+	"unicode/utf8"
 )
 
 // shells are the programs that run a script they read, so that a heredoc fed
@@ -66,16 +67,30 @@ const (
 	inputTarget
 )
 
+// substitution is a command substitution a double quote opens: whether a
+// backtick closes it rather than a ), and how many parens are open inside it.
+type substitution struct {
+	backtick bool
+	depth    int
+}
+
 // parse splits a shell command line into simple commands, as commands
 // describes: a > or < outside quotes and arithmetic begins a redirection,
 // with the descriptor number or & before it, and its target is the rest of
-// its word or, when nothing follows the operator, the next word.
+// its word or, when nothing follows the operator, the next word. Inside a
+// double quote, $( and a backtick open a command substitution whose text is
+// split as it is outside quotes, and the quote goes on after it closes; $((
+// stays literal. A backslash outside quotes is removed and the character
+// after it kept in the word, and before a newline it joins the two lines;
+// inside a double quote it is removed only before $, a backtick, ", \, or a
+// newline. One that ends the line stays (ADR-0361).
 func parse(line string) []simple {
 	var out []simple
 	var cur simple
 	var word strings.Builder
 	inWord := false
 	var quote rune
+	var subs []substitution
 	var pending []heredoc
 	start, arith, skip := 0, 0, 0
 	redir, awaits := -1, noTarget
@@ -118,13 +133,48 @@ func parse(line string) []simple {
 		if i < skip {
 			continue
 		}
+		if n := len(subs) - 1; quote == 0 && n >= 0 {
+			switch {
+			case subs[n].backtick && r == '`', !subs[n].backtick && r == ')' && subs[n].depth == 0:
+				split()
+				subs, quote = subs[:n], '"'
+				continue
+			case !subs[n].backtick && r == '(':
+				subs[n].depth++
+			case !subs[n].backtick && r == ')':
+				subs[n].depth--
+			}
+		}
 		switch {
+		case quote == '"' && r == '\\' && i+1 < len(line) && strings.IndexByte("$`\"\\\n", line[i+1]) >= 0:
+			if line[i+1] != '\n' {
+				word.WriteByte(line[i+1])
+				inWord = true
+			}
+			skip = i + 2
+		case quote == '"' && (r == '`' || strings.HasPrefix(line[i:], "$(") && !strings.HasPrefix(line[i:], "$((")):
+			if word.Len() == 0 {
+				inWord = false
+			}
+			split()
+			subs, quote = append(subs, substitution{backtick: r == '`'}), 0
+			if r == '$' {
+				skip = i + 2
+			}
 		case quote != 0:
 			if r == quote {
 				quote = 0
 				continue
 			}
 			word.WriteRune(r)
+			inWord = true
+		case r == '\\' && i+1 < len(line):
+			next, size := utf8.DecodeRuneInString(line[i+1:])
+			if next != '\n' {
+				word.WriteRune(next)
+				inWord = true
+			}
+			skip = i + 1 + size
 		case r == '\'' || r == '"':
 			quote, inWord = r, true
 		case r == '<' && arith == 0 && strings.HasPrefix(line[i:], "<<") && !strings.HasPrefix(line[i:], "<<<") && !strings.HasSuffix(line[:i], "<"):
