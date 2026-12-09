@@ -5,6 +5,8 @@ import (
 	"context"
 	"errors"
 	"io"
+	"log/slog"
+	"os"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -143,12 +145,66 @@ func TestInstallRunLogAttrs(t *testing.T) {
 	}
 }
 
-// CommandLine leaves a plain word as it is and single quotes any other,
-// an empty one too.
-func TestCommandLine(t *testing.T) {
+// installManifest is a manifest whose sub-project web installs with pnpm
+// install on its package.json, and cli installs nothing.
+const installManifest = `version: 1
+name: demo
+layout:
+  design: design
+  docs: docs
+  wip: wip
+projects:
+  - name: cli
+    path: cli
+    kind: go
+  - name: web
+    path: web
+    kind: node
+    install:
+      command: [pnpm, install]
+      paths: [package.json]
+`
+
+// ADR-0354: a sync's install reads the manifest the worktree holds and runs
+// each matching sub-project's command in its folder under the worktree.
+func TestSyncInstallRunsTheWorktreesManifestInstalls(t *testing.T) {
 	t.Parallel()
-	got := CommandLine([]string{"go", "mod", "download", "-x=1", "a b", "", "it's"})
-	if want := `go mod download -x=1 'a b' '' 'it'\''s'`; got != want {
-		t.Errorf("CommandLine = %q, want %q", got, want)
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, manifest.File), []byte(installManifest), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	proc := &installProc{out: "done\n"}
+	var out bytes.Buffer
+	install := SyncInstall(context.Background(), proc, &out, slog.New(slog.DiscardHandler))
+	runs := install(dir, []string{"cli/go.sum", "web/package.json"})
+	if len(runs) != 1 {
+		t.Fatalf("runs %+v, want web's alone", runs)
+	}
+	if r := runs[0]; r.Project != "web" || !slices.Equal(r.Command, []string{"pnpm", "install"}) || !r.OK || r.Folder != filepath.Join(dir, "web") {
+		t.Errorf("run: %+v", r)
+	}
+	if !slices.Equal(proc.dirs, []string{filepath.Join(dir, "web")}) {
+		t.Errorf("ran in %v, want the worktree's web folder", proc.dirs)
+	}
+	if out.String() != "done\n" {
+		t.Errorf("output = %q, want the command's", out.String())
+	}
+}
+
+// ADR-0354: a worktree whose manifest cannot be read runs nothing, and says
+// why at warn.
+func TestSyncInstallWithNoManifestRunsNothing(t *testing.T) {
+	t.Parallel()
+	proc := &installProc{}
+	var logs bytes.Buffer
+	install := SyncInstall(context.Background(), proc, io.Discard, slog.New(slog.NewJSONHandler(&logs, nil)))
+	if runs := install(t.TempDir(), []string{"web/package.json"}); len(runs) != 0 {
+		t.Errorf("runs = %+v, want none", runs)
+	}
+	if len(proc.ran) != 0 {
+		t.Errorf("ran %v, want nothing", proc.ran)
+	}
+	if !strings.Contains(logs.String(), `"level":"WARN"`) || !strings.Contains(logs.String(), `"component":"verify"`) {
+		t.Errorf("log = %s, want a warning from verify", logs.String())
 	}
 }

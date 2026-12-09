@@ -1638,7 +1638,7 @@ func (a *app) printAccept(acc *accepted) error {
 	}
 	for _, r := range acc.Installs {
 		if r.OK {
-			fmt.Fprintf(a.out, "installed %s: %s\n", r.Project, verify.CommandLine(r.Command))
+			fmt.Fprintf(a.out, "installed %s: %s\n", r.Project, storygit.CommandLine(r.Command))
 		} else {
 			fmt.Fprintln(a.out, r.FailedLine())
 		}

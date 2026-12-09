@@ -417,6 +417,11 @@ type SyncOptions struct {
 	// Fix runs the project's fix commands over the files the branch changes
 	// after the clean rebase and fold; nil fixes nothing.
 	Fix FixFunc
+	// Install runs the sub-projects' install commands in the worktree over
+	// the paths a clean rebase brought in from the main branch, after the
+	// lint fix (ADR-0354); nil installs nothing, as flai accept's Rebase and
+	// the merge queue leave it.
+	Install InstallFunc
 	// Again is the command a stop tells the agent to run once it is
 	// resolved; flai stream sync <story> when empty.
 	Again string
@@ -496,6 +501,10 @@ type SyncResult struct {
 	// Fixed is the files the lint fix after the clean rebase rewrote and
 	// committed on the branch (S-0367).
 	Fixed []string `json:"fixed"`
+	// Installs is each sub-project install command the sync ran in the
+	// worktree for a path the clean rebase brought in from the main branch,
+	// failed ones among them (ADR-0354).
+	Installs []InstallRun `json:"installs"`
 	// Branches is the trial merge with every other open story's branch.
 	Branches []BranchCheck `json:"branches"`
 	// TrialMergeSkipped says why the trial merge did not run, when it did not.
@@ -538,7 +547,9 @@ func (s SyncResult) RebaseInProgress() bool {
 // branch's top "## Unreleased" (ADR-0257), folds what the branch added into
 // what the main branch has,
 // committing the fold on the branch, runs the project's fix commands over the
-// files the branch changes, committing what they rewrote (S-0367), then
+// files the branch changes, committing what they rewrote (S-0367), runs
+// o.Install over the paths the rebase brought in from the main branch, a
+// failed install warned of and the sync standing (ADR-0354), then
 // trial-merges the branch with
 // every other open story's, telling each conflicting pair in its
 // conversation (ADR-0121), and lists what the branch changed outside the
@@ -622,7 +633,8 @@ func jobKind(j closeout.Job) string {
 	return "close-out job"
 }
 
-// Rebase is Sync's rebase, fold, and lint fix without the checks after them,
+// Rebase is Sync's rebase, fold, lint fix, and install, the last only with
+// o.Install, without the checks after them,
 // as flai accept runs it before merging the branch. Once a rebase that wrote
 // a generated file again at a stop finishes, it writes every generated file
 // again at the branch's head and commits those that differ from the head's
@@ -645,7 +657,7 @@ func Rebase(o SyncOptions) (SyncResult, error) {
 	repo, id := o.Repo, o.Story.ID
 	path := repo.WorktreePath(id)
 	res := SyncResult{Story: id, Branch: Branch(id), Worktree: relPath(repo.MainRoot, path),
-		Uncommitted: []string{}, Conflicts: []string{}, Regenerated: []string{}, RegeneratedAtHead: []string{}, Merged: []string{}, Changelogs: []string{}, Folded: []Folded{}, Fixed: []string{}, Branches: []BranchCheck{}, Outside: []string{}}
+		Uncommitted: []string{}, Conflicts: []string{}, Regenerated: []string{}, RegeneratedAtHead: []string{}, Merged: []string{}, Changelogs: []string{}, Folded: []Folded{}, Fixed: []string{}, Installs: []InstallRun{}, Branches: []BranchCheck{}, Outside: []string{}}
 	if _, err := os.Stat(path); err != nil {
 		return res, fmt.Errorf("%s has no worktree at %s; open one with flai stream open %s", id, res.Worktree, id)
 	}
@@ -775,7 +787,11 @@ func afterClean(o SyncOptions, path, onto, oldBase, oldHead string, res SyncResu
 	if err := fold(o, path, onto, &res); err != nil {
 		return res, err
 	}
-	return res, fix(o, path, &res)
+	if err := fix(o, path, &res); err != nil {
+		return res, err
+	}
+	install(o, path, onto, oldBase, &res)
+	return res, nil
 }
 
 // regenerateAtHead runs RegenerateAtHead in the story's worktree at path

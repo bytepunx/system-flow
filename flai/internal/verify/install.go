@@ -5,11 +5,13 @@ import (
 	"context"
 	"fmt"
 	"io"
+	"log/slog"
 	"path/filepath"
 	"slices"
 	"strings"
 
 	"github.com/bytepunx/system-flow/flai/internal/manifest"
+	"github.com/bytepunx/system-flow/flai/internal/storygit"
 )
 
 // installTailBytes is how much of an install command's latest output a run
@@ -20,42 +22,24 @@ const (
 )
 
 // InstallRun is one sub-project's install command run after a change brought
-// in one of its install paths: by flai accept in the main checkout
-// (ADR-0185), or by a sync in a story's worktree (ADR-0354).
-type InstallRun struct {
-	// Project is the sub-project's name in the manifest.
-	Project string `json:"project"`
-	// Command is the argument list run, with no shell.
-	Command []string `json:"command"`
-	// OK says the command started and exited 0.
-	OK bool `json:"ok"`
-	// Error is why it did not: the exit status, or why it could not start.
-	Error string `json:"error,omitempty"`
-	// Folder is the sub-project's folder in the checkout, where it ran.
-	Folder string `json:"-"`
-	// Exit is the command's exit status, for the warning; -1 when it could
-	// not start.
-	Exit int `json:"-"`
-	// Output is the last lines the command printed when it failed, for the
-	// warning.
-	Output string `json:"-"`
-}
+// in one of its install paths, as storygit defines it so that a sync can
+// carry it (ADR-0185, ADR-0354).
+type InstallRun = storygit.InstallRun
 
-// FailedLine is the text output's line for a run that failed: the reason and
-// the command to run by hand, and where.
-func (r InstallRun) FailedLine() string {
-	return fmt.Sprintf("install for %s failed: %s; run %s in %s", r.Project, r.Error, CommandLine(r.Command), r.Folder)
-}
-
-// LogAttrs are the slog attributes of a run that failed, for its warning:
-// the project, the command line, the folder, the exit and output when it
-// ran, and the error.
-func (r InstallRun) LogAttrs() []any {
-	attrs := []any{"project", r.Project, "command", CommandLine(r.Command), "dir", r.Folder}
-	if r.Exit >= 0 {
-		attrs = append(attrs, "exit", r.Exit, "output", r.Output)
+// SyncInstall is the install a sync runs in a story's worktree (ADR-0354):
+// RunInstalls with proc over the changed paths, in the worktree at dir, with
+// the sub-projects of the manifest the rebased worktree holds and what the
+// commands print written to out. A manifest that cannot be read runs
+// nothing and is logged.
+func SyncInstall(ctx context.Context, proc Proc, out io.Writer, log *slog.Logger) storygit.InstallFunc {
+	return func(dir string, changed []string) []InstallRun {
+		m, err := manifest.Load(filepath.Join(dir, manifest.File))
+		if err != nil {
+			log.Warn("the worktree's manifest not read, so no sub-project install runs after the sync", "component", "verify", "dir", dir, "err", err)
+			return nil
+		}
+		return RunInstalls(ctx, proc, m.Projects, dir, changed, out)
 	}
-	return append(attrs, "err", r.Error)
 }
 
 // RunInstalls runs with proc, in projects' order, the install command of
@@ -113,18 +97,4 @@ func (t *outputTail) lastLines(n int) string {
 		}
 	}
 	return strings.Join(lines[max(0, len(lines)-n):], "\n")
-}
-
-// CommandLine is argv as a POSIX shell reads it back: each word as it is
-// when it holds only letters, digits, and ./_=:-, else single quoted.
-func CommandLine(argv []string) string {
-	words := make([]string, len(argv))
-	for i, w := range argv {
-		if w != "" && strings.Trim(w, "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789./_=:-") == "" {
-			words[i] = w
-		} else {
-			words[i] = "'" + strings.ReplaceAll(w, "'", `'\''`) + "'"
-		}
-	}
-	return strings.Join(words, " ")
 }

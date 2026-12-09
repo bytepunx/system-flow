@@ -626,7 +626,8 @@ func (r *run) notice(cov itemedit.Covered) string {
 func (r *run) sync() error {
 	res, err := storygit.Sync(storygit.SyncOptions{
 		Runner: r.o.Runner, Repo: r.o.Repo, Story: r.story, Now: r.o.Now(),
-		Files: issues.SyncFiles(r.o.Repo, r.story.ID, r.o.Runner, r.o.Now), Fix: r.o.Fix, Again: r.again(), Job: r.o.Job, Log: r.logger,
+		Files: issues.SyncFiles(r.o.Repo, r.story.ID, r.o.Runner, r.o.Now), Fix: r.o.Fix,
+		Install: verify.SyncInstall(context.Background(), verify.OS{}, os.Stderr, r.logger), Again: r.again(), Job: r.o.Job, Log: r.logger,
 	})
 	r.res.Sync = &res
 	if err != nil {

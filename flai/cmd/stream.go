@@ -14,6 +14,7 @@ import (
 	"github.com/bytepunx/system-flow/flai/internal/mdlint"
 	"github.com/bytepunx/system-flow/flai/internal/storygit"
 	"github.com/bytepunx/system-flow/flai/internal/storystart"
+	"github.com/bytepunx/system-flow/flai/internal/verify"
 	"github.com/bytepunx/system-flow/flai/internal/workflow"
 	"github.com/bytepunx/system-flow/flai/internal/workitem"
 )
@@ -253,6 +254,13 @@ files the branch changes, after the sync". flai accept fixes the same way. A
 fix that fails is logged and the sync stands. The report names the files
 fixed; with --json, fixed lists them.
 
+Then, when the rebase brought in from the main branch a path that a
+sub-project's install paths in system-flow.yaml match, it runs that
+sub-project's install command in its folder in the worktree, output on
+standard error, and names each run, or for one that failed the command to run
+by hand and where, without failing the sync; with --json, installs lists each
+run's project, command, ok, and error (ADR-0354).
+
 After a clean rebase it trial-merges the branch with the branch of every other
 story in progress or in review (git merge-tree --write-tree, git 2.38 or
 newer), writing nothing to any worktree, and lists each branch it conflicts
@@ -299,7 +307,8 @@ so does the MCP tool verify's close-out.`,
 			if err != nil {
 				return err
 			}
-			res, err := storygit.Sync(storygit.SyncOptions{Runner: a.runner, Repo: repo, Story: it, Now: a.now(), Files: issues.SyncFiles(repo, it.ID, a.runner, a.now), Fix: a.checkoutFix(cmd.Context()), Job: os.Getenv(closeout.JobEnv), Log: a.logger()})
+			res, err := storygit.Sync(storygit.SyncOptions{Runner: a.runner, Repo: repo, Story: it, Now: a.now(), Files: issues.SyncFiles(repo, it.ID, a.runner, a.now), Fix: a.checkoutFix(cmd.Context()),
+				Install: verify.SyncInstall(cmd.Context(), verify.OS{}, a.errOut, a.logger()), Job: os.Getenv(closeout.JobEnv), Log: a.logger()})
 			// conflicts is null here unless the rebase waits, as it always was
 			if err != nil {
 				if a.jsonOut {
@@ -320,7 +329,7 @@ so does the MCP tool verify's close-out.`,
 			}
 			if a.jsonOut {
 				return a.printJSON(map[string]any{"story": it.ID, "branch": res.Branch, "base": res.Base, "conflicts": nil, "ok": true, "resumed": res.Resumed,
-					"merged": res.Merged, "regenerated_at_head": res.RegeneratedAtHead, "changelogs": res.Changelogs, "folded": res.Folded, "fixed": res.Fixed,
+					"merged": res.Merged, "regenerated_at_head": res.RegeneratedAtHead, "changelogs": res.Changelogs, "folded": res.Folded, "fixed": res.Fixed, "installs": res.Installs,
 					"branches": res.Branches, "trial_merge_skipped": res.TrialMergeSkipped, "trial_merge_failed": res.TrialMergeFailed, "outside_touches": res.Outside})
 			}
 			fmt.Fprintln(a.out, rebasedLine(res))

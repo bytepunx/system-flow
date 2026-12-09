@@ -48,6 +48,8 @@ func mergedWhat(p string) string {
 // (ADR-0175), the generated files it wrote again at the branch's head
 // (ADR-0286), the changelogs whose lines it put back under "## Unreleased"
 // (ADR-0257), the issues it folded (ADR-0126), the files whose lint it fixed (S-0367),
+// each sub-project install it ran in the worktree, with the command to run by
+// hand for one that failed (ADR-0354),
 // why the trial merge did not run or did not run to its end (I-0272),
 // how story's branch merges with the other open branches, with the
 // conversation that tells a conflicting pair and the old conflict thread a
@@ -76,6 +78,13 @@ func printSyncChecksOn(w io.Writer, wf workflow.Workflow, story *workitem.Item, 
 	}
 	if len(res.Fixed) > 0 {
 		fmt.Fprintf(w, "fixed the lint of %s and committed it: %s\n", plural(len(res.Fixed), "file"), strings.Join(res.Fixed, ", "))
+	}
+	for _, r := range res.Installs {
+		if r.OK {
+			fmt.Fprintf(w, "installed %s: %s\n", r.Project, storygit.CommandLine(r.Command))
+		} else {
+			fmt.Fprintln(w, r.FailedLine())
+		}
 	}
 	if res.TrialMergeSkipped != "" {
 		fmt.Fprintf(w, "no trial merge with the other open story branches: %s\n", res.TrialMergeSkipped)

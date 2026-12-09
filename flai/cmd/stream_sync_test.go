@@ -927,6 +927,27 @@ func TestPrintSyncChecksSaysTheTrialMergeDidNotRunToItsEnd(t *testing.T) {
 	}
 }
 
+// ADR-0354: the report names each sub-project install the sync ran in the
+// worktree, after the lint fix, and for a failed one the command to run by
+// hand and where, as flai accept's lines do.
+func TestPrintSyncChecksNamesEachInstall(t *testing.T) {
+	t.Parallel()
+	var out strings.Builder
+	printSyncChecks(&out, &workitem.Item{ID: "S-0001"}, storygit.SyncResult{
+		Fixed: []string{"docs/a.md"},
+		Installs: []storygit.InstallRun{
+			{Project: "web", Command: []string{"pnpm", "install", "--frozen-lockfile"}, OK: true, Folder: "/wt/web", Exit: 0},
+			{Project: "api", Command: []string{"go", "mod", "download"}, Error: "exit status 1", Folder: "/wt/svc/api", Exit: 1, Output: "boom"},
+		},
+	})
+	want := "fixed the lint of 1 file and committed it: docs/a.md\n" +
+		"installed web: pnpm install --frozen-lockfile\n" +
+		"install for api failed: exit status 1; run go mod download in /wt/svc/api\n"
+	if out.String() != want {
+		t.Errorf("report:\n%s\nwant:\n%s", out.String(), want)
+	}
+}
+
 // I-0074: two stories that each record an issue both rewrite
 // design/issues/summary.md, its updated line and its rows, so the rebase
 // onto main after one is accepted stopped on it. The file is generated from
