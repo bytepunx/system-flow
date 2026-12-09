@@ -225,6 +225,18 @@ func (lab *agentLab) readyWith(title string, a *manifest.Agent) string {
 	return id
 }
 
+// readyOn makes a story whose agent names a harness flai check refuses, as
+// a story written by hand or by another flai may, and moves it to ready: for
+// a start-time refusal, or an adapter a test adds to harness.Adapters
+// (I-0440).
+func (lab *agentLab) readyOn(title string, a *manifest.Agent) string {
+	lab.t.Helper()
+	id := lab.backlog(title, nil)
+	lab.setAgent(id, a)
+	lab.toReady(id)
+	return id
+}
+
 // backlog makes a story with an agent and a criterion, in backlog. It
 // touches a path of its own, so that no other story holds it (S-0128).
 func (lab *agentLab) backlog(title string, a *manifest.Agent, touches ...string) string {
@@ -513,7 +525,7 @@ func TestAChangedAgentStartsAReadyStoryAgain(t *testing.T) {
 		return func() bool { r := lab.run(id); return r != nil && r.Ended != "" }
 	}
 	// a harness flai cannot start: the run fails, and records what it was started with
-	id := lab.readyWith("A", &manifest.Agent{Harness: "no-such-harness"})
+	id := lab.readyOn("A", &manifest.Agent{Harness: "no-such-harness"})
 	lab.l.look(ctx, false)
 	if r := lab.run(id); r == nil || r.Outcome != OutcomeFailed || r.StoryAgent == nil || r.StoryAgent.Harness != "no-such-harness" {
 		t.Fatalf("the failed start: %+v", r)
@@ -647,7 +659,7 @@ func TestAStorysHarnessIsStartedWithItsModel(t *testing.T) {
 	if r := lab.run(bad); r == nil || r.Outcome != OutcomeFailed || !strings.Contains(r.Why, `takes no config key "permission_mode"`) || r.PID != 0 {
 		t.Fatalf("refused: %+v", r)
 	}
-	unknown := lab.readyWith("Some other harness", &manifest.Agent{Harness: "cursor"})
+	unknown := lab.readyOn("Some other harness", &manifest.Agent{Harness: "cursor"})
 	lab.l.look(ctx, false)
 	if r := lab.run(unknown); r == nil || !strings.Contains(r.Why, `cannot start harness "cursor"`) {
 		t.Fatalf("unknown harness: %+v", r)
@@ -3056,7 +3068,7 @@ func TestAnAdapterThatAsksIsHandedTheMCPServerByEnvironment(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	asking := lab.readyWith("Over HTTP before the server", &manifest.Agent{Harness: mcpAskingHarness})
+	asking := lab.readyOn("Over HTTP before the server", &manifest.Agent{Harness: mcpAskingHarness})
 	lab.l.look(ctx, false)
 	if r := lab.run(asking); r == nil || r.Outcome != OutcomeFailed || r.PID != 0 || !strings.Contains(r.Why, "not running") || !strings.Contains(r.Why, "flai mcp start") {
 		t.Fatalf("started with no server: %+v", r)
@@ -3069,7 +3081,7 @@ func TestAnAdapterThatAsksIsHandedTheMCPServerByEnvironment(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(cache, MCPTokenFile), []byte(token+"\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	asking = lab.readyWith("Over HTTP", &manifest.Agent{Harness: mcpAskingHarness})
+	asking = lab.readyOn("Over HTTP", &manifest.Agent{Harness: mcpAskingHarness})
 	stdio := lab.readyWith("On stdio", &manifest.Agent{Harness: harness.ClaudeCode})
 	lab.l.look(ctx, false)
 	waitFor(t, "both ended", func() bool {

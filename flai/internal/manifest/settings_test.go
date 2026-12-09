@@ -166,6 +166,7 @@ func TestEditSettingsRefusesWithTheFieldAndTheReason(t *testing.T) {
 		{"cron", []Assignment{{"analysis.schedule", "* * *"}}, nil, "analysis.schedule", "has 3 fields, not five"},
 		{"formula's name", []Assignment{{"analysis.formula", "Analysis Cadence"}}, nil, "analysis.formula", `"Analysis Cadence" is not a formula's name such as analysis-cadence`},
 		{"agent", []Assignment{{"planning.agent", `{"harness":"Bad Harness"}`}}, nil, "planning.agent", "is not a name such as claude-code"},
+		{"agent's harness flai cannot start", []Assignment{{"analysis.agent", `{"harness":"meclod"}`}}, nil, "analysis.agent", `harness "meclod" is not a harness flai can start; it can start claude-code, command, container, opencode: name one of those, or none for an agent that runs elsewhere`},
 		{"agent's provider", []Assignment{{"planning.agent", `{"provider":"Lite LLM"}`}}, nil, "planning.agent", `provider "Lite LLM" is not a name such as litellm`},
 		{"not an agent", []Assignment{{"analysis.agent", "claude"}}, nil, "analysis.agent", "is not an agent"},
 		{"agent with an unknown field", []Assignment{{"analysis.agent", `{"modelname":"x"}`}}, nil, "analysis.agent", "is not an agent"},

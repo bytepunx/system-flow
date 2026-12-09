@@ -206,6 +206,17 @@ func TestWhichAdapterAStoryGets(t *testing.T) {
 	}
 }
 
+// I-0440: the harnesses manifest lets an agent name are the adapters' names,
+// so that what is saved is what flai can start, and its none is None.
+func TestManifestNamesTheHarnessesFlaiCanStart(t *testing.T) {
+	if got := manifest.StartableHarnesses(); !slices.Equal(got, Names()) {
+		t.Errorf("manifest's harnesses %v, the adapters' %v: add or remove the name in manifest's startable", got, Names())
+	}
+	if manifest.HarnessNone != None {
+		t.Errorf("manifest's none %q, harness's %q", manifest.HarnessNone, None)
+	}
+}
+
 func TestAnAgentRunsElsewhereOnlyWhenItsHarnessIsNone(t *testing.T) {
 	if !Elsewhere(&manifest.Agent{Harness: None, Model: "m"}) {
 		t.Fatal("harness none: not elsewhere")

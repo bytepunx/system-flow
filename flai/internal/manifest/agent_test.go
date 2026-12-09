@@ -75,6 +75,34 @@ func TestAgentValidate(t *testing.T) {
 	}
 }
 
+// I-0440: a harness of the right shape that flai cannot start, such as
+// meclod, is refused for the agent and for a role, naming the harnesses flai
+// can start; each of those, and none, is accepted.
+func TestAgentValidateRefusesAHarnessFlaiCannotStart(t *testing.T) {
+	want := `agent harness "meclod" is not a harness flai can start; it can start claude-code, command, container, opencode: name one of those, or none for an agent that runs elsewhere`
+	if err := (&Agent{Harness: "meclod"}).Validate(); err == nil || err.Error() != want {
+		t.Errorf("the agent's harness meclod:\n got %v\nwant %s", err, want)
+	}
+	role := &Agent{Harness: "claude-code", Roles: map[string]Role{"verify": {Harness: "meclod"}}}
+	if err := role.Validate(); err == nil || !strings.Contains(err.Error(), `agent role verify harness "meclod" is not a harness flai can start`) {
+		t.Errorf("a role's harness meclod: %v", err)
+	}
+	if errs := (&Agent{Harness: "meclod"}).problems("analysis.agent"); len(errs) != 1 || !strings.HasPrefix(errs[0], `analysis.agent harness "meclod" is not a harness flai can start`) {
+		t.Errorf("analysis.agent harness meclod: %q", errs)
+	}
+	for _, h := range append(StartableHarnesses(), HarnessNone) {
+		a := &Agent{Harness: h, Roles: map[string]Role{"verify": {Harness: h}}}
+		if err := a.Validate(); err != nil {
+			t.Errorf("harness %s: %v", h, err)
+		}
+	}
+	list := StartableHarnesses()
+	list[0] = "meclod"
+	if StartableHarnesses()[0] != BuiltinHarness {
+		t.Error("a caller changed the list flai checks against")
+	}
+}
+
 // S-0189: an agent's roles merge role by role and key by key, compare, check,
 // print, and read back as they were written.
 func TestAgentRoles(t *testing.T) {

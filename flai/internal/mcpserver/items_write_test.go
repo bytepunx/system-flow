@@ -39,12 +39,12 @@ func TestItemNewAndEditCarryTheAgent(t *testing.T) {
 	if got["default_agent"].(map[string]any)["model"] != "claude-opus-5-5" || len(hash) != 64 {
 		t.Errorf("item_get: %v", got)
 	}
-	ed, failed := f.call(t, "item_edit", map[string]any{"id": id, "hash": hash, "agent": map[string]any{"harness": "codex", "model": "gpt-5.1", "provider": "openrouter"}})
+	ed, failed := f.call(t, "item_edit", map[string]any{"id": id, "hash": hash, "agent": map[string]any{"harness": "opencode", "model": "gpt-5.1", "provider": "openrouter"}})
 	if failed != "" || strings.Join(toStrings(ed["changed"]), ",") != "agent" {
 		t.Fatalf("replace: %v %s", ed, failed)
 	}
 	got, _ = f.call(t, "item_get", map[string]any{"id": id})
-	if a := got["agent"].(map[string]any); a["harness"] != "codex" || a["provider"] != "openrouter" || a["config"] != nil {
+	if a := got["agent"].(map[string]any); a["harness"] != "opencode" || a["provider"] != "openrouter" || a["config"] != nil {
 		t.Errorf("replaced exactly: %v", a)
 	}
 	if _, failed := f.call(t, "item_edit", map[string]any{"id": id, "hash": hash, "title": "Stale"}); !strings.Contains(failed, "changed") {

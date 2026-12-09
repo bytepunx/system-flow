@@ -89,11 +89,11 @@ func TestAStorysAgentIsSetAndEdited(t *testing.T) {
 	if got := agentLine(); got != "agent: claude-code, claude-opus-5-5, max_turns=30" {
 		t.Errorf("merged, effort removed: %q", got)
 	}
-	edit("--clear-agent", "--harness", "codex", "--model", "gpt-5.1")
-	if got := agentLine(); got != "agent: codex, gpt-5.1" {
+	edit("--clear-agent", "--harness", "opencode", "--model", "gpt-5.1")
+	if got := agentLine(); got != "agent: opencode, gpt-5.1" {
 		t.Errorf("replaced: %q", got)
 	}
-	if out, _, _ := runIn(t, root, "edit", "S-0001", "--show"); !strings.Contains(out, "agent: codex, gpt-5.1 (project default: claude-code, claude-opus-5-5, effort=high)") {
+	if out, _, _ := runIn(t, root, "edit", "S-0001", "--show"); !strings.Contains(out, "agent: opencode, gpt-5.1 (project default: claude-code, claude-opus-5-5, effort=high)") {
 		t.Errorf("--show: %s", out)
 	}
 	edit("--clear-agent")

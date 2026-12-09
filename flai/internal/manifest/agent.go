@@ -7,6 +7,7 @@ import (
 	"os"
 	"path"
 	"regexp"
+	"slices"
 	"sort"
 	"strings"
 
@@ -17,16 +18,16 @@ import (
 // command line or an API, such as claude-code), the model it runs, and
 // options for that harness. In system-flow.yaml it is the project's default,
 // copied into every story created while it is set; in a story's front matter
-// it is what flai will start the agent for that story with (S-0104). Which
-// harnesses flai can start, and which config keys each understands, is up to
-// its adapters; here each is only checked for shape. Roles are the agents
-// for the parts of a story's work its agent hands to sub-agents (S-0189):
-// explore and verify, by role name, each a harness, a model, and config of
-// its own; the fields above are the story's own. Provider names the host's
-// provider the model's calls go to (ADR-0129); empty leaves the harness's
-// own default. Image is the project's own image for its agents (S-0510): it
-// belongs to the project's agent alone, and With never carries it into a
-// story's agent or a strategic role's.
+// it is what flai will start the agent for that story with (S-0104). A
+// harness is one flai can start, or none (I-0440); which config keys each
+// understands is up to its adapter, and here each is only checked for shape.
+// Roles are the agents for the parts of a story's work its agent hands to
+// sub-agents (S-0189): explore and verify, by role name, each a harness, a
+// model, and config of its own; the fields above are the story's own.
+// Provider names the host's provider the model's calls go to (ADR-0129);
+// empty leaves the harness's own default. Image is the project's own image
+// for its agents (S-0510): it belongs to the project's agent alone, and With
+// never carries it into a story's agent or a strategic role's.
 type Agent struct {
 	Harness  string            `yaml:"harness,omitempty" json:"harness,omitempty"`
 	Model    string            `yaml:"model,omitempty" json:"model,omitempty"`
@@ -94,10 +95,10 @@ func (r Role) IsZero() bool {
 	return r.Harness == "" && r.Model == "" && len(r.Config) == 0
 }
 
-// Validate checks each part's shape: an identifier for the harness and the
-// provider, a model ID for the model, config keys that are identifiers with
-// values on one line, and role names that are identifiers, each role setting
-// something and checked the same way.
+// Validate checks each part's shape: a harness flai can start, or none, an
+// identifier for the provider, a model ID for the model, config keys that
+// are identifiers with values on one line, and role names that are
+// identifiers, each role setting something and checked the same way.
 func (a *Agent) Validate() error {
 	if errs := a.Problems(); len(errs) > 0 {
 		return errors.New(strings.Join(errs, "; "))
@@ -185,8 +186,12 @@ func (i *AgentImage) argProblems(what string) []string {
 
 func validate(what, harness, model string, config map[string]string) []string {
 	var errs []string
-	if harness != "" && !harnessPattern.MatchString(harness) {
+	switch {
+	case harness == "":
+	case !harnessPattern.MatchString(harness):
 		errs = append(errs, fmt.Sprintf("%s harness %q is not a name such as claude-code (lower case letters, digits, . _ -)", what, harness))
+	case harness != HarnessNone && !slices.Contains(startable, harness):
+		errs = append(errs, fmt.Sprintf("%s harness %q is not a harness flai can start; it can start %s: name one of those, or none for an agent that runs elsewhere", what, harness, strings.Join(startable, ", ")))
 	}
 	if model != "" && !modelPattern.MatchString(model) {
 		errs = append(errs, fmt.Sprintf("%s model %q is not a model ID such as claude-opus-5-5", what, model))
@@ -324,6 +329,20 @@ func (a *Agent) With(over *Agent) *Agent {
 // BuiltinHarness is the harness of flai's built-in default agent
 // (ADR-0261): the claude-code adapter's name.
 const BuiltinHarness = "claude-code"
+
+// HarnessNone is the reserved harness of an agent that runs elsewhere, for
+// which flai starts nothing (ADR-0242): harness.None.
+const HarnessNone = "none"
+
+// startable are the harnesses flai can start, sorted: the names of
+// harness.Adapters, which this package cannot read since harness imports it;
+// a test in harness keeps the two in step (I-0440).
+var startable = []string{BuiltinHarness, "command", "container", "opencode"}
+
+// StartableHarnesses are the names of the harnesses flai can start, sorted.
+func StartableHarnesses() []string {
+	return slices.Clone(startable)
+}
 
 // Builtin is flai's built-in default agent (ADR-0261): harness claude-code,
 // no model, so the harness runs its own default model, and no config. An
