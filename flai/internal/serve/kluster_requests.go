@@ -170,7 +170,9 @@ func (p *klusterPass) answerRequest(repo *workitem.Repo, in kluster.Requests, fi
 		return refuse("deploys are not set up yet for this project: its kluster: block names no deploy command, so flai serve deploys no story and runs no checks against a namespace. Setting kluster.deploy is the operator's; say in %s's Notes which criteria you could not verify against a running system, and why", story)
 	}
 	if kind == kluster.KindChecks {
-		if _, why := checksConfigOf(p.o, repo); why != "" {
+		// read at the head of the story's worktree: no run has a commit yet
+		// (ADR-0353 §1, §4)
+		if _, why := checksConfigOf(p.o, repo, story, ""); why != "" {
 			return refuse("%s, so flai serve runs no checks against %s's namespace. Say in %s's Notes which criteria you could not verify against a running system, and why", why, story, story)
 		}
 	}
@@ -327,7 +329,7 @@ func (p *klusterPass) answerReview(repo *workitem.Repo, file kluster.Request, st
 	ns, _ := kluster.StoryNamespace(story)
 	head, _ := kluster.StoryHead(gitOf(p.o), root, story)
 	checks := file.Kind == kluster.KindChecks
-	if recorded && head != "" && passedAt(record, head, checks || p.checksOn(repo)) {
+	if recorded && head != "" && passedAt(record, head, checks || p.checksOn(repo, story, head)) {
 		p.o.Logger.Info("kluster request answered from the record", "component", "serve", "root", p.e.Root, "story", story, "kind", file.Kind, "by", file.By, "commit", record.Commit)
 		a := kluster.Answer{Kind: file.Kind, Story: story, Recorded: true, Commit: record.Commit, Outcome: record.Outcome, Log: kluster.LogDir(root, ns)}
 		if checks {

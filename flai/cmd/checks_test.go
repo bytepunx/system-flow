@@ -8,14 +8,16 @@ import (
 	"testing"
 	"time"
 
+	"github.com/bytepunx/system-flow/flai/internal/execx"
 	"github.com/bytepunx/system-flow/flai/internal/kluster"
 	"github.com/bytepunx/system-flow/flai/internal/serve"
 	"github.com/bytepunx/system-flow/flai/internal/workitem"
 )
 
-// checksProject is a project with a real worktree directory for one story
-// (RunChecks only needs the directory to exist, not a real git worktree)
-// and, on the host's own config, one named check that always passes.
+// checksProject is a project with a git worktree for one story, whose head's
+// system-flow.yaml a run reads for what the host's override leaves unset
+// (ADR-0353), and, on the host's own config, one named check that always
+// passes.
 func checksProject(t *testing.T) (root, story string) {
 	t.Helper()
 	useConfig(t, filepath.Join(t.TempDir(), "cfg.json"))
@@ -25,9 +27,7 @@ func checksProject(t *testing.T) (root, story string) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := os.MkdirAll(repo.WorktreePath(story), 0o755); err != nil {
-		t.Fatal(err)
-	}
+	checksWorktree(t, root, repo.WorktreePath(story), story)
 	if _, _, code := runIn(t, root, "serve", "checks", "set", "--name", "ok", "--", "true"); code != 0 {
 		t.Fatal("set")
 	}
@@ -147,18 +147,30 @@ func twoProjectChecksProject(t *testing.T, extra string) string {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := os.MkdirAll(repo.WorktreePath("S-0001"), 0o755); err != nil {
+	checksWorktree(t, root, repo.WorktreePath("S-0001"), "S-0001")
+	return root
+}
+
+// checksWorktree commits root's files on main and checks out story's branch
+// from it at wt, as flai stream open does, so that a checks run reads
+// system-flow.yaml at the head of the story's worktree (ADR-0353 §1).
+func checksWorktree(t *testing.T, root, wt, story string) {
+	t.Helper()
+	if err := os.WriteFile(filepath.Join(root, ".gitignore"), []byte(".flai-cache/\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	return root
+	gitIn(t, root, "init", "-q", "-b", "main")
+	gitIn(t, root, "add", "-A")
+	gitIn(t, root, "commit", "-q", "-m", "init")
+	gitIn(t, root, "worktree", "add", "-q", "-b", "story/"+story, wt)
 }
 
 // S-0885 criterion 1, ADR-0341 §1, §2: two projects on one host, one with its
 // own checks and timeout on the host and the other with its manifest's
 // checks: and checks_timeout_minutes, each run their own commands within
-// their own timeout, through flai checks run and through checksConfig, which
-// the review pass (serve.Options.Checks) and the kluster pass
-// (checksConfigOf) read.
+// their own timeout, through flai checks run and through storyChecks, which
+// resolves checksConfig, as the review and kluster passes read it
+// (serve.Options.Checks, checksConfigOf), at the story's head (ADR-0353).
 func TestTwoProjectsOnOneHostRunTheirOwnChecksWithinTheirOwnTimeout(t *testing.T) {
 	t.Parallel()
 	useConfig(t, filepath.Join(t.TempDir(), "cfg.json"))
@@ -178,7 +190,7 @@ func TestTwoProjectsOnOneHostRunTheirOwnChecksWithinTheirOwnTimeout(t *testing.T
 		}
 	}
 
-	a := &app{configPath: configOf(t)}
+	a := &app{configPath: configOf(t), runner: execx.System{}}
 	for root, want := range map[string]struct {
 		name, ran, not string
 		timeout        time.Duration
@@ -190,9 +202,9 @@ func TestTwoProjectsOnOneHostRunTheirOwnChecksWithinTheirOwnTimeout(t *testing.T
 		if err != nil {
 			t.Fatal(err)
 		}
-		cc, err := a.checksConfig(repo)
+		cc, err := a.storyChecks(repo, "S-0001", "")
 		if err != nil || !cc.Enabled || len(cc.Commands) != 1 || cc.Commands[0].Name != want.name || cc.Timeout != want.timeout {
-			t.Errorf("checksConfig of %s, as the review and kluster passes read it: %+v %v, want %s within %s", root, cc, err, want.name, want.timeout)
+			t.Errorf("storyChecks of S-0001 in %s, as the review and kluster passes read it: %+v %v, want %s within %s", root, cc, err, want.name, want.timeout)
 		}
 
 		out, errOut, code := runIn(t, root, "checks", "run", "S-0001", "--json")

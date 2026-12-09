@@ -22,7 +22,8 @@ import (
 )
 
 // Running checks for a story in review (S-0082, ADR-0029): the operator's
-// named commands (ResolveProjectChecks), run in order in the story's worktree,
+// named commands, as ChecksConfig.At resolves them at the commit the run
+// checks (ADR-0353), run in order in the story's worktree,
 // stopping at the first failure. One run per story of a project at a time,
 // kept under the project (Checks). A run's process, and everything it
 // spawned, is reachable to cancel: Detach gives each one its own process
@@ -212,6 +213,9 @@ func (c Checks) RunAs(ctx context.Context, by, story, worktree string, cfg Check
 
 	if run.Namespace != "" {
 		fmt.Fprintf(logFile, "=== against the kluster namespace %s ===\n", run.Namespace)
+	}
+	if cfg.From != "" {
+		fmt.Fprintf(logFile, "=== %s ===\n", cfg.From)
 	}
 
 	outcome := "passed"

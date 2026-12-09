@@ -515,7 +515,9 @@ func klusterIn(flow workflow.Workflow, state string) bool {
 // empty when it runs it (ADR-0312 §5): no kluster: block, a block that names
 // no deploy, the kluster host action off, no agent namespace available
 // (namespaceUnavailable) for a deploy, or, for the checks, the checks host
-// action off or no checks named.
+// action off or no checks named at the head of the story's worktree
+// (ADR-0353 §4). A manifest there that cannot be read skips nothing: the
+// run is refused, naming the commit.
 func klusterSkip(o Options, root string, repo *workitem.Repo, it *workitem.Item, step string) string {
 	m := repo.Manifest
 	switch {
@@ -526,8 +528,14 @@ func klusterSkip(o Options, root string, repo *workitem.Repo, it *workitem.Item,
 	case o.Host.Enabled == nil || !o.Host.Enabled(hostapi.ActionKluster, root):
 		return "the kluster host action is off for this project, so flai serve's kluster pass deploys nothing: turning it on with flai serve enable kluster is the operator's"
 	case step == workflow.KlusterChecks:
-		_, why := checksConfigOf(o, repo)
-		return why
+		cfg, why := checksHostOf(o, repo)
+		if why != "" {
+			return why
+		}
+		if _, why, unread := checksAt(o, repo, cfg, it.ID, ""); !unread {
+			return why
+		}
+		return ""
 	}
 	flow := repo.Flow()
 	if flow.Kind(it.Status) != workflow.KindActive {
@@ -620,7 +628,7 @@ func (p *klusterPass) look(ctx context.Context) {
 	deployable := klusterDeployable(repo.Manifest)
 	var queued []string
 	if deployable {
-		queued = p.lookReview(ctx, flow, items, root, repo.Manifest, p.checksOn(repo))
+		queued = p.lookReview(ctx, repo, flow, items, root)
 	}
 	if ctx.Err() != nil {
 		return
@@ -648,12 +656,18 @@ func klusterAccepted(flow workflow.Workflow, changes []workitem.Change) bool {
 	})
 }
 
-// checksOn is whether a passing deploy of the project's stories is followed
-// by a checks run against the namespace: the checks host action is on and
-// names checks.
-func (p *klusterPass) checksOn(repo *workitem.Repo) bool {
-	_, why := checksConfigOf(p.o, repo)
-	return why == ""
+// checksOn is whether a passing deploy of story at commit is followed by a
+// checks run against its namespace: the checks host action is on and checks
+// are named, by the host's override or the manifest at commit (ADR-0353 §4).
+// A manifest at commit that cannot be read counts as checks named, so that
+// the run is refused naming the commit rather than passed over.
+func (p *klusterPass) checksOn(repo *workitem.Repo, story, commit string) bool {
+	cfg, why := checksHostOf(p.o, repo)
+	if why != "" {
+		return false
+	}
+	_, why, unread := checksAt(p.o, repo, cfg, story, commit)
+	return why == "" || unread
 }
 
 // passedAt reports whether record r says its namespace was deployed at head
@@ -669,8 +683,8 @@ func passedAt(r kluster.Record, head string, checksOn bool) bool {
 
 // lookReview queues a deploy of each story in a state whose runs name the
 // cluster's deploy, review in the baseline, whose namespace's record did not
-// pass at its branch's head, its checks too while checksOn and the state's
-// runs name them, and that the pass did not try at that head in that state,
+// pass at its branch's head, its checks too while checksOn says they run at
+// that head and the state's runs name them, and that the pass did not try at that head in that state,
 // or that is back in it after a send back, at whatever head; and names them.
 // When the namespace's deploy passed at the head and only its checks have
 // not, and in a state whose runs name the checks and no deploy, it queues a
@@ -683,9 +697,9 @@ func passedAt(r kluster.Record, head string, checksOn bool) bool {
 // the head: it is logged, and the story deployed. A story whose state job
 // has not reached its cluster steps, or for which no agent namespace is
 // available (namespaceUnavailable), is passed over. flow is the project's
-// workflow.
-func (p *klusterPass) lookReview(ctx context.Context, flow workflow.Workflow, items []*workitem.Item, root string, m manifest.Manifest, checksOn bool) []string {
-	git := gitOf(p.o)
+// workflow, and repo the project's.
+func (p *klusterPass) lookReview(ctx context.Context, repo *workitem.Repo, flow workflow.Workflow, items []*workitem.Item, root string) []string {
+	git, m := gitOf(p.o), repo.Manifest
 	cache := filepath.Join(p.e.Root, ".flai-cache")
 	var queued []string
 	for _, it := range items {
@@ -713,7 +727,7 @@ func (p *klusterPass) lookReview(ctx context.Context, flow workflow.Workflow, it
 			p.o.Logger.Debug("story has no branch to deploy", "component", "serve", "root", p.e.Root, "story", it.ID, "state", it.Status)
 			continue
 		}
-		need, _, err := kluster.ReviewNeeds(git, root, m, it.ID, head, checksOn && checks)
+		need, _, err := kluster.ReviewNeeds(git, root, m, it.ID, head, checks && p.checksOn(repo, it.ID, head))
 		if err != nil {
 			p.o.Logger.Warn("kluster record not judged at the story's head, so it is deployed again", "component", "serve", "root", p.e.Root, "story", it.ID, "head", head, "err", err.Error())
 		}
@@ -1155,7 +1169,17 @@ func (p *klusterPass) deploy(ctx context.Context, repo *workitem.Repo, j kluster
 	if _, checks := klusterRuns(repo.Flow(), status); !j.asked() && !checks {
 		return end // the state's runs name the deploy alone
 	}
-	run := p.checks(ctx, repo, j, ns)
+	run, unread := p.checks(ctx, repo, j, ns)
+	if unread != "" {
+		// the checks the namespace's commit names could not be read: the run
+		// is refused, naming the commit, and never takes main's (ADR-0353 §3)
+		end.outcome, end.fail = kluster.OutcomeFailed, klusterFailure{step: "checks", exit: -1, err: unread}
+		p.journalJob(j, "failed", fmt.Sprintf("checks of %s against %s at %s not run: %s", j.story, ns, short(j.head), unread))
+		if !j.asked() {
+			p.failed(repo, j, ns, end.fail)
+		}
+		return end
+	}
 	if run == nil {
 		return end
 	}
@@ -1184,8 +1208,11 @@ func (p *klusterPass) deploy(ctx context.Context, repo *workitem.Repo, j kluster
 // no thread.
 func (p *klusterPass) checksJob(ctx context.Context, repo *workitem.Repo, j klusterJob) klusterEnd {
 	ns, _ := kluster.StoryNamespace(j.story)
-	cfg, env, why := p.checksReady(repo, j.story, !j.asked())
-	if why != "" {
+	cfg, env, why, unread := p.checksReady(repo, j.story, !j.asked())
+	switch {
+	case unread:
+		return refusedEnd(why + ". So flai serve ran no checks for " + j.story)
+	case why != "":
 		return refusedEnd(why + ", so flai serve ran no checks for " + j.story + ": " + deployFirst(j.story))
 	}
 	p.startAsked(j)
@@ -1341,46 +1368,72 @@ func klusterEnvWhy(repo *workitem.Repo, story string, git execx.Runner, enabled 
 // does not pass opens one thread on the story and sends it back to
 // in-progress, as a failed deploy does, unless its agent asked for the job
 // (ADR-0292 §5), and one that passes resolves it. It answers the run, or nil
-// when none ended.
-func (p *klusterPass) checks(ctx context.Context, repo *workitem.Repo, j klusterJob, ns string) *ChecksRun {
-	cfg, env, why := p.checksReady(repo, j.story, false)
-	if why != "" {
+// when none ended, and unread, why none started, when the manifest at the
+// commit the namespace was deployed at could not be read (ADR-0353 §3).
+func (p *klusterPass) checks(ctx context.Context, repo *workitem.Repo, j klusterJob, ns string) (run *ChecksRun, unread string) {
+	cfg, env, why, fault := p.checksReady(repo, j.story, false)
+	switch {
+	case fault:
+		return nil, why
+	case why != "":
 		// the checks off or none named, or the head moved since the deploy:
 		// the next look deploys it again
 		p.o.Logger.Debug("kluster checks not run", "component", "serve", "root", p.e.Root, "story", j.story, "why", why)
-		return nil
+		return nil, ""
 	}
-	run, _ := p.runChecks(ctx, repo, j, ns, cfg, env)
-	return run
+	run, _ = p.runChecks(ctx, repo, j, ns, cfg, env)
+	return run, ""
 }
 
 // checksReady is the checks configuration and the namespace's variables a
 // checks run for story gets, or why it gets none, in a refusal's words that
-// say what to do: the checks host action off, no checks named, a
-// configuration or a record that cannot be read, or the namespace not
-// deployed at the story branch's head with a deploy that passed: at the
-// head itself, or, with atHead, as kluster.AtHead judges it (klusterEnvWhy).
-func (p *klusterPass) checksReady(repo *workitem.Repo, story string, atHead bool) (cfg ChecksConfig, env []string, why string) {
-	if cfg, why = checksConfigOf(p.o, repo); why != "" {
-		return ChecksConfig{}, nil, why
+// say what to do: the checks host action off, a configuration or a record
+// that cannot be read, the namespace not deployed at the story branch's head
+// with a deploy that passed: at the head itself, or, with atHead, as
+// kluster.AtHead judges it (klusterEnvWhy); or no checks named, or a manifest
+// that cannot be read, at the commit the namespace was deployed at, which the
+// run checks (ADR-0353 §1), unread saying it is the last.
+func (p *klusterPass) checksReady(repo *workitem.Repo, story string, atHead bool) (cfg ChecksConfig, env []string, why string, unread bool) {
+	if cfg, why = checksHostOf(p.o, repo); why != "" {
+		return ChecksConfig{}, nil, why, false
 	}
 	_, env, why, err := klusterEnvWhy(repo, story, gitOf(p.o), p.o.Host.Enabled, atHead)
 	switch {
 	case err != nil:
 		p.o.Logger.Warn("kluster checks not run", "component", "serve", "root", p.e.Root, "story", story, "err", err.Error())
-		return ChecksConfig{}, nil, fmt.Sprintf("flai serve could not give the checks %s's namespace (%v)", story, err)
+		return ChecksConfig{}, nil, fmt.Sprintf("flai serve could not give the checks %s's namespace (%v)", story, err), false
 	case env == nil:
-		return ChecksConfig{}, nil, why
+		return ChecksConfig{}, nil, why, false
 	}
-	return cfg, env, ""
+	if cfg, why, unread = checksAt(p.o, repo, cfg, story, RunCommit(env)); why != "" {
+		if unread {
+			p.o.Logger.Warn("kluster checks not run", "component", "serve", "root", p.e.Root, "story", story, "commit", RunCommit(env), "err", why)
+		}
+		return ChecksConfig{}, nil, why, unread
+	}
+	return cfg, env, "", false
 }
 
-// checksConfigOf is the project's checks configuration in repo as o's
-// checks host action gives it, or why flai serve runs no checks for it, in a
-// refusal's words naming what the operator does: the checks host action off,
-// a host-wide list the host still holds (config.ChecksConfig.HostWideRefusal), no checks named,
-// or checks that cannot be read.
-func checksConfigOf(o Options, repo *workitem.Repo) (ChecksConfig, string) {
+// checksConfigOf is the checks configuration of story's run at commit, the
+// head of its worktree when empty, as o's checks host action gives it, or
+// why flai serve runs no checks for it, in a refusal's words naming what to
+// do: checksHostOf's, then checksAt's.
+func checksConfigOf(o Options, repo *workitem.Repo, story, commit string) (ChecksConfig, string) {
+	cfg, why := checksHostOf(o, repo)
+	if why != "" {
+		return ChecksConfig{}, why
+	}
+	cfg, why, _ = checksAt(o, repo, cfg, story, commit)
+	return cfg, why
+}
+
+// checksHostOf is the host's say about the project's checks in repo as o's
+// checks host action gives it, or why flai serve runs no checks for any of
+// its stories, in a refusal's words naming what the operator does: the
+// checks host action off, a host-wide list the host still holds
+// (config.ChecksConfig.HostWideRefusal), or a host configuration that cannot
+// be read. A story's commands and timeout are checksAt's.
+func checksHostOf(o Options, repo *workitem.Repo) (ChecksConfig, string) {
 	const off = "the checks host action is off for this project: turning it on with flai serve enable checks is the operator's"
 	if o.Checks == nil {
 		return ChecksConfig{}, off
@@ -1393,10 +1446,30 @@ func checksConfigOf(o Options, repo *workitem.Repo) (ChecksConfig, string) {
 		return ChecksConfig{}, off
 	case cfg.Refused != "":
 		return ChecksConfig{}, cfg.Refused
-	case len(cfg.Commands) == 0:
-		return ChecksConfig{}, "no checks are named for this project: naming them with flai serve checks set, or checks: in the manifest, is the operator's"
 	}
 	return cfg, ""
+}
+
+// checksAt is cfg, the host's say, resolved for story's run at commit, the
+// head of its worktree when empty (ChecksConfig.At, ADR-0353 §1), or why it
+// runs nothing: no checks named, or, with unread, a manifest at the commit
+// that git cannot show or that does not parse, never main's in its place.
+func checksAt(o Options, repo *workitem.Repo, cfg ChecksConfig, story, commit string) (_ ChecksConfig, why string, unread bool) {
+	if cfg.Override != nil {
+		at, err := cfg.At(gitOf(o), ChecksAt{Story: story, Worktree: repo.WorktreePath(story), Commit: commit})
+		if err != nil {
+			return ChecksConfig{}, fmt.Sprintf("flai serve could not read the checks of %s: %v", story, err), true
+		}
+		cfg = at
+	}
+	if len(cfg.Commands) == 0 {
+		where := ""
+		if cfg.Commit != "" {
+			where = fmt.Sprintf(" by the host's override or by system-flow.yaml at %s on %s's branch", short(cfg.Commit), story)
+		}
+		return ChecksConfig{}, "no checks are named for this project" + where + ": naming them with flai serve checks set, or checks: in the manifest, is the operator's", false
+	}
+	return cfg, "", false
 }
 
 // runChecks runs cfg's checks for j's story with env, its namespace ns's

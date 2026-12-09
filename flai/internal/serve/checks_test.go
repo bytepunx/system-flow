@@ -18,7 +18,9 @@ import (
 
 	"github.com/bytepunx/system-flow/flai/internal/agentimage"
 	"github.com/bytepunx/system-flow/flai/internal/config"
+	"github.com/bytepunx/system-flow/flai/internal/execx"
 	"github.com/bytepunx/system-flow/flai/internal/harness"
+	"github.com/bytepunx/system-flow/flai/internal/hostapi"
 	"github.com/bytepunx/system-flow/flai/internal/kluster"
 	"github.com/bytepunx/system-flow/flai/internal/manifest"
 	"github.com/bytepunx/system-flow/flai/internal/workitem"
@@ -453,12 +455,12 @@ func TestRunChecksRefusesWhileTheHostHoldsAHostWideList(t *testing.T) {
 	// say no checks are named
 	for _, c := range []ChecksConfig{cfg, {Enabled: true, Refused: refusal}} {
 		o := Options{Checks: func(*workitem.Repo) (ChecksConfig, error) { return c, nil }}
-		if got, why := checksConfigOf(o, nil); why != refusal || got.Commands != nil {
+		if got, why := checksConfigOf(o, nil, "S-0001", ""); why != refusal || got.Commands != nil {
 			t.Errorf("checksConfigOf with %+v: %+v %q", c, got, why)
 		}
 	}
 	o := Options{Checks: func(*workitem.Repo) (ChecksConfig, error) { return ChecksConfig{Refused: refusal}, nil }}
-	if _, why := checksConfigOf(o, nil); !strings.Contains(why, "checks host action is off") {
+	if _, why := checksConfigOf(o, nil, "S-0001", ""); !strings.Contains(why, "checks host action is off") {
 		t.Errorf("the action off is said first: %q", why)
 	}
 }
@@ -530,6 +532,260 @@ func (lab *klusterLab) withChecks(cfg ChecksConfig) {
 	lab.opts.Dir = Dir(lab.t.TempDir())
 	lab.opts.Checks = func(*workitem.Repo) (ChecksConfig, error) { return cfg, nil }
 	lab.pass = newKlusterPass(lab.opts, Entry{Key: "t", Name: "t", Root: lab.root}, &sync.WaitGroup{})
+}
+
+// manifestGit is the lab's git with the two commands a story's checks read
+// their manifest with, git show and git rev-parse of a worktree's head,
+// answered by read: the system's git, or a test's own answers.
+type manifestGit struct {
+	*klusterHeads
+	read func(dir string, args []string) (string, error)
+}
+
+func (g manifestGit) Run(dir, name string, args ...string) (string, error) {
+	if name == "git" && len(args) > 0 && (args[0] == "show" || args[0] == "rev-parse" && args[len(args)-1] == "HEAD^{commit}") {
+		return g.read(dir, args)
+	}
+	return g.klusterHeads.Run(dir, name, args...)
+}
+
+func (g manifestGit) RunInput(dir, name, _ string, args ...string) (string, error) {
+	return g.Run(dir, name, args...)
+}
+
+// realGit runs git itself.
+func realGit(dir string, args []string) (string, error) {
+	return execx.System{}.Run(dir, "git", args...)
+}
+
+// withHostChecks has the lab's pass take its checks as flai serve does
+// (HostChecks, ADR-0353): the checks host action on for the project, the
+// project's own entry own on the host, and each story's commands and timeout
+// read from its manifest at the commit its run checks, with read.
+func (lab *klusterLab) withHostChecks(own config.ProjectChecks, read func(dir string, args []string) (string, error)) {
+	lab.t.Helper()
+	lab.withConfig()
+	lab.opts.Dir = Dir(lab.t.TempDir())
+	cfg := config.Config{HostActions: map[string][]string{hostapi.ActionChecks: {lab.root}}, Checks: config.ChecksConfig{Projects: map[string]config.ProjectChecks{lab.root: own}}}
+	lab.opts.Checks = func(repo *workitem.Repo) (ChecksConfig, error) { return HostChecks(cfg, mainCheckout(repo)), nil }
+	lab.opts.Git = manifestGit{klusterHeads: lab.git, read: read}
+	lab.pass = newKlusterPass(lab.opts, Entry{Key: "t", Name: "t", Root: lab.root}, &sync.WaitGroup{})
+}
+
+// withMainChecks adds extra, checks: and checks_timeout_minutes, to the
+// manifest of the lab's main checkout.
+func (lab *klusterLab) withMainChecks(extra string) {
+	lab.t.Helper()
+	path := filepath.Join(lab.root, "system-flow.yaml")
+	data, err := os.ReadFile(path)
+	if err != nil {
+		lab.t.Fatal(err)
+	}
+	if err := os.WriteFile(path, append(data, extra...), 0o644); err != nil {
+		lab.t.Fatal(err)
+	}
+}
+
+// commitBranch makes story's worktree a git repository on its branch whose
+// one commit holds manifest as system-flow.yaml, makes that commit the
+// branch's head, and answers it.
+func (lab *klusterLab) commitBranch(story, manifest string) string {
+	lab.t.Helper()
+	wt := lab.repo.WorktreePath(story)
+	runGit(lab.t, wt, "init", "-q", "-b", "story/"+story)
+	if err := os.WriteFile(filepath.Join(wt, "system-flow.yaml"), []byte(manifest), 0o644); err != nil {
+		lab.t.Fatal(err)
+	}
+	runGit(lab.t, wt, "add", "system-flow.yaml")
+	runGit(lab.t, wt, "commit", "-q", "-m", "the story's checks")
+	head := runGit(lab.t, wt, "rev-parse", "HEAD")
+	lab.git.set(story, head)
+	return head
+}
+
+// labManifest is the manifest of a klusterLab's main checkout as
+// newKlusterLab writes it, with extra after it.
+func labManifest(extra string) string {
+	return "version: 1\nname: t\nkey: t\nlayout:\n  design: design\n  docs: docs\n  wip: wip\n" + klusterBlock + extra
+}
+
+// I-0451, ADR-0353 §1, §6: a story's checks run against its namespace runs
+// the checks: its branch names, within the branch's checks_timeout_minutes,
+// read with git show at the commit the namespace was deployed at, though
+// main names checks of its own; the run's log says where both came from.
+// Before ADR-0353 the run took main's checks: and timeout, from the main
+// checkout's manifest, and ran the check main names.
+func TestAStorysChecksRunTakesTheChecksAndTimeoutOfItsBranch(t *testing.T) {
+	if testing.Short() {
+		t.Skip("needs git")
+	}
+	lab := newKlusterLab(t, klusterBlock)
+	mainRan, branchRan := filepath.Join(t.TempDir(), "main-ran"), filepath.Join(t.TempDir(), "branch-ran")
+	lab.withMainChecks("checks:\n  - name: main\n    command: [touch, " + mainRan + "]\nchecks_timeout_minutes: 3\n")
+	story := lab.inReview("Branch checks", klHeadA)
+	head := lab.commitBranch(story, labManifest("checks:\n  - name: branch\n    command: [touch, "+branchRan+"]\nchecks_timeout_minutes: 7\n"))
+	lab.withHostChecks(config.ProjectChecks{}, realGit)
+
+	cfg, why := checksConfigOf(lab.opts, lab.repo, story, head)
+	if why != "" || len(cfg.Commands) != 1 || cfg.Commands[0].Name != "branch" || cfg.Timeout != 7*time.Minute {
+		t.Fatalf("the checks of %s at %s: %+v %q, want the branch's check within 7 minutes", story, short(head), cfg, why)
+	}
+	lab.round()
+	run, ok := lab.checks().State(story)
+	if !ok || run.Outcome != "passed" || len(run.Steps) != 1 || run.Steps[0].Name != "branch" || run.Commit != head {
+		t.Fatalf("the run = %+v, %v; want the branch's check alone, passed, at %s", run, ok, head)
+	}
+	if _, err := os.Stat(branchRan); err != nil {
+		t.Errorf("the branch's check did not run: %v", err)
+	}
+	if _, err := os.Stat(mainRan); err == nil {
+		t.Error("main's check ran")
+	}
+	want := "the commands from system-flow.yaml at " + short(head) + "; the timeout of 7 minutes from system-flow.yaml at " + short(head)
+	if log, _ := os.ReadFile(run.Log); !strings.Contains(string(log), want) {
+		t.Errorf("the run's log does not say %q:\n%s", want, log)
+	}
+}
+
+// manifestsAt answers git show <commit>:system-flow.yaml from data, by
+// commit, and git rev-parse of a worktree's head with head, counting each
+// call; a commit it does not hold fails as git does.
+type manifestsAt struct {
+	head  string
+	data  map[string]string
+	calls int
+}
+
+func (g *manifestsAt) read(_ string, args []string) (string, error) {
+	g.calls++
+	if args[0] == "rev-parse" {
+		return g.head, nil
+	}
+	commit, _ := strings.CutSuffix(args[1], ":system-flow.yaml")
+	data, ok := g.data[commit]
+	if !ok {
+		return "fatal: invalid object name '" + commit + "'.", errors.New("exit status 128")
+	}
+	return data, nil
+}
+
+// ADR-0353 §1 to §4: a story's checks resolve from the host's override for
+// the project, else from its manifest at the commit its run checks, never
+// from main's, which names a check of its own here; a manifest there that git
+// cannot show or that does not parse refuses the run, naming the commit.
+func TestAStorysChecksResolveFromTheOverrideElseItsCommitNeverMain(t *testing.T) {
+	t.Parallel()
+	named := func(name string) []config.NamedCommand {
+		return []config.NamedCommand{{Name: name, Command: []string{"true"}}}
+	}
+	branchChecks := labManifest("checks:\n  - name: branch\n    command: [\"true\"]\nchecks_timeout_minutes: 7\n")
+	for _, c := range []struct {
+		name     string
+		main     string // checks: of main's manifest
+		own      config.ProjectChecks
+		at       map[string]string
+		commit   string
+		commands string
+		timeout  time.Duration
+		from     string
+		why      string
+	}{
+		{name: "the override over the branch", main: "main", own: config.ProjectChecks{Commands: named("host"), TimeoutMinutes: 3}, at: map[string]string{klHeadA: branchChecks}, commit: klHeadA,
+			commands: "host", timeout: 3 * time.Minute, from: "the commands from the host's override for the project; the timeout of 3 minutes from the host's override for the project"},
+		{name: "the override's commands, the branch's timeout", own: config.ProjectChecks{Commands: named("host")}, at: map[string]string{klHeadA: branchChecks}, commit: klHeadA,
+			commands: "host", timeout: 7 * time.Minute, from: "the commands from the host's override for the project; the timeout of 7 minutes from system-flow.yaml at " + short(klHeadA)},
+		{name: "a branch with no checks while main names some", main: "main", at: map[string]string{klHeadA: labManifest("")}, commit: klHeadA,
+			why: "no checks are named for this project"},
+		{name: "a branch that adds checks to a project with none", at: map[string]string{klHeadA: branchChecks}, commit: klHeadA,
+			commands: "branch", timeout: 7 * time.Minute, from: "the commands from system-flow.yaml at " + short(klHeadA) + "; the timeout of 7 minutes from system-flow.yaml at " + short(klHeadA)},
+		{name: "the worktree's head with no commit yet", main: "main", at: map[string]string{klHeadB: branchChecks},
+			commands: "branch", timeout: 7 * time.Minute, from: "the commands from system-flow.yaml at " + short(klHeadB)},
+		{name: "the default timeout", own: config.ProjectChecks{Commands: named("host")}, at: map[string]string{klHeadA: labManifest("")}, commit: klHeadA,
+			commands: "host", timeout: DefaultChecksTimeout, from: "the timeout of 15 minutes from the default"},
+		{name: "a manifest that does not parse", main: "main", at: map[string]string{klHeadA: "checks: [\n"}, commit: klHeadA,
+			why: "system-flow.yaml at " + short(klHeadA) + ", on "},
+		{name: "a timeout below zero", main: "main", at: map[string]string{klHeadA: labManifest("checks_timeout_minutes: -1\n")}, commit: klHeadA,
+			why: "checks_timeout_minutes is -1"},
+		{name: "a commit git cannot show", main: "main", commit: klHeadC,
+			why: "read system-flow.yaml at " + short(klHeadC) + " with git show " + klHeadC + ":system-flow.yaml"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
+			lab := newKlusterLab(t, klusterBlock)
+			if c.main != "" {
+				lab.withMainChecks("checks:\n  - name: " + c.main + "\n    command: [\"true\"]\n")
+			}
+			story := lab.inReview("Resolved", klHeadA)
+			git := &manifestsAt{head: klHeadB, data: c.at}
+			lab.withHostChecks(c.own, git.read)
+			repo, err := workitem.Open(lab.root)
+			if err != nil {
+				t.Fatal(err)
+			}
+			cfg, why := checksConfigOf(lab.opts, repo, story, c.commit)
+			if c.why != "" {
+				if !strings.Contains(why, c.why) || cfg.Commands != nil {
+					t.Fatalf("refused with %q, %+v; want %q", why, cfg, c.why)
+				}
+				if c.commit != "" && !strings.Contains(why, short(c.commit)) {
+					t.Errorf("the refusal %q does not name the commit %s", why, short(c.commit))
+				}
+				return
+			}
+			if why != "" || len(cfg.Commands) != 1 || cfg.Commands[0].Name != c.commands || cfg.Timeout != c.timeout || !strings.Contains(cfg.From, c.from) {
+				t.Fatalf("got %+v %q; want %s within %s from %q", cfg, why, c.commands, c.timeout, c.from)
+			}
+			if len(c.own.Commands) > 0 && c.own.TimeoutMinutes > 0 && git.calls != 0 {
+				t.Errorf("an override that names both read the manifest %d times", git.calls)
+			}
+		})
+	}
+}
+
+// ADR-0341 §4, ADR-0353 §7: while the host holds a host-wide list, a story's
+// checks are refused with it before any manifest is read.
+func TestAStorysChecksAreRefusedForAHostWideListBeforeItsManifestIsRead(t *testing.T) {
+	t.Parallel()
+	lab := newKlusterLab(t, klusterBlock)
+	story := lab.inReview("Held", klHeadA)
+	git := &manifestsAt{head: klHeadA}
+	lab.withHostChecks(config.ProjectChecks{}, git.read)
+	held := config.Config{HostActions: map[string][]string{hostapi.ActionChecks: {lab.root}}, Checks: config.ChecksConfig{Commands: []config.NamedCommand{{Name: "golden", Command: []string{"true"}}}}}
+	lab.opts.Checks = func(repo *workitem.Repo) (ChecksConfig, error) { return HostChecks(held, mainCheckout(repo)), nil }
+	if _, why := checksConfigOf(lab.opts, lab.repo, story, klHeadA); why != held.Checks.HostWideRefusal() || git.calls != 0 {
+		t.Errorf("refused with %q after %d reads of git; want the host-wide refusal and none", why, git.calls)
+	}
+}
+
+// ADR-0353 §3: a story in review whose manifest at the commit its namespace
+// was deployed at does not parse has its checks refused, naming the commit:
+// the job fails at the checks step, and the story is sent back with a thread
+// that names it, rather than its checks passed over or main's run.
+func TestAReviewsChecksAreRefusedNamingTheCommitWhenItsManifestDoesNotParse(t *testing.T) {
+	t.Parallel()
+	lab := newKlusterLab(t, klusterBlock)
+	mainRan := filepath.Join(t.TempDir(), "main-ran")
+	lab.withMainChecks("checks:\n  - name: main\n    command: [touch, " + mainRan + "]\n")
+	story := lab.inReview("Unparsed", klHeadA)
+	git := &manifestsAt{head: klHeadA, data: map[string]string{klHeadA: "checks: [\n"}}
+	lab.withHostChecks(config.ProjectChecks{}, git.read)
+	lab.round()
+	if got := lab.kluster.deploys(); len(got) != 1 {
+		t.Fatalf("deploys = %v, want one", got)
+	}
+	if _, err := os.Stat(mainRan); err == nil {
+		t.Error("main's check ran")
+	}
+	if run, ok := lab.checks().State(story); ok {
+		t.Errorf("a checks run started: %+v", run)
+	}
+	ths := lab.threadsOn(story)
+	if len(ths) != 1 {
+		t.Fatalf("threads on %s = %d, want one", story, len(ths))
+	}
+	if body := ths[0].Body; !strings.Contains(body, "at the checks step") || !strings.Contains(body, "system-flow.yaml at "+short(klHeadA)) {
+		t.Errorf("the thread does not name the checks step and the commit:\n%s", body)
+	}
 }
 
 // checks is the checks runs of the lab's project, kept in its main checkout.

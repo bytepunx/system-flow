@@ -22,6 +22,7 @@ import (
 
 	"github.com/bytepunx/system-flow/flai/internal/channel"
 	"github.com/bytepunx/system-flow/flai/internal/config"
+	"github.com/bytepunx/system-flow/flai/internal/execx"
 	"github.com/bytepunx/system-flow/flai/internal/harness"
 	"github.com/bytepunx/system-flow/flai/internal/host"
 	"github.com/bytepunx/system-flow/flai/internal/hostapi"
@@ -1632,34 +1633,38 @@ func TestChecksConfigResolvesOwnOverManifestAndRefusesHostWide(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	a := &app{configPath: configOf(t)}
+	a := &app{configPath: configOf(t), runner: execx.System{}}
+	wt := repo.WorktreePath("S-0001")
+	checksWorktree(t, root, wt, "S-0001")
 
-	// nothing named anywhere
+	// nothing named anywhere: checksConfig holds the project's empty entry,
+	// which storyChecks resolves at the story's head (ADR-0353)
 	cc, err := a.checksConfig(repo)
-	if err != nil || len(cc.Commands) != 0 || cc.Enabled || cc.Timeout != serve.DefaultChecksTimeout {
+	if err != nil || len(cc.Commands) != 0 || cc.Enabled || cc.Override == nil || len(cc.Override.Commands) != 0 {
 		t.Fatalf("nothing named: %+v %v", cc, err)
 	}
+	if cc, err = a.storyChecks(repo, "S-0001", ""); err != nil || len(cc.Commands) != 0 || cc.Timeout != serve.DefaultChecksTimeout {
+		t.Fatalf("nothing named at the story's head: %+v %v", cc, err)
+	}
 
-	// the manifest names checks:, host config names none: the manifest's are used
+	// the story's branch names checks:, host config names none: the
+	// branch's are used
 	manifestYAML := "version: 1\nname: t\nkey: t\nlayout:\n  design: design\n  docs: docs\n  wip: wip\n" +
 		"checks:\n  - name: flai\n    command: [scripts/flai-test.sh]\n"
-	if err := os.WriteFile(filepath.Join(root, "system-flow.yaml"), []byte(manifestYAML), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(wt, "system-flow.yaml"), []byte(manifestYAML), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	repo, err = workitem.Open(root)
-	if err != nil {
-		t.Fatal(err)
-	}
-	cc, err = a.checksConfig(repo)
+	gitIn(t, wt, "commit", "-q", "-am", "checks")
+	cc, err = a.storyChecks(repo, "S-0001", "")
 	if err != nil || len(cc.Commands) != 1 || cc.Commands[0].Name != "flai" {
-		t.Fatalf("falls back to the manifest: %+v %v", cc, err)
+		t.Fatalf("falls back to the branch's manifest: %+v %v", cc, err)
 	}
 
 	// the project's own names a different one: it is used, not a merge
 	if _, errOut, code := runIn(t, root, "serve", "checks", "set", "--name", "flaiover", "--", "true"); code != 0 {
 		t.Fatalf("set: %s", errOut)
 	}
-	cc, err = a.checksConfig(repo)
+	cc, err = a.storyChecks(repo, "S-0001", "")
 	if err != nil || len(cc.Commands) != 1 || cc.Commands[0].Name != "flaiover" || cc.Refused != "" {
 		t.Fatalf("the project's own commands, not merged with the manifest's: %+v %v", cc, err)
 	}
@@ -1678,14 +1683,14 @@ func TestChecksConfigResolvesOwnOverManifestAndRefusesHostWide(t *testing.T) {
 		t.Fatal(err)
 	}
 	cc, err = a.checksConfig(repo)
-	if err != nil || len(cc.Commands) != 1 || cc.Commands[0].Name != "flaiover" || cc.Refused != hostWide.Checks.HostWideRefusal() || cc.Refused == "" {
+	if err != nil || len(cc.Override.Commands) != 1 || cc.Override.Commands[0].Name != "flaiover" || cc.Refused != hostWide.Checks.HostWideRefusal() || cc.Refused == "" {
 		t.Fatalf("the host-wide list refuses, and is never run: %+v %v", cc, err)
 	}
 	if _, errOut, code := runIn(t, root, "checks", "run", "S-0001"); code == 0 || !strings.Contains(errOut, "flai serve checks clear --host-wide") {
 		t.Errorf("flai checks run is refused with it: %d %s", code, errOut)
 	}
 	runIn(t, root, "serve", "checks", "clear", "--host-wide")
-	if cc, err = a.checksConfig(repo); err != nil || cc.Refused != "" || cc.Commands[0].Name != "flaiover" {
+	if cc, err = a.storyChecks(repo, "S-0001", ""); err != nil || cc.Refused != "" || len(cc.Commands) != 1 || cc.Commands[0].Name != "flaiover" {
 		t.Fatalf("once removed, the project runs its own: %+v %v", cc, err)
 	}
 	runIn(t, root, "serve", "enable", "checks")

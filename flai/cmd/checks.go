@@ -137,13 +137,15 @@ func (a *app) runChecksRun(story string) error {
 	if err != nil {
 		return err
 	}
-	cfg, err := a.checksConfig(repo)
-	if err != nil {
-		return err
-	}
 	// a story deployed into its kluster namespace at its head is checked
 	// against it, with the namespace's variables (S-0579, ADR-0254 §8)
 	ns, env, err := serve.KlusterEnv(repo, story, a.runner, a.host().Enabled)
+	if err != nil {
+		return err
+	}
+	// the commands and timeout of the commit the run checks: the one its
+	// namespace was deployed at, else the worktree's head (ADR-0353 §1)
+	cfg, err := a.storyChecks(repo, story, serve.RunCommit(env))
 	if err != nil {
 		return err
 	}

@@ -429,25 +429,32 @@ func autoRestartsSaid(agent config.AgentStart) string {
 	return strconv.Itoa(n)
 }
 
-// checksConfig is the operator's say about running checks for a story in
-// review, for repo: the commands and timeout serve.ResolveProjectChecks
-// answers for repo's main checkout, so that a project's own checks, never
-// another's, run its stories, and, while the host holds a host-wide list,
-// the refusal every run gets, read fresh at every question (S-0082,
-// ADR-0341 §1, §2, §4).
+// checksConfig is the operator's say about running checks for the stories
+// of repo, read fresh at every question, as serve.HostChecks answers it for
+// repo's main checkout: whether the checks host action is on, the refusal
+// every run gets while the host holds a host-wide list, and the project's own
+// override, never another project's (S-0082, ADR-0341 §1, §4). A story's
+// commands and timeout are resolved from it with ChecksConfig.At, at the
+// commit the story's run checks (ADR-0353); flai serve wires it as
+// serve.Options.Checks.
 func (a *app) checksConfig(repo *workitem.Repo) (serve.ChecksConfig, error) {
 	cfg, _, err := a.loadConfig()
 	if err != nil {
 		return serve.ChecksConfig{}, err
 	}
-	root := mainRootOf(repo)
-	resolved := serve.ResolveProjectChecks(cfg.Checks, root, repo.Manifest)
-	return serve.ChecksConfig{
-		Enabled:  cfg.ActionEnabled(hostapi.ActionChecks, root),
-		Commands: resolved.Commands,
-		Timeout:  resolved.Timeout(),
-		Refused:  cfg.Checks.HostWideRefusal(),
-	}, nil
+	return serve.HostChecks(cfg, mainRootOf(repo)), nil
+}
+
+// storyChecks is the checks configuration of story's run in repo at commit,
+// the head of its worktree when empty: checksConfig resolved with
+// ChecksConfig.At, so that the host's override wins, else system-flow.yaml at
+// that commit, never main's (ADR-0353 §1, §3).
+func (a *app) storyChecks(repo *workitem.Repo, story, commit string) (serve.ChecksConfig, error) {
+	cfg, err := a.checksConfig(repo)
+	if err != nil {
+		return serve.ChecksConfig{}, err
+	}
+	return cfg.At(a.runner, serve.ChecksAt{Story: story, Worktree: repo.WorktreePath(story), Commit: commit})
 }
 
 // agentConfig is the operator's say about starting agents for a project,
