@@ -3,16 +3,37 @@ id: T-3825
 type: task
 nature: improvement
 title: flai serve hands each run the credential bound to its agent name in FLAI_MCP_TOKEN, never the project token
-status: backlog
+status: done
 parent: S-0897
 owner: alex
 created: 2026-12-09T02:15:57Z
-updated: 2026-12-09T02:21:32Z
-transitions: []
+updated: 2026-12-09T03:06:27Z
+transitions:
+  - to: ready
+    at: 2026-12-09T02:49:46Z
+    by: agent-S-0897
+  - to: in-progress
+    at: 2026-12-09T02:49:46Z
+    by: agent-S-0897
+  - to: done
+    at: 2026-12-09T03:06:27Z
+    by: agent-S-0897
 stream: S-0897
 tags: [mcp, security, go, serve]
-touches: [flai/internal/serve/agents_start.go, flai/internal/serve/agents_test.go, flai/internal/serve/agents.go]
+touches: [flai/internal/serve/agents_start.go, flai/internal/serve/agents_test.go, flai/internal/serve/agents.go, flai/internal/serve/agents_state.go, flai/internal/serve/container_test.go]
 after: [T-3823]
+usage:
+  source: log
+  seconds: 1001
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 72
+      output: 24509
+      cache_read: 5555335
+      cache_write: 203389
+      cost: 2.7755
 ---
 # T-3825 flai serve hands each run the credential bound to its agent name in FLAI_MCP_TOKEN, never the project token
 

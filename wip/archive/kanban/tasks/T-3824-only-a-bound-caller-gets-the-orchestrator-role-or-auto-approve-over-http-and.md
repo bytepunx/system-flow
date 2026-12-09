@@ -3,16 +3,37 @@ id: T-3824
 type: task
 nature: improvement
 title: Only a bound caller gets the orchestrator role or auto-approve over HTTP, and the role is checked against the live run at each call
-status: backlog
+status: done
 parent: S-0897
 owner: alex
 created: 2026-12-09T02:15:52Z
-updated: 2026-12-09T02:21:31Z
-transitions: []
+updated: 2026-12-09T03:28:57Z
+transitions:
+  - to: ready
+    at: 2026-12-09T03:12:27Z
+    by: agent-S-0897
+  - to: in-progress
+    at: 2026-12-09T03:12:27Z
+    by: agent-S-0897
+  - to: done
+    at: 2026-12-09T03:28:57Z
+    by: agent-S-0897
 stream: S-0897
 tags: [mcp, security, go]
-touches: [flai/cmd/mcp_http.go, flai/cmd/mcp_http_test.go, flai/cmd/mcp_http_permission_test.go, flai/internal/mcpserver/server.go, flai/internal/mcpserver/server_test.go, flai/internal/mcpserver/permission.go]
+touches: [flai/cmd/mcp_http.go, flai/cmd/mcp_http_test.go, flai/cmd/mcp_http_permission_test.go, flai/cmd/mcp.go, docs/users/flai-reference.md]
 after: [T-3823, T-3825]
+usage:
+  source: log
+  seconds: 990
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 116
+      output: 39253
+      cache_read: 8897031
+      cache_write: 325734
+      cost: 4.4451
 ---
 # T-3824 Only a bound caller gets the orchestrator role or auto-approve over HTTP, and the role is checked against the live run at each call
 

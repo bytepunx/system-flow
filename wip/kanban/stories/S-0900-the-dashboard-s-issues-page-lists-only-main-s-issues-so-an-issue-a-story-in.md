@@ -6,7 +6,7 @@ title: The dashboard's issues page lists only main's issues, so an issue a story
 status: in-progress
 owner: alex
 created: 2026-12-09T00:06:10Z
-updated: 2026-12-09T02:27:21Z
+updated: 2026-12-09T03:50:01Z
 transitions:
   - to: ready
     at: 2026-12-09T00:43:47Z
@@ -14,9 +14,13 @@ transitions:
   - to: in-progress
     at: 2026-12-09T01:21:18Z
     by: agent-S-0900
+blocked:
+  - from: 2026-12-09T02:49:42Z
+    until: 2026-12-09T03:48:42Z
+    reason: awaiting the operator on TH-1397
 tags: [flai, flaiover]
 topics: [issues, dashboard]
-touches: [flai/cmd/issue.go, flai/cmd/issue_test.go, flai/internal/issues/stories.go, flai/internal/issues/stories_test.go, flai/internal/hostapi/writes_items.go, flai/internal/hostapi/writes_test.go, flaiover/src/routes/api/issues/+server.ts, "flaiover/src/routes/api/issues/[id]/story/+server.ts", flaiover/src/routes/api/issues/issues.test.ts, flaiover/src/lib/issues.ts, flaiover/src/lib/issues.test.ts, flaiover/src/lib/components/IssueStories.svelte, flaiover/src/lib/components/IssueStories.svelte.test.ts, "flaiover/src/routes/docs/[...path]/+page.svelte", flaiover/src/routes/docs/docs.svelte.test.ts, design/components/flaiover/src/lib/components/IssueStories.examples.json, design/system/flaiover-dashboard.md, design/system/flai-cli.md, docs/users/flaiover.md, docs/users/flai.md, docs/users/flai-reference.md, docs/operators/settings.md, design/issues/I-0449-the-dashboard-s-issues-page-lists-only-main-s-issues-so-an-issue-a-story-in.md, design/issues/summary.md]
+touches: [flai/cmd/issue.go, flai/cmd/issue_test.go, flai/internal/issues/stories.go, flai/internal/issues/stories_test.go, flai/internal/hostapi/writes_items.go, flai/internal/hostapi/writes_test.go, flaiover/src/routes/api/issues/+server.ts, flaiover/src/routes/api/issues/issues.test.ts, flaiover/src/lib/issues.ts, flaiover/src/lib/issues.test.ts, flaiover/src/lib/components/IssueStories.svelte, flaiover/src/lib/components/IssueStories.svelte.test.ts, "flaiover/src/routes/docs/[...path]/+page.svelte", flaiover/src/routes/docs/docs.svelte.test.ts, design/components/flaiover/src/lib/components/IssueStories.examples.json, design/system/flaiover-dashboard.md, design/system/flai-cli.md, docs/users/flaiover.md, docs/users/flai.md, docs/users/flai-reference.md, docs/operators/settings.md, design/issues/I-0449-the-dashboard-s-issues-page-lists-only-main-s-issues-so-an-issue-a-story-in.md, design/issues/summary.md, design/issues/I-0456-the-dashboard-cannot-make-a-story-from-an-issue-an-open-story-recorded-on-its.md]
 agent:
   harness: claude-code
   model: claude-opus-5-5
@@ -24,20 +28,21 @@ agent:
     effort: high
 usage:
   source: log
-  seconds: 1806
+  seconds: 5279
   estimated: true
   priced_by: estimate
   turns:
     - day: 2026-12-09
-      ceremony: 1
-      work: 19
+      ceremony: 4
+      hand_edits: 1
+      work: 46
   models:
     - model: claude-opus-5-5
-      input: 134
-      output: 881
-      cache_read: 7163469
-      cache_write: 432066
-      cost: 2.9828
+      input: 360
+      output: 96969
+      cache_read: 21150340
+      cache_write: 981981
+      cost: 12.7528
   strategic:
     - kind: planner
       seconds: 117
@@ -56,15 +61,15 @@ usage:
           cache_write: 56026
           cost: 1.1234
     - kind: orchestrator
-      seconds: 78
+      seconds: 100
       estimated: true
       models:
         - model: claude-opus-5-5
-          input: 16
-          output: 106
-          cache_read: 599019
-          cache_write: 131786
-          cost: 0.2442
+          input: 32
+          output: 195
+          cache_read: 982470
+          cache_write: 264102
+          cost: 0.4171
 cost_of_delay:
   inputs:
     time_lost_per_cycle: 10m
@@ -90,8 +95,8 @@ finalized:
 This story remediates [I-0449](../../../design/issues/I-0449-the-dashboard-s-issues-page-lists-only-main-s-issues-so-an-issue-a-story-in.md), "The dashboard's issues page lists only main's issues, so an issue a story in progress recorded on its branch is invisible there until the story is accepted". The issue recommends no solution yet: propose one from its instances before building it.
 
 ## Acceptance criteria
-- [ ] The cause I-0449 describes no longer occurs, with a test that reproduces it where one fits
-- [ ] I-0449 is closed with `flai issue close I-0449 --reason` saying what fixed it
+- [x] The cause I-0449 describes no longer occurs, with a test that reproduces it where one fits
+- [x] I-0449 is closed with `flai issue close I-0449 --reason` saying what fixed it
 
 ## Tasks
 - T-3813 flai issue list --open-stories lists main's issues and those each story in progress or review recorded on its branch, marked with the story and its state
@@ -124,3 +129,7 @@ Forecast: 58m, flai's figure on the 25 touches, kept. It matches a bottom-up sum
 Cost of delay: 25 USD a week, flai's figure from the operator's input of 10m lost per 168h cycle at 150 USD an hour, kept. The issue has one instance, so there is no reason to adjust it.
 
 No `after`: the story reads no other open story's output.
+
+### Scope
+
+I-0449's "if possible" part, making a story from a branch issue before its recording story is accepted, moves to I-0456, as the operator confirmed on TH-1397. `issue.story` takes no recording story, since `flai issue story --story` leaves its Remediation edit uncommitted in the recording story's worktree (T-3814's Notes). The Issues page shows a branch issue's Create Story disabled until that story is accepted. S-0900 still closes I-0449, whose cause, issues invisible on the Issues page, is what it fixes.

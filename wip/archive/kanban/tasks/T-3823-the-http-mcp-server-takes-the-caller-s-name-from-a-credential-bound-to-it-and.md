@@ -3,11 +3,11 @@ id: T-3823
 type: task
 nature: improvement
 title: The HTTP MCP server takes the caller's name from a credential bound to it, and serves the project token's caller unbound
-status: in-progress
+status: done
 parent: S-0897
 owner: alex
 created: 2026-12-09T02:15:44Z
-updated: 2026-12-09T02:22:04Z
+updated: 2026-12-09T02:39:22Z
 transitions:
   - to: ready
     at: 2026-12-09T02:22:04Z
@@ -15,10 +15,25 @@ transitions:
   - to: in-progress
     at: 2026-12-09T02:22:04Z
     by: agent-S-0897
+  - to: done
+    at: 2026-12-09T02:39:22Z
+    by: agent-S-0897
 stream: S-0897
 tags: [mcp, security, go]
 touches: [flai/internal/mcphttp/credential.go, flai/internal/mcphttp/credential_test.go, flai/internal/mcphttp/mcphttp.go, flai/internal/mcphttp/mcphttp_test.go]
 after: [T-3822]
+usage:
+  source: log
+  seconds: 1038
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 36
+      output: 12172
+      cache_read: 2758918
+      cache_write: 101008
+      cost: 1.3784
 ---
 # T-3823 The HTTP MCP server takes the caller's name from a credential bound to it, and serves the project token's caller unbound
 

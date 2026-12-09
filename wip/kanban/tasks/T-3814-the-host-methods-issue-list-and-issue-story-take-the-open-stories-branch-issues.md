@@ -22,6 +22,18 @@ stream: S-0900
 tags: [flai, hostapi]
 touches: [flai/internal/hostapi/writes_items.go, flai/internal/hostapi/writes_test.go]
 after: [T-3813]
+usage:
+  source: log
+  seconds: 1400
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-5
+      input: 69
+      output: 19554
+      cache_read: 3824972
+      cache_write: 196529
+      cost: 2.3183
 ---
 # T-3814 The host methods issue.list and issue.story take the open stories' branch issues: issue.list an open_stories option, issue.story the recording story
 

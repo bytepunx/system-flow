@@ -23,16 +23,16 @@ tags: [adr, mcp, security]
 touches: [design/adrs/README.md, design/adrs/0348-the-http-mcp-server-knows-a-caller-by-a-credential-flai-serve-makes-for-each.md]
 usage:
   source: log
-  seconds: 40
+  seconds: 44
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 10
-      output: 109
-      cache_read: 1340009
-      cache_write: 10873
-      cost: 0.5305
+      input: 17
+      output: 5828
+      cache_read: 1321065
+      cache_write: 48366
+      cost: 0.66
 ---
 # T-3822 Decide in an ADR how the HTTP MCP server knows who calls, in place of the X-Flai-Agent header
 

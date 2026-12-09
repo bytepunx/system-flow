@@ -3,16 +3,37 @@ id: T-3817
 type: task
 nature: remediation
 title: Close I-0449 with the reason the Issues page now lists the issues open stories recorded on their branches
-status: backlog
+status: done
 parent: S-0900
 owner: alex
 created: 2026-12-09T00:36:31Z
-updated: 2026-12-09T00:36:31Z
-transitions: []
+updated: 2026-12-09T03:49:16Z
+transitions:
+  - to: ready
+    at: 2026-12-09T03:49:01Z
+    by: agent-S-0900
+  - to: in-progress
+    at: 2026-12-09T03:49:01Z
+    by: agent-S-0900
+  - to: done
+    at: 2026-12-09T03:49:16Z
+    by: agent-S-0900
 stream: S-0900
 tags: [issues]
 touches: [design/issues/I-0449-the-dashboard-s-issues-page-lists-only-main-s-issues-so-an-issue-a-story-in.md, design/issues/summary.md]
 after: [T-3815, T-3816]
+usage:
+  source: log
+  seconds: 7
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-5
+      input: 4
+      output: 48
+      cache_read: 637906
+      cache_write: 2160
+      cost: 0.3672
 ---
 # T-3817 Close I-0449 with the reason the Issues page now lists the issues open stories recorded on their branches
 

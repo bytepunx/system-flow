@@ -1,9 +1,9 @@
 ---
 kind: curator
-accrued_cost: 462.9385
-accrued_seconds: 76756
-tasks_completed: 326
-last_run: 2026-12-09T02:11:12Z
+accrued_cost: 464.7238
+accrued_seconds: 77306
+tasks_completed: 327
+last_run: 2026-12-09T02:35:50Z
 ---
 
 # Curator activity
@@ -2619,3 +2619,11 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: D-0554, D-0632, D-0721
 - Seconds: 94
 - Cost: 0.7865 USD, estimated
+
+### 2026-12-09T02:35:50Z
+
+- Summary: I wrote D-0722 (a test of a refused harness start saves the story's agent with repo.Save, past the save check, and uses opencode as a second harness), merged S-0918 into D-0695 (the issue is on main, so it is closed in the worktree with --commit) and into D-0699 (a save now refuses harness meclod), absorbed nothing, and `flai digest compact` compacted nothing.
+- Trigger: accepted S-0918
+- Items: D-0695, D-0699, D-0722
+- Seconds: 550
+- Cost: 1.7853 USD, estimated

@@ -1,9 +1,9 @@
 ---
 kind: orchestrator
-accrued_cost: 2358.0204
-accrued_seconds: 1596410
-tasks_completed: 4709
-last_run: 2026-12-09T02:26:59Z
+accrued_cost: 2358.9860
+accrued_seconds: 1596645
+tasks_completed: 4718
+last_run: 2026-12-09T03:49:59Z
 ---
 
 # Orchestrator activity
@@ -33003,6 +33003,69 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: S-0918
 - Seconds: 61
 - Cost: 0.3785 USD, estimated
+
+### 2026-12-09T02:27:32Z
+
+- Summary: Published flai 1.115.29 -> 1.115.30 (tag flai/v1.115.30, pushed), bundling S-0918, under the threshold policy: 9300 USD/week against 1000, count 1 against 1.
+- Items: S-0918
+- Seconds: 33
+- Cost: 0.0368 USD, estimated
+
+### 2026-12-09T02:27:54Z
+
+- Summary: Planner for S-0901 (first story flai plan --candidates lists) refused: the harness container reaches flai's MCP server over HTTP and the project's is not running. Not retried; the 17 other story candidates wait on the same server. S-0241, the only promote candidate (wsjf 12.5/h), left in backlog: it is blocked and its Notes say not to move it to ready until a headless session offers forks (TH-1165).
+- Items: S-0901, S-0241
+- Seconds: 22
+- Cost: 0.0370 USD, estimated
+
+### 2026-12-09T02:28:33Z
+
+- Summary: Opened TH-1398 (operator only) on S-0901: start the project's HTTP MCP server (flai host restart or flai mcp start) so the planners for the 18 unplanned backlog stories can run.
+- Items: S-0901
+- Seconds: 39
+- Cost: 0.0749 USD, estimated
+
+### 2026-12-09T02:29:02Z
+
+- Summary: I accepted and published S-0918, but the ready column is still empty: no planner can start until the project's MCP server is running on the host.
+- Items: none
+- Seconds: 29
+- Cost: 0.1715 USD, estimated
+
+### 2026-12-09T02:29:58Z
+
+- Summary: Recommended an answer on TH-1397, citing design/conventions/work-management.md § When in doubt
+- Items: S-0900
+- Seconds: 16
+- Cost: 0.1089 USD, estimated
+
+### 2026-12-09T02:30:22Z
+
+- Summary: Release due after S-0918: release_evaluate (threshold) not met, 0 pending of count 1 and 0 of 1000 USD; S-0918 is already released in flai 1.115.30, so nothing to publish. TH-1397: recommended keeping S-0900 to listing and recording the make-a-story-from-a-branch-issue follow-up as an issue (change of scope, so a recommendation, not an answer).
+- Items: S-0918, S-0900, TH-1397
+- Seconds: 24
+- Cost: 0.0000 USD
+
+### 2026-12-09T02:30:51Z
+
+- Summary: Both reasons are handled. I published nothing, and on TH-1397 I posted a recommendation rather than an answer.
+- Items: none
+- Seconds: 29
+- Cost: 0.2759 USD, estimated
+
+### 2026-12-09T03:49:22Z
+
+- Summary: TH-1397: the operator confirmed my recommendation to keep S-0900 to listing (D-0723); agent-S-0900 restarted and carries it out. Nothing left for me: no reply owed, the thread is not mine to resolve, no cost of delay to set.
+- Items: S-0900
+- Seconds: 6
+- Cost: 0.0640 USD, estimated
+
+### 2026-12-09T03:49:59Z
+
+- Summary: TH-1397 needed nothing more from me, so I took no action on it beyond logging it.
+- Items: none
+- Seconds: 37
+- Cost: 0.1966 USD, estimated
 
 ## Refusals
 

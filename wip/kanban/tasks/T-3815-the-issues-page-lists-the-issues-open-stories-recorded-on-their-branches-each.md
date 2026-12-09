@@ -3,16 +3,37 @@ id: T-3815
 type: task
 nature: remediation
 title: The Issues page lists the issues open stories recorded on their branches, each with its story and state, and makes a story from one
-status: backlog
+status: done
 parent: S-0900
 owner: alex
 created: 2026-12-09T00:36:18Z
-updated: 2026-12-09T00:36:18Z
-transitions: []
+updated: 2026-12-09T02:46:47Z
+transitions:
+  - to: ready
+    at: 2026-12-09T02:38:58Z
+    by: agent-S-0900
+  - to: in-progress
+    at: 2026-12-09T02:38:58Z
+    by: agent-S-0900
+  - to: done
+    at: 2026-12-09T02:46:46Z
+    by: agent-S-0900
 stream: S-0900
 tags: [flaiover]
-touches: [flaiover/src/routes/api/issues/+server.ts, "flaiover/src/routes/api/issues/[id]/story/+server.ts", flaiover/src/routes/api/issues/issues.test.ts, flaiover/src/lib/issues.ts, flaiover/src/lib/issues.test.ts, flaiover/src/lib/components/IssueStories.svelte, flaiover/src/lib/components/IssueStories.svelte.test.ts, "flaiover/src/routes/docs/[...path]/+page.svelte", flaiover/src/routes/docs/docs.svelte.test.ts, design/components/flaiover/src/lib/components/IssueStories.examples.json]
+touches: [flaiover/src/routes/api/issues/+server.ts, flaiover/src/routes/api/issues/issues.test.ts, flaiover/src/lib/issues.ts, flaiover/src/lib/issues.test.ts, flaiover/src/lib/components/IssueStories.svelte, flaiover/src/lib/components/IssueStories.svelte.test.ts, "flaiover/src/routes/docs/[...path]/+page.svelte", flaiover/src/routes/docs/docs.svelte.test.ts, design/components/flaiover/src/lib/components/IssueStories.examples.json]
 after: [T-3814]
+usage:
+  source: log
+  seconds: 468
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-5
+      input: 62
+      output: 17474
+      cache_read: 3418037
+      cache_write: 175621
+      cost: 2.0717
 ---
 # T-3815 The Issues page lists the issues open stories recorded on their branches, each with its story and state, and makes a story from one
 
