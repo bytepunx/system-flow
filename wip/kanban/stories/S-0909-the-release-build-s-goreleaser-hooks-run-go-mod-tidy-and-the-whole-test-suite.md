@@ -3,12 +3,17 @@ id: S-0909
 type: story
 nature: improvement
 title: The release build's goreleaser hooks run go mod tidy and the whole test suite with the cosign key and its password in the environment
-status: backlog
+status: ready
 owner: alex
 created: 2026-12-09T00:06:18Z
-updated: 2026-12-09T00:06:18Z
-transitions: []
-tags: []
+updated: 2026-12-09T05:12:15Z
+transitions:
+  - to: ready
+    at: 2026-12-09T05:12:12Z
+    by: alex
+tags: [flai, ci, release]
+topics: [release, security, ci]
+touches: [flai/.goreleaser.yaml, ".github/workflows/release-flai.yml", ".github/workflows/flai.yml", scripts/flai-snapshot.sh, scripts/ci-pins.sh, scripts/ci-pins-test.sh, scripts/smoke.sh, design/tech/ci.md, design/system/release-signing.md, design/issues/I-0418-the-release-build-s-goreleaser-hooks-run-go-mod-tidy-and-the-whole-test-suite.md, design/issues/summary.md]
 agent:
   harness: claude-code
   model: claude-opus-5-5
@@ -19,6 +24,22 @@ usage:
   seconds: 0
   models: []
   strategic:
+    - kind: planner
+      seconds: 29
+      estimated: true
+      models:
+        - model: claude-haiku-5-5
+          input: 10
+          output: 30
+          cache_read: 1090944
+          cache_write: 18758
+          cost: 0.0759
+        - model: claude-opus-5-5
+          input: 130
+          output: 4952
+          cache_read: 9303600
+          cache_write: 101709
+          cost: 2.7698
     - kind: analyzer
       seconds: 85
       estimated: true
@@ -35,12 +56,23 @@ usage:
           cache_read: 1264948
           cache_write: 28114
           cost: 0.487
-draft: true
 cost_of_delay:
   inputs:
     time_lost_per_cycle: 3m
     by: flai
     at: 2026-12-09T00:06:18Z
+  value: 7.5
+  by: planner-S-0909
+  at: 2026-12-09T05:07:29Z
+forecast:
+  duration: 1h30m
+  delivery: 2026-12-09T11:10:00Z
+  basis: "Its own forecast of 1h30m; 11th in the pull order with an in-progress limit of 3, behind S-0896, S-0903, S-0908, S-0915, S-0901, S-0913, S-0920, S-0914, S-0911, S-0912, S-0910, S-0907 and S-0905."
+  by: flai
+  at: 2026-12-09T05:12:15Z
+finalized:
+  by: alex
+  at: 2026-12-09T05:11:56Z
 ---
 # S-0909 The release build's goreleaser hooks run go mod tidy and the whole test suite with the cosign key and its password in the environment
 
@@ -53,6 +85,10 @@ This story remediates [I-0418](../../../design/issues/I-0418-the-release-build-s
 - [ ] I-0418 is closed with `flai issue close I-0418 --reason` saying what fixed it
 
 ## Tasks
+- T-3843 The release workflow checks the tagged tree in a job without the release key, and GoReleaser runs no before hooks
+- T-3845 scripts/ci-pins.sh fails a GoReleaser before hook and a release-environment job that runs the tree's tests or tooling
+- T-3848 release-signing.md says the release key's jobs run no test or tidy, and a job without the key checks the tagged tree
+- T-3859 Close I-0418 with what fixed it
 
 ## Notes
 
@@ -61,3 +97,37 @@ The analyzer found I-0418: the analysis the goal links gives its evidence.
 Cost of delay inputs set by flai from I-0418. time_lost_per_cycle 3m: 5m per occurrence × 1 occurrence ÷ 1.6 cycles of 168h (first reported 2026-11-27T22:47:08Z, 11.1 days before this story).
 
 Strategic usage carried over from I-0418: analyzer 1m25s, 1.4522 USD.
+
+### Planning
+
+The proposed remedy, for the story's agent to confirm in its `## Decisions`:
+
+- `flai/.goreleaser.yaml` loses its `before` hooks.
+- `release-flai.yml` gains a `verify` job outside the environment `release` that runs `go mod tidy -diff` and the Go tests, and the `goreleaser` job needs it.
+- `flai.yml`'s `lint` job checks tidiness before a tag is made.
+- `scripts/ci-pins.sh` fails a `before` hook, or a release-environment job that runs the tree's tests or tooling. `scripts/ci-pins-test.sh` reproduces I-0418 against it.
+
+This follows `release-flaiover.yml`, whose image build already runs outside the environment. GoReleaser's own `go build` and cosign still run with the key, as `signs` needs it; `go build` with `CGO_ENABLED=0` runs no dependency's code.
+
+Touches, each a file:
+
+| Touch | Source | Why |
+|-------|--------|-----|
+| `flai/.goreleaser.yaml` | design | the hooks I-0418 names |
+| `.github/workflows/release-flai.yml` | design | the job that holds the key, and the new `verify` job |
+| `.github/workflows/flai.yml` | co-change | 3 of 16 commits with the seed paths; the tidy check before a tag |
+| `scripts/flai-snapshot.sh` | co-change | 3 of 16 commits; its `--skip=before` and comment name the hooks |
+| `scripts/ci-pins.sh` | layout | the CI check every CI run and the smoke tier run |
+| `scripts/ci-pins-test.sh` | layout | new: the test that reproduces I-0418 |
+| `scripts/smoke.sh` | layout | runs the new test beside `ci-pins.sh` |
+| `design/tech/ci.md` | design | the workflow rows and the `ci-pins.sh` rules |
+| `design/system/release-signing.md` | design | the release build and the key's confinement |
+| `design/issues/I-0418-the-release-build-s-goreleaser-hooks-run-go-mod-tidy-and-the-whole-test-suite.md` | design | the second criterion's close |
+| `design/issues/summary.md` | design | regenerated by the close |
+
+`flai touches suggest` listed nothing while the story declared no touches. Seeded with the first three paths, it listed `flai.yml`, `system-flow-check.yml`, and `flai-snapshot.sh`. `system-flow-check.yml` is left out: it runs `ci-pins.sh` already and needs no change. No folder touch. No `after`: the story reads no other story's output.
+
+Figures:
+
+- Forecast 1h30m, raised from flai's 25m. The story touches `flai/`, so its close-out runs the integration and smoke tiers, which took 14m and 31m for S-0897 and S-0900 today. The awk rule and its fixture test add work. Delivery is flai's 07:17Z moved by the same 65m.
+- Cost of delay 7.50 USD a week, as `flai cod` gives it from flai's input of 3m lost per cycle. It stands: the inputs measure the analyzer's five minutes, not the exposure of the release key, which only the operator can price.

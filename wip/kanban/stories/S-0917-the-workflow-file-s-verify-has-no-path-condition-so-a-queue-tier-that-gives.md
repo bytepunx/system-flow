@@ -3,18 +3,63 @@ id: S-0917
 type: story
 nature: improvement
 title: The workflow file's verify has no path condition, so a queue tier that gives when cannot be migrated and keeps both keys
-status: backlog
+status: ready
 owner: alex
 created: 2026-12-09T00:06:27Z
-updated: 2026-12-09T00:06:27Z
-transitions: []
-tags: []
+updated: 2026-12-09T05:12:15Z
+transitions:
+  - to: ready
+    at: 2026-12-09T05:12:12Z
+    by: alex
+tags: [flai, template]
+touches: [design/system/workflow.md, design/adrs/0174-while-the-merge-queue-can-batch-flai-verify-and-the-close-out-leave-the-test.md, design/adrs/0221-while-the-merge-queue-can-batch-a-hand-acceptance-is-refused-until-the-queue.md, design/adrs/0233-while-the-merge-queue-can-batch-the-close-out-runs-a-queue-tier-whose-when.md, design/adrs/README.md, flai/internal/workflow/suites.go, flai/internal/workflow/suites_test.go, flai/internal/workflow/fields.go, flai/internal/workflow/fields_test.go, flai/internal/workflow/baseline.go, flai/internal/workflow/baseline_test.go, flai/internal/workflow/rules.go, flai/internal/workflow/rules_test.go, flai/internal/workitem/front-matter-fields.txt, flai/internal/check/check_workflow.go, flai/internal/check/workflow_test.go, flai/internal/verify/select.go, flai/internal/verify/select_test.go, flai/internal/verify/suites.go, flai/internal/verify/suites_test.go, flai/internal/verify/story.go, flai/internal/verify/story_test.go, flai/cmd/verify.go, flai/cmd/verify_test.go, flai/internal/workitem/rules.go, flai/internal/workitem/rules_test.go, flai/internal/hostapi/verify_suites.go, flai/internal/hostapi/verify_suites_test.go, flai/cmd/accept.go, flai/cmd/accept_suites_test.go, flai/internal/preview/accept.go, flai/internal/preview/accept_test.go, flai/internal/mergequeue/eligible.go, flai/internal/mergequeue/eligible_test.go, flai/internal/mergequeue/batch_test.go, flai/internal/verify/behindmain.go, flai/internal/verify/behindmain_test.go, flai/internal/workitem/transition.go, flai/internal/workitem/transition_test.go, flai/internal/workflow/migrate.go, flai/internal/workflow/migrate_test.go, flai/internal/check/check_layout.go, flai/internal/check/tests_test.go, flai/internal/upgrade/upgrade.go, flai/internal/upgrade/upgrade_test.go, flai/internal/verify/manifest.go, flai/internal/verify/manifest_test.go, flai/cmd/accept_queue_tiers_test.go, docs/operators/settings.md, docs/operators/runbooks/change-the-board.md, docs/users/flai.md, design/system/project-manifest.md, design/system/flai-cli.md, flai/internal/workflow/baseline/board.md, template/root/design/workflows/board.md, template/CHANGELOG.md, scripts/close-out.sh, template/root/scripts/close-out.sh, design/workflows/board.md, system-flow.yaml, flai/cmd/suites_e2e_test.go, flai/cmd/testdata/e2e-suites-board.md, design/conventions/tooling.md, design/issues/I-0429-the-workflow-file-s-verify-has-no-path-condition-so-a-queue-tier-that-gives.md]
 agent:
   harness: claude-code
   model: claude-opus-5-5
   config:
     effort: high
-draft: true
+usage:
+  source: sum
+  seconds: 0
+  models: []
+  strategic:
+    - kind: planner
+      seconds: 9
+      estimated: true
+      models:
+        - model: claude-opus-5-5
+          input: 3
+          output: 1062
+          cache_read: 250407
+          cache_write: 5309
+          cost: 0.1138
+    - kind: orchestrator
+      seconds: 7
+      estimated: true
+      models:
+        - model: claude-opus-5-5
+          input: 0
+          output: 10
+          cache_read: 33732
+          cache_write: 1347
+          cost: 0.0118
+cost_of_delay:
+  inputs:
+    time_lost_per_cycle: 5m
+    by: orchestrator
+    at: 2026-12-09T05:05:16Z
+  value: 12.5
+  by: planner-S-0917
+  at: 2026-12-09T05:10:52Z
+forecast:
+  duration: 2h30m
+  delivery: 2026-12-09T13:12:00Z
+  basis: "Its own forecast of 2h30m; 12th in the pull order with an in-progress limit of 3, behind S-0896, S-0903, S-0908, S-0915, S-0901, S-0913, S-0920, S-0914, S-0911, S-0912, S-0910, S-0907, S-0905 and S-0909."
+  by: flai
+  at: 2026-12-09T05:12:15Z
+finalized:
+  by: alex
+  at: 2026-12-09T05:12:03Z
 ---
 # S-0917 The workflow file's verify has no path condition, so a queue tier that gives when cannot be migrated and keeps both keys
 
@@ -27,5 +72,37 @@ This story remediates [I-0429](../../../design/issues/I-0429-the-workflow-file-s
 - [ ] I-0429 is closed with `flai issue close I-0429 --reason` saying what fixed it
 
 ## Tasks
+- T-3867 Record the path condition on a transition's verify, and the retirement of queue and when, in an ADR refining ADR-0312 §2 and ADR-0323
+- T-3871 Parse and check the path condition on a transition's verify in the workflow file
+- T-3874 The close-out and the move's verified rule need a suite verify's when names only for a story it matches
+- T-3878 The acceptance's gates and the merge queue's eligibility read verify's when on the transition they judge
+- T-3880 Carry a queue tier's when over to verify's when in the mapping, the check's advice, and the upgrade, and ignore queue and when once the file decides
+- T-3885 Document verify's when and the retired queue and when for operators, users, and the template's workflow file
+- T-3888 Move this repository's integration and smoke from queue and when to verify's when in design/workflows/board.md, with no change to what any step runs
+- T-3894 Close I-0429 with the reason that verify's when now carries a queue tier's when, and queue and when are retired
 
 ## Notes
+
+### Planning
+
+The fix proposed, from I-0429's instance and TH-1336: a transition's `verify` gains `when`, a map from a suite to path patterns. A move needs that suite only for a story whose claim or changed paths match, and otherwise leaves it to the merge queue's batch. ADR-0323's mapping carries a `queue` tier's `when` over to it, and `queue` and `when` are then ignored once the workflow file decides. T-3867 records it in an ADR before any code changes.
+
+Touches. S-0917 declared none. Each comes from one of three sources:
+
+- Design: `design/system/workflow.md` § "What stands in place of queue and when (S-0813)", ADR-0323 §5's ADRs 0174, 0221, and 0233, and I-0429's file.
+- Layout, from an explorer's read of the code:
+  - the workflow parser, its strict key list, and its clones: `suites.go`, `fields.go`, `baseline.go`, `rules.go`, `front-matter-fields.txt`;
+  - the close-out and the move's rule: `verify/suites.go`, `story.go`, `cmd/verify.go`, `workitem/rules.go`, `hostapi/verify_suites.go`;
+  - the acceptance's gates: `transition.go`, `preview/accept.go`, `behindmain.go`, `cmd/accept.go`, `mergequeue/eligible.go`;
+  - the migration and the retirement: `migrate.go`, `check_layout.go`, `upgrade.go`, `verify/manifest.go`;
+  - the documents and this repository's `system-flow.yaml`, `design/workflows/board.md`, and `tooling.md`'s project addition;
+  - each file's tests beside it.
+- Co-change: `flai touches suggest` listed `design/adrs/README.md`, which the new ADR regenerates, and `template/CHANGELOG.md`, which the template's changed workflow file and close-out script need. Its other entries are hubs this story has no reason to change.
+
+The new ADR's file is not named yet; it joins T-3867's touches when that task closes. No folder touch is kept.
+
+Forecast: 2h30m. `flai forecast` gave 2h4m at size 66. I raised it because S-0813 took 2h22m of agent work on the same mapping, check, and upgrade code. This story adds a parser key and three groups of readers on top of that. Its close-out also runs `integration` and `smoke`, which take about twelve minutes.
+
+Cost of delay: 12.50 USD a week, as `flai cod` gives it from the 5m time-lost input set on TH-1401.
+
+No `after`: this story reads no output of another open story.
