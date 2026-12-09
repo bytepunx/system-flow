@@ -45,10 +45,12 @@ type edgeKindFields struct {
 	Kind string `yaml:"kind"`
 }
 
-// verifyFields is a transition's verify as a mapping, {suites, severity}.
+// verifyFields is a transition's verify as a mapping, {suites, severity,
+// when}.
 type verifyFields struct {
-	Suites   *Suites `yaml:"suites"`
-	Severity string  `yaml:"severity"`
+	Suites   *Suites             `yaml:"suites"`
+	Severity string              `yaml:"severity"`
+	When     map[string][]string `yaml:"when"`
 }
 
 // runsFields is a state's runs, {suites, kluster}.

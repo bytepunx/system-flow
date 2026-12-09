@@ -1,6 +1,7 @@
 package workflow
 
 import (
+	"maps"
 	"slices"
 	"strings"
 	"testing"
@@ -210,5 +211,40 @@ func TestMoveRules(t *testing.T) {
 	}
 	if tr, _ := bare.Find(TypeStory, "in-progress", "review"); bare.VerifyOf(TypeStory, tr) != nil {
 		t.Error("a listed verified with no verify reads a verify; the move's check needs every suite")
+	}
+}
+
+// S-0917 (ADR-0359 §1): VerifyOf keeps when, the transition's own in a file
+// that gives the keys, and a copy of it where it reads the baseline's
+// verify; a copy shares no map or list with what it copies.
+func TestVerifyOfKeepsWhen(t *testing.T) {
+	w := parsed(t, whenBoard)
+	for _, m := range []struct{ from, to string }{{"in-progress", "review"}, {"review", "done"}} {
+		tr, ok := w.Find(TypeStory, m.from, m.to)
+		if !ok {
+			t.Fatalf("no move from %s to %s", m.from, m.to)
+		}
+		if v := w.VerifyOf(TypeStory, tr); v == nil || !maps.EqualFunc(v.When, tr.Verify.When, slices.Equal) || v.WhenLine != tr.Verify.WhenLine {
+			t.Errorf("%s → %s reads %+v, want its own when %v", m.from, m.to, v, tr.Verify.When)
+		}
+	}
+	src := &Verify{Suites: Suites{Names: []string{"static", "smoke"}}, When: map[string][]string{"smoke": {"flai/**"}}, WhenLine: 4}
+	c := src.clone()
+	c.When["smoke"][0] = "changed"
+	c.When["static"] = []string{"x"}
+	c.Suites.Names[0] = "changed"
+	if src.When["smoke"][0] != "flai/**" || len(src.When) != 1 || src.Suites.Names[0] != "static" || c.WhenLine != 4 {
+		t.Errorf("a copy of a verify shares its when or suites: %+v, copy %+v", src, c)
+	}
+	var none *Verify
+	if none.clone() != nil {
+		t.Error("a copy of no verify is not nil")
+	}
+	// the baseline's verify, which VerifyOf copies for a file without the
+	// keys, gives no when
+	old := parsed(t, reviewBoard)
+	tr, _ := old.Find(TypeStory, "in-progress", "review")
+	if v := old.VerifyOf(TypeStory, tr); v == nil || v.When != nil {
+		t.Errorf("a file without the keys reads %+v on the move to review, want the baseline's, with no when", v)
 	}
 }

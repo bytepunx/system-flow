@@ -2,6 +2,7 @@ package workflow
 
 import (
 	"fmt"
+	"maps"
 	"os"
 	"path/filepath"
 	"slices"
@@ -308,5 +309,30 @@ func TestBaselineIsACopy(t *testing.T) {
 	if b.States[3].Runs.Kluster[0] != KlusterDeploy || !b.Transitions[2].Verify.Suites.All || b.Transitions[2].Verify.Severity != SeverityWarn ||
 		!b.VerifyAt.Batch.All || !b.VerifyAt.CI.All {
 		t.Errorf("a change to one copy's verify, runs, or verify_at reached the next: %+v %+v %+v", b.States[3].Runs, b.Transitions[2].Verify, b.VerifyAt)
+	}
+}
+
+// S-0917 (ADR-0359 §1): Clone keeps a verify's when and its line, and the
+// copy shares no map or list with the original.
+func TestCloneKeepsVerifyWhen(t *testing.T) {
+	w := mustParse(t, whenBoard)
+	c := w.Clone()
+	v := c.Transitions[1].Verify
+	if v == nil || v.WhenLine != 17 || !maps.EqualFunc(v.When, w.Transitions[1].Verify.When, slices.Equal) {
+		t.Fatalf("the clone's verify: %+v, want the original's when", v)
+	}
+	v.When["smoke"][0] = "changed"
+	v.When["integration"] = nil
+	delete(v.When, "smoke")
+	c.Transitions[3].Verify.When["integration"][1] = "changed"
+	want := map[string][]string{"integration": {"flai/**", "template/**"}, "smoke": {"flai/**"}}
+	if got := w.Transitions[1].Verify.When; !maps.EqualFunc(got, want, slices.Equal) {
+		t.Errorf("a change to the clone's when reached the original: %v", got)
+	}
+	if got := w.Transitions[3].Verify.When["integration"]; !slices.Equal(got, []string{"flai/**", "!flai/docs/**"}) {
+		t.Errorf("a change to the clone's patterns reached the original: %v", got)
+	}
+	if c := mustParse(t, suited).Clone(); c.Transitions[0].Verify.When != nil {
+		t.Errorf("a clone of a verify without when gives one: %+v", c.Transitions[0].Verify)
 	}
 }

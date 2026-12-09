@@ -33,5 +33,5 @@ workflow.timer.point: first last
 workflow.timer.point.edge: kind
 workflow.transition: by effects from rules to types verify
 workflow.transition.rule: rule severity
-workflow.transition.verify: severity suites
+workflow.transition.verify: severity suites when
 workflow.verify_at: batch ci publish

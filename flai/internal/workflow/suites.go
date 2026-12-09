@@ -1,12 +1,16 @@
 package workflow
 
 import (
+	"cmp"
 	"fmt"
+	"maps"
 	"slices"
 	"strings"
 
 	"github.com/goccy/go-yaml"
 	"github.com/goccy/go-yaml/ast"
+
+	"github.com/bytepunx/system-flow/flai/internal/manifest"
 )
 
 // SuitesAll is the word that names every suite, in place of a list
@@ -45,13 +49,22 @@ type Suites struct {
 }
 
 // Verify is what a move by a transition needs its last flai verify to have
-// passed: the suites, and the severity of the rule, empty for refuse
-// (ADR-0312 §2).
+// passed: the suites, the severity of the rule, empty for refuse
+// (ADR-0312 §2), and the path patterns of the suites it needs only for a
+// story they match (ADR-0359 §1).
 type Verify struct {
 	Suites   Suites `json:"suites"`
 	Severity string `json:"severity,omitempty"`
+	// When is the path patterns of each suite that, while the merge queue
+	// can batch, a move needs only for a story whose claim or changed paths
+	// one of them matches, and leaves to the batch otherwise (ADR-0359 §2);
+	// nil when verify gives none. A map keeps no order: what reads its
+	// suites in order reads them sorted by name.
+	When map[string][]string `json:"when,omitempty"`
 	// Line is the file line of the transition's verify key.
 	Line int `json:"line"`
+	// WhenLine is the file line of verify's when key, 0 when it gives none.
+	WhenLine int `json:"when_line,omitempty"`
 }
 
 // Runs is what a state runs when a story enters it: suites, the cluster's
@@ -118,10 +131,10 @@ func (s *Suites) UnmarshalYAML(n ast.Node) error {
 	return nil
 }
 
-const verifyShape = "verify is all, a list of suites such as [static, behavior], or {suites: all | [<suite>, ...], severity: refuse | warn} (ADR-0312 §2)"
+const verifyShape = "verify is all, a list of suites such as [static, behavior], or {suites: all | [<suite>, ...], severity: refuse | warn, when: {<suite>: [<pattern>, ...]}} (ADR-0312 §2, ADR-0359 §1)"
 
 // UnmarshalYAML reads a transition's verify: all, a list of suites, or
-// {suites, severity}.
+// {suites, severity, when}.
 func (v *Verify) UnmarshalYAML(n ast.Node) error {
 	if _, ok := n.(*ast.MappingNode); !ok && pairs(n) == nil {
 		var s Suites
@@ -134,14 +147,17 @@ func (v *Verify) UnmarshalYAML(n ast.Node) error {
 	if err := noValue(n, "suites", "verify's suites is all or a list of suites; give them, or leave verify out"); err != nil {
 		return err
 	}
+	if err := noValue(n, "when", "verify's when gives no value; "+whenShape+", or leave when out"); err != nil {
+		return err
+	}
 	var f verifyFields
 	if err := yaml.NodeToValue(n, &f, yaml.Strict()); err != nil {
 		return err
 	}
 	if f.Suites == nil {
-		return shapeError(n, "verify's mapping needs suites, all or a list of suites, besides severity; "+verifyShape)
+		return shapeError(n, "verify's mapping needs suites, all or a list of suites, besides severity and when; "+verifyShape)
 	}
-	*v = Verify{Suites: *f.Suites, Severity: f.Severity}
+	*v = Verify{Suites: *f.Suites, Severity: f.Severity, When: f.When, WhenLine: pairLine(n, "when")}
 	return nil
 }
 
@@ -259,7 +275,58 @@ func (p *reader) verify(at string, v *Verify) *Problem {
 	if v.Severity != "" && !slices.Contains(Severities, v.Severity) {
 		return p.fail(at+".verify.severity", "verify's severity %q is not one of %s", v.Severity, strings.Join(Severities, ", "))
 	}
+	return p.when(at+".verify.when", v)
+}
+
+const whenShape = "when maps each suite it conditions to a list of path patterns, such as {integration: [flai/**, template/**]} (ADR-0359 §1)"
+
+// when is the problem with verify v's when, at field, its path: a when
+// that names no suite, a suite that is all, not kebab-case, or one a list of
+// suites does not name, and a suite given no pattern or a pattern that is
+// not valid, in file order (ADR-0359 §1). A suite given twice the YAML
+// parse refuses.
+func (p *reader) when(field string, v *Verify) *Problem {
+	if _, ok := p.lines[field]; !ok {
+		return nil
+	}
+	if len(v.When) == 0 {
+		return p.fail(field, "verify's when names no suite; "+whenShape+", or leave when out")
+	}
+	suites := slices.SortedFunc(maps.Keys(v.When), func(a, b string) int {
+		return cmp.Or(cmp.Compare(p.line(field+"."+a), p.line(field+"."+b)), cmp.Compare(a, b))
+	})
+	for _, suite := range suites {
+		at := field + "." + suite
+		switch {
+		case suite == SuitesAll:
+			return p.fail(at, "when gives all patterns, but all names every suite and is no suite's name; give the patterns of each suite they condition")
+		case !kebab.MatchString(suite):
+			return p.fail(at, "when's suite %q is not kebab-case; name a suite as the manifest's tests give it, lowercase words joined by dashes", suite)
+		case !v.Needs(suite):
+			return p.fail(at, "when gives suite %s patterns, but verify's suites, %s, do not name it; add it to the suites, give suites: all, or remove it from when (ADR-0359 §1)", suite, strings.Join(v.Suites.Names, ", "))
+		}
+		patterns := v.When[suite]
+		if len(patterns) == 0 {
+			return p.fail(at, "when gives suite %s no path pattern; give at least one, such as flai/**, or remove the suite from when (ADR-0359 §1)", suite)
+		}
+		for j, pattern := range patterns {
+			if r := PatternProblem(pattern); r != "" {
+				return p.fail(fmt.Sprintf("%s[%d]", at, j), "when's pattern %q of suite %s %s", pattern, suite, r)
+			}
+		}
+	}
 	return nil
+}
+
+// PatternProblem says what is wrong with a path pattern of a tier's when or
+// a verify's when, "" when it is valid: a pattern as claims.shared takes
+// one, after a leading ! that excludes what it matches (ADR-0233,
+// ADR-0359 §1).
+func PatternProblem(pattern string) string {
+	if errs := (manifest.Claims{Shared: []string{strings.TrimPrefix(pattern, "!")}}).Errors(); len(errs) > 0 {
+		return errs[0].Reason
+	}
+	return ""
 }
 
 // runs is the problem with state s's runs, at at, the state's path.
@@ -336,7 +403,9 @@ type Named struct {
 
 // NamedSuites lists each suite name the file gives, once for every place it
 // is given, in the order transitions, states, then verify_at's points, and
-// whether any place gives all. A place that gives all lists no name.
+// whether any place gives all. A place that gives all lists no name, save
+// the suites a transition's verify of all names in its when, on when's
+// line, sorted (ADR-0359 §1).
 func (w Workflow) NamedSuites() (named []Named, all bool) {
 	add := func(s *Suites, where, name string) {
 		if s == nil {
@@ -350,8 +419,15 @@ func (w Workflow) NamedSuites() (named []Named, all bool) {
 		}
 	}
 	for _, t := range w.Transitions {
-		if t.Verify != nil {
-			add(&t.Verify.Suites, WhereTransition, strings.Join(t.From, ", ")+" → "+t.To)
+		if t.Verify == nil {
+			continue
+		}
+		name := strings.Join(t.From, ", ") + " → " + t.To
+		add(&t.Verify.Suites, WhereTransition, name)
+		if t.Verify.Suites.All {
+			for _, suite := range slices.Sorted(maps.Keys(t.Verify.When)) {
+				named = append(named, Named{Suite: suite, Where: WhereTransition, Name: name, Line: t.Verify.WhenLine})
+			}
 		}
 	}
 	for _, s := range w.States {
@@ -399,4 +475,184 @@ func cloneSuites(s *Suites) *Suites {
 	c := *s
 	c.Names = slices.Clone(s.Names)
 	return &c
+}
+
+// Needs reports whether a move by the transition needs suite, with or
+// without a condition: verify gives all, or its list names suite.
+func (v Verify) Needs(suite string) bool {
+	return v.Suites.All || slices.Contains(v.Suites.Names, suite)
+}
+
+// WhenOf is a copy of v's when, nil when v is nil or gives none.
+func (v *Verify) WhenOf() map[string][]string {
+	if v == nil {
+		return nil
+	}
+	return cloneWhen(v.When)
+}
+
+// Split answers, of the suites v's when conditions, those a move needs for
+// a story whose claim and changed paths are these, as StoryMatch matches
+// them, and those it leaves to the merge queue's batch, each sorted by name
+// (ADR-0359 §2). It judges only when's suites, and not whether the queue
+// can batch, which the caller does; nil, nil when v is nil or gives no
+// when.
+func (v *Verify) Split(claim, changed []string) (needed, left []string) {
+	if v == nil {
+		return nil, nil
+	}
+	return SplitWhen(v.When, claim, changed)
+}
+
+// SplitWhen is Verify.Split of a when, such as WhenFrom's.
+func SplitWhen(when map[string][]string, claim, changed []string) (needed, left []string) {
+	for _, suite := range slices.Sorted(maps.Keys(when)) {
+		if _, _, ok := StoryMatch(when[suite], claim, changed); ok {
+			needed = append(needed, suite)
+		} else {
+			left = append(left, suite)
+		}
+	}
+	return needed, left
+}
+
+// GivesVerifyWhen reports whether any transition's verify gives when, after
+// which flai ignores queue and when on every test tier (ADR-0359 §5). A
+// file that gives none of ADR-0312's keys reads as the baseline, which
+// gives none.
+func (w Workflow) GivesVerifyWhen() bool {
+	return slices.ContainsFunc(w.Transitions, func(t Transition) bool {
+		return t.Verify != nil && len(t.Verify.When) > 0
+	})
+}
+
+// WhenFrom is the joined when of the verify of each transition an item of
+// type typ may take out of state, which a close-out there reads
+// (ADR-0359 §3): a suite's patterns from each transition that gives them, in
+// file order, each once. A suite one of those transitions needs without a
+// when entry, named in its list or under all, is needed without condition
+// and left out. A file that gives none of ADR-0312's keys reads as the
+// baseline's, as NeededSuites reads it. Nil when no suite is left.
+func (w Workflow) WhenFrom(typ, state string) map[string][]string {
+	if !w.UsesSuiteKeys() {
+		w = Baseline()
+	}
+	var verifies []*Verify
+	for _, t := range w.From(typ, state) {
+		if t.Verify != nil {
+			verifies = append(verifies, t.Verify)
+		}
+	}
+	var out map[string][]string
+	for _, v := range verifies {
+		for _, suite := range slices.Sorted(maps.Keys(v.When)) {
+			if out == nil {
+				out = map[string][]string{}
+			}
+			for _, p := range v.When[suite] {
+				if !slices.Contains(out[suite], p) {
+					out[suite] = append(out[suite], p)
+				}
+			}
+		}
+	}
+	for suite := range out {
+		for _, v := range verifies {
+			if _, ok := v.When[suite]; !ok && v.Needs(suite) {
+				delete(out, suite)
+				break
+			}
+		}
+	}
+	if len(out) == 0 {
+		return nil
+	}
+	return out
+}
+
+// FirstMatch is the first of entries that a pattern matches and no !
+// pattern does, as Matching reads them, and the first pattern that matches
+// it; ok is false when none does. An entry may be a path or a claim's entry,
+// a folder such as flai/internal/check or a sub-project's path such as flai,
+// which a pattern such as flai/** matches as it matches a path below it
+// (ADR-0233). It is the one matcher of a tier's when and a verify's when.
+func FirstMatch(patterns, entries []string) (pattern, entry string, ok bool) {
+	in, out := splitPatterns(patterns)
+	for _, e := range entries {
+		if pattern, ok := matchPath(in, out, e); ok {
+			return pattern, e, true
+		}
+	}
+	return "", "", false
+}
+
+// StoryMatch is FirstMatch on a story's claim, as Holds.Claim reads it, and
+// then on the paths its branch changes (ADR-0233, ADR-0359 §2).
+func StoryMatch(patterns, claim, changed []string) (pattern, entry string, ok bool) {
+	if pattern, entry, ok = FirstMatch(patterns, claim); ok {
+		return pattern, entry, ok
+	}
+	return FirstMatch(patterns, changed)
+}
+
+// Matching are the paths, in their order, that a pattern matches and no !
+// pattern does.
+func Matching(patterns, paths []string) []string {
+	in, out := splitPatterns(patterns)
+	var got []string
+	for _, p := range paths {
+		if _, ok := matchPath(in, out, p); ok {
+			got = append(got, p)
+		}
+	}
+	return got
+}
+
+// splitPatterns are patterns as claims to match: in those without a leading
+// !, and out those with one, without it.
+func splitPatterns(patterns []string) (in, out manifest.Claims) {
+	for _, p := range patterns {
+		if rest, ok := strings.CutPrefix(p, "!"); ok {
+			out.Shared = append(out.Shared, rest)
+		} else {
+			in.Shared = append(in.Shared, p)
+		}
+	}
+	return in, out
+}
+
+// matchPath is the first pattern of in that matches p, and whether one does
+// and no pattern of out does.
+func matchPath(in, out manifest.Claims, p string) (string, bool) {
+	pattern, ok := in.Match(p)
+	if !ok {
+		return "", false
+	}
+	if _, ok := out.Match(p); ok {
+		return "", false
+	}
+	return pattern, true
+}
+
+// clone is a copy of v that shares no list or map with it, nil for nil.
+func (v *Verify) clone() *Verify {
+	if v == nil {
+		return nil
+	}
+	c := *v
+	c.Suites.Names = slices.Clone(v.Suites.Names)
+	c.When = cloneWhen(v.When)
+	return &c
+}
+
+// cloneWhen is a copy of when that shares no list with it.
+func cloneWhen(when map[string][]string) map[string][]string {
+	if when == nil {
+		return nil
+	}
+	out := make(map[string][]string, len(when))
+	for suite, patterns := range when {
+		out[suite] = slices.Clone(patterns)
+	}
+	return out
 }

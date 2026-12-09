@@ -185,6 +185,9 @@ func TestAWorkflowThatFailsARuleGivesItsFinding(t *testing.T) {
 	}
 }
 
+// reviewVerify is the baseline's verify on the move to review.
+const reviewVerify = "    verify: {suites: all, severity: warn}\n"
+
 // S-0741: the project's workflow file is parsed in place of the repository's
 // workflow: a problem keeping it from parsing is one finding under the
 // problem's code, on its line, and nothing else is checked on the file; a file
@@ -207,6 +210,9 @@ func TestTheProjectsWorkflowFileIsChecked(t *testing.T) {
 		{"a field outside the allowed values", swap("{name: done, kind: accepted}", "{name: done, kind: finished}"), workflow.CodeFile, 10, `states[4].kind: state done's kind "finished" is not one of`},
 		{"a rule flai lacks", swap("rules: [criteria-present, not-draft, after-done]}", "rules: [criteria-present, signed-off]}"), workflow.CodeRule, 13, "names rule signed-off, which flai does not implement"},
 		{"a timer of no state", swap("sum: [review]}", "sum: [checking]}"), workflow.CodeTimer, lineOf(t, base, "sum: [review]}"), `timer review's sum names "checking", which is no state of the file`},
+		{"a when naming a suite its verify does not", swap(reviewVerify, "    verify: {suites: [static], severity: warn, when: {smoke: [flai/**]}}\n"), workflow.CodeFile, lineOf(t, base, strings.TrimSpace(reviewVerify)), "verify.when.smoke: when gives suite smoke patterns, but verify's suites, static, do not name it"},
+		{"a when with an empty pattern list", swap(reviewVerify, "    verify: {suites: all, severity: warn, when: {smoke: []}}\n"), workflow.CodeFile, lineOf(t, base, strings.TrimSpace(reviewVerify)), "verify.when.smoke: when gives suite smoke no path pattern"},
+		{"a when with an invalid pattern", swap(reviewVerify, "    verify: {suites: all, severity: warn, when: {smoke: [flai/**, /etc]}}\n"), workflow.CodeFile, lineOf(t, base, strings.TrimSpace(reviewVerify)), `verify.when.smoke[1]: when's pattern "/etc" of suite smoke is an absolute path`},
 		{"no pull", swap("effects: [pull], ", ""), codeNoPull, 12, "no transition gives stories the pull effect"},
 		{"a dead end", strings.Replace(swap("  - {name: cancelled, kind: cancelled}\n", "  - {name: cancelled, kind: cancelled}\n  - {name: stuck, kind: waiting}\n"), "  - {from: ready, to: backlog}\n", "  - {from: ready, to: backlog}\n  - {from: review, to: stuck}\n", 1),
 			codeDeadEnd, 12, "state stuck leads by no chain of transitions"},
@@ -601,5 +607,30 @@ func TestTheBaselineGivesNoSuiteFinding(t *testing.T) {
 		if _, ok := hasFinding(got, codeSuite, at+" names suite static", "system-flow.yaml declares no test tiers"); !ok {
 			t.Errorf("no workflow.suite on %s's static saying the manifest has no tiers: %+v", at, got)
 		}
+	}
+}
+
+// S-0917 (ADR-0359 §1): a suite a verify of all names only in its when is
+// held against the tiers as a suite the file names, a workflow.suite error
+// on when's line when no tier has it; a when on a suite a tier has gives
+// nothing.
+func TestTheSuitesAVerifyWhenNamesAreHeldAgainstTheTiers(t *testing.T) {
+	board := suitesBoard(t, "all, when: {behaviour: [flai/**]}", "all", "{batch: all}")
+	got, repo := suiteFindings(t, suiteTiers, board)
+	if err := repo.FlowErr(); err != nil {
+		t.Fatalf("a when naming an unknown suite is refused: %v", err)
+	}
+	if len(got) != 1 {
+		t.Fatalf("want the workflow.suite on behaviour alone: %+v", got)
+	}
+	f, ok := hasFinding(got, codeSuite, "transition in-progress → review's verify names suite behaviour, which no test tier has")
+	if !ok {
+		t.Fatalf("no workflow.suite on behaviour in %+v", got)
+	}
+	if want := lineOf(t, board, "when: {behaviour:"); f.Level != Error || f.Path != boardRel || f.Line != want {
+		t.Errorf("workflow.suite: level %s at %s:%d; want an error at %s:%d", f.Level, f.Path, f.Line, boardRel, want)
+	}
+	if got, _ := suiteFindings(t, suiteTiers, suitesBoard(t, "all, when: {behavior: [flai/**], perf: [\"flai/**\", \"!flai/docs/**\"]}", "all", "{batch: all}")); len(got) != 0 {
+		t.Errorf("a when on suites the tiers have: %+v", got)
 	}
 }

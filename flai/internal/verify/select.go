@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/bytepunx/system-flow/flai/internal/manifest"
+	"github.com/bytepunx/system-flow/flai/internal/workflow"
 )
 
 // The placeholders a tier's command may hold as whole arguments.
@@ -201,10 +202,7 @@ func SelectStoryLeavingQueue(fsys fs.FS, tiers []Tier, paths, claim, suites []st
 		// covered again below, by the tiers that run alone
 		s.CoveredBy = ""
 		if s.Tier.Queue {
-			pattern, entry, ok := firstMatching(s.Tier.When, claim)
-			if !ok {
-				pattern, entry, ok = firstMatching(s.Tier.When, paths)
-			}
+			pattern, entry, ok := workflow.StoryMatch(s.Tier.When, claim, paths)
 			if !ok {
 				queued = append(queued, s)
 				continue
@@ -331,57 +329,11 @@ func allArgv(t Tier) []string {
 	return argv
 }
 
-// matching are the paths that a pattern matches and no ! pattern does.
+// matching are the paths that a pattern matches and no ! pattern does,
+// as workflow.Matching reads them, so that a tier's paths and when and a
+// verify's when read one language.
 func matching(patterns, paths []string) []string {
-	in, out := splitPatterns(patterns)
-	var got []string
-	for _, p := range paths {
-		if _, ok := matchPath(in, out, p); ok {
-			got = append(got, p)
-		}
-	}
-	return got
-}
-
-// firstMatching is the first of entries that a pattern matches and no !
-// pattern does, as matching reads them, and the first pattern that matches
-// it; ok is false when none does. An entry may be a path or a claim's entry,
-// a folder such as flai/internal/check or a sub-project's path such as flai,
-// which a pattern such as flai/** matches as it matches a path below it.
-func firstMatching(patterns, entries []string) (pattern, entry string, ok bool) {
-	in, out := splitPatterns(patterns)
-	for _, e := range entries {
-		if pattern, ok := matchPath(in, out, e); ok {
-			return pattern, e, true
-		}
-	}
-	return "", "", false
-}
-
-// splitPatterns are patterns as claims to match: in those without a leading
-// !, and out those with one, without it.
-func splitPatterns(patterns []string) (in, out manifest.Claims) {
-	for _, p := range patterns {
-		if rest, ok := strings.CutPrefix(p, "!"); ok {
-			out.Shared = append(out.Shared, rest)
-		} else {
-			in.Shared = append(in.Shared, p)
-		}
-	}
-	return in, out
-}
-
-// matchPath is the first pattern of in that matches p, and whether one does
-// and no pattern of out does.
-func matchPath(in, out manifest.Claims, p string) (string, bool) {
-	pattern, ok := in.Match(p)
-	if !ok {
-		return "", false
-	}
-	if _, ok := out.Match(p); ok {
-		return "", false
-	}
-	return pattern, true
+	return workflow.Matching(patterns, paths)
 }
 
 // fill is argv with each placeholder that lists holds replaced by its list,

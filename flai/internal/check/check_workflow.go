@@ -81,7 +81,10 @@ func (c *checker) workflow() {
 // against the suites of the manifest's test tiers, each tier's
 // SuiteOrDefault (ADR-0312 §9). A suite the file names that no tier has is
 // workflow.suite, an error on the line it is named on, once for each place
-// that names it; all is no suite's name and never one. A suite of a tier
+// that names it, a suite a verify of all names in its when among them, on
+// when's line (ADR-0359 §1); all is no suite's name and never one. A when
+// the parser refuses, naming a suite its verify does not, an empty pattern
+// list, or an invalid pattern, is the file's one workflow.file finding. A suite of a tier
 // that is not manual, which no transition, state, or point names, is
 // workflow.suite-unnamed, a warning once for the suite, on verify_at's line
 // or else the transitions', naming its tiers that are not manual: no step

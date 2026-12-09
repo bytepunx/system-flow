@@ -625,9 +625,9 @@ func TestFirstMatchingReadsAClaimsFoldersAndSubProjects(t *testing.T) {
 		{[]string{"flai/**", "!flai/internal/**"}, "flai/internal/check", ""},
 		{[]string{"flai/internal/verify/**"}, "flai", ""},
 	} {
-		pattern, entry, ok := firstMatching(tc.patterns, []string{tc.entry})
+		pattern, entry, ok := workflow.FirstMatch(tc.patterns, []string{tc.entry})
 		if pattern != tc.want || ok != (tc.want != "") || (ok && entry != tc.entry) {
-			t.Errorf("firstMatching(%q, %q) = %q, %q, %v, want %q", tc.patterns, tc.entry, pattern, entry, ok, tc.want)
+			t.Errorf("workflow.FirstMatch(%q, %q) = %q, %q, %v, want %q", tc.patterns, tc.entry, pattern, entry, ok, tc.want)
 		}
 	}
 }

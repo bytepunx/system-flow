@@ -101,9 +101,7 @@ func (w Workflow) VerifyOf(typ string, t Transition) *Verify {
 	}
 	for _, from := range t.From {
 		if b, ok := baseline().Find(typ, from, t.To); ok && b.Verify != nil {
-			v := *b.Verify
-			v.Suites.Names = slices.Clone(v.Suites.Names)
-			return &v
+			return b.Verify.clone()
 		}
 	}
 	return nil

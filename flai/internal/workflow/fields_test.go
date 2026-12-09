@@ -7,9 +7,9 @@ import (
 )
 
 // S-0806: Fields lists the keys of the front matter and of each mapping in
-// it from the types the file decodes into, ADR-0312's keys among them, so
-// that front-matter-fields.txt carries them and a release that adds them
-// raises flai.minimum.
+// it from the types the file decodes into, ADR-0312's keys among them and
+// ADR-0359's when in verify (S-0917), so that front-matter-fields.txt
+// carries them and a release that adds them raises flai.minimum.
 func TestFieldsAreTheDecodersKeys(t *testing.T) {
 	f := Fields()
 	names := slices.Sorted(maps.Keys(f))
@@ -22,7 +22,7 @@ func TestFieldsAreTheDecodersKeys(t *testing.T) {
 		"workflow.state.runs":        {"kluster", "suites"},
 		"workflow.transition":        {"by", "effects", "from", "rules", "to", "types", "verify"},
 		"workflow.transition.rule":   {"rule", "severity"},
-		"workflow.transition.verify": {"severity", "suites"},
+		"workflow.transition.verify": {"severity", "suites", "when"},
 		"workflow.timer":             {"counts", "from", "name", "sum", "title", "to", "types", "until"},
 		"workflow.timer.point":       {"first", "last"},
 		"workflow.timer.point.edge":  {"kind"},
