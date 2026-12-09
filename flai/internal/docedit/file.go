@@ -166,6 +166,11 @@ func FileSave(repo *workitem.Repo, r execx.Runner, rel, content string, opt Save
 			return nil, err
 		}
 		sheet = path.Clean(s)
+		// Refused before anything is written: the stylesheet is read for
+		// the put-back and written beside the tokens.
+		if err := confine(at.root, filepath.Join(at.root, filepath.FromSlash(sheet)), sheet); err != nil {
+			return nil, err
+		}
 	}
 	if !at.absent && content == old {
 		return &FileResult{Result: Result{Path: clean, Hash: Hash(old), Unchanged: true, Warnings: []check.Finding{}}}, nil
@@ -294,8 +299,12 @@ func WriteStylesheet(root, sheet, tokens string, content []byte) error {
 
 // writeStylesheet writes css to the stylesheet sheet under root, replacing
 // it in one step when it is there and creating it and its folders when not.
+// A stylesheet, or a folder of it, that is a link out of root is refused.
 func writeStylesheet(root, sheet, css string) error {
 	abs := filepath.Join(root, filepath.FromSlash(sheet))
+	if err := confine(root, abs, sheet); err != nil {
+		return err
+	}
 	if _, err := os.Stat(abs); err == nil {
 		if err := writeAtomic(abs, css); err != nil {
 			return fmt.Errorf("write the design stylesheet %s: %w", sheet, err)
@@ -343,11 +352,19 @@ func locateFile(repo *workitem.Repo, rel, story string, create bool) (filePlace,
 		}
 		p := filepath.Join(root, filepath.FromSlash(clean))
 		if st, err := os.Stat(p); err == nil && st.Mode().IsRegular() {
+			// A link out of the checkout is refused, not passed over for the
+			// next root: the file is there, and it is not flai's to reach.
+			if err := confine(root, p, clean); err != nil {
+				return filePlace{}, err
+			}
 			return filePlace{place: place{repo: in, abs: p, clean: clean, story: id}, root: root}, nil
 		}
 	}
 	if create {
 		p := filepath.Join(roots[0], filepath.FromSlash(clean))
+		if err := confine(roots[0], p, clean); err != nil {
+			return filePlace{}, err
+		}
 		return filePlace{place: place{repo: in, abs: p, clean: clean, story: id}, root: roots[0], absent: true}, nil
 	}
 	return filePlace{}, fmt.Errorf("%s does not exist%s", clean, where)

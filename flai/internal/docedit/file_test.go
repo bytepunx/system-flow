@@ -504,3 +504,76 @@ func TestFileSaveRefusedCreateLeavesNothing(t *testing.T) {
 		t.Errorf("nothing is committed: %v", git.calls)
 	}
 }
+
+// I-0392: a file under the design or docs folder whose links lead out of
+// the checkout is neither read nor saved over, nor created through a linked
+// folder, in the main checkout or a story's worktree; a link that stays
+// inside it is still followed.
+func TestFileRefusesALinkOutOfTheCheckout(t *testing.T) {
+	outside := t.TempDir()
+	const secret = "{\"token\": \"host\"}\n"
+	put(t, filepath.Join(outside, "secret.json"), secret)
+	repo, root, wt := fileProject(t, "")
+	link(t, filepath.Join(outside, "secret.json"), filepath.Join(root, "design/system/leak.json"))
+	link(t, outside, filepath.Join(root, "docs/away"))
+	link(t, filepath.Join(outside, "secret.json"), filepath.Join(wt, "design/system/leak.json"))
+	link(t, "palette.json", filepath.Join(root, "design/system/alias.json"))
+	const refused = "leads outside the repository through a link"
+
+	for _, c := range []struct{ rel, story string }{
+		{"design/system/leak.json", ""},
+		{"docs/away/secret.json", ""},
+		{"design/system/leak.json", "S-1"},
+	} {
+		f, err := FileShow(repo, c.rel, c.story)
+		if err == nil || !strings.Contains(err.Error(), refused) {
+			t.Errorf("show %s (story %q) is refused: %+v %v", c.rel, c.story, f, err)
+		}
+	}
+
+	git := &fakeGit{branch: "main"}
+	if _, err := FileSave(repo, git, "design/system/leak.json", "{}\n", SaveOptions{Hash: Hash(secret), Now: now}); err == nil || !strings.Contains(err.Error(), refused) {
+		t.Errorf("a save over the link is refused: %v", err)
+	}
+	if _, err := FileSave(repo, git, "docs/away/new.json", "{}\n", SaveOptions{Now: now}); err == nil || !strings.Contains(err.Error(), refused) {
+		t.Errorf("a create through the linked folder is refused: %v", err)
+	}
+	if got := read(t, filepath.Join(outside, "secret.json")); got != secret {
+		t.Errorf("the file outside is left as it was:\n%s", got)
+	}
+	absent(t, filepath.Join(outside, "new.json"), "a file created outside")
+	if committed(git) {
+		t.Errorf("nothing is committed: %v", git.calls)
+	}
+
+	f, err := FileShow(repo, "design/system/alias.json", "")
+	if err != nil || f.Content != mainPalette {
+		t.Errorf("a link inside the checkout is followed: %+v %v", f, err)
+	}
+}
+
+// I-0392: a token save whose stylesheet is a link out of the checkout is
+// refused before either file is written.
+func TestFileSaveRefusesAStylesheetLinkedOut(t *testing.T) {
+	outside := t.TempDir()
+	const css = "/* outside */\n"
+	put(t, filepath.Join(outside, "theme.css"), css)
+	repo, root, _ := fileProject(t, "")
+	if err := os.Remove(filepath.Join(root, sheetPath)); err != nil {
+		t.Fatal(err)
+	}
+	link(t, filepath.Join(outside, "theme.css"), filepath.Join(root, sheetPath))
+	git := &fakeGit{branch: "main"}
+	if _, err := FileSave(repo, git, tokensPath, edited, SaveOptions{Hash: Hash(starter), Now: now}); err == nil || !strings.Contains(err.Error(), sheetPath+" leads outside the repository through a link") {
+		t.Errorf("the save is refused for its stylesheet: %v", err)
+	}
+	if read(t, filepath.Join(root, tokensPath)) != starter || read(t, filepath.Join(outside, "theme.css")) != css {
+		t.Error("neither the token file nor the stylesheet outside is written")
+	}
+	if committed(git) {
+		t.Errorf("nothing is committed: %v", git.calls)
+	}
+	if err := WriteStylesheet(root, sheetPath, tokensPath, []byte(edited)); err == nil || read(t, filepath.Join(outside, "theme.css")) != css {
+		t.Errorf("WriteStylesheet refuses the link too: %v", err)
+	}
+}
