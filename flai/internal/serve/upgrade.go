@@ -42,7 +42,8 @@ import (
 // kluster passes run, deploys, checks runs, teardowns, and promotions, which
 // the restart would cut, for at most 45 minutes, and meanwhile the passes
 // start none, holding the requests that would start one until after the
-// restart (ADR-0320, ADR-0335 §4).
+// restart (ADR-0320, ADR-0335 §4), but for a kluster job a running state job
+// waits on, which starts and is waited for too (S-0923).
 
 const (
 	// upgradeEvery is how often the served projects are looked at again.
@@ -101,6 +102,20 @@ func (d *jobDrain) start(kluster bool) bool {
 		d.klusterJobs++
 	}
 	return true
+}
+
+// beginAwaited counts a kluster pass's job that starts whether or not an
+// upgrade waits on the drain: one a running state job waits on, which the
+// upgrade waits for in turn, so that it ends before the upgrade is asked for
+// (S-0923).
+func (d *jobDrain) beginAwaited() {
+	if d == nil {
+		return
+	}
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	d.jobs++
+	d.klusterJobs++
 }
 
 // end counts a verify pass's job that ended.

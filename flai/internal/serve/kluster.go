@@ -599,7 +599,8 @@ func stateJobBeforeKluster(cache string, it *workitem.Item) bool {
 // its branch's head (lookReview), a teardown of each deployed story that is
 // no longer underway, and one promotion when stories were accepted since the
 // last look, or, at the pass's first look that may promote, when an earlier
-// serve's stop left one owed, and wakes the worker. With the action off it
+// serve's stop left one owed, and wakes the worker, as it does too for the
+// jobs that wait while an upgrade waits on the drain. With the action off it
 // queues nothing, and the acceptances meanwhile promote nothing. With a
 // block that names no deploy it queues only teardowns, and the acceptances
 // meanwhile promote nothing; it reads the block again at every look, so a
@@ -642,6 +643,11 @@ func (p *klusterPass) look(ctx context.Context) {
 	}
 	if len(queued) > 0 {
 		p.o.Logger.Info("kluster jobs queued", "component", "serve", "root", p.e.Root, "jobs", strings.Join(queued, ","))
+	}
+	// while an upgrade waits on the drain, the worker looks at the jobs that
+	// wait at every look, so that one a state job has come to wait on since
+	// starts (S-0923)
+	if _, holding := p.upgrade.holding(); len(queued) > 0 || holding && p.hasQueued() {
 		p.signal()
 	}
 }
@@ -945,18 +951,89 @@ func (p *klusterPass) signal() {
 }
 
 // next takes the first job off the queue, marks it running, and counts it in
-// the upgrade's drain; false when the queue is empty, or while an upgrade
-// waits on the drain, when the queued jobs wait for it to lift.
+// the upgrade's drain; false when the queue is empty. While an upgrade waits
+// on the drain, it takes the first job a running state job waits on
+// (awaited) instead, which the upgrade then waits for as it waits for the
+// state job, and logs it; false when there is none, and the queued jobs wait
+// for the drain to lift (ADR-0335 §4, S-0923).
 func (p *klusterPass) next() (klusterJob, bool) {
 	p.mu.Lock()
-	defer p.mu.Unlock()
-	if len(p.queue) == 0 || !p.upgrade.beginKluster() {
+	if len(p.queue) == 0 {
+		p.mu.Unlock()
 		return klusterJob{}, false
 	}
-	j := p.queue[0]
-	p.queue = p.queue[1:]
-	p.running = &j
+	if p.upgrade.beginKluster() {
+		defer p.mu.Unlock()
+		return p.take(0), true
+	}
+	queued := slices.Clone(p.queue)
+	p.mu.Unlock()
+	want, stateJob, ok := p.awaited(queued)
+	if !ok {
+		return klusterJob{}, false
+	}
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	i := slices.IndexFunc(p.queue, func(q klusterJob) bool {
+		return q.kind == want.kind && q.story == want.story && q.head == want.head
+	})
+	if i < 0 {
+		return klusterJob{}, false // taken or moved to another head meanwhile: the next look tells
+	}
+	p.upgrade.beginAwaited()
+	j := p.take(i)
+	p.o.Logger.Info("kluster job started during the upgrade's drain", "component", "serve", "root", p.e.Root, "kind", j.kind, "story", j.story, "head", j.head, "state_job", stateJob)
 	return j, true
+}
+
+// take takes the queued job at i off the queue and marks it running; p.mu is
+// held.
+func (p *klusterPass) take(i int) klusterJob {
+	j := p.queue[i]
+	p.queue = slices.Delete(p.queue, i, i+1)
+	p.running = &j
+	return j
+}
+
+// awaited is the first of queued that the running state job of its story
+// waits on, by the job's state under the project's .flai-cache, and that
+// state job's id; false when none is. A state job's cluster step waits on a
+// deploy or a checks run of its story at a head (closeout.JobWait): a deploy
+// at that head is awaited by either, as its checks run follows it, and a
+// checks run alone at that head by a wait on the checks. A state job that
+// cannot be read awaits nothing.
+func (p *klusterPass) awaited(queued []klusterJob) (klusterJob, string, bool) {
+	cache := filepath.Join(p.e.Root, ".flai-cache")
+	for _, j := range queued {
+		if j.kind != klusterDeploy && j.kind != klusterChecks {
+			continue
+		}
+		sj, ok, err := closeout.ReadStateJob(cache, j.story)
+		if err != nil {
+			p.o.Logger.Debug("state job not read for the kluster job it may wait on", "component", "serve", "root", p.e.Root, "story", j.story, "err", err.Error())
+			continue
+		}
+		if ok && sj.Running() && awaits(sj.WaitsOn, j) {
+			return j, sj.ID, true
+		}
+	}
+	return klusterJob{}, "", false
+}
+
+// awaits reports whether a job waiting on w waits on kluster job j: of j's
+// story, at j's head, a deploy for a wait on the deploy, and a deploy or a
+// checks run alone for a wait on the checks.
+func awaits(w *closeout.JobWait, j klusterJob) bool {
+	if w == nil || w.Story != j.story || w.Commit != j.head {
+		return false
+	}
+	switch w.Kind {
+	case closeout.WaitKlusterDeploy:
+		return j.kind == klusterDeploy
+	case closeout.WaitKlusterChecks:
+		return j.kind == klusterDeploy || j.kind == klusterChecks
+	}
+	return false
 }
 
 // done marks the job running as ended, counting its end in the upgrade's

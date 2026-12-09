@@ -14,6 +14,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/bytepunx/system-flow/flai/internal/closeout"
 	"github.com/bytepunx/system-flow/flai/internal/hostapi"
 	"github.com/bytepunx/system-flow/flai/internal/kluster"
 	"github.com/bytepunx/system-flow/flai/internal/manifest"
@@ -2214,5 +2215,189 @@ func TestAChecksRunRefusedBeforeItRunsHealsNothing(t *testing.T) {
 	}
 	if j := lab.asked(story); j.Outcome != kluster.OutcomeRefused || !strings.Contains(j.Error, "not at the story branch's head") {
 		t.Fatalf("the job's state = %+v, want it refused for the moved head", j)
+	}
+}
+
+// stateJob writes story's state job for its entry into its state, running
+// unless ended, its cluster step started and waiting on wait, as a state
+// job's awaitKluster records it, nil while it waits on nothing yet (S-0923);
+// it answers the job's id.
+func (lab *klusterLab) stateJob(story string, wait *closeout.JobWait, ended bool) string {
+	lab.t.Helper()
+	it, err := lab.repo.Get(story)
+	if err != nil {
+		lab.t.Fatal(err)
+	}
+	started := time.Now().UTC()
+	job := closeout.Job{ID: story + "-20261209T080000Z", Story: story, Kind: closeout.KindState, Started: started, State: it.Status, Entry: it.EnteredAt().UTC(),
+		StateSteps: []closeout.StateStep{{Kind: closeout.StateStepKluster, Name: workflow.KlusterDeploy, Started: started}}, WaitsOn: wait}
+	if ended {
+		job.Ended, job.WaitsOn = time.Now().UTC(), nil
+	}
+	dir := closeout.Dir(filepath.Join(lab.root, ".flai-cache"))
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		lab.t.Fatal(err)
+	}
+	if err := closeout.WriteJob(dir, job); err != nil {
+		lab.t.Fatal(err)
+	}
+	return job.ID
+}
+
+// S-0923 criterion 1: in signet a state job waited on the review deploy of
+// its story while an upgrade waited on the drain, which held that deploy, so
+// each waited on the other until the drain's bound. While an upgrade waits on
+// the drain, the worker starts the queued deploy a running state job waits on
+// at its head, counts it in the drain, and logs it; the upgrade waits for it,
+// and once it and the state job ended, it is asked for.
+func TestAnUpgradeWaitsForTheDeployAStateJobWaitsOnWhichRuns(t *testing.T) {
+	lab := newKlusterLab(t, klusterBlock)
+	logs := &syncBuffer{}
+	lab.pass.o.Logger = slog.New(slog.NewTextHandler(logs, nil))
+	up := newUpgradeLab(t)
+	up.auto["signet"] = true
+	up.newest["signet"] = "1.49.0"
+	lab.pass.upgrade = up.drain
+	ctx := context.Background()
+	story := lab.inReview("Awaited", klHeadA)
+
+	// the verify pass's state job of the entry into review runs, counted in
+	// the drain, and has reached its cluster step
+	if !up.drain.begin() {
+		t.Fatal("the state job could not start before any upgrade was due")
+	}
+	lab.stateJob(story, nil, false)
+	up.look("signet")
+	if got := up.draining(); got != "1.49.0" || len(up.asked) != 0 {
+		t.Fatalf("the drain holds for %q and the host was asked for %v while the state job runs; want 1.49.0 held, nothing asked", got, up.asked)
+	}
+	lab.round()
+	if got := lab.kluster.deploys(); len(got) != 0 || lab.queued() != 1 {
+		t.Fatalf("deploys = %v with %d queued before the state job waits on the deploy; want it queued and held", got, lab.queued())
+	}
+
+	id := lab.stateJob(story, &closeout.JobWait{Kind: closeout.WaitKlusterDeploy, Story: story, Commit: klHeadA, Since: time.Now().UTC(), Held: "1.49.0"}, false)
+	lab.woken()
+	lab.pass.look(ctx)
+	if !lab.woken() {
+		t.Fatal("the look did not wake the worker for the jobs waiting while the drain holds")
+	}
+	lab.kluster.gate = make(chan struct{})
+	lab.kluster.started = make(chan string, 1)
+	worked := make(chan struct{})
+	go func() {
+		defer close(worked)
+		lab.pass.drain(ctx)
+	}()
+	<-lab.kluster.started
+	if jobs, kl := counted(up.drain); jobs != 2 || kl != 1 {
+		t.Fatalf("the drain counts %d jobs, %d of them kluster jobs, while the awaited deploy runs; want the state job and the deploy, 2 and 1", jobs, kl)
+	}
+	up.after(time.Minute)
+	up.look("signet")
+	if len(up.asked) != 0 {
+		t.Fatalf("the host was asked for %v while the awaited deploy ran", up.asked)
+	}
+	lab.kluster.gate <- struct{}{}
+	<-worked
+	if got := lab.kluster.deploys(); strings.Join(got, ";") != "deploy "+story+" "+klHeadA {
+		t.Fatalf("deploys = %v, want the review deploy of %s at its head", got, story)
+	}
+	if jobs, kl := counted(up.drain); jobs != 1 || kl != 0 {
+		t.Fatalf("the drain counts %d jobs, %d of them kluster jobs, once the deploy ended; want the state job alone", jobs, kl)
+	}
+	ns, _ := kluster.StoryNamespace(story)
+	if r, _, _ := kluster.ReadRecord(lab.root, ns); r.Outcome != kluster.OutcomePassed || r.Commit != klHeadA {
+		t.Fatalf("the namespace's record = %+v, want a deploy that passed at %s for the state job to read", r, klHeadA)
+	}
+	want := []string{`level=INFO msg="kluster job started during the upgrade's drain"`, "component=serve", "kind=deploy", "story=" + story, "head=" + klHeadA, "state_job=" + id}
+	for _, w := range want {
+		if !strings.Contains(logs.String(), w) {
+			t.Errorf("the start during the drain is not logged with %s:\n%s", w, logs.String())
+		}
+	}
+
+	// the state job reads the deploy at its head and ends
+	lab.stateJob(story, nil, true)
+	up.drain.end()
+	up.after(time.Minute)
+	up.look("signet")
+	if strings.Join(up.asked, " ") != "1.49.0" {
+		t.Fatalf("once the deploy and the state job ended the host was asked for %v, want 1.49.0", up.asked)
+	}
+}
+
+// S-0923, ADR-0335 §4: while an upgrade waits on the drain, the worker starts
+// only a queued deploy or checks run a running state job of its story waits
+// on at its head, a deploy for a wait on the deploy or the checks, a checks
+// run alone for a wait on the checks; every other job stays queued.
+func TestOnlyAKlusterJobARunningStateJobWaitsOnStartsDuringTheDrain(t *testing.T) {
+	wait := func(kind, story, commit string) *closeout.JobWait {
+		return &closeout.JobWait{Kind: kind, Story: story, Commit: commit, Since: time.Now().UTC()}
+	}
+	for _, c := range []struct {
+		name   string
+		kind   string
+		state  bool // the story has a state job
+		wait   func(story string) *closeout.JobWait
+		ended  bool
+		starts bool
+	}{
+		{name: "no state job", kind: klusterDeploy},
+		{name: "a state job that waits on nothing", kind: klusterDeploy, state: true},
+		{name: "a state job that waits at another commit", kind: klusterDeploy, state: true,
+			wait: func(s string) *closeout.JobWait { return wait(closeout.WaitKlusterDeploy, s, klHeadB) }},
+		{name: "a state job that waits on another story", kind: klusterDeploy, state: true,
+			wait: func(string) *closeout.JobWait { return wait(closeout.WaitKlusterDeploy, "S-0999", klHeadA) }},
+		{name: "a state job that ended", kind: klusterDeploy, state: true, ended: true,
+			wait: func(s string) *closeout.JobWait { return wait(closeout.WaitKlusterDeploy, s, klHeadA) }},
+		{name: "a checks run alone the deploy is awaited for", kind: klusterChecks, state: true,
+			wait: func(s string) *closeout.JobWait { return wait(closeout.WaitKlusterDeploy, s, klHeadA) }},
+		{name: "a deploy awaited", kind: klusterDeploy, state: true, starts: true,
+			wait: func(s string) *closeout.JobWait { return wait(closeout.WaitKlusterDeploy, s, klHeadA) }},
+		{name: "a deploy the checks are awaited for", kind: klusterDeploy, state: true, starts: true,
+			wait: func(s string) *closeout.JobWait { return wait(closeout.WaitKlusterChecks, s, klHeadA) }},
+		{name: "a checks run alone awaited", kind: klusterChecks, state: true, starts: true,
+			wait: func(s string) *closeout.JobWait { return wait(closeout.WaitKlusterChecks, s, klHeadA) }},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			lab := newKlusterLab(t, klusterBlock)
+			d := lab.drained()
+			d.hold("1.116.0")
+			other := lab.inReview("Not awaited", klHeadC)
+			story := lab.inReview("Queued", klHeadA)
+			lab.pass.enqueue(klusterJob{kind: klusterDeploy, story: other, head: klHeadC})
+			lab.pass.enqueue(klusterJob{kind: c.kind, story: story, head: klHeadA})
+			if c.state {
+				var w *closeout.JobWait
+				if c.wait != nil {
+					w = c.wait(story)
+				}
+				lab.stateJob(story, w, c.ended)
+			}
+			j, ok := lab.pass.next()
+			if !c.starts {
+				if ok {
+					t.Fatalf("the worker took the %s of %s while the drain holds", j.kind, j.story)
+				}
+				if jobs, kl := counted(d); jobs != 0 || kl != 0 || lab.queued() != 2 {
+					t.Fatalf("the drain counts %d jobs, %d kluster jobs, with %d queued; want none and both jobs held", jobs, kl, lab.queued())
+				}
+				return
+			}
+			if !ok || j.kind != c.kind || j.story != story || j.head != klHeadA {
+				t.Fatalf("the worker took %+v (%v), want the awaited %s of %s at its head", j, ok, c.kind, story)
+			}
+			if jobs, kl := counted(d); jobs != 1 || kl != 1 || lab.queued() != 1 {
+				t.Fatalf("the drain counts %d jobs, %d kluster jobs, with %d queued; want the awaited job counted and the other held", jobs, kl, lab.queued())
+			}
+			if _, ok := lab.pass.next(); ok {
+				t.Fatal("the worker took the job no state job waits on while the drain holds")
+			}
+			lab.pass.done()
+			if jobs, kl := counted(d); jobs != 0 || kl != 0 {
+				t.Errorf("the drain counts %d jobs, %d kluster jobs, once the awaited job ended; want none", jobs, kl)
+			}
+		})
 	}
 }
