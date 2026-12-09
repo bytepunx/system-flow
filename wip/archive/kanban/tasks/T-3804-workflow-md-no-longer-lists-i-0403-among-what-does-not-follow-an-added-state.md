@@ -24,16 +24,16 @@ touches: [design/system/workflow.md, design/issues/I-0403-a-refusal-and-a-comman
 after: [T-3800]
 usage:
   source: log
-  seconds: 13
+  seconds: 90
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 2
-      output: 6
-      cache_read: 255135
-      cache_write: 2873
-      cost: 0.1013
+      input: 7
+      output: 1048
+      cache_read: 765565
+      cache_write: 16806
+      cost: 0.3086
 ---
 # T-3804 workflow.md no longer lists I-0403 among what does not follow an added state, and I-0403 is closed
 

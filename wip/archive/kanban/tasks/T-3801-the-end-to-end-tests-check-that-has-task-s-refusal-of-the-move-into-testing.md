@@ -26,14 +26,14 @@ usage:
   source: log
   seconds: 14
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
       input: 2
-      output: 6
-      cache_read: 255135
-      cache_write: 2873
-      cost: 0.1013
+      output: 346
+      cache_read: 252464
+      cache_write: 5542
+      cost: 0.1018
 ---
 # T-3801 The end-to-end tests check that has-task's refusal of the move into testing names testing
 

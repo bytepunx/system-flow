@@ -25,14 +25,14 @@ usage:
   source: log
   seconds: 602
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
       input: 4
-      output: 29
-      cache_read: 493828
-      cache_write: 1704
-      cost: 0.1946
+      output: 664
+      cache_read: 484887
+      cache_write: 10645
+      cost: 0.1954
 ---
 # T-3800 Move rules name the move's target state: has-task, no-open-question, clean-worktree, and criteria-ticked say the state the refused move goes to
 
