@@ -2,12 +2,12 @@
 id: I-0404
 title: flai board's text shows each column's place and limit but not its kind, which only --json and board.get give
 class: impression
-status: open
+status: closed
 count: 1
 cost: 5m
 first_reported: 2026-11-17T11:35:28Z
 last_reported: 2026-11-17T11:35:28Z
-updated: 2026-12-09T00:06:17Z
+updated: 2026-12-09T20:26:31Z
 ---
 
 # I-0404 flai board's text shows each column's place and limit but not its kind, which only --json and board.get give
@@ -24,3 +24,4 @@ S-0756's end-to-end test checks that the board shows an added state, testing, wi
 ## Remediation
 
 Story S-0907 remediates this issue, created from it at 2026-12-09T00:06:17Z.
+Closed 2026-12-09T20:26:31Z: S-0907: flai board's text now heads each column with its state, its kind from the workflow in brackets, and its WIP count, such as `testing [active] (0/2)` and `done [accepted]`, so the text tells an active column from a waiting one as --json and board.get do; TestBoardTextNamesEachColumnsKind and S-0756's end-to-end check hold it.
