@@ -6,7 +6,7 @@ title: When checks are running, the UI needs to reflect this
 status: ready
 owner: alex
 created: 2026-12-09T17:14:55Z
-updated: 2026-12-09T17:27:49Z
+updated: 2026-12-09T17:39:41Z
 transitions:
   - to: ready
     at: 2026-12-09T17:14:59Z
@@ -60,10 +60,10 @@ cost_of_delay:
   at: 2026-12-09T17:23:18Z
 forecast:
   duration: 3h
-  delivery: 2026-12-09T21:13:00Z
+  delivery: 2026-12-09T21:19:00Z
   basis: "Its own forecast of 3h; 1st in the pull order with an in-progress limit of 2, behind S-0910 and S-0912."
   by: flai
-  at: 2026-12-09T17:27:49Z
+  at: 2026-12-09T17:39:41Z
 ---
 # S-0921 When checks are running, the UI needs to reflect this
 
