@@ -1905,6 +1905,61 @@ func TestATeardownRunsTheBlockAtTheRecordsCommit(t *testing.T) {
 	})
 }
 
+// showsGit is an execx.Runner whose git show <commit>:<path> answers files,
+// by commit:path, and fails as git does for any other, recording each.
+type showsGit struct {
+	files map[string]string
+	shown []string
+}
+
+func (g *showsGit) Run(dir, _ string, args ...string) (string, error) {
+	g.shown = append(g.shown, dir+" "+strings.Join(args, " "))
+	if data, ok := g.files[args[len(args)-1]]; ok && args[0] == "show" {
+		return data, nil
+	}
+	return "fatal: invalid object name", errors.New("exit status 128")
+}
+
+func (g *showsGit) RunInput(dir, name, _ string, args ...string) (string, error) {
+	return g.Run(dir, name, args...)
+}
+
+func (g *showsGit) LookPath(name string) (string, error) { return name, nil }
+
+// ADR-0353, S-0901: AtCommitIn reads the block and the cluster its config
+// names at the commit with the git it is given, in the folder it is given,
+// and refuses what AtCommit refuses, in its words, naming the commit.
+func TestAtCommitInReadsTheBlockWithTheGitItIsGiven(t *testing.T) {
+	git := &showsGit{files: map[string]string{
+		commitA + ":system-flow.yaml":         branchManifest("  deploy: [scripts/deploy.sh]\n"),
+		commitA + ":integration/kluster.yaml": "name: authstar-next\nprovider: k3d\n",
+	}}
+	c, m, err := Cluster{Root: "/root"}.AtCommitIn(git, "/wt", commitA)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if c.Name != "authstar-next" || c.Root != "/root" || c.Config != "integration/kluster.yaml" || m.Kluster == nil || m.Name != "authstar" {
+		t.Errorf("the cluster and block at the commit: %+v %+v", c, m)
+	}
+	want := []string{"/wt show " + commitA + ":system-flow.yaml", "/wt show " + commitA + ":integration/kluster.yaml"}
+	if !slices.Equal(git.shown, want) {
+		t.Errorf("read with git show in the folder given:\n got %q\nwant %q", git.shown, want)
+	}
+	for _, c := range []struct {
+		name  string
+		files map[string]string
+		want  string
+	}{
+		{"commit gone", nil, "read system-flow.yaml at 0123456789ab with git show " + commitA + ":system-flow.yaml in /wt"},
+		{"no block", map[string]string{commitA + ":system-flow.yaml": "version: 1\nname: authstar\n"}, "system-flow.yaml at 0123456789ab has no kluster: block"},
+		{"no config", map[string]string{commitA + ":system-flow.yaml": branchManifest("  deploy: [scripts/deploy.sh]\n")}, "read integration/kluster.yaml at 0123456789ab"},
+	} {
+		if _, _, err := (Cluster{Root: "/root"}).AtCommitIn(&showsGit{files: c.files}, "/wt", commitA); err == nil || !strings.Contains(err.Error(), c.want) {
+			t.Errorf("%s: refused with %v, want %q", c.name, err, c.want)
+		}
+	}
+}
+
 // S-0890: a promotion deploys main's head with main's block, the one it is
 // given, and reads no branch's.
 func TestPromoteBuildsMainsBlock(t *testing.T) {

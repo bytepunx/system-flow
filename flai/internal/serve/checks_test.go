@@ -536,14 +536,16 @@ func (lab *klusterLab) withChecks(cfg ChecksConfig) {
 
 // manifestGit is the lab's git with the two commands a story's checks read
 // their manifest with, git show and git rev-parse of a worktree's head,
-// answered by read: the system's git, or a test's own answers.
+// answered by read: the system's git, or a test's own answers. git show of
+// any other file, the kluster config the block names, the lab's git answers,
+// from the main checkout.
 type manifestGit struct {
 	*klusterHeads
 	read func(dir string, args []string) (string, error)
 }
 
 func (g manifestGit) Run(dir, name string, args ...string) (string, error) {
-	if name == "git" && len(args) > 0 && (args[0] == "show" || args[0] == "rev-parse" && args[len(args)-1] == "HEAD^{commit}") {
+	if name == "git" && len(args) > 0 && (args[0] == "show" && strings.HasSuffix(args[len(args)-1], ":system-flow.yaml") || args[0] == "rev-parse" && args[len(args)-1] == "HEAD^{commit}") {
 		return g.read(dir, args)
 	}
 	return g.klusterHeads.Run(dir, name, args...)
@@ -1169,6 +1171,40 @@ func TestAStoryInReviewWhoseDeployPassedAtTheHeadGetsTheChecksAlone(t *testing.T
 				t.Fatalf("a look after the send back ran the checks again (%q) or deployed %v", data, lab.kluster.deploys())
 			}
 		})
+	}
+}
+
+// ADR-0353 §3: the checks the review runs alone, on a story whose deploy
+// passed at its head, are refused when system-flow.yaml at the commit the
+// namespace was deployed at does not parse: no check runs, main's neither,
+// and the story is sent back with one thread naming the checks step and the
+// commit, as after a deploy, rather than left in review with nothing to
+// show.
+func TestTheReviewsChecksAloneFailNamingTheCommitWhenItsManifestDoesNotParse(t *testing.T) {
+	t.Parallel()
+	lab := newKlusterLab(t, klusterBlock)
+	mainRan := filepath.Join(t.TempDir(), "main-ran")
+	lab.withMainChecks("checks:\n  - name: main\n    command: [touch, " + mainRan + "]\n")
+	story := lab.inReview("Unparsed alone", klHeadA)
+	writeFakeRecord(lab.root, kluster.Record{Story: story, Commit: klHeadA, Outcome: kluster.OutcomePassed, AskedBy: klAgent})
+	git := &manifestsAt{head: klHeadA, data: map[string]string{klHeadA: "checks: [\n"}}
+	lab.withHostChecks(config.ProjectChecks{}, git.read)
+	lab.round()
+	if got := lab.kluster.deploys(); len(got) != 0 {
+		t.Fatalf("a story whose deploy passed at its head was deployed again: %v", got)
+	}
+	if _, err := os.Stat(mainRan); err == nil {
+		t.Error("main's check ran")
+	}
+	if run, ok := lab.checks().State(story); ok {
+		t.Errorf("a checks run started: %+v", run)
+	}
+	ths := lab.titled(story, klusterFailureTitle(story))
+	if len(ths) != 1 || lab.status(story) != workitem.InProgress {
+		t.Fatalf("%d threads titled %q, the story %s; want one, sent back to in-progress", len(ths), klusterFailureTitle(story), lab.status(story))
+	}
+	if body := ths[0].Body; !strings.Contains(body, "at the checks step") || !strings.Contains(body, short(klHeadA)) {
+		t.Errorf("the thread does not name the checks step and the commit:\n%s", body)
 	}
 }
 

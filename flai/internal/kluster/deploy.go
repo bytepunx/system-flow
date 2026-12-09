@@ -643,14 +643,34 @@ func (c Cluster) DeployBy(ctx context.Context, m manifest.Manifest, by, story, s
 // kluster: block, or whose block flai check would fault, naming each fault,
 // and a config file it cannot read or that names no cluster.
 func (c Cluster) AtCommit(ctx context.Context, dir, commit string) (Cluster, manifest.Manifest, error) {
-	show := func(path string) ([]byte, error) {
+	return c.atCommit(commit, func(path string) ([]byte, error) {
 		var buf bytes.Buffer
 		args := []string{"show", commit + ":" + path}
 		if err := c.Exec.Command(ctx, Cmd{Dir: dir, Out: &buf, Name: "git", Args: args}); err != nil {
 			return nil, fmt.Errorf("read %s at %s with git %s in %s: %w\n%s", path, shortCommit(commit), strings.Join(args, " "), dir, err, strings.TrimSpace(buf.String()))
 		}
 		return buf.Bytes(), nil
-	}
+	})
+}
+
+// AtCommitIn is AtCommit with git run by git in dir rather than by c's Exec,
+// for a story's checks run, which gets the variables of the cluster its
+// namespace was deployed to (ADR-0353), read as a caller that fakes git
+// reads them; it refuses what AtCommit refuses, in the same words.
+func (c Cluster) AtCommitIn(git execx.Runner, dir, commit string) (Cluster, manifest.Manifest, error) {
+	return c.atCommit(commit, func(path string) ([]byte, error) {
+		args := []string{"show", commit + ":" + path}
+		out, err := git.Run(dir, "git", args...)
+		if err != nil {
+			return nil, fmt.Errorf("read %s at %s with git %s in %s: %w\n%s", path, shortCommit(commit), strings.Join(args, " "), dir, err, strings.TrimSpace(out))
+		}
+		return []byte(out), nil
+	})
+}
+
+// atCommit is AtCommit's cluster and block at commit, with each file read by
+// show, by its path from the repository's root.
+func (c Cluster) atCommit(commit string, show func(path string) ([]byte, error)) (Cluster, manifest.Manifest, error) {
 	data, err := show("system-flow.yaml")
 	if err != nil {
 		return Cluster{}, manifest.Manifest{}, err

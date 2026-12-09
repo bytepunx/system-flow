@@ -4126,7 +4126,7 @@ func (lab *agentLab) klusterSendBack(story string, checks bool) *threads.Thread 
 			return &kluster.StepError{Step: kluster.StepDeploy, ExitCode: 3, Err: errors.New("exit status 3")}
 		}
 	}
-	o := Options{Logger: slog.New(slog.DiscardHandler), Git: &klusterHeads{heads: map[string]string{story: klHeadA}}, Kluster: fake, Now: time.Now,
+	o := Options{Logger: slog.New(slog.DiscardHandler), Git: &klusterHeads{root: lab.root, heads: map[string]string{story: klHeadA}}, Kluster: fake, Now: time.Now,
 		Host: hostapi.Host{Enabled: func(action, root string) bool { return action == hostapi.ActionKluster && root == lab.root }}}
 	if checks {
 		cfg, _ := nsCheck(lab.t, 3)

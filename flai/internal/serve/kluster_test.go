@@ -223,14 +223,50 @@ func (f *fakeKluster) all() []string {
 // story, and git status in a folder from dirty, by folder: clean when it
 // names none. Once history sets parent, it answers merge-base --is-ancestor
 // by walking parent, and diff --name-only with the files each commit after
-// the first up to the second changed, or diffErr.
+// the first up to the second changed, or diffErr. It answers git show
+// <commit>:<path> with the file at path in root, as though every commit held
+// the main checkout's files, but for a commit shows names: that one holds
+// its files alone, by path, and git show of any other path in it fails as
+// git does.
 type klusterHeads struct {
 	mu      sync.Mutex
+	root    string
 	heads   map[string]string
 	dirty   map[string]string
 	parent  map[string]string
 	files   map[string][]string
+	shows   map[string]map[string]string
 	diffErr error
+}
+
+// holds makes commit hold files alone, by path, for git show.
+func (g *klusterHeads) holds(commit string, files map[string]string) {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	if g.shows == nil {
+		g.shows = map[string]map[string]string{}
+	}
+	g.shows[commit] = files
+}
+
+// show answers git show <commit>:<path> as klusterHeads says.
+func (g *klusterHeads) show(spec string) (string, error) {
+	commit, path, _ := strings.Cut(spec, ":")
+	missing := fmt.Errorf("fatal: path '%s' does not exist in '%s'\nexit status 128", path, commit)
+	if files, ok := g.shows[commit]; ok {
+		if data, ok := files[path]; ok {
+			return data, nil
+		}
+		return "", missing
+	}
+	if g.root == "" {
+		return "", missing
+	}
+	data, err := os.ReadFile(filepath.Join(g.root, filepath.FromSlash(path)))
+	if err != nil {
+		return "", missing
+	}
+	return string(data), nil
 }
 
 // history makes each commit's parent the one before it in commits, oldest
@@ -296,6 +332,9 @@ func (g *klusterHeads) Run(dir, name string, args ...string) (string, error) {
 	if name == "git" && len(args) > 0 && args[0] == "status" {
 		return g.dirty[dir], nil
 	}
+	if name == "git" && len(args) == 2 && args[0] == "show" {
+		return g.show(args[1])
+	}
 	if out, ok, err := g.ancestry(args); name == "git" && ok {
 		return out, err
 	}
@@ -353,7 +392,7 @@ func newKlusterLab(t *testing.T, block string) *klusterLab {
 	if err != nil {
 		t.Fatal(err)
 	}
-	lab := &klusterLab{t: t, root: root, repo: repo, on: true, git: &klusterHeads{heads: map[string]string{}}, kluster: &fakeKluster{}}
+	lab := &klusterLab{t: t, root: root, repo: repo, on: true, git: &klusterHeads{root: root, heads: map[string]string{}}, kluster: &fakeKluster{}}
 	lab.clock = time.Now()
 	o := Options{Logger: slog.New(slog.DiscardHandler), Git: lab.git, Kluster: lab.kluster,
 		Now: func() time.Time {
@@ -1290,6 +1329,100 @@ func TestAStoryWhoseDeployFailedGetsNoNamespaceForItsChecks(t *testing.T) {
 	lab.round()
 	if _, env := lab.envOf(story); env != nil {
 		t.Errorf("a story whose deploy failed got %v", env)
+	}
+}
+
+// clusterCheck is a check that writes the cluster and the context it sees to
+// a file, and passes.
+func clusterCheck(t *testing.T) (ChecksConfig, string) {
+	out := filepath.Join(t.TempDir(), "cluster.txt")
+	return ChecksConfig{
+		Enabled:  true,
+		Commands: []manifest.NamedCommand{{Name: "cluster", Command: []string{"sh", "-c", `printf '%s %s' "$FLAI_KLUSTER_NAME" "$FLAI_KLUSTER_CONTEXT" > ` + out}}},
+		Timeout:  time.Minute,
+	}, out
+}
+
+// I-0451, ADR-0353, S-0901: a story whose branch's kluster: block names a
+// config file naming another cluster than main's, as its deploy ran with
+// since S-0890, has its checks run against that cluster: the namespace's
+// variables are those of the block at the commit it was deployed at. Before
+// S-0901 they were main's, and the check saw t-int.
+func TestAStorysChecksRunGetsTheClusterOfTheBlockItsNamespaceWasDeployedWith(t *testing.T) {
+	lab := newKlusterLab(t, klusterBlock)
+	cfg, out := clusterCheck(t)
+	lab.withChecks(cfg) // main's config names t-int
+	story := lab.inReview("Next cluster", klHeadA)
+	lab.git.holds(klHeadA, map[string]string{
+		"system-flow.yaml":      strings.Replace(labManifest(""), "integration/kluster.yaml", "integration/next.yaml", 1),
+		"integration/next.yaml": "name: t-next\nprovider: k3d\n",
+	})
+
+	lab.round()
+	if got := lab.kluster.deploys(); len(got) != 1 {
+		t.Fatalf("deploys = %v, want one", got)
+	}
+	if data, _ := os.ReadFile(out); string(data) != "t-next k3d-t-next" {
+		t.Fatalf("the checks saw the cluster %q, want the branch's t-next and its context", data)
+	}
+	if run, ok := lab.checks().State(story); !ok || run.Outcome != kluster.OutcomePassed {
+		t.Errorf("checks state = %+v, %v; want a passed run", run, ok)
+	}
+	if _, env := lab.envOf(story); envValue(env, "FLAI_KLUSTER_NAME") != "t-next" || envValue(env, "FLAI_KLUSTER_CONTEXT") != "k3d-t-next" {
+		t.Errorf("KlusterEnv gives %v, want the branch's cluster t-next", env)
+	}
+}
+
+// ADR-0353 §3, S-0901: a namespace whose kluster: block, or the config file
+// it names, cannot be read at the commit its record names has its checks run
+// refused, naming the commit and the fault, rather than run against main's
+// cluster: the review's job fails at the checks step and sends the story
+// back with a thread that names the commit, and KlusterEnv, for flai checks
+// run and flai kluster env and exec, is an error that names it.
+func TestAStorysChecksAreRefusedNamingTheCommitWhenItsBlockCannotBeRead(t *testing.T) {
+	for _, c := range []struct {
+		name  string
+		files map[string]string
+		fault string
+	}{
+		{name: "no manifest", files: map[string]string{}, fault: "read system-flow.yaml at " + short(klHeadA)},
+		{name: "no config file", files: map[string]string{"system-flow.yaml": labManifest("")}, fault: "read integration/kluster.yaml at " + short(klHeadA)},
+		{name: "no block", files: map[string]string{"system-flow.yaml": "version: 1\nname: t\n"}, fault: "system-flow.yaml at " + short(klHeadA) + " has no kluster: block"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			lab := newKlusterLab(t, klusterBlock)
+			cfg, out := clusterCheck(t)
+			lab.withChecks(cfg)
+			story := lab.inReview("Unread block", klHeadA)
+			lab.git.holds(klHeadA, c.files)
+
+			lab.round()
+			if got := lab.kluster.deploys(); len(got) != 1 {
+				t.Fatalf("deploys = %v, want one", got)
+			}
+			if data, err := os.ReadFile(out); err == nil {
+				t.Fatalf("the checks ran, against %q", data)
+			}
+			if run, ok := lab.checks().State(story); ok {
+				t.Errorf("a checks run started: %+v", run)
+			}
+			ths := lab.threadsOn(story)
+			if len(ths) != 1 {
+				t.Fatalf("threads on %s = %d, want one", story, len(ths))
+			}
+			for _, want := range []string{"at the checks step", "cannot be read at " + short(klHeadA), c.fault} {
+				if !strings.Contains(ths[0].Body, want) {
+					t.Errorf("the thread does not say %q:\n%s", want, ths[0].Body)
+				}
+			}
+			if got := lab.status(story); got != workitem.InProgress {
+				t.Errorf("the story is %s, want it sent back to in-progress", got)
+			}
+			_, env, err := KlusterEnv(lab.repo, story, lab.git, lab.opts.Host.Enabled)
+			if err == nil || env != nil || !strings.Contains(err.Error(), "cannot be read at "+short(klHeadA)) || !strings.Contains(err.Error(), c.fault) {
+				t.Errorf("KlusterEnv = %v, %v; want an error naming the commit and %q", env, err, c.fault)
+			}
+		})
 	}
 }
 

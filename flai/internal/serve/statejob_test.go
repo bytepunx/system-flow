@@ -556,7 +556,9 @@ func TestACloseOutWhileAStateJobRunsIsRefused(t *testing.T) {
 
 // branchGit is resolveGit answering, too, git rev-parse of a story's branch
 // in the main checkout, as kluster.StoryHead asks it, with the head of the
-// story's worktree, which the state job's rebase moves.
+// story's worktree, which the state job's rebase moves, and git show
+// <commit>:<path> with the file at path in the main checkout, as though every
+// commit held its files.
 type branchGit struct {
 	*resolveGit
 	repo *workitem.Repo
@@ -566,6 +568,11 @@ func (g branchGit) Run(dir, name string, args ...string) (string, error) {
 	if name == "git" && len(args) == 4 && args[0] == "rev-parse" && args[1] == "--verify" {
 		story := strings.TrimSuffix(strings.TrimPrefix(args[3], "refs/heads/story/"), "^{commit}")
 		return g.resolveGit.Run(g.repo.WorktreePath(story), "git", "rev-parse", "HEAD")
+	}
+	if name == "git" && len(args) == 2 && args[0] == "show" {
+		_, path, _ := strings.Cut(args[1], ":")
+		data, err := os.ReadFile(filepath.Join(mainCheckout(g.repo), filepath.FromSlash(path)))
+		return string(data), err
 	}
 	return g.resolveGit.Run(dir, name, args...)
 }
