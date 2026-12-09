@@ -2126,3 +2126,99 @@ func TestSyncRefusesWhileAnotherJobOfTheStoryRuns(t *testing.T) {
 	writeJob(t, repo.CacheDir(), closeOut)
 	synced("the close-out's own sync", "design/third.md", closeOut.ID)
 }
+
+// S-0922: in signet, S-0079's branch appended a section to the end of its own
+// story file, and each acceptance's send-back appended a "- <ts>: moved to
+// in-progress: <reason>" line there on main, with the move's transition and
+// updated in the front matter. Each rebase of the branch stopped on the story
+// file, though one side was only flai's move lines, and the story was sent
+// back forever. Rebased onto a main with two send-backs, the sync now
+// settles the story file, keeping the branch's section and both lines.
+func TestSyncSettlesAStoryFileWhoseMainSideAddsOnlyFlaisSendBackLines(t *testing.T) {
+	repo := syncProject(t)
+	r := repo.MainRoot
+	at := func(minutes int) time.Time { return syncClock.Add(time.Duration(minutes-60) * time.Minute) }
+	story := &workitem.Item{ID: "S-0001", Type: workitem.Story, Nature: "feature", Title: "Story S-0001", Status: workitem.InProgress,
+		Touches: []string{"docs"},
+		Body:    md("# S-0001 Story S-0001", "", "## Goal", "", "A goal.", "", "## Acceptance criteria", "", "- [x] it works", "", "## Notes", "", "A note.")}
+	task := &workitem.Item{ID: "T-0001", Type: workitem.Task, Nature: "feature", Title: "Do it", Status: workitem.Done, Parent: story.ID}
+	for _, it := range []*workitem.Item{story, task} {
+		if err := repo.Save(it); err != nil {
+			t.Fatal(err)
+		}
+	}
+	git(t, r, "add", "-A")
+	git(t, r, "commit", "-q", "-m", "chore: [S-0001] the story")
+	file, err := filepath.Rel(r, story.Path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	file = filepath.ToSlash(file)
+	wt := repo.WorktreePath(story.ID)
+	git(t, r, "worktree", "add", "-q", "-b", Branch(story.ID), wt, "main")
+
+	// the branch appends a section to the end of its own story file
+	section := md("", "### What the branch found", "", "The branch's finding.")
+	branchFile := filepath.Join(wt, filepath.FromSlash(file))
+	data, err := os.ReadFile(branchFile)
+	if err != nil {
+		t.Fatal(err)
+	}
+	write(t, wt, file, string(data)+section)
+	git(t, wt, "commit", "-q", "-am", "docs: [S-0001] what the branch found")
+
+	// main: to review, sent back, to review again, sent back again, each move
+	// committed, as the next acceptance commits the main checkout's wip
+	reasons := []string{
+		"the rebase of story/S-0001 onto main stopped on conflicts in " + file + ", which the acceptance of S-0001 by alex cannot settle, so it aborted the rebase; its agent settles it in the worktree and syncs it with flai stream sync S-0001",
+		"the rebase of story/S-0001 onto main stopped on conflicts in " + file + ", which the acceptance of S-0001 by orchestrator cannot settle, so it aborted the rebase; its agent settles it in the worktree and syncs it with flai stream sync S-0001",
+	}
+	var lines []string
+	for i, reason := range reasons {
+		move := func(to, by, reason string, minutes int) {
+			t.Helper()
+			it, err := repo.Get(story.ID)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if _, err := repo.Transition(it, to, by, reason, at(minutes)); err != nil {
+				t.Fatalf("move %s to %s: %v", story.ID, to, err)
+			}
+			git(t, r, "add", "-A")
+			git(t, r, "commit", "-q", "-m", fmt.Sprintf("chore: [S-0001] move to %s", to))
+		}
+		move(workitem.Review, "agent", "", 10*i+1)
+		move(workitem.InProgress, SentBackAuthor, reason, 10*i+2)
+		lines = append(lines, fmt.Sprintf("- %s: moved to in-progress: %s", at(10*i+2).UTC().Format(workitem.TimeFormat), reason))
+	}
+	if got, _ := (execx.System{}).Run(r, "git", "show", "main:"+file); !strings.HasSuffix(got, strings.Join(lines, "\n")) {
+		t.Fatalf("main's story file does not end in the two send-back lines:\n%s", got)
+	}
+
+	t.Skip("S-0922: a rebase does not yet settle a work item file whose one side adds only flai's move lines (T-3913)")
+	res, err := Sync(syncOptions(repo, story))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !res.Synced || res.Stopped != "" || len(res.Conflicts) != 0 || RebaseInProgress(execx.System{}, wt) {
+		stop, _ := (execx.System{}).Run(wt, "git", "diff")
+		t.Fatalf("the sync stopped on the story file: %+v\n%s", res, stop)
+	}
+	got, err := (execx.System{}).Run(wt, "git", "show", "HEAD:"+file)
+	if err != nil {
+		t.Fatal(got, err)
+	}
+	// the runner trims what git show prints, so the section is looked for
+	// without the newlines around it
+	for _, want := range append([]string{strings.TrimSpace(section)}, lines...) {
+		if !strings.Contains(got, want) {
+			t.Errorf("the rebased story file lacks %q:\n%s", want, got)
+		}
+	}
+	if strings.Contains(got, strings.Repeat("<", 7)) || strings.Contains(got, strings.Repeat(">", 7)) {
+		t.Errorf("the rebased story file carries conflict markers:\n%s", got)
+	}
+	if st, _ := Uncommitted(execx.System{}, wt); len(st) != 0 {
+		t.Errorf("the worktree is not clean: %v", st)
+	}
+}

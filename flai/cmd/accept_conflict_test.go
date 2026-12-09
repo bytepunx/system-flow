@@ -269,6 +269,56 @@ func TestAnAcceptanceByHandSendsBackAStoryWhoseRebaseItCannotSettle(t *testing.T
 	}
 }
 
+// S-0922: a send-back wrote its Notes line to the story file and opened its
+// thread in the main checkout after the acceptance's commit of the main
+// checkout's wip, and left both uncommitted, so the agent's sync rebased
+// onto a main without them, and the next acceptance committed the line onto
+// main and stopped on it again. The send-back now commits what it writes: in
+// a main checkout with nothing uncommitted before the acceptance, git status
+// lists neither the story file nor the thread after it.
+func TestASendBackCommitsWhatItWritesToTheMainCheckout(t *testing.T) {
+	t.Parallel()
+	t.Skip("S-0922: a send-back does not yet commit what it writes to the main checkout (T-3914)")
+	root, _ := orchestratedStoryInReview(t, false)
+	_ = os.WriteFile(filepath.Join(root, "cli", "feature.go"), []byte("package cli\n\n// main's\n"), 0o644)
+	gitIn(t, root, "add", "cli/feature.go")
+	gitIn(t, root, "commit", "-q", "-m", "feat: main's feature")
+	// what the main checkout holds before the acceptance is committed, so
+	// that what git status lists after it is the acceptance's own writes
+	gitIn(t, root, "add", "-A")
+	gitIn(t, root, "commit", "-q", "-m", "chore: the main checkout's wip")
+	if st := gitIn(t, root, "status", "--porcelain", "--untracked-files=all"); st != "" {
+		t.Fatalf("the main checkout is not clean before the acceptance:\n%s", st)
+	}
+
+	_, errOut, code := runIn(t, root, "accept", "S-0001", "--by", "alex")
+	if code == 0 || !strings.Contains(errOut, "S-0001 was sent back to in-progress") {
+		t.Fatalf("the acceptance must send S-0001 back: %d %s", code, errOut)
+	}
+	repo, err := workitem.Open(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	story, err := repo.Get("S-0001")
+	if err != nil {
+		t.Fatal(err)
+	}
+	all, err := threads.For(repo, "S-0001")
+	if err != nil || len(all) != 1 {
+		t.Fatalf("threads: %+v %v", all, err)
+	}
+	st := gitIn(t, root, "status", "--porcelain", "--untracked-files=all")
+	for what, path := range map[string]string{"the story file": story.Path, "the send-back thread": all[0].Path} {
+		rel, err := filepath.Rel(repo.Root, path)
+		if err != nil || strings.HasPrefix(rel, "..") {
+			t.Fatalf("%s %s is not in the main checkout %s: %v", what, path, repo.Root, err)
+		}
+		if strings.Contains(st, filepath.ToSlash(rel)) {
+			t.Errorf("%s %s is left uncommitted in the main checkout:\n%s", what, rel, st)
+		}
+	}
+}
+
 // ADR-0189, ADR-0248: the orchestrator's acceptance whose rebase stops on a
 // conflict the merge steps cannot settle logs it, aborts the rebase, leaving
 // the worktree clean at the branch's head and main where it was, moves the
