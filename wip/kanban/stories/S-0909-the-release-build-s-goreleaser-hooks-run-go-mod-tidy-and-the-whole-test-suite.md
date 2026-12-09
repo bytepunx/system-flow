@@ -6,7 +6,7 @@ title: The release build's goreleaser hooks run go mod tidy and the whole test s
 status: ready
 owner: alex
 created: 2026-12-09T00:06:18Z
-updated: 2026-12-09T20:19:36Z
+updated: 2026-12-09T20:40:52Z
 transitions:
   - to: ready
     at: 2026-12-09T05:12:12Z
@@ -88,10 +88,10 @@ cost_of_delay:
   at: 2026-12-09T05:07:29Z
 forecast:
   duration: 1h30m
-  delivery: 2026-12-10T00:27:00Z
-  basis: "Its own forecast of 1h30m; 2nd in the pull order with an in-progress limit of 2, behind S-0907, S-0922 and S-0905."
+  delivery: 2026-12-09T23:48:00Z
+  basis: "Its own forecast of 1h30m; 1st in the pull order with an in-progress limit of 2, behind S-0905 and S-0922."
   by: flai
-  at: 2026-12-09T20:19:36Z
+  at: 2026-12-09T20:40:52Z
 finalized:
   by: alex
   at: 2026-12-09T05:11:56Z
