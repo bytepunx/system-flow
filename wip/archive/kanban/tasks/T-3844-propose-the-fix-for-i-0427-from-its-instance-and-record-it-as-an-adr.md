@@ -32,7 +32,7 @@ usage:
       output: 27
       cache_read: 525445
       cache_write: 2855
-      cost: 0.2079
+      cost: 0.1781
 ---
 # T-3844 Propose the fix for I-0427 from its instance and record it as an ADR
 

@@ -3,16 +3,37 @@ id: T-3841
 type: task
 nature: remediation
 title: Say in kluster.md and the users' guide that a brace expansion stays in its word for flai guard
-status: backlog
+status: done
 parent: S-0913
 owner: alex
 created: 2026-12-09T05:05:58Z
-updated: 2026-12-09T05:05:58Z
-transitions: []
+updated: 2026-12-09T16:05:44Z
+transitions:
+  - to: ready
+    at: 2026-12-09T16:05:29Z
+    by: agent-S-0913
+  - to: in-progress
+    at: 2026-12-09T16:05:29Z
+    by: agent-S-0913
+  - to: done
+    at: 2026-12-09T16:05:44Z
+    by: agent-S-0913
 stream: S-0913
 tags: [docs, guard]
 touches: [design/system/kluster.md, docs/users/flai.md]
 after: [T-3839]
+usage:
+  source: log
+  seconds: 15
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-5
+      input: 4
+      output: 90
+      cache_read: 521823
+      cache_write: 900
+      cost: 0.2057
 ---
 # T-3841 Say in kluster.md and the users' guide that a brace expansion stays in its word for flai guard
 

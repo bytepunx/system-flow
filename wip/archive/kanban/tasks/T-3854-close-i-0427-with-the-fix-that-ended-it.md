@@ -24,16 +24,16 @@ touches: [design/issues/I-0427-a-story-made-from-an-issue-that-is-still-uncommit
 after: [T-3851]
 usage:
   source: log
-  seconds: 2
+  seconds: 8
   estimated: true
   priced_by: estimate
   models:
     - model: claude-opus-5-5
       input: 2
-      output: 24
-      cache_read: 118252
-      cache_write: 602
-      cost: 0.0468
+      output: 208
+      cache_read: 117288
+      cache_write: 1566
+      cost: 0.0401
 ---
 # T-3854 Close I-0427 with the fix that ended it
 

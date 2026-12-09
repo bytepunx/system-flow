@@ -29,11 +29,11 @@ usage:
   priced_by: estimate
   models:
     - model: claude-opus-5-5
-      input: 12
-      output: 96
-      cache_read: 627890
-      cache_write: 19440
-      cost: 0.2547
+      input: 11
+      output: 1132
+      cache_read: 638804
+      cache_write: 8527
+      cost: 0.2187
 ---
 # T-3851 Describe how a story closes an issue the main checkout held uncommitted
 

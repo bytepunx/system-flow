@@ -29,11 +29,11 @@ usage:
   priced_by: estimate
   models:
     - model: claude-opus-5-5
-      input: 132
-      output: 665
-      cache_read: 5065821
-      cache_write: 301235
-      cost: 2.112
+      input: 115
+      output: 2841
+      cache_read: 5121523
+      cache_write: 245551
+      cost: 1.8107
 ---
 # T-3846 Commit on main the uncommitted issue a story remediates before its branch is cut
 

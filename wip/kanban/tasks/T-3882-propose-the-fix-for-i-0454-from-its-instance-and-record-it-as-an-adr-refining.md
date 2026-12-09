@@ -3,15 +3,24 @@ id: T-3882
 type: task
 nature: improvement
 title: Propose the fix for I-0454 from its instance and record it as an ADR refining ADR-0185
-status: backlog
+status: done
 parent: S-0914
 owner: alex
 created: 2026-12-09T05:07:43Z
-updated: 2026-12-09T05:07:43Z
-transitions: []
+updated: 2026-12-09T16:06:45Z
+transitions:
+  - to: ready
+    at: 2026-12-09T16:06:00Z
+    by: system-flow
+  - to: in-progress
+    at: 2026-12-09T16:06:02Z
+    by: system-flow
+  - to: done
+    at: 2026-12-09T16:06:45Z
+    by: agent-S-0914
 stream: S-0914
 tags: [flai, adr]
-touches: [design/adrs/README.md]
+touches: [design/adrs/README.md, design/adrs/0354-flai-stream-sync-and-flai-task-done-s-sync-run-a-sub-project-s-install-command.md]
 ---
 # T-3882 Propose the fix for I-0454 from its instance and record it as an ADR refining ADR-0185
 

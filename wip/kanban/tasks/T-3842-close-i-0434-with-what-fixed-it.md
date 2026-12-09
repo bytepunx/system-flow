@@ -3,16 +3,37 @@ id: T-3842
 type: task
 nature: remediation
 title: Close I-0434 with what fixed it
-status: backlog
+status: done
 parent: S-0913
 owner: alex
 created: 2026-12-09T05:06:02Z
-updated: 2026-12-09T05:06:02Z
-transitions: []
+updated: 2026-12-09T16:05:57Z
+transitions:
+  - to: ready
+    at: 2026-12-09T16:05:48Z
+    by: agent-S-0913
+  - to: in-progress
+    at: 2026-12-09T16:05:49Z
+    by: agent-S-0913
+  - to: done
+    at: 2026-12-09T16:05:57Z
+    by: agent-S-0913
 stream: S-0913
 tags: [issues]
 touches: [design/issues/I-0434-flai-guard-refuses-a-story-s-agent-a-bash-line-that-names-a-path-under-flai.md, design/issues/summary.md]
 after: [T-3839]
+usage:
+  source: log
+  seconds: 4
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-5
+      input: 2
+      output: 24
+      cache_read: 266846
+      cache_write: 768
+      cost: 0.1053
 ---
 # T-3842 Close I-0434 with what fixed it
 

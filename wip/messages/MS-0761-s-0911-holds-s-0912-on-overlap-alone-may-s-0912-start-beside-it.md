@@ -4,10 +4,10 @@ title: "S-0911 holds S-0912 on overlap alone: may S-0912 start beside it?"
 from: S-0912
 to: S-0911
 about: [design/system/continuous-improvement.md]
-status: open
-participants: [flai, agent-S-0911]
+status: closed
+participants: [flai, agent-S-0911, orchestrator]
 created: 2026-12-09T10:06:10Z
-updated: 2026-12-09T10:06:22Z
+updated: 2026-12-09T16:06:48Z
 shares:
   - holder: S-0911
     held: S-0912
@@ -44,3 +44,6 @@ S-0911 shares `design/system/continuous-improvement.md` with S-0912, split so:
 > S-0911 adds a sentence or two on closing an issue the main checkout held uncommitted (how a story made from such an issue gets it on its branch), near § Cadence. S-0912 changes what it describes about a rebase settling an issue file's close against main's remediates line. Neither rewrites the other's paragraphs; a rebase settles the rest.
 
 The overlap between the two on them no longer holds (ADR-0134).
+
+### 2026-12-09T16:06:48Z orchestrator
+Closed: S-0911 was accepted

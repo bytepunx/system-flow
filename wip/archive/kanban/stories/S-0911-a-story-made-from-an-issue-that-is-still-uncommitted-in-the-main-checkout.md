@@ -3,10 +3,10 @@ id: S-0911
 type: story
 nature: improvement
 title: A story made from an issue that is still uncommitted in the main checkout cannot close it with flai issue close --commit, since its worktree has no copy of the issue file
-status: in-progress
+status: done
 owner: alex
 created: 2026-12-09T00:06:20Z
-updated: 2026-12-09T15:26:17Z
+updated: 2026-12-09T16:06:48Z
 transitions:
   - to: ready
     at: 2026-12-09T05:12:11Z
@@ -14,6 +14,12 @@ transitions:
   - to: in-progress
     at: 2026-12-09T10:06:10Z
     by: agent-S-0911
+  - to: review
+    at: 2026-12-09T16:05:17Z
+    by: agent-S-0911
+  - to: done
+    at: 2026-12-09T16:06:48Z
+    by: orchestrator
 tags: []
 touches: [flai/cmd/branch.go, flai/internal/storygit/open.go, flai/internal/storygit/open_test.go, flai/cmd/stream_open_test.go, flai/internal/issues/stories.go, flai/internal/issues/stories_test.go, flai/cmd/issue.go, flai/cmd/issue_test.go, flai/internal/mcpserver/issues.go, flai/internal/mcpserver/issues_test.go, design/adrs/README.md, design/system/continuous-improvement.md, docs/users/flai.md, design/issues/I-0427-a-story-made-from-an-issue-that-is-still-uncommitted-in-the-main-checkout.md, design/issues/summary.md, design/adrs/0352-flai-story-start-and-flai-stream-open-commit-the-main-checkout-s-uncommitted.md, flai/internal/serve/container.go, flai/internal/storystart/start.go, design/system/flai-cli.md]
 agent:
@@ -23,20 +29,20 @@ agent:
     effort: high
 usage:
   source: log
-  seconds: 2116
+  seconds: 4449
   estimated: true
   priced_by: estimate
   turns:
     - day: 2026-12-09
-      ceremony: 4
-      work: 46
+      ceremony: 6
+      work: 102
   models:
     - model: claude-opus-5-5
-      input: 198
-      output: 1093
-      cache_read: 9281547
-      cache_write: 583026
-      cost: 3.8817
+      input: 318
+      output: 19266
+      cache_read: 17493745
+      cache_write: 619053
+      cost: 6.1141
   strategic:
     - kind: planner
       seconds: 22
@@ -89,8 +95,8 @@ finalized:
 This story remediates [I-0427](../../../design/issues/I-0427-a-story-made-from-an-issue-that-is-still-uncommitted-in-the-main-checkout.md), "A story made from an issue that is still uncommitted in the main checkout cannot close it with flai issue close --commit, since its worktree has no copy of the issue file". The issue recommends no solution yet: propose one from its instances before building it.
 
 ## Acceptance criteria
-- [ ] The cause I-0427 describes no longer occurs, with a test that reproduces it where one fits
-- [ ] I-0427 is closed with `flai issue close I-0427 --reason` saying what fixed it
+- [x] The cause I-0427 describes no longer occurs, with a test that reproduces it where one fits
+- [x] I-0427 is closed with `flai issue close I-0427 --reason` saying what fixed it
 
 ## Tasks
 - T-3844 Propose the fix for I-0427 from its instance and record it as an ADR
@@ -119,3 +125,12 @@ No folder touch. No `after`: the story reads no other open story's output. S-091
 Forecast. `flai forecast S-0911` gave 2m with no touches, and 32m once the 15 touches above were written (112 s per unit of size over 211 done improvement stories, size 17). Raised to 1h: the goal asks for a solution proposed and recorded before it is built, a step the size does not count. Delivery is flai's 07:51 moved by the 28m added.
 
 Cost of delay. `flai cod S-0911` gave 10.00 USD a week from the operator's input, 4m lost per 168h cycle at 150 USD an hour. It stands: one occurrence, and D-0695 records a workaround that costs minutes, closing the issue in the main checkout without `--commit`.
+
+### Accepted by the orchestrator
+
+- Verified: c5ebbc01bb6148e670edcae2322833c6569e621e
+- At: 2026-12-09T16:06:48Z
+
+Verdict: pass
+- 1: flai/internal/issues/stories.go, flai/internal/storygit/open.go, flai/cmd/branch.go, flai/internal/storystart/start.go, flai/internal/serve/container.go, flai/cmd/stream_open_test.go, flai/internal/storygit/open_test.go, flai/internal/issues/stories_test.go, design/adrs/0352-flai-story-start-and-flai-stream-open-commit-the-main-checkout-s-uncommitted.md
+- 2: design/issues/I-0427-a-story-made-from-an-issue-that-is-still-uncommitted-in-the-main-checkout.md, design/issues/summary.md

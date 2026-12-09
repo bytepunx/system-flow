@@ -3,12 +3,15 @@ id: T-3884
 type: task
 nature: improvement
 title: Move the sub-project install runner from cmd into the verify package so a sync can call it
-status: backlog
+status: ready
 parent: S-0914
 owner: alex
 created: 2026-12-09T05:07:51Z
-updated: 2026-12-09T05:07:51Z
-transitions: []
+updated: 2026-12-09T16:06:00Z
+transitions:
+  - to: ready
+    at: 2026-12-09T16:06:00Z
+    by: system-flow
 stream: S-0914
 tags: [flai]
 touches: [flai/internal/verify/install.go, flai/internal/verify/install_test.go, flai/cmd/accept_install.go, flai/cmd/accept_install_test.go]

@@ -6,7 +6,7 @@ title: flai guard refuses a story's agent a Bash line that names a path under fl
 status: in-progress
 owner: alex
 created: 2026-12-09T00:06:22Z
-updated: 2026-12-09T15:46:28Z
+updated: 2026-12-09T16:04:49Z
 transitions:
   - to: ready
     at: 2026-12-09T05:12:10Z
@@ -16,16 +16,28 @@ transitions:
     by: agent-S-0913
 tags: [flai, guard]
 topics: [guard, kluster]
-touches: [flai/internal/guard/guard_shell.go, flai/internal/guard/guard_test.go, flai/internal/guard/kluster_test.go, design/system/kluster.md, docs/users/flai.md, design/issues/I-0434-flai-guard-refuses-a-story-s-agent-a-bash-line-that-names-a-path-under-flai.md, design/issues/summary.md]
+touches: [flai/internal/guard/guard_shell.go, flai/internal/guard/guard_test.go, flai/internal/guard/kluster_test.go, design/system/kluster.md, docs/users/flai.md, design/issues/I-0434-flai-guard-refuses-a-story-s-agent-a-bash-line-that-names-a-path-under-flai.md, design/issues/summary.md, flai/internal/guard/guard_rules.go]
 agent:
   harness: claude-code
   model: claude-opus-5-5
   config:
     effort: high
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 1167
+  estimated: true
+  priced_by: estimate
+  turns:
+    - day: 2026-12-09
+      ceremony: 2
+      work: 32
+  models:
+    - model: claude-opus-5-5
+      input: 72
+      output: 623
+      cache_read: 7076772
+      cache_write: 252142
+      cost: 2.8845
   strategic:
     - kind: planner
       seconds: 32
