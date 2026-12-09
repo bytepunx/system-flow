@@ -3,14 +3,17 @@ id: S-0911
 type: story
 nature: improvement
 title: A story made from an issue that is still uncommitted in the main checkout cannot close it with flai issue close --commit, since its worktree has no copy of the issue file
-status: ready
+status: in-progress
 owner: alex
 created: 2026-12-09T00:06:20Z
-updated: 2026-12-09T10:05:54Z
+updated: 2026-12-09T10:06:10Z
 transitions:
   - to: ready
     at: 2026-12-09T05:12:11Z
     by: alex
+  - to: in-progress
+    at: 2026-12-09T10:06:10Z
+    by: agent-S-0911
 tags: []
 touches: [flai/cmd/branch.go, flai/internal/storygit/open.go, flai/internal/storygit/open_test.go, flai/cmd/stream_open_test.go, flai/internal/issues/stories.go, flai/internal/issues/stories_test.go, flai/cmd/issue.go, flai/cmd/issue_test.go, flai/internal/mcpserver/issues.go, flai/internal/mcpserver/issues_test.go, design/adrs/README.md, design/system/continuous-improvement.md, docs/users/flai.md, design/issues/I-0427-a-story-made-from-an-issue-that-is-still-uncommitted-in-the-main-checkout.md, design/issues/summary.md]
 agent:

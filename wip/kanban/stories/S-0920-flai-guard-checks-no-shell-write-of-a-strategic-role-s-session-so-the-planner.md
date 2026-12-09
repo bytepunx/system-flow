@@ -3,14 +3,17 @@ id: S-0920
 type: story
 nature: improvement
 title: flai guard checks no shell write of a strategic role's session, so the planner, the orchestrator, the analyzer, and the curator are held to their files by the file tools alone
-status: ready
+status: in-progress
 owner: alex
 created: 2026-12-09T00:06:31Z
-updated: 2026-12-09T10:05:54Z
+updated: 2026-12-09T10:06:10Z
 transitions:
   - to: ready
     at: 2026-12-09T05:12:10Z
     by: alex
+  - to: in-progress
+    at: 2026-12-09T10:06:10Z
+    by: agent-S-0920
 tags: []
 topics: [cli, planning, orchestration, analysis]
 touches: [flai/internal/guard/writes.go, flai/internal/guard/roles.go, flai/internal/guard/writes_test.go, flai/internal/guard/roles_test.go, flai/cmd/guard_test.go, flai/cmd/guard.go, docs/users/flai-reference.md, docs/users/flai.md, design/system/strategic-agents.md, design/system/flai-cli.md, design/adrs, design/adrs/README.md, design/issues/I-0443-flai-guard-checks-no-shell-write-of-a-strategic-role-s-session-so-the-planner.md, design/issues/summary.md]
