@@ -2,12 +2,12 @@
 id: I-0418
 title: The release build's goreleaser hooks run go mod tidy and the whole test suite with the cosign key and its password in the environment
 class: impression
-status: open
+status: closed
 count: 1
 cost: 5m
 first_reported: 2026-11-27T22:47:08Z
 last_reported: 2026-11-27T22:47:08Z
-updated: 2026-12-09T00:06:18Z
+updated: 2026-12-09T20:59:14Z
 usage:
   strategic:
     - kind: analyzer
@@ -47,3 +47,4 @@ flai/.goreleaser.yaml:16-19 before.hooks: go mod tidy, go test ./...; .github/wo
 Found by the analysis in [2026-11-27-all.md](../analysis/2026-11-27-all.md).
 
 Story S-0909 remediates this issue, created from it at 2026-12-09T00:06:18Z.
+Closed 2026-12-09T20:59:14Z: S-0909: flai/.goreleaser.yaml has no before hooks, so the release job, which holds the cosign key, runs no go mod tidy and no test; release-flai.yml's verify job, with no environment and no secret, runs go mod tidy -diff and the Go tests on the tagged tree before the goreleaser job, which needs it; and scripts/ci-pins.sh fails a GoReleaser before hook or an environment job that runs the tree's tests or tooling, which scripts/ci-pins-release-key-test.sh checks against I-0418's shape.
