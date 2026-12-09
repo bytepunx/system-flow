@@ -3,10 +3,10 @@ id: S-0896
 type: story
 nature: remediation
 title: A story sent back from review to in-progress counts against kluster.agent_namespaces past the in-progress limit, so another story in progress is refused a deploy
-status: review
+status: done
 owner: alex
 created: 2026-12-09T00:06:01Z
-updated: 2026-12-09T05:56:50Z
+updated: 2026-12-09T10:05:53Z
 transitions:
   - to: ready
     at: 2026-12-09T05:02:30Z
@@ -17,6 +17,9 @@ transitions:
   - to: review
     at: 2026-12-09T05:56:50Z
     by: agent-S-0896
+  - to: done
+    at: 2026-12-09T10:05:53Z
+    by: orchestrator
 tags: [flai, flaiover]
 topics: [kluster, deployment]
 touches: [design/adrs/README.md, design/system/kluster.md, design/system/flai-cli.md, design/system/project-manifest.md, design/system/flaiover-dashboard.md, flai/internal/kluster/deploy.go, flai/internal/kluster/deploy_test.go, flai/internal/serve/kluster_requests.go, flai/internal/serve/kluster_requests_test.go, flai/internal/serve/kluster.go, flai/cmd/kluster.go, flai/cmd/kluster_test.go, flai/internal/hostapi/kluster.go, flai/internal/hostapi/kluster_test.go, flaiover/src/lib/server/repo.ts, flaiover/src/routes/ops/deployments/+page.svelte, flaiover/src/routes/ops/deployments/deployments.svelte.test.ts, docs/users/flai.md, docs/users/flaiover.md, docs/operators/settings.md, design/issues/I-0453-a-story-sent-back-from-review-to-in-progress-counts-against-kluster-agent.md, design/issues/summary.md, design/adrs/0349-a-story-s-kluster-namespace-kept-from-review-whose-record-was-first-made-before.md, docs/users/flai-reference.md]
@@ -136,3 +139,12 @@ No folder touches. No `after`: the story reads no other story's output.
 Forecast: `flai forecast` gave 54m (median 128 s per size unit over 101 done remediation stories, size 25). Raised to 1h15m: the ADR must settle the rule before code, the tasks run in five layers, and the close-out runs the integration tier and svelte-check.
 
 Cost of delay: `flai cod` gives 37.50 USD a week from the 15m time-lost input at 150 USD an hour, one cycle a week. It stands: one instance so far, and authstar works around it by tearing down or waiting.
+
+### Accepted by the orchestrator
+
+- Verified: f2a276b4e00923d8cf46c146f01d93308ba05a69
+- At: 2026-12-09T10:05:53Z
+
+Verdict: pass — both criteria are met with a reproducing test, ADR-0349, updated design and docs, and I-0453 closed with a reason; the close-out passed at f2a276b.
+- 1: flai/internal/kluster/deploy.go, flai/internal/serve/kluster.go, flai/internal/serve/kluster_requests.go, flai/internal/serve/kluster_requests_test.go, flai/internal/kluster/deploy_test.go, flai/cmd/kluster.go, flai/internal/hostapi/kluster.go, flaiover/src/routes/ops/deployments/+page.svelte, design/adrs/0349-a-story-s-kluster-namespace-kept-from-review-whose-record-was-first-made-before.md
+- 2: design/issues/I-0453-a-story-sent-back-from-review-to-in-progress-counts-against-kluster-agent.md, design/issues/summary.md

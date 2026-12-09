@@ -1,9 +1,9 @@
 ---
 kind: orchestrator
-accrued_cost: 2369.9942
-accrued_seconds: 1598428
-tasks_completed: 4777
-last_run: 2026-12-09T09:41:54Z
+accrued_cost: 2370.1849
+accrued_seconds: 1598459
+tasks_completed: 4779
+last_run: 2026-12-09T09:44:16Z
 ---
 
 # Orchestrator activity
@@ -33479,6 +33479,20 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: none
 - Seconds: 21
 - Cost: 0.1532 USD, estimated
+
+### 2026-12-09T09:43:56Z
+
+- Summary: Published flai 1.115.35 (tag flai/v1.115.35, patch from 1.115.34) bundling S-0903, under policy threshold: 1 accepted story pending, count 1 at or over threshold 1 (value 5 USD/week, value threshold 1000); pushed, no warnings.
+- Items: S-0903
+- Seconds: 11
+- Cost: 0.0605 USD, estimated
+
+### 2026-12-09T09:44:16Z
+
+- Summary: I published flai 1.115.35 with tag `flai/v1.115.35`, and it was pushed. The release contains one story, S-0903, the fix that stops `flai file show` following a symlink out of the repository.
+- Items: none
+- Seconds: 20
+- Cost: 0.1302 USD, estimated
 
 ## Refusals
 
