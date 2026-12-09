@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/bytepunx/system-flow/flai/internal/execx"
+	"github.com/bytepunx/system-flow/flai/internal/workflow"
 	"github.com/bytepunx/system-flow/flai/internal/workitem"
 )
 
@@ -191,5 +192,74 @@ func TestBehindMainLeavesOutMainsPathsUnderFlaiFolders(t *testing.T) {
 		if res := BehindMain(execx.System{}, repo, "S-004", need); !slices.Equal(res.Stale, tc.stale) || res.Brought != tc.brought || (tc.stale == nil && res.Why != "") {
 			t.Errorf("%s: BehindMain %+v; want %d paths brought in and %v sent back", tc.name, res, tc.brought, tc.stale)
 		}
+	}
+}
+
+// acceptWhenFlow is the baseline workflow whose acceptance gives verify
+// {suites: all, when: {go-test: [pattern]}} (ADR-0359 §1).
+func acceptWhenFlow(t *testing.T, pattern string) *workflow.Workflow {
+	t.Helper()
+	base, err := os.ReadFile(filepath.Join("..", "workflow", "baseline", "board.md"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	const all = "rules: [children-closed, criteria-ticked], verify: all}"
+	if !strings.Contains(string(base), all) {
+		t.Fatalf("the baseline workflow file's acceptance no longer gives %q", all)
+	}
+	given := `rules: [children-closed, criteria-ticked], verify: {suites: all, when: {go-test: ["` + pattern + `"]}}}`
+	w, p := workflow.Parse("design/workflows/board.md", strings.Replace(string(base), all, given, 1))
+	if p != nil {
+		t.Fatalf("the edited workflow does not parse: %s", p)
+	}
+	return &w
+}
+
+// ADR-0359 §2: while the merge queue can batch, verify_behind_main sends back
+// no tier of a suite the acceptance's when leaves to the batch for the story.
+// With go-test's when matching the change set flai/x.go, a main that brought
+// in flai/z.go sends go-test back; with when naming only docs/**, it does
+// not, and with the queue unable to batch it does again.
+func TestBehindMainWhenLeavesASuiteTheAcceptancesWhenDoesNotMatch(t *testing.T) {
+	root, worktree, repo, _ := behindMainRepo(t)
+	saveBehindMainReport(t, repo, worktree)
+	writeFile(t, root, "flai/z.go", "package x\n")
+	runGit(t, root, "add", "-A")
+	runGit(t, root, "commit", "-q", "-m", "merge: S-0006")
+	for _, tc := range []struct {
+		name    string
+		pattern string
+		batches bool
+		stale   []string
+	}{
+		{"a story that matches", "flai/**", true, []string{"go-test"}},
+		{"a story that does not match", "docs/**", true, nil},
+		{"a story that does not match, the queue unable to batch", "docs/**", false, []string{"go-test"}},
+	} {
+		repo.Workflow = acceptWhenFlow(t, tc.pattern)
+		need := workitem.AcceptSuites(repo.Flow(), workitem.Story)
+		res := BehindMainWhen(execx.System{}, repo, "S-004", need, tc.batches)
+		if !slices.Equal(res.Stale, tc.stale) || (tc.stale == nil && res.Why != "") {
+			t.Errorf("%s: BehindMainWhen %+v; want %v sent back", tc.name, res, tc.stale)
+		}
+	}
+}
+
+// withoutSuites takes the suites left out of a list, and out of all as the
+// suites of the tiers, and keeps need when nothing is left.
+func TestWithoutSuitesLeavesTheLeftSuitesOut(t *testing.T) {
+	tiers := []Tier{{Name: "go-test", Suite: "behavior"}, {Name: "lint"}, {Name: "race", Suite: "behavior"}, {Name: "integration"}}
+	all := &workflow.Suites{All: true}
+	if got := withoutSuites(all, nil, tiers); got != all {
+		t.Errorf("nothing left must keep need: %+v", got)
+	}
+	if got := withoutSuites(nil, []string{"lint"}, tiers); got != nil {
+		t.Errorf("nil must stay nil: %+v", got)
+	}
+	if got := withoutSuites(all, []string{"integration"}, tiers); got.All || !slices.Equal(got.Names, []string{"behavior", "lint"}) {
+		t.Errorf("all less integration: %+v", got)
+	}
+	if got := withoutSuites(&workflow.Suites{Names: []string{"lint", "integration"}}, []string{"integration"}, tiers); !slices.Equal(got.Names, []string{"lint"}) {
+		t.Errorf("a list less integration: %+v", got)
 	}
 }

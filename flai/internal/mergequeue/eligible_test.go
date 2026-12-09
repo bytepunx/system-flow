@@ -1169,3 +1169,76 @@ func TestWhenTheAcceptanceNeedsNoSuiteNoVerifyResultHoldsAStory(t *testing.T) {
 		t.Errorf("reason %q does not say %q", q.Ineligible[0].Reasons[0].Text, says)
 	}
 }
+
+// acceptNeedsWhen is acceptNeeds with the acceptance's verify listing
+// behavior and smoke and giving smoke when ["cli/**"] (ADR-0359 §1).
+func acceptNeedsWhen(t *testing.T, repo *workitem.Repo) {
+	t.Helper()
+	acceptNeeds(t, repo, []string{"behavior", "smoke"})
+	for i, tr := range repo.Workflow.Transitions {
+		if tr.Takes(workitem.Story) && tr.HasEffect(workflow.EffectAccept) {
+			repo.Workflow.Transitions[i].Verify.When = map[string][]string{"smoke": {"cli/**"}}
+		}
+	}
+}
+
+// ranBehavior stores story's last flai verify at commit, which ran the suite
+// behavior alone, go-test passing, over the changed paths given, and scripts
+// commit as its branch's head.
+func ranBehavior(t *testing.T, repo *workitem.Repo, g scriptedGit, story, commit string, changed ...string) {
+	t.Helper()
+	if err := verify.SaveReport(repo, verify.Report{Story: story, Commit: commit, Passed: true, Suites: []string{"behavior"}, Paths: changed, Steps: []verify.Step{
+		{Name: "go-test", Tier: true, State: verify.Passed},
+	}}); err != nil {
+		t.Fatal(err)
+	}
+	g.head(story, commit)
+}
+
+// ADR-0359 §2, §3: the queue's eligibility reads the acceptance's when. While
+// it lists behavior and smoke and gives smoke when ["cli/**"], a story whose
+// last flai verify ran behavior alone is eligible when neither its changed
+// paths nor its claim match, the batch running smoke; one whose changed path
+// matches, or whose claim does, is ineligible as verify_suites, naming smoke.
+func TestTheQueuesEligibilityReadsTheAcceptancesWhen(t *testing.T) {
+	repo := project(t, "")
+	acceptNeedsWhen(t, repo)
+	g := scriptedGit{}
+	docs, _ := story(t, repo, "Docs only", []bool{true}, t0.Add(time.Hour))
+	ranBehavior(t, repo, g, docs.ID, "aaaa", "docs/a.md")
+	changed, _ := story(t, repo, "Changes cli", []bool{true}, t0.Add(2*time.Hour))
+	ranBehavior(t, repo, g, changed.ID, "bbbb", "cli/x.go")
+	claimed, _ := story(t, repo, "Claims cli", []bool{true}, t0.Add(3*time.Hour))
+	data, err := os.ReadFile(claimed.Path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(string(data), "\ntouches:") {
+		t.Fatal("the fixture story already gives touches")
+	}
+	if err := os.WriteFile(claimed.Path, []byte(strings.Replace(string(data), "\ntype: story\n", "\ntype: story\ntouches: [cli/feature]\n", 1)), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	ranBehavior(t, repo, g, claimed.ID, "cccc", "docs/b.md")
+
+	q := compute(t, g, repo)
+	if got := ids(q.Eligible); !slices.Equal(got, []string{docs.ID}) {
+		t.Errorf("eligible %v, want only %s", got, docs.ID)
+	}
+	want := verify.SuitesNotRunText(changed.ID, []string{"smoke"})
+	var got []string
+	for _, e := range q.Ineligible {
+		got = append(got, e.Story)
+		if k := kinds(e); !slices.Equal(k, []string{KindVerifySuites}) || e.Reasons[0].Text != verify.SuitesNotRunText(e.Story, []string{"smoke"}) {
+			t.Errorf("%s: reasons %+v, want only %s in the words %q", e.Story, e.Reasons, KindVerifySuites, want)
+		}
+	}
+	if !slices.Equal(got, []string{changed.ID, claimed.ID}) {
+		t.Errorf("ineligible %v, want %s and %s", got, changed.ID, claimed.ID)
+	}
+
+	acceptNeeds(t, repo, []string{"behavior", "smoke"})
+	if q := compute(t, g, repo); len(q.Eligible) != 0 {
+		t.Errorf("with no when every story needs smoke: eligible %v", ids(q.Eligible))
+	}
+}

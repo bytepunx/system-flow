@@ -1265,3 +1265,136 @@ func TestThePreviewSaysWhatARebaseAndResolveClears(t *testing.T) {
 	answers[diff] = "wip/kanban/stories/S-0099.md"
 	preview("a verify that passed at the head and covers main", nil)
 }
+
+// ADR-0359 §2, §3: while the merge queue batches, the acceptance whose
+// verify lists behavior and integration and gives integration when
+// ["flai/**"] needs integration only of a story whose changed paths match:
+// verify_suites holds one that changed flai/x.go and whose last flai verify
+// ran behavior alone, not one that changed only docs/a.md, whose integration
+// the batch runs. While the queue does not batch, when conditions nothing.
+func TestTheVerifySuitesGateReadsTheAcceptancesWhen(t *testing.T) {
+	at := time.Date(2026, 12, 9, 22, 0, 0, 0, time.UTC)
+	repo, s := forgeRepo(t, "local", at)
+	repo.Workflow = acceptSuitesFlow(t, `verify: {suites: [behavior, integration], when: {integration: ["flai/**"]}}`)
+	gate := func(changed string, opts AcceptOptions) *Acceptance {
+		t.Helper()
+		res := &Acceptance{ID: s.ID, Branch: "story/" + s.ID}
+		last := lastVerify{head: forgeHead, ok: true, rep: verify.Report{Story: s.ID, Commit: forgeHead, Passed: true, Suites: []string{"behavior"}, Paths: []string{changed}}}
+		verifySuitesGate(repo, s, res, opts, last)
+		return res
+	}
+	// a held queue lands the story by hand, so the gate blocks rather than notes
+	byHand := AcceptOptions{QueueBatches: true, QueueHeld: true}
+	if res := gate("flai/x.go", byHand); res.VerifySuitesBlocker == nil || !slices.Equal(res.SuitesNotRun, []string{"integration"}) {
+		t.Errorf("a story whose changed path matches integration's when needs it: %+v %q", res.VerifySuitesBlocker, res.SuitesNotRun)
+	}
+	if res := gate("docs/a.md", byHand); res.VerifySuitesBlocker != nil || len(res.SuitesNotRun) > 0 || len(res.Blockers) > 0 {
+		t.Errorf("a story that matches no pattern of integration's when leaves it to the batch: %+v %q %q", res.VerifySuitesBlocker, res.SuitesNotRun, res.Blockers)
+	}
+	if res := gate("docs/a.md", AcceptOptions{}); res.VerifySuitesBlocker == nil || !slices.Equal(res.SuitesNotRun, []string{"integration"}) {
+		t.Errorf("while the queue does not batch every listed suite is needed: %+v %q", res.VerifySuitesBlocker, res.SuitesNotRun)
+	}
+}
+
+// ADR-0359 §3, §5: once the workflow file's acceptance gives integration
+// when, its tier is judged as a queue tier by queue_tiers though the manifest
+// gives it no queue: while the queue batches, a hand acceptance of a story
+// that changed only docs/a.md, whose close-out left integration to the queue,
+// is held, and one of a story that changed flai/x.go, whose close-out ran it,
+// is not. The same file with no when holds neither, integration being no
+// queue tier.
+func TestQueueTiersJudgeTheTiersTheAcceptancesWhenNames(t *testing.T) {
+	at := time.Date(2026, 12, 9, 22, 0, 0, 0, time.UTC)
+	log := slog.New(slog.NewTextHandler(io.Discard, nil))
+	repo, s := forgeRepo(t, "local", at)
+	git := withGit{gitAnswers{
+		"rev-parse --is-inside-work-tree":                        "true",
+		"rev-parse --verify --quiet refs/heads/story/" + s.ID:    forgeHead,
+		"rev-parse --verify --quiet story/" + s.ID + "^{commit}": forgeHead,
+	}}
+	manifest, err := os.ReadFile(filepath.Join(repo.Root, "system-flow.yaml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	tests := "tests:\n  - name: integration\n    command: [go, test]\n    paths: [\"**\"]\n"
+	if err := os.WriteFile(filepath.Join(repo.Root, "system-flow.yaml"), append(manifest, tests...), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	file := filepath.Join(repo.Root, filepath.FromSlash(workflow.Rel("design")))
+	if err := os.MkdirAll(filepath.Dir(file), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	base, err := os.ReadFile(filepath.Join("..", "workflow", "baseline", "board.md"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	const all = "rules: [children-closed, criteria-ticked], verify: all}"
+	withWhen := strings.Replace(string(base), all, `rules: [children-closed, criteria-ticked], verify: {suites: all, when: {integration: ["flai/**"]}}}`, 1)
+	write := func(text string) {
+		t.Helper()
+		if err := os.WriteFile(file, []byte(text), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		w, p := workflow.Parse("design/workflows/board.md", text)
+		if p != nil {
+			t.Fatalf("the workflow does not parse: %s", p)
+		}
+		repo.Workflow = &w
+	}
+	accept := func() *Acceptance {
+		t.Helper()
+		res, err := AcceptWith(git, repo, s, "alex", at, log, AcceptOptions{QueueBatches: true})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return res
+	}
+
+	write(withWhen)
+	saveQueuedReport(t, repo, s.ID, forgeHead, verify.Queued)
+	if res := accept(); res.QueueTiersBlocker == nil || !slices.Equal(res.QueueTiers, []string{"integration"}) {
+		t.Errorf("a story whose close-out left integration to the queue, which the acceptance's when names, must be held: %+v %q %q", res.QueueTiersBlocker, res.QueueTiers, res.QueueTiersWhy)
+	}
+	saveQueuedReport(t, repo, s.ID, forgeHead, verify.Passed)
+	if res := accept(); res.QueueTiersBlocker != nil || res.QueueTiers != nil || res.QueueTiersWhy != "" {
+		t.Errorf("a story whose close-out ran integration must not be held: %+v %q %q", res.QueueTiersBlocker, res.QueueTiers, res.QueueTiersWhy)
+	}
+
+	write(string(base))
+	saveQueuedReport(t, repo, s.ID, forgeHead, verify.Queued)
+	if verify.QueueKeysHonoured(repo.Root) {
+		t.Fatal("a workflow file that names suites must not honour queue")
+	}
+	if res := accept(); res.QueueTiersBlocker != nil || res.QueueTiers != nil || res.QueueTiersWhy != "" {
+		t.Errorf("with no when on the acceptance and no queue tier nothing is held: %+v %q %q", res.QueueTiersBlocker, res.QueueTiers, res.QueueTiersWhy)
+	}
+}
+
+// ADR-0359 §2: while the queue batches, verify_behind_main sends back no tier
+// of a suite the acceptance's when leaves to the batch for the story: with
+// go-test's when naming the story's own guard package, a main that sends
+// go-test back holds it; with when naming only flai/internal/metrics, which
+// the story neither claims nor changed, it does not, the batch running
+// go-test again. While the queue does not batch, both hold it.
+func TestVerifyBehindMainReadsTheAcceptancesWhen(t *testing.T) {
+	at := time.Date(2026, 12, 9, 22, 0, 0, 0, time.UTC)
+	repo, s, answers, _, report := behindMainFixture(t, at)
+	report(true, []string{"flai/internal/guard/roles_test.go"})
+	gate := func(when string, opts AcceptOptions) *Acceptance {
+		t.Helper()
+		repo.Workflow = acceptSuitesFlow(t, `verify: {suites: all, when: {go-test: ["`+when+`"]}}`)
+		res := &Acceptance{ID: s.ID, Branch: "story/" + s.ID}
+		verifyBehindMainGate(withGit{answers}, repo, s, res, opts)
+		return res
+	}
+	byHand := AcceptOptions{QueueBatches: true, QueueHeld: true}
+	if res := gate("flai/internal/guard/**", byHand); res.VerifyBehindMainBlocker == nil || !slices.Equal(res.StaleTiers, []string{"go-test"}) {
+		t.Errorf("a story that matches go-test's when must have go-test sent back: %+v %q", res.VerifyBehindMainBlocker, res.StaleTiers)
+	}
+	if res := gate("flai/internal/metrics/**", byHand); res.VerifyBehindMainBlocker != nil || len(res.StaleTiers) > 0 || len(res.Blockers) > 0 {
+		t.Errorf("a story that does not match go-test's when leaves it to the batch: %+v %q %q", res.VerifyBehindMainBlocker, res.StaleTiers, res.Blockers)
+	}
+	if res := gate("flai/internal/metrics/**", AcceptOptions{}); res.VerifyBehindMainBlocker == nil || !slices.Equal(res.StaleTiers, []string{"go-test"}) {
+		t.Errorf("while the queue does not batch, when conditions nothing: %+v %q", res.VerifyBehindMainBlocker, res.StaleTiers)
+	}
+}

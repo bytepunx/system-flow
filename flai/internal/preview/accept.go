@@ -631,12 +631,13 @@ func DirtyMainMessage(id string, paths []string) string {
 // enqueues the story instead (S-0403), nor the queue's landing, whose batch
 // ran every tier. last is the story's last report read against that head. It
 // judges only the tiers of the suites the verify of the workflow's acceptance
-// lists, and none when it lists none (ADR-0312 §3).
+// lists, and none when it lists none (ADR-0312 §3), the tiers of each suite
+// that verify's when names judged as queue tiers (ADR-0359 §3).
 func queueTiersGate(repo *workitem.Repo, it *workitem.Item, res *Acceptance, opts AcceptOptions, last lastVerify) {
 	if it.Type != workitem.Story || res.Branch == "" || res.Resumed || opts.Orchestrator || opts.Batch != "" || !opts.QueueBatches {
 		return
 	}
-	res.QueueTiers, res.QueueTiersWhy = queueTiersNotRun(repo, it.ID, res.Branch, last, workitem.AcceptSuites(repo.Flow(), it.Type))
+	res.QueueTiers, res.QueueTiersWhy = queueTiersNotRun(repo, it.ID, res.Branch, last, workitem.AcceptSuites(repo.Flow(), it.Type), workitem.AcceptWhen(repo.Flow(), it.Type))
 	if res.QueueTiersWhy == "" || opts.WithoutQueueTiers {
 		return
 	}
@@ -648,13 +649,16 @@ func queueTiersGate(repo *workitem.Repo, it *workitem.Item, res *Acceptance, opt
 // queueTiersNotRun is verify.QueueTiersNotRunOf for the suites need names and
 // story id's last report against the head of branch, as last read them, with
 // the tiers its worktree's manifest declares, which its flai verify ran, or
-// the main checkout's when it has no worktree: a report not at the head names
+// the main checkout's when it has no worktree, each tier that is not manual
+// of a suite when names, the when of the acceptance's verify, given queue and
+// its patterns (verify.WithWhen, ADR-0359 §3): a report not at the head names
 // the close-out job running (I-0384). Nothing when need is nil, which needs
-// no suite, or when the story's workflow file names suites and none of its
-// tiers is a queue tier that gives when, the one kind still honoured there
-// (ADR-0323 §2). A head, a report, or tiers that cannot be read is why, naming the
-// error, so the gate never opens unread.
-func queueTiersNotRun(repo *workitem.Repo, id, branch string, last lastVerify, need *workflow.Suites) ([]string, string) {
+// no suite, or when the story's workflow file names suites and none of those
+// tiers is a queue tier, one that gives when or one when names, the kinds
+// still honoured there (ADR-0323 §2, ADR-0359 §5). A head, a report, or tiers
+// that cannot be read is why, naming the error, so the gate never opens
+// unread.
+func queueTiersNotRun(repo *workitem.Repo, id, branch string, last lastVerify, need *workflow.Suites, when map[string][]string) ([]string, string) {
 	if need == nil {
 		return nil, ""
 	}
@@ -669,9 +673,11 @@ func queueTiersNotRun(repo *workitem.Repo, id, branch string, last lastVerify, n
 	if err != nil {
 		return nil, fmt.Sprintf("cannot read the tiers of %s: %v", rel(repo.MainRoot, root), err)
 	}
+	tiers = verify.WithWhen(tiers, when)
 	if !verify.QueueKeysHonoured(root) && !slices.ContainsFunc(tiers, func(t verify.Tier) bool { return t.Queue }) {
 		// its workflow file names suites, which decide in place of a queue
-		// without when, and no tier gives when (ADR-0323 §2)
+		// without when, and no tier gives when nor is named by the
+		// acceptance's (ADR-0323 §2, ADR-0359 §5)
 		return nil, ""
 	}
 	return verify.QueueTiersNotRunOf(last.rep, last.ok, last.head, tiers, need)
@@ -764,12 +770,14 @@ func QueueTiersBlocker(id, why string) Blocker {
 // The blocker is among the acceptance's blockers, not the orchestrator's own:
 // the orchestrator's enqueue vouches with those alone, and the batch runs
 // every tier. Only tiers of the suites the verify of the workflow's
-// acceptance lists are sent back, and none when it lists none (ADR-0312 §3).
+// acceptance lists are sent back, and none when it lists none (ADR-0312 §3);
+// while the queue batches (opts.QueueBatches), none of a suite that verify's
+// when leaves to the batch for the story (ADR-0359 §2).
 func verifyBehindMainGate(r execx.Runner, repo *workitem.Repo, it *workitem.Item, res *Acceptance, opts AcceptOptions) {
 	if it.Type != workitem.Story || res.Branch == "" || res.Resumed || opts.Batch != "" {
 		return
 	}
-	behind := verify.BehindMain(r, repo, it.ID, workitem.AcceptSuites(repo.Flow(), it.Type))
+	behind := verify.BehindMainWhen(r, repo, it.ID, workitem.AcceptSuites(repo.Flow(), it.Type), opts.QueueBatches)
 	res.StaleTiers = behind.Stale
 	why := behind.Why
 	if why == "" {
@@ -812,13 +820,16 @@ func VerifyBehindMainBlocker(id, why string) Blocker {
 // suites (ADR-0308). On the baseline, whose acceptance needs every suite, and
 // with no verify on the acceptance it holds nothing. A report that cannot be
 // read is the blocker too, so the gate never opens unread. The blocker is
-// among the acceptance's blockers, as verify_behind_main's is.
+// among the acceptance's blockers, as verify_behind_main's is. While the
+// queue batches (opts.QueueBatches), a listed suite that verify's when leaves
+// to the batch for the story, its claim and the paths its last flai verify
+// changed matching none of its patterns, is not needed (ADR-0359 §2).
 func verifySuitesGate(repo *workitem.Repo, it *workitem.Item, res *Acceptance, opts AcceptOptions, last lastVerify) {
 	if it.Type != workitem.Story || res.Branch == "" || res.Resumed || opts.Batch != "" {
 		return
 	}
-	need := workitem.AcceptSuites(repo.Flow(), it.Type)
-	if need == nil || need.All {
+	need, left := repo.StoryAcceptSuites(it.ID, last.rep.Paths, opts.QueueBatches)
+	if need == nil || need.All || (len(need.Names) == 0 && len(left) > 0) {
 		return
 	}
 	var b Blocker

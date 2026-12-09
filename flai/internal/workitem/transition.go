@@ -44,6 +44,17 @@ func AcceptTarget(w workflow.Workflow, typ string) string {
 // typ lists, as a copy, nil when it gives none (ADR-0312 §3); a file with none
 // of ADR-0312's keys reads as the baseline's, whose acceptance gives all.
 func AcceptSuites(w workflow.Workflow, typ string) *workflow.Suites {
+	v := AcceptVerify(w, typ)
+	if v == nil {
+		return nil
+	}
+	return &v.Suites
+}
+
+// AcceptVerify is the verify of w's acceptance of an item of type typ, as a
+// copy, nil when it gives none; a file with none of ADR-0312's keys reads as
+// the baseline's.
+func AcceptVerify(w workflow.Workflow, typ string) *workflow.Verify {
 	if !w.UsesSuiteKeys() {
 		w = workflow.Baseline()
 	}
@@ -51,9 +62,70 @@ func AcceptSuites(w workflow.Workflow, typ string) *workflow.Suites {
 	if !ok || t.Verify == nil {
 		return nil
 	}
-	s := t.Verify.Suites
-	s.Names = slices.Clone(s.Names)
-	return &s
+	v := *t.Verify
+	v.Suites.Names = slices.Clone(v.Suites.Names)
+	v.When = t.Verify.WhenOf()
+	return &v
+}
+
+// AcceptWhen is the when of the verify of w's acceptance of an item of type
+// typ, as a copy, nil when it gives none (ADR-0359 §3): the acceptance's
+// gates and the merge queue's eligibility read it.
+func AcceptWhen(w workflow.Workflow, typ string) map[string][]string {
+	return AcceptVerify(w, typ).WhenOf()
+}
+
+// AcceptSuitesFor are the suites w's acceptance of an item of type typ needs
+// of a story whose claim and changed paths are these, and left, those its
+// verify's when leaves to the merge queue's batch, sorted by name
+// (ADR-0359 §2). While the queue can batch (batches), a suite when names
+// whose patterns match neither the claim nor a changed path is left, and
+// taken out of a list; all stays all, so that a suite added later is still
+// needed, and a gate that judges tiers leaves left's out itself. While the
+// queue cannot batch, or the verify gives no when, it is AcceptSuites and
+// nothing is left.
+func AcceptSuitesFor(w workflow.Workflow, typ string, claim, changed []string, batches bool) (need *workflow.Suites, left []string) {
+	v := AcceptVerify(w, typ)
+	if v == nil {
+		return nil, nil
+	}
+	need = &v.Suites
+	if !batches {
+		return need, nil
+	}
+	if _, left = v.Split(claim, changed); len(left) > 0 && !need.All {
+		need.Names = slices.DeleteFunc(need.Names, func(s string) bool { return slices.Contains(left, s) })
+	}
+	return need, left
+}
+
+// StoryAcceptSuites is AcceptSuitesFor of story id's acceptance in r's
+// workflow, with its claim as Holds.Claim reads it from r's items and the
+// paths changed: the claim is read only while the queue can batch and the
+// acceptance's verify gives when, and is none when the items cannot be read
+// or do not hold the story, so that the changed paths alone decide, as the
+// close-out decides (ADR-0233, ADR-0359 §2).
+func (r *Repo) StoryAcceptSuites(id string, changed []string, batches bool) (need *workflow.Suites, left []string) {
+	w := r.Flow()
+	if !batches || len(AcceptWhen(w, Story)) == 0 {
+		return AcceptSuites(w, Story), nil
+	}
+	return AcceptSuitesFor(w, Story, r.storyClaim(w, id), changed, true)
+}
+
+// storyClaim is story id's claim under w, as Holds.Claim reads it from r's
+// items, nil when they cannot be read or do not hold it.
+func (r *Repo) storyClaim(w workflow.Workflow, id string) []string {
+	items, err := r.List(false)
+	if err != nil {
+		return nil
+	}
+	for _, it := range items {
+		if it.Type == Story && CanonicalID(it.ID) == CanonicalID(id) {
+			return NewHoldsIn(w, items, r.Manifest.Projects).Claim(it)
+		}
+	}
+	return nil
 }
 
 // CancelledState is w's first state of the cancelled kind, where an item

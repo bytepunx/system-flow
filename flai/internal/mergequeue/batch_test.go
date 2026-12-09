@@ -1697,3 +1697,17 @@ func TestUnderAnotherWorkflowABatchSendsBackAConflictingStoryAlongTheSendBack(t 
 		t.Errorf("%s's notes do not give the reason %q:\n%s", a, reason, it.Body)
 	}
 }
+
+// ADR-0359 §2: the batch never leaves a tier out, and verify_at.batch takes
+// no when, so a transition's verify.when leaves the batch's suites as they
+// were: every suite under batch: all, and the list under a list.
+func TestBatchSuitesReadNoWhen(t *testing.T) {
+	when := []workflow.Transition{{To: "done", Verify: &workflow.Verify{Suites: workflow.Suites{All: true}, When: map[string][]string{"integration": {"flai/**"}}}}}
+	if got := BatchSuites(workflow.Workflow{Transitions: when, VerifyAt: workflow.VerifyAt{Batch: &workflow.Suites{All: true}}}); got != nil {
+		t.Errorf("batch all beside a verify.when: BatchSuites = %#v, want every suite", got)
+	}
+	list := workflow.Workflow{Transitions: when, VerifyAt: workflow.VerifyAt{Batch: &workflow.Suites{Names: []string{"behavior", "integration"}}}}
+	if got := BatchSuites(list); !slices.Equal(got, []string{"behavior", "integration"}) {
+		t.Errorf("batch [behavior, integration] beside a verify.when: BatchSuites = %#v", got)
+	}
+}

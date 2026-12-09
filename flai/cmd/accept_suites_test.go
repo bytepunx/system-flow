@@ -186,3 +186,43 @@ func TestAnAcceptanceIsRefusedWhileTheLastVerifyDidNotRunASuiteItNeeds(t *testin
 		t.Errorf("the story must be accepted and archived: %s %v", story.Status, story.Archived)
 	}
 }
+
+// ADR-0359 §2, §3: while the merge queue batches, the acceptance whose verify
+// lists behavior and integration and gives integration when needs it only of
+// a story its patterns match. S-0001 claims cli and changed cli/feature.go,
+// and its last flai verify ran the suite behavior alone: with when
+// ["cli/**"] a hand acceptance past the held queue is refused as
+// verify_suites naming integration; with when ["docs/**"] the batch runs
+// integration, and the story is accepted.
+func TestAnAcceptanceNeedsASuiteItsWhenNamesOnlyOfAStoryItMatches(t *testing.T) {
+	t.Parallel()
+	root, _ := acceptSuitesProject(t, true, false)
+	mergeQueueOn(t, root)
+	// held, so the hand acceptance lands rather than enqueues (S-0552)
+	writeQueueState(t, root, mergequeue.State{Held: true})
+	base := commitAcceptSuites(t, root, `{suites: [behavior, integration], when: {integration: ["cli/**"]}}`)
+	head := rebaseS0001(t, root)
+	storeS0001SuitesVerify(t, root, head, base, []string{"behavior"})
+	res := dryRunAccept(t, root)
+	if b := res.VerifySuitesBlocker; b == nil || b.Code != preview.BlockVerifySuites || !slices.Equal(res.SuitesNotRun, []string{"integration"}) {
+		t.Errorf("a story the when matches needs integration: %+v %q %q", res.VerifySuitesBlocker, res.SuitesNotRun, res.Blockers)
+	}
+	_, errOut, code := runIn(t, root, "accept", "S-0001", "--by", "alex")
+	if code == 0 || !strings.Contains(errOut, "did not run suite integration, which its acceptance needs") {
+		t.Fatalf("an acceptance of a story the when matches must be refused on integration: %d\n%s", code, errOut)
+	}
+	assertNothingAccepted(t, root, base)
+
+	base = commitAcceptSuites(t, root, `{suites: [behavior, integration], when: {integration: ["docs/**"]}}`)
+	head = rebaseS0001(t, root)
+	storeS0001SuitesVerify(t, root, head, base, []string{"behavior"})
+	if res := dryRunAccept(t, root); res.VerifySuitesBlocker != nil || len(res.SuitesNotRun) > 0 || len(res.Blockers) > 0 {
+		t.Errorf("a story the when does not match leaves integration to the batch: %+v %q %q", res.VerifySuitesBlocker, res.SuitesNotRun, res.Blockers)
+	}
+	if out, errOut, code := runIn(t, root, "accept", "S-0001", "--by", "alex"); code != 0 {
+		t.Fatalf("a story the when does not match is accepted: %d %s\n%s", code, errOut, out)
+	}
+	if story := acceptedS0001(t, root); !story.Archived || story.Status != workitem.Done {
+		t.Errorf("the story must be accepted and archived: %s %v", story.Status, story.Archived)
+	}
+}

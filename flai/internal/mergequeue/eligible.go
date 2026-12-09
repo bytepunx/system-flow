@@ -214,7 +214,9 @@ type Actions struct {
 // its branch, with act.Checks, as flai accept --batch refuses it otherwise.
 // A story's last flai verify is judged by the suites its acceptance needs,
 // the verify of the workflow's transition with the accept effect (ADR-0312
-// §3).
+// §3), less, under a list, each suite that verify's when leaves to the batch
+// for the story (ADR-0359 §2): the queue's eligibility is read for the batch,
+// so as while the queue can batch.
 // A story whose branch changes the workflow file is never eligible: the
 // operator alone accepts it (ADR-0301 §7).
 func ComputeWith(r execx.Runner, repo *workitem.Repo, now time.Time, act Actions) (Queue, error) {
@@ -250,13 +252,16 @@ func ComputeWith(r execx.Runner, repo *workitem.Repo, now time.Time, act Actions
 	if err != nil {
 		return q, fmt.Errorf("read the threads to check the stories in review for the merge queue: %w; fix the thread file it names", err)
 	}
-	need := needOf(repo, flow)
+	acceptNeed := needOf(repo, flow)
+	claims := acceptNeed.claims(repo, items, review)
 	reports := make([]lastVerify, len(review))
+	needs := make([]need, len(review))
 	needHeads, anyPassed := false, false
 	for i, it := range review {
 		reports[i] = readLastVerify(repo, it.ID, "")
-		needHeads = needHeads || reports[i].needsHead(need)
-		anyPassed = anyPassed || reports[i].passed(need)
+		needs[i] = acceptNeed.forStory(claims[i], reports[i].rep.Paths)
+		needHeads = needHeads || reports[i].needsHead(needs[i])
+		anyPassed = anyPassed || reports[i].passed(needs[i])
 	}
 	// Only a story with a flai verify result, or a close-out job running,
 	// needs its branch's head, to tell a result from before the head moved
@@ -267,8 +272,9 @@ func ComputeWith(r execx.Runner, repo *workitem.Repo, now time.Time, act Actions
 	if needHeads {
 		g = readGitState(r, repo, anyPassed)
 		for i, it := range review {
-			if head, ok := g.head(it.ID); ok && reports[i].needsHead(need) {
+			if head, ok := g.head(it.ID); ok && reports[i].needsHead(needs[i]) {
 				reports[i] = readLastVerify(repo, it.ID, head)
+				needs[i] = acceptNeed.forStory(claims[i], reports[i].rep.Paths)
 			}
 		}
 	}
@@ -280,7 +286,7 @@ func ComputeWith(r execx.Runner, repo *workitem.Repo, now time.Time, act Actions
 	for i, it := range review {
 		e := Entry{Story: it.ID, Title: it.Title, EnteredReview: enteredReview(flow, it), Enqueued: enqueued[workitem.CanonicalID(it.ID)]}
 		var verifyReason *Reason
-		e.Head, verifyReason = g.verified(it.ID, reports[i], need)
+		e.Head, verifyReason = g.verified(it.ID, reports[i], needs[i])
 		if verifyReason != nil {
 			e.Reasons = append(e.Reasons, *verifyReason)
 		}
@@ -450,16 +456,20 @@ func (l lastVerify) passed(n need) bool {
 // need is what the queue's eligibility needs of a story's last flai verify:
 // suites, those the verify of the workflow's transition with the accept
 // effect lists, nil for none, and, under a list, suiteOf, the suite of each
-// of the manifest's tiers by its name (ADR-0312 §3).
+// of the manifest's tiers by its name (ADR-0312 §3); and when, that verify's
+// when, which forStory reads for a story under flow, the workflow
+// (ADR-0359 §3).
 type need struct {
 	suites  *workflow.Suites
 	suiteOf map[string]string
+	when    map[string][]string
+	flow    workflow.Workflow
 }
 
 // needOf is what flow's acceptance of a story needs, with the suites of
 // repo's manifest's tiers.
 func needOf(repo *workitem.Repo, flow workflow.Workflow) need {
-	n := need{suites: workitem.AcceptSuites(flow, workitem.Story)}
+	n := need{suites: workitem.AcceptSuites(flow, workitem.Story), when: workitem.AcceptWhen(flow, workitem.Story), flow: flow}
 	if n.none() || n.suites.All {
 		return n
 	}
@@ -470,6 +480,36 @@ func needOf(repo *workitem.Repo, flow workflow.Workflow) need {
 		}
 	}
 	return n
+}
+
+// claims are the claims of the stories of review, in its order, as
+// Holds.Claim reads them from items under n's workflow, read only while n's
+// acceptance gives when and lists its suites, the one case forStory reads
+// them; each nil otherwise.
+func (n need) claims(repo *workitem.Repo, items, review []*workitem.Item) [][]string {
+	out := make([][]string, len(review))
+	if n.none() || n.suites.All || len(n.when) == 0 {
+		return out
+	}
+	holds := workitem.NewHoldsIn(n.flow, items, repo.Manifest.Projects)
+	for i, it := range review {
+		out[i] = holds.Claim(it)
+	}
+	return out
+}
+
+// forStory is n for a story whose claim and changed paths are these: under a
+// list, without each suite the acceptance's when leaves to the batch, since
+// the batch runs it (workitem.AcceptSuitesFor, ADR-0359 §2). Under all, or
+// with no when, it is n: a suite left to the queue is recorded queued, which
+// passes already.
+func (n need) forStory(claim, changed []string) need {
+	if n.none() || n.suites.All || len(n.when) == 0 {
+		return n
+	}
+	out := n
+	out.suites, _ = workitem.AcceptSuitesFor(n.flow, workitem.Story, claim, changed, true)
+	return out
 }
 
 // none reports whether the acceptance needs no suite.

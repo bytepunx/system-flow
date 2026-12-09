@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"github.com/bytepunx/system-flow/flai/internal/execx"
@@ -51,6 +52,18 @@ type BehindMainResult struct {
 // naming the error, so the gate never opens unread. The acceptance's gate and
 // flai verify --sync-only --as-acceptance share it (ADR-0330 §2).
 func BehindMain(r execx.Runner, repo *workitem.Repo, id string, need *workflow.Suites) BehindMainResult {
+	return BehindMainWhen(r, repo, id, need, false)
+}
+
+// BehindMainWhen is BehindMain for the acceptance of the workflow's
+// transition with the accept effect, whose verify may give when, read while
+// the merge queue can batch (batches): it sends back no tier of a suite that
+// when leaves to the batch for the story, its claim and the paths its last
+// flai verify recorded changed matching none of the suite's patterns, since
+// the acceptance needs it only for a story they match and the batch runs it
+// again over the main it lands on (ADR-0359 §2, §3). While the queue cannot
+// batch, or with no when, it judges as BehindMain.
+func BehindMainWhen(r execx.Runner, repo *workitem.Repo, id string, need *workflow.Suites, batches bool) BehindMainResult {
 	if need == nil {
 		return BehindMainResult{}
 	}
@@ -61,12 +74,12 @@ func BehindMain(r execx.Runner, repo *workitem.Repo, id string, need *workflow.S
 	if !ok || !rep.Passed {
 		return BehindMainResult{}
 	}
-	return behindMainOf(r, repo, storyCheckout(repo, id), rep, need)
+	return behindMainOf(r, repo, storyCheckout(repo, id), rep, need, batches)
 }
 
-// behindMainOf is BehindMain for the passing report rep, its change set read
-// in the story's checkout at root as well as the main checkout.
-func behindMainOf(r execx.Runner, repo *workitem.Repo, root string, rep Report, need *workflow.Suites) BehindMainResult {
+// behindMainOf is BehindMainWhen for the passing report rep, its change set
+// read in the story's checkout at root as well as the main checkout.
+func behindMainOf(r execx.Runner, repo *workitem.Repo, root string, rep Report, need *workflow.Suites, batches bool) BehindMainResult {
 	res := BehindMainResult{From: rep.MergeBase}
 	if res.From == "" {
 		res.From = rep.BaseCommit
@@ -86,11 +99,41 @@ func behindMainOf(r execx.Runner, repo *workitem.Repo, root string, rep Report, 
 		res.Why = fmt.Sprintf("cannot read the tiers of %s: %v", relTo(mainRoot(repo), root), err)
 		return res
 	}
+	if batches {
+		_, left := repo.StoryAcceptSuites(rep.Story, rep.Paths, true)
+		need = withoutSuites(need, left, tiers)
+	}
 	res.Stale = StaleTiersOf(os.DirFS(mainRoot(repo)), tiers, rep, res.Overlap, need)
 	if len(res.Stale) > 0 {
 		res.Why = behindMainWhy(rep, res)
 	}
 	return res
+}
+
+// withoutSuites is need less the suites left, as a gate that judges tiers by
+// their suite reads it: a list without them; all, while left names any, as
+// the list of the suites of tiers, each once in their order, without them;
+// need itself when left is empty or need is nil.
+func withoutSuites(need *workflow.Suites, left []string, tiers []Tier) *workflow.Suites {
+	if need == nil || len(left) == 0 {
+		return need
+	}
+	out := &workflow.Suites{Line: need.Line}
+	names := need.Names
+	if need.All {
+		names = nil
+		for _, t := range tiers {
+			if s := t.SuiteOrName(); !slices.Contains(names, s) {
+				names = append(names, s)
+			}
+		}
+	}
+	for _, s := range names {
+		if !slices.Contains(left, s) {
+			out.Names = append(out.Names, s)
+		}
+	}
+	return out
 }
 
 // mainPathsSinceVerify is the main branch and the paths it brought in since
@@ -179,7 +222,7 @@ func (v *storyRun) asAcceptance(stop, fix string) []Finding {
 	case !ok || !rep.Passed || rep.Commit != v.commit:
 		return stopped(fmt.Sprintf("cannot judge it as the acceptance's verify_behind_main does: no flai verify of %s passed at its head %s", v.story, shortHash(v.commit)))
 	}
-	res := behindMainOf(v.opts.Git, v.opts.Project, v.worktree, rep, workitem.AcceptSuites(v.opts.Project.Flow(), workitem.Story))
+	res := behindMainOf(v.opts.Git, v.opts.Project, v.worktree, rep, workitem.AcceptSuites(v.opts.Project.Flow(), workitem.Story), v.opts.LeaveToQueue)
 	switch {
 	case len(res.Stale) > 0:
 		v.mainSendsBack = fmt.Sprintf("sends back %s for %s", strings.Join(res.Stale, ", "), firstPaths(res.Overlap, 3))
