@@ -2,11 +2,11 @@
 id: I-0440
 title: The dashboard saves an agent harness flai cannot start, such as analysis.agent harness meclod, and the run that needs it fails only when it starts
 class: defect
-status: open
+status: closed
 count: 1
 first_reported: 2026-12-02T20:10:12Z
 last_reported: 2026-12-02T20:10:12Z
-updated: 2026-12-09T00:06:29Z
+updated: 2026-12-09T01:53:22Z
 usage:
   strategic:
     - kind: analyzer
@@ -48,3 +48,4 @@ flai stats aging[]: S-0864 in progress 223,226 s (2d14h), over_p85. Serve journa
 Found by the analysis in [2026-12-02-all.md](../analysis/2026-12-02-all.md).
 
 Story S-0918 remediates this issue, created from it at 2026-12-09T00:06:29Z.
+Closed 2026-12-09T01:53:22Z: S-0918: validate in flai/internal/manifest/agent.go now refuses any harness but those flai can start (claude-code, command, container, opencode, the keys of harness.Adapters, which a test in flai/internal/harness keeps in step) and none, naming them, so every save (the dashboard's settings.manifest and settings.default_agent, flai manifest set, flai agent set, flai edit, flai story new) refuses analysis.agent harness meclod and flai check reports one already written; TestAgentValidateRefusesAHarnessFlaiCannotStart and the tests of each entry point reproduce it
