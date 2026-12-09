@@ -78,6 +78,36 @@ func StateJobOf(title string) (state, what string, ok bool) {
 	return state, what, ok && state != ""
 }
 
+// jobWaitWords end the title of the thread flai serve opens on a story whose
+// job has waited on another job past its limit, which JobWaitTitle words and
+// JobWaitOf reads.
+const jobWaitWords = " waits on another job"
+
+// JobWaitTitle is the title of the thread flai serve opens on story, for the
+// operator alone, once its job id, called job, such as "state job", has
+// waited on another job past flai serve's limit (S-0923): "S-0079's state
+// job S-0079-20261209T172404Z waits on another job". It does not begin with
+// storygit.SentBackPrefix: it asks nothing of the story's agent, which flai
+// serve does not start on it.
+func JobWaitTitle(story, job, id string) string {
+	return fmt.Sprintf("%s's %s %s%s", story, job, id, jobWaitWords)
+}
+
+// JobWaitOf is the story and the job id of the thread JobWaitTitle titled
+// title, a job's id beginning with its story's; false when title is not one.
+func JobWaitOf(title string) (story, id string, ok bool) {
+	rest, ok := strings.CutSuffix(title, jobWaitWords)
+	if !ok {
+		return "", "", false
+	}
+	story, rest, ok = strings.Cut(rest, "'s ")
+	i := strings.LastIndex(rest, " ")
+	if !ok || workitem.TypeOfID(story) != workitem.Story || strings.Contains(story, " ") || i <= 0 || !strings.HasPrefix(rest[i+1:], story+"-") {
+		return "", "", false
+	}
+	return story, rest[i+1:], true
+}
+
 // ByHandSuffix ends the title of a send back by hand's thread, which
 // ByHandTitle words and IsByHand tells apart from the acceptance's and the
 // rebase and resolve job's.

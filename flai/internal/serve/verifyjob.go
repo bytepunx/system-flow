@@ -164,6 +164,9 @@ type verifyPass struct {
 	// keeps between looks (lookBehind); only the pass's own loop reads and
 	// writes it.
 	auto autoResolve
+	// waits is what the look at the waits of the pass's jobs keeps between
+	// looks (watchWaits).
+	waits jobWaits
 	// notify tells the dashboard of a rebase and resolve job's steps
 	// (tellResolve), as the project's client's Notify; nil tells nothing.
 	notify func(method string, params any) bool
@@ -192,6 +195,7 @@ var errLeftReview = errors.New("the story left review")
 func newVerifyPass(o Options, e Entry, wg *sync.WaitGroup, drain *jobDrain) *verifyPass {
 	return &verifyPass{o: o, e: e, wg: wg, drain: drain, every: verifyEvery, limit: verifyJobLimit, run: runCloseOut, exe: os.Executable, stateEvery: stateEvery,
 		auto:    autoResolve{every: autoResolveEvery, asked: map[string]string{}},
+		waits:   jobWaits{every: jobWaitEvery},
 		running: map[string]string{}, states: map[string]string{}, stops: map[string]jobStop{}, recorded: recordedFor(o, e), keepAt: verify.KeepAt}
 }
 
@@ -247,9 +251,11 @@ func (p *verifyPass) dir() string { return closeout.Dir(filepath.Join(p.e.Root, 
 // stateEvery once they are, the state jobs of the stories that
 // entered a state whose runs name something (lookStates), asks, every
 // auto.every once they are, for the rebase and resolve of each story in
-// review behind the main branch (lookBehind), puts back the requests held
-// while no upgrade waits on the drain, then takes each request waiting and
-// answers it; a request another look took first is left to it.
+// review behind the main branch (lookBehind), reports, every waits.every
+// once they are, each of its jobs that has waited on another job past
+// jobWaitLimit (watchWaits), puts back the requests held while no upgrade
+// waits on the drain, then takes each request waiting and answers it; a
+// request another look took first is left to it.
 func (p *verifyPass) look(ctx context.Context) {
 	dir := p.dir()
 	if !p.swept {
@@ -263,6 +269,10 @@ func (p *verifyPass) look(ctx context.Context) {
 	if now := p.o.Now(); p.swept && now.Sub(p.auto.at) >= p.auto.every {
 		p.auto.at = now
 		p.lookBehind(ctx)
+	}
+	if now := p.o.Now(); p.swept && now.Sub(p.waits.at) >= p.waits.every {
+		p.waits.at = now
+		p.watchWaits(now)
 	}
 	if _, holding := p.drain.holding(); !holding {
 		p.putBack(dir)

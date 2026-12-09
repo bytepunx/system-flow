@@ -133,6 +133,36 @@ func TestStateJobTitleNamesTheStateItsJobRanFor(t *testing.T) {
 	}
 }
 
+// S-0923: the title of the thread on a job that waits on another names the
+// story, the job, and its id, reads back, and is no send back's, which flai
+// serve would start the story's agent on.
+func TestJobWaitTitleNamesTheJobAndIsNoSendBack(t *testing.T) {
+	t.Parallel()
+	title := JobWaitTitle("S-0079", "state job", "S-0079-20261209T172404Z")
+	if want := "S-0079's state job S-0079-20261209T172404Z waits on another job"; title != want {
+		t.Errorf("JobWaitTitle = %q, want %q", title, want)
+	}
+	if strings.HasPrefix(title, storygit.SentBackPrefix) {
+		t.Errorf("JobWaitTitle = %q begins with %q, which starts the story's agent", title, storygit.SentBackPrefix)
+	}
+	if story, id, ok := JobWaitOf(title); !ok || story != "S-0079" || id != "S-0079-20261209T172404Z" {
+		t.Errorf("JobWaitOf(%q) = %q, %q, %v", title, story, id, ok)
+	}
+	if story, id, ok := JobWaitOf(JobWaitTitle("S-0079", "rebase and resolve job", "S-0079-1")); !ok || story != "S-0079" || id != "S-0079-1" {
+		t.Errorf("JobWaitOf of a rebase and resolve job's = %q, %q, %v", story, id, ok)
+	}
+	for _, other := range []string{
+		StateJobTitle("S-0079", "integration", "suite smoke failed"),
+		"S-0079's state job waits on another job",
+		"E-0001's state job E-0001-1 waits on another job",
+		"S-0079's state job S-0079-1 waits on another job again",
+	} {
+		if story, id, ok := JobWaitOf(other); ok {
+			t.Errorf("JobWaitOf(%q) = %q, %q, true", other, story, id)
+		}
+	}
+}
+
 // I-0397: the operator's move of a story from review to in-progress opens
 // the send back's thread by flai with the reason, and a second one while it
 // is open writes on it; with no reason the thread says so and has the agent
