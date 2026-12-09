@@ -1226,6 +1226,13 @@ func TestCommandsKeepARedirectionWhole(t *testing.T) {
 		{"cat <&3", "cat <&3"},
 		{"find . -exec rm {} ;", "find . -exec rm {}"},
 		{"{ a; b; }", "a; b"},
+		{"{ a; b;}", "a; b"},
+		{"{ a && b; } | c", "a; b; c"},
+		{"(a; { b; })", "a; b"},
+		{"{\na\n}", "a"},
+		{"wc -l x/{a.go,b.go} y/kluster/{c.go,d.go}", "wc -l x/{a.go,b.go} y/kluster/{c.go,d.go}"},
+		{"ls {a,b}.go; c", "ls {a,b}.go; c"},
+		{"echo a{b}c", "echo a{b}c"},
 	} {
 		var got []string
 		for _, words := range commands(c.line) {

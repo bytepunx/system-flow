@@ -25,7 +25,8 @@ type heredoc struct {
 // line that opens it, as in bash <<EOF or cat <<EOF | sh, when its body is
 // split as a script (S-0246). A redirection's operator stays in its word, so
 // that 2>&1, &>f, and >|f split no command, and so does find's and xargs's
-// {} (S-0368).
+// {} (S-0368). A brace splits only as a group's own word, as in { a; b; }: a
+// brace expansion such as dir/{a,b}.go stays one word (I-0434).
 func commands(line string) [][]string {
 	var out [][]string
 	for _, c := range parse(line) {
@@ -157,6 +158,9 @@ func parse(line string) []simple {
 			end()
 			word.WriteRune(r)
 			inWord = true
+		case (r == '{' || r == '}') && (inWord || !group(line[i+1:], r)):
+			word.WriteRune(r)
+			inWord = true
 		case r == ';' || r == '&' || r == '|' || r == '\n' || r == '(' || r == ')' || r == '`' || r == '{' || r == '}':
 			split()
 			if r == '\n' {
@@ -179,6 +183,23 @@ func parse(line string) []simple {
 	}
 	split()
 	return out
+}
+
+// group reports whether a { or } that begins a word, with rest the line after
+// it, is a group's reserved word rather than part of a brace expansion such as
+// {a,b}.go: a word of its own, { followed by a blank or the line's end, and }
+// also by ;, &, |, or ) (I-0434). A brace inside a word never is.
+func group(rest string, r rune) bool {
+	if rest == "" {
+		return true
+	}
+	switch rest[0] {
+	case ' ', '\t', '\n':
+		return true
+	case ';', '&', '|', ')':
+		return r == '}'
+	}
+	return false
 }
 
 // operator reads a redirection written from its operator on, as 2>, >>f, or

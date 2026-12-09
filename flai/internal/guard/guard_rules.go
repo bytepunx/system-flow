@@ -767,14 +767,17 @@ func (g Guard) klustering(c Call) rules {
 			if sub == "" {
 				return "", ""
 			}
-			story, job, _ := jobRequest(rest)
-			job = job && slices.Contains(klusterRequests, sub) && !ambiguous
+			story, job, asked := jobRequest(rest)
+			request := slices.Contains(klusterRequests, sub) && !ambiguous
+			job = job && request
 			switch {
 			case c.Subagent && job:
 				return storysRequest + ". " + askOfStory, ""
 			case c.Subagent:
 				return operatorsKluster + ". Put what you need done to the kluster in your final message.", ""
-			case job && own != "" && strings.ContainsAny(c.Command, shellExpands):
+			case asked && request && own != "" && strings.ContainsAny(c.Command, shellExpands):
+				// a brace expansion stays in its word, so --job{,=false}
+				// asks for a job in a form the shell expands (I-0434)
 				return fmt.Sprintf("%s. Write it as flai kluster %s %s --job, in a Bash call of its own, or call kluster_%s.", writtenPlainly, sub, own, sub), ""
 			case job && own != "" && story == own:
 				return "", ""

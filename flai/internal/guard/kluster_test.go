@@ -633,6 +633,8 @@ func TestNoAgentRunsTheKlusterProgramOrFlaisKubeconfig(t *testing.T) {
 		"echo flai | xargs kluster up",
 		"flai kluster exec S-0001 -- kluster up",
 		"flai kluster exec S-0001 -- bash -c 'kluster down'",
+		"{ kluster up; }",
+		"ls; { kluster down;}",
 	}
 	kubeconfig := []string{
 		"cat .flai-cache/kluster/kubeconfig",
@@ -658,6 +660,11 @@ func TestNoAgentRunsTheKlusterProgramOrFlaisKubeconfig(t *testing.T) {
 		"echo kluster up",
 		"cat .flai-cache/kluster/agents/s-0001.kubeconfig",
 		"ls .flai-cache/kluster/agents/",
+		// I-0434: a brace expansion stays in its word, so a path under
+		// flai/internal/kluster/ is an argument, not the kluster program
+		"wc -l flai/internal/serve/{kluster.go,request.go} flai/internal/kluster/{deploy.go,request.go}",
+		"git diff main -- flai/internal/kluster/{deploy,request}.go",
+		"ls flai/internal/{kluster,serve}",
 	}
 	sessions := []struct {
 		name  string
