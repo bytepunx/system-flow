@@ -6,7 +6,7 @@ title: flai stream sync and the close-out do not reinstall a worktree's dependen
 status: ready
 owner: alex
 created: 2026-12-09T00:06:23Z
-updated: 2026-12-09T15:31:12Z
+updated: 2026-12-09T15:47:36Z
 transitions:
   - to: ready
     at: 2026-12-09T05:12:10Z
@@ -54,10 +54,10 @@ cost_of_delay:
   at: 2026-12-09T05:08:50Z
 forecast:
   duration: 1h
-  delivery: 2026-12-09T16:57:00Z
-  basis: "Its own forecast of 1h; 2nd in the pull order with an in-progress limit of 3, behind S-0901, S-0911, S-0920 and S-0913."
+  delivery: 2026-12-09T17:13:00Z
+  basis: "Its own forecast of 1h; 1st in the pull order with an in-progress limit of 3, behind S-0901, S-0911 and S-0913."
   by: flai
-  at: 2026-12-09T15:31:12Z
+  at: 2026-12-09T15:47:36Z
 finalized:
   by: alex
   at: 2026-12-09T05:12:00Z
