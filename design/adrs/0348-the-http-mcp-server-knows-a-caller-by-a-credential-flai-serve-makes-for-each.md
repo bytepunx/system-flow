@@ -6,6 +6,7 @@ date: 2026-12-09
 supersedes: []
 superseded_by: []
 refines: [ADR-0216, ADR-0243, ADR-0278]
+topics: [mcp, security]
 ---
 
 # ADR-0348 The HTTP MCP server knows a caller by a credential flai serve makes for each run it starts and records by its hash, and the project token's caller is served under the name it claims with no orchestrator role and no auto-approve
