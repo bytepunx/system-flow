@@ -24,16 +24,16 @@ touches: [design/adrs/README.md, design/system/continuous-improvement.md, design
 after: [T-3850]
 usage:
   source: log
-  seconds: 4
+  seconds: 674
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 2
-      output: 24
-      cache_read: 288052
-      cache_write: 477
-      cost: 0.1136
+      input: 155
+      output: 4032
+      cache_read: 2810276
+      cache_write: 49267
+      cost: 0.9579
 ---
 # T-3855 Record in an ADR, the design, and the user docs that the issue merge merges the body around the instances by sections
 

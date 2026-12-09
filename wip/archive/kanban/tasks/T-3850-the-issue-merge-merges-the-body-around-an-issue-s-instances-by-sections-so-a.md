@@ -26,14 +26,14 @@ usage:
   source: log
   seconds: 835
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 48
-      output: 287
-      cache_read: 2110169
-      cache_write: 132104
-      cost: 0.8831
+      input: 123
+      output: 3198
+      cache_read: 2229364
+      cache_write: 39083
+      cost: 0.7599
 ---
 # T-3850 The issue merge merges the body around an issue's instances by sections, so a close on the branch meets main's remediates line without a stop
 

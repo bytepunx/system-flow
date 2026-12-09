@@ -24,16 +24,16 @@ touches: [design/issues/I-0433-a-rebase-cannot-settle-an-issue-file-whose-close-
 after: [T-3850]
 usage:
   source: log
-  seconds: 5
+  seconds: 8
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 6
-      output: 48
-      cache_read: 574101
-      cache_write: 2339
-      cost: 0.227
+      input: 32
+      output: 822
+      cache_read: 573114
+      cache_write: 10047
+      cost: 0.1954
 ---
 # T-3858 Close I-0433 with the reason naming the fix
 

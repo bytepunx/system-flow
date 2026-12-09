@@ -25,14 +25,14 @@ usage:
   source: log
   seconds: 1320
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 62
-      output: 347
-      cache_read: 2690974
-      cache_write: 248556
-      cost: 1.1577
+      input: 161
+      output: 4193
+      cache_read: 2922607
+      cache_write: 51236
+      cost: 0.9962
 ---
 # T-3847 Reproduce I-0433 as failing tests of the issue merge and of a story's sync after it closes its issue
 
