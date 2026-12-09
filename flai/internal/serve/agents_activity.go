@@ -391,9 +391,11 @@ func askedAnswered(repo *workitem.Repo, run *AgentRun) *threads.Thread {
 // answered is what answers a run that ended asking, or "" while nothing does:
 // its thread, once the question has an answer (threadAnswered); a
 // conversation it ended on, once that no longer awaits the other story: it
-// reads as closed, so that no reply will come (S-0335), or the other story's
-// agent has written last on it, a settled reply among what it writes, which
-// leaves it awaiting neither story (ADR-0154); or a conversation on which a
+// reads as closed, so that no reply will come (S-0335), or it awaits neither
+// the other story's reply on the run's story's side nor the story's own, as a
+// settled reply leaves it (ADR-0154) and as the story's own task-done notice
+// written last leaves it, so that a run an older flai serve recorded asked on
+// its own notice is started again (ADR-0347); or a conversation on which a
 // message to its story came after it ended (messaged), even while its
 // question to the operator is unanswered. While that question is unanswered,
 // a conversation the other story wrote only task-done notices on since the
@@ -419,7 +421,7 @@ func answeredFrom(repo *workitem.Repo, run *AgentRun, convs *conversations) stri
 		if err != nil {
 			continue
 		}
-		if closed, _ := c.Closed(repo); closed || c.Awaiting() == "" {
+		if closed, _ := c.Closed(repo); closed || !c.AwaitsOtherFor(run.Story) && !owesReply(c, run.Story) {
 			return c.ID
 		}
 		if wakes(c, run, asking) {

@@ -1694,6 +1694,159 @@ func TestOnlyNoticesDoNotAnswerARunAskingTheOperator(t *testing.T) {
 	}
 }
 
+// i0452Lab is I-0452's project: other, a story in progress whose agent asked
+// the operator on a thread and owes no reply yet, and id, a story in progress
+// whose run started an hour ago, before what each case writes; run is that
+// run, not yet judged.
+func i0452Lab(t *testing.T) (lab *agentLab, other, id string, run AgentRun) {
+	t.Helper()
+	lab = newAgentLab(t)
+	other, id = lab.inProgress("Asked the operator"), lab.inProgress("Sent a notice")
+	if _, err := threads.New(lab.repo, threads.NewOptions{Title: "Which store?", On: other, Author: "builder-" + other, Text: "SQL or files?", Now: time.Now().Add(-2 * time.Hour)}); err != nil {
+		t.Fatal(err)
+	}
+	run = AgentRun{Story: id, Agent: "builder-" + id, Started: time.Now().UTC().Add(-time.Hour).Format(time.RFC3339)}
+	return lab, other, id, run
+}
+
+// I-0452, ADR-0347: how a story's agent's run is judged by its exit and what
+// is open on its story. Its own task-done notice to a story that has not
+// replied, as S-0096's MS-0182 to S-0094, makes it wait on nothing, whatever
+// the exit; a non-zero exit with no question of its own open is failed, its
+// conversations and the messages to it unanswered notwithstanding; a question
+// of its own still makes it asked, and so do conversations on an exit 0 or
+// one nobody saw.
+func TestACrashOrAStorysOwnNoticeIsNoQuestion(t *testing.T) {
+	for _, c := range []struct {
+		name string
+		exit *int
+		// message is id's plain message to other, notice its task-done
+		// notice to other, after the message on the same conversation when
+		// both are; toIt is other's message to id; question is id's own
+		// question to the operator on a thread: each open, with no reply
+		message, notice, toIt, question bool
+		want                            string
+		code                            string // what a failed run's why says of the exit
+	}{
+		{name: "its notice, exit 0", exit: new(int), notice: true, want: OutcomeFailed, code: "exit 0"},
+		{name: "its notice, exit 1", exit: exitOf(1), notice: true, want: OutcomeFailed, code: "exit 1"},
+		{name: "its notice, an exit nobody saw", notice: true, want: OutcomeFailed, code: "an exit code nobody saw"},
+		{name: "its message, exit 1", exit: exitOf(1), message: true, want: OutcomeFailed, code: "exit 1"},
+		{name: "its message, exit 0", exit: new(int), message: true, want: OutcomeAsked},
+		{name: "its message, an exit nobody saw", message: true, want: OutcomeAsked},
+		{name: "its message behind its notice, exit 0", exit: new(int), message: true, notice: true, want: OutcomeAsked},
+		{name: "a message to it unanswered, exit 1", exit: exitOf(1), toIt: true, want: OutcomeFailed, code: "exit 1"},
+		{name: "its question and its message, exit 1", exit: exitOf(1), message: true, question: true, want: OutcomeAsked},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			lab, other, id, run := i0452Lab(t)
+			at := time.Now().Add(-10 * time.Minute)
+			var convs, waitsOn []string
+			if c.message {
+				m, err := messages.Send(lab.repo, messages.SendOptions{From: id, To: other, Author: run.Agent, Text: "Do you change flai/cmd?", Now: at})
+				if err != nil {
+					t.Fatal(err)
+				}
+				convs, waitsOn = []string{m.ID}, []string{other}
+			}
+			if c.notice {
+				lab.notice(id, other, "T-0001 of "+id+" changed paths "+other+"'s claim covers.", at.Add(time.Minute))
+			}
+			if c.toIt {
+				if _, err := messages.Send(lab.repo, messages.SendOptions{From: other, To: id, Author: "builder-" + other, Text: "Which file do you change?", Now: at}); err != nil {
+					t.Fatal(err)
+				}
+			}
+			var thread string
+			if c.question {
+				th, err := threads.New(lab.repo, threads.NewOptions{Title: "Which port?", On: id, Author: run.Agent, Text: "Eight or nine?", Now: at})
+				if err != nil {
+					t.Fatal(err)
+				}
+				thread = th.ID
+			}
+			judgeIn(lab.repo, nil, &run, c.exit)
+			if run.Outcome != c.want {
+				t.Fatalf("judged %s (%s), want %s", run.Outcome, run.Why, c.want)
+			}
+			if c.want == OutcomeFailed {
+				if want := "ended (" + c.code + ") with " + id + " in in-progress"; run.Why != want || run.Thread != "" || len(run.Conversations) != 0 || len(run.WaitsOn) != 0 {
+					t.Errorf("failed: %+v, want why %q and nothing waited on", run, want)
+				}
+				return
+			}
+			if run.Thread != thread || !slices.Equal(run.Conversations, convs) || !slices.Equal(run.WaitsOn, waitsOn) {
+				t.Errorf("asked: %+v, want thread %q, conversations %v, waits on %v", run, thread, convs, waitsOn)
+			}
+		})
+	}
+}
+
+// exitOf is a pointer to the exit code n, as a run's end observes it.
+func exitOf(n int) *int { return &n }
+
+// I-0452, ADR-0347, ADR-0108: S-0096's agent, which ended on exit 1 with only
+// its own notice to S-0094 open, is judged failed and restarted on its own at
+// the next look, automatic restart 1 of 2, rather than left with no agent
+// until the operator restarts it.
+func TestAnAgentThatCrashedWithItsNoticeOpenIsRestarted(t *testing.T) {
+	lab := newAgentLab(t)
+	ctx := context.Background()
+	lab.cfg.AutoRestarts = 2
+	lab.hold()
+	other := lab.inProgress("Asked the operator")
+	if _, err := threads.New(lab.repo, threads.NewOptions{Title: "Which store?", On: other, Author: "builder-" + other, Text: "SQL or files?", Now: time.Now().Add(-2 * time.Hour)}); err != nil {
+		t.Fatal(err)
+	}
+	id := lab.putEnded("Sent a notice", AgentRun{})
+	lab.endedAgo(id, time.Hour)
+	lab.notice(id, other, "T-0001 of "+id+" changed paths "+other+"'s claim covers.", time.Now().Add(-10*time.Minute))
+	run := *lab.run(id)
+	if judgeRun(lab.root, &run, exitOf(1)); run.Outcome != OutcomeFailed || !endedEarly(&run) {
+		t.Fatalf("judged %s (%s), not one restarted on its own: %+v", run.Outcome, run.Why, run)
+	}
+	lab.l.dir.updateAgent(lab.root, func(s *AgentState) { s.put(&run) })
+
+	lab.l.look(ctx, false)
+	waitFor(t, "another agent is started", func() bool { return lab.run(id).Session != "earlier" })
+	if again := lab.run(id); again.AutoRestarts != 1 || again.Answered != "" || !again.live() {
+		t.Errorf("restart 1 of 2: %+v", again)
+	}
+	lab.release(id)
+	waitFor(t, "it ends", func() bool { return !lab.run(id).live() })
+}
+
+// I-0452, ADR-0347, ADR-0154: a run that an older flai serve recorded asked
+// on its own notice alone, as S-0096's on MS-0182, is answered by that
+// conversation, which awaits no reply on its story's side, and started again
+// at the next look, though the told story has not replied.
+func TestARunAskedOnItsOwnNoticeIsStartedAgain(t *testing.T) {
+	lab := newAgentLab(t)
+	ctx := context.Background()
+	lab.hold()
+	other := lab.inProgress("Asked the operator")
+	id := lab.putEnded("Sent a notice", AgentRun{Outcome: OutcomeAsked})
+	lab.endedAgo(id, time.Minute)
+	c := lab.notice(id, other, "T-0001 of "+id+" changed paths "+other+"'s claim covers.", time.Now().Add(-2*time.Minute))
+	lab.l.dir.updateAgent(lab.root, func(s *AgentState) {
+		s.Stories[id].Conversations, s.Stories[id].WaitsOn = []string{c.ID}, []string{other}
+	})
+	if got := answered(lab.repo, lab.run(id)); got != c.ID {
+		t.Fatalf("answered by %q, want %s", got, c.ID)
+	}
+
+	lab.l.look(ctx, false)
+	waitFor(t, "it runs again", func() bool { return lab.run(id).Answered == c.ID })
+	if again := lab.run(id); again.Session != "earlier" || again.AutoRestarts != 0 {
+		t.Errorf("started again in its session, spending no restart: %+v", again)
+	}
+	if got, err := messages.Get(lab.repo, c.ID); err != nil || !owesReply(got, other) {
+		t.Errorf("the notice no longer awaits %s's reply: %v", other, err)
+	}
+	lab.release(id)
+	waitFor(t, "it ends", func() bool { return !lab.run(id).live() })
+}
+
 // S-0372, I-0125: while its story is blocked, an agent that ended asking is
 // not started again for a new message to its story, as S-0337's was twelve
 // times, nor for the conversation it waited on closing; the answer to the

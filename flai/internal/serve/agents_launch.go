@@ -295,12 +295,17 @@ func judgeRun(root string, run *AgentRun, exit *int) {
 // a state of the waiting or the accepted kind (review or done in the
 // baseline). It ended asking when a question of its own on the
 // story is open and unanswered, when a conversation of its story awaits
-// another story's agent's reply (S-0335), or when a message to its story came
-// on a conversation after the run started and has had no reply: a reply that
-// came before the end was judged, which would otherwise leave the agent
-// waiting on what has come, so that it is started again at once to read it.
-// So, too, when the question it wrote on a thread of the story after the run
-// started was answered before the end was judged (I-0095).
+// another story's agent's reply (S-0335), its own task-done notices passed
+// over, or when a message to its story came on a conversation after the run
+// started and has had no reply: a reply that came before the end was judged,
+// which would otherwise leave the agent waiting on what has come, so that it
+// is started again at once to read it. So, too, when the question it wrote on
+// a thread of the story after the run started was answered before the end was
+// judged (I-0095). A crash is not a question (ADR-0347): a run that ended on
+// an observed exit other than 0 with no question of its own open, unanswered
+// or answered since it started, failed whatever conversations and messages
+// are open, so that agent.auto_restarts starts it again; an exit nobody saw
+// and exit 0 are judged by its conversations and messages too.
 func judgeIn(repo *workitem.Repo, err error, run *AgentRun, exit *int) {
 	run.Outcome, run.Why, run.Thread, run.Conversations, run.WaitsOn = OutcomeFailed, "", "", nil, nil
 	code := "an exit code nobody saw"
@@ -325,16 +330,8 @@ func judgeIn(repo *workitem.Repo, err error, run *AgentRun, exit *int) {
 	if th == nil {
 		since = askedAnswered(repo, run)
 	}
-	waits, unread := awaitingOther(repo, run.Story), unanswered(repo, run.Story, run.Started)
-	if th != nil || since != nil || len(waits) > 0 || len(unread) > 0 {
-		run.Outcome, run.Why = OutcomeAsked, waitWhy(th, since, waits, unread, run.Story)
-		if th != nil {
-			run.Thread = th.ID
-		}
-		if since != nil {
-			run.Thread = since.ID
-		}
-		run.Conversations, run.WaitsOn = conversationIDs(slices.Concat(waits, unread)), others(waits, run.Story)
+	crashed := exit != nil && *exit != 0
+	if (th != nil || since != nil || !crashed) && judgedAsked(repo, run, th, since) {
 		return
 	}
 	run.Why = fmt.Sprintf("ended (%s) with %s in %s", code, run.Story, it.Status)
@@ -385,6 +382,27 @@ func (l *launcher) endRun(run *AgentRun, exit *int) {
 	}
 	l.budgetEnd(run, lim, first)
 	l.blockAsked(run)
+}
+
+// judgedAsked records run asked, and says so, when th, its question still
+// unanswered, or since, its question answered before the end was judged, is
+// not nil, when a conversation of its story awaits another story's agent's
+// reply, or when a message to its story came after the run started and has
+// had no reply; it leaves run alone and says false otherwise.
+func judgedAsked(repo *workitem.Repo, run *AgentRun, th, since *threads.Thread) bool {
+	waits, unread := awaitingOther(repo, run.Story), unanswered(repo, run.Story, run.Started)
+	if th == nil && since == nil && len(waits) == 0 && len(unread) == 0 {
+		return false
+	}
+	run.Outcome, run.Why = OutcomeAsked, waitWhy(th, since, waits, unread, run.Story)
+	if th != nil {
+		run.Thread = th.ID
+	}
+	if since != nil {
+		run.Thread = since.ID
+	}
+	run.Conversations, run.WaitsOn = conversationIDs(slices.Concat(waits, unread)), others(waits, run.Story)
+	return true
 }
 
 // awaitingOperator is the reason of the blocked interval flai serve opens on
