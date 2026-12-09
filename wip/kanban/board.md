@@ -4,7 +4,7 @@ updated: 2026-12-09
 status: active
 wip_limits:
   ready: 10
-  in-progress: 3
+  in-progress: 2
   review: 2
 order:
   - S-0907

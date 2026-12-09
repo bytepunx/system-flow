@@ -1,13 +1,13 @@
 ---
 title: Active streams
-updated: 2026-12-09T17:04:30Z
+updated: 2026-12-09T17:05:17Z
 ---
 
 # Active streams
 
 | Stream | Title | Status | Last agent | Updated |
 |--------|-------|--------|------------|---------|
-| [S-0910](S-0910.md) | The review page reads a state's runs job only when it loads, so a job that starts while the page is open shows only after a reload | in-progress | agent-S-0910 | 2026-12-09T17:02:58Z |
+| [S-0910](S-0910.md) | The review page reads a state's runs job only when it loads, so a job that starts while the page is open shows only after a reload | in-progress | agent-S-0910 | 2026-12-09T17:05:17Z |
 | [S-0912](S-0912.md) | A rebase cannot settle an issue file whose close on the branch meets the remediates line main wrote when it made the story, so the story's first sync after the close stops | in-progress | agent-S-0912 | 2026-12-09T16:56:58Z |
 | [S-0914](S-0914.md) | flai stream sync and the close-out do not reinstall a worktree's dependencies when a synced commit changes a package.json or lockfile, so a story fails another project's tier on a dependency it never touched | in-progress | agent-S-0914 | 2026-12-09T17:03:01Z |
 
