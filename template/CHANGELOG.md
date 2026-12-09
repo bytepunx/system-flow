@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- S-0915 The roles README's `awaits-orchestrator` row, `design/workflows/roles/README.md`, names the authors whose threads awaiting the operator start the orchestrator: a thread that awaits the operator qualifies only when its newest entry is by a story's agent or a planner, so the starved board's thread and `flai serve`'s other notices start no run (patch, ADR-0350, I-0445).
+
 ## 1.1.63 - 2026-12-08
 
 - S-0893 flai serve confirms after confirm_after a recommendation whose action only the operator can take, and starts the story's agent again with nothing changed (patch).
