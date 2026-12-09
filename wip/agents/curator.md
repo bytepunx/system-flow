@@ -1,9 +1,9 @@
 ---
 kind: curator
-accrued_cost: 464.7238
-accrued_seconds: 77306
-tasks_completed: 327
-last_run: 2026-12-09T02:35:50Z
+accrued_cost: 465.5586
+accrued_seconds: 77398
+tasks_completed: 328
+last_run: 2026-12-09T03:54:51Z
 ---
 
 # Curator activity
@@ -2627,3 +2627,11 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: D-0695, D-0699, D-0722
 - Seconds: 550
 - Cost: 1.7853 USD, estimated
+
+### 2026-12-09T03:54:51Z
+
+- Summary: I wrote D-0724 (a bound HTTP MCP server gets the orchestrator's role by its run's name, not by a liveness check when the server is built) and D-0725 (the HTTP MCP server refuses with 403 a session ID used by a caller other than the one that opened it), both from S-0897; I merged nothing, D-0723 already held TH-1397 and ADR-0348 already records the rest of S-0897 and I-0416, I absorbed nothing, and `flai digest compact` compacted nothing.
+- Trigger: accepted S-0897
+- Items: D-0724, D-0725
+- Seconds: 92
+- Cost: 0.8348 USD, estimated

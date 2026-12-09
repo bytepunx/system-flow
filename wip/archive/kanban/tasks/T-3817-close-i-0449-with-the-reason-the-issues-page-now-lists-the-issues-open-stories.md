@@ -24,16 +24,16 @@ touches: [design/issues/I-0449-the-dashboard-s-issues-page-lists-only-main-s-iss
 after: [T-3815, T-3816]
 usage:
   source: log
-  seconds: 7
+  seconds: 15
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 4
-      output: 48
-      cache_read: 637906
-      cache_write: 2160
-      cost: 0.3672
+      input: 8
+      output: 2094
+      cache_read: 626840
+      cache_write: 20378
+      cost: 0.2892
 ---
 # T-3817 Close I-0449 with the reason the Issues page now lists the issues open stories recorded on their branches
 

@@ -26,14 +26,14 @@ usage:
   source: log
   seconds: 468
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 62
-      output: 17474
-      cache_read: 3418037
-      cache_write: 175621
-      cost: 2.0717
+      input: 47
+      output: 11546
+      cache_read: 3456875
+      cache_write: 112378
+      cost: 1.595
 ---
 # T-3815 The Issues page lists the issues open stories recorded on their branches, each with its story and state, and makes a story from one
 

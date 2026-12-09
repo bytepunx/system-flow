@@ -26,14 +26,14 @@ usage:
   source: log
   seconds: 1400
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 69
-      output: 19554
-      cache_read: 3824972
-      cache_write: 196529
-      cost: 2.3183
+      input: 52
+      output: 12921
+      cache_read: 3868434
+      cache_write: 125757
+      cost: 1.7849
 ---
 # T-3814 The host methods issue.list and issue.story take the open stories' branch issues: issue.list an open_stories option, issue.story the recording story
 

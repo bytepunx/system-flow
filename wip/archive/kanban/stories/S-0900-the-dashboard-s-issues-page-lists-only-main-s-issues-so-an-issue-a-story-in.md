@@ -3,10 +3,10 @@ id: S-0900
 type: story
 nature: remediation
 title: The dashboard's issues page lists only main's issues, so an issue a story in progress recorded on its branch is invisible there until the story is accepted
-status: in-progress
+status: done
 owner: alex
 created: 2026-12-09T00:06:10Z
-updated: 2026-12-09T03:50:01Z
+updated: 2026-12-09T04:22:33Z
 transitions:
   - to: ready
     at: 2026-12-09T00:43:47Z
@@ -14,6 +14,12 @@ transitions:
   - to: in-progress
     at: 2026-12-09T01:21:18Z
     by: agent-S-0900
+  - to: review
+    at: 2026-12-09T04:21:15Z
+    by: agent-S-0900
+  - to: done
+    at: 2026-12-09T04:22:33Z
+    by: orchestrator
 blocked:
   - from: 2026-12-09T02:49:42Z
     until: 2026-12-09T03:48:42Z
@@ -28,21 +34,20 @@ agent:
     effort: high
 usage:
   source: log
-  seconds: 5279
-  estimated: true
-  priced_by: estimate
+  seconds: 7213
+  priced_by: harness
   turns:
     - day: 2026-12-09
-      ceremony: 4
+      ceremony: 5
       hand_edits: 1
-      work: 46
+      work: 73
   models:
     - model: claude-opus-5-5
-      input: 360
-      output: 96969
-      cache_read: 21150340
-      cache_write: 981981
-      cost: 12.7528
+      input: 418
+      output: 103561
+      cache_read: 31005244
+      cache_write: 1007934
+      cost: 14.3062
   strategic:
     - kind: planner
       seconds: 117
@@ -133,3 +138,12 @@ No `after`: the story reads no other open story's output.
 ### Scope
 
 I-0449's "if possible" part, making a story from a branch issue before its recording story is accepted, moves to I-0456, as the operator confirmed on TH-1397. `issue.story` takes no recording story, since `flai issue story --story` leaves its Remediation edit uncommitted in the recording story's worktree (T-3814's Notes). The Issues page shows a branch issue's Create Story disabled until that story is accepted. S-0900 still closes I-0449, whose cause, issues invisible on the Issues page, is what it fixes.
+
+### Accepted by the orchestrator
+
+- Verified: a6390abd5d22f48987e83c303476fa6ae57dc25d
+- At: 2026-12-09T04:22:33Z
+
+Verdict: pass, verified at a6390abd5d22f48987e83c303476fa6ae57dc25d; close-out passed every step at the head
+- 1: flai/cmd/issue.go, flai/cmd/issue_test.go, flai/internal/issues/stories.go, flai/internal/issues/stories_test.go, flai/internal/hostapi/writes_items.go, flai/internal/hostapi/writes_test.go, flaiover/src/routes/api/issues/+server.ts, flaiover/src/routes/api/issues/issues.test.ts, flaiover/src/lib/issues.ts, flaiover/src/lib/issues.test.ts, flaiover/src/lib/components/IssueStories.svelte, flaiover/src/lib/components/IssueStories.svelte.test.ts, flaiover/src/routes/docs/[...path]/+page.svelte, flaiover/src/routes/docs/docs.svelte.test.ts
+- 2: design/issues/I-0449-the-dashboard-s-issues-page-lists-only-main-s-issues-so-an-issue-a-story-in.md, design/issues/summary.md

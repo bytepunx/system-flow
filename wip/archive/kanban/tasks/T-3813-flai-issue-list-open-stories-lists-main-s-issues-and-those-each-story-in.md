@@ -25,14 +25,14 @@ usage:
   source: log
   seconds: 1754
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 86
-      output: 24309
-      cache_read: 4755010
-      cache_write: 244315
-      cost: 2.882
+      input: 65
+      output: 16063
+      cache_read: 4809040
+      cache_write: 156335
+      cost: 2.219
 ---
 # T-3813 flai issue list --open-stories lists main's issues and those each story in progress or review recorded on its branch, marked with the story and its state
 

@@ -1,0 +1,21 @@
+---
+id: D-0724
+title: "A bound HTTP MCP server gets the orchestrator's role by its run's name alone, never by a liveness check when it is built: mcpBind proves the run live at every request"
+kind: decision
+sources: [S-0897, T-3824]
+topics: [mcp, security, flai, go]
+paths: [flai/cmd/mcp_http.go, flai/internal/mcphttp/mcphttp.go]
+date: 2026-12-09
+status: active
+absorbed_by: ""
+asked_again: []
+cited: []
+---
+
+# D-0724 A bound HTTP MCP server gets the orchestrator's role by its run's name alone, never by a liveness check when it is built: mcpBind proves the run live at every request
+
+S-0897 decided this in T-3824's review, recorded in its narrative's Decisions (`wip/archive/agents/S-0897.md`):
+
+> T-3824 review: the orchestrator's role on a bound server goes by the orchestrator run's name alone (it is always 'orchestrator'), not by a liveness check at build time, since mcpBind proves the run live at every request; this removes a race in which a server without the role would be pooled for the next orchestrator run. mcpServedOrchestrator and mcpHTTPRole are gone.
+
+The reason: the HTTP MCP server keeps one server per caller in a pool. If it checked that the orchestrator's run was live when it built the server, a server built in the gap between two orchestrator runs would be pooled without the role and handed to the next run. The liveness check belongs to each request, which [ADR-0348](../adrs/0348-the-http-mcp-server-knows-a-caller-by-a-credential-flai-serve-makes-for-each.md) §3 and §5 already require. Do not add a build-time liveness check back.

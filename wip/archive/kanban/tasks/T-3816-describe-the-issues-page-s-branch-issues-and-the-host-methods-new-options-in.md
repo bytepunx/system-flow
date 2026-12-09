@@ -26,14 +26,14 @@ usage:
   source: log
   seconds: 496
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 27
-      output: 7593
-      cache_read: 1485154
-      cache_write: 76308
-      cost: 0.9002
+      input: 20
+      output: 5017
+      cache_read: 1502029
+      cache_write: 48829
+      cost: 0.6931
 ---
 # T-3816 Describe the Issues page's branch issues and the host methods' new options in the dashboard's design and user docs
 
