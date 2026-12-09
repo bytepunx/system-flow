@@ -1693,7 +1693,7 @@ Print one digest entry: its title, kind, status, date, sources, topics, paths, a
 
 Search, read, and save markdown documents.
 
-The save path for documents edited in the dashboard (ADR-0023). flai decides what may be edited, detects a concurrent change by a content hash, validates with the check, and commits the one path. flai doc search and flai doc show --heading are how an agent reads design on demand (ADR-0049).
+The save path for documents edited in the dashboard (ADR-0023). flai decides what may be edited, detects a concurrent change by a content hash, validates with the check, and commits the one path. A document whose links lead out of the checkout or worktree it is in is refused; a link that stays inside is followed. flai doc search and flai doc show --heading are how an agent reads design on demand (ADR-0049).
 
 Subcommands:
 
@@ -1932,7 +1932,7 @@ Flags:
 
 Read and save a text file that is not markdown.
 
-The save path for a text file that is not markdown, such as the design token file, edited in the dashboard (ADR-0147). It follows flai doc's rules: a content hash detects a concurrent change, the check validates the save, and the save is committed. A file under the design or docs folder, and the design token file and design stylesheet the manifest names, are reached; the wip folder, a markdown file (flai doc show and flai doc save handle those), a binary file, a file over 1048576 bytes (1 MiB), and any other path are refused, each with its reason. A save of the token file writes the design stylesheet from the new tokens and commits both in one commit (ADR-0150).
+The save path for a text file that is not markdown, such as the design token file, edited in the dashboard (ADR-0147). It follows flai doc's rules: a content hash detects a concurrent change, the check validates the save, and the save is committed. A file under the design or docs folder, and the design token file and design stylesheet the manifest names, are reached; the wip folder, a markdown file (flai doc show and flai doc save handle those), a binary file, a file over 1048576 bytes (1 MiB), and any other path are refused, each with its reason. So is a file whose links lead out of the checkout or worktree it is in, or a file a save would create in a linked folder outside it; a link that stays inside is followed. A save of the token file writes the design stylesheet from the new tokens and commits both in one commit (ADR-0150).
 
 Subcommands:
 

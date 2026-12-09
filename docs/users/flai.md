@@ -1688,6 +1688,8 @@ This is the save path of the dashboard's editor, usable from a script too. `show
 
 With `--story S-nnnn`, `show` and `save` work in that story's worktree, on its branch: the hash, the edit mode, and the check are the branch's, and the save commits the one file on `story/S-nnnn` as `docs: [S-nnnn] <message>`. Your main checkout is left as it was. This is how the dashboard fixes a file that blocks a story's acceptance ([Accept and release](#accept-and-release), [ADR-0145](../../design/adrs/0145-a-dashboard-save-may-name-a-story-and-is-then-committed-on-that-story-s-branch.md)). The workflow file, `design/workflows/board.md`, is saved only this way: without `--story`, `show` gives it mode `none` and `save` refuses it with exit code 4, `design/workflows/board.md cannot be edited here: the workflow file changes only on a story's branch (ADR-0301 §7); name a story (--story S-nnnn) to save it on that story's branch in its worktree`. flai refuses, with exit code 1, a path under the wip folder, which lives on the main checkout; a story without a worktree; a worktree that is not on `story/S-nnnn`, such as in the middle of a rebase; and an item that is not a story.
 
+flai reaches a document by where it really is, with every link followed. A document that is a link, or sits in a linked folder, leading out of the checkout or worktree it is in is refused with exit code 1, by `show`, `save`, and the MCP tool `doc_get`, and the message does not name the link's target. A link that stays inside the checkout is followed.
+
 `flai doc lint <path> --stdin` lints the content on standard input as the markdown file at that path under design, docs, or wip. The file need not exist. It uses the project's markdownlint configuration and the subset of its rules flai checks itself ([Check the repository](#check-the-repository)), and prints each finding as `path:line rule/alias message`; `--json` gives `{path, findings: [{line, rule, alias, message}]}`. It exits 0 when the content is clean, 1 with findings, and 2 when it cannot lint. The dashboard's editor shows the same findings as you type. Your markdown tier, such as `scripts/lint-md.sh`, still decides at acceptance.
 
 ## Edit a file that is not markdown through flai
@@ -1705,7 +1707,7 @@ flai file save design/components/web/src/lib/Card.examples.json < card.json   # 
 | | |
 |-|-|
 | Reaches | A file under the design or docs folder, and the design token file and design stylesheet the manifest names, wherever they are ([Settings](../operators/settings.md)) |
-| Refuses, exit code 1 | Any other path, a path under the wip folder, a markdown file (use `flai doc show` and `flai doc save`), a binary file (a NUL byte in its first 8 KB), and a file over 1 MiB |
+| Refuses, exit code 1 | Any other path, a path under the wip folder, a markdown file (use `flai doc show` and `flai doc save`), a binary file (a NUL byte in its first 8 KB), a file over 1 MiB, and a file whose links lead out of the checkout or worktree, or that a save would create in a linked folder outside it; a token save whose stylesheet is such a link writes nothing. A link that stays inside is followed |
 | Conflict, exit code 3 | The file changed since `show` gave you its hash, or you gave no `--hash` and the file exists; the diff is printed, and `--json` gives the current content and its hash |
 | Refused, exit code 4 | Binary content, content over 1 MiB, a token file flai cannot turn into a stylesheet, or content the check finds anything new in; the file is left as it was |
 

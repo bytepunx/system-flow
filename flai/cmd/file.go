@@ -22,8 +22,11 @@ and the save is committed. A file under the design or docs folder, and the
 design token file and design stylesheet the manifest names, are reached;
 the wip folder, a markdown file (flai doc show and flai doc save handle
 those), a binary file, a file over %d bytes (1 MiB), and any other path are
-refused, each with its reason. A save of the token file writes the design
-stylesheet from the new tokens and commits both in one commit (ADR-0150).`, docedit.MaxFileSize),
+refused, each with its reason. So is a file whose links lead out of the
+checkout or worktree it is in, or a file a save would create in a linked
+folder outside it; a link that stays inside is followed. A save of the
+token file writes the design stylesheet from the new tokens and commits
+both in one commit (ADR-0150).`, docedit.MaxFileSize),
 	}
 	c.AddCommand(newFileShowCmd(a), newFileSaveCmd(a))
 	return c

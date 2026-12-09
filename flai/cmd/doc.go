@@ -24,8 +24,10 @@ func newDocCmd(a *app) *cobra.Command {
 		Short: "Search, read, and save markdown documents",
 		Long: `The save path for documents edited in the dashboard (ADR-0023). flai
 decides what may be edited, detects a concurrent change by a content hash,
-validates with the check, and commits the one path. flai doc search and
-flai doc show --heading are how an agent reads design on demand (ADR-0049).`,
+validates with the check, and commits the one path. A document whose links
+lead out of the checkout or worktree it is in is refused; a link that stays
+inside is followed. flai doc search and flai doc show --heading are how an
+agent reads design on demand (ADR-0049).`,
 	}
 	c.AddCommand(newDocSearchCmd(a), newDocShowCmd(a), newDocSaveCmd(a), newDocLintCmd(a))
 	return c
