@@ -410,6 +410,48 @@ func TestABatchSendsBackAStoryThatConflictsWithTheMainBranch(t *testing.T) {
 	untouched(t, repo, map[string]string{a: headA, c: headC})
 }
 
+// S-0922 criterion 2: the batch's send back of a story that conflicts with
+// the main branch commits what its move wrote to the main checkout, the
+// story's file, on main by a commit of its own, so that the story's agent
+// syncs onto what the next acceptance sees. The main checkout's wip is
+// tracked here, as in a project made from the template.
+func TestABatchsSendBackCommitsWhatItWritesToTheMainCheckout(t *testing.T) {
+	repo, proc := gitProject(t, "")
+	writeFile(t, repo.MainRoot, ".gitignore", ".flai-cache/\n")
+	runGit(t, repo.MainRoot, "commit", "-q", "-am", "track wip")
+	a, _ := readyStory(t, repo, "A", t0.Add(time.Hour), "x.txt", "one\ntwo by A\nthree\n")
+	writeFile(t, repo.MainRoot, "x.txt", "one\ntwo on main\nthree\n")
+	runGit(t, repo.MainRoot, "add", "-A")
+	runGit(t, repo.MainRoot, "commit", "-q", "-m", "main's change, with the wip")
+	mainBefore := runGit(t, repo.MainRoot, "rev-parse", "main")
+	enqueue(t, repo, a)
+
+	_, st := runBatch(t, deps(proc, t1), repo)
+	if len(st.Outcomes) != 1 || st.Outcomes[0].Story != a || st.Outcomes[0].Outcome != OutcomeSentBack {
+		t.Fatalf("outcomes %+v, want %s sent back", st.Outcomes, a)
+	}
+	it, err := repo.Get(a)
+	if err != nil {
+		t.Fatal(err)
+	}
+	rel, err := filepath.Rel(repo.MainRoot, it.Path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if status := runGit(t, repo.MainRoot, "status", "--porcelain", "--untracked-files=all"); strings.Contains(status, filepath.ToSlash(rel)) {
+		t.Errorf("%s's file %s is left uncommitted in the main checkout:\n%s", a, rel, status)
+	}
+	if got := runGit(t, repo.MainRoot, "rev-parse", "main~1"); got != mainBefore {
+		t.Errorf("main~1 is %s, want %s, where main was before the send back", got, mainBefore)
+	}
+	if got := subjects(t, repo, "main")[0]; got != "chore: ["+a+"] send back to its agent" {
+		t.Errorf("main's last commit is %q, want the send back's", got)
+	}
+	if moved := strings.Fields(runGit(t, repo.MainRoot, "diff", "--name-only", mainBefore, "main")); !slices.Contains(moved, filepath.ToSlash(rel)) {
+		t.Errorf("the send back's commit changes %v, not %s's file", moved, a)
+	}
+}
+
 // sharedFlaiCLI is a manifest that shares the flai CLI's design.
 const sharedFlaiCLI = "claims:\n  shared:\n    - design/system/flai-cli.md\n"
 

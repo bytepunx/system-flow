@@ -153,7 +153,7 @@ func TestAcceptLogsTheConflictItsRebaseStopsOn(t *testing.T) {
 // ADR-0248: the acceptance by hand, without --by orchestrator, of a story
 // whose rebase stops on a conflict the merge steps cannot settle leaves no
 // rebase for the operator: it aborts the rebase, leaving the worktree clean
-// at the branch's head and main where it was, moves the story back to
+// at the branch's head and main merging nothing, moves the story back to
 // in-progress as flai with the path in the reason, opens one thread on it by
 // flai naming the path, the branch, and the acceptance, and says the story
 // was sent back without telling the operator to resolve anything; with --json
@@ -183,7 +183,8 @@ func TestAnAcceptanceByHandSendsBackAStoryWhoseRebaseItCannotSettle(t *testing.T
 		}
 	}
 
-	// the worktree is clean at the branch's head, and main has not moved
+	// the worktree is clean at the branch's head, and main moved by the send
+	// back's commit alone
 	if storygit.RebaseInProgress(execx.System{}, wt) {
 		t.Error("the rebase still waits in the worktree")
 	}
@@ -193,9 +194,7 @@ func TestAnAcceptanceByHandSendsBackAStoryWhoseRebaseItCannotSettle(t *testing.T
 	if got := gitIn(t, wt, "rev-parse", "HEAD"); got != head {
 		t.Errorf("the worktree is at %s, want the branch's head %s", got, head)
 	}
-	if got := gitIn(t, root, "rev-parse", "main"); got != mainBefore {
-		t.Errorf("main moved from %s to %s", mainBefore, got)
-	}
+	sentBackMergingNothing(t, root, mainBefore, "S-0001")
 
 	// the story is in progress, moved by flai with the path in the reason
 	repo, err := workitem.Open(root)
@@ -278,7 +277,6 @@ func TestAnAcceptanceByHandSendsBackAStoryWhoseRebaseItCannotSettle(t *testing.T
 // lists neither the story file nor the thread after it.
 func TestASendBackCommitsWhatItWritesToTheMainCheckout(t *testing.T) {
 	t.Parallel()
-	t.Skip("S-0922: a send-back does not yet commit what it writes to the main checkout (T-3914)")
 	root, _ := orchestratedStoryInReview(t, false)
 	_ = os.WriteFile(filepath.Join(root, "cli", "feature.go"), []byte("package cli\n\n// main's\n"), 0o644)
 	gitIn(t, root, "add", "cli/feature.go")
@@ -321,7 +319,7 @@ func TestASendBackCommitsWhatItWritesToTheMainCheckout(t *testing.T) {
 
 // ADR-0189, ADR-0248: the orchestrator's acceptance whose rebase stops on a
 // conflict the merge steps cannot settle logs it, aborts the rebase, leaving
-// the worktree clean at the branch's head and main where it was, moves the
+// the worktree clean at the branch's head and main merging nothing, moves the
 // story back to in-progress as flai with the path in the reason, opens one
 // thread on it naming the path and the branch, and says so, under --json as
 // a refusal that exits 4, as the acceptance by hand does.
@@ -355,7 +353,8 @@ func TestTheOrchestratorSendsBackAStoryWhoseRebaseItCannotSettle(t *testing.T) {
 		}
 	}
 
-	// the worktree is clean at the branch's head, and main has not moved
+	// the worktree is clean at the branch's head, and main moved by the send
+	// back's commit alone
 	if storygit.RebaseInProgress(execx.System{}, wt) {
 		t.Error("the rebase still waits in the worktree")
 	}
@@ -368,9 +367,7 @@ func TestTheOrchestratorSendsBackAStoryWhoseRebaseItCannotSettle(t *testing.T) {
 	if got := gitIn(t, wt, "symbolic-ref", "--short", "HEAD"); got != "story/S-0001" {
 		t.Errorf("the worktree has %s checked out", got)
 	}
-	if got := gitIn(t, root, "rev-parse", "main"); got != mainBefore {
-		t.Errorf("main moved from %s to %s", mainBefore, got)
-	}
+	sentBackMergingNothing(t, root, mainBefore, "S-0001")
 
 	// the story is in progress, moved by flai with the path in the reason
 	repo, err := workitem.Open(root)
@@ -533,7 +530,7 @@ func testAcceptSendsBackAStoryThatInsertedWordsWhereMainInsertedIntoATableRow(t 
 
 // acceptSendsBack puts S-0002 in review and fails t unless its acceptance
 // stops on doc and sends it back, as it sends back any rebase it cannot
-// settle: the worktree is clean at the branch's head, main has not moved and
+// settle: the worktree is clean at the branch's head, main merged nothing and
 // holds doc as want, and the story is in progress again, moved by flai.
 func acceptSendsBack(t *testing.T, root, wt, doc, want string) {
 	t.Helper()
@@ -559,9 +556,7 @@ func acceptSendsBack(t *testing.T, root, wt, doc, want string) {
 	if got := gitIn(t, wt, "rev-parse", "HEAD"); got != head {
 		t.Errorf("the worktree is at %s, want the branch's head %s", got, head)
 	}
-	if got := gitIn(t, root, "rev-parse", "main"); got != mainBefore {
-		t.Errorf("main moved from %s to %s", mainBefore, got)
-	}
+	sentBackMergingNothing(t, root, mainBefore, "S-0002")
 	isText(t, "main's "+doc, gitIn(t, root, "show", "main:"+doc), want)
 	repo, err := workitem.Open(root)
 	if err != nil {
@@ -574,6 +569,28 @@ func acceptSendsBack(t *testing.T, root, wt, doc, want string) {
 	last := story.Transitions[len(story.Transitions)-1]
 	if story.Status != workitem.InProgress || last.To != workitem.InProgress || last.By != "flai" {
 		t.Errorf("the story is sent back by flai: %s, last %+v", story.Status, last)
+	}
+}
+
+// sentBackMergingNothing fails t unless the acceptance that sent story back
+// merged nothing: main moved from mainBefore by the send back's own commit
+// alone, which changes only paths under wip (S-0922).
+func sentBackMergingNothing(t *testing.T, root, mainBefore, story string) {
+	t.Helper()
+	if got := gitIn(t, root, "rev-parse", "main~1"); got != mainBefore {
+		t.Errorf("main is not one commit on from %s, where it was before the acceptance: main~1 is %s", mainBefore, got)
+	}
+	if got, want := gitIn(t, root, "log", "-1", "--format=%s", "main"), "chore: ["+story+"] send back to its agent"; got != want {
+		t.Errorf("main's last commit is %q, want the send back's %q", got, want)
+	}
+	changed := strings.Fields(gitIn(t, root, "diff", "--name-only", mainBefore, "main"))
+	if len(changed) == 0 {
+		t.Error("the send back's commit changes nothing")
+	}
+	for _, p := range changed {
+		if !strings.HasPrefix(p, "wip/") {
+			t.Errorf("the send back's commit changes %s, outside wip", p)
+		}
 	}
 }
 

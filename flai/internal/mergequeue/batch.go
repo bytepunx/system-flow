@@ -16,6 +16,7 @@ import (
 	"github.com/bytepunx/system-flow/flai/internal/execx"
 	"github.com/bytepunx/system-flow/flai/internal/issues"
 	"github.com/bytepunx/system-flow/flai/internal/messages"
+	"github.com/bytepunx/system-flow/flai/internal/sendback"
 	"github.com/bytepunx/system-flow/flai/internal/storygit"
 	"github.com/bytepunx/system-flow/flai/internal/verify"
 	"github.com/bytepunx/system-flow/flai/internal/workflow"
@@ -689,9 +690,10 @@ func (b *build) conflictText(ahead, story string, paths []string) string {
 
 // sendBack moves e back by flai, along the workflow's transition with the
 // send-back effect (to in-progress with the baseline), for a conflict with
-// the main branch itself in paths, and answers its outcome, sent back; a
-// move that fails, or a state with no such transition, is logged and leaves
-// e out instead.
+// the main branch itself in paths, commits what the move wrote to the main
+// checkout on the main branch, a commit that fails only warned of (S-0922),
+// and answers its outcome, sent back; a move that fails, or a state with no
+// such transition, is logged and leaves e out instead.
 func (b *build) sendBack(e Entry, paths []string) *Outcome {
 	reason := fmt.Sprintf("the merge queue's batch %s could not rebase it onto %s: conflicts in %s; sync it with flai stream sync %s",
 		b.id, b.main, workitem.Shorten(paths, 10), e.Story)
@@ -704,13 +706,18 @@ func (b *build) sendBack(e Entry, paths []string) *Outcome {
 			to = back
 		}
 	}
+	var writes *sendback.Writes
 	if err == nil {
+		writes = sendback.Begin(b.d.Runner, b.repo, e.Story)
 		_, err = b.repo.Transition(it, to, sendBackBy, reason, b.d.Now())
 	}
 	if err != nil {
 		b.d.Log.Warn("merge queue batch could not send back a story that conflicts with the main branch; it is left out", "component", "mergequeue", "batch", b.id, "story", e.Story, "paths", paths, "err", err.Error())
 		return b.leftOut(e, "stopped on conflicts with "+b.main+" in "+workitem.Shorten(paths, 10)+", and could not be sent back to "+to+" ("+said(err)+")")
 	}
+	// what the move wrote is committed on the main branch, so that the
+	// agent's sync rebases onto what the next acceptance sees (S-0922)
+	writes.Commit(b.d.Log, it.Path)
 	b.d.Log.Info("merge queue batch sent back a story that conflicts with the main branch", "component", "mergequeue", "batch", b.id, "story", e.Story, "paths", paths)
 	return &Outcome{Story: e.Story, Outcome: OutcomeSentBack, At: b.d.Now(), Base: b.base, Head: e.Head,
 		Detail: "sent back to " + to + " and out of the queue: " + reason}

@@ -780,7 +780,9 @@ func (e *sentBack) Error() string { return e.Reason }
 // which leaves the branch and the main branch as they were, moves the story
 // back to in-progress as flai with a reason naming the paths, and opens one
 // thread on it naming them and the branch, for flai serve to start its agent
-// on; the answer is a *sentBack saying so. A rebase the sync found already in
+// on, and commits what the move and the thread wrote to the main checkout on
+// the main branch, by path, a commit that fails only warned of (S-0922); the
+// answer is a *sentBack saying so. A rebase the sync found already in
 // progress in the worktree, which the acceptance did not start, is left as it
 // is and the story sent back the same way, for its agent to finish or abort:
 // no acceptance tells the operator to resolve one. Any other err is answered
@@ -805,14 +807,19 @@ func (a *app) sendBackUnsettled(repo *workitem.Repo, it *workitem.Item, by strin
 		return fmt.Errorf("%w; %s could not send %s back to %s, since %w", err, who, it.ID, back, aerr)
 	}
 	reason := fmt.Sprintf("%s, which %s cannot settle, so %s; its agent settles it in the worktree and syncs it with flai stream sync %s", stopped, who, did, it.ID)
+	// what the send back writes is committed on the main branch, so that the
+	// agent's sync rebases onto what the next acceptance sees (S-0922)
+	writes := sendback.Begin(a.runner, repo, it.ID)
 	if _, merr := repo.Transition(it, back, storygit.SentBackAuthor, reason, a.now()); merr != nil {
 		return fmt.Errorf("%s, and %s could not move %s back to %s: %w; the operator moves it with flai move %s %s --reason %q", stopped, who, it.ID, back, merr, it.ID, back, reason)
 	}
 	th, terr := a.openSentBack(repo, it.ID, branch, who, stop)
 	if terr != nil {
+		writes.Commit(a.logger(), it.Path)
 		return fmt.Errorf("%s was sent back to %s: %s, and %s; but its thread could not be opened: %w; tell its agent with flai thread new --on %s", it.ID, back, stopped, did, terr, it.ID)
 	}
 	a.logger().Info("story sent back from its acceptance", "component", "accept", "item", it.ID, "by", by, "branch", branch, "paths", stop.Conflicts, "found", stop.Found, "thread", th.ID)
+	writes.Commit(a.logger(), it.Path, th.Path)
 	state := fmt.Sprintf("flai aborted the rebase, so %s and %s are as they were", branch, stop.Base)
 	if stop.Found {
 		state = fmt.Sprintf("flai left the rebase in %s as it found it", stop.Worktree)

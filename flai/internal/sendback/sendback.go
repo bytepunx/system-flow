@@ -5,14 +5,21 @@
 // serve's Rebase and resolve job (S-0804), its state job (ADR-0312 §4), and
 // the send back by hand, a
 // story's move along the send-back transition by anyone but flai and its own
-// agent (I-0397), all use it, so none imports another.
+// agent (I-0397), all use it, so none imports another. The acceptance's, the
+// Rebase and resolve job's, and the merge queue's send back over a conflict
+// with the main branch commit what they wrote to the main checkout with
+// Writes (S-0922).
 package sendback
 
 import (
 	"fmt"
+	"log/slog"
+	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 
+	"github.com/bytepunx/system-flow/flai/internal/execx"
 	"github.com/bytepunx/system-flow/flai/internal/storygit"
 	"github.com/bytepunx/system-flow/flai/internal/threads"
 	"github.com/bytepunx/system-flow/flai/internal/workflow"
@@ -46,6 +53,143 @@ func Thread(repo *workitem.Repo, story, title, text string, now time.Time) (*thr
 		}
 	}
 	return threads.New(repo, threads.NewOptions{Title: title, On: story, Author: storygit.SentBackAuthor, Text: text, Now: now})
+}
+
+// CommitSubject is the subject of the commit of what a send back of story
+// wrote to the main checkout (S-0922).
+func CommitSubject(story string) string {
+	return fmt.Sprintf("chore: [%s] send back to its agent", workitem.CanonicalID(story))
+}
+
+// Writes is what the main checkout held uncommitted under the wip folder as
+// a send back of a story began, which Commit compares with what it holds
+// once the send back has written there (S-0922). A send back writes after
+// the acceptance's commit, or with no acceptance at all, so what it wrote
+// stayed uncommitted, the story's agent synced onto a main without it, and
+// the next acceptance committed it and stopped on it again.
+type Writes struct {
+	r     execx.Runner
+	root  string // the main checkout
+	wip   string // the wip folder, relative to root; "" when git is not in use
+	story string
+	// before is the uncommitted paths under wip, relative to root, as the
+	// send back began.
+	before []string
+	// err is why before could not be read; Commit then commits nothing.
+	err error
+}
+
+// Begin reads the uncommitted paths under repo's wip folder in its main
+// checkout before a send back of story writes there, for Commit. Outside a
+// git work tree it reads none, and Commit commits nothing.
+func Begin(r execx.Runner, repo *workitem.Repo, story string) *Writes {
+	root := repo.MainRoot
+	if root == "" {
+		root = repo.Root
+	}
+	w := &Writes{r: r, root: root, story: workitem.CanonicalID(story)}
+	if r == nil || !storygit.InWorkTree(r, root) {
+		return w
+	}
+	rel, err := filepath.Rel(root, repo.WipDir())
+	if err != nil {
+		w.wip, w.err = "wip", fmt.Errorf("name the wip folder %s from the main checkout %s: %w", repo.WipDir(), root, err)
+		return w
+	}
+	w.wip = filepath.ToSlash(rel)
+	w.before, w.err = w.uncommitted()
+	return w
+}
+
+// Commit commits on the main branch, in the main checkout, what the send
+// back of w's story wrote there since Begin: each path under the wip folder
+// uncommitted now that was not then, such as the story's file, the epic that
+// followed it, its thread, and the narrative index, and each of own, the
+// story's file and its thread's, absolute, that is uncommitted now, even when
+// it was then. It commits them by path as CommitSubject, running the main
+// checkout's hooks, and leaves every other uncommitted file as it was, staged
+// or not, so that another's change made before the send back stays
+// uncommitted. It answers the commit, nil when it committed nothing; one that
+// fails is logged to log as a warning and undoes nothing of the send back.
+func (w *Writes) Commit(log *slog.Logger, own ...string) *storygit.Commit {
+	if log == nil {
+		log = slog.New(slog.DiscardHandler)
+	}
+	if w.wip == "" {
+		return nil
+	}
+	c, err := w.commit(own)
+	if err != nil {
+		log.Warn("what the send back wrote to the main checkout is left uncommitted; the next acceptance commits it", "component", "sendback", "story", w.story, "err", err.Error())
+		return nil
+	}
+	if c != nil {
+		log.Info("what the send back wrote to the main checkout committed on the main branch", "component", "sendback", "story", w.story, "commit", c.Hash, "paths", c.Paths)
+	}
+	return c
+}
+
+// commit is Commit's commit, or why it could not be made.
+func (w *Writes) commit(own []string) (*storygit.Commit, error) {
+	if w.err != nil {
+		return nil, w.err
+	}
+	after, err := w.uncommitted()
+	if err != nil {
+		return nil, err
+	}
+	mine := map[string]bool{}
+	for _, p := range own {
+		if rel, err := filepath.Rel(w.root, p); err == nil {
+			mine[filepath.ToSlash(rel)] = true
+		}
+	}
+	var paths []string
+	for _, p := range after {
+		if mine[p] || !slices.Contains(w.before, p) {
+			paths = append(paths, p)
+		}
+	}
+	if len(paths) == 0 {
+		return nil, nil
+	}
+	slices.Sort(paths)
+	listed := strings.Join(paths, ", ")
+	if storygit.RebaseInProgress(w.r, w.root) {
+		return nil, fmt.Errorf("a rebase is unfinished in the main checkout %s, so %s stay uncommitted: once it is finished, commit them with git commit -- %s", w.root, listed, strings.Join(paths, " "))
+	}
+	branch, err := storygit.MainBranch(w.r, w.root)
+	if err != nil {
+		return nil, fmt.Errorf("find the main branch checked out in %s to commit %s on: %w", w.root, listed, err)
+	}
+	spec := []string{"--"}
+	for _, p := range paths {
+		spec = append(spec, ":(literal)"+p)
+	}
+	if _, err := storygit.RunPastIndexLock(w.r, w.root, append([]string{"add", "-A"}, spec...)...); err != nil {
+		return nil, fmt.Errorf("stage %s in %s: %w; commit them on %s by hand with git add -- %s && git commit -- %s", listed, w.root, err, branch, strings.Join(paths, " "), strings.Join(paths, " "))
+	}
+	subject := CommitSubject(w.story)
+	// With paths, git commit takes only theirs, leaving the rest of the index
+	// as it was.
+	if _, err := storygit.RunPastIndexLock(w.r, w.root, append([]string{"commit", "-q", "-m", subject}, spec...)...); err != nil {
+		return nil, fmt.Errorf("commit %s on %s in %s: %w; fix what git says and commit them by hand with git commit -- %s", listed, branch, w.root, err, strings.Join(paths, " "))
+	}
+	hash, err := w.r.Run(w.root, "git", "rev-parse", "HEAD")
+	if err != nil {
+		return nil, fmt.Errorf("committed %s on %s in %s, but could not read the commit's hash: %w", listed, branch, w.root, err)
+	}
+	return &storygit.Commit{Hash: strings.TrimSpace(hash), Subject: subject, Paths: paths}, nil
+}
+
+// uncommitted is the main checkout's uncommitted paths under the wip folder,
+// relative to it, untracked ones each named.
+func (w *Writes) uncommitted() ([]string, error) {
+	out, err := w.r.Run(w.root, "git", "-c", "core.quotePath=false", "status", "--porcelain", "--no-renames", "--untracked-files=all", "--", w.wip)
+	if err != nil {
+		return nil, fmt.Errorf("read the uncommitted files under %s in the main checkout %s: %w", w.wip, w.root, err)
+	}
+	return workitem.PorcelainPaths(out), nil
 }
 
 // stateJobWords stand between the story and the state in the title of a

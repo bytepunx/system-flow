@@ -315,9 +315,11 @@ func leftReview(story string, it *workitem.Item) string {
 // sendBack moves the story, read again, back to the state the workflow's
 // send back takes it to, as storygit.SentBackAuthor with reason, and opens
 // the send back's thread titled title and saying text, or writes on the one
-// still open, recording both in job. A story no longer in review is left as
-// it is, its outcome closeout.OutcomeLeft, and job's reason says where it is;
-// so is one in a project that could not be opened, repo nil, with no outcome.
+// still open, recording both in job, and commits what they wrote to the main
+// checkout on the main branch, a commit that fails only warned of (S-0922).
+// A story no longer in review is left as it is, its outcome
+// closeout.OutcomeLeft, and job's reason says where it is; so is one in a
+// project that could not be opened, repo nil, with no outcome.
 func (r *resolveJob) sendBack(repo *workitem.Repo, job *closeout.Job, reason, title string, text func(back string) string) {
 	p, now := r.p, r.p.o.Now()
 	warn := func(msg string, err error) {
@@ -339,6 +341,9 @@ func (r *resolveJob) sendBack(repo *workitem.Repo, job *closeout.Job, reason, ti
 		return
 	}
 	back := sendback.Target(repo.Flow(), it)
+	// what the send back writes is committed on the main branch, so that the
+	// agent's sync rebases onto what the next acceptance sees (S-0922)
+	writes := sendback.Begin(gitOf(p.o), repo, r.story)
 	if _, err := repo.Transition(it, back, storygit.SentBackAuthor, reason, now); err != nil {
 		job.Reason = fmt.Sprintf("%s; but flai could not move %s back to %s (%v): the operator moves it with flai move %s %s", reason, r.story, back, err, r.story, back)
 		warn("rebase and resolve's story not sent back", err)
@@ -347,10 +352,12 @@ func (r *resolveJob) sendBack(repo *workitem.Repo, job *closeout.Job, reason, ti
 	job.Outcome, job.Reason = closeout.OutcomeSentBack, reason
 	th, err := sendback.Thread(repo, r.story, title, text(back), now)
 	if err != nil {
+		writes.Commit(p.o.Logger, it.Path)
 		job.Reason += fmt.Sprintf("; but its thread could not be opened (%v): tell its agent with flai thread new --on %s", err, r.story)
 		warn("rebase and resolve's send back thread not opened", err)
 		return
 	}
+	writes.Commit(p.o.Logger, it.Path, th.Path)
 	job.Thread = th.ID
 	p.o.Logger.Info("story sent back from rebase and resolve", "component", "serve", "root", p.e.Root, "story", r.story, "job_id", job.ID,
 		"to", back, "stopped_at", job.StoppedAt, "paths", r.conflicts, "thread", th.ID)

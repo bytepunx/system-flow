@@ -1,12 +1,17 @@
 package sendback
 
 import (
+	"bytes"
+	"log/slog"
 	"os"
+	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
 
+	"github.com/bytepunx/system-flow/flai/internal/execx"
 	"github.com/bytepunx/system-flow/flai/internal/storygit"
 	"github.com/bytepunx/system-flow/flai/internal/threads"
 	"github.com/bytepunx/system-flow/flai/internal/workitem"
@@ -208,5 +213,166 @@ func TestByHandOpensNoThreadForFlaiTheAgentOrAnotherMove(t *testing.T) {
 	}
 	if all, _ := threads.For(repo, st.ID); len(all) != 0 {
 		t.Errorf("%d threads on %s, want none", len(all), st.ID)
+	}
+}
+
+// gitProject is newProject in a git repository on main with everything in
+// it committed and its story ready, and a git that runs in its root.
+func gitProject(t *testing.T) (*workitem.Repo, *workitem.Item, func(args ...string) string) {
+	t.Helper()
+	if _, err := exec.LookPath("git"); err != nil {
+		t.Skip("git not installed")
+	}
+	repo, st := newProject(t)
+	data, _ := os.ReadFile(st.Path)
+	if err := os.WriteFile(st.Path, []byte(strings.Replace(string(data), "## Acceptance criteria\n", "## Acceptance criteria\n- [ ] works\n", 1)), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	st, err := repo.Get(st.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := repo.Transition(st, workitem.Ready, "alex", "", time.Now()); err != nil {
+		t.Fatal(err)
+	}
+	git := func(args ...string) string {
+		t.Helper()
+		out, err := (execx.System{}).Run(repo.Root, "git", args...)
+		if err != nil {
+			t.Fatal(out, err)
+		}
+		return out
+	}
+	git("init", "-q", "-b", "main")
+	for _, kv := range [][2]string{{"user.name", "t"}, {"user.email", "t@t"}, {"commit.gpgsign", "false"}} {
+		git("config", kv[0], kv[1])
+	}
+	git("add", "-A")
+	git("commit", "-q", "-m", "init")
+	return repo, st, git
+}
+
+// rel is path relative to repo's root, as git names it.
+func rel(t *testing.T, repo *workitem.Repo, path string) string {
+	t.Helper()
+	r, err := filepath.Rel(repo.Root, path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return filepath.ToSlash(r)
+}
+
+// S-0922 criterion 2: Commit commits on main what the send back wrote since
+// Begin, the story's file, the epic that followed it, and the thread, and
+// the story's own file even though it was uncommitted before; another
+// story's change and a new file under wip that were uncommitted before stay
+// uncommitted, and a file staged outside wip stays staged.
+func TestCommitCommitsWhatTheSendBackWroteAndLeavesTheRest(t *testing.T) {
+	t.Parallel()
+	repo, st, git := gitProject(t)
+	other, err := repo.Create(workitem.NewOptions{Type: workitem.Story, Title: "Someone else's", Parent: st.Parent, Owner: "alex", Now: time.Now()})
+	if err != nil {
+		t.Fatal(err)
+	}
+	git("add", "-A")
+	git("commit", "-q", "-m", "another story")
+	before := git("rev-parse", "HEAD")
+	data, _ := os.ReadFile(other.Path)
+	if err := os.WriteFile(other.Path, append(data, []byte("\nhalf-done edit\n")...), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	scratch := filepath.Join(repo.Root, "wip", "agents", "scratch.md")
+	if err := os.WriteFile(scratch, []byte("# Scratch\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	data, _ = os.ReadFile(st.Path)
+	if err := os.WriteFile(st.Path, append(data, []byte("\nthe story's own edit\n")...), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if st, err = repo.Get(st.ID); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(repo.Root, "staged.txt"), []byte("staged\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	git("add", "staged.txt")
+
+	w := Begin(execx.System{}, repo, st.ID)
+	if _, err := repo.Transition(st, workitem.InProgress, storygit.SentBackAuthor, "sent back", time.Now()); err != nil {
+		t.Fatal(err)
+	}
+	th, err := Thread(repo, st.ID, storygit.SentBackPrefix+"story/"+st.ID+" stopped rebasing onto main", "sent back", time.Now())
+	if err != nil {
+		t.Fatal(err)
+	}
+	c := w.Commit(nil, st.Path, th.Path)
+	if c == nil {
+		t.Fatal("nothing committed")
+	}
+	epic, err := repo.Get(st.Parent)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if c.Subject != "chore: ["+st.ID+"] send back to its agent" {
+		t.Errorf("the commit's subject is %q", c.Subject)
+	}
+	for _, p := range []string{rel(t, repo, epic.Path), rel(t, repo, st.Path), rel(t, repo, th.Path)} {
+		if !slices.Contains(c.Paths, p) {
+			t.Errorf("the commit of %v leaves out %s", c.Paths, p)
+		}
+	}
+	for _, p := range []string{rel(t, repo, other.Path), "wip/agents/scratch.md", "staged.txt"} {
+		if slices.Contains(c.Paths, p) {
+			t.Errorf("the commit of %v sweeps in %s, uncommitted before the send back", c.Paths, p)
+		}
+	}
+	if got := git("rev-parse", "HEAD~1"); got != before {
+		t.Errorf("the send back's commit is on %s, want on %s", got, before)
+	}
+	if got := strings.Fields(git("show", "--name-only", "--format=", "HEAD")); !slices.Equal(got, c.Paths) {
+		t.Errorf("the commit changes %v, want %v", got, c.Paths)
+	}
+	if got, want := git("status", "--porcelain", "--untracked-files=all"), "A  staged.txt\n M "+rel(t, repo, other.Path)+"\n?? wip/agents/scratch.md"; got != want {
+		t.Errorf("git status after the commit:\n%s\nwant:\n%s", got, want)
+	}
+}
+
+// S-0922 criterion 2: a commit the main checkout's hook refuses is warned
+// of and leaves the send back as it wrote it, uncommitted; outside git,
+// Commit commits nothing.
+func TestCommitThatFailsIsWarnedOfAndUndoesNothing(t *testing.T) {
+	t.Parallel()
+	repo, st, git := gitProject(t)
+	before := git("rev-parse", "HEAD")
+	hook := filepath.Join(repo.Root, ".git", "hooks", "pre-commit")
+	if err := os.MkdirAll(filepath.Dir(hook), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(hook, []byte("#!/bin/sh\necho refused by the hook\nexit 1\n"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	w := Begin(execx.System{}, repo, st.ID)
+	if _, err := repo.Transition(st, workitem.InProgress, storygit.SentBackAuthor, "sent back", time.Now()); err != nil {
+		t.Fatal(err)
+	}
+	var logged bytes.Buffer
+	if c := w.Commit(slog.New(slog.NewTextHandler(&logged, nil)), st.Path); c != nil {
+		t.Errorf("committed %+v past the hook", c)
+	}
+	if got := git("rev-parse", "HEAD"); got != before {
+		t.Errorf("main moved to %s", got)
+	}
+	if !strings.Contains(logged.String(), "level=WARN") || !strings.Contains(logged.String(), "refused by the hook") {
+		t.Errorf("the failed commit is not warned of with what the hook said:\n%s", logged.String())
+	}
+	if got, err := repo.Get(st.ID); err != nil || got.Status != workitem.InProgress {
+		t.Errorf("the send back was undone: %v %v", got, err)
+	}
+	if status := git("status", "--porcelain"); !strings.Contains(status, rel(t, repo, st.Path)) {
+		t.Errorf("the story's file is not left uncommitted as the send back wrote it:\n%s", status)
+	}
+	outside, story := newProject(t)
+	if c := Begin(execx.System{}, outside, story.ID).Commit(nil, story.Path); c != nil {
+		t.Errorf("committed %+v outside git", c)
 	}
 }

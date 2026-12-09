@@ -535,6 +535,61 @@ func TestARebaseAndResolveWhoseRebaseStopsOnAGoFileBothSidesAppendedATestToLeave
 	}
 }
 
+// S-0922 criterion 2: a rebase and resolve whose rebase stops on a file
+// both its branch and main added, which the sync cannot settle, sends the
+// story back and commits what the send back wrote to the main checkout, the
+// story's file and its thread, on main by a commit of their own, so that the
+// agent's sync rebases onto what the next acceptance sees.
+func TestARebaseAndResolveSendBackCommitsWhatItWritesToTheMainCheckout(t *testing.T) {
+	t.Parallel()
+	lab, fake := goStopLab(t)
+	root := lab.repo.Root
+	writeIn(t, lab.worktree, "notes.txt", "the branch's\n")
+	runGit(t, lab.worktree, "add", "notes.txt")
+	runGit(t, lab.worktree, "commit", "-q", "-m", "docs: ["+lab.story+"] the branch's notes")
+	writeIn(t, root, "notes.txt", "main's\n")
+	runGit(t, root, "add", "notes.txt")
+	runGit(t, root, "commit", "-q", "-m", "docs: main's notes")
+	mainBefore := runGit(t, root, "rev-parse", "main")
+	fake.answer = func(argv []string, out io.Writer) int {
+		if strings.Join(argv, " ") == syncArgv(lab.story) {
+			calls := fake.ran()
+			return lab.streamSync(out, envValue(calls[len(calls)-1].env, closeout.JobEnv))
+		}
+		return 0
+	}
+	lab.start()
+	lab.askResolve()
+	job := lab.endedJob()
+	if job.Outcome != closeout.OutcomeSentBack || job.Thread == "" || !slices.Contains(job.Conflicts, "notes.txt") {
+		t.Fatalf("the ended job: %+v\n%s", job, lab.logged())
+	}
+	it, err := lab.repo.Get(lab.story)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ths := lab.threadsOn()
+	if len(ths) != 1 || ths[0].ID != job.Thread {
+		t.Fatalf("the send back's thread: %+v", ths)
+	}
+	status := runGit(t, root, "status", "--porcelain", "--untracked-files=all")
+	for what, path := range map[string]string{"the story's file": it.Path, "the send back's thread": ths[0].Path} {
+		rel, err := filepath.Rel(root, path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if strings.Contains(status, filepath.ToSlash(rel)) {
+			t.Errorf("%s %s is left uncommitted in the main checkout:\n%s", what, rel, status)
+		}
+	}
+	if got := runGit(t, root, "rev-parse", "main~1"); got != mainBefore {
+		t.Errorf("main~1 is %s, want %s, where main was before the send back", got, mainBefore)
+	}
+	if got, want := runGit(t, root, "log", "-1", "--format=%s", "main"), "chore: ["+lab.story+"] send back to its agent"; got != want {
+		t.Errorf("main's last commit is %q, want %q", got, want)
+	}
+}
+
 // S-0804 criterion 4: a close-out after a clean rebase that stops at a step
 // sends the story back with the thread naming the step, its first ten
 // findings from the job's own verify report, how many more there are, and
