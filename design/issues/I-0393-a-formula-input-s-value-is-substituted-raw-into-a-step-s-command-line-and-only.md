@@ -2,12 +2,12 @@
 id: I-0393
 title: A formula input's value is substituted raw into a step's command line, and only ADR-0273's wording keeps the orchestrator's judgement shell-safe
 class: impression
-status: open
+status: closed
 count: 1
 cost: 5m
 first_reported: 2026-11-16T06:16:44Z
 last_reported: 2026-11-16T06:16:44Z
-updated: 2026-12-09T00:06:14Z
+updated: 2026-12-10T01:25:15Z
 usage:
   strategic:
     - kind: analyzer
@@ -47,3 +47,4 @@ flai/internal/formulas/formulas.go:458-465 Fill replaces {{name}} with the value
 Found by the analysis in [2026-11-16-all.md](../analysis/2026-11-16-all.md).
 
 Story S-0904 remediates this issue, created from it at 2026-12-09T00:06:14Z.
+Closed 2026-12-10T01:25:15Z: S-0904 fixed it: a formula input's value now fills a flai or script step's run line as one shell word, bare when safe and single-quoted otherwise (formulas.ShellWord in Formula.Filled); flai formula run refuses a control character in a run line's value, and flai check reports a use written inside quotes (T-3836). role_run's refusal line quotes each value the same way (T-3837). TestFilledRunLinesTakeEachValueAsOneShellWord runs the filled line under sh and zsh, and TestFormulaRunQuotesAnInputInARunLine reproduces the cause through flai formula run. ADR-0362 records it (T-3838).
