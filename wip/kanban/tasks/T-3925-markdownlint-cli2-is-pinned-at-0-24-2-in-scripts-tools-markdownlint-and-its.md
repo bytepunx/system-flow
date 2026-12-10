@@ -7,7 +7,7 @@ status: in-progress
 parent: S-0926
 owner: alex
 created: 2026-12-10T02:36:10Z
-updated: 2026-12-10T03:40:00Z
+updated: 2026-12-10T03:40:44Z
 transitions:
   - to: ready
     at: 2026-12-10T03:39:59Z
@@ -17,7 +17,7 @@ transitions:
     by: agent-S-0926
 stream: S-0926
 tags: [markdownlint, dependencies, security]
-touches: [scripts/tools/markdownlint/package.json, scripts/tools/markdownlint/package-lock.json]
+touches: [scripts/tools/markdownlint/package.json, scripts/tools/markdownlint/package-lock.json, ".github/workflows/system-flow-check.yml"]
 ---
 # T-3925 markdownlint-cli2 is pinned at 0.24.2 in scripts/tools/markdownlint, and its lockfile audits clean at the high level
 
