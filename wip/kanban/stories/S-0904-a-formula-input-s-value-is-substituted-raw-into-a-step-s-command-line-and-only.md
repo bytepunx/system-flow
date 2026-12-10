@@ -3,10 +3,10 @@ id: S-0904
 type: story
 nature: improvement
 title: A formula input's value is substituted raw into a step's command line, and only ADR-0273's wording keeps the orchestrator's judgement shell-safe
-status: ready
+status: in-progress
 owner: alex
 created: 2026-12-09T00:06:14Z
-updated: 2026-12-10T01:00:55Z
+updated: 2026-12-10T01:01:12Z
 transitions:
   - to: ready
     at: 2026-12-09T05:09:06Z
@@ -17,6 +17,9 @@ transitions:
   - to: ready
     at: 2026-12-09T17:16:18Z
     by: orchestrator
+  - to: in-progress
+    at: 2026-12-10T01:01:12Z
+    by: agent-S-0904
 tags: [flai, template]
 topics: [formulas]
 touches: [flai/internal/formulas/formulas.go, flai/internal/formulas/formulas_test.go, flai/cmd/formula_test.go, flai/internal/mcpserver/role.go, flai/internal/mcpserver/role_test.go, design/system/strategic-agents.md, design/workflows/formulas/README.md, template/root/design/workflows/formulas/README.md, template/CHANGELOG.md, docs/users/flai.md, design/issues/I-0393-a-formula-input-s-value-is-substituted-raw-into-a-step-s-command-line-and-only.md, design/system/flai-cli.md]
