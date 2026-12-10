@@ -24,16 +24,16 @@ touches: [design/issues/I-0419-flai-check-finds-issues-summary-outside-the-story
 after: [T-3902, T-3903]
 usage:
   source: log
-  seconds: 4
+  seconds: 8
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 4
-      output: 48
-      cache_read: 592376
-      cache_write: 1194
-      cost: 0.2348
+      input: 9
+      output: 2022
+      cache_read: 576705
+      cache_write: 23301
+      cost: 0.3121
 ---
 # T-3904 Close I-0419 with the reason that names the fix
 

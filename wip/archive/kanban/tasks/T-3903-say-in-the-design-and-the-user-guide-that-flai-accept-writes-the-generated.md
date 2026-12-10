@@ -26,14 +26,14 @@ usage:
   source: log
   seconds: 775
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 45
-      output: 338
-      cache_read: 1875126
-      cache_write: 53845
-      cost: 0.7631
+      input: 28
+      output: 6571
+      cache_read: 1874191
+      cache_write: 75724
+      cost: 1.0141
 ---
 # T-3903 Say in the design and the user guide that flai accept writes the generated files again before it commits
 

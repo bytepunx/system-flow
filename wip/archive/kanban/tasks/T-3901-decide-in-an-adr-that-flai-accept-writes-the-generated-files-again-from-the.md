@@ -25,14 +25,14 @@ usage:
   source: log
   seconds: 29
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 6
-      output: 38
-      cache_read: 787914
-      cache_write: 3584
-      cost: 0.3131
+      input: 12
+      output: 2696
+      cache_read: 769010
+      cache_write: 31071
+      cost: 0.4161
 ---
 # T-3901 Decide in an ADR that flai accept writes the generated files again from the files it commits
 

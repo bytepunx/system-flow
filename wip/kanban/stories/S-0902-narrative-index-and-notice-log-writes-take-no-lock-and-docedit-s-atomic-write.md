@@ -3,10 +3,10 @@ id: S-0902
 type: story
 nature: improvement
 title: Narrative, index, and notice-log writes take no lock, and docedit's atomic write does not sync before its rename
-status: ready
+status: in-progress
 owner: alex
 created: 2026-12-09T00:06:12Z
-updated: 2026-12-10T02:17:06Z
+updated: 2026-12-10T02:17:13Z
 transitions:
   - to: ready
     at: 2026-12-09T05:12:13Z
@@ -17,6 +17,9 @@ transitions:
   - to: ready
     at: 2026-12-09T17:16:20Z
     by: orchestrator
+  - to: in-progress
+    at: 2026-12-10T02:17:13Z
+    by: agent-S-0902
 tags: []
 topics: [cli]
 touches: [flai/internal/workitem/narrative.go, flai/internal/workitem/itemlock.go, flai/internal/workitem/narrative_test.go, flai/internal/docedit/docedit.go, flai/internal/docedit/docedit_test.go, flai/internal/atomicfile/atomicfile.go, flai/internal/atomicfile/atomicfile_test.go, flai/internal/itemedit/notice.go, flai/internal/itemedit/notice_test.go, flai/cmd/accept_batch_dirty.go, flai/cmd/accept_batch_dirty_test.go, flai/cmd/accept.go, design/system/agent-narrative.md, design/system/flai-cli.md, design/issues/I-0391-narrative-index-and-notice-log-writes-take-no-lock-and-docedit-s-atomic-write.md, design/issues/summary.md, design/adrs]

@@ -26,14 +26,14 @@ usage:
   source: log
   seconds: 754
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 59
-      output: 359
-      cache_read: 2396313
-      cache_write: 182801
-      cost: 1.0203
+      input: 38
+      output: 8785
+      cache_read: 2505871
+      cache_write: 101246
+      cost: 1.3559
 ---
 # T-3902 flai accept writes the issue summary and the ADR index again before it commits, with a test that reproduces I-0419
 
