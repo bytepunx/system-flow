@@ -6,3 +6,10 @@ supportedArchitectures:
   os: [current]
   cpu: [current]
   libc: [glibc, musl]
+# Advisories pnpm audit passes over, each with why it does not reach flaiover.
+auditConfig:
+  ignoreGhsas:
+    # @sveltejs/kit: denial of service while a remote function's `form` parses
+    # its data, fixed only in Kit 3.1.1. flaiover has no remote functions, which
+    # src/lib/audit-ignores.test.ts holds true. Remove this with Kit 3 (I-0461).
+    - GHSA-3r8g-jcqq-3p5j
