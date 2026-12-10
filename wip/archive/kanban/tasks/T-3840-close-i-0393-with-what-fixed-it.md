@@ -24,16 +24,16 @@ touches: [design/issues/I-0393-a-formula-input-s-value-is-substituted-raw-into-a
 after: [T-3837, T-3838]
 usage:
   source: log
-  seconds: 6
+  seconds: 10
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 4
-      output: 49
-      cache_read: 565108
-      cache_write: 1668
-      cost: 0.2241
+      input: 10
+      output: 2914
+      cache_read: 547129
+      cache_write: 31473
+      cost: 0.361
 ---
 # T-3840 Close I-0393 with what fixed it
 

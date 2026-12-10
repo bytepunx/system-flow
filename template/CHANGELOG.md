@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+## 1.1.67 - 2026-12-10
+
+- S-0904 A formula input's value is substituted raw into a step's command line, and only ADR-0273's wording keeps the orchestrator's judgement shell-safe (patch).
 - S-0904 The formulas README, `design/workflows/formulas/README.md`, tells a formula's author to write an input's use in a `flai` or `script` run line bare, never inside quotes or after a backslash, since flai fills the value there as one shell word that it quotes itself, and says that `flai formula run` refuses a value with a newline, a tab, or another control character for an input a run line uses (patch, ADR-0362, I-0393). It needs a flai that has it, the release that carries S-0904: an older flai fills a run line's value as written.
 
 ## 1.1.66 - 2026-12-09

@@ -26,14 +26,14 @@ usage:
   source: log
   seconds: 539
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 60
-      output: 278
-      cache_read: 2184945
-      cache_write: 76864
-      cost: 0.8945
+      input: 40
+      output: 11631
+      cache_read: 2183445
+      cache_write: 125602
+      cost: 1.4406
 ---
 # T-3838 Record how a formula input fills a run line in an ADR, the design, the formulas README, and the users guide
 

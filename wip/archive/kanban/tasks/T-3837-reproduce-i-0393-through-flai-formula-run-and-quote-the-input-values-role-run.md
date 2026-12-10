@@ -26,14 +26,14 @@ usage:
   source: log
   seconds: 556
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 54
-      output: 308
-      cache_read: 2834622
-      cache_write: 101019
-      cost: 1.161
+      input: 52
+      output: 15095
+      cache_read: 2833909
+      cache_write: 163020
+      cost: 1.8698
 ---
 # T-3837 Reproduce I-0393 through flai formula run, and quote the input values role_run names
 

@@ -25,14 +25,14 @@ usage:
   source: log
   seconds: 785
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 58
-      output: 302
-      cache_read: 2468557
-      cache_write: 214914
-      cost: 1.0613
+      input: 47
+      output: 13799
+      cache_read: 2590488
+      cache_write: 149017
+      cost: 1.7092
 ---
 # T-3836 Fill a formula input into a step's run as one shell word, and refuse what cannot be one
 

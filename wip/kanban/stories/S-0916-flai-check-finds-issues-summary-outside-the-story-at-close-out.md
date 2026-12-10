@@ -3,10 +3,10 @@ id: S-0916
 type: story
 nature: improvement
 title: "flai check finds `issues.summary` outside the story at close-out"
-status: ready
+status: in-progress
 owner: alex
 created: 2026-12-09T00:06:26Z
-updated: 2026-12-10T01:39:22Z
+updated: 2026-12-10T01:39:28Z
 transitions:
   - to: ready
     at: 2026-12-09T05:12:13Z
@@ -17,6 +17,9 @@ transitions:
   - to: ready
     at: 2026-12-09T17:16:19Z
     by: orchestrator
+  - to: in-progress
+    at: 2026-12-10T01:39:28Z
+    by: agent-S-0916
 tags: [flai, accept, issues]
 topics: [issues]
 touches: [flai/cmd/accept.go, flai/cmd/accept_summary_test.go, design/adrs/README.md, design/system/continuous-improvement.md, design/system/workflow.md, design/system/flai-cli.md, docs/users/flai.md, docs/users/flai-reference.md, design/issues/I-0419-flai-check-finds-issues-summary-outside-the-story-at-close-out.md, design/issues/summary.md]
