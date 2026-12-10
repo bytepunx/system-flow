@@ -1,6 +1,6 @@
 ---
 title: Board
-updated: 2026-11-17
+updated: 2026-12-10
 status: active
 states:
   - {name: backlog, kind: queue, initial: true, order: true}
@@ -15,8 +15,8 @@ transitions:
   - from: in-progress
     to: review
     rules: [has-task, no-open-question, clean-worktree, {rule: criteria-ticked, severity: warn}, kluster-verified]
-    verify: {suites: all, severity: warn}
-  - {from: review, to: done, types: [epic, story], by: [acceptance], effects: [accept], rules: [children-closed, criteria-ticked], verify: all}
+    verify: {suites: all, severity: warn, when: {integration: ["flai/**", "template/**"], smoke: ["flai/**", "template/**"]}}
+  - {from: review, to: done, types: [epic, story], by: [acceptance], effects: [accept], rules: [children-closed, criteria-ticked], verify: {suites: all, when: {integration: ["flai/**", "template/**"], smoke: ["flai/**", "template/**"]}}}
   - {from: review, to: done, types: [task], rules: [children-closed]}
   - {from: in-progress, to: done, types: [task], rules: [children-closed]}
   - {from: review, to: in-progress, effects: [send-back], rules: [reason-given, not-blocked, task-after]}
@@ -35,8 +35,10 @@ timers:
 
 # Board
 
-This is the baseline workflow flai carries in its binary: today's board, with its six states, the transitions between them, the rules each move passes, and the timers flai measures over every item's history, as ADR-0301 states it. A project with no `design/workflows/board.md` of its own runs it.
+This is the baseline workflow flai carries in its binary, with one addition, `when` on two `verify`s, described below: today's board, with its six states, the transitions between them, the rules each move passes, and the timers flai measures over every item's history, as ADR-0301 states it. A project with no `design/workflows/board.md` of its own runs it.
 
 `verify` on a transition names the test suites a move by it needs its last `flai verify` to have passed, `all` for every suite, and `warn` lets the move go with a warning; `runs` on a state names what flai runs when a story enters it, suites and the cluster's deploy and checks; `verify_at` names the suites the merge queue's batch, the publish, and CI run. The values here are today's behaviour, as ADR-0312 §8 states it. A move by a transition with `verify` needs those suites passed at the story's head, and the close-out runs the suites the moves out of the story's state need. A state's `runs` starts flai serve's state job when a story enters the state, which runs its suites and the cluster's steps and sends the story back when one fails; nothing else reads them to decide a run yet.
+
+`when` in the `verify` of the move to review and of the acceptance is this repository's own (ADR-0359). While the merge queue can batch, a move needs the `integration` and `smoke` suites only for a story that touches or changes `flai/` or `template/`, and leaves them to the batch for any other. The batch runs both for every story whose paths select them. It took the place of `queue` and `when` on the two tiers in `system-flow.yaml`.
 
 flai reads only the front matter. This body is prose for the operator: why the board is shaped as it is, and what changing it means.

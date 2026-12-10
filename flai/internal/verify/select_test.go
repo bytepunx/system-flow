@@ -1064,7 +1064,8 @@ func TestRepositoryManifestRunsChangedGoPackagesShortAndIntegrationWhole(t *test
 }
 
 // I-0270: a story that changes only template/ runs this repository's
-// integration and smoke tiers in its close-out, as their when says and
+// integration and smoke tiers in its close-out, as the when its workflow
+// file's move to review gives them says (ADR-0359, S-0927) and
 // code-quality.md and tooling.md say, and the merge queue's batch, which picks
 // tiers by paths alone, runs them too. Their when named template/**, but
 // SelectStoryLeavingQueue applies when only to the tiers paths already chose,
@@ -1090,6 +1091,12 @@ func TestRepositoryManifestRunsIntegrationAndSmokeForATemplateOnlyChange(t *test
 	for _, s := range SelectStory(fsys, tiers, paths) {
 		batch[s.Tier.Name] = true
 	}
+	w, err := workflow.Load(root, "design")
+	if err != nil {
+		t.Fatal(err)
+	}
+	// as the close-out of a story in progress judges its tiers
+	tiers = WithWhen(tiers, w.WhenFrom(workflow.TypeStory, "in-progress"))
 	run, queued := SelectStoryLeavingQueue(fsys, tiers, paths, paths, nil)
 	ranFor := map[string]string{}
 	for _, s := range run {
