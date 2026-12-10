@@ -5,10 +5,10 @@
 // with another story's agent (S-0331), or the repository's history, because
 // the story's agent alone acts for the story (ADR-0059). The story's agent's
 // own calls carry no agent ID and are refused only as said below. The guard
-// is not a shell: it finds the programs a command line runs well enough to
-// stop a sub-agent that follows its instructions carelessly, not one that
-// sets out to hide a command (a backslash inside a name, a command held in a
-// variable).
+// is not a shell, but it reads a line as the shell would run it where it
+// can: a substitution inside double quotes, a backslash, a variable the line
+// assigns, and a script fed or named to a shell; under a role's rules it
+// refuses a program or a script it cannot read (ADR-0361).
 //
 // A harness's Reader reads its hook's input into a Call, which Decide decides
 // on in no harness's terms, and answers the harness with the Verdict

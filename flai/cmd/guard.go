@@ -41,7 +41,8 @@ forecast, help, issue list, order
 prime, promote --candidates or --drafts, release --evaluate, role list,
 show, and definition without --write or role alone, shared list
 and check, show, stats, stream diff,
-thread list and show, touches suggest, version, or any with --help); and a
+thread list and show, touches suggest, version, or any given -h or --help
+as a flag, not as a flag's value); and a
 git
 command other than one that reads (blame, cat-file, describe, diff, grep, log, ls-files,
 ls-tree, merge-base, rev-list, rev-parse, shortlog, show, status, and tag,
@@ -57,9 +58,14 @@ commands, and is not looked at, unless a shell on its line reads it (bash
 <<EOF, cat <<EOF | sh). The story's agent's own calls carry no agent_id and pass, save
 one that names another author or session and the wait below, as does anything it cannot read: the guard fails open. An
 input whose hook_event_name is neither SubagentStart nor SubagentStop is a
-PreToolUse's, named or not. It is not a shell, and
-a command hidden on purpose (a backslash in its name, a variable holding
-it) gets past it.
+PreToolUse's, named or not. It is not a shell, but it reads a command
+substitution inside double quotes, removes a backslash as the shell does,
+substitutes a variable the line gives a literal value, and reads a script
+piped from echo, printf, or cat, redirected, or named to a shell, source,
+or . (ADR-0361). Under a sub-agent's or a strategic role's rules it refuses
+a program held in a variable it cannot read and a script it cannot read,
+such as another program's output; a script git tracks under scripts/
+passes.
 
 The hooks in .claude/settings.json judge the guard's exit code: 0 and any
 exit but 2, 126, and 127 pass the call; 2 refuses it with the guard's
