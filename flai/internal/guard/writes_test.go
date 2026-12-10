@@ -24,7 +24,7 @@ func TestWrittenFindsAShellCommandsWrite(t *testing.T) {
 		{"cmd 2>err.txt", "err.txt"},
 		{"cmd >& out", "out"},
 		{"cmd > /tmp/../home/x", "/tmp/../home/x"},
-		{"cmd > $HOME/x", "HOME/x"},
+		{"cmd > $HOME/x", "$HOME/x"},
 		{"cmd 2>&1", ""},
 		{"cmd >&2", ""},
 		{"cmd 2>&-", ""},

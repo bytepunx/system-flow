@@ -211,7 +211,8 @@ var analyzing = rules{
 		}
 		return "of flai's commands it runs only those that read, flai stats among them, and issue new and bump", ""
 	},
-	git: func(string) string { return "it runs only git's reads" },
+	git:  func(string) string { return "it runs only git's reads" },
+	role: true,
 }
 
 // RoleCurate is the curator's role, as flai serve sets it in FLAI_ROLE
@@ -254,7 +255,8 @@ var curating = rules{
 		}
 		return "of flai's commands it runs only those that read, and digest harvest, new, edit, absorb, cited, and compact", ""
 	},
-	git: func(string) string { return "it runs only git's reads" },
+	git:  func(string) string { return "it runs only git's reads" },
+	role: true,
 }
 
 // flaiValues are flai's own flags that take a value, --config, which every

@@ -222,16 +222,18 @@ func (g Guard) names(c Call, rest []string) string {
 
 // assigns says why an assignment, NAME=value, writes as another, or "" when
 // it does not: FLAI_AGENT to a name not the agent's own, or FLAI_SESSION to a
-// session not its own, the empty value included. The guard reads a word up
-// to a $, so a value held in a variable or a command substitution reads as
-// empty, and is not its own.
+// session not its own, the empty value included. A value that holds an
+// expansion, a $ or a backtick, as $X does, and one a command substitution
+// makes, which reads as empty, are values the guard cannot read, and not its
+// own (ADR-0361).
 func (g Guard) assigns(c Call, w string) string {
 	name, v, _ := strings.Cut(w, "=")
-	if !slices.Contains(identities, name) || name == agentEnv && g.own(c, v) || name == sessionEnv && v != "" && v == g.Session {
+	unread := v == "" || strings.ContainsAny(v, "$`")
+	if !slices.Contains(identities, name) || !unread && (name == agentEnv && g.own(c, v) || name == sessionEnv && v == g.Session) {
 		return ""
 	}
 	set := "to " + v
-	if v == "" {
+	if unread {
 		set = "to nothing, or to a value the guard cannot read, such as a variable's"
 	}
 	return fmt.Sprintf("it sets %s %s, and %s (ADR-0143); %s", name, set, g.writesAs(c, name), leaveIdentities)

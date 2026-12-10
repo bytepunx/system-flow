@@ -406,7 +406,8 @@ func (h held) rules() rules {
 			}
 			return why, needs
 		},
-		git: func(string) string { return "it runs only git's reads" },
+		git:  func(string) string { return "it runs only git's reads" },
+		role: true,
 	}
 }
 

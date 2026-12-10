@@ -408,10 +408,15 @@ func Harnesses() []string { return slices.Sorted(maps.Keys(readers)) }
 // why a flai command is refused, and the permission that would allow it, or
 // "" when it is not refused, from its command, its subcommand, and the words
 // after flai; git says why a git command other than a read is refused, from
-// its subcommand, and nil refuses none.
+// its subcommand, and nil refuses none. role says they hold an agent to a
+// role, a sub-agent's, the orchestrator's, the planner's, the analyzer's, the
+// curator's, or a defined role's, and so refuse a command whose program the
+// guard cannot read; the rules that find one kind of command for every served
+// session leave it false (ADR-0361).
 type rules struct {
 	flai func(cmd, sub string, rest []string) (why, needs string)
 	git  func(cmd string) string
+	role bool
 }
 
 // Why a read-only sub-agent does not serve the component library, and what
@@ -459,6 +464,7 @@ func subAgent(readOnly bool) rules {
 		git: func(string) string {
 			return "git commands that change the worktree, the index, branches, or history are the story's agent's (ADR-0060)"
 		},
+		role: true,
 	}
 }
 
@@ -486,7 +492,8 @@ func (g Guard) planning() rules {
 			}
 			return "of flai's commands that write, it runs only story new with --draft, epic new, task new, edit, touches, thread new and reply, issue new and bump, and move to backlog", ""
 		},
-		git: func(string) string { return "it runs only git's reads" },
+		git:  func(string) string { return "it runs only git's reads" },
+		role: true,
 	}
 }
 
@@ -519,6 +526,7 @@ func (g Guard) orchestration() rules {
 			}
 			return nevers("it runs only git's reads")
 		},
+		role: true,
 	}
 }
 

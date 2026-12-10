@@ -300,8 +300,15 @@ var (
 // eval, has its script checked too. The words after flai run with one of
 // its commands are flai's arguments, not programs, so they are not looked at
 // (I-0426), up to a word find -exec ends at, ; or +; but those of flai
-// kluster exec, which runs the command it is given, are.
+// kluster exec, which runs the command it is given, are. Rules that hold an
+// agent to a role refuse a command whose program word still holds an
+// expansion, as unreadProgram finds it (ADR-0361).
 func (g Guard) refuse(words []string, r rules) (why, needs string) {
+	if r.role {
+		if w := unreadProgram(words); w != "" {
+			return fmt.Sprintf("its program, %s, is a word the shell expands as it runs, so the guard cannot tell what it runs (ADR-0361); write the program out by its name or path", w), ""
+		}
+	}
 	for i := 0; i < len(words); i++ {
 		w := words[i]
 		if assignment.MatchString(w) {
@@ -342,6 +349,27 @@ func (g Guard) refuse(words []string, r rules) (why, needs string) {
 		}
 	}
 	return "", ""
+}
+
+// reservedWords are the shell's reserved words that may stand before a
+// simple command's program in the words parse gives it, as do in do echo $f
+// or then in then git status.
+var reservedWords = []string{"!", "do", "elif", "else", "if", "then", "until", "while"}
+
+// unreadProgram is the program word of a simple command when it holds an
+// expansion, a $ or a backtick, that the line does not substitute, or "": the
+// first word past the reserved words of reservedWords, assignments, and the
+// wrappers that run the next word, env, sudo, command, exec, nohup, nice,
+// time, timeout, stdbuf, and xargs, with their flags and timeout's duration,
+// as program finds it.
+func unreadProgram(words []string) string {
+	for len(words) > 0 && slices.Contains(reservedWords, words[0]) {
+		words = words[1:]
+	}
+	if i := program(words); i < len(words) && strings.ContainsAny(words[i], "$`") {
+		return words[i]
+	}
+	return ""
 }
 
 // flaiArguments is the number of words after flai that are its arguments:
