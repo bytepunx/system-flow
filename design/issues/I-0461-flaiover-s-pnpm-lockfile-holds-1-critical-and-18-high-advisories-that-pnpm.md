@@ -2,12 +2,12 @@
 id: I-0461
 title: flaiover's pnpm lockfile holds 1 critical and 18 high advisories that pnpm audit fails on, most fixed by patch updates and one only by SvelteKit 3
 class: defect
-status: open
+status: closed
 count: 1
 cost: 10m
 first_reported: 2026-12-09T20:47:49Z
 last_reported: 2026-12-09T20:47:49Z
-updated: 2026-12-10T02:33:13Z
+updated: 2026-12-10T20:37:17Z
 ---
 
 # I-0461 flaiover's pnpm lockfile holds 1 critical and 18 high advisories that pnpm audit fails on, most fixed by patch updates and one only by SvelteKit 3
@@ -24,3 +24,4 @@ S-0905's vulnerability-scan workflow runs pnpm audit --audit-level=high on flaio
 ## Remediation
 
 Story S-0925 remediates this issue, created from it at 2026-12-10T02:33:13Z.
+Closed 2026-12-10T20:37:17Z: S-0925 raised the floors of vite, markdown-it, mermaid, and ws in flaiover/package.json and moved the lockfile past every fixable high and critical advisory, and ignores the one left, GHSA-3r8g-jcqq-3p5j in SvelteKit 2, in flaiover/pnpm-workspace.yaml, since flaiover has no remote functions, which src/lib/audit-ignores.test.ts holds true. pnpm audit --audit-level=high exits 0.
