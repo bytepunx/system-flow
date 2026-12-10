@@ -6,7 +6,7 @@ title: Measure planned stories again with forked task sub-agents once a headless
 status: backlog
 owner: arobson
 created: 2026-10-02T17:14:07Z
-updated: 2026-12-10T02:17:06Z
+updated: 2026-12-10T03:40:14Z
 transitions:
   - to: ready
     at: 2026-10-30T00:10:25Z
@@ -31,15 +31,15 @@ usage:
   models: []
   strategic:
     - kind: orchestrator
-      seconds: 9617
+      seconds: 9624
       estimated: true
       models:
         - model: claude-opus-5-5
-          input: 706
-          output: 6391
-          cache_read: 45458707
-          cache_write: 2244363
-          cost: 12.2615
+          input: 710
+          output: 6419
+          cache_read: 45642205
+          cache_write: 2272984
+          cost: 12.334
         - model: claude-sonnet-5-5
           input: 23
           output: 1047
@@ -56,10 +56,10 @@ cost_of_delay:
   at: 2026-10-07T23:14:44Z
 forecast:
   duration: 2h
-  delivery: 2026-12-10T06:21:00Z
-  basis: "Its own forecast of 2h; 2nd in the pull order with an in-progress limit of 2, behind S-0917 and S-0902."
+  delivery: 2026-12-10T07:44:00Z
+  basis: "Its own forecast of 2h; 1st in the pull order with an in-progress limit of 2, behind S-0917 and S-0926."
   by: flai
-  at: 2026-12-10T02:17:06Z
+  at: 2026-12-10T03:40:14Z
 finalized:
   by: alex
   at: 2026-12-08T03:42:34Z
