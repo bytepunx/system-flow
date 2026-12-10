@@ -6,7 +6,7 @@ title: flaiover's pnpm lockfile holds 1 critical and 18 high advisories that pnp
 status: backlog
 owner: alex
 created: 2026-12-10T02:33:13Z
-updated: 2026-12-10T03:40:14Z
+updated: 2026-12-10T04:06:09Z
 transitions: []
 tags: [flaiover, dependencies, security]
 topics: [dependencies, security]
@@ -52,10 +52,10 @@ cost_of_delay:
   at: 2026-12-10T02:36:11Z
 forecast:
   duration: 45m
-  delivery: 2026-12-10T06:17:00Z
-  basis: "Its own forecast of 45m; 3rd in the pull order with an in-progress limit of 2, behind S-0917, S-0926, S-0241 and S-0924."
+  delivery: 2026-12-10T05:43:00Z
+  basis: "Its own forecast of 45m; 2nd in the pull order with an in-progress limit of 2, behind S-0917, S-0924 and S-0241."
   by: flai
-  at: 2026-12-10T03:40:14Z
+  at: 2026-12-10T04:06:09Z
 ---
 # S-0925 flaiover's pnpm lockfile holds 1 critical and 18 high advisories that pnpm audit fails on, most fixed by patch updates and one only by SvelteKit 3
 

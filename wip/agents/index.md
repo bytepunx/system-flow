@@ -1,6 +1,6 @@
 ---
 title: Active streams
-updated: 2026-12-10T03:40:14Z
+updated: 2026-12-10T04:06:09Z
 ---
 
 # Active streams
@@ -8,13 +8,13 @@ updated: 2026-12-10T03:40:14Z
 | Stream | Title | Status | Last agent | Updated |
 |--------|-------|--------|------------|---------|
 | [S-0917](S-0917.md) | The workflow file's verify has no path condition, so a queue tier that gives when cannot be migrated and keeps both keys | in-progress | agent-S-0917 | 2026-12-10T03:28:16Z |
-| [S-0926](S-0926.md) | markdownlint-cli2 0.20.0's lockfile holds two high advisories, in js-yaml and markdown-it, that npm audit fails on and only markdownlint-cli2 0.24.2 fixes | in-progress | agent-S-0926 | 2026-12-10T03:39:01Z |
+| [S-0924](S-0924.md) | flai builds with Go 1.26.0, whose standard library has 29 vulnerabilities flai's code reaches, all fixed in go1.26.12 | in-progress | agent-S-0924 | 2026-12-10T04:05:38Z |
 
 ## Strategic agents
 
 | Agent | Activities | Cost | Seconds | Last run |
 |-------|------------|------|---------|----------|
 | [planner](planner.md) | 376 | 1632.6794 USD | 196394 | 2026-12-10T02:39:19Z |
-| [orchestrator](orchestrator.md) | 4927 | 2392.3164 USD | 1602187 | 2026-12-10T02:41:39Z |
+| [orchestrator](orchestrator.md) | 4933 | 2393.3052 USD | 1602332 | 2026-12-10T04:05:37Z |
 | [analyzer](analyzer.md) | 6 | 63.0104 USD | 4237 | 2026-12-07T06:10:09Z |
-| [curator](curator.md) | 349 | 490.3303 USD | 80818 | 2026-12-10T02:34:34Z |
+| [curator](curator.md) | 350 | 492.2569 USD | 80909 | 2026-12-10T03:41:48Z |
