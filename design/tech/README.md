@@ -1,6 +1,6 @@
 ---
 title: Technology index
-updated: 2026-12-09
+updated: 2026-12-10
 status: active
 ---
 
@@ -32,7 +32,7 @@ One file per technology. Each records the version in use, where it is used, why 
 | GitHub Actions, GHCR | n/a | monorepo | [ci.md](ci.md) |
 | kluster (bytepunx/kluster) | v1.3.1 tested; the host's, on `PATH` | flai, for a project with a `kluster:` block | [kluster.md](kluster.md) |
 | ShellCheck | v0.10.0 (pinned in scripts/install-tools.sh) | monorepo scripts | [shellcheck.md](shellcheck.md) |
-| markdownlint-cli2 | 0.20.0 locally, installed with `npm ci` from `scripts/tools/markdownlint/`'s lockfile (`scripts/install-tools.sh`, `scripts/lint-md.sh`), action v24 in CI | monorepo, template | [ci.md](ci.md) |
+| markdownlint-cli2 | 0.24.2 locally, installed with `npm ci` from `scripts/tools/markdownlint/`'s lockfile (`scripts/install-tools.sh`, `scripts/lint-md.sh`), and in CI through action v25.1.0, which bundles 0.24.2 | monorepo, template | [ci.md](ci.md) |
 | log/slog, pino, OpenTelemetry, @prometheus-io/client | slog; pino 10.3, otel sdk-node 0.222, client 0.16 | flai, flaiover | [observability.md](observability.md) |
 
 Versions marked "latest" are pinned in lockfiles; this table is updated when the pin moves a major version.

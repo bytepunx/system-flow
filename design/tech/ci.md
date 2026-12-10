@@ -1,6 +1,6 @@
 ---
 title: CI and repository automation
-updated: 2026-12-09
+updated: 2026-12-10
 status: active
 topics: [code]
 ---
@@ -10,7 +10,7 @@ topics: [code]
 | Component | Use |
 |-----------|-----|
 | GitHub Actions | All CI |
-| `markdownlint-cli2` | Markdown style in monorepo and template output; `scripts/lint-md.sh` runs the same globs locally as part of `make smoke`. Pinned at 0.20.0 in `scripts/tools/markdownlint/package.json`, the version's one home, and by hash, with every package under it, in that folder's `package-lock.json` ([scripts/tools](../../scripts/tools/README.md)). `scripts/install-tools.sh` installs it with `npm ci` from that lockfile into `.flai-cache/markdownlint`, linked from the main checkout's `bin/`, and `lint-md.sh` runs it from there when its `package.json` names the pinned version, without starting node (S-0609). Otherwise, as in CI and on a fresh clone, `lint-md.sh` installs it the same way, with `npm ci` from the lockfile, into the tool cache, `$TOOL_CACHE/markdownlint`, once, and runs it from there; it never runs `npx`. `scripts/mdlint-fixtures.sh` runs the one `lint-md.sh --bin` names |
+| `markdownlint-cli2` | Markdown style in monorepo and template output; `scripts/lint-md.sh` runs the same globs locally as part of `make smoke`. Pinned at 0.24.2 in `scripts/tools/markdownlint/package.json`, the version's one home, and by hash, with every package under it, in that folder's `package-lock.json` ([scripts/tools](../../scripts/tools/README.md)). `scripts/install-tools.sh` installs it with `npm ci` from that lockfile into `.flai-cache/markdownlint`, linked from the main checkout's `bin/`, and `lint-md.sh` runs it from there when its `package.json` names the pinned version, without starting node (S-0609). Otherwise, as in CI and on a fresh clone, `lint-md.sh` installs it the same way, with `npm ci` from the lockfile, into the tool cache, `$TOOL_CACHE/markdownlint`, once, and runs it from there; it never runs `npx`. `scripts/mdlint-fixtures.sh` runs the one `lint-md.sh --bin` names. CI lints with `DavidAnson/markdownlint-cli2-action` v25.1.0, which bundles the same 0.24.2 (S-0926) |
 | `flai check --strict` | Standard conformance, run from a built `flai` in CI |
 | GoReleaser action | Release `flai` on tags `flai/v*`. GoReleaser OSS cannot strip a monorepo tag prefix, so `flai/.goreleaser.yaml` derives the version with `trimprefix .Tag "flai/v"` in every template and the workflow passes `--skip=validate`. `git.ignore_tags` excludes `flaiover/*` when finding the previous tag. It also builds `pilot` for linux/amd64 and linux/arm64 into archives of its own, `pilot_<version>_linux_<arch>.tar.gz`, named in the same `checksums.txt`; flai's archives hold only flai ([ADR-0295](../adrs/0295-an-installed-flai-pulls-its-agent-images-by-the-digests-a-signed-list-on-its.md)). |
 | `docker/build-push-action` with `docker/metadata-action` | Build and push `flaiover` on tags `flaiover/v*` and on `main`, and the agent images `flai-agent-bedrock` and `flai-agent-claude-code` on tags `flai/v*`. The action's digest output, the image index's, is what the digest list, the cosign signature, and the attestation of a tag's build name |

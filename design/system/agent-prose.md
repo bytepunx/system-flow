@@ -1,6 +1,6 @@
 ---
 title: Simplifying agent-produced prose
-updated: 2026-10-16
+updated: 2026-12-10
 status: active
 topics: [cli, template]
 ---
@@ -69,7 +69,7 @@ Sentences are shortest in commits, threads, messages, and logs. They are longest
 | [Communication convention](../conventions/communication.md) | Reports to the operator: lead with the outcome, one idea per sentence, short sentences with verbs, no restatement of the request, no praise | No. Agents read it in every prime pack. |
 | [Documentation convention](../conventions/documentation.md) | Documents: write plainly, tables for parallel facts, short sentences, no filler, no marketing, no duplicated content | No. Agents read it in every prime pack. |
 | flai's markdown lint, [ADR-0061](../adrs/0061-flai-lints-the-markdown-it-writes-in-wip-with-its-own-implementation-of-the.md) | 23 markdownlint rules on the work items, threads, and narratives flai writes in `wip/`: headings, lists, whitespace, bare URLs, code fences, emphasis, tables | Yes. Package `flai/internal/mdlint`: `flai check` reports a finding, and a command that writes refuses one. |
-| The `markdown` test tier in [system-flow.yaml](../../system-flow.yaml) | Every markdown file, through `scripts/lint-md.sh`, which runs markdownlint-cli2 0.20.0 with `.markdownlint.yaml` | Yes, in `flai test` and the close-out. Line length (MD013) is off. |
+| The `markdown` test tier in [system-flow.yaml](../../system-flow.yaml) | Every markdown file, through `scripts/lint-md.sh`, which runs markdownlint-cli2 0.24.2 with `.markdownlint.yaml` | Yes, in `flai test` and the close-out. Line length (MD013) is off. |
 | Title limits | A conversation's title is cut to 72 runes (`flai/internal/messages`); the host API refuses an epic or story title over 200 characters (`flai/internal/hostapi`) | Yes, on titles only. |
 | The prime pack's size budget, [ADR-0049](../adrs/0049-a-story-s-context-pack-fits-a-size-budget-what-the-story-names-loads-whole-what.md) | What an agent reads at story start: 81,920 bytes by default (`flai/internal/context`) | Yes, on what is read, not what is written. |
 
@@ -92,7 +92,7 @@ Criterion 1. This section compares the natural language linters that could check
 | [alex](https://github.com/get-alex/alex) | Insensitive wording | Allow lists | Yes | Node | Text; JSON unverified | MIT | 11.0.0, 2022-11-04 | Not about brevity |
 | [coala](https://github.com/coala/coala) | A framework of plug-ins ("bears") | Yes | Through bears | Python | JSON | AGPL-3.0 | 0.11.0, 2017-05-22 | Dead |
 | [textstat](https://github.com/textstat/textstat) | Readability scores for a whole text: Flesch-Kincaid and others | None. A library | No | Python | Numbers | MIT | 0.7.13, 2026-02-18 | Scores training data in Python. Not a linter |
-| [markdownlint-cli2](https://github.com/DavidAnson/markdownlint-cli2) | Markdown structure, no prose | Yes | Yes | Node | Text, JSON | MIT | 0.23.3; `scripts/lint-md.sh` pins 0.20.0 | In use already. Not a prose tool |
+| [markdownlint-cli2](https://github.com/DavidAnson/markdownlint-cli2) | Markdown structure, no prose | Yes | Yes | Node | Text, JSON | MIT | 0.23.3; `scripts/lint-md.sh` pins 0.24.2 | In use already. Not a prose tool |
 | [slop-cop](https://github.com/yasyf/slop-cop) | 226 rules for text that "sounds like an LLM", with optional tiers that call an LLM | Unverified | Yes | Go binary | JSON | MIT | v0.1.73, 2026-10-07 | Watch only. Young |
 
 Release dates and licences come from the GitHub, npm, and PyPI pages and APIs, read on 2026-10-15 and 2026-10-16.
