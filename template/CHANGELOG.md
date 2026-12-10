@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- S-0904 The formulas README, `design/workflows/formulas/README.md`, tells a formula's author to write an input's use in a `flai` or `script` run line bare, never inside quotes or after a backslash, since flai fills the value there as one shell word that it quotes itself, and says that `flai formula run` refuses a value with a newline, a tab, or another control character for an input a run line uses (patch, ADR-0362, I-0393). It needs a flai that has it, the release that carries S-0904: an older flai fills a run line's value as written.
+
 ## 1.1.66 - 2026-12-09
 
 - S-0922 A send-back's Notes line re-conflicts every acceptance rebase of a story whose branch appends to its Notes, sending it back forever (patch).

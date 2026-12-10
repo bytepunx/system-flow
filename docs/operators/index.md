@@ -1,6 +1,6 @@
 ---
 title: Operators guide
-updated: 2026-12-09
+updated: 2026-12-10
 status: active
 ---
 
@@ -923,7 +923,7 @@ flai formula show release-check                    # its inputs, its steps, and 
 flai formula run release-check --input version=1.4.0  # the story and its tasks, in the backlog
 ```
 
-**Understand what a formula means.** A formula file is code you run, as a role file is: review a change to one as you would a script's, and let it reach main only through a story you accept. No role may edit `design/workflows/`, and only a story's agent, you, and a role whose file names the formula may run `flai formula run`. An input is filled in as text, so a value with shell characters reaches a script's or a flai command line as written: quote it in the formula where it matters. `flai check` does not catch a flai command that does not exist; that step fails when its task is worked. Give `stop` only the exits that mean "nothing to do": every other exit still blocks the step and asks you. The example's `evaluate` step stops on exit 2, the release policy not met. To end a run by hand the same way, run `flai formula stop <S-nnnn> --step <id> --exit <n> --output <file>` yourself. [A story from a formula](../users/flai.md#a-story-from-a-formula) says what the story holds.
+**Understand what a formula means.** A formula file is code you run, as a role file is: review a change to one as you would a script's, and let it reach main only through a story you accept. No role may edit `design/workflows/`, and only a story's agent, you, and a role whose file names the formula may run `flai formula run`. An input's value fills a `flai` or `script` run line as one shell word that flai quotes itself, so a value with shell characters reaches the command as one argument and runs nothing ([ADR-0362](../../design/adrs/0362-a-formula-input-s-value-fills-a-flai-or-script-step-s-run-line-as-one-shell.md)). Write the use bare in a run line, never inside quotes or after a backslash: `flai check` reports one that is. `flai formula run` refuses a value with a newline, a tab, or another control character for an input a run line uses. A title and a role step's prompt take the value as written. `flai check` does not catch a flai command that does not exist; that step fails when its task is worked. Give `stop` only the exits that mean "nothing to do": every other exit still blocks the step and asks you. The example's `evaluate` step stops on exit 2, the release policy not met. To end a run by hand the same way, run `flai formula stop <S-nnnn> --step <id> --exit <n> --output <file>` yourself. [A story from a formula](../users/flai.md#a-story-from-a-formula) says what the story holds.
 
 ### The formula host action: a formula on its schedule (S-0422)
 
