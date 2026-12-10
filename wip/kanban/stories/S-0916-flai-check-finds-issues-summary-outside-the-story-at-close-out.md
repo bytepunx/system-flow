@@ -6,7 +6,7 @@ title: "flai check finds `issues.summary` outside the story at close-out"
 status: ready
 owner: alex
 created: 2026-12-09T00:06:26Z
-updated: 2026-12-10T01:00:55Z
+updated: 2026-12-10T01:39:22Z
 transitions:
   - to: ready
     at: 2026-12-09T05:12:13Z
@@ -60,10 +60,10 @@ cost_of_delay:
   at: 2026-12-09T05:10:57Z
 forecast:
   duration: 1h30m
-  delivery: 2026-12-10T02:46:00Z
-  basis: "Its own forecast of 1h30m; 2nd in the pull order with an in-progress limit of 2, behind S-0917 and S-0904."
+  delivery: 2026-12-10T03:24:00Z
+  basis: "Its own forecast of 1h30m; 1st in the pull order with an in-progress limit of 2, behind S-0917."
   by: flai
-  at: 2026-12-10T01:00:55Z
+  at: 2026-12-10T01:39:22Z
 finalized:
   by: alex
   at: 2026-12-09T05:12:02Z
