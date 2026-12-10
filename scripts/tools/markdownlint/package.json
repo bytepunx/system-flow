@@ -3,6 +3,6 @@
   "private": true,
   "description": "The pinned markdownlint-cli2 that scripts/install-tools.sh and scripts/lint-md.sh install with npm ci from this folder's package-lock.json.",
   "dependencies": {
-    "markdownlint-cli2": "0.20.0"
+    "markdownlint-cli2": "0.24.2"
   }
 }
