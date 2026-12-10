@@ -1,9 +1,9 @@
 ---
 kind: orchestrator
-accrued_cost: 2396.9629
-accrued_seconds: 1603028
-tasks_completed: 4959
-last_run: 2026-12-10T20:45:25Z
+accrued_cost: 2397.3241
+accrued_seconds: 1603060
+tasks_completed: 4961
+last_run: 2026-12-10T20:48:29Z
 ---
 
 # Orchestrator activity
@@ -34753,6 +34753,20 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: none
 - Seconds: 40
 - Cost: 0.1926 USD, estimated
+
+### 2026-12-10T20:48:09Z
+
+- Summary: Published flaiover 0.66.1 (from 0.66.0, tag flaiover/v0.66.1, pushed), bundling S-0925. Policy threshold: 1 accepted story not yet released, at or over the count threshold of 1 (value 25 USD/week).
+- Items: S-0925
+- Seconds: 12
+- Cost: 0.0650 USD, estimated
+
+### 2026-12-10T20:48:29Z
+
+- Summary: I published flaiover 0.66.1 (up from 0.66.0), which bundles S-0925. The tag `flaiover/v0.66.1` is pushed.
+- Items: none
+- Seconds: 20
+- Cost: 0.2962 USD, estimated
 
 ## Refusals
 

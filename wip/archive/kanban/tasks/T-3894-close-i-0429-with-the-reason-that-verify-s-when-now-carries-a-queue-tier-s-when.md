@@ -26,14 +26,14 @@ usage:
   source: log
   seconds: 14
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 4
-      output: 11
-      cache_read: 338322
-      cache_write: 8219
-      cost: 0.2425
+      input: 5
+      output: 647
+      cache_read: 334582
+      cache_write: 11957
+      cost: 0.1755
 ---
 # T-3894 Close I-0429 with the reason that verify's when now carries a queue tier's when, and queue and when are retired
 

@@ -3,10 +3,10 @@ id: S-0917
 type: story
 nature: improvement
 title: The workflow file's verify has no path condition, so a queue tier that gives when cannot be migrated and keeps both keys
-status: in-progress
+status: done
 owner: alex
 created: 2026-12-09T00:06:27Z
-updated: 2026-12-10T20:36:08Z
+updated: 2026-12-10T21:00:17Z
 transitions:
   - to: ready
     at: 2026-12-09T05:12:12Z
@@ -20,6 +20,12 @@ transitions:
   - to: in-progress
     at: 2026-12-09T21:13:37Z
     by: agent-S-0917
+  - to: review
+    at: 2026-12-10T20:57:47Z
+    by: agent-S-0917
+  - to: done
+    at: 2026-12-10T21:00:17Z
+    by: orchestrator
 blocked:
   - from: 2026-12-09T22:46:34Z
     until: 2026-12-09T22:50:41Z
@@ -45,9 +51,8 @@ agent:
     effort: high
 usage:
   source: log
-  seconds: 5668
-  estimated: true
-  priced_by: estimate
+  seconds: 6965
+  priced_by: harness
   turns:
     - day: 2026-12-09
       ceremony: 3
@@ -55,14 +60,20 @@ usage:
       work: 79
     - day: 2026-12-10
       ceremony: 4
-      work: 19
+      work: 66
   models:
     - model: claude-opus-5-5
-      input: 2618
-      output: 317288
-      cache_read: 45794909
-      cache_write: 3438668
-      cost: 34.6764
+      input: 2714
+      output: 328911
+      cache_read: 54807307
+      cache_write: 3461663
+      cost: 37.6783
+    - model: claude-sonnet-5-5
+      input: 22
+      output: 7129
+      cache_read: 603093
+      cache_write: 88880
+      cost: 0.3538
   strategic:
     - kind: planner
       seconds: 9
@@ -109,8 +120,8 @@ finalized:
 This story remediates [I-0429](../../../design/issues/I-0429-the-workflow-file-s-verify-has-no-path-condition-so-a-queue-tier-that-gives.md), "The workflow file's verify has no path condition, so a queue tier that gives when cannot be migrated and keeps both keys". The issue recommends no solution yet: propose one from its instances before building it.
 
 ## Acceptance criteria
-- [ ] The cause I-0429 describes no longer occurs, with a test that reproduces it where one fits
-- [ ] I-0429 is closed with `flai issue close I-0429 --reason` saying what fixed it
+- [x] The cause I-0429 describes no longer occurs, with a test that reproduces it where one fits
+- [x] I-0429 is closed with `flai issue close I-0429 --reason` saying what fixed it
 
 ## Tasks
 - T-3867 Record the path condition on a transition's verify, and the retirement of queue and when, in an ADR refining ADR-0312 §2 and ADR-0323
@@ -147,3 +158,13 @@ Forecast: 2h30m. `flai forecast` gave 2h4m at size 66. I raised it because S-081
 Cost of delay: 12.50 USD a week, as `flai cod` gives it from the 5m time-lost input set on TH-1401.
 
 No `after`: this story reads no output of another open story.
+
+### Accepted by the orchestrator
+
+- Verified: 806324a03ec1b7c74adffa6e0c43852e7ab790ee
+- At: 2026-12-10T21:00:17Z
+
+Verdict: both criteria are met at 806324a03ec1b7c74adffa6e0c43852e7ab790ee; no defect and no broken convention found.
+
+- 1: flai/internal/workflow/suites.go, flai/internal/workflow/migrate.go, flai/internal/verify/suites.go, flai/internal/verify/story.go, flai/internal/verify/manifest.go, flai/internal/workitem/transition.go, flai/internal/preview/accept.go, flai/internal/hostapi/verify_suites.go, flai/internal/verify/behindmain.go, flai/internal/mergequeue/eligible.go, flai/internal/check/check_layout.go, flai/internal/upgrade/upgrade.go, flai/internal/verify/story_test.go, flai/cmd/verify_test.go
+- 2: design/issues/I-0429-the-workflow-file-s-verify-has-no-path-condition-so-a-queue-tier-that-gives.md

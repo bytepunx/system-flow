@@ -1,9 +1,9 @@
 ---
 kind: curator
-accrued_cost: 493.9515
-accrued_seconds: 81256
-tasks_completed: 352
-last_run: 2026-12-10T20:33:03Z
+accrued_cost: 495.1764
+accrued_seconds: 81622
+tasks_completed: 353
+last_run: 2026-12-10T20:53:32Z
 ---
 
 # Curator activity
@@ -2827,3 +2827,11 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: D-0331, D-0443, D-0444, D-0448, D-0464, D-0465, D-0500, D-0506, D-0507, D-0532, D-0537, D-0550, D-0569, D-0578, D-0587, D-0740
 - Seconds: 276
 - Cost: 1.0243 USD, estimated
+
+### 2026-12-10T20:53:32Z
+
+- Summary: I wrote D-0742 (a flaiover lockfile update for audit advisories moves only the packages they name) from S-0925 and I-0461, merged TH-1433 into D-0740 (D-0741 now points to it), absorbed nothing, and `flai digest compact` compacted nothing; S-0925's other decisions needed no entry, being in `design/tech/ci.md` or task bookkeeping.
+- Trigger: accepted S-0925
+- Items: D-0695, D-0740, D-0741, D-0742
+- Seconds: 366
+- Cost: 1.2249 USD, estimated
