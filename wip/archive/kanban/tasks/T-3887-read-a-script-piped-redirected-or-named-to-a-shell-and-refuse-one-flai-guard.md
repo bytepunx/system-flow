@@ -3,16 +3,37 @@ id: T-3887
 type: task
 nature: improvement
 title: Read a script piped, redirected, or named to a shell, and refuse one flai guard cannot read under a role's rules
-status: backlog
+status: done
 parent: S-0919
 owner: alex
 created: 2026-12-09T05:08:04Z
-updated: 2026-12-09T05:08:04Z
-transitions: []
+updated: 2026-12-10T00:34:33Z
+transitions:
+  - to: ready
+    at: 2026-12-10T00:12:19Z
+    by: agent-S-0919
+  - to: in-progress
+    at: 2026-12-10T00:12:20Z
+    by: agent-S-0919
+  - to: done
+    at: 2026-12-10T00:34:33Z
+    by: agent-S-0919
 stream: S-0919
 tags: [guard, security]
-touches: [flai/internal/guard/guard_refusals.go, flai/internal/guard/guard_shell.go, flai/internal/guard/guard_scripts_test.go]
+touches: [flai/internal/guard/guard_refusals.go, flai/internal/guard/guard_shell.go, flai/internal/guard/guard.go, flai/internal/guard/guard_scripts_test.go]
 after: [T-3883]
+usage:
+  source: log
+  seconds: 1333
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 93
+      output: 48815
+      cache_read: 6146025
+      cache_write: 288398
+      cost: 3.8611
 ---
 # T-3887 Read a script piped, redirected, or named to a shell, and refuse one flai guard cannot read under a role's rules
 

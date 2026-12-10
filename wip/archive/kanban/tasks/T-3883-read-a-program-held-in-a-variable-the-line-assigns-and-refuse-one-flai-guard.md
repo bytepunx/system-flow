@@ -3,16 +3,37 @@ id: T-3883
 type: task
 nature: improvement
 title: Read a program held in a variable the line assigns, and refuse one flai guard cannot read under a role's rules
-status: backlog
+status: done
 parent: S-0919
 owner: alex
 created: 2026-12-09T05:07:50Z
-updated: 2026-12-09T05:07:50Z
-transitions: []
+updated: 2026-12-10T00:12:05Z
+transitions:
+  - to: ready
+    at: 2026-12-09T23:46:11Z
+    by: agent-S-0919
+  - to: in-progress
+    at: 2026-12-09T23:46:12Z
+    by: agent-S-0919
+  - to: done
+    at: 2026-12-10T00:12:05Z
+    by: agent-S-0919
 stream: S-0919
 tags: [guard, security]
-touches: [flai/internal/guard/guard_refusals.go, flai/internal/guard/guard_expansion_test.go]
+touches: [flai/internal/guard/guard_shell.go, flai/internal/guard/guard_refusals.go, flai/internal/guard/authors.go, flai/internal/guard/guard.go, flai/internal/guard/guard_rules.go, flai/internal/guard/roles.go, flai/internal/guard/guard_expansion_test.go, flai/internal/guard/writes_test.go]
 after: [T-3879, T-3881]
+usage:
+  source: log
+  seconds: 1553
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 84
+      output: 44139
+      cache_read: 5557378
+      cache_write: 260776
+      cost: 3.4913
 ---
 # T-3883 Read a program held in a variable the line assigns, and refuse one flai guard cannot read under a role's rules
 

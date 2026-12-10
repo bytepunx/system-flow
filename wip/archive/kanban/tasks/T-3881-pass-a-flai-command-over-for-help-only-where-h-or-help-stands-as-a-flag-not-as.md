@@ -3,16 +3,37 @@ id: T-3881
 type: task
 nature: improvement
 title: Pass a flai command over for help only where -h or --help stands as a flag, not as a flag's value
-status: backlog
+status: done
 parent: S-0919
 owner: alex
 created: 2026-12-09T05:07:42Z
-updated: 2026-12-09T05:07:42Z
-transitions: []
+updated: 2026-12-09T23:45:56Z
+transitions:
+  - to: ready
+    at: 2026-12-09T23:35:37Z
+    by: agent-S-0919
+  - to: in-progress
+    at: 2026-12-09T23:35:38Z
+    by: agent-S-0919
+  - to: done
+    at: 2026-12-09T23:45:56Z
+    by: agent-S-0919
 stream: S-0919
 tags: [guard, security]
 touches: [flai/internal/guard/guard_refusals.go, flai/internal/guard/authors.go, flai/internal/guard/guard_help_test.go]
 after: [T-3876]
+usage:
+  source: log
+  seconds: 618
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 22
+      output: 11657
+      cache_read: 1467691
+      cache_write: 68870
+      cost: 0.922
 ---
 # T-3881 Pass a flai command over for help only where -h or --help stands as a flag, not as a flag's value
 

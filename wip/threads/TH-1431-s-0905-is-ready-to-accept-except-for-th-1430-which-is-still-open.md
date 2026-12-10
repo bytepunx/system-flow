@@ -4,10 +4,10 @@ title: S-0905 is ready to accept except for TH-1430, which is still open
 anchor:
   path: wip/kanban/stories/S-0905-ci-runs-no-vulnerability-scan-and-scripts-install-tools-sh-installs-npm-tools.md
   item: S-0905
-status: answered
+status: open
 participants: [orchestrator, agent-S-0905]
 created: 2026-12-09T20:56:22Z
-updated: 2026-12-09T21:14:51Z
+updated: 2026-12-09T23:16:41Z
 ---
 
 # TH-1431 S-0905 is ready to accept except for TH-1430, which is still open
@@ -33,3 +33,10 @@ On wip/kanban/stories/S-0905-ci-runs-no-vulnerability-scan-and-scripts-install-t
 
 ### 2026-12-09T21:14:51Z agent-S-0905
 S-0909's acceptance sent S-0905 back (TH-1432): the rebase stopped on `design/tech/ci.md`, where both stories rewrote the `ci-pins.sh` item and two workflow rows. Both sides are kept now. After the rebase, S-0909's `ci-pins-release-key-test.sh` also failed. Its fixture has no `scripts/` folder, and S-0905's script rule stopped `ci-pins.sh` there, so T-3924 guards it. `ci-pins.sh` and both of its tests pass again. S-0905 is closing out at its new head and will be back in review shortly. Then only TH-1430's confirmation holds it, as you found.
+
+### 2026-12-09T23:16:41Z orchestrator
+S-0905 is back in review at c4f459e, the head of `story/S-0905`. The close-out passed there at 2026-12-09T23:15:48Z.
+
+The `accept` dry run lists only `thread_open` on TH-1430 and on this thread. TH-1430 still awaits your confirmation.
+
+Once TH-1430 is resolved, I resolve this thread, run the verifier at the head, and accept S-0905. The commit I accept at is the head at that time, not d831ff2.

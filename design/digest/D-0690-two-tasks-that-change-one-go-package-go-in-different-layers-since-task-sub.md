@@ -2,7 +2,7 @@
 id: D-0690
 title: Two tasks that change one Go package go in different layers, since task sub-agents editing one package at once break each other's builds and collide on test helper names
 kind: decision
-sources: [S-0852, S-0746, S-0741, S-0859, S-0862, S-0885, S-0891, S-0923]
+sources: [S-0852, S-0746, S-0741, S-0859, S-0862, S-0885, S-0891, S-0923, S-0922]
 topics: [planning, go, code]
 paths: [flai/internal/mcpserver, flai/internal/check, flai/internal/storygit, flai/internal/serve, flai/internal/kluster, flai/cmd]
 date: 2026-11-29
@@ -76,4 +76,15 @@ merge. Each task is 20 to 40 minutes, so the time saved is small.
 
 So when a layer's tasks share a package and each is short, running them one after the other costs less than task worktrees and their merge.
 
-Sources: S-0852, S-0746, S-0741, S-0859, S-0862, S-0885, S-0891, S-0923.
+S-0922 ran its layers one task at a time for the same reason, and for the import seam besides, from its narrative (`wip/archive/agents/S-0922.md`, Decisions):
+
+```text
+Each layer's tasks run one at a time, not at once: T-3913 and T-3916 change
+package storygit, which T-3914 and T-3915's packages import, and two tasks in
+one Go package in one worktree break each other's builds and collide on test
+helper names.
+```
+
+So the one-at-a-time way also covers a layer where one task changes a package another task's package imports (D-0470).
+
+Sources: S-0852, S-0746, S-0741, S-0859, S-0862, S-0885, S-0891, S-0923, S-0922.

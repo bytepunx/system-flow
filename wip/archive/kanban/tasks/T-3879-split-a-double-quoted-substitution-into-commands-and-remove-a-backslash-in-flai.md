@@ -3,16 +3,37 @@ id: T-3879
 type: task
 nature: improvement
 title: Split a double-quoted substitution into commands and remove a backslash in flai guard's parse
-status: backlog
+status: done
 parent: S-0919
 owner: alex
 created: 2026-12-09T05:07:34Z
-updated: 2026-12-09T05:07:56Z
-transitions: []
+updated: 2026-12-09T23:28:48Z
+transitions:
+  - to: ready
+    at: 2026-12-09T23:18:09Z
+    by: agent-S-0919
+  - to: in-progress
+    at: 2026-12-09T23:18:10Z
+    by: agent-S-0919
+  - to: done
+    at: 2026-12-09T23:28:48Z
+    by: agent-S-0919
 stream: S-0919
 tags: [guard, security]
-touches: [flai/internal/guard/guard_shell.go, flai/internal/guard/guard_test.go, flai/internal/guard/guard_shell_test.go]
+touches: [flai/internal/guard/guard_shell.go, flai/internal/guard/guard_shell_test.go]
 after: [T-3876]
+usage:
+  source: log
+  seconds: 638
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 25
+      output: 13173
+      cache_read: 1658588
+      cache_write: 77828
+      cost: 1.042
 ---
 # T-3879 Split a double-quoted substitution into commands and remove a backslash in flai guard's parse
 

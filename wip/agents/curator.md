@@ -1,9 +1,9 @@
 ---
 kind: curator
-accrued_cost: 483.6253
-accrued_seconds: 80089
-tasks_completed: 344
-last_run: 2026-12-09T21:14:22Z
+accrued_cost: 486.5574
+accrued_seconds: 80536
+tasks_completed: 345
+last_run: 2026-12-09T23:22:37Z
 ---
 
 # Curator activity
@@ -2763,3 +2763,11 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: D-0694
 - Seconds: 46
 - Cost: 1.6567 USD, estimated
+
+### 2026-12-09T23:22:37Z
+
+- Summary: Wrote D-0734 and merged S-0922 into D-0644 and D-0690; absorbed none, and `flai digest compact` compacted none.
+- Trigger: accepted S-0922
+- Items: D-0644, D-0690, D-0734
+- Seconds: 447
+- Cost: 2.9321 USD, estimated

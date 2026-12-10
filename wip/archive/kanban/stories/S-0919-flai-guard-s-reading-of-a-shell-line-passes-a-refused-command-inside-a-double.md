@@ -3,10 +3,10 @@ id: S-0919
 type: story
 nature: improvement
 title: flai guard's reading of a shell line passes a refused command inside a double-quoted substitution, behind a backslash or a variable, piped into a shell, or beside a -h given as a flag's value
-status: in-progress
+status: done
 owner: alex
 created: 2026-12-09T00:06:30Z
-updated: 2026-12-09T23:15:22Z
+updated: 2026-12-10T01:00:54Z
 transitions:
   - to: ready
     at: 2026-12-09T05:12:13Z
@@ -20,17 +20,37 @@ transitions:
   - to: in-progress
     at: 2026-12-09T23:15:22Z
     by: agent-S-0919
+  - to: review
+    at: 2026-12-10T00:59:35Z
+    by: agent-S-0919
+  - to: done
+    at: 2026-12-10T01:00:54Z
+    by: orchestrator
 tags: [guard, security]
-touches: [design/adrs, design/adrs/README.md, flai/internal/guard/guard_shell.go, flai/internal/guard/guard_refusals.go, flai/internal/guard/authors.go, flai/internal/guard/guard_test.go, flai/internal/guard/guard_shell_test.go, flai/internal/guard/guard_help_test.go, flai/internal/guard/guard_expansion_test.go, flai/internal/guard/guard_scripts_test.go, design/system/flai-cli.md, design/system/agent-context.md, docs/users/flai.md, design/issues/I-0442-flai-guard-s-reading-of-a-shell-line-passes-a-refused-command-inside-a-double.md, design/issues/summary.md]
+touches: [design/adrs, design/adrs/README.md, flai/internal/guard/guard_shell.go, flai/internal/guard/guard_refusals.go, flai/internal/guard/authors.go, flai/internal/guard/guard_shell_test.go, flai/internal/guard/guard_help_test.go, flai/internal/guard/guard_expansion_test.go, flai/internal/guard/guard_scripts_test.go, design/system/flai-cli.md, design/system/agent-context.md, docs/users/flai.md, design/issues/I-0442-flai-guard-s-reading-of-a-shell-line-passes-a-refused-command-inside-a-double.md, design/issues/summary.md, flai/internal/guard/guard.go, flai/internal/guard/guard_rules.go, flai/internal/guard/roles.go, flai/internal/guard/writes_test.go, docs/users/flai-reference.md, flai/cmd/guard.go, design/adrs/0361-flai-guard-reads-a-command-substitution-inside-double-quotes-removes-a.md]
 agent:
   harness: claude-code
   model: claude-opus-5-5
   config:
     effort: high
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 6276
+  priced_by: harness
+  turns:
+    - day: 2026-12-09
+      ceremony: 1
+      work: 26
+    - day: 2026-12-10
+      ceremony: 4
+      work: 26
+  models:
+    - model: claude-opus-5-5
+      input: 432
+      output: 227538
+      cache_read: 28648298
+      cache_write: 1344301
+      cost: 17.9976
   strategic:
     - kind: planner
       seconds: 42
@@ -99,8 +119,8 @@ finalized:
 This story remediates [I-0442](../../../design/issues/I-0442-flai-guard-s-reading-of-a-shell-line-passes-a-refused-command-inside-a-double.md), "flai guard's reading of a shell line passes a refused command inside a double-quoted substitution, behind a backslash or a variable, piped into a shell, or beside a -h given as a flag's value", which the analysis in [2026-12-02-all.md](../../../design/analysis/2026-12-02-all.md) found. The issue recommends no solution yet: propose one from its instances before building it.
 
 ## Acceptance criteria
-- [ ] The cause I-0442 describes no longer occurs, with a test that reproduces it where one fits
-- [ ] I-0442 is closed with `flai issue close I-0442 --reason` saying what fixed it
+- [x] The cause I-0442 describes no longer occurs, with a test that reproduces it where one fits
+- [x] I-0442 is closed with `flai issue close I-0442 --reason` saying what fixed it
 
 ## Tasks
 - T-3876 Decide in an ADR how flai guard reads each shell form I-0442 names
@@ -150,3 +170,12 @@ Cost of delay: `flai cod` gives 10 USD a week from time_lost_per_cycle 4m at 150
 No `after`: the story reads no output of another open story. S-0913 (a path under `flai/internal/kluster/` read as the kluster program) and S-0920 (a strategic role's shell writes) change the guard too; the trial merge judges any overlap.
 
 The operator wrote nothing on S-0919 since it was made: no thread was on it when this plan was written but TH-1400, its cost of delay, so the plan rests on the story and I-0442 alone.
+
+### Accepted by the orchestrator
+
+- Verified: a780260fc62234f00a05f8e116ee32f4c9f67503
+- At: 2026-12-10T01:00:54Z
+
+Verdict: pass — each of the five forms I-0442 names is handled in flai guard's parse and refuse rules with reproducing tests, and I-0442 is closed naming S-0919 and ADR-0361; close-out passed at a780260.
+- 1: flai/internal/guard/guard_shell.go, flai/internal/guard/guard_refusals.go, flai/internal/guard/authors.go, flai/internal/guard/guard_rules.go, flai/internal/guard/guard_shell_test.go, flai/internal/guard/guard_help_test.go, flai/internal/guard/guard_expansion_test.go, flai/internal/guard/guard_scripts_test.go
+- 2: design/issues/I-0442-flai-guard-s-reading-of-a-shell-line-passes-a-refused-command-inside-a-double.md, design/issues/summary.md

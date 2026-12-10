@@ -3,15 +3,36 @@ id: T-3876
 type: task
 nature: improvement
 title: Decide in an ADR how flai guard reads each shell form I-0442 names
-status: backlog
+status: done
 parent: S-0919
 owner: alex
 created: 2026-12-09T05:07:26Z
-updated: 2026-12-09T05:07:26Z
-transitions: []
+updated: 2026-12-09T23:17:45Z
+transitions:
+  - to: ready
+    at: 2026-12-09T23:17:11Z
+    by: agent-S-0919
+  - to: in-progress
+    at: 2026-12-09T23:17:12Z
+    by: agent-S-0919
+  - to: done
+    at: 2026-12-09T23:17:45Z
+    by: agent-S-0919
 stream: S-0919
 tags: [adr, guard, security]
 touches: [design/adrs/README.md]
+usage:
+  source: log
+  seconds: 33
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 8
+      output: 4116
+      cache_read: 518188
+      cache_write: 24316
+      cost: 0.3255
 ---
 # T-3876 Decide in an ADR how flai guard reads each shell form I-0442 names
 

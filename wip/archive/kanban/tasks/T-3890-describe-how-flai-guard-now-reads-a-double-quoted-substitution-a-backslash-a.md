@@ -3,16 +3,37 @@ id: T-3890
 type: task
 nature: improvement
 title: Describe how flai guard now reads a double-quoted substitution, a backslash, a variable, a piped script, and -h
-status: backlog
+status: done
 parent: S-0919
 owner: alex
 created: 2026-12-09T05:08:12Z
-updated: 2026-12-09T05:08:12Z
-transitions: []
+updated: 2026-12-10T00:38:28Z
+transitions:
+  - to: ready
+    at: 2026-12-10T00:34:52Z
+    by: agent-S-0919
+  - to: in-progress
+    at: 2026-12-10T00:34:52Z
+    by: agent-S-0919
+  - to: done
+    at: 2026-12-10T00:38:28Z
+    by: agent-S-0919
 stream: S-0919
 tags: [docs, guard]
-touches: [docs/users/flai.md, design/system/flai-cli.md, design/system/agent-context.md]
+touches: [docs/users/flai.md, design/system/flai-cli.md, design/system/agent-context.md, docs/users/flai-reference.md, flai/cmd/guard.go, flai/internal/guard/guard.go]
 after: [T-3887]
+usage:
+  source: log
+  seconds: 216
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 73
+      output: 38400
+      cache_read: 4834734
+      cache_write: 226866
+      cost: 3.0373
 ---
 # T-3890 Describe how flai guard now reads a double-quoted substitution, a backslash, a variable, a piped script, and -h
 

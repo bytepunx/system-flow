@@ -1,6 +1,6 @@
 ---
 title: Board
-updated: 2026-12-09
+updated: 2026-12-10
 status: active
 wip_limits:
   ready: 10
