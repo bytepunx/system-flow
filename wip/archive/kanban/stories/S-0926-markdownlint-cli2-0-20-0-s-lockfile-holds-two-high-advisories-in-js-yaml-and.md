@@ -3,10 +3,10 @@ id: S-0926
 type: story
 nature: remediation
 title: markdownlint-cli2 0.20.0's lockfile holds two high advisories, in js-yaml and markdown-it, that npm audit fails on and only markdownlint-cli2 0.24.2 fixes
-status: in-progress
+status: done
 owner: alex
 created: 2026-12-10T02:33:14Z
-updated: 2026-12-10T03:39:01Z
+updated: 2026-12-10T04:06:09Z
 transitions:
   - to: ready
     at: 2026-12-10T02:40:01Z
@@ -14,18 +14,36 @@ transitions:
   - to: in-progress
     at: 2026-12-10T03:39:01Z
     by: agent-S-0926
+  - to: review
+    at: 2026-12-10T04:04:43Z
+    by: agent-S-0926
+  - to: done
+    at: 2026-12-10T04:06:09Z
+    by: orchestrator
 tags: [markdownlint, security, dependencies]
 topics: [tooling, security]
-touches: [scripts/tools/markdownlint/package.json, scripts/tools/markdownlint/package-lock.json, flai/internal/mdlint/testdata/cases/expected.txt, flai/internal/mdlint/rules.go, flai/internal/mdlint/mdlint_test.go, ".markdownlint.yaml", design/tech/README.md, design/system/agent-prose.md]
+touches: [scripts/tools/markdownlint/package.json, scripts/tools/markdownlint/package-lock.json, flai/internal/mdlint/testdata/cases/expected.txt, flai/internal/mdlint/mdlint_test.go, design/tech/README.md, design/system/agent-prose.md, ".github/workflows/system-flow-check.yml", flai/internal/mdlint/inline.go, design/issues/I-0462-markdownlint-cli2-0-20-0-s-lockfile-holds-two-high-advisories-in-js-yaml-and.md, design/issues/summary.md, design/tech/ci.md]
 agent:
   harness: claude-code
   model: claude-opus-5-5
   config:
     effort: high
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 836
+  estimated: true
+  priced_by: estimate
+  turns:
+    - day: 2026-12-10
+      test_runs: 10
+      work: 30
+  models:
+    - model: claude-opus-5-5
+      input: 86
+      output: 417
+      cache_read: 9195384
+      cache_write: 279694
+      cost: 3.7505
   strategic:
     - kind: planner
       seconds: 14
@@ -72,8 +90,8 @@ finalized:
 This story remediates [I-0462](../../../design/issues/I-0462-markdownlint-cli2-0-20-0-s-lockfile-holds-two-high-advisories-in-js-yaml-and.md), "markdownlint-cli2 0.20.0's lockfile holds two high advisories, in js-yaml and markdown-it, that npm audit fails on and only markdownlint-cli2 0.24.2 fixes". The issue recommends no solution yet: propose one from its instances before building it.
 
 ## Acceptance criteria
-- [ ] The cause I-0462 describes no longer occurs, with a test that reproduces it where one fits
-- [ ] I-0462 is closed with `flai issue close I-0462 --reason` saying what fixed it
+- [x] The cause I-0462 describes no longer occurs, with a test that reproduces it where one fits
+- [x] I-0462 is closed with `flai issue close I-0462 --reason` saying what fixed it
 
 ## Tasks
 - T-3925 markdownlint-cli2 is pinned at 0.24.2 in scripts/tools/markdownlint, and its lockfile audits clean at the high level
@@ -115,3 +133,12 @@ Forecast: `flai forecast` gave 28m (164 s per unit of size over 79 done remediat
 Cost of delay: `flai cod` gave 12.50 USD a week, from flai's input of 5m lost per 168h cycle at 150 USD an hour. It stands. The tool lints only this repository's own markdown, so the advisories' inputs are trusted, as the issue says. The cost is the red `npm-audit` job, not exposure.
 
 The story has no `after`. It reads nothing another open story writes. S-0905, which added the scan and the lockfile, is done.
+
+### Accepted by the orchestrator
+
+- Verified: a346a996815333d4e71e4f7c9a89224e54689e72
+- At: 2026-12-10T04:06:09Z
+
+Verdict: met at a346a996815333d4e71e4f7c9a89224e54689e72
+- 1: scripts/tools/markdownlint/package.json, scripts/tools/markdownlint/package-lock.json, flai/internal/mdlint/inline.go, flai/internal/mdlint/mdlint_test.go, flai/internal/mdlint/testdata/cases/expected.txt, .github/workflows/system-flow-check.yml, design/tech/ci.md, design/tech/README.md, design/system/agent-prose.md
+- 2: design/issues/I-0462-markdownlint-cli2-0-20-0-s-lockfile-holds-two-high-advisories-in-js-yaml-and.md, design/issues/summary.md

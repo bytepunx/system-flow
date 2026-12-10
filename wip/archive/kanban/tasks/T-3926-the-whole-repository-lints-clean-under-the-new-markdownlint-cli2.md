@@ -3,16 +3,36 @@ id: T-3926
 type: task
 nature: remediation
 title: The whole repository lints clean under the new markdownlint-cli2
-status: backlog
+status: done
 parent: S-0926
 owner: alex
 created: 2026-12-10T02:36:22Z
-updated: 2026-12-10T02:36:38Z
-transitions: []
+updated: 2026-12-10T03:51:50Z
+transitions:
+  - to: ready
+    at: 2026-12-10T03:42:55Z
+    by: agent-S-0926
+  - to: in-progress
+    at: 2026-12-10T03:42:55Z
+    by: agent-S-0926
+  - to: done
+    at: 2026-12-10T03:51:49Z
+    by: agent-S-0926
 stream: S-0926
 tags: [markdownlint, dependencies]
-touches: [".markdownlint.yaml"]
 after: [T-3925]
+usage:
+  source: log
+  seconds: 534
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-5
+      input: 6
+      output: 28
+      cache_read: 681314
+      cache_write: 4887
+      cost: 0.2716
 ---
 # T-3926 The whole repository lints clean under the new markdownlint-cli2
 
@@ -31,8 +51,11 @@ This task waits for T-3925, since it lints with the pin that task installs. It s
 
 ## Done when
 
-- [ ] `scripts/lint-md.sh`, with no files, exits 0 with the new pin.
-- [ ] Each rule set or turned off in `.markdownlint.yaml` carries a comment giving the reason, and `## Decisions` names it.
-- [ ] `## Notes` lists the findings the new pin reported, by rule and count, or says it reported none.
+- [x] `scripts/lint-md.sh`, with no files, exits 0 with the new pin.
+- [x] Each rule set or turned off in `.markdownlint.yaml` carries a comment giving the reason, and `## Decisions` names it.
+- [x] `## Notes` lists the findings the new pin reported, by rule and count, or says it reported none.
 
 ## Notes
+
+- `scripts/lint-md.sh` with no files, at T-3925's commit 32c04f7, ran `markdownlint-cli2 v0.24.2 (markdownlint v0.42.2)` over 9734 files and exited 0: `Summary: 0 issues in 0 files`.
+- The new pin reported no finding, so no file changed and `.markdownlint.yaml` sets no new rule. `template/root/.markdownlint.yaml` needs nothing either.

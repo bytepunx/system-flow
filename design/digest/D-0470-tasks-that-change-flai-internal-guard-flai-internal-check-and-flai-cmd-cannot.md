@@ -2,9 +2,9 @@
 id: D-0470
 title: Tasks that change flai/internal/guard, flai/internal/check, and flai/cmd cannot share a layer, since check imports guard and cmd imports both, so each task's flai test builds what the others change
 kind: decision
-sources: [S-0553, S-0571, S-0602, S-0601, S-0654, S-0674, S-0678, S-0662, S-0746, S-0743, S-0741, S-0799, S-0742, S-0807, S-0844]
+sources: [S-0553, S-0571, S-0602, S-0601, S-0654, S-0674, S-0678, S-0662, S-0746, S-0743, S-0741, S-0799, S-0742, S-0807, S-0844, S-0902]
 topics: [planning, go, code, flai]
-paths: [flai/internal/guard, flai/internal/check, flai/cmd, flai/internal/serve, flai/internal/roles, flai/internal/workitem, flai/internal/messages, flai/internal/threads, flai/internal/components, flai/internal/itemedit, flai/internal/storygit, flai/internal/taskdone, flai/internal/preview, flai/internal/mcpserver, flai/internal/mergequeue, flai/internal/verify]
+paths: [flai/internal/guard, flai/internal/check, flai/cmd, flai/internal/serve, flai/internal/roles, flai/internal/workitem, flai/internal/messages, flai/internal/threads, flai/internal/components, flai/internal/itemedit, flai/internal/storygit, flai/internal/taskdone, flai/internal/preview, flai/internal/mcpserver, flai/internal/mergequeue, flai/internal/verify, flai/internal/atomicfile, flai/internal/docedit]
 date: 2026-11-03
 status: active
 absorbed_by: ""
@@ -134,4 +134,12 @@ Layer 1 shares the story's worktree rather than one worktree per task: the four 
 
 The story's close-out passed. So tasks of one layer that change different packages may share the story's worktree, and two of them that each add a new test file to one package, such as `flai/cmd`, give their test helpers a prefix of their own task's subject. Where one task changes a package another's tests import, the seams above still apply.
 
-Sources: S-0553, S-0571, S-0602, S-0601, S-0654, S-0674, S-0678, S-0662, S-0746, S-0743, S-0741, S-0799, S-0742, S-0807, S-0844.
+S-0902 ran a layer across such a seam in the story's own worktree. T-3857 changed `flai/internal/atomicfile`, which `flai/internal/workitem` imports, beside T-3852 (`workitem`) and T-3862 (`itemedit`), and its agent kept the three in one layer and one worktree (`wip/archive/agents/S-0902.md`):
+
+```text
+Layer 1 runs in the one story worktree. T-3857 changes atomicfile, which workitem imports, so its sub-agent keeps atomicfile's API additive, and the other two re-run a test that fails outside their package rather than fix it.
+```
+
+The story's close-out passed. So a task that changes a package other tasks of its layer import may share their worktree when it only adds to that package's API, and the other tasks re-run, rather than fix, a test that fails outside their own package while it works.
+
+Sources: S-0553, S-0571, S-0602, S-0601, S-0654, S-0674, S-0678, S-0662, S-0746, S-0743, S-0741, S-0799, S-0742, S-0807, S-0844, S-0902.

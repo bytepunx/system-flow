@@ -3,16 +3,37 @@ id: T-3928
 type: task
 nature: remediation
 title: flai's mdlint fixtures are regenerated with the new markdownlint-cli2, and mdlint agrees with it
-status: backlog
+status: done
 parent: S-0926
 owner: alex
 created: 2026-12-10T02:36:31Z
-updated: 2026-12-10T02:36:31Z
-transitions: []
+updated: 2026-12-10T03:52:04Z
+transitions:
+  - to: ready
+    at: 2026-12-10T03:42:55Z
+    by: agent-S-0926
+  - to: in-progress
+    at: 2026-12-10T03:42:55Z
+    by: agent-S-0926
+  - to: done
+    at: 2026-12-10T03:52:04Z
+    by: agent-S-0926
 stream: S-0926
 tags: [markdownlint, flai, mdlint]
-touches: [flai/internal/mdlint/testdata/cases/expected.txt, flai/internal/mdlint/rules.go, flai/internal/mdlint/mdlint_test.go]
+touches: [flai/internal/mdlint/testdata/cases/expected.txt, flai/internal/mdlint/mdlint_test.go, flai/internal/mdlint/inline.go]
 after: [T-3925]
+usage:
+  source: log
+  seconds: 549
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-5
+      input: 10
+      output: 92
+      cache_read: 1237346
+      cache_write: 8039
+      cost: 0.493
 ---
 # T-3928 flai's mdlint fixtures are regenerated with the new markdownlint-cli2, and mdlint agrees with it
 

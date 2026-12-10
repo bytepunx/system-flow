@@ -3,11 +3,17 @@ id: S-0924
 type: story
 nature: remediation
 title: flai builds with Go 1.26.0, whose standard library has 29 vulnerabilities flai's code reaches, all fixed in go1.26.12
-status: backlog
+status: in-progress
 owner: alex
 created: 2026-12-10T02:33:12Z
-updated: 2026-12-10T03:40:14Z
-transitions: []
+updated: 2026-12-10T04:05:38Z
+transitions:
+  - to: ready
+    at: 2026-12-10T04:05:33Z
+    by: orchestrator
+  - to: in-progress
+    at: 2026-12-10T04:05:38Z
+    by: agent-S-0924
 tags: [cli, security]
 topics: [go]
 touches: [flai/go.mod, flai/images/system-flow/Dockerfile, flai/images/bedrock/Dockerfile, system-flow.yaml, scripts/ci-pins.sh, scripts/ci-pins-test.sh, design/tech/go.md, design/tech/docker.md, design/tech/ci.md]
@@ -32,15 +38,21 @@ usage:
           cache_write: 73882
           cost: 1.164
     - kind: orchestrator
-      seconds: 23
+      seconds: 34
       estimated: true
       models:
         - model: claude-opus-5-5
-          input: 13
-          output: 106
-          cache_read: 598347
-          cache_write: 55328
-          cost: 0.2233
+          input: 19
+          output: 165
+          cache_read: 802181
+          cache_write: 93607
+          cost: 0.3061
+        - model: claude-sonnet-5-5
+          input: 2
+          output: 22
+          cache_read: 6987
+          cache_write: 15000
+          cost: 0.0186
 cost_of_delay:
   inputs:
     time_lost_per_cycle: 10m
