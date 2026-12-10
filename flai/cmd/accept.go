@@ -73,8 +73,11 @@ design/conventions/work-management.md and git.md:
      as "<id> was accepted", by whoever accepts (I-0073), and every
      conversation still open of a story archived is closed, as "<id> was
      accepted", or "<id> was archived" for an epic's cancelled story (ADR-0120)
-  3. git commit the work item, the archive, the threads, and the
-     conversations; while another git process holds the index lock, git add
+  3. write the issues summary and the ADR index again from the files the
+     main checkout then holds, putting back each that changes only its
+     updated line (ADR-0363), and git commit the work item, the archive, the
+     threads, the conversations, and those generated files; while another
+     git process holds the index lock, git add
      and git commit are run again, for about nine seconds in all, and the
      lock is never removed
   4. tell every story in progress or in review whose touches cover a path
@@ -1144,15 +1147,18 @@ func notCommittedShared(id, step, said string) error {
 	return fmt.Errorf("%s the main checkout's uncommitted files under wip, design, and the shared paths before accepting %s: %s\nnothing is merged and the story stays in review; once git's error above is resolved, run flai accept %s again", step, id, said, id)
 }
 
-// commitAcceptance is step 3: it runs the lint fix over what the main
-// checkout has not committed (S-0367) and commits everything there under the
-// acceptance's subject, but the rest, the uncommitted files outside the
-// shared set, which every acceptance leaves as they are unless --yes includes
-// them (S-0402, ADR-0248). git add and git commit are run again while another
-// git process holds the index lock (I-0100). A commit that fails even so says
-// what the acceptance has done and how to finish it.
+// commitAcceptance is step 3: it writes the generated files again in the
+// main checkout from the files it is about to commit (ADR-0363), runs the
+// lint fix over what the main checkout has not committed (S-0367), and
+// commits everything there under the acceptance's subject, but the rest, the
+// uncommitted files outside the shared set, which every acceptance leaves as
+// they are unless --yes includes them (S-0402, ADR-0248). git add and git
+// commit are run again while another git process holds the index lock
+// (I-0100). A commit that fails even so says what the acceptance has done and
+// how to finish it.
 func (a *app) commitAcceptance(repo *workitem.Repo, it *workitem.Item, res *preview.Acceptance, trailers []string, linted lintedFiles) error {
 	left := leftUncommitted(res)
+	a.writeGeneratedAgain(repo, it)
 	a.fixUncommitted(context.Background(), it.ID, repo.Root, left, linted)
 	if _, err := storygit.RunPastIndexLock(a.runner, repo.Root, addArgs(left)...); err != nil {
 		return notCommitted(it.ID, res, "not yet staged", err)
@@ -1166,6 +1172,21 @@ func (a *app) commitAcceptance(repo *workitem.Repo, it *workitem.Item, res *prev
 	}
 	a.acceptStep(it, "committed", firstLine(msg))
 	return nil
+}
+
+// writeGeneratedAgain writes the generated files, the issues summary and the
+// ADR index, again in repo's main checkout from the files there, the merged
+// branch's and the uncommitted shared set together, for the acceptance commit
+// of it to carry those that differ from the head's (ADR-0363). One that
+// cannot be written is logged and the acceptance goes on.
+func (a *app) writeGeneratedAgain(repo *workitem.Repo, it *workitem.Item) {
+	differ, err := storygit.WriteGeneratedAgain(a.runner, repo.Root, issues.FilesIn(repo, repo.Root, a.runner, a.now), "before the acceptance commit")
+	if err != nil {
+		a.logger().Warn("the generated files not written again before the acceptance commit", "component", "accept", "item", it.ID, "err", err)
+	}
+	if len(differ) > 0 {
+		a.acceptStep(it, "regenerated", strings.Join(differ, ", ")+" written again from the files the acceptance commits")
+	}
 }
 
 // answerRelease is what flai release --evaluate answers in the checkout of

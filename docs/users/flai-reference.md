@@ -183,8 +183,11 @@ The operator's acceptance step as one command, per design/conventions/work-manag
    as "<id> was accepted", by whoever accepts (I-0073), and every
    conversation still open of a story archived is closed, as "<id> was
    accepted", or "<id> was archived" for an epic's cancelled story (ADR-0120)
-3. git commit the work item, the archive, the threads, and the
-   conversations; while another git process holds the index lock, git add
+3. write the issues summary and the ADR index again from the files the
+   main checkout then holds, putting back each that changes only its
+   updated line (ADR-0363), and git commit the work item, the archive, the
+   threads, the conversations, and those generated files; while another
+   git process holds the index lock, git add
    and git commit are run again, for about nine seconds in all, and the
    lock is never removed
 4. tell every story in progress or in review whose touches cover a path

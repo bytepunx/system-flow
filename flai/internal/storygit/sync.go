@@ -848,46 +848,15 @@ func regeneratedSubject(story string) string {
 
 // RegenerateAtHead writes each of files' generated files again in the
 // worktree at dir, at the head of a branch whose rebase has finished, from
-// the files there, and commits on the branch those that differ from the
-// head's by their Same (ADR-0286). Each generated file's Regenerate writes in
-// that worktree. One equal to the head's is put back as the head has it; one
-// the head does not have is not written, so that a project without it, as
-// one with no issues summary, does not gain it here. It returns the paths
-// committed, as git names them, sorted; with an error they are the paths
-// written and not committed, none when nothing is left to commit.
+// the files there, with WriteGeneratedAgain, and commits on the branch those
+// that differ from the head's (ADR-0286). It returns the paths committed, as
+// git names them, sorted; with an error they are the paths written and not
+// committed, none when nothing is left to commit.
 func RegenerateAtHead(r execx.Runner, dir string, files Files, story string) ([]string, error) {
-	var differ []string
-	var failed error
-	for _, f := range files.Generated {
-		head, ok := showFile(r, dir, "HEAD", f.Path)
-		if !ok {
-			continue
-		}
-		// a file whose write fails is still read, to commit or put back what
-		// it left, before the files after it are left as the head has them
-		if err := f.Regenerate(); err != nil {
-			failed = fmt.Errorf("write %s again at the branch's head in %s: %w", f.Path, dir, err)
-		}
-		changed, present, err := differsFromHead(dir, f, head)
-		switch {
-		case err != nil:
-			failed = errors.Join(failed, err)
-		case changed:
-			differ = append(differ, f.Path)
-		case present:
-			if _, err := r.Run(dir, "git", "checkout", "HEAD", "--", f.Path); err != nil {
-				differ = append(differ, f.Path)
-				failed = errors.Join(failed, fmt.Errorf("put %s back as the head has it in %s: %w", f.Path, dir, err))
-			}
-		}
-		if failed != nil {
-			break
-		}
-	}
+	differ, failed := WriteGeneratedAgain(r, dir, files, "at the branch's head")
 	if len(differ) == 0 {
 		return nil, failed
 	}
-	sort.Strings(differ)
 	list := strings.Join(differ, ", ")
 	commit := fmt.Sprintf("in %s, git add -- %s and commit it as %q", dir, strings.Join(differ, " "), regeneratedSubject(story))
 	undone := func(step string, err error) error {
@@ -905,18 +874,60 @@ func RegenerateAtHead(r execx.Runner, dir string, files Files, story string) ([]
 	return differ, nil
 }
 
-// differsFromHead says whether the generated file f, as the worktree at dir
-// has it, differs from head, HEAD's as showFile reads it, by f.Same, and
-// whether the worktree has it at all. The worktree's is read as showFile
-// reads HEAD's, trimmed and ending in one newline, so a difference in the
-// blank lines at either end is none.
-func differsFromHead(dir string, f GeneratedFile, head string) (changed, present bool, err error) {
+// WriteGeneratedAgain writes each of files' generated files again in the
+// checkout at dir from the files there, and commits nothing (ADR-0286,
+// ADR-0363). Each generated file's Regenerate writes in that checkout. One
+// whose new content equals the head's by its Same is put back as the head
+// has it; one the head does not have is not written, so that a project
+// without it, as one with no issues summary, does not gain it here. at says
+// where, for its errors, as "at the branch's head". It returns the paths that
+// differ from the head's, as git names them, sorted, and stops at the first
+// file that fails, leaving the files after it as the head has them.
+func WriteGeneratedAgain(r execx.Runner, dir string, files Files, at string) ([]string, error) {
+	var differ []string
+	var failed error
+	for _, f := range files.Generated {
+		head, ok := showFile(r, dir, "HEAD", f.Path)
+		if !ok {
+			continue
+		}
+		// a file whose write fails is still read, to commit or put back what
+		// it left, before the files after it are left as the head has them
+		if err := f.Regenerate(); err != nil {
+			failed = fmt.Errorf("write %s again %s in %s: %w", f.Path, at, dir, err)
+		}
+		changed, present, err := differsFromHead(dir, f, head, at)
+		switch {
+		case err != nil:
+			failed = errors.Join(failed, err)
+		case changed:
+			differ = append(differ, f.Path)
+		case present:
+			if _, err := r.Run(dir, "git", "checkout", "HEAD", "--", f.Path); err != nil {
+				differ = append(differ, f.Path)
+				failed = errors.Join(failed, fmt.Errorf("put %s back as the head has it in %s: %w", f.Path, dir, err))
+			}
+		}
+		if failed != nil {
+			break
+		}
+	}
+	sort.Strings(differ)
+	return differ, failed
+}
+
+// differsFromHead says whether the generated file f, as the checkout at dir
+// has it once written again where at says, differs from head, HEAD's as
+// showFile reads it, by f.Same, and whether the checkout has it at all. The
+// checkout's is read as showFile reads HEAD's, trimmed and ending in one
+// newline, so a difference in the blank lines at either end is none.
+func differsFromHead(dir string, f GeneratedFile, head, at string) (changed, present bool, err error) {
 	data, err := os.ReadFile(filepath.Join(dir, filepath.FromSlash(f.Path)))
 	if errors.Is(err, fs.ErrNotExist) {
 		return false, false, nil
 	}
 	if err != nil {
-		return false, true, fmt.Errorf("read %s written again at the branch's head in %s: %w", f.Path, dir, err)
+		return false, true, fmt.Errorf("read %s written again %s in %s: %w", f.Path, at, dir, err)
 	}
 	written := strings.TrimSpace(string(data))
 	if written != "" {
