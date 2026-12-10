@@ -2,12 +2,12 @@
 id: I-0391
 title: Narrative, index, and notice-log writes take no lock, and docedit's atomic write does not sync before its rename
 class: impression
-status: open
+status: closed
 count: 2
 cost: 3m
 first_reported: 2026-11-16T06:16:35Z
 last_reported: 2026-12-02T20:10:24Z
-updated: 2026-12-09T00:06:12Z
+updated: 2026-12-10T03:27:30Z
 usage:
   strategic:
     - kind: analyzer
@@ -63,3 +63,4 @@ Found by the analysis in [2026-11-16-all.md](../analysis/2026-11-16-all.md).
 Found by the analysis in [2026-12-02-all.md](../analysis/2026-12-02-all.md).
 
 Story S-0902 remediates this issue, created from it at 2026-12-09T00:06:12Z.
+Closed 2026-12-10T03:27:30Z: S-0902 fixed it (ADR-0364): narrative and index writes take .flai-cache/narratives.lock and read again inside it (T-3852); the notice logs take edits.lock and overlaps.lock and cut atomically, logging errors (T-3862); docedit writes through atomicfile, which syncs before and after its rename (T-3857); and an acceptance's git add leaves out atomicfile's temporary files with :(exclude,glob)**/.*.tmp, so another writer's rename cannot stop its commit (T-3864). Tests reproduce each race and fail without the fix.
