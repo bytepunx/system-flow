@@ -2,13 +2,17 @@ package cmd
 
 import (
 	"encoding/json"
+	"fmt"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"slices"
 	"strconv"
 	"strings"
 	"testing"
 
+	"github.com/bytepunx/system-flow/flai/internal/atomicfile"
+	"github.com/bytepunx/system-flow/flai/internal/execx"
 	"github.com/bytepunx/system-flow/flai/internal/preview"
 	"github.com/bytepunx/system-flow/flai/internal/verify"
 	"github.com/bytepunx/system-flow/flai/internal/workitem"
@@ -300,12 +304,128 @@ func TestAnAcceptanceCommitsTheSharedSetBeforeTheMergeWhenTheStoryWouldOverwrite
 
 func TestAddArgsLeavesOutEachPathLeft(t *testing.T) {
 	t.Parallel()
-	if got := addArgs(nil); !slices.Equal(got, []string{"add", "-A"}) {
-		t.Errorf("addArgs(nil) = %v", got)
+	if got, want := addArgs(nil), []string{"add", "-A", "--", ".", atomicfile.ExcludeTempPathspec}; !slices.Equal(got, want) {
+		t.Errorf("addArgs(nil) = %v, want %v", got, want)
 	}
-	want := []string{"add", "-A", "--", ".", ":(exclude,literal)design/a.md", ":(exclude,literal)design/analysis"}
+	want := []string{"add", "-A", "--", ".", ":(exclude,literal)design/a.md", ":(exclude,literal)design/analysis", atomicfile.ExcludeTempPathspec}
 	if got := addArgs([]string{"design/a.md", "design/analysis/"}); !slices.Equal(got, want) {
 		t.Errorf("addArgs = %v, want %v", got, want)
+	}
+}
+
+// I-0391: the commit of the shared set before the merge names each path
+// literally and leaves out atomicfile's temporary files, in a folder it
+// names too, and drops any git status listed.
+func TestSharedAddArgsLeaveOutTemporaryFiles(t *testing.T) {
+	t.Parallel()
+	shared := withoutTemporary([]string{"design/a.md", "wip/agents/.index.md.4263430667.tmp", "wip/agents/", ".x.1.tmp", "design/.env"})
+	if want := []string{"design/a.md", "wip/agents/", "design/.env"}; !slices.Equal(shared, want) {
+		t.Errorf("withoutTemporary = %v, want %v", shared, want)
+	}
+	want := []string{"add", "-A", "--", ":(literal)design/a.md", ":(literal)wip/agents/", ":(literal)design/.env", atomicfile.ExcludeTempPathspec}
+	if got := sharedAddArgs(shared); !slices.Equal(got, want) {
+		t.Errorf("sharedAddArgs = %v, want %v", got, want)
+	}
+}
+
+// temporaryRoot is a git repository with a commit of a.txt and
+// wip/agents/index.md, then a.txt changed to a new size and an atomic write
+// of the index in progress: its temporary file, tmp, beside it, untracked.
+func temporaryRoot(t *testing.T) (root, tmp string) {
+	t.Helper()
+	if testing.Short() {
+		t.Skip("integration: runs real git")
+	}
+	if _, err := exec.LookPath("git"); err != nil {
+		t.Skip("git not installed")
+	}
+	root = t.TempDir()
+	gitIn(t, root, "init", "-q", ".")
+	if err := os.MkdirAll(filepath.Join(root, "wip", "agents"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	for rel, content := range map[string]string{"a.txt": "a\n", "wip/agents/index.md": "# index\n"} {
+		if err := os.WriteFile(filepath.Join(root, rel), []byte(content), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	gitIn(t, root, "add", "-A")
+	gitIn(t, root, "commit", "-q", "-m", "init")
+	// a new size, so that git sees the change without reading the file
+	if err := os.WriteFile(filepath.Join(root, "a.txt"), []byte("the change\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	tmp = filepath.Join(root, "wip", "agents", ".index.md.123.tmp")
+	if err := os.WriteFile(tmp, []byte("# index, written again\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	return root, tmp
+}
+
+// staged is the paths root's index holds changed against HEAD.
+func staged(t *testing.T, root string) []string {
+	t.Helper()
+	return strings.Fields(gitIn(t, root, "diff", "--cached", "--name-only"))
+}
+
+// I-0391: both acceptance adds stage the change and leave atomicfile's
+// temporary file untracked, the shared set's add when it names the file's
+// folder too.
+func TestTheAcceptanceAddsStageTheChangeButNotATemporaryFile(t *testing.T) {
+	t.Parallel()
+	for name, args := range map[string][]string{
+		"the acceptance commit": addArgs(nil),
+		"the shared set":        sharedAddArgs([]string{"a.txt", "wip/agents/"}),
+	} {
+		root, _ := temporaryRoot(t)
+		gitIn(t, root, args...)
+		if got := staged(t, root); !slices.Equal(got, []string{"a.txt"}) {
+			t.Errorf("%s: staged %v, want the change a.txt alone", name, got)
+		}
+		if got := gitIn(t, root, "status", "--porcelain"); !strings.Contains(got, "?? wip/agents/.index.md.123.tmp") {
+			t.Errorf("%s: the temporary file must be left untracked:\n%s", name, got)
+		}
+	}
+}
+
+// I-0391, the measured instance: git add -A lists the tree, holding an
+// atomic write's temporary file, and before it stats the file the write
+// renames it over the index. A clean filter on a.txt, which git runs after
+// it has listed the tree and before it stats the untracked files, makes
+// that rename at that moment every run. A bare git add -A fails on the
+// file, as the acceptance did; the acceptance's adds stage the change.
+func TestTheAcceptanceAddsStagePastATemporaryFileRenamedAwayMidAdd(t *testing.T) {
+	t.Parallel()
+	for name, args := range map[string][]string{
+		"the acceptance commit": addArgs(nil),
+		"the shared set":        sharedAddArgs([]string{"a.txt", "wip/agents/"}),
+	} {
+		root, tmp := temporaryRoot(t)
+		if err := os.WriteFile(filepath.Join(root, ".git", "info", "attributes"), []byte("*.txt filter=rename\n"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		gitIn(t, root, "config", "filter.rename.clean", fmt.Sprintf("mv %q %q 2>/dev/null; cat", tmp, filepath.Join(root, "wip", "agents", "index.md")))
+
+		git := execx.System{}
+		out, err := git.Run(root, "git", "add", "-A")
+		if err == nil || !strings.Contains(out, "unable to stat 'wip/agents/.index.md.123.tmp'") {
+			t.Fatalf("a bare git add -A must fail as the acceptance did, or this test reproduces nothing: %v\n%s", err, out)
+		}
+		gitIn(t, root, "reset", "-q")
+		if err := os.WriteFile(tmp, []byte("# index, written again\n"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+
+		if out, err = git.Run(root, "git", args...); err != nil {
+			t.Fatalf("%s: git %v must stage past the renamed temporary file: %v\n%s", name, args, err, out)
+		}
+		// the index the rename wrote may be staged too, as git read it
+		if got := staged(t, root); !slices.Contains(got, "a.txt") || slices.Contains(got, "wip/agents/.index.md.123.tmp") {
+			t.Errorf("%s: staged %v, want the change a.txt and no temporary file", name, got)
+		}
+		if _, err := os.Stat(tmp); !os.IsNotExist(err) {
+			t.Errorf("%s: the filter must have renamed the temporary file away: %v", name, err)
+		}
 	}
 }
 

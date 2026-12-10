@@ -1,8 +1,11 @@
 package cmd
 
 import (
+	"path"
+	"slices"
 	"strings"
 
+	"github.com/bytepunx/system-flow/flai/internal/atomicfile"
 	"github.com/bytepunx/system-flow/flai/internal/preview"
 )
 
@@ -43,16 +46,43 @@ func outsideFolder(paths []string, folder string) []string {
 	return out
 }
 
+// stageArgs is git add -A's arguments to stage what pathspecs give but
+// atomicfile's temporary files (I-0391): another process's atomic write in
+// the main checkout leaves one for a moment, which git would list and then
+// fail to stat once the write renames it away, refusing the whole add.
+func stageArgs(pathspecs ...string) []string {
+	return slices.Concat([]string{"add", "-A", "--"}, pathspecs, []string{atomicfile.ExcludeTempPathspec})
+}
+
 // addArgs is git add's arguments to stage everything the acceptance changed
 // in the main checkout but the paths left.
 func addArgs(left []string) []string {
-	args := []string{"add", "-A"}
-	if len(left) == 0 {
-		return args
-	}
-	args = append(args, "--", ".")
+	pathspecs := []string{"."}
 	for _, l := range left {
-		args = append(args, ":(exclude,literal)"+strings.TrimSuffix(l, "/"))
+		pathspecs = append(pathspecs, ":(exclude,literal)"+strings.TrimSuffix(l, "/"))
 	}
-	return args
+	return stageArgs(pathspecs...)
+}
+
+// sharedAddArgs is git add's arguments to stage the paths of shared, each
+// read literally.
+func sharedAddArgs(shared []string) []string {
+	pathspecs := make([]string, 0, len(shared))
+	for _, p := range shared {
+		pathspecs = append(pathspecs, ":(literal)"+p)
+	}
+	return stageArgs(pathspecs...)
+}
+
+// withoutTemporary is paths but atomicfile's temporary files, which no
+// acceptance commits: git status may have listed one that a write in
+// progress has renamed away since, and naming it to git add fails the add.
+func withoutTemporary(paths []string) []string {
+	var out []string
+	for _, p := range paths {
+		if ok, _ := path.Match(atomicfile.TempGlob, path.Base(p)); !ok {
+			out = append(out, p)
+		}
+	}
+	return out
 }

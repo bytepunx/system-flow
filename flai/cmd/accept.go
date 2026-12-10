@@ -1094,19 +1094,22 @@ func canonicalSet(ids []string) map[string]bool {
 // design, and the shared paths, it runs the lint fix over them and commits
 // them all on the main branch under sharedSubject, so that the rebase
 // settles each such path by its own rules in place of git refusing to
-// overwrite it. The rest stays as it is, out of the fix and the commit. When
-// the change would overwrite none, nothing is committed here: the shared set
-// goes with the acceptance commit. A commit that fails refuses the
-// acceptance, before anything is merged, with git's output and what to do.
+// overwrite it. The rest stays as it is, out of the fix and the commit, and
+// so do atomicfile's temporary files, which a write in progress may rename
+// away while git stages the set (I-0391). When the change would overwrite
+// none, nothing is committed here: the shared set goes with the acceptance
+// commit. A commit that fails refuses the acceptance, before anything is
+// merged, with git's output and what to do.
 func (a *app) commitSharedBeforeMerge(repo *workitem.Repo, it *workitem.Item, res *preview.Acceptance, linted lintedFiles) error {
-	if len(res.SharedUncommitted) == 0 {
+	shared := withoutTemporary(res.SharedUncommitted)
+	if len(shared) == 0 {
 		return nil
 	}
 	main, err := storygit.MainBranch(a.runner, repo.MainRoot)
 	if err != nil {
 		return fmt.Errorf("find the main branch to see whether %s's change overwrites the main checkout's uncommitted files under wip and design: %w", it.ID, err)
 	}
-	overwritten, err := storygit.ChangedAmong(a.runner, repo.MainRoot, main, res.Branch, res.SharedUncommitted)
+	overwritten, err := storygit.ChangedAmong(a.runner, repo.MainRoot, main, res.Branch, shared)
 	if err != nil {
 		return fmt.Errorf("cannot %w; nothing is merged, so fix that and run flai accept %s again", err, it.ID)
 	}
@@ -1118,12 +1121,8 @@ func (a *app) commitSharedBeforeMerge(repo *workitem.Repo, it *workitem.Item, re
 	if paths, ok := a.previewedToLint(it.ID, repo, res, res.Uncommitted); ok {
 		a.fixPaths(context.Background(), it.ID, repo.Root, paths, linted)
 	}
-	args := []string{"add", "-A", "--"}
-	for _, p := range res.SharedUncommitted {
-		args = append(args, ":(literal)"+p)
-	}
 	subject := sharedSubject(it.ID)
-	if out, err := storygit.RunPastIndexLock(a.runner, repo.Root, args...); err != nil {
+	if out, err := storygit.RunPastIndexLock(a.runner, repo.Root, sharedAddArgs(shared)...); err != nil {
 		return notCommittedShared(it.ID, "stage", gitSaid(out, err))
 	}
 	if out, err := storygit.RunPastIndexLock(a.runner, repo.Root, "commit", "-q", "-m", subject); err != nil {
@@ -1152,10 +1151,11 @@ func notCommittedShared(id, step, said string) error {
 // lint fix over what the main checkout has not committed (S-0367), and
 // commits everything there under the acceptance's subject, but the rest, the
 // uncommitted files outside the shared set, which every acceptance leaves as
-// they are unless --yes includes them (S-0402, ADR-0248). git add and git
-// commit are run again while another git process holds the index lock
-// (I-0100). A commit that fails even so says what the acceptance has done and
-// how to finish it.
+// they are unless --yes includes them (S-0402, ADR-0248), and atomicfile's
+// temporary files, which another process's write may rename away while git
+// stages the rest (I-0391). git add and git commit are run again while
+// another git process holds the index lock (I-0100). A commit that fails
+// even so says what the acceptance has done and how to finish it.
 func (a *app) commitAcceptance(repo *workitem.Repo, it *workitem.Item, res *preview.Acceptance, trailers []string, linted lintedFiles) error {
 	left := leftUncommitted(res)
 	a.writeGeneratedAgain(repo, it)
