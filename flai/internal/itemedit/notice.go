@@ -2,12 +2,19 @@ package itemedit
 
 import (
 	"bufio"
+	"bytes"
 	"encoding/json"
+	"errors"
+	"fmt"
+	"io/fs"
+	"log/slog"
 	"os"
 	"path/filepath"
 	"strings"
 	"time"
 
+	"github.com/bytepunx/system-flow/flai/internal/atomicfile"
+	"github.com/bytepunx/system-flow/flai/internal/filelock"
 	"github.com/bytepunx/system-flow/flai/internal/workitem"
 )
 
@@ -47,51 +54,121 @@ func note(repo *workitem.Repo, n Notice) {
 	Record(repo, n)
 }
 
-// Record appends a notice as it is. A failure is not the edit's: it is dropped.
-func Record(repo *workitem.Repo, n Notice) { appendKept(NoticesPath(repo), n, Notices(repo)) }
+// Record appends a notice as it is. A failure is not the edit's, so it does
+// not fail it: it is logged at warn, and the edit stands.
+func Record(repo *workitem.Repo, n Notice) {
+	path := NoticesPath(repo)
+	warnUnwritten(path, appendKept(path, n, validNotice))
+}
+
+// lockWait is how long a writer waits for another to finish with a log: a
+// write holds it for one read of at most 2*keep lines and one append.
+const lockWait = 5 * time.Second
+
+// lockPath is the lock beside the log at path, which every write to the log
+// holds: edits.lock for edits.jsonl, overlaps.lock for overlaps.jsonl.
+func lockPath(path string) string { return strings.TrimSuffix(path, filepath.Ext(path)) + ".lock" }
 
 // appendKept appends v as one JSON line to the log at path, first cutting the
-// log to its newest keep entries when it holds twice that. Failures are
-// dropped: a log of notices never fails what it tells of.
-func appendKept[T any](path string, v T, all []T) {
+// log to its newest keep entries, of those that parse and ok accepts, when it
+// holds twice that. It holds the log's lock across the read, the cut, and the
+// append, so that no writer's append falls between another's read and its
+// cut (I-0391), and the cut replaces the file in one step, so a reader never
+// finds it empty or half written. The append opens the log after the cut, so
+// it lands in the new file. A failed read or cut still appends, and is
+// returned with whatever else failed.
+func appendKept[T any](path string, v T, ok func(T) bool) error {
 	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
-		return
-	}
-	if len(all) >= 2*keep {
-		var b strings.Builder
-		for _, old := range all[len(all)-keep:] {
-			if line, err := json.Marshal(old); err == nil {
-				b.Write(line)
-				b.WriteByte('\n')
-			}
-		}
-		_ = os.WriteFile(path, []byte(b.String()), 0o600)
+		return fmt.Errorf("record a notice in %s: create its folder: %w; check that the project's .flai-cache is writable", path, err)
 	}
 	line, err := json.Marshal(v)
 	if err != nil {
-		return
+		return fmt.Errorf("record a notice in %s: encode it: %w", path, err)
 	}
+	unlock, err := filelock.Lock(lockPath(path), lockWait)
+	if err != nil {
+		return fmt.Errorf("record a notice in %s: %w", path, err)
+	}
+	defer unlock()
+	all, err := readKept(path, ok)
+	if err == nil && len(all) >= 2*keep {
+		err = cut(path, all[len(all)-keep:])
+	}
+	return errors.Join(err, appendLine(path, line))
+}
+
+// cut replaces the log at path with kept, one JSON line each.
+func cut[T any](path string, kept []T) error {
+	var b bytes.Buffer
+	for _, old := range kept {
+		line, err := json.Marshal(old)
+		if err != nil {
+			return fmt.Errorf("cut the log %s to its newest %d entries: encode one: %w; the log stays as it was", path, keep, err)
+		}
+		b.Write(line)
+		b.WriteByte('\n')
+	}
+	if err := atomicfile.WriteFile(path, b.Bytes(), 0o600); err != nil {
+		return fmt.Errorf("cut the log %s to its newest %d entries: %w; the log stays as it was, so check that the project's .flai-cache is writable", path, keep, err)
+	}
+	return nil
+}
+
+// appendLine appends line and a newline to the log at path, creating it.
+func appendLine(path string, line []byte) error {
 	f, err := os.OpenFile(path, os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o600)
 	if err != nil {
-		return
+		return fmt.Errorf("append a notice to %s: %w; check that the project's .flai-cache is writable", path, err)
 	}
-	defer func() { _ = f.Close() }()
-	_, _ = f.Write(append(line, '\n'))
+	_, werr := f.Write(append(line, '\n'))
+	if werr != nil {
+		werr = fmt.Errorf("append a notice to %s: %w; check that the disk has room", path, werr)
+	}
+	if cerr := f.Close(); cerr != nil {
+		werr = errors.Join(werr, fmt.Errorf("append a notice to %s: close it: %w; check that the disk has room", path, cerr))
+	}
+	return werr
 }
+
+// warnUnwritten logs err, from a write to the log at path, at warn: the
+// edit or acceptance the notice tells of stands, and only the telling is lost.
+func warnUnwritten(path string, err error) {
+	if err != nil {
+		slog.Default().Warn("notice log not written in full", "component", "itemedit", "path", path, "err", err)
+	}
+}
+
+// warnUnread logs err, from a read of the log at path, at warn: the reader
+// goes on with the entries read before it.
+func warnUnread(path string, err error) {
+	if err != nil {
+		slog.Default().Warn("notice log not read in full", "component", "itemedit", "path", path, "err", err)
+	}
+}
+
+// validNotice is whether n names an item and when.
+func validNotice(n Notice) bool { return n.ID != "" && n.At != "" }
 
 // Notices returns every notice kept, oldest first.
 func Notices(repo *workitem.Repo) []Notice {
-	return readKept(NoticesPath(repo), func(n Notice) bool { return n.ID != "" && n.At != "" })
+	path := NoticesPath(repo)
+	all, err := readKept(path, validNotice)
+	warnUnread(path, err)
+	return all
 }
 
 // readKept returns the entries of the log at path that parse and that ok
-// accepts, oldest first.
-func readKept[T any](path string, ok func(T) bool) []T {
+// accepts, oldest first; a missing log has none. A line that does not parse
+// is passed over, as the end of an append still being written is. On an
+// error it returns the entries read before it.
+func readKept[T any](path string, ok func(T) bool) ([]T, error) {
 	f, err := os.Open(path)
-	if err != nil {
-		return nil
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil, nil
 	}
-	defer func() { _ = f.Close() }()
+	if err != nil {
+		return nil, fmt.Errorf("read the log %s: %w; check that it is readable", path, err)
+	}
 	var out []T
 	sc := bufio.NewScanner(f)
 	sc.Buffer(make([]byte, 0, 64*1024), 1024*1024)
@@ -101,7 +178,13 @@ func readKept[T any](path string, ok func(T) bool) []T {
 			out = append(out, v)
 		}
 	}
-	return out
+	if err = sc.Err(); err != nil {
+		err = fmt.Errorf("read the log %s: %w; a line over 1 MiB stops the read, so remove that line", path, err)
+	}
+	if cerr := f.Close(); cerr != nil {
+		err = errors.Join(err, fmt.Errorf("read the log %s: close it: %w", path, cerr))
+	}
+	return out, err
 }
 
 // An Overlap tells an open story that an accepted story changed paths its
@@ -142,15 +225,23 @@ func OverlapsPath(repo *workitem.Repo) string {
 	return filepath.Join(repo.CacheDir(), "overlaps.jsonl")
 }
 
-// RecordOverlap appends an overlap notice. A failure is dropped, as for edits:
-// the acceptance or the write happened, and git or the item has what changed.
+// RecordOverlap appends an overlap notice. A failure is logged at warn, as for
+// edits: the acceptance or the write happened, and git or the item has what
+// changed.
 func RecordOverlap(repo *workitem.Repo, o Overlap) {
-	appendKept(OverlapsPath(repo), o, Overlaps(repo))
+	path := OverlapsPath(repo)
+	warnUnwritten(path, appendKept(path, o, validOverlap))
+}
+
+// validOverlap is whether o names a story, when, and its cause.
+func validOverlap(o Overlap) bool {
+	return o.ID != "" && o.At != "" && (o.Accepted != "" || (o.Grew != "" && o.Reached != ""))
 }
 
 // Overlaps returns every overlap notice kept, oldest first.
 func Overlaps(repo *workitem.Repo) []Overlap {
-	return readKept(OverlapsPath(repo), func(o Overlap) bool {
-		return o.ID != "" && o.At != "" && (o.Accepted != "" || (o.Grew != "" && o.Reached != ""))
-	})
+	path := OverlapsPath(repo)
+	all, err := readKept(path, validOverlap)
+	warnUnread(path, err)
+	return all
 }

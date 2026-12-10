@@ -1,10 +1,12 @@
 package itemedit
 
 import (
+	"encoding/json"
 	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"testing"
 
 	"github.com/bytepunx/system-flow/flai/internal/workitem"
@@ -30,6 +32,87 @@ func TestNoticesStayBounded(t *testing.T) {
 	}
 	if st, err := os.Stat(NoticesPath(repo)); err != nil || st.Mode().Perm() != 0o600 {
 		t.Errorf("the file is the owner's: %v %v", st, err)
+	}
+}
+
+// Writers that record at once, across the cut of the log at 2*keep, lose
+// none of the newest notices and tear no line (I-0391). Each writer records
+// its own numbered run; with every write under the log's lock the log is the
+// newest of all the appends in their order, so it holds as many lines as one
+// writer recording them all would leave, and each writer's lines, if any are
+// kept, are an unbroken run ending at its last. A cut that drops an append
+// made between its read and its write leaves a gap, loses a writer's last,
+// or leaves the log a line short.
+func TestConcurrentRecordsAcrossACutLoseNoneOfTheNewest(t *testing.T) {
+	root := t.TempDir()
+	if err := os.WriteFile(filepath.Join(root, "system-flow.yaml"), []byte("version: 1\nname: t\nkey: t\nlayout:\n  design: design\n  docs: docs\n  wip: wip\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	repo, err := workitem.Open(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	const writers, each = 16, 80 // 1280 appends: one cut, at the 1001st
+	var wg sync.WaitGroup
+	for w := range writers {
+		wg.Go(func() {
+			for i := range each {
+				Record(repo, Notice{At: "2026-12-09T00:00:00Z", By: fmt.Sprintf("w%02d", w), ID: fmt.Sprintf("S-%04d", i), Changed: []string{"title"}})
+			}
+		})
+	}
+	wg.Wait()
+
+	want := 0
+	for range writers * each {
+		if want >= 2*keep {
+			want = keep
+		}
+		want++
+	}
+	data, err := os.ReadFile(NoticesPath(repo))
+	if err != nil {
+		t.Fatal(err)
+	}
+	lines := strings.Split(strings.TrimSuffix(string(data), "\n"), "\n")
+	if len(lines) != want || want < keep {
+		t.Fatalf("the log holds %d lines, want %d: appends were lost or kept twice", len(lines), want)
+	}
+	seen := map[string][]int{}
+	for i, line := range lines {
+		var n Notice
+		if err := json.Unmarshal([]byte(line), &n); err != nil {
+			t.Fatalf("line %d is torn: %q: %v", i+1, line, err)
+		}
+		var seq int
+		if _, err := fmt.Sscanf(n.ID, "S-%04d", &seq); err != nil {
+			t.Fatalf("line %d names %q: %v", i+1, n.ID, err)
+		}
+		seen[n.By] = append(seen[n.By], seq)
+	}
+	// A writer that finished before the newest want appends began is rightly
+	// gone; one with any line kept has its last kept too.
+	for w := range writers {
+		by := fmt.Sprintf("w%02d", w)
+		got := seen[by]
+		if len(got) == 0 {
+			continue
+		}
+		if got[len(got)-1] != each-1 {
+			t.Fatalf("writer %s's last notice, S-%04d, is lost: kept %v", by, each-1, got)
+		}
+		for i := 1; i < len(got); i++ {
+			if got[i] != got[i-1]+1 {
+				t.Fatalf("writer %s's notices have a gap after S-%04d: kept %v", by, got[i-1], got)
+			}
+		}
+	}
+	if _, err := os.Stat(filepath.Join(repo.CacheDir(), "edits.lock")); err != nil {
+		t.Errorf("the edit notices are written under edits.lock: %v", err)
+	}
+	RecordOverlap(repo, Overlap{At: "2026-12-09T00:00:00Z", By: "alex", ID: "S-0002", Title: "Open", Accepted: "S-0001", Paths: []string{"a.go"}})
+	if _, err := os.Stat(filepath.Join(repo.CacheDir(), "overlaps.lock")); err != nil {
+		t.Errorf("the overlap notices are written under overlaps.lock: %v", err)
 	}
 }
 
