@@ -1,6 +1,6 @@
 ---
 title: Active streams
-updated: 2026-12-10T20:28:24Z
+updated: 2026-12-10T20:28:37Z
 ---
 
 # Active streams
@@ -8,7 +8,7 @@ updated: 2026-12-10T20:28:24Z
 | Stream | Title | Status | Last agent | Updated |
 |--------|-------|--------|------------|---------|
 | [S-0917](S-0917.md) | The workflow file's verify has no path condition, so a queue tier that gives when cannot be migrated and keeps both keys | in-progress | agent-S-0917 | 2026-12-10T03:28:16Z |
-| [S-0925](S-0925.md) | flaiover's pnpm lockfile holds 1 critical and 18 high advisories that pnpm audit fails on, most fixed by patch updates and one only by SvelteKit 3 | in-progress | agent-S-0925 | 2026-12-10T20:27:56Z |
+| [S-0925](S-0925.md) | flaiover's pnpm lockfile holds 1 critical and 18 high advisories that pnpm audit fails on, most fixed by patch updates and one only by SvelteKit 3 | in-progress | agent-S-0925 | 2026-12-10T20:28:37Z |
 
 ## Strategic agents
 
