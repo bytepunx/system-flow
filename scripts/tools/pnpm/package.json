@@ -3,6 +3,6 @@
   "private": true,
   "description": "The pinned pnpm that scripts/install-tools.sh installs with npm ci from this folder's package-lock.json.",
   "dependencies": {
-    "pnpm": "10.34.5"
+    "pnpm": "12.27.0"
   }
 }
