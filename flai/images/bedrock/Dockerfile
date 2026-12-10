@@ -19,14 +19,14 @@
 
 # Exact versions (S-0630, I-0297), each base named by its tag and its index digest, since a signed
 # flai release builds from this file (ADR-0295); dependabot's docker entry moves both together.
-# GO_VERSION is flai/go.mod's; golang publishes 1.26.0 on Alpine 3.23 at the newest, which only
+# GO_VERSION is flai/go.mod's; golang publishes 1.26.12 on Alpine 3.25 at the newest, which only
 # builds the binaries, so the runtime's Alpine is its own.
-ARG GO_VERSION=1.26.0
-ARG GO_ALPINE_VERSION=3.23
+ARG GO_VERSION=1.26.12
+ARG GO_ALPINE_VERSION=3.25
 ARG ALPINE_VERSION=3.24.4
 
 # ---- flai build from the tree ----------------------------------------------
-FROM golang:${GO_VERSION}-alpine${GO_ALPINE_VERSION}@sha256:d4c4845f5d60c6a974c6000ce58ae079328d03ab7f721a0734277e69905473e5 AS build
+FROM golang:${GO_VERSION}-alpine${GO_ALPINE_VERSION}@sha256:e48d0fb2a2d1aa6959b08cc4424ac6ec0f166af3812b6beec13b56dfc401c674 AS build
 ARG FLAI_VERSION=dev
 ARG FLAI_COMMIT=unknown
 ARG FLAI_DATE=

@@ -11,9 +11,9 @@
 # No login state and no key, as the base has none; it keeps the base's entrypoint, pilot.
 
 ARG BASE=flai-agent-claude-code:local
-ARG GO_VERSION=1.26.0
-# The Alpine release of the golang image, exact (S-0630): golang publishes 1.26.0 on 3.23 at the newest.
-ARG GO_ALPINE_VERSION=3.23
+ARG GO_VERSION=1.26.12
+# The Alpine release of the golang image, exact (S-0630): golang publishes 1.26.12 on 3.25 at the newest.
+ARG GO_ALPINE_VERSION=3.25
 ARG SHELLCHECK_VERSION=v0.10.0
 
 FROM golang:${GO_VERSION}-alpine${GO_ALPINE_VERSION} AS go
