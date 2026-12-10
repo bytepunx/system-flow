@@ -296,6 +296,25 @@ func TestBareEmailOfI0056(t *testing.T) {
 	}
 }
 
+// S-0926: markdownlint-cli2 0.24.2 parses directives without text
+// directives, so an address right after a word and a colon is a bare email
+// it reports as MD034, where 0.20.0 took the word's colon as a directive.
+// mdlint reports it too.
+func TestBareEmailAfterAColonOfS0926(t *testing.T) {
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, ".markdownlint.yaml"), []byte("default: true\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	before := "# TH-0067\n\n## Entries\n\n### 2026-12-10T03:45:00Z agent\n\n"
+	for _, line := range []string{"Write to:alex@example.com today.", "Write mailto:alex@example.com today.", "Write a:1alex@example.com today."} {
+		err := Guard(dir, "wip/threads/TH-0067.md", before, before+line+"\n")
+		var le *Error
+		if !errors.As(err, &le) || len(le.Findings) != 1 || !strings.Contains(err.Error(), "line 7: MD034/no-bare-urls") {
+			t.Errorf("%q: %v", line, err)
+		}
+	}
+}
+
 // I-0110: mdlint skipped a bare www. literal, which markdownlint-cli2 0.20.0
 // reports as MD034, so a thread entry carrying one passed flai and failed a
 // close-out. A thread entry that brings one is now refused; one in a code

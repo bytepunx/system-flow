@@ -296,9 +296,11 @@ func trail(t string, j int) bool {
 // micromark takes it for markdownlint, or 0: atext (alphanumerics and
 // +-._) after anything but atext or a slash, then @, then a domain of
 // alphanumerics, - and _ with at least one dot before an alphanumeric,
-// ending in a letter. A dot that ends the domain is left out of it.
+// ending in a letter. A dot that ends the domain is left out of it. An
+// address right after a colon is one too: markdownlint parses directives
+// without text directives, so no :name takes it first.
 func bareEmail(t string, i int) int {
-	if i > 0 && (isAtext(t[i-1]) || t[i-1] == '/') || directive(t, i) {
+	if i > 0 && (isAtext(t[i-1]) || t[i-1] == '/') {
 		return 0
 	}
 	j := i
@@ -325,27 +327,6 @@ func bareEmail(t string, i int) int {
 		return 0
 	}
 	return j - i
-}
-
-// directive reports whether a colon before i opens a text directive whose
-// name starts at i, which markdownlint's parser (micromark's directive
-// extension) takes before an email autolink can start there: a colon not
-// escaped and not after another unescaped colon, then a name of letters,
-// digits, - and _ that does not end in - or _ and is not followed by a
-// colon.
-func directive(t string, i int) bool {
-	if i == 0 || t[i-1] != ':' || i >= 2 && t[i-2] == '\\' || i >= 2 && t[i-2] == ':' && (i < 3 || t[i-3] != '\\') {
-		return false
-	}
-	j := i
-	for j < len(t) {
-		r, size := utf8.DecodeRuneInString(t[j:])
-		if unicode.IsSpace(r) || isPunct(r) && (j == i || r != '-' && r != '_') {
-			break
-		}
-		j += size
-	}
-	return j > i && t[j-1] != '-' && t[j-1] != '_' && (j == len(t) || t[j] != ':')
 }
 
 func isAlpha(c byte) bool { return c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z' }
