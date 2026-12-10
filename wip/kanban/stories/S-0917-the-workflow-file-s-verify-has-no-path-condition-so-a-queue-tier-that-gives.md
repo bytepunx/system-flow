@@ -6,7 +6,7 @@ title: The workflow file's verify has no path condition, so a queue tier that gi
 status: in-progress
 owner: alex
 created: 2026-12-09T00:06:27Z
-updated: 2026-12-09T23:02:53Z
+updated: 2026-12-10T01:55:24Z
 transitions:
   - to: ready
     at: 2026-12-09T05:12:12Z
@@ -28,9 +28,12 @@ blocked:
     until: 2026-12-09T23:02:35Z
     reason: awaiting the operator on TH-1433
   - from: 2026-12-09T23:02:53Z
+    until: 2026-12-10T01:54:42Z
+    reason: awaiting the operator on TH-1433
+  - from: 2026-12-10T01:55:24Z
     reason: awaiting the operator on TH-1433
 tags: [flai, template]
-touches: [design/system/workflow.md, design/adrs/README.md, flai/internal/workflow/suites.go, flai/internal/workflow/suites_test.go, flai/internal/workflow/fields.go, flai/internal/workflow/fields_test.go, flai/internal/workflow/baseline.go, flai/internal/workflow/baseline_test.go, flai/internal/workflow/rules.go, flai/internal/workflow/rules_test.go, flai/internal/workitem/front-matter-fields.txt, flai/internal/check/check_workflow.go, flai/internal/check/workflow_test.go, flai/internal/verify/select.go, flai/internal/verify/select_test.go, flai/internal/verify/suites.go, flai/internal/verify/suites_test.go, flai/internal/verify/story.go, flai/internal/verify/story_test.go, flai/cmd/verify_test.go, flai/internal/workitem/rules_test.go, flai/internal/hostapi/verify_suites.go, flai/internal/hostapi/verify_suites_test.go, flai/cmd/accept_suites_test.go, flai/internal/preview/accept.go, flai/internal/preview/accept_test.go, flai/internal/mergequeue/eligible.go, flai/internal/mergequeue/eligible_test.go, flai/internal/mergequeue/batch_test.go, flai/internal/verify/behindmain.go, flai/internal/verify/behindmain_test.go, flai/internal/workitem/transition.go, flai/internal/workitem/transition_test.go, flai/internal/workflow/migrate.go, flai/internal/workflow/migrate_test.go, flai/internal/check/check_layout.go, flai/internal/check/tests_test.go, flai/internal/upgrade/upgrade.go, flai/internal/upgrade/upgrade_test.go, flai/internal/verify/manifest.go, flai/internal/verify/manifest_test.go, flai/cmd/accept_queue_tiers_test.go, docs/operators/settings.md, docs/operators/runbooks/change-the-board.md, docs/users/flai.md, design/system/project-manifest.md, design/system/flai-cli.md, flai/internal/workflow/baseline/board.md, template/root/design/workflows/board.md, template/CHANGELOG.md, scripts/close-out.sh, template/root/scripts/close-out.sh, design/workflows/board.md, system-flow.yaml, flai/cmd/suites_e2e_test.go, flai/cmd/testdata/e2e-suites-board.md, design/conventions/tooling.md, design/issues/I-0429-the-workflow-file-s-verify-has-no-path-condition-so-a-queue-tier-that-gives.md, design/adrs/0359-a-transition-s-verify-gives-when-path-patterns-per-suite-so-that-while-the.md, docs/operators/index.md]
+touches: [design/system/workflow.md, design/adrs/README.md, flai/internal/workflow/suites.go, flai/internal/workflow/suites_test.go, flai/internal/workflow/fields.go, flai/internal/workflow/fields_test.go, flai/internal/workflow/baseline.go, flai/internal/workflow/baseline_test.go, flai/internal/workflow/rules.go, flai/internal/workflow/rules_test.go, flai/internal/workitem/front-matter-fields.txt, flai/internal/check/check_workflow.go, flai/internal/check/workflow_test.go, flai/internal/verify/select.go, flai/internal/verify/select_test.go, flai/internal/verify/suites.go, flai/internal/verify/suites_test.go, flai/internal/verify/story.go, flai/internal/verify/story_test.go, flai/cmd/verify_test.go, flai/internal/workitem/rules_test.go, flai/internal/hostapi/verify_suites.go, flai/internal/hostapi/verify_suites_test.go, flai/cmd/accept_suites_test.go, flai/internal/preview/accept.go, flai/internal/preview/accept_test.go, flai/internal/mergequeue/eligible.go, flai/internal/mergequeue/eligible_test.go, flai/internal/mergequeue/batch_test.go, flai/internal/verify/behindmain.go, flai/internal/verify/behindmain_test.go, flai/internal/workitem/transition.go, flai/internal/workitem/transition_test.go, flai/internal/workflow/migrate.go, flai/internal/workflow/migrate_test.go, flai/internal/check/check_layout.go, flai/internal/check/tests_test.go, flai/internal/upgrade/upgrade.go, flai/internal/upgrade/upgrade_test.go, flai/internal/verify/manifest.go, flai/internal/verify/manifest_test.go, flai/cmd/accept_queue_tiers_test.go, docs/operators/settings.md, docs/operators/runbooks/change-the-board.md, docs/users/flai.md, design/system/project-manifest.md, design/system/flai-cli.md, flai/internal/workflow/baseline/board.md, template/root/design/workflows/board.md, template/CHANGELOG.md, scripts/close-out.sh, template/root/scripts/close-out.sh, design/workflows/board.md, system-flow.yaml, flai/cmd/suites_e2e_test.go, flai/cmd/testdata/e2e-suites-board.md, design/conventions/tooling.md, design/issues/I-0429-the-workflow-file-s-verify-has-no-path-condition-so-a-queue-tier-that-gives.md, design/adrs/0359-a-transition-s-verify-gives-when-path-patterns-per-suite-so-that-while-the.md, docs/operators/index.md, design/issues/I-0463-flai-check-finds-manifest-tests-retired-outside-the-story-at-close-out.md, design/issues/summary.md]
 agent:
   harness: claude-code
   model: claude-opus-5-5
@@ -38,20 +41,23 @@ agent:
     effort: high
 usage:
   source: log
-  seconds: 5549
+  seconds: 5588
   priced_by: harness
   turns:
     - day: 2026-12-09
       ceremony: 3
       test_runs: 1
       work: 79
+    - day: 2026-12-10
+      ceremony: 3
+      work: 6
   models:
     - model: claude-opus-5-5
-      input: 2566
-      output: 310300
-      cache_read: 42986118
-      cache_write: 3056264
-      cost: 31.6981
+      input: 2586
+      output: 313840
+      cache_read: 43979901
+      cache_write: 3156958
+      cost: 32.7733
   strategic:
     - kind: planner
       seconds: 9

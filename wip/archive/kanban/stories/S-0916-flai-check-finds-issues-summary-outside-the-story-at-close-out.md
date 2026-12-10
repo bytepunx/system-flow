@@ -3,10 +3,10 @@ id: S-0916
 type: story
 nature: improvement
 title: "flai check finds `issues.summary` outside the story at close-out"
-status: in-progress
+status: done
 owner: alex
 created: 2026-12-09T00:06:26Z
-updated: 2026-12-10T01:39:28Z
+updated: 2026-12-10T02:16:57Z
 transitions:
   - to: ready
     at: 2026-12-09T05:12:13Z
@@ -20,18 +20,36 @@ transitions:
   - to: in-progress
     at: 2026-12-10T01:39:28Z
     by: agent-S-0916
+  - to: review
+    at: 2026-12-10T02:15:41Z
+    by: agent-S-0916
+  - to: done
+    at: 2026-12-10T02:16:57Z
+    by: orchestrator
 tags: [flai, accept, issues]
 topics: [issues]
-touches: [flai/cmd/accept.go, flai/cmd/accept_summary_test.go, design/adrs/README.md, design/system/continuous-improvement.md, design/system/workflow.md, design/system/flai-cli.md, docs/users/flai.md, docs/users/flai-reference.md, design/issues/I-0419-flai-check-finds-issues-summary-outside-the-story-at-close-out.md, design/issues/summary.md]
+touches: [flai/cmd/accept.go, flai/cmd/accept_summary_test.go, design/adrs/README.md, design/system/continuous-improvement.md, design/system/workflow.md, design/system/flai-cli.md, docs/users/flai.md, docs/users/flai-reference.md, design/issues/I-0419-flai-check-finds-issues-summary-outside-the-story-at-close-out.md, design/issues/summary.md, design/adrs/0363-every-acceptance-writes-the-generated-files-again-in-the-main-checkout-from-the.md, flai/internal/storygit/sync.go]
 agent:
   harness: claude-code
   model: claude-opus-5-5
   config:
     effort: high
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 1411
+  estimated: true
+  priced_by: estimate
+  turns:
+    - day: 2026-12-10
+      ceremony: 1
+      work: 37
+  models:
+    - model: claude-opus-5-5
+      input: 172
+      output: 1221
+      cache_read: 10577330
+      cache_write: 498505
+      cost: 4.3814
   strategic:
     - kind: planner
       seconds: 85
@@ -78,8 +96,8 @@ finalized:
 This story remediates [I-0419](../../../design/issues/I-0419-flai-check-finds-issues-summary-outside-the-story-at-close-out.md), "flai check finds `issues.summary` outside the story at close-out". The issue recommends no solution yet: propose one from its instances before building it.
 
 ## Acceptance criteria
-- [ ] The cause I-0419 describes no longer occurs, with a test that reproduces it where one fits
-- [ ] I-0419 is closed with `flai issue close I-0419 --reason` saying what fixed it
+- [x] The cause I-0419 describes no longer occurs, with a test that reproduces it where one fits
+- [x] I-0419 is closed with `flai issue close I-0419 --reason` saying what fixed it
 
 ## Tasks
 - T-3901 Decide in an ADR that flai accept writes the generated files again from the files it commits
@@ -113,3 +131,12 @@ Figures:
 - Cost of delay: 5 USD a week, as `flai cod` works it out from the 2m lost per cycle the orchestrator set on TH-1399. It stands.
 
 After: none. The story reads no other story's output. S-0912 also changes how a rebase treats issue files. It changes `flai/internal/issues/merge.go`, not acceptance's commits, so the trial merge judges any overlap.
+
+### Accepted by the orchestrator
+
+- Verified: d68553aa53b39464f1867c5339b57252c975a25b
+- At: 2026-12-10T02:16:57Z
+
+Verdict: pass. Close-out passed at d68553a, the head of story/S-0916; every criterion is met by the diff, and every changed file is within the story's touches.
+- 1: flai/cmd/accept.go, flai/internal/storygit/sync.go, flai/cmd/accept_summary_test.go, design/adrs/0363-every-acceptance-writes-the-generated-files-again-in-the-main-checkout-from-the.md
+- 2: design/issues/I-0419-flai-check-finds-issues-summary-outside-the-story-at-close-out.md, design/issues/summary.md

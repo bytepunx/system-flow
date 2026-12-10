@@ -3,16 +3,37 @@ id: T-3902
 type: task
 nature: improvement
 title: flai accept writes the issue summary and the ADR index again before it commits, with a test that reproduces I-0419
-status: backlog
+status: done
 parent: S-0916
 owner: alex
 created: 2026-12-09T05:10:24Z
-updated: 2026-12-09T05:10:24Z
-transitions: []
+updated: 2026-12-10T01:54:20Z
+transitions:
+  - to: ready
+    at: 2026-12-10T01:41:46Z
+    by: agent-S-0916
+  - to: in-progress
+    at: 2026-12-10T01:41:46Z
+    by: agent-S-0916
+  - to: done
+    at: 2026-12-10T01:54:20Z
+    by: agent-S-0916
 stream: S-0916
 tags: [flai, accept, issues, go]
-touches: [flai/cmd/accept.go, flai/cmd/accept_summary_test.go, docs/users/flai-reference.md]
+touches: [flai/cmd/accept.go, flai/cmd/accept_summary_test.go, flai/internal/storygit/sync.go, docs/users/flai-reference.md]
 after: [T-3901]
+usage:
+  source: log
+  seconds: 754
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-5
+      input: 59
+      output: 359
+      cache_read: 2396313
+      cache_write: 182801
+      cost: 1.0203
 ---
 # T-3902 flai accept writes the issue summary and the ADR index again before it commits, with a test that reproduces I-0419
 

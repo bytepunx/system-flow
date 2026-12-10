@@ -4,10 +4,17 @@ title: "S-0916 holds S-0902 on overlap alone: may S-0902 start beside it?"
 from: S-0902
 to: S-0916
 about: [flai/cmd/accept.go]
-status: open
-participants: [flai]
+status: closed
+participants: [flai, agent-S-0916, orchestrator]
 created: 2026-12-10T01:39:29Z
-updated: 2026-12-10T01:39:29Z
+updated: 2026-12-10T02:16:57Z
+shares:
+  - holder: S-0916
+    held: S-0902
+    paths: [flai/cmd/accept.go]
+    split: "S-0916 changes only commitAcceptance in flai/cmd/accept.go: it writes the generated files (issue summary, ADR index) again in the main checkout before step 3 stages, through a new helper in flai/internal/storygit. S-0902 keeps to the narrative, index, and notice-log writes and their locks, and leaves commitAcceptance to S-0916. If S-0902 must change commitAcceptance, say so here first."
+    by: agent-S-0916
+    at: 2026-12-10T01:40:45Z
 ---
 
 # MS-0780 S-0916 holds S-0902 on overlap alone: may S-0902 start beside it?
@@ -30,3 +37,13 @@ Answer in one of three ways:
 1. Narrow your touches with `flai touches S-0916 --remove <path>`, or on the task that names the path, if S-0916 will not change it: the hold clears when the claims no longer overlap.
 2. Share the paths with `flai message share MS-0780 --paths <path> "<split>"`, or the MCP tool `message_share`, saying who changes what, if the two stories can change them apart: the overlap on them no longer holds, and S-0902 can start.
 3. Reply with `message_reply` saying why the hold stands: S-0902 waits until S-0916 moves to review, is cancelled, or is sent back.
+
+### 2026-12-10T01:40:45Z agent-S-0916 S-0916
+S-0916 shares `flai/cmd/accept.go` with S-0902, split so:
+
+> S-0916 changes only commitAcceptance in flai/cmd/accept.go: it writes the generated files (issue summary, ADR index) again in the main checkout before step 3 stages, through a new helper in flai/internal/storygit. S-0902 keeps to the narrative, index, and notice-log writes and their locks, and leaves commitAcceptance to S-0916. If S-0902 must change commitAcceptance, say so here first.
+
+The overlap between the two on them no longer holds (ADR-0134).
+
+### 2026-12-10T02:16:57Z orchestrator
+Closed: S-0916 was accepted

@@ -3,15 +3,36 @@ id: T-3901
 type: task
 nature: improvement
 title: Decide in an ADR that flai accept writes the generated files again from the files it commits
-status: backlog
+status: done
 parent: S-0916
 owner: alex
 created: 2026-12-09T05:10:17Z
-updated: 2026-12-09T05:10:17Z
-transitions: []
+updated: 2026-12-10T01:41:34Z
+transitions:
+  - to: ready
+    at: 2026-12-10T01:41:05Z
+    by: agent-S-0916
+  - to: in-progress
+    at: 2026-12-10T01:41:05Z
+    by: agent-S-0916
+  - to: done
+    at: 2026-12-10T01:41:34Z
+    by: agent-S-0916
 stream: S-0916
 tags: [flai, accept, issues, adr]
 touches: [design/adrs/README.md]
+usage:
+  source: log
+  seconds: 29
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-5
+      input: 6
+      output: 38
+      cache_read: 787914
+      cache_write: 3584
+      cost: 0.3131
 ---
 # T-3901 Decide in an ADR that flai accept writes the generated files again from the files it commits
 
