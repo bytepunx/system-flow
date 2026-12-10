@@ -3,11 +3,17 @@ id: S-0925
 type: story
 nature: remediation
 title: flaiover's pnpm lockfile holds 1 critical and 18 high advisories that pnpm audit fails on, most fixed by patch updates and one only by SvelteKit 3
-status: backlog
+status: in-progress
 owner: alex
 created: 2026-12-10T02:33:13Z
-updated: 2026-12-10T20:27:48Z
-transitions: []
+updated: 2026-12-10T20:27:56Z
+transitions:
+  - to: ready
+    at: 2026-12-10T20:27:50Z
+    by: alex
+  - to: in-progress
+    at: 2026-12-10T20:27:56Z
+    by: agent-S-0925
 tags: [flaiover, dependencies, security]
 topics: [dependencies, security]
 touches: [flaiover/package.json, flaiover/pnpm-lock.yaml, flaiover/pnpm-workspace.yaml, flaiover/src/lib/audit-ignores.test.ts, design/tech/README.md, design/tech/sveltekit.md, design/tech/markdown.md, design/tech/ci.md, design/issues/I-0461-flaiover-s-pnpm-lockfile-holds-1-critical-and-18-high-advisories-that-pnpm.md]

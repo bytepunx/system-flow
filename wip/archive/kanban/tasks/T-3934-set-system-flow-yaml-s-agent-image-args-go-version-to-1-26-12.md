@@ -3,11 +3,11 @@ id: T-3934
 type: task
 nature: remediation
 title: Set system-flow.yaml's agent.image.args.GO_VERSION to 1.26.12
-status: in-progress
+status: done
 parent: S-0924
 owner: alex
 created: 2026-12-10T02:36:46Z
-updated: 2026-12-10T04:06:51Z
+updated: 2026-12-10T04:12:00Z
 transitions:
   - to: ready
     at: 2026-12-10T04:06:51Z
@@ -15,9 +15,24 @@ transitions:
   - to: in-progress
     at: 2026-12-10T04:06:51Z
     by: agent-S-0924
+  - to: done
+    at: 2026-12-10T04:12:00Z
+    by: agent-S-0924
 stream: S-0924
 tags: [cli, security]
 touches: [system-flow.yaml]
+usage:
+  source: log
+  seconds: 309
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 9
+      output: 2232
+      cache_read: 643232
+      cache_write: 22957
+      cost: 0.3414
 ---
 # T-3934 Set system-flow.yaml's agent.image.args.GO_VERSION to 1.26.12
 

@@ -1,9 +1,9 @@
 ---
 kind: orchestrator
-accrued_cost: 2393.4840
-accrued_seconds: 1602368
-tasks_completed: 4934
-last_run: 2026-12-10T04:06:30Z
+accrued_cost: 2394.4522
+accrued_seconds: 1602508
+tasks_completed: 4941
+last_run: 2026-12-10T04:29:45Z
 ---
 
 # Orchestrator activity
@@ -34578,6 +34578,55 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: S-0926
 - Seconds: 36
 - Cost: 0.1788 USD, estimated
+
+### 2026-12-10T04:06:58Z
+
+- Summary: Published under threshold (count 1 of 1, value 12.5 of 1000 USD/week): flai 1.115.53 to 1.115.54, tag flai/v1.115.54, pushed, bundling S-0926 (patch).
+- Items: S-0926
+- Seconds: 28
+- Cost: 0.0374 USD, estimated
+
+### 2026-12-10T04:07:20Z
+
+- Summary: I accepted S-0926, released it as flai 1.115.54, and moved S-0924 to ready. That covers both reasons I was started for.
+- Items: none
+- Seconds: 22
+- Cost: 0.1790 USD, estimated
+
+### 2026-12-10T04:07:41Z
+
+- Summary: Release due on S-0926: not published. release_evaluate under threshold is not met (0 pending, count 0 of 1, value 0 of 1000 USD); S-0926 is already released in flai/v1.115.54 (commit fb37bbcd8, "chore: publish flai 1.115.54").
+- Items: S-0926
+- Seconds: 6
+- Cost: 0.0770 USD, estimated
+
+### 2026-12-10T04:08:03Z
+
+- Summary: I didn't publish anything, because S-0926 is already released in flai/v1.115.54 (commit `fb37bbcd8`, "chore: publish flai 1.115.54").
+- Items: none
+- Seconds: 22
+- Cost: 0.0931 USD, estimated
+
+### 2026-12-10T04:28:59Z
+
+- Summary: ready-empty: did not promote S-0241, the only promote candidate (wsjf rank 1, 12.5/h). It is blocked, its Notes say not to move it to ready until a headless session offers forks, and the operator moved it back to backlog on 2026-11-01 after an earlier promotion; TH-1165 already says so. S-0925 stays a draft pending the operator on TH-1434. Ready column stays empty; nothing to order.
+- Items: S-0241, S-0925
+- Seconds: 16
+- Cost: 0.1719 USD, estimated
+
+### 2026-12-10T04:29:24Z
+
+- Summary: review S-0924: close-out passed at head da1674f and the verifier matched both criteria to changed files, but the accept preview's only blocker is protected_paths (flai/images/bedrock/Dockerfile, flai/images/system-flow/Dockerfile; ADR-0106), so only the operator accepts it. Left it in review and opened TH-1437 recommending `flai accept S-0924 --by alex`.
+- Items: S-0924
+- Seconds: 25
+- Cost: 0.1664 USD, estimated
+
+### 2026-12-10T04:29:45Z
+
+- Summary: I couldn't accept S-0924: it changes two Dockerfiles that Claude Code protects, so only you can accept it (ADR-0106). Nothing went to ready either, because the one candidate can't be worked yet.
+- Items: none
+- Seconds: 21
+- Cost: 0.2434 USD, estimated
 
 ## Refusals
 

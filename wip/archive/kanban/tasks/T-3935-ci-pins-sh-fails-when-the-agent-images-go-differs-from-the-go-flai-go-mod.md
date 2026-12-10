@@ -3,16 +3,37 @@ id: T-3935
 type: task
 nature: remediation
 title: ci-pins.sh fails when the agent images' Go differs from the Go flai/go.mod builds with
-status: backlog
+status: done
 parent: S-0924
 owner: alex
 created: 2026-12-10T02:36:53Z
-updated: 2026-12-10T02:36:53Z
-transitions: []
+updated: 2026-12-10T04:13:31Z
+transitions:
+  - to: ready
+    at: 2026-12-10T04:12:49Z
+    by: agent-S-0924
+  - to: in-progress
+    at: 2026-12-10T04:12:49Z
+    by: agent-S-0924
+  - to: done
+    at: 2026-12-10T04:13:31Z
+    by: agent-S-0924
 stream: S-0924
 tags: [cli, security]
 touches: [scripts/ci-pins.sh, scripts/ci-pins-test.sh]
 after: [T-3929, T-3931, T-3934]
+usage:
+  source: log
+  seconds: 42
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 18
+      output: 4699
+      cache_read: 1354229
+      cache_write: 48334
+      cost: 0.7188
 ---
 # T-3935 ci-pins.sh fails when the agent images' Go differs from the Go flai/go.mod builds with
 

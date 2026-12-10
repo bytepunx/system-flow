@@ -3,16 +3,37 @@ id: T-3936
 type: task
 nature: remediation
 title: Record go1.26.12 in the tech documents and close I-0460
-status: backlog
+status: done
 parent: S-0924
 owner: alex
 created: 2026-12-10T02:37:01Z
-updated: 2026-12-10T02:37:01Z
-transitions: []
+updated: 2026-12-10T04:13:57Z
+transitions:
+  - to: ready
+    at: 2026-12-10T04:13:36Z
+    by: agent-S-0924
+  - to: in-progress
+    at: 2026-12-10T04:13:36Z
+    by: agent-S-0924
+  - to: done
+    at: 2026-12-10T04:13:57Z
+    by: agent-S-0924
 stream: S-0924
 tags: [cli, security]
 touches: [design/tech/go.md, design/tech/docker.md, design/tech/ci.md]
 after: [T-3929, T-3931, T-3934, T-3935]
+usage:
+  source: log
+  seconds: 21
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 19
+      output: 4851
+      cache_read: 1398002
+      cache_write: 49896
+      cost: 0.742
 ---
 # T-3936 Record go1.26.12 in the tech documents and close I-0460
 

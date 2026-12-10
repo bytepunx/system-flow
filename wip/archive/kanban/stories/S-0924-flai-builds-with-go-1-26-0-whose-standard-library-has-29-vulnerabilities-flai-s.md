@@ -3,10 +3,10 @@ id: S-0924
 type: story
 nature: remediation
 title: flai builds with Go 1.26.0, whose standard library has 29 vulnerabilities flai's code reaches, all fixed in go1.26.12
-status: in-progress
+status: done
 owner: alex
 created: 2026-12-10T02:33:12Z
-updated: 2026-12-10T04:05:38Z
+updated: 2026-12-10T20:28:23Z
 transitions:
   - to: ready
     at: 2026-12-10T04:05:33Z
@@ -14,18 +14,35 @@ transitions:
   - to: in-progress
     at: 2026-12-10T04:05:38Z
     by: agent-S-0924
+  - to: review
+    at: 2026-12-10T04:28:09Z
+    by: agent-S-0924
+  - to: done
+    at: 2026-12-10T20:28:23Z
+    by: alex
 tags: [cli, security]
 topics: [go]
-touches: [flai/go.mod, flai/images/system-flow/Dockerfile, flai/images/bedrock/Dockerfile, system-flow.yaml, scripts/ci-pins.sh, scripts/ci-pins-test.sh, design/tech/go.md, design/tech/docker.md, design/tech/ci.md]
+touches: [flai/go.mod, flai/images/system-flow/Dockerfile, flai/images/bedrock/Dockerfile, system-flow.yaml, scripts/ci-pins.sh, scripts/ci-pins-test.sh, design/tech/go.md, design/tech/docker.md, design/tech/ci.md, design/issues/I-0460-flai-builds-with-go-1-26-0-whose-standard-library-has-29-vulnerabilities-flai-s.md, design/issues/summary.md]
 agent:
   harness: claude-code
   model: claude-opus-5-5
   config:
     effort: high
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 1359
+  priced_by: harness
+  turns:
+    - day: 2026-12-10
+      ceremony: 3
+      work: 35
+  models:
+    - model: claude-opus-5-5
+      input: 138
+      output: 35144
+      cache_read: 10127859
+      cache_write: 361472
+      cost: 5.3756
   strategic:
     - kind: planner
       seconds: 107
@@ -38,21 +55,21 @@ usage:
           cache_write: 73882
           cost: 1.164
     - kind: orchestrator
-      seconds: 34
+      seconds: 59
       estimated: true
       models:
         - model: claude-opus-5-5
-          input: 19
-          output: 165
-          cache_read: 802181
-          cache_write: 93607
-          cost: 0.3061
+          input: 23
+          output: 232
+          cache_read: 1015187
+          cache_write: 97306
+          cost: 0.3802
         - model: claude-sonnet-5-5
-          input: 2
-          output: 22
-          cache_read: 6987
-          cache_write: 15000
-          cost: 0.0186
+          input: 8
+          output: 61
+          cache_read: 110703
+          cache_write: 20388
+          cost: 0.1109
 cost_of_delay:
   inputs:
     time_lost_per_cycle: 10m
@@ -78,8 +95,8 @@ finalized:
 This story remediates [I-0460](../../../design/issues/I-0460-flai-builds-with-go-1-26-0-whose-standard-library-has-29-vulnerabilities-flai-s.md), "flai builds with Go 1.26.0, whose standard library has 29 vulnerabilities flai's code reaches, all fixed in go1.26.12". The issue recommends no solution yet: propose one from its instances before building it.
 
 ## Acceptance criteria
-- [ ] The cause I-0460 describes no longer occurs, with a test that reproduces it where one fits
-- [ ] I-0460 is closed with `flai issue close I-0460 --reason` saying what fixed it
+- [x] The cause I-0460 describes no longer occurs, with a test that reproduces it where one fits
+- [x] I-0460 is closed with `flai issue close I-0460 --reason` saying what fixed it
 
 ## Tasks
 - T-3929 Build flai with go1.26.12 through flai/go.mod's toolchain line

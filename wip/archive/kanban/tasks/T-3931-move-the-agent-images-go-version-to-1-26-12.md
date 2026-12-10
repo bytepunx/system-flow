@@ -3,11 +3,11 @@ id: T-3931
 type: task
 nature: remediation
 title: Move the agent images' GO_VERSION to 1.26.12
-status: in-progress
+status: done
 parent: S-0924
 owner: alex
 created: 2026-12-10T02:36:39Z
-updated: 2026-12-10T04:06:51Z
+updated: 2026-12-10T04:11:56Z
 transitions:
   - to: ready
     at: 2026-12-10T04:06:51Z
@@ -15,9 +15,24 @@ transitions:
   - to: in-progress
     at: 2026-12-10T04:06:51Z
     by: agent-S-0924
+  - to: done
+    at: 2026-12-10T04:11:56Z
+    by: agent-S-0924
 stream: S-0924
 tags: [cli, security]
 touches: [flai/images/system-flow/Dockerfile, flai/images/bedrock/Dockerfile]
+usage:
+  source: log
+  seconds: 305
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 13
+      output: 3422
+      cache_read: 986225
+      cache_write: 35199
+      cost: 0.5235
 ---
 # T-3931 Move the agent images' GO_VERSION to 1.26.12
 

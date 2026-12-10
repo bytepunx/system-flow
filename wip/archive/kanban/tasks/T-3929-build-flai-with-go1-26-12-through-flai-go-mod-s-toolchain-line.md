@@ -3,11 +3,11 @@ id: T-3929
 type: task
 nature: remediation
 title: Build flai with go1.26.12 through flai/go.mod's toolchain line
-status: in-progress
+status: done
 parent: S-0924
 owner: alex
 created: 2026-12-10T02:36:32Z
-updated: 2026-12-10T04:06:50Z
+updated: 2026-12-10T04:11:49Z
 transitions:
   - to: ready
     at: 2026-12-10T04:06:50Z
@@ -15,9 +15,24 @@ transitions:
   - to: in-progress
     at: 2026-12-10T04:06:50Z
     by: agent-S-0924
+  - to: done
+    at: 2026-12-10T04:11:49Z
+    by: agent-S-0924
 stream: S-0924
 tags: [cli, security]
 touches: [flai/go.mod]
+usage:
+  source: log
+  seconds: 299
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 7
+      output: 1749
+      cache_read: 504108
+      cache_write: 17992
+      cost: 0.2676
 ---
 # T-3929 Build flai with go1.26.12 through flai/go.mod's toolchain line
 
