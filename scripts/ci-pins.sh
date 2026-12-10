@@ -34,6 +34,10 @@
 #     the first word of a line or of what follows &&, ||, ;, or |, after exec,
 #     then, do, and the like and any VAR=value; a comment, a quoted string, or a
 #     word inside one is not, so an echo that names npm install is not flagged
+#   - an ARG GO_VERSION default in flai/images/*/Dockerfile, or a GO_VERSION
+#     in system-flow.yaml's agent.image.args, that is not the Go flai/go.mod
+#     builds with, its toolchain line's version, else its go line's, so the
+#     agent's Go, the release's, and the scan's stay one (I-0460)
 # smoke.sh runs it, and then ci-pins-test.sh, which checks each rule against a
 # copy of this repository, so CI's system-flow-check.yml and the close-out run
 # them.
@@ -210,6 +214,40 @@ for f in flaiover/Dockerfile flai/images/*/Dockerfile; do
   ' "$f" >>"$out"
 done
 
+# Go (I-0460): the version flai/go.mod builds with, its toolchain line's, else
+# its go line's, is the one each agent image's GO_VERSION default and the
+# manifest's agent.image.args.GO_VERSION name. An ARG GO_VERSION with no
+# default takes the build argument, and is not read.
+gomod=""
+if [ -f flai/go.mod ]; then
+  gomod=$(awk '
+    $1 == "toolchain" { t = $2; sub(/^go/, "", t) }
+    $1 == "go" && g == "" { g = $2 }
+    END { print (t != "" ? t : g) }
+  ' flai/go.mod)
+fi
+if [ -n "$gomod" ]; then
+  go_reason="is not $gomod, the Go flai/go.mod builds with; move it with flai/go.mod's toolchain line (I-0460)"
+  for f in flai/images/*/Dockerfile; do
+    [ -f "$f" ] || continue
+    awk -v f="$f" -v want="$gomod" -v reason="$go_reason" '
+      toupper($1) == "ARG" && $2 ~ /^GO_VERSION=/ {
+        v = substr($2, length("GO_VERSION=") + 1); gsub(/["'\'']/, "", v)
+        if (v != want) print f ":" NR ": ARG GO_VERSION " v " " reason
+      }
+    ' "$f" >>"$out"
+  done
+  if [ -f system-flow.yaml ]; then
+    awk -v want="$gomod" -v reason="$go_reason" '
+      /^[[:space:]]+GO_VERSION:/ {
+        v = $0; sub(/^[[:space:]]+GO_VERSION:[[:space:]]*/, "", v); sub(/[[:space:]]+#.*$/, "", v)
+        gsub(/["'\'']/, "", v)
+        if (v != want) print "system-flow.yaml:" NR ": agent.image.args.GO_VERSION " v " " reason
+      }
+    ' system-flow.yaml >>"$out"
+  fi
+fi
+
 # The release key's jobs (I-0418): a job that names an environment: runs no
 # tests and no tooling that runs a dependency's code. A job is a key indented
 # two spaces under the top-level jobs:, and its environment: is indented four.
@@ -310,4 +348,4 @@ if [ -s "$out" ]; then
   echo "ci-pins: $(wc -l <"$out" | tr -d ' ') findings: pin each to an exact version or commit (design/tech/ci.md)" >&2
   exit 1
 fi
-echo "ci-pins: every action, image, workflow permission, and lockfile is pinned, the workflows run every vulnerability scan, and no script installs an npm package outside a lockfile"
+echo "ci-pins: every action, image, workflow permission, and lockfile is pinned, the workflows run every vulnerability scan, no script installs an npm package outside a lockfile, and the agent images build with flai/go.mod's Go"

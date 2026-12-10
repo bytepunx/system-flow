@@ -5,9 +5,12 @@
 # lockfile. ci-pins.sh must pass this repository, and fail a copy of it whose
 # workflows run no govulncheck, no pnpm audit, or no npm audit, or whose
 # install-tools.sh or lint-md.sh installs a package as I-0394 found them, naming
-# the file and the line.
+# the file and the line. It must also fail a copy whose agent image Dockerfile
+# or manifest names Go 1.26.0 while flai/go.mod's toolchain line names
+# go1.26.12, I-0460 as S-0924 found it, naming each file that differs.
 # The copy holds the files git tracks that ci-pins.sh reads, the workflows, the
-# scripts, the Dockerfiles, the compose file, and the lockfiles, in a temporary
+# scripts, the Dockerfiles, the compose file, the lockfiles, flai/go.mod, and
+# system-flow.yaml, in a temporary
 # folder outside git, where ci-pins.sh takes a lockfile on disk as tracked.
 # Each case prints PASS or FAIL; the script exits 1 when any fails.
 set -eu
@@ -27,7 +30,7 @@ fail() {
 # The copy of the repository every case starts from.
 git -C "$ROOT" ls-files -- .github/workflows scripts flaiover/Dockerfile flaiover/compose.yaml \
   'flai/images/*/Dockerfile' flaiover/pnpm-lock.yaml flaiover/package-lock.json flaiover/yarn.lock \
-  package-lock.json >"$tmp/files"
+  package-lock.json flai/go.mod system-flow.yaml >"$tmp/files"
 while IFS= read -r f; do
   mkdir -p "$base/$(dirname "$f")"
   cp "$ROOT/$f" "$base/$f"
@@ -129,6 +132,51 @@ fresh
 printf '%s\n' 'npx --yes "markdownlint-cli2@$MDLINT_VERSION" "$@"' >>"$tree/scripts/lint-md.sh"
 line="$(wc -l <"$tree/scripts/lint-md.sh" | tr -d ' ')"
 expect_fail "lint-md.sh runs markdownlint-cli2 with npx" "scripts/lint-md.sh:$line: npx runs a package from no lockfile"
+
+# I-0460: flai/go.mod builds with go1.26.12 through its toolchain line while an
+# agent image, or the manifest, still names Go 1.26.0. The copy's go.mod, both
+# Dockerfiles, and the manifest are first set to agree on 1.26.12, so the case
+# does not depend on the Go this repository is on.
+go_agree() {
+  fresh
+  printf 'module example.com/flai\n\ngo 1.26.0\n\ntoolchain go1.26.12\n' >"$tree/flai/go.mod"
+  for f in "$tree"/flai/images/*/Dockerfile; do
+    sed 's/^ARG GO_VERSION=.*/ARG GO_VERSION=1.26.12/' "$f" >"$tmp/df" && cp "$tmp/df" "$f"
+  done
+  sed 's/^\([[:space:]]*GO_VERSION:\).*/\1 "1.26.12"/' "$base/system-flow.yaml" >"$tree/system-flow.yaml"
+}
+go_agree
+run "$tree"
+if [ "$status" -eq 0 ]; then
+  pass "a copy whose Go agrees on 1.26.12 passes"
+else
+  fail "a copy whose Go agrees on 1.26.12 fails, exit $status, so the Go cases below prove nothing"
+  sed 's/^/  /' "$tmp/out"
+fi
+
+go_agree
+df="$tree/flai/images/system-flow/Dockerfile"
+sed 's/^ARG GO_VERSION=.*/ARG GO_VERSION=1.26.0/' "$df" >"$tmp/df" && cp "$tmp/df" "$df"
+line="$(grep -n '^ARG GO_VERSION=' "$df" | cut -d: -f1)"
+expect_fail "an agent image on Go 1.26.0 while flai/go.mod builds with go1.26.12" \
+  "flai/images/system-flow/Dockerfile:$line: ARG GO_VERSION 1.26.0 is not 1.26.12, the Go flai/go.mod builds with"
+if grep -qE '^(flai/images/bedrock/Dockerfile|system-flow.yaml):' "$tmp/out"; then
+  fail "an agent image on Go 1.26.0: a file whose Go agrees is reported"
+  sed 's/^/  /' "$tmp/out"
+fi
+
+go_agree
+sed 's/^\([[:space:]]*GO_VERSION:\).*/\1 "1.26.0"/' "$base/system-flow.yaml" >"$tree/system-flow.yaml"
+line="$(grep -n '^[[:space:]]*GO_VERSION:' "$tree/system-flow.yaml" | cut -d: -f1)"
+expect_fail "the manifest's GO_VERSION 1.26.0 while flai/go.mod builds with go1.26.12" \
+  "system-flow.yaml:$line: agent.image.args.GO_VERSION 1.26.0 is not 1.26.12, the Go flai/go.mod builds with"
+
+# With no toolchain line, the go line is the Go flai/go.mod builds with.
+go_agree
+printf 'module example.com/flai\n\ngo 1.26.0\n' >"$tree/flai/go.mod"
+expect_fail "a go.mod with no toolchain line, whose go line is 1.26.0" \
+  "flai/images/bedrock/Dockerfile:" "flai/images/system-flow/Dockerfile:" \
+  "system-flow.yaml:" "is not 1.26.0, the Go flai/go.mod builds with"
 
 if [ "$failed" -ne 0 ]; then
   echo "ci-pins-test: failed"
