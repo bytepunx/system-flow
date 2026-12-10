@@ -17,6 +17,8 @@ import (
 	"slices"
 	"strings"
 	"time"
+	"unicode"
+	"unicode/utf8"
 
 	"github.com/goccy/go-yaml"
 	"github.com/goccy/go-yaml/ast"
@@ -456,16 +458,40 @@ func Uses(text string) []string {
 // Fill is text with each {{name}} that values names replaced by its value;
 // a use of a name values does not hold is left as it is.
 func Fill(text string, values map[string]string) string {
+	return fill(text, values, func(v string) string { return v })
+}
+
+// fill is text with each {{name}} that values names replaced by its value as
+// word writes it; a use of a name values does not hold is left as it is.
+func fill(text string, values map[string]string, word func(string) string) string {
 	return use.ReplaceAllStringFunc(text, func(m string) string {
 		if v, ok := values[use.FindStringSubmatch(m)[1]]; ok {
-			return v
+			return word(v)
 		}
 		return m
 	})
 }
 
+// ShellWord is v as one shell word that sh, bash, and zsh read back as v:
+// bare when v is only letters, digits, and _ . / : @ % + , -, else quoted.
+func ShellWord(v string) string {
+	if v != "" && strings.IndexFunc(v, func(r rune) bool { return !bare(r) }) < 0 {
+		return v
+	}
+	return "'" + strings.ReplaceAll(v, "'", `'\''`) + "'"
+}
+
+// bare reports whether r means only itself to sh, bash, and zsh wherever it
+// stands in a word. = is not, as zsh expands a word that starts with it.
+func bare(r rune) bool {
+	return r >= 'a' && r <= 'z' || r >= 'A' && r <= 'Z' || r >= '0' && r <= '9' || strings.ContainsRune("_./:@%+,-", r)
+}
+
 // Filled is the formula with its title, its description, its steps' titles,
-// and their runs' texts filled with values.
+// and their runs' texts filled with values: a flai or script run line, which
+// the step's task tells an agent to run in its shell, takes each value as one
+// shell word, quoted as ShellWord quotes it (I-0393), and the rest, which no
+// shell runs, take each value as it is.
 func (f Formula) Filled(values map[string]string) Formula {
 	out := f
 	out.Title = Fill(f.Title, values)
@@ -473,8 +499,8 @@ func (f Formula) Filled(values map[string]string) Formula {
 	out.Steps = make([]Step, len(f.Steps))
 	for i, s := range f.Steps {
 		s.Title = Fill(s.Title, values)
-		s.Run.Flai = Fill(s.Run.Flai, values)
-		s.Run.Script = Fill(s.Run.Script, values)
+		s.Run.Flai = fill(s.Run.Flai, values, ShellWord)
+		s.Run.Script = fill(s.Run.Script, values, ShellWord)
 		s.Run.Prompt = Fill(s.Run.Prompt, values)
 		s.After = slices.Clone(s.After)
 		s.Stop = slices.Clone(s.Stop)
@@ -485,8 +511,67 @@ func (f Formula) Filled(values map[string]string) Formula {
 
 // Resolve is every input's value for a run given the values given: each
 // given one, and the default of each not given. It refuses a given input the
-// formula does not declare, and a required one not given.
+// formula does not declare, a required one not given, and a value with a
+// control character for an input a flai or script run line uses.
 func (f Formula) Resolve(given map[string]string) (map[string]string, error) {
+	values, err := f.resolve(given)
+	if err != nil {
+		return nil, err
+	}
+	if err := f.oneLine(values, given); err != nil {
+		return nil, err
+	}
+	return values, nil
+}
+
+// oneLine refuses each of values that holds a control character, tab and
+// newline among them, for an input a flai or script run line uses: the line
+// is one shell command line in a task, which such a character would break or
+// end, so that what an agent copies is not what flai filled (I-0393). given
+// tells a value given from a default.
+func (f Formula) oneLine(values, given map[string]string) error {
+	var says []string
+	for _, in := range f.Inputs {
+		r, ok := control(values[in.Name])
+		step, used := f.runLineUser(in.Name)
+		if !ok || !used {
+			continue
+		}
+		fix := fmt.Sprintf("give --input %s=<value> on one line, with none", in.Name)
+		if _, isGiven := given[in.Name]; !isGiven {
+			fix = fmt.Sprintf("take it out of the input's default in %s", f.Path)
+		}
+		says = append(says, fmt.Sprintf("formula %s's input %s holds the control character %U, but step %s's run line uses it, and a run line is one shell command line with no newline, tab, or other control character; %s", f.Name, in.Name, r, step, fix))
+	}
+	if len(says) == 0 {
+		return nil
+	}
+	return errors.New(strings.Join(says, "; and "))
+}
+
+// runLineUser is the id of the first step whose flai or script run line uses
+// the input name, and whether one does.
+func (f Formula) runLineUser(name string) (string, bool) {
+	for _, s := range f.Steps {
+		if slices.Contains(Uses(s.Run.Flai), name) || slices.Contains(Uses(s.Run.Script), name) {
+			return s.ID, true
+		}
+	}
+	return "", false
+}
+
+// control is the first control character in v, as unicode.IsControl has
+// them: C0, tab and newline included, DEL, and C1; and whether v holds one.
+func control(v string) (rune, bool) {
+	if i := strings.IndexFunc(v, unicode.IsControl); i >= 0 {
+		r, _ := utf8.DecodeRuneInString(v[i:])
+		return r, true
+	}
+	return 0, false
+}
+
+// resolve is Resolve but for the control characters.
+func (f Formula) resolve(given map[string]string) (map[string]string, error) {
 	values := map[string]string{}
 	var missing []string
 	for _, in := range f.Inputs {
@@ -813,6 +898,11 @@ func (c *checker) step(f Formula, s Step, ids, declared map[string]bool) {
 	for _, text := range s.Run.texts() {
 		c.uses(f, s.line("run"), "step "+name+"'s run", text, declared)
 	}
+	for _, line := range []string{s.Run.Flai, s.Run.Script} {
+		for _, in := range quotedUses(line) {
+			at("run", "step %s's run quotes {{%s}}; flai fills a run line's input as one shell word, quoting it itself, so write {{%s}} bare, outside any quotes", name, in, in)
+		}
+	}
 	for _, a := range s.After {
 		if !ids[a] || a == "" {
 			at("after", "step %s is after %q, which is no step's id; name a step of this formula", name, a)
@@ -822,6 +912,35 @@ func (c *checker) step(f Formula, s Step, ids, declared map[string]bool) {
 		at("in", "step %s's in is %q, which is none of %s; give %s, the instance's worktree and the default, or %s, the project's main checkout", name, s.In, strings.Join(Ins, ", "), InWorktree, InMain)
 	}
 	c.stop(f, s, name)
+}
+
+// quotedUses are the input names a shell command line uses as {{name}} inside
+// single or double quotes or after a backslash, in the order they first
+// appear, each once: there the word ShellWord fills in is not one word, or
+// not the value, as "{{name}}" filled with 'a b' is "'a b'".
+func quotedUses(line string) []string {
+	quoted := make([]bool, len(line))
+	var quote byte
+	for i := 0; i < len(line); i++ {
+		quoted[i] = quote != 0
+		switch c := line[i]; {
+		case c == '\\' && quote != '\'':
+			if i++; i < len(line) {
+				quoted[i] = true
+			}
+		case quote == 0 && (c == '\'' || c == '"'):
+			quote = c
+		case c == quote:
+			quote = 0
+		}
+	}
+	var out []string
+	for _, m := range use.FindAllStringSubmatchIndex(line, -1) {
+		if name := line[m[2]:m[3]]; quoted[m[0]] && !slices.Contains(out, name) {
+			out = append(out, name)
+		}
+	}
+	return out
 }
 
 // stop checks a step's stop (ADR-0271 §1): a list of integers, each from

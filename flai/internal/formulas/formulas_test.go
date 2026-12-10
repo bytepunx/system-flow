@@ -2,6 +2,7 @@ package formulas
 
 import (
 	"os"
+	"os/exec"
 	"path/filepath"
 	"reflect"
 	"slices"
@@ -468,6 +469,192 @@ func TestFilledFillsTitlesAndRuns(t *testing.T) {
 	}
 	if f.Title != "Release {{version}}" || f.Steps[1].Title != "Write the notes for {{ version }}" {
 		t.Errorf("Filled changed the formula: %+v", f)
+	}
+}
+
+// shellFormula's flai and script run lines take {{v}} as their first word
+// after the command, and the step titles and the prompt take it as text.
+const shellFormula = `---
+title: Ship {{v}}
+updated: 2026-12-09
+status: active
+name: ship
+description: Ships {{v}}.
+inputs:
+  - {name: v, description: The value.}
+steps:
+  - {id: flai, title: "Publish {{v}}", run: {flai: "release publish {{v}} end"}}
+  - {id: script, title: Script, run: {script: "scripts/check.sh {{v}} end"}}
+  - {id: role, title: Role, run: {role: reviewer, prompt: "Review {{v}}."}}
+---
+`
+
+// shells are the shells a filled run line is read by: sh, and zsh, with -f
+// and a .zshenv of its own, when the host has it, as
+// TestKlusterEnvQuotesForTheShell runs them.
+func shells(t *testing.T) []*exec.Cmd {
+	t.Helper()
+	var out []*exec.Cmd
+	if _, err := exec.LookPath("sh"); err == nil {
+		out = append(out, exec.Command("sh", "-c"))
+	}
+	if _, err := exec.LookPath("zsh"); err == nil {
+		zdot := t.TempDir()
+		if err := os.WriteFile(filepath.Join(zdot, ".zshenv"), []byte("print zshenv\n"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		zsh := exec.Command("zsh", "-f", "-c")
+		zsh.Env = append(os.Environ(), "ZDOTDIR="+zdot, "HOME="+zdot)
+		out = append(out, zsh)
+	}
+	if len(out) == 0 {
+		t.Skip("neither sh nor zsh is on PATH")
+	}
+	return out
+}
+
+// I-0393: a flai or script run line takes each input's value as one shell
+// word, which sh and zsh read back as the value, running nothing in it, while
+// the titles and the prompt take it as it is.
+func TestFilledRunLinesTakeEachValueAsOneShellWord(t *testing.T) {
+	f := parse(t, "design/workflows/formulas/ship.md", shellFormula)
+	values := []string{
+		"; touch pwned", "$(touch pwned)", "`touch pwned`", "&& touch pwned", "| touch pwned", "> pwned",
+		`"`, "'", "it's", "''", "a b", "=x", "", "*", "~", "$HOME", `a\b`, "#x", "{a,b}", "[ab]", "!x", "(x)", "é",
+	}
+	for _, v := range values {
+		got := f.Filled(map[string]string{"v": v})
+		if got.Title != "Ship "+v || got.Description != "Ships "+v+"." || got.Steps[0].Title != "Publish "+v || got.Steps[2].Run.Prompt != "Review "+v+"." {
+			t.Errorf("Filled with %q changed a title or the prompt: %+v", v, got)
+		}
+		for _, line := range []struct{ run, command string }{{got.Steps[0].Run.Flai, "release publish "}, {got.Steps[1].Run.Script, "scripts/check.sh "}} {
+			words, ok := strings.CutPrefix(line.run, line.command)
+			if !ok {
+				t.Fatalf("run line %q does not start %q", line.run, line.command)
+			}
+			for _, sh := range shells(t) {
+				dir := t.TempDir()
+				sh.Args = append(sh.Args, "set -- "+words+`; printf '%s\n' "$#"; printf '[%s]\n' "$@"`)
+				sh.Dir = dir
+				out, err := sh.Output()
+				if want := "2\n[" + v + "]\n[end]\n"; err != nil || string(out) != want {
+					t.Errorf("%s reads %q, filled with %q, as %q, %v, want %q", sh.Args[0], line.run, v, out, err, want)
+				}
+				if made, err := os.ReadDir(dir); err != nil || len(made) != 0 {
+					t.Errorf("%s ran something in %q, filled with %q: it made %v, %v", sh.Args[0], line.run, v, made, err)
+				}
+			}
+		}
+	}
+}
+
+func TestShellWord(t *testing.T) {
+	for _, tc := range []struct{ v, want string }{
+		{"1.4.0", "1.4.0"},
+		{"scripts/x.sh", "scripts/x.sh"},
+		{"a@b:c,d+e%f", "a@b:c,d+e%f"},
+		{"-n", "-n"},
+		{"A_Z-9", "A_Z-9"},
+		{"", "''"},
+		{"it's", `'it'\''s'`},
+		{"=x", "'=x'"},
+		{"a=b", "'a=b'"},
+		{"a b", "'a b'"},
+		{"$(id)", "'$(id)'"},
+		{"é", "'é'"},
+	} {
+		if got := ShellWord(tc.v); got != tc.want {
+			t.Errorf("ShellWord(%q) = %s, want %s", tc.v, got, tc.want)
+		}
+	}
+	got := parse(t, "design/workflows/formulas/ship.md", shellFormula).Filled(map[string]string{"v": "1.4.0"})
+	if got.Steps[0].Run.Flai != "release publish 1.4.0 end" || got.Steps[1].Run.Script != "scripts/check.sh 1.4.0 end" {
+		t.Errorf("a safe value is not filled bare: %q, %q", got.Steps[0].Run.Flai, got.Steps[1].Run.Script)
+	}
+}
+
+// I-0393: Resolve refuses a value with a control character, tab included, for
+// an input a flai or script run line uses, given or a default, naming the
+// input and the step, and takes one for an input only titles and prompts use.
+func TestResolveRefusesAControlCharacterInARunLinesInput(t *testing.T) {
+	f := parse(t, "design/workflows/formulas/x.md", `---
+title: X {{note}}
+updated: 2026-12-09
+status: active
+name: x
+description: d
+inputs:
+  - {name: version, description: d}
+  - {name: path, description: d, default: "a\nb"}
+  - {name: note, description: d, default: "one\ntwo"}
+steps:
+  - {id: tag, title: "Tag {{note}}", run: {flai: "release publish {{version}}"}}
+  - {id: check, title: Check, run: {script: "scripts/check.sh {{path}}"}}
+  - {id: notes, title: Notes, run: {role: reviewer, prompt: "Write {{note}}."}}
+---
+`)
+	for _, tc := range []struct {
+		name  string
+		given map[string]string
+		says  []string
+	}{
+		{"a newline given", map[string]string{"version": "1\n2", "path": "p"}, []string{"formula x's input version holds the control character U+000A, but step tag's run line uses it", "give --input version=<value> on one line, with none"}},
+		{"a carriage return given", map[string]string{"version": "1\r", "path": "p"}, []string{"input version holds the control character U+000D"}},
+		{"a tab given", map[string]string{"version": "1\t2", "path": "p"}, []string{"input version holds the control character U+0009"}},
+		{"a NUL given", map[string]string{"version": "1\x00", "path": "p"}, []string{"U+0000"}},
+		{"a DEL given", map[string]string{"version": "1\x7f", "path": "p"}, []string{"U+007F"}},
+		{"a C1 control given", map[string]string{"version": "1\u0085", "path": "p"}, []string{"U+0085"}},
+		{"a default", map[string]string{"version": "1"}, []string{"input path holds the control character U+000A, but step check's run line uses it", "take it out of the input's default in design/workflows/formulas/x.md"}},
+		{"both", map[string]string{"version": "1\n"}, []string{"input version holds", "; and formula x's input path holds"}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			got, err := f.Resolve(tc.given)
+			if err == nil || got != nil {
+				t.Fatalf("Resolve = %v, %v, want an error", got, err)
+			}
+			for _, s := range tc.says {
+				if !strings.Contains(err.Error(), s) {
+					t.Errorf("error %q does not say %q", err, s)
+				}
+			}
+		})
+	}
+	got, err := f.Resolve(map[string]string{"version": "1.4.0", "path": "p", "note": "three\nfour\tfive"})
+	if err != nil || got["note"] != "three\nfour\tfive" {
+		t.Errorf("Resolve of a newline in an input only titles and prompts use = %v, %v, want it taken", got, err)
+	}
+}
+
+// I-0393: Validate reports a flai or script run line that uses an input inside
+// quotes, of either kind, or after a backslash, where flai's quoting of the
+// value would not make one word of it, and not a bare use, nor a quoted use in
+// a title or a prompt.
+func TestValidateReportsAQuotedUseInARunLine(t *testing.T) {
+	const head = "---\ntitle: X\nupdated: 2026-12-09\nstatus: active\nname: x\ndescription: d\ninputs:\n  - {name: v, description: d}\nsteps:\n  - id: a\n"
+	for _, tc := range []struct {
+		name, step string
+		quoted     bool
+	}{
+		{"double quotes", `    title: A` + "\n" + `    run: {flai: 'release "{{v}}"'}`, true},
+		{"single quotes", `    title: A` + "\n" + `    run: {flai: "release '{{ v }}'"}`, true},
+		{"inside a quoted word", `    title: A` + "\n" + `    run: {script: 'scripts/check.sh "--to={{v}} now"'}`, true},
+		{"after a backslash", `    title: A` + "\n" + `    run: {flai: 'release \{{v}}'}`, true},
+		{"bare", `    title: A` + "\n" + `    run: {flai: "release {{v}}"}`, false},
+		{"bare in a word", `    title: A` + "\n" + `    run: {flai: "release --to={{v}}"}`, false},
+		{"bare after closed quotes", `    title: A` + "\n" + `    run: {flai: "release 'a' \"b\" {{v}}"}`, false},
+		{"quoted in a prompt", `    title: A` + "\n" + `    run: {role: reviewer, prompt: 'Review "{{v}}".'}`, false},
+		{"quoted in a title", `    title: "A '{{v}}'"` + "\n" + `    run: {flai: check}`, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			got := problems(t, head+tc.step+"\n---\n")
+			want := "step a's run quotes {{v}}; flai fills a run line's input as one shell word, quoting it itself, so write {{v}} bare, outside any quotes"
+			switch {
+			case tc.quoted && (len(got) != 1 || got[0].Line != 12 || got[0].Message != want):
+				t.Errorf("Validate = %v, want one on line 12 saying %q", got, want)
+			case !tc.quoted && len(got) != 0:
+				t.Errorf("Validate = %v, want none", got)
+			}
+		})
 	}
 }
 
