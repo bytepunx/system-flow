@@ -3,12 +3,15 @@ id: T-3888
 type: task
 nature: improvement
 title: Move this repository's integration and smoke from queue and when to verify's when in design/workflows/board.md, with no change to what any step runs
-status: backlog
+status: cancelled
 parent: S-0917
 owner: alex
 created: 2026-12-09T05:08:06Z
-updated: 2026-12-09T05:09:47Z
-transitions: []
+updated: 2026-12-10T20:35:58Z
+transitions:
+  - to: cancelled
+    at: 2026-12-10T20:35:58Z
+    by: agent-S-0917
 stream: S-0917
 tags: [flai]
 touches: [design/workflows/board.md, system-flow.yaml, flai/cmd/suites_e2e_test.go, flai/cmd/testdata/e2e-suites-board.md, design/conventions/tooling.md]
@@ -49,3 +52,4 @@ Before you start it, check that the flai `flai serve` and the MCP server run on 
 - `flai test` passes on the changed paths.
 
 ## Notes
+- 2026-12-10T20:35:58Z: moved to cancelled: moved to a story of its own, S-0927, after S-0917, as the operator confirmed on TH-1419 and TH-1433: the installed flai cannot read verify.when, so it cannot land here (ADR-0307 §2)

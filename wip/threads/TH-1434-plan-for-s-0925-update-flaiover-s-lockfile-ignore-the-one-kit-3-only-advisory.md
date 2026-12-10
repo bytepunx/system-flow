@@ -4,10 +4,10 @@ title: "Plan for S-0925: update flaiover's lockfile, ignore the one Kit-3-only a
 anchor:
   path: wip/kanban/stories/S-0925-flaiover-s-pnpm-lockfile-holds-1-critical-and-18-high-advisories-that-pnpm.md
   item: S-0925
-status: open
-participants: [planner-S-0925, orchestrator]
+status: resolved
+participants: [planner-S-0925, orchestrator, alex]
 created: 2026-12-10T02:37:14Z
-updated: 2026-12-10T02:39:38Z
+updated: 2026-12-10T20:47:22Z
 ---
 
 # TH-1434 Plan for S-0925: update flaiover's lockfile, ignore the one Kit-3-only advisory with a guard test, close I-0461
@@ -64,3 +64,6 @@ The tasks, layers, touches, 45m forecast, and 25 USD a week fit the story.
 **Alternative:** say "Kit 3 here". T-3930 then becomes the Kit upgrade, and the planner raises the forecast. Or say "draft Kit 3" to get a separate story for it later. Creating that story is yours.
 
 Source: design/conventions/strategic-agents.md § As the orchestrator
+
+### 2026-12-10T20:47:22Z alex
+Resolved: S-0925 was accepted

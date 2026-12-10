@@ -3,11 +3,11 @@ id: T-3927
 type: task
 nature: remediation
 title: Raise flaiover's dependency floors and update the lockfile past the fixable advisories
-status: in-progress
+status: done
 parent: S-0925
 owner: alex
 created: 2026-12-10T02:36:26Z
-updated: 2026-12-10T20:28:35Z
+updated: 2026-12-10T20:34:42Z
 transitions:
   - to: ready
     at: 2026-12-10T20:28:35Z
@@ -15,9 +15,24 @@ transitions:
   - to: in-progress
     at: 2026-12-10T20:28:35Z
     by: system-flow
+  - to: done
+    at: 2026-12-10T20:34:42Z
+    by: agent-S-0925
 stream: S-0925
 tags: [flaiover, dependencies, security]
-touches: [flaiover/package.json, flaiover/pnpm-lock.yaml, flaiover/pnpm-workspace.yaml]
+touches: [flaiover/package.json, flaiover/pnpm-lock.yaml]
+usage:
+  source: log
+  seconds: 367
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 11
+      output: 2323
+      cache_read: 1403244
+      cache_write: 32879
+      cost: 0.5902
 ---
 # T-3927 Raise flaiover's dependency floors and update the lockfile past the fixable advisories
 

@@ -3,16 +3,37 @@ id: T-3932
 type: task
 nature: remediation
 title: Bring design/tech's flaiover versions and the pnpm audit row up to date, and close I-0461
-status: backlog
+status: done
 parent: S-0925
 owner: alex
 created: 2026-12-10T02:36:43Z
-updated: 2026-12-10T02:36:43Z
-transitions: []
+updated: 2026-12-10T20:37:26Z
+transitions:
+  - to: ready
+    at: 2026-12-10T20:37:16Z
+    by: agent-S-0925
+  - to: in-progress
+    at: 2026-12-10T20:37:16Z
+    by: agent-S-0925
+  - to: done
+    at: 2026-12-10T20:37:26Z
+    by: agent-S-0925
 stream: S-0925
 tags: [flaiover, dependencies, docs]
 touches: [design/tech/README.md, design/tech/sveltekit.md, design/tech/markdown.md, design/tech/ci.md, design/issues/I-0461-flaiover-s-pnpm-lockfile-holds-1-critical-and-18-high-advisories-that-pnpm.md]
 after: [T-3927, T-3930]
+usage:
+  source: log
+  seconds: 10
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 2
+      output: 455
+      cache_read: 275142
+      cache_write: 6447
+      cost: 0.1157
 ---
 # T-3932 Bring design/tech's flaiover versions and the pnpm audit row up to date, and close I-0461
 

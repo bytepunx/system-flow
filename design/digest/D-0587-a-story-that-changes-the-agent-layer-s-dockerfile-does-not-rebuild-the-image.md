@@ -2,9 +2,9 @@
 id: D-0587
 title: "A story that changes the agent layer's Dockerfile does not rebuild the image under its :local tag, which running agents use; it checks the change on the built image with the environment overridden"
 kind: decision
-sources: [S-0686, S-0740, S-0760]
+sources: [S-0686, S-0740, S-0760, S-0924]
 topics: [docker, harness, release]
-paths: [flai/images/system-flow/Dockerfile, scripts/agent-image.sh, flai/internal/agentimage/build.go, flai/cmd/image.go]
+paths: [flai/images/system-flow/Dockerfile, flai/images/bedrock/Dockerfile, scripts/agent-image.sh, flai/internal/agentimage/build.go, flai/cmd/image.go]
 date: 2026-11-11
 status: active
 absorbed_by: ""
@@ -38,4 +38,12 @@ S-0760, which changed `scripts/agent-image.sh` to build and label the images, he
 No real image build in this story: rebuilding the :local images changes what running agents use, which is the operator's to choose (D-0587). The script is tested over a fake docker.
 ```
 
-Sources: S-0686, S-0740, S-0760.
+S-0924 changed the layer in a way an overridden variable cannot show: its Go moved to 1.26.12 and its base to Alpine 3.25. It built the layer, but under a scratch tag. From its Decisions (`wip/archive/agents/S-0924.md`):
+
+```text
+The layer was built under a scratch tag rather than scripts/agent-image.sh --layer, which would have replaced the operator's flai-agent-sf-claude-code:local; flai serve's image job renews it (flai check warns agent.image stale until then).
+```
+
+So a change that needs a real build is proved with `docker build` under a scratch tag, never with `scripts/agent-image.sh --layer`.
+
+Sources: S-0686, S-0740, S-0760, S-0924.

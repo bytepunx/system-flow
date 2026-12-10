@@ -3,16 +3,37 @@ id: T-3894
 type: task
 nature: improvement
 title: Close I-0429 with the reason that verify's when now carries a queue tier's when, and queue and when are retired
-status: backlog
+status: done
 parent: S-0917
 owner: alex
 created: 2026-12-09T05:08:22Z
-updated: 2026-12-09T05:08:22Z
-transitions: []
+updated: 2026-12-10T20:36:14Z
+transitions:
+  - to: ready
+    at: 2026-12-10T20:36:00Z
+    by: agent-S-0917
+  - to: in-progress
+    at: 2026-12-10T20:36:00Z
+    by: agent-S-0917
+  - to: done
+    at: 2026-12-10T20:36:14Z
+    by: agent-S-0917
 stream: S-0917
 tags: [flai, issues]
 touches: [design/issues/I-0429-the-workflow-file-s-verify-has-no-path-condition-so-a-queue-tier-that-gives.md]
-after: [T-3885, T-3888]
+after: [T-3874, T-3878, T-3880, T-3885]
+usage:
+  source: log
+  seconds: 14
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-5
+      input: 4
+      output: 11
+      cache_read: 338322
+      cache_write: 8219
+      cost: 0.2425
 ---
 # T-3894 Close I-0429 with the reason that verify's when now carries a queue tier's when, and queue and when are retired
 

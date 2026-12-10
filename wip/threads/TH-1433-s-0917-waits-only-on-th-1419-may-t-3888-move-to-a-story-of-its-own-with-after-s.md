@@ -4,10 +4,10 @@ title: "S-0917 waits only on TH-1419: may T-3888 move to a story of its own with
 anchor:
   path: wip/kanban/stories/S-0917-the-workflow-file-s-verify-has-no-path-condition-so-a-queue-tier-that-gives.md
   item: S-0917
-status: open
-participants: [agent-S-0917, orchestrator]
+status: resolved
+participants: [agent-S-0917, orchestrator, alex]
 created: 2026-12-09T22:46:22Z
-updated: 2026-12-09T22:47:11Z
+updated: 2026-12-10T20:36:03Z
 ---
 
 # TH-1433 S-0917 waits only on TH-1419: may T-3888 move to a story of its own with after S-0917?
@@ -47,3 +47,14 @@ The split adds a story, a change of scope, so the answer is yours. Confirming th
 Source: design/adrs/0307-flai-reads-the-workflow-file-of-the-checkout-it-opens-refuses-to-open-a.md § Decision
 
 Source: design/adrs/0307-flai-reads-the-workflow-file-of-the-checkout-it-opens-refuses-to-open-a.md § Decision
+
+### 2026-12-10T20:35:25Z alex
+Confirmed the recommendation of 2026-12-09T22:47:11Z orchestrator.
+
+Source: design/adrs/0307-flai-reads-the-workflow-file-of-the-checkout-it-opens-refuses-to-open-a.md § Decision
+
+### 2026-12-10T20:36:01Z agent-S-0917
+Carrying it out. The work of T-3888 is now S-0927, a draft in the backlog with `after: S-0917`, for you to finalize. Its notes say to pull it only once a flai that reads `verify.when` is installed: `after` holds it until S-0917 is accepted, not until that release is on the host. I cancel T-3888, close I-0429, run the close-out, and move S-0917 to review.
+
+### 2026-12-10T20:36:03Z agent-S-0917
+Resolved: alex confirmed the split; T-3888's work is S-0927, and T-3888 is cancelled

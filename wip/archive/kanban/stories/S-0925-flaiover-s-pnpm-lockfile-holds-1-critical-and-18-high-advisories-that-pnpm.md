@@ -3,10 +3,10 @@ id: S-0925
 type: story
 nature: remediation
 title: flaiover's pnpm lockfile holds 1 critical and 18 high advisories that pnpm audit fails on, most fixed by patch updates and one only by SvelteKit 3
-status: in-progress
+status: done
 owner: alex
 created: 2026-12-10T02:33:13Z
-updated: 2026-12-10T20:27:56Z
+updated: 2026-12-10T20:47:22Z
 transitions:
   - to: ready
     at: 2026-12-10T20:27:50Z
@@ -14,18 +14,37 @@ transitions:
   - to: in-progress
     at: 2026-12-10T20:27:56Z
     by: agent-S-0925
+  - to: review
+    at: 2026-12-10T20:42:48Z
+    by: agent-S-0925
+  - to: done
+    at: 2026-12-10T20:47:22Z
+    by: alex
 tags: [flaiover, dependencies, security]
 topics: [dependencies, security]
-touches: [flaiover/package.json, flaiover/pnpm-lock.yaml, flaiover/pnpm-workspace.yaml, flaiover/src/lib/audit-ignores.test.ts, design/tech/README.md, design/tech/sveltekit.md, design/tech/markdown.md, design/tech/ci.md, design/issues/I-0461-flaiover-s-pnpm-lockfile-holds-1-critical-and-18-high-advisories-that-pnpm.md]
+touches: [flaiover/package.json, flaiover/pnpm-lock.yaml, flaiover/pnpm-workspace.yaml, flaiover/src/lib/audit-ignores.test.ts, design/tech/README.md, design/tech/sveltekit.md, design/tech/markdown.md, design/tech/ci.md, design/issues/I-0461-flaiover-s-pnpm-lockfile-holds-1-critical-and-18-high-advisories-that-pnpm.md, design/issues/summary.md]
 agent:
   harness: claude-code
   model: claude-opus-5-5
   config:
     effort: high
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 899
+  priced_by: harness
+  turns:
+    - day: 2026-12-10
+      ceremony: 1
+      test_runs: 1
+      hand_edits: 2
+      work: 42
+  models:
+    - model: claude-opus-5-5
+      input: 98
+      output: 20081
+      cache_read: 12131280
+      cache_write: 284247
+      cost: 5.1022
   strategic:
     - kind: planner
       seconds: 203
@@ -38,21 +57,21 @@ usage:
           cache_write: 478527
           cost: 4.4964
     - kind: orchestrator
-      seconds: 53
+      seconds: 115
       estimated: true
       models:
         - model: claude-opus-5-5
-          input: 15
-          output: 176
-          cache_read: 696191
-          cache_write: 72617
-          cost: 0.2627
+          input: 27
+          output: 220
+          cache_read: 1203434
+          cache_write: 177045
+          cost: 0.4723
         - model: claude-sonnet-5-5
-          input: 2
-          output: 20
-          cache_read: 6963
-          cache_write: 16694
-          cost: 0.02
+          input: 8
+          output: 72
+          cache_read: 52067
+          cache_write: 59080
+          cost: 0.094
 cost_of_delay:
   inputs:
     time_lost_per_cycle: 10m
@@ -78,8 +97,8 @@ finalized:
 This story remediates [I-0461](../../../design/issues/I-0461-flaiover-s-pnpm-lockfile-holds-1-critical-and-18-high-advisories-that-pnpm.md), "flaiover's pnpm lockfile holds 1 critical and 18 high advisories that pnpm audit fails on, most fixed by patch updates and one only by SvelteKit 3". The issue recommends no solution yet: propose one from its instances before building it.
 
 ## Acceptance criteria
-- [ ] The cause I-0461 describes no longer occurs, with a test that reproduces it where one fits
-- [ ] I-0461 is closed with `flai issue close I-0461 --reason` saying what fixed it
+- [x] The cause I-0461 describes no longer occurs, with a test that reproduces it where one fits
+- [x] I-0461 is closed with `flai issue close I-0461 --reason` saying what fixed it
 
 ## Tasks
 - T-3927 Raise flaiover's dependency floors and update the lockfile past the fixable advisories
@@ -122,3 +141,19 @@ Figures:
 - Cost of delay 25 USD a week, as `flai cod` gives it from the 10m per cycle input. It stands: the weekly scan and every lockfile pull request fail until this lands, which the input already counts.
 
 No `after`: the scan workflow this story reads is S-0905's, which is done.
+
+### Results
+
+`scripts/flaiover-pnpm.sh audit --audit-level=high`, run on 2026-12-10:
+
+| When | Low | Moderate | High | Critical | Exit |
+|------|-----|----------|------|----------|------|
+| Before, on main | 13 | 21 | 18 | 1 | 1 |
+| After T-3927 | 3 | 9 | 1 | 0 | 1 |
+| After T-3930 | 3 | 9 | 1, ignored | 0 | 0 |
+
+- `flai test flaiover` and `scripts/flaiover-build.sh` passed at T-3927's commit. mermaid 12.4.1 parsed a flowchart, a sequence, a state, a gantt, and an ER diagram; no diagram was looked at in a browser.
+- `audit-ignores.test.ts` failed on a scratch `*.remote.ts` file, on a scratch import of `$app/server`, and on an ignored GHSA with no check, and passes without them.
+- The lockfile moves only the packages the advisories name and what those pull in. A whole `pnpm update`, as the plan had it, also moved prettier-plugin-svelte to 4.2, whose style 83 Svelte files fail; that update is left out. The transitive packages were moved with `overrides` that were then removed, so `flaiover/pnpm-workspace.yaml` keeps none.
+- vite 8.4.2 brings one package that is new here, `napi-windows-process-start-time`: optional, for Windows only, with no install script, by a Vite maintainer. It is not installed on Linux.
+- A change that adds a remote function selects the guard test in no `flai test` run for its paths, since vitest finds related tests by imports. The whole `flaiover` tier and `flaiover.yml` in CI run it.

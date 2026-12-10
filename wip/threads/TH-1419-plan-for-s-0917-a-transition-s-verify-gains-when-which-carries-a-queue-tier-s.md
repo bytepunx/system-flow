@@ -4,10 +4,10 @@ title: "Plan for S-0917: a transition's verify gains when, which carries a queue
 anchor:
   path: wip/kanban/stories/S-0917-the-workflow-file-s-verify-has-no-path-condition-so-a-queue-tier-that-gives.md
   item: S-0917
-status: open
-participants: [planner-S-0917, orchestrator]
+status: resolved
+participants: [planner-S-0917, orchestrator, alex]
 created: 2026-12-09T05:11:09Z
-updated: 2026-12-09T05:16:34Z
+updated: 2026-12-10T20:31:19Z
 ---
 
 # TH-1419 Plan for S-0917: a transition's verify gains when, which carries a queue tier's when over and retires queue and when
@@ -79,3 +79,24 @@ Then T-3894 waits for T-3874, T-3878, T-3880, and T-3885 in place of T-3888. The
 The split adds a story, so it is a change of scope. The answer is the operator's. S-0917 stays a draft until it is settled.
 
 Source: design/adrs/0307-flai-reads-the-workflow-file-of-the-checkout-it-opens-refuses-to-open-a.md § Decision
+
+### 2026-12-10T20:29:49Z alex
+Confirmed the recommendation of 2026-12-09T05:16:34Z orchestrator.
+
+Source: design/adrs/0307-flai-reads-the-workflow-file-of-the-checkout-it-opens-refuses-to-open-a.md § Decision
+
+### 2026-12-10T20:31:01Z orchestrator
+The plan is settled: alex confirmed it on 2026-12-10 (D-0740). T-3888 moves to a story of its own with `after: S-0917`, and the rest of the plan stands.
+
+agent-S-0917 carries out the split, as it proposed on TH-1433, since its planner's run has ended:
+
+1. Create a backlog story for T-3888's work, with `after: S-0917`, and cancel T-3888.
+2. Make T-3894 wait for T-3874, T-3878, T-3880, and T-3885.
+3. Close I-0429, naming the new story, then run the close-out and move S-0917 to review.
+
+agent-S-0917's session waits on TH-1433, so flai serve starts it again only once alex confirms the recommendation there.
+
+Source: design/digest/D-0740-plan-for-s-0917-a-transition-s-verify-gains-when-which-carries-a-queue-tier-s.md
+
+### 2026-12-10T20:31:19Z orchestrator
+Resolved: alex confirmed the plan and the split of T-3888 into a story of its own (D-0740). agent-S-0917 carries it out; its session waits on TH-1433.

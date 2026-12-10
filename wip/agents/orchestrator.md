@@ -1,9 +1,9 @@
 ---
 kind: orchestrator
-accrued_cost: 2394.4522
-accrued_seconds: 1602508
-tasks_completed: 4941
-last_run: 2026-12-10T04:29:45Z
+accrued_cost: 2396.9629
+accrued_seconds: 1603028
+tasks_completed: 4959
+last_run: 2026-12-10T20:45:25Z
 ---
 
 # Orchestrator activity
@@ -34628,6 +34628,132 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Seconds: 21
 - Cost: 0.2434 USD, estimated
 
+### 2026-12-10T20:29:13Z
+
+- Summary: Published flai 1.115.55 (tag flai/v1.115.55, from 1.115.54, patch), bundling S-0924, under the threshold policy: 1 accepted story not yet released, at or over the count threshold of 1 (25 USD/week; value threshold 1000)
+- Items: S-0924
+- Seconds: 15
+- Cost: 0.0964 USD, estimated
+
+### 2026-12-10T20:29:33Z
+
+- Summary: flai 1.115.55 is published with S-0924, and the tag `flai/v1.115.55` is pushed. The `threshold` policy was met: 1 accepted story was unreleased, against a count threshold of 1.
+- Items: none
+- Seconds: 20
+- Cost: 0.1151 USD, estimated
+
+### 2026-12-10T20:31:01Z
+
+- Summary: Answered TH-1419, citing design/digest/D-0740-plan-for-s-0917-a-transition-s-verify-gains-when-which-carries-a-queue-tier-s.md
+- Items: S-0917
+- Seconds: 38
+- Cost: 0.2171 USD, estimated
+
+### 2026-12-10T20:31:22Z
+
+- Summary: Settled S-0917's plan on TH-1419 under plan_backlog_stories: alex confirmed it, with T-3888 split into its own story after S-0917 (D-0740). Replied and resolved the thread; agent-S-0917 carries out the split, but its session waits on TH-1433, whose recommendation is the operator's to confirm. Figures: value 12.50 USD a week, forecast 2h30m. flai guard refused `flai stream show S-0917`, which no permission allows; not retried.
+- Items: S-0917
+- Seconds: 21
+- Cost: 0.0407 USD, estimated
+
+### 2026-12-10T20:31:48Z
+
+- Summary: S-0917's plan is settled, but its agent is still idle and needs one more confirmation from you on TH-1433.
+- Items: none
+- Seconds: 26
+- Cost: 0.2565 USD, estimated
+
+### 2026-12-10T20:36:21Z
+
+- Summary: TH-1433: no reply needed. alex confirmed the split (D-0741), and agent-S-0917 made S-0927 (draft, after S-0917), cancelled T-3888, and resolved the thread. S-0927 is an incomplete draft (no forecast, no value) and its planner is already running, so flai refused a second one; nothing to finalize yet.
+- Items: S-0917, S-0927
+- Seconds: 23
+- Cost: 0.1017 USD, estimated
+
+### 2026-12-10T20:36:45Z
+
+- Summary: TH-1433 is settled and needed no reply from me.
+- Items: none
+- Seconds: 24
+- Cost: 0.1430 USD, estimated
+
+### 2026-12-10T20:37:11Z
+
+- Summary: TH-1433 needed no reply: alex confirmed the split, and agent-S-0917 carried it out and resolved the thread. Left draft S-0927 (T-3888's work, after S-0917) alone while the planner alex started for it runs.
+- Items: S-0917, S-0927
+- Seconds: 12
+- Cost: 0.0687 USD, estimated
+
+### 2026-12-10T20:37:44Z
+
+- Summary: TH-1433 is settled and needed nothing from me. You confirmed the split, and agent-S-0917 carried it out and resolved the thread.
+- Items: none
+- Seconds: 33
+- Cost: 0.2095 USD, estimated
+
+### 2026-12-10T20:38:27Z
+
+- Summary: Answered TH-1438, citing design/adrs/0307-flai-reads-the-workflow-file-of-the-checkout-it-opens-refuses-to-open-a.md § Decision
+- Items: S-0927
+- Seconds: 27
+- Cost: 0.1065 USD, estimated
+
+### 2026-12-10T20:38:58Z
+
+- Summary: TH-1438: approved planner-S-0927's plan for S-0927 (four tasks, three layers, forecast 45m, after S-0917) under plan_backlog_stories, set its first cost of delay input to the recommended time_lost_per_cycle 5m (the planner works out the value), and resolved the thread.
+- Items: S-0927
+- Seconds: 31
+- Cost: 0.0706 USD, estimated
+
+### 2026-12-10T20:39:43Z
+
+- Summary: Finalized draft S-0927 under finalize_drafts: flai promote --drafts listed it complete at 16.67/h (wsjf), value 12.50 USD a week, forecast 45m, and its criteria, tasks, and touches agree. Not promoted: held (after) until S-0917 is done. S-0241, candidate rank 1 at 12.5/h, left in backlog: it is blocked and its Notes forbid ready until headless sessions offer forks (TH-1165).
+- Items: S-0927
+- Seconds: 45
+- Cost: 0.0735 USD, estimated
+
+### 2026-12-10T20:40:13Z
+
+- Summary: S-0927 is finalized and stays in the backlog, held until S-0917 is done.
+- Items: none
+- Seconds: 30
+- Cost: 0.1132 USD, estimated
+
+### 2026-12-10T20:40:54Z
+
+- Summary: No action on S-0927's reasons: an earlier run had already approved its plan, set its first cost of delay input, resolved TH-1438, and finalized it (16.67/h wsjf). Not promoted: held (after) until S-0917 is done; its Notes and D-0740 also want a flai release that reads verify.when installed on this host before it is pulled, which the hold does not check. S-0241 (rank 1, 12.5/h) left in backlog, blocked (TH-1165).
+- Items: S-0927
+- Seconds: 22
+- Cost: 0.1490 USD, estimated
+
+### 2026-12-10T20:41:24Z
+
+- Summary: S-0927 needed no action this run. An earlier run had already approved its plan, set its cost of delay input, resolved TH-1438 and finalized the draft.
+- Items: none
+- Seconds: 30
+- Cost: 0.2730 USD, estimated
+
+### 2026-12-10T20:44:24Z
+
+- Summary: Left S-0925 in review, not accepted: its close-out passed at 2568483e663f, the verifier matched both criteria to changed files, and flai accept's preview lists one blocker, the open TH-1434. My recommendation there, ignoring a high advisory, awaits the operator, and TH-1388 asks whether finalizing a draft answers such a thread, so I did not resolve it. Opened TH-1439 saying so.
+- Items: S-0925, TH-1434, TH-1439
+- Seconds: 62
+- Cost: 0.2836 USD, estimated
+
+### 2026-12-10T20:44:45Z
+
+- Summary: ready-empty: promoted nothing. S-0241, the only promote candidate (wsjf rank 1, 12.5/h), stays in backlog: it is blocked and its Notes forbid ready until a headless session offers forks (TH-1165). S-0927 is held (after) until S-0917 is done. flai plan --candidates and flai promote --drafts list nothing, and the ready column is empty, so there is nothing to plan, finalize, or order.
+- Items: S-0241, S-0927
+- Seconds: 21
+- Cost: 0.0000 USD
+
+### 2026-12-10T20:45:25Z
+
+- Summary: S-0925 is verified but not accepted: your answer on TH-1434 is its only blocker.
+- Items: none
+- Seconds: 40
+- Cost: 0.1926 USD, estimated
+
 ## Refusals
 
 ### 2026-10-06T22:33:18Z
@@ -35388,4 +35514,9 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 ### 2026-12-08T09:04:39Z
 
 - Call: `thread_reply TH-1382`
+- Needs: none
+
+### 2026-12-10T20:30:36Z
+
+- Call: `flai stream show S-0917`
 - Needs: none

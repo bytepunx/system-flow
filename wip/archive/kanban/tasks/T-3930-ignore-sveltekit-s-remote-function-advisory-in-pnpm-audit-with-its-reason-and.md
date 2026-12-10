@@ -3,16 +3,37 @@ id: T-3930
 type: task
 nature: remediation
 title: Ignore SvelteKit's remote-function advisory in pnpm audit with its reason, and test that flaiover uses no remote functions
-status: backlog
+status: done
 parent: S-0925
 owner: alex
 created: 2026-12-10T02:36:34Z
-updated: 2026-12-10T02:36:34Z
-transitions: []
+updated: 2026-12-10T20:36:39Z
+transitions:
+  - to: ready
+    at: 2026-12-10T20:35:03Z
+    by: agent-S-0925
+  - to: in-progress
+    at: 2026-12-10T20:35:03Z
+    by: agent-S-0925
+  - to: done
+    at: 2026-12-10T20:36:39Z
+    by: agent-S-0925
 stream: S-0925
 tags: [flaiover, dependencies, security, test]
 touches: [flaiover/pnpm-workspace.yaml, flaiover/src/lib/audit-ignores.test.ts]
 after: [T-3927]
+usage:
+  source: log
+  seconds: 96
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 6
+      output: 1291
+      cache_read: 779811
+      cache_write: 18272
+      cost: 0.328
 ---
 # T-3930 Ignore SvelteKit's remote-function advisory in pnpm audit with its reason, and test that flaiover uses no remote functions
 

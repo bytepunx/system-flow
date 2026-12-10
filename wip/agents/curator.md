@@ -1,9 +1,9 @@
 ---
 kind: curator
-accrued_cost: 492.9272
-accrued_seconds: 80980
-tasks_completed: 351
-last_run: 2026-12-10T04:07:23Z
+accrued_cost: 493.9515
+accrued_seconds: 81256
+tasks_completed: 352
+last_run: 2026-12-10T20:33:03Z
 ---
 
 # Curator activity
@@ -2819,3 +2819,11 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: D-0739
 - Seconds: 71
 - Cost: 0.6703 USD, estimated
+
+### 2026-12-10T20:33:03Z
+
+- Summary: I wrote no new entries, merged S-0924 into D-0587 and TH-1419 into D-0740, absorbed nothing, and `flai digest compact` compacted 14: D-0331, D-0443, D-0444, D-0448, D-0464, D-0465, D-0500, D-0506, D-0507, D-0532, D-0537, D-0550, D-0569, and D-0578; I-0460's cause and fix and S-0924's other decisions needed no entry, being in `design/tech/go.md` and `ci.md` or task bookkeeping.
+- Trigger: accepted S-0924
+- Items: D-0331, D-0443, D-0444, D-0448, D-0464, D-0465, D-0500, D-0506, D-0507, D-0532, D-0537, D-0550, D-0569, D-0578, D-0587, D-0740
+- Seconds: 276
+- Cost: 1.0243 USD, estimated
