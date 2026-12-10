@@ -2,12 +2,12 @@
 id: I-0460
 title: flai builds with Go 1.26.0, whose standard library has 29 vulnerabilities flai's code reaches, all fixed in go1.26.12
 class: defect
-status: open
+status: closed
 count: 1
 cost: 10m
 first_reported: 2026-12-09T20:47:43Z
 last_reported: 2026-12-09T20:47:43Z
-updated: 2026-12-10T02:33:12Z
+updated: 2026-12-10T04:13:54Z
 ---
 
 # I-0460 flai builds with Go 1.26.0, whose standard library has 29 vulnerabilities flai's code reaches, all fixed in go1.26.12
@@ -24,3 +24,4 @@ S-0905's vulnerability-scan workflow runs govulncheck v1.10.0 on flai/ with flai
 ## Remediation
 
 Story S-0924 remediates this issue, created from it at 2026-12-10T02:33:12Z.
+Closed 2026-12-10T04:13:54Z: S-0924: flai/go.mod's `toolchain go1.26.12` line, which actions/setup-go v7.0.0 installs in every workflow, so the release builds and the vulnerability scan scans with go1.26.12; govulncheck v1.10.0 with go1.26.12 over flai/ reports No vulnerabilities found. The bedrock and system-flow agent images' GO_VERSION and system-flow.yaml's agent.image.args.GO_VERSION are 1.26.12, on golang's Alpine 3.25, and scripts/ci-pins.sh now fails any of them that differs from flai/go.mod's Go, with a ci-pins-test.sh case for the drift I-0460 found.
