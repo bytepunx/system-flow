@@ -3,12 +3,18 @@ id: T-3929
 type: task
 nature: remediation
 title: Build flai with go1.26.12 through flai/go.mod's toolchain line
-status: backlog
+status: in-progress
 parent: S-0924
 owner: alex
 created: 2026-12-10T02:36:32Z
-updated: 2026-12-10T02:36:32Z
-transitions: []
+updated: 2026-12-10T04:06:50Z
+transitions:
+  - to: ready
+    at: 2026-12-10T04:06:50Z
+    by: agent-S-0924
+  - to: in-progress
+    at: 2026-12-10T04:06:50Z
+    by: agent-S-0924
 stream: S-0924
 tags: [cli, security]
 touches: [flai/go.mod]
