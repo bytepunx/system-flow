@@ -119,6 +119,21 @@ func pin(t *testing.T, tools []byte, name string) string {
 	return string(m[1])
 }
 
+// npmPin is the exact version of package pkg that scripts/tools/<tool>/package.json
+// names, which install-tools.sh's npm_tool_pin installs (S-0905).
+func npmPin(t *testing.T, root, tool, pkg string) string {
+	t.Helper()
+	data, err := os.ReadFile(filepath.Join(root, "scripts", "tools", tool, "package.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	m := regexp.MustCompile(`(?m)^\s*"` + regexp.QuoteMeta(pkg) + `":\s*"([0-9][^"]*)"`).FindSubmatch(data)
+	if m == nil {
+		t.Fatalf("scripts/tools/%s/package.json names no exact version of %s", tool, pkg)
+	}
+	return string(m[1])
+}
+
 // sortedPairs is a docker build's arguments with each flag and its value
 // as one string, sorted, and its last argument, the context.
 func sortedPairs(t *testing.T, args []string) ([]string, string) {
@@ -159,7 +174,7 @@ func TestLayerGivesTheArgumentsScriptsAgentImageGives(t *testing.T) {
 		"GO_VERSION":            string(goVersion[1]),
 		"GOLANGCI_LINT_VERSION": pin(t, tools, "GOLANGCI_LINT_VERSION"),
 		"SHELLCHECK_VERSION":    pin(t, tools, "SHELLCHECK_VERSION"),
-		"PNPM_VERSION":          pin(t, tools, "PNPM_VERSION"),
+		"PNPM_VERSION":          npmPin(t, root, "pnpm", "pnpm"),
 		"GORELEASER_VERSION":    pin(t, tools, "GORELEASER_VERSION"),
 	}
 	const layer = "flai/images/system-flow/Dockerfile"
