@@ -3,15 +3,36 @@ id: T-3939
 type: task
 nature: improvement
 title: Rewrite tooling.md's project addition to name verify's when in design/workflows/board.md and ADR-0359
-status: backlog
+status: done
 parent: S-0927
 owner: alex
 created: 2026-12-10T20:37:43Z
-updated: 2026-12-10T20:37:43Z
-transitions: []
+updated: 2026-12-10T21:55:31Z
+transitions:
+  - to: ready
+    at: 2026-12-10T21:43:08Z
+    by: agent-S-0927
+  - to: in-progress
+    at: 2026-12-10T21:43:08Z
+    by: agent-S-0927
+  - to: done
+    at: 2026-12-10T21:55:31Z
+    by: agent-S-0927
 stream: S-0927
 tags: [flai]
-touches: [design/conventions/tooling.md]
+touches: [design/conventions/tooling.md, design/conventions/code-quality.md]
+usage:
+  source: log
+  seconds: 743
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 1
+      output: 642
+      cache_read: 163084
+      cache_write: 9320
+      cost: 0.12
 ---
 # T-3939 Rewrite tooling.md's project addition to name verify's when in design/workflows/board.md and ADR-0359
 

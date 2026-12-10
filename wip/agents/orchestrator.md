@@ -1,9 +1,9 @@
 ---
 kind: orchestrator
-accrued_cost: 2397.7312
-accrued_seconds: 1603183
-tasks_completed: 4962
-last_run: 2026-12-10T21:00:52Z
+accrued_cost: 2399.1447
+accrued_seconds: 1603526
+tasks_completed: 4972
+last_run: 2026-12-10T22:11:35Z
 ---
 
 # Orchestrator activity
@@ -34775,6 +34775,76 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Seconds: 123
 - Cost: 0.4071 USD, estimated
 
+### 2026-12-10T21:01:45Z
+
+- Summary: Published S-0917 under the threshold policy: 1 accepted story unreleased, at the threshold of 1. Released flai 1.115.56 (tag flai/v1.115.56) and template 1.1.68, pushed.
+- Items: S-0917
+- Seconds: 53
+- Cost: 0.0810 USD, estimated
+
+### 2026-12-10T21:02:32Z
+
+- Summary: Promoted nothing. S-0927, first candidate at 16.67/h, waits for a flai that reads verify.when: 1.115.56 is published, and the host runs 1.115.55. Asked the operator on S-0927 whether another host opens the repository. S-0241, second at 12.5/h, is blocked until headless sessions offer forks (TH-1165). Nothing to plan or finalize. flai guard refused "flai story show S-0927 --json", a read I ran by a wrong command: the orchestrator never runs it; not retried.
+- Items: S-0927, S-0241
+- Seconds: 47
+- Cost: 0.1291 USD, estimated
+
+### 2026-12-10T21:03:05Z
+
+- Summary: S-0917 is accepted at `806324a` and published as flai 1.115.56 and template 1.1.68. All of this run's work is done, so I'm ending here.
+- Items: none
+- Seconds: 33
+- Cost: 0.1235 USD, estimated
+
+### 2026-12-10T21:03:55Z
+
+- Summary: Release due for S-0917: published nothing, as it is already out in flai 1.115.56 and template 1.1.68. release_evaluate under threshold is not met: 0 stories pending against a count of 1. S-0927 still waits on TH-1440, unanswered, so promoted nothing.
+- Items: S-0917, S-0927
+- Seconds: 18
+- Cost: 0.0648 USD, estimated
+
+### 2026-12-10T21:04:34Z
+
+- Summary: No release is due: S-0917 is already published, in flai 1.115.56 and template 1.1.68. Nothing accepted is waiting, so I published nothing.
+- Items: none
+- Seconds: 39
+- Cost: 0.2244 USD, estimated
+
+### 2026-12-10T21:43:52Z
+
+- Summary: Resolved TH-1440, my own hold on S-0927: alex moved S-0927 to ready at 2026-12-10T21:38:59Z, and this host's installed flai, flai host, flai serve, and MCP servers run 1.115.56, which reads verify.when. Whether another host opens this repository is still unanswered; if one does, it needs 1.115.56 before it pulls S-0927's acceptance. No policy figure applied.
+- Items: S-0927, TH-1440
+- Seconds: 22
+- Cost: 0.1555 USD, estimated
+
+### 2026-12-10T21:44:16Z
+
+- Summary: flai guard refused `flai host status` while I checked versions for TH-1440: the orchestrator never runs it. Not retried; `flai version` and the process list gave the version instead.
+- Items: S-0927
+- Seconds: 24
+- Cost: 0.0000 USD
+
+### 2026-12-10T21:44:40Z
+
+- Summary: I resolved TH-1440, my own hold on S-0927. You moved S-0927 to ready at 2026-12-10T21:38:59Z, and `agent-S-0927` is working it.
+- Items: none
+- Seconds: 24
+- Cost: 0.1042 USD, estimated
+
+### 2026-12-10T22:11:09Z
+
+- Summary: review S-0927: close-out passed at head 3f884e9 and the verifier matched all three criteria to changed files, but the accept preview's only blocker is workflow_file (design/workflows/board.md; ADR-0301 §7), so only the operator accepts it. Left it in review and opened a thread recommending `flai accept S-0927 --by alex`. flai guard refused my `flai accept S-0927 --dry-run --by alex` (the orchestrator accepts only as itself, ADR-0093); not retried.
+- Items: S-0927
+- Seconds: 57
+- Cost: 0.3714 USD, estimated
+
+### 2026-12-10T22:11:35Z
+
+- Summary: S-0927 is verified and waiting in review for you to accept. I can't accept it because its branch changes the workflow file, `design/workflows/board.md`, which only you may do (ADR-0301 §7).
+- Items: none
+- Seconds: 26
+- Cost: 0.1596 USD, estimated
+
 ## Refusals
 
 ### 2026-10-06T22:33:18Z
@@ -35541,3 +35611,18 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 
 - Call: `flai stream show S-0917`
 - Needs: none
+
+### 2026-12-10T21:02:20Z
+
+- Call: `flai story show S-0927 --json`
+- Needs: none
+
+### 2026-12-10T21:43:41Z
+
+- Call: `~/.flai/bin/flai host status`
+- Needs: none
+
+### 2026-12-10T22:10:57Z
+
+- Call: `flai accept S-0927 --dry-run --by alex --json`
+- Needs: orchestration.permissions.accept_reviews

@@ -2,7 +2,7 @@
 id: D-0740
 title: "Plan for S-0917: a transition's verify gains when, which carries a queue tier's when over and retires queue and when: Recommended: approve the plan, and move T-3888 to a story of its own with `after…"
 kind: answer
-sources: [TH-1419, TH-1433]
+sources: [TH-1419, TH-1433, S-0917]
 topics: [flai, planning, release]
 paths: [design/workflows/board.md, system-flow.yaml, flai/internal/workflow/fields.go, flai/internal/workflow/migrate.go]
 date: 2026-12-10

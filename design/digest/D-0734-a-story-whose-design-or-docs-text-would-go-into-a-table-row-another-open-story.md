@@ -29,4 +29,10 @@ S-0917's agent read the conflict on MS-0777 as "two hunks. In each, both stories
 
 So a story's agent whose design or docs text would go into a table row, or another single line, that a sibling open story also edits writes it in a section or paragraph of its own and links it from the row only if needed. Neither story then waits on the other in `after:`. The documentation convention's project additions ask the planner the same for stories of one epic or ADR. D-0644 is the same remedy for Go test files.
 
-Sources: S-0922's narrative, `wip/archive/agents/S-0922.md` § Decisions; S-0917; `wip/messages/MS-0777-t-3917-of-s-0922-changed-paths-s-0917-s-claim-covers.md`.
+The row need not move when both stories leave it. S-0917 met the same conflict on the `flai accept` row with S-0916 (MS-0781) and S-0902 (MS-0782), and the stories settled that none narrows its change. S-0916's agent gave the reason on MS-0781:
+
+> A section merge settles a table row both sides change by its words (ADR-0314), so whichever rebase goes second settles it. `git merge-tree`'s trial does not.
+
+So the trial merge's report on a row is not yet a conflict the acceptance stops on. When each side changes different words, whichever story lands second keeps the other's row and puts its own words back. MS-0782 closed as merging cleanly at S-0917's next sync.
+
+Sources: S-0922's narrative, `wip/archive/agents/S-0922.md` § Decisions; S-0917's, `wip/archive/agents/S-0917.md` § Decisions; `wip/messages/MS-0777-t-3917-of-s-0922-changed-paths-s-0917-s-claim-covers.md`; `wip/messages/MS-0781-t-3903-of-s-0916-changed-paths-s-0917-s-claim-covers.md`; `wip/messages/MS-0782-t-3868-of-s-0902-changed-paths-s-0917-s-claim-covers.md`.

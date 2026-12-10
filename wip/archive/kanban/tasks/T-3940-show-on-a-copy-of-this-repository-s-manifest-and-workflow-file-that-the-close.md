@@ -3,16 +3,31 @@ id: T-3940
 type: task
 nature: improvement
 title: Show on a copy of this repository's manifest and workflow file that the close-out and the merge queue's batch run what they ran before
-status: backlog
+status: done
 parent: S-0927
 owner: alex
 created: 2026-12-10T20:37:49Z
-updated: 2026-12-10T20:37:49Z
-transitions: []
+updated: 2026-12-10T21:55:37Z
+transitions:
+  - to: ready
+    at: 2026-12-10T21:55:34Z
+    by: agent-S-0927
+  - to: in-progress
+    at: 2026-12-10T21:55:34Z
+    by: agent-S-0927
+  - to: done
+    at: 2026-12-10T21:55:37Z
+    by: agent-S-0927
 stream: S-0927
 tags: [flai]
-touches: [flai/cmd/suites_e2e_test.go, flai/cmd/testdata/e2e-suites-board.md]
+touches: [flai/cmd/suites_e2e_test.go]
 after: [T-3938]
+usage:
+  source: log
+  seconds: 3
+  estimated: true
+  priced_by: harness
+  models: []
 ---
 # T-3940 Show on a copy of this repository's manifest and workflow file that the close-out and the merge queue's batch run what they ran before
 

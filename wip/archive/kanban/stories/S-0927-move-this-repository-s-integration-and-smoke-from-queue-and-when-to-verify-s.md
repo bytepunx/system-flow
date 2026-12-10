@@ -3,13 +3,25 @@ id: S-0927
 type: story
 nature: improvement
 title: Move this repository's integration and smoke from queue and when to verify's when in design/workflows/board.md
-status: backlog
+status: done
 owner: alex
 created: 2026-12-10T20:35:51Z
-updated: 2026-12-10T21:00:19Z
-transitions: []
+updated: 2026-12-10T23:03:59Z
+transitions:
+  - to: ready
+    at: 2026-12-10T21:38:59Z
+    by: alex
+  - to: in-progress
+    at: 2026-12-10T21:39:04Z
+    by: agent-S-0927
+  - to: review
+    at: 2026-12-10T22:09:38Z
+    by: agent-S-0927
+  - to: done
+    at: 2026-12-10T23:03:59Z
+    by: alex
 tags: [flai]
-touches: [design/workflows/board.md, system-flow.yaml, flai/cmd/suites_e2e_test.go, flai/cmd/testdata/e2e-suites-board.md, design/conventions/tooling.md, design/issues/I-0463-flai-check-finds-manifest-tests-retired-outside-the-story-at-close-out.md, design/issues/summary.md]
+touches: [design/workflows/board.md, system-flow.yaml, flai/cmd/suites_e2e_test.go, design/conventions/tooling.md, design/issues/I-0463-flai-check-finds-manifest-tests-retired-outside-the-story-at-close-out.md, design/issues/summary.md, flai/internal/verify/select_test.go, design/system/workflow.md, design/system/project-manifest.md, design/conventions/code-quality.md]
 after: [S-0917]
 agent:
   harness: claude-code
@@ -17,9 +29,21 @@ agent:
   config:
     effort: high
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 1839
+  priced_by: harness
+  turns:
+    - day: 2026-12-10
+      test_runs: 3
+      hand_edits: 1
+      work: 18
+  models:
+    - model: claude-opus-5-5
+      input: 50
+      output: 23338
+      cache_read: 5932673
+      cache_write: 339043
+      cost: 4.3658
   strategic:
     - kind: planner
       seconds: 157
@@ -32,15 +56,21 @@ usage:
           cache_write: 107436
           cost: 1.5746
     - kind: orchestrator
-      seconds: 142
+      seconds: 254
       estimated: true
       models:
         - model: claude-opus-5-5
-          input: 33
-          output: 217
-          cache_read: 1201798
-          cache_write: 213452
-          cost: 0.4848
+          input: 65
+          output: 386
+          cache_read: 2432143
+          cache_write: 400402
+          cost: 0.9711
+        - model: claude-sonnet-5-5
+          input: 10
+          output: 84
+          cache_read: 121483
+          cache_write: 41189
+          cost: 0.1376
 cost_of_delay:
   inputs:
     time_lost_per_cycle: 5m
@@ -66,9 +96,9 @@ finalized:
 This repository's `integration` and `smoke` tiers still give `queue` and `when` in `system-flow.yaml`. S-0917 gave a transition's `verify` a `when` that says the same in the workflow file, and retires both keys once the file gives it. This story moves the two tiers over, with no change to what any step runs. It was T-3888 of S-0917, split out on TH-1419 and TH-1433.
 
 ## Acceptance criteria
-- [ ] `design/workflows/board.md` gives the `verify.when` that `flai check` advises for `integration` and `smoke`, and neither tier in `system-flow.yaml` gives `queue` or `when`
-- [ ] A test on a copy of this repository's manifest and workflow file shows that every step runs what it ran before: a story that changes `flai/x.go` runs `integration` and `smoke` at its close-out, one that changes only `scripts/integration.sh` leaves them to the merge queue's batch, and the batch runs both for every story
-- [ ] `flai check --strict` gives no `manifest.tests-retired` and no workflow finding on this repository, and I-0463 is closed
+- [x] `design/workflows/board.md` gives the `verify.when` that `flai check` advises for `integration` and `smoke`, and neither tier in `system-flow.yaml` gives `queue` or `when`
+- [x] A test on a copy of this repository's manifest and workflow file shows that every step runs what it ran before: a story that changes `flai/x.go` runs `integration` and `smoke` at its close-out, one that changes only `scripts/integration.sh` leaves them to the merge queue's batch, and the batch runs both for every story
+- [x] `flai check --strict` gives no `manifest.tests-retired` and no workflow finding on this repository, and I-0463 is closed
 
 ## Tasks
 - T-3938 Give integration and smoke verify's when in design/workflows/board.md and drop their queue and when from system-flow.yaml

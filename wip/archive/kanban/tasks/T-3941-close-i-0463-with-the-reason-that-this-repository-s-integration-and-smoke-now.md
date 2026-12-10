@@ -3,16 +3,31 @@ id: T-3941
 type: task
 nature: improvement
 title: Close I-0463 with the reason that this repository's integration and smoke now give verify's when and no queue or when
-status: backlog
+status: done
 parent: S-0927
 owner: alex
 created: 2026-12-10T20:37:55Z
-updated: 2026-12-10T20:37:55Z
-transitions: []
+updated: 2026-12-10T21:55:48Z
+transitions:
+  - to: ready
+    at: 2026-12-10T21:55:45Z
+    by: agent-S-0927
+  - to: in-progress
+    at: 2026-12-10T21:55:45Z
+    by: agent-S-0927
+  - to: done
+    at: 2026-12-10T21:55:48Z
+    by: agent-S-0927
 stream: S-0927
 tags: [flai]
 touches: [design/issues/I-0463-flai-check-finds-manifest-tests-retired-outside-the-story-at-close-out.md, design/issues/summary.md]
 after: [T-3938, T-3940]
+usage:
+  source: log
+  seconds: 3
+  estimated: true
+  priced_by: harness
+  models: []
 ---
 # T-3941 Close I-0463 with the reason that this repository's integration and smoke now give verify's when and no queue or when
 

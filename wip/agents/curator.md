@@ -1,9 +1,9 @@
 ---
 kind: curator
-accrued_cost: 495.1764
-accrued_seconds: 81622
-tasks_completed: 353
-last_run: 2026-12-10T20:53:32Z
+accrued_cost: 496.5775
+accrued_seconds: 81986
+tasks_completed: 354
+last_run: 2026-12-10T21:06:27Z
 ---
 
 # Curator activity
@@ -2835,3 +2835,11 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: D-0695, D-0740, D-0741, D-0742
 - Seconds: 366
 - Cost: 1.2249 USD, estimated
+
+### 2026-12-10T21:06:27Z
+
+- Summary: From S-0917 I wrote D-0743 (a story's agent does not reply on a thread with a pending recommendation) and D-0744 (how the host API judges whether the merge queue can batch; its title misnames `verify.status` as `verify.suites`, corrected in its body), merged S-0917 into D-0734 and D-0740, found no entry to absorb, reading in full only what S-0917 changed in the design, and `flai digest compact` compacted none.
+- Trigger: accepted S-0917
+- Items: D-0734, D-0740, D-0743, D-0744
+- Seconds: 364
+- Cost: 1.4011 USD, estimated

@@ -3,15 +3,36 @@ id: T-3938
 type: task
 nature: improvement
 title: Give integration and smoke verify's when in design/workflows/board.md and drop their queue and when from system-flow.yaml
-status: backlog
+status: done
 parent: S-0927
 owner: alex
 created: 2026-12-10T20:37:40Z
-updated: 2026-12-10T20:37:40Z
-transitions: []
+updated: 2026-12-10T21:55:27Z
+transitions:
+  - to: ready
+    at: 2026-12-10T21:41:19Z
+    by: system-flow
+  - to: in-progress
+    at: 2026-12-10T21:41:19Z
+    by: system-flow
+  - to: done
+    at: 2026-12-10T21:55:27Z
+    by: agent-S-0927
 stream: S-0927
 tags: [flai]
-touches: [design/workflows/board.md, system-flow.yaml]
+touches: [design/workflows/board.md, system-flow.yaml, flai/internal/verify/select_test.go, design/system/workflow.md, design/system/project-manifest.md]
+usage:
+  source: log
+  seconds: 848
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 12
+      output: 5659
+      cache_read: 1438565
+      cache_write: 82212
+      cost: 1.0586
 ---
 # T-3938 Give integration and smoke verify's when in design/workflows/board.md and drop their queue and when from system-flow.yaml
 
