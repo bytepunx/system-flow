@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- S-0917 The workflow file's prose, `design/workflows/board.md`, says that a transition's `verify` may give `when`, path patterns per suite, so that while the merge queue can batch a move needs the suite only for a story they match, and that once any transition's `verify` gives it flai ignores `queue` and `when` on every test tier; `scripts/close-out.sh`'s comments say which tiers that leaves to the batch (patch, ADR-0359).
+
 ## 1.1.67 - 2026-12-10
 
 - S-0904 A formula input's value is substituted raw into a step's command line, and only ADR-0273's wording keeps the orchestrator's judgement shell-safe (patch).
@@ -11,7 +13,6 @@
 
 - S-0922 A send-back's Notes line re-conflicts every acceptance rebase of a story whose branch appends to its Notes, sending it back forever (patch).
 - S-0922 The strategic-agents convention's step 5 of Accepting a story says that `flai serve` leaves the send-back thread open for the operator when the send-back repeats the story's last over the same paths with only flai's own commits on the main branch since, and resolves it otherwise once the story is back in review (patch, ADR-0360). It needs a flai that has it, the release that carries S-0922: an older flai resolves every send-back thread.
-- S-0917 The workflow file's prose, `design/workflows/board.md`, says that a transition's `verify` may give `when`, path patterns per suite, so that while the merge queue can batch a move needs the suite only for a story they match, and that once any transition's `verify` gives it flai ignores `queue` and `when` on every test tier; `scripts/close-out.sh`'s comments say which tiers that leaves to the batch (patch, ADR-0359).
 
 ## 1.1.65 - 2026-12-09
 
