@@ -1,16 +1,19 @@
 package cmd
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 	"testing"
 	"time"
 
+	"github.com/bytepunx/system-flow/flai/internal/mergequeue"
 	"github.com/bytepunx/system-flow/flai/internal/verify"
 	"github.com/bytepunx/system-flow/flai/internal/workflow"
 	"github.com/bytepunx/system-flow/flai/internal/workitem"
@@ -449,4 +452,166 @@ func TestSuitesE2EReviewNeedsTheFastSuitesAndTheSlowOnesRunInIntegrationAndAtThe
 			t.Errorf("the publish tags app/v1.1.0 on the remote: %s", tags)
 		}
 	})
+}
+
+// repositoryTierCommands match, in this repository's manifest, the line of a
+// tier's command, and those of the commands it runs in its place.
+var (
+	repositoryTierCommand  = regexp.MustCompile(`(?m)^    command: \[.*\]$`)
+	repositoryTierOtherRun = regexp.MustCompile(`(?m)^    (all_command|fix_command): \[.*\]\n`)
+)
+
+// repositoryWhen is the when this repository's workflow file gives a verify,
+// after what comes before it there.
+const repositoryWhen = `, when: {integration: ["flai/**", "template/**"], smoke: ["flai/**", "template/**"]}}`
+
+// repositoryKeys are the keys S-0927 took out of this repository's
+// integration and smoke tiers.
+const repositoryKeys = "    queue: true\n    when: [\"flai/**\", \"template/**\"]\n"
+
+// repositoryFixture is queueFixture, in a project whose merge queue can
+// batch, with S-004's worktree holding a copy of this repository's manifest,
+// each tier's command a stub that passes, and the project and the worktree a
+// copy of its workflow file, each as change gives it. It answers the main
+// checkout and the worktree.
+func repositoryFixture(t *testing.T, change func(manifest, board string) (string, string)) (root, worktree string) {
+	t.Helper()
+	var copies [2]string
+	for i, file := range []string{"system-flow.yaml", "design/workflows/board.md"} {
+		b, err := os.ReadFile(filepath.Join("..", "..", filepath.FromSlash(file)))
+		if err != nil {
+			t.Skip("monorepo not present")
+		}
+		copies[i] = string(b)
+	}
+	m := repositoryTierCommand.ReplaceAllString(copies[0], `    command: ["true"]`)
+	m, board := change(repositoryTierOtherRun.ReplaceAllString(m, ""), copies[1])
+	root = queueFixture(t, true, func(root string) []string { return []string{root} })
+	worktree = filepath.Join(root, ".flai-cache", "worktrees", "S-004")
+	for file, text := range map[string]string{
+		filepath.Join(worktree, "system-flow.yaml"):                m,
+		filepath.Join(worktree, "design", "workflows", "board.md"): board,
+		filepath.Join(root, "design", "workflows", "board.md"):     board,
+	} {
+		if err := os.MkdirAll(filepath.Dir(file), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(file, []byte(text), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, dir := range []string{"flai", "flaiover"} {
+		if err := os.MkdirAll(filepath.Join(worktree, dir), 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	return root, worktree
+}
+
+// repositoryTiers are the tier steps of rep, each as "<name> <state>" and
+// then, for one its when chose, why it ran.
+func repositoryTiers(rep verify.Report) []string {
+	var out []string
+	for _, s := range rep.Steps {
+		if !s.Tier {
+			continue
+		}
+		line := s.Name + " " + string(s.State)
+		if s.RanFor != "" {
+			line += ": " + s.RanFor
+		}
+		out = append(out, line)
+	}
+	return out
+}
+
+// S-0927 criterion 2, ADR-0359: with the merge queue able to batch, a copy
+// of this repository's manifest and workflow file runs what the same copy
+// ran with queue and when on the integration and smoke tiers and no when in
+// the file: a close-out runs both for a story that changes flai/ or
+// template/ and leaves both to the batch for one that changes only
+// scripts/integration.sh, and the batch runs both for each. With neither the
+// keys nor the when, no tier is left to the batch, so the when is what
+// leaves them.
+func TestRepositoryBoardRunsIntegrationAndSmokeAsTheirKeysDid(t *testing.T) {
+	t.Parallel()
+	replaceN := func(what, s, old, new string, n int) string {
+		if got := strings.Count(s, old); got != n {
+			t.Fatalf("%s holds %q %d times, want %d", what, old, got, n)
+		}
+		return strings.ReplaceAll(s, old, new)
+	}
+	withoutWhen := func(board string) string {
+		return replaceN("the workflow file", board, repositoryWhen, "}", 2)
+	}
+	now := func(m, board string) (string, string) {
+		for _, key := range []string{"queue", "when"} {
+			if regexp.MustCompile(`(?m)^    ` + key + `:`).MatchString(m) {
+				t.Errorf("a tier of the manifest gives %s", key)
+			}
+		}
+		return m, board
+	}
+	before := func(m, board string) (string, string) {
+		for _, tier := range []string{"integration", "smoke"} {
+			name := "  - name: " + tier + "\n"
+			m = replaceN("the manifest", m, name, name+repositoryKeys, 1)
+		}
+		return m, withoutWhen(board)
+	}
+	neither := func(m, board string) (string, string) { return m, withoutWhen(board) }
+
+	type run struct{ closeOut, batch []string }
+	runs := func(t *testing.T, change func(m, board string) (string, string), changed string) run {
+		t.Helper()
+		root, worktree := repositoryFixture(t, change)
+		git := changedGit{changed: changed + "\n"}
+		out, errOut, code := runVerify(t, root, git, "verify", "S-004", "--json")
+		if code != 0 {
+			t.Fatalf("flai verify: exit %d\n%s%s", code, out, errOut)
+		}
+		w, err := workflow.Load(worktree, "design")
+		if err != nil {
+			t.Fatal(err)
+		}
+		rep, err := mergequeue.CheckoutVerifier(git, "")(context.Background(), worktree, "main", t.TempDir(), []string{"S-004"}, mergequeue.BatchSuites(*w), nil)
+		if err != nil || !rep.Passed {
+			t.Fatalf("the batch: %v, %+v", err, rep)
+		}
+		return run{repositoryTiers(decodeReport(t, out)), repositoryTiers(rep)}
+	}
+
+	for _, tc := range []struct {
+		changed string
+		// both tiers' state in the close-out, and why they ran there
+		state   verify.State
+		pattern string
+	}{
+		{"flai/x.go", verify.Passed, "flai/**"},
+		{"template/x.md", verify.Passed, "template/**"},
+		{"scripts/integration.sh", verify.Queued, ""},
+	} {
+		t.Run(tc.changed, func(t *testing.T) {
+			got, was := runs(t, now, tc.changed), runs(t, before, tc.changed)
+			if !slices.Equal(got.closeOut, was.closeOut) {
+				t.Errorf("the close-out runs\n%q\nand ran with queue and when\n%q", got.closeOut, was.closeOut)
+			}
+			if !slices.Equal(got.batch, was.batch) {
+				t.Errorf("the batch runs\n%q\nand ran with queue and when\n%q", got.batch, was.batch)
+			}
+			unconditioned := runs(t, neither, tc.changed)
+			for _, tier := range []string{"integration", "smoke"} {
+				want := tier + " " + string(tc.state)
+				if tc.pattern != "" {
+					want += ": its when " + tc.pattern + " matches " + tc.changed
+				}
+				if !slices.Contains(got.closeOut, want) {
+					t.Errorf("the close-out runs %q, want %q among them", got.closeOut, want)
+				}
+				if want := tier + " " + string(verify.Passed); !slices.Contains(got.batch, want) || !slices.Contains(unconditioned.closeOut, want) {
+					t.Errorf("the batch runs %q, and the close-out with no verify.when %q; want %q in both", got.batch, unconditioned.closeOut, want)
+				}
+			}
+		})
+	}
 }
