@@ -3,10 +3,10 @@ id: S-0904
 type: story
 nature: improvement
 title: A formula input's value is substituted raw into a step's command line, and only ADR-0273's wording keeps the orchestrator's judgement shell-safe
-status: in-progress
+status: done
 owner: alex
 created: 2026-12-09T00:06:14Z
-updated: 2026-12-10T01:01:12Z
+updated: 2026-12-10T01:39:12Z
 transitions:
   - to: ready
     at: 2026-12-09T05:09:06Z
@@ -20,18 +20,35 @@ transitions:
   - to: in-progress
     at: 2026-12-10T01:01:12Z
     by: agent-S-0904
+  - to: review
+    at: 2026-12-10T01:38:01Z
+    by: agent-S-0904
+  - to: done
+    at: 2026-12-10T01:39:12Z
+    by: orchestrator
 tags: [flai, template]
 topics: [formulas]
-touches: [flai/internal/formulas/formulas.go, flai/internal/formulas/formulas_test.go, flai/cmd/formula_test.go, flai/internal/mcpserver/role.go, flai/internal/mcpserver/role_test.go, design/system/strategic-agents.md, design/workflows/formulas/README.md, template/root/design/workflows/formulas/README.md, template/CHANGELOG.md, docs/users/flai.md, design/issues/I-0393-a-formula-input-s-value-is-substituted-raw-into-a-step-s-command-line-and-only.md, design/system/flai-cli.md]
+touches: [flai/internal/formulas/formulas.go, flai/internal/formulas/formulas_test.go, flai/cmd/formula_test.go, flai/internal/mcpserver/role.go, flai/internal/mcpserver/role_test.go, design/system/strategic-agents.md, design/workflows/formulas/README.md, template/root/design/workflows/formulas/README.md, template/CHANGELOG.md, docs/users/flai.md, design/issues/I-0393-a-formula-input-s-value-is-substituted-raw-into-a-step-s-command-line-and-only.md, design/system/flai-cli.md, design/adrs/0362-a-formula-input-s-value-fills-a-flai-or-script-step-s-run-line-as-one-shell.md, design/adrs/README.md, docs/operators/index.md, design/issues/summary.md]
 agent:
   harness: claude-code
   model: claude-opus-5-5
   config:
     effort: high
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 1460
+  estimated: true
+  priced_by: estimate
+  turns:
+    - day: 2026-12-10
+      work: 32
+  models:
+    - model: claude-opus-5-5
+      input: 212
+      output: 1147
+      cache_read: 10689669
+      cache_write: 623204
+      cost: 4.4741
   strategic:
     - kind: planner
       seconds: 8
@@ -100,8 +117,8 @@ finalized:
 This story remediates [I-0393](../../../design/issues/I-0393-a-formula-input-s-value-is-substituted-raw-into-a-step-s-command-line-and-only.md), "A formula input's value is substituted raw into a step's command line, and only ADR-0273's wording keeps the orchestrator's judgement shell-safe", which the analysis in [2026-11-16-all.md](../../../design/analysis/2026-11-16-all.md) found. The issue recommends no solution yet: propose one from its instances before building it.
 
 ## Acceptance criteria
-- [ ] The cause I-0393 describes no longer occurs, with a test that reproduces it where one fits
-- [ ] I-0393 is closed with `flai issue close I-0393 --reason` saying what fixed it
+- [x] The cause I-0393 describes no longer occurs, with a test that reproduces it where one fits
+- [x] I-0393 is closed with `flai issue close I-0393 --reason` saying what fixed it
 
 ## Tasks
 - T-3836 Fill a formula input into a step's run as one shell word, and refuse what cannot be one
@@ -142,3 +159,12 @@ Forecast: `flai forecast` gave 27m (median 112 s per unit of size over 211 done 
 Cost of delay: `flai cod` gives 5.00 USD a week from flai's input of 2m lost per 168h cycle at 150 USD an hour. The value stands as computed. No instance has been observed, and no formula in this repository or the template uses an input in a run line today, so nothing argues for a higher figure. The inputs are flai's from I-0393 and are left as they are.
 
 No `after`: the story reads no other open story's output.
+
+### Accepted by the orchestrator
+
+- Verified: 847a4c8cca244f7df0a4fe51b1926c38bb75168c
+- At: 2026-12-10T01:39:12Z
+
+Verdict: meets all criteria (verified at commit 847a4c8cca244f7df0a4fe51b1926c38bb75168c)
+- 1: flai/internal/formulas/formulas.go, flai/internal/formulas/formulas_test.go, flai/cmd/formula_test.go, flai/internal/mcpserver/role.go, flai/internal/mcpserver/role_test.go
+- 2: design/issues/I-0393-a-formula-input-s-value-is-substituted-raw-into-a-step-s-command-line-and-only.md, design/issues/summary.md

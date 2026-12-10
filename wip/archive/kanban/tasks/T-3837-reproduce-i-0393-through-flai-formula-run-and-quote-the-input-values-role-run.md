@@ -3,16 +3,37 @@ id: T-3837
 type: task
 nature: improvement
 title: Reproduce I-0393 through flai formula run, and quote the input values role_run names
-status: backlog
+status: done
 parent: S-0904
 owner: alex
 created: 2026-12-09T05:05:41Z
-updated: 2026-12-09T05:05:41Z
-transitions: []
+updated: 2026-12-10T01:25:00Z
+transitions:
+  - to: ready
+    at: 2026-12-10T01:15:44Z
+    by: agent-S-0904
+  - to: in-progress
+    at: 2026-12-10T01:15:44Z
+    by: agent-S-0904
+  - to: done
+    at: 2026-12-10T01:25:00Z
+    by: agent-S-0904
 stream: S-0904
 tags: [flai, security]
 touches: [flai/cmd/formula_test.go, flai/internal/mcpserver/role.go, flai/internal/mcpserver/role_test.go]
 after: [T-3836]
+usage:
+  source: log
+  seconds: 556
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-5
+      input: 54
+      output: 308
+      cache_read: 2834622
+      cache_write: 101019
+      cost: 1.161
 ---
 # T-3837 Reproduce I-0393 through flai formula run, and quote the input values role_run names
 

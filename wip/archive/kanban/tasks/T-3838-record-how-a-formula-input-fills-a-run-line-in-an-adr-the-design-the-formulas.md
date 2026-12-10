@@ -3,16 +3,37 @@ id: T-3838
 type: task
 nature: improvement
 title: Record how a formula input fills a run line in an ADR, the design, the formulas README, and the users guide
-status: backlog
+status: done
 parent: S-0904
 owner: alex
 created: 2026-12-09T05:05:51Z
-updated: 2026-12-09T05:05:51Z
-transitions: []
+updated: 2026-12-10T01:24:43Z
+transitions:
+  - to: ready
+    at: 2026-12-10T01:15:44Z
+    by: agent-S-0904
+  - to: in-progress
+    at: 2026-12-10T01:15:44Z
+    by: agent-S-0904
+  - to: done
+    at: 2026-12-10T01:24:43Z
+    by: agent-S-0904
 stream: S-0904
 tags: [flai, template, docs]
-touches: [design/system/strategic-agents.md, design/system/flai-cli.md, design/workflows/formulas/README.md, template/root/design/workflows/formulas/README.md, template/CHANGELOG.md, docs/users/flai.md]
+touches: [design/system/strategic-agents.md, design/system/flai-cli.md, design/workflows/formulas/README.md, template/root/design/workflows/formulas/README.md, template/CHANGELOG.md, docs/users/flai.md, design/adrs/0362-a-formula-input-s-value-fills-a-flai-or-script-step-s-run-line-as-one-shell.md, design/adrs/README.md, docs/operators/index.md]
 after: [T-3836]
+usage:
+  source: log
+  seconds: 539
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-5
+      input: 60
+      output: 278
+      cache_read: 2184945
+      cache_write: 76864
+      cost: 0.8945
 ---
 # T-3838 Record how a formula input fills a run line in an ADR, the design, the formulas README, and the users guide
 

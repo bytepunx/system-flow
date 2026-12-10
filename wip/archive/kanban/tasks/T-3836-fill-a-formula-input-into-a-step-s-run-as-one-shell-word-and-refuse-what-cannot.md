@@ -3,15 +3,36 @@ id: T-3836
 type: task
 nature: improvement
 title: Fill a formula input into a step's run as one shell word, and refuse what cannot be one
-status: backlog
+status: done
 parent: S-0904
 owner: alex
 created: 2026-12-09T05:05:32Z
-updated: 2026-12-09T05:06:06Z
-transitions: []
+updated: 2026-12-10T01:15:24Z
+transitions:
+  - to: ready
+    at: 2026-12-10T01:02:19Z
+    by: agent-S-0904
+  - to: in-progress
+    at: 2026-12-10T01:02:19Z
+    by: agent-S-0904
+  - to: done
+    at: 2026-12-10T01:15:24Z
+    by: agent-S-0904
 stream: S-0904
 tags: [flai, security]
 touches: [flai/internal/formulas/formulas.go, flai/internal/formulas/formulas_test.go]
+usage:
+  source: log
+  seconds: 785
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-5
+      input: 58
+      output: 302
+      cache_read: 2468557
+      cache_write: 214914
+      cost: 1.0613
 ---
 # T-3836 Fill a formula input into a step's run as one shell word, and refuse what cannot be one
 

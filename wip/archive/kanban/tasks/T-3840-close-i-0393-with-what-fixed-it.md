@@ -3,16 +3,37 @@ id: T-3840
 type: task
 nature: improvement
 title: Close I-0393 with what fixed it
-status: backlog
+status: done
 parent: S-0904
 owner: alex
 created: 2026-12-09T05:05:56Z
-updated: 2026-12-09T05:05:56Z
-transitions: []
+updated: 2026-12-10T01:25:21Z
+transitions:
+  - to: ready
+    at: 2026-12-10T01:25:10Z
+    by: agent-S-0904
+  - to: in-progress
+    at: 2026-12-10T01:25:11Z
+    by: agent-S-0904
+  - to: done
+    at: 2026-12-10T01:25:21Z
+    by: agent-S-0904
 stream: S-0904
 tags: [flai]
 touches: [design/issues/I-0393-a-formula-input-s-value-is-substituted-raw-into-a-step-s-command-line-and-only.md]
 after: [T-3837, T-3838]
+usage:
+  source: log
+  seconds: 6
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-5
+      input: 4
+      output: 49
+      cache_read: 565108
+      cache_write: 1668
+      cost: 0.2241
 ---
 # T-3840 Close I-0393 with what fixed it
 
