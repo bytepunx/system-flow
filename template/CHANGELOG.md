@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+## 1.1.68 - 2026-12-10
+
+- S-0917 The workflow file's verify has no path condition, so a queue tier that gives when cannot be migrated and keeps both keys (patch).
 - S-0917 The workflow file's prose, `design/workflows/board.md`, says that a transition's `verify` may give `when`, path patterns per suite, so that while the merge queue can batch a move needs the suite only for a story they match, and that once any transition's `verify` gives it flai ignores `queue` and `when` on every test tier; `scripts/close-out.sh`'s comments say which tiers that leaves to the batch (patch, ADR-0359).
 
 ## 1.1.67 - 2026-12-10
