@@ -12,14 +12,41 @@ import (
 	"syscall"
 )
 
+// The parts of the name of every temporary file WriteFile creates,
+// .<base>.<random>.tmp, from which both tempPattern and TempGlob are built.
+const (
+	tempPrefix = "."
+	tempSuffix = ".tmp"
+)
+
+// TempGlob matches the base name of every temporary file WriteFile creates,
+// whatever file it replaces.
+const TempGlob = tempPrefix + "*" + tempSuffix
+
+// ExcludeTempPathspec is the git pathspec that leaves out every temporary file
+// WriteFile creates, in any folder: given to git add -A after "--" and ".", it
+// keeps a commit from picking up one that a write in progress left there.
+const ExcludeTempPathspec = ":(exclude,glob)**/" + TempGlob
+
+// tempPattern is the os.CreateTemp pattern for a temporary file beside the
+// file named base: hidden, not ending in .md, and matched by TempGlob.
+func tempPattern(base string) string {
+	return tempPrefix + base + ".*" + tempSuffix
+}
+
+// rename is os.Rename, a variable so that a test can see the temporary file
+// WriteFile renames over path.
+var rename = os.Rename
+
 // WriteFile writes data to a temporary file beside path and renames it over
 // path. The temporary file is hidden and does not end in .md, so nothing that
-// lists a folder's documents takes it for one while it exists. It syncs the
-// file before the rename and the folder after it, so a crash keeps the old
-// content or the new, never an empty file (I-0137).
+// lists a folder's documents takes it for one while it exists; its name
+// matches TempGlob. It syncs the file before the rename and the folder after
+// it, so a crash keeps the old content or the new, never an empty file
+// (I-0137).
 func WriteFile(path string, data []byte, perm os.FileMode) error {
 	dir := filepath.Dir(path)
-	tmp, err := os.CreateTemp(dir, "."+filepath.Base(path)+".*.tmp")
+	tmp, err := os.CreateTemp(dir, tempPattern(filepath.Base(path)))
 	if err != nil {
 		return err
 	}
@@ -42,7 +69,7 @@ func WriteFile(path string, data []byte, perm os.FileMode) error {
 		_ = os.Remove(name)
 		return err
 	}
-	if err := os.Rename(name, path); err != nil {
+	if err := rename(name, path); err != nil {
 		_ = os.Remove(name)
 		return err
 	}

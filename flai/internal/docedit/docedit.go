@@ -15,6 +15,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/bytepunx/system-flow/flai/internal/atomicfile"
 	"github.com/bytepunx/system-flow/flai/internal/check"
 	"github.com/bytepunx/system-flow/flai/internal/execx"
 	"github.com/bytepunx/system-flow/flai/internal/issues"
@@ -514,32 +515,16 @@ func diff(r execx.Runner, abs, clean, submitted string) string {
 	return strings.Join(lines, "\n")
 }
 
+// writeAtomic replaces the existing file at path with content, keeping its
+// permission bits, through atomicfile, which syncs the file and its folder so
+// a crash never leaves it empty (I-0137). It refuses a file that is missing.
 func writeAtomic(path, content string) error {
 	st, err := os.Stat(path)
 	if err != nil {
-		return err
+		return fmt.Errorf("save %s: only an existing file is replaced, and reading it failed: %w; reload the document and save again", path, err)
 	}
-	tmp, err := os.CreateTemp(filepath.Dir(path), ".flai-save-*")
-	if err != nil {
-		return err
-	}
-	name := tmp.Name()
-	if _, err := tmp.WriteString(content); err != nil {
-		_ = tmp.Close()
-		_ = os.Remove(name)
-		return err
-	}
-	if err := tmp.Close(); err != nil {
-		_ = os.Remove(name)
-		return err
-	}
-	if err := os.Chmod(name, st.Mode().Perm()); err != nil {
-		_ = os.Remove(name)
-		return err
-	}
-	if err := os.Rename(name, path); err != nil {
-		_ = os.Remove(name)
-		return err
+	if err := atomicfile.WriteFile(path, []byte(content), st.Mode().Perm()); err != nil {
+		return fmt.Errorf("save %s: %w; check that its folder is writable and has room, then save again", path, err)
 	}
 	return nil
 }

@@ -2,6 +2,7 @@ package atomicfile
 
 import (
 	"bytes"
+	"errors"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -129,5 +130,64 @@ func TestSyncDirSyncsAFolderAndReportsOneThatIsMissing(t *testing.T) {
 	}
 	if err := syncDir(filepath.Join(dir, "missing")); err == nil {
 		t.Error("syncing a folder that does not exist must fail")
+	}
+}
+
+// I-0391: the temporary file WriteFile renames over path sits beside it, is
+// named .<base>.<random>.tmp, and matches TempGlob, so the git pathspec
+// ExcludeTempPathspec leaves it out of a commit; once renamed, none is left.
+func TestTheTemporaryFileMatchesTempGlob(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "plan.md")
+	var renamed string
+	rename = func(oldpath, newpath string) error {
+		renamed = oldpath
+		return os.Rename(oldpath, newpath)
+	}
+	t.Cleanup(func() { rename = os.Rename })
+	if err := WriteFile(path, []byte("x"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if filepath.Dir(renamed) != dir {
+		t.Errorf("the temporary file %s is not beside %s", renamed, path)
+	}
+	base := filepath.Base(renamed)
+	match, err := filepath.Match(TempGlob, base)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !match || !strings.HasPrefix(base, ".plan.md.") || base == ".plan.md.tmp" {
+		t.Errorf("the temporary file %s does not match %s as .plan.md.<random>.tmp", base, TempGlob)
+	}
+	if want := ":(exclude,glob)**/" + TempGlob; ExcludeTempPathspec != want {
+		t.Errorf("ExcludeTempPathspec: got %q, want %q", ExcludeTempPathspec, want)
+	}
+	if _, err := os.Stat(renamed); !os.IsNotExist(err) {
+		t.Errorf("the temporary file %s is left behind: %v", renamed, err)
+	}
+}
+
+// A failed rename removes the temporary file and leaves the file as it was.
+func TestAFailedRenameLeavesNoTemporaryFile(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "plan.md")
+	if err := os.WriteFile(path, []byte("old"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	refused := errors.New("rename refused")
+	rename = func(string, string) error { return refused }
+	t.Cleanup(func() { rename = os.Rename })
+	if err := WriteFile(path, []byte("new"), 0o644); !errors.Is(err, refused) {
+		t.Fatalf("the rename's error must be returned: %v", err)
+	}
+	if data, err := os.ReadFile(path); err != nil || string(data) != "old" {
+		t.Errorf("the file must be left as it was: %q %v", data, err)
+	}
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(entries) != 1 {
+		t.Errorf("left behind: %v", entries)
 	}
 }

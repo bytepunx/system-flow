@@ -2,12 +2,14 @@ package docedit
 
 import (
 	"errors"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 	"time"
 
+	"github.com/bytepunx/system-flow/flai/internal/atomicfile"
 	"github.com/bytepunx/system-flow/flai/internal/workflow"
 	"github.com/bytepunx/system-flow/flai/internal/workitem"
 )
@@ -429,5 +431,68 @@ func TestShowAndSaveRefuseALinkOutOfTheCheckout(t *testing.T) {
 	}
 	if doc, err := Show(repo, "design/system/alias.md", ""); err != nil || doc.Content != mainPlan {
 		t.Errorf("a link inside the checkout is followed: %+v %v", doc, err)
+	}
+}
+
+// I-0391: a save writes through atomicfile, so it keeps the file's mode and
+// leaves no temporary file, neither atomicfile's nor the .flai-save-* one
+// docedit used to write without syncing it.
+func TestSaveKeepsTheModeAndLeavesNoTemporaryFile(t *testing.T) {
+	repo, _, wt := project(t)
+	path := filepath.Join(wt, planPath)
+	if err := os.Chmod(path, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	git := &fakeGit{branch: "story/S-0001"}
+	edited := strings.Replace(branchPl, "branch text", "saved text", 1)
+	if _, err := Save(repo, git, planPath, edited, SaveOptions{Hash: Hash(branchPl), Story: "S-0001", Message: "tidy", Now: now}); err != nil {
+		t.Fatal(err)
+	}
+	if got := read(t, path); !strings.Contains(got, "saved text") {
+		t.Errorf("the plan carries the edit:\n%s", got)
+	}
+	info, err := os.Stat(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if info.Mode().Perm() != 0o600 {
+		t.Errorf("mode: got %v, want %v", info.Mode().Perm(), os.FileMode(0o600))
+	}
+	entries, err := os.ReadDir(filepath.Dir(path))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, e := range entries {
+		temp, err := filepath.Match(atomicfile.TempGlob, e.Name())
+		if err != nil {
+			t.Fatal(err)
+		}
+		if temp || strings.HasPrefix(e.Name(), ".flai-save-") {
+			t.Errorf("a save left the temporary file %s behind", e.Name())
+		}
+	}
+	if len(entries) != 1 || entries[0].Name() != "plan.md" {
+		t.Errorf("folder holds %v, want only plan.md", entries)
+	}
+}
+
+// writeAtomic replaces only a file that exists: a missing one is refused,
+// with the error naming it, and nothing is created in its place.
+func TestWriteAtomicRefusesAMissingFile(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "gone.md")
+	err := writeAtomic(path, "content\n")
+	if !errors.Is(err, fs.ErrNotExist) {
+		t.Fatalf("a missing file must be refused as not existing: %v", err)
+	}
+	if !strings.Contains(err.Error(), path) {
+		t.Errorf("the refusal names the file: %v", err)
+	}
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(entries) != 0 {
+		t.Errorf("a refused save wrote %v", entries)
 	}
 }
