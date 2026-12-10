@@ -72,13 +72,20 @@ func (n *Narrative) Marshal() string {
 	return b.String()
 }
 
-// Save writes the narrative.
+// Save writes the narrative as it is. Inside this package it is the write a
+// holder of the narratives lock makes, after it has read the narrative
+// inside the lock.
 func (n *Narrative) Save() error {
 	if err := os.MkdirAll(filepath.Dir(n.Path), 0o755); err != nil {
 		return err
 	}
 	return atomicfile.WriteFile(n.Path, []byte(n.Marshal()), 0o644)
 }
+
+// beforeNarrativeSave runs between a read-then-save's read of a narrative
+// and its save: a variable, so that a test can bring another writer's save
+// in between.
+var beforeNarrativeSave = func() {}
 
 // StreamOptions identify the agent opening or logging a stream.
 type StreamOptions struct {
@@ -111,12 +118,18 @@ func (e *StreamExistsError) Error() string {
 // OpenStream creates the narrative for a story from the template. A
 // narrative that is empty or holds only whitespace, as a crash mid-write
 // leaves one (I-0137), counts as none and is written afresh; one with any
-// other content fails with a *StreamExistsError and is left as it is.
+// other content fails with a *StreamExistsError and is left as it is. It
+// looks for the narrative and writes it under the narratives lock.
 func (r *Repo) OpenStream(story *Item, opt StreamOptions) (*Narrative, error) {
 	if story.Type != Story {
 		return nil, fmt.Errorf("%s is a %s; streams belong to stories", story.ID, story.Type)
 	}
 	path := r.NarrativePath(story.ID)
+	unlock, err := r.lockNarratives()
+	if err != nil {
+		return nil, fmt.Errorf("open %s's narrative at %s: nothing was written: %w", story.ID, path, err)
+	}
+	defer unlock()
 	replacing := false
 	if info, err := os.Stat(path); err == nil {
 		if !blankFile(path, info) {
@@ -164,8 +177,14 @@ func blankFile(path string, info os.FileInfo) bool {
 // ReopenStream takes up a story's narrative that exists already, as on a
 // host other than the one that opened it (ADR-0064): it keeps the body, and
 // records the agent, session, and host opening it now where they are given
-// and differ. It saves only what changed.
+// and differ. It saves only what changed, reading the narrative and saving
+// it under the narratives lock.
 func (r *Repo) ReopenStream(story *Item, opt StreamOptions) (*Narrative, error) {
+	unlock, err := r.lockNarratives()
+	if err != nil {
+		return nil, fmt.Errorf("take up %s's narrative: nothing was written: %w", story.ID, err)
+	}
+	defer unlock()
 	n, err := ReadNarrative(r.NarrativePath(story.ID))
 	if err != nil {
 		return nil, err
@@ -187,19 +206,25 @@ func (r *Repo) ReopenStream(story *Item, opt StreamOptions) (*Narrative, error) 
 	if err := r.LintGuard(n.Path, was, n.Marshal()); err != nil {
 		return nil, err
 	}
+	beforeNarrativeSave()
 	if err := n.Save(); err != nil {
 		return nil, err
 	}
 	return n, nil
 }
 
-// LogStream appends a timestamped entry to the narrative's Log section.
+// LogStream appends a timestamped entry to the narrative's Log section,
+// reading the narrative and saving it under the narratives lock.
 func (r *Repo) LogStream(storyID, entry string, opt StreamOptions) (*Narrative, error) {
 	if strings.TrimSpace(entry) == "" {
 		return nil, fmt.Errorf("an entry is required")
 	}
+	unlock, err := r.lockNarratives()
+	if err != nil {
+		return nil, fmt.Errorf("log to %s's narrative: nothing was written: %w", storyID, err)
+	}
+	defer unlock()
 	var n *Narrative
-	var err error
 	for _, cand := range idCandidates(storyID) {
 		n, err = ReadNarrative(r.NarrativePath(cand))
 		if !os.IsNotExist(err) {
@@ -236,6 +261,7 @@ func (r *Repo) LogStream(storyID, entry string, opt StreamOptions) (*Narrative, 
 	if err := r.LintGuard(n.Path, was, n.Marshal()); err != nil {
 		return nil, err
 	}
+	beforeNarrativeSave()
 	if err := n.Save(); err != nil {
 		return nil, err
 	}
@@ -317,7 +343,8 @@ func (r *Repo) SetStreamState(storyID, current, next string, opt StreamOptions) 
 // LogStream does, and appends nothing to the log. It refuses, with a
 // *StreamRefusedError, a story not in progress or in review, a state of the
 // active or the waiting kind (ADR-0301 §2), and one with no narrative, and,
-// with an *mdlint.Error, text the project's lint rejects.
+// with an *mdlint.Error, text the project's lint rejects. It reads the
+// narrative, saves it, and writes the index under the narratives lock.
 func (r *Repo) WriteStreamState(storyID string, text StreamText, opt StreamOptions) (*StreamState, error) {
 	current, next, context := strings.TrimSpace(text.Current), strings.TrimSpace(text.Next), strings.TrimSpace(text.Context)
 	decisions, questions := entries(text.Decisions), entries(text.Questions)
@@ -354,6 +381,11 @@ func (r *Repo) WriteStreamState(storyID string, text StreamText, opt StreamOptio
 		}
 		return nil, &StreamRefusedError{ID: story.ID, Status: story.Status, Reason: reason}
 	}
+	unlock, err := r.lockNarratives()
+	if err != nil {
+		return nil, fmt.Errorf("write %s's narrative state: nothing was written: %w", story.ID, err)
+	}
+	defer unlock()
 	n, err := ReadNarrative(r.NarrativePath(story.ID))
 	if os.IsNotExist(err) {
 		return nil, &StreamRefusedError{ID: story.ID, Status: story.Status,
@@ -399,13 +431,16 @@ func (r *Repo) WriteStreamState(storyID string, text StreamText, opt StreamOptio
 	if err := r.LintGuard(n.Path, was, n.Marshal()); err != nil {
 		return nil, err
 	}
+	beforeNarrativeSave()
 	if err := n.Save(); err != nil {
 		return nil, err
 	}
 	res.Updated, res.Changed = n.Updated, true
+	// the index is written under the narratives lock this already holds,
+	// which is not taken twice
 	items, err := r.List(false)
 	if err == nil {
-		err = r.WriteIndex(items, opt.Now)
+		err = r.writeIndexLocked(items, opt.Now)
 	}
 	if err != nil {
 		return nil, fmt.Errorf("write the narratives' index after writing %s's state, which was written; any flai move writes the index again: %w", story.ID, err)
@@ -623,10 +658,15 @@ func OpenQuestions(body string) []string {
 // caller passes back a title an inbox entry already showed) and records the
 // answer under ## Decisions (design/system/agent-narrative.md: "Answered
 // questions move to Decisions"). It refuses if none matches, so an answer
-// can never silently land nowhere.
+// can never silently land nowhere. It reads the narrative and saves it under
+// the narratives lock.
 func (r *Repo) AnswerOpenQuestion(storyID, question, answer, by string, now time.Time) (*Narrative, error) {
+	unlock, err := r.lockNarratives()
+	if err != nil {
+		return nil, fmt.Errorf("answer %q in %s's narrative: nothing was written: %w", question, storyID, err)
+	}
+	defer unlock()
 	var n *Narrative
-	var err error
 	for _, cand := range idCandidates(storyID) {
 		n, err = ReadNarrative(r.NarrativePath(cand))
 		if !os.IsNotExist(err) {
@@ -728,6 +768,7 @@ func (r *Repo) AnswerOpenQuestion(storyID, question, answer, by string, now time
 	if err := r.LintGuard(n.Path, was, n.Marshal()); err != nil {
 		return nil, err
 	}
+	beforeNarrativeSave()
 	if err := n.Save(); err != nil {
 		return nil, err
 	}
@@ -755,8 +796,22 @@ func (r *Repo) ActiveNarratives() (narratives []*Narrative, unreadable []string)
 
 // WriteIndex regenerates wip/agents/index.md from the active narratives and,
 // under a heading of their own, the strategic agents' activity documents, in
-// the order of the project's ActivityKinds.
+// the order of the project's ActivityKinds. It lists the narratives and
+// writes the index under the narratives lock, so that the index is not
+// written from a listing made before another writer's save.
 func (r *Repo) WriteIndex(items []*Item, now time.Time) error {
+	unlock, err := r.lockNarratives()
+	if err != nil {
+		return fmt.Errorf("write the narratives' index %s: nothing was written: %w", filepath.Join(r.AgentsDir(), "index.md"), err)
+	}
+	defer unlock()
+	return r.writeIndexLocked(items, now)
+}
+
+// writeIndexLocked is WriteIndex's listing and write, made by a holder of the
+// narratives lock, such as WriteStreamState, which has saved a narrative
+// under it.
+func (r *Repo) writeIndexLocked(items []*Item, now time.Time) error {
 	kinds, err := r.ActivityKinds()
 	if err != nil {
 		return err

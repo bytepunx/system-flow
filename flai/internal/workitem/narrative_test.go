@@ -2,9 +2,11 @@ package workitem
 
 import (
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -389,6 +391,107 @@ func TestWriteStreamStateWritesTheIndexPastAnUnreadableItem(t *testing.T) {
 	}
 	if bad := r.Unreadable(); len(bad) != 1 || bad[0].Path != task.Path {
 		t.Errorf("unreadable: %+v, want the task file the list left out", bad)
+	}
+}
+
+// I-0391: log entries and states written to one narrative at once, each a
+// read and a save of the whole file, are all kept. Without the narratives
+// lock a writer saves a copy read before another's save, and the other's
+// entry or state is lost.
+func TestConcurrentLogAndStateWritesKeepEveryChange(t *testing.T) {
+	r := inProgressStream(t)
+	// Each writer waits a while between its read and its save, as a slow
+	// disk would, so that without the lock every writer reads before another
+	// saves and the race I-0391 lost is lost every run, on one core too.
+	orig := beforeNarrativeSave
+	t.Cleanup(func() { beforeNarrativeSave = orig })
+	beforeNarrativeSave = func() { time.Sleep(5 * time.Millisecond) }
+	const logs, states = 8, 4
+	start := make(chan struct{})
+	errs := make(chan error, logs+states)
+	var wg sync.WaitGroup
+	for i := range logs {
+		wg.Go(func() {
+			<-start
+			// each entry at an hour of its own, so each has a heading of its own
+			at := t0.Add(time.Duration(i+1) * time.Hour)
+			if _, err := r.LogStream("S-0001", fmt.Sprintf("Entry %d.", i), StreamOptions{Agent: "a", Now: at}); err != nil {
+				errs <- fmt.Errorf("log entry %d: %w", i, err)
+			}
+		})
+	}
+	// the states one after the other, so that the last written is known
+	wg.Go(func() {
+		<-start
+		for i := range states {
+			text := StreamText{Current: fmt.Sprintf("State %d.", i), Decisions: []string{fmt.Sprintf("Decision %d.", i)}}
+			if _, err := r.WriteStreamState("S-0001", text, StreamOptions{Agent: "b", Now: t0.Add(time.Duration(i+1) * time.Minute)}); err != nil {
+				errs <- fmt.Errorf("state %d: %w", i, err)
+			}
+		}
+	})
+	close(start)
+	wg.Wait()
+	close(errs)
+	for err := range errs {
+		t.Fatal(err)
+	}
+	n, err := ReadNarrative(r.NarrativePath("S-0001"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for i := range logs {
+		if !strings.Contains(n.Body, fmt.Sprintf("\nEntry %d.\n", i)) {
+			t.Errorf("log entry %d was lost:\n%s", i, n.Body)
+		}
+	}
+	for i := range states {
+		if !strings.Contains(n.Body, fmt.Sprintf("\n- Decision %d.\n", i)) {
+			t.Errorf("decision %d was lost:\n%s", i, n.Body)
+		}
+	}
+	if s, _ := NarrativeSection(n.Body, CurrentState); s.Text != fmt.Sprintf("State %d.", states-1) {
+		t.Errorf("current state: %q, want the last written, State %d.", s.Text, states-1)
+	}
+}
+
+// WriteStreamState saves the narrative and writes the index under one hold
+// of the narratives lock, .flai-cache/narratives.lock in the main checkout:
+// the lock is not reentrant, so a second take by its holder would wait on
+// itself until it timed out.
+func TestWriteStreamStateWritesTheIndexUnderOneHoldOfTheLock(t *testing.T) {
+	r := inProgressStream(t)
+	want := filepath.Join(r.CacheDir(), "narratives.lock")
+	orig := lockFile
+	t.Cleanup(func() { lockFile = orig })
+	taken, held := 0, 0
+	lockFile = func(path string, wait time.Duration) (func(), error) {
+		if filepath.Base(path) != "narratives.lock" {
+			return orig(path, wait)
+		}
+		taken++
+		if path != want {
+			t.Errorf("narratives lock at %s, want %s", path, want)
+		}
+		if held > 0 {
+			return nil, fmt.Errorf("the narratives lock was taken again by its holder")
+		}
+		unlock, err := orig(path, wait)
+		if err != nil {
+			return nil, err
+		}
+		held++
+		return func() { held--; unlock() }, nil
+	}
+	later := t0.Add(time.Hour)
+	if _, err := r.SetStreamState("S-0001", "Locked once.", "", StreamOptions{Agent: "b", Now: later}); err != nil {
+		t.Fatal(err)
+	}
+	if taken != 1 || held != 0 {
+		t.Errorf("narratives lock taken %d times and held %d after, want taken once and let go", taken, held)
+	}
+	if index := readFile(t, filepath.Join(r.AgentsDir(), "index.md")); !strings.Contains(index, "| b | "+later.Format(TimeFormat)+" |") {
+		t.Errorf("index does not show the write:\n%s", index)
 	}
 }
 

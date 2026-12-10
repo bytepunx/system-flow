@@ -15,10 +15,11 @@ import (
 )
 
 // itemsLockWait is how long Save waits for another writer of a work item to
-// finish with the items lock. A holder holds it for one read, merge, and
-// write of one file, so the wait is far longer than any holder needs; the
-// lock is the operating system's, freed when its holder dies, and never
-// broken for its age (I-0140).
+// finish with the items lock, and a writer of a narrative or the narratives'
+// index with the narratives lock. A holder holds it for one read, change,
+// and write of one file, and the index's once more, so the wait is far
+// longer than any holder needs; the lock is the operating system's, freed
+// when its holder dies, and never broken for its age (I-0140).
 const itemsLockWait = 30 * time.Second
 
 // ConflictError is a Save refused because another writer saved the item
@@ -50,6 +51,20 @@ func (r *Repo) lockItems() (unlock func(), err error) {
 // its holder holds this.
 func (r *Repo) LockCheckedWrites() (unlock func(), err error) {
 	return lockFile(filepath.Join(r.CacheDir(), "items-checked.lock"), itemsLockWait)
+}
+
+// lockNarratives takes the one lock every read-then-save of a narrative under
+// wip/agents, and every write of wip/agents/index.md, is made under, an
+// operating system lock on .flai-cache/narratives.lock, so that two writers
+// do not each read a narrative, change their copy, and save it, the second
+// over the first (I-0391). A holder reads the narrative after it takes the
+// lock, never before. It is apart from the board lock, the items lock, and
+// the checked-write lock, and is taken last: it may be taken while one of
+// them is held, as a checked edit writes the index under the checked-write
+// lock, and its holder takes no other lock, nor takes it again, since it is
+// not reentrant.
+func (r *Repo) lockNarratives() (unlock func(), err error) {
+	return lockFile(filepath.Join(r.CacheDir(), "narratives.lock"), itemsLockWait)
 }
 
 // lockFile takes an operating system lock on a file; tests count its calls.
