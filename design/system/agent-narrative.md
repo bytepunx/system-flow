@@ -1,6 +1,6 @@
 ---
 title: Agent narrative
-updated: 2026-12-09
+updated: 2026-12-10
 status: active
 topics: [all]
 ---
@@ -28,6 +28,8 @@ A work stream is a story. Tasks report into their story's narrative through the 
 When a story is archived, its narrative moves with it to `wip/archive/agents/`.
 
 `index.md` is written again by every command that opens, logs, states, moves, edits, archives, or accepts. A narrative that does not parse, such as an empty file, is listed in it in its stream's place as unreadable, with its story's status, rather than failing the write, as an unreadable activity document is (I-0129, S-0373). One story's broken narrative so fails no other story's command. `flai check` reports it once, as `narrative.front-matter`, and counts it as listed. Its own story's `flai stream log` and `flai stream state` still fail on it, naming the file.
+
+The CLI, the MCP server, and `flai serve` write narratives and the index from different processes. Every read-then-save of a narrative, in `flai stream open`, `log`, `state`, and `answer`, and every write of `index.md`, is made under one lock, `.flai-cache/narratives.lock` in the main checkout's cache folder ([ADR-0364](../adrs/0364-every-narrative-and-narratives-index-write-takes-one-narratives-lock-and-reads.md), I-0391). The writer reads the narrative after it takes the lock, so two writers write one after the other, and neither drops the other's log entry or state. The lock is apart from the items, board, and checked-write locks and is taken after any of them.
 
 ## Narrative structure
 
