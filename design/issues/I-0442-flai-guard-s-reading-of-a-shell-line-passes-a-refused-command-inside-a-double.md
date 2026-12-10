@@ -2,11 +2,11 @@
 id: I-0442
 title: flai guard's reading of a shell line passes a refused command inside a double-quoted substitution, behind a backslash or a variable, piped into a shell, or beside a -h given as a flag's value
 class: impression
-status: open
+status: closed
 count: 1
 first_reported: 2026-12-02T20:10:36Z
 last_reported: 2026-12-02T20:10:36Z
-updated: 2026-12-09T00:06:30Z
+updated: 2026-12-10T00:46:32Z
 usage:
   strategic:
     - kind: analyzer
@@ -46,3 +46,4 @@ Read from the code at dc277233b, not run. flai/internal/guard/guard_shell.go 121
 Found by the analysis in [2026-12-02-all.md](../analysis/2026-12-02-all.md).
 
 Story S-0919 remediates this issue, created from it at 2026-12-09T00:06:30Z.
+Closed 2026-12-10T00:46:32Z: S-0919 fixed it under ADR-0361: flai guard splits a command substitution inside double quotes into commands, removes a backslash as the shell does, substitutes a variable the line gives a literal value and, under a role's rules, refuses a program word it cannot read, reads a script piped from echo, printf, or cat, redirected, or named to a shell, source, or . and refuses one it cannot read under a role's rules, and passes a flai command over for help only where -h or --help stands as a flag. guard_shell_test.go, guard_help_test.go, guard_expansion_test.go, and guard_scripts_test.go reproduce each form.
