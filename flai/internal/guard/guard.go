@@ -287,6 +287,13 @@ import (
 // the guard reads the command and the subcommand a flai command line runs as
 // cobra finds them (FlaiCommand, I-0358); while it is nil, flai's own root
 // flags, flaiNoValue, stand for it.
+//
+// ReadScript reads a script file a shell is given or a command runs, by the
+// name the line gives it, relative to the working directory, up to one byte
+// past 64 KB (ADR-0361); while it is nil the file system is read, and a file
+// that is not a regular one is not opened. ProjectScript says whether git
+// tracks such a file under the scripts/ folder of the working directory's
+// checkout, whose script passes; while it is nil git is asked.
 type Guard struct {
 	Commands        []string
 	Role            string
@@ -310,6 +317,8 @@ type Guard struct {
 	Design          string
 	Workflow        *workflow.Workflow
 	NoValue         NoValue
+	ReadScript      func(name string) ([]byte, error)
+	ProjectScript   func(name string) bool
 }
 
 // NoValue are the flags that take no value of each of flai's commands, by the

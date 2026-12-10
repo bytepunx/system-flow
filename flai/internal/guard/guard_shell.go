@@ -56,10 +56,33 @@ func arguments(line string) [][]string {
 
 // simple is one simple command of a line, as parse splits it: its words, its
 // arguments, the words without its redirections and their targets, and the
-// files its output redirections write, as written (S-0368). A descriptor
-// duplication, such as 2>&1 or >&2, writes no file.
+// files its output redirections write, as written (S-0368), and what it
+// reads on its standard input. A descriptor duplication, such as 2>&1 or
+// >&2, writes no file.
 type simple struct {
 	words, args, targets []string
+	in                   feed
+}
+
+// The kinds of standard input a simple command reads, as parse finds them.
+const (
+	noFeed = iota
+	pipeFeed
+	fileFeed
+	stringFeed
+	heredocFeed
+	descriptorFeed
+)
+
+// feed is what a simple command reads on its standard input: none the line
+// shows, a pipe from the command before it, writer, nil when that is not one
+// simple command, as in { a; b; } | sh; the file a < redirection names, a
+// here-string's word, or a descriptor <& duplicates, as text; or a
+// here-document. The last redirection on the command decides.
+type feed struct {
+	kind   int
+	text   string
+	writer *simple
 }
 
 // The kinds of word a redirection operator written apart from its target
@@ -103,7 +126,11 @@ var wholeVariable = regexp.MustCompile(`^\$(?:([A-Za-z_][A-Za-z0-9_]*)|\{([A-Za-
 // stays in its word, so that $e and ${e} read as written, but before ( it
 // opens a substitution or arithmetic, and before a quote it is dropped. An
 // argument that is wholly $NAME or ${NAME} is the value the line last
-// assigned NAME before it, as substituted describes (ADR-0361).
+// assigned NAME before it, as substituted describes (ADR-0361). A # that
+// begins a word outside quotes begins a comment, which runs to the line's
+// end. A single | feeds the next command a pipe from the one before it, and
+// a shell that reads its script on its standard input is followed by the
+// commands of that script, as fed reads them (ADR-0361).
 func parse(line string) []simple {
 	var out []simple
 	var cur simple
@@ -113,7 +140,7 @@ func parse(line string) []simple {
 	var subs []substitution
 	var pending []heredoc
 	start, arith, skip := 0, 0, 0
-	redir, awaits := -1, noTarget
+	redir, awaits, feeding := -1, noTarget, noFeed
 	// from and at are where the word being read begins and ends on the line;
 	// opaque says a command substitution or a ( opened inside it
 	from, at, opaque := 0, 0, false
@@ -132,17 +159,24 @@ func parse(line string) []simple {
 				cur.args = append(cur.args, w[:redir])
 			}
 			target, kind := operator(w[redir:])
-			if target == "" {
-				awaits = kind
-			} else if kind == fileTarget || kind == dupTarget && !descriptor(target) {
+			reads := feedOf(w[redir:])
+			switch {
+			case target == "":
+				awaits, feeding = kind, reads
+			case kind == fileTarget || kind == dupTarget && !descriptor(target):
 				cur.targets = append(cur.targets, target)
+			case reads != noFeed:
+				cur.in = feed{kind: reads, text: target}
 			}
 		case awaits != noTarget:
 			cur.words = append(cur.words, w)
 			if awaits == fileTarget || awaits == dupTarget && !descriptor(w) {
 				cur.targets = append(cur.targets, w)
 			}
-			awaits = noTarget
+			if feeding != noFeed {
+				cur.in = feed{kind: feeding, text: w}
+			}
+			awaits, feeding = noTarget, noFeed
 		default:
 			ws := substituted(line[from:at], w, vars)
 			cur.words = append(cur.words, ws...)
@@ -160,8 +194,9 @@ func parse(line string) []simple {
 		bind(vars, cur.args, made)
 		if len(cur.words) > 0 {
 			out = append(out, cur)
+			out = append(out, fed(cur)...)
 		}
-		cur, awaits, made = simple{}, noTarget, nil
+		cur, awaits, feeding, made = simple{}, noTarget, noFeed, nil
 	}
 	for i, r := range line {
 		if i < skip {
@@ -224,7 +259,7 @@ func parse(line string) []simple {
 				inWord, skip, from = true, i+2, i
 				continue
 			}
-			pending, skip = append(pending, h), next
+			pending, skip, cur.in = append(pending, h), next, feed{kind: heredocFeed}
 		case r == '\n' && len(pending) > 0:
 			split()
 			body, next := bodies(line, i+1, pending)
@@ -250,6 +285,23 @@ func parse(line string) []simple {
 		case (r == '{' || r == '}') && (inWord || !group(line[i+1:], r)):
 			word.WriteRune(r)
 			inWord = true
+		case r == '#' && !inWord:
+			skip = len(line)
+			if end := strings.IndexByte(line[i:], '\n'); end >= 0 {
+				skip = i + end
+			}
+		case r == '|' && !strings.HasPrefix(line[i+1:], "|") && !strings.HasSuffix(line[:i], "|"):
+			end()
+			var writer *simple
+			if len(cur.words) > 0 {
+				w := cur
+				writer = &w
+			}
+			split()
+			cur.in = feed{kind: pipeFeed, writer: writer}
+			if strings.HasPrefix(line[i+1:], "&") {
+				skip = i + 2
+			}
 		case r == ';' || r == '&' || r == '|' || r == '\n' || r == '(' || r == ')' || r == '`' || r == '{' || r == '}':
 			opaque = r == '(' || r == '`'
 			split()
@@ -371,6 +423,168 @@ func operator(w string) (target string, kind int) {
 		return w[1:], fileTarget
 	}
 	return w, fileTarget
+}
+
+// feedOf is what a redirection written from its operator on, as <f, 0<f,
+// <<<word, or <&3, feeds the command's standard input: a file, a
+// here-string, or a descriptor; noFeed when it is no input redirection or
+// redirects another descriptor than 0, as 3<f does.
+func feedOf(w string) int {
+	op := strings.TrimLeft(w, "0123456789")
+	if n := w[:len(w)-len(op)]; n != "" && n != "0" {
+		return noFeed
+	}
+	switch {
+	case strings.HasPrefix(op, "<<<"):
+		return stringFeed
+	case strings.HasPrefix(op, "<&"):
+		return descriptorFeed
+	case strings.HasPrefix(op, "<"):
+		return fileFeed
+	}
+	return noFeed
+}
+
+// fed are the commands of the script a shell reads on its standard input,
+// when c runs one that does, as shellScript finds it, for the guard to check
+// as the line's own (ADR-0361): a here-string's, or what echo or printf
+// writes into a pipe to it, split into its commands. A file it reads, as
+// sh < f or cat f | sh feed it, is a command that names it to the shell, sh
+// f, which refuse reads the file of; and a pipe from any other program, or
+// from more than one simple command, is a command that names the program's
+// output to the shell, as the shell's process substitution does, sh <(curl
+// x), which refuse cannot read. A cat that names no file passes on its own
+// input. A heredoc's body is read where parse reads it, and a shell with no
+// input the line shows reads none. A shell xargs runs takes its operands from
+// xargs's input, which the guard does not read, so its script is named as an
+// output it cannot read, sh <(…).
+func fed(c simple) []simple {
+	i := programAt(c.args)
+	if i == len(c.args) || !slices.Contains(shells, path.Base(c.args[i])) {
+		return nil
+	}
+	if _, stdin := shellScript(c.args[i+1:]); !stdin {
+		return nil
+	}
+	if slices.ContainsFunc(c.args[:i], func(w string) bool { return path.Base(w) == "xargs" }) {
+		return feeds(c.args[i], feed{kind: pipeFeed})
+	}
+	return feeds(c.args[i], c.in)
+}
+
+// feeds are the commands the script shell reads from in holds, as fed
+// describes.
+func feeds(shell string, in feed) []simple {
+	named := func(file string) simple {
+		return simple{words: []string{shell, file}, args: []string{shell, file}}
+	}
+	switch in.kind {
+	case stringFeed:
+		return parse(in.text)
+	case fileFeed:
+		return []simple{named(in.text)}
+	case descriptorFeed:
+		return []simple{named("<(…)")}
+	case pipeFeed:
+		if in.writer == nil {
+			return []simple{named("<(…)")}
+		}
+		args := in.writer.args
+		i := programAt(args)
+		if i == len(args) {
+			return nil
+		}
+		switch path.Base(args[i]) {
+		case "echo":
+			return parse(echoed(args[i+1:]))
+		case "printf":
+			return parse(printed(args[i+1:]))
+		case "cat":
+			var out []simple
+			files := positionals(args[i+1:], nil)
+			for _, f := range files {
+				if f != "-" {
+					out = append(out, named(f))
+				}
+			}
+			if len(files) == 0 || slices.Contains(files, "-") {
+				out = append(out, feeds(shell, in.writer.in)...)
+			}
+			return out
+		}
+		return []simple{named("<(" + strings.Join(args[i:], " ") + ")")}
+	}
+	return nil
+}
+
+// echoFlags matches a word of echo's flags, -n, -e, and -E.
+var echoFlags = regexp.MustCompile(`^-[neE]+$`)
+
+// echoed is what echo writes given args, as the guard reads it: the words
+// after its flags joined by blanks, each \n in them a newline.
+func echoed(args []string) string {
+	for len(args) > 0 && echoFlags.MatchString(args[0]) {
+		args = args[1:]
+	}
+	return strings.ReplaceAll(strings.Join(args, " "), `\n`, "\n")
+}
+
+// printed is what printf writes given args, as the guard reads it: its
+// format as written but for each \n, a newline, then each further argument on
+// a line of its own, so that every word it may print is read.
+func printed(args []string) string {
+	if len(args) > 0 && args[0] == "--" {
+		args = args[1:]
+	}
+	if len(args) == 0 {
+		return ""
+	}
+	return strings.Join(append([]string{strings.ReplaceAll(args[0], `\n`, "\n")}, args[1:]...), "\n")
+}
+
+// shellValues are a shell's flags that take the next word as their value.
+var shellValues = map[string]bool{"-o": true, "+o": true, "-O": true, "+O": true, "--rcfile": true, "--init-file": true}
+
+// shellScript reads the words after a shell's name, rest, for where its
+// script is: file is the index in rest of the operand that names the file
+// it runs, -1 when none does, and stdin says it reads its script on its
+// standard input. Neither holds when -c gives it its script. The first word
+// that is not a flag, or follows - or --, names the file, unless -s says
+// the script is on standard input and the operands are its arguments.
+func shellScript(rest []string) (file int, stdin bool) {
+	reads := false
+	for i := 0; i < len(rest); i++ {
+		w := rest[i]
+		switch {
+		case w == "-" || w == "--":
+			if i+1 < len(rest) && !reads {
+				return i + 1, false
+			}
+			return -1, true
+		case shellFlags.MatchString(w):
+			return -1, false
+		case shellValues[w]:
+			i++
+		case len(w) > 1 && (w[0] == '-' || w[0] == '+'):
+			reads = reads || w[0] == '-' && w[1] != '-' && strings.ContainsRune(w, 's')
+		case reads:
+			return -1, true
+		default:
+			return i, false
+		}
+	}
+	return -1, true
+}
+
+// programAt is the index in words of a simple command's program word: past
+// the reserved words of reservedWords, then as program finds it; len(words)
+// when there is none.
+func programAt(words []string) int {
+	n := 0
+	for n < len(words) && slices.Contains(reservedWords, words[n]) {
+		n++
+	}
+	return n + program(words[n:])
 }
 
 // descriptor says whether a duplication's target is a descriptor, as in

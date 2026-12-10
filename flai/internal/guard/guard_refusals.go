@@ -1,14 +1,20 @@
 package guard
 
 import (
+	"bytes"
 	"cmp"
+	"errors"
 	"fmt"
+	"io"
+	"io/fs"
+	"os"
 	"path"
 	"path/filepath"
 	"regexp"
 	"slices"
 	"strings"
 
+	"github.com/bytepunx/system-flow/flai/internal/execx"
 	"github.com/bytepunx/system-flow/flai/internal/manifest"
 	"github.com/bytepunx/system-flow/flai/internal/workflow"
 )
@@ -302,12 +308,21 @@ var (
 // (I-0426), up to a word find -exec ends at, ; or +; but those of flai
 // kluster exec, which runs the command it is given, are. Rules that hold an
 // agent to a role refuse a command whose program word still holds an
-// expansion, as unreadProgram finds it (ADR-0361).
+// expansion, as unreadProgram finds it (ADR-0361). The script of a file a
+// shell runs, as given judges it, is checked too.
 func (g Guard) refuse(words []string, r rules) (why, needs string) {
+	return g.refuseIn(words, r, 0)
+}
+
+// refuseIn is refuse of a command depth script files deep.
+func (g Guard) refuseIn(words []string, r rules, depth int) (why, needs string) {
 	if r.role {
 		if w := unreadProgram(words); w != "" {
 			return fmt.Sprintf("its program, %s, is a word the shell expands as it runs, so the guard cannot tell what it runs (ADR-0361); write the program out by its name or path", w), ""
 		}
+	}
+	if why, needs := g.given(words, r, depth); why != "" {
+		return why, needs
 	}
 	for i := 0; i < len(words); i++ {
 		w := words[i]
@@ -319,14 +334,14 @@ func (g Guard) refuse(words []string, r rules) (why, needs string) {
 		case "sh", "bash", "zsh", "dash", "ksh":
 			for j, f := range rest {
 				if shellFlags.MatchString(f) && j+1 < len(rest) {
-					if why, needs := g.script(rest[j+1], r); why != "" {
+					if _, why, needs := g.script(rest[j+1], r, depth); why != "" {
 						return why, needs
 					}
 					break
 				}
 			}
 		case "eval":
-			if why, needs := g.script(strings.Join(rest, " "), r); why != "" {
+			if _, why, needs := g.script(strings.Join(rest, " "), r, depth); why != "" {
 				return why, needs
 			}
 		case "flai", "flai.sh":
@@ -361,12 +376,9 @@ var reservedWords = []string{"!", "do", "elif", "else", "if", "then", "until", "
 // first word past the reserved words of reservedWords, assignments, and the
 // wrappers that run the next word, env, sudo, command, exec, nohup, nice,
 // time, timeout, stdbuf, and xargs, with their flags and timeout's duration,
-// as program finds it.
+// as programAt finds it.
 func unreadProgram(words []string) string {
-	for len(words) > 0 && slices.Contains(reservedWords, words[0]) {
-		words = words[1:]
-	}
-	if i := program(words); i < len(words) && strings.ContainsAny(words[i], "$`") {
+	if i := programAt(words); i < len(words) && strings.ContainsAny(words[i], "$`") {
 		return words[i]
 	}
 	return ""
@@ -381,14 +393,181 @@ func flaiArguments(rest []string) int {
 	return len(rest)
 }
 
-// script checks each simple command of a script a shell is given against r.
-func (g Guard) script(text string, r rules) (why, needs string) {
+// script checks each simple command of a script a shell is given, depth
+// script files deep, against r: the first it refuses, why, and the
+// permission that would allow it.
+func (g Guard) script(text string, r rules, depth int) (refused []string, why, needs string) {
 	for _, c := range arguments(text) {
-		if why, needs := g.refuse(c, r); why != "" {
-			return why, needs
+		if why, needs := g.refuseIn(c, r, depth); why != "" {
+			return c, why, needs
 		}
 	}
+	return nil, "", ""
+}
+
+// scriptLimit is the size of the largest script file the guard reads, and
+// scriptDepth how many script files deep it reads one that runs another
+// (ADR-0361).
+const (
+	scriptLimit = 64 << 10
+	scriptDepth = 8
+)
+
+// errNotRegular says a script file is not a regular file, such as a pipe or
+// a terminal, which the guard does not open.
+var errNotRegular = errors.New("is not a regular file")
+
+// given judges the script a simple command runs from a file, depth script
+// files deep, as script judges a shell's -c (ADR-0361): the file a shell's
+// first operand names, as shellScript finds it, and the one source or .
+// names, as fileScript reads them; and its program, when that is a path
+// holding a /, as runScript reads it.
+func (g Guard) given(words []string, r rules, depth int) (why, needs string) {
+	i := programAt(words)
+	if i == len(words) {
+		return "", ""
+	}
+	w, rest := words[i], words[i+1:]
+	switch {
+	case slices.Contains(shells, path.Base(w)):
+		if at, _ := shellScript(rest); at >= 0 {
+			return g.fileScript(rest[at], r, depth)
+		}
+	case w == "source" || w == ".":
+		if len(rest) > 0 {
+			return g.fileScript(rest[0], r, depth)
+		}
+	case strings.Contains(w, "/"):
+		return g.runScript(w, r, depth)
+	}
 	return "", ""
+}
+
+// fileScript judges the script file name a shell is given, read relative to
+// the working directory: each of its commands against r, and, under a role's
+// rules, a file it cannot read, one that does not exist, is not a regular
+// file, or is over scriptLimit, or a program's output, which parse names as
+// <(program). A script the project tracks under its scripts/ folder, as
+// ProjectScript says, passes.
+func (g Guard) fileScript(name string, r rules, depth int) (why, needs string) {
+	if strings.HasPrefix(name, "<(") {
+		if r.role {
+			return unreadScript(name, "is another program's output"), ""
+		}
+		return "", ""
+	}
+	data, err := g.readScript(name)
+	return g.judgeScript(name, data, err, r, depth)
+}
+
+// runScript judges the file a command runs as its program, name, when it
+// exists and its first line is a #! naming a shell, as fileScript does; any
+// other file, or one that does not exist, is not read and passes.
+func (g Guard) runScript(name string, r rules, depth int) (why, needs string) {
+	data, err := g.readScript(name)
+	if err != nil || !shebangShell(data) {
+		return "", ""
+	}
+	return g.judgeScript(name, data, nil, r, depth)
+}
+
+// judgeScript judges the script file name, as fileScript describes, given
+// what reading it gave: its first bytes, up to one past scriptLimit, or err.
+func (g Guard) judgeScript(name string, data []byte, err error, r rules, depth int) (why, needs string) {
+	reason := ""
+	switch {
+	case errors.Is(err, fs.ErrNotExist):
+		reason = "does not exist"
+	case errors.Is(err, errNotRegular):
+		reason = errNotRegular.Error()
+	case err != nil:
+		reason = "cannot be read (" + err.Error() + ")"
+	case len(data) > scriptLimit:
+		reason = fmt.Sprintf("is over %d KB", scriptLimit>>10)
+	case depth >= scriptDepth:
+		reason = fmt.Sprintf("runs script files more than %d deep", scriptDepth)
+	default:
+		if c, w, n := g.script(string(data), r, depth+1); w != "" {
+			why, needs = fmt.Sprintf("its script, %s, runs %q: %s", name, strings.Join(c, " "), w), n
+		}
+	}
+	if reason != "" && r.role {
+		why = unreadScript(name, reason)
+	}
+	if why != "" && g.projectScript(name) {
+		return "", ""
+	}
+	return why, needs
+}
+
+// unreadScript says why a role's rules refuse a shell the script file name,
+// which the guard cannot read for reason (ADR-0361).
+func unreadScript(name, reason string) string {
+	return fmt.Sprintf("its script, %s, %s, so the guard cannot read it (ADR-0361); write the script out, for example as sh -c '…' or a heredoc", name, reason)
+}
+
+// readScript reads the script file name with ReadScript, or, while it is
+// nil, from the file system as readScriptFile does.
+func (g Guard) readScript(name string) ([]byte, error) {
+	if g.ReadScript != nil {
+		return g.ReadScript(name)
+	}
+	return readScriptFile(name)
+}
+
+// readScriptFile reads the file name, relative to the working directory, up
+// to one byte past scriptLimit; a file that is not a regular one is not
+// opened, so that a pipe or a terminal does not hold the guard.
+func readScriptFile(name string) ([]byte, error) {
+	info, err := os.Stat(name)
+	if err != nil {
+		return nil, err
+	}
+	if !info.Mode().IsRegular() {
+		return nil, errNotRegular
+	}
+	f, err := os.Open(name)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = f.Close() }()
+	return io.ReadAll(io.LimitReader(f, scriptLimit+1))
+}
+
+// projectScript says whether name is a script the project tracks under its
+// scripts/ folder, with ProjectScript, or, while it is nil, as
+// trackedScript does.
+func (g Guard) projectScript(name string) bool {
+	if g.ProjectScript != nil {
+		return g.ProjectScript(name)
+	}
+	return trackedScript(name)
+}
+
+// trackedScript says whether git tracks the file name, relative to the
+// working directory, under the scripts/ folder at the root of the checkout
+// the working directory is in.
+func trackedScript(name string) bool {
+	out, err := execx.System{}.Run("", "git", "ls-files", "--full-name", "--error-unmatch", "--", name)
+	return err == nil && strings.HasPrefix(out, "scripts/") && !strings.Contains(out, "\n")
+}
+
+// shebangShell says whether a file's text begins with a #! line that names a
+// shell, directly, as #!/bin/sh, or through env, as #!/usr/bin/env bash.
+func shebangShell(text []byte) bool {
+	line, _, _ := bytes.Cut(text, []byte("\n"))
+	rest, ok := bytes.CutPrefix(line, []byte("#!"))
+	if !ok {
+		return false
+	}
+	f := strings.Fields(string(rest))
+	if len(f) > 0 && path.Base(f[0]) == "env" {
+		f = f[1:]
+		for len(f) > 0 && (strings.HasPrefix(f[0], "-") || assignment.MatchString(f[0])) {
+			f = f[1:]
+		}
+	}
+	return len(f) > 0 && slices.Contains(shells, path.Base(f[0]))
 }
 
 // subcommands is the first two words of another program's than flai that
