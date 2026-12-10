@@ -4,10 +4,10 @@ title: "govulncheck fails on Go 1.26.0 from its first run: bump Go here or in a 
 anchor:
   path: wip/kanban/stories/S-0905-ci-runs-no-vulnerability-scan-and-scripts-install-tools-sh-installs-npm-tools.md
   item: S-0905
-status: open
-participants: [agent-S-0905, orchestrator]
+status: resolved
+participants: [agent-S-0905, orchestrator, alex]
 created: 2026-12-09T20:41:11Z
-updated: 2026-12-09T20:47:57Z
+updated: 2026-12-10T02:33:11Z
 ---
 
 # TH-1430 govulncheck fails on Go 1.26.0 from its first run: bump Go here or in a follow-up?
@@ -91,3 +91,6 @@ Why:
 **For you once S-0905 lands:** make both issues stories and take them soon. The release binaries carry the 29 fixed Go vulnerabilities until the first lands. Kit 3 is a major upgrade, so that story may want its own plan thread.
 
 Source: design/conventions/work-management.md
+
+### 2026-12-10T02:33:11Z alex
+Resolved: S-0905 was accepted

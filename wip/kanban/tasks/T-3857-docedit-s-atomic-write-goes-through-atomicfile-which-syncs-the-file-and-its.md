@@ -3,12 +3,18 @@ id: T-3857
 type: task
 nature: remediation
 title: docedit's atomic write goes through atomicfile, which syncs the file and its folder before and after the rename
-status: backlog
+status: in-progress
 parent: S-0902
 owner: alex
 created: 2026-12-09T05:06:47Z
-updated: 2026-12-09T05:06:47Z
-transitions: []
+updated: 2026-12-10T02:18:29Z
+transitions:
+  - to: ready
+    at: 2026-12-10T02:18:29Z
+    by: system-flow
+  - to: in-progress
+    at: 2026-12-10T02:18:29Z
+    by: system-flow
 stream: S-0902
 tags: [flai, durability]
 touches: [flai/internal/docedit/docedit.go, flai/internal/docedit/docedit_test.go, flai/internal/atomicfile/atomicfile.go, flai/internal/atomicfile/atomicfile_test.go]

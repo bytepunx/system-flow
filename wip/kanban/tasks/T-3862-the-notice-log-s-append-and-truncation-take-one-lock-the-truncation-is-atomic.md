@@ -3,12 +3,18 @@ id: T-3862
 type: task
 nature: remediation
 title: The notice log's append and truncation take one lock, the truncation is atomic, and their errors are not dropped
-status: backlog
+status: in-progress
 parent: S-0902
 owner: alex
 created: 2026-12-09T05:06:54Z
-updated: 2026-12-09T05:06:54Z
-transitions: []
+updated: 2026-12-10T02:18:30Z
+transitions:
+  - to: ready
+    at: 2026-12-10T02:18:29Z
+    by: system-flow
+  - to: in-progress
+    at: 2026-12-10T02:18:30Z
+    by: system-flow
 stream: S-0902
 tags: [flai, concurrency]
 touches: [flai/internal/itemedit/notice.go, flai/internal/itemedit/notice_test.go]

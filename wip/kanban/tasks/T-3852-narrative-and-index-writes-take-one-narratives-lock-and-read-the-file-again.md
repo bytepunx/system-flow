@@ -3,12 +3,18 @@ id: T-3852
 type: task
 nature: remediation
 title: Narrative and index writes take one narratives lock and read the file again inside it
-status: backlog
+status: in-progress
 parent: S-0902
 owner: alex
 created: 2026-12-09T05:06:41Z
-updated: 2026-12-09T05:06:41Z
-transitions: []
+updated: 2026-12-10T02:18:29Z
+transitions:
+  - to: ready
+    at: 2026-12-10T02:18:28Z
+    by: system-flow
+  - to: in-progress
+    at: 2026-12-10T02:18:29Z
+    by: system-flow
 stream: S-0902
 tags: [flai, concurrency]
 touches: [flai/internal/workitem/narrative.go, flai/internal/workitem/itemlock.go, flai/internal/workitem/narrative_test.go]
