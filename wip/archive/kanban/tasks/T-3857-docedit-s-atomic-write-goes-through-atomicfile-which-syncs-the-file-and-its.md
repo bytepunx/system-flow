@@ -3,11 +3,11 @@ id: T-3857
 type: task
 nature: remediation
 title: docedit's atomic write goes through atomicfile, which syncs the file and its folder before and after the rename
-status: in-progress
+status: done
 parent: S-0902
 owner: alex
 created: 2026-12-09T05:06:47Z
-updated: 2026-12-10T02:18:29Z
+updated: 2026-12-10T02:57:20Z
 transitions:
   - to: ready
     at: 2026-12-10T02:18:29Z
@@ -15,9 +15,24 @@ transitions:
   - to: in-progress
     at: 2026-12-10T02:18:29Z
     by: system-flow
+  - to: done
+    at: 2026-12-10T02:57:20Z
+    by: agent-S-0902
 stream: S-0902
 tags: [flai, durability]
 touches: [flai/internal/docedit/docedit.go, flai/internal/docedit/docedit_test.go, flai/internal/atomicfile/atomicfile.go, flai/internal/atomicfile/atomicfile_test.go]
+usage:
+  source: log
+  seconds: 2331
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 18
+      output: 5528
+      cache_read: 1130159
+      cache_write: 68484
+      cost: 0.7276
 ---
 # T-3857 docedit's atomic write goes through atomicfile, which syncs the file and its folder before and after the rename
 

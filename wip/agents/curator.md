@@ -1,9 +1,9 @@
 ---
 kind: curator
-accrued_cost: 489.6703
-accrued_seconds: 80746
-tasks_completed: 348
-last_run: 2026-12-10T02:18:05Z
+accrued_cost: 490.3303
+accrued_seconds: 80818
+tasks_completed: 349
+last_run: 2026-12-10T02:34:34Z
 ---
 
 # Curator activity
@@ -2795,3 +2795,11 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: none
 - Seconds: 55
 - Cost: 0.5523 USD, estimated
+
+### 2026-12-10T02:34:34Z
+
+- Summary: I wrote D-0737 (`scripts/lint-md.sh` installs its fallback markdownlint-cli2 in a fresh folder renamed into place, so concurrent close-outs don't break each other), merged nothing, absorbed nothing, and `flai digest compact` compacted nothing; S-0905's other 8 decisions are either already in `design/tech/ci.md` or the D-0694 practice applied, or are task bookkeeping.
+- Trigger: accepted S-0905
+- Items: D-0737
+- Seconds: 72
+- Cost: 0.6600 USD, estimated

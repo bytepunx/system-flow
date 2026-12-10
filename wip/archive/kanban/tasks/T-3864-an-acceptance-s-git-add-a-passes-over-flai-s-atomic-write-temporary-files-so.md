@@ -3,16 +3,37 @@ id: T-3864
 type: task
 nature: remediation
 title: An acceptance's git add -A passes over flai's atomic-write temporary files, so another writer's rename cannot stop its commit
-status: backlog
+status: done
 parent: S-0902
 owner: alex
 created: 2026-12-09T05:07:03Z
-updated: 2026-12-09T05:07:03Z
-transitions: []
+updated: 2026-12-10T03:26:09Z
+transitions:
+  - to: ready
+    at: 2026-12-10T03:05:06Z
+    by: system-flow
+  - to: in-progress
+    at: 2026-12-10T03:05:06Z
+    by: system-flow
+  - to: done
+    at: 2026-12-10T03:26:09Z
+    by: agent-S-0902
 stream: S-0902
 tags: [flai, accept]
 touches: [flai/cmd/accept_batch_dirty.go, flai/cmd/accept_batch_dirty_test.go, flai/cmd/accept.go]
 after: [T-3857]
+usage:
+  source: log
+  seconds: 1263
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 40
+      output: 12608
+      cache_read: 2577355
+      cache_write: 156181
+      cost: 1.6593
 ---
 # T-3864 An acceptance's git add -A passes over flai's atomic-write temporary files, so another writer's rename cannot stop its commit
 

@@ -3,10 +3,10 @@ id: S-0902
 type: story
 nature: improvement
 title: Narrative, index, and notice-log writes take no lock, and docedit's atomic write does not sync before its rename
-status: in-progress
+status: done
 owner: alex
 created: 2026-12-09T00:06:12Z
-updated: 2026-12-10T02:17:13Z
+updated: 2026-12-10T03:40:13Z
 transitions:
   - to: ready
     at: 2026-12-09T05:12:13Z
@@ -20,18 +20,36 @@ transitions:
   - to: in-progress
     at: 2026-12-10T02:17:13Z
     by: agent-S-0902
+  - to: review
+    at: 2026-12-10T03:38:57Z
+    by: agent-S-0902
+  - to: done
+    at: 2026-12-10T03:40:13Z
+    by: orchestrator
 tags: []
 topics: [cli]
-touches: [flai/internal/workitem/narrative.go, flai/internal/workitem/itemlock.go, flai/internal/workitem/narrative_test.go, flai/internal/docedit/docedit.go, flai/internal/docedit/docedit_test.go, flai/internal/atomicfile/atomicfile.go, flai/internal/atomicfile/atomicfile_test.go, flai/internal/itemedit/notice.go, flai/internal/itemedit/notice_test.go, flai/cmd/accept_batch_dirty.go, flai/cmd/accept_batch_dirty_test.go, flai/cmd/accept.go, design/system/agent-narrative.md, design/system/flai-cli.md, design/issues/I-0391-narrative-index-and-notice-log-writes-take-no-lock-and-docedit-s-atomic-write.md, design/issues/summary.md, design/adrs]
+touches: [flai/internal/workitem/narrative.go, flai/internal/workitem/itemlock.go, flai/internal/workitem/narrative_test.go, flai/internal/docedit/docedit.go, flai/internal/docedit/docedit_test.go, flai/internal/atomicfile/atomicfile.go, flai/internal/atomicfile/atomicfile_test.go, flai/internal/itemedit/notice.go, flai/internal/itemedit/notice_test.go, flai/cmd/accept_batch_dirty.go, flai/cmd/accept_batch_dirty_test.go, flai/cmd/accept.go, design/system/agent-narrative.md, design/system/flai-cli.md, design/issues/I-0391-narrative-index-and-notice-log-writes-take-no-lock-and-docedit-s-atomic-write.md, design/issues/summary.md, design/adrs, design/issues/I-0464-testlayergivestheargumentsscriptsagentimagegives-looks-for-pnpm-version-in.md, flai/internal/agentimage/layer_test.go]
 agent:
   harness: claude-code
   model: claude-opus-5-5
   config:
     effort: high
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 4918
+  priced_by: harness
+  turns:
+    - day: 2026-12-10
+      ceremony: 2
+      hand_edits: 1
+      work: 56
+  models:
+    - model: claude-opus-5-5
+      input: 358
+      output: 112753
+      cache_read: 23049965
+      cache_write: 1396764
+      cost: 14.8396
   strategic:
     - kind: planner
       seconds: 9
@@ -106,8 +124,8 @@ finalized:
 This story remediates [I-0391](../../../design/issues/I-0391-narrative-index-and-notice-log-writes-take-no-lock-and-docedit-s-atomic-write.md), "Narrative, index, and notice-log writes take no lock, and docedit's atomic write does not sync before its rename", which the analyses in [2026-11-16-all.md](../../../design/analysis/2026-11-16-all.md) and [2026-12-02-all.md](../../../design/analysis/2026-12-02-all.md) found. The issue recommends no solution yet: propose one from its instances before building it.
 
 ## Acceptance criteria
-- [ ] The cause I-0391 describes no longer occurs, with a test that reproduces it where one fits
-- [ ] I-0391 is closed with `flai issue close I-0391 --reason` saying what fixed it
+- [x] The cause I-0391 describes no longer occurs, with a test that reproduces it where one fits
+- [x] I-0391 is closed with `flai issue close I-0391 --reason` saying what fixed it
 
 ## Tasks
 - T-3852 Narrative and index writes take one narratives lock and read the file again inside it
@@ -115,6 +133,7 @@ This story remediates [I-0391](../../../design/issues/I-0391-narrative-index-and
 - T-3862 The notice log's append and truncation take one lock, the truncation is atomic, and their errors are not dropped
 - T-3864 An acceptance's git add -A passes over flai's atomic-write temporary files, so another writer's rename cannot stop its commit
 - T-3868 Record the narratives lock, the notice-log lock, and the acceptance's temporary-file exclusion in an ADR and the design, and close I-0391
+- T-3937 TestLayerGivesTheArgumentsScriptsAgentImageGives reads the pnpm pin from scripts/tools/pnpm/package.json
 
 ## Notes
 
@@ -151,3 +170,12 @@ No `after`: the story reads nothing another open story writes.
 Forecast: `flai forecast` gave 36m, from 112 s per unit of size over 211 done large improvement stories, times size 19. Raised to 2h. The story makes four lock or sync fixes in four packages, each with a concurrency or durability test, and adds an ADR. The close-out alone took 14m and 31m on S-0897 and S-0900 today. Delivery 2026-12-09T07:30Z assumes the draft is finalized and pulled within the hour; it is 3rd in the pull order behind S-0896, S-0241, and S-0901.
 
 Cost of delay: `flai cod` gives 2.50 USD a week, 1m lost per 168h cycle at 150 USD an hour. It stands: the 1m is the operator's input from I-0391's Impact, and the measured instance cost 26 s. A lost narrative write or an empty document after a crash is a risk the inputs do not price, and they are the operator's to change.
+
+### Accepted by the orchestrator
+
+- Verified: 59421c523c19b2a4b9d621ff22438c17b55382ac
+- At: 2026-12-10T03:40:13Z
+
+Verdict: both criteria met at 59421c5; the close-out passed every step there.
+- 1: flai/internal/workitem/narrative.go, flai/internal/workitem/itemlock.go, flai/internal/workitem/narrative_test.go, flai/internal/docedit/docedit.go, flai/internal/docedit/docedit_test.go, flai/internal/atomicfile/atomicfile.go, flai/internal/atomicfile/atomicfile_test.go, flai/internal/itemedit/notice.go, flai/internal/itemedit/notice_test.go, flai/cmd/accept.go, flai/cmd/accept_batch_dirty.go, flai/cmd/accept_batch_dirty_test.go
+- 2: design/issues/I-0391-narrative-index-and-notice-log-writes-take-no-lock-and-docedit-s-atomic-write.md, design/issues/summary.md

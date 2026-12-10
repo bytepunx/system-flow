@@ -3,16 +3,37 @@ id: T-3868
 type: task
 nature: remediation
 title: Record the narratives lock, the notice-log lock, and the acceptance's temporary-file exclusion in an ADR and the design, and close I-0391
-status: backlog
+status: done
 parent: S-0902
 owner: alex
 created: 2026-12-09T05:07:12Z
-updated: 2026-12-09T05:07:12Z
-transitions: []
+updated: 2026-12-10T03:27:37Z
+transitions:
+  - to: ready
+    at: 2026-12-10T03:26:21Z
+    by: system-flow
+  - to: in-progress
+    at: 2026-12-10T03:26:21Z
+    by: system-flow
+  - to: done
+    at: 2026-12-10T03:27:37Z
+    by: agent-S-0902
 stream: S-0902
 tags: [design, issues]
-touches: [design/system/agent-narrative.md, design/system/flai-cli.md, design/issues/I-0391-narrative-index-and-notice-log-writes-take-no-lock-and-docedit-s-atomic-write.md, design/issues/summary.md]
+touches: [design/system/agent-narrative.md, design/system/flai-cli.md, design/issues/I-0391-narrative-index-and-notice-log-writes-take-no-lock-and-docedit-s-atomic-write.md, design/issues/summary.md, design/adrs/0364-every-narrative-and-narratives-index-write-takes-one-narratives-lock-and-reads.md, design/adrs/README.md]
 after: [T-3852, T-3862, T-3864]
+usage:
+  source: log
+  seconds: 76
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 44
+      output: 13840
+      cache_read: 2829339
+      cache_write: 171450
+      cost: 1.8215
 ---
 # T-3868 Record the narratives lock, the notice-log lock, and the acceptance's temporary-file exclusion in an ADR and the design, and close I-0391
 

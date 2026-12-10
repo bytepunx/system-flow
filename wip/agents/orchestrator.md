@@ -1,9 +1,9 @@
 ---
 kind: orchestrator
-accrued_cost: 2390.8172
-accrued_seconds: 1601925
-tasks_completed: 4917
-last_run: 2026-12-10T02:19:17Z
+accrued_cost: 2392.3164
+accrued_seconds: 1602187
+tasks_completed: 4927
+last_run: 2026-12-10T02:41:39Z
 ---
 
 # Orchestrator activity
@@ -34459,6 +34459,76 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: none
 - Seconds: 27
 - Cost: 0.2854 USD, estimated
+
+### 2026-12-10T02:36:35Z
+
+- Summary: Left drafts S-0924, S-0925, S-0926 as they are: their planners are still running (flai plan --candidates). S-0925 is complete in flai promote --drafts (wsjf 33.33/h) but has no tasks and no plan thread yet. S-0924 and S-0926 lack a forecast and a value, which their planners write. Each is finalized or given a thread once its planner ends.
+- Items: S-0924, S-0925, S-0926
+- Seconds: 20
+- Cost: 0.1569 USD, estimated
+
+### 2026-12-10T02:36:58Z
+
+- Summary: I left all three drafts, S-0924, S-0925 and S-0926, as they are. A planner is still running on each, so it is too soon to finalize them or open a thread.
+- Items: none
+- Seconds: 23
+- Cost: 0.1221 USD, estimated
+
+### 2026-12-10T02:38:49Z
+
+- Summary: Answered TH-1435, citing design/conventions/strategic-agents.md § As the orchestrator
+- Items: S-0926
+- Seconds: 55
+- Cost: 0.3163 USD, estimated
+
+### 2026-12-10T02:39:09Z
+
+- Summary: Answered TH-1436, citing design/system/project-manifest.md § system-flow.yaml
+- Items: S-0924
+- Seconds: 20
+- Cost: 0.0000 USD
+
+### 2026-12-10T02:39:38Z
+
+- Summary: Recommended an answer on TH-1434, citing design/conventions/strategic-agents.md § As the orchestrator
+- Items: S-0925
+- Seconds: 29
+- Cost: 0.0460 USD, estimated
+
+### 2026-12-10T02:40:05Z
+
+- Summary: Settled planner threads under plan_backlog_stories: approved S-0926's plan and resolved TH-1435; answered TH-1436 (story's agent sets agent.image.args.GO_VERSION with flai manifest set, per project-manifest.md § system-flow.yaml) and resolved it; recommended on TH-1434 approving S-0925's plan (Kit 2 plus an ignored GHSA with guard test), left open since ignoring a high advisory is the operator's decision.
+- Items: S-0924, S-0925, S-0926, TH-1434, TH-1435, TH-1436
+- Seconds: 27
+- Cost: 0.2956 USD, estimated
+
+### 2026-12-10T02:40:23Z
+
+- Summary: Finalized drafts S-0924 (wsjf 33.33/h) and S-0926 (12.5/h), both complete in flai promote --drafts with their plan threads settled; S-0925 stays a draft until TH-1434 is settled. Promoted S-0926 to ready (candidate rank 2, 12.5/h) and applied the wsjf order. Skipped candidate S-0241 (rank 1, 12.5/h): it is blocked and its notes say not to move it to ready until a headless session offers forks (TH-1165). S-0924 is held on overlap with S-0917.
+- Items: S-0924, S-0926, S-0925, S-0241
+- Seconds: 18
+- Cost: 0.0000 USD
+
+### 2026-12-10T02:40:49Z
+
+- Summary: I've settled all six reasons. S-0926 is now in ready, S-0924 is finalized but held behind S-0917, and S-0925 waits on your answer on TH-1434.
+- Items: none
+- Seconds: 26
+- Cost: 0.2116 USD, estimated
+
+### 2026-12-10T02:41:17Z
+
+- Summary: Nothing left for planned:S-0926, thread:TH-1436, planned:S-0924: the previous run settled them. TH-1436 is resolved. S-0926 is finalized and in ready, the only ready story, so there is nothing to order. S-0924 is finalized but held on overlap with S-0917 (a trial merge conflicts in design/system/flai-cli.md), so it is not a promote candidate. S-0241 (rank 1, 12.5/h) is skipped again because it is blocked (TH-1165).
+- Items: S-0926, S-0924, S-0241
+- Seconds: 22
+- Cost: 0.2175 USD, estimated
+
+### 2026-12-10T02:41:39Z
+
+- Summary: I changed nothing this run. My previous run had already handled all three reasons, and I logged that in `wip/agents/orchestrator.md`.
+- Items: none
+- Seconds: 22
+- Cost: 0.1332 USD, estimated
 
 ## Refusals
 
