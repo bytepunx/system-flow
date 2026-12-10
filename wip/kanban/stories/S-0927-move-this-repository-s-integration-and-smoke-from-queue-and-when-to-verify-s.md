@@ -6,7 +6,7 @@ title: Move this repository's integration and smoke from queue and when to verif
 status: backlog
 owner: alex
 created: 2026-12-10T20:35:51Z
-updated: 2026-12-10T20:47:23Z
+updated: 2026-12-10T21:00:19Z
 transitions: []
 tags: [flai]
 touches: [design/workflows/board.md, system-flow.yaml, flai/cmd/suites_e2e_test.go, flai/cmd/testdata/e2e-suites-board.md, design/conventions/tooling.md, design/issues/I-0463-flai-check-finds-manifest-tests-retired-outside-the-story-at-close-out.md, design/issues/summary.md]
@@ -51,10 +51,10 @@ cost_of_delay:
   at: 2026-12-10T20:38:40Z
 forecast:
   duration: 45m
-  delivery: 2026-12-10T21:40:00Z
-  basis: "Its own forecast of 45m; 2nd in the pull order with an in-progress limit of 2, behind S-0917 and S-0241."
+  delivery: 2026-12-10T21:53:00Z
+  basis: "Its own forecast of 45m; 2nd in the pull order with an in-progress limit of 2, behind S-0241."
   by: flai
-  at: 2026-12-10T20:47:23Z
+  at: 2026-12-10T21:00:19Z
 finalized:
   by: orchestrator
   at: 2026-12-10T20:39:39Z
