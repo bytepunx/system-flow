@@ -7,6 +7,7 @@ import (
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
+	"github.com/bytepunx/system-flow/flai/internal/formulas"
 	"github.com/bytepunx/system-flow/flai/internal/harness"
 )
 
@@ -57,7 +58,7 @@ func (s *server) roleRun(ctx context.Context, _ *mcp.CallToolRequest, in RoleRun
 		if strings.TrimSpace(input.Name) == "" {
 			return nil, RoleStarted{}, fmt.Errorf("an input with the value %q has no name: give each input its name, which the role's prompt names, and its value", input.Value)
 		}
-		how += " --input " + input.Name + "=" + input.Value
+		how += " --input " + input.Name + "=" + formulas.ShellWord(input.Value)
 	}
 	if s.roles == nil {
 		return nil, RoleStarted{}, fmt.Errorf("this flai mcp cannot start a role; on the host run %s", how)

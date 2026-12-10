@@ -663,6 +663,124 @@ func TestFormulaRunReadyRefusesBeforeWriting(t *testing.T) {
 	}
 }
 
+// shipFormula is a formula whose flai step and script step each use both of
+// its inputs in their run lines.
+const shipFormula = `---
+title: "Ship {{version}}"
+updated: 2026-12-09
+status: active
+name: ship
+description: "Ship {{version}}."
+nature: remediation
+inputs:
+  - name: version
+    description: The version to ship, such as 1.4.0.
+  - name: note
+    description: The note to ship it with.
+steps:
+  - id: publish
+    title: Publish {{version}}
+    run: {flai: "release publish {{version}} --note {{note}}"}
+  - id: check
+    title: Check {{version}}
+    run: {script: "scripts/test.sh {{version}} {{note}}"}
+    after: [publish]
+---
+
+# Ship
+
+Ship a version.
+
+<!-- system-flow:end-of-baseline -->
+
+## Project additions
+`
+
+// codeSpanText is the text of the markdown code span s opens with, as
+// CommonMark reads it: up to the first backtick run as long as its opening
+// one, with one space stripped from each end when both ends have one; and
+// whether s opens a span that closes.
+func codeSpanText(s string) (string, bool) {
+	n := len(s) - len(strings.TrimLeft(s, "`"))
+	if n == 0 {
+		return "", false
+	}
+	body := s[n:]
+	for i := 0; i < len(body); {
+		if body[i] != '`' {
+			i++
+			continue
+		}
+		j := i
+		for j < len(body) && body[j] == '`' {
+			j++
+		}
+		if j-i == n {
+			text := body[:i]
+			if len(text) >= 2 && text[0] == ' ' && text[len(text)-1] == ' ' && strings.Trim(text, " ") != "" {
+				text = text[1 : len(text)-1]
+			}
+			return text, true
+		}
+		i = j
+	}
+	return "", false
+}
+
+// I-0393: flai formula run writes a flai or script step's run line into its
+// task's Work and Done when with each input's value as one shell word: a safe
+// value bare, and one a shell would read as more than itself single-quoted,
+// in a code span that still renders when the value holds a backtick; and it
+// refuses a value with a newline for an input a run line uses before it
+// writes anything.
+func TestFormulaRunQuotesAnInputInARunLine(t *testing.T) {
+	t.Parallel()
+	root := formulaProject(t, map[string]string{"ship.md": shipFormula})
+	_, errOut, code := runIn(t, root, "formula", "run", "ship", "--input", "version=1.4.0", "--input", "note=one\ntouch pwned")
+	if code == 0 || !strings.Contains(errOut, "formula ship's input note holds the control character U+000A, but step publish's run line uses it") {
+		t.Errorf("a value with a newline: %d %s", code, errOut)
+	}
+	if made := itemFiles(t, root); len(made) != 0 {
+		t.Fatalf("a value with a newline wrote %v", made)
+	}
+	for _, tc := range []struct{ v, word, fence string }{
+		{"docs", "docs", "`"},
+		{"; touch pwned", "'; touch pwned'", "`"},
+		{"$(id)", "'$(id)'", "`"},
+		{"`id`", "'`id`'", "``"},
+		{"it's", `'it'\''s'`, "`"},
+	} {
+		js, errOut, code := runIn(t, root, "formula", "run", "ship", "--input", "version=1.4.0", "--input", "note="+tc.v, "--json")
+		if code != 0 {
+			t.Fatalf("formula run with note %q: %d %s %s", tc.v, code, js, errOut)
+		}
+		var run formulaRunResult
+		if err := json.Unmarshal([]byte(js), &run); err != nil || len(run.Tasks) != 2 {
+			t.Fatalf("formula run --json with note %q: %v %s", tc.v, err, js)
+		}
+		for _, step := range []struct {
+			id, command, work string
+		}{
+			{run.Tasks[0].ID, "flai release publish 1.4.0 --note " + tc.word, "## Work\n\nRun %s.\n"},
+			{run.Tasks[1].ID, "scripts/test.sh 1.4.0 " + tc.word, "## Work\n\nRun %s from the repository root.\n"},
+		} {
+			task := itemFile(t, root, step.id)
+			span := tc.fence + step.command + tc.fence
+			for _, want := range []string{strings.Replace(step.work, "%s", span, 1), "## Done when\n\n" + span + " exits 0.\n"} {
+				if !strings.Contains(task, want) {
+					t.Errorf("note %q: %s lacks %q:\n%s", tc.v, step.id, want, task)
+				}
+			}
+			for _, heading := range []string{"## Work\n\nRun ", "## Done when\n\n"} {
+				_, after, _ := strings.Cut(task, heading)
+				if text, ok := codeSpanText(after); !ok || !strings.HasSuffix(text, " "+formulas.ShellWord(tc.v)) || text != step.command {
+					t.Errorf("note %q: %s's span after %q renders as %q, %v, want %q", tc.v, step.id, heading, text, ok, step.command)
+				}
+			}
+		}
+	}
+}
+
 // S-0421: the tasks are made in file order, save that a step comes after
 // each step its after names.
 func TestFormulaCreationOrder(t *testing.T) {

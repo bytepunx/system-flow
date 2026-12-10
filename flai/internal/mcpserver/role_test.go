@@ -83,3 +83,21 @@ func TestAServerThatCannotStartARoleSaysHow(t *testing.T) {
 		t.Errorf("without a starter: %q", failed)
 	}
 }
+
+// I-0393: the line a server that cannot start a role names takes each input's
+// value as one shell word, so that pasted into a shell it runs no command a
+// value holds: a safe value bare, a hostile one single-quoted.
+func TestTheLineAServerThatCannotStartARoleNamesQuotesEachValue(t *testing.T) {
+	t.Parallel()
+	f := setup(t)
+	inputs := []map[string]any{
+		{"name": "version", "value": "1.4.0"},
+		{"name": "focus", "value": "docs; touch pwned"},
+		{"name": "who", "value": "$(id) `id` it's"},
+	}
+	_, failed := f.call(t, "role_run", map[string]any{"name": "reviewer", "item": "S-0042", "inputs": inputs})
+	want := `on the host run flai role run reviewer S-0042 --input version=1.4.0 --input focus='docs; touch pwned' --input who='$(id) ` + "`id`" + ` it'\''s'`
+	if !strings.Contains(failed, want) {
+		t.Errorf("the line to run on the host:\n got %q\nwant it to hold %q", failed, want)
+	}
+}
