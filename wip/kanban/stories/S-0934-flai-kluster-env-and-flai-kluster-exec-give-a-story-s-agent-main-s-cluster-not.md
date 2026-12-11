@@ -3,22 +3,61 @@ id: S-0934
 type: story
 nature: remediation
 title: "flai kluster env and flai kluster exec give a story's agent main's cluster, not the cluster its namespace was deployed to from its branch's kluster: block"
-status: backlog
+status: ready
 owner: alex
 created: 2026-12-11T04:44:24Z
-updated: 2026-12-11T04:46:58Z
-transitions: []
-tags: []
+updated: 2026-12-11T05:08:39Z
+transitions:
+  - to: ready
+    at: 2026-12-11T05:08:18Z
+    by: orchestrator
+tags: [flai, kluster]
+topics: [kluster]
+touches: [flai/internal/kluster/agentconfig.go, flai/internal/kluster/agentconfig_test.go, flai/cmd/kluster.go, flai/cmd/kluster_test.go, flai/cmd/kluster_container_test.go, design/system/kluster.md, docs/users/flai.md, design/issues/I-0457-flai-kluster-env-and-flai-kluster-exec-give-a-story-s-agent-main-s-cluster-not.md, design/issues/summary.md]
 agent:
   harness: claude-code
   model: claude-opus-5-5
   config:
     effort: high
+usage:
+  source: sum
+  seconds: 0
+  models: []
+  strategic:
+    - kind: planner
+      seconds: 181
+      estimated: true
+      models:
+        - model: claude-opus-5-5
+          input: 88
+          output: 18748
+          cache_read: 7716879
+          cache_write: 182728
+          cost: 3.6314
+    - kind: orchestrator
+      seconds: 81
+      estimated: true
+      models:
+        - model: claude-opus-5-5
+          input: 18
+          output: 148
+          cache_read: 836864
+          cache_write: 108624
+          cost: 0.3258
 cost_of_delay:
   inputs:
     time_lost_per_cycle: 10m
     by: flai
     at: 2026-12-11T04:44:24Z
+  value: 25
+  by: planner-S-0934
+  at: 2026-12-11T05:05:44Z
+forecast:
+  duration: 1h
+  delivery: 2026-12-11T07:07:00Z
+  basis: "Its own forecast of 1h; 1st in the pull order with an in-progress limit of 2, behind S-0932 and S-0940."
+  by: flai
+  at: 2026-12-11T05:08:39Z
 finalized:
   by: alex
   at: 2026-12-11T04:46:58Z
@@ -34,7 +73,35 @@ This story remediates [I-0457](../../../design/issues/I-0457-flai-kluster-env-an
 - [ ] I-0457 is closed with `flai issue close I-0457 --reason` saying what fixed it
 
 ## Tasks
+- T-3964 Cluster.AgentEnv gives the variables of the cluster the kluster: block at the namespace record's commit names
+- T-3965 flai kluster env and exec give the story's agent the cluster its namespace was deployed to, with a test that reproduces I-0457
+- T-3966 Say in kluster.md and the user guide that flai kluster env and exec take the cluster of the block at the namespace record's commit
+- T-3967 Close I-0457 saying what fixed it
 
 ## Notes
 
 Cost of delay inputs set by flai from I-0457. time_lost_per_cycle 10m: 10m per occurrence × 1 occurrence ÷ 1 cycle of 168h (first reported 2026-12-09T16:21:16Z, 1.5 days before this story; under one cycle counts as one).
+
+### Planning
+
+Proposed fix, from I-0457's one instance: `flai kluster env` and `exec` build their cluster in `klusterAgentEnv` (`flai/cmd/kluster.go`) with `kluster.NewOr` over main's manifest. They should build it as a story's checks run does in `serve.klusterEnvWhy`: read the namespace's record, then take the `kluster:` block and its config file at the record's commit with `Cluster.AtCommitIn`. Git reads the commit in the story's worktree, else the record's checkout, else the main checkout. A block that cannot be read at that commit refuses, naming the commit, and never falls back to main's (ADR-0353 §5). `Cluster.AgentEnv` keeps its kubeconfig, state folder, and the container's copy (ADR-0319).
+
+Touches, all files:
+
+| Touch | Source |
+|-------|--------|
+| `flai/cmd/kluster.go` | Declared by I-0457 (`klusterAgentEnv`) |
+| `flai/internal/kluster/agentconfig.go`, `agentconfig_test.go` | Layout: `Cluster.AgentEnv` builds the variables; S-0834 changed both with `kluster.go` |
+| `flai/cmd/kluster_test.go`, `flai/cmd/kluster_container_test.go` | Layout: the tests of `env` and `exec`, on the host and in a container |
+| `design/system/kluster.md` | Design: its § on the agent's variables, the Commands rows for `env` and `exec`, and the "Where it holds" line, which says `KlusterEnv` gives `env` and `exec` their variables when it does not |
+| `docs/users/flai.md` | Design: the `env` and `exec` bullets under "A story's agent works in its namespace" |
+| `design/issues/I-0457-…md`, `design/issues/summary.md` | Criterion 2: `flai issue close` writes both |
+
+Co-change (`flai touches suggest`) ranks `design/system/flai-cli.md` (72%), `docs/operators/index.md`, `docs/users/flai-reference.md`, and `docs/operators/settings.md` next. None is added: those are hubs that most flai stories change. The command's help text and the settings row already say "at the commit the namespace's record names", so neither needs to change. If the story agent changes the help, it adds `docs/users/flai-reference.md` with `make flai-reference`.
+
+Figures:
+
+- **Forecast.** `flai forecast` gave 28m: 164 s per unit over 81 medium remediation stories, size 10 (2 criteria, 8 touches). I raised it to 1h. The story has four tasks over two Go packages, and its tests need a git fixture with a branch whose block names another cluster. Its close-out runs the integration tier for `flai/`, as S-0931's took 12m. I moved delivery back by the same 32m.
+- **Cost of delay.** `flai cod` gave 25 USD a week: the operator's input of 10m lost per 168h cycle, at 150 USD an hour. I kept it as it stands, since the issue has one occurrence and no other input.
+
+No `after`: the story reads nothing that an open story writes. S-0901, which built `AtCommitIn` and `KlusterEnv`, is accepted.
