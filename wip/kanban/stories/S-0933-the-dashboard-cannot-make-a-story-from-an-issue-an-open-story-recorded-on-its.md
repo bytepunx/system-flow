@@ -6,7 +6,7 @@ title: The dashboard cannot make a story from an issue an open story recorded on
 status: backlog
 owner: alex
 created: 2026-12-11T04:44:23Z
-updated: 2026-12-11T04:44:23Z
+updated: 2026-12-11T04:46:43Z
 transitions: []
 tags: []
 agent:
@@ -14,12 +14,14 @@ agent:
   model: claude-opus-5-5
   config:
     effort: high
-draft: true
 cost_of_delay:
   inputs:
     time_lost_per_cycle: 10m
     by: flai
     at: 2026-12-11T04:44:23Z
+finalized:
+  by: alex
+  at: 2026-12-11T04:46:43Z
 ---
 # S-0933 The dashboard cannot make a story from an issue an open story recorded on its branch, because flai issue story --story leaves its Remediation edit uncommitted in that story's worktree
 
