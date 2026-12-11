@@ -2,12 +2,12 @@
 id: I-0456
 title: The dashboard cannot make a story from an issue an open story recorded on its branch, because flai issue story --story leaves its Remediation edit uncommitted in that story's worktree
 class: efficiency
-status: open
+status: closed
 count: 1
 cost: 10m
 first_reported: 2026-12-09T03:48:52Z
 last_reported: 2026-12-09T03:48:52Z
-updated: 2026-12-11T04:44:23Z
+updated: 2026-12-11T07:02:19Z
 ---
 
 # I-0456 The dashboard cannot make a story from an issue an open story recorded on its branch, because flai issue story --story leaves its Remediation edit uncommitted in that story's worktree
@@ -24,3 +24,4 @@ S-0900 made the Issues page list the issues open stories recorded on their branc
 ## Remediation
 
 Story S-0933 remediates this issue, created from it at 2026-12-11T04:44:23Z.
+Closed 2026-12-11T07:02:19Z: Fixed by S-0933: flai issue story --story, and the MCP tool issue_story with story, commit the issue that names the new story, and summary.md, on the recording story's branch, so its worktree is left as clean as it was, and refuse before writing anything while a rebase is unfinished or a flai serve job runs there. The host method issue.story and the Issues page pass the recording story, so the dashboard makes a story from an issue an open story recorded on its branch.
