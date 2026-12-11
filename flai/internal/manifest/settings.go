@@ -670,7 +670,8 @@ func WriteSettings(path string, set []Assignment, unset []string) error {
 // EditSettings is the manifest data with each assignment written into its
 // block and each unset key removed, so that its default applies; every other
 // line, the order of the keys, and the comments are kept, those of each item
-// of a list it writes with that item (S-0931). It refuses with a
+// of a list it writes with that item (S-0931) and of each key of an agent with
+// that key (S-0939). It refuses with a
 // *RefusedError, naming each field and why, a key outside the catalog, a
 // value not of the key's kind, and any problem the manifest as it would be
 // has, which flai check would report.
@@ -949,15 +950,7 @@ func (s Setting) parse(value string) (write, string) {
 		}
 		w.want = &a
 		w.render = func(indent string, old []string) []string {
-			block := strings.Split(strings.TrimSuffix(AgentBlock(&a, indent), "\n"), "\n")
-			if len(old) > 0 {
-				if rest, ok := keyRest(old[0], s.leaf()); ok {
-					if value, _ := splitComment(rest); value == "" {
-						block[0] = old[0] // keep the key's line and its comment
-					}
-				}
-			}
-			return block
+			return mapLines(mapField{key: s.leaf(), fields: agentFields(&a)}, indent, old)
 		}
 		return w, ""
 	case KindTests:
@@ -1039,7 +1032,7 @@ func (s Setting) parse(value string) (write, string) {
 func componentLines(components []KlusterComponent, indent, key string, old []string) []string {
 	entries := make([]listEntry, len(components))
 	for i, c := range components {
-		entries[i] = listEntry{name: c.Name, fields: []listField{{"name", yamlScalar(c.Name)}, {"build", flowList(c.Build)}}}
+		entries[i] = listEntry{name: c.Name, fields: []mapField{{key: "name", value: yamlScalar(c.Name)}, {key: "build", value: flowList(c.Build)}}}
 	}
 	return listLines(entries, indent, key, old)
 }
@@ -1064,21 +1057,21 @@ func testsLines(tiers []TestTier, indent, key string, old []string) []string {
 }
 
 // tierFields are the fields a test tier sets, as its item writes them.
-func tierFields(t TestTier) []listField {
-	fields := []listField{{"name", yamlScalar(t.Name)}, {"command", flowList(t.Command)}}
+func tierFields(t TestTier) []mapField {
+	fields := []mapField{{key: "name", value: yamlScalar(t.Name)}, {key: "command", value: flowList(t.Command)}}
 	text := func(key, value string) {
 		if value != "" {
-			fields = append(fields, listField{key, yamlScalar(value)})
+			fields = append(fields, mapField{key: key, value: yamlScalar(value)})
 		}
 	}
 	list := func(key string, values []string) {
 		if len(values) > 0 {
-			fields = append(fields, listField{key, flowList(values)})
+			fields = append(fields, mapField{key: key, value: flowList(values)})
 		}
 	}
 	flag := func(key string, on bool) {
 		if on {
-			fields = append(fields, listField{key, "true"})
+			fields = append(fields, mapField{key: key, value: "true"})
 		}
 	}
 	text("dir", t.Dir)

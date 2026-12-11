@@ -536,48 +536,55 @@ func WriteAgent(path string, a *Agent) error {
 // AgentBlock renders an agent block at indent, as system-flow.yaml and a
 // story's front matter write it.
 func AgentBlock(a *Agent, indent string) string {
-	var b strings.Builder
-	b.WriteString(indent + "agent:\n")
-	fields(&b, indent+"  ", a.Harness, a.Model, a.Provider, a.Config)
-	if len(a.Roles) > 0 {
-		fmt.Fprintf(&b, "%s  roles:\n", indent)
-		for _, n := range a.RoleNames() {
-			r := a.Roles[n]
-			fmt.Fprintf(&b, "%s    %s:\n", indent, n)
-			fields(&b, indent+"      ", r.Harness, r.Model, "", r.Config)
-		}
-	}
-	if a.Image != nil {
-		fmt.Fprintf(&b, "%s  image:\n", indent)
-		if a.Image.Layer != "" {
-			fmt.Fprintf(&b, "%s    layer: %s\n", indent, yamlScalar(a.Image.Layer))
-		}
-		if len(a.Image.Args) > 0 {
-			fmt.Fprintf(&b, "%s    args:\n", indent)
-			for _, n := range sortedKeys(a.Image.Args) {
-				fmt.Fprintf(&b, "%s      %s: %s\n", indent, n, yamlScalar(a.Image.Args[n]))
-			}
-		}
-	}
-	return b.String()
+	block := mapField{key: "agent", fields: agentFields(a)}.lines()
+	return strings.Join(prefixed(indent, block), "\n") + "\n"
 }
 
-func fields(b *strings.Builder, indent, harness, model, provider string, config map[string]string) {
-	if harness != "" {
-		fmt.Fprintf(b, "%sharness: %s\n", indent, yamlScalar(harness))
+// agentFields are the fields an agent sets, in the order its block has them.
+func agentFields(a *Agent) []mapField {
+	out := workFields(a.Harness, a.Model, a.Provider, a.Config)
+	if len(a.Roles) > 0 {
+		roles := []mapField{}
+		for _, n := range a.RoleNames() {
+			r := a.Roles[n]
+			roles = append(roles, mapField{key: n, fields: workFields(r.Harness, r.Model, "", r.Config)})
+		}
+		out = append(out, mapField{key: "roles", fields: roles})
 	}
-	if model != "" {
-		fmt.Fprintf(b, "%smodel: %s\n", indent, yamlScalar(model))
+	if a.Image != nil {
+		image := []mapField{}
+		if a.Image.Layer != "" {
+			image = append(image, mapField{key: "layer", value: yamlScalar(a.Image.Layer)})
+		}
+		if len(a.Image.Args) > 0 {
+			image = append(image, mapField{key: "args", fields: textFields(a.Image.Args)})
+		}
+		out = append(out, mapField{key: "image", fields: image})
 	}
-	if provider != "" {
-		fmt.Fprintf(b, "%sprovider: %s\n", indent, yamlScalar(provider))
-	}
-	if len(config) > 0 {
-		fmt.Fprintf(b, "%sconfig:\n", indent)
-		for _, k := range sortedKeys(config) {
-			fmt.Fprintf(b, "%s  %s: %s\n", indent, k, yamlScalar(config[k]))
+	return out
+}
+
+// workFields are the fields an agent and a role of one have in common.
+func workFields(harness, model, provider string, config map[string]string) []mapField {
+	out := []mapField{}
+	for _, f := range []mapField{{key: "harness", value: harness}, {key: "model", value: model}, {key: "provider", value: provider}} {
+		if f.value != "" {
+			out = append(out, mapField{key: f.key, value: yamlScalar(f.value)})
 		}
 	}
+	if len(config) > 0 {
+		out = append(out, mapField{key: "config", fields: textFields(config)})
+	}
+	return out
+}
+
+// textFields are a map's keys in order, each with its text.
+func textFields(m map[string]string) []mapField {
+	out := make([]mapField, 0, len(m))
+	for _, k := range sortedKeys(m) {
+		out = append(out, mapField{key: k, value: yamlScalar(m[k])})
+	}
+	return out
 }
 
 var plainValue = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9._/@+-]*$`)

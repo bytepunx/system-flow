@@ -15,12 +15,36 @@ import (
 // written.
 type listEntry struct {
 	name   string
-	fields []listField
+	fields []mapField
 }
 
-// listField is a key of a list's item and its value on one line of YAML.
-type listField struct {
+// mapField is a key of a mapping flai writes: its value on one line of YAML,
+// or, when fields is not nil, a mapping of those under it.
+type mapField struct {
 	key, value string
+	fields     []mapField
+}
+
+// lines are the field's lines where it replaces none.
+func (n mapField) lines() []string {
+	if n.fields == nil {
+		return []string{n.key + ": " + n.value}
+	}
+	return append([]string{n.key + ":"}, prefixed("  ", oldFields{}.lines(n.fields))...)
+}
+
+// mapLines are the lines of the field n at indent, keeping the comments of
+// the lines old they replace: those of each field still in it with that
+// field, at any depth, and those of one no longer in it where they were. They
+// are old as it is when it says what n does, and so is each field of it that
+// says what it did.
+func mapLines(n mapField, indent string, old []string) []string {
+	f := oldField{lines: dedented(old, len(indent))}
+	if len(old) > 0 && f.says(n) {
+		return old
+	}
+	above, lines := f.written(n)
+	return prefixed(indent, slices.Concat(above, lines))
 }
 
 // listLines are the lines of a list of entries under key at indent, one entry
@@ -65,17 +89,24 @@ type oldList struct {
 }
 
 // oldItem is an item of a list as the manifest has it: the comments on lines
-// above it, which go where it goes, its fields, and the comments below its
-// last field. Its lines are without its indent.
+// above it, which go where it goes, and its fields. Its lines are without its
+// indent.
 type oldItem struct {
-	name         string
-	above, below []string
-	fields       []oldField
+	oldFields
+	name  string
+	above []string
 }
 
-// oldField is a field of an item as the manifest has it: the comments on the
-// lines above it and its own lines. Its key is empty when the item is not laid
-// out a field a line, as a flow mapping is not.
+// oldFields are the fields of a mapping as the manifest has them, and the
+// comments below the last. Their lines are without its indent.
+type oldFields struct {
+	fields []oldField
+	below  []string
+}
+
+// oldField is a field of a mapping as the manifest has it: the comments on
+// the lines above it and its own lines. Its key is empty when the mapping is
+// not laid out a field a line, as a flow mapping is not.
 type oldField struct {
 	key          string
 	above, lines []string
@@ -152,7 +183,7 @@ func isItem(line string) bool {
 }
 
 // fieldStart is a line that begins a field of a mapping, its key plain.
-var fieldStart = regexp.MustCompile(`^([A-Za-z_][\w-]*):(\s|$)`)
+var fieldStart = regexp.MustCompile(`^([A-Za-z_][\w.-]*):(\s|$)`)
 
 // readItem reads an item's lines, its first with its dash at the column dash.
 func readItem(lines []string, dash int) oldItem {
@@ -161,10 +192,21 @@ func readItem(lines []string, dash int) oldItem {
 	if strings.TrimSpace(lines[0]) == "" {
 		lines = lines[1:]
 	}
+	it := oldItem{oldFields: readFields(lines)}
+	for _, f := range it.fields {
+		if name, ok := readYAML[any](strings.Join(f.lines, "\n"))["name"]; ok && it.name == "" {
+			it.name = fmt.Sprint(name)
+		}
+	}
+	return it
+}
+
+// readFields reads the lines of a mapping, at the indent of its first field.
+func readFields(lines []string) oldFields {
 	if i := slices.IndexFunc(lines, isContent); i >= 0 {
 		lines = dedented(lines, len(indent(lines[i])))
 	}
-	var it oldItem
+	var o oldFields
 	var pending []string // the comments since the last content line
 	for _, line := range lines {
 		if !isContent(line) {
@@ -172,75 +214,113 @@ func readItem(lines []string, dash int) oldItem {
 			continue
 		}
 		m := fieldStart.FindStringSubmatch(line)
-		if m == nil && len(it.fields) > 0 {
-			f := &it.fields[len(it.fields)-1]
+		if m == nil && len(o.fields) > 0 {
+			f := &o.fields[len(o.fields)-1]
 			f.lines = append(append(f.lines, pending...), line)
 		} else {
 			f := oldField{above: pending, lines: []string{line}}
 			if m != nil {
 				f.key = m[1]
 			}
-			it.fields = append(it.fields, f)
+			o.fields = append(o.fields, f)
 		}
 		pending = nil
 	}
-	it.below = pending
-	for _, f := range it.fields {
-		if name, ok := readYAML(strings.Join(f.lines, "\n"))["name"]; ok && it.name == "" {
-			it.name = fmt.Sprint(name)
-		}
-	}
-	return it
+	o.below = pending
+	return o
 }
 
 // lines are the item's lines with its dash at the indent in, each field
-// written anew unless it says what it did; the comments of a field no longer
-// there stay where it was.
-func (it oldItem) lines(fields []listField, in string) []string {
+// written as oldFields.lines says.
+func (it oldItem) lines(fields []mapField, in string) []string {
+	out := prefixed(in, it.above)
+	lines := it.oldFields.lines(fields)
+	first := max(slices.IndexFunc(lines, isContent), 0)
+	out = append(out, prefixed(in, lines[:first])...)
+	out = append(out, in+"- "+lines[first])
+	return append(out, prefixed(in+"  ", lines[first+1:])...)
+}
+
+// lines are the mapping's lines with fields, each written anew unless it says
+// what it did; the comments of a field no longer there stay where it was.
+func (o oldFields) lines(fields []mapField) []string {
 	had := map[string]oldField{}
 	var gone []string
-	for _, f := range it.fields {
-		if f.key == "" || !slices.ContainsFunc(fields, func(n listField) bool { return n.key == f.key }) {
-			gone = append(append(gone, f.above...), commentsIn(f.lines)...)
+	for _, f := range o.fields {
+		if f.key == "" || !slices.ContainsFunc(fields, func(n mapField) bool { return n.key == f.key }) {
+			gone = slices.Concat(gone, f.above, commentsIn(f.lines))
 			continue
 		}
-		f.above = append(gone, f.above...)
+		f.above = slices.Concat(gone, f.above)
 		had[f.key], gone = f, nil
 	}
-	out := prefixed(in, it.above)
-	for i, n := range fields {
+	var out []string
+	for _, n := range fields {
 		above, lines := had[n.key].written(n)
-		if i == 0 {
-			out = append(out, prefixed(in, above)...)
-			out = append(out, in+"- "+lines[0])
-			lines = lines[1:]
-		} else {
-			out = append(out, prefixed(in+"  ", above)...)
-		}
-		out = append(out, prefixed(in+"  ", lines)...)
+		out = slices.Concat(out, above, lines)
 	}
-	out = append(out, prefixed(in+"  ", gone)...)
-	return append(out, prefixed(in+"  ", it.below)...)
+	return slices.Concat(out, gone, o.below)
 }
 
 // written is the field as n, with the comments above it: its lines as they
-// were when they say what n does, or else one line with its comment, and the
-// comments inside its value above it.
-func (f oldField) written(n listField) (above, lines []string) {
-	line := n.key + ": " + n.value
+// were when they say what n does. Otherwise a value is one line with its
+// comment, and the comments inside it above it, and a mapping keeps its key's
+// line's comment and those of the fields still in it.
+func (f oldField) written(n mapField) (above, lines []string) {
 	if len(f.lines) == 0 {
-		return nil, []string{line}
+		return nil, n.lines()
 	}
-	was, now := readYAML(strings.Join(f.lines, "\n")), readYAML(line)
-	if now != nil && reflect.DeepEqual(was, now) {
+	if f.says(n) {
 		return f.above, f.lines
 	}
-	return append(f.above, commentsIn(f.lines[1:])...), []string{keyLine("", n.key, n.value, f.lines[0])}
+	inside := slices.Concat(f.above, commentsIn(f.lines[1:]))
+	if n.fields == nil {
+		return inside, []string{keyLine("", n.key, n.value, f.lines[0])}
+	}
+	head := blockHead("", n.key, f.lines[0])
+	if !f.isBlock(n.key) {
+		return inside, append([]string{head}, n.lines()[1:]...)
+	}
+	return f.above, append([]string{head}, prefixed("  ", readFields(f.lines[1:]).lines(n.fields))...)
 }
 
-// readYAML is a YAML mapping read generically, or nil when it is not one.
-func readYAML(text string) map[string]any {
-	var doc map[string]any
+// isBlock reports whether the field's value is on the lines below its key's.
+func (f oldField) isBlock(key string) bool {
+	rest, ok := keyRest(f.lines[0], key)
+	value, _ := splitComment(rest)
+	return ok && value == ""
+}
+
+// says reports whether the field's lines say what n does, in whatever order a
+// mapping's are and whether or not a value that reads as a number or a
+// boolean is quoted.
+func (f oldField) says(n mapField) bool {
+	was, now := strings.Join(f.lines, "\n"), strings.Join(n.lines(), "\n")
+	if sameYAML[any](was, now) {
+		return true
+	}
+	if n.fields == nil {
+		return sameYAML[string](was, now) || sameYAML[[]string](was, now)
+	}
+	if !f.isBlock(n.key) {
+		return false
+	}
+	had := readFields(f.lines[1:]).fields
+	return len(had) == len(n.fields) && !slices.ContainsFunc(n.fields, func(c mapField) bool {
+		i := slices.IndexFunc(had, func(h oldField) bool { return h.key == c.key })
+		return i < 0 || !had[i].says(c)
+	})
+}
+
+// sameYAML reports whether two YAML mappings of T read the same.
+func sameYAML[T any](a, b string) bool {
+	x, y := readYAML[T](a), readYAML[T](b)
+	return y != nil && reflect.DeepEqual(x, y)
+}
+
+// readYAML is a YAML mapping of T, or nil when the text is not one.
+func readYAML[T any](text string) map[string]T {
+	var doc map[string]T
 	if err := yaml.Unmarshal([]byte(text), &doc); err != nil {
 		return nil
 	}

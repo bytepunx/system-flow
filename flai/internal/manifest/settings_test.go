@@ -696,6 +696,123 @@ func TestEditSettingsWritesARolesAgent(t *testing.T) {
 	}
 }
 
+// agentFixture is settingsFixture with an agent of each depth, commented
+// everywhere a comment goes.
+const agentFixture = settingsFixture + `analysis: # monthly
+  # the analyzer's own
+  agent: # opus reads best
+    # started by flai serve
+    harness: claude-code # on this host
+
+    model: claude-opus-5-5   # not sonnet
+    # what it may spend
+    config: # per run
+      effort: high # it reasons
+      # raised from 20
+      max_turns: 40
+    roles:
+      verify: # its checker
+        model: claude-sonnet-5 # cheaper
+        config:
+          effort: medium # enough
+  # - focus: risk
+  schedule: daily
+`
+
+// S-0939: setting an agent keeps the comments of each key still in it, at
+// any depth, with that key, and those of a key no longer in it where they
+// were; the value it has leaves the manifest as it was.
+func TestEditSettingsKeepsTheCommentsOfAnAgent(t *testing.T) {
+	for _, c := range []struct {
+		name     string
+		edit     func(a *Agent)
+		old, new string // what changes in the fixture
+	}{
+		{"the same agent", func(*Agent) {}, "", ""},
+		{"a value changed, its comment after it", func(a *Agent) { a.Model = "claude-sonnet-5" },
+			"    model: claude-opus-5-5   # not sonnet\n", "    model: claude-sonnet-5   # not sonnet\n"},
+		{"a value inside changed", func(a *Agent) { a.Config["max_turns"] = "60" },
+			"      max_turns: 40\n", "      max_turns: \"60\"\n"},
+		{"a role's value changed", func(a *Agent) {
+			a.Roles["verify"] = Role{Model: "claude-haiku-5-5", Config: a.Roles["verify"].Config}
+		}, "        model: claude-sonnet-5 # cheaper\n", "        model: claude-haiku-5-5 # cheaper\n"},
+		{"a key added", func(a *Agent) { a.Provider = "litellm" },
+			"    # what it may spend\n", "    provider: litellm\n    # what it may spend\n"},
+		{"a key inside added", func(a *Agent) { a.Config["speed"] = "fast" },
+			"      max_turns: 40\n", "      max_turns: 40\n      speed: fast\n"},
+		{"a key inside removed", func(a *Agent) { delete(a.Config, "effort") },
+			"      effort: high # it reasons\n", "      # it reasons\n"},
+		{"config removed", func(a *Agent) { a.Config = nil },
+			"    config: # per run\n      effort: high # it reasons\n      # raised from 20\n      max_turns: 40\n",
+			"    # per run\n    # it reasons\n    # raised from 20\n"},
+		{"the last key removed", func(a *Agent) { a.Roles = nil },
+			"    roles:\n      verify: # its checker\n        model: claude-sonnet-5 # cheaper\n        config:\n          effort: medium # enough\n",
+			"    # its checker\n    # cheaper\n    # enough\n"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			a := loaded(t, []byte(agentFixture)).Analysis.Agent
+			c.edit(a)
+			value, err := json.Marshal(a)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !strings.Contains(agentFixture, c.old) {
+				t.Fatalf("the fixture has no %q", c.old)
+			}
+			set := []Assignment{{"analysis.agent", string(value)}}
+			got, err := EditSettings([]byte(agentFixture), set, nil)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if want := strings.Replace(agentFixture, c.old, c.new, 1); string(got) != want {
+				t.Errorf("got:\n%s\nwant:\n%s", got, want)
+			}
+			if back := loaded(t, got).Analysis.Agent; !back.Same(a) {
+				t.Errorf("reads back as %+v, want %+v", back, a)
+			}
+			if again, err := EditSettings(got, set, nil); err != nil || string(again) != string(got) {
+				t.Errorf("set again: %v\ngot:\n%s\nwant:\n%s", err, again, got)
+			}
+		})
+	}
+}
+
+// S-0939: each agent key keeps its block's comments, and a block laid out in
+// another way than flai writes it, its keys in another order, further in, or
+// on one line, is left as it was by the value it has.
+func TestEditSettingsKeepsAnAgentLaidOutOtherwise(t *testing.T) {
+	const value = `{"model":"claude-opus-5-5","harness":"claude-code","config":{"max_turns":"40","effort":"high"}}`
+	for _, c := range []struct{ name, key, data string }{
+		{"the digest's", "digest.agent", "digest:\n  agent:\n    harness: claude-code # here\n    model: claude-opus-5-5\n    config:\n      effort: high # it reasons\n      max_turns: 40\n"},
+		{"a role's", "roles.reviewer.agent", "roles:\n  reviewer:\n    agent: # its own\n      harness: claude-code\n      # the best\n      model: claude-opus-5-5\n      config:\n        effort: high\n        max_turns: \"40\" # text\n"},
+		{"its keys in another order", "digest.agent", "digest:\n  agent:\n    # the model first\n    model: claude-opus-5-5\n    harness: claude-code\n    config:\n      max_turns: 40 # most\n      effort: high\n"},
+		{"further in", "digest.agent", "digest:\n  agent:\n      harness: claude-code   \n      model: claude-opus-5-5 # best\n  \n      config:\n          effort: high\n          max_turns: 40\n"},
+		{"on one line", "digest.agent", "digest:\n  agent: {harness: claude-code, model: claude-opus-5-5, config: {effort: high, max_turns: \"40\"}} # one\n"},
+		{"over lines in braces", "digest.agent", "digest:\n  agent: { # one\n      harness: claude-code, # here\n      model: claude-opus-5-5,\n      config: {effort: high, max_turns: \"40\"}\n    }\n"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			data := settingsFixture + c.data + "flai:\n  minimum: 1.27.0\n"
+			got, err := EditSettings([]byte(data), []Assignment{{c.key, value}}, nil)
+			if err != nil || string(got) != data {
+				t.Errorf("%v\ngot:\n%s\nwant:\n%s", err, got, data)
+			}
+		})
+	}
+	for _, c := range []struct{ name, data, want string }{
+		{"on one line", "digest:\n  agent: {harness: claude-code, model: claude-opus-5-5} # one\n", "digest:\n  agent: # one\n    model: claude-sonnet-5\n"},
+		{"over lines in braces", "digest:\n  agent: { # one\n      harness: claude-code, # here\n      model: claude-opus-5-5 # best\n    }\n", "digest:\n  # here\n  # best\n  agent: # one\n    model: claude-sonnet-5\n"},
+		{"further in, config in braces", "digest:\n  agent:\n      # the best\n      model: claude-opus-5-5 # yet\n      config: {effort: high} # it reasons\n", "digest:\n  agent:\n    # the best\n    model: claude-sonnet-5 # yet\n    # it reasons\n"},
+	} {
+		t.Run(c.name+", changed", func(t *testing.T) {
+			const foot = "flai:\n  minimum: 1.27.0\n"
+			got, err := EditSettings([]byte(settingsFixture+c.data+foot), []Assignment{{"digest.agent", `{"model":"claude-sonnet-5"}`}}, nil)
+			if want := settingsFixture + c.want + foot; err != nil || string(got) != want {
+				t.Errorf("%v\ngot:\n%s\nwant:\n%s", err, got, want)
+			}
+		})
+	}
+}
+
 // S-0418: roles.<name>.schedule, for a role's kebab-case name, is a cron
 // setting written into a roles block, read back as the role's schedule, and
 // unset; it is listed last, and a value flai check refuses, as one that
