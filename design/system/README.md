@@ -1,6 +1,6 @@
 ---
 title: System design index
-updated: 2026-10-16
+updated: 2026-12-11
 status: active
 ---
 
@@ -35,6 +35,7 @@ Living documents describing system-flow as it currently is. Read them in this or
 | [design-system-tool.md](design-system-tool.md) | The finding of S-0380: what the dashboard's theme, document editor, and site menu, the host methods, and the prime pack offer a design system tool today, where and in what format a project keeps its design system, how the dashboard previews it live, how the operator and agents work on it together, and the operator's decision |
 | [component-library.md](component-library.md) | The design of E-0026: the catalogue of a project's Svelte components and their props, the project's own dev server and harness on the host, the Components page, controls for props, live tokens, a story's worktree, examples, and flaiover's own components |
 | [agent-prose.md](agent-prose.md) | The finding of S-0413: what prose flai's agents write today, how much, how readable, and what checks it, then prose linters, a local model fitted with LoRA to rewrite verbose agent text, the alternatives, and the recommendation |
+| [workflow-agents.md](workflow-agents.md) | The finding of S-0951: what the story's agent, the close-out job, the send-back jobs, the explorer and the verifier, and the workflow file's `runs` and `verify` do today, the designs for a testing agent and a close-out agent and how a workflow file names each, the recommendation, and the operator's decision |
 | [kluster.md](kluster.md) | How flai runs a project's kluster: one cluster per project, a namespace per story in review, the manifest's `kluster:` block, the commands' variables, the jobs `flai serve` runs, the hold on a failed deploy, the `kluster` host action, and the dashboard's Ops pages (ADR-0254) |
 | [devex.md](devex.md) | Developer experience and operations components shipped by the template |
 | [brief.md](brief.md) | The original brief, kept verbatim for reference |
