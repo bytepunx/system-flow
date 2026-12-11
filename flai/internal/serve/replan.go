@@ -61,6 +61,12 @@ import (
 // same, and replan-agent's entries queue the planner for each story it
 // wrote.
 //
+// With the orchestrate host action on too, and not held stopped, the backlog
+// is the last thing that queues the planner, gated by the orchestrator's
+// plan_backlog_epics and plan_backlog_stories rather than by a trigger entry:
+// each epic and story flai plan --candidates lists as lacking a plan is queued
+// at every look until it has one (queueBacklog, S-0940).
+//
 // The queue holds a story once: a trigger for a story already queued is
 // added to its entry. It runs one planner at a time per project, with the
 // launcher of flai serve, so that the run's end is seen at once, through the
@@ -110,7 +116,7 @@ type replanner struct {
 	queue    []queued
 	// started is the item of the planner run this replanner last started.
 	started string
-	said    map[string]bool // the manifest's refusals warned of, and the holds logged (heldOnce)
+	said    map[string]bool // the manifest's refusals warned of, and the holds (heldOnce) and the backlog's drops logged
 }
 
 // newReplanner is the replanner for project e, starting planners with
@@ -196,7 +202,40 @@ func (r *replanner) look(ctx context.Context) {
 			}
 		}
 	}
+	r.queueBacklog(repo, items, byID, cfg, now)
 	r.drain(ctx, byID)
+}
+
+// queueBacklog queues the planner, with the trigger backlog, for each epic and
+// story that lacks a plan and that the orchestrator may have planned
+// (unplanned), while the orchestrate host action is on and the operator does
+// not hold the orchestrator stopped (S-0940). It asks the files at each look,
+// not an event, so that nothing that puts an item there is missed; what an
+// earlier look queued so is taken off first, so that one planned, moved, or no
+// longer permitted since is not planned for it.
+func (r *replanner) queueBacklog(repo *workitem.Repo, items []*workitem.Item, byID map[string]*workitem.Item, cfg AgentConfig, now time.Time) {
+	r.queue = withoutTrigger(r.queue, TriggerBacklog)
+	p := repo.Manifest.Orchestration.Permissions
+	if !cfg.Orchestrate || (!p.Allows(manifest.PermitPlanBacklogEpics) && !p.Allows(manifest.PermitPlanBacklogStories)) {
+		return
+	}
+	st := r.o.Dir.AgentStates()[r.e.Root]
+	if st.Orchestrator != nil && st.Orchestrator.Held {
+		return
+	}
+	quiet, err := repo.Manifest.Orchestration.CoalesceDuration()
+	if err != nil {
+		r.warnOnce("orchestration coalesce not valid", err)
+		quiet = manifest.DefaultCoalesce
+	}
+	got, err := planCandidates(repo, items, st, now)
+	if err != nil {
+		r.warnOnce("replanner could not read the backlog to plan", err)
+		return
+	}
+	for _, id := range unplanned(repo, got, byID, st, p, quiet, now) {
+		r.queue = enqueue(r.queue, id, TriggerBacklog)
+	}
 }
 
 // queueEdit queues the planner, whose role file is planner, for the edit n
@@ -325,7 +364,7 @@ func (r *replanner) replan(repo *workitem.Repo, items []*workitem.Item, board *w
 // it, and the next look tries it again (S-0534); it is logged once per state.
 func (r *replanner) drain(ctx context.Context, byID map[string]*workitem.Item) {
 	st := r.o.Dir.AgentStates()[r.e.Root]
-	if r.started != "" && st.Plans[r.started].running() {
+	if run := st.Plans[r.started]; r.started != "" && (run.running() || run.imageHeld()) {
 		return
 	}
 	r.started = ""
@@ -338,14 +377,14 @@ func (r *replanner) drain(ctx context.Context, byID map[string]*workitem.Item) {
 		r.queue = slices.Delete(r.queue, i, i+1)
 		trigger := strings.Join(q.triggers, "; ")
 		if why := worked(r.o.flow(), q.item, byID[q.item], st.Stories[q.item]); why != "" {
-			r.starter.log("queued planner dropped", "item", q.item, "trigger", trigger, "reason", why)
+			r.dropped(q, why)
 			continue
 		}
 		ps, err := planCheck(r.o, r.e, q.item)
 		var no *Refused
 		switch {
 		case errors.As(err, &no):
-			r.starter.log("queued planner dropped", "item", q.item, "trigger", trigger, "reason", no.Why)
+			r.dropped(q, no.Why)
 			continue
 		case err != nil:
 			r.starter.warn("queued planner dropped", "item", q.item, "trigger", trigger, "err", err)
@@ -362,6 +401,20 @@ func (r *replanner) drain(ctx context.Context, byID map[string]*workitem.Item) {
 		r.started = ps.item
 		return
 	}
+}
+
+// dropped logs that q was dropped from the queue, and why: once for an entry
+// the backlog alone queued, which the next look queues again.
+func (r *replanner) dropped(q queued, why string) {
+	trigger := strings.Join(q.triggers, "; ")
+	if trigger == TriggerBacklog {
+		key := "dropped\x00" + q.item + "\x00" + why
+		if r.said[key] {
+			return
+		}
+		r.said[key] = true
+	}
+	r.starter.log("queued planner dropped", "item", q.item, "trigger", trigger, "reason", why)
 }
 
 // worked is why the planner is not started on its own for story id, it as
@@ -565,6 +618,19 @@ func enqueue(q []queued, item, trigger string) []queued {
 		}
 	}
 	return append(q, queued{item: item, triggers: []string{trigger}})
+}
+
+// withoutTrigger is q with trigger taken off every entry, and without the
+// entries it alone queued.
+func withoutTrigger(q []queued, trigger string) []queued {
+	var out []queued
+	for _, e := range q {
+		e.triggers = slices.DeleteFunc(slices.Clone(e.triggers), func(t string) bool { return t == trigger })
+		if len(e.triggers) > 0 {
+			out = append(out, e)
+		}
+	}
+	return out
 }
 
 // pick is the index of the first entry in q whose item has no planner

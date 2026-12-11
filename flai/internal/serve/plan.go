@@ -48,6 +48,11 @@ const TriggerAsked = "asked"
 // reads either as the orchestrator's.
 const TriggerOrchestrator = "orchestrator"
 
+// TriggerBacklog is the trigger of a planner run flai serve started on its own
+// for an epic or a story in the backlog that lacks a plan, under the
+// orchestrator's plan_backlog_epics or plan_backlog_stories (S-0940).
+const TriggerBacklog = "backlog"
+
 // orchestratorAsked says whether trigger is the orchestrator's, and the
 // thread it names when it asked for an item planned before for what the
 // operator wrote there since (S-0524, ADR-0222); empty when it names none.
