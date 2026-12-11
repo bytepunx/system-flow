@@ -1,9 +1,9 @@
 ---
 kind: orchestrator
-accrued_cost: 2414.2282
-accrued_seconds: 1606855
-tasks_completed: 5083
-last_run: 2026-12-11T08:18:16Z
+accrued_cost: 2414.9257
+accrued_seconds: 1607008
+tasks_completed: 5090
+last_run: 2026-12-11T08:31:34Z
 ---
 
 # Orchestrator activity
@@ -35622,6 +35622,55 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Seconds: 55
 - Cost: 0.1925 USD, estimated
 
+### 2026-12-11T08:18:47Z
+
+- Summary: Published flai 1.115.65 (tag flai/v1.115.65, from 1.115.64, patch), bundling S-0936, and pushed it: the threshold policy was met, 1 accepted story not yet released at the count threshold of 1
+- Items: S-0936
+- Seconds: 31
+- Cost: 0.0391 USD, estimated
+
+### 2026-12-11T08:19:13Z
+
+- Summary: ready-empty: promoted and planned nothing. The only candidate, S-0241 (rank 1 by wsjf, 12.5/h), is blocked until a headless session offers forks (TH-1165). flai plan --candidates lists none, since S-0935's planner ended and it has not changed (TH-1450); no drafts
+- Items: S-0241, S-0935
+- Seconds: 26
+- Cost: 0.0392 USD, estimated
+
+### 2026-12-11T08:19:39Z
+
+- Summary: S-0936 is accepted at `44f690e194cd` and published as flai 1.115.65 (tag `flai/v1.115.65`).
+- Items: none
+- Seconds: 26
+- Cost: 0.1318 USD, estimated
+
+### 2026-12-11T08:20:00Z
+
+- Summary: Release due after S-0936: nothing left to publish. flai 1.115.65 (flai/v1.115.65, commit 1e427a82c, on origin/main) already covers it; release_evaluate answers threshold not met, 0 stories pending, 0 USD. flai guard refused a git for-each-ref I tried for the tags; not retried.
+- Items: S-0936
+- Seconds: 9
+- Cost: 0.0928 USD, estimated
+
+### 2026-12-11T08:20:19Z
+
+- Summary: S-0936 is already released, so I published nothing.
+- Items: none
+- Seconds: 19
+- Cost: 0.1070 USD, estimated
+
+### 2026-12-11T08:31:15Z
+
+- Summary: Left S-0940 in review: its close-out passed at its head c0788f46e624, and the acceptance preview's only blockers are the open threads TH-1445 (the operator's cost of delay decision, recommended time_lost_per_cycle 1h, 150 USD a week) and TH-1455 (mine, asking for it). Opened no new thread and ran no verifier at this head, which the run that accepts must do
+- Items: S-0940
+- Seconds: 23
+- Cost: 0.1171 USD, estimated
+
+### 2026-12-11T08:31:34Z
+
+- Summary: S-0940 stays in review: its close-out passed at its head, `c0788f46e624`, but its open cost of delay question, TH-1445, still blocks acceptance.
+- Items: none
+- Seconds: 19
+- Cost: 0.1705 USD, estimated
+
 ## Refusals
 
 ### 2026-10-06T22:33:18Z
@@ -36447,4 +36496,9 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 ### 2026-12-11T07:21:51Z
 
 - Call: `git range-diff --no-color -s main...7649bf468d0e main...story/S-0940`
+- Needs: none
+
+### 2026-12-11T08:19:56Z
+
+- Call: `git for-each-ref --sort=-creatordate --count=4 --format=%(refname:short) %(creatordate:iso) %(objectname:short) refs/tags`
 - Needs: none

@@ -3,10 +3,10 @@ id: S-0939
 type: story
 nature: remediation
 title: flai manifest set drops the comments inside an agent block or a command list it writes again, and flai components config those inside a components block
-status: in-progress
+status: done
 owner: alex
 created: 2026-12-11T04:44:30Z
-updated: 2026-12-11T08:06:55Z
+updated: 2026-12-11T08:42:43Z
 transitions:
   - to: ready
     at: 2026-12-11T05:25:36Z
@@ -14,9 +14,15 @@ transitions:
   - to: in-progress
     at: 2026-12-11T07:54:00Z
     by: agent-S-0939
+  - to: review
+    at: 2026-12-11T08:41:11Z
+    by: system-flow
+  - to: done
+    at: 2026-12-11T08:42:43Z
+    by: orchestrator
 tags: [flai]
 topics: [cli]
-touches: [flai/internal/manifest/settings.go, flai/internal/manifest/settings_list.go, flai/internal/manifest/projects.go, flai/internal/manifest/settings_test.go, flai/cmd/manifest.go, docs/users/flai.md, docs/users/flai-reference.md, design/system/project-manifest.md, design/issues/I-0465-flai-manifest-set-drops-the-comments-inside-an-agent-block-or-a-command-list-it.md, design/issues/summary.md, flai/internal/manifest/agent.go]
+touches: [flai/internal/manifest/settings.go, flai/internal/manifest/settings_list.go, flai/internal/manifest/projects.go, flai/internal/manifest/settings_test.go, flai/cmd/manifest.go, docs/users/flai.md, docs/users/flai-reference.md, design/system/project-manifest.md, design/issues/I-0465-flai-manifest-set-drops-the-comments-inside-an-agent-block-or-a-command-list-it.md, design/issues/summary.md, flai/internal/manifest/agent.go, flai/cmd/components_test.go, design/issues/I-0468-flai-agent-set-moves-the-manifest-s-agent-block-to-the-end-of-the-file-and.md]
 agent:
   harness: claude-code
   model: claude-opus-5-5
@@ -24,20 +30,20 @@ agent:
     effort: high
 usage:
   source: log
-  seconds: 790
+  seconds: 2095
   estimated: true
   priced_by: estimate
   turns:
     - day: 2026-12-11
-      test_runs: 1
-      work: 8
+      test_runs: 3
+      work: 17
   models:
     - model: claude-opus-5-5
-      input: 20
-      output: 95
-      cache_read: 1514246
-      cache_write: 283658
-      cost: 0.7155
+      input: 44
+      output: 176
+      cache_read: 5047402
+      cache_write: 325295
+      cost: 2.1382
   strategic:
     - kind: planner
       seconds: 177
@@ -84,8 +90,8 @@ finalized:
 This story remediates [I-0465](../../../design/issues/I-0465-flai-manifest-set-drops-the-comments-inside-an-agent-block-or-a-command-list-it.md), "flai manifest set drops the comments inside an agent block or a command list it writes again, and flai components config those inside a components block". The issue recommends no solution yet: propose one from its instances before building it.
 
 ## Acceptance criteria
-- [ ] The cause I-0465 describes no longer occurs, with a test that reproduces it where one fits
-- [ ] I-0465 is closed with `flai issue close I-0465 --reason` saying what fixed it
+- [x] The cause I-0465 describes no longer occurs, with a test that reproduces it where one fits
+- [x] I-0465 is closed with `flai issue close I-0465 --reason` saying what fixed it
 
 ## Tasks
 - T-3976 flai manifest set keeps the comments inside an agent block it writes again
@@ -118,3 +124,13 @@ Forecast: flai forecast gave 30m (164 s per unit of size over 81 remediation sto
 Cost of delay: 2.50 USD a week, flai cod's figure from the 1m input flai set from I-0465, kept as it is. The defect costs a comment by hand per write, and one instance is recorded.
 
 No `after`: the story reads nothing an open story writes; S-0931, whose merge it builds on, is accepted.
+
+### Accepted by the orchestrator
+
+- Verified: 3499dac8e558c1ccbddd11a16af3fe9264ceb0e2
+- At: 2026-12-11T08:42:43Z
+
+Verdict: pass. Both criteria are met at 3499dac8e558c1ccbddd11a16af3fe9264ceb0e2, where the close-out passed every tier.
+
+- 1: flai/internal/manifest/settings_list.go, flai/internal/manifest/settings.go, flai/internal/manifest/agent.go, flai/internal/manifest/projects.go, flai/internal/manifest/settings_test.go, flai/cmd/components_test.go
+- 2: design/issues/I-0465-flai-manifest-set-drops-the-comments-inside-an-agent-block-or-a-command-list-it.md, design/issues/summary.md

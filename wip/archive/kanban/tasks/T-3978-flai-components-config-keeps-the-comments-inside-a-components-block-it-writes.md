@@ -3,16 +3,31 @@ id: T-3978
 type: task
 nature: remediation
 title: flai components config keeps the comments inside a components block it writes again
-status: backlog
+status: done
 parent: S-0939
 owner: alex
 created: 2026-12-11T05:22:52Z
-updated: 2026-12-11T05:23:01Z
-transitions: []
+updated: 2026-12-11T08:28:27Z
+transitions:
+  - to: ready
+    at: 2026-12-11T08:28:26Z
+    by: system-flow
+  - to: in-progress
+    at: 2026-12-11T08:28:26Z
+    by: system-flow
+  - to: done
+    at: 2026-12-11T08:28:27Z
+    by: agent-S-0939
 stream: S-0939
 tags: [flai]
 touches: [flai/internal/manifest/settings.go, flai/internal/manifest/projects.go, flai/internal/manifest/settings_test.go]
 after: [T-3977]
+usage:
+  source: log
+  seconds: 1
+  estimated: true
+  priced_by: estimate
+  models: []
 ---
 # T-3978 flai components config keeps the comments inside a components block it writes again
 

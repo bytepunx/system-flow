@@ -23,7 +23,7 @@ tags: [flai]
 touches: [flai/internal/manifest/settings_list.go, flai/internal/manifest/settings.go, flai/internal/manifest/settings_test.go, flai/internal/manifest/agent.go]
 usage:
   source: log
-  seconds: 662
+  seconds: 663
   estimated: true
   priced_by: estimate
   models:

@@ -3,16 +3,37 @@ id: T-3979
 type: task
 nature: remediation
 title: Say that flai manifest set keeps the comments inside an agent and a command, and close I-0465
-status: backlog
+status: done
 parent: S-0939
 owner: alex
 created: 2026-12-11T05:23:09Z
-updated: 2026-12-11T05:23:09Z
-transitions: []
+updated: 2026-12-11T08:28:43Z
+transitions:
+  - to: ready
+    at: 2026-12-11T08:28:34Z
+    by: system-flow
+  - to: in-progress
+    at: 2026-12-11T08:28:34Z
+    by: system-flow
+  - to: done
+    at: 2026-12-11T08:28:43Z
+    by: agent-S-0939
 stream: S-0939
 tags: [flai, docs]
 touches: [flai/cmd/manifest.go, docs/users/flai-reference.md, docs/users/flai.md, design/system/project-manifest.md, design/issues/I-0465-flai-manifest-set-drops-the-comments-inside-an-agent-block-or-a-command-list-it.md, design/issues/summary.md]
 after: [T-3976, T-3977, T-3978]
+usage:
+  source: log
+  seconds: 5
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-5
+      input: 2
+      output: 9
+      cache_read: 337874
+      cache_write: 2829
+      cost: 0.1356
 ---
 # T-3979 Say that flai manifest set keeps the comments inside an agent and a command, and close I-0465
 
