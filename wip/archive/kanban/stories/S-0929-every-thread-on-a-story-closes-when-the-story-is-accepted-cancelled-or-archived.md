@@ -43,6 +43,23 @@ usage:
       cache_read: 17408331
       cache_write: 650853
       cost: 10.3631
+  strategic:
+    - kind: orchestrator
+      seconds: 105
+      estimated: true
+      models:
+        - model: claude-opus-5-5
+          input: 16
+          output: 72
+          cache_read: 745669
+          cache_write: 107282
+          cost: 0.293
+        - model: claude-sonnet-5-5
+          input: 10
+          output: 66
+          cache_read: 132845
+          cache_write: 56077
+          cost: 0.1598
 ---
 # S-0929 Every thread on a story closes when the story is accepted, cancelled, or archived, and none is opened on it after
 

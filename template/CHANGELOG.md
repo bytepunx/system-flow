@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+## 1.1.69 - 2026-12-11
+
+- S-0929 Every thread on a story closes when the story is accepted, cancelled, or archived, and none is opened on it after (patch).
 - S-0929 The work-management and strategic-agents conventions and the curator's and orchestrator's role files, `design/workflows/roles/curator.md` and `orchestrator.md`, say that no thread opens on an item that is done, cancelled, or archived, and where to ask instead: on the document the answer would change, on `system-flow.yaml`, or on an open story. Each publish conflict's thread and a refused release's go on `system-flow.yaml` (patch).
 
 ## 1.1.68 - 2026-12-10
