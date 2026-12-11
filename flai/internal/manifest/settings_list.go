@@ -1,0 +1,305 @@
+package manifest
+
+import (
+	"fmt"
+	"reflect"
+	"regexp"
+	"slices"
+	"strings"
+
+	"github.com/goccy/go-yaml"
+)
+
+// listEntry is one item of a list flai manifest set writes, a test tier or a
+// component of the kluster: block, with its fields in the order they are
+// written.
+type listEntry struct {
+	name   string
+	fields []listField
+}
+
+// listField is a key of a list's item and its value on one line of YAML.
+type listField struct {
+	key, value string
+}
+
+// listLines are the lines of a list of entries under key at indent, one entry
+// an item and each of its fields on one line, keeping the comments of the
+// lines old they replace: the key's line's, those that head the list, and
+// those of each item whose name is still among entries, with that item. An
+// item's field that says what it did keeps its lines.
+func listLines(entries []listEntry, indent, key string, old []string) []string {
+	was := readList(old)
+	if len(entries) == 0 {
+		return append([]string{keyLine(indent, key, "[]", oldLine(old))}, prefixed(indent+"  ", trimBlank(was.head))...)
+	}
+	head := indent + key + ":"
+	if rest, ok := keyRest(oldLine(old), key); ok {
+		_, comment := splitComment(rest)
+		head = withComment(head, comment)
+	}
+	out := append([]string{head}, prefixed(indent+"  ", was.head)...)
+	for _, e := range entries {
+		out = append(out, was.item(e.name).lines(e.fields, indent+"  ")...)
+	}
+	return out
+}
+
+// oldLine is the first of the lines a write replaces, the key's, or empty
+// when it replaces none.
+func oldLine(old []string) string {
+	if len(old) == 0 {
+		return ""
+	}
+	return old[0]
+}
+
+// oldList is a list as the manifest has it: the comments that head it and its
+// items, a list not written as a block having none and all its comments at its
+// head.
+type oldList struct {
+	head  []string
+	items []oldItem
+}
+
+// oldItem is an item of a list as the manifest has it: the comments on lines
+// above it, which go where it goes, its fields, and the comments below its
+// last field. Its lines are without its indent.
+type oldItem struct {
+	name         string
+	above, below []string
+	fields       []oldField
+}
+
+// oldField is a field of an item as the manifest has it: the comments on the
+// lines above it and its own lines. Its key is empty when the item is not laid
+// out a field a line, as a flow mapping is not.
+type oldField struct {
+	key          string
+	above, lines []string
+}
+
+// item is the item named name, or one with nothing to keep.
+func (l oldList) item(name string) oldItem {
+	if i := slices.IndexFunc(l.items, func(it oldItem) bool { return it.name == name }); i >= 0 {
+		return l.items[i]
+	}
+	return oldItem{}
+}
+
+// readList reads a list's lines, its key's first.
+func readList(lines []string) oldList {
+	if len(lines) == 0 {
+		return oldList{}
+	}
+	lines = lines[1:]
+	first := slices.IndexFunc(lines, isContent)
+	if first < 0 || !isItem(lines[first]) {
+		head := commentsIn(lines)
+		if len(head) > 0 {
+			head = append(head, "") // apart from the first item's own comments
+		}
+		return oldList{head: head}
+	}
+	dash := len(indent(lines[first]))
+	var starts []int
+	for i := first; i < len(lines); i++ {
+		if isItem(lines[i]) && len(indent(lines[i])) == dash {
+			starts = append(starts, i)
+		}
+	}
+	var l oldList
+	// a comment above the first item heads the list when a blank line parts
+	// them, and is the first item's otherwise
+	above := dedented(lines[:first], dash)
+	for i := len(above) - 1; i >= 0; i-- {
+		if above[i] == "" && slices.ContainsFunc(above[:i], func(s string) bool { return s != "" }) {
+			l.head, above = above[:i+1], above[i+1:]
+			break
+		}
+	}
+	for n, at := range starts {
+		to := len(lines)
+		if n+1 < len(starts) {
+			to = starts[n+1]
+		}
+		end := contentEnd(lines, at, to)
+		// below the item's last line, the comments indented past the dash are
+		// its own, and the rest the next item's
+		own := end
+		for i := end; i < to; i++ {
+			if t := strings.TrimSpace(lines[i]); t != "" && len(indent(lines[i])) <= dash {
+				break
+			} else if t != "" {
+				own = i + 1
+			}
+		}
+		it := readItem(lines[at:own], dash)
+		it.above = above
+		l.items = append(l.items, it)
+		above = dedented(lines[own:to], dash)
+	}
+	return l
+}
+
+// isItem reports whether a line begins an item of a block list.
+func isItem(line string) bool {
+	t := strings.TrimSpace(line)
+	return t == "-" || strings.HasPrefix(t, "- ")
+}
+
+// fieldStart is a line that begins a field of a mapping, its key plain.
+var fieldStart = regexp.MustCompile(`^([A-Za-z_][\w-]*):(\s|$)`)
+
+// readItem reads an item's lines, its first with its dash at the column dash.
+func readItem(lines []string, dash int) oldItem {
+	lines = slices.Clone(lines)
+	lines[0] = strings.Repeat(" ", dash+1) + lines[0][dash+1:]
+	if strings.TrimSpace(lines[0]) == "" {
+		lines = lines[1:]
+	}
+	if i := slices.IndexFunc(lines, isContent); i >= 0 {
+		lines = dedented(lines, len(indent(lines[i])))
+	}
+	var it oldItem
+	var pending []string // the comments since the last content line
+	for _, line := range lines {
+		if !isContent(line) {
+			pending = append(pending, line)
+			continue
+		}
+		m := fieldStart.FindStringSubmatch(line)
+		if m == nil && len(it.fields) > 0 {
+			f := &it.fields[len(it.fields)-1]
+			f.lines = append(append(f.lines, pending...), line)
+		} else {
+			f := oldField{above: pending, lines: []string{line}}
+			if m != nil {
+				f.key = m[1]
+			}
+			it.fields = append(it.fields, f)
+		}
+		pending = nil
+	}
+	it.below = pending
+	for _, f := range it.fields {
+		if name, ok := readYAML(strings.Join(f.lines, "\n"))["name"]; ok && it.name == "" {
+			it.name = fmt.Sprint(name)
+		}
+	}
+	return it
+}
+
+// lines are the item's lines with its dash at the indent in, each field
+// written anew unless it says what it did; the comments of a field no longer
+// there stay where it was.
+func (it oldItem) lines(fields []listField, in string) []string {
+	had := map[string]oldField{}
+	var gone []string
+	for _, f := range it.fields {
+		if f.key == "" || !slices.ContainsFunc(fields, func(n listField) bool { return n.key == f.key }) {
+			gone = append(append(gone, f.above...), commentsIn(f.lines)...)
+			continue
+		}
+		f.above = append(gone, f.above...)
+		had[f.key], gone = f, nil
+	}
+	out := prefixed(in, it.above)
+	for i, n := range fields {
+		above, lines := had[n.key].written(n)
+		if i == 0 {
+			out = append(out, prefixed(in, above)...)
+			out = append(out, in+"- "+lines[0])
+			lines = lines[1:]
+		} else {
+			out = append(out, prefixed(in+"  ", above)...)
+		}
+		out = append(out, prefixed(in+"  ", lines)...)
+	}
+	out = append(out, prefixed(in+"  ", gone)...)
+	return append(out, prefixed(in+"  ", it.below)...)
+}
+
+// written is the field as n, with the comments above it: its lines as they
+// were when they say what n does, or else one line with its comment, and the
+// comments inside its value above it.
+func (f oldField) written(n listField) (above, lines []string) {
+	line := n.key + ": " + n.value
+	if len(f.lines) == 0 {
+		return nil, []string{line}
+	}
+	was, now := readYAML(strings.Join(f.lines, "\n")), readYAML(line)
+	if now != nil && reflect.DeepEqual(was, now) {
+		return f.above, f.lines
+	}
+	return append(f.above, commentsIn(f.lines[1:])...), []string{keyLine("", n.key, n.value, f.lines[0])}
+}
+
+// readYAML is a YAML mapping read generically, or nil when it is not one.
+func readYAML(text string) map[string]any {
+	var doc map[string]any
+	if err := yaml.Unmarshal([]byte(text), &doc); err != nil {
+		return nil
+	}
+	return doc
+}
+
+// commentsIn are the comments of lines, after a value or alone, each on a
+// line of its own.
+func commentsIn(lines []string) []string {
+	var out []string
+	for _, line := range lines {
+		if _, comment := splitComment(line); comment != "" {
+			out = append(out, comment)
+		}
+	}
+	return out
+}
+
+// dedented are lines with up to n columns of their indent taken off, a blank
+// one empty.
+func dedented(lines []string, n int) []string {
+	out := make([]string, len(lines))
+	for i, line := range lines {
+		if strings.TrimSpace(line) != "" {
+			out[i] = line[min(n, len(indent(line))):]
+		}
+	}
+	return out
+}
+
+// prefixed are lines at the indent in, an empty one left empty.
+func prefixed(in string, lines []string) []string {
+	out := make([]string, len(lines))
+	for i, line := range lines {
+		if line != "" {
+			out[i] = in + line
+		}
+	}
+	return out
+}
+
+// trimBlank are lines without the empty ones at their end.
+func trimBlank(lines []string) []string {
+	for len(lines) > 0 && lines[len(lines)-1] == "" {
+		lines = lines[:len(lines)-1]
+	}
+	return lines
+}
+
+// listEnd is the line after the last line of the list whose key is at sp: past
+// its last content line, the comments indented deeper than the key are its
+// last item's.
+func listEnd(lines []string, sp span) int {
+	end := sp.end
+	for i := sp.end; i < len(lines) && !isContent(lines[i]); i++ {
+		if strings.TrimSpace(lines[i]) == "" {
+			continue
+		}
+		if len(indent(lines[i])) <= len(indent(lines[sp.at])) {
+			break
+		}
+		end = i + 1
+	}
+	return end
+}

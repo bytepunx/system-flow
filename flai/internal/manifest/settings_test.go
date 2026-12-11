@@ -1,6 +1,7 @@
 package manifest
 
 import (
+	"encoding/json"
 	"errors"
 	"fmt"
 	"os"
@@ -978,6 +979,183 @@ func TestEditSettingsWritesTests(t *testing.T) {
 	got, err = EditSettings([]byte(before), nil, []string{"tests"})
 	if want := settingsFixture + "flai:\n  minimum: 1.27.0\n"; err != nil || string(got) != want {
 		t.Errorf("unset: %v\ngot:\n%s\nwant:\n%s", err, got, want)
+	}
+}
+
+// tiersFixture is a manifest whose tests block holds comments of every kind:
+// heading the list, after a value, inside a list over several lines, on a line
+// of its own inside a tier and between tiers, and a field commented out at the
+// end of a tier, the last one's included.
+const tiersFixture = settingsFixture + `tests: # cheapest first
+  # every tier runs from the root
+
+  # formatting first
+  - name: gofmt # fast
+    command: [gofmt, "-l"]
+    paths:
+      - "src/**" # the code
+      # the rest is generated
+      - "!src/gen/**"
+    # parallel: true
+  # needs go.work
+  - name: unit
+    # -short, as the integration tier runs the rest
+    command: [go, test, "-short"]   # seconds
+    paths: ["go.work", "**/*.go"]
+    format: plain # not json yet
+    # parallel: true
+
+  # last, since it is slow
+  - name: smoke # minutes
+    command: [scripts/smoke.sh]
+    all_only: true
+    # manual: true
+# the flai this needs
+flai:
+  minimum: 1.27.0
+`
+
+// S-0931: setting tests keeps the comments of each tier whose name is still in
+// the list, with that tier, and those that head the list; a removed tier's go
+// with it. The manifest reads back as the value given.
+func TestEditSettingsKeepsTheCommentsOfTests(t *testing.T) {
+	const (
+		head = "tests: # cheapest first\n" +
+			"  # every tier runs from the root\n" +
+			"\n"
+		gofmt = "  # formatting first\n" +
+			"  - name: gofmt # fast\n" +
+			"    command: [gofmt, \"-l\"]\n" +
+			"    paths:\n" +
+			"      - \"src/**\" # the code\n" +
+			"      # the rest is generated\n" +
+			"      - \"!src/gen/**\"\n" +
+			"    # parallel: true\n"
+		unit = "  # needs go.work\n" +
+			"  - name: unit\n" +
+			"    # -short, as the integration tier runs the rest\n" +
+			"    command: [go, test, \"-short\"]   # seconds\n" +
+			"    paths: [\"go.work\", \"**/*.go\"]\n" +
+			"    format: plain # not json yet\n" +
+			"    # parallel: true\n"
+		smoke = "\n" +
+			"  # last, since it is slow\n" +
+			"  - name: smoke # minutes\n" +
+			"    command: [scripts/smoke.sh]\n" +
+			"    all_only: true\n" +
+			"    # manual: true\n"
+		foot = "# the flai this needs\nflai:\n  minimum: 1.27.0\n"
+	)
+	if settingsFixture+head+gofmt+unit+smoke+foot != tiersFixture {
+		t.Fatal("the parts are not the fixture")
+	}
+	// swapped is s with old made new, which must be in it.
+	swapped := func(s, old, new string) string {
+		if !strings.Contains(s, old) {
+			t.Fatalf("no %q in %q", old, s)
+		}
+		return strings.Replace(s, old, new, 1)
+	}
+	for _, c := range []struct {
+		name string
+		edit func(tiers []TestTier) []TestTier
+		want string // the manifest's lines below the settings fixture
+	}{
+		{"the same tiers", func(tiers []TestTier) []TestTier { return tiers }, head + gofmt + unit + smoke + foot},
+		{"a field changed, its comment after it", func(tiers []TestTier) []TestTier {
+			tiers[1].Command = []string{"go", "test"}
+			return tiers
+		}, head + gofmt + swapped(unit, `[go, test, "-short"]   # seconds`, `[go, test]             # seconds`) + smoke + foot},
+		{"a field of the dash's line changed and one added", func(tiers []TestTier) []TestTier {
+			tiers[2].Suite = "slow"
+			tiers[2].Manual = true
+			return tiers
+		}, head + gofmt + unit + swapped(smoke, "    all_only: true\n", "    suite: slow\n    all_only: true\n    manual: true\n") + foot},
+		{"a list over several lines changed, its comments above it", func(tiers []TestTier) []TestTier {
+			tiers[0].Paths = []string{"src/**"}
+			return tiers
+		}, head + swapped(gofmt, "    paths:\n      - \"src/**\" # the code\n      # the rest is generated\n      - \"!src/gen/**\"\n",
+			"    # the code\n    # the rest is generated\n    paths: [\"src/**\"]\n") + unit + smoke + foot},
+		{"a field removed, its comment left", func(tiers []TestTier) []TestTier {
+			tiers[1].Format = ""
+			return tiers
+		}, head + gofmt + swapped(unit, "    format: plain # not json yet\n", "    # not json yet\n") + smoke + foot},
+		{"a tier added between", func(tiers []TestTier) []TestTier {
+			return slices.Insert(tiers, 1, TestTier{Name: "vet", Command: []string{"go", "vet"}, Paths: []string{"src"}})
+		}, head + gofmt + "  - name: vet\n    command: [go, vet]\n    paths: [src]\n" + unit + smoke + foot},
+		{"a tier added at the end", func(tiers []TestTier) []TestTier {
+			return append(tiers, TestTier{Name: "vet", Command: []string{"go", "vet"}, Paths: []string{"src"}})
+		}, head + gofmt + unit + smoke + "  - name: vet\n    command: [go, vet]\n    paths: [src]\n" + foot},
+		{"the tiers reordered", func(tiers []TestTier) []TestTier {
+			slices.Reverse(tiers)
+			return tiers
+		}, head + smoke + unit + gofmt + foot},
+		{"the first tier removed", func(tiers []TestTier) []TestTier { return tiers[1:] }, head + unit + smoke + foot},
+		{"a tier between removed", func(tiers []TestTier) []TestTier { return slices.Delete(tiers, 1, 2) }, head + gofmt + smoke + foot},
+		{"the last tier removed", func(tiers []TestTier) []TestTier { return tiers[:2] }, head + gofmt + unit + foot},
+		{"every tier removed", func([]TestTier) []TestTier { return []TestTier{} }, "tests: [] # cheapest first\n  # every tier runs from the root\n" + foot},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			tiers := c.edit(loaded(t, []byte(tiersFixture)).Tests)
+			value, err := json.Marshal(tiers)
+			if err != nil {
+				t.Fatal(err)
+			}
+			got, err := EditSettings([]byte(tiersFixture), []Assignment{{"tests", string(value)}}, nil)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if want := settingsFixture + c.want; string(got) != want {
+				t.Errorf("got:\n%s\nwant:\n%s", got, want)
+			}
+			if m := loaded(t, got); !sameTiers(m.Tests, tiers) {
+				t.Errorf("reads back as %+v, want %+v", m.Tests, tiers)
+			}
+			if again, err := EditSettings(got, []Assignment{{"tests", string(value)}}, nil); err != nil || string(again) != string(got) {
+				t.Errorf("set again: %v\ngot:\n%s\nwant:\n%s", err, again, got)
+			}
+		})
+	}
+
+	if got, err := EditSettings([]byte(tiersFixture), nil, []string{"tests"}); err != nil || string(got) != settingsFixture+foot {
+		t.Errorf("unset: %v\n%s", err, got)
+	}
+}
+
+// S-0931: a tests list laid out in another way than flai writes it keeps its
+// comments too: its items at the key's indent, a dash alone on its line, a
+// tier on one line, or the whole list in brackets.
+func TestEditSettingsKeepsTheCommentsOfTestsLaidOutOtherwise(t *testing.T) {
+	const value = `[{"name":"a","command":["x"],"paths":["p"]},{"name":"b","command":["y"],"all_only":true}]`
+	for _, c := range []struct{ name, was, want string }{
+		{
+			"items at the key's indent",
+			"tests:\n# of a\n- name: a # one\n  command: [x]\n  paths: [p]\n  # below a\n# of b\n- name: b\n  command: [y]\n  all_only: true\n  # below b\n# of flai\n",
+			"tests:\n  # of a\n  - name: a # one\n    command: [x]\n    paths: [p]\n    # below a\n  # of b\n  - name: b\n    command: [y]\n    all_only: true\n    # below b\n# of flai\n",
+		},
+		{
+			"a dash alone",
+			"tests:\n  -\n    # of the command\n    command: [x]\n    name: a # one\n    paths: [p]\n  - # of b\n    name: b\n    command: [y]\n    all_only: true\n",
+			"tests:\n  - name: a # one\n    # of the command\n    command: [x]\n    paths: [p]\n  # of b\n  - name: b\n    command: [y]\n    all_only: true\n",
+		},
+		{
+			"a tier on one line",
+			"tests:\n  # of a\n  - {name: a, command: [x], paths: [p]} # one\n  - {name: b, command: [y], all_only: true}\n",
+			"tests:\n  # of a\n  - name: a\n    command: [x]\n    paths: [p]\n    # one\n  - name: b\n    command: [y]\n    all_only: true\n",
+		},
+		{
+			"a list in brackets",
+			"tests: [ # both\n    {name: a, command: [x], paths: [p]}, # one\n    {name: b, command: [y], all_only: true}\n  ]\n",
+			"tests: # both\n  # one\n\n  - name: a\n    command: [x]\n    paths: [p]\n  - name: b\n    command: [y]\n    all_only: true\n",
+		},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			const foot = "flai:\n  minimum: 1.27.0\n"
+			got, err := EditSettings([]byte(settingsFixture+c.was+foot), []Assignment{{"tests", value}}, nil)
+			if want := settingsFixture + c.want + foot; err != nil || string(got) != want {
+				t.Errorf("%v\ngot:\n%s\nwant:\n%s", err, got, want)
+			}
+		})
 	}
 }
 

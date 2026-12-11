@@ -669,7 +669,8 @@ func WriteSettings(path string, set []Assignment, unset []string) error {
 
 // EditSettings is the manifest data with each assignment written into its
 // block and each unset key removed, so that its default applies; every other
-// line, the order of the keys, and the comments are kept. It refuses with a
+// line, the order of the keys, and the comments are kept, those of each item
+// of a list it writes with that item (S-0931). It refuses with a
 // *RefusedError, naming each field and why, a key outside the catalog, a
 // value not of the key's kind, and any problem the manifest as it would be
 // has, which flai check would report.
@@ -685,9 +686,9 @@ func EditSettings(data []byte, set []Assignment, unset []string) ([]byte, error)
 	for _, w := range writes {
 		var p *Problem
 		if w.unset {
-			lines, p = removeKey(lines, strings.Split(w.setting.Key, "."), w.setting.prune)
+			lines, p = removeKey(lines, strings.Split(w.setting.Key, "."), w.setting.prune, w.setting.valueEnd)
 		} else {
-			lines, p = setKey(lines, strings.Split(w.setting.Key, "."), w.render)
+			lines, p = setKey(lines, strings.Split(w.setting.Key, "."), w.render, w.setting.valueEnd)
 		}
 		if p != nil {
 			problems = append(problems, *p)
@@ -844,8 +845,8 @@ type write struct {
 	unset   bool
 	// want is the value the key reads back as once written.
 	want any
-	// render is the key's lines at an indent, given the line it replaces.
-	render func(indent, old string) []string
+	// render is the key's lines at an indent, given the lines it replaces.
+	render func(indent string, old []string) []string
 }
 
 // parseEdits checks each key is in the catalog, given once, and each value
@@ -913,7 +914,9 @@ func (s Setting) parse(value string) (write, string) {
 	}
 	scalar := func(text string, want any) (write, string) {
 		w.want = want
-		w.render = func(indent, old string) []string { return []string{keyLine(indent, s.leaf(), text, old)} }
+		w.render = func(indent string, old []string) []string {
+			return []string{keyLine(indent, s.leaf(), text, oldLine(old))}
+		}
 		return w, ""
 	}
 	switch s.Kind {
@@ -945,12 +948,12 @@ func (s Setting) parse(value string) (write, string) {
 			return w, ""
 		}
 		w.want = &a
-		w.render = func(indent, old string) []string {
+		w.render = func(indent string, old []string) []string {
 			block := strings.Split(strings.TrimSuffix(AgentBlock(&a, indent), "\n"), "\n")
-			if old != "" {
-				if rest, ok := keyRest(old, s.leaf()); ok {
+			if len(old) > 0 {
+				if rest, ok := keyRest(old[0], s.leaf()); ok {
 					if value, _ := splitComment(rest); value == "" {
-						block[0] = old // keep the key's line and its comment
+						block[0] = old[0] // keep the key's line and its comment
 					}
 				}
 			}
@@ -970,7 +973,7 @@ func (s Setting) parse(value string) (write, string) {
 			tiers = []TestTier{}
 		}
 		w.want = tiers
-		w.render = func(indent, old string) []string { return testsLines(tiers, indent, s.leaf(), old) }
+		w.render = func(indent string, old []string) []string { return testsLines(tiers, indent, s.leaf(), old) }
 		return w, ""
 	case KindCommand:
 		example := fmt.Sprintf(`the program, then its arguments, as JSON, such as ["scripts/kluster-%s.sh"], or [] to unset it`, s.leaf())
@@ -994,7 +997,9 @@ func (s Setting) parse(value string) (write, string) {
 			return w, "has no program first; write " + example
 		}
 		w.want = args
-		w.render = func(indent, old string) []string { return []string{keyLine(indent, s.leaf(), flowList(args), old)} }
+		w.render = func(indent string, old []string) []string {
+			return []string{keyLine(indent, s.leaf(), flowList(args), oldLine(old))}
+		}
 		return w, ""
 	case KindComponents:
 		const example = `such as [{"name":"api","build":["scripts/build.sh","api"]}], or [] to unset it`
@@ -1020,7 +1025,9 @@ func (s Setting) parse(value string) (write, string) {
 			}
 		}
 		w.want = components
-		w.render = func(indent, old string) []string { return componentLines(components, indent, s.leaf(), old) }
+		w.render = func(indent string, old []string) []string {
+			return componentLines(components, indent, s.leaf(), oldLine(old))
+		}
 		return w, ""
 	}
 	return scalar(settingScalar(v), v)
@@ -1053,64 +1060,47 @@ func sameComponentList(a, b []KlusterComponent) bool {
 }
 
 // testsLines are the lines of a list of test tiers under key at indent, one
-// tier an item and each of its lists on one line, keeping the comment of the
-// key's line they replace.
-func testsLines(tiers []TestTier, indent, key, old string) []string {
-	if len(tiers) == 0 {
-		return []string{keyLine(indent, key, "[]", old)}
+// tier an item, keeping the comments of the lines they replace, as listLines
+// does.
+func testsLines(tiers []TestTier, indent, key string, old []string) []string {
+	entries := make([]listEntry, len(tiers))
+	for i, t := range tiers {
+		entries[i] = listEntry{name: t.Name, fields: tierFields(t)}
 	}
-	head := indent + key + ":"
-	if rest, ok := keyRest(old, key); ok {
-		_, comment := splitComment(rest)
-		head = withComment(head, comment)
-	}
-	out := []string{head}
-	for _, t := range tiers {
-		prefix := indent + "  - "
-		field := func(k, v string) {
-			out = append(out, prefix+k+": "+v)
-			prefix = indent + "    "
-		}
-		field("name", yamlScalar(t.Name))
-		field("command", flowList(t.Command))
-		if t.Dir != "" {
-			field("dir", yamlScalar(t.Dir))
-		}
-		if len(t.Paths) > 0 {
-			field("paths", flowList(t.Paths))
-		}
-		if t.Format != "" {
-			field("format", yamlScalar(t.Format))
-		}
-		if t.Suite != "" {
-			field("suite", yamlScalar(t.Suite))
-		}
-		if t.AllOnly {
-			field("all_only", "true")
-		}
-		if len(t.AllCommand) > 0 {
-			field("all_command", flowList(t.AllCommand))
-		}
-		if len(t.FixCommand) > 0 {
-			field("fix_command", flowList(t.FixCommand))
-		}
-		if len(t.Covers) > 0 {
-			field("covers", flowList(t.Covers))
-		}
-		if t.Queue {
-			field("queue", "true")
-		}
-		if t.Manual {
-			field("manual", "true")
-		}
-		if len(t.When) > 0 {
-			field("when", flowList(t.When))
-		}
-		if t.Parallel {
-			field("parallel", "true")
+	return listLines(entries, indent, key, old)
+}
+
+// tierFields are the fields a test tier sets, as its item writes them.
+func tierFields(t TestTier) []listField {
+	fields := []listField{{"name", yamlScalar(t.Name)}, {"command", flowList(t.Command)}}
+	text := func(key, value string) {
+		if value != "" {
+			fields = append(fields, listField{key, yamlScalar(value)})
 		}
 	}
-	return out
+	list := func(key string, values []string) {
+		if len(values) > 0 {
+			fields = append(fields, listField{key, flowList(values)})
+		}
+	}
+	flag := func(key string, on bool) {
+		if on {
+			fields = append(fields, listField{key, "true"})
+		}
+	}
+	text("dir", t.Dir)
+	list("paths", t.Paths)
+	text("format", t.Format)
+	text("suite", t.Suite)
+	flag("all_only", t.AllOnly)
+	list("all_command", t.AllCommand)
+	list("fix_command", t.FixCommand)
+	list("covers", t.Covers)
+	flag("queue", t.Queue)
+	flag("manual", t.Manual)
+	list("when", t.When)
+	flag("parallel", t.Parallel)
+	return fields
 }
 
 // flowList is a list of strings on one line, each plain or double-quoted as
@@ -1131,6 +1121,15 @@ func sameTiers(a, b []TestTier) bool {
 			slices.Equal(x.Command, y.Command) && slices.Equal(x.Paths, y.Paths) && slices.Equal(x.AllCommand, y.AllCommand) &&
 			slices.Equal(x.FixCommand, y.FixCommand) && slices.Equal(x.Covers, y.Covers) && slices.Equal(x.When, y.When)
 	})
+}
+
+// valueEnd is the line after the last line of the setting's value, its key at
+// sp: a list of tiers takes in the comments of its last tier.
+func (s Setting) valueEnd(lines []string, sp span) int {
+	if s.Kind == KindTests {
+		return listEnd(lines, sp)
+	}
+	return sp.end
 }
 
 // leaf is the last part of the setting's key, as its block writes it.
@@ -1342,9 +1341,9 @@ func contentEnd(lines []string, from, to int) int {
 }
 
 // setKey is lines with the key at path written by render: its lines
-// replaced where it is, or added at the end of its block, adding the
-// blocks above it that are missing.
-func setKey(lines []string, path []string, render func(indent, old string) []string) ([]string, *Problem) {
+// replaced where it is, up to the line end gives, or added at the end of
+// its block, adding the blocks above it that are missing.
+func setKey(lines []string, path []string, render func(indent string, old []string) []string, end func([]string, span) int) ([]string, *Problem) {
 	from, to, parentIndent := 0, len(lines), ""
 	for depth, k := range path {
 		sp, child := findKey(lines, from, to, k)
@@ -1358,11 +1357,12 @@ func setKey(lines []string, path []string, render func(indent, old string) []str
 				add = append(add, child+p+":")
 				child += "  "
 			}
-			add = append(add, render(child, "")...)
+			add = append(add, render(child, nil)...)
 			return slices.Concat(lines[:at], add, lines[at:]), nil
 		}
 		if depth == len(path)-1 {
-			return slices.Concat(lines[:sp.at], render(child, lines[sp.at]), lines[sp.end:]), nil
+			stop := end(lines, sp)
+			return slices.Concat(lines[:sp.at], render(child, lines[sp.at:stop]), lines[stop:]), nil
 		}
 		rest, _ := keyRest(lines[sp.at], k)
 		if value, _ := splitComment(rest); value != "" {
@@ -1376,8 +1376,9 @@ func setKey(lines []string, path []string, render func(indent, old string) []str
 
 // removeKey is lines without the key at path and its value, and without each
 // of the prune blocks right above it that this leaves empty, deepest first;
-// lines as they are when it is not there.
-func removeKey(lines []string, path []string, prune int) ([]string, *Problem) {
+// lines as they are when it is not there. The value ends at the line end
+// gives.
+func removeKey(lines []string, path []string, prune int, end func([]string, span) int) ([]string, *Problem) {
 	from, to := 0, len(lines)
 	var blocks []int // the key lines of the blocks above the key, outermost first
 	for depth, k := range path {
@@ -1386,7 +1387,7 @@ func removeKey(lines []string, path []string, prune int) ([]string, *Problem) {
 			return lines, nil
 		}
 		if depth == len(path)-1 {
-			out := slices.Delete(slices.Clone(lines), sp.at, sp.end)
+			out := slices.Delete(slices.Clone(lines), sp.at, end(lines, sp))
 			for i := len(blocks) - 1; i >= 0 && i >= len(blocks)-prune; i-- {
 				if at := blocks[i]; valueEnd(out, at, len(out)) == at+1 {
 					out = slices.Delete(out, at, at+1)
