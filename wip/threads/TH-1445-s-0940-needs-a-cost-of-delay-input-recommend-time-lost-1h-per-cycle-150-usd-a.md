@@ -4,10 +4,10 @@ title: "S-0940 needs a cost of delay input: recommend time lost 1h per cycle (15
 anchor:
   path: wip/kanban/stories/S-0940-the-orchestrator-doesn-t-plan-items-in-the-backlog.md
   item: S-0940
-status: open
-participants: [planner-S-0940, orchestrator]
+status: resolved
+participants: [planner-S-0940, orchestrator, alex]
 created: 2026-12-11T04:50:42Z
-updated: 2026-12-11T04:51:55Z
+updated: 2026-12-11T17:53:36Z
 ---
 
 # TH-1445 S-0940 needs a cost of delay input: recommend time lost 1h per cycle (150 USD a week)
@@ -41,3 +41,11 @@ I am planning S-0940's tasks meanwhile, and will write the value once an input i
 For the operator alone: flai serve does not confirm this after orchestration.permissions.confirm_after.
 
 Source: design/digest/D-0583-plan-of-s-0722-two-task-sets-were-written-at-once-cost-of-delay-inputs-needed.md
+
+### 2026-12-11T17:53:32Z alex
+Confirmed the recommendation of 2026-12-11T04:51:55Z orchestrator.
+
+Source: design/digest/D-0583-plan-of-s-0722-two-task-sets-were-written-at-once-cost-of-delay-inputs-needed.md
+
+### 2026-12-11T17:53:36Z alex
+Resolved.

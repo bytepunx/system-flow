@@ -1,13 +1,12 @@
 ---
 title: Active streams
-updated: 2026-12-11T17:53:24Z
+updated: 2026-12-11T17:54:11Z
 ---
 
 # Active streams
 
 | Stream | Title | Status | Last agent | Updated |
 |--------|-------|--------|------------|---------|
-| [S-0940](S-0940.md) | The orchestrator doesn't plan items in the backlog | review | agent-S-0940 | 2026-12-11T06:09:42Z |
 
 ## Strategic agents
 

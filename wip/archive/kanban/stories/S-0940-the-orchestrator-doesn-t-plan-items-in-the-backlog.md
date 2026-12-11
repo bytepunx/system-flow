@@ -3,10 +3,10 @@ id: S-0940
 type: story
 nature: remediation
 title: The orchestrator doesn't plan items in the backlog
-status: review
+status: done
 owner: alex
 created: 2026-12-11T04:49:49Z
-updated: 2026-12-11T17:53:24Z
+updated: 2026-12-11T17:54:11Z
 transitions:
   - to: ready
     at: 2026-12-11T04:49:50Z
@@ -17,6 +17,9 @@ transitions:
   - to: review
     at: 2026-12-11T06:09:42Z
     by: system-flow
+  - to: done
+    at: 2026-12-11T17:54:11Z
+    by: alex
 tags: [cli]
 touches: [flai/internal/serve/plancandidates.go, flai/internal/serve/plancandidates_test.go, flai/internal/serve/replan.go, flai/internal/serve/plan.go, flai/internal/serve/plan_test.go, flai/cmd/plan.go, design/workflows/roles/orchestrator.md, template/root/design/workflows/roles/orchestrator.md, flai/internal/roles/baseline/orchestrator.md, design/conventions/strategic-agents.md, template/root/design/conventions/strategic-agents.md, template/CHANGELOG.md, design/system/strategic-agents.md, design/system/flai-cli.md, docs/users/flai.md, docs/users/flai-reference.md, docs/operators/index.md, docs/operators/settings.md, design/adrs/README.md, design/issues/I-0467-testastester-s-mcpoverhttp-case-fails-now-and-then-dialling-127-0-0-1-with-an-i.md, design/issues/summary.md, design/adrs/0366-flai-serve-starts-the-planner-for-each-epic-and-story-that-lies-unplanned-in.md, design/system/project-manifest.md, docs/users/flaiover.md, flai/internal/harness/harness_test.go, flai/internal/manifest/settings.go]
 agent:
