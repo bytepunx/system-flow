@@ -1,9 +1,9 @@
 ---
 kind: curator
-accrued_cost: 496.5775
-accrued_seconds: 81986
-tasks_completed: 354
-last_run: 2026-12-10T21:06:27Z
+accrued_cost: 497.8411
+accrued_seconds: 82611
+tasks_completed: 355
+last_run: 2026-12-10T23:14:31Z
 ---
 
 # Curator activity
@@ -2843,3 +2843,11 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: D-0734, D-0740, D-0743, D-0744
 - Seconds: 364
 - Cost: 1.4011 USD, estimated
+
+### 2026-12-10T23:14:31Z
+
+- Summary: I wrote no new entries, merged S-0927 into D-0449, D-0703, and D-0740 (D-0740 with TH-1440 too), absorbed none (I searched the design on every active entry's title but read in full only the likeliest matches), and `flai digest compact` compacted none; I-0463 and S-0927's other decisions needed no entry, being in `design/system/workflow.md` and `project-manifest.md` or task bookkeeping.
+- Trigger: accepted S-0927
+- Items: D-0449, D-0703, D-0740
+- Seconds: 625
+- Cost: 1.2636 USD, estimated

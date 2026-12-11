@@ -2,14 +2,14 @@
 id: D-0740
 title: "Plan for S-0917: a transition's verify gains when, which carries a queue tier's when over and retires queue and when: Recommended: approve the plan, and move T-3888 to a story of its own with `after…"
 kind: answer
-sources: [TH-1419, TH-1433, S-0917]
+sources: [TH-1419, TH-1433, S-0917, S-0927, TH-1440]
 topics: [flai, planning, release]
 paths: [design/workflows/board.md, system-flow.yaml, flai/internal/workflow/fields.go, flai/internal/workflow/migrate.go]
 date: 2026-12-10
 status: active
 absorbed_by: ""
 asked_again: [TH-1433]
-cited: [TH-1419]
+cited: [S-0927, TH-1419]
 ---
 
 # D-0740 Plan for S-0917: a transition's verify gains when, which carries a queue tier's when over and retires queue and when: Recommended: approve the plan, and move T-3888 to a story of its own with `after…
@@ -28,4 +28,8 @@ flai refuses to open a repository whose workflow file it cannot run ([ADR-0307](
 
 S-0917's agent asked the same on TH-1433, with the rest of the story done, and the operator confirmed the same answer there. It was carried out as S-0927: T-3888 was cancelled, I-0429 was closed naming S-0927, and S-0917 went on to review without it.
 
-Sources: TH-1419, TH-1433.
+S-0927 then landed the file. The orchestrator held it in backlog on TH-1440, asking whether another host opens this repository, since `after: S-0917` was met as soon as S-0917 was accepted, before the release was known to be installed. The operator answered by moving S-0927 to ready. Its agent took the move as the go-ahead, as its narrative (`wip/archive/agents/S-0927.md`, § Decisions) records, since this host ran flai 1.115.56, which reads `verify.when`. Nobody said whether another host opens the repository: one that does needs that flai before it pulls the acceptance.
+
+Only the operator accepts such a story. The acceptance preview's blocker is `workflow_file`, since the branch changes `design/workflows/board.md` (ADR-0301 §7, TH-1441).
+
+Sources: TH-1419, TH-1433, TH-1440; S-0927's narrative, § Decisions.

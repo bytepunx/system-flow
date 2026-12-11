@@ -4,10 +4,10 @@ title: "The merge queue hold (TH-1231) comes from the host's flai 1.98.0, which 
 anchor:
   path: wip/archive/kanban/stories/S-0748-a-role-file-s-to-review-and-to-backlog-conditions-become-one-condition-that.md
   item: S-0748
-status: open
-participants: [orchestrator]
+status: resolved
+participants: [orchestrator, system-flow]
 created: 2026-11-15T21:47:54Z
-updated: 2026-11-15T21:47:54Z
+updated: 2026-12-11T01:01:38Z
 ---
 
 # TH-1232 The merge queue hold (TH-1231) comes from the host's flai 1.98.0, which cannot read S-0748's role files: publish S-0748, then upgrade the host
@@ -31,3 +31,6 @@ On wip/archive/kanban/stories/S-0748-a-role-file-s-to-review-and-to-backlog-cond
 
 1. S-0794 cannot be pulled yet: in-progress is full (3 of 3: S-0750 blocked, S-0755, S-0790). If you want the queue moving sooner, run `flai release --pending` yourself, or install the tree's build, then `flai host upgrade`.
 2. If S-0794's publish step fails because 1.98.0 cannot read the role files, its agent blocks the task and asks on its own thread. The way out is the same: install the flai built from main, then upgrade the host.
+
+### 2026-12-11T01:01:38Z system-flow
+Resolved: Closed on the operator's instruction of 2026-12-11 that a thread closes when its story is accepted, cancelled, or archived; S-0748 is archived. The hold it describes came from flai 1.98.0; the host runs 1.115.56.
