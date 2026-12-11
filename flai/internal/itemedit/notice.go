@@ -62,7 +62,8 @@ func Record(repo *workitem.Repo, n Notice) {
 }
 
 // lockWait is how long a writer waits for another to finish with a log: a
-// write holds it for one read of at most 2*keep lines and one append.
+// write holds it to count the lines of a log of at most 2*keep and append
+// one, and parses them only at a cut, once in keep appends.
 const lockWait = 5 * time.Second
 
 // lockPath is the lock beside the log at path, which every write to the log
@@ -71,12 +72,14 @@ func lockPath(path string) string { return strings.TrimSuffix(path, filepath.Ext
 
 // appendKept appends v as one JSON line to the log at path, first cutting the
 // log to its newest keep entries, of those that parse and ok accepts, when it
-// holds twice that. It holds the log's lock across the read, the cut, and the
+// holds twice that many lines. It holds the log's lock across the read, the cut, and the
 // append, so that no writer's append falls between another's read and its
 // cut (I-0391), and the cut replaces the file in one step, so a reader never
 // finds it empty or half written. The append opens the log after the cut, so
-// it lands in the new file. A failed read or cut still appends, and is
-// returned with whatever else failed.
+// it lands in the new file. An append that cuts nothing parses nothing: every
+// writer of the log waits for the lock, so the parse, the costly part, is left
+// to the one append in keep that needs it (S-0928). A failed read or cut still
+// appends, and is returned with whatever else failed.
 func appendKept[T any](path string, v T, ok func(T) bool) error {
 	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
 		return fmt.Errorf("record a notice in %s: create its folder: %w; check that the project's .flai-cache is writable", path, err)
@@ -90,11 +93,27 @@ func appendKept[T any](path string, v T, ok func(T) bool) error {
 		return fmt.Errorf("record a notice in %s: %w", path, err)
 	}
 	defer unlock()
-	all, err := readKept(path, ok)
-	if err == nil && len(all) >= 2*keep {
-		err = cut(path, all[len(all)-keep:])
+	lines, err := countLines(path)
+	if err == nil && lines >= 2*keep {
+		var all []T
+		if all, err = readKept(path, ok); err == nil {
+			err = cut(path, all[max(0, len(all)-keep):])
+		}
 	}
 	return errors.Join(err, appendLine(path, line))
+}
+
+// countLines returns how many lines the log at path holds, parsing none; a
+// missing log holds none.
+func countLines(path string) (int, error) {
+	data, err := os.ReadFile(path)
+	if errors.Is(err, fs.ErrNotExist) {
+		return 0, nil
+	}
+	if err != nil {
+		return 0, fmt.Errorf("count the lines of the log %s: %w; check that it is readable", path, err)
+	}
+	return bytes.Count(data, []byte{'\n'}), nil
 }
 
 // cut replaces the log at path with kept, one JSON line each.

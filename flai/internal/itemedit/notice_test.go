@@ -35,6 +35,52 @@ func TestNoticesStayBounded(t *testing.T) {
 	}
 }
 
+// An append parses the log's lines only when it cuts the log: every writer of
+// the log waits for its lock, and a parse of each line on each append held it
+// long enough that 16 writers outwaited lockWait and lost notices (S-0928).
+// ok, asked of every line parsed, counts the parses.
+func TestAppendParsesTheLogOnlyAtACut(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "edits.jsonl")
+	parsed := 0
+	ok := func(n Notice) bool { parsed++; return validNotice(n) }
+	for i := range 3*keep + 1 { // two cuts: at 2*keep lines, and keep appends after
+		if err := appendKept(path, Notice{At: "2026-12-10T00:00:00Z", ID: fmt.Sprintf("S-%04d", i)}, ok); err != nil {
+			t.Fatal(err)
+		}
+		want := 0
+		if i >= 2*keep {
+			want = 2 * keep
+		}
+		if i == 3*keep {
+			want = 4 * keep
+		}
+		if parsed != want {
+			t.Fatalf("append %d: %d lines parsed so far, want %d", i+1, parsed, want)
+		}
+	}
+	lines, err := countLines(path)
+	if all, rerr := readKept(path, validNotice); err != nil || rerr != nil || lines != keep+1 || len(all) != lines || all[0].ID != fmt.Sprintf("S-%04d", 2*keep) {
+		t.Errorf("after the second cut the log holds its newest %d and the append: %d lines, %d entries, %v %v", keep, lines, len(all), err, rerr)
+	}
+}
+
+// A line that is no entry, torn or of another flai, counts towards the cut,
+// which drops it: the log stays bounded and loses no entry to it.
+func TestACutDropsLinesThatAreNoEntry(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "edits.jsonl")
+	entry := `{"at":"2026-12-10T00:00:00Z","id":"S-0001"}` + "\n"
+	if err := os.WriteFile(path, []byte(entry+strings.Repeat("torn\n", 2*keep-1)), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := appendKept(path, Notice{At: "2026-12-10T00:00:01Z", ID: "S-0002"}, validNotice); err != nil {
+		t.Fatal(err)
+	}
+	all, err := readKept(path, validNotice)
+	if lines, cerr := countLines(path); err != nil || cerr != nil || lines != 2 || len(all) != 2 || all[0].ID != "S-0001" || all[1].ID != "S-0002" {
+		t.Errorf("%d lines, entries %+v, %v %v", lines, all, err, cerr)
+	}
+}
+
 // Writers that record at once, across the cut of the log at 2*keep, lose
 // none of the newest notices and tear no line (I-0391). Each writer records
 // its own numbered run; with every write under the log's lock the log is the
