@@ -55,13 +55,17 @@ const TriggerBacklog = "backlog"
 
 // orchestratorAsked says whether trigger is the orchestrator's, and the
 // thread it names when it asked for an item planned before for what the
-// operator wrote there since (S-0524, ADR-0222); empty when it names none.
+// operator wrote there since (S-0524, ADR-0222); empty when it names none,
+// as another's trigger always does, so that its planner is told to read no
+// thread.
 func orchestratorAsked(trigger string) (thread string, ours bool) {
 	if trigger == TriggerOrchestrator {
 		return "", true
 	}
-	thread, ours = strings.CutPrefix(trigger, TriggerOrchestrator+"; ")
-	return thread, ours && thread != ""
+	if thread, ours = strings.CutPrefix(trigger, TriggerOrchestrator+"; "); !ours || thread == "" {
+		return "", false
+	}
+	return thread, true
 }
 
 // Plan starts the planner for item, an epic or a story, in project e, and
@@ -347,8 +351,11 @@ func (l *launcher) heldOnce(said map[string]bool, msg string, b Budget, args ...
 // other trigger, a schedule's, an acceptance's, or an edit's, as startedBy
 // says it.
 func triggerWhy(run *AgentRun) string {
-	if run.Trigger == TriggerAsked {
+	switch run.Trigger {
+	case TriggerAsked:
 		return "the operator asked for it"
+	case TriggerBacklog:
+		return "it lay in the backlog without a plan"
 	}
 	switch thread, ours := orchestratorAsked(run.Trigger); {
 	case ours && thread != "":

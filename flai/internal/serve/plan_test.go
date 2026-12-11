@@ -282,6 +282,32 @@ func TestAPlannerRunTheOrchestratorAskedForAgainNamesTheThread(t *testing.T) {
 	}
 }
 
+// S-0940: a planner the orchestrator did not ask for again is told of no
+// thread, whatever started it; one it did is told of the one its trigger
+// names.
+func TestOnlyTheOrchestratorsTriggerNamesAThread(t *testing.T) {
+	lab := planLab(t)
+	lab.cfg.Harnesses = map[string]harness.Host{harness.ClaudeCode: {Program: lab.cfg.Command[0]}}
+	lab.cfg.Command = nil
+	for trigger, thread := range map[string]string{
+		TriggerAsked: "", TriggerBacklog: "", TriggerOrchestrator: "", "reordered; schedule daily": "", "orchestrator; TH-0579": "TH-0579",
+	} {
+		if got, _ := orchestratorAsked(trigger); got != thread {
+			t.Errorf("%s: names the thread %q, want %q", trigger, got, thread)
+		}
+		id := lab.backlog("Started by "+trigger, nil, "docs/x")
+		lab.l.mu.Lock()
+		started, _ := lab.l.plan(context.Background(), lab.cfg, id, &manifest.Agent{Harness: harness.ClaudeCode}, trigger)
+		lab.l.mu.Unlock()
+		if !started {
+			t.Fatalf("%s: not started: %+v", trigger, lab.planRun(id))
+		}
+		if given := lab.given(id); strings.Contains(given, "to be planned again") != (thread != "") {
+			t.Errorf("%s: told to plan again = %v:\n%s", trigger, thread == "", given)
+		}
+	}
+}
+
 // S-0209: a planner run's activity names its item, then what it created
 // under the item, then what it changed there, and not what it left alone or
 // what is under another item.
