@@ -19,6 +19,10 @@
 # variables it builds all three for flai dev, labelled with the recipes flai
 # computes, the layer with the build arguments agent.image.args gives. The
 # expected recipes are agentimage.Recipe's for the fixture Dockerfiles below.
+#
+# S-0930: it gives sort its separator as an argument of its own, -t =, since
+# uutils' sort, Ubuntu 26.04's, refuses -t=. A fake sort refuses it here on
+# every host.
 set -eu
 . "$(dirname "$0")/env.sh"
 tmp="$(mktemp -d)"
@@ -72,6 +76,16 @@ fi
 } >>"$LOG"
 EOF
 chmod +x "$repo/bin/docker"
+
+# The fake sort refuses -t= as uutils' does, and otherwise is the host's.
+cat >"$repo/bin/sort" <<EOF
+#!/usr/bin/env sh
+for arg; do
+  [ "\$arg" != "-t=" ] || { echo "sort: separator must be exactly one character long: ''" >&2; exit 2; }
+done
+exec "$(command -v sort)" "\$@"
+EOF
+chmod +x "$repo/bin/sort"
 
 fail() {
   printf '%s\n' "$1"

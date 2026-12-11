@@ -86,11 +86,13 @@ layer_tag() {
 # sha256 of the Dockerfile's bytes, then "\n--target=<target>\n", then NAME=value and a newline for
 # each argument, by name in byte order, BASE and FLAI_VERSION left out. Bedrock's FLAI_COMMIT and
 # FLAI_DATE are not given it, as flai's tree build leaves them out of the recipe (D-0608).
+# sort takes its separator as an argument of its own: uutils' sort, Ubuntu 26.04's, reads -t= as an
+# empty one and exits 2 (S-0930).
 recipe() {
   {
     cat "$1"
     printf '\n--target=%s\n' "$2"
-    awk -F= 'NF && $1 != "BASE" && $1 != "FLAI_VERSION"' | LC_ALL=C sort -t= -k1,1
+    awk -F= 'NF && $1 != "BASE" && $1 != "FLAI_VERSION"' | LC_ALL=C sort -t = -k1,1
   } | sha256_hex | sed 's/^/sha256:/'
 }
 
@@ -200,7 +202,7 @@ build_layer() {
   base="$3"
   want="$4"
   [ -f "$file" ] || { echo "agent-image: agent.image.layer names $file, which is not a file; fix the path in system-flow.yaml" >&2; exit 1; }
-  args="$(manifest_args | LC_ALL=C sort -t= -k1,1)"
+  args="$(manifest_args | LC_ALL=C sort -t = -k1,1)"
   [ -n "$want" ] || want="$(printf '%s\n' "$args" | recipe "$file" "")"
   base_id="$(image_id "$base")"
   set -- build -f "$file" --build-arg "BASE=$base"
