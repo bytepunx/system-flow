@@ -22,6 +22,7 @@ import (
 	"strconv"
 	"strings"
 	"unicode"
+	"unicode/utf8"
 
 	"github.com/bytepunx/system-flow/flai/internal/manifest"
 )
@@ -330,7 +331,10 @@ type AgentStart struct {
 	AttendedMinutes int `json:"attended_minutes,omitempty"`
 	// Harnesses are the operator's say about each harness a story may name
 	// (S-0104): the program that is run and the arguments that say what the
-	// agent may do. A harness not here runs with its adapter's defaults.
+	// agent may do. A harness not here runs with its adapter's defaults. They
+	// are keyed by the harness's name, an entry without a type running the
+	// adapter its name names (ADR-0367); the entry named DefaultHarnessType
+	// is every project's DefaultHarness. List them through ProjectHarnesses.
 	Harnesses map[string]HarnessHost `json:"harnesses,omitempty"`
 	// Providers are where the model calls of a story's agent that names a
 	// provider go (ADR-0129): each entry's API, base URL, the name of the
@@ -361,8 +365,10 @@ type ProjectAgent struct {
 	// Name is the FLAI_AGENT the project's sessions work under; empty leaves
 	// the host-wide name.
 	Name string `json:"name,omitempty"`
-	// Harnesses are the project's entries for the harnesses it sets, each
-	// replacing the host-wide entry of that harness whole.
+	// Harnesses are the project's entries for the harnesses it sets, by
+	// name, each replacing the host-wide entry of that name whole; its entry
+	// named DefaultHarness replaces the host-wide entry named
+	// DefaultHarnessType (ADR-0367).
 	Harnesses map[string]HarnessHost `json:"harnesses,omitempty"`
 	// Image is how the project's agent images are made on this host
 	// (ADR-0295 point 7): the operator's own build command in place of flai's
@@ -413,7 +419,10 @@ func (a AgentStart) AutoImage(root string) bool {
 // (ADR-0261): its own command and name where it sets them, else the
 // host-wide ones; each harness entry it sets in place of the host-wide
 // entry of that harness, whole; and the host-wide providers and restart
-// limit. The result carries no Projects. The maps are copied.
+// limit. A project that sets an entry named DefaultHarness and none named
+// DefaultHarnessType has its claude-code agents read the DefaultHarness
+// entry, whole, under DefaultHarnessType (ADR-0367 § 3). The result carries
+// no Projects. The maps are copied.
 func (a AgentStart) ForProject(root string) AgentStart {
 	p := a.Projects[root]
 	out := a
@@ -430,6 +439,11 @@ func (a AgentStart) ForProject(root string) AgentStart {
 			next = map[string]HarnessHost{}
 		}
 		maps.Copy(next, p.Harnesses)
+		if d, ok := p.Harnesses[DefaultHarness]; ok {
+			if _, own := p.Harnesses[DefaultHarnessType]; !own {
+				next[DefaultHarnessType] = d
+			}
+		}
 		out.Harnesses = next
 	}
 	return out
@@ -437,14 +451,15 @@ func (a AgentStart) ForProject(root string) AgentStart {
 
 // WithProject returns the settings with the project at root's entry set to
 // p, refusing a root that is not an absolute path (the host-wide settings
-// are AgentStart's own fields, not an entry), a command whose program is empty, and a harness entry checkHarnesses
-// refuses; an entry that sets nothing is removed, and a harness entry that
-// sets nothing is dropped from it. The maps are copied.
+// are AgentStart's own fields, not an entry), a command whose program is
+// empty, and a harness entry checkHarnesses refuses; an entry that sets
+// nothing is removed, and a harness entry that sets nothing, an enabled of
+// true being nothing, is dropped from it. The maps are copied.
 func (a AgentStart) WithProject(root string, p ProjectAgent) (AgentStart, error) {
 	if len(p.Harnesses) > 0 {
 		hs := map[string]HarnessHost{}
 		for name, h := range p.Harnesses {
-			if !h.IsZero() {
+			if h = h.normalized(); !h.IsZero() {
 				hs[name] = h
 			}
 		}
@@ -495,7 +510,7 @@ func checkProjects(projects map[string]ProjectAgent) error {
 				errs = append(errs, fmt.Sprintf("%s.image.command has a word holding a NUL byte, which no program can take: %s", key, fix))
 			}
 		}
-		if err := checkHarnesses(p.Harnesses); err != nil {
+		if err := checkHarnesses(p.Harnesses, false); err != nil {
 			errs = append(errs, key+": "+err.Error())
 		}
 	}
@@ -573,9 +588,17 @@ func checkAutoRestarts(n int) error {
 	return nil
 }
 
-// HarnessHost is the program a harness is, the operator's arguments to it,
-// and what the operator lifts on it.
+// HarnessHost is one named harness (ADR-0367): the adapter it runs, whether
+// it is on, the program it is, the operator's arguments to it, and what the
+// operator lifts on it.
 type HarnessHost struct {
+	// Type is the adapter the harness runs, one of HarnessTypes; empty runs
+	// the adapter its name names, so that an entry an older flai keyed by
+	// type reads as a harness of that name and type. Read it through TypeFor.
+	Type string `json:"type,omitempty"`
+	// Enabled false turns the harness off; nil or true is on, and nothing is
+	// written for on. Read it through IsEnabled.
+	Enabled *bool  `json:"enabled,omitempty"`
 	Program string `json:"program,omitempty"`
 	// Args replace the adapter's defaults when set, even to an empty list;
 	// nil leaves them.
@@ -608,7 +631,191 @@ type HarnessHost struct {
 
 // IsZero reports whether the entry sets nothing.
 func (h HarnessHost) IsZero() bool {
-	return h.Program == "" && h.Args == nil && h.Guard == "" && !h.DenyProtected && len(h.Images) == 0 && h.Network == "" && h.Login == "" && len(h.Outside) == 0
+	return h.Type == "" && h.Enabled == nil && h.Program == "" && h.Args == nil && h.Guard == "" && !h.DenyProtected && len(h.Images) == 0 && h.Network == "" && h.Login == "" && len(h.Outside) == 0
+}
+
+// TypeFor is the adapter the entry named name runs (ADR-0367 § 1): its Type
+// where it sets one, else DefaultHarnessType for DefaultHarness, else name,
+// as an entry an older flai keyed by type is read.
+func (h HarnessHost) TypeFor(name string) string {
+	switch {
+	case h.Type != "":
+		return h.Type
+	case name == DefaultHarness:
+		return DefaultHarnessType
+	}
+	return name
+}
+
+// IsEnabled reports whether the harness is on: Enabled unset or true.
+func (h HarnessHost) IsEnabled() bool { return h.Enabled == nil || *h.Enabled }
+
+// Clone is a copy of the entry that shares no map, slice, or pointer with it.
+func (h HarnessHost) Clone() HarnessHost {
+	if h.Enabled != nil {
+		on := *h.Enabled
+		h.Enabled = &on
+	}
+	if h.Args != nil {
+		args := slices.Clone(*h.Args)
+		h.Args = &args
+	}
+	h.Images = maps.Clone(h.Images)
+	h.Outside = slices.Clone(h.Outside)
+	return h
+}
+
+// normalized is the entry with an Enabled of true dropped, since nothing is
+// written for on (ADR-0367 § 1).
+func (h HarnessHost) normalized() HarnessHost {
+	if h.Enabled != nil && *h.Enabled {
+		h.Enabled = nil
+	}
+	return h
+}
+
+// DefaultHarness is the harness every project lists first (ADR-0367 § 2), of
+// type DefaultHarnessType, whose values are the host-wide entry named
+// DefaultHarnessType until the project sets an entry of this name.
+const DefaultHarness = "Claude Code (Default)"
+
+// DefaultHarnessType is DefaultHarness's type, and the name of the host-wide
+// entry it reads.
+const DefaultHarnessType = "claude-code"
+
+// MaxHarnessName is the most characters a harness's name may have.
+const MaxHarnessName = 64
+
+// harnessTypes are the adapters' names, harness.Names, which a harness's
+// type is one of; kept here for the same reason as ContainerHarness.
+var harnessTypes = []string{"claude-code", "command", ContainerHarness, "opencode"}
+
+// HarnessTypes are the adapters a harness's type may name, sorted.
+func HarnessTypes() []string { return slices.Clone(harnessTypes) }
+
+// CheckHarnessName refuses a harness name that is not 1 to MaxHarnessName
+// characters of valid UTF-8, holds a control character, starts or ends with a
+// space, or starts with "-" (ADR-0367 § 1). Spaces and capitals are taken.
+func CheckHarnessName(name string) error {
+	var problem string
+	switch n := utf8.RuneCountInString(name); {
+	case name == "":
+		problem = "is empty"
+	case !utf8.ValidString(name):
+		problem = "is not valid UTF-8"
+	case n > MaxHarnessName:
+		problem = fmt.Sprintf("is %d characters long", n)
+	case strings.ContainsFunc(name, unicode.IsControl):
+		problem = "holds a control character"
+	case strings.TrimSpace(name) != name:
+		problem = "starts or ends with a space"
+	case strings.HasPrefix(name, "-"):
+		problem = `starts with "-", which reads as a flag`
+	default:
+		return nil
+	}
+	return fmt.Errorf("harness name %q %s: name a harness with 1 to %d characters, no control character, no leading or trailing space, and no leading \"-\", such as %q", name, problem, MaxHarnessName, "Claude Code (fast)")
+}
+
+// shellWord is name as one word of a shell command, quoted when it holds
+// anything but letters, digits, and . _ - / : @ + =.
+func shellWord(name string) string {
+	if name != "" && !strings.ContainsFunc(name, func(r rune) bool {
+		plain := r < utf8.RuneSelf && (unicode.IsLetter(r) || unicode.IsDigit(r) || strings.ContainsRune("._-/:@+=", r))
+		return !plain
+	}) {
+		return name
+	}
+	return "'" + strings.ReplaceAll(name, "'", `'\''`) + "'"
+}
+
+// Where a listed harness's settings come from (NamedHarness.From).
+const (
+	// FromProject is the project's own entry.
+	FromProject = "project"
+	// FromEveryProject is the host-wide entry, which every project reads.
+	FromEveryProject = "every project"
+	// FromDefault is no entry at all: the adapter's defaults.
+	FromDefault = "default"
+)
+
+// NamedHarness is one harness of a project's list (ADR-0367): its name, the
+// adapter it runs, whether it is on, whether it is DefaultHarness, where its
+// settings come from (FromProject, FromEveryProject, or FromDefault), and
+// the settings, inline in JSON. The embedded entry is a copy with Type set
+// to the harness's type and Enabled to nil when on, so that it can be saved
+// whole under another name.
+type NamedHarness struct {
+	Name    string `json:"name"`
+	Type    string `json:"type"`
+	Enabled bool   `json:"enabled"`
+	Default bool   `json:"default"`
+	From    string `json:"from"`
+	HarnessHost
+}
+
+// named is the listed harness name of entry h, from from.
+func named(name, from string, isDefault bool, h HarnessHost) NamedHarness {
+	h = h.Clone()
+	h.Type = h.TypeFor(name)
+	on := h.IsEnabled()
+	h.Enabled = nil
+	if !on {
+		h.Enabled = &on
+	}
+	return NamedHarness{Name: name, Type: h.Type, Enabled: on, Default: isDefault, From: from, HarnessHost: h}
+}
+
+// ProjectHarnesses is the project at root's list of harnesses (ADR-0367 §
+// 2): DefaultHarness first, of type DefaultHarnessType, from the project's
+// entry of that name where it sets one, else the host-wide entry named
+// DefaultHarnessType, else the adapter's defaults; then every other harness
+// by name, the host-wide entries but DefaultHarnessType's and the project's
+// own, each replacing the host-wide entry of its name whole. With root "" it
+// is the host-wide list. Every entry is a copy.
+func (a AgentStart) ProjectHarnesses(root string) []NamedHarness {
+	var own map[string]HarnessHost
+	if root != "" {
+		own = a.Projects[root].Harnesses
+	}
+	var out []NamedHarness
+	if h, ok := own[DefaultHarness]; ok {
+		out = append(out, named(DefaultHarness, FromProject, true, h))
+	} else if h, ok := a.Harnesses[DefaultHarnessType]; ok {
+		out = append(out, named(DefaultHarness, FromEveryProject, true, h))
+	} else {
+		out = append(out, named(DefaultHarness, FromDefault, true, HarnessHost{}))
+	}
+	names := map[string]bool{}
+	for name := range a.Harnesses {
+		if name != DefaultHarnessType && name != DefaultHarness {
+			names[name] = true
+		}
+	}
+	for name := range own {
+		if name != DefaultHarness {
+			names[name] = true
+		}
+	}
+	for _, name := range slices.Sorted(maps.Keys(names)) {
+		if h, ok := own[name]; ok {
+			out = append(out, named(name, FromProject, false, h))
+		} else {
+			out = append(out, named(name, FromEveryProject, false, a.Harnesses[name]))
+		}
+	}
+	return out
+}
+
+// ProjectHarness is the harness named name in the project at root's list,
+// ProjectHarnesses, and whether the list has it.
+func (a AgentStart) ProjectHarness(root, name string) (NamedHarness, bool) {
+	for _, h := range a.ProjectHarnesses(root) {
+		if h.Name == name {
+			return h, true
+		}
+	}
+	return NamedHarness{}, false
 }
 
 // Image is the container harness's image for the inner harness: the one
@@ -652,12 +859,13 @@ func ContainerInners() []string { return slices.Clone(containerInners) }
 func DefaultImage(inner string) string { return "flai-agent-" + inner + ":local" }
 
 // WithHarness returns the settings with the harness name's entry set to h,
-// refusing an entry checkHarnesses refuses; an entry that sets nothing is
-// removed. The map is copied.
+// refusing an entry checkHarnesses refuses; an entry that sets nothing, an
+// enabled of true being nothing, is removed. The map is copied.
 func (a AgentStart) WithHarness(name string, h HarnessHost) (AgentStart, error) {
-	if err := checkHarnesses(map[string]HarnessHost{name: h}); err != nil {
+	if err := checkHarnesses(map[string]HarnessHost{name: h}, true); err != nil {
 		return a, err
 	}
+	h = h.normalized()
 	next := maps.Clone(a.Harnesses)
 	if next == nil {
 		next = map[string]HarnessHost{}
@@ -674,17 +882,32 @@ func (a AgentStart) WithHarness(name string, h HarnessHost) (AgentStart, error) 
 	return a, nil
 }
 
-// checkHarnesses refuses a harness entry whose guard checkGuard refuses,
+// checkHarnesses refuses a harness entry whose name CheckHarnessName
+// refuses, whose type checkType refuses, whose guard checkGuard refuses,
 // whose container settings checkContainer refuses, or whose outside folders
-// checkOutside refuses.
-func checkHarnesses(harnesses map[string]HarnessHost) error {
+// checkOutside refuses; and, in the host-wide map, hostWide, an entry named
+// DefaultHarness, which is the host-wide entry named DefaultHarnessType.
+func checkHarnesses(harnesses map[string]HarnessHost, hostWide bool) error {
 	var errs []string
 	for _, name := range slices.Sorted(maps.Keys(harnesses)) {
-		if err := checkGuard(name, harnesses[name].Guard); err != nil {
+		h := harnesses[name]
+		if err := CheckHarnessName(name); err != nil {
+			errs = append(errs, fmt.Sprintf("agent.harnesses: %v; rename it in the configuration file", err))
+			continue
+		}
+		if hostWide && name == DefaultHarness {
+			errs = append(errs, fmt.Sprintf("agent.harnesses.%s: every project's %s reads the host-wide agent.harnesses.%s, which flai serve agent harness %s --all-projects writes: move its settings there in the configuration file", name, DefaultHarness, DefaultHarnessType, shellWord(DefaultHarness)))
+			continue
+		}
+		if problem := checkType(name, h); problem != "" {
+			errs = append(errs, problem)
+			continue
+		}
+		if err := checkGuard(name, h.Guard); err != nil {
 			errs = append(errs, err.Error())
 		}
-		errs = append(errs, checkContainer(name, harnesses[name])...)
-		errs = append(errs, checkOutside(name, harnesses[name].Outside)...)
+		errs = append(errs, checkContainer(name, h)...)
+		errs = append(errs, checkOutside(name, h.Outside)...)
 	}
 	if len(errs) > 0 {
 		return errors.New(strings.Join(errs, "; "))
@@ -692,36 +915,59 @@ func checkHarnesses(harnesses map[string]HarnessHost) error {
 	return nil
 }
 
+// checkType refuses the type of the harness name's entry h (ADR-0367 § 1): a
+// type no adapter has, no type on an entry whose name is no adapter's, and,
+// on an entry named for an adapter or DefaultHarness, a type other than the
+// one its name gives, since an agent that names that adapter reads it.
+func checkType(name string, h HarnessHost) string {
+	key := "agent.harnesses." + name
+	types := strings.Join(harnessTypes, ", ")
+	fixed := name
+	if name == DefaultHarness {
+		fixed = DefaultHarnessType
+	}
+	switch {
+	case h.Type != "" && !slices.Contains(harnessTypes, h.Type):
+		return fmt.Sprintf("%s.type is %q, which no adapter is: set it to one of %s in the configuration file", key, h.Type, types)
+	case h.Type == "" && !slices.Contains(harnessTypes, h.TypeFor(name)):
+		return fmt.Sprintf("%s names no type, and %q is no adapter's name: add \"type\", one of %s, to %s in the configuration file, or remove the entry and add it with flai serve agent harness %s --add --type <type>", key, name, types, key, shellWord(name))
+	case h.Type != "" && h.Type != fixed && (name == DefaultHarness || slices.Contains(harnessTypes, name)):
+		return fmt.Sprintf("%s.type is %q, but the harness named %s runs %s, as an agent that names %s reads it: remove \"type\" from %s in the configuration file, or give a harness of type %s another name with flai serve agent harness <name> --add --type %s", key, h.Type, name, fixed, fixed, key, h.Type, h.Type)
+	}
+	return ""
+}
+
 // checkContainer refuses the container settings of the harness name's entry
-// h: any on a harness other than ContainerHarness, an image for a harness
-// flai does not run inside the container, an image reference that is empty,
-// holds a space, or starts with "-", a network that is no Docker network
-// name, and a login path that is not absolute.
+// h: any on a harness whose type is not ContainerHarness, an image for a
+// harness flai does not run inside the container, an image reference that is
+// empty, holds a space, or starts with "-", a network that is no Docker
+// network name, and a login path that is not absolute.
 func checkContainer(name string, h HarnessHost) []string {
-	if name != ContainerHarness {
+	if h.TypeFor(name) != ContainerHarness {
 		if len(h.Images) > 0 || h.Network != "" || h.Login != "" {
-			return []string{fmt.Sprintf("agent.harnesses.%s sets images, network, or login, which only the %s harness takes: remove them from agent.harnesses.%s in the configuration file; flai serve agent harness %s --image, --network, and --login set the container's", name, ContainerHarness, name, ContainerHarness)}
+			return []string{fmt.Sprintf("agent.harnesses.%s sets images, network, or login, which only a harness of type %s takes: remove them from agent.harnesses.%s in the configuration file; flai serve agent harness <name> --image, --network, and --login set a %s harness's", name, ContainerHarness, name, ContainerHarness)}
 		}
 		return nil
 	}
+	word := shellWord(name)
 	var errs []string
 	for _, inner := range slices.Sorted(maps.Keys(h.Images)) {
 		ref := h.Images[inner]
 		key := fmt.Sprintf("agent.harnesses.%s.images.%s", name, inner)
 		switch {
 		case !slices.Contains(containerInners, inner):
-			errs = append(errs, fmt.Sprintf("%s: flai runs no harness %q inside the container, only %s; set an image with flai serve agent harness %s --image <inner>=<image>, or --reset", key, inner, strings.Join(containerInners, ", "), name))
+			errs = append(errs, fmt.Sprintf("%s: flai runs no harness %q inside the container, only %s; set an image with flai serve agent harness %s --image <inner>=<image>, or --reset", key, inner, strings.Join(containerInners, ", "), word))
 		case ref == "":
 			errs = append(errs, fmt.Sprintf("%s is empty: give the image reference, as --image %s=%s, or leave it unset for that default", key, inner, DefaultImage(inner)))
 		case strings.HasPrefix(ref, "-") || strings.ContainsFunc(ref, unicode.IsSpace):
-			errs = append(errs, fmt.Sprintf("%s is %q, which is no image reference: give one such as %s with flai serve agent harness %s --image %s=<image>", key, ref, DefaultImage(inner), name, inner))
+			errs = append(errs, fmt.Sprintf("%s is %q, which is no image reference: give one such as %s with flai serve agent harness %s --image %s=<image>", key, ref, DefaultImage(inner), word, inner))
 		}
 	}
 	if h.Network != "" && !dockerName.MatchString(h.Network) {
-		errs = append(errs, fmt.Sprintf("agent.harnesses.%s.network is %q, which is no Docker network name: name one docker network ls lists with flai serve agent harness %s --network <name>, or clear it with --network \"\" for Docker's default bridge", name, h.Network, name))
+		errs = append(errs, fmt.Sprintf("agent.harnesses.%s.network is %q, which is no Docker network name: name one docker network ls lists with flai serve agent harness %s --network <name>, or clear it with --network \"\" for Docker's default bridge", name, h.Network, word))
 	}
 	if h.Login != "" && !filepath.IsAbs(h.Login) {
-		errs = append(errs, fmt.Sprintf("agent.harnesses.%s.login is %q, which is not an absolute path: set the folder holding your Claude login with flai serve agent harness %s --login ~/.claude", name, h.Login, name))
+		errs = append(errs, fmt.Sprintf("agent.harnesses.%s.login is %q, which is not an absolute path: set the folder holding your Claude login with flai serve agent harness %s --login ~/.claude", name, h.Login, word))
 	}
 	return errs
 }
@@ -733,7 +979,7 @@ func checkOutside(name string, dirs []string) []string {
 	var errs []string
 	for _, dir := range dirs {
 		if !filepath.IsAbs(dir) {
-			errs = append(errs, fmt.Sprintf("agent.harnesses.%s.outside holds %q, which is not an absolute path: set the folders with flai serve agent harness %s --outside <dir>, given absolute or under ~/, or clear them with --outside \"\"", name, dir, name))
+			errs = append(errs, fmt.Sprintf("agent.harnesses.%s.outside holds %q, which is not an absolute path: set the folders with flai serve agent harness %s --outside <dir>, given absolute or under ~/, or clear them with --outside \"\"", name, dir, shellWord(name)))
 		}
 	}
 	return errs
@@ -750,7 +996,7 @@ func checkOutside(name string, dirs []string) []string {
 // checked as itself and as what it points at.
 func OutsideFolders(name string, dirs []string, home string, roots []string) ([]string, error) {
 	var out, errs []string
-	fix := fmt.Sprintf("name another folder with flai serve agent harness %s --outside <dir>, or clear them with --outside \"\"", name)
+	fix := fmt.Sprintf("name another folder with flai serve agent harness %s --outside <dir>, or clear them with --outside \"\"", shellWord(name))
 	flaiDir := filepath.Join(home, ".flai")
 	for _, given := range dirs {
 		dir := given
@@ -758,7 +1004,7 @@ func OutsideFolders(name string, dirs []string, home string, roots []string) ([]
 			dir = filepath.Join(home, strings.TrimPrefix(dir, "~"))
 		}
 		if !filepath.IsAbs(dir) {
-			errs = append(errs, fmt.Sprintf("--outside %q is not an absolute path: give the folder absolute or under ~/, as flai serve agent harness %s --outside ~/src/other", given, name))
+			errs = append(errs, fmt.Sprintf("--outside %q is not an absolute path: give the folder absolute or under ~/, as flai serve agent harness %s --outside ~/src/other", given, shellWord(name)))
 			continue
 		}
 		dir = filepath.Clean(dir)
@@ -845,7 +1091,7 @@ func checkGuard(name, guard string) error {
 	if guard == "" || guard == GuardNone {
 		return nil
 	}
-	return fmt.Errorf("agent.harnesses.%s.guard is %q: the only guard flai takes is %q, which lets a story's sub-agents run unguarded on a harness that cannot run flai guard (ADR-0131); set it with flai serve agent harness %s --guard none, or clear it with --guard \"\"", name, guard, GuardNone, name)
+	return fmt.Errorf("agent.harnesses.%s.guard is %q: the only guard flai takes is %q, which lets a story's sub-agents run unguarded on a harness that cannot run flai guard (ADR-0131); set it with flai serve agent harness %s --guard none, or clear it with --guard \"\"", name, guard, GuardNone, shellWord(name))
 }
 
 // ForgeHost is the host's say about one forge.
@@ -1365,7 +1611,7 @@ func Parse(data []byte) (Config, error) {
 			return Config{}, err
 		}
 	}
-	if err := checkHarnesses(cfg.Agent.Harnesses); err != nil {
+	if err := checkHarnesses(cfg.Agent.Harnesses, true); err != nil {
 		return Config{}, err
 	}
 	if err := checkProjects(cfg.Agent.Projects); err != nil {
@@ -1398,7 +1644,7 @@ func Parse(data []byte) (Config, error) {
 // entry checkProjects refuses, and a checks.projects entry
 // checkChecksProjects refuses, which Load would refuse.
 func Save(path string, cfg Config) error {
-	if err := checkHarnesses(cfg.Agent.Harnesses); err != nil {
+	if err := checkHarnesses(cfg.Agent.Harnesses, true); err != nil {
 		return err
 	}
 	if err := checkProjects(cfg.Agent.Projects); err != nil {

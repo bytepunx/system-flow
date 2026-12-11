@@ -10,6 +10,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/bytepunx/system-flow/flai/internal/config"
 	"github.com/bytepunx/system-flow/flai/internal/manifest"
 	"github.com/bytepunx/system-flow/flai/internal/mcphttp"
 	"github.com/bytepunx/system-flow/flai/internal/roles"
@@ -214,6 +215,19 @@ func TestManifestNamesTheHarnessesFlaiCanStart(t *testing.T) {
 	}
 	if manifest.HarnessNone != None {
 		t.Errorf("manifest's none %q, harness's %q", manifest.HarnessNone, None)
+	}
+}
+
+// ADR-0367: the types config takes for a named harness are the adapters'
+// names, so that a harness the configuration takes is one flai can start.
+func TestConfigHarnessTypesAreTheAdapters(t *testing.T) {
+	got := config.HarnessTypes()
+	slices.Sort(got)
+	if !slices.Equal(got, Names()) {
+		t.Errorf("config's harness types %v, the adapters' %v: add or remove the name in config's harnessTypes", got, Names())
+	}
+	if config.DefaultHarnessType != ClaudeCode || config.ContainerHarness != Container {
+		t.Errorf("config's default type %q and container %q", config.DefaultHarnessType, config.ContainerHarness)
 	}
 }
 

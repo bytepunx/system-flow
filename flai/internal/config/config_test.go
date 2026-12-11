@@ -716,7 +716,7 @@ func TestContainerHarnessSettingsRefused(t *testing.T) {
 		{ContainerHarness, HarnessHost{Login: "~/.claude"}, `{"login":"~/.claude"}`,
 			[]string{`agent.harnesses.container.login is "~/.claude", which is not an absolute path`, `--login ~/.claude`}},
 		{"claude-code", HarnessHost{Network: "flai-net"}, `{"network":"flai-net"}`,
-			[]string{`agent.harnesses.claude-code sets images, network, or login, which only the container harness takes`}},
+			[]string{`agent.harnesses.claude-code sets images, network, or login, which only a harness of type container takes`}},
 	}
 	for _, tc := range cases {
 		check := func(how string, err error) {
@@ -1404,5 +1404,283 @@ func TestProjectImageSettings(t *testing.T) {
 	}
 	if string(after) != string(before) {
 		t.Errorf("a configuration naming neither round-trips unchanged:\n%s\n---\n%s", before, after)
+	}
+}
+
+// ADR-0367 § 1: a configuration an older flai wrote, keyed by type
+// host-wide and per project, loads unchanged and lists as harnesses of the
+// same names and types, enabled, after Claude Code (Default), which reads the
+// host-wide claude-code entry.
+func TestTypeKeyedHarnessesListByName(t *testing.T) {
+	root := filepath.Join(t.TempDir(), "p")
+	old := `{"agent":{"harnesses":{"claude-code":{"program":"/usr/bin/claude"},"command":{"guard":"none"}},` +
+		`"projects":{"` + root + `":{"harnesses":{"opencode":{"program":"/opt/opencode"},"command":{"deny_protected":true}}}}}}`
+	c, err := Parse([]byte(old))
+	if err != nil {
+		t.Fatalf("an older type-keyed configuration loads: %v", err)
+	}
+	type row struct {
+		name, typ, from string
+		on, isDefault   bool
+		program         string
+	}
+	list := func(root string) []row {
+		var out []row
+		for _, h := range c.Agent.ProjectHarnesses(root) {
+			out = append(out, row{h.Name, h.Type, h.From, h.Enabled, h.Default, h.Program})
+		}
+		return out
+	}
+	for _, tc := range []struct {
+		root string
+		want []row
+	}{
+		{root, []row{
+			{DefaultHarness, "claude-code", FromEveryProject, true, true, "/usr/bin/claude"},
+			{"command", "command", FromProject, true, false, ""},
+			{"opencode", "opencode", FromProject, true, false, "/opt/opencode"},
+		}},
+		{"", []row{
+			{DefaultHarness, "claude-code", FromEveryProject, true, true, "/usr/bin/claude"},
+			{"command", "command", FromEveryProject, true, false, ""},
+		}},
+	} {
+		if got := list(tc.root); !reflect.DeepEqual(got, tc.want) {
+			t.Errorf("root %q:\n got %+v\nwant %+v", tc.root, got, tc.want)
+		}
+	}
+	if h, ok := c.Agent.ProjectHarness(root, "command"); !ok || !h.DenyProtected || h.Guard != "" {
+		t.Errorf("the project's entry replaces the host-wide one whole: %+v %v", h, ok)
+	}
+	if _, ok := c.Agent.ProjectHarness(root, "claude-code"); ok {
+		t.Error("the host-wide claude-code entry is listed as the default, not under its own name")
+	}
+	if got := Default().Agent.ProjectHarnesses(root); len(got) != 1 || got[0].Name != DefaultHarness || got[0].From != FromDefault || !got[0].Enabled || got[0].Type != DefaultHarnessType {
+		t.Errorf("with no entries, the default alone, from the adapter's defaults: %+v", got)
+	}
+	data, err := json.Marshal(c.Agent)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(string(data), `"type"`) || strings.Contains(string(data), `"enabled"`) {
+		t.Errorf("nothing is migrated: %s", data)
+	}
+}
+
+// ADR-0367 § 2: a project's own Claude Code (Default) entry replaces the
+// host-wide claude-code entry whole in its list, other projects keep reading
+// the host-wide one, and a project's entry of a host-wide name replaces it.
+// The list is a copy.
+func TestDefaultHarnessProjectOverride(t *testing.T) {
+	a, b := filepath.Join(t.TempDir(), "a"), filepath.Join(t.TempDir(), "b")
+	args := []string{"--model", "opus"}
+	host := AgentStart{Harnesses: map[string]HarnessHost{
+		"claude-code": {Program: "/usr/bin/claude", Args: &args},
+		"fast":        {Type: "claude-code", Program: "/usr/bin/claude-fast"},
+	}}
+	off := false
+	set, err := host.WithProject(a, ProjectAgent{Harnesses: map[string]HarnessHost{
+		DefaultHarness:       {Program: "/opt/claude", Enabled: &off},
+		"Claude Code (fast)": {Type: "claude-code", Outside: []string{"/srv"}},
+	}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := set.ProjectHarnesses(a)
+	var names []string
+	for _, h := range got {
+		names = append(names, h.Name)
+	}
+	if want := []string{DefaultHarness, "Claude Code (fast)", "fast"}; !slices.Equal(names, want) {
+		t.Fatalf("the default first, then the rest by name: %v", names)
+	}
+	d := got[0]
+	if !d.Default || d.From != FromProject || d.Program != "/opt/claude" || d.Args != nil || d.Enabled || d.Type != "claude-code" {
+		t.Errorf("the project's default replaces the host-wide claude-code entry whole: %+v", d)
+	}
+	if got[1].From != FromProject || got[1].Type != "claude-code" || !got[1].Enabled || got[2].From != FromEveryProject || got[2].Program != "/usr/bin/claude-fast" {
+		t.Errorf("the project's own and the host-wide entries: %+v", got[1:])
+	}
+	if other := set.ProjectHarnesses(b)[0]; other.From != FromEveryProject || other.Program != "/usr/bin/claude" || !other.Enabled {
+		t.Errorf("another project reads the host-wide default: %+v", other)
+	}
+	listed := set.ProjectHarnesses(b)[0]
+	(*listed.Args)[0] = "changed"
+	if (*set.Harnesses["claude-code"].Args)[0] != "--model" {
+		t.Error("the list shares the configuration's arguments")
+	}
+	got[1].Outside[0] = "/changed"
+	if set.Projects[a].Harnesses["Claude Code (fast)"].Outside[0] != "/srv" {
+		t.Error("the list shares the configuration's folders")
+	}
+	data, err := json.Marshal(d)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{`"name":"Claude Code (Default)"`, `"type":"claude-code"`, `"enabled":false`, `"default":true`, `"from":"project"`, `"program":"/opt/claude"`} {
+		if !strings.Contains(string(data), want) {
+			t.Errorf("listed as JSON with its settings inline: no %s in %s", want, data)
+		}
+	}
+	if strings.Count(string(data), `"type"`) != 1 || strings.Count(string(data), `"enabled"`) != 1 {
+		t.Errorf("type and enabled once: %s", data)
+	}
+}
+
+// ADR-0367 § 1: a named harness with a type and enabled false round-trips
+// through a save and a load; enabled true is written as nothing, and an entry
+// that sets only a type or only enabled false is kept.
+func TestNamedHarnessRoundTrip(t *testing.T) {
+	root := filepath.Join(t.TempDir(), "p")
+	off, on := false, true
+	if (HarnessHost{Type: "opencode"}).IsZero() || (HarnessHost{Enabled: &off}).IsZero() {
+		t.Error("an entry setting only a type or only enabled sets something")
+	}
+	c := Default()
+	agent, err := c.Agent.WithHarness("Claude Code (fast)", HarnessHost{Type: "claude-code", Enabled: &off})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if agent, err = agent.WithProject(root, ProjectAgent{Harnesses: map[string]HarnessHost{"mine": {Type: "opencode"}, "lit": {Type: "command", Enabled: &on}}}); err != nil {
+		t.Fatal(err)
+	}
+	if e := agent.Projects[root].Harnesses["lit"].Enabled; e != nil {
+		t.Errorf("enabled true is written as nothing: %v", *e)
+	}
+	c.Agent = agent
+	path := filepath.Join(t.TempDir(), "config.json")
+	if err := Save(path, c); err != nil {
+		t.Fatal(err)
+	}
+	back, _, err := Load(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !reflect.DeepEqual(back.Agent.Harnesses, c.Agent.Harnesses) || !reflect.DeepEqual(back.Agent.Projects, c.Agent.Projects) {
+		t.Errorf("round trip: %+v %+v", back.Agent.Harnesses, back.Agent.Projects)
+	}
+	h, ok := back.Agent.ProjectHarness(root, "Claude Code (fast)")
+	if !ok || h.Type != "claude-code" || h.Enabled || h.IsEnabled() || h.From != FromEveryProject {
+		t.Errorf("listed off: %+v %v", h, ok)
+	}
+	if h, ok := back.Agent.ProjectHarness(root, "mine"); !ok || h.Type != "opencode" || !h.Enabled {
+		t.Errorf("listed on: %+v %v", h, ok)
+	}
+	if cleared, err := back.Agent.WithHarness("Claude Code (fast)", HarnessHost{Type: "", Enabled: &on}); err == nil {
+		t.Errorf("an entry of no adapter's name that drops its type is refused: %+v", cleared.Harnesses)
+	}
+	for name, want := range map[string]string{"claude-code": "claude-code", DefaultHarness: "claude-code", "x": "x"} {
+		if got := (HarnessHost{}).TypeFor(name); got != want {
+			t.Errorf("TypeFor(%q) = %q, want %q", name, got, want)
+		}
+	}
+	if got := (HarnessHost{Type: "container"}).TypeFor("box"); got != "container" {
+		t.Errorf("a set type: %q", got)
+	}
+}
+
+// ADR-0367 § 1: a bad name, a type no adapter has, no type on a name that is
+// no adapter's, a type that differs from the adapter an entry's name names,
+// container settings on a harness whose type is not container, and a
+// host-wide Claude Code (Default) are refused when set, loaded, and saved,
+// host-wide and per project, each saying what fixes it; container settings
+// on a named harness of type container are taken.
+func TestNamedHarnessRefused(t *testing.T) {
+	root := filepath.Join(t.TempDir(), "p")
+	cases := []struct {
+		name     string
+		h        HarnessHost
+		json     string
+		projects bool // also refused under agent.projects
+		want     []string
+	}{
+		{"", HarnessHost{Type: "command"}, `{"type":"command"}`, true, []string{`harness name "" is empty`, "1 to 64 characters", "rename it in the configuration file"}},
+		{" lead", HarnessHost{Type: "command"}, `{"type":"command"}`, true, []string{`harness name " lead" starts or ends with a space`}},
+		{"trail ", HarnessHost{Type: "command"}, `{"type":"command"}`, true, []string{`starts or ends with a space`}},
+		{"-x", HarnessHost{Type: "command"}, `{"type":"command"}`, true, []string{`starts with "-"`}},
+		{"tab\there", HarnessHost{Type: "command"}, `{"type":"command"}`, true, []string{`holds a control character`}},
+		{strings.Repeat("é", 65), HarnessHost{Type: "command"}, `{"type":"command"}`, true, []string{`is 65 characters long`}},
+		{"fast", HarnessHost{Type: "codex"}, `{"type":"codex"}`, true, []string{`agent.harnesses.fast.type is "codex", which no adapter is`, "claude-code, command, container, opencode"}},
+		{"Claude Code (fast)", HarnessHost{Program: "/c"}, `{"program":"/c"}`, true, []string{`agent.harnesses.Claude Code (fast) names no type`, `add "type"`, `flai serve agent harness 'Claude Code (fast)' --add --type <type>`}},
+		{"opencode", HarnessHost{Type: "claude-code"}, `{"type":"claude-code"}`, true, []string{`agent.harnesses.opencode.type is "claude-code", but the harness named opencode runs opencode`, `remove "type"`}},
+		{DefaultHarness, HarnessHost{Type: "command"}, `{"type":"command"}`, true, []string{`agent.harnesses.Claude Code (Default)`}},
+		{"fast", HarnessHost{Type: "claude-code", Network: "flai-net"}, `{"type":"claude-code","network":"flai-net"}`, true, []string{`agent.harnesses.fast sets images, network, or login, which only a harness of type container takes`}},
+		{"box", HarnessHost{Type: "container", Login: "rel"}, `{"type":"container","login":"rel"}`, true, []string{`agent.harnesses.box.login is "rel"`, `flai serve agent harness box --login`}},
+		{DefaultHarness, HarnessHost{Program: "/c"}, `{"program":"/c"}`, false, []string{`every project's Claude Code (Default) reads the host-wide agent.harnesses.claude-code`}},
+	}
+	for _, tc := range cases {
+		check := func(how string, err error) {
+			t.Helper()
+			if err == nil {
+				t.Errorf("%s %q %+v: not refused", how, tc.name, tc.h)
+				return
+			}
+			for _, w := range tc.want {
+				if !strings.Contains(err.Error(), w) {
+					t.Errorf("%s %q: %v, want %q", how, tc.name, err, w)
+				}
+			}
+		}
+		key, err := json.Marshal(tc.name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		_, err = Default().Agent.WithHarness(tc.name, tc.h)
+		check("set", err)
+		_, err = Parse([]byte(`{"agent":{"harnesses":{` + string(key) + `:` + tc.json + `}}}`))
+		check("loaded", err)
+		bad := Default()
+		bad.Agent.Harnesses = map[string]HarnessHost{tc.name: tc.h}
+		check("saved", Save(filepath.Join(t.TempDir(), "config.json"), bad))
+		_, err = Default().Agent.WithProject(root, ProjectAgent{Harnesses: map[string]HarnessHost{tc.name: tc.h}})
+		if tc.projects {
+			check("set for a project", err)
+			_, err = Parse([]byte(`{"agent":{"projects":{"` + root + `":{"harnesses":{` + string(key) + `:` + tc.json + `}}}}}`))
+			check("loaded for a project", err)
+		} else if err != nil {
+			t.Errorf("a project's own %q is taken: %v", tc.name, err)
+		}
+	}
+	if _, err := Default().Agent.WithProject(root, ProjectAgent{Harnesses: map[string]HarnessHost{DefaultHarness: {Type: "command"}}}); err == nil || !strings.Contains(err.Error(), `the harness named Claude Code (Default) runs claude-code`) {
+		t.Errorf("a project's default of another type: %v", err)
+	}
+	box := HarnessHost{Type: "container", Images: map[string]string{"claude-code": "registry.example/agent:1"}, Network: "flai-net", Login: "/home/op/.claude"}
+	if _, err := Default().Agent.WithHarness("Box (ci)", box); err != nil {
+		t.Errorf("container settings on a named harness of type container: %v", err)
+	}
+	if _, err := Default().Agent.WithProject(root, ProjectAgent{Harnesses: map[string]HarnessHost{"Box (ci)": box}}); err != nil {
+		t.Errorf("and for a project: %v", err)
+	}
+	for _, name := range []string{"Claude Code (fast)", "add", "a", strings.Repeat("x", 64), "ünï cödé"} {
+		if err := CheckHarnessName(name); err != nil {
+			t.Errorf("%q is taken: %v", name, err)
+		}
+	}
+}
+
+// ADR-0367 § 3: a project's claude-code agents read its Claude Code
+// (Default) entry when it sets no claude-code entry of its own, and its own
+// claude-code entry when it sets both.
+func TestForProjectReadsTheProjectsDefault(t *testing.T) {
+	a, b := filepath.Join(t.TempDir(), "a"), filepath.Join(t.TempDir(), "b")
+	host := AgentStart{Harnesses: map[string]HarnessHost{"claude-code": {Program: "/usr/bin/claude"}}}
+	set, err := host.WithProject(a, ProjectAgent{Harnesses: map[string]HarnessHost{DefaultHarness: {Program: "/opt/default"}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if set, err = set.WithProject(b, ProjectAgent{Harnesses: map[string]HarnessHost{DefaultHarness: {Program: "/opt/default"}, "claude-code": {Program: "/opt/own"}}}); err != nil {
+		t.Fatal(err)
+	}
+	if got := set.ForProject(a).Harnesses["claude-code"]; got.Program != "/opt/default" {
+		t.Errorf("the project's default, with no claude-code entry: %+v", got)
+	}
+	if got := set.ForProject(b).Harnesses["claude-code"]; got.Program != "/opt/own" {
+		t.Errorf("the project's own claude-code entry over its default: %+v", got)
+	}
+	if got := set.ForProject(filepath.Join(t.TempDir(), "c")).Harnesses["claude-code"]; got.Program != "/usr/bin/claude" {
+		t.Errorf("another project reads the host-wide entry: %+v", got)
+	}
+	if set.Harnesses["claude-code"].Program != "/usr/bin/claude" {
+		t.Errorf("ForProject leaves the host-wide map: %+v", set.Harnesses)
 	}
 }
