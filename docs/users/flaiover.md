@@ -347,14 +347,43 @@ When `flai serve` started an agent for the story, the card also shows the agent'
 
 Each strategic role the project runs has a page of its own: the orchestrator, the planner, the analyzer, and the curator that flai has built in, and each role you define in a file under `design/workflows/roles/` ([Role files](flai.md#role-files)). Find them in the rail's Agents group: Orchestration, Planning, and Analysis first, then the others by name, such as Curator. A role's page is at `/workflow/<name>`. The Planner, Orchestrator, and Analyzer pages below are this page for their roles, each with its own controls. Your flai on the host needs to be as new as the dashboard for the rail to list the others; an older one lists the three it always did.
 
-- **The host action** its file names says whether `flai serve` runs the role here, and what starts it: when you Run it, on the events its file names, or when its schedule comes round. While it is off, the page gives the command that turns it on, to run on the host in the project: `flai serve enable <action>`.
+Every role's page has a header over a row of tabs.
+
+- **The header** names the role and says in one word how it stands: **Off** while its host action is off, **Held** while you hold the orchestrator stopped, **Running** while a run is under way, and **Idle** otherwise. Hover over the word for what it means.
+- **Your controls**, such as **Run**, are in the header, under the name, with a line that says what the page reads from.
+- **A reload that fails** says so under the header, above what the page last showed.
+- **The tabs** are Overview, Runs, any tab of the page's own, Settings, and Activity, in that order.
+- **The keyboard.** Tab reaches the tabs, and the arrow keys, Home, and End move from one tab to another.
+- **The address keeps the tab** you chose, such as `/workflow/planner?tab=runs`, so a reload, a return to the page, or a link you share shows the same tab. The plain address shows Overview.
+
+In the header:
+
 - **Run** starts the role now, for a role whose file lets you ask for it ([Running a role your project defines](flai.md#running-a-role-your-project-defines)). A role whose run takes an epic or a story has an **Item** field for its ID, and Run waits for one. The page says what flai answered: the run it started, or why it refused. A role that runs on no item runs one at a time, so Run is disabled while one runs. Run is disabled while the host action is off too, and the page says which.
 - **Stop** and **Start** are the orchestrator's alone, since it is the one role you can hold stopped ([Orchestrator](#orchestrator)).
-- **Settings** come next, under the controls, edited as [Editing a strategic agent's settings](#editing-a-strategic-agents-settings) says. For a role you define, they are its agent, its schedule when its trigger names one, and each permission its file declares. Beside each permission the page says what it lets the role do, and **Allows:** lists the calls its file lists under it. For the curator, they are the `digest` keys of `system-flow.yaml`. A role flai lists no settings for says so in one line.
+
+On **Overview**:
+
+- **The host action** its file names says whether `flai serve` runs the role here, and what starts it: when you Run it, on the events its file names, or when its schedule comes round. While it is off, the page gives the command that turns it on, to run on the host in the project: `flai serve enable <action>`.
 - **Running now** shows the run under way, if there is one: its item, when its run takes one, its agent, when it started, why it started, and its stream window, as the Activity page shows a story's agent's.
 - **Cost and use per day** shows what the role spent and the hours it worked over the window you last chose on Charts, from `flai stats` ([ADR-0249](../../design/adrs/0249-strategic-usage-is-per-role-a-role-s-activity-is-charged-by-its-role-file-s.md)): a line with its cost, hours, and days, **Cost** and **Use** to choose what the chart draws, and one bar per day in the colour the [strategic charts](#strategic) give the role. It says so when `flai stats` cannot be read, when the flai on the host is too old to send these figures, and when the role did nothing in the window.
-- **Activity** is the role's activity document, `wip/agents/<name>.md`: its totals, then each activity, newest first, with what it did, why it started, the items it changed, how long it took, and what it cost.
+- **The page's own sections** come last, such as the orchestrator's last decisions.
+
+On **Runs**:
+
 - **Runs** lists its runs, newest first: those under way, and up to 20 that ended. Each shows its item, when its run takes one, when it started and ended, how it went, what it cost, and why it failed.
+- **A run's cost** counts every activity logged while it ran, whichever page of Activity you are on.
+
+On **Settings**:
+
+- **Settings** are edited as [Editing a strategic agent's settings](#editing-a-strategic-agents-settings) says. For a role you define, they are its agent, its schedule when its trigger names one, and each permission its file declares. Beside each permission the page says what it lets the role do, and **Allows:** lists the calls its file lists under it. For the curator, they are the `digest` keys of `system-flow.yaml`. A role flai lists no settings for says so in one line.
+
+On **Activity**:
+
+- **Activity** is the role's activity document, `wip/agents/<name>.md`: its totals, then its activities, newest first, each with what it did, why it started, the items it changed, how long it took, and what it cost.
+- **The pages.** Activity shows 20 activities a page. Under them it says which it shows, such as "Entries 21–40 of 57".
+- **Previous** and **Next** step from one page to the next, while there is more than one.
+- **Entries a page** picks 10, 20, 50, or 100 a page, and goes back to the first page.
+- **The size you pick is kept** by the browser for the rest of the session in that tab, and every role's page uses it.
 
 The page reads itself again when the role's document changes, and when a run of it starts or ends. A name the project runs no role by says so, naming the roles it does run.
 
@@ -370,10 +399,13 @@ A permission grants only the role it names; the orchestrator's are its own, on i
 
 ## Planner
 
-Planner is the role page for the agent that plans epics and stories: its settings, then what it is doing, what it has done, and what that cost. Find it in the rail's Agents group as Planning, after Orchestration.
+Planner is the [role page](#a-roles-page) for the agent that plans epics and stories, with the header and tabs every role's page has. Find it in the rail's Agents group as Planning, after Orchestration. Its header holds the form that plans an item.
 
-- **The plan host action** says whether `flai serve` starts the planner here. While it is off, the page gives the command that turns it on, to run on the host in the project: `flai serve enable plan`.
-- **The planner's settings**, under the host action, are the `planning` keys of `system-flow.yaml` but `currency`, edited here as [Editing a strategic agent's settings](#editing-a-strategic-agents-settings) says:
+- **The plan host action**, on Overview, says whether `flai serve` starts the planner here. While it is off, the page gives the command that turns it on, to run on the host in the project: `flai serve enable plan`.
+- **Running now**, on Overview, shows the planner run under way, if there is one: the epic or story it plans, the agent, when it started, and why (`asked`, or what changed to start it again). Its stream window shows what it is saying and doing, as the Activity page does for a story's agent.
+- **Plan an epic or a story**, in the header, takes an ID, such as `E-0016` or `S-0259`, and starts the planner for it, as **Plan** on the item's page and the card's menu do. The page says what flai answered: the run it started, or why it refused, such as a planner already running for the item. While the plan host action is off, the form is disabled and says so.
+- **Runs**, on its own tab, lists the newest planner run for each epic or story it has planned, newest first. Each shows when it started and ended, how it went, and what it cost: the activities logged while it ran. A run that failed says why.
+- **The planner's settings**, on the Settings tab, are the `planning` keys of `system-flow.yaml` but `currency`, edited here as [Editing a strategic agent's settings](#editing-a-strategic-agents-settings) says:
 
   | Setting | What it does |
   |---------|--------------|
@@ -385,24 +417,21 @@ Planner is the role page for the agent that plans epics and stories: its setting
   | `default_duration` | The work a story is forecast to take when there is too little history to forecast it from; `1h` by default |
 
   `agent` and `schedule` start planner sessions you pay for without asking each time, and `replan` set to `agent` does too. The currency is set by hand in `system-flow.yaml`, since changing it would re-denominate every amount on the items.
-- **Running now** shows the planner run under way, if there is one: the epic or story it plans, the agent, when it started, and why (`asked`, or what changed to start it again). Its stream window shows what it is saying and doing, as the Activity page does for a story's agent.
-- **Activity** is the planner's activity document, `wip/agents/planner.md`. It shows the totals (what the planner has cost, how long it has worked, how many activities it has logged, and when it last ran), then each activity, newest first, with what it did, why it started, the items it changed, how long it took, and what it cost.
-- **Runs** lists the newest planner run for each epic or story it has planned, newest first. Each shows when it started and ended, how it went, and what it cost: the activities logged while it ran. A run that failed says why.
-- **Plan an epic or a story** takes an ID, such as `E-0016` or `S-0259`, and starts the planner for it, as **Plan** on the item's page and the card's menu do. The page says what flai answered: the run it started, or why it refused, such as a planner already running for the item. While the plan host action is off, the form is disabled and says so.
+- **Activity**, on its own tab, is the planner's activity document, `wip/agents/planner.md`. It shows the totals (what the planner has cost, how long it has worked, how many activities it has logged, and when it last ran), then each activity, newest first, a page at a time as [A role's page](#a-roles-page) says, with what it did, why it started, the items it changed, how long it took, and what it cost.
 
 The page follows the planner as it works: it reads itself again when the planner's document or a work item changes, and when a planner run starts or ends. It reads its settings again after a save and when `system-flow.yaml` changes, never on a timer, so a form you are typing in is not refilled under you.
 
 ## Orchestrator
 
-Orchestrator is the role page for the agent that keeps the project's work moving: whether it runs, its settings, then what it is doing, what it has decided, and what that cost. Find it first in the rail's Agents group, as Orchestration. The orchestrator runs while the operator has the `orchestrate` host action on ([Running the orchestrator](flai.md#running-the-orchestrator)).
+Orchestrator is the [role page](#a-roles-page) for the agent that keeps the project's work moving, with the header and tabs every role's page has. Find it first in the rail's Agents group, as Orchestration. The orchestrator runs while the operator has the `orchestrate` host action on ([Running the orchestrator](flai.md#running-the-orchestrator)).
 
-- **The orchestrate host action** says whether `flai serve` runs the orchestrator: on; off, with the command that turns it on, `flai serve enable orchestrate`; or held, because you stopped it.
-- **Stop** ends the orchestrator's run and holds it stopped. While the action is on, `flai serve` starts the orchestrator for the reasons the project's events give, and each run ends when its reasons are done ([ADR-0209](../../design/adrs/0209-the-orchestrator-runs-for-a-reason-and-ends-started-by-flai-serve-on-the-events.md)); while it is held, it starts none. **Start** lifts the hold, if there is one, and starts a run at once for your asked reason, with any reasons queued. Stop shows while the orchestrator is not held, and Start while it is. Both need the `orchestrate` host action on, and are disabled, saying so, while it is off. The page says what flai did, or why it refused, such as an orchestrator already held. The run you stopped logs its activity as `stopped: stopped from the dashboard`. Turning the action off and on again lifts the hold too. On the host, `flai serve orchestrate stop` and `flai serve orchestrate start` do the same.
-- **Settings** come next, under Stop and Start, so you reach the permissions and the policy without scrolling past the run, the decisions, and the log. They are described below.
-- **Running now** shows the run under way, with its agent, when it started, and its stream window, as the Planner page does.
-- **Last decisions** are the five newest entries of its activity: what it did and why, with the policy figure behind it.
-- **Activity** is `wip/agents/orchestrator.md`: its totals, then every decision, newest first, as the Planner page shows the planner's.
-- **Runs** lists the orchestrator's runs, newest first, the newest and up to 20 before it: when each started and ended, how it went, what it cost, and why it failed.
+- **The orchestrate host action**, on Overview, says whether `flai serve` runs the orchestrator: on; off, with the command that turns it on, `flai serve enable orchestrate`; or held, because you stopped it.
+- **Stop**, in the header, ends the orchestrator's run and holds it stopped. While the action is on, `flai serve` starts the orchestrator for the reasons the project's events give, and each run ends when its reasons are done ([ADR-0209](../../design/adrs/0209-the-orchestrator-runs-for-a-reason-and-ends-started-by-flai-serve-on-the-events.md)); while it is held, it starts none. **Start** lifts the hold, if there is one, and starts a run at once for your asked reason, with any reasons queued. Stop shows while the orchestrator is not held, and Start while it is. Both need the `orchestrate` host action on, and are disabled, saying so, while it is off. The page says what flai did, or why it refused, such as an orchestrator already held. The run you stopped logs its activity as `stopped: stopped from the dashboard`. Turning the action off and on again lifts the hold too. On the host, `flai serve orchestrate stop` and `flai serve orchestrate start` do the same.
+- **Running now**, on Overview, shows the run under way, with its agent, when it started, and its stream window, as the Planner page does.
+- **Last decisions**, on Overview after the rest, are the five newest entries of its activity: what it did and why, with the policy figure behind it.
+- **Runs**, on its own tab, lists the orchestrator's runs, newest first, the newest and up to 20 before it: when each started and ended, how it went, what it cost, and why it failed.
+- **Settings**, on their own tab, are the permissions and the policies described below.
+- **Activity**, on its own tab, is `wip/agents/orchestrator.md`: its totals, then every decision, newest first, a page at a time, as the Planner page shows the planner's.
 
 The page reads itself again when the orchestrator's document changes, and when a run starts or ends or is held or let go.
 
@@ -437,14 +466,14 @@ The orchestrator's own agent is set by hand in `system-flow.yaml`, under `orches
 
 ## Analyzer
 
-Analyzer is the role page for the agent that looks at the whole project and writes a report under `design/analysis/` ([Running the analyzer](flai.md#running-the-analyzer)): whether it may run, its settings, then what it is doing, what it has found, and what that cost. Find it in the rail's Agents group as Analysis, after Planning. Its reports are on the [Docs](#docs) page.
+Analyzer is the [role page](#a-roles-page) for the agent that looks at the whole project and writes a report under `design/analysis/` ([Running the analyzer](flai.md#running-the-analyzer)), with the header and tabs every role's page has. Find it in the rail's Agents group as Analysis, after Planning. Its reports are on the [Docs](#docs) page.
 
-- **The analyze host action** says whether `flai serve` may start the analyzer here. While it is off, the page gives the command that turns it on: `flai serve enable analyze`.
-- **Run** starts the analyzer now, looking for the **Focus** you choose: `bottlenecks`, `intent`, `risk`, or all three, the default. The page says what flai answered: the run it started, or why it refused. One analyzer runs at a time, so Run is disabled while one runs, and while the host action is off. The page says which.
-- **Settings** come next, under Run, before the run under way. They are described below.
-- **Running now** shows the run under way: its focus, its agent, when it started, why it started, and its stream window.
-- **Activity** is `wip/agents/analyzer.md`: its totals, then each run's entry, newest first, with a link to the report it wrote, or `no report`.
-- **Runs** lists its runs, newest first, the newest and up to 20 before it. Each shows its focus, its report, when it started and ended, how it went, what it cost, and why it failed.
+- **The analyze host action**, on Overview, says whether `flai serve` may start the analyzer here. While it is off, the page gives the command that turns it on: `flai serve enable analyze`.
+- **Run**, in the header, starts the analyzer now, looking for the **Focus** you choose: `bottlenecks`, `intent`, `risk`, or all three, the default. The page says what flai answered: the run it started, or why it refused. One analyzer runs at a time, so Run is disabled while one runs, and while the host action is off. The page says which.
+- **Running now**, on Overview, shows the run under way: its focus, its agent, when it started, why it started, and its stream window.
+- **Runs**, on its own tab, lists its runs, newest first, the newest and up to 20 before it. Each shows its focus, its report, when it started and ended, how it went, what it cost, and why it failed.
+- **Settings**, on their own tab, are described below.
+- **Activity**, on its own tab, is `wip/agents/analyzer.md`: its totals, then each run's entry, newest first, a page at a time, with a link to the report it wrote, or `no report`.
 
 The page reads itself again when the analyzer's document changes, and when a run starts or ends.
 
@@ -457,7 +486,7 @@ Its settings are the `analysis` keys of `system-flow.yaml`, edited as the next s
 
 ### Editing a strategic agent's settings
 
-Every role's page edits its role's settings the same way: the Planner, Orchestrator, and Analyzer pages, the curator's, and each defined role's. Each setting shows its value, or while it is unset its default, and what it does.
+Every role's page edits its role's settings the same way, on its Settings tab: the Planner, Orchestrator, and Analyzer pages, the curator's, and each defined role's. Each setting shows its value, or while it is unset its default, and what it does.
 
 - **Read-only until the operator allows it.** The settings change `system-flow.yaml`, so they can be changed here only while the operator has turned on the `settings` host action for the project. Until then every field is disabled, and the page says why and gives the command to run on the host, in the project: `flai serve enable settings`.
 - **Save** writes only the settings you changed, through flai on the host, and commits `system-flow.yaml` with the dashboard's trailer; the page then says the commit. A field you empty is removed from the file, so its default applies. For an agent, give its harness, its model, and its options, one `key=value` a line; empty all three to remove it. Its sub-agents' roles are kept as they are.
