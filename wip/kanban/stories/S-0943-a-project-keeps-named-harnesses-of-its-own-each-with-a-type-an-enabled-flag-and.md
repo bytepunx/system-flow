@@ -3,15 +3,18 @@ id: S-0943
 type: story
 nature: feature
 title: A project keeps named harnesses of its own, each with a type, an enabled flag, and its settings, seeded with Claude Code (Default)
-status: ready
+status: in-progress
 parent: E-0038
 owner: alex
 created: 2026-12-11T19:07:44Z
-updated: 2026-12-11T19:58:17Z
+updated: 2026-12-11T20:18:52Z
 transitions:
   - to: ready
     at: 2026-12-11T19:26:18Z
     by: orchestrator
+  - to: in-progress
+    at: 2026-12-11T20:18:52Z
+    by: agent-S-0943
 tags: [cli]
 topics: [agents, harness, settings]
 touches: [design/adrs/README.md, flai/internal/config/config.go, flai/internal/config/config_test.go, flai/internal/harness/harness.go, flai/internal/harness/harness_test.go, flai/cmd/serve_harness.go, flai/cmd/serve_agent.go, flai/cmd/serve_actions_test.go, flai/internal/hostapi/settings.go, flai/internal/hostapi/settings_test.go, docs/operators/settings.md, docs/users/flai.md, docs/users/flai-reference.md, design/system/flai-cli.md]

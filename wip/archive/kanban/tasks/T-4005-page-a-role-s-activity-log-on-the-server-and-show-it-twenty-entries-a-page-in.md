@@ -33,7 +33,7 @@ usage:
       output: 602
       cache_read: 7744320
       cache_write: 167616
-      cost: 3.1536
+      cost: 3.1542
 ---
 # T-4005 Page a role's activity log on the server and show it twenty entries a page in an ActivityLog component
 

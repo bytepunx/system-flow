@@ -9,7 +9,7 @@ date: 2026-12-09
 status: active
 absorbed_by: ""
 asked_again: []
-cited: []
+cited: [S-0947]
 ---
 
 # D-0732 Two tasks that change flaiover run one after the other, not in one layer at once, since its vitest and svelte-check tiers run over the whole project and a sibling's half-done edit fails the other's tests

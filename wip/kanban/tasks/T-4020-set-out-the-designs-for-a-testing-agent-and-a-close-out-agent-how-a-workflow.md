@@ -3,16 +3,37 @@ id: T-4020
 type: task
 nature: research
 title: Set out the designs for a testing agent and a close-out agent, how a workflow file names each, and recommend one with its stories
-status: backlog
+status: done
 parent: S-0951
 owner: alex
 created: 2026-12-11T19:14:57Z
-updated: 2026-12-11T19:14:57Z
-transitions: []
+updated: 2026-12-11T20:03:30Z
+transitions:
+  - to: ready
+    at: 2026-12-11T20:00:55Z
+    by: agent-S-0951
+  - to: in-progress
+    at: 2026-12-11T20:00:56Z
+    by: agent-S-0951
+  - to: done
+    at: 2026-12-11T20:03:30Z
+    by: agent-S-0951
 stream: S-0951
 tags: [cli]
 touches: [design/system/workflow-agents.md]
 after: [T-4019]
+usage:
+  source: log
+  seconds: 154
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 16
+      output: 8862
+      cache_read: 1841518
+      cache_write: 81534
+      cost: 1.1979
 ---
 # T-4020 Set out the designs for a testing agent and a close-out agent, how a workflow file names each, and recommend one with its stories
 

@@ -32,7 +32,7 @@ usage:
       output: 245
       cache_read: 1645799
       cache_write: 75481
-      cost: 0.6861
+      cost: 0.6863
 ---
 # T-4004 Add a shared Tabs component that keeps its selected tab in the page's address
 

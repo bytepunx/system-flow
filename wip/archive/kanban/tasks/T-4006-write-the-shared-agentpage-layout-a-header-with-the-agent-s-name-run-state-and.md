@@ -33,7 +33,7 @@ usage:
       output: 309
       cache_read: 2968093
       cache_write: 103799
-      cost: 1.2244
+      cost: 1.2247
 ---
 # T-4006 Write the shared AgentPage layout: a header with the agent's name, run state, and controls, its sections in Tabs, and the paged Activity tab
 

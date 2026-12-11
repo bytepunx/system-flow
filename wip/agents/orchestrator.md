@@ -1,9 +1,9 @@
 ---
 kind: orchestrator
-accrued_cost: 2422.6573
-accrued_seconds: 1608330
-tasks_completed: 5139
-last_run: 2026-12-11T19:58:22Z
+accrued_cost: 2423.8136
+accrued_seconds: 1608509
+tasks_completed: 5146
+last_run: 2026-12-11T20:05:18Z
 ---
 
 # Orchestrator activity
@@ -36013,6 +36013,55 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: S-0941
 - Seconds: 70
 - Cost: 0.2768 USD, estimated
+
+### 2026-12-11T19:58:57Z
+
+- Summary: Published flai 1.115.67 -> 1.115.68 (tag flai/v1.115.68, pushed) under the threshold policy: count 1 of threshold 1 met, value 20 of 1000 USD/week; bundled S-0941.
+- Items: S-0941
+- Seconds: 35
+- Cost: 0.0431 USD, estimated
+
+### 2026-12-11T19:59:27Z
+
+- Summary: I accepted S-0941 and published it as flai 1.115.68.
+- Items: none
+- Seconds: 30
+- Cost: 0.3516 USD, estimated
+
+### 2026-12-11T19:59:55Z
+
+- Summary: Release-due for S-0941: release_evaluate under threshold (value 1000 USD or count 1) is not met: count 0, value 0 USD, nothing pending, so S-0941 is already released. Did not publish.
+- Items: S-0941
+- Seconds: 8
+- Cost: 0.1015 USD, estimated
+
+### 2026-12-11T20:00:24Z
+
+- Summary: I didn't publish a release for S-0941, because nothing is waiting to be released.
+- Items: none
+- Seconds: 29
+- Cost: 0.2016 USD, estimated
+
+### 2026-12-11T20:04:28Z
+
+- Summary: Recommended an answer on TH-1464, citing design/adrs/0312-a-tier-belongs-to-a-suite-and-the-workflow-file-names-the-suites-a-transition.md § Decision
+- Items: S-0951
+- Seconds: 27
+- Cost: 0.2317 USD, estimated
+
+### 2026-12-11T20:04:49Z
+
+- Summary: Recommended on TH-1464 (answer_threads autonomous; an unrecorded design decision, so a recommendation): Design 2 for S-0951's testing and close-out agents, choices 1-7 as agent-S-0951 listed them, citing ADR-0312 § Decision.
+- Items: S-0951
+- Seconds: 21
+- Cost: 0.0000 USD
+
+### 2026-12-11T20:05:18Z
+
+- Summary: I posted a recommendation on TH-1464 rather than an answer. It is a design decision nobody has recorded yet, so it needs your judgement.
+- Items: none
+- Seconds: 29
+- Cost: 0.2268 USD, estimated
 
 ## Refusals
 

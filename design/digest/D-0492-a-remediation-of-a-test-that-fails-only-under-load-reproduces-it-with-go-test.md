@@ -2,14 +2,14 @@
 id: D-0492
 title: "A remediation of a test that fails only under load reproduces it with go test directly, GOMAXPROCS=2 -race -count=N -run, beside a CPU load taskset pins to the test's CPUs, since flai test takes none of those flags"
 kind: decision
-sources: [S-0569, I-0247, S-0560, I-0246, S-0543, S-0617, I-0252, S-0653, I-0314, S-0651, I-0309, S-0777, S-0779, I-0372, S-0795, I-0369]
+sources: [S-0569, I-0247, S-0560, I-0246, S-0543, S-0617, I-0252, S-0653, I-0314, S-0651, I-0309, S-0777, S-0779, I-0372, S-0795, I-0369, S-0941, I-0467]
 topics: [testing, go, flai]
 paths: [design/conventions/delegation.md, system-flow.yaml, flai/internal/mcpserver, flai/internal/serve, flai/internal/release, flai/internal/channel, flai/cmd]
 date: 2026-11-07
 status: active
 absorbed_by: ""
 asked_again: []
-cited: [S-0617, S-0653, S-0777, S-0779, S-0795, S-0860, T-3393]
+cited: [S-0617, S-0653, S-0777, S-0779, S-0795, S-0860, S-0941, T-3393, T-4030]
 ---
 
 # D-0492 A remediation of a test that fails only under load reproduces it with go test directly, GOMAXPROCS=2 -race -count=N -run, beside a CPU load taskset pins to the test's CPUs, since flai test takes none of those flags
@@ -42,4 +42,6 @@ The first load (CPUs 20-23, GOMAXPROCS=2, 8 loops) did not reproduce the failure
 
 So when the CPU-pair load does not reproduce, try one CPU, `GOMAXPROCS=1`, and 40 busy loops before concluding the failure needs more. S-0795 also showed its new test failing on main's code without a scratch copy: "with `go test -overlay` mapping it to `git show main:` in bin/S-0795, as git.md allows", the overlay standing main's `agents_state.go` in for the worktree's. Its hand runs unset `FLAI_STORY` and `FLAI_STARTED_BY` and passed `-skip '^TestGateway'` (D-0451), as above.
 
-Sources: S-0569 (wip/archive/agents/S-0569.md, Decisions); I-0247; S-0560 (wip/archive/agents/S-0560.md, Decisions and Log); I-0246; S-0543 (wip/archive/agents/S-0543.md, Decisions); S-0617 (wip/archive/agents/S-0617.md, Decisions); I-0252; S-0653 (wip/archive/agents/S-0653.md, Decisions); I-0314; S-0651 (wip/archive/agents/S-0651.md, Decisions); I-0309; S-0777 (wip/archive/agents/S-0777.md, Decisions); S-0779 (wip/archive/agents/S-0779.md, Decisions); I-0372; S-0795 (wip/archive/agents/S-0795.md, Decisions); I-0369.
+S-0941, which remediated I-0467 (D-0748), made it again, citing this entry: "T-4033's stress run and its show-it-fails run call `go test` by hand with `GOMAXPROCS=2 -run 'TestAsTester/MCPOverHTTP$'`, against the rule that tests run through `flai test`, as D-0492 records: `flai test` takes no `-run` or `-count`. Pass or fail of the change is judged with `flai test`." Its probe of the dial, pinned to CPUs 20-23 beside 8 busy loops, reproduced nothing in 286,800 dials, so its fix was shown by a check that fails every time without it rather than by the stall (wip/archive/agents/S-0941.md, Decisions).
+
+Sources: S-0569 (wip/archive/agents/S-0569.md, Decisions); I-0247; S-0560 (wip/archive/agents/S-0560.md, Decisions and Log); I-0246; S-0543 (wip/archive/agents/S-0543.md, Decisions); S-0617 (wip/archive/agents/S-0617.md, Decisions); I-0252; S-0653 (wip/archive/agents/S-0653.md, Decisions); I-0314; S-0651 (wip/archive/agents/S-0651.md, Decisions); I-0309; S-0777 (wip/archive/agents/S-0777.md, Decisions); S-0779 (wip/archive/agents/S-0779.md, Decisions); I-0372; S-0795 (wip/archive/agents/S-0795.md, Decisions); I-0369; S-0941 (wip/archive/agents/S-0941.md, Decisions); I-0467.
