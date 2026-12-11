@@ -3,14 +3,17 @@ id: S-0938
 type: story
 nature: remediation
 title: flaiover's review page headlines a state job that ended as head moved as a failed step, and shows no job's waits_on
-status: ready
+status: in-progress
 owner: alex
 created: 2026-12-11T04:44:29Z
-updated: 2026-12-11T06:19:42Z
+updated: 2026-12-11T06:59:20Z
 transitions:
   - to: ready
     at: 2026-12-11T05:21:18Z
     by: orchestrator
+  - to: in-progress
+    at: 2026-12-11T06:59:20Z
+    by: agent-S-0938
 tags: [dashboard]
 topics: [dashboard, kluster]
 touches: [flaiover/src/lib/review.ts, flaiover/src/lib/review.test.ts, flaiover/src/lib/components/Review.svelte, flaiover/src/lib/components/Review.svelte.test.ts, flai/internal/hostapi/resolve_status_test.go, design/system/flaiover-dashboard.md, docs/users/flaiover.md, design/issues/I-0459-flaiover-s-review-page-headlines-a-state-job-that-ended-as-head-moved-as-a.md, design/issues/summary.md]
@@ -54,10 +57,10 @@ cost_of_delay:
   at: 2026-12-11T05:19:48Z
 forecast:
   duration: 1h30m
-  delivery: 2026-12-11T09:05:00Z
-  basis: "Its own forecast of 1h30m; 3rd in the pull order with an in-progress limit of 2, behind S-0937, S-0934 and S-0933."
+  delivery: 2026-12-11T08:44:00Z
+  basis: "Its own forecast of 1h30m; 1st in the pull order with an in-progress limit of 2, behind S-0933."
   by: flai
-  at: 2026-12-11T06:19:42Z
+  at: 2026-12-11T06:59:00Z
 finalized:
   by: alex
   at: 2026-12-11T04:47:10Z
