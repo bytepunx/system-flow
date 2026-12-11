@@ -6,7 +6,7 @@ title: TestLayerGivesTheArgumentsScriptsAgentImageGives looks for PNPM_VERSION i
 status: ready
 owner: alex
 created: 2026-12-11T04:44:27Z
-updated: 2026-12-11T05:17:21Z
+updated: 2026-12-11T05:21:20Z
 transitions:
   - to: ready
     at: 2026-12-11T05:13:41Z
@@ -35,15 +35,15 @@ usage:
           cache_write: 69539
           cost: 1.6153
     - kind: orchestrator
-      seconds: 71
+      seconds: 75
       estimated: true
       models:
         - model: claude-opus-5-5
-          input: 14
-          output: 147
-          cache_read: 501954
-          cache_write: 96512
-          cost: 0.2065
+          input: 16
+          output: 157
+          cache_read: 560135
+          cache_write: 109303
+          cost: 0.231
 cost_of_delay:
   inputs:
     time_lost_per_cycle: 10m
@@ -54,10 +54,10 @@ cost_of_delay:
   at: 2026-12-11T05:11:15Z
 forecast:
   duration: 20m
-  delivery: 2026-12-11T07:46:00Z
-  basis: "Its own forecast of 20m; 4th in the pull order with an in-progress limit of 2, behind S-0932, S-0940, S-0937, S-0934 and S-0933."
+  delivery: 2026-12-11T09:16:00Z
+  basis: "Its own forecast of 20m; 5th in the pull order with an in-progress limit of 2, behind S-0932, S-0940, S-0937, S-0934, S-0933 and S-0938."
   by: flai
-  at: 2026-12-11T05:17:21Z
+  at: 2026-12-11T05:21:20Z
 finalized:
   by: alex
   at: 2026-12-11T04:47:02Z
