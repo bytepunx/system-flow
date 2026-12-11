@@ -341,22 +341,21 @@ func projectKeyLines(p Project, in string) []string {
 		out = append(out, in+"tags: "+flowList(p.Tags))
 	}
 	if p.Components != nil {
-		out = append(out, componentsBlock(in, "", p.Components)...)
+		out = append(out, componentsBlock(in, nil, p.Components)...)
 	}
 	if p.Install != nil {
-		out = append(out, installBlock(in, "", p.Install)...)
+		out = append(out, installBlock(in, nil, p.Install)...)
 	}
 	return out
 }
 
 // installBlock is the lines of an install key at the indent in, keeping the
-// comment of the key's line old, which it replaces, when there is one.
-func installBlock(in, old string, i *Install) []string {
-	return []string{
-		blockHead(in, "install", old),
-		in + "  command: " + flowList(i.Command),
-		in + "  paths: " + flowList(i.Paths),
-	}
+// comments of the lines old it replaces, as mapLines does.
+func installBlock(in string, old []string, i *Install) []string {
+	return mapLines(mapField{key: "install", fields: []mapField{
+		{key: "command", value: flowList(i.Command)},
+		{key: "paths", value: flowList(i.Paths)},
+	}}, in, old)
 }
 
 // blockHead is the key line of a block at the indent in: old, the line it
@@ -437,26 +436,26 @@ func removeProjectLines(lines []string, idx int, name string) ([]string, error) 
 // setProjectLines are the manifest's lines with the idx-th entry of projects,
 // named name, given p's keys: name, path, and kind replaced where they are,
 // tags replaced or removed when p has none, components and install replaced
-// when p sets them, each kept on its line with its comment, and a key the
+// when p sets them, each kept where it is with its comments, and a key the
 // entry lacks added after the key before it; every other key of the entry is
 // kept.
 func setProjectLines(lines []string, idx int, name string, p Project) ([]string, error) {
 	type write struct {
 		key    string
-		render func(in, old string) []string // nil removes the key
+		render func(in string, old []string) []string // nil removes the key
 	}
 	scalar := func(key, value string) write {
-		return write{key, func(in, old string) []string { return []string{keyLine(in, key, value, old)} }}
+		return write{key, func(in string, old []string) []string { return []string{keyLine(in, key, value, oldLine(old))} }}
 	}
 	writes := []write{scalar("name", yamlScalar(p.Name)), scalar("path", yamlScalar(p.Path)), scalar("kind", yamlScalar(p.Kind)), {key: "tags"}}
 	if len(p.Tags) > 0 {
 		writes[3] = scalar("tags", flowList(p.Tags))
 	}
 	if c := p.Components; c != nil {
-		writes = append(writes, write{"components", func(in, old string) []string { return componentsBlock(in, old, c) }})
+		writes = append(writes, write{"components", func(in string, old []string) []string { return componentsBlock(in, old, c) }})
 	}
 	if i := p.Install; i != nil {
-		writes = append(writes, write{"install", func(in, old string) []string { return installBlock(in, old, i) }})
+		writes = append(writes, write{"install", func(in string, old []string) []string { return installBlock(in, old, i) }})
 	}
 	prev := ""
 	for _, w := range writes {
@@ -475,7 +474,7 @@ func setProjectLines(lines []string, idx int, name string, p Project) ([]string,
 // it is, or added after the key named after, or after the entry's last line
 // when it has no such key. A key on the entry's first line, after the dash,
 // may be given another one-line value only.
-func entryKeyLines(lines []string, idx int, key, after string, render func(in, old string) []string) ([]string, string) {
+func entryKeyLines(lines []string, idx int, key, after string, render func(in string, old []string) []string) ([]string, string) {
 	e, why := locateProjects(lines).entry(lines, idx)
 	if why != "" {
 		return nil, why
@@ -489,24 +488,25 @@ func entryKeyLines(lines []string, idx int, key, after string, render func(in, o
 		if prev, _ := e.find(lines, after); after != "" && prev.at >= 0 {
 			end = prev.end
 		}
-		return slices.Concat(lines[:end], render(e.keyIn, ""), lines[end:]), ""
+		return slices.Concat(lines[:end], render(e.keyIn, nil), lines[end:]), ""
 	}
 	if onHead {
 		rest, _ := keyRest(e.head, key)
 		value, _ := splitComment(rest)
+		line := lines[at.at]
+		pos := strings.Index(line, key+":")
+		in := strings.Repeat(" ", pos)
 		var block []string
 		if render != nil {
-			line := lines[at.at]
-			pos := strings.Index(line, key+":")
-			block = render(line[:pos], strings.Repeat(" ", pos)+line[pos:])
+			block = render(in, []string{in + line[pos:]})
 		}
 		if value == "" || len(block) != 1 {
 			return nil, fmt.Sprintf("its entry under projects begins with %s; move name to its first line", key)
 		}
-		return slices.Concat(lines[:at.at], block, lines[at.end:]), ""
+		return slices.Concat(lines[:at.at], []string{line[:pos] + block[0][pos:]}, lines[at.end:]), ""
 	}
 	if render == nil {
 		return slices.Delete(slices.Clone(lines), at.at, at.end), ""
 	}
-	return slices.Concat(lines[:at.at], render(e.keyIn, lines[at.at]), lines[at.end:]), ""
+	return slices.Concat(lines[:at.at], render(e.keyIn, lines[at.at:at.end]), lines[at.end:]), ""
 }
