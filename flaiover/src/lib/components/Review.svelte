@@ -306,6 +306,7 @@
 		'sent-back': 'text-danger',
 		'not-sent-back': 'text-danger',
 		'left-review': 'text-warn',
+		'head-moved': 'text-warn',
 		interrupted: 'text-warn',
 		'closed-out': ''
 	};
@@ -1151,6 +1152,9 @@
 			</div>
 		{:else}
 			<p class="mt-1" data-testid="resolve-progress">{resolveProgress}</p>
+			{#if resolveView?.waits}
+				<p class="mt-1" data-testid="resolve-waits">Waits on {resolveView.waits}.</p>
+			{/if}
 		{/if}
 		{#if resolveView?.round}
 			<p class="mt-1" data-testid="resolve-round">{resolveView.round}</p>

@@ -4,6 +4,7 @@ import Review from './Review.svelte';
 import type { Flow } from '$lib/lanes';
 import { addedStateFlow, baselineFlow, testingFlow } from '$lib/lanes.fixture';
 import { GATHER_MS } from '$lib/events';
+import { localTime } from '$lib/localtime';
 
 const api = vi.fn();
 vi.mock('$lib/api', () => ({ api: (...args: unknown[]) => api(...args) }));
@@ -1397,6 +1398,76 @@ describe('Review', () => {
 					);
 					expect(end.querySelector('a')).toBeNull();
 					expect(rows().map(([o]) => o)).toEqual(['passed', 'passed', 'interrupted', 'not run']);
+				});
+
+				it('says what one running waits on and the upgrade that holds it, until its branch’s head moves and it ends (I-0459)', async () => {
+					vi.useFakeTimers({
+						toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'Date']
+					});
+					vi.setSystemTime(Date.parse(at(7)));
+					const passed = suite({ ended: at(5), outcome: 'passed' });
+					const deploying = (over: Record<string, unknown> = {}) =>
+						stateJob({
+							step: 'kluster deploy',
+							state_steps: [rebased, passed, { ...deploy, started: at(6) }, checks],
+							...over
+						});
+					const waits_on = {
+						kind: 'kluster deploy',
+						story: 'S-0041',
+						commit: '90fea69aaaaabbbbb',
+						since: at(6),
+						held: '1.168.0'
+					};
+					const moved = 'story/S-0041 moved from 90fea69aaaaa to 77498debbbbb';
+					const reason = `state job ${SJOB} on entering testing ended at its kluster deploy: ${moved}; flai moved nothing, so S-0041 stays in testing`;
+					const headMoved = stateEnded({
+						verdict: 'stopped',
+						stopped_at: 'kluster deploy',
+						outcome: 'head moved',
+						reason,
+						state_steps: [
+							rebased,
+							passed,
+							{ ...deploy, started: at(6), ended: at(12), outcome: 'skipped', reason: moved },
+							checks
+						]
+					});
+					backend({
+						item: testing,
+						flow: addedStateFlow,
+						resolveStatus: statuses(
+							deploying({ waits_on }),
+							deploying({ waits_on }),
+							deploying(),
+							headMoved
+						),
+						log
+					});
+					c = mount(Review, { target: document.body, props: { id: 'S-0041' } });
+					await flush();
+					await flush();
+					expect(shown('resolve-progress')).toBe('At kluster deploy, for 7s.');
+					expect(shown('resolve-waits')).toBe(
+						`Waits on the kluster deploy of S-0041 at 90fea69aaaaa since ${localTime(at(6))}, held for the upgrade to flai 1.168.0.`
+					);
+					// a job that waits on nothing says nothing of it
+					await vi.advanceTimersByTimeAsync(2000);
+					await flush();
+					expect(document.querySelector('[data-testid="resolve-progress"]')).not.toBeNull();
+					expect(document.querySelector('[data-testid="resolve-waits"]')).toBeNull();
+					await vi.advanceTimersByTimeAsync(2000);
+					await flush();
+					const end = document.querySelector('[data-testid="resolve-end"]')!;
+					expect(end.getAttribute('data-end')).toBe('head-moved');
+					expect(end.textContent).toContain(
+						'Ended as the branch’s head moved: nothing failed, and flai serve starts the job again at the new head'
+					);
+					expect(end.textContent).not.toContain('Not sent back');
+					expect(end.querySelector('.text-danger')).toBeNull();
+					expect(shown('resolve-reason')).toBe(reason);
+					expect(document.querySelector('[data-testid="resolve-waits"]')).toBeNull();
+					expect(rows().map(([o]) => o)).toEqual(['passed', 'passed', 'skipped', 'not run']);
 				});
 
 				it('shows one that ended for the story’s state on load, its log closed, and not one for another state', async () => {
