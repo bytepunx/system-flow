@@ -3,22 +3,61 @@ id: S-0936
 type: story
 nature: remediation
 title: TestLayerGivesTheArgumentsScriptsAgentImageGives looks for PNPM_VERSION in install-tools.sh, which S-0905 moved to scripts/tools/pnpm/package.json, and fails on main
-status: backlog
+status: ready
 owner: alex
 created: 2026-12-11T04:44:27Z
-updated: 2026-12-11T04:47:02Z
-transitions: []
-tags: []
+updated: 2026-12-11T05:17:21Z
+transitions:
+  - to: ready
+    at: 2026-12-11T05:13:41Z
+    by: orchestrator
+tags: [flai]
+topics: [testing]
+touches: [flai/internal/agentimage/layer_test.go, design/issues/I-0464-testlayergivestheargumentsscriptsagentimagegives-looks-for-pnpm-version-in.md, design/issues/summary.md]
 agent:
   harness: claude-code
   model: claude-opus-5-5
   config:
     effort: high
+usage:
+  source: sum
+  seconds: 0
+  models: []
+  strategic:
+    - kind: planner
+      seconds: 114
+      estimated: true
+      models:
+        - model: claude-opus-5-5
+          input: 54
+          output: 12652
+          cache_read: 3322618
+          cache_write: 69539
+          cost: 1.6153
+    - kind: orchestrator
+      seconds: 71
+      estimated: true
+      models:
+        - model: claude-opus-5-5
+          input: 14
+          output: 147
+          cache_read: 501954
+          cache_write: 96512
+          cost: 0.2065
 cost_of_delay:
   inputs:
     time_lost_per_cycle: 10m
     by: flai
     at: 2026-12-11T04:44:27Z
+  value: 2.5
+  by: planner-S-0936
+  at: 2026-12-11T05:11:15Z
+forecast:
+  duration: 20m
+  delivery: 2026-12-11T07:46:00Z
+  basis: "Its own forecast of 20m; 4th in the pull order with an in-progress limit of 2, behind S-0932, S-0940, S-0937, S-0934 and S-0933."
+  by: flai
+  at: 2026-12-11T05:17:21Z
 finalized:
   by: alex
   at: 2026-12-11T04:47:02Z
@@ -34,7 +73,27 @@ This story remediates [I-0464](../../../design/issues/I-0464-testlayergivesthear
 - [ ] I-0464 is closed with `flai issue close I-0464 --reason` saying what fixed it
 
 ## Tasks
+- T-3968 Confirm the layer arguments test reads pnpm's pin from scripts/tools/pnpm/package.json, and make it fail by name if the pin moves again
+- T-3969 Close I-0464, citing fd8d6e9df and the test's new guard
 
 ## Notes
 
 Cost of delay inputs set by flai from I-0464. time_lost_per_cycle 10m: 10m per occurrence × 1 occurrence ÷ 1 cycle of 168h (first reported 2026-12-10T03:04:46Z, 1.1 days before this story; under one cycle counts as one).
+
+### Planning
+
+The cause is already fixed on main. S-0902's commit fd8d6e9df ("read the pnpm pin from scripts/tools/pnpm/package.json in the layer arguments test") added `npmPin` to `flai/internal/agentimage/layer_test.go`. `TestLayerGivesTheArgumentsScriptsAgentImageGives` now takes `PNPM_VERSION` from `scripts/tools/pnpm/package.json` (10.34.5), the same pin as the Dockerfile's `ARG` default and the manifest's `agent.image.args`. The planner could not run the test, because no Go toolchain is on the planner's `PATH`. So the proposed remedy is to confirm the fix and make the test fail clearly if the pin moves again. The test's S-0745 comment still says that every pin comes from `scripts/install-tools.sh`, so the remedy corrects it. Then I-0464 is closed, citing fd8d6e9df.
+
+Touches:
+
+- `flai/internal/agentimage/layer_test.go`: design. The issue's instance names this test, and fd8d6e9df changed this file.
+- `design/issues/I-0464-testlayergivestheargumentsscriptsagentimagegives-looks-for-pnpm-version-in.md` and `design/issues/summary.md`: layout. `flai issue close` writes these two files.
+
+`flai touches suggest` listed nothing, because the story declared no touches. No folder touch is kept.
+
+Figures:
+
+- Forecast 20m, up from flai's 6m. flai sized the story at 2 with no touches. The story still changes a test under `flai/`, so its close-out runs the Go, integration, and smoke tiers.
+- Cost of delay 2.5 USD a week, down from the 25 USD that flai's inputs give: 10m lost per 168h cycle at 150 USD an hour. That loss stopped when fd8d6e9df reached main on 2026-12-10. What is left is an open issue that `design/issues/summary.md` still lists: about 1m a cycle, or 2.5 USD a week. The inputs are left as flai set them.
+
+The story names no `after`. It reads nothing that an open story writes.
