@@ -3,7 +3,6 @@ package serve
 import (
 	"cmp"
 	"fmt"
-	"os"
 
 	"github.com/bytepunx/system-flow/flai/internal/execx"
 	"github.com/bytepunx/system-flow/flai/internal/hostapi"
@@ -34,9 +33,10 @@ func KlusterEnv(repo *workitem.Repo, story string, git execx.Runner, enabled fun
 // acceptance gate judges it (kluster.AtHead, ADR-0292 §3), the head or a
 // commit followed only by changes under the design, docs, and wip folders,
 // as for the checks the review pass runs alone; without it, only at the head
-// itself, as for a checks run a story's agent asks for, flai kluster env and
-// exec, and flai checks. A block that cannot be read at the record's commit
-// is a *blockUnreadError.
+// itself, as for a checks run a story's agent asks for and flai checks. A
+// block that cannot be read at the record's commit is a *blockUnreadError.
+// flai kluster env and exec do not come here: they give the variables at the
+// record's commit, whatever the head (kluster.AgentEnv).
 func klusterEnvWhy(repo *workitem.Repo, story string, git execx.Runner, enabled func(action, root string) bool, atHead bool) (ns string, env []string, why string, err error) {
 	root, m := mainCheckout(repo), repo.Manifest
 	switch {
@@ -76,7 +76,7 @@ func klusterEnvWhy(repo *workitem.Repo, story string, git execx.Runner, enabled 
 	// the namespace's variables are those of the cluster it was deployed to:
 	// the block at its record's commit, as its deploy read it, never main's
 	// in its place (ADR-0353, S-0901)
-	dir := storyCommitsDir(repo, story, r.Checkout)
+	dir := kluster.CommitsDir(root, repo.WorktreePath(story), r.Checkout)
 	c, _, err := kluster.Cluster{Root: root, Exec: kluster.System{}}.AtCommitIn(git, dir, r.Commit)
 	if err != nil {
 		return "", nil, "", &blockUnreadError{story: story, ns: ns, commit: r.Commit, err: err}
@@ -86,19 +86,6 @@ func klusterEnvWhy(repo *workitem.Repo, story string, git execx.Runner, enabled 
 		return "", nil, "", err
 	}
 	return ns, c.Env(t), "", nil
-}
-
-// storyCommitsDir is the folder git reads story's commits in: its worktree,
-// else checkout, the folder its namespace was deployed from, else the main
-// checkout, the first that is a folder; each shares the repository's
-// commits.
-func storyCommitsDir(repo *workitem.Repo, story, checkout string) string {
-	for _, dir := range []string{repo.WorktreePath(story), checkout} {
-		if info, err := os.Stat(dir); dir != "" && err == nil && info.IsDir() {
-			return dir
-		}
-	}
-	return mainCheckout(repo)
 }
 
 // blockUnreadError is klusterEnvWhy's refusal of a story's namespace whose

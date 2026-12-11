@@ -759,8 +759,11 @@ worktree is refused, saying to open it with flai stream open S-nnnn.
 
 ` + klusterCopyHelp + `
 
-It reads the kluster: block for the cluster's name and the record for the
-commit, and runs neither kluster nor flai serve, so it needs no kluster on
+The cluster is the one the namespace was deployed to: git reads the kluster:
+block and its config file at the commit the record names, as the deploy did
+(ADR-0353), so a branch that names another cluster than main's gets its own.
+A block that cannot be read there is refused, naming the commit, and nothing
+is run. It runs neither kluster nor flai serve, so it needs no kluster on
 PATH. A session with a story of its own, FLAI_STORY, else the story in an
 agent name of the form agent-S-nnnn, is refused another story's namespace,
 as deploy --job is. The command goes after --, and with none it is refused.`,
@@ -819,6 +822,11 @@ flai kluster env S-nnnn > /tmp/s-nnnn.env && . /tmp/s-nnnn.env && <command>,
 or runs the command with flai kluster exec. --json prints one object of each
 variable's name and value.
 
+The cluster they name is the one the namespace was deployed to: git reads
+the kluster: block and its config file at that commit, as the deploy did
+(ADR-0353), so a branch that names another cluster than main's gets its own.
+A block that cannot be read there is refused, naming the commit.
+
 It prints while the namespace has a record under
 .flai-cache/kluster/deployments, a failed one included, for diagnosis: a
 deploy that failed before its kubeconfig was written is said to have none on
@@ -862,12 +870,11 @@ exec is.`,
 // klusterCopyHelp is the part of exec's and env's help that says what they
 // read in a story's container (ADR-0319).
 const klusterCopyHelp = `Where the main checkout's .flai-cache/kluster is not there, as in a
-story's container, which mounts neither it nor the kluster config at the
-main checkout's root, it reads the story's copy of its namespace,
-.flai-cache/agents/S-nnnn/kluster, which each deploy, checks run, and
-teardown writes again, and the kluster config from the story's worktree
-(ADR-0319): KUBECONFIG and FLAI_KLUSTER_STATE then name the copy's
-kubeconfig, agents/s-nnnn.kubeconfig, and its state folder, state/s-nnnn.
+story's container, which does not mount it, it reads the story's copy of
+its namespace, .flai-cache/agents/S-nnnn/kluster, which each deploy, checks
+run, and teardown writes again (ADR-0319): KUBECONFIG and
+FLAI_KLUSTER_STATE then name the copy's kubeconfig,
+agents/s-nnnn.kubeconfig, and its state folder, state/s-nnnn.
 Where FLAI_KLUSTER_API_HOST is set too, as in a container off the host's
 network, KUBECONFIG names agents/s-nnnn.container.kubeconfig in the copy,
 written again on each call: the copy's kubeconfig with the API server's host
@@ -893,8 +900,10 @@ type klusterAgent struct {
 }
 
 // klusterAgentEnv reads the namespace of the story arg names and its
-// variables (Cluster.AgentEnv), refusing a session with a story of its own
-// another story's namespace, and a namespace with no record.
+// variables (kluster.AgentEnv), those of the cluster the namespace was
+// deployed to, refusing a session with a story of its own another story's
+// namespace, a namespace with no record, and one whose kluster: block cannot
+// be read at its record's commit.
 func (a *app) klusterAgentEnv(arg string) (klusterAgent, error) {
 	story := workitem.CanonicalID(arg)
 	ns, err := kluster.StoryNamespace(story)
@@ -909,12 +918,11 @@ func (a *app) klusterAgentEnv(arg string) (klusterAgent, error) {
 		return klusterAgent{}, err
 	}
 	root := mainRootOf(repo)
-	c, err := kluster.NewOr(root, repo.WorktreePath(story), repo.Manifest, kluster.System{})
-	if err != nil {
-		return klusterAgent{}, err
-	}
-	vars, err := c.AgentEnv(story, os.Getenv(kluster.APIHostEnv))
+	vars, err := kluster.AgentEnv(a.runner, root, repo.WorktreePath(story), story, os.Getenv(kluster.APIHostEnv))
 	if errors.Is(err, kluster.ErrNotDeployed) {
+		if repo.Manifest.Kluster == nil {
+			return klusterAgent{}, kluster.ErrNoBlock
+		}
 		f, _ := kluster.AgentFolder(root, story)
 		return klusterAgent{}, fmt.Errorf("%s's namespace %s has no record at %s, so there are no variables or kubeconfig to run with; deploy it first with flai kluster deploy %s --job", story, ns, f.Record(ns), story)
 	}

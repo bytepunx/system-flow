@@ -197,14 +197,14 @@ func TestClusterEntry(t *testing.T) {
 // the host, an API host changes nothing (ADR-0319 §3).
 func TestAgentEnv(t *testing.T) {
 	f := deploySetup(t)
-	if _, err := f.c.AgentEnv("S-0578", ""); !errors.Is(err, ErrNotDeployed) {
+	if _, err := AgentEnv(gitAt(authstarConfig), f.root, f.worktree, "S-0578", ""); !errors.Is(err, ErrNotDeployed) {
 		t.Errorf("a namespace never deployed has no variables: %v", err)
 	}
-	if _, err := f.c.AgentEnv("main", ""); err == nil {
+	if _, err := AgentEnv(gitAt(authstarConfig), f.root, f.worktree, "main", ""); err == nil {
 		t.Error("a name that is no story ID has variables")
 	}
 	f.deployed(t, "S-0578")
-	env, err := f.c.AgentEnv("s-0578", "host.docker.internal")
+	env, err := AgentEnv(gitAt(authstarConfig), f.root, f.worktree, "s-0578", "host.docker.internal")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -228,6 +228,89 @@ func TestAgentEnv(t *testing.T) {
 		if !strings.HasPrefix(v, "KUBECONFIG=") && !slices.Contains(env, v) {
 			t.Errorf("the agent gets the deploy's %s: %q", v, env)
 		}
+	}
+}
+
+// gitAt is the git of a story's branch whose commitA has a kluster: block
+// naming integration/kluster.yaml, which holds config there.
+func gitAt(config string) *showsGit {
+	return &showsGit{files: map[string]string{
+		commitA + ":system-flow.yaml":         branchManifest("  deploy: [scripts/deploy.sh]\n"),
+		commitA + ":integration/kluster.yaml": config,
+	}}
+}
+
+// I-0457: the agent's variables name the cluster its namespace was deployed
+// to, the one the kluster: block at the record's commit names, not main's,
+// on the host and from the story's copy; KUBECONFIG and FLAI_KLUSTER_STATE
+// are the folder's all the same. git reads the commit in the story's
+// worktree.
+func TestAgentEnvNamesTheClusterTheNamespaceWasDeployedTo(t *testing.T) {
+	f := deploySetup(t)
+	f.deployed(t, "S-0578")
+	copied, cp := copyFixture(t)
+	for _, tc := range []struct {
+		name, root string
+		folder     Folder
+	}{
+		{"on the host", f.root, Folder(Dir(f.root))},
+		{"from the copy", copied.Root, cp},
+	} {
+		git := gitAt("name: authstar-next\nprovider: k3d\n")
+		env, err := AgentEnv(git, tc.root, f.worktree, "S-0578", "")
+		if err != nil {
+			t.Errorf("%s: %v", tc.name, err)
+			continue
+		}
+		for _, want := range []string{
+			"FLAI_KLUSTER_NAME=authstar-next",
+			"FLAI_KLUSTER_CONTEXT=k3d-authstar-next",
+			"FLAI_KLUSTER_COMMIT=" + commitA,
+			"KUBECONFIG=" + tc.folder.AgentKubeconfig("s-0578"),
+			"FLAI_KLUSTER_STATE=" + tc.folder.State("s-0578"),
+		} {
+			if !slices.Contains(env, want) {
+				t.Errorf("%s, the variables have %q: %q", tc.name, want, env)
+			}
+		}
+		for _, s := range git.shown {
+			if !strings.HasPrefix(s, f.worktree+" show "+commitA+":") {
+				t.Errorf("%s, git reads the commit in the worktree: %q", tc.name, s)
+			}
+		}
+	}
+}
+
+// ADR-0353 §5, as a checks run has it: a block or config file that cannot
+// be read at the record's commit, and a record that names no commit, are
+// refused, naming the namespace and the commit, with no variables; main's
+// cluster never stands in.
+func TestAgentEnvRefusesABlockItCannotReadAtTheRecordsCommit(t *testing.T) {
+	c, cp := copyFixture(t)
+	noConfig := gitAt("")
+	delete(noConfig.files, commitA+":integration/kluster.yaml")
+	for name, git := range map[string]*showsGit{
+		"commit gone": {},
+		"no config":   noConfig,
+		"no block":    {files: map[string]string{commitA + ":system-flow.yaml": "version: 1\nname: authstar\n"}},
+	} {
+		env, err := AgentEnv(git, c.Root, "", "S-0578", "host.docker.internal")
+		if err == nil || env != nil || !strings.Contains(err.Error(), "the kluster: block S-0578's namespace s-0578 was deployed with cannot be read at 0123456789ab") || !strings.Contains(err.Error(), "flai kluster deploy S-0578 --job") {
+			t.Errorf("%s: %q %v", name, env, err)
+		}
+	}
+	if _, err := os.Stat(cp.ContainerKubeconfig("s-0578")); err == nil {
+		t.Error("a refusal writes no container kubeconfig")
+	}
+	if err := os.WriteFile(cp.Record("s-0578"), []byte(`{"story":"S-0578","namespace":"s-0578","outcome":"failed"}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	git := gitAt(authstarConfig)
+	if env, err := AgentEnv(git, c.Root, "", "S-0578", ""); err == nil || env != nil || !strings.Contains(err.Error(), "names no commit") {
+		t.Errorf("a record with no commit: %q %v", env, err)
+	}
+	if len(git.shown) > 0 {
+		t.Errorf("git is not asked for no commit: %q", git.shown)
 	}
 }
 
@@ -291,7 +374,7 @@ func TestAgentFolder(t *testing.T) {
 // server's host replaced, 0600, and removed once the copy's is gone.
 func TestAgentEnvFromTheCopy(t *testing.T) {
 	c, cp := copyFixture(t)
-	env, err := c.AgentEnv("S-0578", "")
+	env, err := AgentEnv(gitAt(authstarConfig), c.Root, "", "S-0578", "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -304,7 +387,7 @@ func TestAgentEnvFromTheCopy(t *testing.T) {
 	if _, err := os.Stat(ckc); err == nil {
 		t.Errorf("with no API host, no container kubeconfig is written")
 	}
-	env, err = c.AgentEnv("S-0578", "host.docker.internal")
+	env, err = AgentEnv(gitAt(authstarConfig), c.Root, "", "S-0578", "host.docker.internal")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -328,7 +411,7 @@ func TestAgentEnvFromTheCopy(t *testing.T) {
 	if err := os.Remove(cp.AgentKubeconfig("s-0578")); err != nil {
 		t.Fatal(err)
 	}
-	if env, err = c.AgentEnv("S-0578", "host.docker.internal"); err != nil || !slices.Contains(env, "KUBECONFIG="+ckc) {
+	if env, err = AgentEnv(gitAt(authstarConfig), c.Root, "", "S-0578", "host.docker.internal"); err != nil || !slices.Contains(env, "KUBECONFIG="+ckc) {
 		t.Errorf("with no kubeconfig in the copy, KUBECONFIG names the container's all the same: %v %q", err, env)
 	}
 	if _, err := os.Stat(ckc); err == nil {
@@ -430,7 +513,7 @@ func TestAHealWritesTheNamespacesKubeconfigsAgainKeepingTheirTokens(t *testing.T
 		t.Errorf("the heal says how many it wrote again, and not the token: %q", out.String())
 	}
 
-	env, err := f.c.AgentEnv("S-0578", "")
+	env, err := AgentEnv(gitAt(authstarConfig), f.root, f.worktree, "S-0578", "")
 	if err != nil {
 		t.Fatal(err)
 	}

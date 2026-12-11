@@ -1960,6 +1960,24 @@ func TestAtCommitInReadsTheBlockWithTheGitItIsGiven(t *testing.T) {
 	}
 }
 
+// git reads a story's commits in its worktree, else in the checkout its
+// namespace was deployed from, else in the main checkout.
+func TestCommitsDir(t *testing.T) {
+	wt, checkout := t.TempDir(), t.TempDir()
+	gone := filepath.Join(wt, "gone")
+	for _, tc := range []struct{ worktree, checkout, want string }{
+		{wt, checkout, wt},
+		{gone, checkout, checkout},
+		{"", checkout, checkout},
+		{gone, "", "/root"},
+		{gone, gone, "/root"},
+	} {
+		if got := CommitsDir("/root", tc.worktree, tc.checkout); got != tc.want {
+			t.Errorf("CommitsDir(%q, %q) = %q, want %q", tc.worktree, tc.checkout, got, tc.want)
+		}
+	}
+}
+
 // S-0890: a promotion deploys main's head with main's block, the one it is
 // given, and reads no branch's.
 func TestPromoteBuildsMainsBlock(t *testing.T) {

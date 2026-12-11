@@ -17,6 +17,7 @@ import (
 	"github.com/goccy/go-yaml"
 
 	"github.com/bytepunx/system-flow/flai/internal/atomicfile"
+	"github.com/bytepunx/system-flow/flai/internal/execx"
 )
 
 // The ServiceAccount, and its RoleBinding, a story's namespace's kubeconfig
@@ -187,25 +188,37 @@ func (f Folder) ContainerKubeconfig(ns string) string {
 	return filepath.Join(string(f), "agents", ns+".container.kubeconfig")
 }
 
-// AgentEnv is the environment a story's agent gets for its namespace, at the
-// commit its record names, read from AgentFolder: Env's variables, with
+// AgentEnv is the environment the agent of story gets for its namespace, at
+// the commit its record names, read from AgentFolder(root, story): the
+// variables Env gives of the cluster the namespace was deployed to, with
 // KUBECONFIG the namespace's own kubeconfig in place of flai's and
-// FLAI_KLUSTER_STATE the folder's state folder. Where the folder is the
-// story's copy and apiHost, APIHostEnv's value, is not empty, KUBECONFIG is
+// FLAI_KLUSTER_STATE the folder's state folder. That cluster is the one the
+// kluster: block at that commit names, read as a checks run reads it
+// (AtCommitIn, ADR-0353) with git in CommitsDir(root, worktree, the record's
+// checkout), never main's in its place. Where the folder is the story's copy
+// and apiHost, APIHostEnv's value, is not empty, KUBECONFIG is
 // ContainerKubeconfig, written again from the copy's kubeconfig. A story with
-// no record is ErrNotDeployed.
-func (c Cluster) AgentEnv(story, apiHost string) ([]string, error) {
+// no record is ErrNotDeployed, and a block that cannot be read at the
+// record's commit is an error naming that commit.
+func AgentEnv(git execx.Runner, root, worktree, story, apiHost string) ([]string, error) {
 	t, err := StoryTarget(story, "", "")
 	if err != nil {
 		return nil, err
 	}
-	f, copied := AgentFolder(c.Root, t.Story)
+	f, copied := AgentFolder(root, t.Story)
 	r, ok, err := f.ReadRecord(t.Namespace)
 	if err != nil {
 		return nil, err
 	}
 	if !ok {
 		return nil, fmt.Errorf("%s: %w; deploy it first", t.Story, ErrNotDeployed)
+	}
+	if !hexCommit.MatchString(r.Commit) {
+		return nil, fmt.Errorf("the record %s of %s's namespace %s names no commit to read the kluster: block it was deployed with at: it says %q; deploy it again with flai kluster deploy %s --job", f.Record(t.Namespace), t.Story, t.Namespace, r.Commit, t.Story)
+	}
+	c, _, err := Cluster{Root: root}.AtCommitIn(git, CommitsDir(root, worktree, r.Checkout), r.Commit)
+	if err != nil {
+		return nil, fmt.Errorf("the kluster: block %s's namespace %s was deployed with cannot be read at %s, so flai gives no variables rather than those of main's cluster; deploy it again with flai kluster deploy %s --job: %w", t.Story, t.Namespace, shortCommit(r.Commit), t.Story, err)
 	}
 	kube := f.AgentKubeconfig(t.Namespace)
 	if copied && apiHost != "" {

@@ -654,9 +654,10 @@ func (c Cluster) AtCommit(ctx context.Context, dir, commit string) (Cluster, man
 }
 
 // AtCommitIn is AtCommit with git run by git in dir rather than by c's Exec,
-// for a story's checks run, which gets the variables of the cluster its
-// namespace was deployed to (ADR-0353), read as a caller that fakes git
-// reads them; it refuses what AtCommit refuses, in the same words.
+// for a story's checks run and its agent's own commands, which get the
+// variables of the cluster its namespace was deployed to (ADR-0353, S-0934),
+// read as a caller that fakes git reads them; it refuses what AtCommit
+// refuses, in the same words.
 func (c Cluster) AtCommitIn(git execx.Runner, dir, commit string) (Cluster, manifest.Manifest, error) {
 	return c.atCommit(commit, func(path string) ([]byte, error) {
 		args := []string{"show", commit + ":" + path}
@@ -666,6 +667,19 @@ func (c Cluster) AtCommitIn(git execx.Runner, dir, commit string) (Cluster, mani
 		}
 		return []byte(out), nil
 	})
+}
+
+// CommitsDir is the folder git reads a story's commits in: worktree, the
+// story's, else checkout, the folder its namespace was deployed from, else
+// root, the main checkout, the first that is a folder; each shares the
+// repository's commits.
+func CommitsDir(root, worktree, checkout string) string {
+	for _, dir := range []string{worktree, checkout} {
+		if info, err := os.Stat(dir); err == nil && info.IsDir() {
+			return dir
+		}
+	}
+	return root
 }
 
 // atCommit is AtCommit's cluster and block at commit, with each file read by
