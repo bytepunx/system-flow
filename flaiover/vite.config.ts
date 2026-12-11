@@ -54,7 +54,9 @@ export default defineConfig({
 				runes: ({ filename }) =>
 					filename.split(/[/\\]/).includes('node_modules') ? undefined : true
 			},
-			adapter: adapter()
+			adapter: adapter(),
+			// An open tab asks once a minute whether another build is deployed (src/lib/reload.svelte.ts).
+			version: { pollInterval: 60_000 }
 		})
 	],
 	test: {

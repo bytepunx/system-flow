@@ -10,13 +10,33 @@ import { hostFlai } from '$lib/hostflai.svelte';
 import { projectState, resetForTests } from '$lib/project.svelte';
 
 const where = vi.hoisted(() => ({ url: new URL('http://localhost/board') }));
-vi.mock('$app/state', () => ({ page: where }));
+// SvelteKit's word on whether another build is deployed, which a test turns true (S-0942).
+let newBuild = $state(false);
+const updated = {
+	get current() {
+		return newBuild;
+	},
+	check: vi.fn(async () => newBuild)
+};
+vi.mock('$app/state', () => ({
+	page: where,
+	get updated() {
+		return updated;
+	}
+}));
+// What the layout calls at the end of each navigation.
+const navigated = vi.hoisted(() => ({ after: [] as (() => void)[] }));
+vi.mock('$app/navigation', () => ({
+	afterNavigate: (f: () => void) => navigated.after.push(f),
+	replaceState: () => {}
+}));
 vi.mock('$app/paths', () => ({
 	resolve: (route: string, params: Record<string, string> = {}) =>
 		route.replace(/\[(\.\.\.)?(\w+)\]/, (_, __, k) => params[k] ?? '')
 }));
 
 import Layout from './+layout.svelte';
+import { deployment } from '$lib/reload.svelte';
 
 // jsdom's <dialog> has no showModal or close. These stand in for the browser's: showModal opens
 // the dialog and focuses its first control, Escape inside it closes it, and close fires `close`.
@@ -260,6 +280,59 @@ describe('the layout’s top bar and nav rail (S-0458)', () => {
 			'Threads',
 			'Messages'
 		]);
+	});
+
+	// S-0942: a new build of the dashboard deployed under an open tab.
+	describe('once another build is deployed', () => {
+		afterEach(() => {
+			newBuild = false;
+			navigated.after = [];
+		});
+		const deploy = () => {
+			newBuild = true;
+			flushSync();
+		};
+
+		it('says so under the header while signed in, with a button that reloads', () => {
+			const now = vi.spyOn(deployment, 'now').mockImplementation(() => {});
+			show('/board');
+			expect(q('[data-deployment-notice]')).toBeNull();
+			deploy();
+			const notice = q('[data-deployment-notice]')!;
+			expect(notice.closest('header')).toBeNull();
+			expect(notice.getAttribute('role')).toBe('status');
+			expect(notice.textContent).toContain('A new version of the dashboard was deployed.');
+			expect(notice.textContent).toContain('This page reloads in a moment.');
+			notice.querySelector('button')!.click();
+			expect(now).toHaveBeenCalledOnce();
+		});
+
+		it('says the reload waits while the page holds unsaved input', () => {
+			show('/board');
+			const field = document.createElement('textarea');
+			q('main')!.append(field);
+			field.focus();
+			field.value = 'half a reply';
+			field.dispatchEvent(new Event('input', { bubbles: true }));
+			deploy();
+			expect(q('[data-deployment-notice]')!.textContent).toContain('unsaved input');
+		});
+
+		it('says nothing on the login page', () => {
+			show('/login');
+			deploy();
+			expect(q('[data-deployment-notice]')).toBeNull();
+		});
+
+		// SvelteKit calls afterNavigate for no navigation that a page cancelled.
+		it('tries the reload at the end of a navigation, and at no other step of one', () => {
+			const attempt = vi.spyOn(deployment, 'attempt').mockResolvedValue(undefined);
+			show('/board');
+			deploy();
+			expect(attempt).not.toHaveBeenCalled();
+			for (const f of navigated.after) f();
+			expect(attempt).toHaveBeenCalledOnce();
+		});
 	});
 
 	it('shows no budget banner on the login page', () => {

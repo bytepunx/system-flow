@@ -2,12 +2,15 @@
 	// The document editor in a dialog over the current page (S-0378): whatever openEditor names
 	// opens here, at its line and on its story's branch, so a link in a report, a refusal, or a
 	// thread is fixed without leaving the page. Mounted once, in the layout.
+	import { onMount } from 'svelte';
 	import DocEditor from '$lib/components/DocEditor.svelte';
 	import { closeEditor, editorState } from '$lib/editor.svelte';
 	import { docDraftKey, type Saved } from '$lib/edit';
 	import { dropDraft } from '$lib/formdraft';
+	import { holdReload } from '$lib/reloadhold';
 
 	const target = $derived(editorState.target);
+	onMount(() => holdReload(() => !!target && editorState.dirty));
 
 	// Ask before closing over unsaved text, as the /edit page asks before leaving. Closing with them
 	// discards them, kept draft included (S-0871); a reload keeps the draft.

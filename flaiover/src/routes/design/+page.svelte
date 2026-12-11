@@ -47,6 +47,7 @@
 	import ProposalCompare from '$lib/components/design/ProposalCompare.svelte';
 	import ProposeChange from '$lib/components/design/ProposeChange.svelte';
 	import DismissibleNotice from '$lib/components/DismissibleNotice.svelte';
+	import { holdReload } from '$lib/reloadhold';
 
 	/** The token file as GET /api/design/tokens answers it: its raw text and its SHA-256. */
 	type Raw = { path: string; content: string; hash: string };
@@ -414,6 +415,7 @@
 		// proposal's merge changes them. A story moved, accepted, or cancelled, or an epic closed,
 		// changes the proposals or the epics offered.
 		const stops = [
+			holdReload(() => dirty),
 			onDraft(project, adopt),
 			follow(['document'], () => void refresh()),
 			follow(['item'], () => {

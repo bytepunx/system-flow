@@ -24,6 +24,7 @@ import {
 	type StateJobStep,
 	type VerifyReport
 } from './review';
+import { reloadHeld } from './reloadhold';
 
 const STORY = `# S-0041 Review
 
@@ -112,6 +113,27 @@ describe('review helpers', () => {
 			{ event: 'progress', step: 'done' },
 			{ event: 'done' }
 		]);
+	});
+});
+
+describe('readNdjson and a reload (S-0942)', () => {
+	it('holds a reload back until the response ends, however it ends', async () => {
+		let out!: ReadableStreamDefaultController<Uint8Array>;
+		const stream = () => new ReadableStream<Uint8Array>({ start: (c) => void (out = c) });
+		expect(reloadHeld()).toBe(false);
+		const accepted = readNdjson(new Response(stream()), () => {});
+		out.enqueue(new TextEncoder().encode('{"event":"progress"}\n'));
+		await Promise.resolve();
+		expect(reloadHeld()).toBe(true);
+		out.close();
+		await accepted;
+		expect(reloadHeld()).toBe(false);
+
+		const lost = readNdjson(new Response(stream()), () => {});
+		expect(reloadHeld()).toBe(true);
+		out.error(new Error('gone'));
+		await expect(lost).rejects.toThrow('gone');
+		expect(reloadHeld()).toBe(false);
 	});
 });
 

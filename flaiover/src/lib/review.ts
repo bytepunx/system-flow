@@ -1,6 +1,7 @@
 // Pure helpers for the review page (S-0041).
 
 import { localTime } from './localtime';
+import { holdReload } from './reloadhold';
 
 export type Criterion = { text: string; checked: boolean };
 
@@ -64,7 +65,8 @@ export function patchRuns(patch: string): PatchRun[] {
 
 /**
  * Read a newline-delimited JSON response as it arrives, calling `each` for every complete line.
- * Lines that are not JSON are skipped; a last line without a newline is still delivered.
+ * Lines that are not JSON are skipped; a last line without a newline is still delivered. The page
+ * does not reload by itself until the response ends: what it tells, such as an acceptance, is told once.
  */
 export async function readNdjson(
 	response: Response,
@@ -79,22 +81,27 @@ export async function readNdjson(
 			// not a JSON line
 		}
 	};
-	if (!response.body) {
-		for (const l of (await response.text()).split('\n')) emit(l);
-		return;
+	const release = holdReload(() => true);
+	try {
+		if (!response.body) {
+			for (const l of (await response.text()).split('\n')) emit(l);
+			return;
+		}
+		const reader = response.body.getReader();
+		const decoder = new TextDecoder();
+		let pending = '';
+		for (;;) {
+			const { value, done } = await reader.read();
+			if (done) break;
+			pending += decoder.decode(value, { stream: true });
+			const lines = pending.split('\n');
+			pending = lines.pop() ?? '';
+			lines.forEach(emit);
+		}
+		emit(pending + decoder.decode());
+	} finally {
+		release();
 	}
-	const reader = response.body.getReader();
-	const decoder = new TextDecoder();
-	let pending = '';
-	for (;;) {
-		const { value, done } = await reader.read();
-		if (done) break;
-		pending += decoder.decode(value, { stream: true });
-		const lines = pending.split('\n');
-		pending = lines.pop() ?? '';
-		lines.forEach(emit);
-	}
-	emit(pending + decoder.decode());
 }
 
 /** Where a step of flai verify got to (S-0270); a reused tier passed in an earlier run of the same head (S-0341), a tier another selected tier covers is skipped (S-0342), and a tier left to the merge queue's batch is queued (ADR-0174). */

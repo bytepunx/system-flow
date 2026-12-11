@@ -18,6 +18,7 @@
 	import { withProject } from '$lib/sitemenu';
 	import { keepProjectInUrl, tagAll, tagLinks, urlProject } from '$lib/projectlinks';
 	import { api } from '$lib/api';
+	import { deployment } from '$lib/reload.svelte';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import { afterNavigate, replaceState } from '$app/navigation';
@@ -63,6 +64,11 @@
 			if (listTimer) clearInterval(listTimer);
 			listTimer = null;
 		}
+	});
+
+	// A new build of the dashboard deployed under this tab (S-0942): the page reloads from it.
+	$effect(() => {
+		if (signedIn) return untrack(() => deployment.start());
 	});
 
 	// Switching project (S-0095): the badges in the header outlive the page, so they are pointed at
@@ -150,6 +156,8 @@
 		const named = urlProject();
 		if (signedIn && named && named !== projectState.current) projectState.pick(named);
 		else keepUrl();
+		// only a navigation that was made ends here, with the page it left, and what that held, gone
+		void deployment.attempt();
 	});
 	// A project switched to: links the tagger tagged for the old one are retagged, and the address
 	// bar named again if it names none (S-0878).
@@ -220,6 +228,32 @@ sit beside it; the column is min-w-0 so a wide page cannot push the window sidew
 			</div>
 		</header>
 		{#if signedIn}<HostFlaiBanner /><UnsignedBanner /><BudgetBanner />{/if}
+		{#if signedIn && deployment.found}
+			<div
+				class="border-b border-accent bg-accent-soft px-4 py-3 text-sm"
+				role="status"
+				data-deployment-notice
+			>
+				<div class="mx-auto flex max-w-6xl flex-wrap items-center gap-x-4 gap-y-2">
+					<p class="min-w-0 flex-1">
+						<span class="font-medium">A new version of the dashboard was deployed.</span>
+						{#if deployment.stuck}
+							This page reloaded, but still runs the old one.
+						{:else if deployment.held}
+							This page has unsaved input or is still at work, so it reloads once it is done, or
+							when you leave it.
+						{:else}
+							This page reloads in a moment.
+						{/if}
+					</p>
+					<button
+						type="button"
+						class="cursor-pointer rounded border border-line px-2 py-1 text-xs hover:text-accent"
+						onclick={() => deployment.now()}>Reload</button
+					>
+				</div>
+			</div>
+		{/if}
 		<main class="mx-auto px-4 py-6 {wide ? '' : 'max-w-6xl'}">
 			{#key projectState.current}
 				{#if projectState.project?.candidate}
