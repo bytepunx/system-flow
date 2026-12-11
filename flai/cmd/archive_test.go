@@ -27,10 +27,20 @@ func testArchiveResolvesTheThreadsOnWhatItArchives(t *testing.T) {
 		{"thread", "new", "--on", "T-0001", "--by", "claude", "Is the task done?", "Say so."},
 		{"thread", "new", "--on", "S-0002", "--by", "claude", "When is it next?", "Say when."},
 		{"thread", "reply", "TH-0001", "--by", "claude", "Use the flag."},
-		{"move", "S-0001", "cancelled", "--reason", "not needed"},
 	} {
 		if _, errOut, code := runIn(t, root, args...); code != 0 {
 			t.Fatalf("flai %v: %s", args, errOut)
+		}
+	}
+	// cancelled with its threads left open, as a flai before S-0929 left them
+	for _, file := range []string{"stories/S-0001-slice.md", "tasks/T-0001-piece.md"} {
+		file = filepath.Join(root, "wip", "kanban", file)
+		doc, err := os.ReadFile(file)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(file, []byte(strings.Replace(string(doc), "status: backlog", "status: cancelled", 1)), 0o644); err != nil {
+			t.Fatal(err)
 		}
 	}
 

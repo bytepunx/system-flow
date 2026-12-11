@@ -2065,7 +2065,7 @@ func TestTheOrchestratorsPromptKeepsWorkMovingWithinItsPermissions(t *testing.T)
 		"write only through flai",
 		"Never edit code or documents, and never work a story yourself",
 		"flai guard refuses a call outside your permissions and names the permission it needs: never work around a refusal",
-		"When a decision needs the operator, ask with the flai MCP tool thread_open on the item it concerns, your recommended answer first",
+		"When a decision needs the operator, ask with the flai MCP tool thread_open on the item it concerns, or, when that is done, cancelled, or archived, on the document the answer would change or on system-flow.yaml, since no thread opens on a finished item, your recommended answer first",
 	} {
 		if !strings.Contains(p, w) {
 			t.Errorf("the orchestrator's prompt lacks %q:\n%s", w, p)
@@ -2495,7 +2495,7 @@ func TestTheOrchestratorsPromptSaysHowItPublishes(t *testing.T) {
 		"Log a decision not to publish too, with the evaluation's figures",
 		// a refusal: its log and its thread
 		"When release_publish refuses, log the refusal with activity_log",
-		"open a thread to the operator with the flai MCP tool thread_open on the most recently accepted story of the batch, with the refusal's words and what fixes it",
+		"open a thread to the operator with the flai MCP tool thread_open on system-flow.yaml, with the refusal's words, the batch's stories, and what fixes it",
 		"do not try again until that thread is answered or the next acceptance",
 		// off, and no other route
 		"While publish is off, neither evaluate nor publish",
@@ -2740,7 +2740,7 @@ func TestTheOrchestratorsDefinitionSaysWhatEachPermissionDoes(t *testing.T) {
 			"it is never met for a batch the evaluation holds back under `whole_epics` (its `held_by_epic`)",
 			"Log the release with `activity_log`: the policy, its figures or your reasoning, the versions and tags, and the items bundled, as `release_publish` returned them, or which release covers each component.",
 			"Log a decision not to publish too, with the figures.",
-			"When `release_publish` refuses, log the refusal with `activity_log`, and open a thread to the operator with `thread_open` on the most recently accepted story of the batch, with the refusal's words and what fixes it.",
+			"When `release_publish` refuses, log the refusal with `activity_log`, and open a thread to the operator with `thread_open` on `system-flow.yaml`, with the refusal's words, the batch's stories, and what fixes it.",
 			"You reach the remote only through `release_publish`: flai refuses you every formula",
 			"Without `publish`, neither evaluate nor publish.",
 			"mcp__flai__release_evaluate, mcp__flai__release_publish",

@@ -544,6 +544,8 @@ type NewOptions struct {
 
 // New opens a thread. The anchor is validated: an item must exist, a path
 // must exist under the repository, and a heading must be present in the file.
+// An item that is finished, named by its ID or its file's path, is refused
+// with a *FinishedError (ADR-0365).
 func New(r *workitem.Repo, opt NewOptions) (*Thread, error) {
 	if opt.Title = workitem.CleanTitle(opt.Title); opt.Title == "" {
 		return nil, fmt.Errorf("a title is required")
@@ -553,6 +555,9 @@ func New(r *workitem.Repo, opt NewOptions) (*Thread, error) {
 	}
 	anchor, err := ResolveAnchor(r, opt.On, opt.Heading)
 	if err != nil {
+		return nil, err
+	}
+	if err := finished(r, anchor); err != nil {
 		return nil, err
 	}
 	now := opt.Now.UTC().Format(workitem.TimeFormat)
@@ -581,13 +586,20 @@ func New(r *workitem.Repo, opt NewOptions) (*Thread, error) {
 }
 
 // ResolveAnchor turns a path or item ID (plus optional heading) into a
-// validated anchor.
+// validated anchor. The path of an item's file anchors to the item, as its
+// ID does, wherever the file is now. It takes a finished item, which a
+// reply's source may be; New is what refuses to open a thread on one.
 func ResolveAnchor(r *workitem.Repo, on, heading string) (Anchor, error) {
 	on = strings.TrimSpace(on)
 	if on == "" {
 		return Anchor{}, fmt.Errorf("an anchor is required: --on <path> or --on <item ID>")
 	}
 	var a Anchor
+	if id := itemAt(r, on); id != "" {
+		if it, err := r.Get(id); err == nil {
+			on = it.ID
+		}
+	}
 	if workitem.TypeOfID(workitem.CanonicalID(on)) != "" && !strings.Contains(on, "/") && !strings.HasSuffix(on, ".md") {
 		it, err := r.Get(on)
 		if err != nil {
@@ -644,7 +656,8 @@ func HasHeading(doc, heading string) bool {
 
 // Reply appends a plain entry. The status becomes answered when someone
 // other than the opener replies and open when the opener follows up, so a
-// resolved thread reopens on any reply.
+// resolved thread reopens on any reply; one on a finished item is refused
+// with a *FinishedError, as opening a thread there is (ADR-0365).
 func Reply(r *workitem.Repo, id, author, text string, now time.Time) (*Thread, error) {
 	return ReplyWith(r, id, author, text, now, Marks{})
 }
@@ -669,6 +682,11 @@ func ReplyWith(r *workitem.Repo, id, author, text string, now time.Time, marks M
 	th, err := Get(r, id)
 	if err != nil {
 		return nil, err
+	}
+	if !th.Open() && !marks.Recommendation {
+		if err := finished(r, th.Anchor); err != nil {
+			return nil, fmt.Errorf("%s is resolved, and a reply would open it again: %w", th.ID, err)
+		}
 	}
 	text = strings.TrimSpace(text)
 	if marks.OperatorOnly {

@@ -9,7 +9,7 @@ import (
 )
 
 // OnItems returns the threads still open or answered whose anchor is one of
-// the items, matched in any padding, in thread ID order.
+// the items, by its ID in any padding or its file's path, in thread ID order.
 func OnItems(r *workitem.Repo, ids []string) ([]*Thread, error) {
 	want := map[string]bool{}
 	for _, id := range ids {
@@ -21,7 +21,7 @@ func OnItems(r *workitem.Repo, ids []string) ([]*Thread, error) {
 	}
 	var out []*Thread
 	for _, th := range all {
-		if th.Open() && th.Anchor.Item != "" && want[workitem.CanonicalID(th.Anchor.Item)] {
+		if id := itemOf(r, th.Anchor); th.Open() && id != "" && want[id] {
 			out = append(out, th)
 		}
 	}
@@ -40,7 +40,7 @@ func ResolveOnItems(r *workitem.Repo, ids []string, author, reason string, now t
 	stories := map[string]bool{}
 	for _, th := range open {
 		if _, err := Resolve(r, th.ID, author, reason, now); err != nil {
-			return resolved, fmt.Errorf("resolve %s on %s: %w; resolve it with flai thread resolve %s", th.ID, th.Anchor.Item, err, th.ID)
+			return resolved, fmt.Errorf("resolve %s on %s: %w; resolve it with flai thread resolve %s", th.ID, itemOf(r, th.Anchor), err, th.ID)
 		}
 		resolved = append(resolved, th.ID)
 		if s := StoryOf(r, th); s != "" {

@@ -697,18 +697,19 @@ func testStatsReportsPlanningWaitingAndClaims(t *testing.T) {
 		{Day: "2026-10-01", TestRuns: 1, HandEdits: 1},
 	}
 	waiting := story("Waiting", 50, "2026-09-30T09:00:00Z", workitem.Ready, "2026-09-30T12:00:00Z")
-	for _, it := range []*workitem.Item{done, waiting} {
-		if err := repo.Save(it); err != nil {
-			t.Fatal(err)
-		}
-	}
-	// its agent asked at noon on its first day and was answered two hours on
+	// its agent asked at noon on its first day and was answered two hours
+	// on, before it was done: no thread opens on a done story (S-0929)
 	th, err := threads.New(repo, threads.NewOptions{Title: "Which way", On: "S-0001", Author: "agent", Text: "Left?", Now: time.Date(2026, 9, 29, 12, 0, 0, 0, time.UTC)})
 	if err != nil {
 		t.Fatal(err)
 	}
 	if _, err := threads.Reply(repo, th.ID, "designer", "Left.", time.Date(2026, 9, 29, 14, 0, 0, 0, time.UTC)); err != nil {
 		t.Fatal(err)
+	}
+	for _, it := range []*workitem.Item{done, waiting} {
+		if err := repo.Save(it); err != nil {
+			t.Fatal(err)
+		}
 	}
 	if _, err := repo.AppendActivity(workitem.ActivityPlanner, workitem.ActivityEntry{At: time.Date(2026, 10, 2, 9, 0, 0, 0, time.UTC), Summary: "Planned.", Seconds: 90, Cost: 0.25}); err != nil {
 		t.Fatal(err)

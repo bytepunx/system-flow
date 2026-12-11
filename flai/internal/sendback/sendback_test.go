@@ -91,6 +91,30 @@ func TestThreadOpensOneThreadByFlaiAndWritesOnItWhileItIsOpen(t *testing.T) {
 	}
 }
 
+// S-0929: a send back of a story finished meanwhile is not lost: its thread
+// is on system-flow.yaml, and the next one of the title writes on it.
+func TestThreadOfAFinishedStoryIsOnTheManifest(t *testing.T) {
+	t.Parallel()
+	repo, st := newProject(t)
+	st.Status = workitem.Cancelled
+	if err := repo.Save(st); err != nil {
+		t.Fatal(err)
+	}
+	title := storygit.SentBackPrefix + "story/" + st.ID + " stopped rebasing onto main"
+	at := time.Now()
+	first, err := Thread(repo, st.ID, title, "first", at)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if first.Anchor != (threads.Anchor{Path: "system-flow.yaml"}) || first.Title != title {
+		t.Errorf("the thread: %+v", first)
+	}
+	second, err := Thread(repo, st.ID, title, "second", at.Add(time.Minute))
+	if err != nil || second.ID != first.ID || len(second.Entries()) != 2 {
+		t.Errorf("the second: %+v, %v", second, err)
+	}
+}
+
 // I-0397: a send back by hand's title begins with the prefix flai serve
 // finds the send back's thread by, and gives back who made it; the
 // acceptance's and the rebase and resolve job's are not one.

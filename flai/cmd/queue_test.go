@@ -31,8 +31,9 @@ func queueProject(t *testing.T) string {
 	for _, args := range [][]string{
 		{"move", "S-0002", "ready"}, {"move", "S-0002", "in-progress"}, {"stream", "open", "S-0002"},
 		{"task", "new", "Do half", "--story", "S-0002"},
-		{"move", "T-0002", "ready"}, {"move", "T-0002", "in-progress"}, {"move", "T-0002", "done"},
+		{"move", "T-0002", "ready"}, {"move", "T-0002", "in-progress"},
 		{"thread", "new", "--on", "T-0002", "--by", "alex", "Is half enough?", "Say so."},
+		{"move", "T-0002", "done"},
 	} {
 		if _, errOut, code := runIn(t, root, args...); code != 0 {
 			t.Fatalf("flai %v: %s", args, errOut)

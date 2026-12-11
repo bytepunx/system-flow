@@ -150,7 +150,7 @@ func (s *server) releasePublish(ctx context.Context, _ *mcp.CallToolRequest, in 
 	if !s.orchestrator() {
 		return nil, ReleasePublished{}, fmt.Errorf("release_publish is the orchestrator's, while orchestration.permissions.publish is on; any other agent publishes only when the operator asks, with flai release --pending on the host (ADR-0067)")
 	}
-	if err := s.repo.OrchestratorPermits(manifest.PermitPublish, "publishes", "the most recently accepted story"); err != nil {
+	if err := s.repo.OrchestratorPermits(manifest.PermitPublish, "publishes", manifest.File); err != nil {
 		return nil, ReleasePublished{}, err
 	}
 	if s.runner == nil {

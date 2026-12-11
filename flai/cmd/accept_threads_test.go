@@ -120,6 +120,16 @@ func TestFinishingAnAcceptanceResolvesTheThreadsLeftOpen(t *testing.T) {
 func storyInReviewWithThreads(t *testing.T) string {
 	t.Helper()
 	root, _ := orchestratedStoryInReview(t, false)
+	// its task is done, and no thread opens on a done item (S-0929): this one
+	// was opened while it was in progress
+	task, err := openProject(t, root).Get("T-0001")
+	if err != nil {
+		t.Fatal(err)
+	}
+	done := read(t, task.Path)
+	if err := os.WriteFile(task.Path, []byte(strings.Replace(done, "status: done", "status: in-progress", 1)), 0o644); err != nil {
+		t.Fatal(err)
+	}
 	for _, args := range [][]string{
 		{"story", "new", "Other"},
 		{"thread", "new", "--on", "S-0001", "--by", "alex", "Is the flag right?", "Say which."},
@@ -131,6 +141,9 @@ func storyInReviewWithThreads(t *testing.T) string {
 		if _, errOut, code := runIn(t, root, args...); code != 0 {
 			t.Fatalf("flai %v: %s", args, errOut)
 		}
+	}
+	if err := os.WriteFile(task.Path, []byte(done), 0o644); err != nil {
+		t.Fatal(err)
 	}
 	if th := thread(t, root, "TH-0001"); th.Status != "answered" {
 		t.Fatalf("TH-0001 is answered: %s", th.Status)

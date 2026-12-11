@@ -250,7 +250,17 @@ func TestEachOtherStoryInReviewHasEveryReasonItIsNotEligible(t *testing.T) {
 	threaded, task := story(t, repo, "Threaded", []bool{true}, t0.Add(6*time.Hour))
 	passed(t, repo, g, threaded.ID, "1111")
 	onStory := openThread(t, repo, threaded.ID, "Which way")
+	// its task is done, and none opens on a done item (S-0929): this one was
+	// opened while it was in progress
+	task.Status = workitem.InProgress
+	if err := repo.Save(task); err != nil {
+		t.Fatal(err)
+	}
 	onTask := openThread(t, repo, task.ID, "Which name")
+	task.Status = workitem.Done
+	if err := repo.Save(task); err != nil {
+		t.Fatal(err)
+	}
 	resolved := openThread(t, repo, threaded.ID, "Settled")
 	if _, err := threads.Resolve(repo, resolved, "alex", "settled", t0); err != nil {
 		t.Fatal(err)

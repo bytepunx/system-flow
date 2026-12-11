@@ -279,10 +279,10 @@ func TestOnlyThreadsAwaitingTheOperatorOnOpenWorkPastTheThresholdAreReminded(t *
 	lab := newRemindLab(t, "4h")
 	toAgent := lab.ask(lab.story, "alex", "Is the port free?")
 	done, cancelled := lab.newStory("Lighthouse"), lab.newStory("Buoy")
-	lab.finish(done, workitem.Done)
-	lab.finish(cancelled, workitem.Cancelled)
 	onDone := lab.ask(done, "builder-"+done, "Which lamp?")
 	onCancelled := lab.ask(cancelled, "builder-"+cancelled, "Which bell?")
+	lab.finish(done, workitem.Done)
+	lab.finish(cancelled, workitem.Cancelled)
 	onDocument := lab.ask("system-flow.yaml", "flai serve", "Upgrade flai")
 	resolved := lab.ask(lab.story, "builder-"+lab.story, "Which tide?")
 	if _, err := threads.Resolve(lab.repo, resolved, "alex", "settled", lab.at); err != nil {
@@ -311,11 +311,11 @@ func TestTheReminderReadsWhichStatesCloseAnItemFromTheWorkflow(t *testing.T) {
 	wf := kindsWorkflow(t)
 	lab.repo.Workflow, lab.r.flow = wf, wf
 	done, cancelled, beacon := lab.newStory("Lighthouse"), lab.newStory("Buoy"), lab.newStory("Beacon")
+	onDone := lab.ask(done, "builder-"+done, "Which lamp?")
+	onCancelled := lab.ask(cancelled, "builder-"+cancelled, "Which bell?")
 	lab.finish(done, "done")
 	lab.finish(cancelled, "cancelled")
 	lab.finish(beacon, "testing")
-	onDone := lab.ask(done, "builder-"+done, "Which lamp?")
-	onCancelled := lab.ask(cancelled, "builder-"+cancelled, "Which bell?")
 	onTesting := lab.ask(beacon, "builder-"+beacon, "Which colour?")
 	lab.after(4 * time.Hour)
 	if got := lab.look(); !sameThreads(got, onTesting) {

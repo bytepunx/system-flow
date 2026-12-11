@@ -205,6 +205,7 @@ func testStatsReportsTheDigest(t *testing.T) {
 	}
 	// two stories done in week 39, none in week 40
 	var stories []string
+	var items []*workitem.Item
 	for _, done := range []string{"2026-09-23T09:00:00Z", "2026-09-24T09:00:00Z"} {
 		it, err := repo.Create(workitem.NewOptions{Type: workitem.Story, Title: "Done " + done[:10], Owner: "t", Now: time.Date(2026, 9, 14, 9, 0, 0, 0, time.UTC)})
 		if err != nil {
@@ -212,10 +213,7 @@ func testStatsReportsTheDigest(t *testing.T) {
 		}
 		it.Transitions = []workitem.Transition{{To: workitem.InProgress, At: "2026-09-21T09:00:00Z", By: "t"}, {To: workitem.Done, At: done, By: "t"}}
 		it.Status = workitem.Done
-		if err := repo.Save(it); err != nil {
-			t.Fatal(err)
-		}
-		stories = append(stories, it.ID)
+		items, stories = append(items, it), append(stories, it.ID)
 	}
 	open := func(author string, at time.Time) string {
 		t.Helper()
@@ -233,6 +231,12 @@ func testStatsReportsTheDigest(t *testing.T) {
 	story := open(stories[1], time.Date(2026, 9, 24, 10, 0, 0, 0, time.UTC))
 	// week 40: one, in a week with no completed story
 	open("orchestrator", time.Date(2026, 9, 29, 10, 0, 0, 0, time.UTC))
+	// done once they are open: none opens on a done story (S-0929)
+	for _, it := range items {
+		if err := repo.Save(it); err != nil {
+			t.Fatal(err)
+		}
+	}
 	at := time.Date(2026, 10, 3, 20, 0, 0, 0, time.UTC)
 	// the 14 days to the 3rd of October span ISO weeks 38 to 40
 

@@ -71,6 +71,7 @@
                 "from": "ready"
               }
             ],
+            "resolved_threads": ["TH-0718"],
             "left_behind": [
               {
                 "id": "S-0444",
