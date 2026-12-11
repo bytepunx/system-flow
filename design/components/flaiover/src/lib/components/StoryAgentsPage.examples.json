@@ -1,0 +1,397 @@
+{
+  "examples": [
+    {
+      "name": "The story agent with runs under way",
+      "props": {
+        "view": {
+          "name": "story-agent",
+          "title": "Story agent",
+          "settings_action": {
+            "enabled": true,
+            "command": "flai serve enable settings"
+          },
+          "agent_action": {
+            "enabled": true,
+            "command": "flai serve enable agent"
+          },
+          "activity": {
+            "kind": "story-agent",
+            "accrued_cost": 0,
+            "accrued_seconds": 4020,
+            "tasks_completed": 2,
+            "last_run": "2026-12-11T21:42:00Z",
+            "path": "",
+            "entries": [
+              {
+                "at": "2026-12-11T21:42:00Z",
+                "summary": "S-0950: started",
+                "items": [
+                  "S-0950"
+                ],
+                "seconds": 0,
+                "cost": 0,
+                "estimated": false
+              },
+              {
+                "at": "2026-12-11T21:00:00Z",
+                "summary": "S-0949: started",
+                "items": [
+                  "S-0949"
+                ],
+                "seconds": 0,
+                "cost": 0,
+                "estimated": false
+              },
+              {
+                "at": "2026-12-11T19:05:00Z",
+                "summary": "S-0943: worked",
+                "items": [
+                  "S-0943"
+                ],
+                "seconds": 3900,
+                "cost": 0,
+                "estimated": false
+              },
+              {
+                "at": "2026-12-11T18:00:00Z",
+                "summary": "S-0943: started",
+                "items": [
+                  "S-0943"
+                ],
+                "seconds": 0,
+                "cost": 0,
+                "estimated": false
+              },
+              {
+                "at": "2026-12-11T16:12:00Z",
+                "summary": "S-0941: failed — the harness exited 1",
+                "items": [
+                  "S-0941"
+                ],
+                "seconds": 120,
+                "cost": 0,
+                "estimated": false
+              },
+              {
+                "at": "2026-12-11T16:10:00Z",
+                "summary": "S-0941: started",
+                "items": [
+                  "S-0941"
+                ],
+                "seconds": 0,
+                "cost": 0,
+                "estimated": false
+              }
+            ]
+          },
+          "activity_page": {
+            "page": 1,
+            "size": 20,
+            "total": 6
+          },
+          "runs": [
+            {
+              "story": "S-0950",
+              "agent": "agent-S-0950",
+              "harness": "claude-code",
+              "model": "claude-opus-5-5",
+              "command": "claude",
+              "pid": 61203,
+              "started": "2026-12-11T21:42:00Z",
+              "state": "working",
+              "cost": {
+                "cost": 0,
+                "seconds": 0,
+                "estimated": false,
+                "count": 0
+              }
+            },
+            {
+              "story": "S-0949",
+              "agent": "agent-S-0949",
+              "harness": "claude-code",
+              "model": "claude-opus-5-5",
+              "command": "claude",
+              "started": "2026-12-11T21:00:00Z",
+              "state": "waiting",
+              "state_why": "waits on the designer's answer to TH-1465",
+              "cost": {
+                "cost": 0,
+                "seconds": 0,
+                "estimated": false,
+                "count": 0
+              }
+            },
+            {
+              "story": "S-0943",
+              "agent": "agent-S-0943",
+              "harness": "claude-code",
+              "model": "claude-opus-5-5",
+              "command": "claude",
+              "started": "2026-12-11T18:00:00Z",
+              "ended": "2026-12-11T19:05:00Z",
+              "exit": 0,
+              "outcome": "worked",
+              "state": "worked",
+              "cost": {
+                "cost": 0,
+                "seconds": 0,
+                "estimated": false,
+                "count": 0
+              }
+            },
+            {
+              "story": "S-0941",
+              "agent": "agent-S-0941",
+              "harness": "claude-code",
+              "model": "claude-opus-5-5",
+              "command": "claude",
+              "started": "2026-12-11T16:10:00Z",
+              "ended": "2026-12-11T16:12:00Z",
+              "exit": 1,
+              "outcome": "failed",
+              "why": "the harness exited 1",
+              "state": "failed",
+              "state_why": "the harness exited 1",
+              "cost": {
+                "cost": 0,
+                "seconds": 0,
+                "estimated": false,
+                "count": 0
+              }
+            }
+          ],
+          "settings": {
+            "auto_restarts": null,
+            "agent": {
+              "harness": "claude-code",
+              "model": "claude-opus-5-5"
+            }
+          }
+        }
+      },
+      "answers": [
+        {
+          "path": "/api/agent-stream/S-0950",
+          "body": {
+            "story": "S-0950",
+            "agent": "agent-S-0950",
+            "started": "2026-12-11T21:42:00Z",
+            "running": true,
+            "from": 0,
+            "next": 0,
+            "size": 0,
+            "entries": [
+              {
+                "kind": "session",
+                "text": "session started (claude-opus-5-5)"
+              },
+              {
+                "kind": "text",
+                "text": "Building the story agents' pages on the shared agent page."
+              }
+            ],
+            "project": {
+              "name": "system-flow",
+              "key": "sf"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "The story agent idle, the settings action off",
+      "props": {
+        "view": {
+          "name": "story-agent",
+          "title": "Story agent",
+          "settings_action": {
+            "enabled": false,
+            "command": "flai serve enable settings"
+          },
+          "agent_action": {
+            "enabled": true,
+            "command": "flai serve enable agent"
+          },
+          "activity": {
+            "kind": "story-agent",
+            "accrued_cost": 0,
+            "accrued_seconds": 4020,
+            "tasks_completed": 2,
+            "last_run": "2026-12-11T19:05:00Z",
+            "path": "",
+            "entries": [
+              {
+                "at": "2026-12-11T19:05:00Z",
+                "summary": "S-0943: worked",
+                "items": [
+                  "S-0943"
+                ],
+                "seconds": 3900,
+                "cost": 0,
+                "estimated": false
+              },
+              {
+                "at": "2026-12-11T18:00:00Z",
+                "summary": "S-0943: started",
+                "items": [
+                  "S-0943"
+                ],
+                "seconds": 0,
+                "cost": 0,
+                "estimated": false
+              },
+              {
+                "at": "2026-12-11T16:12:00Z",
+                "summary": "S-0941: failed — the harness exited 1",
+                "items": [
+                  "S-0941"
+                ],
+                "seconds": 120,
+                "cost": 0,
+                "estimated": false
+              },
+              {
+                "at": "2026-12-11T16:10:00Z",
+                "summary": "S-0941: started",
+                "items": [
+                  "S-0941"
+                ],
+                "seconds": 0,
+                "cost": 0,
+                "estimated": false
+              }
+            ]
+          },
+          "activity_page": {
+            "page": 1,
+            "size": 20,
+            "total": 4
+          },
+          "runs": [
+            {
+              "story": "S-0943",
+              "agent": "agent-S-0943",
+              "harness": "claude-code",
+              "model": "claude-opus-5-5",
+              "command": "claude",
+              "started": "2026-12-11T18:00:00Z",
+              "ended": "2026-12-11T19:05:00Z",
+              "exit": 0,
+              "outcome": "worked",
+              "state": "worked",
+              "cost": {
+                "cost": 0,
+                "seconds": 0,
+                "estimated": false,
+                "count": 0
+              }
+            },
+            {
+              "story": "S-0941",
+              "agent": "agent-S-0941",
+              "harness": "claude-code",
+              "model": "claude-opus-5-5",
+              "command": "claude",
+              "started": "2026-12-11T16:10:00Z",
+              "ended": "2026-12-11T16:12:00Z",
+              "exit": 1,
+              "outcome": "failed",
+              "why": "the harness exited 1",
+              "state": "failed",
+              "state_why": "the harness exited 1",
+              "cost": {
+                "cost": 0,
+                "seconds": 0,
+                "estimated": false,
+                "count": 0
+              }
+            }
+          ],
+          "settings": {
+            "auto_restarts": null,
+            "agent": null
+          }
+        }
+      }
+    },
+    {
+      "name": "The explorer, no use recorded",
+      "props": {
+        "view": {
+          "name": "explorer",
+          "title": "Explorer",
+          "settings_action": {
+            "enabled": true,
+            "command": "flai serve enable settings"
+          },
+          "agent_action": {
+            "enabled": true,
+            "command": "flai serve enable agent"
+          },
+          "activity": {
+            "kind": "explorer",
+            "accrued_cost": 0,
+            "accrued_seconds": 0,
+            "tasks_completed": 0,
+            "last_run": "",
+            "path": "",
+            "entries": []
+          },
+          "activity_page": {
+            "page": 1,
+            "size": 20,
+            "total": 0
+          },
+          "role": "explore",
+          "settings": {
+            "harness": null,
+            "model": null,
+            "page": "/settings/agents"
+          },
+          "stories": [],
+          "recorded": false
+        }
+      }
+    },
+    {
+      "name": "The verifier on its own model, the settings action off",
+      "props": {
+        "view": {
+          "name": "verifier",
+          "title": "Verifier",
+          "settings_action": {
+            "enabled": false,
+            "command": "flai serve enable settings"
+          },
+          "agent_action": {
+            "enabled": true,
+            "command": "flai serve enable agent"
+          },
+          "activity": {
+            "kind": "verifier",
+            "accrued_cost": 0,
+            "accrued_seconds": 0,
+            "tasks_completed": 0,
+            "last_run": "",
+            "path": "",
+            "entries": []
+          },
+          "activity_page": {
+            "page": 1,
+            "size": 20,
+            "total": 0
+          },
+          "role": "verify",
+          "settings": {
+            "harness": "claude-code",
+            "model": "claude-sonnet-5-5",
+            "page": "/settings/agents"
+          },
+          "stories": [],
+          "recorded": false
+        }
+      }
+    }
+  ]
+}

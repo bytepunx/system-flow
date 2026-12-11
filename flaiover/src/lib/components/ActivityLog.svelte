@@ -49,7 +49,10 @@
 
 <section class="rounded border border-line bg-surface p-4" data-testid="{kind}-activity">
 	<h2 class="font-semibold text-ink">
-		Activity <span class="font-normal text-muted">in <code>{activity.path}</code></span>
+		Activity
+		<!-- an agent with no activity document, such as a story's agent, has no path (S-0950) -->
+		{#if activity.path}<span class="font-normal text-muted">in <code>{activity.path}</code></span
+			>{/if}
 	</h2>
 	<dl class="mt-1 grid grid-cols-[max-content_1fr] gap-x-4 gap-y-0.5" data-testid="{kind}-totals">
 		<dt class="text-muted">Accrued cost</dt>

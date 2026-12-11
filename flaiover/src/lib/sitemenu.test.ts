@@ -19,7 +19,20 @@ describe('the nav rail (S-0458)', () => {
 	it('has Flow, Agents, Design, Ops, Documentation, and Configuration, each with its pages', () => {
 		expect(SITE_MENU.map((g) => [g.label, g.pages.map((p) => p.label)])).toEqual([
 			['Flow', ['Board', 'Inbox', 'Charts', 'Workflow']],
-			['Agents', ['Orchestration', 'Planning', 'Analysis', 'Activity', 'Threads', 'Messages']],
+			[
+				'Agents',
+				[
+					'Orchestration',
+					'Planning',
+					'Analysis',
+					'Story agent',
+					'Explorer',
+					'Verifier',
+					'Activity',
+					'Threads',
+					'Messages'
+				]
+			],
 			['Design', ['System', 'Components']],
 			['Ops', ['Klusters', 'Deployments', 'Agent images']],
 			['Documentation', ['System', 'Conventions', 'ADRs', 'Issues', 'Search']],
@@ -36,7 +49,7 @@ describe('the nav rail (S-0458)', () => {
 		expect(new Set(keys).size).toBe(keys.length);
 		const flow = SITE_MENU[0].pages;
 		expect(flow[1].icon).toBe(InboxIcon);
-		expect(SITE_MENU[1].pages[3].icon).toBe(ActivityIcon);
+		expect(SITE_MENU[1].pages[6].icon).toBe(ActivityIcon);
 	});
 
 	it('links every page to its route, and Workflow to none, as still to come', () => {
@@ -46,6 +59,9 @@ describe('the nav rail (S-0458)', () => {
 				'/workflow/orchestrator',
 				'/workflow/planner',
 				'/workflow/analyzer',
+				'/agents/story-agent',
+				'/agents/explorer',
+				'/agents/verifier',
 				'/activity',
 				'/threads',
 				'/messages'
@@ -323,6 +339,9 @@ describe('the Agents group with the roles agent.status reports (S-0420)', () => 
 			['role:curator', 'Curator', '/workflow/curator'],
 			['role:release-notes', 'Release notes', '/workflow/release-notes'],
 			['role:reviewer', 'Reviewer', '/workflow/reviewer'],
+			['story-agent', 'Story agent', '/agents/story-agent'],
+			['explorer', 'Explorer', '/agents/explorer'],
+			['verifier', 'Verifier', '/agents/verifier'],
 			['activity', 'Activity', '/activity'],
 			['threads', 'Threads', '/threads'],
 			['messages', 'Messages', '/messages']
@@ -341,6 +360,9 @@ describe('the Agents group with the roles agent.status reports (S-0420)', () => 
 		expect(agents(['planner', 'reviewer', 'Bad Name', '../x']).pages.map((p) => p.label)).toEqual([
 			'Planning',
 			'Reviewer',
+			'Story agent',
+			'Explorer',
+			'Verifier',
 			'Activity',
 			'Threads',
 			'Messages'
@@ -361,5 +383,56 @@ describe('the Agents group with the roles agent.status reports (S-0420)', () => 
 		});
 		expect(locate('/workflow/reviewer')).toEqual({ group: 'agents', page: null, child: null });
 		expect(locate('/workflow/nobody', menu)).toEqual({ group: 'agents', page: null, child: null });
+	});
+});
+
+// S-0950: the story's agent, the explorer, and the verifier each have a page in the Agents group,
+// after the roles' pages and before Activity, each at /agents/<name>.
+describe('the story agents’ pages in the Agents group (S-0950)', () => {
+	const agents = (menu: typeof SITE_MENU) => menu.find((g) => g.key === 'agents')!;
+	const STORY_AGENT_PAGES = [
+		['story-agent', 'Story agent', '/agents/story-agent'],
+		['explorer', 'Explorer', '/agents/explorer'],
+		['verifier', 'Verifier', '/agents/verifier']
+	];
+
+	it('opens each at /agents/<name>, with an icon of its own, with or without the roles reported', () => {
+		for (const menu of [SITE_MENU, siteMenu(['planner', 'curator'])]) {
+			const pages = agents(menu).pages.filter((p) => p.path?.startsWith('/agents/'));
+			expect(pages.map((p) => [p.key, p.label, p.href])).toEqual(STORY_AGENT_PAGES);
+			expect(new Set(pages.map((p) => p.icon)).size).toBe(3);
+			for (const p of pages) expect(p.icon, p.label).toBeTypeOf('function');
+		}
+	});
+
+	it('comes after the roles’ pages and before Activity', () => {
+		const labels = agents(siteMenu(['planner', 'reviewer'])).pages.map((p) => p.label);
+		expect(labels).toEqual([
+			'Planning',
+			'Reviewer',
+			'Story agent',
+			'Explorer',
+			'Verifier',
+			'Activity',
+			'Threads',
+			'Messages'
+		]);
+	});
+
+	it('marks each page as the one shown at its path, and an unknown agent in the group with no page', () => {
+		for (const [key, , href] of STORY_AGENT_PAGES) {
+			expect(locate(href)).toEqual({ group: 'agents', page: key, child: null });
+			expect(locate(href, siteMenu(['planner']))).toEqual({
+				group: 'agents',
+				page: key,
+				child: null
+			});
+		}
+		expect(locate('/agents/nobody')).toEqual({ group: 'agents', page: null, child: null });
+		expect(locate('/settings/agents')).toEqual({
+			group: 'configuration',
+			page: 'agents',
+			child: null
+		});
 	});
 });

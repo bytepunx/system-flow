@@ -181,6 +181,7 @@ describe('storyAgentView', () => {
 			name: 'story-agent',
 			title: 'Story agent',
 			settings_action: { enabled: true, command: SETTINGS_ENABLE },
+			agent_action: { enabled: true, command: 'flai serve enable agent' },
 			settings: { auto_restarts: null, agent: { harness: 'claude-code', model: 'opus' } },
 			activity_page: { page: 1, size: 2, total: 3 }
 		});
@@ -195,6 +196,7 @@ describe('storyAgentView', () => {
 		const view = storyAgentView(null, null, page);
 		expect(view.settings).toEqual({ auto_restarts: null, agent: null });
 		expect(view.settings_action.enabled).toBe(false);
+		expect(view.agent_action.enabled).toBe(false);
 		expect(view.runs).toEqual([]);
 		expect(view.activity_page).toEqual({ page: 1, size: 20, total: 0 });
 	});
@@ -215,6 +217,7 @@ describe('subAgentView', () => {
 			title: 'Explorer',
 			role: 'explore',
 			settings_action: { enabled: false, command: SETTINGS_ENABLE },
+			agent_action: { enabled: false, command: 'flai serve enable agent' },
 			settings: { harness: 'claude-code', model: 'haiku', page: AGENTS_SETTINGS_PAGE },
 			stories: [],
 			recorded: false,
@@ -236,5 +239,10 @@ describe('subAgentView', () => {
 			page: AGENTS_SETTINGS_PAGE
 		});
 		expect(subAgentView('explorer', null, page).settings_action.enabled).toBe(false);
+	});
+
+	it('says whether the agent host action is on, as agent.status says', () => {
+		expect(subAgentView('verifier', info, page, { enabled: true }).agent_action.enabled).toBe(true);
+		expect(subAgentView('verifier', info, page, null).agent_action.enabled).toBe(false);
 	});
 });

@@ -45,6 +45,9 @@ export const SETTINGS_ACTION = 'settings';
 /** The command that turns the settings host action on, run in a shell on the host in the project. */
 export const SETTINGS_ENABLE = `flai serve enable ${SETTINGS_ACTION}`;
 
+/** The host action under which flai serve starts a story's agent, and so its sub-agents. */
+export const AGENT_ACTION = 'agent';
+
 /** The name as one of the agents that work stories, or null when it names none of them. */
 export function storyAgentName(name: string): StoryAgentName | null {
 	return (STORY_AGENTS as readonly string[]).includes(name) ? (name as StoryAgentName) : null;
@@ -62,6 +65,14 @@ export type SettingsAction = { enabled: boolean; command: string };
 /** The settings action's state as project.info says it; off when flai could not be asked. */
 export function settingsAction(info: ProjectInfo | null): SettingsAction {
 	return { enabled: info?.host_actions?.[SETTINGS_ACTION] === true, command: SETTINGS_ENABLE };
+}
+
+/**
+ * Whether the agent host action is on for the project, as agent.status says, and the command that
+ * turns it on; off when flai could not be asked.
+ */
+export function agentAction(status: HostAgent | null): SettingsAction {
+	return { enabled: status?.enabled === true, command: `flai serve enable ${AGENT_ACTION}` };
 }
 
 /**
@@ -152,6 +163,8 @@ type AgentViewBase<K extends StoryAgentName> = {
 	name: K;
 	title: string;
 	settings_action: SettingsAction;
+	/** Whether flai serve starts story agents, and so their sub-agents, for the project. */
+	agent_action: SettingsAction;
 	/** One page of its log, newest first, with the totals of the whole log. */
 	activity: ActivityDocument<K>;
 	/** Which page of the log the activity holds. */
@@ -208,17 +221,22 @@ export function storyAgentView(
 		name: 'story-agent',
 		title: STORY_AGENT_TITLES['story-agent'],
 		settings_action: settingsAction(info),
+		agent_action: agentAction(status),
 		...pageActivity(storyAgentActivity(runs), asked),
 		runs,
 		settings: { auto_restarts: null, agent: defaultAgent(info?.agent) }
 	};
 }
 
-/** A sub-agent's page: its role's harness and model, the stories that used it, and an empty log. */
+/**
+ * A sub-agent's page: its role's harness and model, the stories that used it, an empty log, and
+ * whether the agent host action, under which the story's agent that starts it runs, is on.
+ */
 export function subAgentView(
 	name: SubAgentName,
 	info: ProjectInfo | null,
-	asked: { page: number; size: number }
+	asked: { page: number; size: number },
+	status: HostAgent | null = null
 ): SubAgentView {
 	const role = SUB_AGENT_ROLES[name];
 	const set = info?.agent?.roles?.[role];
@@ -226,6 +244,7 @@ export function subAgentView(
 		name,
 		title: STORY_AGENT_TITLES[name],
 		settings_action: settingsAction(info),
+		agent_action: agentAction(status),
 		...pageActivity(emptyActivity(name), asked),
 		role,
 		settings: {

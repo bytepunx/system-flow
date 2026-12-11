@@ -35,7 +35,8 @@ function named(name: string): StoryAgentName {
 /**
  * GET ?page&size: the agent the path names, story-agent, explorer, or verifier, with its name and
  * title, whether the settings host action is on (project.info's host_actions.settings) and the
- * command that turns it on, and the page asked for of its activity, newest first, with which page
+ * command that turns it on, whether the agent host action is on (agent.status's enabled), under
+ * which flai serve starts story agents and so their sub-agents, and the page asked for of its activity, newest first, with which page
  * it is (S-0947). For the story's agent: every story's newest run from agent.status, newest first,
  * its log made of those runs, and its settings, the default agent and auto_restarts, null since
  * settings.get does not report it. For a sub-agent: its role's harness and model from the default
@@ -49,7 +50,14 @@ export const GET: RequestHandler = ({ params, url }) =>
 		const agent = named(params.agent);
 		const asked = activityPageAsked(url.searchParams);
 		const info = orNull(repo().ask<ProjectInfo>('project.info'));
-		if (agent !== 'story-agent') return subAgentView(agent, await info, asked);
+		if (agent !== 'story-agent') {
+			// agent.status says only whether the agent host action is on here, so it may fail
+			const [known, status] = await Promise.all([
+				info,
+				orNull(repo().ask<HostAgent>('agent.status'))
+			]);
+			return subAgentView(agent, known, asked, status);
+		}
 		// with finished, since this page lists the runs of finished stories too (S-0611)
 		const [status, known] = await Promise.all([
 			repo().ask<HostAgent>('agent.status', { finished: true }),

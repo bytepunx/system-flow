@@ -92,6 +92,9 @@ describe('the nav rail (S-0458)', () => {
 			['Planning', '/workflow/planner'],
 			['Analysis', '/workflow/analyzer'],
 			['Reviewer', '/workflow/reviewer'],
+			['Story agent', '/agents/story-agent'],
+			['Explorer', '/agents/explorer'],
+			['Verifier', '/agents/verifier'],
 			['Activity', '/activity'],
 			['Threads', '/threads'],
 			['Messages', '/messages']
@@ -120,6 +123,9 @@ describe('the nav rail (S-0458)', () => {
 			'Orchestration',
 			'Planning',
 			'Analysis',
+			'Story agent',
+			'Explorer',
+			'Verifier',
 			'Activity',
 			'Threads',
 			'Messages'

@@ -202,6 +202,7 @@ describe('/api/agents/[agent]', () => {
 				title: 'Explorer',
 				role: 'explore',
 				settings_action: { enabled: true, command: 'flai serve enable settings' },
+				agent_action: { enabled: true, command: 'flai serve enable agent' },
 				settings: { harness: null, model: 'haiku', page: '/settings/agents' },
 				stories: [],
 				recorded: false,
@@ -224,16 +225,20 @@ describe('/api/agents/[agent]', () => {
 				settings: { harness: 'claude-code', model: 'sonnet', page: '/settings/agents' },
 				activity_page: { page: 1, size: 5, total: 0 }
 			});
-			// a sub-agent's page reads no runs
-			expect(asked.filter((a) => a.method === 'agent.status')).toEqual([]);
+			// a sub-agent's page reads no runs: agent.status only says whether the agent action is on
+			const statuses = asked.filter((a) => a.method === 'agent.status');
+			expect(statuses).toHaveLength(2);
+			for (const a of statuses) expect(a.params?.finished).toBeUndefined();
 		});
 
-		it('reads as off and unset when project.info cannot be asked', async () => {
+		it('reads as off and unset when project.info or agent.status cannot be asked', async () => {
 			script['project.info'] = { error: new AgentError(503, 'no flai connected') };
+			script['agent.status'] = { error: new AgentError(503, 'no flai connected') };
 			const r = await doGet('verifier');
 			expect(r.status).toBe(200);
 			expect(await r.json()).toMatchObject({
 				settings_action: { enabled: false },
+				agent_action: { enabled: false },
 				settings: { harness: null, model: null, page: '/settings/agents' }
 			});
 		});

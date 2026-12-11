@@ -260,6 +260,9 @@ describe('the layout’s top bar and nav rail (S-0458)', () => {
 			'Planning',
 			'Analysis',
 			'Reviewer',
+			'Story agent',
+			'Explorer',
+			'Verifier',
 			'Activity',
 			'Threads',
 			'Messages'
@@ -276,6 +279,9 @@ describe('the layout’s top bar and nav rail (S-0458)', () => {
 			'Orchestration',
 			'Planning',
 			'Analysis',
+			'Story agent',
+			'Explorer',
+			'Verifier',
 			'Activity',
 			'Threads',
 			'Messages'

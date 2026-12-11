@@ -1,12 +1,14 @@
 // The nav rail's groups and pages (S-0458, replacing S-0172's two-tier header menu): six groups,
 // each with its icon and its pages in order, and which group and page a path belongs to. The Charts
 // page carries its charts by group from the catalogue, and a path names the chart it shows (S-0484).
-// The Agents group lists a page for each role agent.status reports, at /workflow/<name> (S-0420).
+// The Agents group lists a page for each role agent.status reports, at /workflow/<name> (S-0420),
+// then the pages of the agents that work stories, at /agents/<name> (S-0950).
 // The Ops group holds the pages that run the project's kluster, Klusters first (S-0580).
 import { resolve } from '$app/paths';
 import type { LucideIcon } from '@lucide/svelte';
 // Each icon by its own module, so dev and tests load the icons used and not the whole library.
 import ActivityIcon from '@lucide/svelte/icons/activity';
+import BadgeCheckIcon from '@lucide/svelte/icons/badge-check';
 import BookOpenIcon from '@lucide/svelte/icons/book-open';
 import BotIcon from '@lucide/svelte/icons/bot';
 import ChartLineIcon from '@lucide/svelte/icons/chart-line';
@@ -17,6 +19,7 @@ import ContainerIcon from '@lucide/svelte/icons/container';
 import FileTextIcon from '@lucide/svelte/icons/file-text';
 import FolderKanbanIcon from '@lucide/svelte/icons/folder-kanban';
 import FolderTreeIcon from '@lucide/svelte/icons/folder-tree';
+import HammerIcon from '@lucide/svelte/icons/hammer';
 import InboxIcon from '@lucide/svelte/icons/inbox';
 import MailIcon from '@lucide/svelte/icons/mail';
 import MessagesSquareIcon from '@lucide/svelte/icons/messages-square';
@@ -34,6 +37,7 @@ import SettingsIcon from '@lucide/svelte/icons/settings';
 import ShipWheelIcon from '@lucide/svelte/icons/ship-wheel';
 import SquareKanbanIcon from '@lucide/svelte/icons/square-kanban';
 import SwatchBookIcon from '@lucide/svelte/icons/swatch-book';
+import TelescopeIcon from '@lucide/svelte/icons/telescope';
 import ToggleRightIcon from '@lucide/svelte/icons/toggle-right';
 import UserCogIcon from '@lucide/svelte/icons/user-cog';
 import WavesIcon from '@lucide/svelte/icons/waves';
@@ -42,6 +46,7 @@ import WorkflowIcon from '@lucide/svelte/icons/workflow';
 import { CHART_GROUPS, TITLES, type ChartGroupKey, type Kind } from '$lib/viz/catalog';
 import { ROLE_NAME } from '$lib/strategic';
 import { projectHref } from '$lib/projectlinks';
+import { STORY_AGENTS, STORY_AGENT_TITLES, type StoryAgentName } from '$lib/storyagents';
 
 /** A page the rail links to: the paths it answers, and the href that opens it. */
 export type LinkedPage = {
@@ -91,6 +96,7 @@ export type PageKey =
 	| 'orchestration'
 	| 'planning'
 	| 'analysis'
+	| StoryAgentName
 	| 'activity'
 	| 'threads'
 	| 'messages'
@@ -151,7 +157,26 @@ const BUILT_IN_ROLES: [string, LinkedPage][] = [
 	]
 ];
 
-/** The Agents group's pages after its roles'. */
+/** Each story agent's icon in the rail. */
+const STORY_AGENT_ICONS: Readonly<Record<StoryAgentName, LucideIcon>> = {
+	'story-agent': HammerIcon,
+	explorer: TelescopeIcon,
+	verifier: BadgeCheckIcon
+};
+
+/**
+ * The pages of the agents that work stories, the story's agent and its explorer and verifier
+ * sub-agents, after the roles' pages (S-0950).
+ */
+const STORY_AGENT_PAGES: LinkedPage[] = STORY_AGENTS.map((agent) => ({
+	key: agent,
+	label: STORY_AGENT_TITLES[agent],
+	icon: STORY_AGENT_ICONS[agent],
+	path: `/agents/${agent}`,
+	href: resolve('/agents/[agent]', { agent })
+}));
+
+/** The Agents group's pages after its roles' and its story agents'. */
 const AGENT_PAGES: LinkedPage[] = [
 	{
 		key: 'activity',
@@ -225,9 +250,10 @@ export const SITE_MENU: MenuGroup[] = [
 		label: 'Agents',
 		icon: BotIcon,
 		// Until agent.status names the roles, the three that every project runs (siteMenu).
-		pages: [...BUILT_IN_ROLES.map(([, p]) => p), ...AGENT_PAGES],
-		// A role's page the rail does not list, such as one flai has not reported yet.
-		also: ['/workflow']
+		pages: [...BUILT_IN_ROLES.map(([, p]) => p), ...STORY_AGENT_PAGES, ...AGENT_PAGES],
+		// A role's page the rail does not list, such as one flai has not reported yet, and an agent's
+		// page that names none of the agents that work stories.
+		also: ['/workflow', '/agents']
 	},
 	{
 		key: 'design',
@@ -392,7 +418,8 @@ function rolePage(name: string): LinkedPage {
 /**
  * The rail's groups with a page in Agents for each role agent.status reports (S-0420): the
  * orchestrator's, the planner's, and the analyzer's first, as the rail has always listed them, then
- * the rest, the curator and the roles the project defines, by name, each at /workflow/<name>. A name
+ * the rest, the curator and the roles the project defines, by name, each at /workflow/<name>, then
+ * the story agents' pages (S-0950). A name
  * that is not a role's is left out. With no roles known, from a flai older than the role page or
  * before one answers, it is SITE_MENU.
  */
@@ -406,6 +433,7 @@ export function siteMenu(roles?: readonly string[] | null): MenuGroup[] {
 	const pages = [
 		...BUILT_IN_ROLES.filter(([name]) => reported.has(name)).map(([, p]) => p),
 		...others.map(rolePage),
+		...STORY_AGENT_PAGES,
 		...AGENT_PAGES
 	];
 	return SITE_MENU.map((g) => (g.key === 'agents' ? { ...g, pages } : g));
