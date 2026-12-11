@@ -2,12 +2,12 @@
 id: I-0457
 title: "flai kluster env and flai kluster exec give a story's agent main's cluster, not the cluster its namespace was deployed to from its branch's kluster: block"
 class: defect
-status: open
+status: closed
 count: 1
 cost: 10m
 first_reported: 2026-12-09T16:21:16Z
 last_reported: 2026-12-09T16:21:16Z
-updated: 2026-12-11T04:44:24Z
+updated: 2026-12-11T06:42:42Z
 ---
 
 # I-0457 flai kluster env and flai kluster exec give a story's agent main's cluster, not the cluster its namespace was deployed to from its branch's kluster: block
@@ -24,3 +24,4 @@ Found working S-0901 (T-3870). Since S-0890 a story's deploy runs with its branc
 ## Remediation
 
 Story S-0934 remediates this issue, created from it at 2026-12-11T04:44:24Z.
+Closed 2026-12-11T06:42:42Z: S-0934 fixed it: flai kluster env and exec build their variables with kluster.AgentEnv, which reads the kluster: block and the config file it names at the commit the namespace's record names, as the deploy and a checks run do (ADR-0353), in place of main's manifest. A block that cannot be read there refuses, naming the commit, and main's cluster never stands in. TestKlusterEnvAndExecNameTheClusterTheBranchDeployedTo reproduces it.
