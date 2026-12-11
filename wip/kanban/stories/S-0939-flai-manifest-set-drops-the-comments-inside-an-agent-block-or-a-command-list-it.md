@@ -3,14 +3,17 @@ id: S-0939
 type: story
 nature: remediation
 title: flai manifest set drops the comments inside an agent block or a command list it writes again, and flai components config those inside a components block
-status: ready
+status: in-progress
 owner: alex
 created: 2026-12-11T04:44:30Z
-updated: 2026-12-11T07:37:00Z
+updated: 2026-12-11T07:54:00Z
 transitions:
   - to: ready
     at: 2026-12-11T05:25:36Z
     by: orchestrator
+  - to: in-progress
+    at: 2026-12-11T07:54:00Z
+    by: agent-S-0939
 tags: [flai]
 topics: [cli]
 touches: [flai/internal/manifest/settings.go, flai/internal/manifest/settings_list.go, flai/internal/manifest/projects.go, flai/internal/manifest/settings_test.go, flai/cmd/manifest.go, docs/users/flai.md, docs/users/flai-reference.md, design/system/project-manifest.md, design/issues/I-0465-flai-manifest-set-drops-the-comments-inside-an-agent-block-or-a-command-list-it.md, design/issues/summary.md]
@@ -54,10 +57,10 @@ cost_of_delay:
   at: 2026-12-11T05:23:41Z
 forecast:
   duration: 1h15m
-  delivery: 2026-12-11T09:24:00Z
-  basis: "Its own forecast of 1h15m; 2nd in the pull order with an in-progress limit of 2, behind S-0933 and S-0936."
+  delivery: 2026-12-11T09:21:00Z
+  basis: "Its own forecast of 1h15m; 1st in the pull order with an in-progress limit of 2, behind S-0936."
   by: flai
-  at: 2026-12-11T07:37:00Z
+  at: 2026-12-11T07:53:41Z
 finalized:
   by: alex
   at: 2026-12-11T04:47:12Z

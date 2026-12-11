@@ -6,8 +6,7 @@ wip_limits:
   ready: 10
   in-progress: 2
   review: 2
-order:
-  - S-0939
+order: []
 ---
 
 # Board
