@@ -70,9 +70,17 @@ gives that entry's thread as thread. It leaves out, and lists apart with
 why, an item a planner runs for now and one whose newest planner run ended
 asking a question still awaiting the operator, as flai serve's record of
 planner runs on this host says; and a story whose epic a planner runs for
-now, or whose newest planner run ended and which has not changed, and on
-which the operator has not written, since. It starts nothing and writes
-nothing.
+now. It leaves out so too an item whose newest planner run ended and which
+has not changed, nor for an epic a story under it, and on which the operator
+has not written, since: for an hour when that run failed, and until then
+otherwise. It starts nothing and writes nothing.
+
+While the plan and orchestrate host actions are on and the orchestrator is
+not held stopped, flai serve starts the planner itself, one at a time, for
+each item --candidates lists that lacks a plan: an epic while
+orchestration.permissions gives the orchestrator plan_backlog_epics, a story
+while it gives it plan_backlog_stories. Such a run records backlog as what
+started it (S-0940, ADR-0366).
 
 The orchestrator (FLAI_ROLE=orchestrate) asks for the planner on an epic
 that --candidates lists alone, while orchestration.permissions gives it

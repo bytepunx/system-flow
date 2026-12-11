@@ -65,7 +65,7 @@ import (
 // is the last thing that queues the planner, gated by the orchestrator's
 // plan_backlog_epics and plan_backlog_stories rather than by a trigger entry:
 // each epic and story flai plan --candidates lists as lacking a plan is queued
-// at every look until it has one (queueBacklog, S-0940).
+// at every look until it has one (queueBacklog, ADR-0366).
 //
 // The queue holds a story once: a trigger for a story already queued is
 // added to its entry. It runs one planner at a time per project, with the
@@ -209,7 +209,7 @@ func (r *replanner) look(ctx context.Context) {
 // queueBacklog queues the planner, with the trigger backlog, for each epic and
 // story that lacks a plan and that the orchestrator may have planned
 // (unplanned), while the orchestrate host action is on and the operator does
-// not hold the orchestrator stopped (S-0940). It asks the files at each look,
+// not hold the orchestrator stopped (ADR-0366). It asks the files at each look,
 // not an event, so that nothing that puts an item there is missed; what an
 // earlier look queued so is taken off first, so that one planned, moved, or no
 // longer permitted since is not planned for it.

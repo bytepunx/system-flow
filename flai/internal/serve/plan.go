@@ -50,7 +50,7 @@ const TriggerOrchestrator = "orchestrator"
 
 // TriggerBacklog is the trigger of a planner run flai serve started on its own
 // for an epic or a story in the backlog that lacks a plan, under the
-// orchestrator's plan_backlog_epics or plan_backlog_stories (S-0940).
+// orchestrator's plan_backlog_epics or plan_backlog_stories (ADR-0366).
 const TriggerBacklog = "backlog"
 
 // orchestratorAsked says whether trigger is the orchestrator's, and the

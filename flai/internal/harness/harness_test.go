@@ -2201,7 +2201,7 @@ func TestTheOrchestratorsPromptSaysWhatEachPermissionDoes(t *testing.T) {
 	p := mustPrompt(t, orchestrateReq(nil))
 	for _, w := range []string{
 		// plan_backlog_epics
-		"While plan_backlog_epics is on, run flai plan --candidates and start the planner with the flai MCP tool plan for each epic it lists, one at a time, and for no other",
+		"While plan_backlog_epics is on for an epic, or plan_backlog_stories for a story, flai serve itself starts the planner, one at a time, for each one flai plan --candidates lists as lacking a plan: leave those to it",
 		// finalize_drafts
 		"While finalize_drafts is on, run flai promote --drafts",
 		"finalize a draft it lists as complete, and whose criteria, touches, forecast, and value you judge consistent, with the flai MCP tool item_edit giving only its id and draft false",
@@ -2335,9 +2335,10 @@ func TestTheOrchestratorsPromptSaysWhatSetCostOfDelayDoes(t *testing.T) {
 	}
 }
 
-// S-0328, ADR-0119: while plan_backlog_stories is on, the orchestrator starts
-// the planner, after the epics, for each story flai plan --candidates lists,
-// one at a time, and settles the threads a story's planner opens whatever
+// S-0328, ADR-0119, ADR-0366: while plan_backlog_stories is on, the
+// orchestrator leaves the stories that lack a plan to flai serve, starts the
+// planner for one planned before that the operator's words ask to change, and
+// settles the threads a story's planner opens whatever
 // answer_threads says: it approves a plan that fits, answers questions, and
 // chooses a cost of delay input, the planner's recommended figure unless a
 // reason favours an alternative, setting the inputs alone with item_edit;
@@ -2352,7 +2353,8 @@ func TestTheOrchestratorsPromptSaysWhatPlanBacklogStoriesDoes(t *testing.T) {
 		"ask it to plan a backlog story, with plan, and settle the threads a story's planner opens, giving a backlog story its first cost of delay inputs with item_edit, only while plan_backlog_stories is on",
 		"the epics to plan from flai plan --candidates, and after them the stories",
 		// planning
-		"While plan_backlog_stories is on, after the epics, start the planner with the flai MCP tool plan for each story flai plan --candidates lists, those whose type is story, one at a time, and for no other",
+		"plan_backlog_stories for a story, flai serve itself starts the planner",
+		"start the planner with the flai MCP tool plan only when the operator's words there ask for a change to the plan, and for no other",
 		// a story planner's threads
 		"While plan_backlog_stories is on, settle the threads a story's planner opened, those whose opener is planner-S-nnnn, whatever answer_threads says",
 		"Approve a plan whose tasks, touches, and figures fit the story: reply so with thread_reply, and resolve the thread with the flai MCP tool thread_resolve",

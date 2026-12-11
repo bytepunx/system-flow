@@ -118,11 +118,11 @@ var withheld = map[string]string{
 // risk, by its name in PermissionNames.
 var permissionText = map[string][2]string{
 	PermitPlanBacklogEpics: {
-		"Lets the orchestrator ask the planner to draft stories for an epic in the backlog.",
+		"Has flai serve start the planner, for the orchestrator, to draft stories for each epic in the backlog that has none, while the plan and orchestrate host actions are on.",
 		"The planner runs, and spends, on an epic you may not mean to start yet, and its drafts fill the backlog.",
 	},
 	PermitPlanBacklogStories: {
-		"Lets the orchestrator ask the planner to plan each story in the backlog that lacks touches, a forecast, a cost of delay value, or tasks, answer and resolve the threads that planner opens, and give such a story its first cost of delay inputs when neither it nor its epic has any.",
+		"Has flai serve start the planner, for the orchestrator, on each story in the backlog that lacks touches, a forecast, a cost of delay value, or tasks, while the plan and orchestrate host actions are on; lets the orchestrator answer and resolve the threads that planner opens, and give such a story its first cost of delay inputs when neither it nor its epic has any.",
 		"The planner runs, and spends, on every unplanned backlog story, and the orchestrator answers its questions and sets cost of delay inputs, money decisions, without you.",
 	},
 	PermitSetCostOfDelay: {
