@@ -7,7 +7,7 @@ count: 1
 cost: 5m
 first_reported: 2026-12-09T03:36:58Z
 last_reported: 2026-12-09T03:36:58Z
-updated: 2026-12-09T03:36:58Z
+updated: 2026-12-11T04:44:28Z
 ---
 
 # I-0455 The work-management convention says an agent over HTTP sends the project token and names itself in X-Flai-Agent, which since ADR-0348 holds only for a session started by hand
@@ -22,3 +22,5 @@ Story: S-0897.
 S-0897 (ADR-0348) has flai serve hand each HTTP run a credential of its own, which names the run whatever X-Flai-Agent says. design/conventions/work-management.md § Rules (second bullet) and its template copy template/root/design/conventions/work-management.md still say an agent that cannot start a process reaches the server "with the token flai mcp token prints as a bearer and its name in the X-Flai-Agent header". That is true only of a session started by hand. S-0897 left the baseline alone: a baseline rule changes in template/ first, through a story of its own.
 
 ## Remediation
+
+Story S-0937 remediates this issue, created from it at 2026-12-11T04:44:28Z.
