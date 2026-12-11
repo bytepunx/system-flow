@@ -6,10 +6,10 @@ sources: [S-0858, I-0427, I-0426, S-0863, S-0866, S-0882, S-0891, S-0888, S-0892
 topics: [flai, cli, issues]
 paths: [design/issues, flai/internal/issues/stories.go, flai/internal/storygit/open.go, flai/internal/issues/merge.go]
 date: 2026-11-29
-status: active
-absorbed_by: ""
+status: absorbed
+absorbed_by: "design/system/continuous-improvement.md#cadence"
 asked_again: []
-cited: [S-0863, S-0865, S-0866, S-0882, S-0888, S-0891, S-0892, S-0894, S-0895, S-0898, S-0899, S-0900, S-0901, S-0903, S-0907, S-0908, S-0911, S-0912, S-0913, S-0914, S-0915, S-0918, S-0920, S-0925, T-3844, TH-1408]
+cited: [S-0863, S-0865, S-0866, S-0882, S-0888, S-0891, S-0892, S-0894, S-0895, S-0898, S-0899, S-0900, S-0901, S-0903, S-0907, S-0908, S-0911, S-0912, S-0913, S-0914, S-0915, S-0918, S-0920, S-0925, S-0937, T-3844, TH-1408]
 ---
 
 # D-0695 A story made from an issue still uncommitted in the main checkout closes it with flai issue close in the main checkout, without --commit, since its worktree has no copy of the issue file; the acceptance commits it

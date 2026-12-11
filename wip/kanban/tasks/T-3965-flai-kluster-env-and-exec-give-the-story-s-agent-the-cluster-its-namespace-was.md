@@ -7,11 +7,11 @@ status: backlog
 parent: S-0934
 owner: alex
 created: 2026-12-11T05:06:14Z
-updated: 2026-12-11T05:06:14Z
+updated: 2026-12-11T06:33:12Z
 transitions: []
 stream: S-0934
 tags: [flai, kluster]
-touches: [flai/cmd/kluster.go, flai/cmd/kluster_test.go, flai/cmd/kluster_container_test.go]
+touches: [flai/cmd/kluster.go, flai/cmd/kluster_test.go, flai/cmd/kluster_container_test.go, docs/users/flai-reference.md]
 after: [T-3964]
 ---
 # T-3965 flai kluster env and exec give the story's agent the cluster its namespace was deployed to, with a test that reproduces I-0457

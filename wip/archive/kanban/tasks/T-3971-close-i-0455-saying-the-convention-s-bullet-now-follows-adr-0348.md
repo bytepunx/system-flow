@@ -24,16 +24,16 @@ touches: [design/issues/I-0455-the-work-management-convention-says-an-agent-over
 after: [T-3970]
 usage:
   source: log
-  seconds: 3
+  seconds: 4
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
       input: 2
-      output: 24
-      cache_read: 218577
-      cache_write: 907
-      cost: 0.0872
+      output: 177
+      cache_read: 214436
+      cache_write: 5048
+      cost: 0.0868
 ---
 # T-3971 Close I-0455 saying the convention's bullet now follows ADR-0348
 

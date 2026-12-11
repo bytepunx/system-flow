@@ -1,9 +1,9 @@
 ---
 kind: orchestrator
-accrued_cost: 2409.3180
-accrued_seconds: 1605789
-tasks_completed: 5049
-last_run: 2026-12-11T06:19:46Z
+accrued_cost: 2410.0747
+accrued_seconds: 1605920
+tasks_completed: 5055
+last_run: 2026-12-11T06:35:34Z
 ---
 
 # Orchestrator activity
@@ -35383,6 +35383,48 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: S-0932
 - Seconds: 61
 - Cost: 0.1869 USD, estimated
+
+### 2026-12-11T06:20:18Z
+
+- Summary: Published flai 1.115.61 (tag flai/v1.115.61, from 1.115.60, patch), bundling S-0932, under the threshold policy: 1 accepted story unreleased, at the count threshold of 1 (value 37.5 USD a week of 1000).
+- Items: S-0932
+- Seconds: 32
+- Cost: 0.0770 USD, estimated
+
+### 2026-12-11T06:20:45Z
+
+- Summary: S-0932 is accepted at `5f407f767f5c` and published in flai 1.115.61 (tag `flai/v1.115.61`, pushed).
+- Items: none
+- Seconds: 27
+- Cost: 0.1455 USD, estimated
+
+### 2026-12-11T06:21:12Z
+
+- Summary: Nothing to publish for release-due S-0932: flai 1.115.61 already released it. release_evaluate under the threshold policy: 0 stories pending, value 0 of 1000, count 0 of 1.
+- Items: S-0932
+- Seconds: 18
+- Cost: 0.0969 USD, estimated
+
+### 2026-12-11T06:21:34Z
+
+- Summary: There is nothing to publish: S-0932 was already released in flai 1.115.61 (tag `flai/v1.115.61`). `release_evaluate` shows no accepted story waiting for a release.
+- Items: none
+- Seconds: 22
+- Cost: 0.1182 USD, estimated
+
+### 2026-12-11T06:35:15Z
+
+- Summary: Left S-0940 in review: its close-out passed at the branch's head a98645bfabee, with the branch's own change the same as at 7649bf4, which the verifier passed for both criteria. The accept dry run leaves one blocker for the operator: TH-1445, the story's cost of delay input, with my operator-only recommendation of time_lost_per_cycle 1h awaiting their confirmation. My TH-1455 already says so, so I opened no thread.
+- Items: S-0940
+- Seconds: 13
+- Cost: 0.0789 USD, estimated
+
+### 2026-12-11T06:35:34Z
+
+- Summary: S-0940 stays in review, because its cost of delay question, TH-1445, is still open and is yours to decide.
+- Items: none
+- Seconds: 19
+- Cost: 0.2402 USD, estimated
 
 ## Refusals
 

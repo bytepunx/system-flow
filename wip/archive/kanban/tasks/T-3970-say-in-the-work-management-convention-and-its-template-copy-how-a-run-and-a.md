@@ -25,14 +25,14 @@ usage:
   source: log
   seconds: 7
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
       input: 2
-      output: 5
-      cache_read: 212779
-      cache_write: 1664
-      cost: 0.0852
+      output: 173
+      cache_read: 209511
+      cache_write: 4932
+      cost: 0.0848
 ---
 # T-3970 Say in the work-management convention and its template copy how a run and a session started by hand reach the HTTP MCP server
 

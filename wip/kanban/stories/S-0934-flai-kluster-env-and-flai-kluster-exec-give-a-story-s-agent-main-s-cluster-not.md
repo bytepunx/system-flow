@@ -6,7 +6,7 @@ title: "flai kluster env and flai kluster exec give a story's agent main's clust
 status: in-progress
 owner: alex
 created: 2026-12-11T04:44:24Z
-updated: 2026-12-11T06:19:47Z
+updated: 2026-12-11T06:33:12Z
 transitions:
   - to: ready
     at: 2026-12-11T05:08:18Z
@@ -16,7 +16,7 @@ transitions:
     by: agent-S-0934
 tags: [flai, kluster]
 topics: [kluster]
-touches: [flai/internal/kluster/agentconfig.go, flai/internal/kluster/agentconfig_test.go, flai/cmd/kluster.go, flai/cmd/kluster_test.go, flai/cmd/kluster_container_test.go, design/system/kluster.md, docs/users/flai.md, design/issues/I-0457-flai-kluster-env-and-flai-kluster-exec-give-a-story-s-agent-main-s-cluster-not.md, design/issues/summary.md]
+touches: [flai/internal/kluster/agentconfig.go, flai/internal/kluster/agentconfig_test.go, flai/cmd/kluster.go, flai/cmd/kluster_test.go, flai/cmd/kluster_container_test.go, design/system/kluster.md, docs/users/flai.md, design/issues/I-0457-flai-kluster-env-and-flai-kluster-exec-give-a-story-s-agent-main-s-cluster-not.md, design/issues/summary.md, flai/internal/kluster/kluster.go, flai/internal/kluster/kluster_test.go, flai/internal/kluster/deploy.go, flai/internal/serve/kluster_env.go, flai/internal/kluster/deploy_test.go, docs/users/flai-reference.md]
 agent:
   harness: claude-code
   model: claude-opus-5-5

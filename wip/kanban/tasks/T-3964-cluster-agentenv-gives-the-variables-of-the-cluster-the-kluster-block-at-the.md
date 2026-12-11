@@ -3,15 +3,21 @@ id: T-3964
 type: task
 nature: remediation
 title: "Cluster.AgentEnv gives the variables of the cluster the kluster: block at the namespace record's commit names"
-status: backlog
+status: in-progress
 parent: S-0934
 owner: alex
 created: 2026-12-11T05:06:03Z
-updated: 2026-12-11T05:06:03Z
-transitions: []
+updated: 2026-12-11T06:23:18Z
+transitions:
+  - to: ready
+    at: 2026-12-11T06:20:49Z
+    by: system-flow
+  - to: in-progress
+    at: 2026-12-11T06:20:50Z
+    by: system-flow
 stream: S-0934
 tags: [flai, kluster]
-touches: [flai/internal/kluster/agentconfig.go, flai/internal/kluster/agentconfig_test.go]
+touches: [flai/internal/kluster/agentconfig.go, flai/internal/kluster/agentconfig_test.go, flai/internal/kluster/kluster.go, flai/internal/kluster/kluster_test.go, flai/internal/kluster/deploy.go, flai/internal/serve/kluster_env.go, flai/cmd/kluster.go, flai/internal/kluster/deploy_test.go]
 ---
 # T-3964 Cluster.AgentEnv gives the variables of the cluster the kluster: block at the namespace record's commit names
 
