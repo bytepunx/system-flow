@@ -215,6 +215,7 @@ The same file holds what `flai serve` may do on this host. These keys are not re
 | `agent.name` | `flai serve agent set --name`, with `--all-projects` for this key | The `FLAI_AGENT` prefix of the agents it starts, `agent` when empty; the story is appended, as in `agent-S-0104` |
 | `agent.auto_restarts` | `flai serve agent set --auto-restarts <n>` | How many times in a row `flai serve` restarts a story's agent on its own after it fails with its story in progress, 2 when unset, 0 never; past it, `flai serve` opens a thread on the story for you ([ADR-0108](../../design/adrs/0108-flai-serve-restarts-a-story-s-agent-that-ended-with-its-story-in-progress-up-to.md)); since S-0532 the thread lists the story's `agent` events from the start of the first run it counted, oldest first, each with its time, `to`, and `why` |
 | `agent.attended_minutes` | none | Retired ([ADR-0043](../../design/adrs/0043-flai-serve-starts-a-ready-story-s-agent-whenever-the-in-progress-limit-has-room.md)): a configuration that sets it still loads, and nothing reads it. `flai serve agent set --attended-minutes` is accepted and does nothing |
+| `agent.harnesses.<name>.type`, `agent.harnesses.<name>.enabled` | `flai serve agent harness <name> --add --type <type>`, `--clone <new name>`, `--enable`, `--disable`, `--remove`, for the project's own entries only | A harness's name keys its entry; `type` is the adapter it runs, the one its name names when absent, and `enabled` `false` marks it off ([Named harnesses](#named-harnesses-the-projects-list)) |
 | `agent.harnesses.<name>.program`, `agent.harnesses.<name>.args` | `flai serve agent harness <name> --program <path> -- [args...]`, `--reset`, with `--all-projects` for these keys; without it, the project's own | The program a harness is on this host, and the arguments that replace its adapter's defaults and say what the agent may do. A change of either clears the old one's budget hold ([flai serve](#flai-serve-flai-on-the-host-for-the-dashboards)) |
 | `agent.harnesses.container.images`, `agent.harnesses.container.network`, `agent.harnesses.container.login` | `flai serve agent harness container --image <inner>=<image> --network <name> --login <path>`, `--reset` | The `container` harness's image for each inner harness, the Docker network its agents join, and the folder of your Claude login it mounts read-only ([In a container](#in-a-container-the-container-harness)) |
 | `agent.providers.<name>` | `flai serve agent provider <name> --api --base-url --key-env [--model alias=name]...`, `--reset` | Where the model calls of an agent that names provider `<name>` go: the API, the URL, the name of the variable that holds the key, and model aliases. See [Where its model's calls go](#where-its-models-calls-go-a-provider) |
@@ -446,6 +447,41 @@ The harness `none` says that the story's agent runs elsewhere, by hand or in a c
 The harness `opencode` runs the story's agent on OpenCode, `opencode run` headless, with flai's MCP server (S-0406, [ADR-0260](../../design/adrs/0260-the-opencode-adapter-gives-a-story-s-opencode-its-configuration-through-the.md)). Name its model as `provider/model`, such as `flai edit S-0007 --harness opencode --model anthropic/claude-opus-5-5`; its one option is `effort`. It resumes a session, and `flai guard` holds its calls through the template's plugin `.opencode/plugins/flai-guard.js`, so its sub-agents are held as on Claude Code and a story on it may name roles (S-0407, [On OpenCode](#on-opencode)). It does nothing else Claude Code does for flai: no ask before a protected write, no role models, no strategic agents, no measured cost, no provider, and no container. So `flai serve` refuses any start on it while `auto-approve` is off, unless the operator lifts it for the harness, and a story whose agent has roles in a project without the plugin ([ADR-0131](../../design/adrs/0131-a-harness-without-a-guard-hook-runs-a-story-s-agent-but-none-of-its-roles.md)). The operator installs OpenCode and logs it in to its provider. What it has and lacks, and how to set it up, are in the [operator guide](../operators/index.md#harnesses).
 
 A project with no default and no story with an agent has no `agent` keys at all, and an older flai reads it as before. Once a story has one, use a flai that knows about agents (`flai self-upgrade`).
+
+#### Named harnesses: the project's list
+
+```bash
+flai serve agent harness                                                  # the settings and the project's harnesses
+flai serve agent harness "Claude Code (fast)" --add --type claude-code --program /opt/claude/bin/claude
+flai serve agent harness "Claude Code (Default)" --clone "Claude Code (careful)"
+flai serve agent harness "Claude Code (careful)" -- --permission-mode default
+flai serve agent harness "Claude Code (careful)" --disable
+flai serve agent harness "Claude Code (careful)" --enable
+flai serve agent harness "Claude Code (careful)" --remove
+flai serve agent harness Sandbox --add --type container --network flai-agents
+flai serve agent harness "Claude Code (Default)" --all-projects --program /usr/local/bin/claude
+```
+
+A harness is a named entry a project keeps on this host ([ADR-0367](../../design/adrs/0367-a-harness-is-a-named-entry-a-project-keeps-on-the-host-with-a-type-an-enabled.md)). It has a name you give, a type, whether it is on, and the settings its type takes. The type is the adapter it runs: `claude-code`, `command`, `container`, or `opencode`. A name is 1 to 64 characters, with no control character, no leading or trailing space, and no leading `-`. Spaces and capitals are taken, so quote such a name in the shell. Your flai configuration keeps the entries by name: the project's under `agent.projects.<root>.harnesses`, every project's under `agent.harnesses`. An entry with no `type` runs the adapter its name names. So a configuration an older flai wrote, keyed by type, reads as harnesses of those names and types, and nothing is migrated. Every key is in the [settings index](../operators/settings.md#flai-configuration).
+
+Every project lists `Claude Code (Default)` first, of type `claude-code`, on, without any command run. Its settings are every project's `claude-code` entry until the project sets its own; then the project's replaces it whole. `flai serve agent harness "Claude Code (Default)" --all-projects` writes every project's `claude-code` entry, as `flai serve agent harness claude-code --all-projects` does. After the default come every project's other entries and the project's own, by name, the project's replacing every project's entry of the same name. `flai serve agent harness` with no name prints the list, each with its type, whether it is on, and where its settings come from: this project, every project, or the adapter's defaults. `flai serve agent --json` gives it as `named_harnesses`.
+
+A story still names its harness by type. One that names `claude-code` starts on the project's entry named `claude-code` where it sets one, else on the project's `Claude Code (Default)` where it sets that, else on every project's `claude-code` entry. So a change of `Claude Code (Default)` for a project changes what its claude-code agents run with. A start does not read whether a harness is on: an agent whose harness you turned off starts as before.
+
+These flags change the project's list:
+
+| Flag | What it does | Refused when |
+|------|--------------|--------------|
+| `--add --type <type>` | Adds a harness of that name and type to the project. The setting flags and arguments after `--` may come with it | `--type` is missing or names no adapter, or the project lists the name already |
+| `--clone <new name>` | Copies the harness under the new name: every setting, its type, and whether it is on | The project lists no harness of the name, or lists the new name already |
+| `--enable`, `--disable` | Turns the harness on or off and keeps its settings. The project's entry is written, starting from the one it reads | The project lists no harness of the name |
+| `--remove` | Deletes the project's entry of the harness | The harness is `Claude Code (Default)`, which `--disable` turns off and `--reset` takes back to every project's `claude-code` entry; the project only reads it from every project's settings; or it lists none of the name |
+
+Each is the project's own, for the project in the working directory or `--project <root>`, so `--all-projects` is refused with them. They take one at a time and never go with `--reset`. Only `--add` takes setting flags. `--type` goes only with `--add`, since a harness's type does not change once added.
+
+The setting flags change a harness the project lists, or one named by its type, and are checked by its type. Only a harness of type `container` takes `--image`, `--network`, and `--login`, and one of type `command` takes no `--program` or arguments, which `flai serve agent set` sets. A name the project does not list and no adapter has is refused, naming `--add`. `--reset` on a harness added under a name of its own keeps its type and whether it is on.
+
+With the `settings` host action on, the host API gives the dashboard the same list and changes: `settings.get` lists each harness with its name, type, whether it is on, and its settings, and `settings.harness` takes `add` with `type`, `clone`, `enabled`, and `remove` ([the design](../../design/system/flai-cli.md#named-harnesses-adr-0367)).
 
 #### Where its model's calls go: a provider
 
