@@ -6,7 +6,7 @@ title: The orchestrator doesn't plan items in the backlog
 status: review
 owner: alex
 created: 2026-12-11T04:49:49Z
-updated: 2026-12-11T06:09:42Z
+updated: 2026-12-11T17:53:24Z
 transitions:
   - to: ready
     at: 2026-12-11T04:49:50Z
@@ -51,21 +51,26 @@ usage:
           cache_write: 192908
           cost: 1.7765
     - kind: orchestrator
-      seconds: 265
+      seconds: 280
       estimated: true
       models:
         - model: claude-opus-5-5
-          input: 67
-          output: 407
-          cache_read: 2159458
-          cache_write: 622412
-          cost: 0.961
+          input: 75
+          output: 471
+          cache_read: 2427672
+          cache_write: 688012
+          cost: 1.0769
         - model: claude-sonnet-5-5
           input: 8
           output: 54
           cache_read: 83426
           cache_write: 40359
           cost: 0.1042
+cost_of_delay:
+  inputs:
+    time_lost_per_cycle: 1h
+    by: alex
+    at: 2026-12-11T17:53:24Z
 forecast:
   duration: 2h
   delivery: 2026-12-11T06:50:00Z
