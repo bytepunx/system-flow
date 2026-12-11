@@ -22,6 +22,7 @@ import { startNotifier } from '$lib/server/notify';
 import { projectIdentity, setIdentityHeaders } from '$lib/server/project';
 import { agent, exposeAgentUpgrade, registry, withProject } from '$lib/server/agent';
 import { EVENTS_PATH, EventsSocket } from '$lib/server/events-socket';
+import { revalidateHtml } from '$lib/server/cache-control';
 import { redirect, json } from '@sveltejs/kit';
 
 export const init: ServerInit = async () => {
@@ -126,7 +127,7 @@ export const handle: Handle = async ({ event, resolve }) => {
 						status = 303;
 						redirect(303, `/login?next=${encodeURIComponent(decision.next)}`);
 					}
-					const response = await resolve(event);
+					const response = revalidateHtml(await resolve(event));
 					status = response.status;
 					// Every API answer names its project (ADR-0024, kept by ADR-0030); refusals above do not,
 					// so an unauthenticated caller learns nothing about what is served here.
