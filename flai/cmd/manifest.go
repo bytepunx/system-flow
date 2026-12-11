@@ -43,7 +43,7 @@ func newManifestSetCmd(a *app) *cobra.Command {
 		Short: "Write the strategic agents' settings and the agent image's layer and build arguments, each checked, or refuse with the field and the reason",
 		Long: `Write each key=value into its block of system-flow.yaml, and remove each
 --unset key so that its default applies, keeping every other key, the order,
-and the comments outside the values it writes. The keys:
+and the comments. The keys:
 
 ` + settingsHelp() + `
 
@@ -66,8 +66,15 @@ its name is in the list, wherever it moves: those after a value, on a line of
 their own inside it, and on a line of their own above it. Removing a tier, or
 renaming it, removes its comments with it. A comment above the first tier with
 a blank line after it heads the list and stays at its top, and one below the
-last tier, no deeper than its dash, stays at the end. A comment inside an
-agent or an argument list that is written again is not kept.
+last tier, no deeper than its dash, stays at the end.
+
+An agent's comments stay with each key still in it, its config's and its
+roles' among them, and those of a removed key stay where it was. A command of
+the kluster: block keeps its layout: in a block list, an argument a line, the
+comments of each argument still in it stay with it, and those of a removed
+one go above the command's key; one in brackets is written on one line when
+it changes, with the comments inside it above its key. A value given as it is
+leaves its lines as they are.
 
 The manifest is checked whole, as it would be after the change, as flai check
 checks it. A key outside the list, a value not of its key's kind, or a problem

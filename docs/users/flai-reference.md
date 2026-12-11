@@ -3120,7 +3120,7 @@ Write the strategic agents' settings and the agent image's layer and build argum
 flai manifest set <key>=<value>... [flags]
 ```
 
-Write each key=value into its block of system-flow.yaml, and remove each --unset key so that its default applies, keeping every other key, the order, and the comments outside the values it writes. The keys:
+Write each key=value into its block of system-flow.yaml, and remove each --unset key so that its default applies, keeping every other key, the order, and the comments. The keys:
 
 ```text
 orchestration.permissions.plan_backlog_epics (boolean; default false)
@@ -3178,7 +3178,9 @@ agent.image.args.<NAME> (text: the layer's ARG <NAME>, such as GO_VERSION; not B
 
 A boolean is true or false; a number is written as digits, a count a whole one; a duration is a Go duration such as 168h; a cron expression has five fields in UTC, or is daily; an agent is JSON, such as {"harness":"claude-code","model":"claude-sonnet-5","config":{"effort":"medium"}}, and {} unsets it. agent.image.layer is the path of a Dockerfile from the repository root, and agent.image.args.&lt;NAME&gt; the value of its ARG &lt;NAME&gt;, one literal line, written as text even when it reads as a number, such as 1.20. An argument named BASE is refused, since flai sets BASE to the harness's image, and an argument needs the layer. Unsetting the last argument removes args, and unsetting the layer with no argument left removes image. planning.currency is not among them: changing it re-denominates every amount on the items, so it is edited by hand.
 
-The comment on a key's own line is kept. In tests and kluster.components, which are lists, a tier's or a component's comments stay with it as long as its name is in the list, wherever it moves: those after a value, on a line of their own inside it, and on a line of their own above it. Removing a tier, or renaming it, removes its comments with it. A comment above the first tier with a blank line after it heads the list and stays at its top, and one below the last tier, no deeper than its dash, stays at the end. A comment inside an agent or an argument list that is written again is not kept.
+The comment on a key's own line is kept. In tests and kluster.components, which are lists, a tier's or a component's comments stay with it as long as its name is in the list, wherever it moves: those after a value, on a line of their own inside it, and on a line of their own above it. Removing a tier, or renaming it, removes its comments with it. A comment above the first tier with a blank line after it heads the list and stays at its top, and one below the last tier, no deeper than its dash, stays at the end.
+
+An agent's comments stay with each key still in it, its config's and its roles' among them, and those of a removed key stay where it was. A command of the kluster: block keeps its layout: in a block list, an argument a line, the comments of each argument still in it stay with it, and those of a removed one go above the command's key; one in brackets is written on one line when it changes, with the comments inside it above its key. A value given as it is leaves its lines as they are.
 
 The manifest is checked whole, as it would be after the change, as flai check checks it. A key outside the list, a value not of its key's kind, or a problem the result would have is refused with the field and the reason, such as orchestration.release.value: -1 is not an amount of zero or more, and nothing is written; the exit status is 1, as for a workflow rule's refusal. With --json a refusal is {"refused": [{"field": ..., "reason": ...}]} on standard output, and a change {"set": [{"key": ..., "value": ...}], "unset": [...]}, with "commit" when it was committed.
 

@@ -1871,7 +1871,7 @@ flai components config ui --setup ""      # remove the setup, keep the globs
 flai components config ui --unset         # remove the key, so the defaults apply
 ```
 
-Each flag you give replaces its field, and the fields you leave out keep their values. `--include` and `--exclude` repeat, and the globs you give replace the whole list. A glob is relative to the sub-project's folder: `*` matches within one folder, and `**` alone matches any number of folders. `--setup` names a module of the sub-project, such as its stylesheet. `--unset` removes the key and takes no other flag. flai keeps the rest of the manifest, its order, and its comments, and prints the key it wrote:
+Each flag you give replaces its field, and the fields you leave out keep their values. `--include` and `--exclude` repeat, and the globs you give replace the whole list. A glob is relative to the sub-project's folder: `*` matches within one folder, and `**` alone matches any number of folders. `--setup` names a module of the sub-project, such as its stylesheet. `--unset` removes the key and takes no other flag. flai keeps the rest of the manifest, its order, and its comments, those inside `components` with their fields, and prints the key it wrote:
 
 ```text
 set sub-project ui's components
@@ -3193,7 +3193,13 @@ The comment on a key's own line is kept too. `tests` and `kluster.components` ar
 - A comment above the first tier with a blank line after it heads the list, and stays at its top.
 - A comment below the last tier, indented no deeper than its dash, such as a tier you commented out, stays at the end of the list.
 
-Removing a tier, or renaming it, removes its comments with it. A comment inside an agent or an argument list that flai writes again is not kept.
+Removing a tier, or renaming it, removes its comments with it.
+
+An agent and a command of the `kluster:` block keep their comments too, and a value given as it already is leaves its lines as they are:
+
+- An agent's comments stay with each key still in it, those of its `config` and its `roles` among them. The comments of a removed key stay where it was.
+- A command written as a list, an argument a line, keeps that layout. The comments of each argument still in it stay with it, and those of a removed one go above the command's key.
+- A command written in brackets stays in brackets. When it changes, flai writes it on one line, and the comments inside it go above its key.
 
 flai checks the whole manifest as it would be after the change, as `flai check` does. A key it does not write, a value not of its key's kind, or anything wrong with the result is refused, each with its field and the reason, such as `orchestration.release.value: -1 is not an amount of zero or more; write …`. Nothing is written, and the exit status is 1. A problem elsewhere in the manifest is refused too, so fix it by hand first. With `--json` a refusal is `{"refused": [{"field": ..., "reason": ...}]}`, and a change `{"set": [...], "unset": [...]}`, with `commit` when it was committed.
 
