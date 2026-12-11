@@ -41,7 +41,9 @@ current-context: k3d-demo-integration
 // .flai-cache/agents/S-0007/kluster, with a record at klusterHead, a deploy
 // log, a state folder, and a kubeconfig; and no .flai-cache/kluster and no
 // kluster config at the main checkout's root. The session is S-0007's
-// agent, with a KUBECONFIG of its own and no API host. It returns the main
+// agent, with a KUBECONFIG of its own and no API host, and the git on PATH
+// shows, at klusterHead alone, the files of the folder FAKE_SHOWN names, the
+// one it runs in, the worktree, unless a test sets it. It returns the main
 // checkout, the worktree, and the copy.
 func containerProject(t *testing.T) (main, wt string, cp kluster.Folder) {
 	t.Helper()
@@ -83,6 +85,12 @@ func containerProject(t *testing.T) (main, wt string, cp kluster.Folder) {
 			t.Fatalf("a container does not mount %s", absent)
 		}
 	}
+	bin := t.TempDir()
+	if err := os.WriteFile(filepath.Join(bin, "git"), []byte("#!/bin/sh\ncase \"$1 $2\" in \"show "+klusterHead+":\"*) exec cat \"${FAKE_SHOWN:-.}/${2#*:}\" ;; esac\nexit 128\n"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("PATH", bin+string(os.PathListSeparator)+os.Getenv("PATH"))
+	t.Setenv("FAKE_SHOWN", "")
 	t.Setenv("FLAI_STORY", "")
 	t.Setenv("FLAI_AGENT", "agent-S-0007")
 	t.Setenv("KUBECONFIG", "/elsewhere/kubeconfig")
@@ -179,6 +187,36 @@ func TestKlusterEnvInAContainerPrintsTheCopysVariables(t *testing.T) {
 	out, errOut, code = runKlusterExit(t, wt, "kluster", "env", "S-0007")
 	if want := "export KUBECONFIG='" + filepath.Join(string(cp), "agents", "s-0007.container.kubeconfig") + "'"; code != 0 || !slices.Contains(strings.Split(out, "\n"), want) {
 		t.Errorf("env with an API host prints %q: %d %s %s", want, code, out, errOut)
+	}
+}
+
+// I-0457: in a container too, flai kluster env and exec name the cluster
+// the branch's kluster: block named at the commit the namespace was deployed
+// at, not the one main's manifest and the worktree's files name since.
+func TestKlusterEnvAndExecInAContainerNameTheBranchsCluster(t *testing.T) {
+	_, wt, cp := containerProject(t)
+	m := filepath.Join(wt, "system-flow.yaml")
+	b, err := os.ReadFile(m)
+	if err != nil {
+		t.Fatal(err)
+	}
+	shown := t.TempDir()
+	t.Setenv("FAKE_SHOWN", shown)
+	writeFiles(t, shown, map[string]string{
+		"system-flow.yaml":        strings.Replace(string(b), "config: integration/kluster.yaml", "config: integration/branch.yaml", 1),
+		"integration/branch.yaml": "name: branch-cluster\nprovider: k3d\n",
+	})
+	out, errOut, code := runKlusterExit(t, wt, "kluster", "env", "S-0007", "--json")
+	var vars map[string]string
+	if code != 0 || json.Unmarshal([]byte(out), &vars) != nil {
+		t.Fatalf("env in a container: %d %s %s", code, out, errOut)
+	}
+	if vars["FLAI_KLUSTER_NAME"] != "branch-cluster" || vars["FLAI_KLUSTER_CONTEXT"] != "k3d-branch-cluster" || vars["KUBECONFIG"] != cp.AgentKubeconfig("s-0007") {
+		t.Errorf("env names the branch's cluster, with the copy's kubeconfig: %v", vars)
+	}
+	out, errOut, code = runKlusterExit(t, wt, "kluster", "exec", "S-0007", "--", "sh", "-c", `echo "$FLAI_KLUSTER_NAME $FLAI_KLUSTER_CONTEXT"`)
+	if code != 0 || out != "branch-cluster k3d-branch-cluster\n" {
+		t.Errorf("exec runs with that cluster: %d %q %s", code, out, errOut)
 	}
 }
 

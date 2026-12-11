@@ -1268,6 +1268,7 @@ func TestKlusterExecRefusals(t *testing.T) {
 			}
 		}
 	}
+	commitMain(t, root)
 	if err := os.RemoveAll(wt); err != nil {
 		t.Fatal(err)
 	}
@@ -1282,6 +1283,83 @@ func TestKlusterExecRefusals(t *testing.T) {
 	}
 	if _, err := os.Stat(marker); err == nil {
 		t.Errorf("a refusal runs nothing")
+	}
+}
+
+// commitMain makes a deployProject's main checkout a git repository with
+// the kluster: block committed, where git reads the record's commit once the
+// story's worktree, which shares its commits outside a test, is gone.
+func commitMain(t *testing.T, root string) {
+	t.Helper()
+	realGitIn(t, root, "init", "-q", "-b", "main")
+	realGitIn(t, root, "add", "system-flow.yaml", "integration")
+	realGitIn(t, root, "commit", "-q", "-m", "main")
+}
+
+// execBranchCluster is an execProject whose story's branch commits a
+// kluster: block naming a config of its own, whose cluster is
+// branch-cluster, while main's names demo-integration; the namespace's
+// record is at that commit, which it returns with the root.
+func execBranchCluster(t *testing.T) (root, commit string) {
+	t.Helper()
+	root, wt := execProject(t, kluster.OutcomePassed, true)
+	b, err := os.ReadFile(filepath.Join(wt, "system-flow.yaml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	commit = commitStory(t, root, map[string]string{
+		"system-flow.yaml":        strings.Replace(string(b), "config: integration/kluster.yaml", "config: integration/branch.yaml", 1),
+		"integration/branch.yaml": "name: branch-cluster\nprovider: k3d\n",
+	})
+	recordAt(t, root, commit)
+	return root, commit
+}
+
+// recordAt writes S-0007's namespace's record as a passed deploy at commit.
+func recordAt(t *testing.T, root, commit string) {
+	t.Helper()
+	b, err := json.Marshal(kluster.Record{Story: "S-0007", Namespace: "s-0007", Commit: commit, Outcome: kluster.OutcomePassed, StartedAt: queuedAt})
+	if err != nil {
+		t.Fatal(err)
+	}
+	writeFiles(t, root, map[string]string{".flai-cache/kluster/deployments/s-0007.json": string(b)})
+}
+
+// I-0457: on a branch whose kluster: block names another cluster than
+// main's, flai kluster env and exec give the story's agent the cluster its
+// namespace was deployed to. Before S-0934 they gave main's.
+func TestKlusterEnvAndExecNameTheClusterTheBranchDeployedTo(t *testing.T) {
+	root, commit := execBranchCluster(t)
+	out, errOut, code := runKlusterExit(t, root, "kluster", "env", "S-0007", "--json")
+	var vars map[string]string
+	if code != 0 || json.Unmarshal([]byte(out), &vars) != nil {
+		t.Fatalf("env --json: %d %s %s", code, out, errOut)
+	}
+	if vars["FLAI_KLUSTER_NAME"] != "branch-cluster" || vars["FLAI_KLUSTER_CONTEXT"] != "k3d-branch-cluster" || vars["FLAI_KLUSTER_COMMIT"] != commit || vars["KUBECONFIG"] != kluster.AgentKubeconfigPath(root, "S-0007") {
+		t.Errorf("env gives the cluster the namespace was deployed to, at %s: %v", commit, vars)
+	}
+	out, errOut, code = runKlusterExit(t, root, "kluster", "exec", "S-0007", "--", "sh", "-c", `echo "$FLAI_KLUSTER_NAME $FLAI_KLUSTER_CONTEXT"`)
+	if code != 0 || out != "branch-cluster k3d-branch-cluster\n" {
+		t.Errorf("exec runs with that cluster: %d %q %s", code, out, errOut)
+	}
+}
+
+// ADR-0353 §5: where the kluster: block cannot be read at the commit the
+// namespace was deployed at, flai kluster env and exec refuse, naming the
+// commit, and run nothing, rather than give main's cluster.
+func TestKlusterEnvAndExecRefuseABlockUnreadAtTheRecordsCommit(t *testing.T) {
+	root, _ := execBranchCluster(t)
+	const gone = "fedcba9876543210fedcba9876543210fedcba98"
+	recordAt(t, root, gone)
+	marker := filepath.Join(t.TempDir(), "ran")
+	for _, args := range [][]string{{"env", "S-0007"}, {"exec", "S-0007", "--", "touch", marker}} {
+		out, errOut, code := runKlusterExit(t, root, append([]string{"kluster"}, args...)...)
+		if code != 1 || out != "" || !strings.Contains(errOut, "the kluster: block S-0007's namespace s-0007 was deployed with cannot be read at fedcba987654") {
+			t.Errorf("%s: %d %q %s", args[0], code, out, errOut)
+		}
+	}
+	if _, err := os.Stat(marker); err == nil {
+		t.Error("a refusal runs nothing")
 	}
 }
 
@@ -1306,6 +1384,7 @@ func envNames(t *testing.T, out string) []string {
 // the operator's shell prints them for the story given.
 func TestKlusterEnvPrintsTheNamespacesVariables(t *testing.T) {
 	root, wt := execProject(t, kluster.OutcomePassed, true)
+	commitMain(t, root)
 	if err := os.RemoveAll(wt); err != nil {
 		t.Fatal(err)
 	}
@@ -1438,4 +1517,14 @@ func TestKlusterEnvRefusals(t *testing.T) {
 		t.Fatal(err)
 	}
 	check("no record", []string{"S-0007's namespace s-0007 has no record", "flai kluster deploy S-0007 --job"}, "S-0007")
+	m := filepath.Join(root, "system-flow.yaml")
+	b, err := os.ReadFile(m)
+	if err != nil {
+		t.Fatal(err)
+	}
+	before, _, _ := strings.Cut(string(b), "kluster:\n")
+	if err := os.WriteFile(m, []byte(before), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	check("no block", []string{"has no kluster: block"}, "S-0007")
 }
