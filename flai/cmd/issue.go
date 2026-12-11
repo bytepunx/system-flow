@@ -14,6 +14,7 @@ import (
 	"github.com/spf13/cobra"
 
 	"github.com/bytepunx/system-flow/flai/internal/analysis"
+	"github.com/bytepunx/system-flow/flai/internal/closeout"
 	"github.com/bytepunx/system-flow/flai/internal/issues"
 	"github.com/bytepunx/system-flow/flai/internal/itemnew"
 	"github.com/bytepunx/system-flow/flai/internal/storygit"
@@ -742,6 +743,11 @@ type issueStoryMade struct {
 	Committed   bool                  `json:"committed"`
 	Commit      string                `json:"commit,omitempty"`
 	CommitError string                `json:"commit_error,omitempty"`
+	// With --story, the commit of the issue's edit on the recording story's
+	// branch, what it added to that story's touches, and why it failed.
+	IssueCommit      *storygit.Commit `json:"issue_commit,omitempty"`
+	TouchesAdded     []string         `json:"touches_added,omitempty"`
+	IssueCommitError string           `json:"issue_commit_error,omitempty"`
 }
 
 func newIssueStoryCmd(a *app) *cobra.Command {
@@ -767,10 +773,15 @@ place and refuses it, leaving nothing, if it reports anything the story
 introduces (exit 4). A closed issue, or one an open story already links, is
 refused and nothing changes. --story reads the issue from that story's
 worktree, where the issues it recorded are until it is accepted, and names the
-story in the issue there, for that story to commit; the new story is made in
-wip/ as always. --autocommit commits the new story, its epic, and the issue
-it names on their own, unless the project sets dashboard.autocommit: false.
-Nothing is pushed.`,
+new story in the issue there. It commits the issue and summary.md, and only
+those, on that story's branch as docs: [S-nnnn] ..., and adds them to that
+story's touches; the new story is made in wip/ as always. It is refused, with
+nothing written, while that worktree has a rebase unfinished, another branch
+checked out, or a job of flai serve's, such as a close-out, running. When that
+commit fails, the new story stays and the output says why. --autocommit
+commits the new story, its epic, and, without --story, the issue it names on
+their own, unless the project sets dashboard.autocommit: false. Nothing is
+pushed.`,
 		Example: `  flai issue story I-0007
   flai issue story I-0007 --epic E-0002 --autocommit
   flai issue story I-0012 --story S-0198`,
@@ -784,7 +795,10 @@ Nothing is pushed.`,
 			if err != nil {
 				return fmt.Errorf("making a story for %s: %w", args[0], err)
 			}
-			src := issues.RepoFor(repo, story)
+			src, recorder := repo, ""
+			if wt, ok := issues.Worktree(repo, story); strings.TrimSpace(story) != "" && ok {
+				src, recorder = wt, workitem.CanonicalID(strings.TrimSpace(story))
+			}
 			is, err := issues.Get(src, args[0])
 			if err != nil {
 				return err
@@ -798,6 +812,11 @@ Nothing is pushed.`,
 			}
 			if id := issues.LinkedBy(is, items); id != "" {
 				return fmt.Errorf("%s is already linked by open story %s, so no story was made for it; work it in %s, or cancel %s first", is.ID, id, id, id)
+			}
+			if recorder != "" {
+				if err := storygit.CommitRefusal(a.runner, repo, recorder, os.Getenv(closeout.JobEnv)); err != nil {
+					return fmt.Errorf("making a story for %s: %w", is.ID, err)
+				}
 			}
 			now := a.now()
 			draft := issues.ForStory(is, now, cycle)
@@ -813,8 +832,9 @@ Nothing is pushed.`,
 				if err := issues.LinkStory(is, it.ID, now); err != nil {
 					return nil, fmt.Errorf("naming it in %s's Remediation section: %w", is.ID, err)
 				}
-				// an issue in another story's worktree is that story's to commit
-				if src.Root != repo.Root {
+				// the issue in a story's worktree is committed on that story's
+				// branch below
+				if recorder != "" {
 					return nil, nil
 				}
 				return []string{is.Path}, nil
@@ -825,10 +845,19 @@ Nothing is pushed.`,
 			if err != nil {
 				return fmt.Errorf("making a story for %s: %w", is.ID, err)
 			}
+			var onBranch storyCommitted
+			issueErr := ""
+			if recorder != "" {
+				onBranch, err = a.commitLinkedIssue(repo, src, is, recorder, res.Item.ID, now, trailers)
+				if err != nil {
+					issueErr = err.Error()
+				}
+			}
 			if a.jsonOut {
 				return a.printJSON(issueStoryMade{ID: res.Item.ID, Title: res.Item.Title, Nature: res.Item.Nature, Path: res.Path, Issue: is.ID,
 					Draft: res.Item.Draft, CostOfDelay: res.Item.CostOfDelay,
-					Committed: res.Committed, Commit: res.Commit, CommitError: res.CommitError})
+					Committed: res.Committed, Commit: res.Commit, CommitError: res.CommitError,
+					IssueCommit: onBranch.commit, TouchesAdded: onBranch.touches.Story, IssueCommitError: issueErr})
 			}
 			fmt.Fprintf(a.out, "%s %s\n  %s\n", res.Item.ID, res.Item.Title, res.Path)
 			switch {
@@ -837,13 +866,36 @@ Nothing is pushed.`,
 			case res.CommitError != "":
 				fmt.Fprintf(a.out, "  NOT committed (%s)\n", firstLine(res.CommitError))
 			}
+			if recorder == "" {
+				return nil
+			}
+			if onBranch.commit != nil || issueErr == "" {
+				onBranch.print(a)
+			}
+			if issueErr != "" {
+				fmt.Fprintf(a.out, "%s in %s's worktree: %s\n", is.ID, recorder, firstLine(issueErr))
+			}
 			return nil
 		},
 	}
 	c.Flags().StringVar(&epic, "epic", "", "parent epic ID (optional: a story need not belong to one)")
-	c.Flags().StringVar(&story, "story", "", "read the issue from this story's worktree when it has one")
+	c.Flags().StringVar(&story, "story", "", "read the issue from this story's worktree when it has one, and commit the issue on its branch")
 	c.Flags().StringVar(&owner, "owner", "", "owner (default: config author)")
-	c.Flags().BoolVar(&autocommit, "autocommit", false, "commit the new story, its epic, and the issue it names on their own, unless dashboard.autocommit is false")
-	c.Flags().StringArrayVar(&trailers, "trailer", nil, "trailer line for the commit (repeatable)")
+	c.Flags().BoolVar(&autocommit, "autocommit", false, "commit the new story, its epic, and, without --story, the issue it names on their own, unless dashboard.autocommit is false")
+	c.Flags().StringArrayVar(&trailers, "trailer", nil, "trailer line for each commit made (repeatable)")
 	return c
+}
+
+// commitLinkedIssue commits is, which names the story made from it, and the
+// summary written again, on the branch of recorder, the story whose worktree
+// src the issue is in, and widens recorder's touches to them.
+func (a *app) commitLinkedIssue(repo, src *workitem.Repo, is *issues.Issue, recorder, made string, now time.Time, trailers []string) (storyCommitted, error) {
+	if _, err := issues.WriteSummary(src, now); err != nil {
+		return storyCommitted{}, fmt.Errorf("%s names %s in %s's worktree and is not committed: %s was not regenerated: %w", is.ID, made, recorder, issues.SummaryPath(src), err)
+	}
+	paths, err := issueWritten(src, is)
+	if err != nil {
+		return storyCommitted{}, err
+	}
+	return a.commitForStory(&storyCommit{repo: repo, dir: src.Root, story: recorder, trailers: trailers}, "link "+is.ID+" "+is.Title+" to "+made+", made from it", paths)
 }

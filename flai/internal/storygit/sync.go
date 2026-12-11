@@ -19,7 +19,6 @@ import (
 	"github.com/bytepunx/system-flow/flai/internal/execx"
 	"github.com/bytepunx/system-flow/flai/internal/gitver"
 	"github.com/bytepunx/system-flow/flai/internal/messages"
-	"github.com/bytepunx/system-flow/flai/internal/proc"
 	"github.com/bytepunx/system-flow/flai/internal/release"
 	"github.com/bytepunx/system-flow/flai/internal/threads"
 	"github.com/bytepunx/system-flow/flai/internal/workflow"
@@ -627,17 +626,16 @@ func JobRefusal(repo *workitem.Repo, story, own, again string) error {
 	if again == "" {
 		again = "flai stream sync " + story
 	}
-	cacheDir := repo.CacheDir()
-	j, ok, err := closeout.RunningJob(cacheDir, story, proc.StillRuns)
+	j, err := jobRunning(repo, story, own)
 	if err != nil {
 		return fmt.Errorf("read whether a job of %s's runs before syncing %s: %w", story, Branch(story), err)
 	}
-	if !ok || (own != "" && j.ID == own) {
+	if j == nil {
 		return nil
 	}
 	return fmt.Errorf("%s's %s %s runs in its worktree, so %s is not synced: a rebase now would change the files its tiers read and lose its run (I-0424); its log is %s. "+
 		"Wait for the job's verified event (the MCP tool wait_for_events), or for it to end, then run %s again and ask for the close-out again",
-		story, jobKind(j), j.ID, Branch(story), relPath(filepath.Dir(cacheDir), closeout.JobLogPath(cacheDir, j)), again)
+		story, jobKind(*j), j.ID, Branch(story), jobLog(repo, *j), again)
 }
 
 // jobKind names the kind of job j is, as a refusal names it.

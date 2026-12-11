@@ -1995,6 +1995,49 @@ func deadPID(t *testing.T) int {
 	return cmd.ProcessState.Pid()
 }
 
+// CommitRefusal refuses a story's worktree on another branch, with a rebase
+// unfinished, or with a job of flai serve's running in it that is not the
+// caller's own (I-0456), and no other.
+func TestCommitRefusalSaysWhyNothingCanBeCommittedInTheWorktree(t *testing.T) {
+	repo := &workitem.Repo{Root: gitRepo(t)}
+	wt := repo.WorktreePath("S-0001")
+	git(t, repo.Root, "worktree", "add", "-q", "-b", Branch("S-0001"), wt)
+	refused := func(own, want string) {
+		t.Helper()
+		if err := CommitRefusal(execx.System{}, repo, "S-1", own); err == nil || !strings.Contains(err.Error(), want) || !strings.Contains(err.Error(), "nothing was written") {
+			t.Errorf("the refusal lacks %q: %v", want, err)
+		}
+	}
+	allowed := func(own string) {
+		t.Helper()
+		if err := CommitRefusal(execx.System{}, repo, "S-1", own); err != nil {
+			t.Errorf("refused: %v", err)
+		}
+	}
+	allowed("")
+
+	job := runningJob("", "")
+	writeJob(t, repo.CacheDir(), job)
+	refused("", "S-0001's close-out job S-0001-20261208T090000Z runs in its worktree")
+	refused("", ".flai-cache/verify/jobs/S-0001.log")
+	allowed(job.ID)
+	job.Ended = syncClock.Add(time.Minute)
+	writeJob(t, repo.CacheDir(), job)
+	allowed("")
+
+	rebase := gitOut(t, wt, "rev-parse", "--path-format=absolute", "--git-path", "rebase-merge")
+	if err := os.MkdirAll(rebase, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	refused("", "a rebase is unfinished in "+wt)
+	if err := os.Remove(rebase); err != nil {
+		t.Fatal(err)
+	}
+
+	git(t, wt, "checkout", "-q", "-b", "elsewhere")
+	refused("", "has elsewhere checked out, not story/S-0001")
+}
+
 // JobRefusal refuses while a close-out, rebase and resolve, or state job of
 // the story runs, naming the job, its kind, its log, and what to do; and
 // refuses nothing once it ended, while the one that runs is the caller's

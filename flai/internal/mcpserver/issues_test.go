@@ -137,29 +137,58 @@ func TestIssueStoryCarriesTheIssuesStrategicUsage(t *testing.T) {
 func TestIssueStoryReadsAStorysWorktree(t *testing.T) {
 	t.Parallel()
 	f := setup(t)
-	wt := *f.repo
-	wt.Root = f.repo.WorktreePath(f.story.ID)
-	if err := os.MkdirAll(wt.Root, 0o755); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := issues.New(&wt, issues.NewOptions{Title: "Only on the branch", Class: "efficiency", Story: f.story.ID, Now: t0}); err != nil {
-		t.Fatal(err)
+	wt := storyGit(t, f)
+	if _, failed := f.call(t, "issue_new", map[string]any{"title": "Only on the branch", "class": "efficiency", "story": f.story.ID, "commit": true}); failed != "" {
+		t.Fatal(failed)
 	}
 	if _, failed := f.call(t, "issue_story", map[string]any{"id": "I-0001"}); !strings.Contains(failed, "I-0001 not found") {
 		t.Errorf("without story the issue is read from the project, which has none: %q", failed)
 	}
-	out, failed := f.call(t, "issue_story", map[string]any{"id": "I-0001", "story": f.story.ID})
+	out, failed := f.call(t, "issue_story", map[string]any{"id": "I-0001", "story": f.story.ID, "trailers": []string{"Co-Authored-By: t <t@t>"}})
 	if failed != "" {
 		t.Fatal(failed)
 	}
 	if out["nature"] != "improvement" || !strings.HasPrefix(out["path"].(string), "wip/kanban/stories/") {
 		t.Errorf("issue_story with story: %v", out)
 	}
-	if _, err := os.Stat(filepath.Join(wt.Root, "wip")); err == nil {
+	if _, err := os.Stat(filepath.Join(wt.Root, out["path"].(string))); err == nil {
 		t.Error("the story should be made in the main checkout's wip, not the worktree's")
 	}
-	if is, err := issues.Get(&wt, "I-0001"); err != nil || !strings.Contains(is.Body, "Story "+out["id"].(string)+" remediates this issue") {
+	if is, err := issues.Get(wt, "I-0001"); err != nil || !strings.Contains(is.Body, "Story "+out["id"].(string)+" remediates this issue") {
 		t.Errorf("the issue in the worktree should name the story: %v %+v", err, is)
+	}
+	// I-0456: and it is committed there, on that story's branch
+	subject := "docs: [" + f.story.ID + "] link I-0001 Only on the branch to " + out["id"].(string) + ", made from it"
+	message, _, ahead := lastCommit(t, wt.Root)
+	if message != subject+"\n\nCo-Authored-By: t <t@t>" || ahead != "2" || field(out, "issue_commit.subject") != subject || out["issue_commit_error"] != nil {
+		t.Errorf("the issue should be committed on %s's branch: %q, %s ahead, %v", f.story.ID, message, ahead, out)
+	}
+	if st := gitIn(t, wt.Root, "status", "--porcelain"); st != "" {
+		t.Errorf("the worktree should be left clean: %q", st)
+	}
+}
+
+// I-0456: issue_story is refused, and nothing is written, while the recording
+// story's worktree has a rebase unfinished.
+func TestIssueStoryIsRefusedDuringARebase(t *testing.T) {
+	t.Parallel()
+	f := setup(t)
+	wt := storyGit(t, f)
+	if _, failed := f.call(t, "issue_new", map[string]any{"title": "Only on the branch", "class": "efficiency", "story": f.story.ID, "commit": true}); failed != "" {
+		t.Fatal(failed)
+	}
+	if err := os.MkdirAll(gitIn(t, wt.Root, "rev-parse", "--path-format=absolute", "--git-path", "rebase-merge"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	before := gitIn(t, f.repo.Root, "status", "--porcelain")
+	if _, failed := f.call(t, "issue_story", map[string]any{"id": "I-0001", "story": f.story.ID}); !strings.Contains(failed, "a rebase is unfinished in ") || !strings.Contains(failed, "nothing was written") {
+		t.Errorf("not refused: %q", failed)
+	}
+	if st := gitIn(t, wt.Root, "status", "--porcelain"); st != "" {
+		t.Errorf("a refusal should write nothing in the worktree: %q", st)
+	}
+	if st := gitIn(t, f.repo.Root, "status", "--porcelain"); st != before {
+		t.Errorf("a refusal should make no story: %q", st)
 	}
 }
 

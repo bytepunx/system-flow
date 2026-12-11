@@ -9,7 +9,9 @@ import (
 	"testing"
 	"time"
 
+	"github.com/bytepunx/system-flow/flai/internal/closeout"
 	"github.com/bytepunx/system-flow/flai/internal/issues"
+	"github.com/bytepunx/system-flow/flai/internal/proc"
 	"github.com/bytepunx/system-flow/flai/internal/usage"
 	"github.com/bytepunx/system-flow/flai/internal/workitem"
 )
@@ -275,7 +277,8 @@ func TestIssueStory(t *testing.T) {
 // The dashboard makes a story from an issue as it makes any item: as the
 // manifest's owner, committed on its own with its trailer, and with it the
 // issue that now names it (S-0203). An issue in another story's worktree is
-// named there and left for that story to commit.
+// named there and committed on that story's branch, never in the main
+// checkout (I-0456).
 func TestIssueStoryAutocommit(t *testing.T) {
 	t.Parallel()
 	root := bodyProject(t)
@@ -312,24 +315,19 @@ func TestIssueStoryAutocommit(t *testing.T) {
 		t.Errorf("nothing should be left uncommitted: %q", st)
 	}
 
-	wt := filepath.Join(root, ".flai-cache", "worktrees", "S-0005")
-	_ = os.MkdirAll(filepath.Join(wt, "design", "issues"), 0o755)
-	for _, f := range []string{"system-flow.yaml", "design/issues/I-0001-fixture-was-ignored.md"} {
-		data, _ := os.ReadFile(filepath.Join(root, f))
-		_ = os.WriteFile(filepath.Join(wt, f), data, 0o644)
-	}
-	if _, errOut, code := runIn(t, wt, "issue", "new", "Only on the branch", "--class", "defect", "--story", "S-0005"); code != 0 {
-		t.Fatalf("issue new in the worktree: %s", errOut)
-	}
+	wt := branchIssueWorktree(t, root)
 	out, errOut, code = runIn(t, root, "issue", "story", "I-0002", "--story", "S-0005", "--autocommit", "--json")
-	if code != 0 || json.Unmarshal([]byte(out), &made) != nil || made.ID != "S-0002" || !made.Committed {
+	if code != 0 || json.Unmarshal([]byte(out), &made) != nil || made.ID != "S-0006" || !made.Committed {
 		t.Fatalf("issue story --story --autocommit: %d %s %s", code, out, errOut)
 	}
-	if show := gitIn(t, root, "show", "--stat", "--format=%s", "HEAD"); !strings.Contains(show, "S-0002-only-on-the-branch.md") || !strings.Contains(show, "1 file changed") {
+	if show := gitIn(t, root, "show", "--stat", "--format=%s", "HEAD"); !strings.Contains(show, "S-0006-only-on-the-branch.md") || !strings.Contains(show, "1 file changed") {
 		t.Errorf("the commit should hold the story only, not the worktree's issue: %s", show)
 	}
-	if data := readIssueFile(t, wt, "I-0002-only-on-the-branch.md"); !strings.Contains(string(data), "Story S-0002 remediates this issue") {
+	if data := readIssueFile(t, wt, "I-0002-only-on-the-branch.md"); !strings.Contains(string(data), "Story S-0006 remediates this issue") {
 		t.Errorf("the worktree's issue should name the story:\n%s", data)
+	}
+	if st := gitIn(t, wt, "status", "--porcelain"); st != "" {
+		t.Errorf("nothing should be left uncommitted in the worktree: %q", st)
 	}
 	if st := strings.TrimSpace(gitIn(t, root, "status", "--porcelain")); st != "" {
 		t.Errorf("nothing should be left uncommitted in the main checkout: %q", st)
@@ -410,23 +408,12 @@ func readIssueFile(t *testing.T, root, name string) []byte {
 // in the main checkout.
 func TestIssueStoryWorktree(t *testing.T) {
 	t.Parallel()
-	root := issueProject(t)
-	wt := filepath.Join(root, ".flai-cache", "worktrees", "S-0005")
-	if err := os.MkdirAll(wt, 0o755); err != nil {
-		t.Fatal(err)
-	}
+	root := bodyProject(t)
 	if _, errOut, code := runIn(t, root, "issue", "new", "On main", "--class", "efficiency", "--story", "S-0004"); code != 0 {
 		t.Fatalf("issue new in the root: %s", errOut)
 	}
 	// the worktree holds main's issues as of its last sync, and its own
-	_ = os.MkdirAll(filepath.Join(wt, "design", "issues"), 0o755)
-	for _, f := range []string{"system-flow.yaml", "design/issues/I-0001-on-main.md"} {
-		data, _ := os.ReadFile(filepath.Join(root, f))
-		_ = os.WriteFile(filepath.Join(wt, f), data, 0o644)
-	}
-	if _, errOut, code := runIn(t, wt, "issue", "new", "Only on the branch", "--class", "defect", "--story", "S-0005"); code != 0 {
-		t.Fatalf("issue new in the worktree: %s", errOut)
-	}
+	wt := branchIssueWorktree(t, root)
 
 	out, _, _ := runIn(t, root, "issue", "list", "--story", "S-5")
 	if !strings.Contains(out, "Only on the branch") || strings.Contains(out, "On main") {
@@ -444,14 +431,15 @@ func TestIssueStoryWorktree(t *testing.T) {
 	if _, errOut, code := runIn(t, root, "issue", "story", "I-0002"); code == 0 || !strings.Contains(errOut, "I-0002 not found") {
 		t.Errorf("without --story the issue is read from the root, which has no I-0002: %d %s", code, errOut)
 	}
-	out, errOut, code := runIn(t, root, "issue", "story", "I-0002", "--story", "S-0005")
-	if code != 0 || out != "S-0001 Only on the branch\n  wip/kanban/stories/S-0001-only-on-the-branch.md\n" {
+	out, errOut, code := runIn(t, root, "issue", "story", "I-0002", "--story", "S-5")
+	if code != 0 || out != "S-0006 Only on the branch\n  wip/kanban/stories/S-0006-only-on-the-branch.md\ncommit: "+gitIn(t, wt, "rev-parse", "HEAD")[:12]+
+		" docs: [S-0005] link I-0002 Only on the branch to S-0006, made from it\ntouches: nothing to add\n" {
 		t.Fatalf("issue story --story: %d %q %s", code, out, errOut)
 	}
-	if _, err := os.Stat(filepath.Join(wt, "wip", "kanban", "stories")); err == nil {
+	if _, err := os.Stat(filepath.Join(wt, "wip", "kanban", "stories", "S-0006-only-on-the-branch.md")); err == nil {
 		t.Error("the story should be made in the main checkout's wip, not the worktree's")
 	}
-	if data := readIssueFile(t, wt, "I-0002-only-on-the-branch.md"); !strings.Contains(string(data), "Story S-0001 remediates this issue") {
+	if data := readIssueFile(t, wt, "I-0002-only-on-the-branch.md"); !strings.Contains(string(data), "Story S-0006 remediates this issue") {
 		t.Errorf("the issue in the worktree should name the story:\n%s", data)
 	}
 	if _, err := os.Stat(filepath.Join(root, "design", "issues", "I-0002-only-on-the-branch.md")); err == nil {
@@ -459,12 +447,128 @@ func TestIssueStoryWorktree(t *testing.T) {
 	}
 	out, _, _ = runIn(t, root, "issue", "list", "--story", "S-0005", "--json")
 	var list []map[string]any
-	if json.Unmarshal([]byte(out), &list) != nil || len(list) != 1 || list[0]["title"] != "Only on the branch" || list[0]["story"] != "S-0001" {
-		t.Errorf("list --story --json should give the worktree's issue, linked by S-0001: %s", out)
+	if json.Unmarshal([]byte(out), &list) != nil || len(list) != 1 || list[0]["title"] != "Only on the branch" || list[0]["story"] != "S-0006" {
+		t.Errorf("list --story --json should give the worktree's issue, linked by S-0006: %s", out)
 	}
 	_, errOut, code = runIn(t, root, "issue", "story", "I-0002", "--story", "S-0005")
-	if code == 0 || !strings.Contains(errOut, "already linked by open story S-0001") {
+	if code == 0 || !strings.Contains(errOut, "already linked by open story S-0006") {
 		t.Errorf("the worktree's issue, now linked, should be refused: %d %s", code, errOut)
+	}
+}
+
+// branchIssueWorktree gives the project at root, which holds I-0001, an
+// in-progress story S-0005 with its worktree, which it returns, and commits
+// I-0002 "Only on the branch" on its branch. Both checkouts are clean.
+func branchIssueWorktree(t *testing.T, root string) string {
+	t.Helper()
+	storyIn(t, root, "S-0005", "in-progress")
+	writeIn(t, root, "design/conventions/README.md", "# c\n")
+	gitIn(t, root, "add", "-A")
+	gitIn(t, root, "commit", "-q", "-m", "the recording story")
+	wt := filepath.Join(root, ".flai-cache", "worktrees", "S-0005")
+	gitIn(t, root, "worktree", "add", "-q", "-b", "story/S-0005", wt, "main")
+	if _, errOut, code := runIn(t, wt, "issue", "new", "Only on the branch", "--class", "defect", "--story", "S-0005", "--commit"); code != 0 {
+		t.Fatalf("issue new in the worktree: %s", errOut)
+	}
+	gitIn(t, root, "add", "-A")
+	gitIn(t, root, "commit", "-q", "-m", "its touches")
+	return wt
+}
+
+// I-0456: flai issue story --story commits the issue that names the new
+// story, and summary.md, on the recording story's branch, so that story's
+// worktree is as clean as it was; what else the worktree holds uncommitted
+// stays so, and --json gives the commit.
+func TestIssueStoryCommitsTheIssueOnTheRecordingStorysBranch(t *testing.T) {
+	t.Parallel()
+	root := bodyProject(t)
+	if _, errOut, code := runIn(t, root, "issue", "new", "On main", "--class", "efficiency"); code != 0 {
+		t.Fatalf("issue new in the root: %s", errOut)
+	}
+	wt := branchIssueWorktree(t, root)
+	writeIn(t, wt, "scratch.md", "not the command's\n")
+	before := gitIn(t, wt, "rev-list", "--count", "main..HEAD")
+
+	out, errOut, code := runIn(t, root, "issue", "story", "I-0002", "--story", "S-0005", "--trailer", "Co-Authored-By: t <t@t>", "--json")
+	var made struct {
+		ID           string
+		Committed    bool
+		IssueCommit  struct{ Hash, Subject string } `json:"issue_commit"`
+		CommitFailed string                         `json:"issue_commit_error"`
+	}
+	if code != 0 || json.Unmarshal([]byte(out), &made) != nil {
+		t.Fatalf("issue story --story: %d %s %s", code, out, errOut)
+	}
+	subject := "docs: [S-0005] link I-0002 Only on the branch to " + made.ID + ", made from it"
+	if made.Committed || made.CommitFailed != "" || made.IssueCommit.Subject != subject || made.IssueCommit.Hash != gitIn(t, wt, "rev-parse", "HEAD") {
+		t.Errorf("the issue should be committed, and the story left: %s", out)
+	}
+	if got := gitIn(t, wt, "log", "-1", "--format=%B"); got != subject+"\n\nCo-Authored-By: t <t@t>" {
+		t.Errorf("the commit's message: %q", got)
+	}
+	if before != "1" || gitIn(t, wt, "rev-list", "--count", "main..HEAD") != "2" {
+		t.Errorf("one commit should be added to the story's branch: %s", gitIn(t, wt, "log", "--oneline", "main..HEAD"))
+	}
+	for _, f := range committedFiles(t, wt) {
+		if f != "design/issues/I-0002-only-on-the-branch.md" && f != "design/issues/summary.md" {
+			t.Errorf("the commit should hold the issue and the summary only: %s", f)
+		}
+	}
+	if st := gitIn(t, wt, "status", "--porcelain"); st != "?? scratch.md" {
+		t.Errorf("the worktree should hold only its other file uncommitted: %q", st)
+	}
+	if st := gitIn(t, root, "status", "--porcelain"); st != "?? wip/kanban/stories/"+made.ID+"-only-on-the-branch.md" {
+		t.Errorf("the main checkout should hold only the new story uncommitted: %q", st)
+	}
+}
+
+// I-0456: with a rebase unfinished in the recording story's worktree, or a
+// job of flai serve's running in it, flai issue story --story is refused,
+// saying so, and writes nothing in either checkout.
+func TestIssueStoryIsRefusedDuringARebaseOrAJob(t *testing.T) {
+	t.Parallel()
+	for name, c := range map[string]struct {
+		begin func(t *testing.T, root, wt string)
+		want  string
+	}{
+		"rebase": {func(t *testing.T, _, wt string) {
+			if err := os.MkdirAll(gitIn(t, wt, "rev-parse", "--path-format=absolute", "--git-path", "rebase-merge"), 0o755); err != nil {
+				t.Fatal(err)
+			}
+		}, "a rebase is unfinished in "},
+		"job": {func(t *testing.T, root, _ string) {
+			dir := closeout.Dir(filepath.Join(root, ".flai-cache"))
+			if err := os.MkdirAll(dir, 0o755); err != nil {
+				t.Fatal(err)
+			}
+			if err := closeout.WriteJob(dir, closeout.Job{ID: "S-0005-20261208T090000Z", Story: "S-0005", By: "agent-S-0005", Started: time.Now(),
+				ServePID: os.Getpid(), ServeStart: proc.Started(os.Getpid())}); err != nil {
+				t.Fatal(err)
+			}
+		}, "S-0005's close-out job S-0005-20261208T090000Z runs in its worktree"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			root := bodyProject(t)
+			if _, errOut, code := runIn(t, root, "issue", "new", "On main", "--class", "efficiency"); code != 0 {
+				t.Fatalf("issue new in the root: %s", errOut)
+			}
+			wt := branchIssueWorktree(t, root)
+			head := gitIn(t, wt, "rev-parse", "HEAD")
+			c.begin(t, root, wt)
+			_, errOut, code := runIn(t, root, "issue", "story", "I-0002", "--story", "S-0005", "--autocommit")
+			if code == 0 || !strings.Contains(errOut, c.want) || !strings.Contains(errOut, "nothing was written") {
+				t.Errorf("not refused: %d %s", code, errOut)
+			}
+			if got := gitIn(t, wt, "rev-parse", "HEAD"); got != head {
+				t.Errorf("the branch moved from %s to %s", head, got)
+			}
+			for _, dir := range []string{root, wt} {
+				if st := gitIn(t, dir, "status", "--porcelain"); st != "" {
+					t.Errorf("a refusal should write nothing in %s: %q", dir, st)
+				}
+			}
+		})
 	}
 }
 

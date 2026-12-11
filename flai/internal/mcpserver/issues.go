@@ -16,14 +16,16 @@ import (
 	"github.com/bytepunx/system-flow/flai/internal/workitem"
 )
 
-const issueStoryDescription = "Make a backlog story that remediates an open issue (S-0198), as flai issue story makes one: it takes the issue's title; its nature is remediation for a defect or a blocker, improvement otherwise; its goal links the issue and carries the issue's recommended solution. That link is what ties the issue to the story. The story is a draft (S-0203): the operator finalizes it before it can be ready. When the issue gives them, it carries the issue's cost of delay inputs, set by flai: time_lost_per_cycle from the issue's cost and count over the planning cycles since it was first reported, and the figures its Impact section gives, which take precedence; its Notes say how each was set. What strategic agents spent on the issue, its usage's strategic entries, is charged to the story and its epic (S-0227), and its Notes say so; the issue keeps its own. The issue's Remediation section then names the story. flai check runs with the story in place and refuses it, leaving nothing, if it reports anything the story introduces. A closed issue, or one an open story already links (named), is refused and nothing changes. epic is the story's epic (optional); story reads the issue from that story's worktree, where the issues it recorded are until it is accepted, and the story is named in the issue there, for that story to commit; the new story is made in wip/ as always. Nothing is committed."
+const issueStoryDescription = "Make a backlog story that remediates an open issue (S-0198), as flai issue story makes one: it takes the issue's title; its nature is remediation for a defect or a blocker, improvement otherwise; its goal links the issue and carries the issue's recommended solution. That link is what ties the issue to the story. The story is a draft (S-0203): the operator finalizes it before it can be ready. When the issue gives them, it carries the issue's cost of delay inputs, set by flai: time_lost_per_cycle from the issue's cost and count over the planning cycles since it was first reported, and the figures its Impact section gives, which take precedence; its Notes say how each was set. What strategic agents spent on the issue, its usage's strategic entries, is charged to the story and its epic (S-0227), and its Notes say so; the issue keeps its own. The issue's Remediation section then names the story. flai check runs with the story in place and refuses it, leaving nothing, if it reports anything the story introduces. A closed issue, or one an open story already links (named), is refused and nothing changes. epic is the story's epic (optional); story reads the issue from that story's worktree, where the issues it recorded are until it is accepted, and the new story is named in the issue there: the issue and summary.md, and only those, are committed on that story's branch as docs: [S-nnnn] <subject>, with trailers ending the message, and that story's touches are widened to them, as issue_bump with commit does (issue_commit gives the commit, touches_added what its touches gained). It is refused, and nothing is written, while that worktree has a rebase unfinished, another branch checked out, or a job of flai serve's, such as a close-out, running. A commit that fails once the story is made leaves the story and is told in issue_commit_error. The new story is made in wip/ as always, and it is not committed; nor, without story, is the issue."
 
 // IssueStoryIn makes a story from an issue (S-0198).
 type IssueStoryIn struct {
 	Project string `json:"project,omitempty" jsonschema:"the project, by key or folder: needed only when the server serves more than one"`
 	ID      string `json:"id" jsonschema:"the issue, such as I-0007 (any zero padding)"`
 	Epic    string `json:"epic,omitempty" jsonschema:"the story's epic (optional: a story need not belong to one)"`
-	Story   string `json:"story,omitempty" jsonschema:"read the issue from this story's worktree when it has one"`
+	Story   string `json:"story,omitempty" jsonschema:"read the issue from this story's worktree when it has one, and commit the issue on its branch"`
+
+	Trailers []string `json:"trailers,omitempty" jsonschema:"with story, lines that end the commit's message after a blank line, such as Co-Authored-By: Name <address>"`
 }
 
 func (in IssueStoryIn) project() string { return in.Project }
@@ -36,6 +38,10 @@ type IssueStoryOut struct {
 	Path   string `json:"path"`
 	Issue  string `json:"issue"`
 	Draft  bool   `json:"draft"`
+
+	IssueCommit      *storygit.Commit `json:"issue_commit,omitempty" jsonschema:"with story, the commit of the issue on that story's branch: its hash, subject, and paths (relative to the worktree, as git names them)"`
+	TouchesAdded     []string         `json:"touches_added,omitempty" jsonschema:"with story, the paths added to that story's touches; absent when its touches already covered every file committed"`
+	IssueCommitError string           `json:"issue_commit_error,omitempty" jsonschema:"with story, why the issue was not committed on that story's branch, or its touches not widened; the new story is made all the same"`
 }
 
 func (s *server) issueStory(ctx context.Context, _ *mcp.CallToolRequest, in IssueStoryIn) (*mcp.CallToolResult, IssueStoryOut, error) {
@@ -43,7 +49,11 @@ func (s *server) issueStory(ctx context.Context, _ *mcp.CallToolRequest, in Issu
 	if err != nil {
 		return nil, IssueStoryOut{}, fmt.Errorf("making a story for %s: %w", in.ID, err)
 	}
-	is, err := issues.Get(issues.RepoFor(s.repo, in.Story), in.ID)
+	src, recorder := s.repo, ""
+	if wt, ok := issues.Worktree(s.repo, in.Story); strings.TrimSpace(in.Story) != "" && ok {
+		src, recorder = wt, workitem.CanonicalID(strings.TrimSpace(in.Story))
+	}
+	is, err := issues.Get(src, in.ID)
 	if err != nil {
 		return nil, IssueStoryOut{}, err
 	}
@@ -56,6 +66,11 @@ func (s *server) issueStory(ctx context.Context, _ *mcp.CallToolRequest, in Issu
 	}
 	if id := issues.LinkedBy(is, items); id != "" {
 		return nil, IssueStoryOut{}, fmt.Errorf("%s is already linked by open story %s, so no story was made for it; work it in %s, or cancel %s first", is.ID, id, id, id)
+	}
+	if recorder != "" {
+		if err := storygit.CommitRefusal(s.gitRunner(), s.repo, recorder, ""); err != nil {
+			return nil, IssueStoryOut{}, fmt.Errorf("making a story for %s: %w", is.ID, err)
+		}
 	}
 	owner := s.repo.Manifest.Owner
 	if owner == "" {
@@ -78,7 +93,29 @@ func (s *server) issueStory(ctx context.Context, _ *mcp.CallToolRequest, in Issu
 	if err != nil {
 		return nil, IssueStoryOut{}, fmt.Errorf("making a story for %s: %w", is.ID, refusal(err))
 	}
-	return nil, IssueStoryOut{ID: res.Item.ID, Title: res.Item.Title, Nature: res.Item.Nature, Path: s.rel(res.Item.Path), Issue: is.ID, Draft: res.Item.Draft}, nil
+	out := IssueStoryOut{ID: res.Item.ID, Title: res.Item.Title, Nature: res.Item.Nature, Path: s.rel(res.Item.Path), Issue: is.ID, Draft: res.Item.Draft}
+	if recorder != "" {
+		done, err := s.commitLinkedIssue(src, is, recorder, res.Item.ID, in.Trailers)
+		out.IssueCommit, out.TouchesAdded = done.Commit, done.TouchesAdded
+		if err != nil {
+			out.IssueCommitError = err.Error()
+		}
+	}
+	return nil, out, nil
+}
+
+// commitLinkedIssue commits is, which names the story made from it, and the
+// summary written again, on the branch of recorder, the story whose worktree
+// src the issue is in, and widens recorder's touches to them.
+func (s *server) commitLinkedIssue(src *workitem.Repo, is *issues.Issue, recorder, made string, trailers []string) (CommittedOut, error) {
+	if _, err := issues.WriteSummary(src, s.now()); err != nil {
+		return CommittedOut{}, fmt.Errorf("%s names %s in %s's worktree and is not committed: %s was not regenerated: %w", is.ID, made, recorder, issues.SummaryPath(src), err)
+	}
+	paths, err := is.Changed(src)
+	if err != nil {
+		return CommittedOut{}, err
+	}
+	return s.commitWritten(src, recorder, append(paths, issues.SummaryPath(src)), "link "+is.ID+" "+is.Title+" to "+made+", made from it", trailers)
 }
 
 // commitWhat says what commit does for the tools that write in a story's

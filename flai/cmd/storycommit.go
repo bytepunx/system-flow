@@ -22,9 +22,10 @@ import (
 const commitFlagHelp = "commit what was written on the story's branch, checked out here in its worktree, as docs: [S-nnnn] ..., and add it to the story's touches; refused, with nothing written, where no story's branch is checked out"
 
 // storyCommit is a command's --commit: the story whose branch the files it
-// writes are committed on, in the checkout at repo.Root.
+// writes are committed on, in the checkout at dir.
 type storyCommit struct {
 	repo     *workitem.Repo
+	dir      string
 	story    string
 	trailers []string
 }
@@ -62,17 +63,17 @@ func (a *app) beginStoryCommit(repo *workitem.Repo, flag string, autocommit bool
 	if storygit.RebaseInProgress(a.runner, repo.Root) {
 		return nil, fmt.Errorf("a rebase is unfinished in %s, so --commit cannot commit on %s and nothing was written: resolve each conflicting path, git add it, and finish it with flai stream sync %s, which continues it, or undo it with git rebase --abort, then run the command again", repo.Root, branch, id)
 	}
-	return &storyCommit{repo: repo, story: id, trailers: trailers}, nil
+	return &storyCommit{repo: repo, dir: repo.Root, story: id, trailers: trailers}, nil
 }
 
-// commitForStory commits paths, relative to the project's root, on the
+// commitForStory commits paths, relative to sc.dir, on the
 // story's branch with subject, and widens the story's touches to what the
 // commit changed. Overlap notices that cannot be sent are logged, not
 // failed: the touches stand.
 func (a *app) commitForStory(sc *storyCommit, subject string, paths []string) (storyCommitted, error) {
 	done := storyCommitted{story: sc.story, touches: itemedit.Widened{Task: []string{}, Story: []string{}, Overlaps: []itemedit.Overlapping{}}}
 	c, err := storygit.CommitPaths(storygit.CommitOptions{
-		Runner: a.runner, Dir: sc.repo.Root, Story: sc.story, Paths: paths, Subject: subject, Trailers: sc.trailers,
+		Runner: a.runner, Dir: sc.dir, Story: sc.story, Paths: paths, Subject: subject, Trailers: sc.trailers,
 	})
 	if err != nil {
 		return done, fmt.Errorf("%w (%s is written and not committed)", err, strings.Join(paths, ", "))

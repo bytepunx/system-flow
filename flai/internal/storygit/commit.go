@@ -3,9 +3,12 @@ package storygit
 import (
 	"errors"
 	"fmt"
+	"path/filepath"
 	"strings"
 
+	"github.com/bytepunx/system-flow/flai/internal/closeout"
 	"github.com/bytepunx/system-flow/flai/internal/execx"
+	"github.com/bytepunx/system-flow/flai/internal/proc"
 	"github.com/bytepunx/system-flow/flai/internal/workitem"
 )
 
@@ -40,6 +43,53 @@ type Commit struct {
 	Hash    string   `json:"hash"`
 	Subject string   `json:"subject"`
 	Paths   []string `json:"paths"` // what it changed, relative to Dir as git names them
+}
+
+// CommitRefusal is why a command run from another checkout must not write in
+// story's worktree and commit there: nil when the worktree has the story's
+// branch checked out, with no rebase unfinished and no job of flai serve's
+// running in it but own, the caller's job as closeout.JobEnv names it. A job
+// commits what it finds and runs its tiers on the files it read, so a commit
+// under it changes what its verdict is of (I-0456). Call it before anything
+// is written: each error says so, and what to do.
+func CommitRefusal(runner execx.Runner, repo *workitem.Repo, story, own string) error {
+	id := workitem.CanonicalID(story)
+	dir, branch := repo.WorktreePath(id), Branch(id)
+	head, err := runner.Run(dir, "git", "rev-parse", "--abbrev-ref", "HEAD")
+	if err != nil {
+		return fmt.Errorf("read the branch checked out in %s to commit on %s: %w; nothing was written", dir, branch, err)
+	}
+	if RebaseInProgress(runner, dir) {
+		return fmt.Errorf("a rebase is unfinished in %s, so nothing can be committed on %s and nothing was written: run the command again once flai stream sync %s has finished the rebase, or git rebase --abort there has undone it", dir, branch, id)
+	}
+	if head = strings.TrimSpace(head); head != branch {
+		return fmt.Errorf("%s has %s checked out, not %s, so nothing can be committed on %s and nothing was written: check %s out there, or run flai stream open %s if the worktree is gone, then run the command again", dir, head, branch, branch, branch, id)
+	}
+	job, err := jobRunning(repo, id, own)
+	if err != nil {
+		return fmt.Errorf("read whether a job of %s's runs before committing on %s: %w; nothing was written", id, branch, err)
+	}
+	if job != nil {
+		return fmt.Errorf("%s's %s %s runs in its worktree, so nothing was committed on %s and nothing was written: a commit now would change what its verdict is of; its log is %s. Run the command again once the job has ended",
+			id, jobKind(*job), job.ID, branch, jobLog(repo, *job))
+	}
+	return nil
+}
+
+// jobRunning is the job of flai serve's that runs for story, nil while none
+// does or while the one that runs is own.
+func jobRunning(repo *workitem.Repo, story, own string) (*closeout.Job, error) {
+	j, ok, err := closeout.RunningJob(repo.CacheDir(), story, proc.StillRuns)
+	if err != nil || !ok || (own != "" && j.ID == own) {
+		return nil, err
+	}
+	return &j, nil
+}
+
+// jobLog is j's log, relative to the project's main checkout.
+func jobLog(repo *workitem.Repo, j closeout.Job) string {
+	cacheDir := repo.CacheDir()
+	return relPath(filepath.Dir(cacheDir), closeout.JobLogPath(cacheDir, j))
 }
 
 // CommitPaths commits the paths that changed among o.Paths on the story's
