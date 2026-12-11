@@ -1,5 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { debounced, follow, GATHER_MS, listen, RETRY_MAX_MS, RETRY_MS } from './events';
+import {
+	debounced,
+	follow,
+	GATHER_MS,
+	listen,
+	onReconnect,
+	RETRY_MAX_MS,
+	RETRY_MS
+} from './events';
 import { projectState, resetForTests } from './project.svelte';
 
 /** Stands in for the browser's WebSocket: where it connects, what the server says on it, and
@@ -180,6 +188,27 @@ describe('listen (S-0154, ADR-0182)', () => {
 		expect(a.change).toHaveBeenCalledTimes(1);
 		stopA();
 		stopB();
+	});
+
+	it('tells onReconnect of each ready after a drop, not the first, until it stops (S-0942)', () => {
+		const f = vi.fn();
+		const stop = listen({});
+		const unsubscribe = onReconnect(f);
+		latest().emit({ type: 'ready' });
+		expect(f).not.toHaveBeenCalled();
+		for (const times of [1, 2]) {
+			latest().drop();
+			vi.advanceTimersByTime(RETRY_MS);
+			expect(f).toHaveBeenCalledTimes(times - 1);
+			latest().emit({ type: 'ready' });
+			expect(f).toHaveBeenCalledTimes(times);
+		}
+		unsubscribe();
+		latest().drop();
+		vi.advanceTimersByTime(RETRY_MS);
+		latest().emit({ type: 'ready' });
+		expect(f).toHaveBeenCalledTimes(2);
+		stop();
 	});
 
 	it('stops opening it again once the last listener leaves while it waits', () => {

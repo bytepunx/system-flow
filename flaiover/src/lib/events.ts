@@ -41,6 +41,14 @@ type Stream = {
 	reconnecting: boolean;
 };
 const streams = new Map<string, Stream>();
+const reconnected = new Set<() => void>();
+
+/** Calls f each time a dropped socket is ready again, until the returned function is called: the
+ * server was away, so it may be another build of the dashboard (S-0942). */
+export function onReconnect(f: () => void): () => void {
+	reconnected.add(f);
+	return () => void reconnected.delete(f);
+}
 
 /** The socket URL of a same-origin path, ws: or wss: as the page's own protocol. */
 function socketURL(path: string): string {
@@ -72,6 +80,7 @@ function receive(s: Stream, data: unknown) {
 		if (s.reconnecting) {
 			s.reconnecting = false;
 			askAgain(s);
+			for (const f of [...reconnected]) f();
 		}
 	} else if (m.type === 'change') {
 		const path = text(m.path);
