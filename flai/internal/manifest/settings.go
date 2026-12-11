@@ -670,8 +670,8 @@ func WriteSettings(path string, set []Assignment, unset []string) error {
 // EditSettings is the manifest data with each assignment written into its
 // block and each unset key removed, so that its default applies; every other
 // line, the order of the keys, and the comments are kept, those of each item
-// of a list it writes with that item (S-0931) and of each key of an agent with
-// that key (S-0939). It refuses with a
+// of a list it writes with that item (S-0931), and those of each key of an
+// agent and each argument of a command with it (S-0939). It refuses with a
 // *RefusedError, naming each field and why, a key outside the catalog, a
 // value not of the key's kind, and any problem the manifest as it would be
 // has, which flai check would report.
@@ -731,7 +731,7 @@ func SetComponents(path, project string, c *Components) error {
 // EditComponents is the manifest data with the components key of the
 // sub-project named project replaced, whole, by c, or removed when c is nil
 // so that the defaults apply (S-0437); every other line, the order of the
-// keys, and the comments are kept. It refuses a sub-project the manifest does
+// keys, and the comments are kept, those of each field of c with it (S-0939). It refuses a sub-project the manifest does
 // not name, a c that sets nothing, and an entry laid out in a way it cannot
 // edit; and, with a *RefusedError naming each field and why, any problem
 // ComponentErrors finds in the manifest as it would be, checking setup
@@ -769,7 +769,7 @@ func EditComponents(data []byte, fsys fs.FS, project string, c *Components) ([]b
 
 // componentsLines are the manifest's lines with the components key of the
 // idx-th entry of projects, named project, written from c, or removed when c
-// is nil: replaced where it is, keeping its line's comment, or added after the
+// is nil: replaced where it is, keeping its comments, or added after the
 // entry's last line.
 func componentsLines(lines []string, idx int, project string, c *Components) ([]string, error) {
 	cannot := func(why string) error {
@@ -790,26 +790,26 @@ func componentsLines(lines []string, idx int, project string, c *Components) ([]
 		return slices.Delete(slices.Clone(lines), key.at, key.end), nil
 	}
 	if key.at >= 0 {
-		return slices.Concat(lines[:key.at], componentsBlock(e.keyIn, lines[key.at], c), lines[key.end:]), nil
+		return slices.Concat(lines[:key.at], componentsBlock(e.keyIn, lines[key.at:key.end], c), lines[key.end:]), nil
 	}
 	at := contentEnd(lines, e.from, e.to)
-	return slices.Concat(lines[:at], componentsBlock(e.keyIn, "", c), lines[at:]), nil
+	return slices.Concat(lines[:at], componentsBlock(e.keyIn, nil, c), lines[at:]), nil
 }
 
 // componentsBlock is the lines of a components key at the indent in, keeping
-// the comment of the key's line old, which it replaces, when there is one.
-func componentsBlock(in, old string, c *Components) []string {
-	block := []string{blockHead(in, "components", old)}
+// the comments of the lines old it replaces, as mapLines does.
+func componentsBlock(in string, old []string, c *Components) []string {
+	fields := []mapField{}
 	if len(c.Include) > 0 {
-		block = append(block, in+"  include: "+flowList(c.Include))
+		fields = append(fields, mapField{key: "include", value: flowList(c.Include)})
 	}
 	if len(c.Exclude) > 0 {
-		block = append(block, in+"  exclude: "+flowList(c.Exclude))
+		fields = append(fields, mapField{key: "exclude", value: flowList(c.Exclude)})
 	}
 	if c.Setup != "" {
-		block = append(block, in+"  setup: "+yamlScalar(c.Setup))
+		fields = append(fields, mapField{key: "setup", value: yamlScalar(c.Setup)})
 	}
-	return block
+	return mapLines(mapField{key: "components", fields: fields}, in, old)
 }
 
 // componentsReadBack reports whether after, the manifest as written, has
@@ -991,7 +991,7 @@ func (s Setting) parse(value string) (write, string) {
 		}
 		w.want = args
 		w.render = func(indent string, old []string) []string {
-			return []string{keyLine(indent, s.leaf(), flowList(args), oldLine(old))}
+			return commandLines(args, indent, s.leaf(), old)
 		}
 		return w, ""
 	case KindComponents:

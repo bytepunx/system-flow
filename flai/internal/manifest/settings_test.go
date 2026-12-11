@@ -1531,6 +1531,77 @@ func TestEditComponents(t *testing.T) {
 	}
 }
 
+// S-0939: a sub-project's components keeps the comments of each field still
+// in it, and is left as it was by the value it has, through EditComponents
+// and EditProjects alike; so is its install key.
+func TestEditComponentsKeepsItsComments(t *testing.T) {
+	const (
+		components = "    components:           # the catalogue\n" +
+			"      # what it shows\n" +
+			"      include: # globs\n" +
+			"        - \"src/lib/**/*.svelte\" # ours\n" +
+			"      exclude: [\"src/lib/internal/**\"]   # not shown\n" +
+			"\n" +
+			"      # its stylesheet\n" +
+			"      setup: src/app.css # tailwind\n"
+		install = "    install: # offline\n" +
+			"      # as CI does\n" +
+			"      command: [pnpm, install] # frozen\n" +
+			"      paths: [package.json] # the lockfile too\n"
+	)
+	at := "    tags: [dashboard]   # its tag\n"
+	with := func(keys string) string { return strings.Replace(componentsFixture, at, at+keys, 1) }
+	include, exclude := []string{"src/lib/**/*.svelte"}, []string{"src/lib/internal/**"}
+	for _, c := range []struct {
+		name, data string
+		set        *Components
+		want       string
+	}{
+		{"the same", components, &Components{Include: include, Exclude: exclude, Setup: "src/app.css"}, components},
+		{"a field changed", components, &Components{Include: include, Exclude: []string{"src/x.svelte"}, Setup: "src/app.css"},
+			strings.Replace(components, "[\"src/lib/internal/**\"]   # not", "[src/x.svelte]            # not", 1)},
+		{"a list over several lines changed", components, &Components{Include: []string{"src/*.svelte"}, Exclude: exclude, Setup: "src/app.css"},
+			strings.Replace(components, "      include: # globs\n        - \"src/lib/**/*.svelte\" # ours\n", "      # ours\n      include: [\"src/*.svelte\"] # globs\n", 1)},
+		{"a field removed", components, &Components{Include: include, Setup: "src/app.css"},
+			strings.Replace(components, "      exclude: [\"src/lib/internal/**\"]   # not shown\n", "      # not shown\n", 1)},
+		{"on one line, the same", "    components: {setup: src/app.css} # one\n", &Components{Setup: "src/app.css"}, "    components: {setup: src/app.css} # one\n"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			out, err := EditComponents([]byte(with(c.data)), componentsFiles, "web", c.set)
+			if err != nil || string(out) != with(c.want) {
+				t.Errorf("%v\ngot:\n%s\nwant:\n%s", err, out, with(c.want))
+			}
+			p := Project{Name: "web", Path: "web", Kind: "sveltekit", Tags: []string{"dashboard"}, Components: c.set}
+			out, err = EditProjects([]byte(with(c.data)), nil, ProjectOp{Action: ProjectSet}, p)
+			if err != nil || string(out) != with(c.want) {
+				t.Errorf("through EditProjects: %v\ngot:\n%s\nwant:\n%s", err, out, with(c.want))
+			}
+		})
+	}
+
+	p := Project{Name: "web", Path: "web", Kind: "sveltekit", Tags: []string{"dashboard"}, Install: &Install{Command: []string{"pnpm", "install"}, Paths: []string{"package.json"}}}
+	out, err := EditProjects([]byte(with(install)), nil, ProjectOp{Action: ProjectSet}, p)
+	if err != nil || string(out) != with(install) {
+		t.Errorf("the same install: %v\n%s", err, out)
+	}
+	p.Install.Command = []string{"npm", "ci"}
+	out, err = EditProjects([]byte(with(install)), nil, ProjectOp{Action: ProjectSet}, p)
+	if want := strings.Replace(install, "[pnpm, install] # frozen", "[npm, ci]       # frozen", 1); err != nil || string(out) != with(want) {
+		t.Errorf("install changed: %v\n%s", err, out)
+	}
+}
+
+// S-0939: a sub-project whose entry begins with another one-line key keeps
+// its dash when the key is set to what it was.
+func TestEditProjectsSetsAnEntryThatBeginsWithAnotherKey(t *testing.T) {
+	data := "version: 1\nname: demo\nprojects:\n  - components: {setup: src/app.css} # one\n    name: web\n    path: web\n    kind: sveltekit\n"
+	p := Project{Name: "web", Path: "site", Kind: "sveltekit", Components: &Components{Setup: "src/app.css"}}
+	out, err := EditProjects([]byte(data), nil, ProjectOp{Action: ProjectSet}, p)
+	if want := strings.Replace(data, "path: web", "path: site", 1); err != nil || string(out) != want {
+		t.Errorf("%v\n%s", err, out)
+	}
+}
+
 // S-0437: a sub-project's entry whose keys are written after a lone dash, or
 // further in than two spaces, is edited at its own indent.
 func TestEditComponentsKeepsTheEntrysIndent(t *testing.T) {
@@ -1711,6 +1782,57 @@ func TestEditSettingsWritesTheKlusterBlock(t *testing.T) {
 	}
 	if strings.Contains(string(unset), "deploy:") || strings.Contains(string(unset), "build:") || !strings.Contains(string(unset), "teardown: [scripts/kluster-teardown.sh]") {
 		t.Errorf("[] and --unset remove the commands:\n%s", unset)
+	}
+}
+
+// S-0939: a command keeps the layout it has, a block list an argument a line
+// with the comments of each argument still in it, or a list on one line; the
+// value it has leaves the manifest as it was.
+func TestEditSettingsKeepsACommandsLayoutAndComments(t *testing.T) {
+	const (
+		key   = "kluster.deploy"
+		block = "  deploy: # to the namespace\n" +
+			"    # the script\n" +
+			"    - scripts/kluster-deploy.sh # ours\n" +
+			"    # its options\n" +
+			"    - \"--wait\" # until ready\n" +
+			"      # at most\n" +
+			"    - --timeout\n" +
+			"    - \"600\" # seconds\n"
+		rest  = "  # then torn down\n  teardown: [scripts/kluster-teardown.sh]\n"
+		value = `["scripts/kluster-deploy.sh","--wait","--timeout","600"]`
+	)
+	for _, c := range []struct{ name, was, value, want string }{
+		{"the same block", block, value, block},
+		{"an argument changed", block, `["scripts/kluster-deploy.sh","--wait","--timeout","900"]`,
+			"  # seconds\n" + strings.Replace(block, "    - \"600\" # seconds\n", "    - \"900\"\n", 1)},
+		{"an argument added", block, `["scripts/kluster-deploy.sh","-v","--wait","--timeout","600"]`,
+			strings.Replace(block, "    # its options\n", "    - \"-v\"\n    # its options\n", 1)},
+		{"arguments moved and removed", block, `["--wait","scripts/kluster-deploy.sh"]`,
+			"  # seconds\n  deploy: # to the namespace\n    # its options\n    - \"--wait\" # until ready\n      # at most\n    # the script\n    - scripts/kluster-deploy.sh # ours\n"},
+		{"every argument changed", block, `["x"]`,
+			"  # the script\n  # ours\n  # its options\n  # until ready\n  # at most\n  # seconds\n  deploy: # to the namespace\n    - x\n"},
+		{"an argument given twice", "  deploy:\n    - a # first\n    - b\n    - a # last\n", `["a","a","b"]`,
+			"  deploy:\n    - a # first\n    - a # last\n    - b\n"},
+		{"a block at the key's indent", "  deploy:\n  # all of it\n\n  - x # one\n  -   y\n", `["x","z"]`,
+			"  deploy:\n  # all of it\n\n  - x # one\n  - z\n"},
+		{"the same flow list", "  deploy: [ 'x',   y ]   # both\n", `["x","y"]`, "  deploy: [ 'x',   y ]   # both\n"},
+		{"a flow list changed", "  deploy: [x, y]   # both\n", `["x","z"]`, "  deploy: [x, z]   # both\n"},
+		{"the same flow list over lines", "  deploy: [ # both\n      x, # one\n      y]\n", `["x","y"]`, "  deploy: [ # both\n      x, # one\n      y]\n"},
+		{"a flow list over lines changed", "  deploy: [ # both\n      x, # one\n      y]\n", `["x","z"]`, "  # one\n  deploy: [x, z] # both\n"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			at := "  timeout: 45m\n"
+			with := func(deploy string) string { return strings.Replace(klusterFixture, at, at+deploy+rest, 1) }
+			set := []Assignment{{key, c.value}}
+			got, err := EditSettings([]byte(with(c.was)), set, nil)
+			if err != nil || string(got) != with(c.want) {
+				t.Fatalf("%v\ngot:\n%s\nwant:\n%s", err, got, with(c.want))
+			}
+			if again, err := EditSettings(got, set, nil); err != nil || string(again) != string(got) {
+				t.Errorf("set again: %v\ngot:\n%s\nwant:\n%s", err, again, got)
+			}
+		})
 	}
 }
 

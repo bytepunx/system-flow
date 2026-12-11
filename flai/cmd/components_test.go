@@ -411,7 +411,7 @@ func TestComponentsConfigWritesMergesUnsets(t *testing.T) {
 	if code != 0 || !strings.Contains(out, "  setup    none\n") {
 		t.Errorf(`--setup "": %d %q %s`, code, out, errOut)
 	}
-	if m := readManifest(t, root); strings.Contains(m, "setup: src/app.css\n# the end") || !strings.Contains(m, "      exclude: [\"src/internal/**\"]\n# the end") {
+	if m := readManifest(t, root); strings.Contains(m, "setup: src/app.css\n# the end") || !strings.Contains(m, "      exclude: [src/internal/**]\n# the end") {
 		t.Errorf(`--setup "" removes kit's setup alone:\n%s`, m)
 	}
 

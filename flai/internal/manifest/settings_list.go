@@ -70,6 +70,48 @@ func listLines(entries []listEntry, indent, key string, old []string) []string {
 	return append(out, prefixed(indent+"  ", was.foot)...)
 }
 
+// commandLines are the lines of a command's arguments under key at indent,
+// laid out as the lines old they replace are: a block list an argument an
+// item, each still in it with its comments and the comments of one no longer
+// in it above the key, and any other on one line. They are old as it is when
+// it says the same.
+func commandLines(args []string, indent, key string, old []string) []string {
+	n := mapField{key: key, value: flowList(args)}
+	l := readList(old)
+	if len(l.items) == 0 || (oldField{lines: dedented(old, len(indent))}).says(n) {
+		return mapLines(n, indent, old)
+	}
+	in := dashIndent(old)
+	list := append([]string{blockHead(indent, key, old[0])}, prefixed(in, l.head)...)
+	for _, arg := range args {
+		i := slices.IndexFunc(l.items, func(it oldItem) bool { return it.says(arg) })
+		if i < 0 {
+			list = append(list, in+"- "+yamlScalar(arg))
+			continue
+		}
+		list = append(list, l.items[i].placed(l.items[i].all(), in)...)
+		l.items = slices.Delete(l.items, i, i+1)
+	}
+	var gone []string
+	for _, it := range l.items {
+		gone = slices.Concat(gone, commentsIn(it.above), commentsIn(it.all()))
+	}
+	return append(prefixed(indent, gone), list...)
+}
+
+// dashIndent is the indent of the items of a block list, its key's line
+// first.
+func dashIndent(list []string) string {
+	i := slices.IndexFunc(list[1:], isItem)
+	return indent(list[1+i])
+}
+
+// says reports whether the item is the text arg.
+func (it oldItem) says(arg string) bool {
+	var text string
+	return yaml.Unmarshal([]byte(strings.Join(it.all(), "\n")), &text) == nil && text == arg
+}
+
 // oldLine is the first of the lines a write replaces, the key's, or empty
 // when it replaces none.
 func oldLine(old []string) string {
@@ -233,8 +275,13 @@ func readFields(lines []string) oldFields {
 // lines are the item's lines with its dash at the indent in, each field
 // written as oldFields.lines says.
 func (it oldItem) lines(fields []mapField, in string) []string {
+	return it.placed(it.oldFields.lines(fields), in)
+}
+
+// placed are lines as the item's, with its dash at the indent in and the
+// comments above it.
+func (it oldItem) placed(lines []string, in string) []string {
 	out := prefixed(in, it.above)
-	lines := it.oldFields.lines(fields)
 	first := max(slices.IndexFunc(lines, isContent), 0)
 	out = append(out, prefixed(in, lines[:first])...)
 	out = append(out, in+"- "+lines[first])
@@ -260,6 +307,15 @@ func (o oldFields) lines(fields []mapField) []string {
 		out = slices.Concat(out, above, lines)
 	}
 	return slices.Concat(out, gone, o.below)
+}
+
+// all are the mapping's lines as they were.
+func (o oldFields) all() []string {
+	var out []string
+	for _, f := range o.fields {
+		out = slices.Concat(out, f.above, f.lines)
+	}
+	return append(out, o.below...)
 }
 
 // written is the field as n, with the comments above it: its lines as they
@@ -300,7 +356,7 @@ func (f oldField) says(n mapField) bool {
 		return true
 	}
 	if n.fields == nil {
-		return sameYAML[string](was, now) || sameYAML[[]string](was, now)
+		return sameYAML[string](was, now)
 	}
 	if !f.isBlock(n.key) {
 		return false
