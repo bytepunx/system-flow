@@ -6,7 +6,7 @@ title: TestMCPOverHTTPListensOnEveryAddress fails now and then with a connection
 status: backlog
 owner: alex
 created: 2026-12-11T04:44:21Z
-updated: 2026-12-11T04:44:21Z
+updated: 2026-12-11T04:46:38Z
 transitions: []
 tags: []
 agent:
@@ -14,12 +14,14 @@ agent:
   model: claude-opus-5-5
   config:
     effort: high
-draft: true
 cost_of_delay:
   inputs:
     time_lost_per_cycle: 15m
     by: flai
     at: 2026-12-11T04:44:21Z
+finalized:
+  by: alex
+  at: 2026-12-11T04:46:38Z
 ---
 # S-0932 TestMCPOverHTTPListensOnEveryAddress fails now and then with a connection reset by peer on its second address
 
