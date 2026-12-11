@@ -660,11 +660,14 @@ func itemWriteSpecs() map[string]spec {
 		}),
 
 		// issue.story: a backlog story made from an open issue, as item.new
-		// makes one (S-0198). It reads the issue from the main checkout.
+		// makes one (S-0198). It reads the issue from the main checkout, or,
+		// with story, from that story's worktree, where flai commits it on
+		// the story's branch (I-0456).
 		"issue.story": {exits: map[int]int{4: Refused}, build: func(p channel.Project, raw json.RawMessage) ([]string, string, *channel.Error) {
 			in, e := decode[struct {
-				ID   string `json:"id"`
-				Epic string `json:"epic"`
+				ID    string `json:"id"`
+				Epic  string `json:"epic"`
+				Story string `json:"story"`
 			}](raw)
 			if e != nil {
 				return nil, "", e
@@ -678,6 +681,12 @@ func itemWriteSpecs() map[string]spec {
 					return nil, "", bad("a story's parent must be an epic")
 				}
 				args = append(args, "--epic="+in.Epic)
+			}
+			if in.Story != "" {
+				if e := needStory(in.Story); e != nil {
+					return nil, "", e
+				}
+				args = append(args, "--story="+in.Story)
 			}
 			return args, "", nil
 		}},

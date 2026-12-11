@@ -52,7 +52,7 @@ var good = map[string]struct {
 	"item.criteria":      {`{"id":"S-0001","hash":"` + strings.Repeat("a", 64) + `","tick":[1,3],` + rid + `}`, "criteria tick S-0001 1,3 --hash=" + strings.Repeat("a", 64) + " --by=olive --autocommit --trailer=" + Trailer + " --json", ""},
 	"task.done":          {`{"id":"T-0001","message":"feat: [S-0001] T-0001 the parser","log":"  parsed\n tables ",` + rid + `}`, "task done T-0001 --message=feat: [S-0001] T-0001 the parser --log=parsed tables --json", ""},
 	"issue.list":         {`{"story":"S-0198"}`, "issue list --story=S-0198 --json", ""},
-	"issue.story":        {`{"id":"I-0007","epic":"E-0002",` + rid + `}`, "issue story I-0007 --owner=olive --autocommit --trailer=" + Trailer + " --epic=E-0002 --json", ""},
+	"issue.story":        {`{"id":"I-0007","epic":"E-0002","story":"S-0198",` + rid + `}`, "issue story I-0007 --owner=olive --autocommit --trailer=" + Trailer + " --epic=E-0002 --story=S-0198 --json", ""},
 	"item.edit":          {`{"id":"S-0001","hash":"` + strings.Repeat("a", 64) + `","title":" --json  is my title ","nature":"remediation","tags":["cli","dashboard"],"touches":[],"topics":["logging"],"after":["S-0128","S-129"],"parent":"E-0002","body":"## Goal\nx\n",` + rid + `}`, "edit S-0001 --hash=" + strings.Repeat("a", 64) + " --by=olive --autocommit --trailer=" + Trailer + " --title=--json is my title --nature=remediation --parent=E-0002 --tag=cli --tag=dashboard --clear-touches --topics=logging --after=S-0128 --after=S-129 --body-stdin --json", "## Goal\nx\n"},
 	"accept.resolve":     {`{"id":"S-0001",` + rid + `}`, "accept S-0001 --resolve --by=olive --json", ""},
 	"accept.run":         {`{"id":"S-0001","include_uncommitted":true,"keep_removals":[{"path":" docs/a.md ","reason":" the story\n rewrites it "},{"path":"scripts/x.sh","reason":"--gone"}],` + rid + `}`, "accept S-0001 --by=olive --yes --json", ""},
@@ -227,7 +227,7 @@ var refused = map[string][]string{
 	"item.new":           {`{"type":"task","title":"t","body":"b",` + rid + `}`, `{"type":"story","title":"t","body":"b","parent":"S-0001",` + rid + `}`, `{"type":"epic","title":"t","body":"b","parent":"E-0001",` + rid + `}`, `{"type":"epic","title":"t","body":"b","tags":["a,b"],` + rid + `}`, `{"type":"epic","title":"t","body":"b","tags":["--owner=eve"],` + rid + `}`, `{"type":"epic","title":"t","body":"b","topics":["two words"],` + rid + `}`, `{"type":"epic","title":"t","body":"b","topics":["--owner=eve"],` + rid + `}`, `{"type":"epic","title":"t","body":"b","nature":"urgent",` + rid + `}`, `{"type":"epic","title":"","body":"b",` + rid + `}`, `{"type":"epic","title":"t","body":"  ",` + rid + `}`, `{"type":"epic","title":"t","body":"b","draft":true,` + rid + `}`},
 	"item.template":      {`{"type":"task"}`},
 	"issue.list":         {`{"story":"--all"}`, `{"story":"T-0001"}`, `{"story":"S-1 --all"}`, `[]`, `{"open_stories":true,"story":"S-0198"}`, `{"open_stories":"--open-stories"}`},
-	"issue.story":        {`{"id":"--help",` + rid + `}`, `{"id":"S-0001",` + rid + `}`, `{"id":"I-0001 --story=S-1",` + rid + `}`, `{"id":"I-0001","epic":"S-0001",` + rid + `}`, `{"id":"I-0001","epic":"--json",` + rid + `}`, `{"id":"I-0001"}`},
+	"issue.story":        {`{"id":"--help",` + rid + `}`, `{"id":"S-0001",` + rid + `}`, `{"id":"I-0001 --story=S-1",` + rid + `}`, `{"id":"I-0001","epic":"S-0001",` + rid + `}`, `{"id":"I-0001","epic":"--json",` + rid + `}`, `{"id":"I-0001","story":"T-0001",` + rid + `}`, `{"id":"I-0001","story":"S-1 --json",` + rid + `}`, `{"id":"I-0001","story":"../S-0001",` + rid + `}`, `{"id":"I-0001"}`},
 	"accept.resolve":     {`{"id":"S-1 --yes",` + rid + `}`, `{"id":"E-0001",` + rid + `}`, `{"id":"--dry-run",` + rid + `}`},
 	"accept.run":         {`{"id":"S-1 --no-push",` + rid + `}`, `{"id":"S-0001","by":"alex",` + rid + `}`, `{"id":"S-0001","verified":"abc1234",` + rid + `}`, `{"id":"S-0001","evidence":"Verdict: pass",` + rid + `}`},
 	"stream.log":         {`{"id":"S-0001","entry":"  ",` + rid + `}`},
@@ -447,7 +447,8 @@ func TestItemWritesTakeATouchStartingWithADot(t *testing.T) {
 }
 
 // S-0198: issue.list without a story lists every issue, issue.story without
-// an epic makes a story under none, and a story flai check refuses is
+// an epic makes a story under none, from the main checkout's issue without a
+// recording story, and a story flai check refuses is
 // Refused, as item.new's is.
 func TestIssueMethodsWithTheirOptionsLeftOut(t *testing.T) {
 	p := withDocs(t)
