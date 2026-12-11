@@ -6,7 +6,7 @@ title: flai manifest set drops the comments inside an agent block or a command l
 status: ready
 owner: alex
 created: 2026-12-11T04:44:30Z
-updated: 2026-12-11T05:25:36Z
+updated: 2026-12-11T06:19:42Z
 transitions:
   - to: ready
     at: 2026-12-11T05:25:36Z
@@ -54,10 +54,10 @@ cost_of_delay:
   at: 2026-12-11T05:23:41Z
 forecast:
   duration: 1h15m
-  delivery: 2026-12-11T10:33:00Z
-  basis: "flai forecast's 30m (164 s per unit of size times 11) raised to 1h15m: S-0931, the same kind of comment merge for two lists, was forecast 45m and took about 1h, and this one adds a nested mapping merge, a command list's layout, and a third writer in four tasks in sequence"
-  by: planner-S-0939
-  at: 2026-12-11T05:23:41Z
+  delivery: 2026-12-11T10:17:00Z
+  basis: "Its own forecast of 1h15m; 5th in the pull order with an in-progress limit of 2, behind S-0937, S-0934, S-0933, S-0938 and S-0936."
+  by: flai
+  at: 2026-12-11T06:19:42Z
 finalized:
   by: alex
   at: 2026-12-11T04:47:12Z

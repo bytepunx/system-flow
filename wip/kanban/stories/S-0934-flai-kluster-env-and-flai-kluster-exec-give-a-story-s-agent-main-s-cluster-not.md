@@ -6,7 +6,7 @@ title: "flai kluster env and flai kluster exec give a story's agent main's clust
 status: ready
 owner: alex
 created: 2026-12-11T04:44:24Z
-updated: 2026-12-11T05:17:21Z
+updated: 2026-12-11T06:19:42Z
 transitions:
   - to: ready
     at: 2026-12-11T05:08:18Z
@@ -54,10 +54,10 @@ cost_of_delay:
   at: 2026-12-11T05:05:44Z
 forecast:
   duration: 1h
-  delivery: 2026-12-11T07:27:00Z
-  basis: "Its own forecast of 1h; 2nd in the pull order with an in-progress limit of 2, behind S-0932, S-0940 and S-0937."
+  delivery: 2026-12-11T07:30:00Z
+  basis: "Its own forecast of 1h; 1st in the pull order with an in-progress limit of 2, behind S-0937."
   by: flai
-  at: 2026-12-11T05:17:21Z
+  at: 2026-12-11T06:19:42Z
 finalized:
   by: alex
   at: 2026-12-11T04:46:58Z

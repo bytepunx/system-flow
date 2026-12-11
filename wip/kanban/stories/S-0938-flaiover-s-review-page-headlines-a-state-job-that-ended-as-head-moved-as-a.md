@@ -6,7 +6,7 @@ title: flaiover's review page headlines a state job that ended as head moved as 
 status: ready
 owner: alex
 created: 2026-12-11T04:44:29Z
-updated: 2026-12-11T05:21:20Z
+updated: 2026-12-11T06:19:42Z
 transitions:
   - to: ready
     at: 2026-12-11T05:21:18Z
@@ -54,10 +54,10 @@ cost_of_delay:
   at: 2026-12-11T05:19:48Z
 forecast:
   duration: 1h30m
-  delivery: 2026-12-11T09:02:00Z
-  basis: "Its own forecast of 1h30m; 4th in the pull order with an in-progress limit of 2, behind S-0932, S-0940, S-0937, S-0934 and S-0933."
+  delivery: 2026-12-11T09:05:00Z
+  basis: "Its own forecast of 1h30m; 3rd in the pull order with an in-progress limit of 2, behind S-0937, S-0934 and S-0933."
   by: flai
-  at: 2026-12-11T05:21:20Z
+  at: 2026-12-11T06:19:42Z
 finalized:
   by: alex
   at: 2026-12-11T04:47:10Z
