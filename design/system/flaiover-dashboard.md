@@ -387,7 +387,32 @@ Server builds a MiniSearch index over title, tags, ID, headings, and body text o
 - The scheme of a request (S-0083). adapter-node builds `event.url` from a protocol header and, when none is configured, assumes `https`. With none configured, `isSecure()` was always true, the session cookie was always `Secure`, and a browser kept it only on `http://localhost`: from any other plain-HTTP address a correct token led back to the login page. `server.js` now sets `PROTOCOL_HEADER` (default `x-forwarded-proto`) before it imports the handler, and `scheme.js` leaves every request with exactly `http` or `https` in that header: the first value a proxy sent when it is one of the two, else what the socket is (`encrypted`). Anything else is replaced, because adapter-node answers an odd value with an error per request. An operator's `ORIGIN` still overrides. The header is trusted from anyone on purpose: a client that lies about it only loses its own cookie. `scheme.js` lies beside `server.js`, outside the build, and is copied into the image with it; its test imports it from `src/lib/server/scheme.test.ts`. The login page asks for `/api/agent` after a successful login and says when the token was right and the cookie was not kept.
 - The image's entry is `node server.js`, not `node build`: see the channel to flai on the host, below. `FLAIOVER_AGENT_KEY_FILE` names the agent credential `flai dashboard` mounts. `FLAIOVER_ALLOW_UNSIGNED=1`, which `flai dashboard` sets when it starts the container allowing unsigned builds, serves a flai with no release stamp (S-0239, below).
 - File watching is flai's on the host (S-0073): its `change` notifications invalidate what was asked and the search index, and push updates to open tabs over the `/api/events` WebSocket.
+- An open tab runs the build it loaded until it reloads, so it reloads itself once another build is deployed ([below](#a-new-build-under-an-open-tab-s-0942)). The HTML shell, the same for every page, is served `Cache-Control: no-cache` (`$lib/server/cache-control.ts`), so a refresh asks the container for it. adapter-node serves the files it names, under `/_app/immutable/`, as immutable: their names change with each build.
 - No authentication. It is a local tool bound to localhost by `flai`. Operators exposing it further are told not to in `docs/operators`.
+
+### A new build under an open tab (S-0942)
+
+Kit names each build by its time and serves the name at `/_app/version.json`. A signed-in tab compares it with its own (`updated.check()` from `$app/state`, in `$lib/reload.svelte.ts`):
+
+- when the live events reconnect, which they do once a replaced container answers
+- when the tab is shown again, and when its window is focused
+- once a minute, by Kit's `version.pollInterval` in `vite.config.ts`
+- on `vite:preloadError`, a file of the old build that the new container does not have
+
+Once the name differs, every page shows a notice under the header, with a **Reload** button, and the page reloads by itself at the first of these:
+
+- at once, while the tab is hidden, or on `vite:preloadError`
+- at the end of the next navigation; one that a page cancels ends nothing, so it reloads nothing
+- ten seconds after the notice, and every ten seconds after that while the reload is held back
+
+`reloadHeld()` in `$lib/reloadhold.ts` holds each of them back while a reload would lose something, and the notice then says so (TH-1456). Most forms keep no [draft](#forms-read-again-s-0574), so these hold it without a form saying so:
+
+- text the user typed into a field still on the page, except a search, while it differs from what the field held before
+- a checkbox, radio button, or select changed inside a `<form>`; one outside is a filter and holds nothing
+
+A page holds it for anything else with `holdReload(held)`. The editor dialog, `/edit`, and the Design page do, while they have unsaved edits. `readNdjson` does while it reads a response, so an acceptance in progress is not cut off.
+
+A tab reloads itself once from any one build, which it keeps in `sessionStorage`. If the page it gets is still that build, the notice says so and leaves the reload to the user. Where `sessionStorage` is blocked, it never reloads by itself. Before each reload it checks again, so it does not reload while the container does not answer.
 
 ## Internal structure
 

@@ -18,6 +18,8 @@ In a project, run `flai dashboard`. It starts the dashboard, and `flai serve` be
 
 **Live updates.** A page shows what changes in the project without a reload. Each tab follows its project over one WebSocket, which does not count against the six connections a browser keeps to the dashboard. So any number of tabs can stay open. Before S-0454 each tab held one of those six, and with six tabs open every page of the dashboard stopped loading. When the connection drops, the tab connects again by itself and reads again what it shows.
 
+**New versions.** When the dashboard is upgraded, each open tab reloads itself into the new version. You do not need to refresh it. A tab in the background reloads at once. The tab you are looking at says **A new version of the dashboard was deployed.** under the top bar, and reloads ten seconds later, or when you go to another page. It does not reload over text you have typed and not saved, or an acceptance still running. It waits until that is saved, sent, or cleared, or until you leave the page. **Reload**, on the notice, reloads it at once.
+
 ## The header
 
 Every page but the login page has a top bar across the top and a nav rail at the left.

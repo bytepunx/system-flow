@@ -1,6 +1,6 @@
 ---
 title: SvelteKit, Svelte, Vite, TypeScript, tests
-updated: 2026-12-10
+updated: 2026-12-11
 status: active
 topics: [sveltekit]
 ---
@@ -9,7 +9,7 @@ topics: [sveltekit]
 
 | Package | Version | Purpose |
 |---------|---------|---------|
-| `@sveltejs/kit` | 2.70 | App framework, routing, server endpoints; the adapter is configured in `vite.config.ts` |
+| `@sveltejs/kit` | 2.70 | App framework, routing, server endpoints; the adapter is configured in `vite.config.ts`, and so is `version.pollInterval`, at which an open tab asks whether another build is deployed ([flaiover-dashboard.md](../system/flaiover-dashboard.md#a-new-build-under-an-open-tab-s-0942)) |
 | `svelte` | 5.57 | UI, runes for state (runes forced on for project files) |
 | `@sveltejs/adapter-node` | 5.5 | Node server output for the Docker image |
 | `vite` | 8 | Build and dev server |
