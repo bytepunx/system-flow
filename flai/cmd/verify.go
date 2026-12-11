@@ -868,10 +868,23 @@ func (a *app) refuseSyncInStoryContainer(repo *workitem.Repo, what string) error
 	return fmt.Errorf("rule: %s cannot run in %s's agent container: the main checkout's .git is mounted read-only there (ADR-0246), so no rebase or trial merge can be written; close the task with the MCP tool task_done, which closes a task and syncs on the host, or run the story's close-out with the MCP tool verify, which syncs on the host (ADR-0274)", what, story)
 }
 
-// pathWithin reports whether path lies below dir, both made absolute and
+// pathWithin reports whether path lies below dir, as each is named or with
+// the symbolic links of both resolved: git answers a main checkout's resolved
+// path, and the other path may be named through a link, as below macOS's
+// /var (S-0928).
+func pathWithin(dir, path string) bool {
+	if namedWithin(dir, path) {
+		return true
+	}
+	realDir, dirErr := filepath.EvalSymlinks(dir)
+	realPath, pathErr := filepath.EvalSymlinks(path)
+	return dirErr == nil && pathErr == nil && namedWithin(realDir, realPath)
+}
+
+// namedWithin reports whether path lies below dir, both made absolute and
 // clean, so that neither a sibling sharing dir's prefix nor a path that
 // climbs out with .. counts.
-func pathWithin(dir, path string) bool {
+func namedWithin(dir, path string) bool {
 	d, err := filepath.Abs(dir)
 	if err != nil {
 		return false

@@ -1540,6 +1540,43 @@ func TestPathWithinTheRolesCacheFolders(t *testing.T) {
 	}
 }
 
+// A path below the folder counts whichever of the two is named through a
+// symbolic link, as a folder below macOS's /var is; one that only leads to
+// another folder does not (S-0928).
+func TestPathWithinFollowsSymbolicLinks(t *testing.T) {
+	t.Parallel()
+	real, err := filepath.EvalSymlinks(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	link := filepath.Join(t.TempDir(), "link")
+	if err := os.Symlink(real, link); err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range []string{"agents/S-0001/config.json", "other/config.json"} {
+		path := filepath.Join(real, filepath.FromSlash(name))
+		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(path, []byte("{}\n"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, c := range []struct {
+		dir, path string
+		want      bool
+	}{
+		{filepath.Join(real, "agents"), filepath.Join(link, "agents", "S-0001", "config.json"), true},
+		{filepath.Join(link, "agents"), filepath.Join(real, "agents", "S-0001", "config.json"), true},
+		{filepath.Join(real, "agents"), filepath.Join(link, "other", "config.json"), false},
+		{filepath.Join(link, "agents"), filepath.Join(real, "agents"), false},
+	} {
+		if got := pathWithin(c.dir, c.path); got != c.want {
+			t.Errorf("pathWithin(%s, %s) = %v, want %v", c.dir, c.path, got, c.want)
+		}
+	}
+}
+
 // verifyKlusterGit is verifyGit with S-004's branch at head, which the
 // kluster step judges the namespace's record against.
 type verifyKlusterGit struct {

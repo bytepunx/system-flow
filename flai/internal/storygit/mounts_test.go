@@ -491,6 +491,12 @@ func TestAWorktreeWithoutItsRegistrationIsNotARepository(t *testing.T) {
 	if err == nil || !refused {
 		t.Errorf("git status without the registration = %q, %v; want it refused as not a repository", out, err)
 	}
+	// the worktree's .git file names its registration by the path git
+	// resolved, and the temporary folder may be under a symbolic link
+	named, err := filepath.EvalSymlinks(filepath.Dir(filepath.Dir(reg)))
+	if err != nil {
+		t.Fatal(err)
+	}
 	_, err = GitMounts(opened.Worktree)
-	wantErr(t, err, reg, "git worktree repair")
+	wantErr(t, err, filepath.Join(named, "worktrees", "S-0001"), "git worktree repair")
 }
