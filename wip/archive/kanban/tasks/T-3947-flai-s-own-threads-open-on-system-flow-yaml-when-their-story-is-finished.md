@@ -26,7 +26,7 @@ usage:
   source: log
   seconds: 1
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models: []
 ---
 # T-3947 flai's own threads open on system-flow.yaml when their story is finished

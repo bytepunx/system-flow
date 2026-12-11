@@ -4,10 +4,10 @@ title: Does finalizing a draft with its plan unchanged answer its plan thread, s
 anchor:
   path: wip/archive/kanban/stories/S-0893-flai-serve-confirms-after-confirm-after-a-recommendation-whose-action-only-the.md
   item: S-0893
-status: open
-participants: [curator]
+status: resolved
+participants: [curator, system-flow]
 created: 2026-12-08T11:55:19Z
-updated: 2026-12-08T11:55:19Z
+updated: 2026-12-11T01:53:47Z
 ---
 
 # TH-1388 Does finalizing a draft with its plan unchanged answer its plan thread, so that ADR-0345 is accepted?
@@ -27,3 +27,6 @@ On wip/archive/kanban/stories/S-0893-flai-serve-confirms-after-confirm-after-a-r
 So S-0893 is done, but ADR-0345 is still `proposed`.
 
 **What your answer settles:** I will add a rule to D-0430 that later stories follow. Under that rule, finalizing a draft whose plan thread carries a recommendation either counts as the answer on that thread or does not. If it does not, the orchestrator should not resolve such a thread on a finalization alone.
+
+### 2026-12-11T01:53:47Z system-flow
+Resolved: Closed on the operator's instruction of 2026-12-11 that a thread closes when its story is accepted, cancelled, or archived; S-0893 is archived. The question was not answered: this closes the thread only, settles nothing about finalizing a draft, and ADR-0345 stays proposed.

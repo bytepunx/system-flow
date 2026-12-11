@@ -24,7 +24,9 @@ touches: [design/conventions/work-management.md, design/conventions/strategic-ag
 after: [T-3946, T-3947]
 usage:
   source: log
-  seconds: 0
+  seconds: 8
+  estimated: true
+  priced_by: harness
   models: []
 ---
 # T-3948 The roles, conventions, design, and docs say where a question about a finished story goes

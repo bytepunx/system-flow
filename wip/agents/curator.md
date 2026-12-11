@@ -1,9 +1,9 @@
 ---
 kind: curator
-accrued_cost: 497.8411
-accrued_seconds: 82611
-tasks_completed: 355
-last_run: 2026-12-10T23:14:31Z
+accrued_cost: 499.1313
+accrued_seconds: 82855
+tasks_completed: 356
+last_run: 2026-12-11T01:54:15Z
 ---
 
 # Curator activity
@@ -2851,3 +2851,11 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: D-0449, D-0703, D-0740
 - Seconds: 625
 - Cost: 1.2636 USD, estimated
+
+### 2026-12-11T01:54:15Z
+
+- Summary: From S-0928 I wrote D-0745 (`pathWithin` behind symbolic links) and D-0746 (a notice log is parsed only at a cut), merged S-0928 into D-0451, D-0616, and D-0617, absorbed none (I searched the design on every active entry's title but read only the likeliest matches), and `flai digest compact` compacted 7: D-0582, D-0584, D-0586, D-0594, D-0595, D-0596, and D-0597.
+- Trigger: accepted S-0928
+- Items: D-0451, D-0582, D-0584, D-0586, D-0594, D-0595, D-0596, D-0597, D-0616, D-0617, D-0745, D-0746
+- Seconds: 244
+- Cost: 1.2902 USD, estimated

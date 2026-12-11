@@ -2,7 +2,7 @@
 id: D-0451
 title: "A go test run by hand on flai/internal/serve without -skip '^TestGateway' runs the paid gateway checks, which flai test's go-test tier always skips"
 kind: decision
-sources: [S-0549, S-0685, I-0334, S-0708]
+sources: [S-0549, S-0685, I-0334, S-0708, S-0928]
 topics: [testing, go, flai]
 paths: [flai/internal/serve/gateway_test.go, system-flow.yaml, design/conventions/delegation.md, design/conventions/code-quality.md, design/issues/I-0334-testgatewaystreamisjudged-and-testgatewaymissingnameswhatismissing-run-in-no.md]
 date: 2026-11-02
@@ -22,4 +22,12 @@ Source: S-0549.
 
 The other side of the pattern, that the `TestGateway` prefix names only a paid check `scripts/gateway-smoke.sh` runs by name and a no-network gateway test takes another name, is now stated in `design/conventions/code-quality.md` § Project additions. S-0708 (T-2961, T-2962) renamed the two no-network tests I-0334 recorded to `TestStreamOfAGatewayRunIsJudged` and `TestMissingGatewayInputsAreNamed`, and added `TestOnlyThePaidChecksAreNamedTestGateway`, which fails on a `TestGateway*` function the script does not run; I-0334 is closed. S-0685's `TestCreditRefusalIsFoundInAGatewayRun` was the first test named that way (`wip/archive/agents/S-0685.md`, § Decisions; `wip/archive/agents/S-0708.md`, § Decisions).
 
-Sources: S-0549; S-0685; I-0334; S-0708.
+S-0928 ran `go test ./...` by hand under a symlinked `TMPDIR` and left the skip out twice. From its Decisions (`wip/archive/agents/S-0928.md`):
+
+```text
+Two full runs by hand, `go test ./...`, did not skip `^TestGateway`, the paid checks. Nothing was spent: OpenRouter's key is not set here, and the LiteLLM proxy refused the connection. Later runs skip them.
+```
+
+Nothing but the missing key kept those runs free. A run by hand that sets an environment `flai test` cannot, such as `TMPDIR` (D-0617), still passes the skip.
+
+Sources: S-0549; S-0685; I-0334; S-0708; S-0928.

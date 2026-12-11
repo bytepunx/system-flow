@@ -26,7 +26,7 @@ usage:
   source: log
   seconds: 1
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models: []
 ---
 # T-3946 A cancellation resolves its threads and names them in flai move, item_move, and the dashboard

@@ -2,14 +2,14 @@
 id: D-0616
 title: "A flai test that compares a fake script's $(pwd) with a temp path resolves the fixture's temp root with filepath.EvalSymlinks, since macOS's temp dir is a symlink that $(pwd) prints resolved, and a TMPDIR that is a symlink reproduces it on Linux"
 kind: decision
-sources: [S-0777]
+sources: [S-0777, S-0928]
 topics: [flai, cli, go, code, testing, ci]
-paths: [flai/cmd/kluster_test.go, flai/internal/kluster/deploy_test.go, flai/internal/kluster/kluster_test.go]
+paths: [flai/cmd/kluster_test.go, flai/internal/kluster/deploy_test.go, flai/internal/kluster/kluster_test.go, flai/internal/mcpserver/orchestrate_test.go, flai/internal/storygit/mounts_test.go]
 date: 2026-11-13
 status: active
 absorbed_by: ""
 asked_again: []
-cited: []
+cited: [S-0928]
 ---
 
 # D-0616 A flai test that compares a fake script's $(pwd) with a temp path resolves the fixture's temp root with filepath.EvalSymlinks, since macOS's temp dir is a symlink that $(pwd) prints resolved, and a TMPDIR that is a symlink reproduces it on Linux
@@ -30,4 +30,18 @@ On Linux a TMPDIR that is a symlink to a real folder reproduces macOS's /var to 
 
 A later test that compares a path a fake or a child process prints with a temp path resolves the temp root first. A story that fixes a macOS-only path failure reproduces it here with a symlinked TMPDIR, kept outside any git repository (see the entry on where that TMPDIR lives), and words its criteria to that run as D-0475 says.
 
-Sources: S-0777 (wip/archive/agents/S-0777.md, Decisions).
+S-0928 met the same cause in paths git prints, not a fake script's: git names a worktree and its registration by the resolved path. It fixed `flai/internal/mcpserver/orchestrate_test.go` and `flai/internal/storygit/mounts_test.go`. Its Decisions (`wip/archive/agents/S-0928.md`) resolve less than S-0777 did:
+
+```text
+The macOS fix resolves the path in the test's comparison only, and leaves the fixture's root the unresolved one, so the code under test still runs on a symlinked path (D-0616).
+```
+
+That matters, since with `TMPDIR` a symlink two of the tests that failed had found a real fault in the code (D-0745). So resolve the path in the comparison, and ask first whether the code or the test is wrong.
+
+Run the integration tests under the symlinked `TMPDIR` too, not the short suite alone. CI's macOS job stops at its behavior tests, so it hides what fails after them:
+
+```text
+T-3949 was added after the plan: with `TMPDIR` a symlink, three integration tests failed that CI's macOS job never reaches, since its behavior tests fail first.
+```
+
+Sources: S-0777 (wip/archive/agents/S-0777.md, Decisions); S-0928 (wip/archive/agents/S-0928.md, Decisions).

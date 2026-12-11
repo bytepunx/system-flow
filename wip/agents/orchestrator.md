@@ -1,9 +1,9 @@
 ---
 kind: orchestrator
-accrued_cost: 2399.6313
-accrued_seconds: 1603650
-tasks_completed: 4975
-last_run: 2026-12-11T01:50:23Z
+accrued_cost: 2400.0899
+accrued_seconds: 1603762
+tasks_completed: 4980
+last_run: 2026-12-11T01:52:35Z
 ---
 
 # Orchestrator activity
@@ -34865,6 +34865,41 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: S-0928
 - Seconds: 83
 - Cost: 0.2310 USD, estimated
+
+### 2026-12-11T01:50:58Z
+
+- Summary: Published flai 1.115.58 (tag flai/v1.115.58, from 1.115.57, patch), bundling S-0928, under the threshold policy: 1 accepted story not yet released, at the count threshold of 1. S-0928 has no cost of delay value.
+- Items: S-0928
+- Seconds: 35
+- Cost: 0.0401 USD, estimated
+
+### 2026-12-11T01:51:15Z
+
+- Summary: ready-empty: promoted nothing. S-0241, the only promote candidate (wsjf rank 1, 12.5/h), stays in backlog: it is blocked and its Notes forbid ready until a headless session offers forks (TH-1165). flai plan --candidates and flai promote --drafts list nothing, and the ready column is empty, so there is nothing to plan, finalize, or order.
+- Items: S-0241
+- Seconds: 17
+- Cost: 0.0403 USD, estimated
+
+### 2026-12-11T01:51:39Z
+
+- Summary: I accepted S-0928 and published it as flai 1.115.58. Nothing was moved to `ready`.
+- Items: none
+- Seconds: 24
+- Cost: 0.1807 USD, estimated
+
+### 2026-12-11T01:52:15Z
+
+- Summary: release-due S-0928: published nothing. The run that accepted S-0928 already published it as flai 1.115.58 (tag flai/v1.115.58); release_evaluate (threshold) is not met, with 0 stories pending (count threshold 1) and 0 USD a week (value threshold 1000).
+- Items: S-0928
+- Seconds: 16
+- Cost: 0.0901 USD, estimated
+
+### 2026-12-11T01:52:35Z
+
+- Summary: I published nothing for S-0928, because an earlier run had already released it as flai 1.115.58 (tag `flai/v1.115.58`). `release_evaluate` is not met: no accepted story is waiting for a release.
+- Items: none
+- Seconds: 20
+- Cost: 0.1074 USD, estimated
 
 ## Refusals
 

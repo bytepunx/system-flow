@@ -25,14 +25,14 @@ usage:
   source: log
   seconds: 2172
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 66
-      output: 217
-      cache_read: 6188505
-      cache_write: 202833
-      cost: 2.5357
+      input: 2578
+      output: 29764
+      cache_read: 6286587
+      cache_write: 235039
+      cost: 3.7424
 ---
 # T-3945 Refuse a thread on a finished item, and resolve the threads of a cancellation, in the threads package
 
