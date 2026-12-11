@@ -2,12 +2,12 @@
 id: I-0459
 title: flaiover's review page headlines a state job that ended as head moved as a failed step, and shows no job's waits_on
 class: defect
-status: open
+status: closed
 count: 1
 cost: 5m
 first_reported: 2026-12-09T20:07:35Z
 last_reported: 2026-12-09T20:07:35Z
-updated: 2026-12-11T04:44:29Z
+updated: 2026-12-11T07:14:10Z
 ---
 
 # I-0459 flaiover's review page headlines a state job that ended as head moved as a failed step, and shows no job's waits_on
@@ -24,3 +24,4 @@ S-0923 (ADR-0358 §3) ends a state job whose story's branch moved off its head w
 ## Remediation
 
 Story S-0938 remediates this issue, created from it at 2026-12-11T04:44:29Z.
+Closed 2026-12-11T07:14:10Z: S-0938: jobView reads a state job that ended as head moved as its own end, which the review page shows in warn with flai's reason and no failed step (T-3972, T-3974), and the job box names what a running job waits on and the upgrade that holds it, from resolve.status's waits_on (T-3973)
