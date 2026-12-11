@@ -2,7 +2,7 @@
 id: D-0711
 title: A task that adds a configuration key, manifest key, or flag also adds its rows in docs/operators/settings.md and regenerates docs/users/flai-reference.md, since TestSettingsIndex and TestReferenceIsCurrent fail that task's close without them
 kind: decision
-sources: [S-0885, T-3746, S-0896, T-3810]
+sources: [S-0885, T-3746, S-0896, T-3810, S-0943, T-3985, T-3986]
 topics: [planning, configuration, docs, go]
 paths: [docs/operators/settings.md, docs/users/flai-reference.md]
 date: 2026-12-08
@@ -36,4 +36,10 @@ T-3810's help-text change made docs/users/flai-reference.md stale (TestReference
 
 So the task that changes a flag, a key, or a command's help regenerates the reference and names `docs/users/flai-reference.md` in its touches.
 
-Sources: S-0885, T-3746, S-0896, T-3810.
+`make flai-reference` regenerates the flag index in `docs/operators/settings.md` as well as the command reference, so a task that adds a flag names both files in its touches. S-0943's agent placed the settings-index rows for the new host keys `type` and `enabled` in T-3985 and the regenerated reference for the new flags of `flai serve agent harness` in T-3986, citing this entry. From S-0943's Decisions (`wip/archive/agents/S-0943.md`):
+
+```text
+T-3986's make flai-reference also regenerated the flag index in docs/operators/settings.md; added it to T-3986's touches so it committed with the flags.
+```
+
+Sources: S-0885, T-3746, S-0896, T-3810, S-0943, T-3985, T-3986.

@@ -3,15 +3,36 @@ id: T-3984
 type: task
 nature: feature
 title: Write the ADR for named harnesses kept per project on the host
-status: backlog
+status: done
 parent: S-0943
 owner: alex
 created: 2026-12-11T19:11:43Z
-updated: 2026-12-11T19:11:43Z
-transitions: []
+updated: 2026-12-11T20:21:47Z
+transitions:
+  - to: ready
+    at: 2026-12-11T20:21:31Z
+    by: agent-S-0943
+  - to: in-progress
+    at: 2026-12-11T20:21:32Z
+    by: agent-S-0943
+  - to: done
+    at: 2026-12-11T20:21:47Z
+    by: agent-S-0943
 stream: S-0943
 tags: [cli]
 touches: [design/adrs/README.md]
+usage:
+  source: log
+  seconds: 15
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 13
+      output: 5826
+      cache_read: 799775
+      cache_write: 37099
+      cost: 0.4946
 ---
 # T-3984 Write the ADR for named harnesses kept per project on the host
 

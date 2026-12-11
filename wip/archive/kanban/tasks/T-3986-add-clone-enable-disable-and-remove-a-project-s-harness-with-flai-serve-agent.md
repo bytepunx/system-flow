@@ -3,16 +3,37 @@ id: T-3986
 type: task
 nature: feature
 title: Add, clone, enable, disable, and remove a project's harness with flai serve agent harness
-status: backlog
+status: done
 parent: S-0943
 owner: alex
 created: 2026-12-11T19:11:55Z
-updated: 2026-12-11T19:11:55Z
-transitions: []
+updated: 2026-12-11T20:56:14Z
+transitions:
+  - to: ready
+    at: 2026-12-11T20:38:05Z
+    by: agent-S-0943
+  - to: in-progress
+    at: 2026-12-11T20:38:06Z
+    by: agent-S-0943
+  - to: done
+    at: 2026-12-11T20:56:14Z
+    by: agent-S-0943
 stream: S-0943
 tags: [cli]
-touches: [flai/cmd/serve_harness.go, flai/cmd/serve_agent.go, flai/cmd/serve_actions_test.go]
+touches: [flai/cmd/serve_harness.go, flai/cmd/serve_agent.go, flai/cmd/serve_actions_test.go, docs/users/flai-reference.md, docs/operators/settings.md]
 after: [T-3985]
+usage:
+  source: log
+  seconds: 1088
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 93
+      output: 41509
+      cache_read: 5698684
+      cache_write: 264343
+      cost: 3.5245
 ---
 # T-3986 Add, clone, enable, disable, and remove a project's harness with flai serve agent harness
 

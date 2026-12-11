@@ -3,16 +3,37 @@ id: T-3985
 type: task
 nature: feature
 title: Keep harnesses by name per project in the host configuration and list Claude Code (Default) for every project
-status: backlog
+status: done
 parent: S-0943
 owner: alex
 created: 2026-12-11T19:11:49Z
-updated: 2026-12-11T19:11:49Z
-transitions: []
+updated: 2026-12-11T20:38:01Z
+transitions:
+  - to: ready
+    at: 2026-12-11T20:21:54Z
+    by: agent-S-0943
+  - to: in-progress
+    at: 2026-12-11T20:21:55Z
+    by: agent-S-0943
+  - to: done
+    at: 2026-12-11T20:38:01Z
+    by: agent-S-0943
 stream: S-0943
 tags: [cli]
-touches: [flai/internal/config/config.go, flai/internal/config/config_test.go, flai/internal/harness/harness.go, flai/internal/harness/harness_test.go]
+touches: [flai/internal/config/config.go, flai/internal/config/config_test.go, flai/internal/harness/harness_test.go, docs/operators/settings.md]
 after: [T-3984]
+usage:
+  source: log
+  seconds: 966
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 51
+      output: 22629
+      cache_read: 3106598
+      cache_write: 144105
+      cost: 1.9214
 ---
 # T-3985 Keep harnesses by name per project in the host configuration and list Claude Code (Default) for every project
 

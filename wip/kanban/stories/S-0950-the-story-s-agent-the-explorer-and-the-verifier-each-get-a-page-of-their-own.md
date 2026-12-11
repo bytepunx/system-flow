@@ -3,12 +3,18 @@ id: S-0950
 type: story
 nature: feature
 title: The story's agent, the explorer, and the verifier each get a page of their own under the rail's Agents group
-status: backlog
+status: in-progress
 parent: E-0038
 owner: alex
 created: 2026-12-11T19:10:05Z
-updated: 2026-12-11T20:20:39Z
-transitions: []
+updated: 2026-12-11T21:41:54Z
+transitions:
+  - to: ready
+    at: 2026-12-11T21:41:39Z
+    by: orchestrator
+  - to: in-progress
+    at: 2026-12-11T21:41:54Z
+    by: agent-S-0950
 tags: [dashboard]
 topics: [agents, settings]
 touches: ["flaiover/src/routes/api/agents/[agent]/+server.ts", flaiover/src/lib/server/activity.ts, flaiover/src/lib/server/activity.test.ts, "flaiover/src/routes/agents/[agent]/+page.svelte", "flaiover/src/routes/agents/[agent]/+page.ts", "flaiover/src/routes/agents/[agent]/page.svelte.test.ts", flaiover/src/lib/components/StoryAgentsPage.svelte, flaiover/src/lib/components/StoryAgentsPage.svelte.test.ts, flaiover/src/lib/sitemenu.ts, flaiover/src/lib/sitemenu.test.ts, design/components/flaiover/src/lib/components/StoryAgentsPage.examples.json, design/system/flaiover-dashboard.md, docs/users/flaiover.md]
@@ -24,15 +30,21 @@ usage:
   models: []
   strategic:
     - kind: orchestrator
-      seconds: 5
+      seconds: 20
       estimated: true
       models:
         - model: claude-opus-5-5
+          input: 11
+          output: 102
+          cache_read: 382566
+          cache_write: 69288
+          cost: 0.1577
+        - model: claude-sonnet-5-5
           input: 2
-          output: 13
-          cache_read: 70235
-          cache_write: 17508
-          cost: 0.0306
+          output: 14
+          cache_read: 6826
+          cache_write: 17062
+          cost: 0.0202
 cost_of_delay:
   value: 29.6
   by: planner-E-0038

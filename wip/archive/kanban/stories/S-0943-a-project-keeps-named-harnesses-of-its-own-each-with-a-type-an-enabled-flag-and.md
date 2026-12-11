@@ -3,11 +3,11 @@ id: S-0943
 type: story
 nature: feature
 title: A project keeps named harnesses of its own, each with a type, an enabled flag, and its settings, seeded with Claude Code (Default)
-status: in-progress
+status: done
 parent: E-0038
 owner: alex
 created: 2026-12-11T19:07:44Z
-updated: 2026-12-11T20:18:52Z
+updated: 2026-12-11T21:42:43Z
 transitions:
   - to: ready
     at: 2026-12-11T19:26:18Z
@@ -15,18 +15,35 @@ transitions:
   - to: in-progress
     at: 2026-12-11T20:18:52Z
     by: agent-S-0943
+  - to: review
+    at: 2026-12-11T21:40:38Z
+    by: agent-S-0943
+  - to: done
+    at: 2026-12-11T21:42:43Z
+    by: orchestrator
 tags: [cli]
 topics: [agents, harness, settings]
-touches: [design/adrs/README.md, flai/internal/config/config.go, flai/internal/config/config_test.go, flai/internal/harness/harness.go, flai/internal/harness/harness_test.go, flai/cmd/serve_harness.go, flai/cmd/serve_agent.go, flai/cmd/serve_actions_test.go, flai/internal/hostapi/settings.go, flai/internal/hostapi/settings_test.go, docs/operators/settings.md, docs/users/flai.md, docs/users/flai-reference.md, design/system/flai-cli.md]
+touches: [design/adrs/README.md, flai/internal/config/config.go, flai/internal/config/config_test.go, flai/internal/harness/harness_test.go, flai/cmd/serve_harness.go, flai/cmd/serve_agent.go, flai/cmd/serve_actions_test.go, flai/internal/hostapi/settings.go, flai/internal/hostapi/settings_test.go, docs/operators/settings.md, docs/users/flai.md, docs/users/flai-reference.md, design/system/flai-cli.md, design/adrs/0367-a-harness-is-a-named-entry-a-project-keeps-on-the-host-with-a-type-an-enabled.md, flai/cmd/serve_settings.go, flai/cmd/serve_view.go, flai/cmd/serve_view_test.go]
 agent:
   harness: claude-code
   model: claude-opus-5-5
   config:
     effort: high
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 4917
+  priced_by: harness
+  turns:
+    - day: 2026-12-11
+      ceremony: 1
+      work: 40
+  models:
+    - model: claude-opus-5-5
+      input: 396
+      output: 176494
+      cache_read: 24230226
+      cache_write: 1123959
+      cost: 14.986
   strategic:
     - kind: orchestrator
       seconds: 34
@@ -60,12 +77,12 @@ A harness today is an adapter type (`claude-code`, `command`, `container`, `open
 
 ## Acceptance criteria
 
-- [ ] An ADR records the named harness: a name the operator gives, its type, its enabled flag, where the host keeps it per project, and how `Claude Code (Default)` reads the machine-level default until the project overrides it.
-- [ ] The host configuration keeps, per project, a map of harnesses by name, each with its type, `enabled`, and its type's settings; a configuration written by an older flai, keyed by type, still loads and reads as harnesses of the same names.
-- [ ] Every served project lists `Claude Code (Default)`, of type `claude-code`, enabled, without any command run, and the host-wide harness settings are its values until the project sets its own.
-- [ ] `flai serve agent harness` adds a harness by name and type, clones one under a new name with every setting copied, enables and disables one, and removes one, each for this project, and refuses a duplicate name, an unknown type, and the removal of `Claude Code (Default)`.
-- [ ] `settings.get` lists the project's harnesses with name, type, enabled, and settings, and the host API writes the same changes the command makes, under the `settings` host action.
-- [ ] `docs/operators/settings.md` indexes every new key, `docs/users/flai.md` describes the commands, and `design/system/flai-cli.md` has a section on named harnesses.
+- [x] An ADR records the named harness: a name the operator gives, its type, its enabled flag, where the host keeps it per project, and how `Claude Code (Default)` reads the machine-level default until the project overrides it.
+- [x] The host configuration keeps, per project, a map of harnesses by name, each with its type, `enabled`, and its type's settings; a configuration written by an older flai, keyed by type, still loads and reads as harnesses of the same names.
+- [x] Every served project lists `Claude Code (Default)`, of type `claude-code`, enabled, without any command run, and the host-wide harness settings are its values until the project sets its own.
+- [x] `flai serve agent harness` adds a harness by name and type, clones one under a new name with every setting copied, enables and disables one, and removes one, each for this project, and refuses a duplicate name, an unknown type, and the removal of `Claude Code (Default)`.
+- [x] `settings.get` lists the project's harnesses with name, type, enabled, and settings, and the host API writes the same changes the command makes, under the `settings` host action.
+- [x] `docs/operators/settings.md` indexes every new key, `docs/users/flai.md` describes the commands, and `design/system/flai-cli.md` has a section on named harnesses.
 
 ## Tasks
 - T-3984 Write the ADR for named harnesses kept per project on the host
@@ -96,3 +113,16 @@ Figures:
 
 - Forecast 39m, delivery 2026-12-11T21:11:00Z: `flai forecast` as given, 116 s per unit of size over 164 done feature stories on claude-opus-5-5 in the large band, times size 20. Kept: no measurement says the config change is easier or harder than the median.
 - Cost of delay 31.20 USD a week: `flai cod`, this story's 39m share of E-0038's 500 USD a week penalty over the 10h25m forecast for its 14 open stories. Kept as computed.
+
+### Accepted by the orchestrator
+
+- Verified: ea7a66cb6fa5435b7400a1905cd346e6fe1074aa
+- At: 2026-12-11T21:42:43Z
+
+Verdict: All six acceptance criteria are met, every changed file is under the story's touches, and no convention breach was found.
+- 1: design/adrs/0367-a-harness-is-a-named-entry-a-project-keeps-on-the-host-with-a-type-an-enabled.md, design/adrs/README.md
+- 2: flai/internal/config/config.go, flai/internal/config/config_test.go, flai/internal/harness/harness_test.go
+- 3: flai/internal/config/config.go, flai/internal/config/config_test.go, flai/cmd/serve_view.go, flai/cmd/serve_view_test.go
+- 4: flai/cmd/serve_harness.go, flai/cmd/serve_agent.go, flai/cmd/serve_actions_test.go, docs/users/flai-reference.md
+- 5: flai/internal/hostapi/settings.go, flai/internal/hostapi/settings_test.go, flai/cmd/serve_settings.go, flai/cmd/serve_view.go, flai/cmd/serve_view_test.go
+- 6: docs/operators/settings.md, docs/users/flai.md, design/system/flai-cli.md

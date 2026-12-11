@@ -1,9 +1,9 @@
 ---
 kind: orchestrator
-accrued_cost: 2424.0944
-accrued_seconds: 1608586
-tasks_completed: 5147
-last_run: 2026-12-11T20:20:41Z
+accrued_cost: 2424.9627
+accrued_seconds: 1608714
+tasks_completed: 5152
+last_run: 2026-12-11T21:41:45Z
 ---
 
 # Orchestrator activity
@@ -36069,6 +36069,41 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: S-0947
 - Seconds: 77
 - Cost: 0.2808 USD, estimated
+
+### 2026-12-11T20:21:14Z
+
+- Summary: Published flaiover 0.67.0 -> 0.68.0 (tag flaiover/v0.68.0, pushed) bundling S-0947, under policy threshold: count 1 at or over threshold 1 (value 48 of 1000 USD/week).
+- Items: S-0947
+- Seconds: 33
+- Cost: 0.0818 USD, estimated
+
+### 2026-12-11T20:21:41Z
+
+- Summary: I accepted S-0947 and published it in flaiover 0.68.0.
+- Items: none
+- Seconds: 27
+- Cost: 0.2462 USD, estimated
+
+### 2026-12-11T20:21:51Z
+
+- Summary: Release-due for S-0947: published nothing. flaiover/v0.68.0 already covers it (commit 7656d1807). release_evaluate under threshold is not met: 0 stories pending, value 0 USD (thresholds 1 story or 1000 USD).
+- Items: S-0947
+- Seconds: 6
+- Cost: 0.0795 USD, estimated
+
+### 2026-12-11T20:22:24Z
+
+- Summary: I published nothing for S-0947: it was already released as `flaiover/v0.68.0`, in commit `7656d1807`.
+- Items: none
+- Seconds: 33
+- Cost: 0.1663 USD, estimated
+
+### 2026-12-11T21:41:45Z
+
+- Summary: Promoted S-0950 to ready (promote_candidates rank 1, wsjf 48/h) and ordered ready by wsjf; left S-0241 (rank 2, 12.5/h) in backlog because it is blocked and its Notes say not to move it to ready until a headless session offers forks (TH-1165)
+- Items: S-0950, S-0241
+- Seconds: 29
+- Cost: 0.2945 USD, estimated
 
 ## Refusals
 

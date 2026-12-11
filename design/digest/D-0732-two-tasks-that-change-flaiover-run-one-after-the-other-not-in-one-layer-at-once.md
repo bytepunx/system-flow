@@ -2,7 +2,7 @@
 id: D-0732
 title: Two tasks that change flaiover run one after the other, not in one layer at once, since its vitest and svelte-check tiers run over the whole project and a sibling's half-done edit fails the other's tests
 kind: decision
-sources: [S-0921]
+sources: [S-0921, S-0947]
 topics: [planning, flaiover, sveltekit, code]
 paths: [flaiover/src]
 date: 2026-12-09
@@ -27,4 +27,13 @@ and checking dots T-3908 adds.
 
 So a planner or a story's agent gives a task that changes `flaiover` an `after` on any other task of the story that changes it, even when they share no file, or runs each in its own task worktree and tests them together before either closes. This is the flaiover form of D-0690, which says the same of two tasks in one Go package.
 
-Source: S-0921.
+S-0947's agent re-planned its planner's layers into a chain on this entry. A task that changes only documentation selects neither tier, so it may share a layer with a flaiover task. From S-0947's narrative (`wip/archive/agents/S-0947.md`, Decisions):
+
+```text
+Re-planned the planner's layers into a chain, citing D-0732: T-4004 → T-4005 →
+T-4006 → {T-4007, T-4009} → T-4008. Two tasks that change flaiover can't share
+a layer, because vitest and svelte-check run over the whole project. T-4009 is
+docs only, so it runs beside T-4007.
+```
+
+Sources: S-0921, S-0947.

@@ -1,9 +1,9 @@
 ---
 kind: curator
-accrued_cost: 515.1043
-accrued_seconds: 87329
-tasks_completed: 369
-last_run: 2026-12-11T19:59:26Z
+accrued_cost: 517.0270
+accrued_seconds: 87394
+tasks_completed: 370
+last_run: 2026-12-11T20:21:50Z
 ---
 
 # Curator activity
@@ -2963,3 +2963,11 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: D-0444, D-0492, D-0732, D-0748
 - Seconds: 63
 - Cost: 1.1665 USD, estimated
+
+### 2026-12-11T20:21:50Z
+
+- Summary: I merged S-0947 into D-0732. I wrote no new entries, nothing was absorbed, and `flai digest compact` compacted none.
+- Trigger: accepted S-0947
+- Items: D-0732
+- Seconds: 65
+- Cost: 1.9227 USD, estimated
