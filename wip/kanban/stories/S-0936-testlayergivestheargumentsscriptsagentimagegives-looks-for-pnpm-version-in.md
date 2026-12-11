@@ -3,14 +3,17 @@ id: S-0936
 type: story
 nature: remediation
 title: TestLayerGivesTheArgumentsScriptsAgentImageGives looks for PNPM_VERSION in install-tools.sh, which S-0905 moved to scripts/tools/pnpm/package.json, and fails on main
-status: ready
+status: in-progress
 owner: alex
 created: 2026-12-11T04:44:27Z
-updated: 2026-12-11T07:37:00Z
+updated: 2026-12-11T07:37:04Z
 transitions:
   - to: ready
     at: 2026-12-11T05:13:41Z
     by: orchestrator
+  - to: in-progress
+    at: 2026-12-11T07:37:04Z
+    by: agent-S-0936
 tags: [flai]
 topics: [testing]
 touches: [flai/internal/agentimage/layer_test.go, design/issues/I-0464-testlayergivestheargumentsscriptsagentimagegives-looks-for-pnpm-version-in.md, design/issues/summary.md]
