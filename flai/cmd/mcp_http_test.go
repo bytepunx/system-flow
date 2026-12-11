@@ -85,13 +85,23 @@ func testMCPOverHTTP(t *testing.T) {
 	// built here, not in the goroutine: building a command tree writes to a
 	// table cobra shares, and the status calls below build one each
 	server := newRootCmdWith(a)
-	server.SetArgs([]string{"mcp", "http", "--addr", "127.0.0.1:0"})
+	// The clients dial 127.0.0.2 from 127.0.0.3 where it can be listened
+	// on: on WSL2 with mirrored networking a connection to 127.0.0.1 goes out
+	// to Windows and back, and there a dial now and then went unanswered for
+	// the 30 s http.DefaultTransport waits (I-0467).
+	onLo := secondLoopback() == nil
+	args := []string{"mcp", "http", "--addr", "127.0.0.1:0"}
+	if onLo {
+		args = append(args, "--addr", "127.0.0.2:0")
+	}
+	server.SetArgs(args)
 	go func() { served <- server.ExecuteContext(ctx) }()
 	var state struct {
 		Running bool `json:"running"`
 		State   struct {
-			URL string `json:"url"`
-			PID int    `json:"pid"`
+			URL   string   `json:"url"`
+			PID   int      `json:"pid"`
+			Addrs []string `json:"addrs"`
 		} `json:"state"`
 	}
 	deadline := time.Now().Add(5 * time.Second)
@@ -111,6 +121,22 @@ func testMCPOverHTTP(t *testing.T) {
 	if state.State.PID != os.Getpid() || !strings.HasPrefix(state.State.URL, "http://127.0.0.1:") || !strings.HasSuffix(state.State.URL, "/mcp") {
 		t.Fatalf("state: %+v", state)
 	}
+	want := 1
+	if onLo {
+		want = 2
+	}
+	if len(state.State.Addrs) != want || "http://"+state.State.Addrs[0]+"/mcp" != state.State.URL {
+		t.Fatalf("the state names every address it listens on, the URL the first: %+v", state)
+	}
+	url := state.State.URL
+	if onLo {
+		host, port, _ := net.SplitHostPort(state.State.Addrs[1])
+		if _, first, _ := net.SplitHostPort(state.State.Addrs[0]); host != "127.0.0.2" || port != first {
+			t.Fatalf("127.0.0.2 is served on the URL's port: %+v", state)
+		}
+		url = "http://" + state.State.Addrs[1] + "/mcp"
+	}
+	transport := loopbackTransport(t)
 	if text, _, _ := runIn(t, root, "mcp", "status"); !strings.Contains(text, state.State.URL) || !strings.Contains(text, "X-Flai-Agent") || strings.Contains(text, token) {
 		t.Errorf("status says where and how to connect, and never prints the token: %s", text)
 	}
@@ -119,8 +145,7 @@ func testMCPOverHTTP(t *testing.T) {
 	}
 
 	client := mcp.NewClient(&mcp.Implementation{Name: "test", Version: "1"}, nil)
-	transport := &mcp.StreamableClientTransport{Endpoint: state.State.URL, HTTPClient: &http.Client{Transport: mcpBearer{token, "remote one"}}, DisableStandaloneSSE: true}
-	cs, err := client.Connect(ctx, transport, &mcp.ClientSessionOptions{ProtocolVersion: "2025-11-25"})
+	cs, err := client.Connect(ctx, &mcp.StreamableClientTransport{Endpoint: url, HTTPClient: &http.Client{Transport: mcpBearer{token, "remote one"}.over(transport)}, DisableStandaloneSSE: true}, &mcp.ClientSessionOptions{ProtocolVersion: "2025-11-25"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -143,7 +168,7 @@ func testMCPOverHTTP(t *testing.T) {
 
 	// An idle agent holds wait_for_events. A stop ends that call as if its
 	// time had passed, instead of cutting the agent off after a wait.
-	holder, err := client.Connect(ctx, &mcp.StreamableClientTransport{Endpoint: state.State.URL, HTTPClient: &http.Client{Transport: mcpBearer{token, "holder"}}, DisableStandaloneSSE: true}, &mcp.ClientSessionOptions{ProtocolVersion: "2025-11-25"})
+	holder, err := client.Connect(ctx, &mcp.StreamableClientTransport{Endpoint: url, HTTPClient: &http.Client{Transport: mcpBearer{token, "holder"}.over(transport)}, DisableStandaloneSSE: true}, &mcp.ClientSessionOptions{ProtocolVersion: "2025-11-25"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -162,7 +187,7 @@ func testMCPOverHTTP(t *testing.T) {
 	}()
 	time.Sleep(300 * time.Millisecond) // let the call arrive and start waiting
 
-	res2, err := http.Get(state.State.URL)
+	res2, err := (&http.Client{Transport: transport}).Get(url)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -197,6 +222,15 @@ func testMCPOverHTTP(t *testing.T) {
 	rotated, _, _ := runIn(t, root, "mcp", "token", "--rotate")
 	if strings.TrimSpace(rotated) == token || len(strings.TrimSpace(rotated)) < 40 {
 		t.Error("--rotate replaces the token")
+	}
+	conns := transport.made()
+	if len(conns) == 0 {
+		t.Error("the clients made no connection through the loopback transport")
+	}
+	for _, conn := range conns {
+		if onLo && (!strings.HasPrefix(conn, "127.0.0.3:") || !strings.Contains(conn, "->127.0.0.2:")) {
+			t.Errorf("a client connected %s, not from 127.0.0.3 to 127.0.0.2, so it may go out through Windows and wait 30 s for an answer (I-0467)", conn)
+		}
 	}
 }
 
@@ -748,29 +782,57 @@ func TestMCPOverHTTPGivesTheOrchestratorsRoleOnlyToItsRunsCredential(t *testing.
 // the requests stay on lo: about one such connection in 20,000 is reset
 // (I-0466). A source of the address dialled would do as well, but a closed
 // connection holds its source port for a minute, and other tests listen on
-// 127.0.0.2.
-func loopbackTransport(t *testing.T) *http.Transport {
+// 127.0.0.2. It records each connection it makes, as source->destination.
+func loopbackTransport(t *testing.T) *loopbackDialer {
 	t.Helper()
-	transport := &http.Transport{DialContext: func(ctx context.Context, network, addr string) (net.Conn, error) {
+	l := &loopbackDialer{}
+	l.Transport = &http.Transport{DialContext: func(ctx context.Context, network, addr string) (net.Conn, error) {
 		var d net.Dialer
 		if host, _, _ := net.SplitHostPort(addr); host != "127.0.0.1" {
 			d.LocalAddr = &net.TCPAddr{IP: net.IPv4(127, 0, 0, 3)}
 		}
-		return d.DialContext(ctx, network, addr)
+		conn, err := d.DialContext(ctx, network, addr)
+		if err == nil {
+			l.mu.Lock()
+			l.conns = append(l.conns, conn.LocalAddr().String()+"->"+conn.RemoteAddr().String())
+			l.mu.Unlock()
+		}
+		return conn, err
 	}}
-	t.Cleanup(transport.CloseIdleConnections)
-	return transport
+	t.Cleanup(l.CloseIdleConnections)
+	return l
 }
 
-// needSecondLoopback skips t where 127.0.0.2, loopback on Linux, cannot be
-// listened on, as on macOS without an alias.
-func needSecondLoopback(t *testing.T) {
-	t.Helper()
+// loopbackDialer is loopbackTransport's transport and the connections it made.
+type loopbackDialer struct {
+	*http.Transport
+	mu    sync.Mutex
+	conns []string
+}
+
+// made is each connection made so far, as source->destination.
+func (l *loopbackDialer) made() []string {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return slices.Clone(l.conns)
+}
+
+// secondLoopback says whether 127.0.0.2, loopback on Linux, can be listened
+// on; on macOS it cannot without an alias.
+func secondLoopback() error {
 	ln, err := net.Listen("tcp", "127.0.0.2:0")
 	if err != nil {
+		return err
+	}
+	return ln.Close()
+}
+
+// needSecondLoopback skips t where 127.0.0.2 cannot be listened on.
+func needSecondLoopback(t *testing.T) {
+	t.Helper()
+	if err := secondLoopback(); err != nil {
 		t.Skipf("127.0.0.2 cannot be listened on here: %v", err)
 	}
-	_ = ln.Close()
 }
 
 // gatewayDocker answers docker network ls and network inspect as an engine
