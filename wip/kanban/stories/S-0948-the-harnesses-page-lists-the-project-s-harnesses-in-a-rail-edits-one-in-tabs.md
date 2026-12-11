@@ -7,7 +7,7 @@ status: backlog
 parent: E-0038
 owner: alex
 created: 2026-12-11T19:09:30Z
-updated: 2026-12-11T20:20:39Z
+updated: 2026-12-11T21:42:44Z
 transitions: []
 tags: [dashboard]
 topics: [agents, harness, settings]
@@ -39,10 +39,10 @@ cost_of_delay:
   at: 2026-12-11T19:21:01Z
 forecast:
   duration: 45m
-  delivery: 2026-12-12T02:53:00Z
-  basis: "Its own forecast of 45m; 6th in the pull order with an in-progress limit of 2, behind S-0943, S-0951, S-0241, S-0935, S-0944, S-0945 and S-0946."
+  delivery: 2026-12-12T04:13:00Z
+  basis: "Its own forecast of 45m; 6th in the pull order with an in-progress limit of 2, behind S-0950, S-0951, S-0241, S-0935, S-0944, S-0945 and S-0946."
   by: flai
-  at: 2026-12-11T20:20:39Z
+  at: 2026-12-11T21:42:44Z
 finalized:
   by: orchestrator
   at: 2026-12-11T19:21:56Z
