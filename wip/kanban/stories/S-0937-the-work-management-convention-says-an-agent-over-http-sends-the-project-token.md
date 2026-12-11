@@ -3,14 +3,17 @@ id: S-0937
 type: story
 nature: remediation
 title: The work-management convention says an agent over HTTP sends the project token and names itself in X-Flai-Agent, which since ADR-0348 holds only for a session started by hand
-status: ready
+status: in-progress
 owner: alex
 created: 2026-12-11T04:44:28Z
-updated: 2026-12-11T05:17:21Z
+updated: 2026-12-11T06:10:49Z
 transitions:
   - to: ready
     at: 2026-12-11T05:17:18Z
     by: orchestrator
+  - to: in-progress
+    at: 2026-12-11T06:09:47Z
+    by: agent-S-0937
 tags: [conventions, template]
 topics: [conventions, template, mcp]
 touches: [design/conventions/work-management.md, template/root/design/conventions/work-management.md, template/CHANGELOG.md, design/issues/I-0455-the-work-management-convention-says-an-agent-over-http-sends-the-project-token.md, design/issues/summary.md]
@@ -20,9 +23,20 @@ agent:
   config:
     effort: high
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 60
+  estimated: true
+  priced_by: estimate
+  turns:
+    - day: 2026-12-11
+      work: 8
+  models:
+    - model: claude-opus-5-5
+      input: 18
+      output: 133
+      cache_read: 1017555
+      cache_write: 204076
+      cost: 0.4854
   strategic:
     - kind: planner
       seconds: 127
@@ -35,15 +49,15 @@ usage:
           cache_write: 94941
           cost: 1.1553
     - kind: orchestrator
-      seconds: 60
+      seconds: 103
       estimated: true
       models:
         - model: claude-opus-5-5
-          input: 11
-          output: 96
-          cache_read: 393246
-          cache_write: 73349
-          cost: 0.161
+          input: 17
+          output: 130
+          cache_read: 618563
+          cache_write: 109719
+          cost: 0.2513
 cost_of_delay:
   inputs:
     time_lost_per_cycle: 5m
@@ -69,8 +83,8 @@ finalized:
 This story remediates [I-0455](../../../design/issues/I-0455-the-work-management-convention-says-an-agent-over-http-sends-the-project-token.md), "The work-management convention says an agent over HTTP sends the project token and names itself in X-Flai-Agent, which since ADR-0348 holds only for a session started by hand". The issue recommends no solution yet: propose one from its instances before building it.
 
 ## Acceptance criteria
-- [ ] The cause I-0455 describes no longer occurs, with a test that reproduces it where one fits
-- [ ] I-0455 is closed with `flai issue close I-0455 --reason` saying what fixed it
+- [x] The cause I-0455 describes no longer occurs, with a test that reproduces it where one fits
+- [x] I-0455 is closed with `flai issue close I-0455 --reason` saying what fixed it
 
 ## Tasks
 - T-3970 Say in the work-management convention and its template copy how a run and a session started by hand reach the HTTP MCP server

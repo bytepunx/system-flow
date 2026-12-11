@@ -2,14 +2,14 @@
 id: D-0449
 title: "flai manifest set tests= rewrites system-flow.yaml's tiers but requotes unrelated paths lines, so a story that changes one tier hand-edits the manifest and validates it with flai check"
 kind: decision
-sources: [S-0547, S-0644, S-0805, S-0927]
+sources: [S-0547, S-0644, S-0805, S-0927, S-0931]
 topics: [testing, cli, flai]
 paths: [system-flow.yaml, flai/internal/manifest/settings.go, flai/internal/verify/select_test.go]
 date: 2026-11-02
-status: active
-absorbed_by: ""
+status: absorbed
+absorbed_by: design/system/project-manifest.md
 asked_again: []
-cited: [S-0805, S-0839, S-0927, T-2560, TH-1172, TH-1298]
+cited: [S-0805, S-0839, S-0927, S-0931, T-2560, TH-1172, TH-1298]
 ---
 
 # D-0449 flai manifest set tests= rewrites system-flow.yaml's tiers but requotes unrelated paths lines, so a story that changes one tier hand-edits the manifest and validates it with flai check
@@ -24,4 +24,6 @@ S-0805 held to it again when it gave every tier of this repository a `suite:` (`
 
 S-0927 did so to take `queue` and `when` out of the two tiers again, when the patterns moved to `verify.when` in `design/workflows/board.md` (ADR-0359): "`system-flow.yaml`'s tiers are edited by hand, as D-0449 and D-0703 say, since no flai command takes a retired key out without requoting other lines" (`wip/archive/agents/S-0927.md`, § Decisions).
 
-Sources: the narratives of S-0547, S-0644, S-0805, and S-0927, § Decisions.
+S-0931 ended the need for it on 2026-12-11. `flai manifest set tests=` now keeps each tier's field whose value does not change on its lines as they were, quotes and comments included, and writes anew only the fields that change. Its narrative (`wip/archive/agents/S-0931.md`, § Decisions): "A field whose value does not change keeps its lines as they are. That keeps the comments inside a list over several lines where they were, and leaves the quotes of unchanged fields alone, which D-0449 works around." So, with flai 1.115.60 or newer, a story changes a tier with the command, not by hand. `design/system/project-manifest.md`, under `flai manifest set`'s "How it writes", says so.
+
+Sources: the narratives of S-0547, S-0644, S-0805, S-0927, and S-0931, § Decisions.

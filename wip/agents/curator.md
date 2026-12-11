@@ -1,9 +1,9 @@
 ---
 kind: curator
-accrued_cost: 501.4333
-accrued_seconds: 83471
-tasks_completed: 358
-last_run: 2026-12-11T02:41:31Z
+accrued_cost: 502.9404
+accrued_seconds: 83723
+tasks_completed: 359
+last_run: 2026-12-11T03:59:28Z
 ---
 
 # Curator activity
@@ -2875,3 +2875,11 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: D-0468, D-0524, D-0579, D-0725, D-0747
 - Seconds: 401
 - Cost: 1.1184 USD, estimated
+
+### 2026-12-11T03:59:28Z
+
+- Summary: From S-0931 I wrote no new entries, merged it into D-0449, D-0554, and D-0703, dropped D-0593's outdated pointer to D-0449, absorbed D-0449 into `design/system/project-manifest.md` (I searched the design on every active entry's title but read in full only the likeliest matches), and `flai digest compact` compacted none; S-0931's other decisions needed no entry, being in `project-manifest.md`, `docs/users/flai.md`, or I-0465, or task bookkeeping.
+- Trigger: accepted S-0931
+- Items: D-0449, D-0554, D-0593, D-0703
+- Seconds: 252
+- Cost: 1.5071 USD, estimated

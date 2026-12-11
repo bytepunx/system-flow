@@ -6,7 +6,12 @@ wip_limits:
   ready: 10
   in-progress: 2
   review: 2
-order: []
+order:
+  - S-0934
+  - S-0933
+  - S-0938
+  - S-0936
+  - S-0939
 ---
 
 # Board

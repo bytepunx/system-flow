@@ -2,9 +2,9 @@
 id: D-0703
 title: No flai command writes a retired manifest key, so a story that retires one, as S-0868 did orchestration.permissions.keep_removals, removes its line from system-flow.yaml by hand and validates it with flai check
 kind: decision
-sources: [S-0868, S-0927]
+sources: [S-0868, S-0927, S-0931]
 topics: [flai, cli, conventions]
-paths: [system-flow.yaml, flai/internal/manifest/manifest_roles.go, design/system/project-manifest.md]
+paths: [system-flow.yaml, flai/internal/manifest/manifest_roles.go, flai/internal/manifest/settings_list.go, design/system/project-manifest.md]
 date: 2026-12-03
 status: active
 absorbed_by: ""
@@ -20,8 +20,10 @@ From S-0868's narrative, § Decisions (`wip/archive/agents/S-0868.md`):
 
 > T-3706: system-flow.yaml's keep_removals line removed by hand, since no flai command writes a retired key (as D-0593 records for install blocks).
 
-So a story that retires a manifest key removes this project's line for it by hand, in its last task, keeps every other line as it is, and runs `flai check`. That is one more exception to the rule in `CLAUDE.md` that only `name`, `description`, and `dashboard` are hand-edited, beside D-0593 (`projects[].install`) and D-0449 (`tests`).
+So a story that retires a manifest key removes this project's line for it by hand, in its last task, keeps every other line as it is, and runs `flai check`. That is one more exception to the rule in `CLAUDE.md` that only `name`, `description`, and `dashboard` are hand-edited, beside D-0593 (`projects[].install`).
 
 S-0927 did the same with the retired `queue` and `when` of the `integration` and `smoke` tiers (`wip/archive/agents/S-0927.md`, § Decisions).
 
-Sources: the narratives of S-0868 and S-0927, § Decisions; ADR-0339.
+A test tier's key is no longer such an exception. Since S-0931 (flai 1.115.60), `flai manifest set tests=` leaves a tier's unchanged fields on their lines as they were, so giving the list without a tier's retired key takes out that key and requotes nothing else. This is from reading `flai/internal/manifest/settings_list.go`, not from a run. It keeps the comments of a field it takes out in the tier, so delete one that was about the retired key.
+
+Sources: the narratives of S-0868, S-0927, and S-0931, § Decisions; ADR-0339.
