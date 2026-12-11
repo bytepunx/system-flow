@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { localTime } from './localtime';
 import {
 	CHECKS_LOG_HREF,
 	acceptHolds,
@@ -863,6 +864,7 @@ describe('a close-out or Rebase and resolve job (S-0804)', () => {
 			running: true,
 			step: '',
 			tiers: '',
+			waits: '',
 			state: '',
 			steps: [],
 			round: '',
@@ -1283,6 +1285,50 @@ describe('a job a state’s runs started (S-0814)', () => {
 			reason,
 			thread: ''
 		});
+	});
+
+	it('says a job whose branch’s head moved ended as it moved, with no step failed (I-0459)', () => {
+		const moved = 'story/S-0001 moved from 90fea69aaaaa to 77498debbbbb';
+		const reason = `state job S-0001-20261127T090000Z on entering integration ended at its kluster deploy: ${moved}; flai moved nothing, so S-0001 stays in integration`;
+		const job = ended({
+			verdict: 'stopped',
+			stopped_at: 'kluster deploy',
+			outcome: 'head moved',
+			reason,
+			step: 'kluster deploy',
+			state_steps: [
+				rebased,
+				ran(suite, 3, 5, 'passed'),
+				ran(deploy, 6, 12, 'skipped', moved),
+				checks
+			]
+		});
+		expect(jobView(job).end).toEqual({
+			kind: 'head-moved',
+			headline:
+				'Ended as the branch’s head moved: nothing failed, and flai serve starts the job again at the new head',
+			reason,
+			thread: '',
+			conflicts: [],
+			stoppedAt: 'kluster deploy'
+		});
+		expect(rows(job).map(([, o]) => o)).toEqual(['passed', 'passed', 'skipped', 'not run']);
+	});
+
+	it('says what a running job waits on, and the upgrade that holds it (I-0459)', () => {
+		const wait = {
+			kind: 'kluster deploy',
+			story: 'S-0001',
+			commit: '90fea69aaaaabbbbbccccc',
+			since: at(6)
+		};
+		const said = `the kluster deploy of S-0001 at 90fea69aaaaa since ${localTime(at(6))}`;
+		expect(jobView({ ...running, waits_on: wait }).waits).toBe(said);
+		expect(jobView({ ...running, waits_on: { ...wait, held: '1.168.0' } }).waits).toBe(
+			`${said}, held for the upgrade to flai 1.168.0`
+		);
+		expect(jobView(running).waits).toBe('');
+		expect(jobView(ended({ verdict: 'passed', waits_on: wait })).waits).toBe('');
 	});
 
 	it('says a job flai serve’s restart interrupted names the step it was on, which shows interrupted', () => {

@@ -563,7 +563,8 @@ export type ResolveJob = {
 	/**
 	 * Once a resolve job ended, stayed in review, sent back, or left review (ADR-0325), when its
 	 * story was moved out of review while it ran; once a state job ended, stayed in its
-	 * state, sent back, or not sent back; absent for one interrupted.
+	 * state, sent back, not sent back, or head moved (ADR-0358), when its story's branch moved off
+	 * the head it waited at; absent for one interrupted.
 	 */
 	outcome?: string;
 	thread?: string;
@@ -587,6 +588,20 @@ export type ResolveJob = {
 	rounds?: number;
 	/** Why each round after the first started, in the order they ran; absent for a job of one round. */
 	round_reasons?: JobRoundReason[];
+	/** What a running state job's cluster step waits on (ADR-0358 §1); absent while it waits on nothing. */
+	waits_on?: JobWait;
+};
+/**
+ * What a running job waits on (closeout.JobWait): the story's deploy or checks run to be recorded at
+ * a commit, since when, and the flai release whose upgrade holds it, when one does.
+ */
+export type JobWait = {
+	/** kluster deploy or kluster checks. */
+	kind: string;
+	story: string;
+	commit: string;
+	since: string;
+	held?: string;
 };
 /** Why a close-out started a round after its first (closeout.RoundReason). */
 export type JobRoundReason = { round: number; why: string };
@@ -596,10 +611,17 @@ export type ResolveStatus = { id: string; job?: ResolveJob };
 /**
  * How a job ended, as the review page says it: not-sent-back is a state job a step of which failed
  * that moved nothing; left-review is a resolve job whose story was moved out of review while it ran
- * (ADR-0325).
+ * (ADR-0325); head-moved is a state job whose story's branch moved off the head it waited at, no
+ * step of which failed (ADR-0358).
  */
 export type JobEndKind =
-	'stayed' | 'sent-back' | 'not-sent-back' | 'left-review' | 'interrupted' | 'closed-out';
+	| 'stayed'
+	| 'sent-back'
+	| 'not-sent-back'
+	| 'left-review'
+	| 'head-moved'
+	| 'interrupted'
+	| 'closed-out';
 /** A job's end as the review page shows it: what came of it, why, and what it names. */
 export type JobEnd = {
 	kind: JobEndKind;
@@ -633,6 +655,11 @@ export type JobView = {
 	step: string;
 	/** The tiers running, comma-separated; empty when none does. */
 	tiers: string;
+	/**
+	 * While it runs, what it waits on: what, of which story, at which head, since when, and the
+	 * upgrade that holds it, if one does (ADR-0358 §1); empty when its record names none.
+	 */
+	waits: string;
 	/** The state a state job runs for; empty for any other job. */
 	state: string;
 	/** A state job's steps in the order they run; empty for any other job. */
@@ -682,10 +709,16 @@ function failedStep(job: ResolveJob): string {
 	return `${job.stopped_at || 'a step'} failed`;
 }
 
+/** What a running job waits on, in words, as flai's JobWait.Describe words it. */
+function waitOf(w: JobWait): string {
+	const held = w.held ? `, held for the upgrade to flai ${w.held}` : '';
+	return `the ${w.kind} of ${w.story} at ${short(w.commit)} since ${localTime(w.since)}${held}`;
+}
+
 /**
  * How an ended state job came out (S-0810): interrupted at the step it was on, sent back by its
- * state's send-back move with what failed, a step failed and nothing was sent back, or every step
- * that ran passed and the story stayed in the state.
+ * state's send-back move with what failed, its branch moved off the head it waited at, a step
+ * failed and nothing was sent back, or every step that ran passed and the story stayed in the state.
  */
 function stateEndOf(job: ResolveJob, base: Omit<JobEnd, 'kind' | 'headline'>): JobEnd {
 	const state = job.state ?? '';
@@ -702,6 +735,13 @@ function stateEndOf(job: ResolveJob, base: Omit<JobEnd, 'kind' | 'headline'>): J
 			headline: base.conflicts.length
 				? `Sent back from ${state}: the rebase stopped on conflicts`
 				: `Sent back from ${state}: ${failedStep(job)}`
+		};
+	if (job.outcome === 'head moved')
+		return {
+			...base,
+			kind: 'head-moved',
+			headline:
+				'Ended as the branch’s head moved: nothing failed, and flai serve starts the job again at the new head'
 		};
 	if (job.verdict !== 'passed' || job.outcome === 'not sent back')
 		return { ...base, kind: 'not-sent-back', headline: `Not sent back: ${failedStep(job)}` };
@@ -820,7 +860,8 @@ function stateStepRow(s: StateJobStep, running: boolean): JobStepRow {
  * with its thread and the paths in conflict or the step, one whose story left review while it ran,
  * one interrupted, or a close-out's verdict;
  * a state job that stayed in its state, one sent back with its thread, one a step of which failed
- * that sent nothing back, or one interrupted at its step. A state job names its state, and lists
+ * that sent nothing back, one whose branch moved off its head, or one interrupted at its step.
+ * While its cluster step waits, it says on what (ADR-0358). A state job names its state, and lists
  * each of its steps with its outcome and why, a skipped cluster step's among them. Past its first
  * round, the job names its rounds and why each after the first started (ADR-0330 §6).
  */
@@ -836,7 +877,17 @@ export function jobView(job: ResolveJob): JobView {
 	const steps = (job.state_steps ?? []).map((s) => stateStepRow(s, job.running));
 	const rounds = roundsOf(job);
 	if (!job.running)
-		return { label, running: false, step: '', tiers: '', state, steps, ...rounds, end: endOf(job) };
+		return {
+			label,
+			running: false,
+			step: '',
+			tiers: '',
+			waits: '',
+			state,
+			steps,
+			...rounds,
+			end: endOf(job)
+		};
 	const own = isState ? 'state' : 'resolve';
 	const on = (job.steps ?? []).filter((s) => s.started && !s.ended);
 	const names = on.filter((s) => s.kind === 'step' && s.source === own).map((s) => s.name);
@@ -849,6 +900,7 @@ export function jobView(job: ResolveJob): JobView {
 		running: true,
 		step: names.join(' › '),
 		tiers: tiers.join(', '),
+		waits: job.waits_on ? waitOf(job.waits_on) : '',
 		state,
 		steps,
 		...rounds,
