@@ -38,8 +38,6 @@
 	// the Overview, after the run under way, what the role spent and the hours it worked each day of
 	// the charts' window, read from flai stats (ADR-0249), drawn in the colour the Strategic Cost and
 	// Strategic Use charts give it, and read again when its activity document's totals change.
-	// A caller that gives no page of the log is shown on StrategicAgentPanel, as before S-0947, until
-	// the Analysis page and the defined role's page give one.
 	import { untrack, type Snippet } from 'svelte';
 	import { resolve } from '$app/paths';
 	import { api } from '$lib/api';
@@ -53,7 +51,6 @@
 	import AgentPage, { enableCommand } from './AgentPage.svelte';
 	import Chart from './Chart.svelte';
 	import LogText from './LogText.svelte';
-	import StrategicAgentPanel from './StrategicAgentPanel.svelte';
 
 	let {
 		role,
@@ -63,7 +60,7 @@
 		title,
 		intro,
 		page,
-		onpage = () => {},
+		onpage,
 		error = null,
 		actions,
 		settings,
@@ -87,10 +84,10 @@
 		title?: string;
 		/** A line under the heading, such as where the page reads from. */
 		intro?: Snippet;
-		/** Which page of the log the activity holds; without it the page is StrategicAgentPanel's. */
-		page?: ActivityPage;
+		/** Which page of the log the activity holds. */
+		page: ActivityPage;
 		/** Asks for another page or page size of the log; the caller fetches it. */
-		onpage?: (asked: { page: number; size: number }) => void;
+		onpage: (asked: { page: number; size: number }) => void;
 		/** A reload that failed, said under the header above what was last shown. */
 		error?: string | null;
 		/** The page's own controls, in place of Run, Stop, and Start; null for none there. */
@@ -356,49 +353,28 @@
 	{@render runCells?.(r)}
 {/snippet}
 
-{#if page}
-	<AgentPage
-		kind={role.name}
-		title={heading}
-		{intro}
-		action={role.action.name}
-		{enabled}
-		held={role.held}
-		on={on ?? triggerLine(role)}
-		{activity}
-		{page}
-		{onpage}
-		{runs}
-		stream={(r) => roleStream(role, r)}
-		{error}
-		actionState={role.held ? heldLine : undefined}
-		actions={actions === undefined ? controls : (actions ?? undefined)}
-		{settings}
-		currentFields={currentItem}
-		runHead={itemHead}
-		runCells={itemCells}
-		{entryExtra}
-		beforeActivity={usage}
-		{tabs}
-		{children}
-	/>
-{:else}
-	<StrategicAgentPanel
-		kind={role.name}
-		action={role.action.name}
-		{enabled}
-		on={on ?? triggerLine(role)}
-		{activity}
-		{runs}
-		stream={(r) => roleStream(role, r)}
-		actionState={role.held ? heldLine : undefined}
-		actions={actions === undefined ? controls : (actions ?? undefined)}
-		{settings}
-		currentFields={currentItem}
-		runHead={itemHead}
-		runCells={itemCells}
-		{entryExtra}
-		beforeActivity={usage}
-		{children}
-	/>
-{/if}
+<AgentPage
+	kind={role.name}
+	title={heading}
+	{intro}
+	action={role.action.name}
+	{enabled}
+	held={role.held}
+	on={on ?? triggerLine(role)}
+	{activity}
+	{page}
+	{onpage}
+	{runs}
+	stream={(r) => roleStream(role, r)}
+	{error}
+	actionState={role.held ? heldLine : undefined}
+	actions={actions === undefined ? controls : (actions ?? undefined)}
+	{settings}
+	currentFields={currentItem}
+	runHead={itemHead}
+	runCells={itemCells}
+	{entryExtra}
+	beforeActivity={usage}
+	{tabs}
+	{children}
+/>

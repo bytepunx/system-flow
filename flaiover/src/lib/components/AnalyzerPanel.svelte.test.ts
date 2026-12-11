@@ -3,8 +3,11 @@
 // entry with the report it wrote linked on the documents page; its runs with their focus, report,
 // cost, and outcome; and Run with a focus or none through /api/analyzer, saying what flai answered,
 // disabled, saying why, while the action is off or a run goes.
+// S-0947: on the shared agent page, its header names it, says how it stands, says where it reads
+// from, and holds Run with its focus; its runs, its settings, and its log a page at a time, newest
+// first as the endpoint sends it, are tabs, kept in ?tab=.
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { flushSync, mount, unmount } from 'svelte';
+import { createRawSnippet, flushSync, mount, unmount } from 'svelte';
 import type { AnalyzerRun, AnalyzerView } from '$lib/strategic';
 
 const api = vi.fn();
@@ -13,6 +16,15 @@ vi.mock('$app/paths', () => ({
 	resolve: (route: string, params: Record<string, string> = {}) =>
 		route.replace('[id]', params.id ?? '').replace('[...path]', params.path ?? '')
 }));
+const at = vi.hoisted(() => ({ url: new URL('http://localhost/workflow/analyzer') }));
+vi.mock('$app/state', () => ({
+	page: {
+		get url() {
+			return at.url;
+		}
+	}
+}));
+vi.mock('$app/navigation', () => ({ goto: vi.fn() }));
 
 import AnalyzerPanel from './AnalyzerPanel.svelte';
 
@@ -82,14 +94,15 @@ const view = (over: Partial<AnalyzerView> = {}): AnalyzerView => ({
 		tasks_completed: 3,
 		last_run: '2026-10-04T09:20:00Z',
 		path: 'wip/agents/analyzer.md',
+		// newest first, as the endpoint sends a page of the log
 		entries: [
 			{
-				at: '2026-10-02T07:10:00Z',
-				summary: 'Wrote design/analysis/2026-10-02-intent.md: two gaps between the design and flai',
+				at: '2026-10-04T09:20:00Z',
+				summary: 'Three bottlenecks and one risk (report design/analysis/2026-10-04-all.md)',
 				trigger: 'asked',
-				items: ['I-0070'],
-				seconds: 300,
-				cost: 0.5,
+				items: ['I-0071', 'I-0072'],
+				seconds: 900,
+				cost: 2,
 				estimated: false
 			},
 			{
@@ -102,12 +115,12 @@ const view = (over: Partial<AnalyzerView> = {}): AnalyzerView => ({
 				estimated: true
 			},
 			{
-				at: '2026-10-04T09:20:00Z',
-				summary: 'Three bottlenecks and one risk (report design/analysis/2026-10-04-all.md)',
+				at: '2026-10-02T07:10:00Z',
+				summary: 'Wrote design/analysis/2026-10-02-intent.md: two gaps between the design and flai',
 				trigger: 'asked',
-				items: ['I-0071', 'I-0072'],
-				seconds: 900,
-				cost: 2,
+				items: ['I-0070'],
+				seconds: 300,
+				cost: 0.5,
 				estimated: false
 			}
 		]
@@ -120,20 +133,80 @@ const view = (over: Partial<AnalyzerView> = {}): AnalyzerView => ({
 describe('the analyzer panel (S-0228)', () => {
 	let c: ReturnType<typeof mount> | undefined;
 	let changed = 0;
+	let paged: { page: number; size: number }[] = [];
 	afterEach(() => {
 		if (c) unmount(c);
 		c = undefined;
 		api.mockReset();
 		changed = 0;
+		paged = [];
+		at.url = new URL('http://localhost/workflow/analyzer');
 		document.body.innerHTML = '';
 	});
-	const show = async (v: AnalyzerView) => {
+	/** Shows the panel on the tab the query names, or the Overview for none. */
+	const show = async (v: AnalyzerView, query = '', props: Record<string, unknown> = {}) => {
+		at.url = new URL(`http://localhost/workflow/analyzer${query}`);
 		c = mount(AnalyzerPanel, {
 			target: document.body,
-			props: { view: v, onchanged: () => changed++ }
+			props: {
+				view: v,
+				onchanged: () => changed++,
+				onpage: (a: { page: number; size: number }) => paged.push(a),
+				...props
+			}
 		});
 		await settle();
 	};
+
+	describe('its header', () => {
+		it('names it, says where it reads from, holds Run and the focus, and a failed reload', async () => {
+			await show(view({ runs: [worked] }), '', { error: 'flai is away' });
+			const header = one('analyzer-header')!;
+			expect(text(header.querySelector('h1'))).toBe('Analyzer');
+			expect(text(one('analyzer-intro'))).toBe(
+				"Read from wip/agents/analyzer.md and from what flai serve knows of the analyzer's runs. Its reports are under design/analysis."
+			);
+			expect(header.contains(one('analyzer-run'))).toBe(true);
+			expect(header.contains(one('analyzer-focus'))).toBe(true);
+			expect(text(document.querySelector('[role="alert"]'))).toBe('flai is away');
+		});
+
+		it('says Off, Running, or Idle', async () => {
+			const states: [AnalyzerView, string][] = [
+				[view({ enabled: false, runs: [worked] }), 'Off'],
+				[view({ run: running, runs: [running, worked] }), 'Running'],
+				[view({ runs: [worked] }), 'Idle']
+			];
+			api.mockResolvedValue(streamed);
+			for (const [v, word] of states) {
+				await show(v);
+				expect(text(one('analyzer-state'))).toBe(word);
+				unmount(c!);
+				c = undefined;
+				document.body.innerHTML = '';
+			}
+		});
+	});
+
+	it('shows the settings it is given on the Settings tab', async () => {
+		const settings = createRawSnippet(() => ({
+			render: () => '<p data-testid="the-settings">analysis.schedule</p>'
+		}));
+		await show(view(), '', { settings });
+		expect(one('analyzer-settings')).toBeNull();
+		unmount(c!);
+		document.body.innerHTML = '';
+		await show(view(), '?tab=settings', { settings });
+		expect(one('analyzer-settings')!.contains(one('the-settings'))).toBe(true);
+		expect(one('analyzer-action')).toBeNull();
+	});
+
+	it('asks for another page of its log', async () => {
+		await show(view({ activity_page: { page: 1, size: 20, total: 45 } }), '?tab=activity');
+		expect(text(one('analyzer-activity-count'))).toBe('Entries 1–20 of 45');
+		one('analyzer-activity-next')!.click();
+		expect(paged).toEqual([{ page: 2, size: 20 }]);
+	});
 
 	describe('its state', () => {
 		it('is on, with Run and a focus to choose', async () => {
@@ -216,7 +289,7 @@ describe('the analyzer panel (S-0228)', () => {
 	});
 
 	it('shows the totals of its activity document', async () => {
-		await show(view());
+		await show(view(), '?tab=activity');
 		expect(text(one('analyzer-accrued-cost'))).toBe('$3.50');
 		expect(text(one('analyzer-accrued-time'))).toBe('25m');
 		expect(text(one('analyzer-activities'))).toBe('3');
@@ -227,7 +300,7 @@ describe('the analyzer panel (S-0228)', () => {
 	});
 
 	it('shows its entries newest first, each with its items, duration, cost, and the report it wrote', async () => {
-		await show(view({ runs: [worked, failed] }));
+		await show(view({ runs: [worked, failed] }), '?tab=activity');
 		expect(all('analyzer-entry-summary').map(text)).toEqual([
 			'Three bottlenecks and one risk (report design/analysis/2026-10-04-all.md)',
 			'Found nothing to report (no report written under design/analysis)',
@@ -257,13 +330,13 @@ describe('the analyzer panel (S-0228)', () => {
 	});
 
 	it('says when it has logged nothing', async () => {
-		await show(view({ activity: { ...view().activity, entries: [] } }));
+		await show(view({ activity: { ...view().activity, entries: [] } }), '?tab=activity');
 		expect(text(one('analyzer-entries-none'))).toBe('The analyzer has not logged an activity yet.');
 	});
 
 	it('lists its runs newest first with their focus, report, outcome, cost, and why one failed', async () => {
 		api.mockResolvedValue(streamed);
-		await show(view({ run: running, runs: [running, worked, failed] }));
+		await show(view({ run: running, runs: [running, worked, failed] }), '?tab=runs');
 		expect(all('analyzer-run-focus').map(text)).toEqual(['risk', 'all three', 'bottlenecks']);
 		const reports = all('analyzer-run-report');
 		expect(reports.map(text)).toEqual(['—', 'design/analysis/2026-10-04-all.md', '—']);
@@ -284,7 +357,7 @@ describe('the analyzer panel (S-0228)', () => {
 	});
 
 	it('says flai has started no analyzer when it has none', async () => {
-		await show(view());
+		await show(view(), '?tab=runs');
 		expect(text(one('analyzer-runs-none'))).toBe(
 			'flai serve has started no analyzer for this project.'
 		);

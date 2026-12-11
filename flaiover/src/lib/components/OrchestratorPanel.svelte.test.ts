@@ -130,7 +130,7 @@ describe('the orchestrator panel (S-0228)', () => {
 		at.url = new URL(`http://localhost/workflow/orchestrator${query}`);
 		c = mount(OrchestratorPanel, {
 			target: document.body,
-			props: { view: v, onchanged: () => changed++, ...props }
+			props: { view: v, onchanged: () => changed++, onpage: () => {}, ...props }
 		});
 		await settle();
 	};

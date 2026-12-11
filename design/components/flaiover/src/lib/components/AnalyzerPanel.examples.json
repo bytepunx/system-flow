@@ -14,17 +14,6 @@
             "path": "wip/agents/analyzer.md",
             "entries": [
               {
-                "at": "2026-10-09T06:18:12Z",
-                "summary": "Analyzed risk: two open issues recur in the integration tier (report design/analysis/2026-10-09-risk.md)",
-                "trigger": "schedule",
-                "items": [
-                  "I-0158"
-                ],
-                "seconds": 1290,
-                "cost": 1.61,
-                "estimated": false
-              },
-              {
                 "at": "2026-10-14T06:21:40Z",
                 "summary": "Analyzed bottlenecks: review waits longest, a median of 19 hours (report design/analysis/2026-10-14-bottlenecks.md)",
                 "trigger": "schedule",
@@ -35,8 +24,24 @@
                 "seconds": 1420,
                 "cost": 1.81,
                 "estimated": true
+              },
+              {
+                "at": "2026-10-09T06:18:12Z",
+                "summary": "Analyzed risk: two open issues recur in the integration tier (report design/analysis/2026-10-09-risk.md)",
+                "trigger": "schedule",
+                "items": [
+                  "I-0158"
+                ],
+                "seconds": 1290,
+                "cost": 1.61,
+                "estimated": false
               }
             ]
+          },
+          "activity_page": {
+            "page": 1,
+            "size": 20,
+            "total": 2
           },
           "run": {
             "story": "",
@@ -174,6 +179,11 @@
             "path": "wip/agents/analyzer.md",
             "entries": []
           },
+          "activity_page": {
+            "page": 1,
+            "size": 20,
+            "total": 0
+          },
           "run": null,
           "runs": []
         }
@@ -193,17 +203,6 @@
             "path": "wip/agents/analyzer.md",
             "entries": [
               {
-                "at": "2026-10-09T06:18:12Z",
-                "summary": "Analyzed risk: two open issues recur in the integration tier (report design/analysis/2026-10-09-risk.md)",
-                "trigger": "schedule",
-                "items": [
-                  "I-0158"
-                ],
-                "seconds": 1290,
-                "cost": 1.61,
-                "estimated": false
-              },
-              {
                 "at": "2026-10-14T06:21:40Z",
                 "summary": "Analyzed bottlenecks: review waits longest, a median of 19 hours (report design/analysis/2026-10-14-bottlenecks.md)",
                 "trigger": "schedule",
@@ -214,8 +213,24 @@
                 "seconds": 1420,
                 "cost": 1.81,
                 "estimated": true
+              },
+              {
+                "at": "2026-10-09T06:18:12Z",
+                "summary": "Analyzed risk: two open issues recur in the integration tier (report design/analysis/2026-10-09-risk.md)",
+                "trigger": "schedule",
+                "items": [
+                  "I-0158"
+                ],
+                "seconds": 1290,
+                "cost": 1.61,
+                "estimated": false
               }
             ]
+          },
+          "activity_page": {
+            "page": 1,
+            "size": 20,
+            "total": 2
           },
           "run": null,
           "runs": [

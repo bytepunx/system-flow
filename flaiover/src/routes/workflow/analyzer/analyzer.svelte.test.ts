@@ -3,10 +3,13 @@
 // reload that fails says so above what was last shown.
 // S-0229: it shows the analysis block of settings.get in its settings panel, and saves a key
 // through /api/settings and reads the settings again.
+// S-0947: its heading, where it reads from, and a failed reload are the agent page's header; its
+// settings are a tab; its log is read a page at a time, first at the size kept for the session, and
+// a reload asks the page asked last.
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { flushSync, mount, unmount } from 'svelte';
 import type { SettingsView } from '$lib/settings';
-import type { AnalyzerView } from '$lib/strategic';
+import { ACTIVITY_PAGE_SIZE_KEY, type AnalyzerView } from '$lib/strategic';
 import type { Change, ChangeKind } from '$lib/changes';
 
 const api = vi.fn();
@@ -15,6 +18,15 @@ vi.mock('$app/paths', () => ({
 	resolve: (route: string, params: Record<string, string>) =>
 		route.replace('[id]', params.id ?? '').replace('[...path]', params.path ?? '')
 }));
+const at = vi.hoisted(() => ({ url: new URL('http://localhost/workflow/analyzer') }));
+vi.mock('$app/state', () => ({
+	page: {
+		get url() {
+			return at.url;
+		}
+	}
+}));
+vi.mock('$app/navigation', () => ({ goto: vi.fn() }));
 // what the page follows, to deliver change and agent events to as flai serve would
 const events = vi.hoisted(() => ({
 	followed: [] as { kinds: string[]; f: (changes: Change[]) => void }[],
@@ -99,8 +111,12 @@ function settingsGet(): SettingsView {
 }
 const reads = () =>
 	api.mock.calls.filter(([url, init]) => url === '/api/settings' && !init?.method).length;
-const loads = () =>
-	api.mock.calls.filter(([url, init]) => url === '/api/analyzer' && !init?.method).length;
+/** The reads of the analyzer, each with the page of its log it asked for. */
+const reading = () =>
+	api.mock.calls.filter(
+		([url, init]) => String(url).startsWith('/api/analyzer') && !init?.method
+	) as [string][];
+const loads = () => reading().length;
 const view = (over: Partial<AnalyzerView> = {}): AnalyzerView => ({
 	activity_page: { page: 1, size: 20, total: 0 },
 	enabled: true,
@@ -120,7 +136,7 @@ const view = (over: Partial<AnalyzerView> = {}): AnalyzerView => ({
 /** Answers /api/analyzer with a, and every other request with the settings. */
 const backend = (a: AnalyzerView) =>
 	api.mockImplementation(async (url: string) =>
-		answer(200, url === '/api/analyzer' ? a : settingsGet())
+		answer(200, url.startsWith('/api/analyzer') ? a : settingsGet())
 	);
 
 describe('the analyzer page (S-0228)', () => {
@@ -131,44 +147,90 @@ describe('the analyzer page (S-0228)', () => {
 		api.mockReset();
 		events.followed.length = 0;
 		events.agents.length = 0;
+		at.url = new URL('http://localhost/workflow/analyzer');
+		sessionStorage.clear();
 		document.body.innerHTML = '';
 	});
-	const show = async () => {
+	/** Shows the page on the tab the query names, or the Overview for none. */
+	const show = async (query = '') => {
+		at.url = new URL(`http://localhost/workflow/analyzer${query}`);
 		c = mount(AnalyzerPage, { target: document.body });
 		await settle();
 	};
 
-	// S-0533: the settings come first, under the action's state and Run, and the run, the activity
-	// log, and the runs follow.
-	it('loads the analyzer and shows its settings first, under the action', async () => {
+	it('loads the analyzer and shows it under its header', async () => {
 		backend(view({ enabled: false }));
 		await show();
-		expect(api).toHaveBeenCalledWith('/api/analyzer');
-		expect(document.querySelector('h1')!.textContent).toBe('Analyzer');
-		expect(document.body.textContent).toContain('wip/agents/analyzer.md');
+		expect(api).toHaveBeenCalledWith('/api/analyzer?page=1&size=20');
+		expect(document.querySelectorAll('h1')).toHaveLength(1);
+		expect(q('analyzer-header')!.querySelector('h1')!.textContent).toBe('Analyzer');
+		expect(q('analyzer-intro')!.textContent).toContain('wip/agents/analyzer.md');
+		expect(q('analyzer-intro')!.textContent).toContain('design/analysis');
 		expect(document.body.textContent).not.toContain('will be shown here');
+		expect(q('analyzer-state')!.textContent).toBe('Off');
 		expect(q('analyzer-action-off')).not.toBeNull();
 		expect(q('analyzer-current-none')).not.toBeNull();
+		expect(q('analyzer-settings')).toBeNull();
+	});
+
+	it('says it is loading before the first answer', async () => {
+		api.mockImplementation(() => new Promise(() => {}));
+		await show();
+		expect(document.querySelector('h1')!.textContent).toBe('Analyzer');
+		expect(document.body.textContent).toContain('Loading…');
+		expect(q('analyzer-header')).toBeNull();
+	});
+
+	// S-0533: its settings are a tab of their own, reached without scrolling
+	it('shows its settings on the Settings tab', async () => {
+		backend(view());
+		await show('?tab=settings');
 		expect(q('analyzer-settings')!.contains(q('strategic-analysis'))).toBe(true);
-		const order = [
-			'analyzer-action',
-			'analyzer-settings',
-			'analyzer-current',
-			'analyzer-activity',
-			'analyzer-runs'
-		].map((id) => q(id)!);
-		for (let i = 1; i < order.length; i++)
-			expect(
-				order[i - 1].compareDocumentPosition(order[i]) & Node.DOCUMENT_POSITION_FOLLOWING
-			).toBeTruthy();
+		expect(q('analyzer-action')).toBeNull();
+	});
+
+	describe('its log, a page at a time (S-0947)', () => {
+		const long = view({ activity_page: { page: 1, size: 20, total: 45 } });
+
+		it('asks the first page at twenty entries, and the next page at the same size', async () => {
+			backend(long);
+			await show('?tab=activity');
+			expect(reading().map(([url]) => url)).toEqual(['/api/analyzer?page=1&size=20']);
+			q<HTMLButtonElement>('analyzer-activity-next')!.click();
+			await settle();
+			expect(reading().map(([url]) => url)).toEqual([
+				'/api/analyzer?page=1&size=20',
+				'/api/analyzer?page=2&size=20'
+			]);
+		});
+
+		it('asks the first page at the size kept for the session', async () => {
+			sessionStorage.setItem(ACTIVITY_PAGE_SIZE_KEY, '50');
+			backend(long);
+			await show();
+			expect(reading().map(([url]) => url)).toEqual(['/api/analyzer?page=1&size=50']);
+		});
+
+		it('asks the page asked last again on a reload', async () => {
+			backend(long);
+			await show('?tab=activity');
+			q<HTMLButtonElement>('analyzer-activity-next')!.click();
+			await settle();
+			changed('wip/agents/analyzer.md', 'narrative');
+			await settle();
+			expect(reading().at(-1)![0]).toBe('/api/analyzer?page=2&size=20');
+		});
 	});
 
 	it('shows its settings under the error when the analyzer cannot be read', async () => {
 		api.mockImplementation(async (url: string) =>
-			url === '/api/analyzer' ? answer(502, { error: 'flai is away' }) : answer(200, settingsGet())
+			url.startsWith('/api/analyzer')
+				? answer(502, { error: 'flai is away' })
+				: answer(200, settingsGet())
 		);
 		await show();
 		expect(document.querySelector('[role="alert"]')!.textContent).toContain('flai is away');
+		expect(document.querySelector('h1')!.textContent).toBe('Analyzer');
 		expect(q('analyzer-action')).toBeNull();
 		expect(q('strategic-analysis')).not.toBeNull();
 	});
@@ -177,16 +239,16 @@ describe('the analyzer page (S-0228)', () => {
 		const old = settingsGet();
 		delete old.host!.strategic;
 		api.mockImplementation(async (url: string) =>
-			answer(200, url === '/api/analyzer' ? view() : old)
+			answer(200, url.startsWith('/api/analyzer') ? view() : old)
 		);
-		await show();
+		await show('?tab=settings');
 		expect(q('analyzer-settings')!.contains(q('strategic-absent'))).toBe(true);
 		expect(q('strategic-analysis')).toBeNull();
 	});
 
 	it("loads again when the analyzer's document changes, and not for another narrative", async () => {
 		backend(view());
-		await show();
+		await show('?tab=activity');
 		expect(loads()).toBe(1);
 		changed('wip/agents/S-0001.md', 'narrative');
 		await settle();
@@ -237,7 +299,8 @@ describe('the analyzer page (S-0228)', () => {
 			focus: 'risk'
 		};
 		api.mockImplementation(async (url: string) => {
-			if (url === '/api/analyzer') return answer(200, view({ run: running, runs: [running] }));
+			if (url.startsWith('/api/analyzer'))
+				return answer(200, view({ run: running, runs: [running] }));
 			if (url === '/api/settings') return answer(200, settingsGet());
 			return answer(200, { entries: [], running: true, from: 0, next: 0, size: 0 });
 		});
@@ -258,7 +321,7 @@ describe('the analyzer page (S-0228)', () => {
 					pid: 88,
 					started: '2026-10-06T10:00:00Z'
 				});
-			if (url === '/api/analyzer') return answer(200, view());
+			if (url.startsWith('/api/analyzer')) return answer(200, view());
 			return answer(200, settingsGet());
 		});
 		await show();
@@ -274,7 +337,9 @@ describe('the analyzer page (S-0228)', () => {
 		backend(view());
 		await show();
 		api.mockImplementation(async (url: string) =>
-			url === '/api/analyzer' ? answer(502, { error: 'flai is away' }) : answer(200, settingsGet())
+			url.startsWith('/api/analyzer')
+				? answer(502, { error: 'flai is away' })
+				: answer(200, settingsGet())
 		);
 		changed('wip/agents/analyzer.md', 'narrative');
 		await settle();
@@ -290,7 +355,7 @@ describe('the analyzer page (S-0228)', () => {
 	// S-0229: the analyzer's settings, read apart from the analyzer on arrival and after a save.
 	it("shows the analysis block's keys", async () => {
 		backend(view());
-		await show();
+		await show('?tab=settings');
 		expect(api).toHaveBeenCalledWith('/api/settings');
 		const rows = [...document.querySelectorAll('[data-testid^="row-"]')].map((r) =>
 			r.getAttribute('data-testid')!.slice('row-'.length)
@@ -302,14 +367,14 @@ describe('the analyzer page (S-0228)', () => {
 	it('saves a changed key, then reads the settings again', async () => {
 		const sent: unknown[] = [];
 		api.mockImplementation(async (url: string, init?: { method?: string; body?: string }) => {
-			if (url === '/api/analyzer') return answer(200, view());
+			if (url.startsWith('/api/analyzer')) return answer(200, view());
 			if (init?.method === 'POST') {
 				sent.push(JSON.parse(init.body!));
 				return answer(200, { set: [], unset: [], warnings: [] });
 			}
 			return answer(200, settingsGet());
 		});
-		await show();
+		await show('?tab=settings');
 		type(q<HTMLInputElement>('input-analysis.schedule')!, 'daily');
 		q<HTMLButtonElement>('strategic-save')!.click();
 		await settle();

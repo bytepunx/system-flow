@@ -5,7 +5,9 @@
 	// says a run of the role started or ended, which changes no file, and when the path names
 	// another role. A reload that fails says so above what was last shown. Its settings panel's
 	// settings (S-0229) are read apart, on arrival, after a save, and when system-flow.yaml changes,
-	// so that a reload of the role does not refill the form while the operator types.
+	// so that a reload of the role does not refill the form while the operator types. Its log is read
+	// a page at a time (S-0947), first at the page size kept for the session; every reload asks the
+	// page asked last, and another role starts again at its first page.
 	import { page } from '$app/state';
 	import { onMount, untrack } from 'svelte';
 	import { api } from '$lib/api';
@@ -13,6 +15,7 @@
 	import RolePage from '$lib/components/RolePage.svelte';
 	import StrategicSettings from '$lib/components/StrategicSettings.svelte';
 	import { concernsRole, type RoleView } from '$lib/roles';
+	import { activityQuery, keptPageSize } from '$lib/strategic';
 	import type { SettingsView, StrategicSettings as Strategic } from '$lib/settings';
 
 	const name = $derived(page.params.role ?? '');
@@ -24,6 +27,8 @@
 	let view = $state<RoleView | null>(null);
 	let error = $state<string | null>(null);
 	let missing = $state(false);
+	/** The page of the log asked for, at the size kept for the session; a reload asks it again. */
+	let asked = $state({ page: 1, size: keptPageSize() });
 	let strategic = $state<Strategic | null>(null);
 	let settingsRead = $state(false);
 	let settingsError = $state<string | null>(null);
@@ -48,15 +53,15 @@
 		});
 	});
 
-	async function load(asked: string) {
+	async function load(wanted: string) {
 		try {
-			const r = await api(`/api/roles/${encodeURIComponent(asked)}`);
+			const r = await api(`/api/roles/${encodeURIComponent(wanted)}${activityQuery(asked)}`);
 			const body = await r.json().catch(() => ({}));
-			if (asked !== name) return;
+			if (wanted !== name) return;
 			if (r.status === 404) {
 				view = null;
 				missing = true;
-				error = body.error ?? `the project runs no role named ${asked}`;
+				error = body.error ?? `the project runs no role named ${wanted}`;
 				return;
 			}
 			if (!r.ok) throw new Error(body.error ?? r.statusText);
@@ -64,18 +69,19 @@
 			missing = false;
 			error = null;
 		} catch (e) {
-			if (asked === name) error = e instanceof Error ? e.message : String(e);
+			if (wanted === name) error = e instanceof Error ? e.message : String(e);
 		}
 	}
 
 	$effect(() => {
-		const asked = name;
+		const wanted = name;
 		return untrack(() => {
 			view = null;
 			missing = false;
 			error = null;
-			void load(asked);
-			const again = debounced(() => void load(asked));
+			asked = { page: 1, size: keptPageSize() };
+			void load(wanted);
+			const again = debounced(() => void load(wanted));
 			const stops = [
 				// of the narratives, only the role's own activity document is this page's
 				follow(['narrative'], (changes) => {
@@ -101,7 +107,7 @@
 
 <svelte:head><title>{title} · flaiover</title></svelte:head>
 
-<!-- its settings come first, under the host action, so they are reached without scrolling (S-0533) -->
+<!-- its settings, the Settings tab (S-0533) -->
 {#snippet settings()}
 	{#if settingsError}
 		<p
@@ -121,18 +127,36 @@
 	{/if}
 {/snippet}
 
-<h1 class="mb-1 text-2xl font-semibold">{title}</h1>
-{#if view}
-	<p class="mb-4 text-sm text-muted">
+{#snippet intro()}
+	{#if view}
 		Read from <code>{view.activity.path}</code> and from what flai serve knows of the {name}'s runs;
 		its file is <code>{view.role.path}</code>.
-	</p>
-{/if}
+	{/if}
+{/snippet}
+
+<!-- a role flai does not report, and before the first load, have the page's own heading; a loaded
+	role has the agent page's header -->
 {#if missing}
+	<h1 class="mb-4 text-2xl font-semibold">{title}</h1>
 	<!-- flai's words name the roles the project does run -->
 	<p class="text-sm text-muted" data-testid="role-not-found">{error}</p>
+{:else if view}
+	<RolePage
+		role={view.role}
+		activity={view.activity}
+		{title}
+		{intro}
+		page={view.activity_page}
+		onpage={(a) => {
+			asked = a;
+			void load(name);
+		}}
+		{error}
+		onchanged={() => void load(name)}
+		{settings}
+	/>
 {:else}
-	<!-- a reload that fails says so above what was last shown rather than in its place (S-0178) -->
+	<h1 class="mb-4 text-2xl font-semibold">{title}</h1>
 	{#if error}
 		<p
 			class="mb-4 rounded border border-danger bg-danger-soft p-3 text-sm text-danger"
@@ -140,15 +164,7 @@
 		>
 			{error}
 		</p>
-	{/if}
-	{#if view}
-		<RolePage
-			role={view.role}
-			activity={view.activity}
-			onchanged={() => void load(name)}
-			{settings}
-		/>
-	{:else if !error}
+	{:else}
 		<p class="text-sm text-muted">Loading…</p>
 	{/if}
 {/if}

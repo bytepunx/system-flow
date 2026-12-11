@@ -26,7 +26,7 @@
 		view: OrchestratorView;
 		onchanged?: () => void;
 		/** Asks for another page or page size of the log; the caller fetches it. */
-		onpage?: (asked: { page: number; size: number }) => void;
+		onpage: (asked: { page: number; size: number }) => void;
 		/** A reload that failed, said under the header above what was last shown. */
 		error?: string | null;
 		/** The orchestrator's settings, the Settings tab (S-0533). */

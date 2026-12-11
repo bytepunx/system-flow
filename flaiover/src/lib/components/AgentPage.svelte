@@ -20,8 +20,8 @@
 	// host action and the command that turns it on, the run under way with its stream, and the
 	// sections a page adds; Runs, each past run with its cost and how it went; the tabs a page adds;
 	// Settings, when the page has any; and Activity, the agent's log one page at a time. The selected
-	// tab is kept in the address's ?tab=, so a reload or a shared link shows the same one. It takes
-	// over StrategicAgentPanel's sections and test IDs (S-0259, S-0228, S-0533, S-0785).
+	// tab is kept in the address's ?tab=, so a reload or a shared link shows the same one. It holds
+	// the sections and test IDs the pages had before it (S-0259, S-0228, S-0533, S-0785).
 	import type { Snippet } from 'svelte';
 	import { localTime } from '$lib/localtime';
 	import { dollars } from '$lib/usage';

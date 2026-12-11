@@ -119,7 +119,7 @@ describe('the planner panel (S-0259)', () => {
 		at.url = new URL(`http://localhost/workflow/planner${query}`);
 		c = mount(PlannerPanel, {
 			target: document.body,
-			props: { view: v, onplanned: () => planned++, ...props }
+			props: { view: v, onplanned: () => planned++, onpage: () => {}, ...props }
 		});
 		await settle();
 	};

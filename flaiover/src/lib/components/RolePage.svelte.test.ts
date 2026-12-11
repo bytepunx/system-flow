@@ -7,14 +7,19 @@
 // reports and says so for one it does not, and loads again when a run of the role starts or ends.
 // ADR-0249: the page draws the role's own cost and use per day from flai stats, in its strategic
 // colour, on its Overview.
-// S-0947: given a page of its log, it is the shared agent page: the header names the role, says how
-// it stands, and holds its controls; its runs, its settings, and its log a page at a time are tabs,
-// kept in the address's ?tab=. A caller that gives no page, as the Analysis page and the defined
-// role's page do until they are moved, still has StrategicAgentPanel's page.
+// S-0947: it is the shared agent page: the header names the role, says how it stands, and holds its
+// controls; its runs, its settings, and its log a page at a time are tabs, kept in the address's
+// ?tab=. /workflow/<name>, the curator's page among them, reads the log a page at a time, first at
+// the size kept for the session, and starts again at the first page for another role.
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createRawSnippet, flushSync, mount, unmount } from 'svelte';
 import type { RoleState, RoleView } from '$lib/roles';
-import type { ActivityDocument, ActivityPage, RoleRun } from '$lib/strategic';
+import {
+	ACTIVITY_PAGE_SIZE_KEY,
+	type ActivityDocument,
+	type ActivityPage,
+	type RoleRun
+} from '$lib/strategic';
 import type { Change } from '$lib/changes';
 import { CATEGORICAL } from '$lib/viz/palette';
 
@@ -24,23 +29,22 @@ vi.mock('$app/paths', () => ({
 	resolve: (route: string, params: Record<string, string> = {}) =>
 		route.replace('[id]', params.id ?? '')
 }));
-const at = vi.hoisted(() => ({
-	params: { role: 'reviewer' } as Record<string, string>,
-	url: new URL('http://localhost/workflow/reviewer')
-}));
+// the address, reactive as SvelteKit's page is, so that the role it names can change under the page
+let params = $state<Record<string, string>>({ role: 'reviewer' });
+let here = $state(new URL('http://localhost/workflow/reviewer'));
 vi.mock('$app/state', () => ({
 	page: {
 		get params() {
-			return at.params;
+			return params;
 		},
 		get url() {
-			return at.url;
+			return here;
 		}
 	}
 }));
 vi.mock('$app/navigation', () => ({ goto: vi.fn() }));
 /** Shows the tab the address names, or the Overview for none. */
-const address = (query = '') => (at.url = new URL(`http://localhost/workflow/reviewer${query}`));
+const address = (query = '') => (here = new URL(`http://localhost/workflow/reviewer${query}`));
 // what the page follows, to deliver change and agent events to as flai serve would
 const events = vi.hoisted(() => ({
 	followed: [] as { kinds: string[]; f: (changes: Change[]) => void }[],
@@ -273,14 +277,6 @@ describe('the role page (S-0420)', () => {
 	it('names a role the project defines from its name, its hyphens as spaces', async () => {
 		await show(reviewer({ name: 'code-reviewer' }));
 		expect(text(one('code-reviewer-header')!.querySelector('h1'))).toBe('Code reviewer');
-	});
-
-	it('is the page it was, with no tabs, for a caller that gives no page of the log', async () => {
-		await show(reviewer(), { page: undefined }, '?tab=runs');
-		expect(one('reviewer-tabs-list')).toBeNull();
-		expect(one('reviewer-action')).not.toBeNull();
-		expect(all('reviewer-run-item').map(text)).toEqual(['S-0001', 'S-0002']);
-		expect(one('reviewer-activity')).not.toBeNull();
 	});
 
 	it('runs the reviewer on the item typed, saying what flai answered, once one is typed', async () => {
@@ -516,11 +512,17 @@ describe('/workflow/<name> (S-0420)', () => {
 		api.mockReset();
 		events.followed.length = 0;
 		events.agents.length = 0;
-		at.params = { role: 'reviewer' };
+		params = { role: 'reviewer' };
+		address();
+		sessionStorage.clear();
 		document.body.innerHTML = '';
 	});
-	const loads = () =>
-		api.mock.calls.filter(([url, init]) => url === '/api/roles/reviewer' && !init?.method).length;
+	/** The reads of a role, each with the page of its log it asked for. */
+	const reading = (name = 'reviewer') =>
+		api.mock.calls
+			.filter(([u, init]) => String(u).startsWith(`/api/roles/${name}?`) && !init?.method)
+			.map(([u]) => String(u));
+	const loads = () => reading().length;
 	const routes = (view: RoleView | null, status = 200) =>
 		api.mockImplementation(async (url: string) =>
 			url.startsWith('/api/roles/')
@@ -533,10 +535,37 @@ describe('/workflow/<name> (S-0420)', () => {
 					)
 				: answer(stream)
 		);
-	const show = async () => {
+	/** Shows the page on the tab the query names, or the Overview for none. */
+	const show = async (query = '') => {
+		address(query);
 		c = mount(RoleRoute, { target: document.body });
 		await settle();
 	};
+	/** Answers /api/roles/<name> with the role of that name, on a log of total entries. */
+	const named = (total = 0) =>
+		api.mockImplementation(async (u: string) => {
+			const m = u.match(/^\/api\/roles\/([\w-]+)/);
+			if (!m) return answer(stream);
+			const name = m[1];
+			const role =
+				name === 'reviewer'
+					? reviewer()
+					: reviewer({
+							name,
+							role: 'curate',
+							item: [],
+							trigger: ['event', 'schedule'],
+							action: { name: 'curate', enabled: true },
+							run: null,
+							running: [],
+							runs: []
+						});
+			return answer({
+				role,
+				activity: activity({ path: `wip/agents/${name}.md` }),
+				activity_page: { page: 1, size: 20, total }
+			});
+		});
 
 	it('shows the role agent.status reports by the name', async () => {
 		routes({
@@ -546,14 +575,79 @@ describe('/workflow/<name> (S-0420)', () => {
 		});
 		await show();
 		expect(loads()).toBe(1);
-		expect(document.querySelector('h1')!.textContent).toBe('Reviewer');
-		expect(document.body.textContent).toContain('design/workflows/roles/reviewer.md');
+		expect(document.querySelectorAll('h1')).toHaveLength(1);
+		expect(one('reviewer-header')!.querySelector('h1')!.textContent).toBe('Reviewer');
+		expect(text(one('reviewer-intro'))).toBe(
+			"Read from wip/agents/reviewer.md and from what flai serve knows of the reviewer's runs; its file is design/workflows/roles/reviewer.md."
+		);
 		expect(one('reviewer-action-on')).not.toBeNull();
 		expect(one('role-not-found')).toBeNull();
 	});
 
+	it("shows the curator's page on the agent page", async () => {
+		params = { role: 'curator' };
+		named();
+		await show();
+		expect(reading('curator')).toEqual(['/api/roles/curator?page=1&size=20']);
+		expect(text(one('curator-header')!.querySelector('h1'))).toBe('Curator');
+		expect(text(one('curator-state'))).toBe('Idle');
+		expect(text(one('curator-intro'))).toContain('wip/agents/curator.md');
+		expect(one('curator-action-on')).not.toBeNull();
+		expect(one('curator-tabs-list')).not.toBeNull();
+	});
+
+	it('says it is loading before the first answer', async () => {
+		api.mockImplementation(() => new Promise(() => {}));
+		await show();
+		expect(document.querySelector('h1')!.textContent).toBe('Reviewer');
+		expect(document.body.textContent).toContain('Loading…');
+		expect(one('reviewer-header')).toBeNull();
+	});
+
+	describe('its log, a page at a time (S-0947)', () => {
+		it('asks the first page at twenty entries, and the next page at the same size', async () => {
+			named(45);
+			await show('?tab=activity');
+			expect(reading()).toEqual(['/api/roles/reviewer?page=1&size=20']);
+			button('reviewer-activity-next')!.click();
+			await settle();
+			expect(reading()).toEqual([
+				'/api/roles/reviewer?page=1&size=20',
+				'/api/roles/reviewer?page=2&size=20'
+			]);
+		});
+
+		it('asks the first page at the size kept for the session', async () => {
+			sessionStorage.setItem(ACTIVITY_PAGE_SIZE_KEY, '50');
+			named(45);
+			await show();
+			expect(reading()).toEqual(['/api/roles/reviewer?page=1&size=50']);
+		});
+
+		it('asks the page asked last again on a reload', async () => {
+			named(45);
+			await show('?tab=activity');
+			button('reviewer-activity-next')!.click();
+			await settle();
+			for (const agent of events.agents) agent('reviewer');
+			await settle();
+			expect(reading().at(-1)).toBe('/api/roles/reviewer?page=2&size=20');
+		});
+
+		it('asks the first page of another role the address names', async () => {
+			named(45);
+			await show('?tab=activity');
+			button('reviewer-activity-next')!.click();
+			await settle();
+			params = { role: 'curator' };
+			await settle();
+			expect(reading('curator')).toEqual(['/api/roles/curator?page=1&size=20']);
+			expect(text(one('curator-header')!.querySelector('h1'))).toBe('Curator');
+		});
+	});
+
 	it('says so for a role flai does not report', async () => {
-		at.params = { role: 'auditor' };
+		params = { role: 'auditor' };
 		routes(null, 404);
 		await show();
 		expect(text(one('role-not-found'))).toBe(

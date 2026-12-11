@@ -1,11 +1,13 @@
 <script lang="ts">
-	// The analyzer's page (S-0228), the role page for the analyzer (S-0420): whether the analyze host
-	// action is on, or off with the command that turns it on; the run under way with its focus and
-	// its stream; its activity log, each entry with the report it wrote linked on the documents page;
-	// and its runs, each with its focus and report. Its Run, with a focus, stands for the role
-	// page's: it starts the analyzer, looking for the focus chosen or for all of them, through
-	// /api/analyzer, saying what flai answered, and the page is asked to load again. Run is
-	// disabled, saying why, while the action is off or a run goes.
+	// The analyzer's page (S-0228), the role page for the analyzer (S-0420) on the shared agent page
+	// (S-0947): its header names it, says whether it is off, running, or idle, says where it reads
+	// from, and holds its Run with a focus, which stands for the role page's: it starts the analyzer,
+	// looking for the focus chosen or for all of them, through /api/analyzer, saying what flai
+	// answered, and the page is asked to load again. Run is disabled, saying why, while the action is
+	// off or a run goes. Its Overview has whether the analyze host action is on, or off with the
+	// command that turns it on, and the run under way with its focus and its stream; its runs, each
+	// with its focus and report, its settings, and its log a page at a time, each entry with the
+	// report it wrote linked on the documents page, are tabs.
 	import { resolve } from '$app/paths';
 	import { api } from '$lib/api';
 	import { editLink } from '$lib/filelinks';
@@ -18,17 +20,23 @@
 	} from '$lib/strategic';
 	import type { Snippet } from 'svelte';
 	import LogText from './LogText.svelte';
+	import { enableCommand } from './AgentPage.svelte';
 	import RolePage, { roleWithRuns } from './RolePage.svelte';
-	import { enableCommand } from './StrategicAgentPanel.svelte';
 
 	let {
 		view,
 		onchanged,
+		onpage,
+		error = null,
 		settings
 	}: {
 		view: AnalyzerView;
 		onchanged?: () => void;
-		/** The analyzer's settings, shown under Run (S-0533). */
+		/** Asks for another page or page size of the log; the caller fetches it. */
+		onpage: (asked: { page: number; size: number }) => void;
+		/** A reload that failed, said under the header above what was last shown. */
+		error?: string | null;
+		/** The analyzer's settings, the Settings tab (S-0533). */
 		settings?: Snippet;
 	} = $props();
 
@@ -179,9 +187,19 @@
 	</p>
 {/snippet}
 
+{#snippet intro()}
+	Read from <code>{view.activity.path}</code> and from what flai serve knows of the analyzer's runs.
+	Its reports are under <code>design/analysis</code>.
+{/snippet}
+
 <RolePage
 	{role}
 	activity={view.activity}
+	title="Analyzer"
+	{intro}
+	page={view.activity_page}
+	{onpage}
+	{error}
 	on="flai serve starts the analyzer when you Run it, and when analysis.schedule comes round."
 	actions={controls}
 	{settings}

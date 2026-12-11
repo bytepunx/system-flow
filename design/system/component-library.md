@@ -1,6 +1,6 @@
 ---
 title: The component library
-updated: 2026-11-28
+updated: 2026-12-11
 status: active
 topics: [components, design, dashboard, cli]
 ---
@@ -420,4 +420,4 @@ A headless pass rendered every listed component's examples, or its defaults, in 
 - **TokenEditor.** It sets `data-theme` on each value cell, so the other theme's hex fields are dark text on a dark field, on the Design page as in the harness ([I-0159](../issues/I-0159-tokeneditor-sets-data-theme-on-each-value-cell-so-the-other-theme-s-hex-fields-are-dark-text-on-a-dark-field-and-cannot-be-read.md)). Since S-0474 a cell carries `data-cell-theme`, which no stylesheet reads, so the page's theme styles every cell, and a test fails while any element in the editor carries `data-theme`.
 - **CardReorder** shows nothing: its buttons appear only while a parent with Tailwind's `group` class is hovered or focused, and the harness gives it none.
 - **Gallery** outside PreviewFrame has no `gallery.css`, so its success and warning alerts have no colour of their own.
-- **StrategicAgentPanel** cannot show a run in progress: a running run calls its `stream` prop, and the harness's logger answers `undefined`. PlannerPanel, OrchestratorPanel, and AnalyzerPanel, which pass a real `stream`, show it.
+- **AgentPage** cannot show a run in progress: a running run calls its `stream` prop, and the harness's logger answers `undefined`. PlannerPanel, OrchestratorPanel, and AnalyzerPanel, which pass a real `stream`, show it.
