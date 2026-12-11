@@ -138,6 +138,8 @@ export type OrchestratorView = {
 	activity: ActivityDocument<'orchestrator'>;
 	/** Which page of the log the activity holds. */
 	activity_page: ActivityPage;
+	/** Its last decisions: the newest entries of the whole log, newest first, whichever page is asked. */
+	decisions: ActivityEntry[];
 	run: (OrchestratorRun & RunCosted) | null;
 	runs: (OrchestratorRun & RunCosted)[];
 };

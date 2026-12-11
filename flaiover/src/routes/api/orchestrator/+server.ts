@@ -10,6 +10,7 @@ import {
 	activityPageAsked,
 	costRuns,
 	currentRun,
+	newestFirst,
 	ORCHESTRATOR_ACTIONS,
 	pageActivity,
 	type OrchestratorAction,
@@ -21,13 +22,17 @@ import type { RequestHandler } from './$types';
 /** An answer of flai's, or null when flai cannot be asked: the page then reads it as off and empty. */
 const orNull = <T>(asked: Promise<T>): Promise<T | null> => asked.catch(() => null);
 
+/** How many of the log's newest entries the answer gives as the orchestrator's last decisions. */
+const DECISIONS = 5;
+
 /**
  * GET ?page&size: whether the orchestrate host action is on (project.info's host_actions.orchestrate),
  * the page asked for of the orchestrator's activity document, newest first, whose entries are its
- * decisions, each summary with its reason, with which page it is (S-0947), and its runs from
- * agent.status, newest first, each costed from the whole log, with whether the operator holds it
- * stopped. A flai that cannot be asked reads as the action off, not held, and no runs; the activity
- * document is the page's subject, so failing to read it is the answer's error.
+ * decisions, each summary with its reason, with which page it is (S-0947), its last five decisions,
+ * the newest of the whole log whichever page is asked, and its runs from agent.status, newest first,
+ * each costed from the whole log, with whether the operator holds it stopped. A flai that cannot be
+ * asked reads as the action off, not held, and no runs; the activity document is the page's subject,
+ * so failing to read it is the answer's error.
  */
 export const GET: RequestHandler = ({ url }) =>
 	respond(async (): Promise<OrchestratorView> => {
@@ -49,6 +54,7 @@ export const GET: RequestHandler = ({ url }) =>
 			enabled: info?.host_actions?.orchestrate === true,
 			held: newest?.held === true,
 			...pageActivity(whole, asked),
+			decisions: newestFirst(whole.entries).slice(0, DECISIONS),
 			run: currentRun(runs),
 			runs
 		};

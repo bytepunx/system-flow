@@ -213,6 +213,25 @@ describe('/api/orchestrator', () => {
 			]);
 			expect(body.run).toMatchObject({ pid: 42, cost: { count: 45 } });
 		});
+
+		it('answers the five newest decisions of the whole log, whichever page is asked', async () => {
+			for (const query of ['', '?page=3', '?page=2&size=10']) {
+				const body = await (await doGet(query)).json();
+				expect(body.decisions.map((e: { summary: string }) => e.summary)).toEqual(
+					entriesNumbered(45, 41)
+				);
+			}
+		});
+	});
+
+	it('answers fewer decisions than five, or none, for a shorter log', async () => {
+		let body = await (await doGet()).json();
+		expect(body.decisions.map((e: { summary: string }) => e.summary)).toEqual(
+			document.entries.map((e) => e.summary).reverse()
+		);
+		script['activity.document'] = { answer: { ...document, entries: null } };
+		body = await (await doGet()).json();
+		expect(body.decisions).toEqual([]);
 	});
 
 	it("is flai's error when the activity document cannot be read", async () => {

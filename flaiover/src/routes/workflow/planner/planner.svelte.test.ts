@@ -1,17 +1,30 @@
 // S-0259: the planner's page loads /api/planner, and loads it again when the planner's activity
 // document or a work item changes, when flai serve says a run started or ended, and every 15 seconds
 // while a run is under way; a reload that fails says so above what was last shown.
+// S-0947: its heading, where it reads from, and a failed reload are the agent page's header; its
+// settings are a tab; its log is read a page at a time, first at the size kept for the session, and
+// a reload asks the page asked last.
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { flushSync, mount, unmount } from 'svelte';
 import type { PlannerView } from '$lib/planner';
 import type { SettingsView } from '$lib/settings';
 import type { Change, ChangeKind } from '$lib/changes';
+import { ACTIVITY_PAGE_SIZE_KEY } from '$lib/strategic';
 
 const api = vi.fn();
 vi.mock('$lib/api', () => ({ api: (...args: unknown[]) => api(...args) }));
 vi.mock('$app/paths', () => ({
 	resolve: (route: string, params: Record<string, string>) => route.replace('[id]', params.id ?? '')
 }));
+const at = vi.hoisted(() => ({ url: new URL('http://localhost/workflow/planner') }));
+vi.mock('$app/state', () => ({
+	page: {
+		get url() {
+			return at.url;
+		}
+	}
+}));
+vi.mock('$app/navigation', () => ({ goto: vi.fn() }));
 // what the page follows, to deliver change and agent events to as flai serve would
 const events = vi.hoisted(() => ({
 	followed: [] as { kinds: string[]; f: (changes: Change[]) => void }[],
@@ -60,7 +73,10 @@ const view = (over: Partial<PlannerView> = {}): PlannerView => ({
 	runs: [],
 	...over
 });
-const loads = () => api.mock.calls.filter(([url]) => url === '/api/planner').length;
+/** The reads of the planner, each the address it asked, with the page of its log. */
+const reading = () =>
+	api.mock.calls.map(([url]) => String(url)).filter((url) => url.startsWith('/api/planner'));
+const loads = () => reading().length;
 const settingsReads = () =>
 	api.mock.calls.filter(([url, init]) => url === '/api/settings' && !init?.method).length;
 /** A settings.get answer with the planning block as flai lists it, and a key of another block. */
@@ -140,25 +156,61 @@ describe('the planner page (S-0259)', () => {
 		events.followed.length = 0;
 		events.agents.length = 0;
 		vi.useRealTimers();
+		at.url = new URL('http://localhost/workflow/planner');
+		sessionStorage.clear();
 		document.body.innerHTML = '';
 	});
-	const show = async () => {
+	/** Shows the page on the tab the query names, or the Overview for none. */
+	const show = async (query = '') => {
+		at.url = new URL(`http://localhost/workflow/planner${query}`);
 		c = mount(PlannerPage, { target: document.body });
 		await settle();
 	};
 
-	it('loads the planner and shows it', async () => {
+	it('loads the planner and shows it under its header', async () => {
 		api.mockResolvedValue(answer(view()));
 		await show();
-		expect(api).toHaveBeenCalledWith('/api/planner');
-		expect(document.querySelector('h1')!.textContent).toBe('Planner');
-		expect(document.body.textContent).toContain('wip/agents/planner.md');
+		expect(api).toHaveBeenCalledWith('/api/planner?page=1&size=20');
+		expect(document.querySelectorAll('h1')).toHaveLength(1);
+		const header = document.querySelector('[data-testid="planner-header"]')!;
+		expect(header.querySelector('h1')!.textContent).toBe('Planner');
+		expect(header.textContent).toContain('wip/agents/planner.md');
 		expect(document.querySelector('[data-testid="planner-current-none"]')).not.toBeNull();
+	});
+
+	describe('its log, a page at a time (S-0947)', () => {
+		const long = view({ activity_page: { page: 1, size: 20, total: 45 } });
+
+		it('asks the first page at twenty entries, and the next page at the same size', async () => {
+			api.mockResolvedValue(answer(long));
+			await show('?tab=activity');
+			expect(reading()).toEqual(['/api/planner?page=1&size=20']);
+			document.querySelector<HTMLButtonElement>('[data-testid="planner-activity-next"]')!.click();
+			await settle();
+			expect(reading()).toEqual(['/api/planner?page=1&size=20', '/api/planner?page=2&size=20']);
+		});
+
+		it('asks the first page at the size kept for the session', async () => {
+			sessionStorage.setItem(ACTIVITY_PAGE_SIZE_KEY, '10');
+			api.mockResolvedValue(answer(long));
+			await show();
+			expect(reading()).toEqual(['/api/planner?page=1&size=10']);
+		});
+
+		it('asks the page asked last again on a reload', async () => {
+			api.mockResolvedValue(answer(long));
+			await show('?tab=activity');
+			document.querySelector<HTMLButtonElement>('[data-testid="planner-activity-next"]')!.click();
+			await settle();
+			changed('wip/kanban/stories/S-0259-x.md', 'item');
+			await settle();
+			expect(reading().at(-1)).toBe('/api/planner?page=2&size=20');
+		});
 	});
 
 	it("loads again when the planner's document changes, and not for another narrative", async () => {
 		api.mockResolvedValue(answer(view()));
-		await show();
+		await show('?tab=activity');
 		expect(loads()).toBe(1);
 		changed('wip/agents/S-0001.md', 'narrative');
 		await settle();
@@ -193,7 +245,7 @@ describe('the planner page (S-0259)', () => {
 			started: '2026-10-03T10:00:00Z'
 		};
 		api.mockImplementation(async (url: string) =>
-			url === '/api/planner'
+			url.startsWith('/api/planner')
 				? answer(view({ runs: [run] }))
 				: answer({ entries: [], running: true, from: 0, next: 0, size: 0 })
 		);
@@ -204,7 +256,7 @@ describe('the planner page (S-0259)', () => {
 		expect(loads()).toBe(2);
 
 		api.mockImplementation(async (url: string) =>
-			url === '/api/planner'
+			url.startsWith('/api/planner')
 				? answer(view({ runs: [{ ...run, ended: '2026-10-03T10:05:00Z', outcome: 'worked' }] }))
 				: answer({ entries: [], running: false, from: 0, next: 0, size: 0 })
 		);
@@ -235,6 +287,7 @@ describe('the planner page (S-0259)', () => {
 		api.mockResolvedValue(refused('flai is away'));
 		await show();
 		expect(document.querySelector('[role="alert"]')!.textContent).toContain('flai is away');
+		expect(document.querySelector('h1')!.textContent).toBe('Planner');
 		expect(document.body.textContent).not.toContain('Loading…');
 		expect(document.querySelector('[data-testid="planner-action"]')).toBeNull();
 	});
@@ -244,7 +297,7 @@ describe('the planner page (S-0259)', () => {
 	describe('its settings (S-0229)', () => {
 		const backend = (planner: PlannerView, sent: unknown[] = []) =>
 			api.mockImplementation(async (url: string, init?: { method?: string; body?: string }) => {
-				if (url === '/api/planner') return answer(planner);
+				if (url.startsWith('/api/planner')) return answer(planner);
 				if (url === '/api/settings' && init?.method === 'POST') {
 					sent.push(JSON.parse(init.body!));
 					return answer({ set: [], unset: [], warnings: [] });
@@ -257,7 +310,7 @@ describe('the planner page (S-0259)', () => {
 
 		it("shows the planning block's keys in its settings panel", async () => {
 			backend(view());
-			await show();
+			await show('?tab=settings');
 			expect(settingsReads()).toBe(1);
 			const rows = [...document.querySelectorAll('[data-testid^="row-"]')].map((r) =>
 				r.getAttribute('data-testid')!.slice('row-'.length)
@@ -276,7 +329,7 @@ describe('the planner page (S-0259)', () => {
 		it('saves a changed key, then reads the settings again', async () => {
 			const sent: unknown[] = [];
 			backend(view(), sent);
-			await show();
+			await show('?tab=settings');
 			const rate = q<HTMLInputElement>('input-planning.hour_rate')!;
 			rate.value = '95';
 			rate.dispatchEvent(new Event('input', { bubbles: true }));
@@ -315,30 +368,23 @@ describe('the planner page (S-0259)', () => {
 			const old = settingsGet();
 			delete old.host!.strategic;
 			api.mockImplementation(async (url: string) => answer(url === '/api/settings' ? old : view()));
-			await show();
-			// where the panel is, under the action (S-0533)
+			await show('?tab=settings');
+			// where the panel is, on the Settings tab (S-0533)
 			expect(q('planner-settings')!.contains(q('strategic-absent'))).toBe(true);
 			expect(q('strategic-planning')).toBeNull();
 		});
 
-		// S-0533: the settings come first, under the plan host action, and the run, the activity log,
-		// the runs, and the form follow.
-		it('shows them first, under the host action', async () => {
+		// S-0533: the settings are a tab of their own, reached without scrolling past the run, the
+		// log, and the runs; the form is in the header, above every tab.
+		it('shows them on the Settings tab, under the form', async () => {
 			backend(view());
-			await show();
+			await show('?tab=settings');
 			expect(q('planner-settings')!.contains(q('strategic-planning'))).toBe(true);
-			const order = [
-				'planner-action',
-				'planner-settings',
-				'planner-current',
-				'planner-activity',
-				'planner-runs',
-				'planner-ask'
-			].map((id) => q(id)!);
-			for (let i = 1; i < order.length; i++)
-				expect(
-					order[i - 1].compareDocumentPosition(order[i]) & Node.DOCUMENT_POSITION_FOLLOWING
-				).toBeTruthy();
+			expect(q('planner-action')).toBeNull();
+			expect(
+				q('planner-ask')!.compareDocumentPosition(q('planner-settings')!) &
+					Node.DOCUMENT_POSITION_FOLLOWING
+			).toBeTruthy();
 		});
 
 		it('shows them under the error when the planner cannot be read', async () => {

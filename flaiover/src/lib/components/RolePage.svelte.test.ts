@@ -6,11 +6,15 @@
 // page's own controls and settings in their places. Then /workflow/<name>, which shows a role flai
 // reports and says so for one it does not, and loads again when a run of the role starts or ends.
 // ADR-0249: the page draws the role's own cost and use per day from flai stats, in its strategic
-// colour, before its log.
+// colour, on its Overview.
+// S-0947: given a page of its log, it is the shared agent page: the header names the role, says how
+// it stands, and holds its controls; its runs, its settings, and its log a page at a time are tabs,
+// kept in the address's ?tab=. A caller that gives no page, as the Analysis page and the defined
+// role's page do until they are moved, still has StrategicAgentPanel's page.
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createRawSnippet, flushSync, mount, unmount } from 'svelte';
 import type { RoleState, RoleView } from '$lib/roles';
-import type { ActivityDocument, RoleRun } from '$lib/strategic';
+import type { ActivityDocument, ActivityPage, RoleRun } from '$lib/strategic';
 import type { Change } from '$lib/changes';
 import { CATEGORICAL } from '$lib/viz/palette';
 
@@ -20,14 +24,23 @@ vi.mock('$app/paths', () => ({
 	resolve: (route: string, params: Record<string, string> = {}) =>
 		route.replace('[id]', params.id ?? '')
 }));
-const at = vi.hoisted(() => ({ params: { role: 'reviewer' } as Record<string, string> }));
+const at = vi.hoisted(() => ({
+	params: { role: 'reviewer' } as Record<string, string>,
+	url: new URL('http://localhost/workflow/reviewer')
+}));
 vi.mock('$app/state', () => ({
 	page: {
 		get params() {
 			return at.params;
+		},
+		get url() {
+			return at.url;
 		}
 	}
 }));
+vi.mock('$app/navigation', () => ({ goto: vi.fn() }));
+/** Shows the tab the address names, or the Overview for none. */
+const address = (query = '') => (at.url = new URL(`http://localhost/workflow/reviewer${query}`));
 // what the page follows, to deliver change and agent events to as flai serve would
 const events = vi.hoisted(() => ({
 	followed: [] as { kinds: string[]; f: (changes: Change[]) => void }[],
@@ -154,6 +167,7 @@ const activity = (over: Partial<ActivityDocument> = {}): ActivityDocument => ({
 	],
 	...over
 });
+const PAGE: ActivityPage = { page: 1, size: 20, total: 1 };
 const stream = {
 	story: '',
 	agent: 'reviewer',
@@ -167,17 +181,30 @@ const stream = {
 describe('the role page (S-0420)', () => {
 	let c: ReturnType<typeof mount> | undefined;
 	let changed = 0;
+	let paged: { page: number; size: number }[] = [];
 	afterEach(() => {
 		if (c) unmount(c);
 		c = undefined;
 		api.mockReset();
 		changed = 0;
+		paged = [];
+		address();
 		document.body.innerHTML = '';
 	});
-	const show = async (role: RoleState, props: Record<string, unknown> = {}) => {
+	const show = async (role: RoleState, props: Record<string, unknown> = {}, query = '') => {
+		if (c) unmount(c);
+		document.body.innerHTML = '';
+		address(query);
 		c = mount(RolePage, {
 			target: document.body,
-			props: { role, activity: activity(), onchanged: () => changed++, ...props }
+			props: {
+				role,
+				activity: activity(),
+				page: PAGE,
+				onpage: (a: { page: number; size: number }) => paged.push(a),
+				onchanged: () => changed++,
+				...props
+			}
 		});
 		await settle();
 	};
@@ -190,6 +217,12 @@ describe('the role page (S-0420)', () => {
 	it("shows the reviewer's action on, its run under way with its item and stream, its log, and its runs", async () => {
 		backend(() => answer({}));
 		await show(reviewer());
+		// the header: its name from its own, how it stands, and its Run
+		const header = one('reviewer-header')!;
+		expect(text(header.querySelector('h1'))).toBe('Reviewer');
+		expect(text(one('reviewer-state'))).toBe('Running');
+		expect(header.contains(one('reviewer-run-now'))).toBe(true);
+		// the Overview
 		expect(text(one('reviewer-action'))).toContain('The review host action');
 		expect(text(one('reviewer-action-on'))).toBe(
 			'On: flai serve starts the reviewer when you Run it and when its schedule comes round.'
@@ -199,13 +232,55 @@ describe('the role page (S-0420)', () => {
 		);
 		expect(text(one('reviewer-current'))).toContain('reviewer (claude-code, opus)');
 		expect(api).toHaveBeenCalledWith('/api/agent-stream/reviewer?role=reviewer');
+		expect(one('reviewer-usage')).not.toBeNull();
+		expect(one('reviewer-stop')).toBeNull();
+		expect(one('reviewer-start')).toBeNull();
+		expect(one('reviewer-activity')).toBeNull();
+		expect(one('reviewer-runs')).toBeNull();
+		// the Activity tab
+		await show(reviewer(), {}, '?tab=activity');
 		expect(text(one('reviewer-activity'))).toContain('wip/agents/reviewer.md');
 		expect(text(one('reviewer-entry-summary'))).toBe('reviewed S-0002: two findings');
+		// the Runs tab
+		await show(reviewer(), {}, '?tab=runs');
 		expect(all('reviewer-run-item').map(text)).toEqual(['S-0001', 'S-0002']);
 		expect(all('reviewer-run-outcome').map(text)).toEqual(['running', 'worked']);
 		expect(all('reviewer-run-cost').map(text)).toEqual(['—', '$0.900']);
-		expect(one('reviewer-stop')).toBeNull();
-		expect(one('reviewer-start')).toBeNull();
+	});
+
+	it('gives the agent page the title, the intro, a failed reload, and the page of its log', async () => {
+		const intro = createRawSnippet(() => ({
+			render: () => '<span>Read from wip/agents/reviewer.md</span>'
+		}));
+		await show(
+			reviewer({ run: null, running: [] }),
+			{
+				title: 'Code review',
+				intro,
+				error: 'flai is away',
+				page: { page: 2, size: 20, total: 41 }
+			},
+			'?tab=activity'
+		);
+		expect(text(one('reviewer-header')!.querySelector('h1'))).toBe('Code review');
+		expect(text(one('reviewer-intro'))).toBe('Read from wip/agents/reviewer.md');
+		expect(text(document.querySelector('[role="alert"]'))).toBe('flai is away');
+		expect(text(one('reviewer-state'))).toBe('Idle');
+		one('reviewer-activity-next')!.click();
+		expect(paged).toEqual([{ page: 3, size: 20 }]);
+	});
+
+	it('names a role the project defines from its name, its hyphens as spaces', async () => {
+		await show(reviewer({ name: 'code-reviewer' }));
+		expect(text(one('code-reviewer-header')!.querySelector('h1'))).toBe('Code reviewer');
+	});
+
+	it('is the page it was, with no tabs, for a caller that gives no page of the log', async () => {
+		await show(reviewer(), { page: undefined }, '?tab=runs');
+		expect(one('reviewer-tabs-list')).toBeNull();
+		expect(one('reviewer-action')).not.toBeNull();
+		expect(all('reviewer-run-item').map(text)).toEqual(['S-0001', 'S-0002']);
+		expect(one('reviewer-activity')).not.toBeNull();
 	});
 
 	it('runs the reviewer on the item typed, saying what flai answered, once one is typed', async () => {
@@ -266,8 +341,6 @@ describe('the role page (S-0420)', () => {
 		expect(one('auditor-current-item')).toBeNull();
 		expect(button('auditor-run-now')!.disabled).toBe(true);
 		expect(one('auditor-run-busy')).not.toBeNull();
-		if (c) unmount(c);
-		document.body.innerHTML = '';
 		await show(reviewer({ trigger: ['event'] }));
 		expect(one('reviewer-run-now')).toBeNull();
 		expect(one('reviewer-item')).toBeNull();
@@ -287,15 +360,15 @@ describe('the role page (S-0420)', () => {
 		expect(text(one('orchestrator-said'))).toBe(
 			'stopped the orchestrator orchestrator (pid 42) and held it stopped'
 		);
-		unmount(c!);
-		document.body.innerHTML = '';
+		expect(text(one('orchestrator-state'))).toBe('Idle');
 		await show(orchestrator(true), { activity: activity({ kind: 'orchestrator', entries: [] }) });
+		expect(text(one('orchestrator-state'))).toBe('Held');
 		expect(text(one('orchestrator-action-held'))).toContain('until you Start it');
 		expect(one('orchestrator-stop')).toBeNull();
 		expect(button('orchestrator-start')!.disabled).toBe(false);
 	});
 
-	it("puts a page's own controls in place of Run, and its settings under the host action", async () => {
+	it("puts a page's own controls in place of Run in the header, and its settings in their tab", async () => {
 		const actions = createRawSnippet(() => ({
 			render: () => '<p data-testid="own-controls">focus</p>'
 		}));
@@ -303,13 +376,22 @@ describe('the role page (S-0420)', () => {
 			render: () => '<p data-testid="the-settings">roles.reviewer.agent</p>'
 		}));
 		await show(reviewer(), { actions, settings });
-		expect(one('reviewer-action')!.contains(one('own-controls'))).toBe(true);
+		expect(one('reviewer-header')!.contains(one('own-controls'))).toBe(true);
 		expect(one('reviewer-run-now')).toBeNull();
+		expect(one('reviewer-settings')).toBeNull();
+		await show(reviewer(), { actions, settings }, '?tab=settings');
 		expect(one('reviewer-settings')!.contains(one('the-settings'))).toBe(true);
-		expect(
-			one('reviewer-settings')!.compareDocumentPosition(one('reviewer-current')!) &
-				Node.DOCUMENT_POSITION_FOLLOWING
-		).toBeTruthy();
+		expect(one('reviewer-current')).toBeNull();
+	});
+
+	it("shows a page's further tabs, and none of its controls with actions null", async () => {
+		const panel = createRawSnippet(() => ({
+			render: () => '<p data-testid="the-plans">plans</p>'
+		}));
+		const tabs = [{ id: 'plans', label: 'Plans', panel }];
+		await show(reviewer(), { actions: null, tabs }, '?tab=plans');
+		expect(one('reviewer-tabs-panel')!.contains(one('the-plans'))).toBe(true);
+		expect(one('reviewer-run-now')).toBeNull();
 	});
 });
 
@@ -361,7 +443,10 @@ describe("the role's cost and use per day (ADR-0249)", () => {
 			url.startsWith('/api/stats') ? answer(body, status) : answer(stream)
 		);
 	const show = async (role: RoleState = reviewer()) => {
-		c = mount(RolePage, { target: document.body, props: { role, activity: activity() } });
+		c = mount(RolePage, {
+			target: document.body,
+			props: { role, activity: activity(), page: PAGE, onpage: () => {} }
+		});
 		await settle();
 	};
 	type Drawn = {
@@ -370,7 +455,7 @@ describe("the role's cost and use per day (ADR-0249)", () => {
 	};
 	const drawn = () => setOption.mock.calls.map(([o]) => o as Drawn);
 
-	it("draws the reviewer's own cost and hours per day from flai stats, before its log", async () => {
+	it("draws the reviewer's own cost and hours per day from flai stats, on its Overview", async () => {
 		stats(report);
 		await show();
 		expect(api).toHaveBeenCalledWith('/api/stats?since=30d&type=story&bucket=day');
@@ -395,8 +480,9 @@ describe("the role's cost and use per day (ADR-0249)", () => {
 		expect(use.series[0].data.map((d) => d.value[1])).toEqual([0, 0.5, 0.5]);
 		expect(use.series[0].itemStyle.color).toBe(CATEGORICAL.light[2]);
 		expect(button('reviewer-usage-use')!.getAttribute('aria-pressed')).toBe('true');
+		expect(one('reviewer-tabs-panel')!.contains(one('reviewer-usage'))).toBe(true);
 		expect(
-			one('reviewer-usage')!.compareDocumentPosition(one('reviewer-activity')!) &
+			one('reviewer-current')!.compareDocumentPosition(one('reviewer-usage')!) &
 				Node.DOCUMENT_POSITION_FOLLOWING
 		).toBeTruthy();
 		expect(one('reviewer-usage-error')).toBeNull();

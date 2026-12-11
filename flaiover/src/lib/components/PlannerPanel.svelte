@@ -1,27 +1,34 @@
 <script lang="ts">
-	// The planner's page (S-0259), the role page for the planner (S-0420): whether the plan host
-	// action is on and how to turn it on, the run under way with its item and its stream, the
-	// planner's activity document with its totals and its log newest first, each past run with its
-	// item and what its log entries say it cost and how it went, and a form after them that asks flai
-	// serve to plan an epic or a story. What flai answered the form is said in its status line, as
-	// PlanAction words it, and the page is asked to load again. The form is its own and stands for
-	// the role page's Run, which it does not show; the rest is the role page's.
+	// The planner's page (S-0259), the role page for the planner (S-0420) on the shared agent page
+	// (S-0947): its header names it, says whether it is off, running, or idle, and holds a form that
+	// asks flai serve to plan an epic or a story. What flai answered the form is said in its status
+	// line, as PlanAction words it, and the page is asked to load again. The form is its own and
+	// stands for the role page's Run, which it does not show. Its Overview has whether the plan host
+	// action is on and how to turn it on, and the run under way with its item and its stream; its runs,
+	// each with its item and what it cost and how it went, its settings, and its log a page at a time
+	// are tabs; the rest is the role page's.
 	import { api } from '$lib/api';
 	import type { PlanRun } from '$lib/activity';
 	import type { PlannerView } from '$lib/planner';
 	import type { Snippet } from 'svelte';
+	import { enableCommand } from './AgentPage.svelte';
 	import LogText from './LogText.svelte';
 	import RolePage, { roleWithRuns } from './RolePage.svelte';
-	import { enableCommand } from './StrategicAgentPanel.svelte';
 
 	let {
 		view,
 		onplanned,
+		onpage,
+		error = null,
 		settings
 	}: {
 		view: PlannerView;
 		onplanned?: () => void;
-		/** The planner's settings, shown under the plan host action (S-0533). */
+		/** Asks for another page or page size of the log; the caller fetches it. */
+		onpage?: (asked: { page: number; size: number }) => void;
+		/** A reload that failed, said under the header above what was last shown. */
+		error?: string | null;
+		/** The planner's settings, the Settings tab (S-0533). */
 		settings?: Snippet;
 	} = $props();
 
@@ -70,20 +77,18 @@
 	}
 </script>
 
-<RolePage
-	{role}
-	activity={view.activity}
-	on="flai serve starts the planner when you ask."
-	actions={null}
-	{settings}
->
-	<section class="rounded border border-line bg-surface p-4" data-testid="planner-ask">
-		<h2 class="font-semibold text-ink">Plan an epic or a story</h2>
-		<form class="mt-2 flex flex-wrap items-center gap-2" onsubmit={plan} data-testid="planner-form">
-			<label class="sr-only" for="planner-id">The epic's or the story's ID</label>
+{#snippet intro()}
+	Read from <code>{view.activity.path}</code> and from what flai serve knows of the planner's runs.
+{/snippet}
+
+<!-- in the header, in place of the role page's Run -->
+{#snippet planForm()}
+	<div class="mt-2" data-testid="planner-ask">
+		<form class="flex flex-wrap items-center gap-2" onsubmit={plan} data-testid="planner-form">
+			<label class="text-muted" for="planner-id">Plan an epic or a story</label>
 			<input
 				id="planner-id"
-				class="w-40 rounded border border-line-strong px-2 py-1 font-mono"
+				class="w-40 rounded border border-line-strong bg-surface px-2 py-1 font-mono"
 				placeholder="E-0001 or S-0001"
 				bind:value={id}
 				disabled={!view.plan_enabled}
@@ -106,5 +111,18 @@
 		{#if said}
 			<p class="mt-2" role="status" data-testid="planner-said"><LogText text={said} /></p>
 		{/if}
-	</section>
-</RolePage>
+	</div>
+{/snippet}
+
+<RolePage
+	{role}
+	activity={view.activity}
+	title="Planner"
+	{intro}
+	page={view.activity_page}
+	{onpage}
+	{error}
+	on="flai serve starts the planner when you ask."
+	actions={planForm}
+	{settings}
+/>

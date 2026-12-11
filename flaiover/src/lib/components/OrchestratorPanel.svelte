@@ -1,32 +1,35 @@
 <script lang="ts">
-	// The orchestrator's page (S-0228), the role page for the orchestrator (S-0420): whether the
-	// orchestrate host action is on, off with the command that turns it on, or held after the
-	// operator's Stop; the run under way with its stream; its last decisions, each with its reason,
-	// above its whole log; and its runs. Its Stop and Start stand for the role page's: Stop ends the
+	// The orchestrator's page (S-0228), the role page for the orchestrator (S-0420) on the shared agent
+	// page (S-0947): its header names it, says whether it is off, held after the operator's Stop,
+	// running, or idle, and holds its Stop and Start, which stand for the role page's: Stop ends the
 	// run and holds it stopped, and Start lifts the hold, each through /api/orchestrator, saying what
 	// flai answered, and the page is asked to load again. Both are disabled, saying why, while the
-	// action is off.
+	// action is off. Its Overview has whether the orchestrate host action is on, off with the command
+	// that turns it on, or held; the run under way with its stream; and its last decisions, each with
+	// its reason, the newest of its whole log whichever page of it is shown. Its runs, its settings,
+	// and its log a page at a time are tabs.
 	import { api } from '$lib/api';
 	import { localTime } from '$lib/localtime';
-	import {
-		newestFirst,
-		type OrchestratorAction,
-		type OrchestratorRun,
-		type OrchestratorView
-	} from '$lib/strategic';
+	import type { OrchestratorAction, OrchestratorRun, OrchestratorView } from '$lib/strategic';
 	import type { Snippet } from 'svelte';
+	import { enableCommand } from './AgentPage.svelte';
 	import LogText from './LogText.svelte';
 	import RolePage, { roleWithRuns } from './RolePage.svelte';
-	import { enableCommand } from './StrategicAgentPanel.svelte';
 
 	let {
 		view,
 		onchanged,
+		onpage,
+		error = null,
 		settings
 	}: {
 		view: OrchestratorView;
 		onchanged?: () => void;
-		/** The orchestrator's settings, shown under Stop and Start (S-0533). */
+		/** Asks for another page or page size of the log; the caller fetches it. */
+		onpage?: (asked: { page: number; size: number }) => void;
+		/** A reload that failed, said under the header above what was last shown. */
+		error?: string | null;
+		/** The orchestrator's settings, the Settings tab (S-0533). */
 		settings?: Snippet;
 	} = $props();
 
@@ -45,11 +48,6 @@
 			view.runs
 		)
 	);
-
-	/** How many of the newest entries are shown as its last decisions. */
-	const DECISIONS = 5;
-
-	const decisions = $derived(newestFirst(view.activity.entries).slice(0, DECISIONS));
 
 	let asking = $state<OrchestratorAction | null>(null);
 	let said = $state<string | null>(null);
@@ -121,9 +119,9 @@
 {#snippet lastDecisions()}
 	<section class="rounded border border-line bg-surface p-4" data-testid="orchestrator-decisions">
 		<h2 class="font-semibold text-ink">Last decisions</h2>
-		{#if decisions.length}
+		{#if view.decisions.length}
 			<ol class="mt-1 space-y-1">
-				{#each decisions as d (d.at + d.summary)}
+				{#each view.decisions as d (d.at + d.summary)}
 					<li data-testid="orchestrator-decision">
 						<span class="font-mono text-xs text-muted">{localTime(d.at)}</span>
 						<span data-testid="orchestrator-decision-summary">{d.summary}</span>
@@ -138,9 +136,18 @@
 	</section>
 {/snippet}
 
+{#snippet intro()}
+	Read from <code>{view.activity.path}</code> and from what flai serve knows of the orchestrator's runs.
+{/snippet}
+
 <RolePage
 	{role}
 	activity={view.activity}
+	title="Orchestrator"
+	{intro}
+	page={view.activity_page}
+	{onpage}
+	{error}
 	actions={controls}
 	{settings}
 	beforeActivity={lastDecisions}

@@ -1,8 +1,10 @@
 // S-0259: the planner's page shows the plan host action, the run under way with its stream, the
 // activity document newest first with its totals, the past runs with their outcome and cost, and a
 // form that asks flai serve to plan an epic or a story.
+// S-0947: on the shared agent page, its header names it, says how it stands, and holds the form; its
+// runs, its settings, and its log a page at a time are tabs, kept in ?tab=.
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { flushSync, mount, unmount } from 'svelte';
+import { createRawSnippet, flushSync, mount, unmount } from 'svelte';
 import type { PlanRun } from '$lib/activity';
 import type { PlannerView } from '$lib/planner';
 
@@ -12,6 +14,15 @@ vi.mock('$app/paths', () => ({
 	resolve: (route: string, params: Record<string, string> = {}) =>
 		route.replace('[id]', params.id ?? '')
 }));
+const at = vi.hoisted(() => ({ url: new URL('http://localhost/workflow/planner') }));
+vi.mock('$app/state', () => ({
+	page: {
+		get url() {
+			return at.url;
+		}
+	}
+}));
+vi.mock('$app/navigation', () => ({ goto: vi.fn() }));
 
 import PlannerPanel from './PlannerPanel.svelte';
 
@@ -67,15 +78,8 @@ const view = (over: Partial<PlannerView> = {}): PlannerView => ({
 		tasks_completed: 2,
 		last_run: '2026-10-02T09:10:00Z',
 		path: 'wip/agents/planner.md',
+		// one page of its log, newest first, as the endpoint answers it (S-0947)
 		entries: [
-			{
-				at: '2026-10-01T08:00:30Z',
-				summary: 'drafted tasks',
-				items: [],
-				seconds: 600,
-				cost: 1.25,
-				estimated: false
-			},
 			{
 				at: '2026-10-02T09:10:00Z',
 				summary: 'enriched the story',
@@ -84,6 +88,14 @@ const view = (over: Partial<PlannerView> = {}): PlannerView => ({
 				seconds: 1200,
 				cost: 2.25,
 				estimated: true
+			},
+			{
+				at: '2026-10-01T08:00:30Z',
+				summary: 'drafted tasks',
+				items: [],
+				seconds: 600,
+				cost: 1.25,
+				estimated: false
 			}
 		]
 	},
@@ -99,15 +111,52 @@ describe('the planner panel (S-0259)', () => {
 		c = undefined;
 		api.mockReset();
 		planned = 0;
+		at.url = new URL('http://localhost/workflow/planner');
 		document.body.innerHTML = '';
 	});
-	const show = async (v: PlannerView) => {
+	/** Shows the panel on the tab the query names, or the Overview for none. */
+	const show = async (v: PlannerView, query = '', props: Record<string, unknown> = {}) => {
+		at.url = new URL(`http://localhost/workflow/planner${query}`);
 		c = mount(PlannerPanel, {
 			target: document.body,
-			props: { view: v, onplanned: () => planned++ }
+			props: { view: v, onplanned: () => planned++, ...props }
 		});
 		await settle();
 	};
+
+	it('names it in its header, says where it reads from, and holds the form and a failed reload', async () => {
+		await show(view(), '', { error: 'flai is away' });
+		const header = one('planner-header')!;
+		expect(text(header.querySelector('h1'))).toBe('Planner');
+		expect(text(one('planner-intro'))).toBe(
+			"Read from wip/agents/planner.md and from what flai serve knows of the planner's runs."
+		);
+		expect(header.contains(one('planner-form'))).toBe(true);
+		expect(text(one('planner-state'))).toBe('Idle');
+		expect(text(document.querySelector('[role="alert"]'))).toBe('flai is away');
+	});
+
+	it('shows its settings on their tab, not on the Overview', async () => {
+		const settings = createRawSnippet(() => ({
+			render: () => '<p data-testid="the-settings">planning.schedule</p>'
+		}));
+		await show(view(), '', { settings });
+		expect(one('planner-settings')).toBeNull();
+		expect(one('planner-action')).not.toBeNull();
+		unmount(c!);
+		document.body.innerHTML = '';
+		await show(view(), '?tab=settings', { settings });
+		expect(one('planner-settings')!.contains(one('the-settings'))).toBe(true);
+	});
+
+	it('asks for another page of its log', async () => {
+		const asked: { page: number; size: number }[] = [];
+		await show(view({ activity_page: { page: 2, size: 10, total: 41 } }), '?tab=activity', {
+			onpage: (a: { page: number; size: number }) => asked.push(a)
+		});
+		one('planner-activity-prev')!.click();
+		expect(asked).toEqual([{ page: 1, size: 10 }]);
+	});
 
 	it('says the plan host action is on, and the form can be used', async () => {
 		await show(view());
@@ -121,6 +170,7 @@ describe('the planner panel (S-0259)', () => {
 
 	it('says the action is off with the command that turns it on, and disables the form saying why', async () => {
 		await show(view({ plan_enabled: false }));
+		expect(text(one('planner-state'))).toBe('Off');
 		const off = one('planner-action-off')!;
 		expect(text(off)).toContain('On the host, in the project, run flai serve enable plan');
 		expect(off.querySelector('code')!.textContent).toBe('flai serve enable plan');
@@ -146,6 +196,7 @@ describe('the planner panel (S-0259)', () => {
 			})
 		);
 		await show(view({ runs: [running, worked] }));
+		expect(text(one('planner-state'))).toBe('Running');
 		const box = one('planner-current')!;
 		expect(one('planner-current-item')!.querySelector('a')!.getAttribute('href')).toBe(
 			'/items/E-0016'
@@ -169,7 +220,7 @@ describe('the planner panel (S-0259)', () => {
 	});
 
 	it('shows the totals and the entries newest first, with items, duration, and cost', async () => {
-		await show(view());
+		await show(view(), '?tab=activity');
 		expect(text(one('planner-accrued-cost'))).toBe('$3.50');
 		expect(text(one('planner-accrued-time'))).toBe('1h30m');
 		expect(text(one('planner-activities'))).toBe('2');
@@ -206,7 +257,7 @@ describe('the planner panel (S-0259)', () => {
 	});
 
 	it('says when the planner has logged nothing', async () => {
-		await show(view({ activity: { ...view().activity, entries: [] } }));
+		await show(view({ activity: { ...view().activity, entries: [] } }), '?tab=activity');
 		expect(text(one('planner-entries-none'))).toBe('The planner has not logged an activity yet.');
 		expect(one('planner-entries')).toBeNull();
 	});
@@ -220,7 +271,7 @@ describe('the planner panel (S-0259)', () => {
 			started: '2026-09-30T08:00:00Z',
 			error: 'claude: not found'
 		};
-		await show(view({ runs: [failed, unstarted, worked, running] }));
+		await show(view({ runs: [failed, unstarted, worked, running] }), '?tab=runs');
 		const rows = all('planner-run');
 		expect(rows.map((r) => r.querySelector('a')!.textContent)).toEqual([
 			'E-0016',
@@ -297,9 +348,9 @@ describe('the planner panel (S-0259)', () => {
 		expect(planned).toBe(0);
 	});
 
-	// S-0420: the panel is the role page for the planner, its form after the runs standing for Run
+	// S-0420: the panel is the role page for the planner, its form standing for Run
 	it("is the planner's role page, with its form and none of the role page's Run", async () => {
-		await show(view({ runs: [worked] }));
+		await show(view({ runs: [worked] }), '?tab=runs');
 		expect(one('planner-run-now')).toBeNull();
 		expect(one('planner-item')).toBeNull();
 		expect(text(one('planner-run-item'))).toBe('S-0259');

@@ -14,20 +14,6 @@
             "path": "wip/agents/planner.md",
             "entries": [
               {
-                "at": "2026-10-14T15:08:00Z",
-                "summary": "Drafted four stories for E-0003, each with touches, a forecast, and a cost of delay",
-                "trigger": "the operator",
-                "items": [
-                  "S-0443",
-                  "S-0444",
-                  "S-0445",
-                  "S-0446"
-                ],
-                "seconds": 1140,
-                "cost": 1.32,
-                "estimated": false
-              },
-              {
                 "at": "2026-10-15T11:42:10Z",
                 "summary": "Planned S-0444: three tasks in two layers, forecast 4 hours",
                 "trigger": "the operator",
@@ -40,8 +26,27 @@
                 "seconds": 720,
                 "cost": 0.75,
                 "estimated": true
+              },
+              {
+                "at": "2026-10-14T15:08:00Z",
+                "summary": "Drafted four stories for E-0003, each with touches, a forecast, and a cost of delay",
+                "trigger": "the operator",
+                "items": [
+                  "S-0443",
+                  "S-0444",
+                  "S-0445",
+                  "S-0446"
+                ],
+                "seconds": 1140,
+                "cost": 1.32,
+                "estimated": false
               }
             ]
+          },
+          "activity_page": {
+            "page": 1,
+            "size": 20,
+            "total": 2
           },
           "runs": [
             {
@@ -178,6 +183,11 @@
             "last_run": "",
             "path": "wip/agents/planner.md",
             "entries": []
+          },
+          "activity_page": {
+            "page": 1,
+            "size": 20,
+            "total": 0
           },
           "runs": []
         }

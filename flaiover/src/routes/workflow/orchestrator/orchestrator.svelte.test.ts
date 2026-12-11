@@ -4,10 +4,13 @@
 // S-0229: it shows the orchestration block of settings.get in its settings panel, saves a key
 // through /api/settings and reads the settings again, is read-only while the settings host action is
 // off, and reads the settings again when system-flow.yaml changes.
+// S-0947: its heading, where it reads from, and a failed reload are the agent page's header; its
+// settings are a tab; its log is read a page at a time, first at the size kept for the session, and
+// a reload asks the page asked last.
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { flushSync, mount, unmount } from 'svelte';
 import type { SettingsView, StrategicSetting } from '$lib/settings';
-import type { OrchestratorView } from '$lib/strategic';
+import { ACTIVITY_PAGE_SIZE_KEY, type OrchestratorView } from '$lib/strategic';
 import type { Change, ChangeKind } from '$lib/changes';
 
 const api = vi.fn();
@@ -15,6 +18,15 @@ vi.mock('$lib/api', () => ({ api: (...args: unknown[]) => api(...args) }));
 vi.mock('$app/paths', () => ({
 	resolve: (route: string, params: Record<string, string>) => route.replace('[id]', params.id ?? '')
 }));
+const at = vi.hoisted(() => ({ url: new URL('http://localhost/workflow/orchestrator') }));
+vi.mock('$app/state', () => ({
+	page: {
+		get url() {
+			return at.url;
+		}
+	}
+}));
+vi.mock('$app/navigation', () => ({ goto: vi.fn() }));
 // what the page follows, to deliver change and agent events to as flai serve would
 const events = vi.hoisted(() => ({
 	followed: [] as { kinds: string[]; f: (changes: Change[]) => void }[],
@@ -172,8 +184,12 @@ function settingsGet(editable: boolean): SettingsView {
 }
 const reads = () =>
 	api.mock.calls.filter(([url, init]) => url === '/api/settings' && !init?.method).length;
-const loads = () =>
-	api.mock.calls.filter(([url, init]) => url === '/api/orchestrator' && !init?.method).length;
+/** The reads of the orchestrator, each with the page of its log it asked for. */
+const reading = () =>
+	api.mock.calls.filter(
+		([url, init]) => String(url).startsWith('/api/orchestrator') && !init?.method
+	) as [string][];
+const loads = () => reading().length;
 const view = (over: Partial<OrchestratorView> = {}): OrchestratorView => ({
 	activity_page: { page: 1, size: 20, total: 0 },
 	enabled: true,
@@ -187,6 +203,7 @@ const view = (over: Partial<OrchestratorView> = {}): OrchestratorView => ({
 		path: 'wip/agents/orchestrator.md',
 		entries: []
 	},
+	decisions: [],
 	run: null,
 	runs: [],
 	...over
@@ -194,7 +211,7 @@ const view = (over: Partial<OrchestratorView> = {}): OrchestratorView => ({
 /** Answers /api/orchestrator with o, and every other request with the settings. */
 const backend = (o: OrchestratorView, settings: SettingsView = settingsGet(true)) =>
 	api.mockImplementation(async (url: string) =>
-		answer(200, url === '/api/orchestrator' ? o : settings)
+		answer(200, url.startsWith('/api/orchestrator') ? o : settings)
 	);
 
 describe('the orchestrator page (S-0228)', () => {
@@ -205,47 +222,82 @@ describe('the orchestrator page (S-0228)', () => {
 		api.mockReset();
 		events.followed.length = 0;
 		events.agents.length = 0;
+		at.url = new URL('http://localhost/workflow/orchestrator');
+		sessionStorage.clear();
 		document.body.innerHTML = '';
 	});
-	const show = async () => {
+	/** Shows the page on the tab the query names, or the Overview for none. */
+	const show = async (query = '') => {
+		at.url = new URL(`http://localhost/workflow/orchestrator${query}`);
 		c = mount(OrchestratorPage, { target: document.body });
 		await settle();
 	};
 
-	// S-0533: the settings come first, under the action's state and Stop and Start, and the run, the
-	// last decisions, the activity log, and the runs follow.
-	it('loads the orchestrator and shows its settings first, under the action', async () => {
+	it('loads the orchestrator and shows it under its header', async () => {
 		backend(view({ held: true }));
 		await show();
-		expect(api).toHaveBeenCalledWith('/api/orchestrator');
-		expect(document.querySelector('h1')!.textContent).toBe('Orchestrator');
-		expect(document.body.textContent).toContain('wip/agents/orchestrator.md');
+		expect(api).toHaveBeenCalledWith('/api/orchestrator?page=1&size=20');
+		expect(document.querySelectorAll('h1')).toHaveLength(1);
+		expect(q('orchestrator-header')!.querySelector('h1')!.textContent).toBe('Orchestrator');
+		expect(q('orchestrator-intro')!.textContent).toContain('wip/agents/orchestrator.md');
 		expect(document.body.textContent).not.toContain('will be shown here');
+		expect(q('orchestrator-state')!.textContent).toBe('Held');
 		expect(q('orchestrator-action-held')).not.toBeNull();
 		expect(q('orchestrator-current-none')).not.toBeNull();
+		expect(q('orchestrator-decisions')).not.toBeNull();
+		expect(q('orchestrator-settings')).toBeNull();
+	});
+
+	// S-0533: its settings are a tab of their own, reached without scrolling
+	it('shows its settings on the Settings tab', async () => {
+		backend(view());
+		await show('?tab=settings');
 		expect(q('orchestrator-settings')!.contains(q('strategic-orchestration'))).toBe(true);
-		const order = [
-			'orchestrator-action',
-			'orchestrator-settings',
-			'orchestrator-current',
-			'orchestrator-decisions',
-			'orchestrator-activity',
-			'orchestrator-runs'
-		].map((id) => q(id)!);
-		for (let i = 1; i < order.length; i++)
-			expect(
-				order[i - 1].compareDocumentPosition(order[i]) & Node.DOCUMENT_POSITION_FOLLOWING
-			).toBeTruthy();
+		expect(q('orchestrator-action')).toBeNull();
+	});
+
+	describe('its log, a page at a time (S-0947)', () => {
+		const long = view({ activity_page: { page: 1, size: 20, total: 45 } });
+
+		it('asks the first page at twenty entries, and the next page at the same size', async () => {
+			backend(long);
+			await show('?tab=activity');
+			expect(reading().map(([url]) => url)).toEqual(['/api/orchestrator?page=1&size=20']);
+			q<HTMLButtonElement>('orchestrator-activity-next')!.click();
+			await settle();
+			expect(reading().map(([url]) => url)).toEqual([
+				'/api/orchestrator?page=1&size=20',
+				'/api/orchestrator?page=2&size=20'
+			]);
+		});
+
+		it('asks the first page at the size kept for the session', async () => {
+			sessionStorage.setItem(ACTIVITY_PAGE_SIZE_KEY, '50');
+			backend(long);
+			await show();
+			expect(reading().map(([url]) => url)).toEqual(['/api/orchestrator?page=1&size=50']);
+		});
+
+		it('asks the page asked last again on a reload', async () => {
+			backend(long);
+			await show('?tab=activity');
+			q<HTMLButtonElement>('orchestrator-activity-next')!.click();
+			await settle();
+			changed('wip/agents/orchestrator.md', 'narrative');
+			await settle();
+			expect(reading().at(-1)![0]).toBe('/api/orchestrator?page=2&size=20');
+		});
 	});
 
 	it('shows its settings under the error when the orchestrator cannot be read', async () => {
 		api.mockImplementation(async (url: string) =>
-			url === '/api/orchestrator'
+			url.startsWith('/api/orchestrator')
 				? answer(502, { error: 'flai is away' })
 				: answer(200, settingsGet(true))
 		);
 		await show();
 		expect(document.querySelector('[role="alert"]')!.textContent).toContain('flai is away');
+		expect(document.querySelector('h1')!.textContent).toBe('Orchestrator');
 		expect(q('orchestrator-action')).toBeNull();
 		expect(q('strategic-orchestration')).not.toBeNull();
 	});
@@ -259,22 +311,18 @@ describe('the orchestrator page (S-0228)', () => {
 		expect(loads()).toBe(1);
 
 		const decision = 'promoted S-0252: cost of delay 60.81 USD a week, first under policy cod';
+		const entry = {
+			at: '2026-10-03T10:10:00Z',
+			summary: decision,
+			items: ['S-0252'],
+			seconds: 300,
+			cost: 0.4,
+			estimated: false
+		};
 		backend(
 			view({
-				activity: {
-					...view().activity,
-					tasks_completed: 1,
-					entries: [
-						{
-							at: '2026-10-03T10:10:00Z',
-							summary: decision,
-							items: ['S-0252'],
-							seconds: 300,
-							cost: 0.4,
-							estimated: false
-						}
-					]
-				}
+				activity: { ...view().activity, tasks_completed: 1, entries: [entry] },
+				decisions: [entry]
 			})
 		);
 		changed('wip/agents/orchestrator.md', 'narrative');
@@ -308,7 +356,8 @@ describe('the orchestrator page (S-0228)', () => {
 		api.mockImplementation(async (url: string, init?: { method?: string }) => {
 			if (url === '/api/orchestrator' && init?.method === 'POST')
 				return answer(200, { held: true, orchestrator: { ...running, held: true } });
-			if (url === '/api/orchestrator') return answer(200, view({ run: running, runs: [running] }));
+			if (url.startsWith('/api/orchestrator'))
+				return answer(200, view({ run: running, runs: [running] }));
 			if (url === '/api/settings') return answer(200, settingsGet(true));
 			return answer(200, { entries: [], running: true, from: 0, next: 0, size: 0 });
 		});
@@ -323,7 +372,7 @@ describe('the orchestrator page (S-0228)', () => {
 		backend(view());
 		await show();
 		api.mockImplementation(async (url: string) =>
-			url === '/api/orchestrator'
+			url.startsWith('/api/orchestrator')
 				? answer(502, { error: 'flai is away' })
 				: answer(200, settingsGet(true))
 		);
@@ -342,7 +391,7 @@ describe('the orchestrator page (S-0228)', () => {
 	// and when system-flow.yaml changes.
 	it("shows the orchestration block's keys, each permission with its risk", async () => {
 		backend(view());
-		await show();
+		await show('?tab=settings');
 		expect(api).toHaveBeenCalledWith('/api/settings');
 		const rows = [...document.querySelectorAll('[data-testid^="row-"]')].map((r) =>
 			r.getAttribute('data-testid')!.slice('row-'.length)
@@ -359,14 +408,14 @@ describe('the orchestrator page (S-0228)', () => {
 	it('saves a changed key, then reads the settings again', async () => {
 		const sent: unknown[] = [];
 		api.mockImplementation(async (url: string, init?: { method?: string; body?: string }) => {
-			if (url === '/api/orchestrator') return answer(200, view());
+			if (url.startsWith('/api/orchestrator')) return answer(200, view());
 			if (init?.method === 'POST') {
 				sent.push(JSON.parse(init.body!));
 				return answer(200, { set: [], unset: [], commit: 'abcdef123456', warnings: [] });
 			}
 			return answer(200, settingsGet(true));
 		});
-		await show();
+		await show('?tab=settings');
 		expect(reads()).toBe(1);
 		q<HTMLInputElement>('input-orchestration.permissions.publish')!.click();
 		flushSync();
@@ -380,7 +429,7 @@ describe('the orchestrator page (S-0228)', () => {
 
 	it('is read-only, with the reason, while the settings host action is off', async () => {
 		backend(view(), settingsGet(false));
-		await show();
+		await show('?tab=settings');
 		expect(q('strategic-readonly')!.textContent).toContain('settings host action is off');
 		const inputs = document.querySelectorAll<HTMLInputElement>('[data-testid^="input-"]');
 		expect(inputs.length).toBeGreaterThan(0);
@@ -403,8 +452,8 @@ describe('the orchestrator page (S-0228)', () => {
 		const old = settingsGet(true);
 		delete old.host!.strategic;
 		backend(view(), old);
-		await show();
-		// where the panel is, under the action (S-0533)
+		await show('?tab=settings');
+		// where the panel is, on the Settings tab (S-0533)
 		expect(q('orchestrator-settings')!.contains(q('strategic-absent'))).toBe(true);
 		expect(q('strategic-orchestration')).toBeNull();
 

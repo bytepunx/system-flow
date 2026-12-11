@@ -15,24 +15,14 @@
             "path": "wip/agents/orchestrator.md",
             "entries": [
               {
-                "at": "2026-10-16T07:05:00Z",
-                "summary": "Promoted S-0445 to ready: its cost of delay, 1,200 a week, is the backlog's highest",
+                "at": "2026-10-16T09:20:11Z",
+                "summary": "Answered TH-0512 with a recommendation: leave the theme out of an example",
                 "items": [
-                  "S-0445"
+                  "S-0444"
                 ],
-                "seconds": 240,
-                "cost": 0.31,
-                "estimated": false
-              },
-              {
-                "at": "2026-10-16T07:40:30Z",
-                "summary": "Asked the planner to plan S-0446: it has no touches and no forecast",
-                "items": [
-                  "S-0446"
-                ],
-                "seconds": 180,
-                "cost": 0.22,
-                "estimated": false
+                "seconds": 300,
+                "cost": 0.4,
+                "estimated": true
               },
               {
                 "at": "2026-10-16T08:55:00Z",
@@ -46,14 +36,24 @@
                 "estimated": false
               },
               {
-                "at": "2026-10-16T09:20:11Z",
-                "summary": "Answered TH-0512 with a recommendation: leave the theme out of an example",
+                "at": "2026-10-16T07:40:30Z",
+                "summary": "Asked the planner to plan S-0446: it has no touches and no forecast",
                 "items": [
-                  "S-0444"
+                  "S-0446"
                 ],
-                "seconds": 300,
-                "cost": 0.4,
-                "estimated": true
+                "seconds": 180,
+                "cost": 0.22,
+                "estimated": false
+              },
+              {
+                "at": "2026-10-16T07:05:00Z",
+                "summary": "Promoted S-0445 to ready: its cost of delay, 1,200 a week, is the backlog's highest",
+                "items": [
+                  "S-0445"
+                ],
+                "seconds": 240,
+                "cost": 0.31,
+                "estimated": false
               }
             ],
             "refusals": [
@@ -64,6 +64,54 @@
               }
             ]
           },
+          "activity_page": {
+            "page": 1,
+            "size": 20,
+            "total": 4
+          },
+          "decisions": [
+            {
+              "at": "2026-10-16T09:20:11Z",
+              "summary": "Answered TH-0512 with a recommendation: leave the theme out of an example",
+              "items": [
+                "S-0444"
+              ],
+              "seconds": 300,
+              "cost": 0.4,
+              "estimated": true
+            },
+            {
+              "at": "2026-10-16T08:55:00Z",
+              "summary": "Ordered the ready column by wsjf: S-0445 first, at 600 a week per day forecast",
+              "items": [
+                "S-0445",
+                "S-0447"
+              ],
+              "seconds": 120,
+              "cost": 0.14,
+              "estimated": false
+            },
+            {
+              "at": "2026-10-16T07:40:30Z",
+              "summary": "Asked the planner to plan S-0446: it has no touches and no forecast",
+              "items": [
+                "S-0446"
+              ],
+              "seconds": 180,
+              "cost": 0.22,
+              "estimated": false
+            },
+            {
+              "at": "2026-10-16T07:05:00Z",
+              "summary": "Promoted S-0445 to ready: its cost of delay, 1,200 a week, is the backlog's highest",
+              "items": [
+                "S-0445"
+              ],
+              "seconds": 240,
+              "cost": 0.31,
+              "estimated": false
+            }
+          ],
           "run": {
             "story": "",
             "harness": "claude",
@@ -207,6 +255,23 @@
               }
             ]
           },
+          "activity_page": {
+            "page": 1,
+            "size": 20,
+            "total": 1
+          },
+          "decisions": [
+            {
+              "at": "2026-10-16T07:05:00Z",
+              "summary": "Promoted S-0445 to ready: its cost of delay, 1,200 a week, is the backlog's highest",
+              "items": [
+                "S-0445"
+              ],
+              "seconds": 240,
+              "cost": 0.31,
+              "estimated": false
+            }
+          ],
           "run": null,
           "runs": [
             {

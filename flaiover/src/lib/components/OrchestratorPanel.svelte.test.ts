@@ -2,7 +2,10 @@
 // turns it on, or held after a Stop; the run under way with its stream read by role; its last
 // decisions with their reasons above its whole log; its runs with their cost and outcome; and Stop
 // and Start through /api/orchestrator, each saying what flai answered, both disabled while the
-// action is off. S-0533: the settings it is given come under the host action, before the run.
+// action is off. S-0533: the settings it is given are reached without scrolling.
+// S-0947: on the shared agent page, its header names it, says how it stands, and holds Stop and
+// Start; its runs, its settings, and its log a page at a time are tabs, kept in ?tab=; its last
+// decisions are the five the endpoint answers, the newest of the whole log, whichever page is shown.
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createRawSnippet, flushSync, mount, unmount } from 'svelte';
 import type { ActivityEntry, OrchestratorRun, OrchestratorView } from '$lib/strategic';
@@ -12,6 +15,15 @@ vi.mock('$lib/api', () => ({ api: (...args: unknown[]) => api(...args) }));
 vi.mock('$app/paths', () => ({
 	resolve: (route: string, params: Record<string, string>) => route.replace('[id]', params.id ?? '')
 }));
+const at = vi.hoisted(() => ({ url: new URL('http://localhost/workflow/orchestrator') }));
+vi.mock('$app/state', () => ({
+	page: {
+		get url() {
+			return at.url;
+		}
+	}
+}));
+vi.mock('$app/navigation', () => ({ goto: vi.fn() }));
 
 import OrchestratorPanel from './OrchestratorPanel.svelte';
 
@@ -96,6 +108,7 @@ const view = (over: Partial<OrchestratorView> = {}): OrchestratorView => ({
 			}
 		]
 	},
+	decisions: [],
 	run: null,
 	runs: [],
 	...over
@@ -109,15 +122,48 @@ describe('the orchestrator panel (S-0228)', () => {
 		c = undefined;
 		api.mockReset();
 		changed = 0;
+		at.url = new URL('http://localhost/workflow/orchestrator');
 		document.body.innerHTML = '';
 	});
-	const show = async (v: OrchestratorView) => {
+	/** Shows the panel on the tab the query names, or the Overview for none. */
+	const show = async (v: OrchestratorView, query = '', props: Record<string, unknown> = {}) => {
+		at.url = new URL(`http://localhost/workflow/orchestrator${query}`);
 		c = mount(OrchestratorPanel, {
 			target: document.body,
-			props: { view: v, onchanged: () => changed++ }
+			props: { view: v, onchanged: () => changed++, ...props }
 		});
 		await settle();
 	};
+
+	describe('its header', () => {
+		it('names it, says where it reads from, holds Stop and Start, and a failed reload', async () => {
+			await show(view({ runs: [stopped] }), '', { error: 'flai is away' });
+			const header = one('orchestrator-header')!;
+			expect(text(header.querySelector('h1'))).toBe('Orchestrator');
+			expect(text(one('orchestrator-intro'))).toBe(
+				"Read from wip/agents/orchestrator.md and from what flai serve knows of the orchestrator's runs."
+			);
+			expect(header.contains(one('orchestrator-stop'))).toBe(true);
+			expect(text(document.querySelector('[role="alert"]'))).toBe('flai is away');
+		});
+
+		it('says Off, Held, Running, or Idle', async () => {
+			const states: [OrchestratorView, string][] = [
+				[view({ enabled: false, runs: [stopped] }), 'Off'],
+				[view({ held: true, runs: [{ ...stopped, held: true }] }), 'Held'],
+				[view({ run: running, runs: [running, stopped] }), 'Running'],
+				[view({ runs: [stopped] }), 'Idle']
+			];
+			api.mockResolvedValue(answer({ entries: [], running: true, from: 0, next: 0, size: 0 }));
+			for (const [v, word] of states) {
+				await show(v);
+				expect(text(one('orchestrator-state'))).toBe(word);
+				unmount(c!);
+				c = undefined;
+				document.body.innerHTML = '';
+			}
+		});
+	});
 
 	describe('its state', () => {
 		it('is on, with Stop while a run goes', async () => {
@@ -198,8 +244,16 @@ describe('the orchestrator panel (S-0228)', () => {
 		expect(api.mock.calls.filter(([url]) => !String(url).startsWith('/api/stats'))).toEqual([]);
 	});
 
-	it('shows its last decisions newest first, with their reasons, above the whole log', async () => {
-		await show(view({ activity: { ...view().activity, entries: decided(7) } }));
+	// S-0947: the endpoint answers the five newest of the whole log as its decisions, so the page of
+	// the log shown, here the second, does not change them
+	it('shows its last decisions newest first, with their reasons, whichever page of the log is shown', async () => {
+		const log = decided(7).reverse();
+		const page = view({
+			activity: { ...view().activity, entries: log.slice(5) },
+			activity_page: { page: 2, size: 5, total: 7 },
+			decisions: log.slice(0, 5)
+		});
+		await show(page);
 		expect(all('orchestrator-decision-summary').map(text)).toEqual([
 			'decision 7: because 7',
 			'decision 6: because 6',
@@ -211,43 +265,54 @@ describe('the orchestrator panel (S-0228)', () => {
 			'2026-10-02 05:16 EDT decision 7: because 7'
 		);
 		expect(text(one('orchestrator-decisions'))).not.toContain('UTC');
-		// the whole log follows, every entry with its items, duration, and cost
-		const sections = [...document.querySelectorAll('section')].map((s) =>
-			s.getAttribute('data-testid')
-		);
-		expect(sections.indexOf('orchestrator-decisions')).toBeLessThan(
-			sections.indexOf('orchestrator-activity')
-		);
-		expect(all('orchestrator-entry')).toHaveLength(7);
-		expect(text(all('orchestrator-entry-details')[0])).toBe('items S-0252; took 1m; cost $1.50');
+		expect(one('orchestrator-tabs-panel')!.contains(one('orchestrator-decisions'))).toBe(true);
+		expect(one('orchestrator-activity')).toBeNull();
+		// the log, on its own tab, is the page shown, every entry with its items, duration, and cost
+		unmount(c!);
+		document.body.innerHTML = '';
+		await show(page, '?tab=activity');
+		expect(all('orchestrator-entry-summary').map(text)).toEqual([
+			'decision 2: because 2',
+			'decision 1: because 1'
+		]);
+		expect(text(all('orchestrator-entry-details')[0])).toBe('items none; took 1m; cost $1.50');
+		expect(one('orchestrator-decisions')).toBeNull();
 	});
 
-	// S-0533: the settings come first, under the host action, so the operator reaches them without
-	// scrolling past the run, the decisions, the log, and the runs.
-	it('shows its settings under the host action, before the run, the decisions, the log, and the runs', async () => {
+	it('asks for another page of its log', async () => {
+		const asked: { page: number; size: number }[] = [];
+		await show(view({ activity_page: { page: 1, size: 20, total: 41 } }), '?tab=activity', {
+			onpage: (a: { page: number; size: number }) => asked.push(a)
+		});
+		one('orchestrator-activity-next')!.click();
+		expect(asked).toEqual([{ page: 2, size: 20 }]);
+	});
+
+	// S-0533: the settings are a tab of their own, reached without scrolling past the run, the
+	// decisions, the log, and the runs; the Overview keeps the host action, the run, and the decisions.
+	it('shows its settings on their tab, and the Overview the action, the run, and the decisions', async () => {
 		const settings = createRawSnippet(() => ({
 			render: () => '<p data-testid="the-settings">orchestration.permissions</p>'
 		}));
-		c = mount(OrchestratorPanel, { target: document.body, props: { view: view(), settings } });
-		await settle();
-		const order = [
-			'orchestrator-action',
-			'orchestrator-settings',
-			'orchestrator-current',
-			'orchestrator-decisions',
-			'orchestrator-activity',
-			'orchestrator-runs'
-		].map((id) => one(id)!);
+		await show(view(), '', { settings });
+		const order = ['orchestrator-action', 'orchestrator-current', 'orchestrator-decisions'].map(
+			(id) => one(id)!
+		);
 		for (let i = 1; i < order.length; i++)
 			expect(
 				order[i - 1].compareDocumentPosition(order[i]) & Node.DOCUMENT_POSITION_FOLLOWING
 			).toBeTruthy();
+		expect(one('orchestrator-settings')).toBeNull();
+		unmount(c!);
+		document.body.innerHTML = '';
+		await show(view(), '?tab=settings', { settings });
 		expect(one('orchestrator-settings')!.contains(one('the-settings'))).toBe(true);
 	});
 
-	it('shows no settings box when it is given none', async () => {
-		await show(view());
+	it('has no Settings tab when it is given no settings', async () => {
+		await show(view(), '?tab=settings');
 		expect(one('orchestrator-settings')).toBeNull();
+		expect(one('orchestrator-tabs-tab-settings')).toBeNull();
 	});
 
 	it('says when it has decided nothing', async () => {
@@ -255,13 +320,16 @@ describe('the orchestrator panel (S-0228)', () => {
 		expect(text(one('orchestrator-decisions-none'))).toBe(
 			'The orchestrator has decided nothing yet.'
 		);
+		unmount(c!);
+		document.body.innerHTML = '';
+		await show(view({ activity: { ...view().activity, entries: [] } }), '?tab=activity');
 		expect(text(one('orchestrator-entries-none'))).toBe(
 			'The orchestrator has not logged an activity yet.'
 		);
 	});
 
 	it('shows the totals of its activity document', async () => {
-		await show(view());
+		await show(view(), '?tab=activity');
 		expect(text(one('orchestrator-accrued-cost'))).toBe('$1.20');
 		expect(text(one('orchestrator-accrued-time'))).toBe('15m');
 		expect(text(one('orchestrator-activities'))).toBe('2');
@@ -273,7 +341,7 @@ describe('the orchestrator panel (S-0228)', () => {
 
 	it('lists its runs newest first with their outcome, cost, and why one failed', async () => {
 		api.mockResolvedValue(answer({ entries: [], running: true, from: 0, next: 0, size: 0 }));
-		await show(view({ run: running, runs: [running, failed, stopped] }));
+		await show(view({ run: running, runs: [running, failed, stopped] }), '?tab=runs');
 		expect(all('orchestrator-run-outcome').map(text)).toEqual(['running', 'stopped', 'failed']);
 		// the stopped run cost the two entries logged within it
 		expect(all('orchestrator-run-cost').map(text)).toEqual(['—', '$1.20 (estimated)', '—']);
@@ -285,7 +353,7 @@ describe('the orchestrator panel (S-0228)', () => {
 	});
 
 	it('says flai has started no orchestrator when it has none', async () => {
-		await show(view());
+		await show(view(), '?tab=runs');
 		expect(text(one('orchestrator-runs-none'))).toBe(
 			'flai serve has started no orchestrator for this project.'
 		);
@@ -358,10 +426,11 @@ describe('the orchestrator panel (S-0228)', () => {
 	// role page's controls
 	it("is the orchestrator's role page, with its Stop and none of the role page's Run", async () => {
 		api.mockResolvedValue(answer({ entries: [], running: true, from: 0, next: 0, size: 0 }));
-		await show(view({ run: running, runs: [running, stopped] }));
+		await show(view({ run: running, runs: [running, stopped] }), '?tab=runs');
 		expect(one('orchestrator-run-now')).toBeNull();
 		expect(all('orchestrator-stop')).toHaveLength(1);
 		expect(one('orchestrator-current-item')).toBeNull();
+		expect(all('orchestrator-run')).toHaveLength(2);
 		expect(one('orchestrator-run-item')).toBeNull();
 	});
 });
