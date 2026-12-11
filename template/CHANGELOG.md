@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- S-0937 The work-management convention's bullet on the `flai` MCP server says how each caller reaches it over HTTP: a run `flai serve` starts presents the credential it was handed in `FLAI_MCP_TOKEN` and is named by its run, and only a session started by hand presents the token `flai mcp token` prints and names itself in `X-Flai-Agent`, with no orchestrator role and no `auto-approve` (patch, ADR-0348, I-0455).
+
 ## 1.1.69 - 2026-12-11
 
 - S-0929 Every thread on a story closes when the story is accepted, cancelled, or archived, and none is opened on it after (patch).
