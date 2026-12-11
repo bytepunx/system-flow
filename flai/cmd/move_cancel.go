@@ -5,13 +5,14 @@ import (
 	"strings"
 
 	"github.com/bytepunx/system-flow/flai/internal/preview"
+	"github.com/bytepunx/system-flow/flai/internal/threads"
 	"github.com/bytepunx/system-flow/flai/internal/workflow"
 	"github.com/bytepunx/system-flow/flai/internal/workitem"
 )
 
 // A cancellation takes everything open under the item with it (ADR-0028),
-// so flai move says what that is before it happens, asks on a terminal, and
-// afterwards names what it left for a person: git is never touched.
+// and resolves the threads on all of it (ADR-0365), so flai move says what
+// that is before it happens, asks on a terminal, and afterwards names what it left for a person: git is never touched.
 
 // cancelItem runs a move to cancelled: plan, show, confirm, apply, report.
 func (a *app) cancelItem(repo *workitem.Repo, it *workitem.Item, by, reason string, dryRun bool) error {
@@ -48,6 +49,9 @@ func (a *app) cancelItem(repo *workitem.Repo, it *workitem.Item, by, reason stri
 		if f := res.Followed; f != nil {
 			fmt.Fprintf(a.out, "would also move %s %s from %s to %s, following %s\n", f.ID, f.Title, f.From, f.To, f.Story)
 		}
+		if len(res.ResolvedThreads) > 0 {
+			fmt.Fprintf(a.out, "would resolve %s, open or answered on what it cancels\n", strings.Join(res.ResolvedThreads, ", "))
+		}
 		a.printLeftBehind(res.LeftBehind, true)
 		return nil
 	}
@@ -71,6 +75,11 @@ func (a *app) cancelItem(repo *workitem.Repo, it *workitem.Item, by, reason stri
 	for _, w := range res.Warnings {
 		a.logger().Warn("workflow policy warning", "component", "workitem", "item", it.ID, "detail", w)
 	}
+	resolved, err := threads.ResolveCancelled(repo, it.ID, res.Cancelled, by, a.now())
+	if err != nil {
+		return fmt.Errorf("%s is %s, but not every thread on what it cancelled is resolved: %w", it.ID, it.Status, err)
+	}
+	res.ResolvedThreads = append([]string{}, resolved...)
 	res.LeftBehind = preview.Left(a.runner, repo, it, res.Cancelled)
 	if a.jsonOut {
 		return a.printJSON(res)
@@ -79,6 +88,9 @@ func (a *app) cancelItem(repo *workitem.Repo, it *workitem.Item, by, reason stri
 	a.printFollowed(res.Followed)
 	if n := len(res.Cancelled); n > 0 {
 		fmt.Fprintf(a.out, "%s cancelled with it\n", plural(n, "item"))
+	}
+	if len(res.ResolvedThreads) > 0 {
+		fmt.Fprintf(a.out, "resolved %s, open or answered on what it cancelled\n", strings.Join(res.ResolvedThreads, ", "))
 	}
 	a.printLeftBehind(res.LeftBehind, false)
 	return nil

@@ -818,6 +818,8 @@ type ItemMoveOut struct {
 	Warnings []string `json:"warnings"`
 	// Cancelled is what a move to cancelled took with it: everything that was open under the item.
 	Cancelled []workitem.Cascaded `json:"cancelled,omitempty" jsonschema:"items cancelled with this one, each with the state it was in"`
+	// ResolvedThreads are the threads a move to cancelled resolved.
+	ResolvedThreads []string `json:"resolved_threads,omitempty" jsonschema:"a move to cancelled's: the threads open or answered on what it cancelled, resolved with it"`
 	// Followed is the epic that moved with this story (S-0200).
 	Followed *workitem.Followed `json:"followed,omitempty" jsonschema:"the epic that moved with this story: the state it was in (from) and the state it reached (to)"`
 }
@@ -868,7 +870,13 @@ func (s *server) itemMove(_ context.Context, _ *mcp.CallToolRequest, in ItemMove
 	if warnings == nil {
 		warnings = []string{}
 	}
-	return nil, ItemMoveOut{ID: it.ID, Status: it.Status, Warnings: warnings, Cancelled: res.Cancelled, Followed: res.Followed}, nil
+	var resolved []string
+	if workitem.IsKind(wf, it.Status, workflow.KindCancelled) {
+		if resolved, err = threads.ResolveCancelled(s.repo, it.ID, res.Cancelled, s.agent, s.now()); err != nil {
+			return nil, ItemMoveOut{}, fmt.Errorf("%s is %s, but not every thread on what it cancelled is resolved: %w", it.ID, it.Status, err)
+		}
+	}
+	return nil, ItemMoveOut{ID: it.ID, Status: it.Status, Warnings: warnings, Cancelled: res.Cancelled, ResolvedThreads: resolved, Followed: res.Followed}, nil
 }
 
 // acceptance reports whether moving it to the state to names, or an alias

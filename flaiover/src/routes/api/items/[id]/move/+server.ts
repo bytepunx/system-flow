@@ -23,6 +23,8 @@ type Moved = {
 	warnings?: string[];
 	/** A cancellation: what went, or under dry_run would go, with it, and what stays on disk. */
 	cancelled?: { id: string; type: string; title: string; from: string }[];
+	/** A cancellation's: the threads it resolves, or under dry_run would. */
+	resolved_threads?: string[];
 	left_behind?: { id: string; narrative?: string; branch?: string; worktree?: string }[];
 };
 

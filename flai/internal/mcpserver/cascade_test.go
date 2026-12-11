@@ -1,8 +1,13 @@
 package mcpserver
 
 import (
+	"fmt"
+	"path/filepath"
+	"strings"
 	"testing"
 	"time"
+
+	"github.com/bytepunx/system-flow/flai/internal/threads"
 )
 
 // S-0070: the designer cancels the epic the agent's story sits under. The
@@ -60,5 +65,40 @@ func TestItemMoveToCancelledReportsWhatWentWithIt(t *testing.T) {
 	task, _ := f.repo.Get("T-0001")
 	if task.Status != "cancelled" {
 		t.Errorf("T-0001 is %s", task.Status)
+	}
+}
+
+// S-0929: item_move resolves the threads on what it cancels and names them,
+// and thread_open refuses one on it after.
+func TestItemMoveToCancelledResolvesItsThreads(t *testing.T) {
+	t.Parallel()
+	f := setup(t)
+	for _, on := range []string{"S-0001", "T-0001", "design/system/plan.md"} {
+		if _, failed := f.call(t, "thread_open", map[string]any{"on": on, "title": "A question", "text": "Is it?"}); failed != "" {
+			t.Fatal(failed)
+		}
+	}
+	*f.clock = t0.Add(2 * time.Minute)
+	out, failed := f.call(t, "item_move", map[string]any{"id": "E-0001", "to": "cancelled", "reason": "not needed"})
+	if failed != "" {
+		t.Fatal(failed)
+	}
+	if got := fmt.Sprint(out["resolved_threads"]); got != "[TH-0001 TH-0002]" {
+		t.Errorf("resolved_threads: %s", got)
+	}
+	for id, status := range map[string]string{"TH-0001": "resolved", "TH-0002": "resolved", "TH-0003": "open"} {
+		th, err := threads.Get(f.repo, id)
+		if err != nil || th.Status != status {
+			t.Errorf("%s: %+v %v, want it %s", id, th, err, status)
+		}
+	}
+	story, err := filepath.Rel(f.repo.Root, f.story.Path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, on := range []string{"S-0001", story} {
+		if _, failed := f.call(t, "thread_open", map[string]any{"on": on, "title": "Too late", "text": "Is it?"}); !strings.Contains(failed, "open it on a document or an open story instead") {
+			t.Errorf("thread_open on %s: %q", on, failed)
+		}
 	}
 }

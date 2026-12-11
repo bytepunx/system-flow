@@ -1,6 +1,6 @@
 ---
 title: flai command reference
-updated: 2026-12-10
+updated: 2026-12-11
 status: active
 ---
 
@@ -3548,7 +3548,7 @@ A story's move along the transition with the send-back effect, review to in-prog
 
 The project's workflow says what a move is (ADR-0301): a story's move along the transition with the accept effect is its acceptance, a move to a state of the cancelled kind is a cancellation, and the transition's by says who may make it. A move its by does not let the mover make is refused, naming the transition, who may make it, and the command that does. The mover is a role when FLAI\_ROLE is set, a story's agent when FLAI\_STORY is set or flai serve started the session, and the operator otherwise.
 
-Cancelling an epic cancels every open story under it and their open tasks; cancelling a story cancels its open tasks (ADR-0028). The items are listed first, a terminal is asked unless --yes is given, and --dry-run changes nothing. Branches, worktrees, and narratives are left as they are.
+Cancelling an epic cancels every open story under it and their open tasks; cancelling a story cancels its open tasks (ADR-0028). Each thread open or answered on the item, on what is cancelled with it, or on a task of theirs is resolved, its last entry naming the cancellation (ADR-0365). The items are listed first, with --dry-run the threads too, a terminal is asked unless --yes is given, and --dry-run changes nothing. --json returns the threads as resolved\_threads. Branches, worktrees, and narratives are left as they are.
 
 A story's epic follows it in the same write (ADR-0076): to ready with its first ready story, to in-progress with its first started one, to review with its last open one, and back only as far as no other story holds it; cancelled stories do not count. The epic's move is printed under the story's, and --json returns it as followed.
 
@@ -6035,6 +6035,8 @@ flai thread new "<title>" "<text>" [flags]
 ```
 
 Opens a thread on a repository path, a heading in it, or a work item, with the text as its first entry.
+
+A work item that is done, cancelled, or archived is refused, named by its ID or its file's path (ADR-0365): nobody works it, so nobody would read the thread. Open it on a document or an open story instead. A reply that would reopen a resolved thread on one is refused too.
 
 --operator-only marks the thread for the operator alone (ADR-0345): its answer is an act only the operator can carry out, such as an operator's setting in system-flow.yaml, a settings page, or anything outside the repository. It ends the first entry with the paragraph "For the operator alone: flai serve does not confirm a recommendation on this thread after orchestration.permissions.confirm\_after.", and flai serve never confirms a recommendation on the thread in the operator's absence. Leave it off for a question that asks for a decision an agent then carries out.
 

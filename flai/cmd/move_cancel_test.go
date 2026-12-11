@@ -162,3 +162,102 @@ func TestMoveCancelledAsksOnATerminal(t *testing.T) {
 		t.Errorf("confirmed: code %d asked %d\n%s\n%s", code, asked, out, errOut)
 	}
 }
+
+// S-0929: cancelling a story or an epic resolves the threads open or
+// answered on it and on what is cancelled with it, its dry run and its
+// answer naming them; a thread elsewhere is left open.
+func TestMoveCancelledResolvesTheThreadsOnWhatItCancels(t *testing.T) {
+	t.Parallel()
+	for _, tc := range []struct{ id, resolved, left, reason string }{
+		{"E-0001", "TH-0001 TH-0002 TH-0003 TH-0004", "", "E-0001 was cancelled, with everything open under it"},
+		{"S-0001", "TH-0002 TH-0003", "TH-0001 TH-0004", "S-0001 was cancelled, with everything open under it"},
+	} {
+		t.Run(tc.id, func(t *testing.T) {
+			t.Parallel()
+			root := cancelProject(t)
+			for _, args := range [][]string{
+				{"thread", "new", "--on", "E-0001", "--by", "claude", "On the epic", "Is it?"},
+				{"thread", "new", "--on", "S-0001", "--by", "claude", "On the story", "Is it?"},
+				{"thread", "new", "--on", "T-0001", "--by", "claude", "On the task", "Is it?"},
+				{"thread", "reply", "TH-0003", "--by", "alex", "It is."},
+				{"thread", "new", "--on", "T-0002", "--by", "claude", "On the other task", "Is it?"},
+			} {
+				if _, errOut, code := runIn(t, root, args...); code != 0 {
+					t.Fatalf("flai %v: %s", args, errOut)
+				}
+			}
+			named := strings.ReplaceAll(tc.resolved, " ", ", ")
+			move := []string{"move", tc.id, "cancelled", "--reason", "a different route"}
+
+			out, errOut, code := runIn(t, root, append(move, "--dry-run")...)
+			if code != 0 || !strings.Contains(out, "would resolve "+named+", open or answered on what it cancels\n") {
+				t.Errorf("the dry run names the threads: %d %s\n%s", code, errOut, out)
+			}
+			var res preview.Cancellation
+			out, errOut, code = runIn(t, root, append(move, "--dry-run", "--json")...)
+			if code != 0 {
+				t.Fatal(errOut)
+			}
+			if err := json.Unmarshal([]byte(out), &res); err != nil || strings.Join(res.ResolvedThreads, " ") != tc.resolved {
+				t.Errorf("the dry run's resolved_threads: %v, %v", res.ResolvedThreads, err)
+			}
+			for _, id := range strings.Fields(tc.resolved) {
+				if th := thread(t, root, id); !th.Open() {
+					t.Errorf("the dry run resolved %s", id)
+				}
+			}
+
+			out, errOut, code = runIn(t, root, append(move, "--json")...)
+			if code != 0 {
+				t.Fatal(errOut)
+			}
+			res = preview.Cancellation{}
+			if err := json.Unmarshal([]byte(out), &res); err != nil || strings.Join(res.ResolvedThreads, " ") != tc.resolved {
+				t.Errorf("resolved_threads: %v, %v", res.ResolvedThreads, err)
+			}
+			for _, id := range strings.Fields(tc.resolved) {
+				th := thread(t, root, id)
+				es := th.Entries()
+				if last := es[len(es)-1]; th.Open() || last.Author != "olive" || last.Text != "Resolved: "+tc.reason {
+					t.Errorf("%s: %s, %+v", id, th.Status, last)
+				}
+			}
+			for _, id := range strings.Fields(tc.left) {
+				if th := thread(t, root, id); !th.Open() {
+					t.Errorf("%s, on what stays open, was resolved", id)
+				}
+			}
+		})
+	}
+}
+
+// A cancellation with no thread says nothing of one, and --json has the
+// empty list; one whose threads it resolves says which.
+func TestMoveCancelledSaysWhichThreadsItResolved(t *testing.T) {
+	t.Parallel()
+	root := cancelProject(t)
+	out, _, code := runIn(t, root, "move", "S-0002", "cancelled", "--reason", "why", "--dry-run", "--json")
+	if code != 0 || !strings.Contains(out, `"resolved_threads": []`) {
+		t.Errorf("no threads: %d\n%s", code, out)
+	}
+	if _, errOut, code := runIn(t, root, "thread", "new", "--on", "S-0001", "--by", "claude", "On the story", "Is it?"); code != 0 {
+		t.Fatal(errOut)
+	}
+	if out, _, _ := runIn(t, root, "move", "S-0002", "cancelled", "--reason", "why"); strings.Contains(out, "resolved TH-") {
+		t.Errorf("no threads:\n%s", out)
+	}
+	if out, _, _ := runIn(t, root, "move", "S-0001", "cancelled", "--reason", "why"); !strings.Contains(out, "resolved TH-0001, open or answered on what it cancelled\n") {
+		t.Errorf("the thread is named:\n%s", out)
+	}
+
+	// and no thread is opened on it after, by its ID or its file's path
+	for _, on := range []string{"S-0001", "wip/kanban/stories/S-0001-first.md"} {
+		_, errOut, code := runIn(t, root, "thread", "new", "--on", on, "--by", "claude", "Too late", "Is it?")
+		if code == 0 || !strings.Contains(errOut, "S-0001 is cancelled") || !strings.Contains(errOut, "open it on a document or an open story instead") {
+			t.Errorf("flai thread new --on %s: %d %s", on, code, errOut)
+		}
+	}
+	if _, errOut, code := runIn(t, root, "thread", "reply", "TH-0001", "--by", "claude", "One more."); code == 0 || !strings.Contains(errOut, "open it on a document or an open story instead") {
+		t.Errorf("a reply that reopens it: %d %s", code, errOut)
+	}
+}

@@ -12,12 +12,14 @@ import (
 
 	"github.com/bytepunx/system-flow/flai/internal/execx"
 	"github.com/bytepunx/system-flow/flai/internal/storygit"
+	"github.com/bytepunx/system-flow/flai/internal/threads"
 	"github.com/bytepunx/system-flow/flai/internal/workitem"
 )
 
 // A cancellation takes everything open under the item with it (ADR-0028),
-// so flai move says what that is before it happens, and afterwards names
-// what it left for a person: git is never touched.
+// and resolves the threads on all of it (ADR-0365), so flai move says what
+// that is before it happens, and afterwards names what it left for a person:
+// git is never touched.
 
 // LeftBehind is what a cancelled story still has on disk and in git.
 type LeftBehind struct {
@@ -35,7 +37,10 @@ type Cancellation struct {
 	DryRun     bool                `json:"dry_run,omitempty"`
 	Cancelled  []workitem.Cascaded `json:"cancelled"`
 	LeftBehind []LeftBehind        `json:"left_behind"`
-	Warnings   []string            `json:"warnings"`
+	// ResolvedThreads are the threads open or answered on what it cancels,
+	// which it resolves (ADR-0365).
+	ResolvedThreads []string `json:"resolved_threads"`
+	Warnings        []string `json:"warnings"`
 	// Followed is the walk a cancelled story's epic takes with it: to review
 	// at most, when its other stories are all in review or done (S-0200).
 	Followed *workitem.Followed `json:"followed,omitempty"`
@@ -55,7 +60,7 @@ func Cancel(r execx.Runner, repo *workitem.Repo, it *workitem.Item, by, reason s
 	if _, err := repo.Move(&probe, workitem.CancelledState(repo.Flow()), workitem.MoveOptions{By: by, Reason: reason, Now: now, Items: items}); err != nil {
 		return nil, err
 	}
-	res := &Cancellation{ID: it.ID, Status: it.Status, DryRun: true, Cancelled: []workitem.Cascaded{}, Warnings: []string{}}
+	res := &Cancellation{ID: it.ID, Status: it.Status, DryRun: true, Cancelled: []workitem.Cascaded{}, ResolvedThreads: []string{}, Warnings: []string{}}
 	for _, c := range workitem.CancelPlan(items, it.ID) {
 		res.Cancelled = append(res.Cancelled, workitem.Cascaded{ID: c.ID, Type: c.Type, Title: c.Title, From: c.Status})
 	}
@@ -63,6 +68,13 @@ func Cancel(r execx.Runner, repo *workitem.Repo, it *workitem.Item, by, reason s
 		if _, res.Followed, err = EpicWalk(repo, &probe, it.Status, by, now, false); err != nil {
 			return nil, err
 		}
+	}
+	open, err := threads.OnCancelled(repo, it.ID, res.Cancelled)
+	if err != nil {
+		return nil, err
+	}
+	for _, th := range open {
+		res.ResolvedThreads = append(res.ResolvedThreads, th.ID)
 	}
 	res.LeftBehind = Left(r, repo, it, res.Cancelled)
 	return res, nil

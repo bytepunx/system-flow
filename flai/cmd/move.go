@@ -62,9 +62,12 @@ when FLAI_ROLE is set, a story's agent when FLAI_STORY is set or flai serve
 started the session, and the operator otherwise.
 
 Cancelling an epic cancels every open story under it and their open tasks;
-cancelling a story cancels its open tasks (ADR-0028). The items are listed
-first, a terminal is asked unless --yes is given, and --dry-run changes
-nothing. Branches, worktrees, and narratives are left as they are.
+cancelling a story cancels its open tasks (ADR-0028). Each thread open or
+answered on the item, on what is cancelled with it, or on a task of theirs is
+resolved, its last entry naming the cancellation (ADR-0365). The items are
+listed first, with --dry-run the threads too, a terminal is asked unless
+--yes is given, and --dry-run changes nothing. --json returns the threads as
+resolved_threads. Branches, worktrees, and narratives are left as they are.
 
 A story's epic follows it in the same write (ADR-0076): to ready with its
 first ready story, to in-progress with its first started one, to review

@@ -9,7 +9,12 @@
 
 	type Cascaded = { id: string; type: string; title: string; from: string };
 	type Left = { id: string; narrative?: string; branch?: string; worktree?: string };
-	type Preview = { id: string; cancelled?: Cascaded[]; left_behind?: Left[] };
+	type Preview = {
+		id: string;
+		cancelled?: Cascaded[];
+		resolved_threads?: string[];
+		left_behind?: Left[];
+	};
 
 	let {
 		id,
@@ -126,6 +131,11 @@
 				{/if}
 			{:else}
 				<p class="mt-3 text-muted">Nothing open under it; only {id} changes.</p>
+			{/if}
+			{#if preview.resolved_threads?.length}
+				<p class="mt-2" data-threads>
+					This also resolves {preview.resolved_threads.join(', ')}, open on what it cancels.
+				</p>
 			{/if}
 			{#if preview.left_behind?.length}
 				<p class="mt-2 text-muted">

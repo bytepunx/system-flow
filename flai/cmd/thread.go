@@ -87,6 +87,8 @@ func newThreadNewCmd(a *app) *cobra.Command {
 		Short: "Open a thread on a document, a heading in it, or a work item",
 		Long: `Opens a thread on a repository path, a heading in it, or a work item, with the text as its first entry.
 
+A work item that is done, cancelled, or archived is refused, named by its ID or its file's path (ADR-0365): nobody works it, so nobody would read the thread. Open it on a document or an open story instead. A reply that would reopen a resolved thread on one is refused too.
+
 --operator-only marks the thread for the operator alone (ADR-0345): its answer is an act only the operator can carry out, such as an operator's setting in system-flow.yaml, a settings page, or anything outside the repository. It ends the first entry with the paragraph "For the operator alone: flai serve does not confirm a recommendation on this thread after orchestration.permissions.confirm_after.", and flai serve never confirms a recommendation on the thread in the operator's absence. Leave it off for a question that asks for a decision an agent then carries out.`,
 		Example: `  flai thread new --on design/system/flaiover-dashboard.md --heading "Workbench (E-0006)" "Should threads mirror into docs?" "Question text"
   flai thread new --on S-0038 "Anchor format" "Do we need line anchors?"

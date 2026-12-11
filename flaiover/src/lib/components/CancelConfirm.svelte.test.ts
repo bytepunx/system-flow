@@ -35,6 +35,7 @@ describe('CancelConfirm', () => {
 					{ id: 'T-0301', type: 'task', title: 'Write it', from: 'backlog' },
 					{ id: 'S-0068', type: 'story', title: 'Embedded', from: 'review' }
 				],
+				resolved_threads: ['TH-0004', 'TH-0009'],
 				left_behind: [{ id: 'S-0068', narrative: 'wip/agents/S-0068.md', branch: 'story/S-0068' }]
 			})
 		);
@@ -58,6 +59,9 @@ describe('CancelConfirm', () => {
 		expect(text).toContain('S-0068');
 		expect(text).toMatch(/S-0068\s+is in review/);
 		expect(text).toContain('branch story/S-0068');
+		expect(document.querySelector('[data-threads]')?.textContent).toContain(
+			'resolves TH-0004, TH-0009'
+		);
 
 		const go = button('Cancel E-0007 and 3 more');
 		expect(go.disabled).toBe(true);
@@ -84,6 +88,7 @@ describe('CancelConfirm', () => {
 		});
 		await settle();
 		expect(document.body.textContent).toContain('Nothing open under it');
+		expect(document.querySelector('[data-threads]')).toBeNull();
 		expect(button('Cancel T-0001')).toBeTruthy();
 		unmount(c);
 	});
