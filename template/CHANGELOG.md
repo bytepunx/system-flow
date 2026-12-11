@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+## 1.1.71 - 2026-12-11
+
+- S-0940 The orchestrator doesn't plan items in the backlog (patch).
 - S-0940 The orchestrator's role file, `design/workflows/roles/orchestrator.md`, and the strategic-agents convention say that `flai serve` itself starts the planner for each epic and story in the backlog that lacks a plan, under `plan_backlog_epics` and `plan_backlog_stories`, and that the orchestrator asks for it only on an item planned before that the operator has written on since. Upgrade flai to the release that carries S-0940 with it: an older `flai serve` starts none of them (patch).
 
 ## 1.1.70 - 2026-12-11
