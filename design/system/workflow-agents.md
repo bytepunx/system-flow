@@ -126,3 +126,196 @@ A strategic role is a markdown file under `design/workflows/roles/` ([ADR-0207](
 | Running a state's suites on entry | `flai serve`'s state job | None |
 
 Every fix after a failed test run lands on the story's agent's model. So does every test run the agent makes while it works. The workflow file can say which suites run where, but not who acts on what they find.
+
+## What the two agents are for
+
+E-0038 asks for agents for testing and for close-out work, each on a harness and model the operator chooses, each pluggable into the workflow. Read against Today, two kinds of work fit them:
+
+- **Testing work.** Running the suites a step needs, reading what fails, and changing the branch until they pass: the test or the code under it. Today the story's agent does it while it works, and again each time a state job, rebase and resolve, or the merge queue's batch sends the story back.
+- **Close-out work.** Asking for the close-out, reading its findings, fixing the narrow things it most often finds, and asking again until it passes, then moving the story on. The findings are lint, `flai check`, a narrative section, a sync. Today the story's agent does it at the end of its run, on the model and with the context it wrote the code with.
+
+Both are loops of a test run and a fix. Each round of the story's agent's loop re-reads its whole context. A fresh session on a cheaper model starts from a small pack and the findings. Where the fix needs the story's reasoning, the story's agent, which holds it, does it better.
+
+## Designs
+
+Three designs follow. Each says what the agents are given, what they may change, what they answer, and when they run.
+
+### Design 1: two sub-agent roles beside `explore` and `verify`
+
+The story's agent gains two sub-agent roles. It hands work to them as it hands reading to the explorer.
+
+| | Testing sub-agent | Close-out sub-agent |
+|-|-------------------|---------------------|
+| Verb, definition | `test`, `tester` | `close`, `closer` |
+| Given | The worktree, the story and task IDs, the paths changed, and the suites to run, in the story's agent's prompt; `flai prime --role test` | The worktree, the story, and the last `flai verify S-nnnn --last`; `flai prime --role close` |
+| May change | Files in the worktree, as a task sub-agent may; no commit, no item, no thread | The same |
+| Answers | Its final message: what failed, what it changed, what still fails | The same, for the close-out's findings |
+| Runs | When the story's agent hands it the work | When the story's agent hands it a failed close-out |
+
+- **Its settings.** `agent.roles.test` and `agent.roles.close` give each a harness, a model, and config, as `explore` and `verify` have them ([ADR-0065](../adrs/0065-a-story-s-agent-carries-a-model-per-sub-agent-role-and-claude-code-runs-each.md)). The template ships their definitions.
+- **What it costs.** Little. Two definitions, two verbs, a prime pack per role, and a guard rule each. Nothing changes in `flai serve`.
+- **What it cannot do.** A sub-agent cannot call the `verify` job: `flai guard` refuses it to every sub-agent. So the story's agent still asks for the close-out, waits, and wakes for each round. Its context is still read on every wake. The work moves to another model, but the waiting does not.
+- **Pluggable only in name.** The workflow cannot start a sub-agent: only the story's agent can. A transition could carry `agent: closer` as advice the prompt passes on, which the story's agent may ignore. A harness with no sub-agents cannot run them, and only `claude-code` passes a model per role today.
+
+### Design 2: agents `flai serve` starts when one of its jobs fails
+
+The two places the workflow file already runs tests gain an agent. When the job a place runs fails, `flai serve` starts that agent in the story's worktree, in place of sending the failure to the story's agent at once.
+
+| | Testing agent | Close-out agent |
+|-|---------------|-----------------|
+| Named by | A state's `runs: {suites: […], agent: tester}` | A transition's `verify: {suites: …, agent: closer}` |
+| Runs | When the state job's rebase passes and a suite fails | When the close-out the story's agent asked for before that move ends `stopped` or `failed` |
+| Given | A pack for its role, the story's narrative, the failing suite's findings and the job's log, and its start prompt | A pack for its role, the narrative, and `flai verify S-nnnn --last` |
+| May change | The files of the story's branch and the tests beside them. It commits nothing itself: it asks for the close-out with a message, which commits what is outstanding, as the job does today | The same; and the move by that transition, once the close-out passes |
+| Answers | Once its close-out passes, `flai serve` runs the state job again. A pass leaves the story where it is. After `max_rounds` failures, or when it gives up, `flai serve` sends the story back as it does today, the agent's notes in the thread | It asks for the close-out again. A pass makes the move. After `max_rounds` failures, or when it gives up, `flai serve` starts the story's agent again with the findings and the agent's notes |
+
+- **The story's agent's part.** For the close-out agent, `verify` answers that the close-out is handed to the closer, and the story's agent writes its narrative's state and ends its session. `flai serve` does not restart it while the hand-off is open. Two agents never work one worktree at once. The testing agent works a story in a `waiting` state, whose agent has already ended.
+- **Its settings.** Each is a built-in role with a role file, as the planner is, with `works_story: true`, `item: [story]`, and no trigger: only the workflow starts it. Its settings are `roles.tester` and `roles.closer` in the manifest: `agent` and `max_rounds`, with `enabled` beside the other agents' once E-0038 gives every agent one.
+- **When it is off.** An agent that is disabled, or a project whose file names none, runs as today: the failure goes straight to the story's agent. The baseline names no agent, so a project that changes nothing sees no change.
+- **What it costs.** A medium change:
+  - two baseline role files;
+  - two keys in the workflow file, with their check;
+  - the close-out job's hand-off and rounds, and the state job's rounds;
+  - a start prompt branch per agent, and the guard's hold on each;
+  - a send back that carries the agent's notes.
+- **What it risks.** A fix made without the story's reasoning can pass the tests and miss the intent. `max_rounds` bounds it. The agent's prompt says to hand back a failure whose fix would change what the story does. Its commits are on the branch the operator reviews.
+
+### Design 3: a state names the agent that works it
+
+A workflow state names the agent `flai serve` starts when a story enters it, as `in-progress` starts the story's agent today. A project adds states such as `testing` and `closing`, of kind `active`, between `in-progress` and `review`, each with its agent.
+
+```yaml
+states:
+  - {name: in-progress, kind: active, limit: true}           # agent: story, the default
+  - {name: testing, kind: active, agent: tester}
+  - {name: closing, kind: active, agent: closer}
+  - {name: review, kind: waiting, limit: true}
+```
+
+| | Testing agent in `testing` | Close-out agent in `closing` |
+|-|----------------------------|------------------------------|
+| Given | The story's pack for its role, the narrative, and what the move into the state names | The same |
+| May change | The branch, as the story's agent may; the move to the next state or back | The same |
+| Answers | It moves the story on, or back to `in-progress` with a reason | It closes the story out and moves it to `review`, or back |
+| Runs | On every entry into its state | The same |
+
+- **What it gives.** The most general form. Every stage of a story can have its own agent, and the board shows which stage a story is in. A testing agent can write tests for the criteria, not only fix failures.
+- **What it costs.** The most. Today one agent per story is assumed in many places:
+  - `flai serve`'s start and restart of an `active` story ([ADR-0108](../adrs/0108-flai-serve-restarts-a-story-s-agent-that-ended-with-its-story-in-progress-up-to.md));
+  - the pull, which starts exactly one agent at the `pull` effect;
+  - claims, holds, and WIP limits, which count each `active` state;
+  - the narrative's hand-off between sessions;
+  - usage, which charges a story's agents;
+  - the dashboard's indicators.
+
+  Each must learn that an `active` state names its agent. A story would cross two more columns, so its cycle time and WIP change in meaning.
+- **What it risks.** Each hand-off loses what the last agent knew but did not write down. On the baseline, which names no agent but `story`, nothing changes.
+
+### Compared
+
+| | Design 1: sub-agent roles | Design 2: agents on a failed job | Design 3: an agent per state |
+|-|---------------------------|----------------------------------|------------------------------|
+| Pluggable into the workflow | No: the story's agent chooses | Yes: `runs` and `verify` name it | Yes: a state names it |
+| Harnesses | Those with sub-agents, `claude-code` today | Any harness that runs a strategic role | Any harness that runs a story's agent |
+| Where the saving is | The work of a round, not the story's agent's wakes | Every round of a failed close-out or state job, on a small context | Every stage after the code |
+| Changes to the board | None | None; two keys | New states and kinds' meaning |
+| Change to build | Small | Medium | Large |
+| Risk | Low | A fix without the story's reasoning, bounded by rounds | Hand-offs at every stage; metrics change |
+| Testing agent writes tests | When asked | No: it fixes failures | Yes |
+
+## How a workflow file names an agent
+
+Under Design 2, the two keys the workflow file has for running things each take one more key, `agent`. Under Design 3, a state takes `agent` itself; it is set out above.
+
+```yaml
+states:
+  - name: integrating
+    kind: waiting
+    runs: {suites: [integration, smoke], agent: tester}
+transitions:
+  - from: in-progress
+    to: review
+    verify: {suites: all, severity: warn, agent: closer}
+```
+
+- **`runs.agent`** names the agent that fixes a failed suite of that state's job. It is allowed only beside `suites`, since it acts on their failures.
+- **`verify.agent`** names the agent that takes over the close-out before a move by that transition. It is allowed only on a transition out of a state of kind `active`, since only the story's agent asks for a close-out.
+- **The value** is a role's name: `tester`, `closer`, or a role a project defines whose file has `works_story: true` and takes a story as its item. A project's own fixer, such as one for its UI tests, is then a role file, not a release of flai.
+- **`max_rounds`** stays in the agent's settings, not in the file. The operator changes it without a story, as a WIP limit's value is changed.
+
+`flai check` checks:
+
+| Finding | Severity | When |
+|---------|----------|------|
+| `workflow.file` | error | `agent` on a `runs` without `suites`, or on a `verify` of a transition out of a state that is not `active` |
+| `workflow.agent` | error | `agent` names no built-in workflow agent and no role file, or a role file without `works_story: true` or without `story` in its `item` |
+| `workflow.agent-off` | warning | `agent` names an agent whose settings turn it off: the step runs, and its failures go to the story's agent as today |
+
+The keys are new to the strict parse, so a flai older than the release that reads them refuses a file that uses them ([ADR-0312](../adrs/0312-a-tier-belongs-to-a-suite-and-the-workflow-file-names-the-suites-a-transition.md)'s consequence). The template's file must not use them before that release is the oldest a project runs, and the baseline names no agent. `board.get` answers the keys with the rest, so the dashboard's lanes and its fixture change with them (D-0681).
+
+### On the Agents settings page
+
+E-0038 turns the Agents settings page into a rail with one tile per agent of the project, each with its enablement, its harness by name, its model, and its options. The two agents join it as two more tiles:
+
+| Tile | Settings | Saved to | Default |
+|------|----------|----------|---------|
+| Tester | enabled, harness, model, options, rounds | `roles.tester.agent`, `roles.tester.max_rounds` | Off, the project's harness and model, 2 rounds |
+| Closer | enabled, harness, model, options, rounds | `roles.closer.agent`, `roles.closer.max_rounds` | Off, the project's harness and model, 2 rounds |
+
+- Each tile says which states and transitions of the workflow name it, as a harness says which agents use it.
+- A tile for an agent no step names says so, since turning it on does nothing until the workflow file names it.
+- A project role that the workflow names gets its tile as every defined role does.
+- Under Design 1 the two tiles set `agent.roles.test` and `agent.roles.close` beside the explorer and the verifier, and name no step.
+
+## Names
+
+| Agent | Name | Verb | Settings |
+|-------|------|------|----------|
+| Testing agent | `tester` | `test` | `roles.tester` |
+| Close-out agent | `closer` | `close` | `roles.closer` |
+
+Checked against what `flai/internal/roles/roles.go` and `flai/internal/conventions/conventions.go` reserve:
+
+- `roles.ReservedNames` is `explorer` and `verifier`. Neither name is taken.
+- `roles.ReservedRoles` and `conventions.Roles` hold the verbs `story`, `explore`, `verify`, `plan`, `orchestrate`, `analyze`, and `curate`. Neither verb is taken.
+- `roles.BuiltinActions` and `roles.ReservedActions` name host actions. `test` and `close` are not among them. The close-out job's journal action, `close-out`, is a journal entry's name, not a host action. The verb `close` keeps clear of it.
+- `test` is also the name of an MCP tool and a flai command. A verb lives in `FLAI_ROLE`, a convention's `roles`, and `flai prime --role`, which never name a tool, so they do not collide. A reader could confuse them, which is why the agent's name, `tester`, is the one the workflow file and the Agents page show.
+- The built-in roles' names are not reserved for a project file. The story that adds the two agents adds `tester` and `closer` to `ReservedNames`, so that no project role file takes them, and `test` and `close` to `ReservedRoles` and `conventions.Roles`.
+
+## Recommendation
+
+Design 2: agents `flai serve` starts when one of its jobs fails, named by the workflow file's `runs.agent` and `verify.agent`.
+
+- **It is pluggable where the workflow already runs things.** A state's `runs` and a transition's `verify` say what runs; `agent` says who fixes what fails. A project names its own fixers as role files.
+- **It saves where the cost is.** The loop of a failed close-out, and the story's agent restarted on a send back, are the rounds that re-read the story's whole context. A fresh session on a cheaper model takes them.
+- **It changes no one's board.** It adds no state, no kind, and no metric. The baseline names no agent, so nothing changes until a project's file does.
+- **It never puts two agents in one worktree.** The story's agent hands the close-out over and ends. The testing agent works a story that waits.
+- **It keeps the story's agent the owner.** A fix that needs the story's reasoning goes back to it after the rounds, with the agent's notes.
+
+Design 3 stays open: a project that wants a stage per agent can reach it later, by giving an `active` state an `agent`. Design 2's settings, role files, and names carry over to it unchanged.
+
+### Stories
+
+The draft story that builds the agents is replanned from the decision into these, in this order:
+
+1. **The two agents' ADR, role files, and settings.** A baseline role file each, `tester` and `closer`, with `works_story: true`, `item: [story]`, and no trigger; their template copies; `roles.tester` and `roles.closer` with `agent` and `max_rounds`; the names and verbs reserved; `flai prime --role test|close`; and the conventions' `roles` lists. Needs the E-0038 story that gives every agent `enabled`.
+2. **The workflow file's `agent` keys.** `runs.agent` and `verify.agent` in `flai/internal/workflow`, their fields, the findings `workflow.agent` and `workflow.agent-off`, `board.get`, flaiover's lanes and fixture, and `design/system/workflow.md`. The baseline names none.
+3. **The closer.** The close-out job hands a failed close-out to the closer when the move names one and it is on: `verify`'s answer, the story's agent's end and no restart, the closer's start prompt, its rounds, the move on a pass, the hand back to the story's agent, and the guard's hold on its calls.
+4. **The tester.** The state job hands a failed suite to the tester when the state names one and it is on: the tester's start prompt, its commits, the state job asked again, its rounds, and the send back with its notes.
+5. **The Agents page and the board.** The Tester and Closer tiles, which steps name each, and the board card's indicator while either works a story. Needs the E-0038 story that makes the Agents page a rail.
+
+### Choices for the operator
+
+Each is recommended as the first option.
+
+1. **The design.** Design 2. Alternatives: Design 1, smaller and not pluggable; Design 3, the most general and the largest.
+2. **The names.** `tester` and `closer`, with the verbs `test` and `close`. Alternative: `testing` and `close-out`, as the epic words them.
+3. **Where their settings live.** `roles.tester` and `roles.closer`, as a defined role's do. Alternative: top-level `testing:` and `closeout:` blocks, as the planner has `planning:`.
+4. **Their default.** Off, so a project turns each on from the Agents page once its workflow file names it. Alternative: on wherever the file names it.
+5. **Rounds.** Two before the work goes back to the story's agent. Alternative: one, or a number per step in the workflow file.
+6. **Who makes the move after a passing close-out.** The closer, through the transition, by its rules. Alternative: `flai serve` itself, which would need `flai` in the transition's `by`.
+7. **A tester on entry, with no failure,** to write tests for the criteria. Not now: it is Design 3's testing state, and can follow it.
+
+## Decision
+
+The operator's decision is recorded here once given on the story's thread.
