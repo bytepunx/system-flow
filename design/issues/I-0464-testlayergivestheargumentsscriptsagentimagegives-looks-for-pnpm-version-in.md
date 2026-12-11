@@ -2,12 +2,12 @@
 id: I-0464
 title: TestLayerGivesTheArgumentsScriptsAgentImageGives looks for PNPM_VERSION in install-tools.sh, which S-0905 moved to scripts/tools/pnpm/package.json, and fails on main
 class: defect
-status: open
+status: closed
 count: 1
 cost: 10m
 first_reported: 2026-12-10T03:04:46Z
 last_reported: 2026-12-10T03:04:46Z
-updated: 2026-12-11T04:44:27Z
+updated: 2026-12-11T07:48:43Z
 ---
 
 # I-0464 TestLayerGivesTheArgumentsScriptsAgentImageGives looks for PNPM_VERSION in install-tools.sh, which S-0905 moved to scripts/tools/pnpm/package.json, and fails on main
@@ -24,3 +24,4 @@ S-0902's flai test over flai/internal/workitem, itemedit, docedit, and atomicfil
 ## Remediation
 
 Story S-0936 remediates this issue, created from it at 2026-12-11T04:44:27Z.
+Closed 2026-12-11T07:48:43Z: Fixed by fd8d6e9df (S-0902), which made TestLayerGivesTheArgumentsScriptsAgentImageGives read PNPM_VERSION from scripts/tools/pnpm/package.json, where S-0905 moved the pin. S-0936's T-3968 reproduced the failure at that commit's parent and made the test fail, naming both files, if the pin moves again.
