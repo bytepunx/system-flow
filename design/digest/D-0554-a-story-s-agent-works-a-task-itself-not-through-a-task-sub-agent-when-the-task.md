@@ -2,7 +2,7 @@
 id: D-0554
 title: A story's agent works a task itself, not through a task sub-agent, when the task is a few lines in a file it has already read, since a hand-off would cost more reading than the edit
 kind: decision
-sources: [S-0649, S-0650, S-0653, S-0651, S-0652, S-0671, S-0703, S-0779, S-0730, S-0795, S-0819, S-0827, S-0835, S-0848, S-0854, S-0861, S-0906, S-0910, S-0929, S-0931, S-0932, S-0937, S-0934, S-0938, S-0933, S-0936, S-0939]
+sources: [S-0649, S-0650, S-0653, S-0651, S-0652, S-0671, S-0703, S-0779, S-0730, S-0795, S-0819, S-0827, S-0835, S-0848, S-0854, S-0861, S-0906, S-0910, S-0929, S-0931, S-0932, S-0937, S-0934, S-0938, S-0933, S-0936, S-0939, S-0940]
 topics: [delegation, code, testing]
 paths: [design/conventions/delegation.md]
 date: 2026-11-10
@@ -114,4 +114,6 @@ S-0936, a remediation of I-0464 in two tasks of two layers, worked both itself, 
 
 S-0939, a remediation of I-0465 in four tasks of four layers, worked all four itself, from its Decisions (`wip/archive/agents/S-0939.md`): "they share one design and the same two files, so a sub-agent would only read them again."
 
-Sources: S-0649, S-0650, S-0653, S-0651, S-0652, S-0671, S-0703, S-0779, S-0730, S-0795, S-0819, S-0827, S-0835, S-0848, S-0854, S-0861, S-0906, S-0910, S-0929, S-0931, S-0932, S-0937, S-0934, S-0938, S-0933, S-0936, S-0939 (`wip/archive/agents/<story>.md`, Decisions).
+S-0940, which made flai serve start the planner for the unplanned backlog (ADR-0366), worked T-3954 and T-3955 itself, one after the other, from its Decisions (`wip/archive/agents/S-0940.md`): "worked by the story's agent, since both are short."
+
+Sources: S-0649, S-0650, S-0653, S-0651, S-0652, S-0671, S-0703, S-0779, S-0730, S-0795, S-0819, S-0827, S-0835, S-0848, S-0854, S-0861, S-0906, S-0910, S-0929, S-0931, S-0932, S-0937, S-0934, S-0938, S-0933, S-0936, S-0939, S-0940 (`wip/archive/agents/<story>.md`, Decisions).
