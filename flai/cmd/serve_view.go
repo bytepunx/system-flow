@@ -82,6 +82,33 @@ func (a *app) hostHarnesses(agent config.AgentStart, from func(name string) stri
 	return out
 }
 
+// namedHarnessView is a harness of a project's list as the settings page
+// gets it (ADR-0367): its name, type, whether it is on, whether it is
+// Claude Code (Default), where its settings come from, and the settings it
+// sets, inline, with whether its type's adapter runs flai guard and can ask
+// before a protected write.
+type namedHarnessView struct {
+	config.NamedHarness
+	GuardCapable bool `json:"guard_capable"`
+	AskCapable   bool `json:"ask_capable"`
+}
+
+// namedHarnesses is the list of the project at root, or with root "" every
+// project's, for the settings page, Claude Code (Default) first.
+func namedHarnesses(agent config.AgentStart, root string) []namedHarnessView {
+	list := agent.ProjectHarnesses(root)
+	out := make([]namedHarnessView, 0, len(list))
+	for _, h := range list {
+		v := namedHarnessView{NamedHarness: h}
+		if ad, ok := harness.Adapters[h.Type]; ok {
+			caps := ad.Capabilities()
+			v.GuardCapable, v.AskCapable = caps.Guard, caps.Ask
+		}
+		out = append(out, v)
+	}
+	return out
+}
+
 // hostSettings is the host's configuration as it applies to the project at
 // root, for the dashboard's settings page (S-0105) and its Host page
 // (S-0489). The tokens are not in it: a rotation answers with the new one,
@@ -121,7 +148,7 @@ func (a *app) hostSettings(ctx context.Context, root string) any {
 		return agentFrom(project, everywhere)
 	})
 	everywhere := map[string]any{"name": cfg.Agent.Name, "command": nonNil(cfg.Agent.Command),
-		"harnesses": a.hostHarnesses(cfg.Agent.ForProject(""), nil)}
+		"harnesses": a.hostHarnesses(cfg.Agent.ForProject(""), nil), "named_harnesses": namedHarnesses(cfg.Agent, "")}
 	// checks is the project's own on this host, as settings.check and
 	// settings.checks_timeout write them, the timeout 0 while it sets none
 	// (ADR-0341 §1, §2)
@@ -142,7 +169,8 @@ func (a *app) hostSettings(ctx context.Context, root string) any {
 		"agent": map[string]any{"name": agent.Name, "command": command,
 			"name_from": agentFrom(own.Name != "", cfg.Agent.Name != ""), "command_from": agentFrom(len(own.Command) > 0, len(cfg.Agent.Command) > 0),
 			"harnesses": harnesses, "providers": providers, "everywhere": everywhere,
-			"image": agentImageShown(cfg.Agent, root)},
+			// the project's harnesses by name beside the map by type (ADR-0367)
+			"named_harnesses": namedHarnesses(cfg.Agent, root), "image": agentImageShown(cfg.Agent, root)},
 		"allowed_hosts": config.NormalizeAllowedHosts(cfg.Dashboard.AllowedHosts),
 		"checks":        map[string]any{"commands": nonNilChecks(ownChecks.Commands), "timeout_minutes": ownChecks.TimeoutMinutes},
 		"import_roots":  roots,

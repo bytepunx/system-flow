@@ -530,6 +530,56 @@ func settingArg(s manifest.Setting, raw json.RawMessage) (string, string) {
 	return "", fmt.Sprintf("is a %s setting, given as a boolean, a number, or text, not a list or an object", s.Kind)
 }
 
+// harnessLifecycle is the flags settings.harness's add with typ, clone,
+// enabled, and remove give flai serve agent harness, --add --type=<typ>,
+// --clone=<name>, --enable or --disable, and --remove (ADR-0367), and the
+// param that gave them; none for none. It refuses more than one, a type
+// without add, add without a type or with one no adapter has, and a clone
+// name config.CheckHarnessName refuses.
+func harnessLifecycle(add bool, typ string, clone *string, enabled *bool, remove bool) ([]string, string, *channel.Error) {
+	var given []string
+	var flags []string
+	if add {
+		given = append(given, "add")
+		types := config.HarnessTypes()
+		if typ == "" {
+			return nil, "", bad("add needs type, the adapter the harness runs: one of %s", strings.Join(types, ", "))
+		}
+		if !slices.Contains(types, typ) {
+			return nil, "", bad("type %q is no adapter's: give one of %s", typ, strings.Join(types, ", "))
+		}
+		flags = append(flags, "--add", "--type="+typ)
+	} else if typ != "" {
+		return nil, "", bad("type is the type of the harness add adds, and a harness's type does not change once added: give add with it, or leave it out")
+	}
+	if clone != nil {
+		given = append(given, "clone")
+		if err := config.CheckHarnessName(*clone); err != nil {
+			return nil, "", bad("clone: %s", err)
+		}
+		flags = append(flags, "--clone="+*clone)
+	}
+	if enabled != nil {
+		given = append(given, "enabled")
+		if *enabled {
+			flags = append(flags, "--enable")
+		} else {
+			flags = append(flags, "--disable")
+		}
+	}
+	if remove {
+		given = append(given, "remove")
+		flags = append(flags, "--remove")
+	}
+	if len(given) > 1 {
+		return nil, "", bad("%s exclude each other: give one at a time", strings.Join(given, " and "))
+	}
+	if len(given) == 0 {
+		return nil, "", nil
+	}
+	return flags, given[0], nil
+}
+
 func settingsSpecs() map[string]spec {
 	project := func(what string, b func(p channel.Project, raw json.RawMessage) ([]string, string, *channel.Error)) spec {
 		return spec{action: ActionSettings, describe: settingsDone(what), say: sayArgs(b), build: b}
@@ -662,14 +712,23 @@ func settingsSpecs() map[string]spec {
 			return args, "", nil
 		}),
 
-		// settings.harness: what a harness is on this host, and the arguments
-		// that say what its agent may do; args null leaves them, [] means none.
-		// guard ("none" or "") and deny_protected are what the operator lifts
-		// on it (ADR-0131); absent leaves them. The command takes only those
-		// and reset: its program and arguments are settings.agent's. The
-		// entry is the project's own (ADR-0261), or with everywhere true every
-		// project's, the host-wide fallback, as settings.agent's scope is.
-		"settings.harness": hostwide("a harness's program, arguments, guard, or deny_protected changed", func(_ channel.Project, raw json.RawMessage) ([]string, string, *channel.Error) {
+		// settings.harness: a harness of the project's list (ADR-0367), named
+		// as config.CheckHarnessName takes it, such as "Claude Code (fast)",
+		// or by its adapter's type: what it is on this host, and the
+		// arguments that say what its agent may do; args null leaves them, []
+		// means none. guard ("none" or "") and deny_protected are what the
+		// operator lifts on it (ADR-0131); absent leaves them. The command
+		// takes only those and reset: its program and arguments are
+		// settings.agent's. add with type adds the harness to the project,
+		// with the settings above if given; clone copies it under a new name;
+		// enabled true or false turns it on or off; remove deletes the
+		// project's entry. Those four are flai serve agent harness's --add
+		// --type, --clone, --enable or --disable, and --remove: one at a
+		// time, never with reset or everywhere, since each is the project's
+		// own, and only add takes settings. The entry is the project's own
+		// (ADR-0261), or with everywhere true every project's, the host-wide
+		// fallback, as settings.agent's scope is.
+		"settings.harness": hostwide("a harness added, cloned, turned on or off, or removed, or its program, arguments, guard, or deny_protected changed", func(_ channel.Project, raw json.RawMessage) ([]string, string, *channel.Error) {
 			var in struct {
 				Name          string          `json:"name"`
 				Program       string          `json:"program"`
@@ -678,17 +737,39 @@ func settingsSpecs() map[string]spec {
 				Guard         *string         `json:"guard"`
 				DenyProtected *bool           `json:"deny_protected"`
 				Everywhere    bool            `json:"everywhere"`
+				Add           bool            `json:"add"`
+				Type          string          `json:"type"`
+				Clone         *string         `json:"clone"`
+				Enabled       *bool           `json:"enabled"`
+				Remove        bool            `json:"remove"`
 			}
 			if e := params(raw, &in); e != nil {
 				return nil, "", e
 			}
-			if !harnessName.MatchString(in.Name) {
-				return nil, "", bad("%q is not a harness to set", in.Name)
+			if err := config.CheckHarnessName(in.Name); err != nil {
+				return nil, "", bad("%q is not a harness to set: %s", in.Name, err)
 			}
-			if in.Name == "command" && (in.Program != "" || (len(in.Args) > 0 && string(in.Args) != "null")) {
-				return nil, "", bad("the command's program and arguments are set with settings.agent; the command harness takes only guard, deny_protected, and reset")
+			hasArgs := len(in.Args) > 0 && string(in.Args) != "null"
+			if (in.Name == "command" || (in.Add && in.Type == "command")) && (in.Program != "" || hasArgs) {
+				return nil, "", bad("the command's program and arguments are set with settings.agent; a harness of type command takes only guard, deny_protected, and reset")
+			}
+			life, which, e := harnessLifecycle(in.Add, in.Type, in.Clone, in.Enabled, in.Remove)
+			if e != nil {
+				return nil, "", e
+			}
+			if len(life) > 0 {
+				settings := in.Program != "" || hasArgs || in.Guard != nil || in.DenyProtected != nil
+				switch {
+				case in.Reset:
+					return nil, "", bad("%s and reset exclude each other: give one at a time", which)
+				case in.Everywhere:
+					return nil, "", bad("%s is the project's own, so everywhere is refused with it (ADR-0367)", which)
+				case settings && !in.Add:
+					return nil, "", bad("%s takes no program, args, guard, or deny_protected: send it alone, then set them", which)
+				}
 			}
 			args := append([]string{"serve", "agent", "harness", in.Name}, projectScope(in.Everywhere)...)
+			args = append(args, life...)
 			fixed := len(args)
 			if in.Reset {
 				return append(args, "--reset"), "", nil
@@ -708,7 +789,7 @@ func settingsSpecs() map[string]spec {
 			if in.DenyProtected != nil {
 				args = append(args, "--deny-protected="+strconv.FormatBool(*in.DenyProtected))
 			}
-			if len(in.Args) > 0 && string(in.Args) != "null" {
+			if hasArgs {
 				var list []string
 				if err := json.Unmarshal(in.Args, &list); err != nil {
 					return nil, "", bad("args is a list of strings")
@@ -718,8 +799,8 @@ func settingsSpecs() map[string]spec {
 				}
 				args = append(append(args, "--"), list...)
 			}
-			if len(args) == fixed {
-				return nil, "", bad("nothing to set: give program, args, guard, deny_protected, or reset")
+			if len(args) == fixed && len(life) == 0 {
+				return nil, "", bad("nothing to set: give program, args, guard, deny_protected, or reset, or add with type, clone, enabled, or remove")
 			}
 			return args, "", nil
 		}),

@@ -86,6 +86,13 @@ type hostSettingsView struct {
 			Login   string            `json:"login"`
 			Outside []string          `json:"outside"`
 		} `json:"harnesses"`
+		// NamedHarnesses is the project's list by name (ADR-0367).
+		NamedHarnesses []struct {
+			Name    string `json:"name"`
+			Type    string `json:"type"`
+			Enabled bool   `json:"enabled"`
+			From    string `json:"from"`
+		} `json:"named_harnesses"`
 		Providers map[string]struct {
 			API    string `json:"api"`
 			KeyEnv string `json:"key_env"`
@@ -231,6 +238,12 @@ func writeHostSettings(w io.Writer, name, root string, v hostSettingsView) {
 		}
 		fmt.Fprintf(w, "    network %s, login %s\n", network, login)
 	}
+	if len(v.Agent.NamedHarnesses) > 0 {
+		fmt.Fprintln(w, "  harnesses by name (flai serve agent harness <name> --add, --clone, --enable, --disable, --remove):")
+	}
+	for _, h := range v.Agent.NamedHarnesses {
+		fmt.Fprintf(w, "    %s: %s, %s, from %s\n", h.Name, h.Type, onOff(h.Enabled), harnessFrom(h.From))
+	}
 	for _, n := range slices.Sorted(maps.Keys(v.Agent.Providers)) {
 		p := v.Agent.Providers[n]
 		key := "not set"
@@ -286,6 +299,20 @@ func writeHostSettings(w io.Writer, name, root string, v hostSettingsView) {
 		}
 		fmt.Fprintln(w, line)
 	}
+}
+
+// harnessFrom says where a listed harness's settings come from, from its
+// NamedHarness.From.
+func harnessFrom(from string) string {
+	switch from {
+	case config.FromProject:
+		return "this project"
+	case config.FromEveryProject:
+		return "every project"
+	case config.FromDefault:
+		return "the adapter's defaults"
+	}
+	return from
 }
 
 func onOff(on bool) string {

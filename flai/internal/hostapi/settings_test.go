@@ -272,3 +272,76 @@ func TestSettingsChecksWriteTheProjectsOwnAlone(t *testing.T) {
 		t.Errorf("a refused name ran %v", rec.runs[n:])
 	}
 }
+
+// S-0943, ADR-0367: settings.harness takes any name a harness may have, and
+// add with type, clone, enabled, and remove build flai serve agent harness's
+// --add --type, --clone, --enable or --disable, and --remove, a name with
+// spaces passed as one argument and arguments after -- still last; it
+// refuses, before anything runs, what the command refuses.
+func TestSettingsHarnessAddsClonesTogglesAndRemoves(t *testing.T) {
+	p := withDocs(t)
+	rec := &recorder{ran: Ran{Stdout: []byte(`{}`)}}
+	m := writeMethods(rec.run, time.Now, Host{Enabled: func(a, _ string) bool { return a == ActionSettings }})["settings.harness"]
+	call := func(params string, i int) *channel.Error {
+		_, e := m(context.Background(), p, json.RawMessage(fmt.Sprintf(`%s,"request_id":"req-%08d"}`, params, i)))
+		return e
+	}
+	head := []string{"serve", "agent", "harness"}
+	for i, c := range []struct {
+		params string
+		want   []string
+	}{
+		{`{"name":"Claude Code (fast)","add":true,"type":"claude-code"`, []string{"Claude Code (fast)", "--add", "--type=claude-code", "--json"}},
+		{`{"name":"Claude Code (fast)","add":true,"type":"claude-code","program":"/opt/claude","args":["--permission-mode","default"]`,
+			[]string{"Claude Code (fast)", "--add", "--type=claude-code", "--program=/opt/claude", "--json", "--", "--permission-mode", "default"}},
+		{`{"name":"Sandbox","add":true,"type":"container","guard":"none"`, []string{"Sandbox", "--add", "--type=container", "--guard=none", "--json"}},
+		{`{"name":"Claude Code (Default)","clone":"Claude Code (careful)"`, []string{"Claude Code (Default)", "--clone=Claude Code (careful)", "--json"}},
+		{`{"name":"Claude Code (careful)","enabled":false`, []string{"Claude Code (careful)", "--disable", "--json"}},
+		{`{"name":"Claude Code (careful)","enabled":true`, []string{"Claude Code (careful)", "--enable", "--json"}},
+		{`{"name":"Claude Code (careful)","remove":true,"everywhere":false`, []string{"Claude Code (careful)", "--remove", "--json"}},
+		{`{"name":"Claude Code (careful)","args":["--permission-mode","default"]`, []string{"Claude Code (careful)", "--json", "--", "--permission-mode", "default"}},
+		{`{"name":"Claude Code (Default)","program":"/usr/local/bin/claude","everywhere":true`, []string{"Claude Code (Default)", "--all-projects", "--program=/usr/local/bin/claude", "--json"}},
+	} {
+		n := len(rec.runs)
+		if e := call(c.params, 901+i); e != nil {
+			t.Errorf("%s: %+v", c.params, e)
+			continue
+		}
+		if len(rec.runs) != n+1 {
+			t.Errorf("%s ran nothing", c.params)
+			continue
+		}
+		if got, want := rec.runs[n].Args, append(slices.Clone(head), c.want...); !slices.Equal(got, want) {
+			t.Errorf("%s ran %q, want %q", c.params, got, want)
+		}
+	}
+	n := len(rec.runs)
+	for i, c := range []struct{ params, want string }{
+		{`{"name":" padded","add":true,"type":"claude-code"`, "starts or ends with a space"},
+		{`{"name":"","enabled":true`, "is empty"},
+		{`{"name":"a\u0007b","remove":true`, "control character"},
+		{`{"name":"fast","add":true,"type":"gemini"`, `type "gemini" is no adapter's`},
+		{`{"name":"fast","add":true`, "add needs type"},
+		{`{"name":"fast","type":"claude-code","program":"/opt/claude"`, "give add with it"},
+		{`{"name":"fast","clone":"-x"`, `clone: harness name "-x"`},
+		{`{"name":"fast","clone":"copy","remove":true`, "clone and remove exclude each other"},
+		{`{"name":"fast","add":true,"type":"claude-code","enabled":false`, "add and enabled exclude each other"},
+		{`{"name":"fast","enabled":true,"reset":true`, "enabled and reset exclude each other"},
+		{`{"name":"fast","add":true,"type":"claude-code","everywhere":true`, "add is the project's own, so everywhere is refused"},
+		{`{"name":"fast","remove":true,"everywhere":true`, "remove is the project's own"},
+		{`{"name":"fast","clone":"copy","program":"/opt/claude"`, "clone takes no program, args, guard, or deny_protected"},
+		{`{"name":"fast","remove":true,"args":[]`, "remove takes no program"},
+		{`{"name":"fast","enabled":false,"guard":"none"`, "enabled takes no program"},
+		{`{"name":"fast","enabled":true,"deny_protected":true`, "enabled takes no program"},
+		{`{"name":"Runner","add":true,"type":"command","program":"run-agent"`, "set with settings.agent"},
+		{`{"name":"fast"`, "nothing to set"},
+	} {
+		e := call(c.params, 951+i)
+		if e == nil || e.Code != channel.CodeInvalidParams || !strings.Contains(e.Message, c.want) {
+			t.Errorf("%s: %+v, want a refusal saying %q", c.params, e, c.want)
+		}
+	}
+	if len(rec.runs) != n {
+		t.Errorf("a refused call ran: %d commands", len(rec.runs)-n)
+	}
+}

@@ -1,0 +1,88 @@
+package cmd
+
+import (
+	"context"
+	"encoding/json"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/bytepunx/system-flow/flai/internal/config"
+	"github.com/bytepunx/system-flow/flai/internal/workitem"
+)
+
+// S-0943, ADR-0367: settings.get's agent lists the project's harnesses by
+// name under named_harnesses, Claude Code (Default) first, each with its
+// type, whether it is on, where its settings come from, the settings it sets,
+// and its adapter's capabilities; the host-wide list is under everywhere;
+// and flai serve settings prints them.
+func TestServeSettingsListTheProjectsNamedHarnesses(t *testing.T) {
+	t.Parallel()
+	useConfig(t, filepath.Join(t.TempDir(), "cfg.json"))
+	root := tempProject(t)
+	for _, args := range [][]string{
+		{"Claude Code (fast)", "--add", "--type", "claude-code", "--program", "/opt/claude", "--", "--permission-mode", "default"},
+		{"Claude Code (fast)", "--disable"},
+	} {
+		if _, errOut, code := runIn(t, root, append([]string{"serve", "agent", "harness"}, args...)...); code != 0 {
+			t.Fatalf("%q: %s", args, errOut)
+		}
+	}
+	repo, err := workitem.Open(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	type listed struct {
+		Name         string    `json:"name"`
+		Type         string    `json:"type"`
+		Enabled      bool      `json:"enabled"`
+		Default      bool      `json:"default"`
+		From         string    `json:"from"`
+		Program      string    `json:"program"`
+		Args         *[]string `json:"args"`
+		GuardCapable bool      `json:"guard_capable"`
+		AskCapable   bool      `json:"ask_capable"`
+	}
+	raw, err := json.Marshal((&app{configPath: configOf(t), runner: desktopDocker}).hostSettings(context.Background(), mainRootOf(repo)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got struct {
+		Agent struct {
+			Harnesses  map[string]any `json:"harnesses"`
+			Named      []listed       `json:"named_harnesses"`
+			Everywhere struct {
+				Named []listed `json:"named_harnesses"`
+			} `json:"everywhere"`
+		} `json:"agent"`
+	}
+	if err := json.Unmarshal(raw, &got); err != nil {
+		t.Fatalf("%v\n%s", err, raw)
+	}
+	named := got.Agent.Named
+	if len(named) != 2 {
+		t.Fatalf("named_harnesses: want Claude Code (Default) and Claude Code (fast):\n%s", raw)
+	}
+	if d := named[0]; d.Name != config.DefaultHarness || d.Type != "claude-code" || !d.Enabled || !d.Default || d.From != config.FromDefault || !d.GuardCapable || !d.AskCapable {
+		t.Errorf("first is Claude Code (Default), on, from the defaults: %+v", d)
+	}
+	if f := named[1]; f.Name != "Claude Code (fast)" || f.Type != "claude-code" || f.Enabled || f.Default || f.From != config.FromProject ||
+		f.Program != "/opt/claude" || f.Args == nil || strings.Join(*f.Args, " ") != "--permission-mode default" || !f.GuardCapable {
+		t.Errorf("the project's own, off, with its settings: %+v", f)
+	}
+	if e := got.Agent.Everywhere.Named; len(e) != 1 || e[0].Name != config.DefaultHarness {
+		t.Errorf("every project's lists only Claude Code (Default): %+v", e)
+	}
+	if _, ok := got.Agent.Harnesses["claude-code"]; !ok {
+		t.Errorf("the map by type stays beside the list:\n%s", raw)
+	}
+	out, errOut, code := runWithApp(t, &app{configPath: configOf(t), cwd: root, runner: desktopDocker}, "serve", "settings")
+	for _, want := range []string{
+		"    Claude Code (Default): claude-code, on, from the adapter's defaults\n",
+		"    Claude Code (fast): claude-code, off, from this project\n",
+	} {
+		if code != 0 || !strings.Contains(out, want) {
+			t.Errorf("flai serve settings lacks %q: %d\n%s%s", want, code, out, errOut)
+		}
+	}
+}
