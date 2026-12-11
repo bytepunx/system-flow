@@ -3,16 +3,31 @@ id: T-3965
 type: task
 nature: remediation
 title: flai kluster env and exec give the story's agent the cluster its namespace was deployed to, with a test that reproduces I-0457
-status: backlog
+status: done
 parent: S-0934
 owner: alex
 created: 2026-12-11T05:06:14Z
-updated: 2026-12-11T06:33:12Z
-transitions: []
+updated: 2026-12-11T06:41:48Z
+transitions:
+  - to: ready
+    at: 2026-12-11T06:41:44Z
+    by: agent-S-0934
+  - to: in-progress
+    at: 2026-12-11T06:41:44Z
+    by: agent-S-0934
+  - to: done
+    at: 2026-12-11T06:41:48Z
+    by: agent-S-0934
 stream: S-0934
 tags: [flai, kluster]
 touches: [flai/cmd/kluster.go, flai/cmd/kluster_test.go, flai/cmd/kluster_container_test.go, docs/users/flai-reference.md]
 after: [T-3964]
+usage:
+  source: log
+  seconds: 4
+  estimated: true
+  priced_by: harness
+  models: []
 ---
 # T-3965 flai kluster env and exec give the story's agent the cluster its namespace was deployed to, with a test that reproduces I-0457
 

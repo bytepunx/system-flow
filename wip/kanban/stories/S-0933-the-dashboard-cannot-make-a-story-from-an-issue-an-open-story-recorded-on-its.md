@@ -6,7 +6,7 @@ title: The dashboard cannot make a story from an issue an open story recorded on
 status: in-progress
 owner: alex
 created: 2026-12-11T04:44:23Z
-updated: 2026-12-11T06:40:57Z
+updated: 2026-12-11T06:56:47Z
 transitions:
   - to: ready
     at: 2026-12-11T05:03:28Z
@@ -16,16 +16,28 @@ transitions:
     by: agent-S-0933
 tags: [flai, flaiover]
 topics: [issues, dashboard]
-touches: [flai/cmd/issue.go, flai/cmd/storycommit.go, flai/cmd/issue_test.go, flai/internal/mcpserver/issues.go, flai/internal/mcpserver/issues_test.go, flai/internal/hostapi/writes_items.go, flai/internal/hostapi/writes_test.go, "flaiover/src/routes/api/issues/[id]/story/+server.ts", flaiover/src/routes/api/issues/issues.test.ts, flaiover/src/lib/components/IssueStories.svelte, flaiover/src/lib/components/IssueStories.svelte.test.ts, docs/users/flai.md, docs/users/flai-reference.md, docs/users/flaiover.md, design/system/continuous-improvement.md, design/system/flaiover-dashboard.md]
+touches: [flai/cmd/issue.go, flai/cmd/storycommit.go, flai/cmd/issue_test.go, flai/internal/mcpserver/issues.go, flai/internal/mcpserver/issues_test.go, flai/internal/hostapi/writes_items.go, flai/internal/hostapi/writes_test.go, "flaiover/src/routes/api/issues/[id]/story/+server.ts", flaiover/src/routes/api/issues/issues.test.ts, flaiover/src/lib/components/IssueStories.svelte, flaiover/src/lib/components/IssueStories.svelte.test.ts, docs/users/flai.md, docs/users/flai-reference.md, docs/users/flaiover.md, design/system/continuous-improvement.md, design/system/flaiover-dashboard.md, design/system/flai-cli.md, flai/internal/storygit/commit.go, flai/internal/storygit/sync.go, flai/internal/storygit/sync_test.go]
 agent:
   harness: claude-code
   model: claude-opus-5-5
   config:
     effort: high
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 1005
+  estimated: true
+  priced_by: estimate
+  turns:
+    - day: 2026-12-11
+      hand_edits: 2
+      work: 24
+  models:
+    - model: claude-opus-5-5
+      input: 58
+      output: 218
+      cache_read: 3988228
+      cache_write: 513512
+      cost: 1.7902
   strategic:
     - kind: planner
       seconds: 315

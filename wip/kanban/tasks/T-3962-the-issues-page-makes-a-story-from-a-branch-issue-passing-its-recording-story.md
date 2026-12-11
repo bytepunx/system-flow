@@ -3,12 +3,18 @@ id: T-3962
 type: task
 nature: improvement
 title: "The Issues page makes a story from a branch issue, passing its recording story through POST /api/issues/:id/story"
-status: backlog
+status: in-progress
 parent: S-0933
 owner: alex
 created: 2026-12-11T05:01:26Z
-updated: 2026-12-11T05:01:26Z
-transitions: []
+updated: 2026-12-11T06:58:37Z
+transitions:
+  - to: ready
+    at: 2026-12-11T06:58:37Z
+    by: agent-S-0933
+  - to: in-progress
+    at: 2026-12-11T06:58:37Z
+    by: agent-S-0933
 stream: S-0933
 tags: [flaiover]
 touches: ["flaiover/src/routes/api/issues/[id]/story/+server.ts", flaiover/src/routes/api/issues/issues.test.ts, flaiover/src/lib/components/IssueStories.svelte, flaiover/src/lib/components/IssueStories.svelte.test.ts, docs/users/flaiover.md]

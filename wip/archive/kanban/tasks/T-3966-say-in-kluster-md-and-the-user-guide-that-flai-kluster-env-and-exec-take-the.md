@@ -3,16 +3,37 @@ id: T-3966
 type: task
 nature: remediation
 title: Say in kluster.md and the user guide that flai kluster env and exec take the cluster of the block at the namespace record's commit
-status: backlog
+status: done
 parent: S-0934
 owner: alex
 created: 2026-12-11T05:06:23Z
-updated: 2026-12-11T05:06:23Z
-transitions: []
+updated: 2026-12-11T06:42:25Z
+transitions:
+  - to: ready
+    at: 2026-12-11T06:41:54Z
+    by: agent-S-0934
+  - to: in-progress
+    at: 2026-12-11T06:41:54Z
+    by: agent-S-0934
+  - to: done
+    at: 2026-12-11T06:42:25Z
+    by: agent-S-0934
 stream: S-0934
 tags: [docs, kluster]
-touches: [design/system/kluster.md, docs/users/flai.md]
+touches: [design/system/kluster.md, docs/users/flai.md, design/system/flai-cli.md]
 after: [T-3965]
+usage:
+  source: log
+  seconds: 31
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 214
+      output: 3889
+      cache_read: 720444
+      cache_write: 45098
+      cost: 0.5835
 ---
 # T-3966 Say in kluster.md and the user guide that flai kluster env and exec take the cluster of the block at the namespace record's commit
 

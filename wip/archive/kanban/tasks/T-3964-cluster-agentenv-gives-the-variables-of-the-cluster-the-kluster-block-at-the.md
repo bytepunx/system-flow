@@ -21,6 +21,18 @@ transitions:
 stream: S-0934
 tags: [flai, kluster]
 touches: [flai/internal/kluster/agentconfig.go, flai/internal/kluster/agentconfig_test.go, flai/internal/kluster/kluster.go, flai/internal/kluster/kluster_test.go, flai/internal/kluster/deploy.go, flai/internal/serve/kluster_env.go, flai/cmd/kluster.go, flai/internal/kluster/deploy_test.go]
+usage:
+  source: log
+  seconds: 1226
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 682
+      output: 12370
+      cache_read: 2291567
+      cache_write: 143446
+      cost: 1.8559
 ---
 # T-3964 Cluster.AgentEnv gives the variables of the cluster the kluster: block at the namespace record's commit names
 

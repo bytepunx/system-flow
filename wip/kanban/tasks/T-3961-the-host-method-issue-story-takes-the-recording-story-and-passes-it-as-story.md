@@ -3,16 +3,37 @@ id: T-3961
 type: task
 nature: improvement
 title: The host method issue.story takes the recording story and passes it as --story
-status: backlog
+status: done
 parent: S-0933
 owner: alex
 created: 2026-12-11T05:01:18Z
-updated: 2026-12-11T05:01:18Z
-transitions: []
+updated: 2026-12-11T06:57:44Z
+transitions:
+  - to: ready
+    at: 2026-12-11T06:57:30Z
+    by: agent-S-0933
+  - to: in-progress
+    at: 2026-12-11T06:57:31Z
+    by: agent-S-0933
+  - to: done
+    at: 2026-12-11T06:57:44Z
+    by: agent-S-0933
 stream: S-0933
 tags: [flai]
 touches: [flai/internal/hostapi/writes_items.go, flai/internal/hostapi/writes_test.go, design/system/flaiover-dashboard.md]
 after: [T-3960]
+usage:
+  source: log
+  seconds: 10
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-5
+      input: 2
+      output: 5
+      cache_read: 161298
+      cache_write: 16074
+      cost: 0.0705
 ---
 # T-3961 The host method issue.story takes the recording story and passes it as --story
 

@@ -3,15 +3,36 @@ id: T-3960
 type: task
 nature: improvement
 title: flai issue story --story commits its Remediation edit on the recording story's branch, refusing during a rebase or a flai serve job in that worktree
-status: backlog
+status: done
 parent: S-0933
 owner: alex
 created: 2026-12-11T05:01:08Z
-updated: 2026-12-11T05:01:08Z
-transitions: []
+updated: 2026-12-11T06:56:47Z
+transitions:
+  - to: ready
+    at: 2026-12-11T06:42:57Z
+    by: agent-S-0933
+  - to: in-progress
+    at: 2026-12-11T06:42:58Z
+    by: agent-S-0933
+  - to: done
+    at: 2026-12-11T06:56:47Z
+    by: agent-S-0933
 stream: S-0933
 tags: [flai]
-touches: [flai/cmd/issue.go, flai/cmd/storycommit.go, flai/cmd/issue_test.go, flai/internal/mcpserver/issues.go, flai/internal/mcpserver/issues_test.go, docs/users/flai.md, docs/users/flai-reference.md, design/system/continuous-improvement.md]
+touches: [flai/cmd/issue.go, flai/cmd/storycommit.go, flai/cmd/issue_test.go, flai/internal/mcpserver/issues.go, flai/internal/mcpserver/issues_test.go, docs/users/flai.md, docs/users/flai-reference.md, design/system/continuous-improvement.md, design/system/flai-cli.md, flai/internal/storygit/commit.go, flai/internal/storygit/sync.go, flai/internal/storygit/sync_test.go]
+usage:
+  source: log
+  seconds: 829
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-5
+      input: 28
+      output: 58
+      cache_read: 1524113
+      cache_write: 150635
+      cost: 0.666
 ---
 # T-3960 flai issue story --story commits its Remediation edit on the recording story's branch, refusing during a rebase or a flai serve job in that worktree
 

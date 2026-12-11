@@ -3,10 +3,10 @@ id: S-0934
 type: story
 nature: remediation
 title: "flai kluster env and flai kluster exec give a story's agent main's cluster, not the cluster its namespace was deployed to from its branch's kluster: block"
-status: in-progress
+status: done
 owner: alex
 created: 2026-12-11T04:44:24Z
-updated: 2026-12-11T06:33:12Z
+updated: 2026-12-11T06:58:59Z
 transitions:
   - to: ready
     at: 2026-12-11T05:08:18Z
@@ -14,18 +14,36 @@ transitions:
   - to: in-progress
     at: 2026-12-11T06:19:47Z
     by: agent-S-0934
+  - to: review
+    at: 2026-12-11T06:56:53Z
+    by: agent-S-0934
+  - to: done
+    at: 2026-12-11T06:58:59Z
+    by: orchestrator
 tags: [flai, kluster]
 topics: [kluster]
-touches: [flai/internal/kluster/agentconfig.go, flai/internal/kluster/agentconfig_test.go, flai/cmd/kluster.go, flai/cmd/kluster_test.go, flai/cmd/kluster_container_test.go, design/system/kluster.md, docs/users/flai.md, design/issues/I-0457-flai-kluster-env-and-flai-kluster-exec-give-a-story-s-agent-main-s-cluster-not.md, design/issues/summary.md, flai/internal/kluster/kluster.go, flai/internal/kluster/kluster_test.go, flai/internal/kluster/deploy.go, flai/internal/serve/kluster_env.go, flai/internal/kluster/deploy_test.go, docs/users/flai-reference.md]
+touches: [flai/internal/kluster/agentconfig.go, flai/internal/kluster/agentconfig_test.go, flai/cmd/kluster.go, flai/cmd/kluster_test.go, flai/cmd/kluster_container_test.go, design/system/kluster.md, docs/users/flai.md, design/issues/I-0457-flai-kluster-env-and-flai-kluster-exec-give-a-story-s-agent-main-s-cluster-not.md, design/issues/summary.md, flai/internal/kluster/kluster.go, flai/internal/kluster/kluster_test.go, flai/internal/kluster/deploy.go, flai/internal/serve/kluster_env.go, flai/internal/kluster/deploy_test.go, docs/users/flai-reference.md, design/system/flai-cli.md]
 agent:
   harness: claude-code
   model: claude-opus-5-5
   config:
     effort: high
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 2231
+  priced_by: harness
+  turns:
+    - day: 2026-12-11
+      ceremony: 2
+      test_runs: 5
+      work: 22
+  models:
+    - model: claude-opus-5-5
+      input: 1889
+      output: 34261
+      cache_read: 6346751
+      cache_write: 397289
+      cost: 5.1402
   strategic:
     - kind: planner
       seconds: 181
@@ -72,8 +90,8 @@ finalized:
 This story remediates [I-0457](../../../design/issues/I-0457-flai-kluster-env-and-flai-kluster-exec-give-a-story-s-agent-main-s-cluster-not.md), "flai kluster env and flai kluster exec give a story's agent main's cluster, not the cluster its namespace was deployed to from its branch's kluster: block". The issue recommends no solution yet: propose one from its instances before building it.
 
 ## Acceptance criteria
-- [ ] The cause I-0457 describes no longer occurs, with a test that reproduces it where one fits
-- [ ] I-0457 is closed with `flai issue close I-0457 --reason` saying what fixed it
+- [x] The cause I-0457 describes no longer occurs, with a test that reproduces it where one fits
+- [x] I-0457 is closed with `flai issue close I-0457 --reason` saying what fixed it
 
 ## Tasks
 - T-3964 Cluster.AgentEnv gives the variables of the cluster the kluster: block at the namespace record's commit names
@@ -108,3 +126,13 @@ Figures:
 - **Cost of delay.** `flai cod` gave 25 USD a week: the operator's input of 10m lost per 168h cycle, at 150 USD an hour. I kept it as it stands, since the issue has one occurrence and no other input.
 
 No `after`: the story reads nothing that an open story writes. S-0901, which built `AtCommitIn` and `KlusterEnv`, is accepted.
+
+### Accepted by the orchestrator
+
+- Verified: 9b4bfdbcd1a3a0d7ee2e23777975041bb1c81eb2
+- At: 2026-12-11T06:58:59Z
+
+Verdict: accept. The diff meets both criteria at 9b4bfdbcd1a3; the close-out passed every step there, and no defect withholds acceptance.
+
+- 1: flai/cmd/kluster.go, flai/internal/kluster/agentconfig.go, flai/internal/kluster/deploy.go, flai/internal/kluster/kluster.go, flai/internal/serve/kluster_env.go, flai/cmd/kluster_test.go, flai/cmd/kluster_container_test.go, flai/internal/kluster/agentconfig_test.go, flai/internal/kluster/deploy_test.go, flai/internal/kluster/kluster_test.go
+- 2: design/issues/I-0457-flai-kluster-env-and-flai-kluster-exec-give-a-story-s-agent-main-s-cluster-not.md, design/issues/summary.md

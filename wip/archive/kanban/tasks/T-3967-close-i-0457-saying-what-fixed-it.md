@@ -3,16 +3,31 @@ id: T-3967
 type: task
 nature: remediation
 title: Close I-0457 saying what fixed it
-status: backlog
+status: done
 parent: S-0934
 owner: alex
 created: 2026-12-11T05:06:27Z
-updated: 2026-12-11T05:06:27Z
-transitions: []
+updated: 2026-12-11T06:42:48Z
+transitions:
+  - to: ready
+    at: 2026-12-11T06:42:42Z
+    by: agent-S-0934
+  - to: in-progress
+    at: 2026-12-11T06:42:42Z
+    by: agent-S-0934
+  - to: done
+    at: 2026-12-11T06:42:48Z
+    by: agent-S-0934
 stream: S-0934
 tags: [issues]
 touches: [design/issues/I-0457-flai-kluster-env-and-flai-kluster-exec-give-a-story-s-agent-main-s-cluster-not.md, design/issues/summary.md]
 after: [T-3965]
+usage:
+  source: log
+  seconds: 6
+  estimated: true
+  priced_by: harness
+  models: []
 ---
 # T-3967 Close I-0457 saying what fixed it
 
