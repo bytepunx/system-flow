@@ -43,7 +43,7 @@ func newManifestSetCmd(a *app) *cobra.Command {
 		Short: "Write the strategic agents' settings and the agent image's layer and build arguments, each checked, or refuse with the field and the reason",
 		Long: `Write each key=value into its block of system-flow.yaml, and remove each
 --unset key so that its default applies, keeping every other key, the order,
-and the comments. The keys:
+and the comments outside the values it writes. The keys:
 
 ` + settingsHelp() + `
 
@@ -59,6 +59,14 @@ image, and an argument needs the layer. Unsetting the last argument removes
 args, and unsetting the layer with no argument left removes image.
 planning.currency is not among them: changing it re-denominates every amount
 on the items, so it is edited by hand.
+
+The comment on a key's own line is kept. In tests and kluster.components,
+which are lists, a tier's or a component's comments stay with it as long as
+its name is in the list, wherever it moves: those after a value, on a line of
+their own inside it, and on a line of their own above it. Removing a tier, or
+renaming it, removes its comments with it. A comment above the first tier with
+a blank line after it heads the list and stays at its top. A comment inside an
+agent or an argument list that is written again is not kept.
 
 The manifest is checked whole, as it would be after the change, as flai check
 checks it. A key outside the list, a value not of its key's kind, or a problem

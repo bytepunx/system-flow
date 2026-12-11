@@ -1,6 +1,6 @@
 ---
 title: flai CLI
-updated: 2026-12-10
+updated: 2026-12-11
 status: active
 ---
 
@@ -3184,6 +3184,15 @@ flai manifest set analysis.schedule=daily --autocommit --json
 | `agent.image.layer`, `agent.image.args.<NAME>` | The project's layer, a clean path from the repository root to its Dockerfile, and a build argument's value, one literal line ([In a container](#in-a-container-the-container-harness)); none by default |
 
 `flai manifest set --help` lists the keys with their kinds, and [project-manifest.md](../../design/system/project-manifest.md) says what each does. `--unset <key>` removes a key, so that its default applies. Everything else in the file, its order, and its comments are kept. `planning.currency` is not among the keys: changing it would re-denominate every amount on the items, which flai does not convert, so you edit it by hand. Neither is `orchestration.agent`.
+
+The comment on a key's own line is kept too. `tests` and `kluster.components` are lists, and a tier's or a component's comments stay with it while its name is in the list you give, wherever it moves:
+
+- A comment after a value stays after it. When the value changes from a list over several lines, which flai writes on one, the comments inside it go on the lines above.
+- A comment on a line of its own inside a tier, such as a field you commented out, stays in that tier.
+- A comment on a line of its own between tiers goes with the tier below it.
+- A comment above the first tier with a blank line after it heads the list, and stays at its top.
+
+Removing a tier, or renaming it, removes its comments with it. A comment inside an agent or an argument list that flai writes again is not kept.
 
 flai checks the whole manifest as it would be after the change, as `flai check` does. A key it does not write, a value not of its key's kind, or anything wrong with the result is refused, each with its field and the reason, such as `orchestration.release.value: -1 is not an amount of zero or more; write …`. Nothing is written, and the exit status is 1. A problem elsewhere in the manifest is refused too, so fix it by hand first. With `--json` a refusal is `{"refused": [{"field": ..., "reason": ...}]}`, and a change `{"set": [...], "unset": [...]}`, with `commit` when it was committed.
 
