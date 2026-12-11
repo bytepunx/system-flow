@@ -2,12 +2,12 @@
 id: I-0465
 title: flai manifest set drops the comments inside an agent block or a command list it writes again, and flai components config those inside a components block
 class: defect
-status: open
+status: closed
 count: 1
 cost: 1m
 first_reported: 2026-12-11T03:20:18Z
 last_reported: 2026-12-11T03:20:18Z
-updated: 2026-12-11T04:44:30Z
+updated: 2026-12-11T08:28:38Z
 ---
 
 # I-0465 flai manifest set drops the comments inside an agent block or a command list it writes again, and flai components config those inside a components block
@@ -24,3 +24,4 @@ Found while fixing S-0931, which keeps the comments inside `tests` and `kluster.
 ## Remediation
 
 Story S-0939 remediates this issue, created from it at 2026-12-11T04:44:30Z.
+Closed 2026-12-11T08:28:38Z: S-0939: flai manifest set writes an agent block, and flai components config and flai subproject set a components or install key, through one merge that keeps each field's lines when its value is as it was and its comments when it changes (mapLines in flai/internal/manifest/settings_list.go); a kluster command keeps its block layout and each remaining argument's comments (commandLines)
