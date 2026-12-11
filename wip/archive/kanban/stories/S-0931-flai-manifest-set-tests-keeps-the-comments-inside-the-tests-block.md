@@ -56,15 +56,21 @@ usage:
           cache_write: 205417
           cost: 2.47
     - kind: orchestrator
-      seconds: 59
+      seconds: 167
       estimated: true
       models:
         - model: claude-opus-5-5
-          input: 18
-          output: 98
-          cache_read: 560544
-          cache_write: 144095
-          cost: 0.2423
+          input: 32
+          output: 235
+          cache_read: 1132938
+          cache_write: 240971
+          cost: 0.4725
+        - model: claude-sonnet-5-5
+          input: 30
+          output: 281
+          cache_read: 627614
+          cache_write: 55236
+          cost: 0.5778
 cost_of_delay:
   inputs:
     time_lost_per_cycle: 1m
