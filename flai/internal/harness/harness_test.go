@@ -2692,10 +2692,10 @@ func TestTheOrchestratorsDefinitionSaysWhatEachPermissionDoes(t *testing.T) {
 		data := generatedDefinition(t, p, "orchestrator")
 		copies = append(copies, string(data))
 		for _, want := range []string{
-			"With `plan_backlog_epics`, run `flai plan --candidates`",
+			"With `plan_backlog_epics` for an epic, or `plan_backlog_stories` for a story, `flai serve` itself starts the planner for each one `flai plan --candidates` lists as lacking a plan, one at a time: leave those to it.",
 			// plan_backlog_stories (S-0328, ADR-0119)
 			"ask it to plan a story with `plan` (`plan_backlog_stories`)",
-			"With `plan_backlog_stories`, after the epics, start the planner with `plan` for each story `flai plan --candidates` lists (its `type` is `story`), one at a time.",
+			"One it lists with a `thread` was planned before: read the thread, and start the planner with `plan` only when the operator's words there ask for a change to the plan.",
 			"With `plan_backlog_stories`, settle the threads a story's planner opened (its opener is `planner-S-nnnn`), whatever `answer_threads` says.",
 			"Approve a plan whose tasks, touches, and figures fit the story: reply so with `thread_reply`, and resolve the thread with `thread_resolve`.",
 			"For a cost of delay input it asks for, take the figure it recommends unless the thread or the story gives a reason for one of the alternatives it lists.",
