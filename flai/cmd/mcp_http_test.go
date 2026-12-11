@@ -11,6 +11,7 @@ import (
 	"net"
 	"net/http"
 	"net/http/httptest"
+	"net/http/httptrace"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -35,11 +36,22 @@ import (
 type mcpBearer struct{ token, agent string }
 
 func (b mcpBearer) RoundTrip(r *http.Request) (*http.Response, error) {
-	r = r.Clone(r.Context())
-	r.Header.Set("Authorization", "Bearer "+b.token)
-	r.Header.Set("X-Flai-Agent", b.agent)
-	return http.DefaultTransport.RoundTrip(r)
+	return b.over(http.DefaultTransport).RoundTrip(r)
 }
+
+// over is b's bearer sent through base.
+func (b mcpBearer) over(base http.RoundTripper) http.RoundTripper {
+	return roundTrip(func(r *http.Request) (*http.Response, error) {
+		r = r.Clone(r.Context())
+		r.Header.Set("Authorization", "Bearer "+b.token)
+		r.Header.Set("X-Flai-Agent", b.agent)
+		return base.RoundTrip(r)
+	})
+}
+
+type roundTrip func(*http.Request) (*http.Response, error)
+
+func (f roundTrip) RoundTrip(r *http.Request) (*http.Response, error) { return f(r) }
 
 // S-0076: flai mcp http is the server flai mcp is, over HTTP, with its token,
 // state, and address kept under .flai-cache.
@@ -730,6 +742,26 @@ func TestMCPOverHTTPGivesTheOrchestratorsRoleOnlyToItsRunsCredential(t *testing.
 	}
 }
 
+// loopbackTransport dials a second loopback address, such as 127.0.0.2, from
+// 127.0.0.3. Linux would dial it from 127.0.0.1, and WSL2 under mirrored
+// networking sends every answer to 127.0.0.1 out to Windows and back while
+// the requests stay on lo: about one such connection in 20,000 is reset
+// (I-0466). A source of the address dialled would do as well, but a closed
+// connection holds its source port for a minute, and other tests listen on
+// 127.0.0.2.
+func loopbackTransport(t *testing.T) *http.Transport {
+	t.Helper()
+	transport := &http.Transport{DialContext: func(ctx context.Context, network, addr string) (net.Conn, error) {
+		var d net.Dialer
+		if host, _, _ := net.SplitHostPort(addr); host != "127.0.0.1" {
+			d.LocalAddr = &net.TCPAddr{IP: net.IPv4(127, 0, 0, 3)}
+		}
+		return d.DialContext(ctx, network, addr)
+	}}
+	t.Cleanup(transport.CloseIdleConnections)
+	return transport
+}
+
 // needSecondLoopback skips t where 127.0.0.2, loopback on Linux, cannot be
 // listened on, as on macOS without an alias.
 func needSecondLoopback(t *testing.T) {
@@ -825,17 +857,28 @@ func TestMCPOverHTTPListensOnEveryAddress(t *testing.T) {
 	}
 
 	client := mcp.NewClient(&mcp.Implementation{Name: "test", Version: "1"}, nil)
+	transport := loopbackTransport(t)
 	for _, addr := range st.Addrs {
 		url := "http://" + addr + "/mcp"
-		res, err := http.Get(url)
+		from := ""
+		req, err := http.NewRequestWithContext(httptrace.WithClientTrace(ctx, &httptrace.ClientTrace{
+			GotConn: func(c httptrace.GotConnInfo) { from, _, _ = net.SplitHostPort(c.Conn.LocalAddr().String()) },
+		}), http.MethodGet, url, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		res, err := transport.RoundTrip(req)
 		if err != nil {
 			t.Fatalf("%s: %v", addr, err)
 		}
 		_ = res.Body.Close()
+		if host, _, _ := net.SplitHostPort(addr); host != "127.0.0.1" && (from == "" || from == "127.0.0.1") {
+			t.Errorf("%s is dialled from %q, so its answers may take another path than its requests, which resets some (I-0466)", addr, from)
+		}
 		if res.StatusCode != http.StatusUnauthorized || res.Header.Get("X-Flai-Project-Key") != "t" {
 			t.Errorf("%s answers a request without the token with 401: %d %v", addr, res.StatusCode, res.Header)
 		}
-		cs, err := client.Connect(ctx, &mcp.StreamableClientTransport{Endpoint: url, HTTPClient: &http.Client{Transport: mcpBearer{token, "both"}}, DisableStandaloneSSE: true}, &mcp.ClientSessionOptions{ProtocolVersion: "2025-11-25"})
+		cs, err := client.Connect(ctx, &mcp.StreamableClientTransport{Endpoint: url, HTTPClient: &http.Client{Transport: mcpBearer{token, "both"}.over(transport)}, DisableStandaloneSSE: true}, &mcp.ClientSessionOptions{ProtocolVersion: "2025-11-25"})
 		if err != nil {
 			t.Fatalf("connect at %s: %v", addr, err)
 		}
