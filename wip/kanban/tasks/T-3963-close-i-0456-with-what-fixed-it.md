@@ -3,16 +3,29 @@ id: T-3963
 type: task
 nature: improvement
 title: Close I-0456 with what fixed it
-status: backlog
+status: done
 parent: S-0933
 owner: alex
 created: 2026-12-11T05:01:32Z
-updated: 2026-12-11T05:01:32Z
-transitions: []
+updated: 2026-12-11T07:02:24Z
+transitions:
+  - to: ready
+    at: 2026-12-11T07:02:18Z
+    by: agent-S-0933
+  - to: in-progress
+    at: 2026-12-11T07:02:18Z
+    by: agent-S-0933
+  - to: done
+    at: 2026-12-11T07:02:24Z
+    by: agent-S-0933
 stream: S-0933
 tags: [flai]
 touches: [design/issues/I-0456-the-dashboard-cannot-make-a-story-from-an-issue-an-open-story-recorded-on-its.md, design/issues/summary.md]
 after: [T-3962]
+usage:
+  source: log
+  seconds: 0
+  models: []
 ---
 # T-3963 Close I-0456 with what fixed it
 

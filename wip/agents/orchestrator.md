@@ -1,9 +1,9 @@
 ---
 kind: orchestrator
-accrued_cost: 2411.0865
-accrued_seconds: 1606216
-tasks_completed: 5061
-last_run: 2026-12-11T06:59:20Z
+accrued_cost: 2411.8140
+accrued_seconds: 1606367
+tasks_completed: 5067
+last_run: 2026-12-11T07:22:23Z
 ---
 
 # Orchestrator activity
@@ -35468,6 +35468,48 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Seconds: 88
 - Cost: 0.1910 USD, estimated
 
+### 2026-12-11T06:59:56Z
+
+- Summary: Published flai 1.115.62 (tag flai/v1.115.62, from 1.115.61, patch) bundling S-0934, under the threshold policy: 1 accepted story not yet released, at or over the count threshold of 1 (value 25 USD a week of 1000).
+- Items: S-0934
+- Seconds: 36
+- Cost: 0.0754 USD, estimated
+
+### 2026-12-11T07:00:37Z
+
+- Summary: S-0934 is accepted at `9b4bfdbcd1a3` and published as flai 1.115.62 (`flai/v1.115.62`). Its close-out passed at that commit, and the verifier matched both criteria to changed files. That left room in review, and S-0938 has started.
+- Items: none
+- Seconds: 41
+- Cost: 0.1451 USD, estimated
+
+### 2026-12-11T07:01:12Z
+
+- Summary: Release due for S-0934: published nothing, since flai 1.115.62 (flai/v1.115.62, commit eb9424f92) already covers it. release_evaluate under threshold: count 0 of 1, value 0 of 1000 USD, nothing pending.
+- Items: S-0934
+- Seconds: 8
+- Cost: 0.0673 USD, estimated
+
+### 2026-12-11T07:01:35Z
+
+- Summary: S-0934 needs no new release: flai 1.115.62 (tag `flai/v1.115.62`, commit `eb9424f92`) already covers it. `release_evaluate` shows nothing pending under the threshold policy, so I published nothing.
+- Items: none
+- Seconds: 23
+- Cost: 0.1345 USD, estimated
+
+### 2026-12-11T07:21:56Z
+
+- Summary: Left S-0940 in review: its close-out passed at 9d0154c814ca, the head of story/S-0940, and the acceptance preview's only blockers are the open threads TH-1445 (the operator's cost of delay decision) and TH-1455 (mine, asking for it); opened no new thread and ran no verifier at this head, which the run that accepts must do. flai guard refused two shell reads (a variable as the program, and git range-diff); not retried.
+- Items: S-0940
+- Seconds: 16
+- Cost: 0.1149 USD, estimated
+
+### 2026-12-11T07:22:23Z
+
+- Summary: S-0940 stays in review, because TH-1445 still waits for your decision on its cost of delay.
+- Items: none
+- Seconds: 27
+- Cost: 0.1903 USD, estimated
+
 ## Refusals
 
 ### 2026-10-06T22:33:18Z
@@ -36283,4 +36325,14 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 ### 2026-12-11T06:43:01Z
 
 - Call: `git ls-remote origin refs/heads/main`
+- Needs: none
+
+### 2026-12-11T07:21:41Z
+
+- Call: `$bin verify S-0940 --last --json`
+- Needs: none
+
+### 2026-12-11T07:21:51Z
+
+- Call: `git range-diff --no-color -s main...7649bf468d0e main...story/S-0940`
 - Needs: none

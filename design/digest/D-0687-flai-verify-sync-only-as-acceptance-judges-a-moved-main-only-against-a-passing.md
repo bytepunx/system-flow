@@ -6,8 +6,8 @@ sources: [S-0824, T-3552]
 topics: [verify, acceptance, serve]
 paths: [flai/internal/verify/behindmain.go, flai/cmd/verify.go]
 date: 2026-11-29
-status: active
-absorbed_by: ""
+status: absorbed
+absorbed_by: "design/system/flai-cli.md#the-close-out-job"
 asked_again: []
 cited: []
 ---

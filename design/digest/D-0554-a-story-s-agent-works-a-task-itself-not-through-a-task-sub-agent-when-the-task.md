@@ -2,7 +2,7 @@
 id: D-0554
 title: A story's agent works a task itself, not through a task sub-agent, when the task is a few lines in a file it has already read, since a hand-off would cost more reading than the edit
 kind: decision
-sources: [S-0649, S-0650, S-0653, S-0651, S-0652, S-0671, S-0703, S-0779, S-0730, S-0795, S-0819, S-0827, S-0835, S-0848, S-0854, S-0861, S-0906, S-0910, S-0929, S-0931, S-0932, S-0937]
+sources: [S-0649, S-0650, S-0653, S-0651, S-0652, S-0671, S-0703, S-0779, S-0730, S-0795, S-0819, S-0827, S-0835, S-0848, S-0854, S-0861, S-0906, S-0910, S-0929, S-0931, S-0932, S-0937, S-0934]
 topics: [delegation, code, testing]
 paths: [design/conventions/delegation.md]
 date: 2026-11-10
@@ -104,4 +104,6 @@ S-0932, a remediation of I-0466 in three tasks, worked all three itself, from it
 
 S-0937, a remediation of I-0455 in two tasks of two layers, worked both itself, from its Decisions (`wip/archive/agents/S-0937.md`): "Both are a few lines, so the story's agent works them itself rather than through sub-agents."
 
-Sources: S-0649, S-0650, S-0653, S-0651, S-0652, S-0671, S-0703, S-0779, S-0730, S-0795, S-0819, S-0827, S-0835, S-0848, S-0854, S-0861, S-0906, S-0910, S-0929, S-0931, S-0932, S-0937 (`wip/archive/agents/<story>.md`, Decisions).
+S-0934, a remediation of I-0457 in four tasks of three layers, worked all four itself, from its Decisions (`wip/archive/agents/S-0934.md`): "I work them myself, one at a time: each is a short edit of files already read, so a sub-agent would cost more than it saves."
+
+Sources: S-0649, S-0650, S-0653, S-0651, S-0652, S-0671, S-0703, S-0779, S-0730, S-0795, S-0819, S-0827, S-0835, S-0848, S-0854, S-0861, S-0906, S-0910, S-0929, S-0931, S-0932, S-0937, S-0934 (`wip/archive/agents/<story>.md`, Decisions).

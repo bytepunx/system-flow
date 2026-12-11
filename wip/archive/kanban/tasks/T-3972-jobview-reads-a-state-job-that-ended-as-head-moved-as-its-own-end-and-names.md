@@ -3,15 +3,36 @@ id: T-3972
 type: task
 nature: remediation
 title: jobView reads a state job that ended as head moved as its own end, and names what a running job waits on, with tests
-status: backlog
+status: done
 parent: S-0938
 owner: alex
 created: 2026-12-11T05:18:58Z
-updated: 2026-12-11T05:18:58Z
-transitions: []
+updated: 2026-12-11T07:13:43Z
+transitions:
+  - to: ready
+    at: 2026-12-11T07:00:09Z
+    by: agent-S-0938
+  - to: in-progress
+    at: 2026-12-11T07:00:10Z
+    by: agent-S-0938
+  - to: done
+    at: 2026-12-11T07:13:43Z
+    by: agent-S-0938
 stream: S-0938
 tags: [dashboard]
 touches: [flaiover/src/lib/review.ts, flaiover/src/lib/review.test.ts]
+usage:
+  source: log
+  seconds: 813
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 5
+      output: 1781
+      cache_read: 659644
+      cache_write: 28990
+      cost: 0.3995
 ---
 # T-3972 jobView reads a state job that ended as head moved as its own end, and names what a running job waits on, with tests
 

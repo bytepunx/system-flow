@@ -6,8 +6,8 @@ sources: [TH-1271]
 topics: [guard, delegation, flai, cli, go, code, all]
 paths: [flai/internal/guard/subagents.go, flai/internal/guard/subagents_test.go, flai/internal/guard/claudecode.go, flai/internal/guard/claudecode_test.go, flai/internal/guard/transcript.go, flai/internal/guard/transcript_test.go, flai/cmd/guard.go, flai/cmd/guard_test.go, design/adrs, design/adrs/README.md, design/system/agent-context.md, design/system/flai-cli.md, docs/users/flai.md, design/issues/I-0376-flai-guard-counts-a-sub-agent-that-ended-on-an-api-error-as-still-running-and.md, design/issues/summary.md, flai/internal/guard/call.go]
 date: 2026-11-17
-status: active
-absorbed_by: ""
+status: absorbed
+absorbed_by: "design/adrs/0315-flai-guard-forgets-a-foreground-sub-agent-once-its-launch-s-result-is-in-the.md#decision"
 asked_again: []
 cited: [S-0819, TH-1271]
 ---

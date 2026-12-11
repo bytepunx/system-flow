@@ -3,16 +3,37 @@ id: T-3974
 type: task
 nature: remediation
 title: The review page's job box shows a head-moved end in warn and a running job's wait, with tests
-status: backlog
+status: done
 parent: S-0938
 owner: alex
 created: 2026-12-11T05:19:10Z
-updated: 2026-12-11T05:19:10Z
-transitions: []
+updated: 2026-12-11T07:14:01Z
+transitions:
+  - to: ready
+    at: 2026-12-11T07:03:26Z
+    by: agent-S-0938
+  - to: in-progress
+    at: 2026-12-11T07:03:26Z
+    by: agent-S-0938
+  - to: done
+    at: 2026-12-11T07:14:01Z
+    by: agent-S-0938
 stream: S-0938
 tags: [dashboard]
 touches: [flaiover/src/lib/components/Review.svelte, flaiover/src/lib/components/Review.svelte.test.ts]
 after: [T-3972]
+usage:
+  source: log
+  seconds: 635
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 2
+      output: 559
+      cache_read: 207188
+      cache_write: 9106
+      cost: 0.1255
 ---
 # T-3974 The review page's job box shows a head-moved end in warn and a running job's wait, with tests
 

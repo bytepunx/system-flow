@@ -3,10 +3,10 @@ id: S-0938
 type: story
 nature: remediation
 title: flaiover's review page headlines a state job that ended as head moved as a failed step, and shows no job's waits_on
-status: in-progress
+status: done
 owner: alex
 created: 2026-12-11T04:44:29Z
-updated: 2026-12-11T06:59:20Z
+updated: 2026-12-11T07:36:59Z
 transitions:
   - to: ready
     at: 2026-12-11T05:21:18Z
@@ -14,6 +14,12 @@ transitions:
   - to: in-progress
     at: 2026-12-11T06:59:20Z
     by: agent-S-0938
+  - to: review
+    at: 2026-12-11T07:35:19Z
+    by: agent-S-0938
+  - to: done
+    at: 2026-12-11T07:36:59Z
+    by: orchestrator
 tags: [dashboard]
 topics: [dashboard, kluster]
 touches: [flaiover/src/lib/review.ts, flaiover/src/lib/review.test.ts, flaiover/src/lib/components/Review.svelte, flaiover/src/lib/components/Review.svelte.test.ts, flai/internal/hostapi/resolve_status_test.go, design/system/flaiover-dashboard.md, docs/users/flaiover.md, design/issues/I-0459-flaiover-s-review-page-headlines-a-state-job-that-ended-as-head-moved-as-a.md, design/issues/summary.md]
@@ -23,9 +29,20 @@ agent:
   config:
     effort: high
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 2179
+  priced_by: harness
+  turns:
+    - day: 2026-12-11
+      test_runs: 1
+      work: 25
+  models:
+    - model: claude-opus-5-5
+      input: 58
+      output: 20403
+      cache_read: 7556037
+      cache_write: 332075
+      cost: 4.5761
   strategic:
     - kind: planner
       seconds: 81
@@ -72,8 +89,8 @@ finalized:
 This story remediates [I-0459](../../../design/issues/I-0459-flaiover-s-review-page-headlines-a-state-job-that-ended-as-head-moved-as-a.md), "flaiover's review page headlines a state job that ended as head moved as a failed step, and shows no job's waits_on". The issue recommends no solution yet: propose one from its instances before building it.
 
 ## Acceptance criteria
-- [ ] The cause I-0459 describes no longer occurs, with a test that reproduces it where one fits
-- [ ] I-0459 is closed with `flai issue close I-0459 --reason` saying what fixed it
+- [x] The cause I-0459 describes no longer occurs, with a test that reproduces it where one fits
+- [x] I-0459 is closed with `flai issue close I-0459 --reason` saying what fixed it
 
 ## Tasks
 - T-3972 jobView reads a state job that ended as head moved as its own end, and names what a running job waits on, with tests
@@ -122,3 +139,13 @@ Forecast: `flai forecast` gave 30m. I raised it to 1h30m for the reasons in the 
 Cost of delay: 12.50 USD a week, as `flai cod` works it out from the input flai set from I-0459: 5m lost per 168h cycle at 150 USD an hour. I kept it, since nothing here gives a reason to change it.
 
 No `after`: the story reads nothing that another open story writes.
+
+### Accepted by the orchestrator
+
+- Verified: 55d3dddb7c9b2a7cd7f4cc79bbfa60d4bd7349c1
+- At: 2026-12-11T07:36:59Z
+
+Verdict: accept. Both criteria are met at 55d3dddb7c9b2a7cd7f4cc79bbfa60d4bd7349c1, the close-out passed there, and the verifier found no defect that withholds acceptance.
+
+- 1: flaiover/src/lib/review.ts, flaiover/src/lib/components/Review.svelte, flaiover/src/lib/review.test.ts, flaiover/src/lib/components/Review.svelte.test.ts, flai/internal/hostapi/resolve_status_test.go, design/system/flaiover-dashboard.md, docs/users/flaiover.md
+- 2: design/issues/I-0459-flaiover-s-review-page-headlines-a-state-job-that-ended-as-head-moved-as-a.md, design/issues/summary.md

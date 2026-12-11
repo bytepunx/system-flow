@@ -3,16 +3,37 @@ id: T-3975
 type: task
 nature: remediation
 title: The dashboard design and the flaiover guide say how the review page shows a head-moved job and a job's wait, and I-0459 is closed
-status: backlog
+status: done
 parent: S-0938
 owner: alex
 created: 2026-12-11T05:19:18Z
-updated: 2026-12-11T05:19:18Z
-transitions: []
+updated: 2026-12-11T07:14:13Z
+transitions:
+  - to: ready
+    at: 2026-12-11T07:14:06Z
+    by: agent-S-0938
+  - to: in-progress
+    at: 2026-12-11T07:14:06Z
+    by: agent-S-0938
+  - to: done
+    at: 2026-12-11T07:14:13Z
+    by: agent-S-0938
 stream: S-0938
 tags: [dashboard, docs]
 touches: [design/system/flaiover-dashboard.md, docs/users/flaiover.md, design/issues/I-0459-flaiover-s-review-page-headlines-a-state-job-that-ended-as-head-moved-as-a.md, design/issues/summary.md]
 after: [T-3972, T-3973, T-3974]
+usage:
+  source: log
+  seconds: 7
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 2
+      output: 874
+      cache_read: 323718
+      cache_write: 14227
+      cost: 0.1961
 ---
 # T-3975 The dashboard design and the flaiover guide say how the review page shows a head-moved job and a job's wait, and I-0459 is closed
 

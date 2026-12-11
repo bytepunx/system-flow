@@ -3,15 +3,36 @@ id: T-3973
 type: task
 nature: remediation
 title: resolve.status's answer carries a running state job's waits_on, with a test
-status: backlog
+status: done
 parent: S-0938
 owner: alex
 created: 2026-12-11T05:19:03Z
-updated: 2026-12-11T05:19:03Z
-transitions: []
+updated: 2026-12-11T07:13:55Z
+transitions:
+  - to: ready
+    at: 2026-12-11T07:00:11Z
+    by: agent-S-0938
+  - to: in-progress
+    at: 2026-12-11T07:00:12Z
+    by: agent-S-0938
+  - to: done
+    at: 2026-12-11T07:13:55Z
+    by: agent-S-0938
 stream: S-0938
 tags: [dashboard]
 touches: [flai/internal/hostapi/resolve_status_test.go]
+usage:
+  source: log
+  seconds: 823
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 5
+      output: 1781
+      cache_read: 659644
+      cache_write: 28990
+      cost: 0.3995
 ---
 # T-3973 resolve.status's answer carries a running state job's waits_on, with a test
 

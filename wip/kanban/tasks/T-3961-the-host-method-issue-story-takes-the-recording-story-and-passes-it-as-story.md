@@ -24,7 +24,7 @@ touches: [flai/internal/hostapi/writes_items.go, flai/internal/hostapi/writes_te
 after: [T-3960]
 usage:
   source: log
-  seconds: 10
+  seconds: 13
   estimated: true
   priced_by: estimate
   models:
