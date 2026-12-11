@@ -26,14 +26,14 @@ usage:
   source: log
   seconds: 13
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 2
-      output: 5
-      cache_read: 161298
-      cache_write: 16074
-      cost: 0.0705
+      input: 140
+      output: 592
+      cache_read: 175326
+      cache_write: 5441
+      cost: 0.0909
 ---
 # T-3961 The host method issue.story takes the recording story and passes it as --story
 

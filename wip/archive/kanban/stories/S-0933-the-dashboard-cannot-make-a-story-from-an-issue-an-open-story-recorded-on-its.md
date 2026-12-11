@@ -3,10 +3,10 @@ id: S-0933
 type: story
 nature: improvement
 title: The dashboard cannot make a story from an issue an open story recorded on its branch, because flai issue story --story leaves its Remediation edit uncommitted in that story's worktree
-status: in-progress
+status: done
 owner: alex
 created: 2026-12-11T04:44:23Z
-updated: 2026-12-11T07:02:35Z
+updated: 2026-12-11T07:53:40Z
 transitions:
   - to: ready
     at: 2026-12-11T05:03:28Z
@@ -14,6 +14,12 @@ transitions:
   - to: in-progress
     at: 2026-12-11T06:40:57Z
     by: agent-S-0933
+  - to: review
+    at: 2026-12-11T07:50:19Z
+    by: agent-S-0933
+  - to: done
+    at: 2026-12-11T07:53:40Z
+    by: orchestrator
 tags: [flai, flaiover]
 topics: [issues, dashboard]
 touches: [flai/cmd/issue.go, flai/cmd/storycommit.go, flai/cmd/issue_test.go, flai/internal/mcpserver/issues.go, flai/internal/mcpserver/issues_test.go, flai/internal/hostapi/writes_items.go, flai/internal/hostapi/writes_test.go, "flaiover/src/routes/api/issues/[id]/story/+server.ts", flaiover/src/routes/api/issues/issues.test.ts, flaiover/src/lib/components/IssueStories.svelte, flaiover/src/lib/components/IssueStories.svelte.test.ts, docs/users/flai.md, docs/users/flai-reference.md, docs/users/flaiover.md, design/system/continuous-improvement.md, design/system/flaiover-dashboard.md, design/system/flai-cli.md, flai/internal/storygit/commit.go, flai/internal/storygit/sync.go, flai/internal/storygit/sync_test.go, design/issues/I-0456-the-dashboard-cannot-make-a-story-from-an-issue-an-open-story-recorded-on-its.md, design/issues/summary.md]
@@ -24,20 +30,19 @@ agent:
     effort: high
 usage:
   source: log
-  seconds: 1251
-  estimated: true
-  priced_by: estimate
+  seconds: 4167
+  priced_by: harness
   turns:
     - day: 2026-12-11
       hand_edits: 2
-      work: 29
+      work: 89
   models:
     - model: claude-opus-5-5
-      input: 68
-      output: 272
-      cache_read: 4909908
-      cache_write: 526908
-      cost: 2.1621
+      input: 14580
+      output: 61784
+      cache_read: 18295375
+      cache_write: 567780
+      cost: 9.4807
   strategic:
     - kind: planner
       seconds: 315
@@ -56,15 +61,21 @@ usage:
           cache_write: 168891
           cost: 4.1327
     - kind: orchestrator
-      seconds: 135
+      seconds: 182
       estimated: true
       models:
         - model: claude-opus-5-5
-          input: 26
-          output: 165
-          cache_read: 843541
-          cache_write: 188097
-          cost: 0.3554
+          input: 34
+          output: 209
+          cache_read: 1114617
+          cache_write: 286744
+          cost: 0.4835
+        - model: claude-sonnet-5-5
+          input: 12
+          output: 107
+          cache_read: 98546
+          cache_write: 69920
+          cost: 0.1419
 cost_of_delay:
   inputs:
     time_lost_per_cycle: 10m
@@ -90,7 +101,7 @@ finalized:
 This story remediates [I-0456](../../../design/issues/I-0456-the-dashboard-cannot-make-a-story-from-an-issue-an-open-story-recorded-on-its.md), "The dashboard cannot make a story from an issue an open story recorded on its branch, because flai issue story --story leaves its Remediation edit uncommitted in that story's worktree". The issue recommends no solution yet: propose one from its instances before building it.
 
 ## Acceptance criteria
-- [ ] The cause I-0456 describes no longer occurs, with a test that reproduces it where one fits
+- [x] The cause I-0456 describes no longer occurs, with a test that reproduces it where one fits
 - [x] I-0456 is closed with `flai issue close I-0456 --reason` saying what fixed it
 
 ## Tasks
@@ -132,3 +143,12 @@ T-3963 adds the I-0456 file and `design/issues/summary.md`, which sit in flai's 
 Forecast: 2h, against `flai forecast`'s 36m (117 s per unit of size over 226 improvement stories, times size 18). I raised it because the work is four sequential tasks across flai, the host API, and flaiover, each with tests and docs, and the close-out runs the integration, smoke, and flaiover tiers. S-0931, a single-file flai fix forecast at 45m, took 60m. Delivery moves to 2026-12-11T09:05:00Z, which is flai's 07:41Z plus the added 84m.
 
 Cost of delay: 25 USD a week, as `flai cod` gives it from the operator's input of 10m lost per 168h cycle at 150 USD an hour. I left it unadjusted: the issue has one occurrence, and nothing else in the story suggests a different figure.
+
+### Accepted by the orchestrator
+
+- Verified: 8b2618f5baaf4b36b5bd50edf6938665a8638473
+- At: 2026-12-11T07:53:40Z
+
+Verdict: accept. Both criteria are met at 8b2618f5baaf, no defect found, and tests cover the CLI, MCP, host API, and dashboard paths.
+- 1: flai/cmd/issue.go, flai/cmd/storycommit.go, flai/cmd/issue_test.go, flai/internal/storygit/commit.go, flai/internal/storygit/sync.go, flai/internal/storygit/sync_test.go, flai/internal/mcpserver/issues.go, flai/internal/mcpserver/issues_test.go, flai/internal/hostapi/writes_items.go, flai/internal/hostapi/writes_test.go, flaiover/src/routes/api/issues/[id]/story/+server.ts, flaiover/src/routes/api/issues/issues.test.ts, flaiover/src/lib/components/IssueStories.svelte, flaiover/src/lib/components/IssueStories.svelte.test.ts
+- 2: design/issues/I-0456-the-dashboard-cannot-make-a-story-from-an-issue-an-open-story-recorded-on-its.md, design/issues/summary.md

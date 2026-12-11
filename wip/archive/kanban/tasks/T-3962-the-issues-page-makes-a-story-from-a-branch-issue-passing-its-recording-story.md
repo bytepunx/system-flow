@@ -24,16 +24,16 @@ touches: ["flaiover/src/routes/api/issues/[id]/story/+server.ts", flaiover/src/r
 after: [T-3961]
 usage:
   source: log
-  seconds: 191
+  seconds: 196
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 8
-      output: 46
-      cache_read: 744308
-      cache_write: 10809
-      cost: 0.3003
+      input: 595
+      output: 2521
+      cache_read: 746408
+      cache_write: 23164
+      cost: 0.3868
 ---
 # T-3962 The Issues page makes a story from a branch issue, passing its recording story through POST /api/issues/:id/story
 

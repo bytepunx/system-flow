@@ -1,9 +1,9 @@
 ---
 kind: curator
-accrued_cost: 507.0309
-accrued_seconds: 84615
-tasks_completed: 362
-last_run: 2026-12-11T07:04:51Z
+accrued_cost: 508.1220
+accrued_seconds: 85165
+tasks_completed: 363
+last_run: 2026-12-11T07:46:13Z
 ---
 
 # Curator activity
@@ -2907,3 +2907,11 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: D-0554, D-0659, D-0687
 - Seconds: 347
 - Cost: 1.7629 USD, estimated
+
+### 2026-12-11T07:46:13Z
+
+- Summary: I wrote no new entries, merged S-0938 into D-0554, absorbed D-0715 into `design/system/flai-cli.md` (I searched the design on every active entry's title but read only the likeliest matches), and `flai digest compact` compacted none; S-0938's other candidates, I-0459 among them, needed no entry, being in `design/system/flaiover-dashboard.md` or task bookkeeping.
+- Trigger: accepted S-0938
+- Items: D-0554, D-0715, D-0738
+- Seconds: 550
+- Cost: 1.0911 USD, estimated

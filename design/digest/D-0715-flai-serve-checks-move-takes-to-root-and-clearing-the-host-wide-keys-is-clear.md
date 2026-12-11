@@ -6,8 +6,8 @@ sources: [S-0886, T-3750]
 topics: [checks, configuration, cli, flai]
 paths: [flai/cmd/serve_checks.go, docs/users/flai.md, docs/operators/runbooks/update.md]
 date: 2026-12-08
-status: active
-absorbed_by: ""
+status: absorbed
+absorbed_by: "design/system/flai-cli.md#commands"
 asked_again: []
 cited: [S-0894, T-3782, TH-1383]
 ---

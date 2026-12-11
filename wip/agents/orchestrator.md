@@ -1,9 +1,9 @@
 ---
 kind: orchestrator
-accrued_cost: 2412.0856
-accrued_seconds: 1606437
-tasks_completed: 5068
-last_run: 2026-12-11T07:37:02Z
+accrued_cost: 2413.1266
+accrued_seconds: 1606614
+tasks_completed: 5075
+last_run: 2026-12-11T07:52:19Z
 ---
 
 # Orchestrator activity
@@ -35516,6 +35516,55 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: S-0938
 - Seconds: 70
 - Cost: 0.2716 USD, estimated
+
+### 2026-12-11T07:37:33Z
+
+- Summary: Published flai/v1.115.63 and flaiover/v0.66.3 under the threshold policy: 1 accepted story not yet released, at the count threshold of 1. Bundled S-0938 (patch in both). Pushed.
+- Items: S-0938
+- Seconds: 31
+- Cost: 0.0737 USD, estimated
+
+### 2026-12-11T07:38:01Z
+
+- Summary: S-0938 is accepted and published as `flai/v1.115.63` and `flaiover/v0.66.3`.
+- Items: none
+- Seconds: 28
+- Cost: 0.2483 USD, estimated
+
+### 2026-12-11T07:38:47Z
+
+- Summary: Release due for S-0938: nothing to publish. release_evaluate (threshold) is not met: 0 stories and 0 USD a week pending, against 1 story or 1000 USD. S-0938 is already released in 55cd0210c, flai 1.115.63 and flaiover 0.66.3.
+- Items: S-0938
+- Seconds: 7
+- Cost: 0.0674 USD, estimated
+
+### 2026-12-11T07:39:12Z
+
+- Summary: I published nothing: S-0938 is already released, in flai 1.115.63 and flaiover 0.66.3. `release_evaluate` is not met under `threshold`: no accepted story is waiting for a release.
+- Items: none
+- Seconds: 25
+- Cost: 0.1351 USD, estimated
+
+### 2026-12-11T07:51:40Z
+
+- Summary: Left S-0933 in review for a later run: its close-out passed at 56912c97d2a4 and the verifier found both criteria met, but flai started its own rebase-and-resolve job S-0933-20261211T075119Z, which moved the branch to 8b2618f5baaf; that job's verified event starts the next run
+- Items: S-0933
+- Seconds: 47
+- Cost: 0.2700 USD, estimated
+
+### 2026-12-11T07:51:58Z
+
+- Summary: Left S-0940 in review: its close-out passed at its head 3fe6bfe2baf8 and the verifier found both criteria met, but TH-1445, the cost of delay input awaiting the operator (recommended time_lost_per_cycle 1h, 150 USD a week), blocks its acceptance; TH-1455 says so already, so opened no thread
+- Items: S-0940
+- Seconds: 18
+- Cost: 0.0000 USD
+
+### 2026-12-11T07:52:19Z
+
+- Summary: I accepted neither story this run. S-0933 is waiting on flai's own job, and S-0940 is waiting on your answer to TH-1445.
+- Items: none
+- Seconds: 21
+- Cost: 0.2465 USD, estimated
 
 ## Refusals
 

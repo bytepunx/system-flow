@@ -6,7 +6,7 @@ title: TestLayerGivesTheArgumentsScriptsAgentImageGives looks for PNPM_VERSION i
 status: in-progress
 owner: alex
 created: 2026-12-11T04:44:27Z
-updated: 2026-12-11T07:37:04Z
+updated: 2026-12-11T07:48:46Z
 transitions:
   - to: ready
     at: 2026-12-11T05:13:41Z
@@ -23,9 +23,21 @@ agent:
   config:
     effort: high
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 701
+  estimated: true
+  priced_by: estimate
+  turns:
+    - day: 2026-12-11
+      test_runs: 2
+      work: 14
+  models:
+    - model: claude-opus-5-5
+      input: 36
+      output: 190
+      cache_read: 2943152
+      cache_write: 230275
+      cost: 1.2627
   strategic:
     - kind: planner
       seconds: 114
@@ -72,8 +84,8 @@ finalized:
 This story remediates [I-0464](../../../design/issues/I-0464-testlayergivestheargumentsscriptsagentimagegives-looks-for-pnpm-version-in.md), "TestLayerGivesTheArgumentsScriptsAgentImageGives looks for PNPM_VERSION in install-tools.sh, which S-0905 moved to scripts/tools/pnpm/package.json, and fails on main". The issue recommends no solution yet: propose one from its instances before building it.
 
 ## Acceptance criteria
-- [ ] The cause I-0464 describes no longer occurs, with a test that reproduces it where one fits
-- [ ] I-0464 is closed with `flai issue close I-0464 --reason` saying what fixed it
+- [x] The cause I-0464 describes no longer occurs, with a test that reproduces it where one fits
+- [x] I-0464 is closed with `flai issue close I-0464 --reason` saying what fixed it
 
 ## Tasks
 - T-3968 Confirm the layer arguments test reads pnpm's pin from scripts/tools/pnpm/package.json, and make it fail by name if the pin moves again

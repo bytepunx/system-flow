@@ -24,7 +24,9 @@ touches: [design/issues/I-0456-the-dashboard-cannot-make-a-story-from-an-issue-a
 after: [T-3962]
 usage:
   source: log
-  seconds: 0
+  seconds: 6
+  estimated: true
+  priced_by: harness
   models: []
 ---
 # T-3963 Close I-0456 with what fixed it

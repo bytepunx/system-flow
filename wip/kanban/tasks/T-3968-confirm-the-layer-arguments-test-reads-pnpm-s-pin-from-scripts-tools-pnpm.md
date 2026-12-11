@@ -3,15 +3,36 @@ id: T-3968
 type: task
 nature: remediation
 title: Confirm the layer arguments test reads pnpm's pin from scripts/tools/pnpm/package.json, and make it fail by name if the pin moves again
-status: backlog
+status: done
 parent: S-0936
 owner: alex
 created: 2026-12-11T05:11:32Z
-updated: 2026-12-11T05:11:32Z
-transitions: []
+updated: 2026-12-11T07:48:26Z
+transitions:
+  - to: ready
+    at: 2026-12-11T07:37:27Z
+    by: agent-S-0936
+  - to: in-progress
+    at: 2026-12-11T07:37:27Z
+    by: agent-S-0936
+  - to: done
+    at: 2026-12-11T07:48:26Z
+    by: agent-S-0936
 stream: S-0936
 tags: [flai]
 touches: [flai/internal/agentimage/layer_test.go]
+usage:
+  source: log
+  seconds: 659
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-5
+      input: 22
+      output: 94
+      cache_read: 2320172
+      cache_write: 24103
+      cost: 0.9327
 ---
 # T-3968 Confirm the layer arguments test reads pnpm's pin from scripts/tools/pnpm/package.json, and make it fail by name if the pin moves again
 
@@ -33,3 +54,7 @@ This task waits for no other task.
 - The run at fd8d6e9df's parent and its failure message are recorded in this task's notes.
 
 ## Notes
+
+- At fd8d6e9df's parent, in a scratch copy, the test fails as I-0464 says: `layer_test.go:162: scripts/install-tools.sh pins no PNPM_VERSION`.
+- On the story's branch `flai test flai/internal/agentimage/layer_test.go` passes: gofmt, vet, golangci-lint, and go-test.
+- With the `PNPM_VERSION` line of `scripts/install-tools.sh` put back to its old form, the test fails: `scripts/install-tools.sh no longer sets PNPM_VERSION with npm_tool_pin pnpm pnpm, so its pin is no longer in scripts/tools/pnpm/package.json, where npmPin reads it`. The line was then reverted.

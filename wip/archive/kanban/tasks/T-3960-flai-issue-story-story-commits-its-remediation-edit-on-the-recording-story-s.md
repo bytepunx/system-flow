@@ -25,14 +25,14 @@ usage:
   source: log
   seconds: 829
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 28
-      output: 58
-      cache_read: 1524113
-      cache_write: 150635
-      cost: 0.666
+      input: 1319
+      output: 5590
+      cache_read: 1655442
+      cache_write: 51375
+      cost: 0.8579
 ---
 # T-3960 flai issue story --story commits its Remediation edit on the recording story's branch, refusing during a rebase or a flai serve job in that worktree
 

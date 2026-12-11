@@ -9,7 +9,7 @@ date: 2026-12-10
 status: active
 absorbed_by: ""
 asked_again: []
-cited: []
+cited: [S-0936]
 ---
 
 # D-0738 A test main itself fails that would stop a story's close-out, and that takes minutes to fix, is fixed in a task on that story's branch with its issue recorded, not in a story of its own
