@@ -329,7 +329,9 @@ func (a *app) showAgentCommand(root string, lifted ...budgetLift) error {
 			hosts[harness.Command] = s
 		}
 		shownAll := map[string]any{"command": cmd, "command_from": commandFrom, "name": agent.Name, "name_from": nameFrom,
-			"harnesses": hosts, "auto_restarts": cfg.Agent.AutoRestartLimit(), "enabled_here": enabled, "project": here}
+			"harnesses": hosts, "auto_restarts": cfg.Agent.AutoRestartLimit(), "enabled_here": enabled, "project": here,
+			// the project's harnesses by name, Claude Code (Default) first, beside the map by type (ADR-0367)
+			"named_harnesses": cfg.Agent.ProjectHarnesses(here)}
 		if here != "" {
 			// how the project's agent images are made, its own only (ADR-0295)
 			shownAll["image"] = agentImageShown(cfg.Agent, here)
@@ -359,6 +361,7 @@ func (a *app) showAgentCommand(root string, lifted ...budgetLift) error {
 			printContainer(a, agent.Harnesses[name])
 		}
 	}
+	printNamedHarnesses(a, cfg.Agent.ProjectHarnesses(here), here != "")
 	if here != "" {
 		printImageCommand(a, cfg.Agent, here)
 		printImageAuto(a, cfg.Agent, here)
@@ -375,6 +378,25 @@ func (a *app) showAgentCommand(root string, lifted ...budgetLift) error {
 		fmt.Fprintf(a.out, "cleared the budget state of %s: %s; the next start on it is not held\n", l.Key, l.Why)
 	}
 	return nil
+}
+
+// printNamedHarnesses prints the harnesses a project lists, or with project
+// false every project's (ADR-0367): a line each, its name, type, whether it
+// is on, and where its settings come from.
+func printNamedHarnesses(a *app, list []config.NamedHarness, project bool) {
+	if project {
+		fmt.Fprintln(a.out, "this project's harnesses, by name (--add, --clone, --enable, --disable, --remove):")
+	} else {
+		fmt.Fprintln(a.out, "every project's harnesses, by name:")
+	}
+	for _, h := range list {
+		on := "on"
+		if !h.Enabled {
+			on = "off"
+		}
+		from := map[string]string{config.FromProject: "this project", config.FromEveryProject: "every project", config.FromDefault: "the adapter's defaults"}[h.From]
+		fmt.Fprintf(a.out, "  %s: %s, %s, from %s\n", h.Name, h.Type, on, from)
+	}
 }
 
 // printLifts prints what the operator lifts on a harness, under its line in

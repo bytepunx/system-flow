@@ -949,6 +949,228 @@ func TestServeAgentHarnessContainerRefusals(t *testing.T) {
 	}
 }
 
+// ownHarnesses are the project at root's own harness entries, by name, as
+// the host's configuration keeps them.
+func ownHarnesses(t *testing.T, root string) map[string]config.HarnessHost {
+	t.Helper()
+	cfg, _, err := (&app{configPath: configOf(t)}).loadConfig()
+	if err != nil {
+		t.Fatal(err)
+	}
+	return cfg.Agent.Project(root).Harnesses
+}
+
+// S-0943 (ADR-0367): flai serve agent harness adds a harness by name and
+// type, with its settings; clones one under a new name with every setting,
+// its type, and its enabled flag; disables and enables it; resets it to its
+// type and flag; and removes it, each written to the project's own entry in
+// the host's configuration, and each showing the project's list.
+func TestServeAgentHarnessLifecycle(t *testing.T) {
+	t.Parallel()
+	useConfig(t, filepath.Join(t.TempDir(), "cfg.json"))
+	root := tempProject(t)
+	harnessCmd := func(args ...string) (string, string, int) {
+		return runIn(t, root, append([]string{"serve", "agent", "harness"}, args...)...)
+	}
+	fast := "Claude Code (fast)"
+	out, errOut, code := harnessCmd(fast, "--add", "--type", "claude-code", "--program", "/opt/fast", "--", "--permission-mode", "bypassPermissions")
+	if code != 0 || !strings.Contains(out, "  "+fast+": claude-code, on, from this project\n") || !strings.Contains(out, "  "+config.DefaultHarness+": claude-code, on, from the adapter's defaults\n") {
+		t.Fatalf("--add: %d %s %s", code, out, errOut)
+	}
+	args := []string{"--permission-mode", "bypassPermissions"}
+	if got, want := ownHarnesses(t, root)[fast], (config.HarnessHost{Type: "claude-code", Program: "/opt/fast", Args: &args}); !reflect.DeepEqual(got, want) {
+		t.Errorf("--add writes the project's entry: %+v, want %+v", got, want)
+	}
+	if _, errOut, code := harnessCmd(fast, "--guard", "none", "--deny-protected"); code != 0 {
+		t.Fatalf("a setting flag on a named harness: %s", errOut)
+	}
+	if out, errOut, code := harnessCmd(fast, "--disable"); code != 0 || !strings.Contains(out, "  "+fast+": claude-code, off, from this project\n") {
+		t.Fatalf("--disable: %d %s %s", code, out, errOut)
+	}
+	off := false
+	want := config.HarnessHost{Type: "claude-code", Enabled: &off, Program: "/opt/fast", Args: &args, Guard: config.GuardNone, DenyProtected: true}
+	if got := ownHarnesses(t, root)[fast]; !reflect.DeepEqual(got, want) {
+		t.Errorf("--disable keeps the settings: %+v, want %+v", got, want)
+	}
+	if out, errOut, code := harnessCmd(fast, "--clone", "Careful"); code != 0 || !strings.Contains(out, "  Careful: claude-code, off, from this project\n") {
+		t.Fatalf("--clone: %d %s %s", code, out, errOut)
+	}
+	own := ownHarnesses(t, root)
+	if !reflect.DeepEqual(own["Careful"], want) || !reflect.DeepEqual(own[fast], want) {
+		t.Errorf("--clone copies every setting, the type, and the flag, and keeps the original: %+v", own)
+	}
+	if out, errOut, code := harnessCmd("Careful", "--enable"); code != 0 || !strings.Contains(out, "  Careful: claude-code, on, from this project\n") {
+		t.Fatalf("--enable: %d %s %s", code, out, errOut)
+	}
+	if got := ownHarnesses(t, root)["Careful"]; got.Enabled != nil || got.Program != "/opt/fast" {
+		t.Errorf("--enable writes nothing for on, and keeps the settings: %+v", got)
+	}
+	if _, errOut, code := harnessCmd("Careful", "--reset"); code != 0 {
+		t.Fatalf("--reset: %s", errOut)
+	}
+	if got := ownHarnesses(t, root)["Careful"]; !reflect.DeepEqual(got, config.HarnessHost{Type: "claude-code"}) {
+		t.Errorf("--reset on a named harness keeps its type, so it stays listed: %+v", got)
+	}
+	if out, errOut, code := harnessCmd("Careful", "--remove"); code != 0 || strings.Contains(out, "  Careful:") {
+		t.Fatalf("--remove: %d %s %s", code, out, errOut)
+	}
+	if _, ok := ownHarnesses(t, root)["Careful"]; ok {
+		t.Errorf("--remove deletes the project's entry")
+	}
+	// a named container harness takes the container settings, a named
+	// claude-code one refuses them
+	if _, errOut, code := harnessCmd("Sandbox", "--add", "--type", "container", "--network", "flai-agents"); code != 0 {
+		t.Fatalf("--add a container: %s", errOut)
+	}
+	if _, errOut, code := harnessCmd("Sandbox", "--image", "claude-code=flai-agent-claude-code:2"); code != 0 {
+		t.Fatalf("--image on a named container harness: %s", errOut)
+	}
+	if got := ownHarnesses(t, root)["Sandbox"]; got.Type != config.ContainerHarness || got.Network != "flai-agents" || got.Images["claude-code"] != "flai-agent-claude-code:2" {
+		t.Errorf("the named container harness's settings: %+v", got)
+	}
+	if _, errOut, code := harnessCmd(fast, "--image", "claude-code=x:1"); code == 0 || !strings.Contains(errOut, "which "+fast+", of type claude-code, is not") {
+		t.Errorf("--image on a named claude-code harness: %d %s", code, errOut)
+	}
+}
+
+// S-0943 (ADR-0367): flai serve agent harness refuses a duplicate name on
+// --add and --clone, a missing or unknown type, the removal of Claude Code
+// (Default) and of a harness the project only reads from every project's
+// settings, a lifecycle flag with --all-projects or another, a setting flag
+// on a name neither listed nor an adapter's, and a clone onto an adapter's
+// name of another type, each saying what to do and changing nothing.
+func TestServeAgentHarnessLifecycleRefusals(t *testing.T) {
+	t.Parallel()
+	useConfig(t, filepath.Join(t.TempDir(), "cfg.json"))
+	root := tempProject(t)
+	harnessCmd := func(args ...string) (string, string, int) {
+		return runIn(t, root, append([]string{"serve", "agent", "harness"}, args...)...)
+	}
+	if _, errOut, code := harnessCmd("Fast", "--add", "--type", "claude-code"); code != 0 {
+		t.Fatal(errOut)
+	}
+	if _, errOut, code := harnessCmd("opencode", "--all-projects", "--program", "/opt/oc"); code != 0 {
+		t.Fatal(errOut)
+	}
+	before, err := os.ReadFile(configOf(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct {
+		args []string
+		want string
+	}{
+		{[]string{"Fast", "--add", "--type", "opencode"}, "already: change it with flai serve agent harness Fast and the setting flags"},
+		{[]string{config.DefaultHarness, "--add", "--type", "claude-code"}, "lists a harness named"},
+		{[]string{"Fast", "--clone", config.DefaultHarness}, "already: give --clone another name, or remove that one first with flai serve agent harness 'Claude Code (Default)' --remove"},
+		{[]string{"Fast", "--clone", "opencode"}, "already: give --clone another name, or remove that one first with flai serve agent harness opencode --remove"},
+		{[]string{"Fast", "--clone", "container"}, "but the harness named container runs container"},
+		{[]string{"Fast", "--clone", " bad"}, "starts or ends with a space"},
+		{[]string{"Missing", "--clone", "Other"}, "add it with flai serve agent harness Missing --add --type"},
+		{[]string{"Slow", "--add", "--type", "cursor"}, "is no adapter's: give one of claude-code, command, container, opencode"},
+		{[]string{"Slow", "--add"}, "--add needs --type"},
+		{[]string{"Slow", "--type", "claude-code"}, "--type is the type of the harness --add adds"},
+		{[]string{config.DefaultHarness, "--remove"}, "Claude Code (Default) is every project's and is not removed: turn it off with flai serve agent harness 'Claude Code (Default)' --disable"},
+		{[]string{"opencode", "--remove"}, "this project reads opencode from every project's settings and has no entry of its own to remove: turn it off here with flai serve agent harness opencode --disable, or, for every project, flai serve agent harness opencode --all-projects --reset removes it"},
+		{[]string{"Missing", "--remove"}, "add it with flai serve agent harness Missing --add --type"},
+		{[]string{"Missing", "--disable"}, "add it with flai serve agent harness Missing --add --type"},
+		{[]string{"Fast", "--remove", "--all-projects"}, "--remove is the project's own, so --all-projects is refused with it"},
+		{[]string{"Slow", "--add", "--type", "claude-code", "--all-projects"}, "--add is the project's own, so --all-projects is refused"},
+		{[]string{"Fast", "--enable", "--disable"}, "--enable and --disable exclude each other"},
+		{[]string{"Fast", "--disable", "--reset"}, "--disable and --reset exclude each other"},
+		{[]string{"Fast", "--disable", "--program", "/x"}, "--disable takes no setting flags or arguments"},
+		{[]string{"Slow", "--program", "/x"}, "to set: this project lists none of that name and no adapter has it; add it with flai serve agent harness Slow --add --type"},
+		{[]string{"Slow", "--all-projects", "--program", "/x"}, "to set for every project"},
+		{[]string{"Cmd", "--add", "--type", "command", "--program", "/x"}, "Cmd is of type command, which runs the program and arguments flai serve agent set"},
+	} {
+		if _, errOut, code := harnessCmd(tc.args...); code == 0 || !strings.Contains(errOut, tc.want) {
+			t.Errorf("%q: %d %s, want %q", tc.args, code, errOut, tc.want)
+		}
+	}
+	if after, _ := os.ReadFile(configOf(t)); !bytes.Equal(before, after) {
+		t.Errorf("a refusal changes nothing:\n%s\nwas\n%s", after, before)
+	}
+}
+
+// S-0943 (ADR-0367): every project lists Claude Code (Default) first, with
+// the host-wide claude-code entry's values until the project sets its own; a
+// setting flag on it writes the project's entry of that name, which the
+// project's claude-code agents then read; with --all-projects it writes the
+// host-wide claude-code entry; and --json lists the project's harnesses as
+// named_harnesses beside the map by type.
+func TestServeAgentHarnessDefault(t *testing.T) {
+	t.Parallel()
+	useConfig(t, filepath.Join(t.TempDir(), "cfg.json"))
+	root := tempProject(t)
+	harnessCmd := func(args ...string) (string, string, int) {
+		return runIn(t, root, append([]string{"serve", "agent", "harness"}, args...)...)
+	}
+	if _, errOut, code := harnessCmd(config.DefaultHarness, "--all-projects", "--program", "/usr/local/bin/claude"); code != 0 {
+		t.Fatal(errOut)
+	}
+	cfg, _, err := (&app{configPath: configOf(t)}).loadConfig()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := cfg.Agent.Harnesses[config.DefaultHarnessType]; got.Program != "/usr/local/bin/claude" || cfg.Agent.Projects != nil {
+		t.Errorf("--all-projects writes the host-wide claude-code entry: %+v %+v", cfg.Agent.Harnesses, cfg.Agent.Projects)
+	}
+	if _, errOut, code := harnessCmd("Zed", "--add", "--type", "opencode"); code != 0 {
+		t.Fatal(errOut)
+	}
+	listed := func() []config.NamedHarness {
+		t.Helper()
+		js, errOut, code := runIn(t, root, "serve", "agent", "--json")
+		var shown struct {
+			Harnesses map[string]json.RawMessage `json:"harnesses"`
+			Named     []config.NamedHarness      `json:"named_harnesses"`
+		}
+		if err := json.Unmarshal([]byte(js), &shown); err != nil || code != 0 {
+			t.Fatalf("--json: %d %v %s %s", code, err, js, errOut)
+		}
+		if _, ok := shown.Harnesses["claude-code"]; !ok {
+			t.Errorf("--json keeps the map by type: %s", js)
+		}
+		return shown.Named
+	}
+	named := listed()
+	if len(named) != 2 || named[0].Name != config.DefaultHarness || !named[0].Default || named[0].Type != "claude-code" || !named[0].Enabled ||
+		named[0].From != config.FromEveryProject || named[0].Program != "/usr/local/bin/claude" ||
+		named[1].Name != "Zed" || named[1].Type != "opencode" || named[1].From != config.FromProject {
+		t.Errorf("named_harnesses, Claude Code (Default) first with the host-wide values: %+v", named)
+	}
+	out, errOut, code := harnessCmd(config.DefaultHarness, "--", "--permission-mode", "default")
+	if code != 0 || !strings.Contains(out, "  "+config.DefaultHarness+": claude-code, on, from this project\n") {
+		t.Fatalf("a setting on the default, for the project: %d %s %s", code, out, errOut)
+	}
+	args := []string{"--permission-mode", "default"}
+	if got := ownHarnesses(t, root)[config.DefaultHarness]; !reflect.DeepEqual(got, config.HarnessHost{Program: "/usr/local/bin/claude", Args: &args}) {
+		t.Errorf("the project's Claude Code (Default) starts from the host-wide entry it read: %+v", got)
+	}
+	if got := (&app{configPath: configOf(t)}).agentConfig(root).Harnesses["claude-code"]; got.Program != "/usr/local/bin/claude" || strings.Join(got.Args, " ") != "--permission-mode default" {
+		t.Errorf("the project's claude-code agents read its Claude Code (Default): %+v", got)
+	}
+	if named := listed(); named[0].From != config.FromProject || named[0].Args == nil {
+		t.Errorf("named_harnesses says the default is the project's now: %+v", named[0])
+	}
+	if _, errOut, code := harnessCmd(config.DefaultHarness, "--disable"); code != 0 {
+		t.Fatal(errOut)
+	}
+	if named := listed(); named[0].Enabled {
+		t.Errorf("Claude Code (Default) is disabled: %+v", named[0])
+	}
+	// --reset goes back to every project's claude-code entry
+	if _, errOut, code := harnessCmd(config.DefaultHarness, "--reset"); code != 0 {
+		t.Fatal(errOut)
+	}
+	if _, ok := ownHarnesses(t, root)[config.DefaultHarness]; ok {
+		t.Errorf("--reset removes the project's Claude Code (Default)")
+	}
+	if named := listed(); named[0].From != config.FromEveryProject || !named[0].Enabled {
+		t.Errorf("the default reads every project's again: %+v", named[0])
+	}
+}
+
 // S-0701 (ADR-0289): flai serve agent harness --outside keeps the folders,
 // ~/ resolved, as the project's entry of any harness, for every project with
 // --all-projects; show lists them; --outside "" and --reset clear them; and a

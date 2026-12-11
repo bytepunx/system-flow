@@ -4197,7 +4197,7 @@ Subcommands:
 
 - [clear](#flai-serve-agent-clear): Remove the command and the name; the harnesses, the providers, and the restart limit stay
 - [commit](#flai-serve-agent-commit): Start an agent to commit what a story in review left uncommitted in its worktree
-- [harness](#flai-serve-agent-harness): Set the program a harness is, the arguments that say what its agent may do, and what you lift on it
+- [harness](#flai-serve-agent-harness): Add, clone, enable, disable, or remove a project's harness, or set the program it is, the arguments that say what its agent may do, and what you lift on it
 - [image](#flai-serve-agent-image): How the project's agent images are made: your build command in place of flai's, and whether flai serve makes them by itself
 - [provider](#flai-serve-agent-provider): Set where the model calls of a story's agent that names a provider go: its API, its URL, and the variable that holds its key
 - [restart](#flai-serve-agent-restart): Start a new agent for a story in ready or in progress whose agent dropped or failed, or that has none here
@@ -4245,13 +4245,17 @@ flai serve agent commit S-0140
 
 ##### flai serve agent harness
 
-Set the program a harness is, the arguments that say what its agent may do, and what you lift on it.
+Add, clone, enable, disable, or remove a project's harness, or set the program it is, the arguments that say what its agent may do, and what you lift on it.
 
 ```text
-flai serve agent harness [<name>] [--program <path>] [--guard none|""] [--deny-protected=true|false] [--image <inner>=<image>]... [--network <name>] [--login <path>] [--outside <dir>]... [--reset] [--project <root> | --all-projects] [-- args...] [flags]
+flai serve agent harness [<name>] [--add --type <type> | --clone <new name> | --enable | --disable | --remove] [--program <path>] [--guard none|""] [--deny-protected=true|false] [--image <inner>=<image>]... [--network <name>] [--login <path>] [--outside <dir>]... [--reset] [--project <root> | --all-projects] [-- args...] [flags]
 ```
 
-A story names its harness, such as claude-code; you say here what that is on this host. --program is what is run, and the arguments after -- replace the adapter's defaults, which say what the agent may do (for claude-code: --permission-mode acceptEdits --allowedTools Bash,Monitor,mcp\_\_flai). "--" with nothing after it runs it with none. --reset goes back to the defaults and clears --guard and --deny-protected. With no name, every harness is shown.
+A harness is a named entry a project keeps on this host: a name you give, the adapter type it runs (claude-code, command, container, or opencode), whether it is on, and the settings its type takes (ADR-0367). Every project lists Claude Code (Default), of type claude-code, whose settings are every project's claude-code entry until the project sets its own. A name may hold spaces and capitals, such as "Claude Code (fast)": quote it. With no name, the settings and the project's harnesses are shown.
+
+--add --type &lt;type&gt; adds a harness of that name and type to the project; the setting flags and arguments after -- may come with it. --clone &lt;new name&gt; copies the harness, every setting, its type, and whether it is on, under the new name. --enable and --disable turn it on and off, keeping its settings. --remove deletes the project's entry of it. Each is the project's own, so --all-projects is refused with them, and they take one at a time. They refuse a name the project lists already, a type no adapter has, the removal of Claude Code (Default), which --disable turns off instead, and the removal of a harness the project only reads from every project's settings.
+
+A story names its harness by type, such as claude-code; you say here what that is on this host. --program is what is run, and the arguments after -- replace the adapter's defaults, which say what the agent may do (for claude-code: --permission-mode acceptEdits --allowedTools Bash,Monitor,mcp\_\_flai). "--" with nothing after it runs it with none. --reset goes back to the defaults and clears --guard and --deny-protected; a harness added under a name of its own keeps its type and whether it is on. The setting flags change a harness the project lists, or one named by its type; a name that is neither is refused, naming --add.
 
 On a harness that cannot run flai guard, a story whose agent has roles is refused (ADR-0131). --guard none lifts that: the story's sub-agents run unguarded, so a sub-agent could move items, write threads, or commit, which only the story's agent should. --guard "" puts the refusal back; no other value is taken.
 
@@ -4259,15 +4263,15 @@ On a harness that cannot ask before a protected write, a start is refused unless
 
 The opencode harness runs opencode run with no arguments of flai's: it can neither run flai guard nor ask, so it starts only with the auto-approve host action on or --deny-protected, and --deny-protected has flai give OpenCode a deny rule for each protected path (ADR-0260).
 
-The container harness runs an inner harness, claude-code, in a Docker container, and only it takes --image, --network, and --login. --image &lt;inner&gt;=&lt;image&gt; is the image the inner harness runs in, flai-agent-&lt;inner&gt;:local (make agent-images) unless set; repeat it for each inner harness. --network is the Docker network the container joins, Docker's default bridge with the host reached through Docker's host gateway unless set; --network "" goes back to it. --login is the folder holding your Claude login, mounted read-only, an existing folder given as an absolute path or under ~/; --login "" clears it.
+A harness of type container runs an inner harness, claude-code, in a Docker container, and only it takes --image, --network, and --login. --image &lt;inner&gt;=&lt;image&gt; is the image the inner harness runs in, flai-agent-&lt;inner&gt;:local (make agent-images) unless set; repeat it for each inner harness. --network is the Docker network the container joins, Docker's default bridge with the host reached through Docker's host gateway unless set; --network "" goes back to it. --login is the folder holding your Claude login, mounted read-only, an existing folder given as an absolute path or under ~/; --login "" clears it.
 
 --outside grants a folder outside the project that a story's agent and its sub-agents may read and write, on every harness: the claude-code harness passes it as --add-dir and the container harness mounts it at its own path (ADR-0289). Repeat it once per folder; the folders given replace the list, and --outside "" clears it. Each must be an existing folder, given absolute or under ~/, and is kept absolute. It refuses your home folder, ~/.flai and any folder under or holding it, and any folder that holds the project or that the project holds; with --all-projects, every project this host knows.
 
-The command harness takes only --guard, --deny-protected, --outside, and --reset: its program and arguments are set with flai serve agent set.
+A harness of type command takes only --guard, --deny-protected, --outside, and --reset: its program and arguments are set with flai serve agent set.
 
-A change of the program, the arguments, or the login a harness runs with lifts the hold of the old one's budget state: the state kept under the harness and its old program and login, and one kept under the harness's name alone from before S-0720, are cleared, journaled, and sent as a notice like any other clear, so that the next start goes. A change of anything else clears nothing.
+A change of the program, the arguments, or the login a harness runs with lifts the hold of the old one's budget state: the state kept under the harness and its old program and login, and one kept under the harness's name alone from before S-0720, are cleared, journaled, and sent as a notice like any other clear, so that the next start goes. A change of anything else clears nothing. A change of Claude Code (Default) lifts the claude-code harness's.
 
-A harness's entry is the project's in the working directory, or of --project &lt;root&gt;, and every project's, the host-wide fallback a project that sets none of its own reads, only with --all-projects (ADR-0261). A project's entry replaces the host-wide entry of that harness whole: the first change for a project starts from the entry it reads, and --reset for a project removes its entry, so that it reads every project's again.
+A harness's entry is the project's in the working directory, or of --project &lt;root&gt;, and every project's, the host-wide fallback a project that sets none of its own reads, only with --all-projects (ADR-0261). A project's entry replaces the host-wide entry of that harness whole: the first change for a project starts from the entry it reads, and --reset for a project removes its entry, so that it reads every project's again. Claude Code (Default) with --all-projects writes every project's claude-code entry.
 
 Examples:
 
@@ -4276,6 +4280,13 @@ flai serve agent harness
 flai serve agent harness claude-code --program /opt/claude/bin/claude
 flai serve agent harness claude-code -- --permission-mode acceptEdits --allowedTools Bash,Edit,mcp__flai
 flai serve agent harness claude-code --reset
+flai serve agent harness "Claude Code (fast)" --add --type claude-code --program /opt/claude/bin/claude
+flai serve agent harness "Claude Code (Default)" --clone "Claude Code (careful)"
+flai serve agent harness "Claude Code (careful)" -- --permission-mode default
+flai serve agent harness "Claude Code (careful)" --disable
+flai serve agent harness "Claude Code (careful)" --enable
+flai serve agent harness "Claude Code (careful)" --remove
+flai serve agent harness "Claude Code (Default)" --all-projects --program /usr/local/bin/claude
 flai serve agent harness command --guard none
 flai serve agent harness command --guard ""
 flai serve agent harness command --deny-protected
@@ -4283,6 +4294,7 @@ flai serve agent harness command --deny-protected=false
 flai serve agent harness opencode --program /opt/opencode/bin/opencode --deny-protected
 flai serve agent harness container --image claude-code=flai-agent-claude-code:local --login ~/.claude
 flai serve agent harness container --network flai-agents
+flai serve agent harness Sandbox --add --type container --network flai-agents
 flai serve agent harness claude-code --outside ~/src/other --outside /srv/data
 flai serve agent harness claude-code --outside ""
 flai serve agent harness claude-code --all-projects --program /usr/local/bin/claude
@@ -4293,16 +4305,22 @@ Flags:
 
 | Flag | Meaning |
 |------|---------|
+| `--add` | add a harness of this name and --type to the project (ADR-0367) |
 | `--all-projects` | every project's harness, the host-wide fallback a project that sets none of its own reads |
+| `--clone` string | copy the harness, every setting, its type, and whether it is on, under this new name in the project |
 | `--deny-protected` | your arguments for the harness deny the protected paths, so flai starts the agent on a harness that cannot ask before a protected write |
+| `--disable` | turn the project's harness off, keeping its settings |
+| `--enable` | turn the project's harness on |
 | `--guard` string | none lets a story's sub-agents run unguarded on a harness that cannot run flai guard; "" puts the refusal back |
-| `--image` stringArray | the container harness's image for an inner harness, as &lt;inner&gt;=&lt;image&gt;; repeat for each (flai-agent-&lt;inner&gt;:local unless set) |
-| `--login` string | the folder holding your Claude login, which the container harness mounts read-only; "" clears it |
-| `--network` string | the Docker network the container harness's agents join; "" is Docker's default bridge |
+| `--image` stringArray | a container harness's image for an inner harness, as &lt;inner&gt;=&lt;image&gt;; repeat for each (flai-agent-&lt;inner&gt;:local unless set) |
+| `--login` string | the folder holding your Claude login, which a container harness mounts read-only; "" clears it |
+| `--network` string | the Docker network a container harness's agents join; "" is Docker's default bridge |
 | `--outside` stringArray | a folder outside the project a story's agent and its sub-agents may read and write, as --add-dir or a container mount (ADR-0289); repeat for each, "" clears them |
 | `--program` string | the program the harness is on this host |
 | `--project` string | the main checkout of the project whose harness this is, not the one in the working directory |
+| `--remove` | remove the project's own entry of the harness |
 | `--reset` | go back to the adapter's program and arguments, and lift nothing |
+| `--type` string | the adapter the harness --add adds runs: claude-code, command, container, opencode |
 
 ##### flai serve agent image
 

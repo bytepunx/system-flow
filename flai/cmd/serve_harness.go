@@ -16,15 +16,19 @@ import (
 	"github.com/bytepunx/system-flow/flai/internal/serve"
 )
 
-// harnessHost is the program and arguments a harness runs with under agent,
-// the settings that apply to a project (ADR-0261): the operator's where set,
-// the adapter's defaults where not (S-0104); the
-// container harness's images, network, and login as the operator sets them,
-// whose defaults the adapter applies (S-0508); and the harness's outside
-// folders (ADR-0289).
+// harnessHost is the program and arguments the harness name runs with under
+// agent, the settings that apply to a project (ADR-0261): the operator's
+// where set, the defaults of the adapter its type names where not (S-0104,
+// ADR-0367); the container harness's images, network, and login as the
+// operator sets them, whose defaults the adapter applies (S-0508); and the
+// harness's outside folders (ADR-0289). A name with no entry and no adapter
+// runs nothing.
 func (a *app) harnessHost(agent config.AgentStart, name string) harness.Host {
-	h := harness.Adapters[name].DefaultHost()
 	set := agent.Harnesses[name]
+	var h harness.Host
+	if ad, ok := harness.Adapters[set.TypeFor(name)]; ok {
+		h = ad.DefaultHost()
+	}
 	if set.Program != "" {
 		h.Program = set.Program
 	}
@@ -38,9 +42,9 @@ func (a *app) harnessHost(agent config.AgentStart, name string) harness.Host {
 
 // harnessIdentity is what a start on the harness name runs as under agent,
 // as its budget state is keyed (serve.BudgetKey): the command's program and
-// arguments for the command harness, else harnessHost's.
+// arguments for a harness of type command, else harnessHost's.
 func (a *app) harnessIdentity(agent config.AgentStart, name string) harness.Host {
-	if name != harness.Command {
+	if agent.Harnesses[name].TypeFor(name) != harness.Command {
 		return a.harnessHost(agent, name)
 	}
 	if len(agent.Command) == 0 {
@@ -140,22 +144,46 @@ func quoteArgs(args []string) string {
 // harness a story may name (S-0104), and what they lift on it (ADR-0131).
 // Arguments after -- replace the adapter's defaults, even with none; --guard
 // and --deny-protected change only themselves; --reset goes back to the
-// defaults and lifts nothing. The command takes only --guard,
-// --deny-protected, and --reset: its program is flai serve agent set's. Only
-// the container harness takes --image, --network, and --login (S-0508).
+// defaults and lifts nothing. A harness of type command takes only --guard,
+// --deny-protected, --outside, and --reset: its program is flai serve agent
+// set's. Only a harness of type container takes --image, --network, and
+// --login (S-0508). A harness is a named entry of a project's (ADR-0367):
+// --add, --clone, --enable, --disable, and --remove change the project's
+// list, each the project's own.
 func newServeAgentHarnessCmd(a *app) *cobra.Command {
-	var program, guard, network, login, project string
+	var program, guard, network, login, project, typ, cloneTo string
 	var images, outside []string
-	var reset, denyProtected, all bool
+	var reset, denyProtected, all, add, enable, disable, remove bool
 	c := &cobra.Command{
-		Use:   "harness [<name>] [--program <path>] [--guard none|\"\"] [--deny-protected=true|false] [--image <inner>=<image>]... [--network <name>] [--login <path>] [--outside <dir>]... [--reset] [--project <root> | --all-projects] [-- args...]",
-		Short: "Set the program a harness is, the arguments that say what its agent may do, and what you lift on it",
-		Long: `A story names its harness, such as claude-code; you say here what that is on
-this host. --program is what is run, and the arguments after -- replace the
-adapter's defaults, which say what the agent may do (for claude-code:
---permission-mode acceptEdits --allowedTools Bash,Monitor,mcp__flai). "--" with
-nothing after it runs it with none. --reset goes back to the defaults and
-clears --guard and --deny-protected. With no name, every harness is shown.
+		Use:   "harness [<name>] [--add --type <type> | --clone <new name> | --enable | --disable | --remove] [--program <path>] [--guard none|\"\"] [--deny-protected=true|false] [--image <inner>=<image>]... [--network <name>] [--login <path>] [--outside <dir>]... [--reset] [--project <root> | --all-projects] [-- args...]",
+		Short: "Add, clone, enable, disable, or remove a project's harness, or set the program it is, the arguments that say what its agent may do, and what you lift on it",
+		Long: `A harness is a named entry a project keeps on this host: a name you give,
+the adapter type it runs (claude-code, command, container, or opencode), whether
+it is on, and the settings its type takes (ADR-0367). Every project lists
+Claude Code (Default), of type claude-code, whose settings are every
+project's claude-code entry until the project sets its own. A name may hold
+spaces and capitals, such as "Claude Code (fast)": quote it. With no name,
+the settings and the project's harnesses are shown.
+
+--add --type <type> adds a harness of that name and type to the project; the
+setting flags and arguments after -- may come with it. --clone <new name>
+copies the harness, every setting, its type, and whether it is on, under the
+new name. --enable and --disable turn it on and off, keeping its settings.
+--remove deletes the project's entry of it. Each is the project's own, so
+--all-projects is refused with them, and they take one at a time. They
+refuse a name the project lists already, a type no adapter has, the removal
+of Claude Code (Default), which --disable turns off instead, and the removal
+of a harness the project only reads from every project's settings.
+
+A story names its harness by type, such as claude-code; you say here what
+that is on this host. --program is what is run, and the arguments after --
+replace the adapter's defaults, which say what the agent may do (for
+claude-code: --permission-mode acceptEdits --allowedTools
+Bash,Monitor,mcp__flai). "--" with nothing after it runs it with none.
+--reset goes back to the defaults and clears --guard and --deny-protected; a
+harness added under a name of its own keeps its type and whether it is on.
+The setting flags change a harness the project lists, or one named by its
+type; a name that is neither is refused, naming --add.
 
 On a harness that cannot run flai guard, a story whose agent has roles is
 refused (ADR-0131). --guard none lifts that: the story's sub-agents run
@@ -175,7 +203,7 @@ neither run flai guard nor ask, so it starts only with the auto-approve host
 action on or --deny-protected, and --deny-protected has flai give OpenCode a
 deny rule for each protected path (ADR-0260).
 
-The container harness runs an inner harness, claude-code, in a Docker
+A harness of type container runs an inner harness, claude-code, in a Docker
 container, and only it takes --image, --network, and --login.
 --image <inner>=<image> is the image the inner harness runs in,
 flai-agent-<inner>:local (make agent-images) unless set; repeat it for each
@@ -194,26 +222,35 @@ or under ~/, and is kept absolute. It refuses your home folder, ~/.flai and
 any folder under or holding it, and any folder that holds the project or
 that the project holds; with --all-projects, every project this host knows.
 
-The command harness takes only --guard, --deny-protected, --outside, and
---reset: its program and arguments are set with flai serve agent set.
+A harness of type command takes only --guard, --deny-protected, --outside,
+and --reset: its program and arguments are set with flai serve agent set.
 
 A change of the program, the arguments, or the login a harness runs with
 lifts the hold of the old one's budget state: the state kept under the
 harness and its old program and login, and one kept under the harness's name
 alone from before S-0720, are cleared, journaled, and sent as a notice like
 any other clear, so that the next start goes. A change of anything else
-clears nothing.
+clears nothing. A change of Claude Code (Default) lifts the claude-code
+harness's.
 
 A harness's entry is the project's in the working directory, or of
 --project <root>, and every project's, the host-wide fallback a project that
 sets none of its own reads, only with --all-projects (ADR-0261). A project's
 entry replaces the host-wide entry of that harness whole: the first change
 for a project starts from the entry it reads, and --reset for a project
-removes its entry, so that it reads every project's again.`,
+removes its entry, so that it reads every project's again. Claude Code
+(Default) with --all-projects writes every project's claude-code entry.`,
 		Example: `  flai serve agent harness
   flai serve agent harness claude-code --program /opt/claude/bin/claude
   flai serve agent harness claude-code -- --permission-mode acceptEdits --allowedTools Bash,Edit,mcp__flai
   flai serve agent harness claude-code --reset
+  flai serve agent harness "Claude Code (fast)" --add --type claude-code --program /opt/claude/bin/claude
+  flai serve agent harness "Claude Code (Default)" --clone "Claude Code (careful)"
+  flai serve agent harness "Claude Code (careful)" -- --permission-mode default
+  flai serve agent harness "Claude Code (careful)" --disable
+  flai serve agent harness "Claude Code (careful)" --enable
+  flai serve agent harness "Claude Code (careful)" --remove
+  flai serve agent harness "Claude Code (Default)" --all-projects --program /usr/local/bin/claude
   flai serve agent harness command --guard none
   flai serve agent harness command --guard ""
   flai serve agent harness command --deny-protected
@@ -221,41 +258,51 @@ removes its entry, so that it reads every project's again.`,
   flai serve agent harness opencode --program /opt/opencode/bin/opencode --deny-protected
   flai serve agent harness container --image claude-code=flai-agent-claude-code:local --login ~/.claude
   flai serve agent harness container --network flai-agents
+  flai serve agent harness Sandbox --add --type container --network flai-agents
   flai serve agent harness claude-code --outside ~/src/other --outside /srv/data
   flai serve agent harness claude-code --outside ""
   flai serve agent harness claude-code --all-projects --program /usr/local/bin/claude
   flai serve agent harness claude-code --project /home/me/src/other --reset`,
 		RunE: func(cmd *cobra.Command, args []string) error {
-			guardSet, denySet := cmd.Flags().Changed("guard"), cmd.Flags().Changed("deny-protected")
-			imageSet, networkSet, loginSet := cmd.Flags().Changed("image"), cmd.Flags().Changed("network"), cmd.Flags().Changed("login")
+			flags := cmd.Flags()
+			guardSet, denySet := flags.Changed("guard"), flags.Changed("deny-protected")
+			imageSet, networkSet, loginSet := flags.Changed("image"), flags.Changed("network"), flags.Changed("login")
 			containerSet := imageSet || networkSet || loginSet
-			outsideSet := cmd.Flags().Changed("outside")
+			outsideSet := flags.Changed("outside")
+			cloneSet, typeSet := flags.Changed("clone"), flags.Changed("type")
 			dash := cmd.ArgsLenAtDash()
 			names, rest := args, []string(nil)
 			if dash >= 0 {
 				names, rest = args[:dash], args[dash:]
 			}
+			settingsSet := program != "" || dash >= 0 || guardSet || denySet || containerSet || outsideSet
+			var life []string
+			for _, l := range []struct {
+				flag string
+				set  bool
+			}{{"--add", add}, {"--clone", cloneSet}, {"--enable", enable}, {"--disable", disable}, {"--remove", remove}} {
+				if l.set {
+					life = append(life, l.flag)
+				}
+			}
 			known := append(settable(), harness.Command)
 			if len(names) == 0 {
-				if dash >= 0 || program != "" || reset || guardSet || denySet || containerSet || outsideSet {
-					return fmt.Errorf("name the harness: %s", strings.Join(known, ", "))
+				if settingsSet || reset || len(life) > 0 || typeSet {
+					return fmt.Errorf("name the harness: one the project lists, which flai serve agent harness shows, or an adapter: %s", strings.Join(known, ", "))
 				}
 				return a.showAgentCommand("")
 			}
 			if len(names) > 1 {
-				return fmt.Errorf("one harness at a time; arguments for it go after --")
+				return fmt.Errorf("one harness at a time; arguments for it go after --, and a name with spaces is quoted, as \"Claude Code (fast)\"")
 			}
 			name := names[0]
-			if !slices.Contains(known, name) {
-				return fmt.Errorf("there is no harness %q to set; there are: %s", name, strings.Join(known, ", "))
+			if err := config.CheckHarnessName(name); err != nil {
+				return err
 			}
-			if name == harness.Command && (program != "" || dash >= 0) {
-				return fmt.Errorf("the command's program and arguments are set with flai serve agent set -- <program> [args...]; flai serve agent harness command takes only --guard, --deny-protected, --outside, and --reset")
+			if err := lifecycleClash(life, name, typeSet, add, reset, settingsSet, all); err != nil {
+				return err
 			}
-			if containerSet && name != config.ContainerHarness {
-				return fmt.Errorf("--image, --network, and --login are the %s harness's, which %s is not; set them with flai serve agent harness %s", config.ContainerHarness, name, config.ContainerHarness)
-			}
-			if reset && (program != "" || dash >= 0 || guardSet || denySet || containerSet || outsideSet) {
+			if reset && settingsSet {
 				return fmt.Errorf("--reset takes neither --program, --guard, --deny-protected, --image, --network, --login, --outside, nor arguments")
 			}
 			setImages, err := parseImages(images)
@@ -275,61 +322,136 @@ removes its entry, so that it reads every project's again.`,
 			if err != nil {
 				return err
 			}
-			was := a.harnessIdentity(cfg.Agent.ForProject(root), name)
-			// a project's first change starts from the entry it reads
-			h := cfg.Agent.ForProject(root).Harnesses[name]
-			if reset {
-				h = config.HarnessHost{}
-			}
-			if imageSet {
-				h.Images = maps.Clone(h.Images)
-				if h.Images == nil {
-					h.Images = map[string]string{}
+			// apply sets the setting flags on h, the entry of the harness name
+			// of type typ, refusing those its type does not take
+			apply := func(h config.HarnessHost, name, typ string) (config.HarnessHost, error) {
+				if typ == harness.Command && (program != "" || dash >= 0) {
+					if name == harness.Command {
+						return h, fmt.Errorf("the command's program and arguments are set with flai serve agent set -- <program> [args...]; flai serve agent harness command takes only --guard, --deny-protected, --outside, and --reset")
+					}
+					return h, fmt.Errorf("%s is of type command, which runs the program and arguments flai serve agent set -- <program> [args...] sets; it takes only --guard, --deny-protected, --outside, and --reset", name)
 				}
-				maps.Copy(h.Images, setImages)
+				if containerSet && typ != config.ContainerHarness {
+					which := name
+					if name != typ {
+						which = fmt.Sprintf("%s, of type %s,", name, typ)
+					}
+					return h, fmt.Errorf("--image, --network, and --login are the %s harness's, which %s is not; set them with flai serve agent harness %s, or on a harness added with --add --type %s", config.ContainerHarness, which, config.ContainerHarness, config.ContainerHarness)
+				}
+				h = h.Clone()
+				if imageSet {
+					if h.Images == nil {
+						h.Images = map[string]string{}
+					}
+					maps.Copy(h.Images, setImages)
+				}
+				if networkSet {
+					h.Network = network
+				}
+				if loginSet {
+					h.Login = login
+				}
+				if outsideSet {
+					var err error
+					if h.Outside, err = a.outsideFolders(name, outside, root, cfg); err != nil {
+						return h, err
+					}
+				}
+				if program != "" {
+					h.Program = program
+				}
+				if dash >= 0 {
+					list := append([]string{}, rest...)
+					h.Args = &list
+				}
+				if guardSet {
+					h.Guard = guard
+				}
+				if denySet {
+					h.DenyProtected = denyProtected
+				}
+				return h, nil
 			}
-			if networkSet {
-				h.Network = network
-			}
-			if loginSet {
-				h.Login = login
-			}
-			if outsideSet {
-				if h.Outside, err = a.outsideFolders(name, outside, root, cfg); err != nil {
+			before := cfg.Agent
+			// key is the entry written: the harness's, or the clone's
+			key, h, drop := name, config.HarnessHost{}, false
+			switch {
+			case add:
+				if h, err = addedHarness(cfg.Agent, root, name, typ); err != nil {
+					return err
+				}
+				if h, err = apply(h, name, typ); err != nil {
+					return err
+				}
+			case cloneSet:
+				src, ok := cfg.Agent.ProjectHarness(root, name)
+				if !ok {
+					return notListed(name)
+				}
+				if err := config.CheckHarnessName(cloneTo); err != nil {
+					return fmt.Errorf("--clone: %w", err)
+				}
+				if _, ok := cfg.Agent.ProjectHarness(root, cloneTo); ok {
+					return fmt.Errorf("this project lists a harness named %q already: give --clone another name, or remove that one first with flai serve agent harness %s --remove", cloneTo, harnessWord(cloneTo))
+				}
+				key, h = cloneTo, src.Clone() // every setting, its type, and its enabled flag
+			case enable || disable:
+				listed, ok := cfg.Agent.ProjectHarness(root, name)
+				if !ok {
+					return notListed(name)
+				}
+				if listed.Enabled == enable {
+					// already so: nothing to write
+					return a.showAgentCommand(root)
+				}
+				h = startingEntry(cfg.Agent, root, name).Clone()
+				if name != config.DefaultHarness {
+					// so that the entry stays listed when it sets nothing else
+					h.Type = listed.Type
+				}
+				h.Enabled = nil
+				if disable {
+					off := false
+					h.Enabled = &off
+				}
+			case remove:
+				if err := removable(cfg.Agent, root, name, path); err != nil {
+					return err
+				}
+				drop = true
+			default:
+				listed, isListed := cfg.Agent.ProjectHarness(root, name)
+				typ := name
+				if isListed {
+					typ = listed.Type
+				} else if !slices.Contains(known, name) {
+					return unknownHarness(name, root, known)
+				}
+				if root == "" && name == config.DefaultHarness {
+					// every project's Claude Code (Default) is the host-wide claude-code entry
+					key = config.DefaultHarnessType
+				}
+				// a project's first change starts from the entry it reads
+				h = startingEntry(cfg.Agent, root, key)
+				if reset {
+					h = resetEntry(key, h)
+				} else if h, err = apply(h, name, typ); err != nil {
 					return err
 				}
 			}
-			if program != "" {
-				h.Program = program
-			}
-			if dash >= 0 {
-				list := append([]string{}, rest...)
-				h.Args = &list
-			}
-			if guardSet {
-				h.Guard = guard
-			}
-			if denySet {
-				h.DenyProtected = denyProtected
-			}
-			if root == "" {
-				cfg.Agent, err = cfg.Agent.WithHarness(name, h)
-			} else {
-				p := cfg.Agent.Project(root)
-				p.Harnesses = maps.Clone(p.Harnesses)
-				if p.Harnesses == nil {
-					p.Harnesses = map[string]config.HarnessHost{}
-				}
-				p.Harnesses[name] = h // an entry that sets nothing is removed
-				cfg.Agent, err = cfg.Agent.WithProject(root, p)
-			}
-			if err != nil {
+			if cfg.Agent, err = withHarnessEntry(cfg.Agent, root, key, h, drop); err != nil {
 				return err
 			}
 			if err := config.Save(path, cfg); err != nil {
 				return err
 			}
-			lifted, err := a.liftBudgets(cmd.Context(), cfg.Notify, "flai serve agent harness", name, root, was, a.harnessIdentity(cfg.Agent.ForProject(root), name))
+			// a change of Claude Code (Default) is one of what claude-code agents run with
+			lift := key
+			if lift == config.DefaultHarness {
+				lift = config.DefaultHarnessType
+			}
+			was := a.harnessIdentity(before.ForProject(root), lift)
+			lifted, err := a.liftBudgets(cmd.Context(), cfg.Notify, "flai serve agent harness", lift, root, was, a.harnessIdentity(cfg.Agent.ForProject(root), lift))
 			if err != nil {
 				return err
 			}
@@ -338,15 +460,163 @@ removes its entry, so that it reads every project's again.`,
 	}
 	c.Flags().StringVar(&project, "project", "", "the main checkout of the project whose harness this is, not the one in the working directory")
 	c.Flags().BoolVar(&all, "all-projects", false, "every project's harness, the host-wide fallback a project that sets none of its own reads")
+	c.Flags().BoolVar(&add, "add", false, "add a harness of this name and --type to the project (ADR-0367)")
+	c.Flags().StringVar(&typ, "type", "", "the adapter the harness --add adds runs: "+strings.Join(config.HarnessTypes(), ", "))
+	c.Flags().StringVar(&cloneTo, "clone", "", "copy the harness, every setting, its type, and whether it is on, under this new name in the project")
+	c.Flags().BoolVar(&enable, "enable", false, "turn the project's harness on")
+	c.Flags().BoolVar(&disable, "disable", false, "turn the project's harness off, keeping its settings")
+	c.Flags().BoolVar(&remove, "remove", false, "remove the project's own entry of the harness")
 	c.Flags().StringVar(&program, "program", "", "the program the harness is on this host")
 	c.Flags().StringVar(&guard, "guard", "", `none lets a story's sub-agents run unguarded on a harness that cannot run flai guard; "" puts the refusal back`)
 	c.Flags().BoolVar(&denyProtected, "deny-protected", false, "your arguments for the harness deny the protected paths, so flai starts the agent on a harness that cannot ask before a protected write")
-	c.Flags().StringArrayVar(&images, "image", nil, "the container harness's image for an inner harness, as <inner>=<image>; repeat for each (flai-agent-<inner>:local unless set)")
-	c.Flags().StringVar(&network, "network", "", `the Docker network the container harness's agents join; "" is Docker's default bridge`)
-	c.Flags().StringVar(&login, "login", "", `the folder holding your Claude login, which the container harness mounts read-only; "" clears it`)
+	c.Flags().StringArrayVar(&images, "image", nil, "a container harness's image for an inner harness, as <inner>=<image>; repeat for each (flai-agent-<inner>:local unless set)")
+	c.Flags().StringVar(&network, "network", "", `the Docker network a container harness's agents join; "" is Docker's default bridge`)
+	c.Flags().StringVar(&login, "login", "", `the folder holding your Claude login, which a container harness mounts read-only; "" clears it`)
 	c.Flags().StringArrayVar(&outside, "outside", nil, `a folder outside the project a story's agent and its sub-agents may read and write, as --add-dir or a container mount (ADR-0289); repeat for each, "" clears them`)
 	c.Flags().BoolVar(&reset, "reset", false, "go back to the adapter's program and arguments, and lift nothing")
 	return c
+}
+
+// lifecycleClash refuses the lifecycle flags life given for the harness name
+// with what they exclude (ADR-0367 § 4): more than one, --type without --add,
+// --reset, the setting flags but with --add, and --all-projects, since each
+// is a project's own.
+func lifecycleClash(life []string, name string, typeSet, add, reset, settingsSet, all bool) error {
+	word := harnessWord(name)
+	switch {
+	case len(life) > 1:
+		return fmt.Errorf("%s exclude each other: give one at a time", strings.Join(life, " and "))
+	case typeSet && !add:
+		return fmt.Errorf("--type is the type of the harness --add adds, and a harness's type does not change once added: give flai serve agent harness %s --add --type <type>, or leave --type out", word)
+	case len(life) == 0:
+		return nil
+	case reset:
+		return fmt.Errorf("%s and --reset exclude each other: give one at a time", life[0])
+	case settingsSet && !add:
+		return fmt.Errorf("%s takes no setting flags or arguments: run it alone, then set them with flai serve agent harness %s --program <path> or the other setting flags", life[0], word)
+	case all:
+		return fmt.Errorf("%s is the project's own, so --all-projects is refused with it: leave --all-projects out, and give --project <root> for a project other than the one here (ADR-0367)", life[0])
+	}
+	return nil
+}
+
+// addedHarness is the entry --add starts the harness name of type typ from
+// in the project at root, refusing a missing or unknown type and a name the
+// project lists already.
+func addedHarness(agent config.AgentStart, root, name, typ string) (config.HarnessHost, error) {
+	types := strings.Join(config.HarnessTypes(), ", ")
+	if typ == "" {
+		return config.HarnessHost{}, fmt.Errorf("--add needs --type <type>, the adapter the harness runs: one of %s, as flai serve agent harness %s --add --type claude-code", types, harnessWord(name))
+	}
+	if !slices.Contains(config.HarnessTypes(), typ) {
+		return config.HarnessHost{}, fmt.Errorf("--type %q is no adapter's: give one of %s", typ, types)
+	}
+	if _, ok := agent.ProjectHarness(root, name); ok {
+		return config.HarnessHost{}, fmt.Errorf("this project lists a harness named %q already: change it with flai serve agent harness %s and the setting flags, copy it with --clone <new name>, or add yours under another name", name, harnessWord(name))
+	}
+	return config.HarnessHost{Type: typ}, nil
+}
+
+// removable refuses --remove of the harness name from the project at root:
+// Claude Code (Default), a name the project does not list, and a harness it
+// only reads from every project's settings, naming the fix; path is the
+// configuration file's.
+func removable(agent config.AgentStart, root, name, path string) error {
+	word := harnessWord(name)
+	if name == config.DefaultHarness {
+		return fmt.Errorf("%s is every project's and is not removed: turn it off with flai serve agent harness %s --disable, or go back to every project's claude-code entry with --reset", config.DefaultHarness, word)
+	}
+	listed, ok := agent.ProjectHarness(root, name)
+	if !ok {
+		return notListed(name)
+	}
+	if listed.From != config.FromProject {
+		fix := fmt.Sprintf("remove agent.harnesses.%s from the configuration file, %s", name, path)
+		if slices.Contains(config.HarnessTypes(), name) {
+			fix = fmt.Sprintf("flai serve agent harness %s --all-projects --reset removes it", word)
+		}
+		return fmt.Errorf("this project reads %s from every project's settings and has no entry of its own to remove: turn it off here with flai serve agent harness %s --disable, or, for every project, %s", name, word, fix)
+	}
+	return nil
+}
+
+// notListed refuses the harness name the project does not list.
+func notListed(name string) error {
+	return fmt.Errorf("this project lists no harness named %q: add it with flai serve agent harness %s --add --type <type>, one of %s; flai serve agent harness shows the project's", name, harnessWord(name), strings.Join(config.HarnessTypes(), ", "))
+}
+
+// unknownHarness refuses a setting flag on the harness name, which the
+// project at root, or with root "" every project, does not list and no
+// adapter has.
+func unknownHarness(name, root string, known []string) error {
+	if root == "" {
+		return fmt.Errorf("there is no harness %q to set for every project: every project's harnesses are the adapters', %s, %s, and those every project's settings name; a project's own is set and added without --all-projects", name, strings.Join(known, ", "), config.DefaultHarness)
+	}
+	return fmt.Errorf("there is no harness %q to set: this project lists none of that name and no adapter has it; add it with flai serve agent harness %s --add --type <type>, one of %s", name, harnessWord(name), strings.Join(config.HarnessTypes(), ", "))
+}
+
+// startingEntry is the entry of the harness name a change for the project at
+// root starts from, the one it reads (ADR-0261, ADR-0367): its own; else, for
+// Claude Code (Default), every project's claude-code entry; else the one
+// every project's settings give it. With root "" it is every project's.
+func startingEntry(agent config.AgentStart, root, name string) config.HarnessHost {
+	if root == "" {
+		return agent.Harnesses[name]
+	}
+	if h, ok := agent.Project(root).Harnesses[name]; ok {
+		return h
+	}
+	if name == config.DefaultHarness {
+		return agent.Harnesses[config.DefaultHarnessType]
+	}
+	return agent.ForProject(root).Harnesses[name]
+}
+
+// resetEntry is the entry h of the harness name after --reset: none, for a
+// harness named by its type or Claude Code (Default), whose name gives its
+// type; for one added under a name of its own, its type and whether it is
+// on, so that it stays listed.
+func resetEntry(name string, h config.HarnessHost) config.HarnessHost {
+	if name == config.DefaultHarness || slices.Contains(config.HarnessTypes(), name) {
+		return config.HarnessHost{}
+	}
+	return config.HarnessHost{Type: h.Type, Enabled: h.Enabled}
+}
+
+// withHarnessEntry is agent with the entry of the harness name set to h, or
+// removed with drop, in the project at root's entries, or with root "" every
+// project's; an entry that sets nothing is removed.
+func withHarnessEntry(agent config.AgentStart, root, name string, h config.HarnessHost, drop bool) (config.AgentStart, error) {
+	if root == "" {
+		if drop {
+			h = config.HarnessHost{}
+		}
+		return agent.WithHarness(name, h)
+	}
+	p := agent.Project(root)
+	p.Harnesses = maps.Clone(p.Harnesses)
+	if p.Harnesses == nil {
+		p.Harnesses = map[string]config.HarnessHost{}
+	}
+	if drop {
+		delete(p.Harnesses, name)
+	} else {
+		p.Harnesses[name] = h
+	}
+	return agent.WithProject(root, p)
+}
+
+// harnessPlain are the bytes a harness's name may hold and still be one
+// shell word unquoted.
+const harnessPlain = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_@%+=:,./-"
+
+// harnessWord is the harness's name as one word of a command a refusal
+// names: as it is when it is all harnessPlain, else shellQuote's.
+func harnessWord(name string) string {
+	if name != "" && strings.Trim(name, harnessPlain) == "" {
+		return name
+	}
+	return shellQuote(name)
 }
 
 // parseImages reads the --image flags, each <inner>=<image>, into the images
