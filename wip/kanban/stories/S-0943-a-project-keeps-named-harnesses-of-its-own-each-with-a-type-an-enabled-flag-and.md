@@ -7,7 +7,7 @@ status: ready
 parent: E-0038
 owner: alex
 created: 2026-12-11T19:07:44Z
-updated: 2026-12-11T19:26:18Z
+updated: 2026-12-11T19:58:17Z
 transitions:
   - to: ready
     at: 2026-12-11T19:26:18Z
@@ -41,10 +41,10 @@ cost_of_delay:
   at: 2026-12-11T19:19:59Z
 forecast:
   duration: 39m
-  delivery: 2026-12-11T21:11:00Z
-  basis: "flai forecast: median 116 s per unit of size over 164 done feature stories on claude-opus-5-5 in the large band, times size 20 (6 criteria, 14 touches), kept as given."
-  by: planner-E-0038
-  at: 2026-12-11T19:18:17Z
+  delivery: 2026-12-11T21:10:00Z
+  basis: "Its own forecast of 39m; 1st in the pull order with an in-progress limit of 2, behind S-0947 and S-0951."
+  by: flai
+  at: 2026-12-11T19:58:17Z
 finalized:
   by: orchestrator
   at: 2026-12-11T19:25:44Z

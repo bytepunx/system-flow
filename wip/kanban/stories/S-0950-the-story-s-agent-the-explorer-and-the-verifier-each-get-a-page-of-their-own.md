@@ -7,7 +7,7 @@ status: backlog
 parent: E-0038
 owner: alex
 created: 2026-12-11T19:10:05Z
-updated: 2026-12-11T19:21:58Z
+updated: 2026-12-11T19:58:17Z
 transitions: []
 tags: [dashboard]
 topics: [agents, settings]
@@ -39,10 +39,10 @@ cost_of_delay:
   at: 2026-12-11T19:21:20Z
 forecast:
   duration: 37m
-  delivery: 2026-12-12T01:08:00Z
-  basis: "flai forecast: median 116 s per unit of size over 164 done feature stories on claude-opus-5-5 in the large band, times size 19 (6 criteria, 13 touches), kept as given."
-  by: planner-E-0038
-  at: 2026-12-11T19:18:26Z
+  delivery: 2026-12-12T04:13:00Z
+  basis: "Its own forecast of 37m; 9th in the pull order with an in-progress limit of 2, behind S-0947, S-0951, S-0943, S-0241, S-0935, S-0944, S-0945, S-0946, S-0948 and S-0949."
+  by: flai
+  at: 2026-12-11T19:58:17Z
 finalized:
   by: orchestrator
   at: 2026-12-11T19:21:58Z

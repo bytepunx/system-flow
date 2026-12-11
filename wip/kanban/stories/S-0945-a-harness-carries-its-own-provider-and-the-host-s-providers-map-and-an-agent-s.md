@@ -7,7 +7,7 @@ status: backlog
 parent: E-0038
 owner: alex
 created: 2026-12-11T19:08:35Z
-updated: 2026-12-11T19:25:45Z
+updated: 2026-12-11T19:58:17Z
 transitions: []
 tags: [cli, dashboard]
 topics: [agents, harness, settings, providers]
@@ -39,10 +39,10 @@ cost_of_delay:
   at: 2026-12-11T19:20:28Z
 forecast:
   duration: 1h
-  delivery: 2026-12-11T23:15:00Z
-  basis: "flai forecast gave 1h23m (median 118 s per unit over 227 done improvement stories on claude-opus-5-5, large band, size 42); cut to 1h because about a third of its 37 touches remove provider code, rows, and a section, which takes less than new code."
-  by: planner-E-0038
-  at: 2026-12-11T19:18:20Z
+  delivery: 2026-12-12T01:30:00Z
+  basis: "Its own forecast of 1h; 5th in the pull order with an in-progress limit of 2, behind S-0947, S-0951, S-0943, S-0241, S-0935 and S-0944."
+  by: flai
+  at: 2026-12-11T19:58:17Z
 finalized:
   by: orchestrator
   at: 2026-12-11T19:25:45Z

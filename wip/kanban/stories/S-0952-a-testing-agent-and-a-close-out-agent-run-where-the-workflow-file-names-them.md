@@ -7,7 +7,7 @@ status: backlog
 parent: E-0038
 owner: alex
 created: 2026-12-11T19:10:29Z
-updated: 2026-12-11T19:21:40Z
+updated: 2026-12-11T19:58:17Z
 transitions: []
 tags: [cli]
 topics: [agents, workflow, harness]
@@ -40,10 +40,10 @@ cost_of_delay:
   at: 2026-12-11T19:21:40Z
 forecast:
   duration: 37m
-  delivery: 2026-12-12T04:05:00Z
-  basis: "flai forecast: median 116 s per unit of size over 164 done feature stories on claude-opus-5-5 in the large band, times size 19 (4 criteria, 15 touches), kept until S-0951's decision lets the planner size it again."
-  by: planner-E-0038
-  at: 2026-12-11T19:18:29Z
+  delivery: 2026-12-12T04:44:00Z
+  basis: "Its own forecast of 37m; 10th in the pull order with an in-progress limit of 2, behind S-0947, S-0951, S-0943, S-0241, S-0935, S-0944, S-0945, S-0946, S-0948, S-0949 and S-0950."
+  by: flai
+  at: 2026-12-11T19:58:17Z
 ---
 # S-0952 A testing agent and a close-out agent run where the workflow file names them, each on the harness and model the operator chose
 
