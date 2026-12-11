@@ -494,6 +494,35 @@ Every role's page edits its role's settings the same way, on its Settings tab: t
 
 The same settings are changed in a shell with `flai manifest set` ([Changing the strategic agents' settings](flai.md#changing-the-strategic-agents-settings)).
 
+## Story agent
+
+Story agent shows the agents that work your stories, one run for each story. Find it in the rail's Agents group, after the roles' pages, at `/agents/story-agent`. It has the header and tabs every [role's page](#a-roles-page) has, with no controls of its own: stop a story's agent from the [Activity](#activity) page.
+
+- **The state** is **Off** while the `agent` host action is off, **Running** while a story's agent runs, and **Idle** otherwise.
+- **The agent host action**, on Overview, says whether `flai serve` starts a story's agent here. While it is off, the page gives the command that turns it on, to run on the host in the project: `flai serve enable agent`.
+- **Running now**, on Overview, shows the newest run under way: its story, how its agent stands, its agent, when it started, and its stream window.
+- **Runs under way**, on Overview after it, lists every story's agent that runs now, with its story, how it stands, and when it started.
+- **Runs**, on its own tab, lists each story's newest run, newest first. Each shows its story, how its agent stands (working, waiting, failed, or worked, and why), when it started and ended, and how it went.
+- **Settings**, on their own tab, are shown and not changed. **Automatic restarts** is how many times in a row `flai serve` restarts a story's agent on its own after it ends with its story in progress: 2 when unset, 0 for never, the same for every project on the host. It is a setting of the host, not of `system-flow.yaml`, and the page says flai's host API does not report its value. Set it on the host with `flai serve agent set --auto-restarts <n>` ([settings](../operators/settings.md)). Below it are the harness, model, and provider of the project's default agent, which the [Agents](#agents) settings page sets.
+- **Activity**, on its own tab, is made of the runs: an entry when each started, and one when it ended, with how it went and why. A run that could not start has one entry, with its error. Activity shows 20 entries a page, newest first, and pages as [A role's page](#a-roles-page) says. No activity document records a story's agent, so the entries have no cost.
+
+The page reads itself again when a story's agent starts or ends, when a work item or a thread changes, every 15 seconds while a run is under way, and when `system-flow.yaml` changes.
+
+## Explorer
+
+Explorer shows the sub-agent a story's agent hands searches to ([Sub-agents](flai.md#sub-agents)). Find it in the rail's Agents group, after Story agent, at `/agents/explorer`. It has the header and tabs every [role's page](#a-roles-page) has, and a Stories tab.
+
+- **The state** is **Off** while the `agent` host action is off and **Idle** otherwise. The story's agent starts the explorer, and `flai serve` starts it only by starting a story's agent, so the Overview names `flai serve enable agent` while the action is off.
+- **Runs** and **Activity** are empty: flai records no sub-agent's runs.
+- **Stories**, on its own tab, says flai records no sub-agent use yet, so it lists no story whose runs used the explorer.
+- **Settings**, on their own tab, are shown and not changed: the role, `explore`, and the harness and model the project's default agent names for it. A harness or model it does not name reads "as the story's agent": the explorer then runs in the story's agent's session, on its harness and model. The [Agents](#agents) settings page sets them, and the tab links it.
+
+## Verifier
+
+Verifier shows the sub-agent a story's agent hands the review of a large diff against the story's criteria and the conventions to ([Sub-agents](flai.md#sub-agents)). Find it in the rail's Agents group, after Explorer, at `/agents/verifier`. It is the Explorer page for the `verify` role: the same state, the same empty Runs and Activity, a Stories tab that says flai records no sub-agent use yet, and Settings that show the role's harness and model and link the [Agents](#agents) settings page.
+
+On the Story agent, Explorer, and Verifier pages, while the operator has the `settings` host action off, the Settings tab says every change of these settings from the dashboard needs it and gives the command to run on the host, in the project: `flai serve enable settings`.
+
 ## Charts
 
 Charts plots the flow metrics `flai stats` computes, so the numbers are the same in both places. You choose a chart from Charts in the nav rail, which lists them in four groups: flow, usage, planning, and strategic ([The header](#the-header)). The page has no list of its own and takes its whole width. It reads from the top down:
