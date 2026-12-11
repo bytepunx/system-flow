@@ -43,7 +43,8 @@ func Target(w workflow.Workflow, it *workitem.Item) string {
 // Thread opens the send back's thread on story, by storygit.SentBackAuthor,
 // titled title and saying text at now, or adds text to the one still open
 // from an earlier send back, which flai serve starts story's agent on
-// (ADR-0248). title begins with storygit.SentBackPrefix.
+// (ADR-0248). title begins with storygit.SentBackPrefix. On a story finished
+// meanwhile it is on system-flow.yaml (ADR-0365).
 func Thread(repo *workitem.Repo, story, title, text string, now time.Time) (*threads.Thread, error) {
 	all, err := threads.For(repo, story)
 	if err != nil {
@@ -54,7 +55,13 @@ func Thread(repo *workitem.Repo, story, title, text string, now time.Time) (*thr
 			return threads.Reply(repo, th.ID, storygit.SentBackAuthor, text, now)
 		}
 	}
-	return threads.New(repo, threads.NewOptions{Title: title, On: story, Author: storygit.SentBackAuthor, Text: text, Now: now})
+	// one on a story finished meanwhile is on system-flow.yaml
+	if open, err := threads.OpenByFlai(repo, story, storygit.SentBackAuthor, title); err != nil {
+		return nil, err
+	} else if len(open) > 0 {
+		return threads.Reply(repo, open[0].ID, storygit.SentBackAuthor, text, now)
+	}
+	return threads.NewByFlai(repo, threads.NewOptions{Title: title, On: story, Author: storygit.SentBackAuthor, Text: text, Now: now})
 }
 
 // CommitSubject is the subject of the commit of what a send back of story

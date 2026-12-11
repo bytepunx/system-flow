@@ -687,7 +687,7 @@ func (p *forgePass) settle(repo *workitem.Repo, st ForgeState) {
 	case st.Thread != "" && st.ThreadReason == st.Reason:
 		// resolved by someone while the same failure stands
 	default:
-		opened, err := threads.New(repo, threads.NewOptions{Title: failureTitle(st.Story), On: st.Story, Author: forgeAuthor, Text: failureText(st), Now: now})
+		opened, err := threads.NewByFlai(repo, threads.NewOptions{Title: failureTitle(st.Story), On: st.Story, Author: forgeAuthor, Text: failureText(st), Now: now})
 		if err != nil {
 			p.o.Logger.Warn("forge failure thread not opened", "component", "serve", "root", p.e.Root, "story", st.Story, "err", err.Error())
 			return
@@ -757,17 +757,11 @@ func acceptanceStates(flow workflow.Workflow) string {
 
 // failureThread is the open thread flai serve opened on story for a failure, or nil.
 func failureThread(repo *workitem.Repo, story string) *threads.Thread {
-	all, err := threads.For(repo, story)
-	if err != nil {
+	open, err := threads.OpenByFlai(repo, story, forgeAuthor, failureTitle(story))
+	if err != nil || len(open) == 0 {
 		return nil
 	}
-	title := workitem.CleanTitle(failureTitle(story))
-	for _, th := range all {
-		if th.Open() && th.Opener() == forgeAuthor && th.Title == title {
-			return th
-		}
-	}
-	return nil
+	return open[0]
 }
 
 func failureTitle(story string) string {

@@ -1768,7 +1768,7 @@ func (p *klusterPass) teardown(ctx context.Context, repo *workitem.Repo, j klust
 		p.journalJob(j, "failed", fmt.Sprintf("teardown of %s's namespace %s failed %s: %s", j.story, ns, f.where(), f.err))
 		p.o.Logger.Warn("kluster teardown failed", "component", "serve", "root", p.e.Root, "story", j.story, "namespace", ns, "step", f.step, "exit_code", f.exit, "log", f.log, "by", j.asker())
 		if !j.asked() {
-			p.report(repo, teardownAnchor(it), teardownFailureTitle(j.story), teardownFailureText(it, ns, r.Commit, f))
+			p.report(repo, j.story, teardownFailureTitle(j.story), teardownFailureText(it, ns, r.Commit, f))
 		}
 		end.outcome, end.fail, end.log = kluster.OutcomeFailed, f, f.log
 	default:
@@ -1777,7 +1777,6 @@ func (p *klusterPass) teardown(ctx context.Context, repo *workitem.Repo, j klust
 		p.o.Logger.Info("kluster teardown passed", "component", "serve", "root", p.e.Root, "story", j.story, "namespace", ns, "by", j.asker())
 		why := fmt.Sprintf("flai serve tore down %s's namespace %s.", j.story, ns)
 		p.clear(repo, j.story, teardownFailureTitle(j.story), why)
-		p.clear(repo, manifest.File, teardownFailureTitle(j.story), why)
 		if flow.Closed(it.Status) {
 			why = fmt.Sprintf("%s is %s, and flai serve tore down its namespace %s.", j.story, it.Status, ns)
 			p.clear(repo, j.story, klusterFailureTitle(j.story), why)
@@ -1785,16 +1784,6 @@ func (p *klusterPass) teardown(ctx context.Context, repo *workitem.Repo, j klust
 		}
 	}
 	return end
-}
-
-// teardownAnchor is where a story's teardown failure thread goes: on the
-// story, or on the manifest once the story is archived, since a thread on an
-// archived item is a finding of its own.
-func teardownAnchor(it *workitem.Item) string {
-	if it.Archived {
-		return manifest.File
-	}
-	return it.ID
 }
 
 // promote promotes the main branch's head into the default namespace, and
@@ -1841,7 +1830,9 @@ func (p *klusterPass) promote(ctx context.Context, repo *workitem.Repo) {
 }
 
 // report opens the thread titled title on on, an item or a path, or adds text
-// to the one open, and answers the thread; nil when none could be opened.
+// to the one open, and answers the thread; nil when none could be opened. On
+// an item that is finished, as a torn down one often is, the thread is on
+// system-flow.yaml (ADR-0365).
 func (p *klusterPass) report(repo *workitem.Repo, on, title, text string) *threads.Thread {
 	now := p.o.Now()
 	if th := klusterThread(repo, on, title); th != nil {
@@ -1850,7 +1841,7 @@ func (p *klusterPass) report(repo *workitem.Repo, on, title, text string) *threa
 		}
 		return th
 	}
-	th, err := threads.New(repo, threads.NewOptions{Title: title, On: on, Author: forgeAuthor, Text: text, Now: now})
+	th, err := threads.NewByFlai(repo, threads.NewOptions{Title: title, On: on, Author: forgeAuthor, Text: text, Now: now})
 	if err != nil {
 		p.o.Logger.Warn("kluster failure thread not opened", "component", "serve", "root", p.e.Root, "on", on, "err", err.Error())
 		return nil
@@ -1858,14 +1849,14 @@ func (p *klusterPass) report(repo *workitem.Repo, on, title, text string) *threa
 	return th
 }
 
-// clear resolves the thread titled title on on, if one is open, saying why.
+// clear resolves the threads titled title on on, or on system-flow.yaml in
+// its place, that are open, saying why.
 func (p *klusterPass) clear(repo *workitem.Repo, on, title, why string) {
-	th := klusterThread(repo, on, title)
-	if th == nil {
-		return
-	}
-	if _, err := threads.Resolve(repo, th.ID, forgeAuthor, why, p.o.Now()); err != nil {
-		p.o.Logger.Warn("kluster failure thread not resolved", "component", "serve", "root", p.e.Root, "on", on, "thread", th.ID, "err", err.Error())
+	open, _ := threads.OpenByFlai(repo, on, forgeAuthor, title)
+	for _, th := range open {
+		if _, err := threads.Resolve(repo, th.ID, forgeAuthor, why, p.o.Now()); err != nil {
+			p.o.Logger.Warn("kluster failure thread not resolved", "component", "serve", "root", p.e.Root, "on", on, "thread", th.ID, "err", err.Error())
+		}
 	}
 }
 
@@ -1893,19 +1884,13 @@ func (p *klusterPass) journalBy(by, outcome, detail string) {
 }
 
 // klusterThread is the open thread titled title that flai serve opened on
-// on, an item or a path, or nil.
+// on, an item or a path, or on system-flow.yaml in its place, or nil.
 func klusterThread(repo *workitem.Repo, on, title string) *threads.Thread {
-	all, err := threads.For(repo, on)
-	if err != nil {
+	open, err := threads.OpenByFlai(repo, on, forgeAuthor, title)
+	if err != nil || len(open) == 0 {
 		return nil
 	}
-	title = workitem.CleanTitle(title)
-	for _, th := range all {
-		if th.Open() && th.Opener() == forgeAuthor && th.Title == title {
-			return th
-		}
-	}
-	return nil
+	return open[0]
 }
 
 func klusterFailureTitle(story string) string {

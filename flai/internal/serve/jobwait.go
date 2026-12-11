@@ -99,7 +99,7 @@ func (p *verifyPass) watchWaits(now time.Time) {
 		if j.WaitsOn == nil || now.Sub(j.WaitsOn.Since) < jobWaitLimit || reported[id] {
 			continue
 		}
-		th, err := threads.New(repo, threads.NewOptions{Title: sendback.JobWaitTitle(j.Story, waitingJobName(j.Kind), j.ID), On: j.Story,
+		th, err := threads.NewByFlai(repo, threads.NewOptions{Title: sendback.JobWaitTitle(j.Story, waitingJobName(j.Kind), j.ID), On: j.Story,
 			Author: jobWaitAuthor, Text: p.waitText(j, now), Now: now, OperatorOnly: true})
 		if err != nil {
 			p.o.Logger.Warn("job wait not reported", "component", "serve", "root", p.e.Root, "story", j.Story, "job_id", j.ID, "err", err.Error())

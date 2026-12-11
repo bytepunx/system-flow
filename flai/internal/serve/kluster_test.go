@@ -1199,6 +1199,43 @@ func TestAFailedTeardownOpensOneThreadAndIsNotTriedAgainUntilTheStoryMoves(t *te
 	}
 }
 
+// S-0929: a teardown that fails once its story is cancelled opens its thread
+// on the manifest, since none opens on a finished story; a second failure
+// adds to it, and a passing teardown resolves it.
+func TestACancelledStorysFailedTeardownOpensOneThreadOnTheManifest(t *testing.T) {
+	lab := newKlusterLab(t, klusterBlock)
+	story := lab.inReview("Stuck", klHeadA)
+	lab.round()
+	ns, _ := kluster.StoryNamespace(story)
+	lab.kluster.teardownErr = &kluster.StepError{Namespace: ns, Step: kluster.StepTeardown, ExitCode: 2, Log: kluster.LogPath(lab.root, ns, kluster.StepTeardown), Err: errors.New("exit status 2")}
+	lab.move(story, workitem.InProgress)
+	lab.move(story, workitem.Cancelled)
+	lab.round()
+	if ths := lab.titled(story, teardownFailureTitle(story)); len(ths) != 0 {
+		t.Fatalf("a failed teardown opened %d threads on a cancelled story, want none", len(ths))
+	}
+	ths := lab.titled(manifest.File, teardownFailureTitle(story))
+	if len(ths) != 1 || !strings.Contains(ths[0].Body, "because "+story+" is cancelled") {
+		t.Fatalf("threads on %s after a failed teardown of a cancelled story: %+v", manifest.File, ths)
+	}
+
+	lab.move(story, workitem.Backlog)
+	lab.round()
+	if ths := lab.titled(manifest.File, teardownFailureTitle(story)); len(ths) != 1 || len(ths[0].Entries()) != 2 {
+		t.Fatalf("a second failure should add to the one thread: %+v", ths)
+	}
+	if ths := lab.titled(story, teardownFailureTitle(story)); len(ths) != 0 {
+		t.Fatalf("a second failure opened another thread on %s", story)
+	}
+
+	lab.kluster.teardownErr = nil
+	lab.move(story, workitem.Ready)
+	lab.round()
+	if ths := lab.titled(manifest.File, teardownFailureTitle(story)); len(ths) != 1 || ths[0].Open() {
+		t.Fatalf("a passing teardown should resolve the one failure thread: %+v", ths)
+	}
+}
+
 func TestAFailedPromotionOpensOneThreadOnTheManifestAndAPassResolvesIt(t *testing.T) {
 	lab := newKlusterLab(t, klusterBlock)
 	first := lab.inReview("First", klHeadA)

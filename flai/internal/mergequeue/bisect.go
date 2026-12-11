@@ -400,15 +400,10 @@ func openFailing(repo *workitem.Repo, batch *Batch, failed Result, text string, 
 		Title: fmt.Sprintf("Merge queue batch %s fails with %s at %s", batch.ID, story, failed.StoppedAt),
 		On:    story, Author: sendBackAuthor, Text: text, Now: now,
 	}
-	if all, err := threads.For(repo, story); err == nil {
-		title := workitem.CleanTitle(opt.Title)
-		for _, th := range all {
-			if th.Open() && th.Opener() == sendBackAuthor && th.Title == title {
-				return th, nil
-			}
-		}
+	if open, err := threads.OpenByFlai(repo, story, sendBackAuthor, opt.Title); err == nil && len(open) > 0 {
+		return open[0], nil
 	}
-	return threads.New(repo, opt)
+	return threads.NewByFlai(repo, opt)
 }
 
 // quoteFindings puts a failing tier's findings in the thread's code block;

@@ -437,7 +437,7 @@ func (l *launcher) stopRestarting(repo *workitem.Repo, cfg AgentConfig, run *Age
 		run.Story, times, limit, restartWhy(run), countedRuns(repo, run.Story, ends))
 	at := l.now().UTC()
 	entry := hostapi.Entry{At: at.Format(time.RFC3339), Action: hostapi.ActionAgent, Method: "serve.agent", Project: l.entry.Key, Root: l.entry.Root, By: limitAuthor}
-	th, err := threads.New(repo, threads.NewOptions{Title: fmt.Sprintf("%s's agent ended %s with the story in progress; restart it when it should go on", run.Story, times), On: run.Story, Author: limitAuthor, Text: text, Now: at})
+	th, err := threads.NewByFlai(repo, threads.NewOptions{Title: fmt.Sprintf("%s's agent ended %s with the story in progress; restart it when it should go on", run.Story, times), On: run.Story, Author: limitAuthor, Text: text, Now: at})
 	if err != nil {
 		if l.untold == nil {
 			l.untold = map[string]bool{}

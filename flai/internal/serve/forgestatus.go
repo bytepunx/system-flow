@@ -281,19 +281,14 @@ func (p *forgePass) openSendBack(repo *workitem.Repo, st forge.Status, fresh []f
 		return sendBackText(st, fresh, fenced) + "\n\n" + sendBackNext(st.Story, review, to)
 	}
 	opt := threads.NewOptions{Title: sendBackTitle(st, fresh), On: st.Story, Author: forgeAuthor, Text: text(false), Now: now}
-	if all, err := threads.For(repo, st.Story); err == nil {
-		title := workitem.CleanTitle(opt.Title)
-		for _, th := range all {
-			if th.Open() && th.Opener() == forgeAuthor && th.Title == title {
-				return th, nil
-			}
-		}
+	if open, err := threads.OpenByFlai(repo, st.Story, forgeAuthor, opt.Title); err == nil && len(open) > 0 {
+		return open[0], nil
 	}
-	th, err := threads.New(repo, opt)
+	th, err := threads.NewByFlai(repo, opt)
 	var lint *mdlint.Error
 	if errors.As(err, &lint) {
 		opt.Text = text(true)
-		return threads.New(repo, opt)
+		return threads.NewByFlai(repo, opt)
 	}
 	return th, err
 }
