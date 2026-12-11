@@ -3,10 +3,10 @@ id: S-0936
 type: story
 nature: remediation
 title: TestLayerGivesTheArgumentsScriptsAgentImageGives looks for PNPM_VERSION in install-tools.sh, which S-0905 moved to scripts/tools/pnpm/package.json, and fails on main
-status: in-progress
+status: done
 owner: alex
 created: 2026-12-11T04:44:27Z
-updated: 2026-12-11T07:48:46Z
+updated: 2026-12-11T08:18:12Z
 transitions:
   - to: ready
     at: 2026-12-11T05:13:41Z
@@ -14,6 +14,12 @@ transitions:
   - to: in-progress
     at: 2026-12-11T07:37:04Z
     by: agent-S-0936
+  - to: review
+    at: 2026-12-11T08:16:46Z
+    by: agent-S-0936
+  - to: done
+    at: 2026-12-11T08:18:12Z
+    by: orchestrator
 tags: [flai]
 topics: [testing]
 touches: [flai/internal/agentimage/layer_test.go, design/issues/I-0464-testlayergivestheargumentsscriptsagentimagegives-looks-for-pnpm-version-in.md, design/issues/summary.md]
@@ -24,20 +30,20 @@ agent:
     effort: high
 usage:
   source: log
-  seconds: 701
-  estimated: true
-  priced_by: estimate
+  seconds: 2386
+  priced_by: harness
   turns:
     - day: 2026-12-11
+      ceremony: 1
       test_runs: 2
-      work: 14
+      work: 52
   models:
     - model: claude-opus-5-5
-      input: 36
-      output: 190
-      cache_read: 2943152
-      cache_write: 230275
-      cost: 1.2627
+      input: 116
+      output: 12441
+      cache_read: 13109288
+      cache_write: 245705
+      cost: 4.8368
   strategic:
     - kind: planner
       seconds: 114
@@ -112,3 +118,13 @@ Figures:
 - Cost of delay 2.5 USD a week, down from the 25 USD that flai's inputs give: 10m lost per 168h cycle at 150 USD an hour. That loss stopped when fd8d6e9df reached main on 2026-12-10. What is left is an open issue that `design/issues/summary.md` still lists: about 1m a cycle, or 2.5 USD a week. The inputs are left as flai set them.
 
 The story names no `after`. It reads nothing that an open story writes.
+
+### Accepted by the orchestrator
+
+- Verified: 44f690e194cde8276a8b01225491c6db57ff4960
+- At: 2026-12-11T08:18:12Z
+
+Verdict: meets both acceptance criteria and breaks no convention, verified at 44f690e194cde8276a8b01225491c6db57ff4960
+
+- 1: flai/internal/agentimage/layer_test.go
+- 2: design/issues/I-0464-testlayergivestheargumentsscriptsagentimagegives-looks-for-pnpm-version-in.md, design/issues/summary.md

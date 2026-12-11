@@ -24,16 +24,16 @@ touches: [design/issues/I-0464-testlayergivestheargumentsscriptsagentimagegives-
 after: [T-3968]
 usage:
   source: log
-  seconds: 0
+  seconds: 2
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
       input: 2
-      output: 16
-      cache_read: 244249
-      cache_write: 1434
-      cost: 0.0978
+      output: 229
+      cache_read: 241163
+      cache_write: 4520
+      cost: 0.089
 ---
 # T-3969 Close I-0464, citing fd8d6e9df and the test's new guard
 

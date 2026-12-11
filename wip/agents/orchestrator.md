@@ -1,9 +1,9 @@
 ---
 kind: orchestrator
-accrued_cost: 2413.3492
-accrued_seconds: 1606681
-tasks_completed: 5076
-last_run: 2026-12-11T07:53:59Z
+accrued_cost: 2414.0357
+accrued_seconds: 1606800
+tasks_completed: 5082
+last_run: 2026-12-11T08:09:47Z
 ---
 
 # Orchestrator activity
@@ -35572,6 +35572,48 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: S-0933
 - Seconds: 67
 - Cost: 0.2226 USD, estimated
+
+### 2026-12-11T07:54:29Z
+
+- Summary: Published S-0933 under the threshold policy (count 1 at or over the threshold of 1, value 25 USD a week): flai 1.115.63 to 1.115.64 (flai/v1.115.64) and flaiover 0.66.3 to 0.66.4 (flaiover/v0.66.4), pushed.
+- Items: S-0933
+- Seconds: 30
+- Cost: 0.0758 USD, estimated
+
+### 2026-12-11T07:54:53Z
+
+- Summary: S-0933 is accepted at `8b2618f5baaf` and published as `flai/v1.115.64` and `flaiover/v0.66.4`. The close-out passed at the branch's head, and the verifier found both criteria met.
+- Items: none
+- Seconds: 24
+- Cost: 0.1429 USD, estimated
+
+### 2026-12-11T07:55:25Z
+
+- Summary: Published nothing after S-0933's acceptance: the threshold policy is not met (0 stories pending of a count of 1, 0 of 1000 USD), because flai/v1.115.64 and flaiover/v0.66.4 (a97098fb7, 2026-12-11T07:54:22Z) already released S-0933
+- Items: S-0933
+- Seconds: 7
+- Cost: 0.0919 USD, estimated
+
+### 2026-12-11T07:55:49Z
+
+- Summary: I published nothing, because S-0933 is already released in `flai/v1.115.64` and `flaiover/v0.66.4`, and `origin/main` has that commit. The release threshold is not met: no accepted story is waiting.
+- Items: none
+- Seconds: 24
+- Cost: 0.1046 USD, estimated
+
+### 2026-12-11T08:09:28Z
+
+- Summary: Left S-0940 in review: its close-out passed at its head 921de7e181a9, and the acceptance preview's only blockers are the open threads TH-1445 (the operator's cost of delay decision, recommended time_lost_per_cycle 1h, 150 USD a week) and TH-1455 (mine, asking for it). Opened no new thread and ran no verifier at this head, which the run that accepts must do
+- Items: S-0940
+- Seconds: 15
+- Cost: 0.1140 USD, estimated
+
+### 2026-12-11T08:09:47Z
+
+- Summary: S-0940 stays in review, because TH-1445, its open cost of delay question, still blocks acceptance.
+- Items: none
+- Seconds: 19
+- Cost: 0.1573 USD, estimated
 
 ## Refusals
 

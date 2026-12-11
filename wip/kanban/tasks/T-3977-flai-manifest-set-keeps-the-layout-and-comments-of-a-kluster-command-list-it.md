@@ -3,12 +3,18 @@ id: T-3977
 type: task
 nature: remediation
 title: flai manifest set keeps the layout and comments of a kluster command list it writes again
-status: backlog
+status: in-progress
 parent: S-0939
 owner: alex
 created: 2026-12-11T05:22:45Z
-updated: 2026-12-11T05:22:45Z
-transitions: []
+updated: 2026-12-11T08:07:11Z
+transitions:
+  - to: ready
+    at: 2026-12-11T08:07:11Z
+    by: system-flow
+  - to: in-progress
+    at: 2026-12-11T08:07:11Z
+    by: system-flow
 stream: S-0939
 tags: [flai]
 touches: [flai/internal/manifest/settings.go, flai/internal/manifest/settings_test.go]

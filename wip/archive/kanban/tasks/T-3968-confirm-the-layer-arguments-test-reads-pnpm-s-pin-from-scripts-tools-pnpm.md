@@ -25,14 +25,14 @@ usage:
   source: log
   seconds: 659
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 22
-      output: 94
-      cache_read: 2320172
-      cache_write: 24103
-      cost: 0.9327
+      input: 20
+      output: 2184
+      cache_read: 2301147
+      cache_write: 43130
+      cost: 0.849
 ---
 # T-3968 Confirm the layer arguments test reads pnpm's pin from scripts/tools/pnpm/package.json, and make it fail by name if the pin moves again
 

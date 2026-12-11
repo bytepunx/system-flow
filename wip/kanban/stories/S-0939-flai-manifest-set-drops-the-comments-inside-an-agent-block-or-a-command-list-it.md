@@ -6,7 +6,7 @@ title: flai manifest set drops the comments inside an agent block or a command l
 status: in-progress
 owner: alex
 created: 2026-12-11T04:44:30Z
-updated: 2026-12-11T07:54:00Z
+updated: 2026-12-11T08:06:55Z
 transitions:
   - to: ready
     at: 2026-12-11T05:25:36Z
@@ -16,16 +16,28 @@ transitions:
     by: agent-S-0939
 tags: [flai]
 topics: [cli]
-touches: [flai/internal/manifest/settings.go, flai/internal/manifest/settings_list.go, flai/internal/manifest/projects.go, flai/internal/manifest/settings_test.go, flai/cmd/manifest.go, docs/users/flai.md, docs/users/flai-reference.md, design/system/project-manifest.md, design/issues/I-0465-flai-manifest-set-drops-the-comments-inside-an-agent-block-or-a-command-list-it.md, design/issues/summary.md]
+touches: [flai/internal/manifest/settings.go, flai/internal/manifest/settings_list.go, flai/internal/manifest/projects.go, flai/internal/manifest/settings_test.go, flai/cmd/manifest.go, docs/users/flai.md, docs/users/flai-reference.md, design/system/project-manifest.md, design/issues/I-0465-flai-manifest-set-drops-the-comments-inside-an-agent-block-or-a-command-list-it.md, design/issues/summary.md, flai/internal/manifest/agent.go]
 agent:
   harness: claude-code
   model: claude-opus-5-5
   config:
     effort: high
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 790
+  estimated: true
+  priced_by: estimate
+  turns:
+    - day: 2026-12-11
+      test_runs: 1
+      work: 8
+  models:
+    - model: claude-opus-5-5
+      input: 20
+      output: 95
+      cache_read: 1514246
+      cache_write: 283658
+      cost: 0.7155
   strategic:
     - kind: planner
       seconds: 177

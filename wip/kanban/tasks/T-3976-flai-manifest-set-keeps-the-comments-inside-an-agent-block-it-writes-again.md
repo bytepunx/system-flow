@@ -3,15 +3,36 @@ id: T-3976
 type: task
 nature: remediation
 title: flai manifest set keeps the comments inside an agent block it writes again
-status: backlog
+status: done
 parent: S-0939
 owner: alex
 created: 2026-12-11T05:22:39Z
-updated: 2026-12-11T05:22:39Z
-transitions: []
+updated: 2026-12-11T08:06:55Z
+transitions:
+  - to: ready
+    at: 2026-12-11T07:55:52Z
+    by: agent-S-0939
+  - to: in-progress
+    at: 2026-12-11T07:55:52Z
+    by: agent-S-0939
+  - to: done
+    at: 2026-12-11T08:06:55Z
+    by: agent-S-0939
 stream: S-0939
 tags: [flai]
-touches: [flai/internal/manifest/settings_list.go, flai/internal/manifest/settings.go, flai/internal/manifest/settings_test.go]
+touches: [flai/internal/manifest/settings_list.go, flai/internal/manifest/settings.go, flai/internal/manifest/settings_test.go, flai/internal/manifest/agent.go]
+usage:
+  source: log
+  seconds: 662
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-5
+      input: 6
+      output: 10
+      cache_read: 859937
+      cache_write: 23615
+      cost: 0.3516
 ---
 # T-3976 flai manifest set keeps the comments inside an agent block it writes again
 
