@@ -6,8 +6,8 @@ sources: [S-0824, T-3553]
 topics: [verify, serve, dashboard]
 paths: [flai/internal/closeout/closeout.go, flai/internal/hostapi/resolve_status.go]
 date: 2026-11-29
-status: active
-absorbed_by: ""
+status: absorbed
+absorbed_by: "design/system/flai-cli.md#the-close-out-job"
 asked_again: []
 cited: []
 ---

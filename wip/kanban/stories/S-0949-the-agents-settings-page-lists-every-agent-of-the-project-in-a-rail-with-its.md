@@ -1,0 +1,89 @@
+---
+id: S-0949
+type: story
+nature: feature
+title: The Agents settings page lists every agent of the project in a rail with its harness and model, and sets each one's harness, model, and options
+status: backlog
+parent: E-0038
+owner: alex
+created: 2026-12-11T19:09:51Z
+updated: 2026-12-11T19:21:57Z
+transitions: []
+tags: [dashboard]
+topics: [agents, harness, settings]
+touches: [flaiover/src/lib/components/AgentsPanel.svelte, flaiover/src/lib/components/AgentsPanel.svelte.test.ts, flaiover/src/lib/agents.ts, flaiover/src/lib/agents.test.ts, flaiover/src/lib/components/AgentFields.svelte, flaiover/src/lib/components/SettingsPanel.svelte, flaiover/src/lib/components/SettingsPanel.svelte.test.ts, flaiover/src/lib/settingspages.ts, flaiover/src/lib/settingspages.test.ts, flaiover/src/lib/settings.ts, flaiover/src/lib/settings.test.ts, flaiover/src/routes/api/settings/+server.ts, design/components/flaiover/src/lib/components/AgentsPanel.examples.json, design/system/flaiover-dashboard.md, docs/users/flaiover.md]
+after: [S-0944]
+agent:
+  harness: claude-code
+  model: claude-opus-5-5
+  config:
+    effort: high
+usage:
+  source: sum
+  seconds: 0
+  models: []
+  strategic:
+    - kind: orchestrator
+      seconds: 6
+      estimated: true
+      models:
+        - model: claude-opus-5-5
+          input: 2
+          output: 13
+          cache_read: 70235
+          cache_write: 17508
+          cost: 0.0306
+cost_of_delay:
+  value: 32.8
+  by: planner-E-0038
+  at: 2026-12-11T19:21:12Z
+forecast:
+  duration: 41m
+  delivery: 2026-12-12T00:32:00Z
+  basis: "flai forecast: median 116 s per unit of size over 164 done feature stories on claude-opus-5-5 in the large band, times size 21 (6 criteria, 15 touches), kept as given."
+  by: planner-E-0038
+  at: 2026-12-11T19:18:25Z
+finalized:
+  by: orchestrator
+  at: 2026-12-11T19:21:57Z
+---
+# S-0949 The Agents settings page lists every agent of the project in a rail with its harness and model, and sets each one's harness, model, and options
+
+## Goal
+
+The Agents settings page today is a default agent form, a Providers section, and a read-only Planning again section, and each strategic agent's harness and model is set on its own page. Make it the one place where the operator sees and sets which agents the project runs and on what: a vertical rail with a tile for each agent of the project, and for the selected agent only its enablement, its harness, chosen from the project's harnesses by name, its model and version, and its command-line options. Everything else an agent has is on its own page under the rail's Agents group.
+
+## Acceptance criteria
+
+- [ ] The rail has a tile for each agent of the project: the story's agent, the explorer, the verifier, the planner, the orchestrator, the analyzer, the curator, and each role a role file defines, each showing whether it is enabled, its model and version, and its harness's name, or that it uses the project's default.
+- [ ] Right-clicking a tile, or long-pressing it on touch, opens a menu that enables or disables the agent.
+- [ ] The selected agent's pane sets its enablement, its harness from a list of the project's harnesses by name, its model, and its options one `key=value` a line, and saves through `flai manifest set`; a disabled harness is listed but marked, and a refusal is said beside its field.
+- [ ] The pane links to the agent's own page where it has one, and the Planning again section is gone from this page.
+- [ ] Every change needs the `settings` host action for the project, and the page says so and names the command while it is off.
+- [ ] `design/system/flaiover-dashboard.md` and the Agents section of `docs/users/flaiover.md` describe the page.
+
+## Tasks
+- T-4013 Work out the Agents page's model: a tile per agent with its enablement, model, and harness, and the manifest keys each change sets
+- T-4014 Build the AgentsPanel on /settings/agents: the rail of agent tiles, the enable menu, and the pane for harness, model, and options
+- T-4015 Describe the Agents settings page in the dashboard design and the user guide
+
+## Notes
+
+This story writes the Agents section of `docs/users/flaiover.md` and its paragraph in `design/system/flaiover-dashboard.md`. The Providers section is removed with the providers themselves, by the story that folds them into harnesses. New agents, the assistant and the workflow agents, add their tiles in their own stories.
+
+### Planning
+
+Touches, and where each came from:
+
+- `flaiover/src/lib/agents.ts` and its test: layout, a new model of the agents beside `settings.ts` (T-4013).
+- `flaiover/src/lib/settings.ts` and its test: layout, the changes the page sends (T-4013).
+- `flaiover/src/lib/components/AgentsPanel.svelte` and its test and examples, `AgentFields.svelte`, `SettingsPanel.svelte` and its test (its `default-agent` and `planning` sections are the Agents page today), `settingspages.ts` and its test, `flaiover/src/routes/api/settings/+server.ts`: layout (T-4014). It reuses `PageSidebar` and `Menu`, unchanged.
+- `design/system/flaiover-dashboard.md`, `docs/users/flaiover.md`: the criteria name them (T-4015).
+- Left out: flai's documents `flai touches suggest` ranks first for these seeds, which this dashboard-only story does not change.
+
+`after`: S-0944. The tiles and the pane read each agent's harness name and `enabled` and the project's harnesses from `settings.get`, and save the `enabled` keys of the `flai manifest set` catalog, all of which S-0944 adds.
+
+Figures:
+
+- Forecast 41m, delivery 2026-12-12T00:32:00Z: `flai forecast` as given, 116 s per unit of size over 164 done feature stories on claude-opus-5-5 in the large band, times size 21. Kept.
+- Cost of delay 32.80 USD a week: `flai cod`, the 41m share of E-0038's 500 USD a week penalty over 10h25m forecast for its 14 open stories. Kept as computed.

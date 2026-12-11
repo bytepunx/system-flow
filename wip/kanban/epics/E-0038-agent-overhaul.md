@@ -3,13 +3,56 @@ id: E-0038
 type: epic
 nature: feature
 title: Agent Overhaul
-status: backlog
+status: in-progress
 owner: alex
 created: 2026-12-11T19:02:37Z
-updated: 2026-12-11T19:02:37Z
-transitions: []
+updated: 2026-12-11T19:22:40Z
+transitions:
+  - to: ready
+    at: 2026-12-11T19:22:34Z
+    by: orchestrator
+  - to: in-progress
+    at: 2026-12-11T19:22:40Z
+    by: agent-S-0947
 tags: [dashboard, cli]
 touches: [flaiover/src, flai/cmd]
+usage:
+  source: sum
+  seconds: 1422
+  estimated: true
+  priced_by: estimate
+  turns:
+    - day: 2026-12-11
+      ceremony: 1
+      work: 27
+  models:
+    - model: claude-opus-5-5
+      input: 272
+      output: 1408
+      cache_read: 14568052
+      cache_write: 585568
+      cost: 6.0401
+  strategic:
+    - kind: planner
+      seconds: 399
+      estimated: true
+      models:
+        - model: claude-opus-5-5
+          input: 71
+          output: 40836
+          cache_read: 10413783
+          cache_write: 140686
+          cost: 4.0252
+    - kind: orchestrator
+      seconds: 226
+      estimated: true
+      models:
+        - model: claude-opus-5-5
+          input: 72
+          output: 428
+          cache_read: 2789890
+          cache_write: 379811
+          cost: 1.1041
 cost_of_delay:
   inputs:
     penalty_per_week: 500
@@ -88,5 +131,21 @@ As of now, system flow uses different agents at different stages of the story's 
 Create and name agents for testing and close-out tasks where a user would be likely to want to have a different harness/model in use for different types of work. Ensure that the way these agents are set up makes them pluggable into workflows.
 
 ## Stories
+- S-0943 A project keeps named harnesses of its own, each with a type, an enabled flag, and its settings, seeded with Claude Code (Default)
+- S-0944 Every agent names a project harness by its name and can be turned off, and each harness says which agents use it
+- S-0945 A harness carries its own provider, and the host's providers map and an agent's provider key are retired
+- S-0946 flai tests a harness's settings and names each problem before an agent starts on it
+- S-0947 The strategic agents' pages share one layout with tabs, and each pages its activity log twenty entries at a time
+- S-0948 The Harnesses page lists the project's harnesses in a rail, edits one in tabs, and enables, clones, deletes, and tests it from a menu
+- S-0949 The Agents settings page lists every agent of the project in a rail with its harness and model, and sets each one's harness, model, and options
+- S-0950 The story's agent, the explorer, and the verifier each get a page of their own under the rail's Agents group
+- S-0951 Decide what a testing agent and a close-out agent do and how a workflow file plugs each into a state or a transition
+- S-0952 A testing agent and a close-out agent run where the workflow file names them, each on the harness and model the operator chose
+- S-0953 flai runs the operator's assistant: conversations kept on the host, a turn per message on the assistant's harness, and the project's prompt added to the baseline
+- S-0954 The host API serves the assistant's conversations and tells the dashboard as a turn starts, writes, and ends
+- S-0955 The Assistant page under Flow lists the operator's conversations in a rail, newest first, and chats with the assistant in the selected one
+- S-0956 The assistant's page under Agents holds its settings and a prompt editor for the project's additions to its baseline
 
 ## Notes
+- 2026-12-11T19:22:34Z: moved to ready: follows S-0947, which moved to ready
+- 2026-12-11T19:22:40Z: moved to in-progress: follows S-0947, which moved to in-progress

@@ -1,0 +1,89 @@
+---
+id: S-0955
+type: story
+nature: feature
+title: The Assistant page under Flow lists the operator's conversations in a rail, newest first, and chats with the assistant in the selected one
+status: backlog
+parent: E-0038
+owner: alex
+created: 2026-12-11T19:11:16Z
+updated: 2026-12-11T19:22:17Z
+transitions: []
+tags: [dashboard]
+topics: [agents, assistant]
+touches: [flaiover/src/routes/assistant/+page.svelte, flaiover/src/routes/assistant/+page.ts, flaiover/src/routes/assistant/page.svelte.test.ts, flaiover/src/routes/api/assistant/+server.ts, "flaiover/src/routes/api/assistant/[id]/+server.ts", flaiover/src/lib/assistant.ts, flaiover/src/lib/assistant.test.ts, flaiover/src/lib/components/AssistantChat.svelte, flaiover/src/lib/components/AssistantChat.svelte.test.ts, flaiover/src/lib/components/ConversationTile.svelte, flaiover/src/lib/components/ConversationTile.svelte.test.ts, flaiover/src/lib/sitemenu.ts, flaiover/src/lib/sitemenu.test.ts, flaiover/e2e/assistant.e2e.ts, design/components/flaiover/src/lib/components/AssistantChat.examples.json, design/components/flaiover/src/lib/components/ConversationTile.examples.json, design/system/flaiover-dashboard.md, docs/users/flaiover.md]
+after: [S-0954]
+agent:
+  harness: claude-code
+  model: claude-opus-5-5
+  config:
+    effort: high
+usage:
+  source: sum
+  seconds: 0
+  models: []
+  strategic:
+    - kind: orchestrator
+      seconds: 17
+      estimated: true
+      models:
+        - model: claude-opus-5-5
+          input: 7
+          output: 37
+          cache_read: 254420
+          cache_write: 37277
+          cost: 0.1015
+draft: true
+cost_of_delay:
+  value: 39.2
+  by: planner-E-0038
+  at: 2026-12-11T19:22:17Z
+forecast:
+  duration: 49m
+  delivery: 2026-12-12T06:08:00Z
+  basis: "flai forecast: median 116 s per unit of size over 164 done feature stories on claude-opus-5-5 in the large band, times size 25 (7 criteria, 18 touches), kept as given."
+  by: planner-E-0038
+  at: 2026-12-11T19:18:32Z
+---
+# S-0955 The Assistant page under Flow lists the operator's conversations in a rail, newest first, and chats with the assistant in the selected one
+
+## Goal
+
+Give the operator a place in the dashboard to talk with the project's assistant: an Assistant page under the rail's Flow group, beneath Board. A vertical rail keeps the prior conversations, so history is kept, newest activity first, and the selected conversation is a chat with the assistant. The operator sees at a glance which conversations hold a reply they have not read and which the assistant is working on, and deletes a conversation when they choose.
+
+## Acceptance criteria
+
+- [ ] The rail's Flow group lists Assistant beneath Board, and the page opens on the newest conversation, or on an empty one when there is none.
+- [ ] The conversation rail lists each conversation as a tile with its title and the date and time of its last message, from the assistant or the operator, in the tile's upper right corner, ordered by that time, newest first.
+- [ ] A tile with a reply the operator has not read shows a clear unread mark, and a tile whose turn is running shows a pulsing indicator, both following flai serve's notices with no timer.
+- [ ] The chat shows the messages in order with their author and time, the reply as it is written, and a box to send a message, which waits while a turn runs; opening a conversation marks it read.
+- [ ] A new conversation can be started, and a tile's menu deletes a conversation after asking, refused with the reason while its turn runs.
+- [ ] Sending needs the assistant's host action and the assistant enabled, and the page says which is off and how to turn it on.
+- [ ] `design/system/flaiover-dashboard.md` and a section of its own in `docs/users/flaiover.md` describe the page.
+
+## Tasks
+- T-4040 Serve the assistant's conversations to the page and work out the rail's order, unread marks, and running state from the notices
+- T-4041 Write the ConversationTile and AssistantChat components with their examples
+- T-4042 Add the Assistant page beneath Board in the Flow group, with its conversation rail, chat, new conversation, and delete
+- T-4043 Walk the Assistant page end to end and describe it in the dashboard design and the user guide
+
+## Notes
+
+The assistant's settings and its prompt editor are on its own page under the rail's Agents group, a story of its own.
+
+### Planning
+
+Touches, and where each came from:
+
+- `flaiover/src/routes/api/assistant/+server.ts`, `flaiover/src/routes/api/assistant/[id]/+server.ts`, `flaiover/src/lib/assistant.ts` and its test: layout, the page's API routes and model beside the other `/api` routes (T-4040).
+- `flaiover/src/lib/components/ConversationTile.svelte`, `AssistantChat.svelte`, their tests and examples: layout; flaiover has no chat component, and `Threads.svelte` is the nearest (T-4041).
+- `flaiover/src/routes/assistant/+page.svelte`, `+page.ts`, `page.svelte.test.ts`, `flaiover/src/lib/sitemenu.ts` and its test: layout. Board is the Flow group's first entry in `sitemenu.ts` (T-4042). It reuses `PageSidebar` and `Menu`, unchanged.
+- `flaiover/e2e/assistant.e2e.ts`, `design/system/flaiover-dashboard.md`, `docs/users/flaiover.md`: the criteria and the e2e folder's layout (T-4043).
+- Left out: flai's documents `flai touches suggest` ranks first for these seeds, which this dashboard-only story does not change.
+
+`after`: S-0954. The page calls the host methods `assistant.list`, `get`, `send`, `read`, and `delete`, and follows the turn notices on the events socket, which S-0954 adds.
+
+Figures:
+
+- Forecast 49m, delivery 2026-12-12T06:08:00Z: `flai forecast` as given, 116 s per unit of size over 164 done feature stories on claude-opus-5-5 in the large band, times size 25. Kept.
+- Cost of delay 39.20 USD a week: `flai cod`, the 49m share of E-0038's 500 USD a week penalty over the epic's open stories' forecasts. Kept as computed.

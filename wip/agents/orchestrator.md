@@ -1,9 +1,9 @@
 ---
 kind: orchestrator
-accrued_cost: 2417.8724
-accrued_seconds: 1607599
-tasks_completed: 5113
-last_run: 2026-12-11T18:26:57Z
+accrued_cost: 2422.3805
+accrued_seconds: 1608260
+tasks_completed: 5138
+last_run: 2026-12-11T19:26:51Z
 ---
 
 # Orchestrator activity
@@ -35831,6 +35831,181 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: S-0942
 - Seconds: 87
 - Cost: 0.2243 USD, estimated
+
+### 2026-12-11T18:27:22Z
+
+- Summary: Published flaiover 0.67.0 (tag flaiover/v0.67.0, from 0.66.4, pushed), bundling S-0942: threshold policy met, count 1 at or over the threshold of 1, value 150 USD a week.
+- Items: S-0942
+- Seconds: 25
+- Cost: 0.0371 USD, estimated
+
+### 2026-12-11T18:27:39Z
+
+- Summary: S-0942 is accepted, merged, and released: `flaiover/v0.67.0` is tagged and pushed.
+- Items: none
+- Seconds: 17
+- Cost: 0.2420 USD, estimated
+
+### 2026-12-11T18:27:47Z
+
+- Summary: Published nothing for release-due S-0942: policy threshold is not met (count 0 of 1, value 0 of 1000 USD, nothing pending). flaiover/v0.67.0, at 54a71ba67 on main and origin/main, was already published and covers S-0942.
+- Items: S-0942
+- Seconds: 5
+- Cost: 0.0643 USD, estimated
+
+### 2026-12-11T18:28:05Z
+
+- Summary: I published nothing for S-0942, because it is already released. `flaiover/v0.67.0` (commit `54a71ba67`, on `main` and `origin/main`) covers it.
+- Items: none
+- Seconds: 18
+- Cost: 0.1182 USD, estimated
+
+### 2026-12-11T19:16:30Z
+
+- Summary: Finalized draft S-0941 under finalize_drafts: flai promote --drafts lists it complete at position 1 (wsjf 20/h). Its 2 criteria, file touches covering its 3 layered tasks (T-4030, T-4033, T-4034), 1h forecast, and 20 USD/week value are consistent.
+- Items: S-0941
+- Seconds: 17
+- Cost: 0.1748 USD, estimated
+
+### 2026-12-11T19:16:56Z
+
+- Summary: Promoted S-0941 to ready under promote_to_ready (flai promote --candidates rank 1, wsjf 20/h; ready column was empty, limit 10) and applied flai order --by wsjf. Left S-0241 (rank 2) in backlog: it is blocked, and its Notes and TH-1165 say not to move it to ready until a headless session offers forks.
+- Items: S-0941
+- Seconds: 26
+- Cost: 0.1412 USD, estimated
+
+### 2026-12-11T19:17:20Z
+
+- Summary: I finalized S-0941 and moved it to ready. It is now first in the ready column.
+- Items: none
+- Seconds: 24
+- Cost: 0.1083 USD, estimated
+
+### 2026-12-11T19:17:35Z
+
+- Summary: Answered TH-1457, citing design/conventions/strategic-agents.md § As the orchestrator
+- Items: S-0941
+- Seconds: 11
+- Cost: 0.0940 USD, estimated
+
+### 2026-12-11T19:17:59Z
+
+- Summary: Approved and resolved TH-1457, planner-S-0941's plan, under plan_backlog_stories: T-4030, T-4033, T-4034 in three layers cover both criteria; touches are four files; forecast 1h, value 20 USD/week. Draft reason needed nothing: S-0941 was finalized earlier and is in progress.
+- Items: S-0941, T-4030, T-4033, T-4034
+- Seconds: 24
+- Cost: 0.0383 USD, estimated
+
+### 2026-12-11T19:18:30Z
+
+- Summary: I approved S-0941's plan and resolved its thread, TH-1457. That covers all three reasons this run was started for.
+- Items: none
+- Seconds: 31
+- Cost: 0.4146 USD, estimated
+
+### 2026-12-11T19:19:00Z
+
+- Summary: Finalized no draft of E-0038 and opened no thread. flai promote --drafts says each of S-0943 to S-0956 lacks only a cost of delay value. Planner-E-0038 (pid 184262) is still running and setting their figures, and the epic has the operator's penalty_per_week of 500 USD. I will look at them again once the planner's run ends.
+- Items: S-0943, S-0944, S-0945, S-0946, S-0947, S-0948, S-0949, S-0950, S-0951, S-0952, S-0953, S-0954
+- Seconds: 27
+- Cost: 0.1746 USD, estimated
+
+### 2026-12-11T19:19:25Z
+
+- Summary: I left all of E-0038's drafts (S-0943 to S-0956) as drafts and opened no threads on them. `flai promote --drafts` says each one lacks only a cost of delay value.
+- Items: none
+- Seconds: 25
+- Cost: 0.2620 USD, estimated
+
+### 2026-12-11T19:19:52Z
+
+- Summary: Left drafts S-0954, S-0955, S-0956 unfinalized: flai promote --drafts lists each as incomplete, lacking a cost of delay value. Opened no thread, because E-0038's planner (pid 184262, started 19:02:40Z) is still running and writing their figures; it sets or asks for the cost of delay itself.
+- Items: S-0954, S-0955, S-0956
+- Seconds: 24
+- Cost: 0.2094 USD, estimated
+
+### 2026-12-11T19:20:16Z
+
+- Summary: I finalized none of the three drafts (S-0954, S-0955, S-0956), and I opened no threads on them.
+- Items: none
+- Seconds: 24
+- Cost: 0.1917 USD, estimated
+
+### 2026-12-11T19:21:10Z
+
+- Summary: Held finalizing S-0943, S-0944, S-0945. flai promote --drafts lists all three complete at wsjf 48/h. Their criteria, touches, forecasts (39m, 56m, 1h), and values (31.2, 44.8, 48) look consistent. But E-0038's planner (pid 184262) is still writing the epic's stories, and these values are shares of the epic's forecast. I finalize them when its planned event arrives.
+- Items: S-0943, S-0944, S-0945
+- Seconds: 34
+- Cost: 0.1862 USD, estimated
+
+### 2026-12-11T19:21:36Z
+
+- Summary: I did not finalize S-0943, S-0944 or S-0945 yet, because the planner for their epic E-0038 is still writing the epic.
+- Items: none
+- Seconds: 26
+- Cost: 0.2139 USD, estimated
+
+### 2026-12-11T19:22:02Z
+
+- Summary: Finalized drafts S-0946, S-0947, S-0948, S-0949, S-0950, S-0951 (E-0038) under finalize_drafts: flai promote --drafts listed each complete; criteria, touches, after, forecasts (27m, 1h, 45m, 41m, 37m, 45m) and values (21.6, 48, 36, 32.8, 29.6, 36 USD/week) are consistent with the planner's flai forecast and flai cod figures.
+- Items: S-0946, S-0947, S-0948, S-0949, S-0950, S-0951
+- Seconds: 22
+- Cost: 0.0960 USD, estimated
+
+### 2026-12-11T19:22:38Z
+
+- Summary: Promoted S-0947 (rank 1, 48/h) and S-0951 (rank 2, 48/h) to ready under promote_to_ready, ready 2/10, and applied flai order --by wsjf. Left S-0241 (rank 3, 12.5/h) in backlog: it is blocked and its notes say not to move it to ready until a headless session offers forks (TH-1165).
+- Items: S-0947, S-0951, S-0241
+- Seconds: 36
+- Cost: 0.1103 USD, estimated
+
+### 2026-12-11T19:23:05Z
+
+- Summary: I finalized all six drafts from my reasons (S-0946 to S-0951). I also promoted the two that could go to ready and ordered the ready column.
+- Items: none
+- Seconds: 27
+- Cost: 0.3451 USD, estimated
+
+### 2026-12-11T19:23:53Z
+
+- Summary: Left S-0952–S-0956 as drafts, although flai promote --drafts lists all five complete (wsjf). S-0952 is provisional until S-0951's decision (TH-1459). S-0953–S-0956 rest on TH-1458 assumptions 5 and 6, which the operator has not answered (TH-1460–TH-1463). Values: 29.6, 42.4, 31.2, 39.2, 29.6 USD/wk.
+- Items: S-0952, S-0953, S-0954, S-0955, S-0956
+- Seconds: 45
+- Cost: 0.1587 USD, estimated
+
+### 2026-12-11T19:24:21Z
+
+- Summary: I finalized none of the five E-0038 drafts, S-0952 to S-0956. `flai promote --drafts` lists them all as complete, but each one depends on something you haven't decided yet.
+- Items: none
+- Seconds: 28
+- Cost: 0.2656 USD, estimated
+
+### 2026-12-11T19:25:22Z
+
+- Summary: Recommended an answer on TH-1458, citing design/adrs/0261-a-story-or-strategic-agent-that-names-no-harness-falls-back-after-the-project-s.md § 3. The host's agent settings are per project
+- Items: none
+- Seconds: 56
+- Cost: 0.4627 USD, estimated
+
+### 2026-12-11T19:25:49Z
+
+- Summary: On E-0038's planned event: recommended on TH-1458 that the operator confirm the plan and assumptions 1-7 (source ADR-0261 §3), adding that S-0945's ADR also refine ADR-0261's providers bullet. Finalized S-0943, S-0944, S-0945 under finalize_drafts: flai promote --drafts lists each complete; forecasts 39m, 56m, 1h and values 31.2, 44.8, 48 USD/week are consistent, and assumptions 1-4 they rest on follow the epic's text.
+- Items: S-0943, S-0944, S-0945, E-0038
+- Seconds: 27
+- Cost: 0.0553 USD, estimated
+
+### 2026-12-11T19:26:23Z
+
+- Summary: Promoted S-0943 (rank 1, 48/h) to ready under promote_to_ready, ready 2/10, and applied flai order --by wsjf (S-0951 48/h, S-0943 48/h). Left S-0241 (rank 2, 12.5/h) in backlog: it is blocked until a headless session offers forks (TH-1165). S-0944 to S-0956 stay held on after.
+- Items: S-0943, S-0951, S-0241
+- Seconds: 34
+- Cost: 0.2250 USD, estimated
+
+### 2026-12-11T19:26:51Z
+
+- Summary: I recommended you confirm the E-0038 plan on TH-1458. I also finalized S-0943, S-0944 and S-0945, and moved S-0943 to ready.
+- Items: none
+- Seconds: 28
+- Cost: 0.1188 USD, estimated
 
 ## Refusals
 

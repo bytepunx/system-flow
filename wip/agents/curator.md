@@ -1,9 +1,9 @@
 ---
 kind: curator
-accrued_cost: 512.6903
-accrued_seconds: 86934
-tasks_completed: 367
-last_run: 2026-12-11T17:57:20Z
+accrued_cost: 513.9378
+accrued_seconds: 87266
+tasks_completed: 368
+last_run: 2026-12-11T18:32:32Z
 ---
 
 # Curator activity
@@ -2947,3 +2947,11 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: D-0477, D-0535, D-0554, D-0556
 - Seconds: 186
 - Cost: 1.2126 USD, estimated
+
+### 2026-12-11T18:32:32Z
+
+- Summary: I wrote D-0750 (from S-0942: how the dashboard's new-build reload is tested end to end), merged S-0942 into D-0554, absorbed D-0688 into `design/system/flai-cli.md` (I searched the design on every active entry's title but read only the likeliest matches), and `flai digest compact` compacted none; S-0942's other three decisions needed no entry, being in `design/system/flaiover-dashboard.md`.
+- Trigger: accepted S-0942
+- Items: D-0554, D-0688, D-0750
+- Seconds: 332
+- Cost: 1.2475 USD, estimated

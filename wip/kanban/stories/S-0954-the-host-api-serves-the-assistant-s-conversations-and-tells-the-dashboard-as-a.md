@@ -1,0 +1,87 @@
+---
+id: S-0954
+type: story
+nature: feature
+title: The host API serves the assistant's conversations and tells the dashboard as a turn starts, writes, and ends
+status: backlog
+parent: E-0038
+owner: alex
+created: 2026-12-11T19:11:07Z
+updated: 2026-12-11T19:22:05Z
+transitions: []
+tags: [cli, dashboard]
+topics: [agents, assistant]
+touches: [flai/internal/serve/assistant.go, flai/internal/serve/assistant_test.go, flai/internal/serve/notify.go, flai/internal/serve/notify_test.go, flai/internal/hostapi/assistant.go, flai/internal/hostapi/assistant_test.go, flai/internal/hostapi/hostapi.go, flai/internal/hostapi/writes_host.go, flai/internal/hostapi/writes_actions.go, flai/internal/hostapi/contract_test.go, flaiover/src/lib/server/agent.ts, flaiover/src/lib/server/agent.test.ts, flaiover/src/lib/server/events-socket.ts, design/system/flaiover-dashboard.md, docs/operators/settings.md]
+after: [S-0953]
+agent:
+  harness: claude-code
+  model: claude-opus-5-5
+  config:
+    effort: high
+usage:
+  source: sum
+  seconds: 0
+  models: []
+  strategic:
+    - kind: orchestrator
+      seconds: 19
+      estimated: true
+      models:
+        - model: claude-opus-5-5
+          input: 8
+          output: 41
+          cache_read: 289355
+          cache_write: 44162
+          cost: 0.1161
+draft: true
+cost_of_delay:
+  value: 31.2
+  by: planner-E-0038
+  at: 2026-12-11T19:22:05Z
+forecast:
+  duration: 39m
+  delivery: 2026-12-12T05:09:00Z
+  basis: "flai forecast: median 116 s per unit of size over 164 done feature stories on claude-opus-5-5 in the large band, times size 20 (5 criteria, 15 touches), kept as given."
+  by: planner-E-0038
+  at: 2026-12-11T19:18:31Z
+---
+# S-0954 The host API serves the assistant's conversations and tells the dashboard as a turn starts, writes, and ends
+
+## Goal
+
+The dashboard reaches a project only through flai on the host (ADR-0029), so the Assistant page needs host methods for the conversations `flai assistant` keeps and a notice whenever a turn starts, writes, and ends, so that it can show who is working and what is unread without asking on a timer.
+
+## Acceptance criteria
+
+- [ ] Reads: `assistant.list` gives each conversation's id, title, last message's time and author, whether it holds an unread reply, and whether a turn is running; `assistant.get` gives one conversation's messages, newest last, from an offset.
+- [ ] Writes, under the assistant's host action: `assistant.send` starts a conversation or adds the operator's message to one and starts its turn; `assistant.read` marks a conversation read up to a message; `assistant.delete` removes a conversation, refused while its turn runs.
+- [ ] flai serve tells the dashboard when a turn starts, each time it adds text to the reply, and when it ends, with the conversation's id, and the dashboard's server passes each to the tabs following the project.
+- [ ] Each method is in the dashboard's allow-list, the contract test covers it, and a flai without them is answered by the dashboard as too old, naming the release that brings them.
+- [ ] `design/system/flaiover-dashboard.md`'s host API section lists the methods and the notice, and `docs/operators/settings.md` lists the host action.
+
+## Tasks
+- T-4036 Tell the dashboard as an assistant turn starts, adds text, and ends
+- T-4037 Add the host methods assistant.list, get, send, read, and delete
+- T-4038 Allow the assistant's methods in the dashboard and pass its turn notices to the tabs following the project
+- T-4039 List the assistant's host methods, its notice, and its host action in the dashboard design and the settings index
+
+## Notes
+
+The Assistant page and its settings page build on these methods in stories of their own.
+
+### Planning
+
+Touches, and where each came from:
+
+- `flai/internal/serve/assistant.go` and its test, `flai/internal/serve/notify.go` and its test: layout. `notify.go` sends flai serve's notices to the dashboard; the turn runs in `assistant.go`, which S-0953 writes (T-4036).
+- `flai/internal/hostapi/assistant.go` and its test, `hostapi.go` (reads), `writes_host.go` (writes), `writes_actions.go` (the action gate), `contract_test.go`: layout and co-change; `flai touches suggest` lists `hostapi/writes.go` and `writes_test.go` beside them (T-4037).
+- `flaiover/src/lib/server/agent.ts` and its test, `flaiover/src/lib/server/events-socket.ts`: layout. The method allow-list and the live-events socket each tab follows (ADR-0182) (T-4038).
+- `design/system/flaiover-dashboard.md`, `docs/operators/settings.md`: the criteria name them (T-4039).
+- Left out: `docs/users/flaiover.md` and `docs/users/flai.md`, which `flai touches suggest` ranks first, since this story adds no page and no command.
+
+`after`: S-0953. The methods read and write the conversation store and start the turns that S-0953 writes in `flai/internal/assistant` and `flai/internal/serve/assistant.go`, behind the `assistant` host action it declares.
+
+Figures:
+
+- Forecast 39m, delivery 2026-12-12T05:09:00Z: `flai forecast` as given, 116 s per unit of size over 164 done feature stories on claude-opus-5-5 in the large band, times size 20. Kept.
+- Cost of delay 31.20 USD a week: `flai cod`, the 39m share of E-0038's 500 USD a week penalty over the epic's open stories' forecasts. Kept as computed.
