@@ -7,7 +7,7 @@ status: backlog
 parent: E-0038
 owner: alex
 created: 2026-12-11T19:11:16Z
-updated: 2026-12-11T19:58:17Z
+updated: 2026-12-11T20:20:39Z
 transitions: []
 tags: [dashboard]
 topics: [agents, assistant]
@@ -40,10 +40,10 @@ cost_of_delay:
   at: 2026-12-11T19:22:17Z
 forecast:
   duration: 49m
-  delivery: 2026-12-12T06:56:00Z
-  basis: "Its own forecast of 49m; 13th in the pull order with an in-progress limit of 2, behind S-0947, S-0951, S-0943, S-0241, S-0935, S-0944, S-0945, S-0946, S-0948, S-0949, S-0950, S-0952, S-0953 and S-0954."
+  delivery: 2026-12-12T06:51:00Z
+  basis: "Its own forecast of 49m; 12th in the pull order with an in-progress limit of 2, behind S-0943, S-0951, S-0241, S-0935, S-0944, S-0945, S-0946, S-0948, S-0949, S-0950, S-0952, S-0953 and S-0954."
   by: flai
-  at: 2026-12-11T19:58:17Z
+  at: 2026-12-11T20:20:39Z
 ---
 # S-0955 The Assistant page under Flow lists the operator's conversations in a rail, newest first, and chats with the assistant in the selected one
 
