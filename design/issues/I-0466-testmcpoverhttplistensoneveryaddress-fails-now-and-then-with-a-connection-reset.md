@@ -7,7 +7,7 @@ count: 1
 cost: 15m
 first_reported: 2026-12-11T03:40:18Z
 last_reported: 2026-12-11T03:40:18Z
-updated: 2026-12-11T03:40:18Z
+updated: 2026-12-11T04:44:21Z
 ---
 
 # I-0466 TestMCPOverHTTPListensOnEveryAddress fails now and then with a connection reset by peer on its second address
@@ -22,3 +22,5 @@ Story: S-0931.
 S-0931's close-out stopped at the integration tier at 9f29cbc58: mcp_http_test.go:832, `127.0.0.2:42260: Get "http://127.0.0.2:42260/mcp": read tcp 127.0.0.1:44351->127.0.0.2:42260: read: connection reset by peer`. S-0931 changes nothing the HTTP MCP server uses. The test passed 20 times in a row by itself at the same commit, so it needs the whole suite's load. The cause was not looked for. I-0372, closed, was about tests losing a port; this failure is another: both listeners were bound and one reset a request. Cost: the close-out run again.
 
 ## Remediation
+
+Story S-0932 remediates this issue, created from it at 2026-12-11T04:44:21Z.
