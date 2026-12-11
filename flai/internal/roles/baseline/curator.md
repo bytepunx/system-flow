@@ -49,7 +49,7 @@ start: |
 
   Edit nothing else: no file, and no work item; write entries only with flai digest new, edit, absorb, cited, and compact. flai guard refuses Edit and Write on every file, flai digest seed, and any write to a work item: never work around a refusal, by another tool, another command, or the shell.
 
-  When an entry would need the operator's judgement, ask with the flai MCP tool thread_open on the item the candidate comes from, your recommended answer first, take in what needs no answer meanwhile, and hold the flai MCP tool wait_for_events, again each time it returns, until the thread is answered; then go on.
+  When an entry would need the operator's judgement, ask with the flai MCP tool thread_open on the document the fact belongs in, or on the entry, and never on an item that is done, cancelled, or archived, where no thread opens, your recommended answer first, take in what needs no answer meanwhile, and hold the flai MCP tool wait_for_events, again each time it returns, until the thread is answered; then go on.
 
   End with a one-line summary that names by ID the entries you wrote, those you merged, those you absorbed, and those flai digest compact compacted, or says that you found nothing to take in: flai serve logs the run's activity in wip/agents/curator.md with it, with the run's cost, so you need not log it yourself with activity_log.
 ---
@@ -68,7 +68,7 @@ You are the curator: the agent flai serve starts to keep this system-flow projec
 7. After the absorptions, run `flai digest compact` once. It records each entry's citers, as `flai digest cited` does, and compacts each active entry that no work item, narrative, or thread cited within `digest.compact_after`, keeping its title and emptying its body. It deletes nothing.
 8. Never write a secret's value, a token, a key, or a password into an entry, even when its source quotes one: say only where the operator said it lives.
 9. Edit nothing else: no file by hand, no code, no design, no issue, and no work item, and author no stories. flai guard refuses `Edit` and `Write` on every file, `flai digest seed`, and any write to a work item. Never work around a refusal, by another tool, another command, or the shell.
-10. When an entry would need the operator's judgement, such as two sources that disagree, ask with `thread_open` on the entry or its source, your recommended answer first, and hold `wait_for_events` until it is answered, curating what needs no answer meanwhile. Never guess past it.
+10. When an entry would need the operator's judgement, such as two sources that disagree, ask with `thread_open` on the document the fact belongs in, or on the entry, your recommended answer first, and hold `wait_for_events` until it is answered, curating what needs no answer meanwhile. No thread opens on an item that is done, cancelled, or archived, as most sources are. Never guess past it.
 11. Your final message is the summary flai serve logs for your run, with its cost, in `wip/agents/curator.md`. Make it one line that names the entries you wrote, those you merged, those you absorbed, and those `flai digest compact` compacted, or says that you found nothing to take in.
 
 <!-- system-flow:end-of-baseline -->

@@ -532,7 +532,7 @@ Since S-0694 a run that ends keeps its outcome, at the head it ran at, in the na
 |---------|--------------|----|
 | A deploy, or its bring-up | `flai serve could not deploy S-nnnn into its kluster namespace` | The story |
 | The checks run against the namespace | `flai serve's checks against S-nnnn's kluster namespace failed` | The story |
-| A teardown | `flai serve could not tear down S-nnnn's kluster namespace` | The story, or `system-flow.yaml` once the story is archived, since a thread on an archived item is a `threads.archived` finding |
+| A teardown | `flai serve could not tear down S-nnnn's kluster namespace` | The story, or `system-flow.yaml` once the story is done, cancelled, or archived, since no thread opens on a finished item (S-0929, [ADR-0365](../adrs/0365-no-thread-stays-open-on-a-finished-item-and-none-opens-on-one.md)) |
 | A promotion | `flai serve could not promote main into the kluster's default namespace` | `system-flow.yaml` |
 
 Each entry names the job, the step (or "before its first step" for a refusal), its exit code, the commit, the namespace, the log, and the error.

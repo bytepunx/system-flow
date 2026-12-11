@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- S-0929 The work-management and strategic-agents conventions and the curator's and orchestrator's role files, `design/workflows/roles/curator.md` and `orchestrator.md`, say that no thread opens on an item that is done, cancelled, or archived, and where to ask instead: on the document the answer would change, on `system-flow.yaml`, or on an open story. Each publish conflict's thread and a refused release's go on `system-flow.yaml` (patch).
+
 ## 1.1.68 - 2026-12-10
 
 - S-0917 The workflow file's verify has no path condition, so a queue tier that gives when cannot be migrated and keeps both keys (patch).
