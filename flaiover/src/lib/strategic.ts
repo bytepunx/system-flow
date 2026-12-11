@@ -2,7 +2,10 @@
 // answers it for activity.document, the planner's, the orchestrator's, the analyzer's, and any
 // role's runs as agent.status reports them (S-0420), the /api/orchestrator and /api/analyzer
 // answers, and how the pages read them: the log newest first, each run with what its log entries
-// say it cost, the run under way, and each run's outcome.
+// say it cost, the run under way, and each run's outcome. The log is paged (S-0947): an endpoint
+// costs every run from the whole log, then sends one page of it, newest first, twenty entries by
+// default and never more than a hundred, with the page's place in the log; the page size the
+// operator picks is kept for the browser's session.
 
 import type { AgentRun } from './activity';
 
@@ -131,9 +134,12 @@ export const streamRole = (role: string): boolean => ROLE_NAME.test(role);
 export type OrchestratorView = {
 	enabled: boolean;
 	held: boolean;
+	/** One page of its log, newest first, with the totals of the whole log. */
 	activity: ActivityDocument<'orchestrator'>;
-	run: OrchestratorRun | null;
-	runs: OrchestratorRun[];
+	/** Which page of the log the activity holds. */
+	activity_page: ActivityPage;
+	run: (OrchestratorRun & RunCosted) | null;
+	runs: (OrchestratorRun & RunCosted)[];
 };
 
 /**
@@ -142,9 +148,12 @@ export type OrchestratorView = {
  */
 export type AnalyzerView = {
 	enabled: boolean;
+	/** One page of its log, newest first, with the totals of the whole log. */
 	activity: ActivityDocument<'analyzer'>;
-	run: AnalyzerRun | null;
-	runs: AnalyzerRun[];
+	/** Which page of the log the activity holds. */
+	activity_page: ActivityPage;
+	run: (AnalyzerRun & RunCosted) | null;
+	runs: (AnalyzerRun & RunCosted)[];
 };
 
 /** What flai's analyze.run answers: the analyzer it started now. */
@@ -170,6 +179,9 @@ export type RunCost = {
 
 /** A run with what its log entries say it cost. */
 export type CostedRun<R extends RunSpan = RunSpan> = { run: R; cost: RunCost };
+
+/** A run as an endpoint answers it: with the cost it computed from the whole log (S-0947). */
+export type RunCosted = { cost?: RunCost };
 
 const time = (s: string) => new Date(s).getTime();
 
@@ -207,13 +219,124 @@ export function runCost(run: RunSpan, entries: ActivityEntry[], now: Date = new 
 		);
 }
 
-/** Every run given, newest first by when it started, each with its cost from the log. */
-export function pastRuns<R extends RunSpan>(
+/** Each run given, in its order, with what the entries given, the whole log, say it cost. */
+export function costRuns<R extends RunSpan>(
+	runs: R[],
+	entries: ActivityEntry[],
+	now: Date = new Date()
+): (R & { cost: RunCost })[] {
+	return runs.map((run) => ({ ...run, cost: runCost(run, entries, now) }));
+}
+
+/**
+ * Every run given, newest first by when it started, each with the cost it carries, which the
+ * endpoint computed from the whole log, or else its cost from the entries given.
+ */
+export function pastRuns<R extends RunSpan & RunCosted>(
 	runs: R[],
 	entries: ActivityEntry[],
 	now: Date = new Date()
 ): CostedRun<R>[] {
-	return runsNewestFirst(runs).map((run) => ({ run, cost: runCost(run, entries, now) }));
+	return runsNewestFirst(runs).map((run) => ({
+		run,
+		cost: run.cost ?? runCost(run, entries, now)
+	}));
+}
+
+/** The page size an activity log is shown at unless the operator picks another. */
+export const ACTIVITY_PAGE_SIZE = 20;
+
+/** The most entries of a log an endpoint sends in one page. */
+export const ACTIVITY_PAGE_MAX = 100;
+
+/** The page sizes the activity log offers. */
+export const ACTIVITY_PAGE_SIZES = [10, 20, 50, 100] as const;
+
+/** Which page of a log an answer holds: the page, from 1, the size used, and the whole log's entries. */
+export type ActivityPage = { page: number; size: number; total: number };
+
+const INTEGER = /^-?\d+$/;
+
+/** The integer the parameter holds, or the fallback when it is missing or not one. */
+function integerParam(params: URLSearchParams, name: string, fallback: number): number {
+	const v = params.get(name)?.trim();
+	return v && INTEGER.test(v) ? Number(v) : fallback;
+}
+
+const clampSize = (size: number) => Math.min(Math.max(1, size), ACTIVITY_PAGE_MAX);
+
+/**
+ * The page and size an address asks for: page 1 and size 20 when missing or not an integer, the
+ * size held to 1..ACTIVITY_PAGE_MAX and the page to at least 1.
+ */
+export function activityPageAsked(params: URLSearchParams): { page: number; size: number } {
+	return {
+		page: Math.max(1, integerParam(params, 'page', 1)),
+		size: clampSize(integerParam(params, 'size', ACTIVITY_PAGE_SIZE))
+	};
+}
+
+/** How many pages a log of total entries takes at the size given: at least one. */
+export const activityPages = (p: Pick<ActivityPage, 'size' | 'total'>): number =>
+	Math.max(1, Math.ceil(p.total / p.size));
+
+/**
+ * The document with its log replaced by the page asked for, newest first, its totals, path, and
+ * refusals as they were, and the page used: one past the last is the last, or 1 for an empty log.
+ */
+export function pageActivity<K extends StrategicKind>(
+	doc: ActivityDocument<K>,
+	asked: { page: number; size: number }
+): { activity: ActivityDocument<K>; activity_page: ActivityPage } {
+	const size = clampSize(asked.size);
+	const total = doc.entries.length;
+	const page = Math.min(Math.max(1, asked.page), activityPages({ size, total }));
+	const entries = newestFirst(doc.entries).slice((page - 1) * size, page * size);
+	return { activity: { ...doc, entries }, activity_page: { page, size, total } };
+}
+
+/** What a page of the log says it shows, such as "Entries 21–40 of 57", or "No entries". */
+export function activityCount(p: ActivityPage): string {
+	if (!p.total) return 'No entries';
+	const from = (p.page - 1) * p.size + 1;
+	const to = Math.min(p.page * p.size, p.total);
+	return from === to ? `Entry ${from} of ${p.total}` : `Entries ${from}–${to} of ${p.total}`;
+}
+
+/** The query that asks an endpoint for a page of its log, to append to its path. */
+export function activityQuery(asked: { page: number; size: number }): string {
+	return `?page=${asked.page}&size=${asked.size}`;
+}
+
+/** Where the browser keeps the page size the operator picked, for the session. */
+export const ACTIVITY_PAGE_SIZE_KEY = 'flaiover.activity-page-size';
+
+/** The browser's session storage, or null where there is none. */
+const sessionStore = (): Storage | null => globalThis.sessionStorage ?? null;
+
+/**
+ * The page size kept for the session when it is one the log offers, else ACTIVITY_PAGE_SIZE; the
+ * default too with no store or one that throws. The store is the session's unless one is given.
+ */
+export function keptPageSize(store?: Pick<Storage, 'getItem'> | null): number {
+	try {
+		const from = store === undefined ? sessionStore() : store;
+		const kept = Number(from?.getItem(ACTIVITY_PAGE_SIZE_KEY));
+		return (ACTIVITY_PAGE_SIZES as readonly number[]).includes(kept) ? kept : ACTIVITY_PAGE_SIZE;
+	} catch {
+		// storage a browser denies the page reads as nothing kept: the default size
+		return ACTIVITY_PAGE_SIZE;
+	}
+}
+
+/** Keeps the page size for the session, in the session's store unless one is given. */
+export function keepPageSize(size: number, store?: Pick<Storage, 'setItem'> | null): void {
+	try {
+		const to = store === undefined ? sessionStore() : store;
+		to?.setItem(ACTIVITY_PAGE_SIZE_KEY, String(size));
+	} catch {
+		// storage a browser denies or has filled only loses the size after this page: nothing to fix
+	}
 }
 
 /** The newest run that has neither ended nor failed to start, or null when none is under way. */

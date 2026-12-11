@@ -175,6 +175,7 @@ const reads = () =>
 const loads = () =>
 	api.mock.calls.filter(([url, init]) => url === '/api/orchestrator' && !init?.method).length;
 const view = (over: Partial<OrchestratorView> = {}): OrchestratorView => ({
+	activity_page: { page: 1, size: 20, total: 0 },
 	enabled: true,
 	held: false,
 	activity: {

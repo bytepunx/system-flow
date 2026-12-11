@@ -6,8 +6,11 @@ import { respond } from '$lib/server/respond';
 import type { StrategicStatus } from '$lib/server/agent';
 import {
 	activityDocument,
+	activityPageAsked,
 	ANALYZER_FOCUSES,
+	costRuns,
 	currentRun,
+	pageActivity,
 	type AnalyzerFocus,
 	type AnalyzerStarted,
 	type AnalyzerView,
@@ -19,14 +22,16 @@ import type { RequestHandler } from './$types';
 const orNull = <T>(asked: Promise<T>): Promise<T | null> => asked.catch(() => null);
 
 /**
- * GET: whether the analyze host action is on (project.info's host_actions.analyze), the analyzer's
- * activity document, and its runs from agent.status, newest first. A flai that cannot be asked reads as
- * the action off and no runs; the activity document is the page's subject, so failing to read it
- * is the answer's error.
+ * GET ?page&size: whether the analyze host action is on (project.info's host_actions.analyze), the
+ * page asked for of the analyzer's activity document, newest first, with which page it is (S-0947),
+ * and its runs from agent.status, newest first, each costed from the whole log. A flai that cannot
+ * be asked reads as the action off and no runs; the activity document is the page's subject, so
+ * failing to read it is the answer's error.
  */
-export const GET: RequestHandler = () =>
+export const GET: RequestHandler = ({ url }) =>
 	respond(async (): Promise<AnalyzerView> => {
-		const [info, status, activity] = await Promise.all([
+		const asked = activityPageAsked(url.searchParams);
+		const [info, status, whole] = await Promise.all([
 			orNull(repo().ask<{ host_actions?: Record<string, boolean> }>('project.info')),
 			// with finished, since this page lists the analyzer's past runs (S-0611)
 			orNull(repo().ask<StrategicStatus>('agent.status', { finished: true })),
@@ -35,10 +40,13 @@ export const GET: RequestHandler = () =>
 				.then(activityDocument)
 		]);
 		const newest = status?.state?.analyzer ?? null;
-		const runs = [...(newest ? [newest] : []), ...(status?.state?.past_analyzers ?? [])];
+		const runs = costRuns(
+			[...(newest ? [newest] : []), ...(status?.state?.past_analyzers ?? [])],
+			whole.entries
+		);
 		return {
 			enabled: info?.host_actions?.analyze === true,
-			activity,
+			...pageActivity(whole, asked),
 			run: currentRun(runs),
 			runs
 		};

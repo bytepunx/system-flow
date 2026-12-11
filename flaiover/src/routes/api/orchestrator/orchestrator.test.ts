@@ -55,6 +55,24 @@ const document = {
 	refusals: [{ at: '2026-10-03T10:15:00Z', call: 'flai push', needs: '' }]
 };
 
+/** n (up to 60) entries a minute apart from 10:00 on 2026-10-03, oldest first, each 1 USD. */
+const logOf = (n: number) =>
+	Array.from({ length: n }, (_, i) => ({
+		at: `2026-10-03T10:${String(i).padStart(2, '0')}:00Z`,
+		summary: `entry ${i + 1}`,
+		items: ['S-0252'],
+		seconds: 60,
+		cost: 1,
+		estimated: false
+	}));
+const summaries = (body: { activity: { entries: { summary: string }[] } }) =>
+	body.activity.entries.map((e) => e.summary);
+const entriesNumbered = (from: number, to: number) =>
+	Array.from({ length: from - to + 1 }, (_, i) => `entry ${from - i}`);
+/** A run as flai answered it: the answer's run without the cost the route added (S-0947). */
+const uncosted = (r: Record<string, unknown>) =>
+	Object.fromEntries(Object.entries(r).filter(([k]) => k !== 'cost'));
+
 const off = new AgentError(
 	403,
 	'the host action "orchestrate" is not enabled for this project. On the host, in the project, run: flai serve enable orchestrate',
@@ -64,7 +82,7 @@ const off = new AgentError(
 describe('/api/orchestrator', () => {
 	let get: Handler;
 	let post: Handler;
-	const doGet = () => get({} as never);
+	const doGet = (query = '') => get({ url: new URL(`http://x/api/orchestrator${query}`) } as never);
 	const doPost = (body: unknown) =>
 		post({
 			request: new Request('http://x', { method: 'POST', body: JSON.stringify(body) })
@@ -102,17 +120,19 @@ describe('/api/orchestrator', () => {
 		expect(r.status).toBe(200);
 		const body = await r.json();
 		expect(body).toMatchObject({ enabled: true, held: false, run: { pid: 42 } });
-		expect(body.runs).toEqual([run, earlier]);
+		expect(body.runs.map(uncosted)).toEqual([run, earlier]);
 		expect(body.activity).toMatchObject({
 			kind: 'orchestrator',
 			accrued_cost: 1.2,
 			path: document.path,
 			refusals: document.refusals
 		});
+		// newest first (S-0947)
 		expect(body.activity.entries.map((e: { summary: string }) => e.summary)).toEqual(
-			document.entries.map((e) => e.summary)
+			document.entries.map((e) => e.summary).reverse()
 		);
-		expect(body.activity.entries[1].items).toEqual([]);
+		expect(body.activity.entries[0].items).toEqual([]);
+		expect(body.activity_page).toEqual({ page: 1, size: 20, total: 2 });
 		expect(asked.find((a) => a.method === 'activity.document')?.params).toEqual({
 			kind: 'orchestrator'
 		});
@@ -133,7 +153,7 @@ describe('/api/orchestrator', () => {
 		};
 		const body = await (await doGet()).json();
 		expect(body).toMatchObject({ enabled: true, held: true, run: null });
-		expect(body.runs).toEqual([stopped]);
+		expect(body.runs.map(uncosted)).toEqual([stopped]);
 	});
 
 	it('reads as off, not held, with no runs when flai cannot say, or has no run', async () => {
@@ -150,6 +170,49 @@ describe('/api/orchestrator', () => {
 		body = await r.json();
 		expect(body).toMatchObject({ enabled: false, held: false, run: null, runs: [] });
 		expect(body.activity.entries).toEqual([]);
+		expect(body.activity_page).toEqual({ page: 1, size: 20, total: 0 });
+	});
+
+	describe('paging its log (S-0947)', () => {
+		beforeEach(() => {
+			script['activity.document'] = { answer: { ...document, entries: logOf(45) } };
+		});
+
+		it('answers twenty entries by default, newest first, with the total and the totals', async () => {
+			const body = await (await doGet()).json();
+			expect(summaries(body)).toEqual(entriesNumbered(45, 26));
+			expect(body.activity_page).toEqual({ page: 1, size: 20, total: 45 });
+			expect(body.activity).toMatchObject({ accrued_cost: 1.2, refusals: document.refusals });
+		});
+
+		it('answers the page and size asked for', async () => {
+			const body = await (await doGet('?page=2&size=10')).json();
+			expect(summaries(body)).toEqual(entriesNumbered(35, 26));
+			expect(body.activity_page).toEqual({ page: 2, size: 10, total: 45 });
+		});
+
+		it('holds a size above 100 to 100, and a page past the end to the last', async () => {
+			let body = await (await doGet('?size=500')).json();
+			expect(body.activity.entries).toHaveLength(45);
+			expect(body.activity_page).toEqual({ page: 1, size: 100, total: 45 });
+			body = await (await doGet('?page=9')).json();
+			expect(summaries(body)).toEqual(entriesNumbered(5, 1));
+			expect(body.activity_page).toEqual({ page: 3, size: 20, total: 45 });
+		});
+
+		it('costs every run, the one under way too, from the whole log, not the page', async () => {
+			const early = { ...run, pid: 40, ended: '2026-10-03T10:09:30Z', outcome: 'worked' };
+			script['agent.status'] = {
+				answer: { enabled: false, state: { orchestrator: run, past_orchestrators: [early] } }
+			};
+			const body = await (await doGet()).json();
+			const ten = { cost: 10, seconds: 600, estimated: false, count: 10 };
+			expect(body.runs.map((r: { cost: unknown }) => r.cost)).toEqual([
+				{ cost: 45, seconds: 2700, estimated: false, count: 45 },
+				ten
+			]);
+			expect(body.run).toMatchObject({ pid: 42, cost: { count: 45 } });
+		});
 	});
 
 	it("is flai's error when the activity document cannot be read", async () => {

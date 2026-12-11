@@ -453,7 +453,11 @@ describe('/workflow/<name> (S-0420)', () => {
 	};
 
 	it('shows the role agent.status reports by the name', async () => {
-		routes({ role: reviewer(), activity: activity() });
+		routes({
+			role: reviewer(),
+			activity: activity(),
+			activity_page: { page: 1, size: 20, total: 0 }
+		});
 		await show();
 		expect(loads()).toBe(1);
 		expect(document.querySelector('h1')!.textContent).toBe('Reviewer');
@@ -473,7 +477,11 @@ describe('/workflow/<name> (S-0420)', () => {
 	});
 
 	it('says a failed read above what it last showed', async () => {
-		routes({ role: reviewer(), activity: activity() });
+		routes({
+			role: reviewer(),
+			activity: activity(),
+			activity_page: { page: 1, size: 20, total: 0 }
+		});
 		await show();
 		routes({ error: 'flai is away' } as never, 502);
 		for (const agent of events.agents) agent('reviewer');
@@ -483,7 +491,11 @@ describe('/workflow/<name> (S-0420)', () => {
 	});
 
 	it("loads again when a run of the role starts or ends, or its document changes, and not for another's", async () => {
-		routes({ role: reviewer(), activity: activity() });
+		routes({
+			role: reviewer(),
+			activity: activity(),
+			activity_page: { page: 1, size: 20, total: 0 }
+		});
 		await show();
 		for (const agent of events.agents) agent('analyzer');
 		await settle();

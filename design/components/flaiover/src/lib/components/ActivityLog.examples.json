@@ -1,0 +1,279 @@
+{
+  "examples": [
+    {
+      "name": "The middle page of a log of 45 entries",
+      "props": {
+        "kind": "orchestrator",
+        "activity": {
+          "kind": "orchestrator",
+          "accrued_cost": 11.43,
+          "accrued_seconds": 12600,
+          "tasks_completed": 45,
+          "last_run": "2026-10-15T09:44:00Z",
+          "path": "wip/agents/orchestrator.md",
+          "entries": [
+            {
+              "at": "2026-10-15T09:24:00Z",
+              "summary": "answered TH-0125: the design names the split",
+              "items": [],
+              "seconds": 120,
+              "cost": 0.19,
+              "estimated": false
+            },
+            {
+              "at": "2026-10-15T09:23:00Z",
+              "summary": "promoted S-0424: cost of delay 42.10 USD a week, first under policy cod",
+              "trigger": "the operator",
+              "items": [
+                "S-0424"
+              ],
+              "seconds": 360,
+              "cost": 0.12,
+              "estimated": true
+            },
+            {
+              "at": "2026-10-15T09:22:00Z",
+              "summary": "accepted S-0323 after its close-out passed",
+              "trigger": "an event",
+              "items": [
+                "S-0323"
+              ],
+              "seconds": 300,
+              "cost": 0.33,
+              "estimated": false
+            },
+            {
+              "at": "2026-10-15T09:21:00Z",
+              "summary": "answered TH-0122: the design names the split",
+              "items": [],
+              "seconds": 240,
+              "cost": 0.26,
+              "estimated": false
+            },
+            {
+              "at": "2026-10-15T09:20:00Z",
+              "summary": "promoted S-0421: cost of delay 42.10 USD a week, first under policy cod",
+              "trigger": "the operator",
+              "items": [
+                "S-0421"
+              ],
+              "seconds": 180,
+              "cost": 0.19,
+              "estimated": false
+            },
+            {
+              "at": "2026-10-15T09:19:00Z",
+              "summary": "accepted S-0320 after its close-out passed",
+              "trigger": "an event",
+              "items": [
+                "S-0320"
+              ],
+              "seconds": 120,
+              "cost": 0.12,
+              "estimated": false
+            },
+            {
+              "at": "2026-10-15T09:18:00Z",
+              "summary": "answered TH-0119: the design names the split",
+              "items": [],
+              "seconds": 360,
+              "cost": 0.33,
+              "estimated": false
+            },
+            {
+              "at": "2026-10-15T09:17:00Z",
+              "summary": "promoted S-0418: cost of delay 42.10 USD a week, first under policy cod",
+              "trigger": "the operator",
+              "items": [
+                "S-0418"
+              ],
+              "seconds": 300,
+              "cost": 0.26,
+              "estimated": true
+            },
+            {
+              "at": "2026-10-15T09:16:00Z",
+              "summary": "accepted S-0317 after its close-out passed",
+              "trigger": "an event",
+              "items": [
+                "S-0317"
+              ],
+              "seconds": 240,
+              "cost": 0.19,
+              "estimated": false
+            },
+            {
+              "at": "2026-10-15T09:15:00Z",
+              "summary": "answered TH-0116: the design names the split",
+              "items": [],
+              "seconds": 180,
+              "cost": 0.12,
+              "estimated": false
+            },
+            {
+              "at": "2026-10-15T09:14:00Z",
+              "summary": "promoted S-0415: cost of delay 42.10 USD a week, first under policy cod",
+              "trigger": "the operator",
+              "items": [
+                "S-0415"
+              ],
+              "seconds": 120,
+              "cost": 0.33,
+              "estimated": false
+            },
+            {
+              "at": "2026-10-15T09:13:00Z",
+              "summary": "accepted S-0314 after its close-out passed",
+              "trigger": "an event",
+              "items": [
+                "S-0314"
+              ],
+              "seconds": 360,
+              "cost": 0.26,
+              "estimated": false
+            },
+            {
+              "at": "2026-10-15T09:12:00Z",
+              "summary": "answered TH-0113: the design names the split",
+              "items": [],
+              "seconds": 300,
+              "cost": 0.19,
+              "estimated": false
+            },
+            {
+              "at": "2026-10-15T09:11:00Z",
+              "summary": "promoted S-0412: cost of delay 42.10 USD a week, first under policy cod",
+              "trigger": "the operator",
+              "items": [
+                "S-0412"
+              ],
+              "seconds": 240,
+              "cost": 0.12,
+              "estimated": true
+            },
+            {
+              "at": "2026-10-15T09:10:00Z",
+              "summary": "accepted S-0311 after its close-out passed",
+              "trigger": "an event",
+              "items": [
+                "S-0311"
+              ],
+              "seconds": 180,
+              "cost": 0.33,
+              "estimated": false
+            },
+            {
+              "at": "2026-10-15T09:09:00Z",
+              "summary": "answered TH-0110: the design names the split",
+              "items": [],
+              "seconds": 120,
+              "cost": 0.26,
+              "estimated": false
+            },
+            {
+              "at": "2026-10-15T09:08:00Z",
+              "summary": "promoted S-0409: cost of delay 42.10 USD a week, first under policy cod",
+              "trigger": "the operator",
+              "items": [
+                "S-0409"
+              ],
+              "seconds": 360,
+              "cost": 0.19,
+              "estimated": false
+            },
+            {
+              "at": "2026-10-15T09:07:00Z",
+              "summary": "accepted S-0308 after its close-out passed",
+              "trigger": "an event",
+              "items": [
+                "S-0308"
+              ],
+              "seconds": 300,
+              "cost": 0.12,
+              "estimated": false
+            },
+            {
+              "at": "2026-10-15T09:06:00Z",
+              "summary": "answered TH-0107: the design names the split",
+              "items": [],
+              "seconds": 240,
+              "cost": 0.33,
+              "estimated": false
+            },
+            {
+              "at": "2026-10-15T09:05:00Z",
+              "summary": "promoted S-0406: cost of delay 42.10 USD a week, first under policy cod",
+              "trigger": "the operator",
+              "items": [
+                "S-0406"
+              ],
+              "seconds": 180,
+              "cost": 0.26,
+              "estimated": true
+            }
+          ]
+        },
+        "page": {
+          "page": 2,
+          "size": 20,
+          "total": 45
+        }
+      }
+    },
+    {
+      "name": "A single page of a short log",
+      "props": {
+        "kind": "planner",
+        "activity": {
+          "kind": "planner",
+          "accrued_cost": 0.75,
+          "accrued_seconds": 720,
+          "tasks_completed": 1,
+          "last_run": "2026-10-15T11:42:10Z",
+          "path": "wip/agents/planner.md",
+          "entries": [
+            {
+              "at": "2026-10-15T11:42:10Z",
+              "summary": "Planned S-0444: three tasks in two layers, forecast 4 hours",
+              "trigger": "the operator",
+              "items": [
+                "S-0444",
+                "T-1889",
+                "T-1890",
+                "T-1891"
+              ],
+              "seconds": 720,
+              "cost": 0.75,
+              "estimated": true
+            }
+          ]
+        },
+        "page": {
+          "page": 1,
+          "size": 20,
+          "total": 1
+        }
+      }
+    },
+    {
+      "name": "An empty log",
+      "props": {
+        "kind": "analyzer",
+        "activity": {
+          "kind": "analyzer",
+          "accrued_cost": 0,
+          "accrued_seconds": 0,
+          "tasks_completed": 0,
+          "last_run": "",
+          "path": "wip/agents/analyzer.md",
+          "entries": []
+        },
+        "page": {
+          "page": 1,
+          "size": 20,
+          "total": 0
+        }
+      }
+    }
+  ]
+}

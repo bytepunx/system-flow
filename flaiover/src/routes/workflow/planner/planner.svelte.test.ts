@@ -46,6 +46,7 @@ const changed = (path: string, kind: ChangeKind) => {
 	for (const x of events.followed) if (x.kinds.includes(kind)) x.f([{ path, kind }]);
 };
 const view = (over: Partial<PlannerView> = {}): PlannerView => ({
+	activity_page: { page: 1, size: 20, total: 0 },
 	plan_enabled: true,
 	activity: {
 		kind: 'planner',

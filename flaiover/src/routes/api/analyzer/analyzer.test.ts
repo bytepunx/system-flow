@@ -63,10 +63,25 @@ const started = {
 	trigger: 'asked'
 };
 
+/** n (up to 60) entries a minute apart from 10:00 on 2026-10-03, oldest first, each 1 USD. */
+const logOf = (n: number) =>
+	Array.from({ length: n }, (_, i) => ({
+		at: `2026-10-03T10:${String(i).padStart(2, '0')}:00Z`,
+		summary: `entry ${i + 1}`,
+		items: null,
+		seconds: 60,
+		cost: 1,
+		estimated: false
+	}));
+const summaries = (body: { activity: { entries: { summary: string }[] } }) =>
+	body.activity.entries.map((e) => e.summary);
+const entriesNumbered = (from: number, to: number) =>
+	Array.from({ length: from - to + 1 }, (_, i) => `entry ${from - i}`);
+
 describe('/api/analyzer', () => {
 	let get: Handler;
 	let post: Handler;
-	const doGet = () => get({} as never);
+	const doGet = (query = '') => get({ url: new URL(`http://x/api/analyzer${query}`) } as never);
 	const doPost = (body: unknown) =>
 		post({
 			request: new Request('http://x', { method: 'POST', body: JSON.stringify(body) })
@@ -104,6 +119,7 @@ describe('/api/analyzer', () => {
 		expect(body).toMatchObject({ enabled: true, run: null, runs: [ended, earlier] });
 		expect(body.activity).toMatchObject({ kind: 'analyzer', accrued_cost: 0.9 });
 		expect(body.activity.entries[0].items).toEqual([]);
+		expect(body.activity_page).toEqual({ page: 1, size: 20, total: 1 });
 		expect(asked.find((a) => a.method === 'activity.document')?.params).toEqual({
 			kind: 'analyzer'
 		});
@@ -131,6 +147,48 @@ describe('/api/analyzer', () => {
 		expect(r.status).toBe(200);
 		body = await r.json();
 		expect(body).toMatchObject({ enabled: false, run: null, runs: [] });
+	});
+
+	describe('paging its log (S-0947)', () => {
+		beforeEach(() => {
+			script['activity.document'] = { answer: { ...document, entries: logOf(45) } };
+		});
+
+		it('answers twenty entries by default, newest first, with the total and the totals', async () => {
+			const body = await (await doGet()).json();
+			expect(summaries(body)).toEqual(entriesNumbered(45, 26));
+			expect(body.activity_page).toEqual({ page: 1, size: 20, total: 45 });
+			expect(body.activity).toMatchObject({ accrued_cost: 0.9, path: document.path });
+		});
+
+		it('answers the page and size asked for', async () => {
+			const body = await (await doGet('?page=2&size=10')).json();
+			expect(summaries(body)).toEqual(entriesNumbered(35, 26));
+			expect(body.activity_page).toEqual({ page: 2, size: 10, total: 45 });
+		});
+
+		it('holds a size above 100 to 100, and a page past the end to the last', async () => {
+			let body = await (await doGet('?size=1000')).json();
+			expect(body.activity.entries).toHaveLength(45);
+			expect(body.activity_page).toEqual({ page: 1, size: 100, total: 45 });
+			body = await (await doGet('?page=3&size=40')).json();
+			expect(summaries(body)).toEqual(entriesNumbered(5, 1));
+			expect(body.activity_page).toEqual({ page: 2, size: 40, total: 45 });
+		});
+
+		it('costs every run, the one under way too, from the whole log, not the page', async () => {
+			const early = { ...ended, pid: 40, ended: '2026-10-03T10:09:30Z' };
+			const running = { ...ended, ended: undefined, outcome: undefined, report: undefined };
+			script['agent.status'] = {
+				answer: { enabled: false, state: { analyzer: running, past_analyzers: [early] } }
+			};
+			const body = await (await doGet()).json();
+			expect(body.runs.map((r: { cost: unknown }) => r.cost)).toEqual([
+				{ cost: 45, seconds: 2700, estimated: false, count: 45 },
+				{ cost: 10, seconds: 600, estimated: false, count: 10 }
+			]);
+			expect(body.run).toMatchObject({ pid: 42, cost: { count: 45 } });
+		});
 	});
 
 	it("is flai's error when the activity document cannot be read", async () => {

@@ -73,6 +73,7 @@ const failed: AnalyzerRun = {
 	trigger: '0 6 * * 1'
 };
 const view = (over: Partial<AnalyzerView> = {}): AnalyzerView => ({
+	activity_page: { page: 1, size: 20, total: 0 },
 	enabled: true,
 	activity: {
 		kind: 'analyzer',

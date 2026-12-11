@@ -3,7 +3,7 @@
 // reads of a role: its runs, what its controls are, where its run's stream is read, which agent
 // events concern it, and which of flai's writes each control is.
 
-import type { ActivityDocument, RoleRun } from './strategic';
+import type { ActivityDocument, ActivityPage, RoleRun, RunCosted } from './strategic';
 
 /** A role's host action by name, and whether the operator has it on for the project. */
 export type RoleAction = { name: string; enabled: boolean };
@@ -62,8 +62,15 @@ export function roleState(raw: RawRoleState): RoleState {
 	};
 }
 
-/** The /api/roles/<name> answer: the role as agent.status reports it, and its activity document. */
-export type RoleView = { role: RoleState; activity: ActivityDocument };
+/**
+ * The /api/roles/<name> answer: the role as agent.status reports it, each of its runs costed from
+ * the whole log, and one page of its activity document with which page it is (S-0947).
+ */
+export type RoleView = {
+	role: RoleState<RoleRun & RunCosted>;
+	activity: ActivityDocument;
+	activity_page: ActivityPage;
+};
 
 /** Every run of the role flai knows of, those under way first, newest first. */
 export const roleRuns = <R extends RoleRun>(role: RoleState<R>): R[] => [

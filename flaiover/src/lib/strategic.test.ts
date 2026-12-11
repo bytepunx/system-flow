@@ -1,16 +1,26 @@
 // Behaviour tests for how the strategic agents' pages read an activity log and runs (S-0228), on
 // the orchestrator's and the analyzer's runs; planner.test.ts covers the planner's.
 
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
+	ACTIVITY_PAGE_SIZE_KEY,
+	activityCount,
 	activityDocument,
+	activityPageAsked,
+	activityPages,
+	activityQuery,
+	costRuns,
 	currentRun,
+	keepPageSize,
+	keptPageSize,
 	newestFirst,
 	outcomeWord,
+	pageActivity,
 	pastRuns,
 	runCost,
 	runsNewestFirst,
 	streamRole,
+	type ActivityDocument,
 	type ActivityEntry,
 	type AnalyzerRun,
 	type OrchestratorRun,
@@ -185,5 +195,160 @@ describe('strategic (S-0228)', () => {
 			count: 1
 		});
 		expect(outcomeWord(ended)).toBe('ended');
+	});
+});
+
+describe('paging the activity log (S-0947)', () => {
+	/** n entries a minute apart from 10:00 on 2026-10-03, oldest first as flai answers them. */
+	const logOf = (n: number): ActivityEntry[] =>
+		Array.from({ length: n }, (_, i) => ({
+			...entry(`2026-10-03T10:${String(i).padStart(2, '0')}:00Z`, 1, 60),
+			summary: `entry ${i + 1}`
+		}));
+	const doc = (entries: ActivityEntry[]): ActivityDocument<'orchestrator'> => ({
+		kind: 'orchestrator',
+		accrued_cost: 99,
+		accrued_seconds: 9000,
+		tasks_completed: 45,
+		last_run: '2026-10-03T10:44:00Z',
+		path: 'wip/agents/orchestrator.md',
+		entries,
+		refusals: [{ at: '2026-10-03T10:15:00Z', call: 'flai push', needs: '' }]
+	});
+	const numbered = (from: number, to: number) =>
+		Array.from({ length: from - to + 1 }, (_, i) => `entry ${from - i}`);
+	const asked = (query: string) => activityPageAsked(new URLSearchParams(query));
+
+	it('reads page 1 and size 20 when the address asks for neither or for no integer', () => {
+		expect(asked('')).toEqual({ page: 1, size: 20 });
+		expect(asked('page=&size=')).toEqual({ page: 1, size: 20 });
+		expect(asked('page=two&size=1.5')).toEqual({ page: 1, size: 20 });
+		expect(asked('page=2x&size=1e2')).toEqual({ page: 1, size: 20 });
+		expect(asked('page=3&size=50')).toEqual({ page: 3, size: 50 });
+	});
+
+	it('holds the size to 1..100 and the page to at least 1', () => {
+		expect(asked('size=101')).toEqual({ page: 1, size: 100 });
+		expect(asked('size=0')).toEqual({ page: 1, size: 1 });
+		expect(asked('size=-5&page=-2')).toEqual({ page: 1, size: 1 });
+		expect(asked('page=0')).toEqual({ page: 1, size: 20 });
+	});
+
+	it('answers the page asked for newest first, leaving the totals, the path, and the refusals', () => {
+		const whole = doc(logOf(45));
+		const { activity, activity_page } = pageActivity(whole, { page: 2, size: 20 });
+		expect(activity.entries.map((e) => e.summary)).toEqual(numbered(25, 6));
+		expect(activity_page).toEqual({ page: 2, size: 20, total: 45 });
+		expect({ ...activity, entries: whole.entries }).toEqual(whole);
+		expect(whole.entries).toHaveLength(45);
+	});
+
+	it('answers the last page for one past it, and page 1 of an empty log', () => {
+		const past = pageActivity(doc(logOf(45)), { page: 7, size: 20 });
+		expect(past.activity.entries.map((e) => e.summary)).toEqual(numbered(5, 1));
+		expect(past.activity_page).toEqual({ page: 3, size: 20, total: 45 });
+		const exact = pageActivity(doc(logOf(40)), { page: 3, size: 20 });
+		expect(exact.activity_page).toEqual({ page: 2, size: 20, total: 40 });
+		const empty = pageActivity(doc([]), { page: 4, size: 10 });
+		expect(empty.activity.entries).toEqual([]);
+		expect(empty.activity_page).toEqual({ page: 1, size: 10, total: 0 });
+	});
+
+	it('counts the pages and says which entries a page shows', () => {
+		expect(activityPages({ size: 20, total: 45 })).toBe(3);
+		expect(activityPages({ size: 20, total: 40 })).toBe(2);
+		expect(activityPages({ size: 20, total: 0 })).toBe(1);
+		expect(activityCount({ page: 2, size: 20, total: 57 })).toBe('Entries 21–40 of 57');
+		expect(activityCount({ page: 3, size: 20, total: 57 })).toBe('Entries 41–57 of 57');
+		expect(activityCount({ page: 1, size: 20, total: 1 })).toBe('Entry 1 of 1');
+		expect(activityCount({ page: 1, size: 20, total: 0 })).toBe('No entries');
+	});
+
+	it('asks an endpoint for a page by its query', () => {
+		expect(activityQuery({ page: 2, size: 50 })).toBe('?page=2&size=50');
+	});
+
+	it('costs each run from the whole log, in the order given, leaving the runs as they were', () => {
+		const log = logOf(45);
+		const runs = [
+			orchestrator('2026-10-03T10:30:00Z', { ended: '2026-10-03T10:44:00Z' }),
+			orchestrator('2026-10-03T10:00:00Z', { ended: '2026-10-03T10:09:30Z' })
+		];
+		const costed = costRuns(runs, log);
+		expect(costed.map((r) => [r.started, r.cost.count, r.cost.cost])).toEqual([
+			['2026-10-03T10:30:00Z', 15, 15],
+			['2026-10-03T10:00:00Z', 10, 10]
+		]);
+		expect(costed[0]).toMatchObject(runs[0]);
+		expect(runs[0]).not.toHaveProperty('cost');
+	});
+
+	it("prefers the cost a run carries to the page's entries, and costs one that carries none", () => {
+		const log = logOf(45);
+		const uncosted = (r: OrchestratorRun) => orchestrator(r.started, { ended: r.ended });
+		const [early, late] = costRuns(
+			[
+				orchestrator('2026-10-03T10:00:00Z', { ended: '2026-10-03T10:09:30Z' }),
+				orchestrator('2026-10-03T10:30:00Z', { ended: '2026-10-03T10:44:00Z' })
+			],
+			log
+		);
+		const page = pageActivity(doc(log), { page: 1, size: 20 }).activity.entries;
+		const past = pastRuns([early, late], page);
+		expect(past.map((p) => p.cost.count)).toEqual([15, 10]);
+		const bare = uncosted(early);
+		expect(pastRuns([bare], page)[0].cost.count).toBe(0);
+		expect(bare).not.toHaveProperty('cost');
+	});
+
+	it('reads the size kept for the session when it is one the log offers, else 20', () => {
+		const store = (v: string | null) => ({
+			getItem: (k: string) => (k === ACTIVITY_PAGE_SIZE_KEY ? v : null)
+		});
+		expect(keptPageSize(store('50'))).toBe(50);
+		expect(keptPageSize(store('100'))).toBe(100);
+		expect(keptPageSize(store('37'))).toBe(20);
+		expect(keptPageSize(store('lots'))).toBe(20);
+		expect(keptPageSize(store(null))).toBe(20);
+		expect(keptPageSize(null)).toBe(20);
+		const throwing = {
+			getItem: () => {
+				throw new Error('denied');
+			}
+		};
+		expect(keptPageSize(throwing)).toBe(20);
+	});
+
+	it("keeps the size in the session's store, and reads it from there by default", () => {
+		const kept = new Map<string, string>();
+		vi.stubGlobal('sessionStorage', {
+			getItem: (k: string) => kept.get(k) ?? null,
+			setItem: (k: string, v: string) => void kept.set(k, v)
+		});
+		try {
+			expect(keptPageSize()).toBe(20);
+			keepPageSize(50);
+			expect(kept.get(ACTIVITY_PAGE_SIZE_KEY)).toBe('50');
+			expect(keptPageSize()).toBe(50);
+			// where the browser has no session storage, nothing is kept and the size is the default
+			vi.stubGlobal('sessionStorage', undefined);
+			expect(() => keepPageSize(10)).not.toThrow();
+			expect(keptPageSize()).toBe(20);
+		} finally {
+			vi.unstubAllGlobals();
+		}
+	});
+
+	it('keeps the size in the store given, and ignores one that throws', () => {
+		const kept: [string, string][] = [];
+		keepPageSize(10, { setItem: (k, v) => void kept.push([k, v]) });
+		expect(kept).toEqual([[ACTIVITY_PAGE_SIZE_KEY, '10']]);
+		const full = {
+			setItem: () => {
+				throw new Error('quota exceeded');
+			}
+		};
+		expect(() => keepPageSize(10, full)).not.toThrow();
+		expect(() => keepPageSize(10, null)).not.toThrow();
 	});
 });

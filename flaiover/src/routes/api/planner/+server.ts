@@ -10,22 +10,29 @@ import {
 	type PlannerDocument,
 	type PlannerView
 } from '$lib/planner';
+import { activityPageAsked, costRuns, pageActivity } from '$lib/strategic';
 import type { RequestHandler } from './$types';
 
 /**
- * GET: whether the plan host action is on (project.info's host_actions.plan), the planner's
- * activity document, and each item's newest planner run from agent.status's plans, newest first.
- * A flai that cannot be asked reads as the action off and no runs; the activity document is the
- * page's subject, so failing to read it is the answer's error.
+ * GET ?page&size: whether the plan host action is on (project.info's host_actions.plan), the page
+ * asked for of the planner's activity document, newest first, with which page it is (S-0947), and
+ * each item's newest planner run from agent.status's plans, newest first, each costed from the
+ * whole log. A flai that cannot be asked reads as the action off and no runs; the activity
+ * document is the page's subject, so failing to read it is the answer's error.
  */
-export const GET: RequestHandler = () =>
+export const GET: RequestHandler = ({ url }) =>
 	respond(async (): Promise<PlannerView> => {
-		const [plan_enabled, activity, runs] = await Promise.all([
+		const asked = activityPageAsked(url.searchParams);
+		const [plan_enabled, whole, runs] = await Promise.all([
 			planEnabled(),
 			repo().ask<PlannerDocument>('activity.document', { kind: 'planner' }).then(plannerActivity),
 			planRuns()
 		]);
-		return { plan_enabled, activity, runs };
+		return {
+			plan_enabled,
+			...pageActivity(whole, asked),
+			runs: costRuns(runs, whole.entries)
+		};
 	});
 
 async function planEnabled(): Promise<boolean> {

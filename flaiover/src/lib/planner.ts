@@ -8,8 +8,10 @@ import {
 	activityDocument,
 	type ActivityDocument,
 	type ActivityEntry,
+	type ActivityPage,
 	type CostedRun as Costed,
-	type RawActivityDocument
+	type RawActivityDocument,
+	type RunCosted
 } from './strategic';
 
 export {
@@ -28,11 +30,15 @@ export type PlannerEntry = ActivityEntry;
 /** The planner's activity document: its totals, its last run, its file, and its log oldest first. */
 export type PlannerActivity = ActivityDocument<'planner'>;
 
-/** The /api/planner answer: whether the plan host action is on, the planner's activity, and its runs newest first. */
+/**
+ * The /api/planner answer: whether the plan host action is on, one page of the planner's activity
+ * and which page it is (S-0947), and its runs newest first, each costed from the whole log.
+ */
 export type PlannerView = {
 	plan_enabled: boolean;
 	activity: PlannerActivity;
-	runs: PlanRun[];
+	activity_page: ActivityPage;
+	runs: (PlanRun & RunCosted)[];
 };
 
 /** A planner run with what its log entries say it cost. */

@@ -102,6 +102,7 @@ const reads = () =>
 const loads = () =>
 	api.mock.calls.filter(([url, init]) => url === '/api/analyzer' && !init?.method).length;
 const view = (over: Partial<AnalyzerView> = {}): AnalyzerView => ({
+	activity_page: { page: 1, size: 20, total: 0 },
 	enabled: true,
 	activity: {
 		kind: 'analyzer',

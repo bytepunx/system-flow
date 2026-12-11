@@ -58,6 +58,7 @@ const failed: PlanRun = {
 	why: 'the harness exited 1'
 };
 const view = (over: Partial<PlannerView> = {}): PlannerView => ({
+	activity_page: { page: 1, size: 20, total: 0 },
 	plan_enabled: true,
 	activity: {
 		kind: 'planner',

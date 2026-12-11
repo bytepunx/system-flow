@@ -67,6 +67,7 @@ const decided = (n: number): ActivityEntry[] =>
 		estimated: false
 	}));
 const view = (over: Partial<OrchestratorView> = {}): OrchestratorView => ({
+	activity_page: { page: 1, size: 20, total: 0 },
 	enabled: true,
 	held: false,
 	activity: {

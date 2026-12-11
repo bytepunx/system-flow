@@ -14,7 +14,16 @@ import {
 	type RoleState,
 	type RoleView
 } from '$lib/roles';
-import { activityDocument, ROLE_NAME, type RawActivityDocument } from '$lib/strategic';
+import {
+	activityDocument,
+	activityPageAsked,
+	costRuns,
+	pageActivity,
+	ROLE_NAME,
+	type ActivityEntry,
+	type RawActivityDocument,
+	type RoleRun
+} from '$lib/strategic';
 import type { RequestHandler } from './$types';
 
 /** The path's name, or 400 when it is not a role's name, asking flai nothing. */
@@ -45,19 +54,32 @@ async function reported(name: string): Promise<RoleState> {
 	return roleState(raw);
 }
 
+/** The role with each of its runs, under way and ended, costed from the whole log's entries. */
+function costed(role: RoleState, entries: ActivityEntry[]): RoleView['role'] {
+	const cost = (runs: RoleRun[]) => costRuns(runs, entries);
+	return {
+		...role,
+		run: role.run ? cost([role.run])[0] : null,
+		running: cost(role.running),
+		runs: cost(role.runs)
+	};
+}
+
 /**
- * GET: the role agent.status reports by the path's name, with its host action's state, its runs, and
- * whether it is held, and its activity document, wip/agents/<name>.md. Either failing is the
- * answer's error; a role flai does not report is 404.
+ * GET ?page&size: the role agent.status reports by the path's name, with its host action's state,
+ * its runs, each costed from the whole log, and whether it is held, and the page asked for of its
+ * activity document, wip/agents/<name>.md, newest first, with which page it is (S-0947). Either
+ * failing is the answer's error; a role flai does not report is 404.
  */
-export const GET: RequestHandler = ({ params }) =>
+export const GET: RequestHandler = ({ params, url }) =>
 	respond(async (): Promise<RoleView> => {
 		const name = named(params.name);
-		const [role, activity] = await Promise.all([
+		const asked = activityPageAsked(url.searchParams);
+		const [role, whole] = await Promise.all([
 			reported(name),
 			repo().ask<RawActivityDocument>('activity.document', { kind: name }).then(activityDocument)
 		]);
-		return { role, activity };
+		return { role: costed(role, whole.entries), ...pageActivity(whole, asked) };
 	});
 
 /**
