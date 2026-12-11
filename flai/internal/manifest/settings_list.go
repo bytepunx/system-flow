@@ -25,13 +25,14 @@ type listField struct {
 
 // listLines are the lines of a list of entries under key at indent, one entry
 // an item and each of its fields on one line, keeping the comments of the
-// lines old they replace: the key's line's, those that head the list, and
-// those of each item whose name is still among entries, with that item. An
+// lines old they replace: the key's line's, those that head and end the list,
+// and those of each item whose name is still among entries, with that item. An
 // item's field that says what it did keeps its lines.
 func listLines(entries []listEntry, indent, key string, old []string) []string {
 	was := readList(old)
 	if len(entries) == 0 {
-		return append([]string{keyLine(indent, key, "[]", oldLine(old))}, prefixed(indent+"  ", trimBlank(was.head))...)
+		comments := commentsIn(slices.Concat(was.head, was.foot))
+		return append([]string{keyLine(indent, key, "[]", oldLine(old))}, prefixed(indent+"  ", comments)...)
 	}
 	head := indent + key + ":"
 	if rest, ok := keyRest(oldLine(old), key); ok {
@@ -42,7 +43,7 @@ func listLines(entries []listEntry, indent, key string, old []string) []string {
 	for _, e := range entries {
 		out = append(out, was.item(e.name).lines(e.fields, indent+"  ")...)
 	}
-	return out
+	return append(out, prefixed(indent+"  ", was.foot)...)
 }
 
 // oldLine is the first of the lines a write replaces, the key's, or empty
@@ -54,12 +55,13 @@ func oldLine(old []string) string {
 	return old[0]
 }
 
-// oldList is a list as the manifest has it: the comments that head it and its
-// items, a list not written as a block having none and all its comments at its
-// head.
+// oldList is a list as the manifest has it: the comments that head it, its
+// items, and the comments below the last that are not its own, such as an item
+// commented out. A list not written as a block has no items and all its
+// comments at its head.
 type oldList struct {
-	head  []string
-	items []oldItem
+	head, foot []string
+	items      []oldItem
 }
 
 // oldItem is an item of a list as the manifest has it: the comments on lines
@@ -139,6 +141,7 @@ func readList(lines []string) oldList {
 		l.items = append(l.items, it)
 		above = dedented(lines[own:to], dash)
 	}
+	l.foot = above
 	return l
 }
 
@@ -279,17 +282,9 @@ func prefixed(in string, lines []string) []string {
 	return out
 }
 
-// trimBlank are lines without the empty ones at their end.
-func trimBlank(lines []string) []string {
-	for len(lines) > 0 && lines[len(lines)-1] == "" {
-		lines = lines[:len(lines)-1]
-	}
-	return lines
-}
-
 // listEnd is the line after the last line of the list whose key is at sp: past
-// its last content line, the comments indented deeper than the key are its
-// last item's.
+// its last content line, the comments indented deeper than the key are the
+// list's.
 func listEnd(lines []string, sp span) int {
 	end := sp.end
 	for i := sp.end; i < len(lines) && !isContent(lines[i]); i++ {

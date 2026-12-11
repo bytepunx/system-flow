@@ -1010,14 +1010,17 @@ const tiersFixture = settingsFixture + `tests: # cheapest first
     command: [scripts/smoke.sh]
     all_only: true
     # manual: true
+
+  # - name: later
+  #   command: [scripts/later.sh]
 # the flai this needs
 flai:
   minimum: 1.27.0
 `
 
 // S-0931: setting tests keeps the comments of each tier whose name is still in
-// the list, with that tier, and those that head the list; a removed tier's go
-// with it. The manifest reads back as the value given.
+// the list, with that tier, and those that head and end the list; a removed
+// tier's go with it. The manifest reads back as the value given.
 func TestEditSettingsKeepsTheCommentsOfTests(t *testing.T) {
 	const (
 		head = "tests: # cheapest first\n" +
@@ -1044,7 +1047,11 @@ func TestEditSettingsKeepsTheCommentsOfTests(t *testing.T) {
 			"    command: [scripts/smoke.sh]\n" +
 			"    all_only: true\n" +
 			"    # manual: true\n"
-		foot = "# the flai this needs\nflai:\n  minimum: 1.27.0\n"
+		tail = "\n" +
+			"  # - name: later\n" +
+			"  #   command: [scripts/later.sh]\n"
+		rest = "# the flai this needs\nflai:\n  minimum: 1.27.0\n"
+		foot = tail + rest
 	)
 	if settingsFixture+head+gofmt+unit+smoke+foot != tiersFixture {
 		t.Fatal("the parts are not the fixture")
@@ -1093,7 +1100,7 @@ func TestEditSettingsKeepsTheCommentsOfTests(t *testing.T) {
 		{"the first tier removed", func(tiers []TestTier) []TestTier { return tiers[1:] }, head + unit + smoke + foot},
 		{"a tier between removed", func(tiers []TestTier) []TestTier { return slices.Delete(tiers, 1, 2) }, head + gofmt + smoke + foot},
 		{"the last tier removed", func(tiers []TestTier) []TestTier { return tiers[:2] }, head + gofmt + unit + foot},
-		{"every tier removed", func([]TestTier) []TestTier { return []TestTier{} }, "tests: [] # cheapest first\n  # every tier runs from the root\n" + foot},
+		{"every tier removed", func([]TestTier) []TestTier { return []TestTier{} }, "tests: [] # cheapest first\n  # every tier runs from the root\n" + strings.TrimPrefix(foot, "\n")},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			tiers := c.edit(loaded(t, []byte(tiersFixture)).Tests)
@@ -1117,7 +1124,7 @@ func TestEditSettingsKeepsTheCommentsOfTests(t *testing.T) {
 		})
 	}
 
-	if got, err := EditSettings([]byte(tiersFixture), nil, []string{"tests"}); err != nil || string(got) != settingsFixture+foot {
+	if got, err := EditSettings([]byte(tiersFixture), nil, []string{"tests"}); err != nil || string(got) != settingsFixture+rest {
 		t.Errorf("unset: %v\n%s", err, got)
 	}
 }

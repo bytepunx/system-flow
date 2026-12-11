@@ -65,7 +65,8 @@ which are lists, a tier's or a component's comments stay with it as long as
 its name is in the list, wherever it moves: those after a value, on a line of
 their own inside it, and on a line of their own above it. Removing a tier, or
 renaming it, removes its comments with it. A comment above the first tier with
-a blank line after it heads the list and stays at its top. A comment inside an
+a blank line after it heads the list and stays at its top, and one below the
+last tier, no deeper than its dash, stays at the end. A comment inside an
 agent or an argument list that is written again is not kept.
 
 The manifest is checked whole, as it would be after the change, as flai check

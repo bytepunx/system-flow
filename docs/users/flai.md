@@ -3191,6 +3191,7 @@ The comment on a key's own line is kept too. `tests` and `kluster.components` ar
 - A comment on a line of its own inside a tier, such as a field you commented out, stays in that tier.
 - A comment on a line of its own between tiers goes with the tier below it.
 - A comment above the first tier with a blank line after it heads the list, and stays at its top.
+- A comment below the last tier, indented no deeper than its dash, such as a tier you commented out, stays at the end of the list.
 
 Removing a tier, or renaming it, removes its comments with it. A comment inside an agent or an argument list that flai writes again is not kept.
 

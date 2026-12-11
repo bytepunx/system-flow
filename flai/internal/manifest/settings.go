@@ -1117,7 +1117,7 @@ func sameTiers(a, b []TestTier) bool {
 }
 
 // valueEnd is the line after the last line of the setting's value, its key at
-// sp: a list of tiers or components takes in the comments of its last item.
+// sp: a list of tiers or components takes in the comments below its last item.
 func (s Setting) valueEnd(lines []string, sp span) int {
 	if s.Kind == KindTests || s.Kind == KindComponents {
 		return listEnd(lines, sp)
