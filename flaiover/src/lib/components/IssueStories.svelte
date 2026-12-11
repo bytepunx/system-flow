@@ -7,8 +7,9 @@
 	// markdown, because issue.list has neither the last report nor the total cost the table shows.
 	// S-0900: below the table, which is main's, a section lists the issues each story in progress or
 	// in review recorded on its branch (issue.list with open_stories), each with its story and state.
-	// Its Create Story checkbox is disabled until the story is accepted: issue.story makes stories
-	// from main's issues only (TH-1397).
+	// Its Create Story checkbox makes a story from it as the table's do, naming the story that recorded
+	// it, on whose branch flai then commits the issue (I-0456). Select all leaves these out, so that a
+	// commit on another story's branch is one the designer picked.
 	import { onMount, type Snippet } from 'svelte';
 	import { resolve } from '$app/paths';
 	import { api } from '$lib/api';
@@ -46,6 +47,8 @@
 	let checked = $state<string[]>([]);
 	// The checkboxes in the table's rows, one per issue offered, as last added.
 	let boxes = $state.raw<HTMLInputElement[]>([]);
+	// The branches' issues checked, by branchKey: a branch may reuse an ID main holds.
+	let checkedBranch = $state<string[]>([]);
 	let made = $state<{ issue: string; id: string; title: string; note?: string }[]>([]);
 	let unmade = $state<{ issue: string; error: string }[]>([]);
 
@@ -54,6 +57,10 @@
 	// The summary's table is main's; the branches' issues are listed apart, below it.
 	const main = $derived(mainIssues(issues));
 	const branch = $derived(branchIssues(issues));
+	const offeredBranch = $derived(branch.filter(storyless));
+	const pickedBranch = $derived(
+		offeredBranch.filter((issue) => checkedBranch.includes(branchKey(issue)))
+	);
 
 	async function load() {
 		try {
@@ -68,18 +75,32 @@
 		loaded = true;
 	}
 
-	// One at a time: each makes a commit of its own on the main checkout.
+	// What of it flai did not commit: the new story on main, the issue on its story's branch.
+	function uncommitted(data: Record<string, unknown>, story?: string): string | undefined {
+		const notes = [];
+		if (data.commit_error) notes.push(`not committed: ${data.commit_error}`);
+		if (data.issue_commit_error)
+			notes.push(`the issue not committed on ${story}'s branch: ${data.issue_commit_error}`);
+		return notes.length ? notes.join('; ') : undefined;
+	}
+
+	// One at a time: each makes a commit of its own on the main checkout, and a branch's issue another
+	// on that branch.
 	async function create() {
-		const ids = picked;
+		const picks: { id: string; story?: string }[] = [
+			...picked.map((id) => ({ id })),
+			...pickedBranch.map((issue) => ({ id: issue.id, story: issue.recorded_by.story }))
+		];
 		creating = true;
 		made = [];
 		unmade = [];
-		for (const issue of ids) {
+		for (const { id, story } of picks) {
+			const issue = story ? `${id} on ${story}'s branch` : id;
 			try {
-				const r = await api(`/api/issues/${issue}/story`, {
+				const r = await api(`/api/issues/${id}/story`, {
 					method: 'POST',
 					headers: { 'content-type': 'application/json' },
-					body: '{}'
+					body: JSON.stringify(story ? { story } : {})
 				});
 				const data = await r.json().catch(() => ({}));
 				if (!r.ok) unmade = [...unmade, { issue, error: data.error ?? r.statusText }];
@@ -90,7 +111,7 @@
 							issue,
 							id: String(data.id),
 							title: String(data.title),
-							note: data.commit_error ? `not committed: ${data.commit_error}` : undefined
+							note: uncommitted(data, story)
 						}
 					];
 			} catch (e) {
@@ -98,6 +119,7 @@
 			}
 		}
 		checked = [];
+		checkedBranch = [];
 		await load();
 		creating = false;
 	}
@@ -191,12 +213,12 @@
 			type="button"
 			class="rounded bg-primary px-3 py-1 text-on-primary disabled:opacity-50"
 			data-testid="issue-stories-create"
-			disabled={!writable || creating || picked.length === 0}
+			disabled={!writable || creating || picked.length + pickedBranch.length === 0}
 			onclick={create}>Create Story for Selected Issues</button
 		>
 		{#if !writable}
 			<span class="text-xs text-muted">The dashboard is read-only: no story can be made here.</span>
-		{:else if loaded && !error && offered.length === 0}
+		{:else if loaded && !error && offered.length + offeredBranch.length === 0}
 			<span class="text-xs text-muted" data-testid="issue-stories-empty"
 				>No open issue without a story.</span
 			>
@@ -233,7 +255,9 @@
 	<section class="mt-4 text-sm" data-testid="issue-branches" aria-labelledby="{uid}-branches">
 		<h2 id="{uid}-branches" class="mb-1 font-medium">Recorded on open stories' branches</h2>
 		<p class="mb-2 text-xs text-muted">
-			Main holds each once its story is accepted, so the table above does not list them yet.
+			Main holds each once its story is accepted, so the table above does not list them yet. Making
+			a story from one commits the issue, which then names it, on that story's branch; a story in
+			review may need its checks run again after.
 		</p>
 		<div class="overflow-x-auto">
 			<table class="w-full text-left">
@@ -248,9 +272,8 @@
 					</tr>
 				</thead>
 				<tbody>
-					{#each branch as issue, i (branchKey(issue))}
+					{#each branch as issue (branchKey(issue))}
 						{@const by = issue.recorded_by.story}
-						{@const reason = `make a story once ${by} is accepted`}
 						{@const href = resolve('/items/[id]', { id: by })}
 						{@const rest = `, ${stateWords(issue.recorded_by.state)}, on its branch until accepted`}
 						<tr
@@ -267,16 +290,20 @@
 								recorded by <a class="underline" {href}>{by}</a>{rest}
 							</td>
 							<td class="py-1">
-								<label class="flex items-baseline gap-2" title={reason}>
+								{#if storyless(issue)}
 									<input
 										type="checkbox"
-										disabled
+										bind:group={checkedBranch}
+										value={branchKey(issue)}
+										disabled={!writable || creating}
 										data-testid="issue-branch-check"
-										aria-label="Create a story for {issue.id}"
-										aria-describedby="{uid}-reason-{i}"
+										aria-label="Create a story for {issue.id}, recorded by {by}"
 									/>
-									<span id="{uid}-reason-{i}" class="text-xs text-muted">{reason}</span>
-								</label>
+								{:else if issue.story}
+									<a class="underline" href={resolve('/items/[id]', { id: issue.story })}
+										>{issue.story}</a
+									>
+								{/if}
 							</td>
 						</tr>
 					{/each}

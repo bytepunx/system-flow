@@ -242,6 +242,9 @@ describe('IssueStories', () => {
 		...document.querySelectorAll<HTMLElement>('[data-testid="issue-branch"]')
 	];
 
+	const branchCheck = (tr: HTMLElement) =>
+		tr.querySelector<HTMLInputElement>('[data-testid="issue-branch-check"]');
+
 	it('lists the issues open stories recorded on their branches below, each with its story and state (I-0449)', async () => {
 		serve([
 			issue('I-0012'),
@@ -282,20 +285,74 @@ describe('IssueStories', () => {
 		expect(second.querySelector('[data-testid="issue-branch-recorded"]')!.textContent).toBe(
 			'recorded by S-0901, review, on its branch until accepted'
 		);
-		// no story is made from it until its story is accepted, and the page says why
-		const check = first.querySelector<HTMLInputElement>('[data-testid="issue-branch-check"]')!;
-		expect(check.disabled).toBe(true);
-		expect(check.getAttribute('aria-label')).toBe('Create a story for I-0449');
-		const reason = document.getElementById(check.getAttribute('aria-describedby')!)!;
-		expect(reason.textContent).toBe('make a story once S-0900 is accepted');
-		expect(check.closest('label')!.getAttribute('title')).toBe(
-			'make a story once S-0900 is accepted'
-		);
+		const check = branchCheck(first)!;
+		expect(check.disabled).toBe(false);
+		expect(check.getAttribute('aria-label')).toBe('Create a story for I-0449, recorded by S-0900');
 		// select all leaves it out, and the table's own row keeps main's issue
 		toggle().click();
 		flushSync();
 		expect(box('I-0012').checked).toBe(true);
 		expect(check.checked).toBe(false);
+	});
+
+	it('makes a story from a branch issue, posting the story that recorded it (I-0456)', async () => {
+		// main's I-0012 and S-0901's are two issues: checking one checks the other not
+		let list: (ReturnType<typeof issue> & { recorded_by?: { story: string } })[] = [
+			issue('I-0012'),
+			issue('I-0012', { recorded_by: { story: 'S-0901', state: 'review' } }),
+			issue('I-0449', { recorded_by: { story: 'S-0900', state: 'in-progress' } }),
+			issue('I-0450', { recorded_by: { story: 'S-0900', state: 'in-progress' } })
+		];
+		const posts: [string, unknown][] = [];
+		api.mockImplementation(async (url: string, init?: RequestInit) => {
+			if (url === ISSUES) return json(list);
+			posts.push([url, JSON.parse(String(init!.body))]);
+			if (url === '/api/issues/I-0450/story')
+				return json({ error: 'a rebase is unfinished' }, false, 'Bad Gateway');
+			const { story } = posts.at(-1)![1] as { story?: string };
+			list = list.map((i) =>
+				url.includes(i.id) && i.recorded_by?.story === story ? { ...i, story: 'S-0910' } : i
+			);
+			return json({
+				id: 'S-0910',
+				title: 'Fix it',
+				committed: true,
+				issue_commit_error: 'index.lock exists'
+			});
+		});
+		await open(true, 'I-0012');
+		const [reused, first, second] = branches();
+		expect(create().disabled).toBe(true);
+		for (const tr of [reused, first, second]) tick(branchCheck(tr)!);
+		expect(box('I-0012').checked).toBe(false);
+		expect(create().disabled).toBe(false);
+		tick(branchCheck(reused)!);
+		create().click();
+		await settle();
+		expect(posts).toEqual([
+			['/api/issues/I-0449/story', { story: 'S-0900' }],
+			['/api/issues/I-0450/story', { story: 'S-0900' }]
+		]);
+		const made = q('issue-story-made')!;
+		expect(made.textContent).toContain("Fix it from I-0449 on S-0900's branch, in backlog.");
+		expect(made.textContent).toContain(
+			"the issue not committed on S-0900's branch: index.lock exists"
+		);
+		expect(q('issue-story-failed')!.textContent).toContain(
+			"I-0450 on S-0900's branch: a rebase is unfinished"
+		);
+		// read again: the linked one shows its story, the others their checkboxes, unchecked
+		const [, linked, unlinked] = branches();
+		expect(branchCheck(linked)).toBeNull();
+		expect(linked.querySelector('a[href="/items/S-0910"]')!.textContent).toBe('S-0910');
+		expect(branchCheck(unlinked)!.checked).toBe(false);
+		expect(create().disabled).toBe(true);
+	});
+
+	it('offers no branch issue when the dashboard is read-only', async () => {
+		serve([issue('I-0449', { recorded_by: { story: 'S-0900', state: 'in-progress' } })]);
+		await open(false, 'I-0001');
+		expect(branchCheck(branches()[0])!.disabled).toBe(true);
 	});
 
 	it('draws no branches’ section when no open story recorded an issue', async () => {

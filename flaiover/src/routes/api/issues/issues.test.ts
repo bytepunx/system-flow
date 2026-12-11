@@ -71,10 +71,20 @@ describe('issues routes over the channel', () => {
 			params: { id: 'I-0013' },
 			request: new Request('http://x', { method: 'POST', body: '{}' })
 		} as never);
+		await story({
+			params: { id: 'I-0449' },
+			request: new Request('http://x', {
+				method: 'POST',
+				body: JSON.stringify({ story: 'S-0900' })
+			})
+		} as never);
 		const made = asked.filter((a) => a.method === 'issue.story').map((a) => a.params);
 		expect(made[0]).toMatchObject({ id: 'I-0012', epic: 'E-0002' });
 		expect(made[1]).toMatchObject({ id: 'I-0013' });
 		expect(made[1]).not.toHaveProperty('epic');
+		// I-0456: the story that recorded the issue on its branch, only when the page gives it
+		expect(made[1]).not.toHaveProperty('story');
+		expect(made[2]).toMatchObject({ id: 'I-0449', story: 'S-0900' });
 		expect(made.every((p) => typeof p.request_id === 'string')).toBe(true);
 	});
 });
