@@ -6,7 +6,7 @@ title: The dashboard cannot make a story from an issue an open story recorded on
 status: ready
 owner: alex
 created: 2026-12-11T04:44:23Z
-updated: 2026-12-11T06:19:42Z
+updated: 2026-12-11T06:40:53Z
 transitions:
   - to: ready
     at: 2026-12-11T05:03:28Z
@@ -60,10 +60,10 @@ cost_of_delay:
   at: 2026-12-11T05:01:51Z
 forecast:
   duration: 2h
-  delivery: 2026-12-11T09:20:00Z
-  basis: "Its own forecast of 2h; 2nd in the pull order with an in-progress limit of 2, behind S-0937 and S-0934."
+  delivery: 2026-12-11T09:31:00Z
+  basis: "Its own forecast of 2h; 1st in the pull order with an in-progress limit of 2, behind S-0934."
   by: flai
-  at: 2026-12-11T06:19:42Z
+  at: 2026-12-11T06:40:53Z
 finalized:
   by: alex
   at: 2026-12-11T04:46:43Z
