@@ -3,14 +3,17 @@ id: S-0933
 type: story
 nature: improvement
 title: The dashboard cannot make a story from an issue an open story recorded on its branch, because flai issue story --story leaves its Remediation edit uncommitted in that story's worktree
-status: ready
+status: in-progress
 owner: alex
 created: 2026-12-11T04:44:23Z
-updated: 2026-12-11T06:40:53Z
+updated: 2026-12-11T06:40:57Z
 transitions:
   - to: ready
     at: 2026-12-11T05:03:28Z
     by: orchestrator
+  - to: in-progress
+    at: 2026-12-11T06:40:57Z
+    by: agent-S-0933
 tags: [flai, flaiover]
 topics: [issues, dashboard]
 touches: [flai/cmd/issue.go, flai/cmd/storycommit.go, flai/cmd/issue_test.go, flai/internal/mcpserver/issues.go, flai/internal/mcpserver/issues_test.go, flai/internal/hostapi/writes_items.go, flai/internal/hostapi/writes_test.go, "flaiover/src/routes/api/issues/[id]/story/+server.ts", flaiover/src/routes/api/issues/issues.test.ts, flaiover/src/lib/components/IssueStories.svelte, flaiover/src/lib/components/IssueStories.svelte.test.ts, docs/users/flai.md, docs/users/flai-reference.md, docs/users/flaiover.md, design/system/continuous-improvement.md, design/system/flaiover-dashboard.md]
