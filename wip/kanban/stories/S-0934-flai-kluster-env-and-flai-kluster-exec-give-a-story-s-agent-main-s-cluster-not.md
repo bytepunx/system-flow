@@ -3,14 +3,17 @@ id: S-0934
 type: story
 nature: remediation
 title: "flai kluster env and flai kluster exec give a story's agent main's cluster, not the cluster its namespace was deployed to from its branch's kluster: block"
-status: ready
+status: in-progress
 owner: alex
 created: 2026-12-11T04:44:24Z
-updated: 2026-12-11T06:19:42Z
+updated: 2026-12-11T06:19:47Z
 transitions:
   - to: ready
     at: 2026-12-11T05:08:18Z
     by: orchestrator
+  - to: in-progress
+    at: 2026-12-11T06:19:47Z
+    by: agent-S-0934
 tags: [flai, kluster]
 topics: [kluster]
 touches: [flai/internal/kluster/agentconfig.go, flai/internal/kluster/agentconfig_test.go, flai/cmd/kluster.go, flai/cmd/kluster_test.go, flai/cmd/kluster_container_test.go, design/system/kluster.md, docs/users/flai.md, design/issues/I-0457-flai-kluster-env-and-flai-kluster-exec-give-a-story-s-agent-main-s-cluster-not.md, design/issues/summary.md]

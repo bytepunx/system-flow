@@ -7,7 +7,6 @@ wip_limits:
   in-progress: 2
   review: 2
 order:
-  - S-0934
   - S-0933
   - S-0938
   - S-0936
