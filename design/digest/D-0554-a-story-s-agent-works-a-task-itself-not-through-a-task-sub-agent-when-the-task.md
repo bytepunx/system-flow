@@ -2,7 +2,7 @@
 id: D-0554
 title: A story's agent works a task itself, not through a task sub-agent, when the task is a few lines in a file it has already read, since a hand-off would cost more reading than the edit
 kind: decision
-sources: [S-0649, S-0650, S-0653, S-0651, S-0652, S-0671, S-0703, S-0779, S-0730, S-0795, S-0819, S-0827, S-0835, S-0848, S-0854, S-0861, S-0906, S-0910]
+sources: [S-0649, S-0650, S-0653, S-0651, S-0652, S-0671, S-0703, S-0779, S-0730, S-0795, S-0819, S-0827, S-0835, S-0848, S-0854, S-0861, S-0906, S-0910, S-0929]
 topics: [delegation, code, testing]
 paths: [design/conventions/delegation.md]
 date: 2026-11-10
@@ -96,4 +96,6 @@ S-0910, which made flai serve tell the dashboard when a state's runs job starts,
 T-3897's ADR is ADR-0355, written by the story's agent rather than a sub-agent: it is the story's one decision and was quicker to write than to brief.
 ```
 
-Sources: S-0649, S-0650, S-0653, S-0651, S-0652, S-0671, S-0703, S-0779, S-0730, S-0795, S-0819, S-0827, S-0835, S-0848, S-0854, S-0861, S-0906, S-0910 (`wip/archive/agents/<story>.md`, Decisions).
+S-0929, which made no thread open on a finished item (ADR-0365) in four tasks of three layers, worked all four itself, from its Decisions (`wip/archive/agents/S-0929.md`): "One agent works them all in turn: the edits are short and the code they touch is already read."
+
+Sources: S-0649, S-0650, S-0653, S-0651, S-0652, S-0671, S-0703, S-0779, S-0730, S-0795, S-0819, S-0827, S-0835, S-0848, S-0854, S-0861, S-0906, S-0910, S-0929 (`wip/archive/agents/<story>.md`, Decisions).

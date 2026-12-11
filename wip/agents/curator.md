@@ -1,9 +1,9 @@
 ---
 kind: curator
-accrued_cost: 499.1313
-accrued_seconds: 82855
-tasks_completed: 356
-last_run: 2026-12-11T01:54:15Z
+accrued_cost: 500.3149
+accrued_seconds: 83070
+tasks_completed: 357
+last_run: 2026-12-11T02:16:18Z
 ---
 
 # Curator activity
@@ -2859,3 +2859,11 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: D-0451, D-0582, D-0584, D-0586, D-0594, D-0595, D-0596, D-0597, D-0616, D-0617, D-0745, D-0746
 - Seconds: 244
 - Cost: 1.2902 USD, estimated
+
+### 2026-12-11T02:16:18Z
+
+- Summary: From S-0929 I wrote no new entries and merged S-0929 into D-0554, its other three decisions needing none since ADR-0365 or the code comment on `threads.ResolveAnchor` states them; I absorbed none (I searched the design on every active entry's title but read in full only the likeliest matches), and `flai digest compact` compacted one, D-0001.
+- Trigger: accepted S-0929
+- Items: D-0001, D-0554
+- Seconds: 215
+- Cost: 1.1836 USD, estimated

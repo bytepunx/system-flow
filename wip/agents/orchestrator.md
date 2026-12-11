@@ -1,9 +1,9 @@
 ---
 kind: orchestrator
-accrued_cost: 2400.5427
-accrued_seconds: 1603867
-tasks_completed: 4981
-last_run: 2026-12-11T02:12:55Z
+accrued_cost: 2401.4096
+accrued_seconds: 1604014
+tasks_completed: 4987
+last_run: 2026-12-11T02:26:42Z
 ---
 
 # Orchestrator activity
@@ -34908,6 +34908,48 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Seconds: 105
 - Cost: 0.4528 USD, estimated
 
+### 2026-12-11T02:13:28Z
+
+- Summary: Published under the threshold policy (1 accepted story unreleased, at the threshold of 1): flai 1.115.59 (flai/v1.115.59), flaiover 0.66.2 (flaiover/v0.66.2), template 1.1.69, bundling S-0929.
+- Items: S-0929
+- Seconds: 33
+- Cost: 0.0466 USD, estimated
+
+### 2026-12-11T02:13:48Z
+
+- Summary: I accepted S-0929 at commit `1a459f86526ae54aec2d77f10dff877e7703aae4` and published it.
+- Items: none
+- Seconds: 20
+- Cost: 0.2683 USD, estimated
+
+### 2026-12-11T02:14:19Z
+
+- Summary: release-due S-0929: published nothing, since release_evaluate (threshold, value 0 of 1000 USD, count 0 of 1) has nothing pending; S-0929 is already released in flai 1.115.59, flaiover 0.66.2, and template 1.1.69, tagged and on origin/main at 6f03c5056. Left S-0241, the only candidate (wsjf 12.5/h), in backlog: it is blocked, and its notes bar ready until a headless session offers forks (TH-1165).
+- Items: S-0929
+- Seconds: 19
+- Cost: 0.0900 USD, estimated
+
+### 2026-12-11T02:14:39Z
+
+- Summary: No release was needed: S-0929 is already out in flai 1.115.59, flaiover 0.66.2, and template 1.1.69. Those versions are tagged and pushed to `origin/main` at `6f03c5056`, and nothing else is waiting for a release.
+- Items: none
+- Seconds: 20
+- Cost: 0.1296 USD, estimated
+
+### 2026-12-11T02:26:23Z
+
+- Summary: review S-0930: close-out passed at head b81be5a70 and the verifier matched the criteria to scripts/agent-image.sh and scripts/agent-image-test.sh, save criterion 2's ubuntu:26.04 run, which no record shows. The accept preview's only blocker is protected_paths (scripts/agent-image.sh; ADR-0106), so only the operator accepts it. Left it in review and opened TH-1443. No release: release_evaluate has 0 pending, under its threshold of 1.
+- Items: S-0930
+- Seconds: 36
+- Cost: 0.1795 USD, estimated
+
+### 2026-12-11T02:26:42Z
+
+- Summary: S-0930 is still in review, because only you can accept it. It changes `scripts/agent-image.sh`, a path Claude Code protects (ADR-0106), and that is the only blocker.
+- Items: none
+- Seconds: 19
+- Cost: 0.1529 USD, estimated
+
 ## Refusals
 
 ### 2026-10-06T22:33:18Z
@@ -35689,3 +35731,8 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 
 - Call: `flai accept S-0927 --dry-run --by alex --json`
 - Needs: orchestration.permissions.accept_reviews
+
+### 2026-12-11T02:14:04Z
+
+- Call: `git for-each-ref --sort=-creatordate --count=6 --format=%(refname:short) %(creatordate:iso) %(objectname:short) refs/tags`
+- Needs: none
