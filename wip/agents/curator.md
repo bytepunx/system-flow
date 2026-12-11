@@ -1,9 +1,9 @@
 ---
 kind: curator
-accrued_cost: 500.3149
-accrued_seconds: 83070
-tasks_completed: 357
-last_run: 2026-12-11T02:16:18Z
+accrued_cost: 501.4333
+accrued_seconds: 83471
+tasks_completed: 358
+last_run: 2026-12-11T02:41:31Z
 ---
 
 # Curator activity
@@ -2867,3 +2867,11 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: D-0001, D-0554
 - Seconds: 215
 - Cost: 1.1836 USD, estimated
+
+### 2026-12-11T02:41:31Z
+
+- Summary: From S-0930 I wrote D-0747 (`sort -t =`, never `sort -t=`, for uutils' sort on Ubuntu 26.04), merged S-0930 into D-0468, absorbed D-0725 into `design/system/flai-cli.md` (I searched the design on every active entry's title but read only the likeliest matches), and `flai digest compact` compacted 2: D-0524 and D-0579.
+- Trigger: accepted S-0930
+- Items: D-0468, D-0524, D-0579, D-0725, D-0747
+- Seconds: 401
+- Cost: 1.1184 USD, estimated

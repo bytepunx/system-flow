@@ -2,14 +2,14 @@
 id: D-0468
 title: flai guard refuses a story's sub-agent a write to scripts/agent-container.sh, scripts/agent-image.sh, or flai/images/ while auto-approve is off, so the story's agent writes those files from the content its sub-agent returns
 kind: decision
-sources: [S-0517, S-0510, S-0520, S-0670, S-0672, S-0713, S-0734, S-0760]
+sources: [S-0517, S-0510, S-0520, S-0670, S-0672, S-0713, S-0734, S-0760, S-0930]
 topics: [harness, docker, planning]
 paths: [scripts/agent-container.sh, scripts/agent-image.sh, flai/images, flai/internal/protected/protected.go, flai/internal/guard/call.go]
 date: 2026-11-02
 status: active
 absorbed_by: ""
 asked_again: []
-cited: [S-0520, S-0670, S-0682, S-0713, S-0734]
+cited: [S-0520, S-0670, S-0682, S-0713, S-0734, S-0930]
 ---
 
 # D-0468 flai guard refuses a story's sub-agent a write to scripts/agent-container.sh, scripts/agent-image.sh, or flai/images/ while auto-approve is off, so the story's agent writes those files from the content its sub-agent returns
@@ -66,6 +66,12 @@ S-0760 handed the change to `scripts/agent-image.sh` to a task sub-agent, and th
 T-3209's sub-agent could not write scripts/agent-image.sh (a protected path, flai guard refused it); it left the script in a scratch file, and the story's agent reviewed its diff and wrote it in.
 ```
 
+S-0930, two lines of `scripts/agent-image.sh`, planned around it too. From its Decisions (`wip/archive/agents/S-0930.md`):
+
+```text
+One task, T-3950, so one layer, worked by the story's agent: `scripts/agent-image.sh` is protected from sub-agents (D-0468).
+```
+
 So a sub-agent may still draft a protected file, in a scratch file or its final message, while the story's agent reviews and writes it.
 
-Sources: S-0517, S-0510, S-0520, S-0670, S-0672, S-0713, S-0734, S-0760.
+Sources: S-0517, S-0510, S-0520, S-0670, S-0672, S-0713, S-0734, S-0760, S-0930.

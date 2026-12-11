@@ -6,8 +6,8 @@ sources: [S-0897, T-3823]
 topics: [mcp, security, flai, go]
 paths: [flai/internal/mcphttp/mcphttp.go, flai/internal/mcphttp/mcphttp_test.go]
 date: 2026-12-09
-status: active
-absorbed_by: ""
+status: absorbed
+absorbed_by: "design/system/flai-cli.md#commands"
 asked_again: []
 cited: []
 ---

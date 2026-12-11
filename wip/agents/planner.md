@@ -1,9 +1,9 @@
 ---
 kind: planner
-accrued_cost: 1634.2540
-accrued_seconds: 196551
-tasks_completed: 377
-last_run: 2026-12-10T20:38:47Z
+accrued_cost: 1636.7240
+accrued_seconds: 196670
+tasks_completed: 378
+last_run: 2026-12-11T02:51:49Z
 ---
 
 # Planner activity
@@ -3009,3 +3009,11 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: S-0927, T-3938, T-3939, T-3940, T-3941
 - Seconds: 157
 - Cost: 1.5746 USD, estimated
+
+### 2026-12-11T02:51:49Z
+
+- Summary: Planned S-0931 (first plan, since no "asked" thread exists): created tasks T-3951, T-3952 (after T-3951) and T-3953 (after both), revisited none, added touches `docs/users/flai.md` and `design/system/project-manifest.md`, set a 45m forecast and a cost of delay of 2.50 USD a week from the operator's 1m input, and summarised the plan on TH-1444.
+- Trigger: asked
+- Items: S-0931, T-3951, T-3952, T-3953
+- Seconds: 119
+- Cost: 2.4700 USD, estimated
