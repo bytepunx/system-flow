@@ -6,7 +6,7 @@ title: flaiover's review page headlines a state job that ended as head moved as 
 status: backlog
 owner: alex
 created: 2026-12-11T04:44:29Z
-updated: 2026-12-11T04:44:29Z
+updated: 2026-12-11T04:47:10Z
 transitions: []
 tags: []
 agent:
@@ -14,12 +14,14 @@ agent:
   model: claude-opus-5-5
   config:
     effort: high
-draft: true
 cost_of_delay:
   inputs:
     time_lost_per_cycle: 5m
     by: flai
     at: 2026-12-11T04:44:29Z
+finalized:
+  by: alex
+  at: 2026-12-11T04:47:10Z
 ---
 # S-0938 flaiover's review page headlines a state job that ended as head moved as a failed step, and shows no job's waits_on
 
