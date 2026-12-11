@@ -6,7 +6,7 @@ title: TestLayerGivesTheArgumentsScriptsAgentImageGives looks for PNPM_VERSION i
 status: backlog
 owner: alex
 created: 2026-12-11T04:44:27Z
-updated: 2026-12-11T04:44:27Z
+updated: 2026-12-11T04:47:02Z
 transitions: []
 tags: []
 agent:
@@ -14,12 +14,14 @@ agent:
   model: claude-opus-5-5
   config:
     effort: high
-draft: true
 cost_of_delay:
   inputs:
     time_lost_per_cycle: 10m
     by: flai
     at: 2026-12-11T04:44:27Z
+finalized:
+  by: alex
+  at: 2026-12-11T04:47:02Z
 ---
 # S-0936 TestLayerGivesTheArgumentsScriptsAgentImageGives looks for PNPM_VERSION in install-tools.sh, which S-0905 moved to scripts/tools/pnpm/package.json, and fails on main
 
