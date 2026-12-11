@@ -1,0 +1,48 @@
+{
+  "examples": [
+    {
+      "name": "Four tabs",
+      "props": {
+        "label": "Run views",
+        "tabs": [
+          {
+            "id": "overview",
+            "label": "Overview"
+          },
+          {
+            "id": "runs",
+            "label": "Runs"
+          },
+          {
+            "id": "settings",
+            "label": "Settings"
+          },
+          {
+            "id": "activity",
+            "label": "Activity"
+          }
+        ],
+        "panel": "The selected tab's panel"
+      }
+    },
+    {
+      "name": "Two tabs in their own parameter",
+      "props": {
+        "label": "Story views",
+        "param": "view",
+        "testid": "story-views",
+        "tabs": [
+          {
+            "id": "story",
+            "label": "Story"
+          },
+          {
+            "id": "tasks",
+            "label": "Tasks"
+          }
+        ],
+        "panel": "The selected view"
+      }
+    }
+  ]
+}
