@@ -1715,6 +1715,41 @@ func TestEditSettingsWritesKlusterComponents(t *testing.T) {
 	}
 }
 
+// S-0931: setting kluster.components keeps the comments of each component
+// whose name is still in the list, as tests does its tiers'.
+func TestEditSettingsKeepsTheCommentsOfKlusterComponents(t *testing.T) {
+	const (
+		head = "  components: # built in order\n"
+		api  = "    # the API first\n" +
+			"    - name: api # Go\n" +
+			"      build: [scripts/build.sh, \"api\"] # slow\n" +
+			"      # build: [make]\n"
+		web = "    # needs the API's client\n" +
+			"    - name: web\n" +
+			"      build: [scripts/build.sh, web]\n" +
+			"      # the last one's own\n"
+		foot = "  # how long a job may take\n  timeout: 45m\n"
+	)
+	manifest := func(block string) string {
+		return strings.Replace(klusterFixture, "  timeout: 45m\n", block+foot, 1)
+	}
+	for _, c := range []struct{ name, value, want string }{
+		{"the same components", `[{"name":"api","build":["scripts/build.sh","api"]},{"name":"web","build":["scripts/build.sh","web"]}]`, head + api + web},
+		{"a build changed", `[{"name":"api","build":["b.sh"]},{"name":"web","build":["scripts/build.sh","web"]}]`,
+			head + strings.Replace(api, `[scripts/build.sh, "api"] # slow`, `[b.sh]                    # slow`, 1) + web},
+		{"reordered", `[{"name":"web","build":["scripts/build.sh","web"]},{"name":"api","build":["scripts/build.sh","api"]}]`, head + web + api},
+		{"one removed", `[{"name":"api","build":["scripts/build.sh","api"]}]`, head + api},
+		{"none", `[]`, ""},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			got, err := EditSettings([]byte(manifest(head+api+web)), []Assignment{{"kluster.components", c.value}}, nil)
+			if want := manifest(c.want); err != nil || string(got) != want {
+				t.Errorf("%v\ngot:\n%s\nwant:\n%s", err, got, want)
+			}
+		})
+	}
+}
+
 // S-0586: setting kluster.config on a manifest with no block adds one at the
 // end, the rest of the file byte for byte as it was.
 func TestEditSettingsAddsTheKlusterBlock(t *testing.T) {

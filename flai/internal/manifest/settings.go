@@ -1026,7 +1026,7 @@ func (s Setting) parse(value string) (write, string) {
 		}
 		w.want = components
 		w.render = func(indent string, old []string) []string {
-			return componentLines(components, indent, s.leaf(), oldLine(old))
+			return componentLines(components, indent, s.leaf(), old)
 		}
 		return w, ""
 	}
@@ -1034,21 +1034,14 @@ func (s Setting) parse(value string) (write, string) {
 }
 
 // componentLines are the lines of the kluster: block's components under key
-// at indent, one component an item with its name and its build on a line
-// each, keeping the comment of the key's line they replace.
-func componentLines(components []KlusterComponent, indent, key, old string) []string {
-	head := indent + key + ":"
-	if rest, ok := keyRest(old, key); ok {
-		_, comment := splitComment(rest)
-		head = withComment(head, comment)
+// at indent, one component an item, keeping the comments of the lines they
+// replace, as listLines does.
+func componentLines(components []KlusterComponent, indent, key string, old []string) []string {
+	entries := make([]listEntry, len(components))
+	for i, c := range components {
+		entries[i] = listEntry{name: c.Name, fields: []listField{{"name", yamlScalar(c.Name)}, {"build", flowList(c.Build)}}}
 	}
-	out := []string{head}
-	for _, c := range components {
-		out = append(out,
-			indent+"  - name: "+yamlScalar(c.Name),
-			indent+"    build: "+flowList(c.Build))
-	}
-	return out
+	return listLines(entries, indent, key, old)
 }
 
 // sameComponentList reports whether two lists of the kluster: block's
@@ -1124,9 +1117,9 @@ func sameTiers(a, b []TestTier) bool {
 }
 
 // valueEnd is the line after the last line of the setting's value, its key at
-// sp: a list of tiers takes in the comments of its last tier.
+// sp: a list of tiers or components takes in the comments of its last item.
 func (s Setting) valueEnd(lines []string, sp span) int {
-	if s.Kind == KindTests {
+	if s.Kind == KindTests || s.Kind == KindComponents {
 		return listEnd(lines, sp)
 	}
 	return sp.end
