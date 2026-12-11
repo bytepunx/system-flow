@@ -504,46 +504,69 @@ func TestASendBackIsNoRepeatWhenMainOrThePathsChanged(t *testing.T) {
 // S-0922 criterion 3: Escalate writes on a repeated send back's thread, by
 // flai, the entry for the operator naming the paths and both send backs, so
 // that the thread awaits the operator and IsRepeat finds it; it writes
-// nothing on a send back that repeats none.
+// nothing on a send back that repeats none. A thread's entries are headed by
+// their second and author, so the entry joins the send back's own when one
+// second holds both, and stands alone when a second's boundary is between
+// them (S-0928).
 func TestEscalateAsksTheOperatorOnARepeatedSendBacksThread(t *testing.T) {
 	t.Parallel()
-	lab := newRepeatLab(t, "src/app.go")
-	th, err := Thread(lab.repo, lab.story.ID, storygit.SentBackPrefix+"story/"+lab.story.ID+" stopped rebasing onto main", "sent back", time.Now())
-	if err != nil {
-		t.Fatal(err)
-	}
-	if prev, err := Escalate(execx.System{}, lab.repo, th.ID, lab.first, time.Now()); err != nil || prev != nil {
-		t.Fatalf("the first send back was escalated: %+v %v", prev, err)
-	}
-	if got, _ := threads.Get(lab.repo, th.ID); IsRepeat(got) || len(got.Entries()) != 1 {
-		t.Fatalf("the first send back's thread holds %+v", got.Entries())
-	}
-	lab.commit("wip/kanban/stories/S-0002-x.md")
-	again := lab.log(storygit.WhereAccept, time.Now(), "src/app.go")
-	prev, err := Escalate(execx.System{}, lab.repo, th.ID, again, time.Now())
-	if err != nil || prev == nil {
-		t.Fatalf("the repeated send back was not escalated: %+v %v", prev, err)
-	}
-	got, err := threads.Get(lab.repo, th.ID)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if !IsRepeat(got) {
-		t.Error("IsRepeat does not find the entry Escalate wrote")
-	}
-	// written in the same second as the send back's words, by flai, the
-	// entry joins theirs
-	entries := got.Entries()
-	last := entries[len(entries)-1]
-	if last.Author != storygit.SentBackAuthor || !strings.Contains(last.Text, "\n\n"+RepeatLine+"\n\n") {
-		t.Errorf("the last entry: %+v", last)
-	}
-	for _, want := range []string{"`src/app.go`", again.At.UTC().Format(workitem.TimeFormat), lab.first.At.UTC().Format(workitem.TimeFormat), again.Main[:12], lab.first.Main[:12], "cannot settle them alone", "resolve this thread"} {
-		if !strings.Contains(last.Text, want) {
-			t.Errorf("the entry for the operator lacks %q:\n%s", want, last.Text)
-		}
-	}
-	if sum := inbox.Summarize(lab.repo, inbox.Reader{Agent: "alex"}, got); sum.Awaiting != "operator" {
-		t.Errorf("the thread awaits %q, want the operator", sum.Awaiting)
+	sent := time.Date(2026, time.December, 10, 20, 29, 14, int(900*time.Millisecond), time.UTC)
+	const sentBack = "sent back"
+	for _, c := range []struct {
+		name  string
+		after time.Duration // from the send back's entry to Escalate's
+		joins bool
+	}{
+		{"in the send back's second", 99 * time.Millisecond, true},
+		{"in the next second", 100 * time.Millisecond, false},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
+			lab := newRepeatLab(t, "src/app.go")
+			th, err := Thread(lab.repo, lab.story.ID, storygit.SentBackPrefix+"story/"+lab.story.ID+" stopped rebasing onto main", sentBack, sent)
+			if err != nil {
+				t.Fatal(err)
+			}
+			now := sent.Add(c.after)
+			if prev, err := Escalate(execx.System{}, lab.repo, th.ID, lab.first, now); err != nil || prev != nil {
+				t.Fatalf("the first send back was escalated: %+v %v", prev, err)
+			}
+			if got, _ := threads.Get(lab.repo, th.ID); IsRepeat(got) || len(got.Entries()) != 1 {
+				t.Fatalf("the first send back's thread holds %+v", got.Entries())
+			}
+			lab.commit("wip/kanban/stories/S-0002-x.md")
+			again := lab.log(storygit.WhereAccept, time.Now(), "src/app.go")
+			prev, err := Escalate(execx.System{}, lab.repo, th.ID, again, now)
+			if err != nil || prev == nil {
+				t.Fatalf("the repeated send back was not escalated: %+v %v", prev, err)
+			}
+			got, err := threads.Get(lab.repo, th.ID)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !IsRepeat(got) {
+				t.Error("IsRepeat does not find the entry Escalate wrote")
+			}
+			entries := got.Entries()
+			last := entries[len(entries)-1]
+			count, opens := 2, RepeatLine+"\n\n"
+			if c.joins {
+				count, opens = 1, sentBack+"\n\n"+opens
+			}
+			if len(entries) != count || last.Author != storygit.SentBackAuthor || !strings.HasPrefix(last.Text, opens) {
+				t.Errorf("%d entries, want %d, the last by %s opening %q: %+v", len(entries), count, storygit.SentBackAuthor, opens, last)
+			}
+			if first := entries[0]; !c.joins && first.Text != sentBack {
+				t.Errorf("the send back's own entry: %+v", first)
+			}
+			for _, want := range []string{"`src/app.go`", again.At.UTC().Format(workitem.TimeFormat), lab.first.At.UTC().Format(workitem.TimeFormat), again.Main[:12], lab.first.Main[:12], "cannot settle them alone", "resolve this thread"} {
+				if !strings.Contains(last.Text, want) {
+					t.Errorf("the entry for the operator lacks %q:\n%s", want, last.Text)
+				}
+			}
+			if sum := inbox.Summarize(lab.repo, inbox.Reader{Agent: "alex"}, got); sum.Awaiting != "operator" {
+				t.Errorf("the thread awaits %q, want the operator", sum.Awaiting)
+			}
+		})
 	}
 }
