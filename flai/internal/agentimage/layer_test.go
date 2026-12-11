@@ -108,8 +108,7 @@ func TestLayerWithNoArgumentsPassesBaseAlone(t *testing.T) {
 	}
 }
 
-// pin is the value scripts/install-tools.sh pins for name, as
-// scripts/agent-image.sh's pinned reads it.
+// pin is the version scripts/install-tools.sh pins for name in its own text.
 func pin(t *testing.T, tools []byte, name string) string {
 	t.Helper()
 	m := regexp.MustCompile(`(?m)^` + name + `="\$\{` + name + `:-(.*)\}"`).FindSubmatch(tools)
@@ -120,9 +119,14 @@ func pin(t *testing.T, tools []byte, name string) string {
 }
 
 // npmPin is the exact version of package pkg that scripts/tools/<tool>/package.json
-// names, which install-tools.sh's npm_tool_pin installs (S-0905).
-func npmPin(t *testing.T, root, tool, pkg string) string {
+// names. It fails when install-tools.sh no longer sets name with
+// npm_tool_pin from that file: the pin has moved again (S-0905, I-0464).
+func npmPin(t *testing.T, root string, tools []byte, name, tool, pkg string) string {
 	t.Helper()
+	reads := regexp.MustCompile(`(?m)^` + regexp.QuoteMeta(name+`="$(npm_tool_pin `+tool+" "+pkg+" "))
+	if !reads.Match(tools) {
+		t.Fatalf("scripts/install-tools.sh no longer sets %s with npm_tool_pin %s %s, so its pin is no longer in scripts/tools/%s/package.json, where npmPin reads it: read it here from where it moved to", name, tool, pkg, tool)
+	}
 	data, err := os.ReadFile(filepath.Join(root, "scripts", "tools", tool, "package.json"))
 	if err != nil {
 		t.Fatal(err)
@@ -149,10 +153,11 @@ func sortedPairs(t *testing.T, args []string) ([]string, string) {
 	return pairs, args[len(args)-1]
 }
 
-// S-0745: for this repository's layer and the arguments scripts/agent-image.sh
-// passes it, from flai/go.mod and scripts/install-tools.sh's pins, flai's
-// build passes the script's docker arguments, plus the recipe and base
-// labels, in the repository's root.
+// S-0745: for this repository's layer and its build arguments, flai's build
+// passes scripts/agent-image.sh's docker arguments, plus the recipe and base
+// labels, in the repository's root. Each argument comes from where it is
+// pinned: Go's from flai/go.mod, pnpm's from scripts/tools/pnpm/package.json,
+// as npmPin reads it, and the rest from scripts/install-tools.sh.
 func TestLayerGivesTheArgumentsScriptsAgentImageGives(t *testing.T) {
 	root, err := filepath.Abs(filepath.Join("..", "..", ".."))
 	if err != nil {
@@ -174,7 +179,7 @@ func TestLayerGivesTheArgumentsScriptsAgentImageGives(t *testing.T) {
 		"GO_VERSION":            string(goVersion[1]),
 		"GOLANGCI_LINT_VERSION": pin(t, tools, "GOLANGCI_LINT_VERSION"),
 		"SHELLCHECK_VERSION":    pin(t, tools, "SHELLCHECK_VERSION"),
-		"PNPM_VERSION":          npmPin(t, root, "pnpm", "pnpm"),
+		"PNPM_VERSION":          npmPin(t, root, tools, "PNPM_VERSION", "pnpm", "pnpm"),
 		"GORELEASER_VERSION":    pin(t, tools, "GORELEASER_VERSION"),
 	}
 	const layer = "flai/images/system-flow/Dockerfile"
