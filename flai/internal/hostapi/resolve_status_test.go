@@ -289,10 +289,44 @@ func TestResolveStatusAnswersAStatesRunsJob(t *testing.T) {
 		}
 	}
 
+	// waiting: its deploy step waits for the kluster pass's deploy at its
+	// head, held by an upgrade (ADR-0358 §1), which the review page names
+	job = stateJob()
+	job.Head = "90fea69000000000000000000000000000000000"
+	job.StateSteps = []closeout.StateStep{rebased, passedSuite, begun(deploy, 6), checks}
+	job.WaitsOn = &closeout.JobWait{Kind: closeout.WaitKlusterDeploy, Story: "S-0001", Commit: job.Head, Since: at(6), Held: "1.168.0"}
+	j, keys = ask("waiting", job, logOf(job.StateSteps...))
+	theJob("waiting", j)
+	if !j.Running || j.Step != "kluster deploy" || j.Outcome != "" {
+		t.Errorf("waiting: running %v, step %q, outcome %q", j.Running, j.Step, j.Outcome)
+	}
+	waits, _ := keys["waits_on"].(map[string]any)
+	for k, want := range map[string]string{"kind": "kluster deploy", "story": "S-0001", "commit": job.Head, "since": "2026-11-27T09:00:06Z", "held": "1.168.0"} {
+		if waits[k] != want {
+			t.Errorf("waiting: waits_on %q is %v, want %q: %v", k, waits[k], want, keys)
+		}
+	}
+
+	// the branch moved off the head it waited at: it ended there as head
+	// moved (ADR-0358 §3), with its reason, and waits on nothing
+	code := 1
+	job.WaitsOn = nil
+	job.StateSteps = []closeout.StateStep{rebased, passedSuite, skipped(deploy, 8, "story/S-0001 moved"), checks}
+	job.Ended, job.ExitCode, job.Verdict, job.StoppedAt = at(8), &code, closeout.VerdictStopped, "kluster deploy"
+	job.Outcome, job.Reason = closeout.OutcomeMoved, "story/S-0001 moved; flai moved nothing"
+	j, keys = ask("head moved", job, logOf(job.StateSteps...))
+	theJob("head moved", j)
+	if j.Running || j.Verdict != closeout.VerdictStopped || j.StoppedAt != "kluster deploy" || j.Outcome != "head moved" || j.Thread != "" || j.Reason != job.Reason {
+		t.Errorf("head moved: %+v", j)
+	}
+	if _, ok := keys["waits_on"]; ok {
+		t.Errorf("head moved: an ended job waits: %v", keys)
+	}
+
 	// passed: every step passed, the story stays in its state
 	job = stateJob()
 	job.StateSteps = []closeout.StateStep{rebased, passedSuite, ran(deploy, 6, 8, closeout.StepPassed, "deployed"), ran(checks, 9, 11, closeout.StepPassed, "checks passed")}
-	code := 0
+	code = 0
 	job.Ended, job.ExitCode, job.Verdict, job.Outcome, job.Reason = at(12), &code, closeout.VerdictPassed, closeout.OutcomeStayedInState, "every step of integration's job that ran passed"
 	j, keys = ask("passed", job, logOf(job.StateSteps...))
 	theJob("passed", j)
