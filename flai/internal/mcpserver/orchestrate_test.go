@@ -555,8 +555,14 @@ func TestReleasePublishMakesNoStoryTaskBranchOrWorktree(t *testing.T) {
 	if err := os.WriteFile(board, []byte("---\ntitle: Board\nupdated: 2026-10-01\nstatus: active\norder:\n  - S-0003\n---\n\n# Board\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
+	// git names a worktree by its resolved path, and a temporary folder may be
+	// under a symbolic link, as macOS's /var is
+	worktree, err := filepath.EvalSymlinks(pf.root)
+	if err != nil {
+		t.Fatal(err)
+	}
 	before := pf.made(t)
-	if !strings.Contains(before, "S-0001 done") || !strings.Contains(before, "wip/kanban/board.md\n") || !strings.Contains(before, "worktree "+pf.root) {
+	if !strings.Contains(before, "S-0001 done") || !strings.Contains(before, "wip/kanban/board.md\n") || !strings.Contains(before, "worktree "+worktree+"\n") {
 		t.Fatalf("the snapshot reads the items, the board, and the worktrees: %s", before)
 	}
 	out, failed := pf.call(t, "release_publish", map[string]any{})
