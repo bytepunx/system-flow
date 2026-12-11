@@ -6,7 +6,7 @@ title: TestLayerGivesTheArgumentsScriptsAgentImageGives looks for PNPM_VERSION i
 status: ready
 owner: alex
 created: 2026-12-11T04:44:27Z
-updated: 2026-12-11T06:59:00Z
+updated: 2026-12-11T07:37:00Z
 transitions:
   - to: ready
     at: 2026-12-11T05:13:41Z
@@ -54,10 +54,10 @@ cost_of_delay:
   at: 2026-12-11T05:11:15Z
 forecast:
   duration: 20m
-  delivery: 2026-12-11T08:57:00Z
-  basis: "Its own forecast of 20m; 2nd in the pull order with an in-progress limit of 2, behind S-0933 and S-0938."
+  delivery: 2026-12-11T08:05:00Z
+  basis: "Its own forecast of 20m; 1st in the pull order with an in-progress limit of 2, behind S-0933."
   by: flai
-  at: 2026-12-11T06:59:00Z
+  at: 2026-12-11T07:37:00Z
 finalized:
   by: alex
   at: 2026-12-11T04:47:02Z

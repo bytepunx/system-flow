@@ -6,7 +6,7 @@ title: flai manifest set drops the comments inside an agent block or a command l
 status: ready
 owner: alex
 created: 2026-12-11T04:44:30Z
-updated: 2026-12-11T06:59:00Z
+updated: 2026-12-11T07:37:00Z
 transitions:
   - to: ready
     at: 2026-12-11T05:25:36Z
@@ -54,10 +54,10 @@ cost_of_delay:
   at: 2026-12-11T05:23:41Z
 forecast:
   duration: 1h15m
-  delivery: 2026-12-11T10:08:00Z
-  basis: "Its own forecast of 1h15m; 3rd in the pull order with an in-progress limit of 2, behind S-0933, S-0938 and S-0936."
+  delivery: 2026-12-11T09:24:00Z
+  basis: "Its own forecast of 1h15m; 2nd in the pull order with an in-progress limit of 2, behind S-0933 and S-0936."
   by: flai
-  at: 2026-12-11T06:59:00Z
+  at: 2026-12-11T07:37:00Z
 finalized:
   by: alex
   at: 2026-12-11T04:47:12Z
