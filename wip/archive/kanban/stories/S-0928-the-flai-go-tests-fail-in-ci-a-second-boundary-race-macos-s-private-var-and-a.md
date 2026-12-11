@@ -44,6 +44,23 @@ usage:
       cache_read: 11988562
       cache_write: 327950
       cost: 5.5537
+  strategic:
+    - kind: orchestrator
+      seconds: 83
+      estimated: true
+      models:
+        - model: claude-opus-5-5
+          input: 10
+          output: 66
+          cache_read: 343277
+          cache_write: 114985
+          cost: 0.1573
+        - model: claude-sonnet-5-5
+          input: 6
+          output: 44
+          cache_read: 46767
+          cache_write: 40431
+          cost: 0.0737
 ---
 # S-0928 The flai Go tests fail in CI: a second-boundary race, macOS's /private/var, and a notice log lock that times out under contention
 
