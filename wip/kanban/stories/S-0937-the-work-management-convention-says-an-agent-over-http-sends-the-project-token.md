@@ -6,7 +6,7 @@ title: The work-management convention says an agent over HTTP sends the project 
 status: backlog
 owner: alex
 created: 2026-12-11T04:44:28Z
-updated: 2026-12-11T04:44:28Z
+updated: 2026-12-11T04:47:06Z
 transitions: []
 tags: []
 agent:
@@ -14,12 +14,14 @@ agent:
   model: claude-opus-5-5
   config:
     effort: high
-draft: true
 cost_of_delay:
   inputs:
     time_lost_per_cycle: 5m
     by: flai
     at: 2026-12-11T04:44:28Z
+finalized:
+  by: alex
+  at: 2026-12-11T04:47:06Z
 ---
 # S-0937 The work-management convention says an agent over HTTP sends the project token and names itself in X-Flai-Agent, which since ADR-0348 holds only for a session started by hand
 
