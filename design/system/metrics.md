@@ -93,7 +93,7 @@ Aggregates cover the items of the report's type that entered `done` in the windo
 
 ### Where a cost came from (S-0358)
 
-An item's `usage.priced_by` names where its agents' cost came from ([ADR-0132](../adrs/0132-a-story-s-cost-comes-from-its-provider-s-spend-log-when-it-has-a-provider-from.md), S-0357). Its three sources run from the least certain to the most:
+An item's `usage.priced_by` names where its agents' cost came from ([ADR-0132](../adrs/0132-a-story-s-cost-comes-from-its-provider-s-spend-log-when-it-has-a-provider-from.md), S-0357). The provider whose spend log prices a run is the one the run's harness carried at its start, as the run's record keeps it ([ADR-0369](../adrs/0369-a-harness-carries-its-own-provider-and-the-host-s-providers-map-the-manifest-s.md) §3). Its three sources run from the least certain to the most:
 
 | Source | Meaning |
 |--------|---------|

@@ -349,17 +349,18 @@ Renting is cheap: an RTX 4090 costs $0.25 to $0.69 an hour, an A100 80 GB $1.19 
 | vLLM | `vllm serve <model>` | GPU | Loads LoRA adapters at run time ([docs](https://docs.vllm.ai/en/latest/serving/online_serving/)) |
 | MLX `mlx_lm.server` | `/v1/chat/completions` | Apple Silicon | "Not recommended for production" ([SERVER.md](https://github.com/ml-explore/mlx-lm/blob/main/mlx_lm/SERVER.md)) |
 
-All of them speak the OpenAI chat API, so flai calls each the same way, through a provider entry with `api: openai-chat` as [agent-adapters.md](agent-adapters.md) proposes. A sketch, not a decided shape:
+All of them speak the OpenAI chat API, so flai calls each the same way, through the provider a named harness carries with `api: openai-chat`, as [agent-adapters.md](agent-adapters.md#harness-provider-and-model) describes ([ADR-0369](../adrs/0369-a-harness-carries-its-own-provider-and-the-host-s-providers-map-the-manifest-s.md)). A sketch, not a decided shape:
 
 ```yaml
-agent:
-  providers:
+agent:                         # the host configuration
+  harnesses:
     local-rewrite:
+      type: command
       api: openai-chat
       base_url: http://127.0.0.1:8080/v1
-      key_env: ""              # llama-server without --api-key
-rewrite:
-  provider: local-rewrite      # or a hosted provider for Claude Haiku 5.5
+      key_env: LLAMA_API_KEY   # the variable holding llama-server's --api-key
+rewrite:                       # the manifest
+  harness: local-rewrite       # or a harness whose provider serves Claude Haiku 5.5
   model: flai-rewrite-4b-q4km
   timeout: 20s
   max_ratio: 1.0               # refuse output longer than its input

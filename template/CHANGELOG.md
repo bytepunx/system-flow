@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- S-0945 The manifest template, `system-flow.yaml`, drops its commented `provider:` and `providers:` lines: a harness carries its own provider, its `api`, `base_url`, `key_env`, `spend_key_env`, and `models`, set on the host with `flai serve agent harness <name>`, and the host's providers map, the manifest's `providers`, an agent's `provider`, and `flai serve agent provider` are retired. A file that still holds one loads, `flai check` warns of it (`host.providers`, `manifest.providers`, `manifest.provider`, `item.agent-provider`) with the `flai serve agent harness` command that replaces it, and a start whose agent names a provider is refused (patch, ADR-0369). It needs a flai that has it, the release that carries S-0945: an older flai reads the providers map and an agent's provider.
+
 ## 1.1.71 - 2026-12-11
 
 - S-0940 The orchestrator doesn't plan items in the backlog (patch).
