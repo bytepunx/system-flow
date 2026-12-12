@@ -12,7 +12,7 @@ func newMigrateCmd(a *app) *cobra.Command {
 		Use:   "migrate",
 		Short: "One-off migrations of a repository to the current standard",
 	}
-	c.AddCommand(newMigrateIDsCmd(a))
+	c.AddCommand(newMigrateIDsCmd(a), newMigrateSettingsCmd(a))
 	return c
 }
 

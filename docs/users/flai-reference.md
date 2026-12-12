@@ -3510,6 +3510,7 @@ One-off migrations of a repository to the current standard.
 Subcommands:
 
 - [ids](#flai-migrate-ids): Widen work item IDs to four digits (E-001 becomes E-0001)
+- [settings](#flai-migrate-settings): List the host settings a project's manifest now holds, or copy one into each served project's system-flow.yaml
 
 #### flai migrate ids
 
@@ -3533,6 +3534,37 @@ Flags:
 | Flag | Meaning |
 |------|---------|
 | `--dry-run` | print the plan without changing anything |
+
+#### flai migrate settings
+
+List the host settings a project's manifest now holds, or copy one into each served project's system-flow.yaml.
+
+```text
+flai migrate settings [<key>] [flags]
+```
+
+With no key, lists each host setting that a project's manifest now holds over the host's configuration (ADR-0371): the host's value, or unset, and the value of each project flai serve serves, or unset, or why its manifest cannot be read. The served projects are the registered projects and the repositories below the folders named for import, each once, as flai serve serves them.
+
+With a key, writes the host's value into the system-flow.yaml of each served project that does not set the key, checked as flai manifest set checks it, and commits system-flow.yaml alone in that project's main checkout, whatever the manifest's autocommit says; the commit message names the setting and says the value came from the host configuration. A project that sets its own value is left as it is and named. When the host does not set the key there is nothing to write: every project falls back to the same default without it. A project whose system-flow.yaml has uncommitted changes, whose manifest cannot be read, or that is not a git repository is refused and named, nothing is written there, and the others go on; the exit status is then 1. An unknown key is refused, naming the keys there are. The host's value is left as it is: it stays the fallback of each project that unsets the key. Run with --dry-run first: it names every write and commit it would make and changes nothing.
+
+flai guard refuses the writing form, with a key and without --dry-run, to every sub-agent and every session flai serve started (ADR-0371): the operator runs it in their own shell. The listing and --dry-run are allowed.
+
+The keys: agent.auto\_restarts.
+
+Examples:
+
+```bash
+flai migrate settings
+flai migrate settings agent.auto_restarts --dry-run
+flai migrate settings agent.auto_restarts
+flai migrate settings agent.auto_restarts --json
+```
+
+Flags:
+
+| Flag | Meaning |
+|------|---------|
+| `--dry-run` | name every write and commit it would make, changing nothing |
 
 ### flai move
 
