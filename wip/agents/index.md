@@ -1,6 +1,6 @@
 ---
 title: Active streams
-updated: 2026-12-12T21:49:43Z
+updated: 2026-12-12T21:50:07Z
 ---
 
 # Active streams
@@ -8,6 +8,7 @@ updated: 2026-12-12T21:49:43Z
 | Stream | Title | Status | Last agent | Updated |
 |--------|-------|--------|------------|---------|
 | [S-0935](S-0935.md) | A checks run of a story is not refused while another run of it is active between checks, because RunAs looks only at the run's PID, which is 0 then | in-progress | agent-S-0935 | 2026-12-12T21:47:27Z |
+| [S-0948](S-0948.md) | The Harnesses page lists the project's harnesses in a rail, edits one in tabs, and enables, clones, deletes, and tests it from a menu | in-progress | agent-S-0948 | 2026-12-12T21:50:07Z |
 
 ## Strategic agents
 

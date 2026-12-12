@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 1.1.73 - 2026-12-12
+
+- S-0944 Every agent names a project harness by its name and can be turned off, and each harness says which agents use it (patch).
+
 ## 1.1.72 - 2026-12-12
 
 - S-0945 A harness carries its own provider, and the host's providers map and an agent's provider key are retired (patch).
