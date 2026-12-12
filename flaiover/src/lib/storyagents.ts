@@ -187,8 +187,8 @@ type AgentViewBase<K extends StoryAgentName> = {
 	activity_page: ActivityPage;
 };
 
-/** The default agent's own harness, model, and provider, which a story's agent starts with. */
-export type DefaultAgent = Pick<Agent, 'harness' | 'model' | 'provider'>;
+/** The default agent's own harness and model, which a story's agent starts with. */
+export type DefaultAgent = Pick<Agent, 'harness' | 'model'>;
 
 /**
  * The /api/agents/story-agent answer: every story's newest run, newest first, and its settings:
@@ -217,13 +217,12 @@ export type SubAgentView = AgentViewBase<SubAgentName> & {
 /** What /api/agents/[agent] answers, by the agent. */
 export type StoryAgentsView = StoryAgentView | SubAgentView;
 
-/** The default agent's own harness, model, and provider, or null when it names none of them. */
+/** The default agent's own harness and model, or null when it names neither. */
 function defaultAgent(agent: Agent | null | undefined): DefaultAgent | null {
-	if (!agent?.harness && !agent?.model && !agent?.provider) return null;
+	if (!agent?.harness && !agent?.model) return null;
 	const out: DefaultAgent = {};
 	if (agent.harness) out.harness = agent.harness;
 	if (agent.model) out.model = agent.model;
-	if (agent.provider) out.provider = agent.provider;
 	return out;
 }
 

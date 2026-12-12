@@ -275,9 +275,6 @@
 			{#if agent}
 				{@render row('Harness', `${kind}-harness`, agent.harness ?? 'not set')}
 				{@render row('Model', `${kind}-model`, agent.model ?? "the harness's default")}
-				{#if agent.provider}
-					{@render row('Provider', `${kind}-provider`, agent.provider)}
-				{/if}
 			{:else}
 				{@render row('Default agent', `${kind}-agent-none`, NO_DEFAULT_AGENT)}
 			{/if}
