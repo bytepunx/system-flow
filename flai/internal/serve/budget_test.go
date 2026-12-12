@@ -74,11 +74,15 @@ func (lab *budgetLab) held(key string) (Budget, bool) {
 	return b, held
 }
 
-// on is a story's agent's run on harness name under cfg, with provider, ""
-// for none, and the budget key its start resolves (budgetKeyOf).
-func (lab *budgetLab) on(story string, cfg AgentConfig, name, provider string) *AgentRun {
-	run := lab.run(story, provider)
-	run.Harness, run.BudgetKey = name, budgetKeyOf(cfg, name, provider)
+// on is a story's agent's run on harness name under cfg, through its
+// provider when its entry carries one, as provide records it, and the budget
+// key its start resolves (budgetKeyOf).
+func (lab *budgetLab) on(story string, cfg AgentConfig, name string) *AgentRun {
+	run := lab.run(story, "")
+	if cfg.host(name).Provider != nil {
+		run.Provider = name
+	}
+	run.Harness, run.BudgetKey = name, budgetKeyOf(cfg, name)
 	return run
 }
 
@@ -589,16 +593,16 @@ func TestALimitHoldsTheProgramItWasReachedOnAndNotAnother(t *testing.T) {
 		{AgentConfig{}, harness.ClaudeCode, "claude-code claude"},
 		{AgentConfig{Command: []string{"mycmd", "-x"}}, harness.Command, "command mycmd"},
 	} {
-		if got := budgetKeyOf(c.cfg, c.name, ""); got != c.want {
+		if got := budgetKeyOf(c.cfg, c.name); got != c.want {
 			t.Errorf("key of %s under %+v = %q, want %q", c.name, c.cfg, got, c.want)
 		}
 	}
 	lab := newBudgetLab(t)
-	lab.l.budgetEnded(lab.on("S-0001", rmhclod, harness.ClaudeCode, ""), limited(budgetReset))
-	if gate := lab.l.budgetStart(lab.on("S-0002", rmhclod, harness.ClaudeCode, "")); gate.Go || gate.State.Provider != "claude-code rmhclod" {
+	lab.l.budgetEnded(lab.on("S-0001", rmhclod, harness.ClaudeCode), limited(budgetReset))
+	if gate := lab.l.budgetStart(lab.on("S-0002", rmhclod, harness.ClaudeCode)); gate.Go || gate.State.Provider != "claude-code rmhclod" {
 		t.Errorf("a start of the program that reached the limit is %+v, want held by claude-code rmhclod", gate)
 	}
-	if gate := lab.l.budgetStart(lab.on("S-0003", meclod, harness.ClaudeCode, "")); !gate.Go || gate.Probe {
+	if gate := lab.l.budgetStart(lab.on("S-0003", meclod, harness.ClaudeCode)); !gate.Go || gate.Probe {
 		t.Errorf("a start of another program on claude-code is %+v, want it to go", gate)
 	}
 	if b, held := lab.l.budgetHolds(budgetKeyFor(rmhclod, nil)); !held || b.Provider != "claude-code rmhclod" {
@@ -609,22 +613,36 @@ func TestALimitHoldsTheProgramItWasReachedOnAndNotAnother(t *testing.T) {
 	}
 }
 
-// A run that names a provider is kept under the provider, as before S-0720,
-// whatever its harness's program, and holds no start that names none.
-func TestARunThatNamesAProviderIsKeptUnderIt(t *testing.T) {
-	if got := budgetKeyOf(rmhclod, harness.ClaudeCode, "anthropic"); got != "anthropic" {
-		t.Errorf("a run naming anthropic is kept under %q, want the provider", got)
+// withGateway is cfg with its claude-code harness carrying a provider.
+func withGateway(cfg AgentConfig) AgentConfig {
+	h := cfg.host(harness.ClaudeCode)
+	h.Provider = &manifest.Provider{API: manifest.APIAnthropicMessages, BaseURL: "https://gateway.example.com", KeyEnv: "GATEWAY_KEY"}
+	return AgentConfig{Harnesses: map[string]harness.Host{harness.ClaudeCode: h}}
+}
+
+// ADR-0369 § 3: a run on a harness that carries a provider is kept under its
+// provider's key, the harness's name after "provider", whatever its program,
+// and holds no start on a harness that carries none, nor is held by one.
+func TestARunOnAHarnessWithAProviderIsKeptUnderTheHarnesssName(t *testing.T) {
+	const key = "provider " + harness.ClaudeCode
+	if got := budgetKeyOf(withGateway(rmhclod), harness.ClaudeCode); got != key {
+		t.Errorf("a run through the harness's provider is kept under %q, want %q", got, key)
 	}
-	if got := budgetKeyFor(rmhclod, &manifest.Agent{Provider: "anthropic"}); got != "anthropic" {
-		t.Errorf("a start naming anthropic is held by %q, want the provider", got)
+	if got := budgetKeyFor(withGateway(rmhclod), &manifest.Agent{Harness: harness.ClaudeCode}); got != key {
+		t.Errorf("a start through the harness's provider is held by %q, want %q", got, key)
 	}
 	lab := newBudgetLab(t)
-	lab.l.budgetEnded(lab.on("S-0001", rmhclod, harness.ClaudeCode, "anthropic"), limited(budgetReset))
-	if gate := lab.l.budgetStart(lab.on("S-0002", meclod, harness.ClaudeCode, "anthropic")); gate.Go || gate.State.Provider != "anthropic" {
-		t.Errorf("a start on the provider from another program is %+v, want held by anthropic", gate)
+	lab.l.budgetEnded(lab.on("S-0001", withGateway(rmhclod), harness.ClaudeCode), limited(budgetReset))
+	if gate := lab.l.budgetStart(lab.on("S-0002", withGateway(meclod), harness.ClaudeCode)); gate.Go || gate.State.Provider != key {
+		t.Errorf("a start through the provider from another program is %+v, want held by %s", gate, key)
 	}
-	if gate := lab.l.budgetStart(lab.on("S-0003", rmhclod, harness.ClaudeCode, "")); !gate.Go {
-		t.Errorf("a start that names no provider is %+v, want it to go", gate)
+	if gate := lab.l.budgetStart(lab.on("S-0003", rmhclod, harness.ClaudeCode)); !gate.Go {
+		t.Errorf("a start on a harness that carries no provider is %+v, want it to go", gate)
+	}
+	other := newBudgetLab(t)
+	other.l.budgetEnded(other.on("S-0001", rmhclod, harness.ClaudeCode), limited(budgetReset))
+	if gate := other.l.budgetStart(other.on("S-0002", withGateway(rmhclod), harness.ClaudeCode)); !gate.Go {
+		t.Errorf("a start through the provider while the harness's own login is held is %+v, want it to go", gate)
 	}
 }
 
@@ -632,7 +650,7 @@ func TestARunThatNamesAProviderIsKeptUnderIt(t *testing.T) {
 // read, and holds every start on its harness, whatever its program, since
 // which login reached the limit cannot be told: a refusal while it holds
 // extends it rather than set a state of its own, and its probe's clean end
-// clears it. A start that names a provider is not held by it.
+// clears it.
 func TestAStateOfTheOldShapeHoldsEveryProgramOnItsHarnessUntilItClears(t *testing.T) {
 	lab := newBudgetLab(t)
 	if err := os.MkdirAll(string(lab.dir), 0o700); err != nil {
@@ -644,34 +662,31 @@ func TestAStateOfTheOldShapeHoldsEveryProgramOnItsHarnessUntilItClears(t *testin
 		t.Fatal(err)
 	}
 	for _, cfg := range []AgentConfig{rmhclod, meclod} {
-		if gate := lab.l.budgetStart(lab.on("S-0001", cfg, harness.ClaudeCode, "")); gate.Go || gate.State.Provider != "claude-code" {
+		if gate := lab.l.budgetStart(lab.on("S-0001", cfg, harness.ClaudeCode)); gate.Go || gate.State.Provider != "claude-code" {
 			t.Errorf("a start of %+v is %+v, want held by the old claude-code state", cfg, gate)
 		}
 		if _, held := lab.l.budgetHolds(budgetKeyFor(cfg, nil)); !held {
 			t.Errorf("a start of %+v asked for by hand is not held by the old claude-code state", cfg)
 		}
 	}
-	if gate := lab.l.budgetStart(lab.on("S-0002", meclod, harness.ClaudeCode, "anthropic")); !gate.Go {
-		t.Errorf("a start naming a provider is %+v, want it to go", gate)
-	}
 	later := budgetReset.Add(time.Hour)
-	lab.l.budgetEnded(lab.on("S-0003", meclod, harness.ClaudeCode, ""), limited(later))
+	lab.l.budgetEnded(lab.on("S-0003", meclod, harness.ClaudeCode), limited(later))
 	if all, err := lab.dir.Budgets(); err != nil || len(all) != 1 || all[0].Provider != "claude-code" || !all[0].Until.Equal(later) {
 		t.Fatalf("after a refusal while the old state holds, budgets = %+v, %v; want the old state extended to %s", all, err, later)
 	}
 	lab.at = later
-	probe := lab.on("S-0004", rmhclod, harness.ClaudeCode, "")
+	probe := lab.on("S-0004", rmhclod, harness.ClaudeCode)
 	if gate := lab.l.budgetStart(probe); !gate.Go || !gate.Probe {
 		t.Fatalf("the first start after the reset is %+v, want the probe of the old state", gate)
 	}
-	if gate := lab.l.budgetStart(lab.on("S-0005", meclod, harness.ClaudeCode, "")); gate.Go {
+	if gate := lab.l.budgetStart(lab.on("S-0005", meclod, harness.ClaudeCode)); gate.Go {
 		t.Errorf("another program's start while the old state's probe runs is %+v, want held", gate)
 	}
 	lab.l.budgetEnded(probe, nil)
 	if all, err := lab.dir.Budgets(); err != nil || len(all) != 0 {
 		t.Errorf("after the probe's clean end budgets = %+v, %v; want none", all, err)
 	}
-	if gate := lab.l.budgetStart(lab.on("S-0005", meclod, harness.ClaudeCode, "")); !gate.Go || gate.Probe {
+	if gate := lab.l.budgetStart(lab.on("S-0005", meclod, harness.ClaudeCode)); !gate.Go || gate.Probe {
 		t.Errorf("after the old state cleared a start is %+v, want it to go", gate)
 	}
 }
@@ -681,18 +696,18 @@ func TestAStateOfTheOldShapeHoldsEveryProgramOnItsHarnessUntilItClears(t *testin
 func TestTheContainerKeyNamesItsLogin(t *testing.T) {
 	rmh := AgentConfig{Harnesses: map[string]harness.Host{harness.Container: {Login: "/home/alex/.claude-rmh"}}}
 	me := AgentConfig{Harnesses: map[string]harness.Host{harness.Container: {Program: "podman", Login: "/home/alex/.claude-me"}}}
-	if got := budgetKeyOf(rmh, harness.Container, ""); got != "container docker login /home/alex/.claude-rmh" {
+	if got := budgetKeyOf(rmh, harness.Container); got != "container docker login /home/alex/.claude-rmh" {
 		t.Errorf("key = %q, want the container's default program and its login", got)
 	}
-	if got := budgetKeyOf(me, harness.Container, ""); got != "container podman login /home/alex/.claude-me" {
+	if got := budgetKeyOf(me, harness.Container); got != "container podman login /home/alex/.claude-me" {
 		t.Errorf("key = %q, want the container's program and its login", got)
 	}
 	lab := newBudgetLab(t)
-	lab.l.budgetEnded(lab.on("S-0001", rmh, harness.Container, ""), limited(budgetReset))
-	if gate := lab.l.budgetStart(lab.on("S-0002", rmh, harness.Container, "")); gate.Go {
+	lab.l.budgetEnded(lab.on("S-0001", rmh, harness.Container), limited(budgetReset))
+	if gate := lab.l.budgetStart(lab.on("S-0002", rmh, harness.Container)); gate.Go {
 		t.Errorf("a start under the login that reached the limit is %+v, want held", gate)
 	}
-	if gate := lab.l.budgetStart(lab.on("S-0003", me, harness.Container, "")); !gate.Go {
+	if gate := lab.l.budgetStart(lab.on("S-0003", me, harness.Container)); !gate.Go {
 		t.Errorf("a start under another login is %+v, want it to go", gate)
 	}
 }
@@ -709,7 +724,7 @@ func TestBudgetKeyIsTheKeyARunOnTheHarnessIsKeptUnder(t *testing.T) {
 		{AgentConfig{}, harness.ClaudeCode},
 		{AgentConfig{Harnesses: map[string]harness.Host{harness.Container: {Login: "/home/alex/.claude-rmh"}}}, harness.Container},
 	} {
-		if got, want := BudgetKey(c.name, c.cfg.host(c.name)), budgetKeyOf(c.cfg, c.name, ""); got != want {
+		if got, want := BudgetKey(c.name, c.cfg.host(c.name)), budgetKeyOf(c.cfg, c.name); got != want {
 			t.Errorf("BudgetKey of %s under %+v = %q, want %q", c.name, c.cfg, got, want)
 		}
 	}
@@ -720,13 +735,13 @@ func TestBudgetKeyIsTheKeyARunOnTheHarnessIsKeptUnder(t *testing.T) {
 // state is left to probe; a key with no state removes nothing.
 func TestAClearRemovesTheStateOfItsKeyAndTheNextStartGoes(t *testing.T) {
 	lab := newBudgetLab(t)
-	lab.l.budgetEnded(lab.on("S-0001", meclod, harness.ClaudeCode, ""), limited(budgetReset))
-	lab.l.budgetEnded(lab.on("S-0002", meclod, harness.ClaudeCode, "anthropic"), limited(budgetReset))
+	lab.l.budgetEnded(lab.on("S-0001", meclod, harness.ClaudeCode), limited(budgetReset))
+	lab.l.budgetEnded(lab.run("S-0002", "anthropic"), limited(budgetReset))
 	got, err := lab.dir.ClearBudgets([]string{"claude-code meclod", "claude-code nobody"})
 	if err != nil || len(got.Removed) != 1 || got.Removed[0].Provider != "claude-code meclod" || !got.Removed[0].Until.Equal(budgetReset) || got.Unread != nil {
 		t.Fatalf("clear = %+v, %v; want the state of claude-code meclod removed", got, err)
 	}
-	if gate := lab.l.budgetStart(lab.on("S-0003", meclod, harness.ClaudeCode, "")); !gate.Go || gate.Probe {
+	if gate := lab.l.budgetStart(lab.on("S-0003", meclod, harness.ClaudeCode)); !gate.Go || gate.Probe {
 		t.Errorf("after the clear a start is %+v, want it to go", gate)
 	}
 	if all, err := lab.dir.Budgets(); err != nil || len(all) != 1 || all[0].Provider != "anthropic" {
@@ -753,7 +768,7 @@ func TestAClearByTheLegacyKeyLiftsTheOldState(t *testing.T) {
 		t.Fatalf("clear = %+v, %v; want the old claude-code state removed", got, err)
 	}
 	for _, cfg := range []AgentConfig{rmhclod, meclod} {
-		if gate := lab.l.budgetStart(lab.on("S-0001", cfg, harness.ClaudeCode, "")); !gate.Go || gate.Probe {
+		if gate := lab.l.budgetStart(lab.on("S-0001", cfg, harness.ClaudeCode)); !gate.Go || gate.Probe {
 			t.Errorf("after the clear a start of %+v is %+v, want it to go", cfg, gate)
 		}
 	}
@@ -762,8 +777,8 @@ func TestAClearByTheLegacyKeyLiftsTheOldState(t *testing.T) {
 // A clear with no key removes every state, sorted by key as Budgets sorts.
 func TestAClearWithNoKeyRemovesEveryState(t *testing.T) {
 	lab := newBudgetLab(t)
-	lab.l.budgetEnded(lab.on("S-0001", meclod, harness.ClaudeCode, ""), limited(budgetReset))
-	lab.l.budgetEnded(lab.on("S-0002", meclod, harness.ClaudeCode, "anthropic"), limited(time.Time{}))
+	lab.l.budgetEnded(lab.on("S-0001", meclod, harness.ClaudeCode), limited(budgetReset))
+	lab.l.budgetEnded(lab.run("S-0002", "anthropic"), limited(time.Time{}))
 	got, err := lab.dir.ClearBudgets(nil)
 	if err != nil || len(got.Removed) != 2 || got.Removed[0].Provider != "anthropic" || got.Removed[1].Provider != "claude-code meclod" {
 		t.Fatalf("clear = %+v, %v; want anthropic's and claude-code meclod's removed, in that order", got, err)

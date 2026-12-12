@@ -489,13 +489,18 @@ func (a *app) agentConfig(root string) serve.AgentConfig {
 	// the project's own command, name, and harnesses over the host-wide ones
 	// (ADR-0261)
 	agent := cfg.Agent.ForProject(root)
+	// each with the provider its entry carries (ADR-0369)
 	hosts := map[string]harness.Host{}
 	for _, name := range settable() {
-		hosts[name] = a.harnessHost(agent, name)
+		h := a.harnessHost(agent, name)
+		h.Provider = agent.Harnesses[name].Provider()
+		hosts[name] = h
 	}
 	if len(agent.Command) > 0 {
-		// the command's outside folders are its harness entry's (ADR-0289)
-		hosts[harness.Command] = harness.Host{Program: agent.Command[0], Args: agent.Command[1:], Outside: slices.Clone(agent.Harnesses[harness.Command].Outside)}
+		// the command's outside folders and provider are its harness entry's
+		// (ADR-0289, ADR-0369)
+		entry := agent.Harnesses[harness.Command]
+		hosts[harness.Command] = harness.Host{Program: agent.Command[0], Args: agent.Command[1:], Outside: slices.Clone(entry.Outside), Provider: entry.Provider()}
 	}
 	lifts := map[string]serve.HarnessLifts{}
 	for name, set := range agent.Harnesses {
@@ -520,7 +525,6 @@ func (a *app) agentConfig(root string) serve.AgentConfig {
 		Curate:         cfg.ActionEnabled(hostapi.ActionCurate, root),
 		Command:        agent.Command,
 		Harnesses:      hosts,
-		Providers:      cfg.Agent.Providers,
 		Name:           agent.Name,
 		AutoRestarts:   cfg.Agent.AutoRestartLimit(),
 		Lifts:          lifts,
@@ -528,5 +532,8 @@ func (a *app) agentConfig(root string) serve.AgentConfig {
 		ForgeTokenEnvs: forgeTokens,
 		RoleActions:    defined,
 		ImagesByHand:   !cfg.Agent.AutoImage(root),
+
+		// read only to advise a start refused for naming one (ADR-0369 § 4)
+		RetiredProviders: cfg.Agent.Providers,
 	}
 }

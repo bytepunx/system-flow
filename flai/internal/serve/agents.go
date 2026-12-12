@@ -80,12 +80,14 @@ type AgentConfig struct {
 	Command     []string
 	Name        string // FLAI_AGENT is this and the story's ID; "agent" when empty
 	// Harnesses are the program and arguments each harness runs with on this
-	// host, the command among them when one is set (S-0104).
+	// host, the command among them when one is set (S-0104), each with the
+	// provider its entry carries, where its agents' model calls go
+	// (ADR-0369).
 	Harnesses map[string]harness.Host
-	// Providers are the host's providers, the configuration's
-	// agent.providers: where the model calls of an agent that names one go,
-	// with the project's manifest's overrides laid over (ADR-0129).
-	Providers map[string]manifest.Provider
+	// RetiredProviders are the configuration's agent.providers, which
+	// ADR-0369 retires: read only for the advice of a start refused because
+	// its agent names one (refuseRetiredProvider), never to start one.
+	RetiredProviders map[string]manifest.Provider
 	// Flai is this flai's executable: the agents reach flai's MCP server
 	// through it.
 	Flai string
@@ -239,12 +241,22 @@ type AgentRun struct {
 	Model   string `json:"model,omitempty"`
 	Command string `json:"command"` // the program's name, not its arguments
 	Agent   string `json:"agent"`
-	// Provider is the provider the run's agent named, which its model calls
-	// went through, and KeyEnv the variable of flai serve's environment its
-	// key was copied from, never the key (ADR-0129); both empty when it named
-	// none, and on runs before S-0350.
+	// Provider is the name of the harness whose provider the run's model
+	// calls went through (ADR-0369), the provider its agent named on a run
+	// before it (ADR-0129), and KeyEnv the variable of flai serve's
+	// environment its key was copied from, never the key; both empty when the
+	// harness carried none, and on runs before S-0350.
 	Provider string `json:"provider,omitempty"`
 	KeyEnv   string `json:"key_env,omitempty"`
+	// ProviderAPI, ProviderBaseURL, and SpendKeyEnv are the rest of the
+	// non-secret values of that provider as the start read them, its api,
+	// base URL, and the variable of a key that reads its spend where that
+	// differs, so that a run is priced as it started whatever becomes of its
+	// harness (ADR-0369 § 3); empty when it carried none, and on runs before
+	// ADR-0369.
+	ProviderAPI     string `json:"provider_api,omitempty"`
+	ProviderBaseURL string `json:"provider_base_url,omitempty"`
+	SpendKeyEnv     string `json:"spend_key_env,omitempty"`
 	// BudgetKey is what the run's budget state is kept under (budgetKeyOf),
 	// such as "claude-code meclod", resolved before its start's gate; empty
 	// on runs before S-0720, whose state is kept under budgetKey.

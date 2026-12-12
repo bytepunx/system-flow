@@ -647,7 +647,7 @@ func containerStart(argv, names, extra []string, r Request, host Host, image, ca
 	var from map[string]string
 	if p := r.Provider; p != nil && p.KeyEnv != "" {
 		if !envName.MatchString(p.KeyEnv) {
-			return Start{}, fmt.Errorf("provider %s's key_env %q is not a variable's name; name the variable with letters, digits, and underscores", r.ProviderName, p.KeyEnv)
+			return Start{}, fmt.Errorf("the provider of harness %s names key_env %q, which is not a variable's name; name the variable with letters, digits, and underscores with flai serve agent harness %s --key-env <variable>", r.ProviderName, p.KeyEnv, manifest.ShellWord(r.ProviderName))
 		}
 		argv = append(argv, "-e", p.KeyEnv)
 		from = map[string]string{p.KeyEnv: p.KeyEnv}

@@ -27,8 +27,9 @@ import (
 // serve folder: the limit the harness named, when it was first set, and the
 // time it holds until, the reset the API reported, or else a backoff that
 // starts at 5m and doubles, up to 1h, each time the limit outlasts it. The
-// account is the provider the run named, or else its harness, the program
-// the harness runs, and the login the host gives it (budgetKeyOf, S-0720),
+// account is the provider the run went through, named by the harness that
+// carries it (ADR-0369 § 3), or else its harness, the program the harness
+// runs, and the login the host gives it (budgetKeyOf, S-0720),
 // so that a limit on one Claude login holds no start on another. While it
 // holds, no run starts on that account on any project the host serves.
 // Once it has passed, one start goes through as the probe, and every other
@@ -88,10 +89,13 @@ const (
 // Budget is one provider's budget state, as budget.json holds it and the MCP
 // server and the host API read it.
 type Budget struct {
-	// Provider is what the state is kept under (budgetKeyOf): the provider
-	// the runs named, or, when they named none, their harness, its program,
-	// and its login, such as "claude-code meclod"; their harness alone, such
-	// as claude-code, on a state set before S-0720.
+	// Provider is what the state is kept under (budgetKeyOf): "provider" and
+	// the name of the harness whose provider the runs went through, such as
+	// "provider claude-code", or, when it carried none, their harness, its
+	// program, and its login, such as "claude-code meclod"; their harness
+	// alone, such as claude-code, on a state set before S-0720; the provider
+	// the runs named on a state set before ADR-0369, which matches no
+	// start.
 	Provider string `json:"provider"`
 	// Limit is the error the harness named, such as usage_limit_reached, or
 	// authentication_failed for its failed login (ADR-0332), and Status its
@@ -185,17 +189,28 @@ func budgetKey(provider, harness string) string {
 }
 
 // budgetKeyOf is what the budget state of a run on the harness name under
-// cfg is kept under (S-0720): provider, when the run names one; else the
-// harness's key as the host sets it (BudgetKey).
-func budgetKeyOf(cfg AgentConfig, name, provider string) string {
-	if provider != "" {
-		return provider
+// cfg is kept under (S-0720): its provider's key when its entry carries one
+// (providerBudgetKey, ADR-0369 § 3); else the harness's key as the host sets
+// it (BudgetKey).
+func budgetKeyOf(cfg AgentConfig, name string) string {
+	host := cfg.host(name)
+	if host.Provider != nil {
+		return providerBudgetKey(name)
 	}
-	return BudgetKey(name, cfg.host(name))
+	return BudgetKey(name, host)
 }
 
+// providerBudgetKey is what the budget state of a run through the provider
+// of the harness name is kept under: "provider " and the harness's name,
+// which names the provider (ADR-0369 § 3), such as "provider claude-code".
+// The word before it keeps the key from reading as a harness's key of
+// before S-0720, the harness's bare name (budgetLegacy), so that a limit on
+// the gateway holds no start on the harness's own login, nor one there a
+// start on the gateway.
+func providerBudgetKey(name string) string { return "provider " + name }
+
 // BudgetKey is what the budget state of a run on the harness name, as host
-// sets it, that names no provider is kept under (S-0720): the harness, a
+// sets it, that carries no provider is kept under (S-0720): the harness, a
 // space, and its program, the one host sets or else its adapter's default,
 // such as "claude-code meclod" or "claude-code claude"; and, when host sets
 // a login, " login " and its folder, such as "container docker login
@@ -225,9 +240,10 @@ func runBudgetKey(run *AgentRun) string {
 	return budgetKey(run.Provider, run.Harness)
 }
 
-// budgetLegacy is what the state of key was kept under before S-0720: the
-// harness, key's first word, when key is a harness's (budgetKeyOf); else key
-// itself, a provider, whose name has no space (manifest.ProviderErrors).
+// budgetLegacy is what the state of key was kept under before S-0720: key's
+// first word, the harness, when key is a harness's program key (BudgetKey);
+// "provider" for a provider's key (providerBudgetKey), which names no such
+// state.
 func budgetLegacy(key string) string {
 	name, _, _ := strings.Cut(key, " ")
 	return name
@@ -787,19 +803,16 @@ func (l *launcher) budgetEnded(run *AgentRun, lim *usage.Limit) {
 }
 
 // budgetKeyFor is the key a start of agent under cfg is held by
-// (budgetKeyOf): the provider agent names, or the harness it would run on, as
-// harness.For picks it, with its program and login; "" when no harness can
-// start it, which the start refuses on its own.
+// (budgetKeyOf), from the entry of the harness it would run on, as
+// harness.For picks it: its provider's key when the entry carries one, else
+// the harness with its program and login; "" when no harness
+// can start it, which the start refuses on its own.
 func budgetKeyFor(cfg AgentConfig, agent *manifest.Agent) string {
 	name, _, err := harness.For(agent, cfg.host(harness.Command).Program != "")
 	if err != nil {
 		return ""
 	}
-	provider := ""
-	if agent != nil {
-		provider = agent.Provider
-	}
-	return budgetKeyOf(cfg, name, provider)
+	return budgetKeyOf(cfg, name)
 }
 
 // budgetHolds is the budget state of key (budgetIn), and whether it holds a

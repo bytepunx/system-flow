@@ -214,13 +214,11 @@ func (l *launcher) start(ctx context.Context, cfg AgentConfig, story readyStory)
 	if err != nil {
 		return fail(err)
 	}
-	// The budget state holds a start on its provider before anything is
-	// recorded (S-0534): a held start is no failed run, and its story waits
-	// where it is. provide records the same provider once the gate is passed.
-	if story.Agent != nil {
-		run.Provider = story.Agent.Provider
-	}
-	run.BudgetKey = budgetKeyOf(cfg, name, run.Provider)
+	// The budget state holds a start on its harness's provider, or its
+	// harness, before anything is recorded (S-0534): a held start is no
+	// failed run, and its story waits where it is. provide records the same
+	// provider once the gate is passed.
+	run.BudgetKey = budgetKeyOf(cfg, name)
 	gate := l.budgetStart(run)
 	if !gate.Go {
 		l.holdStart(story.ID, gate.State)
@@ -252,7 +250,7 @@ func (l *launcher) start(ctx context.Context, cfg AgentConfig, story readyStory)
 	if err != nil {
 		return fail(err)
 	}
-	spend := l.spendAtStart(ctx, cfg, run) // before its first call is charged
+	spend := l.spendAtStart(ctx, run) // before its first call is charged
 	cmd, out, err := l.spawnWith(ctx, run, spec.Argv, story.ID, now, slices.Concat([]string{"FLAI_STORY=" + story.ID}, spec.Env, keys), spec.Stdin)
 	if err != nil {
 		return fail(err)
@@ -310,7 +308,7 @@ func (l *launcher) start(ctx context.Context, cfg AgentConfig, story readyStory)
 		ended.Ended, ended.Exit = l.now().UTC().Format(time.RFC3339), &code
 		l.endRun(&ended, &code)
 		l.log("agent ended", "story", story.ID, "pid", run.PID, "exit", code, "outcome", ended.Outcome)
-		l.measureWith(story.ID, cfg.Providers)
+		l.measure(story.ID)
 	})
 	return true
 }
@@ -623,8 +621,10 @@ func (r *AgentRun) startedSaid() string {
 }
 
 // startOf is what adapter starts for req, the run of the harness name, with
-// the provider the agent names resolved into req and recorded on run, and the
-// variables that carry the provider's key into the child (ADR-0129), with the
+// the provider the harness carries put in req and recorded on run (provide),
+// and the variables that carry the provider's key into the child (ADR-0369
+// § 2), an agent that names a retired provider refused before anything else
+// (refuseRetiredProvider), with the
 // project's HTTP MCP server's URL and the run's credential when the adapter
 // asks for them, the credential's hash recorded on run (mcpEnv, S-0506,
 // ADR-0348), the URL's host the container's own name for the host
@@ -650,6 +650,9 @@ func (l *launcher) startOf(cfg AgentConfig, run *AgentRun, adapter harness.Adapt
 	// A strategic agent's container runs the harness image alone, never the
 	// project's layer (ADR-0295 §6).
 	strategic := req.Story == ""
+	if err := l.refuseRetiredProvider(cfg, name, req.Story, req.Agent); err != nil {
+		return harness.Start{}, nil, err
+	}
 	if name == harness.Container {
 		if err := l.containerAllowed(cfg, run, req.Agent, strategic); err != nil {
 			return harness.Start{}, nil, err
@@ -662,13 +665,11 @@ func (l *launcher) startOf(cfg AgentConfig, run *AgentRun, adapter harness.Adapt
 			}
 		}
 	}
-	if err := l.provide(cfg, run, &req); err != nil {
-		return harness.Start{}, nil, err
-	}
+	provide(cfg, run, name, &req)
 	// The key the budget gate holds the start by: a story's agent's start has
 	// passed its gate already, a strategic role's passes it after this
 	// (spawnGatedWith).
-	run.BudgetKey = budgetKeyOf(cfg, name, run.Provider)
+	run.BudgetKey = budgetKeyOf(cfg, name)
 	if err := l.builtinFile(&req); err != nil {
 		return harness.Start{}, nil, err
 	}
@@ -748,33 +749,68 @@ func (l *launcher) builtinFile(req *harness.Request) error {
 	return nil
 }
 
-// provide resolves the provider req's agent names, from the host's providers
-// with the project's manifest's overrides laid over, into req, and records
-// its name and its key's variable on run. It refuses a name the host has no
-// entry for, an entry that is not whole, and a manifest that cannot be read:
-// a start without its overrides could send the agent's model calls to
-// another gateway than the project says. Nothing when the agent names none,
-// and the manifest is not read.
-func (l *launcher) provide(cfg AgentConfig, run *AgentRun, req *harness.Request) error {
-	if req.Agent == nil || req.Agent.Provider == "" {
-		return nil
-	}
-	name := req.Agent.Provider
-	run.Provider = name
-	m, err := manifest.Load(filepath.Join(l.entry.Root, manifest.File))
-	if err != nil {
-		return fmt.Errorf("read the project's %s for the overrides of provider %s: %w; mend it (flai check says what is wrong) and start the agent again", manifest.File, name, err)
-	}
-	p, err := manifest.ResolveProvider(name, cfg.Providers, m.Providers)
-	if err != nil {
-		return err
+// provide puts the provider of the harness name's entry, as cfg holds it, in
+// req, named by the harness's name, and records that name and the provider's
+// non-secret values on run, which price the run as it started (ADR-0369 § 2,
+// § 3). Nothing when the harness carries none: its adapter's own default
+// stands.
+func provide(cfg AgentConfig, run *AgentRun, name string, req *harness.Request) {
+	p := cfg.host(name).Provider
+	if p == nil {
+		return
 	}
 	req.ProviderName, req.Provider = name, p
-	run.KeyEnv = p.KeyEnv
-	return nil
+	run.Provider, run.KeyEnv, run.ProviderAPI, run.ProviderBaseURL, run.SpendKeyEnv = name, p.KeyEnv, p.API, p.BaseURL, p.SpendKeyEnv
 }
 
-// providerKeys are the variables that carry the key of req's provider into
+// refuseRetiredProvider refuses the start of agent on the harness name, the
+// agent of story, or a strategic agent's when story is empty, when agent
+// names a provider, which ADR-0369 retires, so that nothing starts without
+// the gateway it named (§ 4). The refusal names the command that sets the
+// retired provider's values on the harness (manifest.HarnessAdvice), the
+// host's entry for it with the project's manifest's api, base_url, and
+// models laid over, as ADR-0129 resolved it, and how to remove the key: flai
+// edit for a story's, with the manifest's default agent's where it names
+// one too, and the manifest's agent keys that name it for a strategic
+// agent's. A manifest that cannot be read leaves its values and keys out.
+// Nil when agent names none, and the manifest is not read.
+func (l *launcher) refuseRetiredProvider(cfg AgentConfig, name, story string, agent *manifest.Agent) error {
+	if agent == nil || agent.Provider == "" {
+		return nil
+	}
+	retired := cfg.RetiredProviders[agent.Provider]
+	var keys []string
+	if m, err := manifest.Load(filepath.Join(l.entry.Root, manifest.File)); err == nil {
+		over := m.Providers[agent.Provider]
+		if over.API != "" {
+			retired.API = over.API
+		}
+		if over.BaseURL != "" {
+			retired.BaseURL = over.BaseURL
+		}
+		if len(over.Models) > 0 {
+			retired.Models = over.Models
+		}
+		for _, a := range m.AgentProviders() {
+			if a.Provider == agent.Provider {
+				keys = append(keys, a.Key)
+			}
+		}
+	}
+	remove := "remove provider from the agent that names it"
+	switch {
+	case story != "" && slices.Contains(keys, "agent"):
+		remove = fmt.Sprintf("remove the key with flai edit %s --provider \"\" and provider from agent in %s", story, manifest.File)
+	case story != "":
+		remove = fmt.Sprintf("remove the key with flai edit %s --provider \"\"", story)
+	case len(keys) > 0:
+		remove = fmt.Sprintf("remove provider from %s in %s", strings.Join(keys, ", "), manifest.File)
+	}
+	return fmt.Errorf("the agent names provider %s, which ADR-0369 retires, so it is not started without the gateway it named: a harness carries its own provider now; set the gateway's values on the harness it runs on with %s, %s, and start the agent again", agent.Provider, manifest.HarnessAdvice(name, retired), remove)
+}
+
+// providerKeys are the variables that carry the key of req's provider, its
+// harness's (ADR-0369), into
 // the child: each of spec.EnvFrom, child=value, its value that of the
 // variable of flai serve's own environment it names, as lookup reads it, in
 // the order of the child's variables. It refuses a start whose provider's
@@ -795,7 +831,7 @@ func providerKeys(req harness.Request, spec harness.Start, lookup func(string) (
 	}
 	for _, v := range vars {
 		if value, ok := lookup(v); !ok || value == "" {
-			return nil, fmt.Errorf("provider %[1]s's key is read from %[2]s, which is unset or empty in flai serve's environment: set %[2]s in the environment flai host or flai serve runs in and start the agent again, or name the variable that holds the key with flai serve agent provider %[1]s --key-env <variable>", req.ProviderName, v)
+			return nil, fmt.Errorf("the provider of harness %[1]s reads its key from %[2]s, which is unset or empty in flai serve's environment: set %[2]s in the environment flai host or flai serve runs in and start the agent again, or name the variable that holds the key with flai serve agent harness %[3]s --key-env <variable>", req.ProviderName, v, manifest.ShellWord(req.ProviderName))
 		}
 	}
 	keys := make([]string, 0, len(children))

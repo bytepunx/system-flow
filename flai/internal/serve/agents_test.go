@@ -2976,46 +2976,64 @@ func TestAStoryStartedOnAShareIsToldTheSplit(t *testing.T) {
 	}
 }
 
+// gatewayProvider is a provider whose key is in S0350_GATEWAY_KEY.
+func gatewayProvider() *manifest.Provider {
+	return &manifest.Provider{API: manifest.APIAnthropicMessages, BaseURL: "https://gateway.example.com", KeyEnv: "S0350_GATEWAY_KEY",
+		Models: map[string]string{"haiku": "anthropic/claude-haiku-5"}}
+}
+
 // providerLab is an agentLab whose stories' agents run claude-code, its
-// program the stub, with the host's provider gateway, whose key is in
-// S0350_GATEWAY_KEY (ADR-0129).
+// program the stub, on a harness that carries no provider until carry gives
+// it one.
 func providerLab(t *testing.T) *agentLab {
 	t.Helper()
 	lab := newAgentLab(t)
 	lab.cfg.Command = nil
 	lab.cfg.Harnesses = map[string]harness.Host{harness.ClaudeCode: {Program: lab.stub}}
-	lab.cfg.Providers = map[string]manifest.Provider{
-		"gateway": {API: manifest.APIAnthropicMessages, BaseURL: "https://gateway.example.com", KeyEnv: "S0350_GATEWAY_KEY"},
-		"keyless": {API: manifest.APIAnthropicMessages, BaseURL: "https://keyless.example.com", KeyEnv: "S0350_UNSET_KEY"},
-		"empty":   {API: manifest.APIAnthropicMessages, BaseURL: "https://empty.example.com", KeyEnv: "S0350_EMPTY_KEY"},
-		"openai":  {API: manifest.APIOpenAIChat, BaseURL: "https://openai.example.com", KeyEnv: "S0350_GATEWAY_KEY"},
-	}
 	return lab
 }
 
-// S-0350, ADR-0129: a story's agent that names a provider is started with
-// the provider's base URL, the project's override laid over the host's, and
-// the key copied from flai serve's environment into the child's alone: the
-// run records the provider and its key's variable, and the key is in no run
-// log, record, journal entry, or line flai serve logs.
-func TestAStorysProviderKeyReachesItsAgentAlone(t *testing.T) {
+// carry has the lab's harness name carry the provider p (ADR-0369).
+func (lab *agentLab) carry(name string, p *manifest.Provider) {
+	h := lab.cfg.Harnesses[name]
+	h.Provider = p
+	lab.cfg.Harnesses[name] = h
+}
+
+// S-0350, ADR-0369 § 2, § 3: a story's agent on a harness that carries a
+// provider is started with the provider's base URL and the key copied from
+// flai serve's environment into the child's alone: the run records the
+// harness's name as its provider, with the provider's non-secret values,
+// and the key is in no run log, record, journal entry, or line flai serve
+// logs. A manifest's retired providers change nothing.
+func TestAHarnesssProviderKeyReachesItsAgentAlone(t *testing.T) {
 	const key = "sk-sentinel-S0350-never-logged"
 	t.Setenv("S0350_GATEWAY_KEY", key)
 	lab := providerLab(t)
+	p := gatewayProvider()
+	p.SpendKeyEnv = "S0357_SPEND_KEY"
+	lab.carry(harness.ClaudeCode, p)
+	m, _ := os.ReadFile(filepath.Join(lab.root, manifest.File))
+	if err := os.WriteFile(filepath.Join(lab.root, manifest.File), append(m, "providers:\n  gateway:\n    base_url: https://project.example.com\n"...), 0o644); err != nil {
+		t.Fatal(err)
+	}
 	ctx := context.Background()
-	id := lab.readyWith("Through the gateway", &manifest.Agent{Harness: harness.ClaudeCode, Provider: "gateway"})
+	id := lab.readyWith("Through the gateway", &manifest.Agent{Harness: harness.ClaudeCode})
 	lab.l.look(ctx, false)
 	waitFor(t, "it ended", func() bool { r := lab.run(id); return r != nil && !r.live() })
 	if got, _ := os.ReadFile(filepath.Join(lab.outDir, id+".txt")); !strings.Contains(string(got), "gateway: https://gateway.example.com "+key+"\n") {
-		t.Errorf("the agent was not given the provider's URL and key:\n%s", got)
+		t.Errorf("the agent was not given the harness's provider's URL and key:\n%s", got)
 	}
 	r := lab.run(id)
-	if r.Provider != "gateway" || r.KeyEnv != "S0350_GATEWAY_KEY" || r.PID == 0 || r.Error != "" {
+	if r.Provider != harness.ClaudeCode || r.KeyEnv != "S0350_GATEWAY_KEY" || r.ProviderAPI != manifest.APIAnthropicMessages || r.ProviderBaseURL != "https://gateway.example.com" ||
+		r.SpendKeyEnv != "S0357_SPEND_KEY" || r.BudgetKey != "provider "+harness.ClaudeCode || r.PID == 0 || r.Error != "" {
 		t.Errorf("run: %+v", r)
 	}
 	record, _ := os.ReadFile(lab.o.Dir.agents())
-	if !strings.Contains(string(record), `"provider": "gateway"`) || !strings.Contains(string(record), `"key_env": "S0350_GATEWAY_KEY"`) {
-		t.Errorf("the start record names no provider:\n%s", record)
+	for _, want := range []string{`"provider": "claude-code"`, `"key_env": "S0350_GATEWAY_KEY"`, `"provider_api": "anthropic-messages"`, `"provider_base_url": "https://gateway.example.com"`, `"spend_key_env": "S0357_SPEND_KEY"`} {
+		if !strings.Contains(string(record), want) {
+			t.Errorf("the start record lacks %s:\n%s", want, record)
+		}
 	}
 	runLog, err := os.ReadFile(r.Log)
 	if err != nil {
@@ -3025,18 +3043,6 @@ func TestAStorysProviderKeyReachesItsAgentAlone(t *testing.T) {
 		if strings.Contains(text, key) {
 			t.Errorf("%s holds the key:\n%s", what, text)
 		}
-	}
-
-	// the project's manifest overrides the host's base URL
-	m, _ := os.ReadFile(filepath.Join(lab.root, manifest.File))
-	if err := os.WriteFile(filepath.Join(lab.root, manifest.File), append(m, "providers:\n  gateway:\n    base_url: https://project.example.com\n"...), 0o644); err != nil {
-		t.Fatal(err)
-	}
-	over := lab.readyWith("Through the project's gateway", &manifest.Agent{Harness: harness.ClaudeCode, Provider: "gateway"})
-	lab.l.look(ctx, false)
-	waitFor(t, "it ended", func() bool { r := lab.run(over); return r != nil && !r.live() })
-	if got, _ := os.ReadFile(filepath.Join(lab.outDir, over+".txt")); !strings.Contains(string(got), "gateway: https://project.example.com "+key+"\n") {
-		t.Errorf("the project's override was not laid over the host's entry:\n%s", got)
 	}
 }
 
@@ -3192,40 +3198,45 @@ func TestRunWithCredentialFindsTheCurrentRunThatRecordsTheHash(t *testing.T) {
 	}
 }
 
-// S-0350, ADR-0129: a story's agent whose provider the host has no entry for,
-// whose key's variable is unset or empty in flai serve's environment, or
-// whose api its harness cannot speak, is not started: the run fails as an
-// adapter's refusal does, saying what to set, and no process is started.
+// S-0350, ADR-0369: a story's agent on a harness whose provider's key
+// variable is unset or empty in flai serve's environment, or whose api the
+// harness cannot speak, is not started: the run fails as an adapter's
+// refusal does, saying what to set on the harness, and no process is
+// started.
 func TestAStorysAgentIsRefusedAProviderItCannotHave(t *testing.T) {
 	t.Setenv("S0350_GATEWAY_KEY", "sk-sentinel")
 	t.Setenv("S0350_EMPTY_KEY", "")
 	lab := providerLab(t)
 	ctx := context.Background()
 	for _, c := range []struct {
-		provider string
+		what     string
+		provider manifest.Provider
 		want     []string
 	}{
-		{"keyless", []string{"S0350_UNSET_KEY", "unset or empty in flai serve's environment", "flai serve agent provider keyless --key-env <variable>"}},
-		{"empty", []string{"S0350_EMPTY_KEY", "flai serve agent provider empty --key-env <variable>"}},
-		{"nowhere", []string{`provider "nowhere" has no entry on this host`, "flai serve agent provider nowhere"}},
-		{"openai", []string{"claude-code speaks anthropic-messages alone", "flai serve agent provider openai --api anthropic-messages"}},
+		{"unset", manifest.Provider{API: manifest.APIAnthropicMessages, BaseURL: "https://keyless.example.com", KeyEnv: "S0350_UNSET_KEY"},
+			[]string{"the provider of harness claude-code reads its key from S0350_UNSET_KEY", "unset or empty in flai serve's environment", "flai serve agent harness claude-code --key-env <variable>"}},
+		{"empty", manifest.Provider{API: manifest.APIAnthropicMessages, BaseURL: "https://empty.example.com", KeyEnv: "S0350_EMPTY_KEY"},
+			[]string{"S0350_EMPTY_KEY", "flai serve agent harness claude-code --key-env <variable>"}},
+		{"openai", manifest.Provider{API: manifest.APIOpenAIChat, BaseURL: "https://openai.example.com", KeyEnv: "S0350_GATEWAY_KEY"},
+			[]string{"claude-code speaks anthropic-messages alone", "flai serve agent harness claude-code --api anthropic-messages"}},
 	} {
-		id := lab.readyWith("Through "+c.provider, &manifest.Agent{Harness: harness.ClaudeCode, Provider: c.provider})
+		lab.cfg.Harnesses[harness.ClaudeCode] = harness.Host{Program: lab.stub, Provider: &c.provider}
+		id := lab.readyWith("Through "+c.what, &manifest.Agent{Harness: harness.ClaudeCode})
 		lab.l.look(ctx, false)
 		r := lab.run(id)
-		if r == nil || r.Outcome != OutcomeFailed || r.PID != 0 || r.Provider != c.provider || !strings.HasPrefix(r.Why, "could not be started: ") {
-			t.Fatalf("%s: run %+v", c.provider, r)
+		if r == nil || r.Outcome != OutcomeFailed || r.PID != 0 || r.Provider != harness.ClaudeCode || !strings.HasPrefix(r.Why, "could not be started: ") {
+			t.Fatalf("%s: run %+v", c.what, r)
 		}
 		for _, want := range c.want {
 			if !strings.Contains(r.Why, want) {
-				t.Errorf("%s: %q does not say %q", c.provider, r.Why, want)
+				t.Errorf("%s: %q does not say %q", c.what, r.Why, want)
 			}
 		}
 		if _, err := os.Stat(filepath.Join(lab.outDir, id+".txt")); err == nil {
-			t.Errorf("%s: the agent was started", c.provider)
+			t.Errorf("%s: the agent was started", c.what)
 		}
 		if j := lab.entries(); j[len(j)-1].Outcome != "failed" || !strings.Contains(j[len(j)-1].Detail, id+" could not be started") {
-			t.Errorf("%s: journal %+v", c.provider, j[len(j)-1])
+			t.Errorf("%s: journal %+v", c.what, j[len(j)-1])
 		}
 	}
 	if strings.Contains(lab.logText(), "sk-sentinel") {
@@ -3233,25 +3244,73 @@ func TestAStorysAgentIsRefusedAProviderItCannotHave(t *testing.T) {
 	}
 }
 
-// S-0350, ADR-0129: a strategic agent's provider is resolved, and refused,
-// as a story's agent's is: the planner, through the operator's command,
-// records its provider, and is refused while the key's variable is unset.
-func TestThePlannersProviderIsResolvedAsAStorysAgentsIs(t *testing.T) {
+// ADR-0369 § 4: a story's agent that names a provider, which ADR-0369
+// retires, is refused before anything runs, even on a harness that carries
+// a provider of its own: the refusal names the command that sets the
+// retired provider's values on the harness, the host's entry with the
+// manifest's base_url laid over, and how to remove the key, the story's and
+// the manifest's default agent's; one whose provider has no entry anywhere
+// is advised with placeholders.
+func TestAStartWhoseAgentNamesAProviderIsRefusedWithTheHarnessThatReplacesIt(t *testing.T) {
+	t.Setenv("S0350_GATEWAY_KEY", "sk-sentinel")
+	lab := providerLab(t)
+	lab.carry(harness.ClaudeCode, gatewayProvider())
+	lab.cfg.RetiredProviders = map[string]manifest.Provider{"litellm": {API: manifest.APIAnthropicMessages, BaseURL: "https://host.example.com", KeyEnv: "LITELLM_KEY", SpendKeyEnv: "LITELLM_MASTER"}}
+	m, _ := os.ReadFile(filepath.Join(lab.root, manifest.File))
+	if err := os.WriteFile(filepath.Join(lab.root, manifest.File), append(m, "agent:\n  provider: litellm\nproviders:\n  litellm:\n    base_url: https://project.example.com\n"...), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	ctx := context.Background()
+	for _, c := range []struct {
+		provider string
+		want     []string
+	}{
+		{"litellm", []string{
+			manifest.HarnessAdvice(harness.ClaudeCode, manifest.Provider{API: manifest.APIAnthropicMessages, BaseURL: "https://project.example.com", KeyEnv: "LITELLM_KEY", SpendKeyEnv: "LITELLM_MASTER"}),
+			"flai serve agent harness claude-code --api anthropic-messages --base-url https://project.example.com --key-env LITELLM_KEY --spend-key-env LITELLM_MASTER",
+			`and provider from agent in system-flow.yaml`}},
+		{"nowhere", []string{"flai serve agent harness claude-code --api <api> --base-url <url> --key-env <variable>"}},
+	} {
+		id := lab.readyWith("Through "+c.provider, &manifest.Agent{Harness: harness.ClaudeCode, Provider: c.provider})
+		lab.l.look(ctx, false)
+		r := lab.run(id)
+		if r == nil || r.Outcome != OutcomeFailed || r.PID != 0 || r.Provider != "" || !strings.HasPrefix(r.Why, "could not be started: ") {
+			t.Fatalf("%s: run %+v", c.provider, r)
+		}
+		want := append([]string{"the agent names provider " + c.provider + ", which ADR-0369 retires", "remove the key with flai edit " + id + ` --provider ""`}, c.want...)
+		for _, w := range want {
+			if !strings.Contains(r.Why, w) {
+				t.Errorf("%s: %q does not say %q", c.provider, r.Why, w)
+			}
+		}
+		if _, err := os.Stat(filepath.Join(lab.outDir, id+".txt")); err == nil {
+			t.Errorf("%s: the agent was started", c.provider)
+		}
+	}
+}
+
+// S-0350, ADR-0369: a strategic agent's start reads its harness's provider,
+// and is refused, as a story's agent's is: the planner, through the
+// operator's command whose harness carries a provider, records it, and is
+// refused while the key's variable is unset; a planner whose agent names a
+// retired provider is refused, naming the manifest's key to remove.
+func TestThePlannersProviderIsItsHarnesssAsAStorysAgentsIs(t *testing.T) {
 	lab := planLab(t)
-	lab.cfg.Providers = map[string]manifest.Provider{"gateway": {API: manifest.APIOpenAIChat, BaseURL: "https://gateway.example.com", KeyEnv: "S0350_PLANNER_KEY"}}
-	agent := &manifest.Agent{Provider: "gateway"}
-	start := func(id string) bool {
+	command := lab.cfg.host(harness.Command)
+	command.Provider = &manifest.Provider{API: manifest.APIOpenAIChat, BaseURL: "https://gateway.example.com", KeyEnv: "S0350_PLANNER_KEY"}
+	lab.cfg.Harnesses = map[string]harness.Host{harness.Command: command}
+	start := func(id string, agent *manifest.Agent) bool {
 		lab.l.mu.Lock()
 		defer lab.l.mu.Unlock()
 		started, _ := lab.l.plan(context.Background(), lab.cfg, id, agent, TriggerAsked)
 		return started
 	}
 	id := lab.epic.ID
-	if start(id) {
+	if start(id, nil) {
 		t.Fatal("the planner was started without its provider's key")
 	}
 	r := lab.planRun(id)
-	if r == nil || r.Outcome != OutcomeFailed || r.PID != 0 || r.Provider != "gateway" || !strings.Contains(r.Why, "S0350_PLANNER_KEY") || !strings.Contains(r.Why, "flai serve agent provider gateway --key-env") {
+	if r == nil || r.Outcome != OutcomeFailed || r.PID != 0 || r.Provider != harness.Command || !strings.Contains(r.Why, "S0350_PLANNER_KEY") || !strings.Contains(r.Why, "flai serve agent harness command --key-env") {
 		t.Fatalf("refused: %+v", r)
 	}
 	if j := lab.entries(); len(j) != 1 || j[0].Outcome != "failed" || !strings.Contains(j[0].Detail, "the planner for "+id+" could not be started") {
@@ -3262,10 +3321,22 @@ func TestThePlannersProviderIsResolvedAsAStorysAgentsIs(t *testing.T) {
 	}
 
 	t.Setenv("S0350_PLANNER_KEY", "sk-sentinel")
-	if !start(id) {
+	m, _ := os.ReadFile(filepath.Join(lab.root, manifest.File))
+	if err := os.WriteFile(filepath.Join(lab.root, manifest.File), append(m, "planning:\n  agent:\n    provider: gateway\n"...), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if start(id, &manifest.Agent{Provider: "gateway"}) {
+		t.Fatal("the planner was started with an agent that names a retired provider")
+	}
+	if r := lab.planRun(id); r.Outcome != OutcomeFailed || !strings.Contains(r.Why, "the agent names provider gateway, which ADR-0369 retires") ||
+		!strings.Contains(r.Why, "flai serve agent harness command --api <api>") || !strings.Contains(r.Why, "remove provider from planning.agent in system-flow.yaml") {
+		t.Fatalf("refused: %+v", r)
+	}
+
+	if !start(id, nil) {
 		t.Fatalf("not started with the key set: %+v", lab.planRun(id))
 	}
-	if r := lab.planRun(id); r.Provider != "gateway" || r.KeyEnv != "S0350_PLANNER_KEY" || r.PID == 0 {
+	if r := lab.planRun(id); r.Provider != harness.Command || r.KeyEnv != "S0350_PLANNER_KEY" || r.ProviderBaseURL != "https://gateway.example.com" || r.PID == 0 {
 		t.Errorf("run: %+v", r)
 	}
 	lab.given(id)

@@ -162,10 +162,11 @@ type Request struct {
 	// story's tasks as the formula's steps (S-0422). Empty for a story made
 	// any other way, and for any other agent.
 	Formula string
-	// ProviderName and Provider are where the agent's model calls go, the
-	// provider its agent names, resolved and checked by the caller
-	// (ADR-0129); empty and nil when it names none, and the harness calls
-	// its own default.
+	// ProviderName and Provider are where the agent's model calls go: the
+	// provider of the harness entry the agent starts on, named by the
+	// harness's name, which the caller puts here from its Host.Provider
+	// (ADR-0369 § 2); empty and nil when the harness carries none, and the
+	// adapter calls its own default.
 	ProviderName string
 	Provider     *manifest.Provider
 	// Queue is set when the merge queue runs for the project, as
@@ -386,6 +387,11 @@ type Host struct {
 	// for it: the opencode adapter then writes a deny rule for each into
 	// OpenCode's permission map (ADR-0260).
 	DenyProtected bool
+	// Provider is the harness entry's provider (ADR-0369 § 1), nil when it
+	// carries none, which flai serve copies into Request.Provider, named by
+	// the harness's name, for each start; an adapter reads the request's,
+	// never this, so that a start in a container gets it too.
+	Provider *manifest.Provider
 }
 
 // Start is what to run.

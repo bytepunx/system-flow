@@ -69,8 +69,8 @@ var claudeCodeTakes = map[string]option{
 // generates from its role file, passed in --agents under its name (S-0417),
 // each with flai guard on its file
 // edits and the same handler, which denies anything outside a story's
-// worktree. Every session whose agent names a provider calls it rather
-// than Anthropic (claudeCodeProvider). Started by pilot in a container, it
+// worktree. Every session on a harness that carries a provider calls it
+// rather than Anthropic (claudeCodeProvider). Started by pilot in a container, it
 // reaches the host's HTTP MCP server through a file the Start's Files hold,
 // and keeps its configuration and sessions under the request's cache
 // (S-0507).
@@ -239,13 +239,14 @@ var claudeCodeModels = []struct{ alias, env string }{
 	{"haiku", "ANTHROPIC_DEFAULT_HAIKU_MODEL"},
 }
 
-// claudeCodeProvider is what claude needs to call the agent's provider
-// rather than Anthropic (ADR-0129): its base URL, an empty
+// claudeCodeProvider is what claude needs to call the provider of the
+// harness the agent starts on rather than Anthropic (ADR-0369 § 2): its base
+// URL, an empty
 // ANTHROPIC_API_KEY so that a key flai serve inherited is not sent to the
 // gateway, and what each alias the provider's models name means; and, to
 // be copied from flai serve's environment as the child is spawned, the
-// provider's key as ANTHROPIC_AUTH_TOKEN. Nothing when the agent names no
-// provider. claude speaks anthropic-messages alone, so a provider that
+// provider's key as ANTHROPIC_AUTH_TOKEN. Nothing when the harness carries
+// no provider. claude speaks anthropic-messages alone, so a provider that
 // speaks another api is refused.
 func claudeCodeProvider(r Request) ([]string, map[string]string, error) {
 	p := r.Provider
@@ -253,7 +254,7 @@ func claudeCodeProvider(r Request) ([]string, map[string]string, error) {
 		return nil, nil, nil
 	}
 	if p.API != manifest.APIAnthropicMessages {
-		return nil, nil, fmt.Errorf("the agent's provider %[1]s speaks %[2]s, and claude-code speaks %[3]s alone; if the gateway speaks %[3]s too, say so with flai serve agent provider %[1]s --api %[3]s, or name another provider in the agent", r.ProviderName, p.API, manifest.APIAnthropicMessages)
+		return nil, nil, fmt.Errorf("the provider of harness %[1]s speaks %[2]s, and claude-code speaks %[3]s alone; if the gateway speaks %[3]s too, say so with flai serve agent harness %[4]s --api %[3]s, or run the agent on a harness whose provider speaks it", r.ProviderName, p.API, manifest.APIAnthropicMessages, manifest.ShellWord(r.ProviderName))
 	}
 	env := []string{"ANTHROPIC_BASE_URL=" + p.BaseURL, "ANTHROPIC_API_KEY="}
 	for _, m := range claudeCodeModels {
@@ -520,8 +521,8 @@ func definition(data []byte) (map[string]any, error) {
 
 // command is the operator's own command (S-0079): run as it stands, with
 // {story}, {root}, {model}, {harness}, and {provider} replaced in its
-// program and arguments, {provider} by the name of the agent's provider, or
-// nothing when it names none (ADR-0129). The
+// program and arguments, {provider} by the name of the harness whose
+// provider it starts on, or nothing when it carries none (ADR-0369). The
 // story's config is not interpreted: it is handed over as FLAI_AGENT_CONFIG,
 // a JSON object, for the command to read if it wants, and its roles as
 // FLAI_AGENT_ROLES, when it has any (S-0189). Started again after
@@ -535,10 +536,10 @@ func definition(data []byte) (map[string]any, error) {
 // FLAI_ROLE, FLAI_ITEM when its run has an item, and FLAI_INPUTS, a JSON
 // array of the run's inputs in order, each {name, value}, when it has any
 // (S-0417), since the command has no prompt to say it. When
-// the agent names a provider, it has FLAI_PROVIDER, its name,
+// its harness carries a provider, it has FLAI_PROVIDER, the harness's name,
 // FLAI_PROVIDER_API, FLAI_PROVIDER_BASE_URL, and FLAI_PROVIDER_KEY_ENV, the
 // name of the variable that holds its key, which the command reads itself:
-// flai hands it no key, and refuses no api (ADR-0129). It takes no part in
+// flai hands it no key, and refuses no api (ADR-0129, ADR-0369). It takes no part in
 // a container's start, and ignores the request's container fields (S-0507).
 type command struct{}
 

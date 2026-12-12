@@ -8,7 +8,10 @@ import (
 	"path/filepath"
 	"regexp"
 	"strings"
+	"unicode"
+	"unicode/utf8"
 
+	"github.com/bytepunx/system-flow/flai/internal/manifest"
 	"github.com/bytepunx/system-flow/flai/internal/usage"
 )
 
@@ -65,22 +68,23 @@ var openCodeSession = regexp.MustCompile(`^ses_[0-9A-Za-z]+$`)
 // ID it is given and refuses any other, which OpenCode would not find. Its
 // environment keeps OpenCode from updating the host's binary and gives it
 // its configuration (ADR-0260): flai's MCP server in
-// OPENCODE_CONFIG_CONTENT, and, when the host denies the protected paths,
-// their deny rules in OPENCODE_PERMISSION, read over the project's own
-// opencode.json and opencode.jsonc at r.Root. It works a story alone: a
-// strategic role, a provider, a config key it does not take, a model
-// OpenCode cannot split, a start in a container, and a story whose agent
-// names roles in a project at r.Root without OpenCodeGuardPlugin, whose
-// sub-agents nothing would guard, are refused, each saying what to do.
+// OPENCODE_CONFIG_CONTENT, with the provider of the harness it starts on
+// beside it, when the harness carries one (openCodeProviderOf, ADR-0369 §
+// 2), and, when the host denies the protected paths, their deny rules in
+// OPENCODE_PERMISSION, read over the project's own opencode.json and
+// opencode.jsonc at r.Root. On a harness with a provider, the agent's model
+// is that provider's, and the provider's key is copied from flai serve's
+// environment into the variable its key_env names, which the configuration
+// reads. It works a story alone: a strategic role, a config key it does not
+// take, a model OpenCode cannot split, a provider with no model named or an
+// api OpenCode has no package for, a start in a container, and a story whose
+// agent names roles in a project at r.Root without OpenCodeGuardPlugin,
+// whose sub-agents nothing would guard, are refused, each saying what to do.
 func (openCode) Start(r Request, host Host) (Start, error) {
 	var model string
 	var config map[string]string
-	provider := r.ProviderName
 	if r.Agent != nil {
 		model, config = r.Agent.Model, r.Agent.Config
-		if r.Agent.Provider != "" {
-			provider = r.Agent.Provider
-		}
 	}
 	role := r.Role
 	if r.RoleFile != nil {
@@ -89,8 +93,6 @@ func (openCode) Start(r Request, host Host) (Start, error) {
 	switch {
 	case role != "":
 		return Start{}, fmt.Errorf("opencode cannot run the strategic role %s: flai runs a strategic agent from its definition, and has none for opencode yet; run the role on claude-code", role)
-	case provider != "" || r.Provider != nil:
-		return Start{}, fmt.Errorf("opencode cannot call the agent's provider %s yet: OpenCode calls the provider its model names, with its own login; leave provider out of the story's agent and name the model as provider/model, or run the story on claude-code", provider)
 	case r.MCPURLEnv != "":
 		return Start{}, fmt.Errorf("opencode cannot run in a container yet: it reaches flai's MCP server on the host alone; run the story on harness opencode on the host, or set config inner to claude-code")
 	case r.Agent != nil && len(r.Agent.Roles) > 0 && r.Root != "":
@@ -109,6 +111,18 @@ func (openCode) Start(r Request, host Host) (Start, error) {
 	content, err := openCodeConfigContent(r)
 	if err != nil {
 		return Start{}, err
+	}
+	var from map[string]string
+	if p := r.Provider; p != nil {
+		id, provider, err := openCodeProviderOf(r.ProviderName, *p, model)
+		if err != nil {
+			return Start{}, err
+		}
+		if content, err = withOpenCodeProvider(content, id, provider); err != nil {
+			return Start{}, err
+		}
+		model = openCodeModel(id, model)
+		from = map[string]string{p.KeyEnv: p.KeyEnv}
 	}
 	env = append(env, "OPENCODE_DISABLE_AUTOUPDATE=1", "OPENCODE_CONFIG_CONTENT="+content)
 	if host.DenyProtected {
@@ -148,7 +162,119 @@ func (openCode) Start(r Request, host Host) (Start, error) {
 		return Start{}, err
 	}
 	argv = append(argv, prompt)
-	return Start{Harness: OpenCode, Argv: argv, Env: env}, nil
+	return Start{Harness: OpenCode, Argv: argv, Env: env, EnvFrom: from}, nil
+}
+
+// openCodeNPM is the AI SDK package OpenCode reaches a gateway through, by
+// the api the gateway speaks (agent-adapters.md § OpenCode).
+var openCodeNPM = map[string]string{
+	manifest.APIAnthropicMessages: "@ai-sdk/anthropic",
+	manifest.APIOpenAIChat:        "@ai-sdk/openai-compatible",
+	manifest.APIOpenAIResponses:   "@ai-sdk/openai",
+}
+
+// openCodeProvider is a provider of OpenCode's own configuration, as its
+// provider.<id> takes one: the AI SDK package, the name it shows, the
+// gateway's base URL and key, and the models it may be asked for.
+type openCodeProvider struct {
+	NPM     string                         `json:"npm"`
+	Name    string                         `json:"name"`
+	Options openCodeProviderOptions        `json:"options"`
+	Models  map[string]openCodeModelConfig `json:"models"`
+}
+
+// openCodeProviderOptions are a provider's base URL and its key, given as
+// OpenCode's {env:VAR}, which it reads from its environment, never a key.
+type openCodeProviderOptions struct {
+	BaseURL string `json:"baseURL"`
+	APIKey  string `json:"apiKey"`
+}
+
+// openCodeModelConfig is one model of a provider: the ID OpenCode sends the
+// gateway, where it differs from the model's key, and the name it shows.
+type openCodeModelConfig struct {
+	ID   string `json:"id,omitempty"`
+	Name string `json:"name"`
+}
+
+// openCodeProviderOf is the provider of OpenCode's configuration that
+// reaches p, the provider of the harness named harness (ADR-0369 § 2), and
+// the ID it is kept under (openCodeProviderID): its package by p's api, its
+// base URL as p gives it, its key read from the variable p's key_env names,
+// and its models, each of p's aliases sending the name it maps to, and the
+// agent's model, model, when no alias is named so. It refuses an api
+// OpenCode has no package for, and no model, since OpenCode would then call
+// a model of its own default provider rather than the harness's.
+func openCodeProviderOf(harness string, p manifest.Provider, model string) (string, openCodeProvider, error) {
+	id := openCodeProviderID(harness)
+	npm, ok := openCodeNPM[p.API]
+	if !ok {
+		return "", openCodeProvider{}, fmt.Errorf("opencode has no package for the api %q the provider of harness %s speaks: set it to one of %s with flai serve agent harness %s --api <api>", p.API, harness, strings.Join(manifest.ProviderAPIs, ", "), manifest.ShellWord(harness))
+	}
+	if model == "" {
+		return "", openCodeProvider{}, fmt.Errorf("opencode sends the agent's model to the provider of harness %s, and the agent names none, so OpenCode would call a model of its own default provider: name the model in the agent, such as one of the harness's models set with flai serve agent harness %s --model <alias>=<name>", harness, manifest.ShellWord(harness))
+	}
+	models := map[string]openCodeModelConfig{}
+	for alias, name := range p.Models {
+		models[alias] = openCodeModelConfig{ID: name, Name: name}
+	}
+	own := strings.TrimPrefix(model, id+"/")
+	if _, ok := models[own]; !ok {
+		models[own] = openCodeModelConfig{Name: own}
+	}
+	return id, openCodeProvider{NPM: npm, Name: harness, Options: openCodeProviderOptions{BaseURL: p.BaseURL, APIKey: "{env:" + p.KeyEnv + "}"}, Models: models}, nil
+}
+
+// openCodeProviderID is the ID the provider of the harness named harness is
+// kept under in OpenCode's configuration: flai- and the name in lower case,
+// each run of characters other than letters, digits, . and _ one -, such as
+// flai-claude-code-fast for "Claude Code (fast)". The prefix keeps it from
+// merging into a provider OpenCode has built in or the project's own
+// opencode.json names, and it holds no /, at which OpenCode splits a model.
+func openCodeProviderID(harness string) string {
+	var b strings.Builder
+	b.WriteString("flai-")
+	dash := true
+	for _, r := range strings.ToLower(harness) {
+		if r < utf8.RuneSelf && (unicode.IsLetter(r) || unicode.IsDigit(r)) || r == '.' || r == '_' {
+			b.WriteRune(r)
+			dash = false
+			continue
+		}
+		if !dash {
+			b.WriteByte('-')
+			dash = true
+		}
+	}
+	return strings.TrimSuffix(b.String(), "-")
+}
+
+// openCodeModel is model as OpenCode's --model names a model of the provider
+// kept under id: id, a /, and model, unless model begins with them already.
+func openCodeModel(id, model string) string {
+	if strings.HasPrefix(model, id+"/") {
+		return model
+	}
+	return id + "/" + model
+}
+
+// withOpenCodeProvider is content, OpenCode's configuration as JSON, with p
+// as its provider id, the one provider it names.
+func withOpenCodeProvider(content, id string, p openCodeProvider) (string, error) {
+	var config map[string]json.RawMessage
+	if err := json.Unmarshal([]byte(content), &config); err != nil {
+		return "", fmt.Errorf("the OpenCode configuration to add provider %s to: %w", id, err)
+	}
+	provider, err := json.Marshal(map[string]openCodeProvider{id: p})
+	if err != nil {
+		return "", fmt.Errorf("the OpenCode configuration of provider %s: %w", id, err)
+	}
+	config["provider"] = provider
+	data, err := json.Marshal(config)
+	if err != nil {
+		return "", fmt.Errorf("the OpenCode configuration with provider %s: %w", id, err)
+	}
+	return string(data), nil
 }
 
 // Session is the ses_ ID of the session an opencode run --format json ran

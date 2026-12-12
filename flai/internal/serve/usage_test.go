@@ -93,7 +93,7 @@ func TestMeasureWritesAStoryItsTasksAndItsEpic(t *testing.T) {
 		streamResult("s", 4000, 2.0))
 	write("other-"+story+"-20260929T100000Z.log", streamResult("x", 5000, 50))
 
-	m, err := Measure(lab.o.Dir, lab.root, "t", story, nil, true)
+	m, err := Measure(lab.o.Dir, lab.root, "t", story, true)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -118,7 +118,7 @@ func TestMeasureWritesAStoryItsTasksAndItsEpic(t *testing.T) {
 	if strings.Join(m.Changed, ",") != strings.Join([]string{first, second, idle, story, lab.epic.ID}, ",") {
 		t.Errorf("changed = %v", m.Changed)
 	}
-	again, err := Measure(lab.o.Dir, lab.root, "t", story, nil, true)
+	again, err := Measure(lab.o.Dir, lab.root, "t", story, true)
 	if err != nil || len(again.Changed) != 0 {
 		t.Errorf("measuring again changed %v (%v)", again.Changed, err)
 	}
@@ -142,7 +142,7 @@ func TestMeasureKeepsWhatThePlannerSpent(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(logs, "t-"+story+"-20260929T100000Z.log"), []byte(streamCall("s", "m0", t0, 1000)+"\n"+streamResult("s", 1000, 1.0)+"\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	m, err := Measure(lab.o.Dir, lab.root, "t", story, nil, true)
+	m, err := Measure(lab.o.Dir, lab.root, "t", story, true)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -155,7 +155,7 @@ func TestMeasureKeepsWhatThePlannerSpent(t *testing.T) {
 			t.Errorf("%s's usage = %+v, want the agent's 1.0 USD and the planner's 0.5 kept", id, u)
 		}
 	}
-	again, err := Measure(lab.o.Dir, lab.root, "t", story, nil, true)
+	again, err := Measure(lab.o.Dir, lab.root, "t", story, true)
 	if err != nil || len(again.Changed) != 0 {
 		t.Errorf("measuring again changed %v (%v), want nothing", again.Changed, err)
 	}
@@ -194,7 +194,7 @@ func TestMeasureWritesATaskArchivedSinceItWasReadWhereItNowIs(t *testing.T) {
 	}
 	t.Cleanup(func() { beforeUsageSave = nil })
 
-	m, err := Measure(lab.o.Dir, lab.root, "t", story, nil, true)
+	m, err := Measure(lab.o.Dir, lab.root, "t", story, true)
 	if err != nil {
 		t.Fatalf("measure: %v", err)
 	}
@@ -237,7 +237,7 @@ func TestMeasureReadsNothingOfACommandsLog(t *testing.T) {
 		if err := os.WriteFile(filepath.Join(logs, "t-"+story+"-20260929T100000Z.log"), []byte(log), 0o600); err != nil {
 			t.Fatal(err)
 		}
-		m, err := Measure(lab.o.Dir, lab.root, "t", story, nil, true)
+		m, err := Measure(lab.o.Dir, lab.root, "t", story, true)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -283,7 +283,7 @@ func TestMeasureGivesEachTaskItsSubAgentAndAShareOfTheStorysAgent(t *testing.T) 
 	if err := os.WriteFile(filepath.Join(logs, "t-"+story+"-20260929T100000Z.log"), []byte(log), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := Measure(lab.o.Dir, lab.root, "t", story, nil, true); err != nil {
+	if _, err := Measure(lab.o.Dir, lab.root, "t", story, true); err != nil {
 		t.Fatal(err)
 	}
 	// of 10000: the first half of a1, b1, and half of a2; the second half
@@ -419,16 +419,22 @@ func gatewayReads(t *testing.T, s usage.Spend) *[]string {
 // spendKey is the agent's key to the provider gateway in tests.
 const spendKey = "sk-sentinel-S0357-never-logged"
 
-// gateways are the host's providers in tests: gateway, its key in
-// S0357_KEY, and admin, whose spend log is read with the key in
-// S0357_SPEND_KEY.
-func gateways(t *testing.T) map[string]manifest.Provider {
+// gatewayRecord is the spend record a run's start writes for a run through
+// the provider of the harness gateway, its key in S0357_KEY, which it sets
+// to spendKey (ADR-0369 § 3).
+func gatewayRecord(t *testing.T) spendRecord {
 	t.Helper()
 	t.Setenv("S0357_KEY", spendKey)
-	return map[string]manifest.Provider{
-		"gateway": {API: manifest.APIAnthropicMessages, BaseURL: "https://gateway.example.com", KeyEnv: "S0357_KEY"},
-		"admin":   {API: manifest.APIAnthropicMessages, BaseURL: "https://admin.example.com", KeyEnv: "S0357_KEY", SpendKeyEnv: "S0357_SPEND_KEY"},
-	}
+	return spendRecord{Provider: "gateway", API: manifest.APIAnthropicMessages, BaseURL: "https://gateway.example.com", KeyEnv: "S0357_KEY"}
+}
+
+// adminRecord is gatewayRecord for the harness admin, whose provider's spend
+// log is read with the key in S0357_SPEND_KEY.
+func adminRecord(t *testing.T) spendRecord {
+	t.Helper()
+	r := gatewayRecord(t)
+	r.Provider, r.BaseURL, r.SpendKeyEnv = "admin", "https://admin.example.com", "S0357_SPEND_KEY"
+	return r
 }
 
 // agentLog writes the log of a run of story's agent started at stamp, and
@@ -478,7 +484,6 @@ const haiku = "claude-haiku-4-5"
 // asks nothing.
 func TestAGatewayPricesARunThroughAProvider(t *testing.T) {
 	lab := newAgentLab(t)
-	providers := gateways(t)
 	gw := &fakeSpend{answer: costs(4.0)}
 	keys := gatewayReads(t, gw)
 	story := lab.backlog("Through the gateway", claudeCode)
@@ -489,9 +494,9 @@ func TestAGatewayPricesARunThroughAProvider(t *testing.T) {
 		modelCall("s", "m1", haiku, t0.Add(time.Minute), 1000),
 		`{"type":"result","subtype":"success","session_id":"s","modelUsage":{"claude-opus-5-5":{"inputTokens":1,"outputTokens":300,"cacheReadInputTokens":1000,"cacheCreationInputTokens":0,"costUSD":1.0},`+
 			`"claude-haiku-4-5":{"inputTokens":1,"outputTokens":100,"cacheReadInputTokens":1000,"cacheCreationInputTokens":0,"costUSD":0.25}}}`)
-	throughProvider(t, log, spendRecord{Provider: "gateway"})
+	throughProvider(t, log, gatewayRecord(t))
 
-	m, err := Measure(lab.o.Dir, lab.root, "t", story, providers, true)
+	m, err := Measure(lab.o.Dir, lab.root, "t", story, true)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -524,7 +529,7 @@ func TestAGatewayPricesARunThroughAProvider(t *testing.T) {
 		t.Errorf("spend record = %s, want the gateway's price and no key", text)
 	}
 
-	again, err := Measure(lab.o.Dir, lab.root, "t", story, providers, true)
+	again, err := Measure(lab.o.Dir, lab.root, "t", story, true)
 	if err != nil || len(again.Changed) != 0 || gw.times() != 1 {
 		t.Errorf("measuring again changed %v (%v) and asked %d times, want nothing and once", again.Changed, err, gw.times())
 	}
@@ -535,7 +540,6 @@ func TestAGatewayPricesARunThroughAProvider(t *testing.T) {
 // the next measurement asks again, and prices it when the gateway answers.
 func TestAGatewayThatDoesNotAnswerLeavesTheHarnessFigureAndIsAskedAgain(t *testing.T) {
 	lab := newAgentLab(t)
-	lab.cfg.Providers = gateways(t)
 	answer := fmt.Errorf("the gateway's log is empty: %w", usage.ErrNoSpend)
 	gw := &fakeSpend{answer: func(usage.RunRef) (*usage.Spent, error) { return nil, answer }}
 	gatewayReads(t, gw)
@@ -543,7 +547,9 @@ func TestAGatewayThatDoesNotAnswerLeavesTheHarnessFigureAndIsAskedAgain(t *testi
 	t0 := time.Date(2026, 9, 29, 10, 0, 0, 0, time.UTC)
 	log := lab.agentLog(story, "20260929T100000Z", streamCall("s", "m0", t0, 1000), streamResult("s", 1000, 1.0))
 	before := 10.0
-	throughProvider(t, log, spendRecord{Provider: "gateway", KeyBefore: &before})
+	rec := gatewayRecord(t)
+	rec.KeyBefore = &before
+	throughProvider(t, log, rec)
 
 	lab.l.measure(story)
 	su := lab.usageOf(story)
@@ -577,23 +583,24 @@ func TestAGatewayThatDoesNotAnswerLeavesTheHarnessFigureAndIsAskedAgain(t *testi
 	}
 }
 
-// S-0357: a provider whose spend key's variable is unset leaves its run
-// estimated, as its calls were, naming the variable and asking no gateway.
+// S-0357, ADR-0369: a provider whose spend key's variable is unset leaves
+// its run estimated, as its calls were, naming the variable and the harness
+// setting that names another, and asking no gateway.
 func TestAMissingSpendKeyLeavesTheRunEstimatedNamingTheVariable(t *testing.T) {
 	lab := newAgentLab(t)
-	providers := gateways(t)
 	t.Setenv("S0357_SPEND_KEY", "")
 	gw := &fakeSpend{answer: costs(9)}
 	gatewayReads(t, gw)
 	story := lab.backlog("Keyless", claudeCode)
 	t0 := time.Date(2026, 9, 29, 10, 0, 0, 0, time.UTC)
 	log := lab.agentLog(story, "20260929T100000Z", streamCall("s", "m0", t0, 1000))
-	throughProvider(t, log, spendRecord{Provider: "admin"})
-	m, err := Measure(lab.o.Dir, lab.root, "t", story, providers, true)
+	throughProvider(t, log, adminRecord(t))
+	m, err := Measure(lab.o.Dir, lab.root, "t", story, true)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(m.Unread) != 1 || m.Unread[0].Provider != "admin" || !strings.Contains(m.Unread[0].Reason, "S0357_SPEND_KEY") || strings.Contains(m.Unread[0].Reason, spendKey) || gw.times() != 0 {
+	if len(m.Unread) != 1 || m.Unread[0].Provider != "admin" || !strings.Contains(m.Unread[0].Reason, "S0357_SPEND_KEY") ||
+		!strings.Contains(m.Unread[0].Reason, "flai serve agent harness admin --spend-key-env <variable>") || strings.Contains(m.Unread[0].Reason, spendKey) || gw.times() != 0 {
 		t.Errorf("unread = %+v, asked %d times; want the variable named and nothing asked", m.Unread, gw.times())
 	}
 	if su := lab.usageOf(story); su == nil || su.PricedBy != usage.PricedEstimate || !su.Estimated {
@@ -606,12 +613,11 @@ func TestAMissingSpendKeyLeavesTheRunEstimatedNamingTheVariable(t *testing.T) {
 // said of it, since there is nothing to read again.
 func TestAProviderWithNoSpendLogIsPricedByTheHarnessQuietly(t *testing.T) {
 	lab := newAgentLab(t)
-	lab.cfg.Providers = gateways(t)
 	gatewayReads(t, nil)
 	story := lab.backlog("Anthropic's own", claudeCode)
 	t0 := time.Date(2026, 9, 29, 10, 0, 0, 0, time.UTC)
 	log := lab.agentLog(story, "20260929T100000Z", streamCall("s", "m0", t0, 1000), streamResult("s", 1000, 1.0))
-	throughProvider(t, log, spendRecord{Provider: "gateway"})
+	throughProvider(t, log, gatewayRecord(t))
 	lab.l.measure(story)
 	if su := lab.usageOf(story); su == nil || su.PricedBy != usage.PricedHarness || su.Cost() != 1.0 {
 		t.Errorf("story usage = %+v, want the harness's 1.0", su)
@@ -630,7 +636,7 @@ func TestARunWithNoProviderIsPricedByTheHarness(t *testing.T) {
 	story := lab.backlog("No provider", claudeCode)
 	t0 := time.Date(2026, 9, 29, 10, 0, 0, 0, time.UTC)
 	lab.agentLog(story, "20260929T100000Z", streamCall("s", "m0", t0, 1000), streamResult("s", 1000, 1.0))
-	if _, err := Measure(lab.o.Dir, lab.root, "t", story, gateways(t), true); err != nil {
+	if _, err := Measure(lab.o.Dir, lab.root, "t", story, true); err != nil {
 		t.Fatal(err)
 	}
 	if su := lab.usageOf(story); su == nil || su.PricedBy != usage.PricedHarness || su.Cost() != 1.0 || gw.times() != 0 {
@@ -643,7 +649,6 @@ func TestARunWithNoProviderIsPricedByTheHarness(t *testing.T) {
 // for the first left out, and estimated, the least certain of them.
 func TestAStorysRunsArePricedApartAndSumToTheLeastCertain(t *testing.T) {
 	lab := newAgentLab(t)
-	providers := gateways(t)
 	gw := &fakeSpend{answer: func(run usage.RunRef) (*usage.Spent, error) {
 		if !slices.Equal(run.Sessions, []string{"a"}) {
 			t.Errorf("asked for %+v, want the gateway's run alone", run)
@@ -656,16 +661,16 @@ func TestAStorysRunsArePricedApartAndSumToTheLeastCertain(t *testing.T) {
 	through := lab.agentLog(story, "20260929T100000Z", streamCall("a", "a0", t0, 1000), streamResult("a", 1000, 1.0))
 	lab.agentLog(story, "20260929T110000Z", streamCall("b", "b0", t0.Add(time.Hour), 1000), streamResult("b", 1000, 0.5))
 	lab.agentLog(story, "20260929T120000Z", streamCall("c", "c0", t0.Add(2*time.Hour), 1000))
-	throughProvider(t, through, spendRecord{Provider: "gateway"})
 
-	harnessOnly, err := Measure(lab.o.Dir, lab.root, "t", story, nil, false)
+	harnessOnly, err := Measure(lab.o.Dir, lab.root, "t", story, false)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(harnessOnly.Unread) != 1 || gw.times() != 0 {
-		t.Fatalf("without the host's providers: unread %+v, asked %d times; want the run unread", harnessOnly.Unread, gw.times())
+	if len(harnessOnly.Unread) != 0 || gw.times() != 0 {
+		t.Fatalf("without a spend record: unread %+v, asked %d times; want nothing asked", harnessOnly.Unread, gw.times())
 	}
-	m, err := Measure(lab.o.Dir, lab.root, "t", story, providers, true)
+	throughProvider(t, through, gatewayRecord(t))
+	m, err := Measure(lab.o.Dir, lab.root, "t", story, true)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -683,15 +688,16 @@ func TestAStorysRunsArePricedApartAndSumToTheLeastCertain(t *testing.T) {
 // on, and once it has ended is priced by the gateway, its record written.
 func TestTheNewestRunIsPricedOnceItEnds(t *testing.T) {
 	lab := newAgentLab(t)
-	providers := gateways(t)
+	t.Setenv("S0357_KEY", spendKey)
 	gw := &fakeSpend{answer: costs(3.0)}
 	gatewayReads(t, gw)
 	story := lab.backlog("Going", claudeCode)
 	t0 := time.Date(2026, 9, 29, 10, 0, 0, 0, time.UTC)
 	log := lab.agentLog(story, "20260929T100000Z", streamCall("s", "m0", t0, 1000), streamResult("s", 1000, 1.0))
-	run := &AgentRun{Story: story, Harness: harness.ClaudeCode, Agent: "builder-" + story, Provider: "gateway", KeyEnv: "S0357_KEY", PID: os.Getpid(), Started: t0.Format(time.RFC3339), Log: log}
+	run := &AgentRun{Story: story, Harness: harness.ClaudeCode, Agent: "builder-" + story, Provider: "gateway", KeyEnv: "S0357_KEY",
+		ProviderAPI: manifest.APIAnthropicMessages, ProviderBaseURL: "https://gateway.example.com", PID: os.Getpid(), Started: t0.Format(time.RFC3339), Log: log}
 	lab.o.Dir.updateAgent(lab.root, func(s *AgentState) { s.put(run) })
-	if _, err := Measure(lab.o.Dir, lab.root, "t", story, providers, true); err != nil {
+	if _, err := Measure(lab.o.Dir, lab.root, "t", story, true); err != nil {
 		t.Fatal(err)
 	}
 	if su := lab.usageOf(story); su == nil || su.PricedBy != usage.PricedHarness || gw.times() != 0 {
@@ -700,35 +706,76 @@ func TestTheNewestRunIsPricedOnceItEnds(t *testing.T) {
 	ended := *run
 	ended.Ended = t0.Add(time.Hour).Format(time.RFC3339)
 	lab.o.Dir.updateAgent(lab.root, func(s *AgentState) { s.put(&ended) })
-	if _, err := Measure(lab.o.Dir, lab.root, "t", story, providers, true); err != nil {
+	if _, err := Measure(lab.o.Dir, lab.root, "t", story, true); err != nil {
 		t.Fatal(err)
 	}
 	if su := lab.usageOf(story); su == nil || su.PricedBy != usage.PricedGateway || su.Cost() != 3.0 || gw.times() != 1 {
 		t.Errorf("once it ended: usage %+v, asked %d times; want the gateway's 3.0", su, gw.times())
 	}
-	if r, _ := spendOfLog(t, log); !r.priced() || r.Provider != "gateway" {
-		t.Errorf("spend record = %+v, want it written priced", r)
+	if r, _ := spendOfLog(t, log); !r.priced() || r.Provider != "gateway" || r.BaseURL != "https://gateway.example.com" {
+		t.Errorf("spend record = %+v, want it written priced, with the values the run recorded", r)
 	}
 }
 
-// S-0357, ADR-0132: a story's agent started through a provider whose reader
-// joins by the key's usage keeps a spend record beside its log with the
-// provider and the key's usage at its start, and no key; the agent is given
-// no spend key's variable.
+// ADR-0369 § 3: a run whose spend record, or, with none, whose record in
+// flai serve's state, names only a provider's name, as one written before
+// ADR-0369 does, is priced as a run through no provider: by the harness,
+// asking no gateway and saying nothing of it. A gateway that priced such a
+// run already keeps its price.
+func TestARunRecordedWithOnlyAProvidersNameIsPricedAsOneWithNone(t *testing.T) {
+	lab := newAgentLab(t)
+	t.Setenv("S0357_KEY", spendKey)
+	gw := &fakeSpend{answer: costs(9)}
+	gatewayReads(t, gw)
+	story := lab.backlog("Before ADR-0369", claudeCode)
+	t0 := time.Date(2026, 9, 29, 10, 0, 0, 0, time.UTC)
+	old := lab.agentLog(story, "20260929T100000Z", streamCall("a", "a0", t0, 1000), streamResult("a", 1000, 1.0))
+	throughProvider(t, old, spendRecord{Provider: "litellm"})
+	newest := lab.agentLog(story, "20260929T110000Z", streamCall("b", "b0", t0.Add(time.Hour), 1000), streamResult("b", 1000, 0.5))
+	run := &AgentRun{Story: story, Harness: harness.ClaudeCode, Agent: "builder-" + story, Provider: "litellm", KeyEnv: "S0357_KEY",
+		Started: t0.Add(time.Hour).Format(time.RFC3339), Ended: t0.Add(2 * time.Hour).Format(time.RFC3339), Log: newest}
+	lab.o.Dir.updateAgent(lab.root, func(s *AgentState) { s.put(run) })
+	m, err := Measure(lab.o.Dir, lab.root, "t", story, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(m.Unread) != 0 || gw.times() != 0 {
+		t.Errorf("unread %+v, asked %d times; want no gateway asked and nothing unread", m.Unread, gw.times())
+	}
+	if su := lab.usageOf(story); su == nil || su.PricedBy != usage.PricedHarness || diff(su.Cost(), 1.5) > 1e-9 {
+		t.Errorf("story usage = %+v, want the harness's 1.5", su)
+	}
+
+	cost := 4.0
+	throughProvider(t, old, spendRecord{Provider: "litellm", Cost: &cost, By: usage.SpentBySession, PricedBy: usage.PricedGateway, At: t0.Format(time.RFC3339)})
+	if _, err := Measure(lab.o.Dir, lab.root, "t", story, true); err != nil {
+		t.Fatal(err)
+	}
+	if su := lab.usageOf(story); su == nil || su.PricedBy != usage.PricedHarness || diff(su.Cost(), 4.5) > 1e-9 || gw.times() != 0 {
+		t.Errorf("story usage = %+v, asked %d times; want the kept 4.0 and the harness's 0.5, priced by the harness, the less certain", su, gw.times())
+	}
+}
+
+// S-0357, ADR-0132, ADR-0369 § 3: a story's agent started on a harness whose
+// provider's reader joins by the key's usage keeps a spend record beside its
+// log with the harness's name, the provider's values, its key's variable
+// among them, and the key's usage at its start, and no key.
 func TestAStartThroughAProviderKeepsTheKeysUsage(t *testing.T) {
 	t.Setenv("S0350_GATEWAY_KEY", spendKey)
 	lab := providerLab(t)
+	lab.carry(harness.ClaudeCode, gatewayProvider())
 	gw := fakeKeySpend{fakeSpend: &fakeSpend{answer: costs(9)}, usage: 12.5}
 	keys := gatewayReads(t, gw)
-	id := lab.readyWith("Read at the start", &manifest.Agent{Harness: harness.ClaudeCode, Provider: "gateway"})
+	id := lab.readyWith("Read at the start", &manifest.Agent{Harness: harness.ClaudeCode})
 	lab.l.look(context.Background(), false)
 	waitFor(t, "it ended", func() bool { r := lab.run(id); return r != nil && !r.live() })
 	r, text := spendOfLog(t, lab.run(id).Log)
-	if r == nil || r.Provider != "gateway" || r.KeyBefore == nil || *r.KeyBefore != 12.5 || r.priced() {
-		t.Fatalf("spend record = %s, want the provider and the key's usage at the start", text)
+	if r == nil || r.Provider != harness.ClaudeCode || r.API != manifest.APIAnthropicMessages || r.BaseURL != "https://gateway.example.com" || r.KeyEnv != "S0350_GATEWAY_KEY" ||
+		r.KeyBefore == nil || *r.KeyBefore != 12.5 || r.priced() {
+		t.Fatalf("spend record = %s, want the harness's provider's values and the key's usage at the start", text)
 	}
-	if strings.Contains(text, spendKey) || strings.Contains(text, "S0350_GATEWAY_KEY") {
-		t.Errorf("spend record holds the key or its variable:\n%s", text)
+	if strings.Contains(text, spendKey) {
+		t.Errorf("spend record holds the key:\n%s", text)
 	}
 	if !slices.Equal(*keys, []string{spendKey}) {
 		t.Errorf("the reader was made with %d keys, want the agent's", len(*keys))
@@ -738,13 +785,15 @@ func TestAStartThroughAProviderKeepsTheKeysUsage(t *testing.T) {
 	}
 }
 
-// S-0357: the agents flai serve starts are not given a variable a provider
-// names as its spend key's, unless another names it as its key's.
+// S-0357, ADR-0369: the agents flai serve starts are not given a variable
+// the provider of one of the project's harnesses names as its spend key's,
+// unless another names it as its key's.
 func TestAgentsAreNotGivenASpendKey(t *testing.T) {
 	lab := newAgentLab(t)
-	lab.cfg.Providers = map[string]manifest.Provider{
-		"admin":  {KeyEnv: "AGENT_KEY", SpendKeyEnv: "MASTER_KEY"},
-		"shared": {KeyEnv: "OTHER_KEY", SpendKeyEnv: "AGENT_KEY"},
+	lab.cfg.Harnesses = map[string]harness.Host{
+		harness.ClaudeCode: {Provider: &manifest.Provider{KeyEnv: "AGENT_KEY", SpendKeyEnv: "MASTER_KEY"}},
+		harness.OpenCode:   {Provider: &manifest.Provider{KeyEnv: "OTHER_KEY", SpendKeyEnv: "AGENT_KEY"}},
+		harness.Command:    {Program: "run-agent"},
 	}
 	got := lab.l.withoutSpendKeys([]string{"PATH=/bin", "MASTER_KEY=m", "AGENT_KEY=a", "OTHER_KEY=o"})
 	if !slices.Equal(got, []string{"PATH=/bin", "AGENT_KEY=a", "OTHER_KEY=o"}) {

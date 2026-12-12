@@ -123,12 +123,12 @@ type Unread struct {
 // of the agents flai serve started for it: the story from all of them, each
 // task from its sub-agents' calls and its share of the rest over the
 // intervals it was in a state of the active kind. A run through a provider is priced by its
-// gateway's spend log, read with the key of the host's entry in providers,
-// as price says (ADR-0132). With write, it records what differs from what
+// gateway's spend log, from the provider's values its start recorded, as
+// price says (ADR-0132, ADR-0369 § 3). With write, it records what differs from what
 // the items say, and sums the story's epic again. A task that has been done
 // without anything measured for it is written as having spent nothing, so
 // that it is not measured at every look.
-func Measure(d Dir, root, key, story string, providers map[string]manifest.Provider, write bool) (*Measured, error) {
+func Measure(d Dir, root, key, story string, write bool) (*Measured, error) {
 	logs, err := d.AgentLogs(key, story)
 	if err != nil {
 		return nil, err
@@ -161,7 +161,7 @@ func Measure(d Dir, root, key, story string, providers map[string]manifest.Provi
 		return nil, err
 	}
 	out.Usage = rec.Total(rates)
-	p, err := price(rec, rates, d.AgentStates()[root].Stories[story], providers, repo.Manifest.Providers)
+	p, err := price(rec, rates, d.AgentStates()[root].Stories[story])
 	if err != nil {
 		return nil, err
 	}
@@ -290,18 +290,7 @@ func activeSpans(wf workflow.Workflow, it *workitem.Item) []usage.Span {
 // measure measures story and says so in flai serve's log, with each run
 // through a provider whose gateway did not say what it charged.
 func (l *launcher) measure(story string) {
-	var providers map[string]manifest.Provider
-	if l.config != nil {
-		providers = l.config(l.entry.Root).Providers
-	}
-	l.measureWith(story, providers)
-}
-
-// measureWith is measure with the host's providers given: an agent's end
-// prices its runs with those its start read, as its own goroutine does not
-// read the configuration again.
-func (l *launcher) measureWith(story string, providers map[string]manifest.Provider) {
-	m, err := Measure(l.dir, l.entry.Root, l.entry.Key, story, providers, true)
+	m, err := Measure(l.dir, l.entry.Root, l.entry.Key, story, true)
 	if err != nil {
 		l.warn("usage not measured", "story", story, "err", err)
 		return
@@ -348,8 +337,9 @@ func (l *launcher) measureDone(st AgentState) {
 
 // What a provider's gateway charged (S-0357, ADR-0132). A story's agent's run
 // through a provider keeps a spend record beside its log: the provider's
-// name and, where its gateway's reader joins a run by the key's usage, that
-// usage when the run started. A measurement asks the gateway for each such
+// name, the harness's, and its non-secret values as the start read them
+// (ADR-0369 § 3), and, where its gateway's reader joins a run by the key's
+// usage, that usage when the run started. A measurement asks the gateway for each such
 // run once it has ended, keeps its answer in the record, and asks no more;
 // a gateway that does not answer leaves the run priced by the harness, or
 // estimated, and is asked again at the next measurement.
@@ -365,8 +355,20 @@ var spendFor = func(baseURL, key string) usage.Spend { return usage.For(baseURL,
 // spendRecord is what flai serve keeps of a run through a provider, beside
 // its log. It never holds a key.
 type spendRecord struct {
-	// Provider is the name of the provider the run went through.
+	// Provider is the name of the provider the run went through: the name
+	// of the harness that carried it, or, on a record written before
+	// ADR-0369, the provider the run's agent named.
 	Provider string `json:"provider"`
+	// API, BaseURL, KeyEnv, and SpendKeyEnv are the provider's values as the
+	// run's start read them (ADR-0369 § 3), all but secrets, which they
+	// never hold: the gateway is asked at BaseURL with the key in the
+	// variable SpendKeyEnv names, else KeyEnv's. All empty on a record
+	// written before ADR-0369, whose run is priced as one through no
+	// provider.
+	API         string `json:"api,omitempty"`
+	BaseURL     string `json:"base_url,omitempty"`
+	KeyEnv      string `json:"key_env,omitempty"`
+	SpendKeyEnv string `json:"spend_key_env,omitempty"`
 	// KeyBefore is the key's usage in US dollars when the run started, read
 	// where the gateway's reader is a usage.KeyReader.
 	KeyBefore *float64 `json:"key_before,omitempty"`
@@ -381,6 +383,12 @@ type spendRecord struct {
 
 // priced says the gateway priced the run.
 func (r *spendRecord) priced() bool { return r != nil && r.Cost != nil && r.PricedBy != "" }
+
+// spendRecordOf is the spend record of run, which went through the provider
+// it names, with its values as run recorded them at its start.
+func spendRecordOf(run *AgentRun) *spendRecord {
+	return &spendRecord{Provider: run.Provider, API: run.ProviderAPI, BaseURL: run.ProviderBaseURL, KeyEnv: run.KeyEnv, SpendKeyEnv: run.SpendKeyEnv}
+}
 
 // spendPath is the spend record of the run whose log is at log: beside it,
 // named so that the agents folder's *.log does not read it as a log.
@@ -398,7 +406,7 @@ func readSpend(log string) (*spendRecord, error) {
 	}
 	var r spendRecord
 	if err := json.Unmarshal(data, &r); err != nil {
-		return nil, fmt.Errorf("read the spend record %s: %w; remove it, and a run that names a provider in flai serve's state is priced again", spendPath(log), err)
+		return nil, fmt.Errorf("read the spend record %s: %w; remove it, and a run whose provider flai serve's state records is priced again", spendPath(log), err)
 	}
 	return &r, nil
 }
@@ -412,48 +420,40 @@ func writeSpend(log string, r *spendRecord) error {
 	return atomicfile.WriteFile(spendPath(log), append(data, '\n'), 0o600)
 }
 
-// spendOf is the spend reader of the provider name, resolved from the host's
-// providers with the project's overrides as a start resolves it, read with
-// the key in the variable its spend_key_env names, else in its key_env's;
-// and the SHA-256 in hex of the agent's key, its key_env's, empty when that
-// is unset. The reader is nil for a gateway flai reads no spend log of. It
-// refuses a spend key's variable that is unset or empty, naming it.
-func spendOf(name string, host, project map[string]manifest.Provider) (usage.Spend, string, error) {
-	p, err := manifest.ResolveProvider(name, host, project)
-	if err != nil {
-		return nil, "", err
-	}
-	v := p.SpendKeyEnv
+// spendOf is the spend reader of the provider r records, at its base URL,
+// read with the key in the variable its spend_key_env names, else in its
+// key_env's; and the SHA-256 in hex of the agent's key, its key_env's, empty
+// when that is unset. The reader is nil for a gateway flai reads no spend
+// log of. It refuses a spend key's variable that is unset or empty, naming
+// it and the harness setting that names another.
+func spendOf(r *spendRecord) (usage.Spend, string, error) {
+	v := r.SpendKeyEnv
 	if v == "" {
-		v = p.KeyEnv
+		v = r.KeyEnv
 	}
 	key, ok := os.LookupEnv(v)
 	if !ok || key == "" {
-		return nil, "", fmt.Errorf("provider %[1]s's spend log is read with the key in %[2]s, which is unset or empty in flai serve's environment: set %[2]s where flai serve runs, or name the variable of a key that can read the gateway's spend log with flai serve agent provider %[1]s --spend-key-env <variable>", name, v)
+		return nil, "", fmt.Errorf("the spend log of harness %[1]s's provider is read with the key in %[2]s, which is unset or empty in flai serve's environment: set %[2]s where flai serve runs, or name the variable of a key that can read the gateway's spend log with flai serve agent harness %[3]s --spend-key-env <variable>", r.Provider, v, manifest.ShellWord(r.Provider))
 	}
 	var hash string
-	if agent, ok := os.LookupEnv(p.KeyEnv); ok && agent != "" {
+	if agent, ok := os.LookupEnv(r.KeyEnv); ok && agent != "" {
 		sum := sha256.Sum256([]byte(agent))
 		hash = hex.EncodeToString(sum[:])
 	}
-	return spendFor(p.BaseURL, key), hash, nil
+	return spendFor(r.BaseURL, key), hash, nil
 }
 
 // spendAtStart is the spend record of run, a story's agent's run whose
-// provider startOf resolved, with the key's usage read now where its
-// gateway's reader joins a run by it; nil when run names no provider. A read
-// that fails is warned of, and the record goes without it.
-func (l *launcher) spendAtStart(ctx context.Context, cfg AgentConfig, run *AgentRun) *spendRecord {
+// harness's provider startOf recorded on it, with the key's usage read now
+// where its gateway's reader joins a run by it; nil when its harness carried
+// no provider. A read that fails is warned of, and the record goes without
+// it.
+func (l *launcher) spendAtStart(ctx context.Context, run *AgentRun) *spendRecord {
 	if run.Provider == "" {
 		return nil
 	}
-	rec := &spendRecord{Provider: run.Provider}
-	m, err := manifest.Load(filepath.Join(l.entry.Root, manifest.File))
-	if err != nil {
-		l.warn("key usage not read", "story", run.Story, "provider", run.Provider, "err", err)
-		return rec
-	}
-	spend, _, err := spendOf(run.Provider, cfg.Providers, m.Providers)
+	rec := spendRecordOf(run)
+	spend, _, err := spendOf(rec)
 	if err != nil {
 		l.warn("key usage not read", "story", run.Story, "provider", run.Provider, "err", err)
 		return rec
@@ -475,8 +475,8 @@ func (l *launcher) spendAtStart(ctx context.Context, cfg AgentConfig, run *Agent
 
 // keepSpend writes rec as the spend record of run, once its log is known;
 // nothing for no record. A write that fails is warned of: the run is then
-// priced as flai serve's state names its provider, without the key's usage
-// at its start.
+// priced by the provider flai serve's state records on it, without the key's
+// usage at its start.
 func (l *launcher) keepSpend(run *AgentRun, rec *spendRecord) {
 	if rec == nil || run.Log == "" {
 		return
@@ -502,14 +502,15 @@ type pricing struct {
 
 // price prices each run of rec on its own, from what it added to the
 // record's total (usage.Record.RunTotals): a run that spent nothing is not
-// priced; one whose spend record names a provider, or the newest, run,
-// when it is the run's and names one, is priced by the provider's gateway,
+// priced; one whose spend record keeps a provider's values, or the newest,
+// run, when it is the run's and records them, is priced by the provider's
+// gateway as they give it (ADR-0369 § 3),
 // its cost apportioned over its models by their share of its cost, or of
 // their tokens when that is nothing; any other, and one whose gateway did
 // not answer, by the harness, or estimated when any of its cost was. The run
 // newest names is not asked for while it goes on. It fails only when a
 // gateway's price cannot be kept.
-func price(rec *usage.Record, rates usage.Rates, newest *AgentRun, host, project map[string]manifest.Provider) (*pricing, error) {
+func price(rec *usage.Record, rates usage.Rates, newest *AgentRun) (*pricing, error) {
 	p := &pricing{cost: map[string]float64{}}
 	totals := rec.RunTotals(rates)
 	for i, run := range rec.Runs {
@@ -518,7 +519,7 @@ func price(rec *usage.Record, rates usage.Rates, newest *AgentRun, host, project
 		if sum == 0 {
 			continue
 		}
-		priced, err := gatewayOf(run, newest, host, project)
+		priced, err := gatewayOf(run, newest)
 		var unread *unreadError
 		switch {
 		case errors.As(err, &unread):
@@ -576,10 +577,12 @@ func shares(u *usage.Usage) (map[string]float64, float64) {
 }
 
 // gatewayOf is the spend record of run once its gateway priced it, asking
-// the gateway when the record names a provider and has no price, and keeping
-// its answer; nil when the run went through no provider, still goes on, or
-// its gateway did not answer, which its error, an *unreadError, says.
-func gatewayOf(run usage.Run, newest *AgentRun, host, project map[string]manifest.Provider) (*spendRecord, error) {
+// the gateway at the base URL the record keeps when it has no price, and
+// keeping its answer; nil when the run went through no provider, still goes
+// on, or its gateway did not answer, which its error, an *unreadError, says.
+// A record that names a provider with no base URL, written before ADR-0369,
+// is a run through no provider: it is priced by the harness, or estimated.
+func gatewayOf(run usage.Run, newest *AgentRun) (*spendRecord, error) {
 	r, err := readSpend(run.Path)
 	if err != nil {
 		return nil, &unreadError{Unread{Log: run.Path, Reason: err.Error(), Err: err}}
@@ -587,17 +590,19 @@ func gatewayOf(run usage.Run, newest *AgentRun, host, project map[string]manifes
 	ours := newest != nil && newest.Log == run.Path
 	if r == nil && ours && newest.Provider != "" {
 		// started after S-0350 and before its run kept a spend record
-		r = &spendRecord{Provider: newest.Provider}
+		r = spendRecordOf(newest)
 	}
 	switch {
 	case r == nil:
 		return nil, nil
 	case r.priced():
 		return r, nil
+	case r.BaseURL == "":
+		return nil, nil
 	case ours && newest.live():
 		return nil, nil
 	}
-	spent, err := askSpend(r, run, host, project)
+	spent, err := askSpend(r, run)
 	if errors.Is(err, errNoSpendLog) {
 		// nothing to read again: the harness's figure is the price
 		return nil, nil
@@ -625,8 +630,8 @@ func (e *unreadError) Unwrap() error { return e.Err }
 var errNoSpendLog = errors.New("the gateway keeps no spend log flai reads")
 
 // askSpend asks the gateway of r's provider what it charged for run.
-func askSpend(r *spendRecord, run usage.Run, host, project map[string]manifest.Provider) (*usage.Spent, error) {
-	spend, hash, err := spendOf(r.Provider, host, project)
+func askSpend(r *spendRecord, run usage.Run) (*usage.Spent, error) {
+	spend, hash, err := spendOf(r)
 	if err != nil {
 		return nil, err
 	}
@@ -684,16 +689,21 @@ func share(u *usage.Usage, ratio map[string]float64, pricedBy string) {
 	u.Tidy()
 }
 
-// withoutSpendKeys is env without the variables the host's providers name
-// as spend_key_env, which hold keys that read a gateway's spend log, often
-// its master key: the agents flai serve starts never get one. A variable
-// that is also a provider's key_env stays, since an agent reads its key
-// from it.
+// withoutSpendKeys is env without the variables the providers of the
+// project's harnesses name as spend_key_env, which hold keys that read a
+// gateway's spend log, often its master key: the agents flai serve starts
+// never get one. A variable that is also a provider's key_env stays, since
+// an agent reads its key from it.
 func (l *launcher) withoutSpendKeys(env []string) []string {
 	if l.config == nil {
 		return env
 	}
-	providers := l.config(l.entry.Root).Providers
+	var providers []*manifest.Provider
+	for _, h := range l.config(l.entry.Root).Harnesses {
+		if h.Provider != nil {
+			providers = append(providers, h.Provider)
+		}
+	}
 	spend := map[string]bool{}
 	for _, p := range providers {
 		if p.SpendKeyEnv != "" {

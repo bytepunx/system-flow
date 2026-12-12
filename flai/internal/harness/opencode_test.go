@@ -1,7 +1,9 @@
 package harness
 
 import (
+	"encoding/json"
 	"fmt"
+	"maps"
 	"os"
 	"path/filepath"
 	"slices"
@@ -130,15 +132,13 @@ func TestOpenCodeRefusesAModelItCannotSplit(t *testing.T) {
 }
 
 // S-0406: what opencode cannot do yet is refused at start, each saying what
-// to do: a config key other than effort, a strategic role, a provider
-// (S-0410), and a start in a container.
+// to do: a config key other than effort, a strategic role, and a start in a
+// container.
 func TestOpenCodeRefusesWhatItCannotDoYet(t *testing.T) {
 	config := req(&manifest.Agent{Harness: OpenCode, Model: "anthropic/claude-opus-5-5", Config: map[string]string{"max_budget_usd": "5"}})
 	plan := planReq("E-0001", openCodeAgent("anthropic/claude-opus-5-5"))
 	defined := Request{Root: "/p/flow", Project: "flow", Agent: openCodeAgent("anthropic/claude-opus-5-5"), Name: "triage", Role: "triage",
 		RoleFile: &roles.Role{Name: "triage", Role: "triage", Path: "design/workflows/roles/triage.md"}}
-	named := req(&manifest.Agent{Harness: OpenCode, Model: "anthropic/claude-opus-5-5", Provider: "litellm"})
-	resolved := withProvider(req(openCodeAgent("anthropic/claude-opus-5-5")))
 	contained := req(openCodeAgent("anthropic/claude-opus-5-5"))
 	contained.MCPURLEnv, contained.MCPTokenEnv, contained.Cache = "FLAI_MCP_URL", "FLAI_MCP_TOKEN", "/cache"
 	for _, c := range []struct {
@@ -149,8 +149,6 @@ func TestOpenCodeRefusesWhatItCannotDoYet(t *testing.T) {
 		{"config", config, `opencode takes no config key "max_budget_usd"; it takes effort`},
 		{"planner", plan, "opencode cannot run the strategic role plan: flai runs a strategic agent from its definition, and has none for opencode yet; run the role on claude-code"},
 		{"defined role", defined, "opencode cannot run the strategic role triage"},
-		{"provider named", named, "opencode cannot call the agent's provider litellm yet"},
-		{"provider resolved", resolved, "leave provider out of the story's agent and name the model as provider/model, or run the story on claude-code"},
 		{"container", contained, "opencode cannot run in a container yet"},
 	} {
 		if s, err := (openCode{}).Start(c.r, Host{}); err == nil || !strings.Contains(err.Error(), c.says) {
@@ -186,5 +184,89 @@ func TestOpenCodeRunsRolesOnlyWhereTheGuardPluginIs(t *testing.T) {
 	r.Agent = agent
 	if _, err := (openCode{}).Start(r, Host{}); err != nil {
 		t.Errorf("roles with the plugin: %v; want started", err)
+	}
+}
+
+// ADR-0369: on a harness with a provider, OpenCode is given the gateway as a
+// provider of its own configuration, kept under flai- and the harness's
+// name, beside flai's MCP server in OPENCODE_CONFIG_CONTENT: its package by
+// the api, its base URL, its key read from the variable key_env names, which
+// flai serve copies into the child, and the harness's aliases as models,
+// each sending the name it maps to, with the agent's model added; the
+// agent's model is that provider's, whether it names the provider or not,
+// and a model with a / of the gateway's own stays whole after it. The start
+// holds the key's name, never the key.
+func TestOpenCodeCallsTheHarnesssProviderThroughItsConfiguration(t *testing.T) {
+	t.Setenv("LITELLM_VIRTUAL_KEY", "sk-sentinel-never-in-a-start")
+	for _, c := range []struct {
+		api, npm, model, flag string
+		models                map[string]openCodeModelConfig
+	}{
+		{manifest.APIAnthropicMessages, "@ai-sdk/anthropic", "opus", "flai-litellm-gateway/opus", map[string]openCodeModelConfig{
+			"opus": {ID: "anthropic/claude-opus-5-5", Name: "anthropic/claude-opus-5-5"}, "sonnet": {ID: "anthropic/claude-sonnet-5", Name: "anthropic/claude-sonnet-5"}}},
+		{manifest.APIOpenAIChat, "@ai-sdk/openai-compatible", "anthropic/claude-haiku-5", "flai-litellm-gateway/anthropic/claude-haiku-5", map[string]openCodeModelConfig{
+			"opus": {ID: "anthropic/claude-opus-5-5", Name: "anthropic/claude-opus-5-5"}, "sonnet": {ID: "anthropic/claude-sonnet-5", Name: "anthropic/claude-sonnet-5"},
+			"anthropic/claude-haiku-5": {Name: "anthropic/claude-haiku-5"}}},
+		{manifest.APIOpenAIResponses, "@ai-sdk/openai", "flai-litellm-gateway/sonnet", "flai-litellm-gateway/sonnet", map[string]openCodeModelConfig{
+			"opus": {ID: "anthropic/claude-opus-5-5", Name: "anthropic/claude-opus-5-5"}, "sonnet": {ID: "anthropic/claude-sonnet-5", Name: "anthropic/claude-sonnet-5"}}},
+	} {
+		r := withProvider(req(openCodeAgent(c.model)))
+		r.ProviderName = "LiteLLM (gateway)"
+		r.Provider.API = c.api
+		s, err := (openCode{}).Start(r, Host{})
+		if err != nil {
+			t.Fatalf("%s: %v", c.api, err)
+		}
+		if got := after(s.Argv, "--model"); got != c.flag {
+			t.Errorf("%s: --model %q, want %q", c.api, got, c.flag)
+		}
+		if len(s.EnvFrom) != 1 || s.EnvFrom["LITELLM_VIRTUAL_KEY"] != "LITELLM_VIRTUAL_KEY" {
+			t.Errorf("%s: EnvFrom %v, want the key's variable copied by its own name", c.api, s.EnvFrom)
+		}
+		content, ok := envOf(s.Env, "OPENCODE_CONFIG_CONTENT")
+		if !ok {
+			t.Fatalf("%s: no OPENCODE_CONFIG_CONTENT in %q", c.api, s.Env)
+		}
+		var config struct {
+			MCP      map[string]json.RawMessage  `json:"mcp"`
+			Provider map[string]openCodeProvider `json:"provider"`
+		}
+		if err := json.Unmarshal([]byte(content), &config); err != nil {
+			t.Fatalf("%s: %v in %s", c.api, err, content)
+		}
+		want := openCodeProvider{NPM: c.npm, Name: "LiteLLM (gateway)", Options: openCodeProviderOptions{BaseURL: "http://127.0.0.1:4000", APIKey: "{env:LITELLM_VIRTUAL_KEY}"}, Models: c.models}
+		got, ok := config.Provider["flai-litellm-gateway"]
+		if len(config.Provider) != 1 || !ok || got.NPM != want.NPM || got.Name != want.Name || got.Options != want.Options || !maps.Equal(got.Models, want.Models) {
+			t.Errorf("%s: provider %+v,\nwant flai-litellm-gateway %+v", c.api, config.Provider, want)
+		}
+		if _, ok := config.MCP["flai"]; !ok {
+			t.Errorf("%s: flai's MCP server is not beside the provider: %s", c.api, content)
+		}
+		for _, v := range append(slices.Clone(s.Argv), s.Env...) {
+			if strings.Contains(v, "sk-sentinel") {
+				t.Fatalf("%s: the key is in the start: %q", c.api, v)
+			}
+		}
+	}
+}
+
+// ADR-0369: on a harness with a provider, opencode refuses an agent that
+// names no model, which OpenCode would send to a provider of its own, and an
+// api it has no package for, each naming the harness and the fix.
+func TestOpenCodeRefusesAProviderItCannotCall(t *testing.T) {
+	none := withProvider(req(openCodeAgent("")))
+	odd := withProvider(req(openCodeAgent("opus")))
+	odd.Provider.API = "grpc"
+	for _, c := range []struct {
+		what string
+		r    Request
+		says string
+	}{
+		{"no model", none, "opencode sends the agent's model to the provider of harness litellm, and the agent names none"},
+		{"unknown api", odd, `opencode has no package for the api "grpc" the provider of harness litellm speaks`},
+	} {
+		if s, err := (openCode{}).Start(c.r, Host{}); err == nil || !strings.Contains(err.Error(), c.says) {
+			t.Errorf("%s: %q, %v; want a refusal saying %q", c.what, s.Argv, err, c.says)
+		}
 	}
 }

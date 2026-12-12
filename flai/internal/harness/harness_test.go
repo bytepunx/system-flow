@@ -3237,19 +3237,21 @@ func litellm() *manifest.Provider {
 		Models: map[string]string{"opus": "anthropic/claude-opus-5-5", "sonnet": "anthropic/claude-sonnet-5"}}
 }
 
-// withProvider is r with the agent's provider litellm.
+// withProvider is r on a harness named litellm that carries the provider
+// litellm(), as flai serve puts it in the request (ADR-0369 § 2).
 func withProvider(r Request) Request {
 	r.ProviderName, r.Provider = "litellm", litellm()
 	return r
 }
 
-// ADR-0129: with a provider, claude-code calls the gateway at its base URL,
-// with the aliases its models name and an empty Anthropic key, and has flai
-// serve copy the key from the variable key_env names; the Start holds the
-// name, never the key. With none, it sets nothing of the kind.
-func TestClaudeCodeCallsTheAgentsProvider(t *testing.T) {
+// ADR-0129, ADR-0369: on a harness with a provider, claude-code calls the
+// gateway at its base URL, with the aliases its models name and an empty
+// Anthropic key, and has flai serve copy the key from the variable key_env
+// names; the Start holds the name, never the key. With none, it sets
+// nothing of the kind.
+func TestClaudeCodeCallsTheHarnesssProvider(t *testing.T) {
 	t.Setenv("LITELLM_VIRTUAL_KEY", "sk-sentinel-never-in-a-start")
-	a := &manifest.Agent{Harness: ClaudeCode, Model: "opus", Provider: "litellm"}
+	a := &manifest.Agent{Harness: ClaudeCode, Model: "opus"}
 	st, err := (claudeCode{}).Start(req(a), Host{})
 	if err != nil {
 		t.Fatal(err)
@@ -3289,27 +3291,29 @@ func TestClaudeCodeCallsTheAgentsProvider(t *testing.T) {
 	}
 }
 
-// ADR-0129: claude speaks anthropic-messages alone, so a provider that
-// speaks another api is refused, naming the provider and the fix.
+// ADR-0129, ADR-0369: claude speaks anthropic-messages alone, so a harness
+// whose provider speaks another api is refused, naming the harness and the
+// fix.
 func TestClaudeCodeRefusesAProviderItCannotSpeak(t *testing.T) {
-	r := withProvider(req(&manifest.Agent{Harness: ClaudeCode, Provider: "litellm"}))
+	r := withProvider(req(&manifest.Agent{Harness: ClaudeCode}))
+	r.ProviderName = "Claude Code (LiteLLM)"
 	r.Provider.API = manifest.APIOpenAIChat
 	_, err := (claudeCode{}).Start(r, Host{})
 	if err == nil {
 		t.Fatal("an openai-chat provider: started")
 	}
-	for _, want := range []string{"provider litellm speaks openai-chat", "claude-code speaks anthropic-messages", "flai serve agent provider litellm --api anthropic-messages", "name another provider in the agent"} {
+	for _, want := range []string{"the provider of harness Claude Code (LiteLLM) speaks openai-chat", "claude-code speaks anthropic-messages", "flai serve agent harness 'Claude Code (LiteLLM)' --api anthropic-messages", "run the agent on a harness whose provider speaks it"} {
 		if !strings.Contains(err.Error(), want) {
 			t.Errorf("refusal lacks %q: %v", want, err)
 		}
 	}
 }
 
-// ADR-0129: a strategic agent's session goes through the same Start, and so
-// calls its provider the same way.
+// ADR-0129, ADR-0369: a strategic agent's session goes through the same
+// Start, and so calls its harness's provider the same way.
 func TestClaudeCodeStartsAStrategicAgentOnItsProvider(t *testing.T) {
 	root := t.TempDir()
-	r := withProvider(planReq("E-0016", &manifest.Agent{Harness: ClaudeCode, Provider: "litellm"}))
+	r := withProvider(planReq("E-0016", &manifest.Agent{Harness: ClaudeCode}))
 	r.Root = root
 	st, err := (claudeCode{}).Start(r, Host{})
 	if err != nil {
@@ -3324,8 +3328,9 @@ func TestClaudeCodeStartsAStrategicAgentOnItsProvider(t *testing.T) {
 	}
 }
 
-// ADR-0129: the operator's command is told the provider's name, api, base
-// URL, and the name of its key's variable, and gets {provider} in its
+// ADR-0129, ADR-0369: the operator's command is told its harness's
+// provider, by the harness's name, its api, base URL, and the name of its
+// key's variable, and gets the harness's name as {provider} in its
 // arguments, whatever the api; it reads the key itself. With no provider it
 // is told nothing of one.
 func TestTheOperatorsCommandGetsTheProvider(t *testing.T) {
@@ -3343,16 +3348,17 @@ func TestTheOperatorsCommandGetsTheProvider(t *testing.T) {
 			t.Errorf("no provider, yet %q is set", e)
 		}
 	}
-	r := withProvider(req(&manifest.Agent{Provider: "litellm"}))
+	r := withProvider(req(nil))
+	r.ProviderName = "gateway"
 	r.Provider.API = manifest.APIOpenAIChat
 	st, err = (command{}).Start(r, host)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if want := []string{"run-agent", "--provider=litellm", "S-0104"}; !slices.Equal(st.Argv, want) {
+	if want := []string{"run-agent", "--provider=gateway", "S-0104"}; !slices.Equal(st.Argv, want) {
 		t.Errorf("argv %q, want %q", st.Argv, want)
 	}
-	for _, want := range []string{"FLAI_PROVIDER=litellm", "FLAI_PROVIDER_API=openai-chat", "FLAI_PROVIDER_BASE_URL=http://127.0.0.1:4000", "FLAI_PROVIDER_KEY_ENV=LITELLM_VIRTUAL_KEY"} {
+	for _, want := range []string{"FLAI_PROVIDER=gateway", "FLAI_PROVIDER_API=openai-chat", "FLAI_PROVIDER_BASE_URL=http://127.0.0.1:4000", "FLAI_PROVIDER_KEY_ENV=LITELLM_VIRTUAL_KEY"} {
 		if !slices.Contains(st.Env, want) {
 			t.Errorf("env lacks %q: %q", want, st.Env)
 		}

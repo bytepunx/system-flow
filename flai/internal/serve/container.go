@@ -386,8 +386,9 @@ func (l *launcher) containerReady(cfg AgentConfig, run *AgentRun, req harness.Re
 // containerVersion records on run the version of Claude Code image holds, as
 // claude --version prints it in a container of its own with no network, and
 // has it checked against permission_prompt inside image (ADR-0106, S-0618)
-// when this host has no record of that version through provider, the one the
-// agent's start names, "" for none: the check runs beside the start, which
+// when this host has no record of that version through provider, the name of
+// the harness whose provider the start goes through, "" for none (ADR-0369
+// § 3): the check runs beside the start, which
 // never waits for it. A version whose record through provider is a failure
 // is warned of. With no image check, outside flai serve's run, a version this
 // host has no passed check of through any provider is warned of instead. A

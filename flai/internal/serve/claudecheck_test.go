@@ -37,15 +37,19 @@ type claudeLab struct {
 	checker *claudeChecker
 	o       Options
 	served  []Entry
+
+	// providers are the provider each served project's claude-code harness
+	// carries, by its root; none for one that carries none.
+	providers map[string]*manifest.Provider
 }
 
 const (
 	claudeLabVersion = "9.8.7"
 	claudeLabError   = "Permission prompt tool returned an invalid result: expected behavior"
-	// claudeLabGateway is the provider the lab's host has whole, its key in
-	// claudeLabKeyEnv; claudeLabChat speaks an API claude does not.
-	claudeLabGateway = "openrouter"
-	claudeLabChat    = "chat"
+	// claudeLabGateway is what a check through the provider a project's
+	// claude-code harness carries is recorded under: the harness's name
+	// (ADR-0369 § 3).
+	claudeLabGateway = harness.ClaudeCode
 	claudeLabKeyEnv  = "FLAI_TEST_CLAUDE_CHECK_KEY"
 	claudeLabBaseURL = "https://gateway.example/api"
 	claudeLabHaiku   = "vendor/haiku-on-host"
@@ -53,7 +57,7 @@ const (
 
 func newClaudeLab(t *testing.T, fail bool) *claudeLab {
 	t.Helper()
-	lab := &claudeLab{t: t, out: t.TempDir(), tmp: t.TempDir()}
+	lab := &claudeLab{t: t, out: t.TempDir(), tmp: t.TempDir(), providers: map[string]*manifest.Provider{}}
 	t.Setenv("TMPDIR", lab.tmp)
 	// as the record has it, symbolic links followed: a macOS temp dir is a link under /private
 	stubDir := t.TempDir()
@@ -83,20 +87,34 @@ func newClaudeLab(t *testing.T, fail bool) *claudeLab {
 	if err := os.WriteFile(lab.stub, []byte(script), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	lab.o = Options{Dir: Dir(filepath.Join(t.TempDir(), "serve")), Logger: slog.New(slog.NewTextHandler(&lab.logs, nil)), Now: time.Now}
+	lab.o = Options{Dir: Dir(filepath.Join(t.TempDir(), "serve")), Logger: slog.New(slog.NewTextHandler(&lab.logs, nil)), Now: time.Now, Agent: lab.configOf}
 	lab.checker = newClaudeChecker(lab.o, func() []Entry { return lab.served })
 	return lab
 }
 
-// config is the operator's say with the agent action on, the stand-in as
-// claude-code's program, and the host's providers claudeLabGateway and
-// claudeLabChat.
+// claudeLabProvider is a provider claude can call, its key in claudeLabKeyEnv,
+// with the haiku alias on it.
+func claudeLabProvider() *manifest.Provider {
+	return &manifest.Provider{API: manifest.APIAnthropicMessages, BaseURL: claudeLabBaseURL, KeyEnv: claudeLabKeyEnv, Models: map[string]string{"haiku": claudeLabHaiku}}
+}
+
+// claudeLabChat is a provider of an API claude does not speak.
+func claudeLabChat() *manifest.Provider {
+	return &manifest.Provider{API: manifest.APIOpenAIChat, BaseURL: "https://chat.example/v1", KeyEnv: claudeLabKeyEnv}
+}
+
+// config is the operator's say with the agent action on and the stand-in as
+// claude-code's program, its harness carrying no provider.
 func (lab *claudeLab) config() AgentConfig {
-	return AgentConfig{Enabled: true, Flai: "/usr/local/bin/flai", Harnesses: map[string]harness.Host{harness.ClaudeCode: {Program: lab.stub}},
-		Providers: map[string]manifest.Provider{
-			claudeLabGateway: {API: manifest.APIAnthropicMessages, BaseURL: claudeLabBaseURL, KeyEnv: claudeLabKeyEnv, Models: map[string]string{"haiku": claudeLabHaiku}},
-			claudeLabChat:    {API: manifest.APIOpenAIChat, BaseURL: "https://chat.example/v1", KeyEnv: claudeLabKeyEnv},
-		}}
+	return AgentConfig{Enabled: true, Flai: "/usr/local/bin/flai", Harnesses: map[string]harness.Host{harness.ClaudeCode: {Program: lab.stub}}}
+}
+
+// configOf is config for the project at root, its claude-code harness
+// carrying the provider serveOn gave the project, if any.
+func (lab *claudeLab) configOf(root string) AgentConfig {
+	cfg := lab.config()
+	cfg.Harnesses[harness.ClaudeCode] = harness.Host{Program: lab.stub, Provider: lab.providers[root]}
+	return cfg
 }
 
 // check checks the stand-in through no provider.
@@ -105,11 +123,12 @@ func (lab *claudeLab) check() {
 	lab.checkThrough("", "")
 }
 
-// checkThrough checks the stand-in through provider, as the default agent of
-// the project at root names it.
+// checkThrough checks the stand-in through the provider of the harness named
+// provider, as the project at root's config holds it.
 func (lab *claudeLab) checkThrough(root, provider string) {
 	lab.t.Helper()
-	lab.checker.check(context.Background(), harness.ClaudeCodeHost(lab.config().host(harness.ClaudeCode)), lab.config(), root, provider)
+	cfg := lab.configOf(root)
+	lab.checker.check(context.Background(), harness.ClaudeCodeHost(cfg.host(harness.ClaudeCode)), cfg, root, provider)
 }
 
 // env is the stand-in's environment at its last -p run, by variable.
@@ -147,21 +166,18 @@ func (lab *claudeLab) records() map[string]map[string]ClaudeCheck {
 // serve adds a project to those served, its agents on harness when it names one.
 func (lab *claudeLab) serve(key, harnessName string) *workitem.Repo {
 	lab.t.Helper()
-	return lab.serveOn(key, harnessName, "", "")
+	return lab.serveOn(key, harnessName, nil, "")
 }
 
 // serveOn adds a project to those served, its agents on harness when it
-// names one, its default agent naming provider when it names one, and more
-// written at the end of its manifest.
-func (lab *claudeLab) serveOn(key, harnessName, provider, more string) *workitem.Repo {
+// names one, its claude-code harness carrying provider when it is not nil,
+// and more written at the end of its manifest.
+func (lab *claudeLab) serveOn(key, harnessName string, provider *manifest.Provider, more string) *workitem.Repo {
 	lab.t.Helper()
 	root := lab.t.TempDir()
 	m := "version: 1\nname: " + key + "\nkey: " + key + "\nlayout:\n  design: design\n  docs: docs\n  wip: wip\n"
 	if harnessName != "" {
 		m += "agent:\n  harness: " + harnessName + "\n"
-	}
-	if provider != "" {
-		m += "  provider: " + provider + "\n"
 	}
 	m += more
 	if err := os.WriteFile(filepath.Join(root, "system-flow.yaml"), []byte(m), 0o644); err != nil {
@@ -173,6 +189,7 @@ func (lab *claudeLab) serveOn(key, harnessName, provider, more string) *workitem
 		}
 	}
 	lab.served = append(lab.served, Entry{Key: key, Name: key, Root: root})
+	lab.providers[root] = provider
 	repo, err := workitem.Open(root)
 	if err != nil {
 		lab.t.Fatal(err)
@@ -296,13 +313,14 @@ func TestARecordedClaudeCodeIsNotCheckedAgain(t *testing.T) {
 // S-0286: a failed check is recorded with Claude Code's error, and told on
 // one thread on the manifest of each served project whose agents run
 // claude-code, quoting it and naming the version; a project on another
-// harness hears nothing. S-0360: nor does one whose default agent names
-// another provider than the check ran through, and the thread names it.
+// harness hears nothing. S-0360, ADR-0369: nor does one whose claude-code
+// harness carries a provider the check did not run through, and the thread
+// names it.
 func TestAFailedClaudeCodeCheckOpensOneThreadQuotingItsError(t *testing.T) {
 	lab := newClaudeLab(t, true)
 	claude := lab.serve("harbour", harness.ClaudeCode)
 	other := lab.serve("quay", harness.Command)
-	gateway := lab.serveOn("pier", harness.ClaudeCode, claudeLabGateway, "")
+	gateway := lab.serveOn("pier", harness.ClaudeCode, claudeLabProvider(), "")
 	lab.check()
 
 	rec := lab.records()[claudeLabVersion][ClaudeCheckAnthropic]
@@ -326,7 +344,7 @@ func TestAFailedClaudeCodeCheckOpensOneThreadQuotingItsError(t *testing.T) {
 		t.Errorf("%d threads on the project on another harness", n)
 	}
 	if n := len(threadsOf(t, gateway)); n != 0 {
-		t.Errorf("%d threads on the project whose agent names %s", n, claudeLabGateway)
+		t.Errorf("%d threads on the project whose harness %s carries a provider", n, claudeLabGateway)
 	}
 	logs := lab.logs.String()
 	if !strings.Contains(logs, `level=WARN msg="claude code check ended"`) || !strings.Contains(logs, "outcome=failed") {
@@ -351,18 +369,18 @@ func TestALookChecksTheClaudeItWouldRunOnce(t *testing.T) {
 	other := lab.serve("quay", harness.Command)
 	ctx := context.Background()
 
-	off := lab.config()
+	off := lab.configOf(claude.Root)
 	off.Enabled = false
 	lab.checker.consider(ctx, claude.Root, off)
-	lab.checker.consider(ctx, other.Root, lab.config())
+	lab.checker.consider(ctx, other.Root, lab.configOf(other.Root))
 	lab.checker.wait()
 	if got := lab.calls(); len(got) != 0 {
 		t.Fatalf("the stand-in ran as %v with nothing to start on claude-code", got)
 	}
 
-	lab.checker.consider(ctx, claude.Root, lab.config())
+	lab.checker.consider(ctx, claude.Root, lab.configOf(claude.Root))
 	lab.checker.wait()
-	lab.checker.consider(ctx, claude.Root, lab.config())
+	lab.checker.consider(ctx, claude.Root, lab.configOf(claude.Root))
 	lab.checker.wait()
 	if got := strings.Join(lab.calls(), " "); got != "version p" {
 		t.Fatalf("the stand-in ran as %q, want one check; flai serve logged:\n%s", got, lab.logs.String())
@@ -376,24 +394,28 @@ func TestALookChecksTheClaudeItWouldRunOnce(t *testing.T) {
 	if err := os.Chtimes(lab.stub, later, later); err != nil {
 		t.Fatal(err)
 	}
-	lab.checker.consider(ctx, claude.Root, lab.config())
+	lab.checker.consider(ctx, claude.Root, lab.configOf(claude.Root))
 	lab.checker.wait()
 	if got := strings.Join(lab.calls(), " "); got != "version p version" {
 		t.Errorf("the stand-in ran as %q, want its version read again and no check", got)
 	}
 }
 
-// S-0360: a project whose default agent names a provider has the check run
-// through it: the adapter's provider environment, from the host's entry with
-// the project's overrides laid over, the haiku alias resolved through its
-// models, and the key copied from its variable; it is recorded under the
-// provider, and the key is in no log line or record.
-func TestAClaudeCodeCheckRunsThroughTheProviderTheDefaultAgentNames(t *testing.T) {
+// S-0360, ADR-0369 § 3: a project whose claude-code harness carries a
+// provider has the check run through it: the adapter's provider
+// environment, the haiku alias resolved through the harness's models, and
+// the key copied from its variable; it is recorded under the harness's
+// name, and the key is in no log line or record. The manifest's retired
+// providers are not read.
+func TestAClaudeCodeCheckRunsThroughTheProviderOfTheDefaultAgentsHarness(t *testing.T) {
 	lab := newClaudeLab(t, false)
 	const key = "sk-test-not-a-real-key"
 	t.Setenv(claudeLabKeyEnv, key)
 	t.Setenv("ANTHROPIC_API_KEY", "sk-ant-inherited")
-	repo := lab.serveOn("harbour", harness.ClaudeCode, claudeLabGateway, "providers:\n  "+claudeLabGateway+":\n    models:\n      sonnet: vendor/sonnet-in-project\n")
+	repo := lab.serveOn("harbour", harness.ClaudeCode, claudeLabProvider(), "providers:\n  gateway:\n    models:\n      sonnet: vendor/sonnet-in-project\n")
+	if got, uses := claudeCodeProject(repo.Root, lab.configOf(repo.Root)); !uses || got != claudeLabGateway {
+		t.Fatalf("the project's check runs through %q (uses %v), want %s", got, uses, claudeLabGateway)
+	}
 	lab.checkThrough(repo.Root, claudeLabGateway)
 
 	if got := strings.Join(lab.calls(), " "); got != "version p" {
@@ -401,16 +423,18 @@ func TestAClaudeCodeCheckRunsThroughTheProviderTheDefaultAgentNames(t *testing.T
 	}
 	env := lab.env()
 	for name, want := range map[string]string{
-		"ANTHROPIC_BASE_URL":             claudeLabBaseURL,
-		"ANTHROPIC_DEFAULT_HAIKU_MODEL":  claudeLabHaiku,
-		"ANTHROPIC_DEFAULT_SONNET_MODEL": "vendor/sonnet-in-project",
-		"ANTHROPIC_AUTH_TOKEN":           key,
-		"ANTHROPIC_API_KEY":              "",
-		"FLAI_AGENT":                     claudeCheckAgent,
+		"ANTHROPIC_BASE_URL":            claudeLabBaseURL,
+		"ANTHROPIC_DEFAULT_HAIKU_MODEL": claudeLabHaiku,
+		"ANTHROPIC_AUTH_TOKEN":          key,
+		"ANTHROPIC_API_KEY":             "",
+		"FLAI_AGENT":                    claudeCheckAgent,
 	} {
 		if got, ok := env[name]; !ok || got != want {
 			t.Errorf("the check ran with %s %q (set %v), want %q", name, got, ok, want)
 		}
+	}
+	if got, ok := env["ANTHROPIC_DEFAULT_SONNET_MODEL"]; ok {
+		t.Errorf("the check ran with the manifest's retired provider's sonnet %q", got)
 	}
 	argv, _ := os.ReadFile(filepath.Join(lab.out, "argv"))
 	if !strings.Contains(string(argv), "--model\nhaiku\n") {
@@ -434,21 +458,21 @@ func TestAClaudeCodeCheckRunsThroughTheProviderTheDefaultAgentNames(t *testing.T
 }
 
 // S-0360: a version that passed through Anthropic is checked again through a
-// provider the first time a served project's default agent names it, and not
-// again after that, by this flai serve or by the next one.
+// provider the first time a served project's claude-code harness carries
+// it, and not again after that, by this flai serve or by the next one.
 func TestAVersionPassedThroughOneProviderIsCheckedThroughAnother(t *testing.T) {
 	lab := newClaudeLab(t, false)
 	t.Setenv(claudeLabKeyEnv, "sk-test-not-a-real-key")
 	direct := lab.serve("harbour", harness.ClaudeCode)
-	gateway := lab.serveOn("pier", harness.ClaudeCode, claudeLabGateway, "")
+	gateway := lab.serveOn("pier", harness.ClaudeCode, claudeLabProvider(), "")
 	ctx := context.Background()
 
-	lab.checker.consider(ctx, direct.Root, lab.config())
+	lab.checker.consider(ctx, direct.Root, lab.configOf(direct.Root))
 	lab.checker.wait()
 	if got := strings.Join(lab.calls(), " "); got != "version p" {
 		t.Fatalf("the stand-in ran as %q, want one check through %s; flai serve logged:\n%s", got, ClaudeCheckAnthropic, lab.logs.String())
 	}
-	lab.checker.consider(ctx, gateway.Root, lab.config())
+	lab.checker.consider(ctx, gateway.Root, lab.configOf(gateway.Root))
 	lab.checker.wait()
 	if got := strings.Join(lab.calls(), " "); got != "version p version p" {
 		t.Fatalf("the stand-in ran as %q, want a second check through %s; flai serve logged:\n%s", got, claudeLabGateway, lab.logs.String())
@@ -461,15 +485,15 @@ func TestAVersionPassedThroughOneProviderIsCheckedThroughAnother(t *testing.T) {
 		t.Fatalf("records %+v, want %s passed through %s and %s", all, claudeLabVersion, ClaudeCheckAnthropic, claudeLabGateway)
 	}
 
-	lab.checker.consider(ctx, direct.Root, lab.config())
+	lab.checker.consider(ctx, direct.Root, lab.configOf(direct.Root))
 	lab.checker.wait()
-	lab.checker.consider(ctx, gateway.Root, lab.config())
+	lab.checker.consider(ctx, gateway.Root, lab.configOf(gateway.Root))
 	lab.checker.wait()
 	if got := strings.Join(lab.calls(), " "); got != "version p version p" {
 		t.Errorf("the stand-in ran as %q after more looks, want nothing more", got)
 	}
 	next := newClaudeChecker(lab.o, func() []Entry { return lab.served })
-	next.consider(ctx, gateway.Root, lab.config())
+	next.consider(ctx, gateway.Root, lab.configOf(gateway.Root))
 	next.wait()
 	if got := strings.Join(lab.calls(), " "); got != "version p version p version" {
 		t.Errorf("the stand-in ran as %q for the next flai serve, want its version read and no check", got)
@@ -481,15 +505,19 @@ func TestAVersionPassedThroughOneProviderIsCheckedThroughAnother(t *testing.T) {
 // skipped and names the variable; one claude cannot call, of another API, is
 // not checked either, and the log says why.
 func TestAProviderWithoutItsKeyIsNotChecked(t *testing.T) {
-	for _, c := range []struct{ provider, msg, why string }{
-		{claudeLabGateway, `level=WARN msg="claude code check skipped"`, claudeLabKeyEnv + ", which is unset or empty"},
-		{claudeLabChat, `level=WARN msg="claude code not checked"`, "claude-code speaks " + manifest.APIAnthropicMessages + " alone"},
+	for _, c := range []struct {
+		name     string
+		provider *manifest.Provider
+		msg, why string
+	}{
+		{"gateway", claudeLabProvider(), `level=WARN msg="claude code check skipped"`, claudeLabKeyEnv + ", which is unset or empty"},
+		{"chat", claudeLabChat(), `level=WARN msg="claude code not checked"`, "claude-code speaks " + manifest.APIAnthropicMessages + " alone"},
 	} {
-		t.Run(c.provider, func(t *testing.T) {
+		t.Run(c.name, func(t *testing.T) {
 			lab := newClaudeLab(t, true)
 			t.Setenv(claudeLabKeyEnv, "")
 			repo := lab.serveOn("harbour", harness.ClaudeCode, c.provider, "")
-			lab.checkThrough(repo.Root, c.provider)
+			lab.checkThrough(repo.Root, claudeLabGateway)
 
 			if got := strings.Join(lab.calls(), " "); got != "version" {
 				t.Errorf("the stand-in ran as %q, want its version read and no check", got)
@@ -501,7 +529,7 @@ func TestAProviderWithoutItsKeyIsNotChecked(t *testing.T) {
 				t.Errorf("%d threads opened", n)
 			}
 			logs := lab.logs.String()
-			for _, want := range []string{c.msg, "provider=" + c.provider, "version=" + claudeLabVersion, c.why} {
+			for _, want := range []string{c.msg, "provider=" + claudeLabGateway, "version=" + claudeLabVersion, c.why} {
 				if !strings.Contains(logs, want) {
 					t.Errorf("the log lacks %s:\n%s", want, logs)
 				}
@@ -556,7 +584,7 @@ func TestAProjectWithNoAgentHasTheHostsClaudeChecked(t *testing.T) {
 	if err := os.WriteFile(m, []byte("version: 1\nname: t\nkey: t\nlayout:\n  design: design\n  docs: docs\n  wip: wip\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if _, uses := claudeCodeProject(root); !uses {
+	if _, uses := claudeCodeProject(root, AgentConfig{}); !uses {
 		t.Error("a project that names no agent, and so runs the built-in claude-code, does not have the host's claude checked")
 	}
 }
@@ -618,7 +646,7 @@ func (lab *claudeLab) imageConfig(login string) AgentConfig {
 // recorded with the image, and the scratch folder is removed.
 func TestAnImagesUncheckedClaudeCodeIsCheckedInsideIt(t *testing.T) {
 	lab := newClaudeLab(t, false)
-	repo := lab.serveOn("harbour", harness.Container, "", "")
+	repo := lab.serveOn("harbour", harness.Container, nil, "")
 	runs := lab.fakeDocker(true)
 	login := t.TempDir()
 	lab.checker.considerImage(context.Background(), lab.served[0].Root, lab.imageConfig(login), claudeLabImage, claudeLabVersion, "")
@@ -695,7 +723,7 @@ func TestAnImagesUncheckedClaudeCodeIsCheckedInsideIt(t *testing.T) {
 // nothing, and it is not checked again.
 func TestAFailedCheckInAnImageIsToldToItsProjectNamingTheImage(t *testing.T) {
 	lab := newClaudeLab(t, false)
-	repo := lab.serveOn("harbour", harness.Container, "", "")
+	repo := lab.serveOn("harbour", harness.Container, nil, "")
 	other := lab.serve("quay", harness.ClaudeCode)
 	runs := lab.fakeDocker(false)
 	cfg := lab.imageConfig(t.TempDir())
@@ -734,7 +762,7 @@ func TestARecordedVersionIsNotCheckedInAnImage(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			lab := newClaudeLab(t, false)
-			lab.serveOn("harbour", harness.Container, "", "")
+			lab.serveOn("harbour", harness.Container, nil, "")
 			runs := lab.fakeDocker(true)
 			if err := lab.o.Dir.recordClaudeCheck(claudeLabVersion, ClaudeCheckAnthropic, rec); err != nil {
 				t.Fatal(err)
@@ -751,7 +779,7 @@ func TestARecordedVersionIsNotCheckedInAnImage(t *testing.T) {
 	}
 	t.Run("while one runs", func(t *testing.T) {
 		lab := newClaudeLab(t, false)
-		lab.serveOn("harbour", harness.Container, "", "")
+		lab.serveOn("harbour", harness.Container, nil, "")
 		runs := lab.fakeDocker(true)
 		lab.checker.running = true
 		lab.checker.considerImage(context.Background(), lab.served[0].Root, lab.imageConfig(t.TempDir()), claudeLabImage, claudeLabVersion, "")
@@ -762,7 +790,7 @@ func TestARecordedVersionIsNotCheckedInAnImage(t *testing.T) {
 	})
 	t.Run("no version read", func(t *testing.T) {
 		lab := newClaudeLab(t, false)
-		lab.serveOn("harbour", harness.Container, "", "")
+		lab.serveOn("harbour", harness.Container, nil, "")
 		runs := lab.fakeDocker(true)
 		lab.checker.considerImage(context.Background(), lab.served[0].Root, lab.imageConfig(t.TempDir()), claudeLabImage, "", "")
 		lab.checker.wait()
@@ -772,15 +800,20 @@ func TestARecordedVersionIsNotCheckedInAnImage(t *testing.T) {
 	})
 }
 
-// S-0618: a check in an image through the provider the agent names is
-// recorded under it, and gives the container the provider's variables by
-// name alone: their values reach docker's environment, never its arguments.
+// S-0618, ADR-0369: a check in an image through the provider of the
+// container harness the start went through is recorded under the
+// harness's name, and gives the container the provider's variables by name
+// alone: their values reach docker's environment, never its arguments.
 func TestAnImageCheckPassesTheProvidersVariablesByName(t *testing.T) {
 	lab := newClaudeLab(t, false)
-	lab.serveOn("harbour", harness.Container, claudeLabGateway, "")
+	lab.serveOn("harbour", harness.Container, nil, "")
 	t.Setenv(claudeLabKeyEnv, "key-value-never-shown")
 	runs := lab.fakeDocker(true)
-	lab.checker.considerImage(context.Background(), lab.served[0].Root, lab.imageConfig(t.TempDir()), "flai-agent-harbour:local", claudeLabVersion, claudeLabGateway)
+	cfg := lab.imageConfig(t.TempDir())
+	container := cfg.Harnesses[harness.Container]
+	container.Provider = claudeLabProvider()
+	cfg.Harnesses[harness.Container] = container
+	lab.checker.considerImage(context.Background(), lab.served[0].Root, cfg, "flai-agent-harbour:local", claudeLabVersion, harness.Container)
 	lab.checker.wait()
 
 	if len(*runs) != 1 {
@@ -800,8 +833,8 @@ func TestAnImageCheckPassesTheProvidersVariablesByName(t *testing.T) {
 	if !strings.Contains(joined, "-e\nANTHROPIC_BASE_URL\n") {
 		t.Errorf("the container is not given ANTHROPIC_BASE_URL by name:\n%s", joined)
 	}
-	if rec := lab.records()[claudeLabVersion][claudeLabGateway]; rec.Outcome != ClaudeCheckPassed || rec.Image != "flai-agent-harbour:local" {
-		t.Errorf("record %+v, want passed through %s in the project's layer image", rec, claudeLabGateway)
+	if rec := lab.records()[claudeLabVersion][harness.Container]; rec.Outcome != ClaudeCheckPassed || rec.Image != "flai-agent-harbour:local" {
+		t.Errorf("record %+v, want passed through %s in the project's layer image", rec, harness.Container)
 	}
 }
 
@@ -867,7 +900,7 @@ func TestAClaudeCodeCheckRefusedOnTheUsageLimitIsCheckedAgainAfterTheReset(t *te
 	lab.say(fixture(t, usageLimitResult))
 	ctx := context.Background()
 
-	lab.checker.consider(ctx, repo.Root, lab.config())
+	lab.checker.consider(ctx, repo.Root, lab.configOf(repo.Root))
 	lab.checker.wait()
 	if got := strings.Join(lab.calls(), " "); got != "version p" {
 		t.Fatalf("the stand-in ran as %q, want one check; flai serve logged:\n%s", got, lab.logs.String())
@@ -886,7 +919,7 @@ func TestAClaudeCodeCheckRefusedOnTheUsageLimitIsCheckedAgainAfterTheReset(t *te
 	}
 
 	move(limitReset.Add(-time.Minute))
-	lab.checker.consider(ctx, repo.Root, lab.config())
+	lab.checker.consider(ctx, repo.Root, lab.configOf(repo.Root))
 	lab.checker.wait()
 	if got := strings.Join(lab.calls(), " "); got != "version p" {
 		t.Fatalf("a look before the reset ran the stand-in as %q, want nothing more", got)
@@ -894,7 +927,7 @@ func TestAClaudeCodeCheckRefusedOnTheUsageLimitIsCheckedAgainAfterTheReset(t *te
 
 	lab.silence()
 	move(limitReset.Add(time.Minute))
-	lab.checker.consider(ctx, repo.Root, lab.config())
+	lab.checker.consider(ctx, repo.Root, lab.configOf(repo.Root))
 	lab.checker.wait()
 	if got := strings.Join(lab.calls(), " "); got != "version p version p" {
 		t.Fatalf("the first look after the reset ran the stand-in as %q, want the version checked again; flai serve logged:\n%s", got, lab.logs.String())
@@ -916,7 +949,7 @@ func TestAUsageLimitWithNoResetTimeHoldsTheCheckAnHour(t *testing.T) {
 	lab.say(limitNoReset)
 	ctx := context.Background()
 
-	lab.checker.consider(ctx, repo.Root, lab.config())
+	lab.checker.consider(ctx, repo.Root, lab.configOf(repo.Root))
 	lab.checker.wait()
 	if len(lab.records()) != 0 || len(threadsOf(t, repo)) != 0 {
 		t.Fatalf("records %+v, threads %d, want neither", lab.records(), len(threadsOf(t, repo)))
@@ -925,13 +958,13 @@ func TestAUsageLimitWithNoResetTimeHoldsTheCheckAnHour(t *testing.T) {
 		t.Errorf("the log does not say the check is held an hour:\n%s", logs)
 	}
 	move(checkLimitedAt.Add(claudeCheckLimitHold - time.Minute))
-	lab.checker.consider(ctx, repo.Root, lab.config())
+	lab.checker.consider(ctx, repo.Root, lab.configOf(repo.Root))
 	lab.checker.wait()
 	if got := strings.Join(lab.calls(), " "); got != "version p" {
 		t.Fatalf("a look within the hour ran the stand-in as %q, want nothing more", got)
 	}
 	move(checkLimitedAt.Add(claudeCheckLimitHold + time.Minute))
-	lab.checker.consider(ctx, repo.Root, lab.config())
+	lab.checker.consider(ctx, repo.Root, lab.configOf(repo.Root))
 	lab.checker.wait()
 	if got := strings.Join(lab.calls(), " "); got != "version p version p" {
 		t.Fatalf("a look after the hour ran the stand-in as %q, want the version checked again", got)
@@ -948,7 +981,7 @@ func TestAUsageLimitWithNoResetTimeHoldsTheCheckAnHour(t *testing.T) {
 // it.
 func TestACheckInAnImageRefusedOnTheUsageLimitIsCheckedAgainAfterTheReset(t *testing.T) {
 	lab := newClaudeLab(t, false)
-	repo := lab.serveOn("harbour", harness.Container, "", "")
+	repo := lab.serveOn("harbour", harness.Container, nil, "")
 	move := lab.clock(checkLimitedAt)
 	limited := 0
 	lab.checker.runImage = func(context.Context, string, []string, []string) (string, error) {

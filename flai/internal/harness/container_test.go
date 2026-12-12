@@ -109,9 +109,9 @@ func TestForRefusesAnInnerHarnessAContainerCannotRun(t *testing.T) {
 // under .flai-cache but the story's worktree, its agent folder, verify, and
 // the checked-write lock file, and no Docker socket.
 func TestTheContainerRunsDockerWithNineMountsSixOfTheMainCheckoutsAndVariablesByName(t *testing.T) {
-	a := &manifest.Agent{Harness: harness.Container, Model: "claude-opus-5-5", Provider: "gateway", Config: map[string]string{"inner": harness.ClaudeCode, "effort": "high"}}
+	a := &manifest.Agent{Harness: harness.Container, Model: "claude-opus-5-5", Config: map[string]string{"inner": harness.ClaudeCode, "effort": "high"}}
 	r, host := containerReq(t, a)
-	r.ProviderName, r.Provider = "gateway", &manifest.Provider{API: manifest.APIAnthropicMessages, BaseURL: "https://gw.example", KeyEnv: "GATEWAY_KEY"}
+	r.ProviderName, r.Provider = harness.Container, &manifest.Provider{API: manifest.APIAnthropicMessages, BaseURL: "https://gw.example", KeyEnv: "GATEWAY_KEY"}
 	_, ad, err := harness.For(a, false)
 	if err != nil {
 		t.Fatal(err)
@@ -187,6 +187,15 @@ func TestTheContainerRunsDockerWithNineMountsSixOfTheMainCheckoutsAndVariablesBy
 	}
 	if !maps.Equal(st.EnvFrom, map[string]string{"GATEWAY_KEY": "GATEWAY_KEY"}) {
 		t.Errorf("EnvFrom %v, want the key's variable copied by its own name", st.EnvFrom)
+	}
+	// the harness's provider goes on to the inner harness in pilot's start
+	// request, which sets its own variables from it (ADR-0369 § 2)
+	var pr harness.Request
+	if err := json.Unmarshal(st.Stdin, &pr); err != nil {
+		t.Fatal(err)
+	}
+	if pr.ProviderName != harness.Container || pr.Provider == nil || pr.Provider.BaseURL != "https://gw.example" || pr.Provider.KeyEnv != "GATEWAY_KEY" {
+		t.Errorf("pilot's request carries provider %q %+v, want the container harness's", pr.ProviderName, pr.Provider)
 	}
 	// Docker makes the main checkout's folder as root, as its mounts'
 	// parent, so git is told it is safe there, by command-line configuration.
@@ -626,8 +635,8 @@ func TestTheContainerMountsNoGitBesideAWorktreeThatCarriesItsOwn(t *testing.T) {
 // provider's key set where a leak would show.
 func roleReq(t *testing.T, role string) (harness.Request, harness.Host) {
 	t.Helper()
-	r, host := containerReq(t, &manifest.Agent{Harness: harness.Container, Model: "claude-opus-5-5", Provider: "gateway"})
-	r.ProviderName, r.Provider = "gateway", &manifest.Provider{API: manifest.APIAnthropicMessages, BaseURL: "https://gw.example", KeyEnv: "GATEWAY_KEY"}
+	r, host := containerReq(t, &manifest.Agent{Harness: harness.Container, Model: "claude-opus-5-5"})
+	r.ProviderName, r.Provider = harness.Container, &manifest.Provider{API: manifest.APIAnthropicMessages, BaseURL: "https://gw.example", KeyEnv: "GATEWAY_KEY"}
 	dir := filepath.Join(r.Root, ".claude", "agents")
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		t.Fatal(err)

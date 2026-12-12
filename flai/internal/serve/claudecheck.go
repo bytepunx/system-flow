@@ -45,20 +45,22 @@ import (
 // held until the limit resets, or claudeCheckLimitHold when no reset time is
 // named, and then checked again.
 //
-// The check runs through the provider a served project's default agent
-// names (S-0360), as that agent's model calls do: the claude-code adapter's
-// provider environment, the haiku alias resolved through the entry's models,
-// and the key copied from its variable. So a version is checked, and
-// recorded, once for each provider a project names, and once for Anthropic,
-// recorded as anthropic, for the projects that name none. A provider whose
-// key's variable is unset or empty is not checked, and nothing is recorded
-// for it; a failure is told to the projects that name the provider it ran
-// through.
+// The check runs through the provider of the claude-code harness a served
+// project's default agent starts on (S-0360, ADR-0369 § 3), as that agent's
+// model calls do: the claude-code adapter's provider environment, the haiku
+// alias resolved through the harness's models, and the key copied from its
+// variable. So a version is checked, and recorded, once for each such
+// harness that carries a provider, under the harness's name, and once for
+// Anthropic, recorded as anthropic, for the projects whose harness carries
+// none. A provider whose key's variable is unset or empty is not checked,
+// and nothing is recorded for it; a failure is told to the projects whose
+// harness the check ran through.
 //
 // A claude-code agent on the container harness runs the Claude Code its
 // image holds, not the host's (S-0618). When a container start reads from
-// the image a version that has no record through the provider the agent
-// names, the same check is made inside the image, beside the start: the
+// the image a version that has no record through the provider of the
+// harness it starts on, the same check is made inside the image, beside the
+// start: the
 // image's claude, in a docker run of the image with the scratch folder
 // mounted at its host path, the operator's login, and the network and the
 // provider's variables a story's container gets, with the image's own flai
@@ -180,8 +182,9 @@ func (d Dir) claudePassed(version string) (bool, error) {
 	return false, nil
 }
 
-// checkedThrough is what a check through the provider a default agent names
-// is recorded under: the provider's name, or anthropic for none.
+// checkedThrough is what a check through the provider of the harness named
+// provider is recorded under: the harness's name, or anthropic for none
+// ("").
 func checkedThrough(provider string) string {
 	if provider == "" {
 		return ClaudeCheckAnthropic
@@ -197,7 +200,7 @@ type claudeChecker struct {
 	mu      sync.Mutex
 	running bool
 	seen    string          // programIdentity of the claude last checked or found checked
-	through map[string]bool // the providers, by the name a default agent gives, the claude seen was checked or found checked through
+	through map[string]bool // the providers, by the name of the harness that carries each, the claude seen was checked or found checked through
 	// held is when a check refused on the usage limit may be made again
 	// (ADR-0270), by holdKey.
 	held map[string]time.Time
@@ -257,8 +260,8 @@ func (c *claudeChecker) limited(version, provider, image string, lim *usage.Limi
 
 // consider starts a check in the background when the project at root may
 // have flai serve start a claude-code agent and the claude it would run, or
-// the provider the project's default agent names, is not one last looked
-// at: each provider a project names gets its own check of the same claude.
+// the provider of its claude-code harness, is not one last looked at: each
+// harness that carries a provider gets its own check of the same claude.
 // It never waits for the check, and starts none while one runs.
 func (c *claudeChecker) consider(ctx context.Context, root string, cfg AgentConfig) {
 	if !cfg.Enabled && !cfg.Plan && !cfg.Orchestrate && !cfg.Analyze && !cfg.Curate {
@@ -269,7 +272,7 @@ func (c *claudeChecker) consider(ctx context.Context, root string, cfg AgentConf
 	if !ok {
 		return
 	}
-	provider, uses := claudeCodeProject(root)
+	provider, uses := claudeCodeProject(root, cfg)
 	if !uses {
 		return
 	}
@@ -298,11 +301,11 @@ func (c *claudeChecker) consider(ctx context.Context, root string, cfg AgentConf
 func (c *claudeChecker) wait() { c.wg.Wait() }
 
 // check reads the version of the claude host runs and, when this host has no
-// record of it through provider, the name the default agent of the project
-// at root gives, "" for none, checks it through that provider, records the
-// outcome, and tells a failure. cfg.Flai is the flai the scratch project's
-// MCP server is, the running one when empty; cfg.Providers are the host's
-// providers, which the project's manifest's overrides are laid over.
+// record of it through provider, the name of the harness of the project at
+// root whose provider the check runs through, "" for none, checks it through
+// that provider, records the outcome, and tells a failure. cfg.Flai is the
+// flai the scratch project's MCP server is, the running one when empty;
+// cfg.Harnesses hold the harness's provider.
 func (c *claudeChecker) check(ctx context.Context, host harness.Host, cfg AgentConfig, root, provider string) {
 	through := checkedThrough(provider)
 	program, err := exec.LookPath(host.Program)
@@ -333,7 +336,7 @@ func (c *claudeChecker) check(ctx context.Context, host harness.Host, cfg AgentC
 	}
 	if unset != "" {
 		c.o.Logger.Warn("claude code check skipped", "component", "serve", "version", version, "provider", through,
-			"reason", fmt.Sprintf("provider %[1]s's key is read from %[2]s, which is unset or empty in flai serve's environment: set %[2]s in the environment flai host or flai serve runs in, and restart flai serve to check Claude Code %[3]s through %[1]s", provider, unset, version))
+			"reason", fmt.Sprintf("the provider of harness %[1]s reads its key from %[2]s, which is unset or empty in flai serve's environment: set %[2]s in the environment flai host or flai serve runs in, and restart flai serve to check Claude Code %[3]s through %[1]s", provider, unset, version))
 		return
 	}
 	flai := cfg.Flai
@@ -388,8 +391,8 @@ func (c *claudeChecker) conclude(version, program, provider, image, root, why st
 
 // considerImage starts in the background the check of the Claude Code
 // version image holds, as a container start of a claude-code agent of the
-// project at root read it, through provider, the one the agent's start
-// names, "" for none (S-0618). It starts none when version has a record
+// project at root read it, through provider, the name of the harness whose
+// provider the start went through, "" for none (S-0618). It starts none when version has a record
 // through provider, from the host or from an image, whatever its outcome,
 // while a check of it in image refused on the usage limit is held
 // (ADR-0270), or while a check runs, the host's or an image's, and never
@@ -446,7 +449,7 @@ func (c *claudeChecker) checkImage(ctx context.Context, cfg AgentConfig, root, i
 	}
 	if unset != "" {
 		c.o.Logger.Warn("claude code check skipped", "component", "serve", "version", version, "provider", through, "image", image,
-			"reason", fmt.Sprintf("provider %[1]s's key is read from %[2]s, which is unset or empty in flai serve's environment: set %[2]s in the environment flai host or flai serve runs in, and restart flai serve to check Claude Code %[3]s through %[1]s", provider, unset, version))
+			"reason", fmt.Sprintf("the provider of harness %[1]s reads its key from %[2]s, which is unset or empty in flai serve's environment: set %[2]s in the environment flai host or flai serve runs in, and restart flai serve to check Claude Code %[3]s through %[1]s", provider, unset, version))
 		return
 	}
 	c.o.Logger.Info("claude code check started", "component", "serve", "version", version, "provider", through, "image", image)
@@ -513,31 +516,25 @@ func (c *claudeChecker) runInImage(ctx context.Context, cfg AgentConfig, image, 
 }
 
 // providerEnv is what the check's claude is given, over an agent's
-// environment, to call provider, the name a default agent gives, rather than
-// Anthropic, as a claude-code agent naming it is started (startOf): the
-// adapter's provider variables, the haiku alias resolved through the entry's
-// models among them, and the key, copied from the variable of flai serve's
-// environment it names as lookup reads it. The entry is the host's, from
-// cfg.Providers, with the overrides of the manifest of the project at root
-// laid over. Nothing for no provider. unset names the variable, never its
+// environment, to call the provider of the harness named provider, as cfg
+// holds it, rather than Anthropic, as a claude-code agent on that harness
+// is started (startOf): the adapter's provider variables, the haiku alias
+// resolved through the harness's models among them, and the key, copied
+// from the variable of flai serve's environment it names as lookup reads
+// it. Nothing for no harness (""). unset names the variable, never its
 // value, when the key's is unset or empty, and env is then nil. It errs when
-// the manifest cannot be read, the provider cannot be resolved, or the
-// adapter refuses it.
+// the harness carries no provider now, or the adapter refuses it.
 func providerEnv(cfg AgentConfig, root, provider string, lookup func(string) (string, bool)) (env []string, unset string, err error) {
 	if provider == "" {
 		return nil, "", nil
 	}
-	m, err := manifest.Load(filepath.Join(root, manifest.File))
-	if err != nil {
-		return nil, "", fmt.Errorf("read the project's %s for the overrides of provider %s: %w; mend it (flai check says what is wrong)", manifest.File, provider, err)
-	}
-	p, err := manifest.ResolveProvider(provider, cfg.Providers, m.Providers)
-	if err != nil {
-		return nil, "", err
+	p := cfg.host(provider).Provider
+	if p == nil {
+		return nil, "", fmt.Errorf("harness %s carries no provider now, so the check is not made through one; flai serve checks Claude Code through anthropic at its next look", provider)
 	}
 	req := harness.Request{
 		Root: root, Name: claudeCheckAgent, Flai: cfg.Flai,
-		Agent:        &manifest.Agent{Harness: harness.ClaudeCode, Model: claudeCheckModel, Provider: provider},
+		Agent:        &manifest.Agent{Harness: harness.ClaudeCode, Model: claudeCheckModel},
 		ProviderName: provider, Provider: p,
 	}
 	spec, err := harness.Adapters[harness.ClaudeCode].Start(req, cfg.host(harness.ClaudeCode))
@@ -810,8 +807,8 @@ func newClaudeScratch(git execx.Runner, now time.Time, files map[string]string) 
 }
 
 // tell opens a thread to the operator on the manifest of every served
-// project whose agents run claude-code and whose default agent names
-// provider, "" for none, the one the check ran through, quoting why it
+// project whose agents run claude-code on the harness named provider, ""
+// for one with no provider, the one the check ran through, quoting why it
 // failed: a project on another provider was not what failed. A check in
 // image, which a container start of the project at root asked for, is told
 // to that project alone, naming the image.
@@ -833,7 +830,7 @@ func (c *claudeChecker) tell(version, program, provider, image, root, why string
 			if e.Root != root {
 				continue
 			}
-		} else if named, uses := claudeCodeProject(e.Root); !uses || named != provider {
+		} else if named, uses := claudeCodeProject(e.Root, c.agentConfig(e.Root)); !uses || named != provider {
 			continue
 		}
 		repo, err := workitem.Open(e.Root)
@@ -853,9 +850,11 @@ func (c *claudeChecker) tell(version, program, provider, image, root, why string
 // claudeCodeProject says whether the project's manifest has its agents, a
 // story's or a strategic one's, run claude-code, an agent that names no
 // harness among them, since it runs on flai's built-in default, claude-code,
-// when no command is set (ADR-0261), and the provider its default agent
-// names, "" for none.
-func claudeCodeProject(root string) (provider string, uses bool) {
+// when no command is set (ADR-0261), and the provider the check runs
+// through for it (ADR-0369 § 3): the name of the claude-code harness its
+// default agent starts on, as cfg holds its entry for the project, when
+// that entry carries a provider, "" otherwise.
+func claudeCodeProject(root string, cfg AgentConfig) (provider string, uses bool) {
 	m, err := manifest.Load(filepath.Join(root, manifest.File))
 	if err != nil {
 		return "", false
@@ -865,10 +864,19 @@ func claudeCodeProject(root string) (provider string, uses bool) {
 			uses = true
 		}
 	}
-	if m.Agent != nil {
-		provider = m.Agent.Provider
+	if cfg.host(harness.ClaudeCode).Provider != nil {
+		provider = harness.ClaudeCode
 	}
 	return provider, uses
+}
+
+// agentConfig is the operator's say about starting agents for the project
+// at root, as flai serve reads it; none outside flai serve's run.
+func (c *claudeChecker) agentConfig(root string) AgentConfig {
+	if c.o.Agent == nil {
+		return AgentConfig{}
+	}
+	return c.o.Agent(root)
 }
 
 // programIdentity names the file program is, symbolic links followed, with

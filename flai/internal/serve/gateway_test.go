@@ -630,7 +630,7 @@ func TestGatewayLiteLLM(t *testing.T) {
 // gatewayRoute is one way through a gateway that the check runs claude by.
 type gatewayRoute struct {
 	name         string // as the prompt names it, e.g. "OpenRouter"
-	providerName string
+	providerName string // the name of the harness that carries provider (ADR-0369)
 	provider     *manifest.Provider
 	slug         string                                  // the model haiku resolves to
 	before       func()                                  // reads the gateway's spend just before claude runs
@@ -672,7 +672,7 @@ func checkGateway(t *testing.T, claude string, route gatewayRoute) {
 
 	req := harness.Request{
 		Story: s.story, Root: s.root, Project: "flai-check", Name: gatewayAgent, Flai: flai,
-		Agent:        &manifest.Agent{Harness: harness.ClaudeCode, Model: "haiku", Provider: route.providerName, Config: map[string]string{"max_budget_usd": budget}},
+		Agent:        &manifest.Agent{Harness: harness.ClaudeCode, Model: "haiku", Config: map[string]string{"max_budget_usd": budget}},
 		ProviderName: route.providerName, Provider: route.provider,
 	}
 	spec, err := harness.Adapters[harness.ClaudeCode].Start(req, harness.ClaudeCodeHost(harness.Host{}))

@@ -146,8 +146,9 @@ func TestAStoryOnTheContainerHarnessIsStartedWithItsRequestOnStandardInput(t *te
 	const key = "sk-sentinel-S0508-never-in-argv"
 	t.Setenv("S0350_GATEWAY_KEY", key)
 	lab, token := containerLab(t)
+	lab.carry(harness.Container, gatewayProvider())
 	ctx := context.Background()
-	id := containerStory(lab, "In a container", &manifest.Agent{Harness: harness.Container, Provider: "gateway"})
+	id := containerStory(lab, "In a container", &manifest.Agent{Harness: harness.Container})
 	lab.l.look(ctx, false)
 	waitFor(t, "it ended", func() bool { r := lab.run(id); return r != nil && !r.live() })
 	r := lab.run(id)
@@ -213,7 +214,7 @@ func TestAStoryOnTheContainerHarnessIsStartedWithItsRequestOnStandardInput(t *te
 
 	// a version this host has a passed check of, through any provider, is not
 	// warned of; the cache's link is replaced
-	if err := lab.o.Dir.recordClaudeCheck("2.1.312", "gateway", ClaudeCheck{Outcome: ClaudeCheckPassed}); err != nil {
+	if err := lab.o.Dir.recordClaudeCheck("2.1.312", harness.Container, ClaudeCheck{Outcome: ClaudeCheckPassed}); err != nil {
 		t.Fatal(err)
 	}
 	link := filepath.Join(cache, "claude", ".credentials.json")
@@ -231,7 +232,7 @@ func TestAStoryOnTheContainerHarnessIsStartedWithItsRequestOnStandardInput(t *te
 }
 
 // I-0253, S-0618, ADR-0106: a container start of a claude-code agent whose
-// image's Claude Code version has no record through the agent's provider has
+// image's Claude Code version has no record through its harness's provider has
 // the check made inside the image, once, beside the start, which does not
 // wait for it: before S-0618 the version was only warned of and no check ran.
 // The record names the image. A version recorded through the provider is not
@@ -239,6 +240,7 @@ func TestAStoryOnTheContainerHarnessIsStartedWithItsRequestOnStandardInput(t *te
 func TestAContainerStartChecksItsImagesUnrecordedClaudeCodeInsideIt(t *testing.T) {
 	t.Setenv("S0350_GATEWAY_KEY", "sk-S0618-gateway")
 	lab, _ := containerLab(t)
+	lab.carry(harness.Container, gatewayProvider())
 	ctx := context.Background()
 	checker := newClaudeChecker(lab.o, func() []Entry { return []Entry{lab.l.entry} })
 	release := make(chan struct{})
@@ -270,7 +272,7 @@ func TestAContainerStartChecksItsImagesUnrecordedClaudeCodeInsideIt(t *testing.T
 	}
 	start := func(title string) {
 		t.Helper()
-		id := containerStory(lab, title, &manifest.Agent{Harness: harness.Container, Provider: "gateway"})
+		id := containerStory(lab, title, &manifest.Agent{Harness: harness.Container})
 		lab.l.look(ctx, false)
 		waitFor(t, title+" ended", func() bool { r := lab.run(id); return r != nil && !r.live() })
 		if r := lab.run(id); r.Error != "" || r.HarnessVersion != "2.1.312" {
@@ -287,7 +289,7 @@ func TestAContainerStartChecksItsImagesUnrecordedClaudeCodeInsideIt(t *testing.T
 	if err != nil {
 		t.Fatal(err)
 	}
-	if rec := checks["2.1.312"]["gateway"]; rec.Outcome != ClaudeCheckPassed || rec.Image != harness.DefaultImages[harness.ClaudeCode] {
+	if rec := checks["2.1.312"][harness.Container]; rec.Outcome != ClaudeCheckPassed || rec.Image != harness.DefaultImages[harness.ClaudeCode] {
 		t.Errorf("the check's record: %+v in %+v", rec, checks)
 	}
 	argv := strings.Join(calls[0], " ")
@@ -309,7 +311,7 @@ func TestAContainerStartChecksItsImagesUnrecordedClaudeCodeInsideIt(t *testing.T
 	}
 
 	// nor one recorded failed, which is warned of
-	if err := lab.o.Dir.recordClaudeCheck("2.1.312", "gateway", ClaudeCheck{Outcome: ClaudeCheckFailed, Image: "flai-agent-claude-code:local"}); err != nil {
+	if err := lab.o.Dir.recordClaudeCheck("2.1.312", harness.Container, ClaudeCheck{Outcome: ClaudeCheckFailed, Image: "flai-agent-claude-code:local"}); err != nil {
 		t.Fatal(err)
 	}
 	start("In a container once more")
@@ -317,7 +319,7 @@ func TestAContainerStartChecksItsImagesUnrecordedClaudeCodeInsideIt(t *testing.T
 	if n := ran(); n != 1 {
 		t.Errorf("a version recorded failed was checked again: %d checks", n)
 	}
-	if n := lab.logged("container claude code version failed its check"); n != 1 || !strings.Contains(lab.logText(), "provider=gateway") {
+	if n := lab.logged("container claude code version failed its check"); n != 1 || !strings.Contains(lab.logText(), "provider="+harness.Container) {
 		t.Errorf("a version whose check failed was warned of %d times:\n%s", n, lab.logText())
 	}
 }
@@ -1242,11 +1244,11 @@ func TestStrategicAgentsInContainersAreNoCauseToCheckTheHostsClaude(t *testing.T
 		}
 	}
 	manifestOn("agent:\n  harness: container\nplanning:\n  agent:\n    harness: container\norchestration:\n  agent:\n    harness: container\nanalysis:\n  agent:\n    harness: container\ndigest:\n  agent:\n    harness: container\n")
-	if _, uses := claudeCodeProject(root); uses {
+	if _, uses := claudeCodeProject(root, AgentConfig{}); uses {
 		t.Error("a project whose agents all run in containers has the host's claude checked")
 	}
 	manifestOn("agent:\n  harness: container\nplanning:\n  agent:\n    harness: claude-code\n")
-	if _, uses := claudeCodeProject(root); !uses {
+	if _, uses := claudeCodeProject(root, AgentConfig{}); !uses {
 		t.Error("a planner on the host's claude-code does not have it checked")
 	}
 }
