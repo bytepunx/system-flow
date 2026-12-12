@@ -1,20 +1,20 @@
 ---
 title: Active streams
-updated: 2026-12-12T21:51:20Z
+updated: 2026-12-12T22:15:03Z
 ---
 
 # Active streams
 
 | Stream | Title | Status | Last agent | Updated |
 |--------|-------|--------|------------|---------|
-| [S-0935](S-0935.md) | A checks run of a story is not refused while another run of it is active between checks, because RunAs looks only at the run's PID, which is 0 then | in-progress | agent-S-0935 | 2026-12-12T21:47:27Z |
-| [S-0948](S-0948.md) | The Harnesses page lists the project's harnesses in a rail, edits one in tabs, and enables, clones, deletes, and tests it from a menu | in-progress | agent-S-0948 | 2026-12-12T21:51:03Z |
+| [S-0948](S-0948.md) | The Harnesses page lists the project's harnesses in a rail, edits one in tabs, and enables, clones, deletes, and tests it from a menu | in-progress | agent-S-0948 | 2026-12-12T22:05:28Z |
+| [S-0949](S-0949.md) | The Agents settings page lists every agent of the project in a rail with its harness and model, and sets each one's harness, model, and options | in-progress | agent-S-0949 | 2026-12-12T22:14:14Z |
 
 ## Strategic agents
 
 | Agent | Activities | Cost | Seconds | Last run |
 |-------|------------|------|---------|----------|
 | [planner](planner.md) | 395 | 1678.7628 USD | 200449 | 2026-12-12T07:42:44Z |
-| [orchestrator](orchestrator.md) | 5230 | 2439.1694 USD | 1611187 | 2026-12-12T21:50:47Z |
+| [orchestrator](orchestrator.md) | 5236 | 2440.1876 USD | 1611338 | 2026-12-12T21:58:17Z |
 | [analyzer](analyzer.md) | 6 | 63.0104 USD | 4237 | 2026-12-07T06:10:09Z |
-| [curator](curator.md) | 378 | 524.6930 USD | 89060 | 2026-12-12T19:10:59Z |
+| [curator](curator.md) | 379 | 525.8198 USD | 89172 | 2026-12-12T21:51:42Z |

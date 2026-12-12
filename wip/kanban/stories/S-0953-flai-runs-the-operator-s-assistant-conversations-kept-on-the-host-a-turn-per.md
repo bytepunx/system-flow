@@ -7,7 +7,7 @@ status: ready
 parent: E-0038
 owner: alex
 created: 2026-12-11T19:10:56Z
-updated: 2026-12-12T21:49:43Z
+updated: 2026-12-12T22:15:03Z
 transitions:
   - to: ready
     at: 2026-12-12T19:09:59Z
@@ -27,25 +27,25 @@ usage:
   models: []
   strategic:
     - kind: orchestrator
-      seconds: 26
+      seconds: 35
       estimated: true
       models:
         - model: claude-opus-5-5
-          input: 10
-          output: 44
-          cache_read: 313979
-          cache_write: 48465
-          cost: 0.1268
+          input: 12
+          output: 62
+          cache_read: 436203
+          cache_write: 58494
+          cost: 0.1734
 cost_of_delay:
   value: 57.86
   by: system-flow
   at: 2026-12-12T07:33:21Z
 forecast:
   duration: 53m
-  delivery: 2026-12-12T23:39:00Z
-  basis: "Its own forecast of 53m; 3rd in the pull order with an in-progress limit of 2, behind S-0935, S-0948 and S-0949."
+  delivery: 2026-12-12T23:59:00Z
+  basis: "Its own forecast of 53m; 2nd in the pull order with an in-progress limit of 2, behind S-0948, S-0949 and S-0954."
   by: flai
-  at: 2026-12-12T21:49:43Z
+  at: 2026-12-12T22:15:03Z
 finalized:
   by: alex
   at: 2026-12-12T19:09:57Z
