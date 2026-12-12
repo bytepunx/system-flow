@@ -34,15 +34,18 @@ func HostConfig() (cfg config.Config, ok bool) {
 // HostChecks adds what the host configuration read gives holds that only the
 // host clears, each a warning --strict passes over, marked unchecked, with
 // system-flow.yaml as its path, so that a check scoped to a story that does
-// not change system-flow.yaml leaves it out (ADR-0255): checks.host-wide
-// (hostWideChecks) and host.providers (hostProviders). A configuration read
-// cannot give adds nothing. The caller supplies read so this package's tests
-// never read the host's own file.
+// not change system-flow.yaml leaves it out (ADR-0255): agent.harness
+// (agentHarnesses), checks.host-wide (hostWideChecks), and host.providers
+// (hostProviders). A configuration read cannot give adds only agent.harness,
+// judged against Claude Code (Default) alone. The caller supplies read so
+// this package's tests never read the host's own file.
 func HostChecks(res *Result, repo *workitem.Repo, read func() (config.Config, bool)) {
 	cfg, ok := read()
 	if !ok {
+		agentHarnesses(res, repo, config.Config{})
 		return
 	}
+	agentHarnesses(res, repo, cfg)
 	hostWideChecks(res, repo, cfg)
 	hostProviders(res, cfg)
 }

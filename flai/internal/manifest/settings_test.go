@@ -163,8 +163,10 @@ func TestEditSettingsRefusesWithTheFieldAndTheReason(t *testing.T) {
 		{"duration", []Assignment{{"planning.cycle", "0s"}}, nil, "planning.cycle", "is not a duration longer than zero"},
 		{"cron", []Assignment{{"analysis.schedule", "* * *"}}, nil, "analysis.schedule", "has 3 fields, not five"},
 		{"formula's name", []Assignment{{"analysis.formula", "Analysis Cadence"}}, nil, "analysis.formula", `"Analysis Cadence" is not a formula's name such as analysis-cadence`},
-		{"agent", []Assignment{{"planning.agent", `{"harness":"Bad Harness"}`}}, nil, "planning.agent", "is not a name such as claude-code"},
-		{"agent's harness flai cannot start", []Assignment{{"analysis.agent", `{"harness":"meclod"}`}}, nil, "analysis.agent", `harness "meclod" is not a harness flai can start; it can start claude-code, command, container, opencode: name one of those, or none for an agent that runs elsewhere`},
+		{"agent", []Assignment{{"planning.agent", `{"harness":" Bad Harness"}`}}, nil, "planning.agent", `harness " Bad Harness" starts or ends with a space: name a harness with 1 to 64 characters`},
+		{"agent's harness that reads as a flag", []Assignment{{"analysis.agent", `{"harness":"-fast"}`}}, nil, "analysis.agent", `harness "-fast" starts with "-", which reads as a flag: name a harness with 1 to 64 characters, no control character, no leading or trailing space, and no leading "-", such as "Claude Code (Default)", or none for an agent that runs elsewhere`},
+		{"agent's role turned off", []Assignment{{"analysis.agent", `{"roles":{"verify":{"enabled":false}}}`}}, nil, "analysis.agent", "role verify enabled is the project's agent's alone"},
+		{"enabled not a boolean", []Assignment{{"agent.enabled", "off"}}, nil, "agent.enabled", `"off" is not true or false`},
 		{"agent's provider, retired", []Assignment{{"planning.agent", `{"provider":"litellm"}`}}, nil, "planning.agent", `names provider "litellm", which ADR-0369 retires`},
 		{"not an agent", []Assignment{{"analysis.agent", "claude"}}, nil, "analysis.agent", "is not an agent"},
 		{"agent with an unknown field", []Assignment{{"analysis.agent", `{"modelname":"x"}`}}, nil, "analysis.agent", "is not an agent"},
@@ -676,7 +678,7 @@ func TestEditSettingsWritesARolesAgent(t *testing.T) {
 	for _, c := range []struct{ set, field, reason string }{
 		{`roles.Reviewer.agent={"model":"x"}`, "roles.Reviewer.agent", "is not a setting flai manifest set writes"},
 		{`roles.planner.agent={"model":"claude-sonnet-5"}`, "roles.planner.agent", "is not read: the planner's agent is planning.agent; set that instead"},
-		{`roles.code-reviewer.agent={"harness":"Bad Harness"}`, "roles.code-reviewer.agent", `harness "Bad Harness" is not a name such as claude-code`},
+		{`roles.code-reviewer.agent={"harness":"Bad Harness "}`, "roles.code-reviewer.agent", `harness "Bad Harness " starts or ends with a space`},
 		{`roles.code-reviewer.agent=claude`, "roles.code-reviewer.agent", "is not an agent"},
 	} {
 		k, v, _ := strings.Cut(c.set, "=")
@@ -2293,5 +2295,107 @@ func TestEditSettingsRefusesBadAgentAutoRestarts(t *testing.T) {
 		if !slices.ContainsFunc(r.Problems, func(p Problem) bool { return p.Field == c.field && strings.Contains(p.Reason, c.want) }) {
 			t.Errorf("%s: problems = %+v, want %s with %q", c.value, r.Problems, c.field, c.want)
 		}
+	}
+}
+
+// ADR-0372 § 1: an agent naming a harness by a name with spaces and capitals
+// is saved, written quoted, and reads back; so is a well-formed name flai
+// has no adapter of, since which names a project has is the host's.
+func TestEditSettingsSavesAHarnessName(t *testing.T) {
+	for _, h := range []string{"Claude Code (Default)", "meclod"} {
+		got := editedImage(t, settingsFixture, []Assignment{{"analysis.agent", `{"harness":"` + h + `"}`}}, nil)
+		if m := loaded(t, []byte(got)); m.Analysis.Agent == nil || m.Analysis.Agent.Harness != h {
+			t.Errorf("%s does not read back from:\n%s", h, got)
+		}
+	}
+}
+
+// ADR-0372 § 4: each agent block's enabled is a boolean of the catalog, on
+// by default. false is written into its block, adding the blocks it needs,
+// and reads back; true, or unset, removes it, and the blocks it alone kept,
+// so nothing is written for on. roles.<name>.agent.enabled resolves by
+// pattern, is listed in a refusal, and a
+// built-in role's is refused as its roles.<name>.agent is.
+func TestEditSettingsWritesAgentEnabled(t *testing.T) {
+	bare := "version: 1\nname: demo\nlayout:\n  design: d\n  docs: docs\n  wip: wip\n"
+	// left is what turning it on again leaves: the blocks above the agent's,
+	// which other keys of theirs may still need
+	for _, c := range []struct{ key, written, left string }{
+		{"agent.enabled", "agent:\n  enabled: false\n", ""},
+		{"agent.roles.explore.enabled", "agent:\n  roles:\n    explore:\n      enabled: false\n", ""},
+		{"agent.roles.verify.enabled", "agent:\n  roles:\n    verify:\n      enabled: false\n", ""},
+		{"planning.agent.enabled", "planning:\n  agent:\n    enabled: false\n", "planning:\n"},
+		{"orchestration.agent.enabled", "orchestration:\n  agent:\n    enabled: false\n", "orchestration:\n"},
+		{"analysis.agent.enabled", "analysis:\n  agent:\n    enabled: false\n", "analysis:\n"},
+		{"digest.agent.enabled", "digest:\n  agent:\n    enabled: false\n", "digest:\n"},
+		{"roles.code-reviewer.agent.enabled", "roles:\n  code-reviewer:\n    agent:\n      enabled: false\n", "roles:\n  code-reviewer:\n"},
+	} {
+		s, ok := SettingFor(c.key)
+		if !ok || s.Kind != KindBoolean || s.Default != "true" || !slices.Equal(s.Values, []string{"true", "false"}) || s.Meaning == "" {
+			t.Errorf("%s in the catalog: %+v, %v", c.key, s, ok)
+			continue
+		}
+		got := editedImage(t, bare, []Assignment{{c.key, "false"}}, nil)
+		if got != bare+c.written {
+			t.Errorf("%s=false:\ngot:\n%s\nwant:\n%s", c.key, got, bare+c.written)
+		}
+		m := loaded(t, []byte(got))
+		var v SettingValue
+		if strings.HasPrefix(c.key, "roles.") {
+			v = m.valueOf(s)
+		} else {
+			v = m.SettingValues()[slices.IndexFunc(m.SettingValues(), func(v SettingValue) bool { return v.Key == c.key })]
+		}
+		if !v.Set || v.Value != false {
+			t.Errorf("%s reads back as %+v", c.key, v)
+		}
+		parent, _ := strings.CutSuffix(c.key, ".enabled")
+		var off bool
+		switch {
+		case strings.HasPrefix(c.key, "agent.roles."):
+			role := strings.TrimPrefix(parent, "agent.roles.")
+			off = !m.Agent.Roles[role].IsEnabled()
+		default:
+			off = slices.ContainsFunc(m.KeyedAgents(), func(k KeyedAgent) bool { return k.Key == parent && !k.Agent.IsEnabled() })
+		}
+		if !off {
+			t.Errorf("%s=false: the block is on: %+v", c.key, m.KeyedAgents())
+		}
+		if back := editedImage(t, got, []Assignment{{c.key, "true"}}, nil); back != bare+c.left {
+			t.Errorf("%s=true:\ngot:\n%s\nwant:\n%s", c.key, back, bare+c.left)
+		}
+		if back := editedImage(t, got, nil, []string{c.key}); back != bare+c.left {
+			t.Errorf("%s unset:\ngot:\n%s\nwant:\n%s", c.key, back, bare+c.left)
+		}
+		if back := editedImage(t, bare, []Assignment{{c.key, "true"}}, nil); back != bare {
+			t.Errorf("%s=true into a manifest without it writes:\n%s", c.key, back)
+		}
+	}
+
+	// beside what the block says, true removes the key alone
+	with := imageAgentOnly
+	got := editedImage(t, with, []Assignment{{"agent.enabled", "false"}, {"agent.roles.verify.enabled", "false"}}, nil)
+	want := strings.Replace(imageAgentOnly, "planning:", "  enabled: false\n  roles:\n    verify:\n      enabled: false\nplanning:", 1)
+	if got != want {
+		t.Errorf("beside the harness:\ngot:\n%s\nwant:\n%s", got, want)
+	}
+	if back := editedImage(t, got, []Assignment{{"agent.enabled", "true"}}, []string{"agent.roles.verify.enabled"}); back != imageAgentOnly {
+		t.Errorf("turned on beside the harness:\ngot:\n%s\nwant:\n%s", back, imageAgentOnly)
+	}
+
+	if !slices.Contains(settingKeys(), "roles.<name>.agent.enabled") {
+		t.Errorf("a refusal does not list roles.<name>.agent.enabled: %v", settingKeys())
+	}
+	for _, k := range []string{"roles.Reviewer.agent.enabled", "roles..agent.enabled", "roles.reviewer.enabled"} {
+		if _, ok := SettingFor(k); ok {
+			t.Errorf("%s is a setting", k)
+		}
+	}
+	_, err := EditSettings([]byte(bare), []Assignment{{"roles.planner.agent.enabled", "false"}}, nil)
+	var refused *RefusedError
+	if !errors.As(err, &refused) || !slices.ContainsFunc(refused.Problems, func(p Problem) bool {
+		return p.Field == "roles.planner.agent" && strings.Contains(p.Reason, "is not read: the planner's agent is planning.agent")
+	}) {
+		t.Errorf("a built-in role's: %v", err)
 	}
 }

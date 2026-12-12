@@ -11,6 +11,8 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"unicode"
+	"unicode/utf8"
 
 	"github.com/goccy/go-yaml"
 )
@@ -20,8 +22,10 @@ import (
 // options for that harness. In system-flow.yaml it is the project's default,
 // copied into every story created while it is set; in a story's front matter
 // it is what flai will start the agent for that story with (S-0104). A
-// harness is one flai can start, or none (I-0440); which config keys each
-// understands is up to its adapter, and here each is only checked for shape.
+// harness is one of the project's harnesses by its name, such as
+// Claude Code (Default), an adapter type, or none (ADR-0372 § 1); which names
+// a project has is the host's, so here the name, and each config key, is
+// only checked for shape.
 // Roles are the agents for the parts of a story's work its agent hands to
 // sub-agents (S-0189): explore and verify, by role name, each a harness, a
 // model, and config of its own; the fields above are the story's own.
@@ -34,7 +38,9 @@ import (
 // story's agent on its own (ADR-0368): it too belongs to the project's agent
 // alone, a story's agent and a strategic role's are refused one, and With
 // never carries it; nil leaves the host's agent.auto_restarts, and 0 turns
-// the restarts off.
+// the restarts off. Enabled false turns the agent off (ADR-0372 § 4): flai
+// serve starts nothing for it. It belongs to the block that names it alone:
+// a story's agent is refused one, and With never carries it.
 type Agent struct {
 	Harness  string            `yaml:"harness,omitempty" json:"harness,omitempty"`
 	Model    string            `yaml:"model,omitempty" json:"model,omitempty"`
@@ -44,6 +50,9 @@ type Agent struct {
 	Image    *AgentImage       `yaml:"image,omitempty" json:"image,omitempty"`
 	// AutoRestarts is agent.auto_restarts, a whole number of 0 or more.
 	AutoRestarts *int `yaml:"auto_restarts,omitempty" json:"auto_restarts,omitempty"`
+	// Enabled is the block's enabled: nil or true is on, and only false is
+	// written.
+	Enabled *bool `yaml:"enabled,omitempty" json:"enabled,omitempty"`
 }
 
 // AgentImage is the project's say about the image its agents run in
@@ -68,11 +77,14 @@ const BaseArg = "BASE"
 var argPattern = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*$`)
 
 // Role is the agent for one role of a story's work other than the story's
-// own: what a sub-agent in that role runs (S-0189).
+// own: what a sub-agent in that role runs (S-0189). Enabled false, under the
+// project's agent alone, agent.roles.<role>.enabled, keeps that sub-agent
+// from each story's session (ADR-0372 § 4); nil or true is on.
 type Role struct {
 	Harness string            `yaml:"harness,omitempty" json:"harness,omitempty"`
 	Model   string            `yaml:"model,omitempty" json:"model,omitempty"`
 	Config  map[string]string `yaml:"config,omitempty" json:"config,omitempty"`
+	Enabled *bool             `yaml:"enabled,omitempty" json:"enabled,omitempty"`
 }
 
 // The roles flai's harnesses know; a role is any name of this shape, and an
@@ -82,16 +94,42 @@ const (
 	RoleVerify  = "verify"
 )
 
+// maxHarnessName is the most characters a harness's name has (ADR-0367 § 1),
+// config.MaxHarnessName, which this package cannot read since config imports
+// it.
+const maxHarnessName = 64
+
+// exampleHarness is the harness name a refusal of one suggests.
+const exampleHarness = "Claude Code (Default)"
+
 var (
-	harnessPattern   = regexp.MustCompile(`^[a-z][a-z0-9._-]{0,63}$`)
+	providerPattern  = regexp.MustCompile(`^[a-z][a-z0-9._-]{0,63}$`)
 	modelPattern     = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._:/@+-]{0,127}$`)
 	configKeyPattern = regexp.MustCompile(`^[a-z][a-z0-9_.-]{0,63}$`)
 	rolePattern      = regexp.MustCompile(`^[a-z][a-z0-9_-]{0,31}$`)
 )
 
-// IsZero reports whether nothing is set.
+// IsZero reports whether nothing is set; enabled true says nothing, since
+// it is what an agent is without it.
 func (a *Agent) IsZero() bool {
-	return a == nil || a.Harness == "" && a.Model == "" && a.Provider == "" && len(a.Config) == 0 && len(a.Roles) == 0 && a.Image == nil && a.AutoRestarts == nil
+	return a == nil || a.Harness == "" && a.Model == "" && a.Provider == "" && len(a.Config) == 0 && len(a.Roles) == 0 && a.Image == nil && a.AutoRestarts == nil && a.IsEnabled()
+}
+
+// IsEnabled reports whether the agent is on: true unless its block says
+// enabled: false (ADR-0372 § 4). A nil agent is on.
+func (a *Agent) IsEnabled() bool {
+	return a == nil || enabled(a.Enabled)
+}
+
+// IsEnabled reports whether the role is on: true unless it says enabled:
+// false.
+func (r Role) IsEnabled() bool {
+	return enabled(r.Enabled)
+}
+
+// enabled is an enabled key's value: nil, absent, is on.
+func enabled(b *bool) bool {
+	return b == nil || *b
 }
 
 // ConfigKeys are the role's config keys in order.
@@ -99,13 +137,13 @@ func (r Role) ConfigKeys() []string {
 	return sortedKeys(r.Config)
 }
 
-// IsZero reports whether the role sets nothing.
+// IsZero reports whether the role sets nothing; enabled true says nothing.
 func (r Role) IsZero() bool {
-	return r.Harness == "" && r.Model == "" && len(r.Config) == 0
+	return r.Harness == "" && r.Model == "" && len(r.Config) == 0 && r.IsEnabled()
 }
 
-// Validate checks each part's shape: a harness flai can start, or none, an
-// identifier for the provider, a model ID for the model, config keys that
+// Validate checks each part's shape: a harness's name by ADR-0367 § 1's rule,
+// or none, an identifier for the provider, a model ID for the model, config keys that
 // are identifiers with values on one line, and role names that are
 // identifiers, each role setting something and checked the same way.
 func (a *Agent) Validate() error {
@@ -121,13 +159,25 @@ func (a *Agent) Problems() []string {
 	return a.problems("agent")
 }
 
-// StoryProblems are what Validate finds in a story's own agent block, and
-// an auto_restarts it names: the limit is the project's, not a story's
-// (ADR-0368).
+// StoryProblems are what Validate finds in a story's own agent block, an
+// auto_restarts it names: the limit is the project's, not a story's
+// (ADR-0368); and an enabled it or one of its roles names: turning an agent
+// off is the project's (ADR-0372 § 4).
 func (a *Agent) StoryProblems() []string {
 	errs := a.Problems()
-	if a != nil && a.AutoRestarts != nil {
+	if a == nil {
+		return errs
+	}
+	if a.AutoRestarts != nil {
 		errs = append(errs, fmt.Sprintf("agent auto_restarts is the project's alone, not a story's; set it with flai manifest set agent.auto_restarts <n> in %s, or leave it out here", File))
+	}
+	if a.Enabled != nil {
+		errs = append(errs, fmt.Sprintf("agent enabled is not a story's: a story is kept from its agent with harness: none, and the project's story agent is turned off with flai manifest set agent.enabled false in %s; leave enabled out here", File))
+	}
+	for _, n := range a.RoleNames() {
+		if a.Roles[n].Enabled != nil {
+			errs = append(errs, fmt.Sprintf("agent role %s enabled is not a story's: the %s sub-agent is turned off for every story with flai manifest set agent.roles.%s.enabled false in %s; leave enabled out here", n, n, n, File))
+		}
 	}
 	return errs
 }
@@ -148,7 +198,7 @@ func (a *Agent) problems(what string) []string {
 		return nil
 	}
 	errs := validate(what, a.Harness, a.Model, a.Config)
-	if a.Provider != "" && !harnessPattern.MatchString(a.Provider) {
+	if a.Provider != "" && !providerPattern.MatchString(a.Provider) {
 		errs = append(errs, fmt.Sprintf("%s provider %q is not a name such as litellm or openrouter (lower case letters, digits, . _ -)", what, a.Provider))
 	}
 	for _, n := range a.RoleNames() {
@@ -160,6 +210,9 @@ func (a *Agent) problems(what string) []string {
 			errs = append(errs, fmt.Sprintf("%s role %s sets nothing; give it a harness, a model, or config, or leave it out", what, n))
 		default:
 			errs = append(errs, validate(what+" role "+n, r.Harness, r.Model, r.Config)...)
+		}
+		if r.Enabled != nil && what != "agent" {
+			errs = append(errs, fmt.Sprintf("%s role %s enabled is the project's agent's alone; turn the %s sub-agent off with flai manifest set agent.roles.%s.enabled false in %s, or leave it out here", what, n, n, n, File))
 		}
 	}
 	errs = append(errs, a.Image.problems(what)...)
@@ -228,14 +281,17 @@ func (i *AgentImage) argProblems(what string) []string {
 	return errs
 }
 
+// validate is what is wrong with an agent's or a role's harness, model, and
+// config under the block what. The harness is checked only for its name's
+// shape (ADR-0372 § 1): whether the host lists it for the project is flai
+// check's warning and the start's to say, since the host's harnesses are not
+// the repository's.
 func validate(what, harness, model string, config map[string]string) []string {
 	var errs []string
-	switch {
-	case harness == "":
-	case !harnessPattern.MatchString(harness):
-		errs = append(errs, fmt.Sprintf("%s harness %q is not a name such as claude-code (lower case letters, digits, . _ -)", what, harness))
-	case harness != HarnessNone && !slices.Contains(startable, harness):
-		errs = append(errs, fmt.Sprintf("%s harness %q is not a harness flai can start; it can start %s: name one of those, or none for an agent that runs elsewhere", what, harness, strings.Join(startable, ", ")))
+	if harness != "" {
+		if problem := harnessNameProblem(harness); problem != "" {
+			errs = append(errs, fmt.Sprintf("%s harness %q %s: name a harness with 1 to %d characters, no control character, no leading or trailing space, and no leading \"-\", such as %q, or none for an agent that runs elsewhere", what, harness, problem, maxHarnessName, exampleHarness))
+		}
 	}
 	if model != "" && !modelPattern.MatchString(model) {
 		errs = append(errs, fmt.Sprintf("%s model %q is not a model ID such as claude-opus-5-5", what, model))
@@ -251,18 +307,41 @@ func validate(what, harness, model string, config map[string]string) []string {
 	return errs
 }
 
+// harnessNameProblem says what is wrong with a harness's name by ADR-0367
+// § 1's rule, as config.CheckHarnessName does, which this package cannot call
+// since config imports it: 1 to maxHarnessName characters of valid UTF-8, no
+// control character, no leading or trailing space, and no leading "-". Empty
+// for a name that keeps the rule.
+func harnessNameProblem(name string) string {
+	switch n := utf8.RuneCountInString(name); {
+	case name == "":
+		return "is empty"
+	case !utf8.ValidString(name):
+		return "is not valid UTF-8"
+	case n > maxHarnessName:
+		return fmt.Sprintf("is %d characters long", n)
+	case strings.ContainsFunc(name, unicode.IsControl):
+		return "holds a control character"
+	case strings.TrimSpace(name) != name:
+		return "starts or ends with a space"
+	case strings.HasPrefix(name, "-"):
+		return `starts with "-", which reads as a flag`
+	}
+	return ""
+}
+
 // Same reports whether a and b say the same thing, roles included; nothing
-// set is the same as nil.
+// set is the same as nil, and enabled true the same as no enabled.
 func (a *Agent) Same(b *Agent) bool {
 	if a.IsZero() || b.IsZero() {
 		return a.IsZero() && b.IsZero()
 	}
-	if a.Harness != b.Harness || a.Model != b.Model || a.Provider != b.Provider || !sameConfig(a.Config, b.Config) || len(a.Roles) != len(b.Roles) || !sameImage(a.Image, b.Image) || !sameCount(a.AutoRestarts, b.AutoRestarts) {
+	if a.Harness != b.Harness || a.Model != b.Model || a.Provider != b.Provider || !sameConfig(a.Config, b.Config) || len(a.Roles) != len(b.Roles) || !sameImage(a.Image, b.Image) || !sameCount(a.AutoRestarts, b.AutoRestarts) || a.IsEnabled() != b.IsEnabled() {
 		return false
 	}
 	for n, r := range a.Roles {
 		s, ok := b.Roles[n]
-		if !ok || r.Harness != s.Harness || r.Model != s.Model || !sameConfig(r.Config, s.Config) {
+		if !ok || r.Harness != s.Harness || r.Model != s.Model || !sameConfig(r.Config, s.Config) || r.IsEnabled() != s.IsEnabled() {
 			return false
 		}
 	}
@@ -316,6 +395,7 @@ func (a *Agent) Clone() *Agent {
 		c.Roles = make(map[string]Role, len(a.Roles))
 		for n, r := range a.Roles {
 			r.Config = maps.Clone(r.Config)
+			r.Enabled = cloneBool(r.Enabled)
 			c.Roles[n] = r
 		}
 	}
@@ -324,7 +404,17 @@ func (a *Agent) Clone() *Agent {
 		n := *a.AutoRestarts
 		c.AutoRestarts = &n
 	}
+	c.Enabled = cloneBool(a.Enabled)
 	return &c
+}
+
+// cloneBool is a copy of b that shares nothing with it; nil for nil.
+func cloneBool(b *bool) *bool {
+	if b == nil {
+		return nil
+	}
+	v := *b
+	return &v
 }
 
 // RoleNames are the roles' names in order.
@@ -355,7 +445,11 @@ func (a *Agent) ConfigKeys() []string {
 // With is a with over's harness, model, and provider where over sets them,
 // and their configs merged key by key, over's winning; each role is merged
 // the same way, role by role. Neither side's image nor auto_restarts is
-// carried: they are the project's alone. Nil when the result is empty.
+// carried: they are the project's alone. Neither side's enabled is carried
+// either, the agent's or any role's, even a role only one side names
+// (ADR-0372 § 4): enabled belongs to the block that names it, which flai
+// serve reads at each start, and a story's agent, made with With from the
+// project's, is refused one. Nil when the result is empty.
 func (a *Agent) With(over *Agent) *Agent {
 	out := &Agent{}
 	for _, x := range []*Agent{a, over} {
@@ -367,11 +461,15 @@ func (a *Agent) With(over *Agent) *Agent {
 			out.Provider = x.Provider
 		}
 		for n, r := range x.Roles {
+			o := out.Roles[n]
+			o.Harness, o.Model, o.Config = merge(o.Harness, o.Model, o.Config, r.Harness, r.Model, r.Config)
+			if o.IsZero() {
+				// a role that said only enabled says nothing here
+				continue
+			}
 			if out.Roles == nil {
 				out.Roles = map[string]Role{}
 			}
-			o := out.Roles[n]
-			o.Harness, o.Model, o.Config = merge(o.Harness, o.Model, o.Config, r.Harness, r.Model, r.Config)
 			out.Roles[n] = o
 		}
 	}
@@ -390,8 +488,10 @@ const BuiltinHarness = "claude-code"
 const HarnessNone = "none"
 
 // startable are the harnesses flai can start, sorted: the names of
-// harness.Adapters, which this package cannot read since harness imports it;
-// a test in harness keeps the two in step (I-0440).
+// harness.Adapters, the adapter types, which this package cannot read since
+// harness imports it; a test in harness keeps the two in step (I-0440). An
+// agent's harness of one of these names that the project's list does not
+// hold still resolves to its adapter (ADR-0372 § 2).
 var startable = []string{BuiltinHarness, "command", "container", "opencode"}
 
 // StartableHarnesses are the names of the harnesses flai can start, sorted.
@@ -543,32 +643,22 @@ func ParseRoles(harnesses, models, configs []string) (map[string]Role, error) {
 // this key, and the rest of the file is the operator's. An image a does not
 // name is kept as the file names it, since setting or clearing the agent that
 // works the stories leaves the project's image alone (S-0510); so is an
-// auto_restarts a does not name (ADR-0368).
+// auto_restarts a does not name (ADR-0368), and an enabled, the agent's or a
+// role's, a does not name (ADR-0372 § 4), since With, which flai agent set
+// builds a from, never carries one: turning an agent or a role off and on is
+// flai manifest set's.
 func WriteAgent(path string, a *Agent) error {
 	data, err := os.ReadFile(path)
 	if err != nil {
 		return err
 	}
-	if a == nil || a.Image == nil || a.AutoRestarts == nil {
-		var was struct {
-			Agent *Agent `yaml:"agent"`
-		}
-		if err := yaml.Unmarshal(data, &was); err != nil {
-			return fmt.Errorf("read the agent image and auto_restarts %s names: %w; fix its YAML by hand, then run this again", path, err)
-		}
-		if was.Agent != nil && (was.Agent.Image != nil && (a == nil || a.Image == nil) || was.Agent.AutoRestarts != nil && (a == nil || a.AutoRestarts == nil)) {
-			a = a.Clone()
-			if a == nil {
-				a = &Agent{}
-			}
-			if a.Image == nil {
-				a.Image = was.Agent.Image
-			}
-			if a.AutoRestarts == nil {
-				a.AutoRestarts = was.Agent.AutoRestarts
-			}
-		}
+	var was struct {
+		Agent *Agent `yaml:"agent"`
 	}
+	if err := yaml.Unmarshal(data, &was); err != nil {
+		return fmt.Errorf("read the agent image, auto_restarts, and enabled %s names: %w; fix its YAML by hand, then run this again", path, err)
+	}
+	a = a.keeping(was.Agent)
 	if err := a.Validate(); err != nil {
 		return err
 	}
@@ -594,6 +684,54 @@ func WriteAgent(path string, a *Agent) error {
 	return os.WriteFile(path, []byte(out), 0o644)
 }
 
+// keeping is a with what was, the agent block the file names, says that a
+// leaves out and WriteAgent keeps: the image, auto_restarts, and enabled, the
+// agent's and each role's, a role that said only enabled kept with it. a
+// itself when there is nothing to keep; otherwise a copy, a not changed.
+func (a *Agent) keeping(was *Agent) *Agent {
+	if was == nil {
+		return a
+	}
+	keep := was.Image != nil && (a == nil || a.Image == nil) ||
+		was.AutoRestarts != nil && (a == nil || a.AutoRestarts == nil) ||
+		was.Enabled != nil && (a == nil || a.Enabled == nil)
+	for n, r := range was.Roles {
+		keep = keep || r.Enabled != nil && (a == nil || a.Roles[n].Enabled == nil)
+	}
+	if !keep {
+		return a
+	}
+	out := a.Clone()
+	if out == nil {
+		out = &Agent{}
+	}
+	if out.Image == nil {
+		out.Image = was.Image.clone()
+	}
+	if out.AutoRestarts == nil && was.AutoRestarts != nil {
+		n := *was.AutoRestarts
+		out.AutoRestarts = &n
+	}
+	if out.Enabled == nil {
+		out.Enabled = cloneBool(was.Enabled)
+	}
+	for n, r := range was.Roles {
+		if r.Enabled == nil {
+			continue
+		}
+		o := out.Roles[n]
+		if o.Enabled != nil {
+			continue
+		}
+		o.Enabled = cloneBool(r.Enabled)
+		if out.Roles == nil {
+			out.Roles = map[string]Role{}
+		}
+		out.Roles[n] = o
+	}
+	return out
+}
+
 // AgentBlock renders an agent block at indent, as system-flow.yaml and a
 // story's front matter write it.
 func AgentBlock(a *Agent, indent string) string {
@@ -603,12 +741,12 @@ func AgentBlock(a *Agent, indent string) string {
 
 // agentFields are the fields an agent sets, in the order its block has them.
 func agentFields(a *Agent) []mapField {
-	out := workFields(a.Harness, a.Model, a.Provider, a.Config)
+	out := workFields(a.Harness, a.Model, a.Provider, a.Config, a.Enabled)
 	if len(a.Roles) > 0 {
 		roles := []mapField{}
 		for _, n := range a.RoleNames() {
 			r := a.Roles[n]
-			roles = append(roles, mapField{key: n, fields: workFields(r.Harness, r.Model, "", r.Config)})
+			roles = append(roles, mapField{key: n, fields: workFields(r.Harness, r.Model, "", r.Config, r.Enabled)})
 		}
 		out = append(out, mapField{key: "roles", fields: roles})
 	}
@@ -628,8 +766,10 @@ func agentFields(a *Agent) []mapField {
 	return out
 }
 
-// workFields are the fields an agent and a role of one have in common.
-func workFields(harness, model, provider string, config map[string]string) []mapField {
+// workFields are the fields an agent and a role of one have in common;
+// enabled is written only when it is false, since on is what no enabled
+// says (ADR-0372 § 4).
+func workFields(harness, model, provider string, config map[string]string, on *bool) []mapField {
 	out := []mapField{}
 	for _, f := range []mapField{{key: "harness", value: harness}, {key: "model", value: model}, {key: "provider", value: provider}} {
 		if f.value != "" {
@@ -638,6 +778,9 @@ func workFields(harness, model, provider string, config map[string]string) []map
 	}
 	if len(config) > 0 {
 		out = append(out, mapField{key: "config", fields: textFields(config)})
+	}
+	if !enabled(on) {
+		out = append(out, mapField{key: "enabled", value: "false"})
 	}
 	return out
 }

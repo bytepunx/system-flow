@@ -1743,16 +1743,16 @@ func TestSettingsManifestSavesThroughFlaiManifestSet(t *testing.T) {
 	}
 }
 
-// S-0918 (I-0440): the dashboard's save of an analysis.agent whose harness
-// flai cannot start, as it saved meclod, is refused before flai manifest set
+// S-0918 (I-0440), ADR-0372 § 1: the dashboard's save of an analysis.agent
+// whose harness breaks the name rule is refused before flai manifest set
 // runs, with the field and the reason in Data, so nothing writes the
 // manifest.
-func TestSettingsManifestRefusesAnAgentHarnessFlaiCannotStart(t *testing.T) {
+func TestSettingsManifestRefusesAnAgentHarnessThatIsNotAName(t *testing.T) {
 	p := withDocs(t)
 	rec := &recorder{}
 	host := Host{Enabled: func(a, root string) bool { return a == ActionSettings && root == p.Root }, Record: func(Entry) {}}
 	m := writeMethods(rec.run, time.Now, host)["settings.manifest"]
-	res, e := m(context.Background(), p, json.RawMessage(`{"set":{"analysis.agent":{"harness":"meclod"}},`+rid+`}`))
+	res, e := m(context.Background(), p, json.RawMessage(`{"set":{"analysis.agent":{"harness":"-meclod"}},`+rid+`}`))
 	if e == nil || e.Code != channel.CodeInvalidParams {
 		t.Fatalf("want the save refused, got %+v %+v", res, e)
 	}
@@ -1760,7 +1760,7 @@ func TestSettingsManifestRefusesAnAgentHarnessFlaiCannotStart(t *testing.T) {
 	var got struct {
 		Refused []struct{ Field, Reason string } `json:"refused"`
 	}
-	says := `harness "meclod" is not a harness flai can start; it can start claude-code, command, container, opencode: name one of those, or none for an agent that runs elsewhere`
+	says := `harness "-meclod" starts with "-", which reads as a flag`
 	if json.Unmarshal(data, &got) != nil || len(got.Refused) != 1 || got.Refused[0].Field != "analysis.agent" || !strings.Contains(got.Refused[0].Reason, says) {
 		t.Errorf("the refusal carries the field and the reason %q: %s", says, data)
 	}
@@ -3539,8 +3539,8 @@ func TestTheAgentReachesFlaiAsFlags(t *testing.T) {
 	if _, e := run("item.new", `{"type":"epic","title":"T","body":"b","request_id":"req-00000002","agent":{"model":"x"}}`); e == nil {
 		t.Error("an epic was given an agent")
 	}
-	if _, e := run("item.new", `{"type":"story","title":"T","body":"b","request_id":"req-00000003","agent":{"harness":"; rm -rf /"}}`); e == nil {
-		t.Error("an invalid harness reached a command line")
+	if _, e := run("item.new", `{"type":"story","title":"T","body":"b","request_id":"req-00000003","agent":{"harness":"--rm -rf /"}}`); e == nil {
+		t.Error("a harness that reads as a flag reached a command line")
 	}
 	if _, e := run("item.new", `{"type":"story","title":"T","body":"b","request_id":"req-00000008","agent":{"provider":"--help"}}`); e == nil {
 		t.Error("an invalid provider reached a command line")

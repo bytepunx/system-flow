@@ -13,6 +13,7 @@ import (
 	"github.com/goccy/go-yaml/ast"
 	"github.com/goccy/go-yaml/parser"
 
+	"github.com/bytepunx/system-flow/flai/internal/config"
 	"github.com/bytepunx/system-flow/flai/internal/manifest"
 	"github.com/bytepunx/system-flow/flai/internal/workflow"
 	"github.com/bytepunx/system-flow/flai/internal/workitem"
@@ -134,6 +135,55 @@ func (c *checker) retiredProviders() {
 	for _, a := range m.AgentProviders() {
 		block, _, _ := strings.Cut(a.Key, ".")
 		c.advise("manifest.provider", mf, keyLine(mf, block), "%s.provider %s is retired (ADR-0369): a harness carries its own provider, and an agent that names one is not started; set the gateway on the harness the agent runs on with %s, and remove %s.provider from %s", a.Key, a.Provider, manifest.HarnessAdvice(a.Harness, m.Providers[a.Provider]), a.Key, manifest.File)
+	}
+}
+
+// codeAgentHarness is the advisory on an agent of the manifest whose harness
+// the host does not list for the project (ADR-0372 § 1).
+const codeAgentHarness = "agent.harness"
+
+// agentHarnesses adds agent.harness for each agent block of the manifest
+// (manifest.KeyedAgents), and each role under one, whose harness is not
+// empty, not none, not an adapter type, which still resolves for a manifest
+// older than ADR-0372 (manifest.StartableHarnesses), and not a name cfg's
+// list of the project's harnesses holds, for the project whose main checkout
+// is repo's (config.AgentStart.ProjectHarnesses); a configuration that could
+// not be read is the zero cfg, whose list is Claude Code (Default) alone.
+// Each is a warning --strict passes over, marked unchecked with
+// system-flow.yaml as its path, as the host's other findings are
+// (addHostFinding): the host's harnesses are not the repository's, so a check
+// on another host or in CI, which lists none of the operator's, must not fail
+// (ADR-0372 § 1). It is on the line of the block's top-level key, and names
+// the key, the dashboard's Harnesses page, the command that adds the harness,
+// and the names the project has.
+func agentHarnesses(res *Result, repo *workitem.Repo, cfg config.Config) {
+	main := repo.MainRoot
+	if main == "" {
+		main = repo.Root
+	}
+	var listed []string
+	for _, h := range cfg.Agent.ProjectHarnesses(main) {
+		listed = append(listed, h.Name)
+	}
+	types := manifest.StartableHarnesses()
+	mf := filepath.Join(repo.Root, manifest.File)
+	warn := func(key, harness string) {
+		if harness == "" || harness == manifest.HarnessNone || slices.Contains(types, harness) || slices.Contains(listed, harness) {
+			return
+		}
+		block, _, _ := strings.Cut(key, ".")
+		res.Findings = append(res.Findings, Finding{Level: Warning, Rule: codeAgentHarness, Path: manifest.File, Line: keyLine(mf, block),
+			Message: fmt.Sprintf("%s names harness %q, which the host does not list for this project; add it on the dashboard's Harnesses page, /settings/harnesses, or with flai serve agent harness %q --add --type <type>, <type> one of %s, or name one the project has (%s)",
+				key, harness, harness, strings.Join(types, ", "), strings.Join(listed, ", ")),
+			advisory: true, unchecked: true})
+		res.Warnings++
+		res.Advisory++
+	}
+	for _, k := range repo.Manifest.KeyedAgents() {
+		warn(k.Key, k.Agent.Harness)
+		for _, n := range k.Agent.RoleNames() {
+			warn(k.Key+".roles."+n, k.Agent.Roles[n].Harness)
+		}
 	}
 }
 

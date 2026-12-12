@@ -286,6 +286,40 @@ func (m Manifest) ScheduleSetting(setting string) (string, *cron.Schedule, error
 	return m.Roles[name].Schedule, s, err
 }
 
+// KeyedAgent is one agent block the manifest configures, by its key, such as
+// planning.agent or roles.reviewer.agent.
+type KeyedAgent struct {
+	Key   string
+	Agent *Agent
+}
+
+// KeyedAgents are the agent blocks the manifest sets, each with its enabled
+// as written (ADR-0372 § 4): agent, planning.agent, orchestration.agent,
+// analysis.agent, digest.agent, then each roles.<name>.agent by name, in
+// that order. A built-in role's roles.<name>.agent, which nothing reads
+// (RoleErrors), is left out, and so is a block that is not there.
+func (m Manifest) KeyedAgents() []KeyedAgent {
+	all := []KeyedAgent{
+		{"agent", m.Agent},
+		{"planning.agent", m.Planning.Agent},
+		{"orchestration.agent", m.Orchestration.Agent},
+		{"analysis.agent", m.Analysis.Agent},
+		{"digest.agent", m.Digest.Agent},
+	}
+	for _, name := range sortedKeys(m.Roles) {
+		if !BuiltinRole(name) {
+			all = append(all, KeyedAgent{"roles." + name + ".agent", m.Roles[name].Agent})
+		}
+	}
+	out := all[:0]
+	for _, k := range all {
+		if k.Agent != nil {
+			out = append(out, k)
+		}
+	}
+	return out
+}
+
 // RoleAgent is the agent the role name is started with: roles.<name>.agent
 // merged over the project's agent, as PlanningAgent is; for a built-in role,
 // the agent its own block gives, such as PlanningAgent for the planner. Nil

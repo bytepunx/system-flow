@@ -50,7 +50,9 @@ type Manifest struct {
 	// default TestTiers gives; an empty list means none.
 	Tests []TestTier `yaml:"tests,omitempty" json:"tests,omitempty"`
 	// Agent is the project's default agent, copied into every story created
-	// while it is set (S-0103). flai agent sets it.
+	// while it is set (S-0103). flai agent sets it. Its enabled, and that of
+	// each of its roles, is not copied (ADR-0372 § 4): flai manifest set
+	// agent.enabled turns every story's agent off.
 	Agent *Agent `yaml:"agent,omitempty" json:"agent,omitempty"`
 	// Providers are retired (ADR-0369): a harness carries its own provider.
 	// They are parsed only so that an old manifest loads and flai check

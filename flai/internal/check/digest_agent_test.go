@@ -16,12 +16,12 @@ func TestDigestAgentIsChecked(t *testing.T) {
 			t.Errorf("a valid digest block %q: %+v", extra, got)
 		}
 	}
-	got := findings(t, planningProject(t, "digest:\n  agent:\n    harness: Claude Code\n"), "manifest.digest")
+	got := findings(t, planningProject(t, "digest:\n  agent:\n    harness: \" Claude Code\"\n"), "manifest.digest")
 	if len(got) != 1 {
 		t.Fatalf("want one error, the agent: %+v", got)
 	}
 	f := got[0]
-	if want := `digest.agent harness "Claude Code" is not a name such as claude-code`; f.Level != Error || f.Path != "system-flow.yaml" || f.Line != 8 || !strings.Contains(f.Message, want) {
+	if want := `digest.agent harness " Claude Code" starts or ends with a space`; f.Level != Error || f.Path != "system-flow.yaml" || f.Line != 8 || !strings.Contains(f.Message, want) {
 		t.Errorf("finding: %+v, want an error on line 8 saying %q", f, want)
 	}
 }

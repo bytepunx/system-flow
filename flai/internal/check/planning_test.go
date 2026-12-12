@@ -105,7 +105,7 @@ func TestAFrontMatterProblemHoldingASemicolonIsOneFinding(t *testing.T) {
 	if f.Line != keyLine(s.Path, "agent") || f.Line == 1 || !strings.HasPrefix(f.Message, "agent role verify sets nothing; give it") {
 		t.Errorf("want an error on the agent line saying the role sets nothing: %+v", f)
 	}
-	s.Agent = &manifest.Agent{Harness: "Claude Code", Model: "opus 5"}
+	s.Agent = &manifest.Agent{Harness: "-Claude Code", Model: "opus 5"}
 	if err := repo.Save(s); err != nil {
 		t.Fatal(err)
 	}

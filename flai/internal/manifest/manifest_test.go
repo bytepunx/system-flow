@@ -628,7 +628,7 @@ func TestRoleAgent(t *testing.T) {
 		a    *Agent
 		want string
 	}{
-		{&Agent{Harness: "Claude Code"}, `roles.reviewer.agent harness "Claude Code" is not a name such as claude-code`},
+		{&Agent{Harness: " Claude Code"}, `roles.reviewer.agent harness " Claude Code" starts or ends with a space`},
 		{&Agent{Model: "has space"}, `roles.reviewer.agent model "has space" is not a model ID`},
 		{&Agent{Config: map[string]string{"k": "two\nlines"}}, "roles.reviewer.agent config k spans lines"},
 		{&Agent{Roles: map[string]Role{"verify": {}}}, "roles.reviewer.agent role verify sets nothing"},
@@ -920,7 +920,7 @@ func TestOrchestrationAgent(t *testing.T) {
 		a    *Agent
 		want string
 	}{
-		{&Agent{Harness: "Claude Code"}, `orchestration.agent harness "Claude Code" is not a name such as claude-code`},
+		{&Agent{Harness: " Claude Code"}, `orchestration.agent harness " Claude Code" starts or ends with a space`},
 		{&Agent{Model: "has space"}, `orchestration.agent model "has space" is not a model ID`},
 		{&Agent{Config: map[string]string{"k": "two\nlines"}}, "orchestration.agent config k spans lines"},
 		{&Agent{Roles: map[string]Role{"verify": {}}}, "orchestration.agent role verify sets nothing"},
@@ -970,7 +970,7 @@ func TestPlanningAgent(t *testing.T) {
 		a    *Agent
 		want string
 	}{
-		{&Agent{Harness: "Claude Code"}, `planning.agent harness "Claude Code" is not a name such as claude-code`},
+		{&Agent{Harness: " Claude Code"}, `planning.agent harness " Claude Code" starts or ends with a space`},
 		{&Agent{Model: "has space"}, `planning.agent model "has space" is not a model ID`},
 		{&Agent{Config: map[string]string{"k": "two\nlines"}}, "planning.agent config k spans lines"},
 		{&Agent{Roles: map[string]Role{"verify": {}}}, "planning.agent role verify sets nothing"},
@@ -1108,7 +1108,7 @@ func TestAnalysisAgent(t *testing.T) {
 		a    *Agent
 		want string
 	}{
-		{&Agent{Harness: "Claude Code"}, `analysis.agent harness "Claude Code" is not a name such as claude-code`},
+		{&Agent{Harness: " Claude Code"}, `analysis.agent harness " Claude Code" starts or ends with a space`},
 		{&Agent{Model: "has space"}, `analysis.agent model "has space" is not a model ID`},
 		{&Agent{Config: map[string]string{"k": "two\nlines"}}, "analysis.agent config k spans lines"},
 		{&Agent{Roles: map[string]Role{"verify": {}}}, "analysis.agent role verify sets nothing"},
@@ -1167,7 +1167,7 @@ func TestDigestAgent(t *testing.T) {
 		a    *Agent
 		want string
 	}{
-		{&Agent{Harness: "Claude Code"}, `digest.agent harness "Claude Code" is not a name such as claude-code`},
+		{&Agent{Harness: " Claude Code"}, `digest.agent harness " Claude Code" starts or ends with a space`},
 		{&Agent{Model: "has space"}, `digest.agent model "has space" is not a model ID`},
 		{&Agent{Config: map[string]string{"k": "two\nlines"}}, "digest.agent config k spans lines"},
 		{&Agent{Roles: map[string]Role{"verify": {}}}, "digest.agent role verify sets nothing"},
@@ -1267,7 +1267,7 @@ func TestDigestCompactAfter(t *testing.T) {
 			t.Errorf("%q: errors %q, want one saying %q", bad, errs, want)
 		}
 	}
-	both := (Digest{Schedule: "weekly", CompactAfter: "-1h", Agent: &Agent{Harness: "Claude Code"}}).Errors()
+	both := (Digest{Schedule: "weekly", CompactAfter: "-1h", Agent: &Agent{Harness: " Claude Code"}}).Errors()
 	if len(both) != 3 || !strings.HasPrefix(both[0], "digest.schedule ") || !strings.HasPrefix(both[1], "digest.compact_after ") || !strings.HasPrefix(both[2], "digest.agent ") {
 		t.Errorf("the schedule's, the window's, and the agent's errors, in that order: %q", both)
 	}
@@ -1445,12 +1445,12 @@ func TestDigestAgentSetting(t *testing.T) {
 	if a, ok := value.Value.(*Agent); !value.Set || !ok || a.Model != "claude-sonnet-5" {
 		t.Errorf("digest.agent = %+v", value)
 	}
-	_, err = EditSettings([]byte(base), []Assignment{{"digest.agent", `{"harness":"Bad Harness"}`}}, nil)
+	_, err = EditSettings([]byte(base), []Assignment{{"digest.agent", `{"harness":" Bad Harness"}`}}, nil)
 	var refused *RefusedError
 	if !errors.As(err, &refused) {
 		t.Fatalf("want a refusal, got %v", err)
 	}
-	if i := slices.IndexFunc(refused.Problems, func(p Problem) bool { return p.Field == "digest.agent" }); i < 0 || !strings.Contains(refused.Problems[i].Reason, "is not a name such as claude-code") {
+	if i := slices.IndexFunc(refused.Problems, func(p Problem) bool { return p.Field == "digest.agent" }); i < 0 || !strings.Contains(refused.Problems[i].Reason, "starts or ends with a space") {
 		t.Errorf("refusal %+v", refused.Problems)
 	}
 }

@@ -151,3 +151,67 @@ func TestHostProvidersAreRetired(t *testing.T) {
 		}
 	}
 }
+
+// ADR-0372 § 1: an agent block of the manifest, or a role under one, whose
+// harness the host does not list for the project and that is not an adapter
+// type is an agent.harness warning --strict passes over, marked unchecked,
+// on its block's line, naming its key, the Harnesses page, the command that
+// adds it, and the names the project has. An adapter type, none, no harness,
+// and a name the host lists, the project's own or a host-wide one, get none;
+// a configuration that cannot be read lists Claude Code (Default) alone.
+// Run, which reads no host configuration, never reports it.
+func TestAgentHarnessTheHostDoesNotListIsAWarning(t *testing.T) {
+	repo := planningProject(t, "agent:\n  harness: Claude Code (Default)\n  roles:\n    verify:\n      harness: \"Claude Code (slow)\"\n    explore:\n      harness: claude-code\n"+
+		"planning:\n  agent:\n    harness: \"Claude Code (fast)\"\n"+
+		"orchestration:\n  agent:\n    harness: none\n"+
+		"analysis:\n  agent:\n    harness: Work Box\n"+
+		"digest:\n  agent:\n    harness: opencode\n"+
+		"roles:\n  reviewer:\n    agent:\n      harness: meclod\n      enabled: false\n")
+	main := repo.MainRoot
+	if main == "" {
+		main = repo.Root
+	}
+	cfg := config.Config{Agent: config.AgentStart{
+		Harnesses: map[string]config.HarnessHost{"Work Box": {Type: config.ContainerHarness}},
+		Projects:  map[string]config.ProjectAgent{main: {Harnesses: map[string]config.HarnessHost{"Claude Code (fast)": {Type: "claude-code"}}}},
+	}}
+	res := &Result{}
+	HostChecks(res, repo, func() (config.Config, bool) { return cfg, true })
+	got := agentHarnessFindings(res)
+	if len(got) != 2 || res.Warnings != 2 || res.Advisory != 2 || !res.OK(true) {
+		t.Fatalf("want two advisory warnings: %+v, %+v", got, res)
+	}
+	for i, c := range []struct {
+		line int
+		want string
+	}{
+		{8, `agent.roles.verify names harness "Claude Code (slow)", which the host does not list for this project; add it on the dashboard's Harnesses page, /settings/harnesses, or with flai serve agent harness "Claude Code (slow)" --add --type <type>, <type> one of claude-code, command, container, opencode, or name one the project has (Claude Code (Default), Claude Code (fast), Work Box)`},
+		{27, `roles.reviewer.agent names harness "meclod", which the host does not list for this project; add it on the dashboard's Harnesses page, /settings/harnesses, or with flai serve agent harness "meclod" --add --type <type>`},
+	} {
+		f := got[i]
+		if f.Level != Warning || f.Path != manifest.File || f.Line != c.line || !f.advisory || !f.unchecked || !strings.HasPrefix(f.Message, c.want) {
+			t.Errorf("finding %d: %+v, want an advisory, unchecked warning on line %d saying %q", i, f, c.line, c.want)
+		}
+	}
+
+	res = &Result{}
+	HostChecks(res, repo, func() (config.Config, bool) { return cfg, false })
+	got = agentHarnessFindings(res)
+	if len(got) != 4 || !strings.HasSuffix(got[0].Message, "or name one the project has (Claude Code (Default))") {
+		t.Errorf("an unread configuration lists Claude Code (Default) alone: %+v", got)
+	}
+	if got := findings(t, repo, codeAgentHarness); len(got) != 0 {
+		t.Errorf("Run reports it: %+v", got)
+	}
+}
+
+// agentHarnessFindings is res's agent.harness findings.
+func agentHarnessFindings(res *Result) []Finding {
+	var out []Finding
+	for _, f := range res.Findings {
+		if f.Rule == codeAgentHarness {
+			out = append(out, f)
+		}
+	}
+	return out
+}

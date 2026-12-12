@@ -1,6 +1,7 @@
 package manifest
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"slices"
@@ -65,7 +66,7 @@ func TestAgentValidate(t *testing.T) {
 		t.Errorf("good: %v", err)
 	}
 	for _, bad := range []*Agent{
-		{Harness: "Claude Code"},
+		{Harness: " Claude Code"},
 		{Model: "has space"},
 		{Config: map[string]string{"Bad Key": "x"}},
 		{Config: map[string]string{"k": "two\nlines"}},
@@ -76,31 +77,44 @@ func TestAgentValidate(t *testing.T) {
 	}
 }
 
-// I-0440: a harness of the right shape that flai cannot start, such as
-// meclod, is refused for the agent and for a role, naming the harnesses flai
-// can start; each of those, and none, is accepted.
-func TestAgentValidateRefusesAHarnessFlaiCannotStart(t *testing.T) {
-	want := `agent harness "meclod" is not a harness flai can start; it can start claude-code, command, container, opencode: name one of those, or none for an agent that runs elsewhere`
-	if err := (&Agent{Harness: "meclod"}).Validate(); err == nil || err.Error() != want {
-		t.Errorf("the agent's harness meclod:\n got %v\nwant %s", err, want)
-	}
-	role := &Agent{Harness: "claude-code", Roles: map[string]Role{"verify": {Harness: "meclod"}}}
-	if err := role.Validate(); err == nil || !strings.Contains(err.Error(), `agent role verify harness "meclod" is not a harness flai can start`) {
-		t.Errorf("a role's harness meclod: %v", err)
-	}
-	if errs := (&Agent{Harness: "meclod"}).problems("analysis.agent"); len(errs) != 1 || !strings.HasPrefix(errs[0], `analysis.agent harness "meclod" is not a harness flai can start`) {
-		t.Errorf("analysis.agent harness meclod: %q", errs)
-	}
-	for _, h := range append(StartableHarnesses(), HarnessNone) {
+// ADR-0372 § 1: an agent's harness, and a role's, is a harness's name by
+// ADR-0367 § 1's rule, checked only for its shape: spaces and capitals are
+// taken, a name flai has no adapter of is saved, since which names a project
+// has is the host's, and each adapter type and none still are. A name that
+// breaks the rule is refused, naming the rule and an example.
+func TestAgentValidateChecksOnlyTheHarnessNamesShape(t *testing.T) {
+	long := strings.Repeat("é", 64)
+	for _, h := range append(StartableHarnesses(), HarnessNone, "Claude Code (Default)", "Claude Code (fast)", "meclod", "codex", long) {
 		a := &Agent{Harness: h, Roles: map[string]Role{"verify": {Harness: h}}}
 		if err := a.Validate(); err != nil {
-			t.Errorf("harness %s: %v", h, err)
+			t.Errorf("harness %q: %v", h, err)
+		}
+		if errs := (&Agent{Harness: h}).problems("analysis.agent"); len(errs) != 0 {
+			t.Errorf("analysis.agent harness %q: %v", h, errs)
+		}
+	}
+	for h, problem := range map[string]string{
+		" Claude Code":       "starts or ends with a space",
+		"Claude Code ":       "starts or ends with a space",
+		"-fast":              `starts with "-", which reads as a flag`,
+		"Claude\tCode":       "holds a control character",
+		"Claude\nCode":       "holds a control character",
+		long + "e":           "is 65 characters long",
+		string([]byte{0xff}): "is not valid UTF-8",
+	} {
+		want := fmt.Sprintf(`agent harness %q %s: name a harness with 1 to 64 characters, no control character, no leading or trailing space, and no leading "-", such as "Claude Code (Default)", or none for an agent that runs elsewhere`, h, problem)
+		if err := (&Agent{Harness: h}).Validate(); err == nil || err.Error() != want {
+			t.Errorf("harness %q:\n got %v\nwant %s", h, err, want)
+		}
+		role := &Agent{Roles: map[string]Role{"verify": {Harness: h}}}
+		if err := role.Validate(); err == nil || !strings.Contains(err.Error(), fmt.Sprintf("agent role verify harness %q %s", h, problem)) {
+			t.Errorf("a role's harness %q: %v", h, err)
 		}
 	}
 	list := StartableHarnesses()
 	list[0] = "meclod"
 	if StartableHarnesses()[0] != BuiltinHarness {
-		t.Error("a caller changed the list flai checks against")
+		t.Error("a caller changed the list of adapter types")
 	}
 }
 
@@ -273,7 +287,7 @@ func TestWriteAgentKeepsEverythingElse(t *testing.T) {
 	if data, _ = os.ReadFile(path); string(data) != orig {
 		t.Errorf("cleared:\n%s", data)
 	}
-	if err := WriteAgent(path, &Agent{Harness: "Not Valid"}); err == nil {
+	if err := WriteAgent(path, &Agent{Harness: "-Not Valid"}); err == nil {
 		t.Error("an invalid agent was written")
 	}
 }
@@ -498,6 +512,156 @@ func TestWriteAgentKeepsAutoRestarts(t *testing.T) {
 		m, err := Load(path)
 		data, _ := os.ReadFile(path)
 		if err != nil || !m.Agent.Same(c.want) || strings.Count(string(data), "auto_restarts:") != 1 {
+			t.Errorf("%s: read back %+v, %v, from:\n%s", c.name, m.Agent, err, data)
+		}
+	}
+}
+
+// ADR-0372 § 4: enabled false turns an agent or a role off. Absent or true
+// is on and says nothing: it is not set, not written, and the same as
+// absent. It is compared and copied, and With never carries it, the agent's
+// or a role's, so a role that said only enabled is left out of the merge. A
+// story's own agent block is refused it, and so is a role's under a block
+// other than the project's agent.
+func TestAgentEnabled(t *testing.T) {
+	on, off := true, false
+	if !(*Agent)(nil).IsEnabled() || !(&Agent{}).IsEnabled() || !(&Agent{Enabled: &on}).IsEnabled() || (&Agent{Enabled: &off}).IsEnabled() {
+		t.Error("IsEnabled: nil and true are on, false is off")
+	}
+	if !(Role{}).IsEnabled() || (Role{Enabled: &off}).IsEnabled() {
+		t.Error("a role's IsEnabled")
+	}
+	if !(&Agent{Enabled: &on}).IsZero() || (&Agent{Enabled: &off}).IsZero() || !(Role{Enabled: &on}).IsZero() || (Role{Enabled: &off}).IsZero() {
+		t.Error("IsZero: enabled true says nothing, false is set")
+	}
+	def := &Agent{Harness: "Claude Code (Default)", Enabled: &off, Roles: map[string]Role{"explore": {Enabled: &off}, "verify": {Model: "sonnet", Enabled: &off}}}
+	if c := def.Clone(); !c.Same(def) || c.Enabled == def.Enabled || c.Roles["verify"].Enabled == def.Roles["verify"].Enabled {
+		t.Errorf("clone shares or loses enabled: %+v", c)
+	}
+	if def.Same(&Agent{Harness: "Claude Code (Default)", Roles: def.Roles}) || !(&Agent{Harness: "x", Enabled: &on}).Same(&Agent{Harness: "x"}) {
+		t.Error("Same compares enabled, true as absent")
+	}
+	if def.Same(&Agent{Harness: "Claude Code (Default)", Enabled: &off, Roles: map[string]Role{"explore": {Enabled: &off}, "verify": {Model: "sonnet"}}}) {
+		t.Error("Same compares a role's enabled")
+	}
+	for name, got := range map[string]*Agent{
+		"a story with nothing of its own": def.With(nil),
+		"a story with a model":            def.With(&Agent{Model: "claude-sonnet-5"}),
+		"an override that names it":       (&Agent{Harness: "Claude Code (Default)"}).With(def),
+	} {
+		if got == nil || got.Enabled != nil || got.Harness != "Claude Code (Default)" {
+			t.Errorf("%s: %+v", name, got)
+			continue
+		}
+		if _, ok := got.Roles["explore"]; ok || got.Roles["verify"].Model != "sonnet" || got.Roles["verify"].Enabled != nil {
+			t.Errorf("%s: roles %+v", name, got.Roles)
+		}
+		if errs := got.StoryProblems(); len(errs) != 0 {
+			t.Errorf("%s: a story made with it is refused: %v", name, errs)
+		}
+	}
+	if got := (&Agent{Enabled: &off, Roles: map[string]Role{"verify": {Enabled: &off}}}).With(nil); got != nil {
+		t.Errorf("an agent of only enabled merged into a story: %+v", got)
+	}
+
+	if errs := def.Problems(); len(errs) != 0 {
+		t.Errorf("the project's agent: %v", errs)
+	}
+	for _, key := range []string{"planning.agent", "orchestration.agent", "analysis.agent", "digest.agent", "roles.reviewer.agent"} {
+		if errs := (&Agent{Enabled: &off}).problems(key); len(errs) != 0 {
+			t.Errorf("%s enabled false: %v", key, errs)
+		}
+		errs := (&Agent{Roles: map[string]Role{"verify": {Enabled: &off}}}).problems(key)
+		if len(errs) != 1 || !strings.Contains(errs[0], key+" role verify enabled is the project's agent's alone; turn the verify sub-agent off with flai manifest set agent.roles.verify.enabled false") {
+			t.Errorf("%s role enabled: %v", key, errs)
+		}
+	}
+	if errs := (&Agent{Harness: "claude-code"}).StoryProblems(); len(errs) != 0 {
+		t.Errorf("a story's agent without it: %v", errs)
+	}
+	for _, story := range []*Agent{{Harness: "claude-code", Enabled: &off}, {Harness: "claude-code", Enabled: &on}} {
+		err := story.ValidateStory()
+		if err == nil || !strings.Contains(err.Error(), "agent enabled is not a story's: a story is kept from its agent with harness: none, and the project's story agent is turned off with flai manifest set agent.enabled false in system-flow.yaml") {
+			t.Errorf("a story's agent that names enabled %v: %v", *story.Enabled, err)
+		}
+	}
+	err := (&Agent{Roles: map[string]Role{"verify": {Model: "sonnet", Enabled: &off}}}).ValidateStory()
+	if err == nil || !strings.Contains(err.Error(), "agent role verify enabled is not a story's: the verify sub-agent is turned off for every story with flai manifest set agent.roles.verify.enabled false") {
+		t.Errorf("a story's role that names enabled: %v", err)
+	}
+}
+
+// ADR-0372 § 4: enabled reads back from each agent block of the manifest,
+// written false only, the project's agent's roles' too; KeyedAgents lists
+// the blocks by key, without a built-in role's roles.<name>.agent.
+func TestEnabledReadsBackFromEveryAgentBlock(t *testing.T) {
+	data := "version: 1\nname: demo\nlayout:\n  design: d\n  docs: docs\n  wip: wip\n" +
+		"agent:\n  harness: Claude Code (Default)\n  enabled: false\n  roles:\n    explore:\n      enabled: false\n    verify:\n      model: sonnet\n" +
+		"planning:\n  agent:\n    enabled: false\n" +
+		"orchestration:\n  agent:\n    model: claude-sonnet-5\n    enabled: true\n" +
+		"analysis:\n  agent:\n    enabled: false\n" +
+		"digest:\n  agent:\n    harness: \"Claude Code (fast)\"\n    enabled: false\n" +
+		"roles:\n  reviewer:\n    agent:\n      enabled: false\n"
+	m := loaded(t, []byte(data))
+	got := map[string]bool{}
+	var keys []string
+	for _, k := range m.KeyedAgents() {
+		keys = append(keys, k.Key)
+		got[k.Key] = k.Agent.IsEnabled()
+	}
+	if want := []string{"agent", "planning.agent", "orchestration.agent", "analysis.agent", "digest.agent", "roles.reviewer.agent"}; !slices.Equal(keys, want) {
+		t.Errorf("keys %v, want %v", keys, want)
+	}
+	for key, on := range map[string]bool{"agent": false, "planning.agent": false, "orchestration.agent": true, "analysis.agent": false, "digest.agent": false, "roles.reviewer.agent": false} {
+		if got[key] != on {
+			t.Errorf("%s on = %v, want %v", key, got[key], on)
+		}
+	}
+	if m.Agent.Roles["explore"].IsEnabled() || !m.Agent.Roles["verify"].IsEnabled() || m.Digest.Agent.Harness != "Claude Code (fast)" {
+		t.Errorf("the project's agent: %+v", m.Agent)
+	}
+	if errs := m.settingsProblems(); len(errs) != 0 {
+		t.Errorf("a manifest with every block off: %v", errs)
+	}
+	block := AgentBlock(m.Agent, "")
+	if want := "agent:\n  harness: \"Claude Code (Default)\"\n  enabled: false\n  roles:\n    explore:\n      enabled: false\n    verify:\n      model: sonnet\n"; block != want {
+		t.Errorf("block:\n%s\nwant:\n%s", block, want)
+	}
+	if block := AgentBlock(m.Orchestration.Agent, ""); strings.Contains(block, "enabled") {
+		t.Errorf("enabled true is written:\n%s", block)
+	}
+	if ks := (Manifest{Roles: map[string]RoleSettings{"planner": {Agent: &Agent{Model: "x"}}}}).KeyedAgents(); len(ks) != 0 {
+		t.Errorf("a built-in role's roles.<name>.agent is listed: %+v", ks)
+	}
+}
+
+// ADR-0372 § 4: flai agent set and flai agent clear keep the enabled the file
+// names, the agent's and each role's, since With, which flai agent set builds
+// from, never carries it; and write the one given.
+func TestWriteAgentKeepsEnabled(t *testing.T) {
+	path := filepath.Join(t.TempDir(), File)
+	orig := "version: 1\nname: Harbour\nlayout:\n  design: design\n  docs: docs\n  wip: wip\n"
+	if err := os.WriteFile(path, []byte(orig), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	off := false
+	offRoles := map[string]Role{"verify": {Enabled: &off}}
+	for _, c := range []struct {
+		name  string
+		write *Agent
+		want  *Agent
+	}{
+		{"only enabled", &Agent{Enabled: &off, Roles: offRoles}, &Agent{Enabled: &off, Roles: offRoles}},
+		{"an agent set without it", &Agent{Harness: "Claude Code (Default)"}, &Agent{Harness: "Claude Code (Default)", Enabled: &off, Roles: offRoles}},
+		{"a role set without it", &Agent{Harness: "Claude Code (Default)", Roles: map[string]Role{"verify": {Model: "sonnet"}}}, &Agent{Harness: "Claude Code (Default)", Enabled: &off, Roles: map[string]Role{"verify": {Model: "sonnet", Enabled: &off}}}},
+		{"the agent cleared", nil, &Agent{Enabled: &off, Roles: offRoles}},
+	} {
+		if err := WriteAgent(path, c.write); err != nil {
+			t.Fatalf("%s: %v", c.name, err)
+		}
+		m, err := Load(path)
+		data, _ := os.ReadFile(path)
+		if err != nil || !m.Agent.Same(c.want) {
 			t.Errorf("%s: read back %+v, %v, from:\n%s", c.name, m.Agent, err, data)
 		}
 	}

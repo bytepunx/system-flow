@@ -116,20 +116,21 @@ func TestManifestSetRefuses(t *testing.T) {
 	}
 }
 
-// S-0918 (I-0440): flai manifest set refuses an analysis.agent whose harness
-// flai cannot start, as the dashboard saved meclod, with the field and the
-// reason, and writes nothing.
-func TestManifestSetRefusesAnAgentHarnessFlaiCannotStart(t *testing.T) {
+// S-0918 (I-0440), ADR-0372 § 1: flai manifest set refuses an analysis.agent
+// whose harness breaks the name rule, with the field and the reason, and
+// writes nothing; a well-formed name the host may not list is the check's
+// warning and the start's refusal, not the save's.
+func TestManifestSetRefusesAnAgentHarnessThatIsNotAName(t *testing.T) {
 	t.Parallel()
 	root, before := manifestProject(t)
-	out, _, code := runIn(t, root, "manifest", "set", `analysis.agent={"harness":"meclod"}`, "--json")
+	out, _, code := runIn(t, root, "manifest", "set", `analysis.agent={"harness":" meclod"}`, "--json")
 	var got struct {
 		Refused []manifest.Problem `json:"refused"`
 	}
-	says := `harness "meclod" is not a harness flai can start; it can start claude-code, command, container, opencode: name one of those, or none for an agent that runs elsewhere`
+	says := `harness " meclod" starts or ends with a space`
 	if code != 1 || json.Unmarshal([]byte(out), &got) != nil || len(got.Refused) != 1 ||
 		got.Refused[0].Field != "analysis.agent" || !strings.Contains(got.Refused[0].Reason, says) {
-		t.Errorf("analysis.agent harness meclod: %d %s, want refused saying %q", code, out, says)
+		t.Errorf("analysis.agent harness \" meclod\": %d %s, want refused saying %q", code, out, says)
 	}
 	if after := readManifest(t, root); after != before {
 		t.Errorf("the refusal changed the manifest:\n%s", after)

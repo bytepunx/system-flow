@@ -27,7 +27,7 @@ import (
 // among them how many stories in progress may hold a namespace (ADR-0292);
 // and the project's agent image's layer and build arguments (S-0839);
 // and how many times in a row flai serve restarts a story's agent on its own
-// (ADR-0368).
+// (ADR-0368); and whether each agent block is on, its enabled (ADR-0372 § 4).
 // The catalog says
 // of each its kind, its values, its default, and what it does; whether a value is allowed is always the manifest's own
 // validation (Planning.Errors, Orchestration.Errors, Analysis.Errors,
@@ -95,6 +95,10 @@ type Setting struct {
 	// prune is how many of the blocks right above the key an unset removes
 	// with it when it leaves them empty.
 	prune int
+	// trueUnsets marks a boolean whose true is what the key absent says, an
+	// agent block's enabled (ADR-0372 § 4): setting it true removes the key,
+	// so nothing is written for on.
+	trueUnsets bool
 }
 
 // SettingValue is a setting with its value in a manifest.
@@ -216,9 +220,11 @@ func buildCatalog() []Setting {
 		Setting{Key: "orchestration.schedule", Kind: KindCron,
 			Meaning: "When flai serve starts an orchestrator run for a periodic look, a five-field cron expression in UTC or daily; unset, it runs only for the events it can act on.",
 			get:     func(m Manifest) (any, bool) { return text(m.Orchestration.Schedule) }},
+		agentEnabledSetting("orchestration.agent", "every run of the orchestrator", func(m Manifest) *Agent { return m.Orchestration.Agent }),
 		Setting{Key: "planning.agent", Kind: KindAgent,
 			Meaning: "The planner's agent, over the project's: what it sets wins, and what it leaves out is the project's agent's.",
 			get:     func(m Manifest) (any, bool) { return agent(m.Planning.Agent) }},
+		agentEnabledSetting("planning.agent", "every run of the planner", func(m Manifest) *Agent { return m.Planning.Agent }),
 		Setting{Key: "planning.replan", Kind: KindChoice, Values: []string{ReplanNever, ReplanDeterministic, ReplanAgent}, Default: ReplanDeterministic,
 			Meaning: "What flai serve does when a story is accepted or cancelled or the pull order changes: never nothing, deterministic plays the board out again and moves forecast deliveries, and agent does that and queues the planner for each story whose delivery moved.",
 			get:     func(m Manifest) (any, bool) { return text(m.Planning.Replan) }},
@@ -237,6 +243,7 @@ func buildCatalog() []Setting {
 		Setting{Key: "analysis.agent", Kind: KindAgent,
 			Meaning: "The analyzer's agent, over the project's: what it sets wins, and what it leaves out is the project's agent's.",
 			get:     func(m Manifest) (any, bool) { return agent(m.Analysis.Agent) }},
+		agentEnabledSetting("analysis.agent", "every run of the analyzer", func(m Manifest) *Agent { return m.Analysis.Agent }),
 		Setting{Key: "analysis.schedule", Kind: KindCron,
 			Meaning: "When flai serve runs the analyzer, a five-field cron expression in UTC or daily; unset, it runs only when you ask.",
 			get:     func(m Manifest) (any, bool) { return text(m.Analysis.Schedule) }},
@@ -246,6 +253,7 @@ func buildCatalog() []Setting {
 		Setting{Key: "digest.agent", Kind: KindAgent,
 			Meaning: "The curator's agent, over the project's: what it sets wins, and what it leaves out is the project's agent's.",
 			get:     func(m Manifest) (any, bool) { return agent(m.Digest.Agent) }},
+		agentEnabledSetting("digest.agent", "every run of the curator", func(m Manifest) *Agent { return m.Digest.Agent }),
 		Setting{Key: "digest.schedule", Kind: KindCron,
 			Meaning: "When flai serve runs the curator, a five-field cron expression in UTC or daily; unset, it runs only after acceptances and when you ask.",
 			get:     func(m Manifest) (any, bool) { return text(m.Digest.Schedule) }},
@@ -325,7 +333,45 @@ func buildCatalog() []Setting {
 				}
 				return count(m.Agent.AutoRestarts)
 			}},
+		agentEnabledSetting("agent", "every story's agent in the project: flai serve starts none, a ready story stays ready, and a restart from the dashboard is refused", func(m Manifest) *Agent { return m.Agent }),
+		roleEnabledSetting(RoleExplore),
+		roleEnabledSetting(RoleVerify),
 	)
+}
+
+// enabledValues are the values an agent block's enabled is listed with.
+var enabledValues = []string{"true", "false"}
+
+// agentEnabledSetting is the setting <block>.enabled of the agent block
+// whose key is block, as get gives it from a manifest, which turns off what
+// off says (ADR-0372 § 4): true, or unset, writes nothing, and false is set.
+func agentEnabledSetting(block, off string, get func(Manifest) *Agent) Setting {
+	return Setting{Key: block + ".enabled", Kind: KindBoolean, Values: enabledValues, Default: "true", prune: 1, trueUnsets: true,
+		Meaning: "Whether " + block + " is on: false turns off " + off + ", keeping its settings for turning it on again; true, or unset, is on, and writes nothing.",
+		get:     func(m Manifest) (any, bool) { return enabledOf(get(m).IsEnabled()) }}
+}
+
+// roleEnabledSetting is the setting agent.roles.<role>.enabled of the
+// project's agent's role (ADR-0372 § 4); an unset that leaves the role, its
+// roles, and the agent empty removes them.
+func roleEnabledSetting(role string) Setting {
+	return Setting{Key: "agent.roles." + role + ".enabled", Kind: KindBoolean, Values: enabledValues, Default: "true", prune: 3, trueUnsets: true,
+		Meaning: "Whether the " + role + " sub-agent is on in each story's session: false keeps it from the session, as claude-code denies the session the role's definition, and an adapter without sub-agents has nothing to deny; true, or unset, is on, and writes nothing.",
+		get: func(m Manifest) (any, bool) {
+			if m.Agent == nil {
+				return nil, false
+			}
+			return enabledOf(m.Agent.Roles[role].IsEnabled())
+		}}
+}
+
+// enabledOf is an enabled key's value as a setting gives it: false, set,
+// for off, and unset for on.
+func enabledOf(on bool) (any, bool) {
+	if on {
+		return nil, false
+	}
+	return false, true
 }
 
 func text(s string) (any, bool) {
@@ -394,8 +440,9 @@ func Settings() []Setting {
 
 // SettingFor is the setting key names, and whether flai manifest set writes
 // it: a key in the catalog, agent.image.layer or agent.image.args.<NAME>
-// (S-0839), roles.<name>.agent for a role's kebab-case name (S-0417),
-// roles.<name>.schedule (S-0418), or roles.<name>.permissions.<p> (S-0420).
+// (S-0839), roles.<name>.agent for a role's kebab-case name (S-0417) and
+// roles.<name>.agent.enabled (ADR-0372 § 4), roles.<name>.schedule (S-0418),
+// or roles.<name>.permissions.<p> (S-0420).
 func SettingFor(key string) (Setting, bool) {
 	i := slices.IndexFunc(catalog, func(s Setting) bool { return s.Key == key })
 	if i >= 0 {
@@ -405,6 +452,9 @@ func SettingFor(key string) (Setting, bool) {
 		return s, true
 	}
 	if s, ok := roleAgentSetting(key); ok {
+		return s, true
+	}
+	if s, ok := roleAgentEnabledSetting(key); ok {
 		return s, true
 	}
 	if s, ok := rolePermissionSetting(key); ok {
@@ -556,6 +606,26 @@ func roleAgentSetting(key string) (Setting, bool) {
 	return Setting{Key: key, Kind: KindAgent,
 		Meaning: "The agent of the role " + name + ", one a role file defines, over the project's: what it sets wins, and what it leaves out is the project's agent's.",
 		get:     func(m Manifest) (any, bool) { return agent(m.Roles[name].Agent) }}, true
+}
+
+// roleAgentEnabledKey is the pattern of the key a role's agent is turned off
+// under, as flai manifest set lists it.
+const roleAgentEnabledKey = roleAgentKey + ".enabled"
+
+// roleAgentEnabledSetting is the setting roles.<name>.agent.enabled, for a
+// role's name in kebab-case, and whether key is one. A built-in role's is
+// refused by RoleErrors after the write, as its roles.<name>.agent is.
+func roleAgentEnabledSetting(key string) (Setting, bool) {
+	rest, ok := strings.CutPrefix(key, "roles.")
+	if !ok {
+		return Setting{}, false
+	}
+	name, ok := strings.CutSuffix(rest, ".agent.enabled")
+	if !ok || !roleName.MatchString(name) {
+		return Setting{}, false
+	}
+	s := agentEnabledSetting("roles."+name+".agent", "every run of the role "+name+", one a role file defines", func(m Manifest) *Agent { return m.Roles[name].Agent })
+	return s, true
 }
 
 // roleScheduleKey is the pattern of the key a role's schedule is set under,
@@ -907,11 +977,11 @@ func parseEdits(set []Assignment, unset []string) ([]write, []Problem) {
 }
 
 func settingKeys() []string {
-	keys := make([]string, len(catalog), len(catalog)+5)
+	keys := make([]string, len(catalog), len(catalog)+6)
 	for i, s := range catalog {
 		keys[i] = s.Key
 	}
-	return append(keys, agentImageLayerKey, agentImageArgsKey+" (<NAME> a Dockerfile ARG name such as GO_VERSION)", rolePermissionKey+" (<p> a permission the role's file declares)", roleAgentKey+" (<name> a role's name in kebab-case)", roleScheduleKey)
+	return append(keys, agentImageLayerKey, agentImageArgsKey+" (<NAME> a Dockerfile ARG name such as GO_VERSION)", roleAgentEnabledKey, rolePermissionKey+" (<p> a permission the role's file declares)", roleAgentKey+" (<name> a role's name in kebab-case)", roleScheduleKey)
 }
 
 // parse reads a value given for the setting, or says why it is not one of
@@ -937,6 +1007,10 @@ func (s Setting) parse(value string) (write, string) {
 	case KindBoolean:
 		if v != "true" && v != "false" {
 			return w, fmt.Sprintf("%q is not true or false", v)
+		}
+		if v == "true" && s.trueUnsets {
+			w.unset = true
+			return w, ""
 		}
 		return scalar(v, v == "true")
 	case KindNumber:

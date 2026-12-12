@@ -42,12 +42,12 @@ func TestOrchestrationPermissionsAndAgentAreChecked(t *testing.T) {
 	if got := findings(t, planningProject(t, valid), "manifest.orchestration"); len(got) != 0 {
 		t.Errorf("valid permissions and agent: %+v", got)
 	}
-	repo := planningProject(t, "orchestration:\n  permissions:\n    promote: true\n    answer_threads: always\n  agent:\n    harness: Claude Code\n")
+	repo := planningProject(t, "orchestration:\n  permissions:\n    promote: true\n    answer_threads: always\n  agent:\n    harness: \" Claude Code\"\n")
 	got := findings(t, repo, "manifest.orchestration")
 	if len(got) != 3 {
 		t.Fatalf("want three errors, the unknown key, answer_threads, and the agent: %+v", got)
 	}
-	for i, want := range []string{`orchestration.permissions has no permission "promote"`, `orchestration.permissions.answer_threads "always"`, `orchestration.agent harness "Claude Code"`} {
+	for i, want := range []string{`orchestration.permissions has no permission "promote"`, `orchestration.permissions.answer_threads "always"`, `orchestration.agent harness " Claude Code"`} {
 		f := got[i]
 		if f.Level != Error || f.Path != "system-flow.yaml" || f.Line != 8 || !strings.Contains(f.Message, want) {
 			t.Errorf("finding %d: %+v, want an error on line 8 saying %q", i, f, want)

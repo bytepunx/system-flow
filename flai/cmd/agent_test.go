@@ -30,7 +30,7 @@ func TestFlaiAgentSetsTheDefaultNewStoriesGet(t *testing.T) {
 	if !strings.Contains(out, "default agent: claude-code, claude-sonnet-5, effort=high") || strings.Contains(out, "max_turns") {
 		t.Errorf("changed one part: %s", out)
 	}
-	if _, errOut, code := runIn(t, root, "agent", "set", "--harness", "Not Valid"); code == 0 || !strings.Contains(errOut, "not a name such as claude-code") {
+	if _, errOut, code := runIn(t, root, "agent", "set", "--harness", " Not Valid"); code == 0 || !strings.Contains(errOut, "starts or ends with a space") {
 		t.Errorf("an invalid harness: %d %s", code, errOut)
 	}
 
@@ -57,22 +57,26 @@ func TestFlaiAgentSetsTheDefaultNewStoriesGet(t *testing.T) {
 	}
 }
 
-// S-0918 (I-0440): flai agent set refuses a harness flai cannot start, one
-// with a name's shape such as meclod, naming those it can start, and leaves
-// the default as it was.
-func TestFlaiAgentSetRefusesAHarnessFlaiCannotStart(t *testing.T) {
+// ADR-0372 § 1: flai agent set takes a harness by its name, spaces and
+// capitals included, since which names a project has is the host's; it
+// refuses a name that breaks ADR-0367 § 1's rule, saying the rule, and
+// leaves the default as it was.
+func TestFlaiAgentSetTakesAHarnessByItsName(t *testing.T) {
 	t.Parallel()
 	useConfig(t, filepath.Join(t.TempDir(), "cfg.json"))
 	root := tempProject(t)
-	if _, errOut, code := runIn(t, root, "agent", "set", "--harness", "claude-code", "--model", "claude-opus-5-5"); code != 0 {
-		t.Fatalf("set: %d %s", code, errOut)
-	}
 	file := filepath.Join(root, "system-flow.yaml")
+	if out, errOut, code := runIn(t, root, "agent", "set", "--harness", "Claude Code (fast)", "--model", "claude-opus-5-5"); code != 0 || !strings.Contains(out, "default agent: Claude Code (fast), claude-opus-5-5") {
+		t.Fatalf("set by name: %d %s %s", code, out, errOut)
+	}
 	before, _ := os.ReadFile(file)
+	if !strings.Contains(string(before), `harness: "Claude Code (fast)"`) {
+		t.Errorf("the manifest:\n%s", before)
+	}
 	// the error is a JSON log line on standard error, its quotes escaped
-	says := `harness \"meclod\" is not a harness flai can start; it can start claude-code, command, container, opencode: name one of those, or none for an agent that runs elsewhere`
-	if _, errOut, code := runIn(t, root, "agent", "set", "--harness", "meclod"); code == 0 || !strings.Contains(errOut, says) {
-		t.Errorf("harness meclod: %d %s, want refused saying %q", code, errOut, says)
+	says := `harness \"Claude Code \" starts or ends with a space`
+	if _, errOut, code := runIn(t, root, "agent", "set", "--harness", "Claude Code "); code == 0 || !strings.Contains(errOut, says) {
+		t.Errorf("a trailing space: %d %s, want refused saying %q", code, errOut, says)
 	}
 	if after, _ := os.ReadFile(file); string(after) != string(before) {
 		t.Errorf("the refusal changed the manifest:\n%s", after)
@@ -127,7 +131,7 @@ func TestAStorysAgentIsSetAndEdited(t *testing.T) {
 	if _, errOut, code := runIn(t, root, "edit", "E-0001", "--model", "x"); code == 0 || !strings.Contains(errOut, "only a story carries an agent") {
 		t.Errorf("an epic's agent: %d %s", code, errOut)
 	}
-	if _, errOut, code := runIn(t, root, "story", "new", "Bad", "--harness", "Bad Harness"); code == 0 || !strings.Contains(errOut, "not a name such as claude-code") {
+	if _, errOut, code := runIn(t, root, "story", "new", "Bad", "--harness", "Bad Harness "); code == 0 || !strings.Contains(errOut, "starts or ends with a space") {
 		t.Errorf("an invalid harness: %d %s", code, errOut)
 	}
 }
