@@ -93,6 +93,7 @@ var hostAPIWrites = []string{
 	"settings.dashboard_token", // rotates the dashboard token
 	"settings.default_agent",   // sets the default agent
 	"settings.harness",         // write host settings, or check them as a write's step
+	"settings.harness_test",    // reads, but runs the harness's programs and docker to probe them (D-0538)
 	"settings.import",          // write host settings or the manifest
 	"settings.manifest",        // write host settings or the manifest
 	"settings.mcp_token",       // rotates the project's MCP token

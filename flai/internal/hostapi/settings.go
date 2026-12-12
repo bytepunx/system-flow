@@ -171,6 +171,29 @@ func sharedCheck(_ channel.Project, raw json.RawMessage) ([]string, string, *cha
 	return args, "", nil
 }
 
+// harnessTest is settings.harness_test's command line: flai serve agent
+// harness test with the harness's name, which config.CheckHarnessName takes
+// only without a leading "-", so it cannot read as a flag. Params are
+// {"name": ...} alone: any other field is refused, so that a dashboard that
+// means more than a probe is told so rather than answered as if it had.
+func harnessTest(_ channel.Project, raw json.RawMessage) ([]string, string, *channel.Error) {
+	var in struct {
+		Name string `json:"name"`
+	}
+	dec := json.NewDecoder(bytes.NewReader(raw))
+	dec.DisallowUnknownFields()
+	if !bytes.HasPrefix(bytes.TrimSpace(raw), []byte("{")) || dec.Decode(&in) != nil {
+		return nil, "", bad(`give name alone, the harness of the project to test, such as {"name":"claude-code"}`)
+	}
+	if in.Name == "" {
+		return nil, "", bad(`give name, the harness of the project to test, such as {"name":"claude-code"}`)
+	}
+	if err := config.CheckHarnessName(in.Name); err != nil {
+		return nil, "", bad("%q is not a harness to test: %s", in.Name, err)
+	}
+	return []string{"serve", "agent", "harness", "test", in.Name}, "", nil
+}
+
 // harnessProvider is the provider fields settings.harness is given (ADR-0369
 // § 1): each one absent leaves it, and an empty string or, for models, an
 // empty object clears it.
@@ -657,6 +680,18 @@ func settingsSpecs() map[string]spec {
 		// shared check --json answers. It changes nothing, so like
 		// settings.get it needs no host action.
 		"settings.shared_check": {reads: true, build: sharedCheck},
+
+		// settings.harness_test: whether a harness of the project would run
+		// on this host, as flai serve agent harness test --json answers it
+		// (S-0946): {harness, type, passed, checks}. It changes nothing, so
+		// like settings.get it needs no host action, and it spends no model
+		// call: the probe asks programs for their version and help and
+		// docker for images, never a model. flai exits 1 when a check
+		// failed, with the same object on standard output, which is
+		// answered as the result; an exit 1 with no object is its refusal,
+		// such as a harness the project does not list, answered as a rule
+		// with flai's reason.
+		"settings.harness_test": {reads: true, answers: []int{1}, exits: map[int]int{1: Rule}, build: harnessTest},
 
 		// settings.manifest: the strategic agents' settings in the project's
 		// system-flow.yaml (S-0229), and the defined roles' agents,

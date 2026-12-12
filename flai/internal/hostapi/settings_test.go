@@ -366,3 +366,41 @@ func TestSettingsManifestWritesAgentAutoRestarts(t *testing.T) {
 		t.Errorf("a list: %+v", e)
 	}
 }
+
+// S-0946: settings.harness_test answers what flai serve agent harness test
+// --json answers for a harness of the project, passed or not: a probe with
+// a failed check exits 1 with the same object, which is answered as the
+// result, not as an error. An exit 1 with no object is flai's refusal, such
+// as a harness the project does not list, answered as a rule with its
+// reason. It is a read under no host action: no request ID, no journal.
+func TestSettingsHarnessTestAsksFlaiServeAgentHarnessTest(t *testing.T) {
+	p := withDocs(t)
+	var journal []Entry
+	rec := &recorder{}
+	m := writeMethods(rec.run, time.Now, Host{Record: func(e Entry) { journal = append(journal, e) }})["settings.harness_test"]
+	const params = `{"name":"Claude Code (fast)"}`
+	const args = "serve agent harness test Claude Code (fast) --json"
+	passed := `{"harness":"Claude Code (fast)","type":"claude-code","passed":true,"checks":[{"name":"program","state":"passed","detail":"claude 2.1.0"}]}`
+	failed := `{"harness":"Claude Code (fast)","type":"claude-code","passed":false,"checks":[{"name":"program","state":"failed","detail":"claude is not on PATH","fix":"install Claude Code"}]}`
+	for _, ran := range []Ran{{Stdout: []byte(passed)}, {Exit: 1, Stdout: []byte(failed)}} {
+		rec.runs, rec.ran = nil, ran
+		res, e := m(context.Background(), p, json.RawMessage(params))
+		w, ok := res.(Written)
+		if e != nil || !ok || len(rec.runs) != 1 || strings.Join(rec.runs[0].Args, " ") != args || string(w.Data) != string(ran.Stdout) {
+			t.Errorf("exit %d: ran %+v, answered %+v %+v; want %q answered with its object", ran.Exit, rec.runs, res, e, args)
+		}
+		if len(rec.runs) == 1 && rec.runs[0].Dir != p.Root {
+			t.Errorf("exit %d: ran in %q, want the project's main checkout %q", ran.Exit, rec.runs[0].Dir, p.Root)
+		}
+	}
+	rec.runs, rec.ran = nil, Ran{Exit: 1, Events: []map[string]any{{"level": "FATAL", "err": `the project lists no harness "nope"`}}}
+	if res, e := m(context.Background(), p, json.RawMessage(`{"name":"nope"}`)); res != nil || e == nil || e.Code != Rule || !strings.Contains(e.Message, `no harness "nope"`) {
+		t.Errorf("a refused probe: answered %+v %+v, want a rule with flai's reason", res, e)
+	}
+	if len(journal) != 0 {
+		t.Errorf("a probe is journalled: %+v", journal)
+	}
+	if sp := specs()["settings.harness_test"]; !sp.reads || sp.action != "" || sp.needs != nil || sp.actionOf != nil {
+		t.Errorf("settings.harness_test is a read under no host action: %+v", sp)
+	}
+}

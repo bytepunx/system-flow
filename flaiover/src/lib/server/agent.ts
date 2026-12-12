@@ -205,6 +205,8 @@ export const REQUIRED_METHODS = [
 	// S-0295: the shared paths, changed under the settings action and checked by anyone
 	'settings.shared',
 	'settings.shared_check',
+	// S-0946: a harness of the project probed, a read under no host action that spends no model call
+	'settings.harness_test',
 	// S-0229: the strategic agents' settings in the manifest, under the settings action
 	'settings.manifest',
 	// S-0489: the hosts the dashboard accepts, under the settings action enabled for every project

@@ -121,6 +121,8 @@ var good = map[string]struct {
 	// S-0295: the shared paths, changed under the settings action and checked by anyone
 	"settings.shared":       {`{"action":"add","pattern":" --docs/users/*.md ",` + rid + `}`, "shared add --autocommit --trailer=Co-Authored-By: flaiover <flaiover@localhost> --json -- --docs/users/*.md", ""},
 	"settings.shared_check": {`{"paths":["docs/users/flai.md"," --help "],"story":"S-0001"}`, "shared check --json -- docs/users/flai.md --help S-0001", ""},
+	// S-0946: a harness of the project probed, a read that spends no model call
+	"settings.harness_test": {`{"name":"Claude Code (fast)"}`, "serve agent harness test Claude Code (fast) --json", ""},
 	// S-0229: the strategic agents' settings, through flai manifest set under the settings action
 	"settings.manifest": {manifestSave, "manifest set --autocommit --trailer=" + Trailer + " --unset=analysis.schedule --json -- " + manifestSaveArgs, ""},
 	// S-0491: a sub-project added, changed, or removed through flai subproject under the settings action
@@ -305,6 +307,9 @@ var refused = map[string][]string{
 		`{"op":"add","name":"web","kind":"go"}`},
 	"settings.shared_check": {`{}`, `{"paths":[]}`, `{"paths":[" "]}`, `{"paths":["a\u0000b"]}`, `{"paths":["S-0001"]}`, `{"paths":"docs"}`,
 		`{"story":"T-0001"}`, `{"story":"--help"}`, `{"story":"S-0001 --json"}`},
+	// S-0946: a harness name config.CheckHarnessName takes, and nothing else
+	"settings.harness_test": {`{}`, ``, `[]`, `{"name":""}`, `{"name":"--help"}`, `{"name":" claude-code"}`, `{"name":"a\nb"}`, `{"name":["claude-code"]}`,
+		`{"name":"` + strings.Repeat("x", 65) + `"}`, `{"name":"claude-code","request_id":"req-00000001"}`, `{"name":"claude-code","model":"claude-sonnet-5"}`},
 	// S-0275: an issue's ID, a story's ID, a class from the list, a duration, and a title or reason
 	"issue.new": {
 		`{"class":"defect",` + rid + `}`, `{"title":"  ","class":"defect",` + rid + `}`, `{"title":"t",` + rid + `}`, `{"title":"t","class":"bug",` + rid + `}`,
@@ -1117,6 +1122,8 @@ func TestOnlySettingsTouchesTheHostConfiguration(t *testing.T) {
 		now := (name == "agent.restart" || name == "agent.start" || name == "agent.commit" || name == "agent.stop") && sp.action == ActionAgent && strings.Join(args[:3], " ") == "serve "+strings.Replace(name, ".", " ", 1)
 		// S-0228: stopping and starting the orchestrator is the orchestrate action's, and changes no setting
 		now = now || ((name == "orchestrate.stop" || name == "orchestrate.start") && sp.action == ActionOrchestrate && strings.Join(args[:3], " ") == "serve "+strings.Replace(name, ".", " ", 1))
+		// S-0946: probing a harness is a read, and changes no setting
+		now = now || (name == "settings.harness_test" && sp.reads && len(args) == 5 && strings.Join(args[:4], " ") == "serve agent harness test")
 		if host && !now && sp.action != ActionSettings {
 			t.Errorf("%s runs flai %s without the settings action", name, strings.Join(args[:2], " "))
 		}
