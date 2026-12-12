@@ -224,13 +224,15 @@ func (a *app) hostSettings(ctx context.Context, root string) any {
 	done = perf.Track(ctx, "settings.served")
 	projects := a.servedView()
 	done()
+	agentView := map[string]any{"name": agent.Name, "command": command,
+		"name_from": agentFrom(own.Name != "", cfg.Agent.Name != ""), "command_from": agentFrom(len(own.Command) > 0, len(cfg.Agent.Command) > 0),
+		"harnesses": harnesses, "everywhere": everywhere, "image": agentImageShown(cfg.Agent, root)}
+	// the project's harnesses by name beside the map by type (ADR-0367), each
+	// with the agents that use it, and the project's agents (ADR-0372 § 5)
+	maps.Copy(agentView, harnessUse(cfg.Agent, root))
 	out := map[string]any{
-		"actions": actions,
-		"agent": map[string]any{"name": agent.Name, "command": command,
-			"name_from": agentFrom(own.Name != "", cfg.Agent.Name != ""), "command_from": agentFrom(len(own.Command) > 0, len(cfg.Agent.Command) > 0),
-			"harnesses": harnesses, "everywhere": everywhere,
-			// the project's harnesses by name beside the map by type (ADR-0367)
-			"named_harnesses": namedHarnesses(cfg.Agent, root), "image": agentImageShown(cfg.Agent, root)},
+		"actions":       actions,
+		"agent":         agentView,
 		"allowed_hosts": config.NormalizeAllowedHosts(cfg.Dashboard.AllowedHosts),
 		"checks":        map[string]any{"commands": nonNilChecks(ownChecks.Commands), "timeout_minutes": ownChecks.TimeoutMinutes},
 		"import_roots":  roots,

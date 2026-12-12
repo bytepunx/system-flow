@@ -781,8 +781,11 @@ func settingsSpecs() map[string]spec {
 		// own, and only add takes settings. The entry is the project's own
 		// (ADR-0261), or with everywhere true every project's, the host-wide
 		// fallback, as settings.agent's scope is. flai exits 1 refusing a
-		// value or a provider that is not whole: it is answered as a rule,
-		// with flai's reason.
+		// value or a provider that is not whole, and refusing remove of a
+		// harness any of the project's agents uses, a disabled one too,
+		// naming each by its key, such as planning.agent, as settings.get's
+		// used_by lists them (ADR-0372 § 5), with nothing written: either
+		// is answered as a rule, with flai's reason.
 		"settings.harness": asRule(hostwide("a harness added, cloned, turned on or off, or removed, or its program, arguments, guard, deny_protected, or provider changed", func(_ channel.Project, raw json.RawMessage) ([]string, string, *channel.Error) {
 			var in struct {
 				harnessProvider

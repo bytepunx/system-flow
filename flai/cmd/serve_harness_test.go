@@ -5,11 +5,14 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"reflect"
 	"slices"
 	"strings"
 	"testing"
 
+	"github.com/bytepunx/system-flow/flai/internal/config"
 	"github.com/bytepunx/system-flow/flai/internal/harness"
+	"github.com/bytepunx/system-flow/flai/internal/manifest"
 )
 
 // probeRunner answers a harness's probe as the host would: LookPath finds
@@ -168,5 +171,114 @@ func TestServeAgentHarnessTestLeavesTheParent(t *testing.T) {
 	}
 	if out, errOut, code := runIn(t, root, "serve", "agent", "harness"); code != 0 || !strings.Contains(out, "Claude Code (Default)") {
 		t.Errorf("no name shows the harnesses: %d %s %s", code, out, errOut)
+	}
+}
+
+// usedProject is a project whose agents name the harnesses Fast and Careful
+// (ADR-0372): the default agent Fast, its explore role Careful, the planner
+// Careful and turned off, and the reviewer, a role its role file defines,
+// Careful; the rest name none and run on Fast under the default agent. The
+// host lists Fast, Careful, and Spare for it.
+func usedProject(t *testing.T) string {
+	t.Helper()
+	root := rolesProject(t, map[string]string{"reviewer.md": "---\ntitle: Reviewer\nupdated: 2026-12-12\nstatus: active\nname: reviewer\nrole: review\naction: review\nitem: none\n---\n\nReviews what is in review.\n"})
+	agents := "agent:\n  harness: Fast\n  roles:\n    explore:\n      harness: Careful\nplanning:\n  agent:\n    harness: Careful\n    enabled: false\nroles:\n  reviewer:\n    agent:\n      harness: Careful\n"
+	f, err := os.OpenFile(filepath.Join(root, manifest.File), os.O_APPEND|os.O_WRONLY, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.WriteString(agents); err != nil {
+		t.Fatal(err)
+	}
+	if err := f.Close(); err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range []string{"Fast", "Careful", "Spare"} {
+		if _, errOut, code := runIn(t, root, "serve", "agent", "harness", name, "--add", "--type", "claude-code"); code != 0 {
+			t.Fatalf("add %s: %s", name, errOut)
+		}
+	}
+	return root
+}
+
+// S-0944, ADR-0372 § 5: settings.get's agent gives each harness used_by, the
+// agents whose harness resolves to it, a disabled one among them and an
+// empty list for none, and the project's agents with their count.
+func TestHarnessUseGivesEachHarnessItsAgents(t *testing.T) {
+	t.Parallel()
+	root := usedProject(t)
+	cfg, _, err := (&app{configPath: configOf(t)}).loadConfig()
+	if err != nil {
+		t.Fatal(err)
+	}
+	raw, err := json.Marshal(harnessUse(cfg.Agent, root))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got struct {
+		Named []struct {
+			Name   string   `json:"name"`
+			UsedBy []string `json:"used_by"`
+		} `json:"named_harnesses"`
+		Agents      []config.AgentUse `json:"agents"`
+		AgentsCount int               `json:"agents_count"`
+		Error       string            `json:"agents_error"`
+	}
+	if err := json.Unmarshal(raw, &got); err != nil {
+		t.Fatal(err)
+	}
+	users := map[string][]string{}
+	for _, h := range got.Named {
+		if h.UsedBy == nil {
+			t.Errorf("%s: used_by is null, want a list:\n%s", h.Name, raw)
+		}
+		users[h.Name] = h.UsedBy
+	}
+	want := map[string][]string{
+		config.DefaultHarness: {},
+		"Careful":             {"agent.roles.explore", "planning.agent", "roles.reviewer.agent"},
+		"Fast":                {"agent", "agent.roles.verify", "analysis.agent", "digest.agent", "orchestration.agent"},
+		"Spare":               {},
+	}
+	if !reflect.DeepEqual(users, want) {
+		t.Errorf("used_by: %v, want %v", users, want)
+	}
+	if got.AgentsCount != 8 || len(got.Agents) != 8 || got.Error != "" {
+		t.Fatalf("the project's agents and their count: %d %+v %s", got.AgentsCount, got.Agents, got.Error)
+	}
+	if p := got.Agents[3]; p != (config.AgentUse{Key: "planning.agent", Harness: "Careful", Resolved: "Careful", Enabled: false}) {
+		t.Errorf("the planner, turned off, still on its harness: %+v", p)
+	}
+}
+
+// S-0944, ADR-0372 § 5: flai serve agent harness --remove, and the host
+// API's settings.harness with remove, which runs it, refuse a harness any
+// agent uses, a disabled one too, listing them and writing nothing; a
+// harness no agent uses is still removed.
+func TestServeAgentHarnessRemoveRefusesAHarnessInUse(t *testing.T) {
+	root := usedProject(t)
+	_, errOut, code := runIn(t, root, "serve", "agent", "harness", "Careful", "--remove")
+	if code == 0 || !strings.Contains(errOut, `is used by agent.roles.explore, planning.agent, roles.reviewer.agent, so it is not removed: point each at another harness first`) {
+		t.Errorf("--remove of a harness in use: %d %s", code, errOut)
+	}
+	if _, ok := ownHarnesses(t, root)["Careful"]; !ok {
+		t.Errorf("a refused --remove wrote the configuration")
+	}
+	if _, errOut, code := runIn(t, root, "serve", "enable", "settings", "--all-projects"); code != 0 {
+		t.Fatalf("enable settings: %s", errOut)
+	}
+	inProcess(t)
+	out, errOut, code := runIn(t, root, "hostapi", "settings.harness", `{"name":"Fast","remove":true,"request_id":"3f0c1a52-7d3b-4f0e-9a51-0c2d4e6f8a44"}`)
+	if code == 0 || !strings.Contains(out+errOut, "is used by agent, agent.roles.verify, analysis.agent, digest.agent, orchestration.agent, so it is not removed") {
+		t.Errorf("settings.harness remove of a harness in use: %d %s %s", code, out, errOut)
+	}
+	if _, ok := ownHarnesses(t, root)["Fast"]; !ok {
+		t.Errorf("a refused settings.harness remove wrote the configuration")
+	}
+	if out, errOut, code := runIn(t, root, "hostapi", "settings.harness", `{"name":"Spare","remove":true,"request_id":"3f0c1a52-7d3b-4f0e-9a51-0c2d4e6f8a45"}`); code != 0 {
+		t.Errorf("settings.harness remove of a harness no agent uses: %d %s %s", code, out, errOut)
+	}
+	if _, ok := ownHarnesses(t, root)["Spare"]; ok {
+		t.Errorf("a harness no agent uses is removed")
 	}
 }

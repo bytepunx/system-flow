@@ -344,6 +344,10 @@ func MethodsFor(version string, now func() time.Time, host Host) map[string]chan
 		// it, and cannot start, stop, or configure anything.
 		// settings.get: the host's settings as they apply to this project, and
 		// whether the dashboard may change them here and host-wide (S-0105).
+		// Its agent lists the project's harnesses by name, each with used_by,
+		// the keys of the project's agents whose harness resolves to it, and
+		// the project's agents, each with its key, harness, resolved harness,
+		// model, and enabled, with agents_count (ADR-0372 § 5).
 		// Tokens are never in it: a rotation answers with the new one once.
 		"settings.get": func(ctx context.Context, p channel.Project, raw json.RawMessage) (any, *channel.Error) {
 			if e := params(raw, &struct{}{}); e != nil {

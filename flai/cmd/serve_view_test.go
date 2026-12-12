@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -42,6 +43,7 @@ func TestServeSettingsListTheProjectsNamedHarnesses(t *testing.T) {
 		Args         *[]string `json:"args"`
 		GuardCapable bool      `json:"guard_capable"`
 		AskCapable   bool      `json:"ask_capable"`
+		UsedBy       []string  `json:"used_by"`
 	}
 	raw, err := json.Marshal((&app{configPath: configOf(t), runner: desktopDocker}).hostSettings(context.Background(), mainRootOf(repo)))
 	if err != nil {
@@ -54,6 +56,8 @@ func TestServeSettingsListTheProjectsNamedHarnesses(t *testing.T) {
 			Everywhere struct {
 				Named []listed `json:"named_harnesses"`
 			} `json:"everywhere"`
+			Agents      []config.AgentUse `json:"agents"`
+			AgentsCount int               `json:"agents_count"`
 		} `json:"agent"`
 	}
 	if err := json.Unmarshal(raw, &got); err != nil {
@@ -69,6 +73,13 @@ func TestServeSettingsListTheProjectsNamedHarnesses(t *testing.T) {
 	if f := named[1]; f.Name != "Claude Code (fast)" || f.Type != "claude-code" || f.Enabled || f.Default || f.From != config.FromProject ||
 		f.Program != "/opt/claude" || f.Args == nil || strings.Join(*f.Args, " ") != "--permission-mode default" || !f.GuardCapable {
 		t.Errorf("the project's own, off, with its settings: %+v", f)
+	}
+	// ADR-0372 § 5: every agent with no harness falls back to the default
+	if d := named[0]; !slices.Contains(d.UsedBy, "agent") || !slices.Contains(d.UsedBy, "planning.agent") || named[1].UsedBy == nil || len(named[1].UsedBy) != 0 {
+		t.Errorf("used_by, the default's every agent and the other's none: %+v", named)
+	}
+	if got.Agent.AgentsCount == 0 || got.Agent.AgentsCount != len(got.Agent.Agents) {
+		t.Errorf("the project's agents and their count: %d %+v", got.Agent.AgentsCount, got.Agent.Agents)
 	}
 	if e := got.Agent.Everywhere.Named; len(e) != 1 || e[0].Name != config.DefaultHarness {
 		t.Errorf("every project's lists only Claude Code (Default): %+v", e)

@@ -14,6 +14,7 @@ import (
 
 	"github.com/bytepunx/system-flow/flai/internal/config"
 	"github.com/bytepunx/system-flow/flai/internal/harness"
+	"github.com/bytepunx/system-flow/flai/internal/hostapi"
 	"github.com/bytepunx/system-flow/flai/internal/manifest"
 	"github.com/bytepunx/system-flow/flai/internal/serve"
 )
@@ -503,6 +504,9 @@ removes its entry, so that it reads every project's again. Claude Code
 				if err := removable(cfg.Agent, root, name, path); err != nil {
 					return err
 				}
+				if err := unused(cfg.Agent, root, name); err != nil {
+					return err
+				}
 				drop = true
 			default:
 				listed, isListed := cfg.Agent.ProjectHarness(root, name)
@@ -764,6 +768,69 @@ func removable(agent config.AgentStart, root, name, path string) error {
 		return fmt.Errorf("this project reads %s from every project's settings and has no entry of its own to remove: turn it off here with flai serve agent harness %s --disable, or, for every project, %s", name, word, fix)
 	}
 	return nil
+}
+
+// projectAgentUses are the agents of the project at root, its main checkout,
+// each with the harness it runs on (ADR-0372 § 5), read from its manifest
+// and the roles its role files define.
+func projectAgentUses(agent config.AgentStart, root string) ([]config.AgentUse, error) {
+	m, err := manifest.Load(filepath.Join(root, manifest.File))
+	if err != nil {
+		return nil, fmt.Errorf("read the manifest of the project at %s to see which agents use its harnesses: %w; fix it, then try again", root, err)
+	}
+	var defined []string
+	for _, r := range hostapi.ProjectRoles(root) {
+		defined = append(defined, r.Name)
+	}
+	return agent.AgentUses(root, m, defined), nil
+}
+
+// usedHarnessView is a harness of the project's list, as the settings page
+// shows it, with used_by, the keys of the agents that use it, sorted, an
+// empty list for none (ADR-0372 § 5).
+type usedHarnessView struct {
+	namedHarnessView
+	UsedBy []string `json:"used_by"`
+}
+
+// harnessUse is what ADR-0372 § 5 adds to settings.get's agent for the
+// project at root: named_harnesses, the project's list of harnesses as
+// namedHarnesses gives it, each with used_by; agents, the project's agents,
+// each with its key, the harness it names or falls back to, the harness that
+// resolves to, empty for none, its model, and enabled; and agents_count, how
+// many there are, so that the page can show 3/5. With the project's manifest
+// unreadable, used_by is empty, agents is empty, and agents_error says why.
+func harnessUse(agent config.AgentStart, root string) map[string]any {
+	uses, err := projectAgentUses(agent, root)
+	users := config.HarnessUsers(uses)
+	list := namedHarnesses(agent, root)
+	named := make([]usedHarnessView, 0, len(list))
+	for _, h := range list {
+		named = append(named, usedHarnessView{namedHarnessView: h, UsedBy: nonNil(users[h.Name])})
+	}
+	if uses == nil {
+		uses = []config.AgentUse{}
+	}
+	out := map[string]any{"named_harnesses": named, "agents": uses, "agents_count": len(uses)}
+	if err != nil {
+		out["agents_error"] = err.Error()
+	}
+	return out
+}
+
+// unused refuses --remove of the harness name from the project at root
+// while any of the project's agents uses it, a disabled one too (ADR-0372
+// § 5), listing them and saying how to point them elsewhere.
+func unused(agent config.AgentStart, root, name string) error {
+	uses, err := projectAgentUses(agent, root)
+	if err != nil {
+		return err
+	}
+	keys := config.HarnessUsers(uses)[name]
+	if len(keys) == 0 {
+		return nil
+	}
+	return fmt.Errorf("harness %q is used by %s, so it is not removed: point each at another harness first, on the dashboard's Agents page (%s), with flai agent set --harness <name> for agent, --role-harness <role>=<name> for agent.roles.<role>, or with flai manifest set <key> '<agent as JSON>' for the others; then remove it", name, strings.Join(keys, ", "), harness.AgentsPage)
 }
 
 // notListed refuses the harness name the project does not list.
