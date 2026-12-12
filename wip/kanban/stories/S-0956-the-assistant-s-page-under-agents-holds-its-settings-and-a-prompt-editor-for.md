@@ -3,12 +3,15 @@ id: S-0956
 type: story
 nature: feature
 title: The assistant's page under Agents holds its settings and a prompt editor for the project's additions to its baseline
-status: backlog
+status: ready
 parent: E-0038
 owner: alex
 created: 2026-12-11T19:11:26Z
-updated: 2026-12-12T19:09:40Z
-transitions: []
+updated: 2026-12-12T19:10:06Z
+transitions:
+  - to: ready
+    at: 2026-12-12T19:10:06Z
+    by: alex
 tags: [dashboard]
 topics: [agents, assistant, settings]
 touches: [flaiover/src/routes/workflow/assistant/+page.svelte, flaiover/src/routes/workflow/assistant/page.svelte.test.ts, flaiover/src/routes/api/assistant/settings/+server.ts, flaiover/src/lib/components/AssistantSettings.svelte, flaiover/src/lib/components/AssistantSettings.svelte.test.ts, flaiover/src/lib/components/PromptEditor.svelte, flaiover/src/lib/components/PromptEditor.svelte.test.ts, flaiover/src/lib/sitemenu.ts, flaiover/src/lib/sitemenu.test.ts, design/components/flaiover/src/lib/components/AssistantSettings.examples.json, design/components/flaiover/src/lib/components/PromptEditor.examples.json, design/system/flaiover-dashboard.md, docs/users/flaiover.md]

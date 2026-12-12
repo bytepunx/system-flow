@@ -3,12 +3,15 @@ id: S-0948
 type: story
 nature: feature
 title: The Harnesses page lists the project's harnesses in a rail, edits one in tabs, and enables, clones, deletes, and tests it from a menu
-status: backlog
+status: ready
 parent: E-0038
 owner: alex
 created: 2026-12-11T19:09:30Z
-updated: 2026-12-12T19:09:06Z
-transitions: []
+updated: 2026-12-12T19:09:53Z
+transitions:
+  - to: ready
+    at: 2026-12-12T19:09:53Z
+    by: alex
 tags: [dashboard]
 topics: [agents, harness, settings]
 touches: [flaiover/src/lib/components/HarnessesPanel.svelte, flaiover/src/lib/components/HarnessesPanel.svelte.test.ts, flaiover/src/lib/harnesses.ts, flaiover/src/lib/harnesses.test.ts, flaiover/src/lib/components/SettingsPanel.svelte, flaiover/src/lib/components/SettingsPanel.svelte.test.ts, flaiover/src/lib/settingspages.ts, flaiover/src/lib/settingspages.test.ts, flaiover/src/lib/settings.ts, flaiover/src/lib/settings.test.ts, flaiover/src/routes/api/settings/+server.ts, flaiover/src/lib/server/agent.ts, flaiover/e2e/harnesses.e2e.ts, design/components/flaiover/src/lib/components/HarnessesPanel.examples.json, design/system/flaiover-dashboard.md, docs/users/flaiover.md]

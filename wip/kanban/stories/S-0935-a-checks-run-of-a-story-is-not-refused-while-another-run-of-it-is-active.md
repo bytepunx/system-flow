@@ -3,11 +3,14 @@ id: S-0935
 type: story
 nature: remediation
 title: A checks run of a story is not refused while another run of it is active between checks, because RunAs looks only at the run's PID, which is 0 then
-status: backlog
+status: ready
 owner: alex
 created: 2026-12-11T04:44:26Z
-updated: 2026-12-11T04:47:01Z
-transitions: []
+updated: 2026-12-12T19:09:51Z
+transitions:
+  - to: ready
+    at: 2026-12-12T19:09:51Z
+    by: alex
 tags: []
 agent:
   harness: claude-code

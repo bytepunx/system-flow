@@ -3,12 +3,15 @@ id: S-0953
 type: story
 nature: feature
 title: "flai runs the operator's assistant: conversations kept on the host, a turn per message on the assistant's harness, and the project's prompt added to the baseline"
-status: backlog
+status: ready
 parent: E-0038
 owner: alex
 created: 2026-12-11T19:10:56Z
-updated: 2026-12-12T19:09:57Z
-transitions: []
+updated: 2026-12-12T19:09:59Z
+transitions:
+  - to: ready
+    at: 2026-12-12T19:09:59Z
+    by: alex
 tags: [cli]
 topics: [agents, assistant, harness]
 touches: [flai/internal/assistant/assistant.go, flai/internal/assistant/assistant_test.go, flai/internal/assistant/store.go, flai/internal/assistant/store_test.go, flai/internal/serve/assistant.go, flai/internal/serve/assistant_test.go, flai/cmd/assistant.go, flai/cmd/assistant_test.go, flai/internal/roles/baseline/assistant.md, flai/internal/roles/roles.go, flai/internal/roles/roles_test.go, flai/internal/guard/roles.go, flai/internal/guard/roles_test.go, flai/internal/manifest/manifest_roles.go, template/root/design/workflows/roles/assistant.md, design/workflows/roles/assistant.md, design/system/strategic-agents.md, docs/users/flai.md, docs/users/flai-reference.md, docs/operators/settings.md]

@@ -3,12 +3,15 @@ id: S-0949
 type: story
 nature: feature
 title: The Agents settings page lists every agent of the project in a rail with its harness and model, and sets each one's harness, model, and options
-status: backlog
+status: ready
 parent: E-0038
 owner: alex
 created: 2026-12-11T19:09:51Z
-updated: 2026-12-12T19:09:06Z
-transitions: []
+updated: 2026-12-12T19:09:54Z
+transitions:
+  - to: ready
+    at: 2026-12-12T19:09:54Z
+    by: alex
 tags: [dashboard]
 topics: [agents, harness, settings]
 touches: [flaiover/src/lib/components/AgentsPanel.svelte, flaiover/src/lib/components/AgentsPanel.svelte.test.ts, flaiover/src/lib/agents.ts, flaiover/src/lib/agents.test.ts, flaiover/src/lib/components/AgentFields.svelte, flaiover/src/lib/components/SettingsPanel.svelte, flaiover/src/lib/components/SettingsPanel.svelte.test.ts, flaiover/src/lib/settingspages.ts, flaiover/src/lib/settingspages.test.ts, flaiover/src/lib/settings.ts, flaiover/src/lib/settings.test.ts, flaiover/src/routes/api/settings/+server.ts, design/components/flaiover/src/lib/components/AgentsPanel.examples.json, design/system/flaiover-dashboard.md, docs/users/flaiover.md]

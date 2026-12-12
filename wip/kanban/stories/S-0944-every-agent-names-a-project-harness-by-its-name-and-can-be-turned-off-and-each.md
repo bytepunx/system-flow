@@ -3,15 +3,18 @@ id: S-0944
 type: story
 nature: feature
 title: Every agent names a project harness by its name and can be turned off, and each harness says which agents use it
-status: ready
+status: in-progress
 parent: E-0038
 owner: alex
 created: 2026-12-11T19:08:18Z
-updated: 2026-12-12T19:09:06Z
+updated: 2026-12-12T19:09:32Z
 transitions:
   - to: ready
     at: 2026-12-11T21:44:08Z
     by: orchestrator
+  - to: in-progress
+    at: 2026-12-12T19:09:32Z
+    by: agent-S-0944
 tags: [cli]
 topics: [agents, harness, settings]
 touches: [design/adrs/README.md, flai/internal/manifest/agent.go, flai/internal/manifest/agent_test.go, flai/internal/manifest/manifest.go, flai/internal/manifest/manifest_roles.go, flai/internal/manifest/settings.go, flai/internal/manifest/settings_test.go, flai/internal/check/check_layout.go, flai/internal/check/providers_test.go, flai/internal/serve/agents_start.go, flai/internal/serve/agents_test.go, flai/internal/serve/role.go, flai/internal/serve/role_test.go, flai/internal/harness/harness.go, flai/internal/harness/harness_test.go, flai/internal/hostapi/settings.go, flai/internal/hostapi/settings_test.go, flai/cmd/serve_harness.go, flai/cmd/serve_actions_test.go, template/root/system-flow.yaml.tmpl, design/system/project-manifest.md, docs/operators/settings.md, docs/users/flai.md]
