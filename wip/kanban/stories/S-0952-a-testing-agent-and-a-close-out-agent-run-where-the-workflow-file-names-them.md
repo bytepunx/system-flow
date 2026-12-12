@@ -7,7 +7,7 @@ status: backlog
 parent: E-0038
 owner: alex
 created: 2026-12-11T19:10:29Z
-updated: 2026-12-11T21:42:44Z
+updated: 2026-12-12T04:38:43Z
 transitions: []
 tags: [cli]
 topics: [agents, workflow, harness]
@@ -40,10 +40,10 @@ cost_of_delay:
   at: 2026-12-11T19:21:40Z
 forecast:
   duration: 37m
-  delivery: 2026-12-12T04:48:00Z
-  basis: "Its own forecast of 37m; 8th in the pull order with an in-progress limit of 2, behind S-0950, S-0951, S-0241, S-0935, S-0944, S-0945, S-0946, S-0948 and S-0949."
+  delivery: 2026-12-12T07:44:00Z
+  basis: "Its own forecast of 37m; 7th in the pull order with an in-progress limit of 2, behind S-0951, S-0944, S-0241, S-0935, S-0946, S-0948 and S-0949."
   by: flai
-  at: 2026-12-11T21:42:44Z
+  at: 2026-12-12T04:38:43Z
 ---
 # S-0952 A testing agent and a close-out agent run where the workflow file names them, each on the harness and model the operator chose
 

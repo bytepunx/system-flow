@@ -7,7 +7,7 @@ status: backlog
 parent: E-0038
 owner: alex
 created: 2026-12-12T00:17:59Z
-updated: 2026-12-12T00:25:04Z
+updated: 2026-12-12T04:38:43Z
 transitions: []
 tags: [cli]
 topics: [settings, agents]
@@ -56,10 +56,10 @@ cost_of_delay:
   at: 2026-12-12T00:23:14Z
 forecast:
   duration: 39m
-  delivery: 2026-12-12T08:22:00Z
-  basis: "flai forecast as given: median 116 s per unit of size over 166 done feature stories on claude-opus-5-5 in the large band, times size 20 (6 criteria, 14 touches); 13th in the pull order with an in-progress limit of 2."
-  by: planner-S-0957
-  at: 2026-12-12T00:23:14Z
+  delivery: 2026-12-12T10:26:00Z
+  basis: "Its own forecast of 39m; 12th in the pull order with an in-progress limit of 2, behind S-0951, S-0944, S-0241, S-0935, S-0946, S-0948, S-0949, S-0952, S-0953, S-0954, S-0955 and S-0956."
+  by: flai
+  at: 2026-12-12T04:38:43Z
 ---
 # S-0957 flai migrates host settings that a project now holds into each project's manifest, starting with agent.auto_restarts
 

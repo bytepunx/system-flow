@@ -7,7 +7,7 @@ status: ready
 parent: E-0038
 owner: alex
 created: 2026-12-11T19:08:18Z
-updated: 2026-12-11T21:44:08Z
+updated: 2026-12-12T04:38:43Z
 transitions:
   - to: ready
     at: 2026-12-11T21:44:08Z
@@ -42,10 +42,10 @@ cost_of_delay:
   at: 2026-12-11T19:20:12Z
 forecast:
   duration: 56m
-  delivery: 2026-12-12T01:33:00Z
-  basis: "Its own forecast of 56m; 3rd in the pull order with an in-progress limit of 2, behind S-0950, S-0951, S-0241 and S-0935."
+  delivery: 2026-12-12T05:46:00Z
+  basis: "Its own forecast of 56m; 1st in the pull order with an in-progress limit of 2, behind S-0951."
   by: flai
-  at: 2026-12-11T21:42:44Z
+  at: 2026-12-12T04:38:43Z
 finalized:
   by: orchestrator
   at: 2026-12-11T19:25:45Z
