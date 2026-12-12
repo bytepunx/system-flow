@@ -34,11 +34,11 @@ usage:
       cache_write: 231233
       cost: 0.0684
     - model: claude-opus-5-5
-      input: 27
-      output: 14666
-      cache_read: 3047560
-      cache_write: 134931
-      cost: 1.9824
+      input: 24
+      output: 9757
+      cache_read: 3013492
+      cache_write: 169002
+      cost: 2.15
 ---
 # T-4019 Write what the story's agent, the close-out job, the verifier, and the workflow file's runs and verify do today
 

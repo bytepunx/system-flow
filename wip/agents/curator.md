@@ -1,9 +1,9 @@
 ---
 kind: curator
-accrued_cost: 519.8046
-accrued_seconds: 88470
-tasks_completed: 372
-last_run: 2026-12-12T04:49:55Z
+accrued_cost: 521.1292
+accrued_seconds: 88738
+tasks_completed: 374
+last_run: 2026-12-12T07:07:17Z
 ---
 
 # Curator activity
@@ -2987,3 +2987,18 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: D-0598, D-0612, D-0711, D-0715, D-0751, D-0752
 - Seconds: 665
 - Cost: 1.8135 USD, estimated
+
+### 2026-12-12T07:07:05Z
+
+- Summary: Curated 11 S-0950 candidates: wrote none; merged S-0950 into D-0476; absorbed D-0751 by ADR-0368 § Decision; flai digest compact compacted none.
+- Items: D-0476, D-0751
+- Seconds: 256
+- Cost: 1.2422 USD, estimated
+
+### 2026-12-12T07:07:17Z
+
+- Summary: Wrote no entries; merged S-0950 into D-0476 (raising `flai.minimum` from an agent-block field); absorbed D-0751 by ADR-0368 § Decision; `flai digest compact` compacted none. The other 10 S-0950 candidates are covered already or not worth keeping. Of the active entries searched against the design, no other is stated by a document. The two changed entries are uncommitted, and I logged this run with `activity_log`, which wasn't needed.
+- Trigger: accepted S-0950
+- Items: D-0476, D-0751
+- Seconds: 12
+- Cost: 0.0824 USD, estimated

@@ -6,8 +6,8 @@ sources: [TH-1465, S-0950, S-0957, S-0958]
 topics: [agents, settings, configuration, flai, cli, flaiover, dashboard, sveltekit, code, all]
 paths: ["flaiover/src/routes/api/agents/[agent]/+server.ts", flaiover/src/lib/server/activity.ts, flaiover/src/lib/server/activity.test.ts, "flaiover/src/routes/agents/[agent]/+page.svelte", "flaiover/src/routes/agents/[agent]/+page.ts", "flaiover/src/routes/agents/[agent]/page.svelte.test.ts", flaiover/src/lib/components/StoryAgentsPage.svelte, flaiover/src/lib/components/StoryAgentsPage.svelte.test.ts, flaiover/src/lib/sitemenu.ts, flaiover/src/lib/sitemenu.test.ts, design/components/flaiover/src/lib/components/StoryAgentsPage.examples.json, design/system/flaiover-dashboard.md, docs/users/flaiover.md, flaiover/src/lib/storyagents.test.ts, flaiover/src/lib/storyagents.ts, "flaiover/src/routes/api/agents/[agent]/agents.test.ts", flaiover/src/lib/components/ActivityLog.svelte, flaiover/src/lib/components/NavRail.svelte.test.ts, flaiover/src/routes/layout.svelte.test.ts, design/system/project-manifest.md, docs/operators/settings.md, flai/internal/manifest/agent.go, flai/cmd/serve_agent.go]
 date: 2026-12-12
-status: active
-absorbed_by: ""
+status: absorbed
+absorbed_by: "design/adrs/0368-a-project-s-manifest-names-agent-auto-restarts-which-flai-serve-reads-over-the.md#decision"
 asked_again: []
 cited: [TH-1465, TH-1467]
 ---

@@ -29,11 +29,11 @@ usage:
   priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 16
-      output: 8862
-      cache_read: 1841518
-      cache_write: 81534
-      cost: 1.1979
+      input: 15
+      output: 5896
+      cache_read: 1820933
+      cache_write: 102121
+      cost: 1.2991
 ---
 # T-4020 Set out the designs for a testing agent and a close-out agent, how a workflow file names each, and recommend one with its stories
 

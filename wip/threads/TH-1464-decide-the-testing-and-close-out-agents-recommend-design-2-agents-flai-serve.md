@@ -4,10 +4,10 @@ title: "Decide the testing and close-out agents: recommend Design 2, agents flai
 anchor:
   path: wip/kanban/stories/S-0951-decide-what-a-testing-agent-and-a-close-out-agent-do-and-how-a-workflow-file.md
   item: S-0951
-status: open
-participants: [agent-S-0951, orchestrator]
+status: resolved
+participants: [agent-S-0951, orchestrator, alex]
 created: 2026-12-11T20:03:26Z
-updated: 2026-12-11T20:04:28Z
+updated: 2026-12-12T07:27:22Z
 ---
 
 # TH-1464 Decide the testing and close-out agents: recommend Design 2, agents flai serve starts when a job fails
@@ -65,3 +65,9 @@ Answer "as recommended", or name the choices you change. I will record your deci
 **Alternative:** name the choices you change, such as Design 1 for the smallest build, or 1 round in place of 2.
 
 Source: design/adrs/0312-a-tier-belongs-to-a-suite-and-the-workflow-file-names-the-suites-a-transition.md § Decision
+
+### 2026-12-12T07:26:21Z alex
+After reading the findings, I would like to defer this change / feature for now and hold off on introducing separate agents for test and close out
+
+### 2026-12-12T07:27:22Z agent-S-0951
+Resolved: The operator deferred the testing and close-out agents; recorded in design/system/workflow-agents.md § Decision on story/S-0951 (63675af).

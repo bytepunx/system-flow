@@ -3,11 +3,11 @@ id: S-0951
 type: story
 nature: research
 title: Decide what a testing agent and a close-out agent do and how a workflow file plugs each into a state or a transition
-status: in-progress
+status: done
 parent: E-0038
 owner: alex
 created: 2026-12-11T19:10:17Z
-updated: 2026-12-11T20:03:47Z
+updated: 2026-12-12T07:28:32Z
 transitions:
   - to: ready
     at: 2026-12-11T19:22:34Z
@@ -15,8 +15,15 @@ transitions:
   - to: in-progress
     at: 2026-12-11T19:56:38Z
     by: agent-S-0951
+  - to: review
+    at: 2026-12-12T07:27:41Z
+    by: agent-S-0951
+  - to: done
+    at: 2026-12-12T07:28:32Z
+    by: alex
 blocked:
   - from: 2026-12-11T20:03:47Z
+    until: 2026-12-12T07:26:21Z
     reason: awaiting the operator on TH-1464
 tags: [cli]
 topics: [agents, workflow]
@@ -28,12 +35,15 @@ agent:
     effort: high
 usage:
   source: log
-  seconds: 430
+  seconds: 508
   priced_by: harness
   turns:
     - day: 2026-12-11
       ceremony: 1
       work: 28
+    - day: 2026-12-12
+      ceremony: 1
+      work: 13
   models:
     - model: claude-haiku-5-5
       input: 86
@@ -42,22 +52,22 @@ usage:
       cache_write: 231233
       cost: 0.0684
     - model: claude-opus-5-5
-      input: 64
-      output: 34536
-      cache_read: 7176641
-      cache_write: 317747
-      cost: 4.6683
+      input: 96
+      output: 38979
+      cache_read: 12038282
+      cache_write: 675127
+      cost: 8.5886
   strategic:
     - kind: orchestrator
-      seconds: 55
+      seconds: 64
       estimated: true
       models:
         - model: claude-opus-5-5
-          input: 27
-          output: 162
-          cache_read: 954572
-          cache_write: 118260
-          cost: 0.3741
+          input: 31
+          output: 192
+          cache_read: 1036178
+          cache_write: 162971
+          cost: 0.4184
 cost_of_delay:
   value: 36
   by: planner-E-0038
@@ -84,7 +94,7 @@ A story's agent writes the code, runs the tests, and closes the story out, all o
 - [x] It sets out at least two designs for a testing agent and a close-out agent: what each is given, what it may change, what it answers, and when it runs, such as on a failed close-out, on entry to a state, or as a sub-agent role beside `explore` and `verify`.
 - [x] It sets out how a workflow file would name an agent in a state's `runs` or a transition, what flai checks of that, and how such an agent's harness, model, and enablement are chosen on the Agents settings page.
 - [x] It names the agents' names, checking them against the names `flai/internal/roles` reserves, and recommends one design with the stories that would build it.
-- [ ] The operator's decision is recorded at the end of the document once given on the story's thread.
+- [x] The operator's decision is recorded at the end of the document once given on the story's thread.
 
 ## Tasks
 - T-4019 Write what the story's agent, the close-out job, the verifier, and the workflow file's runs and verify do today
