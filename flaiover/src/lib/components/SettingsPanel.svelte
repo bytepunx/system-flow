@@ -5,11 +5,8 @@
 	// changing it. Commands are written one argument a line: they are run as they stand, never
 	// through a shell, so nothing is quoted or split. It shows the sections of one Configuration page
 	// (S-0459, TH-0553), and the state of the settings host action on every one.
-	import { resolve } from '$app/paths';
 	import { api } from '$lib/api';
-	import { agentFrom, configText, parseConfig } from '$lib/agent';
 	import { rebase } from '$lib/form';
-	import { localTime } from '$lib/localtime';
 	import { projectState } from '$lib/project.svelte';
 	import {
 		allowed,
@@ -27,7 +24,6 @@
 		OWN_CHECKS_TITLE,
 		ownChecksNone,
 		PER_PROJECT,
-		replanMeans,
 		sharedQuery,
 		sharedRefusal,
 		subprojectAdd,
@@ -45,7 +41,7 @@
 		type SubProjectForm
 	} from '$lib/settings';
 	import { settingsPage, type SettingsPageSlug, type SettingsSection } from '$lib/settingspages';
-	import AgentFields from './AgentFields.svelte';
+	import AgentsPanel from './AgentsPanel.svelte';
 	import HarnessesPanel from './HarnessesPanel.svelte';
 
 	/** page: the Configuration page whose sections are shown. */
@@ -68,9 +64,6 @@
 
 	// the forms, filled from what flai said; a read after a save keeps what was typed and not saved
 	// in the other sections (S-0574)
-	let dHarness = $state('');
-	let dModel = $state('');
-	let dConfig = $state('');
 	let aName = $state('');
 	let aCommand = $state('');
 	let checkForm = $state<Record<string, string>>({});
@@ -101,9 +94,6 @@
 
 	/** Every field fill writes, as one value, so that a read can be laid under what was typed. */
 	type Filled = {
-		dHarness: string;
-		dModel: string;
-		dConfig: string;
 		aName: string;
 		aCommand: string;
 		checkForm: Record<string, string>;
@@ -114,9 +104,6 @@
 
 	function filled(h: NonNullable<SettingsView['host']>): Filled {
 		return {
-			dHarness: h.default_agent?.harness ?? '',
-			dModel: h.default_agent?.model ?? '',
-			dConfig: configText(h.default_agent?.config),
 			aName: h.agent.name ?? '',
 			aCommand: lines(h.agent.command),
 			checkForm: Object.fromEntries(h.checks.commands.map((c) => [c.name, lines(c.command)])),
@@ -127,9 +114,6 @@
 
 	function current(): Filled {
 		return $state.snapshot({
-			dHarness,
-			dModel,
-			dConfig,
 			aName,
 			aCommand,
 			checkForm,
@@ -140,11 +124,7 @@
 	/** The saved section's own fields take what flai answered, a reset's defaults included. */
 	function takeSaved(out: Filled, fresh: Filled, section: string) {
 		fresh = structuredClone(fresh);
-		if (section === 'default') {
-			out.dHarness = fresh.dHarness;
-			out.dModel = fresh.dModel;
-			out.dConfig = fresh.dConfig;
-		} else if (section === 'agent') {
+		if (section === 'agent') {
 			out.aName = fresh.aName;
 			out.aCommand = fresh.aCommand;
 		} else if (section === 'checks') {
@@ -162,9 +142,6 @@
 		const out = seed ? rebase(seed, current(), fresh) : structuredClone(fresh);
 		if (saved) takeSaved(out, fresh, saved);
 		seed = fresh;
-		dHarness = out.dHarness;
-		dModel = out.dModel;
-		dConfig = out.dConfig;
 		aName = out.aName;
 		aCommand = out.aCommand;
 		checkForm = out.checkForm;
@@ -241,16 +218,6 @@
 		box.checked = actionOn(name);
 	}
 
-	function saveDefaultAgent() {
-		const parsed = parseConfig(dConfig);
-		if ('error' in parsed) {
-			said.default = { ok: false, text: `config: ${parsed.error}` };
-			return;
-		}
-		const roles = view?.host?.default_agent?.roles;
-		void change('default', 'default_agent', {
-			agent: agentFrom(dHarness, dModel, parsed.config, roles) ?? null
-		});
 	}
 	function saveAgent() {
 		const params: Record<string, unknown> = { ...scope() };
@@ -658,67 +625,9 @@
 			</section>
 		{/if}
 
-		{#if shows('default-agent')}
-			<section data-testid="section-default-agent">
-				<h2 class="mb-2 font-medium">Default agent, for stories that name none of their own</h2>
-				{@render gate('default_agent')}
-				<AgentFields
-					bind:harness={dHarness}
-					bind:model={dModel}
-					bind:config={dConfig}
-					isDefault
-					note="Stored in system-flow.yaml and committed; empty fields leave it without them"
-				/>
-				<button
-					class="mt-2 rounded border border-line-strong px-3 py-1 disabled:opacity-50"
-					disabled={!can('default_agent').ok || busy !== null}
-					data-testid="save-default-agent"
-					onclick={saveDefaultAgent}>Save default agent</button
-				>
-				{@render result('default')}
-			</section>
-		{/if}
-
-		{#if h.planning && shows('planning')}
-			{@const p = h.planning}
-			<section data-testid="section-planning">
-				<h2 class="mb-2 font-medium">Planning again, for this project</h2>
-				<p class="text-xs text-muted">
-					Read-only here: the planning keys in system-flow.yaml are edited on the
-					<a class="underline" href={resolve('/workflow/planner')} data-testid="planning-edit-link"
-						>Planner page</a
-					>.
-				</p>
-				<ul class="mt-2 space-y-2">
-					<li data-testid="planning-edits">
-						Edits to a planned story start the planner: <span class="font-medium"
-							>{p.plan ? 'on' : 'off'}</span
-						>
-						<p class="text-xs text-muted">
-							The plan host action is {p.plan ? 'on' : 'off'} for this project; replanning and the schedule
-							act only while it is on.
-						</p>
-					</li>
-					<li data-testid="planning-replan">
-						When work ahead completes or the pull order changes:
-						<span class="font-mono">{p.replan}</span>
-						{#if !p.replan_set}<span class="text-xs text-muted">(default)</span>{/if}
-						{#if p.replan_error}
-							<p class="text-xs text-danger" role="alert">{p.replan_error}</p>
-						{:else}
-							<p class="text-xs text-muted">{replanMeans(p.replan)}</p>
-						{/if}
-					</li>
-					<li data-testid="planning-schedule">
-						Schedule, the planner over every ready story, in UTC:
-						{#if p.schedule}<code class="text-xs">{p.schedule}</code>{#if p.next}, next run {localTime(
-									p.next
-								)}{/if}{:else}none{/if}
-						{#if p.schedule_error}
-							<p class="text-xs text-danger" role="alert">{p.schedule_error}</p>
-						{/if}
-					</li>
-				</ul>
+		{#if shows('agents')}
+			<section data-testid="section-agents">
+				<AgentsPanel {view} onsaved={() => load()} />
 			</section>
 		{/if}
 

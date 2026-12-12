@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { flushSync, mount, unmount } from 'svelte';
 import SettingsPanel from './SettingsPanel.svelte';
-import type { PlanningTriggers, SettingsView, SubProject } from '$lib/settings';
+import type { SettingsView, SubProject } from '$lib/settings';
 import { SETTINGS_PAGES, type SettingsPageSlug } from '$lib/settingspages';
 
 const api = vi.fn();
@@ -123,11 +123,10 @@ describe('SettingsPanel (S-0105)', () => {
 		c = mount(SettingsPanel, { target: document.body, props: { page } });
 		await settle();
 	};
-	/** Every section of every page flai can say: the shared paths and planning included. */
+	/** Every section of every page flai can say: the shared paths included. */
 	const full = () => {
 		const v = view(false, false);
 		v.host!.shared = [];
-		v.host!.planning = { plan: false, replan: 'deterministic', replan_set: false, schedule: '' };
 		return v;
 	};
 
@@ -184,7 +183,8 @@ describe('SettingsPanel (S-0105)', () => {
 		expect(q<HTMLInputElement>('action-push')!.disabled).toBe(true);
 		expect(q('section-checks')!.textContent).toContain("the manifest's are used (unit)");
 		await show('agents');
-		expect(q<HTMLButtonElement>('save-default-agent')!.disabled).toBe(true);
+		expect(q<HTMLButtonElement>('agent-save')!.disabled).toBe(true);
+		expect(q<HTMLSelectElement>('agent-harness')!.disabled).toBe(true);
 		await show('harnesses');
 		expect(q<HTMLButtonElement>('save-agent')!.disabled).toBe(true);
 		expect(q<HTMLTextAreaElement>('agent-command')!.value).toBe('run-agent\n{story}');
@@ -212,16 +212,18 @@ describe('SettingsPanel (S-0105)', () => {
 		push.dispatchEvent(new Event('change', { bubbles: true }));
 		await settle();
 		expect(sent[0]).toEqual({ kind: 'action', action: 'push', on: true });
+		// S-0949: the Agents page's pane saves the story agent's fields as the default agent
 		await show('agents');
 		q<HTMLInputElement>('agent-model')!.value = 'claude-sonnet-5';
 		q<HTMLInputElement>('agent-model')!.dispatchEvent(new Event('input', { bubbles: true }));
-		q<HTMLButtonElement>('save-default-agent')!.click();
+		flushSync();
+		q<HTMLButtonElement>('agent-save')!.click();
 		await settle();
 		expect(sent[1]).toEqual({
 			kind: 'default_agent',
 			agent: { harness: 'claude-code', model: 'claude-sonnet-5' }
 		});
-		expect(q('said-default')!.textContent).toContain('saved');
+		expect(q('agent-said')!.textContent).toContain('saved');
 	});
 
 	it('puts a toggle flai refuses back to the state flai holds at once, with its sentence beside that row (S-0586)', async () => {
@@ -1027,83 +1029,17 @@ describe('SettingsPanel (S-0105)', () => {
 		});
 	});
 
-	// S-0211, ADR-0084: when flai serve plans again on its own, read-only, from the manifest and the
-	// plan host action.
-	describe('planning triggers', () => {
-		const planning = (p: PlanningTriggers) => {
-			const v = view(false, false);
-			v.host!.planning = p;
-			return v;
-		};
-		const text = (id: string) => (q(id)!.textContent ?? '').replace(/\s+/g, ' ');
-
-		it('shows whether edits replan, the default policy and what it means, and the schedule with its next run', async () => {
-			backend(
-				planning({
-					plan: true,
-					replan: 'deterministic',
-					replan_set: false,
-					schedule: '0 6 * * 1-5',
-					next: '2026-10-05T06:00:00Z'
-				})
-			);
-			await show('agents');
-			// S-0229: the keys are edited on the Planner page, not by hand
-			expect(text('section-planning')).toContain('edited on the Planner page');
-			expect(q('planning-edit-link')!.getAttribute('href')).toBe('/workflow/planner');
-			expect(text('planning-edits')).toContain('Edits to a planned story start the planner: on');
-			expect(text('planning-edits')).toContain('The plan host action is on for this project');
-			expect(text('planning-replan')).toContain('deterministic (default)');
-			expect(text('planning-replan')).toContain('forecast deliveries follow, with no agent');
-			// S-0329: the expression is read in UTC, and its next run is a time, shown local
-			expect(text('planning-schedule')).toContain('in UTC: 0 6 * * 1-5');
-			expect(text('planning-schedule')).toContain('0 6 * * 1-5, next run 2026-10-05 02:00 EDT');
-			expect(text('planning-schedule')).not.toContain('2026-10-05T06:00:00Z');
-			expect(text('planning-schedule').split('next run')[1]).not.toContain('UTC');
-		});
-
-		it('says none without a schedule, a set policy without (default), and what flai cannot read', async () => {
-			backend(
-				planning({
-					plan: false,
-					replan: 'agent',
-					replan_set: true,
-					schedule: ''
-				})
-			);
-			await show('agents');
-			expect(text('planning-edits')).toContain('start the planner: off');
-			expect(text('planning-replan')).toContain('agent');
-			expect(text('planning-replan')).not.toContain('(default)');
-			expect(text('planning-replan')).toContain(
-				'the planner runs for each story whose delivery moved'
-			);
-			expect(text('planning-schedule')).toContain('in UTC: none');
-			backend(
-				planning({
-					plan: true,
-					replan: 'sometimes',
-					replan_set: true,
-					replan_error: 'planning.replan "sometimes" is not a replan policy',
-					schedule: '61 * * * *',
-					schedule_error: 'planning.schedule "61 * * * *": minute 61 is out of range'
-				})
-			);
-			await show('agents');
-			expect(q('planning-replan')!.querySelector('[role="alert"]')!.textContent).toContain(
-				'is not a replan policy'
-			);
-			expect(text('planning-schedule')).not.toContain('next run');
-			expect(q('planning-schedule')!.querySelector('[role="alert"]')!.textContent).toContain(
-				'minute 61 is out of range'
-			);
-		});
-
-		it('leaves the section out when flai does not say', async () => {
-			backend(view(false, false));
-			await show('agents');
-			expect(q('section-planning')).toBeNull();
-		});
+	// S-0949: the Agents page is the agents' tiles and the chosen one's pane; the default agent's
+	// section and the planning triggers' section are gone from it.
+	it('shows the agents on the Agents page, and neither the default agent nor planning again', async () => {
+		backend(view(true, false));
+		await show('agents');
+		expect(q('section-agents')!.contains(q('agent-tile-story-agent'))).toBe(true);
+		expect(q('agent-tile-planner')).not.toBeNull();
+		expect(q('section-default-agent')).toBeNull();
+		expect(q('section-planning')).toBeNull();
+		expect(q('save-default-agent')).toBeNull();
+		expect(document.body.textContent).not.toContain('Planning again');
 	});
 
 	// S-0948: the Harnesses page is the project's named harnesses, in HarnessesPanel, beside the

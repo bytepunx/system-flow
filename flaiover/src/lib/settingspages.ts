@@ -1,13 +1,14 @@
 // The Configuration pages (S-0459, TH-0553), replacing the one settings page S-0458's rail linked
 // into by anchors: five pages, each with its slug, its title, and the settings sections it shows,
-// and the page an old /settings anchor lands on.
+// and the page an old /settings anchor lands on. S-0949: the Agents page is one section, a tile for
+// each agent of the project and the pane of the one chosen, in place of the default agent's and the
+// planning triggers' sections.
 
 /** Every section of the settings, each once, named as its data-testid after section-. */
 export const SETTINGS_SECTIONS = [
 	'actions',
 	'checks',
-	'default-agent',
-	'planning',
+	'agents',
 	'shared',
 	'import',
 	'projects',
@@ -32,7 +33,7 @@ export type SettingsPage = {
 /** The five Configuration pages, in the rail's order. */
 export const SETTINGS_PAGES: readonly SettingsPage[] = [
 	{ slug: 'features', title: 'Features', sections: ['actions', 'checks'] },
-	{ slug: 'agents', title: 'Agents', sections: ['default-agent', 'planning'] },
+	{ slug: 'agents', title: 'Agents', sections: ['agents'] },
 	{ slug: 'file-system', title: 'File System', sections: ['shared', 'import'] },
 	{ slug: 'projects', title: 'Projects', sections: ['projects', 'sub-projects', 'tokens'] },
 	{ slug: 'harnesses', title: 'Harnesses', sections: ['agent'] }

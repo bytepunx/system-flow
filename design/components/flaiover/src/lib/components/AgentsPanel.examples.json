@@ -1,0 +1,515 @@
+{
+  "examples": [
+    {
+      "name": "Settings on",
+      "props": {
+        "view": {
+          "here": true,
+          "everywhere": false,
+          "enable": "flai serve enable settings",
+          "enable_everywhere": "flai serve enable settings --all-projects",
+          "host": {
+            "actions": [],
+            "import_roots": [],
+            "checks": {
+              "commands": [],
+              "timeout_minutes": 0
+            },
+            "default_agent": {
+              "harness": "Claude Code (Default)",
+              "model": "claude-opus-5-5",
+              "config": {
+                "effort": "high"
+              }
+            },
+            "agent": {
+              "name": "",
+              "command": [],
+              "harnesses": {},
+              "named_harnesses": [
+                {
+                  "name": "Claude Code (Default)",
+                  "type": "claude-code",
+                  "enabled": true,
+                  "default": true
+                },
+                {
+                  "name": "Fast Claude",
+                  "type": "claude-code",
+                  "enabled": true
+                },
+                {
+                  "name": "OpenCode",
+                  "type": "opencode",
+                  "enabled": false
+                }
+              ],
+              "agents": [
+                {
+                  "key": "agent",
+                  "harness": "Claude Code (Default)",
+                  "resolved": "Claude Code (Default)",
+                  "model": "claude-opus-5-5",
+                  "enabled": true
+                },
+                {
+                  "key": "agent.roles.explore",
+                  "harness": "Claude Code (Default)",
+                  "resolved": "Claude Code (Default)",
+                  "model": "",
+                  "enabled": true
+                },
+                {
+                  "key": "agent.roles.verify",
+                  "harness": "Claude Code (Default)",
+                  "resolved": "Claude Code (Default)",
+                  "model": "claude-sonnet-5",
+                  "enabled": true
+                },
+                {
+                  "key": "planning.agent",
+                  "harness": "Fast Claude",
+                  "resolved": "Fast Claude",
+                  "model": "claude-sonnet-5",
+                  "enabled": true
+                },
+                {
+                  "key": "orchestration.agent",
+                  "harness": "Claude Code (Default)",
+                  "resolved": "Claude Code (Default)",
+                  "model": "claude-opus-5-5",
+                  "enabled": true
+                },
+                {
+                  "key": "analysis.agent",
+                  "harness": "OpenCode",
+                  "resolved": "OpenCode",
+                  "model": "claude-opus-5-5",
+                  "enabled": false
+                },
+                {
+                  "key": "digest.agent",
+                  "harness": "Claude Code (Default)",
+                  "resolved": "Claude Code (Default)",
+                  "model": "claude-opus-5-5",
+                  "enabled": true
+                },
+                {
+                  "key": "roles.reviewer.agent",
+                  "harness": "Fast Claude",
+                  "resolved": "Fast Claude",
+                  "model": "claude-haiku-5",
+                  "enabled": true
+                }
+              ]
+            },
+            "strategic": {
+              "editable": true,
+              "enable": "flai serve enable settings",
+              "settings": [
+                {
+                  "key": "planning.agent",
+                  "kind": "agent",
+                  "meaning": "The agent of this block, over the project's: what it sets wins, and what it leaves out is the project's agent's.",
+                  "set": true,
+                  "value": {
+                    "harness": "Fast Claude",
+                    "model": "claude-sonnet-5",
+                    "config": {
+                      "effort": "medium"
+                    }
+                  }
+                },
+                {
+                  "key": "orchestration.agent",
+                  "kind": "agent",
+                  "meaning": "The agent of this block, over the project's: what it sets wins, and what it leaves out is the project's agent's.",
+                  "set": false
+                },
+                {
+                  "key": "analysis.agent",
+                  "kind": "agent",
+                  "meaning": "The agent of this block, over the project's: what it sets wins, and what it leaves out is the project's agent's.",
+                  "set": true,
+                  "value": {
+                    "harness": "OpenCode",
+                    "enabled": false
+                  }
+                },
+                {
+                  "key": "digest.agent",
+                  "kind": "agent",
+                  "meaning": "The agent of this block, over the project's: what it sets wins, and what it leaves out is the project's agent's.",
+                  "set": false
+                }
+              ],
+              "roles": [
+                {
+                  "name": "reviewer",
+                  "title": "Reviewer",
+                  "path": "design/workflows/roles/reviewer.md",
+                  "description": "Reviews each story's diff before it moves to review.",
+                  "action": "reviewer",
+                  "settings": [
+                    {
+                      "key": "roles.reviewer.agent",
+                      "kind": "agent",
+                      "meaning": "The agent of this block, over the project's: what it sets wins, and what it leaves out is the project's agent's.",
+                      "set": true,
+                      "value": {
+                        "harness": "Fast Claude",
+                        "model": "claude-haiku-5"
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      },
+      "width": 1100
+    },
+    {
+      "name": "Settings off: read-only, naming the command",
+      "props": {
+        "view": {
+          "here": false,
+          "everywhere": false,
+          "enable": "flai serve enable settings",
+          "enable_everywhere": "flai serve enable settings --all-projects",
+          "host": {
+            "actions": [],
+            "import_roots": [],
+            "checks": {
+              "commands": [],
+              "timeout_minutes": 0
+            },
+            "default_agent": {
+              "harness": "Claude Code (Default)",
+              "model": "claude-opus-5-5",
+              "config": {
+                "effort": "high"
+              }
+            },
+            "agent": {
+              "name": "",
+              "command": [],
+              "harnesses": {},
+              "named_harnesses": [
+                {
+                  "name": "Claude Code (Default)",
+                  "type": "claude-code",
+                  "enabled": true,
+                  "default": true
+                },
+                {
+                  "name": "Fast Claude",
+                  "type": "claude-code",
+                  "enabled": true
+                },
+                {
+                  "name": "OpenCode",
+                  "type": "opencode",
+                  "enabled": false
+                }
+              ],
+              "agents": [
+                {
+                  "key": "agent",
+                  "harness": "Claude Code (Default)",
+                  "resolved": "Claude Code (Default)",
+                  "model": "claude-opus-5-5",
+                  "enabled": true
+                },
+                {
+                  "key": "agent.roles.explore",
+                  "harness": "Claude Code (Default)",
+                  "resolved": "Claude Code (Default)",
+                  "model": "",
+                  "enabled": true
+                },
+                {
+                  "key": "agent.roles.verify",
+                  "harness": "Claude Code (Default)",
+                  "resolved": "Claude Code (Default)",
+                  "model": "claude-sonnet-5",
+                  "enabled": true
+                },
+                {
+                  "key": "planning.agent",
+                  "harness": "Fast Claude",
+                  "resolved": "Fast Claude",
+                  "model": "claude-sonnet-5",
+                  "enabled": true
+                },
+                {
+                  "key": "orchestration.agent",
+                  "harness": "Claude Code (Default)",
+                  "resolved": "Claude Code (Default)",
+                  "model": "claude-opus-5-5",
+                  "enabled": true
+                },
+                {
+                  "key": "analysis.agent",
+                  "harness": "OpenCode",
+                  "resolved": "OpenCode",
+                  "model": "claude-opus-5-5",
+                  "enabled": false
+                },
+                {
+                  "key": "digest.agent",
+                  "harness": "Claude Code (Default)",
+                  "resolved": "Claude Code (Default)",
+                  "model": "claude-opus-5-5",
+                  "enabled": true
+                },
+                {
+                  "key": "roles.reviewer.agent",
+                  "harness": "Fast Claude",
+                  "resolved": "Fast Claude",
+                  "model": "claude-haiku-5",
+                  "enabled": true
+                }
+              ]
+            },
+            "strategic": {
+              "editable": false,
+              "enable": "flai serve enable settings",
+              "settings": [
+                {
+                  "key": "planning.agent",
+                  "kind": "agent",
+                  "meaning": "The agent of this block, over the project's: what it sets wins, and what it leaves out is the project's agent's.",
+                  "set": true,
+                  "value": {
+                    "harness": "Fast Claude",
+                    "model": "claude-sonnet-5",
+                    "config": {
+                      "effort": "medium"
+                    }
+                  }
+                },
+                {
+                  "key": "orchestration.agent",
+                  "kind": "agent",
+                  "meaning": "The agent of this block, over the project's: what it sets wins, and what it leaves out is the project's agent's.",
+                  "set": false
+                },
+                {
+                  "key": "analysis.agent",
+                  "kind": "agent",
+                  "meaning": "The agent of this block, over the project's: what it sets wins, and what it leaves out is the project's agent's.",
+                  "set": true,
+                  "value": {
+                    "harness": "OpenCode",
+                    "enabled": false
+                  }
+                },
+                {
+                  "key": "digest.agent",
+                  "kind": "agent",
+                  "meaning": "The agent of this block, over the project's: what it sets wins, and what it leaves out is the project's agent's.",
+                  "set": false
+                }
+              ],
+              "roles": [
+                {
+                  "name": "reviewer",
+                  "title": "Reviewer",
+                  "path": "design/workflows/roles/reviewer.md",
+                  "description": "Reviews each story's diff before it moves to review.",
+                  "action": "reviewer",
+                  "settings": [
+                    {
+                      "key": "roles.reviewer.agent",
+                      "kind": "agent",
+                      "meaning": "The agent of this block, over the project's: what it sets wins, and what it leaves out is the project's agent's.",
+                      "set": true,
+                      "value": {
+                        "harness": "Fast Claude",
+                        "model": "claude-haiku-5"
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      },
+      "width": 1100
+    },
+    {
+      "name": "The story's agent turned off",
+      "props": {
+        "view": {
+          "here": true,
+          "everywhere": false,
+          "enable": "flai serve enable settings",
+          "enable_everywhere": "flai serve enable settings --all-projects",
+          "host": {
+            "actions": [],
+            "import_roots": [],
+            "checks": {
+              "commands": [],
+              "timeout_minutes": 0
+            },
+            "default_agent": {
+              "harness": "Claude Code (Default)",
+              "model": "claude-opus-5-5",
+              "config": {
+                "effort": "high"
+              },
+              "enabled": false
+            },
+            "agent": {
+              "name": "",
+              "command": [],
+              "harnesses": {},
+              "named_harnesses": [
+                {
+                  "name": "Claude Code (Default)",
+                  "type": "claude-code",
+                  "enabled": true,
+                  "default": true
+                },
+                {
+                  "name": "Fast Claude",
+                  "type": "claude-code",
+                  "enabled": true
+                },
+                {
+                  "name": "OpenCode",
+                  "type": "opencode",
+                  "enabled": false
+                }
+              ],
+              "agents": [
+                {
+                  "key": "agent",
+                  "harness": "Claude Code (Default)",
+                  "resolved": "Claude Code (Default)",
+                  "model": "claude-opus-5-5",
+                  "enabled": false
+                },
+                {
+                  "key": "agent.roles.explore",
+                  "harness": "Claude Code (Default)",
+                  "resolved": "Claude Code (Default)",
+                  "model": "",
+                  "enabled": true
+                },
+                {
+                  "key": "agent.roles.verify",
+                  "harness": "Claude Code (Default)",
+                  "resolved": "Claude Code (Default)",
+                  "model": "claude-sonnet-5",
+                  "enabled": true
+                },
+                {
+                  "key": "planning.agent",
+                  "harness": "Fast Claude",
+                  "resolved": "Fast Claude",
+                  "model": "claude-sonnet-5",
+                  "enabled": true
+                },
+                {
+                  "key": "orchestration.agent",
+                  "harness": "Claude Code (Default)",
+                  "resolved": "Claude Code (Default)",
+                  "model": "claude-opus-5-5",
+                  "enabled": true
+                },
+                {
+                  "key": "analysis.agent",
+                  "harness": "OpenCode",
+                  "resolved": "OpenCode",
+                  "model": "claude-opus-5-5",
+                  "enabled": false
+                },
+                {
+                  "key": "digest.agent",
+                  "harness": "Claude Code (Default)",
+                  "resolved": "Claude Code (Default)",
+                  "model": "claude-opus-5-5",
+                  "enabled": true
+                },
+                {
+                  "key": "roles.reviewer.agent",
+                  "harness": "Fast Claude",
+                  "resolved": "Fast Claude",
+                  "model": "claude-haiku-5",
+                  "enabled": true
+                }
+              ]
+            },
+            "strategic": {
+              "editable": true,
+              "enable": "flai serve enable settings",
+              "settings": [
+                {
+                  "key": "planning.agent",
+                  "kind": "agent",
+                  "meaning": "The agent of this block, over the project's: what it sets wins, and what it leaves out is the project's agent's.",
+                  "set": true,
+                  "value": {
+                    "harness": "Fast Claude",
+                    "model": "claude-sonnet-5",
+                    "config": {
+                      "effort": "medium"
+                    }
+                  }
+                },
+                {
+                  "key": "orchestration.agent",
+                  "kind": "agent",
+                  "meaning": "The agent of this block, over the project's: what it sets wins, and what it leaves out is the project's agent's.",
+                  "set": false
+                },
+                {
+                  "key": "analysis.agent",
+                  "kind": "agent",
+                  "meaning": "The agent of this block, over the project's: what it sets wins, and what it leaves out is the project's agent's.",
+                  "set": true,
+                  "value": {
+                    "harness": "OpenCode",
+                    "enabled": false
+                  }
+                },
+                {
+                  "key": "digest.agent",
+                  "kind": "agent",
+                  "meaning": "The agent of this block, over the project's: what it sets wins, and what it leaves out is the project's agent's.",
+                  "set": false
+                }
+              ],
+              "roles": [
+                {
+                  "name": "reviewer",
+                  "title": "Reviewer",
+                  "path": "design/workflows/roles/reviewer.md",
+                  "description": "Reviews each story's diff before it moves to review.",
+                  "action": "reviewer",
+                  "settings": [
+                    {
+                      "key": "roles.reviewer.agent",
+                      "kind": "agent",
+                      "meaning": "The agent of this block, over the project's: what it sets wins, and what it leaves out is the project's agent's.",
+                      "set": true,
+                      "value": {
+                        "harness": "Fast Claude",
+                        "model": "claude-haiku-5"
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      },
+      "width": 1100
+    }
+  ]
+}
