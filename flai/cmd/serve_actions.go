@@ -40,6 +40,15 @@ func (a *app) host() hostapi.Host {
 			cfg, _, err := a.loadConfig()
 			return err == nil && cfg.ActionEnabled(action, root)
 		},
+		// the host's agent.auto_restarts, which project.info reports under
+		// the project's own (ADR-0368)
+		AutoRestarts: func() *int {
+			cfg, _, err := a.loadConfig()
+			if err != nil {
+				return nil
+			}
+			return cfg.Agent.AutoRestarts
+		},
 		// Agent times each part of the state it builds as a phase of the
 		// request, inside hostapi's agent.state (S-0603). Without finished it
 		// leaves out the runs of finished work and every past run (S-0611).

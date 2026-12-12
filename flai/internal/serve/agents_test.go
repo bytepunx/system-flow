@@ -2470,7 +2470,7 @@ func TestAgentRestartsStopAtTheLimitWithOneThread(t *testing.T) {
 	for _, e := range events {
 		list += "- " + e.At + " " + e.To + ": `" + e.Fields[inbox.FieldWhy] + "`\n"
 	}
-	want := id + "'s agent has ended 3 times in a row with " + id + " in progress, and flai serve has restarted it on its own 2 times, as many as agent.auto_restarts allows on this host, and restarts it no more: the story has no agent now. Its last run ended (exit 0) with " + id + " in in-progress.\n\n" +
+	want := id + "'s agent has ended 3 times in a row with " + id + " in progress, and flai serve has restarted it on its own 2 times, as many as the host's agent.auto_restarts allows, and restarts it no more: the story has no agent now. Its last run ended (exit 0) with " + id + " in in-progress.\n\n" +
 		list + "\n" + limitAdvice(id)
 	if text != want {
 		t.Errorf("the thread says\n%s\nwant\n%s", text, want)
@@ -2511,7 +2511,7 @@ func TestAgentRestartsStopAtTheLimitWithOneThread(t *testing.T) {
 // limitAdvice is the last paragraph of the thread flai serve opens on story
 // at the limit of automatic restarts, word for word.
 func limitAdvice(story string) string {
-	return "flai serve agent restart " + story + ", or Retry on the story's page, starts it again, and its count again from 0. flai serve agent set --auto-restarts <n> changes how many times flai serve restarts a story's agent on its own."
+	return "flai serve agent restart " + story + ", or Retry on the story's page, starts it again, and its count again from 0. flai manifest set agent.auto_restarts <n> changes how many times flai serve restarts a story's agent of this project on its own, and flai serve agent set --auto-restarts <n> the host's, which applies where a project sets none."
 }
 
 // S-0532: the thread at the limit lists the agent events of the story's last
@@ -2591,12 +2591,63 @@ func TestAgentRestartsOffOpensTheThreadAtTheFirstEnd(t *testing.T) {
 		t.Errorf("the thread says\n%s", text)
 	}
 	// S-0532: with no agent events of the story in the log, it lists none
-	want := id + "'s agent has ended once in a row with " + id + " in progress, and flai serve does not restart a story's agent on its own on this host (agent.auto_restarts is 0): the story has no agent now. Its last run ended (exit 0) with " + id + " in in-progress.\n\n" + limitAdvice(id)
+	want := id + "'s agent has ended once in a row with " + id + " in progress, and flai serve does not restart a story's agent on its own here (the host's agent.auto_restarts is 0): the story has no agent now. Its last run ended (exit 0) with " + id + " in in-progress.\n\n" + limitAdvice(id)
 	if text := ths[0].Entries()[0].Text; text != want {
 		t.Errorf("the thread says\n%s\nwant\n%s", text, want)
 	}
 	if j := lab.entries(); len(j) != 1 || j[0].Outcome != "done" || !strings.Contains(j[0].Detail, "opened "+ths[0].ID) {
 		t.Errorf("journal: %+v", j)
+	}
+}
+
+// ADR-0368: the project's manifest's agent.auto_restarts wins over the
+// limit flai serve was given, the host's, read again at each look, and the
+// thread at the limit names it as the project's.
+func TestTheProjectsAutoRestartsWinsOverTheHosts(t *testing.T) {
+	lab := newAgentLab(t)
+	ctx := context.Background()
+	lab.cfg.AutoRestarts, lab.cfg.AutoRestartsFrom = 2, manifest.RestartsFromHost
+	file := filepath.Join(lab.root, manifest.File)
+	data, err := os.ReadFile(file)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(file, append(data, "agent:\n  auto_restarts: 0\n"...), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if got := lab.cfg.withProjectRestarts(manifest.Manifest{}); got.AutoRestarts != 2 || got.AutoRestartsFrom != manifest.RestartsFromHost {
+		t.Errorf("a manifest that names none keeps the host's: %+v", got)
+	}
+	id := lab.putEnded("Ends with the project's restarts off", AgentRun{Outcome: OutcomeFailed})
+	lab.l.look(ctx, false)
+	r := lab.run(id)
+	ths := lab.limitThreads(id)
+	if r.Session != "earlier" || len(ths) != 1 || r.LimitThread != ths[0].ID {
+		t.Fatalf("restarted under the host's 2, not the project's 0: run %+v, threads %d", r, len(ths))
+	}
+	if text := ths[0].Entries()[0].Text; !strings.Contains(text, "flai serve does not restart a story's agent on its own here (this project's agent.auto_restarts is 0)") {
+		t.Errorf("the thread says\n%s", text)
+	}
+}
+
+// ADR-0368: the thread at the limit says which of the project, the host,
+// and the default set the limit; no source is the host's, as before.
+func TestTheThreadAtTheLimitNamesWhereTheLimitCameFrom(t *testing.T) {
+	for _, c := range []struct {
+		n      int
+		source string
+		want   string
+	}{
+		{3, manifest.RestartsFromProject, "flai serve has restarted it on its own 3 times, as many as this project's agent.auto_restarts allows, and restarts it no more"},
+		{1, manifest.RestartsFromHost, "flai serve has restarted it on its own 1 time, as many as the host's agent.auto_restarts allows, and restarts it no more"},
+		{2, "", "as many as the host's agent.auto_restarts allows"},
+		{2, manifest.RestartsFromDefault, "flai serve has restarted it on its own 2 times, as many as it does by default with agent.auto_restarts set neither in this project's manifest nor on the host, and restarts it no more"},
+		{0, manifest.RestartsFromProject, "flai serve does not restart a story's agent on its own here (this project's agent.auto_restarts is 0)"},
+		{0, manifest.RestartsFromHost, "flai serve does not restart a story's agent on its own here (the host's agent.auto_restarts is 0)"},
+	} {
+		if got := restartLimitSaid(c.n, c.source); !strings.Contains(got, c.want) {
+			t.Errorf("%d from %q: %q, want %q", c.n, c.source, got, c.want)
+		}
 	}
 }
 

@@ -15,6 +15,7 @@ import (
 	"github.com/bytepunx/system-flow/flai/internal/config"
 	"github.com/bytepunx/system-flow/flai/internal/harness"
 	"github.com/bytepunx/system-flow/flai/internal/hostapi"
+	"github.com/bytepunx/system-flow/flai/internal/manifest"
 	"github.com/bytepunx/system-flow/flai/internal/serve"
 	"github.com/bytepunx/system-flow/flai/internal/workitem"
 )
@@ -88,7 +89,9 @@ after it ends with its story in progress, 2 when unset and 0 for never
 The command and the name are the project's in the working directory, or of
 --project <root>; with --all-projects they are every project's, the host-wide
 fallback a project that sets none of its own reads (ADR-0261). The restart
-limit is host-wide whichever you give.
+limit is the host's whichever you give: the fallback for a project whose
+manifest sets no agent.auto_restarts, which flai manifest set writes
+(ADR-0368).
 
 A change of the command's program or arguments lifts the hold of the old
 one's budget state, as flai serve agent harness does for a harness's.`,
@@ -368,7 +371,7 @@ func (a *app) showAgentCommand(root string, lifted ...budgetLift) error {
 		printImageCommand(a, cfg.Agent, here)
 		printImageAuto(a, cfg.Agent, here)
 	}
-	fmt.Fprintf(a.out, "automatic restarts: %s\n  of a story's agent that ends with its story in progress, on every project; set with --auto-restarts\n", autoRestartsSaid(cfg.Agent))
+	fmt.Fprintf(a.out, "automatic restarts: %s\n  of a story's agent that ends with its story in progress, on every project whose manifest sets no agent.auto_restarts; set with --auto-restarts\n", autoRestartsSaid(cfg.Agent))
 	if here != "" {
 		if enabled {
 			fmt.Fprintln(a.out, "the agent action is on for this project; flai serve disable agent turns it off")
@@ -520,22 +523,26 @@ func (a *app) agentConfig(root string) serve.AgentConfig {
 		defined[action] = cfg.ActionEnabled(action, root)
 	}
 	self, _ := os.Executable()
+	// the host's agent.auto_restarts, else the default; flai serve's look
+	// lays the project's manifest's over it (ADR-0368)
+	restarts := manifest.ResolveRestartLimit(nil, cfg.Agent.AutoRestarts, config.DefaultAutoRestarts)
 	return serve.AgentConfig{
-		Flai:           self,
-		Enabled:        cfg.ActionEnabled(hostapi.ActionAgent, root),
-		Plan:           cfg.ActionEnabled(hostapi.ActionPlan, root),
-		Orchestrate:    cfg.ActionEnabled(hostapi.ActionOrchestrate, root),
-		Analyze:        cfg.ActionEnabled(hostapi.ActionAnalyze, root),
-		Curate:         cfg.ActionEnabled(hostapi.ActionCurate, root),
-		Command:        agent.Command,
-		Harnesses:      hosts,
-		Name:           agent.Name,
-		AutoRestarts:   cfg.Agent.AutoRestartLimit(),
-		Lifts:          lifts,
-		AutoApprove:    cfg.ActionEnabled(hostapi.ActionAutoApprove, root),
-		ForgeTokenEnvs: forgeTokens,
-		RoleActions:    defined,
-		ImagesByHand:   !cfg.Agent.AutoImage(root),
+		Flai:             self,
+		Enabled:          cfg.ActionEnabled(hostapi.ActionAgent, root),
+		Plan:             cfg.ActionEnabled(hostapi.ActionPlan, root),
+		Orchestrate:      cfg.ActionEnabled(hostapi.ActionOrchestrate, root),
+		Analyze:          cfg.ActionEnabled(hostapi.ActionAnalyze, root),
+		Curate:           cfg.ActionEnabled(hostapi.ActionCurate, root),
+		Command:          agent.Command,
+		Harnesses:        hosts,
+		Name:             agent.Name,
+		AutoRestarts:     restarts.Limit,
+		AutoRestartsFrom: restarts.Source,
+		Lifts:            lifts,
+		AutoApprove:      cfg.ActionEnabled(hostapi.ActionAutoApprove, root),
+		ForgeTokenEnvs:   forgeTokens,
+		RoleActions:      defined,
+		ImagesByHand:     !cfg.Agent.AutoImage(root),
 
 		// read only to advise a start refused for naming one (ADR-0369 § 4)
 		RetiredProviders: cfg.Agent.Providers,

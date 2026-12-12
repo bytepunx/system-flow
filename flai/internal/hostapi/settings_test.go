@@ -345,3 +345,24 @@ func TestSettingsHarnessAddsClonesTogglesAndRemoves(t *testing.T) {
 		t.Errorf("a refused call ran: %d commands", len(rec.runs)-n)
 	}
 }
+
+// ADR-0368: settings.manifest writes and unsets agent.auto_restarts with
+// flai manifest set, as the dashboard's Story agent page asks; a value that
+// is not a whole number is flai manifest set's to refuse.
+func TestSettingsManifestWritesAgentAutoRestarts(t *testing.T) {
+	args, _, e := manifestEdit(channel.Project{}, json.RawMessage(`{"set":{"agent.auto_restarts":3}}`))
+	if e != nil {
+		t.Fatal(e)
+	}
+	if want := []string{"manifest", "set", "--autocommit", "--trailer=" + Trailer, "--", "agent.auto_restarts=3"}; !slices.Equal(args, want) {
+		t.Errorf("args %q\nwant %q", args, want)
+	}
+	args, _, e = manifestEdit(channel.Project{}, json.RawMessage(`{"unset":["agent.auto_restarts"]}`))
+	if e != nil || !slices.Equal(args, []string{"manifest", "set", "--autocommit", "--trailer=" + Trailer, "--unset=agent.auto_restarts"}) {
+		t.Errorf("unset: %q %+v", args, e)
+	}
+	// a value of the wrong shape is flai manifest set's to refuse, naming the key
+	if _, _, e := manifestEdit(channel.Project{}, json.RawMessage(`{"set":{"agent.auto_restarts":[3]}}`)); e == nil || e.Code != channel.CodeInvalidParams || !strings.Contains(e.Message, "agent.auto_restarts") {
+		t.Errorf("a list: %+v", e)
+	}
+}

@@ -446,3 +446,17 @@ func TestLayerLine(t *testing.T) {
 		t.Errorf("absent file: %d", got)
 	}
 }
+
+// ADR-0368: flai check refuses a negative agent.auto_restarts as a
+// manifest.agent error, and passes 0 and a positive one.
+func TestManifestAgentAutoRestarts(t *testing.T) {
+	for _, n := range []string{"0", "3"} {
+		if got := findings(t, planningProject(t, "agent:\n  auto_restarts: "+n+"\n"), "manifest.agent"); len(got) != 0 {
+			t.Errorf("%s refused: %+v", n, got)
+		}
+	}
+	got := findings(t, planningProject(t, "agent:\n  harness: claude-code\n  auto_restarts: -1\n"), "manifest.agent")
+	if len(got) != 1 || got[0].Level != Error || !strings.Contains(got[0].Message, "agent.auto_restarts -1 is not a whole number of 0 or more") {
+		t.Errorf("want one error on the negative value, got %+v", got)
+	}
+}

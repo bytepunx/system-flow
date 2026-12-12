@@ -315,21 +315,29 @@ func batchMaxProblem(data []byte) string {
 	if yaml.Unmarshal(data, &raw) != nil {
 		return ""
 	}
-	written := ""
-	switch v := raw.MergeQueue.BatchMax.(type) {
+	written := notWhole(raw.MergeQueue.BatchMax)
+	if written == "" {
+		return ""
+	}
+	return fmt.Sprintf("merge_queue.batch_max %s is not a whole number; write the most enqueued stories one batch of the merge queue holds, such as %d, or remove it for %d", written, DefaultBatchMax, DefaultBatchMax)
+}
+
+// notWhole is a value YAML decoded, as it was written, when it is not a
+// whole number; "" when it is one or is not set.
+func notWhole(v any) string {
+	switch v := v.(type) {
 	case nil, int, int64, uint64:
 		return ""
 	case float64:
 		if v == math.Trunc(v) && !math.IsInf(v, 0) {
 			return ""
 		}
-		written = strconv.FormatFloat(v, 'f', -1, 64)
+		return strconv.FormatFloat(v, 'f', -1, 64)
 	case string:
-		written = strconv.Quote(v)
+		return strconv.Quote(v)
 	default:
-		written = fmt.Sprint(v)
+		return fmt.Sprint(v)
 	}
-	return fmt.Sprintf("merge_queue.batch_max %s is not a whole number; write the most enqueued stories one batch of the merge queue holds, such as %d, or remove it for %d", written, DefaultBatchMax, DefaultBatchMax)
 }
 
 // Errors are what is wrong with the merge queue's settings, one sentence

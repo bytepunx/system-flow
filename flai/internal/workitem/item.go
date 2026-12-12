@@ -291,7 +291,7 @@ func (it *Item) ValidateIn(w workflow.Workflow) error {
 		if !Carries(it.Type, "agent") {
 			errs = append(errs, "only a story carries an agent")
 		}
-		errs = append(errs, it.Agent.Problems()...)
+		errs = append(errs, it.Agent.StoryProblems()...)
 	}
 	errs = append(errs, planningErrors(it)...)
 	if len(errs) > 0 {

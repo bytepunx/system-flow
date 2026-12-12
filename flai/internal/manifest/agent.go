@@ -9,6 +9,7 @@ import (
 	"regexp"
 	"slices"
 	"sort"
+	"strconv"
 	"strings"
 
 	"github.com/goccy/go-yaml"
@@ -28,7 +29,12 @@ import (
 // flai check reports an agent that names one with the harness setting that
 // replaces it. Image is the project's own image
 // for its agents (S-0510): it belongs to the project's agent alone, and With
-// never carries it into a story's agent or a strategic role's.
+// never carries it into a story's agent or a strategic role's. AutoRestarts
+// is the project's limit on how many times in a row flai serve restarts a
+// story's agent on its own (ADR-0368): it too belongs to the project's agent
+// alone, a story's agent and a strategic role's are refused one, and With
+// never carries it; nil leaves the host's agent.auto_restarts, and 0 turns
+// the restarts off.
 type Agent struct {
 	Harness  string            `yaml:"harness,omitempty" json:"harness,omitempty"`
 	Model    string            `yaml:"model,omitempty" json:"model,omitempty"`
@@ -36,6 +42,8 @@ type Agent struct {
 	Config   map[string]string `yaml:"config,omitempty" json:"config,omitempty"`
 	Roles    map[string]Role   `yaml:"roles,omitempty" json:"roles,omitempty"`
 	Image    *AgentImage       `yaml:"image,omitempty" json:"image,omitempty"`
+	// AutoRestarts is agent.auto_restarts, a whole number of 0 or more.
+	AutoRestarts *int `yaml:"auto_restarts,omitempty" json:"auto_restarts,omitempty"`
 }
 
 // AgentImage is the project's say about the image its agents run in
@@ -83,7 +91,7 @@ var (
 
 // IsZero reports whether nothing is set.
 func (a *Agent) IsZero() bool {
-	return a == nil || a.Harness == "" && a.Model == "" && a.Provider == "" && len(a.Config) == 0 && len(a.Roles) == 0 && a.Image == nil
+	return a == nil || a.Harness == "" && a.Model == "" && a.Provider == "" && len(a.Config) == 0 && len(a.Roles) == 0 && a.Image == nil && a.AutoRestarts == nil
 }
 
 // ConfigKeys are the role's config keys in order.
@@ -113,6 +121,26 @@ func (a *Agent) Problems() []string {
 	return a.problems("agent")
 }
 
+// StoryProblems are what Validate finds in a story's own agent block, and
+// an auto_restarts it names: the limit is the project's, not a story's
+// (ADR-0368).
+func (a *Agent) StoryProblems() []string {
+	errs := a.Problems()
+	if a != nil && a.AutoRestarts != nil {
+		errs = append(errs, fmt.Sprintf("agent auto_restarts is the project's alone, not a story's; set it with flai manifest set agent.auto_restarts <n> in %s, or leave it out here", File))
+	}
+	return errs
+}
+
+// ValidateStory is Validate for a story's own agent block: StoryProblems,
+// joined.
+func (a *Agent) ValidateStory() error {
+	if errs := a.StoryProblems(); len(errs) > 0 {
+		return errors.New(strings.Join(errs, "; "))
+	}
+	return nil
+}
+
 // problems are what Validate finds, one phrase each, each naming the block
 // as what: agent, or planning.agent.
 func (a *Agent) problems(what string) []string {
@@ -134,7 +162,22 @@ func (a *Agent) problems(what string) []string {
 			errs = append(errs, validate(what+" role "+n, r.Harness, r.Model, r.Config)...)
 		}
 	}
-	return append(errs, a.Image.problems(what)...)
+	errs = append(errs, a.Image.problems(what)...)
+	return append(errs, autoRestartsProblems(what, a.AutoRestarts)...)
+}
+
+// autoRestartsProblems are what is wrong with auto_restarts under the block
+// what: a value only the project's agent names, of 0 or more (ADR-0368).
+func autoRestartsProblems(what string, n *int) []string {
+	switch {
+	case n == nil:
+		return nil
+	case what != "agent":
+		return []string{fmt.Sprintf("%s auto_restarts is the project's alone; set it under agent.auto_restarts in %s, or leave it out here", what, File)}
+	case *n < 0:
+		return []string{fmt.Sprintf("agent.auto_restarts %d is not a whole number of 0 or more; write how many times in a row flai serve restarts a story's agent on its own, such as 2, 0 to turn it off, or remove it for the host's", *n)}
+	}
+	return nil
 }
 
 // problems are what is wrong with the image under the block what: an image
@@ -214,7 +257,7 @@ func (a *Agent) Same(b *Agent) bool {
 	if a.IsZero() || b.IsZero() {
 		return a.IsZero() && b.IsZero()
 	}
-	if a.Harness != b.Harness || a.Model != b.Model || a.Provider != b.Provider || !sameConfig(a.Config, b.Config) || len(a.Roles) != len(b.Roles) || !sameImage(a.Image, b.Image) {
+	if a.Harness != b.Harness || a.Model != b.Model || a.Provider != b.Provider || !sameConfig(a.Config, b.Config) || len(a.Roles) != len(b.Roles) || !sameImage(a.Image, b.Image) || !sameCount(a.AutoRestarts, b.AutoRestarts) {
 		return false
 	}
 	for n, r := range a.Roles {
@@ -231,6 +274,13 @@ func sameImage(a, b *AgentImage) bool {
 		return a == nil && b == nil
 	}
 	return a.Layer == b.Layer && maps.Equal(a.Args, b.Args)
+}
+
+func sameCount(a, b *int) bool {
+	if a == nil || b == nil {
+		return a == nil && b == nil
+	}
+	return *a == *b
 }
 
 // clone is a copy of i that shares no map with it; nil for nil.
@@ -270,6 +320,10 @@ func (a *Agent) Clone() *Agent {
 		}
 	}
 	c.Image = a.Image.clone()
+	if a.AutoRestarts != nil {
+		n := *a.AutoRestarts
+		c.AutoRestarts = &n
+	}
 	return &c
 }
 
@@ -300,8 +354,8 @@ func (a *Agent) ConfigKeys() []string {
 
 // With is a with over's harness, model, and provider where over sets them,
 // and their configs merged key by key, over's winning; each role is merged
-// the same way, role by role. Neither side's image is carried: it is the
-// project's alone. Nil when the result is empty.
+// the same way, role by role. Neither side's image nor auto_restarts is
+// carried: they are the project's alone. Nil when the result is empty.
 func (a *Agent) With(over *Agent) *Agent {
 	out := &Agent{}
 	for _, x := range []*Agent{a, over} {
@@ -488,25 +542,31 @@ func ParseRoles(harnesses, models, configs []string) (map[string]Role, error) {
 // removes it when a is empty, leaving every other line as it was: flai owns
 // this key, and the rest of the file is the operator's. An image a does not
 // name is kept as the file names it, since setting or clearing the agent that
-// works the stories leaves the project's image alone (S-0510).
+// works the stories leaves the project's image alone (S-0510); so is an
+// auto_restarts a does not name (ADR-0368).
 func WriteAgent(path string, a *Agent) error {
 	data, err := os.ReadFile(path)
 	if err != nil {
 		return err
 	}
-	if a == nil || a.Image == nil {
+	if a == nil || a.Image == nil || a.AutoRestarts == nil {
 		var was struct {
 			Agent *Agent `yaml:"agent"`
 		}
 		if err := yaml.Unmarshal(data, &was); err != nil {
-			return fmt.Errorf("read the agent image %s names: %w; fix its YAML by hand, then run this again", path, err)
+			return fmt.Errorf("read the agent image and auto_restarts %s names: %w; fix its YAML by hand, then run this again", path, err)
 		}
-		if was.Agent != nil && was.Agent.Image != nil {
+		if was.Agent != nil && (was.Agent.Image != nil && (a == nil || a.Image == nil) || was.Agent.AutoRestarts != nil && (a == nil || a.AutoRestarts == nil)) {
 			a = a.Clone()
 			if a == nil {
 				a = &Agent{}
 			}
-			a.Image = was.Agent.Image
+			if a.Image == nil {
+				a.Image = was.Agent.Image
+			}
+			if a.AutoRestarts == nil {
+				a.AutoRestarts = was.Agent.AutoRestarts
+			}
 		}
 	}
 	if err := a.Validate(); err != nil {
@@ -561,6 +621,9 @@ func agentFields(a *Agent) []mapField {
 			image = append(image, mapField{key: "args", fields: textFields(a.Image.Args)})
 		}
 		out = append(out, mapField{key: "image", fields: image})
+	}
+	if a.AutoRestarts != nil {
+		out = append(out, mapField{key: "auto_restarts", value: strconv.Itoa(*a.AutoRestarts)})
 	}
 	return out
 }

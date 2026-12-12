@@ -93,8 +93,14 @@ type AgentConfig struct {
 	Flai string
 	// AutoRestarts is how many times in a row flai serve restarts a story's
 	// agent that ended with its story in progress, on its own; 0 never does
-	// (S-0294, ADR-0108).
+	// (S-0294, ADR-0108). flai serve gives the host's agent.auto_restarts,
+	// or its default, and each look lays the project's manifest's over it
+	// (ADR-0368).
 	AutoRestarts int
+	// AutoRestartsFrom is where AutoRestarts comes from: manifest's
+	// RestartsFromProject, RestartsFromHost, or RestartsFromDefault; empty
+	// reads as the host's.
+	AutoRestartsFrom string
 	// Lifts are what the operator lifts on each harness on this host, the
 	// command among them, by harness name (ADR-0131).
 	Lifts map[string]HarnessLifts

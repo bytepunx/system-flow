@@ -475,8 +475,10 @@ func Load(path string) (Manifest, error) {
 	if err != nil {
 		return Manifest{}, err
 	}
-	if p := batchMaxProblem(data); p != "" {
-		return Manifest{}, fmt.Errorf("%s: %s", path, p)
+	for _, p := range []string{batchMaxProblem(data), autoRestartsProblem(data)} {
+		if p != "" {
+			return Manifest{}, fmt.Errorf("%s: %s", path, p)
+		}
 	}
 	var m Manifest
 	if err := yaml.Unmarshal(data, &m); err != nil {
@@ -596,6 +598,69 @@ func (m Manifest) LayerArgs() map[string]string {
 		return nil
 	}
 	return maps.Clone(m.Agent.Image.Args)
+}
+
+// AutoRestartsKey is the manifest key of the project's limit on automatic
+// restarts of a story's agent (ADR-0368).
+const AutoRestartsKey = "agent.auto_restarts"
+
+// Where the limit on automatic restarts in effect for a project comes from
+// (ADR-0368): the project's manifest, the host's configuration, or flai's
+// default.
+const (
+	RestartsFromProject = "project"
+	RestartsFromHost    = "host"
+	RestartsFromDefault = "default"
+)
+
+// AutoRestarts is the project's agent.auto_restarts, or nil when it names
+// none or one below 0, which flai check refuses.
+func (m Manifest) AutoRestarts() *int {
+	if m.Agent == nil || m.Agent.AutoRestarts == nil || *m.Agent.AutoRestarts < 0 {
+		return nil
+	}
+	n := *m.Agent.AutoRestarts
+	return &n
+}
+
+// RestartLimit is how many times in a row flai serve restarts a story's
+// agent on its own for a project, and where that comes from (ADR-0368).
+type RestartLimit struct {
+	Limit  int    `json:"limit"`
+	Source string `json:"source"`
+}
+
+// ResolveRestartLimit is the first of project, the project's manifest's
+// agent.auto_restarts, and host, the host's, that is set and 0 or more, or
+// fallback, flai's default, with where it came from (ADR-0368).
+func ResolveRestartLimit(project, host *int, fallback int) RestartLimit {
+	switch {
+	case project != nil && *project >= 0:
+		return RestartLimit{Limit: *project, Source: RestartsFromProject}
+	case host != nil && *host >= 0:
+		return RestartLimit{Limit: *host, Source: RestartsFromHost}
+	}
+	return RestartLimit{Limit: fallback, Source: RestartsFromDefault}
+}
+
+// autoRestartsProblem says why agent.auto_restarts, as data writes it, is
+// not a whole number, which a load would otherwise fail on with the
+// decoder's words or, for a fraction, cut to a whole one; "" when it is one,
+// is not set, or data does not parse, which the load says.
+func autoRestartsProblem(data []byte) string {
+	var raw struct {
+		Agent struct {
+			AutoRestarts any `yaml:"auto_restarts"`
+		} `yaml:"agent"`
+	}
+	if yaml.Unmarshal(data, &raw) != nil {
+		return ""
+	}
+	written := notWhole(raw.Agent.AutoRestarts)
+	if written == "" {
+		return ""
+	}
+	return fmt.Sprintf("%s %s is not a whole number; write how many times in a row flai serve restarts a story's agent on its own, such as 2, 0 to turn it off, or remove it for the host's", AutoRestartsKey, written)
 }
 
 // LayerImage is the project's layer image for the inner harness, flai-agent-<key>-<inner>:local, or "".

@@ -181,3 +181,22 @@ func TestAgentOfFallsBackToTheDefaultForAStoryThatNamesNoHarness(t *testing.T) {
 		}
 	}
 }
+
+// ADR-0368: a story never gets the project's agent.auto_restarts, and a
+// story whose own agent names one is refused.
+func TestAStoryTakesNoAutoRestarts(t *testing.T) {
+	r := newProject(t)
+	three := 3
+	r.Manifest.Agent = &manifest.Agent{Harness: "claude-code", AutoRestarts: &three}
+	s := mustCreate(t, r, Story, "With the default", "")
+	if s.Agent == nil || s.Agent.Harness != "claude-code" || s.Agent.AutoRestarts != nil {
+		t.Fatalf("copied: %+v", s.Agent)
+	}
+	if data, _ := os.ReadFile(s.Path); strings.Contains(string(data), "auto_restarts") {
+		t.Errorf("the story's file names auto_restarts:\n%s", data)
+	}
+	s.Agent.AutoRestarts = &three
+	if err := s.Validate(); err == nil || !strings.Contains(err.Error(), "agent auto_restarts is the project's alone, not a story's") {
+		t.Errorf("validate a story whose agent names auto_restarts: %v", err)
+	}
+}

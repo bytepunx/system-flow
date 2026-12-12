@@ -2234,3 +2234,64 @@ func TestEditSettingsQuotesAnImageArgThatReadsAsANumber(t *testing.T) {
 		}
 	}
 }
+
+// ADR-0368: agent.auto_restarts is a whole number in the catalog that flai
+// manifest set writes into the project's agent, beside what it names or into
+// a new agent block, reads back, and unsets, removing the agent block it
+// leaves empty.
+func TestEditSettingsWritesAgentAutoRestarts(t *testing.T) {
+	s, ok := SettingFor(AutoRestartsKey)
+	if !ok || s.Kind != KindNumber || !s.Whole || s.Default != "" {
+		t.Fatalf("agent.auto_restarts in the catalog: %+v, %v", s, ok)
+	}
+	if !slices.Contains(settingKeys(), AutoRestartsKey) {
+		t.Errorf("a refusal does not list agent.auto_restarts: %v", settingKeys())
+	}
+	got := editedImage(t, imageAgentOnly, []Assignment{{AutoRestartsKey, "3"}}, nil)
+	if want := strings.Replace(imageAgentOnly, "planning:", "  auto_restarts: 3\nplanning:", 1); got != want {
+		t.Errorf("beside the harness:\ngot:\n%s\nwant:\n%s", got, want)
+	}
+	m := loaded(t, []byte(got))
+	if n := m.AutoRestarts(); n == nil || *n != 3 || m.Agent.Harness != "claude-code" {
+		t.Errorf("read back: %+v", m.Agent)
+	}
+	i := slices.IndexFunc(m.SettingValues(), func(v SettingValue) bool { return v.Key == AutoRestartsKey })
+	if i < 0 || !m.SettingValues()[i].Set || m.SettingValues()[i].Value != 3 {
+		t.Errorf("its value: %+v", m.SettingValues())
+	}
+	got = editedImage(t, got, []Assignment{{AutoRestartsKey, "0"}}, nil)
+	if n := loaded(t, []byte(got)).AutoRestarts(); n == nil || *n != 0 {
+		t.Errorf("0 does not read back as 0, set:\n%s", got)
+	}
+	if got := editedImage(t, got, nil, []string{AutoRestartsKey}); got != imageAgentOnly {
+		t.Errorf("unset:\ngot:\n%s\nwant:\n%s", got, imageAgentOnly)
+	}
+
+	bare := "version: 1\nname: demo\nlayout:\n  design: d\n  docs: docs\n  wip: wip\n"
+	got = editedImage(t, bare, []Assignment{{AutoRestartsKey, "1"}}, nil)
+	if want := bare + "agent:\n  auto_restarts: 1\n"; got != want {
+		t.Errorf("into a manifest with no agent:\ngot:\n%s\nwant:\n%s", got, want)
+	}
+	if got := editedImage(t, got, nil, []string{AutoRestartsKey}); got != bare {
+		t.Errorf("unset from an agent of only it:\ngot:\n%s\nwant:\n%s", got, bare)
+	}
+}
+
+// ADR-0368: a negative agent.auto_restarts, a fraction, and a word are
+// refused naming the key, and nothing is written.
+func TestEditSettingsRefusesBadAgentAutoRestarts(t *testing.T) {
+	for _, c := range []struct{ value, field, want string }{
+		{"-1", "agent.auto_restarts", "-1 is not a whole number of 0 or more"},
+		{"1.5", "agent.auto_restarts", `"1.5" is not a whole number`},
+		{"two", "agent.auto_restarts", `"two" is not a whole number`},
+	} {
+		out, err := EditSettings([]byte(imageAgentOnly), []Assignment{{AutoRestartsKey, c.value}}, nil)
+		var r *RefusedError
+		if !errors.As(err, &r) || out != nil {
+			t.Fatalf("%s: err = %v, want a refusal and nothing written, got:\n%s", c.value, err, out)
+		}
+		if !slices.ContainsFunc(r.Problems, func(p Problem) bool { return p.Field == c.field && strings.Contains(p.Reason, c.want) }) {
+			t.Errorf("%s: problems = %+v, want %s with %q", c.value, r.Problems, c.field, c.want)
+		}
+	}
+}

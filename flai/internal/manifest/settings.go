@@ -25,7 +25,9 @@ import (
 // most stories a batch of the merge queue holds (S-0399) and how long it
 // waits for a batch to fill (S-0552); the kluster: block's keys (S-0586),
 // among them how many stories in progress may hold a namespace (ADR-0292);
-// and the project's agent image's layer and build arguments (S-0839).
+// and the project's agent image's layer and build arguments (S-0839);
+// and how many times in a row flai serve restarts a story's agent on its own
+// (ADR-0368).
 // The catalog says
 // of each its kind, its values, its default, and what it does; whether a value is allowed is always the manifest's own
 // validation (Planning.Errors, Orchestration.Errors, Analysis.Errors,
@@ -314,6 +316,14 @@ func buildCatalog() []Setting {
 					return nil, false
 				}
 				return m.Tests, true
+			}},
+		Setting{Key: AutoRestartsKey, Kind: KindNumber, Whole: true, prune: 1,
+			Meaning: "How many times in a row flai serve restarts a story's agent that ended with its story in progress, on its own, a whole number of 0 or more; 0 turns the restarts off, and unset, the host's agent.auto_restarts applies, else 2 (ADR-0368).",
+			get: func(m Manifest) (any, bool) {
+				if m.Agent == nil {
+					return nil, false
+				}
+				return count(m.Agent.AutoRestarts)
 			}},
 	)
 }

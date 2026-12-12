@@ -18,6 +18,7 @@ import (
 	"time"
 
 	"github.com/bytepunx/system-flow/flai/internal/channel"
+	"github.com/bytepunx/system-flow/flai/internal/config"
 	"github.com/bytepunx/system-flow/flai/internal/conventions"
 	"github.com/bytepunx/system-flow/flai/internal/execx"
 	"github.com/bytepunx/system-flow/flai/internal/manifest"
@@ -56,6 +57,21 @@ type ProjectInfo struct {
 	HostActions map[string]bool `json:"host_actions"`
 	// Agent is the project's default agent, which a story created now gets (S-0103).
 	Agent *manifest.Agent `json:"agent,omitempty"`
+	// AgentRestarts is how many times in a row flai serve restarts a story's
+	// agent here on its own, and where that comes from: the project's
+	// manifest, the host's configuration, or the default (ADR-0368).
+	AgentRestarts manifest.RestartLimit `json:"agent_restarts"`
+}
+
+// restartLimit is the limit on automatic restarts in effect for the project
+// whose manifest is m: its own agent.auto_restarts, else the host's, else
+// config.DefaultAutoRestarts (ADR-0368).
+func (h Host) restartLimit(m manifest.Manifest) manifest.RestartLimit {
+	var hostLimit *int
+	if h.AutoRestarts != nil {
+		hostLimit = h.AutoRestarts()
+	}
+	return manifest.ResolveRestartLimit(m.AutoRestarts(), hostLimit, config.DefaultAutoRestarts)
 }
 
 // ProjectTemplate is which template the project was made from, which the
@@ -312,7 +328,7 @@ func MethodsFor(version string, now func() time.Time, host Host) map[string]chan
 			return ProjectInfo{Version: m.Version, Name: m.Name, Key: m.Key, Description: m.Description, Owner: m.Owner, Repo: m.Repo,
 				Template: ProjectTemplate{Ref: m.Template.Ref, Version: m.Template.Version, Applied: m.Template.Applied},
 				Layout:   m.Layout, Projects: projects, Dashboard: ProjectDashboard{NotifyURL: m.Dashboard.NotifyURL, Autocommit: m.Autocommit()}, Flai: version,
-				HostActions: enabledActions(host, p.Root), Agent: m.Agent,
+				HostActions: enabledActions(host, p.Root), Agent: m.Agent, AgentRestarts: host.restartLimit(m),
 				FlaiOutdated: release.FlaiOutdated(execx.Timed(ctx, execx.System{}), p.Root, version)}, nil
 		},
 

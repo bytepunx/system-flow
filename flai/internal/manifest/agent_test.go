@@ -3,6 +3,7 @@ package manifest
 import (
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -412,6 +413,92 @@ func TestWriteAgentKeepsTheImage(t *testing.T) {
 	for _, bad := range []*AgentImage{{Layer: "/abs/Dockerfile"}, {Layer: "Dockerfile", Args: map[string]string{"BASE": "x"}}} {
 		if err := WriteAgent(path, &Agent{Image: bad}); err == nil {
 			t.Errorf("an invalid image was written: %+v", bad)
+		}
+	}
+}
+
+// ADR-0368: auto_restarts is the project's agent's alone. It counts as set,
+// is compared and copied, and is never carried into a story's agent or a
+// strategic one; a story's own agent block that names it is refused, as is a
+// strategic agent's, and the project's refuses a negative one.
+func TestAgentAutoRestartsIsTheProjectsAlone(t *testing.T) {
+	two, three := 2, 3
+	def := &Agent{Harness: "claude-code", AutoRestarts: &two}
+	if (&Agent{AutoRestarts: &two}).IsZero() {
+		t.Error("an agent with only auto_restarts is not empty")
+	}
+	if c := def.Clone(); !c.Same(def) || c.AutoRestarts == def.AutoRestarts {
+		t.Errorf("clone shares or loses auto_restarts: %+v", c)
+	}
+	if def.Same(&Agent{Harness: "claude-code"}) || def.Same(&Agent{Harness: "claude-code", AutoRestarts: &three}) {
+		t.Error("Same does not compare auto_restarts")
+	}
+	for name, got := range map[string]*Agent{
+		"a story with nothing of its own": def.With(nil),
+		"a story with a model":            def.With(&Agent{Model: "claude-sonnet-5"}),
+		"an override that names it":       (&Agent{Model: "claude-sonnet-5"}).With(def),
+	} {
+		if got == nil || got.AutoRestarts != nil || got.Harness != "claude-code" {
+			t.Errorf("%s: %+v", name, got)
+		}
+	}
+	if got := (&Agent{AutoRestarts: &two}).With(nil); got != nil {
+		t.Errorf("an agent of only auto_restarts merged into a story: %+v", got)
+	}
+
+	if errs := def.Problems(); len(errs) != 0 {
+		t.Errorf("the project's agent: %v", errs)
+	}
+	zero := 0
+	if errs := (&Agent{AutoRestarts: &zero}).Problems(); len(errs) != 0 {
+		t.Errorf("0 turns the restarts off: %v", errs)
+	}
+	neg := -1
+	if err := (&Agent{AutoRestarts: &neg}).Validate(); err == nil || !strings.Contains(err.Error(), "agent.auto_restarts -1 is not a whole number of 0 or more") {
+		t.Errorf("a negative one: %v", err)
+	}
+	if errs := (&Agent{Harness: "claude-code"}).StoryProblems(); len(errs) != 0 {
+		t.Errorf("a story's agent without it: %v", errs)
+	}
+	err := def.ValidateStory()
+	if err == nil || !strings.Contains(err.Error(), "agent auto_restarts is the project's alone, not a story's; set it with flai manifest set agent.auto_restarts") {
+		t.Errorf("a story's agent that names it: %v", err)
+	}
+	if errs := def.problems("planning.agent"); !slices.ContainsFunc(errs, func(e string) bool {
+		return strings.Contains(e, "planning.agent auto_restarts is the project's alone")
+	}) {
+		t.Errorf("the planner's agent that names it: %v", errs)
+	}
+}
+
+// ADR-0368: flai agent set and flai agent clear keep the auto_restarts the
+// file names, and write the one given.
+func TestWriteAgentKeepsAutoRestarts(t *testing.T) {
+	path := filepath.Join(t.TempDir(), File)
+	orig := "version: 1\nname: Harbour\nlayout:\n  design: design\n  docs: docs\n  wip: wip\n"
+	if err := os.WriteFile(path, []byte(orig), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	one, four := 1, 4
+	image := &AgentImage{Layer: "images/agent/Dockerfile"}
+	for _, c := range []struct {
+		name  string
+		write *Agent
+		want  *Agent
+	}{
+		{"only auto_restarts", &Agent{AutoRestarts: &one}, &Agent{AutoRestarts: &one}},
+		{"an agent set without it", &Agent{Model: "claude-opus-5-5"}, &Agent{Model: "claude-opus-5-5", AutoRestarts: &one}},
+		{"the agent cleared", nil, &Agent{AutoRestarts: &one}},
+		{"another value with an image", &Agent{Harness: "claude-code", Image: image, AutoRestarts: &four}, &Agent{Harness: "claude-code", Image: image, AutoRestarts: &four}},
+		{"an agent set beside both", &Agent{Model: "claude-opus-5-5"}, &Agent{Model: "claude-opus-5-5", Image: image, AutoRestarts: &four}},
+	} {
+		if err := WriteAgent(path, c.write); err != nil {
+			t.Fatalf("%s: %v", c.name, err)
+		}
+		m, err := Load(path)
+		data, _ := os.ReadFile(path)
+		if err != nil || !m.Agent.Same(c.want) || strings.Count(string(data), "auto_restarts:") != 1 {
+			t.Errorf("%s: read back %+v, %v, from:\n%s", c.name, m.Agent, err, data)
 		}
 	}
 }

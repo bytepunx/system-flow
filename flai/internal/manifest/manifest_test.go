@@ -2708,3 +2708,66 @@ func TestDNSLabel(t *testing.T) {
 		}
 	}
 }
+
+// ADR-0368: the restart limit is the project's agent.auto_restarts, else the
+// host's, else the fallback, each naming where it came from; a value below 0,
+// which flai check refuses, is passed over.
+func TestResolveRestartLimitTakesTheProjectThenTheHostThenTheDefault(t *testing.T) {
+	p := func(n int) *int { return &n }
+	for _, c := range []struct {
+		name          string
+		project, host *int
+		want          RestartLimit
+	}{
+		{"the project's", p(5), p(1), RestartLimit{Limit: 5, Source: RestartsFromProject}},
+		{"the project's 0", p(0), p(3), RestartLimit{Limit: 0, Source: RestartsFromProject}},
+		{"the host's", nil, p(1), RestartLimit{Limit: 1, Source: RestartsFromHost}},
+		{"the host's 0", nil, p(0), RestartLimit{Limit: 0, Source: RestartsFromHost}},
+		{"the default", nil, nil, RestartLimit{Limit: 2, Source: RestartsFromDefault}},
+		{"a negative project's", p(-1), p(4), RestartLimit{Limit: 4, Source: RestartsFromHost}},
+		{"a negative host's", nil, p(-1), RestartLimit{Limit: 2, Source: RestartsFromDefault}},
+	} {
+		if got := ResolveRestartLimit(c.project, c.host, 2); got != c.want {
+			t.Errorf("%s: %+v, want %+v", c.name, got, c.want)
+		}
+	}
+	head := "version: 1\nname: demo\nkey: sf\nlayout:\n  design: d\n  docs: docs\n  wip: wip\n"
+	if n := loaded(t, []byte(head+"agent:\n  harness: claude-code\n  auto_restarts: 3\n")).AutoRestarts(); n == nil || *n != 3 {
+		t.Errorf("the manifest's: %v", n)
+	}
+	for _, body := range []string{"", "agent:\n  harness: claude-code\n", "agent:\n  auto_restarts: -2\n"} {
+		if n := loaded(t, []byte(head+body)).AutoRestarts(); n != nil {
+			t.Errorf("%q: %d, want none", body, *n)
+		}
+	}
+	data, err := json.Marshal(ResolveRestartLimit(nil, nil, 2))
+	if err != nil || string(data) != `{"limit":2,"source":"default"}` {
+		t.Errorf("JSON: %s %v", data, err)
+	}
+}
+
+// ADR-0368: manifest.Load refuses an agent.auto_restarts that is not a whole
+// number, naming the key, and flai check reports a negative one as the
+// agent's problem.
+func TestLoadRefusesAnAgentAutoRestartsThatIsNotAWholeNumber(t *testing.T) {
+	head := "version: 1\nname: demo\nlayout:\n  design: d\n  docs: docs\n  wip: wip\nagent:\n  auto_restarts: "
+	for value, want := range map[string]string{
+		"1.5":    "agent.auto_restarts 1.5 is not a whole number",
+		`"two"`:  `agent.auto_restarts "two" is not a whole number`,
+		"[1, 2]": "agent.auto_restarts [1 2] is not a whole number",
+	} {
+		file := filepath.Join(t.TempDir(), File)
+		if err := os.WriteFile(file, []byte(head+value+"\n"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := Load(file); err == nil || !strings.Contains(err.Error(), want) {
+			t.Errorf("%s: %v, want %q", value, err, want)
+		}
+	}
+	m := loaded(t, []byte(head+"-1\n"))
+	if !slices.ContainsFunc(m.settingsProblems(), func(p Problem) bool {
+		return p.Field == AutoRestartsKey && strings.Contains(p.Reason, "-1 is not a whole number of 0 or more")
+	}) {
+		t.Errorf("a negative one: %+v", m.settingsProblems())
+	}
+}

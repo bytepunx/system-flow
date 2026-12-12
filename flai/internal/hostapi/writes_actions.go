@@ -332,6 +332,10 @@ type Host struct {
 	// host.log in the host folder beside it. Empty where no flai serve
 	// answers: log.read then reads the project's .flai-cache alone.
 	ServeDir string
+	// AutoRestarts is the host's agent.auto_restarts, nil while it is unset
+	// or the configuration cannot be read, which project.info lays the
+	// project's manifest's over (ADR-0368). Nil reads as unset.
+	AutoRestarts func() *int
 }
 
 // Entry is one host action asked for, whatever became of it.

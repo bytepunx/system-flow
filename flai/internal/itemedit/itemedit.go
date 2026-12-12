@@ -519,7 +519,7 @@ func Apply(repo *workitem.Repo, r execx.Runner, id string, ch Change, opt Option
 		next := ch.Agent
 		if ch.ClearAgent || next.IsZero() {
 			next = nil
-		} else if err := next.Validate(); err != nil {
+		} else if err := next.ValidateStory(); err != nil {
 			return nil, invalid("%s", err)
 		}
 		if !it.Agent.Same(next) {

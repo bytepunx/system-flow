@@ -716,7 +716,7 @@ func (l *launcher) look(ctx context.Context, _ bool) {
 	l.resolveAcceptSentBack(repo)
 	l.holding = nil
 	defer l.sayHeld()
-	cfg := l.config(l.entry.Root)
+	cfg := l.config(l.entry.Root).withProjectRestarts(repo.Manifest)
 	if cfg.Enabled {
 		l.resume(ctx, cfg, repo)
 		// before restartEnded: a run from before the send back that ended

@@ -13,6 +13,7 @@ import (
 	"github.com/bytepunx/system-flow/flai/internal/harness"
 	"github.com/bytepunx/system-flow/flai/internal/hostapi"
 	"github.com/bytepunx/system-flow/flai/internal/inbox"
+	"github.com/bytepunx/system-flow/flai/internal/manifest"
 	"github.com/bytepunx/system-flow/flai/internal/mergequeue"
 	"github.com/bytepunx/system-flow/flai/internal/sendback"
 	"github.com/bytepunx/system-flow/flai/internal/storygit"
@@ -428,12 +429,9 @@ func (l *launcher) stopRestarting(repo *workitem.Repo, cfg AgentConfig, run *Age
 	if ends == 1 {
 		times = "once"
 	}
-	limit := "flai serve does not restart a story's agent on its own on this host (agent.auto_restarts is 0)"
-	if cfg.AutoRestarts > 0 {
-		limit = fmt.Sprintf("flai serve has restarted it on its own %d %s, as many as agent.auto_restarts allows on this host, and restarts it no more", cfg.AutoRestarts, oneOrMany(cfg.AutoRestarts, "time", "times"))
-	}
+	limit := restartLimitSaid(cfg.AutoRestarts, cfg.AutoRestartsFrom)
 	text := fmt.Sprintf("%[1]s's agent has ended %[2]s in a row with %[1]s in progress, and %[3]s: the story has no agent now. Its last run %[4]s.\n\n"+
-		"%[5]sflai serve agent restart %[1]s, or Retry on the story's page, starts it again, and its count again from 0. flai serve agent set --auto-restarts <n> changes how many times flai serve restarts a story's agent on its own.",
+		"%[5]sflai serve agent restart %[1]s, or Retry on the story's page, starts it again, and its count again from 0. flai manifest set agent.auto_restarts <n> changes how many times flai serve restarts a story's agent of this project on its own, and flai serve agent set --auto-restarts <n> the host's, which applies where a project sets none.",
 		run.Story, times, limit, restartWhy(run), countedRuns(repo, run.Story, ends))
 	at := l.now().UTC()
 	entry := hostapi.Entry{At: at.Format(time.RFC3339), Action: hostapi.ActionAgent, Method: "serve.agent", Project: l.entry.Key, Root: l.entry.Root, By: limitAuthor}
@@ -462,6 +460,38 @@ func (l *launcher) stopRestarting(repo *workitem.Repo, cfg AgentConfig, run *Age
 		l.record(entry)
 	}
 	l.log("agent not restarted: at the limit", "story", run.Story, "ended", ends, "thread", th.ID)
+}
+
+// restartLimitSaid is what the thread at the limit says of the limit on automatic
+// restarts, n, and where it came from (ADR-0368): the project's manifest,
+// the host's configuration, or flai serve's default with neither set; an
+// empty source is the host's, as before a project could set one.
+func restartLimitSaid(n int, source string) string {
+	from := "the host's agent.auto_restarts"
+	switch source {
+	case manifest.RestartsFromProject:
+		from = "this project's agent.auto_restarts"
+	case manifest.RestartsFromDefault:
+		if n > 0 {
+			return fmt.Sprintf("flai serve has restarted it on its own %d %s, as many as it does by default with agent.auto_restarts set neither in this project's manifest nor on the host, and restarts it no more", n, oneOrMany(n, "time", "times"))
+		}
+		from = "agent.auto_restarts"
+	}
+	if n > 0 {
+		return fmt.Sprintf("flai serve has restarted it on its own %d %s, as many as %s allows, and restarts it no more", n, oneOrMany(n, "time", "times"), from)
+	}
+	return fmt.Sprintf("flai serve does not restart a story's agent on its own here (%s is 0)", from)
+}
+
+// withProjectRestarts is c with the project's manifest's agent.auto_restarts
+// over the host's limit when the manifest names one (ADR-0368): each look
+// opens the main checkout's manifest again, so a change applies at the next
+// look without a restart of flai serve.
+func (c AgentConfig) withProjectRestarts(m manifest.Manifest) AgentConfig {
+	if n := m.AutoRestarts(); n != nil {
+		c.AutoRestarts, c.AutoRestartsFrom = *n, manifest.RestartsFromProject
+	}
+	return c
 }
 
 // countedRuns is the paragraph of the thread at the limit of automatic

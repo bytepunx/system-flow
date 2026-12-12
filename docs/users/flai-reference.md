@@ -3173,6 +3173,7 @@ kluster.teardown (command)
 kluster.timeout (duration; default 30m)
 kluster.agent_namespaces (number, whole; default 2)
 tests (tests)
+agent.auto_restarts (number, whole)
 agent.image.layer (text: a Dockerfile's path, such as images/agent/Dockerfile)
 agent.image.args.<NAME> (text: the layer's ARG <NAME>, such as GO_VERSION; not BASE)
 ```
@@ -4451,7 +4452,7 @@ flai serve agent set [--name] [--auto-restarts <n>] [--project <root> | --all-pr
 
 Sets what you give and leaves the rest as it was: the command, as an argument list after --; the name the sessions work under; and, with --auto-restarts, how many times flai serve restarts a story's agent on its own after it ends with its story in progress, 2 when unset and 0 for never (ADR-0108). Past that, flai serve opens a thread on the story for you.
 
-The command and the name are the project's in the working directory, or of --project &lt;root&gt;; with --all-projects they are every project's, the host-wide fallback a project that sets none of its own reads (ADR-0261). The restart limit is host-wide whichever you give.
+The command and the name are the project's in the working directory, or of --project &lt;root&gt;; with --all-projects they are every project's, the host-wide fallback a project that sets none of its own reads (ADR-0261). The restart limit is the host's whichever you give: the fallback for a project whose manifest sets no agent.auto\_restarts, which flai manifest set writes (ADR-0368).
 
 A change of the command's program or arguments lifts the hold of the old one's budget state, as flai serve agent harness does for a harness's.
 

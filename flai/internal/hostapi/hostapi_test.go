@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/bytepunx/system-flow/flai/internal/channel"
+	"github.com/bytepunx/system-flow/flai/internal/manifest"
 	"github.com/bytepunx/system-flow/flai/internal/messages"
 	"github.com/bytepunx/system-flow/flai/internal/roles"
 	"github.com/bytepunx/system-flow/flai/internal/threads"
@@ -112,6 +113,50 @@ func TestProjectInfo(t *testing.T) {
 		info.Dashboard.NotifyURL != "https://example.test/hook" || !info.Dashboard.Autocommit || info.Flai != "test" || info.Version != 1 {
 		t.Errorf("%+v", info)
 	}
+}
+
+// ADR-0368: project.info reports the restart limit in effect and where it
+// came from: the project's manifest, the host's configuration, or the
+// default, as agent_restarts {limit, source}.
+func TestProjectInfoReportsTheRestartLimitAndItsSource(t *testing.T) {
+	p := harbour(t)
+	info := func(host Host) map[string]any {
+		t.Helper()
+		res, e := MethodsFor("test", time.Now, host)["project.info"](context.Background(), p, json.RawMessage(`{}`))
+		if e != nil {
+			t.Fatal(e)
+		}
+		data, err := json.Marshal(res)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var out map[string]any
+		if err := json.Unmarshal(data, &out); err != nil {
+			t.Fatal(err)
+		}
+		return out
+	}
+	limit := func(n int) func() *int { return func() *int { return &n } }
+	want := func(name string, got map[string]any, n float64, source string) {
+		t.Helper()
+		r, _ := got["agent_restarts"].(map[string]any)
+		if r["limit"] != n || r["source"] != source || len(r) != 2 {
+			t.Errorf("%s: agent_restarts = %v, want {limit: %v, source: %s}", name, got["agent_restarts"], n, source)
+		}
+	}
+	want("no host value", info(Host{}), 2, "default")
+	want("the host's unset", info(Host{AutoRestarts: func() *int { return nil }}), 2, "default")
+	want("the host's", info(Host{AutoRestarts: limit(5)}), 5, "host")
+	file := filepath.Join(p.Root, manifest.File)
+	data, err := os.ReadFile(file)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(file, append(data, "agent:\n  auto_restarts: 0\n"...), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	want("the project's over the host's", info(Host{AutoRestarts: limit(5)}), 0, "project")
+	want("the project's", info(Host{}), 0, "project")
 }
 
 func TestBoardGet(t *testing.T) {
