@@ -4,7 +4,7 @@ title: "A story's agent names a provider beside its harness and model, and the p
 status: accepted
 date: 2026-10-08
 supersedes: []
-superseded_by: []
+superseded_by: [ADR-0369]
 refines: [ADR-0037, ADR-0038]
 ---
 
