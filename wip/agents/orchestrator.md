@@ -1,9 +1,9 @@
 ---
 kind: orchestrator
-accrued_cost: 2440.5331
-accrued_seconds: 1611408
-tasks_completed: 5237
-last_run: 2026-12-12T22:15:12Z
+accrued_cost: 2440.9791
+accrued_seconds: 1611496
+tasks_completed: 5241
+last_run: 2026-12-12T22:17:02Z
 ---
 
 # Orchestrator activity
@@ -36699,6 +36699,34 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: S-0935
 - Seconds: 70
 - Cost: 0.3455 USD, estimated
+
+### 2026-12-12T22:15:42Z
+
+- Summary: Published flai 1.120.0 -> 1.120.1 (tag flai/v1.120.1, pushed) bundling S-0935 under the threshold policy: count 1 at or over threshold 1 (value 0 of 1000 USD; S-0935 unvalued)
+- Items: S-0935
+- Seconds: 30
+- Cost: 0.0339 USD, estimated
+
+### 2026-12-12T22:16:07Z
+
+- Summary: I accepted S-0935 and published it as flai 1.120.1.
+- Items: none
+- Seconds: 25
+- Cost: 0.2324 USD, estimated
+
+### 2026-12-12T22:16:39Z
+
+- Summary: Release-due for S-0935: did not publish. release_evaluate (threshold) is not met: 0 stories pending, value 0 USD of 1000, count 0 of 1; S-0935 is already covered by an earlier release, so nothing is waiting.
+- Items: S-0935
+- Seconds: 10
+- Cost: 0.0806 USD, estimated
+
+### 2026-12-12T22:17:02Z
+
+- Summary: I didn't publish a release for S-0935, because nothing is waiting to be released.
+- Items: none
+- Seconds: 23
+- Cost: 0.0991 USD, estimated
 
 ## Refusals
 

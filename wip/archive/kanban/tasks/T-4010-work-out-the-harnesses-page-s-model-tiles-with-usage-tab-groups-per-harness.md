@@ -25,14 +25,14 @@ usage:
   source: log
   seconds: 797
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 126
-      output: 642
-      cache_read: 8881331
-      cache_write: 227367
-      cost: 3.6523
+      input: 95
+      output: 45588
+      cache_read: 9062218
+      cache_write: 171866
+      cost: 3.7323
 ---
 # T-4010 Work out the Harnesses page's model: tiles with usage, tab groups per harness type, and the changes it sends
 

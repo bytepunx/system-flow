@@ -3,12 +3,18 @@ id: T-4014
 type: task
 nature: feature
 title: "Build the AgentsPanel on /settings/agents: the rail of agent tiles, the enable menu, and the pane for harness, model, and options"
-status: backlog
+status: in-progress
 parent: S-0949
 owner: alex
 created: 2026-12-11T19:14:26Z
-updated: 2026-12-11T19:14:26Z
-transitions: []
+updated: 2026-12-12T22:27:59Z
+transitions:
+  - to: ready
+    at: 2026-12-12T22:27:58Z
+    by: agent-S-0949
+  - to: in-progress
+    at: 2026-12-12T22:27:59Z
+    by: agent-S-0949
 stream: S-0949
 tags: [dashboard]
 touches: [flaiover/src/lib/components/AgentsPanel.svelte, flaiover/src/lib/components/AgentsPanel.svelte.test.ts, flaiover/src/lib/components/AgentFields.svelte, flaiover/src/lib/components/SettingsPanel.svelte, flaiover/src/lib/components/SettingsPanel.svelte.test.ts, flaiover/src/lib/settingspages.ts, flaiover/src/lib/settingspages.test.ts, flaiover/src/routes/api/settings/+server.ts, design/components/flaiover/src/lib/components/AgentsPanel.examples.json]
