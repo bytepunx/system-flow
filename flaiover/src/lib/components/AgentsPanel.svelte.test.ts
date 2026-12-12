@@ -62,9 +62,9 @@ function view(on = true): SettingsView {
 				command: [],
 				harnesses: {},
 				named_harnesses: [
-					{ name: DEFAULT, type: 'claude-code', enabled: true, default: true },
-					{ name: 'Fast Claude', type: 'claude-code', enabled: true },
-					{ name: 'OpenCode', type: 'opencode', enabled: false }
+					{ name: DEFAULT, type: 'claude-code', enabled: true, default: true, from: 'default', used_by: [] },
+					{ name: 'Fast Claude', type: 'claude-code', enabled: true, default: false, from: 'project', used_by: [] },
+					{ name: 'OpenCode', type: 'opencode', enabled: false, default: false, from: 'project', used_by: [] }
 				],
 				agents: [
 					use('agent', DEFAULT, 'claude-opus-5-5'),

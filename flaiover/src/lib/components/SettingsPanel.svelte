@@ -218,7 +218,6 @@
 		box.checked = actionOn(name);
 	}
 
-	}
 	function saveAgent() {
 		const params: Record<string, unknown> = { ...scope() };
 		if (aName.trim()) params.name = aName.trim();

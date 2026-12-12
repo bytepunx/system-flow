@@ -18,9 +18,9 @@ import type { AgentUse, NamedHarness, SettingsView, StrategicSetting } from './s
 const DEFAULT = 'Claude Code (Default)';
 
 const harnesses: NamedHarness[] = [
-	{ name: DEFAULT, type: 'claude-code', enabled: true, default: true },
-	{ name: 'Fast Claude', type: 'claude-code', enabled: true },
-	{ name: 'OpenCode', type: 'opencode', enabled: false }
+	{ name: DEFAULT, type: 'claude-code', enabled: true, default: true, from: 'default', used_by: [] },
+	{ name: 'Fast Claude', type: 'claude-code', enabled: true, default: false, from: 'project', used_by: [] },
+	{ name: 'OpenCode', type: 'opencode', enabled: false, default: false, from: 'project', used_by: [] }
 ];
 
 const use = (key: string, harness: string, model: string, enabled = true): AgentUse => ({
