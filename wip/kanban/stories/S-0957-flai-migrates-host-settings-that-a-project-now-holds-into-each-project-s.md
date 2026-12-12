@@ -7,7 +7,7 @@ status: backlog
 parent: E-0038
 owner: alex
 created: 2026-12-12T00:17:59Z
-updated: 2026-12-12T04:38:43Z
+updated: 2026-12-12T07:02:36Z
 transitions: []
 tags: [cli]
 topics: [settings, agents]
@@ -56,10 +56,10 @@ cost_of_delay:
   at: 2026-12-12T00:23:14Z
 forecast:
   duration: 39m
-  delivery: 2026-12-12T10:26:00Z
+  delivery: 2026-12-12T12:51:00Z
   basis: "Its own forecast of 39m; 12th in the pull order with an in-progress limit of 2, behind S-0951, S-0944, S-0241, S-0935, S-0946, S-0948, S-0949, S-0952, S-0953, S-0954, S-0955 and S-0956."
   by: flai
-  at: 2026-12-12T04:38:43Z
+  at: 2026-12-12T07:02:36Z
 ---
 # S-0957 flai migrates host settings that a project now holds into each project's manifest, starting with agent.auto_restarts
 
