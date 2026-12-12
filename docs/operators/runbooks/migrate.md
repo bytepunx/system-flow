@@ -1,12 +1,12 @@
 ---
 title: "Runbook: migrate"
-updated: 2026-12-08
+updated: 2026-12-12
 status: active
 ---
 
 # Migrate
 
-Moving flai and the dashboard to another machine, moving a project on one, bringing a project to a newer template or ID format, and crossing a release that changed how things are kept.
+Moving flai and the dashboard to another machine, moving a project on one, bringing a project to a newer template or ID format, carrying host settings into each project's manifest, and crossing a release that changed how things are kept.
 
 ## To another machine
 
@@ -95,6 +95,34 @@ flai check --strict
 ```
 
 Every item and narrative is renamed with `git mv` and every reference in the project's folders and root files rewritten. Commit the result as one change.
+
+## Host settings a project now holds, into each project's manifest
+
+Some settings that were the host's are now each project's own, in its `system-flow.yaml`; `agent.auto_restarts` is the first. `flai migrate settings` copies the host's value into each project the host serves, as one commit per project ([ADR-0371](../../../design/adrs/0371-flai-migrate-settings-copies-a-host-setting-that-a-project-now-holds-into-each.md)). Run it in your own shell: `flai guard` refuses the writing form to every agent `flai serve` started.
+
+1. List each such setting, the host's value, and each served project's own value, or unset, or why its manifest cannot be read. The served projects are the registered ones and those under the host's import folders. When the host sets a key that some project leaves unset, the last line names the command to run:
+
+   ```bash
+   flai migrate settings
+   ```
+
+2. Look at what the migration would do. It names each write and commit, and each project it would leave or refuse, and changes nothing:
+
+   ```bash
+   flai migrate settings agent.auto_restarts --dry-run
+   ```
+
+3. Run it. In each served project that does not set the key, it writes the host's value as `flai manifest set` does and commits `system-flow.yaml` alone in the main checkout, whatever the manifest's `autocommit` says. A project that sets its own value is left as it is. When the host does not set the key, nothing is written.
+
+   ```bash
+   flai migrate settings agent.auto_restarts
+   ```
+
+   A project whose `system-flow.yaml` has uncommitted changes, that is not a git repository, or whose manifest does not parse or holds an invalid value is refused and named, with nothing written there; the others go on, and the command exits 1. Commit or fix that project's manifest, then run the command again: projects already migrated are left as they are.
+
+4. Review each project's commit, `chore: set <key> to <value> from the host configuration (flai migrate settings)`, and publish it as that project publishes: its own `git push` or its publish flow.
+
+The host's value is left as it is. It stays the fallback default: a project's own value wins, then the host's, then 2 ([ADR-0368](../../../design/adrs/0368-a-project-s-manifest-names-agent-auto-restarts-which-flai-serve-reads-over-the.md)). A project that later unsets its value falls back to the host's again.
 
 ## Across a release that changed how things are kept
 

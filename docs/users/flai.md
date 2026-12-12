@@ -213,7 +213,7 @@ The same file holds what `flai serve` may do on this host. These keys are not re
 | `agent.projects.<root>` | `flai serve agent set`, `flai serve agent clear`, and `flai serve agent harness`, in the project or with `--project <root>` | One project's own `command`, `name`, and `harnesses`, read over the host-wide keys below, which `--all-projects` writes and every project with none of its own reads ([ADR-0261](../../design/adrs/0261-a-story-or-strategic-agent-that-names-no-harness-falls-back-after-the-project-s.md)) |
 | `agent.command` | `flai serve agent set -- <program> [args...]`, `flai serve agent clear`, with `--all-projects` for this key; without it, the project's own | What is started for a ready story that names no harness, when the project's default names none either, ahead of flai's built-in default, `claude-code`: an argument list, never run through a shell, with `{story}`, `{root}`, `{model}`, `{harness}`, and `{provider}` replaced |
 | `agent.name` | `flai serve agent set --name`, with `--all-projects` for this key | The `FLAI_AGENT` prefix of the agents it starts, `agent` when empty; the story is appended, as in `agent-S-0104` |
-| `agent.auto_restarts` | `flai serve agent set --auto-restarts <n>` | The host's fallback: how many times in a row `flai serve` restarts a story's agent on its own after it fails with its story in progress, 2 when unset, 0 never. A project's own `agent.auto_restarts`, set with `flai manifest set agent.auto_restarts=<n>`, wins over it ([ADR-0368](../../design/adrs/0368-a-project-s-manifest-names-agent-auto-restarts-which-flai-serve-reads-over-the.md)); past it, `flai serve` opens a thread on the story for you ([ADR-0108](../../design/adrs/0108-flai-serve-restarts-a-story-s-agent-that-ended-with-its-story-in-progress-up-to.md)); since S-0532 the thread lists the story's `agent` events from the start of the first run it counted, oldest first, each with its time, `to`, and `why` |
+| `agent.auto_restarts` | `flai serve agent set --auto-restarts <n>` | The host's fallback: how many times in a row `flai serve` restarts a story's agent on its own after it fails with its story in progress, 2 when unset, 0 never. A project's own `agent.auto_restarts`, set with `flai manifest set agent.auto_restarts=<n>`, wins over it ([ADR-0368](../../design/adrs/0368-a-project-s-manifest-names-agent-auto-restarts-which-flai-serve-reads-over-the.md)), and `flai migrate settings agent.auto_restarts` copies the host's value into each served project that sets none ([Host settings a project now holds](#host-settings-a-project-now-holds)); past it, `flai serve` opens a thread on the story for you ([ADR-0108](../../design/adrs/0108-flai-serve-restarts-a-story-s-agent-that-ended-with-its-story-in-progress-up-to.md)); since S-0532 the thread lists the story's `agent` events from the start of the first run it counted, oldest first, each with its time, `to`, and `why` |
 | `agent.attended_minutes` | none | Retired ([ADR-0043](../../design/adrs/0043-flai-serve-starts-a-ready-story-s-agent-whenever-the-in-progress-limit-has-room.md)): a configuration that sets it still loads, and nothing reads it. `flai serve agent set --attended-minutes` is accepted and does nothing |
 | `agent.harnesses.<name>.type`, `agent.harnesses.<name>.enabled` | `flai serve agent harness <name> --add --type <type>`, `--clone <new name>`, `--enable`, `--disable`, `--remove`, for the project's own entries only | A harness's name keys its entry; `type` is the adapter it runs, the one its name names when absent, and `enabled` `false` marks it off ([Named harnesses](#named-harnesses-the-projects-list)) |
 | `agent.harnesses.<name>.program`, `agent.harnesses.<name>.args` | `flai serve agent harness <name> --program <path> -- [args...]`, `--reset`, with `--all-projects` for these keys; without it, the project's own | The program a harness is on this host, and the arguments that replace its adapter's defaults and say what the agent may do. A change of either clears the old one's budget hold ([flai serve](#flai-serve-flai-on-the-host-for-the-dashboards)) |
@@ -1625,6 +1625,28 @@ flai migrate ids             # git mv the files, rewrite references, refresh the
 ```
 
 The migration touches `design/`, `docs/`, `wip/`, the root markdown and yaml files, and each project's root markdown files. Fixtures under `testdata/`, `node_modules`, and hidden folders are left alone. Commit the result as a `chore:` on its own.
+
+### Host settings a project now holds
+
+Some settings that were the host's are now each project's own, in its `system-flow.yaml`, with the host's value as the fallback; `agent.auto_restarts` is the first. `flai migrate settings` carries the host's value into each project the host serves ([ADR-0371](../../design/adrs/0371-flai-migrate-settings-copies-a-host-setting-that-a-project-now-holds-into-each.md)). The steps are in [the migrate runbook](../operators/runbooks/migrate.md#host-settings-a-project-now-holds-into-each-projects-manifest).
+
+```bash
+flai migrate settings                                   # each setting: the host's value and each served project's
+flai migrate settings agent.auto_restarts --dry-run     # each write and commit it would make
+flai migrate settings agent.auto_restarts               # write and commit it in each project that sets none
+```
+
+With no key, it lists each such setting: the host's value, or unset, and each served project's root with its own value, or unset, or why its manifest cannot be read. The served projects are those registered with `flai serve` and those under the host's import folders, each once. When the host sets the key and some project leaves it unset, the last line names the command that migrates it.
+
+With a key, it writes the host's value into the `system-flow.yaml` of each served project that does not set the key, as `flai manifest set` writes it, and commits that file alone in the project's main checkout, whatever the manifest's `autocommit` says. The message is `chore: set <key> to <value> from the host configuration (flai migrate settings)`. A project that sets its own value is left as it is and named. When the host does not set the key, nothing is written, since every project falls back to the same default without it. The host's value is never changed: precedence stays the project's value, then the host's, then 2.
+
+A project whose `system-flow.yaml` has uncommitted changes, that is not a git repository, or whose manifest does not parse or holds an invalid value is refused and named, with nothing written there, and the other projects go on. A commit that fails undoes its write. A last line counts the projects written, left, with nothing to do, and refused.
+
+`--dry-run` names each write and commit it would make, checks each as the run would, and changes nothing. `--json` prints `{key, host, host_set, dry_run, projects}` with a key, each project with its `root`, `outcome` (`write`, `keep`, `nothing`, or `refused`), `host`, `project`, `reason`, `message`, and `commit`; without a key it prints `{settings}`, each with its `key`, `host`, `host_set`, and `projects`, each with `root`, `value`, `set`, and `error`.
+
+It exits 1 when any project was refused, after naming every project, and for an unknown key, whose refusal names the keys there are.
+
+`flai guard` refuses `flai migrate settings <key>` without `--dry-run`, in any shell form, to every sub-agent and every session `flai serve` started, since it writes and commits every served project's manifest outside any one story. A served session is told to ask you on a thread; it may run the listing and `--dry-run`. A sub-agent runs no `flai migrate` form, like any flai command its reads do not list ([Sub-agents](#sub-agents)). Run the migration in your own shell, then review each project's commit and publish it as that project publishes.
 
 ## Record a decision
 
@@ -4532,6 +4554,8 @@ flai manifest set agent.auto_restarts=3      # this project restarts a story's a
 flai manifest set agent.auto_restarts=0      # never, for this project
 flai manifest set --unset agent.auto_restarts  # back to the host's, else 2
 ```
+
+`flai migrate settings agent.auto_restarts` writes the host's value into every served project that sets none, one commit each ([Host settings a project now holds](#host-settings-a-project-now-holds)).
 
 Before it starts a story's agent, `flai serve` checks what the story's harness can do ([ADR-0131](../../design/adrs/0131-a-harness-without-a-guard-hook-runs-a-story-s-agent-but-none-of-its-roles.md)): run `flai guard`, which the story's roles need ([Sub-agents](#sub-agents)), and ask you before a protected write, which every start needs ([Writes to protected paths](#writes-to-protected-paths)). It checks at every start of a story's agent: from ready, by `flai serve agent start`, `restart`, or `commit`, on a resume, and on an automatic restart. When both fail, both reasons are given, joined by "; and". A refusal is a start that failed: the journal and the serve log say why, the story's page on the dashboard shows its agent as `could not be started:` with the reason, and **Retry** starts it again once you have lifted what refused it. The planner, the orchestrator, and the analyzer start as before.
 
