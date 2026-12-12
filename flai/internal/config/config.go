@@ -797,6 +797,25 @@ func (a AgentStart) ProjectHarness(root, name string) (NamedHarness, bool) {
 	return NamedHarness{}, false
 }
 
+// ResolveHarness is the harness an agent's harness name resolves to in the
+// project at root (ADR-0372 § 2), and whether it resolves: the harness of
+// that name in ProjectHarnesses; else, for DefaultHarnessType, DefaultHarness;
+// else, for another adapter type, a harness of that name and type, on, with
+// the adapter's defaults (FromDefault), as a manifest written before ADR-0372
+// starts it. Any other name does not resolve. A copy.
+func (a AgentStart) ResolveHarness(root, name string) (NamedHarness, bool) {
+	if h, ok := a.ProjectHarness(root, name); ok {
+		return h, true
+	}
+	switch {
+	case name == DefaultHarnessType:
+		return a.ProjectHarness(root, DefaultHarness)
+	case slices.Contains(harnessTypes, name):
+		return named(name, FromDefault, false, HarnessHost{}), true
+	}
+	return NamedHarness{}, false
+}
+
 // Image is the container harness's image for the inner harness: the one
 // Images sets, else DefaultImage's.
 func (h HarnessHost) Image(inner string) string {

@@ -1502,6 +1502,36 @@ func TestDefaultHarnessProjectOverride(t *testing.T) {
 	}
 }
 
+// ADR-0372 § 2: an agent's harness name resolves to the project's harness of
+// that name; claude-code, when the project lists none of that name, to
+// Claude Code (Default); another adapter type to a harness of its own type
+// with the adapter's defaults; and any other name to nothing.
+func TestResolveHarness(t *testing.T) {
+	a := filepath.Join(t.TempDir(), "a")
+	off := false
+	set, err := AgentStart{Harnesses: map[string]HarnessHost{"claude-code": {Program: "/usr/bin/claude"}}}.WithProject(a, ProjectAgent{Harnesses: map[string]HarnessHost{
+		"Claude Code (fast)": {Type: "claude-code", Program: "/opt/fast", Enabled: &off},
+	}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if h, ok := set.ResolveHarness(a, "Claude Code (fast)"); !ok || h.Name != "Claude Code (fast)" || h.Type != "claude-code" || h.Enabled || h.Program != "/opt/fast" {
+		t.Errorf("a listed name: %+v %v", h, ok)
+	}
+	if h, ok := set.ResolveHarness(a, "claude-code"); !ok || h.Name != DefaultHarness || !h.Default || h.Program != "/usr/bin/claude" {
+		t.Errorf("claude-code reads Claude Code (Default): %+v %v", h, ok)
+	}
+	if h, ok := set.ResolveHarness(a, DefaultHarness); !ok || h.Name != DefaultHarness {
+		t.Errorf("the default by its name: %+v %v", h, ok)
+	}
+	if h, ok := set.ResolveHarness(a, "opencode"); !ok || h.Name != "opencode" || h.Type != "opencode" || !h.Enabled || h.From != FromDefault {
+		t.Errorf("an adapter type the list lacks: %+v %v", h, ok)
+	}
+	if h, ok := set.ResolveHarness(a, "meclod"); ok {
+		t.Errorf("an unlisted name resolved: %+v", h)
+	}
+}
+
 // ADR-0367 § 1: a named harness with a type and enabled false round-trips
 // through a save and a load; enabled true is written as nothing, and an entry
 // that sets only a type or only enabled false is kept.
