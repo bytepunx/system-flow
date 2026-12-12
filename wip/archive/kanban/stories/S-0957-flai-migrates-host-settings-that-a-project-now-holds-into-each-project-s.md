@@ -3,11 +3,11 @@ id: S-0957
 type: story
 nature: feature
 title: flai migrates host settings that a project now holds into each project's manifest, starting with agent.auto_restarts
-status: in-progress
+status: done
 parent: E-0038
 owner: alex
 created: 2026-12-12T00:17:59Z
-updated: 2026-12-12T08:41:21Z
+updated: 2026-12-12T19:09:05Z
 transitions:
   - to: ready
     at: 2026-12-12T07:38:04Z
@@ -15,6 +15,12 @@ transitions:
   - to: in-progress
     at: 2026-12-12T08:27:18Z
     by: agent-S-0957
+  - to: review
+    at: 2026-12-12T09:11:24Z
+    by: agent-S-0957
+  - to: done
+    at: 2026-12-12T19:09:05Z
+    by: alex
 tags: [cli]
 topics: [settings, agents]
 touches: [flai/internal/hostmigrate/hostmigrate.go, flai/internal/hostmigrate/hostmigrate_test.go, flai/cmd/migrate.go, flai/cmd/migrate_settings.go, flai/cmd/migrate_settings_test.go, flai/internal/guard/hostconfig.go, flai/internal/guard/hostconfig_test.go, design/adrs/README.md, design/system/flai-cli.md, docs/operators/runbooks/migrate.md, docs/operators/settings.md, docs/users/flai.md, docs/users/flai-reference.md, design/adrs/0371-flai-migrate-settings-copies-a-host-setting-that-a-project-now-holds-into-each.md]
@@ -26,19 +32,25 @@ agent:
     effort: high
 usage:
   source: log
-  seconds: 811
-  estimated: true
-  priced_by: estimate
+  seconds: 2657
+  priced_by: harness
   turns:
     - day: 2026-12-12
-      work: 16
+      ceremony: 2
+      work: 32
+  subagents:
+    - type: general-purpose
+      runs: 5
+      calls: 110
+      cost: 4.6611
+      last: 2026-12-12T08:55:51Z
   models:
     - model: claude-opus-5-5
-      input: 124
-      output: 589
-      cache_read: 4341501
-      cache_write: 504426
-      cost: 1.939
+      input: 310
+      output: 108908
+      cache_read: 15513149
+      cache_write: 733591
+      cost: 9.8592
   strategic:
     - kind: planner
       seconds: 570
@@ -57,15 +69,21 @@ usage:
           cache_write: 338430
           cost: 5.0517
     - kind: orchestrator
-      seconds: 165
+      seconds: 191
       estimated: true
       models:
         - model: claude-opus-5-5
-          input: 56
-          output: 423
-          cache_read: 1990649
-          cache_write: 349768
-          cost: 0.8201
+          input: 58
+          output: 426
+          cache_read: 2098061
+          cache_write: 352213
+          cost: 0.8587
+        - model: claude-sonnet-5-5
+          input: 6
+          output: 790
+          cache_read: 106601
+          cache_write: 10160
+          cost: 0.0992
 cost_of_delay:
   value: 42.58
   by: system-flow
@@ -88,12 +106,12 @@ Some settings move from the host configuration, `~/.flai/config.json`, to each p
 
 ## Acceptance criteria
 
-- [ ] A migration command lists each host setting that a project now holds, with the host's value and each served project's own value.
-- [ ] Run for a setting, it writes the host's value into each served project's manifest that does not set it, through `flai manifest set`, and commits it there. It leaves alone a project that sets its own value, and says so.
-- [ ] `--dry-run` names every write and changes nothing.
-- [ ] `agent.auto_restarts` is the first setting it migrates.
+- [x] A migration command lists each host setting that a project now holds, with the host's value and each served project's own value.
+- [x] Run for a setting, it writes the host's value into each served project's manifest that does not set it, through `flai manifest set`, and commits it there. It leaves alone a project that sets its own value, and says so.
+- [x] `--dry-run` names every write and changes nothing.
+- [x] `agent.auto_restarts` is the first setting it migrates.
 - [x] The host setting keeps working as the fallback default after the migration. Whether a later release retires it, with a major version bump, is recorded in an ADR.
-- [ ] `docs/operators/runbooks/migrate.md`, `docs/operators/settings.md`, and `docs/users/flai.md` describe the command.
+- [x] `docs/operators/runbooks/migrate.md`, `docs/operators/settings.md`, and `docs/users/flai.md` describe the command.
 
 ## Tasks
 - T-4050 Keep a registry of host settings a project now holds and plan their migration per served project

@@ -23,16 +23,16 @@ tags: [cli]
 touches: [flai/internal/hostmigrate/hostmigrate.go, flai/internal/hostmigrate/hostmigrate_test.go]
 usage:
   source: log
-  seconds: 734
+  seconds: 740
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 36
-      output: 174
-      cache_read: 1044978
-      cache_write: 79264
-      cost: 0.4499
+      input: 25
+      output: 8672
+      cache_read: 1235256
+      cache_write: 58413
+      cost: 0.785
 ---
 # T-4050 Keep a registry of host settings a project now holds and plan their migration per served project
 

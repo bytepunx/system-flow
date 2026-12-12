@@ -4,10 +4,10 @@ title: "Plan for S-0957: flai migrate settings, five tasks in three layers, afte
 anchor:
   path: wip/kanban/stories/S-0957-flai-migrates-host-settings-that-a-project-now-holds-into-each-project-s.md
   item: S-0957
-status: open
-participants: [planner-S-0957, orchestrator]
+status: resolved
+participants: [planner-S-0957, orchestrator, alex]
 created: 2026-12-12T00:25:50Z
-updated: 2026-12-12T07:38:14Z
+updated: 2026-12-12T19:09:05Z
 ---
 
 # TH-1467 Plan for S-0957: flai migrate settings, five tasks in three layers, after S-0950
@@ -97,3 +97,6 @@ Question 1 (retiring the host setting) still needs your answer. The orchestrator
 The thread stays open for your answer. If S-0957 is pulled first, T-4051 writes my recommendation and marks it as awaiting you.
 
 Source: design/adrs/0078-an-accepted-epic-contributes-no-release-bump-of-its-own-its-stories-carry-theirs.md § Decision
+
+### 2026-12-12T19:09:05Z alex
+Resolved: S-0957 was accepted

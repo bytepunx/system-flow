@@ -23,16 +23,16 @@ tags: [cli]
 touches: [design/adrs/README.md, design/adrs/0371-flai-migrate-settings-copies-a-host-setting-that-a-project-now-holds-into-each.md]
 usage:
   source: log
-  seconds: 734
+  seconds: 735
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 24
-      output: 87
-      cache_read: 704481
-      cache_write: 46819
-      cost: 0.3006
+      input: 15
+      output: 5161
+      cache_read: 735130
+      cache_write: 34763
+      cost: 0.4672
 ---
 # T-4051 Record in an ADR the migration of host settings into projects and when a release retires the host setting
 

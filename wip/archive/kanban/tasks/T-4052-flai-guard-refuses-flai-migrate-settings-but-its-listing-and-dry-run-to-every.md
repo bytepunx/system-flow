@@ -23,16 +23,16 @@ tags: [cli]
 touches: [flai/internal/guard/hostconfig.go, flai/internal/guard/hostconfig_test.go]
 usage:
   source: log
-  seconds: 733
+  seconds: 745
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 40
-      output: 213
-      cache_read: 1248211
-      cache_write: 145591
-      cost: 0.5577
+      input: 35
+      output: 12443
+      cache_read: 1772474
+      cache_write: 83817
+      cost: 1.1265
 ---
 # T-4052 flai guard refuses flai migrate settings, but its listing and --dry-run, to every sub-agent and every session flai serve started
 

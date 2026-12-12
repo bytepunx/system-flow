@@ -1,9 +1,9 @@
 ---
 kind: orchestrator
-accrued_cost: 2437.1173
-accrued_seconds: 1610824
-tasks_completed: 5219
-last_run: 2026-12-12T08:49:42Z
+accrued_cost: 2438.3010
+accrued_seconds: 1610985
+tasks_completed: 5226
+last_run: 2026-12-12T09:13:22Z
 ---
 
 # Orchestrator activity
@@ -36573,6 +36573,55 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: S-0958
 - Seconds: 68
 - Cost: 0.2944 USD, estimated
+
+### 2026-12-12T08:50:11Z
+
+- Summary: Published under threshold policy (count 1 at threshold 1; value 56.51 of 1000 USD): flai 1.117.0→1.118.0 (flai/v1.118.0), flaiover 0.69.1→0.69.2 (flaiover/v0.69.2), bundling S-0958; pushed.
+- Items: S-0958
+- Seconds: 29
+- Cost: 0.0413 USD, estimated
+
+### 2026-12-12T08:50:32Z
+
+- Summary: I accepted S-0958 and published it; nothing is waiting on you for this story.
+- Items: none
+- Seconds: 21
+- Cost: 0.2366 USD, estimated
+
+### 2026-12-12T08:50:55Z
+
+- Summary: release-due S-0958: did not publish. release_evaluate (threshold, 1000 USD or 1 story) is not met: 0 stories pending, 0 USD. S-0958's acceptance has already been released, so there is nothing to publish.
+- Items: S-0958
+- Seconds: 9
+- Cost: 0.1023 USD, estimated
+
+### 2026-12-12T08:51:17Z
+
+- Summary: I didn't publish a release for S-0958 because there was nothing left to publish.
+- Items: none
+- Seconds: 22
+- Cost: 0.2016 USD, estimated
+
+### 2026-12-12T09:12:33Z
+
+- Summary: ready-empty: did not promote S-0241, the only promote_candidates entry (rank 1, wsjf 12.5/h). It is blocked, the operator moved it back to backlog on 2026-11-01, and its Notes say not to move it to ready until a headless session offers forks (TH-1165 already says so). No other candidate exists: S-0948/S-0949 wait on S-0944, S-0953–S-0956 are drafts awaiting TH-1458, and S-0935 lacks figures (TH-1450). The ready column did not change, so there was nothing to reorder.
+- Items: S-0241
+- Seconds: 31
+- Cost: 0.2133 USD, estimated
+
+### 2026-12-12T09:12:59Z
+
+- Summary: review:S-0957: did not accept. The close-out passed at 28fa6558 (the branch head), and the verifier matched all 6 criteria to changed files. The one blocker in the accept preview is thread_open on TH-1467: the operator has not yet decided question 1 (whether a later major release retires the host agent.auto_restarts), and my recommendation there is still pending. I opened TH-1472 asking the operator to answer TH-1467. I accept on the next run once it is resolved. Value 42.58 USD/wk.
+- Items: S-0957
+- Seconds: 26
+- Cost: 0.1378 USD, estimated
+
+### 2026-12-12T09:13:22Z
+
+- Summary: I didn't accept S-0957 and didn't promote anything to ready this run. Both reasons are handled and I'm ending.
+- Items: none
+- Seconds: 23
+- Cost: 0.2508 USD, estimated
 
 ## Refusals
 

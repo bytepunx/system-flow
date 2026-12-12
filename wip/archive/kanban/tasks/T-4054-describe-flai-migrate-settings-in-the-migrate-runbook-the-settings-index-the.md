@@ -3,16 +3,37 @@ id: T-4054
 type: task
 nature: feature
 title: Describe flai migrate settings in the migrate runbook, the settings index, the user guide, and the CLI design
-status: backlog
+status: done
 parent: S-0957
 owner: alex
 created: 2026-12-12T00:24:15Z
-updated: 2026-12-12T00:24:15Z
-transitions: []
+updated: 2026-12-12T08:58:15Z
+transitions:
+  - to: ready
+    at: 2026-12-12T08:55:28Z
+    by: agent-S-0957
+  - to: in-progress
+    at: 2026-12-12T08:55:28Z
+    by: agent-S-0957
+  - to: done
+    at: 2026-12-12T08:58:15Z
+    by: agent-S-0957
 stream: S-0957
 tags: [cli]
-touches: [docs/operators/runbooks/migrate.md, docs/operators/settings.md, docs/users/flai.md, design/system/flai-cli.md]
+touches: [docs/operators/runbooks/migrate.md, docs/operators/settings.md, docs/users/flai.md, design/system/flai-cli.md, design/adrs/0371-flai-migrate-settings-copies-a-host-setting-that-a-project-now-holds-into-each.md]
 after: [T-4051, T-4052, T-4053]
+usage:
+  source: log
+  seconds: 167
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 38
+      output: 13201
+      cache_read: 1880359
+      cache_write: 88919
+      cost: 1.195
 ---
 # T-4054 Describe flai migrate settings in the migrate runbook, the settings index, the user guide, and the CLI design
 
