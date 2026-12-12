@@ -38,6 +38,7 @@ func usageBlock(u *usage.Usage) string {
 		fmt.Fprintf(&b, "  empty_wakes: %d\n", u.EmptyWakes)
 	}
 	turnsBlock(&b, u.Turns)
+	subagentsBlock(&b, u.Subagents)
 	modelsBlock(&b, "  ", u.Models)
 	StrategicBlock(&b, u.Strategic)
 	return b.String()
@@ -57,6 +58,28 @@ func turnsBlock(b *strings.Builder, days []usage.TurnDay) {
 			if n := d.Count(c); n != 0 {
 				fmt.Fprintf(b, "      %s: %d\n", c, n)
 			}
+		}
+	}
+}
+
+// subagentsBlock writes a usage's subagents key and its entries, in the order
+// usage keeps them, by type (S-0958, ADR-0370); nothing when there are none.
+func subagentsBlock(b *strings.Builder, entries []usage.Subagent) {
+	if len(entries) == 0 {
+		return
+	}
+	b.WriteString("  subagents:\n")
+	for _, s := range entries {
+		fmt.Fprintf(b, "    - type: %s\n", Scalar(s.Type))
+		fmt.Fprintf(b, "      runs: %d\n      calls: %d\n", s.Runs, s.Calls)
+		fmt.Fprintf(b, "      cost: %s\n", strconv.FormatFloat(s.Cost, 'f', -1, 64))
+		if s.Last != "" {
+			// a time is written plain, as a transition's is
+			last := s.Last
+			if _, err := time.Parse(usage.TimeFormat, last); err != nil {
+				last = Scalar(last)
+			}
+			fmt.Fprintf(b, "      last: %s\n", last)
 		}
 	}
 }
@@ -109,6 +132,7 @@ func usageErrors(u *usage.Usage) []string {
 		errs = append(errs, "usage.empty_wakes is negative")
 	}
 	errs = append(errs, turnErrors(u.Turns)...)
+	errs = append(errs, subagentErrors(u.Subagents)...)
 	errs = append(errs, modelErrors("usage", u.Models)...)
 	return append(errs, StrategicErrors(u.Strategic, "an item")...)
 }
@@ -129,6 +153,33 @@ func turnErrors(days []usage.TurnDay) []string {
 		for _, c := range usage.TurnClasses {
 			if d.Count(c) < 0 {
 				errs = append(errs, fmt.Sprintf("%s.%s is negative", at, c))
+			}
+		}
+	}
+	return errs
+}
+
+// subagentErrors are what is wrong with a usage's sub-agent runs: a type that
+// is empty or listed twice, a negative count or cost, or a last that is not a
+// time (S-0958).
+func subagentErrors(entries []usage.Subagent) []string {
+	var errs []string
+	seen := map[string]bool{}
+	for i, s := range entries {
+		at := fmt.Sprintf("usage.subagents[%d]", i)
+		switch {
+		case strings.TrimSpace(s.Type) == "":
+			errs = append(errs, at+".type is required")
+		case seen[s.Type]:
+			errs = append(errs, fmt.Sprintf("%s.type %s is listed twice", at, s.Type))
+		}
+		seen[s.Type] = true
+		if s.Runs < 0 || s.Calls < 0 || s.Cost < 0 {
+			errs = append(errs, at+" has a negative count or cost")
+		}
+		if s.Last != "" {
+			if _, err := time.Parse(usage.TimeFormat, s.Last); err != nil {
+				errs = append(errs, fmt.Sprintf("%s.last %q is not a time like 2026-12-12T10:00:00Z", at, s.Last))
 			}
 		}
 	}

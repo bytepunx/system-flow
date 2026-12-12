@@ -51,6 +51,11 @@ import (
 // A story's turns (S-0293) are gathered as the logs are read, each message of
 // the session's own agent with the tools it called, and classified and
 // counted by day when the record is totalled: turns.go says how.
+//
+// A story's sub-agent runs (S-0958, ADR-0370) are gathered from the starts
+// recorded for task apportionment, each with its type and time, and counted
+// per type, with their calls and cost, when the record is totalled:
+// subagents.go says how.
 
 // Rates are dollars per token for each model, from what logs reported.
 type Rates map[string]float64
@@ -124,10 +129,15 @@ type Record struct {
 	turnByID map[string]int
 }
 
-// start is what started a sub-agent: its Agent call's description and
-// prompt, or, when the call was not seen, the description its calls carry.
+// start is what started a sub-agent: its Agent call's description, prompt,
+// subagent type, and time, or, when the call was not seen, the description
+// its calls carry, with no type.
 type start struct {
 	description, prompt string
+	// kind is the call's subagent type, DefaultSubagentType when it names
+	// none; empty when the call was not seen.
+	kind string
+	at   time.Time
 }
 
 // Read reads the logs with r, the reader of the harness that wrote them,
@@ -250,7 +260,11 @@ func (rec *Record) read(r Reader, path string, lines func(read func(line []byte)
 // addStart records the sub-agent a tool call starts: an Agent or Task call.
 func (rec *Record) addStart(e Event) {
 	if (e.Tool == "Agent" || e.Tool == "Task") && e.ToolID != "" {
-		rec.started[e.ToolID] = start{description: e.Description, prompt: e.Prompt}
+		kind := e.SubagentType
+		if kind == "" {
+			kind = DefaultSubagentType
+		}
+		rec.started[e.ToolID] = start{description: e.Description, prompt: e.Prompt, kind: kind, at: e.At}
 	}
 }
 
@@ -408,9 +422,9 @@ func (r Rates) Merge(o Rates) Rates {
 }
 
 // Total is everything the record says was spent, with SourceLog, and the
-// empty wakes and the turns by day its logs hold; nil when it says nothing. What no End
-// reported is priced at rates, or at the record's own when rates has none
-// for its model.
+// empty wakes, the turns by day, and the sub-agent runs by type its logs
+// hold; nil when it says nothing. What no End reported is priced at rates,
+// or at the record's own when rates has none for its model.
 func (rec *Record) Total(rates Rates) *Usage {
 	rates = rec.Rates().Merge(rates)
 	u := &Usage{Source: SourceLog}
@@ -430,6 +444,7 @@ func (rec *Record) Total(rates Rates) *Usage {
 	}
 	u.EmptyWakes = len(rec.emptied)
 	u.Turns = turnDays(rec.turns, rec.emptied)
+	u.Subagents = rec.subagents(rates)
 	if u.Empty() {
 		return nil
 	}
@@ -523,7 +538,53 @@ func (rec *Record) Tasks(spans map[string][]Span, rates Rates) map[string]*Usage
 	for id := range spans {
 		ids[idNumber(id)] = id
 	}
-	// each task's weight of each session and model, and the whole's
+	owner := map[string]string{} // a sub-agent's tool call ID to its task
+	out := rec.apportion(rates, func(c call) []string {
+		// its sub-agent's task, or those in progress at the time
+		if c.agent != "" {
+			id, ok := owner[c.agent]
+			if !ok {
+				id = rec.started[c.agent].task(ids)
+				owner[c.agent] = id
+			}
+			if id != "" {
+				return []string{id}
+			}
+		}
+		var given []string
+		for id, ss := range spans {
+			if within(ss, c.at) {
+				given = append(given, id)
+			}
+		}
+		return given
+	})
+	for id, ss := range spans {
+		if s := rec.seconds(ss); s > 0 {
+			if out[id] == nil {
+				out[id] = &Usage{Source: SourceLog, Estimated: true}
+			}
+			out[id].Seconds = s
+		}
+	}
+	for id, u := range out {
+		if u.Empty() {
+			delete(out, id)
+			continue
+		}
+		u.Tidy()
+	}
+	return out
+}
+
+// apportion is what each group spent, by its name, given the groups each
+// call is given to, which share it evenly (ADR-0071): a call an End covered,
+// its share of its session's reported totals in the proportion of its weight
+// to that of all the session's covered calls of its model; one no End
+// covered, estimated at rates. Each usage is measured and estimated, and
+// untidied; a group given nothing is absent.
+func (rec *Record) apportion(rates Rates, groups func(c call) []string) map[string]*Usage {
+	// each group's weight of each session and model, and the whole's
 	type key struct{ session, model string }
 	part, whole := map[string]map[key]float64{}, map[key]float64{}
 	out := map[string]*Usage{}
@@ -533,32 +594,12 @@ func (rec *Record) Tasks(spans map[string][]Span, rates Rates) map[string]*Usage
 		}
 		return out[id]
 	}
-	owner := map[string]string{} // a sub-agent's tool call ID to its task
 	for _, c := range rec.calls {
 		k := key{c.session, c.model}
 		if c.covered {
 			whole[k] += float64(c.weight())
 		}
-		// the tasks the call is given to: its sub-agent's, or those in
-		// progress at the time
-		var given []string
-		if c.agent != "" {
-			id, ok := owner[c.agent]
-			if !ok {
-				id = rec.started[c.agent].task(ids)
-				owner[c.agent] = id
-			}
-			if id != "" {
-				given = []string{id}
-			}
-		}
-		if given == nil {
-			for id, ss := range spans {
-				if within(ss, c.at) {
-					given = append(given, id)
-				}
-			}
-		}
+		given := groups(c)
 		share := 1 / float64(len(given))
 		for _, id := range given {
 			if !c.covered {
@@ -580,18 +621,6 @@ func (rec *Record) Tasks(spans map[string][]Span, rates Rates) map[string]*Usage
 				}
 			}
 		}
-	}
-	for id, ss := range spans {
-		if s := rec.seconds(ss); s > 0 {
-			at(id).Seconds = s
-		}
-	}
-	for id, u := range out {
-		if u.Empty() {
-			delete(out, id)
-			continue
-		}
-		u.Tidy()
 	}
 	return out
 }

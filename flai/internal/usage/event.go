@@ -106,6 +106,9 @@ type Event struct {
 	// call that starts a sub-agent gives them.
 	Description string
 	Prompt      string
+	// SubagentType is a ToolCall's subagent_type input, the type of the
+	// sub-agent a call that starts one names; empty when it names none.
+	SubagentType string
 	// Command is a ToolCall's shell command; Path is the file it writes.
 	Command string
 	Path    string

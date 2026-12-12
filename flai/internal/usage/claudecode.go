@@ -15,7 +15,8 @@ import (
 //   - system with subtype init is a SessionStart, with the session's model.
 //   - assistant is one content block of a call to the model: a Call with the
 //     message's ID, model, and usage, then a ToolCall for each tool_use, with
-//     its name, ID, and input's description, prompt, command, and file_path.
+//     its name, ID, and input's description, prompt, subagent_type, command,
+//     and file_path.
 //     A message streamed as several blocks is several lines with its ID, and
 //     the usage on each is what that line says, not the message's count. One
 //     whose error is authentication_failed says the harness could not log
@@ -110,10 +111,11 @@ type ccLine struct {
 			ID    string `json:"id"`
 			Name  string `json:"name"`
 			Input struct {
-				Description string `json:"description"`
-				Prompt      string `json:"prompt"`
-				Command     string `json:"command"`
-				FilePath    string `json:"file_path"`
+				Description  string `json:"description"`
+				Prompt       string `json:"prompt"`
+				SubagentType string `json:"subagent_type"`
+				Command      string `json:"command"`
+				FilePath     string `json:"file_path"`
 			} `json:"input"`
 			ToolUseID string `json:"tool_use_id"`
 			IsError   bool   `json:"is_error"`
@@ -230,7 +232,8 @@ func (r *claudeCodeReader) calls(l ccLine, base Event) []Event {
 		t := base
 		t.Kind, t.MessageID, t.Model = ToolCall, l.Message.ID, l.Message.Model
 		t.Tool, t.ToolID = b.Name, b.ID
-		t.Description, t.Prompt, t.Command, t.Path = b.Input.Description, b.Input.Prompt, b.Input.Command, b.Input.FilePath
+		t.Description, t.Prompt, t.SubagentType = b.Input.Description, b.Input.Prompt, b.Input.SubagentType
+		t.Command, t.Path = b.Input.Command, b.Input.FilePath
 		out = append(out, t)
 		if b.ID != "" && slices.Contains(resultTools, b.Name) {
 			r.reads[b.ID] = true

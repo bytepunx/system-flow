@@ -102,6 +102,10 @@ type Usage struct {
 	// in order of day (S-0293): measured on a story from its agent's logs,
 	// summed day by day on an epic, none on a task.
 	Turns []TurnDay `yaml:"turns,omitempty" json:"turns,omitempty"`
+	// Subagents are the sub-agent runs of the item's agents per type, in
+	// order of type (S-0958, ADR-0370): measured on a story from its agents'
+	// logs, summed type by type on an epic, none on a task.
+	Subagents []Subagent `yaml:"subagents,omitempty" json:"subagents,omitempty"`
 	// Models are what each model spent, in order of name.
 	Models []Model `yaml:"models" json:"models"`
 	// Strategic is what strategic agents spent on the item, one entry per
@@ -174,6 +178,7 @@ func (u *Usage) Clone() *Usage {
 	c := *u
 	c.Models = slices.Clone(u.Models)
 	c.Turns = slices.Clone(u.Turns)
+	c.Subagents = slices.Clone(u.Subagents)
 	if u.Strategic != nil {
 		c.Strategic = make([]Strategic, len(u.Strategic))
 		for i, s := range u.Strategic {
@@ -188,8 +193,8 @@ func (u *Usage) Clone() *Usage {
 // model's tokens in whole numbers, the remainder going to the first shares,
 // and each model's cost over n (ADR-0095). Each share keeps u's source,
 // estimate, and where its cost came from, and leaves its Strategic, its
-// empty wakes, and its turns out, since a call is not apportioned
-// (ADR-0105); n below one gives none.
+// empty wakes, its turns, and its sub-agent runs out, since a call is not
+// apportioned (ADR-0105); n below one gives none.
 func (u *Usage) Split(n int) []*Usage {
 	if u == nil || n < 1 {
 		return nil
@@ -298,8 +303,8 @@ func (u *Usage) AddStrategic(kind string, o *Usage) {
 	u.tidyStrategic()
 }
 
-// Add adds o to u, model by model, its empty wakes, and its turns day by
-// day; o's Strategic is left out. Where u's cost came from becomes the least
+// Add adds o to u, model by model, its empty wakes, its turns day by day,
+// and its sub-agent runs type by type; o's Strategic is left out. Where u's cost came from becomes the least
 // certain of u's and o's, counting only usage with models; it stays empty
 // while neither names one, since Priced then reads the sum as it reads its
 // parts.
@@ -318,6 +323,7 @@ func (u *Usage) Add(o *Usage) {
 	u.Seconds += o.Seconds
 	u.EmptyWakes += o.EmptyWakes
 	u.Turns = mergeTurns(u.Turns, o.Turns)
+	u.Subagents = mergeSubagents(u.Subagents, o.Subagents)
 	u.Estimated = u.Estimated || o.Estimated
 	for _, m := range o.Models {
 		u.addModel(m)
@@ -341,10 +347,12 @@ func addModel(ms []Model, m Model) []Model {
 // each cost to a hundredth of a cent, so that the same usage is always
 // written the same way; and does the same to each strategic entry, kept in
 // StrategicKinds order, any other kind after them by name. Its turns are
-// sorted by day, a day with none dropped.
+// sorted by day, a day with none dropped, and its sub-agent runs by type,
+// their cost rounded alike.
 func (u *Usage) Tidy() {
 	u.Models = tidyModels(u.Models)
 	u.Turns = tidyTurns(u.Turns)
+	u.Subagents = tidySubagents(u.Subagents)
 	u.tidyStrategic()
 }
 
@@ -433,7 +441,7 @@ func Same(a, b *Usage) bool {
 		return a.Empty() && b.Empty()
 	}
 	return a.Source == b.Source && a.Seconds == b.Seconds && a.Estimated == b.Estimated && a.Priced() == b.Priced() && a.EmptyWakes == b.EmptyWakes && slices.Equal(a.Models, b.Models) &&
-		slices.Equal(a.Turns, b.Turns)
+		slices.Equal(a.Turns, b.Turns) && slices.Equal(a.Subagents, b.Subagents)
 }
 
 // Mark is what a reader shows beside a cost (S-0358): " (gateway)",

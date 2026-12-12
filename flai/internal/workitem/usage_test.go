@@ -366,6 +366,122 @@ func TestAnEpicSumsItsStoriesTurnsByDay(t *testing.T) {
 	}
 }
 
+// S-0958, ADR-0370: a story's sub-agent runs are written after its turns, one
+// entry per type in order, read back the same, and refused when a type is
+// empty or listed twice, a count or cost is negative, or last is not a time;
+// none are written when there are none.
+func TestSubagentRunsAreWrittenAndReadBack(t *testing.T) {
+	parsed, err := ParseItem(subagentsDoc)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := parsed.Validate(); err != nil {
+		t.Error(err)
+	}
+	want := []usage.Subagent{
+		{Type: "explorer", Runs: 2, Calls: 31, Cost: 1.2345, Last: "2026-12-12T10:05:00Z"},
+		{Type: "verifier", Runs: 1, Calls: 12, Cost: 0.5, Last: "2026-12-12T11:00:00Z"},
+	}
+	if !slices.Equal(parsed.Usage.Subagents, want) {
+		t.Errorf("subagents = %+v, want %+v", parsed.Usage.Subagents, want)
+	}
+	if got := parsed.Marshal(); got != subagentsDoc {
+		t.Errorf("round trip:\n%s", got)
+	}
+	parsed.Usage.Subagents = []usage.Subagent{
+		{Type: " ", Runs: 1}, {Type: "explorer", Runs: -1}, {Type: "explorer", Calls: 1, Cost: -0.1}, {Type: "verifier", Runs: 1, Last: "12 December"},
+	}
+	got := strings.Join(usageErrors(parsed.Usage), "; ")
+	for _, e := range []string{
+		"usage.subagents[0].type is required", "usage.subagents[1] has a negative count or cost", "usage.subagents[2].type explorer is listed twice",
+		"usage.subagents[2] has a negative count or cost", `usage.subagents[3].last "12 December" is not a time`,
+	} {
+		if !strings.Contains(got, e) {
+			t.Errorf("errors %q lack %q", got, e)
+		}
+	}
+	parsed.Usage.Subagents = nil
+	if got := parsed.Marshal(); strings.Contains(got, "subagents") {
+		t.Errorf("no sub-agent runs written as:\n%s", got)
+	}
+}
+
+const subagentsDoc = `---
+id: S-0001
+type: story
+nature: feature
+title: S
+status: ready
+parent: E-0001
+owner: alex
+created: 2026-09-15T20:00:00Z
+updated: 2026-09-15T20:00:00Z
+transitions:
+  - to: ready
+    at: 2026-09-15T20:00:00Z
+    by: alex
+tags: []
+usage:
+  source: log
+  seconds: 1083
+  turns:
+    - day: 2026-12-12
+      work: 40
+  subagents:
+    - type: explorer
+      runs: 2
+      calls: 31
+      cost: 1.2345
+      last: 2026-12-12T10:05:00Z
+    - type: verifier
+      runs: 1
+      calls: 12
+      cost: 0.5
+      last: 2026-12-12T11:00:00Z
+  models:
+    - model: claude-opus-5-5
+      input: 256
+      output: 89342
+      cache_read: 19723140
+      cache_write: 327605
+      cost: 8.1258
+---
+# S-0001 S
+`
+
+// S-0958: an epic's usage carries its stories' sub-agent runs summed type by
+// type, last the newest.
+func TestAnEpicSumsItsStoriesSubagentRunsByType(t *testing.T) {
+	r, s, _ := usageProject(t)
+	old, err := r.Get("S-0002")
+	if err != nil {
+		t.Fatal(err)
+	}
+	old.Usage.Subagents = []usage.Subagent{{Type: "explorer", Runs: 1, Calls: 4, Cost: 0.25, Last: "2026-12-11T09:00:00Z"}}
+	if err := r.Save(old); err != nil {
+		t.Fatal(err)
+	}
+	s.Usage = spent(500, 9, false)
+	s.Usage.Subagents = []usage.Subagent{
+		{Type: "explorer", Runs: 2, Calls: 6, Cost: 0.5, Last: "2026-12-10T09:00:00Z"},
+		{Type: "verifier", Runs: 1, Calls: 3, Cost: 0.125, Last: "2026-12-12T09:00:00Z"},
+	}
+	if err := r.Save(s); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := r.RollUp(s); err != nil {
+		t.Fatal(err)
+	}
+	epic, _ := r.Get("E-0001")
+	want := []usage.Subagent{
+		{Type: "explorer", Runs: 3, Calls: 10, Cost: 0.75, Last: "2026-12-11T09:00:00Z"},
+		{Type: "verifier", Runs: 1, Calls: 3, Cost: 0.125, Last: "2026-12-12T09:00:00Z"},
+	}
+	if !slices.Equal(epic.Usage.Subagents, want) {
+		t.Errorf("epic subagents = %+v, want %+v", epic.Usage.Subagents, want)
+	}
+}
+
 // S-0225: what strategic agents spent is written after the agents' models
 // and read back the same, with or without agents' figures beside it.
 func TestStrategicUsageIsWrittenAndReadBack(t *testing.T) {

@@ -184,7 +184,7 @@ func TestClaudeCodeReadsASubAgentsStartAndItsCalls(t *testing.T) {
 		Tokens: &Tokens{Input: 2, Output: 8, CacheRead: 81119, CacheWrite: 550}}
 	agent := start
 	agent.Kind, agent.Tokens, agent.Tool, agent.ToolID = ToolCall, nil, "Agent", agentID
-	agent.Description, agent.Prompt = described, "Review story S-0298 for acceptance by the orchestrator."
+	agent.Description, agent.Prompt, agent.SubagentType = described, "Review story S-0298 for acceptance by the orchestrator.", "verifier"
 	sub := Event{Kind: Call, At: ccAt(t, "2026-10-07T18:59:03.202Z"), Session: ccSession, Model: "claude-sonnet-5-5", MessageID: "msg_011CfoPbGqoZEF5TnqszRSGR",
 		Tokens: &Tokens{Input: 2, Output: 24, CacheWrite: 11274}, ParentCall: agentID, ParentDescription: described}
 	subUse := sub

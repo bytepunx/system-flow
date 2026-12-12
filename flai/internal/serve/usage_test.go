@@ -261,20 +261,26 @@ func subAgentCall(id, parent string, at time.Time, read int, blocks string) stri
 
 // Two tasks in progress at once, each worked by its own sub-agent, are each
 // measured by their sub-agent's calls and half the story's agent's calls in
-// their overlap, and together come to no more than the story.
+// their overlap, and together come to no more than the story. The story is
+// saved with its sub-agent runs per type, the epic with them summed, and the
+// tasks with none (S-0958).
 func TestMeasureGivesEachTaskItsSubAgentAndAShareOfTheStorysAgent(t *testing.T) {
 	lab := newAgentLab(t)
 	story := lab.backlog("Planned", claudeCode)
 	t0 := time.Date(2026, 9, 29, 10, 0, 0, 0, time.UTC)
 	first := lab.taskWorked(story, "first", t0.Add(time.Minute), t0.Add(10*time.Minute))
 	second := lab.taskWorked(story, "second", t0.Add(time.Minute), t0.Add(20*time.Minute))
-	start := func(id, task string) string {
-		return fmt.Sprintf(`{"type":"tool_use","id":%q,"name":"Agent","input":{"description":"Task sub-agent: %s","prompt":"Work %s of %s."}}`, id, task, task, story)
+	start := func(id, task, kind string) string {
+		typed := ""
+		if kind != "" {
+			typed = fmt.Sprintf(`,"subagent_type":%q`, kind)
+		}
+		return fmt.Sprintf(`{"type":"tool_use","id":%q,"name":"Agent","input":{"description":"Task sub-agent: %s","prompt":"Work %s of %s."%s}}`, id, task, task, story, typed)
 	}
 	logs := filepath.Join(string(lab.o.Dir), "agents")
 	_ = os.MkdirAll(logs, 0o700)
 	log := strings.Join([]string{
-		subAgentCall("a1", "", t0.Add(time.Minute), 1000, start("toolu_A", first)+","+start("toolu_B", second)),
+		subAgentCall("a1", "", t0.Add(time.Minute), 1000, start("toolu_A", first, "explorer")+","+start("toolu_B", second, "")),
 		subAgentCall("b1", "toolu_A", t0.Add(2*time.Minute), 2000, ""),
 		subAgentCall("c1", "toolu_B", t0.Add(3*time.Minute), 3000, ""),
 		subAgentCall("a2", "", t0.Add(4*time.Minute), 4000, ""),
@@ -294,6 +300,19 @@ func TestMeasureGivesEachTaskItsSubAgentAndAShareOfTheStorysAgent(t *testing.T) 
 	}
 	if story := lab.usageOf(story); f.Cost()+s.Cost() > story.Cost()+1e-9 {
 		t.Errorf("the tasks cost %v, more than the story's %v", f.Cost()+s.Cost(), story.Cost())
+	}
+	// of 10000: the explorer b1, the run that names no type c1
+	want := []usage.Subagent{
+		{Type: "explorer", Runs: 1, Calls: 1, Cost: 2, Last: "2026-09-29T10:01:00Z"},
+		{Type: usage.DefaultSubagentType, Runs: 1, Calls: 1, Cost: 3, Last: "2026-09-29T10:01:00Z"},
+	}
+	for _, id := range []string{story, lab.epic.ID} {
+		if u := lab.usageOf(id); u == nil || !slices.Equal(u.Subagents, want) {
+			t.Errorf("%s's usage = %+v, want sub-agent runs %+v", id, u, want)
+		}
+	}
+	if f.Subagents != nil || s.Subagents != nil {
+		t.Errorf("tasks' sub-agent runs = %+v and %+v, want none", f.Subagents, s.Subagents)
 	}
 }
 
