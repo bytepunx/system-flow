@@ -7,7 +7,7 @@ status: backlog
 parent: E-0038
 owner: alex
 created: 2026-12-11T19:11:07Z
-updated: 2026-12-12T07:38:08Z
+updated: 2026-12-12T08:29:00Z
 transitions: []
 tags: [cli, dashboard]
 topics: [agents, assistant]
@@ -40,10 +40,10 @@ cost_of_delay:
   at: 2026-12-12T07:33:22Z
 forecast:
   duration: 39m
-  delivery: 2026-12-12T12:32:00Z
-  basis: "Its own forecast of 39m; 8th in the pull order with an in-progress limit of 2, behind S-0946, S-0958, S-0957, S-0944, S-0241, S-0935, S-0948, S-0949 and S-0953."
+  delivery: 2026-12-12T12:57:00Z
+  basis: "Its own forecast of 39m; 7th in the pull order with an in-progress limit of 2, behind S-0957, S-0958, S-0944, S-0241, S-0935, S-0948, S-0949 and S-0953."
   by: flai
-  at: 2026-12-12T07:38:08Z
+  at: 2026-12-12T08:29:00Z
 ---
 # S-0954 The host API serves the assistant's conversations and tells the dashboard as a turn starts, writes, and ends
 
