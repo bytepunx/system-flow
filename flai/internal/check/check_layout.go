@@ -3,6 +3,7 @@ package check
 import (
 	"cmp"
 	"fmt"
+	"maps"
 	"os"
 	"path/filepath"
 	"slices"
@@ -82,10 +83,7 @@ func (c *checker) layout() {
 		mf := filepath.Join(c.repo.Root, "system-flow.yaml")
 		c.add(Error, "manifest.install", mf, keyLine(mf, "projects"), "%s", msg)
 	}
-	for _, msg := range m.ProviderErrors() {
-		mf := filepath.Join(c.repo.Root, "system-flow.yaml")
-		c.add(Error, "manifest.providers", mf, keyLine(mf, "providers"), "%s", msg)
-	}
+	c.retiredProviders()
 	// the kluster: block (S-0577, ADR-0254): each finding names its key
 	for _, msg := range m.KlusterErrors(os.DirFS(c.repo.Root)) {
 		mf := filepath.Join(c.repo.Root, "system-flow.yaml")
@@ -119,6 +117,39 @@ func (c *checker) layout() {
 		}
 	}
 	c.cacheIgnored()
+}
+
+// retiredProviders advises, under manifest.providers, of each entry of the
+// manifest's providers, and, under manifest.provider, of each of its agents
+// that names a provider (manifest.AgentProviders), which ADR-0369 retires,
+// each a warning --strict passes over, as a retired key is (ADR-0323 §3), on
+// its block's line and naming the harness setting that replaces it with the
+// values the manifest has (manifest.HarnessAdvice).
+func (c *checker) retiredProviders() {
+	m := c.repo.Manifest
+	mf := filepath.Join(c.repo.Root, manifest.File)
+	for _, name := range slices.Sorted(maps.Keys(m.Providers)) {
+		c.advise("manifest.providers", mf, keyLine(mf, "providers"), "providers.%s is retired (ADR-0369): a harness carries its own provider, and nothing reads this entry; set its values on the harness its agents run on with %s, and remove providers.%s from %s", name, manifest.HarnessAdvice("", m.Providers[name]), name, manifest.File)
+	}
+	for _, a := range m.AgentProviders() {
+		block, _, _ := strings.Cut(a.Key, ".")
+		c.advise("manifest.provider", mf, keyLine(mf, block), "%s.provider %s is retired (ADR-0369): a harness carries its own provider, and an agent that names one is not started; set the gateway on the harness the agent runs on with %s, and remove %s.provider from %s", a.Key, a.Provider, manifest.HarnessAdvice(a.Harness, m.Providers[a.Provider]), a.Key, manifest.File)
+	}
+}
+
+// itemProvider advises, under item.agent-provider, of an open item whose
+// agent names a provider, which ADR-0369 retires, a warning --strict passes
+// over, on its agent key's line and naming the harness setting that replaces
+// it (manifest.HarnessAdvice); a done, cancelled, or archived item is history
+// and is left alone. A work item write (RunItemWrite) leaves it out, so that a
+// story created while the project's default agent still names a provider,
+// which the story copies and manifest.provider reports, is not refused for it.
+func (c *checker) itemProvider(it *workitem.Item) {
+	if c.write != nil || it.Agent == nil || it.Agent.Provider == "" || it.Closed() || it.Archived {
+		return
+	}
+	advice := manifest.HarnessAdvice(it.Agent.Harness, c.repo.Manifest.Providers[it.Agent.Provider])
+	c.advise("item.agent-provider", it.Path, keyLine(it.Path, "agent"), "agent.provider %s is retired (ADR-0369): a harness carries its own provider, and an agent that names one is not started; set the gateway on the harness the agent runs on with %s, and remove the provider with flai edit %s --provider \"\"", it.Agent.Provider, advice, it.ID)
 }
 
 // sharedPatterns reports each pattern of claims.shared that is not valid, on

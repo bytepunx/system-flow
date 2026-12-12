@@ -143,6 +143,7 @@ func (c *checker) oneItem(it *workitem.Item) {
 		}
 	}
 	c.unknownFields("item.unknown-field", p, it.Unknown)
+	c.itemProvider(it)
 	base := filepath.Base(p)
 	if !strings.HasPrefix(base, it.ID+"-") && base != it.ID+".md" {
 		c.add(Error, "item.filename", p, 1, "file name should start with %s-", it.ID)

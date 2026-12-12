@@ -56,7 +56,7 @@ type Config struct {
 	Agent AgentStart `json:"agent,omitzero"`
 	// Forges are the forges flai calls for a project that accepts by pull
 	// request (S-0392): for each, by name, the name of the environment
-	// variable that holds its token, as Agent.Providers name a key's (ADR-0129).
+	// variable that holds its token, as a harness's key_env names a key's (ADR-0369).
 	// It never holds a token; flai serve forge manages it, so it is not among
 	// Keys.
 	Forges map[string]ForgeHost `json:"forges,omitempty"`
@@ -336,12 +336,9 @@ type AgentStart struct {
 	// adapter its name names (ADR-0367); the entry named DefaultHarnessType
 	// is every project's DefaultHarness. List them through ProjectHarnesses.
 	Harnesses map[string]HarnessHost `json:"harnesses,omitempty"`
-	// Providers are where the model calls of a story's agent that names a
-	// provider go (ADR-0129): each entry's API, base URL, the name of the
-	// environment variable that holds its key, and the harness's model
-	// aliases on it, every entry whole. It never holds a key; flai serve
-	// agent provider manages it, and a project's manifest may override an
-	// entry's api, base_url, and models.
+	// Providers are retired (ADR-0369): a harness carries its own provider
+	// (HarnessHost.Provider). They are still parsed, so that a configuration
+	// that sets them loads, and read only for flai check to report them.
 	Providers map[string]manifest.Provider `json:"providers,omitempty"`
 	// AutoRestarts is how many times flai serve restarts a story's agent on
 	// its own after it ends with its story in progress (ADR-0108). Nil means
@@ -418,8 +415,8 @@ func (a AgentStart) AutoImage(root string) bool {
 // ForProject is the agent settings that apply to the project at root
 // (ADR-0261): its own command and name where it sets them, else the
 // host-wide ones; each harness entry it sets in place of the host-wide
-// entry of that harness, whole; and the host-wide providers and restart
-// limit. A project that sets an entry named DefaultHarness and none named
+// entry of that harness, whole; and the host-wide restart limit and retired
+// providers. A project that sets an entry named DefaultHarness and none named
 // DefaultHarnessType has its claude-code agents read the DefaultHarness
 // entry, whole, under DefaultHarnessType (ADR-0367 § 3). The result carries
 // no Projects. The maps are copied.
@@ -627,11 +624,41 @@ type HarnessHost struct {
 	// harness and mounted by the container harness (ADR-0289). Unlike
 	// Images, Network, and Login, every harness takes them.
 	Outside []string `json:"outside,omitempty"`
+	// API, BaseURL, KeyEnv, SpendKeyEnv, and Models are the harness's
+	// provider, where its agents' model calls go (ADR-0369 § 1): the API the
+	// gateway speaks, its base URL, the name of the host's variable that
+	// holds its key, the name of the one that holds a key that reads its
+	// spend where that differs, and the harness's model aliases on it. The
+	// first three are set together or not at all, and every harness type
+	// takes them; read them through Provider. They never hold a key.
+	API         string            `json:"api,omitempty"`
+	BaseURL     string            `json:"base_url,omitempty"`
+	KeyEnv      string            `json:"key_env,omitempty"`
+	SpendKeyEnv string            `json:"spend_key_env,omitempty"`
+	Models      map[string]string `json:"models,omitempty"`
 }
 
 // IsZero reports whether the entry sets nothing.
 func (h HarnessHost) IsZero() bool {
-	return h.Type == "" && h.Enabled == nil && h.Program == "" && h.Args == nil && h.Guard == "" && !h.DenyProtected && len(h.Images) == 0 && h.Network == "" && h.Login == "" && len(h.Outside) == 0
+	return h.Type == "" && h.Enabled == nil && h.Program == "" && h.Args == nil && h.Guard == "" && !h.DenyProtected && len(h.Images) == 0 && h.Network == "" && h.Login == "" && len(h.Outside) == 0 && h.providerFields().IsZero()
+}
+
+// Provider is the harness's provider (ADR-0369 § 1), a copy: a harness that
+// carries a base_url has one, whose name is the harness's name; nil for one
+// without, whose adapter's own default stands.
+func (h HarnessHost) Provider() *manifest.Provider {
+	if h.BaseURL == "" {
+		return nil
+	}
+	p := h.providerFields()
+	p.Models = maps.Clone(p.Models)
+	return &p
+}
+
+// providerFields are the entry's provider fields as a provider, sharing its
+// models map, whether or not it sets a base_url.
+func (h HarnessHost) providerFields() manifest.Provider {
+	return manifest.Provider{API: h.API, BaseURL: h.BaseURL, KeyEnv: h.KeyEnv, SpendKeyEnv: h.SpendKeyEnv, Models: h.Models}
 }
 
 // TypeFor is the adapter the entry named name runs (ADR-0367 § 1): its Type
@@ -662,6 +689,7 @@ func (h HarnessHost) Clone() HarnessHost {
 	}
 	h.Images = maps.Clone(h.Images)
 	h.Outside = slices.Clone(h.Outside)
+	h.Models = maps.Clone(h.Models)
 	return h
 }
 
@@ -715,18 +743,6 @@ func CheckHarnessName(name string) error {
 		return nil
 	}
 	return fmt.Errorf("harness name %q %s: name a harness with 1 to %d characters, no control character, no leading or trailing space, and no leading \"-\", such as %q", name, problem, MaxHarnessName, "Claude Code (fast)")
-}
-
-// shellWord is name as one word of a shell command, quoted when it holds
-// anything but letters, digits, and . _ - / : @ + =.
-func shellWord(name string) string {
-	if name != "" && !strings.ContainsFunc(name, func(r rune) bool {
-		plain := r < utf8.RuneSelf && (unicode.IsLetter(r) || unicode.IsDigit(r) || strings.ContainsRune("._-/:@+=", r))
-		return !plain
-	}) {
-		return name
-	}
-	return "'" + strings.ReplaceAll(name, "'", `'\''`) + "'"
 }
 
 // Where a listed harness's settings come from (NamedHarness.From).
@@ -884,8 +900,8 @@ func (a AgentStart) WithHarness(name string, h HarnessHost) (AgentStart, error) 
 
 // checkHarnesses refuses a harness entry whose name CheckHarnessName
 // refuses, whose type checkType refuses, whose guard checkGuard refuses,
-// whose container settings checkContainer refuses, or whose outside folders
-// checkOutside refuses; and, in the host-wide map, hostWide, an entry named
+// whose container settings checkContainer refuses, whose outside folders
+// checkOutside refuses, or whose provider checkProvider refuses; and, in the host-wide map, hostWide, an entry named
 // DefaultHarness, which is the host-wide entry named DefaultHarnessType.
 func checkHarnesses(harnesses map[string]HarnessHost, hostWide bool) error {
 	var errs []string
@@ -896,7 +912,7 @@ func checkHarnesses(harnesses map[string]HarnessHost, hostWide bool) error {
 			continue
 		}
 		if hostWide && name == DefaultHarness {
-			errs = append(errs, fmt.Sprintf("agent.harnesses.%s: every project's %s reads the host-wide agent.harnesses.%s, which flai serve agent harness %s --all-projects writes: move its settings there in the configuration file", name, DefaultHarness, DefaultHarnessType, shellWord(DefaultHarness)))
+			errs = append(errs, fmt.Sprintf("agent.harnesses.%s: every project's %s reads the host-wide agent.harnesses.%s, which flai serve agent harness %s --all-projects writes: move its settings there in the configuration file", name, DefaultHarness, DefaultHarnessType, manifest.ShellWord(DefaultHarness)))
 			continue
 		}
 		if problem := checkType(name, h); problem != "" {
@@ -908,6 +924,7 @@ func checkHarnesses(harnesses map[string]HarnessHost, hostWide bool) error {
 		}
 		errs = append(errs, checkContainer(name, h)...)
 		errs = append(errs, checkOutside(name, h.Outside)...)
+		errs = append(errs, checkProvider(name, h)...)
 	}
 	if len(errs) > 0 {
 		return errors.New(strings.Join(errs, "; "))
@@ -930,7 +947,7 @@ func checkType(name string, h HarnessHost) string {
 	case h.Type != "" && !slices.Contains(harnessTypes, h.Type):
 		return fmt.Sprintf("%s.type is %q, which no adapter is: set it to one of %s in the configuration file", key, h.Type, types)
 	case h.Type == "" && !slices.Contains(harnessTypes, h.TypeFor(name)):
-		return fmt.Sprintf("%s names no type, and %q is no adapter's name: add \"type\", one of %s, to %s in the configuration file, or remove the entry and add it with flai serve agent harness %s --add --type <type>", key, name, types, key, shellWord(name))
+		return fmt.Sprintf("%s names no type, and %q is no adapter's name: add \"type\", one of %s, to %s in the configuration file, or remove the entry and add it with flai serve agent harness %s --add --type <type>", key, name, types, key, manifest.ShellWord(name))
 	case h.Type != "" && h.Type != fixed && (name == DefaultHarness || slices.Contains(harnessTypes, name)):
 		return fmt.Sprintf("%s.type is %q, but the harness named %s runs %s, as an agent that names %s reads it: remove \"type\" from %s in the configuration file, or give a harness of type %s another name with flai serve agent harness <name> --add --type %s", key, h.Type, name, fixed, fixed, key, h.Type, h.Type)
 	}
@@ -949,7 +966,7 @@ func checkContainer(name string, h HarnessHost) []string {
 		}
 		return nil
 	}
-	word := shellWord(name)
+	word := manifest.ShellWord(name)
 	var errs []string
 	for _, inner := range slices.Sorted(maps.Keys(h.Images)) {
 		ref := h.Images[inner]
@@ -972,6 +989,22 @@ func checkContainer(name string, h HarnessHost) []string {
 	return errs
 }
 
+// checkProvider refuses the provider of the harness name's entry h as
+// ADR-0129 checked a host's provider (ADR-0369 § 1): any of its fields set
+// without all of api, base_url, and key_env, an api flai does not speak, a
+// base_url that is not an absolute http or https URL or carries a user or
+// password, a key_env or spend_key_env that is not a variable's name, and a
+// model alias or name that is not one. Every harness type takes them.
+func checkProvider(name string, h HarnessHost) []string {
+	p := h.providerFields()
+	if p.IsZero() {
+		return nil
+	}
+	what := "agent.harnesses." + name
+	errs := p.Missing(what, "flai serve agent harness "+manifest.ShellWord(name))
+	return append(errs, p.Problems(what)...)
+}
+
 // checkOutside refuses an outside folder of the harness name's entry that is
 // not an absolute path, as a hand-edited file may hold; OutsideFolders, which
 // flai serve agent harness runs, checks the rest against the disk (ADR-0289).
@@ -979,7 +1012,7 @@ func checkOutside(name string, dirs []string) []string {
 	var errs []string
 	for _, dir := range dirs {
 		if !filepath.IsAbs(dir) {
-			errs = append(errs, fmt.Sprintf("agent.harnesses.%s.outside holds %q, which is not an absolute path: set the folders with flai serve agent harness %s --outside <dir>, given absolute or under ~/, or clear them with --outside \"\"", name, dir, shellWord(name)))
+			errs = append(errs, fmt.Sprintf("agent.harnesses.%s.outside holds %q, which is not an absolute path: set the folders with flai serve agent harness %s --outside <dir>, given absolute or under ~/, or clear them with --outside \"\"", name, dir, manifest.ShellWord(name)))
 		}
 	}
 	return errs
@@ -996,7 +1029,7 @@ func checkOutside(name string, dirs []string) []string {
 // checked as itself and as what it points at.
 func OutsideFolders(name string, dirs []string, home string, roots []string) ([]string, error) {
 	var out, errs []string
-	fix := fmt.Sprintf("name another folder with flai serve agent harness %s --outside <dir>, or clear them with --outside \"\"", shellWord(name))
+	fix := fmt.Sprintf("name another folder with flai serve agent harness %s --outside <dir>, or clear them with --outside \"\"", manifest.ShellWord(name))
 	flaiDir := filepath.Join(home, ".flai")
 	for _, given := range dirs {
 		dir := given
@@ -1004,7 +1037,7 @@ func OutsideFolders(name string, dirs []string, home string, roots []string) ([]
 			dir = filepath.Join(home, strings.TrimPrefix(dir, "~"))
 		}
 		if !filepath.IsAbs(dir) {
-			errs = append(errs, fmt.Sprintf("--outside %q is not an absolute path: give the folder absolute or under ~/, as flai serve agent harness %s --outside ~/src/other", given, shellWord(name)))
+			errs = append(errs, fmt.Sprintf("--outside %q is not an absolute path: give the folder absolute or under ~/, as flai serve agent harness %s --outside ~/src/other", given, manifest.ShellWord(name)))
 			continue
 		}
 		dir = filepath.Clean(dir)
@@ -1091,7 +1124,7 @@ func checkGuard(name, guard string) error {
 	if guard == "" || guard == GuardNone {
 		return nil
 	}
-	return fmt.Errorf("agent.harnesses.%s.guard is %q: the only guard flai takes is %q, which lets a story's sub-agents run unguarded on a harness that cannot run flai guard (ADR-0131); set it with flai serve agent harness %s --guard none, or clear it with --guard \"\"", name, guard, GuardNone, shellWord(name))
+	return fmt.Errorf("agent.harnesses.%s.guard is %q: the only guard flai takes is %q, which lets a story's sub-agents run unguarded on a harness that cannot run flai guard (ADR-0131); set it with flai serve agent harness %s --guard none, or clear it with --guard \"\"", name, guard, GuardNone, manifest.ShellWord(name))
 }
 
 // ForgeHost is the host's say about one forge.
@@ -1594,11 +1627,11 @@ func narrow(path string) {
 // Parse decodes JSON into a Config, rejecting unknown keys, a negative
 // agent.auto_restarts, an agent.harnesses entry checkHarnesses refuses, an
 // agent.projects entry checkProjects refuses, a checks.projects entry
-// checkChecksProjects refuses, an agent.providers entry that
-// is not whole or sets a value flai refuses, a forges entry checkForges
-// refuses, a dashboard.allowed_hosts entry that is not a host name with an
-// optional port, a notify channel checkNotify refuses, and an mcp.bind
-// checkMCPBinds refuses.
+// checkChecksProjects refuses, a forges entry checkForges refuses, a
+// dashboard.allowed_hosts entry that is not a host name with an optional
+// port, a notify channel checkNotify refuses, and an mcp.bind checkMCPBinds
+// refuses. The retired agent.providers is read as it stands, whatever it
+// holds, for flai check to report (ADR-0369 § 4).
 func Parse(data []byte) (Config, error) {
 	dec := json.NewDecoder(bytes.NewReader(data))
 	dec.DisallowUnknownFields()
@@ -1618,9 +1651,6 @@ func Parse(data []byte) (Config, error) {
 		return Config{}, err
 	}
 	if err := checkChecksProjects(cfg.Checks.Projects); err != nil {
-		return Config{}, err
-	}
-	if err := checkProviders(cfg.Agent.Providers); err != nil {
 		return Config{}, err
 	}
 	if err := checkForges(cfg.Forges); err != nil {

@@ -504,10 +504,13 @@ func rolePermissionSetting(key string) (Setting, bool) {
 
 // withheldReason is why flai manifest set refuses key, a key of the
 // strategic blocks or the roles' it does not write for a reason of its own,
-// and whether it is one.
+// or a provider key ADR-0369 retires, and whether it is one.
 func withheldReason(key string) (string, bool) {
 	if reason, ok := withheld[key]; ok {
 		return reason, true
+	}
+	if key == "providers" || strings.HasPrefix(key, "providers.") || key == "agent.provider" || strings.HasSuffix(key, ".agent.provider") {
+		return "is retired (ADR-0369): a harness carries its own provider; set the gateway on the harness with " + HarnessAdvice("", Provider{}) + ", and leave this key out", true
 	}
 	rest, ok := strings.CutPrefix(key, "roles.")
 	if !ok {
@@ -944,6 +947,9 @@ func (s Setting) parse(value string) (write, string) {
 		if err := yaml.UnmarshalWithOptions([]byte(v), &a, yaml.Strict()); err != nil {
 			return w, fmt.Sprintf("is not an agent: %s; write one as JSON, such as {\"harness\":\"claude-code\",\"model\":\"claude-sonnet-5\",\"config\":{\"effort\":\"medium\"}}", firstLine(err.Error()))
 		}
+		if a.Provider != "" {
+			return w, fmt.Sprintf("names provider %q, which ADR-0369 retires: a harness carries its own provider; set the gateway on the harness with %s, and leave provider out", a.Provider, HarnessAdvice(a.Harness, Provider{}))
+		}
 		if a.IsZero() {
 			w.unset = true
 			return w, ""
@@ -1182,7 +1188,6 @@ func (m Manifest) settingsProblems() []Problem {
 	msgs = append(msgs, m.MergeQueue.Errors()...)
 	msgs = append(msgs, m.TestErrors()...)
 	msgs = append(msgs, m.KlusterErrors(nil)...)
-	msgs = append(msgs, m.ProviderErrors()...)
 	msgs = append(msgs, m.ProjectErrors(nil)...)
 	msgs = append(msgs, m.ComponentErrors(nil)...)
 	msgs = append(msgs, m.InstallErrors()...)

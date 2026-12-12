@@ -7,16 +7,18 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"unicode"
+	"unicode/utf8"
 )
 
-// Provider is where a story's agent's model calls go (ADR-0129): the API a
-// gateway speaks, its base URL, the name of the host's environment variable
-// that holds its key, the name of the one that holds a key that can read the
-// gateway's spend log where the agent's own key cannot (ADR-0132), and the
-// harness's model aliases on it. The host's configuration holds each entry
-// whole, under agent.providers, spend_key_env optional; a project's manifest,
-// under providers, may override an entry's api, base_url, and models, never
-// key_env or spend_key_env. It never holds a key.
+// Provider is where an agent's model calls go: the API a gateway speaks, its
+// base URL, the name of the host's environment variable that holds its key,
+// the name of the one that holds a key that can read the gateway's spend log
+// where the agent's own key cannot (ADR-0132), and the harness's model aliases
+// on it. A named harness carries one, whose name is the harness's (ADR-0369
+// §1). The host configuration's agent.providers and the manifest's providers,
+// each a map of them by name (ADR-0129), are retired: they are parsed only so
+// that flai check can report them. It never holds a key.
 type Provider struct {
 	API         string            `yaml:"api,omitempty" json:"api,omitempty"`
 	BaseURL     string            `yaml:"base_url,omitempty" json:"base_url,omitempty"`
@@ -42,6 +44,11 @@ var envNamePattern = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*$`)
 // letters, digits, and _, not beginning with a digit.
 func IsEnvName(s string) bool {
 	return envNamePattern.MatchString(s)
+}
+
+// IsZero reports whether p sets nothing.
+func (p Provider) IsZero() bool {
+	return p.API == "" && p.BaseURL == "" && p.KeyEnv == "" && p.SpendKeyEnv == "" && len(p.Models) == 0
 }
 
 // Problems are what is wrong with the values p sets, one phrase each, each
@@ -103,31 +110,6 @@ func providerNameProblem(what, name string) string {
 	return fmt.Sprintf("%s %q is not a provider name such as litellm or openrouter (lower case letters, digits, . _ -)", what, name)
 }
 
-// ProviderErrors are what is wrong with the manifest's providers, one sentence
-// each: a name that is not one, a value Problems refuses, and a key_env or
-// spend_key_env, which is the host's to set.
-func (m Manifest) ProviderErrors() []string {
-	var errs []string
-	for _, name := range sortedKeys(m.Providers) {
-		if r := providerNameProblem("providers", name); r != "" {
-			errs = append(errs, r)
-			continue
-		}
-		p := m.Providers[name]
-		what := "providers." + name
-		if p.KeyEnv != "" {
-			errs = append(errs, fmt.Sprintf("%s.key_env is the host's: it names a variable of the host's environment, which a committed manifest cannot know; remove it here and set it with flai serve agent provider %s --key-env <variable>", what, name))
-			p.KeyEnv = ""
-		}
-		if p.SpendKeyEnv != "" {
-			errs = append(errs, fmt.Sprintf("%s.spend_key_env is the host's: it names a variable of the host's environment, which a committed manifest cannot know; remove it here and set it with flai serve agent provider %s --spend-key-env <variable>", what, name))
-			p.SpendKeyEnv = ""
-		}
-		errs = append(errs, p.Problems(what)...)
-	}
-	return errs
-}
-
 // HostProviderProblems are what is wrong with the host's providers, the
 // configuration's agent.providers, one sentence each: a name that is not one,
 // a value Problems refuses, and an entry without the api, base_url, or key_env
@@ -149,6 +131,14 @@ func HostProviderProblems(providers map[string]Provider) []string {
 // incomplete are the fields a whole entry sets and p leaves out, each naming
 // the flag of flai serve agent provider that sets it.
 func incomplete(what, name string, p Provider) []string {
+	return p.Missing(what, "flai serve agent provider "+name)
+}
+
+// Missing are the fields a provider sets together, api, base_url, and
+// key_env, that p leaves out, one sentence each beginning with what, the
+// entry's key, and naming the flag of command, the command that sets the
+// entry, such as flai serve agent harness litellm.
+func (p Provider) Missing(what, command string) []string {
 	var errs []string
 	for _, f := range []struct{ key, flag, value, example string }{
 		{"api", "api", p.API, strings.Join(ProviderAPIs, ", ")},
@@ -156,7 +146,7 @@ func incomplete(what, name string, p Provider) []string {
 		{"key_env", "key-env", p.KeyEnv, "the name of the variable that holds the key, such as LITELLM_API_KEY"},
 	} {
 		if strings.TrimSpace(f.value) == "" {
-			errs = append(errs, fmt.Sprintf("%s has no %s; set it with flai serve agent provider %s --%s <%s> (%s)", what, f.key, name, f.flag, f.key, f.example))
+			errs = append(errs, fmt.Sprintf("%s has no %s; set it with %s --%s <%s> (%s)", what, f.key, command, f.flag, f.key, f.example))
 		}
 	}
 	return errs
@@ -197,4 +187,86 @@ func ResolveProvider(name string, host, project map[string]Provider) (*Provider,
 		return nil, fmt.Errorf("start with provider %s: %s", name, strings.Join(errs, "; "))
 	}
 	return &out, nil
+}
+
+// HarnessAdvice is the command that sets p's values on the harness named
+// harness, which replaces a retired provider (ADR-0369 §4): flai serve agent
+// harness <harness> --api <api> --base-url <url> --key-env <variable>, each
+// value p leaves out a placeholder, then --spend-key-env and a --model
+// alias=name for each alias where p sets them. A harness of "" is written
+// <name>. A variable name that is not one, which may be a key pasted in its
+// place, and a base URL carrying a user or password are written as their
+// placeholders, never repeated.
+func HarnessAdvice(harness string, p Provider) string {
+	value := func(v string, ok bool, placeholder string) string {
+		if v == "" || !ok {
+			return placeholder
+		}
+		return ShellWord(v)
+	}
+	parts := []string{"flai serve agent harness", value(harness, true, "<name>"),
+		"--api", value(p.API, true, "<api>"),
+		"--base-url", value(p.BaseURL, baseURLProblem(p.BaseURL) == "", "<url>"),
+		"--key-env", value(p.KeyEnv, IsEnvName(p.KeyEnv), "<variable>")}
+	if IsEnvName(p.SpendKeyEnv) {
+		parts = append(parts, "--spend-key-env", p.SpendKeyEnv)
+	}
+	for _, alias := range sortedKeys(p.Models) {
+		parts = append(parts, "--model", ShellWord(alias+"="+p.Models[alias]))
+	}
+	return strings.Join(parts, " ")
+}
+
+// ShellWord is s as one word of a shell command, quoted when it holds
+// anything but letters, digits, and . _ - / : @ + =.
+func ShellWord(s string) string {
+	if s != "" && !strings.ContainsFunc(s, func(r rune) bool {
+		plain := r < utf8.RuneSelf && (unicode.IsLetter(r) || unicode.IsDigit(r) || strings.ContainsRune("._-/:@+=", r))
+		return !plain
+	}) {
+		return s
+	}
+	return "'" + strings.ReplaceAll(s, "'", `'\''`) + "'"
+}
+
+// AgentProvider is an agent of the manifest that names a provider, which
+// ADR-0369 retires: the agent's key, such as planning.agent, the harness it
+// runs on, its own or else the project agent's, and the provider's name.
+type AgentProvider struct {
+	Key      string
+	Harness  string
+	Provider string
+}
+
+// AgentProviders are the manifest's agents that name a provider, which
+// ADR-0369 retires: agent, planning.agent, orchestration.agent,
+// analysis.agent, digest.agent, and each roles.<name>.agent by name, in that
+// order.
+func (m Manifest) AgentProviders() []AgentProvider {
+	type keyed struct {
+		key string
+		a   *Agent
+	}
+	agents := []keyed{
+		{"agent", m.Agent},
+		{"planning.agent", m.Planning.Agent},
+		{"orchestration.agent", m.Orchestration.Agent},
+		{"analysis.agent", m.Analysis.Agent},
+		{"digest.agent", m.Digest.Agent},
+	}
+	for _, name := range sortedKeys(m.Roles) {
+		agents = append(agents, keyed{"roles." + name + ".agent", m.Roles[name].Agent})
+	}
+	var out []AgentProvider
+	for _, x := range agents {
+		if x.a == nil || x.a.Provider == "" {
+			continue
+		}
+		harness := x.a.Harness
+		if harness == "" && m.Agent != nil {
+			harness = m.Agent.Harness
+		}
+		out = append(out, AgentProvider{Key: x.key, Harness: harness, Provider: x.a.Provider})
+	}
+	return out
 }

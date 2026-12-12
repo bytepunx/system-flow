@@ -412,8 +412,9 @@ func TestAgentAutoRestarts(t *testing.T) {
 // S-0349 (ADR-0129): agent.providers round-trips whole through a save and a
 // load; an entry with an unknown api, a base_url that is not an http or https
 // URL, a key_env that is not a variable's name, or a field left out is
-// refused when set and when loaded, saying what sets it; and an entry is
-// removed alone.
+// refused when set, saying what sets it, but loads from the file as it
+// stands, retired by ADR-0369 and read only for flai check to report; and an
+// entry is removed alone.
 func TestAgentProviders(t *testing.T) {
 	whole := manifest.Provider{API: manifest.APIOpenAIChat, BaseURL: "https://litellm.example.com", KeyEnv: "LITELLM_API_KEY",
 		Models: map[string]string{"opus": "anthropic/claude-opus-5-5"}}
@@ -454,8 +455,8 @@ func TestAgentProviders(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if _, err := Parse(data); err == nil || !strings.Contains(err.Error(), bad.want) {
-			t.Errorf("%s in the file is refused on load: %v", bad.name, err)
+		if got, err := Parse(data); err != nil || !reflect.DeepEqual(got.Agent.Providers["litellm"], bad.p) {
+			t.Errorf("%s in the file loads as it stands: %+v, %v", bad.name, got.Agent.Providers, err)
 		}
 	}
 	if !reflect.DeepEqual(back.Agent.Providers["litellm"], whole) {
@@ -1682,5 +1683,124 @@ func TestForProjectReadsTheProjectsDefault(t *testing.T) {
 	}
 	if set.Harnesses["claude-code"].Program != "/usr/bin/claude" {
 		t.Errorf("ForProject leaves the host-wide map: %+v", set.Harnesses)
+	}
+}
+
+// ADR-0369 § 1: a named harness of any type, host-wide or a project's,
+// carries a provider that round-trips through a save and a load; an entry
+// setting only provider fields sets something and is kept, and the
+// project's entry replaces the host-wide one whole. Provider is nil without
+// a base_url and a copy with one.
+func TestHarnessProvider(t *testing.T) {
+	root := filepath.Join(t.TempDir(), "p")
+	gateway := HarnessHost{Type: "claude-code", API: manifest.APIAnthropicMessages, BaseURL: "https://litellm.example.com", KeyEnv: "LITELLM_API_KEY",
+		SpendKeyEnv: "LITELLM_MASTER_KEY", Models: map[string]string{"opus": "anthropic/claude-opus-5-5"}}
+	for _, h := range []HarnessHost{{API: "openai-chat"}, {BaseURL: "https://x.example"}, {KeyEnv: "K"}, {SpendKeyEnv: "K"}, {Models: map[string]string{"opus": "o"}}} {
+		if h.IsZero() {
+			t.Errorf("an entry setting only %+v sets something", h)
+		}
+	}
+	c := Default()
+	agent, err := c.Agent.WithHarness("Claude Code (gateway)", gateway)
+	if err != nil {
+		t.Fatal(err)
+	}
+	own := HarnessHost{Type: "opencode", API: manifest.APIOpenAIChat, BaseURL: "http://127.0.0.1:4000", KeyEnv: "LOCAL_KEY"}
+	if agent, err = agent.WithProject(root, ProjectAgent{Harnesses: map[string]HarnessHost{
+		"Claude Code (gateway)": own,
+		DefaultHarness:          {API: manifest.APIAnthropicMessages, BaseURL: "https://gw.example", KeyEnv: "GW_KEY"},
+	}}); err != nil {
+		t.Fatal(err)
+	}
+	if agent, err = agent.WithHarness("cmd", HarnessHost{Type: "command", Program: "/bin/agent", API: manifest.APIOpenAIResponses, BaseURL: "https://x.example", KeyEnv: "X_KEY"}); err != nil {
+		t.Errorf("a command harness takes a provider: %v", err)
+	}
+	c.Agent = agent
+	path := filepath.Join(t.TempDir(), "config.json")
+	if err := Save(path, c); err != nil {
+		t.Fatal(err)
+	}
+	back, _, err := Load(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !reflect.DeepEqual(back.Agent, c.Agent) {
+		t.Errorf("round trip: %+v", back.Agent)
+	}
+	p := back.Agent.Harnesses["Claude Code (gateway)"].Provider()
+	want := &manifest.Provider{API: gateway.API, BaseURL: gateway.BaseURL, KeyEnv: gateway.KeyEnv, SpendKeyEnv: gateway.SpendKeyEnv, Models: gateway.Models}
+	if !reflect.DeepEqual(p, want) {
+		t.Errorf("provider: %+v, want %+v", p, want)
+	}
+	p.Models["opus"] = "changed"
+	if back.Agent.Harnesses["Claude Code (gateway)"].Models["opus"] != "anthropic/claude-opus-5-5" {
+		t.Error("Provider shares the entry's models")
+	}
+	if p := (HarnessHost{Type: "claude-code", Program: "/c"}).Provider(); p != nil {
+		t.Errorf("no base_url, no provider: %+v", p)
+	}
+	mine := back.Agent.ForProject(root)
+	if got := mine.Harnesses["Claude Code (gateway)"]; !reflect.DeepEqual(got, own) {
+		t.Errorf("the project's entry replaces the host-wide one whole: %+v", got)
+	}
+	if got := mine.Harnesses[DefaultHarnessType].Provider(); got == nil || got.BaseURL != "https://gw.example" {
+		t.Errorf("the project's default carries its provider to its claude-code agents: %+v", got)
+	}
+	if h, ok := back.Agent.ProjectHarness(root, DefaultHarness); !ok || h.KeyEnv != "GW_KEY" || h.Provider() == nil {
+		t.Errorf("listed with its provider: %+v", h)
+	}
+}
+
+// ADR-0369 § 1: a harness's provider is checked as ADR-0129 checked a
+// provider: api, base_url, and key_env together, spend_key_env and models
+// only with them, a known api, an http or https URL without a user or
+// password, variable names that are names and never the key; refused when
+// set, loaded, and for a project, each naming the key and the flag that
+// fixes it.
+func TestHarnessProviderRefused(t *testing.T) {
+	root := filepath.Join(t.TempDir(), "p")
+	const pasted = "sk-0123456789 abc"
+	whole := HarnessHost{Type: "claude-code", API: manifest.APIAnthropicMessages, BaseURL: "https://gw.example", KeyEnv: "GW_KEY"}
+	with := func(f func(*HarnessHost)) HarnessHost { h := whole; f(&h); return h }
+	cases := []struct {
+		h    HarnessHost
+		want []string
+	}{
+		{with(func(h *HarnessHost) { h.KeyEnv = "" }), []string{"agent.harnesses.gw has no key_env; set it with flai serve agent harness gw --key-env <key_env>"}},
+		{with(func(h *HarnessHost) { h.API = "" }), []string{"agent.harnesses.gw has no api; set it with flai serve agent harness gw --api"}},
+		{HarnessHost{Type: "opencode", SpendKeyEnv: "SPEND"}, []string{"agent.harnesses.gw has no api", "has no base_url", "has no key_env"}},
+		{HarnessHost{Type: "opencode", Models: map[string]string{"opus": "o"}}, []string{"agent.harnesses.gw has no base_url"}},
+		{with(func(h *HarnessHost) { h.API = "grpc" }), []string{`agent.harnesses.gw.api "grpc" is not an API flai speaks`}},
+		{with(func(h *HarnessHost) { h.BaseURL = "gw.example" }), []string{`agent.harnesses.gw.base_url "gw.example" is not an absolute http or https URL`}},
+		{with(func(h *HarnessHost) { h.BaseURL = "https://me:pw@gw.example" }), []string{"agent.harnesses.gw.base_url carries a user or password"}},
+		{with(func(h *HarnessHost) { h.KeyEnv = pasted }), []string{"agent.harnesses.gw.key_env is not the name of an environment variable", "never the key"}},
+		{with(func(h *HarnessHost) { h.SpendKeyEnv = pasted }), []string{"agent.harnesses.gw.spend_key_env is not the name of an environment variable"}},
+		{with(func(h *HarnessHost) { h.Models = map[string]string{"Opus": "o"} }), []string{`agent.harnesses.gw.models alias "Opus" is not a name`}},
+	}
+	for _, tc := range cases {
+		data, err := json.Marshal(tc.h)
+		if err != nil {
+			t.Fatal(err)
+		}
+		_, setErr := Default().Agent.WithHarness("gw", tc.h)
+		_, loadErr := Parse([]byte(`{"agent":{"harnesses":{"gw":` + string(data) + `}}}`))
+		_, projectErr := Default().Agent.WithProject(root, ProjectAgent{Harnesses: map[string]HarnessHost{"gw": tc.h}})
+		for how, err := range map[string]error{"set": setErr, "loaded": loadErr, "set for a project": projectErr} {
+			if err == nil {
+				t.Errorf("%s %+v: not refused", how, tc.h)
+				continue
+			}
+			if strings.Contains(err.Error(), pasted) {
+				t.Errorf("%s: the refusal repeats the pasted key: %v", how, err)
+			}
+			for _, w := range tc.want {
+				if !strings.Contains(err.Error(), w) {
+					t.Errorf("%s %+v: %v, want %q", how, tc.h, err, w)
+				}
+			}
+		}
+	}
+	if _, err := Default().Agent.WithHarness("Claude Code (gw)", with(func(h *HarnessHost) { h.KeyEnv = "" })); err == nil || !strings.Contains(err.Error(), "flai serve agent harness 'Claude Code (gw)' --key-env") {
+		t.Errorf("the fix quotes a name with spaces: %v", err)
 	}
 }

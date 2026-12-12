@@ -24,8 +24,9 @@ import (
 // Roles are the agents for the parts of a story's work its agent hands to
 // sub-agents (S-0189): explore and verify, by role name, each a harness, a
 // model, and config of its own; the fields above are the story's own.
-// Provider names the host's provider the model's calls go to (ADR-0129);
-// empty leaves the harness's own default. Image is the project's own image
+// Provider is retired (ADR-0369): a harness carries its own provider, and
+// flai check reports an agent that names one with the harness setting that
+// replaces it. Image is the project's own image
 // for its agents (S-0510): it belongs to the project's agent alone, and With
 // never carries it into a story's agent or a strategic role's.
 type Agent struct {

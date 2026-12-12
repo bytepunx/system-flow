@@ -82,11 +82,8 @@ func TestEditSettingsWritesEachKindAndKeepsTheRest(t *testing.T) {
 			replaced(t, "      effort: medium\n", "      effort: medium\n  schedule: daily\n")},
 		{KindAgent, Assignment{"planning.agent", `{"harness":"claude-code","config":{"effort":"high"}}`},
 			replaced(t, "    model: claude-sonnet-5\n    config:\n      effort: medium\n", "    harness: claude-code\n    config:\n      effort: high\n")},
-		// S-0349: an agent names its provider, written after the model
-		{KindAgent, Assignment{"planning.agent", `{"model":"claude-sonnet-5","provider":"litellm"}`},
-			replaced(t, "    model: claude-sonnet-5\n    config:\n      effort: medium\n", "    model: claude-sonnet-5\n    provider: litellm\n")},
-		{KindAgent, Assignment{"analysis.agent", `{"provider":"openrouter"}`},
-			settingsFixture + "analysis:\n  agent:\n    provider: openrouter\n"},
+		{KindAgent, Assignment{"analysis.agent", `{"model":"claude-opus-5-5"}`},
+			settingsFixture + "analysis:\n  agent:\n    model: claude-opus-5-5\n"},
 		{KindText, Assignment{"orchestration.release.tag", "spring release"},
 			replaced(t, "    count: 5      # five stories\n", "    count: 5      # five stories\n    tag: spring release\n")},
 	} {
@@ -168,7 +165,7 @@ func TestEditSettingsRefusesWithTheFieldAndTheReason(t *testing.T) {
 		{"formula's name", []Assignment{{"analysis.formula", "Analysis Cadence"}}, nil, "analysis.formula", `"Analysis Cadence" is not a formula's name such as analysis-cadence`},
 		{"agent", []Assignment{{"planning.agent", `{"harness":"Bad Harness"}`}}, nil, "planning.agent", "is not a name such as claude-code"},
 		{"agent's harness flai cannot start", []Assignment{{"analysis.agent", `{"harness":"meclod"}`}}, nil, "analysis.agent", `harness "meclod" is not a harness flai can start; it can start claude-code, command, container, opencode: name one of those, or none for an agent that runs elsewhere`},
-		{"agent's provider", []Assignment{{"planning.agent", `{"provider":"Lite LLM"}`}}, nil, "planning.agent", `provider "Lite LLM" is not a name such as litellm`},
+		{"agent's provider, retired", []Assignment{{"planning.agent", `{"provider":"litellm"}`}}, nil, "planning.agent", `names provider "litellm", which ADR-0369 retires`},
 		{"not an agent", []Assignment{{"analysis.agent", "claude"}}, nil, "analysis.agent", "is not an agent"},
 		{"agent with an unknown field", []Assignment{{"analysis.agent", `{"modelname":"x"}`}}, nil, "analysis.agent", "is not an agent"},
 		{"text", []Assignment{{"orchestration.release.policy", "theme"}, {"orchestration.release.epic", "epic-7"}}, nil, "orchestration.release.epic", "is not an epic ID"},
@@ -736,8 +733,6 @@ func TestEditSettingsKeepsTheCommentsOfAnAgent(t *testing.T) {
 		{"a role's value changed", func(a *Agent) {
 			a.Roles["verify"] = Role{Model: "claude-haiku-5-5", Config: a.Roles["verify"].Config}
 		}, "        model: claude-sonnet-5 # cheaper\n", "        model: claude-haiku-5-5 # cheaper\n"},
-		{"a key added", func(a *Agent) { a.Provider = "litellm" },
-			"    # what it may spend\n", "    provider: litellm\n    # what it may spend\n"},
 		{"a key inside added", func(a *Agent) { a.Config["speed"] = "fast" },
 			"      max_turns: 40\n", "      max_turns: 40\n      speed: fast\n"},
 		{"a key inside removed", func(a *Agent) { delete(a.Config, "effort") },
