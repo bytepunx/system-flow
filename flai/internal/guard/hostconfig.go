@@ -16,7 +16,9 @@ import (
 // open to this rule, and the operator's own session is not held. The host's
 // budget state is held to the same rule: flai serve budget clear lifts a
 // usage limit's hold on every project the host serves, which no agent the
-// hold holds may lift for itself (S-0720).
+// hold holds may lift for itself (S-0720). So is flai migrate settings with a
+// key, which writes and commits the manifest of every project the host serves
+// (S-0957, ADR-0371 part 6).
 
 // hostWrites are, for each flai serve sub-command that has its own, the
 // sub-commands of it that write the host configuration, or the host's budget
@@ -56,15 +58,46 @@ const operatorsHost = "the host configuration, ~/.flai/config.json or the file F
 // configuration: what it does instead.
 const askForHost = "Ask the operator on a thread with thread_open, naming the setting and why you need it; flai serve status, actions, journal, and the show and list forms read and are open to you."
 
-// hosting are the rules that find a write of the host configuration on a
-// command line, and no git command.
+// operatorsMigration says why no agent migrates a host setting into the
+// projects' manifests (ADR-0371 part 6, following ADR-0220).
+const operatorsMigration = "flai migrate settings with a key writes the host's value of that setting into the system-flow.yaml of every project the host serves and commits it in each, outside any one story, so the migration is the operator's, run in their own shell, as the host configuration is (ADR-0220, ADR-0371)"
+
+// askForMigration ends the refusal of a session's own migration: what it
+// does instead.
+const askForMigration = "Ask the operator on a thread with thread_open to run it in their shell, naming the setting and why it should move."
+
+// insteads are, for each reason the hosting rules give, what a sub-agent and
+// a session flai serve started do instead.
+var insteads = map[string]struct{ subAgent, served string }{
+	operatorsHost:      {"Put the setting you need in your final message.", askForHost},
+	operatorsMigration: {"Put the migration you need in your final message.", askForMigration},
+}
+
+// hosting are the rules that find a write of the host configuration, or a
+// migration of a host setting into every project, on a command line, and no
+// git command.
 var hosting = rules{
 	flai: func(cmd, sub string, rest []string) (string, string) {
-		if writesHost(cmd, sub, rest) {
+		switch {
+		case writesHost(cmd, sub, rest):
 			return operatorsHost, ""
+		case migratesSettings(cmd, rest):
+			return operatorsMigration, ""
 		}
 		return "", ""
 	},
+}
+
+// migratesSettings says whether a flai command, with the words after flai,
+// migrates a host setting into every served project (ADR-0371 part 6): flai
+// migrate settings with a key, flags before or after it, and without
+// --dry-run. Bare, it lists; with --dry-run, it names what it would write.
+func migratesSettings(cmd string, rest []string) bool {
+	if cmd != "migrate" || given(rest, "--dry-run") {
+		return false
+	}
+	words := positionals(rest, hostValues)
+	return len(words) > 2 && words[1] == "settings"
 }
 
 // writesHost says whether a flai command, with its subcommand and the words
@@ -108,22 +141,24 @@ func writesHost(cmd, sub string, rest []string) bool {
 }
 
 // hostConfig decides on a command line that writes the host configuration,
-// by a sub-agent or in a session flai serve started: the zero Verdict when it
-// writes none or the operator's own session runs it. The orchestrator's
-// refusal names the call, so that its activity document logs it.
+// or migrates a host setting into every project, by a sub-agent or in a
+// session flai serve started: the zero Verdict when it does neither or the
+// operator's own session runs it. The orchestrator's refusal names the call,
+// so that its activity document logs it.
 func (g Guard) hostConfig(c Call) Verdict {
 	if c.Kind != Shell || !c.Subagent && !g.served(c) {
 		return Verdict{}
 	}
 	for _, words := range arguments(c.Command) {
-		if why, _ := g.refuse(words, hosting); why == "" {
+		why, _ := g.refuse(words, hosting)
+		if why == "" {
 			continue
 		}
 		call := strings.Join(words, " ")
 		if c.Subagent {
-			return deny(fmt.Sprintf("a sub-agent (%s) cannot run %q: %s. Put the setting you need in your final message.", cmp.Or(c.Agent, "unnamed"), call, operatorsHost))
+			return deny(fmt.Sprintf("a sub-agent (%s) cannot run %q: %s. %s", cmp.Or(c.Agent, "unnamed"), call, why, insteads[why].subAgent))
 		}
-		v := deny(fmt.Sprintf("%s cannot run %q: %s. %s", g.who(c), call, operatorsHost, askForHost))
+		v := deny(fmt.Sprintf("%s cannot run %q: %s. %s", g.who(c), call, why, insteads[why].served))
 		if c.Role == RoleOrchestrate {
 			v.Call = call
 		}

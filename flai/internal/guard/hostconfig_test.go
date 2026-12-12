@@ -7,8 +7,8 @@ import (
 )
 
 // hostCommands are the test guard's commands with those that write the host
-// configuration.
-var hostCommands = append(slices.Clone(g.Commands), "serve", "config", "template")
+// configuration, or migrate a host setting into every project.
+var hostCommands = append(slices.Clone(g.Commands), "serve", "config", "template", "migrate")
 
 // hostWritten is what each refusal of a write of the host configuration says.
 const hostWritten = "only the operator changes it"
@@ -225,6 +225,113 @@ func TestTheHostConfigurationIsTheOperators(t *testing.T) {
 	}
 	if r := served[0].guard.Decide(bash("", "flai serve enable auto-approve")); r.Call != "" {
 		t.Errorf("a story's agent's refusal is logged as the orchestrator's: %+v", r)
+	}
+}
+
+// S-0957, ADR-0371 part 6: flai migrate settings with a key writes and
+// commits the manifest of every project the host serves, so no session flai
+// serve starts, and no sub-agent, runs it, in any form a shell line takes, as
+// ADR-0220 refuses the host's writes; the listing, --dry-run, and help change
+// nothing and pass this rule, and the operator's own session is held by none.
+func TestMigratingAHostSettingIsTheOperators(t *testing.T) {
+	const migration = "the migration is the operator's"
+	sub := func(e Event) Event { e.AgentID, e.AgentType = "a1", "general-purpose"; return e }
+	story := Guard{Commands: hostCommands, Story: "S-0001", Served: true}
+	bare := Guard{Commands: hostCommands, Served: true}
+	operator := Guard{Commands: hostCommands}
+	sessions := []struct {
+		name  string
+		guard Guard
+		sub   bool   // the calls are a sub-agent's
+		who   string // how the refusal names the caller
+		ask   string // what the refusal says to do instead
+	}{
+		{"story's agent", story, false, "the story's agent cannot", "thread_open"},
+		{"session flai serve started", bare, false, "a session flai serve started cannot", "thread_open"},
+		{"planner", Guard{Commands: hostCommands, Role: RolePlan}, false, "the planner cannot", "thread_open"},
+		{"orchestrator", Guard{Commands: hostCommands, Role: RoleOrchestrate, Permissions: allOn}, false, "the orchestrator cannot", "thread_open"},
+		{"story's sub-agent", story, true, "a sub-agent (general-purpose) cannot", "final message"},
+		{"operator's sub-agent", operator, true, "a sub-agent (general-purpose) cannot", "final message"},
+	}
+	writes := []string{
+		"migrate settings agent.auto_restarts",
+		"migrate settings --json agent.auto_restarts",
+		"migrate settings agent.auto_restarts --json",
+		"migrate --json settings agent.auto_restarts",
+		"--json migrate settings agent.auto_restarts",
+		"migrate settings agent.auto_restarts --dry-run=false",
+		"migrate settings --dry-run --dry-run=false agent.auto_restarts",
+	}
+	forms := []func(string) string{
+		func(w string) string { return "flai " + w },
+		func(w string) string { return "cd /w && scripts/flai.sh " + w },
+		func(w string) string { return "/home/alex/.flai/bin/flai " + w },
+		func(w string) string { return "bin/flai --config c.json " + w },
+		func(w string) string { return "FLAI_AGENT=x env flai " + w },
+		func(w string) string { return "bash -c 'flai " + w + "'" },
+		func(w string) string { return "flai migrate settings; flai " + w },
+		func(w string) string { return "flai " + w + " | tee out.txt" },
+		func(w string) string { return "(cd /w && flai " + w + ")" },
+		func(w string) string { return "flai " + w + " 2>&1" },
+	}
+	unchanged := []string{
+		"flai migrate settings",
+		"flai migrate settings --json",
+		"scripts/flai.sh migrate settings 2>&1",
+		"flai migrate settings agent.auto_restarts --dry-run",
+		"flai migrate settings --dry-run agent.auto_restarts",
+		"flai migrate settings --dry-run=true --json agent.auto_restarts",
+		"cd /w && scripts/flai.sh migrate settings agent.auto_restarts --dry-run | tee out.txt",
+		"flai migrate settings agent.auto_restarts --help",
+		"flai migrate settings -h agent.auto_restarts",
+		"flai migrate settings --help",
+		"flai migrate ids --dry-run",
+	}
+	for _, s := range sessions {
+		as := func(e Event) Event {
+			if s.sub {
+				return sub(e)
+			}
+			return e
+		}
+		for _, w := range writes {
+			for _, form := range forms {
+				line := form(w)
+				r := s.guard.Decide(as(bash("", line)))
+				if !strings.Contains(r.Why, s.who) || !strings.Contains(r.Why, "flai migrate settings") || !strings.Contains(r.Why, migration) || !strings.Contains(r.Why, "ADR-0220") || !strings.Contains(r.Why, "ADR-0371") || !strings.Contains(r.Why, s.ask) {
+					t.Errorf("%s: %q: %q", s.name, line, r.Why)
+				}
+				if strings.Contains(r.Why, hostWritten) {
+					t.Errorf("%s: %q refused as a write of the host configuration: %s", s.name, line, r.Why)
+				}
+			}
+		}
+		for _, line := range unchanged {
+			if r := s.guard.Decide(as(bash("", line))); strings.Contains(r.Why, migration) {
+				t.Errorf("%s: %q refused as a migration: %s", s.name, line, r.Why)
+			}
+		}
+	}
+	// a story's agent and a session with no role, which run flai freely, are
+	// let through the forms that change nothing altogether
+	for _, gs := range []Guard{story, bare} {
+		for _, line := range unchanged {
+			if why := gs.Check(bash("", line)); why != "" {
+				t.Errorf("%+v: %q refused: %s", gs, line, why)
+			}
+		}
+	}
+	for _, w := range writes {
+		for _, form := range forms {
+			if why := operator.Check(bash("", form(w))); why != "" {
+				t.Errorf("the operator's session: %q refused: %s", form(w), why)
+			}
+		}
+	}
+	// the orchestrator's refusal names the call, so that its activity
+	// document logs it
+	if r := sessions[3].guard.Decide(bash("", "flai migrate settings agent.auto_restarts")); r.Call != "flai migrate settings agent.auto_restarts" {
+		t.Errorf("the orchestrator's refusal: %+v", r)
 	}
 }
 
