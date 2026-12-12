@@ -1500,7 +1500,6 @@ describe('the item page (S-0154)', () => {
 			parent: 'E-0001',
 			harness: '',
 			model: '',
-			provider: '',
 			agentConfig: '',
 			cost: { revenue_per_week: '', penalty_per_week: '', time_lost_per_cycle: '' },
 			body: story.body

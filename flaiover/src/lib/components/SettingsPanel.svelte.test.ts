@@ -765,36 +765,31 @@ describe('SettingsPanel (S-0105)', () => {
 		});
 	});
 
-	// S-0359, ADR-0129: the host's providers, set under the settings action on for every project; a
-	// key is never shown or asked for, only its variable's name.
-	describe('providers', () => {
-		const providers = (here: boolean, everywhere: boolean) => {
-			const v = view(here, everywhere);
-			v.host!.default_agent = { harness: 'claude-code', model: 'opus', provider: 'litellm' };
-			v.host!.agent.providers = {
-				litellm: {
+	// ADR-0369: the provider a harness carries, edited in its form on the Harnesses page and sent in
+	// settings.harness, only the fields changed, "" or {} to clear one; a key is never shown or asked
+	// for, only its variable's name and whether it is set.
+	describe('a harness’s provider (ADR-0369)', () => {
+		const gateway = (): SettingsView => {
+			const v = view(true, true);
+			v.host!.agent.harnesses = {
+				'claude-code': {
+					program: 'claude',
+					args: ['--permission-mode', 'acceptEdits'],
+					set: false,
 					api: 'anthropic-messages',
 					base_url: 'http://127.0.0.1:4000',
 					key_env: 'LITELLM_API_KEY',
-					models: {
-						opus: 'anthropic/claude-opus-5-5',
-						haiku: 'anthropic/claude-haiku-4-5'
-					},
-					key_set: true
+					key_set: true,
+					spend_key_env: 'LITELLM_MASTER_KEY',
+					spend_key_set: false,
+					models: { opus: 'anthropic/claude-opus-5-5', haiku: 'anthropic/claude-haiku-4-5' }
 				},
-				openrouter: {
-					api: 'openai-chat',
-					base_url: 'https://openrouter.ai/api/v1',
-					key_env: 'OPENROUTER_API_KEY',
-					models: {},
-					key_set: false
-				}
+				opencode: { program: 'opencode', args: [], set: false }
 			};
 			return v;
 		};
-		const box = (name: string) => q(`provider-${name}`)!;
-		const field = <T extends HTMLElement>(within: HTMLElement, id: string) =>
-			within.querySelector<T>(`[data-testid="${id}"]`)!;
+		const within = <T extends HTMLElement>(box: string, id: string) =>
+			q(box)!.querySelector<T>(`[data-testid="${id}"]`)!;
 		const type = (
 			el: HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement,
 			value: string
@@ -805,157 +800,141 @@ describe('SettingsPanel (S-0105)', () => {
 			);
 			flushSync();
 		};
+		const cc = <T extends HTMLElement>(id: string) => within<T>('harness-claude-code', id);
 
-		it('shows each provider and whether its key’s variable is set, read-only until settings is on everywhere', async () => {
-			const sent = backend(providers(true, false));
-			await show('agents');
-			const litellm = box('litellm');
-			expect(field<HTMLSelectElement>(litellm, 'provider-api').value).toBe('anthropic-messages');
-			const apis = field<HTMLSelectElement>(litellm, 'provider-api').options;
-			expect([...apis].filter((o) => !o.disabled).map((o) => o.value)).toEqual([
+		it('shows the provider a harness carries and whether its variables are set, never a key', async () => {
+			backend(gateway());
+			await show('harnesses');
+			expect(cc<HTMLSelectElement>('harness-api').value).toBe('anthropic-messages');
+			expect([...cc<HTMLSelectElement>('harness-api').options].map((o) => o.value)).toEqual([
+				'',
 				'anthropic-messages',
 				'openai-chat',
 				'openai-responses'
 			]);
-			expect(field<HTMLInputElement>(litellm, 'provider-base-url').value).toBe(
-				'http://127.0.0.1:4000'
-			);
-			expect(field<HTMLInputElement>(litellm, 'provider-key-env').value).toBe('LITELLM_API_KEY');
-			expect(field<HTMLTextAreaElement>(litellm, 'provider-models').value).toBe(
+			expect(cc<HTMLInputElement>('harness-base-url').value).toBe('http://127.0.0.1:4000');
+			expect(cc<HTMLInputElement>('harness-key-env').value).toBe('LITELLM_API_KEY');
+			expect(cc<HTMLInputElement>('harness-spend-key-env').value).toBe('LITELLM_MASTER_KEY');
+			expect(cc<HTMLTextAreaElement>('harness-models').value).toBe(
 				'haiku=anthropic/claude-haiku-4-5\nopus=anthropic/claude-opus-5-5'
 			);
-			expect(field(litellm, 'provider-key').textContent!.trim()).toBe('key set');
-			expect(field(box('openrouter'), 'provider-key').textContent).toContain(
-				"OPENROUTER_API_KEY is not set in flai serve's environment"
+			expect(cc('harness-key').textContent!.trim()).toBe('key set');
+			expect(cc('harness-key').className).toContain('text-good');
+			expect(cc('harness-spend-key').textContent).toContain(
+				"LITELLM_MASTER_KEY is not set in flai serve's environment"
 			);
-			expect(q('section-providers')!.querySelector('[data-testid="gate"]')!.textContent).toContain(
-				'flai serve enable settings --all-projects'
+			expect(cc('harness-spend-key').className).toContain('text-danger');
+			expect(cc<HTMLButtonElement>('reset-harness').disabled).toBe(false);
+			// a harness that carries none: empty fields, no key state, nothing to go back from
+			expect(within<HTMLSelectElement>('harness-opencode', 'harness-api').value).toBe('');
+			expect(within<HTMLInputElement>('harness-opencode', 'harness-base-url').value).toBe('');
+			expect(q('harness-opencode')!.querySelector('[data-testid="harness-key"]')).toBeNull();
+			expect(q('harness-opencode')!.querySelector('[data-testid="harness-spend-key"]')).toBeNull();
+			expect(within<HTMLButtonElement>('harness-opencode', 'reset-harness').disabled).toBe(true);
+			expect(q('section-providers')).toBeNull();
+		});
+
+		it('says the key is not set, and an agent on the harness is refused at start', async () => {
+			const v = gateway();
+			v.host!.agent.harnesses['claude-code'].key_set = false;
+			backend(v);
+			await show('harnesses');
+			expect(cc('harness-key').textContent).toContain(
+				"LITELLM_API_KEY is not set in flai serve's environment: an agent on claude-code is refused at start"
 			);
-			expect(field<HTMLButtonElement>(litellm, 'save-provider').disabled).toBe(true);
-			expect(field<HTMLButtonElement>(litellm, 'reset-provider').disabled).toBe(true);
-			type(q<HTMLInputElement>('new-provider-name')!, 'openai');
-			expect(q<HTMLButtonElement>('add-provider')!.disabled).toBe(true);
-			expect(sent).toEqual([]);
+			expect(cc('harness-key').className).toContain('text-danger');
 		});
 
-		it('says when there are none', async () => {
-			backend(view(true, true));
-			await show('agents');
-			expect(q('providers-none')!.textContent).toContain('None');
-		});
-
-		it('saves a provider’s fields, its models one alias=name a line', async () => {
-			const sent = backend(providers(true, true));
-			await show('agents');
-			const litellm = box('litellm');
-			expect(q('section-providers')!.querySelector('[data-testid="gate"]')).toBeNull();
-			type(field<HTMLSelectElement>(litellm, 'provider-api'), 'openai-chat');
-			type(field<HTMLInputElement>(litellm, 'provider-base-url'), ' https://llm.example.com ');
-			type(field<HTMLTextAreaElement>(litellm, 'provider-models'), 'opus = openai/gpt-6\n\n');
-			field<HTMLButtonElement>(litellm, 'save-provider').click();
+		it('sends only the provider fields changed, trimmed, its models one alias=name a line', async () => {
+			const sent = backend(gateway());
+			await show('harnesses');
+			cc<HTMLButtonElement>('save-harness').click();
 			await settle();
-			expect(sent).toEqual([
-				{
-					kind: 'provider',
-					name: 'litellm',
-					api: 'openai-chat',
-					base_url: 'https://llm.example.com',
-					key_env: 'LITELLM_API_KEY',
-					models: { opus: 'openai/gpt-6' }
-				}
-			]);
-			expect(q('said-provider-litellm')!.textContent).toContain('saved');
-		});
-
-		it('sends no models when they are emptied, and says a line that is not alias=name without sending it', async () => {
-			const sent = backend(providers(true, true));
-			await show('agents');
-			const litellm = box('litellm');
-			type(field<HTMLTextAreaElement>(litellm, 'provider-models'), 'opus');
-			field<HTMLButtonElement>(litellm, 'save-provider').click();
-			await settle();
-			expect(sent).toEqual([]);
-			expect(q('said-provider-litellm')!.getAttribute('role')).toBe('alert');
-			expect(q('said-provider-litellm')!.textContent).toContain('models: "opus" is not key=value');
-
-			type(field<HTMLTextAreaElement>(litellm, 'provider-models'), '');
-			field<HTMLButtonElement>(litellm, 'save-provider').click();
-			await settle();
-			expect(sent).toEqual([
-				{
-					kind: 'provider',
-					name: 'litellm',
-					api: 'anthropic-messages',
-					base_url: 'http://127.0.0.1:4000',
-					key_env: 'LITELLM_API_KEY'
-				}
-			]);
-		});
-
-		it('removes a provider whole', async () => {
-			const sent = backend(providers(true, true));
-			await show('agents');
-			field<HTMLButtonElement>(box('openrouter'), 'reset-provider').click();
-			await settle();
-			expect(sent).toEqual([{ kind: 'provider', name: 'openrouter', reset: true }]);
-		});
-
-		it('adds a provider by name and clears the form, and keeps it when flai refuses one', async () => {
-			const sent = backend(providers(true, true), {
-				provider: [
-					400,
-					{
-						error:
-							'agent.providers.groq is not complete: give api, base_url, and key_env for a new provider'
-					}
-				]
+			expect(sent[0]).toEqual({
+				kind: 'harness',
+				name: 'claude-code',
+				program: 'claude',
+				args: ['--permission-mode', 'acceptEdits'],
+				guard: '',
+				deny_protected: false
 			});
-			await show('agents');
-			const add = q('new-provider')!;
-			type(q<HTMLInputElement>('new-provider-name')!, 'groq');
-			type(field<HTMLInputElement>(add, 'provider-base-url'), 'https://api.groq.com/openai/v1');
-			q<HTMLButtonElement>('add-provider')!.click();
+			type(cc<HTMLSelectElement>('harness-api'), 'openai-chat');
+			type(cc<HTMLInputElement>('harness-base-url'), ' https://llm.example.com ');
+			type(cc<HTMLTextAreaElement>('harness-models'), 'opus = openai/gpt-6\n\n');
+			cc<HTMLButtonElement>('save-harness').click();
 			await settle();
-			expect(sent).toEqual([
-				{ kind: 'provider', name: 'groq', base_url: 'https://api.groq.com/openai/v1' }
-			]);
-			expect(q('said-providers')!.textContent).toContain('is not complete');
-			expect(q<HTMLInputElement>('new-provider-name')!.value).toBe('groq');
-
-			const again = backend(providers(true, true));
-			type(field<HTMLSelectElement>(add, 'provider-api'), 'openai-chat');
-			type(field<HTMLInputElement>(add, 'provider-key-env'), 'GROQ_API_KEY');
-			type(field<HTMLTextAreaElement>(add, 'provider-models'), 'sonnet=llama-4');
-			q<HTMLButtonElement>('add-provider')!.click();
-			await settle();
-			expect(again).toEqual([
-				{
-					kind: 'provider',
-					name: 'groq',
-					api: 'openai-chat',
-					base_url: 'https://api.groq.com/openai/v1',
-					key_env: 'GROQ_API_KEY',
-					models: { sonnet: 'llama-4' }
-				}
-			]);
-			expect(q<HTMLInputElement>('new-provider-name')!.value).toBe('');
-			expect(field<HTMLInputElement>(add, 'provider-base-url').value).toBe('');
+			expect(sent[1]).toEqual({
+				kind: 'harness',
+				name: 'claude-code',
+				program: 'claude',
+				args: ['--permission-mode', 'acceptEdits'],
+				guard: '',
+				deny_protected: false,
+				api: 'openai-chat',
+				base_url: 'https://llm.example.com',
+				models: { opus: 'openai/gpt-6' }
+			});
+			expect(q('said-harness-claude-code')!.textContent).toContain('saved');
 		});
 
-		it('shows the default agent’s provider and sends the one typed', async () => {
-			const sent = backend(providers(true, false));
-			await show('agents');
-			const provider = q<HTMLInputElement>('agent-provider')!;
-			expect(provider.value).toBe('litellm');
-			type(provider, ' openrouter ');
-			q<HTMLButtonElement>('save-default-agent')!.click();
+		it('sets a provider on a harness that carries none', async () => {
+			const sent = backend(gateway());
+			await show('harnesses');
+			const box = (id: string) => within<HTMLInputElement>('harness-opencode', id);
+			type(within<HTMLSelectElement>('harness-opencode', 'harness-api'), 'openai-responses');
+			type(box('harness-base-url'), 'https://gw.example.com');
+			type(box('harness-key-env'), 'GATEWAY_KEY');
+			within<HTMLButtonElement>('harness-opencode', 'save-harness').click();
 			await settle();
-			expect(sent).toEqual([
-				{
-					kind: 'default_agent',
-					agent: { harness: 'claude-code', model: 'opus', provider: 'openrouter' }
-				}
-			]);
+			expect(sent[0]).toEqual({
+				kind: 'harness',
+				name: 'opencode',
+				program: 'opencode',
+				args: [],
+				guard: '',
+				deny_protected: false,
+				api: 'openai-responses',
+				base_url: 'https://gw.example.com',
+				key_env: 'GATEWAY_KEY'
+			});
+		});
+
+		it('clears an emptied field with "" and emptied models with {}', async () => {
+			const sent = backend(gateway());
+			await show('harnesses');
+			type(cc<HTMLInputElement>('harness-spend-key-env'), '');
+			type(cc<HTMLTextAreaElement>('harness-models'), '  ');
+			cc<HTMLButtonElement>('save-harness').click();
+			await settle();
+			expect(sent[0]).toMatchObject({
+				kind: 'harness',
+				name: 'claude-code',
+				spend_key_env: '',
+				models: {}
+			});
+			expect(sent[0]).not.toHaveProperty('api');
+			expect(sent[0]).not.toHaveProperty('base_url');
+			expect(sent[0]).not.toHaveProperty('key_env');
+
+			type(cc<HTMLSelectElement>('harness-api'), '');
+			type(cc<HTMLInputElement>('harness-base-url'), '');
+			type(cc<HTMLInputElement>('harness-key-env'), '');
+			cc<HTMLButtonElement>('save-harness').click();
+			await settle();
+			expect(sent[1]).toMatchObject({ api: '', base_url: '', key_env: '' });
+		});
+
+		it('says a models line that is not alias=name without sending anything', async () => {
+			const sent = backend(gateway());
+			await show('harnesses');
+			type(cc<HTMLTextAreaElement>('harness-models'), 'opus');
+			cc<HTMLButtonElement>('save-harness').click();
+			await settle();
+			expect(sent).toEqual([]);
+			expect(q('said-harness-claude-code')!.getAttribute('role')).toBe('alert');
+			expect(q('said-harness-claude-code')!.textContent).toContain(
+				'models: "opus" is not key=value'
+			);
 		});
 	});
 

@@ -7,7 +7,6 @@ export const SETTINGS_KINDS = [
 	'default_agent',
 	'agent',
 	'harness',
-	'provider',
 	'check',
 	'checks_timeout',
 	'import',
@@ -32,12 +31,7 @@ export type SettingsRead = (typeof SETTINGS_READS)[number];
  * host-wide fallback, and need settings on everywhere only when saved for every project (ADR-0261;
  * see PER_PROJECT). Nor are the checks: they are this project's alone (see PROJECT_CHECKS).
  */
-export const HOSTWIDE: readonly SettingsKind[] = [
-	'provider',
-	'import',
-	'dashboard_token',
-	'dashboard_hosts'
-];
+export const HOSTWIDE: readonly SettingsKind[] = ['import', 'dashboard_token', 'dashboard_hosts'];
 
 /**
  * Settings of this project alone, kept for it on the host (ADR-0341 §1, §2): its checks and their
@@ -77,9 +71,10 @@ export type HostAction = { name: string; means: string; here: boolean; everywher
 /**
  * A harness on the host: its program and arguments, what the operator lifts on it (S-0355,
  * ADR-0131), and whether its adapter runs flai guard and asks before a protected write, where
- * neither lift changes anything. The last four are absent from a flai before S-0355.
+ * neither lift changes anything. The last four are absent from a flai before S-0355. The
+ * provider it carries (ADR-0369), where its agents' model calls go, is present when any field is.
  */
-export type Harness = {
+export type Harness = HarnessProvider & {
 	program: string;
 	args: string[];
 	set: boolean;
@@ -169,58 +164,77 @@ export function hostwideText(hw: ChecksSetting, source: ChecksFrom | undefined):
 }
 
 /**
- * A provider on the host (S-0359, ADR-0129): the API its gateway speaks, its base URL, the name of
- * the variable that holds its key, and the harness's model aliases on it. key_set says whether that
- * variable is set in flai serve's environment; the key itself is never read.
+ * The provider a harness carries (ADR-0369): the API its gateway speaks, its base URL, the names of
+ * the variables that hold its key and the key that reads its spend, and its model aliases on it.
+ * key_set and spend_key_set say whether those variables are set in flai serve's environment; a key
+ * itself is never read.
  */
-export type Provider = {
-	api: string;
-	base_url: string;
-	key_env: string;
-	models: Record<string, string>;
-	key_set: boolean;
-};
-
-/** The APIs a provider may speak, in flai's order (manifest.ProviderAPIs). */
-export const PROVIDER_APIS = ['anthropic-messages', 'openai-chat', 'openai-responses'] as const;
-
-/** A provider as its fields are typed: models one alias=name a line. */
-export type ProviderForm = { api: string; base_url: string; key_env: string; models: string };
-
-/** The form as the host has the provider, or an empty one for a new provider. */
-export function providerForm(p?: Provider): ProviderForm {
-	return {
-		api: p?.api ?? '',
-		base_url: p?.base_url ?? '',
-		key_env: p?.key_env ?? '',
-		models: configText(p?.models)
-	};
-}
-
-/** What settings.provider is asked to set: a field left out leaves it as it is. */
-export type ProviderChange = {
-	name: string;
+export type HarnessProvider = {
 	api?: string;
 	base_url?: string;
 	key_env?: string;
+	key_set?: boolean;
+	spend_key_env?: string;
+	spend_key_set?: boolean;
+	models?: Record<string, string>;
+};
+
+/** The APIs a harness's provider may speak, in flai's order (manifest.ProviderAPIs). */
+export const PROVIDER_APIS = ['anthropic-messages', 'openai-chat', 'openai-responses'] as const;
+
+/** A harness's provider as its fields are typed: models one alias=name a line. */
+export type HarnessProviderForm = {
+	api: string;
+	base_url: string;
+	key_env: string;
+	spend_key_env: string;
+	models: string;
+};
+
+/** The form as the host has the harness's provider, every field empty where it carries none. */
+export function harnessProviderForm(h?: HarnessProvider): HarnessProviderForm {
+	return {
+		api: h?.api ?? '',
+		base_url: h?.base_url ?? '',
+		key_env: h?.key_env ?? '',
+		spend_key_env: h?.spend_key_env ?? '',
+		models: configText(h?.models)
+	};
+}
+
+/** Whether the host's harness carries any provider field, which Back to the defaults clears. */
+export function carriesProvider(h?: HarnessProvider): boolean {
+	return Boolean(
+		h?.api || h?.base_url || h?.key_env || h?.spend_key_env || Object.keys(h?.models ?? {}).length
+	);
+}
+
+/** What settings.harness is asked to set of the provider: a field left out leaves it as it is. */
+export type HarnessProviderChange = {
+	api?: string;
+	base_url?: string;
+	key_env?: string;
+	spend_key_env?: string;
 	models?: Record<string, string>;
 };
 
 /**
- * The change the form asks for, each field typed and an empty one left out; or, when a models line
- * is not alias=name, why.
+ * The provider fields the form changed from before, the host's: each one changed trimmed, an
+ * emptied one "" and emptied models {}, which clear it; or, when a models line is not alias=name,
+ * why.
  */
-export function providerChange(
-	name: string,
-	form: ProviderForm
-): ProviderChange | { error: string } {
-	const parsed = parseConfig(form.models);
+export function harnessProviderChange(
+	before: HarnessProviderForm,
+	now: HarnessProviderForm
+): HarnessProviderChange | { error: string } {
+	const change: HarnessProviderChange = {};
+	for (const k of ['api', 'base_url', 'key_env', 'spend_key_env'] as const) {
+		const typed = now[k].trim();
+		if (typed !== before[k].trim()) change[k] = typed;
+	}
+	const parsed = parseConfig(now.models);
 	if ('error' in parsed) return { error: `models: ${parsed.error}` };
-	const change: ProviderChange = { name: name.trim() };
-	if (form.api.trim()) change.api = form.api.trim();
-	if (form.base_url.trim()) change.base_url = form.base_url.trim();
-	if (form.key_env.trim()) change.key_env = form.key_env.trim();
-	if (Object.keys(parsed.config).length) change.models = parsed.config;
+	if (configText(parsed.config) !== before.models) change.models = parsed.config;
 	return change;
 }
 
@@ -313,8 +327,6 @@ export type SettingsView = {
 			command_from?: AgentFrom;
 			/** The host-wide fallback, every project's, that a project with no entry reads (ADR-0261). */
 			everywhere?: { name: string; command: string[]; harnesses: Record<string, Harness> };
-			/** The host's providers by name (S-0359); absent from a flai that has none to say. */
-			providers?: Record<string, Provider>;
 		};
 		/**
 		 * This project's own checks on this host, as settings.check and settings.checks_timeout write
@@ -416,11 +428,8 @@ export type StrategicSettings = {
 /** One field flai refused, and why. */
 export type Refusal = { field: string; reason: string };
 
-/**
- * An agent setting as its fields are typed: harness, model, provider, and config one key=value a
- * line.
- */
-export type AgentForm = { harness: string; model: string; provider: string; config: string };
+/** An agent setting as its fields are typed: harness, model, and config one key=value a line. */
+export type AgentForm = { harness: string; model: string; config: string };
 
 /** A block's settings as typed: a boolean as true or false, an agent by its fields, the rest as text. */
 export type StrategicForm = { values: Record<string, string>; agents: Record<string, AgentForm> };
@@ -528,7 +537,6 @@ export function strategicForm(settings: StrategicSetting[]): StrategicForm {
 			form.agents[s.key] = {
 				harness: a.harness ?? '',
 				model: a.model ?? '',
-				provider: a.provider ?? '',
 				config: configText(a.config)
 			};
 		} else if (s.kind === 'boolean') {
@@ -556,14 +564,7 @@ export function strategicChange(
 		if (s.kind === 'agent') {
 			const b = before.agents[s.key];
 			const n = now.agents[s.key];
-			if (
-				!n ||
-				(b &&
-					b.harness === n.harness &&
-					b.model === n.model &&
-					b.provider === n.provider &&
-					b.config === n.config)
-			)
+			if (!n || (b && b.harness === n.harness && b.model === n.model && b.config === n.config))
 				continue;
 			const parsed = parseConfig(n.config);
 			if ('error' in parsed) {
@@ -571,7 +572,7 @@ export function strategicChange(
 				continue;
 			}
 			const roles = (s.value as Agent | undefined)?.roles;
-			const agent = agentFrom(n.harness, n.model, parsed.config, roles, n.provider);
+			const agent = agentFrom(n.harness, n.model, parsed.config, roles);
 			if (agent) change.set[s.key] = agent;
 			else change.unset.push(s.key);
 			continue;

@@ -28,8 +28,9 @@
 		ownChecksNone,
 		PER_PROJECT,
 		PROVIDER_APIS,
-		providerChange,
-		providerForm,
+		carriesProvider,
+		harnessProviderChange,
+		harnessProviderForm,
 		replanMeans,
 		sharedQuery,
 		sharedRefusal,
@@ -39,8 +40,8 @@
 		SUBPROJECT_KINDS,
 		type AgentFrom,
 		type Harness,
+		type HarnessProviderForm,
 		type NamedCommand,
-		type ProviderForm,
 		type ServedProject,
 		type SettingsKind,
 		type SettingsView,
@@ -74,15 +75,17 @@
 	// in the other sections (S-0574)
 	let dHarness = $state('');
 	let dModel = $state('');
-	let dProvider = $state('');
 	let dConfig = $state('');
 	let aName = $state('');
 	let aCommand = $state('');
-	type HarnessForm = { program: string; args: string; guard: string; deny_protected: boolean };
+	/** A harness's fields as typed: its program, arguments, lifts, and the provider it carries. */
+	type HarnessForm = HarnessProviderForm & {
+		program: string;
+		args: string;
+		guard: string;
+		deny_protected: boolean;
+	};
 	let harnessForm = $state<Record<string, HarnessForm>>({});
-	let providerForms = $state<Record<string, ProviderForm>>({});
-	let newProviderName = $state('');
-	let newProvider = $state<ProviderForm>(providerForm());
 	let checkForm = $state<Record<string, string>>({});
 	let newCheckName = $state('');
 	let newCheckCommand = $state('');
@@ -113,12 +116,10 @@
 	type Filled = {
 		dHarness: string;
 		dModel: string;
-		dProvider: string;
 		dConfig: string;
 		aName: string;
 		aCommand: string;
 		harnessForm: Record<string, HarnessForm>;
-		providerForms: Record<string, ProviderForm>;
 		checkForm: Record<string, string>;
 		timeout: string;
 	};
@@ -129,7 +130,6 @@
 		return {
 			dHarness: h.default_agent?.harness ?? '',
 			dModel: h.default_agent?.model ?? '',
-			dProvider: h.default_agent?.provider ?? '',
 			dConfig: configText(h.default_agent?.config),
 			aName: h.agent.name ?? '',
 			aCommand: lines(h.agent.command),
@@ -140,12 +140,10 @@
 						program: x.program,
 						args: lines(x.args),
 						guard: x.guard ?? '',
-						deny_protected: x.deny_protected ?? false
+						deny_protected: x.deny_protected ?? false,
+						...harnessProviderForm(x)
 					}
 				])
-			),
-			providerForms: Object.fromEntries(
-				Object.entries(h.agent.providers ?? {}).map(([n, p]) => [n, providerForm(p)])
 			),
 			checkForm: Object.fromEntries(h.checks.commands.map((c) => [c.name, lines(c.command)])),
 			// this project's own time limit, empty while it sets none and another applies
@@ -157,12 +155,10 @@
 		return $state.snapshot({
 			dHarness,
 			dModel,
-			dProvider,
 			dConfig,
 			aName,
 			aCommand,
 			harnessForm,
-			providerForms,
 			checkForm,
 			timeout
 		});
@@ -174,7 +170,6 @@
 		if (section === 'default') {
 			out.dHarness = fresh.dHarness;
 			out.dModel = fresh.dModel;
-			out.dProvider = fresh.dProvider;
 			out.dConfig = fresh.dConfig;
 		} else if (section === 'agent') {
 			out.aName = fresh.aName;
@@ -185,9 +180,6 @@
 		} else if (section.startsWith('harness-')) {
 			const name = section.slice('harness-'.length);
 			if (name in fresh.harnessForm) out.harnessForm[name] = fresh.harnessForm[name];
-		} else if (section.startsWith('provider-')) {
-			const name = section.slice('provider-'.length);
-			if (name in fresh.providerForms) out.providerForms[name] = fresh.providerForms[name];
 		}
 	}
 
@@ -202,12 +194,10 @@
 		seed = fresh;
 		dHarness = out.dHarness;
 		dModel = out.dModel;
-		dProvider = out.dProvider;
 		dConfig = out.dConfig;
 		aName = out.aName;
 		aCommand = out.aCommand;
 		harnessForm = out.harnessForm;
-		providerForms = out.providerForms;
 		checkForm = out.checkForm;
 		timeout = out.timeout;
 	}
@@ -290,25 +280,8 @@
 		}
 		const roles = view?.host?.default_agent?.roles;
 		void change('default', 'default_agent', {
-			agent: agentFrom(dHarness, dModel, parsed.config, roles, dProvider) ?? null
+			agent: agentFrom(dHarness, dModel, parsed.config, roles) ?? null
 		});
-	}
-	// A provider set through flai serve agent provider (S-0359): the fields typed, a models line
-	// that is not alias=name said before anything is sent. A new one needs api, base_url, and
-	// key_env, which flai says when one is missing.
-	async function saveProvider(section: string, name: string, form: ProviderForm) {
-		const c = providerChange(name, form);
-		if ('error' in c) {
-			said[section] = { ok: false, text: c.error };
-			return false;
-		}
-		return (await change(section, 'provider', c)) !== null;
-	}
-	/** Whether a provider's key is in flai serve's environment, in words; never the key. */
-	function keyLine(name: string): string {
-		const p = view?.host?.agent.providers?.[name];
-		if (p?.key_set) return 'key set';
-		return `${p?.key_env} is not set in flai serve's environment: an agent that names ${name} is refused at start`;
 	}
 	function harnessOf(name: string): Harness | undefined {
 		return view?.host?.agent.harnesses[name];
@@ -321,7 +294,20 @@
 	/** Whether the host sets anything on a harness, which Back to the defaults clears. */
 	function harnessSet(name: string): boolean {
 		const x = harnessOf(name);
-		return Boolean(x?.set || x?.guard || x?.deny_protected);
+		return Boolean(x?.set || x?.guard || x?.deny_protected || carriesProvider(x));
+	}
+	/**
+	 * Whether the variable a harness's provider names for its key, or for the key that reads its
+	 * spend, is in flai serve's environment, in words; never the key.
+	 */
+	function keyLine(name: string, spend: boolean): string {
+		const x = harnessOf(name);
+		if (spend) {
+			if (x?.spend_key_set) return 'spend key set';
+			return `${x?.spend_key_env} is not set in flai serve's environment: its spend log is not read with it`;
+		}
+		if (x?.key_set) return 'key set';
+		return `${x?.key_env} is not set in flai serve's environment: an agent on ${name} is refused at start`;
 	}
 	/** What guard none gives up, and that it changes nothing on a harness that runs flai guard. */
 	function guardGivesUp(name: string): string {
@@ -340,10 +326,17 @@
 	}
 	// A harness saved through flai serve agent harness: its program, arguments, guard, and
 	// deny_protected as the form holds them. The command's program and arguments are the command
-	// above, saved with the agent, so its box sends only what is lifted on it.
+	// above, saved with the agent, so its box sends only what is lifted on it. Of the provider it
+	// carries (ADR-0369), only the fields changed from the host's are sent, an emptied one "" or {}
+	// to clear it; a models line that is not alias=name is said before anything is sent.
 	function saveHarness(name: string) {
 		const { program, args, guard, deny_protected } = harnessForm[name];
-		const params: Record<string, unknown> = { name, guard, deny_protected };
+		const provider = harnessProviderChange(harnessProviderForm(harnessOf(name)), harnessForm[name]);
+		if ('error' in provider) {
+			said['harness-' + name] = { ok: false, text: provider.error };
+			return;
+		}
+		const params: Record<string, unknown> = { name, guard, deny_protected, ...provider };
 		if (name !== 'command') {
 			params.program = program.trim();
 			params.args = argv(args);
@@ -502,51 +495,81 @@
 	{/if}
 {/snippet}
 
-{#snippet providerFields(f: ProviderForm)}
-	<div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
-		<label class="block">
-			<span class="mb-1 block text-xs text-muted">api</span>
-			<select
-				class="w-full rounded border border-line-strong bg-surface px-2 py-1 font-mono text-xs"
-				bind:value={f.api}
-				data-testid="provider-api"
+{#snippet providerFields(name: string, f: HarnessProviderForm)}
+	{@const x = harnessOf(name)}
+	<fieldset class="mt-3 rounded border border-line p-2" data-testid="harness-provider">
+		<legend class="px-1 text-xs text-muted">
+			provider: where its agents' model calls go; empty, its own default
+		</legend>
+		<div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+			<label class="block">
+				<span class="mb-1 block text-xs text-muted">api</span>
+				<select
+					class="w-full rounded border border-line-strong bg-surface px-2 py-1 font-mono text-xs"
+					bind:value={f.api}
+					data-testid="harness-api"
+				>
+					<option value="">none</option>
+					{#each PROVIDER_APIS as a (a)}
+						<option value={a}>{a}</option>
+					{/each}
+				</select>
+			</label>
+			<label class="block">
+				<span class="mb-1 block text-xs text-muted">base URL</span>
+				<input
+					class="w-full rounded border border-line-strong bg-surface px-2 py-1 font-mono text-xs"
+					bind:value={f.base_url}
+					placeholder="http://127.0.0.1:4000"
+					data-testid="harness-base-url"
+				/>
+			</label>
+			<label class="block">
+				<span class="mb-1 block text-xs text-muted">key_env: the variable that holds its key</span>
+				<input
+					class="w-full rounded border border-line-strong bg-surface px-2 py-1 font-mono text-xs"
+					bind:value={f.key_env}
+					placeholder="LITELLM_API_KEY"
+					data-testid="harness-key-env"
+				/>
+			</label>
+			<label class="block">
+				<span class="mb-1 block text-xs text-muted">spend_key_env: its spend key's variable</span>
+				<input
+					class="w-full rounded border border-line-strong bg-surface px-2 py-1 font-mono text-xs"
+					bind:value={f.spend_key_env}
+					placeholder="LITELLM_MASTER_KEY"
+					data-testid="harness-spend-key-env"
+				/>
+			</label>
+		</div>
+		<label class="mt-2 block">
+			<span class="mb-1 block text-xs text-muted"
+				>models, one alias=name a line; emptied, the aliases are cleared</span
 			>
-				<option value="" disabled>choose one</option>
-				{#each PROVIDER_APIS as a (a)}
-					<option value={a}>{a}</option>
-				{/each}
-			</select>
+			<textarea
+				class="h-16 w-full rounded border border-line-strong bg-surface px-2 py-1 font-mono text-xs"
+				bind:value={f.models}
+				placeholder="opus=anthropic/claude-opus-5-5"
+				data-testid="harness-models"></textarea>
 		</label>
-		<label class="block">
-			<span class="mb-1 block text-xs text-muted">base URL</span>
-			<input
-				class="w-full rounded border border-line-strong bg-surface px-2 py-1 font-mono text-xs"
-				bind:value={f.base_url}
-				placeholder="http://127.0.0.1:4000"
-				data-testid="provider-base-url"
-			/>
-		</label>
-		<label class="block">
-			<span class="mb-1 block text-xs text-muted">key_env: the variable that holds its key</span>
-			<input
-				class="w-full rounded border border-line-strong bg-surface px-2 py-1 font-mono text-xs"
-				bind:value={f.key_env}
-				placeholder="LITELLM_API_KEY"
-				data-testid="provider-key-env"
-			/>
-		</label>
-	</div>
-	<label class="mt-2 block">
-		<span class="mb-1 block text-xs text-muted"
-			>models, one alias=name a line; left empty, the aliases stay as they are, and only Remove
-			clears them all</span
-		>
-		<textarea
-			class="h-16 w-full rounded border border-line-strong bg-surface px-2 py-1 font-mono text-xs"
-			bind:value={f.models}
-			placeholder="opus=anthropic/claude-opus-5-5"
-			data-testid="provider-models"></textarea>
-	</label>
+		<p class="mt-1 text-xs text-muted">
+			A key is never shown or asked for here: set its variable in flai serve's environment.
+		</p>
+		{#if x?.key_env}
+			<p class="mt-1 text-xs {x.key_set ? 'text-good' : 'text-danger'}" data-testid="harness-key">
+				{keyLine(name, false)}
+			</p>
+		{/if}
+		{#if x?.spend_key_env}
+			<p
+				class="mt-1 text-xs {x.spend_key_set ? 'text-good' : 'text-danger'}"
+				data-testid="harness-spend-key"
+			>
+				{keyLine(name, true)}
+			</p>
+		{/if}
+	</fieldset>
 {/snippet}
 
 {#snippet subprojectFields(f: SubProjectForm, id: string, adding: boolean)}
@@ -810,7 +833,6 @@
 				<AgentFields
 					bind:harness={dHarness}
 					bind:model={dModel}
-					bind:provider={dProvider}
 					bind:config={dConfig}
 					isDefault
 					note="Stored in system-flow.yaml and committed; empty fields leave it without them"
@@ -822,78 +844,6 @@
 					onclick={saveDefaultAgent}>Save default agent</button
 				>
 				{@render result('default')}
-			</section>
-		{/if}
-
-		{#if shows('providers')}
-			<section data-testid="section-providers">
-				<h2 class="mb-2 font-medium">Providers, where agents' model calls go, on this host</h2>
-				{@render gate('provider')}
-				<p class="text-xs text-muted">
-					flai serve starts an agent that names a provider with the key from the variable key_env
-					names. The key is never shown or asked for here: set the variable in flai serve's
-					environment.
-				</p>
-				{#each Object.keys(providerForms).sort() as name (name)}
-					{@const p = h.agent.providers?.[name]}
-					<div class="mt-4 rounded border border-line p-3" data-testid="provider-{name}">
-						<h3 class="mb-2 font-mono text-xs">provider {name}</h3>
-						{@render providerFields(providerForms[name])}
-						<p
-							class="mt-2 text-xs {p?.key_set ? 'text-good' : 'text-danger'}"
-							data-testid="provider-key"
-						>
-							{keyLine(name)}
-						</p>
-						<div class="mt-2 flex gap-2">
-							<button
-								class="rounded border border-line-strong px-3 py-1 disabled:opacity-50"
-								disabled={!can('provider').ok || busy !== null}
-								data-testid="save-provider"
-								onclick={() => saveProvider('provider-' + name, name, providerForms[name])}
-								>Save</button
-							>
-							<button
-								class="rounded border border-line-strong px-3 py-1 disabled:opacity-50"
-								disabled={!can('provider').ok || busy !== null}
-								data-testid="reset-provider"
-								onclick={() => change('provider-' + name, 'provider', { name, reset: true })}
-								>Remove</button
-							>
-						</div>
-						{@render result('provider-' + name)}
-					</div>
-				{/each}
-				{#if Object.keys(providerForms).length === 0}
-					<p class="mt-2 text-xs text-muted" data-testid="providers-none">
-						None: each agent's harness calls its own default.
-					</p>
-				{/if}
-				<div class="mt-4 rounded border border-line p-3" data-testid="new-provider">
-					<h3 class="mb-2 text-xs font-medium">Add a provider</h3>
-					<label class="mb-2 block">
-						<span class="mb-1 block text-xs text-muted">name</span>
-						<input
-							class="w-full rounded border border-line-strong bg-surface px-2 py-1 font-mono text-xs"
-							bind:value={newProviderName}
-							placeholder="litellm"
-							data-testid="new-provider-name"
-						/>
-					</label>
-					{@render providerFields(newProvider)}
-					<button
-						class="mt-2 rounded border border-line-strong px-3 py-1 disabled:opacity-50"
-						disabled={!can('provider').ok || busy !== null || !newProviderName.trim()}
-						data-testid="add-provider"
-						onclick={async () => {
-							if (await saveProvider('providers', newProviderName, newProvider)) {
-								newProviderName = '';
-								newProvider = providerForm();
-							}
-						}}>Add provider</button
-					>
-					{@render result('providers')}
-				</div>
 			</section>
 		{/if}
 
@@ -1474,6 +1424,7 @@
 						<p class="mt-1 text-xs text-muted" data-testid="harness-deny-gives-up">
 							{denyGivesUp(name)}
 						</p>
+						{@render providerFields(name, harnessForm[name])}
 						<div class="mt-2 flex gap-2">
 							<button
 								class="rounded border border-line-strong px-3 py-1 disabled:opacity-50"

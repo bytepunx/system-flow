@@ -8,7 +8,7 @@ import {
 	type SettingsPage
 } from './settingspages';
 
-/** How many pages hold each section, and the sections pages name that are none of the eleven. */
+/** How many pages hold each section, and the sections pages name that are none of the ten. */
 function homes(pages: readonly SettingsPage[]) {
 	const count = Object.fromEntries(SETTINGS_SECTIONS.map((s) => [s, 0]));
 	const unknown: string[] = [];
@@ -24,16 +24,16 @@ describe('the Configuration pages (S-0459)', () => {
 	it('are Features, Agents, File System, Projects, and Harnesses, each with its sections in order', () => {
 		expect(SETTINGS_PAGES.map((p) => [p.slug, p.title, p.sections])).toEqual([
 			['features', 'Features', ['actions', 'checks']],
-			['agents', 'Agents', ['default-agent', 'providers', 'planning']],
+			['agents', 'Agents', ['default-agent', 'planning']],
 			['file-system', 'File System', ['shared', 'import']],
 			['projects', 'Projects', ['projects', 'sub-projects', 'tokens']],
 			['harnesses', 'Harnesses', ['agent']]
 		]);
 	});
 
-	it('puts each of the eleven sections on exactly one page', () => {
-		expect(SETTINGS_SECTIONS).toHaveLength(11);
-		expect(new Set(SETTINGS_SECTIONS).size).toBe(11);
+	it('puts each of the ten sections on exactly one page', () => {
+		expect(SETTINGS_SECTIONS).toHaveLength(10);
+		expect(new Set(SETTINGS_SECTIONS).size).toBe(10);
 		const { count, unknown } = homes(SETTINGS_PAGES);
 		expect(unknown).toEqual([]);
 		for (const s of SETTINGS_SECTIONS) expect(count[s], s).toBe(1);

@@ -7,7 +7,6 @@ export const SETTINGS_SECTIONS = [
 	'actions',
 	'checks',
 	'default-agent',
-	'providers',
 	'planning',
 	'shared',
 	'import',
@@ -33,7 +32,7 @@ export type SettingsPage = {
 /** The five Configuration pages, in the rail's order. */
 export const SETTINGS_PAGES: readonly SettingsPage[] = [
 	{ slug: 'features', title: 'Features', sections: ['actions', 'checks'] },
-	{ slug: 'agents', title: 'Agents', sections: ['default-agent', 'providers', 'planning'] },
+	{ slug: 'agents', title: 'Agents', sections: ['default-agent', 'planning'] },
 	{ slug: 'file-system', title: 'File System', sections: ['shared', 'import'] },
 	{ slug: 'projects', title: 'Projects', sections: ['projects', 'sub-projects', 'tokens'] },
 	{ slug: 'harnesses', title: 'Harnesses', sections: ['agent'] }

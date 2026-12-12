@@ -58,7 +58,6 @@
 		parent: string;
 		harness: string;
 		model: string;
-		provider: string;
 		agentConfig: string;
 		cost: ReturnType<typeof costFields>;
 		body: string;
@@ -81,7 +80,6 @@
 	// the story's own agent (S-0103), which a save replaces
 	let harness = $state('');
 	let model = $state('');
-	let provider = $state('');
 	let agentConfig = $state('');
 	let cost = $state(costFields());
 	let body = $state('');
@@ -118,7 +116,6 @@
 			parent: v.parent ?? '',
 			harness: v.agent?.harness ?? '',
 			model: v.agent?.model ?? '',
-			provider: v.agent?.provider ?? '',
 			agentConfig: configText(v.agent?.config),
 			cost: costFields(v.cost_of_delay),
 			body: v.body
@@ -137,7 +134,6 @@
 			parent,
 			harness,
 			model,
-			provider,
 			agentConfig,
 			cost: $state.snapshot(cost),
 			body
@@ -155,7 +151,6 @@
 		parent = f.parent;
 		harness = f.harness;
 		model = f.model;
-		provider = f.provider;
 		agentConfig = f.agentConfig;
 		cost = f.cost;
 		body = f.body;
@@ -237,7 +232,7 @@
 			const next =
 				'error' in parsed
 					? view.agent
-					: agentFrom(harness, model, parsed.config, view.agent?.roles, provider);
+					: agentFrom(harness, model, parsed.config, view.agent?.roles);
 			if (!sameAgent(next, view.agent)) out.agent = next ?? null;
 		}
 		if (view.type !== 'task') {
@@ -461,7 +456,6 @@
 			<AgentFields
 				bind:harness
 				bind:model
-				bind:provider
 				bind:config={agentConfig}
 				defaults={view.default_agent}
 				note="Empty fields leave this story without them; the default applies only to new stories"

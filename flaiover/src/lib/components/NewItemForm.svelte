@@ -50,7 +50,6 @@
 		body: string;
 		harness: string;
 		model: string;
-		provider: string;
 		agentConfig: string;
 		cost: ReturnType<typeof costFields>;
 	};
@@ -67,7 +66,6 @@
 		body: '',
 		harness: '',
 		model: '',
-		provider: '',
 		agentConfig: '',
 		cost: costFields()
 	}));
@@ -102,7 +100,6 @@
 	// a story's agent over the project's default (S-0103): only what is typed is sent
 	let harness = $state(start.harness);
 	let model = $state(start.model);
-	let provider = $state(start.provider);
 	let agentConfig = $state(start.agentConfig);
 	let defaultAgent = $state<Agent | undefined>(undefined);
 	// the cost of delay inputs (S-0204), in the manifest's currency; only those given are sent
@@ -122,7 +119,6 @@
 			body,
 			harness,
 			model,
-			provider,
 			agentConfig,
 			cost: $state.snapshot(cost)
 		};
@@ -136,7 +132,7 @@
 		dropDraft(DRAFT);
 		restored = false;
 		({ type, chosen, title, nature, parent, tags, topics, touches, body } = seed);
-		({ harness, model, provider, agentConfig } = seed);
+		({ harness, model, agentConfig } = seed);
 		cost = $state.snapshot(seed.cost);
 	}
 	let currency = $state(DEFAULT_CURRENCY);
@@ -252,7 +248,7 @@
 				refuse(`agent config: ${parsed.error}`);
 				return;
 			}
-			agent = agentFrom(harness, model, parsed.config, undefined, provider);
+			agent = agentFrom(harness, model, parsed.config);
 		}
 		busy = true;
 		try {
@@ -416,7 +412,6 @@
 		<AgentFields
 			bind:harness
 			bind:model
-			bind:provider
 			bind:config={agentConfig}
 			defaults={defaultAgent}
 			note="Leave a field empty for the default; what you type is this story's"
