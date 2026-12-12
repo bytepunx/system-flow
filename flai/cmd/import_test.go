@@ -120,8 +120,8 @@ func TestImportWritesTheTemplatesDefaultAgent(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if m.Agent == nil || m.Agent.Harness != "claude-code" || m.Agent.Model != "" {
-		t.Errorf("system-flow.yaml's agent = %+v, want harness claude-code and no model", m.Agent)
+	if m.Agent == nil || m.Agent.Harness != "Claude Code (Default)" || m.Agent.Model != "" {
+		t.Errorf("system-flow.yaml's agent = %+v, want harness Claude Code (Default) and no model", m.Agent)
 	}
 }
 

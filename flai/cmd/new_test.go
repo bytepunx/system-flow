@@ -253,14 +253,14 @@ func TestNewWritesTheTemplatesDefaultAgent(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if m.Agent == nil || m.Agent.Harness != "claude-code" || m.Agent.Model != "" {
-		t.Fatalf("system-flow.yaml's agent = %+v, want harness claude-code and no model", m.Agent)
+	if m.Agent == nil || m.Agent.Harness != "Claude Code (Default)" || m.Agent.Model != "" {
+		t.Fatalf("system-flow.yaml's agent = %+v, want harness Claude Code (Default) and no model", m.Agent)
 	}
 	if _, errOut, code := runIn(t, dest, "story", "new", "First slice"); code != 0 {
 		t.Fatalf("story new: %s", errOut)
 	}
-	if got := storyAgentHarness(t, dest, "S-0001"); got != "claude-code" {
-		t.Errorf("S-0001's agent.harness = %q, want the template's default claude-code copied into it", got)
+	if got := storyAgentHarness(t, dest, "S-0001"); got != "Claude Code (Default)" {
+		t.Errorf("S-0001's agent.harness = %q, want the template's default Claude Code (Default) copied into it", got)
 	}
 }
 
