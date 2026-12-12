@@ -1,6 +1,6 @@
 ---
 title: Flow metrics
-updated: 2026-12-09
+updated: 2026-12-12
 status: active
 topics: [cli, dashboard, analysis]
 ---
@@ -83,7 +83,7 @@ What strategic agents spent on an item, its `usage.strategic` ([ADR-0083](../adr
 | Per model | The same for each model the item lists: its tokens, its cost, and its tokens over the item's agent minutes |
 | Estimated | The item's `estimated` |
 | Priced by | The item's `priced_by`, where its cost came from: `gateway`, `harness`, or `estimate`; absent when the item names none. [Where a cost came from](#where-a-cost-came-from-s-0358) defines it and how an item without one reads |
-| Empty wakes | The item's `usage.empty_wakes`, 0 without one: on a story, the [empty wakes](#waiting) its agents' logs held when flai serve last measured it; on an epic, its stories' summed; a task carries none ([ADR-0105](../adrs/0105-a-story-s-empty-wakes-the-wait-for-events-calls-of-its-agents-that-timed-out.md), S-0272). Their aggregates are under [Waiting](#waiting), not here. The turns of the story's agent, `usage.turns`, are not among the usage values; they are under [Turns](#turns-s-0293) |
+| Empty wakes | The item's `usage.empty_wakes`, 0 without one: on a story, the [empty wakes](#waiting) its agents' logs held when flai serve last measured it; on an epic, its stories' summed; a task carries none ([ADR-0105](../adrs/0105-a-story-s-empty-wakes-the-wait-for-events-calls-of-its-agents-that-timed-out.md), S-0272). Their aggregates are under [Waiting](#waiting), not here. The turns of the story's agent, `usage.turns`, are not among the usage values; they are under [Turns](#turns-s-0293). Nor are its sub-agent runs, `usage.subagents`, under [Sub-agent runs](#sub-agent-runs-s-0958) |
 
 Aggregates cover the items of the report's type that entered `done` in the window and carry usage; cancelled items are left out:
 
@@ -405,6 +405,28 @@ story agents' turns, over 2 stories in the window:
 ```
 
 The heading counts `turns.stories`. The `total` line gives each class's count and its share of the total, rounded to a whole percent. `by day` lists only the days with turns. A class is named with a space for its underscore.
+
+## Sub-agent runs (S-0958)
+
+Which sub-agents a story's agents started, how often, and at what cost, so that the Explorer and Verifier pages list the stories that used them ([ADR-0370](../adrs/0370-a-story-s-usage-records-its-sub-agent-runs-per-subagent-type-with-their-calls.md), [flaiover-dashboard.md](flaiover-dashboard.md#the-story-agents-pages-s-0950)). Each time flai serve measures a story's usage from the logs of the agents it started for it, it writes the runs per type as `usage.subagents` ([work-hierarchy.md](work-hierarchy.md)). Only `claude-code` logs carry them.
+
+| Term | Definition |
+|------|------------|
+| A run | One `Agent` tool call, or one `Task` tool call as older Claude Code names it, in the story's agents' logs |
+| A run's type | The call's `subagent_type` input, or `general-purpose` when the call names none, Claude Code's default |
+| A run's calls | The model calls in events whose `parent_tool_use_id` is the run's tool_use ID, each assistant message counted once by its message ID |
+
+| Value | Definition |
+|-------|------------|
+| `usage.subagents` | On a story, one entry per type, ordered by `type`, omitted when empty. Each measurement replaces it. A task carries none. Stories measured before S-0958's release carry none until they are measured again |
+| `type` | The runs' type |
+| `runs` | The number of runs of the type |
+| `calls` | The calls of those runs, summed |
+| `cost` | Those calls' share of their session's cost, in US dollars, apportioned by weight, input plus cache tokens, as a session is apportioned to tasks ([ADR-0071](../adrs/0071-a-task-s-usage-is-the-calls-of-the-sub-agents-started-for-it-and-an-even-share.md)). It is an estimate |
+| `last` | The UTC time, `YYYY-MM-DDTHH:MM:SSZ`, of the newest run's tool_use event |
+| An epic's | Its stories' entries summed per type: `runs`, `calls`, and `cost` added, `last` the newest |
+
+The host API's read `usage.subagents` takes `{type}` and answers `{type, stories: [{id, title, status, runs, calls, cost, last}]}`: every story whose usage names the type, archived ones included, newest first by `last`, ties by ID descending. It is a read under no host action. `flai stats` and the usage line of `flai show` do not report sub-agent runs.
 
 ## Coordination
 
