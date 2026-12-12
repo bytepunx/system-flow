@@ -185,7 +185,7 @@ var HostAPIReads = []string{
 	"docs.tree", "forge.status", "inbox.designer", "issue.list", "item.get", "item.move.preview", "item.show",
 	"items.count", "items.list", "kluster.status", "messages.get", "messages.list", "order.by", "paths.complete", "project.info",
 	"promote.candidates", "publish.preview", "release.evaluate", "resolve.status", "search.query", "settings.get", "stats.get",
-	"stream.diff", "threads.list", "verify.status",
+	"stream.diff", "threads.list", "usage.subagents", "verify.status",
 }
 
 // readsHostAPI says whether the words of flai hostapi read: they name no

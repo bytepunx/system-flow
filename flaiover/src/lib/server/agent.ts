@@ -245,7 +245,9 @@ export const REQUIRED_METHODS = [
 	// by the merge-queue host action (ADR-0173)
 	'queue.add',
 	'queue.remove',
-	'queue.hold'
+	'queue.hold',
+	// S-0958: the stories whose usage names a sub-agent type, for the Explorer and Verifier pages (ADR-0370)
+	'usage.subagents'
 ];
 
 /**
