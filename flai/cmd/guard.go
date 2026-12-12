@@ -177,10 +177,10 @@ operator's own session changes them.
 
 Nor does any of them run a flai serve sub-command that writes the host
 configuration or turns a host action on or off: flai serve enable and
-disable, agent set and clear, agent harness and agent provider with a
-setting or --reset, checks set, timeout, and clear, components idle and
-max-servers, forge with a setting or --reset, notify set and clear, and
-import add and remove are refused, as are flai config set and flai template
+disable, agent set and clear, agent harness with a setting, its provider
+among them, a lifecycle flag, or --reset, checks set, timeout, and clear,
+components idle and max-servers, forge with a setting or --reset, notify set
+and clear, and import add and remove are refused, as are flai config set and flai template
 use, which write the same file, because the agent's flai reads the
 operator's ~/.flai/config.json (S-0511, ADR-0220). The reading forms stay
 open. Only the operator's own session changes the host configuration.

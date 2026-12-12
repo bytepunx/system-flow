@@ -31,11 +31,14 @@ var hostWrites = map[string][]string{
 	"import":     {"add", "remove"},
 }
 
-// hostSettings are, for flai serve agent harness and provider, the flags
-// that make them write; without one they read.
+// hostSettings are, for flai serve agent harness, the flags that make it
+// write: its settings, the provider it carries (ADR-0369), --reset, and the
+// lifecycle flags that change a project's list (ADR-0367); without one it
+// reads.
 var hostSettings = map[string][]string{
-	"harness":  {"--program", "--guard", "--deny-protected", "--image", "--network", "--login", "--outside", "--reset"},
-	"provider": {"--api", "--base-url", "--key-env", "--spend-key-env", "--model", "--reset"},
+	"harness": {"--program", "--guard", "--deny-protected", "--image", "--network", "--login", "--outside",
+		"--api", "--base-url", "--key-env", "--spend-key-env", "--model", "--reset",
+		"--add", "--type", "--clone", "--enable", "--disable", "--remove"},
 }
 
 // forgeSettings are the flags that make flai serve forge write.
@@ -44,10 +47,10 @@ var forgeSettings = []string{"--token-env", "--reset"}
 // hostValues are the flags, flai's own and those of the flai serve
 // sub-commands, that take a value as a word of their own, so that the
 // sub-command's own sub-command is the third word that is not a flag.
-var hostValues = map[string]bool{"--api": true, "--auto-restarts": true, "--base-url": true, "--command": true, "--config": true, "--guard": true, "--image": true, "--key-env": true, "--last": true, "--login": true, "--model": true, "--name": true, "--network": true, "--outside": true, "--program": true, "--project": true, "--spend-key-env": true, "--token-env": true, "--url": true, "-n": true}
+var hostValues = map[string]bool{"--api": true, "--auto-restarts": true, "--base-url": true, "--clone": true, "--command": true, "--config": true, "--guard": true, "--image": true, "--key-env": true, "--last": true, "--login": true, "--model": true, "--name": true, "--network": true, "--outside": true, "--program": true, "--project": true, "--spend-key-env": true, "--token-env": true, "--type": true, "--url": true, "-n": true}
 
 // operatorsHost says why no agent writes the host configuration (ADR-0220).
-const operatorsHost = "the host configuration, ~/.flai/config.json or the file FLAI_CONFIG names, holds what the operator lets flai serve do on this host, its host actions, agent command, harnesses, the build command of a project's agent images and whether flai serve makes them, providers, checks, forge token variable, reminder channel, import folders, and the address the MCP servers bind, and flai serve hands an agent no copy of its own, so an agent that wrote it could widen its own permissions or name a program the host runs; only the operator changes it, in a shell or through the dashboard's settings host action (ADR-0220)"
+const operatorsHost = "the host configuration, ~/.flai/config.json or the file FLAI_CONFIG names, holds what the operator lets flai serve do on this host, its host actions, agent command, harnesses and the providers they carry, the build command of a project's agent images and whether flai serve makes them, checks, forge token variable, reminder channel, import folders, and the address the MCP servers bind, and flai serve hands an agent no copy of its own, so an agent that wrote it could widen its own permissions or name a program the host runs; only the operator changes it, in a shell or through the dashboard's settings host action (ADR-0220)"
 
 // askForHost ends the refusal of a session's own write of the host
 // configuration: what it does instead.

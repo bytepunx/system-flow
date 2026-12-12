@@ -418,12 +418,16 @@ func outcome(ran Ran, err error, exits map[int]int) (any, *channel.Error) {
 }
 
 // agentArgs are the flags that give a story's agent (S-0103), each value
-// checked for shape first, since it becomes a command line argument.
+// checked for shape first, since it becomes a command line argument; an
+// agent's provider, retired (ADR-0369), is refused, and an empty one is none.
 func agentArgs(a *manifest.Agent) ([]string, *channel.Error) {
 	if a.IsZero() {
 		return nil, nil
 	}
 	if err := a.Validate(); err != nil {
+		return nil, bad("%s", err)
+	}
+	if err := manifest.RetiredProvider("agent.provider", a.Harness, a.Provider); err != nil {
 		return nil, bad("%s", err)
 	}
 	var args []string
@@ -432,9 +436,6 @@ func agentArgs(a *manifest.Agent) ([]string, *channel.Error) {
 	}
 	if a.Model != "" {
 		args = append(args, "--model="+a.Model)
-	}
-	if a.Provider != "" {
-		args = append(args, "--provider="+a.Provider)
 	}
 	for _, k := range a.ConfigKeys() {
 		if strings.TrimSpace(a.Config[k]) == "" {

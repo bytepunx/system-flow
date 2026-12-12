@@ -105,8 +105,8 @@ var good = map[string]struct {
 	"orchestrate.start": {`{` + rid + `}`, "serve orchestrate start --json", ""},
 	// S-0105: the host's settings, each a flai command gated by the settings action
 	"settings.action": {`{"action":"push","on":true,` + rid + `}`, "serve enable push --json", ""},
-	"settings.default_agent": {`{"agent":{"harness":"claude-code","model":"claude-opus-5-5","provider":"litellm","config":{"effort":"high"},"roles":{"verify":{"model":"sonnet"}}},` + rid + `}`,
-		"agent set --replace --autocommit --trailer=Co-Authored-By: flaiover <flaiover@localhost> --harness=claude-code --model=claude-opus-5-5 --provider=litellm --config=effort=high --role-model=verify=sonnet --json", ""},
+	"settings.default_agent": {`{"agent":{"harness":"claude-code","model":"claude-opus-5-5","provider":"","config":{"effort":"high"},"roles":{"verify":{"model":"sonnet"}}},` + rid + `}`,
+		"agent set --replace --autocommit --trailer=Co-Authored-By: flaiover <flaiover@localhost> --harness=claude-code --model=claude-opus-5-5 --config=effort=high --role-model=verify=sonnet --json", ""},
 	"settings.agent":           {`{"name":"builder","attended_minutes":10,"command":["claude","-p","work on {story}; echo $HOME"],` + rid + `}`, "serve agent set --name=builder --json -- claude -p work on {story}; echo $HOME", ""},
 	"settings.harness":         {`{"name":"claude-code","program":"/opt/claude","args":["--permission-mode","acceptEdits"],"guard":"none","deny_protected":true,` + rid + `}`, "serve agent harness claude-code --program=/opt/claude --guard=none --deny-protected=true --json -- --permission-mode acceptEdits", ""},
 	"settings.check":           {`{"name":"flai","command":["scripts/flai-test.sh","--short"],` + rid + `}`, "serve checks set --name=flai --project={root} --json -- scripts/flai-test.sh --short", ""},
@@ -118,9 +118,6 @@ var good = map[string]struct {
 	"settings.dashboard_token": {`{` + rid + `}`, "dashboard token --rotate --no-restart --json", ""},
 	// S-0489: the hosts the dashboard accepts, through flai config set, normalized
 	"settings.dashboard_hosts": {`{"hosts":" Flow.Example.com , ,board.example.net:8443 ",` + rid + `}`, "config set --json -- dashboard.allowed_hosts flow.example.com,board.example.net:8443", ""},
-	// S-0359: a provider on the host, under the settings action
-	"settings.provider": {`{"name":"litellm","api":"openai-chat","base_url":"http://127.0.0.1:4000","key_env":"LITELLM_API_KEY","models":{"sonnet":"anthropic/claude-sonnet-5","opus":"anthropic/claude-opus-5-5"},` + rid + `}`,
-		"serve agent provider litellm --api=openai-chat --base-url=http://127.0.0.1:4000 --key-env=LITELLM_API_KEY --model=opus=anthropic/claude-opus-5-5 --model=sonnet=anthropic/claude-sonnet-5 --json", ""},
 	// S-0295: the shared paths, changed under the settings action and checked by anyone
 	"settings.shared":       {`{"action":"add","pattern":" --docs/users/*.md ",` + rid + `}`, "shared add --autocommit --trailer=Co-Authored-By: flaiover <flaiover@localhost> --json -- --docs/users/*.md", ""},
 	"settings.shared_check": {`{"paths":["docs/users/flai.md"," --help "],"story":"S-0001"}`, "shared check --json -- docs/users/flai.md --help S-0001", ""},
@@ -271,13 +268,18 @@ var refused = map[string][]string{
 	"orchestrate.start": {`"--force"`, `["--force"]`, `{}`},
 	"settings.action": {`{"action":"settings","on":true,` + rid + `}`, `{"action":"settings","on":false,` + rid + `}`, `{"action":"--all-projects","on":true,` + rid + `}`,
 		`{"action":"push",` + rid + `}`, `{"action":"push","on":true}`},
-	"settings.default_agent": {`{"agent":{"harness":"--dangerously-skip-permissions"},` + rid + `}`, `{"agent":{"provider":"--x"},` + rid + `}`, `{"agent":{"model":"m","config":{"Bad Key":"v"}},` + rid + `}`,
+	"settings.default_agent": {`{"agent":{"harness":"--dangerously-skip-permissions"},` + rid + `}`, `{"agent":{"provider":"--x"},` + rid + `}`, `{"agent":{"harness":"claude-code","provider":"litellm"},` + rid + `}`, `{"agent":{"model":"m","config":{"Bad Key":"v"}},` + rid + `}`,
 		`{"agent":{"model":"m","config":{"k":"a\nb"}},` + rid + `}`},
 	"settings.agent": {`{"name":"--x",` + rid + `}`, `{"attended_minutes":10,` + rid + `}`, `{"command":[],` + rid + `}`, `{"command":["","x"],` + rid + `}`,
 		`{"command":"claude -p",` + rid + `}`, `{"command":["claude","a\nb"],` + rid + `}`, `{` + rid + `}`},
 	"settings.harness": {`{"name":"command","program":"x",` + rid + `}`, `{"name":"--help","program":"x",` + rid + `}`, `{"name":"claude-code",` + rid + `}`,
 		`{"name":"claude-code","args":["a\nb"],` + rid + `}`, `{"name":"claude-code","args":"--x",` + rid + `}`, `{"name":"command","args":["x"],"guard":"none",` + rid + `}`,
-		`{"name":"claude-code","guard":"off",` + rid + `}`, `{"name":"claude-code","guard":"--reset",` + rid + `}`, `{"name":"claude-code","deny_protected":"yes",` + rid + `}`},
+		`{"name":"claude-code","guard":"off",` + rid + `}`, `{"name":"claude-code","guard":"--reset",` + rid + `}`, `{"name":"claude-code","deny_protected":"yes",` + rid + `}`,
+		// S-0945: the provider's fields, each checked for its shape
+		`{"name":"claude-code","api":"bedrock",` + rid + `}`, `{"name":"claude-code","base_url":"--help",` + rid + `}`, `{"name":"claude-code","base_url":"http://u:sk-x@h.example.com",` + rid + `}`,
+		`{"name":"claude-code","key_env":"sk-0123 456",` + rid + `}`, `{"name":"claude-code","key_env":"X\n--reset",` + rid + `}`, `{"name":"claude-code","spend_key_env":"--help",` + rid + `}`,
+		`{"name":"claude-code","models":{"opus=x":"y"},` + rid + `}`, `{"name":"claude-code","models":{"opus":"--help"},` + rid + `}`, `{"name":"claude-code","models":["opus=x"],` + rid + `}`,
+		`{"name":"claude-code","api":7,` + rid + `}`, `{"name":"claude-code","reset":true,"api":"openai-chat",` + rid + `}`, `{"name":"claude-code","clone":"Copy","key_env":"K",` + rid + `}`},
 	"settings.check":           {`{"name":"--x","command":["a"],` + rid + `}`, `{"name":"a","command":[],` + rid + `}`, `{"name":"a","command":[" "],` + rid + `}`},
 	"settings.checks_timeout":  {`{"minutes":0,` + rid + `}`, `{"minutes":"20",` + rid + `}`},
 	"settings.import":          {`{"folder":"relative/git","add":true,` + rid + `}`, `{"folder":"/a/../b","add":true,` + rid + `}`, `{"folder":"/a",` + rid + `}`},
@@ -287,12 +289,6 @@ var refused = map[string][]string{
 	"settings.dashboard_token": {`"--force"`, `{}`},
 	"settings.dashboard_hosts": {`{` + rid + `}`, `{"hosts":null,` + rid + `}`, `{"hosts":["flow.example.com"],` + rid + `}`, `{"hosts":"https://flow.example.com",` + rid + `}`,
 		`{"hosts":"flow.example.com\n--help",` + rid + `}`, `{"hosts":"flow.example.com:99999",` + rid + `}`, `{"hosts":"flow.example.com"}`},
-	// S-0359: a provider's name and each value checked for its shape; reset alone
-	"settings.provider": {`{"name":"--help","api":"openai-chat",` + rid + `}`, `{"name":"Lite LLM","api":"openai-chat",` + rid + `}`, `{"api":"openai-chat",` + rid + `}`,
-		`{"name":"litellm",` + rid + `}`, `{"name":"litellm","models":{},` + rid + `}`, `{"name":"litellm","reset":true,"api":"openai-chat",` + rid + `}`,
-		`{"name":"litellm","api":"bedrock",` + rid + `}`, `{"name":"litellm","base_url":"--help",` + rid + `}`, `{"name":"litellm","base_url":"http://u:sk-x@h.example.com",` + rid + `}`,
-		`{"name":"litellm","key_env":"sk-0123 456",` + rid + `}`, `{"name":"litellm","key_env":"X\n--reset",` + rid + `}`, `{"name":"litellm","models":{"opus=x":"y"},` + rid + `}`,
-		`{"name":"litellm","models":{"opus":"--help"},` + rid + `}`, `{"name":"litellm","models":["opus=x"],` + rid + `}`, `{"name":"litellm","api":"openai-chat"}`},
 	"settings.shared": {`{"action":"--add","pattern":"x",` + rid + `}`, `{"pattern":"x",` + rid + `}`, `{"action":"add","pattern":"  ",` + rid + `}`,
 		`{"action":"remove","pattern":"a\nb",` + rid + `}`, `{"action":"add","pattern":["x"],` + rid + `}`, `{"action":"add","pattern":"x"}`},
 	"settings.manifest": {`{` + rid + `}`, `{"set":{},"unset":[],` + rid + `}`, `{"set":"planning.replan=agent",` + rid + `}`, `{"set":{"planning.replan":"agent"}}`,
@@ -1307,7 +1303,7 @@ func TestSettingsNeedTheShellsConsent(t *testing.T) {
 	if _, e := m["settings.action"](context.Background(), p, json.RawMessage(good["settings.action"].params)); e != nil {
 		t.Fatalf("a project's own setting, enabled here: %+v", e)
 	}
-	_, e := m["settings.provider"](context.Background(), p, json.RawMessage(good["settings.provider"].params))
+	_, e := m["settings.check"](context.Background(), p, json.RawMessage(good["settings.check"].params))
 	if e == nil || e.Code != Disabled || !strings.Contains(e.Message, "flai serve enable settings --all-projects") || e.Data.(map[string]any)["hostwide"] != true {
 		t.Fatalf("a host-wide setting, enabled here only: %+v", e)
 	}
@@ -1430,36 +1426,48 @@ func TestSettingsSharedAddsAndRemovesThroughFlaiShared(t *testing.T) {
 	}
 }
 
-// S-0359, ADR-0129: settings.provider sets a field or removes an entry
-// through flai serve agent provider, host-wide, journalled as the command it
-// ran; what it refuses itself says why, and flai's refusal is a rule with
-// flai's reason.
-func TestSettingsProviderSetsAndResetsThroughFlaiServeAgentProvider(t *testing.T) {
+// S-0945, ADR-0369 § 1: settings.harness sets the provider a harness
+// carries through flai serve agent harness's --api, --base-url, --key-env,
+// --spend-key-env, and --model, on a project's harness, one it adds, and
+// every project's alike, "" and {} clearing; what it refuses itself says
+// why, never repeating a key pasted for a variable's name, and flai's
+// refusal, such as a provider that is not whole, is a rule with flai's
+// reason. settings.provider is gone.
+func TestSettingsHarnessCarriesAProvider(t *testing.T) {
 	p := withDocs(t)
 	var journal []Entry
 	host := Host{Enabled: func(a, _ string) bool { return a == ActionSettings }, Record: func(e Entry) { journal = append(journal, e) }}
 	rec := &recorder{}
-	m := writeMethods(rec.run, time.Now, host)["settings.provider"]
+	methods := writeMethods(rec.run, time.Now, host)
+	if _, ok := methods["settings.provider"]; ok {
+		t.Error("settings.provider is retired (ADR-0369)")
+	}
+	m := methods["settings.harness"]
 	call := func(params string, ran Ran) (any, *channel.Error) {
 		rec.ran = ran
 		return m(context.Background(), p, json.RawMessage(params))
 	}
-
-	if _, e := call(`{"name":"litellm","base_url":"https://litellm.example.com","request_id":"req-00000051"}`, Ran{Stdout: []byte(`{"providers":{}}`)}); e != nil {
-		t.Fatalf("one field: %+v", e)
+	for _, params := range []string{
+		`{"name":"Claude Code (Default)","api":"anthropic-messages","base_url":"http://127.0.0.1:4000","key_env":"LITELLM_API_KEY","spend_key_env":"LITELLM_MASTER_KEY","models":{"sonnet":"anthropic/claude-sonnet-5","opus":"anthropic/claude-opus-5-5"},"request_id":"req-00000051"}`,
+		`{"name":"LiteLLM","add":true,"type":"opencode","api":"openai-chat","base_url":"https://litellm.example.com","key_env":"LITELLM_API_KEY","request_id":"req-00000052"}`,
+		`{"name":"LiteLLM","base_url":"","spend_key_env":"","models":{},"request_id":"req-00000053"}`,
+		`{"name":"claude-code","key_env":"OTHER_KEY","everywhere":true,"request_id":"req-00000054"}`,
+	} {
+		if _, e := call(params, Ran{Stdout: []byte(`{}`)}); e != nil {
+			t.Fatalf("%s: %+v", params, e)
+		}
 	}
-	if _, e := call(`{"name":"litellm","reset":true,"request_id":"req-00000052"}`, Ran{Stdout: []byte(`{"providers":{}}`)}); e != nil {
-		t.Fatalf("reset: %+v", e)
-	}
-	why := "agent.providers.litellm has no api; set it with flai serve agent provider litellm --api <api> (anthropic-messages, openai-chat, openai-responses)"
-	_, e := call(`{"name":"litellm","key_env":"LITELLM_API_KEY","request_id":"req-00000053"}`, Ran{Exit: 1, Events: []map[string]any{{"level": "FATAL", "msg": "command failed", "err": why}}})
+	why := "agent.harnesses.LiteLLM has no base_url; set it with flai serve agent harness LiteLLM --base-url <base_url> (such as https://litellm.example.com)"
+	_, e := call(`{"name":"LiteLLM","api":"openai-chat","request_id":"req-00000055"}`, Ran{Exit: 1, Events: []map[string]any{{"level": "FATAL", "msg": "command failed", "err": why}}})
 	if e == nil || e.Code != Rule || e.Message != why {
 		t.Errorf("flai's refusal is a rule with its reason: %+v", e)
 	}
 	ran := []string{
-		"serve agent provider litellm --base-url=https://litellm.example.com --json",
-		"serve agent provider litellm --reset --json",
-		"serve agent provider litellm --key-env=LITELLM_API_KEY --json",
+		"serve agent harness Claude Code (Default) --api=anthropic-messages --base-url=http://127.0.0.1:4000 --key-env=LITELLM_API_KEY --spend-key-env=LITELLM_MASTER_KEY --model=opus=anthropic/claude-opus-5-5 --model=sonnet=anthropic/claude-sonnet-5 --json",
+		"serve agent harness LiteLLM --add --type=opencode --api=openai-chat --base-url=https://litellm.example.com --key-env=LITELLM_API_KEY --json",
+		"serve agent harness LiteLLM --base-url= --spend-key-env= --model= --json",
+		"serve agent harness claude-code --all-projects --key-env=OTHER_KEY --json",
+		"serve agent harness LiteLLM --api=openai-chat --json",
 	}
 	if len(rec.runs) != len(ran) {
 		t.Fatalf("ran %d commands, want %d", len(rec.runs), len(ran))
@@ -1469,13 +1477,12 @@ func TestSettingsProviderSetsAndResetsThroughFlaiServeAgentProvider(t *testing.T
 			t.Errorf("run %d: %q, want %q", i, got, want)
 		}
 	}
-
 	for _, c := range []struct{ params, want string }{
-		{`{"name":"Lite LLM","api":"openai-chat","request_id":"req-00000054"}`, `"Lite LLM" is not a provider name`},
-		{`{"name":"litellm","reset":true,"key_env":"X","request_id":"req-00000055"}`, "reset takes no other field"},
-		{`{"name":"litellm","request_id":"req-00000056"}`, "nothing to set: give api, base_url, key_env, models, or reset"},
-		{`{"name":"litellm","api":"bedrock","request_id":"req-00000057"}`, `agent.providers.litellm.api "bedrock" is not an API flai speaks`},
-		{`{"name":"litellm","key_env":"sk-never-shown","request_id":"req-00000058"}`, "agent.providers.litellm.key_env is not the name of an environment variable"},
+		{`{"name":"LiteLLM","api":"bedrock","request_id":"req-00000056"}`, `agent.harnesses.LiteLLM.api "bedrock" is not an API flai speaks`},
+		{`{"name":"LiteLLM","key_env":"sk-never-shown","request_id":"req-00000057"}`, "agent.harnesses.LiteLLM.key_env is not the name of an environment variable"},
+		{`{"name":"LiteLLM","reset":true,"base_url":"https://x.example.com","request_id":"req-00000058"}`, "reset clears the provider with the rest"},
+		{`{"name":"LiteLLM","clone":"Copy","models":{"opus":"o"},"request_id":"req-00000059"}`, "clone takes no program, args, guard, deny_protected, or provider field"},
+		{`{"name":"LiteLLM","request_id":"req-00000060"}`, "nothing to set: give program, args, guard, deny_protected, api, base_url, key_env, spend_key_env, models, or reset"},
 	} {
 		_, e := call(c.params, Ran{Stdout: []byte(`{}`)})
 		if e == nil || e.Code != channel.CodeInvalidParams || !strings.Contains(e.Message, c.want) {
@@ -1488,24 +1495,9 @@ func TestSettingsProviderSetsAndResetsThroughFlaiServeAgentProvider(t *testing.T
 	if len(rec.runs) != len(ran) {
 		t.Errorf("a refused call ran: %d commands", len(rec.runs))
 	}
-
-	want := []struct{ outcome, detail string }{
-		{"done", "flai serve agent provider litellm --base-url=https://litellm.example.com"},
-		{"done", "flai serve agent provider litellm --reset"},
-		{"failed", why},
-	}
-	if len(journal) < len(want) {
-		t.Fatalf("journal: %+v", journal)
-	}
-	for i, w := range want {
-		if got := journal[i]; got.Action != ActionSettings || got.Method != "settings.provider" || got.Outcome != w.outcome || got.Detail != w.detail {
-			t.Errorf("entry %d: %+v, want %+v", i, got, w)
-		}
-	}
-
-	_, e = writeMethods(rec.run, time.Now, Host{Enabled: func(a, root string) bool { return a == ActionSettings && root == p.Root }})["settings.provider"](context.Background(), p, json.RawMessage(`{"name":"litellm","reset":true,"request_id":"req-00000059"}`))
-	if e == nil || e.Code != Disabled || !strings.Contains(e.Message, "flai serve enable settings --all-projects") {
-		t.Errorf("host-wide: enabled for this project only, it is refused: %+v", e)
+	if len(journal) < 5 || journal[0].Method != "settings.harness" || journal[0].Outcome != "done" ||
+		journal[0].Detail != "flai "+strings.TrimSuffix(ran[0], " --json") || journal[4].Outcome != "failed" || journal[4].Detail != why {
+		t.Errorf("journalled as the command it ran: %+v", journal)
 	}
 }
 
@@ -1627,7 +1619,7 @@ func TestSettingsHarnessSetsGuardAndDenyProtected(t *testing.T) {
 		{`{"name":"claude-code","guard":"off"`, `guard "off" is not taken: give "none"`},
 		{`{"name":"command","program":"x","guard":"none"`, "the command's program and arguments are set with settings.agent"},
 		{`{"name":"command","args":[],"deny_protected":true`, "the command's program and arguments are set with settings.agent"},
-		{`{"name":"command"`, "nothing to set: give program, args, guard, deny_protected, or reset"},
+		{`{"name":"command"`, "nothing to set: give program, args, guard, deny_protected, api, base_url, key_env, spend_key_env, models, or reset"},
 	} {
 		e := call(fmt.Sprintf(`%s,"request_id":"req-%08d"}`, c.params, 71+i))
 		if e == nil || e.Code != channel.CodeInvalidParams || !strings.Contains(e.Message, c.want) {
@@ -3527,10 +3519,15 @@ func TestTheAgentReachesFlaiAsFlags(t *testing.T) {
 		}
 		return rec.runs[len(rec.runs)-1].Args, e
 	}
-	args, e := run("item.new", `{"type":"story","title":"T","body":"b","request_id":"req-00000001","agent":{"harness":"claude-code","model":"claude-opus-5-5","provider":"litellm","config":{"effort":"high"}}}`)
+	args, e := run("item.new", `{"type":"story","title":"T","body":"b","request_id":"req-00000001","agent":{"harness":"claude-code","model":"claude-opus-5-5","provider":"","config":{"effort":"high"}}}`)
 	joined := strings.Join(args, " ")
-	if e != nil || !strings.Contains(joined, "--harness=claude-code --model=claude-opus-5-5 --provider=litellm --agent-config=effort=high") {
+	if e != nil || !strings.Contains(joined, "--harness=claude-code --model=claude-opus-5-5 --agent-config=effort=high") || strings.Contains(joined, "provider") {
 		t.Errorf("item.new: %v %s", e, joined)
+	}
+	// ADR-0369: an agent's provider is retired, refused naming the harness setting
+	if _, e := run("item.new", `{"type":"story","title":"T","body":"b","request_id":"req-00000009","agent":{"harness":"claude-code","provider":"litellm"}}`); e == nil || e.Code != channel.CodeInvalidParams ||
+		!strings.Contains(e.Message, "agent.provider litellm: an agent's provider is retired (ADR-0369)") || !strings.Contains(e.Message, "flai serve agent harness claude-code --api <api>") {
+		t.Errorf("item.new with a provider: %+v", e)
 	}
 	if _, e := run("item.new", `{"type":"epic","title":"T","body":"b","request_id":"req-00000002","agent":{"model":"x"}}`); e == nil {
 		t.Error("an epic was given an agent")
@@ -3542,8 +3539,11 @@ func TestTheAgentReachesFlaiAsFlags(t *testing.T) {
 		t.Error("an invalid provider reached a command line")
 	}
 	hash := strings.Repeat("a", 64)
-	args, e = run("item.edit", `{"id":"S-0001","hash":"`+hash+`","request_id":"req-00000004","agent":{"model":"claude-sonnet-5","provider":"openrouter"}}`)
-	if e != nil || !strings.Contains(strings.Join(args, " "), "--clear-agent --model=claude-sonnet-5 --provider=openrouter") {
+	if _, e := run("item.edit", `{"id":"S-0001","hash":"`+hash+`","request_id":"req-00000010","agent":{"model":"claude-sonnet-5","provider":"openrouter"}}`); e == nil || !strings.Contains(e.Message, "an agent's provider is retired") {
+		t.Errorf("item.edit with a provider: %+v", e)
+	}
+	args, e = run("item.edit", `{"id":"S-0001","hash":"`+hash+`","request_id":"req-00000004","agent":{"model":"claude-sonnet-5"}}`)
+	if e != nil || !strings.HasSuffix(strings.Join(args, " "), "--clear-agent --model=claude-sonnet-5 --json") {
 		t.Errorf("item.edit replaces: %v %v", e, args)
 	}
 	args, e = run("item.edit", `{"id":"S-0001","hash":"`+hash+`","request_id":"req-00000005","agent":null}`)

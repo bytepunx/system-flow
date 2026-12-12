@@ -2,7 +2,6 @@ package manifest
 
 import (
 	"errors"
-	"maps"
 	"reflect"
 	"strings"
 	"testing"
@@ -46,108 +45,6 @@ func TestProviderProblems(t *testing.T) {
 	for _, p := range []Provider{{KeyEnv: "sk-or-v1-0123456789"}, {SpendKeyEnv: "sk-or-v1-0123456789"}, {BaseURL: "https://me:sk-or-v1-0123456789@litellm.example.com"}} {
 		if errs := p.Problems("providers.litellm"); len(errs) != 1 || strings.Contains(errs[0], "sk-or-v1-0123456789") {
 			t.Errorf("%+v: got %q, want one problem without the secret", p, errs)
-		}
-	}
-}
-
-// S-0349: a host's entry is whole, each part it lacks named with the flag
-// that sets it, and its name has a harness's shape.
-func TestHostProviderProblems(t *testing.T) {
-	whole := Provider{API: APIOpenAIChat, BaseURL: "https://openrouter.ai/api/v1", KeyEnv: "OPENROUTER_API_KEY"}
-	if errs := HostProviderProblems(map[string]Provider{"openrouter": whole}); len(errs) != 0 {
-		t.Errorf("whole: %v", errs)
-	}
-	if errs := HostProviderProblems(nil); len(errs) != 0 {
-		t.Errorf("none: %v", errs)
-	}
-	withSpend := whole
-	withSpend.SpendKeyEnv = "OPENROUTER_MANAGEMENT_KEY"
-	if errs := HostProviderProblems(map[string]Provider{"openrouter": withSpend}); len(errs) != 0 {
-		t.Errorf("whole, with the optional spend_key_env: %v", errs)
-	}
-	got := strings.Join(HostProviderProblems(map[string]Provider{"litellm": {Models: map[string]string{"opus": "x y"}}}), "\n")
-	for _, w := range []string{
-		"agent.providers.litellm has no api; set it with flai serve agent provider litellm --api",
-		"agent.providers.litellm has no base_url; set it with flai serve agent provider litellm --base-url",
-		"agent.providers.litellm has no key_env; set it with flai serve agent provider litellm --key-env",
-		`agent.providers.litellm.models.opus "x y" is not a model ID`,
-	} {
-		if !strings.Contains(got, w) {
-			t.Errorf("got:\n%s\nwant %q", got, w)
-		}
-	}
-	errs := HostProviderProblems(map[string]Provider{"Open Router": whole})
-	if len(errs) != 1 || !strings.Contains(errs[0], `agent.providers "Open Router" is not a provider name`) {
-		t.Errorf("a name that is not one: %q", errs)
-	}
-}
-
-// S-0349: a provider resolves to the host's entry with the project's override
-// laid over it, api and base_url where set and models alias by alias, without
-// changing either map; no name is no provider, and a name the host lacks, or
-// an entry that merged is not valid, is refused.
-func TestResolveProvider(t *testing.T) {
-	host := map[string]Provider{
-		"litellm":    {API: APIAnthropicMessages, BaseURL: "http://127.0.0.1:4000", KeyEnv: "LITELLM_API_KEY", Models: map[string]string{"opus": "claude-opus-5-5", "haiku": "claude-haiku-4-5"}},
-		"openrouter": {API: APIOpenAIChat, BaseURL: "https://openrouter.ai/api/v1", KeyEnv: "OPENROUTER_API_KEY"},
-	}
-	project := map[string]Provider{
-		"litellm":    {BaseURL: "https://litellm.example.com", Models: map[string]string{"opus": "anthropic/claude-opus-5-5", "sonnet": "anthropic/claude-sonnet-5"}},
-		"openrouter": {API: APIOpenAIResponses, Models: map[string]string{"opus": "anthropic/claude-opus-5-5"}},
-		"anthropic":  {API: APIAnthropicMessages},
-	}
-	hostBefore, projectBefore := cloneProviders(host), cloneProviders(project)
-
-	got, err := ResolveProvider("litellm", host, project)
-	if err != nil {
-		t.Fatal(err)
-	}
-	want := Provider{API: APIAnthropicMessages, BaseURL: "https://litellm.example.com", KeyEnv: "LITELLM_API_KEY", Models: map[string]string{"opus": "anthropic/claude-opus-5-5", "haiku": "claude-haiku-4-5", "sonnet": "anthropic/claude-sonnet-5"}}
-	if !reflect.DeepEqual(*got, want) {
-		t.Errorf("litellm:\n got %+v\nwant %+v", *got, want)
-	}
-	got.Models["opus"] = "changed"
-	got, err = ResolveProvider("openrouter", host, project)
-	if err != nil {
-		t.Fatal(err)
-	}
-	want = Provider{API: APIOpenAIResponses, BaseURL: "https://openrouter.ai/api/v1", KeyEnv: "OPENROUTER_API_KEY", Models: map[string]string{"opus": "anthropic/claude-opus-5-5"}}
-	if !reflect.DeepEqual(*got, want) {
-		t.Errorf("openrouter, models only in the project's:\n got %+v\nwant %+v", *got, want)
-	}
-	got.Models["opus"] = "changed"
-	if got, err := ResolveProvider("openrouter", host, nil); err != nil || !reflect.DeepEqual(*got, host["openrouter"]) {
-		t.Errorf("no override: %+v, %v", got, err)
-	}
-	if !reflect.DeepEqual(host, hostBefore) || !reflect.DeepEqual(project, projectBefore) {
-		t.Errorf("an input was changed:\n host %+v\n project %+v", host, project)
-	}
-
-	if got, err := ResolveProvider("", host, project); got != nil || err != nil {
-		t.Errorf("no name: %+v, %v", got, err)
-	}
-	if _, err := ResolveProvider("anthropic", host, project); err == nil || !strings.Contains(err.Error(), "flai serve agent provider anthropic") {
-		t.Errorf("a name the host lacks, though the project overrides it: %v", err)
-	}
-	if _, err := ResolveProvider("litellm", nil, nil); err == nil || !strings.Contains(err.Error(), "flai serve agent provider litellm") {
-		t.Errorf("no host entries: %v", err)
-	}
-	if _, err := ResolveProvider("litellm", host, map[string]Provider{"litellm": {BaseURL: "litellm.example.com"}}); err == nil || !strings.Contains(err.Error(), `base_url "litellm.example.com"`) {
-		t.Errorf("an override that is not valid: %v", err)
-	}
-	if _, err := ResolveProvider("bare", map[string]Provider{"bare": {API: APIOpenAIChat}}, nil); err == nil || !strings.Contains(err.Error(), "has no key_env") {
-		t.Errorf("a host entry that is not whole: %v", err)
-	}
-}
-
-// S-0357, ADR-0132: a resolved provider keeps the host's spend_key_env
-// over a project's.
-func TestSpendKeyEnvIsTheHosts(t *testing.T) {
-	host := map[string]Provider{"litellm": {API: APIAnthropicMessages, BaseURL: "http://127.0.0.1:4000", KeyEnv: "LITELLM_API_KEY", SpendKeyEnv: "LITELLM_MASTER_KEY"}}
-	for _, project := range []map[string]Provider{nil, {"litellm": {BaseURL: "https://litellm.example.com", SpendKeyEnv: "PROJECT_KEY"}}} {
-		got, err := ResolveProvider("litellm", host, project)
-		if err != nil || got.SpendKeyEnv != "LITELLM_MASTER_KEY" {
-			t.Errorf("project %+v: %+v, %v; want the host's spend_key_env", project, got, err)
 		}
 	}
 }
@@ -199,6 +96,23 @@ func TestHarnessAdvice(t *testing.T) {
 	}
 }
 
+// ADR-0369 §4: an agent's provider is refused naming the field that gave
+// it and the harness setting, on the agent's harness or a placeholder; an
+// empty one is none, and is not.
+func TestRetiredProvider(t *testing.T) {
+	if err := RetiredProvider("--provider", "claude-code", ""); err != nil {
+		t.Errorf("an empty provider is none: %v", err)
+	}
+	for harness, want := range map[string]string{
+		"claude-code": `--provider litellm: an agent's provider is retired (ADR-0369), since a harness carries its own; set the gateway on the harness the agent runs on with flai serve agent harness claude-code --api <api> --base-url <url> --key-env <variable> and name that harness as the agent's, and give --provider empty, or leave it out, for none`,
+		"":            "with flai serve agent harness <name> --api <api>",
+	} {
+		if err := RetiredProvider("--provider", harness, "litellm"); err == nil || !strings.Contains(err.Error(), want) {
+			t.Errorf("harness %q: %v, want %q", harness, err, want)
+		}
+	}
+}
+
 // ADR-0369 §4: flai manifest set refuses an agent that names a provider, the
 // manifest's providers, and an agent's provider key, each naming the harness
 // setting; an agent without a provider is written, and so is one over an
@@ -225,13 +139,4 @@ func TestManifestSetRefusesRetiredProviders(t *testing.T) {
 	if strings.Contains(string(got), "provider: litellm") || !strings.Contains(string(got), "harness: opencode") {
 		t.Errorf("the provider is dropped:\n%s", got)
 	}
-}
-
-func cloneProviders(in map[string]Provider) map[string]Provider {
-	out := map[string]Provider{}
-	for n, p := range in {
-		p.Models = maps.Clone(p.Models)
-		out[n] = p
-	}
-	return out
 }

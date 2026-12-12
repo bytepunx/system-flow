@@ -207,8 +207,6 @@ export const REQUIRED_METHODS = [
 	'settings.shared_check',
 	// S-0229: the strategic agents' settings in the manifest, under the settings action
 	'settings.manifest',
-	// S-0359: the host's providers, under the settings action enabled for every project
-	'settings.provider',
 	// S-0489: the hosts the dashboard accepts, under the settings action enabled for every project
 	'settings.dashboard_hosts',
 	// S-0491: a sub-project added, changed, or removed in the manifest, under the settings action

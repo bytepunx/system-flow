@@ -6,6 +6,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/bytepunx/system-flow/flai/internal/manifest"
 )
 
 // S-0103: flai agent sets the project's default agent in system-flow.yaml,
@@ -174,29 +176,37 @@ func TestAgentRolesAreSetAndEdited(t *testing.T) {
 	}
 }
 
-// S-0349: a provider is set on the default with flai agent set and merged
-// as a harness is, copied into a new story (ADR-0037), given by flai story
-// new and flai edit, cleared with the rest by --clear-agent, and a story
-// that names one passes flai check --strict with no entry for it on the host.
-func TestAProviderIsSetCopiedEditedAndChecked(t *testing.T) {
+// ADR-0369 §4: --provider on flai agent set, flai story new, and flai edit
+// takes only an empty value, which removes an agent's retired provider and
+// keeps the rest of it, and refuses any other, naming the harness setting
+// that replaces it; nothing is written on a refusal.
+func TestProviderTakesOnlyAnEmptyValue(t *testing.T) {
 	t.Parallel()
 	useConfig(t, filepath.Join(t.TempDir(), "cfg.json"))
 	root := tempProject(t)
-	runIn(t, root, "agent", "set", "--harness", "claude-code", "--model", "claude-opus-5-5")
-	if out, errOut, code := runIn(t, root, "agent", "set", "--provider", "litellm"); code != 0 || !strings.Contains(out, "default agent: claude-code, claude-opus-5-5, provider litellm\n") {
-		t.Fatalf("set: %d %s %s", code, out, errOut)
+	mf := filepath.Join(root, manifest.File)
+	// a manifest written before ADR-0369, whose default agent names a provider
+	if err := manifest.WriteAgent(mf, &manifest.Agent{Harness: "claude-code", Model: "claude-opus-5-5", Provider: "litellm"}); err != nil {
+		t.Fatal(err)
 	}
-	if out, _, _ := runIn(t, root, "agent"); !strings.Contains(out, "provider litellm") {
-		t.Errorf("show: %s", out)
+	before, _ := os.ReadFile(mf)
+	refused := func(args ...string) {
+		t.Helper()
+		_, errOut, code := runIn(t, root, args...)
+		if code == 0 || !strings.Contains(errOut, "--provider openrouter: an agent's provider is retired (ADR-0369)") || !strings.Contains(errOut, "flai serve agent harness claude-code --api <api> --base-url <url> --key-env <variable>") {
+			t.Errorf("%v: %d %s", args, code, errOut)
+		}
 	}
-	if _, errOut, code := runIn(t, root, "agent", "set", "--provider", "Not Valid"); code == 0 || !strings.Contains(errOut, "not a name such as litellm") {
-		t.Errorf("an invalid provider: %d %s", code, errOut)
+	refused("agent", "set", "--provider", "openrouter")
+	if after, _ := os.ReadFile(mf); string(after) != string(before) {
+		t.Errorf("a refused set wrote the manifest:\n%s", after)
 	}
 	runIn(t, root, "epic", "new", "E")
+	refused("story", "new", "Given", "--epic", "E-0001", "--provider", "openrouter")
 	if _, errOut, code := runIn(t, root, "story", "new", "Copied", "--epic", "E-0001"); code != 0 {
 		t.Fatal(errOut)
 	}
-	if _, errOut, code := runIn(t, root, "story", "new", "Given", "--epic", "E-0001", "--provider", "openrouter"); code != 0 {
+	if _, errOut, code := runIn(t, root, "story", "new", "Without", "--epic", "E-0001", "--provider", ""); code != 0 {
 		t.Fatal(errOut)
 	}
 	front := func(id string) string {
@@ -209,39 +219,26 @@ func TestAProviderIsSetCopiedEditedAndChecked(t *testing.T) {
 		return string(data)
 	}
 	if got := front("S-0001"); !strings.Contains(got, "agent:\n  harness: claude-code\n  model: claude-opus-5-5\n  provider: litellm\n") {
-		t.Errorf("the default's provider is not copied:\n%s", got)
+		t.Errorf("the default's provider, retired, is copied as it stands for flai check to report:\n%s", got)
 	}
-	if got := front("S-0002"); !strings.Contains(got, "agent:\n  harness: claude-code\n  model: claude-opus-5-5\n  provider: openrouter\n") {
-		t.Errorf("the provider given is not the story's:\n%s", got)
+	if got := front("S-0002"); !strings.Contains(got, "agent:\n  harness: claude-code\n  model: claude-opus-5-5\n") || strings.Contains(got, "provider") {
+		t.Errorf("--provider \"\" leaves the default's provider out of the story's copy:\n%s", got)
 	}
-	for _, id := range []string{"S-0001", "S-0002"} {
-		if out, errOut, code := runIn(t, root, "check", "--strict", "--story", id); code != 0 {
-			t.Errorf("check --strict on %s: %d %s %s", id, code, out, errOut)
-		}
+	if got, _ := os.ReadFile(mf); !strings.Contains(string(got), "provider: litellm") {
+		t.Errorf("story new changed the manifest's default agent:\n%s", got)
 	}
-	edit := func(args ...string) {
-		t.Helper()
-		if _, errOut, code := runIn(t, root, append([]string{"edit", "S-0001"}, args...)...); code != 0 {
-			t.Fatalf("edit %v: %s", args, errOut)
-		}
+	refused("edit", "S-0001", "--provider", "openrouter")
+	if _, errOut, code := runIn(t, root, "edit", "S-0001", "--provider", ""); code != 0 {
+		t.Fatalf("edit --provider \"\": %s", errOut)
 	}
-	edit("--provider", "openrouter")
-	if got := front("S-0001"); !strings.Contains(got, "  model: claude-opus-5-5\n  provider: openrouter\n") {
-		t.Errorf("edited:\n%s", got)
+	if got := front("S-0001"); !strings.Contains(got, "agent:\n  harness: claude-code\n  model: claude-opus-5-5\n") || strings.Contains(got, "provider") {
+		t.Errorf("edit --provider \"\" removes the story's provider alone:\n%s", got)
 	}
-	if out, _, _ := runIn(t, root, "edit", "S-0001", "--show"); !strings.Contains(out, "agent: claude-code, claude-opus-5-5, provider openrouter (project default: claude-code, claude-opus-5-5, provider litellm)") {
-		t.Errorf("--show: %s", out)
+	if out, errOut, code := runIn(t, root, "agent", "set", "--provider", ""); code != 0 || !strings.Contains(out, "default agent: claude-code, claude-opus-5-5\n") {
+		t.Fatalf("agent set --provider \"\": %d %s %s", code, out, errOut)
 	}
-	edit("--clear-agent", "--provider", "litellm")
-	if got := front("S-0001"); !strings.Contains(got, "agent:\n  provider: litellm\n") || strings.Contains(got, "harness:") {
-		t.Errorf("replaced by the provider alone:\n%s", got)
-	}
-	edit("--clear-agent")
-	if got := front("S-0001"); strings.Contains(got, "provider") {
-		t.Errorf("cleared:\n%s", got)
-	}
-	if _, errOut, code := runIn(t, root, "edit", "S-0002", "--provider", "Bad Name"); code == 0 || !strings.Contains(errOut, "not a name such as litellm") {
-		t.Errorf("an invalid provider: %d %s", code, errOut)
+	if got, _ := os.ReadFile(mf); strings.Contains(string(got), "provider") {
+		t.Errorf("the default's provider is removed:\n%s", got)
 	}
 }
 

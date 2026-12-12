@@ -51,7 +51,8 @@ project (ADR-0261): set, clear, and harness write those of the project in the
 working directory, or of --project <root>, and those of every project, the
 host-wide fallback a project that sets none of its own reads, only with
 --all-projects. A harness a project sets replaces the host-wide entry of that
-harness whole. The providers and the restart limit are host-wide. flai serve
+harness whole, and with it the provider it carries, where its agents' model
+calls go (ADR-0369). The restart limit is host-wide. flai serve
 agent image names a project's own build command for its agent images, in
 place of flai's pull and build, and turns its automatic image job on or off;
 those are each project's own, with no --all-projects (ADR-0295).
@@ -161,11 +162,11 @@ one's budget state, as flai serve agent harness does for a harness's.`,
 	// Retired (S-0116, ADR-0043): accepted so that a script that sets it still runs.
 	set.Flags().IntVar(&attended, "attended-minutes", 0, "retired: nobody attending holds a ready story back any more")
 	_ = set.Flags().MarkHidden("attended-minutes")
-	clear := &cobra.Command{Use: "clear [--project <root> | --all-projects]", Short: "Remove the command and the name; the harnesses, the providers, and the restart limit stay",
+	clear := &cobra.Command{Use: "clear [--project <root> | --all-projects]", Short: "Remove the command and the name; the harnesses and the restart limit stay",
 		Long: `Removes the command and the name of the project in the working directory,
 or of --project <root>, so that it reads every project's again; with
 --all-projects, every project's own, the host-wide fallback (ADR-0261). The
-harnesses, the providers, and the restart limit stay.`,
+harnesses and the restart limit stay.`,
 		Args: cobra.NoArgs,
 		RunE: func(*cobra.Command, []string) error {
 			root, err := a.agentScope(clearProject, clearAll)
@@ -192,7 +193,7 @@ harnesses, the providers, and the restart limit stay.`,
 		}}
 	clear.Flags().StringVar(&clearProject, "project", "", "the main checkout of the project whose command and name to remove, not the one in the working directory")
 	clear.Flags().BoolVar(&clearAll, "all-projects", false, "every project's command and name, the host-wide fallback")
-	c.AddCommand(set, newServeAgentHarnessCmd(a), newServeAgentImageCmd(a), newServeAgentProviderCmd(a), newServeAgentStartCmd(a), newServeAgentRestartCmd(a), newServeAgentCommitCmd(a), newServeAgentStopCmd(a), newServeAgentStreamCmd(a), newServeAgentUsageCmd(a),
+	c.AddCommand(set, newServeAgentHarnessCmd(a), newServeAgentImageCmd(a), newServeAgentStartCmd(a), newServeAgentRestartCmd(a), newServeAgentCommitCmd(a), newServeAgentStopCmd(a), newServeAgentStreamCmd(a), newServeAgentUsageCmd(a),
 		&cobra.Command{Use: "show", Short: "Print the command, the harnesses, the image settings, and whether the action is enabled, for the project here", Args: cobra.NoArgs,
 			RunE: func(*cobra.Command, []string) error { return a.showAgentCommand("") }},
 		clear,
@@ -330,8 +331,9 @@ func (a *app) showAgentCommand(root string, lifted ...budgetLift) error {
 		}
 		shownAll := map[string]any{"command": cmd, "command_from": commandFrom, "name": agent.Name, "name_from": nameFrom,
 			"harnesses": hosts, "auto_restarts": cfg.Agent.AutoRestartLimit(), "enabled_here": enabled, "project": here,
-			// the project's harnesses by name, Claude Code (Default) first, beside the map by type (ADR-0367)
-			"named_harnesses": cfg.Agent.ProjectHarnesses(here)}
+			// the project's harnesses by name, Claude Code (Default) first, beside the map by type (ADR-0367),
+			// each with whether its provider's key variables are set here (ADR-0369)
+			"named_harnesses": namedHarnesses(cfg.Agent, here)}
 		if here != "" {
 			// how the project's agent images are made, its own only (ADR-0295)
 			shownAll["image"] = agentImageShown(cfg.Agent, here)
@@ -382,7 +384,8 @@ func (a *app) showAgentCommand(root string, lifted ...budgetLift) error {
 
 // printNamedHarnesses prints the harnesses a project lists, or with project
 // false every project's (ADR-0367): a line each, its name, type, whether it
-// is on, and where its settings come from.
+// is on, and where its settings come from, then the provider it carries
+// (ADR-0369).
 func printNamedHarnesses(a *app, list []config.NamedHarness, project bool) {
 	if project {
 		fmt.Fprintln(a.out, "this project's harnesses, by name (--add, --clone, --enable, --disable, --remove):")
@@ -396,6 +399,7 @@ func printNamedHarnesses(a *app, list []config.NamedHarness, project bool) {
 		}
 		from := map[string]string{config.FromProject: "this project", config.FromEveryProject: "every project", config.FromDefault: "the adapter's defaults"}[h.From]
 		fmt.Fprintf(a.out, "  %s: %s, %s, from %s\n", h.Name, h.Type, on, from)
+		providerView(h.HarnessHost).write(a.out, "    ")
 	}
 }
 

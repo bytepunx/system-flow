@@ -96,7 +96,6 @@ var hostAPIWrites = []string{
 	"settings.import",          // write host settings or the manifest
 	"settings.manifest",        // write host settings or the manifest
 	"settings.mcp_token",       // rotates the project's MCP token
-	"settings.provider",        // write host settings or the manifest
 	"settings.serve",           // write host settings or the manifest
 	"settings.shared",          // write the manifest or host settings
 	"settings.shared_check",    // reads, as flai shared check does, but T-2702 left it off guard.HostAPIReads

@@ -2,7 +2,6 @@ package manifest
 
 import (
 	"fmt"
-	"maps"
 	"net/url"
 	"regexp"
 	"slices"
@@ -101,39 +100,6 @@ func baseURLProblem(s string) string {
 	return ""
 }
 
-// providerNameProblem is what is wrong with a provider's name, under what such
-// as providers, or "" when it is a name of a harness's shape.
-func providerNameProblem(what, name string) string {
-	if harnessPattern.MatchString(name) {
-		return ""
-	}
-	return fmt.Sprintf("%s %q is not a provider name such as litellm or openrouter (lower case letters, digits, . _ -)", what, name)
-}
-
-// HostProviderProblems are what is wrong with the host's providers, the
-// configuration's agent.providers, one sentence each: a name that is not one,
-// a value Problems refuses, and an entry without the api, base_url, or key_env
-// every host entry sets; its spend_key_env is optional.
-func HostProviderProblems(providers map[string]Provider) []string {
-	var errs []string
-	for _, name := range sortedKeys(providers) {
-		if r := providerNameProblem("agent.providers", name); r != "" {
-			errs = append(errs, r)
-			continue
-		}
-		what := "agent.providers." + name
-		errs = append(errs, incomplete(what, name, providers[name])...)
-		errs = append(errs, providers[name].Problems(what)...)
-	}
-	return errs
-}
-
-// incomplete are the fields a whole entry sets and p leaves out, each naming
-// the flag of flai serve agent provider that sets it.
-func incomplete(what, name string, p Provider) []string {
-	return p.Missing(what, "flai serve agent provider "+name)
-}
-
 // Missing are the fields a provider sets together, api, base_url, and
 // key_env, that p leaves out, one sentence each beginning with what, the
 // entry's key, and naming the flag of command, the command that sets the
@@ -150,43 +116,6 @@ func (p Provider) Missing(what, command string) []string {
 		}
 	}
 	return errs
-}
-
-// ResolveProvider is the provider name stands for: a copy of the host's entry
-// with the project's override for it laid over, its api and base_url where
-// the project sets them and its models merged alias by alias, the project's
-// winning; its key_env and spend_key_env are the host's. Nil for no name. It refuses a name the host has no entry for, and
-// an entry that, merged, lacks what a whole entry sets or sets a value
-// Problems refuses. Neither map is changed.
-func ResolveProvider(name string, host, project map[string]Provider) (*Provider, error) {
-	if name == "" {
-		return nil, nil
-	}
-	h, ok := host[name]
-	if !ok {
-		return nil, fmt.Errorf("provider %q has no entry on this host: add it with flai serve agent provider %s --api <api> --base-url <url> --key-env <variable>, or name another provider in the agent", name, name)
-	}
-	out := h
-	out.Models = maps.Clone(h.Models)
-	if over, ok := project[name]; ok {
-		if over.API != "" {
-			out.API = over.API
-		}
-		if over.BaseURL != "" {
-			out.BaseURL = over.BaseURL
-		}
-		for alias, model := range over.Models {
-			if out.Models == nil {
-				out.Models = map[string]string{}
-			}
-			out.Models[alias] = model
-		}
-	}
-	what := "provider " + name
-	if errs := append(incomplete(what, name, out), out.Problems(what)...); len(errs) > 0 {
-		return nil, fmt.Errorf("start with provider %s: %s", name, strings.Join(errs, "; "))
-	}
-	return &out, nil
 }
 
 // HarnessAdvice is the command that sets p's values on the harness named
@@ -215,6 +144,18 @@ func HarnessAdvice(harness string, p Provider) string {
 		parts = append(parts, "--model", ShellWord(alias+"="+p.Models[alias]))
 	}
 	return strings.Join(parts, " ")
+}
+
+// RetiredProvider refuses an agent's provider, which ADR-0369 retires, when
+// provider is not empty, naming the harness setting that replaces it on the
+// harness the agent runs on, harness ("" for the one it names); field is
+// what gave it, such as --provider or agent.provider. An empty provider is
+// none, and is not refused.
+func RetiredProvider(field, harness, provider string) error {
+	if provider == "" {
+		return nil
+	}
+	return fmt.Errorf("%s %s: an agent's provider is retired (ADR-0369), since a harness carries its own; set the gateway on the harness the agent runs on with %s and name that harness as the agent's, and give %s empty, or leave it out, for none", field, ShellWord(provider), HarnessAdvice(harness, Provider{}), field)
 }
 
 // ShellWord is s as one word of a shell command, quoted when it holds

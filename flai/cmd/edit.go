@@ -177,8 +177,16 @@ the item changed.`,
 			case f.Changed("after"):
 				ch.After = &after
 			}
+			if provider != "" {
+				// refused, naming the harness the story's agent runs on (ADR-0369)
+				on := harness
+				if it, err := repo.Get(args[0]); err == nil && on == "" {
+					on = agentHarness("", it.Agent)
+				}
+				return manifest.RetiredProvider("--provider", on, provider)
+			}
 			if clearAgent || f.Changed("harness") || f.Changed("model") || f.Changed("provider") || f.Changed("agent-config") || rf.given() {
-				next, err := editedAgent(repo, args[0], clearAgent, harness, model, provider, agentConfig, rf)
+				next, err := editedAgent(repo, args[0], clearAgent, f.Changed("provider"), harness, model, agentConfig, rf)
 				if err != nil {
 					return err
 				}
@@ -203,7 +211,7 @@ the item changed.`,
 				ch.Body = &body
 			}
 			if ch == (itemedit.Change{}) {
-				return fmt.Errorf("nothing to change: give --title, --nature, --tag, --topics, --clear-topics, --touches, --after, --clear-after, --parent, --harness, --model, --provider, --agent-config, a --role- flag, --unset-role, --clear-agent, --draft, --no-draft, a cost of delay or forecast flag, or --body-stdin (flai edit %s --show prints what is there)", args[0])
+				return fmt.Errorf("nothing to change: give --title, --nature, --tag, --topics, --clear-topics, --touches, --after, --clear-after, --parent, --harness, --model, --provider \"\", --agent-config, a --role- flag, --unset-role, --clear-agent, --draft, --no-draft, a cost of delay or forecast flag, or --body-stdin (flai edit %s --show prints what is there)", args[0])
 			}
 			orchestrator := os.Getenv("FLAI_ROLE") == guard.RoleOrchestrate
 			if noDraft && orchestrator {
@@ -297,9 +305,9 @@ the item changed.`,
 	f.StringVar(&parent, "parent", "", "the new parent: an epic for a story, a story for a task")
 	f.StringVar(&harness, "harness", "", "a story's agent: the harness that runs it")
 	f.StringVar(&model, "model", "", "a story's agent: the model it runs")
-	f.StringVar(&provider, "provider", "", "a story's agent: the provider its model's calls go to, a name the host sets with flai serve agent provider <name>")
+	f.StringVar(&provider, "provider", "", `a story's agent: retired (ADR-0369); "" removes its provider, and a harness carries its own, set with flai serve agent harness <name> --api --base-url --key-env`)
 	f.StringArrayVar(&agentConfig, "agent-config", nil, "a story's agent: an option, key=value, and key= to remove one (repeatable)")
-	f.BoolVar(&clearAgent, "clear-agent", false, "remove the story's agent; with --harness, --model, --provider, or --agent-config, replace it with exactly those")
+	f.BoolVar(&clearAgent, "clear-agent", false, "remove the story's agent; with --harness, --model, or --agent-config, replace it with exactly those")
 	rf.register(c, true)
 	f.BoolVar(&draft, "draft", false, "make a story in the backlog a draft, which must be finalized before it is ready")
 	f.BoolVar(&noDraft, "no-draft", false, "finalize a draft story, so that it may go to ready, recording who finalized it and when")

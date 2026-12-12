@@ -329,7 +329,7 @@ func TestSettingsHarnessAddsClonesTogglesAndRemoves(t *testing.T) {
 		{`{"name":"fast","enabled":true,"reset":true`, "enabled and reset exclude each other"},
 		{`{"name":"fast","add":true,"type":"claude-code","everywhere":true`, "add is the project's own, so everywhere is refused"},
 		{`{"name":"fast","remove":true,"everywhere":true`, "remove is the project's own"},
-		{`{"name":"fast","clone":"copy","program":"/opt/claude"`, "clone takes no program, args, guard, or deny_protected"},
+		{`{"name":"fast","clone":"copy","program":"/opt/claude"`, "clone takes no program, args, guard, deny_protected, or provider field"},
 		{`{"name":"fast","remove":true,"args":[]`, "remove takes no program"},
 		{`{"name":"fast","enabled":false,"guard":"none"`, "enabled takes no program"},
 		{`{"name":"fast","enabled":true,"deny_protected":true`, "enabled takes no program"},

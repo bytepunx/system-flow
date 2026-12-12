@@ -135,12 +135,11 @@ var flagReads = map[string]struct {
 
 // serveReads are the flai serve sub-commands that read in some form, each
 // with the sub-commands of its own it reads with: nil in any form, "" with
-// none. flai serve agent harness and provider, and flai serve forge, read
-// bare or with a name alone, and write with a setting, which writesHost
-// finds (ADR-0220).
+// none. flai serve agent harness and flai serve forge read bare or with a
+// name alone, and write with a setting, which writesHost finds (ADR-0220).
 var serveReads = map[string][]string{
 	"actions":    nil,
-	"agent":      {"", "show", "harness", "image", "provider"},
+	"agent":      {"", "show", "harness", "image"},
 	"budget":     {""},
 	"checks":     {"show"},
 	"components": {"show"},

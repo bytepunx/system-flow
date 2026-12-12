@@ -2,7 +2,11 @@ package cmd
 
 import (
 	"context"
+	"fmt"
+	"io"
+	"maps"
 	"os"
+	"slices"
 	"sort"
 	"strings"
 	"time"
@@ -16,28 +20,76 @@ import (
 	"github.com/bytepunx/system-flow/flai/internal/workitem"
 )
 
-// hostProviders are the host's providers for the dashboard's settings page
-// (S-0359): each entry's fields and whether the variables its key_env and
-// spend_key_env name are set and not empty in lookup's environment, never a
-// variable's value.
-func hostProviders(set map[string]manifest.Provider, lookup func(string) (string, bool)) map[string]any {
-	isSet := func(name string) bool {
-		if name == "" {
-			return false
-		}
-		value, ok := lookup(name)
-		return ok && value != ""
+// harnessProviderView is a harness's provider as flai shows it (ADR-0369
+// § 1): its api, base_url, key_env, spend_key_env, and models, and whether
+// the variables key_env and spend_key_env name are set and not empty in this
+// environment, never a variable's value.
+type harnessProviderView struct {
+	API         string            `json:"api"`
+	BaseURL     string            `json:"base_url"`
+	KeyEnv      string            `json:"key_env"`
+	KeySet      bool              `json:"key_set"`
+	SpendKeyEnv string            `json:"spend_key_env"`
+	SpendKeySet bool              `json:"spend_key_set"`
+	Models      map[string]string `json:"models"`
+}
+
+// providerView is the provider fields of the harness entry h as shown, its
+// models never nil.
+func providerView(h config.HarnessHost) harnessProviderView {
+	models := maps.Clone(h.Models)
+	if models == nil {
+		models = map[string]string{}
 	}
-	out := map[string]any{}
-	for name, p := range set {
-		models := p.Models
-		if models == nil {
-			models = map[string]string{}
-		}
-		out[name] = map[string]any{"api": p.API, "base_url": p.BaseURL, "key_env": p.KeyEnv, "models": models, "key_set": isSet(p.KeyEnv),
-			"spend_key_env": p.SpendKeyEnv, "spend_key_set": isSet(p.SpendKeyEnv)}
+	return harnessProviderView{API: h.API, BaseURL: h.BaseURL, KeyEnv: h.KeyEnv, KeySet: varSet(h.KeyEnv),
+		SpendKeyEnv: h.SpendKeyEnv, SpendKeySet: varSet(h.SpendKeyEnv), Models: models}
+}
+
+// varSet reports whether the environment variable name is set and not empty
+// in this environment; false for no name. It never gives the value.
+func varSet(name string) bool {
+	if name == "" {
+		return false
 	}
-	return out
+	value, ok := os.LookupEnv(name)
+	return ok && value != ""
+}
+
+// isZero reports whether the harness carries no provider field.
+func (p harnessProviderView) isZero() bool {
+	return p.API == "" && p.BaseURL == "" && p.KeyEnv == "" && p.SpendKeyEnv == "" && len(p.Models) == 0
+}
+
+// into sets p's fields on entry, a harness as the settings page gets it.
+func (p harnessProviderView) into(entry map[string]any) {
+	entry["api"], entry["base_url"], entry["models"] = p.API, p.BaseURL, p.Models
+	entry["key_env"], entry["key_set"] = p.KeyEnv, p.KeySet
+	entry["spend_key_env"], entry["spend_key_set"] = p.SpendKeyEnv, p.SpendKeySet
+}
+
+// write prints p under a harness's line, each line after indent: what the
+// gateway speaks and where, the variable that holds its key and whether it is
+// set in this environment, the same of the spend log's key where named, and
+// each model alias; nothing for a harness that carries no provider field.
+func (p harnessProviderView) write(w io.Writer, indent string) {
+	if p.isZero() {
+		return
+	}
+	fmt.Fprintf(w, "%sprovider: %s at %s, its key in the variable %s, %s\n", indent, orNone(p.API), orNone(p.BaseURL), orNone(p.KeyEnv), setSaid(p.KeySet))
+	if p.SpendKeyEnv != "" {
+		fmt.Fprintf(w, "%s  spend log read with the key in the variable %s, %s\n", indent, p.SpendKeyEnv, setSaid(p.SpendKeySet))
+	}
+	for _, alias := range slices.Sorted(maps.Keys(p.Models)) {
+		fmt.Fprintf(w, "%s  model %s: %s\n", indent, alias, p.Models[alias])
+	}
+}
+
+// setSaid says whether a variable is set in this environment.
+func setSaid(set bool) string {
+	if set {
+		return "set in this environment"
+	}
+	return "not set in this environment"
 }
 
 // hostHarnesses are the harnesses of agent, the settings that apply to a
@@ -50,7 +102,9 @@ func hostProviders(set map[string]manifest.Provider, lookup func(string) (string
 // (S-0508). from, when given, says for each where its entry comes from
 // (ADR-0261). The command's program and arguments are flai serve agent set's
 // command, never set here. A harness with outside folders, the folders
-// outside the project its agents reach, gives them (ADR-0289).
+// outside the project its agents reach, gives them (ADR-0289). A harness
+// that carries a provider field gives its provider, harnessProviderView's
+// fields (ADR-0369).
 func (a *app) hostHarnesses(agent config.AgentStart, from func(name string) string) map[string]any {
 	out := map[string]any{}
 	for _, n := range append(settable(), harness.Command) {
@@ -71,6 +125,9 @@ func (a *app) hostHarnesses(agent config.AgentStart, from func(name string) stri
 		if len(set.Outside) > 0 {
 			entry["outside"] = set.Outside
 		}
+		if p := providerView(set); !p.isZero() {
+			p.into(entry)
+		}
 		if from != nil {
 			entry["from"] = from(n)
 		}
@@ -85,12 +142,16 @@ func (a *app) hostHarnesses(agent config.AgentStart, from func(name string) stri
 // namedHarnessView is a harness of a project's list as the settings page
 // gets it (ADR-0367): its name, type, whether it is on, whether it is
 // Claude Code (Default), where its settings come from, and the settings it
-// sets, inline, with whether its type's adapter runs flai guard and can ask
-// before a protected write.
+// sets, inline, its provider's fields among them where set (ADR-0369), with
+// whether its type's adapter runs flai guard and can ask before a protected
+// write, and whether the variables its key_env and spend_key_env name are set
+// and not empty in this environment, never a value.
 type namedHarnessView struct {
 	config.NamedHarness
 	GuardCapable bool `json:"guard_capable"`
 	AskCapable   bool `json:"ask_capable"`
+	KeySet       bool `json:"key_set"`
+	SpendKeySet  bool `json:"spend_key_set"`
 }
 
 // namedHarnesses is the list of the project at root, or with root "" every
@@ -99,7 +160,7 @@ func namedHarnesses(agent config.AgentStart, root string) []namedHarnessView {
 	list := agent.ProjectHarnesses(root)
 	out := make([]namedHarnessView, 0, len(list))
 	for _, h := range list {
-		v := namedHarnessView{NamedHarness: h}
+		v := namedHarnessView{NamedHarness: h, KeySet: varSet(h.KeyEnv), SpendKeySet: varSet(h.SpendKeyEnv)}
 		if ad, ok := harness.Adapters[h.Type]; ok {
 			caps := ad.Capabilities()
 			v.GuardCapable, v.AskCapable = caps.Guard, caps.Ask
@@ -136,7 +197,6 @@ func (a *app) hostSettings(ctx context.Context, root string) any {
 		actions = append(actions, map[string]any{"name": n, "means": all[n],
 			"here": cfg.ActionEnabled(n, root), "everywhere": cfg.ActionEnabled(n, config.AllProjects)})
 	}
-	providers := hostProviders(cfg.Agent.Providers, os.LookupEnv)
 	// the project's command, name, and harnesses over every project's, each
 	// saying where it comes from, and every project's own beside them, the
 	// host-wide fallback (ADR-0261)
@@ -168,7 +228,7 @@ func (a *app) hostSettings(ctx context.Context, root string) any {
 		"actions": actions,
 		"agent": map[string]any{"name": agent.Name, "command": command,
 			"name_from": agentFrom(own.Name != "", cfg.Agent.Name != ""), "command_from": agentFrom(len(own.Command) > 0, len(cfg.Agent.Command) > 0),
-			"harnesses": harnesses, "providers": providers, "everywhere": everywhere,
+			"harnesses": harnesses, "everywhere": everywhere,
 			// the project's harnesses by name beside the map by type (ADR-0367)
 			"named_harnesses": namedHarnesses(cfg.Agent, root), "image": agentImageShown(cfg.Agent, root)},
 		"allowed_hosts": config.NormalizeAllowedHosts(cfg.Dashboard.AllowedHosts),

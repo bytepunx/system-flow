@@ -15,19 +15,28 @@ import (
 
 // S-0103: stories are created and edited over MCP with their agent: the
 // project's default filled in, what is given winning, and an edit that
-// replaces or removes it; a stale hash is refused, not overwritten.
+// replaces or removes it; a stale hash is refused, not overwritten. An agent
+// that names a provider is refused by both, naming the harness setting, and
+// an empty provider is none (ADR-0369).
 func TestItemNewAndEditCarryTheAgent(t *testing.T) {
 	t.Parallel()
 	f := setup(t)
-	f.repo.Manifest.Agent = &manifest.Agent{Harness: "claude-code", Model: "claude-opus-5-5", Provider: "litellm", Config: map[string]string{"effort": "high"}}
+	f.repo.Manifest.Agent = &manifest.Agent{Harness: "claude-code", Model: "claude-opus-5-5", Config: map[string]string{"effort": "high"}}
+	if _, failed := f.call(t, "item_new", map[string]any{"type": "story", "title": "Through a gateway", "agent": map[string]any{"provider": "litellm"}}); !strings.Contains(failed, "agent.provider litellm: an agent's provider is retired (ADR-0369)") ||
+		!strings.Contains(failed, "flai serve agent harness <name> --api <api> --base-url <url> --key-env <variable>") {
+		t.Errorf("item_new with a provider: %q", failed)
+	}
+	if items, _ := f.repo.List(false); slices.ContainsFunc(items, func(it *workitem.Item) bool { return it.Title == "Through a gateway" }) {
+		t.Error("a refused item_new creates nothing")
+	}
 
-	out, failed := f.call(t, "item_new", map[string]any{"type": "story", "title": "From an agent", "agent": map[string]any{"model": "claude-sonnet-5"}, "body": "## Goal\n\nSomething.\n\n## Acceptance criteria\n- [ ] it works\n\n## Tasks\n\n## Notes\n"})
+	out, failed := f.call(t, "item_new", map[string]any{"type": "story", "title": "From an agent", "agent": map[string]any{"model": "claude-sonnet-5", "provider": ""}, "body": "## Goal\n\nSomething.\n\n## Acceptance criteria\n- [ ] it works\n\n## Tasks\n\n## Notes\n"})
 	if failed != "" {
 		t.Fatal(failed)
 	}
 	id := out["id"].(string)
 	agent := out["agent"].(map[string]any)
-	if agent["harness"] != "claude-code" || agent["model"] != "claude-sonnet-5" || agent["provider"] != "litellm" || agent["config"].(map[string]any)["effort"] != "high" {
+	if agent["harness"] != "claude-code" || agent["model"] != "claude-sonnet-5" || agent["provider"] != nil || agent["config"].(map[string]any)["effort"] != "high" {
 		t.Errorf("created with: %v", agent)
 	}
 	if !strings.Contains(out["body"].(string), "Something.") {
@@ -39,12 +48,16 @@ func TestItemNewAndEditCarryTheAgent(t *testing.T) {
 	if got["default_agent"].(map[string]any)["model"] != "claude-opus-5-5" || len(hash) != 64 {
 		t.Errorf("item_get: %v", got)
 	}
-	ed, failed := f.call(t, "item_edit", map[string]any{"id": id, "hash": hash, "agent": map[string]any{"harness": "opencode", "model": "gpt-5.1", "provider": "openrouter"}})
+	if _, failed := f.call(t, "item_edit", map[string]any{"id": id, "hash": hash, "agent": map[string]any{"harness": "opencode", "provider": "openrouter"}}); !strings.Contains(failed, "agent.provider openrouter: an agent's provider is retired (ADR-0369)") ||
+		!strings.Contains(failed, "flai serve agent harness opencode --api <api>") {
+		t.Errorf("item_edit with a provider: %q", failed)
+	}
+	ed, failed := f.call(t, "item_edit", map[string]any{"id": id, "hash": hash, "agent": map[string]any{"harness": "opencode", "model": "gpt-5.1", "provider": ""}})
 	if failed != "" || strings.Join(toStrings(ed["changed"]), ",") != "agent" {
 		t.Fatalf("replace: %v %s", ed, failed)
 	}
 	got, _ = f.call(t, "item_get", map[string]any{"id": id})
-	if a := got["agent"].(map[string]any); a["harness"] != "opencode" || a["provider"] != "openrouter" || a["config"] != nil {
+	if a := got["agent"].(map[string]any); a["harness"] != "opencode" || a["provider"] != nil || a["config"] != nil {
 		t.Errorf("replaced exactly: %v", a)
 	}
 	if _, failed := f.call(t, "item_edit", map[string]any{"id": id, "hash": hash, "title": "Stale"}); !strings.Contains(failed, "changed") {
@@ -58,9 +71,6 @@ func TestItemNewAndEditCarryTheAgent(t *testing.T) {
 	}
 	if _, failed := f.call(t, "item_edit", map[string]any{"id": id}); !strings.Contains(failed, "nothing to change") {
 		t.Errorf("empty edit: %q", failed)
-	}
-	if _, failed := f.call(t, "item_edit", map[string]any{"id": id, "agent": map[string]any{"provider": "Lite LLM"}}); !strings.Contains(failed, "not a name such as litellm") {
-		t.Errorf("an invalid provider: %q", failed)
 	}
 	if _, failed := f.call(t, "item_new", map[string]any{"type": "epic", "title": "E", "agent": map[string]any{"model": "x"}}); !strings.Contains(failed, "only a story carries an agent") {
 		t.Errorf("an epic's agent: %q", failed)

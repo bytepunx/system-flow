@@ -23,14 +23,14 @@ import (
 // are, gated by the settings host action, which only a shell turns on and
 // off. What the host's configuration keeps for every project (the agent's
 // command and harnesses, kept per project since ADR-0261 over a host-wide
-// fallback, the providers, the checks, kept per project since ADR-0341, the
+// fallback, each with the provider it carries since ADR-0369, the checks,
+// kept per project since ADR-0341, the
 // import folders, the dashboard token and accepted hosts) needs it on for
 // every project; what belongs to one project (its host actions, its default
 // agent, its shared paths, its MCP token) needs it on for that project.
 
 var (
-	agentName   = regexp.MustCompile(`^[a-z][a-z0-9-]{0,31}$`)
-	harnessName = regexp.MustCompile(`^[a-z][a-z0-9._-]{0,63}$`)
+	agentName = regexp.MustCompile(`^[a-z][a-z0-9-]{0,31}$`)
 	// itemLike is an entry flai shared check reads as a work item's ID, not
 	// a path.
 	itemLike     = regexp.MustCompile(`^[EeSsTt]-\d+$`)
@@ -171,59 +171,66 @@ func sharedCheck(_ channel.Project, raw json.RawMessage) ([]string, string, *cha
 	return args, "", nil
 }
 
-// providerEdit is settings.provider's command line (S-0359, ADR-0129): flai
-// serve agent provider with a flag for each field given, the model aliases in
-// order, or --reset alone. Each value is checked for its shape first, since
-// it becomes an argument; whether a new entry is whole is flai's to say. An
-// empty models leaves the entry's aliases, as the command does without
-// --model.
-func providerEdit(_ channel.Project, raw json.RawMessage) ([]string, string, *channel.Error) {
-	var in struct {
-		Name    string            `json:"name"`
-		API     string            `json:"api"`
-		BaseURL string            `json:"base_url"`
-		KeyEnv  string            `json:"key_env"`
-		Models  map[string]string `json:"models"`
-		Reset   bool              `json:"reset"`
+// harnessProvider is the provider fields settings.harness is given (ADR-0369
+// § 1): each one absent leaves it, and an empty string or, for models, an
+// empty object clears it.
+type harnessProvider struct {
+	API         *string            `json:"api"`
+	BaseURL     *string            `json:"base_url"`
+	KeyEnv      *string            `json:"key_env"`
+	SpendKeyEnv *string            `json:"spend_key_env"`
+	Models      *map[string]string `json:"models"`
+}
+
+// given reports whether any field is.
+func (p harnessProvider) given() bool {
+	return p.API != nil || p.BaseURL != nil || p.KeyEnv != nil || p.SpendKeyEnv != nil || p.Models != nil
+}
+
+// flags are flai serve agent harness's provider flags for p, --api,
+// --base-url, --key-env, --spend-key-env, and a --model for each alias in
+// order, or --model= alone to clear them, for the harness name. Each value
+// set is checked for its shape first, since it becomes an argument; whether
+// the provider is whole is flai's to say.
+func (p harnessProvider) flags(name string) ([]string, *channel.Error) {
+	value := func(v *string) string {
+		if v == nil {
+			return ""
+		}
+		return *v
 	}
-	if e := params(raw, &in); e != nil {
-		return nil, "", e
+	var models map[string]string
+	if p.Models != nil {
+		models = *p.Models
 	}
-	if !harnessName.MatchString(in.Name) {
-		return nil, "", bad("%q is not a provider name such as litellm or openrouter (lower case letters, digits, . _ -)", in.Name)
+	shape := manifest.Provider{API: value(p.API), BaseURL: value(p.BaseURL), KeyEnv: value(p.KeyEnv), SpendKeyEnv: value(p.SpendKeyEnv), Models: models}
+	if problems := shape.Problems("agent.harnesses." + name); len(problems) > 0 {
+		return nil, bad("%s", strings.Join(problems, "; "))
 	}
-	p := manifest.Provider{API: in.API, BaseURL: in.BaseURL, KeyEnv: in.KeyEnv, Models: in.Models}
-	given := p.API != "" || p.BaseURL != "" || p.KeyEnv != "" || len(p.Models) > 0
-	args := []string{"serve", "agent", "provider", in.Name}
-	switch {
-	case in.Reset && given:
-		return nil, "", bad("reset takes no other field: it removes provider %s whole", in.Name)
-	case in.Reset:
-		return append(args, "--reset"), "", nil
-	case !given:
-		return nil, "", bad("nothing to set: give api, base_url, key_env, models, or reset")
+	var args []string
+	for _, f := range []struct {
+		flag string
+		v    *string
+	}{{"--api", p.API}, {"--base-url", p.BaseURL}, {"--key-env", p.KeyEnv}, {"--spend-key-env", p.SpendKeyEnv}} {
+		if f.v != nil {
+			args = append(args, f.flag+"="+*f.v)
+		}
 	}
-	if problems := p.Problems("agent.providers." + in.Name); len(problems) > 0 {
-		return nil, "", bad("%s", strings.Join(problems, "; "))
+	if p.Models == nil {
+		return args, nil
 	}
-	if p.API != "" {
-		args = append(args, "--api="+p.API)
+	if len(models) == 0 {
+		return append(args, "--model="), nil
 	}
-	if p.BaseURL != "" {
-		args = append(args, "--base-url="+p.BaseURL)
-	}
-	if p.KeyEnv != "" {
-		args = append(args, "--key-env="+p.KeyEnv)
-	}
-	aliases := make([]string, 0, len(p.Models))
-	for alias := range p.Models {
+	aliases := make([]string, 0, len(models))
+	for alias := range models {
 		aliases = append(aliases, alias)
 	}
 	sort.Strings(aliases)
 	for _, alias := range aliases {
-		args = append(args, "--model="+alias+"="+p.Models[alias])
+		args = append(args, "--model="+alias+"="+models[alias])
 	}
-	return args, "", nil
+	return args, nil
 }
 
 // manifestChange is what settings.manifest is asked: the strategic agents'
@@ -463,7 +470,7 @@ func settingArg(s manifest.Setting, raw json.RawMessage) (string, string) {
 		dec.DisallowUnknownFields()
 		var a manifest.Agent
 		if !bytes.HasPrefix(bytes.TrimSpace(raw), []byte("{")) || dec.Decode(&a) != nil {
-			return "", `is an agent, an object such as {"harness":"claude-code","model":"claude-sonnet-5"} with harness, model, provider, config, and roles only; {} unsets it`
+			return "", `is an agent, an object such as {"harness":"claude-code","model":"claude-sonnet-5"} with harness, model, config, and roles only; {} unsets it`
 		}
 		if err := a.Validate(); err != nil {
 			return "", err.Error()
@@ -580,6 +587,13 @@ func harnessLifecycle(add bool, typ string, clone *string, enabled *bool, remove
 	return flags, given[0], nil
 }
 
+// asRule is sp with flai's exit 1, its refusal of what it was asked,
+// answered as a rule with flai's reason.
+func asRule(sp spec) spec {
+	sp.exits = map[int]int{1: Rule}
+	return sp
+}
+
 func settingsSpecs() map[string]spec {
 	project := func(what string, b func(p channel.Project, raw json.RawMessage) ([]string, string, *channel.Error)) spec {
 		return spec{action: ActionSettings, describe: settingsDone(what), say: sayArgs(b), build: b}
@@ -609,15 +623,15 @@ func settingsSpecs() map[string]spec {
 			if err := in.Agent.Validate(); err != nil {
 				return nil, "", bad("%s", err)
 			}
+			if err := manifest.RetiredProvider("agent.provider", in.Agent.Harness, in.Agent.Provider); err != nil {
+				return nil, "", bad("%s", err)
+			}
 			args := []string{"agent", "set", "--replace", "--autocommit", "--trailer=" + Trailer}
 			if in.Agent.Harness != "" {
 				args = append(args, "--harness="+in.Agent.Harness)
 			}
 			if in.Agent.Model != "" {
 				args = append(args, "--model="+in.Agent.Model)
-			}
-			if in.Agent.Provider != "" {
-				args = append(args, "--provider="+in.Agent.Provider)
 			}
 			for _, k := range in.Agent.ConfigKeys() {
 				if strings.TrimSpace(in.Agent.Config[k]) == "" {
@@ -717,8 +731,12 @@ func settingsSpecs() map[string]spec {
 		// or by its adapter's type: what it is on this host, and the
 		// arguments that say what its agent may do; args null leaves them, []
 		// means none. guard ("none" or "") and deny_protected are what the
-		// operator lifts on it (ADR-0131); absent leaves them. The command
-		// takes only those and reset: its program and arguments are
+		// operator lifts on it (ADR-0131); absent leaves them. api, base_url,
+		// key_env, spend_key_env, and models are the provider it carries
+		// (ADR-0369), flai serve agent harness's --api, --base-url,
+		// --key-env, --spend-key-env, and --model: absent leaves each, ""
+		// clears it, and models replaces the aliases, {} clearing them. The
+		// command takes only those and reset: its program and arguments are
 		// settings.agent's. add with type adds the harness to the project,
 		// with the settings above if given; clone copies it under a new name;
 		// enabled true or false turns it on or off; remove deletes the
@@ -727,9 +745,12 @@ func settingsSpecs() map[string]spec {
 		// time, never with reset or everywhere, since each is the project's
 		// own, and only add takes settings. The entry is the project's own
 		// (ADR-0261), or with everywhere true every project's, the host-wide
-		// fallback, as settings.agent's scope is.
-		"settings.harness": hostwide("a harness added, cloned, turned on or off, or removed, or its program, arguments, guard, or deny_protected changed", func(_ channel.Project, raw json.RawMessage) ([]string, string, *channel.Error) {
+		// fallback, as settings.agent's scope is. flai exits 1 refusing a
+		// value or a provider that is not whole: it is answered as a rule,
+		// with flai's reason.
+		"settings.harness": asRule(hostwide("a harness added, cloned, turned on or off, or removed, or its program, arguments, guard, deny_protected, or provider changed", func(_ channel.Project, raw json.RawMessage) ([]string, string, *channel.Error) {
 			var in struct {
+				harnessProvider
 				Name          string          `json:"name"`
 				Program       string          `json:"program"`
 				Args          json.RawMessage `json:"args"`
@@ -751,27 +772,30 @@ func settingsSpecs() map[string]spec {
 			}
 			hasArgs := len(in.Args) > 0 && string(in.Args) != "null"
 			if (in.Name == "command" || (in.Add && in.Type == "command")) && (in.Program != "" || hasArgs) {
-				return nil, "", bad("the command's program and arguments are set with settings.agent; a harness of type command takes only guard, deny_protected, and reset")
+				return nil, "", bad("the command's program and arguments are set with settings.agent; a harness of type command takes only guard, deny_protected, the provider's fields, and reset")
 			}
 			life, which, e := harnessLifecycle(in.Add, in.Type, in.Clone, in.Enabled, in.Remove)
 			if e != nil {
 				return nil, "", e
 			}
 			if len(life) > 0 {
-				settings := in.Program != "" || hasArgs || in.Guard != nil || in.DenyProtected != nil
+				settings := in.Program != "" || hasArgs || in.Guard != nil || in.DenyProtected != nil || in.given()
 				switch {
 				case in.Reset:
 					return nil, "", bad("%s and reset exclude each other: give one at a time", which)
 				case in.Everywhere:
 					return nil, "", bad("%s is the project's own, so everywhere is refused with it (ADR-0367)", which)
 				case settings && !in.Add:
-					return nil, "", bad("%s takes no program, args, guard, or deny_protected: send it alone, then set them", which)
+					return nil, "", bad("%s takes no program, args, guard, deny_protected, or provider field: send it alone, then set them", which)
 				}
 			}
 			args := append([]string{"serve", "agent", "harness", in.Name}, projectScope(in.Everywhere)...)
 			args = append(args, life...)
 			fixed := len(args)
 			if in.Reset {
+				if in.given() {
+					return nil, "", bad("reset clears the provider with the rest: give it alone, or the fields to set without it")
+				}
 				return append(args, "--reset"), "", nil
 			}
 			if in.Program != "" {
@@ -789,6 +813,11 @@ func settingsSpecs() map[string]spec {
 			if in.DenyProtected != nil {
 				args = append(args, "--deny-protected="+strconv.FormatBool(*in.DenyProtected))
 			}
+			provider, e := in.flags(in.Name)
+			if e != nil {
+				return nil, "", e
+			}
+			args = append(args, provider...)
 			if hasArgs {
 				var list []string
 				if err := json.Unmarshal(in.Args, &list); err != nil {
@@ -800,17 +829,10 @@ func settingsSpecs() map[string]spec {
 				args = append(append(args, "--"), list...)
 			}
 			if len(args) == fixed && len(life) == 0 {
-				return nil, "", bad("nothing to set: give program, args, guard, deny_protected, or reset, or add with type, clone, enabled, or remove")
+				return nil, "", bad("nothing to set: give program, args, guard, deny_protected, api, base_url, key_env, spend_key_env, models, or reset, or add with type, clone, enabled, or remove")
 			}
 			return args, "", nil
-		}),
-
-		// settings.provider: where the model calls of a story's agent that
-		// names a provider go, on this host (S-0359, ADR-0129), never its key.
-		// flai exits 1 refusing an entry that is not whole or a value it does
-		// not take: it is answered as a rule, with flai's reason.
-		"settings.provider": {action: ActionSettings, hostwide: true, exits: map[int]int{1: Rule},
-			describe: settingsDone("a provider set or removed"), say: sayArgs(providerEdit), build: providerEdit},
+		})),
 
 		// settings.check: one of the project's own named check commands on
 		// this host, or null to remove it (ADR-0341 §1). It changes the

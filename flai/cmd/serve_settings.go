@@ -22,7 +22,8 @@ func newServeSettingsCmd(a *app) *cobra.Command {
 		Short: "Print this host's settings as the dashboard's settings page has them for the project in this folder",
 		Long: `Prints what the dashboard's settings page is given for the project in the
 working directory: the host actions, here and everywhere; the agent, its
-harnesses and providers, and how the project's agent images are made, your
+harnesses and the provider each carries, with whether the variable that holds
+its key is set in this environment (ADR-0369), and how the project's agent images are made, your
 build command or flai's own pull and build, and whether flai serve makes them
 by itself; the checks; the folders named for import; the
 projects flai serve serves; planning; and the project's HTTP MCP server,
@@ -86,27 +87,23 @@ type hostSettingsView struct {
 			Login   string            `json:"login"`
 			Outside []string          `json:"outside"`
 		} `json:"harnesses"`
-		// NamedHarnesses is the project's list by name (ADR-0367).
+		// NamedHarnesses is the project's list by name (ADR-0367), each
+		// with the provider it carries (ADR-0369).
 		NamedHarnesses []struct {
 			Name    string `json:"name"`
 			Type    string `json:"type"`
 			Enabled bool   `json:"enabled"`
 			From    string `json:"from"`
+			harnessProviderView
 		} `json:"named_harnesses"`
-		Providers map[string]struct {
-			API    string `json:"api"`
-			KeyEnv string `json:"key_env"`
-			KeySet bool   `json:"key_set"`
-		} `json:"providers"`
 		Image struct {
 			Command []string `json:"command"`
 			Auto    bool     `json:"auto"`
 		} `json:"image"`
 	} `json:"agent"`
 	DefaultAgent *struct {
-		Harness  string `json:"harness"`
-		Model    string `json:"model"`
-		Provider string `json:"provider"`
+		Harness string `json:"harness"`
+		Model   string `json:"model"`
 	} `json:"default_agent"`
 	AllowedHosts string `json:"allowed_hosts"`
 	// Checks is the project's own on this host, ChecksHostWide the host-wide
@@ -243,22 +240,15 @@ func writeHostSettings(w io.Writer, name, root string, v hostSettingsView) {
 	}
 	for _, h := range v.Agent.NamedHarnesses {
 		fmt.Fprintf(w, "    %s: %s, %s, from %s\n", h.Name, h.Type, onOff(h.Enabled), harnessFrom(h.From))
-	}
-	for _, n := range slices.Sorted(maps.Keys(v.Agent.Providers)) {
-		p := v.Agent.Providers[n]
-		key := "not set"
-		if p.KeySet {
-			key = "set"
-		}
-		fmt.Fprintf(w, "  provider %s: %s, key %s %s\n", n, p.API, orNone(p.KeyEnv), key)
+		h.write(w, "      ")
 	}
 	imageCommand := "none, flai's own pull and build"
 	if len(v.Agent.Image.Command) > 0 {
 		imageCommand = strings.Join(v.Agent.Image.Command, " ")
 	}
 	fmt.Fprintf(w, "  image: command %s, auto %s\n", imageCommand, onOff(v.Agent.Image.Auto))
-	if d := v.DefaultAgent; d != nil && (d.Harness != "" || d.Model != "" || d.Provider != "") {
-		fmt.Fprintf(w, "default agent: %s\n", strings.Join(nonEmpty(d.Harness, d.Model, d.Provider), " "))
+	if d := v.DefaultAgent; d != nil && (d.Harness != "" || d.Model != "") {
+		fmt.Fprintf(w, "default agent: %s\n", strings.Join(nonEmpty(d.Harness, d.Model), " "))
 	}
 	writeSettingsChecks(w, v)
 	fmt.Fprintf(w, "import roots: %s\n", orNone(strings.Join(v.ImportRoots, ", ")))

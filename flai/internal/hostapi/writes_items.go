@@ -466,7 +466,7 @@ func itemWriteSpecs() map[string]spec {
 			if len(in.Agent) > 0 {
 				var agent *manifest.Agent
 				if err := json.Unmarshal(in.Agent, &agent); err != nil {
-					return nil, "", bad("agent is an object with harness, model, provider, config, and roles, or null: %s", err)
+					return nil, "", bad("agent is an object with harness, model, config, and roles, or null: %s", err)
 				}
 				more, e := agentArgs(agent)
 				if e != nil {

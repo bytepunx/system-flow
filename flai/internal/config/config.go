@@ -540,43 +540,6 @@ func (a AgentStart) WithAutoRestarts(n int) (AgentStart, error) {
 	return a, nil
 }
 
-// WithProvider returns the settings with the provider name set to p, refusing
-// a name that is not one and an entry manifest.HostProviderProblems refuses,
-// such as one without its api, base_url, or key_env. The map is copied.
-func (a AgentStart) WithProvider(name string, p manifest.Provider) (AgentStart, error) {
-	if err := checkProviders(map[string]manifest.Provider{name: p}); err != nil {
-		return a, err
-	}
-	next := maps.Clone(a.Providers)
-	if next == nil {
-		next = map[string]manifest.Provider{}
-	}
-	next[name] = p
-	a.Providers = next
-	return a, nil
-}
-
-// WithoutProvider returns the settings without the provider name. The map is
-// copied.
-func (a AgentStart) WithoutProvider(name string) AgentStart {
-	next := maps.Clone(a.Providers)
-	delete(next, name)
-	if len(next) == 0 {
-		next = nil
-	}
-	a.Providers = next
-	return a
-}
-
-// checkProviders refuses providers manifest.HostProviderProblems finds wrong,
-// with every problem, each naming the setting that fixes it.
-func checkProviders(providers map[string]manifest.Provider) error {
-	if errs := manifest.HostProviderProblems(providers); len(errs) > 0 {
-		return errors.New(strings.Join(errs, "; "))
-	}
-	return nil
-}
-
 // checkAutoRestarts refuses a negative count of automatic restarts.
 func checkAutoRestarts(n int) error {
 	if n < 0 {
@@ -901,8 +864,9 @@ func (a AgentStart) WithHarness(name string, h HarnessHost) (AgentStart, error) 
 // checkHarnesses refuses a harness entry whose name CheckHarnessName
 // refuses, whose type checkType refuses, whose guard checkGuard refuses,
 // whose container settings checkContainer refuses, whose outside folders
-// checkOutside refuses, or whose provider checkProvider refuses; and, in the host-wide map, hostWide, an entry named
-// DefaultHarness, which is the host-wide entry named DefaultHarnessType.
+// checkOutside refuses, or whose provider checkProvider refuses; and, in the
+// host-wide map, hostWide, an entry named DefaultHarness, which is the
+// host-wide entry named DefaultHarnessType.
 func checkHarnesses(harnesses map[string]HarnessHost, hostWide bool) error {
 	var errs []string
 	for _, name := range slices.Sorted(maps.Keys(harnesses)) {

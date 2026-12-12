@@ -1367,12 +1367,15 @@ func TestServeAgentConfigCarriesTheLiftsAndAutoApprove(t *testing.T) {
 	}
 }
 
-// S-0349 (ADR-0129): a provider's entry is the operator's, set, shown,
-// changed field by field, and removed on the host; a new entry is whole, a
-// refused value changes nothing, clear keeps the providers, and nothing the
-// command prints or writes holds the key, which no flag takes and the
-// command never reads.
-func TestServeAgentProvider(t *testing.T) {
+// S-0945, ADR-0369 § 1: a harness carries its own provider, set with flai
+// serve agent harness's --api, --base-url, --key-env, --spend-key-env, and
+// --model on a project's harness and every project's alike: the first three
+// together, each value checked as config checks it, a refused value
+// changing nothing; the flags given change those fields, --model replacing
+// the aliases and "" clearing them; show lists each with whether its key's
+// variable is set here; --reset clears it with the rest; and nothing printed
+// or written holds a key, which no flag takes.
+func TestServeAgentHarnessCarriesAProvider(t *testing.T) {
 	cfgPath := filepath.Join(t.TempDir(), "cfg.json")
 	useConfig(t, cfgPath)
 	const key = "sk-never-shown-0123456789"
@@ -1381,98 +1384,167 @@ func TestServeAgentProvider(t *testing.T) {
 	t.Setenv("LITELLM_MASTER_KEY", masterKey)
 	root := tempProject(t)
 	var seen strings.Builder
-	run := func(args ...string) (string, string, int) {
+	run := func(name string, args ...string) (string, string, int) {
 		t.Helper()
-		out, errOut, code := runIn(t, root, append([]string{"serve", "agent", "provider"}, args...)...)
+		out, errOut, code := runIn(t, root, append([]string{"serve", "agent", "harness", name}, args...)...)
 		seen.WriteString(out + errOut)
 		return out, errOut, code
 	}
-	saved := func() map[string]manifest.Provider {
+	saved := func() config.HarnessHost {
 		t.Helper()
-		cfg, _, err := config.Load(cfgPath)
-		if err != nil {
-			t.Fatal(err)
-		}
-		return cfg.Agent.Providers
+		return ownHarnesses(t, root)["LiteLLM"]
 	}
-	if out, _, _ := run(); !strings.Contains(out, "no provider is set on this host; add one with flai serve agent provider <name> --api <api> --base-url <url> --key-env <variable>") {
-		t.Errorf("none set: %s", out)
+	if _, errOut, code := run("LiteLLM", "--add", "--type", "claude-code", "--api", "openai-chat"); code == 0 ||
+		!strings.Contains(errOut, "agent.harnesses.LiteLLM has no base_url; set it with flai serve agent harness LiteLLM --base-url") || !saved().IsZero() {
+		t.Errorf("a provider is whole: %d %s %+v", code, errOut, saved())
 	}
-	if out, _, _ := run("litellm"); !strings.Contains(out, "provider litellm has no entry on this host; add it with flai serve agent provider litellm --api") {
-		t.Errorf("a name with no entry: %s", out)
-	}
-	if _, errOut, code := run("litellm", "--api", "openai-chat"); code == 0 || !strings.Contains(errOut, "has no base_url; set it with flai serve agent provider litellm --base-url") || saved() != nil {
-		t.Errorf("a new entry must be whole: %d %s %+v", code, errOut, saved())
-	}
-	out, errOut, code := run("litellm", "--api", "openai-chat", "--base-url", "http://127.0.0.1:4000", "--key-env", "LITELLM_API_KEY", "--model", "opus=anthropic/claude-opus-5-5", "--model", "sonnet=anthropic/claude-sonnet-5")
-	if code != 0 || !strings.Contains(out, "provider litellm: openai-chat at http://127.0.0.1:4000, its key in the variable LITELLM_API_KEY\n  model opus: anthropic/claude-opus-5-5\n  model sonnet: anthropic/claude-sonnet-5\n") {
+	out, errOut, code := run("LiteLLM", "--add", "--type", "claude-code", "--api", "anthropic-messages", "--base-url", "http://127.0.0.1:4000", "--key-env", "LITELLM_API_KEY",
+		"--model", "opus=anthropic/claude-opus-5-5", "--model", "sonnet=anthropic/claude-sonnet-5")
+	if code != 0 || !strings.Contains(out, "  LiteLLM: claude-code, on, from this project\n    provider: anthropic-messages at http://127.0.0.1:4000, its key in the variable LITELLM_API_KEY, set in this environment\n"+
+		"      model opus: anthropic/claude-opus-5-5\n      model sonnet: anthropic/claude-sonnet-5\n") {
 		t.Fatalf("set: %d %s %s", code, out, errOut)
 	}
-	if out, _, _ := run("litellm"); !strings.Contains(out, "provider litellm: openai-chat at http://127.0.0.1:4000") {
-		t.Errorf("print: %s", out)
+	want := config.HarnessHost{Type: "claude-code", API: "anthropic-messages", BaseURL: "http://127.0.0.1:4000", KeyEnv: "LITELLM_API_KEY",
+		Models: map[string]string{"opus": "anthropic/claude-opus-5-5", "sonnet": "anthropic/claude-sonnet-5"}}
+	if got := saved(); !reflect.DeepEqual(got, want) {
+		t.Errorf("saved:\n got %+v\nwant %+v", got, want)
 	}
 	// the flags given change those fields; --model given replaces the aliases
-	run("litellm", "--base-url", "https://litellm.example.com", "--model", "haiku=anthropic/claude-haiku-4-5")
-	want := manifest.Provider{API: "openai-chat", BaseURL: "https://litellm.example.com", KeyEnv: "LITELLM_API_KEY", Models: map[string]string{"haiku": "anthropic/claude-haiku-4-5"}}
-	if got := saved(); !reflect.DeepEqual(got, map[string]manifest.Provider{"litellm": want}) {
-		t.Errorf("update: %+v", got)
+	run("LiteLLM", "--base-url", "https://litellm.example.com", "--model", "haiku=anthropic/claude-haiku-4-5")
+	want.BaseURL, want.Models = "https://litellm.example.com", map[string]string{"haiku": "anthropic/claude-haiku-4-5"}
+	if got := saved(); !reflect.DeepEqual(got, want) {
+		t.Errorf("update:\n got %+v\nwant %+v", got, want)
 	}
-	run("litellm", "--api", "anthropic-messages")
-	want.API = "anthropic-messages"
-	if got := saved()["litellm"]; !reflect.DeepEqual(got, want) {
-		t.Errorf("--api alone keeps the rest: %+v", got)
-	}
-	if js, _, _ := run("litellm", "--json"); !strings.Contains(js, `"litellm": {`) || !strings.Contains(js, `"key_env": "LITELLM_API_KEY"`) || strings.Contains(js, "spend_key_env") {
-		t.Errorf("--json: %s", js)
-	}
-	// S-0357: --spend-key-env names the variable of the key that reads the
-	// spend log, shown where set, and an empty value clears it
-	out, errOut, code = run("litellm", "--spend-key-env", "LITELLM_MASTER_KEY")
-	if code != 0 || !strings.Contains(out, "its key in the variable LITELLM_API_KEY\n  spend log read with the key in the variable LITELLM_MASTER_KEY\n  model haiku:") {
+	out, errOut, code = run("LiteLLM", "--spend-key-env", "LITELLM_MASTER_KEY")
+	if code != 0 || !strings.Contains(out, "set in this environment\n      spend log read with the key in the variable LITELLM_MASTER_KEY, set in this environment\n      model haiku:") {
 		t.Errorf("--spend-key-env: %d %s %s", code, out, errOut)
 	}
-	if got, w := saved()["litellm"], (manifest.Provider{API: want.API, BaseURL: want.BaseURL, KeyEnv: want.KeyEnv, SpendKeyEnv: "LITELLM_MASTER_KEY", Models: want.Models}); !reflect.DeepEqual(got, w) {
-		t.Errorf("--spend-key-env keeps the rest: %+v", got)
+	js, _, _ := run("LiteLLM", "--json")
+	var shown struct {
+		Named []struct {
+			Name        string            `json:"name"`
+			API         string            `json:"api"`
+			BaseURL     string            `json:"base_url"`
+			KeyEnv      string            `json:"key_env"`
+			KeySet      bool              `json:"key_set"`
+			SpendKeyEnv string            `json:"spend_key_env"`
+			SpendKeySet bool              `json:"spend_key_set"`
+			Models      map[string]string `json:"models"`
+		} `json:"named_harnesses"`
 	}
-	if js, _, _ := run("litellm", "--json"); !strings.Contains(js, `"spend_key_env": "LITELLM_MASTER_KEY"`) {
-		t.Errorf("--json with spend_key_env: %s", js)
+	if err := json.Unmarshal([]byte(js), &shown); err != nil || len(shown.Named) != 2 || shown.Named[1].Name != "LiteLLM" || shown.Named[1].API != "anthropic-messages" ||
+		shown.Named[1].BaseURL != want.BaseURL || shown.Named[1].KeyEnv != "LITELLM_API_KEY" || !shown.Named[1].KeySet ||
+		shown.Named[1].SpendKeyEnv != "LITELLM_MASTER_KEY" || !shown.Named[1].SpendKeySet || shown.Named[1].Models["haiku"] != "anthropic/claude-haiku-4-5" || shown.Named[0].KeySet {
+		t.Errorf("--json lists the provider and whether its variables are set: %v %s", err, js)
 	}
-	if out, _, _ := run("litellm", "--spend-key-env", ""); strings.Contains(out, "spend log") || !reflect.DeepEqual(saved()["litellm"], want) {
-		t.Errorf("--spend-key-env \"\" clears it: %s %+v", out, saved()["litellm"])
+	if out, _, _ := run("LiteLLM", "--spend-key-env", ""); strings.Contains(out, "spend log") || !reflect.DeepEqual(saved(), want) {
+		t.Errorf("--spend-key-env \"\" clears it: %s %+v", out, saved())
+	}
+	t.Setenv("LITELLM_API_KEY", "")
+	if out, _, _ := runIn(t, root, "serve", "agent", "harness"); !strings.Contains(out, "its key in the variable LITELLM_API_KEY, not set in this environment\n") {
+		t.Errorf("an empty variable is not set: %s", out)
 	}
 	for _, bad := range []struct {
 		args []string
 		want string
 	}{
-		{[]string{"litellm", "--api", "bedrock"}, "is not an API flai speaks"},
-		{[]string{"litellm", "--base-url", "litellm.example.com"}, "is not an absolute http or https URL"},
-		{[]string{"litellm", "--key-env", "litellm-key"}, "is not the name of an environment variable"},
-		{[]string{"litellm", "--spend-key-env", masterKey}, "spend_key_env is not the name of an environment variable"},
-		{[]string{"litellm", "--model", "opus"}, "is not alias=name"},
-		{[]string{"--api", "openai-chat"}, "name the provider"},
-		{[]string{"litellm", "--reset", "--api", "openai-chat"}, "--reset takes no other flag"},
-		{[]string{"lite llm", "--api", "openai-chat", "--base-url", "https://x.example.com", "--key-env", "X"}, "is not a provider name"},
+		{[]string{"--api", "bedrock"}, "is not an API flai speaks"},
+		{[]string{"--base-url", "litellm.example.com"}, "is not an absolute http or https URL"},
+		{[]string{"--key-env", "litellm-key"}, "agent.harnesses.LiteLLM.key_env is not the name of an environment variable"},
+		{[]string{"--spend-key-env", masterKey}, "spend_key_env is not the name of an environment variable"},
+		{[]string{"--model", "opus"}, "is not alias=name"},
+		{[]string{"--model", "opus=has space"}, "is not a model ID"},
+		{[]string{"--api", ""}, "agent.harnesses.LiteLLM has no api; set it with flai serve agent harness LiteLLM --api"},
+		{[]string{"--reset", "--api", "openai-chat"}, "--reset takes neither"},
 	} {
-		if _, errOut, code := run(bad.args...); code == 0 || !strings.Contains(errOut, bad.want) {
+		if _, errOut, code := run("LiteLLM", bad.args...); code == 0 || !strings.Contains(errOut, bad.want) {
 			t.Errorf("%q is refused, saying why: %d %s", bad.args, code, errOut)
 		}
 	}
-	if got := saved()["litellm"]; !reflect.DeepEqual(got, want) {
+	if got := saved(); !reflect.DeepEqual(got, want) {
 		t.Errorf("a refused value changes nothing: %+v", got)
 	}
-	runIn(t, root, "serve", "agent", "clear")
-	if got := saved(); len(got) != 1 {
-		t.Errorf("clear keeps the providers: %+v", got)
+	run("LiteLLM", "--model", "")
+	want.Models = nil
+	if got := saved(); !reflect.DeepEqual(got, want) {
+		t.Errorf("--model \"\" clears the aliases: %+v", got)
 	}
-	if out, _, _ := run("litellm", "--reset"); !strings.Contains(out, "provider litellm has no entry on this host") || saved() != nil {
-		t.Errorf("reset: %s %+v", out, saved())
+	// every project's claude-code entry, through Claude Code (Default)
+	if _, errOut, code := run(config.DefaultHarness, "--all-projects", "--api", "anthropic-messages", "--base-url", "http://127.0.0.1:4000", "--key-env", "LITELLM_API_KEY"); code != 0 {
+		t.Fatalf("--all-projects: %s", errOut)
+	}
+	cfg, _, err := config.Load(cfgPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if p := cfg.Agent.Harnesses["claude-code"].Provider(); p == nil || p.BaseURL != "http://127.0.0.1:4000" || p.KeyEnv != "LITELLM_API_KEY" {
+		t.Errorf("every project's claude-code entry carries it: %+v", cfg.Agent.Harnesses["claude-code"])
+	}
+	run(config.DefaultHarness, "--all-projects", "--reset")
+	run("LiteLLM", "--reset")
+	if got := saved(); !reflect.DeepEqual(got, config.HarnessHost{Type: "claude-code"}) {
+		t.Errorf("--reset clears the provider, keeping the type: %+v", got)
+	}
+	if cfg, _, _ := config.Load(cfgPath); !cfg.Agent.Harnesses["claude-code"].IsZero() {
+		t.Errorf("--all-projects --reset clears it: %+v", cfg.Agent.Harnesses["claude-code"])
 	}
 	data, err := os.ReadFile(cfgPath)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if strings.Contains(seen.String()+string(data), key) || strings.Contains(seen.String()+string(data), masterKey) {
-		t.Errorf("the key is in what flai printed or wrote:\n%s\n%s", seen.String(), data)
+		t.Errorf("a key is in what flai printed or wrote:\n%s\n%s", seen.String(), data)
+	}
+}
+
+// S-0945, ADR-0369 § 4: flai serve agent provider is gone.
+func TestServeAgentProviderIsGone(t *testing.T) {
+	t.Parallel()
+	root := tempProject(t)
+	if _, errOut, code := runIn(t, root, "serve", "agent", "provider", "litellm"); code == 0 || !strings.Contains(errOut, "unknown command") {
+		t.Errorf("the command is unknown: %d %s", code, errOut)
+	}
+}
+
+// S-0945, ADR-0369 § 3: a harness that carries a provider is held by its
+// gateway's limit, kept under "provider <name>": a change of its base URL
+// lifts that state, a change of its program does not, and its removal does;
+// a provider added to a harness that carried none lifts nothing.
+func TestServeAgentHarnessProviderChangeLiftsItsBudget(t *testing.T) {
+	t.Parallel()
+	dir := budgetFolder(t, "")
+	root := tempProject(t)
+	harnessCmd := func(args ...string) string {
+		t.Helper()
+		out, errOut, code := runIn(t, root, append([]string{"serve", "agent", "harness", "claude-code"}, args...)...)
+		if code != 0 {
+			t.Fatalf("%q: %s", args, errOut)
+		}
+		return out
+	}
+	holdBudgets(t, dir, "claude-code claude", "provider claude-code")
+	if out := harnessCmd("--api", "anthropic-messages", "--base-url", "http://127.0.0.1:4000", "--key-env", "LITELLM_API_KEY"); strings.Contains(out, "cleared the budget state") {
+		t.Errorf("a provider added lifts nothing: %s", out)
+	}
+	if got := slices.Sorted(slices.Values(budgetKeys(t, dir))); !slices.Equal(got, []string{"claude-code claude", "provider claude-code"}) {
+		t.Errorf("both held: %q", got)
+	}
+	if out := harnessCmd("--program", "/opt/claude"); strings.Contains(out, "cleared the budget state") {
+		t.Errorf("a program change of a harness with a provider lifts nothing: %s", out)
+	}
+	out := harnessCmd("--base-url", "https://litellm.example.com")
+	if !strings.Contains(out, "cleared the budget state of provider claude-code: flai serve agent harness changed the claude-code harness's provider base URL from http://127.0.0.1:4000 to https://litellm.example.com for "+root) {
+		t.Errorf("a base URL change lifts the provider's state: %s", out)
+	}
+	if got := budgetKeys(t, dir); !slices.Equal(got, []string{"claude-code claude"}) {
+		t.Errorf("the provider's state is cleared, the login's stays: %q", got)
+	}
+	holdBudgets(t, dir, "provider claude-code")
+	if out := harnessCmd("--reset"); !strings.Contains(out, "cleared the budget state of provider claude-code: flai serve agent harness changed the claude-code harness's provider from https://litellm.example.com to none") {
+		t.Errorf("the provider removed lifts its state: %s", out)
+	}
+	if got := budgetKeys(t, dir); len(got) != 0 {
+		t.Errorf("nothing held: %q", got)
 	}
 }
 
@@ -2027,16 +2099,16 @@ func TestServeSettingsShowEachHarnessGuardAndDenyProtected(t *testing.T) {
 	}
 }
 
-// S-0359, ADR-0129: settings.get's host carries the host's providers, each
-// entry's fields and whether the variables its key_env and spend_key_env
-// (S-0357) name are set and not empty in flai serve's environment, never a
-// variable's value.
-func TestServeSettingsShowTheProvidersNeverTheirKeys(t *testing.T) {
+// S-0945, ADR-0369 § 1: settings.get gives each harness the provider it
+// carries, in harnesses by type and named_harnesses alike, with whether the
+// variables its key_env and spend_key_env name are set and not empty in
+// flai serve's environment, never a variable's value; the host's retired
+// providers are not in it; and flai serve settings prints them.
+func TestServeSettingsShowEachHarnessProviderNeverItsKey(t *testing.T) {
 	cfgPath := filepath.Join(t.TempDir(), "cfg.json")
 	useConfig(t, cfgPath)
 	const key = "sk-never-shown-0123456789"
 	t.Setenv("LITELLM_API_KEY", key)
-	t.Setenv("OPENROUTER_API_KEY", "")
 	const masterKey = "sk-master-never-shown-0123456789"
 	t.Setenv("LITELLM_MASTER_KEY", masterKey)
 	t.Setenv("FLAI_TEST_UNSET_GATEWAY_KEY", "") // restored after the test, unset in it
@@ -2044,43 +2116,80 @@ func TestServeSettingsShowTheProvidersNeverTheirKeys(t *testing.T) {
 		t.Fatal(err)
 	}
 	root := tempProject(t)
-	runIn(t, root, "serve", "agent", "provider") // creates the config, which an app with no logger cannot
-	agent := func() map[string]any {
-		t.Helper()
-		repo, err := workitem.Open(root)
-		if err != nil {
-			t.Fatal(err)
-		}
-		got, _ := json.Marshal((&app{configPath: configOf(t), runner: desktopDocker}).hostSettings(context.Background(), mainRootOf(repo)))
-		if strings.Contains(string(got), key) || strings.Contains(string(got), masterKey) {
-			t.Errorf("a key is in the settings: %s", got)
-		}
-		var out struct {
-			Agent map[string]any `json:"agent"`
-		}
-		if err := json.Unmarshal(got, &out); err != nil {
-			t.Fatal(err)
-		}
-		return out.Agent
-	}
-	if got, _ := json.Marshal(agent()["providers"]); string(got) != `{}` {
-		t.Errorf("no provider set is an empty object: %s", got)
-	}
 	for _, args := range [][]string{
-		{"litellm", "--api", "anthropic-messages", "--base-url", "http://127.0.0.1:4000", "--key-env", "LITELLM_API_KEY", "--spend-key-env", "LITELLM_MASTER_KEY", "--model", "opus=anthropic/claude-opus-5-5"},
-		{"openrouter", "--api", "openai-chat", "--base-url", "https://openrouter.ai/api/v1", "--key-env", "OPENROUTER_API_KEY"},
-		{"gateway", "--api", "openai-responses", "--base-url", "https://gw.example.com", "--key-env", "FLAI_TEST_UNSET_GATEWAY_KEY", "--spend-key-env", "FLAI_TEST_UNSET_GATEWAY_KEY"},
+		{config.DefaultHarness, "--api", "anthropic-messages", "--base-url", "http://127.0.0.1:4000", "--key-env", "LITELLM_API_KEY", "--spend-key-env", "LITELLM_MASTER_KEY", "--model", "opus=anthropic/claude-opus-5-5"},
+		{"Gateway", "--add", "--type", "opencode", "--api", "openai-responses", "--base-url", "https://gw.example.com", "--key-env", "FLAI_TEST_UNSET_GATEWAY_KEY"},
 	} {
-		if _, errOut, code := runIn(t, root, append([]string{"serve", "agent", "provider"}, args...)...); code != 0 {
+		if _, errOut, code := runIn(t, root, append([]string{"serve", "agent", "harness"}, args...)...); code != 0 {
 			t.Fatalf("set %s: %s", args[0], errOut)
 		}
 	}
-	got, _ := json.Marshal(agent()["providers"])
-	want := `{"gateway":{"api":"openai-responses","base_url":"https://gw.example.com","key_env":"FLAI_TEST_UNSET_GATEWAY_KEY","key_set":false,"models":{},"spend_key_env":"FLAI_TEST_UNSET_GATEWAY_KEY","spend_key_set":false},` +
-		`"litellm":{"api":"anthropic-messages","base_url":"http://127.0.0.1:4000","key_env":"LITELLM_API_KEY","key_set":true,"models":{"opus":"anthropic/claude-opus-5-5"},"spend_key_env":"LITELLM_MASTER_KEY","spend_key_set":true},` +
-		`"openrouter":{"api":"openai-chat","base_url":"https://openrouter.ai/api/v1","key_env":"OPENROUTER_API_KEY","key_set":false,"models":{},"spend_key_env":"","spend_key_set":false}}`
-	if string(got) != want {
-		t.Errorf("providers:\n%s\nwant\n%s", got, want)
+	// a configuration written before ADR-0369 keeps its providers, which
+	// settings.get no longer gives
+	cfg, _, err := config.Load(cfgPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	cfg.Agent.Providers = map[string]manifest.Provider{"retired": {API: "openai-chat", BaseURL: "https://retired.example.com", KeyEnv: "RETIRED_KEY"}}
+	if err := config.Save(cfgPath, cfg); err != nil {
+		t.Fatal(err)
+	}
+	repo, err := workitem.Open(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, _ := json.Marshal((&app{configPath: configOf(t), runner: desktopDocker}).hostSettings(context.Background(), mainRootOf(repo)))
+	if strings.Contains(string(got), key) || strings.Contains(string(got), masterKey) {
+		t.Errorf("a key is in the settings: %s", got)
+	}
+	if strings.Contains(string(got), `"providers"`) || strings.Contains(string(got), "retired.example.com") {
+		t.Errorf("the host's retired providers are not given: %s", got)
+	}
+	var view struct {
+		Agent struct {
+			Harnesses map[string]map[string]any `json:"harnesses"`
+			Named     []map[string]any          `json:"named_harnesses"`
+		} `json:"agent"`
+	}
+	if err := json.Unmarshal(got, &view); err != nil {
+		t.Fatal(err)
+	}
+	named := map[string]map[string]any{}
+	for _, h := range view.Agent.Named {
+		named[h["name"].(string)] = h
+	}
+	for _, c := range []struct {
+		where string
+		h     map[string]any
+		want  map[string]any
+	}{
+		{"harnesses claude-code", view.Agent.Harnesses["claude-code"], map[string]any{"api": "anthropic-messages", "base_url": "http://127.0.0.1:4000", "key_env": "LITELLM_API_KEY", "key_set": true,
+			"spend_key_env": "LITELLM_MASTER_KEY", "spend_key_set": true, "models": map[string]any{"opus": "anthropic/claude-opus-5-5"}}},
+		{"named Claude Code (Default)", named[config.DefaultHarness], map[string]any{"api": "anthropic-messages", "base_url": "http://127.0.0.1:4000", "key_env": "LITELLM_API_KEY", "key_set": true,
+			"spend_key_env": "LITELLM_MASTER_KEY", "spend_key_set": true, "models": map[string]any{"opus": "anthropic/claude-opus-5-5"}}},
+		{"named Gateway", named["Gateway"], map[string]any{"api": "openai-responses", "base_url": "https://gw.example.com", "key_env": "FLAI_TEST_UNSET_GATEWAY_KEY", "key_set": false, "spend_key_set": false}},
+	} {
+		for k, w := range c.want {
+			if !reflect.DeepEqual(c.h[k], w) {
+				t.Errorf("%s: %s is %v, want %v:\n%s", c.where, k, c.h[k], w, got)
+			}
+		}
+	}
+	if _, ok := view.Agent.Harnesses["opencode"]["key_set"]; ok {
+		t.Errorf("a harness that carries no provider gives none: %v", view.Agent.Harnesses["opencode"])
+	}
+	out, errOut, code := runWithApp(t, &app{configPath: configOf(t), cwd: root, runner: desktopDocker}, "serve", "settings")
+	for _, want := range []string{
+		"    Claude Code (Default): claude-code, on, from this project\n      provider: anthropic-messages at http://127.0.0.1:4000, its key in the variable LITELLM_API_KEY, set in this environment\n" +
+			"        spend log read with the key in the variable LITELLM_MASTER_KEY, set in this environment\n        model opus: anthropic/claude-opus-5-5\n",
+		"    Gateway: opencode, on, from this project\n      provider: openai-responses at https://gw.example.com, its key in the variable FLAI_TEST_UNSET_GATEWAY_KEY, not set in this environment\n",
+	} {
+		if code != 0 || !strings.Contains(out, want) {
+			t.Errorf("flai serve settings lacks %q: %d %s %s", want, code, out, errOut)
+		}
+	}
+	if strings.Contains(out, key) || strings.Contains(out, "retired") {
+		t.Errorf("flai serve settings prints a key or a retired provider:\n%s", out)
 	}
 }
 
@@ -3667,5 +3776,26 @@ func TestServeAgentSetLiftsTheOldCommandsBudget(t *testing.T) {
 	}
 	if entries := budgetJournal(t, dir); len(entries) != 1 {
 		t.Errorf("journaled: %+v", entries)
+	}
+}
+
+// S-0945, ADR-0369 § 4: plain flai check reports an entry of the host
+// configuration's retired agent.providers, read from FLAI_CONFIG, as
+// host.providers, naming the harness setting with the entry's values, a
+// warning --strict passes over, which its summary says.
+func TestCheckReportsTheHostsRetiredProviders(t *testing.T) {
+	cfgPath := filepath.Join(t.TempDir(), "cfg.json")
+	cfg := config.Default()
+	cfg.Agent.Providers = map[string]manifest.Provider{"litellm": {API: "anthropic-messages", BaseURL: "http://127.0.0.1:4000", KeyEnv: "LITELLM_API_KEY"}}
+	if err := config.Save(cfgPath, cfg); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv(config.EnvVar, cfgPath)
+	root := tempProject(t)
+	out, errOut, _ := runIn(t, root, "check")
+	want := "system-flow.yaml:1: warning: host.providers: agent.providers.litellm in the host configuration is retired (ADR-0369): a harness carries its own provider, and nothing reads this entry; " +
+		"set its values on the harness its agents run on with flai serve agent harness <name> --api anthropic-messages --base-url http://127.0.0.1:4000 --key-env LITELLM_API_KEY"
+	if !strings.Contains(out, want) || !strings.Contains(out, "a retired provider the host configuration") {
+		t.Errorf("flai check: want %q, an advisory warning --strict passes over, in\n%s%s", want, out, errOut)
 	}
 }

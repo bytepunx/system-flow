@@ -13,6 +13,7 @@ import (
 
 	"github.com/bytepunx/system-flow/flai/internal/config"
 	"github.com/bytepunx/system-flow/flai/internal/harness"
+	"github.com/bytepunx/system-flow/flai/internal/manifest"
 	"github.com/bytepunx/system-flow/flai/internal/serve"
 )
 
@@ -41,22 +42,37 @@ func (a *app) harnessHost(agent config.AgentStart, name string) harness.Host {
 }
 
 // harnessIdentity is what a start on the harness name runs as under agent,
-// as its budget state is keyed (serve.BudgetKey): the command's program and
-// arguments for a harness of type command, else harnessHost's.
+// as its budget state is keyed (serve.BudgetKey, providerBudgetKey): the
+// command's program and arguments for a harness of type command, else
+// harnessHost's, with the provider its entry carries (ADR-0369).
 func (a *app) harnessIdentity(agent config.AgentStart, name string) harness.Host {
-	if agent.Harnesses[name].TypeFor(name) != harness.Command {
-		return a.harnessHost(agent, name)
+	entry := agent.Harnesses[name]
+	var h harness.Host
+	switch {
+	case entry.TypeFor(name) != harness.Command:
+		h = a.harnessHost(agent, name)
+	case len(agent.Command) > 0:
+		h = harness.Host{Program: agent.Command[0], Args: agent.Command[1:]}
 	}
-	if len(agent.Command) == 0 {
-		return harness.Host{}
-	}
-	return harness.Host{Program: agent.Command[0], Args: agent.Command[1:]}
+	h.Provider = entry.Provider()
+	return h
 }
 
-// identityChanges says what of the program, the arguments, and the login
-// changed from was to now, such as "program from rmhclod to meclod"; none
-// when none did.
+// providerBudgetKey is what the budget state of a run through the provider
+// of the harness name is kept under, "provider " and the harness's name
+// (ADR-0369 § 3), mirroring serve's own, which keys the state it sets.
+func providerBudgetKey(name string) string { return "provider " + name }
+
+// identityChanges says what of was's identity changed from was to now, such
+// as "program from rmhclod to meclod"; none when none did. A harness that
+// carried a provider is held by its gateway's limit alone (ADR-0369 § 3), so
+// its identity is the provider's api, base URL, and key variable, and its
+// removal; one that carried none, its program, arguments, and login, which a
+// provider added leaves the state of.
 func identityChanges(was, now harness.Host) []string {
+	if was.Provider != nil {
+		return providerChanges(*was.Provider, now.Provider)
+	}
 	var out []string
 	if was.Program != now.Program {
 		out = append(out, fmt.Sprintf("program from %s to %s", orNone(was.Program), orNone(now.Program)))
@@ -66,6 +82,25 @@ func identityChanges(was, now harness.Host) []string {
 	}
 	if was.Login != now.Login {
 		out = append(out, fmt.Sprintf("login from %s to %s", orNone(was.Login), orNone(now.Login)))
+	}
+	return out
+}
+
+// providerChanges says what of the provider was changed in now, nil for
+// none: its api, base URL, or key variable, or the provider removed.
+func providerChanges(was manifest.Provider, now *manifest.Provider) []string {
+	if now == nil {
+		return []string{fmt.Sprintf("provider from %s to none", was.BaseURL)}
+	}
+	var out []string
+	for _, f := range []struct{ what, was, now string }{
+		{"provider api", was.API, now.API},
+		{"provider base URL", was.BaseURL, now.BaseURL},
+		{"provider key variable", was.KeyEnv, now.KeyEnv},
+	} {
+		if f.was != f.now {
+			out = append(out, fmt.Sprintf("%s from %s to %s", f.what, orNone(f.was), orNone(f.now)))
+		}
 	}
 	return out
 }
@@ -80,10 +115,11 @@ type budgetLift struct {
 // liftBudgets lifts the hold the old identity of the harness name, was, puts
 // on its starts, once by, such as flai serve agent harness, has saved a
 // change to now for the project at root, or for every project with root ""
-// (S-0720): when the program, the arguments, or the login changed, it clears
-// the state kept under was's key and one kept under the harness's name alone
-// from before S-0720, journals each it removed under serve.budget, and sends
-// its notice through notify when a channel is set, a failure of either
+// (S-0720): when what identityChanges reads changed, it clears the state
+// kept under was's key, providerBudgetKey's for a harness that carried a
+// provider, else serve.BudgetKey's and one kept under the harness's name
+// alone from before S-0720, journals each it removed under serve.budget, and
+// sends its notice through notify when a channel is set, a failure of either
 // warned of, as flai serve budget clear does. A change of nothing of those
 // clears nothing. A clear that fails is an error that says the setting was
 // saved and how to clear by hand.
@@ -94,7 +130,10 @@ func (a *app) liftBudgets(ctx context.Context, notify config.Notify, by, name, r
 	}
 	// never no keys: ClearBudgets clears every state with none
 	keys := []string{serve.BudgetKey(name, was)}
-	if keys[0] != name {
+	switch {
+	case was.Provider != nil:
+		keys[0] = providerBudgetKey(name)
+	case keys[0] != name:
 		keys = append(keys, name)
 	}
 	dir := a.serveDir()
@@ -104,7 +143,7 @@ func (a *app) liftBudgets(ctx context.Context, notify config.Notify, by, name, r
 		for i, k := range keys {
 			hand[i] = serve.BudgetClearCommand(k)
 		}
-		return nil, fmt.Errorf("the setting was saved, but the budget state of the %s harness's old program and login was not cleared: %w; clear it by hand with %s",
+		return nil, fmt.Errorf("the setting was saved, but the budget state of the %s harness's old program and login, or provider, was not cleared: %w; clear it by hand with %s",
 			name, err, strings.Join(hand, " and "))
 	}
 	if len(cleared.Removed) == 0 {
@@ -141,22 +180,24 @@ func quoteArgs(args []string) string {
 }
 
 // flai serve agent harness: the operator's program and arguments for a
-// harness a story may name (S-0104), and what they lift on it (ADR-0131).
+// harness a story may name (S-0104), what they lift on it (ADR-0131), and the
+// provider it carries, where its agents' model calls go (ADR-0369).
 // Arguments after -- replace the adapter's defaults, even with none; --guard
 // and --deny-protected change only themselves; --reset goes back to the
 // defaults and lifts nothing. A harness of type command takes only --guard,
-// --deny-protected, --outside, and --reset: its program is flai serve agent
-// set's. Only a harness of type container takes --image, --network, and
-// --login (S-0508). A harness is a named entry of a project's (ADR-0367):
+// --deny-protected, --outside, the provider flags, and --reset: its program
+// is flai serve agent set's. Only a harness of type container takes --image,
+// --network, and --login (S-0508). A harness is a named entry of a project's (ADR-0367):
 // --add, --clone, --enable, --disable, and --remove change the project's
 // list, each the project's own.
 func newServeAgentHarnessCmd(a *app) *cobra.Command {
 	var program, guard, network, login, project, typ, cloneTo string
-	var images, outside []string
+	var api, baseURL, keyEnv, spendKeyEnv string
+	var images, outside, models []string
 	var reset, denyProtected, all, add, enable, disable, remove bool
 	c := &cobra.Command{
-		Use:   "harness [<name>] [--add --type <type> | --clone <new name> | --enable | --disable | --remove] [--program <path>] [--guard none|\"\"] [--deny-protected=true|false] [--image <inner>=<image>]... [--network <name>] [--login <path>] [--outside <dir>]... [--reset] [--project <root> | --all-projects] [-- args...]",
-		Short: "Add, clone, enable, disable, or remove a project's harness, or set the program it is, the arguments that say what its agent may do, and what you lift on it",
+		Use:   "harness [<name>] [--add --type <type> | --clone <new name> | --enable | --disable | --remove] [--program <path>] [--guard none|\"\"] [--deny-protected=true|false] [--image <inner>=<image>]... [--network <name>] [--login <path>] [--outside <dir>]... [--api <api> --base-url <url> --key-env <variable>] [--spend-key-env <variable>] [--model <alias>=<name>]... [--reset] [--project <root> | --all-projects] [-- args...]",
+		Short: "Add, clone, enable, disable, or remove a project's harness, or set the program it is, the arguments that say what its agent may do, what you lift on it, and where its model calls go",
 		Long: `A harness is a named entry a project keeps on this host: a name you give,
 the adapter type it runs (claude-code, command, container, or opencode), whether
 it is on, and the settings its type takes (ADR-0367). Every project lists
@@ -222,14 +263,33 @@ or under ~/, and is kept absolute. It refuses your home folder, ~/.flai and
 any folder under or holding it, and any folder that holds the project or
 that the project holds; with --all-projects, every project this host knows.
 
+A harness of any type may carry a provider, where its agents' model calls go
+(ADR-0369): --api is what the gateway speaks (` + strings.Join(manifest.ProviderAPIs, ", ") + `),
+--base-url where it answers, and --key-env the name of the environment
+variable that holds its key, the three set together or not at all.
+--spend-key-env names the variable of a key that can read the gateway's
+spend log where the agent's own key cannot, such as LiteLLM's master key.
+--model <alias>=<name>, repeated, maps the harness's model aliases to names
+on the gateway; given at all, it replaces the aliases, and --model "" clears
+them. An empty value clears any of the others. No flag takes a key: it stays
+in the variable, which flai serve reads when it starts the agent and copies
+into its environment, and is never written to the configuration. To send
+agents to two gateways, keep two harnesses: choosing the harness is the whole
+choice of where an agent's calls go. Show lists each harness's provider and
+whether its key's variable is set in this environment, never its value.
+
 A harness of type command takes only --guard, --deny-protected, --outside,
-and --reset: its program and arguments are set with flai serve agent set.
+the provider flags, and --reset: its program and arguments are set with flai
+serve agent set.
 
 A change of the program, the arguments, or the login a harness runs with
 lifts the hold of the old one's budget state: the state kept under the
 harness and its old program and login, and one kept under the harness's name
 alone from before S-0720, are cleared, journaled, and sent as a notice like
-any other clear, so that the next start goes. A change of anything else
+any other clear, so that the next start goes. A harness that carries a
+provider is held by its gateway's limit, kept under "provider <name>": a
+change of its api, base URL, or key variable, or its removal, lifts that
+instead, and a change of its program does not. A change of anything else
 clears nothing. A change of Claude Code (Default) lifts the claude-code
 harness's.
 
@@ -261,6 +321,10 @@ removes its entry, so that it reads every project's again. Claude Code
   flai serve agent harness Sandbox --add --type container --network flai-agents
   flai serve agent harness claude-code --outside ~/src/other --outside /srv/data
   flai serve agent harness claude-code --outside ""
+  flai serve agent harness "Claude Code (Default)" --api anthropic-messages --base-url http://127.0.0.1:4000 --key-env LITELLM_API_KEY
+  flai serve agent harness LiteLLM --add --type claude-code --api anthropic-messages --base-url https://litellm.example.com --key-env LITELLM_API_KEY --spend-key-env LITELLM_MASTER_KEY --model opus=anthropic/claude-opus-5-5
+  flai serve agent harness OpenRouter --add --type opencode --api openai-chat --base-url https://openrouter.ai/api/v1 --key-env OPENROUTER_API_KEY
+  flai serve agent harness LiteLLM --model ""
   flai serve agent harness claude-code --all-projects --program /usr/local/bin/claude
   flai serve agent harness claude-code --project /home/me/src/other --reset`,
 		RunE: func(cmd *cobra.Command, args []string) error {
@@ -269,13 +333,14 @@ removes its entry, so that it reads every project's again. Claude Code
 			imageSet, networkSet, loginSet := flags.Changed("image"), flags.Changed("network"), flags.Changed("login")
 			containerSet := imageSet || networkSet || loginSet
 			outsideSet := flags.Changed("outside")
+			providerSet := slices.ContainsFunc([]string{"api", "base-url", "key-env", "spend-key-env", "model"}, flags.Changed)
 			cloneSet, typeSet := flags.Changed("clone"), flags.Changed("type")
 			dash := cmd.ArgsLenAtDash()
 			names, rest := args, []string(nil)
 			if dash >= 0 {
 				names, rest = args[:dash], args[dash:]
 			}
-			settingsSet := program != "" || dash >= 0 || guardSet || denySet || containerSet || outsideSet
+			settingsSet := program != "" || dash >= 0 || guardSet || denySet || containerSet || outsideSet || providerSet
 			var life []string
 			for _, l := range []struct {
 				flag string
@@ -303,9 +368,13 @@ removes its entry, so that it reads every project's again. Claude Code
 				return err
 			}
 			if reset && settingsSet {
-				return fmt.Errorf("--reset takes neither --program, --guard, --deny-protected, --image, --network, --login, --outside, nor arguments")
+				return fmt.Errorf("--reset takes neither --program, --guard, --deny-protected, --image, --network, --login, --outside, --api, --base-url, --key-env, --spend-key-env, --model, nor arguments: it clears them all")
 			}
 			setImages, err := parseImages(images)
+			if err != nil {
+				return err
+			}
+			setModels, err := parseModels(models)
 			if err != nil {
 				return err
 			}
@@ -327,9 +396,9 @@ removes its entry, so that it reads every project's again. Claude Code
 			apply := func(h config.HarnessHost, name, typ string) (config.HarnessHost, error) {
 				if typ == harness.Command && (program != "" || dash >= 0) {
 					if name == harness.Command {
-						return h, fmt.Errorf("the command's program and arguments are set with flai serve agent set -- <program> [args...]; flai serve agent harness command takes only --guard, --deny-protected, --outside, and --reset")
+						return h, fmt.Errorf("the command's program and arguments are set with flai serve agent set -- <program> [args...]; flai serve agent harness command takes only --guard, --deny-protected, --outside, the provider flags, and --reset")
 					}
-					return h, fmt.Errorf("%s is of type command, which runs the program and arguments flai serve agent set -- <program> [args...] sets; it takes only --guard, --deny-protected, --outside, and --reset", name)
+					return h, fmt.Errorf("%s is of type command, which runs the program and arguments flai serve agent set -- <program> [args...] sets; it takes only --guard, --deny-protected, --outside, the provider flags, and --reset", name)
 				}
 				if containerSet && typ != config.ContainerHarness {
 					which := name
@@ -369,6 +438,19 @@ removes its entry, so that it reads every project's again. Claude Code
 				}
 				if denySet {
 					h.DenyProtected = denyProtected
+				}
+				// the provider's fields, which config checks whole as it saves
+				for _, f := range []struct {
+					flag  string
+					field *string
+					value string
+				}{{"api", &h.API, api}, {"base-url", &h.BaseURL, baseURL}, {"key-env", &h.KeyEnv, keyEnv}, {"spend-key-env", &h.SpendKeyEnv, spendKeyEnv}} {
+					if flags.Changed(f.flag) {
+						*f.field = strings.TrimSpace(f.value)
+					}
+				}
+				if flags.Changed("model") {
+					h.Models = setModels
 				}
 				return h, nil
 			}
@@ -473,7 +555,12 @@ removes its entry, so that it reads every project's again. Claude Code
 	c.Flags().StringVar(&network, "network", "", `the Docker network a container harness's agents join; "" is Docker's default bridge`)
 	c.Flags().StringVar(&login, "login", "", `the folder holding your Claude login, which a container harness mounts read-only; "" clears it`)
 	c.Flags().StringArrayVar(&outside, "outside", nil, `a folder outside the project a story's agent and its sub-agents may read and write, as --add-dir or a container mount (ADR-0289); repeat for each, "" clears them`)
-	c.Flags().BoolVar(&reset, "reset", false, "go back to the adapter's program and arguments, and lift nothing")
+	c.Flags().StringVar(&api, "api", "", "what the harness's gateway speaks: "+strings.Join(manifest.ProviderAPIs, ", ")+`; "" clears it`)
+	c.Flags().StringVar(&baseURL, "base-url", "", `the gateway's absolute http or https URL, with no user or password in it; "" clears it`)
+	c.Flags().StringVar(&keyEnv, "key-env", "", `the name of the environment variable that holds the gateway's key, such as LITELLM_API_KEY, never the key; "" clears it`)
+	c.Flags().StringVar(&spendKeyEnv, "spend-key-env", "", `the name of the environment variable that holds a key that can read the gateway's spend log where the agent's key cannot, such as LITELLM_MASTER_KEY, never the key; "" clears it`)
+	c.Flags().StringArrayVar(&models, "model", nil, `a model alias and its name on the gateway, alias=name; repeat for each, replacing the aliases, and "" clears them`)
+	c.Flags().BoolVar(&reset, "reset", false, "go back to the adapter's program and arguments, clear the provider, and lift nothing")
 	return c
 }
 
@@ -629,6 +716,28 @@ func parseImages(flags []string) (map[string]string, error) {
 			return nil, fmt.Errorf("--image %q is not <inner>=<image>: give the inner harness and its image, as --image claude-code=%s", f, config.DefaultImage("claude-code"))
 		}
 		out[inner] = ref
+	}
+	return out, nil
+}
+
+// parseModels reads the --model flags, each alias=name, into the model
+// aliases they set; "" alone, or none at all, is no alias. config checks the
+// aliases and names with the rest of the provider.
+func parseModels(flags []string) (map[string]string, error) {
+	var out map[string]string
+	for _, f := range flags {
+		if f == "" {
+			continue
+		}
+		alias, model, ok := strings.Cut(f, "=")
+		alias = strings.TrimSpace(alias)
+		if !ok || alias == "" {
+			return nil, fmt.Errorf("--model %q is not alias=name: give the alias and its name on the gateway, as --model opus=anthropic/claude-opus-5-5, or --model \"\" to clear them", f)
+		}
+		if out == nil {
+			out = map[string]string{}
+		}
+		out[alias] = strings.TrimSpace(model)
 	}
 	return out, nil
 }

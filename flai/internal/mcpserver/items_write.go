@@ -27,7 +27,7 @@ type ItemNewIn struct {
 	Touches []string        `json:"touches,omitempty" jsonschema:"paths or components the work changes"`
 	Topics  []string        `json:"topics,omitempty" jsonschema:"a story's or epic's: what it is about beyond the components its tags and touches reach, such as logging or release"`
 	After   []string        `json:"after,omitempty" jsonschema:"what it waits for until they are done: a story's stories (it is held in ready meanwhile), a task's tasks of the same story; flai check runs with it, and an entry that does not exist, a task of another story, or a cycle refuses the creation"`
-	Agent   *manifest.Agent `json:"agent,omitempty" jsonschema:"a story's agent: harness, model, provider (a name the host sets with flai serve agent provider), config, and roles (explore, verify: each a harness, model, and config for that sub-agent), over the project's default, which fills in what is not given, role by role"`
+	Agent   *manifest.Agent `json:"agent,omitempty" jsonschema:"a story's agent: harness, model, config, and roles (explore, verify: each a harness, model, and config for that sub-agent), over the project's default, which fills in what is not given, role by role; where its model calls go is its harness's, and a provider is refused (ADR-0369)"`
 	Body    string          `json:"body,omitempty" jsonschema:"the goal, criteria, and notes below the heading; the template's empty sections when not given"`
 	Draft   bool            `json:"draft,omitempty" jsonschema:"a story's only: true makes it a draft, which cannot go to ready until the operator finalizes it; give it for a story you wrote for the operator to review"`
 }
@@ -42,6 +42,9 @@ type ItemNewOut struct {
 }
 
 func (s *server) itemNew(ctx context.Context, _ *mcp.CallToolRequest, in ItemNewIn) (*mcp.CallToolResult, ItemNewOut, error) {
+	if err := retiredProvider(in.Agent); err != nil {
+		return nil, ItemNewOut{}, err
+	}
 	nature := in.Nature
 	if nature == "" {
 		nature = "feature"
@@ -105,7 +108,7 @@ type ItemEditIn struct {
 	After   *[]string `json:"after,omitempty" jsonschema:"a story's or a task's: replaces what it waits for until they are done, a story's stories (it is held in ready meanwhile), a task's tasks of the same story; an empty list removes them"`
 	Parent  *string   `json:"parent,omitempty"`
 	// Agent replaces a story's agent; ClearAgent removes it.
-	Agent      *manifest.Agent `json:"agent,omitempty" jsonschema:"replaces the story's agent with exactly this harness, model, provider, config, and roles; roles left out are removed"`
+	Agent      *manifest.Agent `json:"agent,omitempty" jsonschema:"replaces the story's agent with exactly this harness, model, config, and roles; roles left out are removed, and so is its provider, which is refused (ADR-0369)"`
 	ClearAgent bool            `json:"clear_agent,omitempty" jsonschema:"removes the story's agent"`
 	Body       *string         `json:"body,omitempty" jsonschema:"replaces everything below the heading"`
 	// Draft, CostOfDelay, and Forecast are the item's planning data (S-0199),
@@ -175,6 +178,9 @@ type ItemEditOut struct {
 func (s *server) itemEdit(_ context.Context, _ *mcp.CallToolRequest, in ItemEditIn) (*mcp.CallToolResult, ItemEditOut, error) {
 	ch := itemedit.Change{Title: in.Title, Nature: in.Nature, Tags: in.Tags, Topics: in.Topics, Touches: in.Touches, After: in.After, Parent: in.Parent, Body: in.Body, Agent: in.Agent, ClearAgent: in.ClearAgent,
 		Draft: in.Draft, CostOfDelay: in.CostOfDelay.edit(), ClearCostOfDelay: in.ClearCostOfDelay, Forecast: in.Forecast.edit(), ClearForecast: in.ClearForecast}
+	if err := retiredProvider(in.Agent); err != nil {
+		return nil, ItemEditOut{}, err
+	}
 	if ch == (itemedit.Change{}) {
 		return nil, ItemEditOut{}, errors.New("nothing to change: give title, nature, tags, topics, touches, after, parent, agent, clear_agent, body, draft, cost_of_delay, clear_cost_of_delay, forecast, or clear_forecast")
 	}
@@ -263,6 +269,16 @@ func (s *server) setsCostOfDelay(in ItemEditIn) error {
 		besides = append(besides, "a field other than cost_of_delay")
 	}
 	return s.repo.OrchestratorSetsCostOfDelay(it, besides)
+}
+
+// retiredProvider refuses an agent given to item_new or item_edit that names
+// a provider, which ADR-0369 retires, naming the harness setting that
+// replaces it; none, or an empty provider, passes.
+func retiredProvider(a *manifest.Agent) error {
+	if a == nil {
+		return nil
+	}
+	return manifest.RetiredProvider("agent.provider", a.Harness, a.Provider)
 }
 
 // refusal is err with, when flai check refused the change, the findings in

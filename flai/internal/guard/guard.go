@@ -184,7 +184,7 @@
 // No session flai serve starts, and no sub-agent, writes the host
 // configuration, ~/.flai/config.json or the file FLAI_CONFIG names (S-0511,
 // ADR-0220): flai serve enable and disable; flai serve agent set and clear,
-// and harness and provider with a setting or --reset; flai serve checks set,
+// and harness with a setting or --reset; flai serve checks set,
 // timeout, and clear; components idle and max-servers; forge with
 // --token-env or --reset; notify set and clear; import add and remove; flai
 // config set; and flai template use are refused it, whatever its role or

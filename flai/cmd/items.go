@@ -13,6 +13,7 @@ import (
 	"github.com/bytepunx/system-flow/flai/internal/forge"
 	"github.com/bytepunx/system-flow/flai/internal/itemedit"
 	"github.com/bytepunx/system-flow/flai/internal/itemnew"
+	"github.com/bytepunx/system-flow/flai/internal/manifest"
 	"github.com/bytepunx/system-flow/flai/internal/metrics"
 	"github.com/bytepunx/system-flow/flai/internal/topics"
 	"github.com/bytepunx/system-flow/flai/internal/usage"
@@ -78,7 +79,17 @@ the template gives, for a form or a script to start from, and creates nothing.%s
 				fmt.Fprint(a.out, body)
 				return nil
 			}
-			agent, err := agentFlags(harness, model, provider, agentConfig, rf)
+			if err := manifest.RetiredProvider("--provider", agentHarness(harness, repo.Manifest.Agent), provider); err != nil {
+				return err
+			}
+			if cmd.Flags().Changed("provider") && repo.Manifest.Agent != nil {
+				// the story's copy of the default agent goes without the retired
+				// provider (ADR-0369); the manifest keeps its own
+				d := *repo.Manifest.Agent
+				d.Provider = ""
+				repo.Manifest.Agent = &d
+			}
+			agent, err := agentFlags(harness, model, agentConfig, rf)
 			if err != nil {
 				return err
 			}
@@ -181,7 +192,7 @@ the template gives, for a form or a script to start from, and creates nothing.%s
 		// who works it (S-0103), over the project's default (flai agent)
 		c.Flags().StringVar(&harness, "harness", "", "the harness that runs the agent for this story, over the project's default")
 		c.Flags().StringVar(&model, "model", "", "the model it runs, over the project's default")
-		c.Flags().StringVar(&provider, "provider", "", "the provider its model's calls go to, over the project's default: a name the host sets with flai serve agent provider <name>")
+		c.Flags().StringVar(&provider, "provider", "", `retired (ADR-0369): "" leaves the default agent's provider out of the story's copy; a harness carries its own, set with flai serve agent harness <name> --api --base-url --key-env`)
 		c.Flags().StringArrayVar(&agentConfig, "agent-config", nil, "an option for the harness, key=value, over the project's default (repeatable)")
 		rf.register(c, false)
 		c.Flags().BoolVar(&draft, "draft", false, "make the story a draft, which must be finalized before it is ready")

@@ -1,6 +1,6 @@
 ---
 title: flai command reference
-updated: 2026-12-11
+updated: 2026-12-12
 status: active
 ---
 
@@ -399,7 +399,7 @@ The project's default agent: the harness, model, and options every new story get
 flai agent
 ```
 
-Who works a story is an agent: a harness (the command line or API that runs it, such as claude-code), a model (such as claude-opus-5-5), and options for that harness (config, key=value). It may name a provider, the endpoint the model's calls go to, by a name the host sets with flai serve agent provider &lt;name&gt; (ADR-0129); with none, the harness's own. The project's default is kept in system-flow.yaml; every story created while it is set gets a copy in its front matter, which flai story new --harness/--model/--provider/--agent-config and flai edit override for that story. Stories created before, or with no default set, carry none. flai serve starts a story whose agent names no harness with the default as it is then, under what the story's agent does say; a story that names a harness keeps its own (ADR-0251). With no default and no command set on the host, it starts with flai's built-in default, claude-code with the harness's own default model (ADR-0261).
+Who works a story is an agent: a harness (the command line or API that runs it, such as claude-code), a model (such as claude-opus-5-5), and options for that harness (config, key=value). Where its model's calls go is the harness's: a harness may carry a provider, set on the host with flai serve agent harness &lt;name&gt; --api &lt;api&gt; --base-url &lt;url&gt; --key-env &lt;variable&gt;, and an agent that names the harness uses it (ADR-0369). An agent's own provider is retired: --provider takes only "", which removes it. The project's default is kept in system-flow.yaml; every story created while it is set gets a copy in its front matter, which flai story new --harness/--model/--agent-config and flai edit override for that story. Stories created before, or with no default set, carry none. flai serve starts a story whose agent names no harness with the default as it is then, under what the story's agent does say; a story that names a harness keeps its own (ADR-0251). With no default and no command set on the host, it starts with flai's built-in default, claude-code with the harness's own default model (ADR-0261).
 
 An agent may also name roles: the agents for the work a story's agent hands to sub-agents, explore and verify (S-0189), each with a harness, model, and config of its own (--role-harness, --role-model, --role-config). flai serve starts claude-code with each role's model over the project's sub-agent definition for it.
 
@@ -411,7 +411,8 @@ Examples:
 flai agent
 flai agent set --harness claude-code --model claude-opus-5-5 --config effort=high
 flai agent set --model claude-sonnet-5
-flai agent set --provider litellm
+flai agent set --harness LiteLLM
+flai agent set --provider ""
 flai agent set --role-model explore=haiku --role-model verify=sonnet
 flai agent clear
 ```
@@ -452,7 +453,7 @@ Flags:
 | `--config` stringArray | an option for the harness, key=value (repeatable) |
 | `--harness` string | the harness that runs the agent, such as claude-code |
 | `--model` string | the model it runs, such as claude-opus-5-5 |
-| `--provider` string | the provider the model's calls go to, a name the host sets with flai serve agent provider &lt;name&gt;, such as litellm |
+| `--provider` string | retired (ADR-0369): "" removes the default agent's provider; a harness carries its own, set with flai serve agent harness &lt;name&gt; --api --base-url --key-env |
 | `--replace` | start from nothing: the default becomes exactly what is given |
 | `--role-config` stringArray | an option for a sub-agent role, role.key=value (repeatable) |
 | `--role-harness` stringArray | the harness of a sub-agent role, role=harness, such as verify=claude-code (repeatable) |
@@ -567,9 +568,9 @@ flai check [dir] [flags]
 
 Check the manifest, layout, every work item in kanban and archive, the narratives and their index, the board, and documentation front matter.
 
-Findings print as path:line: level: rule: message. Errors exit 1; with --strict warnings do too, except four that only the operator clears: the review column over its limit, which acceptance clears, an epic behind its stories (epic.lags-stories), which moving or accepting the epic clears, a built-in role file the project lacks (roles.baseline), whose baseline flai runs in its place and which flai upgrade clears by adding the file, and a host-wide checks list the host's configuration still holds (checks.host-wide, read from FLAI\_CONFIG, else ~/.flai/config.json, never written), which refuses every checks run on the host until flai serve checks move or flai serve checks clear --host-wide removes it (ADR-0341).
+Findings print as path:line: level: rule: message. Errors exit 1; with --strict warnings do too, except five that only the operator clears: the review column over its limit, which acceptance clears, an epic behind its stories (epic.lags-stories), which moving or accepting the epic clears, a built-in role file the project lacks (roles.baseline), whose baseline flai runs in its place and which flai upgrade clears by adding the file, and a host-wide checks list the host's configuration still holds (checks.host-wide, read from FLAI\_CONFIG, else ~/.flai/config.json, never written), which refuses every checks run on the host until flai serve checks move or flai serve checks clear --host-wide removes it (ADR-0341), and a retired provider (ADR-0369): an entry of the host configuration's agent.providers (host.providers, read from the same file), the manifest's providers (manifest.providers), or an agent, the manifest's or an open story's, that names a provider (manifest.provider, item.agent-provider), each naming the flai serve agent harness command that sets its values on a harness, which carries its own provider now.
 
-With --story S-nnnn, a finding is inside the story when it is on the story's item file or one of its tasks', its narrative, a thread anchored on the story or one of its tasks, or a path its branch changes against the main branch (as flai stream diff reads it), or that is uncommitted in its worktree. Every other finding is outside it. A wip.overlap that names the story is outside it too, and one between two other stories is left out, as is an item.archive outside the story, which only flai archive in the main checkout clears, a board.wip-limit outside the story, which counts the main checkout's columns and only the operator's acceptances, cancellations, or a raised limit clear, a board.wip-state outside a story that does not change the workflow file, a limit in the main checkout's board on a state that takes none, an issues.no-story outside the story, which names an issue the story did not touch and only the operator's choice to make a story for it clears, a threads.archived outside the story, an open or answered thread on an archived item that only the operator or the thread's opener resolves in the main checkout, a narrative.missing outside the story, a story in progress or in review with no narrative, which only that story's agent or the operator opens with flai stream open, an item.blocked-closed outside the story, a done or cancelled item with a blocked interval left open at its close, which only flai unblock on that item in the main checkout closes, a story.unaccepted outside the story, another done story never archived or with its branch left unmerged, which only flai accept or the operator's merge or deletion of the branch in the main checkout clears, the note components.examples gives when it could not check examples for want of node or a sub-project's svelte, unless the story changes a file under the folder it names, which only installing the tool clears, the agent.image findings that the project's image layer went unchecked for want of docker or is not built, unless the story changes system-flow.yaml or the layer's Dockerfile, which only the host's Docker and its built image clear, a checks.host-wide, a host-wide checks list the host's configuration still holds, unless the story changes system-flow.yaml, which only the operator's flai serve checks move or clear --host-wide clears, and a markdown or narrative.state finding on the narrative of another story that is neither done nor cancelled, which that story's own close-out finds. A finding outside keeps its level and is printed with "(outside S-nnnn)"; it is a note that neither an error nor --strict fails on, and the summary counts it, as does outside in --json. Without --story every finding counts, as the main branch's check needs.
+With --story S-nnnn, a finding is inside the story when it is on the story's item file or one of its tasks', its narrative, a thread anchored on the story or one of its tasks, or a path its branch changes against the main branch (as flai stream diff reads it), or that is uncommitted in its worktree. Every other finding is outside it. A wip.overlap that names the story is outside it too, and one between two other stories is left out, as is an item.archive outside the story, which only flai archive in the main checkout clears, a board.wip-limit outside the story, which counts the main checkout's columns and only the operator's acceptances, cancellations, or a raised limit clear, a board.wip-state outside a story that does not change the workflow file, a limit in the main checkout's board on a state that takes none, an issues.no-story outside the story, which names an issue the story did not touch and only the operator's choice to make a story for it clears, a threads.archived outside the story, an open or answered thread on an archived item that only the operator or the thread's opener resolves in the main checkout, a narrative.missing outside the story, a story in progress or in review with no narrative, which only that story's agent or the operator opens with flai stream open, an item.blocked-closed outside the story, a done or cancelled item with a blocked interval left open at its close, which only flai unblock on that item in the main checkout closes, a story.unaccepted outside the story, another done story never archived or with its branch left unmerged, which only flai accept or the operator's merge or deletion of the branch in the main checkout clears, the note components.examples gives when it could not check examples for want of node or a sub-project's svelte, unless the story changes a file under the folder it names, which only installing the tool clears, the agent.image findings that the project's image layer went unchecked for want of docker or is not built, unless the story changes system-flow.yaml or the layer's Dockerfile, which only the host's Docker and its built image clear, a checks.host-wide, a host-wide checks list the host's configuration still holds, unless the story changes system-flow.yaml, which only the operator's flai serve checks move or clear --host-wide clears, a host.providers, a retired provider the host's configuration still holds, unless the story changes system-flow.yaml, which only the operator's removal of it clears, and a markdown or narrative.state finding on the narrative of another story that is neither done nor cancelled, which that story's own close-out finds. A finding outside keeps its level and is printed with "(outside S-nnnn)"; it is a note that neither an error nor --strict fails on, and the summary counts it, as does outside in --json. Without --story every finding counts, as the main branch's check needs.
 
 --story takes several stories, comma-separated or repeated, as a merge queue batch names the stories it verifies: a finding is inside when it is inside any of them, and outside only when it is outside every one, printed with "(outside S-0001, S-0002)". A wip.overlap is outside when it names any of them and left out when it names none, and a markdown or narrative.state finding is left out on the narrative of an open story that is none of them.
 
@@ -1859,7 +1860,7 @@ Flags:
 | `--body-stdin` | read the body below the heading from standard input |
 | `--by` string | who edits, as agents are told (default: FLAI\_AGENT, then the config author) |
 | `--clear-after` | remove what a story or a task waits for |
-| `--clear-agent` | remove the story's agent; with --harness, --model, --provider, or --agent-config, replace it with exactly those |
+| `--clear-agent` | remove the story's agent; with --harness, --model, or --agent-config, replace it with exactly those |
 | `--clear-cost-of-delay` | remove the cost of delay |
 | `--clear-forecast` | remove the story's forecast |
 | `--clear-tags` | remove every tag |
@@ -1878,7 +1879,7 @@ Flags:
 | `--no-draft` | finalize a draft story, so that it may go to ready, recording who finalized it and when |
 | `--parent` string | the new parent: an epic for a story, a story for a task |
 | `--penalty-per-week` string | cost of delay input: what each week it is not done costs beyond revenue; empty removes it |
-| `--provider` string | a story's agent: the provider its model's calls go to, a name the host sets with flai serve agent provider &lt;name&gt; |
+| `--provider` string | a story's agent: retired (ADR-0369); "" removes its provider, and a harness carries its own, set with flai serve agent harness &lt;name&gt; --api --base-url --key-env |
 | `--revenue-per-week` string | cost of delay input: revenue each week it is done brings, in planning.currency; empty removes it |
 | `--role-config` stringArray | an option for a sub-agent role, role.key=value (repeatable) |
 | `--role-harness` stringArray | the harness of a sub-agent role, role=harness, such as verify=claude-code (repeatable) |
@@ -2233,7 +2234,7 @@ A story's agent, the planner, the analyzer, the curator, and a role a project de
 
 No sub-agent, and no session flai serve starts (FLAI\_STARTED\_BY=flai-serve, FLAI\_ROLE, or FLAI\_STORY set), changes the manifest's shared paths: the MCP tool shared\_paths\_edit and flai shared add and remove are refused, because claims.shared decides which overlaps hold a story (ADR-0096). Only the operator's own session changes them.
 
-Nor does any of them run a flai serve sub-command that writes the host configuration or turns a host action on or off: flai serve enable and disable, agent set and clear, agent harness and agent provider with a setting or --reset, checks set, timeout, and clear, components idle and max-servers, forge with a setting or --reset, notify set and clear, and import add and remove are refused, as are flai config set and flai template use, which write the same file, because the agent's flai reads the operator's ~/.flai/config.json (S-0511, ADR-0220). The reading forms stay open. Only the operator's own session changes the host configuration.
+Nor does any of them run a flai serve sub-command that writes the host configuration or turns a host action on or off: flai serve enable and disable, agent set and clear, agent harness with a setting, its provider among them, a lifecycle flag, or --reset, checks set, timeout, and clear, components idle and max-servers, forge with a setting or --reset, notify set and clear, and import add and remove are refused, as are flai config set and flai template use, which write the same file, because the agent's flai reads the operator's ~/.flai/config.json (S-0511, ADR-0220). The reading forms stay open. Only the operator's own session changes the host configuration.
 
 With FLAI\_ROLE set, the session's own calls, which carry no agent\_id, are held to its role's file under the design folder's workflows/roles/, the one whose role is FLAI\_ROLE (S-0416, ADR-0207): the planner's, the orchestrator's, the analyzer's, the curator's, and any role a project defines. The reads a sub-agent has pass. Each flai MCP tool, flai command, and file edit (files, a folder it may edit under) the file lists passes, under the condition an entry names; one inside a permissions entry passes only while its setting is on in the system-flow.yaml of the project the hook runs in, read at each call: orchestration.permissions.&lt;p&gt; for the orchestrator, roles.&lt;name&gt;.permissions.&lt;p&gt; for any other role. An entry flai check reports as roles.grant is never granted. Everything else is refused, naming the role, the rule, and the file, and telling it to ask the operator with thread\_open on the item. A shell command that writes a file is held to its files as an edit is, as above. A built-in role with no file in the project is held to flai's baseline copy of it. A defined role with no file or whose project cannot be read, and any role whose own file does not parse, fail closed: reads pass, and every write is refused, naming the file and flai check. A thread condition passes only a --by naming the role itself. A refusal of a built-in role's is worded as before the files held it. The role's sub-agents are held as any sub-agent is. The paragraphs below are what the baseline files list.
 
@@ -4175,7 +4176,7 @@ A story that names no harness, or names "command", is started with your command,
 
 A story whose agent and project name no harness, on a project with no command, is started with flai's built-in default agent, claude-code with the harness's own default model (ADR-0261).
 
-The command, the name, and each harness's program and arguments are kept per project (ADR-0261): set, clear, and harness write those of the project in the working directory, or of --project &lt;root&gt;, and those of every project, the host-wide fallback a project that sets none of its own reads, only with --all-projects. A harness a project sets replaces the host-wide entry of that harness whole. The providers and the restart limit are host-wide. flai serve agent image names a project's own build command for its agent images, in place of flai's pull and build, and turns its automatic image job on or off; those are each project's own, with no --all-projects (ADR-0295).
+The command, the name, and each harness's program and arguments are kept per project (ADR-0261): set, clear, and harness write those of the project in the working directory, or of --project &lt;root&gt;, and those of every project, the host-wide fallback a project that sets none of its own reads, only with --all-projects. A harness a project sets replaces the host-wide entry of that harness whole, and with it the provider it carries, where its agents' model calls go (ADR-0369). The restart limit is host-wide. flai serve agent image names a project's own build command for its agent images, in place of flai's pull and build, and turns its automatic image job on or off; those are each project's own, with no --all-projects (ADR-0295).
 
 Every session's environment carries FLAI\_AGENT (your --name and the story, such as agent-S-0104), FLAI\_STORY, and FLAI\_SESSION. Its output goes to a log beside flai serve's state, and every start and failure is in flai serve journal.
 
@@ -4195,11 +4196,10 @@ flai serve agent clear
 
 Subcommands:
 
-- [clear](#flai-serve-agent-clear): Remove the command and the name; the harnesses, the providers, and the restart limit stay
+- [clear](#flai-serve-agent-clear): Remove the command and the name; the harnesses and the restart limit stay
 - [commit](#flai-serve-agent-commit): Start an agent to commit what a story in review left uncommitted in its worktree
-- [harness](#flai-serve-agent-harness): Add, clone, enable, disable, or remove a project's harness, or set the program it is, the arguments that say what its agent may do, and what you lift on it
+- [harness](#flai-serve-agent-harness): Add, clone, enable, disable, or remove a project's harness, or set the program it is, the arguments that say what its agent may do, what you lift on it, and where its model calls go
 - [image](#flai-serve-agent-image): How the project's agent images are made: your build command in place of flai's, and whether flai serve makes them by itself
-- [provider](#flai-serve-agent-provider): Set where the model calls of a story's agent that names a provider go: its API, its URL, and the variable that holds its key
 - [restart](#flai-serve-agent-restart): Start a new agent for a story in ready or in progress whose agent dropped or failed, or that has none here
 - [set](#flai-serve-agent-set): Set the command, as an argument list after --, the name, or how many times a story's agent is restarted on its own
 - [show](#flai-serve-agent-show): Print the command, the harnesses, the image settings, and whether the action is enabled, for the project here
@@ -4210,13 +4210,13 @@ Subcommands:
 
 ##### flai serve agent clear
 
-Remove the command and the name; the harnesses, the providers, and the restart limit stay.
+Remove the command and the name; the harnesses and the restart limit stay.
 
 ```text
 flai serve agent clear [--project <root> | --all-projects] [flags]
 ```
 
-Removes the command and the name of the project in the working directory, or of --project &lt;root&gt;, so that it reads every project's again; with --all-projects, every project's own, the host-wide fallback (ADR-0261). The harnesses, the providers, and the restart limit stay.
+Removes the command and the name of the project in the working directory, or of --project &lt;root&gt;, so that it reads every project's again; with --all-projects, every project's own, the host-wide fallback (ADR-0261). The harnesses and the restart limit stay.
 
 Flags:
 
@@ -4245,10 +4245,10 @@ flai serve agent commit S-0140
 
 ##### flai serve agent harness
 
-Add, clone, enable, disable, or remove a project's harness, or set the program it is, the arguments that say what its agent may do, and what you lift on it.
+Add, clone, enable, disable, or remove a project's harness, or set the program it is, the arguments that say what its agent may do, what you lift on it, and where its model calls go.
 
 ```text
-flai serve agent harness [<name>] [--add --type <type> | --clone <new name> | --enable | --disable | --remove] [--program <path>] [--guard none|""] [--deny-protected=true|false] [--image <inner>=<image>]... [--network <name>] [--login <path>] [--outside <dir>]... [--reset] [--project <root> | --all-projects] [-- args...] [flags]
+flai serve agent harness [<name>] [--add --type <type> | --clone <new name> | --enable | --disable | --remove] [--program <path>] [--guard none|""] [--deny-protected=true|false] [--image <inner>=<image>]... [--network <name>] [--login <path>] [--outside <dir>]... [--api <api> --base-url <url> --key-env <variable>] [--spend-key-env <variable>] [--model <alias>=<name>]... [--reset] [--project <root> | --all-projects] [-- args...] [flags]
 ```
 
 A harness is a named entry a project keeps on this host: a name you give, the adapter type it runs (claude-code, command, container, or opencode), whether it is on, and the settings its type takes (ADR-0367). Every project lists Claude Code (Default), of type claude-code, whose settings are every project's claude-code entry until the project sets its own. A name may hold spaces and capitals, such as "Claude Code (fast)": quote it. With no name, the settings and the project's harnesses are shown.
@@ -4267,9 +4267,11 @@ A harness of type container runs an inner harness, claude-code, in a Docker cont
 
 --outside grants a folder outside the project that a story's agent and its sub-agents may read and write, on every harness: the claude-code harness passes it as --add-dir and the container harness mounts it at its own path (ADR-0289). Repeat it once per folder; the folders given replace the list, and --outside "" clears it. Each must be an existing folder, given absolute or under ~/, and is kept absolute. It refuses your home folder, ~/.flai and any folder under or holding it, and any folder that holds the project or that the project holds; with --all-projects, every project this host knows.
 
-A harness of type command takes only --guard, --deny-protected, --outside, and --reset: its program and arguments are set with flai serve agent set.
+A harness of any type may carry a provider, where its agents' model calls go (ADR-0369): --api is what the gateway speaks (anthropic-messages, openai-chat, openai-responses), --base-url where it answers, and --key-env the name of the environment variable that holds its key, the three set together or not at all. --spend-key-env names the variable of a key that can read the gateway's spend log where the agent's own key cannot, such as LiteLLM's master key. --model &lt;alias&gt;=&lt;name&gt;, repeated, maps the harness's model aliases to names on the gateway; given at all, it replaces the aliases, and --model "" clears them. An empty value clears any of the others. No flag takes a key: it stays in the variable, which flai serve reads when it starts the agent and copies into its environment, and is never written to the configuration. To send agents to two gateways, keep two harnesses: choosing the harness is the whole choice of where an agent's calls go. Show lists each harness's provider and whether its key's variable is set in this environment, never its value.
 
-A change of the program, the arguments, or the login a harness runs with lifts the hold of the old one's budget state: the state kept under the harness and its old program and login, and one kept under the harness's name alone from before S-0720, are cleared, journaled, and sent as a notice like any other clear, so that the next start goes. A change of anything else clears nothing. A change of Claude Code (Default) lifts the claude-code harness's.
+A harness of type command takes only --guard, --deny-protected, --outside, the provider flags, and --reset: its program and arguments are set with flai serve agent set.
+
+A change of the program, the arguments, or the login a harness runs with lifts the hold of the old one's budget state: the state kept under the harness and its old program and login, and one kept under the harness's name alone from before S-0720, are cleared, journaled, and sent as a notice like any other clear, so that the next start goes. A harness that carries a provider is held by its gateway's limit, kept under "provider &lt;name&gt;": a change of its api, base URL, or key variable, or its removal, lifts that instead, and a change of its program does not. A change of anything else clears nothing. A change of Claude Code (Default) lifts the claude-code harness's.
 
 A harness's entry is the project's in the working directory, or of --project &lt;root&gt;, and every project's, the host-wide fallback a project that sets none of its own reads, only with --all-projects (ADR-0261). A project's entry replaces the host-wide entry of that harness whole: the first change for a project starts from the entry it reads, and --reset for a project removes its entry, so that it reads every project's again. Claude Code (Default) with --all-projects writes every project's claude-code entry.
 
@@ -4297,6 +4299,10 @@ flai serve agent harness container --network flai-agents
 flai serve agent harness Sandbox --add --type container --network flai-agents
 flai serve agent harness claude-code --outside ~/src/other --outside /srv/data
 flai serve agent harness claude-code --outside ""
+flai serve agent harness "Claude Code (Default)" --api anthropic-messages --base-url http://127.0.0.1:4000 --key-env LITELLM_API_KEY
+flai serve agent harness LiteLLM --add --type claude-code --api anthropic-messages --base-url https://litellm.example.com --key-env LITELLM_API_KEY --spend-key-env LITELLM_MASTER_KEY --model opus=anthropic/claude-opus-5-5
+flai serve agent harness OpenRouter --add --type opencode --api openai-chat --base-url https://openrouter.ai/api/v1 --key-env OPENROUTER_API_KEY
+flai serve agent harness LiteLLM --model ""
 flai serve agent harness claude-code --all-projects --program /usr/local/bin/claude
 flai serve agent harness claude-code --project /home/me/src/other --reset
 ```
@@ -4307,19 +4313,24 @@ Flags:
 |------|---------|
 | `--add` | add a harness of this name and --type to the project (ADR-0367) |
 | `--all-projects` | every project's harness, the host-wide fallback a project that sets none of its own reads |
+| `--api` string | what the harness's gateway speaks: anthropic-messages, openai-chat, openai-responses; "" clears it |
+| `--base-url` string | the gateway's absolute http or https URL, with no user or password in it; "" clears it |
 | `--clone` string | copy the harness, every setting, its type, and whether it is on, under this new name in the project |
 | `--deny-protected` | your arguments for the harness deny the protected paths, so flai starts the agent on a harness that cannot ask before a protected write |
 | `--disable` | turn the project's harness off, keeping its settings |
 | `--enable` | turn the project's harness on |
 | `--guard` string | none lets a story's sub-agents run unguarded on a harness that cannot run flai guard; "" puts the refusal back |
 | `--image` stringArray | a container harness's image for an inner harness, as &lt;inner&gt;=&lt;image&gt;; repeat for each (flai-agent-&lt;inner&gt;:local unless set) |
+| `--key-env` string | the name of the environment variable that holds the gateway's key, such as LITELLM\_API\_KEY, never the key; "" clears it |
 | `--login` string | the folder holding your Claude login, which a container harness mounts read-only; "" clears it |
+| `--model` stringArray | a model alias and its name on the gateway, alias=name; repeat for each, replacing the aliases, and "" clears them |
 | `--network` string | the Docker network a container harness's agents join; "" is Docker's default bridge |
 | `--outside` stringArray | a folder outside the project a story's agent and its sub-agents may read and write, as --add-dir or a container mount (ADR-0289); repeat for each, "" clears them |
 | `--program` string | the program the harness is on this host |
 | `--project` string | the main checkout of the project whose harness this is, not the one in the working directory |
 | `--remove` | remove the project's own entry of the harness |
-| `--reset` | go back to the adapter's program and arguments, and lift nothing |
+| `--reset` | go back to the adapter's program and arguments, clear the provider, and lift nothing |
+| `--spend-key-env` string | the name of the environment variable that holds a key that can read the gateway's spend log where the agent's key cannot, such as LITELLM\_MASTER\_KEY, never the key; "" clears it |
 | `--type` string | the adapter the harness --add adds runs: claude-code, command, container, opencode |
 
 ##### flai serve agent image
@@ -4413,40 +4424,6 @@ Flags from `flai serve agent image`:
 | Flag | Meaning |
 |------|---------|
 | `--project` string | the main checkout of the project whose image settings these are, not the one in the working directory |
-
-##### flai serve agent provider
-
-Set where the model calls of a story's agent that names a provider go: its API, its URL, and the variable that holds its key.
-
-```text
-flai serve agent provider [<name>] [--api <api>] [--base-url <url>] [--key-env <variable>] [--spend-key-env <variable>] [--model <alias>=<name>]... [--reset] [flags]
-```
-
-A story's agent may name a provider, such as litellm or openrouter, beside its harness and model; you say here what that is on this host. --api is what the provider speaks (anthropic-messages, openai-chat, openai-responses), --base-url where it answers, and --key-env the name of the environment variable that holds its key. No flag takes a key: the key stays in that variable, which flai serve reads when it starts the agent, and is never written to the configuration. --spend-key-env, optional, names the variable of a key that can read the gateway's spend log where the agent's own key cannot, such as LiteLLM's master key; an empty value clears it. --model &lt;alias&gt;=&lt;name&gt;, repeated, maps the harness's model aliases to names on the provider; given at all, it replaces the entry's aliases.
-
-A new entry needs --api, --base-url, and --key-env; on an entry that is set, the flags given change those fields and leave the rest. --reset removes the entry. With a name and no flag, the entry is shown; with no name, every entry. A project's manifest may override an entry's api, base\_url, and models under providers.&lt;name&gt;, never its key\_env or spend\_key\_env.
-
-Examples:
-
-```bash
-flai serve agent provider
-flai serve agent provider litellm --api anthropic-messages --base-url http://127.0.0.1:4000 --key-env LITELLM_API_KEY
-flai serve agent provider openrouter --api openai-chat --base-url https://openrouter.ai/api/v1 --key-env OPENROUTER_API_KEY --model opus=anthropic/claude-opus-5-5 --model sonnet=anthropic/claude-sonnet-5
-flai serve agent provider litellm --base-url https://litellm.example.com
-flai serve agent provider litellm --spend-key-env LITELLM_MASTER_KEY
-flai serve agent provider litellm --reset
-```
-
-Flags:
-
-| Flag | Meaning |
-|------|---------|
-| `--api` string | what the provider speaks: anthropic-messages, openai-chat, openai-responses |
-| `--base-url` string | the provider's absolute http or https URL, with no user or password in it |
-| `--key-env` string | the name of the environment variable that holds the provider's key, such as LITELLM\_API\_KEY; never the key |
-| `--model` stringArray | a model alias and its name on the provider, alias=name (repeatable; replaces the entry's aliases) |
-| `--reset` | remove the provider's entry |
-| `--spend-key-env` string | the name of the environment variable that holds a key that can read the provider's spend log where the agent's key cannot, such as LITELLM\_MASTER\_KEY; never the key; empty clears it |
 
 ##### flai serve agent restart
 
@@ -5189,7 +5166,7 @@ Print this host's settings as the dashboard's settings page has them for the pro
 flai serve settings
 ```
 
-Prints what the dashboard's settings page is given for the project in the working directory: the host actions, here and everywhere; the agent, its harnesses and providers, and how the project's agent images are made, your build command or flai's own pull and build, and whether flai serve makes them by itself; the checks; the folders named for import; the projects flai serve serves; planning; and the project's HTTP MCP server, whether it runs, the addresses flai host starts it on, mcp.bind, auto by default, which flai serve mcp bind sets, and, while it runs, the addresses it listens on (flai serve mcp show says what auto resolves to now). --json prints every field as the dashboard gets it. It prints no token and no variable's value.
+Prints what the dashboard's settings page is given for the project in the working directory: the host actions, here and everywhere; the agent, its harnesses and the provider each carries, with whether the variable that holds its key is set in this environment (ADR-0369), and how the project's agent images are made, your build command or flai's own pull and build, and whether flai serve makes them by itself; the checks; the folders named for import; the projects flai serve serves; planning; and the project's HTTP MCP server, whether it runs, the addresses flai host starts it on, mcp.bind, auto by default, which flai serve mcp bind sets, and, while it runs, the addresses it listens on (flai serve mcp show says what auto resolves to now). --json prints every field as the dashboard gets it. It prints no token and no variable's value.
 
 Examples:
 
@@ -5424,7 +5401,7 @@ Flags:
 | `--owner` string | owner (default: config author) |
 | `--penalty-per-week` string | cost of delay input: what each week it is not done costs beyond revenue, in planning.currency |
 | `--print-body` | print the body the template gives this type and create nothing |
-| `--provider` string | the provider its model's calls go to, over the project's default: a name the host sets with flai serve agent provider &lt;name&gt; |
+| `--provider` string | retired (ADR-0369): "" leaves the default agent's provider out of the story's copy; a harness carries its own, set with flai serve agent harness &lt;name&gt; --api --base-url --key-env |
 | `--revenue-per-week` string | cost of delay input: revenue each week it is done brings, in planning.currency |
 | `--role-config` stringArray | an option for a sub-agent role, role.key=value (repeatable) |
 | `--role-harness` stringArray | the harness of a sub-agent role, role=harness, such as verify=claude-code (repeatable) |
