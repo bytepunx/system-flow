@@ -7,7 +7,7 @@ status: ready
 parent: E-0038
 owner: alex
 created: 2026-12-11T19:08:18Z
-updated: 2026-12-12T07:29:40Z
+updated: 2026-12-12T07:38:08Z
 transitions:
   - to: ready
     at: 2026-12-11T21:44:08Z
@@ -48,15 +48,15 @@ usage:
           cache_write: 32343
           cost: 0.1036
 cost_of_delay:
-  value: 44.8
-  by: planner-E-0038
-  at: 2026-12-11T19:20:12Z
+  value: 61.14
+  by: system-flow
+  at: 2026-12-12T07:33:19Z
 forecast:
   duration: 56m
-  delivery: 2026-12-12T09:04:00Z
-  basis: "Its own forecast of 56m; 1st in the pull order with an in-progress limit of 2, behind S-0946 and S-0958."
+  delivery: 2026-12-12T09:43:00Z
+  basis: "Its own forecast of 56m; 2nd in the pull order with an in-progress limit of 2, behind S-0946, S-0958 and S-0957."
   by: flai
-  at: 2026-12-12T07:29:40Z
+  at: 2026-12-12T07:38:08Z
 finalized:
   by: orchestrator
   at: 2026-12-11T19:25:45Z
@@ -103,5 +103,5 @@ Touches, and where each came from:
 
 Figures:
 
-- Forecast 56m, delivery 2026-12-11T22:18:00Z: `flai forecast` as given, 116 s per unit of size over 164 done feature stories on claude-opus-5-5 in the large band, times size 29. Kept.
-- Cost of delay 44.80 USD a week: `flai cod`, the 56m share of E-0038's 500 USD a week penalty over 10h25m forecast for its 14 open stories. Kept as computed.
+- Forecast 56m, its delivery kept current by flai serve with the pull order: `flai forecast` as given on 2026-12-12, 116 s per unit of size over 167 done feature stories on claude-opus-5-5 in the large band, times size 29. Kept.
+- Cost of delay 61.14 USD a week: `flai cod`, the 56m share of E-0038's 500 USD a week penalty over 7h38m forecast for its 10 open stories without inputs, recomputed on 2026-12-12 after S-0952 was cancelled (the operator deferred the testing and close-out agents on TH-1464). Kept as computed.

@@ -7,7 +7,7 @@ status: backlog
 parent: E-0038
 owner: alex
 created: 2026-12-11T19:09:51Z
-updated: 2026-12-12T07:29:40Z
+updated: 2026-12-12T07:38:08Z
 transitions: []
 tags: [dashboard]
 topics: [agents, harness, settings]
@@ -24,25 +24,25 @@ usage:
   models: []
   strategic:
     - kind: orchestrator
-      seconds: 6
+      seconds: 17
       estimated: true
       models:
         - model: claude-opus-5-5
-          input: 2
-          output: 13
-          cache_read: 70235
-          cache_write: 17508
-          cost: 0.0306
+          input: 3
+          output: 17
+          cache_read: 117694
+          cache_write: 20379
+          cost: 0.0483
 cost_of_delay:
-  value: 32.8
-  by: planner-E-0038
-  at: 2026-12-11T19:21:12Z
+  value: 44.76
+  by: system-flow
+  at: 2026-12-12T07:33:20Z
 forecast:
   duration: 41m
-  delivery: 2026-12-12T10:38:00Z
-  basis: "Its own forecast of 41m; 5th in the pull order with an in-progress limit of 2, behind S-0946, S-0958, S-0944, S-0241, S-0935 and S-0948."
+  delivery: 2026-12-12T11:17:00Z
+  basis: "Its own forecast of 41m; 6th in the pull order with an in-progress limit of 2, behind S-0946, S-0958, S-0957, S-0944, S-0241, S-0935 and S-0948."
   by: flai
-  at: 2026-12-12T07:29:40Z
+  at: 2026-12-12T07:38:08Z
 finalized:
   by: orchestrator
   at: 2026-12-11T19:21:57Z
@@ -85,5 +85,5 @@ Touches, and where each came from:
 
 Figures:
 
-- Forecast 41m, delivery 2026-12-12T00:32:00Z: `flai forecast` as given, 116 s per unit of size over 164 done feature stories on claude-opus-5-5 in the large band, times size 21. Kept.
-- Cost of delay 32.80 USD a week: `flai cod`, the 41m share of E-0038's 500 USD a week penalty over 10h25m forecast for its 14 open stories. Kept as computed.
+- Forecast 41m, its delivery kept current by flai serve with the pull order: `flai forecast` as given on 2026-12-12, 116 s per unit of size over 167 done feature stories on claude-opus-5-5 in the large band, times size 21. Kept.
+- Cost of delay 44.76 USD a week: `flai cod`, the 41m share of E-0038's 500 USD a week penalty over 7h38m forecast for its 10 open stories without inputs, recomputed on 2026-12-12 after S-0952 was cancelled (the operator deferred the testing and close-out agents on TH-1464). Kept as computed.

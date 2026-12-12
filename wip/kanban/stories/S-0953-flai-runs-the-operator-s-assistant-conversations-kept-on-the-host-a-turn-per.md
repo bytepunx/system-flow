@@ -7,7 +7,7 @@ status: backlog
 parent: E-0038
 owner: alex
 created: 2026-12-11T19:10:56Z
-updated: 2026-12-12T07:29:40Z
+updated: 2026-12-12T07:38:08Z
 transitions: []
 tags: [cli]
 topics: [agents, assistant, harness]
@@ -24,26 +24,26 @@ usage:
   models: []
   strategic:
     - kind: orchestrator
-      seconds: 11
+      seconds: 22
       estimated: true
       models:
         - model: claude-opus-5-5
-          input: 4
-          output: 17
-          cache_read: 112572
-          cache_write: 20386
-          cost: 0.0463
+          input: 8
+          output: 38
+          cache_read: 262115
+          cache_write: 37004
+          cost: 0.1046
 draft: true
 cost_of_delay:
-  value: 42.4
-  by: planner-E-0038
-  at: 2026-12-11T19:21:56Z
+  value: 57.86
+  by: system-flow
+  at: 2026-12-12T07:33:21Z
 forecast:
   duration: 53m
-  delivery: 2026-12-12T11:34:00Z
-  basis: "Its own forecast of 53m; 6th in the pull order with an in-progress limit of 2, behind S-0946, S-0958, S-0944, S-0241, S-0935, S-0948 and S-0949."
+  delivery: 2026-12-12T11:45:00Z
+  basis: "Its own forecast of 53m; 7th in the pull order with an in-progress limit of 2, behind S-0946, S-0958, S-0957, S-0944, S-0241, S-0935, S-0948 and S-0949."
   by: flai
-  at: 2026-12-12T07:29:40Z
+  at: 2026-12-12T07:38:08Z
 ---
 # S-0953 flai runs the operator's assistant: conversations kept on the host, a turn per message on the assistant's harness, and the project's prompt added to the baseline
 
@@ -91,5 +91,5 @@ Touches, and where each came from:
 
 Figures:
 
-- Forecast 53m, delivery 2026-12-12T04:21:00Z: `flai forecast` as given, 116 s per unit of size over 164 done feature stories on claude-opus-5-5 in the large band, times size 27. Kept: a new package and command weigh more than the median, and its tasks run in four layers with two pairs in parallel, which weighs the other way; no measurement says by how much.
-- Cost of delay 42.40 USD a week: `flai cod`, the 53m share of E-0038's 500 USD a week penalty over the epic's open stories' forecasts. Kept as computed.
+- Forecast 53m, its delivery kept current by flai serve with the pull order: `flai forecast` as given on 2026-12-12, 116 s per unit of size over 167 done feature stories on claude-opus-5-5 in the large band, times size 27. Kept: a new package and command weigh more than the median, and its tasks run in four layers with two pairs in parallel, which weighs the other way; no measurement says by how much.
+- Cost of delay 57.86 USD a week: `flai cod`, the 53m share of E-0038's 500 USD a week penalty over 7h38m forecast for its 10 open stories without inputs, recomputed on 2026-12-12 after S-0952 was cancelled (the operator deferred the testing and close-out agents on TH-1464). Kept as computed.

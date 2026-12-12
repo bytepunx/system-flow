@@ -7,7 +7,7 @@ status: backlog
 parent: E-0038
 owner: alex
 created: 2026-12-11T19:11:26Z
-updated: 2026-12-12T07:29:40Z
+updated: 2026-12-12T07:38:08Z
 transitions: []
 tags: [dashboard]
 topics: [agents, assistant, settings]
@@ -24,26 +24,26 @@ usage:
   models: []
   strategic:
     - kind: orchestrator
-      seconds: 17
+      seconds: 27
       estimated: true
       models:
         - model: claude-opus-5-5
-          input: 6
-          output: 37
-          cache_read: 254420
-          cache_write: 37277
-          cost: 0.1015
+          input: 9
+          output: 58
+          cache_read: 403962
+          cache_write: 53894
+          cost: 0.1598
 draft: true
 cost_of_delay:
-  value: 29.6
-  by: planner-E-0038
-  at: 2026-12-11T19:22:27Z
+  value: 40.39
+  by: system-flow
+  at: 2026-12-12T07:33:24Z
 forecast:
   duration: 37m
-  delivery: 2026-12-12T12:57:00Z
-  basis: "Its own forecast of 37m; 9th in the pull order with an in-progress limit of 2, behind S-0946, S-0958, S-0944, S-0241, S-0935, S-0948, S-0949, S-0953, S-0954 and S-0955."
+  delivery: 2026-12-12T13:09:00Z
+  basis: "Its own forecast of 37m; 10th in the pull order with an in-progress limit of 2, behind S-0946, S-0958, S-0957, S-0944, S-0241, S-0935, S-0948, S-0949, S-0953, S-0954 and S-0955."
   by: flai
-  at: 2026-12-12T07:29:40Z
+  at: 2026-12-12T07:38:08Z
 ---
 # S-0956 The assistant's page under Agents holds its settings and a prompt editor for the project's additions to its baseline
 
@@ -87,5 +87,5 @@ Touches, and where each came from:
 
 Figures:
 
-- Forecast 37m, delivery 2026-12-12T05:45:00Z: `flai forecast` as given, 116 s per unit of size over 164 done feature stories on claude-opus-5-5 in the large band, times size 19. Kept.
-- Cost of delay 29.60 USD a week: `flai cod`, the 37m share of E-0038's 500 USD a week penalty over the epic's open stories' forecasts. Kept as computed.
+- Forecast 37m, its delivery kept current by flai serve with the pull order: `flai forecast` as given on 2026-12-12, 116 s per unit of size over 167 done feature stories on claude-opus-5-5 in the large band, times size 19. Kept.
+- Cost of delay 40.39 USD a week: `flai cod`, the 37m share of E-0038's 500 USD a week penalty over 7h38m forecast for its 10 open stories without inputs, recomputed on 2026-12-12 after S-0952 was cancelled (the operator deferred the testing and close-out agents on TH-1464). Kept as computed.
