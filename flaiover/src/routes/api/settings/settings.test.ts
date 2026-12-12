@@ -6,7 +6,7 @@ import { setToken, tokenMatches } from '$lib/server/auth';
 type Handler = (event: never) => Promise<Response>;
 
 let asked: { method: string; params: Record<string, unknown> }[] = [];
-let script: Record<string, { data?: unknown; error?: unknown }> = {};
+let script: Record<string, { data?: unknown; error?: unknown; warnings?: string[] }> = {};
 const channel = (async (method: string, params: Record<string, unknown> = {}) => {
 	asked.push({ method, params });
 	const s = script[method];
@@ -14,7 +14,7 @@ const channel = (async (method: string, params: Record<string, unknown> = {}) =>
 	if (s.error) throw s.error;
 	return method === 'settings.get' || method === 'project.info'
 		? s.data
-		: { data: s.data, warnings: [] };
+		: { data: s.data, warnings: s.warnings ?? [] };
 }) as Ask;
 
 describe('/api/settings (S-0105)', () => {
@@ -119,6 +119,37 @@ describe('/api/settings (S-0105)', () => {
 		expect(write.params.request_id).toEqual(expect.any(String));
 		const read = asked.find((a) => a.method === 'settings.shared_check')!;
 		expect(read.params).toEqual({ story: 'S-0001' });
+	});
+
+	it('tests a harness through settings.harness_test as a read, answering the probe and its warnings (S-0948)', async () => {
+		const probe = {
+			harness: 'Fast',
+			type: 'claude-code',
+			passed: false,
+			checks: [
+				{ name: 'program', state: 'passed', detail: 'claude is /usr/bin/claude' },
+				{
+					name: 'provider_key',
+					state: 'failed',
+					detail: 'LITELLM_API_KEY is not set',
+					fix: "set LITELLM_API_KEY in flai serve's environment"
+				}
+			]
+		};
+		script['settings.harness_test'] = {
+			data: probe,
+			warnings: ['the manifest names a harness the host lacks']
+		};
+		const r = await post({ kind: 'harness_test', name: 'Fast' });
+		expect(r.status).toBe(200);
+		expect(await r.json()).toEqual({
+			...probe,
+			warnings: ['the manifest names a harness the host lacks'],
+			project: { name: expect.any(String), key: expect.any(String) }
+		});
+		const call = asked.find((a) => a.method === 'settings.harness_test')!;
+		// a read: no request ID, so no host action is asked for
+		expect(call.params).toEqual({ name: 'Fast' });
 	});
 
 	it('refuses a kind that is not a setting, and says what the host must enable', async () => {

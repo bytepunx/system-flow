@@ -1,0 +1,365 @@
+{
+  "examples": [
+    {
+      "name": "Three harnesses, settings on",
+      "width": 960,
+      "props": {
+        "view": {
+          "here": true,
+          "everywhere": false,
+          "enable": "flai serve action enable settings",
+          "enable_everywhere": "flai serve action enable settings --all-projects",
+          "host": {
+            "actions": [],
+            "agent": {
+              "name": "agent",
+              "command": [],
+              "harnesses": {},
+              "named_harnesses": [
+                {
+                  "name": "Claude Code (Default)",
+                  "type": "claude-code",
+                  "enabled": true,
+                  "default": true,
+                  "from": "default",
+                  "guard_capable": true,
+                  "ask_capable": true,
+                  "used_by": [
+                    "agent",
+                    "agent.roles.explore",
+                    "digest.agent"
+                  ]
+                },
+                {
+                  "name": "Fast",
+                  "type": "claude-code",
+                  "enabled": true,
+                  "default": false,
+                  "from": "project",
+                  "program": "/opt/claude",
+                  "args": [
+                    "--permission-mode",
+                    "default"
+                  ],
+                  "guard_capable": true,
+                  "ask_capable": true,
+                  "api": "anthropic-messages",
+                  "base_url": "http://127.0.0.1:4000",
+                  "key_env": "LITELLM_API_KEY",
+                  "key_set": true,
+                  "models": {
+                    "opus": "anthropic/claude-opus-5-5"
+                  },
+                  "used_by": [
+                    "planning.agent",
+                    "roles.reviewer.agent"
+                  ]
+                },
+                {
+                  "name": "Sandbox",
+                  "type": "container",
+                  "enabled": false,
+                  "default": false,
+                  "from": "project",
+                  "images": {
+                    "claude-code": "my-image:1"
+                  },
+                  "network": "agents",
+                  "used_by": []
+                }
+              ],
+              "agents": [
+                {
+                  "key": "agent",
+                  "harness": "",
+                  "resolved": "Claude Code (Default)",
+                  "model": "",
+                  "enabled": true
+                },
+                {
+                  "key": "agent.roles.explore",
+                  "harness": "",
+                  "resolved": "Claude Code (Default)",
+                  "model": "",
+                  "enabled": true
+                },
+                {
+                  "key": "planning.agent",
+                  "harness": "",
+                  "resolved": "Fast",
+                  "model": "",
+                  "enabled": true
+                },
+                {
+                  "key": "digest.agent",
+                  "harness": "",
+                  "resolved": "Claude Code (Default)",
+                  "model": "",
+                  "enabled": false
+                },
+                {
+                  "key": "roles.reviewer.agent",
+                  "harness": "",
+                  "resolved": "Fast",
+                  "model": "",
+                  "enabled": true
+                }
+              ],
+              "agents_count": 5
+            },
+            "checks": {
+              "commands": [],
+              "timeout_minutes": 0
+            },
+            "import_roots": []
+          }
+        }
+      }
+    },
+    {
+      "name": "Two harnesses in use, settings off",
+      "width": 960,
+      "props": {
+        "view": {
+          "here": false,
+          "everywhere": false,
+          "enable": "flai serve action enable settings",
+          "enable_everywhere": "flai serve action enable settings --all-projects",
+          "host": {
+            "actions": [],
+            "agent": {
+              "name": "agent",
+              "command": [],
+              "harnesses": {},
+              "named_harnesses": [
+                {
+                  "name": "Claude Code (Default)",
+                  "type": "claude-code",
+                  "enabled": true,
+                  "default": true,
+                  "from": "default",
+                  "guard_capable": true,
+                  "ask_capable": true,
+                  "used_by": [
+                    "agent",
+                    "agent.roles.explore",
+                    "digest.agent"
+                  ]
+                },
+                {
+                  "name": "Fast",
+                  "type": "claude-code",
+                  "enabled": true,
+                  "default": false,
+                  "from": "project",
+                  "program": "/opt/claude",
+                  "args": [
+                    "--permission-mode",
+                    "default"
+                  ],
+                  "guard_capable": true,
+                  "ask_capable": true,
+                  "api": "anthropic-messages",
+                  "base_url": "http://127.0.0.1:4000",
+                  "key_env": "LITELLM_API_KEY",
+                  "key_set": true,
+                  "models": {
+                    "opus": "anthropic/claude-opus-5-5"
+                  },
+                  "used_by": [
+                    "planning.agent",
+                    "roles.reviewer.agent"
+                  ]
+                }
+              ],
+              "agents": [
+                {
+                  "key": "agent",
+                  "harness": "",
+                  "resolved": "Claude Code (Default)",
+                  "model": "",
+                  "enabled": true
+                },
+                {
+                  "key": "agent.roles.explore",
+                  "harness": "",
+                  "resolved": "Claude Code (Default)",
+                  "model": "",
+                  "enabled": true
+                },
+                {
+                  "key": "planning.agent",
+                  "harness": "",
+                  "resolved": "Fast",
+                  "model": "",
+                  "enabled": true
+                },
+                {
+                  "key": "digest.agent",
+                  "harness": "",
+                  "resolved": "Claude Code (Default)",
+                  "model": "",
+                  "enabled": false
+                },
+                {
+                  "key": "roles.reviewer.agent",
+                  "harness": "",
+                  "resolved": "Fast",
+                  "model": "",
+                  "enabled": true
+                }
+              ],
+              "agents_count": 5
+            },
+            "checks": {
+              "commands": [],
+              "timeout_minutes": 0
+            },
+            "import_roots": []
+          }
+        }
+      }
+    },
+    {
+      "name": "Saving for every project",
+      "width": 960,
+      "props": {
+        "view": {
+          "here": true,
+          "everywhere": true,
+          "enable": "flai serve action enable settings",
+          "enable_everywhere": "flai serve action enable settings --all-projects",
+          "host": {
+            "actions": [],
+            "agent": {
+              "name": "agent",
+              "command": [],
+              "harnesses": {},
+              "named_harnesses": [
+                {
+                  "name": "Claude Code (Default)",
+                  "type": "claude-code",
+                  "enabled": true,
+                  "default": true,
+                  "from": "default",
+                  "guard_capable": true,
+                  "ask_capable": true,
+                  "used_by": [
+                    "agent",
+                    "agent.roles.explore",
+                    "digest.agent"
+                  ]
+                },
+                {
+                  "name": "Fast",
+                  "type": "claude-code",
+                  "enabled": true,
+                  "default": false,
+                  "from": "project",
+                  "program": "/opt/claude",
+                  "args": [
+                    "--permission-mode",
+                    "default"
+                  ],
+                  "guard_capable": true,
+                  "ask_capable": true,
+                  "api": "anthropic-messages",
+                  "base_url": "http://127.0.0.1:4000",
+                  "key_env": "LITELLM_API_KEY",
+                  "key_set": true,
+                  "models": {
+                    "opus": "anthropic/claude-opus-5-5"
+                  },
+                  "used_by": [
+                    "planning.agent",
+                    "roles.reviewer.agent"
+                  ]
+                },
+                {
+                  "name": "Sandbox",
+                  "type": "container",
+                  "enabled": false,
+                  "default": false,
+                  "from": "project",
+                  "images": {
+                    "claude-code": "my-image:1"
+                  },
+                  "network": "agents",
+                  "used_by": []
+                }
+              ],
+              "agents": [
+                {
+                  "key": "agent",
+                  "harness": "",
+                  "resolved": "Claude Code (Default)",
+                  "model": "",
+                  "enabled": true
+                },
+                {
+                  "key": "agent.roles.explore",
+                  "harness": "",
+                  "resolved": "Claude Code (Default)",
+                  "model": "",
+                  "enabled": true
+                },
+                {
+                  "key": "planning.agent",
+                  "harness": "",
+                  "resolved": "Fast",
+                  "model": "",
+                  "enabled": true
+                },
+                {
+                  "key": "digest.agent",
+                  "harness": "",
+                  "resolved": "Claude Code (Default)",
+                  "model": "",
+                  "enabled": false
+                },
+                {
+                  "key": "roles.reviewer.agent",
+                  "harness": "",
+                  "resolved": "Fast",
+                  "model": "",
+                  "enabled": true
+                }
+              ],
+              "agents_count": 5
+            },
+            "checks": {
+              "commands": [],
+              "timeout_minutes": 0
+            },
+            "import_roots": []
+          }
+        },
+        "everywhere": true
+      }
+    },
+    {
+      "name": "From a flai before named harnesses",
+      "props": {
+        "view": {
+          "here": true,
+          "everywhere": false,
+          "enable": "flai serve action enable settings",
+          "enable_everywhere": "flai serve action enable settings --all-projects",
+          "host": {
+            "actions": [],
+            "agent": {
+              "name": "agent",
+              "command": [],
+              "harnesses": {}
+            },
+            "checks": {
+              "commands": [],
+              "timeout_minutes": 0
+            },
+            "import_roots": []
+          }
+        }
+      }
+    }
+  ]
+}

@@ -7,6 +7,10 @@ import { SETTINGS_PAGES, type SettingsPageSlug } from '$lib/settingspages';
 const api = vi.fn();
 vi.mock('$lib/api', () => ({ api: (...args: unknown[]) => api(...args) }));
 vi.mock('$app/paths', () => ({ resolve: (route: string) => route }));
+// The Harnesses page keeps its selected harness and tab in the address (S-0948).
+const where = vi.hoisted(() => ({ url: new URL('http://localhost/settings/harnesses') }));
+vi.mock('$app/state', () => ({ page: where }));
+vi.mock('$app/navigation', () => ({ goto: async () => {} }));
 
 // The switcher's list, which Serve asks again until the new project is in it (S-0122).
 const switcher = vi.hoisted(() => ({
@@ -79,6 +83,30 @@ function backend(
 	});
 	return sent;
 }
+
+/** The view with the project's named harnesses: Claude Code (Default) alone (ADR-0367). */
+function named(v: SettingsView): SettingsView {
+	v.host!.agent.named_harnesses = [
+		{
+			name: 'Claude Code (Default)',
+			type: 'claude-code',
+			enabled: true,
+			default: true,
+			from: 'default',
+			program: 'claude',
+			args: ['--permission-mode', 'acceptEdits'],
+			used_by: ['agent']
+		}
+	];
+	v.host!.agent.agents = [
+		{ key: 'agent', harness: '', resolved: 'Claude Code (Default)', model: '', enabled: true }
+	];
+	v.host!.agent.agents_count = 1;
+	return v;
+}
+/** An element of the selected harness's pane, by its test ID. */
+const pane = <T extends HTMLElement>(id: string) =>
+	q('harness-pane')!.querySelector<T>(`[data-testid="${id}"]`)!;
 
 describe('SettingsPanel (S-0105)', () => {
 	let c: ReturnType<typeof mount> | undefined;
@@ -239,9 +267,6 @@ describe('SettingsPanel (S-0105)', () => {
 		await show('harnesses');
 		expect(q('agent-name-from')!.textContent).toContain("this project's");
 		expect(q('agent-command-from')!.textContent).toContain("every project's");
-		expect(
-			q('harness-claude-code')!.querySelector('[data-testid="harness-from"]')!.textContent
-		).toContain('not set');
 		expect(q<HTMLInputElement>('agent-everywhere')!.checked).toBe(false);
 
 		q<HTMLButtonElement>('save-agent')!.click();
@@ -252,22 +277,9 @@ describe('SettingsPanel (S-0105)', () => {
 		every.checked = true;
 		every.dispatchEvent(new Event('change', { bubbles: true }));
 		await settle();
-		q('harness-claude-code')!
-			.querySelector<HTMLButtonElement>('[data-testid="save-harness"]')!
-			.click();
-		await settle();
-		expect(sent[1]).toEqual({
-			kind: 'harness',
-			name: 'claude-code',
-			program: 'claude',
-			args: ['--permission-mode', 'acceptEdits'],
-			guard: '',
-			deny_protected: false,
-			everywhere: true
-		});
 		q<HTMLButtonElement>('clear-agent-command')!.click();
 		await settle();
-		expect(sent[2]).toEqual({ kind: 'agent', command: null, everywhere: true });
+		expect(sent[1]).toEqual({ kind: 'agent', command: null, everywhere: true });
 	});
 
 	it('changes the host-wide settings when settings is on everywhere, and says a refusal', async () => {
@@ -288,24 +300,6 @@ describe('SettingsPanel (S-0105)', () => {
 			command: ['claude', '-p', 'work on {story}; echo $HOME']
 		});
 
-		const args = q('harness-claude-code')!.querySelector<HTMLTextAreaElement>(
-			'[data-testid="harness-args"]'
-		)!;
-		args.value = '--permission-mode\nbypassPermissions';
-		args.dispatchEvent(new Event('input', { bubbles: true }));
-		q('harness-claude-code')!
-			.querySelector<HTMLButtonElement>('[data-testid="save-harness"]')!
-			.click();
-		await settle();
-		expect(sent[1]).toEqual({
-			kind: 'harness',
-			name: 'claude-code',
-			program: 'claude',
-			args: ['--permission-mode', 'bypassPermissions'],
-			guard: '',
-			deny_protected: false
-		});
-
 		await show('features');
 		q<HTMLInputElement>('new-check-name')!.value = 'unit';
 		q<HTMLInputElement>('new-check-name')!.dispatchEvent(new Event('input', { bubbles: true }));
@@ -316,7 +310,7 @@ describe('SettingsPanel (S-0105)', () => {
 		await settle();
 		q<HTMLButtonElement>('add-check')!.click();
 		await settle();
-		expect(sent[2]).toEqual({ kind: 'check', name: 'unit', command: ['go', 'test', './...'] });
+		expect(sent[1]).toEqual({ kind: 'check', name: 'unit', command: ['go', 'test', './...'] });
 
 		await show('file-system');
 		q<HTMLInputElement>('new-folder')!.value = 'relative';
@@ -324,7 +318,7 @@ describe('SettingsPanel (S-0105)', () => {
 		await settle();
 		q<HTMLButtonElement>('add-folder')!.click();
 		await settle();
-		expect(sent[3]).toEqual({ kind: 'import', folder: 'relative', add: true });
+		expect(sent[2]).toEqual({ kind: 'import', folder: 'relative', add: true });
 		expect(q('said-import')!.textContent).toContain('is not an absolute, clean path');
 		expect(q<HTMLInputElement>('new-folder')!.value).toBe('relative');
 
@@ -452,106 +446,6 @@ describe('SettingsPanel (S-0105)', () => {
 				{ kind: 'checks_timeout', minutes: 40 }
 			]);
 			expect(text('said-checks')).toContain('saved');
-		});
-	});
-
-	describe('a harness’s guard and deny_protected (S-0355, ADR-0131)', () => {
-		const lifted = (): SettingsView => {
-			const v = view(true, true);
-			const harnesses = {
-				'claude-code': {
-					program: 'claude',
-					args: ['--permission-mode', 'acceptEdits'],
-					set: false,
-					guard: '',
-					deny_protected: false,
-					guard_capable: true,
-					ask_capable: true
-				},
-				command: {
-					program: 'run-agent',
-					args: ['{story}'],
-					set: false,
-					guard: 'none',
-					deny_protected: true,
-					guard_capable: false,
-					ask_capable: false
-				}
-			};
-			v.host!.agent.harnesses = harnesses;
-			return v;
-		};
-		const within = <T extends HTMLElement>(box: string, id: string) =>
-			q(box)!.querySelector<T>(`[data-testid="${id}"]`)!;
-
-		it('shows each harness’s guard and deny_protected, with what each gives up', async () => {
-			backend(lifted());
-			await show('harnesses');
-			expect(within<HTMLSelectElement>('harness-claude-code', 'harness-guard').value).toBe('');
-			const ccDeny = within<HTMLInputElement>('harness-claude-code', 'harness-deny-protected');
-			expect(ccDeny.checked).toBe(false);
-			expect(within('harness-claude-code', 'harness-guard-gives-up').textContent).toContain(
-				'claude-code runs flai guard, so this changes nothing here'
-			);
-			expect(within('harness-claude-code', 'harness-deny-gives-up').textContent).toContain(
-				'claude-code asks before a protected write'
-			);
-			expect(q('harness-claude-code')!.textContent).toContain('(defaults)');
-			const ccReset = within<HTMLButtonElement>('harness-claude-code', 'reset-harness');
-			expect(ccReset.disabled).toBe(true);
-
-			expect(q('harness-command')!.textContent).toContain('harness command: the command above');
-			expect(q('harness-command')!.querySelector('[data-testid="harness-program"]')).toBeNull();
-			expect(q('harness-command')!.querySelector('[data-testid="harness-args"]')).toBeNull();
-			expect(within<HTMLSelectElement>('harness-command', 'harness-guard').value).toBe('none');
-			const cmdDeny = within<HTMLInputElement>('harness-command', 'harness-deny-protected');
-			expect(cmdDeny.checked).toBe(true);
-			const means = within('harness-command', 'harness-guard-gives-up').textContent!;
-			expect(means).toContain(
-				"a story's sub-agents run without flai guard, so one could move items, write threads, or commit"
-			);
-			expect(means).not.toContain('changes nothing here');
-			expect(within('harness-command', 'harness-deny-gives-up').textContent).toContain(
-				'you say its arguments deny the protected paths; flai cannot check them'
-			);
-			expect(within<HTMLButtonElement>('harness-command', 'reset-harness').disabled).toBe(false);
-		});
-
-		it('saves the command’s guard and deny_protected alone, and a harness’s beside its program', async () => {
-			const sent = backend(lifted());
-			await show('harnesses');
-			const guard = within<HTMLSelectElement>('harness-command', 'harness-guard');
-			guard.value = '';
-			guard.dispatchEvent(new Event('change', { bubbles: true }));
-			const deny = within<HTMLInputElement>('harness-command', 'harness-deny-protected');
-			deny.checked = false;
-			deny.dispatchEvent(new Event('change', { bubbles: true }));
-			within<HTMLButtonElement>('harness-command', 'save-harness').click();
-			await settle();
-			expect(sent[0]).toEqual({
-				kind: 'harness',
-				name: 'command',
-				guard: '',
-				deny_protected: false
-			});
-
-			const cc = within<HTMLSelectElement>('harness-claude-code', 'harness-guard');
-			cc.value = 'none';
-			cc.dispatchEvent(new Event('change', { bubbles: true }));
-			within<HTMLButtonElement>('harness-claude-code', 'save-harness').click();
-			await settle();
-			expect(sent[1]).toEqual({
-				kind: 'harness',
-				name: 'claude-code',
-				program: 'claude',
-				args: ['--permission-mode', 'acceptEdits'],
-				guard: 'none',
-				deny_protected: false
-			});
-
-			within<HTMLButtonElement>('harness-command', 'reset-harness').click();
-			await settle();
-			expect(sent[2]).toEqual({ kind: 'harness', name: 'command', reset: true });
 		});
 	});
 
@@ -762,179 +656,6 @@ describe('SettingsPanel (S-0105)', () => {
 			q<HTMLButtonElement>('confirm-remove-yes')!.click();
 			await settle();
 			expect(q('said-projects')!.textContent).toContain('not enabled for /home/me/git/sf');
-		});
-	});
-
-	// ADR-0369: the provider a harness carries, edited in its form on the Harnesses page and sent in
-	// settings.harness, only the fields changed, "" or {} to clear one; a key is never shown or asked
-	// for, only its variable's name and whether it is set.
-	describe('a harness’s provider (ADR-0369)', () => {
-		const gateway = (): SettingsView => {
-			const v = view(true, true);
-			v.host!.agent.harnesses = {
-				'claude-code': {
-					program: 'claude',
-					args: ['--permission-mode', 'acceptEdits'],
-					set: false,
-					api: 'anthropic-messages',
-					base_url: 'http://127.0.0.1:4000',
-					key_env: 'LITELLM_API_KEY',
-					key_set: true,
-					spend_key_env: 'LITELLM_MASTER_KEY',
-					spend_key_set: false,
-					models: { opus: 'anthropic/claude-opus-5-5', haiku: 'anthropic/claude-haiku-4-5' }
-				},
-				opencode: { program: 'opencode', args: [], set: false }
-			};
-			return v;
-		};
-		const within = <T extends HTMLElement>(box: string, id: string) =>
-			q(box)!.querySelector<T>(`[data-testid="${id}"]`)!;
-		const type = (
-			el: HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement,
-			value: string
-		) => {
-			el.value = value;
-			el.dispatchEvent(
-				new Event(el instanceof HTMLSelectElement ? 'change' : 'input', { bubbles: true })
-			);
-			flushSync();
-		};
-		const cc = <T extends HTMLElement>(id: string) => within<T>('harness-claude-code', id);
-
-		it('shows the provider a harness carries and whether its variables are set, never a key', async () => {
-			backend(gateway());
-			await show('harnesses');
-			expect(cc<HTMLSelectElement>('harness-api').value).toBe('anthropic-messages');
-			expect([...cc<HTMLSelectElement>('harness-api').options].map((o) => o.value)).toEqual([
-				'',
-				'anthropic-messages',
-				'openai-chat',
-				'openai-responses'
-			]);
-			expect(cc<HTMLInputElement>('harness-base-url').value).toBe('http://127.0.0.1:4000');
-			expect(cc<HTMLInputElement>('harness-key-env').value).toBe('LITELLM_API_KEY');
-			expect(cc<HTMLInputElement>('harness-spend-key-env').value).toBe('LITELLM_MASTER_KEY');
-			expect(cc<HTMLTextAreaElement>('harness-models').value).toBe(
-				'haiku=anthropic/claude-haiku-4-5\nopus=anthropic/claude-opus-5-5'
-			);
-			expect(cc('harness-key').textContent!.trim()).toBe('key set');
-			expect(cc('harness-key').className).toContain('text-good');
-			expect(cc('harness-spend-key').textContent).toContain(
-				"LITELLM_MASTER_KEY is not set in flai serve's environment"
-			);
-			expect(cc('harness-spend-key').className).toContain('text-danger');
-			expect(cc<HTMLButtonElement>('reset-harness').disabled).toBe(false);
-			// a harness that carries none: empty fields, no key state, nothing to go back from
-			expect(within<HTMLSelectElement>('harness-opencode', 'harness-api').value).toBe('');
-			expect(within<HTMLInputElement>('harness-opencode', 'harness-base-url').value).toBe('');
-			expect(q('harness-opencode')!.querySelector('[data-testid="harness-key"]')).toBeNull();
-			expect(q('harness-opencode')!.querySelector('[data-testid="harness-spend-key"]')).toBeNull();
-			expect(within<HTMLButtonElement>('harness-opencode', 'reset-harness').disabled).toBe(true);
-			expect(q('section-providers')).toBeNull();
-		});
-
-		it('says the key is not set, and an agent on the harness is refused at start', async () => {
-			const v = gateway();
-			v.host!.agent.harnesses['claude-code'].key_set = false;
-			backend(v);
-			await show('harnesses');
-			expect(cc('harness-key').textContent).toContain(
-				"LITELLM_API_KEY is not set in flai serve's environment: an agent on claude-code is refused at start"
-			);
-			expect(cc('harness-key').className).toContain('text-danger');
-		});
-
-		it('sends only the provider fields changed, trimmed, its models one alias=name a line', async () => {
-			const sent = backend(gateway());
-			await show('harnesses');
-			cc<HTMLButtonElement>('save-harness').click();
-			await settle();
-			expect(sent[0]).toEqual({
-				kind: 'harness',
-				name: 'claude-code',
-				program: 'claude',
-				args: ['--permission-mode', 'acceptEdits'],
-				guard: '',
-				deny_protected: false
-			});
-			type(cc<HTMLSelectElement>('harness-api'), 'openai-chat');
-			type(cc<HTMLInputElement>('harness-base-url'), ' https://llm.example.com ');
-			type(cc<HTMLTextAreaElement>('harness-models'), 'opus = openai/gpt-6\n\n');
-			cc<HTMLButtonElement>('save-harness').click();
-			await settle();
-			expect(sent[1]).toEqual({
-				kind: 'harness',
-				name: 'claude-code',
-				program: 'claude',
-				args: ['--permission-mode', 'acceptEdits'],
-				guard: '',
-				deny_protected: false,
-				api: 'openai-chat',
-				base_url: 'https://llm.example.com',
-				models: { opus: 'openai/gpt-6' }
-			});
-			expect(q('said-harness-claude-code')!.textContent).toContain('saved');
-		});
-
-		it('sets a provider on a harness that carries none', async () => {
-			const sent = backend(gateway());
-			await show('harnesses');
-			const box = (id: string) => within<HTMLInputElement>('harness-opencode', id);
-			type(within<HTMLSelectElement>('harness-opencode', 'harness-api'), 'openai-responses');
-			type(box('harness-base-url'), 'https://gw.example.com');
-			type(box('harness-key-env'), 'GATEWAY_KEY');
-			within<HTMLButtonElement>('harness-opencode', 'save-harness').click();
-			await settle();
-			expect(sent[0]).toEqual({
-				kind: 'harness',
-				name: 'opencode',
-				program: 'opencode',
-				args: [],
-				guard: '',
-				deny_protected: false,
-				api: 'openai-responses',
-				base_url: 'https://gw.example.com',
-				key_env: 'GATEWAY_KEY'
-			});
-		});
-
-		it('clears an emptied field with "" and emptied models with {}', async () => {
-			const sent = backend(gateway());
-			await show('harnesses');
-			type(cc<HTMLInputElement>('harness-spend-key-env'), '');
-			type(cc<HTMLTextAreaElement>('harness-models'), '  ');
-			cc<HTMLButtonElement>('save-harness').click();
-			await settle();
-			expect(sent[0]).toMatchObject({
-				kind: 'harness',
-				name: 'claude-code',
-				spend_key_env: '',
-				models: {}
-			});
-			expect(sent[0]).not.toHaveProperty('api');
-			expect(sent[0]).not.toHaveProperty('base_url');
-			expect(sent[0]).not.toHaveProperty('key_env');
-
-			type(cc<HTMLSelectElement>('harness-api'), '');
-			type(cc<HTMLInputElement>('harness-base-url'), '');
-			type(cc<HTMLInputElement>('harness-key-env'), '');
-			cc<HTMLButtonElement>('save-harness').click();
-			await settle();
-			expect(sent[1]).toMatchObject({ api: '', base_url: '', key_env: '' });
-		});
-
-		it('says a models line that is not alias=name without sending anything', async () => {
-			const sent = backend(gateway());
-			await show('harnesses');
-			type(cc<HTMLTextAreaElement>('harness-models'), 'opus');
-			cc<HTMLButtonElement>('save-harness').click();
-			await settle();
-			expect(sent).toEqual([]);
-			expect(q('said-harness-claude-code')!.getAttribute('role')).toBe('alert');
-			expect(q('said-harness-claude-code')!.textContent).toContain(
-				'models: "opus" is not key=value'
-			);
 		});
 	});
 
@@ -1385,8 +1106,59 @@ describe('SettingsPanel (S-0105)', () => {
 		});
 	});
 
+	// S-0948: the Harnesses page is the project's named harnesses, in HarnessesPanel, beside the
+	// host's command; its every-project box goes with each save.
+	describe('the Harnesses page (S-0948)', () => {
+		afterEach(() => {
+			where.url = new URL('http://localhost/settings/harnesses');
+		});
+
+		it('shows the rail of harnesses and the host command in the one section', async () => {
+			const v = named(view(true, true));
+			backend(v);
+			await show('harnesses');
+			const section = q('section-agent')!;
+			const tiles = [...section.querySelectorAll('[data-testid="harness-tile"]')];
+			expect(tiles.map((t) => t.getAttribute('data-harness'))).toEqual(['Claude Code (Default)']);
+			expect(section.contains(q('agent-host-command'))).toBe(true);
+			expect(q<HTMLTextAreaElement>('agent-command')!.value).toBe('run-agent\n{story}');
+		});
+
+		it('saves a harness for every project only when the box is ticked (ADR-0261)', async () => {
+			where.url = new URL('http://localhost/settings/harnesses?tab=permissions');
+			const sent = backend(named(view(true, true)));
+			await show('harnesses');
+			const deny = pane<HTMLInputElement>('harness-input-deny_protected');
+			deny.checked = true;
+			deny.dispatchEvent(new Event('change', { bubbles: true }));
+			await settle();
+			pane<HTMLButtonElement>('harness-save').click();
+			await settle();
+			expect(sent[0]).toEqual({
+				kind: 'harness',
+				name: 'Claude Code (Default)',
+				deny_protected: true
+			});
+			const every = q<HTMLInputElement>('agent-everywhere')!;
+			every.checked = true;
+			every.dispatchEvent(new Event('change', { bubbles: true }));
+			await settle();
+			pane<HTMLButtonElement>('harness-reset').click();
+			await settle();
+			expect(sent[1]).toEqual({
+				kind: 'harness',
+				name: 'Claude Code (Default)',
+				reset: true,
+				everywhere: true
+			});
+		});
+	});
+
 	// S-0574: a save reads the settings again; what was typed and not saved elsewhere stays.
 	describe('a read after a save', () => {
+		afterEach(() => {
+			where.url = new URL('http://localhost/settings/harnesses');
+		});
 		/** The backend, with flai's own answer to a harness save written into what it reads next. */
 		const answering = (v: SettingsView, onHarness: (sent: Sent) => void) => {
 			const sent = backend(v);
@@ -1400,68 +1172,65 @@ describe('SettingsPanel (S-0105)', () => {
 			});
 			return sent;
 		};
-		const harness = <T extends HTMLElement>(id: string) =>
-			q('harness-claude-code')!.querySelector<T>(`[data-testid="${id}"]`)!;
 		const type = (el: HTMLInputElement | HTMLTextAreaElement, value: string) => {
 			el.value = value;
 			el.dispatchEvent(new Event('input', { bubbles: true }));
 		};
+		const args = () => pane<HTMLTextAreaElement>('harness-input-args');
+		const onProgram = async (v: SettingsView) => {
+			where.url = new URL('http://localhost/settings/harnesses?tab=program');
+			await show('harnesses');
+			return v;
+		};
 
 		it('keeps an unsaved edit in another section as typed', async () => {
-			const v = view(true, true);
+			const v = named(view(true, true));
 			const sent = answering(v, () => {});
-			await show('harnesses');
+			await onProgram(v);
 			type(q<HTMLTextAreaElement>('agent-command')!, 'claude\n-p\nnew');
 			type(q<HTMLInputElement>('agent-name')!, 'renamed');
-			type(harness<HTMLTextAreaElement>('harness-args'), '--verbose');
-			harness<HTMLButtonElement>('save-harness').click();
+			type(args(), '--verbose');
 			await settle();
-			expect(sent[0]).toMatchObject({ kind: 'harness', name: 'claude-code' });
+			pane<HTMLButtonElement>('harness-save').click();
+			await settle();
+			expect(sent[0]).toMatchObject({ kind: 'harness', name: 'Claude Code (Default)' });
 			expect(api.mock.calls.filter(([, init]) => !init?.method).length).toBeGreaterThan(1);
 			expect(q<HTMLTextAreaElement>('agent-command')!.value).toBe('claude\n-p\nnew');
 			expect(q<HTMLInputElement>('agent-name')!.value).toBe('renamed');
 		});
 
-		it('shows what flai answered in the section saved', async () => {
-			const v = view(true, true);
+		it('shows what flai answered in the harness saved', async () => {
+			const v = named(view(true, true));
 			answering(v, () => {
-				v.host!.agent.harnesses['claude-code'] = {
-					...v.host!.agent.harnesses['claude-code'],
-					args: ['--verbose', '--as-flai-wrote-it'],
-					set: true
+				v.host!.agent.named_harnesses![0] = {
+					...v.host!.agent.named_harnesses![0],
+					args: ['--verbose', '--as-flai-wrote-it']
 				};
 			});
-			await show('harnesses');
-			type(harness<HTMLTextAreaElement>('harness-args'), '--verbose');
-			harness<HTMLButtonElement>('save-harness').click();
+			await onProgram(v);
+			type(args(), '--verbose');
 			await settle();
-			expect(harness<HTMLTextAreaElement>('harness-args').value).toBe(
-				'--verbose\n--as-flai-wrote-it'
-			);
+			pane<HTMLButtonElement>('harness-save').click();
+			await settle();
+			expect(args().value).toBe('--verbose\n--as-flai-wrote-it');
 		});
 
 		it('shows the defaults after Back to the defaults, over what was typed', async () => {
-			const v = view(true, true);
-			v.host!.agent.harnesses['claude-code'] = {
-				...v.host!.agent.harnesses['claude-code'],
-				args: ['--set-by-the-host'],
-				set: true
-			};
+			const v = named(view(true, true));
+			v.host!.agent.named_harnesses![0].args = ['--set-by-the-host'];
 			answering(v, (body) => {
 				if (body.reset)
-					v.host!.agent.harnesses['claude-code'] = {
-						program: 'claude',
-						args: ['--permission-mode', 'acceptEdits'],
-						set: false
+					v.host!.agent.named_harnesses![0] = {
+						...v.host!.agent.named_harnesses![0],
+						args: undefined
 					};
 			});
-			await show('harnesses');
-			type(harness<HTMLTextAreaElement>('harness-args'), '--typed');
-			harness<HTMLButtonElement>('reset-harness').click();
+			await onProgram(v);
+			type(args(), '--typed');
 			await settle();
-			expect(harness<HTMLTextAreaElement>('harness-args').value).toBe(
-				'--permission-mode\nacceptEdits'
-			);
+			pane<HTMLButtonElement>('harness-reset').click();
+			await settle();
+			expect(args().value).toBe('');
 		});
 	});
 });

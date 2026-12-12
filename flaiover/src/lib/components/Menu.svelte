@@ -1,6 +1,6 @@
 <script lang="ts" module>
-	/** One entry of a menu: what it does and what it says. */
-	export type MenuEntry = { action: string; label: string };
+	/** One entry of a menu: what it does, what it says, and, when it cannot be chosen, why not. */
+	export type MenuEntry = { action: string; label: string; disabled?: string };
 	/** Entries shown together, under an optional heading, divided from the group before. */
 	export type MenuGroup = { heading?: string; entries: MenuEntry[] };
 	/** How a menu closed without a choice: Escape, or a click or focus elsewhere. */
@@ -37,7 +37,10 @@
 	// how far the menu moves back from x,y so it does not overflow the right or bottom edge
 	let back = $state({ x: 0, y: 0 });
 	// none once the menu is gone: a choice can close it before focus moves in
-	const items = () => [...(menu?.querySelectorAll<HTMLButtonElement>('[role="menuitem"]') ?? [])];
+	// a disabled entry takes no focus, so the arrows pass over it
+	const items = () => [
+		...(menu?.querySelectorAll<HTMLButtonElement>('[role="menuitem"]:not(:disabled)') ?? [])
+	];
 	function step(by: number) {
 		const all = items();
 		const at = all.indexOf(document.activeElement as HTMLButtonElement);
@@ -96,13 +99,25 @@
 				<div class="px-3 pt-1 pb-0.5 text-xs text-muted" aria-hidden="true">{g.heading}</div>
 			{/if}
 			{#each g.entries as e (e.action)}
-				<button
-					type="button"
-					role="menuitem"
-					class="block w-full px-3 py-1.5 text-left hover:bg-raised focus:bg-raised focus:outline-none"
-					data-action={e.action}
-					onclick={() => onpick(e.action, i)}>{e.label}</button
-				>
+				{#if e.disabled}
+					<button
+						type="button"
+						role="menuitem"
+						class="block w-full px-3 py-1.5 text-left text-muted"
+						data-action={e.action}
+						disabled
+						title={e.disabled}
+						>{e.label}<span class="block text-xs">{e.disabled}</span></button
+					>
+				{:else}
+					<button
+						type="button"
+						role="menuitem"
+						class="block w-full px-3 py-1.5 text-left hover:bg-raised focus:bg-raised focus:outline-none"
+						data-action={e.action}
+						onclick={() => onpick(e.action, i)}>{e.label}</button
+					>
+				{/if}
 			{/each}
 		</div>
 	{/each}

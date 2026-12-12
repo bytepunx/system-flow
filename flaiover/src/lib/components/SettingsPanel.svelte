@@ -27,10 +27,6 @@
 		OWN_CHECKS_TITLE,
 		ownChecksNone,
 		PER_PROJECT,
-		PROVIDER_APIS,
-		carriesProvider,
-		harnessProviderChange,
-		harnessProviderForm,
 		replanMeans,
 		sharedQuery,
 		sharedRefusal,
@@ -39,8 +35,6 @@
 		subprojectSet,
 		SUBPROJECT_KINDS,
 		type AgentFrom,
-		type Harness,
-		type HarnessProviderForm,
 		type NamedCommand,
 		type ServedProject,
 		type SettingsKind,
@@ -52,6 +46,7 @@
 	} from '$lib/settings';
 	import { settingsPage, type SettingsPageSlug, type SettingsSection } from '$lib/settingspages';
 	import AgentFields from './AgentFields.svelte';
+	import HarnessesPanel from './HarnessesPanel.svelte';
 
 	/** page: the Configuration page whose sections are shown. */
 	let { page }: { page: SettingsPageSlug } = $props();
@@ -78,14 +73,6 @@
 	let dConfig = $state('');
 	let aName = $state('');
 	let aCommand = $state('');
-	/** A harness's fields as typed: its program, arguments, lifts, and the provider it carries. */
-	type HarnessForm = HarnessProviderForm & {
-		program: string;
-		args: string;
-		guard: string;
-		deny_protected: boolean;
-	};
-	let harnessForm = $state<Record<string, HarnessForm>>({});
 	let checkForm = $state<Record<string, string>>({});
 	let newCheckName = $state('');
 	let newCheckCommand = $state('');
@@ -119,7 +106,6 @@
 		dConfig: string;
 		aName: string;
 		aCommand: string;
-		harnessForm: Record<string, HarnessForm>;
 		checkForm: Record<string, string>;
 		timeout: string;
 	};
@@ -133,18 +119,6 @@
 			dConfig: configText(h.default_agent?.config),
 			aName: h.agent.name ?? '',
 			aCommand: lines(h.agent.command),
-			harnessForm: Object.fromEntries(
-				Object.entries(h.agent.harnesses).map(([n, x]) => [
-					n,
-					{
-						program: x.program,
-						args: lines(x.args),
-						guard: x.guard ?? '',
-						deny_protected: x.deny_protected ?? false,
-						...harnessProviderForm(x)
-					}
-				])
-			),
 			checkForm: Object.fromEntries(h.checks.commands.map((c) => [c.name, lines(c.command)])),
 			// this project's own time limit, empty while it sets none and another applies
 			timeout: h.checks.timeout_minutes ? String(h.checks.timeout_minutes) : ''
@@ -158,7 +132,6 @@
 			dConfig,
 			aName,
 			aCommand,
-			harnessForm,
 			checkForm,
 			timeout
 		});
@@ -177,9 +150,6 @@
 		} else if (section === 'checks') {
 			out.checkForm = fresh.checkForm;
 			out.timeout = fresh.timeout;
-		} else if (section.startsWith('harness-')) {
-			const name = section.slice('harness-'.length);
-			if (name in fresh.harnessForm) out.harnessForm[name] = fresh.harnessForm[name];
 		}
 	}
 
@@ -197,7 +167,6 @@
 		dConfig = out.dConfig;
 		aName = out.aName;
 		aCommand = out.aCommand;
-		harnessForm = out.harnessForm;
 		checkForm = out.checkForm;
 		timeout = out.timeout;
 	}
@@ -282,66 +251,6 @@
 		void change('default', 'default_agent', {
 			agent: agentFrom(dHarness, dModel, parsed.config, roles) ?? null
 		});
-	}
-	function harnessOf(name: string): Harness | undefined {
-		return view?.host?.agent.harnesses[name];
-	}
-	/** What a harness's heading adds: the command's program is the command above. */
-	function harnessNote(name: string): string {
-		if (name === 'command') return ': the command above';
-		return harnessOf(name)?.set ? '' : ' (defaults)';
-	}
-	/** Whether the host sets anything on a harness, which Back to the defaults clears. */
-	function harnessSet(name: string): boolean {
-		const x = harnessOf(name);
-		return Boolean(x?.set || x?.guard || x?.deny_protected || carriesProvider(x));
-	}
-	/**
-	 * Whether the variable a harness's provider names for its key, or for the key that reads its
-	 * spend, is in flai serve's environment, in words; never the key.
-	 */
-	function keyLine(name: string, spend: boolean): string {
-		const x = harnessOf(name);
-		if (spend) {
-			if (x?.spend_key_set) return 'spend key set';
-			return `${x?.spend_key_env} is not set in flai serve's environment: its spend log is not read with it`;
-		}
-		if (x?.key_set) return 'key set';
-		return `${x?.key_env} is not set in flai serve's environment: an agent on ${name} is refused at start`;
-	}
-	/** What guard none gives up, and that it changes nothing on a harness that runs flai guard. */
-	function guardGivesUp(name: string): string {
-		const means =
-			"none: a story's sub-agents run without flai guard, so one could move items, write threads, or commit.";
-		return harnessOf(name)?.guard_capable
-			? `${means} ${name} runs flai guard, so this changes nothing here.`
-			: means;
-	}
-	/** What deny_protected takes on trust, and that it changes nothing on a harness that asks. */
-	function denyGivesUp(name: string): string {
-		const means = 'you say its arguments deny the protected paths; flai cannot check them.';
-		return harnessOf(name)?.ask_capable
-			? `${means} ${name} asks before a protected write, so this changes nothing here.`
-			: means;
-	}
-	// A harness saved through flai serve agent harness: its program, arguments, guard, and
-	// deny_protected as the form holds them. The command's program and arguments are the command
-	// above, saved with the agent, so its box sends only what is lifted on it. Of the provider it
-	// carries (ADR-0369), only the fields changed from the host's are sent, an emptied one "" or {}
-	// to clear it; a models line that is not alias=name is said before anything is sent.
-	function saveHarness(name: string) {
-		const { program, args, guard, deny_protected } = harnessForm[name];
-		const provider = harnessProviderChange(harnessProviderForm(harnessOf(name)), harnessForm[name]);
-		if ('error' in provider) {
-			said['harness-' + name] = { ok: false, text: provider.error };
-			return;
-		}
-		const params: Record<string, unknown> = { name, guard, deny_protected, ...provider };
-		if (name !== 'command') {
-			params.program = program.trim();
-			params.args = argv(args);
-		}
-		void change('harness-' + name, 'harness', { ...params, ...scope() });
 	}
 	function saveAgent() {
 		const params: Record<string, unknown> = { ...scope() };
@@ -493,83 +402,6 @@
 			to change it from the dashboard.
 		</p>
 	{/if}
-{/snippet}
-
-{#snippet providerFields(name: string, f: HarnessProviderForm)}
-	{@const x = harnessOf(name)}
-	<fieldset class="mt-3 rounded border border-line p-2" data-testid="harness-provider">
-		<legend class="px-1 text-xs text-muted">
-			provider: where its agents' model calls go; empty, its own default
-		</legend>
-		<div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
-			<label class="block">
-				<span class="mb-1 block text-xs text-muted">api</span>
-				<select
-					class="w-full rounded border border-line-strong bg-surface px-2 py-1 font-mono text-xs"
-					bind:value={f.api}
-					data-testid="harness-api"
-				>
-					<option value="">none</option>
-					{#each PROVIDER_APIS as a (a)}
-						<option value={a}>{a}</option>
-					{/each}
-				</select>
-			</label>
-			<label class="block">
-				<span class="mb-1 block text-xs text-muted">base URL</span>
-				<input
-					class="w-full rounded border border-line-strong bg-surface px-2 py-1 font-mono text-xs"
-					bind:value={f.base_url}
-					placeholder="http://127.0.0.1:4000"
-					data-testid="harness-base-url"
-				/>
-			</label>
-			<label class="block">
-				<span class="mb-1 block text-xs text-muted">key_env: the variable that holds its key</span>
-				<input
-					class="w-full rounded border border-line-strong bg-surface px-2 py-1 font-mono text-xs"
-					bind:value={f.key_env}
-					placeholder="LITELLM_API_KEY"
-					data-testid="harness-key-env"
-				/>
-			</label>
-			<label class="block">
-				<span class="mb-1 block text-xs text-muted">spend_key_env: its spend key's variable</span>
-				<input
-					class="w-full rounded border border-line-strong bg-surface px-2 py-1 font-mono text-xs"
-					bind:value={f.spend_key_env}
-					placeholder="LITELLM_MASTER_KEY"
-					data-testid="harness-spend-key-env"
-				/>
-			</label>
-		</div>
-		<label class="mt-2 block">
-			<span class="mb-1 block text-xs text-muted"
-				>models, one alias=name a line; emptied, the aliases are cleared</span
-			>
-			<textarea
-				class="h-16 w-full rounded border border-line-strong bg-surface px-2 py-1 font-mono text-xs"
-				bind:value={f.models}
-				placeholder="opus=anthropic/claude-opus-5-5"
-				data-testid="harness-models"></textarea>
-		</label>
-		<p class="mt-1 text-xs text-muted">
-			A key is never shown or asked for here: set its variable in flai serve's environment.
-		</p>
-		{#if x?.key_env}
-			<p class="mt-1 text-xs {x.key_set ? 'text-good' : 'text-danger'}" data-testid="harness-key">
-				{keyLine(name, false)}
-			</p>
-		{/if}
-		{#if x?.spend_key_env}
-			<p
-				class="mt-1 text-xs {x.spend_key_set ? 'text-good' : 'text-danger'}"
-				data-testid="harness-spend-key"
-			>
-				{keyLine(name, true)}
-			</p>
-		{/if}
-	</fieldset>
 {/snippet}
 
 {#snippet subprojectFields(f: SubProjectForm, id: string, adding: boolean)}
@@ -1324,6 +1156,11 @@
 						reads</span
 					>
 				</label>
+				<HarnessesPanel {view} everywhere={allProjects} onsaved={() => load()} />
+
+				<h3 class="mt-6 mb-2 font-medium" data-testid="agent-host-command">
+					The host's command, for agents whose harness falls back to it
+				</h3>
 				{@render gate('agent')}
 				<div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
 					<label class="block">
@@ -1370,80 +1207,6 @@
 					>
 				</div>
 				{@render result('agent')}
-
-				{#each Object.keys(harnessForm).sort() as name (name)}
-					<div class="mt-4 rounded border border-line p-3" data-testid="harness-{name}">
-						<h3 class="mb-2 font-mono text-xs">
-							harness {name}{harnessNote(name)}{@render source(
-								h.agent.harnesses[name]?.from,
-								'harness-from'
-							)}
-						</h3>
-						{#if name !== 'command'}
-							<label class="block">
-								<span class="mb-1 block text-xs text-muted">program</span>
-								<input
-									class="w-full rounded border border-line-strong bg-surface px-2 py-1 font-mono text-xs"
-									bind:value={harnessForm[name].program}
-									data-testid="harness-program"
-								/>
-							</label>
-							<label class="mt-2 block">
-								<span class="mb-1 block text-xs text-muted"
-									>arguments: what its agent may do, one a line</span
-								>
-								<textarea
-									class="h-20 w-full rounded border border-line-strong bg-surface px-2 py-1 font-mono text-xs"
-									bind:value={harnessForm[name].args}
-									data-testid="harness-args"></textarea>
-							</label>
-						{/if}
-						<label class="mt-2 block">
-							<span class="mb-1 block text-xs text-muted">guard</span>
-							<select
-								class="rounded border border-line-strong bg-surface px-2 py-1 font-mono text-xs"
-								bind:value={harnessForm[name].guard}
-								data-testid="harness-guard"
-							>
-								<option value="">flai guard (default)</option>
-								<option value="none">none</option>
-							</select>
-						</label>
-						<p class="mt-1 text-xs text-muted" data-testid="harness-guard-gives-up">
-							{guardGivesUp(name)}
-						</p>
-						<label class="mt-2 flex items-start gap-2">
-							<input
-								type="checkbox"
-								class="mt-1"
-								bind:checked={harnessForm[name].deny_protected}
-								data-testid="harness-deny-protected"
-							/>
-							<span class="font-mono text-xs">deny_protected</span>
-						</label>
-						<p class="mt-1 text-xs text-muted" data-testid="harness-deny-gives-up">
-							{denyGivesUp(name)}
-						</p>
-						{@render providerFields(name, harnessForm[name])}
-						<div class="mt-2 flex gap-2">
-							<button
-								class="rounded border border-line-strong px-3 py-1 disabled:opacity-50"
-								disabled={!can('harness').ok || busy !== null}
-								data-testid="save-harness"
-								onclick={() => saveHarness(name)}>Save</button
-							>
-							<button
-								class="rounded border border-line-strong px-3 py-1 disabled:opacity-50"
-								disabled={!can('harness').ok || busy !== null || !harnessSet(name)}
-								data-testid="reset-harness"
-								onclick={() =>
-									change('harness-' + name, 'harness', { name, reset: true, ...scope() })}
-								>Back to the defaults</button
-							>
-						</div>
-						{@render result('harness-' + name)}
-					</div>
-				{/each}
 			</section>
 		{/if}
 	</div>
