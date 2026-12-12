@@ -7,7 +7,7 @@ status: in-progress
 parent: E-0038
 owner: alex
 created: 2026-12-11T19:10:56Z
-updated: 2026-12-12T22:51:38Z
+updated: 2026-12-12T22:58:02Z
 transitions:
   - to: ready
     at: 2026-12-12T19:09:59Z
@@ -17,7 +17,7 @@ transitions:
     by: agent-S-0953
 tags: [cli]
 topics: [agents, assistant, harness]
-touches: [flai/internal/assistant/assistant.go, flai/internal/assistant/assistant_test.go, flai/internal/assistant/store.go, flai/internal/assistant/store_test.go, flai/internal/serve/assistant.go, flai/internal/serve/assistant_test.go, flai/cmd/assistant.go, flai/cmd/assistant_test.go, flai/internal/roles/baseline/assistant.md, flai/internal/roles/roles.go, flai/internal/roles/roles_test.go, flai/internal/guard/roles.go, flai/internal/guard/roles_test.go, flai/internal/manifest/manifest_roles.go, template/root/design/workflows/roles/assistant.md, design/workflows/roles/assistant.md, design/system/strategic-agents.md, docs/users/flai.md, docs/users/flai-reference.md, docs/operators/settings.md]
+touches: [flai/internal/assistant/assistant.go, flai/internal/assistant/assistant_test.go, flai/internal/assistant/store.go, flai/internal/assistant/store_test.go, flai/internal/serve/assistant.go, flai/internal/serve/assistant_test.go, flai/cmd/assistant.go, flai/cmd/assistant_test.go, flai/internal/roles/baseline/assistant.md, flai/internal/roles/roles.go, flai/internal/roles/roles_test.go, flai/internal/guard/roles.go, flai/internal/guard/roles_test.go, flai/internal/manifest/manifest_roles.go, template/root/design/workflows/roles/assistant.md, design/workflows/roles/assistant.md, design/system/strategic-agents.md, docs/users/flai.md, docs/users/flai-reference.md, docs/operators/settings.md, design/adrs/0373-the-operator-s-assistant-is-a-built-in-role-behind-the-assistant-host-action.md, design/adrs/README.md]
 after: [S-0944]
 agent:
   harness: claude-code
@@ -25,20 +25,44 @@ agent:
   config:
     effort: high
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 349
+  estimated: true
+  priced_by: estimate
+  turns:
+    - day: 2026-12-12
+      ceremony: 1
+      work: 19
+  subagents:
+    - type: explorer
+      runs: 2
+      calls: 44
+      cost: 0.2725
+      last: 2026-12-12T22:52:57Z
+  models:
+    - model: claude-haiku-5-5
+      input: 88
+      output: 367
+      cache_read: 3611839
+      cache_write: 228627
+      cost: 0.2725
+    - model: claude-opus-5-5
+      input: 44
+      output: 268
+      cache_read: 3665603
+      cache_write: 272092
+      cost: 1.5791
   strategic:
     - kind: orchestrator
-      seconds: 35
+      seconds: 42
       estimated: true
       models:
         - model: claude-opus-5-5
-          input: 12
-          output: 62
-          cache_read: 436203
-          cache_write: 58494
-          cost: 0.1734
+          input: 15
+          output: 84
+          cache_read: 520736
+          cache_write: 70284
+          cost: 0.2074
 cost_of_delay:
   value: 57.86
   by: system-flow
@@ -76,6 +100,7 @@ The operator sometimes wants a Claude Code or Claude Desktop session wired to a 
 - T-4031 Run one assistant turn per message on its harness and model, resuming the conversation's session, with the operator's permissions
 - T-4035 Add flai assistant list, show, send, and delete
 - T-4032 Describe the assistant in the strategic agents design, the user guide, the command reference, and the settings index
+- T-4060 Start the assistant on its harness as role assist: the operator's message as its prompt, its session started or resumed, the HTTP MCP server with a per-run credential, and the guard holding it to its role file
 
 ## Notes
 

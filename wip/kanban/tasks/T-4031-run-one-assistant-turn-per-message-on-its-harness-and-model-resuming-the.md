@@ -7,21 +7,21 @@ status: backlog
 parent: S-0953
 owner: alex
 created: 2026-12-11T19:15:52Z
-updated: 2026-12-11T19:15:52Z
+updated: 2026-12-12T22:58:17Z
 transitions: []
 stream: S-0953
 tags: [cli]
-touches: [flai/internal/assistant/assistant.go, flai/internal/assistant/assistant_test.go, flai/internal/serve/assistant.go, flai/internal/serve/assistant_test.go, flai/internal/guard/roles.go, flai/internal/guard/roles_test.go]
-after: [T-4028, T-4029]
+touches: [flai/internal/assistant/assistant.go, flai/internal/assistant/assistant_test.go, flai/internal/serve/assistant.go, flai/internal/serve/assistant_test.go, flai/internal/serve/agents_state.go, flai/internal/serve/agents_state_test.go]
+after: [T-4060, T-4029]
 ---
 # T-4031 Run one assistant turn per message on its harness and model, resuming the conversation's session, with the operator's permissions
 
 ## Work
 
-Write `flai/internal/assistant/assistant.go` and `flai/internal/serve/assistant.go`: on a message, append it to the conversation, start one turn on the assistant agent's harness and model with its definition and the project's prompt, resuming the conversation's harness session, under a per-run MCP credential acting with the operator's permissions; append the reply as it is written and record the session; run one turn per conversation at a time, queueing a message sent while one runs; refuse while the assistant is disabled or its host action is off. Hold the run in `flai/internal/guard/roles.go` to what the ADR allows. Waits for T-4028 and T-4029, whose role and store it uses.
+Implement ADR-0373 § 4. Write `flai/internal/assistant/assistant.go`, the turn with no I/O of its own: take a conversation's turn lock, waiting while a turn runs, append the operator's message, start one run through a starter it is given, wait for it, and append the reply, the turn's final text, as the assistant's message, or a `flai` message naming the log when it failed, recording the session the first turn started. Write `flai/internal/serve/assistant.go`, the starter: refuse while the `assistant` host action is off or `assistant.agent` is disabled, saying which; resolve the agent through the launcher as the curator's is; make the run's credential and the HTTP MCP variables (`mcpEnv`) for any harness; start the run with the message, the conversation's session, and its cache; record it in `agents.json` under the project's `assistant` runs by conversation, so that `RunWithCredential` finds it; wait for its process as its parent, and read its final text from its stream-json log. Waits for T-4060, whose harness request it starts, and T-4029, whose store it writes.
 
 ## Done when
 
-Tests with a fake harness cover a turn, a resumed session, a queued message, the reply appended, the refusals, and the guard's rules, and `flai test` passes on the changed packages.
+Tests with a fake starter cover a first turn, a resumed session, a message that waits for a running turn, the reply and a failed turn appended, and the refusals; tests in `serve` cover the run recorded with its credential's hash and found by it, and the reply read from a stream-json log; `flai test` passes on the changed packages.
 
 ## Notes

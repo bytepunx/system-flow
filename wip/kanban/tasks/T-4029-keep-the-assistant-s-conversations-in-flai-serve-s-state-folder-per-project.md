@@ -3,12 +3,18 @@ id: T-4029
 type: task
 nature: feature
 title: Keep the assistant's conversations in flai serve's state folder per project, with their messages, session, and read mark
-status: backlog
+status: in-progress
 parent: S-0953
 owner: alex
 created: 2026-12-11T19:15:47Z
-updated: 2026-12-11T19:15:47Z
-transitions: []
+updated: 2026-12-12T22:58:36Z
+transitions:
+  - to: ready
+    at: 2026-12-12T22:58:36Z
+    by: agent-S-0953
+  - to: in-progress
+    at: 2026-12-12T22:58:36Z
+    by: agent-S-0953
 stream: S-0953
 tags: [cli]
 touches: [flai/internal/assistant/store.go, flai/internal/assistant/store_test.go]

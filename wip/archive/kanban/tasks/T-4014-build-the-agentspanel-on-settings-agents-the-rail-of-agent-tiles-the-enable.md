@@ -3,11 +3,11 @@ id: T-4014
 type: task
 nature: feature
 title: "Build the AgentsPanel on /settings/agents: the rail of agent tiles, the enable menu, and the pane for harness, model, and options"
-status: in-progress
+status: done
 parent: S-0949
 owner: alex
 created: 2026-12-11T19:14:26Z
-updated: 2026-12-12T22:27:59Z
+updated: 2026-12-12T23:11:25Z
 transitions:
   - to: ready
     at: 2026-12-12T22:27:58Z
@@ -15,10 +15,25 @@ transitions:
   - to: in-progress
     at: 2026-12-12T22:27:59Z
     by: agent-S-0949
+  - to: done
+    at: 2026-12-12T23:09:18Z
+    by: agent-S-0949
 stream: S-0949
 tags: [dashboard]
-touches: [flaiover/src/lib/components/AgentsPanel.svelte, flaiover/src/lib/components/AgentsPanel.svelte.test.ts, flaiover/src/lib/components/AgentFields.svelte, flaiover/src/lib/components/SettingsPanel.svelte, flaiover/src/lib/components/SettingsPanel.svelte.test.ts, flaiover/src/lib/settingspages.ts, flaiover/src/lib/settingspages.test.ts, flaiover/src/routes/api/settings/+server.ts, design/components/flaiover/src/lib/components/AgentsPanel.examples.json]
+touches: [flaiover/src/lib/components/AgentsPanel.svelte, flaiover/src/lib/components/AgentsPanel.svelte.test.ts, flaiover/src/lib/components/SettingsPanel.svelte, flaiover/src/lib/components/SettingsPanel.svelte.test.ts, flaiover/src/lib/settingspages.ts, flaiover/src/lib/settingspages.test.ts, design/components/flaiover/src/lib/components/AgentsPanel.examples.json, flaiover/src/lib/agents.test.ts]
 after: [T-4013]
+usage:
+  source: log
+  seconds: 2479
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 262
+      output: 106707
+      cache_read: 23067048
+      cache_write: 419864
+      cost: 9.3219
 ---
 # T-4014 Build the AgentsPanel on /settings/agents: the rail of agent tiles, the enable menu, and the pane for harness, model, and options
 

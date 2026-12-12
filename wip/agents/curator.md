@@ -1,9 +1,9 @@
 ---
 kind: curator
-accrued_cost: 526.3766
-accrued_seconds: 89217
-tasks_completed: 380
-last_run: 2026-12-12T22:15:56Z
+accrued_cost: 528.1912
+accrued_seconds: 89437
+tasks_completed: 381
+last_run: 2026-12-12T22:57:05Z
 ---
 
 # Curator activity
@@ -3050,3 +3050,11 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: D-0732
 - Seconds: 45
 - Cost: 0.5568 USD, estimated
+
+### 2026-12-12T22:57:05Z
+
+- Summary: Nothing new to take in. All eight of S-0948's harvested decisions were either already in `design/system/flaiover-dashboard.md` § The Harnesses page (S-0948) or were task layering, touches bookkeeping and a passing tool-version note. No entries were written, merged, absorbed, or compacted (`flai digest compact` found 0 to compact).
+- Trigger: accepted S-0948
+- Items: none
+- Seconds: 220
+- Cost: 1.8146 USD, estimated

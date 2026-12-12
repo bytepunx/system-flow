@@ -25,14 +25,14 @@ usage:
   source: log
   seconds: 752
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 118
-      output: 640
-      cache_read: 7731169
-      cache_write: 215483
-      cost: 3.1866
+      input: 90
+      output: 36524
+      cache_read: 7895418
+      cache_write: 143712
+      cost: 3.1907
 ---
 # T-4013 Work out the Agents page's model: a tile per agent with its enablement, model, and harness, and the manifest keys each change sets
 

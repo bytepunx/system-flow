@@ -1,9 +1,9 @@
 ---
 kind: orchestrator
-accrued_cost: 2441.1966
-accrued_seconds: 1611569
-tasks_completed: 5242
-last_run: 2026-12-12T22:53:21Z
+accrued_cost: 2441.9218
+accrued_seconds: 1611722
+tasks_completed: 5248
+last_run: 2026-12-12T23:23:47Z
 ---
 
 # Orchestrator activity
@@ -36734,6 +36734,48 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: S-0948
 - Seconds: 73
 - Cost: 0.2175 USD, estimated
+
+### 2026-12-12T22:53:53Z
+
+- Summary: Published flaiover 0.69.2 → 0.70.0 (tag flaiover/v0.70.0, pushed) under threshold policy: count 1 at or over threshold 1 (value 49.13 of 1000 USD/week); bundled S-0948.
+- Items: S-0948
+- Seconds: 32
+- Cost: 0.0790 USD, estimated
+
+### 2026-12-12T22:54:22Z
+
+- Summary: I accepted S-0948 and published it as flaiover 0.70.0.
+- Items: none
+- Seconds: 29
+- Cost: 0.2255 USD, estimated
+
+### 2026-12-12T22:55:15Z
+
+- Summary: Resolved my threads TH-1460 to TH-1463: the operator finalized S-0953 to S-0956 and moved them to ready on 2026-12-12, so nothing waits on finalize_drafts any more.
+- Items: S-0953, S-0954, S-0955, S-0956
+- Seconds: 28
+- Cost: 0.1358 USD, estimated
+
+### 2026-12-12T22:55:33Z
+
+- Summary: Did not publish after S-0948's acceptance. release_evaluate under threshold (1000 USD or 1 story) reports 0 stories pending and 0 USD, not met. The flaiover 0.70.0 release (tag flaiover/v0.70.0, commit 395ffdb86) already covers S-0948.
+- Items: S-0948
+- Seconds: 18
+- Cost: 0.0276 USD, estimated
+
+### 2026-12-12T22:55:57Z
+
+- Summary: I dealt with both reasons and published nothing.
+- Items: none
+- Seconds: 24
+- Cost: 0.0822 USD, estimated
+
+### 2026-12-12T23:23:47Z
+
+- Summary: ready-empty: did not promote S-0241, the only candidate (wsjf rank 1, 12.5/h). It is blocked, its Notes say not to move it to ready until a headless session offers forks, and the operator moved it back to backlog after my last promotion (2026-11-01); TH-1165 already says so. S-0954, S-0955, S-0956 in ready stay held on S-0953 by after; nothing to order.
+- Items: S-0241
+- Seconds: 22
+- Cost: 0.1751 USD, estimated
 
 ## Refusals
 

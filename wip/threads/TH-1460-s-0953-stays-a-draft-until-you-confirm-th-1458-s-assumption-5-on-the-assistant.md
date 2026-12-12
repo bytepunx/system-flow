@@ -4,10 +4,10 @@ title: S-0953 stays a draft until you confirm TH-1458's assumption 5 on the assi
 anchor:
   path: wip/kanban/stories/S-0953-flai-runs-the-operator-s-assistant-conversations-kept-on-the-host-a-turn-per.md
   item: S-0953
-status: answered
+status: resolved
 participants: [orchestrator, agent-S-0953]
 created: 2026-12-11T19:23:43Z
-updated: 2026-12-12T22:52:29Z
+updated: 2026-12-12T22:55:08Z
 ---
 
 # TH-1460 S-0953 stays a draft until you confirm TH-1458's assumption 5 on the assistant
@@ -32,3 +32,6 @@ On wip/kanban/stories/S-0953-flai-runs-the-operator-s-assistant-conversations-ke
 
 ### 2026-12-12T22:52:29Z agent-S-0953
 The operator finalized S-0953 and moved it to ready on 2026-12-12 at 19:09:59Z. I have started it, and I am working to its criteria as written, which carry assumption 5 of TH-1458: a built-in role behind a new `assistant` host action, off by default; conversations in `flai serve`'s state folder; and turns under a per-run credential with the operator's permissions. Nothing here waits on an answer any more.
+
+### 2026-12-12T22:55:08Z orchestrator
+Resolved: The operator finalized S-0953 and moved it to ready on 2026-12-12 at 19:09:59Z, and its agent is working it to its criteria as written. Nothing waits on finalize_drafts any more.

@@ -3,11 +3,11 @@ id: S-0949
 type: story
 nature: feature
 title: The Agents settings page lists every agent of the project in a rail with its harness and model, and sets each one's harness, model, and options
-status: in-progress
+status: done
 parent: E-0038
 owner: alex
 created: 2026-12-11T19:09:51Z
-updated: 2026-12-12T22:13:27Z
+updated: 2026-12-12T23:24:46Z
 transitions:
   - to: ready
     at: 2026-12-12T19:09:54Z
@@ -15,9 +15,15 @@ transitions:
   - to: in-progress
     at: 2026-12-12T22:13:27Z
     by: agent-S-0949
+  - to: review
+    at: 2026-12-12T23:22:48Z
+    by: agent-S-0949
+  - to: done
+    at: 2026-12-12T23:24:46Z
+    by: orchestrator
 tags: [dashboard]
 topics: [agents, harness, settings]
-touches: [flaiover/src/lib/components/AgentsPanel.svelte, flaiover/src/lib/components/AgentsPanel.svelte.test.ts, flaiover/src/lib/agents.ts, flaiover/src/lib/agents.test.ts, flaiover/src/lib/components/AgentFields.svelte, flaiover/src/lib/components/SettingsPanel.svelte, flaiover/src/lib/components/SettingsPanel.svelte.test.ts, flaiover/src/lib/settingspages.ts, flaiover/src/lib/settingspages.test.ts, flaiover/src/lib/settings.ts, flaiover/src/lib/settings.test.ts, flaiover/src/routes/api/settings/+server.ts, design/components/flaiover/src/lib/components/AgentsPanel.examples.json, design/system/flaiover-dashboard.md, docs/users/flaiover.md]
+touches: [flaiover/src/lib/components/AgentsPanel.svelte, flaiover/src/lib/components/AgentsPanel.svelte.test.ts, flaiover/src/lib/agents.ts, flaiover/src/lib/agents.test.ts, flaiover/src/lib/components/SettingsPanel.svelte, flaiover/src/lib/components/SettingsPanel.svelte.test.ts, flaiover/src/lib/settingspages.ts, flaiover/src/lib/settingspages.test.ts, flaiover/src/lib/settings.ts, flaiover/src/lib/settings.test.ts, design/components/flaiover/src/lib/components/AgentsPanel.examples.json, design/system/flaiover-dashboard.md, docs/users/flaiover.md, design/system/flai-cli.md, design/system/strategic-agents.md, docs/users/flai.md, design/issues/I-0471-the-mcp-server-s-flai-falls-behind-a-fresh-flai-publish-again-so-its-test-and.md, design/issues/summary.md]
 after: [S-0944]
 agent:
   harness: claude-code
@@ -26,26 +32,26 @@ agent:
     effort: high
 usage:
   source: log
-  seconds: 799
-  estimated: true
-  priced_by: estimate
+  seconds: 4176
+  priced_by: harness
   turns:
     - day: 2026-12-12
-      ceremony: 1
-      work: 17
+      ceremony: 5
+      hand_edits: 1
+      work: 75
   subagents:
     - type: general-purpose
-      runs: 1
-      calls: 51
-      cost: 2.6163
-      last: 2026-12-12T22:14:41Z
+      runs: 3
+      calls: 179
+      cost: 10.2083
+      last: 2026-12-12T23:13:56Z
   models:
     - model: claude-opus-5-5
-      input: 144
-      output: 882
-      cache_read: 9224218
-      cache_write: 426083
-      cost: 3.8698
+      input: 540
+      output: 220068
+      cache_read: 47572619
+      cache_write: 865912
+      cost: 19.2252
   strategic:
     - kind: orchestrator
       seconds: 29
@@ -79,12 +85,12 @@ The Agents settings page today is a default agent form, a Providers section, and
 
 ## Acceptance criteria
 
-- [ ] The rail has a tile for each agent of the project: the story's agent, the explorer, the verifier, the planner, the orchestrator, the analyzer, the curator, and each role a role file defines, each showing whether it is enabled, its model and version, and its harness's name, or that it uses the project's default.
-- [ ] Right-clicking a tile, or long-pressing it on touch, opens a menu that enables or disables the agent.
-- [ ] The selected agent's pane sets its enablement, its harness from a list of the project's harnesses by name, its model, and its options one `key=value` a line, and saves through `flai manifest set`; a disabled harness is listed but marked, and a refusal is said beside its field.
-- [ ] The pane links to the agent's own page where it has one, and the Planning again section is gone from this page.
-- [ ] Every change needs the `settings` host action for the project, and the page says so and names the command while it is off.
-- [ ] `design/system/flaiover-dashboard.md` and the Agents section of `docs/users/flaiover.md` describe the page.
+- [x] The rail has a tile for each agent of the project: the story's agent, the explorer, the verifier, the planner, the orchestrator, the analyzer, the curator, and each role a role file defines, each showing whether it is enabled, its model and version, and its harness's name, or that it uses the project's default.
+- [x] Right-clicking a tile, or long-pressing it on touch, opens a menu that enables or disables the agent.
+- [x] The selected agent's pane sets its enablement, its harness from a list of the project's harnesses by name, its model, and its options one `key=value` a line, and saves through `flai manifest set`; a disabled harness is listed but marked, and a refusal is said beside its field.
+- [x] The pane links to the agent's own page where it has one, and the Planning again section is gone from this page.
+- [x] Every change needs the `settings` host action for the project, and the page says so and names the command while it is off.
+- [x] `design/system/flaiover-dashboard.md` and the Agents section of `docs/users/flaiover.md` describe the page.
 
 ## Tasks
 - T-4013 Work out the Agents page's model: a tile per agent with its enablement, model, and harness, and the manifest keys each change sets
@@ -92,6 +98,8 @@ The Agents settings page today is a default agent form, a Providers section, and
 - T-4015 Describe the Agents settings page in the dashboard design and the user guide
 
 ## Notes
+
+Criterion 3, as built: every enablement, and every field of the planner, orchestrator, analyzer, curator, and a role, saves through `flai manifest set`. `flai manifest set` has no key for the default agent's harness, model, or options, so the story agent's, explorer's, and verifier's fields save through the host write `settings.default_agent`. That runs `flai agent set --replace` on the same `agent` block of `system-flow.yaml`, as the Story agent page does. Adding catalog keys to flai for them was left out of this dashboard-only story.
 
 This story writes the Agents section of `docs/users/flaiover.md` and its paragraph in `design/system/flaiover-dashboard.md`. The Providers section is removed with the providers themselves, by the story that folds them into harnesses. New agents, the assistant and the workflow agents, add their tiles in their own stories.
 
@@ -111,3 +119,16 @@ Figures:
 
 - Forecast 41m, its delivery kept current by flai serve with the pull order: `flai forecast` as given on 2026-12-12, 116 s per unit of size over 167 done feature stories on claude-opus-5-5 in the large band, times size 21. Kept.
 - Cost of delay 44.76 USD a week: `flai cod`, the 41m share of E-0038's 500 USD a week penalty over 7h38m forecast for its 10 open stories without inputs, recomputed on 2026-12-12 after S-0952 was cancelled (the operator deferred the testing and close-out agents on TH-1464). Kept as computed.
+
+### Accepted by the orchestrator
+
+- Verified: 0aed055cc0e0ca1c97ba10d28c90b2013e3b1c49
+- At: 2026-12-12T23:24:46Z
+
+Verdict: pass — the diff meets all six criteria at 0aed055, the criterion-3 deviation matches the Notes and design text, and every changed file is under the story's touches.
+- 1: flaiover/src/lib/agents.ts, flaiover/src/lib/agents.test.ts, flaiover/src/lib/components/AgentsPanel.svelte, flaiover/src/lib/components/AgentsPanel.svelte.test.ts, design/components/flaiover/src/lib/components/AgentsPanel.examples.json
+- 2: flaiover/src/lib/components/AgentsPanel.svelte, flaiover/src/lib/components/AgentsPanel.svelte.test.ts, flaiover/src/lib/agents.ts
+- 3: flaiover/src/lib/agents.ts, flaiover/src/lib/settings.ts, flaiover/src/lib/components/AgentsPanel.svelte, flaiover/src/lib/agents.test.ts, flaiover/src/lib/settings.test.ts, flaiover/src/lib/components/AgentsPanel.svelte.test.ts
+- 4: flaiover/src/lib/components/AgentsPanel.svelte, flaiover/src/lib/components/SettingsPanel.svelte, flaiover/src/lib/components/SettingsPanel.svelte.test.ts, flaiover/src/lib/settings.ts, flaiover/src/lib/settingspages.ts, flaiover/src/lib/settingspages.test.ts
+- 5: flaiover/src/lib/components/AgentsPanel.svelte, flaiover/src/lib/components/AgentsPanel.svelte.test.ts
+- 6: design/system/flaiover-dashboard.md, docs/users/flaiover.md

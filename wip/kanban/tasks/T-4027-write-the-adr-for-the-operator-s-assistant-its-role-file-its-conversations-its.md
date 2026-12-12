@@ -3,15 +3,36 @@ id: T-4027
 type: task
 nature: feature
 title: "Write the ADR for the operator's assistant: its role file, its conversations, its permissions, and its host action"
-status: backlog
+status: done
 parent: S-0953
 owner: alex
 created: 2026-12-11T19:15:36Z
-updated: 2026-12-11T19:15:36Z
-transitions: []
+updated: 2026-12-12T22:57:22Z
+transitions:
+  - to: ready
+    at: 2026-12-12T22:56:44Z
+    by: agent-S-0953
+  - to: in-progress
+    at: 2026-12-12T22:56:45Z
+    by: agent-S-0953
+  - to: done
+    at: 2026-12-12T22:57:22Z
+    by: agent-S-0953
 stream: S-0953
 tags: [cli]
 touches: [design/adrs/README.md]
+usage:
+  source: log
+  seconds: 35
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-5
+      input: 4
+      output: 10
+      cache_read: 567664
+      cache_write: 4044
+      cost: 0.2293
 ---
 # T-4027 Write the ADR for the operator's assistant: its role file, its conversations, its permissions, and its host action
 

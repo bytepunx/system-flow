@@ -7,21 +7,21 @@ status: backlog
 parent: S-0953
 owner: alex
 created: 2026-12-11T19:16:05Z
-updated: 2026-12-11T19:16:05Z
+updated: 2026-12-12T22:58:21Z
 transitions: []
 stream: S-0953
 tags: [cli]
-touches: [flai/cmd/assistant.go, flai/cmd/assistant_test.go]
+touches: [flai/cmd/assistant.go, flai/cmd/assistant_test.go, flai/cmd/root.go, docs/users/flai-reference.md, docs/operators/settings.md]
 after: [T-4031]
 ---
 # T-4035 Add flai assistant list, show, send, and delete
 
 ## Work
 
-Write `flai/cmd/assistant.go`: `flai assistant list` (newest activity first, unread and running marked), `show <id>`, `send [<id>] <text>` (a new conversation without an id; it asks `flai serve` to run the turn and prints the reply, or answers at once with `--no-wait`), and `delete <id>`, each with `--json`, refusing while the assistant is disabled or its host action is off, naming which. Waits for T-4031, whose turn it asks for.
+Write `flai/cmd/assistant.go`: `flai assistant list` (newest activity first, unread and running marked), `show <id>` (which marks it read), `send [--to <id>] <text>` (a new conversation without an id; it runs the turn in this process, as ADR-0373 § 4 says, and prints the reply), and `delete <id>` (refused while a turn runs), each with `--json`, each refusing while the assistant is disabled or its host action is off, naming which. Register the command, and regenerate `docs/users/flai-reference.md` and the flag index in `docs/operators/settings.md` (D-0711). Waits for T-4031, whose turn it runs.
 
 ## Done when
 
-`assistant_test.go` covers each command and each refusal, and `flai test` passes on `flai/cmd`.
+`assistant_test.go` covers each command and each refusal, and `flai test` passes on `flai/cmd` and the settings index.
 
 ## Notes
