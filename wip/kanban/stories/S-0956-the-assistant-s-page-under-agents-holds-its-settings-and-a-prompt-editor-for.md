@@ -7,7 +7,7 @@ status: backlog
 parent: E-0038
 owner: alex
 created: 2026-12-11T19:11:26Z
-updated: 2026-12-12T07:28:33Z
+updated: 2026-12-12T07:29:40Z
 transitions: []
 tags: [dashboard]
 topics: [agents, assistant, settings]
@@ -40,10 +40,10 @@ cost_of_delay:
   at: 2026-12-11T19:22:27Z
 forecast:
   duration: 37m
-  delivery: 2026-12-12T12:37:00Z
-  basis: "Its own forecast of 37m; 11th in the pull order with an in-progress limit of 2, behind S-0944, S-0241, S-0935, S-0946, S-0948, S-0949, S-0952, S-0953, S-0954 and S-0955."
+  delivery: 2026-12-12T12:57:00Z
+  basis: "Its own forecast of 37m; 9th in the pull order with an in-progress limit of 2, behind S-0946, S-0958, S-0944, S-0241, S-0935, S-0948, S-0949, S-0953, S-0954 and S-0955."
   by: flai
-  at: 2026-12-12T07:28:33Z
+  at: 2026-12-12T07:29:40Z
 ---
 # S-0956 The assistant's page under Agents holds its settings and a prompt editor for the project's additions to its baseline
 

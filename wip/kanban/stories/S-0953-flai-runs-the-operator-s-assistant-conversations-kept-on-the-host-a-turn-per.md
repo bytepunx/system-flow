@@ -7,7 +7,7 @@ status: backlog
 parent: E-0038
 owner: alex
 created: 2026-12-11T19:10:56Z
-updated: 2026-12-12T07:28:33Z
+updated: 2026-12-12T07:29:40Z
 transitions: []
 tags: [cli]
 topics: [agents, assistant, harness]
@@ -40,10 +40,10 @@ cost_of_delay:
   at: 2026-12-11T19:21:56Z
 forecast:
   duration: 53m
-  delivery: 2026-12-12T11:14:00Z
-  basis: "Its own forecast of 53m; 8th in the pull order with an in-progress limit of 2, behind S-0944, S-0241, S-0935, S-0946, S-0948, S-0949 and S-0952."
+  delivery: 2026-12-12T11:34:00Z
+  basis: "Its own forecast of 53m; 6th in the pull order with an in-progress limit of 2, behind S-0946, S-0958, S-0944, S-0241, S-0935, S-0948 and S-0949."
   by: flai
-  at: 2026-12-12T07:28:33Z
+  at: 2026-12-12T07:29:40Z
 ---
 # S-0953 flai runs the operator's assistant: conversations kept on the host, a turn per message on the assistant's harness, and the project's prompt added to the baseline
 
