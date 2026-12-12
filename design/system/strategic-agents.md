@@ -1,6 +1,6 @@
 ---
 title: Strategic agents
-updated: 2026-12-11
+updated: 2026-12-12
 status: active
 topics: [planning, orchestration, analysis]
 ---
@@ -497,9 +497,9 @@ A run's triggers, joined by semicolons, are its `trigger` in `serve/agents.json`
 
 What the replanner has seen is kept in memory, from flai serve's start: an edit, a move, or a scheduled time that passed while flai serve was down is not acted on. While `plan` is off it acts on nothing and drops its queue, but keeps up with what happens, so turning `plan` on does not act on the past. A `planning.replan` or `planning.schedule` that is not valid is warned of once in flai serve's log, and nothing is done for it until it is fixed.
 
-#### On the settings page
+#### Where the triggers are seen
 
-The Settings page shows the triggers read-only, under "Planning again, for this project" (`planningTriggers` in `cmd/serve_view.go`): whether edits to a planned story start the planner, which is whether `plan` is on; the replan policy, marked when it is the default; and the schedule with its next run in UTC. A value flai cannot read is shown with its error. The section links to the Planner page, where the planning keys are edited (S-0229, [ADR-0101](../adrs/0101-with-the-settings-host-action-on-the-dashboard-edits-the-strategic-agents.md)): its settings panel writes `planning.agent`, `replan`, `schedule`, `hour_rate`, `cycle`, and `default_duration` through `flai manifest set` while the `settings` host action is on, and shows them read-only otherwise ([On the dashboard](#on-the-dashboard)). In a shell, `flai manifest set` writes the same keys, or the operator edits `system-flow.yaml` by hand. `planning.currency` is a hand edit alone ([project-manifest.md](project-manifest.md)).
+`settings.get` answers the triggers as `host.planning` (`planningTriggers` in `cmd/serve_view.go`): whether edits to a planned story start the planner, which is whether `plan` is on; the replan policy, marked when it is the default; and the schedule with its next run in UTC. A value flai cannot read is answered with its error. On the dashboard, the Planner page's Overview says whether the `plan` host action is on, and the planning keys are edited on its Settings tab (S-0229, [ADR-0101](../adrs/0101-with-the-settings-host-action-on-the-dashboard-edits-the-strategic-agents.md)): its settings panel writes `planning.agent`, `replan`, `schedule`, `hour_rate`, `cycle`, and `default_duration` through `flai manifest set` while the `settings` host action is on, and shows them read-only otherwise ([On the dashboard](#on-the-dashboard)). In a shell, `flai manifest set` writes the same keys, or the operator edits `system-flow.yaml` by hand. `planning.currency` is a hand edit alone ([project-manifest.md](project-manifest.md)).
 
 ### Measured on E-0016 (S-0209)
 

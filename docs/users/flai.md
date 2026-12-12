@@ -3065,7 +3065,7 @@ flai serve sees the edits made with `flai edit`, `flai touches`, the dashboard, 
 
 What it costs: `deterministic` uses no agent, but each forecast it moves takes about a second, because flai checks the project before and after each write, as `flai edit` does. `agent` and a schedule start planner sessions you pay for without asking each time, so both are off until you set them.
 
-To see it, the dashboard's Settings page shows, for the project, whether edits start the planner, the replan policy, and the schedule with its next run ([Settings](flaiover.md#settings)). Each planner run's entry in `wip/agents/planner.md` has a `- Trigger:` line saying what started it: `asked` when you asked, `orchestrator` when the orchestrator did, otherwise such as `edited goal, touches by alex`, `accepted S-0210`, `cancelled S-0213`, `reordered`, or `schedule daily`, joined by semicolons when several came together. [Planning again](../../design/system/strategic-agents.md#planning-again) has the whole of it.
+To see it, the dashboard's Planner page says on its Overview whether the `plan` host action is on, which is whether edits start the planner, and shows the replan policy and the schedule on its Settings tab ([Planner](flaiover.md#planner)). Each planner run's entry in `wip/agents/planner.md` has a `- Trigger:` line saying what started it: `asked` when you asked, `orchestrator` when the orchestrator did, otherwise such as `edited goal, touches by alex`, `accepted S-0210`, `cancelled S-0213`, `reordered`, or `schedule daily`, joined by semicolons when several came together. [Planning again](../../design/system/strategic-agents.md#planning-again) has the whole of it.
 
 #### Running the orchestrator
 

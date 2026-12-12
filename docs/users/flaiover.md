@@ -745,14 +745,14 @@ The settings are five pages of the rail's Configuration group, which lists [Host
 | Page | Address | Sections |
 |------|---------|----------|
 | [Features](#features) | `/settings/features` | Host actions, Checks |
-| [Agents](#agents) | `/settings/agents` | Default agent, Planning again |
+| [Agents](#agents) | `/settings/agents` | A tile for each of the project's agents, and the chosen agent's pane |
 | [File System](#file-system) | `/settings/file-system` | Shared paths, Import folders |
 | [Projects](#projects) | `/settings/projects` | Projects, Sub-projects, Tokens |
 | [Harnesses](#harnesses) | `/settings/harnesses` | The project's harnesses, each with its settings in tabs, and the host's command |
 
 `/settings` opens Features. A link from when the settings were one page, such as `/settings#projects`, opens the page its anchor names, or Features for any other anchor, and keeps the project it names. Any other address below `/settings` is not found, and the error names the five pages.
 
-Nothing changes until the operator runs `flai serve enable settings` on the host. The top of every page says whether settings can be changed here, for this project or for every project, or are read-only, and gives the command that allows them. It also says that whoever holds the dashboard token can then change what flai runs on the host, as the operator, and that only a shell turns it off: `flai serve disable settings`. Each section that cannot be changed says so and names the command. Once `settings` is on, this project's own settings can be changed: its host actions, its default agent, its shared paths, its sub-projects, its MCP token, and the command and harnesses that start its agents. The settings the host keeps for every project, its checks, import folders, and dashboard token, also need `flai serve enable settings --all-projects`, and so does a change to the command or a harness for every project. The same switch lets the [Planner](#planner), [Orchestrator](#orchestrator), and [Analyzer](#analyzer) pages change their agents' settings. When flai on the host keeps no settings for the project, each page says so.
+Nothing changes until the operator runs `flai serve enable settings` on the host. The top of every page says whether settings can be changed here, for this project or for every project, or are read-only, and gives the command that allows them. It also says that whoever holds the dashboard token can then change what flai runs on the host, as the operator, and that only a shell turns it off: `flai serve disable settings`. Each section that cannot be changed says so and names the command. Once `settings` is on, this project's own settings can be changed: its host actions, its agents, its shared paths, its sub-projects, its MCP token, and the command and harnesses that start its agents. The settings the host keeps for every project, its checks, import folders, and dashboard token, also need `flai serve enable settings --all-projects`, and so does a change to the command or a harness for every project. The same switch lets the [Planner](#planner), [Orchestrator](#orchestrator), and [Analyzer](#analyzer) pages change their agents' settings. When flai on the host keeps no settings for the project, each page says so.
 
 Commands are written one argument a line, and are run exactly as written, with no shell in between. Each section says whether a change was saved, or why flai refused it, and the page then reads the settings again.
 
@@ -772,11 +772,45 @@ A check is a program run on the host, so changing one needs the `settings` actio
 
 ### Agents
 
-Default agent is the agent this project's new stories get: its harness, its model, and its options, one `key=value` a line. **Save default agent** writes it to `system-flow.yaml` and commits it. A field left empty leaves the default agent without it. A new project already has one, `harness: claude-code`, from the template. A story whose agent and project name no harness starts on the host's command when one is set, else on flai's built-in default, `claude-code` with no model ([ADR-0261](../../design/adrs/0261-a-story-or-strategic-agent-that-names-no-harness-falls-back-after-the-project-s.md)).
+The Agents page has a tile for each of the project's agents, in a rail at the left, or in a row above the pane on a phone. The tiles come in this order: Story agent, Explorer, Verifier, Planner, Orchestrator, Analyzer, Curator, then each role a file under `design/workflows/roles` defines, by name ([ADR-0372](../../design/adrs/0372-an-agent-names-a-project-harness-by-its-name-an-adapter-type-still-resolving.md)).
+
+Each tile shows:
+
+- The agent's name, and `on` or `off`.
+- Its model, whose id is its version, or `project's default: <model>` when its block names none.
+- Its harness by name, or `project's default: <harness>` when its block names none. The story agent falls back to the host's command, else to `Claude Code (Default)`. Every other agent falls back to the story agent's harness and model.
+
+Right-click a tile, press the keyboard's menu key on it, or long-press it on a phone or tablet to open its menu, which offers **Turn on** or **Turn off**. Shift with a right click keeps the browser's own menu. Turning an agent off writes its `enabled` key as `false` to `system-flow.yaml` with `flai manifest set`, and commits it; turning it on removes the key. An agent that is off is not started:
+
+| Tile | Its `enabled` key | Off, it turns off |
+|------|-------------------|-------------------|
+| Story agent | `agent.enabled` | Every story's agent in the project |
+| Explorer, Verifier | `agent.roles.explore.enabled`, `agent.roles.verify.enabled` | That sub-agent in each story's session |
+| Planner, Orchestrator, Analyzer, Curator | `planning.agent.enabled`, `orchestration.agent.enabled`, `analysis.agent.enabled`, `digest.agent.enabled` | Every run of that agent |
+| A role | `roles.<name>.agent.enabled` | Every run of the role |
+
+Choose a tile to show its pane beside the rail. The address keeps the chosen agent after `#`, such as `/settings/agents#planner`, so a reload or a link you share shows the same one. The pane has:
+
+- **Enabled**, a switch, with the key it writes.
+- **harness**, a list of the project's default first, with what it falls back to, then each of the project's harnesses by name, from the [Harnesses](#harnesses) page. A harness that is turned off is listed, marked `(turned off)`. A name the agent's block gives that is not one of the project's harnesses is listed too, saying so.
+- **model and version**, the model's id.
+- **options**, one `key=value` a line.
+- A link to the agent's own page: the [Story agent](#story-agent), [Explorer](#explorer), and [Verifier](#verifier) pages under `/agents/`, the others under `/workflow/`.
+
+**Save** writes the agent to `system-flow.yaml` and commits it, and the pane says the commit. An emptied field is removed, so the project's default applies. What Save writes depends on the agent:
+
+- The planner's, orchestrator's, analyzer's, curator's, or a role's block, `planning.agent`, `orchestration.agent`, `analysis.agent`, `digest.agent`, or `roles.<name>.agent`, is written whole with `flai manifest set`. It keeps `enabled: false` while the agent is off. Emptying every field of an agent that is on removes the block.
+- The story agent's, explorer's, and verifier's harness, model, and options are the project's default agent, the `agent` block, which is written whole as `flai agent set --replace` writes it, with its other roles kept. Their **Enabled** is written with `flai manifest set`.
+
+An options line that is not `key=value` is marked before anything is sent. When flai refuses a save, its reason shows beside the field it is about, **Enabled**, harness, model, or options, or above the form, and what you typed stays. A save that writes twice and is refused at the second says it saved in part.
+
+A new project already has a default agent, `harness: claude-code`, from the template. A story whose agent and project name no harness starts on the host's command when one is set, else on flai's built-in default, `claude-code` with no model ([ADR-0261](../../design/adrs/0261-a-story-or-strategic-agent-that-names-no-harness-falls-back-after-the-project-s.md)).
+
+Every change needs the `settings` host action for the project. While it is off, the page says so above the rail and names the command to run on the host, in the project, `flai serve enable settings`. The tiles then open no menu, and the pane's fields and **Save** are disabled.
 
 The Providers section is gone ([ADR-0369](../../design/adrs/0369-a-harness-carries-its-own-provider-and-the-host-s-providers-map-the-manifest-s.md)): a harness carries its own provider, and you edit it in the harness's block on the [Harnesses](#harnesses) page. An agent has no provider field.
 
-Planning again, for this project, is read-only here: `replan` and `schedule`, like the other planning settings, are edited on the [Planner](#planner) page, which the section links to. It shows whether edits to a planned story start the planner, which is whether the `plan` host action is on, since replanning and the schedule act only while it is; what happens when work ahead completes or the pull order changes, `never`, `deterministic`, or `agent`, marked when it is the default, with what that means; and the schedule, a cron expression read in UTC, with its next run in your time zone, or none. A value flai cannot read is shown with its error. [Running the planner](flai.md#running-the-planner) says what each does.
+When the planner runs again on its own is on the [Planner](#planner) page. Its Overview says whether the `plan` host action is on, which is whether edits to a planned story start the planner. Its Settings tab edits `replan` and `schedule`. [Running the planner](flai.md#running-the-planner) says what each does.
 
 ### File System
 
