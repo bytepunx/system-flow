@@ -2,7 +2,7 @@
 id: D-0711
 title: A task that adds a configuration key, manifest key, or flag also adds its rows in docs/operators/settings.md and regenerates docs/users/flai-reference.md, since TestSettingsIndex and TestReferenceIsCurrent fail that task's close without them
 kind: decision
-sources: [S-0885, T-3746, S-0896, T-3810, S-0943, T-3985, T-3986, S-0946, T-4001]
+sources: [S-0885, T-3746, S-0896, T-3810, S-0943, T-3985, T-3986, S-0946, T-4001, S-0957, T-4053]
 topics: [planning, configuration, docs, go]
 paths: [docs/operators/settings.md, docs/users/flai-reference.md]
 date: 2026-12-08
@@ -48,4 +48,10 @@ S-0946 placed it from the start, citing this entry: T-4001, which added `flai se
 T-4001 also regenerates docs/users/flai-reference.md and the flag index in docs/operators/settings.md, since TestReferenceIsCurrent fails its close without them (D-0711); T-4003 no longer touches flai-reference.md.
 ```
 
-Sources: S-0885, T-3746, S-0896, T-3810, S-0943, T-3985, T-3986, S-0946, T-4001.
+S-0957 placed it the same way, citing this entry: T-4053, the task that added `flai migrate settings` and its `--dry-run` flag, carried the settings-index rows and the regenerated reference. From S-0957's Decisions (`wip/archive/agents/S-0957.md`):
+
+```text
+Settings-index rows and the regenerated reference go with T-4053, the task that adds the command's flags (D-0711).
+```
+
+Sources: S-0885, T-3746, S-0896, T-3810, S-0943, T-3985, T-3986, S-0946, T-4001, S-0957, T-4053.

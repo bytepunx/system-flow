@@ -18,7 +18,7 @@ tags: [dashboard, cli]
 touches: [flaiover/src, flai/cmd]
 usage:
   source: sum
-  seconds: 37163
+  seconds: 46642
   estimated: true
   priced_by: estimate
   turns:
@@ -26,14 +26,14 @@ usage:
       ceremony: 5
       work: 175
     - day: 2026-12-12
-      ceremony: 22
-      work: 270
+      ceremony: 26
+      work: 370
   subagents:
     - type: general-purpose
-      runs: 5
-      calls: 110
-      cost: 4.6611
-      last: 2026-12-12T08:55:51Z
+      runs: 8
+      calls: 316
+      cost: 20.612
+      last: 2026-12-12T20:23:22Z
   models:
     - model: claude-haiku-5-5
       input: 206
@@ -42,11 +42,11 @@ usage:
       cache_write: 469753
       cost: 0.2894
     - model: claude-opus-5-5
-      input: 11695
-      output: 1159000
-      cache_read: 282710292
-      cache_write: 11505598
-      cost: 147.6097
+      input: 17236
+      output: 1392504
+      cache_read: 330650096
+      cache_write: 13904432
+      cost: 175.5809
   strategic:
     - kind: planner
       seconds: 1758
@@ -65,15 +65,15 @@ usage:
           cache_write: 607782
           cost: 11.3737
     - kind: orchestrator
-      seconds: 1652
+      seconds: 1687
       estimated: true
       models:
         - model: claude-opus-5-5
-          input: 464
-          output: 3530
-          cache_read: 16854570
-          cache_write: 2722282
-          cost: 6.8499
+          input: 472
+          output: 3636
+          cache_read: 17038468
+          cache_write: 2793698
+          cost: 6.9397
         - model: claude-sonnet-5-5
           input: 62
           output: 1959

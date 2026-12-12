@@ -3,16 +3,37 @@ id: T-3992
 type: task
 nature: feature
 title: Give each harness the agents that use it in settings.get, and refuse to remove a harness an agent names
-status: backlog
+status: done
 parent: S-0944
 owner: alex
 created: 2026-12-11T19:12:27Z
-updated: 2026-12-11T19:12:27Z
-transitions: []
+updated: 2026-12-12T21:13:04Z
+transitions:
+  - to: ready
+    at: 2026-12-12T20:22:12Z
+    by: agent-S-0944
+  - to: in-progress
+    at: 2026-12-12T20:22:12Z
+    by: agent-S-0944
+  - to: done
+    at: 2026-12-12T21:13:04Z
+    by: agent-S-0944
 stream: S-0944
 tags: [cli]
-touches: [flai/internal/hostapi/settings.go, flai/internal/hostapi/settings_test.go, flai/cmd/serve_harness.go, flai/cmd/serve_actions_test.go]
+touches: [flai/internal/config/usedby.go, flai/internal/config/usedby_test.go, flai/internal/hostapi/settings.go, flai/internal/hostapi/hostapi.go, flai/cmd/serve_harness.go, flai/cmd/serve_harness_test.go, flai/cmd/serve_view.go, flai/cmd/serve_view_test.go]
 after: [T-3990]
+usage:
+  source: log
+  seconds: 3052
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 1024
+      output: 43155
+      cache_read: 8860044
+      cache_write: 443343
+      cost: 5.1695
 ---
 # T-3992 Give each harness the agents that use it in settings.get, and refuse to remove a harness an agent names
 

@@ -3,15 +3,36 @@ id: T-3989
 type: task
 nature: feature
 title: Write the ADR for an agent that names a project harness and can be turned off
-status: backlog
+status: done
 parent: S-0944
 owner: alex
 created: 2026-12-11T19:12:07Z
-updated: 2026-12-11T19:12:07Z
-transitions: []
+updated: 2026-12-12T19:12:16Z
+transitions:
+  - to: ready
+    at: 2026-12-12T19:11:21Z
+    by: agent-S-0944
+  - to: in-progress
+    at: 2026-12-12T19:11:21Z
+    by: agent-S-0944
+  - to: done
+    at: 2026-12-12T19:12:16Z
+    by: agent-S-0944
 stream: S-0944
 tags: [cli]
-touches: [design/adrs/README.md]
+touches: [design/adrs/README.md, design/adrs/0372-an-agent-names-a-project-harness-by-its-name-an-adapter-type-still-resolving.md]
+usage:
+  source: log
+  seconds: 55
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 116
+      output: 4900
+      cache_read: 1006033
+      cache_write: 50340
+      cost: 0.587
 ---
 # T-3989 Write the ADR for an agent that names a project harness and can be turned off
 

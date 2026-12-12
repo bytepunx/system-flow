@@ -3,14 +3,17 @@ id: S-0935
 type: story
 nature: remediation
 title: A checks run of a story is not refused while another run of it is active between checks, because RunAs looks only at the run's PID, which is 0 then
-status: ready
+status: in-progress
 owner: alex
 created: 2026-12-11T04:44:26Z
-updated: 2026-12-12T19:09:51Z
+updated: 2026-12-12T21:48:14Z
 transitions:
   - to: ready
     at: 2026-12-12T19:09:51Z
     by: alex
+  - to: in-progress
+    at: 2026-12-12T21:47:27Z
+    by: agent-S-0935
 tags: []
 agent:
   harness: claude-code
@@ -62,6 +65,7 @@ This story remediates [I-0458](../../../design/issues/I-0458-a-checks-run-of-a-s
 - [ ] I-0458 is closed with `flai issue close I-0458 --reason` saying what fixed it
 
 ## Tasks
+- T-4059 Refuse a second checks run of a story while the first is live by its owner, not only by its check's PID
 
 ## Notes
 
