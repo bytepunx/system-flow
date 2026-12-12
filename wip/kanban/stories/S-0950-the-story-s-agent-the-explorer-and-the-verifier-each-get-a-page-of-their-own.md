@@ -3,11 +3,11 @@ id: S-0950
 type: story
 nature: feature
 title: The story's agent, the explorer, and the verifier each get a page of their own under the rail's Agents group
-status: review
+status: in-progress
 parent: E-0038
 owner: alex
 created: 2026-12-11T19:10:05Z
-updated: 2026-12-12T01:30:49Z
+updated: 2026-12-12T04:38:52Z
 transitions:
   - to: ready
     at: 2026-12-11T21:41:39Z
@@ -18,6 +18,9 @@ transitions:
   - to: review
     at: 2026-12-12T01:30:49Z
     by: agent-S-0950
+  - to: in-progress
+    at: 2026-12-12T04:38:52Z
+    by: flai
 blocked:
   - from: 2026-12-11T22:17:59Z
     until: 2026-12-12T00:16:16Z
@@ -132,3 +135,4 @@ Figures:
 
 - Forecast 37m, delivery 2026-12-12T01:08:00Z: `flai forecast` as given, 116 s per unit of size over 164 done feature stories on claude-opus-5-5 in the large band, times size 19. Kept.
 - Cost of delay 29.60 USD a week: `flai cod`, the 37m share of E-0038's 500 USD a week penalty over 10h25m forecast for its 14 open stories. Kept as computed.
+- 2026-12-12T04:38:52Z: moved to in-progress: rebase and resolve job S-0950-20261212T043850Z: the rebase of story/S-0950 onto main stopped on conflicts in design/system/project-manifest.md, docs/operators/settings.md, flai/cmd/serve_agent.go, which flai aborted, so the branch is as it was; its agent settles it in the worktree and syncs it with flai stream sync S-0950
