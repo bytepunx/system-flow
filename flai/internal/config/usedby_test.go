@@ -30,6 +30,7 @@ func TestAgentUses(t *testing.T) {
 		Orchestration: manifest.Orchestration{Agent: &manifest.Agent{Harness: manifest.HarnessNone}},
 		Analysis:      manifest.Analysis{Agent: &manifest.Agent{Model: "haiku", Enabled: &off}},
 		Digest:        manifest.Digest{Agent: &manifest.Agent{Harness: "Gone"}},
+		Assistant:     manifest.Assistant{Agent: &manifest.Agent{Harness: "Local", Enabled: &off}},
 		Roles:         map[string]manifest.RoleSettings{"reviewer": {Agent: &manifest.Agent{Harness: "Local"}}},
 	}
 	got := start.AgentUses(root, m, []string{"reviewer", "planner", "scribe", "reviewer"})
@@ -41,6 +42,7 @@ func TestAgentUses(t *testing.T) {
 		{Key: "orchestration.agent", Harness: manifest.HarnessNone, Model: "sonnet", Enabled: true},
 		{Key: "analysis.agent", Harness: "Fast", Resolved: "Fast", Model: "haiku", Enabled: false},
 		{Key: "digest.agent", Harness: "Gone", Model: "sonnet", Enabled: true},
+		{Key: "assistant.agent", Harness: "Local", Resolved: "Local", Model: "sonnet", Enabled: false},
 		{Key: "roles.reviewer.agent", Harness: "Local", Resolved: "Local", Model: "sonnet", Enabled: true},
 		{Key: "roles.scribe.agent", Harness: "Fast", Resolved: "Fast", Model: "sonnet", Enabled: true},
 	}
@@ -50,7 +52,7 @@ func TestAgentUses(t *testing.T) {
 	users := HarnessUsers(got)
 	wantUsers := map[string][]string{
 		"Fast":         {"agent", "agent.roles.explore", "analysis.agent", "roles.scribe.agent"},
-		"Local":        {"agent.roles.verify", "roles.reviewer.agent"},
+		"Local":        {"agent.roles.verify", "assistant.agent", "roles.reviewer.agent"},
 		DefaultHarness: {"planning.agent"},
 	}
 	if !reflect.DeepEqual(users, wantUsers) {
@@ -64,8 +66,8 @@ func TestAgentUses(t *testing.T) {
 func TestAgentUsesFallBack(t *testing.T) {
 	root := filepath.Join(t.TempDir(), "p")
 	none := AgentStart{}.AgentUses(root, manifest.Manifest{}, nil)
-	if len(none) != 7 {
-		t.Fatalf("the default agent, its two roles, and the four strategic agents, set or not: %+v", none)
+	if len(none) != 8 {
+		t.Fatalf("the default agent, its two roles, and the five built-in roles' agents, set or not: %+v", none)
 	}
 	for _, u := range none {
 		if u.Harness != DefaultHarness || u.Resolved != DefaultHarness || !u.Enabled {
@@ -73,7 +75,7 @@ func TestAgentUsesFallBack(t *testing.T) {
 		}
 	}
 	builtin := AgentStart{}.AgentUses(root, manifest.Manifest{Agent: &manifest.Agent{Harness: manifest.BuiltinHarness}}, nil)
-	if users := HarnessUsers(builtin)[DefaultHarness]; len(users) != 7 {
+	if users := HarnessUsers(builtin)[DefaultHarness]; len(users) != 8 {
 		t.Errorf("claude-code resolves to %s for every agent under it: %v", DefaultHarness, users)
 	}
 	withCommand, err := AgentStart{}.WithProject(root, ProjectAgent{Command: []string{"/usr/bin/agent"}})

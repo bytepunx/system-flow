@@ -614,13 +614,13 @@ func TestRoleAgent(t *testing.T) {
 	for name := range builtinAgents {
 		m.Roles[name] = RoleSettings{Agent: &Agent{Model: "claude-sonnet-5"}}
 	}
-	for name, want := range map[string]*Agent{"planner": m.PlanningAgent(), "orchestrator": m.OrchestrationAgent(), "analyzer": m.AnalysisAgent(), "curator": m.DigestAgent()} {
+	for name, want := range map[string]*Agent{"planner": m.PlanningAgent(), "orchestrator": m.OrchestrationAgent(), "analyzer": m.AnalysisAgent(), "curator": m.DigestAgent(), "assistant": m.AssistantAgent()} {
 		if a := m.RoleAgent(name); !a.Same(want) || a.Model == "claude-sonnet-5" {
 			t.Errorf("%s's agent: %v, want %v", name, a, want)
 		}
 	}
 	if got := strings.Join(m.RoleErrors(), "; "); !strings.Contains(got, "roles.planner.agent is not read: the planner's agent is planning.agent; set that instead") ||
-		!strings.Contains(got, "roles.curator.agent is not read: the curator's agent is digest.agent") || len(m.RoleErrors()) != 4 {
+		!strings.Contains(got, "roles.curator.agent is not read: the curator's agent is digest.agent") || len(m.RoleErrors()) != 5 {
 		t.Errorf("built-in roles' agents: %q", got)
 	}
 
@@ -699,6 +699,7 @@ func TestRoleSchedule(t *testing.T) {
 	}
 	want := []string{
 		"roles.analyzer.schedule is not read: the analyzer's schedule is analysis.schedule; set that instead, and remove this",
+		"roles.assistant.schedule is not read: the assistant has no schedule, since only the operator starts it; remove this",
 		"roles.curator.schedule is not read: the curator's schedule is digest.schedule; set that instead, and remove this",
 		"roles.orchestrator.schedule is not read: the orchestrator's schedule is orchestration.schedule; set that instead, and remove this",
 		"roles.planner.schedule is not read: the planner's schedule is planning.schedule; set that instead, and remove this",

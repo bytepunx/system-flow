@@ -1,10 +1,10 @@
 # roles
 
-One file per strategic role, `<name>.md`: an agent `flai serve` starts as a session of its own behind a host action. flai reads every `*.md` here but this README. [ADR-0207](../../adrs/0207-a-strategic-role-is-a-markdown-file-under-design-workflows-roles-whose-front.md) defines the format.
+One file per strategic role, `<name>.md`: an agent `flai serve` starts as a session of its own behind a host action, or, for the assistant, one turn of the operator's conversation. flai reads every `*.md` here but this README. [ADR-0207](../../adrs/0207-a-strategic-role-is-a-markdown-file-under-design-workflows-roles-whose-front.md) defines the format.
 
 A role file's front matter names the role (`name`, `role`), the harness definition flai generates for it (`definition`: `description`, `tools`, `model`), the host action that gates it (`action`), what starts it (`trigger`), the items a run takes (`item`), its `topics`, how its usage is charged (`charge`), and the calls the guard allows it: flai's MCP tools (`tools`), flai's commands (`commands`), the folders it may edit (`files`), the calls only an operator's setting allows (`permissions`), what one run is told (`start`), and, optionally, how the dashboard shows a run of it under way (`indicator`, [The indicator](#the-indicator)). A call is named plainly or under a condition flai implements. The body is the definition's prompt, with the baseline marker; a project adds its own below it, under `## Project additions`, and keeps it through `flai upgrade`, as it keeps its `topics`.
 
-The template ships four baseline roles. A role file the template does not ship is the project's own. `flai role list` prints every role; `flai check` reports `roles.file`, `roles.grant`, and `roles.definition`, and advises `roles.baseline` for each of the four the project lacks, whose baseline flai runs in its place. Convention: [strategic-agents.md](../../conventions/strategic-agents.md).
+The template ships five baseline roles. A role file the template does not ship is the project's own. `flai role list` prints every role; `flai check` reports `roles.file`, `roles.grant`, and `roles.definition`, and advises `roles.baseline` for each of the five the project lacks, whose baseline flai runs in its place. Convention: [strategic-agents.md](../../conventions/strategic-agents.md).
 
 The trigger column says what each baseline file's `trigger` names. `flai serve` starts each role on its file's entries alone ([Triggers](#triggers)).
 
@@ -14,6 +14,7 @@ The trigger column says what each baseline file's `trigger` names. `flai serve` 
 | [orchestrator.md](orchestrator.md) | `orchestrate` | `orchestrate` | Asked; a thread that awaits it or the operator; a move to review or to backlog; a job that passed on a story in review; an edit of a draft; a planner's run that wrote items; `release-due`; `ready-empty`; a reorder; `orchestration.schedule`. Each run acts on its reasons and ends |
 | [analyzer.md](analyzer.md) | `analyze` | `analyze` | Asked; `analysis.schedule` |
 | [curator.md](curator.md) | `curate` | `curate` | Asked; an acceptance; `digest.schedule` |
+| [assistant.md](assistant.md) | `assist` | `assistant` | Asked: each message the operator sends runs one turn ([ADR-0373](../../adrs/0373-the-operator-s-assistant-is-a-built-in-role-behind-the-assistant-host-action.md)). It has no `start`: a turn's prompt is the message |
 
 ## The indicator
 
@@ -77,6 +78,7 @@ A `trigger` entry is `asked`, `{event: <event>, when?: <condition>}`, or `{sched
 | Orchestrator | The events its file names, under their conditions, and `{schedule: orchestration.schedule}` | One run for the reasons queued meanwhile, as [ADR-0209](../../adrs/0209-the-orchestrator-runs-for-a-reason-and-ends-started-by-flai-serve-on-the-events.md) says |
 | Analyzer | `{schedule: <setting>}` | Once each time the setting comes round, for all three focuses, or the formula `analysis.formula` names |
 | Curator | `{event: accepted}`; `{schedule: <setting>}` | Once for the acceptances seen meanwhile, and once each time the setting comes round |
+| Assistant | `asked` alone | Once for each message the operator sends, by the process that takes the message |
 
 `flai check` reports `roles.file` for an entry a built-in role's launcher does not serve, naming those it serves. It also reports a schedule entry without `when: each-ready-story` on a role that takes an item, since such a run has no item to be on, and one under `when: each-ready-story` on a role whose `item` does not list `story`, which no ready story could start. A role you define that takes stories, under `{schedule: <setting>, when: each-ready-story}`, is started once for each ready story, in pull order, each time the setting comes round. Taking an entry out of a file stops the role's starts on it: a planner's file without `{schedule: planning.schedule, when: each-ready-story}` queues nothing when `planning.schedule` comes round. Replaying the forecasts after an acceptance, a cancellation, or a reorder is flai's own work under `planning.replan`, and no entry gates it.
 

@@ -32,9 +32,10 @@ type AgentUse struct {
 // with the harness it runs on (ADR-0372 §§ 2, 5), in this order: agent, a
 // story's agent; agent.roles.explore, agent.roles.verify, and any other role
 // agent.roles names, by name; planning.agent, orchestration.agent,
-// analysis.agent, and digest.agent; then roles.<name>.agent for each name in
-// defined, the roles the project's role files define, by name, a built-in
-// role's left out since its agent is one of the blocks before. Each is listed
+// analysis.agent, digest.agent, and assistant.agent; then roles.<name>.agent
+// for each name in defined, the roles the project's role files define, by
+// name, a built-in role's left out since its agent is one of the blocks
+// before. Each is listed
 // whether or not m sets its block, a disabled one too, since it still names
 // its harness. An agent whose block, merged as flai serve starts it, names
 // no harness falls back to the default agent's harness, else to
@@ -79,7 +80,8 @@ func (a AgentStart) AgentUses(root string, m manifest.Manifest, defined []string
 		use("planning.agent", m.PlanningAgent(), m.Planning.Agent.IsEnabled()),
 		use("orchestration.agent", m.OrchestrationAgent(), m.Orchestration.Agent.IsEnabled()),
 		use("analysis.agent", m.AnalysisAgent(), m.Analysis.Agent.IsEnabled()),
-		use("digest.agent", m.DigestAgent(), m.Digest.Agent.IsEnabled()))
+		use("digest.agent", m.DigestAgent(), m.Digest.Agent.IsEnabled()),
+		use("assistant.agent", m.AssistantAgent(), m.Assistant.Agent.IsEnabled()))
 	names := slices.Clone(defined)
 	slices.Sort(names)
 	for _, n := range slices.Compact(names) {

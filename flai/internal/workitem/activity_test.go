@@ -472,10 +472,13 @@ func defineRoles(t *testing.T, r *Repo, names ...string) {
 // ones.
 func TestADefinedRoleKeepsAnActivityDocument(t *testing.T) {
 	r := lintProject(t)
-	defineRoles(t, r, "reviewer", ActivityPlanner, "index", "Not-Kebab")
+	defineRoles(t, r, "reviewer", ActivityPlanner, "assistant", "index", "Not-Kebab")
 	kinds, err := r.ActivityKinds()
 	if want := "planner,orchestrator,analyzer,curator,reviewer"; err != nil || strings.Join(kinds, ",") != want {
-		t.Fatalf("kinds %v %v, want %s: the built-ins first, then each defined role once, not README, index, or a name not kebab-case", kinds, err, want)
+		t.Fatalf("kinds %v %v, want %s: the built-ins first, then each defined role once, not README, index, a name not kebab-case, or the assistant, which keeps no activity document (ADR-0373)", kinds, err, want)
+	}
+	if _, err := r.AppendActivity("assistant", ActivityEntry{At: activityAt, Summary: "Answered."}); err == nil {
+		t.Error("an activity entry for the assistant was written; it keeps no activity document (ADR-0373)")
 	}
 	if _, err := r.AppendActivity("reviewer", ActivityEntry{At: activityAt, Summary: "Reviewed S-0001.", Items: []string{"S-0001"}, Seconds: 60, Cost: 0.5}); err != nil {
 		t.Fatal(err)

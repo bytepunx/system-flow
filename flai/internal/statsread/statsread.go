@@ -13,6 +13,7 @@ import (
 	"log/slog"
 	"os"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strings"
 	"sync"
@@ -147,6 +148,9 @@ func Read(r execx.Runner, repo *workitem.Repo, log *slog.Logger) ([]*workitem.It
 	if opt.Fallback, err = repo.Manifest.Planning.FallbackDuration(); err != nil {
 		return nil, opt, fmt.Errorf("cannot project the ready column's cost of delay: %w", err)
 	}
+	// a built-in role that keeps no activity document, the assistant, has
+	// no strategic usage to report (ADR-0373)
+	roles = slices.DeleteFunc(roles, func(name string) bool { return slices.Contains(workitem.NoActivity, name) })
 	opt.Activities, opt.Roles, opt.Threads, opt.Issues = activities, roles, threadList, issueList
 	// the metrics read the workflow the repository runs, its file else the
 	// baseline, so that flai stats and stats.get report its own timers

@@ -31,6 +31,11 @@ const (
 // lists them; Repo.ActivityKinds adds the roles a project defines.
 var ActivityKinds = []string{ActivityPlanner, ActivityOrchestrator, ActivityAnalyzer, ActivityCurator}
 
+// NoActivity are the built-in roles that keep no activity document: the
+// operator's assistant, whose conversations are the operator's and never
+// reach the repository (ADR-0373).
+var NoActivity = []string{"assistant"}
+
 // IsActivityKind reports whether kind names a built-in strategic agent.
 func IsActivityKind(kind string) bool { return contains(ActivityKinds, kind) }
 
@@ -58,7 +63,7 @@ var roleName = regexp.MustCompile(`^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$`)
 // file, as flai check holds it to be, read from the main checkout, whose
 // wip/agents holds the documents. A file whose name is not kebab-case, such
 // as README.md, names no role, and nor does index.md, whose name is wip/
-// agents' index's.
+// agents' index's. A built-in role that keeps none, NoActivity, is left out.
 func (r *Repo) ActivityKinds() ([]string, error) {
 	roles, err := r.Roles()
 	if err != nil {
@@ -66,7 +71,7 @@ func (r *Repo) ActivityKinds() ([]string, error) {
 	}
 	kinds := slices.Clone(ActivityKinds)
 	for _, name := range roles {
-		if !slices.Contains(kinds, name) {
+		if !slices.Contains(kinds, name) && !slices.Contains(NoActivity, name) {
 			kinds = append(kinds, name)
 		}
 	}
