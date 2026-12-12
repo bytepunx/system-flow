@@ -1,6 +1,6 @@
 ---
 title: Agents in the workflow, for testing and close-out
-updated: 2026-12-11
+updated: 2026-12-12
 status: active
 topics: [agents, workflow, cli]
 ---
@@ -296,7 +296,7 @@ Design 3 stays open: a project that wants a stage per agent can reach it later, 
 
 ### Stories
 
-The draft story that builds the agents is replanned from the decision into these, in this order:
+These stories, in this order, would build Design 2. The operator deferred it (§ Decision), so none is drafted:
 
 1. **The two agents' ADR, role files, and settings.** A baseline role file each, `tester` and `closer`, with `works_story: true`, `item: [story]`, and no trigger; their template copies; `roles.tester` and `roles.closer` with `agent` and `max_rounds`; the names and verbs reserved; `flai prime --role test|close`; and the conventions' `roles` lists. Needs the E-0038 story that gives every agent `enabled`.
 2. **The workflow file's `agent` keys.** `runs.agent` and `verify.agent` in `flai/internal/workflow`, their fields, the findings `workflow.agent` and `workflow.agent-off`, `board.get`, flaiover's lanes and fixture, and `design/system/workflow.md`. The baseline names none.
@@ -318,4 +318,10 @@ Each is recommended as the first option.
 
 ## Decision
 
-The operator's decision is recorded here once given on the story's thread.
+The operator deferred the feature on TH-1464, on 2026-12-12: "After reading the findings, I would like to defer this change / feature for now and hold off on introducing separate agents for test and close out."
+
+- **Nothing is built.** flai keeps no separate testing or close-out agent. The story's agent keeps running the tests, asking for the close-out, and fixing what fails, on its own harness and model, as § Today says.
+- **The workflow file is unchanged.** A state's `runs` and a transition's `verify` keep naming only suites and the cluster's steps, and take no `agent` key.
+- **No name is reserved.** `tester`, `closer`, `test`, and `close` stay free in `flai/internal/roles` and `flai/internal/conventions`.
+- **The recommendation was declined for now.** That covers Design 2 with its seven choices, and the orchestrator's recommendation on the thread to take it as recommended. The designs, the comparison, and the stories above stay as the finding that a later story starts from when the operator takes the feature up.
+- **E-0038's other strands are unaffected.** They give every agent a harness by name and `enabled`, an Agents page rail, and the assistant.
