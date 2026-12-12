@@ -22,9 +22,20 @@ agent:
   config:
     effort: high
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 26
+  priced_by: harness
+  turns:
+    - day: 2026-12-12
+      ceremony: 1
+      work: 2
+  models:
+    - model: claude-opus-5-5
+      input: 10
+      output: 878
+      cache_read: 162692
+      cache_write: 52119
+      cost: 0.4671
   strategic:
     - kind: orchestrator
       seconds: 27
