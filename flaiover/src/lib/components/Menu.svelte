@@ -106,8 +106,7 @@
 						class="block w-full px-3 py-1.5 text-left text-muted"
 						data-action={e.action}
 						disabled
-						title={e.disabled}
-						>{e.label}<span class="block text-xs">{e.disabled}</span></button
+						title={e.disabled}>{e.label}<span class="block text-xs">{e.disabled}</span></button
 					>
 				{:else}
 					<button
