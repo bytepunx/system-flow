@@ -6,7 +6,7 @@ title: Agent Overhaul
 status: in-progress
 owner: alex
 created: 2026-12-11T19:02:37Z
-updated: 2026-12-11T19:22:40Z
+updated: 2026-12-12T00:18:05Z
 transitions:
   - to: ready
     at: 2026-12-11T19:22:34Z
@@ -18,53 +18,62 @@ tags: [dashboard, cli]
 touches: [flaiover/src, flai/cmd]
 usage:
   source: sum
-  seconds: 8400
+  seconds: 26156
   estimated: true
   priced_by: estimate
   turns:
     - day: 2026-12-11
-      ceremony: 3
-      work: 112
+      ceremony: 5
+      work: 175
+    - day: 2026-12-12
+      ceremony: 11
+      work: 123
   models:
     - model: claude-haiku-5-5
-      input: 86
-      output: 33124
-      cache_read: 2288462
-      cache_write: 231233
-      cost: 0.0684
+      input: 206
+      output: 80338
+      cache_read: 6562253
+      cache_write: 469753
+      cost: 0.2894
     - model: claude-opus-5-5
-      input: 1012
-      output: 213991
-      cache_read: 63557009
-      cache_write: 2576688
-      cost: 32.9239
+      input: 10663
+      output: 930808
+      cache_read: 221160561
+      cache_write: 8406119
+      cost: 111.9131
   strategic:
     - kind: planner
-      seconds: 399
+      seconds: 1218
       estimated: true
       models:
+        - model: claude-haiku-5-5
+          input: 84
+          output: 40928
+          cache_read: 2788190
+          cache_write: 233127
+          cost: 0.1478
         - model: claude-opus-5-5
-          input: 71
-          output: 40836
-          cache_read: 10413783
-          cache_write: 140686
-          cost: 4.0252
+          input: 207
+          output: 97603
+          cache_read: 19742374
+          cache_write: 503650
+          cost: 9.9306
     - kind: orchestrator
-      seconds: 497
+      seconds: 965
       estimated: true
       models:
         - model: claude-opus-5-5
-          input: 133
-          output: 939
-          cache_read: 4925572
-          cache_write: 661211
-          cost: 1.9475
+          input: 277
+          output: 1923
+          cache_read: 9660042
+          cache_write: 1574597
+          cost: 3.9222
         - model: claude-sonnet-5-5
-          input: 12
-          output: 789
-          cache_read: 125879
-          cache_write: 58933
-          cost: 0.1566
+          input: 28
+          output: 936
+          cache_read: 351315
+          cache_write: 95641
+          cost: 0.378
 cost_of_delay:
   inputs:
     penalty_per_week: 500
@@ -157,6 +166,8 @@ Create and name agents for testing and close-out tasks where a user would be lik
 - S-0954 The host API serves the assistant's conversations and tells the dashboard as a turn starts, writes, and ends
 - S-0955 The Assistant page under Flow lists the operator's conversations in a rail, newest first, and chats with the assistant in the selected one
 - S-0956 The assistant's page under Agents holds its settings and a prompt editor for the project's additions to its baseline
+- S-0957 flai migrates host settings that a project now holds into each project's manifest, starting with agent.auto_restarts
+- S-0958 flai records each story's explorer and verifier runs in its usage, so the Explorer and Verifier pages list the stories that used them
 
 ## Notes
 - 2026-12-11T19:22:34Z: moved to ready: follows S-0947, which moved to ready

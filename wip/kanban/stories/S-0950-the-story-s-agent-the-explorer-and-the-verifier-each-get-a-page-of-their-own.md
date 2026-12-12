@@ -3,11 +3,11 @@ id: S-0950
 type: story
 nature: feature
 title: The story's agent, the explorer, and the verifier each get a page of their own under the rail's Agents group
-status: in-progress
+status: review
 parent: E-0038
 owner: alex
 created: 2026-12-11T19:10:05Z
-updated: 2026-12-11T21:41:54Z
+updated: 2026-12-12T01:30:49Z
 transitions:
   - to: ready
     at: 2026-12-11T21:41:39Z
@@ -15,9 +15,16 @@ transitions:
   - to: in-progress
     at: 2026-12-11T21:41:54Z
     by: agent-S-0950
+  - to: review
+    at: 2026-12-12T01:30:49Z
+    by: agent-S-0950
+blocked:
+  - from: 2026-12-11T22:17:59Z
+    until: 2026-12-12T00:16:16Z
+    reason: awaiting the operator on TH-1465
 tags: [dashboard]
 topics: [agents, settings]
-touches: ["flaiover/src/routes/api/agents/[agent]/+server.ts", flaiover/src/lib/server/activity.ts, flaiover/src/lib/server/activity.test.ts, "flaiover/src/routes/agents/[agent]/+page.svelte", "flaiover/src/routes/agents/[agent]/+page.ts", "flaiover/src/routes/agents/[agent]/page.svelte.test.ts", flaiover/src/lib/components/StoryAgentsPage.svelte, flaiover/src/lib/components/StoryAgentsPage.svelte.test.ts, flaiover/src/lib/sitemenu.ts, flaiover/src/lib/sitemenu.test.ts, design/components/flaiover/src/lib/components/StoryAgentsPage.examples.json, design/system/flaiover-dashboard.md, docs/users/flaiover.md]
+touches: ["flaiover/src/routes/api/agents/[agent]/+server.ts", flaiover/src/lib/server/activity.ts, flaiover/src/lib/server/activity.test.ts, "flaiover/src/routes/agents/[agent]/+page.svelte", "flaiover/src/routes/agents/[agent]/+page.ts", "flaiover/src/routes/agents/[agent]/page.svelte.test.ts", flaiover/src/lib/components/StoryAgentsPage.svelte, flaiover/src/lib/components/StoryAgentsPage.svelte.test.ts, flaiover/src/lib/sitemenu.ts, flaiover/src/lib/sitemenu.test.ts, design/components/flaiover/src/lib/components/StoryAgentsPage.examples.json, design/system/flaiover-dashboard.md, docs/users/flaiover.md, flaiover/src/lib/storyagents.test.ts, flaiover/src/lib/storyagents.ts, "flaiover/src/routes/api/agents/[agent]/agents.test.ts", flaiover/src/lib/components/ActivityLog.svelte, flaiover/src/lib/components/NavRail.svelte.test.ts, flaiover/src/routes/layout.svelte.test.ts, design/adrs/0368-a-project-s-manifest-names-agent-auto-restarts-which-flai-serve-reads-over-the.md, design/adrs/README.md, design/system/project-manifest.md, docs/operators/settings.md, docs/users/flai-reference.md, docs/users/flai.md, flai/cmd/serve_actions.go, flai/cmd/serve_agent.go, flai/internal/check/image_test.go, flai/internal/hostapi/hostapi.go, flai/internal/hostapi/hostapi_test.go, flai/internal/hostapi/settings_test.go, flai/internal/hostapi/writes_actions.go, flai/internal/itemedit/itemedit.go, flai/internal/manifest/agent.go, flai/internal/manifest/agent_test.go, flai/internal/manifest/manifest.go, flai/internal/manifest/manifest_accept.go, flai/internal/manifest/manifest_test.go, flai/internal/manifest/settings.go, flai/internal/manifest/settings_test.go, flai/internal/serve/agents.go, flai/internal/serve/agents_launch.go, flai/internal/serve/agents_restart.go, flai/internal/serve/agents_test.go, flai/internal/workitem/agent_test.go, flai/internal/workitem/front-matter-fields.txt, flai/internal/workitem/item.go, flai/internal/workitem/store_test.go]
 after: [S-0947]
 agent:
   harness: claude-code
@@ -25,26 +32,46 @@ agent:
   config:
     effort: high
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 6605
+  priced_by: harness
+  turns:
+    - day: 2026-12-11
+      ceremony: 2
+      work: 63
+    - day: 2026-12-12
+      ceremony: 5
+      work: 39
+  models:
+    - model: claude-haiku-5-5
+      input: 56
+      output: 20918
+      cache_read: 2014743
+      cache_write: 111790
+      cost: 0.0984
+    - model: claude-opus-5-5
+      input: 3607
+      output: 273923
+      cache_read: 59257684
+      cache_write: 2007058
+      cost: 29.8966
   strategic:
     - kind: orchestrator
-      seconds: 20
+      seconds: 215
       estimated: true
       models:
         - model: claude-opus-5-5
-          input: 11
-          output: 102
-          cache_read: 382566
-          cache_write: 69288
-          cost: 0.1577
+          input: 62
+          output: 424
+          cache_read: 1994770
+          cache_write: 358250
+          cost: 0.8224
         - model: claude-sonnet-5-5
-          input: 2
-          output: 14
-          cache_read: 6826
-          cache_write: 17062
-          cost: 0.0202
+          input: 18
+          output: 161
+          cache_read: 232262
+          cache_write: 53770
+          cost: 0.2416
 cost_of_delay:
   value: 29.6
   by: planner-E-0038
@@ -67,21 +94,28 @@ The strategic agents have pages under the rail's Agents group, but the agents th
 
 ## Acceptance criteria
 
-- [ ] The rail's Agents group lists Story agent, Explorer, and Verifier beside the strategic agents, each opening its page on the shared agent page layout.
-- [ ] The story agent's page shows the runs under way and the last runs, each with its story, state, and start, and its Settings tab sets what changes its behaviour that the manifest holds for it, such as `agent.auto_restarts`, through `flai manifest set`.
-- [ ] The explorer's and the verifier's pages show the stories whose runs used them, and their Settings tabs show the role's harness and model as the Agents settings page sets them, with a link there.
-- [ ] Each page's Activity tab pages twenty entries by default, newest first.
-- [ ] Every change needs the `settings` host action for the project, and the page says so and names the command while it is off.
-- [ ] `design/system/flaiover-dashboard.md` and `docs/users/flaiover.md` describe the three pages, each in a section of its own.
+- [x] The rail's Agents group lists Story agent, Explorer, and Verifier beside the strategic agents, each opening its page on the shared agent page layout.
+- [x] The story agent's page shows the runs under way and the last runs, each with its story, state, and start, and its Settings tab sets what changes its behaviour that the manifest holds for it, such as `agent.auto_restarts`, through `flai manifest set`.
+- [x] The explorer's and the verifier's pages show the stories whose usage records them, and their Settings tabs show the role's harness and model as the Agents settings page sets them, with a link there.
+- [x] Each page's Activity tab pages twenty entries by default, newest first.
+- [x] Every change needs the `settings` host action for the project, and the page says so and names the command while it is off.
+- [x] `design/system/flaiover-dashboard.md` and `docs/users/flaiover.md` describe the three pages, each in a section of its own.
 
 ## Tasks
 - T-4016 Serve the story agent's, the explorer's, and the verifier's runs and activity, paged, from /api/agents/[agent]
 - T-4017 Add the Story agent, Explorer, and Verifier pages on the AgentPage layout and list them in the rail's Agents group
 - T-4018 Describe the story agent's, the explorer's, and the verifier's pages in the dashboard design and the user guide
+- T-4048 Make agent.auto_restarts a project manifest key that flai serve reads over the host's, and report it with its source in the host API
+- T-4049 Set the project's agent.auto_restarts from the Story agent page's Settings tab through flai manifest set
 
 ## Notes
 
 The pages' harness and model are shown, not edited, here: the Agents settings page edits them.
+
+### TH-1465
+
+- `agent.auto_restarts` was a host setting. The operator moved it to the project: the project's `system-flow.yaml` value wins, and the host's is the fallback default (ADR-0368, T-4048, T-4049). S-0957 is the migration tool that carries host settings into each project's manifest, starting with this one. It also decides on retiring the host setting and the major bump that goes with it.
+- flai records no story's use of the explorer or the verifier. Criterion 3 was reworded from "the stories whose runs used them" to "the stories whose usage records them". Until S-0958 records each story's sub-agent runs in its usage, the Explorer and Verifier pages say flai records no sub-agent use yet.
 
 ### Planning
 

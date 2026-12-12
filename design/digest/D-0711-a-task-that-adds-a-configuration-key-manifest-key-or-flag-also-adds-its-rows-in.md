@@ -9,7 +9,7 @@ date: 2026-12-08
 status: active
 absorbed_by: ""
 asked_again: []
-cited: []
+cited: [S-0943]
 ---
 
 # D-0711 A task that adds a configuration key, manifest key, or flag also adds its rows in docs/operators/settings.md and regenerates docs/users/flai-reference.md, since TestSettingsIndex and TestReferenceIsCurrent fail that task's close without them

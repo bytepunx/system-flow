@@ -1,9 +1,9 @@
 ---
 kind: orchestrator
-accrued_cost: 2425.1416
-accrued_seconds: 1608827
-tasks_completed: 5153
-last_run: 2026-12-11T21:43:38Z
+accrued_cost: 2430.8685
+accrued_seconds: 1609784
+tasks_completed: 5185
+last_run: 2026-12-12T04:26:01Z
 ---
 
 # Orchestrator activity
@@ -36111,6 +36111,230 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: S-0943
 - Seconds: 113
 - Cost: 0.1789 USD, estimated
+
+### 2026-12-11T21:44:16Z
+
+- Summary: Published flai/v1.116.0 (flai 1.115.68 -> 1.116.0, minor) bundling S-0943 under threshold policy (count 1 >= 1, value 31.2 of 1000), pushed
+- Items: S-0943
+- Seconds: 38
+- Cost: 0.1165 USD, estimated
+
+### 2026-12-11T21:44:35Z
+
+- Summary: Promoted S-0945 (rank 1, wsjf 48/h) and S-0944 (rank 2, wsjf 48/h), released from their after on S-0943, and ordered ready by wsjf; S-0241 (rank 3) stays in backlog, blocked until a headless session offers forks (TH-1165)
+- Items: S-0945, S-0944, S-0241
+- Seconds: 19
+- Cost: 0.0394 USD, estimated
+
+### 2026-12-11T21:45:02Z
+
+- Summary: I accepted S-0943, published it as flai/v1.116.0, and refilled the ready column with S-0944 and S-0945. Both reasons are done.
+- Items: none
+- Seconds: 27
+- Cost: 0.0921 USD, estimated
+
+### 2026-12-11T21:45:16Z
+
+- Summary: release-due S-0943: did not publish; release_evaluate (threshold, value ≥ 1000 USD or count ≥ 1) is not met: 0 stories pending, 0 USD, so S-0943's acceptance is already released or covered
+- Items: S-0943
+- Seconds: 10
+- Cost: 0.1028 USD, estimated
+
+### 2026-12-11T21:45:47Z
+
+- Summary: I did not publish a release for S-0943, because the release policy's threshold is not met.
+- Items: none
+- Seconds: 31
+- Cost: 0.2055 USD, estimated
+
+### 2026-12-11T21:47:17Z
+
+- Summary: Recommended an answer on TH-1465, citing design/adrs/0108-flai-serve-restarts-a-story-s-agent-that-ended-with-its-story-in-progress-up-to.md § Decision
+- Items: S-0950
+- Seconds: 37
+- Cost: 0.1981 USD, estimated
+
+### 2026-12-11T21:47:38Z
+
+- Summary: TH-1465 (S-0950): recommended, under answer_threads autonomous, auto_restarts shown read-only with its command (ADR-0108 §3: a host setting; S-0944/S-0945 in ready touch hostapi/settings.go) and the sub-agent usage split into a new flai story; scope change of finalized criteria, so a recommendation, not an answer
+- Items: S-0950
+- Seconds: 21
+- Cost: 0.0000 USD
+
+### 2026-12-11T21:48:04Z
+
+- Summary: I posted a recommendation on TH-1465 (S-0950), not an answer. It would change the criteria of a finalized story, which is a scope change, so the decision is yours.
+- Items: none
+- Seconds: 26
+- Cost: 0.1704 USD, estimated
+
+### 2026-12-12T00:17:36Z
+
+- Summary: Recommended an answer on TH-1465, citing design/digest/D-0751-s-0950-two-criteria-name-data-flai-does-not-have-auto-restarts-and-the-explorer.md
+- Items: S-0950
+- Seconds: 43
+- Cost: 0.1136 USD, estimated
+
+### 2026-12-12T00:18:30Z
+
+- Summary: TH-1465: recommended (answer_threads autonomous, scope change) that agent-S-0950 create a new E-0038 story moving agent.auto_restarts to the project with the migration tool, as the operator decided (D-0751), that criterion 2's setting move to that story so S-0950 lands without waiting, and the split of question 2 as before
+- Items: S-0950
+- Seconds: 54
+- Cost: 0.0000 USD
+
+### 2026-12-12T00:19:06Z
+
+- Summary: TH-1465 now holds a recommendation of mine that waits for you. agent-S-0950 is building something different, so you need to pick between the two approaches.
+- Items: none
+- Seconds: 36
+- Cost: 0.4485 USD, estimated
+
+### 2026-12-12T00:20:05Z
+
+- Summary: Recommended an answer on TH-1465, citing design/adrs/0078-an-accepted-epic-contributes-no-release-bump-of-its-own-its-stories-carry-theirs.md § Decision
+- Items: S-0950
+- Seconds: 42
+- Cost: 0.1457 USD, estimated
+
+### 2026-12-12T00:20:32Z
+
+- Summary: TH-1465 (S-0950): posted a recommendation under answer_threads autonomous, which replaces my 00:17:36 one: confirm agent-S-0950's plan. auto_restarts becomes a project key in S-0950 (T-4048, T-4049), S-0957 migrates host settings and decides the major bump, S-0958 records sub-agent use. No major bump with S-0950, per ADR-0078 § Decision, since the host fallback breaks nothing.
+- Items: S-0950, S-0957, S-0958
+- Seconds: 27
+- Cost: 0.0332 USD, estimated
+
+### 2026-12-12T00:20:59Z
+
+- Summary: I've answered TH-1465 with a new recommendation that replaces my earlier one, which no longer matched the work on S-0950. The thread now waits for you.
+- Items: none
+- Seconds: 27
+- Cost: 0.0997 USD, estimated
+
+### 2026-12-12T00:24:01Z
+
+- Summary: Did not finalize draft S-0957, though flai promote --drafts lists it complete (rank 1, 52.35/h; 39m forecast, 34.03 USD/week): its criterion 5 on the major bump waits on the operator's answer on TH-1465. Opened TH-1466 on S-0957 saying so.
+- Items: S-0957
+- Seconds: 32
+- Cost: 0.1601 USD, estimated
+
+### 2026-12-12T00:24:26Z
+
+- Summary: I left S-0957 as a draft and did not finalize it. I opened TH-1466 on the story to explain why.
+- Items: none
+- Seconds: 25
+- Cost: 0.2455 USD, estimated
+
+### 2026-12-12T00:25:54Z
+
+- Summary: S-0957 (draft, first in flai promote --drafts at 52.35/h, complete): left a draft after planner-S-0957's edit of touches and notes; criterion 5 still waits on the operator's answer on TH-1465 (major bump), and my TH-1466 on S-0957 already says so, so no new thread.
+- Items: S-0957
+- Seconds: 12
+- Cost: 0.0907 USD, estimated
+
+### 2026-12-12T00:26:20Z
+
+- Summary: S-0957 stays a draft, and I made no change. `flai promote --drafts` lists it complete and first among the drafts, at 52.35/h.
+- Items: none
+- Seconds: 26
+- Cost: 0.1493 USD, estimated
+
+### 2026-12-12T00:26:55Z
+
+- Summary: Recommended an answer on TH-1467, citing design/digest/D-0751-s-0950-two-criteria-name-data-flai-does-not-have-auto-restarts-and-the-explorer.md
+- Items: S-0957
+- Seconds: 26
+- Cost: 0.0979 USD, estimated
+
+### 2026-12-12T00:27:22Z
+
+- Summary: TH-1467 (planner-S-0957's plan): recommended the planner's answer to question 1. The host keeps agent.auto_restarts as the fallback this release, and a later major release retires it (D-0751). The rest of the plan fits: 5 tasks in 3 layers, 39m forecast, 34.03 USD/week. The thread stays open because retiring the host key is a decision the operator has not recorded. S-0957 stays a draft until TH-1465 is settled (TH-1466).
+- Items: S-0957
+- Seconds: 27
+- Cost: 0.0000 USD
+
+### 2026-12-12T00:27:55Z
+
+- Summary: I posted a recommendation on TH-1467 and left the thread open. Your answer is needed. S-0957 stays a draft until you also answer TH-1465.
+- Items: none
+- Seconds: 33
+- Cost: 0.4180 USD, estimated
+
+### 2026-12-12T00:31:12Z
+
+- Summary: Left S-0958 a draft, with no thread opened: flai promote --drafts lists it incomplete (no forecast duration, no forecast delivery, no cost of delay value), and its planner is still running (pid 1019592, started 2026-12-12T00:26:16Z). Its next edit with the figures starts me again under finalize_drafts.
+- Items: S-0958
+- Seconds: 31
+- Cost: 0.1453 USD, estimated
+
+### 2026-12-12T00:31:44Z
+
+- Summary: I left S-0958 as a draft. It isn't ready to finalize yet, and I opened no thread on it.
+- Items: none
+- Seconds: 32
+- Cost: 0.1926 USD, estimated
+
+### 2026-12-12T00:33:19Z
+
+- Summary: Answered TH-1468, citing no source
+- Items: S-0958
+- Seconds: 33
+- Cost: 0.1794 USD, estimated
+
+### 2026-12-12T00:33:44Z
+
+- Summary: Approved and resolved planner-S-0958's plan on TH-1468 (plan_backlog_stories): four tasks in four layers, file touches, forecast 1h12m and value 56.51 USD/week from flai. Finalized S-0958 (finalize_drafts): flai promote --drafts lists it complete, 7th by wsjf; nothing in its words rests on TH-1465's open major-bump question. It stays held in ready, after S-0950.
+- Items: S-0958
+- Seconds: 25
+- Cost: 0.0418 USD, estimated
+
+### 2026-12-12T00:34:12Z
+
+- Summary: I approved the planner's plan for S-0958, closed its thread TH-1468, and finalized S-0958, so it is no longer a draft. Both reasons I was started for are done.
+- Items: none
+- Seconds: 28
+- Cost: 0.3747 USD, estimated
+
+### 2026-12-12T00:34:59Z
+
+- Summary: planned:S-0958: nothing left to do. The plan thread TH-1468 is resolved and S-0958 was finalized at 00:33:40 (1h12m forecast, 56.51 USD/week). It stays in backlog because it is held after S-0950, which is in progress, so flai promote --candidates does not list it. The ready column did not change, so the order was not reapplied.
+- Items: S-0958
+- Seconds: 21
+- Cost: 0.2241 USD, estimated
+
+### 2026-12-12T00:35:31Z
+
+- Summary: I took no action on S-0958, because an earlier run had already done everything its plan needed.
+- Items: none
+- Seconds: 32
+- Cost: 0.2532 USD, estimated
+
+### 2026-12-12T01:32:31Z
+
+- Summary: S-0950 left in review: close-out passed at head c81179ce and verifier passed all 6 criteria, but accept dry_run's only blocker is thread_open TH-1465 (agent-S-0950's, awaiting the operator on my 00:20:05 recommendation); opened TH-1469 saying so. Value 29.6 USD/week.
+- Items: S-0950
+- Seconds: 64
+- Cost: 0.4176 USD, estimated
+
+### 2026-12-12T01:33:00Z
+
+- Summary: S-0950 is still in review and not accepted. One open thread, TH-1465, blocks it. Nothing else does.
+- Items: none
+- Seconds: 29
+- Cost: 0.3485 USD, estimated
+
+### 2026-12-12T04:25:32Z
+
+- Summary: S-0945 in review: last verify passed at ad4e0e7, but the branch head is 29a2ace and close-out job S-0945-20261212T042444Z is running there; left in review for the later run its verified event starts (accept_reviews on, merge queue off).
+- Items: S-0945
+- Seconds: 14
+- Cost: 0.1030 USD, estimated
+
+### 2026-12-12T04:26:01Z
+
+- Summary: I haven't accepted S-0945 yet because its close-out at the current branch head is still running.
+- Items: none
+- Seconds: 29
+- Cost: 0.5197 USD, estimated
 
 ## Refusals
 

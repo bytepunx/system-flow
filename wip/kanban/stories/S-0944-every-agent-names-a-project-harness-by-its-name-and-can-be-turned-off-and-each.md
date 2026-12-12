@@ -3,12 +3,15 @@ id: S-0944
 type: story
 nature: feature
 title: Every agent names a project harness by its name and can be turned off, and each harness says which agents use it
-status: backlog
+status: ready
 parent: E-0038
 owner: alex
 created: 2026-12-11T19:08:18Z
-updated: 2026-12-11T21:42:44Z
-transitions: []
+updated: 2026-12-11T21:44:08Z
+transitions:
+  - to: ready
+    at: 2026-12-11T21:44:08Z
+    by: orchestrator
 tags: [cli]
 topics: [agents, harness, settings]
 touches: [design/adrs/README.md, flai/internal/manifest/agent.go, flai/internal/manifest/agent_test.go, flai/internal/manifest/manifest.go, flai/internal/manifest/manifest_roles.go, flai/internal/manifest/settings.go, flai/internal/manifest/settings_test.go, flai/internal/check/check_layout.go, flai/internal/check/providers_test.go, flai/internal/serve/agents_start.go, flai/internal/serve/agents_test.go, flai/internal/serve/role.go, flai/internal/serve/role_test.go, flai/internal/harness/harness.go, flai/internal/harness/harness_test.go, flai/internal/hostapi/settings.go, flai/internal/hostapi/settings_test.go, flai/cmd/serve_harness.go, flai/cmd/serve_actions_test.go, template/root/system-flow.yaml.tmpl, design/system/project-manifest.md, docs/operators/settings.md, docs/users/flai.md]
@@ -24,15 +27,15 @@ usage:
   models: []
   strategic:
     - kind: orchestrator
-      seconds: 21
+      seconds: 27
       estimated: true
       models:
         - model: claude-opus-5-5
-          input: 7
-          output: 38
-          cache_read: 227453
-          cache_write: 32266
-          cost: 0.0905
+          input: 8
+          output: 46
+          cache_read: 265034
+          cache_write: 32343
+          cost: 0.1036
 cost_of_delay:
   value: 44.8
   by: planner-E-0038

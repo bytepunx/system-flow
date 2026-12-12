@@ -1,9 +1,9 @@
 ---
 kind: curator
-accrued_cost: 517.0270
-accrued_seconds: 87394
-tasks_completed: 370
-last_run: 2026-12-11T20:21:50Z
+accrued_cost: 517.9911
+accrued_seconds: 87805
+tasks_completed: 371
+last_run: 2026-12-11T21:49:42Z
 ---
 
 # Curator activity
@@ -2971,3 +2971,11 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: D-0732
 - Seconds: 65
 - Cost: 1.9227 USD, estimated
+
+### 2026-12-11T21:49:42Z
+
+- Summary: I merged S-0943's task-ordering decisions into D-0711 and D-0690. No new entry was written, none absorbed, and `flai digest compact` compacted none.
+- Trigger: accepted S-0943
+- Items: D-0690, D-0711, D-0732
+- Seconds: 411
+- Cost: 0.9641 USD, estimated
