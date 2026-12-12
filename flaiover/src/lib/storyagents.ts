@@ -3,8 +3,8 @@
 // answers from what flai on the host said, asking nothing itself: the story's agent's runs from
 // agent.status's stories, the newest run of each story, and an activity log made of them, since no
 // activity document records a story's agent; the role's harness and model the project's default
-// agent names for a sub-agent, whose uses flai does not record yet; and, for every page, whether
-// the settings host action is on, which every change from the dashboard needs.
+// agent names for a sub-agent, and the stories whose usage records its runs (ADR-0370); and, for
+// every page, whether the settings host action is on, which every change from the dashboard needs.
 
 import type { ActivityState, AgentRun, HostAgent } from './activity';
 import type { Agent } from './agent';
@@ -202,15 +202,35 @@ export type StoryAgentView = AgentViewBase<'story-agent'> & {
 };
 
 /**
+ * A story whose usage records runs of a sub-agent, as usage.subagents answers it (ADR-0370): its
+ * ID, title, and status, how many runs of the sub-agent its agents made, the model calls in them,
+ * their share of their sessions' cost in US dollars, and when the newest run began, empty when
+ * flai gives no time.
+ */
+export type SubAgentStory = {
+	id: string;
+	title: string;
+	status: string;
+	runs: number;
+	calls: number;
+	cost: number;
+	last: string;
+};
+
+/** What usage.subagents answers for a sub-agent type: the stories whose usage names it. */
+export type SubAgentUsage = { type?: string; stories?: unknown[] | null };
+
+/**
  * The /api/agents/explorer and /api/agents/verifier answer: the role it runs as, the harness and
  * model the default agent names for that role, each null when unset (the sub-agent then runs in
- * the story's agent's session, on its harness), the page that sets them, and the stories whose
- * runs used it, none while recorded is false: flai records no sub-agent's use yet.
+ * the story's agent's session, on its harness), the page that sets them, the stories whose usage
+ * records its runs, newest first, and whether flai answered usage.subagents: false from an older
+ * flai that does not know it, so that stories is empty without saying no story used it.
  */
 export type SubAgentView = AgentViewBase<SubAgentName> & {
 	role: SubAgentRole;
 	settings: { harness: string | null; model: string | null; page: string };
-	stories: string[];
+	stories: SubAgentStory[];
 	recorded: boolean;
 };
 
@@ -264,15 +284,54 @@ export function storyAgentView(
 	};
 }
 
+/** Whether a value is a number of 0 or more, as a count or a cost is. */
+const count = (n: unknown): n is number => typeof n === 'number' && Number.isFinite(n) && n >= 0;
+/** A value as a text, or empty when it is none. */
+const text = (t: unknown): string => (typeof t === 'string' ? t : '');
+
+/** One story of usage.subagents' answer, or null when it is not well formed. */
+function subAgentStory(s: unknown): SubAgentStory | null {
+	if (!s || typeof s !== 'object') return null;
+	const r = s as Record<string, unknown>;
+	if (typeof r.id !== 'string' || !r.id) return null;
+	if (!count(r.runs) || !count(r.calls) || !count(r.cost)) return null;
+	return {
+		id: r.id,
+		title: text(r.title),
+		status: text(r.status),
+		runs: r.runs,
+		calls: r.calls,
+		cost: r.cost,
+		last: text(r.last)
+	};
+}
+
+/** Newest run first, a story with no time after every one with a time, then by ID descending. */
+const newestFirst = (a: SubAgentStory, b: SubAgentStory) =>
+	a.last === b.last ? b.id.localeCompare(a.id) : a.last < b.last ? 1 : -1;
+
 /**
- * A sub-agent's page: its role's harness and model, the stories that used it, an empty log, and
- * whether the agent host action, under which the story's agent that starts it runs, is on.
+ * The stories of usage.subagents' answer that are well formed, newest first by their newest run,
+ * ties and those with no time by ID descending, with no time after every time. flai answers them
+ * in that order; they are sorted again rather than trusted.
+ */
+export function subAgentStories(usage: SubAgentUsage | null): SubAgentStory[] {
+	const stories = Array.isArray(usage?.stories) ? usage.stories : [];
+	const formed = stories.map(subAgentStory).filter((s) => s !== null);
+	return formed.sort(newestFirst);
+}
+
+/**
+ * A sub-agent's page: its role's harness and model, the stories whose usage records its runs from
+ * usage.subagents' answer, null when flai could not be asked or does not know the read, an empty
+ * log, and whether the agent host action, under which the story's agent that starts it runs, is on.
  */
 export function subAgentView(
 	name: SubAgentName,
 	info: ProjectInfo | null,
 	asked: { page: number; size: number },
-	status: HostAgent | null = null
+	status: HostAgent | null = null,
+	usage: SubAgentUsage | null = null
 ): SubAgentView {
 	const role = SUB_AGENT_ROLES[name];
 	const set = info?.agent?.roles?.[role];
@@ -288,7 +347,7 @@ export function subAgentView(
 			model: set?.model || null,
 			page: AGENTS_SETTINGS_PAGE
 		},
-		stories: [],
-		recorded: false
+		stories: subAgentStories(usage),
+		recorded: usage !== null && typeof usage === 'object'
 	};
 }

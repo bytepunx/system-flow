@@ -1,15 +1,16 @@
 // S-0950: the story's agent's, the explorer's, and the verifier's pages on the shared agent page.
 // The story agent's shows the run under way with its story, every run under way, and its runs with
-// their story and state; a sub-agent's has a Stories tab, which says flai records no sub-agent use
-// while it does not. The story agent's Settings show the restart limit in effect and its source,
-// or that flai did not report it, and set the project's agent.auto_restarts, or unset it, through
-// POST /api/settings, refusing a value that is not a whole number of 0 or more; a sub-agent's show
-// its harness and model, as the story's agent when unset, with a link to the Agents settings page;
-// and, while the settings host action is off, the control is disabled and a line names the command
-// that turns it on. Activity is the paged log.
+// their story and state; a sub-agent's has a Stories tab, which lists the stories whose usage
+// records its runs newest first (S-0958), or says none does yet, or that the flai on the host
+// records no sub-agent use. The story agent's Settings show the restart limit in effect and its
+// source, or that flai did not report it, and set the project's agent.auto_restarts, or unset it,
+// through POST /api/settings, refusing a value that is not a whole number of 0 or more; a
+// sub-agent's show its harness and model, as the story's agent when unset, with a link to the
+// Agents settings page; and, while the settings host action is off, the control is disabled and a
+// line names the command that turns it on. Activity is the paged log.
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { flushSync, mount, unmount } from 'svelte';
-import type { StoryAgentRun, StoryAgentView, SubAgentView } from '$lib/storyagents';
+import type { StoryAgentRun, StoryAgentView, SubAgentStory, SubAgentView } from '$lib/storyagents';
 
 const api = vi.fn();
 vi.mock('$lib/api', () => ({ api: (...args: unknown[]) => api(...args) }));
@@ -399,20 +400,67 @@ describe('the story agents’ pages (S-0950)', () => {
 			expect(one(`${name}-underway`)).toBeNull();
 		});
 
-		it('says flai records no sub-agent use yet while it does not', async () => {
+		it('says the flai on the host records no sub-agent use, and upgrading brings it', async () => {
 			await show(subAgent(name), 'stories');
-			expect(text(one(`${name}-stories-unrecorded`))).toContain(
-				'flai records no sub-agent use yet'
-			);
+			const said = text(one(`${name}-stories-unrecorded`));
+			expect(said).toContain('The flai on the host records no sub-agent use');
+			expect(said).toContain('Upgrading flai on the host brings it');
+			expect(one(`${name}-stories-none`)).toBeNull();
 			expect(one(`${name}-story`)).toBeNull();
 		});
 
-		it('lists the stories whose runs used it, once recorded', async () => {
-			await show(subAgent(name, { recorded: true, stories: ['S-0950', 'S-0943'] }), 'stories');
+		it('says no story’s usage records it yet when flai answers none', async () => {
+			await show(subAgent(name, { recorded: true, stories: [] }), 'stories');
+			const said = text(one(`${name}-stories-none`));
+			expect(said).toContain(`No story's usage records the ${name} yet`);
+			expect(said).toContain(
+				"A story's usage is measured when flai serve measures its agents' logs"
+			);
+			expect(one(`${name}-stories-unrecorded`)).toBeNull();
+			expect(one(`${name}-story`)).toBeNull();
+		});
+
+		it('lists the stories whose usage records it, newest first, linking each', async () => {
+			const used = (id: string, last: string, more: Partial<SubAgentStory> = {}) => ({
+				id,
+				title: `Story ${id}`,
+				status: 'done',
+				runs: 2,
+				calls: 18,
+				cost: 0.42,
+				last,
+				...more
+			});
+			await show(
+				subAgent(name, {
+					recorded: true,
+					stories: [
+						used('S-0958', '2026-12-12T15:30:00Z', {
+							status: 'in-progress',
+							runs: 4,
+							cost: 1.5
+						}),
+						used('S-0950', '2026-12-11T20:00:00Z'),
+						used('S-0930', '')
+					]
+				}),
+				'stories'
+			);
 			expect(all(`${name}-story`).map((s) => s.querySelector('a')!.getAttribute('href'))).toEqual([
+				'/items/S-0958',
 				'/items/S-0950',
-				'/items/S-0943'
+				'/items/S-0930'
 			]);
+			const cells = (id: string) => all(`${name}-story-${id}`).map(text);
+			expect(cells('title')).toEqual(['Story S-0958', 'Story S-0950', 'Story S-0930']);
+			expect(cells('status')).toEqual(['in-progress', 'done', 'done']);
+			expect(cells('runs')).toEqual(['4', '2', '2']);
+			expect(cells('calls')).toEqual(['18', '18', '18']);
+			expect(cells('cost')).toEqual(['$1.50', '$0.420', '$0.420']);
+			// shown in the browser's zone, which the tests set to America/New_York
+			expect(cells('last')).toEqual(['2026-12-12 10:30 EST', '2026-12-11 15:00 EST', '—']);
+			expect(one(`${name}-stories-none`)).toBeNull();
+			expect(one(`${name}-stories-unrecorded`)).toBeNull();
 		});
 
 		it('shows the role’s harness and model, as the story’s agent when unset, linking the Agents settings page', async () => {

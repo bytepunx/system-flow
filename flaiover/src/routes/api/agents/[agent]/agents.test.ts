@@ -9,12 +9,16 @@ import { AgentError } from '$lib/server/agent';
 type Handler = (event: never) => Promise<Response>;
 
 let asked: { method: string; params: Record<string, unknown> }[] = [];
-let script: Record<string, { answer?: unknown; error?: AgentError }> = {};
+/** What flai answers each method: an answer, an answer by the params asked, or an error. */
+let script: Record<
+	string,
+	{ answer?: unknown; by?: (params: Record<string, unknown>) => unknown; error?: AgentError }
+> = {};
 const channel = (async (method: string, params: Record<string, unknown> = {}) => {
 	asked.push({ method, params });
 	const s = script[method] ?? {};
 	if (s.error) throw s.error;
-	return s.answer;
+	return s.by ? s.by(params) : s.answer;
 }) as Ask;
 
 const worked = {
@@ -208,6 +212,100 @@ describe('/api/agents/[agent]', () => {
 	});
 
 	describe('the explorer and the verifier', () => {
+		/** usage.subagents' answer for each type, as flai on the host gives it (ADR-0370). */
+		const usage: Record<string, unknown> = {
+			explorer: {
+				type: 'explorer',
+				stories: [
+					{
+						id: 'S-0950',
+						title: 'Story agents pages',
+						status: 'done',
+						runs: 3,
+						calls: 22,
+						cost: 0.61,
+						last: '2026-12-11T20:00:00Z'
+					},
+					{
+						id: 'S-0958',
+						title: 'Sub-agent usage',
+						status: 'in-progress',
+						runs: 4,
+						calls: 40,
+						cost: 1.2,
+						last: '2026-12-12T09:00:00Z'
+					}
+				]
+			},
+			verifier: {
+				type: 'verifier',
+				stories: [
+					{
+						id: 'S-0958',
+						title: 'Sub-agent usage',
+						status: 'in-progress',
+						runs: 1,
+						calls: 12,
+						cost: 0.3,
+						last: '2026-12-12T10:00:00Z'
+					}
+				]
+			}
+		};
+
+		it('list the stories whose usage names their type, newest first, as recorded', async () => {
+			script['usage.subagents'] = { by: (params) => usage[String(params.type)] };
+			let body = await (await doGet('explorer')).json();
+			expect(body.recorded).toBe(true);
+			expect(body.stories.map((s: { id: string }) => s.id)).toEqual(['S-0958', 'S-0950']);
+			expect(body.stories[1]).toEqual({
+				id: 'S-0950',
+				title: 'Story agents pages',
+				status: 'done',
+				runs: 3,
+				calls: 22,
+				cost: 0.61,
+				last: '2026-12-11T20:00:00Z'
+			});
+			body = await (await doGet('verifier')).json();
+			expect(body.recorded).toBe(true);
+			expect(body.stories).toEqual([
+				{
+					id: 'S-0958',
+					title: 'Sub-agent usage',
+					status: 'in-progress',
+					runs: 1,
+					calls: 12,
+					cost: 0.3,
+					last: '2026-12-12T10:00:00Z'
+				}
+			]);
+			expect(asked.filter((a) => a.method === 'usage.subagents').map((a) => a.params)).toEqual([
+				{ type: 'explorer' },
+				{ type: 'verifier' }
+			]);
+		});
+
+		it('is recorded with no stories when flai answers none', async () => {
+			script['usage.subagents'] = { answer: { type: 'verifier', stories: [] } };
+			const body = await (await doGet('verifier')).json();
+			expect(body).toMatchObject({ recorded: true, stories: [] });
+		});
+
+		it('is not recorded, with no stories, when an older flai does not know usage.subagents', async () => {
+			script['usage.subagents'] = {
+				error: new AgentError(400, 'unknown method "usage.subagents"')
+			};
+			const r = await doGet('explorer');
+			expect(r.status).toBe(200);
+			const body = await r.json();
+			expect(body).toMatchObject({
+				recorded: false,
+				stories: [],
+				settings: { harness: null, model: 'haiku', page: '/settings/agents' }
+			});
+		});
+
 		it("answer the role's harness and model, the settings page, and no stories", async () => {
 			let body = await (await doGet('explorer')).json();
 			// every answer carries its project (ADR-0024); the rest is the page's

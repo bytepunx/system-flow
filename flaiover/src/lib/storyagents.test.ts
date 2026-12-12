@@ -17,6 +17,7 @@ import {
 	storyAgentName,
 	storyAgentRuns,
 	storyAgentView,
+	subAgentStories,
 	subAgentView
 } from './storyagents';
 
@@ -282,5 +283,95 @@ describe('subAgentView', () => {
 	it('says whether the agent host action is on, as agent.status says', () => {
 		expect(subAgentView('verifier', info, page, { enabled: true }).agent_action.enabled).toBe(true);
 		expect(subAgentView('verifier', info, page, null).agent_action.enabled).toBe(false);
+	});
+
+	// S-0958: the stories whose usage records the sub-agent's runs, from usage.subagents (ADR-0370)
+	const story = (id: string, last: string, more: Record<string, unknown> = {}) => ({
+		id,
+		title: `Story ${id}`,
+		status: 'done',
+		runs: 2,
+		calls: 14,
+		cost: 0.42,
+		last,
+		...more
+	});
+
+	it('lists the stories flai answers, newest first, ties by ID descending, as recorded', () => {
+		const view = subAgentView('explorer', info, page, null, {
+			type: 'explorer',
+			stories: [
+				story('S-0940', '2026-12-10T09:00:00Z'),
+				story('S-0958', '2026-12-12T08:00:00Z', { status: 'in-progress', runs: 5, cost: 1.25 }),
+				story('S-0941', '2026-12-10T09:00:00Z'),
+				story('S-0930', '')
+			]
+		});
+		expect(view.recorded).toBe(true);
+		expect(view.stories.map((s) => s.id)).toEqual(['S-0958', 'S-0941', 'S-0940', 'S-0930']);
+		expect(view.stories[0]).toEqual({
+			id: 'S-0958',
+			title: 'Story S-0958',
+			status: 'in-progress',
+			runs: 5,
+			calls: 14,
+			cost: 1.25,
+			last: '2026-12-12T08:00:00Z'
+		});
+	});
+
+	it("answers the verifier's stories as flai gives them for its type", () => {
+		const view = subAgentView('verifier', info, page, null, {
+			type: 'verifier',
+			stories: [story('S-0950', '2026-12-11T20:00:00Z', { runs: 1, calls: 31, cost: 2.1 })]
+		});
+		expect(view.recorded).toBe(true);
+		expect(view.stories).toEqual([
+			{
+				id: 'S-0950',
+				title: 'Story S-0950',
+				status: 'done',
+				runs: 1,
+				calls: 31,
+				cost: 2.1,
+				last: '2026-12-11T20:00:00Z'
+			}
+		]);
+	});
+
+	it('drops a story not well formed, and reads no title, status, or time as empty', () => {
+		const stories = subAgentStories({
+			stories: [
+				null,
+				'S-0001',
+				{ title: 'no ID', runs: 1, calls: 1, cost: 0 },
+				story('', '2026-12-01T00:00:00Z'),
+				story('S-0002', '2026-12-01T00:00:00Z', { runs: '3' }),
+				story('S-0003', '2026-12-01T00:00:00Z', { calls: -1 }),
+				story('S-0004', '2026-12-01T00:00:00Z', { cost: Number.NaN }),
+				{ id: 'S-0005', runs: 1, calls: 3, cost: 0.01 }
+			]
+		});
+		expect(stories).toEqual([
+			{ id: 'S-0005', title: '', status: '', runs: 1, calls: 3, cost: 0.01, last: '' }
+		]);
+	});
+
+	it('is recorded with no stories when flai answers none', () => {
+		const answers = [
+			{ type: 'explorer', stories: [] },
+			{ type: 'explorer', stories: null }
+		];
+		for (const usage of answers) {
+			const view = subAgentView('explorer', info, page, null, usage);
+			expect(view.recorded).toBe(true);
+			expect(view.stories).toEqual([]);
+		}
+	});
+
+	it('is not recorded, with no stories, when flai could not answer the read', () => {
+		const view = subAgentView('verifier', info, page, null, null);
+		expect(view.recorded).toBe(false);
+		expect(view.stories).toEqual([]);
 	});
 });

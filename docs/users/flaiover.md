@@ -1,6 +1,6 @@
 ---
 title: flaiover dashboard
-updated: 2026-12-11
+updated: 2026-12-12
 status: active
 ---
 
@@ -515,13 +515,15 @@ The page reads itself again when a story's agent starts or ends, when a work ite
 Explorer shows the sub-agent a story's agent hands searches to ([Sub-agents](flai.md#sub-agents)). Find it in the rail's Agents group, after Story agent, at `/agents/explorer`. It has the header and tabs every [role's page](#a-roles-page) has, and a Stories tab.
 
 - **The state** is **Off** while the `agent` host action is off and **Idle** otherwise. The story's agent starts the explorer, and `flai serve` starts it only by starting a story's agent, so the Overview names `flai serve enable agent` while the action is off.
-- **Runs** and **Activity** are empty: flai records no sub-agent's runs.
-- **Stories**, on its own tab, says flai records no sub-agent use yet, so it lists no story whose runs used the explorer.
+- **Runs** and **Activity** are empty: flai records no sub-agent's runs as runs of their own.
+- **Stories**, on its own tab, lists the stories whose agents ran the explorer, newest first by when each last ran it. Each row links the story and shows its title, its status, how many times its agents ran the explorer, the model calls those runs made, their cost, and when the story last ran it. The cost is an estimate: the runs' share of their session's cost.
+- **No stories yet.** When no story records the explorer, the tab says so. A story's record comes from its agents' logs, which `flai serve` measures.
+- **An older flai.** When the flai on the host records no sub-agent use, the tab says so, and that upgrading flai on the host brings it.
 - **Settings**, on their own tab, are shown and not changed: the role, `explore`, and the harness and model the project's default agent names for it. A harness or model it does not name reads "as the story's agent": the explorer then runs in the story's agent's session, on its harness and model. The [Agents](#agents) settings page sets them, and the tab links it.
 
 ## Verifier
 
-Verifier shows the sub-agent a story's agent hands the review of a large diff against the story's criteria and the conventions to ([Sub-agents](flai.md#sub-agents)). Find it in the rail's Agents group, after Explorer, at `/agents/verifier`. It is the Explorer page for the `verify` role: the same state, the same empty Runs and Activity, a Stories tab that says flai records no sub-agent use yet, and Settings that show the role's harness and model and link the [Agents](#agents) settings page.
+Verifier shows the sub-agent a story's agent hands the review of a large diff against the story's criteria and the conventions to ([Sub-agents](flai.md#sub-agents)). Find it in the rail's Agents group, after Explorer, at `/agents/verifier`. It is the Explorer page for the `verify` role: the same state, the same empty Runs and Activity, a Stories tab that lists the stories whose agents ran the verifier, newest first, with the same empty states, and Settings that show the role's harness and model and link the [Agents](#agents) settings page.
 
 On the Story agent, Explorer, and Verifier pages, while the operator has the `settings` host action off, the Settings tab says every change of these settings from the dashboard needs it and gives the command to run on the host, in the project: `flai serve enable settings`.
 

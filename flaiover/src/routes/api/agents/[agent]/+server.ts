@@ -1,7 +1,7 @@
 // The pages of the agents that work stories (S-0950): the story's agent's runs from agent.status
-// and its log made of them, a sub-agent's role as the project's default agent names it, and for
-// each whether the settings host action is on, each asked of flai on the host and shaped by
-// $lib/storyagents.
+// and its log made of them, a sub-agent's role as the project's default agent names it and the
+// stories whose usage records its runs (ADR-0370), and for each whether the settings host action
+// is on, each asked of flai on the host and shaped by $lib/storyagents.
 
 import { repo, RepoError } from '$lib/server/repo';
 import { respond } from '$lib/server/respond';
@@ -14,7 +14,8 @@ import {
 	subAgentView,
 	type ProjectInfo,
 	type StoryAgentName,
-	type StoryAgentsView
+	type StoryAgentsView,
+	type SubAgentUsage
 } from '$lib/storyagents';
 import type { RequestHandler } from './$types';
 
@@ -41,10 +42,11 @@ function named(name: string): StoryAgentName {
  * newest run from agent.status, newest first, its log made of those runs, and its settings, the
  * default agent and the restart limit in effect with its source, project.info's agent_restarts
  * (ADR-0368), null from an older flai that gives none. For a sub-agent: its role's harness and
- * model from the default agent, the Agents settings page that sets them, and the stories that used
- * it, none while flai records no sub-agent's use, with an empty log. agent.status failing is the
- * story's agent's error, since its runs are the page's subject; project.info failing reads as the
- * action off and nothing set. Any other name is 404.
+ * model from the default agent, the Agents settings page that sets them, and the stories whose
+ * usage records its runs, usage.subagents with the agent's name as its type, newest first, with
+ * recorded false when that ask fails, as from an older flai that does not know it, and an empty
+ * log. agent.status failing is the story's agent's error, since its runs are the page's subject;
+ * project.info failing reads as the action off and nothing set. Any other name is 404.
  */
 export const GET: RequestHandler = ({ params, url }) =>
 	respond(async (): Promise<StoryAgentsView> => {
@@ -53,11 +55,12 @@ export const GET: RequestHandler = ({ params, url }) =>
 		const info = orNull(repo().ask<ProjectInfo>('project.info'));
 		if (agent !== 'story-agent') {
 			// agent.status says only whether the agent host action is on here, so it may fail
-			const [known, status] = await Promise.all([
+			const [known, status, usage] = await Promise.all([
 				info,
-				orNull(repo().ask<HostAgent>('agent.status'))
+				orNull(repo().ask<HostAgent>('agent.status')),
+				orNull(repo().ask<SubAgentUsage>('usage.subagents', { type: agent }))
 			]);
-			return subAgentView(agent, known, asked, status);
+			return subAgentView(agent, known, asked, status, usage);
 		}
 		// with finished, since this page lists the runs of finished stories too (S-0611)
 		const [status, known] = await Promise.all([

@@ -1,6 +1,6 @@
 ---
 title: flaiover dashboard
-updated: 2026-12-11
+updated: 2026-12-12
 status: active
 topics: [dashboard]
 ---
@@ -408,8 +408,8 @@ The agents that work stories have one page each in the rail's Agents group, afte
 | Page | Where | What it reads |
 |------|-------|---------------|
 | Story agent | `/agents/story-agent` | `agent.status` with `finished: true`, and `project.info` |
-| Explorer | `/agents/explorer` | `project.info`'s default agent, role `explore`, and `agent.status`'s `enabled` |
-| Verifier | `/agents/verifier` | `project.info`'s default agent, role `verify`, and `agent.status`'s `enabled` |
+| Explorer | `/agents/explorer` | `project.info`'s default agent, role `explore`, `agent.status`'s `enabled`, and `usage.subagents` with type `explorer` |
+| Verifier | `/agents/verifier` | `project.info`'s default agent, role `verify`, `agent.status`'s `enabled`, and `usage.subagents` with type `verifier` |
 
 What the three pages share:
 
@@ -437,12 +437,13 @@ The Story agent page shows the runs of every story's agent.
 The Explorer page shows the `explore` role of the project's default agent, `agent.roles.explore` in `system-flow.yaml`.
 
 - **Settings** show the role, its harness, and its model. Either one unset reads "as the story's agent": the explorer then runs in the story's agent's session, on its harness and model. The tab links the Agents settings page (`/settings/agents`), which sets them.
-- **Stories** is a tab of its own: the stories whose runs used the explorer. flai records no sub-agent's use per story, so the answer's `stories` is empty and `recorded` is false, and the tab says flai records no sub-agent use yet.
-- **Runs and Activity** are empty, for the same reason.
+- **Stories** is a tab of its own: the stories whose usage records runs of the explorer ([ADR-0370](../adrs/0370-a-story-s-usage-records-its-sub-agent-runs-per-subagent-type-with-their-calls.md)). The route asks `usage.subagents` with `{type: 'explorer'}`, and `subAgentStories` shapes its answer. Each story shows its ID, linking `/items/<id>`, its title, its status, its runs of the explorer, the model calls in them, their cost, and when its newest run began. The cost is the calls' share of their session's cost, so the tab marks it an estimate. The list is newest first by the newest run, ties by ID descending, and a story with no time comes last. The page sorts it again rather than trust flai's order, and drops an entry with no ID or a count or cost that is not a number of 0 or more.
+- **The empty states.** `recorded` is true when flai answers the read, even with no stories. With no stories, the tab says no story's usage records the explorer yet, and that a story's usage is measured when flai serve measures its agents' logs. An older flai does not know `usage.subagents`, so the ask fails and `recorded` is false. The tab then says the flai on the host records no sub-agent use, and that upgrading flai on the host brings it.
+- **Runs and Activity** are empty: flai records no sub-agent's runs as a run of its own.
 
 ### Verifier
 
-The Verifier page is the Explorer page for the `verify` role, `agent.roles.verify`. It shows the role's harness and model, links the Agents settings page, and has a Stories tab that says flai records no sub-agent use yet. Its runs and its log are empty.
+The Verifier page is the Explorer page for the `verify` role, `agent.roles.verify`. It shows the role's harness and model and links the Agents settings page. Its Stories tab lists the stories whose usage records runs of the verifier, from `usage.subagents` with `{type: 'verifier'}`, in the same order and with the same empty states. Its runs and its log are empty.
 
 ## Search
 

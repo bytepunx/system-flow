@@ -4,19 +4,21 @@
 	// Overview says what starts the agent: flai serve starts a story's agent while the agent host
 	// action is on, and the story's agent starts a sub-agent; the story agent's adds the run under
 	// way with its story and stream, and every run under way. Its Runs are each story's newest run,
-	// with the story and how its agent stands; a sub-agent's Stories tab lists the stories whose runs
-	// used it, none while flai records no sub-agent's use. The story agent's Settings show the
-	// restart limit in effect and where it comes from (ADR-0368), and, while the settings host action
-	// is on, set the project's agent.auto_restarts, or unset it to use the host's, through
-	// settings.manifest, which runs flai manifest set; they show the project's default agent too. A
-	// sub-agent's show its role's harness and model with a link to the Agents settings page that sets
-	// them. While the settings host action is off, each says every change needs it and names the
-	// command that turns it on. Its Activity is the log a page at a time; the caller fetches each
-	// page.
+	// with the story and how its agent stands; a sub-agent's Stories tab lists the stories whose
+	// usage records its runs (ADR-0370), newest first, with their title, status, runs, calls, cost,
+	// and newest run, or says none does yet, or that the flai on the host records none. The story
+	// agent's Settings show the restart limit in effect and where it comes from (ADR-0368), and,
+	// while the settings host action is on, set the project's agent.auto_restarts, or unset it to use
+	// the host's, through settings.manifest, which runs flai manifest set; they show the project's
+	// default agent too. A sub-agent's show its role's harness and model with a link to the Agents
+	// settings page that sets them. While the settings host action is off, each says every change
+	// needs it and names the command that turns it on. Its Activity is the log a page at a time; the
+	// caller fetches each page.
 	import { untrack } from 'svelte';
 	import { resolve } from '$app/paths';
 	import { api } from '$lib/api';
 	import { localTime } from '$lib/localtime';
+	import { dollars } from '$lib/usage';
 	import {
 		AGENT_ACTION,
 		AUTO_RESTARTS_KEY,
@@ -155,7 +157,7 @@
 		story's agent, so its log is made of those runs.
 	{:else if sub}
 		Read from the <code>{sub.role}</code> role of the project's default agent in
-		<code>system-flow.yaml</code>. flai records no sub-agent's runs yet.
+		<code>system-flow.yaml</code>, and from the usage of the stories whose agents ran the {lower}.
 	{/if}
 {/snippet}
 
@@ -215,19 +217,49 @@
 		<section class="rounded border border-line bg-surface p-4" data-testid="{kind}-stories">
 			<h2 class="font-semibold text-ink">Stories</h2>
 			{#if sub.stories.length}
-				<ul class="mt-1 space-y-0.5">
-					{#each sub.stories as id (id)}
-						<li data-testid="{kind}-story">{@render itemLink(id)}</li>
-					{/each}
-				</ul>
+				<table class="mt-2 w-full text-left">
+					<thead class="text-muted">
+						<tr>
+							<th class="py-1 pr-4 font-normal">Story</th>
+							<th class="py-1 pr-4 font-normal">Title</th>
+							<th class="py-1 pr-4 font-normal">Status</th>
+							<th class="py-1 pr-4 text-right font-normal">Runs</th>
+							<th class="py-1 pr-4 text-right font-normal">Calls</th>
+							<th class="py-1 pr-4 text-right font-normal">Cost</th>
+							<th class="py-1 font-normal">Last run</th>
+						</tr>
+					</thead>
+					<tbody>
+						{#each sub.stories as s (s.id)}
+							<tr class="border-t border-line" data-testid="{kind}-story">
+								<td class="py-1 pr-4 whitespace-nowrap">{@render itemLink(s.id)}</td>
+								<td class="py-1 pr-4" data-testid="{kind}-story-title">{s.title}</td>
+								<td class="py-1 pr-4" data-testid="{kind}-story-status">{s.status}</td>
+								<td class="py-1 pr-4 text-right" data-testid="{kind}-story-runs">{s.runs}</td>
+								<td class="py-1 pr-4 text-right" data-testid="{kind}-story-calls">{s.calls}</td>
+								<td class="py-1 pr-4 text-right whitespace-nowrap" data-testid="{kind}-story-cost">
+									{dollars(s.cost)}
+								</td>
+								<td class="py-1 whitespace-nowrap" data-testid="{kind}-story-last">
+									{s.last ? localTime(s.last) : '—'}
+								</td>
+							</tr>
+						{/each}
+					</tbody>
+				</table>
+				<p class="mt-2 text-xs text-muted">
+					A cost is the {lower}'s calls' share of their session's cost, an estimate.
+				</p>
 			{:else if !sub.recorded}
-				<p class="mt-1 text-muted" data-testid="{kind}-stories-unrecorded">
-					flai records no sub-agent use yet, so no story's runs show the {lower} here.
-				</p>
+				<div class="mt-1 text-muted" data-testid="{kind}-stories-unrecorded">
+					<p>The flai on the host records no sub-agent use, so no story lists the {lower}.</p>
+					<p>Upgrading flai on the host brings it.</p>
+				</div>
 			{:else}
-				<p class="mt-1 text-muted" data-testid="{kind}-stories-none">
-					No story's runs have used the {lower}.
-				</p>
+				<div class="mt-1 text-muted" data-testid="{kind}-stories-none">
+					<p>No story's usage records the {lower} yet.</p>
+					<p>A story's usage is measured when flai serve measures its agents' logs.</p>
+				</div>
 			{/if}
 		</section>
 	{/if}

@@ -453,7 +453,7 @@
       ]
     },
     {
-      "name": "The explorer, no use recorded",
+      "name": "The explorer, the flai on the host recording no sub-agent use",
       "props": {
         "view": {
           "name": "explorer",
@@ -488,6 +488,73 @@
           },
           "stories": [],
           "recorded": false
+        }
+      }
+    },
+    {
+      "name": "The explorer with the stories whose usage records it",
+      "props": {
+        "view": {
+          "name": "explorer",
+          "title": "Explorer",
+          "settings_action": {
+            "enabled": true,
+            "command": "flai serve enable settings"
+          },
+          "agent_action": {
+            "enabled": true,
+            "command": "flai serve enable agent"
+          },
+          "activity": {
+            "kind": "explorer",
+            "accrued_cost": 0,
+            "accrued_seconds": 0,
+            "tasks_completed": 0,
+            "last_run": "",
+            "path": "",
+            "entries": []
+          },
+          "activity_page": {
+            "page": 1,
+            "size": 20,
+            "total": 0
+          },
+          "role": "explore",
+          "settings": {
+            "harness": null,
+            "model": null,
+            "page": "/settings/agents"
+          },
+          "stories": [
+            {
+              "id": "S-0958",
+              "title": "List the stories that used the explorer and the verifier",
+              "status": "in-progress",
+              "runs": 6,
+              "calls": 74,
+              "cost": 1.84,
+              "last": "2026-12-12T15:30:00Z"
+            },
+            {
+              "id": "S-0950",
+              "title": "The story agents' pages",
+              "status": "done",
+              "runs": 3,
+              "calls": 22,
+              "cost": 0.61,
+              "last": "2026-12-11T20:00:00Z"
+            },
+            {
+              "id": "S-0943",
+              "title": "Page the activity log",
+              "status": "done",
+              "runs": 1,
+              "calls": 9,
+              "cost": 0.12,
+              "last": ""
+            }
+          ],
+          "recorded": true
         }
       }
     },
@@ -527,6 +594,45 @@
           },
           "stories": [],
           "recorded": false
+        }
+      }
+    },
+    {
+      "name": "The verifier, no story recording it yet",
+      "props": {
+        "view": {
+          "name": "verifier",
+          "title": "Verifier",
+          "settings_action": {
+            "enabled": true,
+            "command": "flai serve enable settings"
+          },
+          "agent_action": {
+            "enabled": true,
+            "command": "flai serve enable agent"
+          },
+          "activity": {
+            "kind": "verifier",
+            "accrued_cost": 0,
+            "accrued_seconds": 0,
+            "tasks_completed": 0,
+            "last_run": "",
+            "path": "",
+            "entries": []
+          },
+          "activity_page": {
+            "page": 1,
+            "size": 20,
+            "total": 0
+          },
+          "role": "verify",
+          "settings": {
+            "harness": "claude-code",
+            "model": "claude-sonnet-5-5",
+            "page": "/settings/agents"
+          },
+          "stories": [],
+          "recorded": true
         }
       }
     }
