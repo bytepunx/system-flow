@@ -1,16 +1,22 @@
 // S-0595, ADR-0263: the kluster: block's components as the page edits them, a name and its build
-// one argument a line, and as settings.manifest takes them, a list of {name, build}.
+// one argument a line, and as settings.manifest takes them, a list of {name, build}. S-0949,
+// ADR-0372 § 4: an agent block written whole keeps enabled false while it is to be off.
 import { describe, expect, it } from 'vitest';
 import {
 	DEFAULT_HARNESS,
 	HARNESS_TYPES,
 	SETTINGS_KINDS,
 	SETTINGS_READS,
+	agentBlock,
 	allowed,
 	componentList,
 	componentRows,
+	manifestRequest,
 	sameComponents,
-	type SettingsView
+	strategicChange,
+	strategicForm,
+	type SettingsView,
+	type StrategicSetting
 } from './settings';
 
 describe('the components of the kluster: block (S-0595)', () => {
@@ -85,5 +91,54 @@ describe('the harness change kinds (S-0948)', () => {
 	it("names flai's harness types and the harness every project lists", () => {
 		expect(HARNESS_TYPES).toEqual(['claude-code', 'command', 'container', 'opencode']);
 		expect(DEFAULT_HARNESS).toBe('Claude Code (Default)');
+	});
+});
+
+describe('an agent block written whole (S-0949, ADR-0372 § 4)', () => {
+	it('gives the fields with the roles it had, enabled false only while it is to be off', () => {
+		const roles = { explore: { model: 'claude-sonnet-5' } };
+		expect(agentBlock(' Fast Claude ', '', { effort: 'low' }, roles, true)).toEqual({
+			harness: 'Fast Claude',
+			config: { effort: 'low' },
+			roles
+		});
+		expect(agentBlock('Fast Claude', '', {}, undefined, false)).toEqual({
+			harness: 'Fast Claude',
+			enabled: false
+		});
+		expect(agentBlock('', '', {}, undefined, true)).toBeUndefined();
+		expect(agentBlock('', '', {}, undefined, false)).toEqual({ enabled: false });
+	});
+
+	it("keeps a strategic agent turned off when its page saves the agent's fields", () => {
+		const settings: StrategicSetting[] = [
+			{
+				key: 'planning.agent',
+				kind: 'agent',
+				meaning: '',
+				set: true,
+				value: { harness: 'Fast Claude', enabled: false }
+			}
+		];
+		const before = strategicForm(settings);
+		const now = strategicForm(settings);
+		now.agents['planning.agent'].model = 'claude-sonnet-5';
+		expect(strategicChange(settings, before, now)).toEqual({
+			set: {
+				'planning.agent': { harness: 'Fast Claude', model: 'claude-sonnet-5', enabled: false }
+			},
+			unset: []
+		});
+	});
+
+	it('asks settings.manifest for a change with an empty set or unset left out', () => {
+		expect(manifestRequest({ set: { 'agent.enabled': false }, unset: [] })).toEqual({
+			kind: 'manifest',
+			set: { 'agent.enabled': false }
+		});
+		expect(manifestRequest({ set: {}, unset: ['planning.agent'] })).toEqual({
+			kind: 'manifest',
+			unset: ['planning.agent']
+		});
 	});
 });

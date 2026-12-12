@@ -1,0 +1,288 @@
+// The Agents settings page's model (S-0949): a tile for each agent of the project, built from what
+// settings.get answers, and what a change to one writes. The agents are the story's agent, the
+// project's default agent block; the explorer and the verifier, its explore and verify roles; the
+// planner, the orchestrator, the analyzer, and the curator, each its own block; and each role a role
+// file defines, roles.<name>.agent (ADR-0372 § 4). Each names one of the project's harnesses by its
+// name, or none and so runs on the project's default (ADR-0372 § 2). Turning one on or off writes
+// its enabled key through flai manifest set; its harness, model, and options are its block, written
+// whole: a strategic one's through flai manifest set, the story agent's and its roles' through
+// settings.default_agent, as flai manifest set has no key for the default agent's fields.
+import { configText, parseConfig, type Role } from '$lib/agent';
+import {
+	agentBlock,
+	manifestRequest,
+	type AgentSettingsRequest,
+	type ManifestAgent,
+	type ManifestRequest,
+	type NamedHarness,
+	type Refusal,
+	type SettingsView
+} from '$lib/settings';
+
+/** What an agent is: the story's agent, one of its sub-agents, a built-in strategic one, or a role. */
+export type AgentKind = 'story' | 'sub-agent' | 'strategic' | 'role';
+
+/** What the agent runs on when its block names no harness or model, "" where it is not known. */
+export type AgentFallback = { harness: string; resolved: string; model: string };
+
+/**
+ * One agent of the project as its tile and pane show it. key, its block's manifest key, is unique;
+ * harness, model, and config are what its own block names, "" or {} for none, and fallback what it
+ * runs on then. resolved is the project's harness its harness resolves to, "" for none or unknown.
+ */
+export type AgentTile = {
+	key: string;
+	/** Its name as its page's path takes it: story-agent, explorer, ..., or the role's name. */
+	name: string;
+	label: string;
+	kind: AgentKind;
+	enabled: boolean;
+	harness: string;
+	model: string;
+	config: Record<string, string>;
+	fallback: AgentFallback;
+	resolved: string;
+	/** Its own page's path, without the base path, or null where it has none. */
+	page: string | null;
+	/** The manifest key flai manifest set turns it on or off with. */
+	enabledKey: string;
+	/** How its harness, model, and options are written: its key, or the default agent whole. */
+	through: 'manifest' | 'default_agent';
+	/** Its block as the manifest has it, null when the manifest names none. */
+	block: ManifestAgent | null;
+};
+
+/** What the page says of a harness or a model an agent's block leaves to the project's default. */
+export const PROJECT_DEFAULT = "project's default";
+
+type BuiltIn = { key: string; name: string; label: string; kind: AgentKind };
+
+/** The agents every project has, in the rail's order. */
+const BUILT_IN: readonly BuiltIn[] = [
+	{ key: 'agent', name: 'story-agent', label: 'Story agent', kind: 'story' },
+	{ key: 'agent.roles.explore', name: 'explorer', label: 'Explorer', kind: 'sub-agent' },
+	{ key: 'agent.roles.verify', name: 'verifier', label: 'Verifier', kind: 'sub-agent' },
+	{ key: 'planning.agent', name: 'planner', label: 'Planner', kind: 'strategic' },
+	{ key: 'orchestration.agent', name: 'orchestrator', label: 'Orchestrator', kind: 'strategic' },
+	{ key: 'analysis.agent', name: 'analyzer', label: 'Analyzer', kind: 'strategic' },
+	{ key: 'digest.agent', name: 'curator', label: 'Curator', kind: 'strategic' }
+];
+
+const ROLE_AGENT_KEY = /^roles\.([a-z0-9-]+)\.agent$/;
+
+/** The role under the default agent's roles that a sub-agent's key names: explore or verify. */
+function subRole(key: string): string {
+	return key.slice('agent.roles.'.length);
+}
+
+/** A role's label: its file's title, else its name in words. */
+function roleLabel(name: string, title?: string): string {
+	if (title?.trim()) return title.trim();
+	return `${name[0].toUpperCase()}${name.slice(1).replaceAll('-', ' ')}`;
+}
+
+/** An agent's own page: the story agents' under /agents (S-0950), the others' under /workflow. */
+function pageOf(b: BuiltIn): string {
+	const story = b.kind === 'story' || b.kind === 'sub-agent';
+	return story ? `/agents/${b.name}` : `/workflow/${b.name}`;
+}
+
+/** Each agent block the manifest names, by its key, as settings.get gives them. */
+function manifestBlocks(host: SettingsView['host']): Map<string, ManifestAgent | null> {
+	const da = host?.default_agent ?? null;
+	const blocks = new Map<string, ManifestAgent | null>([['agent', da]]);
+	for (const b of BUILT_IN) {
+		if (b.kind === 'sub-agent') blocks.set(b.key, da?.roles?.[subRole(b.key)] ?? null);
+	}
+	const strategic = host?.strategic;
+	const agents = [
+		...(strategic?.settings ?? []),
+		...(strategic?.roles ?? []).flatMap((r) => r.settings)
+	];
+	for (const s of agents) {
+		if (s.kind === 'agent') blocks.set(s.key, (s.value as ManifestAgent | undefined) ?? null);
+	}
+	return blocks;
+}
+
+/**
+ * The project's agents as tiles, in the rail's order: the story's agent, the explorer, the verifier,
+ * the planner, the orchestrator, the analyzer, the curator, then each role a role file defines, by
+ * name, as settings.get's agents and strategic roles list them.
+ */
+export function agentTiles(host: SettingsView['host']): AgentTile[] {
+	const da = host?.default_agent ?? null;
+	const uses = new Map((host?.agent.agents ?? []).map((u) => [u.key, u]));
+	const blocks = manifestBlocks(host);
+	const titles = new Map((host?.strategic?.roles ?? []).map((r) => [r.name, r.title]));
+	const roleNames = new Set(titles.keys());
+	for (const k of uses.keys()) {
+		const m = ROLE_AGENT_KEY.exec(k);
+		if (m) roleNames.add(m[1]);
+	}
+
+	const tile = (b: BuiltIn, page: string, fallback: AgentFallback): AgentTile => {
+		const block = blocks.get(b.key) ?? null;
+		const use = uses.get(b.key);
+		return {
+			...b,
+			enabled: use ? use.enabled : block?.enabled !== false,
+			harness: block?.harness ?? '',
+			model: block?.model ?? '',
+			config: { ...block?.config },
+			fallback,
+			resolved: use?.resolved ?? '',
+			page,
+			enabledKey: `${b.key}.enabled`,
+			through: b.kind === 'story' || b.kind === 'sub-agent' ? 'default_agent' : 'manifest',
+			block
+		};
+	};
+	// The story's agent falls back to the host's command or Claude Code (Default), which flai names
+	// only while the block names no harness. Every other agent falls back to the story agent's
+	// harness and model: a sub-agent runs in the story's session, and a strategic block is merged
+	// over the default agent.
+	const story = uses.get('agent');
+	const own: AgentFallback = { harness: '', resolved: '', model: '' };
+	if (!da?.harness && story) {
+		own.harness = story.harness;
+		own.resolved = story.resolved;
+	}
+	const below: AgentFallback = {
+		harness: story?.harness ?? da?.harness ?? '',
+		resolved: story?.resolved ?? '',
+		model: da?.model ?? ''
+	};
+	const tiles = BUILT_IN.map((b) => tile(b, pageOf(b), b.kind === 'story' ? own : below));
+	for (const name of [...roleNames].sort((a, b) => a.localeCompare(b))) {
+		const b: BuiltIn = {
+			key: `roles.${name}.agent`,
+			name,
+			label: roleLabel(name, titles.get(name)),
+			kind: 'role'
+		};
+		tiles.push(tile(b, `/workflow/${name}`, below));
+	}
+	return tiles;
+}
+
+/** The harness a tile shows: the name its block gives, or that it uses the project's default. */
+export function harnessText(t: AgentTile): string {
+	if (t.harness) return t.harness;
+	return t.fallback.harness ? `${PROJECT_DEFAULT}: ${t.fallback.harness}` : PROJECT_DEFAULT;
+}
+
+/** The model a tile shows: the one its block gives, or that it uses the project's default. */
+export function modelText(t: AgentTile): string {
+	if (t.model) return t.model;
+	return t.fallback.model ? `${PROJECT_DEFAULT}: ${t.fallback.model}` : PROJECT_DEFAULT;
+}
+
+/**
+ * One choice of the pane's harness select: value is what the agent's block is to name, "" for the
+ * project's default; enabled false marks a harness that is turned off, listed but not hidden; listed
+ * false marks the name the block gives that the project's list does not hold.
+ */
+export type HarnessOption = { value: string; label: string; enabled: boolean; listed: boolean };
+
+/**
+ * The pane's harness choices: the project's default, then each of the project's harnesses by name,
+ * one turned off marked so, then the name the agent's block gives when the list does not hold it.
+ */
+export function harnessOptions(
+	harnesses: NamedHarness[] | undefined,
+	t: AgentTile
+): HarnessOption[] {
+	const fallback = t.fallback.harness ? ` (${t.fallback.harness})` : '';
+	const out: HarnessOption[] = [
+		{ value: '', label: `The ${PROJECT_DEFAULT}${fallback}`, enabled: true, listed: true }
+	];
+	for (const h of harnesses ?? []) {
+		const label = h.enabled ? h.name : `${h.name} (turned off)`;
+		out.push({ value: h.name, label, enabled: h.enabled, listed: true });
+	}
+	if (t.harness && !out.some((o) => o.value === t.harness)) {
+		const why = t.resolved ? `resolves to ${t.resolved}` : "not one of the project's harnesses";
+		out.push({ value: t.harness, label: `${t.harness} (${why})`, enabled: true, listed: false });
+	}
+	return out;
+}
+
+/** The pane's fields: enabled, the harness by name, "" for the default, the model, the options. */
+export type AgentPaneForm = { enabled: boolean; harness: string; model: string; config: string };
+
+/** The pane's fields as the manifest has the agent, the options one key=value a line. */
+export function agentPaneForm(t: AgentTile): AgentPaneForm {
+	return { enabled: t.enabled, harness: t.harness, model: t.model, config: configText(t.config) };
+}
+
+/** A field of the pane a refusal is said beside, agent for the pane as a whole. */
+export type PaneField = 'enabled' | 'harness' | 'model' | 'options' | 'agent';
+
+/** A refusal said beside a field of the pane. */
+export type PaneRefusal = { field: PaneField; reason: string };
+
+/** The request that turns the agent on or off: its enabled key, which true removes (ADR-0372 § 4). */
+export function enablementRequest(t: AgentTile, on: boolean): ManifestRequest {
+	return manifestRequest({ set: { [t.enabledKey]: on }, unset: [] });
+}
+
+/**
+ * The requests that save the pane, in the order to post them, none when nothing changed; or, when
+ * an options line is not key=value, why, beside the options. A changed harness, model, or options
+ * writes the agent's block whole, an option left out removed: a strategic one's key through
+ * settings.manifest, enabled false in it while the pane is off, or the key unset when it says
+ * nothing; the story agent's or a sub-agent's through settings.default_agent, the default agent's
+ * other fields and roles kept, then its enabled key when that changed too.
+ */
+export function agentSave(
+	t: AgentTile,
+	defaultAgent: ManifestAgent | null | undefined,
+	before: AgentPaneForm,
+	now: AgentPaneForm
+): AgentSettingsRequest[] | { refused: PaneRefusal[] } {
+	const parsed = parseConfig(now.config);
+	const fields =
+		now.harness.trim() !== before.harness.trim() ||
+		now.model.trim() !== before.model.trim() ||
+		'error' in parsed ||
+		configText(parsed.config) !== before.config;
+	const toggled = now.enabled !== before.enabled;
+	if (!fields) return toggled ? [enablementRequest(t, now.enabled)] : [];
+	if ('error' in parsed) return { refused: [{ field: 'options', reason: parsed.error }] };
+	const own = agentBlock(now.harness, now.model, parsed.config, t.block?.roles, now.enabled);
+	if (t.through === 'manifest') {
+		if (own) return [manifestRequest({ set: { [t.key]: own }, unset: [] })];
+		return [manifestRequest({ set: {}, unset: [t.key] })];
+	}
+	const da = defaultAgent ?? {};
+	let agent = agentBlock(now.harness, now.model, parsed.config, da.roles, true);
+	if (t.kind === 'sub-agent') {
+		const roles: Record<string, Role> = { ...da.roles };
+		const role = agentBlock(now.harness, now.model, parsed.config, undefined, true);
+		if (role) roles[subRole(t.key)] = role;
+		else delete roles[subRole(t.key)];
+		agent = agentBlock(da.harness ?? '', da.model ?? '', { ...da.config }, roles, true);
+	}
+	const out: AgentSettingsRequest[] = [{ kind: 'default_agent', agent: agent ?? null }];
+	if (toggled) out.push(enablementRequest(t, now.enabled));
+	return out;
+}
+
+/** The field a reason of flai's validation is about, its first words: agent role explore harness. */
+const REFUSED_FIELD = /^(?:[\w.-]+ )?(?:role [\w-]+ )?(harness|model|config)\b/;
+
+/**
+ * Where each of flai's refusals of a save is said in the pane: beside enabled for the agent's
+ * enabled key, beside the harness, the model, or the options when its reason begins with one, as
+ * flai's validation words it, else for the pane as a whole.
+ */
+export function paneRefusals(t: AgentTile, refused: Refusal[]): PaneRefusal[] {
+	return refused.map((r) => {
+		if (r.field === t.enabledKey) return { field: 'enabled', reason: r.reason };
+		const m = REFUSED_FIELD.exec(r.reason);
+		let field: PaneField = 'agent';
+		if (m) field = m[1] === 'config' ? 'options' : (m[1] as PaneField);
+		return { field, reason: r.reason };
+	});
+}

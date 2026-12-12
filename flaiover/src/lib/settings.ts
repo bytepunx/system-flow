@@ -1,5 +1,5 @@
 // The host's settings as the dashboard's settings page sees them (S-0105), flai's settings.get.
-import { agentFrom, configText, parseConfig, type Agent } from '$lib/agent';
+import { agentFrom, configText, parseConfig, type Agent, type Role } from '$lib/agent';
 import { localTime } from '$lib/localtime';
 
 export const SETTINGS_KINDS = [
@@ -86,6 +86,15 @@ export type Harness = HarnessProvider & {
 	from?: AgentFrom;
 };
 export type NamedCommand = { name: string; command: string[] };
+
+/**
+ * An agent block as the manifest has it (ADR-0372 § 4): enabled false while it is turned off, and
+ * each role under it the same; on, enabled is absent.
+ */
+export type ManifestAgent = Agent & {
+	enabled?: boolean;
+	roles?: Record<string, Role & { enabled?: boolean }>;
+};
 
 /** A list of checks and the time one run of them all may take, in minutes, 0 when it sets none. */
 export type ChecksSetting = { commands: NamedCommand[]; timeout_minutes: number };
@@ -414,7 +423,7 @@ export type SettingsView = {
 	enable_everywhere: string;
 	host?: {
 		actions: HostAction[];
-		default_agent?: Agent | null;
+		default_agent?: ManifestAgent | null;
 		agent: {
 			name: string;
 			command: string[];
@@ -496,7 +505,7 @@ export type StrategicSetting = {
 	/** A number that is a count, a whole number. */
 	whole?: boolean;
 	/** The value as the manifest has it; absent when unset. */
-	value?: boolean | string | number | Agent;
+	value?: boolean | string | number | ManifestAgent;
 	set: boolean;
 	/**
 	 * For a permission of a role a project defines (S-0420), the calls its file lists under it, each
@@ -676,8 +685,9 @@ export function strategicChange(
 				refused.push({ field: s.key, reason: `config: ${parsed.error}` });
 				continue;
 			}
-			const roles = (s.value as Agent | undefined)?.roles;
-			const agent = agentFrom(n.harness, n.model, parsed.config, roles);
+			const was = s.value as ManifestAgent | undefined;
+			const on = was?.enabled !== false;
+			const agent = agentBlock(n.harness, n.model, parsed.config, was?.roles, on);
 			if (agent) change.set[s.key] = agent;
 			else change.unset.push(s.key);
 			continue;
@@ -695,9 +705,46 @@ export function strategicChange(
 	return refused.length ? { refused } : change;
 }
 
+/**
+ * A strategic agent block as flai manifest set writes it whole: the fields, with the roles it had,
+ * and enabled false while it is to be off, since a block written without it is on (ADR-0372 § 4);
+ * undefined when it says nothing, which unsets the key.
+ */
+export function agentBlock(
+	harness: string,
+	model: string,
+	config: Record<string, string>,
+	roles: Record<string, Role> | undefined,
+	on: boolean
+): ManifestAgent | undefined {
+	const agent: ManifestAgent | undefined = agentFrom(harness, model, config, roles);
+	return on ? agent : { ...agent, enabled: false };
+}
+
 /** Whether a change changes nothing. */
 export function unchanged(c: ManifestChange): boolean {
 	return Object.keys(c.set).length === 0 && c.unset.length === 0;
+}
+
+/** What /api/settings is posted to write keys of the manifest, settings.manifest's change. */
+export type ManifestRequest = {
+	kind: 'manifest';
+	set?: ManifestChange['set'];
+	unset?: string[];
+};
+
+/** What /api/settings is posted to replace the project's default agent whole, null removing it. */
+export type DefaultAgentRequest = { kind: 'default_agent'; agent: Agent | null };
+
+/** One change the Agents page posts to /api/settings. */
+export type AgentSettingsRequest = ManifestRequest | DefaultAgentRequest;
+
+/** settings.manifest's request for a change, an empty set or unset left out. */
+export function manifestRequest(c: ManifestChange): ManifestRequest {
+	const r: ManifestRequest = { kind: 'manifest' };
+	if (Object.keys(c.set).length) r.set = c.set;
+	if (c.unset.length) r.unset = c.unset;
+	return r;
 }
 
 /** A command as the page edits it: one argument a line, so that nothing is quoted or split. */
