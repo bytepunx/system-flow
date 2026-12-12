@@ -94,7 +94,7 @@ func roleFindings(repo *workitem.Repo) []Finding {
 // baseline and only the operator's flai upgrade clears it; one with the
 // template's files is not.
 func TestMissingBuiltinRoleFilesWarn(t *testing.T) {
-	builtin := []string{"planner", "orchestrator", "analyzer", "curator"}
+	builtin := []string{"planner", "orchestrator", "analyzer", "curator", "assistant"}
 	bare := planningProject(t, "")
 	got := findings(t, bare, roles.CodeBaseline)
 	if len(got) != len(builtin) {
@@ -116,7 +116,7 @@ func TestMissingBuiltinRoleFilesWarn(t *testing.T) {
 	full := planningProject(t, "")
 	writeTemplateRoles(t, full.Root)
 	if got := findings(t, full, roles.CodeBaseline); len(got) != 0 {
-		t.Errorf("a project with the four role files: %+v", got)
+		t.Errorf("a project with the five role files: %+v", got)
 	}
 }
 
@@ -129,7 +129,7 @@ func writeTemplateRoles(t *testing.T, root string) {
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	for _, name := range []string{"planner", "orchestrator", "analyzer", "curator"} {
+	for _, name := range []string{"planner", "orchestrator", "analyzer", "curator", "assistant"} {
 		data, err := os.ReadFile(filepath.Join(shipped, name+".md"))
 		if err != nil {
 			t.Fatal(err)

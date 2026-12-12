@@ -567,7 +567,7 @@ func TestRoleDefinitionPrintsTheGeneratedDefinition(t *testing.T) {
 	if err := json.Unmarshal([]byte(js), &got); err != nil || got.Name != "reviewer" || got.Model != "inherit" || len(got.Tools) != 3 || !strings.HasPrefix(got.Prompt, "You are the reviewer.") {
 		t.Errorf("role definition --json: %v %s", err, js)
 	}
-	if _, errOut, code := runIn(t, root, "role", "definition", "auditor"); code == 0 || !strings.Contains(errOut, "no role auditor; the roles are planner, orchestrator, analyzer, curator, reviewer") {
+	if _, errOut, code := runIn(t, root, "role", "definition", "auditor"); code == 0 || !strings.Contains(errOut, "no role auditor; the roles are planner, orchestrator, analyzer, curator, assistant, reviewer") {
 		t.Errorf("an unknown role: %d %s", code, errOut)
 	}
 	if _, errOut, code := runIn(t, root, "role", "definition"); code == 0 || !strings.Contains(errOut, "give one role's name, or --write") {
@@ -589,7 +589,7 @@ func TestRoleDefinitionWriteWritesIntoTheCache(t *testing.T) {
 	}
 	t.Parallel()
 	root := rolesProject(t, map[string]string{"reviewer.md": reviewerRole})
-	builtins := []string{"planner", "orchestrator", "analyzer", "curator"}
+	builtins := []string{"planner", "orchestrator", "analyzer", "curator", "assistant"}
 	link := func(name string) string { return "../../.flai-cache/agents/" + name + ".md" }
 	lnLine := func(name string) string { return "  ln -sf " + link(name) + " .claude/agents/" + name + ".md\n" }
 	out, errOut, code := runIn(t, root, "role", "definition", "--write")

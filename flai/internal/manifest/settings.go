@@ -19,7 +19,8 @@ import (
 // ADR-0039): what the orchestrator may do, how it orders and releases, and
 // when flai serve starts and stops its runs (ADR-0209), the planner's and
 // the analyzer's agents and schedules, the analyzer's formula (S-0692), and
-// the curator's agent (ADR-0196), schedule, and compaction window (ADR-0199); when the
+// the curator's agent (ADR-0196), schedule, and compaction window (ADR-0199);
+// the assistant's agent (ADR-0373); when the
 // operator is reminded of a thread that awaits them (ADR-0205); the
 // project's test tiers (S-0273); how a story is accepted (S-0392); and the
 // most stories a batch of the merge queue holds (S-0399) and how long it
@@ -260,6 +261,10 @@ func buildCatalog() []Setting {
 		Setting{Key: "digest.compact_after", Kind: KindDuration, Default: durationText(DefaultCompactAfter),
 			Meaning: "How long an active digest entry may go with no work item, narrative, or thread citing it before the curator compacts it to its title; 0 turns compaction off.",
 			get:     func(m Manifest) (any, bool) { return text(m.Digest.CompactAfter) }},
+		Setting{Key: "assistant.agent", Kind: KindAgent,
+			Meaning: "The operator's assistant's agent, over the project's: what it sets wins, and what it leaves out is the project's agent's.",
+			get:     func(m Manifest) (any, bool) { return agent(m.Assistant.Agent) }},
+		agentEnabledSetting("assistant.agent", "every turn of the assistant", func(m Manifest) *Agent { return m.Assistant.Agent }),
 		Setting{Key: "threads.remind_after", Kind: KindDuration,
 			Meaning: "How long a thread may await you before flai serve reminds you of it through the host's channel; unset or 0, there are no reminders.",
 			get:     func(m Manifest) (any, bool) { return text(m.Threads.RemindAfter) }},
@@ -464,9 +469,9 @@ func SettingFor(key string) (Setting, bool) {
 }
 
 // BuiltinRole reports whether name is a built-in role's, the planner's, the
-// orchestrator's, the analyzer's, or the curator's, whose agent and schedule
-// are its own block's rather than roles.<name>.agent and
-// roles.<name>.schedule.
+// orchestrator's, the analyzer's, the curator's, or the assistant's, whose
+// agent and schedule are its own block's rather than roles.<name>.agent and
+// roles.<name>.schedule; the assistant has no schedule.
 func BuiltinRole(name string) bool {
 	_, ok := builtinAgents[name]
 	return ok
@@ -1267,6 +1272,7 @@ func (m Manifest) settingsProblems() []Problem {
 	msgs = append(msgs, m.RoleErrors()...)
 	msgs = append(msgs, m.Analysis.Errors()...)
 	msgs = append(msgs, m.Digest.Errors()...)
+	msgs = append(msgs, m.Assistant.Agent.problems("assistant.agent")...)
 	msgs = append(msgs, m.Threads.Errors()...)
 	msgs = append(msgs, m.Acceptance.Errors()...)
 	msgs = append(msgs, m.MergeQueue.Errors()...)

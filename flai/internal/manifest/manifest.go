@@ -74,6 +74,8 @@ type Manifest struct {
 	// Digest is the curator's agent (ADR-0196), schedule, and compaction
 	// window (ADR-0199).
 	Digest Digest `yaml:"digest,omitempty" json:"digest,omitzero"`
+	// Assistant is the operator's assistant's agent (ADR-0373).
+	Assistant Assistant `yaml:"assistant,omitempty" json:"assistant,omitzero"`
 	// Threads is when flai serve reminds the operator of a thread that
 	// awaits them (ADR-0205).
 	Threads Threads `yaml:"threads,omitempty" json:"threads,omitzero"`
@@ -103,6 +105,21 @@ type Manifest struct {
 	// that is not valid does not stop the load; KlusterErrors names what is
 	// wrong, as the check finding manifest.kluster.
 	Kluster *Kluster `yaml:"kluster,omitempty" json:"kluster,omitempty"`
+}
+
+// Assistant is the project's say about the operator's assistant (ADR-0373):
+// its agent. It has no schedule: only the operator's messages start it.
+type Assistant struct {
+	// Agent is the assistant's agent over the project's: what it sets wins,
+	// and what it leaves out is the project's agent's.
+	Agent *Agent `yaml:"agent,omitempty" json:"agent,omitempty"`
+}
+
+// AssistantAgent is the agent each turn of the assistant runs with:
+// assistant.agent merged over the project's agent, as DigestAgent is. Nil
+// when neither sets anything.
+func (m Manifest) AssistantAgent() *Agent {
+	return m.Agent.With(m.Assistant.Agent)
 }
 
 // Requirement is the oldest flai that may read the project.

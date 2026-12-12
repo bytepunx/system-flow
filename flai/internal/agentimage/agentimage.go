@@ -131,10 +131,11 @@ func innerOf(a *manifest.Agent) string {
 }
 
 // builtinRoles are the roles every project has, whose agents Agents lists.
-var builtinRoles = []string{"planner", "orchestrator", "analyzer", "curator"}
+var builtinRoles = []string{"planner", "orchestrator", "analyzer", "curator", "assistant"}
 
 // Agents is the agents manifest m starts: the project's agent, the built-in
-// roles' (the planner's, the orchestrator's, the analyzer's, the curator's),
+// roles' (the planner's, the orchestrator's, the analyzer's, the curator's,
+// the assistant's),
 // and each role's m.Roles names, by name; an agent that sets nothing is left
 // out. A caller adds the open stories' own agents to give Needed.
 func Agents(m manifest.Manifest) []*manifest.Agent {

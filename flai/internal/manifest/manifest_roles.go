@@ -213,11 +213,13 @@ type builtinAgent struct {
 }
 
 // builtinAgents are the built-in roles' agents and schedules, by role name.
+// The assistant has no schedule (ADR-0373).
 var builtinAgents = map[string]builtinAgent{
 	"planner":      {"planning.agent", Manifest.PlanningAgent, "planning.schedule"},
 	"orchestrator": {"orchestration.agent", Manifest.OrchestrationAgent, "orchestration.schedule"},
 	"analyzer":     {"analysis.agent", Manifest.AnalysisAgent, "analysis.schedule"},
 	"curator":      {"digest.agent", Manifest.DigestAgent, "digest.schedule"},
+	"assistant":    {"assistant.agent", Manifest.AssistantAgent, ""},
 }
 
 // roleName is a role's name as its role file writes it: kebab-case.
@@ -241,10 +243,15 @@ func (m Manifest) RoleErrors() []string {
 		} else {
 			errs = append(errs, r.Agent.problems(key+".agent")...)
 		}
-		if builtin && strings.TrimSpace(r.Schedule) != "" {
+		switch {
+		case builtin && strings.TrimSpace(r.Schedule) != "" && b.schedule == "":
+			errs = append(errs, fmt.Sprintf("%s.schedule is not read: the %s has no schedule, since only the operator starts it; remove this", key, name))
+		case builtin && strings.TrimSpace(r.Schedule) != "":
 			errs = append(errs, fmt.Sprintf("%s.schedule is not read: the %s's schedule is %s; set that instead, and remove this", key, name, b.schedule))
-		} else if _, err := m.RoleSchedule(name); err != nil {
-			errs = append(errs, err.Error())
+		default:
+			if _, err := m.RoleSchedule(name); err != nil {
+				errs = append(errs, err.Error())
+			}
 		}
 	}
 	return errs
@@ -295,8 +302,8 @@ type KeyedAgent struct {
 
 // KeyedAgents are the agent blocks the manifest sets, each with its enabled
 // as written (ADR-0372 § 4): agent, planning.agent, orchestration.agent,
-// analysis.agent, digest.agent, then each roles.<name>.agent by name, in
-// that order. A built-in role's roles.<name>.agent, which nothing reads
+// analysis.agent, digest.agent, assistant.agent, then each
+// roles.<name>.agent by name, in that order. A built-in role's roles.<name>.agent, which nothing reads
 // (RoleErrors), is left out, and so is a block that is not there.
 func (m Manifest) KeyedAgents() []KeyedAgent {
 	all := []KeyedAgent{
@@ -305,6 +312,7 @@ func (m Manifest) KeyedAgents() []KeyedAgent {
 		{"orchestration.agent", m.Orchestration.Agent},
 		{"analysis.agent", m.Analysis.Agent},
 		{"digest.agent", m.Digest.Agent},
+		{"assistant.agent", m.Assistant.Agent},
 	}
 	for _, name := range sortedKeys(m.Roles) {
 		if !BuiltinRole(name) {

@@ -21,8 +21,9 @@ var baselineFS embed.FS
 // file of a role flai carries a baseline for, and so runs the baseline.
 const CodeBaseline = "roles.baseline"
 
-// baselineNames are the baseline roles' names, in ADR-0207's order.
-var baselineNames = []string{"planner", "orchestrator", "analyzer", "curator"}
+// baselineNames are the baseline roles' names, in ADR-0207's order, then
+// the operator's assistant (ADR-0373).
+var baselineNames = []string{"planner", "orchestrator", "analyzer", "curator", "assistant"}
 
 // Baseline is the baseline roles flai carries, each parsed as if it were
 // <design>/workflows/roles/<name>.md.

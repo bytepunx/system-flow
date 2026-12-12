@@ -3,6 +3,7 @@ package roles
 import (
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -11,7 +12,7 @@ import (
 // package.
 const templateRoles = "../../../template/root/design/workflows/roles"
 
-// S-0416, S-0419: flai carries the four baseline role files, each parsing
+// S-0416, S-0419, ADR-0373: flai carries the five baseline role files, each parsing
 // with no problem at its path under the design folder, byte copies of the
 // template's, front matter and body, since the body is the role's prompt;
 // BaselineFor finds each by its verb.
@@ -89,5 +90,78 @@ func TestBuiltinIsTheProjectsFileElseTheBaseline(t *testing.T) {
 
 	if _, _, err := Builtin(bare, "plans", "reviewer"); err == nil || !strings.Contains(err.Error(), "plans/workflows/roles/reviewer.md") {
 		t.Errorf("a role with neither file nor baseline: %v", err)
+	}
+}
+
+// ADR-0373 § 1: the assistant is a built-in role flai carries a baseline
+// for, verb assist, behind its own host action assistant, started only when
+// asked, on no item, with no start prompt; a project's text below the
+// marker of its own assistant.md is added to the definition's prompt, and
+// its launcher serves asked alone.
+func TestAssistantIsABuiltinRole(t *testing.T) {
+	bare := t.TempDir()
+	r, fromBaseline, err := Builtin(bare, "plans", "assistant")
+	if err != nil || !fromBaseline {
+		t.Fatalf("the assistant with no roles folder: from baseline %v, %v", fromBaseline, err)
+	}
+	if r.Role != "assist" || r.Action != "assistant" || r.Start != "" || len(r.Item) != 0 || r.WorksStory || r.Charge != "none" || len(r.Files) != 0 || len(r.Permissions) != 0 {
+		t.Errorf("the assistant's front matter: %+v", r)
+	}
+	if len(r.Trigger) != 1 || r.Trigger[0].Kind != TriggerAsked {
+		t.Errorf("the assistant's triggers: %+v, want asked alone", r.Trigger)
+	}
+	if BuiltinActions["assistant"] != "assistant" || slices.Contains(ReservedActions, "assistant") {
+		t.Errorf("the assistant's host action: BuiltinActions %v, ReservedActions %v", BuiltinActions, ReservedActions)
+	}
+	if found, ok := BaselineFor("plans", "assist"); !ok || found.Name != "assistant" {
+		t.Errorf("BaselineFor(assist): %q, %v", found.Name, ok)
+	}
+	// flai's reads, as the guard lists them, which every agent may call
+	assisting := vocab
+	assisting.Reads = []string{"board", "doc_get", "doc_search", "item_get", "prime", "thread_get", "who_touches"}
+	if problems := Validate([]Role{r}, "plans", assisting); len(problems) != 0 {
+		t.Errorf("the baseline assistant against flai's names: %v", problems)
+	}
+	g, err := Generate(r)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if g.Name != "assistant" || g.Model != Inherit || !strings.HasPrefix(g.Prompt, "# Assistant") || strings.Contains(g.Prompt, Marker) {
+		t.Errorf("the baseline's definition: %+v", g)
+	}
+
+	own := t.TempDir()
+	shipped, err := os.ReadFile(filepath.Join(templateRoles, "assistant.md"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	const addition = "- Answer in French.\n"
+	dir := filepath.Join(own, "plans", "workflows", "roles")
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "assistant.md"), append(shipped, addition...), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	r, fromBaseline, err = Builtin(own, "plans", "assistant")
+	if err != nil || fromBaseline {
+		t.Fatalf("the project's assistant.md: from baseline %v, %v", fromBaseline, err)
+	}
+	g, err = Generate(r)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.HasSuffix(g.Prompt, "## Project additions\n"+strings.TrimSpace(addition)) || !strings.HasPrefix(g.Prompt, "# Assistant") {
+		t.Errorf("the project's text is not in the assistant's prompt:\n%s", g.Prompt)
+	}
+
+	evented := strings.Replace(string(shipped), "trigger:\n  - asked\n", "trigger:\n  - asked\n  - {event: accepted}\n", 1)
+	rs, problems := load(t, map[string]string{"assistant.md": evented})
+	if len(problems) != 0 {
+		t.Fatalf("load problems: %v", problems)
+	}
+	got := Validate(rs, "design", assisting)
+	if len(got) != 1 || !strings.Contains(got[0].Message, "the assistant's launcher in flai serve does not serve {event: accepted}") || !strings.Contains(got[0].Message, "it serves asked alone") {
+		t.Errorf("an assistant started on an event: %v", got)
 	}
 }

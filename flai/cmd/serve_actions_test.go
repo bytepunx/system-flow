@@ -90,7 +90,7 @@ func TestHostActionPush(t *testing.T) {
 		t.Fatalf("disabled: %d %s", code, out)
 	}
 
-	if _, errOut, code := runIn(t, root, "serve", "enable", "pull"); code == 0 || !strings.Contains(errOut, "there are: agent, analyze, auto-approve, auto-publish, auto-upgrade, checks, components, curate, dashboard, forge, formula, host, kluster, merge-queue, orchestrate, plan, push") {
+	if _, errOut, code := runIn(t, root, "serve", "enable", "pull"); code == 0 || !strings.Contains(errOut, "there are: agent, analyze, assistant, auto-approve, auto-publish, auto-upgrade, checks, components, curate, dashboard, forge, formula, host, kluster, merge-queue, orchestrate, plan, push") {
 		t.Errorf("an action there is not: %d %s", code, errOut)
 	}
 	out, _, code = runIn(t, root, "serve", "enable", "push")
@@ -3251,8 +3251,8 @@ func TestAgentStatusCarriesEveryRoleByName(t *testing.T) {
 	if err := json.Unmarshal(raw, &got); err != nil {
 		t.Fatal(err)
 	}
-	if names := slices.Sorted(maps.Keys(got.Roles)); !slices.Equal(names, []string{"analyzer", "curator", "orchestrator", "planner", "reviewer"}) {
-		t.Fatalf("roles %v, want the four built-in ones and reviewer: %s", names, raw)
+	if names := slices.Sorted(maps.Keys(got.Roles)); !slices.Equal(names, []string{"analyzer", "assistant", "curator", "orchestrator", "planner", "reviewer"}) {
+		t.Fatalf("roles %v, want the five built-in ones and reviewer: %s", names, raw)
 	}
 	pids := func(runs []runOf) []int {
 		out := []int{}

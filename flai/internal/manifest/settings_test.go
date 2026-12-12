@@ -2328,6 +2328,7 @@ func TestEditSettingsWritesAgentEnabled(t *testing.T) {
 		{"orchestration.agent.enabled", "orchestration:\n  agent:\n    enabled: false\n", "orchestration:\n"},
 		{"analysis.agent.enabled", "analysis:\n  agent:\n    enabled: false\n", "analysis:\n"},
 		{"digest.agent.enabled", "digest:\n  agent:\n    enabled: false\n", "digest:\n"},
+		{"assistant.agent.enabled", "assistant:\n  agent:\n    enabled: false\n", "assistant:\n"},
 		{"roles.code-reviewer.agent.enabled", "roles:\n  code-reviewer:\n    agent:\n      enabled: false\n", "roles:\n  code-reviewer:\n"},
 	} {
 		s, ok := SettingFor(c.key)
@@ -2397,5 +2398,68 @@ func TestEditSettingsWritesAgentEnabled(t *testing.T) {
 		return p.Field == "roles.planner.agent" && strings.Contains(p.Reason, "is not read: the planner's agent is planning.agent")
 	}) {
 		t.Errorf("a built-in role's: %v", err)
+	}
+}
+
+// ADR-0373 § 2: flai manifest set writes assistant.agent, which reads back
+// as the assistant's agent over the project's, is listed with the project's
+// agents, and is the agent RoleAgent gives the built-in role assistant; it
+// refuses one that is not valid with the field and the reason. The
+// assistant has no schedule: roles.assistant.schedule and
+// roles.assistant.agent are refused, naming why.
+func TestAssistantAgentSetting(t *testing.T) {
+	base := "version: 1\nname: demo\nlayout:\n  design: d\n  docs: docs\n  wip: wip\nagent:\n  harness: Fast\n  model: claude-opus-5\n"
+	got, err := EditSettings([]byte(base), []Assignment{{"assistant.agent", `{"model":"claude-sonnet-5"}`}}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got = []byte(editedImage(t, string(got), []Assignment{{"assistant.agent.enabled", "false"}}, nil))
+	if want := base + "assistant:\n  agent:\n    model: claude-sonnet-5\n    enabled: false\n"; string(got) != want {
+		t.Errorf("written:\n%s\nwant:\n%s", got, want)
+	}
+	m := loaded(t, got)
+	if a := m.AssistantAgent(); a == nil || a.Model != "claude-sonnet-5" || a.Harness != "Fast" {
+		t.Errorf("read back over the project's agent: %+v", a)
+	}
+	if a := m.RoleAgent("assistant"); a == nil || a.Model != "claude-sonnet-5" {
+		t.Errorf("RoleAgent(assistant) = %+v", a)
+	}
+	if !BuiltinRole("assistant") {
+		t.Error("the assistant is not a built-in role")
+	}
+	values := map[string]SettingValue{}
+	for _, v := range m.SettingValues() {
+		values[v.Key] = v
+	}
+	if a, ok := values["assistant.agent"].Value.(*Agent); !values["assistant.agent"].Set || !ok || a.Model != "claude-sonnet-5" {
+		t.Errorf("assistant.agent = %+v", values["assistant.agent"])
+	}
+	if v := values["assistant.agent.enabled"]; !v.Set || v.Value != false {
+		t.Errorf("assistant.agent.enabled = %+v", v)
+	}
+	if _, ok := SettingFor("assistant.schedule"); ok {
+		t.Error("assistant.schedule is a setting; the assistant has no schedule")
+	}
+	i := slices.IndexFunc(m.KeyedAgents(), func(k KeyedAgent) bool { return k.Key == "assistant.agent" })
+	if i < 0 || m.KeyedAgents()[i].Agent.IsEnabled() {
+		t.Errorf("assistant.agent off among the project's agents: %+v", m.KeyedAgents())
+	}
+	if errs := m.settingsProblems(); len(errs) != 0 {
+		t.Errorf("a valid assistant.agent: %v", errs)
+	}
+
+	_, err = EditSettings([]byte(base), []Assignment{{"assistant.agent", `{"harness":" Bad Harness"}`}}, nil)
+	var refused *RefusedError
+	if !errors.As(err, &refused) {
+		t.Fatalf("want a refusal, got %v", err)
+	}
+	if i := slices.IndexFunc(refused.Problems, func(p Problem) bool { return p.Field == "assistant.agent" }); i < 0 || !strings.Contains(refused.Problems[i].Reason, "starts or ends with a space") {
+		t.Errorf("refusal %+v", refused.Problems)
+	}
+
+	roles := Manifest{Roles: map[string]RoleSettings{"assistant": {Agent: &Agent{Model: "x"}, Schedule: "daily"}}}.RoleErrors()
+	if len(roles) != 2 || !strings.Contains(roles[0], "roles.assistant.agent is not read: the assistant's agent is assistant.agent") ||
+		!strings.Contains(roles[1], "roles.assistant.schedule is not read: the assistant has no schedule") {
+		t.Errorf("a built-in assistant's roles.assistant settings: %q", roles)
 	}
 }

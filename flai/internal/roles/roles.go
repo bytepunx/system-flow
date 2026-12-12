@@ -71,8 +71,9 @@ var (
 	// roles.<name>.schedule.
 	Schedules = []string{"planning.schedule", "analysis.schedule", "digest.schedule", "orchestration.schedule"}
 	// BuiltinActions are the built-in roles' host actions, each only its
-	// role's, by role name.
-	BuiltinActions = map[string]string{"plan": "planner", "orchestrate": Orchestrator, "analyze": "analyzer", "curate": "curator"}
+	// role's, by role name: the four of ADR-0207, then the assistant's
+	// (ADR-0373).
+	BuiltinActions = map[string]string{"plan": "planner", "orchestrate": Orchestrator, "analyze": "analyzer", "curate": "curator", "assistant": "assistant"}
 	// ReservedActions are host actions that are no role's.
 	ReservedActions = []string{"push", "forge", "auto-publish", "auto-approve", "auto-upgrade", "agent", "dashboard", "checks", "host", "settings", "components", "merge-queue", "formula"}
 	// ReservedNames are the sub-agents' definitions, which no role takes.
@@ -802,8 +803,9 @@ type launcher struct {
 
 // launchers are the built-in roles whose launchers start them on their
 // files' entries by name, but for the orchestrator, whose launcher reads
-// every entry its file may name (ADR-0209). asked, every role's on-demand
-// start, each serves.
+// every entry its file may name (ADR-0209), and the assistant, whose turns
+// the operator's messages start and which serves asked alone (ADR-0373).
+// asked, every role's on-demand start, each serves.
 var launchers = map[string]launcher{
 	"planner": {
 		serves: func(t Trigger) bool {
@@ -826,6 +828,12 @@ var launchers = map[string]launcher{
 			return t.Kind == TriggerAsked || (t.When == "" && (t.Kind == TriggerSchedule || (t.Kind == TriggerEvent && t.Event == "accepted")))
 		},
 		says: "asked, {event: accepted}, and {schedule: <setting>}",
+	},
+	// The assistant runs one turn for each message the operator sends, and
+	// nothing else starts it (ADR-0373).
+	"assistant": {
+		serves: func(t Trigger) bool { return t.Kind == TriggerAsked },
+		says:   "asked alone",
 	},
 }
 
