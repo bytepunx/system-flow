@@ -172,6 +172,9 @@ func OrchestratorStart(ctx context.Context, o Options, e Entry) (*AgentRun, erro
 	if err != nil {
 		return nil, err
 	}
+	if err := agentOff("the orchestrator", "orchestration.agent", repo.Manifest.Orchestration.Agent); err != nil {
+		return nil, err
+	}
 	cfg, agent := o.Agent(e.Root), repo.Manifest.OrchestrationAgent()
 	l := newLauncher(o, e)
 	l.handOver = true

@@ -215,6 +215,13 @@ type Request struct {
 	// since pilot starts the inner harness with an empty Host. None when the
 	// operator grants none.
 	Outside []string `json:"outside,omitempty"`
+	// DisabledRoles are the roles of the story's agent that the project
+	// turned off with agent.roles.<role>.enabled false (ADR-0372 § 4), by
+	// name, sorted: the claude-code adapter passes none of their definitions
+	// and denies the session each one's sub-agent, and an adapter without
+	// sub-agents ignores them. flai serve fills them for a story's agent
+	// alone, and pilot's start request carries them.
+	DisabledRoles []string `json:"disabled_roles,omitempty"`
 	// Cache is the folder mounted in the container where the harness keeps
 	// its configuration, its sessions, and its MCP file, so that a later
 	// container resumes the session (S-0507); empty on the host.
@@ -566,6 +573,21 @@ func CommandUnsetRefusal(whose string) string {
 // agent, and the command (ADR-0261 § 4).
 func UnknownRefusal(whose, name string) string {
 	return fmt.Sprintf("flai cannot start harness %q; it can start %s: name one for %s on the dashboard's Agents page, %s, or with flai agent set --harness <name>", name, strings.Join(Names(), ", "), whose, AgentsPage)
+}
+
+// UnlistedRefusal is the refusal for whose agent, such as "S-0042" or "the
+// planner", naming harness name, which the project does not list and which
+// is no adapter type (ADR-0372 § 2): the page that adds it, the command that
+// adds it, and the types it may have.
+func UnlistedRefusal(whose, name string) string {
+	return fmt.Sprintf("%s's harness %q is not one of the project's harnesses: add it on the dashboard's Harnesses page, %s, or with flai serve agent harness %s --add --type <type>, where <type> is one of %s; or name a harness the project lists", whose, name, HarnessesPage, manifest.ShellWord(name), strings.Join(Names(), ", "))
+}
+
+// DisabledRefusal is the refusal for whose agent, such as "S-0042" or "the
+// planner", whose harness resolves to the project's harness name, which is
+// disabled (ADR-0372 § 3): the page and the command that enable it.
+func DisabledRefusal(whose, name string) string {
+	return fmt.Sprintf("%s's harness %q is disabled: enable it on the dashboard's Harnesses page, %s, or with flai serve agent harness %s --enable; or name another harness for the agent", whose, name, HarnessesPage, manifest.ShellWord(name))
 }
 
 // option is a config key a harness takes, and the values it may have.

@@ -70,7 +70,7 @@ func Commit(ctx context.Context, o Options, e Entry, story string) (*AgentRun, e
 	}
 	// the project's default when the story's agent names no harness
 	// (ADR-0251), and flai's built-in default under both (ADR-0261)
-	if err := cfg.refuseHarness(it.ID, cfg.storyAgent(repo, it)); err != nil {
+	if err := cfg.refuseHarness(repo, it.ID, cfg.storyAgent(repo, it)); err != nil {
 		return nil, err
 	}
 	return startNow(ctx, o, e, readyStory{ID: it.ID, Commit: wt})

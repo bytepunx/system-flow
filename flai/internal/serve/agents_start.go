@@ -209,7 +209,9 @@ func (l *launcher) start(ctx context.Context, cfg AgentConfig, story readyStory)
 	if !StoryID.MatchString(story.ID) {
 		return fail(fmt.Errorf("%q is not a story's ID", story.ID))
 	}
-	name, adapter, err := harness.For(story.Agent, cfg.host(harness.Command).Program != "")
+	// the harness its name resolves to, on that harness's settings (ADR-0372)
+	on, err := cfg.harnessFor(story.ID, story.Agent)
+	name, adapter, scfg := on.name, on.adapter, on.cfg
 	run.Harness = name
 	if err != nil {
 		return fail(err)
@@ -218,14 +220,14 @@ func (l *launcher) start(ctx context.Context, cfg AgentConfig, story readyStory)
 	// harness, before anything is recorded (S-0534): a held start is no
 	// failed run, and its story waits where it is. provide records the same
 	// provider once the gate is passed.
-	run.BudgetKey = budgetKeyOf(cfg, name)
+	run.BudgetKey = budgetKeyOf(scfg, name)
 	gate := l.budgetStart(run)
 	if !gate.Go {
 		l.holdStart(story.ID, gate.State)
 		return false
 	}
 	probe = gate.Probe
-	unguarded, err := startAllowed(name, adapter.Capabilities(), story.Agent, cfg)
+	unguarded, err := startAllowed(name, adapter.Capabilities(), on.agent, scfg)
 	if err != nil {
 		return fail(err)
 	}
@@ -237,9 +239,9 @@ func (l *launcher) start(ctx context.Context, cfg AgentConfig, story readyStory)
 	if story.AfterLimit {
 		auto = "" // the count it carries is its last run's, and this start is none of them
 	}
-	spec, keys, err := l.startOf(cfg, run, adapter, name, harness.Request{Story: story.ID, Root: l.entry.Root, Project: l.entry.Key, Agent: story.Agent, Name: run.Agent, Flai: cfg.Flai,
+	spec, keys, err := l.startOf(scfg, run, adapter, name, harness.Request{Story: story.ID, Root: l.entry.Root, Project: l.entry.Key, Agent: on.agent, Name: run.Agent, Flai: cfg.Flai,
 		Session: run.Session, Answered: run.Answered, SentBack: story.SentBack, Restart: story.Restart, AutoRestart: auto, AfterLimit: story.AfterLimit, Commit: story.Commit, Started: story.Started, Past: story.Past, Begun: story.Begun,
-		Shares: shares, Formula: formulaOf(l.entry.Root, story)})
+		Shares: shares, Formula: formulaOf(l.entry.Root, story), DisabledRoles: l.disabledRoles()})
 	if wait := (*imageWait)(nil); errors.As(err, &wait) {
 		if probe {
 			l.budgetRelease(run) // the start that goes on passes the gate again
@@ -716,6 +718,21 @@ func (l *launcher) startOf(cfg AgentConfig, run *AgentRun, adapter harness.Adapt
 		}
 	}
 	return spec, append(keys, mcp...), nil
+}
+
+// disabledRoles are the roles of the project's agent block that its
+// manifest, read at the start, turns off with
+// agent.roles.<role>.enabled false (ADR-0372 § 4), which a story's agent's
+// session is denied; a story's own agent carries no enabled, so the
+// project's block alone says. A manifest that cannot be read is warned of
+// and turns none off: the look that came here read it a moment before.
+func (l *launcher) disabledRoles() []string {
+	m, err := manifest.Load(filepath.Join(l.entry.Root, manifest.File))
+	if err != nil {
+		l.warn("the project's manifest was not read for the roles it turns off; the agent starts with every role on", "err", err.Error())
+		return nil
+	}
+	return disabledRoles(m.Agent)
 }
 
 // builtinFile gives the start of a built-in role, the planner, the

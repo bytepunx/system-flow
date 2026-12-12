@@ -140,7 +140,10 @@ func queueBatches(o Options, e Entry, m manifest.Manifest) bool {
 // past orchestration.run_timeout is stopped
 // (stopOverdue). While the action is off it keeps up with the events and the
 // schedule and queues nothing, and stops the run going, which also lifts the
-// hold.
+// hold. While the manifest turns the orchestrator's agent off
+// (orchestration.agent.enabled false, ADR-0372 § 4) it keeps up and queues
+// nothing as well, but leaves a run going to end, and logs why it starts
+// nothing once until the reason changes.
 func (r *orchestrator) look(ctx context.Context) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
@@ -167,6 +170,21 @@ func (r *orchestrator) look(ctx context.Context) {
 		return
 	}
 	if repo == nil {
+		return
+	}
+	if err := agentOff("the orchestrator", "orchestration.agent", repo.Manifest.Orchestration.Agent); err != nil {
+		// turned off in the manifest (ADR-0372 § 4): it keeps up as while
+		// the action is off, so that turned on it does not act on the past,
+		// leaves a run going to end, and says why it starts nothing once
+		r.keepUp(repo, now)
+		if run.live() {
+			r.stopOverdue(repo.Manifest.Orchestration, run, now)
+			return
+		}
+		if r.said != err.Error() {
+			r.starter.log("orchestrator not started", "reason", err.Error())
+		}
+		r.said = err.Error()
 		return
 	}
 	q := r.gather(repo, now)
@@ -515,12 +533,14 @@ func (l *launcher) orchestrate(ctx context.Context, cfg AgentConfig, agent *mani
 	// flai's built-in default when nothing names a harness and no command is
 	// set (ADR-0261)
 	agent = cfg.startAgent(agent)
-	name, adapter, err := harness.For(agent, cfg.commandSet())
+	// the harness its name resolves to, on that harness's settings (ADR-0372)
+	on, err := cfg.harnessFor("the orchestrator", agent)
+	name, adapter := on.name, on.adapter
 	run.Harness = name
 	if err != nil {
 		return refuse(err)
 	}
-	spec, keys, err := l.startOf(cfg, run, adapter, name, harness.Request{Role: conventions.RoleOrchestrate, Root: l.entry.Root, Project: l.entry.Key, Agent: agent,
+	spec, keys, err := l.startOf(on.cfg, run, adapter, name, harness.Request{Role: conventions.RoleOrchestrate, Root: l.entry.Root, Project: l.entry.Key, Agent: on.agent,
 		Name: run.Agent, Flai: cfg.Flai, Session: run.Session, Queue: queue, Reasons: reasonLines(reasons), PrimeReasons: primeReasons(Options{Workflow: l.flow}.flow(), reasons)})
 	if w := (*imageWait)(nil); errors.As(err, &w) {
 		// held for its image job, with what started it, and made again once

@@ -36,7 +36,8 @@ import (
 // (blockAsked) is no such block: it is closed before the agent is started
 // again, whatever answered it, and one an agent or the operator wrote is
 // left open (ADR-0205). A story whose agent runs elsewhere is left alone,
-// answered or not (ADR-0242).
+// answered or not (ADR-0242), and so is every story while the project's
+// agent block turns the story's agent off (ADR-0372 § 4).
 func (l *launcher) resume(ctx context.Context, cfg AgentConfig, repo *workitem.Repo) {
 	st := l.dir.AgentStates()[l.entry.Root]
 	for id, run := range st.Stories {
@@ -48,7 +49,7 @@ func (l *launcher) resume(ctx context.Context, cfg AgentConfig, repo *workitem.R
 			continue
 		}
 		it, err := repo.Get(id)
-		if err != nil || !isUnderway(repo.Flow(), it.Status) || harness.Elsewhere(repo.AgentOf(it)) {
+		if err != nil || !isUnderway(repo.Flow(), it.Status) || harness.Elsewhere(repo.AgentOf(it)) || agentOff(id, "agent", repo.Manifest.Agent) != nil {
 			continue
 		}
 		own := run.Thread != "" && askedOn(it) == run.Thread
@@ -101,7 +102,7 @@ func (l *launcher) startSentBack(ctx context.Context, cfg AgentConfig, repo *wor
 			continue
 		}
 		agent := cfg.storyAgent(repo, it) // the default under it, ADR-0251, and the built-in, ADR-0261
-		if cfg.refuseHarness(it.ID, agent) != nil {
+		if cfg.refuseHarness(repo, it.ID, agent) != nil {
 			continue
 		}
 		s := readyStory{ID: it.ID, Agent: agent, SentBack: &harness.SentBack{Thread: b.Thread, What: what}}
@@ -141,7 +142,7 @@ func (l *launcher) startKlusterSentBack(ctx context.Context, cfg AgentConfig, re
 			continue
 		}
 		agent := cfg.storyAgent(repo, it) // the default under it, ADR-0251, and the built-in, ADR-0261
-		if cfg.refuseHarness(it.ID, agent) != nil {
+		if cfg.refuseHarness(repo, it.ID, agent) != nil {
 			continue
 		}
 		s := readyStory{ID: it.ID, Agent: agent, SentBack: &harness.SentBack{Thread: t.SentBack.Thread, What: t.SentBack.Reason, Kluster: true}}
@@ -181,7 +182,7 @@ func (l *launcher) startQueueSentBack(ctx context.Context, cfg AgentConfig, repo
 			continue
 		}
 		agent := cfg.storyAgent(repo, it) // the default under it, ADR-0251, and the built-in, ADR-0261
-		if cfg.refuseHarness(it.ID, agent) != nil {
+		if cfg.refuseHarness(repo, it.ID, agent) != nil {
 			continue
 		}
 		s := readyStory{ID: it.ID, Agent: agent, SentBack: &harness.SentBack{Thread: thread, What: strings.TrimPrefix(o.Detail, "sent back to in-progress: "), Queue: true}}
@@ -235,7 +236,7 @@ func (l *launcher) startAcceptSentBack(ctx context.Context, cfg AgentConfig, rep
 			continue
 		}
 		agent := cfg.storyAgent(repo, it) // the default under it, ADR-0251, and the built-in, ADR-0261
-		if cfg.refuseHarness(it.ID, agent) != nil {
+		if cfg.refuseHarness(repo, it.ID, agent) != nil {
 			continue
 		}
 		b := &harness.SentBack{Thread: th.ID}
@@ -367,7 +368,7 @@ func (l *launcher) restartEnded(ctx context.Context, cfg AgentConfig, repo *work
 			continue
 		}
 		agent := cfg.storyAgent(repo, it) // the default under it, ADR-0251, and the built-in, ADR-0261
-		if cfg.refuseHarness(it.ID, agent) != nil {
+		if cfg.refuseHarness(repo, it.ID, agent) != nil {
 			continue
 		}
 		if again {

@@ -662,7 +662,7 @@ func TestAStorysHarnessIsStartedWithItsModel(t *testing.T) {
 	}
 	unknown := lab.readyOn("Some other harness", &manifest.Agent{Harness: "cursor"})
 	lab.l.look(ctx, false)
-	if r := lab.run(unknown); r == nil || !strings.Contains(r.Why, `cannot start harness "cursor"`) {
+	if r := lab.run(unknown); r == nil || !strings.Contains(r.Why, `harness "cursor" is not one of the project's harnesses`) || !strings.Contains(r.Why, "flai serve agent harness cursor --add --type <type>") {
 		t.Fatalf("unknown harness: %+v", r)
 	}
 	if j := lab.entries(); len(j) != 3 || j[1].Outcome != "failed" || j[2].Outcome != "failed" {
@@ -5747,5 +5747,187 @@ func TestARunIsJudgedByTheKindOfItsStorysState(t *testing.T) {
 		if judgeIn(lab.repo, nil, &run, new(int)); run.Outcome != c.want {
 			t.Errorf("a run that ended with its story in %s was judged %s (%s), want %s", c.state, run.Outcome, run.Why, c.want)
 		}
+	}
+}
+
+// manifestAdds appends yaml to the project's system-flow.yaml, as the
+// operator's flai manifest set would write it.
+func (lab *agentLab) manifestAdds(yaml string) {
+	lab.t.Helper()
+	path := filepath.Join(lab.root, manifest.File)
+	data, err := os.ReadFile(path)
+	if err != nil {
+		lab.t.Fatal(err)
+	}
+	if err := os.WriteFile(path, append(data, yaml...), 0o644); err != nil {
+		lab.t.Fatal(err)
+	}
+}
+
+// onClaudeHarnesses has the lab's project list Claude Code (Default), on the
+// stub with --plain-mode, Claude Code (fast), on the stub with --fast-mode
+// and an outside folder of its own, and Claude Code (off), disabled, with
+// no command set (ADR-0367).
+func (lab *agentLab) onClaudeHarnesses() {
+	plain, fast := []string{"--plain-mode"}, []string{"--fast-mode"}
+	lab.cfg.Command = nil
+	lab.cfg.Flai = "/usr/local/bin/flai"
+	lab.cfg.Harnesses = map[string]harness.Host{harness.ClaudeCode: {Program: lab.stub, Args: plain}}
+	lab.cfg.Listed = []config.NamedHarness{
+		{Name: config.DefaultHarness, Type: harness.ClaudeCode, Enabled: true, Default: true, From: config.FromEveryProject, HarnessHost: config.HarnessHost{Program: lab.stub, Args: &plain}},
+		{Name: "Claude Code (fast)", Type: harness.ClaudeCode, Enabled: true, From: config.FromProject, HarnessHost: config.HarnessHost{Program: lab.stub, Args: &fast, Outside: []string{"/srv/fast"}}},
+		{Name: "Claude Code (off)", Type: harness.ClaudeCode, From: config.FromProject, HarnessHost: config.HarnessHost{Program: lab.stub}},
+	}
+}
+
+// S-0944, ADR-0372 §§ 2, 3: a story's agent naming a harness of the
+// project's list by its name starts on its type's adapter with that
+// harness's settings; one naming plain claude-code starts as before, on the
+// settings flai serve holds for claude-code; a name the project does not
+// list is refused with the command that adds it, and a disabled harness
+// with the command that enables it, each naming the harness.
+func TestAStorysAgentStartsOnTheHarnessItsNameResolvesTo(t *testing.T) {
+	lab := newAgentLab(t)
+	ctx := context.Background()
+	lab.limit(5)
+	lab.onClaudeHarnesses()
+	fast := lab.readyWith("On the fast harness", &manifest.Agent{Harness: "Claude Code (fast)"})
+	plain := lab.readyWith("On claude-code", &manifest.Agent{Harness: harness.ClaudeCode})
+	unlisted := lab.readyWith("On a harness not listed", &manifest.Agent{Harness: "Claude Code (slow)"})
+	off := lab.readyWith("On a disabled harness", &manifest.Agent{Harness: "Claude Code (off)"})
+	lab.l.look(ctx, false)
+	for _, id := range []string{fast, plain} {
+		waitFor(t, id+" ended", func() bool { r := lab.run(id); return r != nil && !r.live() })
+	}
+	got, _ := os.ReadFile(filepath.Join(lab.outDir, fast+".txt"))
+	if !strings.Contains(string(got), "--add-dir /srv/fast --fast-mode") || strings.Contains(string(got), "--plain-mode") {
+		t.Errorf("the fast harness's agent was given\n%s\nwant its own folder and arguments", got)
+	}
+	if r := lab.run(fast); r.Harness != harness.ClaudeCode || r.Error != "" {
+		t.Errorf("run on the fast harness: %+v, want claude-code", r)
+	}
+	got, _ = os.ReadFile(filepath.Join(lab.outDir, plain+".txt"))
+	if !strings.Contains(string(got), "--plain-mode") || strings.Contains(string(got), "--fast-mode") {
+		t.Errorf("claude-code's agent was given\n%s\nwant claude-code's arguments", got)
+	}
+	if r := lab.run(unlisted); r == nil || r.PID != 0 || !strings.Contains(r.Why, harness.UnlistedRefusal(unlisted, "Claude Code (slow)")) || !strings.Contains(r.Why, "flai serve agent harness 'Claude Code (slow)' --add --type <type>") {
+		t.Errorf("unlisted: %+v, want refused with the command that adds it", r)
+	}
+	if r := lab.run(off); r == nil || r.PID != 0 || !strings.Contains(r.Why, harness.DisabledRefusal(off, "Claude Code (off)")) || !strings.Contains(r.Why, "flai serve agent harness 'Claude Code (off)' --enable") {
+		t.Errorf("disabled: %+v, want refused with the command that enables it", r)
+	}
+	// claude-code reaches Claude Code (Default): disabled, it refuses a
+	// story naming claude-code, naming the default
+	lab.cfg.Listed[0].Enabled = false
+	_, err := Start(ctx, lab.o, Entry{Key: "t", Name: "t", Root: lab.root}, lab.ready("On claude-code with its default off"))
+	var no *Refused
+	if !errors.As(err, &no) || !strings.Contains(no.Why, `harness "Claude Code (Default)" is disabled`) {
+		t.Errorf("claude-code with its default disabled: %v, want refused naming Claude Code (Default)", err)
+	}
+}
+
+// S-0944, ADR-0372 § 4: agent.enabled false turns every story's agent off:
+// a ready story gets no agent, no run, no journal entry, and no thread, and
+// stays ready; the reason is said in the waiting state and logged once,
+// however many looks; and the operator's start and restart are refused with
+// the same reason.
+func TestAStorysAgentTurnedOffStartsNothing(t *testing.T) {
+	lab := newAgentLab(t)
+	ctx := context.Background()
+	lab.manifestAdds("agent:\n  enabled: false\n")
+	id := lab.ready("Its agent is off")
+	lab.l.look(ctx, false)
+	lab.l.look(ctx, false)
+	if r := lab.run(id); r != nil {
+		t.Errorf("a run was recorded: %+v", r)
+	}
+	if j := lab.entries(); len(j) != 0 {
+		t.Errorf("journalled: %+v", j)
+	}
+	if w := lab.state().Waiting; !strings.Contains(w, "the story's agent is turned off: agent.enabled is false in system-flow.yaml") {
+		t.Errorf("waiting: %q", w)
+	}
+	if n := lab.said(id); n != 1 {
+		t.Errorf("logged %d times why %s waits, want once", n, id)
+	}
+	if st, _ := lab.repo.Get(id); st.Status != workitem.Ready || st.IsBlocked() {
+		t.Errorf("the story moved or was blocked: %s, blocked %v", st.Status, st.IsBlocked())
+	}
+	if all, _ := threads.List(lab.repo); len(all) != 0 {
+		t.Errorf("threads opened: %+v", all)
+	}
+	want := id + "'s agent is turned off: agent.enabled is false in system-flow.yaml"
+	e := Entry{Key: "t", Name: "t", Root: lab.root}
+	for what, start := range map[string]func() (*AgentRun, error){
+		"start":   func() (*AgentRun, error) { return Start(ctx, lab.o, e, id) },
+		"restart": func() (*AgentRun, error) { return Restart(ctx, lab.o, e, id) },
+	} {
+		_, err := start()
+		var no *Refused
+		if !errors.As(err, &no) || no.Why != want {
+			t.Errorf("%s: %v, want refused: %s", what, err, want)
+		}
+	}
+	if r := lab.run(id); r != nil {
+		t.Errorf("a refused start left a run: %+v", r)
+	}
+}
+
+// S-0944, ADR-0372 §§ 2, 4: a role under agent.roles naming a harness of
+// type claude-code by its name, Claude Code (Default), runs in the story's
+// claude-code session as one naming claude-code does; agent.roles.verify
+// enabled false denies the session the verifier, passing no definition for
+// it even when the story's agent gives it a model.
+func TestAStorysRolesResolveAndADisabledRoleIsDenied(t *testing.T) {
+	ctx := context.Background()
+	lab := newAgentLab(t)
+	lab.onClaudeHarnesses()
+	id := lab.readyWith("A verifier on the default", &manifest.Agent{Harness: harness.ClaudeCode, Roles: map[string]manifest.Role{manifest.RoleVerify: {Harness: config.DefaultHarness}}})
+	lab.l.look(ctx, false)
+	waitFor(t, "it ended", func() bool { r := lab.run(id); return r != nil && !r.live() })
+	if r := lab.run(id); r.Error != "" {
+		t.Errorf("a role on Claude Code (Default) was refused: %+v", r)
+	}
+
+	lab = newAgentLab(t)
+	lab.onClaudeHarnesses()
+	lab.manifestAdds("agent:\n  harness: claude-code\n  roles:\n    verify:\n      enabled: false\n")
+	id = lab.readyWith("Its verifier is off", &manifest.Agent{Harness: harness.ClaudeCode, Roles: map[string]manifest.Role{manifest.RoleVerify: {Model: "claude-haiku-4-5"}}})
+	lab.l.look(ctx, false)
+	waitFor(t, "it ended", func() bool { r := lab.run(id); return r != nil && !r.live() })
+	if r := lab.run(id); r.Error != "" {
+		t.Fatalf("run: %+v", r)
+	}
+	got, _ := os.ReadFile(filepath.Join(lab.outDir, id+".txt"))
+	if !strings.Contains(string(got), "--disallowedTools Agent(verifier)") || strings.Contains(string(got), "--agents") {
+		t.Errorf("the session was given\n%s\nwant the verifier denied and not defined", got)
+	}
+}
+
+// S-0944, ADR-0372 §§ 3, 4: planning.agent.enabled false refuses every start
+// of the planner with the reason, before its harness is looked at, and
+// records no run; on, a planner whose harness is disabled is refused naming
+// it.
+func TestAPlannerTurnedOffOrOnADisabledHarnessStartsNothing(t *testing.T) {
+	lab := newAgentLab(t)
+	ctx := context.Background()
+	lab.onClaudeHarnesses()
+	lab.cfg.Plan = true
+	lab.manifestAdds("planning:\n  agent:\n    harness: Claude Code (off)\n    enabled: false\n")
+	e := Entry{Key: "t", Name: "t", Root: lab.root}
+	_, err := Plan(ctx, lab.o, e, lab.epic.ID)
+	var no *Refused
+	if !errors.As(err, &no) || no.Why != "the planner's agent is turned off: planning.agent.enabled is false in system-flow.yaml" {
+		t.Errorf("plan: %v, want refused as turned off", err)
+	}
+	if r := lab.state().Plans[lab.epic.ID]; r != nil {
+		t.Errorf("a run was recorded: %+v", r)
+	}
+	path := filepath.Join(lab.root, manifest.File)
+	data, _ := os.ReadFile(path)
+	_ = os.WriteFile(path, []byte(strings.Replace(string(data), "    enabled: false\n", "", 1)), 0o644)
+	_, err = Plan(ctx, lab.o, e, lab.epic.ID)
+	if !errors.As(err, &no) || !strings.Contains(no.Why, harness.DisabledRefusal("the planner", "Claude Code (off)")) {
+		t.Errorf("plan on a disabled harness: %v, want refused naming it", err)
 	}
 }

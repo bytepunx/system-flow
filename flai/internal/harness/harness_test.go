@@ -1597,6 +1597,86 @@ func TestClaudeCodeRunsEachRolesModel(t *testing.T) {
 	}
 }
 
+// S-0944, ADR-0372 § 4: a role the project turned off is denied the session
+// as Agent(<definition>) in a --disallowedTools of its own, beside any the
+// operator's arguments hold, and its definition is not passed, whatever its
+// model; a role on is passed as before. The command adapter, which has no
+// sub-agents, is given no such flag.
+func TestClaudeCodeDeniesADisabledRolesSubAgent(t *testing.T) {
+	root := t.TempDir()
+	dir := filepath.Join(root, ".claude", "agents")
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	explorer := "---\nname: explorer\ndescription: Finds code.\ntools: Read\n---\n\nYou are the explorer.\n"
+	if err := os.WriteFile(filepath.Join(dir, "explorer.md"), []byte(explorer), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	r := req(&manifest.Agent{Harness: ClaudeCode, Roles: map[string]manifest.Role{
+		manifest.RoleVerify:  {Model: "claude-haiku-4-5"},
+		manifest.RoleExplore: {Model: "claude-haiku-4-5"},
+	}})
+	r.Root, r.DisabledRoles = root, []string{manifest.RoleVerify}
+	st, err := (claudeCode{}).Start(r, Host{Args: []string{"--disallowedTools", "WebFetch"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if i := slices.Index(st.Argv, "--disallowedTools"); i < 0 || !slices.Equal(st.Argv[i:i+2], []string{"--disallowedTools", "Agent(verifier)"}) || st.Argv[i+2] == "WebFetch" {
+		t.Errorf("the verifier is not denied in a flag of its own: %q", st.Argv)
+	}
+	if i := slices.Index(st.Argv, "WebFetch"); i < 1 || st.Argv[i-1] != "--disallowedTools" {
+		t.Errorf("the operator's --disallowedTools was not kept: %q", st.Argv)
+	}
+	var agents map[string]map[string]any
+	if err := json.Unmarshal([]byte(after(st.Argv, "--agents")), &agents); err != nil {
+		t.Fatalf("--agents: %v in %v", err, st.Argv)
+	}
+	if _, ok := agents["verifier"]; ok {
+		t.Errorf("the disabled role's definition was passed: %v", agents)
+	}
+	if _, ok := agents["explorer"]; !ok {
+		t.Errorf("the role still on lost its definition: %v", agents)
+	}
+
+	// a disabled role the agent names no model for is denied all the same,
+	// since the project's own definition would otherwise run it
+	plain := req(&manifest.Agent{Harness: ClaudeCode})
+	plain.Root, plain.DisabledRoles = root, []string{manifest.RoleExplore, manifest.RoleVerify}
+	st, err = (claudeCode{}).Start(plain, Host{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if i := slices.Index(st.Argv, "--disallowedTools"); i < 0 || !slices.Equal(st.Argv[i:i+3], []string{"--disallowedTools", "Agent(explorer)", "Agent(verifier)"}) {
+		t.Errorf("both roles not denied: %q", st.Argv)
+	}
+
+	cmd, err := (command{}).Start(r, Host{Program: "run-agent"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if slices.Contains(cmd.Argv, "--disallowedTools") {
+		t.Errorf("the command adapter was given the flag: %q", cmd.Argv)
+	}
+}
+
+// S-0944: the start-time refusals of an agent's harness name the harness,
+// the Harnesses page, and the command that fixes it, the name quoted for the
+// shell (ADR-0372 §§ 2, 3).
+func TestTheRefusalsOfAnUnlistedOrDisabledHarness(t *testing.T) {
+	got := UnlistedRefusal("S-0042", "Claude Code (fast)")
+	for _, w := range []string{`S-0042's harness "Claude Code (fast)" is not one of the project's harnesses`, HarnessesPage, `flai serve agent harness 'Claude Code (fast)' --add --type <type>`, "claude-code, command, container, opencode"} {
+		if !strings.Contains(got, w) {
+			t.Errorf("unlisted: %q lacks %q", got, w)
+		}
+	}
+	got = DisabledRefusal("the planner", "Claude Code (fast)")
+	for _, w := range []string{`the planner's harness "Claude Code (fast)" is disabled`, HarnessesPage, `flai serve agent harness 'Claude Code (fast)' --enable`} {
+		if !strings.Contains(got, w) {
+			t.Errorf("disabled: %q lacks %q", got, w)
+		}
+	}
+}
+
 func planReq(item string, a *manifest.Agent) Request {
 	return Request{Role: "plan", Item: item, Root: "/p/flow", Project: "flow", Agent: a, Name: "planner-" + item, Flai: "/usr/local/bin/flai"}
 }

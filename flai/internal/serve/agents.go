@@ -7,6 +7,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/bytepunx/system-flow/flai/internal/config"
 	"github.com/bytepunx/system-flow/flai/internal/conventions"
 	"github.com/bytepunx/system-flow/flai/internal/harness"
 	"github.com/bytepunx/system-flow/flai/internal/manifest"
@@ -84,6 +85,14 @@ type AgentConfig struct {
 	// provider its entry carries, where its agents' model calls go
 	// (ADR-0369).
 	Harnesses map[string]harness.Host
+	// Listed are the project's harnesses by name, as
+	// config.AgentStart.ProjectHarnesses lists them (ADR-0367 § 2): each
+	// start resolves its agent's harness name through them (ADR-0372 § 2,
+	// resolveHarness), a listed harness that is no adapter type running on
+	// its own settings, one disabled refusing the start. Nil resolves only
+	// the adapter types, and Claude Code (Default) as claude-code, each on
+	// Harnesses and Lifts, as before ADR-0372.
+	Listed []config.NamedHarness
 	// RetiredProviders are the configuration's agent.providers, which
 	// ADR-0369 retires: read only for the advice of a start refused because
 	// its agent names one (refuseRetiredProvider), never to start one.
@@ -194,10 +203,15 @@ func (c AgentConfig) startAgent(a *manifest.Agent) *manifest.Agent {
 	return a.OrBuiltin()
 }
 
-// refuseHarness refuses to start the story id's agent, resolved as
-// storyAgent resolves it, when its agent runs elsewhere (ADR-0242) or
-// refuseUnstartable refuses it; nil when it can be started.
-func (c AgentConfig) refuseHarness(id string, agent *manifest.Agent) error {
+// refuseHarness refuses to start the story id's agent in repo's project,
+// resolved as storyAgent resolves it, when the project's agent block turns
+// every story's agent off (agentOff, ADR-0372 § 4), when its agent runs
+// elsewhere (ADR-0242), or when refuseUnstartable refuses it; nil when it
+// can be started.
+func (c AgentConfig) refuseHarness(repo *workitem.Repo, id string, agent *manifest.Agent) error {
+	if err := agentOff(id, "agent", repo.Manifest.Agent); err != nil {
+		return err
+	}
 	if harness.Elsewhere(agent) {
 		return refused("%s", harness.ElsewhereRefusal(id))
 	}
@@ -205,20 +219,21 @@ func (c AgentConfig) refuseHarness(id string, agent *manifest.Agent) error {
 }
 
 // refuseUnstartable refuses to start whose agent, a story's ID or a role
-// such as "the planner", when it names the host's command and none is set
-// for the project, or names a harness flai cannot start, each refusal naming
-// the dashboard page and the command that fix it (ADR-0261 § 4); nil
-// otherwise.
+// such as "the planner", when its harness name does not resolve for the
+// project, or resolves to a disabled harness (resolved, ADR-0372 §§ 2, 3),
+// or is the host's command and none is set for the project, each refusal
+// naming the dashboard page and the command that fix it (ADR-0261 § 4); nil
+// otherwise, and for an agent that names no harness, or none.
 func (c AgentConfig) refuseUnstartable(whose string, agent *manifest.Agent) error {
-	name := ""
-	if agent != nil {
-		name = agent.Harness
+	if agent == nil || agent.Harness == "" || agent.Harness == harness.None {
+		return nil
 	}
-	if name == harness.Command && !c.commandSet() {
+	h, err := c.resolved(whose, agent.Harness)
+	if err != nil {
+		return err
+	}
+	if h.kind == harness.Command && h.host.Program == "" {
 		return refused("%s", harness.CommandUnsetRefusal(whose))
-	}
-	if _, ok := harness.Adapters[name]; name != "" && name != harness.None && !ok {
-		return refused("%s", harness.UnknownRefusal(whose, name))
 	}
 	return nil
 }

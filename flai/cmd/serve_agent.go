@@ -535,6 +535,7 @@ func (a *app) agentConfig(root string) serve.AgentConfig {
 		Curate:           cfg.ActionEnabled(hostapi.ActionCurate, root),
 		Command:          agent.Command,
 		Harnesses:        hosts,
+		Listed:           cfg.Agent.ProjectHarnesses(root),
 		Name:             agent.Name,
 		AutoRestarts:     restarts.Limit,
 		AutoRestartsFrom: restarts.Source,

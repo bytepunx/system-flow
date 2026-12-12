@@ -146,6 +146,7 @@ func (claudeCode) Start(r Request, host Host) (Start, error) {
 	case r.Role != "":
 		argv = append(argv, "--agent", claudeCodeStrategic[r.Role])
 	}
+	argv = append(argv, disallowedRoles(r.DisabledRoles)...)
 	dirs, err := addDirs(r.Outside)
 	if err != nil {
 		return Start{}, err
@@ -339,6 +340,25 @@ func addDirs(outside []string) ([]string, error) {
 // .claude/agents/, that each role runs as (ADR-0059).
 var claudeCodeRoles = map[string]string{manifest.RoleExplore: "explorer", manifest.RoleVerify: "verifier"}
 
+// disallowedRoles is the --disallowedTools that denies the session the
+// sub-agent of each role in disabled that claude-code runs as a definition
+// (claudeCodeRoles), Agent(<definition>) each, in the order given, so that
+// a role the project turned off is never run (ADR-0372 § 4); none when no
+// such role is off. It is an occurrence of its own beside any the operator's
+// arguments hold, since claude takes the flag more than once.
+func disallowedRoles(disabled []string) []string {
+	var tools []string
+	for _, n := range disabled {
+		if def, ok := claudeCodeRoles[n]; ok {
+			tools = append(tools, "Agent("+def+")")
+		}
+	}
+	if len(tools) == 0 {
+		return nil
+	}
+	return append([]string{"--disallowedTools"}, tools...)
+}
+
 // claudeCodeStrategic are the names of the definitions a strategic agent's
 // session runs as, by its role: the planner's (S-0208), the orchestrator's
 // (S-0218), the analyzer's (S-0223), and the curator's (S-0431). flai
@@ -386,10 +406,12 @@ func subAgents(r Request) (string, error) {
 		role := a.Roles[n]
 		def, ok := claudeCodeRoles[n]
 		switch {
+		case slices.Contains(r.DisabledRoles, n):
+			continue // turned off: denied the session (disallowedRoles), not defined
 		case !ok:
 			return "", fmt.Errorf("claude-code has no sub-agent for role %q; it runs %s", n, strings.Join(roleNames(), " and "))
 		case role.Harness != "" && role.Harness != ClaudeCode:
-			return "", fmt.Errorf("claude-code cannot run role %s on harness %q: a sub-agent runs in the story's own session", n, role.Harness)
+			return "", fmt.Errorf("claude-code cannot run role %s on harness %q: a sub-agent runs in the story's own session, so name a harness of type claude-code for it, or none", n, role.Harness)
 		case len(role.Config) > 0:
 			return "", fmt.Errorf("claude-code takes no config for role %s; it takes a model", n)
 		case role.Model == "":

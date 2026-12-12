@@ -813,3 +813,25 @@ func TestABuiltinRolesStartIsGivenItsRoleFile(t *testing.T) {
 		t.Errorf("a defined role is given %+v", f)
 	}
 }
+
+// S-0944, ADR-0372 § 4: roles.<name>.agent.enabled false refuses every run
+// of the role its file defines with the reason, and records no run.
+func TestARoleTurnedOffStartsNothing(t *testing.T) {
+	lab := roleLab(t)
+	path := filepath.Join(lab.root, manifest.File)
+	data, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(path, append(data, "roles:\n  auditor:\n    agent:\n      enabled: false\n"...), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	_, err = lab.runRole("auditor", "")
+	var no *Refused
+	if !errors.As(err, &no) || no.Why != "the role auditor's agent is turned off: roles.auditor.agent.enabled is false in system-flow.yaml" {
+		t.Errorf("run: %v, want refused as turned off", err)
+	}
+	if r := lab.roleRun("auditor", ""); r != nil {
+		t.Errorf("a run was recorded: %+v", r)
+	}
+}

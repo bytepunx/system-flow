@@ -59,7 +59,7 @@ func Start(ctx context.Context, o Options, e Entry, story string) (*AgentRun, er
 	// the project's default when the story's agent names no harness
 	// (ADR-0251), and flai's built-in default under both (ADR-0261)
 	agent := cfg.storyAgent(repo, it)
-	if err := cfg.refuseHarness(it.ID, agent); err != nil {
+	if err := cfg.refuseHarness(repo, it.ID, agent); err != nil {
 		return nil, err
 	}
 	if err := heldStart(o, e, cfg, it.ID, agent); err != nil {

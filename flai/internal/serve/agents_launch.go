@@ -738,6 +738,13 @@ func (l *launcher) look(ctx context.Context, _ bool) {
 		sk.add("the agent host action is off for this project", stories...)
 		return
 	}
+	if err := agentOff("the story", "agent", repo.Manifest.Agent); err != nil {
+		// turned off in the manifest (ADR-0372 § 4): every ready story stays
+		// where it is, no run is recorded and no thread opened, and the
+		// reason is said as the action's being off is, logged once
+		sk.add(err.Error(), stories...)
+		return
+	}
 	var todo, away, noRoom, reviewFull []readyStory
 	byLimit := map[string][]readyStory{} // held by the budget state, by why
 	reserved := 0

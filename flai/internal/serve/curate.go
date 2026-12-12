@@ -114,6 +114,9 @@ func curateCheck(o Options, e Entry, since string) (curateStart, error) {
 	if err != nil {
 		return curateStart{}, err
 	}
+	if err := agentOff("the curator", "digest.agent", repo.Manifest.Digest.Agent); err != nil {
+		return curateStart{}, err
+	}
 	// flai's built-in default when nothing names a harness and no command is
 	// set (ADR-0261)
 	agent := cfg.startAgent(repo.Manifest.DigestAgent())
@@ -197,12 +200,14 @@ func (l *launcher) curate(ctx context.Context, cfg AgentConfig, agent *manifest.
 		appendAgentEvent(l.entry.Root, run, inbox.AgentFailed, run.Why, l.warn)
 		return false, nil
 	}
-	name, adapter, err := harness.For(agent, cfg.host(harness.Command).Program != "")
+	// the harness its name resolves to, on that harness's settings (ADR-0372)
+	on, err := cfg.harnessFor("the curator", agent)
+	name, adapter := on.name, on.adapter
 	run.Harness = name
 	if err != nil {
 		return fail(err)
 	}
-	spec, keys, err := l.startOf(cfg, run, adapter, name, harness.Request{Role: conventions.RoleCurate, Since: since, Root: l.entry.Root, Project: l.entry.Key, Agent: agent,
+	spec, keys, err := l.startOf(on.cfg, run, adapter, name, harness.Request{Role: conventions.RoleCurate, Since: since, Root: l.entry.Root, Project: l.entry.Key, Agent: on.agent,
 		Name: run.Agent, Flai: cfg.Flai, Session: run.Session})
 	if w := (*imageWait)(nil); errors.As(err, &w) {
 		// held for its image job, with what started it, and made again once

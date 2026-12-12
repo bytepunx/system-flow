@@ -179,6 +179,9 @@ func roleCheck(o Options, e Entry, name, item string) (roleStart, error) {
 	if run := o.Dir.AgentStates()[e.Root].Roles[f.Name][item]; run.running() {
 		return roleStart{}, refused("the role %s is already running %s (pid %d, started %s); a role has one run %s at a time", f.Name, onItem(item), run.PID, run.Started, onItem(item))
 	}
+	if err := agentOff("the role "+f.Name, "roles."+f.Name+".agent", repo.Manifest.Roles[f.Name].Agent); err != nil {
+		return roleStart{}, err
+	}
 	// flai's built-in default when nothing names a harness and no command is
 	// set (ADR-0261)
 	agent := cfg.startAgent(repo.Manifest.RoleAgent(f.Name))
@@ -286,12 +289,14 @@ func (l *launcher) role(ctx context.Context, cfg AgentConfig, f roles.Role, item
 		appendAgentEvent(l.entry.Root, run, inbox.AgentFailed, run.Why, l.warn)
 		return false, nil
 	}
-	name, adapter, err := harness.For(agent, cfg.host(harness.Command).Program != "")
+	// the harness its name resolves to, on that harness's settings (ADR-0372)
+	on, err := cfg.harnessFor("the role "+f.Name, agent)
+	name, adapter := on.name, on.adapter
 	run.Harness = name
 	if err != nil {
 		return fail(err)
 	}
-	spec, keys, err := l.startOf(cfg, run, adapter, name, harness.Request{Role: f.Role, RoleFile: &f, Item: item, Inputs: inputs, Root: l.entry.Root, Project: l.entry.Key, Agent: agent,
+	spec, keys, err := l.startOf(on.cfg, run, adapter, name, harness.Request{Role: f.Role, RoleFile: &f, Item: item, Inputs: inputs, Root: l.entry.Root, Project: l.entry.Key, Agent: on.agent,
 		Name: run.Agent, Flai: cfg.Flai, Session: run.Session})
 	if w := (*imageWait)(nil); errors.As(err, &w) {
 		// held for its image job, with what started it, and made again once

@@ -163,13 +163,13 @@ func TestAStoryWithNoAgentStartsWithTheProjectsDefault(t *testing.T) {
 			t.Errorf("a refused start left a run: %+v", r)
 		}
 	})
-	t.Run("a harness flai cannot start names the page and the command", func(t *testing.T) {
+	t.Run("a harness the project does not list names the page and the command that adds it", func(t *testing.T) {
 		lab := lab(t)
 		id := lab.readyOn("Cursor", &manifest.Agent{Harness: "cursor"})
 		_, err := Start(ctx, lab.o, entry(lab), id)
 		var no *Refused
-		if !errors.As(err, &no) || !strings.Contains(no.Why, `flai cannot start harness "cursor"`) || !strings.Contains(no.Why, "/settings/agents, or with flai agent set --harness <name>") {
-			t.Errorf("start %s: %v, want refused naming /settings/agents and the command", id, err)
+		if !errors.As(err, &no) || !strings.Contains(no.Why, id+`'s harness "cursor" is not one of the project's harnesses: add it on the dashboard's Harnesses page, /settings/harnesses, or with flai serve agent harness cursor --add --type <type>`) {
+			t.Errorf("start %s: %v, want refused naming /settings/harnesses and the command that adds it", id, err)
 		}
 	})
 }

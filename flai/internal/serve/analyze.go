@@ -170,6 +170,9 @@ func analyzeCheck(o Options, e Entry, focus string) (analyzeStart, error) {
 	if err != nil {
 		return analyzeStart{}, err
 	}
+	if err := agentOff("the analyzer", "analysis.agent", repo.Manifest.Analysis.Agent); err != nil {
+		return analyzeStart{}, err
+	}
 	// flai's built-in default when nothing names a harness and no command is
 	// set (ADR-0261)
 	agent := cfg.startAgent(repo.Manifest.AnalysisAgent())
@@ -227,12 +230,14 @@ func (l *launcher) analyzeOn(ctx context.Context, cfg AgentConfig, agent *manife
 		appendAgentEvent(l.entry.Root, run, inbox.AgentFailed, run.Why, l.warn)
 		return false, nil
 	}
-	name, adapter, err := harness.For(agent, cfg.host(harness.Command).Program != "")
+	// the harness its name resolves to, on that harness's settings (ADR-0372)
+	start, err := cfg.harnessFor("the analyzer", agent)
+	name, adapter := start.name, start.adapter
 	run.Harness = name
 	if err != nil {
 		return fail(err)
 	}
-	spec, keys, err := l.startOf(cfg, run, adapter, name, harness.Request{Role: conventions.RoleAnalyze, Focus: focus, Root: l.entry.Root, Project: l.entry.Key, Agent: agent,
+	spec, keys, err := l.startOf(start.cfg, run, adapter, name, harness.Request{Role: conventions.RoleAnalyze, Focus: focus, Root: l.entry.Root, Project: l.entry.Key, Agent: start.agent,
 		Name: run.Agent, Flai: cfg.Flai, Session: run.Session})
 	if w := (*imageWait)(nil); errors.As(err, &w) {
 		// held for its image job, with what started it, and made again once

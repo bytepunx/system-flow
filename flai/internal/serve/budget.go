@@ -803,16 +803,16 @@ func (l *launcher) budgetEnded(run *AgentRun, lim *usage.Limit) {
 }
 
 // budgetKeyFor is the key a start of agent under cfg is held by
-// (budgetKeyOf), from the entry of the harness it would run on, as
-// harness.For picks it: its provider's key when the entry carries one, else
-// the harness with its program and login; "" when no harness
-// can start it, which the start refuses on its own.
+// (budgetKeyOf), from the entry of the harness it would run on, as its
+// harness name resolves (harnessFor, ADR-0372): its provider's key when the
+// entry carries one, else the harness with its program and login; "" when
+// no harness can start it, which the start refuses on its own.
 func budgetKeyFor(cfg AgentConfig, agent *manifest.Agent) string {
-	name, _, err := harness.For(agent, cfg.host(harness.Command).Program != "")
+	on, err := cfg.harnessFor("the agent", agent)
 	if err != nil {
 		return ""
 	}
-	return budgetKeyOf(cfg, name)
+	return budgetKeyOf(on.cfg, on.name)
 }
 
 // budgetHolds is the budget state of key (budgetIn), and whether it holds a
