@@ -2,8 +2,9 @@
 // kept for the session, and shows the story agent's, the explorer's, or the verifier's page; an
 // unknown name is a 404 naming the pages there are. The story agent's loads again when flai serve
 // says an agent started or ended, when an item or a thread changes, and every 15 seconds while a
-// run is under way; every page loads again when system-flow.yaml changes. A reload that fails says
-// so above what was last shown; a first load that fails says so under the page's heading.
+// run is under way; every page loads again when system-flow.yaml changes, and the story agent's
+// once a setting is saved from it. A reload that fails says so above what was last shown; a first
+// load that fails says so under the page's heading.
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { flushSync, mount, unmount } from 'svelte';
 import { isHttpError } from '@sveltejs/kit';
@@ -203,6 +204,23 @@ describe('the story agents’ pages (S-0950)', () => {
 		changed('system-flow.yaml', 'project');
 		await settle();
 		expect(reads('story-agent')).toHaveLength(5);
+	});
+
+	it('loads the story agent’s again once its restart limit is saved', async () => {
+		const view = storyAgent({
+			settings: { auto_restarts: { limit: 2, source: 'default' }, agent: null }
+		});
+		api.mockImplementation(async (url: string) => {
+			if (url === '/api/settings') return answer(200, { commit: 'abcdef1234' });
+			if (url.startsWith('/api/agents/story-agent')) return answer(200, view);
+			return answer(200, { entries: [], running: true, from: 0, next: 0, size: 0 });
+		});
+		await show('story-agent', '?tab=settings');
+		expect(reads('story-agent')).toHaveLength(1);
+		q('story-agent-auto-restarts-save')!.click();
+		await settle();
+		expect(api.mock.calls.some(([url]) => url === '/api/settings')).toBe(true);
+		expect(reads('story-agent')).toHaveLength(2);
 	});
 
 	it('loads a sub-agent’s again only when the manifest changes', async () => {

@@ -162,7 +162,10 @@
             }
           ],
           "settings": {
-            "auto_restarts": null,
+            "auto_restarts": {
+              "limit": 3,
+              "source": "host"
+            },
             "agent": {
               "harness": "claude-code",
               "model": "claude-opus-5-5"
@@ -309,11 +312,145 @@
             }
           ],
           "settings": {
-            "auto_restarts": null,
+            "auto_restarts": {
+              "limit": 2,
+              "source": "default"
+            },
             "agent": null
           }
         }
       }
+    },
+    {
+      "name": "The story agent's restart limit from this project's manifest, the settings action on",
+      "props": {
+        "view": {
+          "name": "story-agent",
+          "title": "Story agent",
+          "settings_action": {
+            "enabled": true,
+            "command": "flai serve enable settings"
+          },
+          "agent_action": {
+            "enabled": true,
+            "command": "flai serve enable agent"
+          },
+          "activity": {
+            "kind": "story-agent",
+            "accrued_cost": 0,
+            "accrued_seconds": 4020,
+            "tasks_completed": 2,
+            "last_run": "2026-12-11T19:05:00Z",
+            "path": "",
+            "entries": [
+              {
+                "at": "2026-12-11T19:05:00Z",
+                "summary": "S-0943: worked",
+                "items": [
+                  "S-0943"
+                ],
+                "seconds": 3900,
+                "cost": 0,
+                "estimated": false
+              },
+              {
+                "at": "2026-12-11T18:00:00Z",
+                "summary": "S-0943: started",
+                "items": [
+                  "S-0943"
+                ],
+                "seconds": 0,
+                "cost": 0,
+                "estimated": false
+              },
+              {
+                "at": "2026-12-11T16:12:00Z",
+                "summary": "S-0941: failed — the harness exited 1",
+                "items": [
+                  "S-0941"
+                ],
+                "seconds": 120,
+                "cost": 0,
+                "estimated": false
+              },
+              {
+                "at": "2026-12-11T16:10:00Z",
+                "summary": "S-0941: started",
+                "items": [
+                  "S-0941"
+                ],
+                "seconds": 0,
+                "cost": 0,
+                "estimated": false
+              }
+            ]
+          },
+          "activity_page": {
+            "page": 1,
+            "size": 20,
+            "total": 4
+          },
+          "runs": [
+            {
+              "story": "S-0943",
+              "agent": "agent-S-0943",
+              "harness": "claude-code",
+              "model": "claude-opus-5-5",
+              "command": "claude",
+              "started": "2026-12-11T18:00:00Z",
+              "ended": "2026-12-11T19:05:00Z",
+              "exit": 0,
+              "outcome": "worked",
+              "state": "worked",
+              "cost": {
+                "cost": 0,
+                "seconds": 0,
+                "estimated": false,
+                "count": 0
+              }
+            },
+            {
+              "story": "S-0941",
+              "agent": "agent-S-0941",
+              "harness": "claude-code",
+              "model": "claude-opus-5-5",
+              "command": "claude",
+              "started": "2026-12-11T16:10:00Z",
+              "ended": "2026-12-11T16:12:00Z",
+              "exit": 1,
+              "outcome": "failed",
+              "why": "the harness exited 1",
+              "state": "failed",
+              "state_why": "the harness exited 1",
+              "cost": {
+                "cost": 0,
+                "seconds": 0,
+                "estimated": false,
+                "count": 0
+              }
+            }
+          ],
+          "settings": {
+            "auto_restarts": {
+              "limit": 0,
+              "source": "project"
+            },
+            "agent": {
+              "harness": "claude-code",
+              "model": "claude-opus-5-5"
+            }
+          }
+        }
+      },
+      "answers": [
+        {
+          "path": "/api/settings",
+          "method": "POST",
+          "body": {
+            "commit": "abc1234def5678"
+          }
+        }
+      ]
     },
     {
       "name": "The explorer, no use recorded",

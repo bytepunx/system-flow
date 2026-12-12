@@ -1,11 +1,12 @@
 // S-0950: the story's agent's, the explorer's, and the verifier's pages on the shared agent page.
 // The story agent's shows the run under way with its story, every run under way, and its runs with
 // their story and state; a sub-agent's has a Stories tab, which says flai records no sub-agent use
-// while it does not. Their Settings are shown, not changed: the story agent's auto_restarts, or
-// that flai's host API does not report it, with the command that sets it; a sub-agent's harness and
-// model, as the story's agent when unset, with a link to the Agents settings page; and, while the
-// settings host action is off, a line naming the command that turns it on. Activity is the paged
-// log.
+// while it does not. The story agent's Settings show the restart limit in effect and its source,
+// or that flai did not report it, and set the project's agent.auto_restarts, or unset it, through
+// POST /api/settings, refusing a value that is not a whole number of 0 or more; a sub-agent's show
+// its harness and model, as the story's agent when unset, with a link to the Agents settings page;
+// and, while the settings host action is off, the control is disabled and a line names the command
+// that turns it on. Activity is the paged log.
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { flushSync, mount, unmount } from 'svelte';
 import type { StoryAgentRun, StoryAgentView, SubAgentView } from '$lib/storyagents';
@@ -95,7 +96,7 @@ const storyAgent = (over: Partial<StoryAgentView> = {}): StoryAgentView => ({
 	activity_page: { page: 1, size: 20, total: 25 },
 	runs: [working, waiting, worked],
 	settings: {
-		auto_restarts: 3,
+		auto_restarts: { limit: 3, source: 'project' },
 		agent: { harness: 'claude-code', model: 'claude-opus-5-5' }
 	},
 	...over
@@ -133,22 +134,56 @@ describe('the story agents’ pages (S-0950)', () => {
 		if (c) unmount(c);
 		c = undefined;
 		asked = [];
+		saveAnswer = { status: 200, body: { commit: 'abc1234def' } };
 		api.mockReset();
 		document.body.innerHTML = '';
 	});
+	/** What POST /api/settings answers, and every body sent to it. */
+	let saveAnswer: { status: number; body: unknown } = {
+		status: 200,
+		body: { commit: 'abc1234def' }
+	};
+	let sent: unknown[] = [];
+	let saved = 0;
 	const show = async (view: StoryAgentView | SubAgentView, tab = '') => {
 		at.url = new URL(`http://localhost/agents/${view.name}${tab ? `?tab=${tab}` : ''}`);
-		api.mockResolvedValue({
-			ok: true,
-			status: 200,
-			statusText: '',
-			json: async () => ({ entries: [], running: true, from: 0, next: 0, size: 0 })
+		sent = [];
+		saved = 0;
+		api.mockImplementation(async (url: string, init?: RequestInit) => {
+			if (url === '/api/settings') {
+				sent.push(JSON.parse(String(init?.body)));
+				const { status, body } = saveAnswer;
+				return { ok: status < 400, status, statusText: '', json: async () => body };
+			}
+			return {
+				ok: true,
+				status: 200,
+				statusText: '',
+				json: async () => ({ entries: [], running: true, from: 0, next: 0, size: 0 })
+			};
 		});
 		c = mount(StoryAgentsPage, {
 			target: document.body,
-			props: { view, onpage: (a: { page: number; size: number }) => asked.push(a) }
+			props: {
+				view,
+				onpage: (a: { page: number; size: number }) => asked.push(a),
+				onsaved: () => saved++
+			}
 		});
 		await settle();
+	};
+	const restarts = (limit: number, source: 'project' | 'host' | 'default') =>
+		storyAgent({
+			settings: {
+				auto_restarts: { limit, source },
+				agent: { harness: 'claude-code', model: 'claude-opus-5-5' }
+			}
+		});
+	const type = (value: string) => {
+		const input = one('story-agent-auto-restarts-input') as HTMLInputElement;
+		input.value = value;
+		input.dispatchEvent(new Event('input', { bubbles: true }));
+		flushSync();
 	};
 
 	describe('the story agent’s', () => {
@@ -211,21 +246,120 @@ describe('the story agents’ pages (S-0950)', () => {
 			);
 		});
 
-		it('shows auto_restarts read-only, with the command that sets it, and the default agent', async () => {
+		it('shows the limit from this project’s manifest, the help, and the default agent', async () => {
 			await show(storyAgent(), 'settings');
 			expect(text(one('story-agent-auto-restarts'))).toBe('3');
-			expect(text(one('story-agent-auto-restarts-help'))).toContain(
-				'flai serve agent set --auto-restarts <n>'
-			);
+			expect(text(one('story-agent-auto-restarts-source'))).toBe("this project's manifest");
+			const help = text(one('story-agent-auto-restarts-help'));
+			expect(help).toContain('0 turns restarts off');
+			expect(help).toContain("This project's value in system-flow.yaml wins over the host's");
+			expect(help).toContain('flai manifest set agent.auto_restarts=<n>');
+			expect(help).not.toContain('host API');
 			expect(text(one('story-agent-harness'))).toBe('claude-code');
 			expect(text(one('story-agent-model'))).toBe('claude-opus-5-5');
-			expect(one('story-agent-settings')!.querySelector('input, select, button')).toBeNull();
+			expect((one('story-agent-auto-restarts-input') as HTMLInputElement).value).toBe('3');
+			expect(one('story-agent-auto-restarts-unset')).not.toBeNull();
 			expect(one('story-agent-settings-off')).toBeNull();
 		});
 
-		it('says flai’s host API does not report auto_restarts, and names no default agent', async () => {
+		it('shows the limit from the host’s fallback, naming its command, with no unset', async () => {
+			await show(restarts(5, 'host'), 'settings');
+			expect(text(one('story-agent-auto-restarts'))).toBe('5');
+			expect(text(one('story-agent-auto-restarts-source'))).toBe("the host's fallback");
+			expect(text(one('story-agent-auto-restarts-effect'))).toBe(
+				"5, from the host's fallback (flai serve agent set --auto-restarts)"
+			);
+			expect(one('story-agent-auto-restarts-unset')).toBeNull();
+		});
+
+		it('shows the limit from flai’s default, with no unset', async () => {
+			await show(restarts(2, 'default'), 'settings');
+			expect(text(one('story-agent-auto-restarts-effect'))).toBe("2, from flai's default");
+			expect(one('story-agent-auto-restarts-unset')).toBeNull();
+		});
+
+		it('saves the project’s limit through settings.manifest, and asks the view again', async () => {
+			await show(restarts(2, 'default'), 'settings');
+			type('0');
+			one('story-agent-auto-restarts-save')!.click();
+			await settle();
+			expect(sent).toEqual([{ kind: 'manifest', set: { 'agent.auto_restarts': 0 } }]);
+			expect(api.mock.calls.find(([url]) => url === '/api/settings')![1]).toMatchObject({
+				method: 'POST'
+			});
+			expect(text(one('story-agent-auto-restarts-said'))).toBe('saved in abc1234');
+			expect(saved).toBe(1);
+		});
+
+		it('unsets the project’s limit to use the host’s', async () => {
+			await show(storyAgent(), 'settings');
+			one('story-agent-auto-restarts-unset')!.click();
+			await settle();
+			expect(sent).toEqual([{ kind: 'manifest', unset: ['agent.auto_restarts'] }]);
+			expect(saved).toBe(1);
+		});
+
+		it('says it is saving while the write is pending', async () => {
+			await show(storyAgent(), 'settings');
+			let finish: (r: unknown) => void = () => {};
+			api.mockImplementation(() => new Promise((r) => (finish = r)));
+			one('story-agent-auto-restarts-save')!.click();
+			await settle();
+			expect(one('story-agent-auto-restarts-pending')).not.toBeNull();
+			expect((one('story-agent-auto-restarts-input') as HTMLInputElement).disabled).toBe(true);
+			finish({ ok: true, status: 200, statusText: '', json: async () => ({}) });
+			await settle();
+			expect(one('story-agent-auto-restarts-pending')).toBeNull();
+			expect(text(one('story-agent-auto-restarts-said'))).toBe('saved');
+		});
+
+		it('refuses a negative, fractional, or empty value without sending it', async () => {
+			await show(storyAgent(), 'settings');
+			for (const value of ['-1', '1.5', '']) {
+				type(value);
+				one('story-agent-auto-restarts-save')!.click();
+				await settle();
+				expect(text(one('story-agent-auto-restarts-said'))).toBe(
+					'Not saved: give a whole number of 0 or more.'
+				);
+			}
+			expect(sent).toEqual([]);
+			expect(saved).toBe(0);
+		});
+
+		it('says why flai refused, with the command that turns the action on', async () => {
+			saveAnswer = {
+				status: 403,
+				body: { error: 'the settings host action is off', enable: 'flai serve enable settings' }
+			};
+			await show(storyAgent(), 'settings');
+			one('story-agent-auto-restarts-save')!.click();
+			await settle();
+			const said = one('story-agent-auto-restarts-said')!;
+			expect(said.getAttribute('role')).toBe('alert');
+			expect(text(said)).toBe(
+				'the settings host action is off On the host, in the project, run flai serve enable settings.'
+			);
+			expect(saved).toBe(0);
+		});
+
+		it('says each reason flai refused the value for', async () => {
+			saveAnswer = {
+				status: 400,
+				body: { refused: [{ field: 'agent.auto_restarts', reason: 'is not a whole number' }] }
+			};
+			await show(storyAgent(), 'settings');
+			one('story-agent-auto-restarts-save')!.click();
+			await settle();
+			expect(text(one('story-agent-auto-restarts-said'))).toBe('Not saved: is not a whole number');
+		});
+
+		it('says flai did not report the limit, naming the command, and names no default agent', async () => {
 			await show(storyAgent({ settings: { auto_restarts: null, agent: null } }), 'settings');
-			expect(text(one('story-agent-auto-restarts'))).toBe("flai's host API does not report it");
+			const unreported = text(one('story-agent-auto-restarts-unreported'));
+			expect(unreported).toContain('flai did not report it');
+			expect(unreported).toContain('flai manifest set agent.auto_restarts=<n>');
+			expect(one('story-agent-auto-restarts-input')).toBeNull();
 			expect(text(one('story-agent-agent-none'))).toContain('system-flow.yaml names none');
 		});
 
@@ -237,6 +371,11 @@ describe('the story agents’ pages (S-0950)', () => {
 			const off = text(one('story-agent-settings-off'));
 			expect(off).toContain('needs the settings host action, which is off');
 			expect(off).toContain('flai serve enable settings');
+			for (const id of ['input', 'save', 'unset'])
+				expect((one(`story-agent-auto-restarts-${id}`) as HTMLButtonElement).disabled).toBe(true);
+			one('story-agent-auto-restarts-unset')!.click();
+			await settle();
+			expect(sent).toEqual([]);
 		});
 
 		it('pages its activity through onpage', async () => {

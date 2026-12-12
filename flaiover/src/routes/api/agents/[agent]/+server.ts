@@ -36,14 +36,15 @@ function named(name: string): StoryAgentName {
  * GET ?page&size: the agent the path names, story-agent, explorer, or verifier, with its name and
  * title, whether the settings host action is on (project.info's host_actions.settings) and the
  * command that turns it on, whether the agent host action is on (agent.status's enabled), under
- * which flai serve starts story agents and so their sub-agents, and the page asked for of its activity, newest first, with which page
- * it is (S-0947). For the story's agent: every story's newest run from agent.status, newest first,
- * its log made of those runs, and its settings, the default agent and auto_restarts, null since
- * settings.get does not report it. For a sub-agent: its role's harness and model from the default
- * agent, the Agents settings page that sets them, and the stories that used it, none while flai
- * records no sub-agent's use, with an empty log. agent.status failing is the story's agent's
- * error, since its runs are the page's subject; project.info failing reads as the action off and
- * nothing set. Any other name is 404.
+ * which flai serve starts story agents and so their sub-agents, and the page asked for of its
+ * activity, newest first, with which page it is (S-0947). For the story's agent: every story's
+ * newest run from agent.status, newest first, its log made of those runs, and its settings, the
+ * default agent and the restart limit in effect with its source, project.info's agent_restarts
+ * (ADR-0368), null from an older flai that gives none. For a sub-agent: its role's harness and
+ * model from the default agent, the Agents settings page that sets them, and the stories that used
+ * it, none while flai records no sub-agent's use, with an empty log. agent.status failing is the
+ * story's agent's error, since its runs are the page's subject; project.info failing reads as the
+ * action off and nothing set. Any other name is 404.
  */
 export const GET: RequestHandler = ({ params, url }) =>
 	respond(async (): Promise<StoryAgentsView> => {

@@ -47,7 +47,8 @@ const info = {
 		harness: 'claude-code',
 		model: 'opus',
 		roles: { explore: { model: 'haiku' }, verify: { harness: 'claude-code', model: 'sonnet' } }
-	}
+	},
+	agent_restarts: { limit: 4, source: 'project' }
 };
 
 /** n (up to 60) story runs that ended, each a minute after the last started, from 2026-12-03. */
@@ -113,7 +114,10 @@ describe('/api/agents/[agent]', () => {
 				name: 'story-agent',
 				title: 'Story agent',
 				settings_action: { enabled: true, command: 'flai serve enable settings' },
-				settings: { auto_restarts: null, agent: { harness: 'claude-code', model: 'opus' } },
+				settings: {
+					auto_restarts: { limit: 4, source: 'project' },
+					agent: { harness: 'claude-code', model: 'opus' }
+				},
 				activity_page: { page: 1, size: 20, total: 3 }
 			});
 			expect(body.runs.map((x: { story: string; state: string }) => [x.story, x.state])).toEqual([
@@ -148,6 +152,17 @@ describe('/api/agents/[agent]', () => {
 			expect(body.settings_action.enabled).toBe(false);
 			expect(body.settings).toEqual({ auto_restarts: null, agent: null });
 			expect(body.runs).toHaveLength(2);
+		});
+
+		it('gives the host fallback as project.info says it, and null from an older flai', async () => {
+			script['project.info'] = {
+				answer: { ...info, agent_restarts: { limit: 2, source: 'host' } }
+			};
+			let body = await (await doGet('story-agent')).json();
+			expect(body.settings.auto_restarts).toEqual({ limit: 2, source: 'host' });
+			script['project.info'] = { answer: { ...info, agent_restarts: undefined } };
+			body = await (await doGet('story-agent')).json();
+			expect(body.settings.auto_restarts).toBeNull();
 		});
 
 		it("is flai's error when agent.status cannot be read", async () => {

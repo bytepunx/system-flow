@@ -53,10 +53,26 @@ export function storyAgentName(name: string): StoryAgentName | null {
 	return (STORY_AGENTS as readonly string[]).includes(name) ? (name as StoryAgentName) : null;
 }
 
-/** What project.info says that these pages read: the host actions and the default agent. */
+/** Where the restart limit in effect comes from: the project's manifest, the host, or flai. */
+export type RestartsSource = 'project' | 'host' | 'default';
+
+/**
+ * The limit on a story agent's automatic restarts in effect for the project, and where it comes
+ * from (ADR-0368): the manifest's agent.auto_restarts, else the host's, else flai's default of 2.
+ */
+export type AgentRestarts = { limit: number; source: RestartsSource };
+
+/** The manifest key that holds the project's own restart limit (ADR-0368). */
+export const AUTO_RESTARTS_KEY = 'agent.auto_restarts';
+
+/**
+ * What project.info says that these pages read: the host actions, the default agent, and the
+ * restart limit in effect, which an older flai does not report.
+ */
 export type ProjectInfo = {
 	host_actions?: Record<string, boolean> | null;
 	agent?: Agent | null;
+	agent_restarts?: AgentRestarts | null;
 };
 
 /** Whether the settings host action is on for the project, and the command that turns it on. */
@@ -176,12 +192,13 @@ export type DefaultAgent = Pick<Agent, 'harness' | 'model' | 'provider'>;
 
 /**
  * The /api/agents/story-agent answer: every story's newest run, newest first, and its settings:
- * agent.auto_restarts, null while flai's settings.get does not report it, and the project's
- * default agent, null when the manifest names none or flai could not be asked.
+ * the restart limit in effect and where it comes from, null when project.info gives none (an older
+ * flai, or flai could not be asked), and the project's default agent, null when the manifest names
+ * none or flai could not be asked.
  */
 export type StoryAgentView = AgentViewBase<'story-agent'> & {
 	runs: StoryAgentRun[];
-	settings: { auto_restarts: number | null; agent: DefaultAgent | null };
+	settings: { auto_restarts: AgentRestarts | null; agent: DefaultAgent | null };
 };
 
 /**
@@ -210,6 +227,26 @@ function defaultAgent(agent: Agent | null | undefined): DefaultAgent | null {
 	return out;
 }
 
+const SOURCES: readonly string[] = ['project', 'host', 'default'];
+
+/** The restart limit project.info gives, or null when it gives none or one not well formed. */
+export function agentRestarts(info: ProjectInfo | null): AgentRestarts | null {
+	const r = info?.agent_restarts;
+	if (!r || !Number.isInteger(r.limit) || r.limit < 0 || !SOURCES.includes(r.source)) return null;
+	return { limit: r.limit, source: r.source };
+}
+
+/**
+ * A restart limit as typed: the whole number of 0 or more it says, or null for anything else, a
+ * negative or fractional number, or no number at all, which the page refuses before sending.
+ */
+export function restartsLimit(typed: string): number | null {
+	const t = typed.trim();
+	if (!/^\d+$/.test(t)) return null;
+	const n = Number(t);
+	return Number.isSafeInteger(n) ? n : null;
+}
+
 /** The story's agent's page: its runs, its settings, and the page asked for of its log. */
 export function storyAgentView(
 	status: HostAgent | null,
@@ -224,7 +261,7 @@ export function storyAgentView(
 		agent_action: agentAction(status),
 		...pageActivity(storyAgentActivity(runs), asked),
 		runs,
-		settings: { auto_restarts: null, agent: defaultAgent(info?.agent) }
+		settings: { auto_restarts: agentRestarts(info), agent: defaultAgent(info?.agent) }
 	};
 }
 

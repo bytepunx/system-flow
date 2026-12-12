@@ -5,22 +5,34 @@
 	// action is on, and the story's agent starts a sub-agent; the story agent's adds the run under
 	// way with its story and stream, and every run under way. Its Runs are each story's newest run,
 	// with the story and how its agent stands; a sub-agent's Stories tab lists the stories whose runs
-	// used it, none while flai records no sub-agent's use. Its Settings are shown, not changed: the
-	// story agent's agent.auto_restarts with the command that sets it and the project's default
-	// agent, a sub-agent's role's harness and model with a link to the Agents settings page that sets
-	// them; while the settings host action is off, each says every change needs it and names the
+	// used it, none while flai records no sub-agent's use. The story agent's Settings show the
+	// restart limit in effect and where it comes from (ADR-0368), and, while the settings host action
+	// is on, set the project's agent.auto_restarts, or unset it to use the host's, through
+	// settings.manifest, which runs flai manifest set; they show the project's default agent too. A
+	// sub-agent's show its role's harness and model with a link to the Agents settings page that sets
+	// them. While the settings host action is off, each says every change needs it and names the
 	// command that turns it on. Its Activity is the log a page at a time; the caller fetches each
 	// page.
+	import { untrack } from 'svelte';
 	import { resolve } from '$app/paths';
+	import { api } from '$lib/api';
 	import { localTime } from '$lib/localtime';
-	import { AGENT_ACTION, type StoryAgentRun, type StoryAgentsView } from '$lib/storyagents';
+	import {
+		AGENT_ACTION,
+		AUTO_RESTARTS_KEY,
+		restartsLimit,
+		type RestartsSource,
+		type StoryAgentRun,
+		type StoryAgentsView
+	} from '$lib/storyagents';
 	import AgentPage from './AgentPage.svelte';
 	import LogText from './LogText.svelte';
 
 	let {
 		view,
 		error = null,
-		onpage
+		onpage,
+		onsaved
 	}: {
 		/** What /api/agents/<name> answered for the agent. */
 		view: StoryAgentsView;
@@ -28,10 +40,21 @@
 		error?: string | null;
 		/** Asks for another page or page size of the log; the caller fetches it. */
 		onpage: (asked: { page: number; size: number }) => void;
+		/** Called after a save that flai took, so that the caller reads the view again. */
+		onsaved?: () => void;
 	} = $props();
 
-	/** The command that sets agent.auto_restarts, run in a shell on the host. */
-	const AUTO_RESTARTS_SET = 'flai serve agent set --auto-restarts <n>';
+	/** The command that sets the host's agent.auto_restarts, the fallback, run on the host. */
+	const HOST_RESTARTS_SET = 'flai serve agent set --auto-restarts';
+	const HOST_RESTARTS_SET_N = `${HOST_RESTARTS_SET} <n>`;
+	/** The command that sets the project's agent.auto_restarts, run on the host in the project. */
+	const PROJECT_RESTARTS_SET = `flai manifest set ${AUTO_RESTARTS_KEY}=<n>`;
+	/** Where the restart limit in effect comes from, as the page says it. */
+	const FROM: Readonly<Record<RestartsSource, string>> = {
+		project: "this project's manifest",
+		host: "the host's fallback",
+		default: "flai's default"
+	};
 	/** A sub-agent's harness or model when its role sets none. */
 	const AS_STORY_AGENT = "as the story's agent";
 	/** What the story agent's Settings say when the project names no default agent. */
@@ -51,12 +74,68 @@
 			? "flai serve starts a story's agent when its story enters ready, while the agent host action is on for the project."
 			: `The story's agent starts the ${lower} as a sub-agent; flai serve starts it only by starting a story's agent, while the agent host action is on for the project.`
 	);
-	/** agent.auto_restarts as the page says it: its value, or that flai does not report it. */
-	const autoRestarts = $derived(
-		!story || story.settings.auto_restarts === null
-			? "flai's host API does not report it"
-			: String(story.settings.auto_restarts)
-	);
+	/** The restart limit in effect and its source, or null when flai did not report it. */
+	const restarts = $derived(story?.settings.auto_restarts ?? null);
+	/** The limit alone, so that a reload that leaves it as it was keeps what was typed. */
+	const limit = $derived(restarts?.limit ?? null);
+	const settingsOn = $derived(view.settings_action.enabled);
+
+	let typed = $state(untrack(() => (limit === null ? '' : String(limit))));
+	let busy = $state(false);
+	let said = $state<{ ok: boolean; text: string; enable?: string } | null>(null);
+
+	// the limit read again after a save, or changed elsewhere, shows in the input
+	$effect(() => {
+		const read = limit;
+		untrack(() => (typed = read === null ? '' : String(read)));
+	});
+
+	const wanted = $derived(restartsLimit(typed));
+	const invalid = $derived(typed.trim() !== '' && wanted === null);
+
+	/** Writes the project's agent.auto_restarts, or removes it, through settings.manifest. */
+	async function write(change: { set: Record<string, number> } | { unset: string[] }) {
+		busy = true;
+		said = null;
+		try {
+			const r = await api('/api/settings', {
+				method: 'POST',
+				headers: { 'content-type': 'application/json' },
+				body: JSON.stringify({ kind: 'manifest', ...change })
+			});
+			const body = await r.json().catch(() => ({}));
+			if (!r.ok) {
+				const refused: { field?: string; reason?: string }[] = Array.isArray(body.refused)
+					? body.refused
+					: [];
+				said = {
+					ok: false,
+					text: refused.length
+						? `Not saved: ${refused.map((x) => x.reason ?? '').join('; ')}`
+						: (body.error ?? r.statusText),
+					enable: typeof body.enable === 'string' ? body.enable : undefined
+				};
+				return;
+			}
+			said = {
+				ok: true,
+				text: body.commit ? `saved in ${String(body.commit).slice(0, 7)}` : 'saved'
+			};
+			onsaved?.();
+		} catch (e) {
+			said = { ok: false, text: e instanceof Error ? e.message : String(e) };
+		} finally {
+			busy = false;
+		}
+	}
+
+	function save() {
+		if (wanted === null) {
+			said = { ok: false, text: 'Not saved: give a whole number of 0 or more.' };
+			return;
+		}
+		void write({ set: { [AUTO_RESTARTS_KEY]: wanted } });
+	}
 </script>
 
 {#snippet itemLink(id: string)}
@@ -176,7 +255,23 @@
 	{#if story}
 		{@const agent = story.settings.agent}
 		<dl class="mt-1 space-y-0.5">
-			{@render row('Automatic restarts', `${kind}-auto-restarts`, autoRestarts)}
+			<div class="flex gap-4">
+				<dt class="w-40 shrink-0 text-muted">Automatic restarts</dt>
+				{#if restarts}
+					<dd data-testid="{kind}-auto-restarts-effect">
+						<span data-testid="{kind}-auto-restarts">{restarts.limit}</span>, from
+						<span data-testid="{kind}-auto-restarts-source">{FROM[restarts.source]}</span>
+						{#if restarts.source === 'host'}
+							(<code>{HOST_RESTARTS_SET}</code>)
+						{/if}
+					</dd>
+				{:else}
+					<dd data-testid="{kind}-auto-restarts-unreported">
+						flai did not report it. On the host, in the project, set it with
+						<code class="rounded bg-ground px-1 text-ink">{PROJECT_RESTARTS_SET}</code>.
+					</dd>
+				{/if}
+			</div>
 			{#if agent}
 				{@render row('Harness', `${kind}-harness`, agent.harness ?? 'not set')}
 				{@render row('Model', `${kind}-model`, agent.model ?? "the harness's default")}
@@ -187,11 +282,72 @@
 				{@render row('Default agent', `${kind}-agent-none`, NO_DEFAULT_AGENT)}
 			{/if}
 		</dl>
+		{#if restarts}
+			<form
+				class="mt-3 flex flex-wrap items-center gap-3"
+				novalidate
+				data-testid="{kind}-auto-restarts-form"
+				onsubmit={(e) => {
+					e.preventDefault();
+					save();
+				}}
+			>
+				<label class="text-muted" for="{kind}-auto-restarts-input">This project's limit</label>
+				<input
+					id="{kind}-auto-restarts-input"
+					type="number"
+					min="0"
+					step="1"
+					inputmode="numeric"
+					class="w-24 rounded border border-line-strong bg-surface px-2 py-1 disabled:opacity-50"
+					value={typed}
+					disabled={!settingsOn || busy}
+					aria-invalid={invalid}
+					data-testid="{kind}-auto-restarts-input"
+					oninput={(e) => (typed = e.currentTarget.value)}
+				/>
+				<button
+					type="submit"
+					class="rounded border border-line-strong px-3 py-1 disabled:opacity-50"
+					disabled={!settingsOn || busy}
+					data-testid="{kind}-auto-restarts-save">Save</button
+				>
+				{#if restarts.source === 'project'}
+					<button
+						type="button"
+						class="rounded border border-line-strong px-3 py-1 disabled:opacity-50"
+						disabled={!settingsOn || busy}
+						data-testid="{kind}-auto-restarts-unset"
+						onclick={() => void write({ unset: [AUTO_RESTARTS_KEY] })}>Use the host's</button
+					>
+				{/if}
+				{#if busy}
+					<span class="text-xs text-muted" data-testid="{kind}-auto-restarts-pending">
+						Saving…
+					</span>
+				{/if}
+			</form>
+			{#if said}
+				<p
+					class="mt-1 text-xs {said.ok ? 'text-good' : 'text-danger'}"
+					role={said.ok ? 'status' : 'alert'}
+					data-testid="{kind}-auto-restarts-said"
+				>
+					{said.text}
+					{#if said.enable}
+						On the host, in the project, run
+						<code class="rounded bg-surface px-1">{said.enable}</code>.
+					{/if}
+				</p>
+			{/if}
+		{/if}
 		<p class="mt-3 text-muted" data-testid="{kind}-auto-restarts-help">
-			<code>agent.auto_restarts</code> is how many times in a row flai serve restarts a story's
-			agent on its own after it ends with its story in progress: 2 when unset, 0 for never, the same
-			for every project on the host. Set it on the host with
-			<code class="rounded bg-ground px-1 text-ink">{AUTO_RESTARTS_SET}</code>.
+			<code>{AUTO_RESTARTS_KEY}</code> is how many times in a row flai serve restarts a story's
+			agent on its own after it ends with its story in progress. 0 turns restarts off. This
+			project's value in <code>system-flow.yaml</code> wins over the host's. The host's, set with
+			<code class="rounded bg-ground px-1 text-ink">{HOST_RESTARTS_SET_N}</code>, is the fallback.
+			With neither, it is 2. Save writes this project's value with
+			<code class="rounded bg-ground px-1 text-ink">{PROJECT_RESTARTS_SET}</code> and commits it.
 		</p>
 		<p class="mt-1 text-muted">
 			The harness and model are the project's default agent's, which the

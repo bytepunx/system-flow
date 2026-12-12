@@ -7,7 +7,10 @@ import type { AgentRun, HostAgent, StoryActivity } from './activity';
 import {
 	AGENTS_SETTINGS_PAGE,
 	SETTINGS_ENABLE,
+	agentRestarts,
+	type AgentRestarts,
 	emptyActivity,
+	restartsLimit,
 	runEntries,
 	settingsAction,
 	storyAgentActivity,
@@ -173,7 +176,8 @@ describe('storyAgentView', () => {
 			}),
 			{
 				host_actions: { settings: true },
-				agent: { harness: 'claude-code', model: 'opus', roles: { explore: { model: 'haiku' } } }
+				agent: { harness: 'claude-code', model: 'opus', roles: { explore: { model: 'haiku' } } },
+				agent_restarts: { limit: 3, source: 'project' }
 			},
 			{ page: 1, size: 2 }
 		);
@@ -182,7 +186,10 @@ describe('storyAgentView', () => {
 			title: 'Story agent',
 			settings_action: { enabled: true, command: SETTINGS_ENABLE },
 			agent_action: { enabled: true, command: 'flai serve enable agent' },
-			settings: { auto_restarts: null, agent: { harness: 'claude-code', model: 'opus' } },
+			settings: {
+				auto_restarts: { limit: 3, source: 'project' },
+				agent: { harness: 'claude-code', model: 'opus' }
+			},
 			activity_page: { page: 1, size: 2, total: 3 }
 		});
 		expect(view.runs.map((r) => r.story)).toEqual(['S-0002', 'S-0001']);
@@ -199,6 +206,37 @@ describe('storyAgentView', () => {
 		expect(view.agent_action.enabled).toBe(false);
 		expect(view.runs).toEqual([]);
 		expect(view.activity_page).toEqual({ page: 1, size: 20, total: 0 });
+	});
+});
+
+describe('agentRestarts', () => {
+	it('gives the limit in effect and its source as project.info says them', () => {
+		for (const source of ['project', 'host', 'default'] as const)
+			expect(agentRestarts({ agent_restarts: { limit: 0, source } })).toEqual({
+				limit: 0,
+				source
+			});
+	});
+
+	it('is null when an older flai gives none, or one not well formed', () => {
+		expect(agentRestarts(null)).toBeNull();
+		expect(agentRestarts({})).toBeNull();
+		expect(agentRestarts({ agent_restarts: null })).toBeNull();
+		const bad = [
+			{ limit: -1, source: 'host' },
+			{ limit: 1.5, source: 'host' },
+			{ limit: 2, source: 'story' }
+		] as unknown as AgentRestarts[];
+		for (const r of bad) expect(agentRestarts({ agent_restarts: r })).toBeNull();
+	});
+});
+
+describe('restartsLimit', () => {
+	it('reads a whole number of 0 or more, and nothing else', () => {
+		expect(restartsLimit('0')).toBe(0);
+		expect(restartsLimit(' 3 ')).toBe(3);
+		for (const typed of ['', '-1', '1.5', '2e1', 'two', '1,000', '99999999999999999999'])
+			expect(restartsLimit(typed)).toBeNull();
 	});
 });
 
