@@ -7,7 +7,7 @@ status: in-progress
 parent: E-0038
 owner: alex
 created: 2026-12-12T00:17:59Z
-updated: 2026-12-12T08:27:18Z
+updated: 2026-12-12T08:41:21Z
 transitions:
   - to: ready
     at: 2026-12-12T07:38:04Z
@@ -17,7 +17,7 @@ transitions:
     by: agent-S-0957
 tags: [cli]
 topics: [settings, agents]
-touches: [flai/internal/hostmigrate/hostmigrate.go, flai/internal/hostmigrate/hostmigrate_test.go, flai/cmd/migrate.go, flai/cmd/migrate_settings.go, flai/cmd/migrate_settings_test.go, flai/internal/guard/hostconfig.go, flai/internal/guard/hostconfig_test.go, design/adrs/README.md, design/system/flai-cli.md, docs/operators/runbooks/migrate.md, docs/operators/settings.md, docs/users/flai.md, docs/users/flai-reference.md, design/adrs/0371-flai-migrate-settings-copies-a-host-setting-a-project-now-holds-into-each-served-project-s-manifest.md]
+touches: [flai/internal/hostmigrate/hostmigrate.go, flai/internal/hostmigrate/hostmigrate_test.go, flai/cmd/migrate.go, flai/cmd/migrate_settings.go, flai/cmd/migrate_settings_test.go, flai/internal/guard/hostconfig.go, flai/internal/guard/hostconfig_test.go, design/adrs/README.md, design/system/flai-cli.md, docs/operators/runbooks/migrate.md, docs/operators/settings.md, docs/users/flai.md, docs/users/flai-reference.md, design/adrs/0371-flai-migrate-settings-copies-a-host-setting-that-a-project-now-holds-into-each.md]
 after: [S-0950]
 agent:
   harness: claude-code
@@ -25,9 +25,20 @@ agent:
   config:
     effort: high
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 811
+  estimated: true
+  priced_by: estimate
+  turns:
+    - day: 2026-12-12
+      work: 16
+  models:
+    - model: claude-opus-5-5
+      input: 124
+      output: 589
+      cache_read: 4341501
+      cache_write: 504426
+      cost: 1.939
   strategic:
     - kind: planner
       seconds: 570
@@ -81,7 +92,7 @@ Some settings move from the host configuration, `~/.flai/config.json`, to each p
 - [ ] Run for a setting, it writes the host's value into each served project's manifest that does not set it, through `flai manifest set`, and commits it there. It leaves alone a project that sets its own value, and says so.
 - [ ] `--dry-run` names every write and changes nothing.
 - [ ] `agent.auto_restarts` is the first setting it migrates.
-- [ ] The host setting keeps working as the fallback default after the migration. Whether a later release retires it, with a major version bump, is recorded in an ADR.
+- [x] The host setting keeps working as the fallback default after the migration. Whether a later release retires it, with a major version bump, is recorded in an ADR.
 - [ ] `docs/operators/runbooks/migrate.md`, `docs/operators/settings.md`, and `docs/users/flai.md` describe the command.
 
 ## Tasks

@@ -2,14 +2,14 @@
 id: D-0711
 title: A task that adds a configuration key, manifest key, or flag also adds its rows in docs/operators/settings.md and regenerates docs/users/flai-reference.md, since TestSettingsIndex and TestReferenceIsCurrent fail that task's close without them
 kind: decision
-sources: [S-0885, T-3746, S-0896, T-3810, S-0943, T-3985, T-3986]
+sources: [S-0885, T-3746, S-0896, T-3810, S-0943, T-3985, T-3986, S-0946, T-4001]
 topics: [planning, configuration, docs, go]
 paths: [docs/operators/settings.md, docs/users/flai-reference.md]
 date: 2026-12-08
 status: active
 absorbed_by: ""
 asked_again: []
-cited: [S-0943, S-0945, T-3995, T-3997]
+cited: [S-0943, S-0945, S-0946, S-0957, T-3995, T-3997]
 ---
 
 # D-0711 A task that adds a configuration key, manifest key, or flag also adds its rows in docs/operators/settings.md and regenerates docs/users/flai-reference.md, since TestSettingsIndex and TestReferenceIsCurrent fail that task's close without them
@@ -42,4 +42,10 @@ So the task that changes a flag, a key, or a command's help regenerates the refe
 T-3986's make flai-reference also regenerated the flag index in docs/operators/settings.md; added it to T-3986's touches so it committed with the flags.
 ```
 
-Sources: S-0885, T-3746, S-0896, T-3810, S-0943, T-3985, T-3986.
+S-0946 placed it from the start, citing this entry: T-4001, which added `flai serve agent harness test` and its `--json` flag, regenerated both files. From S-0946's Decisions (`wip/archive/agents/S-0946.md`):
+
+```text
+T-4001 also regenerates docs/users/flai-reference.md and the flag index in docs/operators/settings.md, since TestReferenceIsCurrent fails its close without them (D-0711); T-4003 no longer touches flai-reference.md.
+```
+
+Sources: S-0885, T-3746, S-0896, T-3810, S-0943, T-3985, T-3986, S-0946, T-4001.

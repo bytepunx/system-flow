@@ -2,14 +2,14 @@
 id: D-0612
 title: A host API method the dashboard calls touches writes_methods.go to register it, guardreads_test.go to list it as a read or a write, and flaiover's agent.ts REQUIRED_METHODS, which hostapi's contract_test.go checks against flai's table
 kind: decision
-sources: [S-0757, T-3181, S-0785, T-3354, S-0804, T-3430, S-0872, T-3717, S-0945, T-3997]
+sources: [S-0757, T-3181, S-0785, T-3354, S-0804, T-3430, S-0872, T-3717, S-0945, T-3997, S-0946, T-4002]
 topics: [flai, flaiover, dashboard, planning]
 paths: [flai/internal/hostapi/writes_methods.go, flai/internal/hostapi/guardreads_test.go, flai/internal/hostapi/contract_test.go, flaiover/src/lib/server/agent.ts, flai/internal/hostapi/writes_actions.go, flai/internal/serve/serve.go, flai/internal/guard/guard_tables.go, flai/internal/hostapi/writes_test.go, design/system/flai-cli.md]
 date: 2026-11-13
 status: active
 absorbed_by: ""
 asked_again: []
-cited: [S-0785, S-0958, T-3354, T-4057, TH-1468]
+cited: [S-0785, S-0946, S-0958, T-3354, T-4057, TH-1468]
 ---
 
 # D-0612 A host API method the dashboard calls touches writes_methods.go to register it, guardreads_test.go to list it as a read or a write, and flaiover's agent.ts REQUIRED_METHODS, which hostapi's contract_test.go checks against flai's table
@@ -51,3 +51,9 @@ The contract test holds the other way too. S-0945 retired the host method `setti
 > T-3997 took flaiover/src/lib/server/agent.ts's settings.provider line out, since hostapi's contract test fails while the dashboard asks for a method flai no longer offers; the rest of the dashboard stays T-3998's.
 
 So the task that removes a host method from flai also removes it from `REQUIRED_METHODS` in `flaiover/src/lib/server/agent.ts`, even when a later task removes the rest of the dashboard's use of it.
+
+S-0946 named these files from the start when it added the host read `settings.harness_test` (T-4002), citing this entry. Its narrative, `wip/archive/agents/S-0946.md`, records under Decisions:
+
+> T-4002 also touches guardreads_test.go, writes_test.go, and flaiover's agent.ts REQUIRED_METHODS, the lists a new host method joins (D-0612). settings.harness_test is a read under no host action like settings.shared_check, left off guard.HostAPIReads since it runs programs (D-0538).
+
+So a host read that runs programs on the host, as `settings.harness_test` runs a harness's programs, stays off `guard.HostAPIReads` in `guard_tables.go` and is listed in `guardreads_test.go` with that reason, while it still joins `writes_test.go`'s tables and `REQUIRED_METHODS`.

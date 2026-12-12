@@ -3,11 +3,11 @@ id: T-4050
 type: task
 nature: feature
 title: Keep a registry of host settings a project now holds and plan their migration per served project
-status: in-progress
+status: done
 parent: S-0957
 owner: alex
 created: 2026-12-12T00:23:40Z
-updated: 2026-12-12T08:28:33Z
+updated: 2026-12-12T08:40:53Z
 transitions:
   - to: ready
     at: 2026-12-12T08:28:33Z
@@ -15,9 +15,24 @@ transitions:
   - to: in-progress
     at: 2026-12-12T08:28:33Z
     by: agent-S-0957
+  - to: done
+    at: 2026-12-12T08:40:53Z
+    by: agent-S-0957
 stream: S-0957
 tags: [cli]
 touches: [flai/internal/hostmigrate/hostmigrate.go, flai/internal/hostmigrate/hostmigrate_test.go]
+usage:
+  source: log
+  seconds: 734
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-5
+      input: 36
+      output: 174
+      cache_read: 1044978
+      cache_write: 79264
+      cost: 0.4499
 ---
 # T-4050 Keep a registry of host settings a project now holds and plan their migration per served project
 

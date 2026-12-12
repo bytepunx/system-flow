@@ -3,11 +3,11 @@ id: S-0958
 type: story
 nature: feature
 title: flai records each story's explorer and verifier runs in its usage, so the Explorer and Verifier pages list the stories that used them
-status: in-progress
+status: done
 parent: E-0038
 owner: alex
 created: 2026-12-12T00:18:05Z
-updated: 2026-12-12T08:21:20Z
+updated: 2026-12-12T08:49:25Z
 transitions:
   - to: ready
     at: 2026-12-12T07:28:59Z
@@ -15,6 +15,12 @@ transitions:
   - to: in-progress
     at: 2026-12-12T07:29:09Z
     by: agent-S-0958
+  - to: review
+    at: 2026-12-12T08:47:43Z
+    by: agent-S-0958
+  - to: done
+    at: 2026-12-12T08:49:25Z
+    by: orchestrator
 tags: [cli, dashboard]
 topics: [agents, usage, metrics]
 touches: [design/adrs/0370-a-story-s-usage-records-its-sub-agent-runs-per-subagent-type-with-their-calls-and-cost.md, design/adrs/README.md, design/system/work-hierarchy.md, design/system/metrics.md, flai/internal/usage/claudecode.go, flai/internal/usage/claudecode_test.go, flai/internal/usage/event.go, flai/internal/usage/log.go, flai/internal/usage/usage.go, flai/internal/usage/subagents.go, flai/internal/usage/subagents_test.go, flai/internal/workitem/usage.go, flai/internal/workitem/usage_test.go, flai/internal/serve/usage_test.go, flai/internal/hostapi/subagents.go, flai/internal/hostapi/subagents_test.go, flai/internal/hostapi/hostapi.go, flai/internal/guard/guard_tables.go, design/system/flai-cli.md, flaiover/src/lib/server/agent.ts, flaiover/src/lib/storyagents.ts, flaiover/src/lib/storyagents.test.ts, "flaiover/src/routes/api/agents/[agent]/+server.ts", "flaiover/src/routes/api/agents/[agent]/agents.test.ts", flaiover/src/lib/components/StoryAgentsPage.svelte, flaiover/src/lib/components/StoryAgentsPage.svelte.test.ts, design/components/flaiover/src/lib/components/StoryAgentsPage.examples.json, design/system/flaiover-dashboard.md, docs/users/flaiover.md, flai/internal/workitem/fields_test.go, flai/internal/workitem/front-matter-fields.txt, flai/internal/workitem/store_test.go, design/adrs/0370-a-story-s-usage-records-its-sub-agent-runs-per-subagent-type-with-their-calls.md]
@@ -90,8 +96,8 @@ The dashboard's Explorer and Verifier pages (S-0950) list the stories whose usag
 
 - [x] When flai measures a story's usage, it counts the story's sub-agent runs per `subagent_type`, with their calls and cost, in the story's `usage`.
 - [x] An ADR records the new usage field, and `design/system/work-hierarchy.md` and `design/system/metrics.md` describe it.
-- [ ] The host API gives the dashboard the stories whose usage names a role, and the Explorer and Verifier pages list them, newest first.
-- [ ] The tests cover a story with explorer and verifier runs and a story with none.
+- [x] The host API gives the dashboard the stories whose usage names a role, and the Explorer and Verifier pages list them, newest first.
+- [x] The tests cover a story with explorer and verifier runs and a story with none.
 
 ## Tasks
 - T-4055 Record in an ADR the usage.subagents field and describe it in work-hierarchy.md and metrics.md
@@ -124,3 +130,14 @@ Figures:
 
 - Forecast 1h12m, delivery 2026-12-12T09:21:00Z: `flai forecast` as given, 116 s per unit of size over 166 done feature stories on claude-opus-5-5 in the large band, times size 37 (4 criteria, 33 touches). Kept: four tasks in four layers over Go, the host API, and the dashboard fit that size.
 - Cost of delay 56.51 USD a week: `flai cod`, the 1h12m share of E-0038's 500 USD a week penalty over 10h37m forecast for its 14 open stories without inputs. Kept as computed; the story has no inputs of its own.
+
+### Accepted by the orchestrator
+
+- Verified: 4d29b23a2e0097c9e87a6162024ab40e29f508c9
+- At: 2026-12-12T08:49:25Z
+
+Verdict: pass
+- 1: flai/internal/usage/claudecode.go, flai/internal/usage/event.go, flai/internal/usage/log.go, flai/internal/usage/subagents.go, flai/internal/usage/usage.go, flai/internal/workitem/usage.go, flai/internal/workitem/front-matter-fields.txt
+- 2: design/adrs/0370-a-story-s-usage-records-its-sub-agent-runs-per-subagent-type-with-their-calls.md, design/adrs/README.md, design/system/work-hierarchy.md, design/system/metrics.md
+- 3: flai/internal/hostapi/subagents.go, flai/internal/hostapi/hostapi.go, flai/internal/guard/guard_tables.go, flaiover/src/lib/server/agent.ts, flaiover/src/lib/storyagents.ts, flaiover/src/routes/api/agents/[agent]/+server.ts, flaiover/src/lib/components/StoryAgentsPage.svelte
+- 4: flai/internal/usage/subagents_test.go, flai/internal/hostapi/subagents_test.go, flai/internal/workitem/usage_test.go, flai/internal/serve/usage_test.go, flaiover/src/lib/storyagents.test.ts, flaiover/src/routes/api/agents/[agent]/agents.test.ts, flaiover/src/lib/components/StoryAgentsPage.svelte.test.ts

@@ -3,11 +3,11 @@ id: T-4051
 type: task
 nature: feature
 title: Record in an ADR the migration of host settings into projects and when a release retires the host setting
-status: in-progress
+status: done
 parent: S-0957
 owner: alex
 created: 2026-12-12T00:23:48Z
-updated: 2026-12-12T08:28:33Z
+updated: 2026-12-12T08:40:48Z
 transitions:
   - to: ready
     at: 2026-12-12T08:28:33Z
@@ -15,9 +15,24 @@ transitions:
   - to: in-progress
     at: 2026-12-12T08:28:33Z
     by: agent-S-0957
+  - to: done
+    at: 2026-12-12T08:40:48Z
+    by: agent-S-0957
 stream: S-0957
 tags: [cli]
-touches: [design/adrs/README.md, design/adrs/0371-flai-migrate-settings-copies-a-host-setting-a-project-now-holds-into-each-served-project-s-manifest.md]
+touches: [design/adrs/README.md, design/adrs/0371-flai-migrate-settings-copies-a-host-setting-that-a-project-now-holds-into-each.md]
+usage:
+  source: log
+  seconds: 734
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-5
+      input: 24
+      output: 87
+      cache_read: 704481
+      cache_write: 46819
+      cost: 0.3006
 ---
 # T-4051 Record in an ADR the migration of host settings into projects and when a release retires the host setting
 

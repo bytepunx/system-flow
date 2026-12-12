@@ -9,7 +9,7 @@ date: 2026-11-09
 status: compacted
 absorbed_by: ""
 asked_again: []
-cited: []
+cited: [S-0946]
 ---
 
 # D-0538 flai guard's HostAPIReads leaves out the host API methods that mark, pull, or start something or were not checked, so a task sub-agent is refused them until a story checks one's code and moves it to the list

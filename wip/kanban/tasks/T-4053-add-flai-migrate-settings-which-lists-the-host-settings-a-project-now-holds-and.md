@@ -3,12 +3,18 @@ id: T-4053
 type: task
 nature: feature
 title: Add flai migrate settings, which lists the host settings a project now holds and writes one into each served project's manifest, with --dry-run
-status: backlog
+status: in-progress
 parent: S-0957
 owner: alex
 created: 2026-12-12T00:24:03Z
-updated: 2026-12-12T00:24:03Z
-transitions: []
+updated: 2026-12-12T08:41:19Z
+transitions:
+  - to: ready
+    at: 2026-12-12T08:41:18Z
+    by: agent-S-0957
+  - to: in-progress
+    at: 2026-12-12T08:41:19Z
+    by: agent-S-0957
 stream: S-0957
 tags: [cli]
 touches: [flai/cmd/migrate.go, flai/cmd/migrate_settings.go, flai/cmd/migrate_settings_test.go, docs/users/flai-reference.md, docs/operators/settings.md]
