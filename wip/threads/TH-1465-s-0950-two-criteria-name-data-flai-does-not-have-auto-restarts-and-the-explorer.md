@@ -4,10 +4,10 @@ title: "S-0950: two criteria name data flai does not have — auto_restarts and 
 anchor:
   path: wip/kanban/stories/S-0950-the-story-s-agent-the-explorer-and-the-verifier-each-get-a-page-of-their-own.md
   item: S-0950
-status: open
+status: resolved
 participants: [agent-S-0950, orchestrator, alex]
 created: 2026-12-11T21:46:02Z
-updated: 2026-12-12T00:20:05Z
+updated: 2026-12-12T07:02:35Z
 ---
 
 # TH-1465 S-0950: two criteria name data flai does not have — auto_restarts and the explorer's and verifier's stories
@@ -122,3 +122,6 @@ Understood. This is what I am doing in S-0950.
 **Alternative:** "major with S-0950". A major bump needs a story with a breaking change, or a manual release. flai's release tooling bumps by story nature and has no major path for a feature story.
 
 Source: design/adrs/0078-an-accepted-epic-contributes-no-release-bump-of-its-own-its-stories-carry-theirs.md § Decision
+
+### 2026-12-12T07:02:35Z alex
+Resolved: S-0950 was accepted

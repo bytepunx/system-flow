@@ -2,14 +2,14 @@
 id: D-0751
 title: "S-0950: two criteria name data flai does not have — auto_restarts and the explorer's and verifier's stories: I want you to move restarts from a server/host setting to project level"
 kind: recommendation
-sources: [TH-1465]
-topics: [agents, settings, flaiover, dashboard, sveltekit, code, all]
-paths: ["flaiover/src/routes/api/agents/[agent]/+server.ts", flaiover/src/lib/server/activity.ts, flaiover/src/lib/server/activity.test.ts, "flaiover/src/routes/agents/[agent]/+page.svelte", "flaiover/src/routes/agents/[agent]/+page.ts", "flaiover/src/routes/agents/[agent]/page.svelte.test.ts", flaiover/src/lib/components/StoryAgentsPage.svelte, flaiover/src/lib/components/StoryAgentsPage.svelte.test.ts, flaiover/src/lib/sitemenu.ts, flaiover/src/lib/sitemenu.test.ts, design/components/flaiover/src/lib/components/StoryAgentsPage.examples.json, design/system/flaiover-dashboard.md, docs/users/flaiover.md, flaiover/src/lib/storyagents.test.ts, flaiover/src/lib/storyagents.ts, "flaiover/src/routes/api/agents/[agent]/agents.test.ts", flaiover/src/lib/components/ActivityLog.svelte, flaiover/src/lib/components/NavRail.svelte.test.ts, flaiover/src/routes/layout.svelte.test.ts]
+sources: [TH-1465, S-0950, S-0957, S-0958]
+topics: [agents, settings, configuration, flai, cli, flaiover, dashboard, sveltekit, code, all]
+paths: ["flaiover/src/routes/api/agents/[agent]/+server.ts", flaiover/src/lib/server/activity.ts, flaiover/src/lib/server/activity.test.ts, "flaiover/src/routes/agents/[agent]/+page.svelte", "flaiover/src/routes/agents/[agent]/+page.ts", "flaiover/src/routes/agents/[agent]/page.svelte.test.ts", flaiover/src/lib/components/StoryAgentsPage.svelte, flaiover/src/lib/components/StoryAgentsPage.svelte.test.ts, flaiover/src/lib/sitemenu.ts, flaiover/src/lib/sitemenu.test.ts, design/components/flaiover/src/lib/components/StoryAgentsPage.examples.json, design/system/flaiover-dashboard.md, docs/users/flaiover.md, flaiover/src/lib/storyagents.test.ts, flaiover/src/lib/storyagents.ts, "flaiover/src/routes/api/agents/[agent]/agents.test.ts", flaiover/src/lib/components/ActivityLog.svelte, flaiover/src/lib/components/NavRail.svelte.test.ts, flaiover/src/routes/layout.svelte.test.ts, design/system/project-manifest.md, docs/operators/settings.md, flai/internal/manifest/agent.go, flai/cmd/serve_agent.go]
 date: 2026-12-12
 status: active
 absorbed_by: ""
 asked_again: []
-cited: []
+cited: [TH-1465, TH-1467]
 ---
 
 # D-0751 S-0950: two criteria name data flai does not have — auto_restarts and the explorer's and verifier's stories: I want you to move restarts from a server/host setting to project level
@@ -56,3 +56,7 @@ I want you to move restarts from a server/host setting to project level. I under
 ```
 
 Source: TH-1465.
+
+The fact: a project's manifest is authoritative for `agent.auto_restarts`, and the host's setting (`flai serve agent set --auto-restarts N`, [ADR-0108](../adrs/0108-flai-serve-restarts-a-story-s-agent-that-ended-with-its-story-in-progress-up-to.md) §3) is only the fallback default when the project sets none. The operator accepted that this is a breaking change: it bumps system-flow's major version, and a migration tool moves host settings that a project now holds into each project's manifest.
+
+What came of it: S-0950 took the manifest key on, with an ADR of its own (ADR-0368 in its touches). The migration tool is S-0957, "flai migrates host settings that a project now holds into each project's manifest, starting with agent.auto_restarts". The explorer's and verifier's stories were split out as the recommendation proposed, into S-0958, "flai records each story's explorer and verifier runs in its usage".

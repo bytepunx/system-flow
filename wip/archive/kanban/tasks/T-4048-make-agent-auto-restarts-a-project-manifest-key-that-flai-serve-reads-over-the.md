@@ -28,11 +28,11 @@ usage:
   priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 990
-      output: 75197
-      cache_read: 16267344
-      cache_write: 550975
-      cost: 8.2072
+      input: 931
+      output: 71941
+      cache_read: 16242152
+      cache_write: 552861
+      cost: 8.225
 ---
 # T-4048 Make agent.auto_restarts a project manifest key that flai serve reads over the host's, and report it with its source in the host API
 

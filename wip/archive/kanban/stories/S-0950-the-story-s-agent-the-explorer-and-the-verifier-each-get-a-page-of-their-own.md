@@ -3,11 +3,11 @@ id: S-0950
 type: story
 nature: feature
 title: The story's agent, the explorer, and the verifier each get a page of their own under the rail's Agents group
-status: in-progress
+status: done
 parent: E-0038
 owner: alex
 created: 2026-12-11T19:10:05Z
-updated: 2026-12-12T04:38:52Z
+updated: 2026-12-12T07:02:35Z
 transitions:
   - to: ready
     at: 2026-12-11T21:41:39Z
@@ -21,6 +21,12 @@ transitions:
   - to: in-progress
     at: 2026-12-12T04:38:52Z
     by: flai
+  - to: review
+    at: 2026-12-12T05:05:24Z
+    by: agent-S-0950
+  - to: done
+    at: 2026-12-12T07:02:35Z
+    by: alex
 blocked:
   - from: 2026-12-11T22:17:59Z
     until: 2026-12-12T00:16:16Z
@@ -36,15 +42,15 @@ agent:
     effort: high
 usage:
   source: log
-  seconds: 6605
+  seconds: 8212
   priced_by: harness
   turns:
     - day: 2026-12-11
       ceremony: 2
       work: 63
     - day: 2026-12-12
-      ceremony: 5
-      work: 39
+      ceremony: 11
+      work: 62
   models:
     - model: claude-haiku-5-5
       input: 56
@@ -53,22 +59,22 @@ usage:
       cache_write: 111790
       cost: 0.0984
     - model: claude-opus-5-5
-      input: 3607
-      output: 273923
-      cache_read: 59257684
-      cache_write: 2007058
-      cost: 29.8966
+      input: 3669
+      output: 283631
+      cache_read: 64035612
+      cache_write: 2179686
+      cost: 32.4276
   strategic:
     - kind: orchestrator
-      seconds: 215
+      seconds: 248
       estimated: true
       models:
         - model: claude-opus-5-5
-          input: 62
-          output: 424
-          cache_read: 1994770
-          cache_write: 358250
-          cost: 0.8224
+          input: 72
+          output: 476
+          cache_read: 2366625
+          cache_write: 486829
+          cost: 0.9977
         - model: claude-sonnet-5-5
           input: 18
           output: 161

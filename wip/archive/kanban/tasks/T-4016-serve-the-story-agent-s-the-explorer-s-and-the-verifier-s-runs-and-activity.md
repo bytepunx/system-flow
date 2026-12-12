@@ -28,11 +28,11 @@ usage:
   priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 404
-      output: 30657
-      cache_read: 6631972
-      cache_write: 224625
-      cost: 3.346
+      input: 379
+      output: 29329
+      cache_read: 6621702
+      cache_write: 225394
+      cost: 3.3532
 ---
 # T-4016 Serve the story agent's, the explorer's, and the verifier's runs and activity, paged, from /api/agents/[agent]
 

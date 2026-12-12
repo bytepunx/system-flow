@@ -7,7 +7,7 @@ topics: [checks, configuration, cli, flai]
 paths: [flai/cmd/serve_checks.go, docs/users/flai.md, docs/operators/runbooks/update.md]
 date: 2026-12-08
 status: absorbed
-absorbed_by: "design/system/flai-cli.md#commands"
+absorbed_by: "docs/users/flai.md#configuration"
 asked_again: []
 cited: [S-0894, T-3782, TH-1383]
 ---

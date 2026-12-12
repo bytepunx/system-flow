@@ -29,11 +29,11 @@ usage:
   priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 286
-      output: 21700
-      cache_read: 4694406
-      cache_write: 159000
-      cost: 2.3684
+      input: 269
+      output: 20761
+      cache_read: 4687135
+      cache_write: 159544
+      cost: 2.3736
 ---
 # T-4049 Set the project's agent.auto_restarts from the Story agent page's Settings tab through flai manifest set
 

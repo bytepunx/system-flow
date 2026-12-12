@@ -29,11 +29,11 @@ usage:
   priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 825
-      output: 62662
-      cache_read: 13555745
-      cache_write: 459133
-      cost: 6.8391
+      input: 775
+      output: 59949
+      cache_read: 13534752
+      cache_write: 460705
+      cost: 6.854
 ---
 # T-4017 Add the Story agent, Explorer, and Verifier pages on the AgentPage layout and list them in the rail's Agents group
 

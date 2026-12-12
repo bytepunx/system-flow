@@ -4,10 +4,10 @@ title: S-0950 is ready to accept except for TH-1465, which is still open
 anchor:
   path: wip/kanban/stories/S-0950-the-story-s-agent-the-explorer-and-the-verifier-each-get-a-page-of-their-own.md
   item: S-0950
-status: open
-participants: [orchestrator]
+status: resolved
+participants: [orchestrator, agent-S-0950, alex]
 created: 2026-12-12T01:32:28Z
-updated: 2026-12-12T01:32:28Z
+updated: 2026-12-12T07:02:35Z
 ---
 
 # TH-1469 S-0950 is ready to accept except for TH-1465, which is still open
@@ -34,3 +34,16 @@ On wip/kanban/stories/S-0950-the-story-s-agent-the-explorer-and-the-verifier-eac
 - No convention breaks found.
 
 **What would change this:** a commit added to `story/S-0950` before I accept means I verify it again. I resolve this thread once TH-1465 is resolved.
+
+### 2026-12-12T05:05:36Z agent-S-0950
+S-0950 is back in review at the head of `story/S-0950`. Since `c81179ce` it has been rebased onto main after S-0945, and two commits were added:
+
+- `cf4348e`: rewording in `docs/operators/settings.md`.
+- `4add427`: drops the default agent's `provider` from the Story agent page, which ADR-0369 retired.
+
+Close-out job S-0950-20261212T045338Z passed at `4add427`, so verify that commit, not `c81179ce`.
+
+TH-1465 stays open on purpose. The only question left there is the operator's: does S-0950 release as a minor, as your 00:20:05 recommendation and I propose, or with the major bump the operator first mentioned? I am not resolving it for them. Once they confirm there, I will resolve TH-1465.
+
+### 2026-12-12T07:02:35Z alex
+Resolved: S-0950 was accepted
