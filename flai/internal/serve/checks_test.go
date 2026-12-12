@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"slices"
 	"strconv"
@@ -135,6 +136,46 @@ func TestRunChecksRefusesASecondRunWhileOneIsActive(t *testing.T) {
 	}
 	if run := <-done; run.Outcome != "passed" {
 		t.Errorf("the first run: %+v", run)
+	}
+}
+
+// I-0458: a run is active between checks and while it waits for its image,
+// when its state names no check's PID but its owner, the flai process that
+// runs it, is alive; a second run of the story is refused then too. A state
+// that says running for an owner that died does not refuse a new run.
+func TestRunChecksRefusesASecondRunWhileTheFirstIsBetweenChecks(t *testing.T) {
+	dir, worktree := checksLab(t)
+	cfg := ChecksConfig{Commands: []manifest.NamedCommand{{Name: "one", Command: []string{"true"}}}, Timeout: time.Minute}
+
+	between := ChecksRun{Story: "S-0007", Running: true, Owner: os.Getpid(), Started: nowFixed().Format(time.RFC3339)}
+	if err := dir.writeState(between); err != nil {
+		t.Fatal(err)
+	}
+	_, err := dir.Run("S-0007", worktree, cfg, nowFixed)
+	if err == nil {
+		t.Fatal("a second run while the first is between checks should be refused")
+	}
+	if want := fmt.Sprintf("already active (pid %d)", os.Getpid()); !strings.Contains(err.Error(), want) {
+		t.Errorf("wording: %v, want it to name %q", err, want)
+	}
+	if run, _ := dir.State("S-0007"); run.Outcome != "" || !run.Running {
+		t.Errorf("the refusal changed the first run's state: %+v", run)
+	}
+
+	gone := exec.Command("true")
+	if err := gone.Run(); err != nil {
+		t.Skip("cannot run true: ", err)
+	}
+	stale := ChecksRun{Story: "S-0007", Running: true, Owner: gone.ProcessState.Pid(), Started: nowFixed().Format(time.RFC3339)}
+	if err := dir.writeState(stale); err != nil {
+		t.Fatal(err)
+	}
+	run, err := dir.Run("S-0007", worktree, cfg, nowFixed)
+	if err != nil {
+		t.Fatalf("a run whose owner died should not refuse a new one: %v", err)
+	}
+	if run.Outcome != "passed" {
+		t.Errorf("the new run: %+v", run)
 	}
 }
 

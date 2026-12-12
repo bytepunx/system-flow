@@ -141,10 +141,17 @@ func (c Checks) RunIn(ctx context.Context, story, worktree string, cfg ChecksCon
 }
 
 // RunAs is RunIn for by, who asked for the run, as its AskedBy keeps it. It
-// refuses with cfg.Refused when that is set, before it looks at the commands.
+// refuses while the story's run is live, as ChecksRun.Live judges it, so
+// also between checks and while the run waits for its image, when its PID
+// is 0 (I-0458); and with cfg.Refused when that is set, before it looks at
+// the commands.
 func (c Checks) RunAs(ctx context.Context, by, story, worktree string, cfg ChecksConfig, env []string, in *CheckContainer, now func() time.Time) (ChecksRun, error) {
-	if existing, ok := c.State(story); ok && existing.Running && Alive(existing.PID) {
-		return ChecksRun{}, fmt.Errorf("a checks run for %s is already active (pid %d); flai checks status %s says more", story, existing.PID, story)
+	if existing, ok := c.State(story); ok && existing.Live() {
+		pid := existing.PID
+		if pid == 0 {
+			pid = existing.Owner
+		}
+		return ChecksRun{}, fmt.Errorf("a checks run for %s is already active (pid %d); flai checks status %s says more", story, pid, story)
 	}
 	if cfg.Refused != "" {
 		return ChecksRun{}, errors.New(cfg.Refused)
