@@ -4252,7 +4252,7 @@ Add, clone, enable, disable, or remove a project's harness, or set the program i
 flai serve agent harness [<name>] [--add --type <type> | --clone <new name> | --enable | --disable | --remove] [--program <path>] [--guard none|""] [--deny-protected=true|false] [--image <inner>=<image>]... [--network <name>] [--login <path>] [--outside <dir>]... [--api <api> --base-url <url> --key-env <variable>] [--spend-key-env <variable>] [--model <alias>=<name>]... [--reset] [--project <root> | --all-projects] [-- args...] [flags]
 ```
 
-A harness is a named entry a project keeps on this host: a name you give, the adapter type it runs (claude-code, command, container, or opencode), whether it is on, and the settings its type takes (ADR-0367). Every project lists Claude Code (Default), of type claude-code, whose settings are every project's claude-code entry until the project sets its own. A name may hold spaces and capitals, such as "Claude Code (fast)": quote it. With no name, the settings and the project's harnesses are shown.
+A harness is a named entry a project keeps on this host: a name you give, the adapter type it runs (claude-code, command, container, or opencode), whether it is on, and the settings its type takes (ADR-0367). Every project lists Claude Code (Default), of type claude-code, whose settings are every project's claude-code entry until the project sets its own. A name may hold spaces and capitals, such as "Claude Code (fast)": quote it. With no name, the settings and the project's harnesses are shown. flai serve agent harness test &lt;name&gt; checks a harness's settings without starting an agent, so a harness named test is not shown or set here by that name.
 
 --add --type &lt;type&gt; adds a harness of that name and type to the project; the setting flags and arguments after -- may come with it. --clone &lt;new name&gt; copies the harness, every setting, its type, and whether it is on, under the new name. --enable and --disable turn it on and off, keeping its settings. --remove deletes the project's entry of it. Each is the project's own, so --all-projects is refused with them, and they take one at a time. They refuse a name the project lists already, a type no adapter has, the removal of Claude Code (Default), which --disable turns off instead, and the removal of a harness the project only reads from every project's settings.
 
@@ -4333,6 +4333,54 @@ Flags:
 | `--reset` | go back to the adapter's program and arguments, clear the provider, and lift nothing |
 | `--spend-key-env` string | the name of the environment variable that holds a key that can read the gateway's spend log where the agent's key cannot, such as LITELLM\_MASTER\_KEY, never the key; "" clears it |
 | `--type` string | the adapter the harness --add adds runs: claude-code, command, container, opencode |
+
+Subcommands:
+
+- [test](#flai-serve-agent-harness-test): Check a harness's settings without starting an agent or making a model call
+
+###### flai serve agent harness test
+
+Check a harness's settings without starting an agent or making a model call.
+
+```text
+flai serve agent harness test <name> [--project <root>] [--json] [flags]
+```
+
+Checks the settings of a harness the project lists, as the project reads them, without starting an agent or making a model call, so it spends nothing:
+
+```text
+program       the program is found on PATH, or the host's command for a
+              harness of type command
+version       the program answers --version
+args          each flag the harness passes is one the program's help lists
+guard         the hooks or plugin that run flai guard are in the project,
+              and the flai they run is found
+image         a container harness's images are on this host
+provider_key  the variable that holds the provider's key is set
+base_url      the provider's base URL is an absolute http or https URL
+```
+
+Each check is passed, failed with the setting or command that fixes it, or skipped with why, as a check the harness's type has no use for is. A harness of a type flai has no adapter for answers the single failed check type.
+
+Run by hand, it reads this shell's environment for the provider's key and PATH; run through the dashboard, it reads flai serve's, which is the one an agent starts with.
+
+The name is one the project lists, which flai serve agent harness shows, quoted when it holds spaces, as "Claude Code (fast)"; a name it does not list is refused, naming those it does. The project is the one in the working directory, or --project &lt;root&gt;. With --json it prints the result as JSON: the harness, its type, passed, and each check's name, state, detail, and fix.
+
+It exits 0 when no check failed and 1 when one did, after printing every check, the JSON too; a refusal, such as a name the project does not list, exits 1 with nothing printed on stdout.
+
+Examples:
+
+```bash
+flai serve agent harness test "Claude Code (Default)"
+flai serve agent harness test "Claude Code (fast)" --json
+flai serve agent harness test Sandbox --project /home/me/src/other
+```
+
+Flags:
+
+| Flag | Meaning |
+|------|---------|
+| `--project` string | the main checkout of the project whose harness this is, not the one in the working directory |
 
 ##### flai serve agent image
 

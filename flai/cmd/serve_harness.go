@@ -3,6 +3,7 @@ package cmd
 import (
 	"context"
 	"fmt"
+	"io"
 	"maps"
 	"os"
 	"path/filepath"
@@ -204,7 +205,9 @@ it is on, and the settings its type takes (ADR-0367). Every project lists
 Claude Code (Default), of type claude-code, whose settings are every
 project's claude-code entry until the project sets its own. A name may hold
 spaces and capitals, such as "Claude Code (fast)": quote it. With no name,
-the settings and the project's harnesses are shown.
+the settings and the project's harnesses are shown. flai serve agent harness
+test <name> checks a harness's settings without starting an agent, so a
+harness named test is not shown or set here by that name.
 
 --add --type <type> adds a harness of that name and type to the project; the
 setting flags and arguments after -- may come with it. --clone <new name>
@@ -561,7 +564,143 @@ removes its entry, so that it reads every project's again. Claude Code
 	c.Flags().StringVar(&spendKeyEnv, "spend-key-env", "", `the name of the environment variable that holds a key that can read the gateway's spend log where the agent's key cannot, such as LITELLM_MASTER_KEY, never the key; "" clears it`)
 	c.Flags().StringArrayVar(&models, "model", nil, `a model alias and its name on the gateway, alias=name; repeat for each, replacing the aliases, and "" clears them`)
 	c.Flags().BoolVar(&reset, "reset", false, "go back to the adapter's program and arguments, clear the provider, and lift nothing")
+	c.AddCommand(newServeAgentHarnessTestCmd(a))
 	return c
+}
+
+// flai serve agent harness test: checks a project's harness's settings
+// without starting an agent or making a model call (S-0946), each check
+// passed, failed with its fix, or skipped with why; exit 1 when one failed.
+func newServeAgentHarnessTestCmd(a *app) *cobra.Command {
+	var project string
+	c := &cobra.Command{
+		Use:   "test <name> [--project <root>] [--json]",
+		Short: "Check a harness's settings without starting an agent or making a model call",
+		Long: `Checks the settings of a harness the project lists, as the project reads
+them, without starting an agent or making a model call, so it spends nothing:
+
+  program       the program is found on PATH, or the host's command for a
+                harness of type command
+  version       the program answers --version
+  args          each flag the harness passes is one the program's help lists
+  guard         the hooks or plugin that run flai guard are in the project,
+                and the flai they run is found
+  image         a container harness's images are on this host
+  provider_key  the variable that holds the provider's key is set
+  base_url      the provider's base URL is an absolute http or https URL
+
+Each check is passed, failed with the setting or command that fixes it, or
+skipped with why, as a check the harness's type has no use for is. A harness
+of a type flai has no adapter for answers the single failed check type.
+
+Run by hand, it reads this shell's environment for the provider's key and
+PATH; run through the dashboard, it reads flai serve's, which is the one an
+agent starts with.
+
+The name is one the project lists, which flai serve agent harness shows,
+quoted when it holds spaces, as "Claude Code (fast)"; a name it does not list
+is refused, naming those it does. The project is the one in the working
+directory, or --project <root>. With --json it prints the result as JSON:
+the harness, its type, passed, and each check's name, state, detail, and fix.
+
+It exits 0 when no check failed and 1 when one did, after printing every
+check, the JSON too; a refusal, such as a name the project does not list,
+exits 1 with nothing printed on stdout.`,
+		Example: `  flai serve agent harness test "Claude Code (Default)"
+  flai serve agent harness test "Claude Code (fast)" --json
+  flai serve agent harness test Sandbox --project /home/me/src/other`,
+		RunE: func(cmd *cobra.Command, args []string) error {
+			if len(args) != 1 {
+				return fmt.Errorf("name one harness to test, one the project lists, which flai serve agent harness shows, quoted when it holds spaces, as flai serve agent harness test \"Claude Code (Default)\"")
+			}
+			root, err := a.agentScope(project, false)
+			if err != nil {
+				return err
+			}
+			cfg, _, err := a.loadConfig()
+			if err != nil {
+				return err
+			}
+			in, err := a.probeInput(cfg.Agent, root, args[0])
+			if err != nil {
+				return err
+			}
+			res := harness.ProbeHarness(in)
+			if a.jsonOut {
+				if err := a.printJSON(res); err != nil {
+					return err
+				}
+			} else {
+				printProbe(a.out, res)
+			}
+			if !res.Passed {
+				return &exitError{code: 1, msg: fmt.Sprintf("the %s harness failed %s: fix each as its check says, then test it again", harnessWord(res.Harness), strings.Join(failedChecks(res), ", "))}
+			}
+			return nil
+		},
+	}
+	c.Flags().StringVar(&project, "project", "", "the main checkout of the project whose harness this is, not the one in the working directory")
+	return c
+}
+
+// probeInput is what flai serve agent harness test probes the harness name
+// with, as the project at root lists and reads it (ADR-0261, ADR-0367): its
+// type, its settings under the project's entries laid over every project's,
+// with the provider its entry carries, its guard, the host's command for a
+// harness of type command, and the app's runner. A name the project does
+// not list is refused, naming those it does.
+func (a *app) probeInput(agent config.AgentStart, root, name string) (harness.ProbeInput, error) {
+	listed, ok := agent.ProjectHarness(root, name)
+	if !ok {
+		var names []string
+		for _, h := range agent.ProjectHarnesses(root) {
+			names = append(names, harnessWord(h.Name))
+		}
+		return harness.ProbeInput{}, fmt.Errorf("this project lists no harness named %q to test; it lists %s: test one of those, or add it with flai serve agent harness %s --add --type <type>, one of %s",
+			name, strings.Join(names, ", "), harnessWord(name), strings.Join(config.HarnessTypes(), ", "))
+	}
+	resolved := agent.ForProject(root)
+	// Claude Code (Default) runs as the project's claude-code entry, which
+	// ForProject sets from it.
+	key := name
+	if key == config.DefaultHarness {
+		key = config.DefaultHarnessType
+	}
+	entry := resolved.Harnesses[key]
+	host := a.harnessHost(resolved, key)
+	host.Provider = entry.Provider()
+	in := harness.ProbeInput{Name: name, Type: listed.Type, Host: host, Guard: entry.Guard, Root: root, Runner: a.runner}
+	if listed.Type == harness.Command {
+		in.Command = slices.Clone(resolved.Command)
+	}
+	return in, nil
+}
+
+// printProbe writes a harness's probe as text: a line naming the harness and
+// its type, then a line per check, its state, name, and detail, with a
+// failed check's fix on the line after, and a closing count.
+func printProbe(w io.Writer, res harness.ProbeResult) {
+	fmt.Fprintf(w, "harness %s, type %s\n", harnessWord(res.Harness), res.Type)
+	counts := map[string]int{}
+	for _, c := range res.Checks {
+		counts[c.State]++
+		fmt.Fprintf(w, "  %-7s %-12s %s\n", c.State, c.Name, c.Detail)
+		if c.State == harness.CheckFailed && c.Fix != "" {
+			fmt.Fprintf(w, "          fix: %s\n", c.Fix)
+		}
+	}
+	fmt.Fprintf(w, "%d passed, %d failed, %d skipped\n", counts[harness.CheckPassed], counts[harness.CheckFailed], counts[harness.CheckSkipped])
+}
+
+// failedChecks are the names of the probe's failed checks, in order.
+func failedChecks(res harness.ProbeResult) []string {
+	var out []string
+	for _, c := range res.Checks {
+		if c.State == harness.CheckFailed {
+			out = append(out, c.Name)
+		}
+	}
+	return out
 }
 
 // lifecycleClash refuses the lifecycle flags life given for the harness name
