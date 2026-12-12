@@ -3230,7 +3230,7 @@ func TestAnAgentStartedOnAShareIsToldTheSplit(t *testing.T) {
 	}
 }
 
-// litellm is a provider as ResolveProvider answers one: an Anthropic-shaped
+// litellm is a provider as a harness carries one (ADR-0369): an Anthropic-shaped
 // gateway with models for opus and sonnet, and none for haiku.
 func litellm() *manifest.Provider {
 	return &manifest.Provider{API: manifest.APIAnthropicMessages, BaseURL: "http://127.0.0.1:4000", KeyEnv: "LITELLM_VIRTUAL_KEY",

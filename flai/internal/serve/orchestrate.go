@@ -473,7 +473,7 @@ func (r *orchestrator) journalStop(at, detail string) {
 // default when none is set (ADR-0261). It is refused when the harness
 // refuses the request, as claude-code
 // does without the project's orchestrator definition, and when the agent's
-// provider cannot be had or its key is not set (ADR-0129). A refusal that is
+// harness's provider is not whole or its key is not set (ADR-0369). A refusal that is
 // said, the one returned last time, is not recorded, journalled, or logged
 // again. queue says the merge queue batches for the project, which the
 // orchestrator's prompt then says, so that it enqueues the stories it has
