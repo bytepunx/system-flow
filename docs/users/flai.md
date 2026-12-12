@@ -1,6 +1,6 @@
 ---
 title: flai CLI
-updated: 2026-12-11
+updated: 2026-12-12
 status: active
 ---
 
@@ -531,6 +531,30 @@ The start is refused when one of these holds. The refusal is recorded as a start
 | The variable `key_env` names is unset or empty in `flai serve`'s environment | Set it in the environment `flai host` or `flai serve` runs in ([operator guide](../operators/index.md#starting-an-agent-when-a-story-becomes-ready)), or name the variable that holds the key with `flai serve agent harness <name> --key-env` |
 
 An agent on a harness with no provider is started as before: the harness uses its own default. `CLAUDE_CODE_SUBAGENT_MODEL` is not set, and the `fallback_model` option is not checked against the provider's models.
+
+#### Testing a harness before an agent starts on it
+
+```bash
+flai serve agent harness test "Claude Code (Default)"
+flai serve agent harness test LiteLLM --json
+flai serve agent harness test Sandbox --project /home/me/src/other
+```
+
+A typo in a harness's program, arguments, image, or provider otherwise shows only when an agent fails to start on it. `flai serve agent harness test <name>` checks a harness the project lists, as the project reads it, without starting an agent. It makes no model call, so it costs nothing. Whether a login is still valid is left to the start, which [the budget state](../../design/system/flai-cli.md#the-hosts-budget-state) already handles. It runs these checks, in this order:
+
+| Check | What it checks | Skipped when |
+|-------|----------------|--------------|
+| `program` | The program is found on `PATH`: the harness's `--program`, else its type's default (`claude`, `opencode`, or `docker`), or the host's command for a harness of type `command` | Never |
+| `version` | The program answers `--version` | The program was not found; type `command`, whose program flai cannot ask |
+| `args` | Each flag the harness passes, yours or the adapter's default ones, is a flag the program's help lists: `claude --help`, or `opencode run --help` | Types `container` and `command`, whose programs cannot say; the program was not found, or its help lists no flags |
+| `guard` | For `claude-code`, a hook in the project's `.claude/settings.json` runs `flai guard`, and the flai it runs is found: on `PATH` for `flai guard`, or as an executable file for a script path such as `scripts/flai.sh`. For `opencode`, the project has `.opencode/plugins/flai-guard.js` and `flai` is on `PATH` | `--guard none`; type `command`, which runs no guard; type `container`, whose guard is the image's own flai |
+| `image` | Each image the container harness runs is on this host (`docker image inspect`): flai's default image for each inner harness, or the one `--image` names | Any type but `container`; `docker` was not found |
+| `provider_key` | The variable `key_env` names is set. The check never prints its value | The harness carries no provider |
+| `base_url` | The provider's `base_url` is an absolute `http` or `https` URL with no user or password in it | The harness carries no provider |
+
+Each check answers passed, failed, or skipped. A failed check says what is wrong and the setting or command that fixes it, such as `flai serve agent harness "Claude Code (fast)" --program <path>`, `flai image ensure`, or setting the key's variable in `flai serve`'s environment. A skipped check says why. A harness whose type flai has no adapter for answers one failed check, `type`. The command prints one line per check, and each fix on the line after its check. With `--json` it prints `harness`, `type`, `passed`, and `checks`, each check with its `name`, `state`, `detail`, and, when it failed, `fix`. It exits 0 when no check failed and 1 when one did, after printing every check. A name the project does not list is refused, naming those it does, with exit 1 and nothing on standard output. Run by hand, the command reads your shell's `PATH` and environment. Run through the dashboard, it reads `flai serve`'s, which is the environment an agent starts with. Since `test` is the subcommand, a harness named `test` cannot be shown or changed with `flai serve agent harness test`.
+
+The host API gives the dashboard the same test: `settings.harness_test` with `{"name": "<harness>"}` answers the same result, a failed check included. It is a read, so it needs no host action ([the design](../../design/system/flai-cli.md#named-harnesses-adr-0367)).
 
 #### In a container: the container harness
 
