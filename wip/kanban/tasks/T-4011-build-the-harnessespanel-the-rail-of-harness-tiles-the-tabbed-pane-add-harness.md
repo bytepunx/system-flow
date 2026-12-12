@@ -3,15 +3,21 @@ id: T-4011
 type: task
 nature: feature
 title: "Build the HarnessesPanel: the rail of harness tiles, the tabbed pane, Add harness, the tile menu, and Test"
-status: backlog
+status: in-progress
 parent: S-0948
 owner: alex
 created: 2026-12-11T19:14:08Z
-updated: 2026-12-11T19:14:08Z
-transitions: []
+updated: 2026-12-12T22:05:25Z
+transitions:
+  - to: ready
+    at: 2026-12-12T22:05:20Z
+    by: agent-S-0948
+  - to: in-progress
+    at: 2026-12-12T22:05:20Z
+    by: agent-S-0948
 stream: S-0948
 tags: [dashboard]
-touches: [flaiover/src/lib/components/HarnessesPanel.svelte, flaiover/src/lib/components/HarnessesPanel.svelte.test.ts, flaiover/src/lib/components/SettingsPanel.svelte, flaiover/src/lib/components/SettingsPanel.svelte.test.ts, flaiover/src/lib/settingspages.ts, flaiover/src/lib/settingspages.test.ts, design/components/flaiover/src/lib/components/HarnessesPanel.examples.json]
+touches: [flaiover/src/lib/components/HarnessesPanel.svelte, flaiover/src/lib/components/HarnessesPanel.svelte.test.ts, flaiover/src/lib/components/SettingsPanel.svelte, flaiover/src/lib/components/SettingsPanel.svelte.test.ts, flaiover/src/lib/settingspages.ts, flaiover/src/lib/settingspages.test.ts, design/components/flaiover/src/lib/components/HarnessesPanel.examples.json, flaiover/src/routes/api/settings/settings.test.ts]
 after: [T-4010]
 ---
 # T-4011 Build the HarnessesPanel: the rail of harness tiles, the tabbed pane, Add harness, the tile menu, and Test

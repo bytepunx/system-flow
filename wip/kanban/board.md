@@ -7,9 +7,8 @@ wip_limits:
   in-progress: 2
   review: 2
 order:
-  - S-0949
-  - S-0953
   - S-0954
+  - S-0953
   - S-0955
   - S-0956
 ---

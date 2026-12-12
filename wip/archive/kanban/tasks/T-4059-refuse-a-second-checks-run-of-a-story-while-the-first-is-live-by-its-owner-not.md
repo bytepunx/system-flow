@@ -3,11 +3,11 @@ id: T-4059
 type: task
 nature: remediation
 title: Refuse a second checks run of a story while the first is live by its owner, not only by its check's PID
-status: in-progress
+status: done
 parent: S-0935
 owner: alex
 created: 2026-12-12T21:48:14Z
-updated: 2026-12-12T21:48:25Z
+updated: 2026-12-12T21:56:35Z
 transitions:
   - to: ready
     at: 2026-12-12T21:48:17Z
@@ -15,9 +15,24 @@ transitions:
   - to: in-progress
     at: 2026-12-12T21:48:17Z
     by: agent-S-0935
+  - to: done
+    at: 2026-12-12T21:56:35Z
+    by: agent-S-0935
 stream: S-0935
 tags: []
-touches: [flai/internal/serve/checks.go, flai/internal/serve/checks_test.go]
+touches: [flai/internal/serve/checks.go, flai/internal/serve/checks_test.go, design/system/flai-cli.md]
+usage:
+  source: log
+  seconds: 498
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 37
+      output: 4550
+      cache_read: 3270255
+      cache_write: 77958
+      cost: 1.3689
 ---
 # T-4059 Refuse a second checks run of a story while the first is live by its owner, not only by its check's PID
 

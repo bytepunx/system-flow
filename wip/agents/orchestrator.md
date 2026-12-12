@@ -1,9 +1,9 @@
 ---
 kind: orchestrator
-accrued_cost: 2439.1269
-accrued_seconds: 1611147
-tasks_completed: 5229
-last_run: 2026-12-12T21:50:07Z
+accrued_cost: 2440.1876
+accrued_seconds: 1611338
+tasks_completed: 5236
+last_run: 2026-12-12T21:58:17Z
 ---
 
 # Orchestrator activity
@@ -36643,6 +36643,55 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: S-0944
 - Seconds: 108
 - Cost: 0.5891 USD, estimated
+
+### 2026-12-12T21:50:47Z
+
+- Summary: Published under threshold policy (count 1 >= 1, value 61.14 < 1000): flai 1.119.0 -> 1.120.0 (tag flai/v1.120.0), template 1.1.72 -> 1.1.73 (system-flow-template v1.1.73, 8b8bfa4); bundled S-0944.
+- Items: S-0944
+- Seconds: 40
+- Cost: 0.0425 USD, estimated
+
+### 2026-12-12T21:51:23Z
+
+- Summary: Ready reason: applied wsjf order after S-0948 left ready (S-0954 65.51/h, then S-0949, S-0953, S-0955, S-0956 at 65.5/h). Did not promote S-0241, promote_candidates' only candidate (12.5/h): it is blocked and its Notes say not to move it to ready until a headless session offers forks (TH-1165 still open with the operator).
+- Items: S-0954, S-0949, S-0953, S-0955, S-0956, S-0241
+- Seconds: 36
+- Cost: 0.1864 USD, estimated
+
+### 2026-12-12T21:51:51Z
+
+- Summary: I accepted S-0944 and published it as flai 1.120.0 and template 1.1.73. Both start-prompt reasons are dealt with, and I've logged every action in `wip/agents/orchestrator.md`.
+- Items: none
+- Seconds: 28
+- Cost: 0.2006 USD, estimated
+
+### 2026-12-12T21:52:14Z
+
+- Summary: release-due S-0944: release_evaluate (threshold, 1000 USD or 1 story) not met: 0 stories pending, 0 USD, so no publish. reordered: applied flai order --by wsjf; the order already matched (S-0954 65.51/h, S-0949 65.5/h, S-0953 65.5/h, S-0955 65.5/h, S-0956 65.5/h). Did not promote S-0241, the only candidate (rank 1, 12.5/h): it is blocked, and its Notes and TH-1165 say it stays out of ready until a headless session offers forks.
+- Items: S-0944, S-0954, S-0949, S-0953, S-0955, S-0956, S-0241
+- Seconds: 18
+- Cost: 0.1083 USD, estimated
+
+### 2026-12-12T21:52:40Z
+
+- Summary: I published no release and moved no story. Nothing has been accepted since the last release, and the ready column was already in policy order.
+- Items: none
+- Seconds: 26
+- Cost: 0.1837 USD, estimated
+
+### 2026-12-12T21:57:48Z
+
+- Summary: Resolved TH-1450, which I opened: S-0935 needs no planner run. The operator moved it to ready without a plan, and agent-S-0935 wrote and closed its one task, T-4059, with both criteria ticked.
+- Items: S-0935
+- Seconds: 14
+- Cost: 0.0838 USD, estimated
+
+### 2026-12-12T21:58:17Z
+
+- Summary: I've closed TH-1450. S-0935 no longer needs its planner started again.
+- Items: none
+- Seconds: 29
+- Cost: 0.2554 USD, estimated
 
 ## Refusals
 

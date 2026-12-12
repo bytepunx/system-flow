@@ -3,12 +3,18 @@ id: T-4013
 type: task
 nature: feature
 title: "Work out the Agents page's model: a tile per agent with its enablement, model, and harness, and the manifest keys each change sets"
-status: backlog
+status: in-progress
 parent: S-0949
 owner: alex
 created: 2026-12-11T19:14:18Z
-updated: 2026-12-11T19:14:18Z
-transitions: []
+updated: 2026-12-12T22:14:12Z
+transitions:
+  - to: ready
+    at: 2026-12-12T22:14:09Z
+    by: agent-S-0949
+  - to: in-progress
+    at: 2026-12-12T22:14:12Z
+    by: agent-S-0949
 stream: S-0949
 tags: [dashboard]
 touches: [flaiover/src/lib/agents.ts, flaiover/src/lib/agents.test.ts, flaiover/src/lib/settings.ts, flaiover/src/lib/settings.test.ts]

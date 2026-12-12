@@ -25,9 +25,26 @@ agent:
   config:
     effort: high
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 875
+  estimated: true
+  priced_by: estimate
+  turns:
+    - day: 2026-12-12
+      work: 18
+  subagents:
+    - type: general-purpose
+      runs: 1
+      calls: 56
+      cost: 3.0919
+      last: 2026-12-12T21:51:33Z
+  models:
+    - model: claude-opus-5-5
+      input: 152
+      output: 840
+      cache_read: 10498073
+      cache_write: 438141
+      cost: 4.3851
   strategic:
     - kind: orchestrator
       seconds: 9
