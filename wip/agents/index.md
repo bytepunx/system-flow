@@ -1,12 +1,13 @@
 ---
 title: Active streams
-updated: 2026-12-12T19:09:06Z
+updated: 2026-12-12T19:09:34Z
 ---
 
 # Active streams
 
 | Stream | Title | Status | Last agent | Updated |
 |--------|-------|--------|------------|---------|
+| [S-0944](S-0944.md) | Every agent names a project harness by its name and can be turned off, and each harness says which agents use it | in-progress | agent-S-0944 | 2026-12-12T19:09:32Z |
 
 ## Strategic agents
 
