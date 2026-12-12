@@ -22,7 +22,7 @@ export const SETTINGS_KINDS = [
 export type SettingsKind = (typeof SETTINGS_KINDS)[number];
 
 /** Settings questions that change nothing: asked of flai with no host action and no request ID. */
-export const SETTINGS_READS = ['shared_check'] as const;
+export const SETTINGS_READS = ['shared_check', 'harness_test'] as const;
 export type SettingsRead = (typeof SETTINGS_READS)[number];
 
 /**
@@ -179,6 +179,103 @@ export type HarnessProvider = {
 	models?: Record<string, string>;
 };
 
+/** The adapters a harness's type names, in flai's order (config.HarnessTypes). */
+export const HARNESS_TYPES = ['claude-code', 'command', 'container', 'opencode'] as const;
+export type HarnessType = (typeof HARNESS_TYPES)[number];
+
+/** The harness every project lists, which is never removed (ADR-0367 § 2). */
+export const DEFAULT_HARNESS = 'Claude Code (Default)';
+
+/** Where a harness of the project's list comes from: its own entry, every project's, or the defaults. */
+export type NamedHarnessFrom = 'project' | 'every project' | 'default';
+
+/**
+ * A harness of the project's list as settings.get gives it (ADR-0367, ADR-0372 § 5): its name, type,
+ * whether it is on and is Claude Code (Default), where its entry comes from, the settings it sets,
+ * absent where it sets none and its adapter's default stands, and used_by, the keys of the project's
+ * agents whose harness resolves to it, a disabled agent's too.
+ */
+export type NamedHarness = HarnessProvider & {
+	name: string;
+	type: string;
+	enabled: boolean;
+	default: boolean;
+	from: NamedHarnessFrom;
+	program?: string;
+	args?: string[];
+	guard?: string;
+	deny_protected?: boolean;
+	/** The container harness's image for each inner harness, by its name. */
+	images?: Record<string, string>;
+	network?: string;
+	login?: string;
+	/** Folders outside the project its agents may read and write (ADR-0289). */
+	outside?: string[];
+	guard_capable?: boolean;
+	ask_capable?: boolean;
+	used_by: string[];
+};
+
+/**
+ * One of the project's agents (ADR-0372 § 5): its key, such as planning.agent, the harness it names
+ * or falls back to, the harness that resolves to, empty for none, its model, and whether it is on.
+ */
+export type AgentUse = {
+	key: string;
+	harness: string;
+	resolved: string;
+	model: string;
+	enabled: boolean;
+};
+
+/** One check of a harness's probe (S-0946): passed, failed with its fix, or skipped with why. */
+export type HarnessCheck = {
+	name: string;
+	state: 'passed' | 'failed' | 'skipped';
+	detail: string;
+	fix?: string;
+};
+
+/** What settings.harness_test answers: the harness, its type, whether no check failed, each check. */
+export type HarnessProbe = {
+	harness: string;
+	type: string;
+	passed: boolean;
+	checks: HarnessCheck[];
+};
+
+/**
+ * What settings.harness is asked (ADR-0367 § 4): add with type, clone, enabled, remove, and reset
+ * each alone; or the settings to change, a field left out left as it is. everywhere saves every
+ * project's entry, and is refused with add, clone, enabled, and remove.
+ */
+export type HarnessChange = HarnessProviderChange & {
+	kind: 'harness';
+	name: string;
+	add?: true;
+	type?: string;
+	clone?: string;
+	enabled?: boolean;
+	remove?: true;
+	reset?: true;
+	program?: string;
+	args?: string[];
+	guard?: string;
+	deny_protected?: boolean;
+	everywhere?: true;
+};
+
+/** What settings.agent is asked for a command harness: the agents' name, and the command or null. */
+export type AgentCommandChange = {
+	kind: 'agent';
+	name?: string;
+	command?: string[] | null;
+	everywhere?: true;
+};
+
+/** What settings.harness_test is asked: the harness of the project to probe. */
+export type HarnessTestAsk = { kind: 'harness_test'; name: string };
+
 /** The APIs a harness's provider may speak, in flai's order (manifest.ProviderAPIs). */
 export const PROVIDER_APIS = ['anthropic-messages', 'openai-chat', 'openai-responses'] as const;
 
@@ -327,6 +424,14 @@ export type SettingsView = {
 			command_from?: AgentFrom;
 			/** The host-wide fallback, every project's, that a project with no entry reads (ADR-0261). */
 			everywhere?: { name: string; command: string[]; harnesses: Record<string, Harness> };
+			/** The project's harnesses by name, Claude Code (Default) first (ADR-0367); absent before it. */
+			named_harnesses?: NamedHarness[];
+			/** The project's agents, each with the harness it resolves to (ADR-0372 § 5). */
+			agents?: AgentUse[];
+			/** How many agents the project has, the denominator of a harness's 3/5. */
+			agents_count?: number;
+			/** Why the agents could not be read, when the project's manifest cannot be. */
+			agents_error?: string;
 		};
 		/**
 		 * This project's own checks on this host, as settings.check and settings.checks_timeout write

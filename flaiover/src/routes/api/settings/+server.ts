@@ -4,6 +4,7 @@ import { authDisabled, isSecure, sessionCookie, setToken } from '$lib/server/aut
 import {
 	SETTINGS_KINDS,
 	SETTINGS_READS,
+	type HarnessProbe,
 	type SettingsKind,
 	type SettingsRead,
 	type SettingsView,
@@ -35,6 +36,9 @@ export const GET: RequestHandler = () => respond(() => repo().ask<SettingsView>(
  * comes back as subproject, since every answer's project is this project's name and key (ADR-0024).
  * check and checks_timeout change this project's own checks alone (ADR-0341 §1, §2): the request
  * names its project as every one does, and flai writes that project's entry.
+ * harness adds, clones, turns on or off, removes, resets, or changes a harness of the project's list
+ * (ADR-0367); harness_test (S-0946) is a read like shared_check, with no host action: it answers the
+ * probe, {harness, type, passed, checks}, a failed check included, as flai gives it.
  */
 export const POST: RequestHandler = async ({ request, url }) => {
 	const body = (await request.json().catch(() => ({}))) as Record<string, unknown>;
@@ -46,6 +50,12 @@ export const POST: RequestHandler = async ({ request, url }) => {
 		if (kind === 'subproject' && 'subproject_kind' in params) {
 			params.kind = params.subproject_kind;
 			delete params.subproject_kind;
+		}
+		if (kind === 'harness_test') {
+			const { data, warnings } = await repo().run<HarnessProbe>('settings.harness_test', params, {
+				timeoutMs: 60000
+			});
+			return { ...data, warnings };
 		}
 		if (SETTINGS_READS.includes(kind as SettingsRead)) {
 			const { data, warnings } = await repo().run<SharedCheck[]>(`settings.${kind}`, params);

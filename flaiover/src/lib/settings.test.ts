@@ -1,7 +1,17 @@
 // S-0595, ADR-0263: the kluster: block's components as the page edits them, a name and its build
 // one argument a line, and as settings.manifest takes them, a list of {name, build}.
 import { describe, expect, it } from 'vitest';
-import { componentList, componentRows, sameComponents } from './settings';
+import {
+	DEFAULT_HARNESS,
+	HARNESS_TYPES,
+	SETTINGS_KINDS,
+	SETTINGS_READS,
+	allowed,
+	componentList,
+	componentRows,
+	sameComponents,
+	type SettingsView
+} from './settings';
 
 describe('the components of the kluster: block (S-0595)', () => {
 	it('reads the rows from the list the manifest has', () => {
@@ -50,5 +60,30 @@ describe('the components of the kluster: block (S-0595)', () => {
 		expect(sameComponents(a, [a[0]])).toBe(false);
 		expect(sameComponents(a, [a[0], { name: 'web', build: ['b'] }])).toBe(false);
 		expect(sameComponents([], [])).toBe(true);
+	});
+});
+
+describe('the harness change kinds (S-0948)', () => {
+	const view: SettingsView = {
+		here: true,
+		everywhere: false,
+		enable: 'flai serve action enable settings',
+		enable_everywhere: 'flai serve action enable settings --all-projects'
+	};
+
+	it('sends every harness change as harness, and test as a read', () => {
+		expect(SETTINGS_KINDS).toContain('harness');
+		expect(SETTINGS_READS).toContain('harness_test');
+		expect(SETTINGS_KINDS as readonly string[]).not.toContain('harness_test');
+	});
+
+	it("gates a harness change on the settings action, every project's when everywhere", () => {
+		expect(allowed(view, 'harness')).toEqual({ ok: true, enable: view.enable });
+		expect(allowed(view, 'harness', true)).toEqual({ ok: false, enable: view.enable_everywhere });
+	});
+
+	it("names flai's harness types and the harness every project lists", () => {
+		expect(HARNESS_TYPES).toEqual(['claude-code', 'command', 'container', 'opencode']);
+		expect(DEFAULT_HARNESS).toBe('Claude Code (Default)');
 	});
 });
