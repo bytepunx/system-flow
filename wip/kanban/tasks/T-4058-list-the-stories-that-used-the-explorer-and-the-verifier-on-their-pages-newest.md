@@ -3,16 +3,37 @@ id: T-4058
 type: task
 nature: feature
 title: List the stories that used the explorer and the verifier on their pages, newest first, from usage.subagents
-status: backlog
+status: done
 parent: S-0958
 owner: alex
 created: 2026-12-12T00:31:02Z
-updated: 2026-12-12T00:31:02Z
-transitions: []
+updated: 2026-12-12T08:21:38Z
+transitions:
+  - to: ready
+    at: 2026-12-12T08:08:18Z
+    by: agent-S-0958
+  - to: in-progress
+    at: 2026-12-12T08:08:18Z
+    by: agent-S-0958
+  - to: done
+    at: 2026-12-12T08:21:38Z
+    by: agent-S-0958
 stream: S-0958
 tags: [dashboard]
 touches: [flaiover/src/lib/storyagents.ts, flaiover/src/lib/storyagents.test.ts, "flaiover/src/routes/api/agents/[agent]/+server.ts", "flaiover/src/routes/api/agents/[agent]/agents.test.ts", flaiover/src/lib/components/StoryAgentsPage.svelte, flaiover/src/lib/components/StoryAgentsPage.svelte.test.ts, design/components/flaiover/src/lib/components/StoryAgentsPage.examples.json, design/system/flaiover-dashboard.md, docs/users/flaiover.md]
-after: [T-4057]
+after: [T-4056]
+usage:
+  source: log
+  seconds: 780
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-5
+      input: 125
+      output: 563
+      cache_read: 6246075
+      cache_write: 140375
+      cost: 2.5546
 ---
 # T-4058 List the stories that used the explorer and the verifier on their pages, newest first, from usage.subagents
 

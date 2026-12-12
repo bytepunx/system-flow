@@ -3,15 +3,18 @@ id: S-0957
 type: story
 nature: feature
 title: flai migrates host settings that a project now holds into each project's manifest, starting with agent.auto_restarts
-status: ready
+status: in-progress
 parent: E-0038
 owner: alex
 created: 2026-12-12T00:17:59Z
-updated: 2026-12-12T07:38:08Z
+updated: 2026-12-12T08:27:18Z
 transitions:
   - to: ready
     at: 2026-12-12T07:38:04Z
     by: orchestrator
+  - to: in-progress
+    at: 2026-12-12T08:27:18Z
+    by: agent-S-0957
 tags: [cli]
 topics: [settings, agents]
 touches: [flai/internal/hostmigrate/hostmigrate.go, flai/internal/hostmigrate/hostmigrate_test.go, flai/cmd/migrate.go, flai/cmd/migrate_settings.go, flai/cmd/migrate_settings_test.go, flai/internal/guard/hostconfig.go, flai/internal/guard/hostconfig_test.go, design/adrs/README.md, design/system/flai-cli.md, docs/operators/runbooks/migrate.md, docs/operators/settings.md, docs/users/flai.md, docs/users/flai-reference.md, design/adrs/0371-flai-migrate-settings-copies-a-host-setting-a-project-now-holds-into-each-served-project-s-manifest.md]
@@ -43,15 +46,15 @@ usage:
           cache_write: 338430
           cost: 5.0517
     - kind: orchestrator
-      seconds: 125
+      seconds: 165
       estimated: true
       models:
         - model: claude-opus-5-5
-          input: 46
-          output: 326
-          cache_read: 1505711
-          cache_write: 313696
-          cost: 0.6372
+          input: 56
+          output: 423
+          cache_read: 1990649
+          cache_write: 349768
+          cost: 0.8201
 cost_of_delay:
   value: 42.58
   by: system-flow

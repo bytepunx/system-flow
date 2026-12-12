@@ -1,9 +1,9 @@
 ---
 kind: orchestrator
-accrued_cost: 2433.0115
-accrued_seconds: 1610091
-tasks_completed: 5196
-last_run: 2026-12-12T07:27:39Z
+accrued_cost: 2435.9029
+accrued_seconds: 1610593
+tasks_completed: 5213
+last_run: 2026-12-12T07:45:13Z
 ---
 
 # Orchestrator activity
@@ -36413,6 +36413,125 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Seconds: 22
 - Cost: 0.3487 USD, estimated
 
+### 2026-12-12T07:29:22Z
+
+- Summary: review:S-0951: alex accepted S-0951 by hand at 07:28:32Z while I was verifying it, so there was nothing to accept. The close-out had passed at 4d33ea6, and the verifier passed all 5 criteria. release_evaluate under threshold is not met: 0 pending (research, ADR-0025), so nothing was published.
+- Items: S-0951
+- Seconds: 65
+- Cost: 0.5239 USD, estimated
+
+### 2026-12-12T07:29:40Z
+
+- Summary: ready-empty: promoted S-0946 (wsjf 48/h, rank 1) and S-0958 (47.09/h, rank 2) to ready, and agents pulled both into in-progress (2/2). S-0241 was skipped: it is blocked and its Notes forbid ready until forks exist (TH-1165). Applied the wsjf order: S-0944.
+- Items: S-0946, S-0958, S-0944
+- Seconds: 18
+- Cost: 0.0000 USD
+
+### 2026-12-12T07:29:57Z
+
+- Summary: Started E-0038's planner (plan_backlog_epics). flai plan --candidates listed E-0038 as planned before, with alex writing on TH-1464 since: he deferred the testing and close-out agents, a change to the plan that S-0952 builds on. Resolved my own TH-1459, since the S-0951 decision it waited for is on main.
+- Items: E-0038, S-0952
+- Seconds: 17
+- Cost: 0.0000 USD
+
+### 2026-12-12T07:30:26Z
+
+- Summary: Both reasons are handled.
+- Items: none
+- Seconds: 29
+- Cost: 0.2184 USD, estimated
+
+### 2026-12-12T07:34:50Z
+
+- Summary: Left drafts S-0953 to S-0957 as drafts. flai promote --drafts lists all five complete at wsjf 65.5/h. S-0953 to S-0956 still rest on TH-1458's assumption 5, which the operator has not confirmed; my threads TH-1460 to TH-1463 already say so. The new edits only recompute cost of delay after S-0952 was cancelled, so nothing changes. S-0957's planner (planner-S-0957) is replanning it now, after the operator edited its touches, so I am not finalizing it mid-run. TH-1466 stays open until the planner ends and TH-1467 is settled.
+- Items: S-0953, S-0954, S-0955, S-0956, S-0957
+- Seconds: 51
+- Cost: 0.2915 USD, estimated
+
+### 2026-12-12T07:35:16Z
+
+- Summary: I finalized none of the five drafts (S-0953 to S-0957). All five stay drafts, though `flai promote --drafts` lists each as complete at 65.5/h under the wsjf policy.
+- Items: none
+- Seconds: 26
+- Cost: 0.2003 USD, estimated
+
+### 2026-12-12T07:35:54Z
+
+- Summary: Recommended an answer on TH-1471, citing design/system/workflow-agents.md § Decision
+- Items: none
+- Seconds: 34
+- Cost: 0.1473 USD, estimated
+
+### 2026-12-12T07:36:16Z
+
+- Summary: TH-1471 (E-0038 replanned after TH-1464): recommended, operator-only, that the operator add a deferral line under E-0038's "Missing Agent Types" (their Outcome words), that S-0949 stays as finalized, and that the plan stands with no split, merge, add, or drop; figures are flai cod's over E-0038's 500 USD/week input; source design/system/workflow-agents.md § Decision
+- Items: E-0038, S-0949
+- Seconds: 22
+- Cost: 0.0353 USD, estimated
+
+### 2026-12-12T07:36:45Z
+
+- Summary: I posted a recommendation on TH-1471. It needs your answer, and flai serve won't confirm it for you.
+- Items: none
+- Seconds: 29
+- Cost: 0.1291 USD, estimated
+
+### 2026-12-12T07:37:42Z
+
+- Summary: Finalized draft S-0957 under finalize_drafts: flai promote --drafts lists it complete (2nd by wsjf), 6 criteria, 14 file touches, 39m forecast, 42.58 USD/week; TH-1465 resolved with S-0950 accepted, so the hold on TH-1466 is gone; resolved TH-1466.
+- Items: S-0957
+- Seconds: 36
+- Cost: 0.2191 USD, estimated
+
+### 2026-12-12T07:38:14Z
+
+- Summary: Recommended an answer on TH-1467, citing design/adrs/0078-an-accepted-epic-contributes-no-release-bump-of-its-own-its-stories-carry-theirs.md § Decision
+- Items: S-0957
+- Seconds: 32
+- Cost: 0.1259 USD, estimated
+
+### 2026-12-12T07:38:33Z
+
+- Summary: Promoted S-0957 to ready under promote_to_ready (candidate 1, wsjf 65.51/h; ready 2 of 10) and applied flai order --by wsjf (S-0957, S-0944). On TH-1467 (planner-S-0957), restated my recommendation on question 1 (host fallback kept, a later major release retires it, per ADR-0078) and approved the unchanged plan; left the thread open for the operator's decision.
+- Items: S-0957
+- Seconds: 19
+- Cost: 0.0000 USD
+
+### 2026-12-12T07:39:00Z
+
+- Summary: S-0957 is finalized and first in the ready column. Question 1 on TH-1467 still needs your decision.
+- Items: none
+- Seconds: 27
+- Cost: 0.2305 USD, estimated
+
+### 2026-12-12T07:39:25Z
+
+- Summary: Pull order changed: ready already in wsjf order (S-0957 65.51/h, S-0944 65.51/h), so nothing applied. Did not promote S-0241, the only candidate (12.5/h): it is blocked until a headless session offers forks, its Notes say not to move it to ready, and the operator moved it back on 2026-11-01 (TH-1165).
+- Items: S-0957, S-0944, S-0241
+- Seconds: 14
+- Cost: 0.1045 USD, estimated
+
+### 2026-12-12T07:39:50Z
+
+- Summary: The ready column was already in policy order, so I changed nothing.
+- Items: none
+- Seconds: 25
+- Cost: 0.2375 USD, estimated
+
+### 2026-12-12T07:44:48Z
+
+- Summary: planned:E-0038: changed nothing. The planner's replan after TH-1464 is already covered by my recommendation on TH-1471 (07:35). flai promote --drafts lists S-0953 to S-0956 as complete, but they stay drafts until the operator answers TH-1458's assumption 5 (TH-1460 to TH-1463 say so already). promote_candidates lists only S-0241 (12.5/h), left in backlog because it is blocked until a headless session offers forks (TH-1165). S-0948 and S-0949 are held on after S-0944. The ready order by wsjf already matches (S-0957 65.51/h, S-0944 65.51/h). flai plan --candidates: nothing to plan.
+- Items: E-0038, S-0953, S-0954, S-0955, S-0956, S-0948, S-0949, S-0957, S-0944, S-0241
+- Seconds: 33
+- Cost: 0.2224 USD, estimated
+
+### 2026-12-12T07:45:13Z
+
+- Summary: I changed nothing for the E-0038 replan (planned:E-0038). My recommendation on TH-1471 at 07:35 already covers it.
+- Items: none
+- Seconds: 25
+- Cost: 0.2057 USD, estimated
+
 ## Refusals
 
 ### 2026-10-06T22:33:18Z
@@ -37248,4 +37367,9 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 ### 2026-12-11T08:57:29Z
 
 - Call: `git range-diff 7649bf468d0e~3..7649bf468d0e story/S-0940~3..story/S-0940`
+- Needs: none
+
+### 2026-12-12T07:28:37Z
+
+- Call: `git show-ref`
 - Needs: none

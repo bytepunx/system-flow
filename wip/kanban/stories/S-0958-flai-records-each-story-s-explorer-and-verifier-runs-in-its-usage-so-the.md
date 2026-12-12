@@ -3,15 +3,21 @@ id: S-0958
 type: story
 nature: feature
 title: flai records each story's explorer and verifier runs in its usage, so the Explorer and Verifier pages list the stories that used them
-status: backlog
+status: in-progress
 parent: E-0038
 owner: alex
 created: 2026-12-12T00:18:05Z
-updated: 2026-12-12T07:28:33Z
-transitions: []
+updated: 2026-12-12T08:21:20Z
+transitions:
+  - to: ready
+    at: 2026-12-12T07:28:59Z
+    by: orchestrator
+  - to: in-progress
+    at: 2026-12-12T07:29:09Z
+    by: agent-S-0958
 tags: [cli, dashboard]
 topics: [agents, usage, metrics]
-touches: [design/adrs/0370-a-story-s-usage-records-its-sub-agent-runs-per-subagent-type-with-their-calls-and-cost.md, design/adrs/README.md, design/system/work-hierarchy.md, design/system/metrics.md, flai/internal/usage/claudecode.go, flai/internal/usage/claudecode_test.go, flai/internal/usage/event.go, flai/internal/usage/log.go, flai/internal/usage/log_test.go, flai/internal/usage/usage.go, flai/internal/usage/usage_test.go, flai/internal/usage/subagents.go, flai/internal/usage/subagents_test.go, flai/internal/workitem/usage.go, flai/internal/workitem/usage_test.go, flai/internal/serve/usage_test.go, flai/internal/hostapi/subagents.go, flai/internal/hostapi/subagents_test.go, flai/internal/hostapi/hostapi.go, flai/internal/hostapi/writes_test.go, flai/internal/hostapi/guardreads_test.go, flai/internal/guard/guard_tables.go, design/system/flai-cli.md, flaiover/src/lib/server/agent.ts, flaiover/src/lib/storyagents.ts, flaiover/src/lib/storyagents.test.ts, "flaiover/src/routes/api/agents/[agent]/+server.ts", "flaiover/src/routes/api/agents/[agent]/agents.test.ts", flaiover/src/lib/components/StoryAgentsPage.svelte, flaiover/src/lib/components/StoryAgentsPage.svelte.test.ts, design/components/flaiover/src/lib/components/StoryAgentsPage.examples.json, design/system/flaiover-dashboard.md, docs/users/flaiover.md]
+touches: [design/adrs/0370-a-story-s-usage-records-its-sub-agent-runs-per-subagent-type-with-their-calls-and-cost.md, design/adrs/README.md, design/system/work-hierarchy.md, design/system/metrics.md, flai/internal/usage/claudecode.go, flai/internal/usage/claudecode_test.go, flai/internal/usage/event.go, flai/internal/usage/log.go, flai/internal/usage/usage.go, flai/internal/usage/subagents.go, flai/internal/usage/subagents_test.go, flai/internal/workitem/usage.go, flai/internal/workitem/usage_test.go, flai/internal/serve/usage_test.go, flai/internal/hostapi/subagents.go, flai/internal/hostapi/subagents_test.go, flai/internal/hostapi/hostapi.go, flai/internal/guard/guard_tables.go, design/system/flai-cli.md, flaiover/src/lib/server/agent.ts, flaiover/src/lib/storyagents.ts, flaiover/src/lib/storyagents.test.ts, "flaiover/src/routes/api/agents/[agent]/+server.ts", "flaiover/src/routes/api/agents/[agent]/agents.test.ts", flaiover/src/lib/components/StoryAgentsPage.svelte, flaiover/src/lib/components/StoryAgentsPage.svelte.test.ts, design/components/flaiover/src/lib/components/StoryAgentsPage.examples.json, design/system/flaiover-dashboard.md, docs/users/flaiover.md, flai/internal/workitem/fields_test.go, flai/internal/workitem/front-matter-fields.txt, flai/internal/workitem/store_test.go, design/adrs/0370-a-story-s-usage-records-its-sub-agent-runs-per-subagent-type-with-their-calls.md]
 after: [S-0950]
 agent:
   harness: claude-code
@@ -19,9 +25,20 @@ agent:
   config:
     effort: high
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 3132
+  estimated: true
+  priced_by: estimate
+  turns:
+    - day: 2026-12-12
+      work: 30
+  models:
+    - model: claude-opus-5-5
+      input: 342
+      output: 1641
+      cache_read: 17838505
+      cache_write: 849192
+      cost: 7.4753
   strategic:
     - kind: planner
       seconds: 375
@@ -71,8 +88,8 @@ The dashboard's Explorer and Verifier pages (S-0950) list the stories whose usag
 
 ## Acceptance criteria
 
-- [ ] When flai measures a story's usage, it counts the story's sub-agent runs per `subagent_type`, with their calls and cost, in the story's `usage`.
-- [ ] An ADR records the new usage field, and `design/system/work-hierarchy.md` and `design/system/metrics.md` describe it.
+- [x] When flai measures a story's usage, it counts the story's sub-agent runs per `subagent_type`, with their calls and cost, in the story's `usage`.
+- [x] An ADR records the new usage field, and `design/system/work-hierarchy.md` and `design/system/metrics.md` describe it.
 - [ ] The host API gives the dashboard the stories whose usage names a role, and the Explorer and Verifier pages list them, newest first.
 - [ ] The tests cover a story with explorer and verifier runs and a story with none.
 

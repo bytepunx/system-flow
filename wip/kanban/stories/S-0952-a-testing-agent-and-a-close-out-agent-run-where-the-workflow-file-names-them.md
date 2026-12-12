@@ -3,12 +3,15 @@ id: S-0952
 type: story
 nature: feature
 title: A testing agent and a close-out agent run where the workflow file names them, each on the harness and model the operator chose
-status: backlog
+status: cancelled
 parent: E-0038
 owner: alex
 created: 2026-12-11T19:10:29Z
-updated: 2026-12-12T07:28:33Z
-transitions: []
+updated: 2026-12-12T07:29:39Z
+transitions:
+  - to: cancelled
+    at: 2026-12-12T07:29:39Z
+    by: alex
 tags: [cli]
 topics: [agents, workflow, harness]
 touches: [flai/internal/workflow/workflow.go, flai/internal/workflow/runs.go, flai/internal/workflow/runs_test.go, flai/internal/workflow/validate.go, flai/internal/serve/statejob.go, flai/internal/serve/statejob_test.go, flai/internal/manifest/manifest_roles.go, flai/internal/manifest/settings.go, flai/internal/roles/roles.go, flai/internal/roles/roles_test.go, template/root/design/workflows/board.md, design/system/workflow.md, design/system/workflow-agents.md, docs/operators/settings.md, docs/users/flai.md]
@@ -88,3 +91,4 @@ Figures:
 
 - Forecast 37m, delivery 2026-12-12T04:05:00Z: `flai forecast` as given, 116 s per unit of size over 164 done feature stories on claude-opus-5-5 in the large band, times size 19. Kept until S-0951's decision lets the planner size it again.
 - Cost of delay 29.60 USD a week: `flai cod`, the 37m share of E-0038's 500 USD a week penalty over the epic's open stories' forecasts. Kept as computed.
+- 2026-12-12T07:29:39Z: moved to cancelled: deferring this feature until a later time when it is clearly beneficial

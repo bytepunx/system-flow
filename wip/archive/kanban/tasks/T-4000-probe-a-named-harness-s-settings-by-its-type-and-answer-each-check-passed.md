@@ -3,15 +3,36 @@ id: T-4000
 type: task
 nature: feature
 title: Probe a named harness's settings by its type and answer each check passed, failed with its fix, or skipped
-status: backlog
+status: done
 parent: S-0946
 owner: alex
 created: 2026-12-11T19:13:15Z
-updated: 2026-12-11T19:13:15Z
-transitions: []
+updated: 2026-12-12T07:53:20Z
+transitions:
+  - to: ready
+    at: 2026-12-12T07:31:43Z
+    by: agent-S-0946
+  - to: in-progress
+    at: 2026-12-12T07:31:43Z
+    by: agent-S-0946
+  - to: done
+    at: 2026-12-12T07:53:20Z
+    by: agent-S-0946
 stream: S-0946
 tags: [cli]
 touches: [flai/internal/harness/probe.go, flai/internal/harness/probe_test.go]
+usage:
+  source: log
+  seconds: 1297
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 37
+      output: 13854
+      cache_read: 2483561
+      cache_write: 126173
+      cost: 1.545
 ---
 # T-4000 Probe a named harness's settings by its type and answer each check passed, failed with its fix, or skipped
 

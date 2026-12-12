@@ -3,16 +3,36 @@ id: T-4056
 type: task
 nature: feature
 title: Read each Agent call's subagent_type and record the story's sub-agent runs, calls, and cost per type in usage.subagents
-status: backlog
+status: done
 parent: S-0958
 owner: alex
 created: 2026-12-12T00:30:43Z
-updated: 2026-12-12T00:30:43Z
-transitions: []
+updated: 2026-12-12T08:07:45Z
+transitions:
+  - to: ready
+    at: 2026-12-12T07:30:35Z
+    by: agent-S-0958
+  - to: in-progress
+    at: 2026-12-12T07:30:35Z
+    by: agent-S-0958
+  - to: done
+    at: 2026-12-12T08:07:45Z
+    by: agent-S-0958
 stream: S-0958
 tags: [cli]
-touches: [flai/internal/usage/claudecode.go, flai/internal/usage/claudecode_test.go, flai/internal/usage/event.go, flai/internal/usage/log.go, flai/internal/usage/log_test.go, flai/internal/usage/usage.go, flai/internal/usage/usage_test.go, flai/internal/usage/subagents.go, flai/internal/usage/subagents_test.go, flai/internal/workitem/usage.go, flai/internal/workitem/usage_test.go, flai/internal/serve/usage_test.go]
-after: [T-4055]
+touches: [flai/internal/usage/claudecode.go, flai/internal/usage/claudecode_test.go, flai/internal/usage/event.go, flai/internal/usage/log.go, flai/internal/usage/usage.go, flai/internal/usage/subagents.go, flai/internal/usage/subagents_test.go, flai/internal/workitem/usage.go, flai/internal/workitem/usage_test.go, flai/internal/workitem/front-matter-fields.txt, flai/internal/serve/usage_test.go, flai/internal/workitem/fields_test.go, flai/internal/workitem/store_test.go]
+usage:
+  source: log
+  seconds: 2230
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-5
+      input: 81
+      output: 457
+      cache_read: 4878887
+      cache_write: 289098
+      cost: 2.0672
 ---
 # T-4056 Read each Agent call's subagent_type and record the story's sub-agent runs, calls, and cost per type in usage.subagents
 

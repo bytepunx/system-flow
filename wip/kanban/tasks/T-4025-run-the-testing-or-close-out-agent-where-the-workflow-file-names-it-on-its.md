@@ -3,12 +3,15 @@ id: T-4025
 type: task
 nature: feature
 title: Run the testing or close-out agent where the workflow file names it, on its harness and model, and record its run
-status: backlog
+status: cancelled
 parent: S-0952
 owner: alex
 created: 2026-12-11T19:15:20Z
-updated: 2026-12-11T19:15:20Z
-transitions: []
+updated: 2026-12-12T07:29:39Z
+transitions:
+  - to: cancelled
+    at: 2026-12-12T07:29:39Z
+    by: alex
 stream: S-0952
 tags: [cli]
 touches: [flai/internal/serve/statejob.go, flai/internal/serve/statejob_test.go]
@@ -25,3 +28,4 @@ In `flai/internal/serve/statejob.go`, start the named agent where the workflow f
 `statejob_test.go` covers a run started, its outcome recorded, and a disabled agent skipped, with a fake harness, and `flai test` passes on `flai/internal/serve`.
 
 ## Notes
+- 2026-12-12T07:29:39Z: moved to cancelled: S-0952 cancelled: deferring this feature until a later time when it is clearly beneficial

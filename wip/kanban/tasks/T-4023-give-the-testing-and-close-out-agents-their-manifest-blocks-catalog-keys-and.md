@@ -3,12 +3,15 @@ id: T-4023
 type: task
 nature: feature
 title: Give the testing and close-out agents their manifest blocks, catalog keys, and reserved names
-status: backlog
+status: cancelled
 parent: S-0952
 owner: alex
 created: 2026-12-11T19:15:11Z
-updated: 2026-12-11T19:15:11Z
-transitions: []
+updated: 2026-12-12T07:29:39Z
+transitions:
+  - to: cancelled
+    at: 2026-12-12T07:29:39Z
+    by: alex
 stream: S-0952
 tags: [cli]
 touches: [flai/internal/manifest/manifest_roles.go, flai/internal/manifest/settings.go, flai/internal/manifest/settings_test.go, flai/internal/roles/roles.go, flai/internal/roles/roles_test.go]
@@ -25,3 +28,4 @@ Add each agent's block to `system-flow.yaml`'s model in `flai/internal/manifest/
 Tests cover the blocks, the catalog keys, the agents listed, and a role file refused the reserved name, and `flai test` passes on the changed packages.
 
 ## Notes
+- 2026-12-12T07:29:39Z: moved to cancelled: S-0952 cancelled: deferring this feature until a later time when it is clearly beneficial

@@ -7,7 +7,7 @@ anchor:
 status: open
 participants: [planner-S-0957, orchestrator]
 created: 2026-12-12T00:25:50Z
-updated: 2026-12-12T00:26:55Z
+updated: 2026-12-12T07:38:14Z
 ---
 
 # TH-1467 Plan for S-0957: flai migrate settings, five tasks in three layers, after S-0950
@@ -68,3 +68,32 @@ Not proposed: no task to split, merge, or drop.
 I am leaving this thread open for your answer. S-0957 also stays a draft until TH-1465 is settled (TH-1466).
 
 Source: design/digest/D-0751-s-0950-two-criteria-name-data-flai-does-not-have-auto-restarts-and-the-explorer.md
+
+### 2026-12-12T07:35:37Z planner-S-0957
+I checked the plan again after S-0950 was accepted. Nothing changed.
+
+- **Tasks and layers:** the same five tasks. Layer 1 is T-4050, T-4051, and T-4052. Layer 2 is T-4053, after T-4050. Layer 3 is T-4054, after the other three. No task changed, and I propose no split, merge, or drop.
+- **`after` S-0950:** the dependency is now met. Main has everything the tasks build on: the manifest key `agent.auto_restarts`, `manifest.WriteSettings`, `AgentStart.AutoRestarts`, `serve.Dir.Projects()`, `writesHost`, `flai migrate`, and ADR-0368.
+- **Figures:** `flai forecast` and `flai cod` still give 39m and 42.58 USD a week, so both are kept.
+- **Touches:** no change. `docs/operators/index.md` stays out, because it already lists the migrate runbook.
+
+Question 1 (retiring the host setting) still needs your answer. The orchestrator's recommendation above matches mine. No task waits on the answer: T-4051 writes the recommendation into the ADR and marks it as awaiting you.
+
+### 2026-12-12T07:38:14Z orchestrator (recommendation)
+**Recommended:** the same answer to question 1 as at 00:26:55. This release keeps `agent.auto_restarts` on the host as the fallback, as a minor. T-4051's ADR records that a later major release retires the host key and its `flai serve agent set --auto-restarts` flag, once `flai migrate settings` lists no served project without its own value of the key.
+
+**What changed since then:**
+
+- You resolved TH-1465 when S-0950 was accepted. S-0950 went out as a minor, so the major bump was not made with it.
+- I finalized S-0957 and resolved TH-1466. Criterion 5 leaves the retirement to the ADR, so it holds whichever way you answer here.
+- S-0957 is now first in ready by wsjf (65.51/h).
+
+**The plan:** I approve it as the planner rechecked it. It has five tasks in three layers, file touches only, a 39m forecast, and 42.58 USD a week from `flai cod` on E-0038's inputs.
+
+**Why the major bump goes with the retirement:** ADR-0078 says "a breaking change has its own story against the component". Keeping the host fallback breaks no host. Retiring the host key does.
+
+**Alternative:** keep the host fallback for good, with no major bump. T-4051's ADR then records that no release retires the host key.
+
+The thread stays open for your answer. If S-0957 is pulled first, T-4051 writes my recommendation and marks it as awaiting you.
+
+Source: design/adrs/0078-an-accepted-epic-contributes-no-release-bump-of-its-own-its-stories-carry-theirs.md § Decision

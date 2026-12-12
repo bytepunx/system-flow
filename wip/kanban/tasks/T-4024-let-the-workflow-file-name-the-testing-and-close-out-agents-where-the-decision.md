@@ -3,12 +3,15 @@ id: T-4024
 type: task
 nature: feature
 title: Let the workflow file name the testing and close-out agents where the decision says, and validate that use
-status: backlog
+status: cancelled
 parent: S-0952
 owner: alex
 created: 2026-12-11T19:15:15Z
-updated: 2026-12-11T19:15:15Z
-transitions: []
+updated: 2026-12-12T07:29:39Z
+transitions:
+  - to: cancelled
+    at: 2026-12-12T07:29:39Z
+    by: alex
 stream: S-0952
 tags: [cli]
 touches: [flai/internal/workflow/workflow.go, flai/internal/workflow/runs.go, flai/internal/workflow/runs_test.go, flai/internal/workflow/validate.go, template/root/design/workflows/board.md]
@@ -25,3 +28,4 @@ Extend the workflow file's schema in `flai/internal/workflow/workflow.go` and `r
 `runs_test.go` covers the parse, the validation's findings, and the baseline file, and `flai test` passes on `flai/internal/workflow` and the template tier.
 
 ## Notes
+- 2026-12-12T07:29:39Z: moved to cancelled: S-0952 cancelled: deferring this feature until a later time when it is clearly beneficial

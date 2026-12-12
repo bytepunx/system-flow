@@ -3,12 +3,18 @@ id: T-4050
 type: task
 nature: feature
 title: Keep a registry of host settings a project now holds and plan their migration per served project
-status: backlog
+status: in-progress
 parent: S-0957
 owner: alex
 created: 2026-12-12T00:23:40Z
-updated: 2026-12-12T00:23:40Z
-transitions: []
+updated: 2026-12-12T08:28:33Z
+transitions:
+  - to: ready
+    at: 2026-12-12T08:28:33Z
+    by: agent-S-0957
+  - to: in-progress
+    at: 2026-12-12T08:28:33Z
+    by: agent-S-0957
 stream: S-0957
 tags: [cli]
 touches: [flai/internal/hostmigrate/hostmigrate.go, flai/internal/hostmigrate/hostmigrate_test.go]

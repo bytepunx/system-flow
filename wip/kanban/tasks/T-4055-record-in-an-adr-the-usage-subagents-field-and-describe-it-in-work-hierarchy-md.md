@@ -3,15 +3,36 @@ id: T-4055
 type: task
 nature: feature
 title: Record in an ADR the usage.subagents field and describe it in work-hierarchy.md and metrics.md
-status: backlog
+status: done
 parent: S-0958
 owner: alex
 created: 2026-12-12T00:30:31Z
-updated: 2026-12-12T00:31:11Z
-transitions: []
+updated: 2026-12-12T08:08:10Z
+transitions:
+  - to: ready
+    at: 2026-12-12T07:30:34Z
+    by: agent-S-0958
+  - to: in-progress
+    at: 2026-12-12T07:30:35Z
+    by: agent-S-0958
+  - to: done
+    at: 2026-12-12T08:08:10Z
+    by: agent-S-0958
 stream: S-0958
 tags: [cli]
-touches: [design/adrs/0370-a-story-s-usage-records-its-sub-agent-runs-per-subagent-type-with-their-calls-and-cost.md, design/adrs/README.md, design/system/work-hierarchy.md, design/system/metrics.md]
+touches: [design/adrs/0370-a-story-s-usage-records-its-sub-agent-runs-per-subagent-type-with-their-calls.md, design/adrs/README.md, design/system/work-hierarchy.md, design/system/metrics.md]
+usage:
+  source: log
+  seconds: 2255
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-5
+      input: 51
+      output: 238
+      cache_read: 2771583
+      cache_write: 101107
+      cost: 1.1491
 ---
 # T-4055 Record in an ADR the usage.subagents field and describe it in work-hierarchy.md and metrics.md
 

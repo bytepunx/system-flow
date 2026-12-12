@@ -4,10 +4,10 @@ title: S-0957 stays a draft until you answer TH-1465 on the major bump
 anchor:
   path: wip/kanban/stories/S-0957-flai-migrates-host-settings-that-a-project-now-holds-into-each-project-s.md
   item: S-0957
-status: open
+status: resolved
 participants: [orchestrator]
 created: 2026-12-12T00:23:58Z
-updated: 2026-12-12T00:23:58Z
+updated: 2026-12-12T07:37:40Z
 ---
 
 # TH-1466 S-0957 stays a draft until you answer TH-1465 on the major bump
@@ -27,3 +27,6 @@ On wip/kanban/stories/S-0957-flai-migrates-host-settings-that-a-project-now-hold
 - Nothing is lost by waiting. S-0957 is `after` S-0950, which is still in progress, so it would be held in ready anyway.
 
 **What would change this:** your answer on TH-1465, flai serve confirming my recommendation there after 48h, or a word here to finalize S-0957 as it stands.
+
+### 2026-12-12T07:37:40Z orchestrator
+Resolved: TH-1465 is resolved: S-0950 was accepted and released as a minor. S-0957's criterion 5 leaves the retirement of the host setting, and any major bump, to its ADR, so it holds whatever TH-1467's question 1 decides. I finalized S-0957.

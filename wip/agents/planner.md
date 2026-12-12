@@ -1,9 +1,9 @@
 ---
 kind: planner
-accrued_cost: 1677.3197
-accrued_seconds: 199909
-tasks_completed: 393
-last_run: 2026-12-12T00:32:38Z
+accrued_cost: 1678.7628
+accrued_seconds: 200449
+tasks_completed: 395
+last_run: 2026-12-12T07:42:44Z
 ---
 
 # Planner activity
@@ -3136,3 +3136,19 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: S-0958, T-4055, T-4056, T-4057, T-4058
 - Seconds: 375
 - Cost: 2.3175 USD, estimated
+
+### 2026-12-12T07:35:50Z
+
+- Summary: I re-checked S-0957's plan now that S-0950 is accepted, and it still holds. I changed no task, created none, and wrote only an update to the story's `### Planning` notes.
+- Trigger: edited touches by system-flow
+- Items: S-0957
+- Seconds: 126
+- Cost: 1.3515 USD, estimated
+
+### 2026-12-12T07:42:44Z
+
+- Summary: Replanned E-0038 after TH-1464 deferred the testing and close-out agents (S-0952 already cancelled with T-4022–T-4026): created no stories or tasks; revisited S-0944, S-0948, S-0949, S-0953, S-0954, S-0955, S-0956, S-0957, recomputing their cost of delay over the 10 open stories and refreshing their `### Planning` figures; changed S-0957 and T-4051's ADR touch from 0369 to 0371; left S-0946 and S-0958 as they were (in progress); plan on TH-1471; a stalled preview command was stopped and is not needed.
+- Trigger: orchestrator; TH-1464
+- Items: E-0038, S-0944, S-0948, S-0949, S-0952, S-0953, S-0954, S-0955, S-0956, S-0957, S-0958, T-4000, T-4001, T-4002, T-4003, T-4022, T-4023, T-4024, T-4025, T-4026, T-4051, T-4055, T-4056, T-4058
+- Seconds: 414
+- Cost: 0.0916 USD, estimated

@@ -3,16 +3,37 @@ id: T-4057
 type: task
 nature: feature
 title: Serve the stories whose usage names a sub-agent type, newest first, through the host read usage.subagents
-status: backlog
+status: done
 parent: S-0958
 owner: alex
 created: 2026-12-12T00:30:52Z
-updated: 2026-12-12T00:30:52Z
-transitions: []
+updated: 2026-12-12T08:21:20Z
+transitions:
+  - to: ready
+    at: 2026-12-12T08:08:17Z
+    by: agent-S-0958
+  - to: in-progress
+    at: 2026-12-12T08:08:18Z
+    by: agent-S-0958
+  - to: done
+    at: 2026-12-12T08:21:20Z
+    by: agent-S-0958
 stream: S-0958
 tags: [cli]
-touches: [flai/internal/hostapi/subagents.go, flai/internal/hostapi/subagents_test.go, flai/internal/hostapi/hostapi.go, flai/internal/hostapi/writes_test.go, flai/internal/hostapi/guardreads_test.go, flai/internal/guard/guard_tables.go, flaiover/src/lib/server/agent.ts, design/system/flai-cli.md]
+touches: [flai/internal/hostapi/subagents.go, flai/internal/hostapi/subagents_test.go, flai/internal/hostapi/hostapi.go, flai/internal/guard/guard_tables.go, flaiover/src/lib/server/agent.ts, design/system/flai-cli.md]
 after: [T-4056]
+usage:
+  source: log
+  seconds: 780
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-5
+      input: 55
+      output: 264
+      cache_read: 1701164
+      cache_write: 79478
+      cost: 0.7123
 ---
 # T-4057 Serve the stories whose usage names a sub-agent type, newest first, through the host read usage.subagents
 

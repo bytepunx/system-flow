@@ -1,9 +1,9 @@
 ---
 kind: curator
-accrued_cost: 521.1292
-accrued_seconds: 88738
-tasks_completed: 374
-last_run: 2026-12-12T07:07:17Z
+accrued_cost: 521.8606
+accrued_seconds: 88789
+tasks_completed: 375
+last_run: 2026-12-12T07:29:30Z
 ---
 
 # Curator activity
@@ -3002,3 +3002,11 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: D-0476, D-0751
 - Seconds: 12
 - Cost: 0.0824 USD, estimated
+
+### 2026-12-12T07:29:30Z
+
+- Summary: I wrote no new entries this run. I merged S-0951 into D-0753 and marked D-0753 absorbed by `design/system/workflow-agents.md` § Decision. `flai digest compact` compacted none.
+- Trigger: accepted S-0951
+- Items: D-0753
+- Seconds: 51
+- Cost: 0.7314 USD, estimated

@@ -3,12 +3,18 @@ id: T-4052
 type: task
 nature: feature
 title: flai guard refuses flai migrate settings, but its listing and --dry-run, to every sub-agent and every session flai serve started
-status: backlog
+status: in-progress
 parent: S-0957
 owner: alex
 created: 2026-12-12T00:23:54Z
-updated: 2026-12-12T00:23:54Z
-transitions: []
+updated: 2026-12-12T08:28:34Z
+transitions:
+  - to: ready
+    at: 2026-12-12T08:28:34Z
+    by: agent-S-0957
+  - to: in-progress
+    at: 2026-12-12T08:28:34Z
+    by: agent-S-0957
 stream: S-0957
 tags: [cli]
 touches: [flai/internal/guard/hostconfig.go, flai/internal/guard/hostconfig_test.go]

@@ -3,12 +3,15 @@ id: T-4022
 type: task
 nature: feature
 title: Write the ADR for the testing and close-out agents as the operator decided them
-status: backlog
+status: cancelled
 parent: S-0952
 owner: alex
 created: 2026-12-11T19:15:06Z
-updated: 2026-12-11T19:15:06Z
-transitions: []
+updated: 2026-12-12T07:29:39Z
+transitions:
+  - to: cancelled
+    at: 2026-12-12T07:29:39Z
+    by: alex
 stream: S-0952
 tags: [cli]
 touches: [design/adrs/README.md]
@@ -24,3 +27,4 @@ Write an ADR with `flai adr new` that records the testing agent and the close-ou
 The ADR is written, accepted in the story's branch, and indexed, and it matches the recorded decision.
 
 ## Notes
+- 2026-12-12T07:29:39Z: moved to cancelled: S-0952 cancelled: deferring this feature until a later time when it is clearly beneficial
