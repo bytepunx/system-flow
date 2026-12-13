@@ -1,12 +1,14 @@
 ---
 title: Active streams
-updated: 2026-12-13T01:17:06Z
+updated: 2026-12-13T01:17:31Z
 ---
 
 # Active streams
 
 | Stream | Title | Status | Last agent | Updated |
 |--------|-------|--------|------------|---------|
+| [S-0954](S-0954.md) | The host API serves the assistant's conversations and tells the dashboard as a turn starts, writes, and ends | in-progress | agent-S-0954 | 2026-12-13T01:17:25Z |
+| [S-0956](S-0956.md) | The assistant's page under Agents holds its settings and a prompt editor for the project's additions to its baseline | in-progress | agent-S-0956 | 2026-12-13T01:17:31Z |
 
 ## Strategic agents
 

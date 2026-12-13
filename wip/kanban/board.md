@@ -7,9 +7,7 @@ wip_limits:
   in-progress: 2
   review: 2
 order:
-  - S-0954
   - S-0955
-  - S-0956
 ---
 
 # Board

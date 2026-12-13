@@ -3,15 +3,18 @@ id: S-0954
 type: story
 nature: feature
 title: The host API serves the assistant's conversations and tells the dashboard as a turn starts, writes, and ends
-status: ready
+status: in-progress
 parent: E-0038
 owner: alex
 created: 2026-12-11T19:11:07Z
-updated: 2026-12-13T01:17:06Z
+updated: 2026-12-13T01:17:25Z
 transitions:
   - to: ready
     at: 2026-12-12T19:10:01Z
     by: alex
+  - to: in-progress
+    at: 2026-12-13T01:17:25Z
+    by: agent-S-0954
 tags: [cli, dashboard]
 topics: [agents, assistant]
 touches: [flai/internal/serve/assistant.go, flai/internal/serve/assistant_test.go, flai/internal/serve/notify.go, flai/internal/serve/notify_test.go, flai/internal/hostapi/assistant.go, flai/internal/hostapi/assistant_test.go, flai/internal/hostapi/hostapi.go, flai/internal/hostapi/writes_host.go, flai/internal/hostapi/writes_actions.go, flai/internal/hostapi/contract_test.go, flaiover/src/lib/server/agent.ts, flaiover/src/lib/server/agent.test.ts, flaiover/src/lib/server/events-socket.ts, design/system/flaiover-dashboard.md, docs/operators/settings.md]

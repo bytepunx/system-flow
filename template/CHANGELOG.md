@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 1.1.74 - 2026-12-13
+
+- S-0953 flai runs the operator's assistant: conversations kept on the host, a turn per message on the assistant's harness, and the project's prompt added to the baseline (patch).
+
 ## 1.1.73 - 2026-12-12
 
 - S-0944 Every agent names a project harness by its name and can be turned off, and each harness says which agents use it (patch).
