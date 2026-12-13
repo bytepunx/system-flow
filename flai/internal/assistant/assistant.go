@@ -2,6 +2,7 @@ package assistant
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"strings"
 	"time"
@@ -61,6 +62,32 @@ type Starter interface {
 // the wait for a running turn is over, writes nothing, and its error is
 // returned as it is.
 func Send(ctx context.Context, s Store, starter Starter, id, text string, now func() time.Time) (Conversation, error) {
+	return SendWith(ctx, s, starter, id, text, SendOptions{Now: now})
+}
+
+// ErrTurnHeld is the error, under errors.Is, of a send that waited
+// SendOptions.TurnWait for the conversation's turn lock, held by a turn
+// that runs there or a message that waits for one, and wrote nothing.
+var ErrTurnHeld = errors.New("the conversation's turn lock is held")
+
+// SendOptions are how SendWith sends a message.
+type SendOptions struct {
+	// Now is the time each write is made at, time.Now when nil.
+	Now func() time.Time
+	// TurnWait is how long a message to a conversation waits for its turn
+	// lock before it is refused with ErrTurnHeld; with 0 it waits until the
+	// lock is free.
+	TurnWait time.Duration
+	// Sent, when set, is called once with the conversation as soon as the
+	// operator's message is in it and its turn lock held, before its turn
+	// runs; never when the send is refused or fails before.
+	Sent func(Conversation)
+}
+
+// SendWith is Send with its options: how long a message waits for the turn
+// lock, and what is told once the message is in the conversation.
+func SendWith(ctx context.Context, s Store, starter Starter, id, text string, opt SendOptions) (Conversation, error) {
+	now := opt.Now
 	if now == nil {
 		now = time.Now
 	}
@@ -70,11 +97,14 @@ func Send(ctx context.Context, s Store, starter Starter, id, text string, now fu
 	if err := starter.Check(); err != nil {
 		return Conversation{}, err
 	}
-	c, unlock, err := sendMessage(s, starter, id, text, now)
+	c, unlock, err := sendMessage(s, starter, id, text, now, opt.TurnWait)
 	if err != nil {
 		return Conversation{}, err
 	}
 	defer unlock()
+	if opt.Sent != nil {
+		opt.Sent(c)
+	}
 	req := TurnRequest{Conversation: c.ID, Message: text, Session: c.Session, Resume: c.Session != ""}
 	var marked error
 	res := starter.Run(ctx, req, func(pid int) {
@@ -99,11 +129,11 @@ func Send(ctx context.Context, s Store, starter Starter, id, text string, now fu
 }
 
 // sendMessage appends text, the operator's message, to conversation id
-// under its turn lock, waiting for a turn that runs there, and asks starter
-// to Check again once it has waited; or with no id starts a conversation
-// with it and takes its turn lock. It returns the conversation with the
-// message, and how to release the lock.
-func sendMessage(s Store, starter Starter, id, text string, now func() time.Time) (Conversation, func(), error) {
+// under its turn lock, waiting up to wait, or with 0 until it is free, for a
+// turn that runs there, and asks starter to Check again once it has waited;
+// or with no id starts a conversation with it and takes its turn lock. It
+// returns the conversation with the message, and how to release the lock.
+func sendMessage(s Store, starter Starter, id, text string, now func() time.Time, wait time.Duration) (Conversation, func(), error) {
 	if id == "" {
 		c, err := s.Create(text, now())
 		if err != nil {
@@ -115,7 +145,10 @@ func sendMessage(s Store, starter Starter, id, text string, now func() time.Time
 		}
 		return c, unlock, nil
 	}
-	unlock, err := s.LockTurn(id, 0)
+	unlock, err := s.LockTurn(id, wait)
+	if err != nil && wait > 0 && !errors.Is(err, ErrNotFound) {
+		return Conversation{}, nil, fmt.Errorf("%w: %w", ErrTurnHeld, err)
+	}
 	if err != nil {
 		return Conversation{}, nil, err
 	}

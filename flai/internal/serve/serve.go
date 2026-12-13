@@ -382,6 +382,9 @@ type running struct {
 	stop      context.CancelFunc
 	stopLooks context.CancelFunc
 	done      chan struct{}
+	// life is the project's own context, which stop ends: what an
+	// assistant's turn the dashboard sent runs under (ADR-0374 § 2).
+	life context.Context
 }
 
 // halt stops the project's client and waits for it.
@@ -581,6 +584,21 @@ func Run(ctx context.Context, o Options) error {
 	images := &imageVerdicts{by: map[string]ImageVerdict{}}
 	offered := &offers{o: o, running: map[string]*running{}, images: images}
 	var mu sync.Mutex
+	// The dashboard sends to the operator's assistant of a project served
+	// here, whose turn runs on under the project's context once its request
+	// is answered (ADR-0374 § 2); flai serve waits for the turns last, once
+	// every project's context has ended and so stopped its turn.
+	turns := newAssistantHost(func(key, root string) (Options, Entry, context.Context, bool) {
+		mu.Lock()
+		defer mu.Unlock()
+		r, ok := clients[root]
+		if !ok || r.entry.Key != key {
+			return Options{}, Entry{}, nil, false
+		}
+		return o, r.entry, r.life, true
+	})
+	o.Host.Assistant = turns
+	defer turns.wait()
 	// Each Claude Code that flai serve may start an agent with is checked
 	// against permission_prompt once (S-0286, ADR-0106): at the first look
 	// after it starts, and at a later look once the claude it runs has
@@ -734,7 +752,7 @@ func Run(ctx context.Context, o Options) error {
 			}
 			clientCtx, stop := context.WithCancel(ctx)
 			cctx, stopLooks := context.WithCancel(clientCtx)
-			r := &running{entry: e, client: o.NewClient(e, []byte(strings.TrimSpace(string(key)))), stop: stop, stopLooks: stopLooks, done: make(chan struct{})}
+			r := &running{entry: e, client: o.NewClient(e, []byte(strings.TrimSpace(string(key)))), stop: stop, stopLooks: stopLooks, done: make(chan struct{}), life: clientCtx}
 			// the allowance is read and the dashboard's image judged before each dial (S-0238, S-0239)
 			guard(o, images, e, r.client)
 			clients[root] = r

@@ -281,3 +281,56 @@ func TestSendRefusesAnEmptyMessageAndAMissingConversation(t *testing.T) {
 		t.Errorf("turns run = %d, want none", len(st.requests()))
 	}
 }
+
+func TestSendWithTellsSentOnceTheMessageIsInBeforeItsTurnRuns(t *testing.T) {
+	s, _ := newStore(t)
+	st := answering()
+	now := clock()
+	var told []Conversation
+	sent := func(c Conversation) {
+		told = append(told, c)
+		stored, err := s.Get(c.ID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if last := stored.Messages[len(stored.Messages)-1]; last.Author != AuthorOperator || len(st.requests()) != len(told)-1 {
+			t.Errorf("told before the message was in or after its turn ran: last %+v, turns %d", last, len(st.requests()))
+		}
+		if unlock, err := s.LockTurn(c.ID, 50*time.Millisecond); err == nil {
+			unlock()
+			t.Error("told while the turn lock was free")
+		}
+	}
+	first, err := SendWith(context.Background(), s, st, "", "First", SendOptions{Now: now, Sent: sent})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := SendWith(context.Background(), s, st, first.ID, "Second", SendOptions{Now: now, Sent: sent}); err != nil {
+		t.Fatal(err)
+	}
+	if len(told) != 2 || told[0].ID != first.ID || told[1].ID != first.ID || authors(told[1])[2] != "operator: Second" {
+		t.Errorf("told %+v, want the new conversation, then it with the second message", told)
+	}
+}
+
+func TestSendWithRefusesAHeldTurnLockOnceTurnWaitIsOver(t *testing.T) {
+	s, _ := newStore(t)
+	c := mustCreate(t, s, "First", t0)
+	unlock, err := s.LockTurn(c.ID, time.Second)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer unlock()
+	st := answering()
+	told := false
+	opt := SendOptions{Now: clock(), TurnWait: 50 * time.Millisecond, Sent: func(Conversation) { told = true }}
+	if _, err := SendWith(context.Background(), s, st, c.ID, "Again", opt); !errors.Is(err, ErrTurnHeld) {
+		t.Fatalf("err = %v, want ErrTurnHeld", err)
+	}
+	if got, _ := s.Get(c.ID); len(got.Messages) != 1 || told || len(st.requests()) != 0 {
+		t.Errorf("a refused message was written, told, or run: messages %+v, told %v, turns %d", got.Messages, told, len(st.requests()))
+	}
+	if _, err := SendWith(context.Background(), s, st, "c-20261212T230000Z-abcdef", "Hello", opt); !errors.Is(err, ErrNotFound) || errors.Is(err, ErrTurnHeld) {
+		t.Errorf("err = %v, want ErrNotFound alone", err)
+	}
+}
