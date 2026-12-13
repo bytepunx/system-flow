@@ -6,7 +6,7 @@ title: Measure planned stories again with forked task sub-agents once a headless
 status: backlog
 owner: arobson
 created: 2026-10-02T17:14:07Z
-updated: 2026-12-13T02:18:37Z
+updated: 2026-12-13T02:44:24Z
 transitions:
   - to: ready
     at: 2026-10-30T00:10:25Z
@@ -56,10 +56,10 @@ cost_of_delay:
   at: 2026-10-07T23:14:44Z
 forecast:
   duration: 2h
-  delivery: 2026-12-13T06:22:00Z
-  basis: "Its own forecast of 2h; 2nd in the pull order with an in-progress limit of 2, behind S-0954 and S-0955."
+  delivery: 2026-12-13T06:48:00Z
+  basis: "Its own forecast of 2h; 2nd in the pull order with an in-progress limit of 2, behind S-0955."
   by: flai
-  at: 2026-12-13T02:18:37Z
+  at: 2026-12-13T02:44:24Z
 finalized:
   by: alex
   at: 2026-12-08T03:42:34Z
