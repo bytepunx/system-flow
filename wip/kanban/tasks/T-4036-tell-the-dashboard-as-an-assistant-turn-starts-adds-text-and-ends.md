@@ -32,7 +32,7 @@ usage:
       output: 360
       cache_read: 2452476
       cache_write: 500354
-      cost: 1.1841
+      cost: 1.1837
 ---
 # T-4036 Tell the dashboard as an assistant turn starts, adds text, and ends
 

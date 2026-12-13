@@ -3,11 +3,11 @@ id: T-4061
 type: task
 nature: feature
 title: Run the dashboard's assistant sends in flai serve and answer once the message is in the conversation
-status: in-progress
+status: done
 parent: S-0954
 owner: alex
 created: 2026-12-13T01:20:45Z
-updated: 2026-12-13T02:04:28Z
+updated: 2026-12-13T02:18:44Z
 transitions:
   - to: ready
     at: 2026-12-13T01:20:54Z
@@ -15,10 +15,25 @@ transitions:
   - to: in-progress
     at: 2026-12-13T02:04:28Z
     by: agent-S-0954
+  - to: done
+    at: 2026-12-13T02:18:44Z
+    by: agent-S-0954
 stream: S-0954
 tags: [cli]
 touches: [flai/internal/serve/assistanthost.go, flai/internal/serve/assistanthost_test.go, flai/internal/serve/serve.go, flai/internal/assistant/assistant.go, flai/internal/assistant/assistant_test.go]
 after: [T-4036, T-4037]
+usage:
+  source: log
+  seconds: 850
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-5
+      input: 52
+      output: 255
+      cache_read: 3228070
+      cache_write: 210131
+      cost: 1.3782
 ---
 # T-4061 Run the dashboard's assistant sends in flai serve and answer once the message is in the conversation
 

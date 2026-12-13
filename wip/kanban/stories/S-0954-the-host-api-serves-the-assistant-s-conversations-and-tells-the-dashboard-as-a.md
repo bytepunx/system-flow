@@ -7,7 +7,7 @@ status: in-progress
 parent: E-0038
 owner: alex
 created: 2026-12-11T19:11:07Z
-updated: 2026-12-13T01:56:38Z
+updated: 2026-12-13T02:19:03Z
 transitions:
   - to: ready
     at: 2026-12-12T19:10:01Z
@@ -17,7 +17,7 @@ transitions:
     by: agent-S-0954
 tags: [cli, dashboard]
 topics: [agents, assistant]
-touches: [flai/internal/serve/assistant.go, flai/internal/serve/assistant_test.go, flai/internal/serve/notify.go, flai/internal/serve/notify_test.go, flai/internal/hostapi/assistant.go, flai/internal/hostapi/assistant_test.go, flai/internal/hostapi/writes_actions.go, flaiover/src/lib/server/agent.ts, flaiover/src/lib/server/agent.test.ts, flaiover/src/lib/server/events-socket.ts, design/system/flaiover-dashboard.md, docs/operators/settings.md, design/adrs/0374-the-dashboard-reaches-the-operator-s-assistant-through-five-host-methods-reads.md, design/adrs/README.md, flai/internal/serve/assistantwatch.go, flai/internal/serve/assistantwatch_test.go, flai/internal/serve/serve.go, design/system/flai-cli.md, flai/internal/hostapi/guardreads_test.go, flai/internal/hostapi/writes_methods.go, flai/internal/hostapi/writes_test.go]
+touches: [flai/internal/serve/assistant.go, flai/internal/serve/assistant_test.go, flai/internal/serve/notify.go, flai/internal/serve/notify_test.go, flai/internal/hostapi/assistant.go, flai/internal/hostapi/assistant_test.go, flai/internal/hostapi/writes_actions.go, flaiover/src/lib/server/agent.ts, flaiover/src/lib/server/agent.test.ts, flaiover/src/lib/server/events-socket.ts, design/system/flaiover-dashboard.md, docs/operators/settings.md, design/adrs/0374-the-dashboard-reaches-the-operator-s-assistant-through-five-host-methods-reads.md, design/adrs/README.md, flai/internal/serve/assistantwatch.go, flai/internal/serve/assistantwatch_test.go, flai/internal/serve/serve.go, design/system/flai-cli.md, flai/internal/hostapi/guardreads_test.go, flai/internal/hostapi/writes_methods.go, flai/internal/hostapi/writes_test.go, flai/internal/assistant/assistant.go, flai/internal/assistant/assistant_test.go, flai/internal/serve/assistanthost.go, flai/internal/serve/assistanthost_test.go, flaiover/src/lib/events.test.ts, flaiover/src/lib/events.ts, flaiover/src/lib/server/events-socket.test.ts, flaiover/src/routes/api/agent/+server.ts]
 after: [S-0953]
 agent:
   harness: claude-code
@@ -26,27 +26,27 @@ agent:
     effort: high
 usage:
   source: log
-  seconds: 2346
+  seconds: 3688
   estimated: true
   priced_by: estimate
   turns:
     - day: 2026-12-13
       ceremony: 1
       hand_edits: 1
-      work: 26
+      work: 39
   subagents:
     - type: general-purpose
-      runs: 2
-      calls: 80
-      cost: 2.9417
-      last: 2026-12-13T01:21:38Z
+      runs: 4
+      calls: 132
+      cost: 4.5969
+      last: 2026-12-13T02:05:34Z
   models:
     - model: claude-opus-5-5
-      input: 228
-      output: 1373
-      cache_read: 12788691
-      cache_write: 1080348
-      cost: 5.5615
+      input: 362
+      output: 2118
+      cache_read: 20959546
+      cache_write: 1406150
+      cost: 8.9652
   strategic:
     - kind: orchestrator
       seconds: 49

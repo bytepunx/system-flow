@@ -23,16 +23,16 @@ tags: [cli]
 touches: [flai/internal/hostapi/assistant.go, flai/internal/hostapi/assistant_test.go, flai/internal/hostapi/writes_methods.go, flai/internal/hostapi/writes_actions.go, flai/internal/hostapi/writes_test.go, flai/internal/hostapi/guardreads_test.go, flaiover/src/lib/server/agent.ts, design/system/flai-cli.md]
 usage:
   source: log
-  seconds: 2124
+  seconds: 2145
   estimated: true
   priced_by: estimate
   models:
     - model: claude-opus-5-5
-      input: 109
-      output: 610
-      cache_read: 5585208
-      cache_write: 303730
-      cost: 2.3615
+      input: 111
+      output: 618
+      cache_read: 5899481
+      cache_write: 311810
+      cost: 2.4898
 ---
 # T-4037 Add the host methods assistant.list, get, send, read, and delete
 
