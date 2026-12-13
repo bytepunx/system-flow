@@ -258,6 +258,39 @@ export const REQUIRED_METHODS = [
 ];
 
 /**
+ * The flai release that brings each method of REQUIRED_METHODS added since this table was begun, by a
+ * method's name or, ending in a dot, its prefix, oldest release first. A method it does not name was
+ * offered before the first release it names, and every release offers what the ones before it did,
+ * so the last release that names any method a flai lacks brings every method it lacks (S-0954).
+ */
+export const METHOD_RELEASES: readonly { method: string; release: string }[] = [
+	{ method: 'assistant.', release: '1.122.0' }
+];
+
+/** The release that brings every one of missing, as METHOD_RELEASES says; none when it names none. */
+export function releaseBringing(missing: readonly string[]): string | undefined {
+	const names = (e: { method: string }) => (m: string) =>
+		e.method.endsWith('.') ? m.startsWith(e.method) : m === e.method;
+	return METHOD_RELEASES.findLast((e) => missing.some(names(e)))?.release;
+}
+
+/**
+ * What the operator is told of a connected flai that lacks some of REQUIRED_METHODS: it is older than
+ * the dashboard, which of the methods it lacks, the release that brings them when METHOD_RELEASES
+ * names one, and what to do.
+ */
+export function tooOld(flai: string, missing: readonly string[]): string {
+	const some = `${missing.slice(0, 3).join(', ')}${missing.length > 3 ? ', …' : ''}`;
+	const release = releaseBringing(missing);
+	const brings = release ? `flai ${release} brings them: ` : '';
+	return `flai ${flai} on the host is older than this dashboard and lacks ${missing.length} of the things it asks for (${some}); ${brings}upgrade flai on the host, then run flai serve stop and flai dashboard`;
+}
+
+/** The steps of an assistant turn flai serve tells the dashboard of (ADR-0374 §3). */
+export const ASSISTANT_STEPS = ['started', 'text', 'ended'] as const;
+export type AssistantStep = (typeof ASSISTANT_STEPS)[number];
+
+/**
  * agent.status's answer as the strategic agents' pages read it (S-0228): each item's newest planner
  * run, and the project's newest orchestrator run, with whether the operator holds it stopped, and
  * newest analyzer run, each with the runs before it, newest first (flai keeps twenty); and every
@@ -446,7 +479,9 @@ function same(a: string, b: string): boolean {
  * started (ADR-0355), 'kluster' with a story's ID (empty for a promotion), the job's kind, deploy,
  * teardown, or promote, and its step, started, a step's name, or ended, when flai serve says the
  * project's kluster job reached it, and 'checks' with a story's ID and the step, started, a check's
- * name, or ended, when flai serve says that story's checks run reached it (ADR-0357). An AgentHub never does
+ * name, or ended, when flai serve says that story's checks run reached it (ADR-0357), and 'assistant'
+ * with a conversation's ID, the step, started, text, or ended, and for text the reply so far, when
+ * flai serve says a turn of the operator's assistant reached it (ADR-0374 §3). An AgentHub never does
  * its own handshake: a registry proves the shared credential and hands it a socket already proven,
  * so "no host flai has ever named this project" (unknown) can be told apart from "flai is not
  * connected right now" (this hub exists, `status().connected` is false).
@@ -656,6 +691,16 @@ export class AgentHub extends EventEmitter {
 				this.emit('checks', p.story, typeof p.step === 'string' ? p.step : '');
 			return;
 		}
+		// a turn of the operator's assistant started, wrote more of its reply, or ended, wherever it
+		// was started, which changes no file the dashboard is told of (ADR-0374 §3)
+		if (m.method === 'assistant' && m.id === undefined) {
+			const p = m.params as { conversation?: unknown; step?: unknown; text?: unknown } | undefined;
+			const step = ASSISTANT_STEPS.find((s) => s === p?.step);
+			if (typeof p?.conversation !== 'string' || !p.conversation || !step) return;
+			if (p.text !== undefined && typeof p.text !== 'string') return;
+			this.emit('assistant', p.conversation, step, p.text);
+			return;
+		}
 		// flai serve no longer serves the project, and is about to close (S-0121)
 		if (m.method === 'removed' && m.id === undefined) {
 			this.removed = true;
@@ -744,7 +789,7 @@ class UnknownProjectHub extends AgentHub {
  * or asked for a project it has never heard from, answers as AgentHub always has: 503 unconfigured,
  * or (new) 404 unknown.
  *
- * Every hub's 'connected', 'gone', 'change', 'agent', 'resolve', 'kluster', and 'checks' are re-emitted here with the project's key first
+ * Every hub's 'connected', 'gone', 'change', 'agent', 'resolve', 'kluster', 'checks', and 'assistant' are re-emitted here with the project's key first
  * (S-0095), so a listener can follow a project that has not connected yet, or follow "the one
  * project" before there is one, instead of binding to whichever hub it happened to resolve first.
  */
@@ -796,6 +841,9 @@ export class AgentRegistry extends EventEmitter {
 				this.emit('kluster', key, story, kind, step)
 			);
 			h.on('checks', (story: string, step: string) => this.emit('checks', key, story, step));
+			h.on('assistant', (conversation: string, step: AssistantStep, text?: string) =>
+				this.emit('assistant', key, conversation, step, text)
+			);
 		}
 		return h;
 	}

@@ -1,4 +1,4 @@
-import { agent, heldBudget, type Refusal } from '$lib/server/agent';
+import { agent, heldBudget, tooOld, type Refusal } from '$lib/server/agent';
 import { version } from '$lib/server/metrics';
 import { respond } from '$lib/server/respond';
 import type { RequestHandler } from './$types';
@@ -29,10 +29,7 @@ async function hostFlai(): Promise<object> {
 	// a repository offered for import has no project.info to ask for; answering at all is enough
 	if (status.candidate) return status;
 	if (status.missing?.length)
-		return {
-			...status,
-			error: `flai ${status.flai} on the host is older than this dashboard and lacks ${status.missing.length} of the things it asks for (${status.missing.slice(0, 3).join(', ')}${status.missing.length > 3 ? ', …' : ''}); upgrade flai on the host, then run flai serve stop and flai dashboard`
-		};
+		return { ...status, error: tooOld(status.flai ?? '', status.missing) };
 	try {
 		const [info, budget] = await Promise.all([
 			agent().ask('project.info', {}, 2000),

@@ -192,6 +192,29 @@ describe('the live events socket (ADR-0182)', () => {
 		expect(await c.next()).toEqual({ type: 'checks', story: 'S-0921', step: 'ended' });
 	});
 
+	// ADR-0374 §3: heard at the registry, by project, and let go of with the socket
+	it("sends the project's assistant turns, with the reply so far, and not another project's", async () => {
+		await serve();
+		const c = await client();
+		expect(await c.next()).toEqual({ type: 'ready' });
+		const reg = registry();
+		expect(reg.listenerCount('assistant')).toBe(1);
+		reg.emit('assistant', 'lighthouse', 'c-9', 'started', undefined);
+		reg.emit('assistant', 'harbour', 'c-1', 'started', undefined);
+		expect(await c.next()).toEqual({ type: 'assistant', conversation: 'c-1', step: 'started' });
+		reg.emit('assistant', 'harbour', 'c-1', 'text', 'Hello, operator');
+		expect(await c.next()).toEqual({
+			type: 'assistant',
+			conversation: 'c-1',
+			step: 'text',
+			text: 'Hello, operator'
+		});
+		reg.emit('assistant', 'harbour', 'c-1', 'ended', undefined);
+		expect(await c.next()).toEqual({ type: 'assistant', conversation: 'c-1', step: 'ended' });
+		c.ws.close();
+		await vi.waitFor(() => expect(reg.listenerCount('assistant')).toBe(0));
+	});
+
 	it("follows the project the URL names, and only that project's Repo", async () => {
 		await serve();
 		const other = new FakeRepo();

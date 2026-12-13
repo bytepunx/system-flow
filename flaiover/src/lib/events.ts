@@ -24,7 +24,14 @@ export type Listener = {
 	/** A story's checks run started, started a check, or ended (flai serve's `checks`, ADR-0357):
 	 * `step` is started, a check's name, or ended. */
 	checks?: (story: string, step: string) => void;
+	/** A turn of the operator's assistant started, wrote more of its reply, or ended (flai serve's
+	 * `assistant`, ADR-0374 §3): `text`, sent with the step text, is the whole reply so far. */
+	assistant?: (conversation: string, step: AssistantStep, text?: string) => void;
 };
+
+/** The steps of an assistant turn a tab is told of. */
+export const ASSISTANT_STEPS = ['started', 'text', 'ended'] as const;
+export type AssistantStep = (typeof ASSISTANT_STEPS)[number];
 
 /** The first wait before opening a dropped socket again, doubled after each drop until a `ready`. */
 export const RETRY_MS = 1000;
@@ -69,7 +76,15 @@ function askAgain(s: Stream) {
 }
 
 function receive(s: Stream, data: unknown) {
-	let m: { type?: unknown; path?: unknown; kind?: unknown; story?: unknown; step?: unknown };
+	let m: {
+		type?: unknown;
+		path?: unknown;
+		kind?: unknown;
+		story?: unknown;
+		step?: unknown;
+		conversation?: unknown;
+		text?: unknown;
+	};
 	try {
 		m = JSON.parse(text(data)) ?? {};
 	} catch {
@@ -94,6 +109,12 @@ function receive(s: Stream, data: unknown) {
 		for (const x of [...s.listeners]) x.kluster?.(text(m.story), text(m.kind), text(m.step));
 	} else if (m.type === 'checks') {
 		for (const x of [...s.listeners]) x.checks?.(text(m.story), text(m.step));
+	} else if (m.type === 'assistant') {
+		const conversation = text(m.conversation);
+		const step = ASSISTANT_STEPS.find((st) => st === m.step);
+		if (!conversation || !step) return;
+		const reply = typeof m.text === 'string' ? m.text : undefined;
+		for (const x of [...s.listeners]) x.assistant?.(conversation, step, reply);
 	}
 }
 

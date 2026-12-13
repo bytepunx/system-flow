@@ -6,7 +6,7 @@
 import type { IncomingMessage } from 'node:http';
 import type { Duplex } from 'node:stream';
 import { WebSocketServer, type WebSocket } from 'ws';
-import { withProject } from './agent';
+import { concerns, defaultProjectKey, registry, withProject, type AssistantStep } from './agent';
 import { allowedHosts, allowsOrigin } from './allowed-hosts';
 import { authenticate, decide } from './auth';
 import { log } from './log';
@@ -25,7 +25,8 @@ export type EventMessage =
 	| { type: 'agent'; story: string }
 	| { type: 'resolve'; story: string; step: string }
 	| { type: 'kluster'; story: string; kind: string; step: string }
-	| { type: 'checks'; story: string; step: string };
+	| { type: 'checks'; story: string; step: string }
+	| { type: 'assistant'; conversation: string; step: AssistantStep; text?: string };
 
 /** The request's headers as a fetch Headers, which authenticate and decide read. */
 function headersOf(req: IncomingMessage): Headers {
@@ -119,6 +120,14 @@ export class EventsSocket {
 		const kluster = (story: string, kind: string, step: string) =>
 			send({ type: 'kluster', story, kind, step });
 		const checks = (story: string, step: string) => send({ type: 'checks', story, step });
+		// an assistant turn's notice is heard at the registry, by the project as the Repo was made for:
+		// it changes nothing the Repo remembers, so the Repo need not pass it on (ADR-0374 §3)
+		const key = project ?? defaultProjectKey;
+		const reg = registry();
+		const assistant = (from: string, conversation: string, step: AssistantStep, text?: string) => {
+			if (concerns(key, from))
+				send({ type: 'assistant', conversation, step, ...(text !== undefined ? { text } : {}) });
+		};
 		let answered = true;
 		const ping = setInterval(() => {
 			if (!answered) return void ws.terminate();
@@ -136,6 +145,7 @@ export class EventsSocket {
 			r.off('resolve', resolve);
 			r.off('kluster', kluster);
 			r.off('checks', checks);
+			reg.off('assistant', assistant);
 			this.open.delete(ws);
 		};
 		this.open.set(ws, teardown);
@@ -145,6 +155,7 @@ export class EventsSocket {
 		r.on('resolve', resolve);
 		r.on('kluster', kluster);
 		r.on('checks', checks);
+		reg.on('assistant', assistant);
 		send({ type: 'ready' });
 	}
 }

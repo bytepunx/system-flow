@@ -102,6 +102,22 @@ describe('listen (S-0154, ADR-0182)', () => {
 		expect(steps).toEqual(['S-0867 close-out', 'S-0867 ']);
 		stopD();
 
+		// ADR-0374 §3: an assistant turn's steps, the reply so far with text; one it cannot read is dropped
+		const turns: unknown[][] = [];
+		const stopE = listen({ assistant: (...args) => turns.push(args) });
+		socket.emit({ type: 'assistant', conversation: 'c-1', step: 'started' });
+		socket.emit({ type: 'assistant', conversation: 'c-1', step: 'text', text: 'Hello' });
+		socket.emit({ type: 'assistant', conversation: 'c-1', step: 'ended' });
+		socket.emit({ type: 'assistant', conversation: 'c-1', step: 'paused' });
+		socket.emit({ type: 'assistant', conversation: '', step: 'ended' });
+		socket.emit({ type: 'assistant', conversation: 7, step: 'ended' });
+		expect(turns).toEqual([
+			['c-1', 'started', undefined],
+			['c-1', 'text', 'Hello'],
+			['c-1', 'ended', undefined]
+		]);
+		stopE();
+
 		stopA();
 		stopA(); // twice is once
 		expect(socket.closed).toBe(false);

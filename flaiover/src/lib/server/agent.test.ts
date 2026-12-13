@@ -20,7 +20,9 @@ import {
 	proof,
 	REQUIRED_METHODS,
 	registry as processRegistry,
+	releaseBringing,
 	resetAgent,
+	tooOld,
 	type RegistryOptions
 } from './agent';
 import { log } from './log';
@@ -549,6 +551,87 @@ describe('AgentRegistry and AgentHub', () => {
 			'harbour checks S-0921 unit',
 			'harbour checks S-0921 ended'
 		]);
+	});
+
+	// ADR-0374 §3: an assistant turn starts, writes, and ends outside the project's files.
+	it("passes on flai serve's word that an assistant turn moved, by its project, and drops what it cannot read", async () => {
+		const { registry, hub, url } = await setup();
+		const heard: unknown[][] = [];
+		hub.on('assistant', (...args: unknown[]) => heard.push(args));
+		const projects: unknown[][] = [];
+		registry.on('assistant', (...args: unknown[]) => projects.push(args));
+		const flai = await connect(url, KEY);
+		cleanup.push(() => flai.ws.terminate());
+		const send = (m: object) => flai.ws.send(JSON.stringify({ jsonrpc: '2.0', ...m }));
+		const turn = { project: 'harbour', conversation: 'c-1' };
+		send({ method: 'assistant', params: { ...turn, step: 'started' } });
+		send({ method: 'assistant', params: { ...turn, step: 'text', text: 'Hello' } });
+		send({ method: 'assistant', params: { ...turn, step: 'text', text: 'Hello, operator' } });
+		send({ method: 'assistant', params: { ...turn, step: 'ended' } });
+		// no conversation, a step that is none of the three, text that is not a string, and not a
+		// notification: none is announced
+		send({ method: 'assistant', params: { project: 'harbour', step: 'started' } });
+		send({ method: 'assistant', params: { ...turn, conversation: '', step: 'started' } });
+		send({ method: 'assistant', params: { ...turn, conversation: 7, step: 'started' } });
+		send({ method: 'assistant', params: { ...turn, step: 'paused' } });
+		send({ method: 'assistant', params: { ...turn, step: 'text', text: 42 } });
+		send({ id: 95, method: 'assistant', params: { ...turn, step: 'ended' } });
+		await new Promise((r) => setTimeout(r, 50));
+		expect(heard).toEqual([
+			['c-1', 'started', undefined],
+			['c-1', 'text', 'Hello'],
+			['c-1', 'text', 'Hello, operator'],
+			['c-1', 'ended', undefined]
+		]);
+		expect(projects).toEqual(heard.map((args) => ['harbour', ...args]));
+	});
+
+	// S-0954: a flai older than the assistant's methods is told which release brings them
+	it('names the release that brings the methods a flai lacks, when it knows it', () => {
+		const assistant = REQUIRED_METHODS.filter((m) => m.startsWith('assistant.'));
+		expect(assistant).toEqual([
+			'assistant.list',
+			'assistant.get',
+			'assistant.send',
+			'assistant.read',
+			'assistant.delete'
+		]);
+		expect(releaseBringing(assistant)).toBe('1.122.0');
+		// an older method missing too: the newest release named brings every older method as well
+		expect(releaseBringing(['accept.run', 'assistant.get'])).toBe('1.122.0');
+		expect(releaseBringing(['accept.run'])).toBeUndefined();
+		expect(releaseBringing([])).toBeUndefined();
+		expect(tooOld('1.121.0', assistant)).toBe(
+			'flai 1.121.0 on the host is older than this dashboard and lacks 5 of the things it asks for (assistant.list, assistant.get, assistant.send, …); flai 1.122.0 brings them: upgrade flai on the host, then run flai serve stop and flai dashboard'
+		);
+		expect(tooOld('1.7.0', ['checks.run', 'checks.cancel'])).toBe(
+			'flai 1.7.0 on the host is older than this dashboard and lacks 2 of the things it asks for (checks.run, checks.cancel); upgrade flai on the host, then run flai serve stop and flai dashboard'
+		);
+	});
+
+	it('answers a flai without the assistant methods as too old, naming flai 1.122.0', async () => {
+		const { hub, url } = await setup();
+		const old = await connect(
+			url,
+			KEY,
+			undefined,
+			{},
+			REQUIRED_METHODS.filter((m) => !m.startsWith('assistant.')),
+			undefined,
+			{ flai: '1.121.0' }
+		);
+		cleanup.push(() => old.ws.terminate());
+		const status = hub.status();
+		expect(status.missing).toEqual([
+			'assistant.list',
+			'assistant.get',
+			'assistant.send',
+			'assistant.read',
+			'assistant.delete'
+		]);
+		expect(tooOld(status.flai ?? '', status.missing ?? [])).toContain(
+			'lacks 5 of the things it asks for (assistant.list, assistant.get, assistant.send, …); flai 1.122.0 brings them: upgrade flai on the host'
+		);
 	});
 
 	it('says what a flai older than the dashboard does not offer', async () => {
