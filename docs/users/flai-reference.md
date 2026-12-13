@@ -1,6 +1,6 @@
 ---
 title: flai command reference
-updated: 2026-12-12
+updated: 2026-12-13
 status: active
 ---
 
@@ -18,6 +18,7 @@ Every command, subcommand, and flag, as `flai --help` prints them. The guide, wi
 | [agent](#flai-agent) | The project's default agent: the harness, model, and options every new story gets |
 | [analyze](#flai-analyze) | Start the analyzer for the project: it looks for bottlenecks, intent, or risk and writes one report under design/analysis |
 | [archive](#flai-archive) | Move done and cancelled items and their narratives to wip/archive |
+| [assistant](#flai-assistant) | Talk to the project's assistant from a shell: list, show, send to, and delete its conversations |
 | [block](#flai-block) | Open a blocked interval on an item |
 | [board](#flai-board) | Print the kanban board |
 | [check](#flai-check) | Validate the repository against the system-flow standard |
@@ -103,6 +104,7 @@ Subcommands:
 - [agent](#flai-agent): The project's default agent: the harness, model, and options every new story gets
 - [analyze](#flai-analyze): Start the analyzer for the project: it looks for bottlenecks, intent, or risk and writes one report under design/analysis
 - [archive](#flai-archive): Move done and cancelled items and their narratives to wip/archive
+- [assistant](#flai-assistant): Talk to the project's assistant from a shell: list, show, send to, and delete its conversations
 - [block](#flai-block): Open a blocked interval on an item
 - [board](#flai-board): Print the kanban board
 - [check](#flai-check): Validate the repository against the system-flow standard
@@ -507,6 +509,125 @@ Flags:
 | Flag | Meaning |
 |------|---------|
 | `--dry-run` | print the plan without moving anything |
+
+### flai assistant
+
+Talk to the project's assistant from a shell: list, show, send to, and delete its conversations.
+
+The project's assistant is an agent you talk to about the project, or about an idea before it is an epic or a story (ADR-0373). It answers from the project's documents, work items, and threads through the flai MCP tools, says where each answer comes from, and asks before any write you did not ask for. The text below the marker of its role file, design/workflows/roles/assistant.md, is the project's own prompt for it.
+
+Your conversations with it are kept in flai serve's state folder on this host, under assistant/&lt;project key&gt;, outside the repository: no commit, agent, or container sees them, and deleting one removes it from the host.
+
+Each message you send with flai assistant send runs one turn of the assistant on assistant.agent in system-flow.yaml, over the project's agent, in this process, as you: it reaches flai through the project's HTTP MCP server, which must be running (flai host runs it for every project flai serve serves, or flai mcp start), with your permissions. A turn resumes the conversation's harness session, so the assistant remembers what was said. One turn runs in a conversation at a time: a message sent while one runs waits for it.
+
+It is the assistant host action, off until you enable it (flai serve enable assistant). Every subcommand refuses, and says which, while the action is off for the project or while assistant.agent has enabled: false.
+
+Examples:
+
+```bash
+flai serve enable assistant
+flai assistant send "What is in progress, and what holds it back?"
+flai assistant list
+flai assistant show c-20261212T100000Z-3fa2c1
+flai assistant send --to c-20261212T100000Z-3fa2c1 "And which story is next?"
+flai assistant delete c-20261212T100000Z-3fa2c1
+```
+
+Subcommands:
+
+- [delete](#flai-assistant-delete): Delete a conversation with the assistant from this host
+- [list](#flai-assistant-list): List the project's conversations with its assistant, the newest activity first
+- [send](#flai-assistant-send): Send a message to the assistant, in a new conversation or one you name, and print its reply
+- [show](#flai-assistant-show): Print a conversation with the assistant, every message with its author and time, and mark it read
+
+#### flai assistant delete
+
+Delete a conversation with the assistant from this host.
+
+```text
+flai assistant delete <id>
+```
+
+Deletes the conversation &lt;id&gt;, the id flai assistant list shows, from this host: its file in flai serve's state folder, the cache folder and the logs of its turns, and its turn's record in flai serve's agents.json. There is no copy elsewhere, so it cannot be undone.
+
+It refuses while a turn runs in the conversation, or a message sent to it waits for one, saying to wait for the turn to end or to stop it, and while the assistant host action is off or assistant.agent has enabled: false.
+
+--json gives the id deleted.
+
+Examples:
+
+```bash
+flai assistant delete c-20261212T100000Z-3fa2c1
+```
+
+#### flai assistant list
+
+List the project's conversations with its assistant, the newest activity first.
+
+```text
+flai assistant list
+```
+
+Lists your conversations with the project's assistant, the newest activity first: each with its id, when it last changed, how many messages it has, unread when its newest message is the assistant's or flai's and came after you last showed it, running while a turn runs in it, and its title, made from its first message.
+
+--json gives each conversation's id, title, created, updated, messages (how many), unread, running, and the turn that runs, without the messages: flai assistant show &lt;id&gt; --json gives them.
+
+Examples:
+
+```bash
+flai assistant list
+flai assistant list --json
+```
+
+#### flai assistant send
+
+Send a message to the assistant, in a new conversation or one you name, and print its reply.
+
+```text
+flai assistant send [--to <id>] <message...> [flags]
+```
+
+Sends &lt;message&gt;, its words joined with spaces, or standard input when it is -, to the project's assistant: in the conversation --to names, the id flai assistant list shows, or without --to in a new conversation, whose title is the message's first line. It runs the turn that answers in this process and waits for it, then prints the reply, and on standard error the conversation's id to go on with --to. A message to a conversation in which a turn runs waits for that turn to end first.
+
+The turn runs on assistant.agent with your permissions through the project's HTTP MCP server, which must be running. When it fails, flai says so in the conversation, naming the turn's log; send prints that and exits 1. Ctrl-C stops the turn, which the conversation records as failed.
+
+It refuses, and says why, with nothing written, while the assistant host action is off for the project, while assistant.agent has enabled: false, when nothing can start the assistant's agent, while the project's HTTP MCP server is not running, and while the budget state of the agent's provider holds its start.
+
+--json gives the conversation as the turn left it, as flai assistant show --json does.
+
+Examples:
+
+```bash
+flai assistant send "What is in progress, and what holds it back?"
+flai assistant send --to c-20261212T100000Z-3fa2c1 "And which story is next?"
+flai assistant send - < question.md
+flai assistant send --json "Summarise the open threads"
+```
+
+Flags:
+
+| Flag | Meaning |
+|------|---------|
+| `--to` string | the id of the conversation to send to, as flai assistant list shows it; a new conversation when not given |
+
+#### flai assistant show
+
+Print a conversation with the assistant, every message with its author and time, and mark it read.
+
+```text
+flai assistant show <id>
+```
+
+Prints the conversation &lt;id&gt;, the id flai assistant list shows: its title, then every message in order with its author (operator for you, assistant for its replies, flai for a turn that failed) and when it was written, and the turn that runs in it, if one does. It marks the conversation read, so flai assistant list and the dashboard no longer mark it unread.
+
+--json gives the conversation as it is kept: id, title, created, updated, messages with author, text, and at, session, read\_at, and turn.
+
+Examples:
+
+```bash
+flai assistant show c-20261212T100000Z-3fa2c1
+flai assistant show c-20261212T100000Z-3fa2c1 --json
+```
 
 ### flai block
 

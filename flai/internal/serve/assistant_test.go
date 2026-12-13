@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -130,8 +131,8 @@ func TestAnAssistantTurnAnswersAndIsRecordedWithItsCredential(t *testing.T) {
 	if found := lab.state().RunWithCredential(mcphttp.CredentialHash(credential)); found == nil || found.Agent != "assistant-"+c.ID {
 		t.Errorf("RunWithCredential = %+v, want the turn found by its credential", found)
 	}
-	if !strings.HasPrefix(filepath.Base(run.Log), "t-assistant-") || filepath.Dir(run.Log) != filepath.Join(string(lab.o.Dir), "agents") {
-		t.Errorf("log = %s, want the assistant's beside the other runs' logs", run.Log)
+	if !strings.HasPrefix(filepath.Base(run.Log), "t-assistant-"+c.ID+"-") || filepath.Dir(run.Log) != filepath.Join(string(lab.o.Dir), "agents") {
+		t.Errorf("log = %s, want the conversation's beside the other runs' logs", run.Log)
 	}
 
 	mcpFile := filepath.Join(string(lab.o.Dir), "agents", "assistant-t-"+c.ID, "mcp.json")
@@ -298,6 +299,107 @@ func TestAssistantStoreIsInServesStateFolder(t *testing.T) {
 	}
 	if _, err := os.Stat(filepath.Join(string(lab.o.Dir), "assistant", "t", c.ID+".json")); err != nil {
 		t.Errorf("the conversation is not in flai serve's state folder: %v", err)
+	}
+}
+
+// ADR-0373 § 3: a deleted conversation is gone from the host: its file, the
+// cache folder of its turns, the logs of its turns, and its turn's record,
+// while another conversation keeps its own, even one whose log a careless
+// match on the id's prefix would take.
+func TestDeleteConversationRemovesItFromTheHost(t *testing.T) {
+	lab := assistantLab(t)
+	e := Entry{Key: "t", Root: lab.root}
+	c, err := lab.assist("", "Forget this")
+	if err != nil {
+		t.Fatal(err)
+	}
+	other, err := lab.assist("", "Keep this")
+	if err != nil {
+		t.Fatal(err)
+	}
+	run := lab.state().Assistant[c.ID]
+	kept := lab.state().Assistant[other.ID]
+	if run == nil || kept == nil {
+		t.Fatalf("runs = %+v, want both conversations' turns", lab.state().Assistant)
+	}
+	cache := filepath.Join(string(lab.o.Dir), "agents", "assistant-t-"+c.ID)
+	lookalike := filepath.Join(string(lab.o.Dir), "agents", "t-assistant-"+c.ID+"-x-20261212T100000Z.log")
+	if err := os.WriteFile(lookalike, []byte("another conversation's\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	for _, p := range []string{cache, run.Log} {
+		if _, err := os.Stat(p); err != nil {
+			t.Fatalf("the turn left no %s: %v", p, err)
+		}
+	}
+	if err := DeleteConversation(lab.o, e, c.ID); err != nil {
+		t.Fatal(err)
+	}
+	for _, p := range []string{filepath.Join(string(lab.o.Dir), "assistant", "t", c.ID+".json"), cache, run.Log} {
+		if _, err := os.Stat(p); !errors.Is(err, os.ErrNotExist) {
+			t.Errorf("%s is still on the host: %v", p, err)
+		}
+	}
+	if r := lab.state().Assistant[c.ID]; r != nil {
+		t.Errorf("the deleted conversation's turn is still recorded: %+v", r)
+	}
+	for _, p := range []string{filepath.Join(string(lab.o.Dir), "assistant", "t", other.ID+".json"), filepath.Join(string(lab.o.Dir), "agents", "assistant-t-"+other.ID), kept.Log, lookalike} {
+		if _, err := os.Stat(p); err != nil {
+			t.Errorf("another conversation lost %s: %v", p, err)
+		}
+	}
+	if lab.state().Assistant[other.ID] == nil {
+		t.Error("another conversation's turn is no longer recorded")
+	}
+	if err := DeleteConversation(lab.o, e, c.ID); !errors.Is(err, assistant.ErrNotFound) || !strings.Contains(err.Error(), "flai assistant list") {
+		t.Errorf("delete again = %v, want no such conversation, naming flai assistant list", err)
+	}
+}
+
+// ADR-0373 §§ 2, 4: a conversation is not deleted while a turn runs in it,
+// or a message sent to it holds its turn lock, nor while the assistant is
+// off, each refusal saying why; a turn recorded whose process is gone does
+// not hold it.
+func TestDeleteConversationIsRefusedWhileATurnRuns(t *testing.T) {
+	lab := assistantLab(t)
+	e := Entry{Key: "t", Root: lab.root}
+	s := AssistantStore(lab.o, e)
+	c, err := s.Create("Hello", time.Now())
+	if err != nil {
+		t.Fatal(err)
+	}
+	var no *Refused
+	if _, err := s.SetTurn(c.ID, &assistant.Turn{Started: time.Now(), PID: os.Getpid()}); err != nil {
+		t.Fatal(err)
+	}
+	if err := DeleteConversation(lab.o, e, c.ID); !errors.As(err, &no) || !strings.Contains(no.Why, "a turn runs in conversation "+c.ID) || !strings.Contains(no.Why, fmt.Sprint(os.Getpid())) {
+		t.Errorf("a running turn: %v, want a refusal naming its pid", err)
+	}
+	gone := exec.Command("true")
+	if err := gone.Run(); err != nil {
+		t.Skip("cannot run true: ", err)
+	}
+	if _, err := s.SetTurn(c.ID, &assistant.Turn{Started: time.Now(), PID: gone.ProcessState.Pid()}); err != nil {
+		t.Fatal(err)
+	}
+	unlock, err := s.LockTurn(c.ID, time.Second)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := DeleteConversation(lab.o, e, c.ID); !errors.As(err, &no) || !strings.Contains(no.Why, "waits for its turn or runs one") {
+		t.Errorf("a held turn lock: %v, want a refusal saying a message waits", err)
+	}
+	unlock()
+	lab.cfg.Assistant = false
+	if err := DeleteConversation(lab.o, e, c.ID); !errors.As(err, &no) || !strings.Contains(no.Why, "flai serve enable assistant") {
+		t.Errorf("the action off: %v, want its refusal", err)
+	}
+	lab.cfg.Assistant = true
+	if err := DeleteConversation(lab.o, e, c.ID); err != nil {
+		t.Errorf("a turn whose process is gone: %v, want it deleted", err)
+	}
+	if _, err := s.Get(c.ID); !errors.Is(err, assistant.ErrNotFound) {
+		t.Errorf("the conversation is still there: %v", err)
 	}
 }
 

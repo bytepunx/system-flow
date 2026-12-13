@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -40,12 +41,14 @@ import (
 // in an MCP file under the turn's cache folder, which names the
 // credential's variable, never the credential. The run is recorded in
 // serve/agents.json under assistant, by conversation, the newest turn
-// alone, and its log beside the others. No look of flai serve's starts,
-// settles, or restarts it: the process that took the message records its
-// end, and the reply, the final text its log ends on, is the assistant's
-// message, or flai's message naming the log when the turn failed. It
-// charges nothing and logs no activity: the conversation is the operator's,
-// and never reaches the repository.
+// alone, and its log beside the others, named for its conversation. No look
+// of flai serve's starts, settles, or restarts it: the process that took the
+// message records its end, and the reply, the final text its log ends on, is
+// the assistant's message, or flai's message naming the log when the turn
+// failed. It charges nothing and logs no activity: the conversation is the
+// operator's, and never reaches the repository. DeleteConversation removes
+// a conversation from the host, its file, its turns' cache folder, logs,
+// and record with it.
 
 // assistantName is the assistant's role's name, its role file's.
 const assistantName = "assistant"
@@ -187,7 +190,7 @@ func (s *assistantStarter) Run(ctx context.Context, req assistant.TurnRequest, s
 	if err := writeStartFiles(spec.Files); err != nil {
 		return fail(err)
 	}
-	cmd, out, held, err := l.spawnGatedWith(ctx, run, spec.Argv, assistantName, now, append(spec.Env, keys...), spec.Stdin)
+	cmd, out, held, err := l.spawnGatedWith(ctx, run, spec.Argv, assistantLogSubject(req.Conversation), now, append(spec.Env, keys...), spec.Stdin)
 	if held != nil {
 		return fail(l.budgetRefused(*held))
 	}
@@ -211,7 +214,7 @@ func (s *assistantStarter) Run(ctx context.Context, req assistant.TurnRequest, s
 // naming the HTTP server is written for claude-code on the host (ADR-0373
 // § 5). It is absolute, as the start request needs it.
 func (s *assistantStarter) turnCache(conversation string) (string, error) {
-	dir, err := filepath.Abs(filepath.Join(string(s.l.dir), "agents", assistantName+"-"+s.l.entry.Key+"-"+conversation))
+	dir, err := filepath.Abs(assistantCache(s.l.dir, s.l.entry.Key, conversation))
 	if err != nil {
 		return "", fmt.Errorf("the assistant's cache folder for conversation %s: %w", conversation, err)
 	}
@@ -219,6 +222,96 @@ func (s *assistantStarter) turnCache(conversation string) (string, error) {
 		return "", fmt.Errorf("create the assistant's cache folder %s: %w", dir, err)
 	}
 	return dir, nil
+}
+
+// assistantCache is the cache folder of the turns of conversation of the
+// project named key, in flai serve's agents folder under d: what turnCache
+// creates and DeleteConversation removes.
+func assistantCache(d Dir, key, conversation string) string {
+	return filepath.Join(string(d), "agents", assistantName+"-"+key+"-"+conversation)
+}
+
+// assistantLogSubject is the subject the logs of the turns of conversation
+// are named for, so that each log is its conversation's (openLog):
+// <key>-assistant-<conversation>-<start>.log.
+func assistantLogSubject(conversation string) string {
+	return assistantName + "-" + conversation
+}
+
+// assistantLogs are the logs of the turns of conversation of the project
+// named key, in flai serve's agents folder under d: those named for its
+// subject and a start time alone, so that no other conversation's id that
+// begins with this one lends its logs.
+func assistantLogs(d Dir, key, conversation string) ([]string, error) {
+	prefix := key + "-" + assistantLogSubject(conversation) + "-"
+	paths, err := filepath.Glob(filepath.Join(string(d), "agents", prefix+"*.log"))
+	if err != nil {
+		return nil, err
+	}
+	var out []string
+	for _, p := range paths {
+		stamp := strings.TrimSuffix(strings.TrimPrefix(filepath.Base(p), prefix), ".log")
+		if _, err := time.Parse("20060102T150405Z", stamp); err == nil {
+			out = append(out, p)
+		}
+	}
+	return out, nil
+}
+
+// deleteWait is how long DeleteConversation waits for a conversation's turn
+// lock before it says that a message there waits for or runs its turn.
+const deleteWait = 200 * time.Millisecond
+
+// DeleteConversation deletes conversation id of project e's assistant from
+// the host (ADR-0373 § 3): its file and lock files in the store, the cache
+// folder of its turns, the logs of its turns, which hold what the assistant
+// answered, and its newest turn's record in serve/agents.json. It is
+// refused, as a *Refused, while CheckAssistant refuses, and while a turn
+// runs in the conversation or a message sent to it holds its turn lock,
+// saying to wait for the turn or stop it. An id the store has no
+// conversation for is its error, naming flai assistant list.
+func DeleteConversation(o Options, e Entry, id string) error {
+	if err := CheckAssistant(o, e); err != nil {
+		return err
+	}
+	s := AssistantStore(o, e)
+	c, err := s.Get(id)
+	if err != nil {
+		return err
+	}
+	if c.Turn != nil && Alive(c.Turn.PID) {
+		return refused("a turn runs in conversation %s (pid %d, since %s): wait for it to end, or stop it with Ctrl-C in the flai assistant send that waits for it, or by stopping pid %d, then delete the conversation again", id, c.Turn.PID, c.Turn.Started.UTC().Format(time.RFC3339), c.Turn.PID)
+	}
+	unlock, err := s.LockTurn(id, deleteWait)
+	if errors.Is(err, assistant.ErrNotFound) {
+		return err
+	}
+	if err != nil {
+		return refused("a message sent to conversation %s waits for its turn or runs one (%v): wait for its reply, then delete the conversation again", id, err)
+	}
+	// released before the delete, which removes the turn lock's file: a
+	// file held open cannot be removed on Windows
+	unlock()
+	if err := s.Delete(id); err != nil {
+		return err
+	}
+	cache := assistantCache(o.Dir, e.Key, id)
+	if err := os.RemoveAll(cache); err != nil {
+		return fmt.Errorf("delete conversation %s: its messages are gone, but removing the cache folder of its turns %s failed: %w: remove it by hand", id, cache, err)
+	}
+	logs, err := assistantLogs(o.Dir, e.Key, id)
+	if err != nil {
+		return fmt.Errorf("delete conversation %s: its messages are gone, but listing the logs of its turns failed: %w: remove %s by hand", id, err, filepath.Join(string(o.Dir), "agents", e.Key+"-"+assistantLogSubject(id)+"-*.log"))
+	}
+	for _, p := range logs {
+		if err := os.Remove(p); err != nil && !errors.Is(err, fs.ErrNotExist) {
+			return fmt.Errorf("delete conversation %s: its messages are gone, but removing the log of a turn %s failed: %w: remove it by hand", id, p, err)
+		}
+	}
+	if o.Dir.AgentStates()[e.Root].Assistant[id] != nil {
+		o.Dir.updateAgent(e.Root, func(st *AgentState) { delete(st.Assistant, id) })
+	}
+	return nil
 }
 
 // writeStartFiles writes each file a start needs before its child is
