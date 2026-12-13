@@ -1,6 +1,6 @@
 ---
 title: flai CLI
-updated: 2026-12-12
+updated: 2026-12-13
 status: active
 ---
 
@@ -3256,9 +3256,40 @@ The curator runs in the project's main checkout, as `curator`, with its agent: `
 
 When it ends, `flai serve` records how: `failed` when it ended on the usage limit or exited with an error, `worked` otherwise, whether it wrote an entry or found nothing to take in. It logs the run in `wip/agents/curator.md`: its one-line summary, naming the entries it wrote, merged, absorbed, and compacted, what started it (`asked`, `accepted S-0042`, or `schedule daily`), the entries whose files the run wrote or changed, and what it cost. Its cost charges no item and stays in the curator's project total. Its output is in `serve/agents/<key>-curator-<time>.log` beside flai serve's state, and `flai hostapi agent.status` shows the newest run as `curator`, with its since and entries. `flai stats` counts these runs in its digest section, and until the first one it measures no repeat ([Flow metrics](#flow-metrics)). [The curator](../../design/system/strategic-agents.md#the-curator) has the whole of it.
 
+#### Talking to the assistant
+
+The assistant is an agent you talk to about the project, or about an idea before it is an epic or a story (S-0953, [ADR-0373](../../design/adrs/0373-the-operator-s-assistant-is-a-built-in-role-behind-the-assistant-host-action.md)). It answers from the project's design, docs, work items, and threads through the flai MCP tools, and names the path or ID each answer rests on. Each message you send runs one turn of it, and it keeps what was said across the turns of a conversation.
+
+It runs behind a host action that is off until you turn it on, and needs the project's HTTP MCP server running, which `flai host` runs for every project `flai serve` serves, or `flai mcp start` in the project:
+
+```bash
+flai serve enable assistant                                  # for this project; --all-projects for every project
+flai assistant send "What is in progress, and what holds it back?"
+flai assistant send --to c-20261212T100000Z-3fa2c1 "And which story is next?"
+flai assistant send - < question.md                          # the message from standard input
+flai assistant list                                          # your conversations, the newest activity first
+flai assistant show c-20261212T100000Z-3fa2c1                # every message, and marks it read
+flai assistant delete c-20261212T100000Z-3fa2c1              # gone from this host
+```
+
+| Command | What it does |
+|---------|--------------|
+| `flai assistant send [--to <id>] <message...>` | Sends the message, its words joined with spaces, or standard input when it is `-`: to the conversation `--to` names, or without it to a new one, titled by the message's first line. It runs the turn in this process and waits for it, prints the reply, and prints on standard error the conversation's id to go on with `--to`. A message to a conversation in which a turn runs waits for that turn to end first, and says so. When the turn fails, flai says so in the conversation, naming the turn's log, and `send` prints that and exits 1. Ctrl-C stops the turn, which the conversation records as failed. `--json` gives the conversation as the turn left it |
+| `flai assistant list` | Each conversation, the newest activity first: its id, when it last changed, how many messages it has, `unread` when its newest message is the assistant's or flai's and came after you last showed it, `running` while a turn runs in it, and its title. `--json` gives each one's id, title, created, updated, message count, unread, running, and turn, without the messages |
+| `flai assistant show <id>` | The title, then every message in order with its author (`operator` for you, `assistant` for its replies, `flai` for a turn that failed) and its time, and the turn that runs, if one does. It marks the conversation read. `--json` gives the conversation as it is kept |
+| `flai assistant delete <id>` | Deletes the conversation from this host: its file, the cache folder and logs of its turns, and its turn's record in `flai serve`'s `agents.json`. It cannot be undone. Refused while a turn runs in it or a message sent to it waits for one. `--json` gives the id deleted |
+
+Every subcommand refuses, and says which, while the `assistant` action is off for the project or while `assistant.agent` has `enabled: false`. `send` also refuses, with nothing written, when nothing can start the assistant's agent, while the project's HTTP MCP server is not running, and while the host's budget state holds the agent's provider.
+
+The assistant reads anything it needs. It writes a work item or a thread only when you ask for it in the conversation, and asks first before any other write, waiting for your answer in a later turn. A story it writes is a draft, for you to finalize, and it edits an item only as the planner may, never finalizing a draft or setting a cost of delay input. It opens and answers threads. It edits no file, commits nothing, moves no item, works no story, and changes none of the host's settings: `flai guard` holds it to its role file, `design/workflows/roles/assistant.md`, and when it refuses a call the assistant tells you in its answer what it could not do. Each turn runs as you, with your permissions on the project's MCP server and a credential made for that turn alone, never `auto-approve`.
+
+Its agent is `assistant.agent`, laid over the project's `agent` as `digest.agent` is for the curator, and set whole with `flai manifest set assistant.agent='{"model":"claude-sonnet-5"}'`; `flai manifest set assistant.agent.enabled false` turns it off ([settings](../operators/settings.md#project-manifest)). It runs on `claude-code` on the host: the `container` harness and `opencode` refuse it. The text you write below the marker of its role file is your project's own prompt for it, added to the baseline's at every turn and kept by `flai upgrade`.
+
+Your conversations are kept on this host, in `flai serve`'s state folder, under `~/.flai/serve/assistant/<project key>/`, one file per conversation, mode 0600, readable by you alone. They are outside the repository: no commit, agent, or container sees them. Back them up with the rest of `~/.flai/serve` ([back up](../operators/runbooks/backup.md)). Each turn's output is in `serve/agents/<key>-assistant-<conversation>-<time>.log`, and `flai serve journal` lists each turn started, or that could not be. The reply is added to the conversation when the turn ends, not as it is written. A turn charges no item and logs no activity. [The assistant](../../design/system/strategic-agents.md#the-assistant-s-0953) has the whole of it.
+
 #### Changing the strategic agents' settings
 
-`flai manifest set` writes these agents' settings in `system-flow.yaml`: what the orchestrator may do, how it orders the ready column and when a release is due, the planner's and the analyzer's agents and schedules, the analyzer's formula, and the curator's agent, schedule, and compaction window (S-0229, [ADR-0101](../../design/adrs/0101-with-the-settings-host-action-on-the-dashboard-edits-the-strategic-agents.md)). It also writes how a story is accepted, the `acceptance` keys (S-0392), and the project's agent image, `agent.image.layer` and `agent.image.args.<NAME>` (S-0839). The dashboard's Orchestrator, Planner, and Analyzer pages run it for you while the `settings` host action is on ([flaiover](flaiover.md#editing-a-strategic-agents-settings)).
+`flai manifest set` writes these agents' settings in `system-flow.yaml`: what the orchestrator may do, how it orders the ready column and when a release is due, the planner's and the analyzer's agents and schedules, the analyzer's formula, the curator's agent, schedule, and compaction window, and the assistant's agent (S-0229, [ADR-0101](../../design/adrs/0101-with-the-settings-host-action-on-the-dashboard-edits-the-strategic-agents.md)). It also writes how a story is accepted, the `acceptance` keys (S-0392), and the project's agent image, `agent.image.layer` and `agent.image.args.<NAME>` (S-0839). The dashboard's Orchestrator, Planner, and Analyzer pages run it for you while the `settings` host action is on ([flaiover](flaiover.md#editing-a-strategic-agents-settings)).
 
 ```bash
 flai manifest set orchestration.permissions.promote_to_ready=true orchestration.policy=wsjf
@@ -3276,7 +3307,7 @@ flai manifest set analysis.schedule=daily --autocommit --json
 | `orchestration.release.value`, `count` | A number of zero or more; `count` a whole one |
 | `orchestration.release.epic`, `tag` | An epic ID, or a tag |
 | `orchestration.release.whole_epics` | `true` or `false`; `false` by default |
-| `planning.agent`, `analysis.agent`, `digest.agent`, and `roles.<name>.agent` for a role your project defines | An agent as JSON, such as `{"harness":"claude-code","model":"claude-sonnet-5","config":{"effort":"medium"}}`, written whole; `{}` removes it, and the agent is the project's |
+| `planning.agent`, `analysis.agent`, `digest.agent`, `assistant.agent`, and `roles.<name>.agent` for a role your project defines | An agent as JSON, such as `{"harness":"claude-code","model":"claude-sonnet-5","config":{"effort":"medium"}}`, written whole; `{}` removes it, and the agent is the project's |
 | `planning.replan` | `never`, `deterministic`, or `agent`; `deterministic` by default |
 | `planning.schedule`, `analysis.schedule`, `digest.schedule` | A five-field cron expression in UTC, such as `0 6 * * 1-5`, or `daily`; none by default |
 | `analysis.formula` | A formula's name in kebab-case, one a file under `design/workflows/formulas/` defines with a default for every input, such as `analysis-cadence`; none by default, and the schedule starts the analyzer |
@@ -3327,7 +3358,7 @@ The kind is `planner`, `orchestrator`, `analyzer`, `curator`, or a role file's n
 
 #### Role files
 
-Each of these agents is also written down as data: one file per role, `design/workflows/roles/<name>.md` (S-0414, [ADR-0207](../../design/adrs/0207-a-strategic-role-is-a-markdown-file-under-design-workflows-roles-whose-front.md)). The template ships `planner.md`, `orchestrator.md`, `analyzer.md`, and `curator.md`, and the folder's `README.md`, which lists them. A role file the template does not ship is your project's own.
+Each of these agents is also written down as data: one file per role, `design/workflows/roles/<name>.md` (S-0414, [ADR-0207](../../design/adrs/0207-a-strategic-role-is-a-markdown-file-under-design-workflows-roles-whose-front.md)). The template ships `planner.md`, `orchestrator.md`, `analyzer.md`, `curator.md`, and `assistant.md` ([Talking to the assistant](#talking-to-the-assistant)), and the folder's `README.md`, which lists them. A role file the template does not ship is your project's own.
 
 A role file's front matter names the role, the host action that gates it, what starts it, the items a run takes, its topics, how its usage is charged, the calls `flai guard` allows it (flai's MCP tools, flai's commands, the folders it may edit), and the calls only your settings allow, each under the setting that allows it. A call is named plainly or under a condition flai implements, such as `draft-only` or `{to: backlog}`. The front matter also holds the fields of the role's harness definition, `description`, `tools`, and `model`; flai generates the definition from them and the file's body, which is its prompt. A project adds to a baseline role's prompt below the file's marker, and `flai upgrade` keeps what is there and the role's `topics`. ADR-0207 lists every field and condition.
 

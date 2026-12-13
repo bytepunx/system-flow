@@ -1,6 +1,6 @@
 ---
 title: "Runbook: back up"
-updated: 2026-12-08
+updated: 2026-12-13
 status: active
 ---
 
@@ -18,7 +18,8 @@ What there is to keep, and how. A project's work is in git; flai keeps a little 
 | `~/.flai/config.json` | Your settings, host actions, agent and check commands, import folders ([settings](../settings.md#flai-configuration)) | Yes |
 | `~/.flai/serve/dashboard.token`, `dashboard.agent-key` | The dashboard's login token and the credential `flai serve` proves itself with; secrets, mode 0600 | Yes, to keep logins working; otherwise they are made again |
 | `~/.flai/serve/journal.jsonl` | Every host action asked for, and what became of it | Yes, as a record |
-| `~/.flai/serve/agents.json`, `agents/` | Each story's newest agent run, and agents' logs | Yes, on the same machine; see [restore](restore.md) |
+| `~/.flai/serve/agents.json`, `agents/` | Each story's newest agent run and the newest turn of each conversation with the assistant, and agents' logs, whose assistant's turns' logs hold what it answered | Yes, on the same machine; see [restore](restore.md) |
+| `~/.flai/serve/assistant/` | Your conversations with each project's assistant, one folder per project key and one file per conversation, mode 0600 in folders of mode 0700; they hold what you wrote and what it answered, and are nowhere else (S-0953, [ADR-0373](../../../design/adrs/0373-the-operator-s-assistant-is-a-built-in-role-behind-the-assistant-host-action.md)) | Yes, to keep your conversations, on the same machine; the archive in step 1 holds them, so keep it as private as they are |
 | `~/.flai/serve/checks/` | Old check results and logs, kept there by older releases; flai no longer writes it, and `flai checks` no longer reads it | No: history; delete it freely |
 | `~/.flai/serve/dashboard-container.json` | The dashboard container `flai dashboard` last started (name, image, published address), which flai host restarts it from ([the dashboard's watch](../index.md#the-dashboards-watch)) | On the same machine only; without it nothing is restarted until the next `flai dashboard` |
 | `~/.flai/serve/projects.json`, `removed.json`, `dashboards.json` | Which projects `flai serve` serves, which it does not serve from below a folder because you removed them, and where their dashboards are, by absolute path | On the same machine only |
