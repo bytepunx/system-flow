@@ -1,0 +1,183 @@
+// S-0956: the assistant's Settings tab: its enabled key turned on or off through flai, a refusal
+// said, its harness and model read-only with a link to the Agents settings page, and every input
+// disabled, naming the command, while the settings host action is off.
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { flushSync, mount, unmount } from 'svelte';
+import AssistantSettings from './AssistantSettings.svelte';
+import type { SettingsView, StrategicSetting } from '$lib/settings';
+
+const api = vi.fn();
+vi.mock('$lib/api', () => ({ api: (...args: unknown[]) => api(...args) }));
+vi.mock('$app/paths', () => ({
+	resolve: (route: string, params: Record<string, string> = {}) =>
+		route.replace(/\[(\w+)\]/g, (_, k: string) => params[k])
+}));
+
+const DEFAULT = 'Claude Code (Default)';
+const ENABLE = 'flai serve enable settings';
+
+const settle = async () => {
+	for (let i = 0; i < 8; i++) await new Promise((r) => setTimeout(r, 0));
+	flushSync();
+};
+const q = <T extends HTMLElement = HTMLElement>(id: string) =>
+	document.querySelector<T>(`[data-testid="${id}"]`);
+const text = (id: string) => q(id)?.textContent?.replace(/\s+/g, ' ').trim();
+const answer = (status: number, body: unknown) => ({
+	ok: status < 400,
+	status,
+	statusText: '',
+	json: async () => body
+});
+
+function view(o: { here?: boolean; enabled?: boolean; model?: string } = {}): SettingsView {
+	const here = o.here ?? true;
+	const enabled = o.enabled ?? true;
+	const settings: StrategicSetting[] = [
+		{
+			key: 'assistant.agent',
+			kind: 'agent',
+			meaning: "The operator's assistant's agent, over the project's.",
+			value: o.model ? { model: o.model, ...(enabled ? {} : { enabled: false }) } : undefined,
+			set: o.model !== undefined || !enabled
+		},
+		{
+			key: 'assistant.agent.enabled',
+			kind: 'boolean',
+			values: ['true', 'false'],
+			default: 'true',
+			meaning: 'Whether assistant.agent is on: false turns off every turn of the assistant.',
+			value: enabled ? undefined : false,
+			set: !enabled
+		}
+	];
+	return {
+		here,
+		everywhere: false,
+		enable: ENABLE,
+		enable_everywhere: `${ENABLE} --all-projects`,
+		host: {
+			actions: [],
+			import_roots: [],
+			checks: { commands: [], timeout_minutes: 0 },
+			default_agent: { harness: DEFAULT, model: 'claude-opus-5-5' },
+			agent: {
+				name: '',
+				command: [],
+				harnesses: {},
+				agents: [
+					{
+						key: 'agent',
+						harness: DEFAULT,
+						resolved: DEFAULT,
+						model: 'claude-opus-5-5',
+						enabled: true
+					},
+					{
+						key: 'assistant.agent',
+						harness: DEFAULT,
+						resolved: DEFAULT,
+						model: o.model ?? 'claude-opus-5-5',
+						enabled
+					}
+				]
+			},
+			strategic: { editable: here, enable: ENABLE, settings }
+		}
+	};
+}
+
+describe('AssistantSettings (S-0956)', () => {
+	let c: ReturnType<typeof mount> | undefined;
+	const onsaved = vi.fn();
+	const show = async (v: SettingsView) => {
+		c = mount(AssistantSettings, { target: document.body, props: { view: v, onsaved } });
+		await settle();
+	};
+	afterEach(() => {
+		if (c) unmount(c);
+		c = undefined;
+		api.mockReset();
+		onsaved.mockReset();
+		document.body.innerHTML = '';
+	});
+
+	it('shows whether it is on, its harness and model, and links to its tile on the Agents page', async () => {
+		await show(view({ model: 'claude-sonnet-5' }));
+		const box = q<HTMLInputElement>('assistant-settings-enabled')!;
+		expect([box.checked, box.disabled]).toEqual([true, false]);
+		expect(text('assistant-settings-harness')).toBe(`project's default: ${DEFAULT}`);
+		expect(text('assistant-settings-model')).toBe('claude-sonnet-5');
+		const link = q<HTMLAnchorElement>('assistant-settings-agents-link')!;
+		expect(link.getAttribute('href')).toBe('/settings/agents#assistant');
+		expect(link.textContent?.trim()).toBe('Set its harness and model on the Agents settings page');
+		expect(q('assistant-settings-readonly')).toBeNull();
+		expect(document.body.textContent).toContain('false turns off every turn of the assistant');
+	});
+
+	it('shows it off when its block says so', async () => {
+		await show(view({ enabled: false }));
+		expect(q<HTMLInputElement>('assistant-settings-enabled')!.checked).toBe(false);
+		expect(text('assistant-settings-model')).toBe("project's default: claude-opus-5-5");
+	});
+
+	it('turns it off through settings.manifest by its enabled key, and says so', async () => {
+		api.mockResolvedValue(answer(200, { commit: 'abcdef1234567' }));
+		await show(view());
+		const box = q<HTMLInputElement>('assistant-settings-enabled')!;
+		box.click();
+		await settle();
+		expect(api).toHaveBeenCalledTimes(1);
+		const [url, init] = api.mock.calls[0] as [string, RequestInit];
+		expect([url, init.method]).toEqual(['/api/settings', 'POST']);
+		expect(JSON.parse(String(init.body))).toEqual({
+			kind: 'manifest',
+			set: { 'assistant.agent.enabled': false }
+		});
+		expect(text('assistant-settings-said')).toBe('Turned off, saved in abcdef1');
+		expect(q('assistant-settings-said')!.getAttribute('role')).toBe('status');
+		expect(box.checked).toBe(false);
+		expect(onsaved).toHaveBeenCalledTimes(1);
+	});
+
+	it('turns it on again with true, which flai writes as removing the key', async () => {
+		api.mockResolvedValue(answer(200, {}));
+		await show(view({ enabled: false }));
+		q<HTMLInputElement>('assistant-settings-enabled')!.click();
+		await settle();
+		const [, init] = api.mock.calls[0] as [string, RequestInit];
+		expect(JSON.parse(String(init.body))).toEqual({
+			kind: 'manifest',
+			set: { 'assistant.agent.enabled': true }
+		});
+		expect(text('assistant-settings-said')).toBe('Turned on');
+	});
+
+	it("says flai's refusal with the command, and puts the switch back", async () => {
+		api.mockResolvedValue(
+			answer(422, {
+				refused: [{ field: 'assistant.agent.enabled', reason: 'the manifest does not parse' }],
+				enable: ENABLE
+			})
+		);
+		await show(view());
+		const box = q<HTMLInputElement>('assistant-settings-enabled')!;
+		box.click();
+		await settle();
+		const said = q('assistant-settings-said')!;
+		expect(said.getAttribute('role')).toBe('alert');
+		expect(text('assistant-settings-said')).toBe(
+			`Not saved: the manifest does not parse On the host, in the project, run ${ENABLE}.`
+		);
+		expect(box.checked).toBe(true);
+		expect(onsaved).not.toHaveBeenCalled();
+	});
+
+	it('is read-only while the settings host action is off, naming the command', async () => {
+		await show(view({ here: false }));
+		expect(q<HTMLInputElement>('assistant-settings-enabled')!.disabled).toBe(true);
+		expect(text('assistant-settings-readonly')).toContain(`run ${ENABLE} to change them here`);
+		expect(text('assistant-settings-harness')).toBe(`project's default: ${DEFAULT}`);
+		expect(q('assistant-settings-agents-link')).not.toBeNull();
+	});
+});

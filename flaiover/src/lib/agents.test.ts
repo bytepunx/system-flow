@@ -86,6 +86,7 @@ function host(over: Partial<Host> = {}): Host {
 				use('orchestration.agent', DEFAULT, 'claude-opus-5-5'),
 				use('analysis.agent', 'OpenCode', 'claude-opus-5-5', false),
 				use('digest.agent', DEFAULT, 'claude-opus-5-5'),
+				use('assistant.agent', DEFAULT, 'claude-sonnet-5'),
 				use('roles.reviewer.agent', 'claude-code', 'claude-haiku-5')
 			]
 		},
@@ -101,6 +102,7 @@ function host(over: Partial<Host> = {}): Host {
 				agentSetting('orchestration.agent'),
 				agentSetting('analysis.agent', { harness: 'OpenCode', enabled: false }),
 				agentSetting('digest.agent'),
+				agentSetting('assistant.agent', { model: 'claude-sonnet-5' }),
 				{ key: 'planning.replan', kind: 'choice', meaning: '', set: false }
 			],
 			roles: [
@@ -144,6 +146,7 @@ describe('the Agents page tiles (S-0949)', () => {
 			'orchestration.agent | orchestrator | Orchestrator | /workflow/orchestrator | orchestration.agent.enabled | manifest',
 			'analysis.agent | analyzer | Analyzer | /workflow/analyzer | analysis.agent.enabled | manifest',
 			'digest.agent | curator | Curator | /workflow/curator | digest.agent.enabled | manifest',
+			'assistant.agent | assistant | Assistant | /workflow/assistant | assistant.agent.enabled | manifest',
 			'roles.reviewer.agent | reviewer | Reviewer | /workflow/reviewer | roles.reviewer.agent.enabled | manifest'
 		]);
 	});
@@ -213,6 +216,25 @@ describe('the Agents page tiles (S-0949)', () => {
 		const older = host({ agent: { name: '', command: [], harnesses: {} } });
 		const t = tileOf(agentTiles(older), 'digest.agent');
 		expect([harnessText(t), t.resolved]).toEqual([`project's default: ${DEFAULT}`, '']);
+	});
+
+	it("shows the assistant's own block over the project's default, and turns it on or off", () => {
+		const t = tileOf(agentTiles(host()), 'assistant.agent');
+		expect([t.kind, t.enabled, harnessText(t), modelText(t), t.resolved]).toEqual([
+			'strategic',
+			true,
+			`project's default: ${DEFAULT}`,
+			'claude-sonnet-5',
+			DEFAULT
+		]);
+		expect(enablementRequest(t, false)).toEqual({
+			kind: 'manifest',
+			set: { 'assistant.agent.enabled': false }
+		});
+		const h = host({ agent: { name: '', command: [], harnesses: {} } });
+		h.strategic!.settings = [agentSetting('assistant.agent', { enabled: false })];
+		const off = tileOf(agentTiles(h), 'assistant.agent');
+		expect([off.enabled, modelText(off)]).toEqual([false, "project's default: claude-opus-5-5"]);
 	});
 
 	it('lists a role settings.get names among the agents though strategic does not', () => {

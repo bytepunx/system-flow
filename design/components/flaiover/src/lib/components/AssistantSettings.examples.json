@@ -1,0 +1,212 @@
+{
+  "examples": [
+    {
+      "name": "On, its own model",
+      "props": {
+        "view": {
+          "here": true,
+          "everywhere": false,
+          "enable": "flai serve enable settings",
+          "enable_everywhere": "flai serve enable settings --all-projects",
+          "host": {
+            "actions": [],
+            "import_roots": [],
+            "checks": {
+              "commands": [],
+              "timeout_minutes": 0
+            },
+            "default_agent": {
+              "harness": "Claude Code (Default)",
+              "model": "claude-opus-5-5"
+            },
+            "agent": {
+              "name": "",
+              "command": [],
+              "harnesses": {},
+              "agents": [
+                {
+                  "key": "agent",
+                  "harness": "Claude Code (Default)",
+                  "resolved": "Claude Code (Default)",
+                  "model": "claude-opus-5-5",
+                  "enabled": true
+                },
+                {
+                  "key": "assistant.agent",
+                  "harness": "Claude Code (Default)",
+                  "resolved": "Claude Code (Default)",
+                  "model": "claude-sonnet-5",
+                  "enabled": true
+                }
+              ]
+            },
+            "strategic": {
+              "editable": true,
+              "enable": "flai serve enable settings",
+              "settings": [
+                {
+                  "key": "assistant.agent",
+                  "kind": "agent",
+                  "meaning": "The operator's assistant's agent, over the project's: what it sets wins, and what it leaves out is the project's agent's.",
+                  "set": true,
+                  "value": {
+                    "model": "claude-sonnet-5"
+                  }
+                },
+                {
+                  "key": "assistant.agent.enabled",
+                  "kind": "boolean",
+                  "values": [
+                    "true",
+                    "false"
+                  ],
+                  "default": "true",
+                  "meaning": "Whether assistant.agent is on: false turns off every turn of the assistant, keeping its settings for turning it on again; true, or unset, is on, and writes nothing.",
+                  "set": false
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "Turned off",
+      "props": {
+        "view": {
+          "here": true,
+          "everywhere": false,
+          "enable": "flai serve enable settings",
+          "enable_everywhere": "flai serve enable settings --all-projects",
+          "host": {
+            "actions": [],
+            "import_roots": [],
+            "checks": {
+              "commands": [],
+              "timeout_minutes": 0
+            },
+            "default_agent": {
+              "harness": "Claude Code (Default)",
+              "model": "claude-opus-5-5"
+            },
+            "agent": {
+              "name": "",
+              "command": [],
+              "harnesses": {},
+              "agents": [
+                {
+                  "key": "agent",
+                  "harness": "Claude Code (Default)",
+                  "resolved": "Claude Code (Default)",
+                  "model": "claude-opus-5-5",
+                  "enabled": true
+                },
+                {
+                  "key": "assistant.agent",
+                  "harness": "Claude Code (Default)",
+                  "resolved": "Claude Code (Default)",
+                  "model": "claude-opus-5-5",
+                  "enabled": false
+                }
+              ]
+            },
+            "strategic": {
+              "editable": true,
+              "enable": "flai serve enable settings",
+              "settings": [
+                {
+                  "key": "assistant.agent",
+                  "kind": "agent",
+                  "meaning": "The operator's assistant's agent, over the project's: what it sets wins, and what it leaves out is the project's agent's.",
+                  "set": true,
+                  "value": {
+                    "enabled": false
+                  }
+                },
+                {
+                  "key": "assistant.agent.enabled",
+                  "kind": "boolean",
+                  "values": [
+                    "true",
+                    "false"
+                  ],
+                  "default": "true",
+                  "meaning": "Whether assistant.agent is on: false turns off every turn of the assistant, keeping its settings for turning it on again; true, or unset, is on, and writes nothing.",
+                  "set": true,
+                  "value": false
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "Read-only, the settings host action off",
+      "props": {
+        "view": {
+          "here": false,
+          "everywhere": false,
+          "enable": "flai serve enable settings",
+          "enable_everywhere": "flai serve enable settings --all-projects",
+          "host": {
+            "actions": [],
+            "import_roots": [],
+            "checks": {
+              "commands": [],
+              "timeout_minutes": 0
+            },
+            "default_agent": {
+              "harness": "Claude Code (Default)",
+              "model": "claude-opus-5-5"
+            },
+            "agent": {
+              "name": "",
+              "command": [],
+              "harnesses": {},
+              "agents": [
+                {
+                  "key": "agent",
+                  "harness": "Claude Code (Default)",
+                  "resolved": "Claude Code (Default)",
+                  "model": "claude-opus-5-5",
+                  "enabled": true
+                },
+                {
+                  "key": "assistant.agent",
+                  "harness": "Claude Code (Default)",
+                  "resolved": "Claude Code (Default)",
+                  "model": "claude-opus-5-5",
+                  "enabled": true
+                }
+              ]
+            },
+            "strategic": {
+              "editable": false,
+              "enable": "flai serve enable settings",
+              "settings": [
+                {
+                  "key": "assistant.agent",
+                  "kind": "agent",
+                  "meaning": "The operator's assistant's agent, over the project's: what it sets wins, and what it leaves out is the project's agent's.",
+                  "set": false
+                },
+                {
+                  "key": "assistant.agent.enabled",
+                  "kind": "boolean",
+                  "values": [
+                    "true",
+                    "false"
+                  ],
+                  "default": "true",
+                  "meaning": "Whether assistant.agent is on: false turns off every turn of the assistant, keeping its settings for turning it on again; true, or unset, is on, and writes nothing.",
+                  "set": false
+                }
+              ]
+            }
+          }
+        }
+      }
+    }
+  ]
+}

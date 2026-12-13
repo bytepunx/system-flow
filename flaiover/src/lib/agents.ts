@@ -1,8 +1,8 @@
 // The Agents settings page's model (S-0949): a tile for each agent of the project, built from what
 // settings.get answers, and what a change to one writes. The agents are the story's agent, the
 // project's default agent block; the explorer and the verifier, its explore and verify roles; the
-// planner, the orchestrator, the analyzer, and the curator, each its own block; and each role a role
-// file defines, roles.<name>.agent (ADR-0372 § 4). Each names one of the project's harnesses by its
+// planner, the orchestrator, the analyzer, the curator, and the operator's assistant (ADR-0373), each
+// its own block; and each role a role file defines, roles.<name>.agent (ADR-0372 § 4). Each names one of the project's harnesses by its
 // name, or none and so runs on the project's default (ADR-0372 § 2). Turning one on or off writes
 // its enabled key through flai manifest set; its harness, model, and options are its block, written
 // whole: a strategic one's through flai manifest set, the story agent's and its roles' through
@@ -65,7 +65,8 @@ const BUILT_IN: readonly BuiltIn[] = [
 	{ key: 'planning.agent', name: 'planner', label: 'Planner', kind: 'strategic' },
 	{ key: 'orchestration.agent', name: 'orchestrator', label: 'Orchestrator', kind: 'strategic' },
 	{ key: 'analysis.agent', name: 'analyzer', label: 'Analyzer', kind: 'strategic' },
-	{ key: 'digest.agent', name: 'curator', label: 'Curator', kind: 'strategic' }
+	{ key: 'digest.agent', name: 'curator', label: 'Curator', kind: 'strategic' },
+	{ key: 'assistant.agent', name: 'assistant', label: 'Assistant', kind: 'strategic' }
 ];
 
 const ROLE_AGENT_KEY = /^roles\.([a-z0-9-]+)\.agent$/;
@@ -107,8 +108,8 @@ function manifestBlocks(host: SettingsView['host']): Map<string, ManifestAgent |
 
 /**
  * The project's agents as tiles, in the rail's order: the story's agent, the explorer, the verifier,
- * the planner, the orchestrator, the analyzer, the curator, then each role a role file defines, by
- * name, as settings.get's agents and strategic roles list them.
+ * the planner, the orchestrator, the analyzer, the curator, the assistant, then each role a role file
+ * defines, by name, as settings.get's agents and strategic roles list them.
  */
 export function agentTiles(host: SettingsView['host']): AgentTile[] {
 	const da = host?.default_agent ?? null;

@@ -197,6 +197,7 @@ describe('AgentsPanel (S-0949)', () => {
 			'orchestrator',
 			'analyzer',
 			'curator',
+			'assistant',
 			'reviewer'
 		]);
 		const reviewer = tile('reviewer');
