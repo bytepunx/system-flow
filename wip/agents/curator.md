@@ -1,9 +1,9 @@
 ---
 kind: curator
-accrued_cost: 528.9522
-accrued_seconds: 89499
-tasks_completed: 382
-last_run: 2026-12-12T23:25:55Z
+accrued_cost: 530.2001
+accrued_seconds: 89741
+tasks_completed: 383
+last_run: 2026-12-13T01:21:15Z
 ---
 
 # Curator activity
@@ -3066,3 +3066,11 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: D-0460, D-0711, D-0732
 - Seconds: 62
 - Cost: 0.7610 USD, estimated
+
+### 2026-12-13T01:21:15Z
+
+- Summary: I wrote D-0754 and D-0755 from S-0953's narrative, merged nothing, absorbed D-0752 into `design/system/flai-cli.md` § The host's budget state, and compaction compacted D-0600, D-0606, D-0607, D-0610, D-0611 and D-0613.
+- Trigger: accepted S-0953
+- Items: D-0600, D-0606, D-0607, D-0610, D-0611, D-0612, D-0613, D-0752, D-0754, D-0755
+- Seconds: 242
+- Cost: 1.2479 USD, estimated

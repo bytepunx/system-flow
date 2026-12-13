@@ -7,7 +7,7 @@ status: in-progress
 parent: E-0038
 owner: alex
 created: 2026-12-11T19:11:07Z
-updated: 2026-12-13T01:17:25Z
+updated: 2026-12-13T01:56:38Z
 transitions:
   - to: ready
     at: 2026-12-12T19:10:01Z
@@ -17,7 +17,7 @@ transitions:
     by: agent-S-0954
 tags: [cli, dashboard]
 topics: [agents, assistant]
-touches: [flai/internal/serve/assistant.go, flai/internal/serve/assistant_test.go, flai/internal/serve/notify.go, flai/internal/serve/notify_test.go, flai/internal/hostapi/assistant.go, flai/internal/hostapi/assistant_test.go, flai/internal/hostapi/hostapi.go, flai/internal/hostapi/writes_host.go, flai/internal/hostapi/writes_actions.go, flai/internal/hostapi/contract_test.go, flaiover/src/lib/server/agent.ts, flaiover/src/lib/server/agent.test.ts, flaiover/src/lib/server/events-socket.ts, design/system/flaiover-dashboard.md, docs/operators/settings.md]
+touches: [flai/internal/serve/assistant.go, flai/internal/serve/assistant_test.go, flai/internal/serve/notify.go, flai/internal/serve/notify_test.go, flai/internal/hostapi/assistant.go, flai/internal/hostapi/assistant_test.go, flai/internal/hostapi/writes_actions.go, flaiover/src/lib/server/agent.ts, flaiover/src/lib/server/agent.test.ts, flaiover/src/lib/server/events-socket.ts, design/system/flaiover-dashboard.md, docs/operators/settings.md, design/adrs/0374-the-dashboard-reaches-the-operator-s-assistant-through-five-host-methods-reads.md, design/adrs/README.md, flai/internal/serve/assistantwatch.go, flai/internal/serve/assistantwatch_test.go, flai/internal/serve/serve.go, design/system/flai-cli.md, flai/internal/hostapi/guardreads_test.go, flai/internal/hostapi/writes_methods.go, flai/internal/hostapi/writes_test.go]
 after: [S-0953]
 agent:
   harness: claude-code
@@ -25,9 +25,28 @@ agent:
   config:
     effort: high
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 2346
+  estimated: true
+  priced_by: estimate
+  turns:
+    - day: 2026-12-13
+      ceremony: 1
+      hand_edits: 1
+      work: 26
+  subagents:
+    - type: general-purpose
+      runs: 2
+      calls: 80
+      cost: 2.9417
+      last: 2026-12-13T01:21:38Z
+  models:
+    - model: claude-opus-5-5
+      input: 228
+      output: 1373
+      cache_read: 12788691
+      cache_write: 1080348
+      cost: 5.5615
   strategic:
     - kind: orchestrator
       seconds: 49
@@ -72,6 +91,7 @@ The dashboard reaches a project only through flai on the host (ADR-0029), so the
 - T-4037 Add the host methods assistant.list, get, send, read, and delete
 - T-4038 Allow the assistant's methods in the dashboard and pass its turn notices to the tabs following the project
 - T-4039 List the assistant's host methods, its notice, and its host action in the dashboard design and the settings index
+- T-4061 Run the dashboard's assistant sends in flai serve and answer once the message is in the conversation
 
 ## Notes
 

@@ -6,8 +6,8 @@ sources: [S-0945]
 topics: [agents, flai, go, budget]
 paths: [flai/internal/serve/budget.go, design/adrs/0369-a-harness-carries-its-own-provider-and-the-host-s-providers-map-the-manifest-s.md, design/adrs/0290-the-host-s-budget-state-is-kept-per-provider-else-per-harness-program-and-login.md]
 date: 2026-12-12
-status: active
-absorbed_by: ""
+status: absorbed
+absorbed_by: "design/system/flai-cli.md#the-hosts-budget-state"
 asked_again: []
 cited: []
 ---

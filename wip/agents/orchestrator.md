@@ -1,9 +1,9 @@
 ---
 kind: orchestrator
-accrued_cost: 2443.1802
-accrued_seconds: 1611946
-tasks_completed: 5254
-last_run: 2026-12-13T01:17:25Z
+accrued_cost: 2444.1436
+accrued_seconds: 1612068
+tasks_completed: 5259
+last_run: 2026-12-13T02:17:41Z
 ---
 
 # Orchestrator activity
@@ -36818,6 +36818,41 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: S-0953
 - Seconds: 70
 - Cost: 0.2850 USD, estimated
+
+### 2026-12-13T01:18:00Z
+
+- Summary: Published under threshold policy (count 1 ≥ 1; value 57.86 of 1000 USD): flai 1.120.1→1.121.0 (tag flai/v1.121.0), template 1.1.73→1.1.74 (system-flow-template v1.1.74, 6003320), bundling S-0953.
+- Items: S-0953
+- Seconds: 35
+- Cost: 0.0419 USD, estimated
+
+### 2026-12-13T01:18:25Z
+
+- Summary: I accepted S-0953 and published it as flai 1.121.0 and template 1.1.74.
+- Items: none
+- Seconds: 25
+- Cost: 0.3871 USD, estimated
+
+### 2026-12-13T01:18:55Z
+
+- Summary: release-due S-0953: did not publish. release_evaluate (threshold, 1000 USD or 1 story) says count 0, value 0, nothing pending; S-0953 is already released in commit 713706e4d (flai 1.121.0, template 1.1.74, tag flai/v1.121.0).
+- Items: S-0953
+- Seconds: 9
+- Cost: 0.0795 USD, estimated
+
+### 2026-12-13T01:19:18Z
+
+- Summary: I did not publish, because there was nothing left to release. S-0953 had already gone out in commit `713706e4d` as flai 1.121.0 and template 1.1.74, tagged `flai/v1.121.0`.
+- Items: none
+- Seconds: 23
+- Cost: 0.1535 USD, estimated
+
+### 2026-12-13T02:17:41Z
+
+- Summary: Ready-empty: promoted nothing. The only candidate, S-0241 (wsjf rank 1, 12.5/h), is blocked, its Notes say not to move it to ready until a headless session offers forks, and the operator moved it back to backlog; TH-1165 already says so. S-0955 stays held on S-0954. No drafts to finalize. E-0038 listed as planned before with TH-1472, but alex's entry there only resolves it after S-0957's acceptance, no change to the plan, so no planner started.
+- Items: S-0241, S-0955, E-0038
+- Seconds: 30
+- Cost: 0.3014 USD, estimated
 
 ## Refusals
 
