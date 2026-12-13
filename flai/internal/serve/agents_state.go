@@ -118,7 +118,9 @@ func RoleStates(st AgentState, files []roles.Role, enabled func(action string) b
 		for _, run := range st.roleRuns(f.Name) {
 			if run.live() {
 				r.Running = append(r.Running, run)
-			} else if len(r.Runs) < pastRuns {
+			} else if len(r.Runs) < pastRuns || f.Name == assistantName {
+				// the assistant's are one per conversation, so every one is
+				// kept, for the dashboard to page (S-0956)
 				r.Runs = append(r.Runs, run)
 			}
 		}

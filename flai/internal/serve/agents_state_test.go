@@ -2,8 +2,10 @@ package serve
 
 import (
 	"encoding/json"
+	"fmt"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/bytepunx/system-flow/flai/internal/conventions"
 	"github.com/bytepunx/system-flow/flai/internal/roles"
@@ -88,5 +90,35 @@ func TestRoleStatesListTheAssistantsTurns(t *testing.T) {
 	got := RoleStates(st, files, func(string) bool { return true })["assistant"]
 	if got.Run == nil || got.Run.Conversation != "c-2" || len(got.Running) != 1 || len(got.Runs) != 1 || got.Runs[0].Conversation != "c-1" {
 		t.Errorf("assistant's role state = %+v, want c-2 running and c-1 ended", got)
+	}
+}
+
+// S-0956: the assistant's role state lists every conversation's newest turn
+// that ended, newest first, past the 20 another role keeps, so that the
+// dashboard can page them.
+func TestRoleStatesListEveryEndedAssistantTurn(t *testing.T) {
+	st := AgentState{Assistant: map[string]*AgentRun{}, Roles: map[string]map[string]*AgentRun{"helper": {}}}
+	const n = pastRuns + 5
+	for i := range n {
+		started := time.Date(2026, 12, 12, 10, i, 0, 0, time.UTC).Format(time.RFC3339)
+		ended := time.Date(2026, 12, 12, 10, i, 30, 0, time.UTC).Format(time.RFC3339)
+		id := fmt.Sprintf("c-%02d", i)
+		st.Assistant[id] = &AgentRun{Agent: "assistant-" + id, Role: conventions.RoleAssist, Conversation: id, Started: started, Ended: ended, PID: 100 + i}
+		st.Roles["helper"][fmt.Sprintf("S-%04d", i)] = &AgentRun{Agent: "helper", Role: "helper", Item: fmt.Sprintf("S-%04d", i), Started: started, Ended: ended, PID: 200 + i}
+	}
+	files := []roles.Role{
+		{Name: "assistant", Role: conventions.RoleAssist, Path: "design/workflows/roles/assistant.md", Action: "assistant"},
+		{Name: "helper", Role: "helper", Path: "design/workflows/roles/helper.md", Action: "helper"},
+	}
+	got := RoleStates(st, files, func(string) bool { return true })
+	runs := got["assistant"].Runs
+	if len(runs) != n {
+		t.Fatalf("assistant's ended runs = %d, want all %d", len(runs), n)
+	}
+	if runs[0].Conversation != fmt.Sprintf("c-%02d", n-1) || runs[n-1].Conversation != "c-00" {
+		t.Errorf("assistant's runs run from %s to %s, want newest first", runs[0].Conversation, runs[n-1].Conversation)
+	}
+	if h := len(got["helper"].Runs); h != pastRuns {
+		t.Errorf("a defined role's ended runs = %d, want %d", h, pastRuns)
 	}
 }
