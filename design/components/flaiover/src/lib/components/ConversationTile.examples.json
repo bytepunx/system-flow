@@ -1,0 +1,100 @@
+{
+  "examples": [
+    {
+      "name": "Read",
+      "props": {
+        "conversation": {
+          "id": "c-0001",
+          "title": "Why is the board slow?",
+          "updated": "2026-12-11T19:00:00Z",
+          "last_at": "2026-12-11T19:05:00Z",
+          "last_author": "assistant",
+          "unread": false,
+          "running": false
+        },
+        "selected": false
+      },
+      "width": 256
+    },
+    {
+      "name": "Unread reply",
+      "props": {
+        "conversation": {
+          "id": "c-0002",
+          "title": "Which stories touch the merge queue?",
+          "updated": "2026-12-11T18:00:00Z",
+          "last_at": "2026-12-12T08:41:00Z",
+          "last_author": "assistant",
+          "unread": true,
+          "running": false
+        },
+        "selected": false
+      },
+      "width": 256
+    },
+    {
+      "name": "Running",
+      "props": {
+        "conversation": {
+          "id": "c-0003",
+          "title": "Summarise this week's accepted stories",
+          "updated": "2026-12-12T09:00:00Z",
+          "last_at": "2026-12-12T09:12:00Z",
+          "last_author": "operator",
+          "unread": false,
+          "running": true
+        },
+        "selected": false
+      },
+      "width": 256
+    },
+    {
+      "name": "Selected",
+      "props": {
+        "conversation": {
+          "id": "c-0001",
+          "title": "Why is the board slow?",
+          "updated": "2026-12-11T19:00:00Z",
+          "last_at": "2026-12-11T19:05:00Z",
+          "last_author": "assistant",
+          "unread": false,
+          "running": false
+        },
+        "selected": true
+      },
+      "width": 256
+    },
+    {
+      "name": "Untitled, no message yet",
+      "props": {
+        "conversation": {
+          "id": "c-0004",
+          "title": "",
+          "updated": "2026-12-12T09:30:00Z",
+          "last_at": "0001-01-01T00:00:00Z",
+          "last_author": "",
+          "unread": false,
+          "running": false
+        },
+        "selected": false
+      },
+      "width": 256
+    },
+    {
+      "name": "Long title, unread and running",
+      "props": {
+        "conversation": {
+          "id": "c-0005",
+          "title": "Compare the cost of delay of every ready story in the flaiover epic with what the planner forecast last month",
+          "updated": "2026-12-10T12:00:00Z",
+          "last_at": "2026-12-12T10:02:00Z",
+          "last_author": "assistant",
+          "unread": true,
+          "running": true
+        },
+        "selected": false
+      },
+      "width": 256
+    }
+  ]
+}

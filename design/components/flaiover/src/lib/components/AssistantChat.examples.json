@@ -1,0 +1,114 @@
+{
+  "examples": [
+    {
+      "name": "New conversation, empty",
+      "props": {
+        "messages": [],
+        "title": "",
+        "gate": { "allowed": true, "why": "" },
+        "sending": false
+      }
+    },
+    {
+      "name": "A conversation",
+      "props": {
+        "messages": [
+          {
+            "author": "operator",
+            "text": "Why does the dashboard hang when I have several tabs open?",
+            "at": "2026-12-11T19:00:00Z"
+          },
+          {
+            "author": "assistant",
+            "text": "Each tab holds one `/api/events` stream, and the browser allows **six** connections per host.\n\n- Close the tabs you do not need.\n- Or open the dashboard on a second host name.",
+            "at": "2026-12-11T19:01:00Z"
+          },
+          {
+            "author": "operator",
+            "text": "Thanks.\nWhich story changed that last?",
+            "at": "2026-12-11T19:03:00Z"
+          },
+          {
+            "author": "assistant",
+            "text": "S-0857 moved the page's notices onto one stream per tab.",
+            "at": "2026-12-11T19:03:30Z"
+          }
+        ],
+        "title": "Why is the board slow?",
+        "gate": { "allowed": true, "why": "" },
+        "sending": false
+      }
+    },
+    {
+      "name": "A reply being written, send refused while the turn runs",
+      "props": {
+        "messages": [
+          {
+            "author": "operator",
+            "text": "Summarise this week's accepted stories.",
+            "at": "2026-12-12T09:12:00Z"
+          },
+          {
+            "author": "assistant",
+            "text": "This week the operator accepted four stories:\n\n1. **S-0951**, the",
+            "at": "",
+            "provisional": true
+          }
+        ],
+        "title": "Summarise this week's accepted stories",
+        "gate": {
+          "allowed": false,
+          "why": "The assistant is answering in this conversation: wait for its reply."
+        },
+        "sending": false
+      }
+    },
+    {
+      "name": "Assistant off",
+      "props": {
+        "messages": [],
+        "title": "",
+        "gate": {
+          "allowed": false,
+          "why": "the assistant host action is off for this project: flai serve enable assistant"
+        },
+        "sending": false
+      }
+    },
+    {
+      "name": "A turn that failed",
+      "props": {
+        "messages": [
+          {
+            "author": "operator",
+            "text": "Which issues cost the most this month?",
+            "at": "2026-12-12T08:00:00Z"
+          },
+          {
+            "author": "flai",
+            "text": "The assistant's turn failed: the harness exited with status 1. Its log is `~/.flai/serve/agents/assistant-2026-12-12T08-00-05Z.log`.",
+            "at": "2026-12-12T08:00:40Z"
+          }
+        ],
+        "title": "Which issues cost the most this month?",
+        "gate": { "allowed": true, "why": "" },
+        "sending": false
+      }
+    },
+    {
+      "name": "Sending",
+      "props": {
+        "messages": [
+          {
+            "author": "operator",
+            "text": "What is in review?",
+            "at": "2026-12-12T10:00:00Z"
+          }
+        ],
+        "title": "What is in review?",
+        "gate": { "allowed": true, "why": "" },
+        "sending": true
+      }
+    }
+  ]
+}
