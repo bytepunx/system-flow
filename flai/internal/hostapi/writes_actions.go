@@ -340,6 +340,11 @@ type Host struct {
 	// host.log in the host folder beside it. Empty where no flai serve
 	// answers: log.read then reads the project's .flai-cache alone.
 	ServeDir string
+	// Assistant checks, sends to, and deletes the conversations of the
+	// operator's assistant (S-0954, ADR-0374), whose store the assistant
+	// methods read under ServeDir. Nil, or with ServeDir empty, where no flai
+	// serve offers it: the assistant methods refuse.
+	Assistant AssistantHost
 	// AutoRestarts is the host's agent.auto_restarts, nil while it is unset
 	// or the configuration cannot be read, which project.info lays the
 	// project's manifest's over (ADR-0368). Nil reads as unset.

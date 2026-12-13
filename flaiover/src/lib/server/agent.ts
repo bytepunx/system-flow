@@ -247,7 +247,14 @@ export const REQUIRED_METHODS = [
 	'queue.remove',
 	'queue.hold',
 	// S-0958: the stories whose usage names a sub-agent type, for the Explorer and Verifier pages (ADR-0370)
-	'usage.subagents'
+	'usage.subagents',
+	// S-0954: the operator's assistant's conversations, listed and read under no host action, and
+	// sent to, marked read, and deleted behind the assistant host action (ADR-0374)
+	'assistant.list',
+	'assistant.get',
+	'assistant.send',
+	'assistant.read',
+	'assistant.delete'
 ];
 
 /**

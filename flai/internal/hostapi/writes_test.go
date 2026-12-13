@@ -325,6 +325,12 @@ var refused = map[string][]string{
 		`{"id":"--help","reason":"r",` + rid + `}`, `{"id":"I-1; ls","reason":"r",` + rid + `}`, `{"id":"S-0001","reason":"r",` + rid + `}`,
 		`{"id":"I-0001",` + rid + `}`, `{"id":"I-0001","reason":" \n ",` + rid + `}`, `{"id":"I-0001","reason":["r"],` + rid + `}`, `{"id":"I-0001","reason":"r"}`,
 	},
+	// S-0954: a conversation's id as the store makes it, a message that is not blank, an RFC 3339 time, an
+	// offset not negative; answered in flai serve's process, these never reach the store or the assistant
+	"assistant.get":    {`{}`, `{"id":"../x"}`, `{"id":"c-1","offset":-1}`, `{"id":["c-1"]}`},
+	"assistant.send":   {`{"text":" \n ",` + rid + `}`, `{"id":"a/b","text":"hi",` + rid + `}`, `{"text":"hi"}`, `{"text":["hi"],` + rid + `}`},
+	"assistant.read":   {`{"id":"",` + rid + `}`, `{"id":"c-1","at":"yesterday",` + rid + `}`, `{"id":"c-1"}`},
+	"assistant.delete": {`{` + rid + `}`, `{"id":"c 1",` + rid + `}`, `{"id":"c-1"}`},
 	// S-0417: a role's name in kebab case, an item's ID, each input's name one word and its value one line, inputs in a list
 	"role.run": {
 		`{"name":"--help",` + rid + `}`, `{"name":"Reviewer",` + rid + `}`, `{"item":"S-0001",` + rid + `}`, `{"name":"reviewer","item":"--help",` + rid + `}`,

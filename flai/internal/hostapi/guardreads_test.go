@@ -25,6 +25,11 @@ var hostAPIWrites = []string{
 	"agent.start",              // starts or stops an agent
 	"agent.stop",               // starts or stops an agent
 	"analyze.run",              // start or stop a strategic agent
+	"assistant.delete",         // deletes the operator's conversation with the assistant
+	"assistant.get",            // reads the operator's conversations, which no agent reads (ADR-0374)
+	"assistant.list",           // reads the operator's conversations, which no agent reads (ADR-0374)
+	"assistant.read",           // marks the operator's conversation read
+	"assistant.send",           // starts the assistant's turn
 	"board.archive",            // archives items
 	"board.limit",              // sets a WIP limit
 	"checks.cancel",            // start or stop a check run
