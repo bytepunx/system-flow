@@ -820,6 +820,11 @@ func Run(ctx context.Context, o Options) error {
 			jw := newJobWatch(e, &forgeLooks)
 			jw.notify = r.client.Notify
 			jw.start(cctx)
+			// the Assistant page shows a turn's start, its reply as it is
+			// written, and its end, wherever the turn was started (ADR-0374 § 3)
+			aw := newAssistantWatch(o.Dir, e, &forgeLooks)
+			aw.notify = r.client.Notify
+			aw.start(cctx)
 			// the stories in review are deployed into the project's kluster,
 			// one job at a time, behind the kluster host action (S-0579); an
 			// upgrade waits for the job running, as for a close-out (ADR-0335 §4)
