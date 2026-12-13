@@ -157,6 +157,22 @@ const BUILT_IN_ROLES: [string, LinkedPage][] = [
 	]
 ];
 
+/**
+ * The operator's assistant's page (S-0956), by the role it shows: its settings, its prompt, and its
+ * runs, at a route of its own. Its key is a role page's, so that it stays apart from the Assistant
+ * page of the conversations.
+ */
+const ASSISTANT_ROLE: [string, LinkedPage] = [
+	'assistant',
+	{
+		key: 'role:assistant',
+		label: 'Assistant',
+		icon: BotIcon,
+		path: '/workflow/assistant',
+		href: resolve('/workflow/assistant')
+	}
+];
+
 /** Each story agent's icon in the rail. */
 const STORY_AGENT_ICONS: Readonly<Record<StoryAgentName, LucideIcon>> = {
 	'story-agent': HammerIcon,
@@ -418,20 +434,21 @@ function rolePage(name: string): LinkedPage {
 /**
  * The rail's groups with a page in Agents for each role agent.status reports (S-0420): the
  * orchestrator's, the planner's, and the analyzer's first, as the rail has always listed them, then
- * the rest, the curator and the roles the project defines, by name, each at /workflow/<name>, then
- * the story agents' pages (S-0950). A name
+ * the assistant's at /workflow/assistant (S-0956), then the rest, the curator and the roles the
+ * project defines, by name, each at /workflow/<name>, then the story agents' pages (S-0950). A name
  * that is not a role's is left out. With no roles known, from a flai older than the role page or
  * before one answers, it is SITE_MENU.
  */
 export function siteMenu(roles?: readonly string[] | null): MenuGroup[] {
 	if (!roles?.length) return SITE_MENU;
 	const reported = new Set(roles);
-	const builtIn = new Set(BUILT_IN_ROLES.map(([name]) => name));
+	const fixed = [...BUILT_IN_ROLES, ASSISTANT_ROLE];
+	const named = new Set(fixed.map(([name]) => name));
 	const others = [...reported]
-		.filter((name) => !builtIn.has(name) && ROLE_NAME.test(name))
+		.filter((name) => !named.has(name) && ROLE_NAME.test(name))
 		.sort((a, b) => a.localeCompare(b));
 	const pages = [
-		...BUILT_IN_ROLES.filter(([name]) => reported.has(name)).map(([, p]) => p),
+		...fixed.filter(([name]) => reported.has(name)).map(([, p]) => p),
 		...others.map(rolePage),
 		...STORY_AGENT_PAGES,
 		...AGENT_PAGES

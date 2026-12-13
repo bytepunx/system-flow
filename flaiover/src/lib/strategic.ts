@@ -5,7 +5,8 @@
 // say it cost, the run under way, and each run's outcome. The log is paged (S-0947): an endpoint
 // costs every run from the whole log, then sends one page of it, newest first, twenty entries by
 // default and never more than a hundred, with the page's place in the log; the page size the
-// operator picks is kept for the browser's session.
+// operator picks is kept for the browser's session. The assistant keeps no log, so its page pages
+// its runs instead, in the browser, the same way (S-0956).
 
 import type { AgentRun } from './activity';
 
@@ -104,6 +105,8 @@ export type RoleRun = Omit<AgentRun, 'story'> & {
 	role_name?: string;
 	/** What started it: asked, the orchestrator, an event, or a schedule. */
 	trigger?: string;
+	/** The conversation it is the newest turn of, on an assistant's run (ADR-0373). */
+	conversation?: string;
 };
 
 /** What the operator may have flai do to the orchestrator from its page. */
@@ -297,13 +300,38 @@ export function pageActivity<K extends StrategicKind>(
 	return { activity: { ...doc, entries }, activity_page: { page, size, total } };
 }
 
-/** What a page of the log says it shows, such as "Entries 21–40 of 57", or "No entries". */
-export function activityCount(p: ActivityPage): string {
-	if (!p.total) return 'No entries';
+/** What a page says it shows, in the noun given for one and for several. */
+function pageCount(p: ActivityPage, one: string, several: string): string {
+	if (!p.total) return `No ${several.toLowerCase()}`;
 	const from = (p.page - 1) * p.size + 1;
 	const to = Math.min(p.page * p.size, p.total);
-	return from === to ? `Entry ${from} of ${p.total}` : `Entries ${from}–${to} of ${p.total}`;
+	return from === to ? `${one} ${from} of ${p.total}` : `${several} ${from}–${to} of ${p.total}`;
 }
+
+/** What a page of the log says it shows, such as "Entries 21–40 of 57", or "No entries". */
+export const activityCount = (p: ActivityPage): string => pageCount(p, 'Entry', 'Entries');
+
+/**
+ * The page asked for of the runs given, newest first by when each started, and the page used, as
+ * pageActivity pages a log: the size held to 1..ACTIVITY_PAGE_MAX, one past the last page is the
+ * last, and no runs is page 1. For an agent that keeps no activity document, the assistant, whose
+ * runs agent.status gives whole (S-0956).
+ */
+export function pageRuns<R extends RunSpan>(
+	runs: R[],
+	asked: { page: number; size: number }
+): { runs: R[]; page: ActivityPage } {
+	const size = clampSize(asked.size);
+	const total = runs.length;
+	const page = Math.min(Math.max(1, asked.page), activityPages({ size, total }));
+	return {
+		runs: runsNewestFirst(runs).slice((page - 1) * size, page * size),
+		page: { page, size, total }
+	};
+}
+
+/** What a page of runs says it shows, such as "Runs 21–40 of 57", or "No runs". */
+export const runsCount = (p: ActivityPage): string => pageCount(p, 'Run', 'Runs');
 
 /** The query that asks an endpoint for a page of its log, to append to its path. */
 export function activityQuery(asked: { page: number; size: number }): string {

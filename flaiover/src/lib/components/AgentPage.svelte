@@ -18,8 +18,9 @@
 	// otherwise), holds the operator's controls, and says where the page reads from. A failed reload
 	// says so under the header, above what was last shown. Its sections are tabs: Overview, with the
 	// host action and the command that turns it on, the run under way with its stream, and the
-	// sections a page adds; Runs, each past run with its cost and how it went; the tabs a page adds;
-	// Settings, when the page has any; and Activity, the agent's log one page at a time. The selected
+	// sections a page adds; Runs, each past run with its cost and how it went, unless the page leaves
+	// it out; the tabs a page adds; Settings, when the page has any; and Activity, the agent's log one
+	// page at a time, or what the page gives in its place, as the assistant's its runs (S-0956). The selected
 	// tab is kept in the address's ?tab=, so a reload or a shared link shows the same one. It holds
 	// the sections and test IDs the pages had before it (S-0259, S-0228, S-0533, S-0785).
 	import type { Snippet } from 'svelte';
@@ -63,6 +64,8 @@
 		entryExtra,
 		beforeActivity,
 		tabs = [],
+		runsTab = true,
+		activityPanel,
 		children
 	}: {
 		/** The agent, in the page's words and as the prefix of its test IDs. */
@@ -109,6 +112,10 @@
 		beforeActivity?: Snippet;
 		/** Further tabs, after Runs and before Settings and Activity. */
 		tabs?: { id: string; label: string; panel: Snippet }[];
+		/** Whether the Runs tab shows; a page whose Activity lists its runs leaves it out. */
+		runsTab?: boolean;
+		/** What the Activity tab shows in place of the log, for an agent that keeps no activity document. */
+		activityPanel?: Snippet;
 		/** Sections of the Overview tab after the rest. */
 		children?: Snippet;
 	} = $props();
@@ -133,7 +140,7 @@
 		if (current)
 			return {
 				word: 'Running',
-				says: `a ${kind} has run since ${localTime(current.started)}`,
+				says: `${/^[aeiou]/.test(kind) ? 'an' : 'a'} ${kind} has run since ${localTime(current.started)}`,
 				hue: 'bg-good-soft text-good-strong'
 			};
 		return {
@@ -145,7 +152,7 @@
 
 	const sections = $derived([
 		{ id: 'overview', label: 'Overview' },
-		{ id: 'runs', label: 'Runs' },
+		...(runsTab ? [{ id: 'runs', label: 'Runs' }] : []),
 		...tabs.map(({ id, label }) => ({ id, label })),
 		...(settings ? [{ id: 'settings', label: 'Settings' }] : []),
 		{ id: 'activity', label: 'Activity' }
@@ -262,6 +269,8 @@
 		<div class="rounded border border-line bg-surface p-4" data-testid="{kind}-settings">
 			{@render settings()}
 		</div>
+	{:else if id === 'activity' && activityPanel}
+		{@render activityPanel()}
 	{:else if id === 'activity'}
 		<ActivityLog {kind} {activity} {page} {onpage} {entryExtra} />
 	{/if}

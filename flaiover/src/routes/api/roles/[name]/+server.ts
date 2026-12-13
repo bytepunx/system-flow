@@ -66,10 +66,34 @@ function costed(role: RoleState, entries: ActivityEntry[]): RoleView['role'] {
 }
 
 /**
+ * The built-in roles that keep no activity document, as flai's workitem.NoActivity lists them: flai
+ * refuses activity.document for each, so the route asks it nothing for them (S-0956).
+ */
+const NO_ACTIVITY: readonly string[] = ['assistant'];
+
+/** The activity document of a role that keeps none: no file, no entries, every total zero. */
+const noActivity = (kind: string): RawActivityDocument => ({
+	kind,
+	accrued_cost: 0,
+	accrued_seconds: 0,
+	tasks_completed: 0,
+	last_run: '',
+	path: '',
+	entries: []
+});
+
+/** The role's activity document as flai answers it, or an empty one for a role that keeps none. */
+const documentOf = (name: string): Promise<RawActivityDocument> =>
+	NO_ACTIVITY.includes(name)
+		? Promise.resolve(noActivity(name))
+		: repo().ask<RawActivityDocument>('activity.document', { kind: name });
+
+/**
  * GET ?page&size: the role agent.status reports by the path's name, with its host action's state,
  * its runs, each costed from the whole log, and whether it is held, and the page asked for of its
- * activity document, wip/agents/<name>.md, newest first, with which page it is (S-0947). Either
- * failing is the answer's error; a role flai does not report is 404.
+ * activity document, wip/agents/<name>.md, newest first, with which page it is (S-0947); for a role
+ * that keeps no document, the assistant, an empty one with no path (S-0956). Either failing is the
+ * answer's error; a role flai does not report is 404.
  */
 export const GET: RequestHandler = ({ params, url }) =>
 	respond(async (): Promise<RoleView> => {
@@ -77,7 +101,7 @@ export const GET: RequestHandler = ({ params, url }) =>
 		const asked = activityPageAsked(url.searchParams);
 		const [role, whole] = await Promise.all([
 			reported(name),
-			repo().ask<RawActivityDocument>('activity.document', { kind: name }).then(activityDocument)
+			documentOf(name).then(activityDocument)
 		]);
 		return { role: costed(role, whole.entries), ...pageActivity(whole, asked) };
 	});

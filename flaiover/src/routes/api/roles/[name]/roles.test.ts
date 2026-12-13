@@ -218,6 +218,53 @@ describe('/api/roles/[name]', () => {
 			});
 		});
 
+		// S-0956: flai refuses activity.document for the assistant, which keeps none (workitem.NoActivity)
+		it('answers the assistant with an empty activity document, asking flai for none', async () => {
+			const turn = (conversation: string, started: string, ended?: string) => ({
+				story: '',
+				role: 'assist',
+				agent: `assistant-${conversation}`,
+				command: 'claude',
+				conversation,
+				started,
+				...(ended ? { ended, outcome: 'worked' } : {})
+			});
+			const answer = status();
+			const roles: Record<string, unknown> = answer.state.roles;
+			roles.assistant = {
+				...builtin('assistant', 'assist', 'assistant'),
+				running: [turn('c-2', '2026-10-03T11:00:00Z')],
+				runs: [turn('c-1', '2026-10-03T10:00:00Z', '2026-10-03T10:05:00Z')]
+			};
+			script['agent.status'] = { answer };
+			script['activity.document'] = {
+				error: new AgentError(400, 'the assistant keeps no activity document')
+			};
+			const r = await doGet('assistant', '?page=3&size=10');
+			expect(r.status).toBe(200);
+			const body = await r.json();
+			expect(asked.map((a) => a.method)).not.toContain('activity.document');
+			expect(body.activity).toEqual({
+				kind: 'assistant',
+				accrued_cost: 0,
+				accrued_seconds: 0,
+				tasks_completed: 0,
+				last_run: '',
+				path: '',
+				entries: []
+			});
+			expect(body.activity_page).toEqual({ page: 1, size: 10, total: 0 });
+			expect(body.role.running.map((x: { conversation: string }) => x.conversation)).toEqual([
+				'c-2'
+			]);
+			expect(body.role.runs).toEqual([
+				{
+					...turn('c-1', '2026-10-03T10:00:00Z', '2026-10-03T10:05:00Z'),
+					cost: { cost: 0, seconds: 0, estimated: false, count: 0 }
+				}
+			]);
+		});
+
 		it("reads a role's lists flai answered null as empty", async () => {
 			script['activity.document'] = { answer: { ...document, kind: 'curator' } };
 			const body = await (await doGet('curator')).json();

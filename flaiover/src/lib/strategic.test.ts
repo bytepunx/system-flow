@@ -16,8 +16,10 @@ import {
 	newestFirst,
 	outcomeWord,
 	pageActivity,
+	pageRuns,
 	pastRuns,
 	runCost,
+	runsCount,
 	runsNewestFirst,
 	streamRole,
 	type ActivityDocument,
@@ -262,6 +264,35 @@ describe('paging the activity log (S-0947)', () => {
 		expect(activityCount({ page: 3, size: 20, total: 57 })).toBe('Entries 41–57 of 57');
 		expect(activityCount({ page: 1, size: 20, total: 1 })).toBe('Entry 1 of 1');
 		expect(activityCount({ page: 1, size: 20, total: 0 })).toBe('No entries');
+	});
+
+	// S-0956: the assistant keeps no log, so its Activity tab pages its runs the same way.
+	it('pages runs newest first, holding the size and the page as the log is held', () => {
+		const runs = Array.from({ length: 45 }, (_, i) =>
+			orchestrator(`2026-10-03T10:${String(i).padStart(2, '0')}:00Z`, { agent: `run ${i + 1}` })
+		);
+		const agents = (p: { runs: OrchestratorRun[] }) => p.runs.map((r) => r.agent);
+		const named = (from: number, to: number) =>
+			Array.from({ length: from - to + 1 }, (_, i) => `run ${from - i}`);
+		const second = pageRuns(runs, { page: 2, size: 20 });
+		expect(agents(second)).toEqual(named(25, 6));
+		expect(second.page).toEqual({ page: 2, size: 20, total: 45 });
+		expect(runs[0].agent).toBe('run 1');
+		const past = pageRuns(runs, { page: 9, size: 20 });
+		expect(agents(past)).toEqual(named(5, 1));
+		expect(past.page).toEqual({ page: 3, size: 20, total: 45 });
+		expect(pageRuns(runs, { page: 0, size: 500 }).page).toEqual({ page: 1, size: 100, total: 45 });
+		expect(pageRuns([], { page: 4, size: 10 })).toEqual({
+			runs: [],
+			page: { page: 1, size: 10, total: 0 }
+		});
+	});
+
+	it('says which runs a page shows', () => {
+		expect(runsCount({ page: 1, size: 20, total: 57 })).toBe('Runs 1–20 of 57');
+		expect(runsCount({ page: 3, size: 20, total: 57 })).toBe('Runs 41–57 of 57');
+		expect(runsCount({ page: 2, size: 20, total: 21 })).toBe('Run 21 of 21');
+		expect(runsCount({ page: 1, size: 20, total: 0 })).toBe('No runs');
 	});
 
 	it('asks an endpoint for a page by its query', () => {

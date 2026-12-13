@@ -4,6 +4,8 @@
 // Overview, the default, with the host action and the run under way; Runs, each costed with what the
 // run carries; the tabs a page adds; Settings, only when the page has settings; and Activity, the
 // paged log.
+// S-0956: a page may leave out Runs and give its own Activity panel in place of the log, as the
+// assistant's does with its runs.
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createRawSnippet, flushSync, mount, unmount, type Snippet } from 'svelte';
 import type { ActivityDocument, ActivityPage } from '$lib/strategic';
@@ -171,6 +173,11 @@ describe('the agent page (S-0947)', () => {
 			expect(one('planner-state')!.title).toContain('a planner has run since');
 		});
 
+		it('says "an" before a kind that starts with a vowel', async () => {
+			await show('', { kind: 'assistant', runs: [running] });
+			expect(one('assistant-state')!.title).toContain('an assistant has run since');
+		});
+
 		it('says Idle while the action is on and nothing runs', async () => {
 			await show('');
 			expect(text(one('planner-state'))).toBe('Idle');
@@ -279,6 +286,26 @@ describe('the agent page (S-0947)', () => {
 			expect(text(one('planner-activities'))).toBe('21');
 			one('planner-activity-next')!.click();
 			expect(asked).toEqual([{ page: 2, size: 20 }]);
+		});
+
+		// S-0956: the assistant's page lists its runs as its Activity, so it leaves out Runs
+		it('leave out Runs when the page asks, falling back to the Overview on ?tab=runs', async () => {
+			await show('?tab=runs', {
+				runsTab: false,
+				tabs: [{ id: 'plans', label: 'Plans', panel: plans }]
+			});
+			expect([...labels()].map((t) => t.textContent)).toEqual(['Overview', 'Plans', 'Activity']);
+			expect(one('planner-runs')).toBeNull();
+			expect(one('planner-action')).not.toBeNull();
+		});
+
+		it("show the page's Activity panel on ?tab=activity in place of the log", async () => {
+			await show('?tab=activity', {
+				activityPanel: snippet('<section data-testid="the-runs">runs</section>')
+			});
+			expect(one('planner-tabs-panel')!.contains(one('the-runs'))).toBe(true);
+			expect(one('planner-activity')).toBeNull();
+			expect(one('planner-entries')).toBeNull();
 		});
 
 		it('select a clicked tab into the address', async () => {

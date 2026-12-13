@@ -386,6 +386,45 @@ describe('the Agents group with the roles agent.status reports (S-0420)', () => 
 	});
 });
 
+// S-0956: the assistant's page, a route of its own, comes after the three, before the curator and the
+// defined roles, while agent.status reports the assistant.
+describe('the assistant’s page in the Agents group (S-0956)', () => {
+	const agents = (roles: string[]) => siteMenu(roles).find((g) => g.key === 'agents')!;
+	const roles = (roles: string[]) =>
+		agents(roles)
+			.pages.filter((p) => p.path?.startsWith('/workflow/'))
+			.map((p) => [p.key, p.label, p.href]);
+
+	it('lists Assistant at /workflow/assistant after the three and before the rest', () => {
+		expect(
+			roles(['reviewer', 'assistant', 'curator', 'analyzer', 'orchestrator', 'planner'])
+		).toEqual([
+			['orchestration', 'Orchestration', '/workflow/orchestrator'],
+			['planning', 'Planning', '/workflow/planner'],
+			['analysis', 'Analysis', '/workflow/analyzer'],
+			['role:assistant', 'Assistant', '/workflow/assistant'],
+			['role:curator', 'Curator', '/workflow/curator'],
+			['role:reviewer', 'Reviewer', '/workflow/reviewer']
+		]);
+		const assistant = agents(['assistant']).pages.find((p) => p.key === 'role:assistant')!;
+		expect(assistant.icon).toBeTypeOf('function');
+	});
+
+	it('leaves it out while agent.status does not report the assistant, and before it answers', () => {
+		expect(roles(['planner', 'curator']).map(([key]) => key)).toEqual(['planning', 'role:curator']);
+		const keys = SITE_MENU.flatMap((g) => g.pages.map((p) => p.key));
+		expect(keys).not.toContain('role:assistant');
+	});
+
+	it('marks it as the page shown at its path', () => {
+		expect(locate('/workflow/assistant', siteMenu(['planner', 'assistant']))).toEqual({
+			group: 'agents',
+			page: 'role:assistant',
+			child: null
+		});
+	});
+});
+
 // S-0950: the story's agent, the explorer, and the verifier each have a page in the Agents group,
 // after the roles' pages and before Activity, each at /agents/<name>.
 describe('the story agents’ pages in the Agents group (S-0950)', () => {
