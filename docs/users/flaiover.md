@@ -1,6 +1,6 @@
 ---
 title: flaiover dashboard
-updated: 2026-12-12
+updated: 2026-12-13
 status: active
 ---
 
@@ -345,7 +345,7 @@ When `flai serve` started an agent for the story, the card also shows the agent'
 
 ## A role's page
 
-Each strategic role the project runs has a page of its own: the orchestrator, the planner, the analyzer, and the curator that flai has built in, and each role you define in a file under `design/workflows/roles/` ([Role files](flai.md#role-files)). Find them in the rail's Agents group: Orchestration, Planning, and Analysis first, then the others by name, such as Curator. A role's page is at `/workflow/<name>`. The Planner, Orchestrator, and Analyzer pages below are this page for their roles, each with its own controls. Your flai on the host needs to be as new as the dashboard for the rail to list the others; an older one lists the three it always did.
+Each strategic role the project runs has a page of its own: the orchestrator, the planner, the analyzer, and the curator that flai has built in, and each role you define in a file under `design/workflows/roles/` ([Role files](flai.md#role-files)). Find them in the rail's Agents group: Orchestration, Planning, and Analysis first, then [Assistant](#the-assistants-page), then the others by name, such as Curator. A role's page is at `/workflow/<name>`. The Planner, Orchestrator, and Analyzer pages below are this page for their roles, each with its own controls. Your flai on the host needs to be as new as the dashboard for the rail to list the others; an older one lists the three it always did.
 
 Every role's page has a header over a row of tabs.
 
@@ -493,6 +493,40 @@ Every role's page edits its role's settings the same way, on its Settings tab: t
 - **A refusal.** flai checks the whole `system-flow.yaml` as it would be after your change, as `flai check` does. When it finds something wrong, nothing is saved, what you typed stays, and the reason is said under each field it is about, such as a release value below zero or a schedule that never comes round. A problem elsewhere in the file is said at the top of the panel: it blocks every save until it is fixed by hand.
 
 The same settings are changed in a shell with `flai manifest set` ([Changing the strategic agents' settings](flai.md#changing-the-strategic-agents-settings)).
+
+## The assistant's page
+
+The assistant's page sets up the agent you talk to about the project ([Talking to the assistant](flai.md#talking-to-the-assistant)). Find it in the rail's Agents group as Assistant, after Analysis, at `/workflow/assistant`. The rail lists it while your flai on the host reports the assistant. It has the header every [role's page](#a-roles-page) has, with no controls of its own, and four tabs: Overview, Settings, Prompt, and Activity. It has no Runs tab, since Activity lists its runs.
+
+- **The state** is **Off** while the `assistant` host action is off, **Running** while a turn runs, and **Idle** otherwise.
+- **The header** names the assistant's file, `design/workflows/roles/assistant.md`.
+
+On **Overview**:
+
+- **The assistant host action** says whether `flai serve` runs the assistant here: while it is on, it runs a turn for each message you send, one at a time in each conversation. While it is off, the page gives the command to run on the host in the project: `flai serve enable assistant`.
+- **Running now** shows the turn under way, if there is one: its conversation, its agent, harness and model, when it started, and its stream window.
+
+On **Settings**:
+
+- **Enabled** turns the assistant on or off. It writes `assistant.agent.enabled` to `system-flow.yaml` with `flai manifest set` and commits it: off writes `false`, and on removes the key. Off, the assistant takes no turns and keeps its settings. The tab says the commit, or why flai refused, and the switch goes back to what the file holds.
+- **Harness** and **Model** show what the assistant runs on, read-only. The link beside them opens the assistant's tile on the [Agents](#agents) settings page, `/settings/agents#assistant`, which sets them.
+
+On **Prompt**:
+
+- **flai's baseline**, at the top, is how the assistant works in every project: the text of `design/workflows/roles/assistant.md` above its `<!-- system-flow:end-of-baseline -->` line. It is read-only. It is flai's and never edited from the dashboard: `flai upgrade` replaces it with the template's and keeps your text below the line.
+- **The project's additions**, below it, are your own instructions to the assistant: the text below that line, its `## Project additions` heading included. flai adds them below the baseline.
+- **The lint** checks the whole file as Save would write it, with flai's markdown rules and this project's configuration, when the tab opens and each time you pause typing. Each finding gives its line in your text, its rule, and what is wrong.
+- **Save** sends only your text. flai lints the file again, saves it, and commits it on the main checkout; the tab then says the commit. **Discard changes** puts back the text as it was read.
+- **A refusal** is said beside the editor, and what you typed stays. flai refuses text its lint finds fault with, listing each finding with its line. When the file changed after the tab read it, the save is refused, and **Load the current version** reads it again, replacing what you typed.
+
+On **Activity**:
+
+- **Activity** lists the assistant's runs, one for each conversation, its newest turn, newest first: those running and those that ended. Each shows its conversation, when it started and ended, how it went, its harness and model, and why it failed. The assistant keeps no activity document, so its runs have no cost.
+- **The pages** work as on a [role's page](#a-roles-page): 20 runs a page, "Runs 21–40 of 57" under them, **Previous** and **Next**, and **Runs a page** to pick 10, 20, 50, or 100, kept for the session.
+
+Every change on this page needs the `settings` host action for the project. While it is off, the Enabled switch and the prompt editor are disabled, and each tab says so and gives the command to run on the host, in the project: `flai serve enable settings`.
+
+The page reads the assistant again when it opens, and its settings when `system-flow.yaml` changes.
 
 ## Story agent
 
@@ -772,7 +806,7 @@ A check is a program run on the host, so changing one needs the `settings` actio
 
 ### Agents
 
-The Agents page has a tile for each of the project's agents, in a rail at the left, or in a row above the pane on a phone. The tiles come in this order: Story agent, Explorer, Verifier, Planner, Orchestrator, Analyzer, Curator, then each role a file under `design/workflows/roles` defines, by name ([ADR-0372](../../design/adrs/0372-an-agent-names-a-project-harness-by-its-name-an-adapter-type-still-resolving.md)).
+The Agents page has a tile for each of the project's agents, in a rail at the left, or in a row above the pane on a phone. The tiles come in this order: Story agent, Explorer, Verifier, Planner, Orchestrator, Analyzer, Curator, Assistant, then each role a file under `design/workflows/roles` defines, by name ([ADR-0372](../../design/adrs/0372-an-agent-names-a-project-harness-by-its-name-an-adapter-type-still-resolving.md)).
 
 Each tile shows:
 
@@ -787,6 +821,7 @@ Right-click a tile, press the keyboard's menu key on it, or long-press it on a p
 | Story agent | `agent.enabled` | Every story's agent in the project |
 | Explorer, Verifier | `agent.roles.explore.enabled`, `agent.roles.verify.enabled` | That sub-agent in each story's session |
 | Planner, Orchestrator, Analyzer, Curator | `planning.agent.enabled`, `orchestration.agent.enabled`, `analysis.agent.enabled`, `digest.agent.enabled` | Every run of that agent |
+| Assistant | `assistant.agent.enabled` | Every turn of the assistant, in every conversation |
 | A role | `roles.<name>.agent.enabled` | Every run of the role |
 
 Choose a tile to show its pane beside the rail. The address keeps the chosen agent after `#`, such as `/settings/agents#planner`, so a reload or a link you share shows the same one. The pane has:
@@ -799,7 +834,7 @@ Choose a tile to show its pane beside the rail. The address keeps the chosen age
 
 **Save** writes the agent to `system-flow.yaml` and commits it, and the pane says the commit. An emptied field is removed, so the project's default applies. What Save writes depends on the agent:
 
-- The planner's, orchestrator's, analyzer's, curator's, or a role's block, `planning.agent`, `orchestration.agent`, `analysis.agent`, `digest.agent`, or `roles.<name>.agent`, is written whole with `flai manifest set`. It keeps `enabled: false` while the agent is off. Emptying every field of an agent that is on removes the block.
+- The planner's, orchestrator's, analyzer's, curator's, assistant's, or a role's block, `planning.agent`, `orchestration.agent`, `analysis.agent`, `digest.agent`, `assistant.agent`, or `roles.<name>.agent`, is written whole with `flai manifest set`. It keeps `enabled: false` while the agent is off. Emptying every field of an agent that is on removes the block.
 - The story agent's, explorer's, and verifier's harness, model, and options are the project's default agent, the `agent` block, which is written whole as `flai agent set --replace` writes it, with its other roles kept. Their **Enabled** is written with `flai manifest set`.
 
 An options line that is not `key=value` is marked before anything is sent. When flai refuses a save, its reason shows beside the field it is about, **Enabled**, harness, model, or options, or above the form, and what you typed stays. A save that writes twice and is refused at the second says it saved in part.
