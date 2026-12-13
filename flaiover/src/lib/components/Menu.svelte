@@ -9,8 +9,9 @@
 
 <script lang="ts">
 	// A menu at a point on the page, the lane's (S-0167) and the card's (S-0202): its first entry
-	// takes focus, the arrows move through it, and Escape, Tab, a click elsewhere, focus leaving it,
-	// or a choice closes it. It stays inside the viewport.
+	// takes focus, or the menu itself when none can be chosen, the arrows move through it, and
+	// Escape, Tab, a click elsewhere, focus leaving it, or a choice closes it. It stays inside the
+	// viewport.
 	import { onMount, tick } from 'svelte';
 
 	let {
@@ -53,7 +54,8 @@
 			x: box.right > window.innerWidth ? box.width : 0,
 			y: box.bottom > window.innerHeight ? box.height : 0
 		};
-		void tick().then(() => items()[0]?.focus());
+		// with every entry disabled the menu itself takes focus, so that Escape still closes it
+		void tick().then(() => (items()[0] ?? menu)?.focus());
 		const away = (e: MouseEvent) => {
 			if (!menu?.contains(e.target as Node)) onclose('away');
 		};

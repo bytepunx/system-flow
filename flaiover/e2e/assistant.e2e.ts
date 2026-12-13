@@ -268,8 +268,8 @@ test('an operator converses with the assistant, follows its turn, and deletes a 
 	await expect(menu(page)).toBeVisible();
 	await expect(deleteEntry(page)).toBeDisabled();
 	await expect(deleteEntry(page)).toContainText(TURN_RUNS_DELETE);
-	// a click elsewhere closes it: with its one entry disabled, the menu takes no focus for Escape
-	await page.getByRole('heading', { name: 'Assistant', level: 1 }).click();
+	// Escape closes it: with its one entry disabled, the menu itself takes focus
+	await page.keyboard.press('Escape');
 	await expect(menu(page)).toHaveCount(0);
 
 	// another conversation is shown when the turn ends: the new one's tile turns unread
