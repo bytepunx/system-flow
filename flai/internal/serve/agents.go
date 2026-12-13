@@ -73,6 +73,10 @@ type AgentConfig struct {
 	// Curate is whether the curate host action is enabled for the project:
 	// the operator may have the curator started for it (S-0431, ADR-0196).
 	Curate bool
+	// Assistant is whether the assistant host action is enabled for the
+	// project: the operator may send its assistant a message, which runs a
+	// turn (ADR-0373).
+	Assistant bool
 	// RoleActions are whether each host action that a role the project
 	// defines names in its file is enabled for the project, by action: the
 	// operator may have the role started while its action is (S-0417,
@@ -250,7 +254,8 @@ const (
 
 // AgentRun is one agent flai serve started, or failed to: a story's agent,
 // the planner for an item (S-0208), the project's orchestrator (S-0218), or
-// its analyzer (S-0223), or its curator (S-0431).
+// its analyzer (S-0223), or its curator (S-0431), or one turn of the
+// operator's assistant (ADR-0373).
 type AgentRun struct {
 	Story string `json:"story"`
 	// Item is the epic or story a planner run plans; empty on a story's
@@ -311,8 +316,9 @@ type AgentRun struct {
 	// Role is the mark of a run that the fields that name its work do not
 	// tell from the orchestrator's: conventions.RoleCurate on the curator's
 	// runs (S-0431, ADR-0196), so that one is never taken for the
-	// orchestrator's run, and the verb its file gives on a run of a role the
-	// project defines (S-0417); empty on every other run.
+	// orchestrator's run, conventions.RoleAssist on an assistant's turn
+	// (ADR-0373), and the verb its file gives on a run of a role the project
+	// defines (S-0417); empty on every other run.
 	Role string `json:"role,omitempty"`
 	// RoleName is the name of the role the project defines whose run this
 	// is, as its file under the design folder's workflows/roles gives it,
@@ -345,6 +351,9 @@ type AgentRun struct {
 	// (S-0424). It is empty on every other run, and leaves Item empty, so that
 	// the run is still the analyzer's (analyzes).
 	Instance string `json:"instance,omitempty"`
+	// Conversation is the conversation with the operator's assistant whose
+	// turn this run is, by its id (ADR-0373 § 4); empty on every other run.
+	Conversation string `json:"conversation,omitempty"`
 	// Outcome is set once it has ended; Why says what went wrong, or what it
 	// waits for, and Thread is the question to the operator it ended waiting
 	// on.
@@ -436,7 +445,7 @@ func (r *AgentRun) imageHeld() bool {
 // same says whether r and o are one run: the same start of the same
 // process.
 func (r *AgentRun) same(o *AgentRun) bool {
-	return r != nil && o != nil && r.Story == o.Story && r.Item == o.Item && r.Started == o.Started && r.PID == o.PID
+	return r != nil && o != nil && r.Story == o.Story && r.Item == o.Item && r.Conversation == o.Conversation && r.Started == o.Started && r.PID == o.PID
 }
 
 // limitEnded marks r, a run that ended on lim, the harness's usage limit, as
@@ -488,6 +497,10 @@ func (r *AgentRun) analyzes() bool {
 // curates is the curator's run: one marked with its role (S-0431), whatever
 // else it names, and no role the project defines.
 func (r *AgentRun) curates() bool { return r.Role == conventions.RoleCurate && r.RoleName == "" }
+
+// assists is a turn of the operator's assistant (ADR-0373): one marked with
+// its role, and no role the project defines.
+func (r *AgentRun) assists() bool { return r.Role == conventions.RoleAssist && r.RoleName == "" }
 
 // defined is a run of a role the project defines (S-0417), whatever else it
 // names.

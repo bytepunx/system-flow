@@ -1,0 +1,339 @@
+//go:build !windows
+
+package serve
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/bytepunx/system-flow/flai/internal/assistant"
+	"github.com/bytepunx/system-flow/flai/internal/conventions"
+	"github.com/bytepunx/system-flow/flai/internal/harness"
+	"github.com/bytepunx/system-flow/flai/internal/mcphttp"
+)
+
+// assistantURL is the URL the lab's HTTP MCP server says it listens at.
+const assistantURL = "http://127.0.0.1:4299/mcp"
+
+// assistantLab is an agentLab whose claude-code program is an assistant
+// stub, its assistant host action on and its HTTP MCP server running. The
+// stub writes what it was given to turn-<n>.txt, n counting its runs, waits
+// while held until released, then prints a stream-json session whose result
+// is "The answer.", in the session it was given with --session-id or
+// --resume; with fail it prints a line and exits 3 instead, and with error
+// it ends on a result that is an error.
+func assistantLab(t *testing.T) *agentLab {
+	t.Helper()
+	lab := newAgentLab(t)
+	d := lab.outDir
+	stub := filepath.Join(d, "assistant-agent")
+	script := "#!/bin/sh\n" +
+		"d=\"" + d + "\"\n" +
+		"n=$(cat \"$d/count\" 2>/dev/null || echo 0); n=$((n+1)); echo \"$n\" > \"$d/count\"\n" +
+		"session=''; prev=''\n" +
+		"for a in \"$@\"; do case \"$prev\" in --session-id|--resume) session=\"$a\";; esac; prev=\"$a\"; done\n" +
+		"{ echo \"args: $*\"; echo \"agent: $FLAI_AGENT\"; echo \"role: $FLAI_ROLE\"; echo \"by: $FLAI_STARTED_BY\"; echo \"mcp: ${FLAI_MCP_URL-unset} ${FLAI_MCP_TOKEN-unset}\"; } > \"$d/turn-$n.tmp\"\n" +
+		"mv \"$d/turn-$n.tmp\" \"$d/turn-$n.txt\"\n" +
+		"while [ -f \"$d/hold\" ] && [ ! -f \"$d/release\" ]; do sleep 0.05; done\n" +
+		"touch \"$d/ended-$$\"\n" +
+		"if [ -f \"$d/fail\" ]; then echo 'the harness fell over'; exit 3; fi\n" +
+		"echo '{\"type\":\"system\",\"subtype\":\"init\",\"session_id\":\"'\"$session\"'\"}'\n" +
+		"if [ -f \"$d/error\" ]; then echo '{\"type\":\"result\",\"subtype\":\"error_during_execution\",\"is_error\":true,\"result\":\"API Error: overloaded\",\"session_id\":\"'\"$session\"'\"}'; exit 0; fi\n" +
+		"echo '{\"type\":\"result\",\"subtype\":\"success\",\"is_error\":false,\"result\":\"The answer.\",\"session_id\":\"'\"$session\"'\"}'\n"
+	if err := os.WriteFile(stub, []byte(script), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	lab.cfg.Command = nil
+	lab.cfg.Harnesses = map[string]harness.Host{harness.ClaudeCode: {Program: stub}}
+	lab.cfg.Assistant = true
+	lab.mcpRunning()
+	return lab
+}
+
+// mcpRunning writes the state of a running HTTP MCP server for the lab's
+// project, this process its own.
+func (lab *agentLab) mcpRunning() {
+	lab.t.Helper()
+	cache := filepath.Join(lab.root, ".flai-cache")
+	if err := os.MkdirAll(cache, 0o700); err != nil {
+		lab.t.Fatal(err)
+	}
+	state := fmt.Sprintf(`{"pid": %d, "url": %q, "updated": %q}`, os.Getpid(), assistantURL, time.Now().UTC().Format(time.RFC3339))
+	if err := os.WriteFile(filepath.Join(cache, MCPStateFile), []byte(state), 0o600); err != nil {
+		lab.t.Fatal(err)
+	}
+}
+
+func (lab *agentLab) assist(id, text string) (assistant.Conversation, error) {
+	return Assist(context.Background(), lab.o, Entry{Key: "t", Name: "t", Root: lab.root}, id, text)
+}
+
+// turnGiven is what the stub's nth run was given, once it has written it.
+func (lab *agentLab) turnGiven(n int) string {
+	lab.t.Helper()
+	out := filepath.Join(lab.outDir, fmt.Sprintf("turn-%d.txt", n))
+	waitFor(lab.t, fmt.Sprintf("the assistant stub's run %d", n), func() bool { _, err := os.Stat(out); return err == nil })
+	data, _ := os.ReadFile(out)
+	return string(data)
+}
+
+func lastMessage(c assistant.Conversation) assistant.Message {
+	if len(c.Messages) == 0 {
+		return assistant.Message{}
+	}
+	return c.Messages[len(c.Messages)-1]
+}
+
+// ADR-0373 §§ 4, 5: a message runs one turn on the assistant's harness, as
+// role assist, its message the prompt, in a session flai names; its reply is
+// the assistant's message, and its session is recorded. The run is recorded
+// under assistant by conversation, with the hash of the credential it was
+// handed for the project's HTTP MCP server in its environment alone, and the
+// MCP file under its cache, mode 0600, names the credential's variable, not
+// the credential. A second message resumes the session.
+func TestAnAssistantTurnAnswersAndIsRecordedWithItsCredential(t *testing.T) {
+	lab := assistantLab(t)
+	c, err := lab.assist("", "What is in progress?")
+	if err != nil {
+		t.Fatal(err)
+	}
+	given := lab.turnGiven(1)
+	if len(c.Messages) != 2 || c.Messages[0].Author != assistant.AuthorOperator || lastMessage(c) != (assistant.Message{Author: assistant.AuthorAssistant, Text: "The answer.", At: lastMessage(c).At}) {
+		t.Fatalf("messages = %+v, want the operator's and the assistant's reply", c.Messages)
+	}
+	if c.Session == "" || !strings.Contains(given, "--session-id "+c.Session) || strings.Contains(given, "--resume") {
+		t.Errorf("session %q; the first turn was not started in it:\n%s", c.Session, given)
+	}
+	for _, want := range []string{"-p What is in progress?", "--agent assistant", "agent: assistant-" + c.ID + "\n", "role: " + conventions.RoleAssist + "\n", "by: flai-serve\n"} {
+		if !strings.Contains(given, want) {
+			t.Errorf("the turn was not given %q:\n%s", want, given)
+		}
+	}
+	credential := handedCredential(t, given, assistantURL)
+	if !strings.HasPrefix(credential, "flai-run-") || strings.Contains(strings.SplitN(given, "\n", 2)[0], credential) {
+		t.Errorf("the turn was not handed a credential of its own by environment alone: %q\n%s", credential, given)
+	}
+
+	run := lab.state().Assistant[c.ID]
+	if run == nil {
+		t.Fatalf("the turn is not recorded under assistant: %+v", lab.state())
+	}
+	if run.MCPCredentialHash != mcphttp.CredentialHash(credential) || run.Outcome != OutcomeWorked || run.Ended == "" || run.Exit == nil || *run.Exit != 0 || run.Role != conventions.RoleAssist || run.Conversation != c.ID || run.Trigger != TriggerAsked || run.Session != c.Session {
+		t.Errorf("run = %+v, want the worked turn with its credential's hash", run)
+	}
+	if found := lab.state().RunWithCredential(mcphttp.CredentialHash(credential)); found == nil || found.Agent != "assistant-"+c.ID {
+		t.Errorf("RunWithCredential = %+v, want the turn found by its credential", found)
+	}
+	if !strings.HasPrefix(filepath.Base(run.Log), "t-assistant-") || filepath.Dir(run.Log) != filepath.Join(string(lab.o.Dir), "agents") {
+		t.Errorf("log = %s, want the assistant's beside the other runs' logs", run.Log)
+	}
+
+	mcpFile := filepath.Join(string(lab.o.Dir), "agents", "assistant-t-"+c.ID, "mcp.json")
+	if !strings.Contains(given, "--mcp-config "+mcpFile) {
+		t.Errorf("the turn was not given the MCP file %s:\n%s", mcpFile, given)
+	}
+	info, err := os.Stat(mcpFile)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if info.Mode().Perm() != 0o600 {
+		t.Errorf("the MCP file's mode is %v, want 0600", info.Mode().Perm())
+	}
+	if dir, _ := os.Stat(filepath.Dir(mcpFile)); dir.Mode().Perm() != 0o700 {
+		t.Errorf("the cache folder's mode is %v, want 0700", dir.Mode().Perm())
+	}
+	data, _ := os.ReadFile(mcpFile)
+	if !strings.Contains(string(data), "${"+MCPTokenEnv+"}") || !strings.Contains(string(data), "${"+MCPURLEnv+"}") {
+		t.Errorf("the MCP file does not name the server's variables:\n%s", data)
+	}
+	record, _ := os.ReadFile(lab.o.Dir.agents())
+	runLog, _ := os.ReadFile(run.Log)
+	for what, text := range map[string]string{"the MCP file": string(data), "serve/agents.json": string(record), "the journal": fmt.Sprintf("%+v", lab.entries()), "flai serve's log": lab.logText(), "the turn's log": string(runLog)} {
+		if strings.Contains(text, credential) {
+			t.Errorf("%s holds the credential:\n%s", what, text)
+		}
+	}
+	if !strings.Contains(string(record), `"assistant": {`) || !strings.Contains(string(record), `"mcp_credential_hash": "`+run.MCPCredentialHash+`"`) {
+		t.Errorf("serve/agents.json does not record the turn under assistant with its hash:\n%s", record)
+	}
+	if strings.Contains(fmt.Sprintf("%+v", lab.entries()), "What is in progress") || strings.Contains(lab.logText(), "What is in progress") {
+		t.Error("the journal or flai serve's log holds the operator's message")
+	}
+
+	c, err = lab.assist(c.ID, "And why?")
+	if err != nil {
+		t.Fatal(err)
+	}
+	again := lab.turnGiven(2)
+	if !strings.Contains(again, "--resume "+c.Session) || strings.Contains(again, "--session-id") {
+		t.Errorf("the second turn did not resume session %s:\n%s", c.Session, again)
+	}
+	if second := handedCredential(t, again, assistantURL); second == credential {
+		t.Error("two turns were handed one credential")
+	}
+	if len(c.Messages) != 4 || c.Messages[2].Text != "And why?" || lastMessage(c).Author != assistant.AuthorAssistant {
+		t.Errorf("messages = %+v, want two exchanges in order", c.Messages)
+	}
+}
+
+// ADR-0373 § 5, ADR-0348: while a turn runs, the HTTP MCP server finds its
+// run by the credential it was handed, and the run runs; once it ended, the
+// run no longer runs, so the credential admits no one. The conversation
+// says which turn runs meanwhile.
+func TestARunningTurnIsFoundByItsCredential(t *testing.T) {
+	lab := assistantLab(t)
+	lab.hold()
+	done := make(chan error, 1)
+	go func() {
+		_, err := lab.assist("", "Hold on")
+		done <- err
+	}()
+	credential := handedCredential(t, lab.turnGiven(1), assistantURL)
+	run := lab.state().RunWithCredential(mcphttp.CredentialHash(credential))
+	if run == nil || !run.running() || !strings.HasPrefix(run.Agent, "assistant-c-") {
+		t.Fatalf("RunWithCredential while the turn runs = %+v, want its running run", run)
+	}
+	list, err := AssistantStore(lab.o, Entry{Key: "t", Root: lab.root}).List()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(list) != 1 || list[0].Turn == nil || list[0].Turn.PID != run.PID {
+		t.Errorf("conversations while the turn runs = %+v, want its turn with pid %d", list, run.PID)
+	}
+	_ = os.WriteFile(filepath.Join(lab.outDir, "release"), nil, 0o644)
+	if err := <-done; err != nil {
+		t.Fatal(err)
+	}
+	if run := lab.state().RunWithCredential(mcphttp.CredentialHash(credential)); run == nil || run.running() {
+		t.Errorf("the ended turn's run = %+v, want it recorded and not running", run)
+	}
+}
+
+// ADR-0373 § 4: a turn that fails, or ends on an error, is said by flai,
+// naming its log, and records no session when its log names none.
+func TestAFailedTurnIsSaidByFlaiNamingItsLog(t *testing.T) {
+	for _, tc := range []struct{ mark, why string }{{"fail", "ended (exit 3)"}, {"error", "ended on an error: API Error: overloaded"}} {
+		t.Run(tc.mark, func(t *testing.T) {
+			lab := assistantLab(t)
+			_ = os.WriteFile(filepath.Join(lab.outDir, tc.mark), nil, 0o644)
+			c, err := lab.assist("", "Hello")
+			if err != nil {
+				t.Fatal(err)
+			}
+			run := lab.state().Assistant[c.ID]
+			last := lastMessage(c)
+			if run == nil || run.Outcome != OutcomeFailed || !strings.HasPrefix(run.Why, tc.why) {
+				t.Fatalf("run = %+v, want failed, %s", run, tc.why)
+			}
+			if len(c.Messages) != 2 || last.Author != assistant.AuthorFlai || !strings.Contains(last.Text, "failed") || !strings.Contains(last.Text, tc.why) || !strings.Contains(last.Text, run.Log) {
+				t.Errorf("messages = %+v, want flai's word that the turn failed, why, and its log %s", c.Messages, run.Log)
+			}
+			if tc.mark == "fail" && c.Session != "" {
+				t.Errorf("session = %q after a turn whose log names none, want none", c.Session)
+			}
+		})
+	}
+}
+
+// ADR-0373 §§ 2, 5: a turn is refused, saying which, with nothing written,
+// while the assistant host action is off, while assistant.agent is
+// disabled, and while the project's HTTP MCP server is not running.
+// CheckAssistant refuses the first two alone.
+func TestARefusedTurnWritesNothing(t *testing.T) {
+	for _, tc := range []struct {
+		name, want string
+		check      bool
+		set        func(lab *agentLab)
+	}{
+		{"action off", "flai serve enable assistant", true, func(lab *agentLab) { lab.cfg.Assistant = false }},
+		{"agent disabled", "assistant.agent.enabled is false", true, func(lab *agentLab) {
+			if err := os.WriteFile(filepath.Join(lab.root, "system-flow.yaml"), []byte("version: 1\nname: t\nkey: t\nlayout:\n  design: design\n  docs: docs\n  wip: wip\nassistant:\n  agent:\n    enabled: false\n"), 0o644); err != nil {
+				lab.t.Fatal(err)
+			}
+		}},
+		{"server down", "flai mcp start", false, func(lab *agentLab) {
+			if err := os.Remove(filepath.Join(lab.root, ".flai-cache", MCPStateFile)); err != nil {
+				lab.t.Fatal(err)
+			}
+		}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			lab := assistantLab(t)
+			tc.set(lab)
+			e := Entry{Key: "t", Root: lab.root}
+			_, err := lab.assist("", "Hello")
+			var no *Refused
+			if !errors.As(err, &no) || !strings.Contains(no.Why, tc.want) {
+				t.Fatalf("err = %v, want a refusal saying %q", err, tc.want)
+			}
+			if err := CheckAssistant(lab.o, e); (err != nil) != tc.check {
+				t.Errorf("CheckAssistant = %v, want a refusal %v", err, tc.check)
+			}
+			if list, err := AssistantStore(lab.o, e).List(); err != nil || len(list) != 0 {
+				t.Errorf("conversations = %+v, %v; want none", list, err)
+			}
+			if st := lab.state(); len(st.Assistant) != 0 {
+				t.Errorf("runs recorded = %+v, want none", st.Assistant)
+			}
+			if _, err := os.Stat(filepath.Join(lab.outDir, "turn-1.txt")); err == nil {
+				t.Error("the assistant's harness was started")
+			}
+		})
+	}
+}
+
+// ADR-0373 § 3: the conversations are kept in flai serve's state folder,
+// under assistant/<project key>.
+func TestAssistantStoreIsInServesStateFolder(t *testing.T) {
+	lab := assistantLab(t)
+	c, err := lab.assist("", "Where are you kept?")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(filepath.Join(string(lab.o.Dir), "assistant", "t", c.ID+".json")); err != nil {
+		t.Errorf("the conversation is not in flai serve's state folder: %v", err)
+	}
+}
+
+// ADR-0373 § 1: the assistant is a built-in role, which a formula's role
+// step or flai role run does not start as a role the project defines.
+func TestTheAssistantIsABuiltinRole(t *testing.T) {
+	lab := newAgentLab(t)
+	_, err := definedRole(lab.repo, "assistant")
+	var no *Refused
+	if !errors.As(err, &no) || !strings.Contains(no.Why, "flai assistant send") {
+		t.Errorf("err = %v, want the refusal of a built-in role naming flai assistant send", err)
+	}
+}
+
+// readTurnEnd reads the last result of a stream-json log, skipping what is
+// not JSON, with the newest session any event named.
+func TestReadTurnEnd(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "turn.log")
+	log := "not json\n" +
+		`{"type":"system","subtype":"init","session_id":"s-1"}` + "\n" +
+		`{"type":"result","subtype":"success","is_error":false,"result":"first","session_id":"s-1"}` + "\n" +
+		`{"type":"result","subtype":"error_during_execution","is_error":true,"result":"second","session_id":"s-2"}`
+	if err := os.WriteFile(path, []byte(log), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	end, err := readTurnEnd(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if end != (turnEnd{result: "second", isError: true, found: true, session: "s-2"}) {
+		t.Errorf("end = %+v, want the last result, an error, in s-2", end)
+	}
+	if err := os.WriteFile(path, []byte("only output\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if end, err := readTurnEnd(path); err != nil || end.found {
+		t.Errorf("end = %+v, %v; want no result found", end, err)
+	}
+}

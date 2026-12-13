@@ -5,6 +5,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/bytepunx/system-flow/flai/internal/conventions"
 	"github.com/bytepunx/system-flow/flai/internal/roles"
 )
 
@@ -32,5 +33,60 @@ func TestRoleStatesCarryTheIndicator(t *testing.T) {
 		if err != nil || !strings.Contains(string(b), want) {
 			t.Errorf("%s reads %s, %v; want it to hold %s", name, b, err, want)
 		}
+	}
+}
+
+// ADR-0373 § 4: an assistant's turn is recorded under assistant, by its
+// conversation, the newest turn alone, and is no story's run, nor the
+// orchestrator's or the curator's; RunWithCredential finds it by its
+// credential's hash (§ 5), and a copy of the state is a copy of its turns.
+func TestAssistantTurnsAreKeptByConversation(t *testing.T) {
+	turn := func(conversation, started, hash string) *AgentRun {
+		return &AgentRun{Agent: "assistant-" + conversation, Role: conventions.RoleAssist, Conversation: conversation, Started: started, PID: 10, MCPCredentialHash: hash}
+	}
+	var s AgentState
+	first, second, other := turn("c-1", "2026-12-12T10:00:00Z", "h1"), turn("c-1", "2026-12-12T10:05:00Z", "h2"), turn("c-2", "2026-12-12T10:01:00Z", "h3")
+	for _, r := range []*AgentRun{first, other, second} {
+		s.put(r)
+	}
+	if len(s.Assistant) != 2 || s.Assistant["c-1"] != second || s.Assistant["c-2"] != other {
+		t.Fatalf("assistant = %+v, want each conversation's newest turn", s.Assistant)
+	}
+	if s.Stories != nil || s.Running != nil || s.Last != nil || s.Orchestrator != nil || s.Curator != nil || s.PastCurators != nil {
+		t.Errorf("an assistant's turn was taken for another run: %+v", s)
+	}
+	if got := s.of(first); got != second {
+		t.Errorf("of = %+v, want the conversation's newest turn", got)
+	}
+	if got := s.RunWithCredential("h2"); got != second {
+		t.Errorf("RunWithCredential(h2) = %+v, want the newest turn", got)
+	}
+	if got := s.RunWithCredential("h1"); got != nil {
+		t.Errorf("RunWithCredential(h1) = %+v, want none: a replaced turn binds no one", got)
+	}
+	c := s.clone()
+	c.Assistant["c-1"].Why = "changed"
+	if s.Assistant["c-1"].Why != "" {
+		t.Error("the clone shares its assistant's turns with the original")
+	}
+	if first.slot() == other.slot() {
+		t.Errorf("two conversations' turns share the slot %q", first.slot())
+	}
+	if first.same(&AgentRun{Agent: first.Agent, Role: first.Role, Conversation: "c-2", Started: first.Started, PID: first.PID}) {
+		t.Error("turns of two conversations at one second with one pid are the same run")
+	}
+}
+
+// ADR-0373: the assistant's role state lists its conversations' turns, the
+// running one first.
+func TestRoleStatesListTheAssistantsTurns(t *testing.T) {
+	st := AgentState{Assistant: map[string]*AgentRun{
+		"c-1": {Agent: "assistant-c-1", Role: conventions.RoleAssist, Conversation: "c-1", Started: "2026-12-12T10:00:00Z", PID: 10, Ended: "2026-12-12T10:01:00Z"},
+		"c-2": {Agent: "assistant-c-2", Role: conventions.RoleAssist, Conversation: "c-2", Started: "2026-12-12T10:02:00Z", PID: 11},
+	}}
+	files := []roles.Role{{Name: "assistant", Role: conventions.RoleAssist, Path: "design/workflows/roles/assistant.md", Action: "assistant"}}
+	got := RoleStates(st, files, func(string) bool { return true })["assistant"]
+	if got.Run == nil || got.Run.Conversation != "c-2" || len(got.Running) != 1 || len(got.Runs) != 1 || got.Runs[0].Conversation != "c-1" {
+		t.Errorf("assistant's role state = %+v, want c-2 running and c-1 ended", got)
 	}
 }

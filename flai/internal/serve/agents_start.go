@@ -73,14 +73,15 @@ type MCPAsker interface {
 // HTTP MCP server of the project at root: its URL, as MCPURLEnv, and a
 // credential of its own that binds it to run, made afresh for this start, as
 // MCPTokenEnv in place of the project's token, when the adapter asks for
-// them (MCPAsker), and nothing otherwise, with the addresses the server
-// listens on, host:port, which the run is not handed and the container
-// harness checks (containerReachable). It records the credential's hash on
-// run, never the credential (ADR-0348). It refuses a start that asks while
-// the server is not running at now, saying what to run; now is read, and run
-// changed, only for an adapter that asks.
-func mcpEnv(adapter harness.Adapter, name, root string, run *AgentRun, now func() time.Time) (env, addrs []string, err error) {
-	if asker, ok := adapter.(MCPAsker); !ok || !asker.MCPOverHTTP() {
+// them (MCPAsker), or the start does, asked, as an assistant's turn does on
+// any harness (ADR-0373 § 5), and nothing otherwise, with the addresses the
+// server listens on, host:port, which the run is not handed and the
+// container harness checks (containerReachable). It records the credential's
+// hash on run, never the credential (ADR-0348). It refuses a start that asks
+// while the server is not running at now, saying what to run; now is read,
+// and run changed, only for a start that asks.
+func mcpEnv(adapter harness.Adapter, name, root string, run *AgentRun, now func() time.Time, asked bool) (env, addrs []string, err error) {
+	if asker, ok := adapter.(MCPAsker); !asked && (!ok || !asker.MCPOverHTTP()) {
 		return nil, nil, nil
 	}
 	repo, err := workitem.Open(root)
@@ -363,12 +364,15 @@ func heldHere(root string, run *AgentRun) bool {
 }
 
 // slot is what r is the newest run of, as AgentState.of finds it: a defined
-// role's on its item, the curator's, the orchestrator's, the analyzer's, its
-// item's planner's, or its story's agent's.
+// role's on its item, its conversation's assistant's turn, the curator's, the
+// orchestrator's, the analyzer's, its item's planner's, or its story's
+// agent's.
 func (r *AgentRun) slot() string {
 	switch {
 	case r.defined():
 		return "role " + r.RoleName + " " + r.Item
+	case r.assists():
+		return "assistant " + r.Conversation
 	case r.curates():
 		return "curator"
 	case r.orchestrates():
@@ -702,7 +706,9 @@ func (l *launcher) startOf(cfg AgentConfig, run *AgentRun, adapter harness.Adapt
 	if err != nil {
 		return harness.Start{}, nil, err
 	}
-	mcp, listens, err := mcpEnv(adapter, name, l.entry.Root, run, l.now)
+	// A start request that names the MCP URL's variable, an assistant's
+	// turn's, reaches the HTTP server whatever its adapter (ADR-0373 § 5).
+	mcp, listens, err := mcpEnv(adapter, name, l.entry.Root, run, l.now, req.MCPURLEnv != "")
 	if err != nil {
 		return harness.Start{}, nil, err
 	}

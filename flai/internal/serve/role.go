@@ -53,6 +53,7 @@ var builtinRoles = map[string]string{
 	workitem.ActivityOrchestrator: "flai serve enable orchestrate",
 	workitem.ActivityAnalyzer:     "flai analyze",
 	workitem.ActivityCurator:      "flai curate",
+	assistantName:                 "flai assistant send",
 }
 
 // FormulaTrigger is the trigger of a role's run that the agent of story, an

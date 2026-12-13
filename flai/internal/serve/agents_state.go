@@ -43,6 +43,12 @@ type AgentState struct {
 	// role's name, then by the item it ran on, "" for a run on none (S-0417,
 	// ADR-0207). They are no story's runs either.
 	Roles map[string]map[string]*AgentRun `json:"roles,omitempty"`
+	// Assistant are the newest turn of each conversation with the operator's
+	// assistant, by the conversation's id (ADR-0373 § 4). They are no
+	// story's runs, and no look of flai serve's starts, settles, or restarts
+	// them: what took the operator's message waits for its turn and records
+	// its end.
+	Assistant map[string]*AgentRun `json:"assistant,omitempty"`
 	// PastOrchestrators and PastAnalyzers are the runs Orchestrator and
 	// Analyzer named before, newest first, at most pastRuns of each
 	// (S-0228): what the dashboard's pages list as past runs.
@@ -127,7 +133,8 @@ func RoleStates(st AgentState, files []roles.Role, enabled func(action string) b
 
 // roleRuns are every run st records of the role name, newest first by when
 // each started, then by item, each once: a built-in role's from the fields
-// kept for it, any other's from Roles and PastRoles (S-0420).
+// kept for it, the assistant's its conversations' newest turns, any other's
+// from Roles and PastRoles (S-0420).
 func (s AgentState) roleRuns(name string) []*AgentRun {
 	var newest, past []*AgentRun
 	switch name {
@@ -139,6 +146,8 @@ func (s AgentState) roleRuns(name string) []*AgentRun {
 		newest, past = []*AgentRun{s.Analyzer}, s.PastAnalyzers
 	case workitem.ActivityCurator:
 		newest, past = []*AgentRun{s.Curator}, s.PastCurators
+	case assistantName:
+		newest = slices.Collect(maps.Values(s.Assistant))
 	default:
 		newest, past = slices.Collect(maps.Values(s.Roles[name])), s.PastRoles[name]
 	}
@@ -158,11 +167,15 @@ func (s AgentState) roleRuns(name string) []*AgentRun {
 }
 
 // of is the newest run recorded for what r is for: its role's on its item,
-// for a role the project defines, its item's planner run, the
-// orchestrator's, the analyzer's, the curator's, or its story's agent's run.
+// for a role the project defines, its conversation's assistant's turn, its
+// item's planner run, the orchestrator's, the analyzer's, the curator's, or
+// its story's agent's run.
 func (s *AgentState) of(r *AgentRun) *AgentRun {
 	if r.defined() {
 		return s.Roles[r.RoleName][r.Item]
+	}
+	if r.assists() {
+		return s.Assistant[r.Conversation]
 	}
 	if r.curates() {
 		return s.Curator
@@ -182,15 +195,16 @@ func (s *AgentState) of(r *AgentRun) *AgentRun {
 // RunWithCredential is the current run whose MCPCredentialHash is hash, as
 // mcphttp.CredentialHash makes it from the credential a caller presents,
 // among each story's newest run (Stories), each item's newest planner run
-// (Plans), the orchestrator's, the analyzer's, and the curator's newest, and
-// each defined role's newest on each item (Roles); never a past run. Nil when
+// (Plans), the orchestrator's, the analyzer's, and the curator's newest,
+// each defined role's newest on each item (Roles), and each conversation's
+// newest assistant's turn (Assistant, ADR-0373 § 5); never a past run. Nil when
 // none matches, and for an empty hash. It does not judge whether the run is
 // still alive: the caller does (ADR-0348).
 func (s AgentState) RunWithCredential(hash string) *AgentRun {
 	if hash == "" {
 		return nil
 	}
-	runs := slices.Concat(slices.Collect(maps.Values(s.Stories)), slices.Collect(maps.Values(s.Plans)), []*AgentRun{s.Orchestrator, s.Analyzer, s.Curator})
+	runs := slices.Concat(slices.Collect(maps.Values(s.Stories)), slices.Collect(maps.Values(s.Plans)), []*AgentRun{s.Orchestrator, s.Analyzer, s.Curator}, slices.Collect(maps.Values(s.Assistant)))
 	for _, byItem := range s.Roles {
 		runs = append(runs, slices.Collect(maps.Values(byItem))...)
 	}
@@ -204,10 +218,18 @@ func (s AgentState) RunWithCredential(hash string) *AgentRun {
 
 // put records a run as its story's newest, and keeps Running and Last true,
 // a planner run as its item's newest, the orchestrator's, the analyzer's, or
-// the curator's as the newest, or a defined role's as its newest on its
-// item; the run it replaces, but a story's agent's, is kept among its role's
-// past runs (S-0228, S-0420).
+// the curator's as the newest, a defined role's as its newest on its item,
+// or an assistant's turn as its conversation's newest; the run it replaces,
+// but a story's agent's or an assistant's turn, is kept among its role's past
+// runs (S-0228, S-0420).
 func (s *AgentState) put(r *AgentRun) {
+	if r.assists() {
+		if s.Assistant == nil {
+			s.Assistant = map[string]*AgentRun{}
+		}
+		s.Assistant[r.Conversation] = r
+		return
+	}
 	if r.defined() {
 		if s.Roles == nil {
 			s.Roles = map[string]map[string]*AgentRun{}
@@ -399,7 +421,7 @@ func (s AgentState) clone() AgentState {
 	c := s
 	c.Running, c.Last = s.Running.clone(), s.Last.clone()
 	c.Orchestrator, c.Analyzer, c.Curator = s.Orchestrator.clone(), s.Analyzer.clone(), s.Curator.clone()
-	c.Stories, c.Plans = cloneRuns(s.Stories), cloneRuns(s.Plans)
+	c.Stories, c.Plans, c.Assistant = cloneRuns(s.Stories), cloneRuns(s.Plans), cloneRuns(s.Assistant)
 	if s.Roles != nil {
 		c.Roles = make(map[string]map[string]*AgentRun, len(s.Roles))
 		for name, runs := range s.Roles {
