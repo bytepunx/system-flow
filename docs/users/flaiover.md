@@ -36,7 +36,7 @@ The nav rail lists six groups. Each page is a section below.
 
 | Group | Pages |
 |-------|-------|
-| Flow | [Board](#board), [Inbox](#inbox) (with the number of things that need you), [Charts](#charts) (which opens to list the charts), and Workflow, still to come and marked soon |
+| Flow | [Board](#board), [Assistant](#assistant), [Inbox](#inbox) (with the number of things that need you), [Charts](#charts) (which opens to list the charts), and Workflow, still to come and marked soon |
 | Agents | Orchestration (the [Orchestrator](#orchestrator)), Planning (the [Planner](#planner)), Analysis (the [Analyzer](#analyzer)), [Activity](#activity), [Threads](#threads), [Messages](#messages) |
 | Design | System (the [Design system](#design-system)), [Components](#components) |
 | Ops | [Klusters](#klusters), [Deployments](#deployments), [Agent images](#agent-images) |
@@ -314,6 +314,33 @@ Under pull-request acceptance, a story's page and its review page show its pull 
 The page reads what flai keeps, never the forge, so it is at most a minute behind while the `forge` host action is on. The story's page asks again whenever the story changes, so a story flai sends back shows the failure as it moves. Nothing shows for a story `flai serve` has read no pull request for, or when the read fails.
 
 When a required check fails or a reviewer requests changes, flai opens a thread on the story and moves it back to in-progress, and `flai serve` starts its agent. The thread shows on the story's page with its other threads.
+
+## Assistant
+
+Assistant is where you talk to the project's assistant, the agent that answers your questions about the project ([Talking to the assistant](flai.md#talking-to-the-assistant)). Find it in the rail's Flow group, beneath Board, at `/assistant`. It is a different page from [the assistant's page](#the-assistants-page) in the Agents group, which sets the assistant up.
+
+- **The conversations** are listed at the left, or in a row above the chat on a phone, under **New conversation**. Each shows its title, and in its upper right corner the date and time of its last message, yours or the assistant's. The newest is at the top.
+- **The conversation shown** is the one you click. Its id is in the address, so back, forward, and a shared link open it again. The page opens on the newest conversation, or on an empty new one when you have none.
+- **The chat** shows the conversation's messages in order, each with who wrote it, you, the assistant, or flai, and when. The assistant's replies are formatted as documents are. When a turn fails, flai says why in the chat.
+- **Starting a conversation.** Click **New conversation**, write your message in the box below the chat, and send it. The conversation then appears at the top of the list, titled from your first message.
+- **Sending.** Press Enter or click **Send** to send what you wrote; Shift+Enter starts a new line. The assistant answers one message at a time in each conversation, so while it answers, Send waits, and the box says the assistant is answering. What you type meanwhile stays in the box.
+- **Answering.** A conversation the assistant is answering shows a pulsing dot on its tile. Its reply appears in the chat as it is written, marked writing…, and stays there once it is done.
+- **Unread.** A conversation with a reply you have not read shows a coloured dot on its tile, and its title in bold. Opening it marks it read, and the dot goes. The marks change as the assistant starts and ends its answers, with nothing to refresh.
+- **Deleting.** Right-click a conversation's tile, or press and hold it on a phone, and choose **Delete**. The page asks first, since a deleted conversation cannot be brought back. While the assistant is answering in it, Delete is greyed out and says to wait for the reply, then delete it.
+
+### When the assistant is off
+
+While the assistant is off, the page says so above the list, and why, and nothing can be sent. Two things turn it on, and the page names the one that is off:
+
+- **The `assistant` host action**, which lets `flai serve` run the assistant in this project. Run this on the host, in the project:
+
+  ```bash
+  flai serve enable assistant
+  ```
+
+- **The assistant itself**, turned on with **Enabled** on the Settings tab of [the assistant's page](#the-assistants-page), under Agents. The notice links to it.
+
+While the assistant is off, the list shows no conversations. They are kept, and come back once it is on.
 
 ## Inbox
 
