@@ -1,12 +1,13 @@
 ---
 title: Active streams
-updated: 2026-12-13T02:44:24Z
+updated: 2026-12-13T02:44:36Z
 ---
 
 # Active streams
 
 | Stream | Title | Status | Last agent | Updated |
 |--------|-------|--------|------------|---------|
+| [S-0955](S-0955.md) | The Assistant page under Flow lists the operator's conversations in a rail, newest first, and chats with the assistant in the selected one | in-progress | agent-S-0955 | 2026-12-13T02:44:36Z |
 
 ## Strategic agents
 

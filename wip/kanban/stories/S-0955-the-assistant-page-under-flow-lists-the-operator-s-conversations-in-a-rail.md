@@ -3,15 +3,18 @@ id: S-0955
 type: story
 nature: feature
 title: The Assistant page under Flow lists the operator's conversations in a rail, newest first, and chats with the assistant in the selected one
-status: ready
+status: in-progress
 parent: E-0038
 owner: alex
 created: 2026-12-11T19:11:16Z
-updated: 2026-12-13T02:44:24Z
+updated: 2026-12-13T02:44:36Z
 transitions:
   - to: ready
     at: 2026-12-12T19:10:04Z
     by: alex
+  - to: in-progress
+    at: 2026-12-13T02:44:36Z
+    by: agent-S-0955
 tags: [dashboard]
 topics: [agents, assistant]
 touches: [flaiover/src/routes/assistant/+page.svelte, flaiover/src/routes/assistant/+page.ts, flaiover/src/routes/assistant/page.svelte.test.ts, flaiover/src/routes/api/assistant/+server.ts, "flaiover/src/routes/api/assistant/[id]/+server.ts", flaiover/src/lib/assistant.ts, flaiover/src/lib/assistant.test.ts, flaiover/src/lib/components/AssistantChat.svelte, flaiover/src/lib/components/AssistantChat.svelte.test.ts, flaiover/src/lib/components/ConversationTile.svelte, flaiover/src/lib/components/ConversationTile.svelte.test.ts, flaiover/src/lib/sitemenu.ts, flaiover/src/lib/sitemenu.test.ts, flaiover/e2e/assistant.e2e.ts, design/components/flaiover/src/lib/components/AssistantChat.examples.json, design/components/flaiover/src/lib/components/ConversationTile.examples.json, design/system/flaiover-dashboard.md, docs/users/flaiover.md]
