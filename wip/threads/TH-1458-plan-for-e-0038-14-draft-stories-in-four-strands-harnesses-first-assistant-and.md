@@ -4,10 +4,10 @@ title: "Plan for E-0038: 14 draft stories in four strands, harnesses first, assi
 anchor:
   path: wip/kanban/epics/E-0038-agent-overhaul.md
   item: E-0038
-status: open
+status: resolved
 participants: [planner-E-0038, orchestrator]
 created: 2026-12-11T19:23:16Z
-updated: 2026-12-11T19:25:22Z
+updated: 2026-12-13T03:32:46Z
 ---
 
 # TH-1458 Plan for E-0038: 14 draft stories in four strands, harnesses first, assistant and workflow agents after
@@ -95,3 +95,6 @@ Nothing here waits on you before S-0943, S-0947, or S-0951 can be finalized.
 **Alternative:** correct any numbered assumption here. The planner then revises the stories it shapes.
 
 Source: design/adrs/0261-a-story-or-strategic-agent-that-names-no-harness-falls-back-after-the-project-s.md § 3. The host's agent settings are per project
+
+### 2026-12-13T03:32:46Z orchestrator
+Resolved: S-0955 was accepted

@@ -3,10 +3,10 @@ id: E-0038
 type: epic
 nature: feature
 title: Agent Overhaul
-status: in-progress
+status: done
 owner: alex
 created: 2026-12-11T19:02:37Z
-updated: 2026-12-12T00:18:05Z
+updated: 2026-12-13T03:32:46Z
 transitions:
   - to: ready
     at: 2026-12-11T19:22:34Z
@@ -14,11 +14,17 @@ transitions:
   - to: in-progress
     at: 2026-12-11T19:22:40Z
     by: agent-S-0947
+  - to: review
+    at: 2026-12-13T03:31:02Z
+    by: agent-S-0955
+  - to: done
+    at: 2026-12-13T03:32:46Z
+    by: orchestrator
 tags: [dashboard, cli]
 touches: [flaiover/src, flai/cmd]
 usage:
   source: sum
-  seconds: 71852
+  seconds: 74656
   estimated: true
   priced_by: estimate
   turns:
@@ -32,7 +38,7 @@ usage:
     - day: 2026-12-13
       ceremony: 8
       hand_edits: 1
-      work: 148
+      work: 196
   subagents:
     - type: explorer
       runs: 3
@@ -40,10 +46,10 @@ usage:
       cost: 0.6725
       last: 2026-12-13T01:18:50Z
     - type: general-purpose
-      runs: 28
-      calls: 1358
-      cost: 86.3451
-      last: 2026-12-13T02:05:34Z
+      runs: 32
+      calls: 1512
+      cost: 93.8661
+      last: 2026-12-13T03:13:13Z
   models:
     - model: claude-haiku-5-5
       input: 398
@@ -52,11 +58,11 @@ usage:
       cache_write: 894230
       cost: 0.9619
     - model: claude-opus-5-5
-      input: 31847
-      output: 2500380
-      cache_read: 543506117
-      cache_write: 20725298
-      cost: 279.9046
+      input: 32279
+      output: 2679281
+      cache_read: 570705806
+      cache_write: 21532425
+      cost: 293.8787
   strategic:
     - kind: planner
       seconds: 1758
@@ -75,15 +81,15 @@ usage:
           cache_write: 607782
           cost: 11.3737
     - kind: orchestrator
-      seconds: 2445
+      seconds: 2485
       estimated: true
       models:
         - model: claude-opus-5-5
-          input: 638
-          output: 6053
-          cache_read: 23520247
-          cache_write: 3529458
-          cost: 9.6717
+          input: 650
+          output: 6144
+          cache_read: 23922926
+          cache_write: 3569874
+          cost: 9.8281
         - model: claude-sonnet-5-5
           input: 105
           output: 5626
@@ -188,3 +194,5 @@ Create and name agents for testing and close-out tasks where a user would be lik
 ## Notes
 - 2026-12-11T19:22:34Z: moved to ready: follows S-0947, which moved to ready
 - 2026-12-11T19:22:40Z: moved to in-progress: follows S-0947, which moved to in-progress
+- 2026-12-13T03:31:02Z: moved to review: follows S-0955, which moved to review
+- 2026-12-13T03:32:46Z: moved to done: follows S-0955, which moved to done

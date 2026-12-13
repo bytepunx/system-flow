@@ -2,9 +2,9 @@
 id: D-0612
 title: A host API method the dashboard calls touches writes_methods.go to register it, guardreads_test.go to list it as a read or a write, and flaiover's agent.ts REQUIRED_METHODS, which hostapi's contract_test.go checks against flai's table
 kind: decision
-sources: [S-0757, T-3181, S-0785, T-3354, S-0804, T-3430, S-0872, T-3717, S-0945, T-3997, S-0946, T-4002]
+sources: [S-0757, T-3181, S-0785, T-3354, S-0804, T-3430, S-0872, T-3717, S-0945, T-3997, S-0946, T-4002, S-0954, T-4037, T-4061]
 topics: [flai, flaiover, dashboard, planning]
-paths: [flai/internal/hostapi/writes_methods.go, flai/internal/hostapi/guardreads_test.go, flai/internal/hostapi/contract_test.go, flaiover/src/lib/server/agent.ts, flai/internal/hostapi/writes_actions.go, flai/internal/serve/serve.go, flai/internal/guard/guard_tables.go, flai/internal/hostapi/writes_test.go, design/system/flai-cli.md]
+paths: [flai/internal/hostapi/writes_methods.go, flai/internal/hostapi/guardreads_test.go, flai/internal/hostapi/contract_test.go, flaiover/src/lib/server/agent.ts, flai/internal/hostapi/writes_actions.go, flai/internal/serve/serve.go, flai/internal/guard/guard_tables.go, flai/internal/hostapi/writes_test.go, design/system/flai-cli.md, flai/internal/serve/assistanthost.go]
 date: 2026-11-13
 status: active
 absorbed_by: ""
@@ -57,3 +57,9 @@ S-0946 named these files from the start when it added the host read `settings.ha
 > T-4002 also touches guardreads_test.go, writes_test.go, and flaiover's agent.ts REQUIRED_METHODS, the lists a new host method joins (D-0612). settings.harness_test is a read under no host action like settings.shared_check, left off guard.HostAPIReads since it runs programs (D-0538).
 
 So a host read that runs programs on the host, as `settings.harness_test` runs a harness's programs, stays off `guard.HostAPIReads` in `guard_tables.go` and is listed in `guardreads_test.go` with that reason, while it still joins `writes_test.go`'s tables and `REQUIRED_METHODS`.
+
+S-0954 named these files from the start when it added the host methods `assistant.list`, `get`, `send`, `read`, and `delete` (T-4037, [ADR-0374](../adrs/0374-the-dashboard-reaches-the-operator-s-assistant-through-five-host-methods-reads.md)), citing this entry, and met the case of a method whose work runs in flai serve's process. Its narrative, `wip/archive/agents/S-0954.md`, records under Decisions:
+
+> T-4037 widened to the lists a new host method joins (D-0612: writes_methods.go, writes_test.go, guardreads_test.go, agent.ts REQUIRED_METHODS, flai-cli.md); added T-4061 for serve's implementation of the Host interface, since hostapi cannot import serve
+
+So a host method backed by flai serve's state takes two tasks in layers: the hostapi task declares the `Host` interface, and a later task implements it in its own file under `flai/internal/serve/`, here `assistanthost.go`, and sets it in `serve.go` where the other `Host` fields are set, such as `o.Host.Images` (T-4061).

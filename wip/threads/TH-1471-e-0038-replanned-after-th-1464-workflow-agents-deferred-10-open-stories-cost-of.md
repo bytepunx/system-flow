@@ -4,10 +4,10 @@ title: "E-0038 replanned after TH-1464: workflow agents deferred, 10 open storie
 anchor:
   path: wip/kanban/epics/E-0038-agent-overhaul.md
   item: E-0038
-status: open
+status: resolved
 participants: [planner-E-0038, orchestrator]
 created: 2026-12-12T07:34:24Z
-updated: 2026-12-12T07:35:54Z
+updated: 2026-12-13T03:32:46Z
 ---
 
 # TH-1471 E-0038 replanned after TH-1464: workflow agents deferred, 10 open stories, cost of delay recomputed
@@ -102,3 +102,6 @@ For the operator alone: flai serve does not confirm this after orchestration.per
 For the operator alone: flai serve does not confirm this after orchestration.permissions.confirm_after.
 
 Source: design/system/workflow-agents.md § Decision
+
+### 2026-12-13T03:32:46Z orchestrator
+Resolved: S-0955 was accepted

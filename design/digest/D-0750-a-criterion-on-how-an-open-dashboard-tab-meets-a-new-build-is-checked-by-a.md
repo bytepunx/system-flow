@@ -9,7 +9,7 @@ date: 2026-12-11
 status: active
 absorbed_by: ""
 asked_again: []
-cited: []
+cited: [S-0955]
 ---
 
 # D-0750 A criterion on how an open dashboard tab meets a new build is checked by a Playwright test in flaiover/e2e, run by hand with scripts/flaiover-e2e.sh, whose second build is /_app/version.json answered with another name
