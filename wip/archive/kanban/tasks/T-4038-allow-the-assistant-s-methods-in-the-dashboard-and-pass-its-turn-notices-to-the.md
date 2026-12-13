@@ -24,16 +24,16 @@ touches: [flaiover/src/lib/server/agent.ts, flaiover/src/lib/server/agent.test.t
 after: [T-4036, T-4037]
 usage:
   source: log
-  seconds: 849
+  seconds: 874
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 76
-      output: 413
-      cache_read: 3981023
-      cache_write: 100461
-      cost: 1.6361
+      input: 1688
+      output: 26547
+      cache_read: 3944363
+      cache_write: 272392
+      cost: 2.8963
 ---
 # T-4038 Allow the assistant's methods in the dashboard and pass its turn notices to the tabs following the project
 

@@ -1,9 +1,9 @@
 ---
 kind: curator
-accrued_cost: 530.2001
-accrued_seconds: 89741
-tasks_completed: 383
-last_run: 2026-12-13T01:21:15Z
+accrued_cost: 531.2756
+accrued_seconds: 89835
+tasks_completed: 384
+last_run: 2026-12-13T02:20:17Z
 ---
 
 # Curator activity
@@ -3074,3 +3074,11 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: D-0600, D-0606, D-0607, D-0610, D-0611, D-0612, D-0613, D-0752, D-0754, D-0755
 - Seconds: 242
 - Cost: 1.2479 USD, estimated
+
+### 2026-12-13T02:20:17Z
+
+- Summary: I merged S-0956's layering decision into D-0732, wrote no new entries, absorbed none, and `flai digest compact` compacted none (it recorded citers on 1 entry).
+- Trigger: accepted S-0956
+- Items: D-0732
+- Seconds: 94
+- Cost: 1.0755 USD, estimated

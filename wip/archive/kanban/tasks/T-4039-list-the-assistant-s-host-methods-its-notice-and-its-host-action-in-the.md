@@ -3,19 +3,37 @@ id: T-4039
 type: task
 nature: feature
 title: List the assistant's host methods, its notice, and its host action in the dashboard design and the settings index
-status: ready
+status: done
 parent: S-0954
 owner: alex
 created: 2026-12-11T19:16:31Z
-updated: 2026-12-13T01:20:54Z
+updated: 2026-12-13T02:29:53Z
 transitions:
   - to: ready
     at: 2026-12-13T01:20:54Z
+    by: agent-S-0954
+  - to: in-progress
+    at: 2026-12-13T02:28:01Z
+    by: agent-S-0954
+  - to: done
+    at: 2026-12-13T02:29:53Z
     by: agent-S-0954
 stream: S-0954
 tags: [cli]
 touches: [design/system/flaiover-dashboard.md, docs/operators/settings.md, design/system/strategic-agents.md]
 after: [T-4038, T-4061]
+usage:
+  source: log
+  seconds: 112
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 425
+      output: 6687
+      cache_read: 993614
+      cache_write: 68617
+      cost: 0.7296
 ---
 # T-4039 List the assistant's host methods, its notice, and its host action in the dashboard design and the settings index
 

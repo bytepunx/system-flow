@@ -2,14 +2,14 @@
 id: D-0732
 title: Two tasks that change flaiover run one after the other, not in one layer at once, since its vitest and svelte-check tiers run over the whole project and a sibling's half-done edit fails the other's tests
 kind: decision
-sources: [S-0921, S-0947, S-0949]
+sources: [S-0921, S-0947, S-0949, S-0956]
 topics: [planning, flaiover, sveltekit, code]
 paths: [flaiover/src]
 date: 2026-12-09
 status: active
 absorbed_by: ""
 asked_again: []
-cited: [S-0947, S-0949, S-0950, T-4017]
+cited: [S-0947, S-0949, S-0950, S-0956, T-4017, T-4045]
 ---
 
 # D-0732 Two tasks that change flaiover run one after the other, not in one layer at once, since its vitest and svelte-check tiers run over the whole project and a sibling's half-done edit fails the other's tests
@@ -46,4 +46,12 @@ a layer (D-0732). T-4015 describes the page T-4014 builds, so it waits for it
 rather than running beside it.
 ```
 
-Sources: S-0921, S-0947, S-0949.
+S-0956's agent chained its flaiover tasks on this entry and let a task that changes only Go under `flai/` share the first layer with one of them, since the Go tiers and the flaiover tiers select different paths. From S-0956's narrative (`wip/archive/agents/S-0956.md`, Decisions):
+
+```text
+Layers: [T-4062, T-4044] → [T-4045] → [T-4046] → [T-4047]. The flaiover tasks
+run one after another, since vitest and svelte-check run over the whole project
+(D-0732); T-4062 is Go only, so it shares layer 1.
+```
+
+Sources: S-0921, S-0947, S-0949, S-0956.

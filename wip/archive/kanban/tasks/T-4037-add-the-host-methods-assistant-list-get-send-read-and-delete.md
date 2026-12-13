@@ -25,14 +25,14 @@ usage:
   source: log
   seconds: 2145
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 111
-      output: 618
-      cache_read: 5899481
-      cache_write: 311810
-      cost: 2.4898
+      input: 2569
+      output: 40399
+      cache_read: 6002619
+      cache_write: 414532
+      cost: 4.4077
 ---
 # T-4037 Add the host methods assistant.list, get, send, read, and delete
 

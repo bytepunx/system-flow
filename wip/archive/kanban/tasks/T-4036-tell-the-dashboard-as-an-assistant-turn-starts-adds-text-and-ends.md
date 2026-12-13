@@ -25,14 +25,14 @@ usage:
   source: log
   seconds: 2124
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 67
-      output: 360
-      cache_read: 2452476
-      cache_write: 500354
-      cost: 1.1837
+      input: 1221
+      output: 19206
+      cache_read: 2853640
+      cache_write: 197068
+      cost: 2.0954
 ---
 # T-4036 Tell the dashboard as an assistant turn starts, adds text, and ends
 

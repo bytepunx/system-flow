@@ -24,16 +24,16 @@ touches: [flai/internal/serve/assistanthost.go, flai/internal/serve/assistanthos
 after: [T-4036, T-4037]
 usage:
   source: log
-  seconds: 850
+  seconds: 856
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 52
-      output: 255
-      cache_read: 3228070
-      cache_write: 210131
-      cost: 1.3782
+      input: 1422
+      output: 22363
+      cache_read: 3322679
+      cache_write: 229459
+      cost: 2.4398
 ---
 # T-4061 Run the dashboard's assistant sends in flai serve and answer once the message is in the conversation
 
