@@ -4,6 +4,7 @@
 // The Agents group lists a page for each role agent.status reports, at /workflow/<name> (S-0420),
 // then the pages of the agents that work stories, at /agents/<name> (S-0950).
 // The Ops group holds the pages that run the project's kluster, Klusters first (S-0580).
+// The Flow group lists the Assistant page of the operator's conversations beneath Board (S-0955).
 import { resolve } from '$app/paths';
 import type { LucideIcon } from '@lucide/svelte';
 // Each icon by its own module, so dev and tests load the icons used and not the whole library.
@@ -11,6 +12,7 @@ import ActivityIcon from '@lucide/svelte/icons/activity';
 import BadgeCheckIcon from '@lucide/svelte/icons/badge-check';
 import BookOpenIcon from '@lucide/svelte/icons/book-open';
 import BotIcon from '@lucide/svelte/icons/bot';
+import BotMessageSquareIcon from '@lucide/svelte/icons/bot-message-square';
 import ChartLineIcon from '@lucide/svelte/icons/chart-line';
 import CircleAlertIcon from '@lucide/svelte/icons/circle-alert';
 import ClipboardListIcon from '@lucide/svelte/icons/clipboard-list';
@@ -90,6 +92,7 @@ export type MenuGroup = {
 export type GroupKey = 'flow' | 'agents' | 'design' | 'ops' | 'documentation' | 'configuration';
 export type PageKey =
 	| 'board'
+	| 'assistant'
 	| 'inbox'
 	| 'charts'
 	| 'workflow'
@@ -231,6 +234,15 @@ export const SITE_MENU: MenuGroup[] = [
 				icon: SquareKanbanIcon,
 				path: '/board',
 				href: resolve('/board')
+			},
+			// The operator's conversations with the project's assistant (S-0955); its key is its own,
+			// apart from the Agents group's Assistant, the assistant's role page, role:assistant.
+			{
+				key: 'assistant',
+				label: 'Assistant',
+				icon: BotMessageSquareIcon,
+				path: '/assistant',
+				href: resolve('/assistant')
 			},
 			{
 				key: 'inbox',

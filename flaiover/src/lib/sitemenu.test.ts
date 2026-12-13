@@ -7,6 +7,7 @@ vi.mock('$app/paths', () => ({
 }));
 
 import ActivityIcon from '@lucide/svelte/icons/activity';
+import BotMessageSquareIcon from '@lucide/svelte/icons/bot-message-square';
 import ContainerIcon from '@lucide/svelte/icons/container';
 import InboxIcon from '@lucide/svelte/icons/inbox';
 import ServerCogIcon from '@lucide/svelte/icons/server-cog';
@@ -18,7 +19,7 @@ import { SITE_MENU, groupBadges, locate, siteMenu, withProject } from './sitemen
 describe('the nav rail (S-0458)', () => {
 	it('has Flow, Agents, Design, Ops, Documentation, and Configuration, each with its pages', () => {
 		expect(SITE_MENU.map((g) => [g.label, g.pages.map((p) => p.label)])).toEqual([
-			['Flow', ['Board', 'Inbox', 'Charts', 'Workflow']],
+			['Flow', ['Board', 'Assistant', 'Inbox', 'Charts', 'Workflow']],
 			[
 				'Agents',
 				[
@@ -48,13 +49,13 @@ describe('the nav rail (S-0458)', () => {
 		const keys = SITE_MENU.flatMap((g) => g.pages.map((p) => p.key));
 		expect(new Set(keys).size).toBe(keys.length);
 		const flow = SITE_MENU[0].pages;
-		expect(flow[1].icon).toBe(InboxIcon);
+		expect(flow[2].icon).toBe(InboxIcon);
 		expect(SITE_MENU[1].pages[6].icon).toBe(ActivityIcon);
 	});
 
 	it('links every page to its route, and Workflow to none, as still to come', () => {
 		expect(SITE_MENU.map((g) => g.pages.map((p) => p.href ?? null))).toEqual([
-			['/board', '/inbox', '/charts/cycle-time', null],
+			['/board', '/assistant', '/inbox', '/charts/cycle-time', null],
 			[
 				'/workflow/orchestrator',
 				'/workflow/planner',
@@ -84,7 +85,7 @@ describe('the nav rail (S-0458)', () => {
 				'/host'
 			]
 		]);
-		const workflow = SITE_MENU[0].pages[3];
+		const workflow = SITE_MENU[0].pages[4];
 		expect(workflow.soon).toBe(true);
 		expect(workflow.path).toBeUndefined();
 		expect(SITE_MENU.flatMap((g) => g.pages).filter((p) => p.soon)).toEqual([workflow]);
@@ -144,7 +145,7 @@ describe('the nav rail (S-0458)', () => {
 	});
 
 	it('lists the charts below Charts by group, every kind once (S-0484)', () => {
-		const charts = SITE_MENU[0].pages[2];
+		const charts = SITE_MENU[0].pages[3];
 		expect(charts.key).toBe('charts');
 		expect(charts.path).toBe('/charts');
 		const groups = charts.children ?? [];
@@ -383,6 +384,43 @@ describe('the Agents group with the roles agent.status reports (S-0420)', () => 
 		});
 		expect(locate('/workflow/reviewer')).toEqual({ group: 'agents', page: null, child: null });
 		expect(locate('/workflow/nobody', menu)).toEqual({ group: 'agents', page: null, child: null });
+	});
+});
+
+// S-0955: the Assistant page of the operator's conversations, beneath Board in Flow, with a key of
+// its own, apart from the Agents group's Assistant, the assistant's role page.
+describe('the Assistant page in the Flow group (S-0955)', () => {
+	const flow = (menu: typeof SITE_MENU) => menu.find((g) => g.key === 'flow')!;
+
+	it('lists Assistant at /assistant beneath Board, with or without the roles reported', () => {
+		for (const menu of [SITE_MENU, siteMenu(['planner', 'assistant'])]) {
+			const pages = flow(menu).pages;
+			expect(pages.slice(0, 2).map((p) => [p.key, p.label, p.href])).toEqual([
+				['board', 'Board', '/board'],
+				['assistant', 'Assistant', '/assistant']
+			]);
+			expect(pages[1].icon).toBe(BotMessageSquareIcon);
+		}
+	});
+
+	it('keeps it apart from the Agents group’s Assistant, its own page at its own path', () => {
+		const menu = siteMenu(['planner', 'assistant']);
+		const assistants = menu.flatMap((g) =>
+			g.pages.filter((p) => p.label === 'Assistant').map((p) => [g.key, p.key, p.href])
+		);
+		expect(assistants).toEqual([
+			['flow', 'assistant', '/assistant'],
+			['agents', 'role:assistant', '/workflow/assistant']
+		]);
+		const both = menu.flatMap((g) => g.pages.filter((p) => p.label === 'Assistant'));
+		expect(both[0].icon).not.toBe(both[1].icon);
+		expect(locate('/assistant', menu)).toEqual({ group: 'flow', page: 'assistant', child: null });
+		expect(locate('/assistant')).toEqual({ group: 'flow', page: 'assistant', child: null });
+		expect(locate('/workflow/assistant', menu)).toEqual({
+			group: 'agents',
+			page: 'role:assistant',
+			child: null
+		});
 	});
 });
 
