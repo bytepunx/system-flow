@@ -782,6 +782,102 @@ func TestABuiltInRoleWhoseFileDoesNotParseFailsClosed(t *testing.T) {
 	}
 }
 
+// ADR-0373 § 5: the assistant, FLAI_ROLE=assist, is a built-in role held to
+// its role file, flai's baseline when the project has none: it reads, writes
+// a draft story, an epic, a task, an ungated edit, and a thread as its file
+// names them, and is refused a file edit, a call or a command its file does
+// not name, a story that is not a draft, an edit that finalizes one, a write
+// as another, and the host configuration, each refusal telling it to tell
+// the operator in its answer.
+func TestTheAssistantIsHeldToItsRoleFile(t *testing.T) {
+	if !BuiltInFromFile(RoleAssist) || !HeldByFile(RoleAssist) {
+		t.Fatalf("the assistant is not a built-in role held to its file")
+	}
+	root := t.TempDir()
+	assistant := Guard{Commands: append(slices.Clone(g.Commands), "serve"), Role: RoleAssist, Root: root, Agent: "assistant-c1"}
+	tool := func(name string, in Args) Call { return Call{Role: RoleAssist, Kind: FlaiTool, Tool: name, Args: in} }
+	for _, c := range []Call{
+		tool("board", Args{}), tool("item_get", Args{ID: "S-0001"}), tool("inbox", Args{}),
+		tool("item_new", Args{Type: "story", Draft: true}), tool("item_new", Args{Type: "epic"}), tool("item_new", Args{Type: "task", Story: "S-0001"}),
+		tool("item_edit", Args{ID: "S-0001", Fields: []string{"id", "title"}}),
+		tool("thread_open", Args{ID: "S-0001"}), tool("thread_reply", Args{ID: "TH-0001"}),
+	} {
+		if v := Decide(assistant, c); v.Outcome != Allow {
+			t.Errorf("%s %+v refused: %s", c.Tool, c.Args, v.Reason)
+		}
+	}
+	for _, c := range []string{
+		"flai board", "git status", "flai story new x --draft", "flai epic new x", "flai task new --story S-0001 x",
+		"flai edit S-0001 --title x", "flai thread new S-0001 x", "flai thread reply TH-0001 x",
+	} {
+		if v := Decide(assistant, Call{Role: RoleAssist, Kind: Shell, Command: c}); v.Outcome != Allow {
+			t.Errorf("%s refused: %s", c, v.Reason)
+		}
+	}
+
+	ends := "Tell the operator in your answer what you could not do, and do not work around it"
+	for _, name := range []string{"Edit", "Write"} {
+		v := Decide(assistant, Call{Role: RoleAssist, Kind: FileWrite, Name: name, Path: filepath.Join(root, "design/system/x.md")})
+		if v.Outcome != Deny || !strings.HasPrefix(v.Reason, "the role assistant cannot use "+name+" on ") || !strings.Contains(v.Reason, "its role file names no folder it may edit. "+ends) || !strings.Contains(v.Reason, "ADR-0373).") {
+			t.Errorf("%s of a file: %+v", name, v)
+		}
+	}
+	for _, c := range []struct {
+		call Call
+		want string
+	}{
+		{tool("item_new", Args{Type: "story"}), "the role assistant cannot call item_new: it may make it only under draft-only"},
+		{tool("item_edit", Args{ID: "S-0001", Fields: []string{"draft", "id"}}), "the role assistant cannot call item_edit: it may make it only under ungated-edit"},
+		{tool("item_move", Args{ID: "S-0001", To: "done"}), "the role assistant cannot move S-0001 to done: its role file lists no such call"},
+		{tool("accept", Args{ID: "S-0001"}), "the role assistant cannot call accept: its role file lists no such call"},
+		{Call{Role: RoleAssist, Kind: Shell, Command: "flai move S-0001 done"}, `the role assistant cannot run "flai move S-0001 done": its role file lists no such call`},
+		{Call{Role: RoleAssist, Kind: Shell, Command: "flai accept S-0001"}, `the role assistant cannot run "flai accept S-0001": `},
+		{Call{Role: RoleAssist, Kind: Shell, Command: "flai story new x"}, `the role assistant cannot run "flai story new x": it may make it only under draft-only`},
+		{Call{Role: RoleAssist, Kind: Shell, Command: "flai edit S-0001 --no-draft"}, `the role assistant cannot run "flai edit S-0001 --no-draft": it may make it only under ungated-edit`},
+	} {
+		if v := Decide(assistant, c.call); v.Outcome != Deny || !strings.HasPrefix(v.Reason, c.want) || !strings.Contains(v.Reason, ends) {
+			t.Errorf("%+v: %+v, want a refusal beginning %q", c.call, v, c.want)
+		}
+	}
+	// it writes as itself alone, and never the host configuration
+	for _, c := range []string{"flai thread reply TH-0001 x --by alex", "flai serve enable assistant"} {
+		if v := Decide(assistant, Call{Role: RoleAssist, Kind: Shell, Command: c}); v.Outcome != Deny || !strings.Contains(v.Reason, "cannot run") {
+			t.Errorf("%s: %+v", c, v)
+		}
+	}
+
+	// the project's own file holds it in place of the baseline
+	narrower := Guard{Commands: g.Commands, Role: RoleAssist, Design: "design", Agent: "assistant-c1", RoleFile: builtInFile(t, "assistant", "  - thread_reply\n", "")}
+	v := Decide(narrower, tool("thread_reply", Args{ID: "TH-0001"}))
+	want := "the role assistant cannot call thread_reply: its role file lists no such call. " + ends + " (design/workflows/roles/assistant.md, ADR-0373)."
+	if v.Outcome != Deny || v.Reason != want {
+		t.Errorf("thread_reply left out of the file: %+v", v)
+	}
+}
+
+// ADR-0373 § 5: an assistant whose project file does not parse reads and is
+// refused every other call, naming the file and flai check, rather than
+// falling back on the baseline file.
+func TestTheAssistantWhoseFileDoesNotParseFailsClosed(t *testing.T) {
+	problem := "design/workflows/roles/assistant.md does not parse: front matter does not parse; run flai check"
+	broken := Guard{Commands: g.Commands, Role: RoleAssist, Design: "design", RoleProblem: problem}
+	for _, c := range []Call{{Role: RoleAssist, Kind: FlaiTool, Tool: "board"}, {Role: RoleAssist, Kind: Shell, Command: "flai board && git status"}} {
+		if v := Decide(broken, c); v.Outcome != Allow {
+			t.Errorf("read %+v refused: %s", c, v.Reason)
+		}
+	}
+	for _, c := range []Call{
+		{Role: RoleAssist, Kind: FlaiTool, Tool: "thread_reply", Args: Args{ID: "TH-0001"}},
+		{Role: RoleAssist, Kind: FlaiTool, Tool: "item_new", Args: Args{Type: "story", Draft: true}},
+		{Role: RoleAssist, Kind: Shell, Command: "flai story new x --draft"},
+	} {
+		v := Decide(broken, c)
+		if v.Outcome != Deny || !strings.HasPrefix(v.Reason, "the role assistant cannot ") || !strings.Contains(v.Reason, ": "+problem+". "+fixesRoleFile) {
+			t.Errorf("%+v: %+v", c, v)
+		}
+	}
+}
+
 // orchestrating is a guard in an orchestrator session under permissions p,
 // held to file, flai's baseline file when nil, its threads told apart by
 // orchestratorOpeners.

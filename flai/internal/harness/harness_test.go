@@ -2745,7 +2745,7 @@ func generatedDefinition(t *testing.T, root, name string) []byte {
 // no copy under .claude/agents (ADR-0236).
 func TestTheTemplatesDefinitionsRead(t *testing.T) {
 	template := filepath.Join("..", "..", "..", "template", "root")
-	for _, def := range []string{"explorer", "verifier", "planner", "orchestrator", "analyzer", "curator"} {
+	for _, def := range []string{"explorer", "verifier", "planner", "orchestrator", "analyzer", "curator", "assistant"} {
 		var data []byte
 		switch def {
 		case "explorer", "verifier":
@@ -3204,6 +3204,171 @@ func TestClaudeCodeStartsTheCurator(t *testing.T) {
 	}
 	if cmd, _ := (command{}).Start(curateReq("", nil), Host{Program: "run-agent"}); !slices.Contains(cmd.Env, "FLAI_ROLE=curate") || slices.ContainsFunc(cmd.Env, func(e string) bool { return strings.HasPrefix(e, "FLAI_SINCE=") }) {
 		t.Errorf("command env on a first run: %q", cmd.Env)
+	}
+}
+
+// assistReq is a turn of the operator's assistant on conversation c1, with
+// the operator's message, its first unless Resume is set.
+func assistReq(message string, a *manifest.Agent) Request {
+	return Request{Role: "assist", Message: message, Session: "0f6c2a51-assistant-c1", Root: "/p/flow", Project: "flow", Agent: a, Name: "assistant-c1", Flai: "/usr/local/bin/flai"}
+}
+
+// ADR-0373 § 4: an assistant's turn is asked the operator's message word for
+// word, with nothing of flai's around it, and a turn with no message, or
+// one of blanks alone, is refused.
+func TestTheAssistantIsAskedTheOperatorsMessage(t *testing.T) {
+	msg := "  What is S-0104 waiting on?\n\nAnd who touches flai/cmd?  "
+	if p := mustPrompt(t, assistReq(msg, nil)); p != msg {
+		t.Errorf("prompt %q, want the message %q", p, msg)
+	}
+	for _, empty := range []string{"", " \n\t"} {
+		if _, err := Prompt(assistReq(empty, nil)); err == nil || !strings.Contains(err.Error(), "the assistant's turn was given no message to answer") {
+			t.Errorf("message %q: %v", empty, err)
+		}
+	}
+}
+
+// ADR-0373 § 5: the assistant's turn is told its role alone, FLAI_ROLE=assist,
+// which flai guard holds to its role file; a turn given a story, an item, a
+// focus, a since, inputs, or reasons is refused, as is a message for any
+// agent but the assistant.
+func TestTheAssistantsTurnIsToldItsRoleAlone(t *testing.T) {
+	env, err := roleEnv(assistReq("hi", nil))
+	if want := []string{"FLAI_ROLE=assist"}; err != nil || !slices.Equal(env, want) {
+		t.Errorf("env %q, %v; want %q", env, err, want)
+	}
+	for _, c := range []struct {
+		want string
+		mod  func(*Request)
+	}{
+		{"the assistant was given story S-0104 to work; it answers the operator and works no story of its own, so start its turn with none", func(r *Request) { r.Story = "S-0104" }},
+		{"the assistant was given E-0025; it answers the operator about the whole project, so start its turn with no item", func(r *Request) { r.Item = "E-0025" }},
+		{`only the analyzer takes a focus; start this agent without "risk"`, func(r *Request) { r.Focus = "risk" }},
+		{`only the curator takes a since; start this agent without "2026-10-20"`, func(r *Request) { r.Since = "2026-10-20" }},
+		{"only a role a project defines takes inputs", func(r *Request) { r.Inputs = []Input{{Name: "x", Value: "y"}} }},
+		{"only the orchestrator is started for reasons", func(r *Request) { r.Reasons = []string{"asked"} }},
+	} {
+		x := assistReq("hi", nil)
+		c.mod(&x)
+		for name, ad := range map[string]Adapter{ClaudeCode: claudeCode{}, Command: command{}} {
+			if _, err := ad.Start(x, Host{Program: "run"}); err == nil || !strings.Contains(err.Error(), c.want) {
+				t.Errorf("%s %+v: %v, want %q", name, x, err, c.want)
+			}
+		}
+	}
+	for name, x := range map[string]Request{"story": req(nil), "curator": curateReq("", nil)} {
+		x.Message = "hi"
+		if _, err := roleEnv(x); err == nil || !strings.Contains(err.Error(), "only the assistant is started with the operator's message; start this agent without one") {
+			t.Errorf("a %s with a message: %v", name, err)
+		}
+	}
+	if _, err := roleEnv(Request{Role: "review"}); err == nil || !strings.Contains(err.Error(), "the assistant, role assist") {
+		t.Errorf("a role flai does not start names the assistant among those it does: %v", err)
+	}
+}
+
+// ADR-0373 § 4: claude-code runs the assistant's turn as the definition flai
+// generates from its role file, the message as its prompt, named for the
+// project and the role: its first turn starts the session flai names with
+// --session-id, and every later one resumes it with --resume. On the host
+// with no MCP variables it reaches flai on stdio, as every host start does.
+func TestClaudeCodeStartsAndResumesTheAssistantsSession(t *testing.T) {
+	a := &manifest.Agent{Harness: ClaudeCode, Model: "claude-opus-5-5"}
+	first := assistReq("What is S-0104 waiting on?", a)
+	st, err := (claudeCode{}).Start(first, Host{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for flag, want := range map[string]string{"-p": "What is S-0104 waiting on?", "--agent": "assistant", "--model": "claude-opus-5-5", "--name": "flow assist", "--session-id": first.Session, "--permission-prompt-tool": PermissionPromptTool} {
+		if got := after(st.Argv, flag); got != want {
+			t.Errorf("%s = %q, want %q (%q)", flag, got, want, st.Argv)
+		}
+	}
+	if slices.Contains(st.Argv, "--resume") {
+		t.Errorf("a first turn resumes: %q", st.Argv)
+	}
+	var agents map[string]map[string]any
+	if err := json.Unmarshal([]byte(after(st.Argv, "--agents")), &agents); err != nil {
+		t.Fatalf("--agents: %v in %v", err, st.Argv)
+	}
+	if len(agents) != 1 || !reflect.DeepEqual(agents["assistant"], baselineAgent(t, "assist", "claude-opus-5-5")) {
+		t.Errorf("--agents %v", agents)
+	}
+	if mcp := after(st.Argv, "--mcp-config"); !strings.Contains(mcp, `["mcp","--agent","assistant-c1"]`) {
+		t.Errorf("--mcp-config %s", mcp)
+	}
+	if want := []string{"FLAI_ROLE=assist"}; !slices.Equal(st.Env, want) || st.Files != nil {
+		t.Errorf("env %q, files %v; want %q and none", st.Env, st.Files, want)
+	}
+
+	later := assistReq("And S-0105?", a)
+	later.Resume = true
+	st, err = (claudeCode{}).Start(later, Host{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := after(st.Argv, "--resume"); got != later.Session || slices.Contains(st.Argv, "--session-id") || after(st.Argv, "-p") != "And S-0105?" || after(st.Argv, "--agent") != "assistant" {
+		t.Errorf("a later turn: %q", st.Argv)
+	}
+}
+
+// ADR-0373 § 5: an assistant's turn on the host that names the HTTP MCP
+// server's variables and a cache reaches the server through an MCP file
+// under the cache that names the URL and the token by their variables, so
+// that the turn acts with its own run's credential, which is never in the
+// start; and it keeps the operator's own claude configuration, with no
+// CLAUDE_CONFIG_DIR, so that their login holds and a later turn finds its
+// session. A relative cache or no token's variable is refused.
+func TestTheAssistantsTurnOnTheHostReachesTheHTTPServer(t *testing.T) {
+	t.Setenv("FLAI_MCP_TOKEN", "tok-sentinel-never-in-a-start")
+	r := assistReq("hi", &manifest.Agent{Harness: ClaudeCode})
+	r.MCPURLEnv, r.MCPTokenEnv, r.Cache = "FLAI_MCP_URL", "FLAI_MCP_TOKEN", "/home/op/.flai/serve/agents/assistant-c1"
+	st, err := (claudeCode{}).Start(r, Host{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	path := "/home/op/.flai/serve/agents/assistant-c1/mcp.json"
+	if got := after(st.Argv, "--mcp-config"); got != path || !slices.Contains(st.Argv, "--strict-mcp-config") {
+		t.Errorf("--mcp-config = %q: %q", got, st.Argv)
+	}
+	if want := []string{"FLAI_ROLE=assist"}; !slices.Equal(st.Env, want) {
+		t.Errorf("env %q, want %q: the host's claude configuration is the operator's", st.Env, want)
+	}
+	if len(st.Files) != 1 || st.Files[0].Path != path || st.Files[0].Mode != 0o600 {
+		t.Fatalf("files %+v", st.Files)
+	}
+	var mcp struct {
+		MCPServers map[string]struct {
+			Type    string            `json:"type"`
+			URL     string            `json:"url"`
+			Headers map[string]string `json:"headers"`
+		} `json:"mcpServers"`
+	}
+	if err := json.Unmarshal(st.Files[0].Data, &mcp); err != nil || len(mcp.MCPServers) != 1 {
+		t.Fatalf("mcp file %s: %v", st.Files[0].Data, err)
+	}
+	flai := mcp.MCPServers["flai"]
+	if want := map[string]string{"Authorization": "Bearer ${FLAI_MCP_TOKEN}", "X-Flai-Agent": "assistant-c1"}; flai.Type != "http" || flai.URL != "${FLAI_MCP_URL}" || !maps.Equal(flai.Headers, want) {
+		t.Errorf("mcp server %+v", flai)
+	}
+	for _, s := range append(append(slices.Clone(st.Argv), st.Env...), string(st.Files[0].Data)) {
+		if strings.Contains(s, "tok-sentinel") {
+			t.Fatalf("the credential is in the start: %q", s)
+		}
+	}
+	for _, c := range []struct {
+		want string
+		mod  func(*Request)
+	}{
+		{"set cache to the absolute path of the run's own folder on the host that the MCP file is written in", func(r *Request) { r.Cache = "runs/c1" }},
+		{"set cache to the run's own folder on the host that the MCP file is written in", func(r *Request) { r.Cache = "" }},
+		{"set mcp_token_env to the variable that holds the HTTP server's bearer token", func(r *Request) { r.MCPTokenEnv = "" }},
+	} {
+		x := r
+		c.mod(&x)
+		if _, err := (claudeCode{}).Start(x, Host{}); err == nil || !strings.Contains(err.Error(), c.want) {
+			t.Errorf("%+v: %v, want %q", x, err, c.want)
+		}
 	}
 }
 

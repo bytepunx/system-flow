@@ -65,7 +65,10 @@ var claudeCodeTakes = map[string]option{
 // planner's session runs as the project's planner definition (S-0208), an
 // orchestrator's as its orchestrator definition (S-0218), an analyzer's as
 // its analyzer definition (S-0223), a curator's as its curator
-// definition (S-0431), and a defined role's as the definition flai
+// definition (S-0431), an assistant's turn as its assistant definition,
+// starting the session flai names on the conversation's first turn and
+// resuming it on every later one (ADR-0373 § 4), and a defined role's as the
+// definition flai
 // generates from its role file, passed in --agents under its name (S-0417),
 // each with flai guard on its file
 // edits and the same handler, which denies anything outside a story's
@@ -73,7 +76,9 @@ var claudeCodeTakes = map[string]option{
 // rather than Anthropic (claudeCodeProvider). Started by pilot in a container, it
 // reaches the host's HTTP MCP server through a file the Start's Files hold,
 // and keeps its configuration and sessions under the request's cache
-// (S-0507).
+// (S-0507). An assistant's turn on the host reaches the HTTP server through
+// that file too, under its cache, and keeps the operator's own configuration
+// (ADR-0373 § 5).
 func (claudeCode) Start(r Request, host Host) (Start, error) {
 	var model string
 	var config map[string]string
@@ -101,8 +106,11 @@ func (claudeCode) Start(r Request, host Host) (Start, error) {
 	// In a container, claude keeps its configuration and its sessions in the
 	// mounted cache, so that a later container resumes the session; claude
 	// makes the folder when it is missing, and what starts the container
-	// links the login into it (S-0507).
-	if r.Cache != "" {
+	// links the login into it (S-0507). On the host, where only an
+	// assistant's turn has a cache, for its MCP file, claude keeps the
+	// operator's configuration: their login is there, and so is the session
+	// a later turn resumes (ADR-0373 § 5).
+	if r.Cache != "" && r.Inner != "" {
 		env = append(env, "CLAUDE_CONFIG_DIR="+filepath.Join(r.Cache, "claude"))
 	}
 	// <key> plan <item>, <key> orchestrate, <key> analyze [<focus>],
@@ -165,7 +173,10 @@ func (claudeCode) Start(r Request, host Host) (Start, error) {
 // can put a FLAI_AGENT of their own into the servers it starts, which made
 // every agent flai serve started one name (S-0114, I-0037). In a container,
 // where MCPURLEnv is set, it is the host's HTTP server, named in a file
-// under the cache that the starter writes, pilot (S-0507).
+// under the cache that the starter writes, pilot (S-0507). An assistant's
+// turn on the host sets MCPURLEnv too, and its Cache, so that it reaches the
+// HTTP server with the credential of its own run (ADR-0373 § 5): what takes
+// the operator's message writes the file, since pilot is not there.
 func claudeCodeMCP(r Request) (string, []File, error) {
 	if r.MCPURLEnv == "" {
 		args := []string{"mcp"}
@@ -189,17 +200,22 @@ func claudeCodeMCP(r Request) (string, []File, error) {
 // envName is the name of an environment variable, as ${NAME} names it.
 var envName = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*$`)
 
-// checkContainer refuses a container start that cannot reach the host's
-// HTTP MCP server: one that names no token's variable or no cache, or a
-// variable that is not a variable's name.
+// checkContainer refuses a start that cannot reach the host's HTTP MCP
+// server, in a container or an assistant's turn on the host: one that names
+// no token's variable or no cache, or a variable that is not a variable's
+// name.
 func checkContainer(r Request) error {
+	folder := "the mounted folder that keeps the harness's configuration and sessions"
+	if r.Inner == "" {
+		folder = "the run's own folder on the host that the MCP file is written in"
+	}
 	switch {
 	case r.MCPTokenEnv == "":
 		return fmt.Errorf("the start request names the MCP URL's variable %s but not its token's; set mcp_token_env to the variable that holds the HTTP server's bearer token", r.MCPURLEnv)
 	case r.Cache == "":
-		return fmt.Errorf("the start request names the MCP URL's variable %s but no cache; set cache to the mounted folder that keeps the harness's configuration and sessions", r.MCPURLEnv)
+		return fmt.Errorf("the start request names the MCP URL's variable %s but no cache; set cache to %s", r.MCPURLEnv, folder)
 	case !filepath.IsAbs(r.Cache):
-		return fmt.Errorf("the start request's cache %q is not an absolute path; set cache to the mounted folder's absolute path", r.Cache)
+		return fmt.Errorf("the start request's cache %q is not an absolute path; set cache to the absolute path of %s", r.Cache, folder)
 	}
 	for _, v := range []struct{ field, name string }{{"mcp_url_env", r.MCPURLEnv}, {"mcp_token_env", r.MCPTokenEnv}, {"mcp_host_env", r.MCPHostEnv}} {
 		if v.name != "" && !envName.MatchString(v.name) {
@@ -361,19 +377,21 @@ func disallowedRoles(disabled []string) []string {
 
 // claudeCodeStrategic are the names of the definitions a strategic agent's
 // session runs as, by its role: the planner's (S-0208), the orchestrator's
-// (S-0218), the analyzer's (S-0223), and the curator's (S-0431). flai
+// (S-0218), the analyzer's (S-0223), the curator's (S-0431), and the
+// assistant's (ADR-0373). flai
 // generates each from the role's file (roles.Generate), and reads nothing
 // under .claude/ for it (ADR-0236). roleEnv refuses any other role before
 // they are looked up.
-var claudeCodeStrategic = map[string]string{conventions.RolePlan: "planner", conventions.RoleOrchestrate: "orchestrator", conventions.RoleAnalyze: "analyzer", conventions.RoleCurate: "curator"}
+var claudeCodeStrategic = map[string]string{conventions.RolePlan: "planner", conventions.RoleOrchestrate: "orchestrator", conventions.RoleAnalyze: "analyzer", conventions.RoleCurate: "curator", conventions.RoleAssist: "assistant"}
 
 // subAgents is the --agents JSON that runs each of the agent's roles on its
 // own model (S-0189): the project's definition of the role's sub-agent, in
 // .claude/agents/, its front matter and its prompt, with the role's model
 // over the definition's. A session's --agents outranks the project's
 // definitions, so the file stays the source of everything but the model.
-// For a strategic agent, the planner, the orchestrator, the analyzer, or the
-// curator, it holds that agent's definition as well, whatever its roles,
+// For a strategic agent, the planner, the orchestrator, the analyzer, the
+// curator, or the assistant, it holds that agent's definition as well,
+// whatever its roles,
 // which flai generates from the role file the request carries, Builtin, or
 // the baseline flai carries when it carries none: its name, its
 // definition's description, tools, and model, with the agent's model over
@@ -443,7 +461,7 @@ func strategicDefinition(r Request) (map[string]any, error) {
 	if f == nil {
 		b, ok := roles.BaselineFor("design", r.Role)
 		if !ok {
-			return nil, fmt.Errorf("flai carries no role file for role %q, and the start gave none; start a built-in role, plan, orchestrate, analyze, or curate", r.Role)
+			return nil, fmt.Errorf("flai carries no role file for role %q, and the start gave none; start a built-in role, plan, orchestrate, analyze, curate, or assist", r.Role)
 		}
 		f = &b
 	}

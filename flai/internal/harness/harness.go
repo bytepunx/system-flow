@@ -59,7 +59,8 @@ func ElsewhereRefusal(story string) string {
 // project (S-0218), or, for the analyzer, the whole project with a focus
 // or none (S-0223), or, for the curator, the whole project since its last
 // run or from the start (S-0431), or, for a role a project defines, its
-// item or none, with the run's inputs (S-0417).
+// item or none, with the run's inputs (S-0417), or, for the operator's
+// assistant, one turn of a conversation, the operator's message (ADR-0373).
 type Request struct {
 	Story   string          // the story's ID, checked by the caller; empty for a strategic agent
 	Root    string          // the project's directory, where it runs
@@ -70,10 +71,15 @@ type Request struct {
 	// Role is conventions.RolePlan when the agent is the planner,
 	// conventions.RoleOrchestrate when it is the orchestrator,
 	// conventions.RoleAnalyze when it is the analyzer,
-	// conventions.RoleCurate when it is the curator, the verb its file's
-	// role names when it is a role the project defines, and empty when it
-	// works a story.
+	// conventions.RoleCurate when it is the curator,
+	// conventions.RoleAssist when it is the operator's assistant, the verb
+	// its file's role names when it is a role the project defines, and empty
+	// when it works a story.
 	Role string
+	// Message is the operator's message an assistant's turn answers, its
+	// prompt word for word (ADR-0373 § 4); empty for any other agent, which
+	// roleEnv refuses one.
+	Message string `json:"message,omitempty"`
 	// RoleFile is the role file of a role the project defines (ADR-0207),
 	// when the agent runs as one: its name, its verb, the items it takes,
 	// its harness definition, and its body (S-0417). Name is then RoleAgent
@@ -224,11 +230,16 @@ type Request struct {
 	DisabledRoles []string `json:"disabled_roles,omitempty"`
 	// Cache is the folder mounted in the container where the harness keeps
 	// its configuration, its sessions, and its MCP file, so that a later
-	// container resumes the session (S-0507); empty on the host.
+	// container resumes the session (S-0507). On the host it is empty but for
+	// an assistant's turn, whose MCP file, naming the HTTP server, is
+	// written there (ADR-0373 § 5); the harness keeps its configuration and
+	// sessions where the operator's own are, so that the operator's login
+	// holds and a later turn resumes the session.
 	Cache string `json:"cache,omitempty"`
 	// Resume is set by pilot when its cache records Session already, so that
-	// the harness goes on in it rather than start it again (S-0507); never
-	// read from a start request.
+	// the harness goes on in it rather than start it again (S-0507), and by
+	// what takes an assistant's message for every turn of its conversation
+	// after the first (ADR-0373 § 4); never read from a start request.
 	Resume bool `json:"-"`
 }
 
@@ -319,8 +330,9 @@ func (b *SentBack) byHand(story, where string) string {
 }
 
 // resumes says whether r goes on in a session an earlier run had: after an
-// answer, after a send back with its last run's session, or when pilot's
-// cache records the session already (S-0507).
+// answer, after a send back with its last run's session, when pilot's cache
+// records the session already (S-0507), or for an assistant's later turn
+// (ADR-0373 § 4).
 func (r Request) resumes() bool {
 	return r.Session != "" && (r.Resume || r.Answered != "" || r.SentBack != nil && r.SentBack.Resumed)
 }
@@ -649,8 +661,11 @@ func options(harness string, config map[string]string, takes map[string]option) 
 // every other outside path is refused (outside, ADR-0289). A strategic
 // role, the planner, the orchestrator, the analyzer, the curator, or a role
 // the project defines, is asked what its role file's start prompt says,
-// rendered over the run's fields (startPrompt, ADR-0250). Its error is a
-// start prompt that does not render, which stops the start. A probe, a trial
+// rendered over the run's fields (startPrompt, ADR-0250). The operator's
+// assistant is asked the operator's message, word for word, with nothing
+// of flai's around it (ADR-0373 § 4). Its error is a start prompt that does
+// not render, or an assistant's turn with no message, which stops the
+// start. A probe, a trial
 // of an agent image, is asked only to read and report, before any other case
 // and whatever its story or role (probe, I-0224).
 // Only the claude-code and opencode adapters send a prompt.
@@ -664,6 +679,11 @@ func Prompt(r Request) (string, error) {
 	switch r.Role {
 	case conventions.RolePlan, conventions.RoleOrchestrate, conventions.RoleAnalyze, conventions.RoleCurate:
 		return startPrompt(r)
+	case conventions.RoleAssist:
+		if strings.TrimSpace(r.Message) == "" {
+			return "", fmt.Errorf("the assistant's turn was given no message to answer; start a turn with the operator's message")
+		}
+		return r.Message, nil
 	}
 	if r.Commit != "" && r.Answered == "" {
 		return fmt.Sprintf(`You are %[1]s, started by flai serve on this host because the operator asked for the work left uncommitted in story %[2]s's worktree, %[3]s, to be committed: %[2]s is in review, and it cannot be accepted until that worktree is clean.
@@ -981,13 +1001,16 @@ const ReasonsEnv = "FLAI_REASONS"
 // roleEnv tells a strategic agent's session its role, which flai guard reads
 // to hold it to its work: the planner's its item as well (S-0208), the
 // orchestrator's, the analyzer's, and the curator's nothing more, since each
-// works the whole project (S-0218, S-0223, S-0431). Nothing for an agent
-// working a story. A role flai does not start, a strategic agent with a
-// story of its own, a planner with no epic or story to plan, an
-// orchestrator, an analyzer, or a curator given an item, an analyzer with a
+// works the whole project (S-0218, S-0223, S-0431), and the assistant's
+// nothing more either, since it answers the operator about the whole
+// project (ADR-0373 § 5). Nothing for an agent working a story. A role flai
+// does not start, a strategic agent with a story of its own, a planner with
+// no epic or story to plan, an orchestrator, an analyzer, a curator, or the
+// assistant given an item, an analyzer with a
 // focus it does not take, a curator with a since that does not read, and a
 // focus or a since for any other agent are refused, as are inputs for any
-// agent but a role the project defines. A role the project defines has its
+// agent but a role the project defines, and a message for any agent but the
+// assistant. A role the project defines has its
 // own (definedEnv). The orchestrator's reasons are FLAI_REASONS, one a
 // line, and reasons for any other agent are refused (ADR-0209), as are forms
 // for prime that are not one for each reason (ADR-0217 §6): the prompt
@@ -998,6 +1021,9 @@ func roleEnv(r Request) ([]string, error) {
 	}
 	if len(r.PrimeReasons) > 0 && len(r.PrimeReasons) != len(r.Reasons) {
 		return nil, fmt.Errorf("the orchestrator was given %d forms for prime for %d reasons; give one for each reason, or none", len(r.PrimeReasons), len(r.Reasons))
+	}
+	if r.Message != "" && (r.RoleFile != nil || r.Role != conventions.RoleAssist) {
+		return nil, fmt.Errorf("only the assistant is started with the operator's message; start this agent without one")
 	}
 	if r.RoleFile != nil {
 		return definedEnv(r)
@@ -1011,8 +1037,14 @@ func roleEnv(r Request) ([]string, error) {
 		return nil, fmt.Errorf("only the analyzer takes a focus; start this agent without %q", r.Focus)
 	case r.Role != conventions.RoleCurate && r.Since != "":
 		return nil, fmt.Errorf("only the curator takes a since; start this agent without %q", r.Since)
+	case r.Role == conventions.RoleAssist && r.Story != "":
+		return nil, fmt.Errorf("the assistant was given story %s to work; it answers the operator and works no story of its own, so start its turn with none", r.Story)
+	case r.Role == conventions.RoleAssist && r.Item != "":
+		return nil, fmt.Errorf("the assistant was given %s; it answers the operator about the whole project, so start its turn with no item", r.Item)
+	case r.Role == conventions.RoleAssist:
+		return []string{"FLAI_ROLE=" + r.Role}, nil
 	case !slices.Contains(conventions.StrategicRoles, r.Role):
-		return nil, fmt.Errorf("flai cannot start an agent in role %q; it starts the planner, role %s, the orchestrator, role %s, the analyzer, role %s, the curator, role %s, a role a project defines, from its role file, and an agent for a story", r.Role, conventions.RolePlan, conventions.RoleOrchestrate, conventions.RoleAnalyze, conventions.RoleCurate)
+		return nil, fmt.Errorf("flai cannot start an agent in role %q; it starts the planner, role %s, the orchestrator, role %s, the analyzer, role %s, the curator, role %s, the assistant, role %s, a role a project defines, from its role file, and an agent for a story", r.Role, conventions.RolePlan, conventions.RoleOrchestrate, conventions.RoleAnalyze, conventions.RoleCurate, conventions.RoleAssist)
 	case r.Role == conventions.RoleCurate && r.Story != "":
 		return nil, fmt.Errorf("the curator was given story %s to work; it works no story of its own, so start it with none", r.Story)
 	case r.Role == conventions.RoleCurate && r.Item != "":

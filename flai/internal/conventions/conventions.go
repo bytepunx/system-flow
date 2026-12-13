@@ -28,7 +28,7 @@ const MaxLines = 120
 // The roles of the agents that read conventions (ADR-0068, refining
 // ADR-0059): the agent working a story, the sub-agents it hands work to,
 // and the strategic agents, the planner, the orchestrator, the analyzer, and
-// the curator (ADR-0196).
+// the curator (ADR-0196); and the operator's assistant (ADR-0373).
 const (
 	RoleStory       = "story"
 	RoleExplore     = "explore"
@@ -37,6 +37,13 @@ const (
 	RoleOrchestrate = "orchestrate"
 	RoleAnalyze     = "analyze"
 	RoleCurate      = "curate"
+	// RoleAssist is the assistant's verb, the fifth built-in role, which flai
+	// starts for one turn of the operator's conversation (ADR-0373). It is not
+	// in Roles or StrategicRoles: no convention names it, flai starts it with
+	// the operator's message and no start prompt, and flai prime --role takes
+	// it only from the project's role file of it, as it takes a defined
+	// role's.
+	RoleAssist = "assist"
 )
 
 // Roles are the roles a convention may list in any project; flai check

@@ -22,14 +22,23 @@ import (
 // is never granted. A role whose file is missing or does not parse reads and
 // is refused the rest.
 //
-// The planner, the orchestrator, the analyzer, and the curator are held to
-// their role files the same way, or, when the project has none, to flai's
-// baseline copy of it; their rules in Go only word a refusal as before the
-// files held them.
+// The planner, the orchestrator, the analyzer, the curator, and the
+// assistant are held to their role files the same way, or, when the project
+// has none, to flai's baseline copy of it; the first four's rules in Go only
+// word a refusal as before the files held them, and the assistant, held to
+// its file from the start, has none (ADR-0373 § 5).
+
+// RoleAssist is the assistant's role, as what runs its turn sets it in
+// FLAI_ROLE (ADR-0373 § 5).
+const RoleAssist = "assist"
 
 // DefinedRole says whether role is one a project's role file defines, which
-// the guard holds to the file: neither "", nor a built-in role, nor the verb
-// of the story's agent or its sub-agents, which no role file takes.
+// the guard holds to the file: neither "", nor the planner's, the
+// orchestrator's, the analyzer's, or the curator's, nor the verb of the
+// story's agent or its sub-agents, which no role file takes. The assistant's
+// is one, as well as a built-in role (BuiltInFromFile), so that it is held
+// to its own name and named by its file's name, as a defined role is, while
+// flai's baseline file holds it when the project has none of its own.
 func DefinedRole(role string) bool {
 	switch role {
 	case "", RolePlan, RoleOrchestrate, RoleAnalyze, RoleCurate:
@@ -42,12 +51,14 @@ func DefinedRole(role string) bool {
 // rule in Go that words a refusal of the file's as the role was refused
 // before the file held it, the zero Verdict when that rule would allow the
 // call. The orchestrator's names the call and the permission that would
-// allow it, which flai guard logs in its activity document.
+// allow it, which flai guard logs in its activity document. The assistant's
+// allows every call, so that its file words each of its refusals.
 var explains = map[string]func(Guard, Call) Verdict{
 	RolePlan:        worded(Guard.plan),
 	RoleOrchestrate: Guard.orchestrate,
 	RoleAnalyze:     worded(Guard.analyze),
 	RoleCurate:      worded(Guard.curate),
+	RoleAssist:      func(Guard, Call) Verdict { return Verdict{} },
 }
 
 // worded is a rule that words a refusal as a plain one, a Verdict that names
@@ -57,8 +68,8 @@ func worded(rule func(Guard, Call) string) func(Guard, Call) Verdict {
 }
 
 // BuiltInFromFile says whether role is a built-in role the guard holds to its
-// role file: the planner's, the orchestrator's, the analyzer's, or the
-// curator's.
+// role file: the planner's, the orchestrator's, the analyzer's, the
+// curator's, or the assistant's.
 func BuiltInFromFile(role string) bool {
 	_, ok := explains[role]
 	return ok
@@ -72,10 +83,12 @@ func HeldByFile(role string) bool { return DefinedRole(role) || BuiltInFromFile(
 // input, which ungated-edit leaves out; a value it lets through.
 var costFlags = append(slices.Clone(costInputFlags), "--clear-cost-of-delay")
 
-// askOperatorOnRole ends a defined role's refusal; fixesRoleFile ends it
+// askOperatorOnRole ends a defined role's refusal, and tellOperator the
+// assistant's, whose operator reads its answer; fixesRoleFile ends either
 // while its file cannot hold it.
 const (
 	askOperatorOnRole = "Ask the operator with thread_open on the item if it needs doing"
+	tellOperator      = "Tell the operator in your answer what you could not do, and do not work around it"
 	fixesRoleFile     = "Say so in your final summary, for the operator to fix the role file"
 )
 
@@ -213,6 +226,9 @@ func (h held) shellWrite(line string) (call, what, why string) {
 // hold the role, why is the file's problem.
 func (h held) refused(call, what, why, needs string) Verdict {
 	end, source := askOperatorOnRole, "ADR-0207"
+	if h.file.Role == RoleAssist {
+		end, source = tellOperator, "ADR-0373"
+	}
 	if h.file.Path != "" {
 		source = h.file.Path + ", " + source
 	}
