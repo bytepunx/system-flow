@@ -3,16 +3,37 @@ id: T-4031
 type: task
 nature: feature
 title: Run one assistant turn per message on its harness and model, resuming the conversation's session, with the operator's permissions
-status: backlog
+status: done
 parent: S-0953
 owner: alex
 created: 2026-12-11T19:15:52Z
-updated: 2026-12-12T22:58:17Z
-transitions: []
+updated: 2026-12-13T00:28:33Z
+transitions:
+  - to: ready
+    at: 2026-12-13T00:09:44Z
+    by: agent-S-0953
+  - to: in-progress
+    at: 2026-12-13T00:09:45Z
+    by: agent-S-0953
+  - to: done
+    at: 2026-12-13T00:28:33Z
+    by: agent-S-0953
 stream: S-0953
 tags: [cli]
-touches: [flai/internal/assistant/assistant.go, flai/internal/assistant/assistant_test.go, flai/internal/serve/assistant.go, flai/internal/serve/assistant_test.go, flai/internal/serve/agents_state.go, flai/internal/serve/agents_state_test.go]
+touches: [flai/internal/assistant/assistant.go, flai/internal/assistant/assistant_test.go, flai/internal/serve/assistant.go, flai/internal/serve/assistant_test.go, flai/internal/serve/agents_state.go, flai/internal/serve/agents_state_test.go, flai/internal/serve/agents.go, flai/internal/serve/role.go, flai/cmd/serve_agent.go, flai/internal/serve/agents_start.go]
 after: [T-4060, T-4029]
+usage:
+  source: log
+  seconds: 1128
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 500
+      output: 54170
+      cache_read: 9613266
+      cache_write: 437463
+      cost: 5.433
 ---
 # T-4031 Run one assistant turn per message on its harness and model, resuming the conversation's session, with the operator's permissions
 

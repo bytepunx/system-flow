@@ -3,11 +3,11 @@ id: T-4028
 type: task
 nature: feature
 title: Ship the assistant's baseline role file, load it as a built-in role behind the assistant host action, and give it an agent block
-status: in-progress
+status: done
 parent: S-0953
 owner: alex
 created: 2026-12-11T19:15:43Z
-updated: 2026-12-12T22:58:36Z
+updated: 2026-12-12T23:52:10Z
 transitions:
   - to: ready
     at: 2026-12-12T22:58:36Z
@@ -15,10 +15,25 @@ transitions:
   - to: in-progress
     at: 2026-12-12T22:58:36Z
     by: agent-S-0953
+  - to: done
+    at: 2026-12-12T23:52:10Z
+    by: agent-S-0953
 stream: S-0953
 tags: [cli]
-touches: [flai/internal/roles/baseline/assistant.md, flai/internal/roles/baseline.go, flai/internal/roles/roles.go, flai/internal/roles/roles_test.go, flai/internal/roles/baseline_test.go, flai/internal/manifest/manifest.go, flai/internal/manifest/manifest_roles.go, flai/internal/manifest/settings.go, flai/internal/manifest/settings_test.go, flai/internal/hostapi/writes_actions.go, flai/internal/agentimage/agentimage.go, flai/internal/check/roles_test.go, flai/cmd/role_test.go, flai/cmd/check_stats_test.go, flai/cmd/serve_actions_test.go, template/root/design/workflows/roles/assistant.md, design/workflows/roles/assistant.md, docs/operators/settings.md, docs/users/flai-reference.md]
+touches: [flai/internal/roles/baseline/assistant.md, flai/internal/roles/baseline.go, flai/internal/roles/roles.go, flai/internal/roles/baseline_test.go, flai/internal/manifest/manifest.go, flai/internal/manifest/manifest_roles.go, flai/internal/manifest/settings.go, flai/internal/manifest/settings_test.go, flai/internal/hostapi/writes_actions.go, flai/internal/agentimage/agentimage.go, flai/internal/check/roles_test.go, flai/cmd/role_test.go, flai/cmd/check_stats_test.go, flai/cmd/serve_actions_test.go, template/root/design/workflows/roles/assistant.md, design/workflows/roles/assistant.md, docs/operators/settings.md, docs/users/flai-reference.md]
 after: [T-4027]
+usage:
+  source: log
+  seconds: 3214
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 802
+      output: 86878
+      cache_read: 15417747
+      cache_write: 701602
+      cost: 8.7134
 ---
 # T-4028 Ship the assistant's baseline role file, load it as a built-in role behind the assistant host action, and give it an agent block
 

@@ -3,16 +3,37 @@ id: T-4060
 type: task
 nature: feature
 title: "Start the assistant on its harness as role assist: the operator's message as its prompt, its session started or resumed, the HTTP MCP server with a per-run credential, and the guard holding it to its role file"
-status: backlog
+status: done
 parent: S-0953
 owner: alex
 created: 2026-12-12T22:58:02Z
-updated: 2026-12-12T22:58:02Z
-transitions: []
+updated: 2026-12-13T00:09:28Z
+transitions:
+  - to: ready
+    at: 2026-12-12T23:52:20Z
+    by: agent-S-0953
+  - to: in-progress
+    at: 2026-12-12T23:52:20Z
+    by: agent-S-0953
+  - to: done
+    at: 2026-12-13T00:09:28Z
+    by: agent-S-0953
 stream: S-0953
 tags: []
-touches: [flai/internal/conventions/conventions.go, flai/internal/harness/harness.go, flai/internal/harness/adapters.go, flai/internal/harness/adapters_test.go, flai/internal/guard/roles.go, flai/internal/guard/roles_test.go]
+touches: [flai/internal/conventions/conventions.go, flai/internal/harness/harness.go, flai/internal/harness/adapters.go, flai/internal/guard/roles.go, flai/internal/guard/roles_test.go, flai/internal/harness/harness_test.go]
 after: [T-4028]
+usage:
+  source: log
+  seconds: 1028
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 325
+      output: 35190
+      cache_read: 6244875
+      cache_write: 284180
+      cost: 3.5293
 ---
 # T-4060 Start the assistant on its harness as role assist: the operator's message as its prompt, its session started or resumed, the HTTP MCP server with a per-run credential, and the guard holding it to its role file
 

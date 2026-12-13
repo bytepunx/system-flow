@@ -2,7 +2,7 @@
 id: D-0732
 title: Two tasks that change flaiover run one after the other, not in one layer at once, since its vitest and svelte-check tiers run over the whole project and a sibling's half-done edit fails the other's tests
 kind: decision
-sources: [S-0921, S-0947]
+sources: [S-0921, S-0947, S-0949]
 topics: [planning, flaiover, sveltekit, code]
 paths: [flaiover/src]
 date: 2026-12-09
@@ -36,4 +36,14 @@ a layer, because vitest and svelte-check run over the whole project. T-4009 is
 docs only, so it runs beside T-4007.
 ```
 
-Sources: S-0921, S-0947.
+S-0949's agent kept its planner's chain on this entry. A docs task that describes the page a flaiover task builds still waits for that task, because it describes what the task built, not because a test tier runs. From S-0949's narrative (`wip/archive/agents/S-0949.md`, Decisions):
+
+```text
+Kept the planner's three tasks and their chain T-4013 → T-4014 → T-4015, one
+per layer: T-4014 renders T-4013's model, and both change flaiover, whose
+vitest and svelte-check tiers run over the whole project, so they cannot share
+a layer (D-0732). T-4015 describes the page T-4014 builds, so it waits for it
+rather than running beside it.
+```
+
+Sources: S-0921, S-0947, S-0949.

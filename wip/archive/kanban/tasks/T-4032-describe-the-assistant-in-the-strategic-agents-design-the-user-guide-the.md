@@ -3,16 +3,37 @@ id: T-4032
 type: task
 nature: feature
 title: Describe the assistant in the strategic agents design, the user guide, the command reference, and the settings index
-status: backlog
+status: done
 parent: S-0953
 owner: alex
 created: 2026-12-11T19:15:59Z
-updated: 2026-12-12T22:58:23Z
-transitions: []
+updated: 2026-12-13T01:01:27Z
+transitions:
+  - to: ready
+    at: 2026-12-13T00:55:31Z
+    by: agent-S-0953
+  - to: in-progress
+    at: 2026-12-13T00:55:31Z
+    by: agent-S-0953
+  - to: done
+    at: 2026-12-13T01:01:27Z
+    by: agent-S-0953
 stream: S-0953
 tags: [cli]
 touches: [design/system/strategic-agents.md, docs/users/flai.md, docs/operators/settings.md, docs/operators/runbooks/backup.md]
 after: [T-4035]
+usage:
+  source: log
+  seconds: 356
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 288
+      output: 31227
+      cache_read: 5541639
+      cache_write: 252179
+      cost: 3.1319
 ---
 # T-4032 Describe the assistant in the strategic agents design, the user guide, the command reference, and the settings index
 

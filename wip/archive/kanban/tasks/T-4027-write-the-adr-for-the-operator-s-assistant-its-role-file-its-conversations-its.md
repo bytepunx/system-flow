@@ -23,16 +23,16 @@ tags: [cli]
 touches: [design/adrs/README.md]
 usage:
   source: log
-  seconds: 35
+  seconds: 37
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 4
-      output: 10
-      cache_read: 567664
-      cache_write: 4044
-      cost: 0.2293
+      input: 29
+      output: 3156
+      cache_read: 560015
+      cache_write: 25484
+      cost: 0.3165
 ---
 # T-4027 Write the ADR for the operator's assistant: its role file, its conversations, its permissions, and its host action
 

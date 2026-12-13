@@ -1,9 +1,9 @@
 ---
 kind: orchestrator
-accrued_cost: 2442.3941
-accrued_seconds: 1611785
-tasks_completed: 5249
-last_run: 2026-12-12T23:24:50Z
+accrued_cost: 2442.8952
+accrued_seconds: 1611876
+tasks_completed: 5253
+last_run: 2026-12-12T23:26:44Z
 ---
 
 # Orchestrator activity
@@ -36783,6 +36783,34 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: S-0949
 - Seconds: 63
 - Cost: 0.4723 USD, estimated
+
+### 2026-12-12T23:25:19Z
+
+- Summary: Published flaiover 0.70.0 -> 0.71.0 (tag flaiover/v0.71.0, pushed) under threshold policy: count 1 at or over threshold 1, value 44.76 of 1000. Bundled S-0949.
+- Items: S-0949
+- Seconds: 29
+- Cost: 0.0778 USD, estimated
+
+### 2026-12-12T23:25:46Z
+
+- Summary: I accepted S-0949 and published it as flaiover 0.71.0. I promoted nothing to ready, because the only candidate, S-0241, is blocked.
+- Items: none
+- Seconds: 27
+- Cost: 0.1812 USD, estimated
+
+### 2026-12-12T23:26:20Z
+
+- Summary: Release-due for S-0949: did not publish. release_evaluate (threshold, value 1000 / count 1) gives 0 pending, value 0, count 0, met false; S-0949 is already released as flaiover/v0.71.0 (commit 9845d16d6, "chore: publish flaiover 0.71.0").
+- Items: S-0949
+- Seconds: 11
+- Cost: 0.1038 USD, estimated
+
+### 2026-12-12T23:26:44Z
+
+- Summary: I didn't publish a release for S-0949 because it has already been released, as flaiover 0.71.0.
+- Items: none
+- Seconds: 24
+- Cost: 0.1383 USD, estimated
 
 ## Refusals
 
