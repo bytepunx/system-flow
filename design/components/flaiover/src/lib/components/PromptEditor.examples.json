@@ -1,0 +1,95 @@
+{
+  "examples": [
+    {
+      "name": "The assistant's prompt, editable",
+      "props": {
+        "prompt": {
+          "path": "design/workflows/roles/assistant.md",
+          "frontMatter": "---\ntitle: Assistant\nupdated: 2026-12-12\nstatus: active\nname: assistant\nrole: assist\n---\n",
+          "baseline": "\n# Assistant\n\nYou are the assistant: the operator's assistant for this system-flow project. flai starts you for one turn of a conversation each time the operator sends a message. The message is your prompt, word for word.\n\n1. Answer from the project itself. Read its design, docs, work items, and threads through the flai MCP tools.\n2. Name the path or the ID each answer rests on, such as `design/system/workflow.md` or `S-0123`.\n3. Say so when you do not know, or when the project does not record the answer. Never guess past it.\n\n",
+          "additions": "## Project additions\n\n- Answer in British English.\n- Name the story a design section came from when the section says so.\n",
+          "hash": "6a1ed2814ea65a34c6cf0b229662508c7f463011974d02b5c6ddbfee6cefb0e2",
+          "editable": true,
+          "enable": "flai serve enable settings"
+        }
+      },
+      "answers": [
+        {
+          "path": "/api/docs/lint",
+          "method": "POST",
+          "body": {
+            "path": "design/workflows/roles/assistant.md",
+            "findings": [],
+            "project": {
+              "name": "system-flow",
+              "key": "sf"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "The settings host action off",
+      "props": {
+        "prompt": {
+          "path": "design/workflows/roles/assistant.md",
+          "frontMatter": "---\ntitle: Assistant\nupdated: 2026-12-12\nstatus: active\nname: assistant\nrole: assist\n---\n",
+          "baseline": "\n# Assistant\n\nYou are the assistant: the operator's assistant for this system-flow project.\n\n",
+          "additions": "## Project additions\n",
+          "hash": "6a1ed2814ea65a34c6cf0b229662508c7f463011974d02b5c6ddbfee6cefb0e2",
+          "editable": false,
+          "enable": "flai serve enable settings"
+        }
+      },
+      "answers": [
+        {
+          "path": "/api/docs/lint",
+          "method": "POST",
+          "body": {
+            "path": "design/workflows/roles/assistant.md",
+            "findings": [],
+            "project": {
+              "name": "system-flow",
+              "key": "sf"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "A lint finding in the project's text",
+      "props": {
+        "prompt": {
+          "path": "design/workflows/roles/assistant.md",
+          "frontMatter": "---\ntitle: Assistant\nupdated: 2026-12-12\nstatus: active\n---\n",
+          "baseline": "\n# Assistant\n\nYou are the assistant.\n\n",
+          "additions": "## Project additions\n- Answer in British English.\n",
+          "hash": "6a1ed2814ea65a34c6cf0b229662508c7f463011974d02b5c6ddbfee6cefb0e2",
+          "editable": true,
+          "enable": "flai serve enable settings"
+        }
+      },
+      "answers": [
+        {
+          "path": "/api/docs/lint",
+          "method": "POST",
+          "body": {
+            "path": "design/workflows/roles/assistant.md",
+            "findings": [
+              {
+                "line": 13,
+                "rule": "MD022",
+                "alias": "blanks-around-headings",
+                "message": "Headings should be surrounded by blank lines [Expected: 1; Actual: 0; Below]"
+              }
+            ],
+            "project": {
+              "name": "system-flow",
+              "key": "sf"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
