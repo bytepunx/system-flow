@@ -391,6 +391,7 @@
 	const issuesShown = $derived(acceptShown && (issues.length > 0 || !!issuesError));
 	const checksShown = $derived(inReview || !!checksRun?.started);
 	const verifyShown = $derived(!!verify || !!verifyError);
+	const committedShown = $derived(acceptShown && !!preview?.shared_uncommitted?.length);
 	const fileIds = $derived.by((): Record<string, string> => {
 		const files = diff?.files;
 		if (!Array.isArray(files)) return {};
@@ -421,7 +422,12 @@
 			acceptShown && { id: 'review-release', label: 'Release plan', mode: 'scroll' },
 			issuesShown && { id: 'review-issues', label: 'Issues', mode: 'scroll' },
 			checksShown && { id: 'review-checks', label: 'Checks', mode: 'scroll' },
-			verifyShown && { id: 'review-verification', label: 'Verification', mode: 'scroll' }
+			verifyShown && { id: 'review-verification', label: 'Verification', mode: 'scroll' },
+			committedShown && {
+				id: 'review-committed',
+				label: 'Committed with acceptance',
+				mode: 'scroll'
+			}
 		];
 		return all.filter((e): e is SidebarEntry => !!e);
 	});
@@ -1614,6 +1620,28 @@
 			{/if}
 		</section>
 	{/if}
+
+	<!-- The main checkout's uncommitted files in the shared set land with the acceptance (ADR-0248);
+	     the list has its own section, last, so a long one leaves Accept in view (S-0967). Neither it
+	     nor the files left as they are asks the designer anything. -->
+	{#if committedShown}
+		<section
+			id="review-committed"
+			class="mt-4 rounded border border-line bg-surface p-3 text-sm"
+			data-testid="committed-section"
+		>
+			<h2 class="mb-2 font-medium">Committed with the acceptance</h2>
+			<p class="text-muted">
+				The main checkout's uncommitted files in the shared set (wip, design, and the shared paths,
+				ADR-0248), which the acceptance commits with the story.
+			</p>
+			<div class="text-muted" data-testid="shared-uncommitted">
+				<ul class="mt-1 ml-4 list-disc font-mono text-xs">
+					{#each preview?.shared_uncommitted ?? [] as p (p)}<li>{p}</li>{/each}
+				</ul>
+			</div>
+		</section>
+	{/if}
 {/snippet}
 
 {#if error}
@@ -1771,16 +1799,8 @@
 						</ul>
 					</div>
 				{/if}
-				<!-- The main checkout's uncommitted files (ADR-0248): the shared set lands with the
-				     acceptance, the rest stay as they are; neither asks the designer anything. -->
-				{#if preview.shared_uncommitted?.length}
-					<div class="mb-2 text-muted" data-testid="shared-uncommitted">
-						<p>Committed with the acceptance:</p>
-						<ul class="mt-1 ml-4 list-disc font-mono text-xs">
-							{#each preview.shared_uncommitted as p (p)}<li>{p}</li>{/each}
-						</ul>
-					</div>
-				{/if}
+				<!-- The main checkout's uncommitted files outside the shared set stay as they are
+				     (ADR-0248); the shared set is its own section, Committed with the acceptance (S-0967). -->
 				{#if preview.uncommitted?.length}
 					<div
 						class="mb-2 rounded border border-line bg-surface p-2"

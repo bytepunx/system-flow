@@ -500,8 +500,18 @@ describe('Review', () => {
 		});
 		c = mount(Review, { target: document.body, props: { id: 'S-0041' } });
 		await settle();
+		// S-0967: the shared set is its own section, last among those the sidebar holds, not in the
+		// Acceptance block, so a long list leaves Accept and what holds it in view
 		const shared = document.querySelector('[data-testid="shared-uncommitted"]')!;
-		expect(shared.textContent).toContain('Committed with the acceptance:');
+		const committed = shared.closest('#review-committed')!;
+		expect(committed).not.toBeNull();
+		expect(committed.querySelector('h2')!.textContent).toContain('Committed with the acceptance');
+		expect(committed.textContent).toContain('ADR-0248');
+		expect(document.querySelector('[data-page-sidebar]')!.contains(committed)).toBe(true);
+		expect(shared.closest('[data-testid="review-accept"]')).toBeNull();
+		expect(document.querySelector('[data-testid="review-accept"]')!.textContent).not.toContain(
+			'wip/agents/S-0041.md'
+		);
 		expect([...shared.querySelectorAll('li')].map((li) => li.textContent)).toEqual([
 			'wip/agents/S-0041.md',
 			'design/issues/summary.md'
@@ -3246,6 +3256,41 @@ describe('Review', () => {
 			expect(accept.contains(button('Accept'))).toBe(true);
 			expect(sidebar.contains(accept)).toBe(false);
 			expect(before(accept, sidebar)).toBe(true);
+			// a preview that lists no shared files shows no Committed with the acceptance (S-0967)
+			expect(document.getElementById('review-committed')).toBeNull();
+			expect(document.querySelector('[data-testid="shared-uncommitted"]')).toBeNull();
+		});
+
+		// S-0967: the files committed with the acceptance are a section of their own, the last
+		it('lists what the acceptance commits last, after verification', async () => {
+			backend({
+				preview: {
+					branch: 'story/S-0041',
+					plan: null,
+					shared_uncommitted: ['wip/agents/S-0041.md']
+				},
+				verify: () => json({ error: 'no flai connected' }, 503)
+			});
+			c = mount(Review, { target: document.body, props: { id: 'S-0041' } });
+			await settle();
+			const ids = top();
+			expect(ids).toEqual([
+				'review-criteria',
+				'review-state',
+				'review-threads',
+				'review-changes',
+				'review-release',
+				'review-checks',
+				'review-verification',
+				'review-committed'
+			]);
+			expect(entry('review-committed').textContent!.trim()).toBe('Committed with acceptance');
+			const sections = ids.map((id) => document.getElementById(id!)!);
+			for (let i = 1; i < sections.length; i++)
+				expect(before(sections[i - 1], sections[i]), ids[i]!).toBe(true);
+			entry('review-committed').click();
+			await settle();
+			expect(scrolled).toEqual(['review-committed']);
 		});
 
 		it('lists issues and verification when shown, and no release plan out of review', async () => {
