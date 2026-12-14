@@ -7,7 +7,7 @@ count: 1
 cost: 11h44m
 first_reported: 2026-12-14T06:10:56Z
 last_reported: 2026-12-14T06:10:56Z
-updated: 2026-12-14T06:10:56Z
+updated: 2026-12-14T20:13:59Z
 usage:
   strategic:
     - kind: analyzer
@@ -47,3 +47,5 @@ flai stats items[] S-0940: queue_time_seconds 5, time_in_state_seconds in-progre
 ## Remediation
 
 Found by the analysis in [2026-12-14-all.md](../analysis/2026-12-14-all.md).
+
+Story S-0962 remediates this issue, created from it at 2026-12-14T20:13:59Z.
