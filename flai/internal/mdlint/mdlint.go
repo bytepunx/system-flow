@@ -67,6 +67,7 @@ func init() {
 		{"MD024", "Multiple headings with the same content", []string{"no-duplicate-heading"}, []string{"headings"}, md024},
 		{"MD025", "Multiple top-level headings in the same document", []string{"single-title", "single-h1"}, []string{"headings"}, md025},
 		{"MD026", "Trailing punctuation in heading", []string{"no-trailing-punctuation"}, []string{"headings"}, md026},
+		{"MD028", "Blank line inside blockquote", []string{"no-blanks-blockquote"}, []string{"blockquote", "whitespace"}, md028},
 		{"MD029", "Ordered list item prefix", []string{"ol-prefix"}, []string{"ol"}, md029},
 		{"MD031", "Fenced code blocks should be surrounded by blank lines", []string{"blanks-around-fences"}, []string{"code", "blank_lines"}, md031},
 		{"MD034", "Bare URL used", []string{"no-bare-urls"}, []string{"links", "url"}, md034},

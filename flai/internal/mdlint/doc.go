@@ -2,6 +2,7 @@ package mdlint
 
 import (
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 )
@@ -37,6 +38,7 @@ type line struct {
 	lead  int // byte offset where the containers' prefix ends: a code span keeps the indentation past it
 	para  *para
 	fence *fence
+	open  []*listItem // the containers open after the line, outermost first: list items, and nil for a block quote
 }
 
 type para struct {
@@ -193,6 +195,7 @@ func (d *doc) blocks() {
 	p := &parser{d: d}
 	for i := d.content; i < len(d.lines); i++ {
 		p.line(i)
+		d.lines[i].open = slices.Clone(p.stack)
 	}
 	// blank lines between two indented code lines are code
 	for i := d.content; i < len(d.lines); i++ {

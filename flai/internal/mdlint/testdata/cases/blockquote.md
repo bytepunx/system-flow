@@ -164,4 +164,107 @@ A quote with a tab after its marker.
 >	- Tab after the marker
 >	- Again
 
+A digest entry's two quoted paragraphs split by a blank line.
+
+> The operator asked for the board to keep its order.
+
+> The agent answered that it would.
+
+The same two joined by a quoted blank line.
+
+> The operator asked for the board to keep its order.
+>
+> The agent answered that it would.
+
+Two quotes split by two blank lines.
+
+> First
+
+
+> Second
+
+A quote, a paragraph, and a quote.
+
+> First
+
+Between them.
+
+> Second
+
+A quote with a lazy line before a blank and a quote.
+
+> First
+continued lazily
+
+> Second
+
+A quote that ends in a list, then a blank and a quote.
+
+> First
+> - Item
+
+> Second
+
+Nested quotes joined by a quoted blank line.
+
+> > Inner one
+>
+> > Inner two
+
+Nested quotes split by a blank line.
+
+> > Inner one
+
+> > Inner two
+
+Quotes in one list item split by a blank line.
+
+- Item
+
+  > First in the item
+
+  > Second in the item
+
+- > Quote on the item line
+  > - A list in it
+
+    > Indented further in the same item
+
+Quotes in two list items.
+
+- > In the first item
+
+- > In the second item
+
+A quote in a list item, then one outside it.
+
+1. Item
+
+   > In the item
+
+  > Outside the item
+
+Quotes in a list nested in a list.
+
+- Outer
+  - Inner
+
+    > First in the inner item
+
+    > Second in the inner item
+
+A quote in a list in a quote.
+
+> - > First
+>
+>   > Second
+
+Quotes inside a fence.
+
+```text
+> First
+
+> Second
+```
+
 The end.

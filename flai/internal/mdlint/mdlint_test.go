@@ -406,3 +406,28 @@ func TestLinkFragmentOptions(t *testing.T) {
 		}
 	}
 }
+
+// I-0473: five digest entries quoted two paragraphs of a narrative as two
+// block quotes with a blank line between, flai's guard passed them for want
+// of MD028, and markdownlint-cli2 0.24.2 refused the acceptance that
+// followed. A write that splits a quote so is now refused, on the blank
+// line; one that joins the paragraphs with a quoted blank line passes.
+func TestBlankLineInBlockquoteOfI0473(t *testing.T) {
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, ".markdownlint.yaml"), []byte("default: true\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	path := "design/digest/D-0001-the-board-keeps-its-order.md"
+	before := "# D-0001 The board keeps its order\n\nS-0057's narrative records it:\n"
+	err := Guard(dir, path, before, before+"\n> The operator orders the board.\n\n> Agents pull from the top.\n")
+	var le *Error
+	if !errors.As(err, &le) || len(le.Findings) != 1 || !strings.Contains(err.Error(), "line 6: MD028/no-blanks-blockquote Blank line inside blockquote") {
+		t.Errorf("guard: %v", err)
+	}
+	if err := Guard(dir, path, before, before+"\n> The operator orders the board.\n>\n> Agents pull from the top.\n"); err != nil {
+		t.Errorf("a quoted blank line joins the paragraphs: %v", err)
+	}
+	if err := Guard(dir, path, before, before+"\n> The operator orders the board.\n\nAnd:\n\n> Agents pull from the top.\n"); err != nil {
+		t.Errorf("a paragraph between two quotes: %v", err)
+	}
+}

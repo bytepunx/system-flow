@@ -3,6 +3,7 @@ package mdlint
 import (
 	"fmt"
 	"regexp"
+	"slices"
 	"sort"
 	"strings"
 	"unicode"
@@ -375,6 +376,37 @@ func md026(c *Config, d *doc, _ *inlineOut, add adder) {
 		}
 		add(h.textAt, fmt.Sprintf("Punctuation: '%s'", t[end:]), "")
 	}
+}
+
+// md028 reports the blank lines between two block quotes in the same
+// container, the document or a list item, with nothing else between them.
+// Inside a quote the lines between carry its marker, which markdownlint
+// does not count as blank, so a quote nested in another is never judged.
+func md028(_ *Config, d *doc, _ *inlineOut, add adder) {
+	for e := d.content + 1; e < len(d.lines); e++ {
+		if d.lines[e-1].kind != kBlank {
+			continue
+		}
+		in := d.lines[e-1].open
+		if slices.Contains(in, nil) || !quotedIn(d.lines[e].open, in) {
+			continue
+		}
+		s := e - 1
+		for s > d.content && d.lines[s-1].kind == kBlank && slices.Equal(d.lines[s-1].open, in) {
+			s--
+		}
+		if s > d.content && quotedIn(d.lines[s-1].open, in) {
+			for b := s; b < e; b++ {
+				add(b, "", "")
+			}
+		}
+	}
+}
+
+// quotedIn reports whether open, a line's containers, has a block quote
+// directly in the containers in.
+func quotedIn(open, in []*listItem) bool {
+	return len(open) > len(in) && open[len(in)] == nil && slices.Equal(open[:len(in)], in)
 }
 
 func md029(c *Config, d *doc, _ *inlineOut, add adder) {
