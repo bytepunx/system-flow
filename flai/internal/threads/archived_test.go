@@ -142,6 +142,57 @@ func TestResolveOnItemsAfterTheNarrativeIsArchived(t *testing.T) {
 	}
 }
 
+// S-0965: an acceptance resolves the threads on the story's narrative, live
+// or archived, and flai's on system-flow.yaml whose story field names it,
+// with the acceptance's words, and leaves another story's there open.
+func TestResolveOnItemsResolvesTheNarrativesAndTheStoryFieldsThreads(t *testing.T) {
+	r, story, task := onItems(t)
+	live := r.NarrativePath(story.ID)
+	onLive, err := New(r, NewOptions{Title: "On the narrative", On: relPath(t, r, live), Author: "alex", Text: "?", Now: t0})
+	if err != nil {
+		t.Fatal(err)
+	}
+	// an older thread on the narrative, which was archived since
+	archived := filepath.Join(r.ArchiveDir(), "agents", filepath.Base(live))
+	if err := os.MkdirAll(filepath.Dir(archived), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Rename(live, archived); err != nil {
+		t.Fatal(err)
+	}
+	onArchived, err := New(r, NewOptions{Title: "On the archived narrative", On: relPath(t, r, archived), Author: "alex", Text: "?", Now: t0})
+	if err != nil {
+		t.Fatal(err)
+	}
+	other, _ := r.Get("S-0002")
+	setStatus(t, other, "done")
+	others, err := NewByFlai(r, NewOptions{Title: "flai's own", On: other.ID, Author: "flai serve", Text: "?", Now: t0})
+	if err != nil {
+		t.Fatal(err)
+	}
+	setStatus(t, story, "done")
+	moved, err := NewByFlai(r, NewOptions{Title: "flai's own", On: story.ID, Author: "flai serve", Text: "?", Now: t0})
+	if err != nil || moved.Story != story.ID {
+		t.Fatalf("NewByFlai: %+v, %v", moved, err)
+	}
+	got, err := ResolveOnItems(r, []string{story.ID, task.ID}, "alex", story.ID+" was accepted", t0.Add(time.Hour))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := strings.Join([]string{"TH-0001", "TH-0002", onLive.ID, onArchived.ID, moved.ID}, " "); strings.Join(got, " ") != want {
+		t.Fatalf("ResolveOnItems: %v, want %s", got, want)
+	}
+	for _, id := range got[2:] {
+		th, _ := Get(r, id)
+		if es := th.Entries(); th.Open() || es[len(es)-1].Text != "Resolved: "+story.ID+" was accepted" {
+			t.Errorf("%s: %s, %+v", id, th.Status, es[len(es)-1])
+		}
+	}
+	if th, _ := Get(r, others.ID); !th.Open() {
+		t.Error("flai's thread on another story was resolved")
+	}
+}
+
 func TestResolveOnItemsWithNoThreads(t *testing.T) {
 	r, _, _ := onItems(t)
 	got, err := ResolveOnItems(r, []string{"S-0099"}, "flai", "archived", t0)

@@ -485,6 +485,27 @@ func TestAnOlderThreadReadsAsBefore(t *testing.T) {
 	}
 }
 
+// S-0965: a thread's story field reads back, round-trips, is known (not kept
+// as an unknown field), is validated as a story ID, and is not written when
+// empty, as TestAnOlderThreadReadsAsBefore shows.
+func TestAThreadsStoryFieldReadsBack(t *testing.T) {
+	doc := "---\nid: TH-0001\ntitle: Teardown\nanchor:\n  path: system-flow.yaml\nstory: S-0007\nstatus: open\nparticipants: [flai serve]\ncreated: 2026-09-17T21:00:00Z\nupdated: 2026-09-17T21:00:00Z\n---\n\n# TH-0001 Teardown\n\nOn system-flow.yaml.\n\n## Entries\n\n### 2026-09-17T21:00:00Z flai serve\nIt failed.\n"
+	th, err := Parse(doc)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if th.Story != "S-0007" || len(th.Unknown) != 0 || th.Validate() != nil || th.Marshal() != doc {
+		t.Errorf("story %q, unknown %+v, valid %v, round trip:\n%s", th.Story, th.Unknown, th.Validate(), th.Marshal())
+	}
+	if StoryOf(project(t), th) != "S-0007" {
+		t.Errorf("StoryOf %q, want S-0007", StoryOf(project(t), th))
+	}
+	th.Story = "T-0007"
+	if err := th.Validate(); err == nil || !strings.Contains(err.Error(), "story ID") {
+		t.Errorf("a task in the story field: %v", err)
+	}
+}
+
 // ADR-0189: a thread is the orchestrator's own while the orchestrator opened
 // it and wrote every entry on it; one entry by the operator, or a thread an
 // agent opened, is not.

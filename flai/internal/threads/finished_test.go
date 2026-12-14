@@ -153,9 +153,120 @@ func TestNewByFlaiOpensOnTheManifestWhenTheItemIsFinished(t *testing.T) {
 	if text := th.Entries()[0].Text; text != "Is it so?\n\nThis thread is on `system-flow.yaml` because "+story.ID+" is cancelled." {
 		t.Errorf("first entry %q", text)
 	}
+	// S-0965: it records its story, which StoryOf answers
+	if th.Story != story.ID || StoryOf(r, th) != story.ID || !strings.Contains(readFile(t, th.Path), "\nstory: "+story.ID+"\n") {
+		t.Errorf("story %q, StoryOf %q, want %s written:\n%s", th.Story, StoryOf(r, th), story.ID, readFile(t, th.Path))
+	}
 	opt.Title = ""
 	if _, err := NewByFlai(r, opt); err == nil {
 		t.Error("another refusal must be returned")
+	}
+}
+
+// S-0965: flai's thread moved off a finished task records the task's story;
+// OpenByFlai finds it by the story's items, and not by another story's.
+func TestNewByFlaiRecordsTheStoryAndOpenByFlaiFindsItByIt(t *testing.T) {
+	r, story, task := onItems(t)
+	setStatus(t, task, "done")
+	opt := open(task.ID)
+	opt.Author = "flai serve"
+	th, err := NewByFlai(r, opt)
+	if err != nil || th.Anchor.Path != "system-flow.yaml" || th.Story != story.ID {
+		t.Fatalf("on a done task: %+v, %v", th, err)
+	}
+	for _, on := range []string{task.ID, story.ID, strings.Replace(story.ID, "-000", "-", 1)} {
+		if got, err := OpenByFlai(r, on, "flai serve", opt.Title); err != nil || ids(got) != th.ID {
+			t.Errorf("OpenByFlai on %s: %s, %v, want %s", on, ids(got), err, th.ID)
+		}
+	}
+	if got, err := OpenByFlai(r, "S-0002", "flai serve", opt.Title); err != nil || len(got) != 0 {
+		t.Errorf("OpenByFlai on another story: %s, %v, want none", ids(got), err)
+	}
+	if got, err := OpenByFlai(r, "system-flow.yaml", "flai serve", opt.Title); err != nil || ids(got) != th.ID {
+		t.Errorf("OpenByFlai on system-flow.yaml: %s, %v", ids(got), err)
+	}
+	// an older flai's thread there, with no story, is found as before
+	old, err := New(r, NewOptions{Title: "Older", On: "system-flow.yaml", Author: "flai serve", Text: "?", Now: t0})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, err := OpenByFlai(r, "S-0002", "flai serve", "Older"); err != nil || ids(got) != old.ID {
+		t.Errorf("OpenByFlai of an older thread: %s, %v", ids(got), err)
+	}
+}
+
+// S-0965: a story's narrative, live or archived, is on the story: StoryOf
+// answers it, and once the story is finished a thread there is refused, as
+// on the story itself, and flai's own goes to system-flow.yaml.
+func TestANarrativeAnchorIsOnItsStory(t *testing.T) {
+	r, story, _ := onItems(t)
+	live := relPath(t, r, r.NarrativePath(story.ID))
+	th, err := New(r, open(live))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if th.Anchor != (Anchor{Path: live}) || itemOf(r, th.Anchor) != story.ID || StoryOf(r, th) != story.ID {
+		t.Errorf("anchor %+v, item %q, story %q, want the narrative on %s", th.Anchor, itemOf(r, th.Anchor), StoryOf(r, th), story.ID)
+	}
+	archived := "wip/archive/agents/" + story.ID + ".md"
+	for _, p := range []string{archived, "./" + live} {
+		if got := itemOf(r, Anchor{Path: p}); got != story.ID {
+			t.Errorf("%s is on %q, want %s", p, got, story.ID)
+		}
+	}
+	for _, p := range []string{"wip/agents/index.md", "design/system/" + story.ID + ".md", "wip/agents/" + story.ID + "-notes.md"} {
+		if got := itemOf(r, Anchor{Path: p}); got != "" {
+			t.Errorf("%s is on %q, want no item", p, got)
+		}
+	}
+	setStatus(t, story, "done")
+	var f *FinishedError
+	if _, err := New(r, open(live)); !errors.As(err, &f) || f.Item != story.ID {
+		t.Errorf("on the narrative of a done story: got %v, want the refusal", err)
+	}
+	opt := open(live)
+	opt.Heading = "Open questions"
+	moved, err := NewByFlai(r, opt)
+	if err != nil || moved.Anchor != (Anchor{Path: "system-flow.yaml"}) || moved.Story != story.ID {
+		t.Errorf("flai's own on the narrative: %+v, %v", moved, err)
+	}
+}
+
+// S-0965: a cancellation resolves the threads on the story's narrative and
+// flai's on system-flow.yaml whose story field names it, and leaves another
+// story's there open.
+func TestResolveCancelledResolvesTheNarrativesAndTheStoryFieldsThreads(t *testing.T) {
+	r, story, _ := onItems(t)
+	onNarrative, err := New(r, open(relPath(t, r, r.NarrativePath(story.ID))))
+	if err != nil {
+		t.Fatal(err)
+	}
+	other, _ := r.Get("S-0002")
+	setStatus(t, other, "done")
+	others, err := NewByFlai(r, open(other.ID))
+	if err != nil {
+		t.Fatal(err)
+	}
+	setStatus(t, story, "cancelled")
+	moved, err := NewByFlai(r, open(story.ID))
+	if err != nil || moved.Story != story.ID {
+		t.Fatalf("NewByFlai: %+v, %v", moved, err)
+	}
+	got, err := ResolveCancelled(r, story.ID, nil, "flai", t0.Add(2*time.Hour))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := "TH-0001 TH-0002 " + onNarrative.ID + " " + moved.ID; strings.Join(got, " ") != want {
+		t.Fatalf("ResolveCancelled: %v, want %s", got, want)
+	}
+	for _, id := range []string{onNarrative.ID, moved.ID} {
+		th, _ := Get(r, id)
+		if es := th.Entries(); th.Open() || es[len(es)-1].Text != "Resolved: "+story.ID+" was cancelled" {
+			t.Errorf("%s: %s, %+v", id, th.Status, es[len(es)-1])
+		}
+	}
+	if th, _ := Get(r, others.ID); !th.Open() {
+		t.Error("flai's thread on another story was resolved")
 	}
 }
 

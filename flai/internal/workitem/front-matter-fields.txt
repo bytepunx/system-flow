@@ -13,7 +13,7 @@
 # field added or removed. Publishing a flai release that changed it raises
 # system-flow.yaml's flai.minimum to that release (release.RaiseMinimum).
 item: after agent blocked cost_of_delay created draft estimate finalized forecast formula id nature owner parent status stream tags title topics touches transitions type updated usage
-thread: anchor created id participants status title updated
+thread: anchor created id participants status story title updated
 issue: class cost count first_reported id last_reported status title updated usage
 item.agent: auto_restarts config enabled harness image model provider roles
 item.agent.roles: config enabled harness model

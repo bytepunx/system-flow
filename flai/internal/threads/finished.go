@@ -47,7 +47,9 @@ func finished(r *workitem.Repo, a Anchor) error {
 
 // NewByFlai opens a thread of flai's own, such as a failed teardown's or a
 // send back's, where New refuses one on a finished item: there it opens on
-// system-flow.yaml, saying so, and none is lost.
+// system-flow.yaml, saying so, and records in its story field the story the
+// item is or belongs to, so that none is lost and the story's acceptance or
+// cancellation resolves it (S-0965).
 func NewByFlai(r *workitem.Repo, opt NewOptions) (*Thread, error) {
 	th, err := New(r, opt)
 	var f *FinishedError
@@ -56,12 +58,14 @@ func NewByFlai(r *workitem.Repo, opt NewOptions) (*Thread, error) {
 	}
 	opt.On, opt.Heading = manifest.File, ""
 	opt.Text = strings.TrimSpace(opt.Text) + fmt.Sprintf("\n\nThis thread is on `%s` because %s is %s.", manifest.File, f.Item, f.State)
+	opt.story = storyOfItem(r, f.Item)
 	return New(r, opt)
 }
 
 // OpenByFlai returns the open threads titled title that author, flai under
 // one of its names, opened on on, an item or a path, or on system-flow.yaml
-// in its place, as NewByFlai does.
+// in its place, as NewByFlai does. A thread there whose story field names
+// another story than on's is not on's.
 func OpenByFlai(r *workitem.Repo, on, author, title string) ([]*Thread, error) {
 	title = workitem.CleanTitle(title)
 	all, err := List(r)
@@ -69,10 +73,12 @@ func OpenByFlai(r *workitem.Repo, on, author, title string) ([]*Thread, error) {
 		return nil, err
 	}
 	id := workitem.CanonicalID(on)
+	story := workitem.CanonicalID(storyOfItem(r, on))
 	var out []*Thread
 	for _, th := range all {
+		inPlace := th.Anchor.Path == manifest.File && (th.Story == "" || workitem.CanonicalID(th.Story) == story)
 		if th.Open() && th.Opener() == author && th.Title == title &&
-			(th.Anchor.Path == on || th.Anchor.Path == manifest.File || th.Anchor.Item != "" && workitem.CanonicalID(th.Anchor.Item) == id) {
+			(th.Anchor.Path == on || inPlace || th.Anchor.Item != "" && workitem.CanonicalID(th.Anchor.Item) == id) {
 			out = append(out, th)
 		}
 	}
@@ -128,12 +134,36 @@ func cancelledItems(r *workitem.Repo, id string, with []workitem.Cascaded) ([]st
 }
 
 // itemOf is the canonical ID of the item an anchor is on: the one it names,
-// or the one whose file its path is. Empty for any other.
+// the one whose file its path is, or the story whose narrative its path is
+// (S-0965). Empty for any other.
 func itemOf(r *workitem.Repo, a Anchor) string {
 	if a.Item != "" {
 		return workitem.CanonicalID(a.Item)
 	}
-	return itemAt(r, a.Path)
+	if id := itemAt(r, a.Path); id != "" {
+		return id
+	}
+	return narrativeAt(r, a.Path)
+}
+
+// narrativeFile is a narrative's file name, the story's ID its first group.
+var narrativeFile = regexp.MustCompile(`^(S-[0-9]+)\.md$`)
+
+// narrativeAt is the canonical ID of the story a repository path is the
+// narrative of, live or archived, whether or not the file is there still:
+// archiving a story moves its narrative. Empty for any other path.
+func narrativeAt(r *workitem.Repo, rel string) string {
+	rel = path.Clean(filepath.ToSlash(strings.TrimSpace(rel)))
+	m := narrativeFile.FindStringSubmatch(path.Base(rel))
+	if m == nil {
+		return ""
+	}
+	for _, dir := range []string{r.AgentsDir(), filepath.Join(r.ArchiveDir(), "agents")} {
+		if d, err := filepath.Rel(r.MainRoot, dir); err == nil && path.Dir(rel) == filepath.ToSlash(d) {
+			return workitem.CanonicalID(m[1])
+		}
+	}
+	return ""
 }
 
 // itemFile is an item's file name, the ID its first group.

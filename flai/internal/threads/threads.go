@@ -48,6 +48,13 @@ type Thread struct {
 	Created      string   `yaml:"created" json:"created"`
 	Updated      string   `yaml:"updated" json:"updated"`
 
+	// Story is the story the thread is about when its anchor does not name
+	// it: NewByFlai records it on a thread it opens on system-flow.yaml
+	// because the story had finished (ADR-0365), so that the story's
+	// acceptance or cancellation resolves the thread (S-0965). Empty, it is
+	// not written. Marshal writes it after the anchor.
+	Story string `yaml:"story,omitempty" json:"story,omitempty"`
+
 	// Unknown is the front matter this flai does not know, kept for writing
 	// back (S-0181).
 	Unknown []workitem.Field `yaml:"-" json:"-"`
@@ -214,6 +221,9 @@ func (th *Thread) Validate() error {
 	if th.Anchor.Path == "" {
 		errs = append(errs, "anchor.path is required")
 	}
+	if th.Story != "" && workitem.TypeOfID(workitem.CanonicalID(th.Story)) != workitem.Story {
+		errs = append(errs, fmt.Sprintf("story %q must be a story ID such as S-0001", th.Story))
+	}
 	if !contains(Statuses, th.Status) {
 		errs = append(errs, fmt.Sprintf("status %q must be one of %s", th.Status, strings.Join(Statuses, ", ")))
 	}
@@ -245,6 +255,9 @@ func (th *Thread) Marshal() string {
 	}
 	if th.Anchor.Item != "" {
 		fmt.Fprintf(&b, "  item: %s\n", th.Anchor.Item)
+	}
+	if th.Story != "" {
+		fmt.Fprintf(&b, "story: %s\n", th.Story)
 	}
 	fmt.Fprintf(&b, "status: %s\n", th.Status)
 	fmt.Fprintf(&b, "participants: %s\n", workitem.FlowList(th.Participants))
@@ -540,6 +553,10 @@ type NewOptions struct {
 	// recommendation on it after orchestration.permissions.confirm_after
 	// (ADR-0345).
 	OperatorOnly bool
+
+	// story is the story NewByFlai records on a thread it moves to
+	// system-flow.yaml (Thread.Story).
+	story string
 }
 
 // New opens a thread. The anchor is validated: an item must exist, a path
@@ -562,7 +579,7 @@ func New(r *workitem.Repo, opt NewOptions) (*Thread, error) {
 	}
 	now := opt.Now.UTC().Format(workitem.TimeFormat)
 	th := &Thread{
-		ID: NextID(r), Title: opt.Title, Anchor: anchor, Status: "open",
+		ID: NextID(r), Title: opt.Title, Anchor: anchor, Story: opt.story, Status: "open",
 		Participants: []string{opt.Author}, Created: now, Updated: now,
 		parse: &entriesKept{},
 	}
@@ -587,8 +604,10 @@ func New(r *workitem.Repo, opt NewOptions) (*Thread, error) {
 
 // ResolveAnchor turns a path or item ID (plus optional heading) into a
 // validated anchor. The path of an item's file anchors to the item, as its
-// ID does, wherever the file is now. It takes a finished item, which a
-// reply's source may be; New is what refuses to open a thread on one.
+// ID does, wherever the file is now. A story's narrative stays a path anchor,
+// so that a heading in it is checked there, and its story is the item the
+// thread is on all the same (itemOf, S-0965). It takes a finished item, which
+// a reply's source may be; New is what refuses to open a thread on one.
 func ResolveAnchor(r *workitem.Repo, on, heading string) (Anchor, error) {
 	on = strings.TrimSpace(on)
 	if on == "" {
@@ -871,17 +890,29 @@ func appendEntry(body, stamp, author, text string) string {
 	return body + "\n\n" + heading + "\n" + strings.TrimSpace(text) + "\n"
 }
 
-// StoryOf returns the story a thread belongs to for the narrative mirror:
-// the anchored story, or the parent of an anchored task.
+// StoryOf returns the story a thread is about, which the narrative mirror,
+// the inbox, and a story's acceptance or cancellation take it to belong to:
+// the story its story field records, the anchored story, the parent of an
+// anchored task, or the story whose narrative, live or archived, the anchor's
+// path is (S-0965). Empty for any other thread.
 func StoryOf(r *workitem.Repo, th *Thread) string {
-	if th.Anchor.Item == "" {
-		return ""
+	if th.Story != "" {
+		return th.Story
 	}
-	switch workitem.TypeOfID(th.Anchor.Item) {
+	if th.Anchor.Item == "" {
+		return narrativeAt(r, th.Anchor.Path)
+	}
+	return storyOfItem(r, th.Anchor.Item)
+}
+
+// storyOfItem is the story an item is or belongs to: a story's own ID, a
+// task's parent, and empty for an epic or an item that cannot be read.
+func storyOfItem(r *workitem.Repo, id string) string {
+	switch workitem.TypeOfID(workitem.CanonicalID(id)) {
 	case workitem.Story:
-		return th.Anchor.Item
+		return id
 	case workitem.Task:
-		if it, err := r.Get(th.Anchor.Item); err == nil {
+		if it, err := r.Get(id); err == nil {
 			return it.Parent
 		}
 	}
