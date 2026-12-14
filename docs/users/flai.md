@@ -1,6 +1,6 @@
 ---
 title: flai CLI
-updated: 2026-12-13
+updated: 2026-12-14
 status: active
 ---
 
@@ -874,7 +874,7 @@ S-0210 forecast 1h6m, delivery 2026-10-04T21:27:00Z
 Median 151 s per unit of size over 12 done feature stories on claude-opus-5-5 in the large band, times size 26 (5 criteria, 21 touches); in progress since it started at 2026-10-04T19:35:00Z, so delivery counts from then.
 ```
 
-`flai cod` adds the revenue and the penalty per week to the hours lost per cycle, priced at `planning.hour_rate`, times the cycles in a week. A story without inputs gets a share of its epic's value, by its forecast duration among the epic's open stories without inputs. It refuses an epic without inputs, and time lost without an hour rate: those are yours to give.
+`flai cod` adds the revenue and the penalty per week to the hours lost per cycle, priced at `planning.hour_rate`, times the cycles in a week. A story without inputs gets a share of its epic's value, by its forecast duration among the epic's open stories without inputs. It refuses an epic without inputs, and time lost without an hour rate: those are yours to give. A story in progress or in review with no inputs and nothing to share from its epic needs none: a cost of delay orders only the stories that wait in the backlog and ready, so `flai cod` says the story needs no cost of delay input now and to leave its cost of delay unset. A started story with inputs, or whose epic has inputs or a value, still gets its value.
 
 ```text
 E-0016 cost of delay 1500.00 USD a week

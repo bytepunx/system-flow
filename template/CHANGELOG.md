@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- S-0962 The planner asks for a story's cost of delay input only while the story is in the backlog or ready, and the orchestrator resolves such a question on a started story, setting nothing: the role files and the strategic-agents convention say so (patch).
+
 ## 1.1.74 - 2026-12-13
 
 - S-0953 flai runs the operator's assistant: conversations kept on the host, a turn per message on the assistant's harness, and the project's prompt added to the baseline (patch).
