@@ -1,6 +1,6 @@
 ---
 title: flaiover dashboard
-updated: 2026-12-13
+updated: 2026-12-14
 status: active
 topics: [dashboard]
 ---
@@ -39,16 +39,16 @@ The rail (`NavRail.svelte`) lists six groups in a column. The groups, their page
 
 | Group | Pages, in order |
 |-------|-----------------|
-| Flow | Board (`/board`), Assistant (`/assistant`, S-0955), Inbox (`/inbox`, with its count), Charts (`/charts`), which expands to its charts by group (S-0484), and Workflow, marked coming soon and not a link |
+| Flow | Board (`/board`), Assistant (`/assistant`, S-0955), Inbox (`/inbox`, with its count), Issues (`/docs/design/issues/summary.md`, S-0964), Charts (`/charts`), which expands to its charts by group (S-0484), and Workflow, marked coming soon and not a link |
 | Agents | Orchestration (`/workflow/orchestrator`), Planning (`/workflow/planner`), Analysis (`/workflow/analyzer`), then Assistant (`/workflow/assistant`) while `agent.status` reports the assistant (S-0956), then each other role `agent.status` reports, the curator and the roles the project defines, by name (`/workflow/<name>`, S-0420), then Story agent (`/agents/story-agent`), Explorer (`/agents/explorer`), and Verifier (`/agents/verifier`) (S-0950), then Activity (`/activity`), Threads (`/threads`), Messages (`/messages`) |
 | Design | System (`/design`), Components (`/design/components`) |
 | Ops | Klusters (`/ops/klusters`, S-0580), then Deployments (`/ops/deployments`, S-0581), then Agent images (`/ops/images`, S-0757). The group also holds `/ops` and any other page under it, such as the log page `/ops/log` (S-0785), which marks it with no page current |
-| Documentation | System (`/docs/design/system/README.md`), Conventions (`/docs/design/conventions/README.md`), ADRs (`/adrs`), Issues (`/docs/design/issues/summary.md`), Search (`/search`) |
+| Documentation | System (`/docs/design/system/README.md`), Conventions (`/docs/design/conventions/README.md`), ADRs (`/adrs`), Search (`/search`) |
 | Configuration | Features (`/settings/features`), Agents (`/settings/agents`), File System (`/settings/file-system`), Projects (`/settings/projects`), Harnesses (`/settings/harnesses`), one page each of the host's settings (`/settings/:page` in [Views](#views)), then Host (`/host`), the one page of the group that is not a settings page (S-0489) |
 
 The Agents group's roles are those `agent.status` reports under `roles` (S-0420). `+layout.svelte` reads them from `/api/host-agent` when a flai starts answering for the project and on each project switch, and hands their names to `NavRail.svelte`, which takes the menu from `siteMenu(roles)`. Orchestration, Planning, and Analysis come first, each while flai reports its role. The rest follow by name, each labelled by its name with its first letter capital and its hyphens as spaces, and a name that is not kebab case is left out. With no roles reported, from a flai older than S-0420 or before one answers, the menu is `SITE_MENU`, the three and the group's other pages. The story agents' pages follow the roles' whatever flai reports (`STORY_AGENT_PAGES`), with lucide's `hammer`, `telescope`, and `badge-check` icons. `/workflow` and `/agents` belong to Agents, so a role's page the rail does not list, and any other path under `/agents`, still marks the group.
 
-A Documentation page answers its whole folder, so any document under `design/system/` marks System current. Within a group `locate` picks the page with the longest path a path falls under, so `/design/components` is Components, not System. `/items`, `/review`, and `/new` belong to Flow, the rest of `/docs` and `/edit` to Documentation, and `/settings` itself and an unknown page below it to Configuration, each with no page current. No page answers a hash.
+A Documentation page answers its whole folder, so any document under `design/system/` marks System current. Issues answers its whole folder too, from Flow: `locate` walks the groups in order and Flow comes before Documentation, so the issues' summary and every issue under `design/issues/` mark Flow's Issues current (S-0964). Within a group `locate` picks the page with the longest path a path falls under, so `/design/components` is Components, not System. `/items`, `/review`, and `/new` belong to Flow, the rest of `/docs` and `/edit` to Documentation, and `/settings` itself and an unknown page below it to Configuration, each with no page current. No page answers a hash.
 
 A page may carry `children`, labelled groups of things it lists below it in the rail. Charts is the one that does (S-0484): its charts, by the groups of `CHART_GROUPS` in `$lib/viz/catalog.ts`, each a link to `/charts/<kind>` labelled with its title from `TITLES`. The catalogue imports nothing, so `sitemenu.ts` takes it without the charts' builders; `viz/charts.ts` re-exports it. `locate` returns `{ group, page, child }`: the child is the chart kind of a `/charts/<kind>` path, and null for an unknown kind, with Charts still the page.
 

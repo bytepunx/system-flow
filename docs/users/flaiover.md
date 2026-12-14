@@ -1,6 +1,6 @@
 ---
 title: flaiover dashboard
-updated: 2026-12-13
+updated: 2026-12-14
 status: active
 ---
 
@@ -36,11 +36,11 @@ The nav rail lists six groups. Each page is a section below.
 
 | Group | Pages |
 |-------|-------|
-| Flow | [Board](#board), [Assistant](#assistant), [Inbox](#inbox) (with the number of things that need you), [Charts](#charts) (which opens to list the charts), and Workflow, still to come and marked soon |
+| Flow | [Board](#board), [Assistant](#assistant), [Inbox](#inbox) (with the number of things that need you), Issues, which opens the issues' summary in [Docs](#docs), [Charts](#charts) (which opens to list the charts), and Workflow, still to come and marked soon |
 | Agents | Orchestration (the [Orchestrator](#orchestrator)), Planning (the [Planner](#planner)), Analysis (the [Analyzer](#analyzer)), [Activity](#activity), [Threads](#threads), [Messages](#messages) |
 | Design | System (the [Design system](#design-system)), [Components](#components) |
 | Ops | [Klusters](#klusters), [Deployments](#deployments), [Agent images](#agent-images) |
-| Documentation | System, Conventions, and Issues, which open those folders in [Docs](#docs); [ADRs](#adrs); [Search](#search) |
+| Documentation | System and Conventions, which open those folders in [Docs](#docs); [ADRs](#adrs); [Search](#search) |
 | Configuration | [Features](#features), [Agents](#agents), [File System](#file-system), [Projects](#projects), and [Harnesses](#harnesses), the five pages of the [Settings](#settings); then [Host](#host) |
 
 Click a group to show or hide its pages. An open group's icon is coloured and a closed group's is grey. A closed group still shows its pages' numbers, so the Inbox count stands beside Flow. The page you are on is bold and coloured, and its group opens when you arrive. The browser remembers which groups you opened and closed. [License](#license) is at the foot of the rail. Under it are the versions running, one to a line: `flai`, the flai on the host that serves the dashboard, and `dashboard`, the dashboard itself. While no flai is connected only the dashboard's shows.
@@ -724,7 +724,7 @@ Under Strategic Cost, a line states the ratio, or why there is none. About this 
 
 ## Docs
 
-Docs shows every markdown file under `design/`, `docs/`, and `wip/` in a collapsible tree. The rail's Documentation group opens it at three places: System at `design/system/README.md`, Conventions at `design/conventions/README.md`, and Issues at `design/issues/summary.md`. The analyzer's reports are there, in `design/analysis/`, one per run beside the folder's README, as experiments' results are in `design/experiments/`; a report's front matter names its focus and the window its figures cover, `from` and `to`. A document renders with its Mermaid diagrams, highlighted code, task-list checkboxes, and heading anchors; raw HTML in it, such as a `<div>` or a `<script>`, is shown as text, never run, here and wherever the dashboard shows markdown; links between documents open in the explorer, and a link to a heading lands on it. A wide table scrolls sideways inside the document. The front matter is shown in a panel above the text, and the threads on the document below it. When a story in progress or in review says it touches the document, the page names the story: an edit here may collide with that story's branch. When the dashboard can write, an **Edit** link opens the editor.
+Docs shows every markdown file under `design/`, `docs/`, and `wip/` in a collapsible tree. The rail's Documentation group opens it at two places: System at `design/system/README.md` and Conventions at `design/conventions/README.md`. Issues, in the Flow group, opens it at `design/issues/summary.md`. The analyzer's reports are there, in `design/analysis/`, one per run beside the folder's README, as experiments' results are in `design/experiments/`; a report's front matter names its focus and the window its figures cover, `from` and `to`. A document renders with its Mermaid diagrams, highlighted code, task-list checkboxes, and heading anchors; raw HTML in it, such as a `<div>` or a `<script>`, is shown as text, never run, here and wherever the dashboard shows markdown; links between documents open in the explorer, and a link to a heading lands on it. A wide table scrolls sideways inside the document. The front matter is shown in a panel above the text, and the threads on the document below it. When a story in progress or in review says it touches the document, the page names the story: an edit here may collide with that story's branch. When the dashboard can write, an **Edit** link opens the editor.
 
 The tree sits at the left of the document, in a box that scrolls on its own. Under it, **On this page** lists the open document's headings, each nested under the heading it belongs to: click one to scroll to it. The heading you are reading is highlighted. On a wide window the tree and the headings are a column beside the document, and stay in view as you scroll; on a narrow one they are above it, the headings in a row you can scroll sideways.
 

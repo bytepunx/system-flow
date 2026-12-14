@@ -8,6 +8,7 @@ vi.mock('$app/paths', () => ({
 
 import ActivityIcon from '@lucide/svelte/icons/activity';
 import BotMessageSquareIcon from '@lucide/svelte/icons/bot-message-square';
+import CircleAlertIcon from '@lucide/svelte/icons/circle-alert';
 import ContainerIcon from '@lucide/svelte/icons/container';
 import InboxIcon from '@lucide/svelte/icons/inbox';
 import ServerCogIcon from '@lucide/svelte/icons/server-cog';
@@ -19,7 +20,7 @@ import { SITE_MENU, groupBadges, locate, siteMenu, withProject } from './sitemen
 describe('the nav rail (S-0458)', () => {
 	it('has Flow, Agents, Design, Ops, Documentation, and Configuration, each with its pages', () => {
 		expect(SITE_MENU.map((g) => [g.label, g.pages.map((p) => p.label)])).toEqual([
-			['Flow', ['Board', 'Assistant', 'Inbox', 'Charts', 'Workflow']],
+			['Flow', ['Board', 'Assistant', 'Inbox', 'Issues', 'Charts', 'Workflow']],
 			[
 				'Agents',
 				[
@@ -36,7 +37,7 @@ describe('the nav rail (S-0458)', () => {
 			],
 			['Design', ['System', 'Components']],
 			['Ops', ['Klusters', 'Deployments', 'Agent images']],
-			['Documentation', ['System', 'Conventions', 'ADRs', 'Issues', 'Search']],
+			['Documentation', ['System', 'Conventions', 'ADRs', 'Search']],
 			['Configuration', ['Features', 'Agents', 'File System', 'Projects', 'Harnesses', 'Host']]
 		]);
 	});
@@ -55,7 +56,14 @@ describe('the nav rail (S-0458)', () => {
 
 	it('links every page to its route, and Workflow to none, as still to come', () => {
 		expect(SITE_MENU.map((g) => g.pages.map((p) => p.href ?? null))).toEqual([
-			['/board', '/assistant', '/inbox', '/charts/cycle-time', null],
+			[
+				'/board',
+				'/assistant',
+				'/inbox',
+				'/docs/design/issues/summary.md',
+				'/charts/cycle-time',
+				null
+			],
 			[
 				'/workflow/orchestrator',
 				'/workflow/planner',
@@ -69,13 +77,7 @@ describe('the nav rail (S-0458)', () => {
 			],
 			['/design', '/design/components'],
 			['/ops/klusters', '/ops/deployments', '/ops/images'],
-			[
-				'/docs/design/system/README.md',
-				'/docs/design/conventions/README.md',
-				'/adrs',
-				'/docs/design/issues/summary.md',
-				'/search'
-			],
+			['/docs/design/system/README.md', '/docs/design/conventions/README.md', '/adrs', '/search'],
 			[
 				'/settings/features',
 				'/settings/agents',
@@ -85,7 +87,7 @@ describe('the nav rail (S-0458)', () => {
 				'/host'
 			]
 		]);
-		const workflow = SITE_MENU[0].pages[4];
+		const workflow = SITE_MENU[0].pages[5];
 		expect(workflow.soon).toBe(true);
 		expect(workflow.path).toBeUndefined();
 		expect(SITE_MENU.flatMap((g) => g.pages).filter((p) => p.soon)).toEqual([workflow]);
@@ -131,21 +133,11 @@ describe('the nav rail (S-0458)', () => {
 			child: null
 		});
 		expect(locate('/adrs')).toEqual({ group: 'documentation', page: 'adrs', child: null });
-		expect(locate('/docs/design/issues/summary.md')).toEqual({
-			group: 'documentation',
-			page: 'issues',
-			child: null
-		});
-		expect(locate('/docs/design/issues/I-0001-golangci-lint-version-mismatch.md')).toEqual({
-			group: 'documentation',
-			page: 'issues',
-			child: null
-		});
 		expect(locate('/search')).toEqual({ group: 'documentation', page: 'search', child: null });
 	});
 
 	it('lists the charts below Charts by group, every kind once (S-0484)', () => {
-		const charts = SITE_MENU[0].pages[3];
+		const charts = SITE_MENU[0].pages[4];
 		expect(charts.key).toBe('charts');
 		expect(charts.path).toBe('/charts');
 		const groups = charts.children ?? [];
@@ -509,6 +501,51 @@ describe('the story agents’ pages in the Agents group (S-0950)', () => {
 		expect(locate('/settings/agents')).toEqual({
 			group: 'configuration',
 			page: 'agents',
+			child: null
+		});
+	});
+});
+
+// S-0964: the Issues page is in Flow, directly after the Inbox, and no longer in Documentation.
+describe('the Issues page in the Flow group (S-0964)', () => {
+	const group = (menu: typeof SITE_MENU, key: string) => menu.find((g) => g.key === key)!;
+
+	it('lists Issues directly after Inbox in Flow, and not in Documentation', () => {
+		for (const menu of [SITE_MENU, siteMenu(['planner', 'assistant'])]) {
+			const keys = group(menu, 'flow').pages.map((p) => p.key);
+			expect(keys.indexOf('issues')).toBe(keys.indexOf('inbox') + 1);
+			expect(group(menu, 'documentation').pages.map((p) => p.key)).not.toContain('issues');
+			expect(menu.flatMap((g) => g.pages).filter((p) => p.key === 'issues')).toHaveLength(1);
+		}
+		const issues = group(SITE_MENU, 'flow').pages.find((p) => p.key === 'issues')!;
+		expect(issues).toMatchObject({
+			label: 'Issues',
+			path: '/docs/design/issues',
+			href: '/docs/design/issues/summary.md'
+		});
+		expect(issues.icon).toBe(CircleAlertIcon);
+	});
+
+	it('places the summary and every issue under Flow’s Issues, and the rest of /docs in Documentation', () => {
+		expect(locate('/docs/design/issues/summary.md')).toEqual({
+			group: 'flow',
+			page: 'issues',
+			child: null
+		});
+		expect(locate('/docs/design/issues/I-0001-golangci-lint-version-mismatch.md')).toEqual({
+			group: 'flow',
+			page: 'issues',
+			child: null
+		});
+		expect(locate('/docs/design/issues')).toEqual({ group: 'flow', page: 'issues', child: null });
+		expect(locate('/docs/design/issuesx')).toEqual({
+			group: 'documentation',
+			page: null,
+			child: null
+		});
+		expect(locate('/docs/design/system/overview.md')).toEqual({
+			group: 'documentation',
+			page: 'docs-system',
 			child: null
 		});
 	});

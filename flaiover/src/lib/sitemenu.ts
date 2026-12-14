@@ -4,7 +4,8 @@
 // The Agents group lists a page for each role agent.status reports, at /workflow/<name> (S-0420),
 // then the pages of the agents that work stories, at /agents/<name> (S-0950).
 // The Ops group holds the pages that run the project's kluster, Klusters first (S-0580).
-// The Flow group lists the Assistant page of the operator's conversations beneath Board (S-0955).
+// The Flow group lists the Assistant page of the operator's conversations beneath Board (S-0955),
+// and the Issues page beneath the Inbox (S-0964).
 import { resolve } from '$app/paths';
 import type { LucideIcon } from '@lucide/svelte';
 // Each icon by its own module, so dev and tests load the icons used and not the whole library.
@@ -252,6 +253,16 @@ export const SITE_MENU: MenuGroup[] = [
 				href: resolve('/inbox'),
 				badge: 'inbox'
 			},
+			// The issues and the stories made from them, under Flow beside the Inbox (S-0964). It opens
+			// the issues folder's summary in the document viewer, and Flow, walked before Documentation,
+			// claims every path below that folder.
+			{
+				key: 'issues',
+				label: 'Issues',
+				icon: CircleAlertIcon,
+				path: '/docs/design/issues',
+				href: resolve('/docs/[...path]', { path: 'design/issues/summary.md' })
+			},
 			{
 				key: 'charts',
 				label: 'Charts',
@@ -364,13 +375,6 @@ export const SITE_MENU: MenuGroup[] = [
 				href: resolve('/docs/[...path]', { path: 'design/conventions/README.md' })
 			},
 			{ key: 'adrs', label: 'ADRs', icon: ScaleIcon, path: '/adrs', href: resolve('/adrs') },
-			{
-				key: 'issues',
-				label: 'Issues',
-				icon: CircleAlertIcon,
-				path: '/docs/design/issues',
-				href: resolve('/docs/[...path]', { path: 'design/issues/summary.md' })
-			},
 			{
 				key: 'search',
 				label: 'Search',
