@@ -7,7 +7,7 @@ count: 1
 cost: 1h45m
 first_reported: 2026-12-14T06:10:50Z
 last_reported: 2026-12-14T06:10:50Z
-updated: 2026-12-14T06:10:50Z
+updated: 2026-12-14T20:13:58Z
 usage:
   strategic:
     - kind: analyzer
@@ -47,3 +47,5 @@ Serve journal 2026-12-11: after S-0940's own close-out (passed in 13m58s) six re
 ## Remediation
 
 Found by the analysis in [2026-12-14-all.md](../analysis/2026-12-14-all.md).
+
+Story S-0961 remediates this issue, created from it at 2026-12-14T20:13:58Z.
