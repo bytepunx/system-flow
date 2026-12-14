@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+## 1.1.76 - 2026-12-14
+
+- S-0965 Threads remain open after a story is accepted (patch).
 - S-0965 Threads remain open after a story is accepted (patch, ADR-0377): `work-management.md` says a `threads.archived` outside the story names an open thread on a finished item, done, cancelled, or archived, and that `flai thread resolve --finished` clears every such thread at once.
 
 ## 1.1.75 - 2026-12-14
