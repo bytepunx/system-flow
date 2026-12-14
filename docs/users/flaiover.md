@@ -390,6 +390,10 @@ On **Overview**:
 On **Runs**:
 
 - **Runs** lists its runs, newest first: those under way, and up to 20 that ended. Each shows its item, when its run takes one, when it started and ended, how it went, what it cost, and why it failed.
+- **The pages.** Runs shows 25 runs a page. Under them it says which it shows, such as "Runs 26–50 of 57".
+- **Previous** and **Next** step from one page to the next, while there is more than one.
+- **Runs a page** picks 10, 25, 50, or 100 a page, and goes back to the first page.
+- **The size you pick is kept** by the browser for the rest of the session in that tab, apart from Activity's, and every agent's Runs uses it: each role's, the story agent's, and the assistant's.
 - **A run's cost** counts every activity logged while it ran, whichever page of Activity you are on.
 
 On **Settings**:
@@ -541,7 +545,7 @@ On **Prompt**:
 On **Activity**:
 
 - **Activity** lists the assistant's runs, one for each conversation, its newest turn, newest first: those running and those that ended. Each shows its conversation, when it started and ended, how it went, its harness and model, and why it failed. The assistant keeps no activity document, so its runs have no cost.
-- **The pages** work as on a [role's page](#a-roles-page): 20 runs a page, "Runs 21–40 of 57" under them, **Previous** and **Next**, and **Runs a page** to pick 10, 20, 50, or 100, kept for the session.
+- **The pages** work as on a [role's Runs](#a-roles-page): 25 runs a page, "Runs 26–50 of 57" under them, **Previous** and **Next**, and **Runs a page** to pick 10, 25, 50, or 100, kept for the session with every agent's Runs.
 
 Every change on this page needs the `settings` host action for the project. While it is off, the Enabled switch and the prompt editor are disabled, and each tab says so and gives the command to run on the host, in the project: `flai serve enable settings`.
 
@@ -555,7 +559,7 @@ Story agent shows the agents that work your stories, one run for each story. Fin
 - **The agent host action**, on Overview, says whether `flai serve` starts a story's agent here. While it is off, the page gives the command that turns it on, to run on the host in the project: `flai serve enable agent`. While the story agent is turned off on the Agents page, the page says so. While either is off, the page links the Story agent's tile on the Agents page, where you turn it on, its host action included.
 - **Running now**, on Overview, shows the newest run under way: its story, how its agent stands, its agent, when it started, and its stream window.
 - **Runs under way**, on Overview after it, lists every story's agent that runs now, with its story, how it stands, and when it started.
-- **Runs**, on its own tab, lists each story's newest run, newest first. Each shows its story, how its agent stands (working, waiting, failed, or worked, and why), when it started and ended, and how it went.
+- **Runs**, on its own tab, lists each story's newest run, newest first. Each shows its story, how its agent stands (working, waiting, failed, or worked, and why), when it started and ended, and how it went. They are shown 25 a page, as on a [role's page](#a-roles-page).
 - **Settings**, on their own tab, show **Automatic restarts**: how many times in a row `flai serve` restarts a story's agent on its own after it ends with its story in progress. 0 turns restarts off. The tab shows the limit in effect and where it comes from: this project's manifest, the host's fallback, or flai's default of 2. This project's value, `agent.auto_restarts` in `system-flow.yaml`, wins over the host's. The host's is set on the host with `flai serve agent set --auto-restarts <n>` ([settings](../operators/settings.md)).
 - **Setting the limit.** While the `settings` host action is on, type a whole number of 0 or more and choose **Save**. The dashboard writes it to `system-flow.yaml` with `flai manifest set` and commits it. While the limit comes from this project's manifest, **Use the host's** removes it, so the host's fallback applies again. The tab refuses a negative or fractional number. It says Saving, then saved, or why flai refused. While the action is off, the input is disabled. If your flai is too old to report the limit, the tab says so and names `flai manifest set agent.auto_restarts=<n>` to run on the host in the project.
 - **The default agent**, below it, is the harness and model of the project's default agent, which the [Agents](#agents) settings page sets.
