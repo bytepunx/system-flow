@@ -11,9 +11,14 @@
 // controls; its runs, its settings, and its log a page at a time are tabs, kept in the address's
 // ?tab=. /workflow/<name>, the curator's page among them, reads the log a page at a time, first at
 // the size kept for the session, and starts again at the first page for another role.
+// S-0963: given the project's agents as the Agents page shows them, the role is on only while its
+// tile is: Off while its block is turned off there or its host action is off, saying which, its
+// controls disabled, each line linking its tile on the Agents page.
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createRawSnippet, flushSync, mount, unmount } from 'svelte';
+import { agentTiles } from '$lib/agents';
 import type { RoleState, RoleView } from '$lib/roles';
+import type { AgentUse, SettingsView } from '$lib/settings';
 import {
 	ACTIVITY_PAGE_SIZE_KEY,
 	type ActivityDocument,
@@ -27,7 +32,7 @@ const api = vi.fn();
 vi.mock('$lib/api', () => ({ api: (...args: unknown[]) => api(...args) }));
 vi.mock('$app/paths', () => ({
 	resolve: (route: string, params: Record<string, string> = {}) =>
-		route.replace('[id]', params.id ?? '')
+		route.replace(/\[(\w+)\]/, (_, k: string) => params[k] ?? '')
 }));
 // the address, reactive as SvelteKit's page is, so that the role it names can change under the page
 let params = $state<Record<string, string>>({ role: 'reviewer' });
@@ -320,6 +325,72 @@ describe('the role page (S-0420)', () => {
 		expect(text(one('reviewer-controls-off'))).toContain('flai serve enable review');
 	});
 
+	describe('its state as its tile on the Agents page says (S-0963)', () => {
+		/** The tiles of settings.get's agents with the reviewer's block on or off, its action on or off. */
+		const tiles = (enabled: boolean, actionOn: boolean) => {
+			const reviewing: AgentUse = {
+				key: 'roles.reviewer.agent',
+				harness: '',
+				resolved: '',
+				model: '',
+				enabled,
+				action: 'review',
+				...(actionOn ? { action_on: true } : {})
+			};
+			const host = { agent: { name: '', command: [], harnesses: {}, agents: [reviewing] } };
+			return agentTiles(host as unknown as SettingsView['host']);
+		};
+		const idle = () => reviewer({ run: null, running: [] });
+
+		it('is on while its block and its host action are', async () => {
+			await show(idle(), { tiles: tiles(true, true) });
+			expect(text(one('reviewer-state'))).toBe('Idle');
+			expect(one('reviewer-controls-off')).toBeNull();
+			expect(one('reviewer-turn-on')).toBeNull();
+		});
+
+		it('is Off, as its tile is, while its block is off though its host action is on', async () => {
+			const t = tiles(false, true);
+			expect(t.find((x) => x.name === 'reviewer')!.enabled).toBe(false);
+			await show(idle(), { tiles: t });
+			expect(text(one('reviewer-state'))).toBe('Off');
+			expect(one('reviewer-action-off')).toBeNull();
+			expect(text(one('reviewer-block-off'))).toBe(
+				'Off: the Reviewer is turned off on the Agents page, so flai serve starts no reviewer for this project, though the review host action is on.'
+			);
+			const link = one('reviewer-turn-on')!.querySelector('a')!;
+			expect(link.getAttribute('href')).toBe('/settings/agents#reviewer');
+			expect(button('reviewer-run-now')!.disabled).toBe(true);
+			const why = one('reviewer-controls-off')!;
+			expect(text(why)).toBe(
+				'The Reviewer is turned off on the Agents page, so flai serve cannot run the reviewer here. Turn the Reviewer on at its tile on the Agents page.'
+			);
+			expect(why.querySelector('a')!.getAttribute('href')).toBe('/settings/agents#reviewer');
+		});
+
+		it('is Off, as its tile is, while its host action is off', async () => {
+			const t = tiles(true, false);
+			expect(t.find((x) => x.name === 'reviewer')!.enabled).toBe(false);
+			// the tile's word wins over the role's, read apart
+			await show(idle(), { tiles: t });
+			expect(text(one('reviewer-state'))).toBe('Off');
+			expect(text(one('reviewer-action-off'))).toContain('flai serve enable review');
+			expect(one('reviewer-block-off')).toBeNull();
+			expect(text(one('reviewer-turn-on'))).toBe(
+				'Turn the Reviewer on at its tile on the Agents page, which turns the review host action on too.'
+			);
+			expect(button('reviewer-run-now')!.disabled).toBe(true);
+			expect(text(one('reviewer-controls-off'))).toContain(
+				'which turns the review host action on too'
+			);
+		});
+
+		it('says what its host action says without tiles', async () => {
+			await show(idle(), { tiles: null });
+			expect(text(one('reviewer-state'))).toBe('Idle');
+		});
+	});
+
 	it('runs a role on no item once at a time, and offers no Run to a role the operator cannot ask for', async () => {
 		const auditing = { ...reviewing, item: undefined, role_name: 'auditor', agent: 'auditor' };
 		await show(
@@ -594,6 +665,42 @@ describe('/workflow/<name> (S-0420)', () => {
 		expect(text(one('curator-intro'))).toContain('wip/agents/curator.md');
 		expect(one('curator-action-on')).not.toBeNull();
 		expect(one('curator-tabs-list')).not.toBeNull();
+	});
+
+	// S-0963: the curator goes through this route, and follows its tile on the Agents page
+	it('shows the curator Off while its tile on the Agents page is, and on once it is', async () => {
+		params = { role: 'curator' };
+		named();
+		const roles = api.getMockImplementation()!;
+		let enabled = false;
+		api.mockImplementation(async (u: string, init?: RequestInit) => {
+			if (u !== '/api/settings') return roles(u, init);
+			const curating: AgentUse = {
+				key: 'digest.agent',
+				harness: '',
+				resolved: '',
+				model: '',
+				enabled,
+				action: 'curate',
+				action_on: true
+			};
+			return answer({
+				host: { agent: { name: '', command: [], harnesses: {}, agents: [curating] } }
+			});
+		});
+		await show();
+		expect(text(one('curator-state'))).toBe('Off');
+		expect(text(one('curator-block-off'))).toContain(
+			'the Curator is turned off on the Agents page'
+		);
+		expect(one('curator-turn-on')!.querySelector('a')!.getAttribute('href')).toBe(
+			'/settings/agents#curator'
+		);
+		enabled = true;
+		for (const x of events.followed)
+			if (x.kinds.includes('project')) x.f([{ path: 'system-flow.yaml', kind: 'project' }]);
+		await settle();
+		expect(text(one('curator-state'))).toBe('Idle');
 	});
 
 	it('says it is loading before the first answer', async () => {

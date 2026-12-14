@@ -31,9 +31,12 @@
 	// on the Activity tab. Its controls are those roleControls offers: Run for a role its file lets
 	// the operator ask for, with an item when its run takes one, and Stop and Start for the
 	// orchestrator, the one role with a hold. Each goes through /api/roles/<name>, says what flai
-	// answered, and asks the page to load again; each is disabled, saying why, while the host action
-	// is off. A page with its own controls gives them as actions in their place, or none there when it
-	// shows them elsewhere, and its settings, the fields of its run, its runs' columns, what an entry
+	// answered, and asks the page to load again; each is disabled, saying why, while the role is off:
+	// given the project's agents as the Agents page shows them, while its block is turned off there
+	// or its host action is off, as its tile says, and otherwise while its host action is off
+	// (S-0963). Where it says the role is off, it names the role's tile on the Agents page, which
+	// turns it on. A page with its own controls gives them as actions in their place, or none there
+	// when it shows them elsewhere, and its settings, the fields of its run, its runs' columns, what an entry
 	// shows besides its own, sections of the Overview, and further tabs as the page's snippets. On
 	// the Overview, after the run under way, what the role spent and the hours it worked each day of
 	// the charts' window, read from flai stats (ADR-0249), drawn in the colour the Strategic Cost and
@@ -48,7 +51,8 @@
 	import { themeState } from '$lib/theme.svelte';
 	import { theme } from '$lib/viz/palette';
 	import { hours, normalise, roleByDay, type Report, type RoleMeasure } from '$lib/viz/charts';
-	import AgentPage, { enableCommand } from './AgentPage.svelte';
+	import { agentGate, type AgentTile } from '$lib/agents';
+	import AgentPage, { enableCommand, turnOnWords } from './AgentPage.svelte';
 	import Chart from './Chart.svelte';
 	import LogText from './LogText.svelte';
 
@@ -70,6 +74,7 @@
 		entryExtra,
 		beforeActivity,
 		tabs,
+		tiles = null,
 		children
 	}: {
 		/** The role as agent.status reports it under roles. */
@@ -106,6 +111,11 @@
 		beforeActivity?: Snippet;
 		/** Further tabs, after Runs and before Settings and Activity. */
 		tabs?: { id: string; label: string; panel: Snippet }[];
+		/**
+		 * The project's agents as the Agents page shows them (settingsTiles), so that the role is on
+		 * only while its tile is; null while not known, when its host action alone decides.
+		 */
+		tiles?: readonly AgentTile[] | null;
 		/** Sections of the Overview after the rest. */
 		children?: Snippet;
 	} = $props();
@@ -120,7 +130,9 @@
 	const takesItem = $derived(role.item.length > 0);
 	/** A role that runs for the project runs one at a time; one per item runs one on each. */
 	const busy = $derived(!takesItem && role.run !== null);
-	const enabled = $derived(role.action.enabled);
+	/** How the role stands as its tile on the Agents page says: on, or which of the two is off. */
+	const gate = $derived(agentGate(tiles, role.action.enabled, { name: role.name, label: heading }));
+	const enabled = $derived(gate.on);
 	const placeholder = $derived(
 		role.item.map((k) => (k === 'epic' ? 'E-0001' : k === 'story' ? 'S-0001' : k)).join(' or ')
 	);
@@ -256,8 +268,14 @@
 		</div>
 		{#if !enabled}
 			<p class="mt-2 text-muted" data-testid="{role.name}-controls-off">
-				The {role.action.name} host action is off for this project, so flai serve cannot run the {role.name}
-				here. {@render enableCommand(role.action.name)}
+				{#if !gate.actionOn}
+					The {role.action.name} host action is off for this project, so flai serve cannot run the {role.name}
+					here. {@render enableCommand(role.action.name)}
+				{:else if gate.blockOff}
+					The {gate.blockOff.label} is turned off on the Agents page, so flai serve cannot run the {role.name}
+					here.
+				{/if}
+				{@render turnOnWords(gate, role.action.name)}
 			</p>
 		{:else if offers.run && busy}
 			<p class="mt-2 text-muted" data-testid="{role.name}-run-busy">
@@ -358,7 +376,8 @@
 	title={heading}
 	{intro}
 	action={role.action.name}
-	{enabled}
+	enabled={role.action.enabled}
+	{gate}
 	held={role.held}
 	on={on ?? triggerLine(role)}
 	{activity}

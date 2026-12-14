@@ -8,8 +8,12 @@
 // sub-agent's show its harness and model, as the story's agent when unset, with a link to the
 // Agents settings page; and, while the settings host action is off, the control is disabled and a
 // line names the command that turns it on. Activity is the paged log.
+// S-0963: each is on only while its tile on the Agents page is, read from GET /api/settings on
+// arrival and when system-flow.yaml changes: Off while its block is turned off there, a sub-agent's
+// while the story agent's is too, saying which, with a link to the tile that turns it on.
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { flushSync, mount, unmount } from 'svelte';
+import type { AgentUse } from '$lib/settings';
 import type { StoryAgentRun, StoryAgentView, SubAgentStory, SubAgentView } from '$lib/storyagents';
 
 const api = vi.fn();
@@ -27,6 +31,14 @@ vi.mock('$app/state', () => ({
 	}
 }));
 vi.mock('$app/navigation', () => ({ goto: vi.fn() }));
+const events = vi.hoisted(() => ({ followed: [] as { kinds: string[]; f: () => void }[] }));
+vi.mock('$lib/events', () => ({
+	follow: (kinds: string[], f: () => void) => {
+		const x = { kinds, f };
+		events.followed.push(x);
+		return () => events.followed.splice(events.followed.indexOf(x), 1);
+	}
+}));
 
 import StoryAgentsPage from './StoryAgentsPage.svelte';
 
@@ -41,6 +53,21 @@ const tabs = (kind: string) =>
 	[...one(`${kind}-tabs-list`)!.querySelectorAll('[role="tab"]')].map((t) => t.textContent);
 
 const NONE = { cost: 0, seconds: 0, estimated: false, count: 0 };
+/** One of settings.get's agents: on, gated by no host action unless over says so. */
+const use = (key: string, over: Partial<AgentUse> = {}): AgentUse => ({
+	key,
+	harness: '',
+	resolved: '',
+	model: '',
+	enabled: true,
+	...over
+});
+/** settings.get's agents with the story's agent and its sub-agents on, the agent action on. */
+const ALL_ON = [
+	use('agent', { action: 'agent', action_on: true }),
+	use('agent.roles.explore'),
+	use('agent.roles.verify')
+];
 const working: StoryAgentRun = {
 	story: 'S-0950',
 	agent: 'agent-S-0950',
@@ -136,7 +163,9 @@ describe('the story agents’ pages (S-0950)', () => {
 		c = undefined;
 		asked = [];
 		saveAnswer = { status: 200, body: { commit: 'abc1234def' } };
+		agents = ALL_ON;
 		api.mockReset();
+		events.followed.length = 0;
 		document.body.innerHTML = '';
 	});
 	/** What POST /api/settings answers, and every body sent to it. */
@@ -144,6 +173,8 @@ describe('the story agents’ pages (S-0950)', () => {
 		status: 200,
 		body: { commit: 'abc1234def' }
 	};
+	/** What GET /api/settings answers as the project's agents. */
+	let agents: AgentUse[] = ALL_ON;
 	let sent: unknown[] = [];
 	let saved = 0;
 	const show = async (view: StoryAgentView | SubAgentView, tab = '') => {
@@ -151,6 +182,10 @@ describe('the story agents’ pages (S-0950)', () => {
 		sent = [];
 		saved = 0;
 		api.mockImplementation(async (url: string, init?: RequestInit) => {
+			if (url === '/api/settings' && !init?.method) {
+				const host = { agent: { name: '', command: [], harnesses: {}, agents } };
+				return { ok: true, status: 200, statusText: '', json: async () => ({ host }) };
+			}
 			if (url === '/api/settings') {
 				sent.push(JSON.parse(String(init?.body)));
 				const { status, body } = saveAnswer;
@@ -203,11 +238,60 @@ describe('the story agents’ pages (S-0950)', () => {
 		});
 
 		it('is Off, naming the command, while the agent host action is off', async () => {
+			agents = [use('agent', { action: 'agent' })];
 			await show(
 				storyAgent({ agent_action: { enabled: false, command: 'flai serve enable agent' } })
 			);
 			expect(text(one('story-agent-state'))).toBe('Off');
 			expect(text(one('story-agent-action-off'))).toContain('flai serve enable agent');
+		});
+
+		it('is Off, as its tile is, while its block is off on the Agents page', async () => {
+			agents = [use('agent', { enabled: false, action: 'agent', action_on: true })];
+			await show(storyAgent());
+			expect(text(one('story-agent-state'))).toBe('Off');
+			expect(one('story-agent-action-off')).toBeNull();
+			expect(text(one('story-agent-block-off'))).toContain(
+				'the Story agent is turned off on the Agents page'
+			);
+			const link = one('story-agent-turn-on')!.querySelector('a')!;
+			expect(link.getAttribute('href')).toBe('/settings/agents#story-agent');
+		});
+
+		it('is Off, as its tile is, while its tile says the agent host action is off', async () => {
+			agents = [use('agent', { action: 'agent' })];
+			await show(storyAgent());
+			expect(text(one('story-agent-state'))).toBe('Off');
+			expect(text(one('story-agent-action-off'))).toContain('flai serve enable agent');
+			expect(text(one('story-agent-turn-on'))).toBe(
+				'Turn the Story agent on at its tile on the Agents page, which turns the agent host action on too.'
+			);
+		});
+
+		it('reads the tiles again when system-flow.yaml changes', async () => {
+			agents = [use('agent', { enabled: false, action: 'agent', action_on: true })];
+			await show(storyAgent({ runs: [worked] }));
+			expect(text(one('story-agent-state'))).toBe('Off');
+			agents = ALL_ON;
+			for (const x of events.followed) if (x.kinds.includes('project')) x.f();
+			await settle();
+			expect(text(one('story-agent-state'))).toBe('Idle');
+		});
+
+		it('says what the host action says while the tiles cannot be read', async () => {
+			at.url = new URL('http://localhost/agents/story-agent');
+			api.mockResolvedValue({
+				ok: false,
+				status: 502,
+				statusText: '',
+				json: async () => ({ error: 'flai is away' })
+			});
+			c = mount(StoryAgentsPage, {
+				target: document.body,
+				props: { view: storyAgent({ runs: [worked] }), onpage: () => {} }
+			});
+			await settle();
+			expect(text(one('story-agent-state'))).toBe('Idle');
 		});
 
 		it('shows the newest run under way with its story, and its stream', async () => {
@@ -285,9 +369,8 @@ describe('the story agents’ pages (S-0950)', () => {
 			one('story-agent-auto-restarts-save')!.click();
 			await settle();
 			expect(sent).toEqual([{ kind: 'manifest', set: { 'agent.auto_restarts': 0 } }]);
-			expect(api.mock.calls.find(([url]) => url === '/api/settings')![1]).toMatchObject({
-				method: 'POST'
-			});
+			const post = api.mock.calls.find(([url, init]) => url === '/api/settings' && init?.method)!;
+			expect(post[1]).toMatchObject({ method: 'POST' });
 			expect(text(one('story-agent-auto-restarts-said'))).toBe('saved in abc1234');
 			expect(saved).toBe(1);
 		});
@@ -398,6 +481,27 @@ describe('the story agents’ pages (S-0950)', () => {
 			);
 			expect(text(one(`${name}-state`))).toBe('Idle');
 			expect(one(`${name}-underway`)).toBeNull();
+		});
+
+		it('is Off while its own block is off on the Agents page, linking its tile', async () => {
+			const key = name === 'explorer' ? 'agent.roles.explore' : 'agent.roles.verify';
+			agents = ALL_ON.map((u) => (u.key === key ? { ...u, enabled: false } : u));
+			await show(subAgent(name));
+			expect(text(one(`${name}-state`))).toBe('Off');
+			expect(one(`${name}-action-off`)).toBeNull();
+			const link = one(`${name}-turn-on`)!.querySelector('a')!;
+			expect(link.getAttribute('href')).toBe(`/settings/agents#${name}`);
+		});
+
+		it('is Off while the story agent’s block is off, linking the story agent’s tile', async () => {
+			agents = ALL_ON.map((u) => (u.key === 'agent' ? { ...u, enabled: false } : u));
+			await show(subAgent(name));
+			expect(text(one(`${name}-state`))).toBe('Off');
+			expect(text(one(`${name}-block-off`))).toContain(
+				'the Story agent is turned off on the Agents page'
+			);
+			const link = one(`${name}-turn-on`)!.querySelector('a')!;
+			expect(link.getAttribute('href')).toBe('/settings/agents#story-agent');
 		});
 
 		it('says the flai on the host records no sub-agent use, and upgrading brings it', async () => {

@@ -8,6 +8,8 @@
 	// so that a reload of the role does not refill the form while the operator types. Its log is read
 	// a page at a time (S-0947), first at the page size kept for the session; every reload asks the
 	// page asked last, and another role starts again at its first page.
+	// The tiles of the Agents page come with the settings, and the role, the curator's among them,
+	// is on only while its tile is (S-0963).
 	import { page } from '$app/state';
 	import { onMount, untrack } from 'svelte';
 	import { api } from '$lib/api';
@@ -16,6 +18,7 @@
 	import StrategicSettings from '$lib/components/StrategicSettings.svelte';
 	import { concernsRole, type RoleView } from '$lib/roles';
 	import { activityQuery, keptPageSize } from '$lib/strategic';
+	import { settingsTiles, type AgentTile } from '$lib/agents';
 	import type { SettingsView, StrategicSettings as Strategic } from '$lib/settings';
 
 	const name = $derived(page.params.role ?? '');
@@ -30,6 +33,8 @@
 	/** The page of the log asked for, at the size kept for the session; a reload asks it again. */
 	let asked = $state({ page: 1, size: keptPageSize() });
 	let strategic = $state<Strategic | null>(null);
+	/** The project's agents as the Agents page shows them, for the page's state (S-0963). */
+	let tiles = $state<AgentTile[] | null>(null);
 	let settingsRead = $state(false);
 	let settingsError = $state<string | null>(null);
 
@@ -39,6 +44,7 @@
 			const body = await r.json().catch(() => ({}));
 			if (!r.ok) throw new Error(body.error ?? r.statusText);
 			strategic = (body as SettingsView).host?.strategic ?? null;
+			tiles = settingsTiles(body as SettingsView);
 			settingsRead = true;
 			settingsError = null;
 		} catch (e) {
@@ -154,6 +160,7 @@
 		{error}
 		onchanged={() => void load(name)}
 		{settings}
+		{tiles}
 	/>
 {:else}
 	<h1 class="mb-4 text-2xl font-semibold">{title}</h1>

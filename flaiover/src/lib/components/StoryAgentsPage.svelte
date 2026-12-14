@@ -3,7 +3,11 @@
 	// agent, and its explorer and verifier sub-agents, as /api/agents/<name> answers each. Its
 	// Overview says what starts the agent: flai serve starts a story's agent while the agent host
 	// action is on, and the story's agent starts a sub-agent; the story agent's adds the run under
-	// way with its story and stream, and every run under way. Its Runs are each story's newest run,
+	// way with its story and stream, and every run under way. Each is on only while its tile on the
+	// Agents page is (S-0963): its block is on there and so is the agent host action, and a
+	// sub-agent's needs the story agent's tile on too; it reads the tiles from /api/settings, on
+	// arrival and when system-flow.yaml changes, and says which is off and names the tile that turns
+	// it on. Its Runs are each story's newest run,
 	// with the story and how its agent stands; a sub-agent's Stories tab lists the stories whose
 	// usage records its runs (ADR-0370), newest first, with their title, status, runs, calls, cost,
 	// and newest run, or says none does yet, or that the flai on the host records none. The story
@@ -14,15 +18,19 @@
 	// settings page that sets them. While the settings host action is off, each says every change
 	// needs it and names the command that turns it on. Its Activity is the log a page at a time; the
 	// caller fetches each page.
-	import { untrack } from 'svelte';
+	import { onMount, untrack } from 'svelte';
 	import { resolve } from '$app/paths';
+	import { agentGate, settingsTiles, type AgentTile } from '$lib/agents';
 	import { api } from '$lib/api';
+	import { follow } from '$lib/events';
 	import { localTime } from '$lib/localtime';
+	import type { SettingsView } from '$lib/settings';
 	import { dollars } from '$lib/usage';
 	import {
 		AGENT_ACTION,
 		AUTO_RESTARTS_KEY,
 		restartsLimit,
+		STORY_AGENT_TITLES,
 		type RestartsSource,
 		type StoryAgentRun,
 		type StoryAgentsView
@@ -73,8 +81,39 @@
 	const lower = $derived(view.title.toLowerCase());
 	const starts = $derived(
 		story
-			? "flai serve starts a story's agent when its story enters ready, while the agent host action is on for the project."
-			: `The story's agent starts the ${lower} as a sub-agent; flai serve starts it only by starting a story's agent, while the agent host action is on for the project.`
+			? "flai serve starts a story's agent when its story enters ready, while the agent host action is on for the project and the Agents page has the story agent turned on."
+			: `The story's agent starts the ${lower} as a sub-agent while the Agents page has both turned on; flai serve starts it only by starting a story's agent, while the agent host action is on for the project.`
+	);
+
+	/** The project's agents as the Agents page shows them, null until settings.get answers. */
+	let tiles = $state<AgentTile[] | null>(null);
+
+	/** Reads the tiles again; one that cannot be read leaves the host action alone to decide. */
+	async function loadTiles() {
+		try {
+			const r = await api('/api/settings');
+			if (!r.ok) return;
+			tiles = settingsTiles((await r.json().catch(() => null)) as SettingsView | null);
+		} catch {
+			// the page says what the agent host action says until a read answers
+		}
+	}
+
+	onMount(() => {
+		void loadTiles();
+		return follow(['project'], () => void loadTiles());
+	});
+
+	/** How the agent stands as its tile on the Agents page says; a sub-agent's, within the story agent's. */
+	const gate = $derived(
+		story
+			? agentGate(tiles, view.agent_action.enabled, { name: view.name, label: view.title })
+			: agentGate(
+					tiles,
+					view.agent_action.enabled,
+					{ name: view.name, label: view.title },
+					{ name: 'story-agent', label: STORY_AGENT_TITLES['story-agent'] }
+				)
 	);
 	/** The restart limit in effect and its source, or null when flai did not report it. */
 	const restarts = $derived(story?.settings.auto_restarts ?? null);
@@ -403,6 +442,7 @@
 	{intro}
 	action={AGENT_ACTION}
 	enabled={view.agent_action.enabled}
+	{gate}
 	on={starts}
 	activity={view.activity}
 	page={view.activity_page}

@@ -9,6 +9,7 @@
 // one off writes its enabled key alone. Its harness, model, and options are its block, written
 // whole: a strategic one's through flai manifest set, the story agent's and its roles' through
 // settings.default_agent, as flai manifest set has no key for the default agent's fields.
+import { resolve } from '$app/paths';
 import { configText, parseConfig, type Role } from '$lib/agent';
 import {
 	agentBlock,
@@ -347,4 +348,65 @@ export function paneRefusals(t: AgentTile, refused: Refusal[]): PaneRefusal[] {
 		if (m) field = m[1] === 'config' ? 'options' : (m[1] as PaneField);
 		return { field, reason: r.reason };
 	});
+}
+
+/** A tile of the Agents page: its name, its pane's hash there, and its label. */
+export type TileRef = Pick<AgentTile, 'name' | 'label'>;
+
+/**
+ * How an agent stands as its tile on the Agents page says (S-0963). on, whether flai serve
+ * starts it: no block it needs is turned off there, and its host action is on. blockOff, the
+ * first of those blocks that is off, null for none; actionOn, whether its host action is on;
+ * turnOn, the tile that turns it on, blockOff's or else the tile its host action gates; wakes,
+ * whether turning that tile on turns the host action on too.
+ */
+export type AgentGate = {
+	on: boolean;
+	blockOff: TileRef | null;
+	actionOn: boolean;
+	turnOn: TileRef;
+	wakes: boolean;
+};
+
+/** The project's agents as the Agents page shows them, null when settings.get gave no host. */
+export function settingsTiles(view: SettingsView | null | undefined): AgentTile[] | null {
+	return view?.host ? agentTiles(view.host) : null;
+}
+
+/**
+ * How the agent stands, by agentTiles' rule (S-0963): own, the agent's tile, and within, for a
+ * sub-agent, the tile of the story's agent it runs within, whose host action gates it, each with
+ * the label said while tiles do not hold it. A block is off when its tile says so; the host
+ * action is the gated tile's when flai names it there, else actionOn, the action's state as the
+ * page read it. Without tiles, the host action alone decides, as before S-0963.
+ */
+export function agentGate(
+	tiles: readonly AgentTile[] | null | undefined,
+	actionOn: boolean,
+	own: TileRef,
+	within?: TileRef
+): AgentGate {
+	const refs = within ? [own, within] : [own];
+	const found = refs.map((r) => tiles?.find((t) => t.name === r.name));
+	const ref = (i: number): TileRef => ({
+		name: refs[i].name,
+		label: found[i]?.label ?? refs[i].label
+	});
+	const offAt = found.findIndex((t) => t && !t.blockEnabled);
+	const last = refs.length - 1;
+	const gated = found[last];
+	const action = gated?.action ? gated.actionOn : actionOn;
+	const at = offAt < 0 ? last : offAt;
+	return {
+		on: offAt < 0 && action,
+		blockOff: offAt < 0 ? null : ref(offAt),
+		actionOn: action,
+		turnOn: ref(at),
+		wakes: !action && at === last
+	};
+}
+
+/** The address of a tile on the Agents page, where the agent is turned on or off. */
+export function tileHref(name: string): string {
+	return `${resolve('/settings/[page]', { page: 'agents' })}#${encodeURIComponent(name)}`;
 }

@@ -286,6 +286,131 @@
           }
         }
       ]
+    },
+    {
+      "name": "The analyzer turned off on the Agents page, its host action on",
+      "props": {
+        "view": {
+          "enabled": true,
+          "activity": {
+            "kind": "analyzer",
+            "accrued_cost": 3.42,
+            "accrued_seconds": 2710,
+            "tasks_completed": 2,
+            "last_run": "2026-10-14T06:21:40Z",
+            "path": "wip/agents/analyzer.md",
+            "entries": [
+              {
+                "at": "2026-10-14T06:21:40Z",
+                "summary": "Analyzed bottlenecks: review waits longest, a median of 19 hours (report design/analysis/2026-10-14-bottlenecks.md)",
+                "trigger": "schedule",
+                "items": [
+                  "I-0159",
+                  "I-0160"
+                ],
+                "seconds": 1420,
+                "cost": 1.81,
+                "estimated": true
+              },
+              {
+                "at": "2026-10-09T06:18:12Z",
+                "summary": "Analyzed risk: two open issues recur in the integration tier (report design/analysis/2026-10-09-risk.md)",
+                "trigger": "schedule",
+                "items": [
+                  "I-0158"
+                ],
+                "seconds": 1290,
+                "cost": 1.61,
+                "estimated": false
+              }
+            ]
+          },
+          "activity_page": {
+            "page": 1,
+            "size": 20,
+            "total": 2
+          },
+          "run": null,
+          "runs": [
+            {
+              "story": "",
+              "harness": "claude",
+              "model": "opus",
+              "command": "claude",
+              "agent": "analyzer",
+              "started": "2026-10-14T05:58:00Z",
+              "ended": "2026-10-14T06:21:45Z",
+              "exit": 0,
+              "outcome": "worked",
+              "focus": "bottlenecks",
+              "trigger": "schedule",
+              "report": "design/analysis/2026-10-14-bottlenecks.md"
+            },
+            {
+              "story": "",
+              "harness": "claude",
+              "model": "opus",
+              "command": "claude",
+              "agent": "analyzer",
+              "started": "2026-10-09T05:56:30Z",
+              "ended": "2026-10-09T06:18:20Z",
+              "exit": 0,
+              "outcome": "worked",
+              "focus": "risk",
+              "trigger": "schedule",
+              "report": "design/analysis/2026-10-09-risk.md"
+            }
+          ]
+        },
+        "tiles": [
+          {
+            "key": "analysis.agent",
+            "name": "analyzer",
+            "label": "Analyzer",
+            "kind": "strategic",
+            "enabled": false,
+            "blockEnabled": false,
+            "action": "analyze",
+            "actionOn": true,
+            "harness": "",
+            "model": "",
+            "config": {},
+            "fallback": {
+              "harness": "Claude Code (Default)",
+              "resolved": "Claude Code (Default)",
+              "model": ""
+            },
+            "resolved": "Claude Code (Default)",
+            "page": "/workflow/analyzer",
+            "enabledKey": "analysis.agent.enabled",
+            "through": "manifest",
+            "block": {
+              "enabled": false
+            }
+          }
+        ]
+      },
+      "answers": [
+        {
+          "path": "/api/analyzer",
+          "method": "POST",
+          "body": {
+            "focus": "all",
+            "agent": "analyzer",
+            "harness": "claude",
+            "command": "claude",
+            "pid": 52210,
+            "log": "/home/alex/.flai/serve/agents/sf-analyzer-20261016T101500Z.log",
+            "session": "",
+            "started": "2026-10-16T10:15:00Z",
+            "trigger": "the operator",
+            "project": {
+              "name": "system-flow",
+              "key": "sf"
+            }
+          }
+        }
+      ]
     }
   ]
 }

@@ -6,15 +6,23 @@
 // S-0947: on the shared agent page, its header names it, says how it stands, says where it reads
 // from, and holds Run with its focus; its runs, its settings, and its log a page at a time, newest
 // first as the endpoint sends it, are tabs, kept in ?tab=.
+// S-0963: given the project's agents as the Agents page shows them, it is on only while its tile
+// is: Off while its block is turned off there, though the host action is on, its controls disabled
+// saying so and linking its tile; Off while the tile says the host action is off.
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createRawSnippet, flushSync, mount, unmount } from 'svelte';
 import type { AnalyzerRun, AnalyzerView } from '$lib/strategic';
+import { agentTiles } from '$lib/agents';
+import type { AgentUse, SettingsView } from '$lib/settings';
 
 const api = vi.fn();
 vi.mock('$lib/api', () => ({ api: (...args: unknown[]) => api(...args) }));
 vi.mock('$app/paths', () => ({
 	resolve: (route: string, params: Record<string, string> = {}) =>
-		route.replace('[id]', params.id ?? '').replace('[...path]', params.path ?? '')
+		route
+			.replace('[id]', params.id ?? '')
+			.replace('[...path]', params.path ?? '')
+			.replace('[page]', params.page ?? '')
 }));
 const at = vi.hoisted(() => ({ url: new URL('http://localhost/workflow/analyzer') }));
 vi.mock('$app/state', () => ({
@@ -27,6 +35,21 @@ vi.mock('$app/state', () => ({
 vi.mock('$app/navigation', () => ({ goto: vi.fn() }));
 
 import AnalyzerPanel from './AnalyzerPanel.svelte';
+
+/** The tiles of settings.get's agents with the analyzer's block on or off, its host action on or off. */
+const tiles = (enabled: boolean, actionOn: boolean) => {
+	const own: AgentUse = {
+		key: 'analysis.agent',
+		harness: '',
+		resolved: '',
+		model: '',
+		enabled,
+		action: 'analyze',
+		...(actionOn ? { action_on: true } : {})
+	};
+	const host = { agent: { name: '', command: [], harnesses: {}, agents: [own] } };
+	return agentTiles(host as unknown as SettingsView['host']);
+};
 
 const settle = async () => {
 	for (let i = 0; i < 10; i++) await new Promise((r) => setTimeout(r, 0));
@@ -241,6 +264,28 @@ describe('the analyzer panel (S-0228)', () => {
 			expect(text(why)).toContain('The analyze host action is off for this project');
 			expect(why.querySelector('code')!.textContent).toBe('flai serve enable analyze');
 			expect(one('analyzer-action-on')).toBeNull();
+		});
+
+		it('is Off, as its tile is, while its block is off on the Agents page, Run disabled', async () => {
+			const t = tiles(false, true);
+			expect(t.find((x) => x.name === 'analyzer')!.enabled).toBe(false);
+			await show(view({ runs: [worked] }), '', { tiles: t });
+			expect(text(one('analyzer-state'))).toBe('Off');
+			expect(one('analyzer-action-off')).toBeNull();
+			expect(button('analyzer-run')!.disabled).toBe(true);
+			expect((one('analyzer-focus') as HTMLSelectElement).disabled).toBe(true);
+			const why = one('analyzer-run-off')!;
+			expect(text(why)).toBe(
+				'The Analyzer is turned off on the Agents page, so flai serve cannot run the analyzer here. Turn the Analyzer on at its tile on the Agents page.'
+			);
+			expect(why.querySelector('a')!.getAttribute('href')).toBe('/settings/agents#analyzer');
+		});
+
+		it('is Off, as its tile is, while its tile says the analyze host action is off', async () => {
+			await show(view({ runs: [worked] }), '', { tiles: tiles(true, false) });
+			expect(text(one('analyzer-state'))).toBe('Off');
+			expect(text(one('analyzer-action-off'))).toContain('flai serve enable analyze');
+			expect(button('analyzer-run')!.disabled).toBe(true);
 		});
 
 		it('disables Run, saying why, while a run goes', async () => {

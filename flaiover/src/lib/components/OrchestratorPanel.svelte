@@ -4,7 +4,9 @@
 	// running, or idle, and holds its Stop and Start, which stand for the role page's: Stop ends the
 	// run and holds it stopped, and Start lifts the hold, each through /api/orchestrator, saying what
 	// flai answered, and the page is asked to load again. Both are disabled, saying why, while the
-	// action is off. Its Overview has whether the orchestrate host action is on, off with the command
+	// orchestrator is off: on only while its tile on the Agents page is (S-0963), while its block is
+	// on there and the orchestrate host action is on; the line under them says which is off and links
+	// the tile that turns it on. Its Overview has whether the orchestrate host action is on, off with the command
 	// that turns it on, or held; the run under way with its stream; and its last decisions, each with
 	// its reason, the newest of its whole log whichever page of it is shown. Its runs, its settings,
 	// and its log a page at a time are tabs.
@@ -12,7 +14,8 @@
 	import { localTime } from '$lib/localtime';
 	import type { OrchestratorAction, OrchestratorRun, OrchestratorView } from '$lib/strategic';
 	import type { Snippet } from 'svelte';
-	import { enableCommand } from './AgentPage.svelte';
+	import { agentGate, type AgentTile } from '$lib/agents';
+	import { enableCommand, turnOnWords } from './AgentPage.svelte';
 	import LogText from './LogText.svelte';
 	import RolePage, { roleWithRuns } from './RolePage.svelte';
 
@@ -21,7 +24,8 @@
 		onchanged,
 		onpage,
 		error = null,
-		settings
+		settings,
+		tiles = null
 	}: {
 		view: OrchestratorView;
 		onchanged?: () => void;
@@ -31,6 +35,11 @@
 		error?: string | null;
 		/** The orchestrator's settings, the Settings tab (S-0533). */
 		settings?: Snippet;
+		/**
+		 * The project's agents as the Agents page shows them (settingsTiles), so that the orchestrator is on
+		 * only while its tile is (S-0963); null while not known, when its host action alone decides.
+		 */
+		tiles?: readonly AgentTile[] | null;
 	} = $props();
 
 	/** The orchestrator as the role page reads a role, from its file and from what the view says. */
@@ -47,6 +56,11 @@
 			},
 			view.runs
 		)
+	);
+
+	/** How the orchestrator stands as its tile on the Agents page says. */
+	const gate = $derived(
+		agentGate(tiles, view.enabled, { name: 'orchestrator', label: 'Orchestrator' })
 	);
 
 	let asking = $state<OrchestratorAction | null>(null);
@@ -96,7 +110,7 @@
 
 {#snippet controls()}
 	<div class="mt-2 flex flex-wrap items-center gap-2">
-		{#if !view.enabled}
+		{#if !gate.on}
 			{@render button('stop', 'Stop', true)}
 			{@render button('start', 'Start', true)}
 		{:else if view.held}
@@ -105,10 +119,16 @@
 			{@render button('stop', 'Stop', asking !== null)}
 		{/if}
 	</div>
-	{#if !view.enabled}
+	{#if !gate.on}
 		<p class="mt-2 text-muted" data-testid="orchestrator-controls-off">
-			The orchestrate host action is off for this project, so flai serve runs no orchestrator to
-			stop or start. {@render enableCommand('orchestrate')}
+			{#if !gate.actionOn}
+				The orchestrate host action is off for this project, so flai serve runs no orchestrator to
+				stop or start. {@render enableCommand('orchestrate')}
+			{:else if gate.blockOff}
+				The {gate.blockOff.label} is turned off on the Agents page, so flai serve runs no orchestrator
+				to stop or start.
+			{/if}
+			{@render turnOnWords(gate, 'orchestrate')}
 		</p>
 	{/if}
 	{#if said}
@@ -151,4 +171,5 @@
 	actions={controls}
 	{settings}
 	beforeActivity={lastDecisions}
+	{tiles}
 />

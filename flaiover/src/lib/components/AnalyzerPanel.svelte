@@ -3,8 +3,10 @@
 	// (S-0947): its header names it, says whether it is off, running, or idle, says where it reads
 	// from, and holds its Run with a focus, which stands for the role page's: it starts the analyzer,
 	// looking for the focus chosen or for all of them, through /api/analyzer, saying what flai
-	// answered, and the page is asked to load again. Run is disabled, saying why, while the action is
-	// off or a run goes. Its Overview has whether the analyze host action is on, or off with the
+	// answered, and the page is asked to load again. Run is disabled, saying why, while the analyzer
+	// is off or a run goes: it is on only while its tile on the Agents page is (S-0963), while its
+	// block is on there and the analyze host action is on, and the line under Run says which is off
+	// and links the tile that turns it on. Its Overview has whether the analyze host action is on, or off with the
 	// command that turns it on, and the run under way with its focus and its stream; its runs, each
 	// with its focus and report, its settings, and its log a page at a time, each entry with the
 	// report it wrote linked on the documents page, are tabs.
@@ -20,7 +22,8 @@
 	} from '$lib/strategic';
 	import type { Snippet } from 'svelte';
 	import LogText from './LogText.svelte';
-	import { enableCommand } from './AgentPage.svelte';
+	import { agentGate, type AgentTile } from '$lib/agents';
+	import { enableCommand, turnOnWords } from './AgentPage.svelte';
 	import RolePage, { roleWithRuns } from './RolePage.svelte';
 
 	let {
@@ -28,7 +31,8 @@
 		onchanged,
 		onpage,
 		error = null,
-		settings
+		settings,
+		tiles = null
 	}: {
 		view: AnalyzerView;
 		onchanged?: () => void;
@@ -38,6 +42,11 @@
 		error?: string | null;
 		/** The analyzer's settings, the Settings tab (S-0533). */
 		settings?: Snippet;
+		/**
+		 * The project's agents as the Agents page shows them (settingsTiles), so that the analyzer is on
+		 * only while its tile is (S-0963); null while not known, when its host action alone decides.
+		 */
+		tiles?: readonly AgentTile[] | null;
 	} = $props();
 
 	/** The analyzer as the role page reads a role, from its file and from what the view says. */
@@ -55,6 +64,9 @@
 			view.runs
 		)
 	);
+
+	/** How the analyzer stands as its tile on the Agents page says. */
+	const gate = $derived(agentGate(tiles, view.enabled, { name: 'analyzer', label: 'Analyzer' }));
 
 	/** The focus asked for; '' asks for all of them. */
 	let focus = $state('');
@@ -129,7 +141,7 @@
 			id="analyzer-focus"
 			class="rounded border border-line-strong bg-surface px-2 py-1"
 			bind:value={focus}
-			disabled={!view.enabled || !!view.run}
+			disabled={!gate.on || !!view.run}
 			data-testid="analyzer-focus"
 		>
 			<option value="">all three</option>
@@ -140,16 +152,22 @@
 		<button
 			type="button"
 			class="rounded border border-line-strong px-2 py-1 hover:bg-raised disabled:opacity-60"
-			disabled={!view.enabled || !!view.run || running}
+			disabled={!gate.on || !!view.run || running}
 			onclick={() => void run()}
 			data-testid="analyzer-run">{running ? 'Running…' : 'Run'}</button
 		>
 	</div>
-	{#if !view.enabled}
+	{#if !gate.on}
 		<p class="mt-2 text-muted" data-testid="analyzer-run-off">
-			The analyze host action is off for this project, so flai serve cannot run the analyzer here. {@render enableCommand(
-				'analyze'
-			)}
+			{#if !gate.actionOn}
+				The analyze host action is off for this project, so flai serve cannot run the analyzer here. {@render enableCommand(
+					'analyze'
+				)}
+			{:else if gate.blockOff}
+				The {gate.blockOff.label} is turned off on the Agents page, so flai serve cannot run the analyzer
+				here.
+			{/if}
+			{@render turnOnWords(gate, 'analyze')}
 		</p>
 	{:else if view.run}
 		<p class="mt-2 text-muted" data-testid="analyzer-run-busy">
@@ -207,4 +225,5 @@
 	{runHead}
 	{runCells}
 	entryExtra={entryReport}
+	{tiles}
 />

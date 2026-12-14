@@ -3,10 +3,13 @@
 // running now; the Activity tab paging its runs twenty at a time, newest first, with the activity
 // log's pager; the Settings and Prompt tabs read-only, naming the command, while the settings host
 // action is off; and a reload when flai serve says a run of the assistant started or ended.
+// S-0963: its Overview says how it stands as its tile on the Agents page does, read from the same
+// settings as its Settings tab, so that the two agree: Off while its block is turned off there or
+// the assistant host action is off, saying which, with a link to its tile.
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { flushSync, mount, unmount } from 'svelte';
 import type { RoleView } from '$lib/roles';
-import type { SettingsView } from '$lib/settings';
+import type { AgentUse, SettingsView } from '$lib/settings';
 import { ACTIVITY_PAGE_SIZE_KEY, type RoleRun } from '$lib/strategic';
 
 const api = vi.fn();
@@ -111,8 +114,11 @@ const view = (o: { enabled?: boolean; running?: RoleRun[]; runs?: RoleRun[] } = 
 	activity_page: { page: 1, size: 20, total: 0 }
 });
 
-/** settings.get's answer, here the settings host action on or off. */
-const settingsGet = (here: boolean): SettingsView => ({
+/**
+ * settings.get's answer, here the settings host action on or off, the assistant's agent as an older
+ * flai lists it unless use gives more.
+ */
+const settingsGet = (here: boolean, use: Partial<AgentUse> = {}): SettingsView => ({
 	here,
 	everywhere: false,
 	enable: ENABLE,
@@ -132,7 +138,8 @@ const settingsGet = (here: boolean): SettingsView => ({
 					harness: 'Claude Code (Default)',
 					resolved: 'Claude Code (Default)',
 					model: 'claude-opus-5-5',
-					enabled: true
+					enabled: true,
+					...use
 				}
 			]
 		},
@@ -151,14 +158,14 @@ const prompt = (editable: boolean) => ({
 });
 
 /** Answers each of the page's reads; roles may be a status to answer /api/roles/assistant with. */
-function backend(o: { roles?: RoleView | number; here?: boolean } = {}) {
+function backend(o: { roles?: RoleView | number; here?: boolean; use?: Partial<AgentUse> } = {}) {
 	const here = o.here ?? true;
 	api.mockImplementation(async (url: string) => {
 		if (url.startsWith('/api/roles/assistant'))
 			return typeof o.roles === 'number'
 				? answer(o.roles, { error: 'the project runs no role named assistant' })
 				: answer(200, o.roles ?? view());
-		if (url === '/api/settings') return answer(200, settingsGet(here));
+		if (url === '/api/settings') return answer(200, settingsGet(here, o.use));
 		if (url === '/api/assistant/prompt') return answer(200, prompt(here));
 		if (url === '/api/docs/lint') return answer(200, { findings: [] });
 		return answer(200, { entries: [], running: true, from: 0, next: 0, size: 0 });
@@ -212,6 +219,39 @@ describe('the assistant’s page (S-0956)', () => {
 			await show();
 			expect(text(one('assistant-action-off'))).toContain('flai serve enable assistant');
 			expect(text(one('assistant-state'))).toBe('Off');
+		});
+
+		it('is Off, as its Settings tab says, while its block is off though the action is on', async () => {
+			backend({ use: { enabled: false, action: 'assistant', action_on: true } });
+			await show();
+			expect(text(one('assistant-state'))).toBe('Off');
+			expect(one('assistant-action-off')).toBeNull();
+			expect(text(one('assistant-block-off'))).toContain(
+				'the Assistant is turned off on the Agents page'
+			);
+			const link = one('assistant-turn-on')!.querySelector('a')!;
+			expect(link.getAttribute('href')).toBe('/settings/agents#assistant');
+			one('assistant-tabs-tab-settings')!.click();
+			await settle();
+			expect((one('assistant-settings-enabled') as HTMLInputElement).checked).toBe(false);
+		});
+
+		it('is Off, as its Settings tab says, while its tile says the action is off', async () => {
+			// the role's own read says on; the tile's, from the settings, says off
+			backend({ use: { action: 'assistant' } });
+			await show();
+			expect(text(one('assistant-state'))).toBe('Off');
+			expect(text(one('assistant-action-off'))).toContain('flai serve enable assistant');
+			expect(text(one('assistant-turn-on'))).toBe(
+				'Turn the Assistant on at its tile on the Agents page, which turns the assistant host action on too.'
+			);
+		});
+
+		it('is on, as its Settings tab says, while its block and the action are', async () => {
+			backend({ use: { action: 'assistant', action_on: true } });
+			await show();
+			expect(text(one('assistant-state'))).toBe('Idle');
+			expect(one('assistant-turn-on')).toBeNull();
 		});
 
 		it('shows the turn running now with its conversation and its stream', async () => {

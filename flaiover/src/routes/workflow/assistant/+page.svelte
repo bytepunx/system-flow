@@ -9,11 +9,14 @@
 	// assistant started or ended. Its settings are read apart, on arrival, after a save, and when
 	// system-flow.yaml changes, so that a reload of the runs does not refill the form. Every change
 	// needs the settings host action: the Settings and Prompt tabs say so, naming the command, while
-	// it is off. A reload that fails says so above what was last shown.
+	// it is off. Its state follows its tile on the Agents page, read from the same settings (S-0963):
+	// on only while its block is on there and so is the assistant host action, as the Settings tab
+	// says too. A reload that fails says so above what was last shown.
 	import { onMount } from 'svelte';
 	import { api } from '$lib/api';
 	import { debounced, follow, listen } from '$lib/events';
 	import { localTime } from '$lib/localtime';
+	import { agentGate, settingsTiles } from '$lib/agents';
 	import AgentPage from '$lib/components/AgentPage.svelte';
 	import AssistantSettings from '$lib/components/AssistantSettings.svelte';
 	import LogText from '$lib/components/LogText.svelte';
@@ -46,6 +49,13 @@
 	const runs = $derived(view ? roleRuns(view.role) : []);
 	const shown = $derived(pageRuns(runs, asked));
 	const pages = $derived(activityPages(shown.page));
+	/** How the assistant stands as its tile on the Agents page says, as the Settings tab does. */
+	const gate = $derived(
+		agentGate(settingsTiles(settings), view?.role.action.enabled ?? false, {
+			name: NAME,
+			label: 'Assistant'
+		})
+	);
 
 	async function loadSettings() {
 		try {
@@ -243,6 +253,7 @@
 		{intro}
 		action={role.action.name}
 		enabled={role.action.enabled}
+		{gate}
 		on="flai serve runs a turn of the assistant for each message the operator sends, one at a time in each conversation."
 		activity={view.activity}
 		page={view.activity_page}

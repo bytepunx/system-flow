@@ -6,14 +6,20 @@
 // S-0947: on the shared agent page, its header names it, says how it stands, and holds Stop and
 // Start; its runs, its settings, and its log a page at a time are tabs, kept in ?tab=; its last
 // decisions are the five the endpoint answers, the newest of the whole log, whichever page is shown.
+// S-0963: given the project's agents as the Agents page shows them, it is on only while its tile
+// is: Off while its block is turned off there, though the host action is on, its controls disabled
+// saying so and linking its tile; Off while the tile says the host action is off.
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createRawSnippet, flushSync, mount, unmount } from 'svelte';
 import type { ActivityEntry, OrchestratorRun, OrchestratorView } from '$lib/strategic';
+import { agentTiles } from '$lib/agents';
+import type { AgentUse, SettingsView } from '$lib/settings';
 
 const api = vi.fn();
 vi.mock('$lib/api', () => ({ api: (...args: unknown[]) => api(...args) }));
 vi.mock('$app/paths', () => ({
-	resolve: (route: string, params: Record<string, string>) => route.replace('[id]', params.id ?? '')
+	resolve: (route: string, params: Record<string, string> = {}) =>
+		route.replace('[id]', params.id ?? '').replace('[page]', params.page ?? '')
 }));
 const at = vi.hoisted(() => ({ url: new URL('http://localhost/workflow/orchestrator') }));
 vi.mock('$app/state', () => ({
@@ -26,6 +32,21 @@ vi.mock('$app/state', () => ({
 vi.mock('$app/navigation', () => ({ goto: vi.fn() }));
 
 import OrchestratorPanel from './OrchestratorPanel.svelte';
+
+/** The tiles of settings.get's agents with the orchestrator's block on or off, its host action on or off. */
+const tiles = (enabled: boolean, actionOn: boolean) => {
+	const own: AgentUse = {
+		key: 'orchestration.agent',
+		harness: '',
+		resolved: '',
+		model: '',
+		enabled,
+		action: 'orchestrate',
+		...(actionOn ? { action_on: true } : {})
+	};
+	const host = { agent: { name: '', command: [], harnesses: {}, agents: [own] } };
+	return agentTiles(host as unknown as SettingsView['host']);
+};
 
 const settle = async () => {
 	for (let i = 0; i < 10; i++) await new Promise((r) => setTimeout(r, 0));
@@ -192,6 +213,33 @@ describe('the orchestrator panel (S-0228)', () => {
 			expect(text(why)).toContain('The orchestrate host action is off for this project');
 			expect(why.querySelector('code')!.textContent).toBe('flai serve enable orchestrate');
 			expect(one('orchestrator-action-on')).toBeNull();
+		});
+
+		it('is Off, as its tile is, while its block is off on the Agents page, Stop and Start disabled', async () => {
+			const t = tiles(false, true);
+			expect(t.find((x) => x.name === 'orchestrator')!.enabled).toBe(false);
+			await show(view({ runs: [stopped] }), '', { tiles: t });
+			expect(text(one('orchestrator-state'))).toBe('Off');
+			expect(one('orchestrator-action-off')).toBeNull();
+			expect(text(one('orchestrator-block-off'))).toContain(
+				'the Orchestrator is turned off on the Agents page'
+			);
+			expect(button('orchestrator-stop')!.disabled).toBe(true);
+			expect(button('orchestrator-start')!.disabled).toBe(true);
+			const why = one('orchestrator-controls-off')!;
+			expect(text(why)).toBe(
+				'The Orchestrator is turned off on the Agents page, so flai serve runs no orchestrator to stop or start. Turn the Orchestrator on at its tile on the Agents page.'
+			);
+			expect(why.querySelector('a')!.getAttribute('href')).toBe('/settings/agents#orchestrator');
+		});
+
+		it('is Off, as its tile is, while its tile says the orchestrate host action is off', async () => {
+			await show(view({ runs: [stopped] }), '', { tiles: tiles(true, false) });
+			expect(text(one('orchestrator-state'))).toBe('Off');
+			expect(text(one('orchestrator-controls-off'))).toContain(
+				'which turns the orchestrate host action on too'
+			);
+			expect(button('orchestrator-stop')!.disabled).toBe(true);
 		});
 
 		it('is held after a Stop, with Start and no Stop', async () => {

@@ -6,15 +6,21 @@
 // paged log.
 // S-0956: a page may leave out Runs and give its own Activity panel in place of the log, as the
 // assistant's does with its runs.
+// S-0963: given its gate, the page is on only while the agent's tile on the Agents page is: Off
+// while its block is turned off there or its host action is off, saying which, with a link to the
+// tile that turns it on.
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createRawSnippet, flushSync, mount, unmount, type Snippet } from 'svelte';
 import type { ActivityDocument, ActivityPage } from '$lib/strategic';
+import { agentGate, agentTiles } from '$lib/agents';
+import type { AgentUse, SettingsView } from '$lib/settings';
 import type { StrategicRun } from './AgentPage.svelte';
 
 const api = vi.fn();
 vi.mock('$lib/api', () => ({ api: (...args: unknown[]) => api(...args) }));
 vi.mock('$app/paths', () => ({
-	resolve: (route: string, params: Record<string, string>) => route.replace('[id]', params.id ?? '')
+	resolve: (route: string, params: Record<string, string> = {}) =>
+		route.replace(/\[(\w+)\]/, (_, k: string) => params[k] ?? '')
 }));
 const at = vi.hoisted(() => ({
 	url: new URL('http://localhost/workflow/planner'),
@@ -109,6 +115,21 @@ const activity: ActivityDocument = {
 };
 const PAGE: ActivityPage = { page: 1, size: 20, total: 21 };
 
+/** The project's agents as the Agents page shows them, from settings.get's agents. */
+const tilesOf = (agents: AgentUse[]) =>
+	agentTiles({
+		agent: { name: '', command: [], harnesses: {}, agents }
+	} as unknown as SettingsView['host']);
+const use = (key: string, over: Partial<AgentUse> = {}): AgentUse => ({
+	key,
+	harness: '',
+	resolved: '',
+	model: '',
+	enabled: true,
+	...over
+});
+const PLANNER = { name: 'planner', label: 'Planner' };
+
 describe('the agent page (S-0947)', () => {
 	let c: ReturnType<typeof mount> | undefined;
 	let asked: { page: number; size: number }[] = [];
@@ -153,6 +174,15 @@ describe('the agent page (S-0947)', () => {
 			expect(header.contains(one('the-controls'))).toBe(true);
 			expect(header.contains(one('planner-state'))).toBe(true);
 			expect(text(one('planner-intro'))).toBe('Read from wip/agents/planner.md');
+		});
+
+		it('says Off while its block is off on the Agents page, though its host action is on', async () => {
+			const tiles = tilesOf([
+				use('planning.agent', { enabled: false, action: 'plan', action_on: true })
+			]);
+			await show('', { gate: agentGate(tiles, true, PLANNER), runs: [running] });
+			expect(text(one('planner-state'))).toBe('Off');
+			expect(one('planner-state')!.title).toBe('the Planner is turned off on the Agents page');
 		});
 
 		it('says Off while the host action is off', async () => {
@@ -248,6 +278,49 @@ describe('the agent page (S-0947)', () => {
 				'Off: flai serve starts no planner for this project. On the host, in the project, run flai serve enable plan.'
 			);
 			expect(text(one('planner-current-none'))).toBe('No planner is running.');
+		});
+
+		it('say the host action is off and link the tile that turns it on, host action and all', async () => {
+			await show('', { enabled: false });
+			const on = one('planner-turn-on')!;
+			expect(text(on)).toBe(
+				'Turn the Planner on at its tile on the Agents page, which turns the plan host action on too.'
+			);
+			expect(on.querySelector('a')!.getAttribute('href')).toBe('/settings/agents#planner');
+			expect(one('planner-block-off')).toBeNull();
+			expect(one('planner-action-on')).toBeNull();
+		});
+
+		it('say the block is off on the Agents page while the host action is on, and link its tile', async () => {
+			const tiles = tilesOf([
+				use('planning.agent', { enabled: false, action: 'plan', action_on: true })
+			]);
+			await show('', { gate: agentGate(tiles, true, PLANNER) });
+			expect(one('planner-action-off')).toBeNull();
+			expect(text(one('planner-block-off'))).toBe(
+				'Off: the Planner is turned off on the Agents page, so flai serve starts no planner for this project, though the plan host action is on.'
+			);
+			const on = one('planner-turn-on')!;
+			expect(text(on)).toBe('Turn the Planner on at its tile on the Agents page.');
+			expect(on.querySelector('a')!.getAttribute('href')).toBe('/settings/agents#planner');
+			expect(one('planner-action-on')).toBeNull();
+		});
+
+		it('say both when the block and the host action are off', async () => {
+			const tiles = tilesOf([use('planning.agent', { enabled: false, action: 'plan' })]);
+			await show('', { gate: agentGate(tiles, true, PLANNER) });
+			expect(text(one('planner-action-off'))).toContain('flai serve enable plan');
+			expect(text(one('planner-block-off'))).toBe(
+				'The Planner is turned off on the Agents page too.'
+			);
+			expect(text(one('planner-turn-on'))).toContain('which turns the plan host action on too');
+		});
+
+		it('show no turn-on line while the agent is on', async () => {
+			const tiles = tilesOf([use('planning.agent', { action: 'plan', action_on: true })]);
+			await show('', { gate: agentGate(tiles, true, PLANNER) });
+			expect(one('planner-turn-on')).toBeNull();
+			expect(one('planner-action-on')).not.toBeNull();
 		});
 
 		it('show the runs table on ?tab=runs, each run costed with what it carries', async () => {

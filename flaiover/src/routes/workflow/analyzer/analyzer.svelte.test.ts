@@ -139,6 +139,23 @@ const backend = (a: AnalyzerView) =>
 		answer(200, url.startsWith('/api/analyzer') ? a : settingsGet())
 	);
 
+/** settings.get's answer with the agent's block on or off on the Agents page, its host action on (S-0963). */
+const gated = (enabled: boolean): SettingsView => {
+	const s = settingsGet();
+	s.host!.agent.agents = [
+		{
+			key: 'analysis.agent',
+			harness: '',
+			resolved: '',
+			model: '',
+			enabled,
+			action: 'analyze',
+			action_on: true
+		}
+	];
+	return s;
+};
+
 describe('the analyzer page (S-0228)', () => {
 	let c: ReturnType<typeof mount> | undefined;
 	afterEach(() => {
@@ -157,6 +174,20 @@ describe('the analyzer page (S-0228)', () => {
 		c = mount(AnalyzerPage, { target: document.body });
 		await settle();
 	};
+
+	it('is Off while its tile on the Agents page is, and on again once system-flow.yaml turns it on', async () => {
+		let on = false;
+		api.mockImplementation(async (url: string) =>
+			answer(200, url.startsWith('/api/analyzer') ? view() : gated(on))
+		);
+		await show();
+		expect(q('analyzer-state')!.textContent).toBe('Off');
+		expect(q<HTMLButtonElement>('analyzer-run')!.disabled).toBe(true);
+		on = true;
+		changed('system-flow.yaml', 'project');
+		await settle();
+		expect(q('analyzer-state')!.textContent).toBe('Idle');
+	});
 
 	it('loads the analyzer and shows it under its header', async () => {
 		backend(view({ enabled: false }));

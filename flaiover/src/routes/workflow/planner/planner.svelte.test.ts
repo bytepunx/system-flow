@@ -4,6 +4,8 @@
 // S-0947: its heading, where it reads from, and a failed reload are the agent page's header; its
 // settings are a tab; its log is read a page at a time, first at the size kept for the session, and
 // a reload asks the page asked last.
+// S-0963: it reads the Agents page's tiles with its settings, and is Off while the agent's tile is,
+// its block turned off there, until system-flow.yaml changes and the tile is on again.
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { flushSync, mount, unmount } from 'svelte';
 import type { PlannerView } from '$lib/planner';
@@ -147,6 +149,23 @@ const settingsGet = (): SettingsView => ({
 	}
 });
 
+/** settings.get's answer with the agent's block on or off on the Agents page, its host action on (S-0963). */
+const gated = (enabled: boolean): SettingsView => {
+	const s = settingsGet();
+	s.host!.agent.agents = [
+		{
+			key: 'planning.agent',
+			harness: '',
+			resolved: '',
+			model: '',
+			enabled,
+			action: 'plan',
+			action_on: true
+		}
+	];
+	return s;
+};
+
 describe('the planner page (S-0259)', () => {
 	let c: ReturnType<typeof mount> | undefined;
 	afterEach(() => {
@@ -176,6 +195,23 @@ describe('the planner page (S-0259)', () => {
 		expect(header.querySelector('h1')!.textContent).toBe('Planner');
 		expect(header.textContent).toContain('wip/agents/planner.md');
 		expect(document.querySelector('[data-testid="planner-current-none"]')).not.toBeNull();
+	});
+
+	it('is Off while its tile on the Agents page is, and on again once system-flow.yaml turns it on', async () => {
+		let on = false;
+		api.mockImplementation(async (url: string) =>
+			answer(url === '/api/settings' ? gated(on) : view())
+		);
+		await show();
+		const state = () => document.querySelector('[data-testid="planner-state"]')!.textContent;
+		expect(state()).toBe('Off');
+		expect(
+			document.querySelector<HTMLButtonElement>('[data-testid="planner-plan"]')!.disabled
+		).toBe(true);
+		on = true;
+		changed('system-flow.yaml', 'project');
+		await settle();
+		expect(state()).toBe('Idle');
 	});
 
 	describe('its log, a page at a time (S-0947)', () => {

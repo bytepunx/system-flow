@@ -167,6 +167,44 @@
       }
     },
     {
+      "name": "The analyzer turned off on the Agents page, its host action on",
+      "props": {
+        "kind": "analyzer",
+        "title": "Analyzer",
+        "action": "analyze",
+        "enabled": true,
+        "gate": {
+          "on": false,
+          "blockOff": {
+            "name": "analyzer",
+            "label": "Analyzer"
+          },
+          "actionOn": true,
+          "turnOn": {
+            "name": "analyzer",
+            "label": "Analyzer"
+          },
+          "wakes": false
+        },
+        "on": "flai serve starts the analyzer when you Run it, and when analysis.schedule comes round.",
+        "activity": {
+          "kind": "analyzer",
+          "accrued_cost": 0,
+          "accrued_seconds": 0,
+          "tasks_completed": 0,
+          "last_run": "",
+          "path": "wip/agents/analyzer.md",
+          "entries": []
+        },
+        "page": {
+          "page": 1,
+          "size": 20,
+          "total": 0
+        },
+        "runs": []
+      }
+    },
+    {
       "name": "The assistant, with no Runs tab and its runs as its Activity",
       "props": {
         "kind": "assistant",

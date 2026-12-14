@@ -6,12 +6,15 @@
 	// stands for the role page's Run, which it does not show. Its Overview has whether the plan host
 	// action is on and how to turn it on, and the run under way with its item and its stream; its runs,
 	// each with its item and what it cost and how it went, its settings, and its log a page at a time
-	// are tabs; the rest is the role page's.
+	// are tabs; the rest is the role page's. The planner is on only while its tile on the Agents page
+	// is (S-0963): while its block is on there and the plan host action is on. While it is off, the
+	// form is disabled, says which of the two is off, and links the tile that turns it on.
 	import { api } from '$lib/api';
 	import type { PlanRun } from '$lib/activity';
 	import type { PlannerView } from '$lib/planner';
 	import type { Snippet } from 'svelte';
-	import { enableCommand } from './AgentPage.svelte';
+	import { agentGate, type AgentTile } from '$lib/agents';
+	import { enableCommand, turnOnWords } from './AgentPage.svelte';
 	import LogText from './LogText.svelte';
 	import RolePage, { roleWithRuns } from './RolePage.svelte';
 
@@ -20,7 +23,8 @@
 		onplanned,
 		onpage,
 		error = null,
-		settings
+		settings,
+		tiles = null
 	}: {
 		view: PlannerView;
 		onplanned?: () => void;
@@ -30,6 +34,11 @@
 		error?: string | null;
 		/** The planner's settings, the Settings tab (S-0533). */
 		settings?: Snippet;
+		/**
+		 * The project's agents as the Agents page shows them (settingsTiles), so that the planner is on
+		 * only while its tile is (S-0963); null while not known, when its host action alone decides.
+		 */
+		tiles?: readonly AgentTile[] | null;
 	} = $props();
 
 	/** The planner as the role page reads a role, from its file and from what the view says. */
@@ -47,6 +56,9 @@
 			view.runs
 		)
 	);
+
+	/** How the planner stands as its tile on the Agents page says. */
+	const gate = $derived(agentGate(tiles, view.plan_enabled, { name: 'planner', label: 'Planner' }));
 
 	let id = $state('');
 	let said = $state<string | null>(null);
@@ -91,21 +103,26 @@
 				class="w-40 rounded border border-line-strong bg-surface px-2 py-1 font-mono"
 				placeholder="E-0001 or S-0001"
 				bind:value={id}
-				disabled={!view.plan_enabled}
+				disabled={!gate.on}
 				data-testid="planner-id"
 			/>
 			<button
 				type="submit"
 				class="rounded border border-line-strong px-2 py-1 hover:bg-raised disabled:opacity-60"
-				disabled={!view.plan_enabled || planning}
+				disabled={!gate.on || planning}
 				data-testid="planner-plan">{planning ? 'Planning…' : 'Plan'}</button
 			>
 		</form>
-		{#if !view.plan_enabled}
+		{#if !gate.on}
 			<p class="mt-2 text-muted" data-testid="planner-form-off">
-				The plan host action is off for this project, so flai serve cannot plan here. {@render enableCommand(
-					'plan'
-				)}
+				{#if !gate.actionOn}
+					The plan host action is off for this project, so flai serve cannot plan here. {@render enableCommand(
+						'plan'
+					)}
+				{:else if gate.blockOff}
+					The {gate.blockOff.label} is turned off on the Agents page, so flai serve cannot plan here.
+				{/if}
+				{@render turnOnWords(gate, 'plan')}
 			</p>
 		{/if}
 		{#if said}
@@ -125,4 +142,5 @@
 	on="flai serve starts the planner when you ask."
 	actions={planForm}
 	{settings}
+	{tiles}
 />

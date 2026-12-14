@@ -1,7 +1,10 @@
 // S-0949: the Agents settings page's tiles, one per agent of the project, built from settings.get,
 // and what a change in an agent's pane writes through settings.manifest and settings.default_agent.
+// S-0963: agentGate, how an agent's own page says it stands, as its tile does, and tileHref, the
+// address of its tile.
 import { describe, expect, it } from 'vitest';
 import {
+	agentGate,
 	agentPaneForm,
 	agentSave,
 	agentTiles,
@@ -10,6 +13,7 @@ import {
 	harnessText,
 	modelText,
 	paneRefusals,
+	tileHref,
 	type AgentPaneForm,
 	type AgentTile
 } from './agents';
@@ -531,5 +535,99 @@ describe("where flai's refusals are said in the pane (S-0949)", () => {
 		];
 		const fields = paneRefusals(t, refused).map((r) => r.field);
 		expect(fields).toEqual(['enabled', 'harness', 'model', 'options', 'agent']);
+	});
+});
+
+/** The project's agents as the Agents page shows them, from settings.get's agents alone. */
+const gateTiles = (agents: AgentUse[]) =>
+	agentTiles({
+		agent: { name: '', command: [], harnesses: {}, agents }
+	} as unknown as SettingsView['host']);
+const gateUse = (key: string, over: Partial<AgentUse> = {}): AgentUse => ({
+	key,
+	harness: '',
+	resolved: '',
+	model: '',
+	enabled: true,
+	...over
+});
+const PLANNER = { name: 'planner', label: 'Planner' };
+const STORY = { name: 'story-agent', label: 'Story agent' };
+
+describe('agentGate (S-0963)', () => {
+	it('is on only while the tile is: its block on and its host action on', () => {
+		const tiles = gateTiles([gateUse('planning.agent', { action: 'plan', action_on: true })]);
+		expect(agentGate(tiles, true, PLANNER)).toEqual({
+			on: true,
+			blockOff: null,
+			actionOn: true,
+			turnOn: PLANNER,
+			wakes: false
+		});
+	});
+
+	it('is off, as its tile is, while its block is off and its host action on', () => {
+		const tiles = gateTiles([
+			gateUse('planning.agent', { enabled: false, action: 'plan', action_on: true })
+		]);
+		expect(tiles.find((t) => t.name === 'planner')!.enabled).toBe(false);
+		expect(agentGate(tiles, true, PLANNER)).toEqual({
+			on: false,
+			blockOff: PLANNER,
+			actionOn: true,
+			turnOn: PLANNER,
+			wakes: false
+		});
+	});
+
+	it("takes the host action's state from the tile when flai names it there", () => {
+		// flai leaves action_on out while the action is off
+		const tiles = gateTiles([gateUse('planning.agent', { action: 'plan' })]);
+		expect(tiles.find((t) => t.name === 'planner')!.enabled).toBe(false);
+		const g = agentGate(tiles, true, PLANNER);
+		expect(g).toMatchObject({ on: false, blockOff: null, actionOn: false, wakes: true });
+	});
+
+	it('leaves it to the host action without tiles, or when flai names no action', () => {
+		expect(agentGate(null, false, PLANNER)).toMatchObject({ on: false, wakes: true });
+		expect(agentGate(null, true, PLANNER).on).toBe(true);
+		const older = gateTiles([gateUse('planning.agent')]);
+		expect(agentGate(older, false, PLANNER)).toMatchObject({ on: false, actionOn: false });
+	});
+
+	it("needs the story agent's tile on for a sub-agent, which that tile turns on", () => {
+		const explorer = { name: 'explorer', label: 'Explorer' };
+		const off = gateTiles([
+			gateUse('agent', { enabled: false, action: 'agent', action_on: true }),
+			gateUse('agent.roles.explore')
+		]);
+		expect(agentGate(off, true, explorer, STORY)).toMatchObject({
+			on: false,
+			blockOff: STORY,
+			turnOn: STORY
+		});
+		const asleep = gateTiles([
+			gateUse('agent', { action: 'agent' }),
+			gateUse('agent.roles.explore')
+		]);
+		expect(agentGate(asleep, true, explorer, STORY)).toMatchObject({
+			on: false,
+			blockOff: null,
+			turnOn: STORY,
+			wakes: true
+		});
+		const own = gateTiles([
+			gateUse('agent', { action: 'agent', action_on: true }),
+			gateUse('agent.roles.explore', { enabled: false })
+		]);
+		expect(agentGate(own, true, explorer, STORY)).toMatchObject({
+			on: false,
+			blockOff: explorer,
+			turnOn: explorer
+		});
+	});
+
+	it("addresses a tile by its pane's hash on the Agents page", () => {
+		expect(tileHref('story-agent')).toBe('/settings/agents#story-agent');
 	});
 });

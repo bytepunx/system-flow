@@ -1,5 +1,6 @@
 <script module lang="ts">
 	import type { AgentRun } from '$lib/activity';
+	import { agentGate, tileHref, type AgentGate } from '$lib/agents';
 	import type { RunCosted, RunSpan } from '$lib/strategic';
 
 	type StrategicFields = Pick<AgentRun, 'agent' | 'command' | 'harness' | 'model' | 'why' | 'log'>;
@@ -9,15 +10,23 @@
 
 	/** The words and the command that turn a host action on, for a line that says it is off. */
 	export { enableCommand };
+
+	/**
+	 * The words, with a link, that name the tile on the Agents page that turns an agent on; a
+	 * snippet, so it stays in a component while the gate it is given is $lib/agents' (S-0963).
+	 */
+	export { turnOnWords };
 </script>
 
 <script lang="ts" generics="R extends StrategicRun">
 	// One page for every strategic agent (S-0947): the Orchestration, Planning, and Analysis pages and
-	// each defined role's. Its header names the agent, says in a word how it stands (Off while its host
-	// action is off, Held while the operator holds it stopped, Running while a run is under way, Idle
-	// otherwise), holds the operator's controls, and says where the page reads from. A failed reload
-	// says so under the header, above what was last shown. Its sections are tabs: Overview, with the
-	// host action and the command that turns it on, the run under way with its stream, and the
+	// each defined role's. Its header names the agent, says in a word how it stands (Off while its
+	// block is turned off on the Agents page or its host action is off, as its tile there says, S-0963;
+	// Held while the operator holds it stopped, Running while a run is under way, Idle otherwise),
+	// holds the operator's controls, and says where the page reads from. A failed reload says so under
+	// the header, above what was last shown. Its sections are tabs: Overview, with the host action,
+	// which of the two is off, and the tile on the Agents page that turns it on, with the command that
+	// turns the action on, the run under way with its stream, and the
 	// sections a page adds; Runs, each past run with its cost and how it went, unless the page leaves
 	// it out; the tabs a page adds; Settings, when the page has any; and Activity, the agent's log one
 	// page at a time, or what the page gives in its place, as the assistant's its runs (S-0956). The selected
@@ -47,6 +56,7 @@
 		intro,
 		action,
 		enabled,
+		gate,
 		held = false,
 		on,
 		activity,
@@ -78,6 +88,11 @@
 		action: string;
 		/** Whether that host action is on for the project. */
 		enabled: boolean;
+		/**
+		 * How the agent stands as its tile on the Agents page says (agentGate), in place of enabled;
+		 * without it, the host action alone decides, and the agent's own tile, kind, turns it on.
+		 */
+		gate?: AgentGate;
 		/** Whether the operator holds the agent stopped (the orchestrator only). */
 		held?: boolean;
 		/** What the action's state says after "On:" while it is on. */
@@ -122,13 +137,17 @@
 
 	const current = $derived(currentRun(runs));
 	const past = $derived(pastRuns(runs, activity.entries));
+	const g = $derived(gate ?? agentGate(null, enabled, { name: kind, label: title }));
 
 	/** How the agent stands, in a word, with what the word means. */
 	const standing = $derived.by(() => {
-		if (!enabled)
+		if (!g.on)
 			return {
 				word: 'Off',
-				says: `the ${action} host action is off`,
+				says:
+					g.blockOff && g.actionOn
+						? `the ${g.blockOff.label} is turned off on the Agents page`
+						: `the ${action} host action is off`,
 				hue: 'bg-warn-soft text-warn'
 			};
 		if (held)
@@ -168,14 +187,37 @@
 	<code class="rounded bg-ground px-1 text-ink">flai serve enable {name}</code>.
 {/snippet}
 
+<!-- where an agent that is off is turned on: its tile on the Agents page (S-0963) -->
+{#snippet turnOnWords(at: AgentGate, hostAction: string)}
+	Turn the {at.turnOn.label} on at
+	<!-- eslint-disable svelte/no-navigation-without-resolve -- tileHref resolve()s the page; only the tile's hash is added -->
+	<a class="underline" href={tileHref(at.turnOn.name)} data-testid="agents-tile-link"
+		>its tile on the Agents page</a
+	>{at.wakes ? `, which turns the ${hostAction} host action on too` : ''}.
+	<!-- eslint-enable svelte/no-navigation-without-resolve -->
+{/snippet}
+
 {#snippet overview()}
 	<div class="space-y-4">
 		<section class="rounded border border-line bg-surface p-4" data-testid="{kind}-action">
 			<h2 class="font-semibold text-ink">The {action} host action</h2>
-			{#if !enabled}
+			{#if !g.actionOn}
 				<p class="mt-1 text-warn" data-testid="{kind}-action-off">
 					Off: flai serve starts no {kind} for this project. {@render enableCommand(action)}
 				</p>
+			{/if}
+			{#if g.blockOff}
+				<p class="mt-1 text-warn" data-testid="{kind}-block-off">
+					{#if g.actionOn}
+						Off: the {g.blockOff.label} is turned off on the Agents page, so flai serve starts no {kind}
+						for this project, though the {action} host action is on.
+					{:else}
+						The {g.blockOff.label} is turned off on the Agents page too.
+					{/if}
+				</p>
+			{/if}
+			{#if !g.on}
+				<p class="mt-1" data-testid="{kind}-turn-on">{@render turnOnWords(g, action)}</p>
 			{:else if actionState}
 				{@render actionState()}
 			{:else}

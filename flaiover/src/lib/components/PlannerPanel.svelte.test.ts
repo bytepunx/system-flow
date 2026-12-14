@@ -3,16 +3,21 @@
 // form that asks flai serve to plan an epic or a story.
 // S-0947: on the shared agent page, its header names it, says how it stands, and holds the form; its
 // runs, its settings, and its log a page at a time are tabs, kept in ?tab=.
+// S-0963: given the project's agents as the Agents page shows them, it is on only while its tile
+// is: Off while its block is turned off there, though the host action is on, its controls disabled
+// saying so and linking its tile; Off while the tile says the host action is off.
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createRawSnippet, flushSync, mount, unmount } from 'svelte';
 import type { PlanRun } from '$lib/activity';
 import type { PlannerView } from '$lib/planner';
+import { agentTiles } from '$lib/agents';
+import type { AgentUse, SettingsView } from '$lib/settings';
 
 const api = vi.fn();
 vi.mock('$lib/api', () => ({ api: (...args: unknown[]) => api(...args) }));
 vi.mock('$app/paths', () => ({
 	resolve: (route: string, params: Record<string, string> = {}) =>
-		route.replace('[id]', params.id ?? '')
+		route.replace('[id]', params.id ?? '').replace('[page]', params.page ?? '')
 }));
 const at = vi.hoisted(() => ({ url: new URL('http://localhost/workflow/planner') }));
 vi.mock('$app/state', () => ({
@@ -25,6 +30,21 @@ vi.mock('$app/state', () => ({
 vi.mock('$app/navigation', () => ({ goto: vi.fn() }));
 
 import PlannerPanel from './PlannerPanel.svelte';
+
+/** The tiles of settings.get's agents with the planner's block on or off, its host action on or off. */
+const tiles = (enabled: boolean, actionOn: boolean) => {
+	const own: AgentUse = {
+		key: 'planning.agent',
+		harness: '',
+		resolved: '',
+		model: '',
+		enabled,
+		action: 'plan',
+		...(actionOn ? { action_on: true } : {})
+	};
+	const host = { agent: { name: '', command: [], harnesses: {}, agents: [own] } };
+	return agentTiles(host as unknown as SettingsView['host']);
+};
 
 const settle = async () => {
 	for (let i = 0; i < 10; i++) await new Promise((r) => setTimeout(r, 0));
@@ -178,7 +198,40 @@ describe('the planner panel (S-0259)', () => {
 		expect((one('planner-plan') as HTMLButtonElement).disabled).toBe(true);
 		const why = one('planner-form-off')!;
 		expect(text(why)).toContain('The plan host action is off for this project');
+		expect(text(why)).toContain('which turns the plan host action on too');
 		expect(why.querySelector('code')!.textContent).toBe('flai serve enable plan');
+	});
+
+	it('is Off, as its tile is, while its block is off on the Agents page, and disables the form', async () => {
+		const t = tiles(false, true);
+		expect(t.find((x) => x.name === 'planner')!.enabled).toBe(false);
+		await show(view(), '', { tiles: t });
+		expect(text(one('planner-state'))).toBe('Off');
+		expect(one('planner-action-off')).toBeNull();
+		expect((one('planner-id') as HTMLInputElement).disabled).toBe(true);
+		expect((one('planner-plan') as HTMLButtonElement).disabled).toBe(true);
+		const why = one('planner-form-off')!;
+		expect(text(why)).toBe(
+			'The Planner is turned off on the Agents page, so flai serve cannot plan here. Turn the Planner on at its tile on the Agents page.'
+		);
+		expect(why.querySelector('a')!.getAttribute('href')).toBe('/settings/agents#planner');
+	});
+
+	it('is Off, as its tile is, while its tile says the plan host action is off', async () => {
+		await show(view(), '', { tiles: tiles(true, false) });
+		expect(text(one('planner-state'))).toBe('Off');
+		expect(text(one('planner-action-off'))).toContain('flai serve enable plan');
+		expect((one('planner-plan') as HTMLButtonElement).disabled).toBe(true);
+		expect(one('planner-turn-on')!.querySelector('a')!.getAttribute('href')).toBe(
+			'/settings/agents#planner'
+		);
+	});
+
+	it('is on while its tile is', async () => {
+		await show(view(), '', { tiles: tiles(true, true) });
+		expect(text(one('planner-state'))).toBe('Idle');
+		expect((one('planner-plan') as HTMLButtonElement).disabled).toBe(false);
+		expect(one('planner-form-off')).toBeNull();
 	});
 
 	it('shows the run under way, linked to its item, with its stream asked with ?plan', async () => {

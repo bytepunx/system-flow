@@ -6,12 +6,15 @@
 	// read apart, on arrival, after a save, and when system-flow.yaml changes, so that a reload of the
 	// orchestrator does not refill the form while the operator types. Its log is read a page at a time
 	// (S-0947), first at the page size kept for the session, and every reload asks the page asked last.
+	// The tiles of the Agents page come with the settings, and the page is on only while the orchestrator's
+	// tile is (S-0963).
 	import { api } from '$lib/api';
 	import { onMount } from 'svelte';
 	import { debounced, follow, listen } from '$lib/events';
 	import OrchestratorPanel from '$lib/components/OrchestratorPanel.svelte';
 	import StrategicSettings from '$lib/components/StrategicSettings.svelte';
 	import { activityQuery, keptPageSize, type OrchestratorView } from '$lib/strategic';
+	import { settingsTiles, type AgentTile } from '$lib/agents';
 	import type { SettingsView, StrategicSettings as Strategic } from '$lib/settings';
 
 	/** What flai serve's agent event names for the orchestrator (ORCHESTRATOR in $lib/server/agent). */
@@ -22,6 +25,8 @@
 	/** The page of the log asked for, at the size kept for the session; a reload asks it again. */
 	let asked = $state({ page: 1, size: keptPageSize() });
 	let strategic = $state<Strategic | null>(null);
+	/** The project's agents as the Agents page shows them, for the page's state (S-0963). */
+	let tiles = $state<AgentTile[] | null>(null);
 	let settingsRead = $state(false);
 	let settingsError = $state<string | null>(null);
 
@@ -31,6 +36,7 @@
 			const body = await r.json().catch(() => ({}));
 			if (!r.ok) throw new Error(body.error ?? r.statusText);
 			strategic = (body as SettingsView).host?.strategic ?? null;
+			tiles = settingsTiles(body as SettingsView);
 			settingsRead = true;
 			settingsError = null;
 		} catch (e) {
@@ -121,5 +127,6 @@
 			void load();
 		}}
 		{settings}
+		{tiles}
 	/>
 {/if}

@@ -214,6 +214,23 @@ const backend = (o: OrchestratorView, settings: SettingsView = settingsGet(true)
 		answer(200, url.startsWith('/api/orchestrator') ? o : settings)
 	);
 
+/** settings.get's answer with the agent's block on or off on the Agents page, its host action on (S-0963). */
+const gated = (enabled: boolean): SettingsView => {
+	const s = settingsGet(true);
+	s.host!.agent.agents = [
+		{
+			key: 'orchestration.agent',
+			harness: '',
+			resolved: '',
+			model: '',
+			enabled,
+			action: 'orchestrate',
+			action_on: true
+		}
+	];
+	return s;
+};
+
 describe('the orchestrator page (S-0228)', () => {
 	let c: ReturnType<typeof mount> | undefined;
 	afterEach(() => {
@@ -232,6 +249,20 @@ describe('the orchestrator page (S-0228)', () => {
 		c = mount(OrchestratorPage, { target: document.body });
 		await settle();
 	};
+
+	it('is Off while its tile on the Agents page is, and on again once system-flow.yaml turns it on', async () => {
+		let on = false;
+		api.mockImplementation(async (url: string) =>
+			answer(200, url.startsWith('/api/orchestrator') ? view() : gated(on))
+		);
+		await show();
+		expect(q('orchestrator-state')!.textContent).toBe('Off');
+		expect(q('orchestrator-block-off')).not.toBeNull();
+		on = true;
+		changed('system-flow.yaml', 'project');
+		await settle();
+		expect(q('orchestrator-state')!.textContent).toBe('Idle');
+	});
 
 	it('loads the orchestrator and shows it under its header', async () => {
 		backend(view({ held: true }));
