@@ -3,12 +3,18 @@ id: T-4082
 type: task
 nature: improvement
 title: Skip a story in review an open thread holds in flai serve's own rebase and resolve request, with a test of S-0940's case
-status: backlog
+status: in-progress
 parent: S-0961
 owner: alex
 created: 2026-12-14T20:34:39Z
-updated: 2026-12-14T20:34:39Z
-transitions: []
+updated: 2026-12-14T21:55:35Z
+transitions:
+  - to: ready
+    at: 2026-12-14T21:55:35Z
+    by: agent-S-0961
+  - to: in-progress
+    at: 2026-12-14T21:55:35Z
+    by: agent-S-0961
 stream: S-0961
 tags: [flai, serve]
 touches: [flai/internal/serve/autoresolve.go, flai/internal/serve/autoresolve_test.go, flai/internal/preview/orchestrator.go]
