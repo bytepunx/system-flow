@@ -215,7 +215,7 @@ func newThreadResolveCmd(a *app) *cobra.Command {
 		Short: "Close a thread, or every thread left open on a finished item",
 		Long: `Closes a thread, with a dated entry "Resolved: <reason>", or "Resolved." without --reason.
 
---finished takes no thread ID: it resolves every thread open or answered on a finished item (ADR-0365, S-0965), which nobody works, so nobody reads the thread. A thread's item is the one its anchor names, by its ID, its file's path, or a story's narrative, live or archived, else the story its story field names, as on a thread flai moved to system-flow.yaml. An epic or a story is finished when it is done, cancelled, or archived; a task when it is cancelled or archived, or when its story is finished. A task done while its story is still open is not: the story's acceptance resolves its threads then.
+--finished takes no thread ID: it resolves every thread open or answered on a finished item (ADR-0377), which nobody works, so nobody reads the thread. A thread's item is the one its anchor names, by its ID, its file's path, or a story's narrative, live or archived, else the story its story field names, as on a thread flai moved to system-flow.yaml. An epic or a story is finished when it is done, cancelled, or archived; a task when it is cancelled or archived, or when its story is finished. A task done while its story is still open is not: the story's acceptance resolves its threads then.
 
 Each thread is resolved with the words flai accept, a cancellation, and flai archive use: "Resolved: <id> was archived" when the item's file is in the archive, "<id> was accepted" when it is done, and "<id> was cancelled" when it is cancelled. On a task whose story finished, <id> is the story. The narratives of their stories are mirrored. flai check's threads.archived names the same threads. --dry-run names what it would resolve, each with its item and reason, and writes nothing. --json gives the threads in resolved_threads, with each one's item, state, and reason under threads, and dry_run.`,
 		Example: `  flai thread resolve TH-0012 --reason "Settled in ADR-0090."
@@ -260,7 +260,7 @@ Each thread is resolved with the words flai accept, a cancellation, and flai arc
 	}
 	c.Flags().StringVar(&by, "by", "", "who resolves it (default: FLAI_AGENT, then config author)")
 	c.Flags().StringVar(&reason, "reason", "", "what settled it")
-	c.Flags().BoolVar(&finished, "finished", false, "resolve every thread open or answered on a done, cancelled, or archived item, or on a task whose story is, instead of one thread (ADR-0365)")
+	c.Flags().BoolVar(&finished, "finished", false, "resolve every thread open or answered on a done, cancelled, or archived item, or on a task whose story is, instead of one thread (ADR-0377)")
 	c.Flags().BoolVar(&dryRun, "dry-run", false, "with --finished: name the threads it would resolve and write nothing")
 	return c
 }

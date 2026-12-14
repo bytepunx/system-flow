@@ -2306,9 +2306,9 @@ flai formula stop <S-nnnn> --step <id> --exit <n> [flags]
 
 Record that a step of a formula's instance exited with one of the exits its stop lists, which stop the run cleanly rather than fail the step (ADR-0271). The step's output comes from --output, a file, or standard input.
 
-In one change it moves the step's task to done, unblocking it first when it is blocked, with "Stopped the run with exit &lt;n&gt;:" and the output's last 40 lines in its Notes; moves every other step task of the instance not done to cancelled with the reason "step &lt;id&gt; stopped the run with exit &lt;n&gt;"; ticks the step's acceptance criterion, and ticks each cancelled step's with "(skipped: step &lt;id&gt; stopped the run with exit &lt;n&gt;)" after its text; and writes one line naming the tasks it skipped to the story's Notes and to its narrative's log. It commits nothing: the instance's agent then closes the story out and moves it to review, asking nothing.
+In one change it moves the step's task to done, unblocking it first when it is blocked, with "Stopped the run with exit &lt;n&gt;:" and the output's last 40 lines in its Notes; moves every other step task of the instance not done to cancelled with the reason "step &lt;id&gt; stopped the run with exit &lt;n&gt;"; ticks the step's acceptance criterion, and ticks each cancelled step's with "(skipped: step &lt;id&gt; stopped the run with exit &lt;n&gt;)" after its text; and writes one line naming the tasks it skipped to the story's Notes and to its narrative's log. Last, it resolves each thread open or answered on a step task it cancelled, as a cancellation with flai move does (ADR-0365). It commits nothing: the instance's agent then closes the story out and moves it to review, asking nothing.
 
-It refuses, writing nothing, a story that is no formula's instance or is not in progress; an instance whose formula file is gone or has a problem flai check reports; a step the formula does not have; an exit of 0 or one the step's stop does not list; a step whose task is not in progress, or waits for a task not done; and an instance with a task done in a layer after the step's, since the run went on past it. An agent flai serve started runs it only for the instance it works. --json gives {story, step, exit, done, cancelled, ticked, skipped, logged}.
+It refuses, writing nothing, a story that is no formula's instance or is not in progress; an instance whose formula file is gone or has a problem flai check reports; a step the formula does not have; an exit of 0 or one the step's stop does not list; a step whose task is not in progress, or waits for a task not done; and an instance with a task done in a layer after the step's, since the run went on past it. An agent flai serve started runs it only for the instance it works. --json gives {story, step, exit, done, cancelled, ticked, skipped, logged, resolved\_threads}.
 
 Examples:
 
@@ -6202,7 +6202,7 @@ Subcommands:
 - [list](#flai-thread-list): List threads; unresolved by default
 - [new](#flai-thread-new): Open a thread on a document, a heading in it, or a work item
 - [reply](#flai-thread-reply): Add an entry; answered when someone other than the opener replies, unless it is a recommendation
-- [resolve](#flai-thread-resolve): Close a thread
+- [resolve](#flai-thread-resolve): Close a thread, or every thread left open on a finished item
 - [show](#flai-thread-show): Print a thread with its entries
 
 #### flai thread confirm
@@ -6308,10 +6308,24 @@ Flags:
 
 #### flai thread resolve
 
-Close a thread.
+Close a thread, or every thread left open on a finished item.
 
 ```text
-flai thread resolve <id> [flags]
+flai thread resolve <id> | resolve --finished [flags]
+```
+
+Closes a thread, with a dated entry "Resolved: &lt;reason&gt;", or "Resolved." without --reason.
+
+--finished takes no thread ID: it resolves every thread open or answered on a finished item (ADR-0377), which nobody works, so nobody reads the thread. A thread's item is the one its anchor names, by its ID, its file's path, or a story's narrative, live or archived, else the story its story field names, as on a thread flai moved to system-flow.yaml. An epic or a story is finished when it is done, cancelled, or archived; a task when it is cancelled or archived, or when its story is finished. A task done while its story is still open is not: the story's acceptance resolves its threads then.
+
+Each thread is resolved with the words flai accept, a cancellation, and flai archive use: "Resolved: &lt;id&gt; was archived" when the item's file is in the archive, "&lt;id&gt; was accepted" when it is done, and "&lt;id&gt; was cancelled" when it is cancelled. On a task whose story finished, &lt;id&gt; is the story. The narratives of their stories are mirrored. flai check's threads.archived names the same threads. --dry-run names what it would resolve, each with its item and reason, and writes nothing. --json gives the threads in resolved\_threads, with each one's item, state, and reason under threads, and dry\_run.
+
+Examples:
+
+```bash
+flai thread resolve TH-0012 --reason "Settled in ADR-0090."
+flai thread resolve --finished --dry-run
+flai thread resolve --finished
 ```
 
 Flags:
@@ -6319,6 +6333,8 @@ Flags:
 | Flag | Meaning |
 |------|---------|
 | `--by` string | who resolves it (default: FLAI\_AGENT, then config author) |
+| `--dry-run` | with --finished: name the threads it would resolve and write nothing |
+| `--finished` | resolve every thread open or answered on a done, cancelled, or archived item, or on a task whose story is, instead of one thread (ADR-0377) |
 | `--reason` string | what settled it |
 
 #### flai thread show
