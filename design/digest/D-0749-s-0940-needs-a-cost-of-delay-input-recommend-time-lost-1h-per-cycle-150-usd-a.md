@@ -9,7 +9,7 @@ date: 2026-12-11
 status: active
 absorbed_by: ""
 asked_again: []
-cited: []
+cited: [S-0962]
 ---
 
 # D-0749 S-0940 needs a cost of delay input: recommend time lost 1h per cycle (150 USD a week): Recommended: set `time_lost_per_cycle: 1h` on S-0940 (150 USD a week), as the planner recommends

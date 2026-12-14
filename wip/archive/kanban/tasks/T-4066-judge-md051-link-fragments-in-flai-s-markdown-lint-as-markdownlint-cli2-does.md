@@ -25,14 +25,14 @@ usage:
   source: log
   seconds: 1043
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 68
-      output: 273
-      cache_read: 2928093
-      cache_write: 269045
-      cost: 1.2824
+      input: 54
+      output: 20748
+      cache_read: 3103520
+      cache_write: 153001
+      cost: 1.9004
 ---
 # T-4066 Judge MD051 link fragments in flai's markdown lint as markdownlint-cli2 does
 

@@ -26,14 +26,14 @@ usage:
   source: log
   seconds: 1341
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 28
-      output: 145
-      cache_read: 791138
-      cache_write: 112330
-      cost: 0.3624
+      input: 15
+      output: 5863
+      cache_read: 877019
+      cache_write: 43236
+      cost: 0.537
 ---
 # T-4068 Put a fragment link in a code span where flai serve quotes a run's reply into an activity summary
 

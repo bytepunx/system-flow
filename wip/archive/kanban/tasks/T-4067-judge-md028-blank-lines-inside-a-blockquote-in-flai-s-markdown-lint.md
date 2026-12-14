@@ -26,14 +26,14 @@ usage:
   source: log
   seconds: 1315
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 46
-      output: 243
-      cache_read: 1531607
-      cache_write: 229970
-      cost: 0.7066
+      input: 30
+      output: 11432
+      cache_read: 1710000
+      cache_write: 84302
+      cost: 1.0471
 ---
 # T-4067 Judge MD028 blank lines inside a blockquote in flai's markdown lint
 

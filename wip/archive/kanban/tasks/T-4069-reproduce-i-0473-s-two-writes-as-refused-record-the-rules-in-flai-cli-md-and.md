@@ -24,16 +24,16 @@ touches: [flai/internal/workitem/lint_test.go, flai/internal/digest/write_test.g
 after: [T-4067, T-4068]
 usage:
   source: log
-  seconds: 495
+  seconds: 498
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 40
-      output: 264
-      cache_read: 1463112
-      cache_write: 116664
-      cost: 0.6337
+      input: 27
+      output: 10252
+      cache_read: 1533523
+      cache_write: 75601
+      cost: 0.939
 ---
 # T-4069 Reproduce I-0473's two writes as refused, record the rules in flai-cli.md, and close I-0473
 

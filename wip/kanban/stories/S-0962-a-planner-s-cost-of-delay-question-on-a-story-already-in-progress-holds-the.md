@@ -6,7 +6,7 @@ title: "A planner's cost of delay question on a story already in progress holds 
 status: in-progress
 owner: alex
 created: 2026-12-14T20:13:59Z
-updated: 2026-12-14T21:27:33Z
+updated: 2026-12-14T21:41:00Z
 transitions:
   - to: ready
     at: 2026-12-14T20:41:58Z
@@ -16,16 +16,34 @@ transitions:
     by: agent-S-0962
 tags: [flai, template]
 topics: [planning, orchestration]
-touches: [flai/internal/planning/cod.go, flai/internal/planning/cod_test.go, flai/cmd/cod_test.go, design/workflows/roles/planner.md, template/root/design/workflows/roles/planner.md, flai/internal/roles/baseline/planner.md, design/workflows/roles/orchestrator.md, template/root/design/workflows/roles/orchestrator.md, flai/internal/roles/baseline/orchestrator.md, flai/internal/roles/baseline_test.go, flai/internal/roles/start_test.go, flai/internal/harness/harness_test.go, design/conventions/strategic-agents.md, template/root/design/conventions/strategic-agents.md, design/system/strategic-agents.md, docs/users/flai.md, template/CHANGELOG.md, design/issues/I-0475-a-planner-s-cost-of-delay-question-on-a-story-already-in-progress-holds-the.md, design/issues/summary.md]
+touches: [flai/internal/planning/cod.go, flai/internal/planning/cod_test.go, flai/cmd/cod_test.go, design/workflows/roles/planner.md, template/root/design/workflows/roles/planner.md, flai/internal/roles/baseline/planner.md, design/workflows/roles/orchestrator.md, template/root/design/workflows/roles/orchestrator.md, flai/internal/roles/baseline/orchestrator.md, flai/internal/roles/start_test.go, flai/internal/harness/harness_test.go, design/conventions/strategic-agents.md, template/root/design/conventions/strategic-agents.md, design/system/strategic-agents.md, docs/users/flai.md, template/CHANGELOG.md, design/issues/I-0475-a-planner-s-cost-of-delay-question-on-a-story-already-in-progress-holds-the.md, design/issues/summary.md, docs/users/flai-reference.md, flai/cmd/cod.go]
 agent:
   harness: claude-code
   model: claude-opus-5-5
   config:
     effort: high
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 1165
+  estimated: true
+  priced_by: estimate
+  turns:
+    - day: 2026-12-14
+      ceremony: 2
+      work: 30
+  subagents:
+    - type: general-purpose
+      runs: 3
+      calls: 58
+      cost: 1.3339
+      last: 2026-12-14T21:41:34Z
+  models:
+    - model: claude-opus-5-5
+      input: 198
+      output: 1179
+      cache_read: 10046656
+      cache_write: 626540
+      cost: 4.2815
   strategic:
     - kind: planner
       seconds: 155

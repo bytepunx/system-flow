@@ -1,9 +1,9 @@
 ---
 kind: orchestrator
-accrued_cost: 2450.4938
-accrued_seconds: 1613433
-tasks_completed: 5306
-last_run: 2026-12-14T21:29:28Z
+accrued_cost: 2450.9831
+accrued_seconds: 1613522
+tasks_completed: 5310
+last_run: 2026-12-14T21:31:05Z
 ---
 
 # Orchestrator activity
@@ -37182,6 +37182,34 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: S-0963
 - Seconds: 71
 - Cost: 0.2962 USD, estimated
+
+### 2026-12-14T21:29:58Z
+
+- Summary: Published S-0963 under the threshold policy (count 1 at threshold 1, value 25 USD/week): flai 1.122.0 to 1.122.1 (flai/v1.122.1), flaiover 0.73.1 to 0.74.0 (flaiover/v0.74.0), pushed.
+- Items: S-0963
+- Seconds: 30
+- Cost: 0.0407 USD, estimated
+
+### 2026-12-14T21:30:26Z
+
+- Summary: I accepted S-0963 and published it in a release. That covers both reasons this run was started for, so the run ends here.
+- Items: none
+- Seconds: 28
+- Cost: 0.2306 USD, estimated
+
+### 2026-12-14T21:30:42Z
+
+- Summary: Release-due on S-0963: release_evaluate (threshold, value 1000 USD/count 1) not met, count 0, value 0, nothing pending; S-0963 was already released by an earlier publish, so no publish.
+- Items: S-0963
+- Seconds: 8
+- Cost: 0.0789 USD, estimated
+
+### 2026-12-14T21:31:05Z
+
+- Summary: I didn't publish a release for S-0963, because nothing is waiting to be released.
+- Items: none
+- Seconds: 23
+- Cost: 0.1391 USD, estimated
 
 ## Refusals
 

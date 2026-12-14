@@ -3,14 +3,17 @@ id: S-0961
 type: story
 nature: improvement
 title: flai serve asks for rebase and resolve of a story in review that an open thread holds, so S-0940 ran six more close-outs, integration tier and all, while it could not be accepted
-status: ready
+status: in-progress
 owner: alex
 created: 2026-12-14T20:13:58Z
-updated: 2026-12-14T20:42:02Z
+updated: 2026-12-14T21:53:43Z
 transitions:
   - to: ready
     at: 2026-12-14T20:35:38Z
     by: orchestrator
+  - to: in-progress
+    at: 2026-12-14T21:53:43Z
+    by: agent-S-0961
 tags: [flai, serve]
 topics: [review]
 touches: [flai/internal/serve/autoresolve.go, flai/internal/serve/autoresolve_test.go, flai/internal/preview/orchestrator.go, design/adrs, design/adrs/README.md, design/system/flai-cli.md, docs/users/flai.md, design/issues/I-0474-flai-serve-asks-for-rebase-and-resolve-of-a-story-in-review-that-an-open-thread.md, design/issues/summary.md]
@@ -20,9 +23,21 @@ agent:
   config:
     effort: high
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 78
+  estimated: true
+  priced_by: estimate
+  turns:
+    - day: 2026-12-14
+      ceremony: 2
+      work: 15
+  models:
+    - model: claude-opus-5-5
+      input: 40
+      output: 201
+      cache_read: 2920359
+      cache_write: 240874
+      cost: 1.2682
   strategic:
     - kind: planner
       seconds: 18

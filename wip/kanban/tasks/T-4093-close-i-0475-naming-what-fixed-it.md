@@ -3,16 +3,37 @@ id: T-4093
 type: task
 nature: remediation
 title: Close I-0475 naming what fixed it
-status: backlog
+status: done
 parent: S-0962
 owner: alex
 created: 2026-12-14T20:38:19Z
-updated: 2026-12-14T20:38:19Z
-transitions: []
+updated: 2026-12-14T21:46:58Z
+transitions:
+  - to: ready
+    at: 2026-12-14T21:46:47Z
+    by: system-flow
+  - to: in-progress
+    at: 2026-12-14T21:46:47Z
+    by: system-flow
+  - to: done
+    at: 2026-12-14T21:46:58Z
+    by: agent-S-0962
 stream: S-0962
 tags: [flai]
 touches: [design/issues/I-0475-a-planner-s-cost-of-delay-question-on-a-story-already-in-progress-holds-the.md, design/issues/summary.md]
 after: [T-4090, T-4091, T-4092]
+usage:
+  source: log
+  seconds: 9
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-5
+      input: 6
+      output: 48
+      cache_read: 583832
+      cache_write: 2495
+      cost: 0.2352
 ---
 # T-4093 Close I-0475 naming what fixed it
 

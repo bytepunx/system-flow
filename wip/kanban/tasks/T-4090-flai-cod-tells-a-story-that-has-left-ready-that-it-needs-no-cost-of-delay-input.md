@@ -3,11 +3,11 @@ id: T-4090
 type: task
 nature: remediation
 title: flai cod tells a story that has left ready that it needs no cost of delay input
-status: in-progress
+status: done
 parent: S-0962
 owner: alex
 created: 2026-12-14T20:37:57Z
-updated: 2026-12-14T21:28:40Z
+updated: 2026-12-14T21:40:37Z
 transitions:
   - to: ready
     at: 2026-12-14T21:28:40Z
@@ -15,9 +15,24 @@ transitions:
   - to: in-progress
     at: 2026-12-14T21:28:40Z
     by: system-flow
+  - to: done
+    at: 2026-12-14T21:40:37Z
+    by: agent-S-0962
 stream: S-0962
 tags: [flai]
-touches: [flai/internal/planning/cod.go, flai/internal/planning/cod_test.go, flai/cmd/cod_test.go]
+touches: [flai/internal/planning/cod.go, flai/internal/planning/cod_test.go, flai/cmd/cod_test.go, docs/users/flai-reference.md, flai/cmd/cod.go]
+usage:
+  source: log
+  seconds: 717
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-5
+      input: 40
+      output: 219
+      cache_read: 1422400
+      cache_write: 123218
+      cost: 0.62
 ---
 # T-4090 flai cod tells a story that has left ready that it needs no cost of delay input
 

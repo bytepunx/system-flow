@@ -3,10 +3,10 @@ id: S-0960
 type: story
 nature: remediation
 title: flai's lint of what it writes in wip judges no MD051 or MD028, so a link a planner wrote in a task and the orchestrator quoted in its activity log refused four acceptances until the operator fixed the lines
-status: in-progress
+status: done
 owner: alex
 created: 2026-12-14T20:13:57Z
-updated: 2026-12-14T21:18:23Z
+updated: 2026-12-14T21:55:12Z
 transitions:
   - to: ready
     at: 2026-12-14T20:29:29Z
@@ -14,6 +14,12 @@ transitions:
   - to: in-progress
     at: 2026-12-14T20:37:26Z
     by: agent-S-0960
+  - to: review
+    at: 2026-12-14T21:53:39Z
+    by: agent-S-0960
+  - to: done
+    at: 2026-12-14T21:55:12Z
+    by: orchestrator
 tags: [flai, mdlint]
 topics: [markdown, lint]
 touches: [flai/internal/mdlint/mdlint.go, flai/internal/mdlint/rules.go, flai/internal/mdlint/fragments.go, flai/internal/mdlint/mdlint_test.go, flai/internal/mdlint/testdata/cases/link-fragments.md, flai/internal/mdlint/testdata/cases/blockquote.md, flai/internal/mdlint/testdata/cases/expected.txt, flai/internal/mdlint/quote.go, flai/internal/mdlint/quote_test.go, flai/internal/serve/activity.go, flai/internal/serve/activity_test.go, flai/internal/workitem/lint_test.go, flai/internal/digest/write_test.go, design/system/flai-cli.md, design/issues/I-0473-flai-s-lint-of-what-it-writes-in-wip-judges-no-md051-or-md028-so-a-link-a.md, design/issues/summary.md, flai/internal/mdlint/inline.go, flai/internal/mdlint/doc.go]
@@ -24,27 +30,27 @@ agent:
     effort: high
 usage:
   source: log
-  seconds: 3009
-  estimated: true
-  priced_by: estimate
+  seconds: 4583
+  priced_by: harness
   turns:
     - day: 2026-12-14
-      ceremony: 3
+      ceremony: 4
       test_runs: 3
-      work: 29
+      hand_edits: 1
+      work: 67
   subagents:
     - type: general-purpose
       runs: 4
       calls: 72
-      cost: 2.1062
+      cost: 3.1212
       last: 2026-12-14T21:19:30Z
   models:
     - model: claude-opus-5-5
-      input: 228
-      output: 1279
-      cache_read: 9608799
-      cache_write: 876106
-      cost: 4.2057
+      input: 318
+      output: 121920
+      cache_read: 18236689
+      cache_write: 899053
+      cost: 11.1672
   strategic:
     - kind: planner
       seconds: 231
@@ -107,8 +113,8 @@ finalized:
 This story remediates [I-0473](../../../design/issues/I-0473-flai-s-lint-of-what-it-writes-in-wip-judges-no-md051-or-md028-so-a-link-a.md), "flai's lint of what it writes in wip judges no MD051 or MD028, so a link a planner wrote in a task and the orchestrator quoted in its activity log refused four acceptances until the operator fixed the lines", which the analysis in [2026-12-14-all.md](../../../design/analysis/2026-12-14-all.md) found. The issue recommends no solution yet: propose one from its instances before building it.
 
 ## Acceptance criteria
-- [ ] The cause I-0473 describes no longer occurs, with a test that reproduces it where one fits
-- [ ] I-0473 is closed with `flai issue close I-0473 --reason` saying what fixed it
+- [x] The cause I-0473 describes no longer occurs, with a test that reproduces it where one fits
+- [x] I-0473 is closed with `flai issue close I-0473 --reason` saying what fixed it
 
 ## Tasks
 - T-4066 Judge MD051 link fragments in flai's markdown lint as markdownlint-cli2 does
@@ -144,3 +150,12 @@ Forecast: `flai forecast` gave 41m (135 s per size unit over 114 large remediati
 Cost of delay: `flai cod` gives 600 USD a week from the operator's input, time_lost_per_cycle 4h, at 150 USD an hour over one 168h cycle a week. It stands: the instance cost about 4h of review wait on each of four stories, and recurs whenever an agent writes a fragment link.
 
 No `after`: the story reads no other story's output.
+
+### Accepted by the orchestrator
+
+- Verified: 570e732aecf75fea475cf3ddf3077618d647f770
+- At: 2026-12-14T21:55:12Z
+
+Verdict: pass
+- 1: flai/internal/mdlint/fragments.go, flai/internal/mdlint/rules.go, flai/internal/mdlint/mdlint.go, flai/internal/mdlint/inline.go, flai/internal/mdlint/doc.go, flai/internal/mdlint/quote.go, flai/internal/mdlint/quote_test.go, flai/internal/mdlint/mdlint_test.go, flai/internal/mdlint/testdata/cases/link-fragments.md, flai/internal/mdlint/testdata/cases/blockquote.md, flai/internal/mdlint/testdata/cases/expected.txt, flai/internal/serve/activity.go, flai/internal/serve/activity_test.go, flai/internal/workitem/lint_test.go, flai/internal/digest/write_test.go, design/system/flai-cli.md
+- 2: design/issues/I-0473-flai-s-lint-of-what-it-writes-in-wip-judges-no-md051-or-md028-so-a-link-a.md, design/issues/summary.md

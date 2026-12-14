@@ -3,15 +3,36 @@ id: T-4081
 type: task
 nature: improvement
 title: Record in an ADR that flai serve asks for no rebase and resolve of a story in review an open thread holds
-status: backlog
+status: done
 parent: S-0961
 owner: alex
 created: 2026-12-14T20:34:31Z
-updated: 2026-12-14T20:34:31Z
-transitions: []
+updated: 2026-12-14T21:55:01Z
+transitions:
+  - to: ready
+    at: 2026-12-14T21:54:39Z
+    by: agent-S-0961
+  - to: in-progress
+    at: 2026-12-14T21:54:41Z
+    by: agent-S-0961
+  - to: done
+    at: 2026-12-14T21:55:01Z
+    by: agent-S-0961
 stream: S-0961
 tags: [adr, serve]
-touches: [design/adrs/README.md]
+touches: [design/adrs/README.md, design/adrs/0376-flai-serve-asks-for-no-rebase-and-resolve-of-its-own-for-a-story-in-review-that.md]
+usage:
+  source: log
+  seconds: 18
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-5
+      input: 6
+      output: 35
+      cache_read: 763040
+      cache_write: 2077
+      cost: 0.3069
 ---
 # T-4081 Record in an ADR that flai serve asks for no rebase and resolve of a story in review an open thread holds
 

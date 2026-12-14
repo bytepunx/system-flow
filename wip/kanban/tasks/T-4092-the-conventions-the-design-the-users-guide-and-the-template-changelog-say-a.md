@@ -3,16 +3,37 @@ id: T-4092
 type: task
 nature: improvement
 title: The conventions, the design, the users' guide, and the template changelog say a started story takes no cost of delay question
-status: backlog
+status: done
 parent: S-0962
 owner: alex
 created: 2026-12-14T20:38:14Z
-updated: 2026-12-14T20:38:14Z
-transitions: []
+updated: 2026-12-14T21:46:27Z
+transitions:
+  - to: ready
+    at: 2026-12-14T21:41:17Z
+    by: system-flow
+  - to: in-progress
+    at: 2026-12-14T21:41:17Z
+    by: system-flow
+  - to: done
+    at: 2026-12-14T21:46:27Z
+    by: agent-S-0962
 stream: S-0962
 tags: [template]
 touches: [design/conventions/strategic-agents.md, template/root/design/conventions/strategic-agents.md, design/system/strategic-agents.md, docs/users/flai.md, template/CHANGELOG.md]
 after: [T-4090, T-4091]
+usage:
+  source: log
+  seconds: 310
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-5
+      input: 48
+      output: 369
+      cache_read: 1900544
+      cache_write: 63309
+      cost: 0.7878
 ---
 # T-4092 The conventions, the design, the users' guide, and the template changelog say a started story takes no cost of delay question
 

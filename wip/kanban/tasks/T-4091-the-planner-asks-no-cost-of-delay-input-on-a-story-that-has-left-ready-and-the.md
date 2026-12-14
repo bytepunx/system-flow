@@ -3,11 +3,11 @@ id: T-4091
 type: task
 nature: remediation
 title: The planner asks no cost of delay input on a story that has left ready, and the orchestrator resolves such a question
-status: in-progress
+status: done
 parent: S-0962
 owner: alex
 created: 2026-12-14T20:38:05Z
-updated: 2026-12-14T21:28:41Z
+updated: 2026-12-14T21:41:00Z
 transitions:
   - to: ready
     at: 2026-12-14T21:28:41Z
@@ -15,9 +15,24 @@ transitions:
   - to: in-progress
     at: 2026-12-14T21:28:41Z
     by: system-flow
+  - to: done
+    at: 2026-12-14T21:41:00Z
+    by: agent-S-0962
 stream: S-0962
 tags: [flai, template]
-touches: [design/workflows/roles/planner.md, template/root/design/workflows/roles/planner.md, flai/internal/roles/baseline/planner.md, design/workflows/roles/orchestrator.md, template/root/design/workflows/roles/orchestrator.md, flai/internal/roles/baseline/orchestrator.md, flai/internal/roles/baseline_test.go, flai/internal/roles/start_test.go, flai/internal/harness/harness_test.go]
+touches: [design/workflows/roles/planner.md, template/root/design/workflows/roles/planner.md, flai/internal/roles/baseline/planner.md, design/workflows/roles/orchestrator.md, template/root/design/workflows/roles/orchestrator.md, flai/internal/roles/baseline/orchestrator.md, flai/internal/roles/start_test.go, flai/internal/harness/harness_test.go]
+usage:
+  source: log
+  seconds: 739
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-5
+      input: 64
+      output: 332
+      cache_read: 2846900
+      cache_write: 194754
+      cost: 1.2201
 ---
 # T-4091 The planner asks no cost of delay input on a story that has left ready, and the orchestrator resolves such a question
 
