@@ -111,6 +111,53 @@ func TestADefinedRoleWithNoStartRendersTheDefault(t *testing.T) {
 	}
 }
 
+// I-0475: a cost of delay orders only the stories that wait in the backlog
+// and ready. The baseline planner, in its start prompt for a story and in
+// its body, asks for no cost of delay input on a story that has left ready,
+// reading its status first; the baseline orchestrator resolves a story
+// planner's cost of delay question on such a story and escalates none.
+func TestTheBaselineAsksNoCostOfDelayOnAStoryUnderWay(t *testing.T) {
+	planner := baselineRole("design", "planner")
+	start, err := planner.RenderStart("design", StartFields{Name: "planner-S-0940", Root: "/home/op/project", Role: "plan", RoleName: "planner", Item: "S-0940", Kind: "story"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for where, text := range map[string]string{"start": start, "body": Prompt(planner.Body)} {
+		for _, w := range []string{
+			"A cost of delay orders only the stories that wait in the backlog and ready",
+			"says it needs no cost of delay input now, so write no cost of delay value and ask for no input",
+			"that the story is under way, so a value would order nothing",
+			"Ask for a story's cost of delay input only while the story is in the backlog or ready",
+			"just before you ask, since it may have moved on while you planned, and on a story that has left ready ask nothing.",
+		} {
+			if !strings.Contains(text, w) {
+				t.Errorf("the planner's %s lacks %q:\n%s", where, w, text)
+			}
+		}
+	}
+
+	orchestrator := baselineRole("design", "orchestrator")
+	start, err = orchestrator.RenderStart("design", StartFields{Name: "orchestrator", Root: "/home/op/project", Role: "orchestrate", RoleName: "orchestrator"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for where, text := range map[string]string{"start": start, "body": Prompt(orchestrator.Body)} {
+		for _, w := range []string{
+			"when it has left ready, as one in progress or in review has, answer a cost of delay question on it with",
+			"saying the figure orders nothing now that the story is under way, and resolve the thread with",
+			"setting no input, whatever state the story was in when the planner asked.",
+			"or, on a story still in the backlog or ready, for a cost of delay input other than a backlog story's first",
+		} {
+			if !strings.Contains(text, w) {
+				t.Errorf("the orchestrator's %s lacks %q:\n%s", where, w, text)
+			}
+		}
+		if strings.Contains(text, "or for a cost of delay input other than a backlog story's first") {
+			t.Errorf("the orchestrator's %s escalates a cost of delay question on a story under way", where)
+		}
+	}
+}
+
 // ADR-0250 §2: a start that does not parse, or names a field outside the
 // table, in any branch, is refused, naming what failed and where.
 func TestValidateStartRefusesWhatDoesNotRender(t *testing.T) {

@@ -1697,6 +1697,9 @@ func TestThePlannersPromptPlansItsItem(t *testing.T) {
 			"Never edit a file yourself, code or anything else, never move an item past backlog, and never finalize a draft",
 			"Never overwrite the operator's inputs",
 			"ask with the flai MCP tool thread_open on " + id + ", your recommended answer first, plan what needs no answer meanwhile, and hold the flai MCP tool wait_for_events",
+			// I-0475: no cost of delay question on a story that has left ready
+			"Ask for a story's cost of delay input only while the story is in the backlog or ready: read its status with item_get just before you ask, since it may have moved on while you planned, and on a story that has left ready ask nothing.",
+			"A cost of delay orders only the stories that wait in the backlog and ready: on a story that has left ready, such as one in progress or in review, flai cod says it needs no cost of delay input now, so write no cost of delay value and ask for no input, and record under its ### Planning heading that the story is under way, so a value would order nothing.",
 			"flai serve logs the run's activity in wip/agents/planner.md",
 		}
 	}
@@ -2453,12 +2456,16 @@ func TestTheOrchestratorsPromptSaysWhatPlanBacklogStoriesDoes(t *testing.T) {
 		"While plan_backlog_stories is on, settle the threads a story's planner opened, those whose opener is planner-S-nnnn, whatever answer_threads says",
 		"Approve a plan whose tasks, touches, and figures fit the story: reply so with thread_reply, and resolve the thread with the flai MCP tool thread_resolve",
 		"Answer its questions with thread_reply, with a source when one settles them",
-		"For a cost of delay input it asks for, take the figure it recommends unless the thread or the story gives a reason for one of the alternatives it lists",
+		// a cost of delay question on a story that has left ready is resolved,
+		// setting nothing and escalating nothing, whenever it was asked (I-0475)
+		"A cost of delay orders only the stories that wait in the backlog and ready: read the story's status with item_get, and when it has left ready, as one in progress or in review has, answer a cost of delay question on it with thread_reply, saying the figure orders nothing now that the story is under way, and resolve the thread with thread_resolve, setting no input, whatever state the story was in when the planner asked",
+		"For a cost of delay input it asks for on a story still in the backlog or ready, take the figure it recommends unless the thread or the story gives a reason for one of the alternatives it lists",
 		"Set it with the flai MCP tool item_edit, cost_of_delay on the story, giving the inputs only, revenue_per_week, penalty_per_week, or time_lost_per_cycle, never a value and nothing else: the planner works the value out on its next run",
 		"Then reply naming what you set, and resolve the thread",
 		"Log each approval, answer, and cost of delay you set with activity_log",
-		// any input but a backlog story's first is the operator's (S-0523)
-		"When a question asks for a change of scope or a decision not yet recorded, or for a cost of delay input other than a backlog story's first, while neither it nor its epic has any, post a recommendation instead, which escalates it to the operator, and leave the thread open",
+		// on a story that waits, any input but a backlog story's first is the
+		// operator's (S-0523); one on a story under way is not escalated (I-0475)
+		"When a question asks for a change of scope or a decision not yet recorded, or, on a story still in the backlog or ready, for a cost of delay input other than a backlog story's first, while neither it nor its epic has any, post a recommendation instead, which escalates it to the operator, and leave the thread open",
 		"Never confirm a recommendation: the operator does",
 		"While plan_backlog_stories is off, a story's planner's threads are the operator's, as answer_threads says",
 		// the exceptions to answer_threads
@@ -2468,6 +2475,12 @@ func TestTheOrchestratorsPromptSaysWhatPlanBacklogStoriesDoes(t *testing.T) {
 		if !strings.Contains(p, w) {
 			t.Errorf("the orchestrator's prompt lacks %q:\n%s", w, p)
 		}
+	}
+	// I-0475: TH-1445 asked S-0940's first input after it had moved to in
+	// progress, and the orchestrator escalated it as one other than a backlog
+	// story's first, holding S-0940 in review
+	if strings.Contains(p, "or for a cost of delay input other than a backlog story's first") {
+		t.Errorf("the orchestrator escalates a cost of delay question on a story under way:\n%s", p)
 	}
 	others := map[string]string{"a story's agent": mustPrompt(t, req(nil)), "an epic's planner": mustPrompt(t, planReq("E-0016", nil)), "a story's planner": mustPrompt(t, planReq("S-0208", nil))}
 	for who, o := range others {
@@ -2792,7 +2805,10 @@ func TestTheOrchestratorsDefinitionSaysWhatEachPermissionDoes(t *testing.T) {
 			"One it lists with a `thread` was planned before: read the thread, and start the planner with `plan` only when the operator's words there ask for a change to the plan.",
 			"With `plan_backlog_stories`, settle the threads a story's planner opened (its opener is `planner-S-nnnn`), whatever `answer_threads` says.",
 			"Approve a plan whose tasks, touches, and figures fit the story: reply so with `thread_reply`, and resolve the thread with `thread_resolve`.",
-			"For a cost of delay input it asks for, take the figure it recommends unless the thread or the story gives a reason for one of the alternatives it lists.",
+			// a cost of delay question on a story under way is resolved (I-0475)
+			"A cost of delay orders only the stories that wait in the backlog and ready: read the story's status with `item_get`, and when it has left ready, as one in progress or in review has, answer a cost of delay question on it with `thread_reply`, saying the figure orders nothing now that the story is under way, and resolve the thread with `thread_resolve`, setting no input, whatever state the story was in when the planner asked.",
+			"For a cost of delay input it asks for on a story still in the backlog or ready, take the figure it recommends unless the thread or the story gives a reason for one of the alternatives it lists.",
+			"or, on a story still in the backlog or ready, for a cost of delay input other than a backlog story's first, while neither it nor its epic has any, post a recommendation instead and leave the thread open.",
 			"Set it with `item_edit` `cost_of_delay` on the story, giving the inputs only, never a value: the planner works the value out on its next run.",
 			"Then reply naming what you set, and resolve the thread.",
 			"Log each with `activity_log`.",
