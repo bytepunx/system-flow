@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+## 1.1.75 - 2026-12-14
+
+- S-0962 A planner's cost of delay question on a story already in progress holds the finished story's acceptance: S-0940 waited 42,269 s in review for a figure that ordered nothing by then (patch).
 - S-0962 The planner asks for a story's cost of delay input only while the story is in the backlog or ready, and the orchestrator resolves such a question on a started story, setting nothing: the role files and the strategic-agents convention say so (patch).
 
 ## 1.1.74 - 2026-12-13
