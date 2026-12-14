@@ -26,14 +26,14 @@ usage:
   source: log
   seconds: 387
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 52
-      output: 285
-      cache_read: 2884253
-      cache_write: 119985
-      cost: 1.2057
+      input: 44
+      output: 15211
+      cache_read: 2940278
+      cache_write: 123714
+      cost: 1.6148
 ---
 # T-4086 Acceptance, cancellation, and flai formula stop resolve every thread on the story, its narrative, and flai's moved threads
 

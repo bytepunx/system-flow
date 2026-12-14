@@ -24,16 +24,16 @@ touches: [flai/internal/threads/sweep.go, flai/internal/threads/sweep_test.go, f
 after: [T-4086]
 usage:
   source: log
-  seconds: 911
+  seconds: 912
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 98
-      output: 466
-      cache_read: 5386216
-      cache_write: 301680
-      cost: 2.2827
+      input: 83
+      output: 28799
+      cache_read: 5566802
+      cache_write: 234227
+      cost: 3.0573
 ---
 # T-4087 flai thread resolve --finished sweeps the threads left open on finished items, and threads.archived reports them
 

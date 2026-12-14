@@ -3,11 +3,11 @@ id: T-4088
 type: task
 nature: remediation
 title: Record the decision in an ADR refining ADR-0365, and document the sweep and the story field
-status: in-progress
+status: done
 parent: S-0965
 owner: alex
 created: 2026-12-14T20:35:04Z
-updated: 2026-12-14T23:09:07Z
+updated: 2026-12-14T23:22:04Z
 transitions:
   - to: ready
     at: 2026-12-14T23:09:07Z
@@ -15,10 +15,25 @@ transitions:
   - to: in-progress
     at: 2026-12-14T23:09:07Z
     by: agent-S-0965
+  - to: done
+    at: 2026-12-14T23:22:04Z
+    by: agent-S-0965
 stream: S-0965
 tags: [cli, docs]
-touches: [design/adrs/README.md, design/system/flai-cli.md, docs/users/flai.md, docs/users/flai-reference.md, docs/operators/settings.md]
+touches: [design/adrs/README.md, design/system/flai-cli.md, docs/users/flai.md, docs/users/flai-reference.md, docs/operators/settings.md, design/adrs/0377-a-thread-flai-moves-to-system-flow-yaml-names-its-story-a-thread-on-a-story-s.md, flai/cmd/thread.go]
 after: [T-4086, T-4087]
+usage:
+  source: log
+  seconds: 777
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 52
+      output: 18073
+      cache_read: 3493507
+      cache_write: 146992
+      cost: 1.9187
 ---
 # T-4088 Record the decision in an ADR refining ADR-0365, and document the sweep and the story field
 

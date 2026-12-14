@@ -1,9 +1,9 @@
 ---
 kind: orchestrator
-accrued_cost: 2454.1692
-accrued_seconds: 1614159
-tasks_completed: 5332
-last_run: 2026-12-14T23:10:07Z
+accrued_cost: 2454.6514
+accrued_seconds: 1614237
+tasks_completed: 5336
+last_run: 2026-12-14T23:11:28Z
 ---
 
 # Orchestrator activity
@@ -37364,6 +37364,34 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: S-0967
 - Seconds: 48
 - Cost: 0.0963 USD, estimated
+
+### 2026-12-14T23:10:31Z
+
+- Summary: Published under threshold policy (count 1 ≥ threshold 1; value 0 of 1000): flaiover 0.74.1 → 0.74.2, tag flaiover/v0.74.2, pushed, bundling S-0967.
+- Items: S-0967
+- Seconds: 24
+- Cost: 0.0662 USD, estimated
+
+### 2026-12-14T23:10:54Z
+
+- Summary: I accepted and published S-0967. I left the ready column empty, because its only candidate, S-0241, is blocked.
+- Items: none
+- Seconds: 23
+- Cost: 0.1612 USD, estimated
+
+### 2026-12-14T23:11:05Z
+
+- Summary: Release-due on S-0967: did not publish. release_evaluate (threshold policy: value 1000 USD/week or count 1) shows count 0, value 0, nothing pending, so S-0967 has already been released and there is nothing to publish.
+- Items: S-0967
+- Seconds: 8
+- Cost: 0.1049 USD, estimated
+
+### 2026-12-14T23:11:28Z
+
+- Summary: I published nothing for S-0967, because there was nothing waiting to release.
+- Items: none
+- Seconds: 23
+- Cost: 0.1499 USD, estimated
 
 ## Refusals
 

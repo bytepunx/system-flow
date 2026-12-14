@@ -25,14 +25,14 @@ usage:
   source: log
   seconds: 816
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 80
-      output: 357
-      cache_read: 4379258
-      cache_write: 280228
-      cost: 1.87
+      input: 68
+      output: 23592
+      cache_read: 4560286
+      cache_write: 191877
+      cost: 2.5046
 ---
 # T-4083 A thread flai moves to system-flow.yaml records its story, and a narrative anchor names its story
 

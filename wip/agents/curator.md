@@ -1,9 +1,9 @@
 ---
 kind: curator
-accrued_cost: 539.7404
-accrued_seconds: 90850
-tasks_completed: 391
-last_run: 2026-12-14T23:04:27Z
+accrued_cost: 540.4653
+accrued_seconds: 90885
+tasks_completed: 392
+last_run: 2026-12-14T23:10:45Z
 ---
 
 # Curator activity
@@ -3138,3 +3138,11 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: none
 - Seconds: 154
 - Cost: 0.7921 USD, estimated
+
+### 2026-12-14T23:10:45Z
+
+- Summary: I found nothing to take in this run: I wrote, merged, and absorbed no entries, and `flai digest compact` compacted none. The four candidates from S-0967 were either progress notes or decisions that `design/system/flaiover-dashboard.md` § Views already states, and the only design change since the last run absorbed no active entry.
+- Trigger: accepted S-0967
+- Items: none
+- Seconds: 35
+- Cost: 0.7249 USD, estimated

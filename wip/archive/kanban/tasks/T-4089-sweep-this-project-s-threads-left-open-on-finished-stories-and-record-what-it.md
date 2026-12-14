@@ -3,11 +3,11 @@ id: T-4089
 type: task
 nature: remediation
 title: Sweep this project's threads left open on finished stories and record what it resolved
-status: in-progress
+status: done
 parent: S-0965
 owner: alex
 created: 2026-12-14T20:35:08Z
-updated: 2026-12-14T23:09:08Z
+updated: 2026-12-14T23:25:55Z
 transitions:
   - to: ready
     at: 2026-12-14T23:09:07Z
@@ -15,9 +15,24 @@ transitions:
   - to: in-progress
     at: 2026-12-14T23:09:08Z
     by: agent-S-0965
+  - to: done
+    at: 2026-12-14T23:25:55Z
+    by: agent-S-0965
 stream: S-0965
 tags: [cli]
 after: [T-4087]
+usage:
+  source: log
+  seconds: 1007
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 42
+      output: 14541
+      cache_read: 2810704
+      cache_write: 118262
+      cost: 1.5437
 ---
 # T-4089 Sweep this project's threads left open on finished stories and record what it resolved
 
