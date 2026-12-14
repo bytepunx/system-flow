@@ -26,14 +26,14 @@ usage:
   source: log
   seconds: 1025
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 46
-      output: 398
-      cache_read: 1729939
-      cache_write: 230155
-      cost: 0.7865
+      input: 23
+      output: 4208
+      cache_read: 1906454
+      cache_write: 69037
+      cost: 0.9197
 ---
 # T-4082 Skip a story in review an open thread holds in flai serve's own rebase and resolve request, with a test of S-0940's case
 

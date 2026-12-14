@@ -26,14 +26,14 @@ usage:
   source: log
   seconds: 1010
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 22
-      output: 158
-      cache_read: 753412
-      cache_write: 42671
-      cost: 0.3194
+      input: 9
+      output: 1709
+      cache_read: 774299
+      cache_write: 28039
+      cost: 0.3735
 ---
 # T-4084 Say in flai-cli.md and the user guide that flai serve's own rebase and resolve leaves a story an open thread holds
 

@@ -1,9 +1,9 @@
 ---
 kind: orchestrator
-accrued_cost: 2451.9947
-accrued_seconds: 1613729
-tasks_completed: 5316
-last_run: 2026-12-14T22:22:41Z
+accrued_cost: 2452.5138
+accrued_seconds: 1613815
+tasks_completed: 5320
+last_run: 2026-12-14T22:24:26Z
 ---
 
 # Orchestrator activity
@@ -37252,6 +37252,34 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: S-0962
 - Seconds: 65
 - Cost: 0.2475 USD, estimated
+
+### 2026-12-14T22:23:15Z
+
+- Summary: Published under threshold (count 1 ≥ 1; value 410.67 of 1000 USD): flai 1.122.2→1.122.3 (tag flai/v1.122.3), template 1.1.74→1.1.75 (system-flow-template v1.1.75, 1bf4922), bundling S-0962
+- Items: S-0962
+- Seconds: 34
+- Cost: 0.0375 USD, estimated
+
+### 2026-12-14T22:23:38Z
+
+- Summary: I accepted S-0962 and published it. Its last close-out passed every step at the head of `story/S-0962` (`ccf6fe6436da`). The verifier matched both acceptance criteria to the changed files, and the acceptance dry run listed no blockers.
+- Items: none
+- Seconds: 23
+- Cost: 0.2071 USD, estimated
+
+### 2026-12-14T22:24:04Z
+
+- Summary: release-due after S-0962's acceptance: did not publish. release_evaluate under threshold (value 1000 USD or count 1) reports count 0, value 0, nothing pending: no accepted story waits for a release, so the policy is not met.
+- Items: S-0962
+- Seconds: 7
+- Cost: 0.0902 USD, estimated
+
+### 2026-12-14T22:24:26Z
+
+- Summary: I published nothing for S-0962 because there is nothing waiting to be released.
+- Items: none
+- Seconds: 22
+- Cost: 0.1843 USD, estimated
 
 ## Refusals
 

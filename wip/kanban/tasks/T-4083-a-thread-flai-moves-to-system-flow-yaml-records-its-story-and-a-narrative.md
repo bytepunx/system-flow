@@ -3,11 +3,11 @@ id: T-4083
 type: task
 nature: remediation
 title: A thread flai moves to system-flow.yaml records its story, and a narrative anchor names its story
-status: in-progress
+status: done
 parent: S-0965
 owner: alex
 created: 2026-12-14T20:34:42Z
-updated: 2026-12-14T22:21:55Z
+updated: 2026-12-14T22:35:31Z
 transitions:
   - to: ready
     at: 2026-12-14T22:21:54Z
@@ -15,9 +15,24 @@ transitions:
   - to: in-progress
     at: 2026-12-14T22:21:55Z
     by: agent-S-0965
+  - to: done
+    at: 2026-12-14T22:35:31Z
+    by: agent-S-0965
 stream: S-0965
 tags: [cli]
-touches: [flai/internal/threads/threads.go, flai/internal/threads/threads_test.go, flai/internal/threads/finished.go, flai/internal/threads/finished_test.go, flai/internal/threads/archived.go, flai/internal/threads/archived_test.go]
+touches: [flai/internal/threads/threads.go, flai/internal/threads/threads_test.go, flai/internal/threads/finished.go, flai/internal/threads/finished_test.go, flai/internal/threads/archived.go, flai/internal/threads/archived_test.go, flai/internal/workitem/front-matter-fields.txt]
+usage:
+  source: log
+  seconds: 815
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-5
+      input: 80
+      output: 357
+      cache_read: 4379258
+      cache_write: 280228
+      cost: 1.8695
 ---
 # T-4083 A thread flai moves to system-flow.yaml records its story, and a narrative anchor names its story
 

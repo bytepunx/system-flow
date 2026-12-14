@@ -25,14 +25,14 @@ usage:
   source: log
   seconds: 20
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 6
-      output: 35
-      cache_read: 763040
-      cache_write: 2077
-      cost: 0.307
+      input: 9
+      output: 1642
+      cache_read: 744168
+      cache_write: 26948
+      cost: 0.359
 ---
 # T-4081 Record in an ADR that flai serve asks for no rebase and resolve of a story in review an open thread holds
 

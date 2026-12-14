@@ -2,8 +2,8 @@
 id: D-0317
 title: "S-0426 needs a cost of delay input: recommend time lost 1h per cycle (150 USD a week): Recommendation: set `time_lost_per_cycle: 1h` on S-0426 (150 USD a week), as the planner recommends: `flai edit…"
 kind: answer
-sources: [TH-0475]
-topics: [cli, all]
+sources: [TH-0475, S-0962]
+topics: [cli, all, planning]
 paths: [design/system/agent-memory.md, design/system/agent-context.md, design/system/README.md]
 date: 2026-10-16
 status: active
@@ -34,4 +34,6 @@ The answer:
 Source: design/adrs/0119-with-plan-backlog-stories-on-the-orchestrator-asks-the-planner-for-each-backlog.md § Decision
 ```
 
-Source: TH-0475.
+The input this thread set would not be asked for now. S-0426 was in progress, and since S-0962 a story that has left ready needs no cost of delay input: a cost of delay orders only the stories that wait in the backlog and ready (`design/conventions/strategic-agents.md`, I-0475). The rate it gives, 1h lost per cycle as 150 USD a week, still holds for a story in the backlog or ready.
+
+Sources: TH-0475; S-0962.

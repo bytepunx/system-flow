@@ -2,7 +2,7 @@
 id: D-0583
 title: "Plan of S-0722: two task sets were written at once; cost of delay inputs needed: Recommended: set `time_lost_per_cycle: 30m` on S-0722 (75 USD a week), as the planner recommends"
 kind: answer
-sources: [TH-1069, S-0722, S-0964]
+sources: [TH-1069, S-0722, S-0964, S-0962]
 topics: [flai, cli, go, code, all, planning]
 paths: [system-flow.yaml, scripts/integration.sh, scripts/test.sh, scripts/flai-test.sh, design/system/workflow.md, scripts/race.sh, Makefile, flai/internal/verify/select_test.go, design/system/project-manifest.md, design/system/devex.md, design/conventions/code-quality.md, design/conventions/tooling.md, design/tech/go.md, scripts/README.md, docs/operators/index.md, docs/contributors/index.md, flai/README.md]
 date: 2026-11-11
@@ -68,4 +68,6 @@ Following D-0583 and the orchestrator's endorsement there, T-4071 is cancelled a
 
 So the story's agent keeps its own task set and cancels the planner's duplicates, but keeps a duplicate task that names work its own task missed, and closes it with that work.
 
-Sources: TH-1069; S-0722; S-0964.
+The cost of delay input this thread asked for would not be asked for now. S-0722 was in progress, and since S-0962 a story that has left ready needs no cost of delay input: a cost of delay orders only the stories that wait in the backlog and ready. The planner asks for none on such a story, and the orchestrator answers such a question that the figure orders nothing and resolves the thread (`design/conventions/strategic-agents.md`, I-0475). The decision on duplicate task sets stands.
+
+Sources: TH-1069; S-0722; S-0964; S-0962.

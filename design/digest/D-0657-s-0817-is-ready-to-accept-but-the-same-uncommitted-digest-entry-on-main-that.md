@@ -2,12 +2,12 @@
 id: D-0657
 title: "S-0817 is ready to accept, but the same uncommitted digest entry on main that holds S-0742 fails lint (MD028): I fixed it"
 kind: answer
-sources: [TH-1269, TH-1270]
+sources: [TH-1269, TH-1270, S-0960, I-0473]
 topics: [merge, sync, acceptance, digest, lint, markdown, flai, cli, go, code, all]
-paths: [design/digest, design/adrs/0248-every-acceptance-commits-the-main-checkout-s-uncommitted-files-under-wip-design.md, flai/internal/storygit/mdmerge.go, design/system/workflow.md]
+paths: [design/digest, design/adrs/0248-every-acceptance-commits-the-main-checkout-s-uncommitted-files-under-wip-design.md, flai/internal/storygit/mdmerge.go, design/system/workflow.md, flai/internal/mdlint/rules.go, design/system/flai-cli.md]
 date: 2026-11-17
-status: active
-absorbed_by: ""
+status: absorbed
+absorbed_by: "design/system/flai-cli.md#commands"
 asked_again: []
 cited: []
 ---
@@ -28,4 +28,6 @@ The same file then held S-0817 on TH-1270. The operator, alex, answered there at
 
 So an entry that quotes two passages puts text between them, such as "It adds:", or joins them into one quote whose blank line holds only `>`.
 
-Sources: TH-1269, TH-1270.
+Since S-0960, flai's own markdown lint judges MD028, matched to markdownlint-cli2, so `flai digest new` and `edit` refuse such an entry before it is written and it no longer reaches an acceptance (I-0473). `design/system/flai-cli.md` lists MD028 among the rules flai lints in what it writes, added for digest entries that split a quote with a blank line.
+
+Sources: TH-1269, TH-1270, S-0960, I-0473.

@@ -3,12 +3,18 @@ id: T-4075
 type: task
 nature: remediation
 title: Add the runs page size, 25 by default, kept for the session apart from the activity log's
-status: backlog
+status: in-progress
 parent: S-0966
 owner: alex
 created: 2026-12-14T20:34:01Z
-updated: 2026-12-14T20:34:01Z
-transitions: []
+updated: 2026-12-14T22:47:01Z
+transitions:
+  - to: ready
+    at: 2026-12-14T22:47:01Z
+    by: system-flow
+  - to: in-progress
+    at: 2026-12-14T22:47:01Z
+    by: system-flow
 stream: S-0966
 tags: [dashboard]
 touches: [flaiover/src/lib/strategic.ts, flaiover/src/lib/strategic.test.ts]

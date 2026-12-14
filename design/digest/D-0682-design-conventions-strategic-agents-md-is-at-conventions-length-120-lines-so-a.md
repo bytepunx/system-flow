@@ -2,7 +2,7 @@
 id: D-0682
 title: design/conventions/strategic-agents.md is at conventions.length, 120 lines, so a new rule for the planner goes into a convention with no roles, such as documentation.md's project additions, which the planner reads too
 kind: decision
-sources: [S-0856, T-3635, S-0852]
+sources: [S-0856, T-3635, S-0852, S-0962]
 topics: [planning, documentation, orchestration, conventions]
 paths: [design/conventions/strategic-agents.md, design/conventions/documentation.md, template/root/design/conventions/strategic-agents.md]
 date: 2026-11-28
@@ -35,4 +35,12 @@ step 4 of Accepting a story so the file stays at 120 lines
 
 A later story that adds a rule for a strategic role checks the length of `strategic-agents.md` first. When the rule would take it past 120 lines, it folds the rule into the existing bullet or step it belongs to, in both copies of the convention, or, for a project rule, puts it in a convention whose `roles` are empty, which every role reads (ADR-0068). A convention's baseline front matter, such as `documentation.md`'s `updated`, stays as the template has it.
 
-Sources: S-0856 (T-3635), S-0852.
+S-0962 met it again with the planner's cost of delay rule and folded it in the same way. From its narrative's Decisions (`wip/archive/agents/S-0962.md`):
+
+```text
+T-4092: the planner's cost of delay rule joins the enrichment bullet in
+strategic-agents.md rather than a bullet of its own, keeping the convention
+within conventions.length's 120 lines.
+```
+
+Sources: S-0856 (T-3635), S-0852, S-0962.

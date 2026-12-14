@@ -3,12 +3,18 @@ id: T-4086
 type: task
 nature: remediation
 title: Acceptance, cancellation, and flai formula stop resolve every thread on the story, its narrative, and flai's moved threads
-status: backlog
+status: in-progress
 parent: S-0965
 owner: alex
 created: 2026-12-14T20:34:50Z
-updated: 2026-12-14T20:34:50Z
-transitions: []
+updated: 2026-12-14T22:43:32Z
+transitions:
+  - to: ready
+    at: 2026-12-14T22:43:32Z
+    by: agent-S-0965
+  - to: in-progress
+    at: 2026-12-14T22:43:32Z
+    by: agent-S-0965
 stream: S-0965
 tags: [cli]
 touches: [flai/cmd/formula_stop.go, flai/cmd/formula_stop_test.go, flai/cmd/accept_threads_test.go, flai/cmd/move_cancel_test.go]

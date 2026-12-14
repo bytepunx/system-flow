@@ -3,14 +3,17 @@ id: S-0966
 type: story
 nature: remediation
 title: Agents Run panes are not paged
-status: ready
+status: in-progress
 owner: alex
 created: 2026-12-14T20:31:52Z
-updated: 2026-12-14T22:22:29Z
+updated: 2026-12-14T22:46:08Z
 transitions:
   - to: ready
     at: 2026-12-14T20:31:53Z
     by: alex
+  - to: in-progress
+    at: 2026-12-14T22:46:08Z
+    by: agent-S-0966
 tags: [dashboard, cli]
 topics: [dashboard]
 touches: [flaiover/src, flai/cmd, flaiover/src/lib/strategic.ts, flaiover/src/lib/strategic.test.ts, flaiover/src/lib/components/RunsPager.svelte, flaiover/src/lib/components/RunsPager.svelte.test.ts, design/components/flaiover/src/lib/components/RunsPager.examples.json, flaiover/src/lib/components/AgentPage.svelte, flaiover/src/lib/components/AgentPage.svelte.test.ts, flaiover/src/routes/workflow/assistant/+page.svelte, flaiover/src/routes/workflow/assistant/page.svelte.test.ts, design/system/flaiover-dashboard.md, docs/users/flaiover.md]

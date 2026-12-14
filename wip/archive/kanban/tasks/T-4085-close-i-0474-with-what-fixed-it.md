@@ -24,16 +24,16 @@ touches: [design/issues/I-0474-flai-serve-asks-for-rebase-and-resolve-of-a-story
 after: [T-4082, T-4084]
 usage:
   source: log
-  seconds: 5
+  seconds: 8
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 4
-      output: 48
-      cache_read: 566862
-      cache_write: 1070
-      cost: 0.2279
+      input: 7
+      output: 1219
+      cache_read: 552382
+      cache_write: 20003
+      cost: 0.2665
 ---
 # T-4085 Close I-0474 with what fixed it
 

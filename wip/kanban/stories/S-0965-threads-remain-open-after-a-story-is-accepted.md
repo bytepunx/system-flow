@@ -6,7 +6,7 @@ title: Threads remain open after a story is accepted
 status: in-progress
 owner: alex
 created: 2026-12-14T20:25:45Z
-updated: 2026-12-14T22:20:56Z
+updated: 2026-12-14T22:35:31Z
 transitions:
   - to: ready
     at: 2026-12-14T20:25:46Z
@@ -16,16 +16,33 @@ transitions:
     by: agent-S-0965
 tags: [cli]
 topics: [threads]
-touches: [flai/cmd, flai/internal/threads/threads.go, flai/internal/threads/threads_test.go, flai/internal/threads/finished.go, flai/internal/threads/finished_test.go, flai/internal/threads/archived.go, flai/internal/threads/archived_test.go, flai/internal/threads/sweep.go, flai/internal/threads/sweep_test.go, flai/cmd/formula_stop.go, flai/cmd/formula_stop_test.go, flai/cmd/accept_threads_test.go, flai/cmd/move_cancel_test.go, flai/cmd/thread.go, flai/cmd/thread_test.go, flai/internal/check/check_records.go, flai/internal/check/check_test.go, docs/users/flai.md, docs/users/flai-reference.md, design/system/flai-cli.md, design/adrs/README.md]
+touches: [flai/cmd, flai/internal/threads/threads.go, flai/internal/threads/threads_test.go, flai/internal/threads/finished.go, flai/internal/threads/finished_test.go, flai/internal/threads/archived.go, flai/internal/threads/archived_test.go, flai/internal/threads/sweep.go, flai/internal/threads/sweep_test.go, flai/cmd/formula_stop.go, flai/cmd/formula_stop_test.go, flai/cmd/accept_threads_test.go, flai/cmd/move_cancel_test.go, flai/cmd/thread.go, flai/cmd/thread_test.go, flai/internal/check/check_records.go, flai/internal/check/check_test.go, docs/users/flai.md, docs/users/flai-reference.md, design/system/flai-cli.md, design/adrs/README.md, flai/internal/workitem/front-matter-fields.txt]
 agent:
   harness: claude-code
   model: claude-opus-5-5
   config:
     effort: high
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 876
+  estimated: true
+  priced_by: estimate
+  turns:
+    - day: 2026-12-14
+      work: 18
+  subagents:
+    - type: general-purpose
+      runs: 1
+      calls: 31
+      cost: 1.1829
+      last: 2026-12-14T22:22:16Z
+  models:
+    - model: claude-opus-5-5
+      input: 104
+      output: 469
+      cache_read: 5682308
+      cache_write: 500453
+      cost: 2.4807
   strategic:
     - kind: planner
       seconds: 13

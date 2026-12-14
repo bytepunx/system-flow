@@ -3,10 +3,10 @@ id: S-0961
 type: story
 nature: improvement
 title: flai serve asks for rebase and resolve of a story in review that an open thread holds, so S-0940 ran six more close-outs, integration tier and all, while it could not be accepted
-status: in-progress
+status: done
 owner: alex
 created: 2026-12-14T20:13:58Z
-updated: 2026-12-14T22:21:31Z
+updated: 2026-12-14T22:47:37Z
 transitions:
   - to: ready
     at: 2026-12-14T20:35:38Z
@@ -14,6 +14,12 @@ transitions:
   - to: in-progress
     at: 2026-12-14T21:53:43Z
     by: agent-S-0961
+  - to: review
+    at: 2026-12-14T22:46:04Z
+    by: agent-S-0961
+  - to: done
+    at: 2026-12-14T22:47:37Z
+    by: orchestrator
 tags: [flai, serve]
 topics: [review]
 touches: [flai/internal/serve/autoresolve.go, flai/internal/serve/autoresolve_test.go, flai/internal/preview/orchestrator.go, design/adrs, design/adrs/README.md, design/system/flai-cli.md, docs/users/flai.md, design/issues/I-0474-flai-serve-asks-for-rebase-and-resolve-of-a-story-in-review-that-an-open-thread.md, design/issues/summary.md]
@@ -24,26 +30,25 @@ agent:
     effort: high
 usage:
   source: log
-  seconds: 1664
-  estimated: true
-  priced_by: estimate
+  seconds: 3149
+  priced_by: harness
   turns:
     - day: 2026-12-14
-      ceremony: 3
-      work: 24
+      ceremony: 6
+      work: 47
   subagents:
     - type: general-purpose
       runs: 2
       calls: 26
-      cost: 0.5609
+      cost: 0.6559
       last: 2026-12-14T21:56:04Z
   models:
     - model: claude-opus-5-5
-      input: 118
-      output: 868
-      cache_read: 6789417
-      cache_write: 521836
-      cost: 2.9334
+      input: 176
+      output: 32622
+      cache_read: 14780424
+      cache_write: 535230
+      cost: 7.1305
   strategic:
     - kind: planner
       seconds: 18
@@ -141,3 +146,12 @@ Forecast: `flai forecast` gave 24m (129 s per size unit over 50 medium improveme
 Cost of delay: `flai cod` gives 262.50 USD a week from the operator's input, time_lost_per_cycle 1h45m, at 150 USD an hour over one 168h cycle a week. It stands: I-0474 records one instance of 1h45m of close-out time in a week, and S-0905's seven asks the same week reused their tiers and cost little.
 
 No `after`: the story reads no other story's output.
+
+### Accepted by the orchestrator
+
+- Verified: 3b6deec6710db75ce66037e31a95197a495f0b41
+- At: 2026-12-14T22:47:37Z
+
+Verdict: pass. Both criteria met; close-out passed at 3b6deec, every changed file under the story's touches.
+- 1: flai/internal/serve/autoresolve.go, flai/internal/serve/autoresolve_test.go, flai/internal/preview/orchestrator.go, design/adrs/0376-flai-serve-asks-for-no-rebase-and-resolve-of-its-own-for-a-story-in-review-that.md, design/adrs/README.md, design/system/flai-cli.md, docs/users/flai.md
+- 2: design/issues/I-0474-flai-serve-asks-for-rebase-and-resolve-of-a-story-in-review-that-an-open-thread.md, design/issues/summary.md
