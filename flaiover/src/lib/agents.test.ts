@@ -5,7 +5,7 @@ import {
 	agentPaneForm,
 	agentSave,
 	agentTiles,
-	enablementRequest,
+	enablementRequests,
 	harnessOptions,
 	harnessText,
 	modelText,
@@ -227,10 +227,9 @@ describe('the Agents page tiles (S-0949)', () => {
 			'claude-sonnet-5',
 			DEFAULT
 		]);
-		expect(enablementRequest(t, false)).toEqual({
-			kind: 'manifest',
-			set: { 'assistant.agent.enabled': false }
-		});
+		expect(enablementRequests(t, false, [])).toEqual([
+			{ kind: 'manifest', set: { 'assistant.agent.enabled': false } }
+		]);
 		const h = host({ agent: { name: '', command: [], harnesses: {} } });
 		h.strategic!.settings = [agentSetting('assistant.agent', { enabled: false })];
 		const off = tileOf(agentTiles(h), 'assistant.agent');
@@ -299,10 +298,9 @@ describe('what a change to an agent writes (S-0949)', () => {
 			{ kind: 'manifest', set: { 'agent.roles.verify.enabled': true } }
 		]);
 		const reviewer = tileOf(tiles, 'roles.reviewer.agent');
-		expect(enablementRequest(reviewer, false)).toEqual({
-			kind: 'manifest',
-			set: { 'roles.reviewer.agent.enabled': false }
-		});
+		expect(enablementRequests(reviewer, false, tiles)).toEqual([
+			{ kind: 'manifest', set: { 'roles.reviewer.agent.enabled': false } }
+		]);
 	});
 
 	it("writes a strategic agent's block whole, an option left out removed", () => {
@@ -389,6 +387,135 @@ describe('what a change to an agent writes (S-0949)', () => {
 		expect(save('planning.agent', { config: 'effort' })).toEqual({
 			refused: [{ field: 'options', reason: '"effort" is not key=value' }]
 		});
+	});
+});
+
+describe('an agent a host action gates (S-0963)', () => {
+	/**
+	 * The host as a flai since S-0963 answers it, each agent with the host action that gates it: the
+	 * plan and assistant actions off, the others on, and the reviewer's role file naming plan too. As
+	 * flai does, an action that is off sends no action_on.
+	 */
+	function gated(): Host {
+		const h = host();
+		const actions: Record<string, [string, boolean]> = {
+			agent: ['agent', true],
+			'planning.agent': ['plan', false],
+			'orchestration.agent': ['orchestrate', true],
+			'analysis.agent': ['analyze', true],
+			'digest.agent': ['curate', true],
+			'assistant.agent': ['assistant', false],
+			'roles.reviewer.agent': ['plan', false]
+		};
+		h.agent.agents = h.agent.agents!.map((u) => {
+			const a = actions[u.key];
+			if (!a) return u;
+			return a[1] ? { ...u, action: a[0], action_on: true } : { ...u, action: a[0] };
+		});
+		return h;
+	}
+
+	it('shows an agent off while its host action is off, though its block is on', () => {
+		const tiles = agentTiles(gated());
+		const t = tileOf(tiles, 'assistant.agent');
+		expect([t.enabled, t.blockEnabled, t.action, t.actionOn]).toEqual([
+			false,
+			true,
+			'assistant',
+			false
+		]);
+		expect(tileOf(tiles, 'orchestration.agent').enabled).toBe(true);
+		const explorer = tileOf(tiles, 'agent.roles.explore');
+		expect([explorer.enabled, explorer.action, explorer.actionOn]).toEqual([true, '', true]);
+	});
+
+	it('turns the host action on first, then the key, and keeps off the others it gates', () => {
+		const tiles = agentTiles(gated());
+		expect(enablementRequests(tileOf(tiles, 'planning.agent'), true, tiles)).toEqual([
+			{ kind: 'action', action: 'plan', on: true },
+			{
+				kind: 'manifest',
+				set: { 'planning.agent.enabled': true, 'roles.reviewer.agent.enabled': false }
+			}
+		]);
+		expect(enablementRequests(tileOf(tiles, 'assistant.agent'), true, tiles)).toEqual([
+			{ kind: 'action', action: 'assistant', on: true },
+			{ kind: 'manifest', set: { 'assistant.agent.enabled': true } }
+		]);
+		// one whose block is off already is left alone
+		const h = gated();
+		h.agent.agents = h.agent.agents!.map((u) =>
+			u.key === 'roles.reviewer.agent' ? { ...u, enabled: false } : u
+		);
+		const off = agentTiles(h);
+		expect(enablementRequests(tileOf(off, 'planning.agent'), true, off)).toEqual([
+			{ kind: 'action', action: 'plan', on: true },
+			{ kind: 'manifest', set: { 'planning.agent.enabled': true } }
+		]);
+	});
+
+	it('writes the key alone to turn an agent off, or on while its host action is on', () => {
+		const tiles = agentTiles(gated());
+		expect(enablementRequests(tileOf(tiles, 'assistant.agent'), false, tiles)).toEqual([
+			{ kind: 'manifest', set: { 'assistant.agent.enabled': false } }
+		]);
+		expect(enablementRequests(tileOf(tiles, 'analysis.agent'), true, tiles)).toEqual([
+			{ kind: 'manifest', set: { 'analysis.agent.enabled': true } }
+		]);
+	});
+
+	it('saves the pane turned on with the host action first', () => {
+		const h = gated();
+		const tiles = agentTiles(h);
+		const planner = tileOf(tiles, 'planning.agent');
+		const before = agentPaneForm(planner);
+		expect(before.enabled).toBe(false);
+		const now = { ...before, enabled: true, model: 'claude-opus-5-5' };
+		expect(agentSave(planner, h.default_agent, before, now, tiles)).toEqual([
+			{ kind: 'action', action: 'plan', on: true },
+			{
+				kind: 'manifest',
+				set: {
+					'planning.agent': {
+						harness: 'Fast Claude',
+						model: 'claude-opus-5-5',
+						config: { effort: 'medium' }
+					},
+					'roles.reviewer.agent.enabled': false
+				}
+			}
+		]);
+		expect(
+			agentSave(planner, h.default_agent, before, { ...before, enabled: true }, tiles)
+		).toEqual(enablementRequests(planner, true, tiles));
+		h.agent.agents = h.agent.agents!.map((u) =>
+			u.key === 'agent' ? { ...u, action_on: false } : u
+		);
+		const story = tileOf(agentTiles(h), 'agent');
+		const was = agentPaneForm(story);
+		const turned = { ...was, enabled: true, model: 'claude-sonnet-5' };
+		expect(agentSave(story, h.default_agent, was, turned, agentTiles(h))).toEqual([
+			{ kind: 'action', action: 'agent', on: true },
+			{
+				kind: 'default_agent',
+				agent: {
+					harness: DEFAULT,
+					model: 'claude-sonnet-5',
+					config: { effort: 'high' },
+					roles: { verify: { model: 'claude-sonnet-5', enabled: false } }
+				}
+			},
+			{ kind: 'manifest', set: { 'agent.enabled': true } }
+		]);
+	});
+
+	it('behaves as before with a flai that names no host action on its agents', () => {
+		const tiles = agentTiles(host());
+		const t = tileOf(tiles, 'assistant.agent');
+		expect([t.enabled, t.action, t.actionOn]).toEqual([true, '', true]);
+		expect(enablementRequests(tileOf(tiles, 'analysis.agent'), true, tiles)).toEqual([
+			{ kind: 'manifest', set: { 'analysis.agent.enabled': true } }
+		]);
 	});
 });
 

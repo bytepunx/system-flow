@@ -6,7 +6,10 @@ import { SETTINGS_PAGES, type SettingsPageSlug } from '$lib/settingspages';
 
 const api = vi.fn();
 vi.mock('$lib/api', () => ({ api: (...args: unknown[]) => api(...args) }));
-vi.mock('$app/paths', () => ({ resolve: (route: string) => route }));
+vi.mock('$app/paths', () => ({
+	resolve: (route: string, params: Record<string, string> = {}) =>
+		route.replace(/\[(\w+)\]/g, (_, k: string) => params[k])
+}));
 // The Harnesses page keeps its selected harness and tab in the address (S-0948).
 const where = vi.hoisted(() => ({ url: new URL('http://localhost/settings/harnesses') }));
 vi.mock('$app/state', () => ({ page: where }));
@@ -258,6 +261,55 @@ describe('SettingsPanel (S-0105)', () => {
 		push.dispatchEvent(new Event('change', { bubbles: true }));
 		await settle();
 		expect(q('action-kluster-said')).toBeNull();
+	});
+
+	it('leaves out of the Features page the host actions that start an agent, naming the Agents page (S-0963)', async () => {
+		const v = view(true, false);
+		v.host!.actions.push(
+			{ name: 'assistant', means: 'run the assistant', here: false, everywhere: false },
+			{ name: 'plan', means: 'run the planner', here: true, everywhere: false }
+		);
+		v.host!.agent.agents = [
+			{
+				key: 'assistant.agent',
+				harness: '',
+				resolved: '',
+				model: '',
+				enabled: true,
+				action: 'assistant',
+				action_on: false
+			},
+			{
+				key: 'planning.agent',
+				harness: '',
+				resolved: '',
+				model: '',
+				enabled: true,
+				action: 'plan',
+				action_on: true
+			},
+			{ key: 'agent.roles.explore', harness: '', resolved: '', model: '', enabled: true }
+		];
+		backend(v);
+		await show('features');
+		expect(q('action-assistant')).toBeNull();
+		expect(q('action-plan')).toBeNull();
+		expect(q('action-push')).not.toBeNull();
+		expect(q('action-settings')).not.toBeNull();
+		expect(q('actions-agents')!.textContent).toContain('assistant, plan');
+		expect(q('actions-agents-link')!.getAttribute('href')).toBe('/settings/agents');
+		// a flai that names no host action on its agents leaves every action on the page
+		const older = view(true, false);
+		older.host!.actions.push({
+			name: 'assistant',
+			means: 'run the assistant',
+			here: false,
+			everywhere: false
+		});
+		backend(older);
+		await show('features');
+		expect(q('action-assistant')).not.toBeNull();
+		expect(q('actions-agents')).toBeNull();
 	});
 
 	it('saves the Harnesses page for this project, and for every project only when chosen (ADR-0261)', async () => {

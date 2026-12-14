@@ -2,9 +2,10 @@
 	// The Agents settings page (S-0949): a tile in the rail for each agent of the project, each
 	// saying whether it is on, its model, and its harness by name, or that it uses the project's
 	// default. A right click on a tile, or a long press on touch, opens a menu that turns the agent
-	// on or off. The tile chosen, kept in the URL's hash as PageSidebar keeps a pane's, shows its
-	// pane: whether it is on, its harness from the project's harnesses by name, one turned off
-	// listed but marked, its model, and its options one key=value a line, saved through flai, each
+	// on or off. An agent is on when its block and the host action that gates it, if any, are both on;
+	// turning one on turns its host action on too (S-0963). The tile chosen, kept in the URL's hash as
+	// PageSidebar keeps a pane's, shows its pane: whether it is on, its harness from the project's
+	// harnesses by name, one turned off listed but marked, its model, and its options one key=value a line, saved through flai, each
 	// refusal said beside its field, and a link to the agent's own page. Every change needs the
 	// settings host action; while it is off every control is disabled and the page names the
 	// command that turns it on.
@@ -15,7 +16,7 @@
 		agentPaneForm,
 		agentSave,
 		agentTiles,
-		enablementRequest,
+		enablementRequests,
 		harnessOptions,
 		harnessText,
 		modelText,
@@ -114,7 +115,9 @@
 	});
 
 	const pending = $derived(
-		tile ? agentSave(tile, view.host?.default_agent, before, form) : ([] as AgentSettingsRequest[])
+		tile
+			? agentSave(tile, view.host?.default_agent, before, form, tiles)
+			: ([] as AgentSettingsRequest[])
 	);
 	const dirty = $derived('refused' in pending || pending.length > 0);
 	const options = $derived(tile ? harnessOptions(view.host?.agent.named_harnesses, tile) : []);
@@ -179,24 +182,31 @@
 		}
 	}
 
-	/** Turns the agent on or off from its tile's menu, through its enabled key. */
+	/**
+	 * Turns the agent on or off from its tile's menu, through its enabled key, its host action turned
+	 * on first when it is off: each request in order, stopping at the first flai refuses.
+	 */
 	async function turn(t: AgentTile, on: boolean) {
 		const done = `${t.label} turned ${on ? 'on' : 'off'}`;
 		busy = true;
 		notice = null;
+		let wrote = false;
 		try {
-			const { r, body } = await post(enablementRequest(t, on));
-			if (!r.ok) {
-				const why = refusalsOf(r, body).map((x) => x.reason);
-				notice = { ok: false, text: `Not ${done}: ${why.join('; ')}`, enable: enableOf(body) };
-				return;
+			for (const req of enablementRequests(t, on, tiles)) {
+				const { r, body } = await post(req);
+				if (!r.ok) {
+					const why = refusalsOf(r, body).map((x) => x.reason);
+					notice = { ok: false, text: `Not ${done}: ${why.join('; ')}`, enable: enableOf(body) };
+					return;
+				}
+				wrote = true;
 			}
 			notice = { ok: true, text: done };
-			onsaved?.();
 		} catch (e) {
 			notice = { ok: false, text: e instanceof Error ? e.message : String(e) };
 		} finally {
 			busy = false;
+			if (wrote) onsaved?.();
 		}
 	}
 
@@ -353,6 +363,13 @@
 					<span>Enabled</span>
 					<code class="text-xs text-muted">{t.enabledKey}</code>
 				</label>
+				{#if t.action}
+					<p class="mt-1 text-xs text-muted" data-testid="agent-action">
+						flai serve starts it only while the host action <code>{t.action}</code> is on, which is
+						{t.actionOn ? 'on' : 'off'}. Turning it on here turns that action on too; turning it off
+						leaves the action as it is.
+					</p>
+				{/if}
 				{@render refusals('enabled')}
 			</div>
 			<div class="grid grid-cols-1 gap-3 sm:grid-cols-2">

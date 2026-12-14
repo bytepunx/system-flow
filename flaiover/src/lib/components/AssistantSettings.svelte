@@ -1,14 +1,16 @@
 <script lang="ts">
 	// The assistant's settings on its own page (S-0956): the one key flai manifest set holds for it
 	// alone, assistant.agent.enabled, turned on or off here through settings.manifest as the Agents
-	// settings page turns an agent on or off, true removing the key (ADR-0372 § 4); and its harness
+	// settings page turns an agent on or off, true removing the key (ADR-0372 § 4), and turning on the
+	// assistant host action first when that is off (S-0963), so that the switch shows whether the
+	// assistant takes turns, its block and the host action both on; and its harness
 	// and model, read-only, as the Agents settings page shows them, with a link to its tile there,
 	// which sets them. A refusal is said beside the switch, which goes back to what the manifest
 	// holds. While the settings host action is off the switch is disabled and the page names the
 	// command that turns it on.
 	import { resolve } from '$app/paths';
 	import { api } from '$lib/api';
-	import { agentTiles, enablementRequest, harnessText, modelText } from '$lib/agents';
+	import { agentTiles, enablementRequests, harnessText, modelText } from '$lib/agents';
 	import { allowed, type Refusal, type SettingsView } from '$lib/settings';
 
 	let {
@@ -22,7 +24,8 @@
 	} = $props();
 
 	/** The assistant's tile on the Agents settings page, which every project has. */
-	const tile = $derived(agentTiles(view.host).find((t) => t.name === 'assistant'));
+	const tiles = $derived(agentTiles(view.host));
+	const tile = $derived(tiles.find((t) => t.name === 'assistant'));
 	/** What flai says the enabled key does, when it lists it. */
 	const meaning = $derived(
 		view.host?.strategic?.settings.find((s) => s.key === tile?.enabledKey)?.meaning ??
@@ -41,42 +44,48 @@
 	});
 	const on = $derived(chosen ?? read);
 
+	/** Turns it on or off: each request in order, stopping at the first flai refuses. */
 	async function turn(to: boolean) {
 		if (!tile) return;
 		chosen = to;
 		busy = true;
 		said = null;
+		let wrote = false;
 		try {
-			const r = await api('/api/settings', {
-				method: 'POST',
-				headers: { 'content-type': 'application/json' },
-				body: JSON.stringify(enablementRequest(tile, to))
-			});
-			const body: Record<string, unknown> = await r.json().catch(() => ({}));
-			if (!r.ok) {
-				const refused = Array.isArray(body.refused) ? (body.refused as Refusal[]) : [];
-				const why = refused.length
-					? refused.map((x) => x.reason).join('; ')
-					: typeof body.error === 'string'
-						? body.error
-						: r.statusText;
-				chosen = null;
-				said = {
-					ok: false,
-					text: `Not saved: ${why}`,
-					enable: typeof body.enable === 'string' ? body.enable : undefined
-				};
-				return;
+			let commit = '';
+			for (const req of enablementRequests(tile, to, tiles)) {
+				const r = await api('/api/settings', {
+					method: 'POST',
+					headers: { 'content-type': 'application/json' },
+					body: JSON.stringify(req)
+				});
+				const body: Record<string, unknown> = await r.json().catch(() => ({}));
+				if (!r.ok) {
+					const refused = Array.isArray(body.refused) ? (body.refused as Refusal[]) : [];
+					const why = refused.length
+						? refused.map((x) => x.reason).join('; ')
+						: typeof body.error === 'string'
+							? body.error
+							: r.statusText;
+					chosen = null;
+					said = {
+						ok: false,
+						text: `Not saved: ${why}`,
+						enable: typeof body.enable === 'string' ? body.enable : undefined
+					};
+					return;
+				}
+				wrote = true;
+				if (typeof body.commit === 'string') commit = body.commit;
 			}
-			const commit = typeof body.commit === 'string' ? body.commit : '';
 			const done = to ? 'Turned on' : 'Turned off';
 			said = { ok: true, text: commit ? `${done}, saved in ${commit.slice(0, 7)}` : done };
-			onsaved?.();
 		} catch (e) {
 			chosen = null;
 			said = { ok: false, text: e instanceof Error ? e.message : String(e) };
 		} finally {
 			busy = false;
+			if (wrote) onsaved?.();
 		}
 	}
 </script>

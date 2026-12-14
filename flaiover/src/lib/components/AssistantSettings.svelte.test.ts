@@ -153,6 +153,25 @@ describe('AssistantSettings (S-0956)', () => {
 		expect(text('assistant-settings-said')).toBe('Turned on');
 	});
 
+	it('shows it off while the assistant host action is off, and turns the action on first (S-0963)', async () => {
+		api.mockResolvedValue(answer(200, { commit: 'abcdef1234567' }));
+		const v = view();
+		const use = v.host!.agent.agents!.find((u) => u.key === 'assistant.agent')!;
+		Object.assign(use, { action: 'assistant', action_on: false });
+		await show(v);
+		const box = q<HTMLInputElement>('assistant-settings-enabled')!;
+		expect(box.checked).toBe(false);
+		box.click();
+		await settle();
+		const bodies = api.mock.calls.map(([, init]) => JSON.parse(String(init.body)));
+		expect(bodies).toEqual([
+			{ kind: 'action', action: 'assistant', on: true },
+			{ kind: 'manifest', set: { 'assistant.agent.enabled': true } }
+		]);
+		expect(text('assistant-settings-said')).toBe('Turned on, saved in abcdef1');
+		expect(onsaved).toHaveBeenCalledTimes(1);
+	});
+
 	it("says flai's refusal with the command, and puts the switch back", async () => {
 		api.mockResolvedValue(
 			answer(422, {

@@ -253,6 +253,49 @@ describe('AgentsPanel (S-0949)', () => {
 		expect(sent).toEqual([{ kind: 'manifest', set: { 'analysis.agent.enabled': true } }]);
 	});
 
+	it('turns an agent on with its host action first, while that action is off (S-0963)', async () => {
+		const v = view();
+		v.host!.agent.agents!.push({
+			...use('assistant.agent', DEFAULT, ''),
+			action: 'assistant',
+			action_on: false
+		});
+		const sent = backend();
+		await show(v);
+		expect(within(tile('assistant'), 'agent-tile-enabled')).toBe('off');
+		rightClick(tile('assistant'));
+		const item = menu()!.querySelector<HTMLButtonElement>('[role="menuitem"]')!;
+		expect(item.textContent).toBe('Turn on');
+		item.click();
+		await settle();
+		expect(sent).toEqual([
+			{ kind: 'action', action: 'assistant', on: true },
+			{ kind: 'manifest', set: { 'assistant.agent.enabled': true } }
+		]);
+		expect(q('agents-notice')!.textContent).toContain('Assistant turned on');
+		expect(onsaved).toHaveBeenCalledTimes(1);
+	});
+
+	it('stops at the host action flai refuses, and says why (S-0963)', async () => {
+		const v = view();
+		v.host!.agent.agents!.push({
+			...use('assistant.agent', DEFAULT, ''),
+			action: 'assistant',
+			action_on: false
+		});
+		const sent = backend({ action: [403, { error: 'no', enable: 'flai serve enable settings' }] });
+		await show(v);
+		await choose('assistant');
+		expect(q('agent-action')!.textContent).toContain('assistant');
+		q<HTMLInputElement>('agent-enabled')!.click();
+		flushSync();
+		q<HTMLButtonElement>('agent-save')!.click();
+		await settle();
+		expect(sent).toEqual([{ kind: 'action', action: 'assistant', on: true }]);
+		expect(q('agent-said')!.textContent).toContain('Not saved');
+		expect(onsaved).not.toHaveBeenCalled();
+	});
+
 	it("saves a strategic agent's block whole through flai manifest set", async () => {
 		const sent = backend();
 		await show(view());

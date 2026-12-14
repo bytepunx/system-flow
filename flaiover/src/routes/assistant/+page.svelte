@@ -327,13 +327,14 @@
 			<p class="font-medium">The assistant is off, so nothing can be sent to it.</p>
 			<p class="mt-1" data-testid="assistant-off-why">{model.why}</p>
 			<p class="mt-1 text-xs">
-				The assistant itself is turned on or off with Enabled on
+				Enabled on
 				<a class="underline" href="{resolve('/workflow/assistant')}?tab=settings"
 					>its page's Settings tab</a
-				>, and its harness and model are set on
+				>, or on
 				<a class="underline" href="{resolve('/settings/[page]', { page: 'agents' })}#assistant"
 					>its tile on the Agents page</a
-				>.
+				>, turns the assistant on, its host action included; its harness and model are set on that
+				tile.
 			</p>
 		</div>
 	{/if}

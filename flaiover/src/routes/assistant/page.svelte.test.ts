@@ -456,6 +456,9 @@ describe('the Assistant page (S-0955)', () => {
 			a.getAttribute('href')
 		);
 		expect(links).toEqual(['/workflow/assistant?tab=settings', '/settings/agents#assistant']);
+		expect(text(one('assistant-off'))).toContain(
+			'turns the assistant on, its host action included'
+		);
 		expect(tiles()).toHaveLength(0);
 		expect(text(one('chat-refused'))).toBe(WHY);
 		await send('Hello');

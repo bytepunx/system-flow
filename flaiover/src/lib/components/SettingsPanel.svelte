@@ -4,7 +4,9 @@
 	// project until it is on everywhere, each section shows what is set and the command that allows
 	// changing it. Commands are written one argument a line: they are run as they stand, never
 	// through a shell, so nothing is quoted or split. It shows the sections of one Configuration page
-	// (S-0459, TH-0553), and the state of the settings host action on every one.
+	// (S-0459, TH-0553), and the state of the settings host action on every one. The Features page's
+	// host actions leave out those that start an agent, which the Agents page turns on (S-0963).
+	import { resolve } from '$app/paths';
 	import { api } from '$lib/api';
 	import { rebase } from '$lib/form';
 	import { projectState } from '$lib/project.svelte';
@@ -195,6 +197,15 @@
 			: { ok: false, enable: '' };
 	/** The scope a save on the Harnesses page sends: nothing for this project, everywhere for all. */
 	const scope = (): Record<string, unknown> => (allProjects ? { everywhere: true } : {});
+
+	/**
+	 * The host actions that gate an agent, as settings.get names them on its agents (S-0963): the
+	 * Agents page turns them on with the agent, so the Features page leaves them out. None from a flai
+	 * before it, which names no action on its agents.
+	 */
+	const agentActions = $derived(
+		new Set((view?.host?.agent.agents ?? []).map((u) => u.action ?? '').filter(Boolean))
+	);
 
 	/** flai's refusal of the last toggle of a host action, said beside that action's row (S-0586). */
 	let actionRefused = $state<{ name: string; text: string } | null>(null);
@@ -479,8 +490,19 @@
 			<section data-testid="section-actions">
 				<h2 class="mb-2 font-medium">Host actions, for this project</h2>
 				{@render gate('action')}
+				{#if agentActions.size}
+					<p class="mb-2 text-xs text-muted" data-testid="actions-agents">
+						The host actions that start an agent, {[...agentActions].sort().join(', ')}, are turned
+						on and off with the agent, on the
+						<a
+							class="underline"
+							href={resolve('/settings/[page]', { page: 'agents' })}
+							data-testid="actions-agents-link">Agents settings page</a
+						>.
+					</p>
+				{/if}
 				<ul class="space-y-2">
-					{#each h.actions as a (a.name)}
+					{#each h.actions.filter((a) => !agentActions.has(a.name)) as a (a.name)}
 						<li class="flex items-start gap-3">
 							<input
 								type="checkbox"

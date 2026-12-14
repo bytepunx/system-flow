@@ -3,17 +3,19 @@
 // project's default agent block; the explorer and the verifier, its explore and verify roles; the
 // planner, the orchestrator, the analyzer, the curator, and the operator's assistant (ADR-0373), each
 // its own block; and each role a role file defines, roles.<name>.agent (ADR-0372 § 4). Each names one of the project's harnesses by its
-// name, or none and so runs on the project's default (ADR-0372 § 2). Turning one on or off writes
-// its enabled key through flai manifest set; its harness, model, and options are its block, written
+// name, or none and so runs on the project's default (ADR-0372 § 2). An agent is on when its block
+// is on and, for one a host action gates, that action is on too (S-0963): turning one on writes its
+// enabled key through flai manifest set, after turning its host action on when that is off; turning
+// one off writes its enabled key alone. Its harness, model, and options are its block, written
 // whole: a strategic one's through flai manifest set, the story agent's and its roles' through
 // settings.default_agent, as flai manifest set has no key for the default agent's fields.
 import { configText, parseConfig, type Role } from '$lib/agent';
 import {
 	agentBlock,
 	manifestRequest,
+	type ActionRequest,
 	type AgentSettingsRequest,
 	type ManifestAgent,
-	type ManifestRequest,
 	type NamedHarness,
 	type Refusal,
 	type SettingsView
@@ -36,7 +38,14 @@ export type AgentTile = {
 	name: string;
 	label: string;
 	kind: AgentKind;
+	/** Whether flai serve starts it: its block is on and so is its host action, when it has one. */
 	enabled: boolean;
+	/** Whether its own block is on, whatever its host action. */
+	blockEnabled: boolean;
+	/** The host action that gates it, "" for none or when flai does not say (before S-0963). */
+	action: string;
+	/** Whether that host action is on for the project; true when it has none. */
+	actionOn: boolean;
 	harness: string;
 	model: string;
 	config: Record<string, string>;
@@ -125,9 +134,16 @@ export function agentTiles(host: SettingsView['host']): AgentTile[] {
 	const tile = (b: BuiltIn, page: string, fallback: AgentFallback): AgentTile => {
 		const block = blocks.get(b.key) ?? null;
 		const use = uses.get(b.key);
+		const blockEnabled = use ? use.enabled : block?.enabled !== false;
+		const action = use?.action ?? '';
+		// flai leaves action_on out while the action is off
+		const actionOn = !action || use?.action_on === true;
 		return {
 			...b,
-			enabled: use ? use.enabled : block?.enabled !== false,
+			enabled: blockEnabled && actionOn,
+			blockEnabled,
+			action,
+			actionOn,
 			harness: block?.harness ?? '',
 			model: block?.model ?? '',
 			config: { ...block?.config },
@@ -223,24 +239,62 @@ export type PaneField = 'enabled' | 'harness' | 'model' | 'options' | 'agent';
 /** A refusal said beside a field of the pane. */
 export type PaneRefusal = { field: PaneField; reason: string };
 
-/** The request that turns the agent on or off: its enabled key, which true removes (ADR-0372 § 4). */
-export function enablementRequest(t: AgentTile, on: boolean): ManifestRequest {
-	return manifestRequest({ set: { [t.enabledKey]: on }, unset: [] });
+/** Whether turning the agent to on needs its host action turned on first: the action is off. */
+function wakes(t: AgentTile, on: boolean): boolean {
+	return on && !!t.action && !t.actionOn;
+}
+
+/**
+ * The enabled keys turned off of the other agents the same host action gates whose own blocks are
+ * on: turning that action on would otherwise start them too, which were off until then.
+ */
+function siblingsOff(t: AgentTile, tiles: readonly AgentTile[]): Record<string, false> {
+	const off: Record<string, false> = {};
+	for (const o of tiles) {
+		if (o.key !== t.key && o.action === t.action && o.blockEnabled) off[o.enabledKey] = false;
+	}
+	return off;
+}
+
+/** settings.action's request that turns the agent's host action on for the project. */
+function actionOnRequest(t: AgentTile): ActionRequest {
+	return { kind: 'action', action: t.action, on: true };
+}
+
+/**
+ * The requests that turn the agent on or off, in the order to post them. Off writes its enabled
+ * key false alone, and never turns its host action off. On writes its enabled key true, which flai
+ * writes as removing the key (ADR-0372 § 4); when the agent's host action is off it first turns
+ * that action on, and turns off in the same write every other agent the action gates whose block is
+ * on, so that only this agent starts.
+ */
+export function enablementRequests(
+	t: AgentTile,
+	on: boolean,
+	tiles: readonly AgentTile[]
+): AgentSettingsRequest[] {
+	if (!wakes(t, on)) return [manifestRequest({ set: { [t.enabledKey]: on }, unset: [] })];
+	const set = { [t.enabledKey]: true, ...siblingsOff(t, tiles) };
+	return [actionOnRequest(t), manifestRequest({ set, unset: [] })];
 }
 
 /**
  * The requests that save the pane, in the order to post them, none when nothing changed; or, when
- * an options line is not key=value, why, beside the options. A changed harness, model, or options
- * writes the agent's block whole, an option left out removed: a strategic one's key through
- * settings.manifest, enabled false in it while the pane is off, or the key unset when it says
- * nothing; the story agent's or a sub-agent's through settings.default_agent, the default agent's
- * other fields and roles kept, then its enabled key when that changed too.
+ * an options line is not key=value, why, beside the options. Enabled alone changed writes what
+ * enablementRequests does. A changed harness, model, or options writes the agent's block whole, an
+ * option left out removed: a strategic one's key through settings.manifest, enabled false in it
+ * while the pane is off, or the key unset when it says nothing; the story agent's or a sub-agent's
+ * through settings.default_agent, the default agent's other fields and roles kept, then its enabled
+ * key when that changed too. Turned on while its host action is off, the action's request comes
+ * first, and the enabled keys of the other agents that action gates are turned off in the manifest
+ * write, as enablementRequests does.
  */
 export function agentSave(
 	t: AgentTile,
 	defaultAgent: ManifestAgent | null | undefined,
 	before: AgentPaneForm,
-	now: AgentPaneForm
+	now: AgentPaneForm,
+	tiles: readonly AgentTile[] = []
 ): AgentSettingsRequest[] | { refused: PaneRefusal[] } {
 	const parsed = parseConfig(now.config);
 	const fields =
@@ -249,12 +303,17 @@ export function agentSave(
 		'error' in parsed ||
 		configText(parsed.config) !== before.config;
 	const toggled = now.enabled !== before.enabled;
-	if (!fields) return toggled ? [enablementRequest(t, now.enabled)] : [];
+	if (!fields) return toggled ? enablementRequests(t, now.enabled, tiles) : [];
 	if ('error' in parsed) return { refused: [{ field: 'options', reason: parsed.error }] };
+	const wake = toggled && wakes(t, now.enabled);
+	const first: AgentSettingsRequest[] = wake ? [actionOnRequest(t)] : [];
 	const own = agentBlock(now.harness, now.model, parsed.config, t.block?.roles, now.enabled);
 	if (t.through === 'manifest') {
-		if (own) return [manifestRequest({ set: { [t.key]: own }, unset: [] })];
-		return [manifestRequest({ set: {}, unset: [t.key] })];
+		const others = wake ? siblingsOff(t, tiles) : {};
+		const change = own
+			? { set: { [t.key]: own, ...others }, unset: [] }
+			: { set: others, unset: [t.key] };
+		return [...first, manifestRequest(change)];
 	}
 	const da = defaultAgent ?? {};
 	let agent = agentBlock(now.harness, now.model, parsed.config, da.roles, true);
@@ -265,9 +324,11 @@ export function agentSave(
 		else delete roles[subRole(t.key)];
 		agent = agentBlock(da.harness ?? '', da.model ?? '', { ...da.config }, roles, true);
 	}
-	const out: AgentSettingsRequest[] = [{ kind: 'default_agent', agent: agent ?? null }];
-	if (toggled) out.push(enablementRequest(t, now.enabled));
-	return out;
+	const out: AgentSettingsRequest[] = [...first, { kind: 'default_agent', agent: agent ?? null }];
+	if (!toggled) return out;
+	// the action, when it is turned on, is already first
+	const enable = enablementRequests(t, now.enabled, tiles).filter((r) => r.kind !== 'action');
+	return [...out, ...enable];
 }
 
 /** The field a reason of flai's validation is about, its first words: agent role explore harness. */

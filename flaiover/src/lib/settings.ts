@@ -227,7 +227,10 @@ export type NamedHarness = HarnessProvider & {
 
 /**
  * One of the project's agents (ADR-0372 § 5): its key, such as planning.agent, the harness it names
- * or falls back to, the harness that resolves to, empty for none, its model, and whether it is on.
+ * or falls back to, the harness that resolves to, empty for none, its model, and whether its block
+ * is on. action is the host action flai serve also needs on to start it, absent for an agent no
+ * host action gates, and action_on whether that action is on for the project; an older flai sends
+ * neither.
  */
 export type AgentUse = {
 	key: string;
@@ -235,6 +238,8 @@ export type AgentUse = {
 	resolved: string;
 	model: string;
 	enabled: boolean;
+	action?: string;
+	action_on?: boolean;
 };
 
 /** One check of a harness's probe (S-0946): passed, failed with its fix, or skipped with why. */
@@ -697,8 +702,11 @@ export type ManifestRequest = {
 /** What /api/settings is posted to replace the project's default agent whole, null removing it. */
 export type DefaultAgentRequest = { kind: 'default_agent'; agent: Agent | null };
 
+/** What /api/settings is posted to turn a host action on or off for this project, settings.action. */
+export type ActionRequest = { kind: 'action'; action: string; on: boolean };
+
 /** One change the Agents page posts to /api/settings. */
-export type AgentSettingsRequest = ManifestRequest | DefaultAgentRequest;
+export type AgentSettingsRequest = ManifestRequest | DefaultAgentRequest | ActionRequest;
 
 /** settings.manifest's request for a change, an empty set or unset left out. */
 export function manifestRequest(c: ManifestChange): ManifestRequest {
