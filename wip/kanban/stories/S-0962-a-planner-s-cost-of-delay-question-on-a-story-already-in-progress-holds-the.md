@@ -3,14 +3,17 @@ id: S-0962
 type: story
 nature: improvement
 title: "A planner's cost of delay question on a story already in progress holds the finished story's acceptance: S-0940 waited 42,269 s in review for a figure that ordered nothing by then"
-status: ready
+status: in-progress
 owner: alex
 created: 2026-12-14T20:13:59Z
-updated: 2026-12-14T20:42:02Z
+updated: 2026-12-14T21:27:33Z
 transitions:
   - to: ready
     at: 2026-12-14T20:41:58Z
     by: orchestrator
+  - to: in-progress
+    at: 2026-12-14T21:27:33Z
+    by: agent-S-0962
 tags: [flai, template]
 topics: [planning, orchestration]
 touches: [flai/internal/planning/cod.go, flai/internal/planning/cod_test.go, flai/cmd/cod_test.go, design/workflows/roles/planner.md, template/root/design/workflows/roles/planner.md, flai/internal/roles/baseline/planner.md, design/workflows/roles/orchestrator.md, template/root/design/workflows/roles/orchestrator.md, flai/internal/roles/baseline/orchestrator.md, flai/internal/roles/baseline_test.go, flai/internal/roles/start_test.go, flai/internal/harness/harness_test.go, design/conventions/strategic-agents.md, template/root/design/conventions/strategic-agents.md, design/system/strategic-agents.md, docs/users/flai.md, template/CHANGELOG.md, design/issues/I-0475-a-planner-s-cost-of-delay-question-on-a-story-already-in-progress-holds-the.md, design/issues/summary.md]

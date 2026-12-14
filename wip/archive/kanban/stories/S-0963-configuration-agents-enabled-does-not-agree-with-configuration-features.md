@@ -3,10 +3,10 @@ id: S-0963
 type: story
 nature: feature
 title: Configuration/Agents enabled does not agree with Configuration/Features
-status: in-progress
+status: done
 owner: alex
 created: 2026-12-14T20:18:54Z
-updated: 2026-12-14T20:35:18Z
+updated: 2026-12-14T21:29:10Z
 transitions:
   - to: ready
     at: 2026-12-14T20:18:55Z
@@ -14,8 +14,14 @@ transitions:
   - to: in-progress
     at: 2026-12-14T20:28:10Z
     by: agent-S-0963
+  - to: review
+    at: 2026-12-14T21:27:28Z
+    by: agent-S-0963
+  - to: done
+    at: 2026-12-14T21:29:10Z
+    by: orchestrator
 tags: [dashboard, cli]
-touches: [flaiover/src, flai/cmd, flai/internal/config/usedby.go, flai/internal/config/usedby_test.go, flai/internal/hostapi/writes_actions.go, docs/operators/settings.md, docs/users/flaiover.md, design/system/flai-cli.md, design/system/flaiover-dashboard.md, design/components/flaiover/src/lib/components/AgentsPanel.examples.json, design/components/flaiover/src/lib/components/AssistantSettings.examples.json, design/components/flaiover/src/lib/components/AgentPage.examples.json, design/components/flaiover/src/lib/components/StoryAgentsPage.examples.json]
+touches: [flaiover/src, flai/cmd, flai/internal/config/usedby.go, flai/internal/hostapi/writes_actions.go, docs/operators/settings.md, docs/users/flaiover.md, design/system/flai-cli.md, design/system/flaiover-dashboard.md, design/components/flaiover/src/lib/components/AgentPage.examples.json, design/components/flaiover/src/lib/components/StoryAgentsPage.examples.json, design/adrs/0375-an-agent-s-enabled-on-the-dashboard-s-agents-page-is-the-one-switch-for-it-it.md, design/adrs/README.md, design/components/flaiover/src/lib/components/AnalyzerPanel.examples.json, design/components/flaiover/src/lib/components/OrchestratorPanel.examples.json, design/components/flaiover/src/lib/components/PlannerPanel.examples.json]
 agent:
   harness: claude-code
   model: claude-opus-5-5
@@ -23,9 +29,36 @@ agent:
     effort: high
 usage:
   source: log
-  seconds: 0
+  seconds: 3570
   priced_by: harness
-  models: []
+  turns:
+    - day: 2026-12-14
+      ceremony: 3
+      work: 64
+  subagents:
+    - type: explorer
+      runs: 1
+      calls: 19
+      cost: 0.0714
+      last: 2026-12-14T20:28:53Z
+    - type: general-purpose
+      runs: 3
+      calls: 190
+      cost: 11.5442
+      last: 2026-12-14T20:55:28Z
+  models:
+    - model: claude-haiku-5-5
+      input: 40
+      output: 16662
+      cache_read: 1307946
+      cache_write: 114130
+      cost: 0.0714
+    - model: claude-opus-5-5
+      input: 540
+      output: 191812
+      cache_read: 48242021
+      cache_write: 999464
+      cost: 19.5268
   strategic:
     - kind: planner
       seconds: 18
@@ -71,8 +104,8 @@ I noticed that the Assistant agent shows as enabled in the Configuration/Agents 
 All agent's `enabled` setting through the Configuration/Agents should be authoritative and the Features page should no longer have boxes for turning on agents in a separate spot. Use only Configuration/Agents to determine which agents are turned on or off.
 
 ## Acceptance criteria
-- [ ] The Features page no longer controls which agents are enabled.
-- [ ] All agents being enabled or not is controlled from the Configuration/Agents page
+- [x] The Features page no longer controls which agents are enabled.
+- [x] All agents being enabled or not is controlled from the Configuration/Agents page
 
 ## Tasks
 - T-4073 settings.get names the host action that gates each agent and whether it is on
@@ -100,3 +133,12 @@ Forecast: flai's figure was 8m on the declared touches and 30m once the touches 
 Cost of delay: 25 USD a week, as `flai cod` gives it from the operator's input, 10m lost per 168h cycle at 150 USD an hour. It stands unadjusted: nothing in the story gives a reason to change the operator's figure.
 
 No `after`: the story reads no other story's output.
+
+### Accepted by the orchestrator
+
+- Verified: f410b6bf6916aaabee0fdd6ea6cb1dd8d77952c7
+- At: 2026-12-14T21:29:10Z
+
+Verdict: pass. The Features page lists no agent's host action and the Agents page controls enabled for every agent, at f410b6bf6916aaabee0fdd6ea6cb1dd8d77952c7.
+- 1: flaiover/src/lib/components/SettingsPanel.svelte, flaiover/src/lib/components/SettingsPanel.svelte.test.ts, flaiover/src/lib/settings.ts, flai/cmd/serve_view.go, flai/cmd/serve_view_test.go, flai/internal/config/usedby.go, flai/internal/hostapi/writes_actions.go
+- 2: flaiover/src/lib/agents.ts, flaiover/src/lib/agents.test.ts, flaiover/src/lib/components/AgentsPanel.svelte, flaiover/src/lib/components/AgentsPanel.svelte.test.ts, flaiover/src/lib/components/AssistantSettings.svelte, flaiover/src/routes/assistant/+page.svelte, flaiover/src/lib/components/AgentPage.svelte, flaiover/src/lib/components/RolePage.svelte, flaiover/src/lib/components/StoryAgentsPage.svelte, flaiover/src/routes/workflow/planner/+page.svelte, flaiover/src/routes/workflow/orchestrator/+page.svelte, flaiover/src/routes/workflow/analyzer/+page.svelte, flaiover/src/routes/workflow/assistant/+page.svelte

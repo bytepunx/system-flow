@@ -6,7 +6,7 @@ title: flai's lint of what it writes in wip judges no MD051 or MD028, so a link 
 status: in-progress
 owner: alex
 created: 2026-12-14T20:13:57Z
-updated: 2026-12-14T20:37:26Z
+updated: 2026-12-14T21:18:23Z
 transitions:
   - to: ready
     at: 2026-12-14T20:29:29Z
@@ -16,16 +16,35 @@ transitions:
     by: agent-S-0960
 tags: [flai, mdlint]
 topics: [markdown, lint]
-touches: [flai/internal/mdlint/mdlint.go, flai/internal/mdlint/rules.go, flai/internal/mdlint/fragments.go, flai/internal/mdlint/mdlint_test.go, flai/internal/mdlint/testdata/cases/link-fragments.md, flai/internal/mdlint/testdata/cases/blockquote.md, flai/internal/mdlint/testdata/cases/expected.txt, flai/internal/mdlint/quote.go, flai/internal/mdlint/quote_test.go, flai/internal/serve/activity.go, flai/internal/serve/activity_test.go, flai/internal/workitem/lint_test.go, flai/internal/digest/write_test.go, design/system/flai-cli.md, design/issues/I-0473-flai-s-lint-of-what-it-writes-in-wip-judges-no-md051-or-md028-so-a-link-a.md, design/issues/summary.md]
+touches: [flai/internal/mdlint/mdlint.go, flai/internal/mdlint/rules.go, flai/internal/mdlint/fragments.go, flai/internal/mdlint/mdlint_test.go, flai/internal/mdlint/testdata/cases/link-fragments.md, flai/internal/mdlint/testdata/cases/blockquote.md, flai/internal/mdlint/testdata/cases/expected.txt, flai/internal/mdlint/quote.go, flai/internal/mdlint/quote_test.go, flai/internal/serve/activity.go, flai/internal/serve/activity_test.go, flai/internal/workitem/lint_test.go, flai/internal/digest/write_test.go, design/system/flai-cli.md, design/issues/I-0473-flai-s-lint-of-what-it-writes-in-wip-judges-no-md051-or-md028-so-a-link-a.md, design/issues/summary.md, flai/internal/mdlint/inline.go, flai/internal/mdlint/doc.go]
 agent:
   harness: claude-code
   model: claude-opus-5-5
   config:
     effort: high
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 3009
+  estimated: true
+  priced_by: estimate
+  turns:
+    - day: 2026-12-14
+      ceremony: 3
+      test_runs: 3
+      work: 29
+  subagents:
+    - type: general-purpose
+      runs: 4
+      calls: 72
+      cost: 2.1062
+      last: 2026-12-14T21:19:30Z
+  models:
+    - model: claude-opus-5-5
+      input: 228
+      output: 1279
+      cache_read: 9608799
+      cache_write: 876106
+      cost: 4.2057
   strategic:
     - kind: planner
       seconds: 231

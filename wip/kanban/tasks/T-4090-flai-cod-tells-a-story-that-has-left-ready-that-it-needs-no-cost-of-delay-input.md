@@ -3,12 +3,18 @@ id: T-4090
 type: task
 nature: remediation
 title: flai cod tells a story that has left ready that it needs no cost of delay input
-status: backlog
+status: in-progress
 parent: S-0962
 owner: alex
 created: 2026-12-14T20:37:57Z
-updated: 2026-12-14T20:37:57Z
-transitions: []
+updated: 2026-12-14T21:28:40Z
+transitions:
+  - to: ready
+    at: 2026-12-14T21:28:40Z
+    by: system-flow
+  - to: in-progress
+    at: 2026-12-14T21:28:40Z
+    by: system-flow
 stream: S-0962
 tags: [flai]
 touches: [flai/internal/planning/cod.go, flai/internal/planning/cod_test.go, flai/cmd/cod_test.go]

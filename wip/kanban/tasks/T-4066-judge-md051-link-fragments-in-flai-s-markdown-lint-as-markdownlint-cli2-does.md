@@ -3,11 +3,11 @@ id: T-4066
 type: task
 nature: remediation
 title: Judge MD051 link fragments in flai's markdown lint as markdownlint-cli2 does
-status: in-progress
+status: done
 parent: S-0960
 owner: alex
 created: 2026-12-14T20:17:37Z
-updated: 2026-12-14T20:38:55Z
+updated: 2026-12-14T20:56:18Z
 transitions:
   - to: ready
     at: 2026-12-14T20:38:55Z
@@ -15,9 +15,24 @@ transitions:
   - to: in-progress
     at: 2026-12-14T20:38:55Z
     by: agent-S-0960
+  - to: done
+    at: 2026-12-14T20:56:18Z
+    by: agent-S-0960
 stream: S-0960
 tags: [flai, mdlint]
-touches: [flai/internal/mdlint/mdlint.go, flai/internal/mdlint/rules.go, flai/internal/mdlint/fragments.go, flai/internal/mdlint/mdlint_test.go, flai/internal/mdlint/testdata/cases/link-fragments.md, flai/internal/mdlint/testdata/cases/expected.txt]
+touches: [flai/internal/mdlint/mdlint.go, flai/internal/mdlint/fragments.go, flai/internal/mdlint/mdlint_test.go, flai/internal/mdlint/testdata/cases/link-fragments.md, flai/internal/mdlint/testdata/cases/expected.txt, flai/internal/mdlint/inline.go]
+usage:
+  source: log
+  seconds: 1043
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-5
+      input: 68
+      output: 273
+      cache_read: 2928093
+      cache_write: 269045
+      cost: 1.2824
 ---
 # T-4066 Judge MD051 link fragments in flai's markdown lint as markdownlint-cli2 does
 

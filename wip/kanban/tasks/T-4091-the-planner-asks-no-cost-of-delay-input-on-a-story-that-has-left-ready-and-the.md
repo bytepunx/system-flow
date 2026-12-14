@@ -3,12 +3,18 @@ id: T-4091
 type: task
 nature: remediation
 title: The planner asks no cost of delay input on a story that has left ready, and the orchestrator resolves such a question
-status: backlog
+status: in-progress
 parent: S-0962
 owner: alex
 created: 2026-12-14T20:38:05Z
-updated: 2026-12-14T20:38:05Z
-transitions: []
+updated: 2026-12-14T21:28:41Z
+transitions:
+  - to: ready
+    at: 2026-12-14T21:28:41Z
+    by: system-flow
+  - to: in-progress
+    at: 2026-12-14T21:28:41Z
+    by: system-flow
 stream: S-0962
 tags: [flai, template]
 touches: [design/workflows/roles/planner.md, template/root/design/workflows/roles/planner.md, flai/internal/roles/baseline/planner.md, design/workflows/roles/orchestrator.md, template/root/design/workflows/roles/orchestrator.md, flai/internal/roles/baseline/orchestrator.md, flai/internal/roles/baseline_test.go, flai/internal/roles/start_test.go, flai/internal/harness/harness_test.go]

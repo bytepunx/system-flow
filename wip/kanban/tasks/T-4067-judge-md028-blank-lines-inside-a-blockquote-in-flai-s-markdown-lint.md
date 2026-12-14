@@ -3,16 +3,37 @@ id: T-4067
 type: task
 nature: remediation
 title: Judge MD028 blank lines inside a blockquote in flai's markdown lint
-status: backlog
+status: done
 parent: S-0960
 owner: alex
 created: 2026-12-14T20:17:45Z
-updated: 2026-12-14T20:17:45Z
-transitions: []
+updated: 2026-12-14T21:18:23Z
+transitions:
+  - to: ready
+    at: 2026-12-14T20:56:26Z
+    by: agent-S-0960
+  - to: in-progress
+    at: 2026-12-14T20:56:28Z
+    by: agent-S-0960
+  - to: done
+    at: 2026-12-14T21:18:23Z
+    by: agent-S-0960
 stream: S-0960
 tags: [flai, mdlint]
-touches: [flai/internal/mdlint/mdlint.go, flai/internal/mdlint/rules.go, flai/internal/mdlint/mdlint_test.go, flai/internal/mdlint/testdata/cases/blockquote.md, flai/internal/mdlint/testdata/cases/expected.txt]
+touches: [flai/internal/mdlint/mdlint.go, flai/internal/mdlint/rules.go, flai/internal/mdlint/mdlint_test.go, flai/internal/mdlint/testdata/cases/blockquote.md, flai/internal/mdlint/testdata/cases/expected.txt, flai/internal/mdlint/doc.go]
 after: [T-4066]
+usage:
+  source: log
+  seconds: 1315
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-5
+      input: 46
+      output: 243
+      cache_read: 1531607
+      cache_write: 229970
+      cost: 0.7066
 ---
 # T-4067 Judge MD028 blank lines inside a blockquote in flai's markdown lint
 

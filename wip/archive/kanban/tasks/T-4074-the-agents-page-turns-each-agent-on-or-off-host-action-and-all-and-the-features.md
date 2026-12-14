@@ -3,11 +3,11 @@ id: T-4074
 type: task
 nature: feature
 title: The Agents page turns each agent on or off, host action and all, and the Features page lists no agent's action
-status: in-progress
+status: done
 parent: S-0963
 owner: alex
 created: 2026-12-14T20:32:36Z
-updated: 2026-12-14T20:34:30Z
+updated: 2026-12-14T20:47:01Z
 transitions:
   - to: ready
     at: 2026-12-14T20:32:52Z
@@ -15,9 +15,24 @@ transitions:
   - to: in-progress
     at: 2026-12-14T20:32:52Z
     by: agent-S-0963
+  - to: done
+    at: 2026-12-14T20:47:01Z
+    by: agent-S-0963
 stream: S-0963
 tags: []
-touches: [flaiover/src/lib/agents.ts, flaiover/src/lib/agents.test.ts, flaiover/src/lib/settings.ts, flaiover/src/lib/components/AgentsPanel.svelte, flaiover/src/lib/components/AgentsPanel.svelte.test.ts, flaiover/src/lib/components/AssistantSettings.svelte, flaiover/src/lib/components/AssistantSettings.svelte.test.ts, flaiover/src/lib/components/SettingsPanel.svelte, flaiover/src/lib/components/SettingsPanel.svelte.test.ts, flaiover/src/routes/assistant/+page.svelte, flaiover/src/routes/assistant/page.svelte.test.ts, docs/users/flaiover.md, design/system/flaiover-dashboard.md, design/components/flaiover/src/lib/components/AgentsPanel.examples.json, design/components/flaiover/src/lib/components/AssistantSettings.examples.json]
+touches: [flaiover/src/lib/agents.ts, flaiover/src/lib/agents.test.ts, flaiover/src/lib/settings.ts, flaiover/src/lib/components/AgentsPanel.svelte, flaiover/src/lib/components/AgentsPanel.svelte.test.ts, flaiover/src/lib/components/AssistantSettings.svelte, flaiover/src/lib/components/AssistantSettings.svelte.test.ts, flaiover/src/lib/components/SettingsPanel.svelte, flaiover/src/lib/components/SettingsPanel.svelte.test.ts, flaiover/src/routes/assistant/+page.svelte, flaiover/src/routes/assistant/page.svelte.test.ts, docs/users/flaiover.md, design/system/flaiover-dashboard.md]
+usage:
+  source: log
+  seconds: 849
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 83
+      output: 29633
+      cache_read: 7452942
+      cache_write: 154408
+      cost: 3.0167
 ---
 # T-4074 The Agents page turns each agent on or off, host action and all, and the Features page lists no agent's action
 

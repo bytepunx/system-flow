@@ -9,7 +9,7 @@ date: 2026-11-11
 status: active
 absorbed_by: ""
 asked_again: [TH-1476]
-cited: [TH-1357, TH-1358, TH-1445]
+cited: [S-0964, T-4071, TH-1357, TH-1358, TH-1445, TH-1476]
 ---
 
 # D-0583 Plan of S-0722: two task sets were written at once; cost of delay inputs needed: Recommended: set `time_lost_per_cycle: 30m` on S-0722 (75 USD a week), as the planner recommends

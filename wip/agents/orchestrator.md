@@ -1,9 +1,9 @@
 ---
 kind: orchestrator
-accrued_cost: 2449.2888
-accrued_seconds: 1613191
-tasks_completed: 5298
-last_run: 2026-12-14T20:41:17Z
+accrued_cost: 2450.1976
+accrued_seconds: 1613362
+tasks_completed: 5305
+last_run: 2026-12-14T20:44:51Z
 ---
 
 # Orchestrator activity
@@ -37126,6 +37126,55 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: S-0964
 - Seconds: 17
 - Cost: 0.0000 USD
+
+### 2026-12-14T20:42:03Z
+
+- Summary: Published flaiover/v0.73.1 (S-0964, patch 0.73.0→0.73.1) under threshold policy: count 1 at threshold 1, value 0 of 1000
+- Items: S-0964
+- Seconds: 46
+- Cost: 0.3933 USD, estimated
+
+### 2026-12-14T20:42:21Z
+
+- Summary: S-0962 found finalized (flai promote --drafts lists no drafts); promoted S-0962 to ready as promote candidate 1 (WSJF 273.78/h); left candidate 2 S-0241 (12.5/h) in backlog: it is blocked ("No candidate solutions yet") and the operator moved it back once, as TH-1165 records; applied flai order --by wsjf: S-0962, S-0961, S-0965, S-0966, S-0967. S-0965's plan thread TH-1480 was already approved and resolved.
+- Items: S-0962, S-0241, S-0965
+- Seconds: 18
+- Cost: 0.0000 USD
+
+### 2026-12-14T20:42:46Z
+
+- Summary: I acted on all five reasons: one story accepted and published, one plan approved, and the ready column promoted and reordered.
+- Items: none
+- Seconds: 25
+- Cost: 0.1004 USD, estimated
+
+### 2026-12-14T20:43:48Z
+
+- Summary: Answered TH-1482, citing design/conventions/strategic-agents.md § As the orchestrator
+- Items: S-0967
+- Seconds: 19
+- Cost: 0.1658 USD, estimated
+
+### 2026-12-14T20:44:08Z
+
+- Summary: Approved and resolved TH-1482, planner-S-0967's plan (T-4094 then T-4095; forecast 30m; value 0 USD/week from the operator's penalty input of 0), under plan_backlog_stories; set no cost of delay, since the story has the operator's input already. Ready order already matches wsjf (S-0967 last at 0/h).
+- Items: S-0967, T-4094, T-4095
+- Seconds: 20
+- Cost: 0.0355 USD, estimated
+
+### 2026-12-14T20:44:25Z
+
+- Summary: Did not publish on S-0964's release-due: release_evaluate under threshold is not met (pending count 0 of 1, value 0 of 1000 USD); nothing accepted is waiting for a release.
+- Items: S-0964
+- Seconds: 17
+- Cost: 0.0000 USD
+
+### 2026-12-14T20:44:51Z
+
+- Summary: I've handled all three reasons and nothing is waiting on you.
+- Items: none
+- Seconds: 26
+- Cost: 0.2138 USD, estimated
 
 ## Refusals
 

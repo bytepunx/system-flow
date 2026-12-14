@@ -3,16 +3,37 @@ id: T-4068
 type: task
 nature: remediation
 title: Put a fragment link in a code span where flai serve quotes a run's reply into an activity summary
-status: backlog
+status: done
 parent: S-0960
 owner: alex
 created: 2026-12-14T20:17:52Z
-updated: 2026-12-14T20:17:52Z
-transitions: []
+updated: 2026-12-14T21:18:49Z
+transitions:
+  - to: ready
+    at: 2026-12-14T20:56:26Z
+    by: agent-S-0960
+  - to: in-progress
+    at: 2026-12-14T20:56:28Z
+    by: agent-S-0960
+  - to: done
+    at: 2026-12-14T21:18:49Z
+    by: agent-S-0960
 stream: S-0960
 tags: [flai, mdlint, serve]
 touches: [flai/internal/mdlint/quote.go, flai/internal/mdlint/quote_test.go, flai/internal/serve/activity.go, flai/internal/serve/activity_test.go]
 after: [T-4066]
+usage:
+  source: log
+  seconds: 1341
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-5
+      input: 28
+      output: 145
+      cache_read: 791138
+      cache_write: 112330
+      cost: 0.3624
 ---
 # T-4068 Put a fragment link in a code span where flai serve quotes a run's reply into an activity summary
 

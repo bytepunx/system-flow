@@ -3,11 +3,11 @@ id: T-4073
 type: task
 nature: feature
 title: settings.get names the host action that gates each agent and whether it is on
-status: in-progress
+status: done
 parent: S-0963
 owner: alex
 created: 2026-12-14T20:32:25Z
-updated: 2026-12-14T20:34:27Z
+updated: 2026-12-14T20:46:34Z
 transitions:
   - to: ready
     at: 2026-12-14T20:32:51Z
@@ -15,9 +15,24 @@ transitions:
   - to: in-progress
     at: 2026-12-14T20:32:51Z
     by: agent-S-0963
+  - to: done
+    at: 2026-12-14T20:46:34Z
+    by: agent-S-0963
 stream: S-0963
 tags: []
-touches: [flai/cmd/serve_view.go, flai/internal/config/usedby.go, flai/internal/hostapi/writes_actions.go, flai/cmd/serve_view_test.go, docs/operators/settings.md, design/system/flai-cli.md, flai/cmd/serve_harness.go, flai/cmd/serve_harness_test.go, flai/internal/config/usedby_test.go]
+touches: [flai/cmd/serve_view.go, flai/internal/config/usedby.go, flai/internal/hostapi/writes_actions.go, flai/cmd/serve_view_test.go, docs/operators/settings.md, design/system/flai-cli.md]
+usage:
+  source: log
+  seconds: 823
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 43
+      output: 15243
+      cache_read: 3833812
+      cache_write: 79428
+      cost: 1.5518
 ---
 # T-4073 settings.get names the host action that gates each agent and whether it is on
 
