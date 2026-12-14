@@ -84,7 +84,18 @@ type inlineOut struct {
 	leftovers []leftover
 	urls      []bare // each bare URL or email address
 	codes     []codeSpan
+	links     []inlineLink // each [label](resource), for link-fragments
 	groups    int
+}
+
+// inlineLink is a [label] a parenthesised resource follows, in seg: the [ at
+// open, the ] at end, the ( at paren, and the ) at close. Whether the
+// resource is valid is left to the rule that reads it. An image's label is
+// one too; a label that holds a link is not, as CommonMark nests no links.
+type inlineLink struct {
+	seg                     *segment
+	open, end, paren, close int
+	image, nested           bool
 }
 
 // bare is a bare URL or email address: its line, its byte column in that
@@ -412,10 +423,16 @@ func parseRange(seg *segment, from, to int, pair, link bool, out *inlineOut, inf
 				continue
 			}
 			info.other++
+			inner := len(out.links)
 			parseRange(seg, open+1, end, false, true, out, info)
+			nested := false
+			for _, l := range out.links[inner:] {
+				nested = nested || !l.image && !l.nested
+			}
 			j := end + 1
 			if j < to && t[j] == '(' {
 				if k := matchParen(t, j, to); k >= 0 {
+					out.links = append(out.links, inlineLink{seg: seg, open: open, end: end, paren: j, close: k, image: c == '!', nested: nested})
 					j = k + 1
 				}
 			} else if j < to && t[j] == '[' {

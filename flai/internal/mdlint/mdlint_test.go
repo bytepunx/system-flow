@@ -354,3 +354,55 @@ func TestQuotedOrderedListOfI0070(t *testing.T) {
 		t.Errorf("an escaped number is text: %v", err)
 	}
 }
+
+// I-0473: a planner wrote [Keys](#keys) in a task body that had no Keys
+// heading, flai's guard passed it for want of MD051, and markdownlint-cli2
+// 0.24.2 refused the acceptances that followed. A write that brings such a
+// link is now refused, with the link as markdownlint's context; one that
+// brings the heading too passes.
+func TestLinkFragmentOfI0473(t *testing.T) {
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, ".markdownlint.yaml"), []byte("default: true\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	before := "# T-0001 Configure the keys\n\n## Work\n\nWrite the configuration.\n"
+	err := Guard(dir, "wip/kanban/tasks/T-0001.md", before, before+"\nSee [Keys](#keys).\n")
+	var le *Error
+	if !errors.As(err, &le) || len(le.Findings) != 1 ||
+		!strings.Contains(err.Error(), `line 7: MD051/link-fragments Link fragments should be valid [Context: "[Keys](#keys)"]`) {
+		t.Errorf("guard: %v", err)
+	}
+	if err := Guard(dir, "wip/kanban/tasks/T-0001.md", before, before+"\nSee [Keys](#keys).\n\n## Keys\n\nThe keys.\n"); err != nil {
+		t.Errorf("a link to a heading the change adds passes: %v", err)
+	}
+	err = Guard(dir, "wip/kanban/tasks/T-0001.md", before, before+"\nSee [Work](#Work).\n")
+	if !errors.As(err, &le) || len(le.Findings) != 1 || le.Findings[0].Detail != "Expected: #work; Actual: #Work" {
+		t.Errorf("mixed case: %v", err)
+	}
+}
+
+// MD051's options, with what markdownlint-cli2 0.24.2 reports for each.
+func TestLinkFragmentOptions(t *testing.T) {
+	doc := "# T\n\n## Figure One\n\n[a](#Figure-One) [b](#figure-2) [c](#figure-one)\n"
+	for _, tc := range []struct{ config, want string }{
+		{"default: true\n", "5 Expected: #figure-one; Actual: #Figure-One|5 "},
+		{"MD051:\n  ignore_case: true\n", "5 "},
+		{"MD051:\n  ignored_pattern: ^figure-\\d\n", "5 Expected: #figure-one; Actual: #Figure-One"},
+		{"MD051:\n  ignored_pattern: \"(?<=x)\"\n", ""}, // a pattern Go cannot read leaves the rule to markdownlint
+		{"link-fragments: false\n", ""},
+	} {
+		c, err := Parse([]byte(tc.config), false, false)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var got []string
+		for _, f := range c.Lint(doc) {
+			if f.Rule == "MD051" {
+				got = append(got, fmt.Sprintf("%d %s", f.Line, f.Detail))
+			}
+		}
+		if strings.Join(got, "|") != tc.want {
+			t.Errorf("%q:\n got  %s\n want %s", tc.config, strings.Join(got, "|"), tc.want)
+		}
+	}
+}
