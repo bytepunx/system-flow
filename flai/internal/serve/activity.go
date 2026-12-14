@@ -166,8 +166,9 @@ func logRunEnd(d Dir, root, key, kind, log, trigger, summary string, items []str
 // logRunEndSaying is logRunEnd with the entry's summary made by say from the
 // first line of the run's final text, "run ended" when it has none: the
 // analyzer's names the report the run wrote, or says it wrote none (S-0223).
-// A bare URL in the summary is put in a code span, since no agent checked
-// that text against the lint, which would refuse the entry (I-0118).
+// A bare URL (I-0118) or a link to a fragment alone (I-0473) in the summary
+// is put in a code span, since no agent checked that text against the lint,
+// which would refuse the entry.
 // The run measured is the one whose log is log, so that a run's end logged
 // once a newer run of its kind has started is measured from its own log,
 // not the newer run's (I-0314); it logs nothing when that log holds no run.

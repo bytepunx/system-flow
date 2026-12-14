@@ -269,6 +269,37 @@ func TestARunEndQuotesABareURLInItsSummary(t *testing.T) {
 	}
 }
 
+// I-0473: the orchestrator's reply began [Keys](#keys), and orchestrator.md
+// has no Keys heading, so MD051 refused the document. flai now puts a link
+// to a fragment alone in a code span, and the document lints clean.
+func TestARunEndQuotesAFragmentLinkInItsSummary(t *testing.T) {
+	lab := newActivityLab(t)
+	if err := os.WriteFile(filepath.Join(lab.root, ".markdownlint.yaml"), []byte("default: true\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	lab.log("t-orchestrator-20261003T100000Z.log",
+		streamCall("s", "m1", runStart, 999),
+		streamFinal("See [Keys](#keys) for the keys.\nThe rest.", 1000, 0.5))
+	got, err := LogRunEnd(lab.dir, lab.root, "t", workitem.ActivityOrchestrator, nil)
+	if err != nil || got == nil {
+		t.Fatalf("run end = %+v (%v), want logged", got, err)
+	}
+	if want := "See `[Keys](#keys)` for the keys."; got.Entry.Summary != want || got.Entry.Cost != 0.5 {
+		t.Errorf("entry = %+v, want summary %q at 0.5 USD", got.Entry, want)
+	}
+	data, err := os.ReadFile(lab.repo.ActivityPath(workitem.ActivityOrchestrator))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := mdlint.Guard(lab.root, "wip/agents/orchestrator.md", "", string(data)); err != nil {
+		t.Errorf("the document does not lint clean: %v", err)
+	}
+	raw := strings.Replace(string(data), "`[Keys](#keys)`", "[Keys](#keys)", 1)
+	if err := mdlint.Guard(lab.root, "wip/agents/orchestrator.md", "", raw); err == nil {
+		t.Error("the summary unquoted lints clean; the test no longer shows I-0473's refusal")
+	}
+}
+
 // A run whose final text says nothing ends with a summary that says so.
 func TestARunEndWithNoTextIsSaidToHaveEnded(t *testing.T) {
 	lab := newActivityLab(t)

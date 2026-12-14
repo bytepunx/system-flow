@@ -25,6 +25,15 @@ func TestQuoteBareURLs(t *testing.T) {
 		{"code span", "Read `https://example.com` first", "Read `https://example.com` first"},
 		{"link", "Read [www.example.com](https://www.example.com) and <https://example.org>", "Read [www.example.com](https://www.example.com) and <https://example.org>"},
 		{"none", "Ordered S-0346 and S-0347 by WSJF", "Ordered S-0346 and S-0347 by WSJF"},
+		{"fragment link", "See [Keys](#keys) for the rest", "See `[Keys](#keys)` for the rest"},
+		{"fragment link in angle brackets", "See [Keys](<#keys> \"t\")", "See `[Keys](<#keys> \"t\")`"},
+		{"path and fragment", "See [Keys](design/keys.md#keys)", "See [Keys](design/keys.md#keys)"},
+		{"image", "See ![Keys](#keys)", "See ![Keys](#keys)"},
+		{"url and fragment link", "Read https://example.com and [Keys](#keys)", "Read `https://example.com` and `[Keys](#keys)`"},
+		{"url in fragment link", "Read [https://example.com](#keys)", "Read `[https://example.com](#keys)`"},
+		{"fragment link in code span", "See `[Keys](#keys)` first", "See `[Keys](#keys)` first"},
+		{"fragment link in link", "See [[a](#a) b](#b)", "See `[[a](#a) b](#b)`"},
+		{"backtick in fragment link", "See [`k`](#keys)", "See ``[`k`](#keys)``"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			got := QuoteBareURLs(tc.in)

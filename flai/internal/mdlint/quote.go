@@ -1,28 +1,49 @@
 package mdlint
 
 import (
+	"cmp"
+	"slices"
 	"strings"
 	"unicode"
 )
 
 // QuoteBareURLs returns line, one line of inline markdown, with each bare
-// URL, www. literal, and email address that MD034 finds in it wrapped in a
-// code span, so that text flai takes from elsewhere can be written lint
-// clean. Everything else is left as it is.
+// URL, www. literal, and email address that MD034 finds in it (I-0118), and
+// each link whose destination is a fragment alone, [Keys](#keys), that MD051
+// judges (I-0473), wrapped in a code span, so that text flai takes from
+// elsewhere can be written lint clean. The line is written into a document
+// whose headings it does not see, so every fragment-only link is quoted,
+// whether or not the document has its anchor; an image is not, as MD051 does
+// not judge one. A span within another, a link inside a quoted link, goes in
+// the outer one's code span. Everything else is left as it is.
 func QuoteBareURLs(line string) string {
 	var seg segment
 	seg.add(0, line, 0)
 	var out inlineOut
 	parseInline(&seg, &out)
-	if len(out.urls) == 0 {
+	type span struct{ from, to int }
+	var spans []span
+	for _, u := range out.urls {
+		spans = append(spans, span{u.col, u.col + u.n})
+	}
+	for _, l := range out.links {
+		if dest, ok := resourceDest(line[l.paren+1 : l.close]); ok && !l.image && strings.HasPrefix(dest, "#") {
+			spans = append(spans, span{l.open, l.close + 1})
+		}
+	}
+	if len(spans) == 0 {
 		return line
 	}
+	slices.SortFunc(spans, func(a, b span) int { return cmp.Compare(a.from, b.from) })
 	var b strings.Builder
 	at := 0
-	for _, u := range out.urls {
-		b.WriteString(line[at:u.col])
-		b.WriteString(codeSpanOf(line[u.col : u.col+u.n]))
-		at = u.col + u.n
+	for _, s := range spans {
+		if s.from < at {
+			continue
+		}
+		b.WriteString(line[at:s.from])
+		b.WriteString(codeSpanOf(line[s.from:s.to]))
+		at = s.to
 	}
 	b.WriteString(line[at:])
 	return b.String()
