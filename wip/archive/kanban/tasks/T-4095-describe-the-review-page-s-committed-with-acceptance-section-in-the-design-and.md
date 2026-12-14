@@ -3,20 +3,37 @@ id: T-4095
 type: task
 nature: improvement
 title: Describe the review page's Committed with acceptance section in the design and the user guide
-status: backlog
+status: done
 parent: S-0967
 owner: alex
 created: 2026-12-14T20:42:27Z
-updated: 2026-12-14T20:42:27Z
-transitions: []
+updated: 2026-12-14T23:04:53Z
+transitions:
+  - to: ready
+    at: 2026-12-14T23:04:29Z
+    by: agent-S-0967
+  - to: in-progress
+    at: 2026-12-14T23:04:29Z
+    by: agent-S-0967
+  - to: done
+    at: 2026-12-14T23:04:53Z
+    by: agent-S-0967
 stream: S-0967
 tags: [dashboard, docs]
 touches: [design/system/flaiover-dashboard.md, docs/users/flaiover.md]
 after: [T-4094]
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 24
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 16
+      output: 3004
+      cache_read: 1214133
+      cache_write: 51003
+      cost: 0.6872
   strategic:
     - kind: orchestrator
       seconds: 6

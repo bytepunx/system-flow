@@ -3,15 +3,21 @@ id: T-4088
 type: task
 nature: remediation
 title: Record the decision in an ADR refining ADR-0365, and document the sweep and the story field
-status: backlog
+status: in-progress
 parent: S-0965
 owner: alex
 created: 2026-12-14T20:35:04Z
-updated: 2026-12-14T20:35:04Z
-transitions: []
+updated: 2026-12-14T23:09:07Z
+transitions:
+  - to: ready
+    at: 2026-12-14T23:09:07Z
+    by: agent-S-0965
+  - to: in-progress
+    at: 2026-12-14T23:09:07Z
+    by: agent-S-0965
 stream: S-0965
 tags: [cli, docs]
-touches: [design/adrs/README.md, design/system/flai-cli.md, docs/users/flai.md, docs/users/flai-reference.md]
+touches: [design/adrs/README.md, design/system/flai-cli.md, docs/users/flai.md, docs/users/flai-reference.md, docs/operators/settings.md]
 after: [T-4086, T-4087]
 ---
 # T-4088 Record the decision in an ADR refining ADR-0365, and document the sweep and the story field

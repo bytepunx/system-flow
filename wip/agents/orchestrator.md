@@ -1,9 +1,9 @@
 ---
 kind: orchestrator
-accrued_cost: 2453.4461
-accrued_seconds: 1614018
-tasks_completed: 5326
-last_run: 2026-12-14T23:01:50Z
+accrued_cost: 2454.0729
+accrued_seconds: 1614111
+tasks_completed: 5331
+last_run: 2026-12-14T23:09:19Z
 ---
 
 # Orchestrator activity
@@ -37322,6 +37322,41 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: S-0966
 - Seconds: 60
 - Cost: 0.2351 USD, estimated
+
+### 2026-12-14T23:02:17Z
+
+- Summary: Published flaiover 0.74.0 -> 0.74.1 (tag flaiover/v0.74.1, pushed) bundling S-0966, under release policy threshold: count 1 at or over threshold 1 (value 0 of 1000 USD).
+- Items: S-0966
+- Seconds: 27
+- Cost: 0.0712 USD, estimated
+
+### 2026-12-14T23:02:40Z
+
+- Summary: I accepted S-0966 ("Agents Run panes are not paged") and published it as flaiover 0.74.1.
+- Items: none
+- Seconds: 23
+- Cost: 0.1911 USD, estimated
+
+### 2026-12-14T23:03:03Z
+
+- Summary: Release-due on S-0966: did not publish. release_evaluate (threshold policy) says not met, with nothing pending: count 0 of 1, value 0 of 1000 USD. Another release already covers S-0966; the project's history holds flai 1.122.4.
+- Items: S-0966
+- Seconds: 7
+- Cost: 0.0767 USD, estimated
+
+### 2026-12-14T23:03:25Z
+
+- Summary: I didn't publish a release for S-0966, because nothing is waiting to be released.
+- Items: none
+- Seconds: 22
+- Cost: 0.1375 USD, estimated
+
+### 2026-12-14T23:09:19Z
+
+- Summary: ready-empty: did not promote S-0241, the only candidate (wsjf rank 1, 12.5/h): it is blocked and its Notes forbid ready until a headless session offers forks; operator moved it back to backlog on 2026-11-01; TH-1165 already says so. Ready column stays empty, nothing to order.
+- Items: S-0241
+- Seconds: 14
+- Cost: 0.1503 USD, estimated
 
 ## Refusals
 

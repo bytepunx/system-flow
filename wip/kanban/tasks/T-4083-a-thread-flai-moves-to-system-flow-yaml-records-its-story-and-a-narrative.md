@@ -32,7 +32,7 @@ usage:
       output: 357
       cache_read: 4379258
       cache_write: 280228
-      cost: 1.8697
+      cost: 1.87
 ---
 # T-4083 A thread flai moves to system-flow.yaml records its story, and a narrative anchor names its story
 

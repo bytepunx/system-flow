@@ -6,7 +6,7 @@ title: Threads remain open after a story is accepted
 status: in-progress
 owner: alex
 created: 2026-12-14T20:25:45Z
-updated: 2026-12-14T22:35:31Z
+updated: 2026-12-14T23:08:47Z
 transitions:
   - to: ready
     at: 2026-12-14T20:25:46Z
@@ -16,7 +16,7 @@ transitions:
     by: agent-S-0965
 tags: [cli]
 topics: [threads]
-touches: [flai/cmd, flai/internal/threads/threads.go, flai/internal/threads/threads_test.go, flai/internal/threads/finished.go, flai/internal/threads/finished_test.go, flai/internal/threads/archived.go, flai/internal/threads/archived_test.go, flai/internal/threads/sweep.go, flai/internal/threads/sweep_test.go, flai/cmd/formula_stop.go, flai/cmd/formula_stop_test.go, flai/cmd/accept_threads_test.go, flai/cmd/move_cancel_test.go, flai/cmd/thread.go, flai/cmd/thread_test.go, flai/internal/check/check_records.go, flai/internal/check/check_test.go, docs/users/flai.md, docs/users/flai-reference.md, design/system/flai-cli.md, design/adrs/README.md, flai/internal/workitem/front-matter-fields.txt]
+touches: [flai/cmd, flai/internal/threads/threads.go, flai/internal/threads/threads_test.go, flai/internal/threads/finished.go, flai/internal/threads/finished_test.go, flai/internal/threads/archived.go, flai/internal/threads/archived_test.go, flai/internal/threads/sweep.go, flai/internal/threads/sweep_test.go, flai/cmd/formula_stop.go, flai/cmd/formula_stop_test.go, flai/cmd/accept_threads_test.go, flai/cmd/move_cancel_test.go, flai/cmd/thread.go, flai/cmd/thread_test.go, flai/internal/check/check_records.go, flai/internal/check/check_test.go, docs/users/flai.md, docs/users/flai-reference.md, design/system/flai-cli.md, design/adrs/README.md, flai/internal/workitem/front-matter-fields.txt, flai/internal/check/scope_test.go]
 agent:
   harness: claude-code
   model: claude-opus-5-5
@@ -24,26 +24,26 @@ agent:
     effort: high
 usage:
   source: log
-  seconds: 1744
+  seconds: 2872
   estimated: true
   priced_by: estimate
   turns:
     - day: 2026-12-14
       ceremony: 1
-      work: 24
+      work: 30
   subagents:
     - type: general-purpose
-      runs: 2
-      calls: 51
-      cost: 1.8616
-      last: 2026-12-14T22:43:48Z
+      runs: 3
+      calls: 95
+      cost: 3.6978
+      last: 2026-12-14T22:54:06Z
   models:
     - model: claude-opus-5-5
-      input: 160
-      output: 760
-      cache_read: 9074163
-      cache_write: 625981
-      cost: 3.8923
+      input: 262
+      output: 1242
+      cache_read: 14995862
+      cache_write: 933120
+      cost: 6.3927
   strategic:
     - kind: planner
       seconds: 13

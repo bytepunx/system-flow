@@ -3,10 +3,10 @@ id: S-0967
 type: story
 nature: improvement
 title: "Moved `Committed with acceptance` to its own pane at the end of the review page"
-status: in-progress
+status: done
 owner: alex
 created: 2026-12-14T20:40:12Z
-updated: 2026-12-14T23:00:19Z
+updated: 2026-12-14T23:10:04Z
 transitions:
   - to: ready
     at: 2026-12-14T20:40:13Z
@@ -14,6 +14,12 @@ transitions:
   - to: in-progress
     at: 2026-12-14T23:00:19Z
     by: agent-S-0967
+  - to: review
+    at: 2026-12-14T23:08:27Z
+    by: agent-S-0967
+  - to: done
+    at: 2026-12-14T23:10:04Z
+    by: orchestrator
 tags: [dashboard]
 touches: [flaiover/src, flaiover/src/lib/components/Review.svelte, flaiover/src/lib/components/Review.svelte.test.ts, design/system/flaiover-dashboard.md, docs/users/flaiover.md]
 agent:
@@ -22,9 +28,26 @@ agent:
   config:
     effort: high
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 495
+  priced_by: harness
+  turns:
+    - day: 2026-12-14
+      ceremony: 3
+      work: 27
+  subagents:
+    - type: general-purpose
+      runs: 1
+      calls: 10
+      cost: 0.2416
+      last: 2026-12-14T23:01:21Z
+  models:
+    - model: claude-opus-5-5
+      input: 90
+      output: 16970
+      cache_read: 6858552
+      cache_write: 288112
+      cost: 3.8818
   strategic:
     - kind: planner
       seconds: 158
@@ -72,7 +95,7 @@ Projects with a lot of activity can result in very long listings of these change
 Move this list to its own pane to the *bottom* of the Review page with its own side nav so that the top Acceptance pane is focused on relevant/important information that won't force the operator to constantly need to scroll to get to the call to action/status.
 
 ## Acceptance criteria
-- [ ] `Commited with acceptance` becomes its own pane at the bottom of the review page
+- [x] `Commited with acceptance` becomes its own pane at the bottom of the review page
 
 ## Tasks
 - T-4094 Move the Committed with acceptance list to its own section at the end of the review page
@@ -97,3 +120,11 @@ Out of scope: `AcceptConfirm.svelte`, the board's and the item page's acceptance
 Forecast: `flai forecast` gave 5m, 49 s a unit of size over 73 done improvement stories, times a size of 6 (1 criterion, 5 touches). It is raised to 30m. S-0964, a comparable flaiover move with its tests and docs, took 553 s of agent time. This story changes a 1,940-line component and its test file, which is more to read. Delivery is flai's 2026-12-14T23:46Z plus the 25 minutes added.
 
 Cost of delay: `flai cod` gives 0.00 USD a week from the operator's one input, a penalty of 0 a week, with no revenue and no time lost per cycle. The value stands at 0.
+
+### Accepted by the orchestrator
+
+- Verified: bc749ac7fc46c968c0fcb9b7c5a2e7c7dddab3da
+- At: 2026-12-14T23:10:04Z
+
+Verdict: pass at bc749ac7fc46c968c0fcb9b7c5a2e7c7dddab3da
+- 1: flaiover/src/lib/components/Review.svelte, flaiover/src/lib/components/Review.svelte.test.ts, design/system/flaiover-dashboard.md, docs/users/flaiover.md

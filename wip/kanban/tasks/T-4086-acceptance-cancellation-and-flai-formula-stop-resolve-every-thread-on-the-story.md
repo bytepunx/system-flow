@@ -33,7 +33,7 @@ usage:
       output: 285
       cache_read: 2884253
       cache_write: 119985
-      cost: 1.2055
+      cost: 1.2057
 ---
 # T-4086 Acceptance, cancellation, and flai formula stop resolve every thread on the story, its narrative, and flai's moved threads
 

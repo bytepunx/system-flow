@@ -3,12 +3,18 @@ id: T-4089
 type: task
 nature: remediation
 title: Sweep this project's threads left open on finished stories and record what it resolved
-status: backlog
+status: in-progress
 parent: S-0965
 owner: alex
 created: 2026-12-14T20:35:08Z
-updated: 2026-12-14T20:35:08Z
-transitions: []
+updated: 2026-12-14T23:09:08Z
+transitions:
+  - to: ready
+    at: 2026-12-14T23:09:07Z
+    by: agent-S-0965
+  - to: in-progress
+    at: 2026-12-14T23:09:08Z
+    by: agent-S-0965
 stream: S-0965
 tags: [cli]
 after: [T-4087]

@@ -3,11 +3,11 @@ id: T-4087
 type: task
 nature: remediation
 title: flai thread resolve --finished sweeps the threads left open on finished items, and threads.archived reports them
-status: in-progress
+status: done
 parent: S-0965
 owner: alex
 created: 2026-12-14T20:34:57Z
-updated: 2026-12-14T22:53:35Z
+updated: 2026-12-14T23:08:47Z
 transitions:
   - to: ready
     at: 2026-12-14T22:53:35Z
@@ -15,10 +15,25 @@ transitions:
   - to: in-progress
     at: 2026-12-14T22:53:35Z
     by: agent-S-0965
+  - to: done
+    at: 2026-12-14T23:08:47Z
+    by: agent-S-0965
 stream: S-0965
 tags: [cli]
-touches: [flai/internal/threads/sweep.go, flai/internal/threads/sweep_test.go, flai/cmd/thread.go, flai/cmd/thread_test.go, flai/internal/check/check_records.go, flai/internal/check/check_test.go]
+touches: [flai/internal/threads/sweep.go, flai/internal/threads/sweep_test.go, flai/cmd/thread.go, flai/cmd/thread_test.go, flai/internal/check/check_records.go, flai/internal/check/check_test.go, flai/internal/check/scope_test.go]
 after: [T-4086]
+usage:
+  source: log
+  seconds: 911
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-5
+      input: 98
+      output: 466
+      cache_read: 5386216
+      cache_write: 301680
+      cost: 2.2827
 ---
 # T-4087 flai thread resolve --finished sweeps the threads left open on finished items, and threads.archived reports them
 

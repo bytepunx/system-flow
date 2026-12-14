@@ -1,9 +1,9 @@
 ---
 kind: curator
-accrued_cost: 538.9483
-accrued_seconds: 90696
-tasks_completed: 390
-last_run: 2026-12-14T22:48:43Z
+accrued_cost: 539.7404
+accrued_seconds: 90850
+tasks_completed: 391
+last_run: 2026-12-14T23:04:27Z
 ---
 
 # Curator activity
@@ -3130,3 +3130,11 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: none
 - Seconds: 59
 - Cost: 1.5156 USD, estimated
+
+### 2026-12-14T23:04:27Z
+
+- Summary: I wrote, merged, absorbed, and compacted no entries this run. The one accepted story, S-0966, added nothing the digest needs.
+- Trigger: accepted S-0966
+- Items: none
+- Seconds: 154
+- Cost: 0.7921 USD, estimated
