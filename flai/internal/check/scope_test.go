@@ -580,7 +580,7 @@ func TestScopedCheckLeavesOutAThreadsArchivedOutsideTheStory(t *testing.T) {
 	root := scopeProject(t)
 	addOpenThread(t, root, rel, "TH-0389", "wip/kanban/stories/S-003-three.md", "S-003")
 	whole, scoped := runScoped(t, root, nil)
-	want := "TH-0389 is open but S-003 is archived; resolve it with flai thread resolve TH-0389"
+	want := "TH-0389 is open but S-003 is archived; resolve it with flai thread resolve TH-0389, or every such thread with flai thread resolve --finished"
 	if got := archivedFindings(whole); len(got) != 1 || got[0].Message != want || !strings.HasSuffix(filepath.ToSlash(got[0].Path), rel) {
 		t.Fatalf("unscoped, the run should report TH-0389's threads.archived: %+v", whole.Findings)
 	}

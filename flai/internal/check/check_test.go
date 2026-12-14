@@ -13,6 +13,7 @@ import (
 	"github.com/bytepunx/system-flow/flai/internal/conflictmark"
 	ctxpack "github.com/bytepunx/system-flow/flai/internal/context"
 	"github.com/bytepunx/system-flow/flai/internal/messages"
+	"github.com/bytepunx/system-flow/flai/internal/threads"
 	"github.com/bytepunx/system-flow/flai/internal/workitem"
 )
 
@@ -735,7 +736,7 @@ func TestThreadRules(t *testing.T) {
 			got[f.Rule] += filepath.Base(f.Path) + " "
 		}
 		// threads have no archive folder: the finding names the command
-		if f.Rule == "threads.archived" && f.Message != "TH-0007 is answered but E-0001 is archived; resolve it with flai thread resolve TH-0007" {
+		if f.Rule == "threads.archived" && f.Message != "TH-0007 is answered but E-0001 is archived; resolve it with flai thread resolve TH-0007, or every such thread with flai thread resolve --finished" {
 			t.Errorf("threads.archived message: %q", f.Message)
 		}
 	}
@@ -751,6 +752,115 @@ func TestThreadRules(t *testing.T) {
 	}
 	if strings.Contains(got["threads.anchor"], "TH-0001") || strings.Contains(got["threads.front-matter"], "TH-0001") || strings.Contains(got["threads.anchor"], "TH-0006") || strings.Contains(got["threads.archived"], "TH-0006") {
 		t.Errorf("the good and archived threads must pass: %v", got)
+	}
+}
+
+// setItemStatus writes an item's state, its moves not under test here.
+func setItemStatus(t *testing.T, it *workitem.Item, to string) {
+	t.Helper()
+	data, err := os.ReadFile(it.Path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(it.Path, []byte(strings.Replace(string(data), "status: "+it.Status, "status: "+to, 1)), 0o644); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// S-0965: threads.archived names a thread open or answered on a done, a
+// cancelled, or an archived story, on a task whose story is done, on a
+// story's narrative, and on system-flow.yaml by its story field, and its
+// message names flai thread resolve --finished. A thread on a done task of an
+// open story is no finding, scoped to that story or not, so flai task done's
+// check passes. A thread on a narrative archiving moved is anchored still,
+// its heading checked in the archived file.
+func TestThreadsArchivedNamesEveryThreadLeftOnAFinishedItem(t *testing.T) {
+	root := t.TempDir()
+	_ = os.WriteFile(filepath.Join(root, "system-flow.yaml"), []byte("version: 1\nname: t\nkey: t\nlayout:\n  design: design\n  docs: docs\n  wip: wip\n"), 0o644)
+	for _, d := range []string{"wip/kanban/epics", "wip/kanban/stories", "wip/kanban/tasks", "wip/agents", "wip/archive/kanban/stories", "wip/archive/agents", "wip/threads"} {
+		_ = os.MkdirAll(filepath.Join(root, d), 0o755)
+	}
+	repo, err := workitem.Open(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	epic := mustItem(t, repo, workitem.Epic, "E", "")
+	s := map[string]*workitem.Item{}
+	for i := 1; i <= 6; i++ {
+		it := mustItem(t, repo, workitem.Story, fmt.Sprintf("S%d", i), epic.ID)
+		s[it.ID] = it
+	}
+	doneTask := mustItem(t, repo, workitem.Task, "Done", "S-0002")      // T-0001, its story done
+	openDone := mustItem(t, repo, workitem.Task, "Open done", "S-0006") // T-0002, its story open
+	for _, id := range []string{"S-0004", "S-0005"} {
+		if _, err := repo.OpenStream(s[id], workitem.StreamOptions{Agent: "claude", Now: now}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, o := range []threads.NewOptions{
+		{On: "S-0001"}, {On: "S-0002"}, {On: "S-0003"}, {On: "T-0001"},
+		{On: "wip/agents/S-0004.md"}, {On: "T-0002"}, {On: "wip/agents/S-0005.md", Heading: "Open questions"},
+	} {
+		o.Title, o.Author, o.Text, o.Now = "Q", "alex", "?", now
+		if _, err := threads.New(repo, o); err != nil {
+			t.Fatal(err)
+		}
+	}
+	setItemStatus(t, s["S-0006"], workitem.InProgress)
+	setItemStatus(t, s["S-0001"], "cancelled")
+	setItemStatus(t, s["S-0002"], "done")
+	setItemStatus(t, s["S-0003"], "done")
+	if err := os.Rename(s["S-0003"].Path, filepath.Join(root, "wip/archive/kanban/stories", filepath.Base(s["S-0003"].Path))); err != nil {
+		t.Fatal(err)
+	}
+	setItemStatus(t, s["S-0004"], "done")
+	setItemStatus(t, doneTask, "done")
+	setItemStatus(t, openDone, "done")
+	// S-0005 is done and archived with its narrative, as flai accept does
+	setItemStatus(t, s["S-0005"], "done")
+	if err := os.Rename(s["S-0005"].Path, filepath.Join(root, "wip/archive/kanban/stories", filepath.Base(s["S-0005"].Path))); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Rename(filepath.Join(root, "wip/agents/S-0005.md"), filepath.Join(root, "wip/archive/agents/S-0005.md")); err != nil {
+		t.Fatal(err)
+	}
+	// flai's own on a done story goes to system-flow.yaml with its story
+	if th, err := threads.NewByFlai(repo, threads.NewOptions{Title: "flai's own", On: "S-0004", Author: "flai serve", Text: "?", Now: now}); err != nil || th.ID != "TH-0008" || th.Story != "S-0004" {
+		t.Fatalf("NewByFlai: %+v %v", th, err)
+	}
+	fix := ", or every such thread with flai thread resolve --finished"
+	want := []string{
+		"TH-0001 is open but S-0001 is cancelled; resolve it with flai thread resolve TH-0001" + fix,
+		"TH-0002 is open but S-0002 is done; resolve it with flai thread resolve TH-0002" + fix,
+		"TH-0003 is open but S-0003 is archived; resolve it with flai thread resolve TH-0003" + fix,
+		"TH-0004 is open but T-0001's story S-0002 is done; resolve it with flai thread resolve TH-0004" + fix,
+		"TH-0005 is open but S-0004 is done; resolve it with flai thread resolve TH-0005" + fix,
+		"TH-0007 is open but S-0005 is archived; resolve it with flai thread resolve TH-0007" + fix,
+		"TH-0008 is open but S-0004 is done; resolve it with flai thread resolve TH-0008" + fix,
+	}
+	res, err := Run(repo, now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got []string
+	for _, f := range res.Findings {
+		switch {
+		case f.Rule == "threads.archived":
+			got = append(got, f.Message)
+		case strings.HasPrefix(f.Rule, "threads."):
+			t.Errorf("%s on %s: %s", f.Rule, filepath.Base(f.Path), f.Message)
+		}
+	}
+	if !slices.Equal(got, want) {
+		t.Errorf("threads.archived:\n got %q\nwant %q", got, want)
+	}
+	if err := ScopeToStory(res, repo, "S-0006", nil); err != nil {
+		t.Fatal(err)
+	}
+	for _, f := range res.Findings {
+		if strings.HasPrefix(f.Rule, "threads.") {
+			t.Errorf("scoped to S-0006, whose done task T-0002 has an open thread: %s %s", f.Rule, f.Message)
+		}
 	}
 }
 

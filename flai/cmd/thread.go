@@ -209,14 +209,40 @@ A confirmation by the operator (the manifest's owner) on a thread someone else o
 
 func newThreadResolveCmd(a *app) *cobra.Command {
 	var by, reason string
+	var finished, dryRun bool
 	c := &cobra.Command{
-		Use:   "resolve <id>",
-		Short: "Close a thread",
-		Args:  cobra.ExactArgs(1),
+		Use:   "resolve <id> | resolve --finished",
+		Short: "Close a thread, or every thread left open on a finished item",
+		Long: `Closes a thread, with a dated entry "Resolved: <reason>", or "Resolved." without --reason.
+
+--finished takes no thread ID: it resolves every thread open or answered on a finished item (ADR-0365, S-0965), which nobody works, so nobody reads the thread. A thread's item is the one its anchor names, by its ID, its file's path, or a story's narrative, live or archived, else the story its story field names, as on a thread flai moved to system-flow.yaml. An epic or a story is finished when it is done, cancelled, or archived; a task when it is cancelled or archived, or when its story is finished. A task done while its story is still open is not: the story's acceptance resolves its threads then.
+
+Each thread is resolved with the words flai accept, a cancellation, and flai archive use: "Resolved: <id> was archived" when the item's file is in the archive, "<id> was accepted" when it is done, and "<id> was cancelled" when it is cancelled. On a task whose story finished, <id> is the story. The narratives of their stories are mirrored. flai check's threads.archived names the same threads. --dry-run names what it would resolve, each with its item and reason, and writes nothing. --json gives the threads in resolved_threads, with each one's item, state, and reason under threads, and dry_run.`,
+		Example: `  flai thread resolve TH-0012 --reason "Settled in ADR-0090."
+  flai thread resolve --finished --dry-run
+  flai thread resolve --finished`,
+		Args: func(cmd *cobra.Command, args []string) error {
+			if finished {
+				if len(args) > 0 {
+					return fmt.Errorf("--finished resolves every thread left open on a finished item and takes no thread ID: give flai thread resolve %s or flai thread resolve --finished", args[0])
+				}
+				if reason != "" {
+					return fmt.Errorf("--finished gives each thread the reason its item finished: leave out --reason")
+				}
+				return nil
+			}
+			if dryRun {
+				return fmt.Errorf("--dry-run previews --finished: give it with --finished")
+			}
+			return cobra.ExactArgs(1)(cmd, args)
+		},
 		RunE: func(cmd *cobra.Command, args []string) error {
 			repo, err := a.project()
 			if err != nil {
 				return err
+			}
+			if finished {
+				return a.resolveFinished(repo, a.threadAuthor(by), dryRun)
 			}
 			th, err := threads.Resolve(repo, args[0], a.threadAuthor(by), reason, a.now())
 			if err != nil {
@@ -234,7 +260,55 @@ func newThreadResolveCmd(a *app) *cobra.Command {
 	}
 	c.Flags().StringVar(&by, "by", "", "who resolves it (default: FLAI_AGENT, then config author)")
 	c.Flags().StringVar(&reason, "reason", "", "what settled it")
+	c.Flags().BoolVar(&finished, "finished", false, "resolve every thread open or answered on a done, cancelled, or archived item, or on a task whose story is, instead of one thread (ADR-0365)")
+	c.Flags().BoolVar(&dryRun, "dry-run", false, "with --finished: name the threads it would resolve and write nothing")
 	return c
+}
+
+// resolveFinished is flai thread resolve --finished: it resolves every thread
+// left open or answered on a finished item, as by, or under dryRun names them.
+func (a *app) resolveFinished(repo *workitem.Repo, by string, dryRun bool) error {
+	left, err := threads.OnFinished(repo)
+	if err != nil {
+		return fmt.Errorf("read the threads left open on finished items: %w", err)
+	}
+	ids := make([]string, 0, len(left))
+	if dryRun {
+		for _, l := range left {
+			ids = append(ids, l.Thread)
+		}
+	} else {
+		ids, err = threads.ResolveFinished(repo, by, a.now())
+		if err != nil {
+			return fmt.Errorf("resolve the threads left open on finished items: %w", err)
+		}
+		done := map[string]bool{}
+		for _, id := range ids {
+			done[id] = true
+		}
+		kept := left[:0]
+		for _, l := range left {
+			if done[l.Thread] {
+				kept = append(kept, l)
+			}
+		}
+		left = kept
+	}
+	if a.jsonOut {
+		return a.printJSON(map[string]any{"resolved_threads": ids, "threads": left, "dry_run": dryRun})
+	}
+	if len(left) == 0 {
+		fmt.Fprintln(a.out, "no thread is left open on a finished item")
+		return nil
+	}
+	verb := "resolved"
+	if dryRun {
+		verb = "would resolve"
+	}
+	for _, l := range left {
+		fmt.Fprintf(a.out, "%s %s, %s on %s: %s\n", verb, l.Thread, l.Status, l.Item, l.Reason)
+	}
+	return nil
 }
 
 func newThreadListCmd(a *app) *cobra.Command {

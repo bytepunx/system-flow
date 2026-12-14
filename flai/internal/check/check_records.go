@@ -3,6 +3,7 @@ package check
 import (
 	"context"
 	"errors"
+	"fmt"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -25,7 +26,7 @@ import (
 )
 
 // threads validates wip/threads (ADR-0020): schema, file names, anchors
-// that exist, headings that are present, and open threads on archived items.
+// that exist, headings that are present, and open threads on finished items.
 func (c *checker) threads() {
 	dir := threads.Dir(c.repo)
 	if st, err := os.Stat(dir); err != nil || !st.IsDir() {
@@ -40,6 +41,7 @@ func (c *checker) threads() {
 	for _, it := range c.items {
 		byID[it.ID] = it
 	}
+	canonical := threads.ByID(c.items)
 	seen := map[string]string{}
 	for _, th := range list {
 		if err := th.Validate(); err != nil {
@@ -55,18 +57,19 @@ func (c *checker) threads() {
 			c.add(Error, "threads.filename", th.Path, 1, "file name should start with %s-", th.ID)
 		}
 		// An item anchor follows the item: archiving moves the file, the
-		// thread stays attached. A plain path anchor must exist as written.
+		// thread stays attached. So does a story's narrative, which archiving
+		// moves too (ADR-0365 §2). Any other path anchor must exist as written.
 		anchorPath := th.Anchor.Path
 		if th.Anchor.Item != "" {
 			it, ok := byID[th.Anchor.Item]
-			switch {
-			case !ok:
+			if !ok {
 				c.add(Error, "threads.anchor", th.Path, keyLine(th.Path, "anchor"), "item %s does not exist", th.Anchor.Item)
 				continue
-			case it.Archived && th.Open():
-				c.add(Warning, "threads.archived", th.Path, keyLine(th.Path, "status"), "%s is %s but %s is archived; resolve it with flai thread resolve %s", th.ID, th.Status, th.Anchor.Item, th.ID)
 			}
 			anchorPath = it.Path
+		}
+		if l := threads.LeftOn(c.repo, canonical, th); l != nil {
+			c.add(Warning, "threads.archived", th.Path, keyLine(th.Path, "status"), "%s; resolve it with flai thread resolve %s, or every such thread with flai thread resolve --finished", leftOpen(l), th.ID)
 		}
 		abs := anchorPath
 		if !filepath.IsAbs(abs) {
@@ -78,6 +81,11 @@ func (c *checker) threads() {
 				data, err = d2, nil
 			}
 		}
+		if err != nil && th.Anchor.Item == "" {
+			if f := threads.NarrativeFile(c.repo, anchorPath); f != "" {
+				data, err = os.ReadFile(f)
+			}
+		}
 		if err != nil {
 			c.add(Error, "threads.anchor", th.Path, keyLine(th.Path, "anchor"), "anchor %s does not exist", th.Anchor.Path)
 		} else if th.Anchor.Heading != "" && !threads.HasHeading(string(data), th.Anchor.Heading) {
@@ -87,6 +95,16 @@ func (c *checker) threads() {
 			c.add(Warning, "threads.entries", th.Path, 1, "%s has no dated entries", th.ID)
 		}
 	}
+}
+
+// leftOpen says which finished item a thread is left open on: "TH-0007 is
+// answered but E-0001 is archived", or for a task whose story finished,
+// "TH-0008 is open but T-0004's story S-0001 is done".
+func leftOpen(l *threads.Left) string {
+	if l.Item == l.Finished {
+		return fmt.Sprintf("%s is %s but %s is %s", l.Thread, l.Status, l.Item, l.State)
+	}
+	return fmt.Sprintf("%s is %s but %s's story %s is %s", l.Thread, l.Status, l.Item, l.Finished, l.State)
 }
 
 // messages validates wip/messages (ADR-0120): each conversation's front

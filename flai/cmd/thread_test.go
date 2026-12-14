@@ -375,3 +375,119 @@ func TestThreadReplyKeepsTheAnswerWhenItsDigestEntryFails(t *testing.T) {
 		t.Errorf("text reply: %d %q %s", code, out, errOut)
 	}
 }
+
+// finishedThreadsProject has TH-0001 open on the cancelled S-0001, TH-0002
+// on T-0001, done, of the open S-0002, and TH-0003 on S-0002.
+func finishedThreadsProject(t *testing.T) string {
+	t.Helper()
+	useConfig(t, filepath.Join(t.TempDir(), "cfg.json"))
+	root := tempProject(t)
+	repo := openProject(t, root)
+	for _, o := range []workitem.NewOptions{
+		{Type: workitem.Story, Title: "Cancelled"},
+		{Type: workitem.Story, Title: "Open"},
+		{Type: workitem.Task, Title: "Done", Parent: "S-0002"},
+	} {
+		o.Owner, o.Now = "t", time.Date(2026, 9, 15, 20, 0, 0, 0, time.UTC)
+		if _, err := repo.Create(o); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, on := range []string{"S-0001", "T-0001", "S-0002"} {
+		if _, errOut, code := runIn(t, root, "thread", "new", "--on", on, "--by", "claude", "On "+on, "?"); code != 0 {
+			t.Fatalf("thread new on %s: %s", on, errOut)
+		}
+	}
+	setStoryStatus(t, repo, "S-0001", "cancelled")
+	setStoryStatus(t, repo, "T-0001", "done")
+	return root
+}
+
+// S-0965: flai thread resolve --finished resolves the threads left open on
+// finished items, each with the reason its item finished, and leaves a
+// thread on an open story and on a done task of it; --dry-run names them and
+// writes nothing; --json lists them in resolved_threads; a thread ID or
+// --reason with the flag, and --dry-run without it, are refused.
+func TestThreadResolveFinished(t *testing.T) {
+	t.Parallel()
+	root := finishedThreadsProject(t)
+	for _, tc := range []struct {
+		args []string
+		want string
+	}{
+		{[]string{"TH-0001", "--finished"}, "--finished resolves every thread left open on a finished item and takes no thread ID"},
+		{[]string{"--finished", "--reason", "x"}, "leave out --reason"},
+		{[]string{"TH-0001", "--dry-run"}, "--dry-run previews --finished"},
+	} {
+		if _, errOut, code := runIn(t, root, append([]string{"thread", "resolve"}, tc.args...)...); code == 0 || !strings.Contains(errOut, tc.want) {
+			t.Errorf("%v: exit %d, %q, want it refused with %q", tc.args, code, errOut, tc.want)
+		}
+	}
+	before := readThreadFiles(t, root)
+
+	out, errOut, code := runIn(t, root, "thread", "resolve", "--finished", "--dry-run")
+	if code != 0 || out != "would resolve TH-0001, open on S-0001: S-0001 was cancelled\n" {
+		t.Fatalf("--dry-run: %d %q %s", code, out, errOut)
+	}
+	out, _, code = runIn(t, root, "thread", "resolve", "--finished", "--dry-run", "--json")
+	var view struct {
+		Resolved []string `json:"resolved_threads"`
+		Threads  []struct {
+			Thread, Item, State, Reason string
+		} `json:"threads"`
+		DryRun bool `json:"dry_run"`
+	}
+	if err := json.Unmarshal([]byte(out), &view); err != nil || code != 0 {
+		t.Fatalf("--dry-run --json: %d %v\n%s", code, err, out)
+	}
+	if !view.DryRun || strings.Join(view.Resolved, " ") != "TH-0001" || len(view.Threads) != 1 || view.Threads[0].Item != "S-0001" || view.Threads[0].State != "cancelled" || view.Threads[0].Reason != "S-0001 was cancelled" {
+		t.Errorf("--dry-run --json: %s", out)
+	}
+	if after := readThreadFiles(t, root); after != before {
+		t.Errorf("--dry-run wrote the threads:\n%s", after)
+	}
+
+	out, errOut, code = runIn(t, root, "thread", "resolve", "--finished", "--by", "alex", "--json")
+	view.DryRun = true
+	if err := json.Unmarshal([]byte(out), &view); err != nil || code != 0 || view.DryRun || strings.Join(view.Resolved, " ") != "TH-0001" {
+		t.Fatalf("--finished --json: %d %v %s\n%s", code, err, errOut, out)
+	}
+	th := thread(t, root, "TH-0001")
+	es := th.Entries()
+	if last := es[len(es)-1]; th.Open() || last.Author != "alex" || last.Text != "Resolved: S-0001 was cancelled" {
+		t.Errorf("TH-0001: %s, %+v", th.Status, last)
+	}
+	for _, id := range []string{"TH-0002", "TH-0003"} {
+		if th := thread(t, root, id); !th.Open() {
+			t.Errorf("%s, on work still open, is left open: %s", id, th.Status)
+		}
+	}
+
+	// the story's acceptance finishes T-0001's thread too
+	setStoryStatus(t, openProject(t, root), "S-0002", "done")
+	out, errOut, code = runIn(t, root, "thread", "resolve", "--finished", "--by", "alex")
+	if code != 0 || out != "resolved TH-0002, open on T-0001: S-0002 was accepted\nresolved TH-0003, open on S-0002: S-0002 was accepted\n" {
+		t.Errorf("--finished: %d %q %s", code, out, errOut)
+	}
+	if out, _, code := runIn(t, root, "thread", "resolve", "--finished"); code != 0 || out != "no thread is left open on a finished item\n" {
+		t.Errorf("nothing left: %d %q", code, out)
+	}
+}
+
+// readThreadFiles is every thread file of the project at root, joined.
+func readThreadFiles(t *testing.T, root string) string {
+	t.Helper()
+	paths, err := filepath.Glob(filepath.Join(root, "wip", "threads", "*.md"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var b strings.Builder
+	for _, p := range paths {
+		data, err := os.ReadFile(p)
+		if err != nil {
+			t.Fatal(err)
+		}
+		b.Write(data)
+	}
+	return b.String()
+}
