@@ -2,12 +2,12 @@
 id: I-0474
 title: flai serve asks for rebase and resolve of a story in review that an open thread holds, so S-0940 ran six more close-outs, integration tier and all, while it could not be accepted
 class: efficiency
-status: open
+status: closed
 count: 1
 cost: 1h45m
 first_reported: 2026-12-14T06:10:50Z
 last_reported: 2026-12-14T06:10:50Z
-updated: 2026-12-14T20:13:58Z
+updated: 2026-12-14T22:21:23Z
 usage:
   strategic:
     - kind: analyzer
@@ -49,3 +49,4 @@ Serve journal 2026-12-11: after S-0940's own close-out (passed in 13m58s) six re
 Found by the analysis in [2026-12-14-all.md](../analysis/2026-12-14-all.md).
 
 Story S-0961 remediates this issue, created from it at 2026-12-14T20:13:58Z.
+Closed 2026-12-14T22:21:23Z: S-0961 fixed it. flai serve's own rebase and resolve (lookBehind in flai/internal/serve/autoresolve.go) now skips a story in review while a thread on it or one of its tasks is open or answered, by the acceptance preview's thread rule, which both share as preview.OpenThreads. A skip records no main head, so the first look after the thread is resolved asks once, at main's head then (ADR-0376). TestAStoryAThreadHoldsIsAskedForOnceTheThreadIsResolved reproduces S-0940's case.
