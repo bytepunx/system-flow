@@ -9,9 +9,11 @@
 // S-0963: given its gate, the page is on only while the agent's tile on the Agents page is: Off
 // while its block is turned off there or its host action is off, saying which, with a link to the
 // tile that turns it on.
+// S-0966: Runs lists a page of the past runs at a time, newest first, 25 unless the operator picks
+// another size, which is kept for the session, with the runs' pager under them.
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createRawSnippet, flushSync, mount, unmount, type Snippet } from 'svelte';
-import type { ActivityDocument, ActivityPage } from '$lib/strategic';
+import { RUNS_PAGE_SIZE_KEY, type ActivityDocument, type ActivityPage } from '$lib/strategic';
 import { agentGate, agentTiles } from '$lib/agents';
 import type { AgentUse, SettingsView } from '$lib/settings';
 import type { StrategicRun } from './AgentPage.svelte';
@@ -130,6 +132,20 @@ const use = (key: string, over: Partial<AgentUse> = {}): AgentUse => ({
 });
 const PLANNER = { name: 'planner', label: 'Planner' };
 
+/** Past runs 1 to n, oldest first, each saying which it is in its why. */
+const pastOf = (n: number): StrategicRun[] =>
+	Array.from({ length: n }, (_, i) => ({
+		agent: 'planner',
+		command: 'claude',
+		started: new Date(Date.UTC(2026, 8, 1, 0, i)).toISOString(),
+		ended: new Date(Date.UTC(2026, 8, 1, 0, i, 30)).toISOString(),
+		outcome: 'worked',
+		why: `run ${i + 1}`
+	}));
+/** The whys of runs to down to from, newest first. */
+const whys = (to: number, from: number) =>
+	Array.from({ length: to - from + 1 }, (_, i) => `run ${to - i}`);
+
 describe('the agent page (S-0947)', () => {
 	let c: ReturnType<typeof mount> | undefined;
 	let asked: { page: number; size: number }[] = [];
@@ -140,6 +156,7 @@ describe('the agent page (S-0947)', () => {
 		api.mockReset();
 		goto.mockClear();
 		document.body.innerHTML = '';
+		sessionStorage.clear();
 	});
 	const show = async (address: string, over: Record<string, unknown> = {}) => {
 		at.url = new URL(`http://localhost/workflow/planner${address}`);
@@ -388,6 +405,51 @@ describe('the agent page (S-0947)', () => {
 			expect(goto).toHaveBeenCalledOnce();
 			expect(at.url.searchParams.get('tab')).toBe('runs');
 			expect(one('planner-runs')).not.toBeNull();
+		});
+	});
+
+	describe('its runs, a page at a time (S-0966)', () => {
+		it('lists 25 newest first with the pager under them, and the rest on Next', async () => {
+			await show('?tab=runs', { runs: pastOf(30) });
+			expect(all('planner-run-why').map(text)).toEqual(whys(30, 6));
+			expect(before(one('planner-runs-table')!, one('planner-runs-pager')!)).toBe(true);
+			expect(text(one('planner-runs-count'))).toBe('Runs 1–25 of 30');
+			expect((one('planner-runs-size') as HTMLSelectElement).value).toBe('25');
+			one('planner-runs-next')!.click();
+			flushSync();
+			expect(all('planner-run-why').map(text)).toEqual(whys(5, 1));
+			expect(text(one('planner-runs-count'))).toBe('Runs 26–30 of 30');
+			expect(asked).toEqual([]);
+		});
+
+		it('lists 25 or fewer whole, without Previous or Next', async () => {
+			await show('?tab=runs', { runs: pastOf(25) });
+			expect(all('planner-run')).toHaveLength(25);
+			expect(text(one('planner-runs-count'))).toBe('Runs 1–25 of 25');
+			expect(one('planner-runs-prev')).toBeNull();
+			expect(one('planner-runs-next')).toBeNull();
+		});
+
+		it('lists as many as the size picked, kept for the next agent page of the session', async () => {
+			await show('?tab=runs', { runs: pastOf(30) });
+			const select = one('planner-runs-size') as HTMLSelectElement;
+			select.value = '10';
+			select.dispatchEvent(new Event('change', { bubbles: true }));
+			flushSync();
+			expect(all('planner-run-why').map(text)).toEqual(whys(30, 21));
+			expect(sessionStorage.getItem(RUNS_PAGE_SIZE_KEY)).toBe('10');
+			if (c) unmount(c);
+			document.body.innerHTML = '';
+			await show('?tab=runs', { kind: 'orchestrator', runs: pastOf(30) });
+			expect(all('orchestrator-run')).toHaveLength(10);
+			expect((one('orchestrator-runs-size') as HTMLSelectElement).value).toBe('10');
+			expect(text(one('orchestrator-runs-count'))).toBe('Runs 1–10 of 30');
+		});
+
+		it('says there are none without a pager', async () => {
+			await show('?tab=runs', { runs: [] });
+			expect(one('planner-runs-none')).not.toBeNull();
+			expect(one('planner-runs-pager')).toBeNull();
 		});
 	});
 });

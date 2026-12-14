@@ -27,8 +27,9 @@
 	// the header, above what was last shown. Its sections are tabs: Overview, with the host action,
 	// which of the two is off, and the tile on the Agents page that turns it on, with the command that
 	// turns the action on, the run under way with its stream, and the
-	// sections a page adds; Runs, each past run with its cost and how it went, unless the page leaves
-	// it out; the tabs a page adds; Settings, when the page has any; and Activity, the agent's log one
+	// sections a page adds; Runs, each past run with its cost and how it went, a page at a time in the
+	// browser at the size kept for the session (S-0966), unless the page leaves it out; the tabs a
+	// page adds; Settings, when the page has any; and Activity, the agent's log one
 	// page at a time, or what the page gives in its place, as the assistant's its runs (S-0956). The selected
 	// tab is kept in the address's ?tab=, so a reload or a shared link shows the same one. It holds
 	// the sections and test IDs the pages had before it (S-0259, S-0228, S-0533, S-0785).
@@ -37,7 +38,9 @@
 	import { dollars } from '$lib/usage';
 	import {
 		currentRun,
+		keptRunsPageSize,
 		outcomeWord,
+		pageList,
 		pastRuns,
 		type ActivityDocument,
 		type ActivityEntry,
@@ -48,6 +51,7 @@
 	import ActivityLog from './ActivityLog.svelte';
 	import AgentStream from './AgentStream.svelte';
 	import LogText from './LogText.svelte';
+	import RunsPager from './RunsPager.svelte';
 	import Tabs from './Tabs.svelte';
 
 	let {
@@ -137,6 +141,9 @@
 
 	const current = $derived(currentRun(runs));
 	const past = $derived(pastRuns(runs, activity.entries));
+	/** The page of the past runs asked for; pageList holds it to the last page a shorter list has. */
+	let runsAsked = $state({ page: 1, size: keptRunsPageSize() });
+	const pastPage = $derived(pageList(past, runsAsked));
 	const g = $derived(gate ?? agentGate(null, enabled, { name: kind, label: title }));
 
 	/** How the agent stands, in a word, with what the word means. */
@@ -275,7 +282,7 @@
 				</thead>
 				<tbody>
 					<!-- two runs may start in the same second, so a run is keyed by its place -->
-					{#each past as { run, cost: c }, i (i)}
+					{#each pastPage.items as { run, cost: c }, i (i)}
 						<tr class="border-t border-line" data-testid="{kind}-run">
 							{@render runCells?.(run)}
 							<td class="py-1 pr-4 whitespace-nowrap">{localTime(run.started)}</td>
@@ -291,6 +298,11 @@
 					{/each}
 				</tbody>
 			</table>
+			<RunsPager
+				testid="{kind}-runs"
+				page={pastPage.page}
+				onpage={(asked) => (runsAsked = asked)}
+			/>
 		{:else}
 			<p class="mt-1 text-muted" data-testid="{kind}-runs-none">
 				flai serve has started no {kind} for this project.
