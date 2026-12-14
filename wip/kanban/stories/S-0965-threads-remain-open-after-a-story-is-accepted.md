@@ -6,7 +6,7 @@ title: Threads remain open after a story is accepted
 status: ready
 owner: alex
 created: 2026-12-14T20:25:45Z
-updated: 2026-12-14T21:29:11Z
+updated: 2026-12-14T21:55:16Z
 transitions:
   - to: ready
     at: 2026-12-14T20:25:46Z
@@ -54,10 +54,10 @@ cost_of_delay:
   at: 2026-12-14T20:35:37Z
 forecast:
   duration: 1h30m
-  delivery: 2026-12-15T00:39:00Z
-  basis: "Its own forecast of 1h30m; 2nd in the pull order with an in-progress limit of 2, behind S-0960, S-0962 and S-0961."
+  delivery: 2026-12-15T00:34:00Z
+  basis: "Its own forecast of 1h30m; 1st in the pull order with an in-progress limit of 2, behind S-0961 and S-0962."
   by: flai
-  at: 2026-12-14T21:29:11Z
+  at: 2026-12-14T21:55:16Z
 ---
 # S-0965 Threads remain open after a story is accepted
 
