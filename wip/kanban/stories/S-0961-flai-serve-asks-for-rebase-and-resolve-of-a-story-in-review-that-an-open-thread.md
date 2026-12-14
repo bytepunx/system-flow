@@ -6,7 +6,7 @@ title: flai serve asks for rebase and resolve of a story in review that an open 
 status: ready
 owner: alex
 created: 2026-12-14T20:13:58Z
-updated: 2026-12-14T20:40:57Z
+updated: 2026-12-14T20:42:02Z
 transitions:
   - to: ready
     at: 2026-12-14T20:35:38Z
@@ -70,10 +70,10 @@ cost_of_delay:
   at: 2026-12-14T20:35:03Z
 forecast:
   duration: 1h
-  delivery: 2026-12-14T23:08:00Z
-  basis: "Its own forecast of 1h; 1st in the pull order with an in-progress limit of 2, behind S-0960 and S-0963."
+  delivery: 2026-12-14T23:17:00Z
+  basis: "Its own forecast of 1h; 2nd in the pull order with an in-progress limit of 2, behind S-0960, S-0963 and S-0962."
   by: flai
-  at: 2026-12-14T20:40:57Z
+  at: 2026-12-14T20:42:02Z
 finalized:
   by: orchestrator
   at: 2026-12-14T20:35:32Z

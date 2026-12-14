@@ -3,11 +3,14 @@ id: S-0962
 type: story
 nature: improvement
 title: "A planner's cost of delay question on a story already in progress holds the finished story's acceptance: S-0940 waited 42,269 s in review for a figure that ordered nothing by then"
-status: backlog
+status: ready
 owner: alex
 created: 2026-12-14T20:13:59Z
-updated: 2026-12-14T20:40:57Z
-transitions: []
+updated: 2026-12-14T20:42:02Z
+transitions:
+  - to: ready
+    at: 2026-12-14T20:41:58Z
+    by: orchestrator
 tags: [flai, template]
 topics: [planning, orchestration]
 touches: [flai/internal/planning/cod.go, flai/internal/planning/cod_test.go, flai/cmd/cod_test.go, design/workflows/roles/planner.md, template/root/design/workflows/roles/planner.md, flai/internal/roles/baseline/planner.md, design/workflows/roles/orchestrator.md, template/root/design/workflows/roles/orchestrator.md, flai/internal/roles/baseline/orchestrator.md, flai/internal/roles/baseline_test.go, flai/internal/roles/start_test.go, flai/internal/harness/harness_test.go, design/conventions/strategic-agents.md, template/root/design/conventions/strategic-agents.md, design/system/strategic-agents.md, docs/users/flai.md, template/CHANGELOG.md, design/issues/I-0475-a-planner-s-cost-of-delay-question-on-a-story-already-in-progress-holds-the.md, design/issues/summary.md]
@@ -73,10 +76,10 @@ cost_of_delay:
   at: 2026-12-14T20:37:40Z
 forecast:
   duration: 1h30m
-  delivery: 2026-12-15T01:49:00Z
-  basis: "Its own forecast of 1h30m; 6th in the pull order with an in-progress limit of 2, behind S-0960, S-0963, S-0961, S-0965, S-0966, S-0967 and S-0241."
+  delivery: 2026-12-15T00:04:00Z
+  basis: "Its own forecast of 1h30m; 1st in the pull order with an in-progress limit of 2, behind S-0960 and S-0963."
   by: flai
-  at: 2026-12-14T20:40:57Z
+  at: 2026-12-14T20:42:02Z
 finalized:
   by: alex
   at: 2026-12-14T20:40:37Z
