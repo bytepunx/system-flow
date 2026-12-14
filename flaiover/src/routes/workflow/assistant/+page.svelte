@@ -3,8 +3,8 @@
 	// /api/roles/assistant, what flai serve knows of its runs. Its tabs are Overview, with the
 	// assistant host action and the turn running now; Settings, the assistant's own settings; Prompt,
 	// the project's text below the marker of its role file; and Activity, its runs, one per
-	// conversation's newest turn, newest first, a page at a time with the activity log's pager, at
-	// the page size kept for the session. The assistant keeps no activity document, so the runs are
+	// conversation's newest turn, newest first, a page at a time with the runs' pager, at the runs'
+	// page size kept for the session (S-0966). The assistant keeps no activity document, so the runs are
 	// its activity and the page has no Runs tab. It is asked again when flai serve says a run of the
 	// assistant started or ended. Its settings are read apart, on arrival, after a save, and when
 	// system-flow.yaml changes, so that a reload of the runs does not refill the form. Every change
@@ -21,16 +21,13 @@
 	import AssistantSettings from '$lib/components/AssistantSettings.svelte';
 	import LogText from '$lib/components/LogText.svelte';
 	import PromptEditor from '$lib/components/PromptEditor.svelte';
+	import RunsPager from '$lib/components/RunsPager.svelte';
 	import { concernsRole, roleRuns, roleStream, type RoleView } from '$lib/roles';
 	import type { SettingsView } from '$lib/settings';
 	import {
-		ACTIVITY_PAGE_SIZES,
-		activityPages,
-		keepPageSize,
-		keptPageSize,
+		keptRunsPageSize,
 		outcomeWord,
 		pageRuns,
-		runsCount,
 		type RoleRun,
 		type RunCosted
 	} from '$lib/strategic';
@@ -43,12 +40,11 @@
 	let missing = $state(false);
 	let settings = $state<SettingsView | null>(null);
 	let settingsError = $state<string | null>(null);
-	/** The page of the runs asked for, at the size kept for the session. */
-	let asked = $state({ page: 1, size: keptPageSize() });
+	/** The page of the runs asked for, at the runs' page size kept for the session. */
+	let asked = $state({ page: 1, size: keptRunsPageSize() });
 
 	const runs = $derived(view ? roleRuns(view.role) : []);
 	const shown = $derived(pageRuns(runs, asked));
-	const pages = $derived(activityPages(shown.page));
 	/** How the assistant stands as its tile on the Agents page says, as the Settings tab does. */
 	const gate = $derived(
 		agentGate(settingsTiles(settings), view?.role.action.enabled ?? false, {
@@ -154,7 +150,7 @@
 	</div>
 {/snippet}
 
-<!-- its runs, the Activity tab, paged in the browser with the activity log's pager -->
+<!-- its runs, the Activity tab, paged in the browser with the runs' pager -->
 {#snippet runsPanel()}
 	<section class="rounded border border-line bg-surface p-4" data-testid="assistant-activity">
 		<h2 class="font-semibold text-ink">Activity</h2>
@@ -196,47 +192,7 @@
 				flai serve has run no turn of the assistant for this project.
 			</p>
 		{/if}
-		<div
-			class="mt-3 flex flex-wrap items-center gap-2 text-xs"
-			data-testid="assistant-activity-pager"
-		>
-			<span class="text-muted" data-testid="assistant-activity-count">{runsCount(shown.page)}</span>
-			{#if pages > 1}
-				<button
-					type="button"
-					class="rounded border border-line px-2 py-1 disabled:opacity-60"
-					data-testid="assistant-activity-prev"
-					disabled={shown.page.page <= 1}
-					onclick={() => turnPage({ page: shown.page.page - 1, size: shown.page.size })}
-					>Previous</button
-				>
-				<button
-					type="button"
-					class="rounded border border-line px-2 py-1 disabled:opacity-60"
-					data-testid="assistant-activity-next"
-					disabled={shown.page.page >= pages}
-					onclick={() => turnPage({ page: shown.page.page + 1, size: shown.page.size })}
-					>Next</button
-				>
-			{/if}
-			<label class="ml-auto flex items-center gap-2 text-muted">
-				Runs a page
-				<select
-					class="cursor-pointer rounded border border-line-strong bg-surface px-1.5 py-0.5 text-xs text-ink"
-					data-testid="assistant-activity-size"
-					value={shown.page.size}
-					onchange={(e) => {
-						const size = Number(e.currentTarget.value);
-						keepPageSize(size);
-						turnPage({ page: 1, size });
-					}}
-				>
-					{#each ACTIVITY_PAGE_SIZES as size (size)}
-						<option value={size}>{size}</option>
-					{/each}
-				</select>
-			</label>
-		</div>
+		<RunsPager testid="assistant-activity" page={shown.page} onpage={turnPage} />
 	</section>
 {/snippet}
 

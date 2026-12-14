@@ -10,7 +10,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { flushSync, mount, unmount } from 'svelte';
 import type { RoleView } from '$lib/roles';
 import type { AgentUse, SettingsView } from '$lib/settings';
-import { ACTIVITY_PAGE_SIZE_KEY, type RoleRun } from '$lib/strategic';
+import { ACTIVITY_PAGE_SIZE_KEY, RUNS_PAGE_SIZE_KEY, type RoleRun } from '$lib/strategic';
 
 const api = vi.fn();
 vi.mock('$lib/api', () => ({ api: (...args: unknown[]) => api(...args) }));
@@ -305,21 +305,21 @@ describe('the assistant’s page (S-0956)', () => {
 	});
 
 	describe('its Activity tab', () => {
-		/** 25 turns, one running, the newest. */
+		/** 30 turns, one running, the newest. */
 		const many = () =>
 			view({
-				running: [turn(25, { ended: undefined, outcome: undefined })],
-				runs: Array.from({ length: 24 }, (_, i) => turn(i + 1))
+				running: [turn(30, { ended: undefined, outcome: undefined })],
+				runs: Array.from({ length: 29 }, (_, i) => turn(i + 1))
 			});
 		const conversations = () => all('assistant-activity-conversation').map(text);
 		const numbered = (from: number, to: number) =>
 			Array.from({ length: from - to + 1 }, (_, i) => `c-${from - i}`);
 
-		it('pages the runs twenty at a time, newest first, those running among them', async () => {
+		it('pages the runs twenty-five at a time, newest first, those running among them', async () => {
 			backend({ roles: many() });
 			await show('?tab=activity');
-			expect(conversations()).toEqual(numbered(25, 6));
-			expect(text(one('assistant-activity-count'))).toBe('Runs 1–20 of 25');
+			expect(conversations()).toEqual(numbered(30, 6));
+			expect(text(one('assistant-activity-count'))).toBe('Runs 1–25 of 30');
 			expect(all('assistant-activity-outcome').map(text).slice(0, 2)).toEqual([
 				'running',
 				'worked'
@@ -328,33 +328,36 @@ describe('the assistant’s page (S-0956)', () => {
 			one('assistant-activity-next')!.click();
 			flushSync();
 			expect(conversations()).toEqual(numbered(5, 1));
-			expect(text(one('assistant-activity-count'))).toBe('Runs 21–25 of 25');
+			expect(text(one('assistant-activity-count'))).toBe('Runs 26–30 of 30');
 			expect(one('assistant-activity-next')!.hasAttribute('disabled')).toBe(true);
 			one('assistant-activity-prev')!.click();
 			flushSync();
-			expect(conversations()).toEqual(numbered(25, 6));
+			expect(conversations()).toEqual(numbered(30, 6));
 		});
 
-		it('picks the page size, kept for the session, from the first page', async () => {
+		it("picks the runs' page size, kept for the session apart from the activity log's, from the first page", async () => {
 			backend({ roles: many() });
 			await show('?tab=activity');
 			one('assistant-activity-next')!.click();
 			flushSync();
 			const size = one('assistant-activity-size') as HTMLSelectElement;
+			expect(Array.from(size.options, (o) => o.value)).toEqual(['10', '25', '50', '100']);
 			size.value = '10';
 			size.dispatchEvent(new Event('change', { bubbles: true }));
 			flushSync();
-			expect(conversations()).toEqual(numbered(25, 16));
-			expect(text(one('assistant-activity-count'))).toBe('Runs 1–10 of 25');
-			expect(sessionStorage.getItem(ACTIVITY_PAGE_SIZE_KEY)).toBe('10');
+			expect(conversations()).toEqual(numbered(30, 21));
+			expect(text(one('assistant-activity-count'))).toBe('Runs 1–10 of 30');
+			expect(sessionStorage.getItem(RUNS_PAGE_SIZE_KEY)).toBe('10');
+			expect(sessionStorage.getItem(ACTIVITY_PAGE_SIZE_KEY)).toBeNull();
 		});
 
-		it('starts at the size kept for the session', async () => {
-			sessionStorage.setItem(ACTIVITY_PAGE_SIZE_KEY, '50');
+		it("starts at the runs' page size kept for the session, not the activity log's", async () => {
+			sessionStorage.setItem(ACTIVITY_PAGE_SIZE_KEY, '10');
+			sessionStorage.setItem(RUNS_PAGE_SIZE_KEY, '50');
 			backend({ roles: many() });
 			await show('?tab=activity');
-			expect(conversations()).toHaveLength(25);
-			expect(text(one('assistant-activity-count'))).toBe('Runs 1–25 of 25');
+			expect(conversations()).toHaveLength(30);
+			expect(text(one('assistant-activity-count'))).toBe('Runs 1–30 of 30');
 			expect(one('assistant-activity-next')).toBeNull();
 		});
 
