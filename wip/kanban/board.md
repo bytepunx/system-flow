@@ -1,12 +1,13 @@
 ---
 title: Board
-updated: 2026-12-13
+updated: 2026-12-14
 status: active
 wip_limits:
   ready: 10
   in-progress: 2
   review: 2
-order: []
+order:
+  - S-0959
 ---
 
 # Board
