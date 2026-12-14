@@ -25,14 +25,14 @@ usage:
   source: log
   seconds: 717
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 40
-      output: 219
-      cache_read: 1422400
-      cache_write: 123218
-      cost: 0.62
+      input: 19
+      output: 4188
+      cache_read: 1516242
+      cache_write: 44325
+      cost: 0.6711
 ---
 # T-4090 flai cod tells a story that has left ready that it needs no cost of delay input
 

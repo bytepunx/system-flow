@@ -3,14 +3,17 @@ id: S-0965
 type: story
 nature: remediation
 title: Threads remain open after a story is accepted
-status: ready
+status: in-progress
 owner: alex
 created: 2026-12-14T20:25:45Z
-updated: 2026-12-14T21:55:16Z
+updated: 2026-12-14T22:20:56Z
 transitions:
   - to: ready
     at: 2026-12-14T20:25:46Z
     by: alex
+  - to: in-progress
+    at: 2026-12-14T22:20:56Z
+    by: agent-S-0965
 tags: [cli]
 topics: [threads]
 touches: [flai/cmd, flai/internal/threads/threads.go, flai/internal/threads/threads_test.go, flai/internal/threads/finished.go, flai/internal/threads/finished_test.go, flai/internal/threads/archived.go, flai/internal/threads/archived_test.go, flai/internal/threads/sweep.go, flai/internal/threads/sweep_test.go, flai/cmd/formula_stop.go, flai/cmd/formula_stop_test.go, flai/cmd/accept_threads_test.go, flai/cmd/move_cancel_test.go, flai/cmd/thread.go, flai/cmd/thread_test.go, flai/internal/check/check_records.go, flai/internal/check/check_test.go, docs/users/flai.md, docs/users/flai-reference.md, design/system/flai-cli.md, design/adrs/README.md]

@@ -25,14 +25,14 @@ usage:
   source: log
   seconds: 739
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 64
-      output: 332
-      cache_read: 2846900
-      cache_write: 194754
-      cost: 1.2201
+      input: 38
+      output: 8241
+      cache_read: 2983832
+      cache_write: 87227
+      cost: 1.3206
 ---
 # T-4091 The planner asks no cost of delay input on a story that has left ready, and the orchestrator resolves such a question
 

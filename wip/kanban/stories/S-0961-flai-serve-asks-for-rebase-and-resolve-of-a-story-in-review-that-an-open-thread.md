@@ -6,7 +6,7 @@ title: flai serve asks for rebase and resolve of a story in review that an open 
 status: in-progress
 owner: alex
 created: 2026-12-14T20:13:58Z
-updated: 2026-12-14T21:53:43Z
+updated: 2026-12-14T22:21:31Z
 transitions:
   - to: ready
     at: 2026-12-14T20:35:38Z
@@ -24,20 +24,26 @@ agent:
     effort: high
 usage:
   source: log
-  seconds: 78
+  seconds: 1664
   estimated: true
   priced_by: estimate
   turns:
     - day: 2026-12-14
-      ceremony: 2
-      work: 15
+      ceremony: 3
+      work: 24
+  subagents:
+    - type: general-purpose
+      runs: 2
+      calls: 26
+      cost: 0.5609
+      last: 2026-12-14T21:56:04Z
   models:
     - model: claude-opus-5-5
-      input: 40
-      output: 201
-      cache_read: 2920359
-      cache_write: 240874
-      cost: 1.2682
+      input: 118
+      output: 868
+      cache_read: 6789417
+      cache_write: 521836
+      cost: 2.9334
   strategic:
     - kind: planner
       seconds: 18
@@ -100,8 +106,8 @@ finalized:
 This story remediates [I-0474](../../../design/issues/I-0474-flai-serve-asks-for-rebase-and-resolve-of-a-story-in-review-that-an-open-thread.md), "flai serve asks for rebase and resolve of a story in review that an open thread holds, so S-0940 ran six more close-outs, integration tier and all, while it could not be accepted", which the analysis in [2026-12-14-all.md](../../../design/analysis/2026-12-14-all.md) found. The issue recommends no solution yet: propose one from its instances before building it.
 
 ## Acceptance criteria
-- [ ] The cause I-0474 describes no longer occurs, with a test that reproduces it where one fits
-- [ ] I-0474 is closed with `flai issue close I-0474 --reason` saying what fixed it
+- [x] The cause I-0474 describes no longer occurs, with a test that reproduces it where one fits
+- [x] I-0474 is closed with `flai issue close I-0474 --reason` saying what fixed it
 
 ## Tasks
 - T-4081 Record in an ADR that flai serve asks for no rebase and resolve of a story in review an open thread holds

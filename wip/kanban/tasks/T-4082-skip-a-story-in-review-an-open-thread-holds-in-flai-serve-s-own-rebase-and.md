@@ -3,11 +3,11 @@ id: T-4082
 type: task
 nature: improvement
 title: Skip a story in review an open thread holds in flai serve's own rebase and resolve request, with a test of S-0940's case
-status: in-progress
+status: done
 parent: S-0961
 owner: alex
 created: 2026-12-14T20:34:39Z
-updated: 2026-12-14T21:55:35Z
+updated: 2026-12-14T22:12:40Z
 transitions:
   - to: ready
     at: 2026-12-14T21:55:35Z
@@ -15,10 +15,25 @@ transitions:
   - to: in-progress
     at: 2026-12-14T21:55:35Z
     by: agent-S-0961
+  - to: done
+    at: 2026-12-14T22:12:40Z
+    by: agent-S-0961
 stream: S-0961
 tags: [flai, serve]
 touches: [flai/internal/serve/autoresolve.go, flai/internal/serve/autoresolve_test.go, flai/internal/preview/orchestrator.go]
 after: [T-4081]
+usage:
+  source: log
+  seconds: 1025
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-5
+      input: 46
+      output: 398
+      cache_read: 1729939
+      cache_write: 230155
+      cost: 0.7865
 ---
 # T-4082 Skip a story in review an open thread holds in flai serve's own rebase and resolve request, with a test of S-0940's case
 

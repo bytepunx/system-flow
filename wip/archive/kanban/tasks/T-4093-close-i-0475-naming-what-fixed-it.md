@@ -24,16 +24,16 @@ touches: [design/issues/I-0475-a-planner-s-cost-of-delay-question-on-a-story-alr
 after: [T-4090, T-4091, T-4092]
 usage:
   source: log
-  seconds: 9
+  seconds: 11
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 6
-      output: 48
-      cache_read: 583832
-      cache_write: 2495
-      cost: 0.2352
+      input: 7
+      output: 1589
+      cache_read: 575175
+      cache_write: 16814
+      cost: 0.2546
 ---
 # T-4093 Close I-0475 naming what fixed it
 

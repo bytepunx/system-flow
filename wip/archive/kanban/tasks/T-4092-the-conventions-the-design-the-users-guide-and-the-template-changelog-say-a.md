@@ -26,14 +26,14 @@ usage:
   source: log
   seconds: 310
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 48
-      output: 369
-      cache_read: 1900544
-      cache_write: 63309
-      cost: 0.7878
+      input: 25
+      output: 5321
+      cache_read: 1926528
+      cache_write: 56319
+      cost: 0.8526
 ---
 # T-4092 The conventions, the design, the users' guide, and the template changelog say a started story takes no cost of delay question
 

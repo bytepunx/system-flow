@@ -23,7 +23,7 @@ tags: [adr, serve]
 touches: [design/adrs/README.md, design/adrs/0376-flai-serve-asks-for-no-rebase-and-resolve-of-its-own-for-a-story-in-review-that.md]
 usage:
   source: log
-  seconds: 18
+  seconds: 20
   estimated: true
   priced_by: estimate
   models:
@@ -32,7 +32,7 @@ usage:
       output: 35
       cache_read: 763040
       cache_write: 2077
-      cost: 0.3069
+      cost: 0.307
 ---
 # T-4081 Record in an ADR that flai serve asks for no rebase and resolve of a story in review an open thread holds
 

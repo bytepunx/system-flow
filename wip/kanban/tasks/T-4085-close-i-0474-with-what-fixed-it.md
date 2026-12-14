@@ -3,16 +3,37 @@ id: T-4085
 type: task
 nature: improvement
 title: Close I-0474 with what fixed it
-status: backlog
+status: done
 parent: S-0961
 owner: alex
 created: 2026-12-14T20:34:48Z
-updated: 2026-12-14T20:34:48Z
-transitions: []
+updated: 2026-12-14T22:21:28Z
+transitions:
+  - to: ready
+    at: 2026-12-14T22:21:20Z
+    by: agent-S-0961
+  - to: in-progress
+    at: 2026-12-14T22:21:20Z
+    by: agent-S-0961
+  - to: done
+    at: 2026-12-14T22:21:28Z
+    by: agent-S-0961
 stream: S-0961
 tags: [issues]
 touches: [design/issues/I-0474-flai-serve-asks-for-rebase-and-resolve-of-a-story-in-review-that-an-open-thread.md, design/issues/summary.md]
 after: [T-4082, T-4084]
+usage:
+  source: log
+  seconds: 5
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-5
+      input: 4
+      output: 48
+      cache_read: 566862
+      cache_write: 1070
+      cost: 0.2279
 ---
 # T-4085 Close I-0474 with what fixed it
 

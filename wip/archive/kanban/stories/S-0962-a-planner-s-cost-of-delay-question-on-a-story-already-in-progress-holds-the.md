@@ -3,10 +3,10 @@ id: S-0962
 type: story
 nature: improvement
 title: "A planner's cost of delay question on a story already in progress holds the finished story's acceptance: S-0940 waited 42,269 s in review for a figure that ordered nothing by then"
-status: in-progress
+status: done
 owner: alex
 created: 2026-12-14T20:13:59Z
-updated: 2026-12-14T21:41:00Z
+updated: 2026-12-14T22:22:28Z
 transitions:
   - to: ready
     at: 2026-12-14T20:41:58Z
@@ -14,6 +14,12 @@ transitions:
   - to: in-progress
     at: 2026-12-14T21:27:33Z
     by: agent-S-0962
+  - to: review
+    at: 2026-12-14T22:20:52Z
+    by: agent-S-0962
+  - to: done
+    at: 2026-12-14T22:22:28Z
+    by: orchestrator
 tags: [flai, template]
 topics: [planning, orchestration]
 touches: [flai/internal/planning/cod.go, flai/internal/planning/cod_test.go, flai/cmd/cod_test.go, design/workflows/roles/planner.md, template/root/design/workflows/roles/planner.md, flai/internal/roles/baseline/planner.md, design/workflows/roles/orchestrator.md, template/root/design/workflows/roles/orchestrator.md, flai/internal/roles/baseline/orchestrator.md, flai/internal/roles/start_test.go, flai/internal/harness/harness_test.go, design/conventions/strategic-agents.md, template/root/design/conventions/strategic-agents.md, design/system/strategic-agents.md, docs/users/flai.md, template/CHANGELOG.md, design/issues/I-0475-a-planner-s-cost-of-delay-question-on-a-story-already-in-progress-holds-the.md, design/issues/summary.md, docs/users/flai-reference.md, flai/cmd/cod.go]
@@ -24,26 +30,25 @@ agent:
     effort: high
 usage:
   source: log
-  seconds: 1165
-  estimated: true
-  priced_by: estimate
+  seconds: 3209
+  priced_by: harness
   turns:
     - day: 2026-12-14
-      ceremony: 2
-      work: 30
+      ceremony: 3
+      work: 68
   subagents:
     - type: general-purpose
       runs: 3
       calls: 58
-      cost: 1.3339
+      cost: 1.4436
       last: 2026-12-14T21:41:34Z
   models:
     - model: claude-opus-5-5
-      input: 198
-      output: 1179
-      cache_read: 10046656
-      cache_write: 626540
-      cost: 4.2815
+      input: 288
+      output: 62430
+      cache_read: 22603859
+      cache_write: 660786
+      cost: 10.004
   strategic:
     - kind: planner
       seconds: 155
@@ -112,8 +117,8 @@ finalized:
 This story remediates [I-0475](../../../design/issues/I-0475-a-planner-s-cost-of-delay-question-on-a-story-already-in-progress-holds-the.md), "A planner's cost of delay question on a story already in progress holds the finished story's acceptance: S-0940 waited 42,269 s in review for a figure that ordered nothing by then", which the analysis in [2026-12-14-all.md](../../../design/analysis/2026-12-14-all.md) found. The issue recommends no solution yet: propose one from its instances before building it.
 
 ## Acceptance criteria
-- [ ] The cause I-0475 describes no longer occurs, with a test that reproduces it where one fits
-- [ ] I-0475 is closed with `flai issue close I-0475 --reason` saying what fixed it
+- [x] The cause I-0475 describes no longer occurs, with a test that reproduces it where one fits
+- [x] I-0475 is closed with `flai issue close I-0475 --reason` saying what fixed it
 
 ## Tasks
 - T-4090 flai cod tells a story that has left ready that it needs no cost of delay input
@@ -159,3 +164,12 @@ No `after`: the story reads nothing another open story writes.
 Forecast: `flai forecast` gave 37m, 117 s per unit of size over 228 large improvement stories, times size 19. Raised to 1h30m: the change is one rule kept in step across three copies each of two role files and two conventions, a Go refusal with its tests, and a close-out whose integration tier ran about 14m on S-0940.
 
 Cost of delay: `flai cod` gives 1760.00 USD a week, 11h44m lost per 168h cycle at 150 USD an hour. Lowered to 410.67 USD a week: I-0475 has count 1 over the analysis window of 30 days (2026-11-14 to 2026-12-14), not one per weekly cycle. 11h44m × 7/30 is 2.74h a week, at 150 USD an hour 410.67 USD. The inputs are left as they are.
+
+### Accepted by the orchestrator
+
+- Verified: ccf6fe6436da6cc70f607d2bb200a86e8f1f1cf2
+- At: 2026-12-14T22:22:28Z
+
+Verdict: pass, both criteria met at ccf6fe6436da6cc70f607d2bb200a86e8f1f1cf2; close-out passed every step there
+- 1: flai/internal/planning/cod.go, flai/internal/planning/cod_test.go, flai/cmd/cod.go, flai/cmd/cod_test.go, design/workflows/roles/planner.md, template/root/design/workflows/roles/planner.md, flai/internal/roles/baseline/planner.md, design/workflows/roles/orchestrator.md, template/root/design/workflows/roles/orchestrator.md, flai/internal/roles/baseline/orchestrator.md, flai/internal/roles/start_test.go, flai/internal/harness/harness_test.go, design/conventions/strategic-agents.md, template/root/design/conventions/strategic-agents.md, design/system/strategic-agents.md, docs/users/flai.md, docs/users/flai-reference.md, template/CHANGELOG.md
+- 2: design/issues/I-0475-a-planner-s-cost-of-delay-question-on-a-story-already-in-progress-holds-the.md, design/issues/summary.md

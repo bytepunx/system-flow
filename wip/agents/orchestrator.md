@@ -1,9 +1,9 @@
 ---
 kind: orchestrator
-accrued_cost: 2451.2156
-accrued_seconds: 1613584
-tasks_completed: 5311
-last_run: 2026-12-14T21:55:31Z
+accrued_cost: 2451.7472
+accrued_seconds: 1613664
+tasks_completed: 5315
+last_run: 2026-12-14T21:57:21Z
 ---
 
 # Orchestrator activity
@@ -37217,6 +37217,34 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: S-0960
 - Seconds: 62
 - Cost: 0.2325 USD, estimated
+
+### 2026-12-14T21:55:58Z
+
+- Summary: Published flai 1.122.1 to 1.122.2 (tag flai/v1.122.2, pushed) bundling S-0960, under policy threshold: count 1 at or over the count threshold 1 (value 600 of 1000 USD).
+- Items: S-0960
+- Seconds: 27
+- Cost: 0.0338 USD, estimated
+
+### 2026-12-14T21:56:21Z
+
+- Summary: I accepted S-0960 and published it as flai 1.122.2.
+- Items: none
+- Seconds: 23
+- Cost: 0.1821 USD, estimated
+
+### 2026-12-14T21:56:58Z
+
+- Summary: Did not publish after S-0960's acceptance. release_evaluate under threshold says not met: 0 stories pending (threshold 1), 0 USD (threshold 1000). Nothing accepted is waiting for a release, so S-0960 has already been released.
+- Items: S-0960
+- Seconds: 7
+- Cost: 0.0822 USD, estimated
+
+### 2026-12-14T21:57:21Z
+
+- Summary: I didn't publish a release for S-0960's acceptance because no accepted story is waiting for one.
+- Items: none
+- Seconds: 23
+- Cost: 0.2335 USD, estimated
 
 ## Refusals
 

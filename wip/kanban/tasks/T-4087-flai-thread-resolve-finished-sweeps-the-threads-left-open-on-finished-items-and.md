@@ -7,12 +7,12 @@ status: backlog
 parent: S-0965
 owner: alex
 created: 2026-12-14T20:34:57Z
-updated: 2026-12-14T20:34:57Z
+updated: 2026-12-14T22:21:54Z
 transitions: []
 stream: S-0965
 tags: [cli]
 touches: [flai/internal/threads/sweep.go, flai/internal/threads/sweep_test.go, flai/cmd/thread.go, flai/cmd/thread_test.go, flai/internal/check/check_records.go, flai/internal/check/check_test.go]
-after: [T-4083]
+after: [T-4086]
 ---
 # T-4087 flai thread resolve --finished sweeps the threads left open on finished items, and threads.archived reports them
 
