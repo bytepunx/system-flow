@@ -3,11 +3,14 @@ id: S-0967
 type: story
 nature: improvement
 title: "Moved `Committed with acceptance` to its own pane at the end of the review page"
-status: backlog
+status: ready
 owner: alex
 created: 2026-12-14T20:40:12Z
-updated: 2026-12-14T20:40:12Z
-transitions: []
+updated: 2026-12-14T20:40:13Z
+transitions:
+  - to: ready
+    at: 2026-12-14T20:40:13Z
+    by: alex
 tags: [dashboard]
 touches: [flaiover/src]
 agent:

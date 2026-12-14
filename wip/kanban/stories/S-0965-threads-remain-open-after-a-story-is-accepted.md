@@ -3,23 +3,61 @@ id: S-0965
 type: story
 nature: remediation
 title: Threads remain open after a story is accepted
-status: backlog
+status: ready
 owner: alex
 created: 2026-12-14T20:25:45Z
-updated: 2026-12-14T20:25:45Z
-transitions: []
+updated: 2026-12-14T20:40:57Z
+transitions:
+  - to: ready
+    at: 2026-12-14T20:25:46Z
+    by: alex
 tags: [cli]
-touches: [flai/cmd]
+topics: [threads]
+touches: [flai/cmd, flai/internal/threads/threads.go, flai/internal/threads/threads_test.go, flai/internal/threads/finished.go, flai/internal/threads/finished_test.go, flai/internal/threads/archived.go, flai/internal/threads/archived_test.go, flai/internal/threads/sweep.go, flai/internal/threads/sweep_test.go, flai/cmd/formula_stop.go, flai/cmd/formula_stop_test.go, flai/cmd/accept_threads_test.go, flai/cmd/move_cancel_test.go, flai/cmd/thread.go, flai/cmd/thread_test.go, flai/internal/check/check_records.go, flai/internal/check/check_test.go, docs/users/flai.md, docs/users/flai-reference.md, design/system/flai-cli.md, design/adrs/README.md]
 agent:
   harness: claude-code
   model: claude-opus-5-5
   config:
     effort: high
+usage:
+  source: sum
+  seconds: 0
+  models: []
+  strategic:
+    - kind: planner
+      seconds: 13
+      estimated: true
+      models:
+        - model: claude-opus-5-5
+          input: 9
+          output: 923
+          cache_read: 806697
+          cache_write: 16485
+          cost: 0.2656
+    - kind: orchestrator
+      seconds: 11
+      estimated: true
+      models:
+        - model: claude-opus-5-5
+          input: 1
+          output: 16
+          cache_read: 52034
+          cache_write: 2581
+          cost: 0.0194
 cost_of_delay:
   inputs:
     time_lost_per_cycle: 30m
     by: alex
     at: 2026-12-14T20:25:45Z
+  value: 75
+  by: planner-S-0965
+  at: 2026-12-14T20:35:37Z
+forecast:
+  duration: 1h30m
+  delivery: 2026-12-14T23:49:00Z
+  basis: "Its own forecast of 1h30m; 2nd in the pull order with an in-progress limit of 2, behind S-0960, S-0963 and S-0961."
+  by: flai
+  at: 2026-12-14T20:40:57Z
 ---
 # S-0965 Threads remain open after a story is accepted
 
@@ -32,5 +70,41 @@ All open threads related to a story should close when a story's review is accept
 - [ ] All threads in the inbox with a cancelled, published, or archived story are closed for this project.
 
 ## Tasks
+- T-4083 A thread flai moves to system-flow.yaml records its story, and a narrative anchor names its story
+- T-4086 Acceptance, cancellation, and flai formula stop resolve every thread on the story, its narrative, and flai's moved threads
+- T-4087 flai thread resolve --finished sweeps the threads left open on finished items, and threads.archived reports them
+- T-4088 Record the decision in an ADR refining ADR-0365, and document the sweep and the story field
+- T-4089 Sweep this project's threads left open on finished stories and record what it resolved
 
 ## Notes
+
+### Planning
+
+What flai does today, read from the code by the planner's explorer:
+
+- Every acceptance path resolves the threads anchored on the story and its tasks, by ID or by item file path (ADR-0109). That covers `flai accept`, the merge queue's `--batch`, pull-request acceptance, the orchestrator's `accept`, and a move to done from the board. A cancellation resolves them too (ADR-0365). "Published" is no state of its own: a published story was accepted, and so archived.
+- What stays open is a thread related to the story but not anchored on it:
+  - a thread `threads.NewByFlai` opened on `system-flow.yaml` because the story had finished, which names the story only in its text;
+  - a thread anchored on the story's narrative, `wip/agents/S-nnnn.md`, which `ResolveAnchor` gives no item.
+- `flai formula stop` cancels its step tasks without resolving their threads.
+- Nothing sweeps the threads left open by an older flai, or by a cancellation whose resolve failed after its commit. `threads.archived` covers only threads anchored on an archived item.
+- No open thread in this project is anchored on a finished item today (`flai thread list`, 2026-12-14).
+
+Touches, by where each came from:
+
+- Declared: `flai/cmd`, the operator's. It is kept as a folder because it is the story's declared touch. The tasks name the files under it that they change, and in the story's claim those files replace the folder (ADR-0096).
+- Design, from ADR-0109 and ADR-0365, and the code layout the explorer read: `flai/internal/threads/threads.go`, `finished.go`, and `archived.go` with their tests; `flai/cmd/formula_stop.go`, `flai/cmd/thread.go`, and the tests `accept_threads_test.go`, `move_cancel_test.go`, `formula_stop_test.go`, and `thread_test.go`; `flai/internal/check/check_records.go` and `check_test.go`.
+- Layout, new files: `flai/internal/threads/sweep.go` and `sweep_test.go`, for the sweep.
+- Co-change, from `flai touches suggest S-0965`: `docs/users/flai.md`, `docs/users/flai-reference.md`, and `design/system/flai-cli.md`, the three most often changed with `flai/cmd`. `design/adrs/README.md` is the ADR index the new ADR adds a row to; the ADR's own file is named once it is written.
+
+Figures:
+
+- Forecast 1h30m, adjusted from `flai forecast`'s 52m. The forecast sizes the story by its 2 criteria and 21 touches at 135 s a unit over 114 done remediation stories. It does not count the five tasks in three layers, the ADR, or the generated reference, which add their own close-out tiers. Delivery moves from flai's 21:57 to 22:35 by the same 38 minutes.
+- Cost of delay 75 USD a week, as `flai cod` works it out from the operator's input: 30m of time lost per cycle at 150 USD an hour, one cycle a week. It stands unchanged.
+- No `after`: the story reads nothing another open story writes.
+
+The plan, in three layers:
+
+1. T-4083: the threads package records a moved thread's story and maps a narrative anchor to its story.
+2. T-4086 and T-4087, each after T-4083, which share no file and run together. T-4086 makes acceptance, cancellation, and `flai formula stop` resolve the new kinds. T-4087 adds the sweep and widens `threads.archived`.
+3. T-4088, after T-4086 and T-4087, writes the ADR and the docs. T-4089, after T-4087, runs the sweep on this project.

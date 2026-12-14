@@ -6,7 +6,11 @@ wip_limits:
   ready: 10
   in-progress: 2
   review: 2
-order: []
+order:
+  - S-0961
+  - S-0965
+  - S-0966
+  - S-0967
 ---
 
 # Board

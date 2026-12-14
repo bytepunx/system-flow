@@ -1,0 +1,34 @@
+---
+id: T-4088
+type: task
+nature: remediation
+title: Record the decision in an ADR refining ADR-0365, and document the sweep and the story field
+status: backlog
+parent: S-0965
+owner: alex
+created: 2026-12-14T20:35:04Z
+updated: 2026-12-14T20:35:04Z
+transitions: []
+stream: S-0965
+tags: [cli, docs]
+touches: [design/adrs/README.md, design/system/flai-cli.md, docs/users/flai.md, docs/users/flai-reference.md]
+after: [T-4086, T-4087]
+---
+# T-4088 Record the decision in an ADR refining ADR-0365, and document the sweep and the story field
+
+## Work
+
+Write down what T-4083, T-4086, and T-4087 built. It waits for both of the later two, so it describes what landed rather than the plan.
+
+- Write a new ADR with `flai adr new`, refining ADR-0365 and ADR-0109. It covers four things: a thread flai moves to `system-flow.yaml` records its story; a narrative anchor names its story; `flai formula stop` resolves its tasks' threads; and `flai thread resolve --finished` sweeps, with `threads.archived` widened. `flai adr new` writes the ADR's file and its row in `design/adrs/README.md`; `flai task done` adds the file to the touches.
+- `docs/users/flai.md`: say it in the sections `### Threads`, `### Cancelling`, and `### Archiving`, and under `## Accept and release` where it says what an acceptance resolves.
+- `docs/users/flai-reference.md`: run `make flai-reference` for the new `--finished` flag.
+- `design/system/flai-cli.md`: write the sweep and the `story` field into the section on threads under Commands.
+
+## Done when
+
+- The ADR is accepted, and the index lists it.
+- The three documents say what the code does, in the present tense, with no forward reference to a story.
+- `TestReferenceIsCurrent` passes, and `flai test` on the changed paths passes.
+
+## Notes

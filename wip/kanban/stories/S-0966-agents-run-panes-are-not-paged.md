@@ -3,23 +3,67 @@ id: S-0966
 type: story
 nature: remediation
 title: Agents Run panes are not paged
-status: backlog
+status: ready
 owner: alex
 created: 2026-12-14T20:31:52Z
-updated: 2026-12-14T20:31:52Z
-transitions: []
+updated: 2026-12-14T20:40:57Z
+transitions:
+  - to: ready
+    at: 2026-12-14T20:31:53Z
+    by: alex
 tags: [dashboard, cli]
-touches: [flaiover/src, flai/cmd]
+topics: [dashboard]
+touches: [flaiover/src, flai/cmd, flaiover/src/lib/strategic.ts, flaiover/src/lib/strategic.test.ts, flaiover/src/lib/components/RunsPager.svelte, flaiover/src/lib/components/RunsPager.svelte.test.ts, design/components/flaiover/src/lib/components/RunsPager.examples.json, flaiover/src/lib/components/AgentPage.svelte, flaiover/src/lib/components/AgentPage.svelte.test.ts, flaiover/src/routes/workflow/assistant/+page.svelte, flaiover/src/routes/workflow/assistant/page.svelte.test.ts, design/system/flaiover-dashboard.md, docs/users/flaiover.md]
 agent:
   harness: claude-code
   model: claude-opus-5-5
   config:
     effort: high
+usage:
+  source: sum
+  seconds: 0
+  models: []
+  strategic:
+    - kind: planner
+      seconds: 189
+      estimated: true
+      models:
+        - model: claude-haiku-5-5
+          input: 86
+          output: 352
+          cache_read: 4063496
+          cache_write: 132784
+          cost: 0.2866
+        - model: claude-opus-5-5
+          input: 216
+          output: 21214
+          cache_read: 16386629
+          cache_write: 487933
+          cost: 5.5877
+    - kind: orchestrator
+      seconds: 29
+      estimated: true
+      models:
+        - model: claude-opus-5-5
+          input: 3
+          output: 75
+          cache_read: 157473
+          cache_write: 9522
+          cost: 0.0591
 cost_of_delay:
   inputs:
     penalty_per_week: 0
     by: alex
     at: 2026-12-14T20:31:52Z
+  value: 0
+  by: planner-S-0966
+  at: 2026-12-14T20:34:56Z
+forecast:
+  duration: 45m
+  delivery: 2026-12-14T23:49:00Z
+  basis: "Its own forecast of 45m; 3rd in the pull order with an in-progress limit of 2, behind S-0960, S-0963, S-0961 and S-0965."
+  by: flai
+  at: 2026-12-14T20:40:57Z
 ---
 # S-0966 Agents Run panes are not paged
 
@@ -31,5 +75,30 @@ All Agent pages have a `Runs` pane that does not have paging implemented causing
 - [ ] All Agent's `Runs` panes have paging with a default page size of 25.
 
 ## Tasks
+- T-4075 Add the runs page size, 25 by default, kept for the session apart from the activity log's
+- T-4076 Add RunsPager, the pager under a list of runs
+- T-4077 Page the Runs tab every agent page shows, 25 runs a page by default
+- T-4078 Show the assistant's runs 25 a page with RunsPager
+- T-4080 Describe the paged Runs tab and the runs page size in the design and user docs
 
 ## Notes
+
+### Planning
+
+Touches, and where each came from:
+
+- `flaiover/src` and `flai/cmd`: declared by the operator, kept. Both are folders. `flaiover/src` stays because the story may add a file there that no task names yet; the tasks name the files below it that they change, and those replace it in the story's claim (ADR-0096). `flai/cmd` stays only because the operator declared it: no task changes it, since the dashboard already holds every run flai serve reports and pages them in the browser. The plan's thread proposes dropping it.
+- `flaiover/src/lib/components/AgentPage.svelte` and its test: layout. Its `runsTable` snippet is the one Runs pane every agent page renders: Orchestration, Planning, Analysis, and each defined role through `RolePage.svelte`, and the story agent's page through `StoryAgentsPage.svelte`. It lists `past` whole, unpaged.
+- `flaiover/src/routes/workflow/assistant/+page.svelte` and its test: layout. The assistant has no Runs tab; its Activity tab lists its runs, already paged in the browser with `pageRuns`, but at the activity log's default of 20.
+- `flaiover/src/lib/strategic.ts` and its test: layout. It holds `pageRuns`, `runsCount`, `ACTIVITY_PAGE_SIZES`, and the session-kept page size that the runs page size joins.
+- `flaiover/src/lib/components/RunsPager.svelte`, its test, and `design/components/flaiover/src/lib/components/RunsPager.examples.json`: design. One pager for both runs lists, in place of a second copy of the assistant's inline pager; a new component gets an examples file (`design/components/README.md`).
+- `design/system/flaiover-dashboard.md` (sections The layout (S-0947) and The assistant's page (S-0956)) and `docs/users/flaiover.md` (sections A role's page and The assistant's page): co-change and design. `flai touches suggest` ranks them among the files most often changed with `flaiover/src`, and both describe the Runs tab and the assistant's twenty runs a page.
+
+`flai touches suggest` listed CLI and host API files too (`flai/internal/hostapi`, `flai/internal/mcpserver`, `flai/internal/serve`); they co-change with `flai/cmd`, not with paging a list in the browser, so none is predicted.
+
+Figures:
+
+- Forecast 45m, delivery 2026-12-14T21:58:00Z. `flai forecast` gave 32m: the median of 135 s per unit of size over 114 done remediation stories on claude-opus-5-5 in the large band, times size 14 (1 criterion, 13 touches). Raised to 45m because the plan is five tasks, each closed with the flaiover test tier, and a new component with examples; the two folder touches inflate the size with no work of their own, which offsets part of it. Delivery is flai's 21:45, third in the pull order behind S-0963, S-0964, S-0960, and S-0965, moved by the 13 minutes added.
+- Cost of delay 0.00 USD a week, as `flai cod` gives it from the operator's only input, a penalty of 0 a week; no revenue or time lost was given, and none is assumed.
+
+No `after`: the story reads no output of another open story.

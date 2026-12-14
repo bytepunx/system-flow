@@ -6,7 +6,7 @@ title: "A planner's cost of delay question on a story already in progress holds 
 status: backlog
 owner: alex
 created: 2026-12-14T20:13:59Z
-updated: 2026-12-14T20:40:37Z
+updated: 2026-12-14T20:40:57Z
 transitions: []
 tags: [flai, template]
 topics: [planning, orchestration]
@@ -73,10 +73,10 @@ cost_of_delay:
   at: 2026-12-14T20:37:40Z
 forecast:
   duration: 1h30m
-  delivery: 2026-12-15T02:00:00Z
-  basis: "flai forecast's 37m (117 s per unit of size over 228 large improvement stories, size 19) raised to 1h30m: the change is the same rule kept in step across three copies each of two role files and two conventions, plus a Go refusal and its tests, and a close-out whose integration tier took about 14m on S-0940"
-  by: planner-S-0962
-  at: 2026-12-14T20:37:40Z
+  delivery: 2026-12-15T01:49:00Z
+  basis: "Its own forecast of 1h30m; 6th in the pull order with an in-progress limit of 2, behind S-0960, S-0963, S-0961, S-0965, S-0966, S-0967 and S-0241."
+  by: flai
+  at: 2026-12-14T20:40:57Z
 finalized:
   by: alex
   at: 2026-12-14T20:40:37Z

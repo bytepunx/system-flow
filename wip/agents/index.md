@@ -1,6 +1,6 @@
 ---
 title: Active streams
-updated: 2026-12-14T20:40:37Z
+updated: 2026-12-14T20:40:57Z
 ---
 
 # Active streams
@@ -9,7 +9,6 @@ updated: 2026-12-14T20:40:37Z
 |--------|-------|--------|------------|---------|
 | [S-0960](S-0960.md) | flai's lint of what it writes in wip judges no MD051 or MD028, so a link a planner wrote in a task and the orchestrator quoted in its activity log refused four acceptances until the operator fixed the lines | in-progress | agent-S-0960 | 2026-12-14T20:38:47Z |
 | [S-0963](S-0963.md) | Configuration/Agents enabled does not agree with Configuration/Features | in-progress | agent-S-0963 | 2026-12-14T20:32:58Z |
-| [S-0964](S-0964.md) | The Issues page should appear under Flow | review | agent-S-0964 | 2026-12-14T20:37:19Z |
 
 ## Strategic agents
 

@@ -2,7 +2,7 @@
 id: D-0732
 title: Two tasks that change flaiover run one after the other, not in one layer at once, since its vitest and svelte-check tiers run over the whole project and a sibling's half-done edit fails the other's tests
 kind: decision
-sources: [S-0921, S-0947, S-0949, S-0956]
+sources: [S-0921, S-0947, S-0949, S-0956, S-0955]
 topics: [planning, flaiover, sveltekit, code]
 paths: [flaiover/src]
 date: 2026-12-09
@@ -54,4 +54,13 @@ run one after another, since vitest and svelte-check run over the whole project
 (D-0732); T-4062 is Go only, so it shares layer 1.
 ```
 
-Sources: S-0921, S-0947, S-0949, S-0956.
+S-0955's agent kept its planner's chain on this entry for two flaiover tasks that share no file, one building a model and one building components, which a third task then puts together. From S-0955's narrative (`wip/archive/agents/S-0955.md`, Decisions):
+
+```text
+Kept the planner's four tasks and their words, and chained them T-4040 → T-4041
+→ T-4042 → T-4043, one per layer, citing D-0732: T-4040 and T-4041 share no
+file, but both change flaiover, whose vitest and svelte-check tiers run over the
+whole project, so a sibling's half-done edit would fail the other's tests.
+```
+
+Sources: S-0921, S-0947, S-0949, S-0956, S-0955.

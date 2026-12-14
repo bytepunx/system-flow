@@ -1,9 +1,9 @@
 ---
 kind: orchestrator
-accrued_cost: 2446.1712
-accrued_seconds: 1612527
-tasks_completed: 5274
-last_run: 2026-12-13T03:34:21Z
+accrued_cost: 2449.1316
+accrued_seconds: 1613120
+tasks_completed: 5296
+last_run: 2026-12-14T20:40:06Z
 ---
 
 # Orchestrator activity
@@ -36958,6 +36958,160 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: none
 - Seconds: 22
 - Cost: 0.0768 USD, estimated
+
+### 2026-12-14T06:21:38Z
+
+- Summary: Accepted S-0959 (analysis-cadence formula instance) at fcacd2838ed2: close-out passed at branch head, no blockers, steps T-4064 and T-4065 done; report design/analysis/2026-12-14-all.md names I-0470 to I-0479. flai left I-0473's file uncommitted for lint its fix could not fix.
+- Items: S-0959
+- Seconds: 76
+- Cost: 0.1344 USD, estimated
+
+### 2026-12-14T06:22:03Z
+
+- Summary: Did not publish after S-0959: release_evaluate under threshold is not met, 0 pending stories (count threshold 1), value 0 of 1000 USD; the formula instance changed no component.
+- Items: S-0959
+- Seconds: 25
+- Cost: 0.0329 USD, estimated
+
+### 2026-12-14T06:22:31Z
+
+- Summary: I accepted S-0959 at `fcacd2838ed2`, and nothing was published.
+- Items: none
+- Seconds: 28
+- Cost: 0.2621 USD, estimated
+
+### 2026-12-14T20:28:20Z
+
+- Summary: Answered TH-1474, citing design/conventions/strategic-agents.md § As the orchestrator
+- Items: S-0960
+- Seconds: 10
+- Cost: 0.0973 USD, estimated
+
+### 2026-12-14T20:28:44Z
+
+- Summary: Approved planner-S-0960's plan on TH-1474 under plan_backlog_stories and resolved it: 4 tasks in 3 layers (T-4066 to T-4069), 16 file touches, forecast 1h30m, value 600 USD a week, all fitting S-0960's two criteria.
+- Items: S-0960
+- Seconds: 24
+- Cost: 0.0682 USD, estimated
+
+### 2026-12-14T20:29:02Z
+
+- Summary: Finalized S-0960 under finalize_drafts: flai promote --drafts lists it complete at position 1, wsjf 400/h; criteria, file touches, 1h30m forecast, and 600 USD a week value are consistent.
+- Items: S-0960
+- Seconds: 18
+- Cost: 0.0000 USD
+
+### 2026-12-14T20:29:33Z
+
+- Summary: Promoted S-0960 to ready under promote_to_ready (candidate rank 1, wsjf 400/h; ready 2 of 10) and applied flai order --by wsjf: S-0960 first at 400/h, S-0965 second with no value or duration.
+- Items: S-0960
+- Seconds: 31
+- Cost: 0.1121 USD, estimated
+
+### 2026-12-14T20:30:00Z
+
+- Summary: I settled all three S-0960 reasons. S-0960 is now first in the ready column.
+- Items: none
+- Seconds: 27
+- Cost: 0.2508 USD, estimated
+
+### 2026-12-14T20:30:28Z
+
+- Summary: Answered TH-1476, citing design/digest/D-0583-plan-of-s-0722-two-task-sets-were-written-at-once-cost-of-delay-inputs-needed.md
+- Items: S-0964
+- Seconds: 21
+- Cost: 0.1347 USD, estimated
+
+### 2026-12-14T20:30:52Z
+
+- Summary: Ready column reordered by wsjf (no change: S-0960 400/h, then S-0965 with no figures). Promoted nothing: the only candidate, S-0241 (12.5/h), is blocked and its notes say not to move it to ready until a headless session offers forks (TH-1165). Approved planner-S-0964's plan on TH-1476 and resolved it: the touches, topic, 30m forecast, and 0 USD a week value fit. Left cancelling the duplicate tasks T-4071 and T-4072 to agent-S-0964 (D-0583).
+- Items: S-0960, S-0965, S-0241, S-0964
+- Seconds: 24
+- Cost: 0.0278 USD, estimated
+
+### 2026-12-14T20:31:16Z
+
+- Summary: I handled both reasons for this run. Nothing needs you now.
+- Items: none
+- Seconds: 24
+- Cost: 0.1605 USD, estimated
+
+### 2026-12-14T20:31:33Z
+
+- Summary: planned:S-0964: found nothing to do. Its plan thread TH-1476 was already approved and resolved under plan_backlog_stories (30m forecast, value 0 USD/week from the operator's penalty input). agent-S-0964 decides whether to cancel the duplicate tasks T-4071 and T-4072 (D-0583).
+- Items: S-0964
+- Seconds: 14
+- Cost: 0.1683 USD, estimated
+
+### 2026-12-14T20:31:57Z
+
+- Summary: I took no action on S-0964, because the earlier run had already settled its plan.
+- Items: none
+- Seconds: 24
+- Cost: 0.1946 USD, estimated
+
+### 2026-12-14T20:35:42Z
+
+- Summary: Finalized draft S-0961 once its planner ended and flai promote --drafts listed it complete (criteria, 4 tasks, touches, forecast 1h, value 262.5 USD/wk, WSJF 262.5/h), promoted it to ready as promote --candidates rank 1 (ready 4 of 10), and applied flai order --by wsjf: S-0960 400/h, S-0961 262.5/h, S-0965 50/h, S-0966 0/h. Left S-0241, rank 2, in backlog: it is blocked and its Notes forbid ready until a headless session offers forks (TH-1165).
+- Items: S-0961
+- Seconds: 51
+- Cost: 0.3339 USD, estimated
+
+### 2026-12-14T20:36:09Z
+
+- Summary: I finalized S-0961, moved it to ready, and reordered the ready column by WSJF. That was the only reason I was started for, and it is done.
+- Items: none
+- Seconds: 27
+- Cost: 0.1541 USD, estimated
+
+### 2026-12-14T20:37:30Z
+
+- Summary: Answered TH-1478, citing design/conventions/strategic-agents.md § As the orchestrator
+- Items: S-0961
+- Seconds: 36
+- Cost: 0.1581 USD, estimated
+
+### 2026-12-14T20:37:48Z
+
+- Summary: Answered TH-1479, citing design/conventions/strategic-agents.md § As the orchestrator
+- Items: S-0963
+- Seconds: 18
+- Cost: 0.0000 USD
+
+### 2026-12-14T20:38:07Z
+
+- Summary: Answered TH-1480, citing design/conventions/strategic-agents.md § As the orchestrator
+- Items: S-0965
+- Seconds: 19
+- Cost: 0.0000 USD
+
+### 2026-12-14T20:38:30Z
+
+- Summary: Answered TH-1477, citing design/conventions/work-management.md
+- Items: S-0966
+- Seconds: 23
+- Cost: 0.0467 USD, estimated
+
+### 2026-12-14T20:38:53Z
+
+- Summary: Approved and resolved the planner threads TH-1477 (S-0966, 0/h WSJF, 45m), TH-1478 (S-0961, 262.5/h, 1h), TH-1479 (S-0963, in progress, 1h30m, 25 USD/wk), TH-1480 (S-0965, 50/h, 1h30m) under plan_backlog_stories: tasks, touches, and figures fit each story; no cost of delay set. S-0961 was already finalized and ready; wsjf order S-0960, S-0961, S-0965, S-0966 already applied, nothing to change. S-0962's planner still runs.
+- Items: S-0966, S-0961, S-0963, S-0965
+- Seconds: 23
+- Cost: 0.0495 USD, estimated
+
+### 2026-12-14T20:39:19Z
+
+- Summary: I settled all eight reasons this run, and the board is unchanged.
+- Items: none
+- Seconds: 26
+- Cost: 0.3541 USD, estimated
+
+### 2026-12-14T20:40:06Z
+
+- Summary: Answered TH-1481, citing design/conventions/strategic-agents.md § As the orchestrator
+- Items: S-0962
+- Seconds: 24
+- Cost: 0.2203 USD, estimated
 
 ## Refusals
 

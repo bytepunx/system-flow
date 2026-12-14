@@ -3,14 +3,17 @@ id: S-0960
 type: story
 nature: remediation
 title: flai's lint of what it writes in wip judges no MD051 or MD028, so a link a planner wrote in a task and the orchestrator quoted in its activity log refused four acceptances until the operator fixed the lines
-status: ready
+status: in-progress
 owner: alex
 created: 2026-12-14T20:13:57Z
-updated: 2026-12-14T20:29:33Z
+updated: 2026-12-14T20:37:26Z
 transitions:
   - to: ready
     at: 2026-12-14T20:29:29Z
     by: orchestrator
+  - to: in-progress
+    at: 2026-12-14T20:37:26Z
+    by: agent-S-0960
 tags: [flai, mdlint]
 topics: [markdown, lint]
 touches: [flai/internal/mdlint/mdlint.go, flai/internal/mdlint/rules.go, flai/internal/mdlint/fragments.go, flai/internal/mdlint/mdlint_test.go, flai/internal/mdlint/testdata/cases/link-fragments.md, flai/internal/mdlint/testdata/cases/blockquote.md, flai/internal/mdlint/testdata/cases/expected.txt, flai/internal/mdlint/quote.go, flai/internal/mdlint/quote_test.go, flai/internal/serve/activity.go, flai/internal/serve/activity_test.go, flai/internal/workitem/lint_test.go, flai/internal/digest/write_test.go, design/system/flai-cli.md, design/issues/I-0473-flai-s-lint-of-what-it-writes-in-wip-judges-no-md051-or-md028-so-a-link-a.md, design/issues/summary.md]
@@ -35,15 +38,15 @@ usage:
           cache_write: 193171
           cost: 3.105
     - kind: orchestrator
-      seconds: 34
+      seconds: 71
       estimated: true
       models:
         - model: claude-opus-5-5
-          input: 12
-          output: 97
-          cache_read: 370500
-          cache_write: 97731
-          cost: 0.1655
+          input: 19
+          output: 150
+          cache_read: 695113
+          cache_write: 110088
+          cost: 0.2846
     - kind: analyzer
       seconds: 98
       estimated: true

@@ -2,7 +2,7 @@
 id: D-0750
 title: A criterion on how an open dashboard tab meets a new build is checked by a Playwright test in flaiover/e2e, run by hand with scripts/flaiover-e2e.sh, whose second build is /_app/version.json answered with another name
 kind: decision
-sources: [S-0942, T-3982]
+sources: [S-0942, T-3982, S-0955]
 topics: [flaiover, dashboard, testing]
 paths: [flaiover/e2e, scripts/flaiover-e2e.sh]
 date: 2026-12-11
@@ -24,4 +24,12 @@ The test needs no second build. It serves one real build and answers `/_app/vers
 
 No tier in `system-flow.yaml`'s `tests` runs `flaiover/e2e`, so `flai test` and a close-out pass without it. A story that changes what these tests cover runs the script by hand.
 
-Sources: S-0942, T-3982.
+S-0955 walked its Assistant page end to end the same way, in `flaiover/e2e/assistant.e2e.ts` against a fake host and a fake events socket, and ran it by hand on this entry. From S-0955's narrative (`wip/archive/agents/S-0955.md`, Decisions):
+
+```text
+The e2e walk is run by hand with scripts/flaiover-e2e.sh, as no tier runs flaiover/e2e (D-0750).
+```
+
+So a Playwright walk of any flaiover page, not only a new build's, lives in `flaiover/e2e` and is run by hand.
+
+Sources: S-0942, T-3982, S-0955.
