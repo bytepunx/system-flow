@@ -3,10 +3,28 @@ id: I-0470
 title: A named harness of type container is not seen as container by the checks, the verify job, or the image list, which compare the harness name to container
 class: defect
 status: open
-count: 1
+count: 2
 first_reported: 2026-12-12T21:15:56Z
-last_reported: 2026-12-12T21:15:56Z
-updated: 2026-12-12T21:15:56Z
+last_reported: 2026-12-14T06:11:52Z
+updated: 2026-12-14T06:11:52Z
+usage:
+  strategic:
+    - kind: analyzer
+      seconds: 98
+      estimated: true
+      models:
+        - model: claude-fable-5-2
+          input: 7
+          output: 5231
+          cache_read: 623054
+          cache_write: 28285
+          cost: 0.7865
+        - model: claude-haiku-5-5
+          input: 34
+          output: 12547
+          cache_read: 2158055
+          cache_write: 43062
+          cost: 0.1387
 ---
 
 # I-0470 A named harness of type container is not seen as container by the checks, the verify job, or the image list, which compare the harness name to container
@@ -20,4 +38,13 @@ A named harness of type container is not seen as container by the checks, the ve
 Story: S-0944.
 S-0944 resolves an agent's harness name to its type at the start (ADR-0372), but the checks container (serve/checks.go checksContainerOf), the verify job's container (serve/verifyjob_container.go), and the images the project needs (agentimage.Needed, read by serve/imagejob.go, check/image.go, cmd/image.go) still compare the agent's harness to the literal container. An agent on a harness of type container under a name of its own, such as Sandbox, starts in its container, but its checks and verify run on the host, and flai image ensure builds no image for it. They should resolve the name through the project's harnesses and take the named harness's images, as the start does.
 
+### 2026-12-14T06:11:52Z
+Report: design/analysis/2026-12-14-all.md.
+Analyzer run of 2026-12-14 (S-0959): confirmed in the code, with every site listed. No new instance and no measured cost.
+
+## Impact
+The four sites, read today at fcacd2838: flai/internal/serve/checks.go line 298, "if agent == nil || agent.Harness != harness.Container"; flai/internal/serve/verifyjob_container.go line 59, "if a == nil || a.Harness != harness.Container"; flai/internal/agentimage/agentimage.go line 105, "if a != nil && a.Harness == harness.Container", whose caller the explorer read at flai/internal/serve/imagejob.go lines 841 to 848 passing the manifest's agents as written; and flai/internal/check/image.go line 61, Harnesses[config.ContainerHarness], a lookup by key. The start path resolves the name to its type (flai/internal/serve/agents_harness.go lines 163 to 180, read by the explorer). ADR-0372 says the name is resolved "At each start" and is silent on these four.
+
 ## Remediation
+
+Found by the analysis in [2026-12-14-all.md](../analysis/2026-12-14-all.md).

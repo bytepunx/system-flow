@@ -1,9 +1,9 @@
 ---
 kind: analyzer
-accrued_cost: 63.0104
-accrued_seconds: 4237
-tasks_completed: 6
-last_run: 2026-12-07T06:10:09Z
+accrued_cost: 72.2615
+accrued_seconds: 5212
+tasks_completed: 7
+last_run: 2026-12-14T06:18:40Z
 ---
 
 # Analyzer activity
@@ -59,3 +59,11 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: I-0390, I-0441, I-0444, I-0445
 - Seconds: 504
 - Cost: 8.3084 USD, estimated
+
+### 2026-12-14T06:18:40Z
+
+- Summary: The stopped background command was the hung first attempt at the thread-timing check (a `grep` left waiting on standard input); I reran it correctly at the time and nothing in the report depends on it. (report design/analysis/2026-12-14-all.md)
+- Trigger: formula analysis-cadence S-0959
+- Items: I-0470, I-0471, I-0472, I-0473, I-0474, I-0475, I-0476, I-0477, I-0478, I-0479
+- Seconds: 975
+- Cost: 9.2511 USD, estimated
