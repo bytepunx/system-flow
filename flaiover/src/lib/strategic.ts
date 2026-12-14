@@ -312,22 +312,31 @@ function pageCount(p: ActivityPage, one: string, several: string): string {
 export const activityCount = (p: ActivityPage): string => pageCount(p, 'Entry', 'Entries');
 
 /**
+ * The page asked for of the list given, in the order given, and the page used, as pageActivity
+ * pages a log: the size held to 1..ACTIVITY_PAGE_MAX, one past the last page is the last, and an
+ * empty list is page 1.
+ */
+export function pageList<T>(
+	items: T[],
+	asked: { page: number; size: number }
+): { items: T[]; page: ActivityPage } {
+	const size = clampSize(asked.size);
+	const total = items.length;
+	const page = Math.min(Math.max(1, asked.page), activityPages({ size, total }));
+	return { items: items.slice((page - 1) * size, page * size), page: { page, size, total } };
+}
+
+/**
  * The page asked for of the runs given, newest first by when each started, and the page used, as
- * pageActivity pages a log: the size held to 1..ACTIVITY_PAGE_MAX, one past the last page is the
- * last, and no runs is page 1. For an agent that keeps no activity document, the assistant, whose
- * runs agent.status gives whole (S-0956).
+ * pageList pages a list. For an agent that keeps no activity document, the assistant, whose runs
+ * agent.status gives whole (S-0956).
  */
 export function pageRuns<R extends RunSpan>(
 	runs: R[],
 	asked: { page: number; size: number }
 ): { runs: R[]; page: ActivityPage } {
-	const size = clampSize(asked.size);
-	const total = runs.length;
-	const page = Math.min(Math.max(1, asked.page), activityPages({ size, total }));
-	return {
-		runs: runsNewestFirst(runs).slice((page - 1) * size, page * size),
-		page: { page, size, total }
-	};
+	const { items, page } = pageList(runsNewestFirst(runs), asked);
+	return { runs: items, page };
 }
 
 /** What a page of runs says it shows, such as "Runs 21–40 of 57", or "No runs". */
@@ -341,32 +350,76 @@ export function activityQuery(asked: { page: number; size: number }): string {
 /** Where the browser keeps the page size the operator picked, for the session. */
 export const ACTIVITY_PAGE_SIZE_KEY = 'flaiover.activity-page-size';
 
+/** The page size a list of runs is shown at unless the operator picks another (S-0966). */
+export const RUNS_PAGE_SIZE = 25;
+
+/** The page sizes a list of runs offers. */
+export const RUNS_PAGE_SIZES = [10, 25, 50, 100] as const;
+
+/** Where the browser keeps the page size the operator picked for runs, for the session. */
+export const RUNS_PAGE_SIZE_KEY = 'flaiover.runs-page-size';
+
 /** The browser's session storage, or null where there is none. */
 const sessionStore = (): Storage | null => globalThis.sessionStorage ?? null;
+
+/**
+ * The size kept under the key when it is one of the sizes offered, else the fallback; the
+ * fallback too with no store or one that throws. The store is the session's unless one is given.
+ */
+function keptSize(
+	key: string,
+	sizes: readonly number[],
+	fallback: number,
+	store: Pick<Storage, 'getItem'> | null | undefined
+): number {
+	try {
+		const from = store === undefined ? sessionStore() : store;
+		const kept = Number(from?.getItem(key));
+		return sizes.includes(kept) ? kept : fallback;
+	} catch {
+		// storage a browser denies the page reads as nothing kept: the default size
+		return fallback;
+	}
+}
+
+/** Keeps the size under the key, in the session's store unless one is given. */
+function keepSize(
+	key: string,
+	size: number,
+	store: Pick<Storage, 'setItem'> | null | undefined
+): void {
+	try {
+		const to = store === undefined ? sessionStore() : store;
+		to?.setItem(key, String(size));
+	} catch {
+		// storage a browser denies or has filled only loses the size after this page: nothing to fix
+	}
+}
 
 /**
  * The page size kept for the session when it is one the log offers, else ACTIVITY_PAGE_SIZE; the
  * default too with no store or one that throws. The store is the session's unless one is given.
  */
 export function keptPageSize(store?: Pick<Storage, 'getItem'> | null): number {
-	try {
-		const from = store === undefined ? sessionStore() : store;
-		const kept = Number(from?.getItem(ACTIVITY_PAGE_SIZE_KEY));
-		return (ACTIVITY_PAGE_SIZES as readonly number[]).includes(kept) ? kept : ACTIVITY_PAGE_SIZE;
-	} catch {
-		// storage a browser denies the page reads as nothing kept: the default size
-		return ACTIVITY_PAGE_SIZE;
-	}
+	return keptSize(ACTIVITY_PAGE_SIZE_KEY, ACTIVITY_PAGE_SIZES, ACTIVITY_PAGE_SIZE, store);
 }
 
 /** Keeps the page size for the session, in the session's store unless one is given. */
 export function keepPageSize(size: number, store?: Pick<Storage, 'setItem'> | null): void {
-	try {
-		const to = store === undefined ? sessionStore() : store;
-		to?.setItem(ACTIVITY_PAGE_SIZE_KEY, String(size));
-	} catch {
-		// storage a browser denies or has filled only loses the size after this page: nothing to fix
-	}
+	keepSize(ACTIVITY_PAGE_SIZE_KEY, size, store);
+}
+
+/**
+ * The runs' page size kept for the session when it is one the runs offer, else RUNS_PAGE_SIZE;
+ * the default too with no store or one that throws. The store is the session's unless one is given.
+ */
+export function keptRunsPageSize(store?: Pick<Storage, 'getItem'> | null): number {
+	return keptSize(RUNS_PAGE_SIZE_KEY, RUNS_PAGE_SIZES, RUNS_PAGE_SIZE, store);
+}
+
+/** Keeps the runs' page size for the session, in the session's store unless one is given. */
+export function keepRunsPageSize(size: number, store?: Pick<Storage, 'setItem'> | null): void {
+	keepSize(RUNS_PAGE_SIZE_KEY, size, store);
 }
 
 /** The newest run that has neither ended nor failed to start, or null when none is under way. */

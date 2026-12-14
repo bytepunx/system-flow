@@ -12,12 +12,18 @@ import {
 	costRuns,
 	currentRun,
 	keepPageSize,
+	keepRunsPageSize,
 	keptPageSize,
+	keptRunsPageSize,
 	newestFirst,
 	outcomeWord,
 	pageActivity,
+	pageList,
 	pageRuns,
 	pastRuns,
+	RUNS_PAGE_SIZE,
+	RUNS_PAGE_SIZE_KEY,
+	RUNS_PAGE_SIZES,
 	runCost,
 	runsCount,
 	runsNewestFirst,
@@ -288,6 +294,25 @@ describe('paging the activity log (S-0947)', () => {
 		});
 	});
 
+	// S-0966: every Runs pane pages its list, in the order it was given.
+	it('pages any list in the order given, holding the size and the page as runs are held', () => {
+		const list = Array.from({ length: 60 }, (_, i) => i + 1);
+		const third = pageList(list, { page: 3, size: 25 });
+		expect(third.items).toEqual(list.slice(50));
+		expect(third.page).toEqual({ page: 3, size: 25, total: 60 });
+		expect(pageList(list, { page: 7, size: 25 })).toEqual(third);
+		expect(pageList(list, { page: -1, size: 0 })).toEqual({
+			items: [1],
+			page: { page: 1, size: 1, total: 60 }
+		});
+		expect(pageList(list, { page: 1, size: 500 }).page).toEqual({ page: 1, size: 100, total: 60 });
+		expect(pageList([], { page: 2, size: 25 })).toEqual({
+			items: [],
+			page: { page: 1, size: 25, total: 0 }
+		});
+		expect(list[0]).toBe(1);
+	});
+
 	it('says which runs a page shows', () => {
 		expect(runsCount({ page: 1, size: 20, total: 57 })).toBe('Runs 1–20 of 57');
 		expect(runsCount({ page: 3, size: 20, total: 57 })).toBe('Runs 41–57 of 57');
@@ -381,5 +406,55 @@ describe('paging the activity log (S-0947)', () => {
 		};
 		expect(() => keepPageSize(10, full)).not.toThrow();
 		expect(() => keepPageSize(10, null)).not.toThrow();
+	});
+
+	// S-0966: runs are shown 25 to a page, a size kept apart from the activity log's.
+	it('reads the runs size kept for the session when it is one the runs offer, else 25', () => {
+		expect(RUNS_PAGE_SIZE).toBe(25);
+		expect(RUNS_PAGE_SIZES).toContain(RUNS_PAGE_SIZE);
+		const store = (v: string | null) => ({
+			getItem: (k: string) => (k === RUNS_PAGE_SIZE_KEY ? v : null)
+		});
+		expect(keptRunsPageSize(store('50'))).toBe(50);
+		expect(keptRunsPageSize(store('10'))).toBe(10);
+		expect(keptRunsPageSize(store('20'))).toBe(25);
+		expect(keptRunsPageSize(store('lots'))).toBe(25);
+		expect(keptRunsPageSize(store(null))).toBe(25);
+		expect(keptRunsPageSize(null)).toBe(25);
+		const throwing = {
+			getItem: () => {
+				throw new Error('denied');
+			}
+		};
+		expect(keptRunsPageSize(throwing)).toBe(25);
+	});
+
+	it("keeps the runs size under its own key, apart from the log's", () => {
+		const kept = new Map<string, string>();
+		vi.stubGlobal('sessionStorage', {
+			getItem: (k: string) => kept.get(k) ?? null,
+			setItem: (k: string, v: string) => void kept.set(k, v)
+		});
+		try {
+			expect(keptRunsPageSize()).toBe(25);
+			keepRunsPageSize(100);
+			expect([...kept]).toEqual([[RUNS_PAGE_SIZE_KEY, '100']]);
+			expect(keptRunsPageSize()).toBe(100);
+			expect(keptPageSize()).toBe(20);
+			keepPageSize(50);
+			expect(keptRunsPageSize()).toBe(100);
+		} finally {
+			vi.unstubAllGlobals();
+		}
+		const given: [string, string][] = [];
+		keepRunsPageSize(10, { setItem: (k, v) => void given.push([k, v]) });
+		expect(given).toEqual([[RUNS_PAGE_SIZE_KEY, '10']]);
+		const full = {
+			setItem: () => {
+				throw new Error('quota exceeded');
+			}
+		};
+		expect(() => keepRunsPageSize(10, full)).not.toThrow();
+		expect(() => keepRunsPageSize(10, null)).not.toThrow();
 	});
 });
