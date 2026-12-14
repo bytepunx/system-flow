@@ -1,0 +1,26 @@
+{
+  "examples": [
+    {
+      "name": "One page of 7 runs",
+      "props": {
+        "testid": "assistant-activity",
+        "page": {
+          "page": 1,
+          "size": 25,
+          "total": 7
+        }
+      }
+    },
+    {
+      "name": "The middle page of 57 runs",
+      "props": {
+        "testid": "orchestrator-runs",
+        "page": {
+          "page": 2,
+          "size": 25,
+          "total": 57
+        }
+      }
+    }
+  ]
+}
