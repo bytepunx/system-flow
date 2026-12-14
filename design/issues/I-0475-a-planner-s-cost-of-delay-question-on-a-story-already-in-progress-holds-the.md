@@ -2,12 +2,12 @@
 id: I-0475
 title: "A planner's cost of delay question on a story already in progress holds the finished story's acceptance: S-0940 waited 42,269 s in review for a figure that ordered nothing by then"
 class: efficiency
-status: open
+status: closed
 count: 1
 cost: 11h44m
 first_reported: 2026-12-14T06:10:56Z
 last_reported: 2026-12-14T06:10:56Z
-updated: 2026-12-14T20:13:59Z
+updated: 2026-12-14T21:46:51Z
 usage:
   strategic:
     - kind: analyzer
@@ -49,3 +49,4 @@ flai stats items[] S-0940: queue_time_seconds 5, time_in_state_seconds in-progre
 Found by the analysis in [2026-12-14-all.md](../analysis/2026-12-14-all.md).
 
 Story S-0962 remediates this issue, created from it at 2026-12-14T20:13:59Z.
+Closed 2026-12-14T21:46:51Z: S-0962 removed the needless question at its source. flai cod on a story under way (in progress or in review) with no inputs and nothing to share from its epic now says it needs no cost of delay input, naming no flai edit flag (TestCostOfDelayRefusals, TestCodCommand reproduce it). The planner's role file asks for a cost of delay input only while the story is in the backlog or ready, reading its status first; the orchestrator's role file, under plan_backlog_stories, answers a planner's cost of delay question on a started story that the figure orders nothing and resolves the thread, setting nothing, where it used to escalate it and leave it open to hold acceptance. The strategic-agents convention and design say the same.
