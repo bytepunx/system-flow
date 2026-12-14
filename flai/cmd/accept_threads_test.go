@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/bytepunx/system-flow/flai/internal/inbox"
 	"github.com/bytepunx/system-flow/flai/internal/messages"
@@ -70,6 +71,54 @@ func TestAcceptResolvesTheThreadsOnWhatItArchives(t *testing.T) {
 	}
 	if out, _, _ := runIn(t, root, "check"); strings.Contains(out, "threads.archived") {
 		t.Errorf("flai check finds no thread open on an archived item:\n%s", out)
+	}
+}
+
+// S-0965: an acceptance resolves a thread flai moved to system-flow.yaml
+// whose story field names the story, and one anchored on the story's
+// narrative, each with "Resolved: S-0001 was accepted", in the acceptance
+// commit, and neither is in an inbox after; a thread on system-flow.yaml
+// with no story is left open.
+func TestAcceptResolvesTheThreadsOnTheStorysFieldAndNarrative(t *testing.T) {
+	t.Parallel()
+	root, _ := orchestratedStoryInReview(t, false)
+	repo := openProject(t, root)
+	// T-0001 is done, so flai's own thread on it opens on system-flow.yaml
+	th, err := threads.NewByFlai(repo, threads.NewOptions{Title: "The teardown failed", On: "T-0001", Author: "flai", Text: "Tear it down by hand.", Now: time.Date(2026, 9, 15, 21, 0, 0, 0, time.UTC)})
+	if err != nil || th.ID != "TH-0001" || th.Anchor.Path != "system-flow.yaml" || th.Story != "S-0001" {
+		t.Fatalf("NewByFlai on the done task: %v %+v", err, th)
+	}
+	for _, args := range [][]string{
+		{"thread", "new", "--on", "wip/agents/S-0001.md", "--by", "claude", "Is the log right?", "Say so."},
+		{"thread", "new", "--on", "system-flow.yaml", "--by", "claude", "Is the manifest right?", "Say so."},
+	} {
+		if _, errOut, code := runIn(t, root, args...); code != 0 {
+			t.Fatalf("flai %v: %s", args, errOut)
+		}
+	}
+	gitIn(t, root, "add", "-A")
+	gitIn(t, root, "commit", "-q", "-m", "chore: threads")
+
+	out, errOut, code := runIn(t, root, "accept", "S-0001", "--by", "alex")
+	if code != 0 || !strings.Contains(out, "resolved TH-0001, TH-0002, open or answered on what it archived\n") {
+		t.Fatalf("the acceptance names the threads it resolved: %d %s\n%s", code, errOut, out)
+	}
+	assertResolvedByAcceptance(t, root, "TH-0001", "TH-0002")
+	if th := thread(t, root, "TH-0003"); !th.Open() {
+		t.Errorf("a thread on system-flow.yaml with no story is left open: %s", th.Status)
+	}
+	committed := gitIn(t, root, "show", "--name-only", "--format=", "HEAD")
+	for _, id := range []string{"TH-0001", "TH-0002"} {
+		if p := filepath.ToSlash(mustRel(t, root, thread(t, root, id).Path)); !strings.Contains(committed, p) {
+			t.Errorf("%s is in the acceptance commit:\n%s", id, committed)
+		}
+	}
+	box, err := inbox.Read(context.Background(), inbox.Options{Repo: openProject(t, root), Agent: "alex", All: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(box.Threads) != 1 || box.Threads[0].ID != "TH-0003" {
+		t.Errorf("the inbox holds the thread left open alone: %+v", box.Threads)
 	}
 }
 

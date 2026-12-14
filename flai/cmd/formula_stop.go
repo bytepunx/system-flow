@@ -14,6 +14,7 @@ import (
 	"github.com/bytepunx/system-flow/flai/internal/formulas"
 	"github.com/bytepunx/system-flow/flai/internal/guard"
 	"github.com/bytepunx/system-flow/flai/internal/itemedit"
+	"github.com/bytepunx/system-flow/flai/internal/threads"
 	"github.com/bytepunx/system-flow/flai/internal/workflow"
 	"github.com/bytepunx/system-flow/flai/internal/workitem"
 )
@@ -39,8 +40,10 @@ cancelled with the reason "step <id> stopped the run with exit <n>"; ticks
 the step's acceptance criterion, and ticks each cancelled step's with
 "(skipped: step <id> stopped the run with exit <n>)" after its text; and
 writes one line naming the tasks it skipped to the story's Notes and to its
-narrative's log. It commits nothing: the instance's agent then closes the
-story out and moves it to review, asking nothing.
+narrative's log. Last, it resolves each thread open or answered on a step
+task it cancelled, as a cancellation with flai move does (ADR-0365). It
+commits nothing: the instance's agent then closes the story out and moves
+it to review, asking nothing.
 
 It refuses, writing nothing, a story that is no formula's instance or is not
 in progress; an instance whose formula file is gone or has a problem flai
@@ -49,7 +52,7 @@ step's stop does not list; a step whose task is not in progress, or waits
 for a task not done; and an instance with a task done in a layer after the
 step's, since the run went on past it. An agent flai serve started runs it
 only for the instance it works. --json gives {story, step, exit, done,
-cancelled, ticked, skipped, logged}.`,
+cancelled, ticked, skipped, logged, resolved_threads}.`,
 		Example: `  flai release --evaluate --require-met > /tmp/evaluate.txt; flai formula stop S-0585 --step evaluate --exit 2 --output /tmp/evaluate.txt
   flai release --evaluate --require-met | flai formula stop S-0585 --step evaluate --exit 2`,
 		Args: cobra.ExactArgs(1),
@@ -79,16 +82,18 @@ cancelled, ticked, skipped, logged}.`,
 
 // formulaStopResult is what flai formula stop wrote: the stopping step's
 // task, done; the step tasks cancelled; the criteria ticked, the skipped ones
-// among them; and whether the narrative's log took the line.
+// among them; whether the narrative's log took the line; and the threads
+// resolved on the cancelled tasks (S-0965).
 type formulaStopResult struct {
-	Story     string   `json:"story"`
-	Step      string   `json:"step"`
-	Exit      int      `json:"exit"`
-	Done      string   `json:"done"`
-	Cancelled []string `json:"cancelled"`
-	Ticked    []int    `json:"ticked"`
-	Skipped   []int    `json:"skipped"`
-	Logged    bool     `json:"logged"`
+	Story           string   `json:"story"`
+	Step            string   `json:"step"`
+	Exit            int      `json:"exit"`
+	Done            string   `json:"done"`
+	Cancelled       []string `json:"cancelled"`
+	Ticked          []int    `json:"ticked"`
+	Skipped         []int    `json:"skipped"`
+	Logged          bool     `json:"logged"`
+	ResolvedThreads []string `json:"resolved_threads"`
 }
 
 // stoppedReason is the reason each step task a stop cancels is moved to
@@ -101,8 +106,9 @@ func stoppedReason(step string, exit int) string {
 // formulaStop records that step of the instance id stopped its run with exit
 // (ADR-0271 §2): it checks everything first, then moves the step's task to
 // done with the output's last lines in its Notes, cancels the other step
-// tasks not done, ticks the criteria, notes the stop on the story, and logs
-// it to the narrative when there is one.
+// tasks not done, ticks the criteria, notes the stop on the story, logs it to
+// the narrative when there is one, and resolves the threads open or answered
+// on the cancelled tasks, as flai move's cancellation does (ADR-0365).
 func (a *app) formulaStop(id, step string, exit int, output string) error {
 	repo, err := a.project()
 	if err != nil {
@@ -217,7 +223,7 @@ func (a *app) formulaStop(id, step string, exit int, output string) error {
 	if _, err := repo.TransitionAll(task, done, by, "", now, false); err != nil {
 		return fmt.Errorf("moving %s, the task of step %s, to %s: %w", task.ID, step, done, err)
 	}
-	res := formulaStopResult{Story: story.ID, Step: step, Exit: exit, Done: task.ID, Cancelled: []string{}, Ticked: []int{at + 1}, Skipped: []int{}}
+	res := formulaStopResult{Story: story.ID, Step: step, Exit: exit, Done: task.ID, Cancelled: []string{}, Ticked: []int{at + 1}, Skipped: []int{}, ResolvedThreads: []string{}}
 	suffixes := map[int]string{}
 	for _, other := range skip {
 		t := tasks[other.ID]
@@ -253,6 +259,15 @@ func (a *app) formulaStop(id, step string, exit int, output string) error {
 			return fmt.Errorf("logging the stop to %s's narrative, after everything else was written: %w", story.ID, err)
 		}
 	}
+	// last, as the least of it: a thread left open names the command that
+	// resolves it, and everything else of the stop is written
+	for _, t := range res.Cancelled {
+		resolved, err := threads.ResolveCancelled(repo, t, nil, by, now)
+		res.ResolvedThreads = append(res.ResolvedThreads, resolved...)
+		if err != nil {
+			return fmt.Errorf("%s's run is stopped and %s is cancelled, but not every thread on it is resolved: %w", story.ID, t, err)
+		}
+	}
 	if err := a.refreshIndex(repo); err != nil {
 		return err
 	}
@@ -266,6 +281,9 @@ func (a *app) formulaStop(id, step string, exit int, output string) error {
 	}
 	if !logged {
 		fmt.Fprintf(a.out, "  not logged: %s has no narrative\n", story.ID)
+	}
+	if len(res.ResolvedThreads) > 0 {
+		fmt.Fprintf(a.out, "resolved %s, open or answered on what it cancelled\n", strings.Join(res.ResolvedThreads, ", "))
 	}
 	return nil
 }

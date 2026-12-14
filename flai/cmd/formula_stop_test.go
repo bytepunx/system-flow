@@ -144,6 +144,61 @@ func TestFormulaStop(t *testing.T) {
 	}
 }
 
+// S-0965 (ADR-0365): the stop resolves the threads open or answered on the
+// step tasks it cancels, each with "Resolved: <task> was cancelled", and
+// names them in resolved_threads and in its text; a thread on the stopping
+// step's task, done, and one on the story, still in progress, stay open.
+func TestFormulaStopResolvesTheThreadsOnTheTasksItCancels(t *testing.T) {
+	t.Parallel()
+	root := stopProject(t)
+	for _, args := range [][]string{
+		{"thread", "new", "--on", "T-0003", "--by", "claude", "On the note", "Is it?"},
+		{"thread", "new", "--on", "T-0004", "--by", "claude", "On the publish", "Is it?"},
+		{"thread", "reply", "TH-0002", "--by", "alex", "It is."},
+		{"thread", "new", "--on", "T-0002", "--by", "claude", "On the evaluation", "Is it?"},
+		{"thread", "new", "--on", "S-0001", "--by", "claude", "On the instance", "Is it?"},
+	} {
+		if _, errOut, code := runIn(t, root, args...); code != 0 {
+			t.Fatalf("flai %v: %s", args, errOut)
+		}
+	}
+	js, errOut, code := runStdin(t, root, "not met\n", "formula", "stop", "S-0001", "--step", "evaluate", "--exit", "2", "--json")
+	if code != 0 {
+		t.Fatalf("formula stop: %d %s %s", code, js, errOut)
+	}
+	var got formulaStopResult
+	if err := json.Unmarshal([]byte(js), &got); err != nil || !slices.Equal(got.ResolvedThreads, []string{"TH-0001", "TH-0002"}) {
+		t.Errorf("resolved_threads: %v %v\n%s", got.ResolvedThreads, err, js)
+	}
+	for id, task := range map[string]string{"TH-0001": "T-0003", "TH-0002": "T-0004"} {
+		th := thread(t, root, id)
+		es := th.Entries()
+		if last := es[len(es)-1]; th.Open() || last.Text != "Resolved: "+task+" was cancelled" {
+			t.Errorf("%s, on %s, is resolved by its cancellation: %s, %+v", id, task, th.Status, last)
+		}
+	}
+	for _, id := range []string{"TH-0003", "TH-0004"} {
+		if th := thread(t, root, id); !th.Open() {
+			t.Errorf("%s, on what the stop does not cancel, was resolved", id)
+		}
+	}
+
+	// the text names them as flai move's cancellation does, and a stop with
+	// none says nothing of threads while --json has the empty list
+	root = stopProject(t)
+	if _, errOut, code := runIn(t, root, "thread", "new", "--on", "T-0004", "--by", "claude", "On the publish", "Is it?"); code != 0 {
+		t.Fatal(errOut)
+	}
+	out, errOut, code := runStdin(t, root, "not met\n", "formula", "stop", "S-0001", "--step", "evaluate", "--exit", "2")
+	if code != 0 || !strings.HasSuffix(out, "\nresolved TH-0001, open or answered on what it cancelled\n") {
+		t.Errorf("the text names the thread: %d %s\n%s", code, errOut, out)
+	}
+	js, errOut, code = runStdin(t, stopProject(t), "not met\n", "formula", "stop", "S-0001", "--step", "evaluate", "--exit", "2", "--json")
+	if code != 0 || !strings.Contains(js, `"resolved_threads": []`) {
+		t.Errorf("no threads: %d %s\n%s", code, errOut, js)
+	}
+}
+
 // S-0621 (ADR-0271 §2): the output comes from --output as well, and a step
 // with nothing after it to skip stops the run with nothing cancelled.
 func TestFormulaStopOutputFile(t *testing.T) {

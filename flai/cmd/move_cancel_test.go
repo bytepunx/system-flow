@@ -11,6 +11,7 @@ import (
 
 	"github.com/bytepunx/system-flow/flai/internal/preview"
 	"github.com/bytepunx/system-flow/flai/internal/prompt"
+	"github.com/bytepunx/system-flow/flai/internal/threads"
 )
 
 // cancelProject is an epic with two stories, one in progress with a task and
@@ -228,6 +229,51 @@ func TestMoveCancelledResolvesTheThreadsOnWhatItCancels(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+// S-0965: cancelling a story resolves a thread flai moved to
+// system-flow.yaml whose story field names it, and one anchored on its
+// narrative, each with "Resolved: S-0001 was cancelled"; a thread on
+// system-flow.yaml with no story is left open.
+func TestMoveCancelledResolvesTheThreadsOnTheStorysFieldAndNarrative(t *testing.T) {
+	t.Parallel()
+	root := cancelProject(t)
+	for _, to := range []string{"ready", "in-progress", "done"} {
+		if _, errOut, code := runIn(t, root, "move", "T-0001", to); code != 0 {
+			t.Fatal(errOut)
+		}
+	}
+	// T-0001 is done, so flai's own thread on it opens on system-flow.yaml
+	th, err := threads.NewByFlai(openProject(t, root), threads.NewOptions{Title: "The teardown failed", On: "T-0001", Author: "flai", Text: "Tear it down by hand.", Now: time.Date(2026, 9, 15, 21, 0, 0, 0, time.UTC)})
+	if err != nil || th.ID != "TH-0001" || th.Anchor.Path != "system-flow.yaml" || th.Story != "S-0001" {
+		t.Fatalf("NewByFlai on the done task: %v %+v", err, th)
+	}
+	for _, args := range [][]string{
+		{"thread", "new", "--on", "wip/agents/S-0001.md", "--by", "claude", "Is the log right?", "Say so."},
+		{"thread", "new", "--on", "system-flow.yaml", "--by", "claude", "Is the manifest right?", "Say so."},
+	} {
+		if _, errOut, code := runIn(t, root, args...); code != 0 {
+			t.Fatalf("flai %v: %s", args, errOut)
+		}
+	}
+	out, errOut, code := runIn(t, root, "move", "S-0001", "cancelled", "--reason", "a different route", "--json")
+	if code != 0 {
+		t.Fatal(errOut)
+	}
+	var res preview.Cancellation
+	if err := json.Unmarshal([]byte(out), &res); err != nil || strings.Join(res.ResolvedThreads, " ") != "TH-0001 TH-0002" {
+		t.Errorf("resolved_threads: %v, %v\n%s", res.ResolvedThreads, err, out)
+	}
+	for _, id := range []string{"TH-0001", "TH-0002"} {
+		th := thread(t, root, id)
+		es := th.Entries()
+		if last := es[len(es)-1]; th.Open() || last.Author != "olive" || last.Text != "Resolved: S-0001 was cancelled" {
+			t.Errorf("%s is resolved by the cancellation: %s, %+v", id, th.Status, last)
+		}
+	}
+	if th := thread(t, root, "TH-0003"); !th.Open() {
+		t.Errorf("a thread on system-flow.yaml with no story is left open: %s", th.Status)
 	}
 }
 
