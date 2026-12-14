@@ -2,13 +2,13 @@
 id: D-0583
 title: "Plan of S-0722: two task sets were written at once; cost of delay inputs needed: Recommended: set `time_lost_per_cycle: 30m` on S-0722 (75 USD a week), as the planner recommends"
 kind: answer
-sources: [TH-1069, S-0722]
-topics: [flai, cli, go, code, all]
+sources: [TH-1069, S-0722, S-0964]
+topics: [flai, cli, go, code, all, planning]
 paths: [system-flow.yaml, scripts/integration.sh, scripts/test.sh, scripts/flai-test.sh, design/system/workflow.md, scripts/race.sh, Makefile, flai/internal/verify/select_test.go, design/system/project-manifest.md, design/system/devex.md, design/conventions/code-quality.md, design/conventions/tooling.md, design/tech/go.md, scripts/README.md, docs/operators/index.md, docs/contributors/index.md, flai/README.md]
 date: 2026-11-11
 status: active
 absorbed_by: ""
-asked_again: []
+asked_again: [TH-1476]
 cited: [TH-1357, TH-1358, TH-1445]
 ---
 
@@ -60,4 +60,12 @@ What the story's agent did, from S-0722's Decisions (`wip/archive/agents/S-0722.
 Kept my task set T-3090 to T-3092 and cancelled the planner's T-3086 to T-3089, written at the same time for the same work, as the planner and the orchestrator proposed on TH-1069. Folded in its three points: the before figures were measured before T-3090 changed any command; T-3092 also covers design/system/devex.md and docs/operators/index.md and adds a make race target; T-3090 has the test that no paths, --all, or story run selects race.
 ```
 
-Sources: TH-1069; S-0722.
+The same case came up again on S-0964 (TH-1476): its planner wrote T-4071 and T-4072 one second after the story's agent wrote T-4070 for the same four files. The orchestrator answered from this entry, and the story's agent decided, from S-0964's Decisions (`wip/archive/agents/S-0964.md`):
+
+```text
+Following D-0583 and the orchestrator's endorsement there, T-4071 is cancelled as a duplicate of T-4070. T-4072 is kept and closed with the one line T-4070 missed, the /docs/<path> row's 'Documentation › Issues', which T-4072's Work named.
+```
+
+So the story's agent keeps its own task set and cancels the planner's duplicates, but keeps a duplicate task that names work its own task missed, and closes it with that work.
+
+Sources: TH-1069; S-0722; S-0964.

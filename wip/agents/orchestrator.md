@@ -1,9 +1,9 @@
 ---
 kind: orchestrator
-accrued_cost: 2449.1316
-accrued_seconds: 1613120
-tasks_completed: 5296
-last_run: 2026-12-14T20:40:06Z
+accrued_cost: 2449.2888
+accrued_seconds: 1613191
+tasks_completed: 5298
+last_run: 2026-12-14T20:41:17Z
 ---
 
 # Orchestrator activity
@@ -37112,6 +37112,20 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: S-0962
 - Seconds: 24
 - Cost: 0.2203 USD, estimated
+
+### 2026-12-14T20:41:00Z
+
+- Summary: Approved planner-S-0962's plan on TH-1481 under plan_backlog_stories and resolved it: tasks T-4090..T-4093 meet both criteria, file touches, forecast 1h30m and value 410.67 USD/week each give their reason
+- Items: S-0962
+- Seconds: 54
+- Cost: 0.1572 USD, estimated
+
+### 2026-12-14T20:41:17Z
+
+- Summary: Accepted S-0964 at e1c92e1d90c7cc01b1e8f46bfcc841a7265dc8a9 under accept_reviews: close-out passed at the branch head, verifier matched both criteria to sitemenu.ts, its test, and the two docs, dry run had no blockers
+- Items: S-0964
+- Seconds: 17
+- Cost: 0.0000 USD
 
 ## Refusals
 
