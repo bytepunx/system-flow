@@ -1,6 +1,6 @@
 ---
 title: Settings index
-updated: 2026-12-13
+updated: 2026-12-14
 status: active
 ---
 
@@ -43,7 +43,7 @@ Keys `flai config set` reaches:
 | `author` | your login name | The default owner of new items and `--by` of transitions and acceptances |
 | `worktrees.relative_paths` | `false` | Link story worktrees with relative paths, git 2.48 or newer ([Relative worktree links](../users/flai.md#relative-worktree-links-opt-in)) |
 
-Keys only the `flai serve` commands on the host change, or the dashboard's [Configuration pages](../users/flaiover.md#settings) once the `settings` host action is on: host actions and checks on Features, import folders on File System, and the agent's name and command and the harnesses, each with its provider, on Harnesses ([the settings host action](index.md#the-settings-host-action-changing-the-hosts-settings-from-the-dashboard-s-0105)):
+Keys only the `flai serve` commands on the host change, or the dashboard's [Configuration pages](../users/flaiover.md#settings) once the `settings` host action is on: host actions and checks on Features, import folders on File System, and the agent's name and command and the harnesses, each with its provider, on Harnesses ([the settings host action](index.md#the-settings-host-action-changing-the-hosts-settings-from-the-dashboard-s-0105)). The host actions that gate an agent, `agent`, `plan`, `orchestrate`, `analyze`, `curate`, `assistant`, and the action a role's file names, are not on Features: an agent's Enabled on the Agents page turns its host action on or off together with its manifest key, and the page shows the agent on only while both are:
 
 | Key | Default | Changed with | For |
 |-----|---------|--------------|-----|

@@ -19,13 +19,20 @@ const CommandHarness = "command"
 // Resolved is the name of the project's harness that name resolves to, empty
 // for none and for a name that resolves to no harness. Model is its model as
 // its block gives it, a strategic block's merged over the project's agent.
-// Enabled is its own block's enabled.
+// Enabled is its own block's enabled. Action is the host action flai serve
+// needs on before it starts the agent, empty for one that no action gates,
+// such as a role under agent.roles, which runs in the story's session, and
+// ActionOn is whether that action is on for the project; AgentUses leaves
+// both empty, and settings.get fills them, as it has the host's
+// configuration.
 type AgentUse struct {
 	Key      string `json:"key"`
 	Harness  string `json:"harness"`
 	Resolved string `json:"resolved"`
 	Model    string `json:"model"`
 	Enabled  bool   `json:"enabled"`
+	Action   string `json:"action,omitempty"`
+	ActionOn bool   `json:"action_on,omitempty"`
 }
 
 // AgentUses are the agents of the project at root, whose manifest is m, each

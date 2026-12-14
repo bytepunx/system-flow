@@ -97,3 +97,61 @@ func TestServeSettingsListTheProjectsNamedHarnesses(t *testing.T) {
 		}
 	}
 }
+
+// S-0963: settings.get's agents each name the host action flai serve needs
+// on before it starts the agent, and whether it is on for the project: the
+// assistant's assistant, off and then on; the planner's plan; none for a
+// role under agent.roles, which runs in the story's session; and a role
+// file's agent the action its file names.
+func TestServeSettingsGiveEachAgentItsHostAction(t *testing.T) {
+	t.Parallel()
+	root := usedProject(t)
+	agents := func() map[string]config.AgentUse {
+		t.Helper()
+		raw, err := json.Marshal((&app{configPath: configOf(t), runner: desktopDocker}).hostSettings(context.Background(), root))
+		if err != nil {
+			t.Fatal(err)
+		}
+		var got struct {
+			Agent struct {
+				Agents []config.AgentUse `json:"agents"`
+			} `json:"agent"`
+		}
+		if err := json.Unmarshal(raw, &got); err != nil {
+			t.Fatalf("%v\n%s", err, raw)
+		}
+		out := map[string]config.AgentUse{}
+		for _, u := range got.Agent.Agents {
+			out[u.Key] = u
+		}
+		return out
+	}
+	before := agents()
+	for key, want := range map[string]string{
+		"agent": "agent", "agent.roles.explore": "", "agent.roles.verify": "", "planning.agent": "plan",
+		"orchestration.agent": "orchestrate", "analysis.agent": "analyze", "digest.agent": "curate",
+		"assistant.agent": "assistant", "roles.reviewer.agent": "review",
+	} {
+		if u, ok := before[key]; !ok || u.Action != want || u.ActionOn {
+			t.Errorf("%s: want action %q, off: %+v", key, want, u)
+		}
+	}
+	if !before["assistant.agent"].Enabled {
+		t.Errorf("the assistant's own block stays enabled whatever its action: %+v", before["assistant.agent"])
+	}
+	for _, action := range []string{"assistant", "review"} {
+		if _, errOut, code := runIn(t, root, "serve", "enable", action); code != 0 {
+			t.Fatalf("enable %s: %s", action, errOut)
+		}
+	}
+	after := agents()
+	if a := after["assistant.agent"]; a.Action != "assistant" || !a.ActionOn {
+		t.Errorf("the assistant, its action on: %+v", a)
+	}
+	if r := after["roles.reviewer.agent"]; r.Action != "review" || !r.ActionOn {
+		t.Errorf("the reviewer, its file's action on: %+v", r)
+	}
+	if p := after["planning.agent"]; p.Action != "plan" || p.ActionOn {
+		t.Errorf("the planner, its action still off: %+v", p)
+	}
+}

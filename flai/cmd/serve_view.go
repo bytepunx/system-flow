@@ -230,6 +230,9 @@ func (a *app) hostSettings(ctx context.Context, root string) any {
 	// the project's harnesses by name beside the map by type (ADR-0367), each
 	// with the agents that use it, and the project's agents (ADR-0372 § 5)
 	maps.Copy(agentView, harnessUse(cfg.Agent, root))
+	if uses, ok := agentView["agents"].([]config.AgentUse); ok {
+		gateAgents(uses, cfg, root)
+	}
 	out := map[string]any{
 		"actions":       actions,
 		"agent":         agentView,
@@ -273,6 +276,37 @@ func (a *app) hostSettings(ctx context.Context, root string) any {
 		out["mcp"] = mcp
 	}
 	return out
+}
+
+// agentActions are the host actions flai serve needs on before it starts
+// each of a project's agents, by its manifest key; a role under agent.roles
+// runs in the story's session, so no action of its own gates it.
+var agentActions = map[string]string{
+	"agent":               hostapi.ActionAgent,
+	"planning.agent":      hostapi.ActionPlan,
+	"orchestration.agent": hostapi.ActionOrchestrate,
+	"analysis.agent":      hostapi.ActionAnalyze,
+	"digest.agent":        hostapi.ActionCurate,
+	"assistant.agent":     hostapi.ActionAssistant,
+}
+
+// gateAgents sets on each of the project at root's agents the host action
+// that gates its start, as agentActions has it or, for roles.<name>.agent,
+// as the role's file names it, and whether that action is on for the
+// project, so that the Agents page shows an agent on only when flai serve
+// starts it.
+func gateAgents(uses []config.AgentUse, cfg config.Config, root string) {
+	roleActions := hostapi.RoleActions(root)
+	for i, u := range uses {
+		action := agentActions[u.Key]
+		if name, ok := strings.CutPrefix(u.Key, "roles."); ok {
+			if name, ok = strings.CutSuffix(name, ".agent"); ok {
+				action = roleActions[name]
+			}
+		}
+		uses[i].Action = action
+		uses[i].ActionOn = action != "" && cfg.ActionEnabled(action, root)
+	}
 }
 
 // planningTriggers is when flai serve plans again on its own, for the

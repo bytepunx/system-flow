@@ -242,6 +242,17 @@ func definedRoles(root string) []roles.Role {
 	return out
 }
 
+// RoleActions are the host actions the roles the project at root defines
+// name, by role name: the action flai serve needs on before it starts the
+// role's agent. A role definedRoles leaves out has none.
+func RoleActions(root string) map[string]string {
+	out := map[string]string{}
+	for _, f := range definedRoles(root) {
+		out[f.Name] = f.Action
+	}
+	return out
+}
+
 // builtinRole reports whether name is a built-in role's, which flai starts
 // by commands of its own.
 func builtinRole(name string) bool {
