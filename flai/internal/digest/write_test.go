@@ -212,6 +212,27 @@ func TestWritesRefuseWhatTheMarkdownLintRejects(t *testing.T) {
 	}
 }
 
+// I-0473: an entry whose body splits a quote with a blank line, as five
+// curator entries did, is refused with MD028 at the blank line under this
+// repository's markdownlint configuration, leaving nothing written.
+func TestNewRefusesABlankLineInsideAQuote(t *testing.T) {
+	r := newRepo(t)
+	cfg, err := os.ReadFile(filepath.Join("..", "..", "..", ".markdownlint.yaml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	write(t, r.Root, ".markdownlint.yaml", string(cfg))
+	body := "> The operator answered TH-0001.\n\n> And TH-0002 said the same."
+	_, err = New(r, fakeGit{}, NewOptions{Title: "Quoted twice", Kind: "answer", Sources: []string{"TH-0001"}, Body: body, Env: everything})
+	var refused *RefusedError
+	if !errors.As(err, &refused) || len(refused.Problems) != 1 || refused.Problems[0].Rule != "markdown.MD028" || refused.Problems[0].Line != 18 {
+		t.Fatalf("want one markdown.MD028 refused at line 18, got %v", err)
+	}
+	if _, err := os.Stat(filepath.Join(r.Root, "design")); !errors.Is(err, os.ErrNotExist) {
+		t.Errorf("the refused entry's folders are still there: %v", err)
+	}
+}
+
 // edited is an entry written by hand, with a block list, which Edit keeps
 // byte for byte except for what it is given.
 const edited = `---
