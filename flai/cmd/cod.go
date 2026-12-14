@@ -24,10 +24,12 @@ without inputs of its own takes a share of its epic's value, worked out from
 the epic's inputs or, without them, the value recorded on it: the share its
 forecast duration is of the durations of the epic's open stories without
 inputs, each its own forecast.duration or one worked out from history as flai
-forecast does. An epic without inputs, or a story with neither inputs nor an
-epic that has inputs or a value, is refused: the inputs are the operator's to
-give, with flai edit --revenue-per-week, --penalty-per-week, and
---time-lost-per-cycle. Amounts are rounded to two decimals. flai cod writes
+forecast does. An epic without inputs, or a story in the backlog or ready with
+neither inputs nor an epic that has inputs or a value, is refused: the inputs
+are the operator's to give, with flai edit --revenue-per-week,
+--penalty-per-week, and --time-lost-per-cycle. Such a story under way, in
+progress or in review, is refused without asking for an input: a cost of delay
+orders only the stories that wait in the backlog and ready. Amounts are rounded to two decimals. flai cod writes
 nothing; record the result with flai edit --cost-of-delay-value.`,
 		Example: `  flai cod E-0016
   flai cod S-0210 --json`,

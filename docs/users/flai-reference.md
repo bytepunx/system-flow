@@ -1,6 +1,6 @@
 ---
 title: flai command reference
-updated: 2026-12-13
+updated: 2026-12-14
 status: active
 ---
 
@@ -798,7 +798,7 @@ Print an epic's or story's cost of delay per week, from its inputs or its epic's
 flai cod <E-nnnn|S-nnnn>
 ```
 
-Works out what each week of waiting for an epic or a story costs, in planning.currency. From the item's own cost of delay inputs, the value per week is revenue\_per\_week plus penalty\_per\_week plus the hours of time\_lost\_per\_cycle times planning.hour\_rate times the cycles in a week (a week over planning.cycle, 168h by default); time lost needs planning.hour\_rate. A story without inputs of its own takes a share of its epic's value, worked out from the epic's inputs or, without them, the value recorded on it: the share its forecast duration is of the durations of the epic's open stories without inputs, each its own forecast.duration or one worked out from history as flai forecast does. An epic without inputs, or a story with neither inputs nor an epic that has inputs or a value, is refused: the inputs are the operator's to give, with flai edit --revenue-per-week, --penalty-per-week, and --time-lost-per-cycle. Amounts are rounded to two decimals. flai cod writes nothing; record the result with flai edit --cost-of-delay-value.
+Works out what each week of waiting for an epic or a story costs, in planning.currency. From the item's own cost of delay inputs, the value per week is revenue\_per\_week plus penalty\_per\_week plus the hours of time\_lost\_per\_cycle times planning.hour\_rate times the cycles in a week (a week over planning.cycle, 168h by default); time lost needs planning.hour\_rate. A story without inputs of its own takes a share of its epic's value, worked out from the epic's inputs or, without them, the value recorded on it: the share its forecast duration is of the durations of the epic's open stories without inputs, each its own forecast.duration or one worked out from history as flai forecast does. An epic without inputs, or a story in the backlog or ready with neither inputs nor an epic that has inputs or a value, is refused: the inputs are the operator's to give, with flai edit --revenue-per-week, --penalty-per-week, and --time-lost-per-cycle. Such a story under way, in progress or in review, is refused without asking for an input: a cost of delay orders only the stories that wait in the backlog and ready. Amounts are rounded to two decimals. flai cod writes nothing; record the result with flai edit --cost-of-delay-value.
 
 Examples:
 

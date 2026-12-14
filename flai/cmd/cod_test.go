@@ -78,4 +78,13 @@ func TestCodCommand(t *testing.T) {
 	if _, errOut, code := runInAt(t, root, now, "cod", "S-0009"); code == 0 || !strings.Contains(errOut, "cannot work out the cost of delay of S-0009: there is no such item") {
 		t.Errorf("a missing story: %d %s", code, errOut)
 	}
+
+	// I-0475: a story under way with nothing to work its value out from is
+	// refused without sending the operator for an input it does not need
+	forecastStory(t, root, "S-0003", "in-progress", false, "")
+	_, errOut, code = runInAt(t, root, now, "cod", "S-0003")
+	want = "cannot work out the cost of delay of S-0003: it is in-progress, and a cost of delay orders only the stories that wait in the backlog and ready, so it needs no cost of delay input now; leave its cost of delay unset"
+	if code == 0 || !strings.Contains(errOut, want) || strings.Contains(errOut, "flai edit") {
+		t.Errorf("a story under way: %d %s", code, errOut)
+	}
 }

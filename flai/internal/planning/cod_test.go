@@ -119,17 +119,28 @@ func TestCostOfDelayRefusals(t *testing.T) {
 		story("S-0002", workitem.Ready, "feature", "", 1, 0, now),
 		childOf(withInputs(story("S-0003", workitem.Done, "feature", "", 1, 0, now), workitem.CostInputs{RevenuePerWeek: amount(1)}), "E-0002"),
 		childOf(story("S-0004", workitem.Ready, "feature", "", 1, 0, now), "E-0003"),
+		story("S-0005", workitem.InProgress, "feature", "", 1, 0, now),
+		story("S-0006", workitem.Review, "feature", "", 1, 0, now),
+		childOf(story("S-0007", workitem.InProgress, "feature", "", 1, 0, now), "E-0001"),
+		story("S-0008", workitem.Backlog, "feature", "", 1, 0, now),
 	}
-	for _, c := range []struct{ id, plan, want string }{
-		{"T-0001", "", "cannot work out the cost of delay of T-0001: it is a task, and only an epic or a story has a cost of delay"},
-		{"S-0099", "", "cannot work out the cost of delay of S-0099: there is no such item"},
-		{"S-0003", "", "cannot work out the cost of delay of S-0003: it is done"},
-		{"E-0002", "", "E-0002 has no cost of delay inputs; the operator gives them with flai edit --revenue-per-week, --penalty-per-week, or --time-lost-per-cycle"},
-		{"S-0001", "", "S-0001 has no cost of delay inputs, and its epic E-0001 has neither inputs nor a value; the operator gives inputs on the story or the epic"},
-		{"S-0002", "", "S-0002 has no cost of delay inputs and no epic to take a share of; the operator gives its inputs"},
-		{"E-0003", "", "E-0003's time lost per cycle needs planning.hour_rate in system-flow.yaml, and it is unset; the operator sets it"},
-		{"S-0004", "", "cannot work out the cost of delay of S-0004: E-0003's time lost per cycle needs planning.hour_rate"},
-		{"E-0003", "bad", "planning.cycle \"bad\" is not a duration"},
+	const underway = ", and a cost of delay orders only the stories that wait in the backlog and ready, so it needs no cost of delay input now; leave its cost of delay unset"
+	for _, c := range []struct{ id, plan, want, not string }{
+		{"T-0001", "", "cannot work out the cost of delay of T-0001: it is a task, and only an epic or a story has a cost of delay", ""},
+		{"S-0099", "", "cannot work out the cost of delay of S-0099: there is no such item", ""},
+		{"S-0003", "", "cannot work out the cost of delay of S-0003: it is done", ""},
+		{"E-0002", "", "E-0002 has no cost of delay inputs; the operator gives them with flai edit --revenue-per-week, --penalty-per-week, or --time-lost-per-cycle", ""},
+		{"S-0001", "", "S-0001 has no cost of delay inputs, and its epic E-0001 has neither inputs nor a value; the operator gives inputs on the story or the epic", ""},
+		{"S-0002", "", "S-0002 has no cost of delay inputs and no epic to take a share of; the operator gives its inputs", ""},
+		{"E-0003", "", "E-0003's time lost per cycle needs planning.hour_rate in system-flow.yaml, and it is unset; the operator sets it", ""},
+		{"S-0004", "", "cannot work out the cost of delay of S-0004: E-0003's time lost per cycle needs planning.hour_rate", ""},
+		{"E-0003", "bad", "planning.cycle \"bad\" is not a duration", ""},
+		// I-0475: a story under way is ordered by no cost of delay, so it is
+		// not sent to the operator for an input
+		{"S-0005", "", "cannot work out the cost of delay of S-0005: it is in-progress" + underway, "--time-lost-per-cycle"},
+		{"S-0006", "", "cannot work out the cost of delay of S-0006: it is review" + underway, "--time-lost-per-cycle"},
+		{"S-0007", "", "cannot work out the cost of delay of S-0007: it is in-progress" + underway, "--time-lost-per-cycle"},
+		{"S-0008", "", "S-0008 has no cost of delay inputs and no epic to take a share of; the operator gives its inputs with flai edit --revenue-per-week, --penalty-per-week, or --time-lost-per-cycle", ""},
 	} {
 		plan := manifest.Planning{}
 		if c.plan != "" {
@@ -138,6 +149,9 @@ func TestCostOfDelayRefusals(t *testing.T) {
 		_, err := CostOfDelay(items, plan, c.id)
 		if err == nil || !strings.Contains(err.Error(), c.want) {
 			t.Errorf("%s: got %v, want %q", c.id, err, c.want)
+		}
+		if c.not != "" && err != nil && strings.Contains(err.Error(), c.not) {
+			t.Errorf("%s: got %v, which names %s", c.id, err, c.not)
 		}
 	}
 }

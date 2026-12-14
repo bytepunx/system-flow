@@ -77,7 +77,10 @@ func CostOfDelay(items []*workitem.Item, plan manifest.Planning, id string) (Cos
 // from its own inputs, or, for a story without any, as its share of its
 // epic's value apportioned by duration over the epic's open stories without
 // inputs. items includes archived ones, which the durations are forecast
-// from, by the stories flow counts as accepted.
+// from, by the stories flow counts as accepted. A story with neither is
+// refused: one in the backlog or ready names the operator's flai edit flags
+// that give its inputs, and one under way in flow, whose cost of delay orders
+// nothing, is told it needs none.
 func CostOfDelayIn(flow workflow.Workflow, items []*workitem.Item, plan manifest.Planning, id string) (Cost, error) {
 	id = workitem.CanonicalID(id)
 	byID := map[string]*workitem.Item{}
@@ -113,8 +116,14 @@ func CostOfDelayIn(flow workflow.Workflow, items []*workitem.Item, plan manifest
 	if target.Type == workitem.Epic {
 		return fail("%s has no cost of delay inputs; the operator gives them with %s", id, give)
 	}
+	// underway refuses a story under way that has nothing to work its value
+	// out from without asking for an input: no cost of delay orders it (I-0475).
+	const underway = "it is %s, and a cost of delay orders only the stories that wait in the backlog and ready, so it needs no cost of delay input now; leave its cost of delay unset"
 	epic := byID[target.Parent]
 	if epic == nil || epic.Type != workitem.Epic {
+		if flow.Underway(target.Status) {
+			return fail(underway, target.Status)
+		}
 		return fail("%s has no cost of delay inputs and no epic to take a share of; the operator gives its inputs with %s", id, give)
 	}
 	share := &EpicShare{ID: epic.ID}
@@ -128,6 +137,9 @@ func CostOfDelayIn(flow workflow.Workflow, items []*workitem.Item, plan manifest
 	case epic.CostOfDelay != nil && epic.CostOfDelay.Value != nil:
 		share.Value, share.From = round2(*epic.CostOfDelay.Value), "value"
 	default:
+		if flow.Underway(target.Status) {
+			return fail(underway, target.Status)
+		}
 		return fail("%s has no cost of delay inputs, and its epic %s has neither inputs nor a value; the operator gives inputs on the story or the epic with %s", id, epic.ID, give)
 	}
 	fallback, err := plan.FallbackDuration()
