@@ -6,7 +6,7 @@ title: "Moved `Committed with acceptance` to its own pane at the end of the revi
 status: ready
 owner: alex
 created: 2026-12-14T20:40:12Z
-updated: 2026-12-14T21:55:16Z
+updated: 2026-12-14T22:22:29Z
 transitions:
   - to: ready
     at: 2026-12-14T20:40:13Z
@@ -53,10 +53,10 @@ cost_of_delay:
   at: 2026-12-14T20:42:07Z
 forecast:
   duration: 30m
-  delivery: 2026-12-15T00:31:00Z
-  basis: "Its own forecast of 30m; 3rd in the pull order with an in-progress limit of 2, behind S-0961, S-0962, S-0965 and S-0966."
+  delivery: 2026-12-15T00:27:00Z
+  basis: "Its own forecast of 30m; 2nd in the pull order with an in-progress limit of 2, behind S-0961, S-0965 and S-0966."
   by: flai
-  at: 2026-12-14T21:55:16Z
+  at: 2026-12-14T22:22:29Z
 ---
 # S-0967 Moved `Committed with acceptance` to its own pane at the end of the review page
 
