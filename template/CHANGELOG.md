@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- S-0965 Threads remain open after a story is accepted (patch, ADR-0377): `work-management.md` says a `threads.archived` outside the story names an open thread on a finished item, done, cancelled, or archived, and that `flai thread resolve --finished` clears every such thread at once.
+
 ## 1.1.75 - 2026-12-14
 
 - S-0962 A planner's cost of delay question on a story already in progress holds the finished story's acceptance: S-0940 waited 42,269 s in review for a figure that ordered nothing by then (patch).
