@@ -6,7 +6,7 @@ title: "Moved `Committed with acceptance` to its own pane at the end of the revi
 status: ready
 owner: alex
 created: 2026-12-14T20:40:12Z
-updated: 2026-12-14T20:42:27Z
+updated: 2026-12-14T21:29:11Z
 transitions:
   - to: ready
     at: 2026-12-14T20:40:13Z
@@ -53,10 +53,10 @@ cost_of_delay:
   at: 2026-12-14T20:42:07Z
 forecast:
   duration: 30m
-  delivery: 2026-12-15T00:15:00Z
-  basis: "flai forecast's 5m (49 s a unit of size, size 6) raised to 30m: S-0964, a comparable flaiover move with its tests and docs, took 553 s of agent time, and this one changes a 1,940-line component and its test file; delivery is flai's 23:46Z plus the 25 minutes added."
-  by: planner-S-0967
-  at: 2026-12-14T20:42:07Z
+  delivery: 2026-12-15T00:41:00Z
+  basis: "Its own forecast of 30m; 4th in the pull order with an in-progress limit of 2, behind S-0960, S-0962, S-0961, S-0965 and S-0966."
+  by: flai
+  at: 2026-12-14T21:29:11Z
 ---
 # S-0967 Moved `Committed with acceptance` to its own pane at the end of the review page
 

@@ -6,7 +6,7 @@ title: Agents Run panes are not paged
 status: ready
 owner: alex
 created: 2026-12-14T20:31:52Z
-updated: 2026-12-14T20:42:02Z
+updated: 2026-12-14T21:29:11Z
 transitions:
   - to: ready
     at: 2026-12-14T20:31:53Z
@@ -60,10 +60,10 @@ cost_of_delay:
   at: 2026-12-14T20:34:56Z
 forecast:
   duration: 45m
-  delivery: 2026-12-15T00:19:00Z
-  basis: "Its own forecast of 45m; 4th in the pull order with an in-progress limit of 2, behind S-0960, S-0963, S-0962, S-0961 and S-0965."
+  delivery: 2026-12-14T23:58:00Z
+  basis: "Its own forecast of 45m; 3rd in the pull order with an in-progress limit of 2, behind S-0960, S-0962, S-0961 and S-0965."
   by: flai
-  at: 2026-12-14T20:42:02Z
+  at: 2026-12-14T21:29:11Z
 ---
 # S-0966 Agents Run panes are not paged
 
