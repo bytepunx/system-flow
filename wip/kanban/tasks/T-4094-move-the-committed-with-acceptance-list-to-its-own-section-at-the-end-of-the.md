@@ -3,12 +3,18 @@ id: T-4094
 type: task
 nature: improvement
 title: Move the Committed with acceptance list to its own section at the end of the review page
-status: backlog
+status: in-progress
 parent: S-0967
 owner: alex
 created: 2026-12-14T20:42:21Z
-updated: 2026-12-14T20:42:21Z
-transitions: []
+updated: 2026-12-14T23:01:03Z
+transitions:
+  - to: ready
+    at: 2026-12-14T23:01:03Z
+    by: agent-S-0967
+  - to: in-progress
+    at: 2026-12-14T23:01:03Z
+    by: agent-S-0967
 stream: S-0967
 tags: [dashboard]
 touches: [flaiover/src/lib/components/Review.svelte, flaiover/src/lib/components/Review.svelte.test.ts]

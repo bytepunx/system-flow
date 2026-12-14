@@ -3,16 +3,37 @@ id: T-4076
 type: task
 nature: remediation
 title: Add RunsPager, the pager under a list of runs
-status: backlog
+status: done
 parent: S-0966
 owner: alex
 created: 2026-12-14T20:34:09Z
-updated: 2026-12-14T20:34:09Z
-transitions: []
+updated: 2026-12-14T22:51:40Z
+transitions:
+  - to: ready
+    at: 2026-12-14T22:49:50Z
+    by: agent-S-0966
+  - to: in-progress
+    at: 2026-12-14T22:49:50Z
+    by: agent-S-0966
+  - to: done
+    at: 2026-12-14T22:51:40Z
+    by: agent-S-0966
 stream: S-0966
 tags: [dashboard]
 touches: [flaiover/src/lib/components/RunsPager.svelte, flaiover/src/lib/components/RunsPager.svelte.test.ts, design/components/flaiover/src/lib/components/RunsPager.examples.json]
 after: [T-4075]
+usage:
+  source: log
+  seconds: 110
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 22
+      output: 6042
+      cache_read: 1340834
+      cache_write: 54003
+      cost: 0.7583
 ---
 # T-4076 Add RunsPager, the pager under a list of runs
 

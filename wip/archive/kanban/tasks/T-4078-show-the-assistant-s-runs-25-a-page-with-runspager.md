@@ -3,16 +3,37 @@ id: T-4078
 type: task
 nature: remediation
 title: Show the assistant's runs 25 a page with RunsPager
-status: backlog
+status: done
 parent: S-0966
 owner: alex
 created: 2026-12-14T20:34:21Z
-updated: 2026-12-14T20:34:21Z
-transitions: []
+updated: 2026-12-14T22:54:10Z
+transitions:
+  - to: ready
+    at: 2026-12-14T22:51:46Z
+    by: agent-S-0966
+  - to: in-progress
+    at: 2026-12-14T22:51:46Z
+    by: agent-S-0966
+  - to: done
+    at: 2026-12-14T22:54:10Z
+    by: agent-S-0966
 stream: S-0966
 tags: [dashboard]
 touches: [flaiover/src/routes/workflow/assistant/+page.svelte, flaiover/src/routes/workflow/assistant/page.svelte.test.ts]
 after: [T-4076]
+usage:
+  source: log
+  seconds: 144
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 14
+      output: 3931
+      cache_read: 872319
+      cache_write: 35133
+      cost: 0.4933
 ---
 # T-4078 Show the assistant's runs 25 a page with RunsPager
 

@@ -23,7 +23,7 @@ tags: [cli]
 touches: [flai/internal/threads/threads.go, flai/internal/threads/threads_test.go, flai/internal/threads/finished.go, flai/internal/threads/finished_test.go, flai/internal/threads/archived.go, flai/internal/threads/archived_test.go, flai/internal/workitem/front-matter-fields.txt]
 usage:
   source: log
-  seconds: 815
+  seconds: 816
   estimated: true
   priced_by: estimate
   models:
@@ -32,7 +32,7 @@ usage:
       output: 357
       cache_read: 4379258
       cache_write: 280228
-      cost: 1.8695
+      cost: 1.8697
 ---
 # T-4083 A thread flai moves to system-flow.yaml records its story, and a narrative anchor names its story
 

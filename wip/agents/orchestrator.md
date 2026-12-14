@@ -1,9 +1,9 @@
 ---
 kind: orchestrator
-accrued_cost: 2452.7869
-accrued_seconds: 1613876
-tasks_completed: 5321
-last_run: 2026-12-14T22:47:49Z
+accrued_cost: 2453.2110
+accrued_seconds: 1613958
+tasks_completed: 5325
+last_run: 2026-12-14T22:49:44Z
 ---
 
 # Orchestrator activity
@@ -37287,6 +37287,34 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: S-0961
 - Seconds: 61
 - Cost: 0.2731 USD, estimated
+
+### 2026-12-14T22:48:16Z
+
+- Summary: Published flai 1.122.3 → 1.122.4 (tag flai/v1.122.4, pushed) under threshold policy: count 1 met the count threshold of 1 (value 262.5 of 1000 USD/week); bundled S-0961.
+- Items: S-0961
+- Seconds: 27
+- Cost: 0.0367 USD, estimated
+
+### 2026-12-14T22:48:41Z
+
+- Summary: I accepted S-0961 and published it as flai 1.122.4.
+- Items: none
+- Seconds: 25
+- Cost: 0.1978 USD, estimated
+
+### 2026-12-14T22:49:22Z
+
+- Summary: Release reason after S-0961's acceptance: did not publish. release_evaluate (threshold) is not met: 0 stories pending, value 0 of 1000 USD, count 0 of 1; nothing accepted waits for a release, so S-0961 is already covered by an earlier release.
+- Items: S-0961
+- Seconds: 8
+- Cost: 0.0895 USD, estimated
+
+### 2026-12-14T22:49:44Z
+
+- Summary: I published nothing: the release policy is not met, because no accepted story is waiting for a release.
+- Items: none
+- Seconds: 22
+- Cost: 0.1001 USD, estimated
 
 ## Refusals
 

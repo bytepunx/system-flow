@@ -3,10 +3,10 @@ id: S-0966
 type: story
 nature: remediation
 title: Agents Run panes are not paged
-status: in-progress
+status: done
 owner: alex
 created: 2026-12-14T20:31:52Z
-updated: 2026-12-14T22:46:08Z
+updated: 2026-12-14T23:01:47Z
 transitions:
   - to: ready
     at: 2026-12-14T20:31:53Z
@@ -14,18 +14,52 @@ transitions:
   - to: in-progress
     at: 2026-12-14T22:46:08Z
     by: agent-S-0966
+  - to: review
+    at: 2026-12-14T23:00:14Z
+    by: agent-S-0966
+  - to: done
+    at: 2026-12-14T23:01:47Z
+    by: orchestrator
 tags: [dashboard, cli]
 topics: [dashboard]
-touches: [flaiover/src, flai/cmd, flaiover/src/lib/strategic.ts, flaiover/src/lib/strategic.test.ts, flaiover/src/lib/components/RunsPager.svelte, flaiover/src/lib/components/RunsPager.svelte.test.ts, design/components/flaiover/src/lib/components/RunsPager.examples.json, flaiover/src/lib/components/AgentPage.svelte, flaiover/src/lib/components/AgentPage.svelte.test.ts, flaiover/src/routes/workflow/assistant/+page.svelte, flaiover/src/routes/workflow/assistant/page.svelte.test.ts, design/system/flaiover-dashboard.md, docs/users/flaiover.md]
+touches: [flaiover/src, flaiover/src/lib/strategic.ts, flaiover/src/lib/strategic.test.ts, flaiover/src/lib/components/RunsPager.svelte, flaiover/src/lib/components/RunsPager.svelte.test.ts, design/components/flaiover/src/lib/components/RunsPager.examples.json, flaiover/src/lib/components/AgentPage.svelte, flaiover/src/lib/components/AgentPage.svelte.test.ts, flaiover/src/routes/workflow/assistant/+page.svelte, flaiover/src/routes/workflow/assistant/page.svelte.test.ts, design/system/flaiover-dashboard.md, docs/users/flaiover.md]
 agent:
   harness: claude-code
   model: claude-opus-5-5
   config:
     effort: high
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 854
+  priced_by: harness
+  turns:
+    - day: 2026-12-14
+      ceremony: 5
+      work: 35
+  subagents:
+    - type: explorer
+      runs: 1
+      calls: 8
+      cost: 0.0158
+      last: 2026-12-14T22:55:05Z
+    - type: general-purpose
+      runs: 4
+      calls: 40
+      cost: 0.9812
+      last: 2026-12-14T22:52:07Z
+  models:
+    - model: claude-haiku-5-5
+      input: 18
+      output: 7906
+      cache_read: 363583
+      cache_write: 65370
+      cost: 0.0158
+    - model: claude-opus-5-5
+      input: 186
+      output: 51057
+      cache_read: 11329843
+      cache_write: 456316
+      cost: 6.4076
   strategic:
     - kind: planner
       seconds: 189
@@ -75,7 +109,7 @@ forecast:
 All Agent pages have a `Runs` pane that does not have paging implemented causing uncontrolled vertical scrolling.
 
 ## Acceptance criteria
-- [ ] All Agent's `Runs` panes have paging with a default page size of 25.
+- [x] All Agent's `Runs` panes have paging with a default page size of 25.
 
 ## Tasks
 - T-4075 Add the runs page size, 25 by default, kept for the session apart from the activity log's
@@ -105,3 +139,11 @@ Figures:
 - Cost of delay 0.00 USD a week, as `flai cod` gives it from the operator's only input, a penalty of 0 a week; no revenue or time lost was given, and none is assumed.
 
 No `after`: the story reads no output of another open story.
+
+### Accepted by the orchestrator
+
+- Verified: 61a9cc2d2bfe1a0b25f45c3c9067f9f7d5117641
+- At: 2026-12-14T23:01:47Z
+
+Verdict: S-0966 meets its single acceptance criterion at 61a9cc2 and breaks no convention; its close-out passed every step at that commit.
+- 1: flaiover/src/lib/strategic.ts, flaiover/src/lib/components/RunsPager.svelte, flaiover/src/lib/components/AgentPage.svelte, flaiover/src/routes/workflow/assistant/+page.svelte, flaiover/src/lib/strategic.test.ts, flaiover/src/lib/components/RunsPager.svelte.test.ts, flaiover/src/lib/components/AgentPage.svelte.test.ts, flaiover/src/routes/workflow/assistant/page.svelte.test.ts

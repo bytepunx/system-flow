@@ -3,14 +3,17 @@ id: S-0967
 type: story
 nature: improvement
 title: "Moved `Committed with acceptance` to its own pane at the end of the review page"
-status: ready
+status: in-progress
 owner: alex
 created: 2026-12-14T20:40:12Z
-updated: 2026-12-14T22:47:38Z
+updated: 2026-12-14T23:00:19Z
 transitions:
   - to: ready
     at: 2026-12-14T20:40:13Z
     by: alex
+  - to: in-progress
+    at: 2026-12-14T23:00:19Z
+    by: agent-S-0967
 tags: [dashboard]
 touches: [flaiover/src, flaiover/src/lib/components/Review.svelte, flaiover/src/lib/components/Review.svelte.test.ts, design/system/flaiover-dashboard.md, docs/users/flaiover.md]
 agent:

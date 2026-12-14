@@ -3,16 +3,43 @@ id: T-4080
 type: task
 nature: remediation
 title: Describe the paged Runs tab and the runs page size in the design and user docs
-status: backlog
+status: done
 parent: S-0966
 owner: alex
 created: 2026-12-14T20:34:28Z
-updated: 2026-12-14T20:34:33Z
-transitions: []
+updated: 2026-12-14T22:56:18Z
+transitions:
+  - to: ready
+    at: 2026-12-14T22:54:54Z
+    by: agent-S-0966
+  - to: in-progress
+    at: 2026-12-14T22:54:54Z
+    by: agent-S-0966
+  - to: done
+    at: 2026-12-14T22:56:18Z
+    by: agent-S-0966
 stream: S-0966
 tags: [dashboard, docs]
 touches: [design/system/flaiover-dashboard.md, docs/users/flaiover.md]
 after: [T-4077, T-4078]
+usage:
+  source: log
+  seconds: 84
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-haiku-5-5
+      input: 18
+      output: 7906
+      cache_read: 363583
+      cache_write: 65370
+      cost: 0.0158
+    - model: claude-opus-5-5
+      input: 41
+      output: 11255
+      cache_read: 2497566
+      cache_write: 100591
+      cost: 1.4125
 ---
 # T-4080 Describe the paged Runs tab and the runs page size in the design and user docs
 

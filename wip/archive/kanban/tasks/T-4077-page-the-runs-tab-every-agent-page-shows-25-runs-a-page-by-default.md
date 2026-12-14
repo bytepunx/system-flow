@@ -3,16 +3,37 @@ id: T-4077
 type: task
 nature: remediation
 title: Page the Runs tab every agent page shows, 25 runs a page by default
-status: backlog
+status: done
 parent: S-0966
 owner: alex
 created: 2026-12-14T20:34:17Z
-updated: 2026-12-14T20:34:17Z
-transitions: []
+updated: 2026-12-14T22:53:57Z
+transitions:
+  - to: ready
+    at: 2026-12-14T22:51:45Z
+    by: agent-S-0966
+  - to: in-progress
+    at: 2026-12-14T22:51:45Z
+    by: agent-S-0966
+  - to: done
+    at: 2026-12-14T22:53:57Z
+    by: agent-S-0966
 stream: S-0966
 tags: [dashboard]
 touches: [flaiover/src/lib/components/AgentPage.svelte, flaiover/src/lib/components/AgentPage.svelte.test.ts]
 after: [T-4076]
+usage:
+  source: log
+  seconds: 132
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 21
+      output: 5862
+      cache_read: 1300801
+      cache_write: 52391
+      cost: 0.7357
 ---
 # T-4077 Page the Runs tab every agent page shows, 25 runs a page by default
 

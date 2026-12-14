@@ -1,9 +1,9 @@
 ---
 kind: curator
-accrued_cost: 537.4327
-accrued_seconds: 90637
-tasks_completed: 389
-last_run: 2026-12-14T22:27:09Z
+accrued_cost: 538.9483
+accrued_seconds: 90696
+tasks_completed: 390
+last_run: 2026-12-14T22:48:43Z
 ---
 
 # Curator activity
@@ -3122,3 +3122,11 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: D-0317, D-0583, D-0657, D-0682, D-0749, D-0756
 - Seconds: 274
 - Cost: 1.5826 USD, estimated
+
+### 2026-12-14T22:48:43Z
+
+- Summary: I found nothing to take in: no entries written, merged or absorbed, and `flai digest compact` compacted none; S-0961's five decisions were progress notes or are already stated by ADR-0376.
+- Trigger: accepted S-0961
+- Items: none
+- Seconds: 59
+- Cost: 1.5156 USD, estimated
