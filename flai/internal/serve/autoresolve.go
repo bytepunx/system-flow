@@ -15,6 +15,7 @@ import (
 	"github.com/bytepunx/system-flow/flai/internal/execx"
 	"github.com/bytepunx/system-flow/flai/internal/hostapi"
 	"github.com/bytepunx/system-flow/flai/internal/mergequeue"
+	"github.com/bytepunx/system-flow/flai/internal/preview"
 	"github.com/bytepunx/system-flow/flai/internal/storygit"
 	"github.com/bytepunx/system-flow/flai/internal/verify"
 	"github.com/bytepunx/system-flow/flai/internal/workitem"
@@ -27,10 +28,13 @@ import (
 // (ADR-0135), and asks for its rebase and resolve as the operator's button
 // does, by flai, so that nobody has to. It asks once for each head of the
 // main branch: a job that passed, stopped, or failed is not asked again until
-// the main branch moves, or the story leaves review and comes back. The job
-// tells the dashboard as it starts, moves from its rebase to its close-out,
-// and ends, with a resolve notification, so that a page showing the story
-// reads it again.
+// the main branch moves, or the story leaves review and comes back. A story
+// a thread on it or one of its tasks holds, as an acceptance judges it, is
+// not asked for until the thread is resolved, and then once at the main
+// branch's head (ADR-0376): it waits on the operator's answer, not on a
+// rebase. The job tells the dashboard as it starts, moves from its rebase to
+// its close-out, and ends, with a resolve notification, so that a page
+// showing the story reads it again.
 
 const (
 	// autoResolveEvery is how often the verify pass looks for a story in
@@ -71,9 +75,12 @@ type autoResolve struct {
 // review whose branch lacks commits of the main branch outside the wip
 // folder, or in wip paths the branch changes too, unless the story was asked
 // for at the main branch's head already, a job of it runs, a request of it
-// waits or is held, the merge queue holds it, or it has no worktree or a
-// rebase waits in it; and none at all while an upgrade waits on the drain.
-// It forgets the heads it asked stories no longer in review at.
+// waits or is held, the merge queue holds it, a thread on it or one of its
+// tasks is not resolved or cannot be read (ADR-0376), or it has no worktree
+// or a rebase waits in it; and none at all while an upgrade waits on the
+// drain. A skip records no head, so a story a thread held is asked once at
+// main's head when the thread is resolved. It forgets the heads it asked
+// stories no longer in review at.
 func (p *verifyPass) lookBehind(ctx context.Context) {
 	if _, holding := p.drain.holding(); holding {
 		return
@@ -123,10 +130,26 @@ func (p *verifyPass) lookBehind(ctx context.Context) {
 		if _, enqueued := queue.EnqueuedAs(story); enqueued || queue.HoldsStory(story) {
 			continue
 		}
+		if p.threadHolds(repo, story, items) {
+			continue
+		}
 		if why, behind := p.behindMain(repo, git, story, base); behind {
 			p.askBehind(dir, story, head, why)
 		}
 	}
+}
+
+// threadHolds reports whether a thread on story or one of its tasks among
+// items is open or answered, not resolved, by the rule the acceptance
+// preview's step 4 judges it by, the orchestrator's own thread included
+// (ADR-0376); and true, with a warning logged, when a thread cannot be read.
+func (p *verifyPass) threadHolds(repo *workitem.Repo, story string, items []*workitem.Item) bool {
+	open, errs := preview.OpenThreads(repo, story, items)
+	if err := errors.Join(errs...); err != nil {
+		p.o.Logger.Warn("story's threads not read, so its rebase and resolve not asked", "component", "serve", "root", p.e.Root, "story", story, "err", err.Error())
+		return true
+	}
+	return len(open) > 0
 }
 
 // mainHead is the main checkout at root's branch and the commit it is at.

@@ -294,37 +294,25 @@ func orchestratorBlockers(r execx.Runner, repo *workitem.Repo, it *workitem.Item
 	// 4. no thread on the story or one of its tasks is open; one the
 	// orchestrator opened and nobody else wrote on is its own blocker, the
 	// orchestrator's to resolve (ADR-0189)
-	ids := []string{it.ID}
 	tasks := map[string]*workitem.Item{}
 	items, listErr := repo.List(false)
 	if listErr != nil {
 		add(BlockThreadOpen, "cannot list the tasks of %s to check their threads: %v", it.ID, listErr)
-	} else {
-		for _, x := range items {
-			if x.Type == workitem.Task && workitem.CanonicalID(x.Parent) == it.ID {
-				ids = append(ids, x.ID)
-				tasks[x.ID] = x
-			}
-		}
 	}
-	seen := map[string]bool{}
-	for _, id := range ids {
-		ths, err := threads.For(repo, id)
-		if err != nil {
-			add(BlockThreadOpen, "cannot read the threads on %s: %v", id, err)
+	for _, x := range tasksOf(items, it.ID) {
+		tasks[x.ID] = x
+	}
+	open, errs := OpenThreads(repo, it.ID, items)
+	for _, err := range errs {
+		add(BlockThreadOpen, "%s", err.Error())
+	}
+	for _, o := range open {
+		th := o.Thread
+		if th.OrchestratorsOwn() {
+			add(BlockOwnThreadOpen, "thread %s on %s is %s, not resolved: %s; the orchestrator opened it and nobody else wrote on it, so the orchestrator resolves it with a reason (thread_resolve, or flai thread resolve %s --reason) once its concern is gone, or leaves %s in review (ADR-0189)", th.ID, o.On, th.Status, th.Title, th.ID, it.ID)
 			continue
 		}
-		for _, th := range ths {
-			if !th.Open() || seen[th.ID] {
-				continue
-			}
-			seen[th.ID] = true
-			if th.OrchestratorsOwn() {
-				add(BlockOwnThreadOpen, "thread %s on %s is %s, not resolved: %s; the orchestrator opened it and nobody else wrote on it, so the orchestrator resolves it with a reason (thread_resolve, or flai thread resolve %s --reason) once its concern is gone, or leaves %s in review (ADR-0189)", th.ID, id, th.Status, th.Title, th.ID, it.ID)
-				continue
-			}
-			add(BlockThreadOpen, "thread %s on %s is %s, not resolved: %s", th.ID, id, th.Status, th.Title)
-		}
+		add(BlockThreadOpen, "thread %s on %s is %s, not resolved: %s", th.ID, o.On, th.Status, th.Title)
 	}
 
 	// 5. the evidence, when given, names a changed file for every criterion,
@@ -356,6 +344,52 @@ func orchestratorBlockers(r execx.Runner, repo *workitem.Repo, it *workitem.Item
 		add(BlockWorkflowFile, "%s changes the workflow file %s, which is code the operator runs, so only the operator (%s) accepts %s, never the orchestrator or the merge queue, whatever the orchestrator judges (ADR-0301 §7)", branch, wf, operatorsOf(repo, it), it.ID)
 	}
 	return blockers, verified
+}
+
+// OpenThread is a thread on a story or one of its tasks that is not
+// resolved, with the item it is on.
+type OpenThread struct {
+	On     string
+	Thread *threads.Thread
+}
+
+// OpenThreads lists the threads on story and on its tasks among items that
+// are open or answered, not resolved, each once, as an acceptance's step 4
+// judges them; the orchestrator's own are among them. flai serve's own
+// rebase and resolve skips a story they hold by the same rule (ADR-0376).
+// errs says, item by item, whose threads could not be read.
+func OpenThreads(repo *workitem.Repo, story string, items []*workitem.Item) (open []OpenThread, errs []error) {
+	ids := []string{story}
+	for _, x := range tasksOf(items, story) {
+		ids = append(ids, x.ID)
+	}
+	seen := map[string]bool{}
+	for _, id := range ids {
+		ths, err := threads.For(repo, id)
+		if err != nil {
+			errs = append(errs, fmt.Errorf("cannot read the threads on %s: %w", id, err))
+			continue
+		}
+		for _, th := range ths {
+			if !th.Open() || seen[th.ID] {
+				continue
+			}
+			seen[th.ID] = true
+			open = append(open, OpenThread{On: id, Thread: th})
+		}
+	}
+	return open, errs
+}
+
+// tasksOf are the tasks among items whose parent is story, in items' order.
+func tasksOf(items []*workitem.Item, story string) []*workitem.Item {
+	var out []*workitem.Item
+	for _, x := range items {
+		if x.Type == workitem.Task && workitem.CanonicalID(x.Parent) == story {
+			out = append(out, x)
+		}
+	}
+	return out
 }
 
 // verifiedHead is the commit given, the one the orchestrator's verifier

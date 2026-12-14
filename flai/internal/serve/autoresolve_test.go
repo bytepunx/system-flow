@@ -14,6 +14,7 @@ import (
 	"github.com/bytepunx/system-flow/flai/internal/closeout"
 	"github.com/bytepunx/system-flow/flai/internal/hostapi"
 	"github.com/bytepunx/system-flow/flai/internal/mergequeue"
+	"github.com/bytepunx/system-flow/flai/internal/threads"
 	"github.com/bytepunx/system-flow/flai/internal/workitem"
 )
 
@@ -185,7 +186,8 @@ func TestOnlyABranchTheSyncStepWouldStopIsAskedFor(t *testing.T) {
 // S-0867 criterion 1: a story behind main is not asked for while a job of it
 // runs, a request of it is held for an upgrade, the merge queue holds it, a
 // rebase waits in its worktree, it is not in review, or flai serve holds new
-// jobs for an upgrade.
+// jobs for an upgrade; nor, under ADR-0376, while a thread on it or one of
+// its tasks is open or answered, the orchestrator's own included.
 func TestAStoryBehindMainIsNotAskedForWhileSomethingElseHasIt(t *testing.T) {
 	t.Parallel()
 	for _, c := range []struct {
@@ -210,6 +212,16 @@ func TestAStoryBehindMainIsNotAskedForWhileSomethingElseHasIt(t *testing.T) {
 		{name: "a rebase waits", set: func(lab *verifyLab) { lab.write(filepath.Join("rebase-merge", "onto"), "main-0\n") }},
 		{name: "it is not in review", set: func(lab *verifyLab) { lab.moveStory(workitem.InProgress) }},
 		{name: "an upgrade holds new jobs", set: func(lab *verifyLab) { lab.drain.hold("9.9.9") }},
+		{name: "a thread on the story is open", set: func(lab *verifyLab) { lab.openThread(lab.story, "alex") }},
+		{name: "a thread on a task of it is answered", set: func(lab *verifyLab) {
+			th := lab.openThread(lab.task(), "agent-"+lab.story)
+			if _, err := threads.Reply(lab.repo, th.ID, "alex", "Yes.", time.Now()); err != nil {
+				lab.t.Fatal(err)
+			}
+		}},
+		{name: "the orchestrator's own thread on it is open", set: func(lab *verifyLab) {
+			lab.openThread(lab.story, workitem.ActivityOrchestrator)
+		}},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			t.Parallel()
@@ -223,6 +235,73 @@ func TestAStoryBehindMainIsNotAskedForWhileSomethingElseHasIt(t *testing.T) {
 				t.Fatalf("%d asks journaled, want none", n)
 			}
 		})
+	}
+}
+
+// openThread opens a thread on on, an item of the lab's, by author.
+func (lab *verifyLab) openThread(on, author string) *threads.Thread {
+	lab.t.Helper()
+	th, err := threads.New(lab.repo, threads.NewOptions{Title: "What is its cost of delay?", On: on, Author: author, Text: "Which figure?", Now: time.Now()})
+	if err != nil {
+		lab.t.Fatal(err)
+	}
+	return th
+}
+
+// task is the ID of the lab's story's task.
+func (lab *verifyLab) task() string {
+	lab.t.Helper()
+	items, err := lab.repo.List(false)
+	if err != nil {
+		lab.t.Fatal(err)
+	}
+	for _, it := range items {
+		if it.Type == workitem.Task && workitem.CanonicalID(it.Parent) == lab.story {
+			return it.ID
+		}
+	}
+	lab.t.Fatalf("%s has no task", lab.story)
+	return ""
+}
+
+// S-0961 criterion 1, I-0474, ADR-0376: S-0940 waited in review on the
+// operator's answer on a thread while main moved six times, and flai serve
+// asked a rebase and resolve at each head. A story a thread holds is asked
+// for at no head of main; once the thread is resolved it is asked once, at
+// main's head then, and not again at that head.
+func TestAStoryAThreadHoldsIsAskedForOnceTheThreadIsResolved(t *testing.T) {
+	t.Parallel()
+	lab, _, git := newBehindLab(t)
+	ctx := context.Background()
+	th := lab.openThread(lab.story, "agent-"+lab.story)
+	lab.pass.lookBehind(ctx)
+	git.moveMain("main-2", []string{"c0ffee2", "c0ffee1"}, []string{"flai/main.go", "flai/more.go"})
+	lab.pass.lookBehind(ctx)
+	if req, ok := lab.autoRequest(); ok {
+		t.Fatalf("asked while a thread holds the story: %+v", req)
+	}
+	if n := len(lab.askedEntries()); n != 0 {
+		t.Fatalf("%d asks journaled while a thread holds the story, want none", n)
+	}
+
+	if _, err := threads.Resolve(lab.repo, th.ID, "alex", "the figure stands", time.Now()); err != nil {
+		t.Fatal(err)
+	}
+	lab.pass.lookBehind(ctx)
+	if req, ok := lab.autoRequest(); !ok || req.By != autoResolveBy {
+		t.Fatalf("not asked once the thread is resolved: %+v %v", req, ok)
+	}
+	asked := lab.askedEntries()
+	if len(asked) != 1 || !strings.HasSuffix(asked[0].Detail, "asked for its rebase and resolve at main-2") {
+		t.Fatalf("the journal of what flai serve asked: %+v; want one ask at main-2", asked)
+	}
+	lab.takeRequest()
+	lab.pass.lookBehind(ctx)
+	if req, ok := lab.autoRequest(); ok {
+		t.Fatalf("asked again at the same head of main: %+v", req)
+	}
+	if n := len(lab.askedEntries()); n != 1 {
+		t.Fatalf("asked %d times, want once", n)
 	}
 }
 
