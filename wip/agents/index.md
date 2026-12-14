@@ -1,18 +1,20 @@
 ---
 title: Active streams
-updated: 2026-12-14T06:21:35Z
+updated: 2026-12-14T20:29:33Z
 ---
 
 # Active streams
 
 | Stream | Title | Status | Last agent | Updated |
 |--------|-------|--------|------------|---------|
+| [S-0963](S-0963.md) | Configuration/Agents enabled does not agree with Configuration/Features | in-progress | agent-S-0963 | 2026-12-14T20:28:10Z |
+| [S-0964](S-0964.md) | The Issues page should appear under Flow | in-progress | agent-S-0964 | 2026-12-14T20:28:15Z |
 
 ## Strategic agents
 
 | Agent | Activities | Cost | Seconds | Last run |
 |-------|------------|------|---------|----------|
-| [planner](planner.md) | 395 | 1678.7628 USD | 200449 | 2026-12-12T07:42:44Z |
-| [orchestrator](orchestrator.md) | 5274 | 2446.1712 USD | 1612527 | 2026-12-13T03:34:21Z |
+| [planner](planner.md) | 396 | 1681.8678 USD | 200680 | 2026-12-14T20:18:56Z |
+| [orchestrator](orchestrator.md) | 5280 | 2446.7661 USD | 1612708 | 2026-12-14T20:29:02Z |
 | [analyzer](analyzer.md) | 7 | 72.2615 USD | 5212 | 2026-12-14T06:18:40Z |
-| [curator](curator.md) | 385 | 532.1781 USD | 89925 | 2026-12-13T02:46:00Z |
+| [curator](curator.md) | 386 | 533.3574 USD | 90006 | 2026-12-14T06:23:03Z |
