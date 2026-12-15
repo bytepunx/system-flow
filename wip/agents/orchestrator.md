@@ -1,9 +1,9 @@
 ---
 kind: orchestrator
-accrued_cost: 2456.3318
-accrued_seconds: 1614595
-tasks_completed: 5346
-last_run: 2026-12-15T20:17:23Z
+accrued_cost: 2458.5332
+accrued_seconds: 1614891
+tasks_completed: 5356
+last_run: 2026-12-15T22:03:50Z
 ---
 
 # Orchestrator activity
@@ -37462,6 +37462,76 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: S-0968
 - Seconds: 82
 - Cost: 0.2470 USD, estimated
+
+### 2026-12-15T20:17:53Z
+
+- Summary: Published flai 1.122.6 (flai/v1.122.6) and flaiover 0.74.3 (flaiover/v0.74.3), bundling S-0968, under the threshold policy: count 1 at or over the threshold of 1, value 150 of 1000 USD a week; tags and branch pushed
+- Items: S-0968
+- Seconds: 30
+- Cost: 0.0907 USD, estimated
+
+### 2026-12-15T20:18:17Z
+
+- Summary: S-0968 is accepted and published: the orchestrator's schedule now takes a frequency such as `2h` or `1d`, and an optional quiet period.
+- Items: none
+- Seconds: 24
+- Cost: 0.1547 USD, estimated
+
+### 2026-12-15T20:18:50Z
+
+- Summary: Published nothing for release-due S-0968: the previous run already released it in flai/v1.122.6 and flaiover/v0.74.3. release_evaluate under threshold is not met: count 0 of 1, value 0 of 1000 USD a week, nothing pending
+- Items: S-0968
+- Seconds: 7
+- Cost: 0.0641 USD, estimated
+
+### 2026-12-15T20:19:14Z
+
+- Summary: I published nothing this run, because S-0968 is already released. The previous orchestrator run shipped it in flai 1.122.6 and flaiover 0.74.3. No accepted story is waiting for a release, so the threshold policy is not met: 0 of 1 stories, 0 of 1000 USD a week.
+- Items: none
+- Seconds: 24
+- Cost: 0.1878 USD, estimated
+
+### 2026-12-15T20:28:20Z
+
+- Summary: Answered TH-1486, citing design/adrs/0089-acceptance-criteria-are-ticked-through-flai-by-number-by-the-story-s-agent-once.md § Decision
+- Items: S-0969
+- Seconds: 29
+- Cost: 0.1630 USD, estimated
+
+### 2026-12-15T20:28:43Z
+
+- Summary: Approved the plan for S-0969 on TH-1486 and resolved the thread: six tasks in four layers, forecast 2h, value 150 USD a week from the operator's input. Asked the story's agent to add template/CHANGELOG.md to T-4106.
+- Items: S-0969
+- Seconds: 23
+- Cost: 0.0450 USD, estimated
+
+### 2026-12-15T20:29:06Z
+
+- Summary: Promoted S-0969 to ready: rank 1 of flai promote --candidates by wsjf, 75/h. Applied the wsjf order; it is the only ready story. Left S-0241 (rank 2, 12.5/h) in the backlog: it is blocked until a headless session offers forks (TH-1165).
+- Items: S-0969, S-0241
+- Seconds: 23
+- Cost: 0.0923 USD, estimated
+
+### 2026-12-15T20:29:30Z
+
+- Summary: S-0969's plan is approved, and the story is now in progress with its agent running.
+- Items: none
+- Seconds: 24
+- Cost: 0.2652 USD, estimated
+
+### 2026-12-15T22:03:26Z
+
+- Summary: review S-0969 (value 150 USD/week, forecast 2h): close-out passed at head 938452f and the verifier found its one criterion met, but the accept preview's only blocker is workflow_file (design/workflows/board.md; ADR-0301 §7), so only the operator accepts it. Left it in review and opened TH-1487, operator only, recommending `flai accept S-0969 --by alex`. Nothing accepted, so no release evaluated.
+- Items: S-0969
+- Seconds: 88
+- Cost: 0.7273 USD, estimated
+
+### 2026-12-15T22:03:50Z
+
+- Summary: S-0969 is verified and waiting in review for you to accept. I can't accept it because its branch changes the workflow file, `design/workflows/board.md`, and only you may accept that (ADR-0301 §7). That is its only blocker.
+- Items: none
+- Seconds: 24
+- Cost: 0.4113 USD, estimated
 
 ## Refusals
 
