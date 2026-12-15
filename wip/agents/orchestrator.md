@@ -1,9 +1,9 @@
 ---
 kind: orchestrator
-accrued_cost: 2454.9248
-accrued_seconds: 1614303
-tasks_completed: 5337
-last_run: 2026-12-14T23:39:49Z
+accrued_cost: 2456.0848
+accrued_seconds: 1614513
+tasks_completed: 5345
+last_run: 2026-12-15T19:26:21Z
 ---
 
 # Orchestrator activity
@@ -37399,6 +37399,62 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: S-0965
 - Seconds: 66
 - Cost: 0.2734 USD, estimated
+
+### 2026-12-14T23:40:22Z
+
+- Summary: Published under threshold policy (count 1 at threshold 1, value 75 of 1000 USD): flai 1.122.4 -> 1.122.5 (tag flai/v1.122.5), template 1.1.75 -> 1.1.76 (system-flow-template v1.1.76, d9adfaf); bundled S-0965; pushed.
+- Items: S-0965
+- Seconds: 33
+- Cost: 0.0364 USD, estimated
+
+### 2026-12-14T23:40:43Z
+
+- Summary: I accepted S-0965 and published it as flai 1.122.5 and template 1.1.76.
+- Items: none
+- Seconds: 21
+- Cost: 0.1958 USD, estimated
+
+### 2026-12-14T23:41:12Z
+
+- Summary: release-due S-0965: did not publish. release_evaluate (threshold) is not met: 0 pending stories, value 0 USD against thresholds 1000 USD or 1 story. S-0965 is already in the release flai 1.122.5 / template 1.1.76 (commit d2adb7eb5, tag flai/v1.122.5).
+- Items: S-0965
+- Seconds: 8
+- Cost: 0.0993 USD, estimated
+
+### 2026-12-14T23:41:35Z
+
+- Summary: I didn't publish a release for S-0965, because it's already out.
+- Items: none
+- Seconds: 23
+- Cost: 0.1243 USD, estimated
+
+### 2026-12-15T19:25:08Z
+
+- Summary: Answered TH-1483, citing design/adrs/0209-the-orchestrator-runs-for-a-reason-and-ends-started-by-flai-serve-on-the-events.md
+- Items: S-0968
+- Seconds: 52
+- Cost: 0.2563 USD, estimated
+
+### 2026-12-15T19:25:35Z
+
+- Summary: Approved S-0968's plan on TH-1483 (five tasks, 2h forecast, 150 USD a week) and resolved the thread. Asked the story's agent to keep the frequency's last time across flai serve restarts, and to add design/system/flai-cli.md to T-4100.
+- Items: S-0968
+- Seconds: 27
+- Cost: 0.1022 USD, estimated
+
+### 2026-12-15T19:25:56Z
+
+- Summary: Promoted S-0968 to ready: first of flai promote --candidates by wsjf, 75/h. Applied the wsjf order; it is the only ready story. Left S-0241 (12.5/h) in the backlog: it is blocked until a headless session offers forks (TH-1165).
+- Items: S-0968
+- Seconds: 21
+- Cost: 0.0000 USD
+
+### 2026-12-15T19:26:21Z
+
+- Summary: S-0968's plan is approved, TH-1483 is resolved, and the story is now in `ready`. It was first by `wsjf` at 75/h and is the only ready story.
+- Items: none
+- Seconds: 25
+- Cost: 0.3457 USD, estimated
 
 ## Refusals
 
