@@ -373,6 +373,30 @@ var forging = rules{
 	},
 }
 
+// criteriaWaives are the subcommands of flai criteria that give or end the
+// operator's approval that a story goes to review with a criterion unticked,
+// the operator's alone (S-0969, ADR-0379).
+var criteriaWaives = []string{"waive", "unwaive"}
+
+// operatorsWaiver says why no agent runs flai criteria waive or unwaive
+// (S-0969).
+const operatorsWaiver = "a waiver is the operator's approval that a story goes to review with a criterion unticked, so no agent gives or ends one, the orchestrator included; flai criteria waive and unwaive are the operator's (ADR-0379)"
+
+// askForWaiver ends the refusal of a session's own flai criteria waive: what
+// it does instead.
+const askForWaiver = "Leave the criterion unticked, say why in the story's notes, and ask the operator on a thread on the story opened operator_only with thread_open; flai criteria list reads and is open to you."
+
+// waiving are the rules that find flai criteria waive and unwaive on a
+// command line, and no git command.
+var waiving = rules{
+	flai: func(cmd, sub string, _ []string) (string, string) {
+		if cmd == "criteria" && slices.Contains(criteriaWaives, sub) {
+			return operatorsWaiver, ""
+		}
+		return "", ""
+	},
+}
+
 // klusterWrites are the subcommands of flai kluster that change the
 // project's cluster or a namespace in it, the operator's alone (S-0577,
 // ADR-0254 §7). flai kluster status reads and is open to every agent.
@@ -833,6 +857,12 @@ func (g Guard) checking(c Call, own, given string, rest []string) string {
 // names the call, so that its activity document logs it.
 func (g Guard) forgePush(c Call) Verdict {
 	return g.operatorsOnly(c, forging, operatorsPush, askForPush, "Put what you need pushed in your final message.")
+}
+
+// criteriaWaive decides on a command line that runs flai criteria waive or
+// unwaive, as forgePush does on flai forge push (S-0969, ADR-0379).
+func (g Guard) criteriaWaive(c Call) Verdict {
+	return g.operatorsOnly(c, waiving, operatorsWaiver, askForWaiver, "Name the criterion and why it cannot be verified in your final message.")
 }
 
 // klusterWrite decides on a call that changes the project's kluster (S-0577),

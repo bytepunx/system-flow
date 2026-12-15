@@ -185,6 +185,11 @@ use, which write the same file, because the agent's flai reads the
 operator's ~/.flai/config.json (S-0511, ADR-0220). The reading forms stay
 open. Only the operator's own session changes the host configuration.
 
+Nor does any of them waive an acceptance criterion: flai criteria waive and
+unwaive, which give and end the operator's approval that a story goes to
+review with a criterion unticked, are refused, the orchestrator's included
+(S-0969, ADR-0379). flai criteria list stays open.
+
 With FLAI_ROLE set, the session's own calls, which carry no agent_id, are
 held to its role's file under the design folder's workflows/roles/, the
 one whose role is FLAI_ROLE (S-0416, ADR-0207): the planner's, the

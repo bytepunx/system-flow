@@ -1686,6 +1686,47 @@ func TestFlaiForgePushIsTheOperators(t *testing.T) {
 	}
 }
 
+// S-0969, ADR-0379: a waiver is the operator's approval, so no sub-agent and
+// no session flai serve starts, the orchestrator with every permission
+// included, gives or ends one, however the command line runs flai; list
+// passes, and the operator's own session runs all three.
+func TestFlaiCriteriaWaiveIsTheOperators(t *testing.T) {
+	waives := []string{
+		`flai criteria waive S-0001 2 --reason "the host shows it"`,
+		"cd /w && scripts/flai.sh criteria unwaive S-0001 2",
+		"bash -c 'flai criteria waive S-0001 1,2 --reason r'",
+	}
+	for _, s := range []struct {
+		name  string
+		guard Guard
+		agent string
+		who   string
+		ask   string
+	}{
+		{"story's agent", Guard{Commands: g.Commands, Story: "S-0001", Served: true}, "", "the story's agent cannot", "operator_only"},
+		{"story's agent's sub-agent", Guard{Commands: g.Commands, Story: "S-0001", Served: true}, "task", "a sub-agent (task) cannot", "final message"},
+		{"planner", planGuard, "", "the planner cannot", "operator_only"},
+		{"orchestrator", orchestrator(allOn), "", "the orchestrator cannot", "operator_only"},
+		{"a session flai serve started", Guard{Commands: g.Commands, Served: true}, "", "a session flai serve started cannot", "operator_only"},
+		{"operator's sub-agent", Guard{Commands: g.Commands}, "verifier", "a sub-agent (verifier) cannot", "final message"},
+	} {
+		for _, c := range waives {
+			r := s.guard.Decide(bash(s.agent, c))
+			if !strings.Contains(r.Why, s.who) || !strings.Contains(r.Why, "flai criteria waive and unwaive are the operator's") || !strings.Contains(r.Why, s.ask) || r.Needs != "" {
+				t.Errorf("%s: %q: %+v", s.name, c, r)
+			}
+		}
+		if r := s.guard.Decide(bash(s.agent, "flai criteria list S-0001")); r.Why != "" {
+			t.Errorf("%s lists criteria: %s", s.name, r.Why)
+		}
+	}
+	for _, c := range waives {
+		if why := (Guard{Commands: g.Commands}).Check(bash("", c)); why != "" {
+			t.Errorf("the operator's session: %q refused: %s", c, why)
+		}
+	}
+}
+
 // guardOtherWorkflow is a board unlike the baseline: review is renamed
 // acceptance-review, keeping review as its alias, and testing, of kind
 // active, sits between in-progress and it (ADR-0301 §6).

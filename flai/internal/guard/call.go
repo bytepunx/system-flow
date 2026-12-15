@@ -124,7 +124,7 @@ func deny(why string) Verdict {
 }
 
 // Decide decides on c under g's policy: the shared paths, flai forge push,
-// the flai kluster commands that write (S-0577) and exec and log for another
+// flai criteria waive and unwaive (S-0969), the flai kluster commands that write (S-0577) and exec and log for another
 // story's namespace, the kluster program but kluster status, and a line
 // naming flai's kubeconfig for the cluster (ADR-0292 §2), the commands
 // that write the host configuration (ADR-0220), and a Write that replaces a
@@ -140,6 +140,9 @@ func Decide(g Guard, c Call) Verdict {
 		return v
 	}
 	if v := g.forgePush(c); v.Outcome != Allow {
+		return v
+	}
+	if v := g.criteriaWaive(c); v.Outcome != Allow {
 		return v
 	}
 	if v := g.klusterWrite(c); v.Outcome != Allow {
