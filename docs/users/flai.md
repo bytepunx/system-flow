@@ -1481,11 +1481,24 @@ flai criteria list S-0282                     # the criteria, numbered, ticked o
 flai criteria tick S-0282 1 3                 # tick the first and the third
 flai criteria tick S-0282 1,3 --autocommit    # the same, committed
 flai criteria untick S-0282 2
+flai criteria waive S-0282 3 --reason "only the real cluster shows it"   # yours alone
+flai criteria unwaive S-0282 3
 ```
 
 A story's acceptance criteria are the checkboxes under its `## Acceptance criteria` heading. `flai criteria` names them by number, from 1, in the order they appear, as `list` prints them. `tick` and `untick` change those boxes and nothing else in the file, with the checks `flai edit` makes: a closed or archived item is refused (exit 4), as is a finding the change introduces inside the story ([Changing an item after it was made](#changing-an-item-after-it-was-made)), a change made meanwhile is a conflict with `--hash` (exit 3), and a number with no box is refused and nothing is written. Agents connected over MCP are told the criteria changed.
 
-The story's agent ticks a criterion once it has verified it, never by editing the file, and leaves one it cannot verify unticked with the reason in the story's notes. A task sub-agent says which criteria its task meets; the story's agent ticks them after its review. `flai move` to review warns when a criterion is unticked, and the move to done refuses one ([ADR-0089](../../design/adrs/0089-acceptance-criteria-are-ticked-through-flai-by-number-by-the-story-s-agent-once.md)). In a project with a kluster, that warning also says whether the story's namespace was deployed and checked at its head ([What flai says of the namespace before review](#what-flai-says-of-the-namespace-before-review)). The MCP tool `criteria_tick` and the dashboard's `POST /api/items/<id>/criteria` make the same change.
+The story's agent ticks a criterion once it has verified it, never by editing the file. A task sub-agent says which criteria its task meets; the story's agent ticks them after its review. `flai move` to review refuses a story with a criterion neither ticked nor waived, and names each; the move to done refuses one unticked, waived or not ([ADR-0379](../../design/adrs/0379-the-move-to-review-refuses-an-unticked-criterion-the-operator-has-not-waived.md)). In a project with a kluster, that refusal also says whether the story's namespace was deployed and checked at its head ([What flai says of the namespace before review](#what-flai-says-of-the-namespace-before-review)). The MCP tool `criteria_tick` and the dashboard's `POST /api/items/<id>/criteria` make the same change.
+
+#### Waiving a criterion
+
+Some criteria cannot be verified where the agent works. The agent then leaves the criterion unticked, says why in the story's notes, and asks you on a thread, which waits for you in the inbox. The story stays in progress until you decide.
+
+- **To let it into review**, run `flai criteria waive <story> <n>... --reason "<why>"`, or use **Waive** on the story's page in the dashboard, then answer the thread. The waiver records the criterion, your reason, your name, and the time in the story's front matter.
+- **To refuse**, answer the thread with what the agent should do instead.
+
+A waiver lets the story into review and no further. Verify the criterion yourself there and tick it, since a story is accepted only with every criterion ticked. `flai criteria list` and `flai show` print each waiver. `flai criteria unwaive` ends one, and so does changing the criterion's words.
+
+Only you waive. `flai guard` and the command itself refuse every agent `flai serve` starts, the orchestrator included. A project that wants a warning in place of the refusal gives the rule `{rule: criteria-ticked, severity: warn}` in its workflow file ([Change the board](../operators/runbooks/change-the-board.md)).
 
 ### Serving agents over MCP
 
@@ -2285,7 +2298,7 @@ flai kluster env S-0763 > /tmp/s-0763.env && . /tmp/s-0763.env && kubectl get sv
 
 ### What flai says of the namespace before review
 
-In a project whose `kluster:` block names a `deploy`, a story's agent deploys the story at its branch's head, runs the checks against its namespace, and ticks each criterion it verified there before the close-out and the move to review. It leaves unticked only what it could not verify, with the reason in the story's Notes (S-0662, [ADR-0292](../../design/adrs/0292-a-story-s-agent-asks-flai-serve-to-deploy-check-and-tear-down-its-own-story-s.md) §6). flai reads the namespace's record at each step after, and refuses nothing for it until the acceptance.
+In a project whose `kluster:` block names a `deploy`, a story's agent deploys the story at its branch's head, runs the checks against its namespace, and ticks each criterion it verified there before the close-out and the move to review. It leaves unticked only what it could not verify, with the reason in the story's Notes, and asks you to [waive it](#waiving-a-criterion) (S-0662, [ADR-0292](../../design/adrs/0292-a-story-s-agent-asks-flai-serve-to-deploy-check-and-tear-down-its-own-story-s.md) §6). flai reads the namespace's record at each step after, and refuses nothing for it until the acceptance.
 
 **At the head.** A deploy or checks run stands at the story's head when its commit is the head, or when every file that changed between them is under `design/`, `docs/`, or `wip/` (the folders your manifest's layout names for them). So the issues the close-out commits do not undo a deploy. A rebase or reset since the deploy, or any other change, puts it behind the head, and flai says which files.
 
@@ -2305,7 +2318,7 @@ and a line saying to deploy and check before review. It comes from the manifest 
 **The move to review.** `flai move` and the MCP `item_move` read the record on a move whose transition names the rule `kluster-verified`, at the severity the transition gives it ([Transitions and who makes them](../../design/system/workflow.md#transitions-and-who-makes-them)). The baseline names it at `warn` on in-progress to review. The rule says nothing when the block names no `deploy`, the `kluster` host action is off, or `kluster.agent_namespaces` is 0. Otherwise:
 
 - When the namespace is not deployed at the head, or its checks did not pass there while `checks` is on, the move warns, saying what stands and naming `flai kluster deploy S-nnnn --job` and `kluster_deploy`, and `flai checks run S-nnnn --job` and `kluster_checks` with `checks` on. The move is made all the same: the review deploys what has not passed at the head. A workflow file that sets the rule to `refuse` refuses the move instead, with the same words and `then move it again`.
-- The warning of unticked acceptance criteria adds whether the namespace was deployed and checked at the head.
+- The refusal of a criterion neither ticked nor waived adds whether the namespace was deployed and checked at the head.
 - A record or host configuration flai cannot read is a warning, whatever the rule's severity.
 
 **The close-out.** `flai verify` runs a step `kluster` after `check`, in a project with a `kluster:` block. It runs nothing on the cluster:
@@ -2596,7 +2609,7 @@ A tier's `queue` and `when` are retired ([ADR-0323](../../design/adrs/0323-a-tie
 ```yaml
   - from: in-progress
     to: review
-    rules: [has-task, no-open-question, clean-worktree, {rule: criteria-ticked, severity: warn}, kluster-verified]
+    rules: [has-task, no-open-question, clean-worktree, criteria-ticked, kluster-verified]
     verify: {suites: [static, behavior], severity: warn}
 verify_at: {batch: all, ci: all}
 ```
@@ -2608,7 +2621,7 @@ To have the close-out run a suite for a story that touches some paths, and leave
 ```yaml
   - from: in-progress
     to: review
-    rules: [has-task, no-open-question, clean-worktree, {rule: criteria-ticked, severity: warn}, kluster-verified]
+    rules: [has-task, no-open-question, clean-worktree, criteria-ticked, kluster-verified]
     verify: {suites: all, severity: warn, when: {e2e: ["src/**"]}}
   - {from: review, to: done, types: [epic, story], by: [acceptance], effects: [accept], rules: [children-closed, criteria-ticked], verify: {suites: all, when: {e2e: ["src/**"]}}}
 ```
