@@ -6,6 +6,7 @@ date: 2026-12-15
 supersedes: []
 superseded_by: []
 refines: [ADR-0209]
+topics: [orchestration, cli]
 ---
 
 # ADR-0378 orchestration.schedule takes a frequency such as 2h or 1d, counted from when it last came round across restarts of flai serve, and orchestration.quiet_hours names a span of the host's day in which flai serve starts the orchestrator only when the operator asks
