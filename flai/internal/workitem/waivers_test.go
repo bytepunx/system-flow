@@ -77,3 +77,13 @@ func TestLiveWaiversDropsARewordedCriterions(t *testing.T) {
 		t.Error("WaiverOf does not go by the criterion's words")
 	}
 }
+
+// S-0969: lines that end in a carriage return hide no criterion from the move
+// to review.
+func TestBoxesReadsLinesThatEndInACarriageReturn(t *testing.T) {
+	body := "# S\r\n\r\n## Acceptance criteria\r\n\r\n- [x] one\r\n- [ ] two\r\n\r\n## Notes\r\n\r\n- [ ] three\r\n"
+	got := Boxes(body)
+	if len(got) != 2 || !got[0].Ticked || got[1].Ticked || got[1].Text != "two" || body[got[1].At] != ' ' {
+		t.Errorf("Boxes = %+v", got)
+	}
+}

@@ -30,7 +30,7 @@ type Box struct {
 }
 
 var (
-	boxesHeading = regexp.MustCompile(`(?m)^## Acceptance criteria[ \t]*$`)
+	boxesHeading = regexp.MustCompile(`(?m)^## Acceptance criteria[ \t\r]*$`)
 	nextSection  = regexp.MustCompile(`(?m)^## `)
 	// box is flai's checkbox, the one check and the rules count, on one line;
 	// the mark is its second group
