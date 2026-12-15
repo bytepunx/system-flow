@@ -146,6 +146,20 @@
               "meaning": "Under threshold, the number of accepted stories not yet released at which a release is due.",
               "value": 3,
               "set": true
+            },
+            {
+              "key": "orchestration.schedule",
+              "kind": "interval",
+              "meaning": "How often flai serve starts an orchestrator run for a periodic look: minutes, hours, days, or weeks, such as 30m, 2h, 1d, or 1w; unset, it runs only for the events it can act on.",
+              "value": "2h",
+              "set": true
+            },
+            {
+              "key": "orchestration.quiet_hours",
+              "kind": "span",
+              "meaning": "The span of each day, in 24-hour time on the clock of the host flai serve runs on, in which no event and no schedule starts the orchestrator, such as 22:00-07:00; what comes meanwhile waits and starts one run when the span ends, and you may still start it yourself; unset, it runs at any hour.",
+              "value": "22:00-07:00",
+              "set": true
             }
           ]
         }

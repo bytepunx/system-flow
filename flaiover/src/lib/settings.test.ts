@@ -131,6 +131,31 @@ describe('an agent block written whole (S-0949, ADR-0372 § 4)', () => {
 		});
 	});
 
+	it('sends a frequency and a span of the day as typed, and an emptied one as an unset (S-0968)', () => {
+		const settings: StrategicSetting[] = [
+			{
+				key: 'orchestration.schedule',
+				kind: 'interval',
+				meaning: '',
+				set: true,
+				value: '2h'
+			},
+			{ key: 'orchestration.quiet_hours', kind: 'span', meaning: '', set: false }
+		];
+		const before = strategicForm(settings);
+		expect(before.values).toEqual({
+			'orchestration.schedule': '2h',
+			'orchestration.quiet_hours': ''
+		});
+		const now = strategicForm(settings);
+		now.values['orchestration.schedule'] = '';
+		now.values['orchestration.quiet_hours'] = '22:00-07:00';
+		expect(strategicChange(settings, before, now)).toEqual({
+			set: { 'orchestration.quiet_hours': '22:00-07:00' },
+			unset: ['orchestration.schedule']
+		});
+	});
+
 	it('asks settings.manifest for a change with an empty set or unset left out', () => {
 		expect(manifestRequest({ set: { 'agent.enabled': false }, unset: [] })).toEqual({
 			kind: 'manifest',

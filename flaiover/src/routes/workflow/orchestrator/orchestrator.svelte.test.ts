@@ -86,7 +86,9 @@ const ORCHESTRATION = [
 	'orchestration.release.count',
 	'orchestration.release.epic',
 	'orchestration.release.tag',
-	'orchestration.release.whole_epics'
+	'orchestration.release.whole_epics',
+	'orchestration.schedule',
+	'orchestration.quiet_hours'
 ];
 /** A settings.get answer with the orchestration block as flai lists it, and a key of another block. */
 function settingsGet(editable: boolean): SettingsView {
@@ -169,6 +171,19 @@ function settingsGet(editable: boolean): SettingsView {
 						values: ['true', 'false'],
 						default: 'false',
 						meaning: 'Holds a release back while an epic is open.',
+						set: false
+					},
+					{
+						key: 'orchestration.schedule',
+						kind: 'interval',
+						meaning: 'How often flai serve starts an orchestrator run.',
+						value: '2h',
+						set: true
+					},
+					{
+						key: 'orchestration.quiet_hours',
+						kind: 'span',
+						meaning: 'The span of each day in which nothing starts it.',
 						set: false
 					},
 					{

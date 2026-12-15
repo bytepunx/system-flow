@@ -4,7 +4,7 @@
 	// one's being its block's and a defined one's those settings.get's strategic block lists under
 	// roles: its agent, its schedule, and the permissions its file declares, each with the calls it
 	// allows. Each key shows what it does, and a permission what can go wrong while it is on, with an
-	// input by its kind and its default while it is unset. Save writes only the keys that changed
+	// input by its kind, how to write it where that needs saying, and its default while it is unset. Save writes only the keys that changed
 	// through settings.manifest, an emptied one as an unset; flai's refusal keeps what was typed and
 	// says each reason under its field. While the settings host action is off every input is disabled
 	// and the panel says why. A role with no settings listed says so in a line.
@@ -13,6 +13,8 @@
 	import { rebase } from '$lib/form';
 	import {
 		settingsPanel,
+		STRATEGIC_HINTS,
+		STRATEGIC_PLACEHOLDERS,
 		strategicChange,
 		strategicForm,
 		unchanged,
@@ -83,6 +85,7 @@
 	const described = (s: StrategicSetting) =>
 		[
 			`${id(s.key)}-meaning`,
+			STRATEGIC_HINTS[s.kind] ? `${id(s.key)}-hint` : '',
 			s.risk ? `${id(s.key)}-risk` : '',
 			s.allows?.length ? `${id(s.key)}-allows` : '',
 			reasons(s.key).length ? `${id(s.key)}-refused` : ''
@@ -151,6 +154,11 @@
 {#snippet about(s: StrategicSetting)}
 	<div class="mt-1 grid grid-cols-1 gap-x-4 gap-y-1 text-xs sm:grid-cols-2">
 		<p id="{id(s.key)}-meaning" class="text-muted">{s.meaning}</p>
+		{#if STRATEGIC_HINTS[s.kind]}
+			<p id="{id(s.key)}-hint" class="text-muted" data-testid="hint-{s.key}">
+				{STRATEGIC_HINTS[s.kind]}
+			</p>
+		{/if}
 		{#if s.risk}
 			<p id="{id(s.key)}-risk" class="text-warn" data-testid="risk-{s.key}">Risk: {s.risk}</p>
 		{/if}
@@ -310,8 +318,7 @@
 									? ''
 									: 'font-mono text-xs'}"
 								bind:value={form.values[s.key]}
-								placeholder={s.default ??
-									(s.kind === 'cron' ? '0 6 * * 1, or daily' : s.kind === 'duration' ? '168h' : '')}
+								placeholder={s.default ?? STRATEGIC_PLACEHOLDERS[s.kind] ?? ''}
 								disabled={off || busy}
 								aria-describedby={described(s)}
 								aria-invalid={reasons(s.key).length > 0}

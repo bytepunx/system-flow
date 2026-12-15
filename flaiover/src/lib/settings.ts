@@ -452,9 +452,26 @@ export const ROLE_BLOCKS: Readonly<Record<string, StrategicBlock>> = {
 	curator: 'digest'
 };
 
-/** What a strategic setting's value is, and so how it is edited. */
+/**
+ * What a strategic setting's value is, and so how it is edited. An interval is how often something
+ * comes round, such as 2h or 1d, and a span a part of every day, such as 22:00-07:00 (ADR-0378).
+ */
 export type StrategicKind =
-	'boolean' | 'choice' | 'number' | 'duration' | 'cron' | 'agent' | 'text';
+	'boolean' | 'choice' | 'number' | 'duration' | 'cron' | 'interval' | 'span' | 'agent' | 'text';
+
+/** What a text input shows while it is empty, by the kind of the setting it edits. */
+export const STRATEGIC_PLACEHOLDERS: Partial<Record<StrategicKind, string>> = {
+	cron: '0 6 * * 1, or daily',
+	duration: '168h',
+	interval: '2h',
+	span: '22:00-07:00'
+};
+
+/** How to write a value, for the kinds whose form a placeholder alone does not tell. */
+export const STRATEGIC_HINTS: Partial<Record<StrategicKind, string>> = {
+	interval: 'Minutes, hours, days, or weeks: 30m, 2h, 1d, or 1w.',
+	span: 'From and to, in 24-hour time on the clock of the host flai runs on. A span that ends before it starts runs past midnight.'
+};
 
 /** One key flai manifest set writes, with its value in the manifest (settings.get, S-0229). */
 export type StrategicSetting = {

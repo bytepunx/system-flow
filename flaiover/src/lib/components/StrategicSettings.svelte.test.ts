@@ -204,6 +204,84 @@ describe('StrategicSettings (S-0229)', () => {
 		expect(q<HTMLButtonElement>('strategic-save')!.disabled).toBe(true);
 	});
 
+	// S-0968: the orchestrator's frequency and quiet hours, each with how to write it
+	describe('a frequency and a span of the day', () => {
+		const schedule = 'orchestration.schedule';
+		const quiet = 'orchestration.quiet_hours';
+		const withTimes = (value?: { schedule: string; quiet: string }): Strategic => ({
+			...strategic(true),
+			settings: [
+				{
+					key: schedule,
+					kind: 'interval',
+					meaning: 'How often flai serve starts an orchestrator run.',
+					value: value?.schedule,
+					set: !!value
+				},
+				{
+					key: quiet,
+					kind: 'span',
+					meaning: 'The span of each day in which nothing starts it.',
+					value: value?.quiet,
+					set: !!value
+				}
+			]
+		});
+
+		it('says how to write each, with no cron example, and ties it to its input', () => {
+			show('orchestration', withTimes());
+			const often = q<HTMLInputElement>(`input-${schedule}`)!;
+			const span = q<HTMLInputElement>(`input-${quiet}`)!;
+			expect(often.placeholder).toBe('2h');
+			expect(span.placeholder).toBe('22:00-07:00');
+			expect(q(`hint-${schedule}`)!.textContent).toContain('30m, 2h, 1d, or 1w');
+			expect(q(`hint-${quiet}`)!.textContent).toContain('the host flai runs on');
+			expect(q(`hint-${quiet}`)!.textContent).toContain('past midnight');
+			expect(document.body.textContent).not.toMatch(/cron|\* \*/);
+			for (const [input, key] of [
+				[often, schedule],
+				[span, quiet]
+			] as const)
+				expect(input.getAttribute('aria-describedby')!.split(' ')).toContain(q(`hint-${key}`)!.id);
+		});
+
+		it('sends each as typed', async () => {
+			const sent = posts();
+			show('orchestration', withTimes());
+			type(q<HTMLInputElement>(`input-${schedule}`)!, '1d');
+			type(q<HTMLInputElement>(`input-${quiet}`)!, '22:00-07:00');
+			q<HTMLButtonElement>('strategic-save')!.click();
+			await settle();
+			expect(sent).toEqual([
+				{ kind: 'manifest', set: { [schedule]: '1d', [quiet]: '22:00-07:00' } }
+			]);
+		});
+
+		it('shows what is set and unsets each when cleared', async () => {
+			const sent = posts();
+			show('orchestration', withTimes({ schedule: '2h', quiet: '23:30-06:15' }));
+			expect(q<HTMLInputElement>(`input-${schedule}`)!.value).toBe('2h');
+			expect(q<HTMLInputElement>(`input-${quiet}`)!.value).toBe('23:30-06:15');
+			type(q<HTMLInputElement>(`input-${schedule}`)!, '');
+			type(q<HTMLInputElement>(`input-${quiet}`)!, '');
+			q<HTMLButtonElement>('strategic-save')!.click();
+			await settle();
+			expect(sent).toEqual([{ kind: 'manifest', unset: [schedule, quiet] }]);
+		});
+
+		it("shows flai's refusal in its words and keeps what was typed", async () => {
+			const reason =
+				'"10pm-7am" is not a span of the day; write one such as 22:00-07:00, HH:MM-HH:MM in 24-hour time';
+			posts(400, { error: 'refused', refused: [{ field: quiet, reason }] });
+			show('orchestration', withTimes());
+			type(q<HTMLInputElement>(`input-${quiet}`)!, '10pm-7am');
+			q<HTMLButtonElement>('strategic-save')!.click();
+			await settle();
+			expect(q(`refused-${quiet}`)!.textContent).toContain(reason);
+			expect(q<HTMLInputElement>(`input-${quiet}`)!.value).toBe('10pm-7am');
+		});
+	});
+
 	it('posts an emptied field as an unset, a switch as a boolean, and an agent as an object', async () => {
 		const sent = posts();
 		show('planning', strategic(true));
