@@ -63,5 +63,5 @@ func (s *server) criteriaTick(_ context.Context, _ *mcp.CallToolRequest, in Crit
 	if changed == nil {
 		changed = []string{}
 	}
-	return nil, CriteriaTickOut{ID: res.ID, Path: res.Path, Hash: res.Hash, Changed: changed, Unchanged: res.Unchanged, Criteria: itemedit.Criteria(body)}, nil
+	return nil, CriteriaTickOut{ID: res.ID, Path: res.Path, Hash: res.Hash, Changed: changed, Unchanged: res.Unchanged, Criteria: itemedit.CriteriaOf(body, v.Waivers)}, nil
 }

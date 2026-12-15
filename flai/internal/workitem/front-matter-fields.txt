@@ -1,7 +1,8 @@
 # The front-matter fields this flai reads, by kind of file, sorted (S-0181),
 # the keys of a story's agent block and of each of its roles (S-0189), the
 # keys of an item's cost_of_delay and forecast blocks (S-0199) and of a
-# story's finalized block (S-0201), the keys of an item's usage block, of
+# story's finalized block (S-0201) and of each entry of its waivers
+# (S-0969), the keys of an item's usage block, of
 # each of its models, and of each of its strategic entries (S-0225), the
 # counts of each day of its turns (S-0293), the keys of each of its
 # sub-agent types' entries (S-0958),
@@ -12,7 +13,7 @@
 # TestFieldsFileIsTheCode keeps it equal to the code: change it with any
 # field added or removed. Publishing a flai release that changed it raises
 # system-flow.yaml's flai.minimum to that release (release.RaiseMinimum).
-item: after agent blocked cost_of_delay created draft estimate finalized forecast formula id nature owner parent status stream tags title topics touches transitions type updated usage
+item: after agent blocked cost_of_delay created draft estimate finalized forecast formula id nature owner parent status stream tags title topics touches transitions type updated usage waivers
 thread: anchor created id participants status story title updated
 issue: class cost count first_reported id last_reported status title updated usage
 item.agent: auto_restarts config enabled harness image model provider roles
@@ -21,12 +22,13 @@ item.cost_of_delay: at by inputs value
 item.cost_of_delay.inputs: at by penalty_per_week revenue_per_week time_lost_per_cycle
 item.forecast: at basis by delivery duration
 item.finalized: at by
+item.waivers: at by criterion reason
 item.usage: empty_wakes estimated models priced_by seconds source strategic subagents turns
 item.usage.models: cache_read cache_write cost input model output
 item.usage.strategic: estimated kind models seconds
 item.usage.turns: ceremony day empty_wakes hand_edits test_runs work
 item.usage.subagents: calls cost last runs type
-item.types: after=story,task agent=story cost_of_delay=epic,story draft=story finalized=story forecast=story topics=epic,story
+item.types: after=story,task agent=story cost_of_delay=epic,story draft=story finalized=story forecast=story topics=epic,story waivers=story
 workflow: states status timers title transitions updated verify_at
 workflow.state: aliases initial kind limit name order runs title types
 workflow.state.runs: kluster suites

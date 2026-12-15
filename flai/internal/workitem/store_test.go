@@ -311,6 +311,7 @@ func TestCloneSharesNothing(t *testing.T) {
 		},
 		Forecast:  &Forecast{Duration: "4h"},
 		Finalized: &Finalized{By: "alex"},
+		Waivers:   []Waiver{{Criterion: "it works"}},
 	}
 	flow := baselineFlow
 	it.flow = &flow

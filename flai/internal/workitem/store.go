@@ -580,5 +580,6 @@ func (it *Item) clone() *Item {
 	c.CostOfDelay = it.CostOfDelay.clone()
 	c.Forecast = it.Forecast.clone()
 	c.Finalized = it.Finalized.clone()
+	c.Waivers = slices.Clone(it.Waivers)
 	return &c
 }

@@ -107,9 +107,13 @@ type Item struct {
 	// Stories only.
 	Finalized *Finalized `yaml:"finalized" json:"finalized,omitempty"`
 	// Formula names the formula under design/workflows/formulas that flai
-	// formula run made the story from (S-0421). Stories only; written last,
-	// where an older flai writes back a key it does not know.
+	// formula run made the story from (S-0421). Stories only; written after
+	// every older key, where an older flai writes back a key it does not know.
 	Formula string `yaml:"formula" json:"formula,omitempty"`
+	// Waivers are the operator's approvals that the story goes to review with
+	// a criterion unticked (S-0969, ADR-0379), which flai criteria waive and
+	// unwaive write. Stories only; written last, as Formula was.
+	Waivers []Waiver `yaml:"waivers" json:"waivers,omitempty"`
 	// Unknown is the front matter this flai does not know, kept for writing
 	// back (S-0181).
 	Unknown []Field `yaml:"-" json:"-"`
@@ -294,6 +298,7 @@ func (it *Item) ValidateIn(w workflow.Workflow) error {
 		errs = append(errs, it.Agent.StoryProblems()...)
 	}
 	errs = append(errs, planningErrors(it)...)
+	errs = append(errs, waiverErrors(it)...)
 	if len(errs) > 0 {
 		return Problems(errs)
 	}
@@ -429,6 +434,7 @@ func (it *Item) Marshal() string {
 	if it.Formula != "" {
 		fmt.Fprintf(&b, "formula: %s\n", Scalar(it.Formula))
 	}
+	b.WriteString(waiversBlock(it.Waivers))
 	WriteFields(&b, it.Unknown)
 	b.WriteString("---\n")
 	b.WriteString(it.Body)

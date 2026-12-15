@@ -1,6 +1,7 @@
 package cmd
 
 import (
+	"cmp"
 	"errors"
 	"fmt"
 	"io"
@@ -11,13 +12,16 @@ import (
 
 	"github.com/bytepunx/system-flow/flai/internal/docedit"
 	"github.com/bytepunx/system-flow/flai/internal/itemedit"
+	"github.com/bytepunx/system-flow/flai/internal/workflow"
+	"github.com/bytepunx/system-flow/flai/internal/workitem"
 )
 
-// flai criteria lists, ticks, and unticks a story's acceptance criteria (S-0282).
+// flai criteria lists, ticks, and unticks a story's acceptance criteria
+// (S-0282), and records which the operator waives (S-0969).
 func newCriteriaCmd(a *app) *cobra.Command {
 	c := &cobra.Command{
 		Use:   "criteria",
-		Short: "List, tick, and untick an item's acceptance criteria by their numbers",
+		Short: "List, tick, and waive an item's acceptance criteria by their numbers",
 		Long: `An item's acceptance criteria are the checkboxes under its
 ## Acceptance criteria heading, numbered from 1 in the order they appear, as
 flai criteria list prints them. An agent ticks a criterion once it has
@@ -31,14 +35,23 @@ someone made meanwhile is a conflict (exit 3); and agents connected over MCP are
 number there is not is refused, and nothing is written.
 
 The MCP tool criteria_tick and the dashboard tick and untick criteria the
-same way.`,
+same way.
+
+A story does not go to review with a criterion unticked unless the operator
+waived it (ADR-0379). waive records that approval in the story's waivers, with
+its reason, who gave it, and when; unwaive ends it, and so does rewording the
+criterion. Both are the operator's: they refuse every session flai serve
+started, as flai guard does. The operator ticks a waived criterion once it is
+verified, since done needs every criterion ticked.`,
 		Example: `  flai criteria list S-0282
   flai criteria tick S-0282 1 3
   flai criteria tick S-0282 1,3 --autocommit
   flai criteria untick S-0282 2
+  flai criteria waive S-0282 3 --reason "only the real cluster shows it"
+  flai criteria unwaive S-0282 3
   flai criteria list S-0282 --json`,
 	}
-	c.AddCommand(newCriteriaListCmd(a), newCriteriaTickCmd(a, true), newCriteriaTickCmd(a, false))
+	c.AddCommand(newCriteriaListCmd(a), newCriteriaTickCmd(a, true), newCriteriaTickCmd(a, false), newCriteriaWaiveCmd(a, true), newCriteriaWaiveCmd(a, false))
 	return c
 }
 
@@ -47,7 +60,7 @@ same way.`,
 func newCriteriaListCmd(a *app) *cobra.Command {
 	return &cobra.Command{
 		Use:   "list <id>",
-		Short: "Print an item's acceptance criteria, numbered, and which are ticked",
+		Short: "Print an item's acceptance criteria, numbered, and which are ticked or waived",
 		Args:  cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			repo, err := a.project()
@@ -58,7 +71,7 @@ func newCriteriaListCmd(a *app) *cobra.Command {
 			if err != nil {
 				return err
 			}
-			list := itemedit.Criteria(v.Body)
+			list := itemedit.CriteriaOf(v.Body, v.Waivers)
 			if a.jsonOut {
 				return a.printJSON(map[string]any{"id": v.ID, "path": v.Path, "hash": v.Hash, "criteria": list})
 			}
@@ -74,9 +87,7 @@ func newCriteriaTickCmd(a *app, tick bool) *cobra.Command {
 	if !tick {
 		verb = "untick"
 	}
-	var hash, byFlag string
-	var trailers []string
-	var autocommit bool
+	var f criteriaFlags
 	c := &cobra.Command{
 		Use:   verb + " <id> <n>...",
 		Short: strings.ToUpper(verb[:1]) + verb[1:] + " an item's acceptance criteria by the numbers flai criteria list prints",
@@ -122,69 +133,141 @@ func newCriteriaTickCmd(a *app, tick bool) *cobra.Command {
 					moved = append(moved, strconv.Itoa(after[i].N))
 				}
 			}
-			if hash == "" {
-				hash = v.Hash
-			}
-			by := a.writer()
-			if byFlag != "" {
-				by = byFlag
-			}
 			message := fmt.Sprintf("%s criteria %s", verb, strings.Join(moved, ", "))
-			res, err := itemedit.Apply(repo, a.runner, args[0], itemedit.Change{Body: &body}, itemedit.Options{Hash: hash, By: by, Message: message, Trailers: trailers, NoCommit: !autocommit, Now: a.now()})
-			if c, ok := docedit.IsConflict(err); ok {
-				if a.jsonOut {
-					_ = a.printJSON(map[string]any{"conflict": c})
-				}
-				return &exitError{code: exitDocConflict, msg: c.Error()}
-			}
-			if r, ok := docedit.IsRefused(err); ok {
-				if a.jsonOut {
-					_ = a.printJSON(map[string]any{"refused": r})
-				} else {
-					for _, fd := range r.Findings {
-						fmt.Fprintf(a.out, "%s:%d: %s: %s: %s\n", fd.Path, fd.Line, fd.Level, fd.Rule, fd.Message)
-					}
-				}
-				return &exitError{code: exitDocRefused, msg: r.Error()}
-			}
-			if errors.As(err, &inv) {
-				return fmt.Errorf("rule: %s", inv.Error())
-			}
-			if err != nil {
-				return err
-			}
-			now, err := itemedit.Show(repo, res.ID)
-			if err != nil {
-				return err
-			}
-			list := itemedit.Criteria(now.Body)
-			if a.jsonOut {
-				return a.printJSON(struct {
-					*itemedit.Result
-					Criteria []itemedit.Criterion `json:"criteria"`
-				}{res, list})
-			}
-			if res.Unchanged {
-				fmt.Fprintf(a.out, "%s: unchanged\n", res.ID)
-			} else {
-				fmt.Fprintf(a.out, "%s: %sed %s\n", res.ID, verb, strings.Join(moved, ", "))
-			}
-			switch {
-			case res.Committed:
-				fmt.Fprintf(a.out, "  committed %s (%d file(s))\n", res.Commit, len(res.Files))
-			case res.CommitError != "":
-				fmt.Fprintf(a.out, "  changed, not committed: %s\n", res.CommitError)
-			}
-			printCriteria(a.out, res.ID, list)
-			return nil
+			return a.writeCriteria(repo, v, itemedit.Change{Body: &body}, f, message, verb+"ed "+strings.Join(moved, ", "))
 		},
 	}
-	f := c.Flags()
-	f.StringVar(&hash, "hash", "", "the hash flai criteria list --json or flai edit --show printed; a change made meanwhile is then a conflict")
-	f.StringVar(&byFlag, "by", "", "who ticks, as agents are told (default: FLAI_AGENT, then the config author)")
-	f.BoolVar(&autocommit, "autocommit", false, "commit the item, unless dashboard.autocommit is false")
-	f.StringArrayVar(&trailers, "trailer", nil, "trailer line for the commit (repeatable)")
+	f.add(c, "ticks")
 	return c
+}
+
+// newCriteriaWaiveCmd is flai criteria waive, or unwaive when waive is false
+// (S-0969, ADR-0379).
+func newCriteriaWaiveCmd(a *app, waive bool) *cobra.Command {
+	verb, short := "waive", "Let a story go to review with the named acceptance criteria unticked (the operator's)"
+	if !waive {
+		verb, short = "unwaive", "End the waivers of the named acceptance criteria (the operator's)"
+	}
+	var f criteriaFlags
+	var reason string
+	c := &cobra.Command{
+		Use:   verb + " <story> <n>...",
+		Short: short,
+		Args:  cobra.MinimumNArgs(2),
+		RunE: func(cmd *cobra.Command, args []string) error {
+			if err := operatorWaives(verb); err != nil {
+				return err
+			}
+			ns, err := criterionNumbers(args[1:])
+			if err != nil {
+				return err
+			}
+			repo, err := a.project()
+			if err != nil {
+				return err
+			}
+			v, err := itemedit.Show(repo, args[0])
+			if err != nil {
+				return err
+			}
+			edit := itemedit.WaiversEdit{Waive: ns, Reason: reason}
+			if !waive {
+				edit = itemedit.WaiversEdit{Unwaive: ns}
+			}
+			words := make([]string, len(ns))
+			for i, n := range ns {
+				words[i] = strconv.Itoa(n)
+			}
+			which := strings.Join(words, ", ")
+			return a.writeCriteria(repo, v, itemedit.Change{Waivers: &edit}, f, verb+" criteria "+which, verb+"d "+which)
+		},
+	}
+	if waive {
+		c.Flags().StringVar(&reason, "reason", "", "why the story may go to review with the criterion unticked, one line (required)")
+	}
+	f.add(c, verb+"s")
+	return c
+}
+
+// operatorWaives refuses verb, waive or unwaive, to a session flai serve
+// started, the orchestrator's included: a waiver is the operator's approval
+// (ADR-0379). flai guard refuses it too, and this holds where the harness
+// runs no guard.
+func operatorWaives(verb string) error {
+	if mover() == workflow.MoverOperator {
+		return nil
+	}
+	return fmt.Errorf("rule: flai criteria %s is the operator's: no session flai serve started gives or ends a waiver (ADR-0379); ask for it on a thread on the story opened operator_only (the MCP tool thread_open), naming each criterion and why it cannot be verified", verb)
+}
+
+// criteriaFlags are the flags of each flai criteria command that writes.
+type criteriaFlags struct {
+	hash, by   string
+	trailers   []string
+	autocommit bool
+}
+
+// add gives c the flags; does is what the command does, such as ticks.
+func (f *criteriaFlags) add(c *cobra.Command, does string) {
+	fs := c.Flags()
+	fs.StringVar(&f.hash, "hash", "", "the hash flai criteria list --json or flai edit --show printed; a change made meanwhile is then a conflict")
+	fs.StringVar(&f.by, "by", "", "who "+does+", as agents are told (default: FLAI_AGENT, then the config author)")
+	fs.BoolVar(&f.autocommit, "autocommit", false, "commit the item, unless dashboard.autocommit is false")
+	fs.StringArrayVar(&f.trailers, "trailer", nil, "trailer line for the commit (repeatable)")
+}
+
+// writeCriteria makes ch on the item v shows and prints its criteria after it.
+// message is the commit's subject, and done what a person is told changed.
+func (a *app) writeCriteria(repo *workitem.Repo, v *itemedit.View, ch itemedit.Change, f criteriaFlags, message, done string) error {
+	by := cmp.Or(f.by, a.writer())
+	res, err := itemedit.Apply(repo, a.runner, v.ID, ch, itemedit.Options{Hash: cmp.Or(f.hash, v.Hash), By: by, Message: message, Trailers: f.trailers, NoCommit: !f.autocommit, Now: a.now()})
+	if c, ok := docedit.IsConflict(err); ok {
+		if a.jsonOut {
+			_ = a.printJSON(map[string]any{"conflict": c})
+		}
+		return &exitError{code: exitDocConflict, msg: c.Error()}
+	}
+	if r, ok := docedit.IsRefused(err); ok {
+		if a.jsonOut {
+			_ = a.printJSON(map[string]any{"refused": r})
+		} else {
+			for _, fd := range r.Findings {
+				fmt.Fprintf(a.out, "%s:%d: %s: %s: %s\n", fd.Path, fd.Line, fd.Level, fd.Rule, fd.Message)
+			}
+		}
+		return &exitError{code: exitDocRefused, msg: r.Error()}
+	}
+	var inv *itemedit.InvalidError
+	if errors.As(err, &inv) {
+		return fmt.Errorf("rule: %s", inv.Error())
+	}
+	if err != nil {
+		return err
+	}
+	now, err := itemedit.Show(repo, res.ID)
+	if err != nil {
+		return err
+	}
+	list := itemedit.CriteriaOf(now.Body, now.Waivers)
+	if a.jsonOut {
+		return a.printJSON(struct {
+			*itemedit.Result
+			Criteria []itemedit.Criterion `json:"criteria"`
+		}{res, list})
+	}
+	if res.Unchanged {
+		fmt.Fprintf(a.out, "%s: unchanged\n", res.ID)
+	} else {
+		fmt.Fprintf(a.out, "%s: %s\n", res.ID, done)
+	}
+	switch {
+	case res.Committed:
+		fmt.Fprintf(a.out, "  committed %s (%d file(s))\n", res.Commit, len(res.Files))
+	case res.CommitError != "":
+		fmt.Fprintf(a.out, "  changed, not committed: %s\n", res.CommitError)
+	}
+	printCriteria(a.out, res.ID, list)
+	return nil
 }
 
 // criterionNumbers reads the numbers of criteria from words, each one number
@@ -211,7 +294,8 @@ func criterionNumbers(words []string) ([]int, error) {
 	return out, nil
 }
 
-// printCriteria prints id's criteria under a line that counts the ticked.
+// printCriteria prints id's criteria under a line that counts the ticked,
+// each unticked one the operator waived with who waived it and why.
 func printCriteria(w io.Writer, id string, list []itemedit.Criterion) {
 	ticked := 0
 	for _, c := range list {
@@ -226,5 +310,8 @@ func printCriteria(w io.Writer, id string, list []itemedit.Criterion) {
 			mark = "x"
 		}
 		fmt.Fprintf(w, "  %d [%s] %s\n", c.N, mark, c.Text)
+		if c.Waived != nil {
+			fmt.Fprintf(w, "      %s\n", itemedit.WaivedBy(*c.Waived))
+		}
 	}
 }

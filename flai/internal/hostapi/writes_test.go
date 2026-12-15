@@ -3751,6 +3751,26 @@ func TestItemCriteriaTicksOrUnticksAsTheOwner(t *testing.T) {
 	if _, e, args := criteria(done, `{"id":"S-0007","hash":"`+hash+`","tick":[0],`+rid+`}`); e == nil || e.Code != channel.CodeInvalidParams || args != "" {
 		t.Errorf("criterion 0: %+v %s", e, args)
 	}
+	// a waiver, with its reason, and its end (S-0969)
+	if _, e, args := criteria(done, `{"id":"S-0007","hash":"`+hash+`","waive":[1,3],"reason":" the host shows it ",`+rid+`}`); e != nil || args != "criteria waive S-0007 1,3 --reason=the host shows it --hash="+hash+" --by=designer --autocommit --trailer="+Trailer+" --json" {
+		t.Errorf("waive: %+v %s", e, args)
+	}
+	if _, e, args := criteria(done, `{"id":"S-0007","hash":"`+hash+`","unwaive":[3],`+rid+`}`); e != nil || args != "criteria unwaive S-0007 3 --hash="+hash+" --by=designer --autocommit --trailer="+Trailer+" --json" {
+		t.Errorf("unwaive: %+v %s", e, args)
+	}
+	for params, want := range map[string]string{
+		`"id":"S-0007","waive":[1]`:                            "reason is required: why the story may go to review with the criterion unticked",
+		`"id":"S-0007","waive":[1],"reason":"a\nb"`:            "reason is one line",
+		`"id":"S-0007","waive":[1],"unwaive":[2],"reason":"r"`: "waive or unwaive in one call, not both",
+		`"id":"S-0007","reason":"r"`:                           "name the criteria to tick, untick, waive, or unwaive by their numbers",
+	} {
+		if _, e, args := criteria(done, `{`+params+`,"hash":"`+hash+`",`+rid+`}`); e == nil || e.Code != channel.CodeInvalidParams || e.Message != want || args != "" {
+			t.Errorf("%s: %+v %s", params, e, args)
+		}
+	}
+	if _, e, args := criteria(done, `{"id":"T-0007","hash":"`+hash+`","waive":[1],"reason":"r",`+rid+`}`); e == nil || args != "" {
+		t.Errorf("a task's: %+v %s", e, args)
+	}
 	conflict := Ran{Exit: 3, Stdout: []byte(`{"conflict":{"hash":"h2","current":"## Goal\n"}}`), Events: []map[string]any{{"level": "FATAL", "err": "conflict: S-0007 changed"}}}
 	if _, e, _ := criteria(conflict, `{"id":"S-0007","hash":"`+hash+`","tick":[1],`+rid+`}`); e == nil || e.Code != Conflict || e.Data.(map[string]any)["hash"] != "h2" {
 		t.Errorf("a conflict: %+v", e)

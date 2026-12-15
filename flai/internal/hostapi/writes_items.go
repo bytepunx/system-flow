@@ -541,17 +541,23 @@ func itemWriteSpecs() map[string]spec {
 		}},
 
 		// item.criteria: the designer ticks or unticks an item's acceptance
-		// criteria by number from its page (S-0282). flai criteria tick or
-		// untick changes those boxes and no other byte, as the owner, committed;
-		// the hash is what item.show gave, so a change made meanwhile is a
-		// conflict rather than overwritten. One call ticks or unticks, since
-		// they are two commands of flai's.
+		// criteria by number from its page (S-0282), or waives them, so that the
+		// story goes to review with them unticked, or ends their waivers (S-0969,
+		// ADR-0379). flai criteria tick or untick changes those boxes and no
+		// other byte, and waive or unwaive the story's waivers, as the owner,
+		// committed; the hash is what item.show gave, so a change made meanwhile
+		// is a conflict rather than overwritten. One call does one of the four,
+		// since each is a command of flai's.
 		"item.criteria": {exits: map[int]int{3: Conflict, 4: Refused}, build: func(p channel.Project, raw json.RawMessage) ([]string, string, *channel.Error) {
 			in, e := decode[struct {
 				ID     string `json:"id"`
 				Hash   string `json:"hash"`
 				Tick   []int  `json:"tick"`
 				Untick []int  `json:"untick"`
+				Waive  []int  `json:"waive"`
+				// Unwaive ends waivers, and Reason is why a criterion is waived.
+				Unwaive []int  `json:"unwaive"`
+				Reason  string `json:"reason"`
 			}](raw)
 			if e != nil {
 				return nil, "", e
@@ -562,14 +568,27 @@ func itemWriteSpecs() map[string]spec {
 			if !contentHash.MatchString(in.Hash) {
 				return nil, "", bad("hash is required: the one item.show gave for the criteria ticked")
 			}
-			verb, ns := "tick", in.Tick
+			verb, ns := "", []int(nil)
+			for _, v := range []struct {
+				name string
+				ns   []int
+			}{{"tick", in.Tick}, {"untick", in.Untick}, {"waive", in.Waive}, {"unwaive", in.Unwaive}} {
+				switch {
+				case len(v.ns) == 0:
+				case verb != "":
+					return nil, "", bad("%s or %s in one call, not both", verb, v.name)
+				default:
+					verb, ns = v.name, v.ns
+				}
+			}
+			reason := strings.TrimSpace(in.Reason)
 			switch {
-			case len(in.Tick) > 0 && len(in.Untick) > 0:
-				return nil, "", bad("tick or untick in one call, not both")
-			case len(in.Untick) > 0:
-				verb, ns = "untick", in.Untick
-			case len(in.Tick) == 0:
-				return nil, "", bad("name the criteria to tick or untick by their numbers")
+			case verb == "":
+				return nil, "", bad("name the criteria to tick, untick, waive, or unwaive by their numbers")
+			case verb == "waive" && reason == "":
+				return nil, "", bad("reason is required: why the story may go to review with the criterion unticked")
+			case strings.ContainsAny(reason, "\r\n"):
+				return nil, "", bad("reason is one line")
 			}
 			words := make([]string, len(ns))
 			for i, n := range ns {
@@ -578,7 +597,14 @@ func itemWriteSpecs() map[string]spec {
 				}
 				words[i] = strconv.Itoa(n)
 			}
-			return []string{"criteria", verb, in.ID, strings.Join(words, ","), "--hash=" + in.Hash, "--by=" + owner(p), "--autocommit", "--trailer=" + Trailer}, "", nil
+			args := []string{"criteria", verb, in.ID, strings.Join(words, ",")}
+			if verb == "waive" {
+				if e := needStory(in.ID); e != nil {
+					return nil, "", e
+				}
+				args = append(args, "--reason="+reason)
+			}
+			return append(args, "--hash="+in.Hash, "--by="+owner(p), "--autocommit", "--trailer="+Trailer), "", nil
 		}},
 
 		// task.done: a task closed in one call, as flai task done closes it

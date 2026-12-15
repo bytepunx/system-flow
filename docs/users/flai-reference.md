@@ -27,7 +27,7 @@ Every command, subcommand, and flag, as `flai --help` prints them. The guide, wi
 | [completion](#flai-completion) | Generate the autocompletion script for the specified shell |
 | [components](#flai-components) | List the component library: each Svelte sub-project's components and their props |
 | [config](#flai-config) | Read and write ~/.flai/config.json |
-| [criteria](#flai-criteria) | List, tick, and untick an item's acceptance criteria by their numbers |
+| [criteria](#flai-criteria) | List, tick, and waive an item's acceptance criteria by their numbers |
 | [curate](#flai-curate) | Start the curator for the project: it takes in what the archive and the threads gained as digest entries, through flai digest alone |
 | [dashboard](#flai-dashboard) | Make sure the one flaiover dashboard runs and serves this project |
 | [design](#flai-design) | Write, show, and render the project's design system |
@@ -113,7 +113,7 @@ Subcommands:
 - [completion](#flai-completion): Generate the autocompletion script for the specified shell
 - [components](#flai-components): List the component library: each Svelte sub-project's components and their props
 - [config](#flai-config): Read and write ~/.flai/config.json
-- [criteria](#flai-criteria): List, tick, and untick an item's acceptance criteria by their numbers
+- [criteria](#flai-criteria): List, tick, and waive an item's acceptance criteria by their numbers
 - [curate](#flai-curate): Start the curator for the project: it takes in what the archive and the threads gained as digest entries, through flai digest alone
 - [dashboard](#flai-dashboard): Make sure the one flaiover dashboard runs and serves this project
 - [design](#flai-design): Write, show, and render the project's design system
@@ -1150,13 +1150,15 @@ flai config set dashboard.port 8080
 
 ### flai criteria
 
-List, tick, and untick an item's acceptance criteria by their numbers.
+List, tick, and waive an item's acceptance criteria by their numbers.
 
 An item's acceptance criteria are the checkboxes under its ## Acceptance criteria heading, numbered from 1 in the order they appear, as flai criteria list prints them. An agent ticks a criterion once it has verified it, and not before (work-management.md); flai criteria tick changes that one box and every other byte of the body stays as it was.
 
 tick and untick are an edit of the body, made as flai edit makes one: an archived or closed item is refused (exit 4), as is a finding the change introduces inside the story, as flai edit says; with --hash, a change someone made meanwhile is a conflict (exit 3); and agents connected over MCP are told the criteria changed. A number there is not is refused, and nothing is written.
 
 The MCP tool criteria\_tick and the dashboard tick and untick criteria the same way.
+
+A story does not go to review with a criterion unticked unless the operator waived it (ADR-0379). waive records that approval in the story's waivers, with its reason, who gave it, and when; unwaive ends it, and so does rewording the criterion. Both are the operator's: they refuse every session flai serve started, as flai guard does. The operator ticks a waived criterion once it is verified, since done needs every criterion ticked.
 
 Examples:
 
@@ -1165,18 +1167,22 @@ flai criteria list S-0282
 flai criteria tick S-0282 1 3
 flai criteria tick S-0282 1,3 --autocommit
 flai criteria untick S-0282 2
+flai criteria waive S-0282 3 --reason "only the real cluster shows it"
+flai criteria unwaive S-0282 3
 flai criteria list S-0282 --json
 ```
 
 Subcommands:
 
-- [list](#flai-criteria-list): Print an item's acceptance criteria, numbered, and which are ticked
+- [list](#flai-criteria-list): Print an item's acceptance criteria, numbered, and which are ticked or waived
 - [tick](#flai-criteria-tick): Tick an item's acceptance criteria by the numbers flai criteria list prints
 - [untick](#flai-criteria-untick): Untick an item's acceptance criteria by the numbers flai criteria list prints
+- [unwaive](#flai-criteria-unwaive): End the waivers of the named acceptance criteria (the operator's)
+- [waive](#flai-criteria-waive): Let a story go to review with the named acceptance criteria unticked (the operator's)
 
 #### flai criteria list
 
-Print an item's acceptance criteria, numbered, and which are ticked.
+Print an item's acceptance criteria, numbered, and which are ticked or waived.
 
 ```text
 flai criteria list <id>
@@ -1214,6 +1220,41 @@ Flags:
 | `--autocommit` | commit the item, unless dashboard.autocommit is false |
 | `--by` string | who ticks, as agents are told (default: FLAI\_AGENT, then the config author) |
 | `--hash` string | the hash flai criteria list --json or flai edit --show printed; a change made meanwhile is then a conflict |
+| `--trailer` stringArray | trailer line for the commit (repeatable) |
+
+#### flai criteria unwaive
+
+End the waivers of the named acceptance criteria (the operator's).
+
+```text
+flai criteria unwaive <story> <n>... [flags]
+```
+
+Flags:
+
+| Flag | Meaning |
+|------|---------|
+| `--autocommit` | commit the item, unless dashboard.autocommit is false |
+| `--by` string | who unwaives, as agents are told (default: FLAI\_AGENT, then the config author) |
+| `--hash` string | the hash flai criteria list --json or flai edit --show printed; a change made meanwhile is then a conflict |
+| `--trailer` stringArray | trailer line for the commit (repeatable) |
+
+#### flai criteria waive
+
+Let a story go to review with the named acceptance criteria unticked (the operator's).
+
+```text
+flai criteria waive <story> <n>... [flags]
+```
+
+Flags:
+
+| Flag | Meaning |
+|------|---------|
+| `--autocommit` | commit the item, unless dashboard.autocommit is false |
+| `--by` string | who waives, as agents are told (default: FLAI\_AGENT, then the config author) |
+| `--hash` string | the hash flai criteria list --json or flai edit --show printed; a change made meanwhile is then a conflict |
+| `--reason` string | why the story may go to review with the criterion unticked, one line (required) |
 | `--trailer` stringArray | trailer line for the commit (repeatable) |
 
 ### flai curate
@@ -2356,6 +2397,8 @@ A story's agent, the planner, the analyzer, the curator, and a role a project de
 No sub-agent, and no session flai serve starts (FLAI\_STARTED\_BY=flai-serve, FLAI\_ROLE, or FLAI\_STORY set), changes the manifest's shared paths: the MCP tool shared\_paths\_edit and flai shared add and remove are refused, because claims.shared decides which overlaps hold a story (ADR-0096). Only the operator's own session changes them.
 
 Nor does any of them run a flai serve sub-command that writes the host configuration or turns a host action on or off: flai serve enable and disable, agent set and clear, agent harness with a setting, its provider among them, a lifecycle flag, or --reset, checks set, timeout, and clear, components idle and max-servers, forge with a setting or --reset, notify set and clear, and import add and remove are refused, as are flai config set and flai template use, which write the same file, because the agent's flai reads the operator's ~/.flai/config.json (S-0511, ADR-0220). The reading forms stay open. Only the operator's own session changes the host configuration.
+
+Nor does any of them waive an acceptance criterion: flai criteria waive and unwaive, which give and end the operator's approval that a story goes to review with a criterion unticked, are refused, the orchestrator's included (S-0969, ADR-0379). flai criteria list stays open.
 
 With FLAI\_ROLE set, the session's own calls, which carry no agent\_id, are held to its role's file under the design folder's workflows/roles/, the one whose role is FLAI\_ROLE (S-0416, ADR-0207): the planner's, the orchestrator's, the analyzer's, the curator's, and any role a project defines. The reads a sub-agent has pass. Each flai MCP tool, flai command, and file edit (files, a folder it may edit under) the file lists passes, under the condition an entry names; one inside a permissions entry passes only while its setting is on in the system-flow.yaml of the project the hook runs in, read at each call: orchestration.permissions.&lt;p&gt; for the orchestrator, roles.&lt;name&gt;.permissions.&lt;p&gt; for any other role. An entry flai check reports as roles.grant is never granted. Everything else is refused, naming the role, the rule, and the file, and telling it to ask the operator with thread\_open on the item. A shell command that writes a file is held to its files as an edit is, as above. A built-in role with no file in the project is held to flai's baseline copy of it. A defined role with no file or whose project cannot be read, and any role whose own file does not parse, fail closed: reads pass, and every write is refused, naming the file and flai check. A thread condition passes only a --by naming the role itself. A refusal of a built-in role's is worded as before the files held it. The role's sub-agents are held as any sub-agent is. The paragraphs below are what the baseline files list.
 

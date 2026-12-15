@@ -14,6 +14,7 @@
 package itemedit
 
 import (
+	"cmp"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -61,6 +62,10 @@ type Change struct {
 	// first, so that with both the edit replaces it.
 	Forecast      *ForecastEdit
 	ClearForecast bool
+	// Waivers waives a story's acceptance criteria or ends their waivers
+	// (S-0969): the operator's alone, so only flai criteria waive and unwaive
+	// set it.
+	Waivers *WaiversEdit
 }
 
 // CostOfDelayEdit changes keys of a cost of delay: a nil key is left as it
@@ -112,6 +117,7 @@ type View struct {
 	CostOfDelay *workitem.CostOfDelay `json:"cost_of_delay,omitempty"`
 	Forecast    *workitem.Forecast    `json:"forecast,omitempty"`
 	Finalized   *workitem.Finalized   `json:"finalized,omitempty"` // who finalized a story that was a draft (S-0201)
+	Waivers     []workitem.Waiver     `json:"waivers,omitempty"`   // the criteria the operator waived (S-0969)
 	Currency    string                `json:"currency"`
 	Body        string                `json:"body"` // below the heading
 	Path        string                `json:"path"`
@@ -134,7 +140,7 @@ type Result struct {
 	ID          string          `json:"id"`
 	Path        string          `json:"path"`
 	Hash        string          `json:"hash"`
-	Changed     []string        `json:"changed"` // title, nature, tags, topics, touches, after, agent, draft, cost_of_delay, forecast, parent, goal, criteria, notes, body
+	Changed     []string        `json:"changed"` // title, nature, tags, topics, touches, after, agent, draft, cost_of_delay, forecast, waivers, parent, goal, criteria, notes, body
 	Renamed     string          `json:"renamed_from,omitempty"`
 	Files       []string        `json:"files"` // every file written or removed, relative to the checkout
 	Unchanged   bool            `json:"unchanged,omitempty"`
@@ -226,7 +232,7 @@ func Show(repo *workitem.Repo, id string) (*View, error) {
 		return nil, err
 	}
 	v := &View{ID: it.ID, Type: it.Type, Status: it.Status, Title: it.Title, Nature: it.Nature, Tags: orEmpty(it.Tags), Touches: orEmpty(it.Touches), Topics: orEmpty(it.Topics), After: orEmpty(it.After),
-		Parent: it.Parent, Agent: it.Agent, DefaultAgent: repo.Manifest.Agent, Draft: it.Draft, CostOfDelay: it.CostOfDelay, Forecast: it.Forecast, Finalized: it.Finalized,
+		Parent: it.Parent, Agent: it.Agent, DefaultAgent: repo.Manifest.Agent, Draft: it.Draft, CostOfDelay: it.CostOfDelay, Forecast: it.Forecast, Finalized: it.Finalized, Waivers: it.Waivers,
 		Currency: repo.Manifest.Planning.CurrencyCode(), Body: below(it.Body), Path: rel(repo, it.Path), Hash: docedit.Hash(string(data)), Natures: workitem.Natures, Parents: []Option{}}
 	flow := repo.Flow()
 	v.Editable, v.Reason = editableIn(flow, it)
@@ -533,6 +539,15 @@ func Apply(repo *workitem.Repo, r execx.Runner, id string, ch Change, opt Option
 	planned, err := applyPlanning(it, ch, opt, repo.Manifest.Planning.CurrencyCode())
 	if err != nil {
 		return nil, err
+	}
+	if ch.Waivers != nil {
+		waived, err := applyWaivers(it, *ch.Waivers, cmp.Or(opt.By, "agent"), opt.Now.UTC().Format(workitem.TimeFormat))
+		if err != nil {
+			return nil, err
+		}
+		if waived {
+			planned = append(planned, "waivers")
+		}
 	}
 	// an item that was valid stays so; one that was not is the check's to
 	// judge, by what the change adds

@@ -134,6 +134,7 @@ var fieldTypes = map[string][]string{
 	"finalized":     {Story},
 	"forecast":      {Story},
 	"topics":        {Epic, Story},
+	"waivers":       {Story},
 }
 
 // Carries reports whether an item of type typ may carry the field: true for

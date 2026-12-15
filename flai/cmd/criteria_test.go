@@ -152,3 +152,62 @@ func TestCriteriaRefusals(t *testing.T) {
 		t.Errorf("an archived item: %d %s", code, errOut)
 	}
 }
+
+// S-0969: waive records the operator's approval with its reason, committed
+// alone, and list, show, and unwaive follow it.
+func TestCriteriaWaiveAndUnwaive(t *testing.T) {
+	root, file := criteriaProject(t)
+	noAgentEnv(t)
+	out, errOut, code := runIn(t, root, "criteria", "waive", "S-0001", "1,3", "--reason", "only the host shows it", "--by", "alex", "--autocommit")
+	if code != 0 || !strings.HasPrefix(out, "S-0001: waived 1, 3\n  committed ") || !strings.Contains(out, "  1 [ ] it works\n      waived by alex at ") || !strings.Contains(out, ": only the host shows it\n  2 [x] it is fast\n") {
+		t.Fatalf("waive: %d %q %s", code, out, errOut)
+	}
+	if s := read(t, file); !strings.Contains(s, "waivers:\n  - criterion: it works\n    reason: only the host shows it\n    by: alex\n    at: ") || !strings.Contains(s, "- [ ] it works\n") {
+		t.Errorf("the story:\n%s", s)
+	}
+	if out, _, _ := runIn(t, root, "show", "S-0001"); !strings.Contains(out, "  criterion 1 waived by alex at ") {
+		t.Errorf("show: %s", out)
+	}
+	if out, _, _ := runIn(t, root, "criteria", "list", "S-0001", "--json"); !strings.Contains(out, `"reason": "only the host shows it"`) {
+		t.Errorf("list --json: %s", out)
+	}
+	if out, errOut, code := runIn(t, root, "criteria", "unwaive", "S-0001", "1"); code != 0 || !strings.HasPrefix(out, "S-0001: unwaived 1\n") || strings.Count(read(t, file), "- criterion:") != 1 {
+		t.Errorf("unwaive: %d %q %s", code, out, errOut)
+	}
+	if _, errOut, code := runIn(t, root, "criteria", "waive", "S-0001", "1"); code != 1 || !strings.Contains(errOut, "a waiver needs a reason") {
+		t.Errorf("no reason: %d %s", code, errOut)
+	}
+	if _, errOut, code := runIn(t, root, "criteria", "waive", "S-0001", "1", "--reason", "r", "--hash", strings.Repeat("a", 64)); code != exitDocConflict {
+		t.Errorf("another hash: %d %s", code, errOut)
+	}
+}
+
+// S-0969, ADR-0379: no session flai serve started waives a criterion or ends a
+// waiver, the orchestrator's included, and nothing is written.
+func TestCriteriaWaiveIsTheOperators(t *testing.T) {
+	root, file := criteriaProject(t)
+	before := read(t, file)
+	for _, env := range [][2]string{{"FLAI_STARTED_BY", "flai-serve"}, {"FLAI_STORY", "S-0001"}, {"FLAI_ROLE", "orchestrate"}} {
+		t.Run(env[0], func(t *testing.T) {
+			noAgentEnv(t)
+			t.Setenv(env[0], env[1])
+			for _, args := range [][]string{{"waive", "S-0001", "1", "--reason", "r"}, {"unwaive", "S-0001", "1"}} {
+				_, errOut, code := runIn(t, root, append([]string{"criteria"}, args...)...)
+				if code != 1 || !strings.Contains(errOut, "flai criteria "+args[0]+" is the operator's") || !strings.Contains(errOut, "operator_only") {
+					t.Errorf("%v: %d %s", args, code, errOut)
+				}
+			}
+		})
+	}
+	if read(t, file) != before {
+		t.Error("a refused waiver changed the story")
+	}
+}
+
+// noAgentEnv clears what says flai serve started the session the tests run in.
+func noAgentEnv(t *testing.T) {
+	t.Helper()
+	for _, k := range []string{"FLAI_STARTED_BY", "FLAI_STORY", "FLAI_ROLE"} {
+		t.Setenv(k, "")
+	}
+}

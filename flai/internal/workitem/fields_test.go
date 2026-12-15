@@ -45,6 +45,8 @@ func TestFieldsFileIsTheCode(t *testing.T) {
 		"item.cost_of_delay.inputs: " + strings.Join(workitem.KnownFields(workitem.CostInputs{}), " "),
 		"item.forecast: " + strings.Join(workitem.KnownFields(workitem.Forecast{}), " "),
 		"item.finalized: " + strings.Join(workitem.KnownFields(workitem.Finalized{}), " "),
+		// and the entries of a story's waivers (S-0969)
+		"item.waivers: " + strings.Join(workitem.KnownFields(workitem.Waiver{}), " "),
 		// the usage block, its models, and its strategic entries (S-0225),
 		// likewise
 		"item.usage: " + strings.Join(workitem.KnownFields(usage.Usage{}), " "),

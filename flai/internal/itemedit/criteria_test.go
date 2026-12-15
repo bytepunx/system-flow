@@ -367,3 +367,85 @@ func mustGet(t *testing.T, repo *workitem.Repo, id string) *workitem.Item {
 	}
 	return it
 }
+
+// S-0969: a waiver records the criterion by its words, the reason, who, and
+// when, leaves the body as it was, and tells agents the waivers changed; a
+// new reason replaces it, unwaiving ends it, and a write drops one whose
+// criterion was reworded.
+func TestApplyWaivesAndUnwaivesACriterion(t *testing.T) {
+	repo, a, _, _, _ := raceRepo(t)
+	now := time.Date(2026, 10, 1, 10, 0, 0, 0, time.UTC)
+	waivers := func(e WaiversEdit, by string) (*Result, []workitem.Waiver) {
+		t.Helper()
+		res, err := Apply(repo, nil, a.ID, Change{Waivers: &e}, Options{By: by, Now: now, NoCommit: true})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return res, mustGet(t, repo, a.ID).Waivers
+	}
+	body := mustGet(t, repo, a.ID).Body
+	words := Criteria(body)[0].Text
+	res, got := waivers(WaiversEdit{Waive: []int{1}, Reason: " the host shows it "}, "alex")
+	want := []workitem.Waiver{{Criterion: words, Reason: "the host shows it", By: "alex", At: "2026-10-01T10:00:00Z"}}
+	if !reflect.DeepEqual(got, want) || !reflect.DeepEqual(res.Changed, []string{"waivers"}) {
+		t.Errorf("waived: %+v, changed %v", got, res.Changed)
+	}
+	if after := mustGet(t, repo, a.ID).Body; after != body {
+		t.Errorf("a waiver changed the body:\n%s", after)
+	}
+	if v, err := Show(repo, a.ID); err != nil || !reflect.DeepEqual(v.Waivers, want) || CriteriaOf(v.Body, v.Waivers)[0].Waived == nil {
+		t.Errorf("Show: %+v %v", v, err)
+	}
+	if res, _ := waivers(WaiversEdit{Waive: []int{1}, Reason: "the host shows it"}, "bea"); !res.Unchanged {
+		t.Error("the same waiver again is a change")
+	}
+	if _, got := waivers(WaiversEdit{Waive: []int{1}, Reason: "another"}, "bea"); len(got) != 1 || got[0].Reason != "another" || got[0].By != "bea" {
+		t.Errorf("waived for another reason: %+v", got)
+	}
+	// reworded by an edit of the body, the waiver no longer holds, and the
+	// next write drops it
+	reworded := strings.Replace(below(body), "- [ ] "+words, "- [ ] "+words+", twice", 1)
+	if _, err := Apply(repo, nil, a.ID, Change{Body: &reworded}, Options{By: "agent", Now: now, NoCommit: true}); err != nil {
+		t.Fatal(err)
+	}
+	it := mustGet(t, repo, a.ID)
+	if CriteriaOf(it.Body, it.Waivers)[0].Waived != nil {
+		t.Error("a reworded criterion is still waived")
+	}
+	if _, got := waivers(WaiversEdit{Waive: []int{1}, Reason: "now this"}, "alex"); len(got) != 1 || got[0].Criterion != words+", twice" {
+		t.Errorf("the waivers after a rewording: %+v", got)
+	}
+	if _, got := waivers(WaiversEdit{Unwaive: []int{1}}, "alex"); len(got) != 0 {
+		t.Errorf("unwaived: %+v", got)
+	}
+	if res, _ := waivers(WaiversEdit{Unwaive: []int{1}}, "alex"); !res.Unchanged {
+		t.Error("ending a waiver there is not is a change")
+	}
+}
+
+// S-0969: what cannot be waived is the caller's mistake, and writes nothing.
+func TestApplyRefusesAWaiverItCannotRecord(t *testing.T) {
+	story := func() *workitem.Item { return &workitem.Item{ID: "S-0001", Type: workitem.Story, Body: storyBody} }
+	for name, c := range map[string]struct {
+		it   *workitem.Item
+		edit WaiversEdit
+		want string
+	}{
+		"no such number":   {story(), WaiversEdit{Waive: []int{4}, Reason: "r"}, "there is no acceptance criterion 4: there are 3"},
+		"a ticked one":     {story(), WaiversEdit{Waive: []int{1, 2}, Reason: "r"}, "acceptance criterion 2 is ticked"},
+		"no reason":        {story(), WaiversEdit{Waive: []int{1}, Reason: "  "}, "a waiver needs a reason"},
+		"a reason of two":  {story(), WaiversEdit{Waive: []int{1}, Reason: "a\nb"}, "one line"},
+		"no number":        {story(), WaiversEdit{}, "name the acceptance criteria"},
+		"both":             {story(), WaiversEdit{Waive: []int{1}, Unwaive: []int{1}, Reason: "r"}, "both to waive and to unwaive"},
+		"a task":           {&workitem.Item{ID: "T-0001", Type: workitem.Task, Body: storyBody}, WaiversEdit{Waive: []int{1}, Reason: "r"}, "only a story's"},
+		"without criteria": {&workitem.Item{ID: "S-0001", Type: workitem.Story}, WaiversEdit{Waive: []int{1}, Reason: "r"}, "no acceptance criteria"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			_, err := applyWaivers(c.it, c.edit, "alex", "2026-10-01T10:00:00Z")
+			var inv *InvalidError
+			if !errors.As(err, &inv) || !strings.Contains(inv.Error(), c.want) || len(c.it.Waivers) != 0 {
+				t.Errorf("err %v, waivers %+v, want %q", err, c.it.Waivers, c.want)
+			}
+		})
+	}
+}
