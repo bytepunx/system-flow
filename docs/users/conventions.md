@@ -1,6 +1,6 @@
 ---
 title: Conventions guide
-updated: 2026-11-28
+updated: 2026-12-15
 status: active
 ---
 
@@ -122,7 +122,7 @@ The file also names the test suites each step runs. A worked example, with the s
 
 Blocked is not a state. A blocked item keeps its column and carries a timestamped interval with a reason, so blocked time is measured apart from the time the item spends in its column.
 
-A story needs acceptance criteria, as at least one checkbox, to be `ready`. It needs no tasks until it is `in-progress`: the agent that starts it writes them. It cannot go to `review` without at least one task or with anything uncommitted in its worktree, and going there with a criterion unticked is warned of; it cannot go to `done` while a criterion is unticked or a task is still open. An agent ticks each criterion once it has verified it with `flai criteria tick <story> <n>` (MCP `criteria_tick`), never by editing the file ([ADR-0089](../../design/adrs/0089-acceptance-criteria-are-ticked-through-flai-by-number-by-the-story-s-agent-once.md)). Stories and epics always pass through `review`; tasks may go straight from `in-progress` to `done`, because acceptance happens at story level.
+A story needs acceptance criteria, as at least one checkbox, to be `ready`. It needs no tasks until it is `in-progress`: the agent that starts it writes them. It cannot go to `review` without at least one task, with anything uncommitted in its worktree, or with a criterion unticked that you have not waived ([Waiving a criterion](flai.md#waiving-a-criterion)); it cannot go to `done` while a criterion is unticked or a task is still open. An agent ticks each criterion once it has verified it with `flai criteria tick <story> <n>` (MCP `criteria_tick`), never by editing the file, and asks you to waive one it cannot verify ([ADR-0379](../../design/adrs/0379-the-move-to-review-refuses-an-unticked-criterion-the-operator-has-not-waived.md)). Stories and epics always pass through `review`; tasks may go straight from `in-progress` to `done`, because acceptance happens at story level.
 
 ### Files
 

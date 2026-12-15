@@ -1,6 +1,6 @@
 ---
 title: "Runbook: change the board"
-updated: 2026-12-09
+updated: 2026-12-15
 status: active
 ---
 
@@ -50,7 +50,7 @@ The board's states, the moves between them, the rules each move passes, and the 
      # in place of the baseline's in-progress -> review
      - from: in-progress
        to: qa
-       rules: [has-task, no-open-question, clean-worktree, {rule: criteria-ticked, severity: warn}]
+       rules: [has-task, no-open-question, clean-worktree, criteria-ticked]
      - {from: qa, to: review, rules: [kluster-verified]}
      - {from: qa, to: in-progress, effects: [send-back], rules: [reason-given]}
      - {from: qa, to: cancelled, by: [cascade], effects: [cancel], rules: [reason-given]}
@@ -67,6 +67,8 @@ The board's states, the moves between them, the rules each move passes, and the 
 Add the rule's name to the move's `rules`. A rule is a check flai implements; the file names one and cannot define one. The rules, what each checks, the item types it applies to, and its default severity are in ADR-0301 §4. `flai check` lists the names when the file gives one it does not know.
 
 Each rule refuses or warns by default. Set `severity` to change it for one move: `refuse` stops the move, `warn` lets it through and says why.
+
+For example, the baseline's move to review refuses a story with a criterion neither ticked nor waived by you ([Waiving a criterion](../../users/flai.md#waiving-a-criterion)). To let such a story into review with a warning, give `{rule: criteria-ticked, severity: warn}` in that move's `rules`.
 
 ```yaml
   # the pull refuses a held story, where the baseline only warns
@@ -98,7 +100,7 @@ transitions:
   - {from: ready, to: in-progress, effects: [pull], rules: [not-blocked, not-held, task-after]}
   - from: in-progress
     to: review
-    rules: [has-task, no-open-question, clean-worktree, {rule: criteria-ticked, severity: warn}]
+    rules: [has-task, no-open-question, clean-worktree, criteria-ticked]
     verify: [static, behavior]
   - {from: review, to: integration, types: [epic, story], rules: [children-closed, criteria-ticked], verify: [static, behavior]}
   - {from: integration, to: done, types: [epic, story], by: [acceptance], effects: [accept], rules: [children-closed, criteria-ticked, kluster-verified], verify: [static, behavior]}
@@ -210,7 +212,7 @@ transitions:
   # ... the baseline's other moves
   - from: in-progress
     to: review
-    rules: [has-task, no-open-question, clean-worktree, {rule: criteria-ticked, severity: warn}, kluster-verified]
+    rules: [has-task, no-open-question, clean-worktree, criteria-ticked, kluster-verified]
     verify: {suites: [static, behavior], severity: warn}
   - {from: review, to: done, types: [epic, story], by: [acceptance], effects: [accept], rules: [children-closed, criteria-ticked], verify: [static, behavior]}
 verify_at: {batch: [static, behavior], publish: [integration, smoke], ci: all}
@@ -223,7 +225,7 @@ transitions:
   # ... the baseline's other moves
   - from: in-progress
     to: review
-    rules: [has-task, no-open-question, clean-worktree, {rule: criteria-ticked, severity: warn}, kluster-verified]
+    rules: [has-task, no-open-question, clean-worktree, criteria-ticked, kluster-verified]
     verify: {suites: all, severity: warn, when: {integration: ["src/**"], smoke: ["src/**"]}}
   - {from: review, to: done, types: [epic, story], by: [acceptance], effects: [accept], rules: [children-closed, criteria-ticked], verify: {suites: all, when: {integration: ["src/**"], smoke: ["src/**"]}}}
 verify_at: {batch: all, ci: all}
