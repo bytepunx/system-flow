@@ -75,7 +75,7 @@ const reordered = "reordered"
 type orchestrateReason struct {
 	// Kind is the event's kind, reasonAsked, or reasonSchedule.
 	Kind string `json:"kind"`
-	// ID is the item's, the thread's, or "board"; the schedule's expression
+	// ID is the item's, the thread's, or "board"; the schedule as written
 	// for a schedule; empty for asked.
 	ID    string `json:"id,omitempty"`
 	Type  string `json:"type,omitempty"`
@@ -226,7 +226,8 @@ func reasonsSaid(rs []orchestrateReason) string {
 
 // reasonQueue is what flai serve keeps of the orchestrator for one project
 // between looks, and between one flai serve and the next: the reasons that
-// wait for a run, and whether the orchestrate action was on at the last look.
+// wait for a run, whether the orchestrate action was on at the last look, and
+// when a schedule that is a frequency last came round.
 type reasonQueue struct {
 	// On is whether the orchestrate action was on at the last look; a look
 	// that finds it on when this is false finds it turned on.
@@ -240,6 +241,31 @@ type reasonQueue struct {
 	// next (ADR-0209 §5).
 	Taken   []orchestrateReason `json:"taken,omitempty"`
 	Session string              `json:"session,omitempty"`
+	// Schedule is orchestration.schedule while it is a frequency, and Marked
+	// when it last came round, was dropped in the quiet hours, or was set, so
+	// that the next flai serve counts from there (ADR-0378 §2). Both are
+	// empty with a cron expression, which the clock alone says.
+	Schedule string `json:"schedule,omitempty"`
+	Marked   string `json:"marked,omitempty"`
+}
+
+// mark keeps when sched last came round, for a frequency, and forgets what
+// was kept for any other, and for none.
+func (q *reasonQueue) mark(sched *cron.Schedule, at time.Time) {
+	q.Schedule, q.Marked = "", ""
+	if sched != nil && sched.Frequency() {
+		q.Schedule, q.Marked = sched.String(), at.UTC().Format(time.RFC3339)
+	}
+}
+
+// marked is when the schedule spec last came round, as mark kept it; not ok
+// when none is kept, or another schedule's.
+func (q reasonQueue) marked(spec string) (at time.Time, ok bool) {
+	if q.Schedule == "" || q.Schedule != spec {
+		return time.Time{}, false
+	}
+	at, err := time.Parse(time.RFC3339, q.Marked)
+	return at, err == nil
 }
 
 // add queues each reason the queue does not hold yet, stamped queued at
@@ -312,6 +338,11 @@ func (q *reasonQueue) first() {
 	}
 }
 
+// asked says whether the operator's reason is among those queued.
+func (q reasonQueue) asked() bool {
+	return slices.ContainsFunc(q.Reasons, func(r orchestrateReason) bool { return r.Kind == reasonAsked })
+}
+
 // due says whether a run should start for the queue at now: a reason
 // queued, and either an asked one among them or coalesce passed since the
 // first was queued. When one is queued and not due, at is when it will be.
@@ -319,7 +350,7 @@ func (q reasonQueue) due(now time.Time, coalesce time.Duration) (ready bool, at 
 	if len(q.Reasons) == 0 {
 		return false, time.Time{}
 	}
-	if slices.ContainsFunc(q.Reasons, func(r orchestrateReason) bool { return r.Kind == reasonAsked }) {
+	if q.asked() {
 		return true, now
 	}
 	first, err := time.Parse(time.RFC3339, q.First)

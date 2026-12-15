@@ -45,6 +45,12 @@ import (
 // orchestration.run_timeout is stopped at the next look, journalled and
 // logged, and recorded stopped, which is no failure (orchestrate_timeout.go).
 //
+// Inside orchestration.quiet_hours, a span of each day in the host's local
+// time, only the operator's asked starts a run, with every reason queued
+// (ADR-0378). The reasons of events wait for the span's end and start one run
+// then; a time of the schedule's is dropped, unless the schedule has none
+// outside the span (comesRound). A run going when the span starts goes on.
+//
 // The action turned on, or found on at flai serve's first look with no
 // queue kept, queues one asked reason, and none of the catch-up's history.
 // While it is off the schedule keeps up, nothing is queued, and nothing is
@@ -94,6 +100,11 @@ type orchestrator struct {
 	seen string
 	// cadence follows orchestration.schedule.
 	cadence cadence
+	// zone is the time zone orchestration.quiet_hours is in: the host's.
+	zone *time.Location
+	// quietUntil is the end of the quiet hours last logged as holding a
+	// start, so that a look every minute does not log it again.
+	quietUntil time.Time
 	// warned are the failures to read the project warned of, so that a look
 	// every minute does not warn of them again.
 	warned map[string]bool
@@ -105,12 +116,16 @@ type orchestrator struct {
 
 // newOrchestrator is the orchestrator for project e, starting its runs with
 // starter, the project's launcher. orchestration.schedule's times before now
-// do not come round.
+// do not come round, but for a frequency the queue kept the mark of, which
+// goes on from it (ADR-0378 §2).
 func newOrchestrator(o Options, e Entry, starter *launcher) *orchestrator {
 	now := o.Now().UTC()
-	r := &orchestrator{o: o, e: e, starter: starter, cadence: cadence{mark: now}, warned: map[string]bool{}, wake: make(chan struct{}, 1)}
+	r := &orchestrator{o: o, e: e, starter: starter, cadence: cadence{mark: now}, zone: time.Local, warned: map[string]bool{}, wake: make(chan struct{}, 1)}
 	if repo, err := workitem.Open(e.Root); err == nil {
 		r.cadence.see(repo.Manifest.Orchestration.Schedule, now)
+		if mark, ok := o.Dir.reasonQueue(e.Root).marked(r.cadence.spec); ok && mark.Before(now) {
+			r.cadence.mark = mark
+		}
 	}
 	return r
 }
@@ -138,7 +153,8 @@ func queueBatches(o Options, e Entry, m manifest.Manifest) bool {
 // again once it ends; a start that failed with its image job waits for a
 // reason queued after it, which asks for another job (S-0751). A run going
 // past orchestration.run_timeout is stopped
-// (stopOverdue). While the action is off it keeps up with the events and the
+// (stopOverdue). Inside orchestration.quiet_hours only an asked reason starts
+// a run (quiet). While the action is off it keeps up with the events and the
 // schedule and queues nothing, and stops the run going, which also lifts the
 // hold. While the manifest turns the orchestrator's agent off
 // (orchestration.agent.enabled false, ADR-0372 § 4) it keeps up and queues
@@ -210,6 +226,9 @@ func (r *orchestrator) look(ctx context.Context) {
 	case run != nil && run.Outcome == OutcomeFailed && !r.due(run):
 		return
 	}
+	if r.quiet(repo.Manifest.Orchestration, q, now) {
+		return
+	}
 	coalesce, err := repo.Manifest.Orchestration.CoalesceDuration()
 	if err != nil {
 		r.warnOnce("orchestration coalesce not valid", err)
@@ -238,9 +257,10 @@ func (r *orchestrator) gather(repo *workitem.Repo, now time.Time) reasonQueue {
 	items, events := r.catchUp(repo, now)
 	triggers := r.triggers(repo)
 	sched := r.schedule(repo.Manifest.Orchestration, now)
-	due := r.cadence.due(sched, now) && scheduled(triggers)
+	due := r.comesRound(sched, r.quietSpan(repo.Manifest.Orchestration), now) && scheduled(triggers)
 	queued := 0
 	q, err := r.o.Dir.updateReasonQueue(r.e.Root, func(q *reasonQueue) {
+		q.mark(sched, r.cadence.mark)
 		if !q.On {
 			q.On = true
 			queued = q.add(now, askedReason(askedTurnedOn, now))
@@ -260,15 +280,15 @@ func (r *orchestrator) gather(repo *workitem.Repo, now time.Time) reasonQueue {
 	return q
 }
 
-// keepUp, while the action is off, marks the schedule as come round and
-// empties the queue. It reads no events and writes nothing in the project:
+// keepUp, while the action is off, marks the schedule as come round, keeping
+// no mark for the next flai serve, and empties the queue. It reads no events and writes nothing in the project:
 // the look that finds the action turned on takes the catch-up's events since
 // as history and queues asked in their place (gather), so that turned on the
 // orchestrator does not act on the past.
 func (r *orchestrator) keepUp(repo *workitem.Repo, now time.Time) {
 	r.cadence.see(repo.Manifest.Orchestration.Schedule, now)
 	r.cadence.mark = now
-	if _, err := r.o.Dir.updateReasonQueue(r.e.Root, func(q *reasonQueue) { q.On = false; q.clear() }); err != nil {
+	if _, err := r.o.Dir.updateReasonQueue(r.e.Root, func(q *reasonQueue) { q.On = false; q.clear(); q.mark(nil, now) }); err != nil {
 		r.starter.warn("orchestrator reasons not kept", "err", err)
 	}
 }
@@ -312,6 +332,65 @@ func (r *orchestrator) schedule(o manifest.Orchestration, now time.Time) *cron.S
 		return nil
 	}
 	return sched
+}
+
+// quietSpan is orchestration.quiet_hours parsed, the span that contains no
+// time when it is unset or cannot be parsed, which is warned of once.
+func (r *orchestrator) quietSpan(o manifest.Orchestration) cron.Span {
+	span, err := o.QuietSpan()
+	if err != nil {
+		r.warnOnce("orchestration quiet hours not valid", err)
+	}
+	return span
+}
+
+// quiet says whether orchestration.quiet_hours hold the orchestrator at now:
+// inside the span, with no asked reason in q, it starts nothing. The reasons
+// queued then wait for the span's end, when the loop is woken for them, and
+// the hold is logged once a span.
+func (r *orchestrator) quiet(o manifest.Orchestration, q reasonQueue, now time.Time) bool {
+	span, local := r.quietSpan(o), now.In(r.zone)
+	if !span.Contains(local) || q.asked() {
+		return false
+	}
+	if len(q.Reasons) == 0 {
+		return true
+	}
+	end := span.End(local)
+	r.wakeIn(end.Sub(now))
+	if !end.Equal(r.quietUntil) {
+		r.quietUntil = end
+		r.starter.log("orchestrator held for quiet hours", "quiet_hours", span.String(), "until", end.Format(time.RFC3339), "waiting", len(q.Reasons))
+	}
+	return true
+}
+
+// scheduleAhead is how far ahead a schedule's times are looked at for one
+// outside the quiet hours: a week of them, and a day more.
+const scheduleAhead = 8 * 24 * time.Hour
+
+// comesRound says whether sched comes round at now. A time inside the quiet
+// hours is dropped: it is marked as come round and is no reason. But when the
+// schedule's next time, and every other within scheduleAhead, is inside them
+// too, dropping would silence it for good, so it stays due and comes round at
+// their end (ADR-0378 §8).
+func (r *orchestrator) comesRound(sched *cron.Schedule, quiet cron.Span, now time.Time) bool {
+	if !quiet.Contains(now.In(r.zone)) {
+		return r.cadence.due(sched, now)
+	}
+	if sched == nil || !scheduleDue(*sched, r.cadence.mark, now) {
+		return false
+	}
+	for next := sched.Next(now); !next.IsZero(); next = sched.Next(next) {
+		if !quiet.Contains(next.In(r.zone)) {
+			r.cadence.mark = now
+			break
+		}
+		if next.Sub(now) > scheduleAhead {
+			break
+		}
+	}
+	return false
 }
 
 // wakeIn has the serving loop look again in d, when the reasons queued come
