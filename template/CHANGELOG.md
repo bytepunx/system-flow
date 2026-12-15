@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+## 1.1.77 - 2026-12-15
+
+- S-0969 Stories should not reach review with unaccepted criteria (patch).
 - S-0969 The move to review refuses a criterion neither ticked nor waived: `design/workflows/board.md` names `criteria-ticked` there at its default, `refuse`, and `work-management.md` has the story's agent ask the operator, on a thread opened `operator_only`, to waive one it cannot verify. Only the operator waives, with `flai criteria waive <story> <n> --reason "<why>"` or from the dashboard. A project that keeps the warning gives `{rule: criteria-ticked, severity: warn}`. Upgrade flai to the release that carries S-0969 with it: an older flai refuses the move with no waiver to give (minor, ADR-0379).
 
 ## 1.1.76 - 2026-12-14
