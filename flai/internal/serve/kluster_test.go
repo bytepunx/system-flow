@@ -484,7 +484,7 @@ func (lab *klusterLab) inReview(title, head string) string {
 		lab.t.Fatal(err)
 	}
 	data, _ := os.ReadFile(st.Path)
-	if err := os.WriteFile(st.Path, []byte(strings.Replace(string(data), "## Acceptance criteria\n", "## Acceptance criteria\n- [ ] deploys\n", 1)), 0o644); err != nil {
+	if err := os.WriteFile(st.Path, []byte(strings.Replace(string(data), "## Acceptance criteria\n", "## Acceptance criteria\n- [x] deploys\n", 1)), 0o644); err != nil {
 		lab.t.Fatal(err)
 	}
 	lab.move(st.ID, workitem.Ready)

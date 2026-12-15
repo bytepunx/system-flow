@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 
@@ -46,6 +47,10 @@ type KlusterVerdict struct {
 	// Refusal is what a refusal of the move says after "rule: ", and Warning
 	// what a warning of it says, of a namespace that did not pass.
 	Refusal, Warning string
+	// Summary is what the namespace shows at the head, whether it passed or
+	// not: the criteria-ticked rule adds it to what it says of a criterion
+	// left unticked, which may be one only the namespace shows.
+	Summary string
 }
 
 // KlusterCheck answers the kluster-verified rule for a story. The namespace's
@@ -154,6 +159,55 @@ type moveCheck struct {
 	to    string
 	opt   MoveOptions
 	holds *Holds
+	// namespace is the answer of opt.Kluster once asked.
+	namespace *klusterAnswered
+}
+
+// klusterAnswered is what a KlusterCheck answered.
+type klusterAnswered struct {
+	verdict KlusterVerdict
+	err     error
+}
+
+// kluster asks the move's KlusterCheck of the story once a move, however many
+// rules read it. With no check it answers a verdict that does not apply.
+func (c *moveCheck) kluster() (KlusterVerdict, error) {
+	if c.opt.Kluster == nil {
+		return KlusterVerdict{}, nil
+	}
+	if c.namespace == nil {
+		v, err := c.opt.Kluster(c.it.ID)
+		c.namespace = &klusterAnswered{verdict: v, err: err}
+	}
+	return c.namespace.verdict, c.namespace.err
+}
+
+// namespaceClause is "; " and what the story's kluster namespace shows, where
+// the transition has the kluster-verified rule judge it, and "" where it does
+// not or the check could not be made, which that rule says itself.
+func (c *moveCheck) namespaceClause() string {
+	if !slices.ContainsFunc(c.t.Rules, func(ref workflow.RuleRef) bool { return ref.Rule == workflow.RuleKlusterVerified }) {
+		return ""
+	}
+	v, err := c.kluster()
+	if err != nil || !v.Applies || v.Summary == "" {
+		return ""
+	}
+	return "; " + v.Summary
+}
+
+// openCriteria is the numbers of the criteria that hold the move: those
+// unticked, but for one the operator waived, which holds only a move into a
+// state of the accepted kind (S-0969, ADR-0379).
+func (c *moveCheck) openCriteria() []string {
+	accepted := c.wf.Kind(c.to) == workflow.KindAccepted
+	var open []string
+	for _, b := range Boxes(c.it.Body) {
+		if !b.Ticked && (accepted || WaiverOf(c.it.Waivers, b.Text) == nil) {
+			open = append(open, strconv.Itoa(b.N))
+		}
+	}
+	return open
 }
 
 // heldBy is why the story is held, or nil, reading the holds once a move.
@@ -227,26 +281,33 @@ var ruleChecks = map[string]func(c *moveCheck) *finding{
 		}
 		return found("%s", c.r.UncommittedRule(c.it.ID, dirty, "it goes to "+c.to))
 	},
-	// The operator reads the ticks as what the agent verified (S-0282), so
-	// the baseline warns of an unticked box at review and refuses it at done.
+	// The operator reads the ticks as what the agent verified (S-0282), so a
+	// story goes to review with a box unticked only on the operator's
+	// approval, a waiver, and to done with none (S-0969, ADR-0379).
 	workflow.RuleCriteriaTicked: func(c *moveCheck) *finding {
-		open := uncheckedCount(c.it.Body)
-		if open == 0 {
+		open := c.openCriteria()
+		if len(open) == 0 {
 			return nil
 		}
-		return &finding{
-			refusal: fmt.Sprintf("%s has unchecked acceptance criteria", c.it.ID),
-			warning: fmt.Sprintf("%s goes to %s with unticked acceptance criteria (%d of %d): tick each one verified with flai criteria tick %s <n>, and say in its notes why any other is left unticked", c.it.ID, c.to, open, CriteriaCount(c.it.Body), c.it.ID),
+		which := "acceptance criterion " + open[0] + " is"
+		if len(open) > 1 {
+			which = "acceptance criteria " + strings.Join(open, ", ") + " are"
 		}
+		clause := c.namespaceClause()
+		f := &finding{
+			refusal: fmt.Sprintf("%s cannot go to %s while %s neither ticked nor waived: tick each one you verified with flai criteria tick %s <n>; for one you cannot verify, say why in the story's notes and ask the operator, on a thread on the story opened operator_only, to waive it with flai criteria waive %s <n> --reason \"<why>\" (ADR-0379)%s", c.it.ID, c.to, which, c.it.ID, c.it.ID, clause),
+			warning: fmt.Sprintf("%s goes to %s with unticked acceptance criteria (%d of %d): tick each one verified with flai criteria tick %s <n>, and say in its notes why any other is left unticked%s", c.it.ID, c.to, len(open), CriteriaCount(c.it.Body), c.it.ID, clause),
+		}
+		if c.wf.Kind(c.to) == workflow.KindAccepted {
+			f.refusal = fmt.Sprintf("%s has unchecked acceptance criteria", c.it.ID)
+		}
+		return f
 	},
 	// The namespace's record is the host's, not the repository's: the move's
 	// KlusterCheck reads it, and a cluster that is not there never holds a
 	// story (ADR-0312 §5).
 	workflow.RuleKlusterVerified: func(c *moveCheck) *finding {
-		if c.opt.Kluster == nil {
-			return nil
-		}
-		v, err := c.opt.Kluster(c.it.ID)
+		v, err := c.kluster()
 		switch {
 		case err != nil:
 			return &finding{warning: fmt.Sprintf("%s went to %s, but what its kluster namespace shows at its head was not read: %v", c.it.ID, c.to, err), unchecked: true}
@@ -524,7 +585,6 @@ func unblockAt(it *Item, b Block, now time.Time) string {
 var (
 	criteriaHeading = regexp.MustCompile(`(?m)^## Acceptance criteria\s*$`)
 	checkbox        = regexp.MustCompile(`(?m)^\s*- \[[ xX]\] \S`)
-	unchecked       = regexp.MustCompile(`(?m)^\s*- \[ \] \S`)
 )
 
 func criteriaSection(body string) string {
@@ -541,12 +601,6 @@ func criteriaSection(body string) string {
 
 func hasCriteria(body string) bool {
 	return checkbox.MatchString(criteriaSection(body))
-}
-
-// uncheckedCount is the number of unticked checkbox lines in a body's
-// "## Acceptance criteria" section; CriteriaCount counts them all.
-func uncheckedCount(body string) int {
-	return len(unchecked.FindAllString(criteriaSection(body), -1))
 }
 
 // appendNote adds a line under "## Notes", creating the section if missing.

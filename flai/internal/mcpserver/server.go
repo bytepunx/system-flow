@@ -362,7 +362,7 @@ func New(opt Options) *mcp.Server {
 	one := single{s}
 	srv := mcp.NewServer(&mcp.Implementation{Name: "flai", Title: "system-flow repository", Version: opt.Version}, &mcp.ServerOptions{
 		SchemaCache:  opt.schemas(),
-		Instructions: "This server is the agent's view of a system-flow repository. Call inbox at the start of every turn or session and before moving a story to review: it lists threads awaiting you, those you take part in or on your own story (ADR-0181), and in the orchestrator's role those awaiting the operator too, the stories ready to pull in pull order, and what others changed since you last looked (at most 50 changes, the newest; changes_omitted counts older ones that are not reported again; your first look covers the last 24 hours of stories and epics only, so use board and item_get for how things stand). Stories are yours to pull without being told. Whenever you have no story of your own in progress, call wait_for_work and do what it answers: pull the story it names with story_start, which moves it to in-progress, opens its narrative, branch, and worktree, primes it, and answers your inbox in one call (if story_start says the story is in progress already, another agent pulled it first: call wait_for_work again), answer the threads it names, or go back to your own story. It answers as soon as a story is ready, the in-progress limit leaves room, and review is under its limit, and waits otherwise; when it times out, call it again, so that an idle agent is always waiting for the next story rather than stopping. An agent that ends its turn instead calls inbox when it starts again, and nothing in between is lost; wait_for_events reports every change, for an agent that wants the changes themselves. A story's agent that flai serve started, whose story has a question of its own open to the designer or a conversation awaiting another story's reply, no message it owes a reply, and no task in progress, gets end and why from wait_for_events at once instead of a wait: write the narrative's Current state and Next steps with stream_state and end the session, and flai serve starts it again when the question is answered, the reply comes, or a new message to its story comes. The orchestrator flai serve starts for reasons gets end with why reasons done at once: end the session. Reply to threads with thread_reply and ask the designer questions with thread_open. " + primeInstructions + " " + taskDoneInstructions + " Commit everything in a story's worktree before you move it to review: item_move refuses a story whose worktree has uncommitted changes, because the operator cannot accept it. Stories are accepted by the operator only: item_move refuses to move a story or epic to done. A change of kind edited means someone changed an item's own words with flai edit or from the dashboard, and to names what (title, nature, tags, topics, touches, after, agent, parent, draft, cost_of_delay, forecast, goal, criteria, notes, body): if it is your story, read it again with item_get before you go on, because its criteria or its title may no longer be what you are working to. A change that says an epic moved following a story means that story's move took its epic along: nothing to do. A change that says an item was cancelled with a parent means the parent was cancelled and took it along: if it is your story or one of its tasks, stop work on it, log that in the narrative, and leave its branch and worktree alone. A change of kind overlapped means a story was accepted (cause) and changed paths (to) that an open story claims: if it is your story, run flai stream sync on it and the tests before you go on. " + overlapInstructions + " " + eventKindsDescription + " Publishing is the operator's: accepted work reaches the remote only when it is published (git fetch, then flai release --pending, or the board's Publish), and you publish only when the operator asks (ADR-0067); inbox's unpublished lists what is accepted and not yet published, for that. When inbox reports flai_outdated, the flai serving you is older than the newest flai release in the project's history and may lack rules the project relies on: tell the designer, who upgrades the host with the command it names, and go on. " + budgetInstructions,
+		Instructions: "This server is the agent's view of a system-flow repository. Call inbox at the start of every turn or session and before moving a story to review: it lists threads awaiting you, those you take part in or on your own story (ADR-0181), and in the orchestrator's role those awaiting the operator too, the stories ready to pull in pull order, and what others changed since you last looked (at most 50 changes, the newest; changes_omitted counts older ones that are not reported again; your first look covers the last 24 hours of stories and epics only, so use board and item_get for how things stand). Stories are yours to pull without being told. Whenever you have no story of your own in progress, call wait_for_work and do what it answers: pull the story it names with story_start, which moves it to in-progress, opens its narrative, branch, and worktree, primes it, and answers your inbox in one call (if story_start says the story is in progress already, another agent pulled it first: call wait_for_work again), answer the threads it names, or go back to your own story. It answers as soon as a story is ready, the in-progress limit leaves room, and review is under its limit, and waits otherwise; when it times out, call it again, so that an idle agent is always waiting for the next story rather than stopping. An agent that ends its turn instead calls inbox when it starts again, and nothing in between is lost; wait_for_events reports every change, for an agent that wants the changes themselves. A story's agent that flai serve started, whose story has a question of its own open to the designer or a conversation awaiting another story's reply, no message it owes a reply, and no task in progress, gets end and why from wait_for_events at once instead of a wait: write the narrative's Current state and Next steps with stream_state and end the session, and flai serve starts it again when the question is answered, the reply comes, or a new message to its story comes. The orchestrator flai serve starts for reasons gets end with why reasons done at once: end the session. Reply to threads with thread_reply and ask the designer questions with thread_open. " + primeInstructions + " " + taskDoneInstructions + " Commit everything in a story's worktree before you move it to review: item_move refuses a story whose worktree has uncommitted changes, because the operator cannot accept it. Stories are accepted by the operator only: item_move refuses to move a story or epic to done. A change of kind edited means someone changed an item's own words with flai edit or from the dashboard, and to names what (title, nature, tags, topics, touches, after, agent, parent, draft, cost_of_delay, forecast, waivers, goal, criteria, notes, body): if it is your story, read it again with item_get before you go on, because its criteria or its title may no longer be what you are working to. A change that says an epic moved following a story means that story's move took its epic along: nothing to do. A change that says an item was cancelled with a parent means the parent was cancelled and took it along: if it is your story or one of its tasks, stop work on it, log that in the narrative, and leave its branch and worktree alone. A change of kind overlapped means a story was accepted (cause) and changed paths (to) that an open story claims: if it is your story, run flai stream sync on it and the tests before you go on. " + overlapInstructions + " " + eventKindsDescription + " Publishing is the operator's: accepted work reaches the remote only when it is published (git fetch, then flai release --pending, or the board's Publish), and you publish only when the operator asks (ADR-0067); inbox's unpublished lists what is accepted and not yet published, for that. When inbox reports flai_outdated, the flai serving you is older than the newest flai release in the project's history and may lack rules the project relies on: tell the designer, who upgrades the host with the command it names, and go on. " + budgetInstructions,
 	})
 	srv.AddReceivingMiddleware(timing(opt.Logger, nil, opt.Slow), followFlow(one))
 	mcp.AddTool(srv, &mcp.Tool{Name: "inbox", Description: inboxDescription}, route(one, (*server).inbox))
@@ -866,7 +866,7 @@ func (s *server) itemMove(_ context.Context, _ *mcp.CallToolRequest, in ItemMove
 	if err != nil {
 		return nil, ItemMoveOut{}, err
 	}
-	warnings := k.Warnings(it, res.Warnings)
+	warnings := res.Warnings
 	if warnings == nil {
 		warnings = []string{}
 	}
@@ -928,12 +928,6 @@ func (s *server) mover() string {
 // configuration; an error says the configuration could not be read.
 type HostAction func(action, root string) (bool, error)
 
-// untickedWarning is how workitem's warning of a story going on with
-// unticked acceptance criteria goes on after the story's ID and the state the
-// move goes to, which is review on the baseline and may be another state a
-// project's workflow file names.
-const untickedWarning = " with unticked acceptance criteria ("
-
 // ReviewKluster answers the kluster-verified rule of one move flai move or
 // item_move makes, where its transition names the rule (ADR-0312), from what
 // the story's kluster namespace shows at its branch's head (ADR-0292 §6), in
@@ -945,9 +939,6 @@ type ReviewKluster struct {
 	git  execx.Runner
 	repo *workitem.Repo
 	on   HostAction
-	// read is what the rule read of the namespace, nil until it read
-	// evidence that applies.
-	read *kluster.Evidence
 }
 
 // NewReviewKluster is the ReviewKluster of a move in repo, reading the
@@ -959,8 +950,9 @@ func NewReviewKluster(git execx.Runner, repo *workitem.Repo, on HostAction) *Rev
 
 // Check is the move's workitem.KlusterCheck: a namespace that did not pass
 // at the head is a finding that says what stands and names the commands that
-// deploy and check it; a host action or a record it cannot read is an error,
-// which the move warns of.
+// deploy and check it, and the summary is also what the criteria-ticked rule
+// adds to what it says of an unticked criterion; a host action or a record it
+// cannot read is an error, which the move warns of.
 func (k *ReviewKluster) Check(story string) (workitem.KlusterVerdict, error) {
 	if k.repo.Manifest.Kluster == nil || k.git == nil {
 		return workitem.KlusterVerdict{}, nil
@@ -976,31 +968,14 @@ func (k *ReviewKluster) Check(story string) (workitem.KlusterVerdict, error) {
 	if !e.Applies {
 		return workitem.KlusterVerdict{}, nil
 	}
-	k.read = &e
 	run := klusterRun(e)
 	return workitem.KlusterVerdict{
 		Applies: true,
 		Passed:  e.Passed,
+		Summary: e.Summary(),
 		Refusal: fmt.Sprintf("%s; %s, then move it again (ADR-0312)", e.Summary(), run),
 		Warning: fmt.Sprintf("%s; %s. The move is made all the same: the review deploys what has not passed at the head (ADR-0292)", e.Summary(), run),
 	}, nil
-}
-
-// Warnings is warnings, those of the move, with what the namespace shows
-// added to the warning of unticked acceptance criteria of story it, where
-// the move's rule read it; any other move keeps warnings as they are.
-func (k *ReviewKluster) Warnings(it *workitem.Item, warnings []string) []string {
-	if k.read == nil {
-		return warnings
-	}
-	out := make([]string, 0, len(warnings))
-	for _, w := range warnings {
-		if strings.HasPrefix(w, it.ID+" goes to ") && strings.Contains(w, untickedWarning) {
-			w += "; " + k.read.Summary()
-		}
-		out = append(out, w)
-	}
-	return out
 }
 
 // reviewEvidence is story's kluster evidence in repo's main checkout, with

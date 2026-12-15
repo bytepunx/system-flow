@@ -723,8 +723,9 @@ func TestStoryWithoutTasksMovesUntilReview(t *testing.T) {
 	}
 }
 
-// readyStory creates a story with criteria and moves it to ready as the
-// designer at the given time. It touches a path of its own unless touches
+// readyStory creates a story with its criterion ticked, so that a test may
+// move it to review (S-0969), and moves it to ready as the designer at the
+// given time. It touches a path of its own unless touches
 // are given, so that no open story holds it (S-0128).
 func (f *fixture) readyStory(t *testing.T, title string, at time.Time, touches ...string) *workitem.Item {
 	t.Helper()
@@ -736,7 +737,7 @@ func (f *fixture) readyStory(t *testing.T, title string, at time.Time, touches .
 		t.Fatal(err)
 	}
 	data, _ := os.ReadFile(s.Path)
-	_ = os.WriteFile(s.Path, []byte(strings.Replace(string(data), "## Acceptance criteria\n", "## Acceptance criteria\n- [ ] works\n", 1)), 0o644)
+	_ = os.WriteFile(s.Path, []byte(strings.Replace(string(data), "## Acceptance criteria\n", "## Acceptance criteria\n- [x] works\n", 1)), 0o644)
 	s, _ = f.repo.Get(s.ID)
 	if _, err := f.repo.Transition(s, workitem.Ready, "alex", "", at); err != nil {
 		t.Fatal(err)
@@ -2443,14 +2444,14 @@ func TestBoardToolCarriesTheMergeQueue(t *testing.T) {
 	}
 	ready := f.readyStory(t, "Ready to land", t0)
 	branches = append(branches, "story/"+ready.ID)
-	body, err := os.ReadFile(ready.Path)
-	if err != nil {
-		t.Fatal(err)
-	}
-	_ = os.WriteFile(ready.Path, []byte(strings.ReplaceAll(string(body), "- [ ]", "- [x]")), 0o644)
 	toReview(ready, t0.Add(time.Hour))
 	half := f.readyStory(t, "Half done", t0)
 	toReview(half, t0.Add(2*time.Hour))
+	body, err := os.ReadFile(half.Path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_ = os.WriteFile(half.Path, []byte(strings.ReplaceAll(string(body), "- [x] works", "- [ ] works")), 0o644)
 	if err := verify.SaveReport(f.repo, verify.Report{Story: ready.ID, Commit: head, Passed: true}); err != nil {
 		t.Fatal(err)
 	}

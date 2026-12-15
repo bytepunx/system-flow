@@ -1476,7 +1476,8 @@ func TestAnAnsweredInstanceRunsItsBlockedStepAgain(t *testing.T) {
 
 // S-0282, ADR-0089: every run working a story is told to tick each acceptance
 // criterion through flai once it has verified it, never by editing the
-// story's file; a full run is also told to ask each task sub-agent which
+// story's file, and to ask the operator to waive one it cannot (S-0969,
+// ADR-0379); a full run is also told to ask each task sub-agent which
 // criteria its task meets and to tick them after its review.
 func TestThePromptSaysHowCriteriaAreTicked(t *testing.T) {
 	r := req(&manifest.Agent{Harness: ClaudeCode})
@@ -1485,7 +1486,8 @@ func TestThePromptSaysHowCriteriaAreTicked(t *testing.T) {
 	for _, p := range []string{mustPrompt(t, r), mustPrompt(t, answered)} {
 		for _, w := range []string{
 			"Tick each acceptance criterion with flai criteria tick S-0104 <n> (or the flai MCP tool criteria_tick) as soon as you have verified it, never by editing S-0104's file",
-			"leave one you cannot verify here unticked and say why in S-0104's notes",
+			"leave one you cannot verify here unticked, say why in S-0104's notes, and ask the operator to waive it, with the flai MCP tool thread_open on S-0104 with operator_only",
+			"the move to review refuses a criterion neither ticked nor waived, and only the operator waives one",
 		} {
 			if !strings.Contains(p, w) {
 				t.Errorf("prompt lacks %q:\n%s", w, p)
@@ -2403,8 +2405,8 @@ func TestTheOrchestratorsPromptMarksARecommendationForTheOperatorAlone(t *testin
 		}
 	}
 	for who, o := range map[string]string{"a story's agent": mustPrompt(t, req(nil)), "an epic's planner": mustPrompt(t, planReq("E-0016", nil)), "a story's planner": mustPrompt(t, planReq("S-0208", nil))} {
-		if strings.Contains(o, "operator_only") || strings.Contains(o, "confirm_after") {
-			t.Errorf("%s's prompt names operator_only or confirm_after:\n%s", who, o)
+		if strings.Contains(o, "give thread_reply operator_only") || strings.Contains(o, "confirm_after") {
+			t.Errorf("%s's prompt tells it to mark a recommendation operator_only, or names confirm_after:\n%s", who, o)
 		}
 	}
 }

@@ -123,6 +123,12 @@ func story(t *testing.T, repo *workitem.Repo, title string, ticks []bool, review
 	if s, err = repo.Get(s.ID); err != nil {
 		t.Fatal(err)
 	}
+	// what is unticked is waived, so that it goes to review (S-0969)
+	for i, tick := range ticks {
+		if !tick {
+			s.Waivers = append(s.Waivers, workitem.Waiver{Criterion: "criterion " + string(rune('a'+i)), Reason: "seen in review", By: "alex", At: t0.UTC().Format(workitem.TimeFormat)})
+		}
+	}
 	for _, st := range []string{workitem.Ready, workitem.InProgress} {
 		if _, err := repo.Transition(s, st, "alex", "", t0); err != nil {
 			t.Fatal(err)

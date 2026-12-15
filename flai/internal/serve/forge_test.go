@@ -299,7 +299,7 @@ func (lab *forgeLab) inReview(title string) string {
 		lab.t.Fatal(err)
 	}
 	data, _ := os.ReadFile(st.Path)
-	if err := os.WriteFile(st.Path, []byte(strings.Replace(string(data), "## Acceptance criteria\n", "## Acceptance criteria\n- [ ] works\n- [ ] pushes\n", 1)), 0o644); err != nil {
+	if err := os.WriteFile(st.Path, []byte(strings.Replace(string(data), "## Acceptance criteria\n", "## Acceptance criteria\n- [x] works\n- [x] pushes\n", 1)), 0o644); err != nil {
 		lab.t.Fatal(err)
 	}
 	lab.move(st.ID, workitem.Ready)
@@ -535,7 +535,7 @@ func TestFlaiServePushesAStoryInReviewToABareRemote(t *testing.T) {
 	first := commit(wt, "one.md")
 	st := lab.look()
 	pr, ok := lab.forge.pr(branch)
-	if st.Outcome != ForgePushed || onOrigin() != first || !ok || pr.Number != 1 || pr.Base != "main" || pr.Title != "["+lab.story+"] Pushed" || !strings.Contains(pr.Body, "- [ ] works") {
+	if st.Outcome != ForgePushed || onOrigin() != first || !ok || pr.Number != 1 || pr.Base != "main" || pr.Title != "["+lab.story+"] Pushed" || !strings.Contains(pr.Body, "- [x] works") {
 		t.Fatalf("the first look: %+v, origin %s, request %+v", st, onOrigin(), pr)
 	}
 
@@ -544,16 +544,16 @@ func TestFlaiServePushesAStoryInReviewToABareRemote(t *testing.T) {
 		t.Fatalf("a look with nothing new: %+v, opens %d", st, lab.forge.opens)
 	}
 
-	// a new commit, and a criterion ticked: pushed, and the same request updated
+	// a new commit, and a criterion unticked: pushed, and the same request updated
 	second := commit(wt, "two.md")
 	it, _ := lab.repo.Get(lab.story)
-	it.Body = strings.Replace(it.Body, "- [ ] works", "- [x] works", 1)
+	it.Body = strings.Replace(it.Body, "- [x] works", "- [ ] works", 1)
 	if err := lab.repo.Save(it); err != nil {
 		t.Fatal(err)
 	}
 	st = lab.look()
 	pr, _ = lab.forge.pr(branch)
-	if st.Outcome != ForgePushed || st.Forced || onOrigin() != second || st.Request != RequestUpdated || pr.Number != 1 || !strings.Contains(pr.Body, "- [x] works") {
+	if st.Outcome != ForgePushed || st.Forced || onOrigin() != second || st.Request != RequestUpdated || pr.Number != 1 || !strings.Contains(pr.Body, "- [ ] works") {
 		t.Fatalf("a new commit: %+v, origin %s, request %+v", st, onOrigin(), pr)
 	}
 

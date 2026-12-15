@@ -171,7 +171,7 @@ func TestMoveRules(t *testing.T) {
 	base := Baseline()
 	got := moveRules(t, base, "in-progress", "review")
 	want := []RuleRef{{Rule: RuleHasTask}, {Rule: RuleNoOpenQuestion}, {Rule: RuleCleanWorktree},
-		{Rule: RuleCriteriaTicked, Severity: SeverityWarn}, {Rule: RuleKlusterVerified}, {Rule: RuleVerified, Severity: SeverityWarn}}
+		{Rule: RuleCriteriaTicked}, {Rule: RuleKlusterVerified}, {Rule: RuleVerified, Severity: SeverityWarn}}
 	if !slices.Equal(got, want) {
 		t.Errorf("the baseline's move to review runs %v, want %v", got, want)
 	}

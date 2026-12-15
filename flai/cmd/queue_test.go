@@ -27,7 +27,7 @@ func queueProject(t *testing.T) string {
 		t.Fatal(errOut)
 	}
 	file := filepath.Join(root, "wip/kanban/stories/S-0002-half-done.md")
-	_ = os.WriteFile(file, []byte(strings.Replace(read(t, file), "## Acceptance criteria\n- [ ]\n", "## Acceptance criteria\n- [x] one\n- [ ] two\n- [ ] three\n", 1)), 0o644)
+	_ = os.WriteFile(file, []byte(strings.Replace(read(t, file), "## Acceptance criteria\n- [ ]\n", "## Acceptance criteria\n- [x] one\n- [x] two\n- [x] three\n", 1)), 0o644)
 	for _, args := range [][]string{
 		{"move", "S-0002", "ready"}, {"move", "S-0002", "in-progress"}, {"stream", "open", "S-0002"},
 		{"task", "new", "Do half", "--story", "S-0002"},
@@ -42,6 +42,8 @@ func queueProject(t *testing.T) string {
 	if _, errOut, code := runInAt(t, root, time.Date(2026, 9, 15, 22, 0, 0, 0, time.UTC), "move", "S-0002", "review"); code != 0 {
 		t.Fatal(errOut)
 	}
+	// unticked in review, since no story goes there so without a waiver (S-0969)
+	_ = os.WriteFile(file, []byte(strings.Replace(read(t, file), "- [x] two\n- [x] three\n", "- [ ] two\n- [ ] three\n", 1)), 0o644)
 	return root
 }
 

@@ -16,7 +16,7 @@ transitions:
   - {from: in-progress, to: testing, rules: [has-task]}
   - from: testing
     to: review
-    rules: [no-open-question, clean-worktree, {rule: criteria-ticked, severity: warn}, kluster-verified]
+    rules: [no-open-question, clean-worktree, criteria-ticked, kluster-verified]
   - {from: review, to: done, types: [epic, story], by: [acceptance], effects: [accept], rules: [children-closed, criteria-ticked]}
   - {from: review, to: done, types: [task], rules: [children-closed]}
   - {from: [in-progress, testing], to: done, types: [task], rules: [children-closed]}

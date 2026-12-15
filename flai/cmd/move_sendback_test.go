@@ -30,7 +30,7 @@ func storyInReviewOnTheBaseline(t *testing.T) string {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(file, []byte(strings.Replace(string(s), "## Acceptance criteria\n- [ ]\n", "## Acceptance criteria\n- [ ] ok\n", 1)), 0o644); err != nil {
+	if err := os.WriteFile(file, []byte(strings.Replace(string(s), "## Acceptance criteria\n- [ ]\n", "## Acceptance criteria\n- [x] ok\n", 1)), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	mustRun(t, root, "task", "new", "Piece", "--story", "S-0001")

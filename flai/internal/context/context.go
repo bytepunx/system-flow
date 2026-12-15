@@ -116,7 +116,7 @@ type Kluster struct {
 
 // klusterReview is what a story's agent does with its namespace before
 // review, and what gates the requests.
-const klusterReview = "Deploy and check the namespace at the branch's head before review, tick what you verified there, and leave unticked only what you could not verify, with the reason in Notes. The kluster host action gates the requests: the operator turns it on with flai serve enable kluster."
+const klusterReview = "Deploy and check the namespace at the branch's head before review, tick what you verified there, and leave unticked only what you could not verify, with the reason in Notes and a waiver asked of the operator on a thread opened operator_only. The kluster host action gates the requests: the operator turns it on with flai serve enable kluster."
 
 // NewKluster is story's namespace and commands when k names a deploy, and
 // nil when k is nil, names none, or turns deploys before review off.

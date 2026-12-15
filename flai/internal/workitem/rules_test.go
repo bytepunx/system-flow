@@ -44,17 +44,94 @@ func criteriaWarning(warnings []string) string {
 	return ""
 }
 
-// A story goes to review with a box unticked, but is told how many and what
-// to do (S-0282): only done refuses it.
-func TestMoveToReviewWarnsOfUntickedCriteria(t *testing.T) {
+// warnOfCriteria is the baseline's board with the move to review warning of
+// an unticked criterion, as it did until S-0969.
+func warnOfCriteria(t *testing.T) string {
+	t.Helper()
+	data, err := os.ReadFile("../workflow/baseline/board.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	text := strings.Replace(string(data), "clean-worktree, criteria-ticked,", "clean-worktree, {rule: criteria-ticked, severity: warn},", 1)
+	if text == string(data) {
+		t.Fatal("the baseline's move to review lost its criteria-ticked rule")
+	}
+	return text
+}
+
+// S-0969, ADR-0379: no story reaches review with a criterion that is neither
+// ticked nor waived: the move refuses, naming each by number, and writes
+// nothing. A waived one lets it through, until the criterion is reworded,
+// and done refuses it while it is unticked all the same.
+func TestMoveToReviewRefusesACriterionNeitherTickedNorWaived(t *testing.T) {
 	r := newProject(t)
 	s := storyInProgress(t, r, "- [ ] one\n- [x] two\n- [ ] three\n")
+	refusal := func(which string) string {
+		return "rule: S-0001 cannot go to review while " + which + " neither ticked nor waived: tick each one you verified with flai criteria tick S-0001 <n>; for one you cannot verify, say why in the story's notes and ask the operator, on a thread on the story opened operator_only, to waive it with flai criteria waive S-0001 <n> --reason \"<why>\" (ADR-0379)"
+	}
+	_, err := moveWith(t, r, s, Review, MoveOptions{})
+	refused(t, err, refusal("acceptance criteria 1, 3 are"))
+	if s.Status != InProgress {
+		t.Errorf("a refused move changes nothing: %s", s.Status)
+	}
+	waive := func(words string) Waiver {
+		return Waiver{Criterion: words, Reason: "r", By: "alex", At: "2026-12-15T20:00:00Z"}
+	}
+	s.Waivers = []Waiver{waive("one"), waive("three, as it was")}
+	_, err = moveWith(t, r, s, Review, MoveOptions{})
+	refused(t, err, refusal("acceptance criterion 3 is"))
+	s.Waivers = append(s.Waivers, waive("three"))
+	w, err := moveWith(t, r, s, Review, MoveOptions{})
+	letThrough(t, w, err)
+	tk, _ := r.Get("T-0001")
+	mustMove(t, r, tk, Cancelled, "not needed")
+	_, err = moveWith(t, r, s, Done, MoveOptions{})
+	refused(t, err, "rule: S-0001 has unchecked acceptance criteria")
+}
+
+// S-0969: what the story's namespace shows ends the refusal where the move
+// names kluster-verified, which is asked once, and a check that could not be
+// made adds nothing to it.
+func TestARefusedCriterionSaysWhatTheNamespaceShows(t *testing.T) {
+	for _, c := range []struct {
+		name string
+		v    KlusterVerdict
+		err  error
+		ends string
+	}{
+		{"not deployed", KlusterVerdict{Applies: true, Warning: "w", Summary: "S-0001's namespace is not deployed"}, nil, "(ADR-0379); S-0001's namespace is not deployed"},
+		{"passed", KlusterVerdict{Applies: true, Passed: true, Summary: "S-0001's namespace is checked"}, nil, "(ADR-0379); S-0001's namespace is checked"},
+		{"nothing to judge", KlusterVerdict{}, nil, "(ADR-0379)"},
+		{"not read", KlusterVerdict{}, errors.New("no record"), "(ADR-0379)"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			r := newProject(t)
+			s := storyInProgress(t, r, "- [ ] one\n")
+			var asked []string
+			_, err := moveWith(t, r, s, Review, MoveOptions{Kluster: klusterAnswer(c.v, c.err, &asked)})
+			if err == nil || !strings.HasSuffix(err.Error(), c.ends) {
+				t.Errorf("the refusal %v does not end %q", err, c.ends)
+			}
+			if len(asked) != 1 {
+				t.Errorf("the check was asked %d times, want once", len(asked))
+			}
+		})
+	}
+}
+
+// A project whose workflow file gives the rule the severity warn moves a
+// story to review with a box unticked, and is told how many are neither
+// ticked nor waived and what to do (S-0282, S-0969): only done refuses it.
+func TestMoveToReviewWarnsOfUntickedCriteriaWhereTheFileSaysWarn(t *testing.T) {
+	r := repoWithWorkflow(t, warnOfCriteria(t))
+	s := storyInProgress(t, r, "- [ ] one\n- [x] two\n- [ ] three\n- [ ] four\n")
+	s.Waivers = []Waiver{{Criterion: "four", Reason: "r", By: "alex", At: "2026-12-15T20:00:00Z"}}
 	items, _ := r.List(false)
 	warnings, err := r.Move(s, Review, MoveOptions{Now: t0, Items: items})
 	if err != nil {
 		t.Fatalf("an unticked criterion must not refuse review: %v", err)
 	}
-	want := "S-0001 goes to review with unticked acceptance criteria (2 of 3): tick each one verified with flai criteria tick S-0001 <n>, and say in its notes why any other is left unticked"
+	want := "S-0001 goes to review with unticked acceptance criteria (2 of 4): tick each one verified with flai criteria tick S-0001 <n>, and say in its notes why any other is left unticked"
 	if got := criteriaWarning(warnings); got != want {
 		t.Errorf("warning:\n got %q\nwant %q", got, want)
 	}
@@ -180,22 +257,6 @@ func TestUnblockOnAClosedItemClosesAtItsClose(t *testing.T) {
 				t.Errorf("updated = %q, want the write's time", it.Updated)
 			}
 		})
-	}
-}
-
-func TestUncheckedCount(t *testing.T) {
-	for _, c := range []struct {
-		body string
-		want int
-	}{
-		{"", 0},
-		{"## Acceptance criteria\n- [ ]\n", 0},
-		{"## Acceptance criteria\n- [ ] one\n- [x] two\n  - [ ] nested\n", 2},
-		{"- [ ] before\n## Acceptance criteria\n- [X] one\n\n## Notes\n- [ ] after\n", 0},
-	} {
-		if got := uncheckedCount(c.body); got != c.want {
-			t.Errorf("uncheckedCount(%q) = %d, want %d", c.body, got, c.want)
-		}
 	}
 }
 
@@ -531,8 +592,9 @@ func TestBaselineRulesRefuse(t *testing.T) {
 	})
 	t.Run("criteria-ticked at done", func(t *testing.T) {
 		r := newProject(t)
-		s := storyInProgress(t, r, "- [ ] one\n- [x] two\n")
+		s := storyInProgress(t, r, "- [x] one\n- [x] two\n")
 		mustMove(t, r, s, Review, "")
+		s.Body = strings.Replace(s.Body, "- [x] one", "- [ ] one", 1)
 		tk, _ := r.Get("T-0001")
 		mustMove(t, r, tk, Cancelled, "not needed")
 		_, err := moveWith(t, r, s, Done, MoveOptions{})
@@ -709,8 +771,9 @@ func TestMoveRunsTheRulesInTheirOrder(t *testing.T) {
 	})
 	t.Run("refusals at review to done", func(t *testing.T) {
 		r := newProject(t)
-		s := storyInProgress(t, r, "- [ ] one\n")
+		s := storyInProgress(t, r, "- [x] one\n")
 		mustMove(t, r, s, Review, "")
+		s.Body = strings.Replace(s.Body, "- [x] one", "- [ ] one", 1)
 		_, err := moveWith(t, r, s, Done, MoveOptions{})
 		refused(t, err, "rule: S-0001 cannot be done while T-0001 is backlog")
 	})
@@ -738,7 +801,7 @@ func TestMoveRunsTheRulesInTheirOrder(t *testing.T) {
 			"WIP limit for in-progress is 1, this makes 2")
 	})
 	t.Run("warnings at in-progress to review", func(t *testing.T) {
-		r := newProject(t)
+		r := repoWithWorkflow(t, warnOfCriteria(t))
 		s := storyInProgress(t, r, "- [ ] one\n- [x] two\n")
 		dirtyWorktree(t, r, s.ID, "", errors.New("exit status 128"))
 		w, err := moveWith(t, r, s, Review, MoveOptions{})

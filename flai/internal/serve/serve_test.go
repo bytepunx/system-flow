@@ -695,7 +695,7 @@ func TestServeTellsTheDashboardWhenAStorysAgentStartsAndEnds(t *testing.T) {
 		t.Fatal(err)
 	}
 	data, _ := os.ReadFile(st.Path)
-	_ = os.WriteFile(st.Path, []byte(strings.Replace(string(data), "## Acceptance criteria\n", "## Acceptance criteria\n- [ ] works\n", 1)), 0o644)
+	_ = os.WriteFile(st.Path, []byte(strings.Replace(string(data), "## Acceptance criteria\n", "## Acceptance criteria\n- [x] works\n", 1)), 0o644)
 	if st, err = repo.Get(st.ID); err != nil {
 		t.Fatal(err)
 	}

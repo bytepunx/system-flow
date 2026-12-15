@@ -387,7 +387,7 @@ func pullRequestProject(t *testing.T, mode, status string) string {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(st.Path, []byte(strings.Replace(string(data), "## Acceptance criteria\n", "## Acceptance criteria\n- [ ] works\n- [ ] pushes\n", 1)), 0o644); err != nil {
+	if err := os.WriteFile(st.Path, []byte(strings.Replace(string(data), "## Acceptance criteria\n", "## Acceptance criteria\n- [x] works\n- [x] pushes\n", 1)), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	for _, to := range []string{workitem.Ready, workitem.InProgress, workitem.Review} {
@@ -441,7 +441,7 @@ func TestForgePushOpensThePullRequestThenIsUpToDate(t *testing.T) {
 	if onOrigin := gitIn(t, root, "ls-remote", "origin", "refs/heads/story/S-0001"); !strings.HasPrefix(onOrigin, head+"\t") {
 		t.Errorf("origin's story/S-0001 = %q, want %s", onOrigin, head)
 	}
-	if _, posts, _ := gh.counts(); posts != 1 || gh.pulls[0].Title != "[S-0001] Ship it" || gh.pulls[0].Base.Ref != "main" || gh.pulls[0].Head.Ref != "story/S-0001" || !strings.Contains(gh.pulls[0].Body, "- [ ] works") {
+	if _, posts, _ := gh.counts(); posts != 1 || gh.pulls[0].Title != "[S-0001] Ship it" || gh.pulls[0].Base.Ref != "main" || gh.pulls[0].Head.Ref != "story/S-0001" || !strings.Contains(gh.pulls[0].Body, "- [x] works") {
 		t.Errorf("the request opened: %d posts, %+v", posts, gh.pulls)
 	}
 

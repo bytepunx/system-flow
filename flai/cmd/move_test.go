@@ -277,9 +277,9 @@ var moveKlusterCommands = []string{"flai kluster deploy S-0001 --job", "kluster_
 // S-0662 criteria 1 and 2, ADR-0292 §6: flai move to review reads S-0001's
 // namespace's record against its branch's head. It warns, naming the
 // commands that deploy and check, when the namespace was not deployed and
-// checked there, adds what stands to the warning of unticked criteria, says
-// nothing of it while the kluster host action is off or it passed at the
-// head, and refuses nothing.
+// checked there, says nothing of it while the kluster host action is off or
+// it passed at the head, and refuses nothing for it; a criterion left
+// unticked refuses the move, and the refusal adds what stands (S-0969).
 func TestMoveToReviewSaysWhatItsKlusterNamespaceShowsAtItsHead(t *testing.T) {
 	t.Parallel()
 	for _, c := range moveKlusterCases() {
@@ -296,6 +296,18 @@ func TestMoveToReviewSaysWhatItsKlusterNamespaceShowsAtItsHead(t *testing.T) {
 				}
 				writeS0001Deploy(t, root, c.record)
 				out, errOut, code := runWithApp(t, &app{cwd: root, runner: moveKlusterGit{head: c.head}}, "move", "S-0001", "review", "--json")
+				if unticked {
+					// refused, and the refusal adds what stands (S-0969)
+					switch {
+					case code == 0 || !strings.Contains(errOut, "S-0001 cannot go to review while acceptance criterion 2 is neither ticked nor waived"):
+						t.Errorf("the move with criterion 2 unticked must be refused: %d %s", code, errOut)
+					case c.says == "" && strings.Contains(errOut, "namespace"):
+						t.Errorf("with the action off the refusal must say nothing of the namespace: %s", errOut)
+					case c.says != "" && !strings.Contains(errOut, "(ADR-0379); "+c.says):
+						t.Errorf("the refusal must add %q: %s", c.says, errOut)
+					}
+					return
+				}
 				var res struct {
 					Status   string   `json:"status"`
 					Warnings []string `json:"warnings"`
@@ -303,12 +315,9 @@ func TestMoveToReviewSaysWhatItsKlusterNamespaceShowsAtItsHead(t *testing.T) {
 				if code != 0 || json.Unmarshal([]byte(out), &res) != nil || res.Status != workitem.Review {
 					t.Fatalf("the move to review must go through: %d %s\n%s", code, errOut, out)
 				}
-				var namespace, criteria []string
+				var namespace []string
 				for _, w := range res.Warnings {
-					switch {
-					case strings.HasPrefix(w, "S-0001 goes to review with unticked acceptance criteria (1 of 2)"):
-						criteria = append(criteria, w)
-					case strings.Contains(w, "namespace"):
+					if strings.Contains(w, "namespace") {
 						namespace = append(namespace, w)
 					}
 				}
@@ -323,16 +332,6 @@ func TestMoveToReviewSaysWhatItsKlusterNamespaceShowsAtItsHead(t *testing.T) {
 							t.Errorf("the warning must name %q: %s", cmd, namespace[0])
 						}
 					}
-				}
-				switch {
-				case !unticked && len(criteria) > 0:
-					t.Errorf("all ticked, no warning of criteria is wanted: %q", criteria)
-				case unticked && len(criteria) != 1:
-					t.Fatalf("one warning of unticked criteria is wanted: %q", res.Warnings)
-				case unticked && c.says == "" && !strings.HasSuffix(criteria[0], "why any other is left unticked"):
-					t.Errorf("with the action off the warning of criteria must say nothing of the namespace: %s", criteria[0])
-				case unticked && c.says != "" && !strings.Contains(criteria[0], "left unticked; "+c.says):
-					t.Errorf("the warning of criteria must add %q: %s", c.says, criteria[0])
 				}
 			})
 		}

@@ -154,8 +154,6 @@ func TestAcceptChecksTheRulesBeforeItMergesAnything(t *testing.T) {
 	t.Parallel()
 	root, wt := reviewProject(t)
 	file := filepath.Join(root, "wip/kanban/stories/S-0001-reviewed.md")
-	s, _ := os.ReadFile(file)
-	_ = os.WriteFile(file, []byte(strings.Replace(string(s), "- [x] done\n", "- [ ] done\n", 1)), 0o644)
 	_ = os.WriteFile(filepath.Join(wt, "docs", "new.md"), []byte("hello\n"), 0o644)
 	gitIn(t, wt, "add", "-A")
 	gitIn(t, wt, "commit", "-q", "-m", "feat: [S-0001] new")
@@ -167,6 +165,9 @@ func TestAcceptChecksTheRulesBeforeItMergesAnything(t *testing.T) {
 			t.Fatalf("flai %v: %s", args, errOut)
 		}
 	}
+	// unticked in review, since no story goes there so without a waiver (S-0969)
+	s, _ := os.ReadFile(file)
+	_ = os.WriteFile(file, []byte(strings.Replace(string(s), "- [x] done\n", "- [ ] done\n", 1)), 0o644)
 	head := gitIn(t, root, "rev-parse", "main")
 
 	out, errOut, code := runIn(t, root, "accept", "S-0001", "--dry-run", "--json")

@@ -336,6 +336,8 @@ func TestMoveRules(t *testing.T) {
 	}
 	mustCreate(t, r, Task, "T", "S-0001")
 	s, _ = r.Get("S-0001")
+	// waived, so that it goes to review unticked (S-0969)
+	s.Waivers = []Waiver{{Criterion: "works", Reason: "seen in review", By: "alex", At: t0.UTC().Format(TimeFormat)}}
 	mustMove(t, r, s, Review, "")
 	items, _ = r.List(false)
 	if _, err := r.Move(s, Done, MoveOptions{Now: t0, Items: items}); err == nil || !strings.Contains(err.Error(), "T-0001 is backlog") {
@@ -362,7 +364,7 @@ func TestMoveRules(t *testing.T) {
 	mustCreate(t, r, Story, "S2", "E-0001")
 	mustCreate(t, r, Task, "T2", "S-0002")
 	s2, _ := r.Get("S-0002")
-	s2.Body = strings.Replace(s2.Body, "- [ ]\n", "- [ ] ok\n", 1)
+	s2.Body = strings.Replace(s2.Body, "- [ ]\n", "- [x] ok\n", 1)
 	_ = r.Save(s2)
 	mustMove(t, r, s2, Ready, "")
 	mustMove(t, r, s2, InProgress, "")

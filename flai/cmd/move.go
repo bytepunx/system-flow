@@ -156,7 +156,7 @@ word and records it in its Notes (ADR-0254).`,
 			if err != nil {
 				return err
 			}
-			warnings := k.Warnings(it, res.Warnings)
+			warnings := res.Warnings
 			for _, w := range warnings {
 				a.logger().Warn("workflow policy warning", "component", "workitem", "item", it.ID, "detail", w)
 			}

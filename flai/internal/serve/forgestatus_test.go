@@ -476,7 +476,7 @@ func (lab *forgeLab) fgAt(title, state string) string {
 		lab.t.Fatal(err)
 	}
 	data, _ := os.ReadFile(st.Path)
-	if err := os.WriteFile(st.Path, []byte(strings.Replace(string(data), "## Acceptance criteria\n", "## Acceptance criteria\n- [ ] works\n- [ ] pushes\n", 1)), 0o644); err != nil {
+	if err := os.WriteFile(st.Path, []byte(strings.Replace(string(data), "## Acceptance criteria\n", "## Acceptance criteria\n- [x] works\n- [x] pushes\n", 1)), 0o644); err != nil {
 		lab.t.Fatal(err)
 	}
 	for _, to := range []string{"ready", "doing", "testing", "awaiting"} {

@@ -112,7 +112,7 @@ func (lab *verifyLab) toReview() {
 		lab.t.Fatal(err)
 	}
 	data, _ := os.ReadFile(st.Path)
-	if err := os.WriteFile(st.Path, []byte(strings.Replace(string(data), "## Acceptance criteria\n", "## Acceptance criteria\n- [ ] works\n", 1)), 0o644); err != nil {
+	if err := os.WriteFile(st.Path, []byte(strings.Replace(string(data), "## Acceptance criteria\n", "## Acceptance criteria\n- [x] works\n", 1)), 0o644); err != nil {
 		lab.t.Fatal(err)
 	}
 	if _, err := lab.repo.Create(workitem.NewOptions{Type: workitem.Task, Title: "Work", Parent: lab.story, Owner: "alex", Now: time.Now()}); err != nil {

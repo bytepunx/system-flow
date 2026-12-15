@@ -2775,7 +2775,7 @@ func TestServeAgentCommitStartsAnAgentForAnUncommittedWorktree(t *testing.T) {
 	runIn(t, root, "story", "new", "Slice", "--epic", "E-0001")
 	file := filepath.Join(root, "wip/kanban/stories/S-0001-slice.md")
 	s, _ := os.ReadFile(file)
-	_ = os.WriteFile(file, []byte(strings.Replace(string(s), "## Acceptance criteria\n- [ ]\n", "## Acceptance criteria\n- [ ] ok\n", 1)), 0o644)
+	_ = os.WriteFile(file, []byte(strings.Replace(string(s), "## Acceptance criteria\n- [ ]\n", "## Acceptance criteria\n- [x] ok\n", 1)), 0o644)
 	if _, errOut, code := runIn(t, root, "serve", "agent", "commit", "S-1"); code == 0 || !strings.Contains(errOut, "rule: the agent host action is off for this project") {
 		t.Errorf("action off: %d %s", code, errOut)
 	}

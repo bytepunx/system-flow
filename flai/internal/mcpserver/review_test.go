@@ -151,9 +151,10 @@ const deploysBeforeReviewOff = "deploys before review off"
 // S-0662 criteria 1 and 2, ADR-0292 §6: item_move to review reads the
 // story's namespace's record against its branch's head, in the words flai
 // move says: a warning naming the commands that deploy and check when it
-// was not deployed and checked there, what stands added to the warning of
-// unticked criteria, nothing while the kluster host action is off or it
-// passed at the head or deploys before review are off, and never a refusal.
+// was not deployed and checked there, nothing while the kluster host action
+// is off or it passed at the head or deploys before review are off, and never
+// a refusal of its own; what stands is added to the refusal of a criterion
+// left unticked (S-0969).
 func TestItemMoveToReviewSaysWhatTheKlusterNamespaceShowsAtItsHead(t *testing.T) {
 	t.Parallel()
 	c1, c2 := moveKlusterC1[:12], moveKlusterC2[:12]
@@ -215,16 +216,17 @@ func TestItemMoveToReviewSaysWhatTheKlusterNamespaceShowsAtItsHead(t *testing.T)
 					}
 				}
 				out, failed := f.call(t, "item_move", map[string]any{"id": id, "to": "review"})
+				if unticked {
+					// refused, and the refusal adds what stands (S-0969)
+					moveRefusedForCriterion(t, failed, id, says)
+					return
+				}
 				if failed != "" || out["status"] != "review" {
 					t.Fatalf("the move to review must go through: %v %s", out, failed)
 				}
-				var namespace, criteria []string
-				warnings := moveKlusterStrings(out["warnings"])
-				for _, w := range warnings {
-					switch {
-					case strings.HasPrefix(w, id+" goes to review with unticked acceptance criteria (1 of 2)"):
-						criteria = append(criteria, w)
-					case strings.Contains(w, "namespace"):
+				var namespace []string
+				for _, w := range moveKlusterStrings(out["warnings"]) {
+					if strings.Contains(w, "namespace") {
 						namespace = append(namespace, w)
 					}
 				}
@@ -240,18 +242,23 @@ func TestItemMoveToReviewSaysWhatTheKlusterNamespaceShowsAtItsHead(t *testing.T)
 						}
 					}
 				}
-				switch {
-				case !unticked && len(criteria) > 0:
-					t.Errorf("all ticked, no warning of criteria is wanted: %q", criteria)
-				case unticked && len(criteria) != 1:
-					t.Fatalf("one warning of unticked criteria is wanted: %q", warnings)
-				case unticked && says == "" && !strings.HasSuffix(criteria[0], "why any other is left unticked"):
-					t.Errorf("with the action off the warning of criteria must say nothing of the namespace: %s", criteria[0])
-				case unticked && says != "" && !strings.Contains(criteria[0], "left unticked; "+says):
-					t.Errorf("the warning of criteria must add %q: %s", says, criteria[0])
-				}
 			})
 		}
+	}
+}
+
+// moveRefusedForCriterion fails the test unless refusal is the one of id's
+// move to review with criterion 2 unticked, ending with says when given.
+func moveRefusedForCriterion(t *testing.T, refusal, id, says string) {
+	t.Helper()
+	if !strings.Contains(refusal, id+" cannot go to review while acceptance criterion 2 is neither ticked nor waived") || !strings.Contains(refusal, "flai criteria waive "+id+" <n>") {
+		t.Fatalf("the move to review with criterion 2 unticked must be refused: %q", refusal)
+	}
+	switch {
+	case says == "" && strings.Contains(refusal, "namespace"):
+		t.Errorf("the refusal must say nothing of the namespace: %s", refusal)
+	case says != "" && !strings.Contains(refusal, "(ADR-0379); "+says):
+		t.Errorf("the refusal must add %q: %s", says, refusal)
 	}
 }
 

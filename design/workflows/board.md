@@ -1,6 +1,6 @@
 ---
 title: Board
-updated: 2026-12-10
+updated: 2026-12-15
 status: active
 states:
   - {name: backlog, kind: queue, initial: true, order: true}
@@ -14,7 +14,7 @@ transitions:
   - {from: ready, to: in-progress, effects: [pull], rules: [not-blocked, not-held, task-after]}
   - from: in-progress
     to: review
-    rules: [has-task, no-open-question, clean-worktree, {rule: criteria-ticked, severity: warn}, kluster-verified]
+    rules: [has-task, no-open-question, clean-worktree, criteria-ticked, kluster-verified]
     verify: {suites: all, severity: warn, when: {integration: ["flai/**", "template/**"], smoke: ["flai/**", "template/**"]}}
   - {from: review, to: done, types: [epic, story], by: [acceptance], effects: [accept], rules: [children-closed, criteria-ticked], verify: {suites: all, when: {integration: ["flai/**", "template/**"], smoke: ["flai/**", "template/**"]}}}
   - {from: review, to: done, types: [task], rules: [children-closed]}
@@ -40,5 +40,7 @@ This is the baseline workflow flai carries in its binary, with one addition, `wh
 `verify` on a transition names the test suites a move by it needs its last `flai verify` to have passed, `all` for every suite, and `warn` lets the move go with a warning; `runs` on a state names what flai runs when a story enters it, suites and the cluster's deploy and checks; `verify_at` names the suites the merge queue's batch, the publish, and CI run. The values here are today's behaviour, as ADR-0312 §8 states it. A move by a transition with `verify` needs those suites passed at the story's head, and the close-out runs the suites the moves out of the story's state need. A state's `runs` starts flai serve's state job when a story enters the state, which runs its suites and the cluster's steps and sends the story back when one fails; nothing else reads them to decide a run yet.
 
 `when` in the `verify` of the move to review and of the acceptance is this repository's own (ADR-0359). While the merge queue can batch, a move needs the `integration` and `smoke` suites only for a story that touches or changes `flai/` or `template/`, and leaves them to the batch for any other. The batch runs both for every story whose paths select them. It took the place of `queue` and `when` on the two tiers in `system-flow.yaml`.
+
+The move to review refuses a story with an acceptance criterion neither ticked nor waived by the operator, as `criteria-ticked` at its default says (ADR-0379). `{rule: criteria-ticked, severity: warn}` warns instead.
 
 flai reads only the front matter. This body is prose for the operator: why the board is shaped as it is, and what changing it means.

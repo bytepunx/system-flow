@@ -96,11 +96,20 @@ func testWorkItemLifecycle(t *testing.T) {
 		{"move", "S-0001", "ready"}, {"move", "S-0001", "in-progress"},
 		{"stream", "open", "S-0001"}, {"stream", "log", "S-0001", "started work"},
 		{"move", "T-0001", "ready"}, {"move", "T-0001", "in-progress"}, {"block", "T-0001", "--reason", "waiting"},
-		{"unblock", "T-0001"}, {"move", "T-0001", "done"}, {"move", "S-0001", "review"},
+		{"unblock", "T-0001"}, {"move", "T-0001", "done"},
 	} {
 		if _, errOut, code := runIn(t, nested, step...); code != 0 {
 			t.Fatalf("%v: %s", step, errOut)
 		}
+	}
+	// review refuses a criterion neither ticked nor waived (S-0969)
+	if _, errOut, code := runIn(t, nested, "move", "S-0001", "review"); code == 0 || !strings.Contains(errOut, "acceptance criterion 1 is neither ticked nor waived") {
+		t.Fatalf("review with an open criterion: %d %s", code, errOut)
+	}
+	b, _ = os.ReadFile(storyPath)
+	_ = os.WriteFile(storyPath, bytes.Replace(b, []byte("tags: "), []byte("waivers:\n  - criterion: it works\n    reason: seen in review\n    by: alex\n    at: 2026-09-15T21:00:00Z\ntags: "), 1), 0o644)
+	if _, errOut, code := runIn(t, nested, "move", "S-0001", "review"); code != 0 {
+		t.Fatalf("review with the criterion waived: %s", errOut)
 	}
 	_, errOut, code = runIn(t, nested, "move", "S-0001", "done")
 	if code == 0 || !strings.Contains(errOut, "unchecked") {
