@@ -176,3 +176,56 @@ func TestNextOfZeroScheduleIsZero(t *testing.T) {
 		t.Fatalf("Next of an unparsed schedule = %s, want the zero time", got)
 	}
 }
+
+// S-0968 (ADR-0378 §1): a frequency is how long after one time the next
+// comes, in days, weeks, or a Go duration of a minute or more.
+func TestParseEvery(t *testing.T) {
+	after := at("2026-12-15 13:07:20")
+	for spec, want := range map[string]time.Duration{
+		"1m":      time.Minute,
+		"30m":     30 * time.Minute,
+		"2h":      2 * time.Hour,
+		"1h30m":   90 * time.Minute,
+		"90s":     90 * time.Second,
+		"1d":      24 * time.Hour,
+		"10d":     240 * time.Hour,
+		"1w":      168 * time.Hour,
+		"15000w":  15000 * 168 * time.Hour,
+		"106751d": 106751 * 24 * time.Hour,
+	} {
+		s, err := ParseEvery(" " + spec + "\n")
+		if err != nil {
+			t.Errorf("ParseEvery(%q): %v", spec, err)
+			continue
+		}
+		if !s.Frequency() || s.String() != spec {
+			t.Errorf("ParseEvery(%q) = %q, a frequency %v", spec, s, s.Frequency())
+		}
+		if got := s.Next(after); !got.Equal(after.Add(want)) {
+			t.Errorf("%q: next after %s is %s, want %s later", spec, after, got, want)
+		}
+	}
+	if s, err := Parse("0 * * * *"); err != nil || s.Frequency() {
+		t.Errorf("a cron expression is a frequency: %v, %v", s, err)
+	}
+}
+
+func TestParseEveryRefuses(t *testing.T) {
+	const not, less = "is not a frequency", "is less than a minute"
+	for spec, want := range map[string]string{
+		"": not, "  ": not, "soon": not, "hourly": not, "daily": not, "2": not,
+		"d": not, "w": not, "1.5d": not, "-1d": not, "+1d": not, "1 d": not,
+		"1d12h": not, "1D": not, "0 * * * *": not,
+		"106752d": not, "999999999w": not, "9999999999d": not,
+		"0": less, "0d": less, "0w": less, "0h": less, "59s": less, "-2h": less,
+	} {
+		_, err := ParseEvery(spec)
+		if err == nil {
+			t.Errorf("ParseEvery(%q) took it, want a refusal", spec)
+			continue
+		}
+		if msg := err.Error(); !strings.Contains(msg, want) || !strings.Contains(msg, "30m, 2h, 1d, or 1w") {
+			t.Errorf("ParseEvery(%q) = %q, want it to say %q and what to write", spec, msg, want)
+		}
+	}
+}

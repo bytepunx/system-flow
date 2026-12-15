@@ -392,10 +392,14 @@ type Orchestration struct {
 	// RunTimeout is how long an orchestrator run may hold before flai serve
 	// stops it, a Go duration such as 20m; empty means DefaultRunTimeout.
 	RunTimeout string `yaml:"run_timeout,omitempty" json:"run_timeout,omitempty"`
-	// Schedule is when flai serve starts an orchestrator run for a periodic
-	// look: a five-field cron expression in UTC or daily; empty means no
-	// schedule.
+	// Schedule is how often flai serve starts an orchestrator run for a
+	// periodic look: a frequency such as 2h or 1d (ADR-0378). A five-field
+	// cron expression in UTC, or daily, is read too. Empty means no schedule.
 	Schedule string `yaml:"schedule,omitempty" json:"schedule,omitempty"`
+	// QuietHours is the span of each day in which flai serve starts the
+	// orchestrator only when the operator asks, such as 22:00-07:00 in the
+	// host's local time; empty means none (ADR-0378).
+	QuietHours string `yaml:"quiet_hours,omitempty" json:"quiet_hours,omitempty"`
 }
 
 // DefaultCoalesce is how long after the first queued reason flai serve starts
@@ -441,7 +445,29 @@ func (o Orchestration) RunTimeoutDuration() (time.Duration, error) {
 }
 
 // OrchestrationSchedule is orchestration.schedule parsed: nil when it is
-// empty.
+// empty. It is a frequency, or, as the other schedules are, a cron
+// expression, which has spaces, or daily (ADR-0378 §1, §3).
 func (o Orchestration) OrchestrationSchedule() (*cron.Schedule, error) {
-	return parseSchedule("orchestration", o.Schedule)
+	s := strings.TrimSpace(o.Schedule)
+	if s == "" || s == cron.Daily || len(strings.Fields(s)) > 1 {
+		return parseSchedule("orchestration", s)
+	}
+	sched, err := cron.ParseEvery(s)
+	if err != nil {
+		return nil, fmt.Errorf("orchestration.%w, or unset it for no schedule", err)
+	}
+	return &sched, nil
+}
+
+// QuietSpan is orchestration.quiet_hours parsed: the zero Span, which
+// contains no time, when it is empty.
+func (o Orchestration) QuietSpan() (cron.Span, error) {
+	if strings.TrimSpace(o.QuietHours) == "" {
+		return cron.Span{}, nil
+	}
+	span, err := cron.ParseSpan(o.QuietHours)
+	if err != nil {
+		return cron.Span{}, fmt.Errorf("orchestration.quiet_hours %w, or unset it for none", err)
+	}
+	return span, nil
 }

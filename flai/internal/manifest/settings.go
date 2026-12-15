@@ -51,6 +51,12 @@ const (
 	KindDuration Kind = "duration"
 	// KindCron is a five-field cron expression in UTC, or daily.
 	KindCron Kind = "cron"
+	// KindInterval is how often something comes round, a duration of a
+	// minute or more such as 30m, 2h, 1d, or 1w (ADR-0378).
+	KindInterval Kind = "interval"
+	// KindSpan is a span of the day, HH:MM-HH:MM in 24-hour time, such as
+	// 22:00-07:00 (ADR-0378).
+	KindSpan Kind = "span"
 	// KindAgent is an agent, the shape of the project's agent, given as JSON
 	// such as {"model":"claude-sonnet-5","config":{"effort":"medium"}}.
 	KindAgent Kind = "agent"
@@ -218,9 +224,12 @@ func buildCatalog() []Setting {
 		Setting{Key: "orchestration.run_timeout", Kind: KindDuration, Default: durationText(DefaultRunTimeout),
 			Meaning: "How long an orchestrator run may hold before flai serve stops it and logs that it did; more than zero.",
 			get:     func(m Manifest) (any, bool) { return text(m.Orchestration.RunTimeout) }},
-		Setting{Key: "orchestration.schedule", Kind: KindCron,
-			Meaning: "When flai serve starts an orchestrator run for a periodic look, a five-field cron expression in UTC or daily; unset, it runs only for the events it can act on.",
+		Setting{Key: "orchestration.schedule", Kind: KindInterval,
+			Meaning: "How often flai serve starts an orchestrator run for a periodic look: minutes, hours, days, or weeks, such as 30m, 2h, 1d, or 1w; unset, it runs only for the events it can act on.",
 			get:     func(m Manifest) (any, bool) { return text(m.Orchestration.Schedule) }},
+		Setting{Key: "orchestration.quiet_hours", Kind: KindSpan,
+			Meaning: "The span of each day, in 24-hour time on the clock of the host flai serve runs on, in which no event and no schedule starts the orchestrator, such as 22:00-07:00; what comes meanwhile waits and starts one run when the span ends, and you may still start it yourself; unset, it runs at any hour.",
+			get:     func(m Manifest) (any, bool) { return text(m.Orchestration.QuietHours) }},
 		agentEnabledSetting("orchestration.agent", "every run of the orchestrator", func(m Manifest) *Agent { return m.Orchestration.Agent }),
 		Setting{Key: "planning.agent", Kind: KindAgent,
 			Meaning: "The planner's agent, over the project's: what it sets wins, and what it leaves out is the project's agent's.",

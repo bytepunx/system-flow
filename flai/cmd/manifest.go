@@ -49,7 +49,10 @@ and the comments. The keys:
 
 A boolean is true or false; a number is written as digits, a count a whole
 one; a duration is a Go duration such as 168h; a cron expression has five
-fields in UTC, or is daily; an agent is JSON, such as
+fields in UTC, or is daily; an interval is how often, of a minute or more, such
+as 30m, 2h, 1d, or 1w; a span is a part of every day, HH:MM-HH:MM in 24-hour
+time on the host's clock, past midnight when it ends before it starts, such as
+22:00-07:00; an agent is JSON, such as
 {"harness":"claude-code","model":"claude-sonnet-5","config":{"effort":"medium"}},
 and {} unsets it. agent.image.layer is the path of a Dockerfile from the
 repository root, and agent.image.args.<NAME> the value of its ARG <NAME>, one
@@ -90,6 +93,7 @@ unless the project sets dashboard.autocommit: false.`,
 		Example: `  flai manifest set orchestration.permissions.promote_to_ready=true orchestration.policy=wsjf
   flai manifest set orchestration.release.policy=threshold orchestration.release.value=500
   flai manifest set planning.agent='{"model":"claude-sonnet-5"}' --unset planning.schedule
+  flai manifest set orchestration.schedule=2h orchestration.quiet_hours=22:00-07:00
   flai manifest set analysis.schedule=daily --autocommit --json
   flai manifest set agent.image.layer=images/agent/Dockerfile agent.image.args.GO_VERSION=1.26.0
   flai manifest set --unset agent.image.args.PNPM_VERSION`,

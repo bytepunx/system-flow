@@ -109,6 +109,9 @@ func (o Orchestration) Errors() []string {
 	if _, err := o.OrchestrationSchedule(); err != nil {
 		errs = append(errs, err.Error())
 	}
+	if _, err := o.QuietSpan(); err != nil {
+		errs = append(errs, err.Error())
+	}
 	return append(errs, o.Agent.problems("orchestration.agent")...)
 }
 

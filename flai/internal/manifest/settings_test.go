@@ -444,8 +444,8 @@ func TestEditSettingsWritesTheThreadsSettings(t *testing.T) {
 	}
 }
 
-// ADR-0209: orchestration.coalesce, orchestration.run_timeout, and
-// orchestration.schedule are written into the orchestration block, read back
+// ADR-0209, ADR-0378: orchestration.coalesce, orchestration.run_timeout,
+// orchestration.schedule, and orchestration.quiet_hours are written into the orchestration block, read back
 // by Load, and unset so that their defaults apply; a value flai check refuses
 // is refused naming the key.
 func TestEditSettingsWritesTheOrchestrationRunSettings(t *testing.T) {
@@ -455,7 +455,8 @@ func TestEditSettingsWritesTheOrchestrationRunSettings(t *testing.T) {
 	}{
 		"orchestration.coalesce":    {KindDuration, "30s"},
 		"orchestration.run_timeout": {KindDuration, "20m"},
-		"orchestration.schedule":    {KindCron, ""},
+		"orchestration.schedule":    {KindInterval, ""},
+		"orchestration.quiet_hours": {KindSpan, ""},
 	} {
 		if s, ok := SettingFor(key); !ok || s.Kind != want.kind || s.Default != want.def || s.Meaning == "" || s.Risk != "" {
 			t.Errorf("%s in the catalog: %+v, %v", key, s, ok)
@@ -464,12 +465,13 @@ func TestEditSettingsWritesTheOrchestrationRunSettings(t *testing.T) {
 	got, err := EditSettings([]byte(settingsFixture), []Assignment{
 		{"orchestration.coalesce", "2m"},
 		{"orchestration.run_timeout", "1h"},
-		{"orchestration.schedule", "0 * * * *"},
+		{"orchestration.schedule", "2h"},
+		{"orchestration.quiet_hours", "22:00-07:00"},
 	}, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := replaced(t, "    promote_to_ready: true\n", "    promote_to_ready: true\n  coalesce: 2m\n  run_timeout: 1h\n  schedule: \"0 * * * *\"\n")
+	want := replaced(t, "    promote_to_ready: true\n", "    promote_to_ready: true\n  coalesce: 2m\n  run_timeout: 1h\n  schedule: 2h\n  quiet_hours: \"22:00-07:00\"\n")
 	if string(got) != want {
 		t.Fatalf("got:\n%s\nwant:\n%s", got, want)
 	}
@@ -480,19 +482,22 @@ func TestEditSettingsWritesTheOrchestrationRunSettings(t *testing.T) {
 	if d, err := m.Orchestration.RunTimeoutDuration(); err != nil || d != time.Hour {
 		t.Errorf("run_timeout read back: %v, %v", d, err)
 	}
-	if s, err := m.Orchestration.OrchestrationSchedule(); err != nil || s == nil || s.String() != "0 * * * *" {
+	if s, err := m.Orchestration.OrchestrationSchedule(); err != nil || s == nil || s.String() != "2h" {
 		t.Errorf("schedule read back: %v, %v", s, err)
+	}
+	if q, err := m.Orchestration.QuietSpan(); err != nil || q.String() != "22:00-07:00" {
+		t.Errorf("quiet_hours read back: %v, %v", q, err)
 	}
 	values := map[string]SettingValue{}
 	for _, sv := range m.SettingValues() {
 		values[sv.Key] = sv
 	}
-	for key, want := range map[string]string{"orchestration.coalesce": "2m", "orchestration.run_timeout": "1h", "orchestration.schedule": "0 * * * *"} {
+	for key, want := range map[string]string{"orchestration.coalesce": "2m", "orchestration.run_timeout": "1h", "orchestration.schedule": "2h", "orchestration.quiet_hours": "22:00-07:00"} {
 		if v := values[key]; !v.Set || v.Value != want {
 			t.Errorf("%s's value: %+v", key, v)
 		}
 	}
-	keys := []string{"orchestration.coalesce", "orchestration.run_timeout", "orchestration.schedule"}
+	keys := []string{"orchestration.coalesce", "orchestration.run_timeout", "orchestration.schedule", "orchestration.quiet_hours"}
 	for _, v := range loaded(t, []byte(settingsFixture)).SettingValues() {
 		if slices.Contains(keys, v.Key) && (v.Set || v.Value != nil) {
 			t.Errorf("%s unset: %+v", v.Key, v)
@@ -520,7 +525,8 @@ func TestEditSettingsWritesTheOrchestrationRunSettings(t *testing.T) {
 		{"orchestration.coalesce", "-1m", "is not more than zero"},
 		{"orchestration.run_timeout", "an hour", "is not a duration; write one such as 20m"},
 		{"orchestration.run_timeout", "0s", "is not more than zero"},
-		{"orchestration.schedule", "hourly", `"hourly" has 1 fields, not five`},
+		{"orchestration.schedule", "hourly", `"hourly" is not a frequency; write one such as 30m, 2h, 1d, or 1w`},
+		{"orchestration.quiet_hours", "10pm-7am", `"10pm-7am" is not a span of the day; write one such as 22:00-07:00`},
 	} {
 		_, err := EditSettings([]byte(settingsFixture), []Assignment{{c.key, c.value}}, nil)
 		var refused *RefusedError

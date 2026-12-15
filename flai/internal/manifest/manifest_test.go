@@ -19,6 +19,7 @@ import (
 	"github.com/goccy/go-yaml"
 
 	"github.com/bytepunx/system-flow/flai/internal/buildinfo"
+	"github.com/bytepunx/system-flow/flai/internal/cron"
 )
 
 func TestLoadAndFind(t *testing.T) {
@@ -1340,7 +1341,8 @@ func TestThreadsReminders(t *testing.T) {
 // durations, 30s and 20m when unset, and orchestration.schedule is a schedule,
 // none when unset; a duration that does not parse or is not more than zero,
 // and a schedule that does not parse, is an error naming the key and what to
-// write.
+// write. ADR-0378: the schedule is a frequency, or cron as it was, and
+// orchestration.quiet_hours is a span of the day.
 func TestOrchestrationRunSettings(t *testing.T) {
 	if DefaultCoalesce != 30*time.Second || DefaultRunTimeout != 20*time.Minute {
 		t.Errorf("the defaults are %v and %v, not 30s and 20m", DefaultCoalesce, DefaultRunTimeout)
@@ -1395,8 +1397,25 @@ func TestOrchestrationRunSettings(t *testing.T) {
 			t.Errorf("run_timeout %q: %v, %v, want %v", in, d, err, want)
 		}
 	}
-	if s, err := (Orchestration{Schedule: "daily"}).OrchestrationSchedule(); err != nil || s == nil || s.String() != "daily" {
+	// ADR-0378 §3: cron and daily are read as they were
+	if s, err := (Orchestration{Schedule: " daily "}).OrchestrationSchedule(); err != nil || s == nil || s.String() != "daily" || s.Frequency() {
 		t.Errorf("daily: %v, %v", s, err)
+	}
+	for in, want := range map[string]time.Duration{"2h": 2 * time.Hour, "1d": 24 * time.Hour, "1w": 168 * time.Hour} {
+		if s, err := (Orchestration{Schedule: " " + in + " "}).OrchestrationSchedule(); err != nil || s == nil || !s.Frequency() || !s.Next(at).Equal(at.Add(want)) {
+			t.Errorf("schedule %q: %v, %v, want one every %v", in, s, err, want)
+		}
+	}
+	if q, err := (Orchestration{QuietHours: " "}).QuietSpan(); err != nil || q != (cron.Span{}) {
+		t.Errorf("no quiet_hours: %v, %v", q, err)
+	}
+	m = loaded(t, []byte(base+"orchestration:\n  schedule: 2h\n  quiet_hours: 22:00-07:00\n"))
+	if q, err := m.Orchestration.QuietSpan(); err != nil || q.String() != "22:00-07:00" || !q.Contains(time.Date(2026, 12, 15, 23, 0, 0, 0, time.UTC)) {
+		t.Errorf("quiet_hours read: %v, %v", q, err)
+	}
+	// the other schedules take no frequency
+	if errs := (Planning{Schedule: "2h"}).Errors(); len(errs) != 1 || !strings.HasPrefix(errs[0], `planning.schedule "2h" has 1 fields, not five`) {
+		t.Errorf("planning.schedule 2h: %q", errs)
 	}
 	for _, c := range []struct {
 		o    Orchestration
@@ -1408,15 +1427,19 @@ func TestOrchestrationRunSettings(t *testing.T) {
 		{Orchestration{RunTimeout: "an hour"}, `orchestration.run_timeout "an hour" is not a duration; write one such as 20m or 1h, or unset it for 20m`},
 		{Orchestration{RunTimeout: "0s"}, `orchestration.run_timeout "0s" is not more than zero; write a duration such as 20m or 1h, or unset it for 20m`},
 		{Orchestration{RunTimeout: "-20m"}, `orchestration.run_timeout "-20m" is not more than zero`},
-		{Orchestration{Schedule: "hourly"}, `orchestration.schedule "hourly" has 1 fields, not five`},
+		{Orchestration{Schedule: "hourly"}, `orchestration.schedule "hourly" is not a frequency; write one such as 30m, 2h, 1d, or 1w, or unset it for no schedule`},
+		{Orchestration{Schedule: "0h"}, `orchestration.schedule "0h" is less than a minute; write one such as 30m, 2h, 1d, or 1w`},
+		{Orchestration{Schedule: "-2h"}, `orchestration.schedule "-2h" is less than a minute`},
+		{Orchestration{QuietHours: "10pm-7am"}, `orchestration.quiet_hours "10pm-7am" is not a span of the day; write one such as 22:00-07:00, HH:MM-HH:MM in 24-hour time, or unset it for none`},
+		{Orchestration{QuietHours: "07:00-07:00"}, `orchestration.quiet_hours "07:00-07:00" ends when it starts`},
 		{Orchestration{Schedule: "61 * * * *"}, `orchestration.schedule "61 * * * *": the minute "61" is outside 0-59`},
 	} {
 		if errs := c.o.Errors(); len(errs) != 1 || !strings.HasPrefix(errs[0], c.want) {
 			t.Errorf("%+v: errors %q, want one saying %q", c.o, errs, c.want)
 		}
 	}
-	all := (Orchestration{Coalesce: "0", RunTimeout: "soon", Schedule: "hourly"}).Errors()
-	if len(all) != 3 || !strings.HasPrefix(all[0], "orchestration.coalesce ") || !strings.HasPrefix(all[1], "orchestration.run_timeout ") || !strings.HasPrefix(all[2], "orchestration.schedule ") {
+	all := (Orchestration{Coalesce: "0", RunTimeout: "soon", Schedule: "hourly", QuietHours: "night"}).Errors()
+	if len(all) != 4 || !strings.HasPrefix(all[3], "orchestration.quiet_hours ") || !strings.HasPrefix(all[0], "orchestration.coalesce ") || !strings.HasPrefix(all[1], "orchestration.run_timeout ") || !strings.HasPrefix(all[2], "orchestration.schedule ") {
 		t.Errorf("coalesce's, run_timeout's, and schedule's errors, in that order: %q", all)
 	}
 }

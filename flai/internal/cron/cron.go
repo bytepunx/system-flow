@@ -1,10 +1,13 @@
-// Package cron reads the planner's schedule, planning.schedule in
-// system-flow.yaml: a five-field cron expression in UTC or daily, and finds
-// when it next comes round (S-0211, ADR-0084).
+// Package cron reads the schedules system-flow.yaml holds, such as
+// planning.schedule: a five-field cron expression in UTC or daily, and finds
+// when one next comes round (S-0211, ADR-0084). It also reads the frequency
+// orchestration.schedule takes, such as 2h or 1d, and the span of the day
+// orchestration.quiet_hours takes (ADR-0378).
 package cron
 
 import (
 	"fmt"
+	"math"
 	"strings"
 	"time"
 )
@@ -40,9 +43,13 @@ var fields = [5]field{
 	{name: "day of week", min: 0, max: 6, limit: 7, accepted: "0-7, Sunday as 0 or 7"},
 }
 
-// Schedule is a parsed expression: the times it names, in UTC.
+// Schedule is a parsed expression, the times it names in UTC, or a parsed
+// frequency.
 type Schedule struct {
 	spec string
+	// every is how long after one time the next comes, for a frequency
+	// (ParseEvery); 0 for an expression, which the sets say.
+	every time.Duration
 	// The sets hold bit v for each value v the field matches.
 	minute, hour, dom, month, dow uint64
 	// domStar and dowStar say the day fields were written *, so the day is
@@ -90,6 +97,39 @@ func Parse(spec string) (Schedule, error) {
 		return Schedule{}, fmt.Errorf("schedule %q never comes round: no month it names has a day it names, as with February 31st; %s", spec, hint)
 	}
 	return s, nil
+}
+
+// everyHint ends every refusal of a frequency with ones that parse.
+const everyHint = "write one such as 30m, 2h, 1d, or 1w"
+
+// ParseEvery reads a frequency, how long after one time the next comes: days
+// (1d), weeks (1w), or a Go duration (30m, 2h, 1h30m), of a minute or more.
+func ParseEvery(spec string) (Schedule, error) {
+	spec = strings.TrimSpace(spec)
+	every, ok := duration(spec)
+	if !ok {
+		return Schedule{}, fmt.Errorf("schedule %q is not a frequency; %s", spec, everyHint)
+	}
+	if every < time.Minute {
+		return Schedule{}, fmt.Errorf("schedule %q is less than a minute; %s", spec, everyHint)
+	}
+	return Schedule{spec: spec, every: every}, nil
+}
+
+// duration reads whole days or weeks, or a Go duration, and whether text is
+// one that a time.Duration holds.
+func duration(text string) (time.Duration, bool) {
+	for suffix, unit := range map[string]time.Duration{"d": 24 * time.Hour, "w": 7 * 24 * time.Hour} {
+		if count, ok := strings.CutSuffix(text, suffix); ok {
+			n, ok := number(count)
+			if !ok || time.Duration(n) > math.MaxInt64/unit {
+				return 0, false
+			}
+			return time.Duration(n) * unit, true
+		}
+	}
+	d, err := time.ParseDuration(text)
+	return d, err == nil
 }
 
 // parseField reads one field's comma list into its set.
@@ -201,6 +241,10 @@ func (s Schedule) possible() bool {
 	return false
 }
 
+// Frequency says the schedule is one ParseEvery read, counted from when it
+// last came round rather than named by the clock.
+func (s Schedule) Frequency() bool { return s.every > 0 }
+
 // String returns the schedule as it was written, trimmed.
 func (s Schedule) String() string {
 	return s.spec
@@ -208,8 +252,12 @@ func (s Schedule) String() string {
 
 // Next returns the first whole minute strictly after after, in UTC, that
 // the schedule names. It returns the zero time when none comes within nine
-// years, which a schedule from Parse never does.
+// years, which a schedule from Parse never does. A frequency's next time is
+// after and the frequency, to the second as after is.
 func (s Schedule) Next(after time.Time) time.Time {
+	if s.every > 0 {
+		return after.UTC().Add(s.every)
+	}
 	t := after.UTC().Truncate(time.Minute).Add(time.Minute)
 	end := t.AddDate(horizon, 0, 0)
 	for !t.After(end) {
