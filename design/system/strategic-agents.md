@@ -1,6 +1,6 @@
 ---
 title: Strategic agents
-updated: 2026-12-14
+updated: 2026-12-15
 status: active
 topics: [planning, orchestration, analysis, assistant]
 ---
@@ -144,7 +144,7 @@ At every look of the project, beside the analysis and curate schedulers, `flai s
 - **Refused and held.** A start the role's checks refuse ([Starting a defined role](#starting-a-defined-role)) drops its reasons and is logged in `flai serve`'s log. A start the host's budget state holds keeps them for the next look and is logged once ([flai-cli.md](flai-cli.md#the-hosts-budget-state)).
 - **The action off.** Nothing is read or queued, and the queue is emptied. The look that finds the action turned on takes the events since as history, so turning it on does not act on the past.
 
-**Schedules** (`role_schedule.go`). `{schedule: <setting>}` names the role's own `roles.<name>.schedule`, or one of `planning.schedule`, `analysis.schedule`, `digest.schedule`, and `orchestration.schedule`, which the role then shares with that built-in role. The value is a five-field cron expression in UTC, or `daily`. `flai manifest set roles.<name>.schedule=<value>` writes it. `flai check` reports as `manifest.roles` a `roles.<name>.schedule` that does not parse or never comes round, and one set on a built-in role.
+**Schedules** (`role_schedule.go`). `{schedule: <setting>}` names the role's own `roles.<name>.schedule`, or one of `planning.schedule`, `analysis.schedule`, `digest.schedule`, and `orchestration.schedule`, which the role then shares with that built-in role. The value is a five-field cron expression in UTC, or `daily`; `orchestration.schedule` is a frequency such as `2h` ([ADR-0378](../adrs/0378-orchestration-schedule-takes-a-frequency-such-as-2h-or-1d-counted-from-when-it.md)). `flai manifest set roles.<name>.schedule=<value>` writes it. `flai check` reports as `manifest.roles` a `roles.<name>.schedule` that does not parse or never comes round, and one set on a built-in role.
 
 - Each time the setting comes round with the action on, `flai serve` starts a role that takes no item once, on no item, under an entry with no condition. Under `when: each-ready-story` it starts a role whose `item` lists `story` once for each ready story, on that story, in the board's pull order (`roles.EachReadyStory`), as [ADR-0250](../adrs/0250-a-role-file-s-start-prompt-is-a-text-template-in-its-front-matter-s-start-field.md) §5 says (S-0571). A role that takes items, under an entry with no condition, and a role that takes no story, under `each-ready-story`, are not started, which is logged. `flai check` reports both as `roles.file`: the first since S-0554, the second since S-0571.
 - A start the role's checks refuse, as while a run of the role goes on the same item, is logged, naming the item, and not tried again until the next time. A start the budget state holds is kept per item and tried at each look until it starts, or until its story is no longer ready.
@@ -563,7 +563,7 @@ The host action `orchestrate`, off by default, turns it on for a project: `flai 
 | `{event: release-due}` | an acceptance changed what `flai release --evaluate` answers |
 | `{event: ready-empty}` | the ready stories not held on `after` fell below the in-progress limit's room, once per draining ([ADR-0279](../adrs/0279-ready-empty-counts-only-the-ready-stories-not-held-on-after-and-a-move-of-a.md)). When no candidate can be promoted either, `flai serve` also asks the operator on a thread of its own on the board, which the orchestrator leaves alone and whose entries start no run ([ADR-0350](../adrs/0350-the-condition-awaits-orchestrator-holds-for-a-thread-that-awaits-the-operator.md), [ADR-0285](../adrs/0285-when-nothing-can-be-made-ready-flai-serve-opens-one-thread-to-the-operator-on.md), [workflow.md](workflow.md#cadence)) |
 | `{event: reordered}` | the pull order changed |
-| `{schedule: orchestration.schedule}` | `orchestration.schedule` came round; unset by default |
+| `{schedule: orchestration.schedule}` | `orchestration.schedule`, a frequency such as `2h` or `1d`, came round; unset by default |
 
 The events are [ADR-0211](../adrs/0211-the-orchestrator-s-trigger-vocabulary-gains-the-events-moved-thread-planned.md)'s, and `verified` is [ADR-0329](../adrs/0329-a-passed-close-out-or-rebase-and-resolve-job-of-a-story-still-in-review-starts.md)'s. An event no trigger matches is none: a file change with no event, a task's move, an epic's move following its story, an item cancelled with its parent, and the replan's forecast edits start nothing. When the role file is missing, does not parse, or still says `continuous`, the baseline's triggers above are used (`builtinTriggers`). The queue is kept per project in `serve/orchestrate-reasons.json`, so a `flai serve` started again loses none; a reason already queued is not queued twice.
 
@@ -573,12 +573,17 @@ Turning the action on, or `flai serve` finding it on at its first look with no q
 |-----------|------------------------|
 | The action is on, reasons are queued, and no run is going | Starts one run once `orchestration.coalesce` (`30s` by default) has passed since the first reason was queued, or at once for `asked`, with every reason queued. The start takes them out of the queue, and a run that fails, on the usage limit or otherwise, gives them back ahead of those queued since ([ADR-0209](../adrs/0209-the-orchestrator-runs-for-a-reason-and-ends-started-by-flai-serve-on-the-events.md) §5) |
 | The action is on and nothing is queued | Nothing. A run that ends is not started again by itself |
+| The action is on, it is inside `orchestration.quiet_hours`, and no `asked` reason is queued | Nothing; the reasons stay queued, and one run starts for them when the span ends |
 | The action is on and the operator holds it stopped | Nothing until they start it |
 | The action is on and the last run failed less than a minute ago | Nothing until the minute has passed, so that a run that fails at once does not spin; the reasons stay queued |
 | The action is on and the host's budget state holds the orchestrator's provider | Nothing, and nothing recorded; the reasons stay queued, and the minute's retry does not apply. The first look once the state no longer holds starts it (S-0534, [flai-cli.md](flai-cli.md#the-hosts-budget-state)) |
 | The action is on and a run is going | Queues what arrives, for the next run. Stops the run once it has gone past `orchestration.run_timeout` (`20m` by default) |
 | The action is off and a run is going | Stops it as `flai serve agent stop` stops a story's agent: marks it stopped, ends its process group, and kills the group once the grace has passed. The stop is journalled, and the run's activity is logged with the summary `stopped: orchestrate turned off` |
 | The action is off and the operator holds it stopped | Lifts the hold, so that turned on again the orchestrator starts |
+
+**Its schedule.** `orchestration.schedule` comes round that long after it last did, or after it was set, and times missed between two looks come round once (S-0968, [ADR-0378](../adrs/0378-orchestration-schedule-takes-a-frequency-such-as-2h-or-1d-counted-from-when-it.md)). The queue's entry in `serve/orchestrate-reasons.json` keeps the frequency and that time, `schedule` and `marked`, so a `flai serve` started again counts on from there. A frequency changed meanwhile counts from the start, as does a cron expression, of which nothing is kept. Turning the action off forgets the time.
+
+**Quiet hours.** `orchestration.quiet_hours` is a span of each day in the host's local time, such as `22:00-07:00`, in which the orchestrator costs nothing unless the operator asks ([ADR-0378](../adrs/0378-orchestration-schedule-takes-a-frequency-such-as-2h-or-1d-counted-from-when-it.md)). Inside it no event and no schedule starts a run. The reasons of events stay queued, `flai serve` logs the hold once a span, and it looks again as the span ends, when one run starts for all of them. An `asked` reason starts a run inside the span, with every reason queued, and a run going when the span starts goes on. A time of the schedule's inside the span is dropped, so the next is one frequency later. When no time in the next eight days falls outside the span, as with `1d` set at 23:00, it is held instead and comes round as the span ends (`orchestrator.comesRound`, `orchestrator.quiet`). The span holds no other role.
 
 Reasons that arrive while a run is going start the next run at the first look after it ends, once their coalescing window has passed. A run ends when its reasons are done, when it fails, when it is stopped, or when its harness ends it.
 

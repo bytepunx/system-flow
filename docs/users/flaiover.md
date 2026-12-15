@@ -1,6 +1,6 @@
 ---
 title: flaiover dashboard
-updated: 2026-12-14
+updated: 2026-12-15
 status: active
 ---
 
@@ -486,6 +486,17 @@ Below them are its policies:
 | `release` `tag` | Under `theme`, the tag whose stories, every one accepted, make a release due |
 | `release` `whole_epics` | Under every policy, holds a release back while a story accepted and not yet released belongs to an epic in neither review nor done |
 
+Last come how often it looks and when it stays quiet:
+
+| Setting | What it does |
+|---------|--------------|
+| `coalesce` | How long after the first event `flai serve` waits before it starts a run, so that one run takes every event seen meanwhile; `30s` by default |
+| `run_timeout` | How long a run may go on before `flai serve` stops it; `20m` by default |
+| `schedule` | How often the orchestrator looks besides the events: minutes, hours, days, or weeks, such as `30m`, `2h`, `1d`, or `1w`; unset, only the events start it |
+| `quiet_hours` | The span of each day in which neither an event nor the schedule starts it, such as `22:00-07:00`: from and to in 24-hour time, on the clock of the host flai runs on, not your browser's. It may run past midnight. What comes meanwhile waits and starts one run when the span ends. **Start** still works. Unset, it runs at any hour |
+
+[How often it looks](flai.md#how-often-it-looks) and [Quiet hours](flai.md#quiet-hours) say more.
+
 The orchestrator's own agent is set by hand in `system-flow.yaml`, under `orchestration.agent`.
 
 ## Analyzer
@@ -514,7 +525,7 @@ Every role's page edits its role's settings the same way, on its Settings tab: t
 
 - **Read-only until the operator allows it.** The settings change `system-flow.yaml`, so they can be changed here only while the operator has turned on the `settings` host action for the project. Until then every field is disabled, and the page says why and gives the command to run on the host, in the project: `flai serve enable settings`.
 - **Save** writes only the settings you changed, through flai on the host, and commits `system-flow.yaml` with the dashboard's trailer; the page then says the commit. A field you empty is removed from the file, so its default applies. For an agent, give its harness, its model, and its options, one `key=value` a line; empty all three to remove it. Its sub-agents' roles are kept as they are.
-- **A refusal.** flai checks the whole `system-flow.yaml` as it would be after your change, as `flai check` does. When it finds something wrong, nothing is saved, what you typed stays, and the reason is said under each field it is about, such as a release value below zero or a schedule that never comes round. A problem elsewhere in the file is said at the top of the panel: it blocks every save until it is fixed by hand.
+- **A refusal.** flai checks the whole `system-flow.yaml` as it would be after your change, as `flai check` does. When it finds something wrong, nothing is saved, what you typed stays, and the reason is said under each field it is about, such as a release value below zero, a schedule that never comes round, or quiet hours written `10pm-7am`. A problem elsewhere in the file is said at the top of the panel: it blocks every save until it is fixed by hand.
 
 The same settings are changed in a shell with `flai manifest set` ([Changing the strategic agents' settings](flai.md#changing-the-strategic-agents-settings)).
 

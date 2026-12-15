@@ -1,6 +1,6 @@
 ---
 title: Operators guide
-updated: 2026-12-11
+updated: 2026-12-15
 status: active
 ---
 
@@ -715,7 +715,7 @@ flai serve disable plan
 
 ### The orchestrate host action: the orchestrator (S-0218)
 
-With `orchestrate` on, `flai serve` runs the orchestrator for the project, on your machine, as you, one run at a time ([ADR-0087](../../design/adrs/0087-flai-serve-runs-one-orchestrator-per-project-behind-the-orchestrate-host-action.md)). Each run is for reasons and ends when it has acted on them ([ADR-0209](../../design/adrs/0209-the-orchestrator-runs-for-a-reason-and-ends-started-by-flai-serve-on-the-events.md)). Turning the action on starts one run. After that, `flai serve` queues as reasons the events the orchestrator's role file names, such as a story moved to review or a thread that awaits it or you, and starts one run `orchestration.coalesce` (`30s`) after the first, with every reason queued. Reasons that arrive during a run start the next one when it ends. `orchestration.schedule`, unset by default, adds a periodic look. A run still going after `orchestration.run_timeout` (`20m`) is stopped and logged. Turning the action off stops the run going. It is off until you enable it:
+With `orchestrate` on, `flai serve` runs the orchestrator for the project, on your machine, as you, one run at a time ([ADR-0087](../../design/adrs/0087-flai-serve-runs-one-orchestrator-per-project-behind-the-orchestrate-host-action.md)). Each run is for reasons and ends when it has acted on them ([ADR-0209](../../design/adrs/0209-the-orchestrator-runs-for-a-reason-and-ends-started-by-flai-serve-on-the-events.md)). Turning the action on starts one run. After that, `flai serve` queues as reasons the events the orchestrator's role file names, such as a story moved to review or a thread that awaits it or you, and starts one run `orchestration.coalesce` (`30s`) after the first, with every reason queued. Reasons that arrive during a run start the next one when it ends. `orchestration.schedule`, unset by default, adds a periodic look every so often, such as `2h` or `1d`. `orchestration.quiet_hours`, unset by default, is a span of the day, such as `22:00-07:00` in this host's local time, in which only you start the orchestrator: what comes meanwhile waits for the span to end ([Quiet hours](../users/flai.md#quiet-hours)). A run still going after `orchestration.run_timeout` (`20m`) is stopped and logged. Turning the action off stops the run going. It is off until you enable it:
 
 ```bash
 flai serve enable orchestrate    # for the project in the working directory; --all-projects for every project
