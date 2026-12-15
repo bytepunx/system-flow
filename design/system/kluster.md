@@ -1,6 +1,6 @@
 ---
 title: Running a project's kluster
-updated: 2026-12-11
+updated: 2026-12-15
 status: active
 topics: [kluster, deployment, manifest]
 ---
@@ -332,7 +332,7 @@ What `.flai-cache/agents/S-nnnn/kluster/` holds:
 The move reads the evidence through the `kluster-verified` rule, and only on a transition that names the rule ([Transitions and who makes them](workflow.md#transitions-and-who-makes-them)). The baseline names it at `warn` on in-progress to review. Since S-0810 the move itself evaluates the rule: `flai move` and `item_move` pass `Repo.Move` a check through `MoveOptions.Kluster` (`mcpserver.ReviewKluster`), with the host actions from the configuration the running flai reads. The rule passes, saying nothing, when the manifest has no `kluster:` block or no `deploy`, the `kluster` host action is off, or `kluster.agent_namespaces` is 0, since no story's agent deploys before review then ([ADR-0312](../adrs/0312-a-tier-belongs-to-a-suite-and-the-workflow-file-names-the-suites-a-transition.md) §5). While the evidence applies:
 
 - **The namespace's finding.** When it did not pass at the head, the rule warns or refuses at its severity: the summary, then what to run. It names `flai kluster deploy S-nnnn --job` and `kluster_deploy`, which runs the checks once the deploy passes, and with `checks` on `flai checks run S-nnnn --job` and `kluster_checks`, which run the checks alone. When only the checks have not passed, it names the checks first. A warning ends `The move is made all the same: the review deploys what has not passed at the head (ADR-0292)`. A refusal ends `then move it again (ADR-0312)`.
-- **The unticked criteria.** The warning that the story goes to review with unticked acceptance criteria gains a semicolon and the summary, whether the namespace passed or not, when the move's rule read the evidence.
+- **The unticked criteria.** The `criteria-ticked` refusal, or its warning where the workflow file gives it `warn`, gains a semicolon and the summary, whether the namespace passed or not, where the transition names `kluster-verified` too. So an agent whose move is refused for a criterion it can verify only on the running system reads whether the namespace is there to verify it on.
 - **Unread.** A host configuration or record that cannot be read is a warning, whatever the rule's severity, and the move is made: `S-nnnn went to <state>, but what its kluster namespace shows at its head was not read`, with the error.
 
 A transition that names no `kluster-verified`, a task, and a project with no block, with the action off, or with no `deploy` get the warnings they had. On the baseline the move to review warns in the same words as before S-0810.

@@ -4,7 +4,7 @@ title: "Acceptance criteria are ticked through flai by number, by the story's ag
 status: accepted
 date: 2026-10-06
 supersedes: []
-superseded_by: []
+superseded_by: [ADR-0379]
 topics: [all]
 ---
 
