@@ -21,6 +21,9 @@ describe.skipIf(!existsSync(bin))('move endpoint attribution', () => {
 		const manifest = join(dir, 'system-flow.yaml');
 		const yaml = (await readFile(manifest, 'utf8')).replace(/^owner:.*\n/m, '');
 		await writeFile(manifest, yaml + 'owner: dana\n');
+		// ticked, since no story goes to review with a criterion unticked (S-0969)
+		const story = join(dir, 'wip/kanban/stories/S-004-four.md');
+		await writeFile(story, (await readFile(story, 'utf8')).replace('- [ ] works', '- [x] works'));
 		process.env.PROJECT_DIR = dir;
 		useRepo(new Repo(dir, flaiAsk(dir)));
 		POST = (await import('./+server')).POST as unknown as Handler;

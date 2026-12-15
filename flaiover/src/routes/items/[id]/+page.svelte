@@ -18,7 +18,9 @@
 	import type { SidebarEntry } from '$lib/pagesidebar.svelte';
 	import { inboxState } from '$lib/inbox.svelte';
 	import { hasDraft } from '$lib/formdraft';
+	import CriterionWaiver from '$lib/components/CriterionWaiver.svelte';
 	import { toggleCriterion } from '$lib/review';
+	import { openCriteria, type Waiver } from '$lib/waivers';
 	import { page } from '$app/state';
 	import { resolve } from '$app/paths';
 	import { flushSync, onMount, tick, untrack } from 'svelte';
@@ -80,6 +82,7 @@
 		draft?: boolean;
 		cost_of_delay?: CostOfDelay;
 		forecast?: Forecast;
+		waivers?: Waiver[];
 		path: string;
 		archived: boolean;
 		body: string;
@@ -113,6 +116,13 @@
 	// back, then cancel.
 	const moves = $derived(item ? itemMoves(flow, item.status, item.type) : []);
 	const blocked = $derived((item?.blocked ?? []).some((b) => !b.until));
+	// What stands between the story and review, or was waived to let it there (S-0969): its unticked
+	// criteria once it is worked, and any waived before that.
+	const unticked = $derived.by(() => {
+		if (item?.type !== 'story' || item.archived) return [];
+		const worked = isUnderway(flow, item.status);
+		return openCriteria(item.body, item.waivers).filter((c) => worked || c.waiver);
+	});
 	// A story an agent wrote that the operator has not finalized (S-0199): it says so, and the
 	// operator takes it as their own with Finalize (S-0201).
 	const draft = $derived(item?.type === 'story' && item.draft === true);
@@ -652,6 +662,30 @@
 										>criteria, narrative, threads, the branch's diff, and what accepting does</span
 									>
 								</p>
+							{/if}
+							{#if unticked.length && !editing}
+								<section
+									class="rounded border border-line bg-surface p-3 text-sm"
+									data-testid="unticked-criteria"
+								>
+									<h2 class="font-medium">Unticked criteria</h2>
+									<p class="mb-2 text-xs text-muted">
+										The story goes to review only once each is ticked below, or waived by you.
+									</p>
+									<ol class="space-y-2">
+										{#each unticked as c (c.n)}
+											<li>
+												<p>{c.n}. {c.text}</p>
+												<CriterionWaiver
+													story={item.id}
+													criterion={c}
+													writable={canEdit}
+													onchange={() => load(true)}
+												/>
+											</li>
+										{/each}
+									</ol>
+								</section>
 							{/if}
 							{#if editing}
 								<ItemEditor

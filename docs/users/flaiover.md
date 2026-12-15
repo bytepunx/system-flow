@@ -242,6 +242,17 @@ On Tasks a draft story says `Draft` after its state. On Planning and usage the a
 
 An item's usage shows what its agents spent, then what the planner spent planning it on a line of its own, marked estimated, apart from the agents' figures. That line shows even before any agent works the item. An item with a forecast duration, or else an estimate, shows its expected cost after the forecast: that duration priced at the project's cost per agent hour, marked estimated, with what it was priced from. It shows once a story has been measured from its logs ([ADR-0083](../../design/adrs/0083-a-planner-activity-s-usage-is-charged-to-the-item-it-planned-and-the-items.md)).
 
+### Waiving a criterion
+
+A story does not go to review with an acceptance criterion unticked unless you waive it. Its agent asks you on a thread when it cannot verify one ([Waiving a criterion](flai.md#waiving-a-criterion) in flai.md).
+
+While a story is in progress or in review, its page lists its unticked criteria above the body, under **Unticked criteria**. The review page shows the same under each unticked criterion.
+
+1. Click **Waive…** under the criterion, write why the story may go to review with it unticked, and click **Waive**. flai records your reason, your name, and the time in the story, and commits it.
+2. Answer the agent's thread. The agent starts again and moves the story to review.
+
+**Change reason…** replaces the reason, and **End waiver** takes the waiver back. Changing the criterion's words ends it too. A waiver lets the story into review only: tick the criterion on the story's page once you have verified it, since **Accept** needs every criterion ticked.
+
 ### Reviewing a story
 
 A story in review has a review page: open it from the card in the review column, or from **Review this story** on the item page. It puts what you need to decide in one place.
@@ -258,7 +269,7 @@ Below them, a list of the page's sections sits at the left. Click an entry to sc
 
 | Section | What it holds |
 |---------|---------------|
-| Criteria | The acceptance criteria, with which are ticked and how many. In a project with a kluster, the story's namespace under them |
+| Criteria | The acceptance criteria, with which are ticked and how many, and under each unticked one who waived it and why ([Waiving a criterion](#waiving-a-criterion)). In a project with a kluster, the story's namespace under them |
 | State | The narrative's current state and next steps, as the agent left them, with a link to the whole narrative |
 | Threads | The threads on the story, where you can ask before deciding |
 | Changes | What the story's branch changes against main, file by file. Under its entry, one entry per changed file, by its file name: click one to open that file's changes and scroll to them. A link copied from that entry opens the page at the same file |

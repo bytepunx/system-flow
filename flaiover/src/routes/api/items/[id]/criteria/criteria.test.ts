@@ -67,10 +67,30 @@ describe('criteria route over the channel (S-0282)', () => {
 		expect(write?.params).not.toHaveProperty('tick');
 	});
 
+	it('asks flai to waive with the reason, and to end a waiver (S-0969)', async () => {
+		script = { 'item.criteria': { answer: { data: { id: 'S-0282' }, warnings: [] } } };
+		const r = await send('S-0282', { hash: HASH, waive: [2], reason: ' only the host shows it ' });
+		expect(r.status).toBe(200);
+		await send('S-0282', { hash: HASH, unwaive: [2] });
+		const writes = asked.filter((a) => a.method === 'item.criteria');
+		expect(writes[0].params).toMatchObject({
+			id: 'S-0282',
+			waive: [2],
+			reason: 'only the host shows it'
+		});
+		expect(writes[1].params).toMatchObject({ unwaive: [2] });
+		expect(writes[1].params).not.toHaveProperty('reason');
+	});
+
 	it.each([
 		[{ tick: [1] }, 'hash is required: the one the item was loaded with'],
-		[{ hash: HASH }, 'name the criteria to tick or untick by their numbers'],
-		[{ hash: HASH, tick: [] }, 'name the criteria to tick or untick by their numbers'],
+		[{ hash: HASH }, 'name the criteria to tick, untick, waive, or unwaive by their numbers'],
+		[
+			{ hash: HASH, tick: [] },
+			'name the criteria to tick, untick, waive, or unwaive by their numbers'
+		],
+		[{ hash: HASH, waive: [1] }, 'reason is required: why the criterion is waived'],
+		[{ hash: HASH, waive: [1], reason: ' ' }, 'reason is required: why the criterion is waived'],
 		[{ hash: HASH, tick: [0] }, 'tick is a list of criterion numbers, from 1'],
 		[{ hash: HASH, untick: [1.5] }, 'untick is a list of criterion numbers, from 1'],
 		[{ hash: HASH, tick: '1' }, 'tick is a list of criterion numbers, from 1']

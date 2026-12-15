@@ -229,6 +229,29 @@ describe('Review', () => {
 		expect(document.body.textContent).toContain('-two');
 	});
 
+	it('shows each unticked criterion waived or not, beside it (S-0969)', async () => {
+		backend({
+			item: {
+				...STORY,
+				waivers: [
+					{
+						criterion: 'Accept as the designer',
+						reason: 'needs the host',
+						by: 'alex',
+						at: '2026-12-15T20:00:00Z'
+					}
+				]
+			}
+		});
+		c = mount(Review, { target: document.body, props: { id: 'S-0041' } });
+		await settle();
+		const shown = [...document.querySelectorAll('#review-criteria li')];
+		expect(shown).toHaveLength(2);
+		expect(shown[0].querySelector('[data-testid="criterion-waiver"]')).toBeNull();
+		expect(shown[1].textContent).toContain('Waived by alex on');
+		expect(shown[1].textContent).toContain('needs the host');
+	});
+
 	// S-0140: work left uncommitted in the story's worktree blocks acceptance, and the page offers
 	// to have an agent commit it.
 	it('offers to have an agent commit what the worktree holds, and keeps Accept off', async () => {

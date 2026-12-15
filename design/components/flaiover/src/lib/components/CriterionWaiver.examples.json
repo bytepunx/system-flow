@@ -1,0 +1,49 @@
+{
+  "examples": [
+    {
+      "name": "Neither ticked nor waived",
+      "props": {
+        "story": "S-0969",
+        "criterion": {
+          "n": 2,
+          "text": "The chart draws on the real cluster"
+        },
+        "writable": true
+      }
+    },
+    {
+      "name": "Waived",
+      "props": {
+        "story": "S-0969",
+        "criterion": {
+          "n": 2,
+          "text": "The chart draws on the real cluster",
+          "waiver": {
+            "criterion": "The chart draws on the real cluster",
+            "reason": "The cluster is down until Friday; checked by hand after the merge.",
+            "by": "alex",
+            "at": "2026-12-15T20:00:00Z"
+          }
+        },
+        "writable": true
+      }
+    },
+    {
+      "name": "Waived, read only",
+      "props": {
+        "story": "S-0969",
+        "criterion": {
+          "n": 2,
+          "text": "The chart draws on the real cluster",
+          "waiver": {
+            "criterion": "The chart draws on the real cluster",
+            "reason": "The cluster is down until Friday; checked by hand after the merge.",
+            "by": "alex",
+            "at": "2026-12-15T20:00:00Z"
+          }
+        },
+        "writable": false
+      }
+    }
+  ]
+}

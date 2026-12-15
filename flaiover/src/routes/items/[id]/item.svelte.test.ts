@@ -264,6 +264,32 @@ describe('the item page (S-0154)', () => {
 		expect(notice()).toBeNull();
 	});
 
+	describe('the unticked criteria of a story (S-0969)', () => {
+		const body = '# S-0154\n\n## Acceptance criteria\n\n- [x] One\n- [ ] Two\n';
+		const show = async (item: Record<string, unknown>) => {
+			api.mockImplementation(async (url: string) => {
+				if (url === '/api/items/S-0154') return answer({ item, children: [] });
+				if (url === '/api/board') return board(true);
+				if (url.startsWith('/api/threads')) return answer([]);
+				return answer({ enabled: false });
+			});
+			c = mount(ItemPage, { target: document.body });
+			await settle();
+			return document.querySelector('[data-testid="unticked-criteria"]');
+		};
+
+		it('lists them while the story is worked, to waive there', async () => {
+			const section = await show({ ...story, status: 'in-progress', body });
+			expect(section!.textContent).toContain('2. Two');
+			expect(section!.textContent).not.toContain('One');
+			expect(section!.querySelector('button')!.textContent).toBe('Waive…');
+		});
+
+		it('says nothing of them before the story is worked', async () => {
+			expect(await show({ ...story, status: 'ready', body })).toBeNull();
+		});
+	});
+
 	describe('the New link at the top (S-0171)', () => {
 		const show = async (item: Record<string, unknown>, writable = true) => {
 			api.mockImplementation(async (url: string) => {

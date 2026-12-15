@@ -6,6 +6,7 @@ import type { Agent } from '$lib/agent';
 import type { CostOfDelay, Forecast } from '$lib/planning';
 import { planFrom, type FlaiPlan, type TaskPlan } from '$lib/taskplan';
 import type { ExpectedCost } from '$lib/usage';
+import type { Waiver } from '$lib/waivers';
 import { posix, resolve } from 'node:path';
 import { EventEmitter } from 'node:events';
 import { randomUUID } from 'node:crypto';
@@ -102,6 +103,7 @@ export type Item = {
 	draft?: boolean; // a story an agent wrote that the operator has not finalized (S-0199)
 	cost_of_delay?: CostOfDelay; // epics and stories (S-0199)
 	forecast?: Forecast; // stories (S-0199)
+	waivers?: Waiver[]; // the criteria the operator waived (S-0969)
 	path: string; // repo-relative
 	archived: boolean;
 	body: string;

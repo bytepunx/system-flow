@@ -7,7 +7,7 @@
 	import AcceptFindings, { findingsOf, unsavedFiles, type Finding } from './AcceptFindings.svelte';
 	import { api } from '$lib/api';
 	import type { Flow } from '$lib/lanes';
-	import { isUnderway, isWaiting, sendBackMove, stateTitle } from '$lib/workflow';
+	import { isOpen, isUnderway, isWaiting, sendBackMove, stateTitle } from '$lib/workflow';
 	import { resolve } from '$app/paths';
 	import {
 		acceptHolds,
@@ -40,6 +40,8 @@
 	import type { LogRead } from '$lib/logs';
 	import { acceptLabel, issueRows, type Issue, type IssueRow } from '$lib/issues';
 	import DiffView from '$lib/components/DiffView.svelte';
+	import CriterionWaiver from '$lib/components/CriterionWaiver.svelte';
+	import { openCriteria, type Waiver } from '$lib/waivers';
 	import PageSidebar from '$lib/components/PageSidebar.svelte';
 	import { hashId, type SidebarEntry } from '$lib/pagesidebar.svelte';
 	import Threads from '$lib/components/Threads.svelte';
@@ -67,6 +69,8 @@
 		status: string;
 		body: string;
 		path: string;
+		/** The criteria the operator waived, so that the story went to review with them unticked (S-0969). */
+		waivers?: Waiver[];
 	};
 	type Version = string | { Major: number; Minor: number; Patch: number };
 	type Step = {
@@ -274,6 +278,7 @@
 	const v = (x: Version) => (typeof x === 'string' ? x : `${x.Major}.${x.Minor}.${x.Patch}`);
 	const criteria = $derived(item ? criteriaOf(item.body) : []);
 	const ticked = $derived(criteria.filter((c) => c.checked).length);
+	const open = $derived(item ? openCriteria(item.body, item.waivers) : []);
 	const inReview = $derived(isWaiting(flow, item?.status));
 	// Where the send-back moves the story; none when the workflow offers a person no such move.
 	const backTo = $derived(item ? sendBackMove(flow, item.status, item.type)?.to : undefined);
@@ -562,6 +567,13 @@
 			void loadPullRequest(target);
 			void loadResolve(target, token);
 		}
+	}
+
+	/** Reads the story again, and nothing beside it: a waiver changed (S-0969). */
+	async function readItem() {
+		const target = id;
+		const fresh = await get<{ item: Item }>(`/api/items/${target}`).catch(() => null);
+		if (fresh && target === id) item = fresh.item;
 	}
 
 	async function loadDiff(target: string) {
@@ -1274,15 +1286,26 @@
 			</h2>
 			{#if criteria.length}
 				<ul class="space-y-1">
-					{#each criteria as c (c.text)}
+					{#each criteria as c, i (i)}
+						{@const unticked = open.find((o) => o.n === i + 1)}
 						<li class="flex gap-2">
 							<span aria-hidden="true" class={c.checked ? 'text-good' : 'text-danger'}
 								>{c.checked ? '☑' : '☐'}</span
 							>
-							<span class:text-muted={c.checked}
-								><span class="sr-only">{c.checked ? 'checked: ' : 'not checked: '}</span
-								>{c.text}</span
-							>
+							<div class="min-w-0 grow">
+								<span class:text-muted={c.checked}
+									><span class="sr-only">{c.checked ? 'checked: ' : 'not checked: '}</span
+									>{c.text}</span
+								>
+								{#if unticked && item.type === 'story'}
+									<CriterionWaiver
+										story={id}
+										criterion={unticked}
+										writable={writable && !result && isOpen(flow, item.status)}
+										onchange={readItem}
+									/>
+								{/if}
+							</div>
 						</li>
 					{/each}
 				</ul>

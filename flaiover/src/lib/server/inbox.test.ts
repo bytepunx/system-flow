@@ -146,6 +146,9 @@ describe.skipIf(!existsSync(bin))('activity and inbox on a project', () => {
 			manifest,
 			(await readFile(manifest, 'utf8')).replace(/^owner:.*\n/m, '') + 'owner: alex\n'
 		);
+		// ticked, since no story goes to review with a criterion unticked (S-0969)
+		const four = join(dir, 'wip/kanban/stories/S-004-four.md');
+		await writeFile(four, (await readFile(four, 'utf8')).replace('- [ ] works', '- [x] works'));
 		const narrative = join(dir, 'wip/agents/S-004.md');
 		await writeFile(
 			narrative,
