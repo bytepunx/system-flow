@@ -29,11 +29,12 @@ const (
 	RunCommands       = manifest.PermitRunCommands
 	ImportProjects    = manifest.PermitImportProjects
 	PublishRepos      = manifest.PermitPublishRepos
+	CommitRepos       = manifest.PermitCommitRepos
 )
 
 // Permissions are every permission a role file's setting may name, in the
 // Settings page's order (ADR-0207 §5).
-var Permissions = []string{PlanBacklogEpics, PlanBacklogStories, SetCostOfDelay, FinalizeDrafts, PromoteToReady, OrderReady, AnswerThreads, AcceptReviews, Publish, EditSubprojects, UseKluster, ManageDeployments, RunScripts, RunCommands, ImportProjects, PublishRepos}
+var Permissions = []string{PlanBacklogEpics, PlanBacklogStories, SetCostOfDelay, FinalizeDrafts, PromoteToReady, OrderReady, AnswerThreads, AcceptReviews, Publish, EditSubprojects, UseKluster, ManageDeployments, RunScripts, RunCommands, ImportProjects, PublishRepos, CommitRepos}
 
 // Cond is a named condition flai implements, which a role file names on a
 // call entry, a trigger entry, or, for under-folder, each files entry
@@ -56,15 +57,42 @@ type Cond struct {
 	Allows string `json:"allows"`
 	// Permission is the permission that gates it, empty when none does.
 	Permission string `json:"permission,omitempty"`
-	// Also are the other permissions it may stand under, each of which
-	// allows it as Permission does, as set_cost_of_delay allows cost-inputs
-	// (S-0523, ADR-0224).
+	// Also are the other permissions it may stand under, as
+	// set_cost_of_delay allows cost-inputs (S-0523, ADR-0224). Where Gated
+	// names the call under the condition, its rows say which of them allow
+	// that call, as commit_repos allows git commit and not git push (S-0976).
 	Also []string `json:"also,omitempty"`
 }
 
 // GatedBy reports whether the condition may stand under permission p: p is
 // its Permission or one of its Also.
 func (c Cond) GatedBy(p string) bool { return p == c.Permission || slices.Contains(c.Also, p) }
+
+// gate is the permission that gates the condition on a call entry naming
+// call inside permission p: p when the entry may stand there, else the first
+// it may stand under, or empty when none gates it. Gated's rows for the call
+// under the condition decide, or GatedBy for a call with none.
+func (c Cond) gate(call, p string) string {
+	first := ""
+	for _, g := range Gated {
+		if g.Call != call || g.Condition != c.Name {
+			continue
+		}
+		if g.Permission == p {
+			return p
+		}
+		if first == "" {
+			first = g.Permission
+		}
+	}
+	switch {
+	case first != "":
+		return first
+	case c.GatedBy(p):
+		return p
+	}
+	return c.Permission
+}
 
 // Qualifies reports whether the condition may stand on a call entry naming
 // call.
@@ -325,7 +353,7 @@ var Conditions = []Cond{
 	{Name: "enqueue-as-self", Calls: []string{"flai queue add"}, Allows: "enqueuing a story for the merge queue as the role itself (--by <name>)", Permission: AcceptReviews},
 	{Name: CondUnderImportRoot, Calls: []string{GitClone, "flai import"}, Allows: "git clone into, or flai import of, a folder below one of the host's import folders, after .. and symbolic links are followed, the folder named by its full path (S-0973)", Permission: ImportProjects},
 	{Name: CondPendingOnly, Calls: []string{"flai release"}, Allows: "flai release --pending, a command of its own with no flag but --dry-run, --json, and --require-pending, which the push host action still holds (S-0974)", Permission: PublishRepos},
-	{Name: CondOutsideProject, Calls: []string{GitPush, GitRemoteAdd}, Allows: "git push and git remote add in a repository other than this project's, its main checkout and every story's worktree, named with git -C and its full path; never a push that forces or deletes a ref (S-0974)", Permission: PublishRepos},
+	{Name: CondOutsideProject, Calls: []string{GitPush, GitRemoteAdd, GitAdd, GitCommit, GitTag}, Allows: "git push, git remote add, git add, git commit, and git tag in a repository other than this project's, its main checkout and every story's worktree, named with git -C and its full path; never a push that forces or deletes a ref (S-0974), a commit that amends or skips a hook, or a tag moved or deleted (S-0976)", Permission: PublishRepos, Also: []string{CommitRepos}},
 	{Name: "stale-figures", Events: []string{"edited"}, Allows: "only an edit of a backlog or ready story's goal, criteria, or touches when its forecast or cost of delay value is older than the edit, or of its cost of delay's inputs after its value, by someone other than a planner or the story's own agent (ADR-0250 §5)"},
 	{Name: "replan-agent", Events: []string{"accepted", "cancelled", "reordered"}, Allows: "only while planning.replan is agent, for each story whose delivery moved, in the order the replay moved them"},
 	{Name: "each-ready-story", Schedule: true, Allows: "once for every ready story, in pull order"},
@@ -340,24 +368,30 @@ const CondUnderImportRoot = "under-import-root"
 
 // CondPendingOnly is the condition that holds flai release to its --pending
 // form, and CondOutsideProject the one that holds a push, or a remote's
-// naming, to repositories other than this project's (S-0974).
+// naming (S-0974), and a commit, what it stages, and a tag (S-0976), to
+// repositories other than this project's.
 const (
 	CondPendingOnly    = "pending-only"
 	CondOutsideProject = "outside-project"
 )
 
 // The git commands a role file may name: GitClone under CondUnderImportRoot
-// in the permissions entry for ImportProjects (S-0973), and GitPush and
-// GitRemoteAdd under CondOutsideProject in the one for PublishRepos (S-0974).
-// Every role has git's reads, and no setting allows another of its writes.
+// in the permissions entry for ImportProjects (S-0973), and, under
+// CondOutsideProject, GitPush and GitRemoteAdd in the one for PublishRepos
+// (S-0974) and GitAdd, GitCommit, and GitTag in the one for CommitRepos
+// (S-0976). Every role has git's reads, and no setting allows another of its
+// writes.
 const (
 	GitClone     = "git clone"
 	GitPush      = "git push"
 	GitRemoteAdd = "git remote add"
+	GitAdd       = "git add"
+	GitCommit    = "git commit"
+	GitTag       = "git tag"
 )
 
 // GitGrants are the git commands a role file may name.
-var GitGrants = []string{GitClone, GitPush, GitRemoteAdd}
+var GitGrants = []string{GitClone, GitPush, GitRemoteAdd, GitAdd, GitCommit, GitTag}
 
 // CondTo is the condition that names the state a move goes to, written
 // when: {to: <state>} (ADR-0304).
@@ -466,6 +500,9 @@ var Gated = []Gate{
 	{"flai release", PublishRepos, CondPendingOnly},
 	{GitPush, PublishRepos, CondOutsideProject},
 	{GitRemoteAdd, PublishRepos, CondOutsideProject},
+	{GitAdd, CommitRepos, CondOutsideProject},
+	{GitCommit, CommitRepos, CondOutsideProject},
+	{GitTag, CommitRepos, CondOutsideProject},
 }
 
 // PlainGated are the calls that, named plainly, would allow a gated call,
@@ -479,7 +516,7 @@ var PlainGated = []string{
 	"flai kluster up", "flai kluster down", "flai kluster env", "flai kluster exec", "flai kluster log",
 	"flai kluster deploy", "flai kluster promote", "flai kluster teardown",
 	"kluster_deploy", "kluster_checks", "kluster_teardown",
-	GitClone, "flai import", GitPush, GitRemoteAdd,
+	GitClone, "flai import", GitPush, GitRemoteAdd, GitAdd, GitCommit, GitTag,
 }
 
 // GrantsPlain reports whether a role file may name call plainly inside a
@@ -514,7 +551,9 @@ var Never = []Forbidden{
 	{Call: "flai release", Form: "any form but --evaluate", Unless: []string{CondPendingOnly}},
 	{Call: "flai push"},
 	{Call: GitPush, Form: "in this project, or one that forces or deletes a ref", Unless: []string{CondOutsideProject}},
-	{Call: "git tag"},
+	{Call: GitAdd, Form: "in this project", Unless: []string{CondOutsideProject}},
+	{Call: GitCommit, Form: "in this project, or one that amends a commit or skips a hook", Unless: []string{CondOutsideProject}},
+	{Call: GitTag, Form: "in this project, or one that moves or deletes a tag", Unless: []string{CondOutsideProject}},
 	{Call: "flai accept", Form: "--batch", Unless: []string{"accept-as-self"}},
 	{Call: "flai queue remove"},
 	{Call: "flai queue hold"},

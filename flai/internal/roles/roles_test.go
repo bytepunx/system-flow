@@ -429,7 +429,8 @@ func TestValidateReportsEachProblem(t *testing.T) {
 		{"wildcard on a command without subcommands", "planner.md", plannerFile, "  - flai epic new\n", "  - flai edit *\n", CodeFile, 32, "not a flai command"},
 		{"formula run of every formula", "planner.md", plannerFile, "  - flai epic new\n", "  - flai formula run *\n", CodeFile, 32, "not a flai command"},
 		{"formula run with a flag", "planner.md", plannerFile, "  - flai epic new\n", "  - flai formula run publish --ready\n", CodeFile, 32, "not a flai command"},
-		{"git in commands", "planner.md", plannerFile, "  - flai epic new\n", "  - git commit\n", CodeGrant, 32, "names git"},
+		{"git in commands", "planner.md", plannerFile, "  - flai epic new\n", "  - git reset\n", CodeGrant, 32, "names git"},
+		{"a commit in commands", "planner.md", plannerFile, "  - flai epic new\n", "  - git commit\n", CodeGrant, 32, "git commit named plainly allows git commit, which only the operator's settings allow"},
 		{"plain gated tool outside a permission", "planner.md", plannerFile, "{call: item_move, when: {to: backlog}}", "item_move", CodeGrant, 26, "name it under {to: backlog}, or under to-ready in the permissions entry for roles.planner.permissions.promote_to_ready"},
 		{"plain gated command outside a permission", "planner.md", plannerFile, "{call: flai edit, when: ungated-edit}", "flai edit", CodeGrant, 34, "named plainly allows flai edit"},
 		{"wildcard reaching a gated call", "planner.md", plannerFile, "  - flai touches *\n", "  - flai subproject *\n", CodeGrant, 35, "allows flai subproject add"},
@@ -1038,7 +1039,7 @@ func TestCloningAndImportingAreTheAssistantsUnderAnImportRoot(t *testing.T) {
 		{"an import in any form", importing, Call{Call: "flai import *"}, CodeGrant + ": flai import * named plainly allows flai import"},
 		{"a clone under another setting", scripts, under("git clone"), CodeGrant + ": git clone when under-import-root is gated by import_projects but is named under run_scripts"},
 		{"a clone under no setting", "", under("git clone"), CodeGrant + ": git clone when under-import-root is gated by import_projects but is named outside any permission"},
-		{"another git command", importing, Call{Call: "git commit"}, CodeGrant + ": git commit names git, of which a role file grants only git clone"},
+		{"another git command", importing, Call{Call: "git reset"}, CodeGrant + ": git reset names git, of which a role file grants only git clone"},
 		{"a push under the condition", importing, under("git push"), CodeFile + ": condition under-import-root does not qualify git push"},
 		{"another command under the condition", importing, under("flai plan"), CodeFile + ": condition under-import-root does not qualify flai plan; it qualifies git clone, flai import"},
 	} {
@@ -1098,7 +1099,7 @@ func TestPublishingAndPushingAreTheAssistantsUnderPublishRepos(t *testing.T) {
 		{"a release named plainly", publishing, Call{Call: "flai release"}, CodeGrant + ": flai release reaches flai release any form but --evaluate, which no setting allows"},
 		{"a push under another setting", scripts, outside("git push"), CodeGrant + ": git push when outside-project is gated by publish_repos but is named under run_scripts"},
 		{"a release under no setting", "", pending, CodeGrant + ": flai release when pending-only is gated by publish_repos but is named outside any permission"},
-		{"another git command", publishing, outside("git tag"), CodeGrant + ": git tag names git, of which a role file grants only git clone, git push, git remote add"},
+		{"another git command", publishing, outside("git fetch"), CodeGrant + ": git fetch names git, of which a role file grants only git clone, git push, git remote add, git add, git commit, git tag, to the assistant"},
 		{"another command on remotes", publishing, outside("git remote set-url"), CodeGrant + ": git remote set-url names git"},
 		{"flai push", publishing, Call{Call: "flai push"}, CodeGrant + ": flai push is never granted"},
 		{"flai forge push", publishing, Call{Call: "flai forge push"}, CodeGrant + ": flai forge push is never granted"},
@@ -1135,5 +1136,73 @@ func TestPublishingAndPushingAreTheAssistantsUnderPublishRepos(t *testing.T) {
 	curator.Permissions = []Permission{{Setting: "roles.curator.permissions.publish_repos", Commands: []Call{outside("git push")}}}
 	if got := Validate([]Role{curator}, "design", Vocabulary{}); len(got) != 1 || !strings.Contains(got[0].Message, "permission publish_repos is the assistant's alone") {
 		t.Errorf("the curator's publish_repos: %v", got)
+	}
+}
+
+// S-0976: git add, git commit, and git tag are granted to the assistant
+// alone, in its permissions entry for commit_repos, each under
+// outside-project; plainly, under another setting, or in another role's file
+// each is roles.grant, and commit_repos grants no push, which shares the
+// condition.
+func TestCommittingAndTaggingAreTheAssistantsUnderCommitRepos(t *testing.T) {
+	base, ok := BaselineFor("design", "assist")
+	if !ok {
+		t.Fatal("flai carries no assistant")
+	}
+	const committing, publishing, scripts = "roles.assistant.permissions.commit_repos", "roles.assistant.permissions.publish_repos", "roles.assistant.permissions.run_scripts"
+	outside := func(call string) Call { return Call{Call: call, When: CondOutsideProject} }
+	// found is what Validate says of r but for its definition's tools
+	found := func(r Role) string {
+		var got []string
+		for _, p := range Validate([]Role{r}, "design", Vocabulary{}) {
+			if p.Code != CodeDefinition {
+				got = append(got, p.Code+": "+p.Message)
+			}
+		}
+		return strings.Join(got, "\n")
+	}
+	granting := func(setting string, call Call) Role {
+		r := base
+		r.Permissions, r.Definition.Tools = nil, nil
+		if setting == "" {
+			r.Commands = append(slices.Clone(base.Commands), call)
+		} else {
+			r.Permissions = []Permission{{Setting: setting, Commands: []Call{call}}}
+		}
+		return r
+	}
+	curator, _ := BaselineFor("design", "curate")
+	for _, call := range []string{"git add", "git commit", "git tag"} {
+		gated := CodeGrant + ": " + call + " when outside-project is gated by commit_repos but is named "
+		for _, c := range []struct {
+			name, setting string
+			call          Call
+			want          string
+		}{
+			{"outside the project", committing, outside(call), ""},
+			{"named plainly", committing, Call{Call: call}, CodeGrant + ": " + call + " named plainly allows " + call + ", which only the operator's settings allow; name it under outside-project in the permissions entry for " + committing},
+			{"under publish_repos", publishing, outside(call), gated + "under publish_repos; move it into the permissions entry whose setting is " + committing},
+			{"under run_scripts", scripts, outside(call), gated + "under run_scripts"},
+			{"under no setting", "", outside(call), gated + "outside any permission"},
+			{"under another condition", committing, Call{Call: call, When: CondUnderImportRoot}, CodeFile + ": condition under-import-root does not qualify " + call},
+		} {
+			if said := found(granting(c.setting, c.call)); (c.want == "") != (said == "") || !strings.Contains(said, c.want) {
+				t.Errorf("%s %s: %q, want %q", call, c.name, said, c.want)
+			}
+		}
+		other := curator
+		other.Permissions = []Permission{{Setting: "roles.curator.permissions.commit_repos", Commands: []Call{outside(call)}}}
+		if said := found(other); !strings.Contains(said, CodeGrant+": permission commit_repos is the assistant's alone, so no setting grants it to curator") {
+			t.Errorf("the curator's %s: %q", call, said)
+		}
+		if f, ok := Forbids(call, "", true); !ok || f.Call != call || !strings.Contains(f.Form, "in this project") {
+			t.Errorf("Forbids(%s) = %+v, %v; want it forbidden in this project", call, f, ok)
+		}
+		if f, ok := Forbids(call, CondOutsideProject, false); ok {
+			t.Errorf("Forbids(%s, outside-project) = %+v, want it clear", call, f)
+		}
+	}
+	if said := found(granting(committing, outside("git push"))); !strings.Contains(said, CodeGrant+": git push when outside-project is gated by publish_repos but is named under commit_repos") {
+		t.Errorf("a push under commit_repos: %q", said)
 	}
 }

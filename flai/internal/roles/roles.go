@@ -975,12 +975,12 @@ func (c *checker) grant(r Role, e Call, p string) {
 			at("%s allows a move to %s, and on a call to names only the workflow's initial state, %s (ADR-0304 §4): write {to: %s}; a move to ready is to-ready's, in the permissions entry for %s, and no setting allows a move into an active, waiting, or accepted state", name, e.To, c.initial(), c.initial(), settingFor(r, PromoteToReady))
 			return
 		}
-		if cond.Permission != "" && !cond.GatedBy(p) {
+		if gate := cond.gate(e.Call, p); gate != "" && gate != p {
 			where := "outside any permission"
 			if p != "" {
 				where = "under " + p
 			}
-			at("%s is gated by %s but is named %s; move it into the permissions entry whose setting is %s", name, cond.Permission, where, settingFor(r, cond.Permission))
+			at("%s is gated by %s but is named %s; move it into the permissions entry whose setting is %s", name, gate, where, settingFor(r, gate))
 			return
 		}
 	} else {

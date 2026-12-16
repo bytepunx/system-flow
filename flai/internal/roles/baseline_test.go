@@ -182,3 +182,37 @@ func TestAssistantIsABuiltinRole(t *testing.T) {
 		t.Errorf("an assistant started on an event: %v", got)
 	}
 }
+
+// S-0976: the assistant's role file grants git add, commit, and tag outside
+// the project under commit_repos, and this project's own copy is the
+// template's, as flai's is (TestBaselineIsTheTemplatesRoles), but for its
+// additions below the marker.
+func TestTheAssistantsCopiesGrantCommitsOutsideTheProject(t *testing.T) {
+	r, ok := BaselineFor("design", "assist")
+	if !ok {
+		t.Fatal("flai carries no assistant")
+	}
+	var got []string
+	for _, p := range r.Permissions {
+		if p.Setting == manifest.AssistantPermissionKey(CommitRepos) {
+			for _, c := range p.Commands {
+				got = append(got, c.Call+" when "+c.WhenText())
+			}
+		}
+	}
+	if want := []string{"git add when outside-project", "git commit when outside-project", "git tag when outside-project"}; !slices.Equal(got, want) {
+		t.Errorf("the assistant's commands under commit_repos: %q, want %q", got, want)
+	}
+	var copies []string
+	for _, dir := range []string{templateRoles, "../../../design/workflows/roles"} {
+		raw, err := os.ReadFile(filepath.Join(dir, "assistant.md"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		baseline, _, _ := strings.Cut(string(raw), Marker)
+		copies = append(copies, baseline)
+	}
+	if copies[0] != copies[1] {
+		t.Error("design/workflows/roles/assistant.md is not the template's above the marker; run: cp template/root/design/workflows/roles/assistant.md design/workflows/roles/assistant.md")
+	}
+}
