@@ -1,9 +1,9 @@
 ---
 kind: orchestrator
-accrued_cost: 2471.6718
-accrued_seconds: 1617397
-tasks_completed: 5446
-last_run: 2026-12-16T16:17:17Z
+accrued_cost: 2472.6977
+accrued_seconds: 1617591
+tasks_completed: 5453
+last_run: 2026-12-16T16:20:54Z
 ---
 
 # Orchestrator activity
@@ -38162,6 +38162,55 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: S-0975
 - Seconds: 75
 - Cost: 0.2656 USD, estimated
+
+### 2026-12-16T16:17:58Z
+
+- Summary: Published flai 1.125.1 (tag flai/v1.125.1, pushed), bundling S-0975, under the threshold policy: 1 accepted story not yet released, at the count threshold of 1; summed value 100 USD a week against 1000.
+- Items: S-0975
+- Seconds: 41
+- Cost: 0.1072 USD, estimated
+
+### 2026-12-16T16:18:47Z
+
+- Summary: Recommended an answer on TH-1499, citing design/adrs/0230-a-ready-story-whose-claim-overlaps-a-story-in-progress-is-held-only-when-a.md
+- Items: S-0978
+- Seconds: 49
+- Cost: 0.1954 USD, estimated
+
+### 2026-12-16T16:19:07Z
+
+- Summary: S-0978 left a draft, though flai promote --drafts lists it complete (first by wsjf, value 50 USD a week, forecast 1h15m): its plan on TH-1499 fits the story, but three design choices are recorded nowhere. Recommended on TH-1499 that the operator confirm all three and drop S-0976 from after. S-0241, the one promotion candidate (12.5/h), not promoted: it is blocked and its Notes keep it out of ready until a headless session offers forks (TH-1165).
+- Items: S-0978
+- Seconds: 20
+- Cost: 0.0000 USD
+
+### 2026-12-16T16:19:28Z
+
+- Summary: Resolved TH-1498 on S-0978: the planner confirmed the value flai cod gives, 50 USD a week, from penalty_per_week 50. Nothing was left to answer.
+- Items: S-0978
+- Seconds: 21
+- Cost: 0.2128 USD, estimated
+
+### 2026-12-16T16:19:53Z
+
+- Summary: S-0975 is accepted and released as flai 1.125.1. S-0978 stays a draft until you answer TH-1499.
+- Items: none
+- Seconds: 25
+- Cost: 0.1772 USD, estimated
+
+### 2026-12-16T16:20:33Z
+
+- Summary: Found every reason of this run already acted on by the run before it, and changed nothing. S-0978 stays a draft, though flai promote --drafts lists it complete (1st by wsjf, 50 USD a week, 1h15m): TH-1499 carries my recommendation and awaits the operator. TH-1498 is resolved. No release is due: release_evaluate gives count 0 of 1, since flai 1.125.1 bundled S-0975. Left S-0241, the only promote candidate (12.5/h), in backlog: it is blocked (TH-1165).
+- Items: S-0978, TH-1499, TH-1498, S-0975
+- Seconds: 17
+- Cost: 0.1212 USD, estimated
+
+### 2026-12-16T16:20:54Z
+
+- Summary: I changed nothing in this run: the run before it had already handled all of its reasons.
+- Items: none
+- Seconds: 21
+- Cost: 0.2121 USD, estimated
 
 ## Refusals
 

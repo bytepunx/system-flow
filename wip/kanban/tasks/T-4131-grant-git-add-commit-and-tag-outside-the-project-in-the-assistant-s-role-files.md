@@ -3,11 +3,11 @@ id: T-4131
 type: task
 nature: feature
 title: Grant git add, commit, and tag outside the project in the assistant's role files under commit_repos
-status: in-progress
+status: done
 parent: S-0976
 owner: alex
 created: 2026-12-16T15:29:57Z
-updated: 2026-12-16T16:10:42Z
+updated: 2026-12-16T16:22:40Z
 transitions:
   - to: ready
     at: 2026-12-16T16:10:42Z
@@ -15,10 +15,25 @@ transitions:
   - to: in-progress
     at: 2026-12-16T16:10:42Z
     by: agent-S-0976
+  - to: done
+    at: 2026-12-16T16:22:40Z
+    by: agent-S-0976
 stream: S-0976
 tags: [cli]
 touches: [flai/internal/roles/conditions.go, flai/internal/roles/roles.go, flai/internal/roles/roles_test.go, flai/internal/roles/baseline_test.go, flai/internal/roles/baseline/assistant.md, design/workflows/roles/assistant.md, template/root/design/workflows/roles/assistant.md]
 after: [T-4130]
+usage:
+  source: log
+  seconds: 718
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-5
+      input: 23
+      output: 110
+      cache_read: 1276574
+      cache_write: 287723
+      cost: 0.6317
 ---
 # T-4131 Grant git add, commit, and tag outside the project in the assistant's role files under commit_repos
 

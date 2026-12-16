@@ -3,16 +3,37 @@ id: T-4132
 type: task
 nature: feature
 title: Hold the assistant's git add, commit, and tag to commit_repos in flai guard, and refuse amends, skipped hooks, moved tags, and commits in the project
-status: backlog
+status: done
 parent: S-0976
 owner: alex
 created: 2026-12-16T15:30:07Z
-updated: 2026-12-16T15:37:48Z
-transitions: []
+updated: 2026-12-16T16:39:15Z
+transitions:
+  - to: ready
+    at: 2026-12-16T16:22:59Z
+    by: agent-S-0976
+  - to: in-progress
+    at: 2026-12-16T16:22:59Z
+    by: agent-S-0976
+  - to: done
+    at: 2026-12-16T16:39:15Z
+    by: agent-S-0976
 stream: S-0976
 tags: [cli]
-touches: [flai/internal/guard/commit.go, flai/internal/guard/commit_test.go, flai/internal/guard/push.go, flai/internal/guard/push_test.go, flai/internal/guard/assist_test.go, flai/internal/guard/roles.go, flai/internal/guard/guard.go, flai/internal/guard/guard_refusals.go, flai/internal/guard/guard_rules.go, flai/internal/guard/guard_tables.go, flai/cmd/guard.go, flai/cmd/guard_test.go, docs/users/flai-reference.md]
+touches: [flai/internal/guard/commit.go, flai/internal/guard/commit_test.go, flai/internal/guard/push.go, flai/internal/guard/push_test.go, flai/internal/guard/assist_test.go, flai/internal/guard/roles.go, flai/internal/guard/guard.go, flai/internal/guard/guard_refusals.go, flai/internal/guard/guard_tables.go, flai/cmd/guard.go, flai/cmd/guard_test.go, docs/users/flai-reference.md]
 after: [T-4131]
+usage:
+  source: log
+  seconds: 976
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-5
+      input: 26
+      output: 96
+      cache_read: 1138870
+      cache_write: 221429
+      cost: 0.5493
 ---
 # T-4132 Hold the assistant's git add, commit, and tag to commit_repos in flai guard, and refuse amends, skipped hooks, moved tags, and commits in the project
 

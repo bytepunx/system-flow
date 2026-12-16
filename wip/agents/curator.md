@@ -1,9 +1,9 @@
 ---
 kind: curator
-accrued_cost: 550.6588
-accrued_seconds: 92674
-tasks_completed: 400
-last_run: 2026-12-16T11:25:08Z
+accrued_cost: 551.9520
+accrued_seconds: 93055
+tasks_completed: 401
+last_run: 2026-12-16T16:23:26Z
 ---
 
 # Curator activity
@@ -3210,3 +3210,11 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: D-0554, D-0689, D-0724, D-0735
 - Seconds: 180
 - Cost: 1.1068 USD, estimated
+
+### 2026-12-16T16:23:26Z
+
+- Summary: I merged S-0975 into D-0554 and D-0758 and wrote no new entries, because ADR-0384 already states its other decisions or they are planning notes; I absorbed D-0755 into `design/system/strategic-agents.md` § What the assistant does not do, after searching the design for every active entry's title but reading only nine entries in full against it, and `flai digest compact` compacted none.
+- Trigger: accepted S-0975
+- Items: D-0554, D-0755, D-0758
+- Seconds: 381
+- Cost: 1.2932 USD, estimated

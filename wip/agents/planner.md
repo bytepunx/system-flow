@@ -1,9 +1,9 @@
 ---
 kind: planner
-accrued_cost: 1720.6188
-accrued_seconds: 204246
-tasks_completed: 412
-last_run: 2026-12-16T16:07:13Z
+accrued_cost: 1724.7120
+accrued_seconds: 204812
+tasks_completed: 413
+last_run: 2026-12-16T16:18:05Z
 ---
 
 # Planner activity
@@ -3287,3 +3287,11 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: S-0977, T-4137, T-4138, T-4139, T-4140, T-4141, T-4142
 - Seconds: 18
 - Cost: 0.1626 USD, estimated
+
+### 2026-12-16T16:18:05Z
+
+- Summary: S-0978 is planned: 23 file touches, forecast 1h15m, cost of delay 50 USD a week (operator's penalty_per_week 50, TH-1498), Planning notes, and new tasks T-4143, then T-4144 and T-4145, then T-4146, with three choices (`flai issue --upstream`, finding system-flow by its repo, leaving the issue uncommitted) and dropping S-0976 from after put to the operator on TH-1499; no tasks revisited.
+- Trigger: backlog
+- Items: S-0978, T-4143, T-4144, T-4145, T-4146
+- Seconds: 566
+- Cost: 4.0932 USD, estimated

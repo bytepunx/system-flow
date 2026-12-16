@@ -3,16 +3,37 @@ id: T-4134
 type: task
 nature: feature
 title: Grant npm publish outside the project in the assistant's role files under publish_packages, with how to release a fix
-status: backlog
+status: done
 parent: S-0976
 owner: alex
 created: 2026-12-16T15:45:12Z
-updated: 2026-12-16T15:54:19Z
-transitions: []
+updated: 2026-12-16T16:39:27Z
+transitions:
+  - to: ready
+    at: 2026-12-16T16:22:59Z
+    by: agent-S-0976
+  - to: in-progress
+    at: 2026-12-16T16:22:59Z
+    by: agent-S-0976
+  - to: done
+    at: 2026-12-16T16:39:27Z
+    by: agent-S-0976
 stream: S-0976
 tags: [cli]
 touches: [flai/internal/roles/conditions.go, flai/internal/roles/roles.go, flai/internal/roles/roles_test.go, flai/internal/roles/baseline_test.go, flai/internal/roles/baseline/assistant.md, design/workflows/roles/assistant.md, template/root/design/workflows/roles/assistant.md]
 after: [T-4131, T-4133]
+usage:
+  source: log
+  seconds: 976
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-5
+      input: 24
+      output: 107
+      cache_read: 893426
+      cache_write: 336441
+      cost: 0.4966
 ---
 # T-4134 Grant npm publish outside the project in the assistant's role files under publish_packages, with how to release a fix
 

@@ -23,7 +23,7 @@ tags: [cli]
 touches: [flai/internal/manifest/manifest_roles.go, flai/internal/manifest/manifest_test.go, flai/internal/manifest/settings.go, flai/cmd/assistant.go, docs/users/flai-reference.md, docs/operators/settings.md]
 usage:
   source: log
-  seconds: 806
+  seconds: 807
   estimated: true
   priced_by: estimate
   models:
@@ -32,7 +32,7 @@ usage:
       output: 73
       cache_read: 1073943
       cache_write: 172004
-      cost: 0.5029
+      cost: 0.5031
 ---
 # T-4130 Add commit_repos to the assistant's permissions in the manifest and its settings
 

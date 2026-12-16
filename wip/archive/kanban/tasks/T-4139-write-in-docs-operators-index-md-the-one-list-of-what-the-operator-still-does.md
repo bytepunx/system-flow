@@ -3,16 +3,37 @@ id: T-4139
 type: task
 nature: improvement
 title: Write in docs/operators/index.md the one list of what the operator still does in a shell
-status: backlog
+status: done
 parent: S-0977
 owner: alex
 created: 2026-12-16T16:05:10Z
-updated: 2026-12-16T16:05:10Z
-transitions: []
+updated: 2026-12-16T16:28:42Z
+transitions:
+  - to: ready
+    at: 2026-12-16T16:28:07Z
+    by: agent-S-0977
+  - to: in-progress
+    at: 2026-12-16T16:28:07Z
+    by: agent-S-0977
+  - to: done
+    at: 2026-12-16T16:28:42Z
+    by: agent-S-0977
 stream: S-0977
 tags: [docs]
 touches: [docs/operators/index.md]
 after: [T-4137, T-4138]
+usage:
+  source: log
+  seconds: 35
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 57
+      output: 1037
+      cache_read: 134183
+      cache_write: 11440
+      cost: 0.1393
 ---
 # T-4139 Write in docs/operators/index.md the one list of what the operator still does in a shell
 

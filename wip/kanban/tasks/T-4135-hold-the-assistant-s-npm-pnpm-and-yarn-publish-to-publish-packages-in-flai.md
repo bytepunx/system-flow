@@ -3,12 +3,18 @@ id: T-4135
 type: task
 nature: feature
 title: Hold the assistant's npm, pnpm, and yarn publish to publish_packages in flai guard, and refuse unpublish, account commands, and version
-status: backlog
+status: in-progress
 parent: S-0976
 owner: alex
 created: 2026-12-16T15:45:25Z
-updated: 2026-12-16T15:54:21Z
-transitions: []
+updated: 2026-12-16T16:39:29Z
+transitions:
+  - to: ready
+    at: 2026-12-16T16:39:28Z
+    by: agent-S-0976
+  - to: in-progress
+    at: 2026-12-16T16:39:29Z
+    by: agent-S-0976
 stream: S-0976
 tags: [cli]
 touches: [flai/internal/guard/npm.go, flai/internal/guard/npm_test.go, flai/internal/guard/assist_test.go, flai/internal/guard/roles.go, flai/internal/guard/guard.go, flai/internal/guard/guard_refusals.go, flai/internal/guard/guard_rules.go, flai/internal/guard/guard_tables.go, flai/cmd/guard.go, flai/cmd/guard_test.go, docs/users/flai-reference.md]

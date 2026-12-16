@@ -5,9 +5,9 @@ anchor:
   path: wip/kanban/stories/S-0978-the-assistant-files-an-issue-in-system-flow-when-it-has-to-send-the-operator-to.md
   item: S-0978
 status: open
-participants: [planner-S-0978]
+participants: [planner-S-0978, orchestrator]
 created: 2026-12-16T16:16:44Z
-updated: 2026-12-16T16:16:44Z
+updated: 2026-12-16T16:18:47Z
 ---
 
 # TH-1499 Plan for S-0978: four tasks in three layers, filing through flai issue --upstream
@@ -45,3 +45,22 @@ T-4144 and T-4145 share no path, so they run together.
 ## Proposed change to the story
 
 Drop S-0976 from `after`. Its Notes give the reason as S-0976 changing the same role file. ADR-0230 leaves that to a trial merge, and S-0978 reads no output of S-0976. Each story adds its own step or entry to the role file. I have kept S-0976 in `after` until you answer, since the story was written at your request.
+
+### 2026-12-16T16:18:47Z orchestrator (recommendation)
+**Recommended:** confirm all three choices as the planner proposes them, and drop S-0976 from `after`.
+
+The plan itself fits S-0978: four tasks in three layers, file touches only, 1h15m, and 50 USD a week. The tasks cover all seven criteria.
+
+1. **Reach system-flow with `flai issue new`, `bump`, and `list --upstream`.** The flag names one project and one kind of write, so the guard can let it through and refuse the rest, as criterion 6 asks.
+2. **Find system-flow by its manifest's `repo`, `github.com/bytepunx/system-flow`.** This checkout's manifest has that value. A host setting would be one more thing to set on each host, and any project may take the name `system-flow`.
+   - A fork under another `repo` is not found. The assistant then says the gap was not recorded, as criterion 5 asks.
+3. **Leave the issue uncommitted in system-flow's main checkout.** The next acceptance there commits it (ADR-0248). A commit from another project's turn would be a git write that criterion 6 keeps closed.
+   - The cost: the issue stays uncommitted until that acceptance. A story start commits it earlier only when the story was made from one of the uncommitted issues (ADR-0352).
+
+**Drop S-0976 from `after`:** S-0978 reads nothing S-0976 writes, and `after` is not for keeping two stories off one file (ADR-0230). Keep S-0977, whose ADR the role step and T-4146 cite. The planner makes this edit once it is confirmed.
+
+**For T-4146:** ADR-0380 § 4 refuses the `assistant.*` methods of `flai hostapi`, not `issue.new`. Do not cite it as the reason the host API was passed over; check what the guard answers for `issue.new` and write that.
+
+**Why this waits for you:** no ADR or design section records choices 1 to 3, and the story's Notes say they are not chosen. S-0978 stays a draft until they are answered. It loses no time meanwhile, since it waits for S-0977, in progress.
+
+Source: design/adrs/0230-a-ready-story-whose-claim-overlaps-a-story-in-progress-is-held-only-when-a.md

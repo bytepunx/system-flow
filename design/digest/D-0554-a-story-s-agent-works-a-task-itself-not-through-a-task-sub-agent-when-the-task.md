@@ -2,7 +2,7 @@
 id: D-0554
 title: A story's agent works a task itself, not through a task sub-agent, when the task is a few lines in a file it has already read, since a hand-off would cost more reading than the edit
 kind: decision
-sources: [S-0649, S-0650, S-0653, S-0651, S-0652, S-0671, S-0703, S-0779, S-0730, S-0795, S-0819, S-0827, S-0835, S-0848, S-0854, S-0861, S-0906, S-0910, S-0929, S-0931, S-0932, S-0937, S-0934, S-0938, S-0933, S-0936, S-0939, S-0940, S-0942, S-0968, S-0969, S-0970, S-0971, S-0973, S-0972, S-0974]
+sources: [S-0649, S-0650, S-0653, S-0651, S-0652, S-0671, S-0703, S-0779, S-0730, S-0795, S-0819, S-0827, S-0835, S-0848, S-0854, S-0861, S-0906, S-0910, S-0929, S-0931, S-0932, S-0937, S-0934, S-0938, S-0933, S-0936, S-0939, S-0940, S-0942, S-0968, S-0969, S-0970, S-0971, S-0973, S-0972, S-0974, S-0975]
 topics: [delegation, code, testing]
 paths: [design/conventions/delegation.md]
 date: 2026-11-10
@@ -132,4 +132,6 @@ S-0972, which let the operator's assistant write files from shell commands while
 
 S-0974, which let the operator's assistant publish this project and push other repositories (ADR-0383) in four tasks of one layer each, worked all four itself, from its Decisions (`wip/archive/agents/S-0974.md`): "None can run beside another, so the story's agent works them itself." Here the reason was the order of the tasks, each waiting for the one before, not their size.
 
-Sources: S-0649, S-0650, S-0653, S-0651, S-0652, S-0671, S-0703, S-0779, S-0730, S-0795, S-0819, S-0827, S-0835, S-0848, S-0854, S-0861, S-0906, S-0910, S-0929, S-0931, S-0932, S-0937, S-0934, S-0938, S-0933, S-0936, S-0939, S-0940, S-0942, S-0968, S-0969, S-0970, S-0971, S-0973, S-0972, S-0974 (`wip/archive/agents/<story>.md`, Decisions).
+S-0975, which made each turn of the assistant follow its current role file and permissions (ADR-0384) in five tasks of four layers, worked all five itself, from its Decisions (`wip/archive/agents/S-0975.md`): "each is short, and all rest on the one choice", the fix its first task chose by a trial.
+
+Sources: S-0649, S-0650, S-0653, S-0651, S-0652, S-0671, S-0703, S-0779, S-0730, S-0795, S-0819, S-0827, S-0835, S-0848, S-0854, S-0861, S-0906, S-0910, S-0929, S-0931, S-0932, S-0937, S-0934, S-0938, S-0933, S-0936, S-0939, S-0940, S-0942, S-0968, S-0969, S-0970, S-0971, S-0973, S-0972, S-0974, S-0975 (`wip/archive/agents/<story>.md`, Decisions).

@@ -6,10 +6,10 @@ sources: [S-0953]
 topics: [assistant, harness, agents]
 paths: [flai/internal/serve/assistant.go, flai/internal/harness]
 date: 2026-12-13
-status: active
-absorbed_by: ""
+status: absorbed
+absorbed_by: "design/system/strategic-agents.md#what-the-assistant-does-not-do"
 asked_again: []
-cited: []
+cited: [S-0975, T-4129, TH-1491]
 ---
 
 # D-0755 The command harness does not refuse role assist, so an assistant turn on it starts and ends with no final text, which the conversation records as a failed turn

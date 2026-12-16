@@ -3,16 +3,37 @@ id: T-4141
 type: task
 nature: improvement
 title: Count a trip to the shell as friction in the continuous-improvement convention, its design, and the template's copy
-status: backlog
+status: done
 parent: S-0977
 owner: alex
 created: 2026-12-16T16:05:24Z
-updated: 2026-12-16T16:05:24Z
-transitions: []
+updated: 2026-12-16T16:29:05Z
+transitions:
+  - to: ready
+    at: 2026-12-16T16:28:08Z
+    by: agent-S-0977
+  - to: in-progress
+    at: 2026-12-16T16:28:08Z
+    by: agent-S-0977
+  - to: done
+    at: 2026-12-16T16:29:05Z
+    by: agent-S-0977
 stream: S-0977
 tags: [docs, template]
 touches: [design/conventions/continuous-improvement.md, template/root/design/conventions/continuous-improvement.md, design/system/continuous-improvement.md, template/CHANGELOG.md]
 after: [T-4137]
+usage:
+  source: log
+  seconds: 57
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 57
+      output: 1037
+      cache_read: 134183
+      cache_write: 11440
+      cost: 0.1393
 ---
 # T-4141 Count a trip to the shell as friction in the continuous-improvement convention, its design, and the template's copy
 

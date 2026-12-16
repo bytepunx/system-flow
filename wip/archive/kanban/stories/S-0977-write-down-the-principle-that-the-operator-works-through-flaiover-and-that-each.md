@@ -3,10 +3,10 @@ id: S-0977
 type: story
 nature: improvement
 title: Write down the principle that the operator works through flaiover, and that each need for a shell is friction to record and remove
-status: in-progress
+status: done
 owner: alex
 created: 2026-12-16T16:01:56Z
-updated: 2026-12-16T16:15:19Z
+updated: 2026-12-16T16:45:55Z
 transitions:
   - to: ready
     at: 2026-12-16T16:08:06Z
@@ -14,18 +14,48 @@ transitions:
   - to: in-progress
     at: 2026-12-16T16:15:19Z
     by: agent-S-0977
+  - to: review
+    at: 2026-12-16T16:43:57Z
+    by: agent-S-0977
+  - to: done
+    at: 2026-12-16T16:45:55Z
+    by: orchestrator
 tags: [docs]
 topics: [conventions, dashboard, template]
-touches: [design/adrs/README.md, design/system/overview.md, design/system/flaiover-dashboard.md, design/system/continuous-improvement.md, design/conventions/continuous-improvement.md, template/root/design/conventions/continuous-improvement.md, template/CHANGELOG.md, docs/users/index.md, docs/operators/index.md, docs/contributors/index.md, design/issues/summary.md]
+touches: [design/adrs/README.md, design/system/overview.md, design/system/flaiover-dashboard.md, design/system/continuous-improvement.md, design/conventions/continuous-improvement.md, template/root/design/conventions/continuous-improvement.md, template/CHANGELOG.md, docs/users/index.md, docs/operators/index.md, docs/contributors/index.md, design/issues/summary.md, design/adrs/0385-the-operator-works-through-flaiover-and-each-need-for-direct-shell-access-is.md, design/issues/I-0482-the-reminder-channel-is-set-only-in-a-shell-with-flai-serve-notify.md, design/issues/I-0483-a-budget-or-login-hold-is-cleared-early-only-in-a-shell-with-flai-serve-budget.md, design/issues/I-0484-a-container-harness-s-images-network-and-login-and-the-image-job-s-switch-and.md, design/issues/I-0485-the-dashboard-s-own-image-tag-port-and-address-are-changed-only-in-a-shell-with.md, design/issues/I-0486-manifest-settings-with-no-page-are-changed-only-in-a-shell-or-by-hand-in-system.md, design/issues/I-0487-upgrading-a-project-s-template-and-migrating-its-files-are-run-only-in-a-shell.md, design/issues/I-0488-a-new-project-is-made-only-in-a-shell-with-flai-new.md, design/issues/I-0489-host-settings-with-no-page-are-changed-only-in-a-shell-with-flai-config-set-or.md, design/issues/I-0490-git-state-in-the-main-checkout-that-stops-a-publish-or-a-landing-is-put-right.md, design/issues/I-0491-the-host-s-state-is-backed-up-its-agent-credential-rotated-and-a-half-made.md, design/issues/I-0492-nothing-starts-flai-host-and-the-dashboard-again-after-the-machine-restarts-so.md, design/issues/I-0493-the-gateway-checks-are-run-and-scheduled-only-in-a-shell-with-flai-test-gateway.md, design/issues/I-0494-a-formula-is-run-by-hand-only-in-a-shell-with-flai-formula-run.md, design/issues/I-0495-old-images-agent-cache-folders-and-a-held-dashboard-port-are-cleared-up-only-in.md, design/issues/I-0496-the-operator-records-an-issue-or-another-occurrence-of-one-only-in-a-shell-with.md]
 agent:
   harness: claude-code
   model: claude-opus-5-5
   config:
     effort: high
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 1728
+  priced_by: harness
+  turns:
+    - day: 2026-12-16
+      ceremony: 1
+      hand_edits: 1
+      work: 34
+  subagents:
+    - type: explorer
+      runs: 2
+      calls: 117
+      cost: 1.5212
+      last: 2026-12-16T16:16:05Z
+  models:
+    - model: claude-haiku-5-5
+      input: 238
+      output: 114839
+      cache_read: 20785745
+      cache_write: 521581
+      cost: 1.5212
+    - model: claude-opus-5-5
+      input: 2422
+      output: 44151
+      cache_read: 5710522
+      cache_write: 486844
+      cost: 5.9277
   strategic:
     - kind: planner
       seconds: 253
@@ -73,11 +103,11 @@ Anyone who designs, plans, builds, or reviews a change here finds one stated pri
 
 ## Acceptance criteria
 
-- [ ] An ADR records the principle: what the operator does through flaiover is streamlined over time, each need for direct shell access is treated as friction to be removed, and friction met in use is how the system is refined. It says what the principle does not do: it removes no consent, permission, or host action that protects the operator, and a step stays in a shell only for a reason a document gives, as `settings` does by ADR-0039.
-- [ ] `design/system/overview.md` § Principles states it in the list's own style and links the ADR, and `design/system/flaiover-dashboard.md` says near its opening what it means for a new feature: the operator can use it from the dashboard, or the design says why not.
-- [ ] `design/conventions/continuous-improvement.md` and `design/system/continuous-improvement.md` say that an operator having to use a shell for something flaiover could do, or an agent having to send them to one, is recorded as an issue like any other friction. The convention's copy in the template says the same, and `template/CHANGELOG.md` names the change.
-- [ ] `docs/users/index.md` and `docs/contributors/index.md` each say it in a few sentences for their own reader: what a user can expect of flaiover, and what a contributor's change is held to.
-- [ ] `docs/operators/index.md` has one list of what the operator still does in a shell. Each step either gives the reason it stays there, with the decision behind it, or names the open issue that records it as a gap.
+- [x] An ADR records the principle: what the operator does through flaiover is streamlined over time, each need for direct shell access is treated as friction to be removed, and friction met in use is how the system is refined. It says what the principle does not do: it removes no consent, permission, or host action that protects the operator, and a step stays in a shell only for a reason a document gives, as `settings` does by ADR-0039.
+- [x] `design/system/overview.md` § Principles states it in the list's own style and links the ADR, and `design/system/flaiover-dashboard.md` says near its opening what it means for a new feature: the operator can use it from the dashboard, or the design says why not.
+- [x] `design/conventions/continuous-improvement.md` and `design/system/continuous-improvement.md` say that an operator having to use a shell for something flaiover could do, or an agent having to send them to one, is recorded as an issue like any other friction. The convention's copy in the template says the same, and `template/CHANGELOG.md` names the change.
+- [x] `docs/users/index.md` and `docs/contributors/index.md` each say it in a few sentences for their own reader: what a user can expect of flaiover, and what a contributor's change is held to.
+- [x] `docs/operators/index.md` has one list of what the operator still does in a shell. Each step either gives the reason it stays there, with the decision behind it, or names the open issue that records it as a gap.
 
 ## Tasks
 - T-4137 Write the ADR: the operator works through flaiover, and each need for a shell is friction to record and remove
@@ -150,3 +180,16 @@ The new ADR's file is not named: `flai adr new` gives it its number when T-4137 
 | 2 | T-4139 the list in `docs/operators/index.md` | T-4137 for the link, T-4138 for the list's rows and issue IDs |
 
 No two tasks of a layer share a path.
+
+### Accepted by the orchestrator
+
+- Verified: 815eea7aaa8770febeeb7c33452d46ae1ba2c1aa
+- At: 2026-12-16T16:45:55Z
+
+Verdict: S-0977 meets all five criteria at 815eea7aaa8770febeeb7c33452d46ae1ba2c1aa; the close-out passed there and no false statement was found. The operators list was sampled against the dashboard, not checked exhaustively.
+
+- 1: design/adrs/0385-the-operator-works-through-flaiover-and-each-need-for-direct-shell-access-is.md, design/adrs/README.md
+- 2: design/system/overview.md, design/system/flaiover-dashboard.md
+- 3: design/conventions/continuous-improvement.md, design/system/continuous-improvement.md, template/root/design/conventions/continuous-improvement.md, template/CHANGELOG.md
+- 4: docs/users/index.md, docs/contributors/index.md
+- 5: docs/operators/index.md, design/issues/summary.md

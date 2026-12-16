@@ -3,11 +3,11 @@ id: T-4137
 type: task
 nature: improvement
 title: "Write the ADR: the operator works through flaiover, and each need for a shell is friction to record and remove"
-status: in-progress
+status: done
 parent: S-0977
 owner: alex
 created: 2026-12-16T16:04:44Z
-updated: 2026-12-16T16:15:42Z
+updated: 2026-12-16T16:24:45Z
 transitions:
   - to: ready
     at: 2026-12-16T16:15:42Z
@@ -15,9 +15,24 @@ transitions:
   - to: in-progress
     at: 2026-12-16T16:15:42Z
     by: agent-S-0977
+  - to: done
+    at: 2026-12-16T16:24:44Z
+    by: agent-S-0977
 stream: S-0977
 tags: [docs]
-touches: [design/adrs/README.md]
+touches: [design/adrs/README.md, design/adrs/0385-the-operator-works-through-flaiover-and-each-need-for-direct-shell-access-is.md]
+usage:
+  source: log
+  seconds: 542
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 471
+      output: 8582
+      cache_read: 1109945
+      cache_write: 94627
+      cost: 1.1522
 ---
 # T-4137 Write the ADR: the operator works through flaiover, and each need for a shell is friction to record and remove
 

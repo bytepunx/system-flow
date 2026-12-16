@@ -3,16 +3,37 @@ id: T-4142
 type: task
 nature: improvement
 title: Say what the principle means for a user and for a contributor in docs/users/index.md and docs/contributors/index.md
-status: backlog
+status: done
 parent: S-0977
 owner: alex
 created: 2026-12-16T16:05:29Z
-updated: 2026-12-16T16:05:29Z
-transitions: []
+updated: 2026-12-16T16:29:10Z
+transitions:
+  - to: ready
+    at: 2026-12-16T16:28:08Z
+    by: agent-S-0977
+  - to: in-progress
+    at: 2026-12-16T16:28:08Z
+    by: agent-S-0977
+  - to: done
+    at: 2026-12-16T16:29:10Z
+    by: agent-S-0977
 stream: S-0977
 tags: [docs]
 touches: [docs/users/index.md, docs/contributors/index.md]
 after: [T-4137]
+usage:
+  source: log
+  seconds: 62
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 57
+      output: 1037
+      cache_read: 134183
+      cache_write: 11440
+      cost: 0.1393
 ---
 # T-4142 Say what the principle means for a user and for a contributor in docs/users/index.md and docs/contributors/index.md
 

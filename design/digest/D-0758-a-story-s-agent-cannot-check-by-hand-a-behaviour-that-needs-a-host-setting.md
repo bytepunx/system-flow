@@ -2,9 +2,9 @@
 id: D-0758
 title: "A story's agent cannot check by hand a behaviour that needs a host setting, since flai guard refuses it flai config set and flai serve import add even on a throwaway configuration; Go tests that build the configuration check it"
 kind: decision
-sources: [S-0973]
+sources: [S-0973, S-0975]
 topics: [testing, flai, go, configuration]
-paths: [flai/internal/guard/hostconfig.go, flai/cmd/assistant_test.go, flai/cmd/guard_test.go]
+paths: [flai/internal/guard/hostconfig.go, flai/cmd/assistant_test.go, flai/cmd/guard_test.go, scripts/assistant-resume-trial.sh]
 date: 2026-12-16
 status: active
 absorbed_by: ""
@@ -30,4 +30,6 @@ S-0973 covered the path in links, one test for each:
 
 The orchestrator accepted the story on that evidence. So a story whose criterion rests on a host setting plans Go tests for it, not a hand check. D-0651 is the related case of a flai serve job, which the installed flai runs.
 
-Source: S-0973.
+S-0975 did check such a behaviour live, through a script its story delivered. `scripts/assistant-resume-trial.sh flai` points `FLAI_CONFIG` at a configuration of its own below `bin/`, turns the `assistant` host action on there, and sends messages through `flai assistant send`, with paid calls to claude-code. Its question was what claude-code itself does with a resumed session, which a Go test cannot show. From its Decisions (`wip/archive/agents/S-0975.md`): the trial "runs a project, configuration, and HTTP MCP server of its own below `bin/`", apart from the flai serve the operator runs. The story was accepted with it. ADR-0220 does not rule on such a script, and it is no way past a refusal: Go tests stay the first choice.
+
+Sources: S-0973, S-0975.

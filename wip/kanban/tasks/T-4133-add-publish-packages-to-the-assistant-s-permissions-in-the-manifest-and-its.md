@@ -3,11 +3,11 @@ id: T-4133
 type: task
 nature: feature
 title: Add publish_packages to the assistant's permissions in the manifest and its settings
-status: in-progress
+status: done
 parent: S-0976
 owner: alex
 created: 2026-12-16T15:45:02Z
-updated: 2026-12-16T16:10:43Z
+updated: 2026-12-16T16:22:45Z
 transitions:
   - to: ready
     at: 2026-12-16T16:10:42Z
@@ -15,10 +15,25 @@ transitions:
   - to: in-progress
     at: 2026-12-16T16:10:43Z
     by: agent-S-0976
+  - to: done
+    at: 2026-12-16T16:22:45Z
+    by: agent-S-0976
 stream: S-0976
 tags: [cli]
 touches: [flai/internal/manifest/manifest_roles.go, flai/internal/manifest/manifest_test.go, flai/internal/manifest/settings.go, flai/cmd/assistant.go, docs/users/flai-reference.md, docs/operators/settings.md]
 after: [T-4130]
+usage:
+  source: log
+  seconds: 722
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-5
+      input: 17
+      output: 78
+      cache_read: 706410
+      cache_write: 143257
+      cost: 0.3431
 ---
 # T-4133 Add publish_packages to the assistant's permissions in the manifest and its settings
 
