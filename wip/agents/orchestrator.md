@@ -1,9 +1,9 @@
 ---
 kind: orchestrator
-accrued_cost: 2471.4062
-accrued_seconds: 1617322
-tasks_completed: 5445
-last_run: 2026-12-16T16:10:54Z
+accrued_cost: 2471.6718
+accrued_seconds: 1617397
+tasks_completed: 5446
+last_run: 2026-12-16T16:17:17Z
 ---
 
 # Orchestrator activity
@@ -38155,6 +38155,13 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: none
 - Seconds: 24
 - Cost: 0.1067 USD, estimated
+
+### 2026-12-16T16:17:17Z
+
+- Summary: Accepted S-0975 at 1cb6de96966f249ce0204462ca2ac0ce3f33257c: the close-out passed at that commit, the accept preview listed no blocker, and all five criteria matched changed files, checked by the verifier and against the diff (value 100 USD a week).
+- Items: S-0975
+- Seconds: 75
+- Cost: 0.2656 USD, estimated
 
 ## Refusals
 
