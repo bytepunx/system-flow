@@ -1,6 +1,6 @@
 ---
 title: Users guide
-updated: 2026-10-06
+updated: 2026-12-16
 status: draft
 ---
 
@@ -18,6 +18,10 @@ Two tools make it practical:
 
 - **flai** creates a conforming repository, converts an existing one, manages work items, checks the repo, and prints metrics. See [flai.md](flai.md), and [flai-reference.md](flai-reference.md) for every command and flag.
 - **flaiover** is a local dashboard that renders the documentation, searches it, shows the board, and charts how work flows. See [flaiover.md](flaiover.md).
+
+## What to expect of flaiover
+
+What you do is meant to be done from flaiover, and more of it can be with time ([ADR-0385](../../design/adrs/0385-the-operator-works-through-flaiover-and-each-need-for-direct-shell-access-is.md)). When something sends you to a shell on the host instead, either a documented reason keeps the step there or it is a gap the project records and works to remove. The operators guide lists [what you still do in a shell](../operators/index.md#what-you-still-do-in-a-shell), each step with its reason or its issue. If you meet one that is not listed, report it with `flai issue new`.
 
 ## Work items in one minute
 

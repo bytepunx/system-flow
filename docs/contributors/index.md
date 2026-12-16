@@ -1,6 +1,6 @@
 ---
 title: Contributors guide
-updated: 2026-11-11
+updated: 2026-12-16
 status: draft
 ---
 
@@ -21,6 +21,10 @@ This monorepo builds itself with its own conventions. Start with the root `CLAUD
 2. Open its narrative under `wip/agents/`.
 3. Keep the narrative's current state and next steps true as you go, with `flai stream state`.
 4. Meet the definition of done in [workflow.md](../../design/system/workflow.md), move the story to `review`, open a pull request that names the story.
+
+## What your change is held to
+
+The operator works through flaiover ([ADR-0385](../../design/adrs/0385-the-operator-works-through-flaiover-and-each-need-for-direct-shell-access-is.md)). A feature you add can be used from the dashboard, or its design says why not. When you meet a step that sends the operator to a shell for something flaiover could do, record it with `flai issue new`, class `efficiency`. A change that adds or removes such a step also changes the operators guide's [list of them](../operators/index.md#what-you-still-do-in-a-shell). This is no reason to weaken a consent, a permission, or a host action that protects the operator.
 
 ## Running the dashboard from source
 
