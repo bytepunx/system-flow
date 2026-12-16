@@ -1,6 +1,6 @@
 ---
 title: Operators guide
-updated: 2026-12-15
+updated: 2026-12-16
 status: active
 ---
 
@@ -20,6 +20,41 @@ status: active
 | State and secrets on the host | `~/.flai/config.json`, and the folders `serve` and `host` beside it; what each file is, in the [backup runbook](runbooks/backup.md#what-exists-and-what-is-worth-keeping) |
 | Whether a provider or a login is out of budget, and how to clear its hold | `flai serve budget` (each hold, and the command that clears it), `flai serve status` (a `budget:` line per hold), the dashboard's banner, and `budget.json` in `~/.flai/serve/`; `flai serve budget clear <key>` clears one by hand ([When a provider is out of budget](#when-a-provider-is-out-of-budget-s-0534)) |
 | Every command and flag | [the flai command reference](../users/flai-reference.md) |
+
+## What you still do in a shell
+
+You work through flaiover. Anything that sends you to a shell on the host is friction to record and remove, except where a document gives the reason the step stays there ([ADR-0385](../../design/adrs/0385-the-operator-works-through-flaiover-and-each-need-for-direct-shell-access-is.md)). This is the one list of those steps. Each row gives the reason and the decision behind it, or names the open issue that records the step as a gap. For a step that is not here, record an issue with `flai issue new`.
+
+| Step | Why it stays, or the issue that records it |
+|------|--------------------------------------------|
+| Install flai, start it and the dashboard the first time (`flai dashboard`), set it up on a new machine, or remove it from the host | The dashboard reaches the host only through the flai that runs there, and its container holds nothing of the project, so it cannot put that flai there or work without it ([ADR-0029](../../design/adrs/0029-the-dashboard-reaches-a-project-only-through-flai-on-the-host.md), [ADR-0031](../../design/adrs/0031-the-dashboard-s-container-holds-nothing-of-the-project-a-port-and-two-secrets.md)) |
+| Install Docker, `kluster`, and `kubectl` | kluster's installer puts it in `/usr/local/bin`, `kluster setup` installs `kubectl` with `sudo`, which `flai serve` cannot answer, and Docker needs root and a daemon. The Klusters page shows which are missing and how to install each ([ADR-0259 § 7](../../design/adrs/0259-enabling-kluster-on-a-project-with-no-kluster-block-writes-one-naming-only-its.md); your answer 2 on TH-0861) |
+| Turn the `settings` host action on or off, with `flai serve enable settings` or `disable` in the project | It is your consent, given on the host, for the dashboard to change host actions and the manifest, whose commands run on your machine as you. A dashboard switch to turn it on would make the dashboard token alone worth a shell on the host, and only a shell turns it off, so that a stolen token cannot keep itself in ([ADR-0039](../../design/adrs/0039-a-settings-host-action-turned-on-only-in-a-shell-lets-the-dashboard-change-the.md), [ADR-0259 § 6](../../design/adrs/0259-enabling-kluster-on-a-project-with-no-kluster-block-writes-one-naming-only-its.md); your answer 1 on TH-0861). With it on, the Features page turns the other host actions on and off, except the three below |
+| Turn on `auto-approve` | With it on, an agent can change its own settings and hooks unattended ([ADR-0086](../../design/adrs/0086-flai-serve-gives-a-claude-code-agent-flai-s-permission-prompt-as-its-permission.md)) |
+| Turn on `auto-upgrade` | It replaces the flai binary on your machine without asking ([ADR-0158 § 2](../../design/adrs/0158-flai-serve-checks-each-served-project-for-a-newer-flai-release-every-minute.md)) |
+| Push without publishing, with `flai push --pending`, and turn on `auto-publish` | Both are kept outside the workflow. The board's **Publish** is how accepted work reaches the remote ([ADR-0067](../../design/adrs/0067-accepted-work-reaches-the-remote-only-when-it-is-published-and-agents-publish.md)) |
+| Read the login link, with `flai dashboard token`, or the MCP token, with `flai mcp token` | The link is what lets you into the dashboard ([ADR-0018](../../design/adrs/0018-dashboard-token.md)), and the dashboard shows a token only once, as it rotates it ([ADR-0039](../../design/adrs/0039-a-settings-host-action-turned-on-only-in-a-shell-lets-the-dashboard-change-the.md)). The Projects page rotates both |
+| Put a provider's or a forge's key in the environment `flai serve` runs in, and renew a login, such as with `claude /login`, `gh auth login`, or `docker login` | flai keeps the name of the variable and never the key ([ADR-0369](../../design/adrs/0369-a-harness-carries-its-own-provider-and-the-host-s-providers-map-the-manifest-s.md), [ADR-0165](../../design/adrs/0165-a-project-chooses-local-or-pull-request-acceptance-in-its-manifest-flai-reaches.md)), and runs git, docker, and the harness with the logins you gave them ([ADR-0010](../../design/adrs/0010-shell-out-to-git-and-docker.md)) |
+| Grant a harness's agents a folder outside the project, with `flai serve agent harness <name> --outside <folder>` | The folder is open to every agent of the project on that harness, for reading and writing, so it is your choice, made in a shell ([ADR-0289](../../design/adrs/0289-flai-serve-gives-a-story-s-agent-and-its-sub-agents-the-outside-folders-the.md)) |
+| Accept a story whose queue tiers did not run, with `--without-queue-tiers` | The dashboard has no override on purpose: passing over the batch's tests is a choice you make on the host ([ADR-0221](../../design/adrs/0221-while-the-merge-queue-can-batch-a-hand-acceptance-is-refused-until-the-queue.md)) |
+| Allow unsigned builds, with `dashboard.allow_unsigned` | It lifts the check that flai and the dashboard are signed releases, for builds from source only ([ADR-0070](../../design/adrs/0070-releases-are-signed-with-a-cosign-key-pair-verified-before-they-are-installed.md)) |
+| Put a tunnel or a proxy that terminates TLS in front of the dashboard | flaiover speaks plain HTTP and has no TLS of its own ([ADR-0018](../../design/adrs/0018-dashboard-token.md)). The Host page admits the host name the tunnel uses |
+| Make or change the key that signs this repository's releases | The private key is in GitHub Actions' secrets alone, and flai and the dashboard never hold it ([ADR-0070](../../design/adrs/0070-releases-are-signed-with-a-cosign-key-pair-verified-before-they-are-installed.md)) |
+| Start flai and the dashboard again after the machine restarts | Gap: [I-0492](../../design/issues/I-0492-nothing-starts-flai-host-and-the-dashboard-again-after-the-machine-restarts-so.md) |
+| Make a new project, with `flai new` | Gap: [I-0488](../../design/issues/I-0488-a-new-project-is-made-only-in-a-shell-with-flai-new.md) |
+| Upgrade a project's template, with `flai upgrade`, and migrate its files and settings, with `flai migrate` and `flai serve checks move` | Gap: [I-0487](../../design/issues/I-0487-upgrading-a-project-s-template-and-migrating-its-files-are-run-only-in-a-shell.md) |
+| Change a manifest setting that has no page, such as `acceptance.mode`, `merge_queue.batch_max`, or `threads.remind_after` | Gap: [I-0486](../../design/issues/I-0486-manifest-settings-with-no-page-are-changed-only-in-a-shell-or-by-hand-in-system.md) |
+| Change a host setting that has no page, such as `mcp.bind`, `components.idle`, or a forge's `token_env` | Gap: [I-0489](../../design/issues/I-0489-host-settings-with-no-page-are-changed-only-in-a-shell-with-flai-config-set-or.md) |
+| Change the dashboard's image, tag, port, or address | Gap: [I-0485](../../design/issues/I-0485-the-dashboard-s-own-image-tag-port-and-address-are-changed-only-in-a-shell-with.md) |
+| Set a container harness's images, network, or login, and how its agent images are made | Gap: [I-0484](../../design/issues/I-0484-a-container-harness-s-images-network-and-login-and-the-image-job-s-switch-and.md) |
+| Record an issue, or another occurrence of one, with `flai issue new` or `flai issue bump` | Gap: [I-0496](../../design/issues/I-0496-the-operator-records-an-issue-or-another-occurrence-of-one-only-in-a-shell-with.md) |
+| Set where reminders go, with `flai serve notify set` | Gap: [I-0482](../../design/issues/I-0482-the-reminder-channel-is-set-only-in-a-shell-with-flai-serve-notify.md) |
+| Clear a budget or login hold before it ends, with `flai serve budget clear` | Gap: [I-0483](../../design/issues/I-0483-a-budget-or-login-hold-is-cleared-early-only-in-a-shell-with-flai-serve-budget.md) |
+| Run a formula by hand, with `flai formula run` | Gap: [I-0494](../../design/issues/I-0494-a-formula-is-run-by-hand-only-in-a-shell-with-flai-formula-run.md) |
+| Run the gateway checks, or put them on a schedule | Gap: [I-0493](../../design/issues/I-0493-the-gateway-checks-are-run-and-scheduled-only-in-a-shell-with-flai-test-gateway.md) |
+| Put git right in the main checkout when the remote has moved or uncommitted changes hold the merge queue | Gap: [I-0490](../../design/issues/I-0490-git-state-in-the-main-checkout-that-stops-a-publish-or-a-landing-is-put-right.md) |
+| Back up the host's state, change the credential between flai and the dashboard, or finish a story's start that a crash cut short | Gap: [I-0491](../../design/issues/I-0491-the-host-s-state-is-backed-up-its-agent-credential-rotated-and-a-half-made.md) |
+| Remove old images and agents' cache folders, or free a dashboard port another process holds | Gap: [I-0495](../../design/issues/I-0495-old-images-agent-cache-folders-and-a-held-dashboard-port-are-cleared-up-only-in.md) |
 
 ## Running the dashboard
 
@@ -640,12 +675,7 @@ flai serve disable kluster    # tears nothing down
 - With the action on, `flai serve` runs the jobs below, and the dashboard's Ops pages bring the cluster up or down, deploy, tear down, or promote, and start or stop port-forwards.
 - `flai kluster up`, `down`, `status`, `deploy`, `teardown`, `promote`, and `deployments` work from your shell whatever the action says ([Run a project's kluster](../users/flai.md#run-a-projects-kluster)). `flai guard` refuses every agent the ones that write.
 
-**What stays outside the dashboard.** Two steps, both on the host:
-
-| Step | Why it stays |
-|------|--------------|
-| Turn the `settings` host action on, with `flai serve enable settings` in a shell in the project | It is your consent, given on the host, for the dashboard to change host actions and the manifest, whose kluster commands run on your machine as you. A dashboard switch for it would make the dashboard token worth a shell on the host ([ADR-0039](../../design/adrs/0039-a-settings-host-action-turned-on-only-in-a-shell-lets-the-dashboard-change-the.md) stands; your answer 1 on TH-0861) |
-| Install Docker, `kluster`, and `kubectl` on the host | kluster's installer puts it in `/usr/local/bin`, `kluster setup` installs `kubectl` with `sudo`, which `flai serve` cannot answer, and Docker needs root and a daemon. The Klusters page shows which are missing and how to install each (your answer 2 on TH-0861) |
+**What stays outside the dashboard.** Two steps, both on the host: turning the `settings` host action on, and installing Docker, `kluster`, and `kubectl`. The list of [what you still do in a shell](#what-you-still-do-in-a-shell) says why each stays.
 
 The project's build, deploy, and teardown scripts are the project's code. The Klusters page's **Write these with an agent** makes a backlog story for an agent to write them and name them in the block, for you to review and accept.
 
