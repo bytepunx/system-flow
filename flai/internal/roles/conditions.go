@@ -30,11 +30,12 @@ const (
 	ImportProjects    = manifest.PermitImportProjects
 	PublishRepos      = manifest.PermitPublishRepos
 	CommitRepos       = manifest.PermitCommitRepos
+	PublishPackages   = manifest.PermitPublishPackages
 )
 
 // Permissions are every permission a role file's setting may name, in the
 // Settings page's order (ADR-0207 §5).
-var Permissions = []string{PlanBacklogEpics, PlanBacklogStories, SetCostOfDelay, FinalizeDrafts, PromoteToReady, OrderReady, AnswerThreads, AcceptReviews, Publish, EditSubprojects, UseKluster, ManageDeployments, RunScripts, RunCommands, ImportProjects, PublishRepos, CommitRepos}
+var Permissions = []string{PlanBacklogEpics, PlanBacklogStories, SetCostOfDelay, FinalizeDrafts, PromoteToReady, OrderReady, AnswerThreads, AcceptReviews, Publish, EditSubprojects, UseKluster, ManageDeployments, RunScripts, RunCommands, ImportProjects, PublishRepos, CommitRepos, PublishPackages}
 
 // Cond is a named condition flai implements, which a role file names on a
 // call entry, a trigger entry, or, for under-folder, each files entry
@@ -353,7 +354,7 @@ var Conditions = []Cond{
 	{Name: "enqueue-as-self", Calls: []string{"flai queue add"}, Allows: "enqueuing a story for the merge queue as the role itself (--by <name>)", Permission: AcceptReviews},
 	{Name: CondUnderImportRoot, Calls: []string{GitClone, "flai import"}, Allows: "git clone into, or flai import of, a folder below one of the host's import folders, after .. and symbolic links are followed, the folder named by its full path (S-0973)", Permission: ImportProjects},
 	{Name: CondPendingOnly, Calls: []string{"flai release"}, Allows: "flai release --pending, a command of its own with no flag but --dry-run, --json, and --require-pending, which the push host action still holds (S-0974)", Permission: PublishRepos},
-	{Name: CondOutsideProject, Calls: []string{GitPush, GitRemoteAdd, GitAdd, GitCommit, GitTag}, Allows: "git push, git remote add, git add, git commit, and git tag in a repository other than this project's, its main checkout and every story's worktree, named with git -C and its full path; never a push that forces or deletes a ref (S-0974), a commit that amends or skips a hook, or a tag moved or deleted (S-0976)", Permission: PublishRepos, Also: []string{CommitRepos}},
+	{Name: CondOutsideProject, Calls: []string{GitPush, GitRemoteAdd, GitAdd, GitCommit, GitTag, NpmPublish, PnpmPublish, YarnPublish}, Allows: "git push, git remote add, git add, git commit, and git tag in a repository other than this project's, its main checkout and every story's worktree, named with git -C and its full path; never a push that forces or deletes a ref (S-0974), a commit that amends or skips a hook, or a tag moved or deleted (S-0976); and npm publish, pnpm publish, and yarn publish of the package in a folder outside them, named by its full path (S-0976)", Permission: PublishRepos, Also: []string{CommitRepos, PublishPackages}},
 	{Name: "stale-figures", Events: []string{"edited"}, Allows: "only an edit of a backlog or ready story's goal, criteria, or touches when its forecast or cost of delay value is older than the edit, or of its cost of delay's inputs after its value, by someone other than a planner or the story's own agent (ADR-0250 §5)"},
 	{Name: "replan-agent", Events: []string{"accepted", "cancelled", "reordered"}, Allows: "only while planning.replan is agent, for each story whose delivery moved, in the order the replay moved them"},
 	{Name: "each-ready-story", Schedule: true, Allows: "once for every ready story, in pull order"},
@@ -368,8 +369,8 @@ const CondUnderImportRoot = "under-import-root"
 
 // CondPendingOnly is the condition that holds flai release to its --pending
 // form, and CondOutsideProject the one that holds a push, or a remote's
-// naming (S-0974), and a commit, what it stages, and a tag (S-0976), to
-// repositories other than this project's.
+// naming (S-0974), and a commit, what it stages, a tag, and a package's
+// publish (S-0976), to repositories other than this project's.
 const (
 	CondPendingOnly    = "pending-only"
 	CondOutsideProject = "outside-project"
@@ -392,6 +393,19 @@ const (
 
 // GitGrants are the git commands a role file may name.
 var GitGrants = []string{GitClone, GitPush, GitRemoteAdd, GitAdd, GitCommit, GitTag}
+
+// The package managers' commands a role file may name, each under
+// CondOutsideProject in the permissions entry for PublishPackages (S-0976).
+// A role file grants no other: npm version commits and tags by itself, and
+// others take back a published version or change the operator's npm account.
+const (
+	NpmPublish  = "npm publish"
+	PnpmPublish = "pnpm publish"
+	YarnPublish = "yarn publish"
+)
+
+// PackagePublishes are the package managers' commands a role file may name.
+var PackagePublishes = []string{NpmPublish, PnpmPublish, YarnPublish}
 
 // CondTo is the condition that names the state a move goes to, written
 // when: {to: <state>} (ADR-0304).
@@ -503,6 +517,9 @@ var Gated = []Gate{
 	{GitAdd, CommitRepos, CondOutsideProject},
 	{GitCommit, CommitRepos, CondOutsideProject},
 	{GitTag, CommitRepos, CondOutsideProject},
+	{NpmPublish, PublishPackages, CondOutsideProject},
+	{PnpmPublish, PublishPackages, CondOutsideProject},
+	{YarnPublish, PublishPackages, CondOutsideProject},
 }
 
 // PlainGated are the calls that, named plainly, would allow a gated call,
@@ -517,6 +534,7 @@ var PlainGated = []string{
 	"flai kluster deploy", "flai kluster promote", "flai kluster teardown",
 	"kluster_deploy", "kluster_checks", "kluster_teardown",
 	GitClone, "flai import", GitPush, GitRemoteAdd, GitAdd, GitCommit, GitTag,
+	NpmPublish, PnpmPublish, YarnPublish,
 }
 
 // GrantsPlain reports whether a role file may name call plainly inside a
@@ -533,7 +551,7 @@ func GrantsPlain(call, p string) bool {
 // §5).
 type Forbidden struct {
 	// Call is the call as a role file writes it: an MCP tool, a flai command
-	// path, or a git command.
+	// path, a git command, or a package manager's.
 	Call string `json:"call"`
 	// Form is the form of the call no setting allows; empty for every form.
 	Form string `json:"form,omitempty"`
@@ -554,6 +572,9 @@ var Never = []Forbidden{
 	{Call: GitAdd, Form: "in this project", Unless: []string{CondOutsideProject}},
 	{Call: GitCommit, Form: "in this project, or one that amends a commit or skips a hook", Unless: []string{CondOutsideProject}},
 	{Call: GitTag, Form: "in this project, or one that moves or deletes a tag", Unless: []string{CondOutsideProject}},
+	{Call: NpmPublish, Form: "in this project", Unless: []string{CondOutsideProject}},
+	{Call: PnpmPublish, Form: "in this project", Unless: []string{CondOutsideProject}},
+	{Call: YarnPublish, Form: "in this project", Unless: []string{CondOutsideProject}},
 	{Call: "flai accept", Form: "--batch", Unless: []string{"accept-as-self"}},
 	{Call: "flai queue remove"},
 	{Call: "flai queue hold"},

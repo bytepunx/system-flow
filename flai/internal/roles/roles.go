@@ -881,23 +881,27 @@ func triggerTargets(cond Cond) string {
 func (c *checker) call(r Role, e Call, field, p string) {
 	at := func(code, format string, args ...any) { c.add(r, code, e.Line, format, args...) }
 	command, git := strings.HasPrefix(e.Call, "flai "), slices.Contains(GitGrants, e.Call)
+	publish := slices.Contains(PackagePublishes, e.Call)
 	switch {
 	case strings.HasPrefix(e.Call, "git ") && !git:
 		at(CodeGrant, "%s names git, of which a role file grants only %s, to the assistant: every role has git's reads, and no setting allows its other writes; remove it", e.Call, strings.Join(GitGrants, ", "))
 		return
-	case git && field == "tools":
+	case packageManager(e.Call) && !publish:
+		at(CodeGrant, "%s names a package manager, of which a role file grants only %s, to the assistant, and none of its other commands; remove it", e.Call, strings.Join(PackagePublishes, ", "))
+		return
+	case (git || publish) && field == "tools":
 		at(CodeFile, "%s is a command; list it under commands", e.Call)
 		return
 	case field == "tools" && command:
 		at(CodeFile, "%s is a flai command; list it under commands", e.Call)
 		return
-	case field == "commands" && !command && !git:
+	case field == "commands" && !command && !git && !publish:
 		at(CodeFile, "%s is not a flai command, flai <command>, flai <command> <subcommand>, or flai <command> *; an MCP tool goes under tools", e.Call)
 		return
 	case command && !c.knownCommand(e.Call):
 		at(CodeFile, "%s is not a flai command; flai --help lists them", e.Call)
 		return
-	case !command && !git && c.v.Tools != nil && !slices.Contains(c.v.Tools, e.Call):
+	case !command && !git && !publish && c.v.Tools != nil && !slices.Contains(c.v.Tools, e.Call):
 		at(CodeFile, "%s is not one of flai's MCP tools; name one flai mcp serves", e.Call)
 		return
 	}
@@ -921,6 +925,13 @@ func (c *checker) call(r Role, e Call, field, p string) {
 		}
 	}
 	c.grant(r, e, p)
+}
+
+// packageManager reports whether a call entry names a command of npm, pnpm,
+// or yarn.
+func packageManager(call string) bool {
+	name, _, more := strings.Cut(call, " ")
+	return more && slices.ContainsFunc(PackagePublishes, func(p string) bool { return strings.HasPrefix(p, name+" ") })
 }
 
 // qualifies says what a call condition qualifies.

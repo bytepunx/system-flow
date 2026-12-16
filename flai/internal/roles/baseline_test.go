@@ -184,24 +184,30 @@ func TestAssistantIsABuiltinRole(t *testing.T) {
 }
 
 // S-0976: the assistant's role file grants git add, commit, and tag outside
-// the project under commit_repos, and this project's own copy is the
-// template's, as flai's is (TestBaselineIsTheTemplatesRoles), but for its
-// additions below the marker.
-func TestTheAssistantsCopiesGrantCommitsOutsideTheProject(t *testing.T) {
+// the project under commit_repos, and npm, pnpm, and yarn publish there under
+// publish_packages, and this project's own copy is the template's, as flai's
+// is (TestBaselineIsTheTemplatesRoles), but for its additions below the
+// marker.
+func TestTheAssistantsCopiesGrantCommitsAndPackagesOutsideTheProject(t *testing.T) {
 	r, ok := BaselineFor("design", "assist")
 	if !ok {
 		t.Fatal("flai carries no assistant")
 	}
-	var got []string
-	for _, p := range r.Permissions {
-		if p.Setting == manifest.AssistantPermissionKey(CommitRepos) {
-			for _, c := range p.Commands {
-				got = append(got, c.Call+" when "+c.WhenText())
+	for perm, want := range map[string][]string{
+		CommitRepos:     {"git add when outside-project", "git commit when outside-project", "git tag when outside-project"},
+		PublishPackages: {"npm publish when outside-project", "pnpm publish when outside-project", "yarn publish when outside-project"},
+	} {
+		var got []string
+		for _, p := range r.Permissions {
+			if p.Setting == manifest.AssistantPermissionKey(perm) {
+				for _, c := range p.Commands {
+					got = append(got, c.Call+" when "+c.WhenText())
+				}
 			}
 		}
-	}
-	if want := []string{"git add when outside-project", "git commit when outside-project", "git tag when outside-project"}; !slices.Equal(got, want) {
-		t.Errorf("the assistant's commands under commit_repos: %q, want %q", got, want)
+		if !slices.Equal(got, want) {
+			t.Errorf("the assistant's commands under %s: %q, want %q", perm, got, want)
+		}
 	}
 	var copies []string
 	for _, dir := range []string{templateRoles, "../../../design/workflows/roles"} {

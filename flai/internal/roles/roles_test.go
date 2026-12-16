@@ -431,6 +431,8 @@ func TestValidateReportsEachProblem(t *testing.T) {
 		{"formula run with a flag", "planner.md", plannerFile, "  - flai epic new\n", "  - flai formula run publish --ready\n", CodeFile, 32, "not a flai command"},
 		{"git in commands", "planner.md", plannerFile, "  - flai epic new\n", "  - git reset\n", CodeGrant, 32, "names git"},
 		{"a commit in commands", "planner.md", plannerFile, "  - flai epic new\n", "  - git commit\n", CodeGrant, 32, "git commit named plainly allows git commit, which only the operator's settings allow"},
+		{"a package's publish in commands", "planner.md", plannerFile, "  - flai epic new\n", "  - npm publish\n", CodeGrant, 32, "npm publish named plainly allows npm publish, which only the operator's settings allow"},
+		{"a package manager's other command in commands", "planner.md", plannerFile, "  - flai epic new\n", "  - npm version\n", CodeGrant, 32, "names a package manager"},
 		{"plain gated tool outside a permission", "planner.md", plannerFile, "{call: item_move, when: {to: backlog}}", "item_move", CodeGrant, 26, "name it under {to: backlog}, or under to-ready in the permissions entry for roles.planner.permissions.promote_to_ready"},
 		{"plain gated command outside a permission", "planner.md", plannerFile, "{call: flai edit, when: ungated-edit}", "flai edit", CodeGrant, 34, "named plainly allows flai edit"},
 		{"wildcard reaching a gated call", "planner.md", plannerFile, "  - flai touches *\n", "  - flai subproject *\n", CodeGrant, 35, "allows flai subproject add"},
@@ -1140,16 +1142,17 @@ func TestPublishingAndPushingAreTheAssistantsUnderPublishRepos(t *testing.T) {
 }
 
 // S-0976: git add, git commit, and git tag are granted to the assistant
-// alone, in its permissions entry for commit_repos, each under
-// outside-project; plainly, under another setting, or in another role's file
-// each is roles.grant, and commit_repos grants no push, which shares the
-// condition.
-func TestCommittingAndTaggingAreTheAssistantsUnderCommitRepos(t *testing.T) {
+// alone, in its permissions entry for commit_repos, and npm, pnpm, and yarn
+// publish in the one for publish_packages, each under outside-project;
+// plainly, under another setting, or in another role's file each is
+// roles.grant, and neither permission grants the other's calls, or a push,
+// which share the condition.
+func TestCommittingAndPublishingPackagesAreTheAssistantsEachUnderItsPermission(t *testing.T) {
 	base, ok := BaselineFor("design", "assist")
 	if !ok {
 		t.Fatal("flai carries no assistant")
 	}
-	const committing, publishing, scripts = "roles.assistant.permissions.commit_repos", "roles.assistant.permissions.publish_repos", "roles.assistant.permissions.run_scripts"
+	under := func(p string) string { return "roles.assistant.permissions." + p }
 	outside := func(call string) Call { return Call{Call: call, When: CondOutsideProject} }
 	// found is what Validate says of r but for its definition's tools
 	found := func(r Role) string {
@@ -1172,27 +1175,36 @@ func TestCommittingAndTaggingAreTheAssistantsUnderCommitRepos(t *testing.T) {
 		return r
 	}
 	curator, _ := BaselineFor("design", "curate")
-	for _, call := range []string{"git add", "git commit", "git tag"} {
-		gated := CodeGrant + ": " + call + " when outside-project is gated by commit_repos but is named "
+	for _, g := range []struct{ call, perm, other string }{
+		{"git add", "commit_repos", "publish_packages"},
+		{"git commit", "commit_repos", "publish_packages"},
+		{"git tag", "commit_repos", "publish_packages"},
+		{"npm publish", "publish_packages", "commit_repos"},
+		{"pnpm publish", "publish_packages", "commit_repos"},
+		{"yarn publish", "publish_packages", "commit_repos"},
+	} {
+		call, own := g.call, under(g.perm)
+		gated := CodeGrant + ": " + call + " when outside-project is gated by " + g.perm + " but is named "
 		for _, c := range []struct {
 			name, setting string
 			call          Call
 			want          string
 		}{
-			{"outside the project", committing, outside(call), ""},
-			{"named plainly", committing, Call{Call: call}, CodeGrant + ": " + call + " named plainly allows " + call + ", which only the operator's settings allow; name it under outside-project in the permissions entry for " + committing},
-			{"under publish_repos", publishing, outside(call), gated + "under publish_repos; move it into the permissions entry whose setting is " + committing},
-			{"under run_scripts", scripts, outside(call), gated + "under run_scripts"},
+			{"outside the project", own, outside(call), ""},
+			{"named plainly", own, Call{Call: call}, CodeGrant + ": " + call + " named plainly allows " + call + ", which only the operator's settings allow; name it under outside-project in the permissions entry for " + own},
+			{"under publish_repos", under("publish_repos"), outside(call), gated + "under publish_repos; move it into the permissions entry whose setting is " + own},
+			{"under " + g.other, under(g.other), outside(call), gated + "under " + g.other},
+			{"under run_scripts", under("run_scripts"), outside(call), gated + "under run_scripts"},
 			{"under no setting", "", outside(call), gated + "outside any permission"},
-			{"under another condition", committing, Call{Call: call, When: CondUnderImportRoot}, CodeFile + ": condition under-import-root does not qualify " + call},
+			{"under another condition", own, Call{Call: call, When: CondUnderImportRoot}, CodeFile + ": condition under-import-root does not qualify " + call},
 		} {
 			if said := found(granting(c.setting, c.call)); (c.want == "") != (said == "") || !strings.Contains(said, c.want) {
 				t.Errorf("%s %s: %q, want %q", call, c.name, said, c.want)
 			}
 		}
 		other := curator
-		other.Permissions = []Permission{{Setting: "roles.curator.permissions.commit_repos", Commands: []Call{outside(call)}}}
-		if said := found(other); !strings.Contains(said, CodeGrant+": permission commit_repos is the assistant's alone, so no setting grants it to curator") {
+		other.Permissions = []Permission{{Setting: "roles.curator.permissions." + g.perm, Commands: []Call{outside(call)}}}
+		if said := found(other); !strings.Contains(said, CodeGrant+": permission "+g.perm+" is the assistant's alone, so no setting grants it to curator") {
 			t.Errorf("the curator's %s: %q", call, said)
 		}
 		if f, ok := Forbids(call, "", true); !ok || f.Call != call || !strings.Contains(f.Form, "in this project") {
@@ -1202,7 +1214,23 @@ func TestCommittingAndTaggingAreTheAssistantsUnderCommitRepos(t *testing.T) {
 			t.Errorf("Forbids(%s, outside-project) = %+v, want it clear", call, f)
 		}
 	}
-	if said := found(granting(committing, outside("git push"))); !strings.Contains(said, CodeGrant+": git push when outside-project is gated by publish_repos but is named under commit_repos") {
-		t.Errorf("a push under commit_repos: %q", said)
+	for _, p := range []string{"commit_repos", "publish_packages"} {
+		if said := found(granting(under(p), outside("git push"))); !strings.Contains(said, CodeGrant+": git push when outside-project is gated by publish_repos but is named under "+p) {
+			t.Errorf("a push under %s: %q", p, said)
+		}
+	}
+	// no other command of a package manager is granted, under any condition
+	for _, call := range []string{"npm install", "npm version", "npm unpublish", "pnpm version", "yarn version"} {
+		for _, c := range []Call{outside(call), {Call: call}} {
+			want := CodeGrant + ": " + call + " names a package manager, of which a role file grants only npm publish, pnpm publish, yarn publish, to the assistant"
+			if said := found(granting(under("publish_packages"), c)); !strings.Contains(said, want) {
+				t.Errorf("%s when %q: %q, want %q", call, c.When, said, want)
+			}
+		}
+	}
+	tools := base
+	tools.Tools = append(slices.Clone(base.Tools), outside("npm publish"))
+	if said := found(tools); !strings.Contains(said, "npm publish is a command; list it under commands") {
+		t.Errorf("npm publish under tools: %q", said)
 	}
 }
