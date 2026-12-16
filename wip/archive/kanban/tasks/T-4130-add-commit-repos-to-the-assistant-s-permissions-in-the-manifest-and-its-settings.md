@@ -25,14 +25,14 @@ usage:
   source: log
   seconds: 807
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 24
-      output: 73
-      cache_read: 1073943
-      cache_write: 172004
-      cost: 0.5031
+      input: 975
+      output: 14209
+      cache_read: 1181761
+      cache_write: 140858
+      cost: 1.377
 ---
 # T-4130 Add commit_repos to the assistant's permissions in the manifest and its settings
 

@@ -26,14 +26,14 @@ usage:
   source: log
   seconds: 722
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 17
-      output: 78
-      cache_read: 706410
-      cache_write: 143257
-      cost: 0.3431
+      input: 665
+      output: 9690
+      cache_read: 805895
+      cache_write: 96057
+      cost: 0.939
 ---
 # T-4133 Add publish_packages to the assistant's permissions in the manifest and its settings
 

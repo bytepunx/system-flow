@@ -1,9 +1,9 @@
 ---
 kind: curator
-accrued_cost: 551.9520
-accrued_seconds: 93055
-tasks_completed: 401
-last_run: 2026-12-16T16:23:26Z
+accrued_cost: 552.8555
+accrued_seconds: 93301
+tasks_completed: 402
+last_run: 2026-12-16T16:50:07Z
 ---
 
 # Curator activity
@@ -3218,3 +3218,11 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: D-0554, D-0755, D-0758
 - Seconds: 381
 - Cost: 1.2932 USD, estimated
+
+### 2026-12-16T16:50:07Z
+
+- Summary: I merged S-0977 into D-0554 and wrote no new entries, because S-0977's other two decisions are a planning note and a gap I-0496 already records; I absorbed none, after searching the design for every active entry's title and comparing only the eight closest entries against it by their matching sections or keyword hits, and `flai digest compact` compacted none.
+- Trigger: accepted S-0977
+- Items: D-0554
+- Seconds: 246
+- Cost: 0.9035 USD, estimated

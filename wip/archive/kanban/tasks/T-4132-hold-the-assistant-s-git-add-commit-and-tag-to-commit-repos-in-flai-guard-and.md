@@ -26,14 +26,14 @@ usage:
   source: log
   seconds: 976
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 26
-      output: 96
-      cache_read: 1138870
-      cache_write: 221429
-      cost: 0.5493
+      input: 1065
+      output: 15513
+      cache_read: 1290219
+      cache_write: 153786
+      cost: 1.5034
 ---
 # T-4132 Hold the assistant's git add, commit, and tag to commit_repos in flai guard, and refuse amends, skipped hooks, moved tags, and commits in the project
 

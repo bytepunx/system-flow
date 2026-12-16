@@ -3,10 +3,10 @@ id: S-0976
 type: story
 nature: feature
 title: "Let the assistant release a fix to a dependency: commit and tag in repositories outside the project, and publish an npm package, each under a permission of its own"
-status: in-progress
+status: done
 owner: alex
 created: 2026-12-16T15:18:59Z
-updated: 2026-12-16T15:56:13Z
+updated: 2026-12-16T17:51:01Z
 transitions:
   - to: ready
     at: 2026-12-16T15:56:07Z
@@ -14,9 +14,15 @@ transitions:
   - to: in-progress
     at: 2026-12-16T15:56:13Z
     by: agent-S-0976
+  - to: review
+    at: 2026-12-16T17:48:36Z
+    by: agent-S-0976
+  - to: done
+    at: 2026-12-16T17:51:01Z
+    by: orchestrator
 tags: [cli]
 topics: [assistant, release]
-touches: [flai/internal/manifest/manifest_roles.go, flai/internal/manifest/manifest_test.go, flai/internal/manifest/settings.go, flai/internal/roles/conditions.go, flai/internal/roles/roles.go, flai/internal/roles/roles_test.go, flai/internal/roles/baseline_test.go, flai/internal/roles/baseline/assistant.md, design/workflows/roles/assistant.md, template/root/design/workflows/roles/assistant.md, flai/internal/guard/push.go, flai/internal/guard/push_test.go, flai/internal/guard/assist_test.go, flai/internal/guard/roles.go, flai/internal/guard/guard.go, flai/internal/guard/guard_refusals.go, flai/internal/guard/guard_rules.go, flai/internal/guard/guard_tables.go, flai/cmd/assistant.go, flai/cmd/guard.go, flai/cmd/guard_test.go, docs/users/flai-reference.md, docs/users/flai.md, docs/operators/settings.md, design/adrs/README.md, design/system/strategic-agents.md, design/system/project-manifest.md, design/system/flai-cli.md, design/workflows/roles/README.md, template/root/design/workflows/roles/README.md, template/CHANGELOG.md, flai/internal/guard/commit.go, flai/internal/guard/commit_test.go, flai/internal/guard/npm.go, flai/internal/guard/npm_test.go]
+touches: [flai/internal/manifest/manifest_roles.go, flai/internal/manifest/manifest_test.go, flai/internal/manifest/settings.go, flai/internal/roles/conditions.go, flai/internal/roles/roles.go, flai/internal/roles/roles_test.go, flai/internal/roles/baseline_test.go, flai/internal/roles/baseline/assistant.md, design/workflows/roles/assistant.md, template/root/design/workflows/roles/assistant.md, flai/internal/guard/push.go, flai/internal/guard/push_test.go, flai/internal/guard/assist_test.go, flai/internal/guard/roles.go, flai/internal/guard/guard.go, flai/internal/guard/guard_refusals.go, flai/internal/guard/guard_tables.go, flai/cmd/assistant.go, flai/cmd/guard.go, flai/cmd/guard_test.go, docs/users/flai-reference.md, docs/users/flai.md, docs/operators/settings.md, design/adrs/README.md, design/system/strategic-agents.md, design/system/project-manifest.md, design/system/flai-cli.md, design/workflows/roles/README.md, template/root/design/workflows/roles/README.md, template/CHANGELOG.md, flai/internal/guard/commit.go, flai/internal/guard/commit_test.go, flai/internal/guard/npm.go, flai/internal/guard/npm_test.go, flai/internal/guard/call.go, design/adrs/0386-the-operator-s-assistant-commits-and-tags-with-git-in-repositories-outside-this.md, design/issues/I-0497-flai-test-and-flai-verify-show-only-the-first-failure-a-go-test-reports-and-do.md, design/issues/summary.md]
 agent:
   harness: claude-code
   model: claude-opus-5-5
@@ -24,25 +30,25 @@ agent:
     effort: high
 usage:
   source: log
-  seconds: 2585
-  estimated: true
-  priced_by: estimate
+  seconds: 6753
+  priced_by: harness
   turns:
     - day: 2026-12-16
-      work: 17
+      test_runs: 4
+      work: 48
   subagents:
     - type: general-purpose
       runs: 5
       calls: 39
-      cost: 1.4256
+      cost: 3.9016
       last: 2026-12-16T16:24:55Z
   models:
     - model: claude-opus-5-5
-      input: 126
-      output: 567
-      cache_read: 5513794
-      cache_write: 1409094
-      cost: 2.7955
+      input: 12116
+      output: 176490
+      cache_read: 14678644
+      cache_write: 1749597
+      cost: 17.1035
   strategic:
     - kind: planner
       seconds: 41
@@ -90,13 +96,13 @@ When a story waits on a fix in a package the operator maintains in another repos
 
 ## Acceptance criteria
 
-- [ ] `roles.assistant.permissions.commit_repos` is a setting, off by default and the assistant's alone. While it is on, or allowed for the message, the assistant runs `git add`, `git commit`, and `git tag` in a repository outside this project's main checkout and its story worktrees, named by its full path with `git -C`. While it is off each is refused, naming the setting.
-- [ ] Whatever its permissions, the assistant is refused a commit or a new tag in this project's main checkout or a story's worktree, `git commit --amend`, a commit that skips the repository's hooks, and a tag that is moved or deleted, each refusal saying why.
-- [ ] `roles.assistant.permissions.publish_packages` is a second setting, off by default and the assistant's alone. While it is on, or allowed for the message, the assistant publishes the npm package in a folder outside this project, named by its full path. While it is off `flai guard` refuses `npm publish`, and the same through `pnpm` and `yarn`, naming the setting.
-- [ ] Whatever its permissions, the assistant is refused the commands that take back a published version or change the operator's npm account, such as `npm unpublish`, `npm deprecate`, `npm owner`, `npm token`, and `npm login`.
-- [ ] `flai manifest set` writes both settings, `settings.get` lists each with its meaning and its risk, the assistant's Settings tab shows a switch for each, and the message box offers each for one message while it is off.
-- [ ] The assistant's instructions have it run the repository's tests and look at what a publish would send before it publishes, publish only the package and version the operator asked for, and report a publish that npm refuses, such as for a login or a one-time password, as it failed.
-- [ ] The three copies of the assistant's role file grant both permissions and stay equal, an ADR refining ADR-0380 and ADR-0383 records the decision, and `design/system/strategic-agents.md`, `docs/users/flai.md`, and `docs/operators/settings.md` describe it.
+- [x] `roles.assistant.permissions.commit_repos` is a setting, off by default and the assistant's alone. While it is on, or allowed for the message, the assistant runs `git add`, `git commit`, and `git tag` in a repository outside this project's main checkout and its story worktrees, named by its full path with `git -C`. While it is off each is refused, naming the setting.
+- [x] Whatever its permissions, the assistant is refused a commit or a new tag in this project's main checkout or a story's worktree, `git commit --amend`, a commit that skips the repository's hooks, and a tag that is moved or deleted, each refusal saying why.
+- [x] `roles.assistant.permissions.publish_packages` is a second setting, off by default and the assistant's alone. While it is on, or allowed for the message, the assistant publishes the npm package in a folder outside this project, named by its full path. While it is off `flai guard` refuses `npm publish`, and the same through `pnpm` and `yarn`, naming the setting.
+- [x] Whatever its permissions, the assistant is refused the commands that take back a published version or change the operator's npm account, such as `npm unpublish`, `npm deprecate`, `npm owner`, `npm token`, and `npm login`.
+- [x] `flai manifest set` writes both settings, `settings.get` lists each with its meaning and its risk, the assistant's Settings tab shows a switch for each, and the message box offers each for one message while it is off.
+- [x] The assistant's instructions have it run the repository's tests and look at what a publish would send before it publishes, publish only the package and version the operator asked for, and report a publish that npm refuses, such as for a login or a one-time password, as it failed.
+- [x] The three copies of the assistant's role file grant both permissions and stay equal, an ADR refining ADR-0380 and ADR-0383 records the decision, and `design/system/strategic-agents.md`, `docs/users/flai.md`, and `docs/operators/settings.md` describe it.
 
 ## Tasks
 - T-4130 Add commit_repos to the assistant's permissions in the manifest and its settings
@@ -147,3 +153,18 @@ Figures:
 - Cost of delay 100 USD a week, as `flai cod` gives it from the operator's `penalty_per_week` of 100 (TH-1492). The story has no epic and no other input.
 
 No `after`: the story reads no output of an open story. S-0974, whose guard rules and permission it extends, is done.
+
+### Accepted by the orchestrator
+
+- Verified: 4d669dad8832e80e72e60ae683e99907a90c1175
+- At: 2026-12-16T17:51:01Z
+
+Verdict: meets all seven acceptance criteria at 4d669dad8832e80e72e60ae683e99907a90c1175, where the close-out passed every step; no blocking finding
+
+- 1: flai/internal/manifest/manifest_roles.go, flai/internal/roles/conditions.go, flai/internal/guard/commit.go, flai/internal/guard/push.go, flai/internal/guard/commit_test.go, flai/internal/guard/assist_test.go
+- 2: flai/internal/guard/commit.go, flai/internal/guard/commit_test.go
+- 3: flai/internal/manifest/manifest_roles.go, flai/internal/guard/npm.go, flai/internal/guard/npm_test.go
+- 4: flai/internal/guard/npm.go, flai/internal/guard/npm_test.go
+- 5: flai/internal/manifest/manifest_roles.go, flai/internal/manifest/settings.go, flai/internal/manifest/manifest_test.go, flai/cmd/assistant.go, flai/cmd/guard.go
+- 6: flai/internal/roles/baseline/assistant.md, design/workflows/roles/assistant.md, template/root/design/workflows/roles/assistant.md
+- 7: flai/internal/roles/baseline/assistant.md, design/workflows/roles/assistant.md, template/root/design/workflows/roles/assistant.md, design/adrs/0386-the-operator-s-assistant-commits-and-tags-with-git-in-repositories-outside-this.md, design/system/strategic-agents.md, docs/users/flai.md, docs/operators/settings.md

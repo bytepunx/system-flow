@@ -24,16 +24,16 @@ touches: [flai/internal/roles/conditions.go, flai/internal/roles/roles.go, flai/
 after: [T-4131, T-4133]
 usage:
   source: log
-  seconds: 976
+  seconds: 988
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 24
-      output: 107
-      cache_read: 893426
-      cache_write: 336441
-      cost: 0.4966
+      input: 963
+      output: 14026
+      cache_read: 1166507
+      cache_write: 139040
+      cost: 1.3592
 ---
 # T-4134 Grant npm publish outside the project in the assistant's role files under publish_packages, with how to release a fix
 

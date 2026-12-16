@@ -26,14 +26,14 @@ usage:
   source: log
   seconds: 718
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 23
-      output: 110
-      cache_read: 1276574
-      cache_write: 287723
-      cost: 0.6317
+      input: 1225
+      output: 17839
+      cache_read: 1483703
+      cache_write: 176848
+      cost: 1.7288
 ---
 # T-4131 Grant git add, commit, and tag outside the project in the assistant's role files under commit_repos
 
