@@ -1,9 +1,9 @@
 ---
 kind: curator
-accrued_cost: 545.1197
-accrued_seconds: 91638
-tasks_completed: 396
-last_run: 2026-12-16T03:11:20Z
+accrued_cost: 546.5922
+accrued_seconds: 91968
+tasks_completed: 397
+last_run: 2026-12-16T06:07:43Z
 ---
 
 # Curator activity
@@ -3178,3 +3178,11 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: D-0451, D-0554, D-0649, D-0650, D-0754
 - Seconds: 134
 - Cost: 1.0734 USD, estimated
+
+### 2026-12-16T06:07:43Z
+
+- Summary: I merged S-0971 into D-0554 and wrote no new entries, since S-0971's other four decisions are either already in `design/tech/search.md` and `design/system/flaiover-dashboard.md` or only planning notes; I absorbed none, after searching the design for all 105 active entries' titles and reading the matching text for about a third of them (D-0663 came closest, but only `docs/users/flai.md` states its fact in full, and that is not a design document, convention, or ADR), and `flai digest compact` compacted none.
+- Trigger: accepted S-0971
+- Items: D-0554
+- Seconds: 330
+- Cost: 1.4725 USD, estimated

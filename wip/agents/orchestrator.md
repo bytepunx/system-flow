@@ -1,9 +1,9 @@
 ---
 kind: orchestrator
-accrued_cost: 2461.2510
-accrued_seconds: 1615436
-tasks_completed: 5369
-last_run: 2026-12-16T06:02:29Z
+accrued_cost: 2463.0845
+accrued_seconds: 1615767
+tasks_completed: 5382
+last_run: 2026-12-16T09:44:50Z
 ---
 
 # Orchestrator activity
@@ -37624,6 +37624,97 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Seconds: 97
 - Cost: 0.3208 USD, estimated
 
+### 2026-12-16T06:03:09Z
+
+- Summary: Published S-0971 under the threshold policy (1 accepted story not yet released, at or over the count threshold of 1; value 37.5 USD a week): flai 1.122.8 to 1.122.9 (flai/v1.122.9) and flaiover 0.74.5 to 0.75.0 (flaiover/v0.75.0), tagged and pushed.
+- Items: S-0971
+- Seconds: 40
+- Cost: 0.0409 USD, estimated
+
+### 2026-12-16T06:03:37Z
+
+- Summary: S-0971 (Add card search filtering) is accepted and published.
+- Items: none
+- Seconds: 28
+- Cost: 0.2468 USD, estimated
+
+### 2026-12-16T06:04:20Z
+
+- Summary: Published nothing for release-due S-0971: release_evaluate (threshold) is not met, with 0 stories pending (threshold 1) and 0 USD a week (threshold 1000). S-0971 is already released: commit a22c2dafb, tagged flai/v1.122.9 and flaiover/v0.75.0, follows its acceptance 51241b146, and the local origin/main points at it. flai guard refused git ls-remote, so the tags were not checked on the remote; not retried.
+- Items: S-0971
+- Seconds: 12
+- Cost: 0.1182 USD, estimated
+
+### 2026-12-16T06:04:46Z
+
+- Summary: S-0971 (Add card search filtering) is already released, so I published nothing.
+- Items: none
+- Seconds: 26
+- Cost: 0.0976 USD, estimated
+
+### 2026-12-16T09:39:36Z
+
+- Summary: Held finalizing drafts S-0972, S-0973, and S-0974. flai promote --drafts lists all three complete at wsjf 102.13/h each, and their criteria, touches, forecasts (1h15m, 1h20m, 1h20m), and values (127.66, 136.17, 136.17 USD a week) look consistent with E-0039 and ADR-0380. But E-0039's planner is still writing their tasks (T-4115 at 09:39:25Z; S-0973 and S-0974 have none yet), so a story finalized and promoted now could start on half a plan. I finalize them when its planned event arrives. Opened no thread. Did not promote S-0241, the only candidate (12.5/h): it is blocked, as TH-1165 says.
+- Items: S-0972, S-0973, S-0974
+- Seconds: 30
+- Cost: 0.2280 USD, estimated
+
+### 2026-12-16T09:39:57Z
+
+- Summary: I left S-0972, S-0973, and S-0974 as drafts for now, because E-0039's planner is still writing their tasks. S-0972 had three tasks when I last looked. S-0973 and S-0974 had none. The ready column is empty, so a story finalized and promoted now could start on half a plan.
+- Items: none
+- Seconds: 21
+- Cost: 0.1685 USD, estimated
+
+### 2026-12-16T09:42:26Z
+
+- Summary: Finalized drafts S-0972, S-0973, and S-0974 under finalize_drafts: flai promote --drafts lists each complete at wsjf 102.13/h, E-0039's planner has now written four tasks and the planning notes for each, and their criteria, touches, forecasts (1h15m, 1h20m, 1h20m), and values (127.66, 136.17, 136.17 USD a week) fit E-0039 and refine ADR-0380.
+- Items: S-0972, S-0973, S-0974
+- Seconds: 37
+- Cost: 0.1963 USD, estimated
+
+### 2026-12-16T09:42:49Z
+
+- Summary: Promoted S-0972, S-0973, and S-0974 to ready as promote candidates 1, 2, and 3 (wsjf 102.13/h each; ready 3 of 10), and applied flai order --by wsjf: S-0972, S-0973, S-0974. Left candidate 4, S-0241 (12.5/h), in backlog: it is blocked and its Notes forbid ready until a headless session offers forks (TH-1165).
+- Items: S-0972, S-0973, S-0974
+- Seconds: 23
+- Cost: 0.1295 USD, estimated
+
+### 2026-12-16T09:43:21Z
+
+- Summary: Recommended an answer on TH-1489, citing design/adrs/0380-the-operator-s-assistant-acts-for-the-operator-through-flai-each-action-that.md
+- Items: none
+- Seconds: 32
+- Cost: 0.1340 USD, estimated
+
+### 2026-12-16T09:43:40Z
+
+- Summary: TH-1489 (planner-E-0039, answer_threads autonomous): posted a recommendation, not an answer, because its assumptions are scope the operator has not decided. Recommended the plan as drafted and neither proposed addition, citing ADR-0380. The three stories were finalized and promoted (wsjf 102.13/h each) before I read the thread; S-0972 and S-0973 are in progress, S-0974 is in ready.
+- Items: E-0039
+- Seconds: 19
+- Cost: 0.0479 USD, estimated
+
+### 2026-12-16T09:44:02Z
+
+- Summary: S-0972 and S-0973 are finalized and already in progress. I also finalized S-0974, the third story of E-0039, and it is next in `ready`.
+- Items: none
+- Seconds: 22
+- Cost: 0.1112 USD, estimated
+
+### 2026-12-16T09:44:28Z
+
+- Summary: Nothing left to do on draft S-0974, TH-1489, or planned E-0039: the previous run finalized S-0974, promoted it (wsjf 102.13/h, the only story in ready, so the order stands), and posted the recommendation on TH-1489 that awaits the operator. flai lists no drafts and nothing to plan. Left S-0241, the only promote candidate (12.5/h), in backlog: it is blocked and its Notes forbid ready (TH-1165).
+- Items: S-0974, E-0039
+- Seconds: 19
+- Cost: 0.1192 USD, estimated
+
+### 2026-12-16T09:44:50Z
+
+- Summary: All three reasons were already settled by the previous orchestrator run, so I changed no work items this time.
+- Items: none
+- Seconds: 22
+- Cost: 0.1954 USD, estimated
+
 ## Refusals
 
 ### 2026-10-06T22:33:18Z
@@ -38474,4 +38565,14 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 ### 2026-12-16T03:12:09Z
 
 - Call: `flai serve agents`
+- Needs: none
+
+### 2026-12-16T06:04:17Z
+
+- Call: `git ls-remote origin refs/heads/main refs/tags/flai/v1.122.9 refs/tags/flaiover/v0.75.0`
+- Needs: none
+
+### 2026-12-16T09:42:04Z
+
+- Call: `~/.flai/bin/flai serve agents`
 - Needs: none
