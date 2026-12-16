@@ -209,8 +209,18 @@ func TestTheAssistantsCopiesGrantCommitsAndPackagesOutsideTheProject(t *testing.
 			t.Errorf("the assistant's commands under %s: %q, want %q", perm, got, want)
 		}
 	}
+	copies := assistantCopies(t)
+	if copies[0] != copies[1] || copies[0] != copies[2] {
+		t.Error("the three copies of assistant.md differ above the marker; run: cp template/root/design/workflows/roles/assistant.md design/workflows/roles/assistant.md && cp template/root/design/workflows/roles/assistant.md flai/internal/roles/baseline/assistant.md")
+	}
+}
+
+// assistantCopies are the three copies of the assistant's role file above the
+// marker: the template's, this project's own, and the one flai carries.
+func assistantCopies(t *testing.T) []string {
+	t.Helper()
 	var copies []string
-	for _, dir := range []string{templateRoles, "../../../design/workflows/roles"} {
+	for _, dir := range []string{templateRoles, "../../../design/workflows/roles", "baseline"} {
 		raw, err := os.ReadFile(filepath.Join(dir, "assistant.md"))
 		if err != nil {
 			t.Fatal(err)
@@ -218,7 +228,27 @@ func TestTheAssistantsCopiesGrantCommitsAndPackagesOutsideTheProject(t *testing.
 		baseline, _, _ := strings.Cut(string(raw), Marker)
 		copies = append(copies, baseline)
 	}
-	if copies[0] != copies[1] {
-		t.Error("design/workflows/roles/assistant.md is not the template's above the marker; run: cp template/root/design/workflows/roles/assistant.md design/workflows/roles/assistant.md")
+	return copies
+}
+
+// S-0978: each copy of the assistant's role file has it file a gap that sends
+// the operator to a shell in the system-flow project, with the commands its
+// file grants, and says what it does when none is served.
+func TestTheAssistantsCopiesFileAGapInSystemFlow(t *testing.T) {
+	for i, text := range assistantCopies(t) {
+		for _, want := range []string{"`flai issue list --upstream`", "`flai issue bump <id> --upstream ", "`flai issue new \"<the gap, in one line>\" --upstream ", "no system-flow project is served on this host", "File it in no other project instead"} {
+			if !strings.Contains(text, want) {
+				t.Errorf("copy %d of assistant.md does not say %s", i+1, want)
+			}
+		}
+	}
+	r, ok := BaselineFor("design", "assist")
+	if !ok {
+		t.Fatal("flai carries no assistant")
+	}
+	for _, call := range []string{"flai issue new", "flai issue bump"} {
+		if !slices.ContainsFunc(r.Commands, func(c Call) bool { return c.Call == call && c.WhenText() == "" }) {
+			t.Errorf("the assistant's file does not grant %s without a condition", call)
+		}
 	}
 }
