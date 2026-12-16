@@ -1,6 +1,6 @@
 <script lang="ts">
 	// The board's controls pane (S-0876): one framed section above the lanes that holds the legend,
-	// the epic filter, and the host agent notice, and collapses to its heading by the caret beside
+	// the epic filter, the search box, and the host agent notice, and collapses to its heading by the caret beside
 	// it. Open by default; the choice is kept per browser by $lib/boardcontrols.svelte.
 	import type { Snippet } from 'svelte';
 	import { boardControls, type BoardControls } from '$lib/boardcontrols.svelte';

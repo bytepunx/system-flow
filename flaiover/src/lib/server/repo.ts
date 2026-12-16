@@ -259,6 +259,12 @@ export type PathCompletion = {
 	truncated: boolean;
 };
 
+/**
+ * The work items a typed text matches, as flai's items.match answers them (S-0971, Go's
+ * hostapi.ItemMatches): the text, trimmed, and their IDs.
+ */
+export type ItemMatches = { query: string; ids: string[] };
+
 /** A text file that is not markdown as flai's file.get answers it (ADR-0147): raw, with its SHA-256. */
 export type ProjectFile = { path: string; content: string; hash: string };
 
@@ -1119,6 +1125,14 @@ export class Repo extends EventEmitter {
 	 */
 	async pathsComplete(prefix: string, limit?: number): Promise<PathCompletion> {
 		return this.ask<PathCompletion>('paths.complete', limit ? { prefix, limit } : { prefix });
+	}
+
+	/**
+	 * The IDs of the work items whose markdown holds every word of the text (S-0971), as flai's
+	 * items.match answers them. Asked afresh each time: each pause in typing is another text.
+	 */
+	async itemsMatch(q: string): Promise<ItemMatches> {
+		return this.ask<ItemMatches>('items.match', { q });
 	}
 
 	/**

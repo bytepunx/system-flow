@@ -7,6 +7,7 @@ import { resetForTests } from '$lib/project.svelte';
 import { BoardTypes, boardTypes, itemTypes } from '$lib/boardtypes.svelte';
 import { BoardNatures, boardNatures, natures } from '$lib/boardnatures.svelte';
 import { boardEpic } from '$lib/boardepic.svelte';
+import { boardSearch, SEARCH_MS } from '$lib/boardsearch.svelte';
 import { LaneCollapse, laneCollapse } from '$lib/lanecollapse.svelte';
 import { baselineFlow, testingFlow } from '$lib/lanes.fixture';
 
@@ -660,6 +661,153 @@ describe('the epic filter (S-0869)', () => {
 		await open();
 		expect(select().value).toBe('E-0002');
 		expect(shown()).toEqual(['E-0002', 'S-0002', 'T-0002']);
+	});
+});
+
+// S-0971: the search box below the epic filter hides every card flai does not match to what is
+// typed, once typing pauses, and the epic, type, and nature filters still hold over what it matches.
+describe('the search box (S-0971)', () => {
+	let c: ReturnType<typeof mount> | undefined;
+	const card = (id: string, type: string, nature: string, epic?: string) => ({
+		id,
+		type,
+		title: `${id} title`,
+		nature,
+		status: 'in-progress',
+		blocked: false,
+		age_seconds: 0,
+		...(epic ? { epic } : {})
+	});
+	const held = {
+		...board,
+		wip_limits: { 'in-progress': 9 },
+		columns: {
+			'in-progress': [
+				card('E-0001', 'epic', 'feature'),
+				card('S-0001', 'story', 'feature', 'E-0001'),
+				card('S-0002', 'story', 'research', 'E-0001'),
+				card('S-0003', 'story', 'feature'),
+				card('T-0001', 'task', 'feature', 'E-0001')
+			]
+		}
+	};
+	const every = ['E-0001', 'S-0001', 'S-0002', 'S-0003', 'T-0001'];
+	// what flai matches to each text; S-0900 is archived and on no lane
+	const matches: Record<string, string[]> = {
+		crane: ['S-0001', 'S-0002', 'S-0003', 'T-0001', 'S-0900'],
+		lamp: ['S-0003'],
+		nothing: []
+	};
+	const shown = () =>
+		[...document.querySelectorAll('[data-lane] [data-card]')].map((e) =>
+			e.getAttribute('data-card')
+		);
+	const box = () => document.querySelector<HTMLInputElement>('[data-testid="card-search"]')!;
+	const type = (text: string) => {
+		box().value = text;
+		box().dispatchEvent(new Event('input', { bubbles: true }));
+		flushSync();
+	};
+	const search = async (text: string) => {
+		type(text);
+		await settle(SEARCH_MS + 20);
+	};
+	const asked = () =>
+		api.mock.calls.map(([u]) => String(u)).filter((u) => u.startsWith('/api/board/search'));
+	const open = async () => {
+		c = mount(BoardPage, { target: document.body });
+		await settle();
+	};
+	const reset = () => {
+		boardSearch.type('');
+		boardEpic.clear();
+		for (const t of itemTypes) boardTypes.set(t, true);
+		boardNatures.shown = new BoardNatures().shown;
+	};
+	beforeEach(() => {
+		resetForTests();
+		FakeWebSocket.opened = [];
+		vi.stubGlobal('WebSocket', FakeWebSocket);
+		localStorage.clear();
+		reset();
+		api.mockImplementation(async (url: string) => {
+			if (url === '/api/board') return answer(held);
+			if (url === '/api/publish') return answer({ plans: [], push_enabled: false });
+			if (url.startsWith('/api/board/search')) {
+				const query = new URL(url, 'http://x').searchParams.get('q')!;
+				return answer({ query, ids: matches[query] });
+			}
+			return answer({ enabled: false });
+		});
+	});
+	afterEach(() => {
+		if (c) unmount(c);
+		c = undefined;
+		reset();
+		api.mockReset();
+		vi.unstubAllGlobals();
+		document.body.innerHTML = '';
+		localStorage.clear();
+	});
+
+	it('is after the epic filter in the controls pane, empty, and hides nothing', async () => {
+		await open();
+		const epic = document.querySelector('[data-testid="epic-filter"]')!;
+		expect(epic.compareDocumentPosition(box())).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+		expect(document.querySelector('[data-testid="board-controls"]')!.contains(box())).toBe(true);
+		expect(box().labels?.[0]?.textContent).toContain('search');
+		expect(box().value).toBe('');
+		expect(shown()).toEqual(every);
+		expect(asked()).toEqual([]);
+	});
+
+	it('asks once typing pauses, shows only the cards matched, and all again once emptied', async () => {
+		await open();
+		const heading = () => document.querySelector('[data-lane="in-progress"] h2')!.textContent;
+		const before = heading();
+		type('l');
+		type('la');
+		type('lamp');
+		expect(shown()).toEqual(every);
+		await settle(SEARCH_MS + 20);
+		expect(asked()).toEqual(['/api/board/search?q=lamp']);
+		expect(shown()).toEqual(['S-0003']);
+		expect(heading()).toBe(before);
+		await search('nothing');
+		expect(shown()).toEqual([]);
+		type('');
+		expect(shown()).toEqual(every);
+	});
+
+	it('keeps the epic, type, and nature filters in effect over what it matches', async () => {
+		await open();
+		await search('crane');
+		expect(shown()).toEqual(['S-0001', 'S-0002', 'S-0003', 'T-0001']);
+		boardEpic.set('E-0001');
+		flushSync();
+		expect(shown()).toEqual(['S-0001', 'S-0002', 'T-0001']);
+		boardTypes.set('task', false);
+		flushSync();
+		expect(shown()).toEqual(['S-0001', 'S-0002']);
+		boardNatures.toggle('research');
+		flushSync();
+		expect(shown()).toEqual(['S-0001']);
+		type('');
+		expect(shown()).toEqual(['E-0001', 'S-0001']);
+	});
+
+	it('searches again when a work item changes, and when the board opens with a text kept', async () => {
+		await open();
+		await search('lamp');
+		matches.lamp = ['S-0001', 'S-0003'];
+		FakeWebSocket.opened[0].emit('change', { path: 'wip/kanban/stories/S-0001.md', kind: 'item' });
+		await settle(GATHER_MS + 50);
+		expect(shown()).toEqual(['S-0001', 'S-0003']);
+		unmount(c!);
+		matches.lamp = ['S-0003'];
+		await open();
+		expect(box().value).toBe('lamp');
+		expect(shown()).toEqual(['S-0003']);
 	});
 });
 

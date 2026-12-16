@@ -44,6 +44,8 @@
 	import { boardNatures } from '$lib/boardnatures.svelte';
 	import { boardEpic, effectiveEpic, epicOptions, inEpic } from '$lib/boardepic.svelte';
 	import EpicFilter from '$lib/components/EpicFilter.svelte';
+	import { boardSearch } from '$lib/boardsearch.svelte';
+	import CardSearch from '$lib/components/CardSearch.svelte';
 	import BoardControls from '$lib/components/BoardControls.svelte';
 	import { laneCollapse } from '$lib/lanecollapse.svelte';
 	import ChevronRightIcon from '@lucide/svelte/icons/chevron-right';
@@ -226,6 +228,7 @@
 		void loadPublish();
 		void loadAgents();
 		void loadQueue();
+		void boardSearch.run();
 		// The board and the Publish banner are read from the work items: a narrative, a thread, or a
 		// document changing asks for neither of them, and changes that arrive together ask once
 		// (S-0161). The agents are read from the items and the threads, and flai serve says when one
@@ -244,6 +247,7 @@
 				load();
 				void loadPublish();
 				void loadQueue();
+				void boardSearch.run();
 			}),
 			follow(['item', 'thread'], () => void loadAgents()),
 			listen({
@@ -258,6 +262,7 @@
 			agents.stop();
 			rebase.stop();
 			jobs.stop();
+			boardSearch.stop();
 		};
 	});
 
@@ -283,14 +288,17 @@
 	// it is among them (S-0869).
 	const epics = $derived(epicOptions(Object.values(board?.columns ?? {}).flat(), flow));
 	const epic = $derived(effectiveEpic(boardEpic.selected, epics));
-	// The types (S-0141, S-0303) and the natures (S-0302) toggled on in its legend, and the epic chosen
-	// beside it (S-0869): a lane shows a card only when all three let it. None hides anything from the
-	// WIP counts or reordering, which count stories regardless, nor from the lane's counts by type
-	// (S-0256), which count every card it holds.
+	// The types (S-0141, S-0303) and the natures (S-0302) toggled on in its legend, the epic chosen
+	// beside it (S-0869), and the text searched for below that (S-0971): a lane shows a card only when
+	// all four let it. None hides anything from the WIP counts or reordering, which count stories
+	// regardless, nor from the lane's counts by type (S-0256), which count every card it holds.
 	const cards = (state: string) =>
 		held(state).filter(
 			(c) =>
-				boardTypes.shown[c.type as ItemType] && boardNatures.isShown(c.nature) && inEpic(c, epic)
+				boardTypes.shown[c.type as ItemType] &&
+				boardNatures.isShown(c.nature) &&
+				inEpic(c, epic) &&
+				boardSearch.shows(c.id)
 		);
 	const count = (state: string) =>
 		(board?.columns[state] ?? []).filter((c) => c.type === 'story').length;
@@ -763,7 +771,10 @@
 	<div class="flex flex-col gap-2 [&>[data-testid=host-agent]]:mb-0">
 		<div class="flex flex-wrap items-start gap-x-4 gap-y-2">
 			<BoardLegend roles={roleLegend} />
-			<EpicFilter options={epics} />
+			<div class="flex min-w-0 flex-col gap-2">
+				<EpicFilter options={epics} />
+				<CardSearch />
+			</div>
 		</div>
 		<HostAgentNotice status={hostAgent} />
 	</div>
