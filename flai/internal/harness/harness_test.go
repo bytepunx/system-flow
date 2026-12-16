@@ -3349,6 +3349,59 @@ func TestClaudeCodeStartsAndResumesTheAssistantsSession(t *testing.T) {
 	}
 }
 
+// S-0975: a turn of the assistant is told, beside the operator's message and
+// not in it, the permissions on in its settings, those allowed for the
+// message alone, and those that are off; no other agent takes them.
+func TestTheAssistantsTurnIsToldItsPermissions(t *testing.T) {
+	const flag = "--append-system-prompt"
+	a := &manifest.Agent{Harness: ClaudeCode, Model: "claude-opus-5-5"}
+	rest := func(told ...string) string {
+		var off []string
+		for _, p := range manifest.AssistantPermissions {
+			if !slices.Contains(told, p) {
+				off = append(off, p)
+			}
+		}
+		return strings.Join(off, ", ")
+	}
+	for _, c := range []struct {
+		name               string
+		permitted, allowed []string
+		want               []string
+	}{
+		{"none", nil, nil, []string{"On in your settings: none.", "for this message alone: none.", "Off: " + rest() + "."}},
+		{"both", []string{"run_scripts", "publish_repos"}, []string{"use_kluster"}, []string{"On in your settings: run_scripts, publish_repos.", "for this message alone: use_kluster.", "Off: " + rest("run_scripts", "publish_repos", "use_kluster") + "."}},
+		{"allowed and on already", []string{"run_scripts"}, []string{"run_scripts"}, []string{"On in your settings: run_scripts.", "for this message alone: none."}},
+		{"all", manifest.AssistantPermissions, nil, []string{"Off: none."}},
+	} {
+		x := assistReq("Deploy it", a)
+		x.Resume, x.Permitted, x.Allowed = true, c.permitted, c.allowed
+		st, err := (claudeCode{}).Start(x, Host{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		note := after(st.Argv, flag)
+		for _, want := range append(c.want, "not the operator's words", "an earlier message is off again") {
+			if !strings.Contains(note, want) {
+				t.Errorf("%s: the note does not say %q:\n%s", c.name, want, note)
+			}
+		}
+		if got := after(st.Argv, "-p"); got != "Deploy it" {
+			t.Errorf("%s: the prompt is %q, want the message alone", c.name, got)
+		}
+	}
+	for name, x := range map[string]Request{"story": req(a), "curator": curateReq("", a)} {
+		st, err := (claudeCode{}).Start(x, Host{})
+		if err != nil || slices.Contains(st.Argv, flag) {
+			t.Errorf("a %s's start: %v, %q", name, err, st.Argv)
+		}
+		x.Permitted = []string{"use_kluster"}
+		if _, err := roleEnv(x); err == nil || !strings.Contains(err.Error(), "only the assistant is told the permissions on in its settings") {
+			t.Errorf("a %s told permissions: %v", name, err)
+		}
+	}
+}
+
 // S-0975: every turn of the assistant, its first and each later one, has
 // claude send the definition the turn is given rather than the one its
 // session recorded, so that a conversation follows the assistant's current

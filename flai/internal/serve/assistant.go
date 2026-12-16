@@ -32,8 +32,10 @@ import (
 // project's store under flai serve's state folder (AssistantStore, § 3) and
 // runs the turn as this process's own child, waiting for it (§ 4): with the
 // project's assistant agent (assistant.agent over agent), the role file's
-// definition, the message as its prompt, and the conversation's harness
-// session, started on its first turn and resumed on every later one. The
+// definition as it is when the message is sent, the message as its prompt,
+// a note of the permissions on and allowed for the message beside it, and
+// the conversation's harness session, started on its first turn and resumed
+// on every later one (S-0975). The
 // turn reaches the project's HTTP MCP server, on any harness, with a
 // credential made for it alone, whose hash its run records, so that the
 // server binds it to the run while its process lives and serves it as the
@@ -119,13 +121,15 @@ type assistantStarter struct {
 	e     Entry
 	cfg   AgentConfig
 	agent *manifest.Agent
+	// permitted are the permissions on in the assistant's settings
+	permitted []string
 }
 
 // Check refuses a turn, as a *Refused, while CheckAssistant does, when
 // nothing can start the assistant's agent, while the project's HTTP MCP
 // server is not running, saying what to run, and while the budget state of
-// the agent's provider holds its start; it keeps the operator's say and the
-// agent for the turn.
+// the agent's provider holds its start; it keeps the operator's say, the
+// agent, and the permissions on in the assistant's settings for the turn.
 func (s *assistantStarter) Check() error {
 	cfg, repo, err := assistantOn(s.o, s.e)
 	if err != nil {
@@ -143,7 +147,7 @@ func (s *assistantStarter) Check() error {
 	if err := s.l.budgetRefusal(cfg, agent); err != nil {
 		return err
 	}
-	s.cfg, s.agent = cfg, agent
+	s.cfg, s.agent, s.permitted = cfg, agent, repo.Manifest.AssistantPermitted()
 	return nil
 }
 
@@ -189,7 +193,7 @@ func (s *assistantStarter) Run(ctx context.Context, req assistant.TurnRequest, s
 		roots = s.o.ImportRoots()
 	}
 	spec, keys, err := l.startOf(on.cfg, run, on.adapter, on.name, harness.Request{Role: conventions.RoleAssist, Message: req.Message, Root: l.entry.Root, Project: l.entry.Key, Agent: on.agent,
-		Name: run.Agent, Flai: s.cfg.Flai, Session: run.Session, Resume: req.Resume, Allowed: req.Allowed, ImportRoots: roots, MCPURLEnv: MCPURLEnv, MCPTokenEnv: MCPTokenEnv, Cache: cache})
+		Name: run.Agent, Flai: s.cfg.Flai, Session: run.Session, Resume: req.Resume, Allowed: req.Allowed, Permitted: s.permitted, ImportRoots: roots, MCPURLEnv: MCPURLEnv, MCPTokenEnv: MCPTokenEnv, Cache: cache})
 	if w := (*imageWait)(nil); errors.As(err, &w) {
 		// a turn is not held for its image job: the operator sends again
 		return fail(fmt.Errorf("the agent images %s: flai serve's image job %s makes them, its log %s; send the message again once it passes", w.why, w.job.ID(), w.job.Log()))

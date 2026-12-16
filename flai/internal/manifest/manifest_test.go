@@ -2816,6 +2816,14 @@ func TestTheAssistantsPermissions(t *testing.T) {
 			}
 		}
 	}
+	// S-0975: those on, in the order the permissions are listed
+	on := loaded(t, []byte(top+"roles:\n  assistant:\n    permissions:\n      order_ready: true\n      run_scripts: false\n      use_kluster: true\n"))
+	if got, want := on.AssistantPermitted(), []string{PermitUseKluster, PermitOrderReady}; !slices.Equal(got, want) {
+		t.Errorf("on in the settings: %v, want %v", got, want)
+	}
+	if got := loaded(t, []byte(top)).AssistantPermitted(); got != nil {
+		t.Errorf("on with none set: %v", got)
+	}
 	// S-0974: each is a setting, off by default, with its meaning and risk, and
 	// may be allowed for one message
 	if !slices.Contains(AssistantOnly, PermitPublishRepos) {

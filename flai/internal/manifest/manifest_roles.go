@@ -133,6 +133,22 @@ func CheckAllowed(allow []string) ([]string, error) {
 	return out, nil
 }
 
+// AssistantPermitted is the assistant's permissions on in its settings,
+// roles.assistant.permissions, in the order of AssistantPermissions.
+func (m Manifest) AssistantPermitted() []string {
+	r, ok := m.Roles["assistant"]
+	if !ok {
+		return nil
+	}
+	var out []string
+	for _, p := range AssistantPermissions {
+		if r.Permissions.Allows(p) {
+			out = append(out, p)
+		}
+	}
+	return out
+}
+
 // PermissionNames are the keys of orchestration.permissions, in the order
 // they are listed to the operator.
 var PermissionNames = []string{PermitPlanBacklogEpics, PermitPlanBacklogStories, PermitSetCostOfDelay, PermitFinalizeDrafts, PermitPromoteToReady, PermitOrderReady, PermitAnswerThreads, PermitConfirmAfter, PermitAcceptReviews, PermitPublish, PermitEditSubprojects}

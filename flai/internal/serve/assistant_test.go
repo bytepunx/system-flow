@@ -514,6 +514,35 @@ func TestAnAssistantTurnIsToldWhatItsMessageAllows(t *testing.T) {
 	}
 }
 
+// S-0975: each turn is told the permissions on in the assistant's settings as
+// they are when its message is sent, and those its message alone allows; one
+// allowed for an earlier message is told as off again.
+func TestAnAssistantTurnIsToldItsPermissions(t *testing.T) {
+	lab := assistantLab(t)
+	e := Entry{Key: "t", Name: "t", Root: lab.root}
+	c, err := Assist(context.Background(), lab.o, e, "", "Deploy it", "use_kluster")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(lab.root, "system-flow.yaml"), []byte("version: 1\nname: t\nkey: t\nlayout:\n  design: design\n  docs: docs\n  wip: wip\nroles:\n  assistant:\n    permissions:\n      publish_repos: true\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := lab.assist(c.ID, "And now?"); err != nil {
+		t.Fatal(err)
+	}
+	for n, want := range map[int][]string{
+		1: {"-p Deploy it --", "On in your settings: none.", "for this message alone: use_kluster."},
+		2: {"-p And now? --", "On in your settings: publish_repos.", "for this message alone: none.", "Off: use_kluster, "},
+	} {
+		given := lab.turnGiven(n)
+		for _, w := range want {
+			if !strings.Contains(given, w) {
+				t.Errorf("turn %d was not given %q:\n%s", n, w, given)
+			}
+		}
+	}
+}
+
 // S-0973: each turn's environment names the host's import folders as they
 // are when it starts, for flai guard, and none while there is none, whatever
 // flai serve itself was started with.

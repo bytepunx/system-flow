@@ -157,6 +157,8 @@ func (claudeCode) Start(r Request, host Host) (Start, error) {
 	}
 	if r.assists() {
 		argv = append(argv, claudeCodeFreshPrompt...)
+		// sent with a resumed session only because the prompt is fresh
+		argv = append(argv, "--append-system-prompt", r.turnNote())
 	}
 	argv = append(argv, disallowedRoles(r.DisabledRoles)...)
 	dirs, err := addDirs(r.Outside)

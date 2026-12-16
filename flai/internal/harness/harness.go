@@ -85,6 +85,11 @@ type Request struct {
 	// (S-0970); empty for any other agent, which roleEnv refuses them. Never
 	// read from a start request.
 	Allowed []string `json:"-"`
+	// Permitted are the assistant's permissions on in its settings when the
+	// turn starts, which the turn is told with Allowed (turnNote, S-0975);
+	// flai guard reads the settings itself. Empty for any other agent, which
+	// roleEnv refuses them. Never read from a start request.
+	Permitted []string `json:"-"`
 	// ImportRoots are the host's import folders, below which flai guard lets
 	// the assistant clone and import a repository while import_projects is
 	// on, and which its environment names for it (S-0973); read for no other
@@ -345,6 +350,44 @@ func (b *SentBack) byHand(story, where string) string {
 // (ADR-0373 § 4).
 func (r Request) resumes() bool {
 	return r.Session != "" && (r.Resume || r.Answered != "" || r.SentBack != nil && r.SentBack.Resumed)
+}
+
+// assists says whether r is a turn of the operator's assistant, the
+// built-in role, not one a project defines (ADR-0373).
+func (r Request) assists() bool {
+	return r.RoleFile == nil && r.Role == conventions.RoleAssist
+}
+
+// turnNote is what flai tells a turn of the assistant beside the operator's
+// message, which stays its whole prompt (ADR-0373 § 1): the permissions on
+// in its settings, those the operator allowed for this message alone, and
+// the rest, off (S-0975). The conversation goes on over many turns while the
+// role file and the permissions change, so it says that what was said of
+// them before no longer counts.
+func (r Request) turnNote() string {
+	list := func(names []string) string {
+		if len(names) == 0 {
+			return "none"
+		}
+		return strings.Join(names, ", ")
+	}
+	var once, off []string
+	for _, p := range manifest.AssistantPermissions {
+		switch {
+		case slices.Contains(r.Permitted, p):
+		case slices.Contains(r.Allowed, p):
+			once = append(once, p)
+		default:
+			off = append(off, p)
+		}
+	}
+	return fmt.Sprintf(`This is flai's note for this turn, not the operator's words. Your permissions now:
+
+- On in your settings: %s.
+- Allowed by the operator for this message alone: %s.
+- Off: %s.
+
+This note replaces whatever was said earlier in the conversation, by you, the operator, or an earlier note, about what you may do: a permission allowed for an earlier message is off again unless it is listed here as on or allowed. Your instructions above are the current ones too, and what you did or refused earlier may rest on older ones. Never say that a permission listed as on or allowed is missing: make the call, and report what flai guard answers if it refuses.`, list(r.Permitted), list(once), list(off))
 }
 
 // Share is the sharing of paths that cleared a hold on the story an agent is
@@ -673,7 +716,8 @@ func options(harness string, config map[string]string, takes map[string]option) 
 // the project defines, is asked what its role file's start prompt says,
 // rendered over the run's fields (startPrompt, ADR-0250). The operator's
 // assistant is asked the operator's message, word for word, with nothing
-// of flai's around it (ADR-0373 § 4). Its error is a start prompt that does
+// of flai's around it (ADR-0373 § 4): what flai tells the turn goes beside
+// the prompt (turnNote). Its error is a start prompt that does
 // not render, or an assistant's turn with no message, which stops the
 // start. A probe, a trial
 // of an agent image, is asked only to read and report, before any other case
@@ -1032,11 +1076,14 @@ func roleEnv(r Request) ([]string, error) {
 	if len(r.PrimeReasons) > 0 && len(r.PrimeReasons) != len(r.Reasons) {
 		return nil, fmt.Errorf("the orchestrator was given %d forms for prime for %d reasons; give one for each reason, or none", len(r.PrimeReasons), len(r.Reasons))
 	}
-	if r.Message != "" && (r.RoleFile != nil || r.Role != conventions.RoleAssist) {
+	if r.Message != "" && !r.assists() {
 		return nil, fmt.Errorf("only the assistant is started with the operator's message; start this agent without one")
 	}
-	if len(r.Allowed) > 0 && (r.RoleFile != nil || r.Role != conventions.RoleAssist) {
+	if len(r.Allowed) > 0 && !r.assists() {
 		return nil, fmt.Errorf("only the assistant is allowed a permission for one message; start this agent without %s", strings.Join(r.Allowed, ", "))
+	}
+	if len(r.Permitted) > 0 && !r.assists() {
+		return nil, fmt.Errorf("only the assistant is told the permissions on in its settings; start this agent without %s", strings.Join(r.Permitted, ", "))
 	}
 	if r.RoleFile != nil {
 		return definedEnv(r)
