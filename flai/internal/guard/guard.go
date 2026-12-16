@@ -196,6 +196,13 @@
 // Whatever its permissions, it forces no push, deletes no ref, and runs git
 // push neither in this project's main checkout nor in a story's worktree.
 //
+// The assistant stages, commits, and tags in another repository than this
+// project's, with git add, git commit, and git tag, while commit_repos is on,
+// or allowed for the message (S-0976). Whatever its permissions, it commits
+// and tags nothing in this project's main checkout or a story's worktree,
+// amends no commit, skips no hook, and moves or deletes no tag. Every other
+// session and sub-agent the rules above hold is refused each as before.
+//
 // No session flai serve starts, and no sub-agent, runs flai assistant, or the
 // host API's assistant methods (S-0970): the conversations are the
 // operator's, and a message in one has the assistant act for them.
@@ -321,7 +328,8 @@ import (
 //
 // GitDir is the git folder a checkout shares with its repository's other
 // worktrees, by which the guard tells this project's repository from another
-// the assistant may push (S-0974); while it is nil git is asked.
+// the assistant may push (S-0974) or commit in (S-0976); while it is nil git
+// is asked.
 type Guard struct {
 	Commands        []string
 	Role            string
@@ -454,8 +462,8 @@ func Harnesses() []string { return slices.Sorted(maps.Keys(readers)) }
 // curator's, or a defined role's, and so refuse a command whose program the
 // guard cannot read; the rules that find one kind of command for every served
 // session leave it false (ADR-0361). gitWords says they refuse git a
-// subcommand the shell expands too, as the assistant's do, since no push it
-// makes may go unread (S-0974).
+// subcommand the shell expands too, as the assistant's do, since no push or
+// commit it makes may go unread (S-0974, S-0976).
 type rules struct {
 	flai func(cmd, sub string, rest []string) (why, needs string)
 	git  func(cmd string, words []string, at int) (why, needs string)

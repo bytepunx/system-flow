@@ -84,6 +84,13 @@ func (h held) gitWrite(es []entry, cmd string, words []string, i int) (why, need
 		if place = h.namesRemote(words); place == inProject {
 			return "it names a remote for this project's own repository, and the assistant names one only for another", ""
 		}
+	case roles.GitAdd, roles.GitCommit, roles.GitTag:
+		if why := undoesWork(cmd, words[i+1:len(words)-len(args)-1], args); why != "" {
+			return why, ""
+		}
+		if place = h.commits(cmd, words); place == inProject {
+			return commitsInProject(cmd), ""
+		}
 	}
 	return h.placed(es, names, when, place)
 }
@@ -212,9 +219,9 @@ func (h held) alone(words []string, settings *regexp.Regexp) bool {
 }
 
 // otherRepository says why the repository at folder is not one the assistant
-// may push: inProject when the folder is this project's main checkout or in
-// it, or the repository is the project's, as a worktree's is wherever it
-// stands. It is "" for a repository of its own.
+// may push or commit in: inProject when the folder is this project's main
+// checkout or in it, or the repository is the project's, as a worktree's is
+// wherever it stands. It is "" for a repository of its own.
 func (g Guard) otherRepository(folder string) string {
 	if !filepath.IsAbs(folder) || strings.ContainsAny(folder, expands+globs) {
 		return fmt.Sprintf("the guard cannot tell which folder %s is; give the folder's full path", folder)

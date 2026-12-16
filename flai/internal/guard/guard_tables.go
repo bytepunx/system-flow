@@ -234,7 +234,7 @@ var (
 var gitReads = []string{"blame", "cat-file", "describe", "diff", "grep", "log", "ls-files", "ls-tree", "merge-base", "rev-list", "rev-parse", "shortlog", "show", "status"}
 
 // gitFlags are git's own flags, before its subcommand, that take a value.
-var gitFlags = map[string]bool{"-C": true, "-c": true, "--git-dir": true, "--work-tree": true, "--namespace": true}
+var gitFlags = map[string]bool{"-C": true, "-c": true, "--git-dir": true, "--work-tree": true, "--namespace": true, "--config-env": true, "--attr-source": true, "--shallow-file": true}
 
 // gitListForms are the git commands that write in some forms and only list in
 // others (S-0623, I-0289): git tag and git branch list when they name no tag

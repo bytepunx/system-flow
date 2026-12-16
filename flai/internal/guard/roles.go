@@ -427,7 +427,8 @@ func (h held) toolHolds(e roles.Call, perm string, p manifest.Permissions, tool 
 // rules are the role's rules on a command line: flai's reads and the
 // commands its file lists, and git's reads and the git commands the
 // assistant's lists, each clone and import held to the host's import folders
-// (S-0973) and each push to repositories other than this project's (S-0974).
+// (S-0973) and each push (S-0974), commit, and tag (S-0976) to repositories
+// other than this project's.
 func (h held) rules() rules {
 	es := h.entries(true)
 	var script func() (string, string)

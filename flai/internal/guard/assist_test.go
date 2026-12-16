@@ -57,6 +57,7 @@ func with(t *testing.T, name string) manifest.Permissions {
 	var p manifest.Permissions
 	on := map[string]*bool{
 		manifest.PermitUseKluster: &p.UseKluster, manifest.PermitManageDeployments: &p.ManageDeployments, manifest.PermitRunScripts: &p.RunScripts, manifest.PermitRunCommands: &p.RunCommands, manifest.PermitImportProjects: &p.ImportProjects, manifest.PermitPublishRepos: &p.PublishRepos,
+		manifest.PermitCommitRepos: &p.CommitRepos, manifest.PermitPublishPackages: &p.PublishPackages,
 		manifest.PermitPlanBacklogEpics: &p.PlanBacklogEpics, manifest.PermitPlanBacklogStories: &p.PlanBacklogStories, manifest.PermitSetCostOfDelay: &p.SetCostOfDelay,
 		manifest.PermitFinalizeDrafts: &p.FinalizeDrafts, manifest.PermitPromoteToReady: &p.PromoteToReady, manifest.PermitOrderReady: &p.OrderReady,
 	}[name]
@@ -100,6 +101,14 @@ var assistantCalls = map[string][]Call{
 		{Kind: Shell, Command: "git -C /srv/other push origin main"}, {Kind: Shell, Command: "git -C /srv/other push -u origin feature:feature v1.0.0 2>&1"},
 		{Kind: Shell, Command: "git -C /srv/other push --tags origin"}, {Kind: Shell, Command: "git -C /srv/other push --dry-run --all git@example.com:o/x.git"},
 		{Kind: Shell, Command: "git -C /srv/other remote add origin https://example.com/x.git && git -C /srv/other push -u origin main"},
+	},
+	manifest.PermitCommitRepos: {
+		{Kind: Shell, Command: "git -C /srv/other add -A"}, {Kind: Shell, Command: "git -C /srv/other add src/*.js 'docs/a b.md'"}, {Kind: Shell, Command: "git -C /srv/other add -u -- lib"},
+		{Kind: Shell, Command: "git -C /srv/other commit -m fix"}, {Kind: Shell, Command: "git -C /srv/other commit -am 'fix: [S-0976] what {a} does?' 2>&1 | tail -5"},
+		{Kind: Shell, Command: "git -C /srv/other commit -q -F msg.txt lib/a.js"}, {Kind: Shell, Command: "git -C /srv/other commit --message=\"fix: a*b\" --trailer 'Reported-by: A <a@example.com>'"},
+		{Kind: Shell, Command: "git -C /srv/other commit -F - <<'E'\nfix: [a] thing\n\nMore.\nE"},
+		{Kind: Shell, Command: "git -C /srv/other tag v2.0.1"}, {Kind: Shell, Command: "git -C /srv/other tag -a v2.0.1 -m 'Release [2.0.1]' HEAD~1"},
+		{Kind: Shell, Command: "git -C /srv/other add package.json && git -C /srv/other commit -m \"fix: one\n\n[two] --amend -n\" && git -C /srv/other tag -am 'v2' v2"},
 	},
 	manifest.PermitPlanBacklogEpics:   {{Kind: FlaiTool, Tool: "plan", Args: Args{ID: "E-0001"}}, {Kind: Shell, Command: "flai plan E-0001"}},
 	manifest.PermitPlanBacklogStories: {{Kind: FlaiTool, Tool: "plan", Args: Args{ID: "S-0007"}}, {Kind: Shell, Command: "flai plan S-0007"}},
@@ -155,6 +164,7 @@ func TestTheAssistantActsWithoutAPermission(t *testing.T) {
 		{Kind: Shell, Command: "python3 -c 'print(1)'"}, {Kind: Shell, Command: "python3 - <<'E'\nprint(1)\nE"}, {Kind: Shell, Command: "node --version"},
 		{Kind: Shell, Command: "echo x > /tmp/notes.txt"}, {Kind: Shell, Command: "npm install"}, {Kind: Shell, Command: "cat .git/config > /tmp/config"},
 		{Kind: Shell, Command: "git -C /srv/other remote -v"}, {Kind: Shell, Command: "git --version; command -v git"}, {Kind: Shell, Command: "git -C /srv/other log origin/main..main"},
+		{Kind: Shell, Command: "git -C /srv/other tag"}, {Kind: Shell, Command: "git -C /srv/other tag --list 'v2.*'"}, {Kind: Shell, Command: "git -C . tag -l"},
 	} {
 		c.Role = RoleAssist
 		if v := Decide(off, c); v.Outcome != Allow {

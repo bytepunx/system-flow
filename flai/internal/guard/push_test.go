@@ -144,7 +144,7 @@ func TestTheAssistantsPushesAreReadWhole(t *testing.T) {
 		"git -C /srv/other remote add x ext::date":                           "cannot tell what git reaches ext::date with",
 		"git -C /srv/other remote set-url origin https://example.com/x":      "it runs only git's reads",
 		"git -C /srv/other remote -v add x https://example.com/x":            "it runs only git's reads",
-		"git -C /srv/other commit -am x":                                     "it runs only git's reads",
+		"git -C /srv/other stash":                                            "it runs only git's reads",
 		"flai release --pending --apply":                                     "only under pending-only",
 		"flai release --pending S-0007":                                      "only under pending-only",
 		"flai release --pending=false":                                       "only under pending-only",

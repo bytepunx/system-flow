@@ -238,6 +238,11 @@ func TestGuardHoldsTheAssistantToItsPermissions(t *testing.T) {
 		{"assist", "publish_repos", "git -C " + root + " push origin main", 2, "this project's main checkout or a story's worktree"},
 		{"assist", "publish_repos", "git -C " + roots + " push --force origin main", 2, "no setting allows"},
 		{"plan", "publish_repos", "flai release --pending", 2, "flai release --pending"},
+		{"assist", "", "git -C " + roots + " commit -m x", 2, "roles.assistant.permissions.commit_repos, which is off"},
+		{"assist", "commit_repos", "git -C " + root + " commit -m x", 2, "this project's main checkout or a story's worktree"},
+		{"assist", "commit_repos", "git -C " + roots + " commit --amend -m x", 2, "no setting allows"},
+		{"assist", "commit_repos", "git -C " + roots + " tag -d v1", 2, "no setting allows"},
+		{"plan", "commit_repos", "git -C " + roots + " commit -m x", 2, "commit -m x"},
 		{"plan", "import_projects", "git clone https://example.com/x.git " + roots + "/x", 2, "git clone"},
 	} {
 		t.Setenv("FLAI_ROLE", c.role)

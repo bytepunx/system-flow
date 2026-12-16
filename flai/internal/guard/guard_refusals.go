@@ -362,7 +362,9 @@ func (g Guard) refuseIn(words []string, r rules, depth int) (why, needs string) 
 			}
 		case "git":
 			cmd, args := gitSubcommand(rest)
-			if r.gitWords && (strings.ContainsAny(cmd, "$`") || cmd == "" && i == programAt(words) && !gitAsked(words[:i], rest)) {
+			// git takes an alias of any name, which the line may make with -c
+			unread := !subcommand.MatchString(cmd) && (cmd != "" || !gitAsked(words[:i], rest))
+			if r.gitWords && (strings.ContainsAny(cmd, "$`") || unread && i == programAt(words)) {
 				return "git's command is not a word the guard can read, so the guard cannot tell what git does; write it out", ""
 			}
 			if r.git == nil || !subcommand.MatchString(cmd) || slices.Contains(gitReads, cmd) || gitListsOnly(cmd, args) {
