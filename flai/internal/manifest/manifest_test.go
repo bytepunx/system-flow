@@ -2826,8 +2826,10 @@ func TestTheAssistantsPermissions(t *testing.T) {
 	}
 	// S-0974: each is a setting, off by default, with its meaning and risk, and
 	// may be allowed for one message
-	if !slices.Contains(AssistantOnly, PermitPublishRepos) {
-		t.Errorf("%s is not the assistant's alone: %v", PermitPublishRepos, AssistantOnly)
+	for _, name := range []string{PermitPublishRepos, PermitCommitRepos} {
+		if !slices.Contains(AssistantOnly, name) {
+			t.Errorf("%s is not the assistant's alone: %v", name, AssistantOnly)
+		}
 	}
 	for _, name := range AssistantPermissions {
 		if s, ok := SettingFor(AssistantPermissionKey(name)); !ok || s.Default != "false" || s.Meaning == "" || s.Risk == "" {
@@ -2836,6 +2838,22 @@ func TestTheAssistantsPermissions(t *testing.T) {
 		if got, err := CheckAllowed([]string{name}); err != nil || !slices.Equal(got, []string{name}) {
 			t.Errorf("%s allowed for a message: %v, %v", name, got, err)
 		}
+	}
+	// S-0976: flai manifest set writes commit_repos, and settings.get lists it
+	// with the risk of the other repository's hooks
+	key := AssistantPermissionKey(PermitCommitRepos)
+	data, err := EditSettings([]byte(top), []Assignment{{Key: key, Value: "true"}}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !loaded(t, data).Roles["assistant"].Permissions.CommitRepos {
+		t.Errorf("%s is not on once set:\n%s", key, data)
+	}
+	values := loaded(t, data).SettingValues()
+	if i := slices.IndexFunc(values, func(v SettingValue) bool { return v.Key == key }); i < 0 {
+		t.Errorf("%s is not listed", key)
+	} else if v := values[i]; v.Value != true || !strings.Contains(v.Risk, "hooks as you") || !strings.Contains(v.Risk, PermitPublishRepos) {
+		t.Errorf("%s is listed as %+v", key, v)
 	}
 	for _, name := range AssistantOnly {
 		want := "is not read: only the assistant has that permission; set roles.assistant.permissions." + name + " instead"

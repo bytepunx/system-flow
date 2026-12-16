@@ -514,7 +514,7 @@ Flags:
 
 Talk to the project's assistant from a shell: list, show, send to, and delete its conversations.
 
-The project's assistant is an agent you talk to about the project, or about an idea before it is an epic or a story (ADR-0373). It answers from the project's documents, work items, and threads through the flai MCP tools, says where each answer comes from. It does what you ask, and what a task you gave it needs, through flai: it writes work items, threads, and issues, and asks when it is unsure. Working with the kluster, deployments, scripts, importing projects, publishing, planning, promoting, and ordering need your permission, which you give for one message with flai assistant send --allow, or always with flai manifest set roles.assistant.permissions.&lt;permission&gt;=true or on the assistant's Settings tab in the dashboard. The text below the marker of its role file, design/workflows/roles/assistant.md, is the project's own prompt for it.
+The project's assistant is an agent you talk to about the project, or about an idea before it is an epic or a story (ADR-0373). It answers from the project's documents, work items, and threads through the flai MCP tools, says where each answer comes from. It does what you ask, and what a task you gave it needs, through flai: it writes work items, threads, and issues, and asks when it is unsure. Working with the kluster, deployments, scripts, importing projects, publishing, committing in other repositories, planning, promoting, and ordering need your permission, which you give for one message with flai assistant send --allow, or always with flai manifest set roles.assistant.permissions.&lt;permission&gt;=true or on the assistant's Settings tab in the dashboard. The text below the marker of its role file, design/workflows/roles/assistant.md, is the project's own prompt for it.
 
 Your conversations with it are kept in flai serve's state folder on this host, under assistant/&lt;project key&gt;, outside the repository: no commit, agent, or container sees them, and deleting one removes it from the host.
 
@@ -594,8 +594,9 @@ Sends &lt;message&gt;, its words joined with spaces, or standard input when it i
 (roles.assistant.permissions) for the turn that answers this message, and no
 later one; give it once for each, or several joined by commas:
   use_kluster, manage_deployments, run_scripts, run_commands,
-  import_projects, publish_repos, plan_backlog_epics, plan_backlog_stories,
-  set_cost_of_delay, finalize_drafts, promote_to_ready, order_ready
+  import_projects, publish_repos, commit_repos, plan_backlog_epics,
+  plan_backlog_stories, set_cost_of_delay, finalize_drafts,
+  promote_to_ready, order_ready
 The conversation records what you allowed with your message. A name that is
 none of these is refused, and nothing is sent.
 ```
@@ -3371,6 +3372,7 @@ roles.assistant.permissions.run_scripts (boolean; default false)
 roles.assistant.permissions.run_commands (boolean; default false)
 roles.assistant.permissions.import_projects (boolean; default false)
 roles.assistant.permissions.publish_repos (boolean; default false)
+roles.assistant.permissions.commit_repos (boolean; default false)
 roles.assistant.permissions.plan_backlog_epics (boolean; default false)
 roles.assistant.permissions.plan_backlog_stories (boolean; default false)
 roles.assistant.permissions.set_cost_of_delay (boolean; default false)

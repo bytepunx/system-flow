@@ -204,6 +204,10 @@ var assistantPermissionText = map[string][2]string{
 		"Lets the assistant release and push this project's accepted work, as flai release --pending does while the push host action is on, and push any other repository on this host and add a remote to it, as git push and git remote add do, without asking you each time. It never forces a push or deletes a branch or a tag.",
 		"What it publishes reaches any remote your git credentials reach, and everyone who pulls from there, and cannot be taken back. The other repository's own pre-push hook runs as you, on this machine.",
 	},
+	PermitCommitRepos: {
+		"Lets the assistant stage, commit, and tag in any other repository on this host, as git add, git commit, and git tag do, without asking you each time. It never commits or tags in this project or a story's worktree, amends a commit, skips a repository's hooks, or moves or deletes a tag.",
+		"A commit runs the other repository's own hooks as you, on this machine, though run_scripts is off. What it commits and tags stays on this host until it is pushed, which publish_repos governs.",
+	},
 	PermitPlanBacklogEpics: {
 		"Lets the assistant start the planner on an epic, as flai plan does, without asking you each time.",
 		"The planner runs, and spends, on an epic, and its drafts fill the backlog.",
