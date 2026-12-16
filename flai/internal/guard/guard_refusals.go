@@ -428,7 +428,9 @@ var errNotRegular = errors.New("is not a regular file")
 // files deep, as script judges a shell's -c (ADR-0361): the file a shell's
 // first operand names, as shellScript finds it, and the one source or .
 // names, as fileScript reads them; and its program, when that is a path
-// holding a /, as runScript reads it.
+// holding a /, as runScript reads it. The file another interpreter runs, as
+// interpreted finds it, is refused while r refuses script files, and is not
+// read: the guard reads a shell's commands alone (S-0972).
 func (g Guard) given(words []string, r rules, depth int) (why, needs string) {
 	if r.script != nil {
 		// a script a command in a namespace runs is one too
@@ -441,6 +443,11 @@ func (g Guard) given(words []string, r rules, depth int) (why, needs string) {
 		return "", ""
 	}
 	w, rest := words[i], words[i+1:]
+	if file, _ := interpreted(words[i:]); file != "" {
+		if why, needs := g.scriptRefused(file, r); why != "" {
+			return why, needs
+		}
+	}
 	switch {
 	case slices.Contains(shells, path.Base(w)):
 		if at, _ := shellScript(rest); at >= 0 {
@@ -489,18 +496,22 @@ func (g Guard) scriptRefused(name string, r rules) (why, needs string) {
 // runScript judges the file a command runs as its program, name, when it
 // exists and its first line is a #! naming a shell, as fileScript does; any
 // other file, or one that does not exist, is not read and passes, save that
-// rules with a script refuse one that does not exist too.
+// rules with a script refuse one that does not exist, and one whose #! names
+// another interpreter (S-0972), too.
 func (g Guard) runScript(name string, r rules, depth int) (why, needs string) {
 	data, err := g.readScript(name)
 	if errors.Is(err, fs.ErrNotExist) {
 		// the line itself may write it before it runs it
 		return g.scriptRefused(name, r)
 	}
-	if err != nil || !shebangShell(data) {
+	if err != nil || !bytes.HasPrefix(data, []byte("#!")) {
 		return "", ""
 	}
 	if why, needs := g.scriptRefused(name, r); why != "" {
 		return why, needs
+	}
+	if !shebangShell(data) {
+		return "", ""
 	}
 	return g.judgeScript(name, data, nil, r, depth)
 }

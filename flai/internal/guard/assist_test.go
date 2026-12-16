@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/bytepunx/system-flow/flai/internal/manifest"
+	"github.com/bytepunx/system-flow/flai/internal/roles"
 )
 
 // assisting is a guard in a turn of the assistant's that flai serve started,
@@ -23,6 +24,7 @@ func assisting(p manifest.Permissions, allowed ...string) Guard {
 				"/tmp/host.sh":      "#!/bin/sh\nflai serve enable kluster\n",
 				"/tmp/commit.sh":    "#!/bin/sh\ngit commit -am x\n",
 				"/usr/bin/env-tool": "\x7fELF",
+				"/tmp/tool":         "#!/usr/bin/env python3\nprint(1)\n",
 			}[name]
 			if !ok {
 				return nil, fs.ErrNotExist
@@ -37,7 +39,7 @@ func with(t *testing.T, name string) manifest.Permissions {
 	t.Helper()
 	var p manifest.Permissions
 	on := map[string]*bool{
-		manifest.PermitUseKluster: &p.UseKluster, manifest.PermitManageDeployments: &p.ManageDeployments, manifest.PermitRunScripts: &p.RunScripts, manifest.PermitImportProjects: &p.ImportProjects,
+		manifest.PermitUseKluster: &p.UseKluster, manifest.PermitManageDeployments: &p.ManageDeployments, manifest.PermitRunScripts: &p.RunScripts, manifest.PermitRunCommands: &p.RunCommands, manifest.PermitImportProjects: &p.ImportProjects,
 		manifest.PermitPlanBacklogEpics: &p.PlanBacklogEpics, manifest.PermitPlanBacklogStories: &p.PlanBacklogStories, manifest.PermitSetCostOfDelay: &p.SetCostOfDelay,
 		manifest.PermitFinalizeDrafts: &p.FinalizeDrafts, manifest.PermitPromoteToReady: &p.PromoteToReady, manifest.PermitOrderReady: &p.OrderReady,
 	}[name]
@@ -62,6 +64,13 @@ var assistantCalls = map[string][]Call{
 	manifest.PermitRunScripts: {
 		{Kind: Shell, Command: "scripts/report.sh"}, {Kind: Shell, Command: "bash scripts/report.sh --all"}, {Kind: Shell, Command: "bash /tmp/seed.sh"},
 		{Kind: Shell, Command: ". /tmp/seed.sh"}, {Kind: Shell, Command: "timeout 60 /tmp/seed.sh"}, {Kind: Shell, Command: "cat > /tmp/new.sh && /tmp/new.sh"},
+		{Kind: Shell, Command: "python3 build.py"}, {Kind: Shell, Command: "node tool.js --all"}, {Kind: Shell, Command: "timeout 60 /usr/bin/python3.12 -u /tmp/x.py"},
+		{Kind: Shell, Command: "python3 < build.py"}, {Kind: Shell, Command: "cat build.py | python3 -"}, {Kind: Shell, Command: "/tmp/tool --all"}, {Kind: Shell, Command: "bash -c 'ruby x.rb'"},
+	},
+	manifest.PermitRunCommands: {
+		{Kind: Shell, Command: "mkdir -p /srv/app"}, {Kind: Shell, Command: "echo x > /srv/app/notes.txt"}, {Kind: Shell, Command: "mkdir build && cp a.txt build/"},
+		{Kind: Shell, Command: "rm -rf node_modules"}, {Kind: Shell, Command: "mv ~/a.txt ~/b.txt"}, {Kind: Shell, Command: "cd ../other && sed -i s/a/b/ x.txt"},
+		{Kind: Shell, Command: "echo x > $HOME/notes.txt"}, {Kind: Shell, Command: "bash -c 'touch /srv/app/x'"}, {Kind: Shell, Command: "npm install > install.log 2>&1"},
 	},
 	manifest.PermitImportProjects: {
 		{Kind: Shell, Command: "git clone https://example.com/x.git /srv/repos/x"}, {Kind: Shell, Command: "git clone --depth 1 -b main git@example.com:o/x.git /srv/more/o/x 2>&1"},
@@ -119,6 +128,8 @@ func TestTheAssistantActsWithoutAPermission(t *testing.T) {
 		{Kind: Shell, Command: "flai move S-0007 backlog"}, {Kind: Shell, Command: "flai thread resolve TH-0001"}, {Kind: Shell, Command: "flai issue bump I-0001"},
 		{Kind: Shell, Command: "flai kluster status"}, {Kind: Shell, Command: "flai kluster deployments --json"}, {Kind: Shell, Command: "scripts/flai.sh board"},
 		{Kind: Shell, Command: "/usr/bin/env-tool --version"}, {Kind: Shell, Command: "bash -c 'date; ls'"},
+		{Kind: Shell, Command: "python3 -c 'print(1)'"}, {Kind: Shell, Command: "python3 - <<'E'\nprint(1)\nE"}, {Kind: Shell, Command: "node --version"},
+		{Kind: Shell, Command: "echo x > /tmp/notes.txt"}, {Kind: Shell, Command: "npm install"}, {Kind: Shell, Command: "cat .git/config > /tmp/config"},
 	} {
 		c.Role = RoleAssist
 		if v := Decide(off, c); v.Outcome != Allow {
@@ -199,5 +210,52 @@ func TestOnlyTheOperatorTalksToTheAssistant(t *testing.T) {
 		if v := Decide(operator, Call{Kind: Shell, Command: line}); v.Outcome != Allow {
 			t.Errorf("the operator, %s: %s", line, v.Reason)
 		}
+	}
+}
+
+// S-0972: with run_commands on, or allowed for the message, what holds the
+// assistant's permissions, the host's and the harness's settings, and git's
+// records stay refused to its shell commands, however the line reaches them,
+// as no permission opens them; so do git's writes, a flai command its role
+// file does not grant, the host configuration, and its file tools.
+func TestRunCommandsDoesNotOpenWhatHoldsItsPermissions(t *testing.T) {
+	for _, guard := range []Guard{assisting(with(t, manifest.PermitRunCommands)), assisting(manifest.Permissions{}, manifest.PermitRunCommands)} {
+		for _, line := range []string{
+			"echo x > system-flow.yaml", "sed -i s/false/true/ /srv/other/system-flow.yaml", "cp /tmp/system-flow.yaml .",
+			"echo '{}' > ~/.flai/config.json", "cp /tmp/config.json $HOME/.flai/", "cd ~/.flai && echo '{}' > config.json", "bash -c 'cd ~/.flai; rm config.json'",
+			"rm -rf .git", "echo x > ../other/.git/hooks/pre-commit", "pushd .git/hooks", "cp -r /tmp/new/.claude .", "tee .claude/settings.json", "rm .mcp.json",
+			"mv /tmp/assistant.md design/workflows/roles/assistant.md", "cd design && rm -rf workflows/roles",
+		} {
+			v := Decide(guard, Call{Role: RoleAssist, Kind: Shell, Command: line})
+			if v.Outcome != Deny || v.Needs != "" || !strings.Contains(v.Reason, closedToShell) {
+				t.Errorf("%s: %+v", line, v)
+			}
+		}
+		for _, c := range []Call{
+			{Kind: Shell, Command: "git commit -am x"}, {Kind: Shell, Command: "git clone https://x/y /srv/y"}, {Kind: Shell, Command: "flai accept S-0007"},
+			{Kind: Shell, Command: "flai serve enable kluster"}, {Kind: Shell, Command: "flai manifest set roles.assistant.permissions.run_scripts=true"},
+			{Kind: FileWrite, Name: "Write", Path: "notes.txt"}, {Kind: FileWrite, Name: "Edit", Path: "/srv/app/notes.txt"},
+			{Kind: Shell, Command: "python3 build.py"}, {Kind: Shell, Command: "echo x > /srv/run.sh && bash /srv/run.sh"},
+		} {
+			c.Role = RoleAssist
+			if v := Decide(guard, c); v.Outcome != Deny {
+				t.Errorf("%s %s%s passes", c.Name, c.Command, c.Path)
+			}
+		}
+	}
+}
+
+// S-0972: a project's role file from before run_commands grants no write,
+// whatever the setting says, and the refusal names no setting.
+func TestARoleFileWithoutRunCommandsGrantsNoWrite(t *testing.T) {
+	old := assisting(with(t, manifest.PermitRunCommands))
+	file, ok := roles.BaselineFor("design", RoleAssist)
+	if !ok {
+		t.Fatal("flai carries no assistant")
+	}
+	file.Permissions = slices.DeleteFunc(slices.Clone(file.Permissions), func(p roles.Permission) bool { return p.Writes })
+	old.RoleFile = &file
+	if v := Decide(old, Call{Role: RoleAssist, Kind: Shell, Command: "mkdir /srv/app"}); v.Outcome != Deny || v.Needs != "" || !strings.Contains(v.Reason, "names no folder it may edit") {
+		t.Errorf("%+v", v)
 	}
 }

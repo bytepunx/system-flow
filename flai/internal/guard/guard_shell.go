@@ -457,10 +457,18 @@ func feedOf(w string) int {
 // input. A heredoc's body is read where parse reads it, and a shell with no
 // input the line shows reads none. A shell xargs runs takes its operands from
 // xargs's input, which the guard does not read, so its script is named as an
-// output it cannot read, sh <(…).
+// output it cannot read, sh <(…). An interpreter other than a shell that
+// reads its script so is followed by a command that names each file it reads,
+// as fedFiles finds them (S-0972).
 func fed(c simple) []simple {
 	i := programAt(c.args)
-	if i == len(c.args) || !slices.Contains(shells, path.Base(c.args[i])) {
+	if i == len(c.args) {
+		return nil
+	}
+	if !slices.Contains(shells, path.Base(c.args[i])) {
+		if _, stdin := interpreted(c.args[i:]); stdin {
+			return fedFiles(c.args[i], c.in)
+		}
 		return nil
 	}
 	if _, stdin := shellScript(c.args[i+1:]); !stdin {

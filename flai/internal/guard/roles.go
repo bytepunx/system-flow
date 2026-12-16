@@ -147,7 +147,8 @@ func (g Guard) designFolder() string {
 // the call too, and by the file otherwise or for a flai formula run, naming
 // the call and the setting that would allow it. A command line whose flai and
 // git commands pass is held to the folders the file lets the role edit, as
-// its Edit and Write are (S-0920, ADR-0351).
+// its Edit and Write are (S-0920, ADR-0351), or, for the assistant, to its
+// permission to run commands that write (S-0972).
 func (g Guard) asRole(c Call) Verdict {
 	h := g.roleHeld(c.Role)
 	var call, what, why, needs string
@@ -179,7 +180,7 @@ func (g Guard) asRole(c Call) Verdict {
 			}
 		}
 		if why == "" {
-			call, what, why = h.shellWrite(c.Command)
+			call, what, why, needs = h.shellWrite(c.Command)
 			wrote = why != ""
 		}
 	case FileWrite:
@@ -204,21 +205,35 @@ func (g Guard) asRole(c Call) Verdict {
 // the role's file refuses it, as edit judges a file a file tool writes, said
 // as the call and what it does, with why (S-0920, ADR-0351). Every file it
 // writes but those under the temporary folder is judged, as writes finds
-// them, a relative one from the project's root; all three are "" when the
-// file refuses none.
-func (h held) shellWrite(line string) (call, what, why string) {
+// them, a relative one from the project's root; all are "" when the file
+// refuses none. A permissions entry with writes: true opens every file while
+// its setting is on, but those closed names, and needs is its setting while
+// it is off (S-0972).
+func (h held) shellWrite(line string) (call, what, why, needs string) {
+	on, setting := h.granted(func(p roles.Permission) bool { return p.Writes })
 	for _, s := range parse(line) {
+		call = strings.Join(s.words, " ")
+		what = fmt.Sprintf("run %q", call)
+		if on {
+			if file := closed(s); file != "" {
+				return call, what, "this writes, or changes to, " + file + ", and " + closedToShell, ""
+			}
+			continue
+		}
 		for _, file := range writes(s) {
 			if temporary(file) {
 				continue
 			}
-			if why := h.edit(file); why != "" {
-				call = strings.Join(s.words, " ")
-				return call, fmt.Sprintf("run %q", call), "this writes " + file + ", and " + why
+			switch why := h.edit(file); {
+			case why == "":
+			case setting != "":
+				return call, what, "this writes " + file + ", which needs " + setting + ", which is off", setting
+			default:
+				return call, what, "this writes " + file + ", and " + why, ""
 			}
 		}
 	}
-	return "", "", ""
+	return "", "", "", ""
 }
 
 // refused is the role's refusal of call, said as what, for why; needs is the

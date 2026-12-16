@@ -319,10 +319,14 @@ system-flow.yaml allows more, while it is on or while the operator allowed
 it for the message the turn answers: use_kluster flai kluster up, down, env,
 exec, and log; manage_deployments flai kluster deploy, promote, and
 teardown, flai checks run, and the MCP tools kluster_deploy, kluster_checks,
-and kluster_teardown; run_scripts a shell script run from a file, but the
-project's scripts/flai.sh, which needs none; import_projects git clone into,
-and flai import of, a folder below one of the host's import folders, which
-only the operator adds, with flai serve import add; plan_backlog_epics and
+and kluster_teardown; run_scripts a script run from a file, by a shell or by
+another interpreter such as python3, node, perl, or ruby, or by its own path
+when its first line names one, but the project's scripts/flai.sh, which
+needs none, while code the line itself gives, as python3 -c does, is no
+file; run_commands a shell command that writes files outside the temporary
+folder, in any folder; import_projects git clone into, and flai import of, a folder
+below one of the host's import folders, which only the operator adds, with
+flai serve import add; plan_backlog_epics and
 plan_backlog_stories the planner on an epic or a story;
 set_cost_of_delay cost of delay inputs; finalize_drafts finalizing a draft
 and creating a story that is not one; promote_to_ready a move to ready; and
@@ -337,7 +341,10 @@ another lists. A refusal for want of a
 permission tells it to ask the operator for it in its answer. Whatever its
 permissions, the kluster program, the cluster's own kubeconfig, a file
 edit, git's other writes, an acceptance, a release, and the host
-configuration are refused it.
+configuration are refused it, and so is a shell command that writes, or
+changes to, a .git, .claude, .flai, or workflows/roles folder,
+system-flow.yaml, .mcp.json, .claude.json, or .gitconfig outside the
+temporary folder.
 
 No sub-agent, and no session flai serve starts, runs flai assistant or asks
 flai hostapi for an assistant method (S-0970): the conversations are the

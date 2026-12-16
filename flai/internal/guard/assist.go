@@ -5,6 +5,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/bytepunx/system-flow/flai/internal/manifest"
 	"github.com/bytepunx/system-flow/flai/internal/roles"
 )
 
@@ -39,19 +40,89 @@ func (h held) allowed(perm string) bool {
 // the setting that would allow it; both "" while its permissions entry with
 // scripts: true has its setting on, or allowed for the message.
 func (h held) script() (why, needs string) {
+	switch on, needs := h.granted(func(p roles.Permission) bool { return p.Scripts }); {
+	case on:
+		return "", ""
+	case needs == "":
+		return "it runs a script from a file, and its role file lets it run none", ""
+	default:
+		return "it runs a script from a file, which needs " + needs + ", which is off", needs
+	}
+}
+
+// granted says whether a permissions entry of the role's file that gives
+// something, as gives says of it, has its setting on, or allowed for the
+// message, and, when none has, the setting that would grant it, "" when no
+// entry gives it.
+func (h held) granted(gives func(roles.Permission) bool) (on bool, needs string) {
 	for _, p := range h.file.Permissions {
-		if !p.Scripts || h.banned[p.Line] {
+		if !gives(p) || h.banned[p.Line] {
 			continue
 		}
 		if _, on := h.setting(p.Setting); on {
-			return "", ""
+			return true, ""
 		}
 		needs = p.Setting
 	}
-	if needs == "" {
-		return "it runs a script from a file, and its role file lets it run none", ""
+	return false, needs
+}
+
+// closedToShell says why run_commands does not open a file closed names.
+const closedToShell = "no permission opens the files that hold its permissions, the host's and the harness's settings, or git's records to a shell command; only the operator changes them"
+
+// closedFolders and closedFiles are the folders and files no permission of
+// the assistant's opens to its shell commands, wherever they lie but under
+// the temporary folder (S-0972): git's records, the harness's settings, the
+// host configuration's folder, the role files, and the manifest, which holds
+// its permissions. Each folder is one name or two in order.
+var (
+	closedFolders = []string{".git", ".claude", ".flai", "workflows/roles"}
+	closedFiles   = []string{manifest.File, ".mcp.json", ".claude.json", ".gitconfig"}
+)
+
+// closed is the first file the simple command c writes, or folder it makes
+// the working directory, so that a later write there names neither, that
+// closedFolders or closedFiles hold, "" when there is none. What cp, mv,
+// install, and ln take is judged by its own name too, which it keeps in the
+// folder they put it in, and a shell's -c script and eval's words command by
+// command.
+func closed(c simple) string {
+	files := writes(c)
+	if i := program(c.args); i < len(c.args) {
+		rest := c.args[i+1:]
+		script := ""
+		switch name := path.Base(c.args[i]); {
+		case slices.Contains(shells, name):
+			if j := slices.IndexFunc(rest, shellFlags.MatchString); j >= 0 && j+1 < len(rest) {
+				script = rest[j+1]
+			}
+		case name == "eval":
+			script = strings.Join(rest, " ")
+		case name == "cd" || name == "pushd":
+			files = append(files, positionals(rest, nil)...)
+		case slices.Contains([]string{"cp", "mv", "install", "ln"}, name):
+			if outside(files) != "" {
+				for _, f := range positionals(rest, copyValues) {
+					files = append(files, path.Base(f))
+				}
+			}
+		}
+		for _, inner := range parse(script) {
+			if f := closed(inner); f != "" {
+				return f
+			}
+		}
 	}
-	return "it runs a script from a file, which needs " + needs + ", which is off", needs
+	for _, f := range files {
+		if temporary(f) {
+			continue
+		}
+		clean := path.Clean(f)
+		if slices.Contains(closedFiles, path.Base(clean)) || slices.ContainsFunc(closedFolders, func(dir string) bool { return strings.Contains("/"+clean+"/", "/"+dir+"/") }) {
+			return f
+		}
+	}
+	return ""
 }
 
 // asksAssistant ends a refusal of the assistant's for want of the setting
