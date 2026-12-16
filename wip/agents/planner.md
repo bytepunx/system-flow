@@ -1,9 +1,9 @@
 ---
 kind: planner
-accrued_cost: 1713.2119
-accrued_seconds: 203335
-tasks_completed: 407
-last_run: 2026-12-16T09:42:45Z
+accrued_cost: 1720.6188
+accrued_seconds: 204246
+tasks_completed: 412
+last_run: 2026-12-16T16:07:13Z
 ---
 
 # Planner activity
@@ -3248,3 +3248,42 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: E-0039, S-0972, S-0973, S-0974, T-4113, T-4114, T-4115, T-4116, T-4117, T-4118, T-4119, T-4120, T-4121, T-4122, T-4123, T-4124
 - Seconds: 841
 - Cost: 6.3519 USD, estimated
+
+### 2026-12-16T15:28:08Z
+
+- Summary: I planned S-0975: I set its touches, a 1h30m forecast and a 100 USD/week cost of delay, created tasks T-4125, T-4126, T-4127, T-4128 and T-4129 in four layers, revisited no tasks since it had none, and opened plan thread TH-1491.
+- Trigger: backlog
+- Items: S-0975, T-4125, T-4126, T-4127, T-4128, T-4129
+- Seconds: 523
+- Cost: 4.7876 USD, estimated
+
+### 2026-12-16T15:45:41Z
+
+- Summary: I re-planned S-0975 around the fix T-4125 chose: I rewrote T-4128, cut the forecast to 1h15m, rewrote the story's `### Planning` notes and opened TH-1495. I created no tasks. `flai check --strict` reports nothing on the story or its tasks.
+- Trigger: asked
+- Items: S-0975, T-4128
+- Seconds: 94
+- Cost: 0.9890 USD, estimated
+
+### 2026-12-16T15:46:22Z
+
+- Summary: I planned S-0976: seven tasks in five layers. One question for you is still open on TH-1493.
+- Trigger: backlog
+- Items: S-0976, T-4130, T-4131, T-4132, T-4133, T-4134, T-4135, T-4136
+- Seconds: 41
+- Cost: 0.2182 USD, estimated
+
+### 2026-12-16T16:06:55Z
+
+- Summary: Planned S-0977: touches, forecast 1h15m, cost of delay 50 USD/week; created T-4137, T-4138, T-4139, T-4140, T-4141, T-4142 in two layers; plan on TH-1497
+- Items: S-0977, T-4137, T-4138, T-4139, T-4140, T-4141, T-4142
+- Seconds: 235
+- Cost: 1.2495 USD, estimated
+
+### 2026-12-16T16:07:13Z
+
+- Summary: Planned S-0977: touches, forecast 1h15m, and cost of delay 50 USD/week written; created tasks T-4137 to T-4142 in two layers; revisited none; plan on TH-1497 awaits the operator.
+- Trigger: backlog
+- Items: S-0977, T-4137, T-4138, T-4139, T-4140, T-4141, T-4142
+- Seconds: 18
+- Cost: 0.1626 USD, estimated

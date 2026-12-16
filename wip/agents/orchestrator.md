@@ -1,9 +1,9 @@
 ---
 kind: orchestrator
-accrued_cost: 2465.2224
-accrued_seconds: 1616278
-tasks_completed: 5394
-last_run: 2026-12-16T11:22:19Z
+accrued_cost: 2471.4062
+accrued_seconds: 1617322
+tasks_completed: 5445
+last_run: 2026-12-16T16:10:54Z
 ---
 
 # Orchestrator activity
@@ -37799,6 +37799,363 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Seconds: 93
 - Cost: 0.2737 USD, estimated
 
+### 2026-12-16T11:22:52Z
+
+- Summary: Published under the threshold policy: 1 accepted story not yet released, at the count threshold of 1 (value 136.17 USD a week, value threshold 1000). flai 1.124.0 to 1.125.0, tag flai/v1.125.0; template 1.1.80 to 1.1.81, published to system-flow-template as v1.1.81 (3b2a678). Bundled: S-0974.
+- Items: S-0974
+- Seconds: 33
+- Cost: 0.0404 USD, estimated
+
+### 2026-12-16T11:23:14Z
+
+- Summary: I accepted S-0974 at commit `bd497ad8c` and published it. It was the last open story in E-0039, so that epic is now done too.
+- Items: none
+- Seconds: 22
+- Cost: 0.3020 USD, estimated
+
+### 2026-12-16T11:23:53Z
+
+- Summary: Did not publish for S-0974's release-due: the previous run already released it in flai 1.125.0 (tag flai/v1.125.0, commit 0c09bad02, which holds bd497ad8c) with template 1.1.81. release_evaluate, threshold policy: not met, 0 pending of a count threshold of 1, value 0 of 1000. flai guard refused one git ls-remote as not one of git's reads the orchestrator may run; not retried, and the local origin/main ref is at the release commit.
+- Items: S-0974
+- Seconds: 18
+- Cost: 0.1229 USD, estimated
+
+### 2026-12-16T11:24:14Z
+
+- Summary: I published nothing this run, because the previous orchestrator run had already released S-0974 in flai 1.125.0, with template 1.1.81.
+- Items: none
+- Seconds: 21
+- Cost: 0.1031 USD, estimated
+
+### 2026-12-16T15:21:10Z
+
+- Summary: Answered TH-1490, citing design/conventions/strategic-agents.md § As the orchestrator
+- Items: S-0975
+- Seconds: 8
+- Cost: 0.0668 USD, estimated
+
+### 2026-12-16T15:21:29Z
+
+- Summary: Set S-0975's first cost of delay input, penalty_per_week 100 USD, under plan_backlog_stories: planner-S-0975 recommended it on TH-1490, and neither the thread nor the story gives a reason for 200 or 50. Set no value. Replied and resolved TH-1490.
+- Items: S-0975, TH-1490
+- Seconds: 19
+- Cost: 0.0564 USD, estimated
+
+### 2026-12-16T15:21:56Z
+
+- Summary: TH-1490 is resolved. I set S-0975's first cost of delay input to `penalty_per_week: 100` USD, the figure planner-S-0975 recommended.
+- Items: none
+- Seconds: 27
+- Cost: 0.2531 USD, estimated
+
+### 2026-12-16T15:26:28Z
+
+- Summary: Left S-0975 a draft: flai promote --drafts lists it incomplete (no forecast duration, no forecast delivery, no cost of delay value), and flai plan --candidates shows its planner still running (started 2026-12-16T15:19:19Z), having just written its touches and four tasks. Its penalty input, 100 USD a week, is set. Opened no thread, since the planner is still writing what is missing; its next edits start a new look.
+- Items: S-0975
+- Seconds: 15
+- Cost: 0.1050 USD, estimated
+
+### 2026-12-16T15:26:48Z
+
+- Summary: S-0975 is still a draft, because its planner is still running.
+- Items: none
+- Seconds: 20
+- Cost: 0.1527 USD, estimated
+
+### 2026-12-16T15:28:47Z
+
+- Summary: Answered TH-1491, citing design/digest/D-0755-the-command-harness-does-not-refuse-role-assist-so-an-assistant-turn-on-it.md
+- Items: S-0975
+- Seconds: 21
+- Cost: 0.1595 USD, estimated
+
+### 2026-12-16T15:29:09Z
+
+- Summary: Approved S-0975's plan on TH-1491 (five tasks in four layers) and resolved the thread under plan_backlog_stories; kept the command harness's refusal of role assist out of the story, citing D-0755. Finalized the draft under finalize_drafts: flai promote --drafts listed it complete, with a 1h30m forecast and a value of 100 USD a week.
+- Items: S-0975, TH-1491
+- Seconds: 22
+- Cost: 0.0847 USD, estimated
+
+### 2026-12-16T15:29:31Z
+
+- Summary: Promoted S-0975 to ready as promote candidate 1 (wsjf 66.67/h) and applied flai order --by wsjf: it is the only story in ready. Left candidate 2, S-0241 (12.5/h), in backlog: it is blocked and its Notes forbid ready until a headless session offers forks (TH-1165).
+- Items: S-0975
+- Seconds: 22
+- Cost: 0.0865 USD, estimated
+
+### 2026-12-16T15:29:53Z
+
+- Summary: S-0975 is in progress. I settled its plan, finalized the draft, and moved it to `ready`, and agent-S-0975 then pulled it.
+- Items: none
+- Seconds: 22
+- Cost: 0.2226 USD, estimated
+
+### 2026-12-16T15:30:26Z
+
+- Summary: Answered TH-1492, citing design/conventions/strategic-agents.md § As the orchestrator
+- Items: S-0976
+- Seconds: 29
+- Cost: 0.2082 USD, estimated
+
+### 2026-12-16T15:30:46Z
+
+- Summary: Recommended an answer on TH-1493, citing design/adrs/0380-the-operator-s-assistant-acts-for-the-operator-through-flai-each-action-that.md
+- Items: S-0976
+- Seconds: 20
+- Cost: 0.0000 USD
+
+### 2026-12-16T15:31:05Z
+
+- Summary: Set S-0976's first cost of delay input to penalty_per_week 100 USD under plan_backlog_stories, the figure planner-S-0976 recommended on TH-1492 (story in backlog, no epic, no inputs before), and resolved the thread.
+- Items: S-0976, TH-1492
+- Seconds: 19
+- Cost: 0.0482 USD, estimated
+
+### 2026-12-16T15:31:21Z
+
+- Summary: Recommended on TH-1493, for the operator alone, that S-0976 let the assistant run npm publish only under publish_packages, and refuse npm, pnpm, and yarn version outright; the story reserves the first question for the operator, so nothing settles it and the draft waits on the answer. Left S-0976 a draft: flai promote --drafts lists it incomplete (no forecast, no cost of delay value) and its planner is still writing.
+- Items: S-0976, TH-1493
+- Seconds: 16
+- Cost: 0.0000 USD
+
+### 2026-12-16T15:31:37Z
+
+- Summary: Nothing left to do for the reason planned S-0975: an earlier run approved its plan (TH-1491), finalized it, and promoted it, and agent-S-0975 has it in progress. Left S-0241, the only promote candidate (wsjf 12.5/h), in backlog: it is blocked and its Notes forbid ready until a headless session offers forks (TH-1165).
+- Items: S-0975, S-0241
+- Seconds: 16
+- Cost: 0.0000 USD
+
+### 2026-12-16T15:31:59Z
+
+- Summary: S-0976 stays a draft until you decide on TH-1493 whether the assistant may publish npm packages.
+- Items: none
+- Seconds: 22
+- Cost: 0.1851 USD, estimated
+
+### 2026-12-16T15:32:26Z
+
+- Summary: Left S-0976 a draft: flai promote --drafts lists it complete (value 100 USD a week, forecast 1h45m, rank 1 by wsjf), but its criteria 3, 4 and 6 wait on the operator's answer to TH-1493 (may the assistant publish an npm package), the publish tasks are not drafted, and its Notes say to settle that before finalizing. TH-1493 already says so, so no new thread. TH-1492 needed nothing more: it is resolved, with penalty_per_week 100 set and the value written by the planner.
+- Items: S-0976, TH-1492, TH-1493
+- Seconds: 8
+- Cost: 0.0753 USD, estimated
+
+### 2026-12-16T15:32:47Z
+
+- Summary: S-0976 stays a draft because it needs your answer on TH-1493. I changed nothing in this run.
+- Items: none
+- Seconds: 21
+- Cost: 0.1993 USD, estimated
+
+### 2026-12-16T15:33:14Z
+
+- Summary: Left S-0976 a draft after its touches and notes were edited: flai promote --drafts lists it complete at wsjf 57.14/h, but its Notes ask that npm publishing be settled before it is finalized, TH-1493 still awaits the operator with my recommendation on it, and no task covers the publish criteria yet; opened no second thread, since TH-1493 says so already
+- Items: S-0976
+- Seconds: 6
+- Cost: 0.0758 USD, estimated
+
+### 2026-12-16T15:33:34Z
+
+- Summary: S-0976 stays a draft: whether the assistant may publish an npm package is still yours to decide, on TH-1493.
+- Items: none
+- Seconds: 20
+- Cost: 0.2012 USD, estimated
+
+### 2026-12-16T15:37:34Z
+
+- Summary: Answered TH-1494, citing design/adrs/0383-the-operator-s-assistant-publishes-this-project-with-flai-release-pending-or.md § 4. Other repositories
+- Items: S-0976
+- Seconds: 24
+- Cost: 0.1068 USD, estimated
+
+### 2026-12-16T15:37:53Z
+
+- Summary: Approved planner-S-0976's plan on TH-1494 and resolved the thread (plan_backlog_stories): T-4130 to T-4132 fit criteria 1 and 2; cost of delay 100 USD a week, forecast 1h45m. Left S-0976 a draft, though flai promote --drafts lists it complete (wsjf rank 1), because the publish half waits on the operator's answer to TH-1493.
+- Items: S-0976
+- Seconds: 19
+- Cost: 0.0354 USD, estimated
+
+### 2026-12-16T15:38:18Z
+
+- Summary: I've finished with TH-1494: I approved the S-0976 plan and resolved the thread, so I'm ending this run.
+- Items: none
+- Seconds: 25
+- Cost: 0.1545 USD, estimated
+
+### 2026-12-16T15:46:09Z
+
+- Summary: Recommended an answer on TH-1493, citing design/adrs/0383-the-operator-s-assistant-publishes-this-project-with-flai-release-pending-or.md § 4. Other repositories
+- Items: S-0976
+- Seconds: 50
+- Cost: 0.2969 USD, estimated
+
+### 2026-12-16T15:46:29Z
+
+- Summary: Recommended on TH-1493 question 2 of S-0976: refuse npm, pnpm, and yarn version to the assistant whatever its permissions, citing ADR-0383 § 4. Question 1 is settled: the operator said yes to npm publish in their conversation with the assistant, which I checked in its record.
+- Items: S-0976
+- Seconds: 20
+- Cost: 0.0000 USD
+
+### 2026-12-16T15:46:46Z
+
+- Summary: Left S-0976 a draft, though flai promote --drafts lists it complete (rank 1 by wsjf; value 100 USD a week, forecast 1h45m): its planner is still running and has just written T-4133 to T-4136, the story's Planning notes still say the publish tasks are not drafted, and TH-1493 question 2 is open. TH-1493 says so, so I opened no second thread.
+- Items: S-0976
+- Seconds: 17
+- Cost: 0.0474 USD, estimated
+
+### 2026-12-16T15:47:10Z
+
+- Summary: The assistant will be able to run `npm publish`, but S-0976 stays a draft because one question on it still needs your answer.
+- Items: none
+- Seconds: 24
+- Cost: 0.2871 USD, estimated
+
+### 2026-12-16T15:48:00Z
+
+- Summary: Answered TH-1495, citing design/adrs/0373-the-operator-s-assistant-is-a-built-in-role-behind-the-assistant-host-action.md § 4. A turn
+- Items: S-0975
+- Seconds: 29
+- Cost: 0.1310 USD, estimated
+
+### 2026-12-16T15:48:17Z
+
+- Summary: Answered TH-1494, citing design/adrs/0383-the-operator-s-assistant-publishes-this-project-with-flai-release-pending-or.md § 4. Other repositories
+- Items: S-0976
+- Seconds: 17
+- Cost: 0.0000 USD
+
+### 2026-12-16T15:48:37Z
+
+- Summary: Approved planner-S-0975's revisited plan on TH-1495 and resolved it under plan_backlog_stories: T-4126 to T-4129 and 11 touches fit the --system-prompt-snapshot fix; forecast 1h15m; the value of 100 USD a week orders nothing while the story is in progress.
+- Items: S-0975
+- Seconds: 20
+- Cost: 0.0491 USD, estimated
+
+### 2026-12-16T15:48:54Z
+
+- Summary: Approved the publish half of planner-S-0976's plan on TH-1494 (T-4133 to T-4136; forecast 1h45m, value 100 USD a week) and resolved it. Left S-0976 a draft though flai promote --drafts ranks it 1 and complete: question 2 of TH-1493, npm version, still awaits the operator on my pending recommendation to refuse it, so I added no entry there.
+- Items: S-0976
+- Seconds: 17
+- Cost: 0.0000 USD
+
+### 2026-12-16T15:49:18Z
+
+- Summary: S-0975's and S-0976's plans are approved. S-0976 stays a draft until you answer one question on TH-1493.
+- Items: none
+- Seconds: 24
+- Cost: 0.4232 USD, estimated
+
+### 2026-12-16T15:55:27Z
+
+- Summary: Answered TH-1493, citing design/adrs/0383-the-operator-s-assistant-publishes-this-project-with-flai-release-pending-or.md § 4. Other repositories
+- Items: S-0976
+- Seconds: 21
+- Cost: 0.1594 USD, estimated
+
+### 2026-12-16T15:55:49Z
+
+- Summary: Settled and resolved TH-1493: the operator decided the assistant may npm publish under publish_packages and is refused npm, pnpm, and yarn version; then finalized S-0976, complete in flai promote --drafts at 57.14/h wsjf, its criteria, 35 touches, 1h45m forecast, and 100 USD a week consistent with its seven tasks.
+- Items: S-0976
+- Seconds: 22
+- Cost: 0.0425 USD, estimated
+
+### 2026-12-16T15:56:12Z
+
+- Summary: Promoted S-0976 to ready as promote candidate 1 (wsjf 57.14/h) and applied flai order --by wsjf: it is the only story in ready. Left candidate 2, S-0241 (12.5/h), in backlog: it is blocked and its Notes forbid ready until a headless session offers forks (TH-1165).
+- Items: S-0976
+- Seconds: 23
+- Cost: 0.1333 USD, estimated
+
+### 2026-12-16T15:56:33Z
+
+- Summary: S-0976 is no longer a draft and is now in progress, so both reasons for this run are done and I'm ending here.
+- Items: none
+- Seconds: 21
+- Cost: 0.2236 USD, estimated
+
+### 2026-12-16T16:05:12Z
+
+- Summary: Answered TH-1496, citing design/conventions/strategic-agents.md § As the orchestrator
+- Items: S-0977
+- Seconds: 8
+- Cost: 0.0697 USD, estimated
+
+### 2026-12-16T16:05:33Z
+
+- Summary: Set S-0977's first cost of delay input, penalty_per_week 50 USD, under plan_backlog_stories, as planner-S-0977 recommended on TH-1496; the story is in the backlog with no inputs and no epic, and nothing gave a reason for the 100 or 25 USD alternatives; replied and resolved TH-1496
+- Items: S-0977
+- Seconds: 21
+- Cost: 0.0600 USD, estimated
+
+### 2026-12-16T16:05:54Z
+
+- Summary: TH-1496 is settled: S-0977 now has its first cost of delay input, `penalty_per_week` 50 USD, the figure its planner recommended.
+- Items: none
+- Seconds: 21
+- Cost: 0.1124 USD, estimated
+
+### 2026-12-16T16:07:25Z
+
+- Summary: Answered TH-1497, citing design/conventions/strategic-agents.md § As the orchestrator
+- Items: S-0977
+- Seconds: 17
+- Cost: 0.1183 USD, estimated
+
+### 2026-12-16T16:07:47Z
+
+- Summary: Approved the planner's plan for S-0977 on TH-1497 and resolved it: six tasks in two layers meet all five criteria, with a 1h15m forecast and a value of 50 USD a week. Resolved TH-1496, whose cost of delay was already set.
+- Items: S-0977
+- Seconds: 22
+- Cost: 0.0408 USD, estimated
+
+### 2026-12-16T16:08:09Z
+
+- Summary: Finalized S-0977, which flai promote --drafts listed as complete and whose criteria, touches, forecast, and value are consistent, and promoted it to ready as promote candidate 1 (wsjf 40/h). Left candidate 2, S-0241 (12.5/h), in backlog: it is blocked and its Notes forbid ready until a headless session offers forks (TH-1165). Left S-0978, a new draft with no forecast or value, to its planner.
+- Items: S-0977
+- Seconds: 22
+- Cost: 0.0840 USD, estimated
+
+### 2026-12-16T16:08:34Z
+
+- Summary: S-0977 is now in ready, first in the pull order, and you don't need to do anything for it. It starts when a place frees up: S-0975 and S-0976 fill the in-progress limit of 2.
+- Items: none
+- Seconds: 25
+- Cost: 0.3479 USD, estimated
+
+### 2026-12-16T16:08:54Z
+
+- Summary: Acted on planned S-0977: nothing was left to do. The run before this one approved its plan (TH-1497), finalized it, and promoted it to ready. The ready column already stands in wsjf order, S-0977 alone at 40/h; it waits for in-progress room (2 of 2). Left S-0241 in backlog, blocked (TH-1165), and S-0978 to its planner, which is running
+- Items: S-0977
+- Seconds: 16
+- Cost: 0.1109 USD, estimated
+
+### 2026-12-16T16:09:15Z
+
+- Summary: S-0977 needed nothing more from this run: it is already in `ready`, and its planner's threads are resolved. An earlier orchestrator run approved its plan on TH-1497, finalized it, and promoted it.
+- Items: none
+- Seconds: 21
+- Cost: 0.1678 USD, estimated
+
+### 2026-12-16T16:10:11Z
+
+- Summary: Answered TH-1498, citing design/conventions/strategic-agents.md § As the orchestrator
+- Items: S-0978
+- Seconds: 8
+- Cost: 0.0681 USD, estimated
+
+### 2026-12-16T16:10:30Z
+
+- Summary: Set penalty_per_week 50 USD on S-0978, its first cost of delay input, under plan_backlog_stories: the figure planner-S-0978 recommended on TH-1498, with no reason in the thread or the story for 100 or 25. Set no value. Answered and resolved TH-1498.
+- Items: S-0978
+- Seconds: 19
+- Cost: 0.0582 USD, estimated
+
+### 2026-12-16T16:10:54Z
+
+- Summary: S-0978 now has its first cost of delay input: `penalty_per_week` 50 USD, the figure its planner recommended on TH-1498. I answered and resolved the thread, and logged the action.
+- Items: none
+- Seconds: 24
+- Cost: 0.1067 USD, estimated
+
 ## Refusals
 
 ### 2026-10-06T22:33:18Z
@@ -38669,4 +39026,9 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 ### 2026-12-16T10:46:22Z
 
 - Call: `git ls-remote --tags origin flai/v1.124.0`
+- Needs: none
+
+### 2026-12-16T11:23:41Z
+
+- Call: `git ls-remote origin refs/heads/main refs/tags/flai/v1.125.0`
 - Needs: none

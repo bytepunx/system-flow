@@ -2,9 +2,9 @@
 id: D-0689
 title: "A flai MCP tool a strategic role is granted under a permission needs more than its role files: its Gated and PlainGated rows in flai/internal/roles/conditions.go for flai check's roles.grant, the permission's refusal text in guard_refusals.go, and its refusal to a story's agent in the guard"
 kind: decision
-sources: [S-0845, T-3589, S-0973, T-4118]
+sources: [S-0845, T-3589, S-0973, T-4118, S-0974, T-4123]
 topics: [flai, go, orchestration, code]
-paths: [flai/internal/roles/conditions.go, flai/internal/roles/conditions_test.go, flai/internal/guard/guard_refusals.go, flai/internal/guard/call.go, design/workflows/roles/orchestrator.md, template/root/design/workflows/roles/orchestrator.md, flai/internal/roles/baseline/orchestrator.md, flai/internal/roles/roles.go, design/workflows/roles/assistant.md]
+paths: [flai/internal/roles/conditions.go, flai/internal/roles/conditions_test.go, flai/internal/guard/guard_refusals.go, flai/internal/guard/call.go, design/workflows/roles/orchestrator.md, template/root/design/workflows/roles/orchestrator.md, flai/internal/roles/baseline/orchestrator.md, flai/internal/roles/roles.go, design/workflows/roles/assistant.md, flai/internal/mcpserver/orchestrate.go, flai/cmd/mcp_http.go]
 date: 2026-11-29
 status: active
 absorbed_by: ""
@@ -28,4 +28,10 @@ The story also found where the limit was enforced before the fix: "T-3590's serv
 
 A shell command granted under a permission needs the same rows. S-0973 granted the assistant `git clone` and `flai import` under `import_projects` ([ADR-0381](../adrs/0381-the-operator-s-assistant-clones-a-repository-with-git-clone-and-imports-one.md)), and put both commands' `Gated` and `PlainGated` rows in T-4118, the task that changed the role files, citing this entry. `git clone` is no flai command or MCP tool, so `call()` in `flai/internal/roles/roles.go` needed a case for it too: a role file may name no other git command.
 
-Sources: the Decisions of wip/archive/agents/S-0845.md and wip/archive/agents/S-0973.md.
+A tool the MCP server itself keeps to one role needs its caller check widened too. S-0974 granted the assistant `release_publish` under `publish_repos` ([ADR-0383](../adrs/0383-the-operator-s-assistant-publishes-this-project-with-flai-release-pending-or.md)), and found the role file and the guard were not enough, from its Decisions (`wip/archive/agents/S-0974.md`):
+
+> `release_publish` refuses in `flai mcp` itself every caller but the orchestrator (ADR-0094), so this story changes it too, which its touches did not name: the task's close widens them.
+
+That check is in the tool's handler, `releasePublish` in `flai/internal/mcpserver/orchestrate.go`, and the HTTP server gives a bound caller its role in `flai/cmd/mcp_http.go`. So a story that grants a second role a tool the orchestrator alone could call names both files in its touches. The server checks the role, not `publish_repos`, since only the guard knows what the operator allowed for one message.
+
+Sources: the Decisions of wip/archive/agents/S-0845.md, wip/archive/agents/S-0973.md, and wip/archive/agents/S-0974.md.

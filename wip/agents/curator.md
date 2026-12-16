@@ -1,9 +1,9 @@
 ---
 kind: curator
-accrued_cost: 549.5520
-accrued_seconds: 92494
-tasks_completed: 399
-last_run: 2026-12-16T10:49:21Z
+accrued_cost: 550.6588
+accrued_seconds: 92674
+tasks_completed: 400
+last_run: 2026-12-16T11:25:08Z
 ---
 
 # Curator activity
@@ -3202,3 +3202,11 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: D-0554
 - Seconds: 354
 - Cost: 1.5752 USD, estimated
+
+### 2026-12-16T11:25:08Z
+
+- Summary: I merged S-0974 into D-0554, D-0689, D-0724, and D-0735, and wrote no new entries because ADR-0383 and `design/system/strategic-agents.md` already state its other decisions; I absorbed none, after searching the design for every active entry's title but reading only eight of the closest entries in full, and `flai digest compact` compacted none; separately, `flai check --strict` fails on this host because the installed flai does not know the `publish_repos` permission S-0974 added to `design/workflows/roles/assistant.md`, which upgrading to the newly published flai 1.125.0 should fix.
+- Trigger: accepted S-0974
+- Items: D-0554, D-0689, D-0724, D-0735
+- Seconds: 180
+- Cost: 1.1068 USD, estimated
