@@ -6,7 +6,7 @@ title: The assistant files an issue in system-flow when it has to send the opera
 status: backlog
 owner: alex
 created: 2026-12-16T16:07:57Z
-updated: 2026-12-16T17:51:02Z
+updated: 2026-12-16T21:28:36Z
 transitions: []
 tags: [cli]
 topics: [assistant, conventions]
@@ -48,7 +48,6 @@ usage:
           cache_read: 1588020
           cache_write: 141193
           cost: 0.6194
-draft: true
 cost_of_delay:
   inputs:
     penalty_per_week: 50
@@ -63,6 +62,9 @@ forecast:
   basis: "Its own forecast of 1h15m; 2nd in the pull order with an in-progress limit of 2, behind S-0241."
   by: flai
   at: 2026-12-16T17:51:02Z
+finalized:
+  by: alex
+  at: 2026-12-16T21:28:36Z
 ---
 # S-0978 The assistant files an issue in system-flow when it has to send the operator to a shell, from whichever project it is working in
 
