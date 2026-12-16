@@ -1,6 +1,6 @@
 ---
 title: System overview
-updated: 2026-09-18
+updated: 2026-12-16
 status: active
 topics: [all]
 ---
@@ -34,6 +34,7 @@ flowchart LR
 - **Defer detail.** Epics get stories when they are next up. Stories get tasks when an agent starts them ([ADR-0021](../adrs/0021-story-ready-without-tasks.md)). Backlog items are one paragraph.
 - **Recoverable by default.** If the environment dies, `wip/agents` plus the kanban item is enough for a fresh agent to resume without the human reconstructing context.
 - **The repo builds itself.** system-flow is developed inside a system-flow monorepo. Every convention is exercised here before it is shipped in the template.
+- **The operator works through flaiover.** What they can do there is streamlined over time, and each need for a shell on the host is friction to record and remove, unless a document gives the reason the step stays there ([ADR-0385](../adrs/0385-the-operator-works-through-flaiover-and-each-need-for-direct-shell-access-is.md)).
 
 ## Delivery sequence
 

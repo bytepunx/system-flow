@@ -9,6 +9,8 @@ topics: [dashboard]
 
 `flaiover` is the web view of a conforming repo. It renders every markdown document, searches `design/` and `wip/`, shows the kanban board, and charts the flow metrics defined in [metrics.md](metrics.md). It runs locally in Docker with the repo mounted read-write and is started by `flai dashboard`.
 
+The operator works through flaiover ([ADR-0385](../adrs/0385-the-operator-works-through-flaiover-and-each-need-for-direct-shell-access-is.md)). So a new feature can be used from the dashboard, or its design says why not. A step that still needs a shell has a documented reason or an open issue, and the [operators guide](../../docs/operators/index.md#what-you-still-do-in-a-shell) lists them all.
+
 Source: `./flaiover` in this monorepo. Image: `ghcr.io/bytepunx/flaiover`, one multi-platform manifest for `linux/amd64` and `linux/arm64` under each tag (S-0119).
 
 ## Shape
