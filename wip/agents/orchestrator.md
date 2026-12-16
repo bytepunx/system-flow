@@ -1,9 +1,9 @@
 ---
 kind: orchestrator
-accrued_cost: 2473.5833
-accrued_seconds: 1617792
-tasks_completed: 5459
-last_run: 2026-12-16T16:48:10Z
+accrued_cost: 2473.9759
+accrued_seconds: 1617906
+tasks_completed: 5460
+last_run: 2026-12-16T17:51:18Z
 ---
 
 # Orchestrator activity
@@ -38253,6 +38253,13 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: none
 - Seconds: 21
 - Cost: 0.1252 USD, estimated
+
+### 2026-12-16T17:51:18Z
+
+- Summary: Accepted S-0976 at 4d669dad8832 (accept_reviews on, merge queue off): its close-out passed every step at that head, the preview listed no blocker, and the verifier matched all seven criteria to changed files. Cost of delay 100 USD a week
+- Items: S-0976
+- Seconds: 114
+- Cost: 0.3926 USD, estimated
 
 ## Refusals
 
