@@ -1,0 +1,95 @@
+---
+id: S-0978
+type: story
+nature: feature
+title: The assistant files an issue in system-flow when it has to send the operator to a shell, from whichever project it is working in
+status: backlog
+owner: alex
+created: 2026-12-16T16:07:57Z
+updated: 2026-12-16T16:16:59Z
+transitions: []
+tags: [cli]
+topics: [assistant, conventions]
+touches: [flai/internal/roles/baseline/assistant.md, design/workflows/roles/assistant.md, template/root/design/workflows/roles/assistant.md, design/adrs/README.md, design/system/strategic-agents.md, design/system/continuous-improvement.md, docs/users/flai.md, template/CHANGELOG.md, flai/internal/serve/upstream.go, flai/internal/serve/upstream_test.go, flai/cmd/issue.go, flai/cmd/issue_test.go, flai/internal/issues/issues.go, flai/internal/issues/issues_test.go, flai/internal/issues/record.go, flai/internal/issues/record_test.go, docs/users/flai-reference.md, flai/internal/guard/assist.go, flai/internal/guard/assist_test.go, flai/internal/guard/roles.go, flai/internal/guard/roles_test.go, flai/internal/roles/baseline_test.go, design/system/flai-cli.md]
+after: [S-0976, S-0977]
+agent:
+  harness: claude-code
+  model: claude-opus-5-5
+  config:
+    effort: high
+usage:
+  source: sum
+  seconds: 0
+  models: []
+  strategic:
+    - kind: orchestrator
+      seconds: 27
+      estimated: true
+      models:
+        - model: claude-opus-5-5
+          input: 10
+          output: 112
+          cache_read: 298162
+          cache_write: 54310
+          cost: 0.1263
+draft: true
+cost_of_delay:
+  inputs:
+    penalty_per_week: 50
+    by: orchestrator
+    at: 2026-12-16T16:10:08Z
+  value: 50
+  by: planner-S-0978
+  at: 2026-12-16T16:16:31Z
+forecast:
+  duration: 1h15m
+  delivery: 2026-12-16T19:23:00Z
+  basis: "Its own forecast of 1h15m; 2nd in the pull order with an in-progress limit of 2, behind S-0976, S-0977 and S-0241."
+  by: flai
+  at: 2026-12-16T16:16:59Z
+---
+# S-0978 The assistant files an issue in system-flow when it has to send the operator to a shell, from whichever project it is working in
+
+## Goal
+
+When the operator's assistant cannot do what it was asked because flai or flaiover has no way to, and so sends the operator to a shell, it files that gap as an issue in the system-flow project itself, where it can be fixed. It does so in every project it works in. Today it files nothing, and an issue it did file would stay in the project it was asked in, where nobody who works on flai looks.
+
+## Acceptance criteria
+
+- [ ] When the assistant, asked in any project on the host, has to tell the operator to do by hand something flai or flaiover could do, it files an issue in the system-flow project in the same turn, and its answer names the issue by its ID and project.
+- [ ] When system-flow already has an open issue for the same gap, that issue is bumped with the new occurrence and no second one is opened.
+- [ ] The issue says what the operator asked for, what the assistant could not do and why, what the operator had to do instead, and which project it came from. It holds no secret, no customer data, and nothing copied from the other project's files.
+- [ ] The assistant files nothing for a permission that is only off, for a step a document keeps in a shell for a reason, or for a gap that is the other project's own to fix.
+- [ ] Where the host has no system-flow project to file in, the assistant's answer says that the gap was not recorded and gives the text of the issue. It files it in no other project instead.
+- [ ] Filing in system-flow opens no other write to the assistant in a project that is not its own: `flai guard` still refuses it the rest, and a test shows it.
+- [ ] The three copies of the assistant's role file carry the instruction and stay equal, an ADR refining ADR-0380 records the decision, and `design/system/strategic-agents.md`, `design/system/continuous-improvement.md`, and `docs/users/flai.md` describe it.
+
+## Tasks
+- T-4143 File, bump, and list issues in the host's system-flow project with flai issue --upstream
+- T-4144 Let flai guard pass the assistant's flai issue --upstream and refuse its other flai writes aimed at another project's checkout
+- T-4145 Tell the assistant in its three role files to file in system-flow each time it sends the operator to a shell
+- T-4146 Record in an ADR refining ADR-0380 how the assistant files in system-flow, and describe it in the design and the user guide
+
+## Notes
+
+### Decided by the operator
+
+On 2026-12-16, in the conversation this story came from, the operator was asked whether the assistant should file an issue itself whenever it has to send them to a shell. They answered:
+
+> So long as the assistant files the issue with system flow, then yes
+
+This story reads "with system flow" as the system-flow project, not the project the assistant was asked in.
+
+### The example behind it
+
+In authstar the assistant twice told the operator to release a fix to haberdasher by hand. Nothing recorded it until the operator raised it here, where it became S-0975 and S-0976.
+
+### For the planner
+
+- How the assistant reaches system-flow from another project is not chosen. Its MCP server is the project's own, and `flai issue new` writes in the checkout it runs in. I-0453 and I-0454 are issues first recorded in authstar and filed here afterwards, since the fault was flai's.
+- How flai knows which project on the host is system-flow is not chosen either. `flai serve` knows every project it serves, and a project's manifest names its template's repository.
+- The issue is written in system-flow's main checkout from outside any story, so whether it is committed there at once needs an answer. ADR-0352 has a story's start commit issue files left uncommitted.
+- The touches are the documents and the role file alone. The code's are for the plan to add.
+- `after` S-0976, which is changing the same role file, and S-0977, whose ADR says what counts as friction.
+
+Written by the assistant at the operator's request. It has no forecast, cost of delay, or tasks yet.
