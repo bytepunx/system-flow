@@ -3,10 +3,10 @@ id: E-0039
 type: epic
 nature: feature
 title: Allow the assistant to work cross-project
-status: in-progress
+status: done
 owner: alex
 created: 2026-12-16T09:27:46Z
-updated: 2026-12-16T09:42:52Z
+updated: 2026-12-16T11:22:01Z
 transitions:
   - to: ready
     at: 2026-12-16T09:42:44Z
@@ -14,25 +14,30 @@ transitions:
   - to: in-progress
     at: 2026-12-16T09:42:52Z
     by: agent-S-0972
+  - to: review
+    at: 2026-12-16T11:19:59Z
+    by: agent-S-0974
+  - to: done
+    at: 2026-12-16T11:22:01Z
+    by: orchestrator
 tags: [dashboard, cli]
 touches: [flai/cmd, flaiover/src]
 usage:
   source: sum
-  seconds: 6447
-  estimated: true
-  priced_by: estimate
+  seconds: 9343
+  priced_by: harness
   turns:
     - day: 2026-12-16
       ceremony: 1
-      test_runs: 15
-      work: 96
+      test_runs: 20
+      work: 128
   models:
     - model: claude-opus-5-5
-      input: 42796
-      output: 143534
-      cache_read: 25245590
-      cache_write: 1833459
-      cost: 19.5636
+      input: 56548
+      output: 236007
+      cache_read: 36511481
+      cache_write: 2024822
+      cost: 28.4248
   strategic:
     - kind: planner
       seconds: 841
@@ -51,15 +56,15 @@ usage:
           cache_write: 305294
           cost: 5.5861
     - kind: orchestrator
-      seconds: 387
+      seconds: 438
       estimated: true
       models:
         - model: claude-opus-5-5
-          input: 80
-          output: 579
-          cache_read: 3299235
-          cache_write: 565644
-          cost: 1.377
+          input: 92
+          output: 688
+          cache_read: 3693122
+          cache_write: 607307
+          cost: 1.5323
         - model: claude-sonnet-5-5
           input: 22
           output: 129
@@ -86,3 +91,5 @@ The assistant should include permission settings that allow it to execute comman
 ## Notes
 - 2026-12-16T09:42:44Z: moved to ready: follows S-0972, which moved to ready
 - 2026-12-16T09:42:52Z: moved to in-progress: follows S-0972, which moved to in-progress
+- 2026-12-16T11:19:59Z: moved to review: follows S-0974, which moved to review
+- 2026-12-16T11:22:01Z: moved to done: follows S-0974, which moved to done

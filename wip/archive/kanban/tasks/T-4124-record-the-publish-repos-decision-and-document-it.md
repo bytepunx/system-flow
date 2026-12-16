@@ -3,16 +3,37 @@ id: T-4124
 type: task
 nature: feature
 title: Record the publish_repos decision and document it
-status: backlog
+status: done
 parent: S-0974
 owner: alex
 created: 2026-12-16T09:40:45Z
-updated: 2026-12-16T09:40:45Z
-transitions: []
+updated: 2026-12-16T11:08:00Z
+transitions:
+  - to: ready
+    at: 2026-12-16T10:57:26Z
+    by: agent-S-0974
+  - to: in-progress
+    at: 2026-12-16T10:57:26Z
+    by: agent-S-0974
+  - to: done
+    at: 2026-12-16T11:08:00Z
+    by: agent-S-0974
 stream: S-0974
 tags: [cli]
-touches: [design/adrs/README.md, design/system/strategic-agents.md, docs/users/flai.md, design/system/project-manifest.md, design/workflows/roles/README.md, template/root/design/workflows/roles/README.md, template/CHANGELOG.md]
+touches: [design/adrs/README.md, design/system/strategic-agents.md, docs/users/flai.md, design/system/project-manifest.md, design/workflows/roles/README.md, template/root/design/workflows/roles/README.md, template/CHANGELOG.md, design/system/flai-cli.md]
 after: [T-4123]
+usage:
+  source: log
+  seconds: 634
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 1651
+      output: 11082
+      cache_read: 1700316
+      cache_write: 82509
+      cost: 1.2262
 ---
 # T-4124 Record the publish_repos decision and document it
 

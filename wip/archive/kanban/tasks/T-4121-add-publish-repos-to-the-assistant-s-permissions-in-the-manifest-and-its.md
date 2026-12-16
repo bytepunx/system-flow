@@ -23,16 +23,16 @@ tags: [cli]
 touches: [flai/internal/manifest/manifest_roles.go, flai/internal/manifest/manifest_test.go, flai/internal/manifest/settings.go, flai/cmd/assistant.go, docs/users/flai-reference.md, docs/operators/settings.md]
 usage:
   source: log
-  seconds: 731
+  seconds: 732
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 14
-      output: 51
-      cache_read: 924920
-      cache_write: 95035
-      cost: 0.4112
+      input: 966
+      output: 6487
+      cache_read: 995280
+      cache_write: 48297
+      cost: 0.7178
 ---
 # T-4121 Add publish_repos to the assistant's permissions in the manifest and its settings
 

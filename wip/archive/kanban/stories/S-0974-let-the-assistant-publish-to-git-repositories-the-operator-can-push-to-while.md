@@ -3,11 +3,11 @@ id: S-0974
 type: story
 nature: feature
 title: Let the assistant publish to git repositories the operator can push to while its publish_repos permission is on
-status: in-progress
+status: done
 parent: E-0039
 owner: alex
 created: 2026-12-16T09:37:56Z
-updated: 2026-12-16T10:31:50Z
+updated: 2026-12-16T11:22:01Z
 transitions:
   - to: ready
     at: 2026-12-16T09:42:45Z
@@ -15,9 +15,15 @@ transitions:
   - to: in-progress
     at: 2026-12-16T10:16:08Z
     by: agent-S-0974
+  - to: review
+    at: 2026-12-16T11:19:59Z
+    by: agent-S-0974
+  - to: done
+    at: 2026-12-16T11:22:01Z
+    by: orchestrator
 tags: [cli]
 topics: [assistant, release]
-touches: [flai/internal/manifest/manifest_roles.go, flai/internal/manifest/manifest_test.go, flai/internal/manifest/settings.go, flai/internal/roles/conditions.go, flai/internal/roles/roles.go, flai/internal/roles/roles_test.go, flai/internal/roles/baseline_test.go, flai/internal/roles/baseline/assistant.md, design/workflows/roles/assistant.md, template/root/design/workflows/roles/assistant.md, flai/internal/guard/assist.go, flai/internal/guard/assist_test.go, flai/internal/guard/roles.go, flai/internal/guard/guard_refusals.go, flai/internal/guard/guard_rules.go, flai/internal/guard/call.go, design/adrs/README.md, design/system/strategic-agents.md, docs/users/flai.md, docs/operators/settings.md, design/workflows/roles/README.md, template/root/design/workflows/roles/README.md, template/CHANGELOG.md, flai/cmd/assistant.go, flai/cmd/guard.go, docs/users/flai-reference.md, design/system/project-manifest.md, design/adrs/0383-the-operator-s-assistant-publishes-this-project-with-flai-release-pending-or.md]
+touches: [flai/internal/manifest/manifest_roles.go, flai/internal/manifest/manifest_test.go, flai/internal/manifest/settings.go, flai/internal/roles/conditions.go, flai/internal/roles/roles.go, flai/internal/roles/roles_test.go, flai/internal/roles/baseline_test.go, flai/internal/roles/baseline/assistant.md, design/workflows/roles/assistant.md, template/root/design/workflows/roles/assistant.md, flai/internal/guard/assist_test.go, flai/internal/guard/roles.go, flai/internal/guard/guard_refusals.go, flai/internal/guard/guard_rules.go, flai/internal/guard/call.go, design/adrs/README.md, design/system/strategic-agents.md, docs/users/flai.md, docs/operators/settings.md, design/workflows/roles/README.md, template/root/design/workflows/roles/README.md, template/CHANGELOG.md, flai/cmd/assistant.go, flai/cmd/guard.go, docs/users/flai-reference.md, design/system/project-manifest.md, design/adrs/0383-the-operator-s-assistant-publishes-this-project-with-flai-release-pending-or.md, design/system/flai-cli.md, flai/cmd/guard_test.go, flai/cmd/mcp_http.go, flai/cmd/mcp_http_test.go, flai/internal/guard/guard.go, flai/internal/guard/guard_tables.go, flai/internal/guard/guard_test.go, flai/internal/guard/import.go, flai/internal/guard/import_test.go, flai/internal/guard/push.go, flai/internal/guard/push_test.go, flai/internal/mcpserver/orchestrate.go, flai/internal/mcpserver/orchestrate_test.go, flai/internal/mcpserver/server.go]
 agent:
   harness: claude-code
   model: claude-opus-5-5
@@ -25,19 +31,19 @@ agent:
     effort: high
 usage:
   source: log
-  seconds: 943
-  estimated: true
-  priced_by: estimate
+  seconds: 3839
+  priced_by: harness
   turns:
     - day: 2026-12-16
-      work: 21
+      test_runs: 5
+      work: 53
   models:
     - model: claude-opus-5-5
-      input: 48
-      output: 176
-      cache_read: 2948913
-      cache_write: 498419
-      cost: 1.3899
+      input: 13800
+      output: 92649
+      cache_read: 14214804
+      cache_write: 689782
+      cost: 10.2511
   strategic:
     - kind: orchestrator
       seconds: 39
@@ -71,10 +77,10 @@ The operator's assistant publishes work to git repositories the operator's crede
 
 ## Acceptance criteria
 
-- [ ] `roles.assistant.permissions.publish_repos` is a setting, off by default and the assistant's alone: `flai manifest set` writes it, `settings.get` lists it with its meaning and its risk, the assistant's Settings tab shows a switch for it, and the message box offers it for one message while it is off.
-- [ ] While it is on, or allowed for the message with `flai assistant send --allow publish_repos`, the assistant publishes this project with `flai release --pending` or `release_publish`, which the `push` host action still holds, and in a repository outside this project's main checkout and its story worktrees runs `git push` and `git remote add`; while it is off each is refused, naming the setting.
-- [ ] Whatever its permissions, `flai guard` refuses the assistant a force push in any form (`--force`, `-f`, `--force-with-lease`, a `+` refspec), a push that deletes a ref (`--delete`, `:<ref>`), and `git push` in this project's main checkout or a story's worktree, each naming why.
-- [ ] The three copies of the assistant's role file grant `publish_repos` and stay equal, an ADR refining ADR-0380 and ADR-0067 records the decision, and `design/system/strategic-agents.md`, `docs/users/flai.md`, and `docs/operators/settings.md` describe it.
+- [x] `roles.assistant.permissions.publish_repos` is a setting, off by default and the assistant's alone: `flai manifest set` writes it, `settings.get` lists it with its meaning and its risk, the assistant's Settings tab shows a switch for it, and the message box offers it for one message while it is off.
+- [x] While it is on, or allowed for the message with `flai assistant send --allow publish_repos`, the assistant publishes this project with `flai release --pending` or `release_publish`, which the `push` host action still holds, and in a repository outside this project's main checkout and its story worktrees runs `git push` and `git remote add`; while it is off each is refused, naming the setting.
+- [x] Whatever its permissions, `flai guard` refuses the assistant a force push in any form (`--force`, `-f`, `--force-with-lease`, a `+` refspec), a push that deletes a ref (`--delete`, `:<ref>`), and `git push` in this project's main checkout or a story's worktree, each naming why.
+- [x] The three copies of the assistant's role file grant `publish_repos` and stay equal, an ADR refining ADR-0380 and ADR-0067 records the decision, and `design/system/strategic-agents.md`, `docs/users/flai.md`, and `docs/operators/settings.md` describe it.
 
 ## Tasks
 - T-4121 Add publish_repos to the assistant's permissions in the manifest and its settings
@@ -107,3 +113,15 @@ Figures:
 - Cost of delay 136.17 USD a week, as `flai cod` gives it: S-0974's share, by forecast, of E-0039's 400 USD a week penalty, 1h20m of the 3h55m forecast over the epic's three stories. The story has no inputs of its own, and none is assumed.
 
 No `after`: the story reads no output of another open story. It pushes any repository outside the project, one S-0973 imported or not, so it needs nothing S-0973 writes. S-0972 and S-0973 change many of the same files, which a trial merge judges.
+
+### Accepted by the orchestrator
+
+- Verified: bd497ad8c2639f3dcbf43de9a7b9f9845d469103
+- At: 2026-12-16T11:22:01Z
+
+Verdict: all four criteria are met at bd497ad8c2639f3dcbf43de9a7b9f9845d469103; the close-out passed there, and the verifier found no criterion failure and no broken convention in the diff. The dashboard was not rendered: its switch is drawn from settings.get.
+
+- 1: flai/internal/manifest/manifest_roles.go, flai/internal/manifest/settings.go, flai/internal/manifest/manifest_test.go, flai/cmd/assistant.go
+- 2: flai/internal/guard/push.go, flai/internal/guard/roles.go, flai/internal/roles/conditions.go, flai/internal/guard/push_test.go, flai/internal/guard/assist_test.go, flai/internal/mcpserver/orchestrate.go, flai/internal/mcpserver/orchestrate_test.go, flai/cmd/mcp_http.go
+- 3: flai/internal/guard/push.go, flai/internal/guard/push_test.go
+- 4: design/workflows/roles/assistant.md, flai/internal/roles/baseline/assistant.md, template/root/design/workflows/roles/assistant.md, design/adrs/0383-the-operator-s-assistant-publishes-this-project-with-flai-release-pending-or.md, design/adrs/README.md, design/system/strategic-agents.md, docs/users/flai.md, docs/operators/settings.md

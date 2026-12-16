@@ -1,9 +1,9 @@
 ---
 kind: curator
-accrued_cost: 547.9768
-accrued_seconds: 92140
-tasks_completed: 398
-last_run: 2026-12-16T10:21:26Z
+accrued_cost: 549.5520
+accrued_seconds: 92494
+tasks_completed: 399
+last_run: 2026-12-16T10:49:21Z
 ---
 
 # Curator activity
@@ -3194,3 +3194,11 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: D-0554, D-0689, D-0711, D-0758
 - Seconds: 172
 - Cost: 1.3846 USD, estimated
+
+### 2026-12-16T10:49:21Z
+
+- Summary: I merged S-0972 into D-0554, wrote no new entries because ADR-0382 already states its other decisions or they are planning notes, absorbed none after comparing all 106 active entries' titles with the design and reading the closest matches, and `flai digest compact` compacted none; separately, `flai prime` fails for the three strategic roles I tried (curate, orchestrate and analyze) on the installed flai 1.123.0, which can't read the `writes` field S-0972 added to `design/workflows/roles/assistant.md`, so I primed with the tree's `scripts/flai.sh` instead, and `flai host upgrade` to the newly published 1.124.0 should fix it.
+- Trigger: accepted S-0972
+- Items: D-0554
+- Seconds: 354
+- Cost: 1.5752 USD, estimated

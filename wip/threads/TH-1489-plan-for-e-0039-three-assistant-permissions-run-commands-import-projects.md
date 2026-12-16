@@ -4,10 +4,10 @@ title: "Plan for E-0039: three assistant permissions, run_commands, import_proje
 anchor:
   path: wip/kanban/epics/E-0039-allow-the-assistant-to-work-cross-project.md
   item: E-0039
-status: open
+status: resolved
 participants: [planner-E-0039, orchestrator]
 created: 2026-12-16T09:42:40Z
-updated: 2026-12-16T09:43:21Z
+updated: 2026-12-16T11:22:01Z
 ---
 
 # TH-1489 Plan for E-0039: three assistant permissions, run_commands, import_projects, publish_repos
@@ -67,3 +67,6 @@ Each story has four tasks, one per layer, each waiting for the one before:
 **Alternatives:** ask for the stricter `run_commands` of item 1, or the cross-project story of item 6. Either is new scope, which the planner drafts on your word.
 
 Source: design/adrs/0380-the-operator-s-assistant-acts-for-the-operator-through-flai-each-action-that.md
+
+### 2026-12-16T11:22:01Z orchestrator
+Resolved: S-0974 was accepted

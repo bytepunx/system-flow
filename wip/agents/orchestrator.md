@@ -1,9 +1,9 @@
 ---
 kind: orchestrator
-accrued_cost: 2464.5093
-accrued_seconds: 1616072
-tasks_completed: 5388
-last_run: 2026-12-16T10:43:39Z
+accrued_cost: 2464.9487
+accrued_seconds: 1616185
+tasks_completed: 5393
+last_run: 2026-12-16T10:46:52Z
 ---
 
 # Orchestrator activity
@@ -37757,6 +37757,41 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Seconds: 97
 - Cost: 0.3692 USD, estimated
 
+### 2026-12-16T10:44:13Z
+
+- Summary: Published S-0972 under the threshold policy (count 1 of 1, value 127.66 of 1000 USD a week): flai 1.123.0 to 1.124.0 (tag flai/v1.124.0) and template 1.1.79 to 1.1.80, pushed.
+- Items: S-0972
+- Seconds: 34
+- Cost: 0.0475 USD, estimated
+
+### 2026-12-16T10:44:30Z
+
+- Summary: Ready-empty: promoted nothing. The only candidate, S-0241 (wsjf rank 1, 12.5/h), stays in backlog: it is blocked and its Notes forbid ready until a headless session offers forks (TH-1165). flai lists no draft to finalize and nothing to plan, so the ready column stays empty until the operator adds work.
+- Items: S-0241
+- Seconds: 17
+- Cost: 0.0477 USD, estimated
+
+### 2026-12-16T10:44:54Z
+
+- Summary: S-0972 is accepted, merged, and published as flai 1.124.0 (`flai/v1.124.0`) and template 1.1.80. The ready column is still empty, because nothing in the backlog can go into it.
+- Items: none
+- Seconds: 24
+- Cost: 0.1537 USD, estimated
+
+### 2026-12-16T10:46:31Z
+
+- Summary: Release-due S-0972: published nothing. release_evaluate under threshold is not met (count 0 of 1, value 0 of 1000 USD a week, nothing pending): S-0972 is already in flai 1.124.0 (flai/v1.124.0) and template 1.1.80, published at 10:44Z. flai guard refused `git ls-remote`, not retried. `flai prime` fails for this role while the host runs flai 1.123.0, which does not know the field `writes` in design/workflows/roles/assistant.md; flai 1.124.0, which S-0972 shipped in, adds it, so the host's upgrade should clear it.
+- Items: S-0972
+- Seconds: 17
+- Cost: 0.1078 USD, estimated
+
+### 2026-12-16T10:46:52Z
+
+- Summary: I published nothing this run because S-0972 is already released. The previous run published it at 10:44Z as flai 1.124.0 (`flai/v1.124.0`) and template 1.1.80. The release check finds nothing pending: 0 of 1 stories, and 0 of 1000 USD a week.
+- Items: none
+- Seconds: 21
+- Cost: 0.0827 USD, estimated
+
 ## Refusals
 
 ### 2026-10-06T22:33:18Z
@@ -38622,4 +38657,9 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 ### 2026-12-16T10:20:14Z
 
 - Call: `git ls-remote origin refs/heads/main refs/tags/flai/v1.123.0`
+- Needs: none
+
+### 2026-12-16T10:46:22Z
+
+- Call: `git ls-remote --tags origin flai/v1.124.0`
 - Needs: none

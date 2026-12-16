@@ -3,16 +3,37 @@ id: T-4123
 type: task
 nature: feature
 title: Hold the assistant's publish and pushes to publish_repos in flai guard, and refuse every force push and ref deletion
-status: backlog
+status: done
 parent: S-0974
 owner: alex
 created: 2026-12-16T09:40:34Z
-updated: 2026-12-16T09:40:34Z
-transitions: []
+updated: 2026-12-16T10:57:07Z
+transitions:
+  - to: ready
+    at: 2026-12-16T10:56:23Z
+    by: agent-S-0974
+  - to: in-progress
+    at: 2026-12-16T10:56:24Z
+    by: agent-S-0974
+  - to: done
+    at: 2026-12-16T10:57:07Z
+    by: agent-S-0974
 stream: S-0974
 tags: [cli]
-touches: [flai/internal/guard/assist.go, flai/internal/guard/assist_test.go, flai/internal/guard/roles.go, flai/internal/guard/guard_refusals.go, flai/internal/guard/guard_rules.go, flai/internal/guard/call.go, flai/cmd/guard.go]
+touches: [flai/internal/guard/assist_test.go, flai/internal/guard/roles.go, flai/internal/guard/guard_refusals.go, flai/internal/guard/guard_rules.go, flai/internal/guard/call.go, flai/cmd/guard.go, flai/internal/guard/push.go, flai/internal/guard/push_test.go, flai/internal/guard/import.go, flai/internal/guard/import_test.go, flai/internal/guard/guard.go, flai/internal/guard/guard_tables.go, flai/internal/guard/guard_test.go, flai/internal/mcpserver/orchestrate.go, flai/internal/mcpserver/orchestrate_test.go, flai/internal/mcpserver/server.go, flai/cmd/mcp_http.go, flai/cmd/mcp_http_test.go, flai/cmd/guard_test.go, docs/users/flai-reference.md]
 after: [T-4122]
+usage:
+  source: log
+  seconds: 43
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 1785
+      output: 11982
+      cache_read: 1838304
+      cache_write: 89205
+      cost: 1.3257
 ---
 # T-4123 Hold the assistant's publish and pushes to publish_repos in flai guard, and refuse every force push and ref deletion
 
