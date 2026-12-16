@@ -67,8 +67,9 @@ var claudeCodeTakes = map[string]option{
 // its analyzer definition (S-0223), a curator's as its curator
 // definition (S-0431), an assistant's turn as its assistant definition,
 // starting the session flai names on the conversation's first turn and
-// resuming it on every later one (ADR-0373 § 4), and a defined role's as the
-// definition flai
+// resuming it on every later one (ADR-0373 § 4), each turn with the
+// definition as it is when its message is sent (claudeCodeFreshPrompt), and
+// a defined role's as the definition flai
 // generates from its role file, passed in --agents under its name (S-0417),
 // each with flai guard on its file
 // edits and the same handler, which denies anything outside a story's
@@ -154,6 +155,9 @@ func (claudeCode) Start(r Request, host Host) (Start, error) {
 	case r.Role != "":
 		argv = append(argv, "--agent", claudeCodeStrategic[r.Role])
 	}
+	if r.assists() {
+		argv = append(argv, claudeCodeFreshPrompt...)
+	}
 	argv = append(argv, disallowedRoles(r.DisabledRoles)...)
 	dirs, err := addDirs(r.Outside)
 	if err != nil {
@@ -162,6 +166,16 @@ func (claudeCode) Start(r Request, host Host) (Start, error) {
 	argv = append(argv, permissionArgs(host, dirs)...)
 	return Start{Harness: ClaudeCode, Argv: argv, Env: env, EnvFrom: from, Files: files}, nil
 }
+
+// claudeCodeFreshPrompt has claude send the system prompt this launch gives,
+// the assistant's definition as it is now, in the session it resumes. claude
+// otherwise sends the one the session recorded on its first request, whatever
+// --agents and --agent say, so a conversation would follow the definition it
+// began under until it ends (S-0975). What it sends fresh it does not record,
+// so every turn passes it, the first included. claude has the option since
+// 2.1.267. A story's or another role's session is resumed for one piece of
+// work and keeps the prompt, and the prompt cache, it started with.
+var claudeCodeFreshPrompt = []string{"--system-prompt-snapshot", "off"}
 
 // claudeCodeMCP is the --mcp-config of r's session, and the files it needs
 // written. The agent reaches flai through flai's MCP server alone, whatever

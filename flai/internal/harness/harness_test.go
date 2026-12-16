@@ -3349,6 +3349,37 @@ func TestClaudeCodeStartsAndResumesTheAssistantsSession(t *testing.T) {
 	}
 }
 
+// S-0975: every turn of the assistant, its first and each later one, has
+// claude send the definition the turn is given rather than the one its
+// session recorded, so that a conversation follows the assistant's current
+// instructions; no other agent's session is told so.
+func TestClaudeCodeSendsTheAssistantsDefinitionFreshOnEveryTurn(t *testing.T) {
+	a := &manifest.Agent{Harness: ClaudeCode, Model: "claude-opus-5-5"}
+	const flag = "--system-prompt-snapshot"
+	for _, resume := range []bool{false, true} {
+		x := assistReq("hi", a)
+		x.Resume = resume
+		st, err := (claudeCode{}).Start(x, Host{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := after(st.Argv, flag); got != "off" {
+			t.Errorf("resume %v: %s = %q, want off: %q", resume, flag, got, st.Argv)
+		}
+	}
+	resumed := req(a)
+	resumed.Session, resumed.Resume = "s-1", true
+	for name, x := range map[string]Request{"story": req(a), "resumed story": resumed, "curator": curateReq("", a)} {
+		st, err := (claudeCode{}).Start(x, Host{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if slices.Contains(st.Argv, flag) {
+			t.Errorf("a %s's start has %s: %q", name, flag, st.Argv)
+		}
+	}
+}
+
 // ADR-0373 § 5: an assistant's turn on the host that names the HTTP MCP
 // server's variables and a cache reaches the server through an MCP file
 // under the cache that names the URL and the token by their variables, so

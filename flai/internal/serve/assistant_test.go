@@ -184,6 +184,46 @@ func TestAnAssistantTurnAnswersAndIsRecordedWithItsCredential(t *testing.T) {
 	}
 }
 
+// S-0975: a later turn of a conversation is given the assistant's role file
+// as it is when its message is sent, the project's additions included, in the
+// session the conversation has, and the conversation keeps what it said.
+func TestALaterTurnIsGivenTheRoleFileAsItIsNow(t *testing.T) {
+	lab := assistantLab(t)
+	c, err := lab.assist("", "What is in progress?")
+	if err != nil {
+		t.Fatal(err)
+	}
+	const added = "Answer in the voice of the changed role file."
+	first := lab.turnGiven(1)
+	if strings.Contains(first, added) {
+		t.Fatalf("the first turn was given what its role file does not say:\n%s", first)
+	}
+	file, err := os.ReadFile(filepath.Join("..", "roles", "baseline", "assistant.md"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	dir := filepath.Join(lab.root, "design", "workflows", "roles")
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "assistant.md"), append(file, "\n"+added+"\n"...), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	session := c.Session
+	if c, err = lab.assist(c.ID, "And now?"); err != nil {
+		t.Fatal(err)
+	}
+	second := lab.turnGiven(2)
+	for _, want := range []string{added, "--resume " + session, "--system-prompt-snapshot off"} {
+		if !strings.Contains(second, want) {
+			t.Errorf("the turn after the change was not given %q:\n%s", want, second)
+		}
+	}
+	if c.Session != session || len(c.Messages) != 4 || c.Messages[0].Text != "What is in progress?" || c.Messages[1].Text != "The answer." || c.Messages[2].Text != "And now?" {
+		t.Errorf("the conversation = %+v, want session %s and both exchanges", c, session)
+	}
+}
+
 // ADR-0373 § 5, ADR-0348: while a turn runs, the HTTP MCP server finds its
 // run by the credential it was handed, and the run runs; once it ended, the
 // run no longer runs, so the credential admits no one. The conversation
