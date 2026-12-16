@@ -2,7 +2,7 @@
 id: D-0632
 title: "A workflow rule's check gives one refusal text and one warning text, the same words on any transition that lists it, and the transition's severity picks which; criteria-ticked alone keeps two of its own"
 kind: decision
-sources: [S-0738, S-0906, I-0403]
+sources: [S-0738, S-0906, I-0403, S-0969]
 topics: [flai, go, code, workflow]
 paths: [flai/internal/workitem/rules.go, flai/internal/workflow/rules.go, design/system/workflow.md]
 date: 2026-11-15
@@ -24,6 +24,8 @@ S-0906 was that story, the fix of I-0403. Each move rule's text now names the st
 
 > Fix as the planner proposed: each move rule names c.to. no-open-question says 'before <state>', so the baseline's words are unchanged.
 
-`design/system/workflow.md` now states that a move rule's refusal or warning names the state the move goes to. What still holds from S-0738: a rule has one refusal text and one warning text, the transition's severity picks which, and `criteria-ticked` alone keeps two of its own. A test of a rule's words reads the text for the state it moves into. Where code matches these words is D-0721.
+`design/system/workflow.md` now states that a move rule's refusal or warning names the state the move goes to. What still holds from S-0738: a rule has one refusal text and one warning text, the transition's severity picks which, and `criteria-ticked` alone keeps two of its own. A test of a rule's words reads the text for the state it moves into.
 
-Sources: S-0738's narrative, `wip/archive/agents/S-0738.md`, § Decisions; S-0906's narrative, `wip/archive/agents/S-0906.md`, § Decisions; I-0403.
+S-0969 (ADR-0379) kept that shape and changed what `criteria-ticked` says. Its refusal on a move into a state of the `accepted` kind is still "has unchecked acceptance criteria". Its refusal on any other move names the criteria neither ticked nor waived and how to tick or waive them. The refusal on such a move and the warning both end with what the kluster namespace shows, where the transition also names `kluster-verified`. No code finds the warning by its words any more (D-0721).
+
+Sources: S-0738's narrative, `wip/archive/agents/S-0738.md`, § Decisions; S-0906's narrative, `wip/archive/agents/S-0906.md`, § Decisions; S-0969's narrative, `wip/archive/agents/S-0969.md`, § Decisions; I-0403.

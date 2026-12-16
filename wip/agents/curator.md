@@ -1,9 +1,9 @@
 ---
 kind: curator
-accrued_cost: 542.5256
-accrued_seconds: 91259
-tasks_completed: 394
-last_run: 2026-12-15T20:22:12Z
+accrued_cost: 544.0463
+accrued_seconds: 91504
+tasks_completed: 395
+last_run: 2026-12-15T22:32:57Z
 ---
 
 # Curator activity
@@ -3162,3 +3162,11 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: D-0470, D-0554, D-0629, D-0631, D-0634, D-0635, D-0636, D-0639, D-0640, D-0641, D-0643
 - Seconds: 303
 - Cost: 1.0119 USD, estimated
+
+### 2026-12-15T22:32:57Z
+
+- Summary: I merged S-0969 into D-0554, D-0632, and D-0721, then absorbed D-0721 into `design/system/kluster.md` § The move to review, since S-0969 removed the code it described; I wrote no new entries, as S-0969's other decisions were already in ADR-0379 or too minor to keep, and `flai digest compact` compacted none.
+- Trigger: accepted S-0969
+- Items: D-0554, D-0632, D-0679, D-0721
+- Seconds: 245
+- Cost: 1.5207 USD, estimated

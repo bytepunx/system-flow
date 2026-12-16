@@ -1,9 +1,9 @@
 ---
 kind: orchestrator
-accrued_cost: 2458.5332
-accrued_seconds: 1614891
-tasks_completed: 5356
-last_run: 2026-12-15T22:03:50Z
+accrued_cost: 2458.8039
+accrued_seconds: 1614932
+tasks_completed: 5358
+last_run: 2026-12-15T22:30:04Z
 ---
 
 # Orchestrator activity
@@ -37532,6 +37532,20 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: none
 - Seconds: 24
 - Cost: 0.4113 USD, estimated
+
+### 2026-12-15T22:29:42Z
+
+- Summary: Published S-0969 under the threshold policy (count 1 at or over the threshold of 1; value 150 USD/week against 1000): flai 1.122.6 to 1.122.7 (flai/v1.122.7), flaiover 0.74.3 to 0.74.4 (flaiover/v0.74.4), template 1.1.76 to 1.1.77 (system-flow-template v1.1.77, 89dee3f); pushed, no warnings
+- Items: S-0969
+- Seconds: 19
+- Cost: 0.0649 USD, estimated
+
+### 2026-12-15T22:30:04Z
+
+- Summary: S-0969 is released and pushed, with no warnings. The threshold policy was met: 1 accepted story was unreleased, against a count threshold of 1.
+- Items: none
+- Seconds: 22
+- Cost: 0.2058 USD, estimated
 
 ## Refusals
 
