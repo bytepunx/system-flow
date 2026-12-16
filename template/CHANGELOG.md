@@ -2,11 +2,12 @@
 
 ## Unreleased
 
+- S-0972 The assistant's role file grants `roles.assistant.permissions.run_commands`, off until you turn it on or allow it for a message: its shell commands may then change files in any folder on the host, but not those that hold its permissions, the host's settings, or git's records. `run_scripts` governs the script files of `python3`, `node`, and other interpreters too. `flai upgrade` brings the role file. Upgrade flai to the release that carries S-0972 with it: an older flai does not know the permission and reports the file (minor, ADR-0382).
+
 ## 1.1.79 - 2026-12-16
 
 - S-0973 Let the assistant import a repository as a flai project while its import_projects permission is on (patch).
 - S-0973 The assistant imports a repository as a flai project while `roles.assistant.permissions.import_projects` is on: its role file, `design/workflows/roles/assistant.md`, grants `git clone` and `flai import` below the folders you named with `flai serve import add`, and nowhere else. `flai upgrade` brings it; a setting turned on before that allows nothing. Upgrade flai to the release that carries S-0973 with it, since an older `flai check` reports the new entry as an error
-- S-0972 The assistant's role file grants `roles.assistant.permissions.run_commands`, off until you turn it on or allow it for a message: its shell commands may then change files in any folder on the host, but not those that hold its permissions, the host's settings, or git's records. `run_scripts` governs the script files of `python3`, `node`, and other interpreters too. `flai upgrade` brings the role file. Upgrade flai to the release that carries S-0972 with it: an older flai does not know the permission and reports the file (minor, ADR-0382).
 
 ## 1.1.78 - 2026-12-16
 
