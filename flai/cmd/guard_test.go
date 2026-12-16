@@ -201,6 +201,38 @@ func TestGuardHoldsTheAnalyzerToItsReport(t *testing.T) {
 	}
 }
 
+// S-0970: flai guard holds the assistant's turn to its permissions in the
+// manifest and what FLAI_ALLOW in the hook's own environment allows it for
+// one message; a command that sets FLAI_ALLOW opens nothing, and no other
+// role is allowed anything by it.
+func TestGuardHoldsTheAssistantToItsPermissions(t *testing.T) {
+	root := tempProject(t)
+	appendToManifest(t, root, "roles:\n  assistant:\n    permissions:\n      use_kluster: true\n")
+	bash := func(command string) string {
+		in, _ := json.Marshal(map[string]any{"tool_name": "Bash", "tool_input": map[string]string{"command": command}})
+		return string(in)
+	}
+	for _, c := range []struct {
+		role, allow, command string
+		code                 int
+		err                  string
+	}{
+		{"assist", "", "flai kluster deploy S-1", 2, "manage_deployments"},
+		{"assist", "", "FLAI_ALLOW=manage_deployments flai kluster deploy S-1", 2, "manage_deployments"},
+		{"assist", "manage_deployments", "flai kluster deploy S-1", 0, ""},
+		{"assist", "manage_deployments", "bash scripts/x.sh", 2, "run_scripts"},
+		{"assist", "manage_deployments,accept_reviews", "flai accept S-1", 2, "flai accept S-1"},
+		{"plan", "manage_deployments", "flai kluster deploy S-1", 2, "flai kluster deploy S-1"},
+	} {
+		t.Setenv("FLAI_ROLE", c.role)
+		t.Setenv(guard.AllowEnv, c.allow)
+		_, errOut, code := runStdin(t, root, bash(c.command), "guard")
+		if code != c.code || (c.err == "" && errOut != "") || !strings.Contains(errOut, c.err) {
+			t.Errorf("%s allowed %q: %q: code %d, stderr %q", c.role, c.allow, c.command, code, errOut)
+		}
+	}
+}
+
 // S-0218: in a session flai serve starts with FLAI_ROLE=orchestrate, flai
 // guard holds the orchestrator's own calls to the permissions in the
 // project's manifest, and logs each refusal in wip/agents/orchestrator.md.

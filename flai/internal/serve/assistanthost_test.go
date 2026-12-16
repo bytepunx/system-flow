@@ -48,7 +48,7 @@ func TestAssistantHostSendAnswersOnceTheMessageIsIn(t *testing.T) {
 	lab.hold()
 	h := hostOf(lab, context.Background())
 	request, cancel := context.WithCancel(context.Background())
-	id, err := h.Send(request, "t", lab.root, "", "What is in progress?")
+	id, err := h.Send(request, "t", lab.root, "", "What is in progress?", nil)
 	cancel()
 	if err != nil {
 		t.Fatal(err)
@@ -80,7 +80,7 @@ func TestAssistantHostRefusedSendWritesNothing(t *testing.T) {
 	lab := assistantLab(t)
 	lab.cfg.Assistant = false
 	h := hostOf(lab, context.Background())
-	_, err := h.Send(context.Background(), "t", lab.root, "", "Hello")
+	_, err := h.Send(context.Background(), "t", lab.root, "", "Hello", nil)
 	var no *hostapi.AssistantRefusal
 	if !errors.As(err, &no) || !strings.Contains(no.Why, "flai serve enable assistant") {
 		t.Fatalf("err = %v, want a refusal saying flai serve enable assistant", err)
@@ -95,7 +95,7 @@ func TestAssistantHostRefusedSendWritesNothing(t *testing.T) {
 	if _, err := os.Stat(filepath.Join(lab.outDir, "turn-1.txt")); err == nil {
 		t.Error("the assistant's harness was started")
 	}
-	if _, err := h.Send(context.Background(), "other", lab.root, "", "Hello"); err == nil || !strings.Contains(err.Error(), "does not serve project other") {
+	if _, err := h.Send(context.Background(), "other", lab.root, "", "Hello", nil); err == nil || !strings.Contains(err.Error(), "does not serve project other") {
 		t.Errorf("a project not served: %v, want an error saying so", err)
 	}
 }
@@ -108,13 +108,13 @@ func TestAssistantHostSendIsRefusedWhileATurnRuns(t *testing.T) {
 	lab := assistantLab(t)
 	lab.hold()
 	h := hostOf(lab, context.Background())
-	id, err := h.Send(context.Background(), "t", lab.root, "", "Hold on")
+	id, err := h.Send(context.Background(), "t", lab.root, "", "Hold on", nil)
 	if err != nil {
 		t.Fatal(err)
 	}
 	lab.turnRunning(id)
 	var no *hostapi.AssistantRefusal
-	if _, err := h.Send(context.Background(), "t", lab.root, id, "And now?"); !errors.As(err, &no) || !strings.Contains(no.Why, "a turn runs in conversation "+id) || !strings.Contains(no.Why, "wait for its reply") {
+	if _, err := h.Send(context.Background(), "t", lab.root, id, "And now?", nil); !errors.As(err, &no) || !strings.Contains(no.Why, "a turn runs in conversation "+id) || !strings.Contains(no.Why, "wait for its reply") {
 		t.Errorf("a send while the turn runs: %v, want a refusal saying to wait for its reply", err)
 	}
 
@@ -127,14 +127,14 @@ func TestAssistantHostSendIsRefusedWhileATurnRuns(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := h.Send(context.Background(), "t", lab.root, waiting.ID, "Me too"); !errors.As(err, &no) || !strings.Contains(no.Why, "waits for its turn or runs one") {
+	if _, err := h.Send(context.Background(), "t", lab.root, waiting.ID, "Me too", nil); !errors.As(err, &no) || !strings.Contains(no.Why, "waits for its turn or runs one") {
 		t.Errorf("a send while a message holds the turn lock: %v, want a refusal saying a message waits", err)
 	}
 	unlock()
 	if c, _ := s.Get(waiting.ID); len(c.Messages) != 1 {
 		t.Errorf("a refused message was written: %+v", c.Messages)
 	}
-	if _, err := h.Send(context.Background(), "t", lab.root, "c-20261212T230000Z-abcdef", "Hello"); !errors.Is(err, assistant.ErrNotFound) {
+	if _, err := h.Send(context.Background(), "t", lab.root, "c-20261212T230000Z-abcdef", "Hello", nil); !errors.Is(err, assistant.ErrNotFound) {
 		t.Errorf("an unknown conversation: %v, want ErrNotFound", err)
 	}
 	lab.releaseTurn()
@@ -150,7 +150,7 @@ func TestAssistantHostDeleteIsRefusedWhileATurnRuns(t *testing.T) {
 	lab := assistantLab(t)
 	lab.hold()
 	h := hostOf(lab, context.Background())
-	id, err := h.Send(context.Background(), "t", lab.root, "", "Hold on")
+	id, err := h.Send(context.Background(), "t", lab.root, "", "Hold on", nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -176,7 +176,7 @@ func TestAssistantHostTurnEndsWithItsProject(t *testing.T) {
 	lab.hold()
 	life, stop := context.WithCancel(context.Background())
 	h := hostOf(lab, life)
-	id, err := h.Send(context.Background(), "t", lab.root, "", "Hold on")
+	id, err := h.Send(context.Background(), "t", lab.root, "", "Hold on", nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -191,7 +191,25 @@ func TestAssistantHostTurnEndsWithItsProject(t *testing.T) {
 		t.Errorf("conversation once its project stopped = %+v, want flai's word that the turn ended", c)
 	}
 	var no *hostapi.AssistantRefusal
-	if _, err := h.Send(context.Background(), "t", lab.root, id, "Again"); !errors.As(err, &no) || !strings.Contains(no.Why, "flai serve is stopping") {
+	if _, err := h.Send(context.Background(), "t", lab.root, id, "Again", nil); !errors.As(err, &no) || !strings.Contains(no.Why, "flai serve is stopping") {
 		t.Errorf("a send once flai serve stopped: %v, want a refusal saying it is stopping", err)
 	}
+}
+
+// S-0970: the dashboard's send allows permissions for its turn as the
+// command does, and one that is no permission of the assistant's is refused.
+func TestAssistantHostSendAllowsForItsTurn(t *testing.T) {
+	lab := assistantLab(t)
+	h := hostOf(lab, context.Background())
+	var no *hostapi.AssistantRefusal
+	if _, err := h.Send(context.Background(), "t", lab.root, "", "Publish", []string{"publish_releases"}); !errors.As(err, &no) || !strings.Contains(no.Why, "publish_releases") {
+		t.Errorf("err = %v, want a refusal naming publish_releases", err)
+	}
+	if _, err := h.Send(context.Background(), "t", lab.root, "", "Run it", []string{"run_scripts"}); err != nil {
+		t.Fatal(err)
+	}
+	if given := lab.turnGiven(1); !strings.Contains(given, "\nallow: run_scripts\n") {
+		t.Errorf("the turn was not told what its message allows:\n%s", given)
+	}
+	h.wait()
 }

@@ -80,6 +80,11 @@ type Request struct {
 	// prompt word for word (ADR-0373 § 4); empty for any other agent, which
 	// roleEnv refuses one.
 	Message string `json:"message,omitempty"`
+	// Allowed are the assistant's permissions the operator allowed for the
+	// message the turn answers, which its environment names for flai guard
+	// (S-0970); empty for any other agent, which roleEnv refuses them. Never
+	// read from a start request.
+	Allowed []string `json:"-"`
 	// RoleFile is the role file of a role the project defines (ADR-0207),
 	// when the agent runs as one: its name, its verb, the items it takes,
 	// its harness definition, and its body (S-0417). Name is then RoleAgent
@@ -1025,6 +1030,9 @@ func roleEnv(r Request) ([]string, error) {
 	if r.Message != "" && (r.RoleFile != nil || r.Role != conventions.RoleAssist) {
 		return nil, fmt.Errorf("only the assistant is started with the operator's message; start this agent without one")
 	}
+	if len(r.Allowed) > 0 && (r.RoleFile != nil || r.Role != conventions.RoleAssist) {
+		return nil, fmt.Errorf("only the assistant is allowed a permission for one message; start this agent without %s", strings.Join(r.Allowed, ", "))
+	}
 	if r.RoleFile != nil {
 		return definedEnv(r)
 	}
@@ -1041,6 +1049,9 @@ func roleEnv(r Request) ([]string, error) {
 		return nil, fmt.Errorf("the assistant was given story %s to work; it answers the operator and works no story of its own, so start its turn with none", r.Story)
 	case r.Role == conventions.RoleAssist && r.Item != "":
 		return nil, fmt.Errorf("the assistant was given %s; it answers the operator about the whole project, so start its turn with no item", r.Item)
+	case r.Role == conventions.RoleAssist && len(r.Allowed) > 0:
+		// guard.AllowEnv, which flai guard reads in the hook's environment
+		return []string{"FLAI_ROLE=" + r.Role, "FLAI_ALLOW=" + strings.Join(r.Allowed, ",")}, nil
 	case r.Role == conventions.RoleAssist:
 		return []string{"FLAI_ROLE=" + r.Role}, nil
 	case !slices.Contains(conventions.StrategicRoles, r.Role):

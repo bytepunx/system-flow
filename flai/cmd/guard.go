@@ -310,6 +310,33 @@ refusal says that the curator writes digest entries only with flai digest
 new, edit, absorb, cited, and compact. The curator's sub-agents are held
 as any sub-agent is.
 
+In an assistant turn, one flai starts with FLAI_ROLE=assist, the session's
+own calls are held to assistant.md (ADR-0373, S-0970): besides what a
+sub-agent may do, it writes draft stories, epics, tasks, edits, threads, and
+issues, blocks and unblocks an item, sets touches, and moves an item to
+backlog. Each permission under roles.assistant.permissions in
+system-flow.yaml allows more, while it is on or while the operator allowed
+it for the message the turn answers: use_kluster flai kluster up, down, env,
+exec, and log; manage_deployments flai kluster deploy, promote, and
+teardown, flai checks run, and the MCP tools kluster_deploy, kluster_checks,
+and kluster_teardown; run_scripts a shell script run from a file, but the
+project's scripts/flai.sh, which needs none; plan_backlog_epics and
+plan_backlog_stories the planner on an epic or a story;
+set_cost_of_delay cost of delay inputs; finalize_drafts finalizing a draft
+and creating a story that is not one; promote_to_ready a move to ready; and
+order_ready flai order --by <policy> --apply. What the operator allowed for
+one message is in FLAI_ALLOW, names joined by commas, which flai sets on the
+turn's process and the guard reads in the hook's own environment, so that
+the assistant cannot allow itself anything. A refusal for want of a
+permission tells it to ask the operator for it in its answer. Whatever its
+permissions, the kluster program, the cluster's own kubeconfig, a file
+edit, git's writes, an acceptance, a release, and the host configuration
+are refused it.
+
+No sub-agent, and no session flai serve starts, runs flai assistant or asks
+flai hostapi for an assistant method (S-0970): the conversations are the
+operator's, and a message in one has the assistant act for them.
+
 No sub-agent, planner, orchestrator, analyzer, or curator starts the
 analyzer or the curator: the MCP tools analyze and curate and flai analyze
 and curate are refused to each, as the MCP tool plan is.
@@ -417,6 +444,10 @@ neither is set, a file edit does not run it.`,
 func guardFor(root *cobra.Command) guard.Guard {
 	g := guard.Guard{Role: os.Getenv("FLAI_ROLE"), Story: os.Getenv("FLAI_STORY"), Served: os.Getenv(guard.StartedByEnv) == guard.StartedByServe,
 		Agent: os.Getenv("FLAI_AGENT"), Session: os.Getenv("FLAI_SESSION"), Item: os.Getenv("FLAI_ITEM"), NoValue: noValueFlags(root)}
+	if g.Role == guard.RoleAssist {
+		// the hook's environment is the harness's, which flai set for the turn
+		g.Allowed = guard.AllowedIn(os.Getenv(guard.AllowEnv))
+	}
 	for _, sub := range root.Commands() {
 		g.Commands = append(g.Commands, sub.Name())
 	}

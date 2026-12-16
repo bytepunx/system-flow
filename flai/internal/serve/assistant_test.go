@@ -9,6 +9,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"testing"
 	"time"
@@ -39,7 +40,7 @@ func assistantLab(t *testing.T) *agentLab {
 		"n=$(cat \"$d/count\" 2>/dev/null || echo 0); n=$((n+1)); echo \"$n\" > \"$d/count\"\n" +
 		"session=''; prev=''\n" +
 		"for a in \"$@\"; do case \"$prev\" in --session-id|--resume) session=\"$a\";; esac; prev=\"$a\"; done\n" +
-		"{ echo \"args: $*\"; echo \"agent: $FLAI_AGENT\"; echo \"role: $FLAI_ROLE\"; echo \"by: $FLAI_STARTED_BY\"; echo \"mcp: ${FLAI_MCP_URL-unset} ${FLAI_MCP_TOKEN-unset}\"; } > \"$d/turn-$n.tmp\"\n" +
+		"{ echo \"args: $*\"; echo \"agent: $FLAI_AGENT\"; echo \"role: $FLAI_ROLE\"; echo \"by: $FLAI_STARTED_BY\"; echo \"allow: ${FLAI_ALLOW-unset}\"; echo \"mcp: ${FLAI_MCP_URL-unset} ${FLAI_MCP_TOKEN-unset}\"; } > \"$d/turn-$n.tmp\"\n" +
 		"mv \"$d/turn-$n.tmp\" \"$d/turn-$n.txt\"\n" +
 		"while [ -f \"$d/hold\" ] && [ ! -f \"$d/release\" ]; do sleep 0.05; done\n" +
 		"touch \"$d/ended-$$\"\n" +
@@ -105,7 +106,7 @@ func TestAnAssistantTurnAnswersAndIsRecordedWithItsCredential(t *testing.T) {
 		t.Fatal(err)
 	}
 	given := lab.turnGiven(1)
-	if len(c.Messages) != 2 || c.Messages[0].Author != assistant.AuthorOperator || lastMessage(c) != (assistant.Message{Author: assistant.AuthorAssistant, Text: "The answer.", At: lastMessage(c).At}) {
+	if len(c.Messages) != 2 || c.Messages[0].Author != assistant.AuthorOperator || !reflect.DeepEqual(lastMessage(c), assistant.Message{Author: assistant.AuthorAssistant, Text: "The answer.", At: lastMessage(c).At}) {
 		t.Fatalf("messages = %+v, want the operator's and the assistant's reply", c.Messages)
 	}
 	if c.Session == "" || !strings.Contains(given, "--session-id "+c.Session) || strings.Contains(given, "--resume") {
@@ -437,5 +438,38 @@ func TestReadTurnEnd(t *testing.T) {
 	}
 	if end, err := readTurnEnd(path); err != nil || end.found {
 		t.Errorf("end = %+v, %v; want no result found", end, err)
+	}
+}
+
+// S-0970: a permission the operator allows for a message is in the
+// environment of the turn that answers it, for flai guard, and the journal
+// names it; the next turn has none, nor one flai serve itself was started
+// with; and a name that is no permission of the assistant's writes nothing.
+func TestAnAssistantTurnIsToldWhatItsMessageAllows(t *testing.T) {
+	t.Setenv("FLAI_ALLOW", "run_scripts")
+	lab := assistantLab(t)
+	e := Entry{Key: "t", Name: "t", Root: lab.root}
+	var no *Refused
+	if _, err := Assist(context.Background(), lab.o, e, "", "Accept it", "accept_reviews"); !errors.As(err, &no) || !strings.Contains(err.Error(), "accept_reviews") || !strings.Contains(err.Error(), "use_kluster") {
+		t.Errorf("a name that is not the assistant's: %v, want a refusal naming it and those there are", err)
+	}
+	if list, err := AssistantStore(lab.o, e).List(); err != nil || len(list) != 0 {
+		t.Fatalf("the refused message wrote %+v, %v", list, err)
+	}
+	c, err := Assist(context.Background(), lab.o, e, "", "Deploy it", "manage_deployments", "use_kluster")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if given := lab.turnGiven(1); !strings.Contains(given, "\nallow: use_kluster,manage_deployments\n") && !strings.Contains(given, "\nallow: manage_deployments,use_kluster\n") {
+		t.Errorf("the turn was not told what its message allows:\n%s", given)
+	}
+	if said := fmt.Sprintf("%+v", lab.entries()); !strings.Contains(said, "the operator allowed it ") || !strings.Contains(said, "manage_deployments") {
+		t.Errorf("the journal does not name what was allowed: %s", said)
+	}
+	if _, err := lab.assist(c.ID, "And now?"); err != nil {
+		t.Fatal(err)
+	}
+	if given := lab.turnGiven(2); !strings.Contains(given, "\nallow: unset\n") {
+		t.Errorf("the next turn was allowed something:\n%s", given)
 	}
 }

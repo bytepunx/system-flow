@@ -27,8 +27,13 @@ func newAssistantCmd(a *app) *cobra.Command {
 		Long: `The project's assistant is an agent you talk to about the project, or about
 an idea before it is an epic or a story (ADR-0373). It answers from the
 project's documents, work items, and threads through the flai MCP tools,
-says where each answer comes from, and asks before any write you did not
-ask for. The text below the marker of its role file,
+says where each answer comes from. It does what you ask, and what a task
+you gave it needs, through flai: it writes work items, threads, and issues,
+and asks when it is unsure. Working with the kluster, deployments, scripts,
+planning, promoting, and ordering need your permission, which you give for
+one message with flai assistant send --allow, or always with flai manifest
+set roles.assistant.permissions.<permission>=true or on the assistant's
+Settings tab in the dashboard. The text below the marker of its role file,
 design/workflows/roles/assistant.md, is the project's own prompt for it.
 
 Your conversations with it are kept in flai serve's state folder on this
@@ -99,8 +104,9 @@ messages with author, text, and at, session, read_at, and turn.`,
 
 func newAssistantSendCmd(a *app) *cobra.Command {
 	var to string
+	var allow []string
 	c := &cobra.Command{
-		Use:   "send [--to <id>] <message...>",
+		Use:   "send [--to <id>] [--allow <permission>]... <message...>",
 		Short: "Send a message to the assistant, in a new conversation or one you name, and print its reply",
 		Long: `Sends <message>, its words joined with spaces, or standard input when it is
 -, to the project's assistant: in the conversation --to names, the id flai
@@ -109,6 +115,15 @@ is the message's first line. It runs the turn that answers in this process
 and waits for it, then prints the reply, and on standard error the
 conversation's id to go on with --to. A message to a conversation in which
 a turn runs waits for that turn to end first.
+
+--allow lets the assistant use a permission that is off in its settings
+(roles.assistant.permissions) for the turn that answers this message, and no
+later one; give it once for each, or several joined by commas:
+  use_kluster, manage_deployments, run_scripts, plan_backlog_epics,
+  plan_backlog_stories, set_cost_of_delay, finalize_drafts, promote_to_ready,
+  order_ready
+The conversation records what you allowed with your message. A name that is
+none of these is refused, and nothing is sent.
 
 The turn runs on assistant.agent with your permissions through the
 project's HTTP MCP server, which must be running. When it fails, flai says
@@ -125,6 +140,7 @@ holds its start.
 --json does.`,
 		Example: `  flai assistant send "What is in progress, and what holds it back?"
   flai assistant send --to c-20261212T100000Z-3fa2c1 "And which story is next?"
+  flai assistant send --to c-20261212T100000Z-3fa2c1 --allow manage_deployments "Yes, deploy S-0042"
   flai assistant send - < question.md
   flai assistant send --json "Summarise the open threads"`,
 		Args: cobra.MinimumNArgs(1),
@@ -139,10 +155,11 @@ holds its start.
 			}
 			ctx, stop := signal.NotifyContext(cmd.Context(), os.Interrupt, syscall.SIGTERM)
 			defer stop()
-			return a.assistantSend(ctx, to, text)
+			return a.assistantSend(ctx, to, text, allow)
 		},
 	}
 	c.Flags().StringVar(&to, "to", "", "the id of the conversation to send to, as flai assistant list shows it; a new conversation when not given")
+	c.Flags().StringSliceVar(&allow, "allow", nil, "a permission of the assistant's to allow for this message alone, such as manage_deployments; repeatable")
 	return c
 }
 
@@ -250,7 +267,11 @@ func (a *app) assistantShow(id string) error {
 	}
 	fmt.Fprintf(a.out, "%s %s\n", c.ID, c.Title)
 	for _, m := range c.Messages {
-		fmt.Fprintf(a.out, "\n[%s] %s\n%s\n", m.Author, m.At.UTC().Format(time.RFC3339), strings.TrimRight(m.Text, "\n"))
+		allowed := ""
+		if len(m.Allowed) > 0 {
+			allowed = " allowing " + strings.Join(m.Allowed, ", ")
+		}
+		fmt.Fprintf(a.out, "\n[%s] %s%s\n%s\n", m.Author, m.At.UTC().Format(time.RFC3339), allowed, strings.TrimRight(m.Text, "\n"))
 	}
 	if turnRuns(c) {
 		fmt.Fprintf(a.out, "\na turn runs (pid %d, since %s): its reply is added once it ends\n", c.Turn.PID, c.Turn.Started.UTC().Format(time.RFC3339))
@@ -261,7 +282,7 @@ func (a *app) assistantShow(id string) error {
 // assistantSend sends text to the assistant in conversation to, or a new
 // one, runs the turn that answers it until it ends or ctx does, and prints
 // the reply or flai's word that the turn failed, which exits 1.
-func (a *app) assistantSend(ctx context.Context, to, text string) error {
+func (a *app) assistantSend(ctx context.Context, to, text string, allow []string) error {
 	repo, err := a.project()
 	if err != nil {
 		return err
@@ -272,7 +293,7 @@ func (a *app) assistantSend(ctx context.Context, to, text string) error {
 			fmt.Fprintf(a.errOut, "a turn runs in conversation %s (pid %d): this message waits for it to end\n", to, c.Turn.PID)
 		}
 	}
-	c, err := serve.Assist(ctx, o, e, to, text)
+	c, err := serve.Assist(ctx, o, e, to, text, allow...)
 	if c.ID == "" {
 		return assistantRule(err)
 	}

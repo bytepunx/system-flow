@@ -13,6 +13,7 @@ import (
 
 	"github.com/bytepunx/system-flow/flai/internal/assistant"
 	"github.com/bytepunx/system-flow/flai/internal/channel"
+	"github.com/bytepunx/system-flow/flai/internal/manifest"
 )
 
 // fakeAssistant is Host.Assistant over fixed answers: off is Check's, sendID
@@ -22,14 +23,14 @@ type fakeAssistant struct {
 	sendID    string
 	sendErr   error
 	deleteErr error
-	sent      []string // each Send, as key, root, id, and text
+	sent      []string // each Send, as key, root, id, text, and what it allows
 	deleted   []string // each Delete, as key, root, and id
 }
 
 func (f *fakeAssistant) Check(string, string) error { return f.off }
 
-func (f *fakeAssistant) Send(_ context.Context, key, root, id, text string) (string, error) {
-	f.sent = append(f.sent, strings.Join([]string{key, root, id, text}, " "))
+func (f *fakeAssistant) Send(_ context.Context, key, root, id, text string, allow []string) (string, error) {
+	f.sent = append(f.sent, strings.Join(append([]string{key, root, id, text}, allow...), " "))
 	return f.sendID, f.sendErr
 }
 
@@ -325,5 +326,58 @@ func TestAssistantReadMarksReadAtTheTimeGivenOrNow(t *testing.T) {
 	}
 	if len(journal) != 5 || journal[0].Outcome != "done" || journal[0].Detail != "marked conversation "+c.ID+" with the assistant read" {
 		t.Errorf("journal: %+v", journal)
+	}
+}
+
+// S-0970: assistant.list answers the assistant's permissions with what each
+// means and whether the manifest has it on, none while it is off, so that the
+// operator can allow one that is off; assistant.send passes on what a message
+// allows, and refuses a name that is none of them as invalid.
+func TestAssistantPermissionsAreListedAndAllowedForAMessage(t *testing.T) {
+	p, serve := shipyard(t), t.TempDir()
+	path := filepath.Join(p.Root, manifest.File)
+	data, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(path, append(data, "roles:\n  assistant:\n    permissions:\n      use_kluster: true\n"...), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	on := true
+	journal := []Entry{}
+	a := &fakeAssistant{sendID: "c-1"}
+	host := assistantHost(&on, &journal, a, serve)
+	var got AssistantList
+	if e := ask(t, host, p, "assistant.list", `{}`, &got); e != nil {
+		t.Fatal(e)
+	}
+	var names []string
+	for _, perm := range got.Permissions {
+		names = append(names, perm.Name)
+		if perm.On != (perm.Name == "use_kluster") || perm.Key != "roles.assistant.permissions."+perm.Name || perm.Meaning == "" || perm.Risk == "" {
+			t.Errorf("permission %+v, want its key, its meaning, its risk, and on only for use_kluster", perm)
+		}
+	}
+	if strings.Join(names, " ") != strings.Join(manifest.AssistantPermissions, " ") {
+		t.Errorf("permissions %q, want %q", names, manifest.AssistantPermissions)
+	}
+
+	if e := ask(t, host, p, "assistant.send", assistantWrite(1, `"text":"Deploy","allow":["manage_deployments"]`), nil); e != nil {
+		t.Fatal(e)
+	}
+	if want := "shipyard " + p.Root + "  Deploy manage_deployments"; len(a.sent) != 1 || a.sent[0] != want {
+		t.Errorf("sent %q, want %q", a.sent, want)
+	}
+	if e := ask(t, host, p, "assistant.send", assistantWrite(2, `"text":"Accept","allow":["accept_reviews"]`), nil); e == nil || e.Code != channel.CodeInvalidParams || !strings.Contains(e.Message, "accept_reviews") {
+		t.Errorf("a name that is not the assistant's: %v, want invalid params naming it", e)
+	}
+	if len(a.sent) != 1 {
+		t.Errorf("the refused message was sent: %q", a.sent)
+	}
+
+	a.off = errors.New("off")
+	var off map[string]json.RawMessage
+	if e := ask(t, host, p, "assistant.list", `{}`, &off); e != nil || string(off["permissions"]) != "[]" {
+		t.Errorf("off: %s %v, want no permissions", off["permissions"], e)
 	}
 }

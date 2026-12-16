@@ -20,6 +20,7 @@ import (
 
 	"github.com/bytepunx/system-flow/flai/internal/assistant"
 	"github.com/bytepunx/system-flow/flai/internal/channel"
+	"github.com/bytepunx/system-flow/flai/internal/manifest"
 	"github.com/bytepunx/system-flow/flai/internal/proc"
 )
 
@@ -43,7 +44,10 @@ type AssistantHost interface {
 	// message sent to it holds its turn lock, saying to wait for its reply;
 	// an id the store has no conversation for is an error wrapping
 	// assistant.ErrNotFound.
-	Send(ctx context.Context, key, root, id, text string) (string, error)
+	//
+	// allow are the assistant's permissions the operator allows for that
+	// turn alone, beyond those on in its settings (S-0970).
+	Send(ctx context.Context, key, root, id, text string, allow []string) (string, error)
 	// Delete deletes conversation id of the project from the host as
 	// serve.DeleteConversation does: its file, its turns' cache folder,
 	// logs, and record. It is refused, as an *AssistantRefusal, while Check
@@ -71,6 +75,36 @@ type AssistantList struct {
 	// Conversations are the project's conversations, the newest activity
 	// first; empty while the assistant is off.
 	Conversations []AssistantSummary `json:"conversations"`
+	// Permissions are the assistant's permissions, in the order the settings
+	// list them, so that the operator can allow one that is off for a
+	// message; empty while the assistant is off (S-0970).
+	Permissions []AssistantPermission `json:"permissions"`
+}
+
+// AssistantPermission is one of the assistant's permissions as
+// assistant.list answers it.
+type AssistantPermission struct {
+	// Name is what assistant.send's allow names it by, and Key its setting in
+	// the manifest.
+	Name string `json:"name"`
+	Key  string `json:"key"`
+	// On is whether its setting is on, so that it needs no allowing.
+	On bool `json:"on"`
+	// Meaning is what it lets the assistant do, and Risk what can go wrong.
+	Meaning string `json:"meaning"`
+	Risk    string `json:"risk"`
+}
+
+// assistantPermissions are the assistant's permissions with m's settings.
+func assistantPermissions(m manifest.Manifest) []AssistantPermission {
+	on := m.Roles["assistant"].Permissions
+	out := make([]AssistantPermission, 0, len(manifest.AssistantPermissions))
+	for _, name := range manifest.AssistantPermissions {
+		key := manifest.AssistantPermissionKey(name)
+		s, _ := manifest.SettingFor(key)
+		out = append(out, AssistantPermission{Name: name, Key: key, On: on.Allows(name), Meaning: s.Meaning, Risk: s.Risk})
+	}
+	return out
 }
 
 // AssistantSummary is one conversation as assistant.list answers it.
@@ -159,7 +193,7 @@ func assistantListDo(_ context.Context, host Host, p channel.Project, _ json.Raw
 	if e != nil {
 		return nil, e
 	}
-	out := AssistantList{On: true, Conversations: []AssistantSummary{}}
+	out := AssistantList{On: true, Conversations: []AssistantSummary{}, Permissions: []AssistantPermission{}}
 	if err := a.Check(p.Key, p.Root); err != nil {
 		out.On, out.Why = false, hostRelative(p.Root, err.Error())
 		return out, nil
@@ -168,6 +202,11 @@ func assistantListDo(_ context.Context, host Host, p channel.Project, _ json.Raw
 	if err != nil {
 		return nil, failed(fmt.Errorf("list the project's conversations with its assistant: %w; check that flai serve's state folder can be read", err))
 	}
+	m, err := manifest.Load(filepath.Join(p.Root, manifest.File))
+	if err != nil {
+		return nil, failed(errors.New(hostRelative(p.Root, err.Error())))
+	}
+	out.Permissions = assistantPermissions(m)
 	for _, c := range list {
 		sum := AssistantSummary{ID: c.ID, Title: c.Title, Updated: c.Updated, Unread: c.Unread(), Running: turnRuns(c)}
 		if n := len(c.Messages); n > 0 {
@@ -228,10 +267,13 @@ func assistantGetDo(_ context.Context, host Host, p channel.Project, raw json.Ra
 }
 
 // assistantSendIn is what assistant.send asks for: the conversation, or none
-// for a new one, and the operator's message.
+// for a new one, the operator's message, and what they allow for its turn.
 type assistantSendIn struct {
 	ID   string `json:"id"`
 	Text string `json:"text"`
+	// Allow are the assistant's permissions allowed for the turn that
+	// answers the message, by name.
+	Allow []string `json:"allow"`
 }
 
 // assistantSendParams checks assistant.send's params.
@@ -248,6 +290,11 @@ func assistantSendParams(raw json.RawMessage) (assistantSendIn, *channel.Error) 
 	if strings.TrimSpace(in.Text) == "" {
 		return in, bad("text is the message to send the assistant, and it is empty: write what to ask")
 	}
+	allowed, err := manifest.CheckAllowed(in.Allow)
+	if err != nil {
+		return in, bad("%v", err)
+	}
+	in.Allow = allowed
 	return in, nil
 }
 
@@ -272,7 +319,7 @@ func assistantSendDo(ctx context.Context, host Host, p channel.Project, raw json
 			return nil, &channel.Error{Code: Rule, Message: fmt.Sprintf("a turn runs in conversation %s, since %s: wait for its reply, then send the message again", in.ID, c.Turn.Started.UTC().Format(time.RFC3339))}
 		}
 	}
-	id, err := a.Send(ctx, p.Key, p.Root, in.ID, in.Text)
+	id, err := a.Send(ctx, p.Key, p.Root, in.ID, in.Text, in.Allow)
 	if err != nil {
 		return nil, assistantErr(p, in.ID, err)
 	}

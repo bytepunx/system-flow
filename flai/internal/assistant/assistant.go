@@ -23,6 +23,8 @@ type TurnRequest struct {
 	Message      string
 	Session      string
 	Resume       bool
+	// Allowed are the permissions the operator allowed for this turn alone.
+	Allowed []string
 }
 
 // TurnResult is how a turn ended: its final text, the assistant's reply,
@@ -74,6 +76,10 @@ var ErrTurnHeld = errors.New("the conversation's turn lock is held")
 type SendOptions struct {
 	// Now is the time each write is made at, time.Now when nil.
 	Now func() time.Time
+	// Allowed are the assistant's permissions the operator allows for the
+	// turn that answers the message, and no later one (S-0970). The caller
+	// has checked them (manifest.CheckAllowed).
+	Allowed []string
 	// TurnWait is how long a message to a conversation waits for its turn
 	// lock before it is refused with ErrTurnHeld; with 0 it waits until the
 	// lock is free.
@@ -97,7 +103,7 @@ func SendWith(ctx context.Context, s Store, starter Starter, id, text string, op
 	if err := starter.Check(); err != nil {
 		return Conversation{}, err
 	}
-	c, unlock, err := sendMessage(s, starter, id, text, now, opt.TurnWait)
+	c, unlock, err := sendMessage(s, starter, id, text, opt.Allowed, now, opt.TurnWait)
 	if err != nil {
 		return Conversation{}, err
 	}
@@ -105,7 +111,7 @@ func SendWith(ctx context.Context, s Store, starter Starter, id, text string, op
 	if opt.Sent != nil {
 		opt.Sent(c)
 	}
-	req := TurnRequest{Conversation: c.ID, Message: text, Session: c.Session, Resume: c.Session != ""}
+	req := TurnRequest{Conversation: c.ID, Message: text, Session: c.Session, Resume: c.Session != "", Allowed: opt.Allowed}
 	var marked error
 	res := starter.Run(ctx, req, func(pid int) {
 		_, marked = s.SetTurn(c.ID, &Turn{Started: now(), PID: pid})
@@ -128,14 +134,15 @@ func SendWith(ctx context.Context, s Store, starter Starter, id, text string, op
 	return c, nil
 }
 
-// sendMessage appends text, the operator's message, to conversation id
+// sendMessage appends text, the operator's message, with what they allowed
+// for its turn, to conversation id
 // under its turn lock, waiting up to wait, or with 0 until it is free, for a
 // turn that runs there, and asks starter to Check again once it has waited;
 // or with no id starts a conversation with it and takes its turn lock. It
 // returns the conversation with the message, and how to release the lock.
-func sendMessage(s Store, starter Starter, id, text string, now func() time.Time, wait time.Duration) (Conversation, func(), error) {
+func sendMessage(s Store, starter Starter, id, text string, allowed []string, now func() time.Time, wait time.Duration) (Conversation, func(), error) {
 	if id == "" {
-		c, err := s.Create(text, now())
+		c, err := s.Create(text, now(), allowed...)
 		if err != nil {
 			return Conversation{}, nil, err
 		}
@@ -157,7 +164,7 @@ func sendMessage(s Store, starter Starter, id, text string, now func() time.Time
 		unlock()
 		return Conversation{}, nil, err
 	}
-	c, err := s.Append(id, Message{Author: AuthorOperator, Text: text, At: now()})
+	c, err := s.Append(id, Message{Author: AuthorOperator, Text: text, At: now(), Allowed: allowed})
 	if err != nil {
 		unlock()
 		return Conversation{}, nil, err

@@ -101,6 +101,24 @@ const assistantPermissionsKey = "roles.assistant.permissions"
 // AssistantPermissionKey is the manifest key of the assistant's permission p.
 func AssistantPermissionKey(p string) string { return assistantPermissionsKey + "." + p }
 
+// CheckAllowed is the permissions allow names, each once in the order of
+// AssistantPermissions, as the operator allows them to the assistant for one
+// message (S-0970), or an error naming the first that is none of them.
+func CheckAllowed(allow []string) ([]string, error) {
+	for _, p := range allow {
+		if !slices.Contains(AssistantPermissions, p) {
+			return nil, fmt.Errorf("%q is not a permission of the assistant's, so it cannot be allowed for a message; give one of %s", p, strings.Join(AssistantPermissions, ", "))
+		}
+	}
+	var out []string
+	for _, p := range AssistantPermissions {
+		if slices.Contains(allow, p) {
+			out = append(out, p)
+		}
+	}
+	return out, nil
+}
+
 // PermissionNames are the keys of orchestration.permissions, in the order
 // they are listed to the operator.
 var PermissionNames = []string{PermitPlanBacklogEpics, PermitPlanBacklogStories, PermitSetCostOfDelay, PermitFinalizeDrafts, PermitPromoteToReady, PermitOrderReady, PermitAnswerThreads, PermitConfirmAfter, PermitAcceptReviews, PermitPublish, PermitEditSubprojects}

@@ -208,7 +208,7 @@ func TestAssistantSendRunsATurnAndPrintsItsReply(t *testing.T) {
 	answer := filepath.Join(bin, "answer")
 	fail := filepath.Join(bin, "fail")
 	for path, script := range map[string]string{
-		answer: "#!/bin/sh\necho '{\"type\":\"result\",\"subtype\":\"success\",\"is_error\":false,\"result\":\"The answer.\",\"session_id\":\"s-1\"}'\n",
+		answer: "#!/bin/sh\necho \"allow: ${FLAI_ALLOW-unset}\" >> \"$0.allow\"\necho '{\"type\":\"result\",\"subtype\":\"success\",\"is_error\":false,\"result\":\"The answer.\",\"session_id\":\"s-1\"}'\n",
 		fail:   "#!/bin/sh\necho 'the harness fell over'\nexit 3\n",
 	} {
 		if err := os.WriteFile(path, []byte(script), 0o755); err != nil {
@@ -251,12 +251,26 @@ func TestAssistantSendRunsATurnAndPrintsItsReply(t *testing.T) {
 		t.Errorf("send --to --json: %d %v %s", code, err, out)
 	}
 
+	// S-0970: --allow allows a permission for this message alone
+	if _, errOut, code := runIn(t, root, "assistant", "send", "--to", id, "--allow", "accept_reviews", "Accept"); code == 0 || !strings.Contains(errOut, "accept_reviews") || !strings.Contains(errOut, "use_kluster") {
+		t.Errorf("--allow of no permission of the assistant's: %d %s", code, errOut)
+	}
+	if _, errOut, code := runIn(t, root, "assistant", "send", "--to", id, "--allow", "use_kluster", "--allow", "run_scripts", "Deploy"); code != 0 {
+		t.Fatalf("send --allow: %d %s", code, errOut)
+	}
+	if said, err := os.ReadFile(answer + ".allow"); err != nil || string(said) != "allow: unset\nallow: unset\nallow: use_kluster,run_scripts\n" {
+		t.Errorf("the turns were told %q, %v; want the third alone allowed", said, err)
+	}
+	if out, _, code := runIn(t, root, "assistant", "show", id); code != 0 || !strings.Contains(out, " allowing use_kluster, run_scripts\nDeploy\n") {
+		t.Errorf("show does not say what the message allowed: %d %s", code, out)
+	}
+
 	runIn(t, root, "serve", "agent", "set", "--", fail)
 	out, _, code = runIn(t, root, "assistant", "send", "--to", id, "Again?")
 	if code != 1 || !strings.HasPrefix(out, "The turn failed: ended (exit 3)") {
 		t.Errorf("a failed turn: %d %s, want flai's word that it failed and exit 1", code, out)
 	}
-	if c, err := store.Get(id); err != nil || len(c.Messages) != 6 || c.Messages[5].Author != assistant.AuthorFlai {
+	if c, err := store.Get(id); err != nil || len(c.Messages) != 8 || c.Messages[7].Author != assistant.AuthorFlai {
 		t.Errorf("after a failed turn the conversation is %+v, %v; want flai's message last", c, err)
 	}
 	if _, errOut, code := runIn(t, root, "assistant", "send", "--to", "c-20260101T000000Z-000000", "Hello"); code == 0 || !strings.Contains(errOut, "flai assistant list") {

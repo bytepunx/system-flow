@@ -9,6 +9,7 @@ import (
 
 	"github.com/bytepunx/system-flow/flai/internal/assistant"
 	"github.com/bytepunx/system-flow/flai/internal/hostapi"
+	"github.com/bytepunx/system-flow/flai/internal/manifest"
 )
 
 // The operator's assistant as flai serve offers it to the dashboard's host
@@ -70,12 +71,16 @@ func (h *assistantHost) Check(key, root string) error {
 // Send sends the operator's text to the project's assistant in conversation
 // id, or with id empty in a new conversation, and answers the conversation's
 // id once the message is in it, while its turn runs on under the project's
-// context. It is refused, as an *hostapi.AssistantRefusal with nothing
+// context, with the permissions allow names allowed for that turn (S-0970). It is refused, as an *hostapi.AssistantRefusal with nothing
 // written, as Assist refuses a turn, and while a turn runs in the
 // conversation or a message sent to it holds its turn lock; an id the store
 // has no conversation for is an error wrapping assistant.ErrNotFound. An
 // error the turn ends with once the id is answered is logged.
-func (h *assistantHost) Send(_ context.Context, key, root, id, text string) (string, error) {
+func (h *assistantHost) Send(_ context.Context, key, root, id, text string, allow []string) (string, error) {
+	allowed, err := manifest.CheckAllowed(allow)
+	if err != nil {
+		return "", &hostapi.AssistantRefusal{Why: err.Error()}
+	}
 	o, e, life, err := h.project(key, root)
 	if err != nil {
 		return "", err
@@ -98,7 +103,7 @@ func (h *assistantHost) Send(_ context.Context, key, root, id, text string) (str
 		defer h.turns.Done()
 		in, conversation := false, id
 		starter := &assistantStarter{l: newLauncher(o, e), o: o, e: e}
-		_, err := assistant.SendWith(life, s, starter, id, text, assistant.SendOptions{Now: o.Now, TurnWait: sendWait, Sent: func(c assistant.Conversation) {
+		_, err := assistant.SendWith(life, s, starter, id, text, assistant.SendOptions{Now: o.Now, TurnWait: sendWait, Allowed: allowed, Sent: func(c assistant.Conversation) {
 			in, conversation = true, c.ID
 			sent <- c.ID
 		}})

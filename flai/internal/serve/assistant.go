@@ -93,16 +93,22 @@ func assistantOn(o Options, e Entry) (AgentConfig, *workitem.Repo, error) {
 // Assist sends the operator's message text to the assistant of project e in
 // conversation id, or with no id in a new conversation, and runs the turn
 // that answers it as this process's child, waiting for it, and for the turn
-// that runs in the conversation before it (assistant.Send). It returns the
+// that runs in the conversation before it (assistant.SendWith). It returns the
 // conversation as the turn left it: its reply, or flai's message that the
 // turn failed, naming its log, last. It is refused, as a *Refused, with
 // nothing written, while CheckAssistant refuses, when nothing can start the
 // assistant's agent, while the project's HTTP MCP server is not running,
 // and while the budget state of the agent's provider holds its start,
-// naming the provider and until.
-func Assist(ctx context.Context, o Options, e Entry, id, text string) (assistant.Conversation, error) {
+// naming the provider and until. allow are the assistant's permissions the
+// operator allows for this turn alone, beyond those on in its settings
+// (S-0970); a name that is none of them is refused so too.
+func Assist(ctx context.Context, o Options, e Entry, id, text string, allow ...string) (assistant.Conversation, error) {
+	allowed, err := manifest.CheckAllowed(allow)
+	if err != nil {
+		return assistant.Conversation{}, refused("%s", err)
+	}
 	s := &assistantStarter{l: newLauncher(o, e), o: o, e: e}
-	return assistant.Send(ctx, AssistantStore(o, e), s, id, text, o.Now)
+	return assistant.SendWith(ctx, AssistantStore(o, e), s, id, text, assistant.SendOptions{Now: o.Now, Allowed: allowed})
 }
 
 // assistantStarter runs the turns of project e's assistant through its
@@ -179,7 +185,7 @@ func (s *assistantStarter) Run(ctx context.Context, req assistant.TurnRequest, s
 		return fail(err)
 	}
 	spec, keys, err := l.startOf(on.cfg, run, on.adapter, on.name, harness.Request{Role: conventions.RoleAssist, Message: req.Message, Root: l.entry.Root, Project: l.entry.Key, Agent: on.agent,
-		Name: run.Agent, Flai: s.cfg.Flai, Session: run.Session, Resume: req.Resume, MCPURLEnv: MCPURLEnv, MCPTokenEnv: MCPTokenEnv, Cache: cache})
+		Name: run.Agent, Flai: s.cfg.Flai, Session: run.Session, Resume: req.Resume, Allowed: req.Allowed, MCPURLEnv: MCPURLEnv, MCPTokenEnv: MCPTokenEnv, Cache: cache})
 	if w := (*imageWait)(nil); errors.As(err, &w) {
 		// a turn is not held for its image job: the operator sends again
 		return fail(fmt.Errorf("the agent images %s: flai serve's image job %s makes them, its log %s; send the message again once it passes", w.why, w.job.ID(), w.job.Log()))
@@ -199,6 +205,9 @@ func (s *assistantStarter) Run(ctx context.Context, req assistant.TurnRequest, s
 	}
 	l.told(run)
 	entry.Outcome, entry.Detail = "done", fmt.Sprintf("started %s for the assistant's turn in conversation %s as %s (pid %d); log %s", run.startedSaid(), req.Conversation, run.Agent, run.PID, run.Log)
+	if len(req.Allowed) > 0 {
+		entry.Detail += "; the operator allowed it " + strings.Join(req.Allowed, ", ") + " for this message"
+	}
 	if l.record != nil {
 		l.record(entry)
 	}

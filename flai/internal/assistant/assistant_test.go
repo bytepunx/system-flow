@@ -3,6 +3,7 @@ package assistant
 import (
 	"context"
 	"errors"
+	"reflect"
 	"slices"
 	"strings"
 	"sync"
@@ -78,7 +79,7 @@ func TestSendStartsAConversationWhoseFirstTurnStartsTheSession(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := st.requests(); len(got) != 1 || got[0] != (TurnRequest{Conversation: c.ID, Message: "What is in progress?"}) {
+	if got := st.requests(); len(got) != 1 || !reflect.DeepEqual(got[0], TurnRequest{Conversation: c.ID, Message: "What is in progress?"}) {
 		t.Fatalf("requests = %+v, want one first turn with no session and no resume", got)
 	}
 	want := []string{"operator: What is in progress?", "assistant: re: What is in progress?"}
@@ -110,7 +111,7 @@ func TestSendResumesTheConversationsSession(t *testing.T) {
 		t.Fatal(err)
 	}
 	reqs := st.requests()
-	if len(reqs) != 2 || reqs[1] != (TurnRequest{Conversation: c.ID, Message: "Second", Session: "s-1", Resume: true}) {
+	if len(reqs) != 2 || !reflect.DeepEqual(reqs[1], TurnRequest{Conversation: c.ID, Message: "Second", Session: "s-1", Resume: true}) {
 		t.Fatalf("requests = %+v, want the second to resume session s-1", reqs)
 	}
 	want := []string{"operator: First", "assistant: re: First", "operator: Second", "assistant: re: Second"}
@@ -332,5 +333,40 @@ func TestSendWithRefusesAHeldTurnLockOnceTurnWaitIsOver(t *testing.T) {
 	}
 	if _, err := SendWith(context.Background(), s, st, "c-20261212T230000Z-abcdef", "Hello", opt); !errors.Is(err, ErrNotFound) || errors.Is(err, ErrTurnHeld) {
 		t.Errorf("err = %v, want ErrNotFound alone", err)
+	}
+}
+
+// S-0970: what the operator allows for a message reaches the turn that
+// answers it and is kept on their message, not on the reply; the next
+// message, which allows nothing, gives its turn nothing.
+func TestAnAllowanceIsForTheTurnThatAnswersItsMessage(t *testing.T) {
+	s, _ := newStore(t)
+	st := answering()
+	c, err := SendWith(context.Background(), s, st, "", "Deploy it", SendOptions{Now: clock(), Allowed: []string{"manage_deployments"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if c, err = SendWith(context.Background(), s, st, c.ID, "And S-0002?", SendOptions{Now: clock()}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err = SendWith(context.Background(), s, st, c.ID, "Yes", SendOptions{Now: clock(), Allowed: []string{"use_kluster", "run_scripts"}}); err != nil {
+		t.Fatal(err)
+	}
+	var given [][]string
+	for _, r := range st.requests() {
+		given = append(given, r.Allowed)
+	}
+	if want := [][]string{{"manage_deployments"}, nil, {"use_kluster", "run_scripts"}}; !reflect.DeepEqual(given, want) {
+		t.Errorf("the turns were allowed %q, want %q", given, want)
+	}
+	if c, err = s.Get(c.ID); err != nil {
+		t.Fatal(err)
+	}
+	var kept [][]string
+	for _, m := range c.Messages {
+		kept = append(kept, m.Allowed)
+	}
+	if want := [][]string{{"manage_deployments"}, nil, nil, nil, {"use_kluster", "run_scripts"}, nil}; !reflect.DeepEqual(kept, want) {
+		t.Errorf("the messages keep %q as allowed, want %q", kept, want)
 	}
 }

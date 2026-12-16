@@ -3255,6 +3255,19 @@ func TestTheAssistantsTurnIsToldItsRoleAlone(t *testing.T) {
 	if want := []string{"FLAI_ROLE=assist"}; err != nil || !slices.Equal(env, want) {
 		t.Errorf("env %q, %v; want %q", env, err, want)
 	}
+	// S-0970: and what the operator allowed for the message
+	allowed := assistReq("hi", nil)
+	allowed.Allowed = []string{"use_kluster", "run_scripts"}
+	env, err = roleEnv(allowed)
+	if want := []string{"FLAI_ROLE=assist", "FLAI_ALLOW=use_kluster,run_scripts"}; err != nil || !slices.Equal(env, want) {
+		t.Errorf("env %q, %v; want %q", env, err, want)
+	}
+	for name, x := range map[string]Request{"story": req(nil), "curator": curateReq("", nil)} {
+		x.Allowed = []string{"use_kluster"}
+		if _, err := roleEnv(x); err == nil || !strings.Contains(err.Error(), "only the assistant is allowed a permission for one message") {
+			t.Errorf("a %s with an allowance: %v", name, err)
+		}
+	}
 	for _, c := range []struct {
 		want string
 		mod  func(*Request)

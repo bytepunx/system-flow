@@ -55,6 +55,10 @@ type Message struct {
 	Author string    `json:"author"`
 	Text   string    `json:"text"`
 	At     time.Time `json:"at"`
+	// Allowed are the permissions the operator allowed the assistant for the
+	// turn that answers the message, beyond those on in its settings; none on
+	// a message by another author (S-0970).
+	Allowed []string `json:"allowed,omitempty"`
 }
 
 // Turn is the turn that runs in a conversation.
@@ -101,8 +105,9 @@ func Open(dir string) Store {
 }
 
 // Create starts a conversation with the operator's first message, sent at
-// now, from which it takes its title.
-func (s Store) Create(text string, now time.Time) (Conversation, error) {
+// now, from which it takes its title; allowed are the permissions they
+// allowed for its turn.
+func (s Store) Create(text string, now time.Time, allowed ...string) (Conversation, error) {
 	if strings.TrimSpace(text) == "" {
 		return Conversation{}, fmt.Errorf("start a conversation in %s: the first message is empty: write what to ask", s.dir)
 	}
@@ -116,7 +121,7 @@ func (s Store) Create(text string, now time.Time) (Conversation, error) {
 			Title:    title(text),
 			Created:  now,
 			Updated:  now,
-			Messages: []Message{{Author: AuthorOperator, Text: text, At: now}},
+			Messages: []Message{{Author: AuthorOperator, Text: text, At: now, Allowed: allowed}},
 		}
 		created, err := s.createNew(c)
 		if err != nil {

@@ -157,8 +157,9 @@ func (l *launcher) withoutForgeTokens(env []string) []string {
 	})
 }
 
-// runMarks are the variables that say what a run is for.
-var runMarks = []string{"FLAI_STORY", "FLAI_ROLE", "FLAI_ITEM", "FLAI_FOCUS", "FLAI_SINCE"}
+// runMarks are the variables that say what a run is for, and what the
+// operator allowed it for one message (S-0970).
+var runMarks = []string{"FLAI_STORY", "FLAI_ROLE", "FLAI_ITEM", "FLAI_FOCUS", "FLAI_SINCE", "FLAI_ALLOW"}
 
 // start starts an agent for story, or starts again the one that ended asking
 // in story.Asked, for story.Answer, or the one of story.Resume, for
