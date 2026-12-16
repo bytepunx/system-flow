@@ -407,7 +407,8 @@ func (h held) toolHolds(e roles.Call, perm string, p manifest.Permissions, tool 
 }
 
 // rules are the role's rules on a command line: flai's reads and the
-// commands its file lists, and git's reads.
+// commands its file lists, and git's reads and the git clone the assistant's
+// lists, each clone and import held to the host's import folders (S-0973).
 func (h held) rules() rules {
 	es := h.entries(true)
 	var script func() (string, string)
@@ -420,8 +421,11 @@ func (h held) rules() rules {
 			if reads(cmd, sub, rest) {
 				return "", ""
 			}
-			why, needs := h.judge(es,
-				func(call string) bool { return h.names(call, cmd, sub, rest) },
+			names := func(call string) bool { return h.names(call, cmd, sub, rest) }
+			if cmd == "import" && slices.ContainsFunc(es, func(e entry) bool { return names(e.call.Call) }) {
+				return h.importing(es, names, h.g.imports(rest))
+			}
+			why, needs := h.judge(es, names,
 				func(e roles.Call, perm string, p manifest.Permissions) bool {
 					return h.commandHolds(e, perm, p, cmd, sub, rest)
 				})
@@ -430,7 +434,13 @@ func (h held) rules() rules {
 			}
 			return why, needs
 		},
-		git:  func(string) string { return "it runs only git's reads" },
+		git: func(cmd string, words []string, at int) (string, string) {
+			names := func(call string) bool { return call == roles.GitClone && cmd == "clone" }
+			if !slices.ContainsFunc(es, func(e entry) bool { return names(e.call.Call) }) {
+				return onlyGitReads, ""
+			}
+			return h.importing(es, names, h.g.clones(words, at))
+		},
 		role: true,
 	}
 }

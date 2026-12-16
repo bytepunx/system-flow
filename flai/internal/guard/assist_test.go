@@ -13,8 +13,8 @@ import (
 // held to flai's baseline role file, under the permissions p and those the
 // operator allowed for the message.
 func assisting(p manifest.Permissions, allowed ...string) Guard {
-	return Guard{Commands: append(slices.Clone(g.Commands), "assistant", "checks", "criteria", "hostapi", "kluster", "manifest", "order", "plan", "serve"),
-		Role: RoleAssist, Served: true, Agent: "assistant-c1", Design: "design", RolePermissions: p, Allowed: allowed,
+	return Guard{Commands: append(slices.Clone(g.Commands), "assistant", "checks", "criteria", "hostapi", "import", "kluster", "manifest", "order", "plan", "serve"),
+		Role: RoleAssist, Served: true, Agent: "assistant-c1", Design: "design", RolePermissions: p, Allowed: allowed, ImportRoots: []string{"/srv/repos", "/srv/more"},
 		ReadScript: func(name string) ([]byte, error) {
 			text, ok := map[string]string{
 				"scripts/flai.sh":   "#!/bin/sh\nexec bin/flai \"$@\"\n",
@@ -37,7 +37,7 @@ func with(t *testing.T, name string) manifest.Permissions {
 	t.Helper()
 	var p manifest.Permissions
 	on := map[string]*bool{
-		manifest.PermitUseKluster: &p.UseKluster, manifest.PermitManageDeployments: &p.ManageDeployments, manifest.PermitRunScripts: &p.RunScripts,
+		manifest.PermitUseKluster: &p.UseKluster, manifest.PermitManageDeployments: &p.ManageDeployments, manifest.PermitRunScripts: &p.RunScripts, manifest.PermitImportProjects: &p.ImportProjects,
 		manifest.PermitPlanBacklogEpics: &p.PlanBacklogEpics, manifest.PermitPlanBacklogStories: &p.PlanBacklogStories, manifest.PermitSetCostOfDelay: &p.SetCostOfDelay,
 		manifest.PermitFinalizeDrafts: &p.FinalizeDrafts, manifest.PermitPromoteToReady: &p.PromoteToReady, manifest.PermitOrderReady: &p.OrderReady,
 	}[name]
@@ -62,6 +62,11 @@ var assistantCalls = map[string][]Call{
 	manifest.PermitRunScripts: {
 		{Kind: Shell, Command: "scripts/report.sh"}, {Kind: Shell, Command: "bash scripts/report.sh --all"}, {Kind: Shell, Command: "bash /tmp/seed.sh"},
 		{Kind: Shell, Command: ". /tmp/seed.sh"}, {Kind: Shell, Command: "timeout 60 /tmp/seed.sh"}, {Kind: Shell, Command: "cat > /tmp/new.sh && /tmp/new.sh"},
+	},
+	manifest.PermitImportProjects: {
+		{Kind: Shell, Command: "git clone https://example.com/x.git /srv/repos/x"}, {Kind: Shell, Command: "git clone --depth 1 -b main git@example.com:o/x.git /srv/more/o/x 2>&1"},
+		{Kind: Shell, Command: "flai import /srv/repos/x --yes"}, {Kind: Shell, Command: "flai import /srv/repos/x --yes --formula --var description='A thing?'"},
+		{Kind: Shell, Command: "git clone /home/op/x /srv/repos/x && flai import --yes /srv/repos/x"}, {Kind: Shell, Command: "scripts/flai.sh import /srv/repos/x --dry-run"},
 	},
 	manifest.PermitPlanBacklogEpics:   {{Kind: FlaiTool, Tool: "plan", Args: Args{ID: "E-0001"}}, {Kind: Shell, Command: "flai plan E-0001"}},
 	manifest.PermitPlanBacklogStories: {{Kind: FlaiTool, Tool: "plan", Args: Args{ID: "S-0007"}}, {Kind: Shell, Command: "flai plan S-0007"}},
@@ -137,6 +142,7 @@ func TestTheAssistantsPermissionsDoNotReachFurther(t *testing.T) {
 		{Kind: Shell, Command: "bash /tmp/host.sh"}, {Kind: Shell, Command: "/tmp/commit.sh"}, {Kind: Shell, Command: "echo x > system-flow.yaml"},
 		{Kind: Shell, Command: "flai kluster $SUB S-0007"}, {Kind: FileWrite, Name: "Write", Path: "system-flow.yaml"},
 		{Kind: Shell, Command: "FLAI_ALLOW=run_scripts flai serve enable kluster"},
+		{Kind: Shell, Command: "flai serve import add /srv"}, {Kind: Shell, Command: "flai import test /srv/repos/x"}, {Kind: Shell, Command: "git init /srv/repos/x"},
 	} {
 		c.Role = RoleAssist
 		if v := Decide(all, c); v.Outcome != Deny {

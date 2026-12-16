@@ -184,8 +184,12 @@ func (s *assistantStarter) Run(ctx context.Context, req assistant.TurnRequest, s
 	if err != nil {
 		return fail(err)
 	}
+	var roots []string
+	if s.o.ImportRoots != nil {
+		roots = s.o.ImportRoots()
+	}
 	spec, keys, err := l.startOf(on.cfg, run, on.adapter, on.name, harness.Request{Role: conventions.RoleAssist, Message: req.Message, Root: l.entry.Root, Project: l.entry.Key, Agent: on.agent,
-		Name: run.Agent, Flai: s.cfg.Flai, Session: run.Session, Resume: req.Resume, Allowed: req.Allowed, MCPURLEnv: MCPURLEnv, MCPTokenEnv: MCPTokenEnv, Cache: cache})
+		Name: run.Agent, Flai: s.cfg.Flai, Session: run.Session, Resume: req.Resume, Allowed: req.Allowed, ImportRoots: roots, MCPURLEnv: MCPURLEnv, MCPTokenEnv: MCPTokenEnv, Cache: cache})
 	if w := (*imageWait)(nil); errors.As(err, &w) {
 		// a turn is not held for its image job: the operator sends again
 		return fail(fmt.Errorf("the agent images %s: flai serve's image job %s makes them, its log %s; send the message again once it passes", w.why, w.job.ID(), w.job.Log()))

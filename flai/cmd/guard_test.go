@@ -204,9 +204,11 @@ func TestGuardHoldsTheAnalyzerToItsReport(t *testing.T) {
 // S-0970: flai guard holds the assistant's turn to its permissions in the
 // manifest and what FLAI_ALLOW in the hook's own environment allows it for
 // one message; a command that sets FLAI_ALLOW opens nothing, and no other
-// role is allowed anything by it.
+// role is allowed anything by it. S-0973: a clone and an import are held to
+// the folders FLAI_IMPORT_ROOTS names in the hook's own environment.
 func TestGuardHoldsTheAssistantToItsPermissions(t *testing.T) {
 	root := tempProject(t)
+	roots := t.TempDir()
 	appendToManifest(t, root, "roles:\n  assistant:\n    permissions:\n      use_kluster: true\n")
 	bash := func(command string) string {
 		in, _ := json.Marshal(map[string]any{"tool_name": "Bash", "tool_input": map[string]string{"command": command}})
@@ -223,9 +225,16 @@ func TestGuardHoldsTheAssistantToItsPermissions(t *testing.T) {
 		{"assist", "manage_deployments", "bash scripts/x.sh", 2, "run_scripts"},
 		{"assist", "manage_deployments,accept_reviews", "flai accept S-1", 2, "flai accept S-1"},
 		{"plan", "manage_deployments", "flai kluster deploy S-1", 2, "flai kluster deploy S-1"},
+		{"assist", "", "git clone https://example.com/x.git " + roots + "/x", 2, "roles.assistant.permissions.import_projects, which is off"},
+		{"assist", "import_projects", "git clone https://example.com/x.git " + roots + "/x", 0, ""},
+		{"assist", "import_projects", "flai import " + roots + "/x --yes", 0, ""},
+		{"assist", "import_projects", "flai import " + root + " --yes", 2, "is below none of the host's import folders, " + roots + "; only the operator adds one, with flai serve import add"},
+		{"assist", "import_projects", "FLAI_IMPORT_ROOTS=/ flai import " + root + " --yes", 2, "is below none of"},
+		{"plan", "import_projects", "git clone https://example.com/x.git " + roots + "/x", 2, "git clone"},
 	} {
 		t.Setenv("FLAI_ROLE", c.role)
 		t.Setenv(guard.AllowEnv, c.allow)
+		t.Setenv(guard.ImportRootsEnv, roots)
 		_, errOut, code := runStdin(t, root, bash(c.command), "guard")
 		if code != c.code || (c.err == "" && errOut != "") || !strings.Contains(errOut, c.err) {
 			t.Errorf("%s allowed %q: %q: code %d, stderr %q", c.role, c.allow, c.command, code, errOut)

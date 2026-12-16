@@ -260,7 +260,9 @@ type Options struct {
 	MCP      MCP
 	MCPEvery time.Duration
 	// ImportRoots are the folders the operator named for repositories to
-	// import from the board (S-0098), asked at every look; nil offers none.
+	// import from the board (S-0098), asked at every look, and for each turn
+	// of the assistant's, which may clone and import below them (S-0973); nil
+	// offers none.
 	// ScanEvery is how often they are looked through; ImportRun runs the
 	// import (the flai that is running when nil).
 	ImportRoots func() []string

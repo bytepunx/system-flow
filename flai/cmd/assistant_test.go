@@ -208,7 +208,7 @@ func TestAssistantSendRunsATurnAndPrintsItsReply(t *testing.T) {
 	answer := filepath.Join(bin, "answer")
 	fail := filepath.Join(bin, "fail")
 	for path, script := range map[string]string{
-		answer: "#!/bin/sh\necho \"allow: ${FLAI_ALLOW-unset}\" >> \"$0.allow\"\necho '{\"type\":\"result\",\"subtype\":\"success\",\"is_error\":false,\"result\":\"The answer.\",\"session_id\":\"s-1\"}'\n",
+		answer: "#!/bin/sh\necho \"allow: ${FLAI_ALLOW-unset}\" >> \"$0.allow\"\necho \"${FLAI_IMPORT_ROOTS-unset}\" > \"$0.roots\"\necho '{\"type\":\"result\",\"subtype\":\"success\",\"is_error\":false,\"result\":\"The answer.\",\"session_id\":\"s-1\"}'\n",
 		fail:   "#!/bin/sh\necho 'the harness fell over'\nexit 3\n",
 	} {
 		if err := os.WriteFile(path, []byte(script), 0o755); err != nil {
@@ -255,11 +255,19 @@ func TestAssistantSendRunsATurnAndPrintsItsReply(t *testing.T) {
 	if _, errOut, code := runIn(t, root, "assistant", "send", "--to", id, "--allow", "accept_reviews", "Accept"); code == 0 || !strings.Contains(errOut, "accept_reviews") || !strings.Contains(errOut, "use_kluster") {
 		t.Errorf("--allow of no permission of the assistant's: %d %s", code, errOut)
 	}
+	if said, err := os.ReadFile(answer + ".roots"); err != nil || string(said) != "unset\n" {
+		t.Errorf("with no import folder the turn was told %q, %v", said, err)
+	}
+	// S-0973: the turn is told the host's import folders, for import_projects
+	runIn(t, root, "serve", "import", "add", bin)
 	if _, errOut, code := runIn(t, root, "assistant", "send", "--to", id, "--allow", "use_kluster", "--allow", "run_scripts", "Deploy"); code != 0 {
 		t.Fatalf("send --allow: %d %s", code, errOut)
 	}
 	if said, err := os.ReadFile(answer + ".allow"); err != nil || string(said) != "allow: unset\nallow: unset\nallow: use_kluster,run_scripts\n" {
 		t.Errorf("the turns were told %q, %v; want the third alone allowed", said, err)
+	}
+	if said, err := os.ReadFile(answer + ".roots"); err != nil || string(said) != bin+"\n" {
+		t.Errorf("the turn was told the import folders %q, %v; want %s", said, err, bin)
 	}
 	if out, _, code := runIn(t, root, "assistant", "show", id); code != 0 || !strings.Contains(out, " allowing use_kluster, run_scripts\nDeploy\n") {
 		t.Errorf("show does not say what the message allowed: %d %s", code, out)

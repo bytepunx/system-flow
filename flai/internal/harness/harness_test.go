@@ -3262,6 +3262,12 @@ func TestTheAssistantsTurnIsToldItsRoleAlone(t *testing.T) {
 	if want := []string{"FLAI_ROLE=assist", "FLAI_ALLOW=use_kluster,run_scripts"}; err != nil || !slices.Equal(env, want) {
 		t.Errorf("env %q, %v; want %q", env, err, want)
 	}
+	// S-0973: and the host's import folders, for import_projects
+	allowed.ImportRoots = []string{"/srv/repos", "/srv/more"}
+	env, err = roleEnv(allowed)
+	if want := []string{"FLAI_ROLE=assist", "FLAI_ALLOW=use_kluster,run_scripts", "FLAI_IMPORT_ROOTS=/srv/repos:/srv/more"}; err != nil || !slices.Equal(env, want) {
+		t.Errorf("env %q, %v; want %q", env, err, want)
+	}
 	for name, x := range map[string]Request{"story": req(nil), "curator": curateReq("", nil)} {
 		x.Allowed = []string{"use_kluster"}
 		if _, err := roleEnv(x); err == nil || !strings.Contains(err.Error(), "only the assistant is allowed a permission for one message") {

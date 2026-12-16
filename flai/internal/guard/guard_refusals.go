@@ -269,8 +269,13 @@ func (g Guard) under(dir, file string) bool {
 	if !filepath.IsAbs(file) {
 		file = filepath.Join(g.Root, file)
 	}
-	folder := resolved(filepath.Join(g.Root, filepath.FromSlash(dir)))
-	rel, err := filepath.Rel(folder, resolved(filepath.Clean(file)))
+	return inside(resolved(filepath.Join(g.Root, filepath.FromSlash(dir))), resolved(filepath.Clean(file)))
+}
+
+// inside says whether file is below folder, and not folder itself, both
+// absolute and with their links resolved.
+func inside(folder, file string) bool {
+	rel, err := filepath.Rel(folder, file)
 	return err == nil && rel != "." && rel != ".." && !strings.HasPrefix(rel, ".."+string(filepath.Separator))
 }
 
@@ -360,7 +365,9 @@ func (g Guard) refuseIn(words []string, r rules, depth int) (why, needs string) 
 			if r.git == nil || !subcommand.MatchString(cmd) || slices.Contains(gitReads, cmd) || gitListsOnly(cmd, args) {
 				continue
 			}
-			return r.git(cmd), ""
+			if why, needs := r.git(cmd, words, i); why != "" {
+				return why, needs
+			}
 		}
 	}
 	return "", ""

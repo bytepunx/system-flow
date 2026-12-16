@@ -185,6 +185,11 @@
 // roles.assistant.permissions, is neither on nor allowed for the message its
 // turn answers, as a script file is while run_scripts is not.
 //
+// The assistant clones a repository with git clone and imports one with flai
+// import while import_projects is on, or allowed for the message (S-0973), and
+// only a folder below one of the host's import folders: no other session, and
+// no sub-agent, flai serve starts does either by this rule.
+//
 // No session flai serve starts, and no sub-agent, runs flai assistant, or the
 // host API's assistant methods (S-0970): the conversations are the
 // operator's, and a message in one has the assistant act for them.
@@ -283,7 +288,10 @@ import (
 // roles.<name>.permissions of the role; the orchestrator's stay in
 // Permissions. Allowed are the permissions the operator allowed the assistant
 // for the message its turn answers, from AllowEnv (S-0970), which hold as
-// those on in RolePermissions do, and for no other role. Subcommands are each flai command's
+// those on in RolePermissions do, and for no other role. ImportRoots are the
+// host's import folders, from ImportRootsEnv (S-0973), below which alone the
+// assistant clones and imports a repository; with none it does neither.
+// Subcommands are each flai command's
 // subcommands, from the command tree, which a role file's command entries
 // are matched against; nil when not given. Design is the design folder,
 // relative to Root and slash separated, for {design} in the file's files;
@@ -324,6 +332,7 @@ type Guard struct {
 	RoleProblem     string
 	RolePermissions manifest.Permissions
 	Allowed         []string
+	ImportRoots     []string
 	Subcommands     map[string][]string
 	Design          string
 	Workflow        *workflow.Workflow
@@ -427,19 +436,28 @@ func Harnesses() []string { return slices.Sorted(maps.Keys(readers)) }
 // rules are what one kind of caller may run on a command line: flai says
 // why a flai command is refused, and the permission that would allow it, or
 // "" when it is not refused, from its command, its subcommand, and the words
-// after flai; git says why a git command other than a read is refused, from
-// its subcommand, and nil refuses none. role says they hold an agent to a
+// after flai; git says the same of a git command other than a read, from its
+// subcommand, the simple command's words, and where among them git stands, and
+// nil refuses none. role says they hold an agent to a
 // role, a sub-agent's, the orchestrator's, the planner's, the analyzer's, the
 // curator's, or a defined role's, and so refuse a command whose program the
 // guard cannot read; the rules that find one kind of command for every served
 // session leave it false (ADR-0361).
 type rules struct {
 	flai func(cmd, sub string, rest []string) (why, needs string)
-	git  func(cmd string) string
+	git  func(cmd string, words []string, at int) (why, needs string)
 	role bool
 	// script says why a script file is refused, and the setting that would
 	// allow it; nil lets each be judged by what it runs (S-0970).
 	script func() (why, needs string)
+}
+
+// onlyGitReads says why a role is refused a git command that writes.
+const onlyGitReads = "it runs only git's reads"
+
+// refusesGit is the git rule that refuses every command but a read, for why.
+func refusesGit(why string) func(string, []string, int) (string, string) {
+	return func(string, []string, int) (string, string) { return why, "" }
 }
 
 // Why a read-only sub-agent does not serve the component library, and what
@@ -484,9 +502,7 @@ func subAgent(readOnly bool) rules {
 			}
 			return "flai commands that change work items, threads, conversations between stories, narratives, or releases are the story's agent's (ADR-0060)", ""
 		},
-		git: func(string) string {
-			return "git commands that change the worktree, the index, branches, or history are the story's agent's (ADR-0060)"
-		},
+		git:  refusesGit("git commands that change the worktree, the index, branches, or history are the story's agent's (ADR-0060)"),
 		role: true,
 	}
 }
@@ -515,7 +531,7 @@ func (g Guard) planning() rules {
 			}
 			return "of flai's commands that write, it runs only story new with --draft, epic new, task new, edit, touches, thread new and reply, issue new and bump, and move to backlog", ""
 		},
-		git:  func(string) string { return "it runs only git's reads" },
+		git:  refusesGit(onlyGitReads),
 		role: true,
 	}
 }
@@ -543,11 +559,11 @@ func (g Guard) orchestration() rules {
 			}
 			return "", ""
 		},
-		git: func(cmd string) string {
+		git: func(cmd string, _ []string, _ int) (string, string) {
 			if slices.Contains(gitPublishes, cmd) {
-				return nevers(publishesThrough)
+				return nevers(publishesThrough), ""
 			}
-			return nevers("it runs only git's reads")
+			return nevers(onlyGitReads), ""
 		},
 		role: true,
 	}

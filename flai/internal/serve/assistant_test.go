@@ -40,7 +40,7 @@ func assistantLab(t *testing.T) *agentLab {
 		"n=$(cat \"$d/count\" 2>/dev/null || echo 0); n=$((n+1)); echo \"$n\" > \"$d/count\"\n" +
 		"session=''; prev=''\n" +
 		"for a in \"$@\"; do case \"$prev\" in --session-id|--resume) session=\"$a\";; esac; prev=\"$a\"; done\n" +
-		"{ echo \"args: $*\"; echo \"agent: $FLAI_AGENT\"; echo \"role: $FLAI_ROLE\"; echo \"by: $FLAI_STARTED_BY\"; echo \"allow: ${FLAI_ALLOW-unset}\"; echo \"mcp: ${FLAI_MCP_URL-unset} ${FLAI_MCP_TOKEN-unset}\"; } > \"$d/turn-$n.tmp\"\n" +
+		"{ echo \"args: $*\"; echo \"agent: $FLAI_AGENT\"; echo \"role: $FLAI_ROLE\"; echo \"by: $FLAI_STARTED_BY\"; echo \"allow: ${FLAI_ALLOW-unset}\"; echo \"roots: ${FLAI_IMPORT_ROOTS-unset}\"; echo \"mcp: ${FLAI_MCP_URL-unset} ${FLAI_MCP_TOKEN-unset}\"; } > \"$d/turn-$n.tmp\"\n" +
 		"mv \"$d/turn-$n.tmp\" \"$d/turn-$n.txt\"\n" +
 		"while [ -f \"$d/hold\" ] && [ ! -f \"$d/release\" ]; do sleep 0.05; done\n" +
 		"touch \"$d/ended-$$\"\n" +
@@ -471,5 +471,27 @@ func TestAnAssistantTurnIsToldWhatItsMessageAllows(t *testing.T) {
 	}
 	if given := lab.turnGiven(2); !strings.Contains(given, "\nallow: unset\n") {
 		t.Errorf("the next turn was allowed something:\n%s", given)
+	}
+}
+
+// S-0973: each turn's environment names the host's import folders as they
+// are when it starts, for flai guard, and none while there is none, whatever
+// flai serve itself was started with.
+func TestAnAssistantTurnIsToldTheImportFolders(t *testing.T) {
+	t.Setenv("FLAI_IMPORT_ROOTS", "/etc")
+	lab := assistantLab(t)
+	var roots []string
+	lab.o.ImportRoots = func() []string { return roots }
+	for i, c := range []struct {
+		roots []string
+		want  string
+	}{{nil, "unset"}, {[]string{"/srv/repos", "/srv/more"}, "/srv/repos:/srv/more"}} {
+		roots = c.roots
+		if _, err := lab.assist("", "Import it"); err != nil {
+			t.Fatal(err)
+		}
+		if given := lab.turnGiven(i + 1); !strings.Contains(given, "\nroots: "+c.want+"\n") {
+			t.Errorf("with the import folders %q the turn was told:\n%s", c.roots, given)
+		}
 	}
 }

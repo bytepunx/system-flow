@@ -85,6 +85,11 @@ type Request struct {
 	// (S-0970); empty for any other agent, which roleEnv refuses them. Never
 	// read from a start request.
 	Allowed []string `json:"-"`
+	// ImportRoots are the host's import folders, below which flai guard lets
+	// the assistant clone and import a repository while import_projects is
+	// on, and which its environment names for it (S-0973); read for no other
+	// agent. Never read from a start request.
+	ImportRoots []string `json:"-"`
 	// RoleFile is the role file of a role the project defines (ADR-0207),
 	// when the agent runs as one: its name, its verb, the items it takes,
 	// its harness definition, and its body (S-0417). Name is then RoleAgent
@@ -1049,11 +1054,17 @@ func roleEnv(r Request) ([]string, error) {
 		return nil, fmt.Errorf("the assistant was given story %s to work; it answers the operator and works no story of its own, so start its turn with none", r.Story)
 	case r.Role == conventions.RoleAssist && r.Item != "":
 		return nil, fmt.Errorf("the assistant was given %s; it answers the operator about the whole project, so start its turn with no item", r.Item)
-	case r.Role == conventions.RoleAssist && len(r.Allowed) > 0:
-		// guard.AllowEnv, which flai guard reads in the hook's environment
-		return []string{"FLAI_ROLE=" + r.Role, "FLAI_ALLOW=" + strings.Join(r.Allowed, ",")}, nil
 	case r.Role == conventions.RoleAssist:
-		return []string{"FLAI_ROLE=" + r.Role}, nil
+		// guard.AllowEnv and guard.ImportRootsEnv, which flai guard reads in
+		// the hook's environment
+		env := []string{"FLAI_ROLE=" + r.Role}
+		if len(r.Allowed) > 0 {
+			env = append(env, "FLAI_ALLOW="+strings.Join(r.Allowed, ","))
+		}
+		if len(r.ImportRoots) > 0 {
+			env = append(env, "FLAI_IMPORT_ROOTS="+strings.Join(r.ImportRoots, string(os.PathListSeparator)))
+		}
+		return env, nil
 	case !slices.Contains(conventions.StrategicRoles, r.Role):
 		return nil, fmt.Errorf("flai cannot start an agent in role %q; it starts the planner, role %s, the orchestrator, role %s, the analyzer, role %s, the curator, role %s, the assistant, role %s, a role a project defines, from its role file, and an agent for a story", r.Role, conventions.RolePlan, conventions.RoleOrchestrate, conventions.RoleAnalyze, conventions.RoleCurate, conventions.RoleAssist)
 	case r.Role == conventions.RoleCurate && r.Story != "":

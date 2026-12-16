@@ -211,7 +211,7 @@ var analyzing = rules{
 		}
 		return "of flai's commands it runs only those that read, flai stats among them, and issue new and bump", ""
 	},
-	git:  func(string) string { return "it runs only git's reads" },
+	git:  refusesGit(onlyGitReads),
 	role: true,
 }
 
@@ -255,7 +255,7 @@ var curating = rules{
 		}
 		return "of flai's commands it runs only those that read, and digest harvest, new, edit, absorb, cited, and compact", ""
 	},
-	git:  func(string) string { return "it runs only git's reads" },
+	git:  refusesGit(onlyGitReads),
 	role: true,
 }
 

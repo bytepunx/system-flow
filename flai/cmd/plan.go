@@ -199,7 +199,7 @@ func forOrchestrator(thread string) func(context.Context, serve.Options, serve.E
 // and flai mcp's plan alike: flai serve's options on this host, and the
 // project in its main checkout.
 func (a *app) planOn(repo *workitem.Repo) (serve.Options, serve.Entry) {
-	o := serve.Options{Dir: a.serveDir(), Logger: a.logger(), Now: a.now, Agent: a.agentConfig, Host: a.host()}
+	o := serve.Options{Dir: a.serveDir(), Logger: a.logger(), Now: a.now, Agent: a.agentConfig, Host: a.host(), ImportRoots: a.importRoots}
 	return o, serve.Entry{Key: repo.Manifest.Key, Name: repo.Manifest.Name, Root: mainRootOf(repo)}
 }
 

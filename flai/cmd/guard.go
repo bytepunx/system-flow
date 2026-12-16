@@ -320,18 +320,24 @@ it for the message the turn answers: use_kluster flai kluster up, down, env,
 exec, and log; manage_deployments flai kluster deploy, promote, and
 teardown, flai checks run, and the MCP tools kluster_deploy, kluster_checks,
 and kluster_teardown; run_scripts a shell script run from a file, but the
-project's scripts/flai.sh, which needs none; plan_backlog_epics and
+project's scripts/flai.sh, which needs none; import_projects git clone into,
+and flai import of, a folder below one of the host's import folders, which
+only the operator adds, with flai serve import add; plan_backlog_epics and
 plan_backlog_stories the planner on an epic or a story;
 set_cost_of_delay cost of delay inputs; finalize_drafts finalizing a draft
 and creating a story that is not one; promote_to_ready a move to ready; and
 order_ready flai order --by <policy> --apply. What the operator allowed for
 one message is in FLAI_ALLOW, names joined by commas, which flai sets on the
 turn's process and the guard reads in the hook's own environment, so that
-the assistant cannot allow itself anything. A refusal for want of a
+the assistant cannot allow itself anything; the host's import folders are in
+FLAI_IMPORT_ROOTS, set and read the same way. A clone or an import passes only
+as git clone <repository> <folder> or flai import <folder>, the folder by its
+full path, with .. and symbolic links followed, and the flags the refusal of
+another lists. A refusal for want of a
 permission tells it to ask the operator for it in its answer. Whatever its
 permissions, the kluster program, the cluster's own kubeconfig, a file
-edit, git's writes, an acceptance, a release, and the host configuration
-are refused it.
+edit, git's other writes, an acceptance, a release, and the host
+configuration are refused it.
 
 No sub-agent, and no session flai serve starts, runs flai assistant or asks
 flai hostapi for an assistant method (S-0970): the conversations are the
@@ -447,6 +453,7 @@ func guardFor(root *cobra.Command) guard.Guard {
 	if g.Role == guard.RoleAssist {
 		// the hook's environment is the harness's, which flai set for the turn
 		g.Allowed = guard.AllowedIn(os.Getenv(guard.AllowEnv))
+		g.ImportRoots = guard.ImportRootsIn(os.Getenv(guard.ImportRootsEnv))
 	}
 	for _, sub := range root.Commands() {
 		g.Commands = append(g.Commands, sub.Name())
