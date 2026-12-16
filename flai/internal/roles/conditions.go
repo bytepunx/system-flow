@@ -26,11 +26,12 @@ const (
 	UseKluster        = manifest.PermitUseKluster
 	ManageDeployments = manifest.PermitManageDeployments
 	RunScripts        = manifest.PermitRunScripts
+	ImportProjects    = manifest.PermitImportProjects
 )
 
 // Permissions are every permission a role file's setting may name, in the
 // Settings page's order (ADR-0207 §5).
-var Permissions = []string{PlanBacklogEpics, PlanBacklogStories, SetCostOfDelay, FinalizeDrafts, PromoteToReady, OrderReady, AnswerThreads, AcceptReviews, Publish, EditSubprojects, UseKluster, ManageDeployments, RunScripts}
+var Permissions = []string{PlanBacklogEpics, PlanBacklogStories, SetCostOfDelay, FinalizeDrafts, PromoteToReady, OrderReady, AnswerThreads, AcceptReviews, Publish, EditSubprojects, UseKluster, ManageDeployments, RunScripts, ImportProjects}
 
 // Cond is a named condition flai implements, which a role file names on a
 // call entry, a trigger entry, or, for under-folder, each files entry
@@ -320,6 +321,7 @@ var Conditions = []Cond{
 	{Name: "answer-threads", Calls: []string{"thread_reply", "flai thread reply"}, Allows: "on a thread the role did not open, a recommendation while the setting is recommend, or an answer citing a source while it is autonomous; never resolving it (ADR-0090)", Permission: AnswerThreads},
 	{Name: "accept-as-self", Calls: []string{"flai accept", "flai move"}, Allows: "accepting a story in review, or moving it to done, as the role itself (--by <name>), never with --batch (ADR-0093)", Permission: AcceptReviews},
 	{Name: "enqueue-as-self", Calls: []string{"flai queue add"}, Allows: "enqueuing a story for the merge queue as the role itself (--by <name>)", Permission: AcceptReviews},
+	{Name: CondUnderImportRoot, Calls: []string{GitClone, "flai import"}, Allows: "git clone into, or flai import of, a folder below one of the host's import folders, after .. and symbolic links are followed, the folder named by its full path (S-0973)", Permission: ImportProjects},
 	{Name: "stale-figures", Events: []string{"edited"}, Allows: "only an edit of a backlog or ready story's goal, criteria, or touches when its forecast or cost of delay value is older than the edit, or of its cost of delay's inputs after its value, by someone other than a planner or the story's own agent (ADR-0250 §5)"},
 	{Name: "replan-agent", Events: []string{"accepted", "cancelled", "reordered"}, Allows: "only while planning.replan is agent, for each story whose delivery moved, in the order the replay moved them"},
 	{Name: "each-ready-story", Schedule: true, Allows: "once for every ready story, in pull order"},
@@ -327,6 +329,15 @@ var Conditions = []Cond{
 	{Name: "awaits-orchestrator", Events: []string{"thread"}, Allows: "only a thread that awaits the orchestrator, or the operator when its newest entry is by a story's agent or a planner (ADR-0181, ADR-0350)"},
 	{Name: "passed-in-review", Events: []string{"verified"}, Allows: "only a job flai serve ran that passed, not a verdict answered from the verify record, on a story in a state of the workflow's waiting kind when flai serve looks (ADR-0329)"},
 }
+
+// CondUnderImportRoot is the condition that holds a clone or an import to the
+// folders flai serve import add names on the host (S-0973).
+const CondUnderImportRoot = "under-import-root"
+
+// GitClone is the one git command a role file may name, under
+// CondUnderImportRoot in the permissions entry for ImportProjects (S-0973):
+// every role has git's reads, and no setting allows another of its writes.
+const GitClone = "git clone"
 
 // CondTo is the condition that names the state a move goes to, written
 // when: {to: <state>} (ADR-0304).
@@ -429,6 +440,8 @@ var Gated = []Gate{
 	{"kluster_deploy", ManageDeployments, ""},
 	{"kluster_checks", ManageDeployments, ""},
 	{"kluster_teardown", ManageDeployments, ""},
+	{GitClone, ImportProjects, CondUnderImportRoot},
+	{"flai import", ImportProjects, CondUnderImportRoot},
 }
 
 // PlainGated are the calls that, named plainly, would allow a gated call,
@@ -442,6 +455,7 @@ var PlainGated = []string{
 	"flai kluster up", "flai kluster down", "flai kluster env", "flai kluster exec", "flai kluster log",
 	"flai kluster deploy", "flai kluster promote", "flai kluster teardown",
 	"kluster_deploy", "kluster_checks", "kluster_teardown",
+	GitClone, "flai import",
 }
 
 // GrantsPlain reports whether a role file may name call plainly inside a
@@ -515,13 +529,14 @@ var Never = []Forbidden{
 }
 
 // covers reports whether a call entry naming call reaches target: the same
-// call, or a flai <command> * entry and one of the command's subcommands.
+// call, or a flai <command> * entry and the command itself or one of its
+// subcommands.
 func covers(call, target string) bool {
 	if call == target {
 		return true
 	}
 	prefix, ok := strings.CutSuffix(call, " *")
-	return ok && strings.HasPrefix(target, prefix+" ")
+	return ok && (target == prefix || strings.HasPrefix(target, prefix+" "))
 }
 
 // Forbids returns the never-granted entry a call entry naming call under

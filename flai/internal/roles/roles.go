@@ -879,19 +879,22 @@ func (c *checker) call(r Role, e Call, field, p string) {
 	at := func(code, format string, args ...any) { c.add(r, code, e.Line, format, args...) }
 	command := strings.HasPrefix(e.Call, "flai ")
 	switch {
-	case strings.HasPrefix(e.Call, "git "):
-		at(CodeGrant, "%s names git, which no role file grants: every role has git's reads, and no setting allows its writes; remove it", e.Call)
+	case strings.HasPrefix(e.Call, "git ") && e.Call != GitClone:
+		at(CodeGrant, "%s names git, of which a role file grants only %s, to the assistant: every role has git's reads, and no setting allows its other writes; remove it", e.Call, GitClone)
+		return
+	case e.Call == GitClone && field == "tools":
+		at(CodeFile, "%s is a command; list it under commands", e.Call)
 		return
 	case field == "tools" && command:
 		at(CodeFile, "%s is a flai command; list it under commands", e.Call)
 		return
-	case field == "commands" && !command:
+	case field == "commands" && !command && e.Call != GitClone:
 		at(CodeFile, "%s is not a flai command, flai <command>, flai <command> <subcommand>, or flai <command> *; an MCP tool goes under tools", e.Call)
 		return
 	case command && !c.knownCommand(e.Call):
 		at(CodeFile, "%s is not a flai command; flai --help lists them", e.Call)
 		return
-	case !command && c.v.Tools != nil && !slices.Contains(c.v.Tools, e.Call):
+	case !command && e.Call != GitClone && c.v.Tools != nil && !slices.Contains(c.v.Tools, e.Call):
 		at(CodeFile, "%s is not one of flai's MCP tools; name one flai mcp serves", e.Call)
 		return
 	}

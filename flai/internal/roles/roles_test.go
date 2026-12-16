@@ -1006,3 +1006,60 @@ func TestTheAssistantsPermissionsAreItsAlone(t *testing.T) {
 		t.Errorf("the curator's use_kluster: %q", got)
 	}
 }
+
+// S-0973: git clone and flai import are granted to the assistant alone, in
+// its permissions entry for import_projects, each under under-import-root;
+// anywhere else, or plainly, each is roles.grant, as any other git command
+// is under any setting.
+func TestCloningAndImportingAreTheAssistantsUnderAnImportRoot(t *testing.T) {
+	base, ok := BaselineFor("design", "assist")
+	if !ok {
+		t.Fatal("flai carries no assistant")
+	}
+	const importing, scripts = "roles.assistant.permissions.import_projects", "roles.assistant.permissions.run_scripts"
+	under := func(call string) Call { return Call{Call: call, When: CondUnderImportRoot} }
+	for _, c := range []struct {
+		name, setting string
+		call          Call
+		want          string
+	}{
+		{"a clone under the condition", importing, under("git clone"), ""},
+		{"an import under the condition", importing, under("flai import"), ""},
+		{"a clone named plainly", importing, Call{Call: "git clone"}, CodeGrant + ": git clone named plainly allows git clone, which only the operator's settings allow; name it under under-import-root in the permissions entry for " + importing},
+		{"an import named plainly", importing, Call{Call: "flai import"}, CodeGrant + ": flai import named plainly allows flai import"},
+		{"an import in any form", importing, Call{Call: "flai import *"}, CodeGrant + ": flai import * named plainly allows flai import"},
+		{"a clone under another setting", scripts, under("git clone"), CodeGrant + ": git clone when under-import-root is gated by import_projects but is named under run_scripts"},
+		{"a clone under no setting", "", under("git clone"), CodeGrant + ": git clone when under-import-root is gated by import_projects but is named outside any permission"},
+		{"another git command", importing, Call{Call: "git commit"}, CodeGrant + ": git commit names git, of which a role file grants only git clone"},
+		{"a push under the condition", importing, under("git push"), CodeGrant + ": git push names git"},
+		{"another command under the condition", importing, under("flai plan"), CodeFile + ": condition under-import-root does not qualify flai plan; it qualifies git clone, flai import"},
+	} {
+		r := base
+		r.Permissions = nil
+		if c.setting == "" {
+			r.Commands = append(slices.Clone(base.Commands), c.call)
+		} else {
+			r.Permissions = []Permission{{Setting: c.setting, Commands: []Call{c.call}}}
+		}
+		r.Definition.Tools = nil
+		var got []string
+		for _, p := range Validate([]Role{r}, "design", Vocabulary{}) {
+			if p.Code != CodeDefinition {
+				got = append(got, p.Code+": "+p.Message)
+			}
+		}
+		if said := strings.Join(got, "\n"); (c.want == "") != (said == "") || !strings.Contains(said, c.want) {
+			t.Errorf("%s: %q, want %q", c.name, said, c.want)
+		}
+	}
+	curator, _ := BaselineFor("design", "curate")
+	curator.Permissions = []Permission{{Setting: "roles.curator.permissions.import_projects", Commands: []Call{under("git clone")}}}
+	if got := Validate([]Role{curator}, "design", Vocabulary{}); len(got) != 1 || !strings.Contains(got[0].Message, "permission import_projects is the assistant's alone") {
+		t.Errorf("the curator's import_projects: %v", got)
+	}
+	tools := base
+	tools.Tools = append(slices.Clone(base.Tools), under("git clone"))
+	if got := Validate([]Role{tools}, "design", Vocabulary{}); len(got) != 1 || !strings.Contains(got[0].Message, "git clone is a command; list it under commands") {
+		t.Errorf("git clone under tools: %v", got)
+	}
+}
