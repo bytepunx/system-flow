@@ -1,6 +1,6 @@
 ---
 title: Continuous improvement
-updated: 2026-10-07
+updated: 2026-12-16
 audience: agent
 order: 100
 status: active
@@ -30,6 +30,7 @@ How to record recurring friction, defects, blockers, and inefficiencies so they 
   - a table of open issues with count, average cost, total cost, and last occurrence
   - order by issue cost
   - update it with every occurrence
+- Record a trip to the shell like any other friction, as an `efficiency` issue: the operator had to use a shell for something flaiover could do, or you had to send them to one. A step a document gives a reason to keep in a shell is not one
 - Record an occurrence with `flai issue new`, or `flai issue bump` when the issue exists: each instance names the story you work
 - Working a story, record, bump, or close an issue in one call from the story's worktree: `flai issue new|bump|close --commit`, or the MCP tool `issue_new`, `issue_bump`, or `issue_close` with `commit`:
   - it numbers a new issue from the whole repository, commits exactly what it wrote on `story/S-nnnn` as `docs: [S-nnnn] ...`, with each `--trailer`, and adds it to the story's touches

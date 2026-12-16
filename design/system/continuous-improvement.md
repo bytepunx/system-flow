@@ -1,6 +1,6 @@
 ---
 title: Continuous improvement
-updated: 2026-12-11
+updated: 2026-12-16
 status: active
 topics: [cli, conventions]
 ---
@@ -8,6 +8,8 @@ topics: [cli, conventions]
 # Continuous improvement
 
 `design/issues/` records the friction, defects, blockers, and inefficiencies that agents and operators hit while working, with a count and an average cost per occurrence, so remediation can be prioritised by evidence. Decided in [ADR-0014](../adrs/0014-design-issues.md); the agent-facing rules are in [conventions/continuous-improvement.md](../conventions/continuous-improvement.md).
+
+A trip to the shell is friction like any other. When the operator has to use a shell for something flaiover could do, or an agent has to send them to one, it is recorded as an issue of class `efficiency` ([ADR-0385](../adrs/0385-the-operator-works-through-flaiover-and-each-need-for-direct-shell-access-is.md)). A step that a document gives a reason to keep in a shell is not recorded.
 
 ## Layout
 
