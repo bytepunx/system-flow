@@ -340,6 +340,10 @@ import (
 // the assistant may push (S-0974) or commit in (S-0976); while it is nil git
 // is asked. Folder says whether a package the assistant publishes is a folder
 // (S-0976); while it is nil the file system is read.
+//
+// Dir is the folder the session stands in, where a command line starts, by
+// which the guard tells whether the assistant's flai would write in another
+// project (S-0978); while it is "", Root stands for it.
 type Guard struct {
 	Commands        []string
 	Role            string
@@ -347,6 +351,7 @@ type Guard struct {
 	Permissions     manifest.Permissions
 	Opener          func(id string) (string, error)
 	Root            string
+	Dir             string
 	Reports         string
 	Story           string
 	Running         func() ([]SubAgent, error)
@@ -487,6 +492,10 @@ type rules struct {
 	// script says why a script file is refused, and the setting that would
 	// allow it; nil lets each be judged by what it runs (S-0970).
 	script func() (why, needs string)
+	// enters is told the text of each script a shell is given before its
+	// commands are judged; nil for rules that judge each command by itself
+	// (S-0978).
+	enters func(text string)
 }
 
 // onlyGitReads says why a role is refused a git command that writes.

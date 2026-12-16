@@ -215,6 +215,7 @@ func TestGuardHoldsTheAssistantToItsPermissions(t *testing.T) {
 		t.Skip("git not installed")
 	}
 	appendToManifest(t, root, "roles:\n  assistant:\n    permissions:\n      use_kluster: true\n")
+	t.Setenv("CLAUDE_PROJECT_DIR", "")
 	bash := func(command string) string {
 		in, _ := json.Marshal(map[string]any{"tool_name": "Bash", "tool_input": map[string]string{"command": command}})
 		return string(in)
@@ -260,6 +261,42 @@ func TestGuardHoldsTheAssistantToItsPermissions(t *testing.T) {
 		_, errOut, code := runStdin(t, root, bash(c.command), "guard")
 		if code != c.code || (c.err == "" && errOut != "") || !strings.Contains(errOut, c.err) {
 			t.Errorf("%s allowed %q: %q: code %d, stderr %q", c.role, c.allow, c.command, code, errOut)
+		}
+	}
+}
+
+// S-0978: the assistant is held to the project its turn was started in, as
+// Claude Code names it to the hook, when its session stands in another
+// project's folder: that project's manifest and role file open nothing, and
+// its flai writes nothing there.
+func TestGuardHoldsTheAssistantToTheProjectItWasStartedIn(t *testing.T) {
+	own, flow := tempProject(t), tempProject(t)
+	for _, root := range []string{own, flow} {
+		if _, err := (execx.System{}).Run(root, "git", "init", "-q"); err != nil {
+			t.Skip("git not installed")
+		}
+	}
+	appendToManifest(t, flow, "roles:\n  assistant:\n    permissions:\n      use_kluster: true\n")
+	t.Setenv("FLAI_ROLE", "assist")
+	for _, c := range []struct {
+		project, dir, command string
+		code                  int
+		err                   string
+	}{
+		{own, own, "flai issue new x --upstream --class defect --note y", 0, ""},
+		{own, flow, "flai issue list", 0, ""},
+		{own, flow, "flai issue new x --class defect", 2, "flai issue new --upstream"},
+		{own, flow, "cd " + own + " && flai issue new x --class defect", 0, ""},
+		{own, flow, "cd " + own + " && flai kluster down", 2, "roles.assistant.permissions.use_kluster, which is off"},
+		{own, own, "cd " + flow + " && flai issue new x --class defect", 2, "flai issue new --upstream"},
+		// a harness that names no project: the working directory's
+		{"", flow, "flai issue new x --class defect", 0, ""},
+	} {
+		t.Setenv("CLAUDE_PROJECT_DIR", c.project)
+		in, _ := json.Marshal(map[string]any{"tool_name": "Bash", "tool_input": map[string]string{"command": c.command}})
+		_, errOut, code := runStdin(t, c.dir, string(in), "guard")
+		if code != c.code || (c.err == "" && errOut != "") || !strings.Contains(errOut, c.err) {
+			t.Errorf("in %s, started in %s, %q: code %d, stderr %q", c.dir, c.project, c.command, code, errOut)
 		}
 	}
 }

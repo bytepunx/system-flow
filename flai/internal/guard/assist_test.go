@@ -3,6 +3,8 @@ package guard
 import (
 	"errors"
 	"io/fs"
+	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -302,5 +304,111 @@ func TestARoleFileWithoutRunCommandsGrantsNoWrite(t *testing.T) {
 	old.RoleFile = &file
 	if v := Decide(old, Call{Role: RoleAssist, Kind: Shell, Command: "mkdir /srv/app"}); v.Outcome != Deny || v.Needs != "" || !strings.Contains(v.Reason, "names no folder it may edit") {
 		t.Errorf("%+v", v)
+	}
+}
+
+// S-0978: the assistant files in the system-flow project from its own with
+// flai issue --upstream, under no permission, and a flai write aimed at
+// another project's checkout is refused, however the line or the session
+// gets there, naming --upstream; reads there, and writes in the project's own
+// folders, pass. Two folders stand for the two projects.
+func TestTheAssistantWritesThroughFlaiInItsOwnProjectAlone(t *testing.T) {
+	own, flow := t.TempDir(), t.TempDir()
+	if err := os.MkdirAll(filepath.Join(own, "design", "system"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(flow, filepath.Join(own, "link")); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("HOME", filepath.Dir(own))
+	home := "~/" + filepath.Base(own)
+	scripts := map[string]string{"/tmp/there.sh": "cd " + flow + "\nflai issue new x --class defect\n", "/tmp/goes.sh": "cd " + flow + "\n"}
+	at := func(dir string, allowed ...string) Guard {
+		g := assisting(manifest.Permissions{}, allowed...)
+		g.Root, g.Dir = own, dir
+		g.GitDir = func(folder string) (string, error) {
+			for _, root := range []string{own, flow} {
+				if folder == root || strings.HasPrefix(folder, root+"/") {
+					return root + "/.git", nil
+				}
+			}
+			return "", errors.New("not a git repository")
+		}
+		g.ReadScript = func(name string) ([]byte, error) {
+			if text, ok := scripts[name]; ok {
+				return []byte(text), nil
+			}
+			return nil, fs.ErrNotExist
+		}
+		return g
+	}
+	decide := func(g Guard, line string) Verdict {
+		return Decide(g, Call{Role: RoleAssist, Kind: Shell, Command: line})
+	}
+
+	const upstream = " --upstream --class efficiency --note 'a gap'"
+	for _, line := range []string{
+		"flai issue new 'flaiover cannot rename a project'" + upstream, "flai issue bump I-0007 --upstream --note again", "flai issue list --upstream",
+		"flai issue list --upstream --json | head -50; flai issue bump I-0007 --upstream --note again",
+		"flai issue new x --class defect", "cd design && flai issue new x --class defect", "cd design && cd system && flai touches S-0007 --add a", "pushd design; flai thread new --on S-0007 q text; popd",
+		"cd " + own + " && flai issue new x --class defect", "cd " + home + "/design && flai issue new x --class defect", "cd $D; flai issue list", "env -C design flai issue new x --class defect",
+		"cd " + flow + " && flai issue list", "cd " + flow + " && flai board --json", "cd " + flow + " && ls", "find " + flow + " -name '*.md'; flai issue new x --class defect",
+		"git -C " + flow + " log -1 && flai issue new x --class defect",
+	} {
+		if v := decide(at(own), line); v.Outcome != Allow {
+			t.Errorf("%s: %s", line, v.Reason)
+		}
+	}
+	refused := func(g Guard, line string) {
+		t.Helper()
+		if v := decide(g, line); v.Outcome != Deny || v.Needs != "" || !strings.Contains(v.Reason, "flai issue new --upstream") {
+			t.Errorf("%s: %+v", line, v)
+		}
+	}
+	for _, write := range []string{"flai issue new x --class defect", "flai issue bump I-0001", "flai story new x --draft", "flai edit S-0007 --title x", "flai thread new --on S-0007 q text", "flai issue new x" + upstream} {
+		for _, line := range []string{"cd " + flow + " && " + write, "cd " + flow + "\n" + write, "pushd " + flow + "; " + write, "(cd " + flow + " && " + write + ")"} {
+			refused(at(own), line)
+		}
+		// a session that stands in the other project's folder already
+		refused(at(flow), write)
+		if v := decide(at(flow), "cd "+own+" && "+write); v.Outcome != Allow {
+			t.Errorf("%s back in its own project: %s", write, v.Reason)
+		}
+	}
+	const write = "flai issue new x --class defect"
+	for _, line := range []string{
+		"cd ../" + filepath.Base(flow) + " && " + write, "cd design/../.. && " + write, "cd link && " + write, "cd && " + write, "cd - && " + write, "cd -- " + flow + " && " + write, "cd ~someone && " + write,
+		"cd \"$OTHER\" && " + write, "D=" + flow + "; cd $D && " + write, "CDPATH=" + filepath.Dir(flow) + " cd x && " + write, "builtin cd " + flow + " && " + write, "command cd " + flow + " && " + write,
+		"env -C " + flow + " " + write, "env --chdir=" + flow + " " + write, "sudo -D " + flow + " " + write, "bash -c 'cd " + flow + " && " + write + "'", "eval \"cd " + flow + "; " + write + "\"",
+		"if cd " + flow + "; then " + write + "; fi", "cd " + flow + "; (cd " + own + "); " + write, "cd design; (cd system); cd ../../" + filepath.Base(flow) + "; " + write,
+		"find " + flow + " -maxdepth 0 -execdir " + write + " ';'", "bash <<E\ncd " + flow + "\n" + write + "\nE",
+	} {
+		refused(at(own), line)
+	}
+	// every folder the line may stand in counts, so a .. that could lead out
+	// of the project from one of them is refused, though it does not here
+	refused(at(own), "cd design/system && cd .. && "+write)
+	refused(at(flow), "cd "+own+"/none; "+write)
+	refused(at(flow), "(cd "+own+"); "+write)
+	for _, line := range []string{"bash /tmp/there.sh", ". /tmp/goes.sh && " + write} {
+		refused(at(own, manifest.PermitRunScripts), line)
+	}
+
+	// what its permissions open: the project's own work not from elsewhere,
+	// and an import, which names its folder, from anywhere
+	refused(at(own, manifest.PermitPublishRepos), "cd "+flow+" && flai release --pending")
+	refused(at(own, manifest.PermitUseKluster), "cd "+flow+" && flai kluster down --yes")
+	if v := decide(at(own, manifest.PermitImportProjects), "cd "+flow+" && flai import /srv/repos/x --yes"); v.Outcome != Allow {
+		t.Errorf("an import from another folder: %s", v.Reason)
+	}
+	// a call no setting opens is refused for that
+	if v := decide(at(own), "cd "+flow+" && flai accept S-0007"); v.Outcome != Deny || strings.Contains(v.Reason, "--upstream") {
+		t.Errorf("an acceptance elsewhere: %+v", v)
+	}
+	// no other role is held to the folder its line runs in
+	planner := at(flow)
+	planner.Role = RolePlan
+	if v := Decide(planner, Call{Role: RolePlan, Kind: Shell, Command: "cd " + flow + " && " + write}); v.Outcome != Allow {
+		t.Errorf("the planner: %s", v.Reason)
 	}
 }

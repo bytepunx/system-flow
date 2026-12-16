@@ -351,7 +351,15 @@ commit, and a tag pass in the same way, as git -C <folder> add <path>, git -C
 quotes, without a $, a backtick, or a backslash. A package's publish passes
 only as npm publish <folder>, pnpm publish <folder>, or yarn publish <folder>,
 a command of its own with the folder's full path; npm --prefix is refused,
-since npm publishes the working directory under it. A refusal for want of a
+since npm publishes the working directory under it. It writes through flai in its
+own project alone, the one Claude Code names to the hook in CLAUDE_PROJECT_DIR
+or else the working directory's (S-0978): every flai write its file lists but
+flai import, which names its folder, is refused on a line that changes to a
+folder of no checkout of this project, with cd, pushd, env -C, sudo -D, or
+find -execdir, in a script the guard reads too, or in a session that stands in
+one, until the line begins with cd <the project's root> &&. The refusal names
+flai issue new and bump --upstream, which file in the system-flow project from
+this one, under no permission. A refusal for want of a
 permission tells it to ask the operator for it in its answer. Whatever its
 permissions, a push that forces (--force, -f, --force-with-lease, --mirror,
 or a + refspec) or deletes a ref (--delete, --prune, or a :<ref> refspec),
@@ -539,6 +547,24 @@ func (a *app) guardProject() (*workitem.Repo, error) {
 	return workitem.Open(start)
 }
 
+// assistantsProject is the project the assistant's turn was started in, with
+// g's Dir the working directory. Claude Code names the project to its hooks
+// in CLAUDE_PROJECT_DIR; a harness that names none has the working
+// directory's. The two differ once the assistant changed to a folder of
+// another project the operator lets it reach, whose role file and settings
+// are not the ones that hold it (S-0978).
+func (a *app) assistantsProject(g *guard.Guard) (*workitem.Repo, error) {
+	dir, err := a.workingDir()
+	if err != nil {
+		return nil, err
+	}
+	g.Dir = dir
+	if root := os.Getenv("CLAUDE_PROJECT_DIR"); root != "" {
+		return workitem.Open(root)
+	}
+	return a.guardProject()
+}
+
 // guardRole gives g what it needs to hold a session to its role file
 // (S-0416, ADR-0207): flai's subcommands from root's tree and, from the
 // project the hook runs in, its root and design folder, the analyzer's
@@ -559,7 +585,13 @@ func (a *app) guardRole(g *guard.Guard, root *cobra.Command) {
 		}
 	}
 	builtIn := guard.BuiltInFromFile(g.Role)
-	repo, err := a.guardProject()
+	var repo *workitem.Repo
+	var err error
+	if g.Role == guard.RoleAssist {
+		repo, err = a.assistantsProject(g)
+	} else {
+		repo, err = a.guardProject()
+	}
 	if err != nil {
 		switch {
 		case g.Role == guard.RoleAnalyze:

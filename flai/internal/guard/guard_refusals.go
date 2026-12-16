@@ -422,6 +422,9 @@ func flaiArguments(rest []string) int {
 // script files deep, against r: the first it refuses, why, and the
 // permission that would allow it.
 func (g Guard) script(text string, r rules, depth int) (refused []string, why, needs string) {
+	if r.enters != nil {
+		r.enters(text)
+	}
 	for _, c := range arguments(text) {
 		if why, needs := g.refuseIn(c, r, depth); why != "" {
 			return c, why, needs

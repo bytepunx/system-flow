@@ -102,6 +102,8 @@ type held struct {
 	problem string
 	// line is the command line a Shell call runs, "" for any other
 	line string
+	// away is where the assistant's line runs flai, nil for any other role
+	away *elsewhere
 }
 
 // roleHeld is the role, by its verb, as g holds it: from RoleFile, else, for
@@ -168,6 +170,10 @@ func (g Guard) asRole(c Call) Verdict {
 		why, needs = h.tool(c.Tool, c.Args)
 	case Shell:
 		h.line = c.Command
+		if h.file.Role == RoleAssist {
+			h.away = &elsewhere{g: g}
+			h.away.enter(c.Command)
+		}
 		r := h.rules()
 		judged := r.flai
 		r.flai = func(cmd, sub string, rest []string) (string, string) {
@@ -428,11 +434,16 @@ func (h held) toolHolds(e roles.Call, perm string, p manifest.Permissions, tool 
 // commands its file lists, and git's reads and the git commands the
 // assistant's lists, each clone and import held to the host's import folders
 // (S-0973) and each push (S-0974), commit, and tag (S-0976) to repositories
-// other than this project's, as is each package it publishes (S-0976).
+// other than this project's, as is each package it publishes (S-0976), and
+// each flai command that writes to this project (S-0978).
 func (h held) rules() rules {
 	es := h.entries(true)
 	var script func() (string, string)
 	var npm func(string, []string, int) (string, string)
+	var enters func(string)
+	if h.away != nil {
+		enters = h.away.enter
+	}
 	if h.file.Role == RoleAssist {
 		script = h.script
 		npm = func(manager string, words []string, at int) (string, string) { return h.npmRun(es, manager, words, at) }
@@ -440,6 +451,7 @@ func (h held) rules() rules {
 	return rules{
 		script: script,
 		npm:    npm,
+		enters: enters,
 		flai: func(cmd, sub string, rest []string) (string, string) {
 			if reads(cmd, sub, rest) {
 				return "", ""
@@ -447,6 +459,11 @@ func (h held) rules() rules {
 			names := func(call string) bool { return h.names(call, cmd, sub, rest) }
 			if cmd == "import" && slices.ContainsFunc(es, func(e entry) bool { return names(e.call.Call) }) {
 				return h.placed(es, names, roles.CondUnderImportRoot, h.g.imports(rest))
+			}
+			if h.away != nil && slices.ContainsFunc(es, func(e entry) bool { return names(e.call.Call) }) {
+				if why := h.away.refuses(); why != "" {
+					return why, ""
+				}
 			}
 			why, needs := h.judge(es, names,
 				func(e roles.Call, perm string, p manifest.Permissions) bool {
