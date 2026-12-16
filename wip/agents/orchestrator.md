@@ -1,9 +1,9 @@
 ---
 kind: orchestrator
-accrued_cost: 2464.1401
-accrued_seconds: 1615975
-tasks_completed: 5387
-last_run: 2026-12-16T10:20:43Z
+accrued_cost: 2464.5093
+accrued_seconds: 1616072
+tasks_completed: 5388
+last_run: 2026-12-16T10:43:39Z
 ---
 
 # Orchestrator activity
@@ -37749,6 +37749,13 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: none
 - Seconds: 22
 - Cost: 0.0936 USD, estimated
+
+### 2026-12-16T10:43:39Z
+
+- Summary: Accepted S-0972 (value 127.66 USD a week, forecast 1h15m) at commit ae9661adb22e13c58c537b15327072f7464d867c: the close-out passed at that head, the accept preview listed no blocker, and the verifier matched all five criteria to changed files. It overlaps S-0974, in progress, which flai recorded.
+- Items: S-0972
+- Seconds: 97
+- Cost: 0.3692 USD, estimated
 
 ## Refusals
 

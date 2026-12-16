@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+## 1.1.80 - 2026-12-16
+
+- S-0972 Let the assistant run command-line commands that change files while its run_commands permission is on (patch).
 - S-0972 The assistant's role file grants `roles.assistant.permissions.run_commands`, off until you turn it on or allow it for a message: its shell commands may then change files in any folder on the host, but not those that hold its permissions, the host's settings, or git's records. `run_scripts` governs the script files of `python3`, `node`, and other interpreters too. `flai upgrade` brings the role file. Upgrade flai to the release that carries S-0972 with it: an older flai does not know the permission and reports the file (minor, ADR-0382).
 
 ## 1.1.79 - 2026-12-16
