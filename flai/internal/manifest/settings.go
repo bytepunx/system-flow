@@ -192,6 +192,10 @@ var assistantPermissionText = map[string][2]string{
 		"Lets the assistant run shell scripts from a file, the project's own and those it writes under the temporary folder, without asking you each time.",
 		"A script runs as you, on this machine: flai guard reads the flai and git commands in it, but not what its other commands change.",
 	},
+	PermitImportProjects: {
+		"Lets the assistant clone a repository into a folder below one of this host's import folders, and import a repository there as a flai project, which flai serve then serves, as git clone and flai import do, without asking you each time.",
+		"It downloads what the repository holds and writes in it, and an import that commits, with --commit or --formula, runs the repository's own tests as you, on this machine.",
+	},
 	PermitPlanBacklogEpics: {
 		"Lets the assistant start the planner on an epic, as flai plan does, without asking you each time.",
 		"The planner runs, and spends, on an epic, and its drafts fill the backlog.",

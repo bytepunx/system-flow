@@ -2797,7 +2797,7 @@ func TestLoadRefusesAnAgentAutoRestartsThatIsNotAWholeNumber(t *testing.T) {
 }
 
 // S-0970: the assistant's permissions read from roles.assistant.permissions,
-// each off when unset and on alone; the three it alone has are reported under
+// each off when unset and on alone; those it alone has are reported under
 // the orchestrator's permissions and another role's, where nothing reads
 // them, and are no setting flai manifest set writes there.
 func TestTheAssistantsPermissions(t *testing.T) {

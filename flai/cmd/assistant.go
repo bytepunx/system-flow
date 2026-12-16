@@ -30,10 +30,10 @@ project's documents, work items, and threads through the flai MCP tools,
 says where each answer comes from. It does what you ask, and what a task
 you gave it needs, through flai: it writes work items, threads, and issues,
 and asks when it is unsure. Working with the kluster, deployments, scripts,
-planning, promoting, and ordering need your permission, which you give for
-one message with flai assistant send --allow, or always with flai manifest
-set roles.assistant.permissions.<permission>=true or on the assistant's
-Settings tab in the dashboard. The text below the marker of its role file,
+importing projects, planning, promoting, and ordering need your permission,
+which you give for one message with flai assistant send --allow, or always
+with flai manifest set roles.assistant.permissions.<permission>=true or on
+the assistant's Settings tab in the dashboard. The text below the marker of its role file,
 design/workflows/roles/assistant.md, is the project's own prompt for it.
 
 Your conversations with it are kept in flai serve's state folder on this
@@ -119,9 +119,9 @@ a turn runs waits for that turn to end first.
 --allow lets the assistant use a permission that is off in its settings
 (roles.assistant.permissions) for the turn that answers this message, and no
 later one; give it once for each, or several joined by commas:
-  use_kluster, manage_deployments, run_scripts, plan_backlog_epics,
-  plan_backlog_stories, set_cost_of_delay, finalize_drafts, promote_to_ready,
-  order_ready
+  use_kluster, manage_deployments, run_scripts, import_projects,
+  plan_backlog_epics, plan_backlog_stories, set_cost_of_delay,
+  finalize_drafts, promote_to_ready, order_ready
 The conversation records what you allowed with your message. A name that is
 none of these is refused, and nothing is sent.
 

@@ -49,7 +49,7 @@ type Permissions struct {
 	// sub-projects, as flai subproject does (S-0491).
 	EditSubprojects bool `yaml:"edit_subprojects,omitempty" json:"edit_subprojects,omitempty"`
 	// UseKluster lets the assistant bring the project's kluster up and down
-	// and run commands against its namespaces (S-0970). It and the two below
+	// and run commands against its namespaces (S-0970). It and those below
 	// are the assistant's alone, under roles.assistant.permissions.
 	UseKluster bool `yaml:"use_kluster,omitempty" json:"use_kluster,omitempty"`
 	// ManageDeployments lets the assistant deploy a story or main, run the
@@ -57,6 +57,10 @@ type Permissions struct {
 	ManageDeployments bool `yaml:"manage_deployments,omitempty" json:"manage_deployments,omitempty"`
 	// RunScripts lets the assistant run a shell script from a file.
 	RunScripts bool `yaml:"run_scripts,omitempty" json:"run_scripts,omitempty"`
+	// ImportProjects lets the assistant clone a repository into a folder
+	// below one of the host's import folders, and import one there as a flai
+	// project (S-0973).
+	ImportProjects bool `yaml:"import_projects,omitempty" json:"import_projects,omitempty"`
 
 	// unknown are the keys under orchestration.permissions that name no
 	// permission, for Errors.
@@ -84,11 +88,12 @@ const (
 	PermitUseKluster        = "use_kluster"
 	PermitManageDeployments = "manage_deployments"
 	PermitRunScripts        = "run_scripts"
+	PermitImportProjects    = "import_projects"
 )
 
 // AssistantOnly are the permissions only the assistant has: no key of
 // orchestration.permissions, nor of another role's, names one.
-var AssistantOnly = []string{PermitUseKluster, PermitManageDeployments, PermitRunScripts}
+var AssistantOnly = []string{PermitUseKluster, PermitManageDeployments, PermitRunScripts, PermitImportProjects}
 
 // AssistantPermissions are the permissions of the operator's assistant, the
 // <p> of roles.assistant.permissions.<p>, in the order they are listed to
@@ -226,6 +231,8 @@ func (p Permissions) Allows(name string) bool {
 		return p.ManageDeployments
 	case PermitRunScripts:
 		return p.RunScripts
+	case PermitImportProjects:
+		return p.ImportProjects
 	}
 	return false
 }
