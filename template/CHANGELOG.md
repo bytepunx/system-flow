@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+## 1.1.82 - 2026-12-16
+
+- S-0977 Write down the principle that the operator works through flaiover, and that each need for a shell is friction to record and remove (patch).
 - S-0977 `continuous-improvement.md` counts a trip to the shell as friction: when the operator has to use a shell for something flaiover could do, or an agent has to send them to one, the agent records it as an `efficiency` issue. A step a document gives a reason to keep in a shell is not one (patch).
 
 ## 1.1.81 - 2026-12-16
