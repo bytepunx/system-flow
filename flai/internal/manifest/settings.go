@@ -208,6 +208,10 @@ var assistantPermissionText = map[string][2]string{
 		"Lets the assistant stage, commit, and tag in any other repository on this host, as git add, git commit, and git tag do, without asking you each time. It never commits or tags in this project or a story's worktree, amends a commit, skips a repository's hooks, or moves or deletes a tag.",
 		"A commit runs the other repository's own hooks as you, on this machine, though run_scripts is off. What it commits and tags stays on this host until it is pushed, which publish_repos governs.",
 	},
+	PermitPublishPackages: {
+		"Lets the assistant publish the npm package in a folder outside this project, as npm publish does, or the same through pnpm or yarn, without asking you each time. It never takes back or deprecates a published version, changes your npm account or login, or runs npm version.",
+		"A published version cannot be used again and reaches everyone who installs the package. It goes out under your npm login. The package's own scripts, such as prepublishOnly, run as you, on this machine, though run_scripts is off.",
+	},
 	PermitPlanBacklogEpics: {
 		"Lets the assistant start the planner on an epic, as flai plan does, without asking you each time.",
 		"The planner runs, and spends, on an epic, and its drafts fill the backlog.",

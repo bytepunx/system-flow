@@ -30,12 +30,13 @@ project's documents, work items, and threads through the flai MCP tools,
 says where each answer comes from. It does what you ask, and what a task
 you gave it needs, through flai: it writes work items, threads, and issues,
 and asks when it is unsure. Working with the kluster, deployments, scripts,
-importing projects, publishing, committing in other repositories, planning,
-promoting, and ordering need your permission, which you give for one message
-with flai assistant send --allow, or always with flai manifest set
-roles.assistant.permissions.<permission>=true or on the assistant's Settings
-tab in the dashboard. The text below the marker of its role file,
-design/workflows/roles/assistant.md, is the project's own prompt for it.
+importing projects, publishing, committing in other repositories, publishing
+npm packages, planning, promoting, and ordering need your permission, which
+you give for one message with flai assistant send --allow, or always with
+flai manifest set roles.assistant.permissions.<permission>=true or on the
+assistant's Settings tab in the dashboard. The text below the marker of its
+role file, design/workflows/roles/assistant.md, is the project's own prompt
+for it.
 
 Your conversations with it are kept in flai serve's state folder on this
 host, under assistant/<project key>, outside the repository: no commit,
@@ -121,9 +122,9 @@ a turn runs waits for that turn to end first.
 (roles.assistant.permissions) for the turn that answers this message, and no
 later one; give it once for each, or several joined by commas:
   use_kluster, manage_deployments, run_scripts, run_commands,
-  import_projects, publish_repos, commit_repos, plan_backlog_epics,
-  plan_backlog_stories, set_cost_of_delay, finalize_drafts,
-  promote_to_ready, order_ready
+  import_projects, publish_repos, commit_repos, publish_packages,
+  plan_backlog_epics, plan_backlog_stories, set_cost_of_delay,
+  finalize_drafts, promote_to_ready, order_ready
 The conversation records what you allowed with your message. A name that is
 none of these is refused, and nothing is sent.
 

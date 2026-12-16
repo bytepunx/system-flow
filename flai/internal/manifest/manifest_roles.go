@@ -71,6 +71,9 @@ type Permissions struct {
 	// CommitRepos lets the assistant stage, commit, and tag with git in
 	// another repository on the host than this project's (S-0976).
 	CommitRepos bool `yaml:"commit_repos,omitempty" json:"commit_repos,omitempty"`
+	// PublishPackages lets the assistant publish the npm package in a folder
+	// outside this project, with npm, pnpm, or yarn (S-0976).
+	PublishPackages bool `yaml:"publish_packages,omitempty" json:"publish_packages,omitempty"`
 
 	// unknown are the keys under orchestration.permissions that name no
 	// permission, for Errors.
@@ -102,11 +105,12 @@ const (
 	PermitImportProjects    = "import_projects"
 	PermitPublishRepos      = "publish_repos"
 	PermitCommitRepos       = "commit_repos"
+	PermitPublishPackages   = "publish_packages"
 )
 
 // AssistantOnly are the permissions only the assistant has: no key of
 // orchestration.permissions, nor of another role's, names one.
-var AssistantOnly = []string{PermitUseKluster, PermitManageDeployments, PermitRunScripts, PermitRunCommands, PermitImportProjects, PermitPublishRepos, PermitCommitRepos}
+var AssistantOnly = []string{PermitUseKluster, PermitManageDeployments, PermitRunScripts, PermitRunCommands, PermitImportProjects, PermitPublishRepos, PermitCommitRepos, PermitPublishPackages}
 
 // AssistantPermissions are the permissions of the operator's assistant, the
 // <p> of roles.assistant.permissions.<p>, in the order they are listed to
@@ -268,6 +272,8 @@ func (p Permissions) Allows(name string) bool {
 		return p.PublishRepos
 	case PermitCommitRepos:
 		return p.CommitRepos
+	case PermitPublishPackages:
+		return p.PublishPackages
 	}
 	return false
 }
