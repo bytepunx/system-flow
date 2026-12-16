@@ -189,8 +189,8 @@ var assistantPermissionText = map[string][2]string{
 		"It replaces what is deployed, main's included, and a teardown removes a story's namespace with everything in it.",
 	},
 	PermitRunScripts: {
-		"Lets the assistant run shell scripts from a file, the project's own and those it writes under the temporary folder, without asking you each time.",
-		"A script runs as you, on this machine: flai guard reads the flai and git commands in it, but not what its other commands change.",
+		"Lets the assistant run scripts from a file, with a shell or another interpreter such as python3 or node, the project's own and those it writes under the temporary folder, without asking you each time.",
+		"A script runs as you, on this machine: flai guard reads the flai and git commands in a shell script, but not what its other commands change, nor any other script.",
 	},
 	PermitRunCommands: {
 		"Lets the assistant run shell commands that change files in any folder on this machine, as installing dependencies, building, and making a folder need, without asking you each time.",
