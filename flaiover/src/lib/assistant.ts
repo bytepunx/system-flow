@@ -24,6 +24,19 @@ export type ConversationSummary = {
 	running: boolean;
 };
 
+/** One of the assistant's permissions as assistant.list answers it (S-0970). */
+export type AssistantPermission = {
+	/** What assistant.send's allow names it by, such as use_kluster. */
+	name: string;
+	/** Its setting in system-flow.yaml, which turns it on always. */
+	key: string;
+	/** Whether its setting is on, so that it needs no allowing. */
+	on: boolean;
+	/** What it lets the assistant do, and what can go wrong. */
+	meaning: string;
+	risk: string;
+};
+
 /** assistant.list's answer: whether the assistant may run, why not, and its conversations. */
 export type AssistantList = {
 	on: boolean;
@@ -31,10 +44,15 @@ export type AssistantList = {
 	why: string;
 	/** Newest activity first; empty while the assistant is off. */
 	conversations: ConversationSummary[];
+	/** The assistant's permissions; none while it is off, absent from a flai before S-0970. */
+	permissions?: AssistantPermission[];
 };
 
-/** One message of a conversation. */
-export type AssistantMessage = { author: Author; text: string; at: string };
+/**
+ * One message of a conversation; allowed names the permissions the operator allowed the assistant
+ * for the turn that answers it, absent for none.
+ */
+export type AssistantMessage = { author: Author; text: string; at: string; allowed?: string[] };
 
 /** assistant.get's answer: a conversation's messages from offset, newest last, of total. */
 export type AssistantConversation = {
@@ -57,6 +75,8 @@ export type AssistantState = {
 	why: string;
 	/** The rail's tiles, newest activity first. */
 	conversations: ConversationSummary[];
+	/** The permissions off in the assistant's settings, which a message can allow for its turn. */
+	allowable: AssistantPermission[];
 	/** The reply each turn has written so far, by conversation, until it is read again. */
 	replies: Record<string, string>;
 	/** Whether a read of the list was asked for, for a notice of a conversation the list lacks. */
@@ -77,7 +97,7 @@ export type Gate = { allowed: boolean; why: string };
 
 /** The state before the first list is read: off, with nothing to say yet. */
 export function emptyState(): AssistantState {
-	return { on: false, why: '', conversations: [], replies: {}, stale: false };
+	return { on: false, why: '', conversations: [], allowable: [], replies: {}, stale: false };
 }
 
 /** A conversation's last activity in milliseconds: its last message's time, else its updated. */
@@ -109,7 +129,8 @@ export function fromList(
 	const replies = Object.fromEntries(
 		Object.entries(prev.replies).filter(([id]) => running.has(id))
 	);
-	return { on: list.on, why: list.why, conversations, replies, stale: false };
+	const allowable = (list.permissions ?? []).filter((p) => !p.on);
+	return { on: list.on, why: list.why, conversations, allowable, replies, stale: false };
 }
 
 /** The state with one tile changed, or as it was when the rail lacks the conversation. */
@@ -230,6 +251,27 @@ export function deleteGate(state: AssistantState, id: string): Gate {
 export function messageText(body: unknown): string | null {
 	const text = (body as { text?: unknown } | null)?.text;
 	return typeof text === 'string' && text.trim() !== '' ? text : null;
+}
+
+/**
+ * The permissions a send allows for its turn from its request body, none when it names none, or
+ * null when allow is not a list of names; flai refuses a name that is none of the assistant's.
+ */
+export function allowOf(body: unknown): string[] | null {
+	const allow = (body as { allow?: unknown } | null)?.allow;
+	if (allow === undefined || allow === null) return [];
+	return Array.isArray(allow) && allow.every((p) => typeof p === 'string') ? allow : null;
+}
+
+/** What assistant.send is asked with: allow only when something is, as an older flai knows none. */
+export function sendParams(text: string, allow: readonly string[]): Record<string, unknown> {
+	return allow.length ? { text, allow } : { text };
+}
+
+/** A permission's name in words: use_kluster as Use kluster. */
+export function permissionLabel(name: string): string {
+	const words = name.replaceAll('_', ' ');
+	return words.charAt(0).toUpperCase() + words.slice(1);
 }
 
 /** A mark read's at from its request body, "" for now, or null when it is not a string. */

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+	allowOf,
 	applyNotice,
 	deleteGate,
 	emptyState,
@@ -11,9 +12,11 @@ import {
 	offsetOf,
 	opened,
 	orderConversations,
+	permissionLabel,
 	readAt,
 	readAtOf,
 	sendGate,
+	sendParams,
 	shownMessages,
 	TURN_RUNS,
 	type AssistantConversation,
@@ -327,5 +330,36 @@ describe("the requests' checks", () => {
 		expect(offsetOf('-1')).toBeNull();
 		expect(offsetOf('1.5')).toBeNull();
 		expect(offsetOf('x')).toBeNull();
+	});
+});
+
+describe('allowing the assistant a permission for a message (S-0970)', () => {
+	const permission = (name: string, on: boolean) => ({
+		name,
+		key: `roles.assistant.permissions.${name}`,
+		on,
+		meaning: `Lets it ${name}.`,
+		risk: 'It may go wrong.'
+	});
+
+	it('offers those that are off, and none from a flai that lists none', () => {
+		const permissions = [permission('use_kluster', true), permission('run_scripts', false)];
+		const s = fromList({ ...list([]), permissions }, emptyState(), null);
+		expect(s.allowable.map((p) => p.name)).toEqual(['run_scripts']);
+		expect(fromList(list([]), s, null).allowable).toEqual([]);
+	});
+
+	it('reads the names a send allows, none when it has none, and refuses anything else', () => {
+		expect(allowOf({ text: 'Hi', allow: ['run_scripts'] })).toEqual(['run_scripts']);
+		expect(allowOf({ text: 'Hi' })).toEqual([]);
+		expect(allowOf(null)).toEqual([]);
+		expect(allowOf({ allow: 'run_scripts' })).toBeNull();
+		expect(allowOf({ allow: ['run_scripts', 3] })).toBeNull();
+	});
+
+	it('asks with allow only when something is allowed, and names a permission in words', () => {
+		expect(sendParams('Hi', [])).toEqual({ text: 'Hi' });
+		expect(sendParams('Hi', ['use_kluster'])).toEqual({ text: 'Hi', allow: ['use_kluster'] });
+		expect(permissionLabel('manage_deployments')).toBe('Manage deployments');
 	});
 });

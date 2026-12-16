@@ -195,4 +195,21 @@ describe('/api/assistant and /api/assistant/[id] (S-0955)', () => {
 		expect(refused.status).toBe(400);
 		expect((await refused.json()).error).toBe(RUNS);
 	});
+
+	it('passes on what a message allows for its turn, and refuses an allow not a list (S-0970)', async () => {
+		const b = { text: 'Deploy it', allow: ['manage_deployments'] };
+		await create({ request: body('POST', b) } as never);
+		expect(sent('assistant.send')).toEqual(b);
+		asked = [];
+		await send({ params: { id: ID }, request: body('POST', b) } as never);
+		expect(sent('assistant.send')).toEqual({ id: ID, ...b });
+		asked = [];
+		for (const allow of ['manage_deployments', [7]]) {
+			const bad = body('POST', { text: 'Hi', allow });
+			expect((await create({ request: bad } as never)).status).toBe(400);
+			const again = body('POST', { text: 'Hi', allow });
+			expect((await send({ params: { id: ID }, request: again } as never)).status).toBe(400);
+		}
+		expect(sent('assistant.send')).toBeUndefined();
+	});
 });

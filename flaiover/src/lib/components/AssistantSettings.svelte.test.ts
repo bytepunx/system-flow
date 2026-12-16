@@ -199,4 +199,66 @@ describe('AssistantSettings (S-0956)', () => {
 		expect(text('assistant-settings-harness')).toBe(`project's default: ${DEFAULT}`);
 		expect(q('assistant-settings-agents-link')).not.toBeNull();
 	});
+
+	describe("the assistant's permissions (S-0970)", () => {
+		const KLUSTER = 'roles.assistant.permissions.use_kluster';
+		const SCRIPTS = 'roles.assistant.permissions.run_scripts';
+		const withPermissions = (o: Parameters<typeof view>[0] = {}) => {
+			const v = view(o);
+			const permission = (key: string, on: boolean): StrategicSetting => ({
+				key,
+				kind: 'boolean',
+				values: ['true', 'false'],
+				default: 'false',
+				meaning: `Meaning of ${key}.`,
+				risk: `Risk of ${key}.`,
+				value: on || undefined,
+				set: on
+			});
+			v.host!.strategic!.settings.push(permission(KLUSTER, true), permission(SCRIPTS, false));
+			return v;
+		};
+		const input = (key: string) => q<HTMLInputElement>(`input-${key}`)!;
+
+		it('shows a switch for each, with its meaning and its risk, and none for an older flai', async () => {
+			await show(withPermissions());
+			expect([input(KLUSTER).checked, input(SCRIPTS).checked]).toEqual([true, false]);
+			expect(input(SCRIPTS).closest('label')!.textContent).toContain('Run scripts');
+			const about = document.getElementById(input(SCRIPTS).getAttribute('aria-describedby')!)!;
+			expect(about.textContent).toContain(`Meaning of ${SCRIPTS}.`);
+			expect(about.textContent).toContain(`Risk: Risk of ${SCRIPTS}.`);
+			unmount(c!);
+			await show(view());
+			expect(q('assistant-permissions')).toBeNull();
+		});
+
+		it('turns one on through settings.manifest, saying so beside it alone', async () => {
+			api.mockResolvedValue(answer(200, { commit: 'abcdef1234567' }));
+			await show(withPermissions());
+			input(SCRIPTS).click();
+			await settle();
+			const [url, init] = api.mock.calls[0] as [string, RequestInit];
+			expect([url, init.method]).toEqual(['/api/settings', 'POST']);
+			expect(JSON.parse(String(init.body))).toEqual({ kind: 'manifest', set: { [SCRIPTS]: true } });
+			expect(text(`said-${SCRIPTS}`)).toBe('Turned on, saved in abcdef1');
+			expect(q(`said-${KLUSTER}`)).toBeNull();
+			expect(q('assistant-settings-said')).toBeNull();
+			expect(onsaved).toHaveBeenCalledTimes(1);
+		});
+
+		it("says flai's refusal beside it, and puts it back", async () => {
+			api.mockResolvedValue(answer(422, { refused: [{ field: KLUSTER, reason: 'no such key' }] }));
+			await show(withPermissions());
+			input(KLUSTER).click();
+			await settle();
+			expect(text(`said-${KLUSTER}`)).toBe('Not saved: no such key');
+			expect(input(KLUSTER).checked).toBe(true);
+			expect(q<HTMLInputElement>('assistant-settings-enabled')!.checked).toBe(true);
+		});
+
+		it('is read-only while the settings host action is off', async () => {
+			await show(withPermissions({ here: false }));
+			expect([input(KLUSTER).disabled, input(SCRIPTS).disabled]).toEqual([true, true]);
+		});
+	});
 });

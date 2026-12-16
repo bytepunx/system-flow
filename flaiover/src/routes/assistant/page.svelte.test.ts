@@ -10,6 +10,7 @@ import {
 	TURN_RUNS,
 	TURN_RUNS_DELETE,
 	type AssistantMessage,
+	type AssistantPermission,
 	type ConversationSummary
 } from '$lib/assistant';
 import type { Listener } from '$lib/events';
@@ -80,6 +81,7 @@ const host = {
 	on: true,
 	why: '',
 	conversations: new Map<string, Held>(),
+	permissions: undefined as AssistantPermission[] | undefined,
 	deleteRefusal: '',
 	listRefusal: ''
 };
@@ -97,7 +99,12 @@ function backend(conversations: Held[]) {
 			if (method === 'GET') {
 				if (host.listRefusal) return answer(500, { error: host.listRefusal });
 				const list = host.on ? [...host.conversations.values()].map((c) => c.summary) : [];
-				return answer(200, { on: host.on, why: host.why, conversations: list });
+				return answer(200, {
+					on: host.on,
+					why: host.why,
+					conversations: list,
+					permissions: host.permissions
+				});
 			}
 			const id = 'c-new';
 			const c = held(id, 'Fresh', 30, { running: true, last_author: 'operator' });
@@ -182,6 +189,7 @@ describe('the Assistant page (S-0955)', () => {
 		host.why = '';
 		host.deleteRefusal = '';
 		host.listRefusal = '';
+		host.permissions = undefined;
 		sent = [];
 	});
 	afterEach(() => {
@@ -301,6 +309,26 @@ describe('the Assistant page (S-0955)', () => {
 			expect(tile('c-new').getAttribute('aria-current')).toBe('true');
 			expect(titles()[0]).toBe('Fresh');
 			expect(chatTexts()).toEqual(['Plan the next release']);
+		});
+
+		it('sends what the operator allows for the message, of the permissions that are off (S-0970)', async () => {
+			const permission = (name: string, on: boolean) => ({
+				name,
+				key: `roles.assistant.permissions.${name}`,
+				on,
+				meaning: 'It deploys.',
+				risk: 'It replaces.'
+			});
+			host.permissions = [permission('use_kluster', true), permission('manage_deployments', false)];
+			backend(three());
+			await show();
+			expect(one('chat-allow-use_kluster')).toBeNull();
+			one('chat-allow-manage_deployments')!.click();
+			flushSync();
+			await send('Yes, deploy it');
+			expect(calls('POST', '/api/assistant/c-2').map((s) => s.body)).toEqual([
+				{ text: 'Yes, deploy it', allow: ['manage_deployments'] }
+			]);
 		});
 
 		it('keeps the text and says why when flai refuses', async () => {

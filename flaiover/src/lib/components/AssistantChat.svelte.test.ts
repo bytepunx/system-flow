@@ -5,7 +5,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { flushSync, mount, unmount } from 'svelte';
 import AssistantChat from './AssistantChat.svelte';
-import { TURN_RUNS, type Gate, type ShownMessage } from '$lib/assistant';
+import { TURN_RUNS, type AssistantPermission, type Gate, type ShownMessage } from '$lib/assistant';
+
+vi.mock('$app/paths', () => ({ resolve: (route: string) => route }));
 
 const OPEN: Gate = { allowed: true, why: '' };
 const OFF: Gate = {
@@ -49,13 +51,14 @@ type Props = {
 	title: string;
 	gate: Gate;
 	sending?: boolean;
-	onsend: (text: string) => boolean | Promise<boolean>;
+	allowable?: AssistantPermission[];
+	onsend: (text: string, allow: string[]) => boolean | Promise<boolean>;
 	empty?: string;
 };
 
 describe('AssistantChat (S-0955)', () => {
 	let c: ReturnType<typeof mount> | undefined;
-	const onsend = vi.fn<(text: string) => boolean | Promise<boolean>>(() => true);
+	const onsend = vi.fn<(text: string, allow: string[]) => boolean | Promise<boolean>>(() => true);
 	const show = (o: Partial<Props> = {}) => {
 		const props = $state<Props>({
 			messages: CONVERSATION,
@@ -135,7 +138,7 @@ describe('AssistantChat (S-0955)', () => {
 		const e = press({});
 		expect(e.defaultPrevented).toBe(true);
 		await settle();
-		expect(onsend).toHaveBeenCalledWith('How many streams?');
+		expect(onsend).toHaveBeenCalledWith('How many streams?', []);
 		expect(input().value).toBe('');
 	});
 
@@ -144,7 +147,7 @@ describe('AssistantChat (S-0955)', () => {
 		type('Hello');
 		sendButton().click();
 		await settle();
-		expect(onsend).toHaveBeenCalledWith('Hello');
+		expect(onsend).toHaveBeenCalledWith('Hello', []);
 	});
 
 	it('keeps the box when the send is not taken', async () => {
@@ -235,5 +238,79 @@ describe('AssistantChat (S-0955)', () => {
 		flushSync();
 		await settle();
 		expect(list.scrollTop).toBe(900);
+	});
+
+	describe('allowing a permission for a message (S-0970)', () => {
+		const permission = (name: string): AssistantPermission => ({
+			name,
+			key: `roles.assistant.permissions.${name}`,
+			on: false,
+			meaning: `Lets the assistant ${name}.`,
+			risk: `${name} may go wrong.`
+		});
+		const allowable = [permission('use_kluster'), permission('run_scripts')];
+		const tick = (name: string) => {
+			q<HTMLInputElement>(`chat-allow-${name}`)!.click();
+			flushSync();
+		};
+		const ticked = (name: string) => q<HTMLInputElement>(`chat-allow-${name}`)!.checked;
+		const summary = () => q('chat-allow-summary')!.textContent!.replace(/\s+/g, ' ').trim();
+
+		it('offers those that are off, each with what it does and its risk, linking the settings', () => {
+			show({ allowable });
+			expect(summary()).toBe('Allow for this message only');
+			const about = document.getElementById(
+				q('chat-allow-use_kluster')!.getAttribute('aria-describedby')!
+			)!;
+			expect(about.textContent).toContain('Lets the assistant use_kluster.');
+			expect(about.textContent).toContain('Risk: use_kluster may go wrong.');
+			expect(q('chat-allow')!.querySelector('a')!.getAttribute('href')).toBe(
+				'/workflow/assistant?tab=settings'
+			);
+		});
+
+		it('offers nothing when all are on, or while the gate refuses', () => {
+			show();
+			expect(q('chat-allow')).toBeNull();
+			unmount(c!);
+			show({ allowable, gate: OFF });
+			expect(q('chat-allow')).toBeNull();
+		});
+
+		it('sends what is ticked with this message, and starts the next with nothing ticked', async () => {
+			show({ allowable });
+			tick('run_scripts');
+			expect(summary()).toBe('Allow for this message only: Run scripts');
+			type('Run it');
+			press({});
+			await settle();
+			expect(onsend).toHaveBeenLastCalledWith('Run it', ['run_scripts']);
+			expect(ticked('run_scripts')).toBe(false);
+			type('And again');
+			press({});
+			await settle();
+			expect(onsend).toHaveBeenLastCalledWith('And again', []);
+		});
+
+		it('keeps the ticks when the send is not taken, and drops them in another conversation', async () => {
+			onsend.mockImplementation(async () => false);
+			const props = show({ allowable });
+			tick('use_kluster');
+			type('Deploy');
+			press({});
+			await settle();
+			expect(ticked('use_kluster')).toBe(true);
+			props.messages = [{ author: 'operator', text: 'Another conversation', at: '' }];
+			flushSync();
+			expect(ticked('use_kluster')).toBe(false);
+		});
+
+		it('says with a message what was allowed for it', () => {
+			const [asked, reply] = CONVERSATION;
+			show({ messages: [{ ...asked, allowed: ['use_kluster', 'run_scripts'] }, reply] });
+			expect(all('chat-allowed').map((e) => e.textContent)).toEqual([
+				'allowed: Use kluster, Run scripts'
+			]);
+		});
 	});
 });

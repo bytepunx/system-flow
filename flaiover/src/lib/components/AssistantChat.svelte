@@ -6,8 +6,19 @@
 	// refuses, as while a turn runs or the assistant is off, or while a send is in flight, the box
 	// keeps what is typed and Send waits, the gate's reason beside it. The list follows the newest
 	// message unless the operator has scrolled up to read; the page gives the chat its height.
+	// Under the box the operator may allow the assistant, for the turn that answers this message
+	// alone, a permission that is off in its settings (S-0970): what each does and what can go wrong
+	// beside its tick, the ticks cleared once the message is taken and when another conversation is
+	// shown; and each message says what was allowed with it.
 	import { tick } from 'svelte';
-	import type { Author, Gate, ShownMessage } from '$lib/assistant';
+	import { resolve } from '$app/paths';
+	import {
+		permissionLabel,
+		type AssistantPermission,
+		type Author,
+		type Gate,
+		type ShownMessage
+	} from '$lib/assistant';
 	import { localTime } from '$lib/localtime';
 	import { render } from '$lib/markdown';
 	import { UNTITLED } from './ConversationTile.svelte';
@@ -17,6 +28,7 @@
 		title,
 		gate,
 		sending = false,
+		allowable = [],
 		onsend,
 		empty = 'No messages yet: write one below to start the conversation.'
 	}: {
@@ -28,8 +40,13 @@
 		gate: Gate;
 		/** Whether a send is in flight. */
 		sending?: boolean;
-		/** Sends the text; true when it was taken, which clears the box, false to keep it. */
-		onsend: (text: string) => boolean | Promise<boolean>;
+		/** The assistant's permissions that are off, which a message may allow for its turn. */
+		allowable?: AssistantPermission[];
+		/**
+		 * Sends the text with the names of the permissions allowed for it; true when it was taken,
+		 * which clears the box and the ticks, false to keep them.
+		 */
+		onsend: (text: string, allow: string[]) => boolean | Promise<boolean>;
 		/** What the chat says while it has no messages. */
 		empty?: string;
 	} = $props();
@@ -38,6 +55,10 @@
 	const AUTHOR: Record<Author, string> = { operator: 'You', assistant: 'Assistant', flai: 'flai' };
 
 	let text = $state('');
+	/** The permissions ticked for the message being written. */
+	let ticked = $state<string[]>([]);
+	// one turned on in the settings meanwhile needs no allowing
+	const allow = $derived(allowable.map((p) => p.name).filter((n) => ticked.includes(n)));
 	// a send this chat has handed the page and not yet heard back from
 	let pending = $state(false);
 	const busy = $derived(sending || pending);
@@ -47,8 +68,9 @@
 		if (!canSend) return;
 		pending = true;
 		try {
-			if (await onsend(text.trim())) {
+			if (await onsend(text.trim(), allow)) {
 				text = '';
+				ticked = [];
 				pinned = true;
 			}
 		} finally {
@@ -78,6 +100,7 @@
 		if (head !== first) {
 			first = head;
 			pinned = true;
+			ticked = [];
 		}
 		if (!pinned) return;
 		void tick().then(() => {
@@ -117,6 +140,11 @@
 							{:else}
 								<time class="tabular-nums" datetime={m.at} data-testid="chat-time"
 									>{localTime(m.at)}</time
+								>
+							{/if}
+							{#if m.allowed?.length}
+								<span data-testid="chat-allowed"
+									>allowed: {m.allowed.map(permissionLabel).join(', ')}</span
 								>
 							{/if}
 						</div>
@@ -165,6 +193,41 @@
 			onkeydown={keydown}
 			aria-describedby="{uid}-hint"
 			data-testid="chat-input"></textarea>
+		{#if allowable.length && gate.allowed}
+			<details class="rounded border border-line px-2 py-1 text-xs" data-testid="chat-allow">
+				<summary class="cursor-pointer text-ink-soft" data-testid="chat-allow-summary">
+					Allow for this message only{allow.length
+						? `: ${allow.map(permissionLabel).join(', ')}`
+						: ''}
+				</summary>
+				<ul class="mt-2 max-h-48 space-y-2 overflow-y-auto">
+					{#each allowable as p (p.name)}
+						<li>
+							<label class="flex items-center gap-2">
+								<input
+									type="checkbox"
+									value={p.name}
+									bind:group={ticked}
+									disabled={busy}
+									aria-describedby="{uid}-allow-{p.name}"
+									data-testid="chat-allow-{p.name}"
+								/>
+								<span class="font-medium">{permissionLabel(p.name)}</span>
+							</label>
+							<p id="{uid}-allow-{p.name}" class="mt-0.5 pl-6 text-muted">
+								{p.meaning}
+								{#if p.risk}<span class="text-warn">Risk: {p.risk}</span>{/if}
+							</p>
+						</li>
+					{/each}
+				</ul>
+				<p class="mt-2 text-muted">
+					<a class="underline" href="{resolve('/workflow/assistant')}?tab=settings"
+						>Always allow one in the assistant's settings</a
+					>.
+				</p>
+			</details>
+		{/if}
 		<div class="flex flex-wrap items-center gap-3">
 			<button
 				type="submit"

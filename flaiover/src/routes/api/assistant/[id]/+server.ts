@@ -1,6 +1,13 @@
 import { repo, RepoError } from '$lib/server/repo';
 import { respond } from '$lib/server/respond';
-import { messageText, offsetOf, readAtOf, type AssistantConversation } from '$lib/assistant';
+import {
+	allowOf,
+	messageText,
+	offsetOf,
+	readAtOf,
+	sendParams,
+	type AssistantConversation
+} from '$lib/assistant';
 import type { RequestHandler } from './$types';
 
 // One conversation with the project's assistant (S-0955, ADR-0374). Its id is flai's,
@@ -12,7 +19,7 @@ import type { RequestHandler } from './$types';
 /**
  * GET ?offset=n: the conversation's messages from offset n, 0 when absent, through flai's
  * assistant.get: { id, title, updated, unread, running, offset, total, messages }, each message
- * { author, text, at }, newest last. An offset that is not a whole number from 0 is a 400.
+ * { author, text, at, allowed? }, newest last. An offset that is not a whole number from 0 is a 400.
  */
 export const GET: RequestHandler = ({ params, url }) =>
 	respond(async () => {
@@ -26,15 +33,27 @@ export const GET: RequestHandler = ({ params, url }) =>
 	});
 
 /**
- * POST { text }: send the operator's message in the conversation through flai's assistant.send,
- * answering { id } once it is in, before the turn ends. A text with no words is a 400.
+ * POST { text, allow? }: send the operator's message in the conversation through flai's assistant.send,
+ * answering { id } once it is in, before the turn ends. allow names the permissions
+ * allowed for that turn alone (S-0970). A text with no words, or an allow that is not a list of
+ * names, is a 400.
  */
 export const POST: RequestHandler = ({ params, request }) =>
 	respond(async () => {
-		const text = messageText(await request.json().catch(() => null));
+		const body = await request.json().catch(() => null);
+		const text = messageText(body);
 		if (text === null)
 			throw new RepoError(400, 'text is the message to send the assistant: write what to ask');
-		const { data } = await repo().write<{ id: string }>('assistant.send', { id: params.id, text });
+		const allow = allowOf(body);
+		if (allow === null)
+			throw new RepoError(
+				400,
+				'allow is the list of the permissions to allow for this message, by name, or none'
+			);
+		const { data } = await repo().write<{ id: string }>('assistant.send', {
+			id: params.id,
+			...sendParams(text, allow)
+		});
 		return { id: data.id };
 	});
 

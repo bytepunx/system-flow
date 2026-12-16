@@ -23,6 +23,7 @@
 		opened,
 		readAt,
 		sendGate,
+		sendParams,
 		shownMessages,
 		type AssistantConversation,
 		type AssistantList,
@@ -191,14 +192,14 @@
 		};
 	});
 
-	/** Sends in the conversation shown, or starts a new one and shows it. */
-	async function send(text: string): Promise<boolean> {
+	/** Sends in the conversation shown, or starts a new one and shows it; allow is for its turn alone. */
+	async function send(text: string, allow: string[]): Promise<boolean> {
 		const id = shownId ?? null;
 		actionError = null;
 		try {
 			const body = await ask(id ? path(id) : '/api/assistant', {
 				method: 'POST',
-				...json({ text })
+				...json(sendParams(text, allow))
 			});
 			// the list first, so that a new conversation is in the rail once it is chosen
 			await loadList();
@@ -353,6 +354,7 @@
 						{messages}
 						title={shownId ? shownTitle : ''}
 						{gate}
+						allowable={model.allowable}
 						onsend={send}
 						empty={shownId && !conversation
 							? 'Reading the conversation…'

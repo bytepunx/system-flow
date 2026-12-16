@@ -5,13 +5,16 @@
 	// assistant host action first when that is off (S-0963), so that the switch shows whether the
 	// assistant takes turns, its block and the host action both on; and its harness
 	// and model, read-only, as the Agents settings page shows them, with a link to its tile there,
-	// which sets them. A refusal is said beside the switch, which goes back to what the manifest
-	// holds. While the settings host action is off the switch is disabled and the page names the
-	// command that turns it on.
+	// which sets them. Below them is a switch for each of the assistant's permissions (S-0970), off
+	// until the operator turns it on, with what it lets the assistant do and what can go wrong; a
+	// flai before S-0970 lists none, and no heading shows. A refusal is said beside the switch, which
+	// goes back to what the manifest holds. While the settings host action is off every switch is
+	// disabled and the page names the command that turns it on.
 	import { resolve } from '$app/paths';
 	import { api } from '$lib/api';
+	import { permissionLabel } from '$lib/assistant';
 	import { agentTiles, enablementRequests, harnessText, modelText } from '$lib/agents';
-	import { allowed, type Refusal, type SettingsView } from '$lib/settings';
+	import { allowed, type Refusal, type SettingsView, type StrategicSetting } from '$lib/settings';
 
 	let {
 		view,
@@ -33,27 +36,40 @@
 	);
 	const gate = $derived(allowed(view, 'manifest'));
 
-	/** What the operator turned the switch to, until the settings read again say what flai holds. */
-	let chosen = $state<boolean | null>(null);
-	let said = $state<{ ok: boolean; text: string; enable?: string } | null>(null);
+	/** Where the assistant's permissions are in the manifest, each key its name after this. */
+	const PERMISSIONS = 'roles.assistant.permissions.';
+	const permissions = $derived(
+		(view.host?.strategic?.settings ?? []).filter((s) => s.key.startsWith(PERMISSIONS))
+	);
+
+	/** The switch last turned, by its key, and to what, until the settings are read again. */
+	let chosen = $state<{ key: string; to: boolean } | null>(null);
+	/** What flai answered it with, shown beside that switch. */
+	let said = $state<{ key: string; ok: boolean; text: string; enable?: string } | null>(null);
 	let busy = $state(false);
-	const read = $derived(tile?.enabled ?? true);
 	$effect(() => {
-		void read;
+		void view;
 		chosen = null;
 	});
-	const on = $derived(chosen ?? read);
+	const ENABLED = 'enabled';
+	const at = (key: string, read: boolean) => (chosen?.key === key ? chosen.to : read);
 
-	/** Turns it on or off: each request in order, stopping at the first flai refuses. */
-	async function turn(to: boolean) {
-		if (!tile) return;
-		chosen = to;
+	function enable(to: boolean) {
+		if (tile) void turn(ENABLED, to, enablementRequests(tile, to, tiles));
+	}
+	function permit(s: StrategicSetting, to: boolean) {
+		void turn(s.key, to, [{ kind: 'manifest', set: { [s.key]: to } }]);
+	}
+
+	/** Turns a switch on or off: each request in order, stopping at the first flai refuses. */
+	async function turn(key: string, to: boolean, requests: readonly object[]) {
+		chosen = { key, to };
 		busy = true;
 		said = null;
 		let wrote = false;
 		try {
 			let commit = '';
-			for (const req of enablementRequests(tile, to, tiles)) {
+			for (const req of requests) {
 				const r = await api('/api/settings', {
 					method: 'POST',
 					headers: { 'content-type': 'application/json' },
@@ -69,6 +85,7 @@
 							: r.statusText;
 					chosen = null;
 					said = {
+						key,
 						ok: false,
 						text: `Not saved: ${why}`,
 						enable: typeof body.enable === 'string' ? body.enable : undefined
@@ -79,16 +96,31 @@
 				if (typeof body.commit === 'string') commit = body.commit;
 			}
 			const done = to ? 'Turned on' : 'Turned off';
-			said = { ok: true, text: commit ? `${done}, saved in ${commit.slice(0, 7)}` : done };
+			said = { key, ok: true, text: commit ? `${done}, saved in ${commit.slice(0, 7)}` : done };
 		} catch (e) {
 			chosen = null;
-			said = { ok: false, text: e instanceof Error ? e.message : String(e) };
+			said = { key, ok: false, text: e instanceof Error ? e.message : String(e) };
 		} finally {
 			busy = false;
 			if (wrote) onsaved?.();
 		}
 	}
 </script>
+
+{#snippet answered(key: string, testid: string)}
+	{#if said?.key === key}
+		<p
+			class="mt-1 text-xs {said.ok ? 'text-good' : 'text-danger'}"
+			role={said.ok ? 'status' : 'alert'}
+			data-testid={testid}
+		>
+			{said.text}
+			{#if said.enable}
+				On the host, in the project, run <code class="rounded bg-surface px-1">{said.enable}</code>.
+			{/if}
+		</p>
+	{/if}
+{/snippet}
 
 <section class="space-y-3 text-sm" data-testid="assistant-settings">
 	<h2 class="font-medium">Settings</h2>
@@ -109,31 +141,19 @@
 				<input
 					type="checkbox"
 					role="switch"
-					checked={on}
+					checked={at(ENABLED, tile?.enabled ?? true)}
 					disabled={!gate.ok || busy}
 					aria-describedby="assistant-settings-enabled-meaning"
-					aria-invalid={said?.ok === false}
+					aria-invalid={said?.key === ENABLED && !said.ok}
 					data-testid="assistant-settings-enabled"
-					onchange={(e) => turn(e.currentTarget.checked)}
+					onchange={(e) => enable(e.currentTarget.checked)}
 				/>
 				<span>Enabled</span>
 			</label>
 			<code class="text-xs text-muted">{tile?.enabledKey}</code>
 		</div>
 		<p id="assistant-settings-enabled-meaning" class="mt-1 text-xs text-muted">{meaning}</p>
-		{#if said}
-			<p
-				class="mt-1 text-xs {said.ok ? 'text-good' : 'text-danger'}"
-				role={said.ok ? 'status' : 'alert'}
-				data-testid="assistant-settings-said"
-			>
-				{said.text}
-				{#if said.enable}
-					On the host, in the project, run <code class="rounded bg-surface px-1">{said.enable}</code
-					>.
-				{/if}
-			</p>
-		{/if}
+		{@render answered(ENABLED, 'assistant-settings-said')}
 	</div>
 
 	{#if tile}
@@ -156,4 +176,42 @@
 			>Set its harness and model on the Agents settings page</a
 		>.
 	</p>
+
+	{#if permissions.length}
+		<div class="space-y-2" data-testid="assistant-permissions">
+			<h3 class="font-medium">What it may always do for you</h3>
+			<p class="text-xs text-muted">
+				The assistant writes work items, threads, and issues for you without any of these. While one
+				is off, it asks you, and you allow it for one message under the box you write in on
+				<a class="underline" href={resolve('/assistant')}>the Assistant page</a>.
+			</p>
+			<ul class="space-y-2">
+				{#each permissions as s (s.key)}
+					<li class="rounded border border-line p-2">
+						<div class="flex flex-wrap items-center gap-3">
+							<label class="flex items-center gap-2">
+								<input
+									type="checkbox"
+									role="switch"
+									checked={at(s.key, s.value === true)}
+									disabled={!gate.ok || busy}
+									aria-describedby="about-{s.key}"
+									aria-invalid={said?.key === s.key && !said.ok}
+									data-testid="input-{s.key}"
+									onchange={(e) => permit(s, e.currentTarget.checked)}
+								/>
+								<span>{permissionLabel(s.key.slice(PERMISSIONS.length))}</span>
+							</label>
+							<code class="text-xs text-muted">{s.key}</code>
+						</div>
+						<div id="about-{s.key}" class="mt-1 text-xs">
+							<p class="text-muted">{s.meaning}</p>
+							{#if s.risk}<p class="text-warn">Risk: {s.risk}</p>{/if}
+						</div>
+						{@render answered(s.key, `said-${s.key}`)}
+					</li>
+				{/each}
+			</ul>
+		</div>
+	{/if}
 </section>
