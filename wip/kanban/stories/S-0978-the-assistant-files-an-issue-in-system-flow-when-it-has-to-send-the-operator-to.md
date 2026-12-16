@@ -6,7 +6,7 @@ title: The assistant files an issue in system-flow when it has to send the opera
 status: backlog
 owner: alex
 created: 2026-12-16T16:07:57Z
-updated: 2026-12-16T16:16:59Z
+updated: 2026-12-16T16:45:56Z
 transitions: []
 tags: [cli]
 topics: [assistant, conventions]
@@ -22,16 +22,32 @@ usage:
   seconds: 0
   models: []
   strategic:
+    - kind: planner
+      seconds: 566
+      estimated: true
+      models:
+        - model: claude-haiku-5-5
+          input: 94
+          output: 37083
+          cache_read: 6065924
+          cache_write: 206410
+          cost: 0.4395
+        - model: claude-opus-5-5
+          input: 60
+          output: 29671
+          cache_read: 5724279
+          cache_write: 239399
+          cost: 3.6537
     - kind: orchestrator
-      seconds: 27
+      seconds: 106
       estimated: true
       models:
         - model: claude-opus-5-5
-          input: 10
-          output: 112
-          cache_read: 298162
-          cache_write: 54310
-          cost: 0.1263
+          input: 26
+          output: 204
+          cache_read: 1520941
+          cache_write: 140364
+          cost: 0.5951
 draft: true
 cost_of_delay:
   inputs:
@@ -43,10 +59,10 @@ cost_of_delay:
   at: 2026-12-16T16:16:31Z
 forecast:
   duration: 1h15m
-  delivery: 2026-12-16T19:23:00Z
-  basis: "Its own forecast of 1h15m; 2nd in the pull order with an in-progress limit of 2, behind S-0976, S-0977 and S-0241."
+  delivery: 2026-12-16T19:20:00Z
+  basis: "Its own forecast of 1h15m; 2nd in the pull order with an in-progress limit of 2, behind S-0976 and S-0241."
   by: flai
-  at: 2026-12-16T16:16:59Z
+  at: 2026-12-16T16:45:56Z
 ---
 # S-0978 The assistant files an issue in system-flow when it has to send the operator to a shell, from whichever project it is working in
 
@@ -93,3 +109,28 @@ In authstar the assistant twice told the operator to release a fix to haberdashe
 - `after` S-0976, which is changing the same role file, and S-0977, whose ADR says what counts as friction.
 
 Written by the assistant at the operator's request. It has no forecast, cost of delay, or tasks yet.
+
+### Planning
+
+Four tasks in three layers: T-4143; then T-4144 and T-4145; then T-4146. The plan thread is TH-1499. The plan rests on three choices put to the operator there: the assistant files through `flai issue new`, `bump`, and `list` with `--upstream`; flai finds system-flow as the served project whose manifest `repo` names `github.com/bytepunx/system-flow`; and the issue stays uncommitted in system-flow's main checkout until its next acceptance or story start (ADR-0248, ADR-0352).
+
+Touches, and where each came from. Every touch is a file, and no folder touch is kept.
+
+- The 8 touches the story declared are kept: declared. They are the three role files, the ADR index, the three documents the criteria name, and the template's changelog.
+- `flai/cmd/issue.go`, `flai/cmd/issue_test.go`, `flai/internal/issues/issues.go`, `issues_test.go`, `record.go`, and `record_test.go`: layout. The issue commands take their project from the working directory today, and `record.go` holds `FindOpenByTitle`, which the bump of criterion 2 uses. T-4143 names them.
+- `flai/internal/serve/upstream.go` and `upstream_test.go`: layout. These are new files beside `serve.go`, whose `Dir.Projects()` lists the projects `flai serve` serves. T-4143 names them.
+- `docs/users/flai-reference.md`: layout. It is generated from the commands' flags, and a test fails while it lags.
+- `flai/internal/guard/assist.go`, `assist_test.go`, `roles.go`, and `roles_test.go`: layout. These hold the role `assist`'s rules and its tests, which criterion 6 needs. T-4144 names them.
+- `flai/internal/roles/baseline_test.go`: layout. It compares the baseline role file with the template's copy alone, so criterion 7 needs the project's copy added. T-4145 names it.
+- `design/system/flai-cli.md`: co-change. `flai touches suggest` ranked it first, at 46% of the commits that changed the declared touches, and it describes the issue commands.
+- `flai touches suggest` ranked other files too. None is predicted. `docs/operators/index.md` and `docs/operators/settings.md` fall out because no setting is added. `design/system/workflow.md` and the dashboard's documents fall out because nothing changes there. The conventions fall out because the step lives in the role file.
+
+Figures:
+
+- Forecast 1h15m. `flai forecast` gave 59m: 117 s per unit of size over 182 done feature stories on claude-opus-5-5, times size 30 (7 criteria, 23 touches), second in the pull order. I raised it because S-0974 spent 1h03m in progress for one guard rule and one permission. This story adds a flag that finds another project on the host, as well as a guard rule, the role step, an ADR, and four documents. The delivery is flai's, replanned from the 1h15m and the pull order.
+- Cost of delay 50 USD a week, as `flai cod` gives it from the operator's `penalty_per_week` of 50 (TH-1498). The story has no epic and no other input.
+
+`after`:
+
+- S-0977: S-0978 reads its ADR, which says what counts as friction. T-4145's step and T-4146's ADR cite it for criterion 4.
+- S-0976: kept as the story declared it. S-0978 reads no output of S-0976. The two stories change the same role file and two of the same documents, which ADR-0230 leaves to a trial merge. TH-1499 proposes dropping it.
