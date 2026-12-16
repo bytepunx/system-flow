@@ -17,7 +17,7 @@ import (
 func assisting(p manifest.Permissions, allowed ...string) Guard {
 	return Guard{Commands: append(slices.Clone(g.Commands), "assistant", "checks", "criteria", "forge", "hostapi", "import", "kluster", "manifest", "order", "plan", "serve"),
 		Role: RoleAssist, Served: true, Agent: "assistant-c1", Design: "design", RolePermissions: p, Allowed: allowed, ImportRoots: []string{"/srv/repos", "/srv/more"},
-		Root: "/srv/demo", GitDir: gitDirs,
+		Root: "/srv/demo", GitDir: gitDirs, Folder: func(p string) bool { return !strings.HasSuffix(p, ".tgz") },
 		ReadScript: func(name string) ([]byte, error) {
 			text, ok := map[string]string{
 				"scripts/flai.sh":   "#!/bin/sh\nexec bin/flai \"$@\"\n",
@@ -110,6 +110,11 @@ var assistantCalls = map[string][]Call{
 		{Kind: Shell, Command: "git -C /srv/other tag v2.0.1"}, {Kind: Shell, Command: "git -C /srv/other tag -a v2.0.1 -m 'Release [2.0.1]' HEAD~1"},
 		{Kind: Shell, Command: "git -C /srv/other add package.json && git -C /srv/other commit -m \"fix: one\n\n[two] --amend -n\" && git -C /srv/other tag -am 'v2' v2"},
 	},
+	manifest.PermitPublishPackages: {
+		{Kind: Shell, Command: "npm publish /srv/other"}, {Kind: Shell, Command: "npm publish /srv/plain --dry-run --json 2>&1 | tail -20"}, {Kind: Shell, Command: "npm publish --tag next --access=public /srv/other/packages/a"},
+		{Kind: Shell, Command: "pnpm publish /srv/other --access public"}, {Kind: Shell, Command: "yarn publish /srv/other"}, {Kind: Shell, Command: "yarn publish /srv/other --non-interactive --tag next"},
+		{Kind: Shell, Command: "npm publish '/srv/other' --dry-run && npm publish /srv/other"},
+	},
 	manifest.PermitPlanBacklogEpics:   {{Kind: FlaiTool, Tool: "plan", Args: Args{ID: "E-0001"}}, {Kind: Shell, Command: "flai plan E-0001"}},
 	manifest.PermitPlanBacklogStories: {{Kind: FlaiTool, Tool: "plan", Args: Args{ID: "S-0007"}}, {Kind: Shell, Command: "flai plan S-0007"}},
 	manifest.PermitSetCostOfDelay:     {{Kind: Shell, Command: "flai edit E-0001 --revenue-per-week 100"}},
@@ -165,6 +170,10 @@ func TestTheAssistantActsWithoutAPermission(t *testing.T) {
 		{Kind: Shell, Command: "echo x > /tmp/notes.txt"}, {Kind: Shell, Command: "npm install"}, {Kind: Shell, Command: "cat .git/config > /tmp/config"},
 		{Kind: Shell, Command: "git -C /srv/other remote -v"}, {Kind: Shell, Command: "git --version; command -v git"}, {Kind: Shell, Command: "git -C /srv/other log origin/main..main"},
 		{Kind: Shell, Command: "git -C /srv/other tag"}, {Kind: Shell, Command: "git -C /srv/other tag --list 'v2.*'"}, {Kind: Shell, Command: "git -C . tag -l"},
+		{Kind: Shell, Command: "npm --version; pnpm -v; yarn"}, {Kind: Shell, Command: "npm test --prefix /srv/other"}, {Kind: Shell, Command: "npm --prefix /srv/other run publish"}, {Kind: Shell, Command: "npm --silent run version"},
+		{Kind: Shell, Command: "npm view npm version"}, {Kind: Shell, Command: "npm view left-pad dist-tags --json"}, {Kind: Shell, Command: "npm pack --dry-run /srv/other"}, {Kind: Shell, Command: "npm help publish"}, {Kind: Shell, Command: "npm t"},
+		{Kind: Shell, Command: "npm un left-pad && npm u && npm add x"}, {Kind: Shell, Command: "yarn --cwd /srv/other test"}, {Kind: Shell, Command: "yarn pub"}, {Kind: Shell, Command: "yarn workspace a test"}, {Kind: Shell, Command: "pnpm -r test"},
+		{Kind: Shell, Command: "npm config set fund false"}, {Kind: Shell, Command: "npm whoami"}, {Kind: Shell, Command: "which npm pnpm yarn"}, {Kind: Shell, Command: "ls node_modules/npm docs"},
 	} {
 		c.Role = RoleAssist
 		if v := Decide(off, c); v.Outcome != Allow {

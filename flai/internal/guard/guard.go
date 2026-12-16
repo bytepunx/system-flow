@@ -203,6 +203,15 @@
 // amends no commit, skips no hook, and moves or deletes no tag. Every other
 // session and sub-agent the rules above hold is refused each as before.
 //
+// The assistant publishes an npm package from a folder outside this project,
+// with npm, pnpm, or yarn publish, while publish_packages is on, or allowed
+// for the message (S-0976). Whatever its permissions, it publishes none of
+// this project's folders, and runs none of the managers' commands that take
+// back a published version, change the operator's npm account, or, as npm
+// version does, commit and tag by themselves. A sub-agent of its session
+// publishes nothing, and the guard reads these three programs for no other
+// session.
+//
 // No session flai serve starts, and no sub-agent, runs flai assistant, or the
 // host API's assistant methods (S-0970): the conversations are the
 // operator's, and a message in one has the assistant act for them.
@@ -329,7 +338,8 @@ import (
 // GitDir is the git folder a checkout shares with its repository's other
 // worktrees, by which the guard tells this project's repository from another
 // the assistant may push (S-0974) or commit in (S-0976); while it is nil git
-// is asked.
+// is asked. Folder says whether a package the assistant publishes is a folder
+// (S-0976); while it is nil the file system is read.
 type Guard struct {
 	Commands        []string
 	Role            string
@@ -358,6 +368,7 @@ type Guard struct {
 	ReadScript      func(name string) ([]byte, error)
 	ProjectScript   func(name string) bool
 	GitDir          func(folder string) (string, error)
+	Folder          func(name string) bool
 }
 
 // NoValue are the flags that take no value of each of flai's commands, by the
@@ -463,13 +474,16 @@ func Harnesses() []string { return slices.Sorted(maps.Keys(readers)) }
 // guard cannot read; the rules that find one kind of command for every served
 // session leave it false (ADR-0361). gitWords says they refuse git a
 // subcommand the shell expands too, as the assistant's do, since no push or
-// commit it makes may go unread (S-0974, S-0976).
+// commit it makes may go unread (S-0974, S-0976). npm says why a command of
+// npm, pnpm, or yarn is refused, from the manager, the simple command's words,
+// and where among them the manager stands; nil refuses none (S-0976).
 type rules struct {
 	flai func(cmd, sub string, rest []string) (why, needs string)
 	git  func(cmd string, words []string, at int) (why, needs string)
 	role bool
 
 	gitWords bool
+	npm      func(manager string, words []string, at int) (why, needs string)
 	// script says why a script file is refused, and the setting that would
 	// allow it; nil lets each be judged by what it runs (S-0970).
 	script func() (why, needs string)

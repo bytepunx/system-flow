@@ -330,7 +330,8 @@ flai serve import add; publish_repos flai release --pending, which the push
 host action still holds, the MCP tool release_publish, and git push and git
 remote add in another repository than this project's (S-0974, ADR-0383);
 commit_repos git add, git commit, and git tag in another repository than this
-project's (S-0976);
+project's (S-0976); publish_packages npm publish, pnpm publish, and yarn
+publish of a package in a folder outside this project (S-0976);
 plan_backlog_epics and
 plan_backlog_stories the planner on an epic or a story;
 set_cost_of_delay cost of delay inputs; finalize_drafts finalizing a draft
@@ -347,14 +348,21 @@ another lists. A push passes only as git -C <folder> push <remote>
 command of its own with the folder's full path. What a commit stages, the
 commit, and a tag pass in the same way, as git -C <folder> add <path>, git -C
 <folder> commit -m <message>, and git -C <folder> tag <name>, the message in
-quotes, without a $, a backtick, or a backslash. A refusal for want of a
+quotes, without a $, a backtick, or a backslash. A package's publish passes
+only as npm publish <folder>, pnpm publish <folder>, or yarn publish <folder>,
+a command of its own with the folder's full path; npm --prefix is refused,
+since npm publishes the working directory under it. A refusal for want of a
 permission tells it to ask the operator for it in its answer. Whatever its
 permissions, a push that forces (--force, -f, --force-with-lease, --mirror,
 or a + refspec) or deletes a ref (--delete, --prune, or a :<ref> refspec),
 git push in this project's main checkout or a story's worktree, a commit or a
 new tag there, a commit that amends the last one (--amend) or skips the
 repository's hooks (--no-verify, -n, or -c core.hooksPath=<path>), a tag
-moved (-f, --force) or deleted (-d, --delete), the kluster
+moved (-f, --force) or deleted (-d, --delete), a publish of one of this
+project's folders, npm, pnpm, and yarn unpublish, deprecate, dist-tag, owner,
+access, team, org, profile, token, login, logout, and adduser, which take back
+what is published or change the operator's npm account, and version, which
+commits and tags by itself, the kluster
 program, the cluster's own kubeconfig, a file edit, git's other writes, an
 acceptance, a release in any other form, flai push, and the host
 configuration are refused it, and so is a shell command that writes, or

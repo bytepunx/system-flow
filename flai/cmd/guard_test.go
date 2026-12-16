@@ -16,6 +16,7 @@ import (
 
 	"github.com/spf13/cobra"
 
+	"github.com/bytepunx/system-flow/flai/internal/execx"
 	"github.com/bytepunx/system-flow/flai/internal/guard"
 	"github.com/bytepunx/system-flow/flai/internal/workitem"
 )
@@ -209,6 +210,10 @@ func TestGuardHoldsTheAnalyzerToItsReport(t *testing.T) {
 func TestGuardHoldsTheAssistantToItsPermissions(t *testing.T) {
 	root := tempProject(t)
 	roots := t.TempDir()
+	// what is outside the project is told by its repository (S-0976)
+	if _, err := (execx.System{}).Run(root, "git", "init", "-q"); err != nil {
+		t.Skip("git not installed")
+	}
 	appendToManifest(t, root, "roles:\n  assistant:\n    permissions:\n      use_kluster: true\n")
 	bash := func(command string) string {
 		in, _ := json.Marshal(map[string]any{"tool_name": "Bash", "tool_input": map[string]string{"command": command}})
@@ -243,6 +248,10 @@ func TestGuardHoldsTheAssistantToItsPermissions(t *testing.T) {
 		{"assist", "commit_repos", "git -C " + roots + " commit --amend -m x", 2, "no setting allows"},
 		{"assist", "commit_repos", "git -C " + roots + " tag -d v1", 2, "no setting allows"},
 		{"plan", "commit_repos", "git -C " + roots + " commit -m x", 2, "commit -m x"},
+		{"assist", "", "npm publish " + roots, 2, "roles.assistant.permissions.publish_packages, which is off"},
+		{"assist", "publish_packages", "npm publish " + roots, 0, ""},
+		{"assist", "publish_packages", "npm publish " + root, 2, "this project's main checkout or a story's worktree"},
+		{"assist", "publish_packages", "npm unpublish x@1.0.0", 2, "no setting allows"},
 		{"plan", "import_projects", "git clone https://example.com/x.git " + roots + "/x", 2, "git clone"},
 	} {
 		t.Setenv("FLAI_ROLE", c.role)

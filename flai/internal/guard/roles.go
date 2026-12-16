@@ -428,15 +428,18 @@ func (h held) toolHolds(e roles.Call, perm string, p manifest.Permissions, tool 
 // commands its file lists, and git's reads and the git commands the
 // assistant's lists, each clone and import held to the host's import folders
 // (S-0973) and each push (S-0974), commit, and tag (S-0976) to repositories
-// other than this project's.
+// other than this project's, as is each package it publishes (S-0976).
 func (h held) rules() rules {
 	es := h.entries(true)
 	var script func() (string, string)
+	var npm func(string, []string, int) (string, string)
 	if h.file.Role == RoleAssist {
 		script = h.script
+		npm = func(manager string, words []string, at int) (string, string) { return h.npmRun(es, manager, words, at) }
 	}
 	return rules{
 		script: script,
+		npm:    npm,
 		flai: func(cmd, sub string, rest []string) (string, string) {
 			if reads(cmd, sub, rest) {
 				return "", ""

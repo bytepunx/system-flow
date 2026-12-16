@@ -223,27 +223,38 @@ func (h held) alone(words []string, settings *regexp.Regexp) bool {
 // checkout or in it, or the repository is the project's, as a worktree's is
 // wherever it stands. It is "" for a repository of its own.
 func (g Guard) otherRepository(folder string) string {
+	why, repository := g.outside(folder)
+	if why == "" && !repository {
+		return fmt.Sprintf("git finds no repository at %s", folder)
+	}
+	return why
+}
+
+// outside says why folder is not one outside this project, inProject when it
+// is this project's, as otherRepository says, and whether git finds a
+// repository there.
+func (g Guard) outside(folder string) (why string, repository bool) {
 	if !filepath.IsAbs(folder) || strings.ContainsAny(folder, expands+globs) {
-		return fmt.Sprintf("the guard cannot tell which folder %s is; give the folder's full path", folder)
+		return fmt.Sprintf("the guard cannot tell which folder %s is; give the folder's full path", folder), false
 	}
 	if g.Root == "" {
-		return "the guard cannot tell where this project is, and so not that the folder is outside it"
+		return "the guard cannot tell where this project is, and so not that the folder is outside it", false
 	}
 	if g.within(folder) {
-		return inProject
+		return inProject, true
 	}
 	own, err := g.gitDir(g.Root)
 	if err != nil {
-		return "the guard cannot tell which repository is this project's, and so not that the folder's is another"
+		return "the guard cannot tell which repository is this project's, and so not that the folder's is another", false
 	}
 	its, err := g.gitDir(folder)
 	switch {
 	case err != nil:
-		return fmt.Sprintf("git finds no repository at %s", folder)
+		return "", false
 	case its == own || inside(own, its):
-		return inProject
+		return inProject, true
 	}
-	return ""
+	return "", true
 }
 
 // within says whether the absolute path p is this project's root or below it,

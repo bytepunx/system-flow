@@ -277,6 +277,12 @@ func (g Guard) asSubAgent(c Call) Verdict {
 		// flai kluster exec and log reach here only for the sub-agent's own
 		// story's namespace (klusterWrite)
 		r := reachOpen(subAgent(readOnly))
+		if c.Role == RoleAssist {
+			// with no entries of a role file, the rule refuses every publish
+			r.npm = func(manager string, words []string, at int) (string, string) {
+				return held{g: g, line: c.Command}.npmRun(nil, manager, words, at)
+			}
+		}
 		for _, s := range parse(c.Command) {
 			run := strings.Join(s.words, " ")
 			if why, _ := g.refuse(s.args, r); why != "" {

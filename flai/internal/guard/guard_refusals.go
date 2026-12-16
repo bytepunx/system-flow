@@ -311,7 +311,8 @@ var (
 // eval, has its script checked too. The words after flai run with one of
 // its commands are flai's arguments, not programs, so they are not looked at
 // (I-0426), up to a word find -exec ends at, ; or +; but those of flai
-// kluster exec, which runs the command it is given, are. Rules that hold an
+// kluster exec, which runs the command it is given, are. A word is npm, pnpm,
+// or yarn run with a command as npmCommands finds it. Rules that hold an
 // agent to a role refuse a command whose program word still holds an
 // expansion, as unreadProgram finds it (ADR-0361). The script of a file a
 // shell runs, as given judges it, is checked too.
@@ -373,6 +374,17 @@ func (g Guard) refuseIn(words []string, r rules, depth int) (why, needs string) 
 			if why, needs := r.git(cmd, words, i); why != "" {
 				return why, needs
 			}
+		default:
+			manager := packageManager(w)
+			if manager == "" || r.npm == nil {
+				continue
+			}
+			if why, needs := r.npm(manager, words, i); why != "" {
+				return why, needs
+			}
+			if len(rest) > 0 && slices.Contains(npmReads, rest[0]) {
+				i += flaiArguments(rest)
+			}
 		}
 	}
 	return "", ""
@@ -396,7 +408,8 @@ func unreadProgram(words []string) string {
 	return ""
 }
 
-// flaiArguments is the number of words after flai that are its arguments:
+// flaiArguments is the number of words after flai, or after npm and one of
+// npmReads, that are its arguments:
 // those before the first ; or +, which end find -exec's command, or all.
 func flaiArguments(rest []string) int {
 	if end := slices.IndexFunc(rest, func(w string) bool { return w == ";" || w == "+" }); end >= 0 {
