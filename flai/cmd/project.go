@@ -79,6 +79,12 @@ func (a *app) openProject(open func(string) (*workitem.Repo, error)) (*workitem.
 			return nil, err
 		}
 	}
+	return a.openProjectAt(start, open)
+}
+
+// openProjectAt is openProject for the repo above start in place of the
+// working directory.
+func (a *app) openProjectAt(start string, open func(string) (*workitem.Repo, error)) (*workitem.Repo, error) {
 	repo, err := open(start)
 	var refused *workflow.LoadError
 	switch {

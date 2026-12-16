@@ -47,6 +47,16 @@ func storyLine(story string) string {
 	return "Story: " + story + ".\n"
 }
 
+// projectLine is the line naming the project an instance comes from, with its
+// newline, or "" for none. The name is kept to one line.
+func projectLine(project string) string {
+	project = strings.Join(strings.Fields(project), " ")
+	if project == "" {
+		return ""
+	}
+	return "Project: " + project + ".\n"
+}
+
 // section finds the text under a "## " heading: from the line after it to the
 // next "## " heading or the end of the body.
 func section(body, heading string) (start, end int, ok bool) {

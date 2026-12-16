@@ -12,6 +12,7 @@ import (
 	"github.com/bytepunx/system-flow/flai/internal/closeout"
 	"github.com/bytepunx/system-flow/flai/internal/issues"
 	"github.com/bytepunx/system-flow/flai/internal/proc"
+	"github.com/bytepunx/system-flow/flai/internal/serve"
 	"github.com/bytepunx/system-flow/flai/internal/usage"
 	"github.com/bytepunx/system-flow/flai/internal/workitem"
 )
@@ -1076,5 +1077,128 @@ func TestIssueCommitRefusedOutsideTheStorysWorktree(t *testing.T) {
 	}
 	if st := gitIn(t, root, "status", "--porcelain"); st != "" || gitIn(t, root, "rev-parse", "HEAD") != head {
 		t.Errorf("a refused --commit leaves the main checkout as it was: %q", st)
+	}
+}
+
+// upstreamProjects are two projects in git: one to run commands in, named
+// harbour, and the system-flow project. flai serve serves the first and, with
+// served, the second.
+func upstreamProjects(t *testing.T, served bool) (here, upstream string) {
+	t.Helper()
+	here, upstream = bodyProject(t), bodyProject(t)
+	for root, text := range map[string]string{
+		here:     "version: 1\nname: harbour\nkey: h\nrepo: https://github.com/bytepunx/harbour\n",
+		upstream: "version: 1\nname: system-flow\nkey: sf\nrepo: git@github.com:bytepunx/system-flow.git\n",
+	} {
+		if err := os.WriteFile(filepath.Join(root, "system-flow.yaml"), []byte(text+"layout:\n  design: design\n  docs: docs\n  wip: wip\n"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		gitIn(t, root, "commit", "-q", "-am", "name it")
+	}
+	register := func(key, root string) {
+		if err := serve.DirFor(configOf(t)).Register(serve.Entry{Key: key, Name: key, Root: root, URL: "http://127.0.0.1:4242", KeyFile: filepath.Join(root, "k")}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	register("h", here)
+	if served {
+		register("sf", upstream)
+	}
+	return here, upstream
+}
+
+// S-0978: --upstream files, bumps, and lists in the system-flow project from
+// another project's checkout, names the project the occurrence came from,
+// bumps the open issue of the same title, commits nothing, and writes nothing
+// in the project it runs in.
+func TestIssueUpstream(t *testing.T) {
+	here, upstream := upstreamProjects(t, true)
+	t.Setenv("FLAI_STORY", "S-0007") // the calling project's, so not named
+	head := gitIn(t, upstream, "rev-parse", "HEAD")
+	const title, file = "flaiover cannot rename a project", "I-0001-flaiover-cannot-rename-a-project.md"
+	if _, errOut, code := runIn(t, here, "issue", "new", "Harbour's own", "--class", "defect", "--story", "S-0001"); code != 0 {
+		t.Fatal(errOut)
+	}
+	own := gitIn(t, here, "status", "--porcelain", "-uall")
+
+	out, errOut, code := runIn(t, here, "issue", "new", title, "--upstream", "--class", "efficiency", "--cost", "5m", "--note", "Asked for a rename; no page does it.")
+	if want := "I-0001 " + title + "\n  design/issues/" + file + "\n  opened in the project system-flow, uncommitted in " + upstream + "\n"; code != 0 || out != want {
+		t.Fatalf("issue new --upstream: %d %q %s, want %q", code, out, errOut, want)
+	}
+	if body := string(readIssueFile(t, upstream, file)); !strings.Contains(body, "\nProject: harbour.\nAsked for a rename; no page does it.\n") || strings.Contains(body, "Story:") {
+		t.Errorf("the issue should name harbour and no story:\n%s", body)
+	}
+
+	type filed struct {
+		ID      string `json:"id"`
+		Count   int    `json:"count"`
+		Outcome string `json:"outcome"`
+		Project string `json:"project"`
+		Root    string `json:"root"`
+	}
+	for i, args := range [][]string{
+		{"issue", "new", title, "--upstream", "--class", "efficiency", "--note", "Asked again.", "--json"},
+		{"issue", "bump", "I-0001", "--upstream", "--note", "And again.", "--json"},
+	} {
+		out, errOut, code := runIn(t, here, args...)
+		var got filed
+		if code != 0 || json.Unmarshal([]byte(out), &got) != nil {
+			t.Fatalf("%v: %d %s %s", args, code, out, errOut)
+		}
+		if want := (filed{ID: "I-0001", Count: i + 2, Outcome: "bumped", Project: "system-flow", Root: upstream}); got != want {
+			t.Errorf("%v: %+v, want %+v", args, got, want)
+		}
+	}
+	if n := strings.Count(string(readIssueFile(t, upstream, file)), "\nProject: harbour.\n"); n != 3 {
+		t.Errorf("%d instances name harbour, want 3", n)
+	}
+	if out, errOut, code := runIn(t, here, "issue", "list", "--upstream"); code != 0 || !strings.Contains(out, title) || strings.Contains(out, "Harbour's own") {
+		t.Errorf("issue list --upstream: %d %s %s", code, out, errOut)
+	}
+	if st := gitIn(t, upstream, "status", "--porcelain", "-uall"); gitIn(t, upstream, "rev-parse", "HEAD") != head || st != "?? design/issues/"+file+"\n?? design/issues/summary.md" {
+		t.Errorf("the issue and the summary should be left uncommitted in system-flow: %q", st)
+	}
+	if st := gitIn(t, here, "status", "--porcelain", "-uall"); st != own {
+		t.Errorf("--upstream wrote in the project it ran in: %q, was %q", st, own)
+	}
+
+	// run in system-flow itself, served or not, it acts there
+	if out, errOut, code := runIn(t, upstream, "issue", "new", title, "--upstream", "--class", "efficiency", "--note", "Met at home."); code != 0 || !strings.Contains(out, "bumped the open issue, count 4 in the project system-flow") {
+		t.Errorf("issue new --upstream in system-flow: %d %s %s", code, out, errOut)
+	}
+}
+
+// S-0978: what --upstream does not take is refused, and with no system-flow
+// project served it fails saying so; neither writes in either project.
+func TestIssueUpstreamRefused(t *testing.T) {
+	here, upstream := upstreamProjects(t, true)
+	alone, unserved := upstreamProjects(t, false)
+	newIssue := func(more ...string) []string {
+		return append([]string{"issue", "new", "A gap", "--upstream", "--class", "efficiency"}, more...)
+	}
+	for _, c := range []struct {
+		root, want string
+		args       []string
+	}{
+		{here, "--autocommit is refused with --upstream", newIssue("--note", "x", "--autocommit")},
+		{here, "--commit is refused with --upstream", newIssue("--note", "x", "--commit")},
+		{here, "--story is refused with --upstream", newIssue("--note", "x", "--story", "S-0001")},
+		{here, "--report is refused with --upstream", newIssue("--note", "x", "--report", "design/analysis/a.md")},
+		{here, "--autocommit is refused with --upstream", []string{"issue", "bump", "I-0001", "--upstream", "--note", "x", "--autocommit"}},
+		{here, "--upstream needs --note", newIssue()},
+		{here, "--upstream needs --note", []string{"issue", "bump", "I-0001", "--upstream"}},
+		{here, "the issue holds a GitHub token", newIssue("--note", "it ran with ghp_"+strings.Repeat("a1B2", 9))},
+		{alone, "no system-flow project is served on this host", newIssue("--note", "x")},
+		{alone, "no system-flow project is served on this host", []string{"issue", "bump", "I-0001", "--upstream", "--note", "x"}},
+		{alone, "no system-flow project is served on this host", []string{"issue", "list", "--upstream"}},
+	} {
+		if out, errOut, code := runIn(t, c.root, c.args...); code == 0 || out != "" || !strings.Contains(errOut, c.want) {
+			t.Errorf("%v: %d %q %s, want %q", c.args, code, out, errOut, c.want)
+		}
+	}
+	for _, root := range []string{here, upstream, alone, unserved} {
+		if st := gitIn(t, root, "status", "--porcelain", "-uall"); st != "" {
+			t.Errorf("a refused --upstream wrote in %s: %q", root, st)
+		}
 	}
 }

@@ -276,12 +276,15 @@ var fileIDPattern = regexp.MustCompile(`^I-(\d+)-.*\.md$`)
 // instance belongs to, or empty for none. Impact, when given, is written as
 // its Impact section. Report is the analysis report under design/analysis
 // that found it, or empty for none: the instance names it and the
-// Remediation section links it (S-0224). Runner reads the other worktrees and
+// Remediation section links it (S-0224). Project is the project the
+// occurrence comes from when that is not the one the issue is in, or empty:
+// the instance names it (S-0978). Runner reads the other worktrees and
 // branches for the next number; nil is execx.System.
 type NewOptions struct {
 	Title, Class, Cost, Note, Story string
 	Impact                          Impact
 	Report                          string
+	Project                         string
 	Now                             time.Time
 	Runner                          execx.Runner
 }
@@ -328,7 +331,7 @@ func New(r *workitem.Repo, opt NewOptions) (*Issue, error) {
 	is := &Issue{ID: id, Title: opt.Title, Class: opt.Class, Status: "open", Count: 1, Cost: normalise(opt.Cost),
 		FirstReported: now, LastReported: now, Updated: now,
 		Path: filepath.Join(Dir(r), id+"-"+template.CutSlug(template.Slug(opt.Title), template.SlugMax)+".md"),
-		Body: fmt.Sprintf("\n# %s %s\n\n## Description\n%s\n\n## Instances\n\n### %s\n%s%s%s\n\n## Remediation\n", id, opt.Title, opt.Title, now, storyLine(story), reportLine(report), note)}
+		Body: fmt.Sprintf("\n# %s %s\n\n## Description\n%s\n\n## Instances\n\n### %s\n%s%s%s%s\n\n## Remediation\n", id, opt.Title, opt.Title, now, storyLine(story), projectLine(opt.Project), reportLine(report), note)}
 	if !opt.Impact.IsZero() {
 		is.Body = setImpact(is.Body, opt.Impact)
 	}
@@ -346,10 +349,13 @@ func New(r *workitem.Repo, opt NewOptions) (*Issue, error) {
 // replaces the Impact lines it gives and keeps the others. Report is the
 // analysis report under design/analysis that found it, or empty for none: the
 // instance names it and the Remediation section links it, once (S-0224).
+// Project is the project the occurrence comes from when that is not the one
+// the issue is in, or empty: the instance names it (S-0978).
 type BumpOptions struct {
 	Story, Cost, Note string
 	Impact            Impact
 	Report            string
+	Project           string
 	Now               time.Time
 }
 
@@ -406,7 +412,7 @@ func BumpWith(r *workitem.Repo, is *Issue, opt BumpOptions) error {
 	if note == "" {
 		note = "Occurred again."
 	}
-	is.Body = insertInstance(is.Body, ts, story, reportLine(report)+note)
+	is.Body = insertInstance(is.Body, ts, story, projectLine(opt.Project)+reportLine(report)+note)
 	if !opt.Impact.IsZero() {
 		is.Body = setImpact(is.Body, opt.Impact)
 	}

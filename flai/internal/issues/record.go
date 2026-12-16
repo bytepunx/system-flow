@@ -95,16 +95,18 @@ func RecordOnce(r *workitem.Repo, opt NewOptions) (*Issue, Outcome, error) {
 	return is, Bumped, nil
 }
 
-// NewOrBump records a finding. Without opt.Report it is New, Opened. With
-// it, the finding of an analysis report (S-0224), it bumps the open issue
-// titled opt.Title, when one is, with the report, impact, story, cost, and
-// note opt gives, rather than open a second, and leaves it as it is when an
+// NewOrBump records a finding. Without opt.Report or opt.Project it is New,
+// Opened. With either, it bumps the open issue titled opt.Title, when one is,
+// with what opt gives, rather than open a second. With opt.Report, the finding
+// of an analysis report (S-0224), it leaves the issue as it is when an
 // instance of it names that report already, so that filing a report's
-// findings again does not count them twice. It does not regenerate
-// summary.md. Anything it refuses leaves nothing written. The issue's Changed
-// reports the file it wrote, none when it was already recorded.
+// findings again does not count them twice. With opt.Project alone, an
+// occurrence from another project (S-0978), each call is an occurrence. It
+// does not regenerate summary.md. Anything it refuses leaves nothing written.
+// The issue's Changed reports the file it wrote, none when it was already
+// recorded.
 func NewOrBump(r *workitem.Repo, opt NewOptions) (*Issue, Outcome, error) {
-	if strings.TrimSpace(opt.Report) == "" {
+	if strings.TrimSpace(opt.Report) == "" && strings.TrimSpace(opt.Project) == "" {
 		is, err := New(r, opt)
 		if err != nil {
 			return nil, "", err
@@ -130,7 +132,7 @@ func NewOrBump(r *workitem.Repo, opt NewOptions) (*Issue, Outcome, error) {
 	if hasReport(is, report) {
 		return is, Already, nil
 	}
-	if err := BumpWith(r, is, BumpOptions{Story: opt.Story, Cost: opt.Cost, Note: opt.Note, Impact: opt.Impact, Report: report, Now: opt.Now}); err != nil {
+	if err := BumpWith(r, is, BumpOptions{Story: opt.Story, Cost: opt.Cost, Note: opt.Note, Impact: opt.Impact, Report: report, Project: opt.Project, Now: opt.Now}); err != nil {
 		return nil, "", err
 	}
 	return is, Bumped, nil

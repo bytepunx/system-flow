@@ -15,8 +15,11 @@ import (
 
 	"github.com/bytepunx/system-flow/flai/internal/analysis"
 	"github.com/bytepunx/system-flow/flai/internal/closeout"
+	"github.com/bytepunx/system-flow/flai/internal/digest"
+	"github.com/bytepunx/system-flow/flai/internal/hostmigrate"
 	"github.com/bytepunx/system-flow/flai/internal/issues"
 	"github.com/bytepunx/system-flow/flai/internal/itemnew"
+	"github.com/bytepunx/system-flow/flai/internal/serve"
 	"github.com/bytepunx/system-flow/flai/internal/storygit"
 	"github.com/bytepunx/system-flow/flai/internal/workitem"
 )
@@ -96,6 +99,111 @@ func issueImpactFlags(c *cobra.Command, im *issues.Impact, report *string) {
 type issueFiled struct {
 	*issues.Issue
 	Outcome issues.Outcome `json:"outcome"`
+}
+
+// issueUpstreamFlag adds --upstream to issue new, bump, and list (S-0978).
+func issueUpstreamFlag(c *cobra.Command, upstream *bool) {
+	c.Flags().BoolVar(upstream, "upstream", false, "act on the system-flow project served on this host, whichever project this runs in")
+}
+
+// issueUpstreamHelp is what --upstream does, for the Long help of issue new
+// and bump.
+const issueUpstreamHelp = `--upstream records it in the system-flow project on this host, for a gap in
+flai or flaiover met while working in another project: the project flai serve
+serves here whose system-flow.yaml has github.com/bytepunx/system-flow as its
+repo, or the checkout this runs in when that is system-flow. The instance says
+"Project: <name>.", the project this runs in. It needs --note, and text with
+the shape of a secret is refused. The issue is written in that project's main
+checkout and left uncommitted, for an acceptance there to commit. When no
+served project is system-flow the command fails and writes nothing, in either
+project. --commit, --autocommit, --trailer, --story, and --report are refused
+with it.`
+
+// upstreamRefuses are the flags of issue new and bump that --upstream refuses:
+// what they name or commit is the calling project's, or is not committed.
+var upstreamRefuses = []string{"commit", "autocommit", "trailer", "story", "report"}
+
+// checkUpstream refuses what --upstream does not take: a flag of
+// upstreamRefuses, no note, and text with the shape of a secret, since the
+// issue is another project's to read.
+func checkUpstream(c *cobra.Command, note string, text ...string) error {
+	for _, name := range upstreamRefuses {
+		if c.Flags().Changed(name) {
+			return fmt.Errorf("--%s is refused with --upstream: the issue is written in the system-flow project and left uncommitted there; nothing was written", name)
+		}
+	}
+	if strings.TrimSpace(note) == "" {
+		return errors.New("--upstream needs --note: what was asked, what could not be done and why, and what had to be done by hand instead; nothing was written")
+	}
+	if found := digest.Secrets(strings.Join(append(text, note), "\n")); len(found) > 0 {
+		return fmt.Errorf("the issue holds %s; leave it out and run this again; nothing was written", found[0].Description)
+	}
+	return nil
+}
+
+// issueProject is the project an issue command acts on and, with upstream,
+// the name of the project it runs in. Without upstream it is the project it
+// runs in, and the name is empty. With it, it is the system-flow project:
+// the checkout it runs in when that is one, else the one flai serve serves on
+// this host, in its main checkout. There is no other fallback: with none
+// served it fails with serve.ErrNoUpstream.
+func (a *app) issueProject(upstream bool) (repo *workitem.Repo, from string, err error) {
+	if !upstream {
+		repo, err = a.project()
+		return repo, "", err
+	}
+	here, err := a.projectUnchecked()
+	if err != nil {
+		return nil, "", err
+	}
+	from = here.Manifest.Name
+	if strings.TrimSpace(from) == "" {
+		from = filepath.Base(here.MainRoot)
+	}
+	if serve.IsUpstream(&here.Manifest) {
+		repo, err = a.project()
+		return repo, from, err
+	}
+	cfg, _, err := a.loadConfig()
+	if err != nil {
+		return nil, "", err
+	}
+	roots, err := hostmigrate.ServedRoots(a.serveDir(), cfg.ImportRoots)
+	if err != nil {
+		return nil, "", err
+	}
+	root, err := serve.Upstream(roots)
+	if err != nil {
+		return nil, "", fmt.Errorf("--upstream: %w; nothing was written. flai serve project add <its folder> serves it", err)
+	}
+	if repo, err = a.openProjectAt(root, workitem.Open); err != nil {
+		return nil, "", fmt.Errorf("--upstream: open the system-flow project: %w", err)
+	}
+	return repo, from, nil
+}
+
+// issueUpstream is an issue as flai issue new and bump --upstream --json give
+// it: with whether it was opened or bumped, and the project and the main
+// checkout it is in.
+type issueUpstream struct {
+	*issues.Issue
+	Outcome issues.Outcome `json:"outcome"`
+	Project string         `json:"project"`
+	Root    string         `json:"root"`
+}
+
+// printUpstream prints an issue recorded with --upstream, naming its project,
+// since it is not the one the command ran in.
+func (a *app) printUpstream(repo *workitem.Repo, is *issues.Issue, outcome issues.Outcome) error {
+	if a.jsonOut {
+		return a.printJSON(issueUpstream{Issue: is, Outcome: outcome, Project: repo.Manifest.Name, Root: repo.Root})
+	}
+	did := "opened"
+	if outcome == issues.Bumped {
+		did = fmt.Sprintf("bumped the open issue, count %d", is.Count)
+	}
+	fmt.Fprintf(a.out, "%s %s\n  %s\n  %s in the project %s, uncommitted in %s\n", is.ID, is.Title, relPath(repo.Root, is.Path), did, repo.Manifest.Name, repo.Root)
+	return nil
 }
 
 // issueCommitFlags adds --commit and --trailer to issue new, bump, and close
@@ -266,7 +374,7 @@ func (a *app) printCommitted(done *storyCommitted, ac *issueAutocommit) {
 func newIssueNewCmd(a *app) *cobra.Command {
 	var class, cost, note, story, report string
 	var impact issues.Impact
-	var commit, autocommit bool
+	var commit, autocommit, upstream bool
 	var trailers []string
 	c := &cobra.Command{
 		Use:   "new \"<title>\"",
@@ -296,7 +404,11 @@ refused and nothing is written.
 ` + fmt.Sprintf(issueAutocommitHelp, "record") + `
 
 With either, a bumped issue's commit says bump; one already recorded from the
-report commits nothing.`,
+report commits nothing.
+
+` + issueUpstreamHelp + ` An open issue of the same title there is bumped rather
+than a second one opened; the output says which happened, and names the
+project, and --json gives them as outcome, project, and root.`,
 		Example: `  flai issue new "golangci-lint on the host is v1 but the config is v2" --class efficiency --cost 5m
   flai issue new "Fixture under bin/ was git-ignored" --class defect --cost 15m --note "found by the release dry run"
   flai issue new "Review waits a day for the operator" --class efficiency --time-lost-per-cycle 6h \
@@ -304,10 +416,17 @@ report commits nothing.`,
   flai issue new "The lint cache is shared between worktrees" --class defect --cost 10m --commit \
     --trailer "Co-Authored-By: Claude <noreply@anthropic.com>"
   flai issue new "The board is slow to load" --class efficiency --story S-0212 --autocommit \
-    --trailer "Co-Authored-By: flaiover <flaiover@localhost>" --json`,
+    --trailer "Co-Authored-By: flaiover <flaiover@localhost>" --json
+  flai issue new "flaiover cannot rename a project" --upstream --class efficiency \
+    --note "The operator asked for a rename. No page or command does it, so they edited the manifest in a shell."`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			repo, err := a.project()
+			if upstream {
+				if err := checkUpstream(cmd, note, args[0], impact.Evidence); err != nil {
+					return err
+				}
+			}
+			repo, from, err := a.issueProject(upstream)
 			if err != nil {
 				return err
 			}
@@ -315,13 +434,20 @@ report commits nothing.`,
 			if err != nil {
 				return err
 			}
-			is, outcome, err := issues.NewOrBump(repo, issues.NewOptions{Title: args[0], Class: class, Cost: cost, Note: note, Story: a.issueStory(repo, story),
-				Impact: impact, Report: report, Now: a.now(), Runner: a.runner})
+			// the story an upstream occurrence was met in is the other project's
+			if !upstream {
+				story = a.issueStory(repo, story)
+			}
+			is, outcome, err := issues.NewOrBump(repo, issues.NewOptions{Title: args[0], Class: class, Cost: cost, Note: note, Story: story,
+				Impact: impact, Report: report, Project: from, Now: a.now(), Runner: a.runner})
 			if err != nil {
 				return err
 			}
 			if _, err := issues.WriteSummary(repo, a.now()); err != nil {
 				return err
+			}
+			if upstream {
+				return a.printUpstream(repo, is, outcome)
 			}
 			verb := "record"
 			if outcome == issues.Bumped {
@@ -360,6 +486,7 @@ report commits nothing.`,
 	issueImpactFlags(c, &impact, &report)
 	issueCommitFlags(c, &commit, &trailers)
 	issueAutocommitFlag(c, &autocommit)
+	issueUpstreamFlag(c, &upstream)
 	_ = c.MarkFlagRequired("class")
 	return c
 }
@@ -367,7 +494,7 @@ report commits nothing.`,
 func newIssueBumpCmd(a *app) *cobra.Command {
 	var cost, note, story, report string
 	var impact issues.Impact
-	var commit, autocommit bool
+	var commit, autocommit, upstream bool
 	var trailers []string
 	c := &cobra.Command{
 		Use:   "bump <id>",
@@ -385,15 +512,23 @@ is written.
 
 ` + fmt.Sprintf(issueCommitHelp, "bump") + `
 
-` + fmt.Sprintf(issueAutocommitHelp, "bump"),
+` + fmt.Sprintf(issueAutocommitHelp, "bump") + `
+
+` + issueUpstreamHelp,
 		Example: `  flai issue bump I-0007 --cost 10m --note "again in the release dry run"
   flai issue bump I-0007 --report design/analysis/2026-10-06-risk.md --penalty-per-week 300 --evidence "two releases slipped"
   flai issue bump I-0007 --cost 5m --note "again while closing the story out" --commit --json
   flai issue bump I-0007 --story S-0212 --note "seen again on the board" --autocommit \
-    --trailer "Co-Authored-By: flaiover <flaiover@localhost>"`,
+    --trailer "Co-Authored-By: flaiover <flaiover@localhost>"
+  flai issue bump I-0007 --upstream --note "The operator asked for a rename again and did it in a shell."`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			repo, err := a.project()
+			if upstream {
+				if err := checkUpstream(cmd, note, impact.Evidence); err != nil {
+					return err
+				}
+			}
+			repo, from, err := a.issueProject(upstream)
 			if err != nil {
 				return err
 			}
@@ -405,11 +540,17 @@ is written.
 			if err != nil {
 				return err
 			}
-			if err := issues.BumpWith(repo, is, issues.BumpOptions{Story: a.issueStory(repo, story), Cost: cost, Note: note, Impact: impact, Report: report, Now: a.now()}); err != nil {
+			if !upstream {
+				story = a.issueStory(repo, story)
+			}
+			if err := issues.BumpWith(repo, is, issues.BumpOptions{Story: story, Cost: cost, Note: note, Impact: impact, Report: report, Project: from, Now: a.now()}); err != nil {
 				return err
 			}
 			if _, err := issues.WriteSummary(repo, a.now()); err != nil {
 				return err
+			}
+			if upstream {
+				return a.printUpstream(repo, is, issues.Bumped)
 			}
 			done, err := a.commitIssue(sc, repo, is, "bump")
 			if err != nil {
@@ -433,6 +574,7 @@ is written.
 	issueImpactFlags(c, &impact, &report)
 	issueCommitFlags(c, &commit, &trailers)
 	issueAutocommitFlag(c, &autocommit)
+	issueUpstreamFlag(c, &upstream)
 	return c
 }
 
@@ -522,7 +664,7 @@ func newIssueSummaryCmd(a *app) *cobra.Command {
 }
 
 func newIssueListCmd(a *app) *cobra.Command {
-	var all, openStories bool
+	var all, openStories, upstream bool
 	var story, report string
 	c := &cobra.Command{
 		Use:   "list",
@@ -547,13 +689,18 @@ main does not hold, closed ones too with --all. An issue main holds, of the
 same ID and title, is listed once, from main. A branch issue whose ID main
 uses for another issue is listed apart. Each branch issue is marked with the
 story that recorded it and the story's state, and --json gives it as
-recorded_by {story, state} (I-0449). It is refused with --story or --report.`,
+recorded_by {story, state} (I-0449). It is refused with --story or --report.
+
+--upstream lists the issues of the system-flow project on this host, as flai
+issue new --upstream finds it, from any project's checkout, to find the open
+issue a gap in flai or flaiover already has, under whatever title. It fails
+when no served project is system-flow.`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if openStories && (story != "" || report != "") {
 				return fmt.Errorf("--open-stories lists every story's issues, so it is refused with --story or --report; give one of them")
 			}
-			repo, err := a.project()
+			repo, _, err := a.issueProject(upstream)
 			if err != nil {
 				return err
 			}
@@ -622,6 +769,7 @@ recorded_by {story, state} (I-0449). It is refused with --story or --report.`,
 	c.Flags().BoolVar(&all, "all", false, "include closed issues")
 	c.Flags().BoolVar(&openStories, "open-stories", false, "also list the open issues each story in progress or review recorded on its branch, marked with the story and its state")
 	c.Flags().StringVar(&story, "story", "", "list only the issues with an occurrence recorded for this story, from its worktree when it has one")
+	issueUpstreamFlag(c, &upstream)
 	c.Flags().StringVar(&report, "report", "", "list only the open issues with an instance naming this analysis report: its path under design/analysis, or latest for the newest")
 	return c
 }

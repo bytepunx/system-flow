@@ -131,3 +131,31 @@ func TestNewOrBumpAndRecordOnceReportTheFileTheyWrote(t *testing.T) {
 		t.Fatalf("record once for another story: %v %s %q", err, outcome, changed(is))
 	}
 }
+
+// S-0978: an occurrence from another project names it, on a new issue and on
+// a bump, and bumps the open issue of its title; the same one again counts
+// again, since no report makes the two one finding.
+func TestNewOrBumpWithAProject(t *testing.T) {
+	r := repo(t)
+	opt := NewOptions{Title: "flaiover cannot rename a project", Class: "efficiency", Project: "harbour\n lights", Note: "asked for a rename", Now: t0}
+	for i, want := range []Outcome{Opened, Bumped, Bumped} {
+		is, outcome, err := NewOrBump(r, opt)
+		if err != nil || outcome != want || is.ID != "I-0001" || is.Count != i+1 {
+			t.Fatalf("occurrence %d: %v %s %+v", i+1, err, outcome, is)
+		}
+		if got := strings.Count(is.Body, "\nProject: harbour lights.\nasked for a rename\n"); got != i+1 {
+			t.Errorf("occurrence %d: %d instances name the project:\n%s", i+1, got, is.Body)
+		}
+		opt.Now = opt.Now.Add(time.Hour)
+	}
+	is, err := Get(r, "I-0001")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := BumpWith(r, is, BumpOptions{Project: "quay", Story: "S-0004", Note: "again", Now: opt.Now}); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(is.Body, "\nStory: S-0004.\nProject: quay.\nagain\n") {
+		t.Errorf("the bump does not name its project:\n%s", is.Body)
+	}
+}

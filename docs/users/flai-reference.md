@@ -2794,6 +2794,8 @@ Record another occurrence of an issue: its count, last reported, average cost, a
 
 --autocommit commits what was written, the issue's file and summary.md, on their own in the checkout the command ran in, as "docs: bump I-nnnn &lt;title&gt;", with each --trailer, unless the project sets dashboard.autocommit: false. Nothing is pushed and no story's touches change. The output then says the commit, or why nothing was committed; --json adds committed, commit, and commit\_error, as flai adr new --autocommit does. --commit with --autocommit is refused and nothing is written.
 
+--upstream records it in the system-flow project on this host, for a gap in flai or flaiover met while working in another project: the project flai serve serves here whose system-flow.yaml has github.com/bytepunx/system-flow as its repo, or the checkout this runs in when that is system-flow. The instance says "Project: &lt;name&gt;.", the project this runs in. It needs --note, and text with the shape of a secret is refused. The issue is written in that project's main checkout and left uncommitted, for an acceptance there to commit. When no served project is system-flow the command fails and writes nothing, in either project. --commit, --autocommit, --trailer, --story, and --report are refused with it.
+
 Examples:
 
 ```bash
@@ -2802,6 +2804,7 @@ flai issue bump I-0007 --report design/analysis/2026-10-06-risk.md --penalty-per
 flai issue bump I-0007 --cost 5m --note "again while closing the story out" --commit --json
 flai issue bump I-0007 --story S-0212 --note "seen again on the board" --autocommit \
   --trailer "Co-Authored-By: flaiover <flaiover@localhost>"
+flai issue bump I-0007 --upstream --note "The operator asked for a rename again and did it in a shell."
 ```
 
 Flags:
@@ -2819,6 +2822,7 @@ Flags:
 | `--story` string | the story this occurrence belongs to (default: FLAI\_STORY, else the story in FLAI\_AGENT of the form agent-S-nnnn, else the story branch checked out here) |
 | `--time-lost-per-cycle` string | Impact: the time it loses each planning cycle, a duration longer than zero, e.g. 4h |
 | `--trailer` stringArray | trailer line for the commit, --commit's or --autocommit's (repeatable) |
+| `--upstream` | act on the system-flow project served on this host, whichever project this runs in |
 
 #### flai issue close
 
@@ -2866,6 +2870,8 @@ List issues without touching files. --story lists only the issues with an occurr
 
 --open-stories lists main's issues, then, for each story in progress or in review whose worktree exists, the open issues it recorded on its branch that main does not hold, closed ones too with --all. An issue main holds, of the same ID and title, is listed once, from main. A branch issue whose ID main uses for another issue is listed apart. Each branch issue is marked with the story that recorded it and the story's state, and --json gives it as recorded\_by {story, state} (I-0449). It is refused with --story or --report.
 
+--upstream lists the issues of the system-flow project on this host, as flai issue new --upstream finds it, from any project's checkout, to find the open issue a gap in flai or flaiover already has, under whatever title. It fails when no served project is system-flow.
+
 Flags:
 
 | Flag | Meaning |
@@ -2874,6 +2880,7 @@ Flags:
 | `--open-stories` | also list the open issues each story in progress or review recorded on its branch, marked with the story and its state |
 | `--report` string | list only the open issues with an instance naming this analysis report: its path under design/analysis, or latest for the newest |
 | `--story` string | list only the issues with an occurrence recorded for this story, from its worktree when it has one |
+| `--upstream` | act on the system-flow project served on this host, whichever project this runs in |
 
 #### flai issue new
 
@@ -2895,6 +2902,8 @@ Record a new issue with count 1. Its number is one past the highest issue on mai
 
 With either, a bumped issue's commit says bump; one already recorded from the report commits nothing.
 
+--upstream records it in the system-flow project on this host, for a gap in flai or flaiover met while working in another project: the project flai serve serves here whose system-flow.yaml has github.com/bytepunx/system-flow as its repo, or the checkout this runs in when that is system-flow. The instance says "Project: &lt;name&gt;.", the project this runs in. It needs --note, and text with the shape of a secret is refused. The issue is written in that project's main checkout and left uncommitted, for an acceptance there to commit. When no served project is system-flow the command fails and writes nothing, in either project. --commit, --autocommit, --trailer, --story, and --report are refused with it. An open issue of the same title there is bumped rather than a second one opened; the output says which happened, and names the project, and --json gives them as outcome, project, and root.
+
 Examples:
 
 ```bash
@@ -2906,6 +2915,8 @@ flai issue new "The lint cache is shared between worktrees" --class defect --cos
   --trailer "Co-Authored-By: Claude <noreply@anthropic.com>"
 flai issue new "The board is slow to load" --class efficiency --story S-0212 --autocommit \
   --trailer "Co-Authored-By: flaiover <flaiover@localhost>" --json
+flai issue new "flaiover cannot rename a project" --upstream --class efficiency \
+  --note "The operator asked for a rename. No page or command does it, so they edited the manifest in a shell."
 ```
 
 Flags:
@@ -2924,6 +2935,7 @@ Flags:
 | `--story` string | the story this occurrence belongs to (default: FLAI\_STORY, else the story in FLAI\_AGENT of the form agent-S-nnnn, else the story branch checked out here) |
 | `--time-lost-per-cycle` string | Impact: the time it loses each planning cycle, a duration longer than zero, e.g. 4h |
 | `--trailer` stringArray | trailer line for the commit, --commit's or --autocommit's (repeatable) |
+| `--upstream` | act on the system-flow project served on this host, whichever project this runs in |
 
 #### flai issue story
 
