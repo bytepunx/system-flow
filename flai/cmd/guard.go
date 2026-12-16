@@ -326,7 +326,10 @@ needs none, while code the line itself gives, as python3 -c does, is no
 file; run_commands a shell command that writes files outside the temporary
 folder, in any folder; import_projects git clone into, and flai import of, a folder
 below one of the host's import folders, which only the operator adds, with
-flai serve import add; plan_backlog_epics and
+flai serve import add; publish_repos flai release --pending, which the push
+host action still holds, the MCP tool release_publish, and git push and git
+remote add in another repository than this project's (S-0974, ADR-0383);
+plan_backlog_epics and
 plan_backlog_stories the planner on an epic or a story;
 set_cost_of_delay cost of delay inputs; finalize_drafts finalizing a draft
 and creating a story that is not one; promote_to_ready a move to ready; and
@@ -337,10 +340,15 @@ the assistant cannot allow itself anything; the host's import folders are in
 FLAI_IMPORT_ROOTS, set and read the same way. A clone or an import passes only
 as git clone <repository> <folder> or flai import <folder>, the folder by its
 full path, with .. and symbolic links followed, and the flags the refusal of
-another lists. A refusal for want of a
+another lists. A push passes only as git -C <folder> push <remote>
+<refspec>, and a remote as git -C <folder> remote add <name> <url>, each a
+command of its own with the folder's full path. A refusal for want of a
 permission tells it to ask the operator for it in its answer. Whatever its
-permissions, the kluster program, the cluster's own kubeconfig, a file
-edit, git's other writes, an acceptance, a release, and the host
+permissions, a push that forces (--force, -f, --force-with-lease, --mirror,
+or a + refspec) or deletes a ref (--delete, --prune, or a :<ref> refspec),
+git push in this project's main checkout or a story's worktree, the kluster
+program, the cluster's own kubeconfig, a file edit, git's other writes, an
+acceptance, a release in any other form, flai push, and the host
 configuration are refused it, and so is a shell command that writes, or
 changes to, a .git, .claude, .flai, or workflows/roles folder,
 system-flow.yaml, .mcp.json, .claude.json, or .gitconfig outside the

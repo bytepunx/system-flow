@@ -100,6 +100,8 @@ type held struct {
 	file    roles.Role
 	banned  map[int]bool
 	problem string
+	// line is the command line a Shell call runs, "" for any other
+	line string
 }
 
 // roleHeld is the role, by its verb, as g holds it: from RoleFile, else, for
@@ -165,6 +167,7 @@ func (g Guard) asRole(c Call) Verdict {
 		call, what = toolCall(c), toolDoes(c)
 		why, needs = h.tool(c.Tool, c.Args)
 	case Shell:
+		h.line = c.Command
 		r := h.rules()
 		judged := r.flai
 		r.flai = func(cmd, sub string, rest []string) (string, string) {
@@ -422,8 +425,9 @@ func (h held) toolHolds(e roles.Call, perm string, p manifest.Permissions, tool 
 }
 
 // rules are the role's rules on a command line: flai's reads and the
-// commands its file lists, and git's reads and the git clone the assistant's
-// lists, each clone and import held to the host's import folders (S-0973).
+// commands its file lists, and git's reads and the git commands the
+// assistant's lists, each clone and import held to the host's import folders
+// (S-0973) and each push to repositories other than this project's (S-0974).
 func (h held) rules() rules {
 	es := h.entries(true)
 	var script func() (string, string)
@@ -438,7 +442,7 @@ func (h held) rules() rules {
 			}
 			names := func(call string) bool { return h.names(call, cmd, sub, rest) }
 			if cmd == "import" && slices.ContainsFunc(es, func(e entry) bool { return names(e.call.Call) }) {
-				return h.importing(es, names, h.g.imports(rest))
+				return h.placed(es, names, roles.CondUnderImportRoot, h.g.imports(rest))
 			}
 			why, needs := h.judge(es, names,
 				func(e roles.Call, perm string, p manifest.Permissions) bool {
@@ -450,13 +454,10 @@ func (h held) rules() rules {
 			return why, needs
 		},
 		git: func(cmd string, words []string, at int) (string, string) {
-			names := func(call string) bool { return call == roles.GitClone && cmd == "clone" }
-			if !slices.ContainsFunc(es, func(e entry) bool { return names(e.call.Call) }) {
-				return onlyGitReads, ""
-			}
-			return h.importing(es, names, h.g.clones(words, at))
+			return h.gitWrite(es, cmd, words, at)
 		},
-		role: true,
+		role:     true,
+		gitWords: h.file.Role == RoleAssist,
 	}
 }
 
@@ -622,6 +623,8 @@ func (h held) commandHolds(e roles.Call, perm string, p manifest.Permissions, cm
 	case "accept-as-self":
 		accepts := cmd == "accept" && !named(rest, "--batch") || moveTo == workitem.Done && isStory(moves[1])
 		return accepts && h.self(value(rest, "--by"))
+	case roles.CondPendingOnly:
+		return cmd == "release" && h.releasesPending(rest)
 	case "enqueue-as-self":
 		return cmd == "queue" && sub == "add" && h.self(value(rest, "--by"))
 	}

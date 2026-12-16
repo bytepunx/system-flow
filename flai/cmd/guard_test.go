@@ -233,6 +233,11 @@ func TestGuardHoldsTheAssistantToItsPermissions(t *testing.T) {
 		{"assist", "import_projects", "flai import " + roots + "/x --yes", 0, ""},
 		{"assist", "import_projects", "flai import " + root + " --yes", 2, "is below none of the host's import folders, " + roots + "; only the operator adds one, with flai serve import add"},
 		{"assist", "import_projects", "FLAI_IMPORT_ROOTS=/ flai import " + root + " --yes", 2, "is below none of"},
+		{"assist", "", "flai release --pending", 2, "roles.assistant.permissions.publish_repos, which is off"},
+		{"assist", "publish_repos", "flai release --pending", 0, ""},
+		{"assist", "publish_repos", "git -C " + root + " push origin main", 2, "this project's main checkout or a story's worktree"},
+		{"assist", "publish_repos", "git -C " + roots + " push --force origin main", 2, "no setting allows"},
+		{"plan", "publish_repos", "flai release --pending", 2, "flai release --pending"},
 		{"plan", "import_projects", "git clone https://example.com/x.git " + roots + "/x", 2, "git clone"},
 	} {
 		t.Setenv("FLAI_ROLE", c.role)

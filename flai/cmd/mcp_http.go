@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"maps"
 	"net"
 	"net/http"
 	"os"
@@ -308,22 +309,30 @@ func notServed(_, _, _ string) bool { return false }
 
 // mcpHTTPServer is the MCP server of a caller of the server over HTTP named
 // agent. A bound caller, one a run's credential names, gets the orchestrator's
-// role when its run is the orchestrator's (ADR-0278 §3), and auto-approve
+// role when its run is the orchestrator's (ADR-0278 §3), the assistant's when
+// its run is a turn of the operator's assistant (S-0974), and auto-approve
 // when its run is the story's agent (ADR-0243); an unbound caller, the
-// project token's, gets neither, whatever name it claims (ADR-0348). No
-// caller takes the orchestrator's role from the server's own FLAI_ROLE. The
-// role goes by the orchestrator's run's name alone, not by whether that run
+// project token's, gets none of them, whatever name it claims (ADR-0348). No
+// caller takes either role from the server's own FLAI_ROLE. The
+// role goes by the run's name alone, not by whether that run
 // is alive as the server is built: every request of a bound caller is bound
 // again to a run that is alive (mcpBind), so a server kept for the name
 // answers only while an orchestrator's run runs, and a run that ended as it
 // was built cannot leave the next one a server without the role.
 func (a *app) mcpHTTPServer(repo *workitem.Repo, agent string, bound bool, closing <-chan struct{}, installed string) *mcp.Server {
 	opt := a.mcpHTTPOptions(repo, agent, closing, installed)
-	if opt.Role == guard.RoleOrchestrate {
+	if opt.Role == guard.RoleOrchestrate || opt.Role == guard.RoleAssist {
 		opt.Role = ""
 	}
-	if run := a.serveDir().AgentStates()[mainRootOf(repo)].Orchestrator; bound && agent != "" && run != nil && run.Agent == agent {
-		opt.Role = guard.RoleOrchestrate
+	if bound && agent != "" {
+		state := a.serveDir().AgentStates()[mainRootOf(repo)]
+		named := func(run *serve.AgentRun) bool { return run != nil && run.Agent == agent }
+		switch {
+		case named(state.Orchestrator):
+			opt.Role = guard.RoleOrchestrate
+		case slices.ContainsFunc(slices.Collect(maps.Values(state.Assistant)), named):
+			opt.Role = guard.RoleAssist
+		}
 	}
 	if !bound {
 		opt.ServedAgent = notServed

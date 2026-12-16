@@ -190,6 +190,12 @@
 // only a folder below one of the host's import folders: no other session, and
 // no sub-agent, flai serve starts does either by this rule.
 //
+// The assistant publishes while publish_repos is on, or allowed for the
+// message (S-0974): this project with flai release --pending or
+// release_publish, and another repository with git push and git remote add.
+// Whatever its permissions, it forces no push, deletes no ref, and runs git
+// push neither in this project's main checkout nor in a story's worktree.
+//
 // No session flai serve starts, and no sub-agent, runs flai assistant, or the
 // host API's assistant methods (S-0970): the conversations are the
 // operator's, and a message in one has the assistant act for them.
@@ -312,6 +318,10 @@ import (
 // that is not a regular one is not opened. ProjectScript says whether git
 // tracks such a file under the scripts/ folder of the working directory's
 // checkout, whose script passes; while it is nil git is asked.
+//
+// GitDir is the git folder a checkout shares with its repository's other
+// worktrees, by which the guard tells this project's repository from another
+// the assistant may push (S-0974); while it is nil git is asked.
 type Guard struct {
 	Commands        []string
 	Role            string
@@ -339,6 +349,7 @@ type Guard struct {
 	NoValue         NoValue
 	ReadScript      func(name string) ([]byte, error)
 	ProjectScript   func(name string) bool
+	GitDir          func(folder string) (string, error)
 }
 
 // NoValue are the flags that take no value of each of flai's commands, by the
@@ -442,11 +453,15 @@ func Harnesses() []string { return slices.Sorted(maps.Keys(readers)) }
 // role, a sub-agent's, the orchestrator's, the planner's, the analyzer's, the
 // curator's, or a defined role's, and so refuse a command whose program the
 // guard cannot read; the rules that find one kind of command for every served
-// session leave it false (ADR-0361).
+// session leave it false (ADR-0361). gitWords says they refuse git a
+// subcommand the shell expands too, as the assistant's do, since no push it
+// makes may go unread (S-0974).
 type rules struct {
 	flai func(cmd, sub string, rest []string) (why, needs string)
 	git  func(cmd string, words []string, at int) (why, needs string)
 	role bool
+
+	gitWords bool
 	// script says why a script file is refused, and the setting that would
 	// allow it; nil lets each be judged by what it runs (S-0970).
 	script func() (why, needs string)

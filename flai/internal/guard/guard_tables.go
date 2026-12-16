@@ -240,12 +240,12 @@ var gitFlags = map[string]bool{"-C": true, "-c": true, "--git-dir": true, "--wor
 // others (S-0623, I-0289): git tag and git branch list when they name no tag
 // or branch, or when they are told to list, with -l, --list, or a filter
 // that puts them in list mode, and carry no flag that writes; git worktree
-// lists with list alone. values are the flags that take the next word as
-// their value when not given with = (one whose value is optional and that
-// does not make the command list, such as --column, takes it only with =);
-// writes the flags that write, and in a cluster of short flags the letters
-// of writes' short flags; lists the flags that make them list whatever words
-// follow.
+// lists with list alone, and git remote with no word but a flag, such as -v
+// (S-0974). values are the flags that take the next word as their value when
+// not given with = (one whose value is optional and that does not make the
+// command list, such as --column, takes it only with =); writes the flags
+// that write, and in a cluster of short flags the letters of writes' short
+// flags; lists the flags that make them list whatever words follow.
 var gitListForms = map[string]struct {
 	values, writes, lists []string
 	sub                   string
@@ -261,6 +261,7 @@ var gitListForms = map[string]struct {
 		lists:  []string{"-l", "--list", "--contains", "--no-contains", "--points-at", "--merged", "--no-merged"},
 	},
 	"worktree": {sub: "list"},
+	"remote":   {},
 }
 
 // gitSubcommand is git's subcommand among the words after git, past git's
@@ -277,6 +278,13 @@ func gitSubcommand(words []string) (cmd string, args []string) {
 		return w, words[i+1:]
 	}
 	return "", nil
+}
+
+// gitAsked says whether git, given the words after it, which name no command
+// of its, is asked only for its version or its help, or, by the words before
+// it, command -v, only whether it is there.
+func gitAsked(before, words []string) bool {
+	return slices.Equal(before, []string{"command", "-v"}) || slices.ContainsFunc(words, func(w string) bool { return slices.Contains([]string{"--version", "-v", "--help", "-h"}, w) })
 }
 
 // gitListsOnly says whether git cmd, with the words args after it, only

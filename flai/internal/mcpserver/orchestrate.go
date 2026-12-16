@@ -1,6 +1,7 @@
 package mcpserver
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -17,6 +18,7 @@ import (
 	"github.com/bytepunx/system-flow/flai/internal/pending"
 	"github.com/bytepunx/system-flow/flai/internal/perf"
 	"github.com/bytepunx/system-flow/flai/internal/release"
+	"github.com/bytepunx/system-flow/flai/internal/roles"
 	"github.com/bytepunx/system-flow/flai/internal/workitem"
 )
 
@@ -25,7 +27,8 @@ import (
 // the release policy is met. Each is a read, answered as its command's
 // --json prints it, so flai guard passes it to a sub-agent and the planner.
 // The one write beside them, release_publish, publishes by that policy
-// (S-0222), and flai guard gives it to the orchestrator alone.
+// (S-0222), and flai guard gives it to the orchestrator, and to the
+// operator's assistant while its publish_repos permission is on (S-0974).
 
 const orderByPolicyDescription = "The ready column's order by a policy, as flai order --by <policy> --json prints it (S-0217), with the figure each story was ordered by. It computes the order and writes nothing; applying it is flai order --by <policy> --apply on the host. cod orders by cost of delay value per week, highest first; wsjf by that value over the forecast duration in hours, highest first; throughput by forecast duration, shortest first; fifo by created, oldest first. A story missing the figure its policy needs goes after those with it, in its current order, and names what it lacks in missing; ties keep the current order. policy is one of cod, wsjf, throughput, or fifo; without it, the project's orchestration.policy in system-flow.yaml, fifo when that is not set. order is the board's whole pull order as it stands."
 
@@ -33,7 +36,7 @@ const promoteCandidatesDescription = "The backlog stories that could go to ready
 
 const releaseEvaluateDescription = "Whether the project's release policy, orchestration.release in system-flow.yaml, is met, with its figures, as flai release --evaluate --json prints it (S-0217). It weighs the stories accepted and not yet released (pending): their count and their cost of delay values summed per week, naming those with no value in unvalued. threshold is met when that summed value is at or over the manifest's value, or the count at or over its count. theme is met when every story of its epic or tag, cancelled ones left out, is accepted and one at least is not yet released; not_accepted names the rest. judgement, the default when no policy is set, is never met by itself: the call is the orchestrator's or the operator's. reason says why in one sentence. It tags, bumps, and pushes nothing: releasing is the operator's."
 
-const releasePublishDescription = "Publish what is accepted and not yet released, by the project's release policy (S-0222), as the dashboard's Publish does (publish.run): flai release --pending --require-pending on the host, under the push host action, never forced, which applies, tags, and pushes everything accepted and unreleased. It makes no story, task, branch, or worktree (ADR-0316). The host's journal records the run with the orchestrator as who asked and reason as why, apart from the operator's. reason is one sentence, which you also log: the figure that was met, or under judgement why the unreleased work is coherent and complete; under threshold or theme it is the evaluation's reason when left out. It first fetches the remote's branch and tags into the main checkout (git fetch --tags from the remote the branch tracks, else origin; a project with neither has nothing to fetch and publishes here only), and a fetch that fails refuses, changing nothing, with git's words. Then it weighs the batch again, as release_evaluate does, under judgement with reason as the judgement (met while something is pending and whole_epics holds nothing back), and publishes only when the policy is met and something is pending. It refuses, changing nothing, saying why and what would allow it: while nothing is accepted and not yet released; while orchestration.release.whole_epics holds the batch back, naming each story held and its epic; while the policy is not met, with its figures; under judgement, without a reason; and while the push host action is off, which publish.run needs (flai serve enable push). When another publish already released what was pending, whether the fetch brought its tags or it ran meanwhile, it publishes nothing and changes nothing, and answers with released false and covered_by, naming each component's newest release (its tag, or the template's version and file, the commit, who made it, and when): that is no refusal, and there is nothing to raise. When flai release --pending refuses with exit 3, because the remote has release tags newer than this clone's (S-0174) or its branch moved, the refusal is flai's message, unchanged, beginning conflict:. Publishing, it returns released true, the policy and the evaluation published by, with its figures, the versions and tags released, and the items bundled. The orchestrator's alone, while orchestration.permissions.publish is on."
+const releasePublishDescription = "Publish what is accepted and not yet released, by the project's release policy (S-0222), as the dashboard's Publish does (publish.run): flai release --pending --require-pending on the host, under the push host action, never forced, which applies, tags, and pushes everything accepted and unreleased. It makes no story, task, branch, or worktree (ADR-0316). The host's journal records the run with the orchestrator, or the assistant, as who asked and reason as why, apart from the operator's. reason is one sentence, which you also log: the figure that was met, or under judgement why the unreleased work is coherent and complete; under threshold or theme it is the evaluation's reason when left out. It first fetches the remote's branch and tags into the main checkout (git fetch --tags from the remote the branch tracks, else origin; a project with neither has nothing to fetch and publishes here only), and a fetch that fails refuses, changing nothing, with git's words. Then it weighs the batch again, as release_evaluate does, under judgement with reason as the judgement (met while something is pending and whole_epics holds nothing back), and publishes only when the policy is met and something is pending. It refuses, changing nothing, saying why and what would allow it: while nothing is accepted and not yet released; while orchestration.release.whole_epics holds the batch back, naming each story held and its epic; while the policy is not met, with its figures; under judgement, without a reason; and while the push host action is off, which publish.run needs (flai serve enable push). When another publish already released what was pending, whether the fetch brought its tags or it ran meanwhile, it publishes nothing and changes nothing, and answers with released false and covered_by, naming each component's newest release (its tag, or the template's version and file, the commit, who made it, and when): that is no refusal, and there is nothing to raise. When flai release --pending refuses with exit 3, because the remote has release tags newer than this clone's (S-0174) or its branch moved, the refusal is flai's message, unchanged, beginning conflict:. Publishing, it returns released true, the policy and the evaluation published by, with its figures, the versions and tags released, and the items bundled. The orchestrator's, while orchestration.permissions.publish is on, and the operator's assistant's, while roles.assistant.permissions.publish_repos is on or allowed for the message (S-0974): no other agent calls it. When the operator asks the assistant for a release the policy does not call for, flai release --pending publishes it."
 
 // OrderByPolicyIn names the policy to order the ready column by.
 type OrderByPolicyIn struct {
@@ -103,7 +106,7 @@ func (s *server) releaseEvaluate(ctx context.Context, _ *mcp.CallToolRequest, _ 
 	return nil, ev, nil
 }
 
-// ReleasePublishIn says why the orchestrator publishes.
+// ReleasePublishIn says why the orchestrator, or the assistant, publishes.
 type ReleasePublishIn struct {
 	Project string `json:"project,omitempty" jsonschema:"the project, by key or folder: needed only when the server serves more than one"`
 	Reason  string `json:"reason,omitempty" jsonschema:"one sentence, which you also log: the policy figure that was met, or under judgement why the unreleased work is coherent and complete; needed under judgement"`
@@ -144,14 +147,19 @@ type ReleasedVersion struct {
 // refusal comes before anything changes, the fetch aside, except flai
 // release --pending's own, which is a conflict.
 func (s *server) releasePublish(ctx context.Context, _ *mcp.CallToolRequest, in ReleasePublishIn) (*mcp.CallToolResult, ReleasePublished, error) {
-	// flai guard gives the tool to the orchestrator alone, while publish is
-	// on; a session it does not stand in front of is held the same, as
-	// item_move holds the orchestrator's move to ready (S-0219)
-	if !s.orchestrator() {
-		return nil, ReleasePublished{}, fmt.Errorf("release_publish is the orchestrator's, while orchestration.permissions.publish is on; any other agent publishes only when the operator asks, with flai release --pending on the host (ADR-0067)")
-	}
-	if err := s.repo.OrchestratorPermits(manifest.PermitPublish, "publishes", manifest.File); err != nil {
-		return nil, ReleasePublished{}, err
+	// flai guard gives the tool to the orchestrator while publish is on, and
+	// to the assistant while publish_repos is; a session it does not stand in
+	// front of is held the same, as item_move holds the orchestrator's move to
+	// ready (S-0219), save that only the guard knows what the operator allowed
+	// the assistant for one message (S-0974)
+	switch {
+	case s.assistant():
+	case !s.orchestrator():
+		return nil, ReleasePublished{}, fmt.Errorf("release_publish is the orchestrator's, while orchestration.permissions.publish is on, and the assistant's, while publish_repos is; any other agent publishes only when the operator asks, with flai release --pending on the host (ADR-0067)")
+	default:
+		if err := s.repo.OrchestratorPermits(manifest.PermitPublish, "publishes", manifest.File); err != nil {
+			return nil, ReleasePublished{}, err
+		}
 	}
 	if s.runner == nil {
 		return nil, ReleasePublished{}, fmt.Errorf("this flai mcp reads no git history, so it cannot say what is released; on the host run flai release --evaluate")
@@ -200,7 +208,7 @@ func (s *server) releasePublish(ctx context.Context, _ *mcp.CallToolRequest, in 
 		reason = ev.Reason
 	}
 	p := channel.Project{Key: s.key, Name: s.repo.Manifest.Name, Root: checkout}
-	w, e := s.publish.Publish(ctx, p, "mcp.release_publish", s.orchestratorBy(), ev.Policy+": "+reason)
+	w, e := s.publish.Publish(ctx, p, "mcp.release_publish", s.publisherBy(), ev.Policy+": "+reason)
 	switch {
 	case e == nil:
 	case e.Code == hostapi.Conflict:
@@ -355,6 +363,15 @@ func (s *server) orchestratorBy() string {
 		return s.agent
 	}
 	return fmt.Sprintf("%s (%s)", workitem.ActivityOrchestrator, s.agent)
+}
+
+// publisherBy names who publishes: the assistant as flai named its turn,
+// assistant-<conversation>, else the orchestrator.
+func (s *server) publisherBy() string {
+	if !s.assistant() {
+		return s.orchestratorBy()
+	}
+	return cmp.Or(s.agent, roles.Assistant)
 }
 
 // addOrchestrateTools registers the orchestrator's reads, and its publish.

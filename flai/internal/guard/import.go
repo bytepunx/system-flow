@@ -6,9 +6,6 @@ import (
 	"regexp"
 	"slices"
 	"strings"
-
-	"github.com/bytepunx/system-flow/flai/internal/manifest"
-	"github.com/bytepunx/system-flow/flai/internal/roles"
 )
 
 // The operator's assistant clones a repository and imports one as a flai
@@ -163,21 +160,4 @@ func followed(p string) string {
 		at = resolved(filepath.Join(at, part))
 	}
 	return at
-}
-
-// importing says why the role's file refuses a clone or an import that names
-// matches, and the setting that would allow it; both "" when an entry under
-// under-import-root names it, its setting is on, and place, why the call
-// itself is not one the condition allows, is "". With the setting off and
-// the place wrong too, it says both.
-func (h held) importing(es []entry, names func(string) bool, place string) (why, needs string) {
-	why, needs = h.judge(es, names, func(e roles.Call, _ string, _ manifest.Permissions) bool { return e.When == roles.CondUnderImportRoot })
-	switch {
-	case place == "":
-	case why == "":
-		return place, ""
-	case needs != "":
-		return why + ", and " + place, needs
-	}
-	return why, needs
 }

@@ -26,6 +26,7 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
 	"github.com/bytepunx/system-flow/flai/internal/ask"
+	"github.com/bytepunx/system-flow/flai/internal/guard"
 	"github.com/bytepunx/system-flow/flai/internal/mcphttp"
 	"github.com/bytepunx/system-flow/flai/internal/mcpserver"
 	"github.com/bytepunx/system-flow/flai/internal/serve"
@@ -773,6 +774,46 @@ func TestMCPOverHTTPGivesTheOrchestratorsRoleOnlyToItsRunsCredential(t *testing.
 	end()
 	if _, err := ownRun.CallTool(ctx, &mcp.CallToolParams{Name: "inbox"}); err == nil || !strings.Contains(err.Error(), http.StatusText(http.StatusUnauthorized)) {
 		t.Errorf("once the process of a story's run has gone, its credential is still answered: %v", err)
+	}
+}
+
+// S-0974: release_publish over HTTP takes the caller presenting the
+// credential of a turn of the operator's assistant, as it does over stdio,
+// and refuses the project token's caller claiming the assistant's name and a
+// story's agent.
+func TestMCPOverHTTPGivesTheAssistantsRoleOnlyToItsTurnsCredential(t *testing.T) {
+	t.Parallel()
+	pid, _ := standInRun(t)
+	root := tempProject(t)
+	repo, err := workitem.Open(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	cfg := configOf(t)
+	a := &app{configPath: cfg, out: &bytes.Buffer{}, errOut: &bytes.Buffer{}, cwd: root, log: slog.New(slog.DiscardHandler)}
+	const turn, story = "flai-run-assistant", "flai-run-story"
+	now := time.Now().UTC().Format(time.RFC3339)
+	writeServeAgents(t, cfg, map[string]serve.AgentState{mainRootOf(repo): {
+		Assistant: map[string]*serve.AgentRun{"c1": {Agent: "assistant-c1", Role: guard.RoleAssist, Conversation: "c1", PID: pid, Started: now, MCPCredentialHash: mcphttp.CredentialHash(turn)}},
+		Stories:   map[string]*serve.AgentRun{"S-0001": {Story: "S-0001", Agent: "agent-S-0001", PID: pid, Started: now, MCPCredentialHash: mcphttp.CredentialHash(story)}},
+	}})
+	srv := httptest.NewServer(a.mcpHTTPHandler(repo, "token", nil, "", 0, 0, nil))
+	defer srv.Close()
+	ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
+	defer cancel()
+	for _, c := range []struct {
+		who, bearer string
+		takes       bool
+	}{{"the assistant's turn", turn, true}, {"the project token's caller", "token", false}, {"a story's agent", story, false}} {
+		cs, err := mcpHTTPClient(ctx, srv.URL, c.bearer, "assistant-c1")
+		if err != nil {
+			t.Fatalf("%s: %v", c.who, err)
+		}
+		t.Cleanup(func() { _ = cs.Close() })
+		got := mcpAnswer(ctx, t, cs, mcp.CallToolParams{Name: "release_publish", Arguments: map[string]any{"reason": "asked"}})
+		if c.takes == strings.Contains(got, "any other agent publishes only when the operator asks") {
+			t.Errorf("%s: %s", c.who, got)
+		}
 	}
 }
 

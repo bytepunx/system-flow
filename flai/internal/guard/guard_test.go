@@ -1056,7 +1056,7 @@ func TestTheOrchestratorPublishesOnlyThroughReleasePublish(t *testing.T) {
 	}
 	for _, role := range []string{"", "verify", "story"} {
 		gr := Guard{Commands: g.Commands, Role: role, Story: "S-0001"}
-		if why := gr.Check(publish); why != "only the orchestrator calls release_publish: "+orchestratorPublishes {
+		if why := gr.Check(publish); why != "only the orchestrator and the assistant call release_publish: "+orchestratorPublishes {
 			t.Errorf("role %q: %q", role, why)
 		}
 	}

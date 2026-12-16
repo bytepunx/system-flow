@@ -111,7 +111,8 @@ type Options struct {
 	// (ADR-0243); nil, as over stdio, leaves AutoApprove as it is.
 	ServedAgent ServedAgent
 	// Publish publishes as publish.run does, under the push host action, for
-	// the orchestrator's tool release_publish (S-0222); without it the tool
+	// the orchestrator's tool release_publish (S-0222), which the operator's
+	// assistant calls too (S-0974); without it the tool
 	// says it cannot.
 	Publish *hostapi.Publisher
 	// Accept runs flai accept --by orchestrator on the host, with the host's
@@ -1011,6 +1012,9 @@ func klusterRun(e kluster.Evidence) string {
 
 // orchestrator says whether the caller is the orchestrator (S-0219).
 func (s *server) orchestrator() bool { return s.role == guard.RoleOrchestrate }
+
+// assistant says whether the caller is the operator's assistant (S-0974).
+func (s *server) assistant() bool { return s.role == guard.RoleAssist }
 
 func articled(typ string) string {
 	if typ == workitem.Epic {

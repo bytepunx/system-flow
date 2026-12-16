@@ -221,6 +221,12 @@ func (pf *publishing) ranGit() []string {
 
 func publishProject(t *testing.T, accepted bool) *publishing {
 	t.Helper()
+	return publishProjectAs(t, accepted, guard.RoleOrchestrate, "claude")
+}
+
+// publishProjectAs is publishProject served to agent in role.
+func publishProjectAs(t *testing.T, accepted bool, role, agent string) *publishing {
+	t.Helper()
 	if _, err := exec.LookPath("git"); err != nil {
 		t.Skip("git not installed")
 	}
@@ -268,7 +274,7 @@ func publishProject(t *testing.T, accepted bool) *publishing {
 		Record:  func(e hostapi.Entry) { pf.journal = append(pf.journal, e) },
 	}}
 	// flai serve sets the orchestrator's role in its session (S-0219)
-	srv := New(Options{Repo: repo, Agent: "claude", Role: guard.RoleOrchestrate, Version: "test", Now: func() time.Time { return t0 }, Runner: gitLog{pf: pf}, Publish: pb})
+	srv := New(Options{Repo: repo, Agent: agent, Role: role, Version: "test", Now: func() time.Time { return t0 }, Runner: gitLog{pf: pf}, Publish: pb})
 	ctx, cancel := context.WithCancel(context.Background())
 	t.Cleanup(cancel)
 	ct, st := mcp.NewInMemoryTransports()
@@ -465,6 +471,36 @@ func TestReleasePublishRefusesWhenThePolicyIsNotMet(t *testing.T) {
 			t.Errorf("a story's agent: %q", failed)
 		}
 	})
+}
+
+// S-0974: release_publish publishes for the operator's assistant as for the
+// orchestrator, by the release policy and under the push host action, though
+// the orchestrator's publish permission is off, and the host's journal names
+// the assistant's turn.
+func TestReleasePublishPublishesForTheAssistant(t *testing.T) {
+	t.Parallel()
+	value := 300.0
+	pf := publishProjectAs(t, true, guard.RoleAssist, "assistant-c1")
+	pf.repo.Manifest.Orchestration.Permissions.Publish = false
+	pf.policy(manifest.Release{Policy: manifest.ReleaseThreshold, Value: &value})
+	pf.push = false
+	if _, failed := pf.call(t, "release_publish", map[string]any{}); !strings.Contains(failed, "needs the push host action") || pf.ran != 0 {
+		t.Errorf("the push host action off: %q, ran %d", failed, pf.ran)
+	}
+	pf.push, pf.journal = true, nil
+	out, failed := pf.call(t, "release_publish", map[string]any{"reason": "the operator asked for it"})
+	if failed != "" || out["released"] != true || out["reason"] != "the operator asked for it" || pf.ran != 1 {
+		t.Fatalf("published: %v, %q, ran %d", out, failed, pf.ran)
+	}
+	if len(pf.journal) != 1 || pf.journal[0].By != "assistant-c1" || pf.journal[0].Action != hostapi.ActionPush {
+		t.Errorf("the journal names the assistant: %+v", pf.journal)
+	}
+	pf = publishProjectAs(t, true, guard.RoleAssist, "assistant-c1")
+	high := 1000.0
+	pf.policy(manifest.Release{Policy: manifest.ReleaseThreshold, Value: &high})
+	if _, failed := pf.call(t, "release_publish", map[string]any{"reason": "the operator asked for it"}); !strings.Contains(failed, "the release policy threshold is not met") || pf.ran != 0 {
+		t.Errorf("the policy not met: %q, ran %d", failed, pf.ran)
+	}
 }
 
 // S-0222: when flai release --pending refuses with exit 3, because the

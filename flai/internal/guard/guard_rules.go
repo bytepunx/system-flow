@@ -141,8 +141,9 @@ const orchestratorResolves = "it is the orchestrator's alone, while orchestratio
 // accept_reviews is on, as itself; it runs no other that writes (S-0403).
 var queueEnqueues = []string{"add"}
 
-// ReleasePublish is the MCP tool through which the orchestrator alone
-// publishes, while orchestration.permissions.publish is on (S-0222).
+// ReleasePublish is the MCP tool through which the orchestrator publishes,
+// while orchestration.permissions.publish is on (S-0222), and the assistant,
+// while its publish_repos is (S-0974).
 const ReleasePublish = "release_publish"
 
 // gitPublishes are the git commands that reach the remote, which the
@@ -154,9 +155,9 @@ var gitPublishes = []string{"push", "tag"}
 // release_publish (S-0222).
 const publishesThrough = "it publishes through release_publish alone, while orchestration.permissions.publish is on, and reaches the remote no other way"
 
-// orchestratorPublishes says why a session other than the orchestrator's
-// never calls release_publish (S-0222, ADR-0067).
-const orchestratorPublishes = "it is the orchestrator's alone, while orchestration.permissions.publish is on; other sessions publish only when the operator asks, with flai push --pending (ADR-0067)"
+// orchestratorPublishes says why a session other than the orchestrator's and
+// the assistant's never calls release_publish (S-0222, S-0974, ADR-0067).
+const orchestratorPublishes = "it is the orchestrator's, while orchestration.permissions.publish is on, and the assistant's, while publish_repos is; other sessions publish only when the operator asks, with flai push --pending (ADR-0067)"
 
 // RoleAnalyze is the analyzer's role, as flai serve sets it in FLAI_ROLE
 // (S-0223).

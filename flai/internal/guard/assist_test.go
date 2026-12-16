@@ -1,6 +1,7 @@
 package guard
 
 import (
+	"errors"
 	"io/fs"
 	"slices"
 	"strings"
@@ -14,8 +15,9 @@ import (
 // held to flai's baseline role file, under the permissions p and those the
 // operator allowed for the message.
 func assisting(p manifest.Permissions, allowed ...string) Guard {
-	return Guard{Commands: append(slices.Clone(g.Commands), "assistant", "checks", "criteria", "hostapi", "import", "kluster", "manifest", "order", "plan", "serve"),
+	return Guard{Commands: append(slices.Clone(g.Commands), "assistant", "checks", "criteria", "forge", "hostapi", "import", "kluster", "manifest", "order", "plan", "serve"),
 		Role: RoleAssist, Served: true, Agent: "assistant-c1", Design: "design", RolePermissions: p, Allowed: allowed, ImportRoots: []string{"/srv/repos", "/srv/more"},
+		Root: "/srv/demo", GitDir: gitDirs,
 		ReadScript: func(name string) ([]byte, error) {
 			text, ok := map[string]string{
 				"scripts/flai.sh":   "#!/bin/sh\nexec bin/flai \"$@\"\n",
@@ -34,12 +36,27 @@ func assisting(p manifest.Permissions, allowed ...string) Guard {
 		ProjectScript: func(name string) bool { return strings.HasPrefix(name, "scripts/") }}
 }
 
+// gitDirs stands for git's answer: /srv/demo is the project, with a story's
+// worktree in it and one at /srv/wt, and any other folder in /srv but
+// /srv/plain is in a repository of its own.
+func gitDirs(folder string) (string, error) {
+	switch {
+	case strings.HasPrefix(folder, "/srv/demo"), strings.HasPrefix(folder, "/srv/wt"):
+		return "/srv/demo/.git", nil
+	case folder == "/srv/module":
+		return "/srv/demo/.git/modules/m", nil
+	case folder == "/srv/plain" || !strings.HasPrefix(folder, "/srv/"):
+		return "", errors.New("not a git repository")
+	}
+	return folder + "/.git", nil
+}
+
 // with is the permissions with the one named on.
 func with(t *testing.T, name string) manifest.Permissions {
 	t.Helper()
 	var p manifest.Permissions
 	on := map[string]*bool{
-		manifest.PermitUseKluster: &p.UseKluster, manifest.PermitManageDeployments: &p.ManageDeployments, manifest.PermitRunScripts: &p.RunScripts, manifest.PermitRunCommands: &p.RunCommands, manifest.PermitImportProjects: &p.ImportProjects,
+		manifest.PermitUseKluster: &p.UseKluster, manifest.PermitManageDeployments: &p.ManageDeployments, manifest.PermitRunScripts: &p.RunScripts, manifest.PermitRunCommands: &p.RunCommands, manifest.PermitImportProjects: &p.ImportProjects, manifest.PermitPublishRepos: &p.PublishRepos,
 		manifest.PermitPlanBacklogEpics: &p.PlanBacklogEpics, manifest.PermitPlanBacklogStories: &p.PlanBacklogStories, manifest.PermitSetCostOfDelay: &p.SetCostOfDelay,
 		manifest.PermitFinalizeDrafts: &p.FinalizeDrafts, manifest.PermitPromoteToReady: &p.PromoteToReady, manifest.PermitOrderReady: &p.OrderReady,
 	}[name]
@@ -76,6 +93,13 @@ var assistantCalls = map[string][]Call{
 		{Kind: Shell, Command: "git clone https://example.com/x.git /srv/repos/x"}, {Kind: Shell, Command: "git clone --depth 1 -b main git@example.com:o/x.git /srv/more/o/x 2>&1"},
 		{Kind: Shell, Command: "flai import /srv/repos/x --yes"}, {Kind: Shell, Command: "flai import /srv/repos/x --yes --formula --var description='A thing?'"},
 		{Kind: Shell, Command: "git clone /home/op/x /srv/repos/x && flai import --yes /srv/repos/x"}, {Kind: Shell, Command: "scripts/flai.sh import /srv/repos/x --dry-run"},
+	},
+	manifest.PermitPublishRepos: {
+		{Kind: FlaiTool, Tool: ReleasePublish}, {Kind: Shell, Command: "flai release --pending"}, {Kind: Shell, Command: "flai release --pending --dry-run --json 2>&1 | tail -5"},
+		{Kind: Shell, Command: "scripts/flai.sh release --pending --require-pending"},
+		{Kind: Shell, Command: "git -C /srv/other push origin main"}, {Kind: Shell, Command: "git -C /srv/other push -u origin feature:feature v1.0.0 2>&1"},
+		{Kind: Shell, Command: "git -C /srv/other push --tags origin"}, {Kind: Shell, Command: "git -C /srv/other push --dry-run --all git@example.com:o/x.git"},
+		{Kind: Shell, Command: "git -C /srv/other remote add origin https://example.com/x.git && git -C /srv/other push -u origin main"},
 	},
 	manifest.PermitPlanBacklogEpics:   {{Kind: FlaiTool, Tool: "plan", Args: Args{ID: "E-0001"}}, {Kind: Shell, Command: "flai plan E-0001"}},
 	manifest.PermitPlanBacklogStories: {{Kind: FlaiTool, Tool: "plan", Args: Args{ID: "S-0007"}}, {Kind: Shell, Command: "flai plan S-0007"}},
@@ -130,6 +154,7 @@ func TestTheAssistantActsWithoutAPermission(t *testing.T) {
 		{Kind: Shell, Command: "/usr/bin/env-tool --version"}, {Kind: Shell, Command: "bash -c 'date; ls'"},
 		{Kind: Shell, Command: "python3 -c 'print(1)'"}, {Kind: Shell, Command: "python3 - <<'E'\nprint(1)\nE"}, {Kind: Shell, Command: "node --version"},
 		{Kind: Shell, Command: "echo x > /tmp/notes.txt"}, {Kind: Shell, Command: "npm install"}, {Kind: Shell, Command: "cat .git/config > /tmp/config"},
+		{Kind: Shell, Command: "git -C /srv/other remote -v"}, {Kind: Shell, Command: "git --version; command -v git"}, {Kind: Shell, Command: "git -C /srv/other log origin/main..main"},
 	} {
 		c.Role = RoleAssist
 		if v := Decide(off, c); v.Outcome != Allow {
@@ -149,7 +174,8 @@ func TestTheAssistantsPermissionsDoNotReachFurther(t *testing.T) {
 		{Kind: Shell, Command: "flai serve enable kluster"}, {Kind: Shell, Command: "flai manifest set roles.assistant.permissions.run_scripts=true"},
 		{Kind: Shell, Command: "kluster down"}, {Kind: Shell, Command: "kubectl --kubeconfig .flai-cache/kluster/kubeconfig get ns"},
 		{Kind: Shell, Command: "flai kluster exec S-0007 -- kluster down"}, {Kind: Shell, Command: "flai criteria waive S-0007 1 --reason x"},
-		{Kind: Shell, Command: "git commit -am x"}, {Kind: Shell, Command: "flai accept S-0007"}, {Kind: Shell, Command: "flai push"}, {Kind: FlaiTool, Tool: "release_publish"},
+		{Kind: Shell, Command: "git commit -am x"}, {Kind: Shell, Command: "flai accept S-0007"}, {Kind: Shell, Command: "flai push"}, {Kind: Shell, Command: "flai push --pending"},
+		{Kind: Shell, Command: "flai forge push"}, {Kind: Shell, Command: "flai release S-0007 --apply"}, {Kind: Shell, Command: "git tag v1"},
 		{Kind: Shell, Command: "bash /tmp/host.sh"}, {Kind: Shell, Command: "/tmp/commit.sh"}, {Kind: Shell, Command: "echo x > system-flow.yaml"},
 		{Kind: Shell, Command: "flai kluster $SUB S-0007"}, {Kind: FileWrite, Name: "Write", Path: "system-flow.yaml"},
 		{Kind: Shell, Command: "FLAI_ALLOW=run_scripts flai serve enable kluster"},

@@ -83,6 +83,8 @@ func TestTheAssistantsClonesAndImportsAreReadWhole(t *testing.T) {
 		"cd /srv/repos && git clone https://example.com/x.git x":                 "give the folder's full path",
 		"git clone https://example.com/x.git ~/x":                                "give the folder's full path",
 		"git clone https://example.com/x.git /srv/repos/*":                       "give the folder's full path",
+		"git clone https://example.com/x.git /srv/repos/x$(echo /../../../etc)":  "the line substitutes a command's output",
+		"flai import /srv/repos/x`echo /../../../etc` --yes":                     "the line substitutes a command's output",
 		"git clone https://example.com/x.git /srv/repos/$X":                      "the shell may make another word of /srv/repos/$X",
 		"git clone $X /srv/repos/x":                                              "the shell may make another word of $X",
 		"git clone https://example.com/x.git /srv/repos/{a,../../etc/x}":         "the shell may make another word of",

@@ -171,7 +171,7 @@ func Decide(g Guard, c Call) Verdict {
 		return deny(g.authors(c))
 	}
 	if c.Kind == FlaiTool && c.Tool == ReleasePublish {
-		return deny("only the orchestrator calls " + ReleasePublish + ": " + orchestratorPublishes)
+		return deny("only the orchestrator and the assistant call " + ReleasePublish + ": " + orchestratorPublishes)
 	}
 	if c.Kind == FlaiTool && c.Tool == Accept {
 		return deny("only the orchestrator calls " + Accept + ": " + orchestratorAccepts)
