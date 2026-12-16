@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+## 1.1.81 - 2026-12-16
+
+- S-0974 Let the assistant publish to git repositories the operator can push to while its publish_repos permission is on (patch).
 - S-0974 The assistant's role file grants `roles.assistant.permissions.publish_repos`, off until you turn it on or allow it for a message: the assistant may then publish the project with `flai release --pending` or `release_publish`, while the `push` host action is on, and push any other repository on the host with `git push`. It never forces a push, deletes a branch or a tag, or runs `git push` in the project. `flai upgrade` brings the role file. Upgrade flai to the release that carries S-0974 with it: an older flai does not know the permission and reports the file (minor, ADR-0383).
 
 ## 1.1.80 - 2026-12-16
