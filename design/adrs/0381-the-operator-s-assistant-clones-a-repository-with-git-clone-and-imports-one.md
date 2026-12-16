@@ -48,7 +48,7 @@ The guard lets through only what it can read whole: `git clone <repository> <fol
 - With no import folder on the host, the permission opens nothing, and the refusal says what to run.
 - A clone the operator would write with `~`, a relative path, or no folder at all is refused once and written again in the form that passes.
 - An imported repository's tests run as the operator when the import commits, though `run_scripts` is off.
-- The guard reads command lines. What another program the assistant runs does to a folder between the check and the clone, it does not see, as with every rule of [ADR-0361](0361-flai-guard-judges-a-script-file-a-shell-is-given-by-what-it-runs-and-a-role-s.md).
+- The guard reads command lines. What another program the assistant runs does to a folder between the check and the clone, it does not see, as with every rule of [ADR-0361](0361-flai-guard-reads-a-command-substitution-inside-double-quotes-removes-a.md).
 
 ## Alternatives considered
 

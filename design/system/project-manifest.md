@@ -1,6 +1,6 @@
 ---
 title: Project manifest
-updated: 2026-12-15
+updated: 2026-12-16
 status: active
 topics: [cli, template]
 ---
@@ -140,10 +140,11 @@ roles:                                       # optional (S-0416): the settings o
     permissions:                             # optional (S-0416): what it may do without the operator, as orchestration.permissions; each off when unset
       promote_to_ready: true
   assistant:                                 # optional (S-0970): the operator's assistant's permissions; its agent is assistant.agent
-    permissions:                             # what it may always do for the operator; each off when unset. The first three are its alone
+    permissions:                             # what it may always do for the operator; each off when unset. use_kluster, manage_deployments, run_scripts, and import_projects are its alone
       use_kluster: true
       manage_deployments: true
       run_scripts: true
+      import_projects: true                  # optional (S-0973): cloning and importing a repository below one of the host's import folders
       promote_to_ready: true
 threads:                                     # optional (S-0498): when flai serve reminds the operator of a thread that awaits them
   remind_after: 4h                           # how long a thread may await the operator before they are reminded, a Go duration; default unset, no reminders

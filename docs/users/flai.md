@@ -3341,6 +3341,7 @@ Without any setting it writes draft stories, epics, and tasks, edits items as th
 | `use_kluster` | Bring the kluster up and down, and read and run commands against what is deployed in it | Taking it down ends every deployment in it |
 | `manage_deployments` | Deploy a story or the main branch, run checks against it, and tear it down | It replaces what is deployed; a teardown removes a namespace with everything in it |
 | `run_scripts` | Run shell scripts from a file | A script runs as you, and flai sees only its flai and git commands |
+| `import_projects` | Clone a repository into a folder below one of the host's import folders, and import one there as a flai project | It writes in the repository, and an import that commits runs the repository's tests as you |
 | `plan_backlog_epics`, `plan_backlog_stories` | Start the planner on an epic, or on a story | The planner spends, and its drafts fill the backlog |
 | `set_cost_of_delay` | Change cost of delay inputs | They are money figures that may order your work |
 | `finalize_drafts` | Finalize a draft story, or create one that is not a draft | A story you have not read can then be promoted |
@@ -3352,9 +3353,13 @@ When the assistant needs one that is off, it ends its turn by asking for it by n
 - **For this message only.** Send your answer with `--allow <permission>`, once for each, or tick it under the message box on the dashboard's [Assistant page](flaiover.md#assistant). It holds for the turn that answers that message, and the conversation keeps what you allowed. A yes in words alone opens nothing.
 - **Always.** Turn it on, and the assistant stops asking: `flai manifest set roles.assistant.permissions.manage_deployments=true`, or its switch on the Settings tab of [the assistant's page](flaiover.md#the-assistants-page). `--unset` turns it off again.
 
+With a permission open, each works as follows:
+
+- **Importing a project** (`import_projects`, S-0973, [ADR-0381](../../design/adrs/0381-the-operator-s-assistant-clones-a-repository-with-git-clone-and-imports-one.md)). Ask for a repository by its URL or its path on the host. The assistant clones it when it is not on the host yet, imports it with `flai import --yes`, and `flai serve` then serves it. The import is left uncommitted unless you ask for it to be committed. The repository must be below a folder you named with `flai serve import add <folder>`. The assistant cannot name one: anywhere else it tells you which folders there are.
+
 A project made before this needs `flai upgrade` first, which brings the assistant's new role file; until then `flai check` warns that a setting you turned on allows nothing.
 
-Whatever you allow, the assistant never accepts a story, waives a criterion, publishes, edits a file, writes with git, runs the `kluster` program, or changes the host's settings or its own permissions: `flai guard` holds it to its role file, `design/workflows/roles/assistant.md`, and when it refuses a call the assistant tells you in its answer what it could not do. No other agent may send the assistant a message or read your conversations. Each turn runs as you, with your permissions on the project's MCP server and a credential made for that turn alone, never `auto-approve`.
+Whatever you allow, the assistant never accepts a story, waives a criterion, publishes, edits a file, writes with git but to clone a repository for an import, runs the `kluster` program, or changes the host's settings or its own permissions: `flai guard` holds it to its role file, `design/workflows/roles/assistant.md`, and when it refuses a call the assistant tells you in its answer what it could not do. No other agent may send the assistant a message or read your conversations. Each turn runs as you, with your permissions on the project's MCP server and a credential made for that turn alone, never `auto-approve`.
 
 Its agent is `assistant.agent`, laid over the project's `agent` as `digest.agent` is for the curator, and set whole with `flai manifest set assistant.agent='{"model":"claude-sonnet-5"}'`; `flai manifest set assistant.agent.enabled false` turns it off ([settings](../operators/settings.md#project-manifest)). It runs on `claude-code` on the host: the `container` harness and `opencode` refuse it. The text you write below the marker of its role file is your project's own prompt for it, added to the baseline's at every turn and kept by `flai upgrade`.
 
@@ -3381,7 +3386,7 @@ flai manifest set analysis.schedule=daily --autocommit --json
 | `orchestration.release.epic`, `tag` | An epic ID, or a tag |
 | `orchestration.release.whole_epics` | `true` or `false`; `false` by default |
 | `planning.agent`, `analysis.agent`, `digest.agent`, `assistant.agent`, and `roles.<name>.agent` for a role your project defines | An agent as JSON, such as `{"harness":"claude-code","model":"claude-sonnet-5","config":{"effort":"medium"}}`, written whole; `{}` removes it, and the agent is the project's |
-| `roles.assistant.permissions.use_kluster`, `manage_deployments`, `run_scripts`, `plan_backlog_epics`, `plan_backlog_stories`, `set_cost_of_delay`, `finalize_drafts`, `promote_to_ready`, `order_ready` | `true` or `false`; `false` by default ([What the assistant may do for you](#what-the-assistant-may-do-for-you)) |
+| `roles.assistant.permissions.use_kluster`, `manage_deployments`, `run_scripts`, `import_projects`, `plan_backlog_epics`, `plan_backlog_stories`, `set_cost_of_delay`, `finalize_drafts`, `promote_to_ready`, `order_ready` | `true` or `false`; `false` by default ([What the assistant may do for you](#what-the-assistant-may-do-for-you)) |
 | `planning.replan` | `never`, `deterministic`, or `agent`; `deterministic` by default |
 | `planning.schedule`, `analysis.schedule`, `digest.schedule` | A five-field cron expression in UTC, such as `0 6 * * 1-5`, or `daily`; none by default |
 | `analysis.formula` | A formula's name in kebab-case, one a file under `design/workflows/formulas/` defines with a default for every input, such as `analysis-cadence`; none by default, and the schedule starts the analyzer |

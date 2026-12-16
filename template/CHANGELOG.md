@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- S-0973 The assistant imports a repository as a flai project while `roles.assistant.permissions.import_projects` is on: its role file, `design/workflows/roles/assistant.md`, grants `git clone` and `flai import` below the folders you named with `flai serve import add`, and nowhere else. `flai upgrade` brings it; a setting turned on before that allows nothing. Upgrade flai to the release that carries S-0973 with it, since an older `flai check` reports the new entry as an error
+
 ## 1.1.78 - 2026-12-16
 
 - S-0970 The Assistant agent should be able to act on the behalf of the operator. If it is unsure, it can ask for permission and permissions for common actions should be added to its settings (patch).
