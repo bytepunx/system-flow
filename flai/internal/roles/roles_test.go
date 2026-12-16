@@ -971,9 +971,9 @@ func TestAnIndicatorWithAnUnknownKeyDoesNotParse(t *testing.T) {
 	}
 }
 
-// S-0970: use_kluster, manage_deployments, and run_scripts are the
-// assistant's alone: another role's file that declares one is roles.grant, as
-// is scripts: true under another permission, and a kluster call named
+// S-0970: use_kluster, manage_deployments, run_scripts, and run_commands are
+// the assistant's alone: another role's file that declares one is roles.grant,
+// as is scripts: true or writes: true (S-0972) under another permission, and a kluster call named
 // plainly, outside its permission.
 func TestTheAssistantsPermissionsAreItsAlone(t *testing.T) {
 	assistant, ok := BaselineFor("design", "assist")
@@ -1000,10 +1000,18 @@ func TestTheAssistantsPermissionsAreItsAlone(t *testing.T) {
 	if got := found(astray); !strings.Contains(got, CodeGrant+": scripts: true stands under roles.assistant.permissions.use_kluster, and only run_scripts allows running a script file") {
 		t.Errorf("scripts under use_kluster: %q", got)
 	}
+	astray.Permissions = []Permission{{Setting: "roles.assistant.permissions.run_scripts", Writes: true}}
+	if got := found(astray); !strings.Contains(got, CodeGrant+": writes: true stands under roles.assistant.permissions.run_scripts, and only run_commands allows a shell command's writes") {
+		t.Errorf("writes under run_scripts: %q", got)
+	}
 	curator, _ := BaselineFor("design", "curate")
 	curator.Permissions = []Permission{{Setting: "roles.curator.permissions.use_kluster", Commands: []Call{{Call: "flai kluster up"}}}}
 	if got := found(curator); !strings.Contains(got, CodeGrant+": permission use_kluster is the assistant's alone, so no setting grants it to curator") {
 		t.Errorf("the curator's use_kluster: %q", got)
+	}
+	curator.Permissions = []Permission{{Setting: "roles.curator.permissions.run_commands", Writes: true}}
+	if got := found(curator); !strings.Contains(got, CodeGrant+": permission run_commands is the assistant's alone, so no setting grants it to curator") {
+		t.Errorf("the curator's run_commands: %q", got)
 	}
 }
 

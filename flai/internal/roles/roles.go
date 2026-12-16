@@ -206,6 +206,9 @@ type Permission struct {
 	// Scripts is whether it allows running a shell script from a file, which
 	// run_scripts alone does (S-0970).
 	Scripts bool `yaml:"scripts" json:"scripts,omitempty"`
+	// Writes is whether it allows shell commands that write files outside
+	// the temporary folder, which run_commands alone does (S-0972).
+	Writes bool `yaml:"writes" json:"writes,omitempty"`
 	// Line is the entry's file line.
 	Line int `yaml:"-" json:"-"`
 }
@@ -1076,8 +1079,8 @@ func (c *checker) folder(r Role, f string) {
 // permission checks one permissions entry and the calls under it.
 func (c *checker) permission(r Role, p Permission) {
 	at := func(code, format string, args ...any) { c.add(r, code, p.Line, format, args...) }
-	if len(p.Tools) == 0 && len(p.Commands) == 0 && !p.Scripts {
-		at(CodeFile, "permissions entry %s allows nothing; give it tools, commands, or both, or scripts: true under %s", p.Setting, RunScripts)
+	if len(p.Tools) == 0 && len(p.Commands) == 0 && !p.Scripts && !p.Writes {
+		at(CodeFile, "permissions entry %s allows nothing; give it tools, commands, or both, or scripts: true under %s, or writes: true under %s", p.Setting, RunScripts, RunCommands)
 	}
 	perm, owner, ok := ParseSetting(p.Setting)
 	switch {
@@ -1097,6 +1100,9 @@ func (c *checker) permission(r Role, p Permission) {
 	}
 	if p.Scripts && perm != RunScripts {
 		at(CodeGrant, "scripts: true stands under %s, and only %s allows running a script file; move it there", p.Setting, RunScripts)
+	}
+	if p.Writes && perm != RunCommands {
+		at(CodeGrant, "writes: true stands under %s, and only %s allows a shell command's writes; move it there", p.Setting, RunCommands)
 	}
 	for _, e := range p.Tools {
 		c.call(r, e, "tools", perm)
