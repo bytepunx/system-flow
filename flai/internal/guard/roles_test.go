@@ -826,14 +826,11 @@ func TestTheAssistantIsHeldToItsRoleFile(t *testing.T) {
 		call Call
 		want string
 	}{
-		{tool("item_new", Args{Type: "story"}), "the role assistant cannot call item_new: it may make it only under draft-only"},
 		{tool("item_edit", Args{ID: "S-0001", Fields: []string{"draft", "id"}}), "the role assistant cannot call item_edit: it may make it only under ungated-edit"},
-		{tool("item_move", Args{ID: "S-0001", To: "done"}), "the role assistant cannot move S-0001 to done: its role file lists no such call"},
+		{tool("item_move", Args{ID: "S-0001", To: "done"}), "the role assistant cannot move S-0001 to done: it may make it only under {to: backlog}"},
 		{tool("accept", Args{ID: "S-0001"}), "the role assistant cannot call accept: its role file lists no such call"},
-		{Call{Role: RoleAssist, Kind: Shell, Command: "flai move S-0001 done"}, `the role assistant cannot run "flai move S-0001 done": its role file lists no such call`},
+		{Call{Role: RoleAssist, Kind: Shell, Command: "flai move S-0001 done"}, `the role assistant cannot run "flai move S-0001 done": it may make it only under {to: backlog}`},
 		{Call{Role: RoleAssist, Kind: Shell, Command: "flai accept S-0001"}, `the role assistant cannot run "flai accept S-0001": `},
-		{Call{Role: RoleAssist, Kind: Shell, Command: "flai story new x"}, `the role assistant cannot run "flai story new x": it may make it only under draft-only`},
-		{Call{Role: RoleAssist, Kind: Shell, Command: "flai edit S-0001 --no-draft"}, `the role assistant cannot run "flai edit S-0001 --no-draft": it may make it only under ungated-edit`},
 	} {
 		if v := Decide(assistant, c.call); v.Outcome != Deny || !strings.HasPrefix(v.Reason, c.want) || !strings.Contains(v.Reason, ends) {
 			t.Errorf("%+v: %+v, want a refusal beginning %q", c.call, v, c.want)

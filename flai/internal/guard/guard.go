@@ -179,7 +179,15 @@
 // down, deploy, teardown, or promote (S-0577, ADR-0254 §7): they change the
 // project's kluster, shared infrastructure on the operator's machine, which
 // is the operator's, and flai serve's behind the kluster host action. flai
-// kluster status reads, and is left alone.
+// kluster status reads, and is left alone. The operator's assistant is held
+// to its role file for them instead (S-0970): each is refused it while the
+// operator's permission, use_kluster or manage_deployments under
+// roles.assistant.permissions, is neither on nor allowed for the message its
+// turn answers, as a script file is while run_scripts is not.
+//
+// No session flai serve starts, and no sub-agent, runs flai assistant, or the
+// host API's assistant methods (S-0970): the conversations are the
+// operator's, and a message in one has the assistant act for them.
 //
 // No session flai serve starts, and no sub-agent, writes the host
 // configuration, ~/.flai/config.json or the file FLAI_CONFIG names (S-0511,
@@ -273,7 +281,9 @@ import (
 // role. Every role is so held to its role file; the rules in Go of the four
 // only word its refusals. RolePermissions are the manifest's
 // roles.<name>.permissions of the role; the orchestrator's stay in
-// Permissions. Subcommands are each flai command's
+// Permissions. Allowed are the permissions the operator allowed the assistant
+// for the message its turn answers, from AllowEnv (S-0970), which hold as
+// those on in RolePermissions do, and for no other role. Subcommands are each flai command's
 // subcommands, from the command tree, which a role file's command entries
 // are matched against; nil when not given. Design is the design folder,
 // relative to Root and slash separated, for {design} in the file's files;
@@ -313,6 +323,7 @@ type Guard struct {
 	RoleFile        *roles.Role
 	RoleProblem     string
 	RolePermissions manifest.Permissions
+	Allowed         []string
 	Subcommands     map[string][]string
 	Design          string
 	Workflow        *workflow.Workflow
@@ -426,6 +437,9 @@ type rules struct {
 	flai func(cmd, sub string, rest []string) (why, needs string)
 	git  func(cmd string) string
 	role bool
+	// script says why a script file is refused, and the setting that would
+	// allow it; nil lets each be judged by what it runs (S-0970).
+	script func() (why, needs string)
 }
 
 // Why a read-only sub-agent does not serve the component library, and what

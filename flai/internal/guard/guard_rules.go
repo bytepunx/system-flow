@@ -872,9 +872,14 @@ func (g Guard) criteriaWaive(c Call) Verdict {
 // MCP tools kluster_deploy, kluster_checks, and kluster_teardown, which every
 // sub-agent is refused, and a story's agent when they name a story other
 // than its own. The zero Verdict for any other call, and for one the
-// operator's own session makes; the orchestrator's refusal names the call, so
-// that its activity document logs it.
+// operator's own session makes, or the assistant, whose role file lists them
+// under its permissions; the orchestrator's refusal names the call, so that
+// its activity document logs it.
 func (g Guard) klusterWrite(c Call) Verdict {
+	if assists(c) {
+		// its role file's permissions judge them (S-0970)
+		return Verdict{}
+	}
 	switch c.Kind {
 	case FlaiTool:
 		return g.klusterTool(c)

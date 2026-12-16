@@ -21,6 +21,7 @@ import (
 	"github.com/goccy/go-yaml/parser"
 
 	"github.com/bytepunx/system-flow/flai/internal/conventions"
+	"github.com/bytepunx/system-flow/flai/internal/manifest"
 	"github.com/bytepunx/system-flow/flai/internal/workflow"
 	"github.com/bytepunx/system-flow/flai/internal/workitem"
 )
@@ -56,6 +57,10 @@ const (
 // Orchestrator is the orchestrator's role name: the one file whose
 // permissions name orchestration.permissions.<p> (ADR-0207 §5).
 const Orchestrator = "orchestrator"
+
+// Assistant is the operator's assistant's role name: the one role whose
+// permissions name manifest.AssistantOnly's (S-0970).
+const Assistant = "assistant"
 
 var (
 	// Statuses are a role file's documentation statuses.
@@ -198,6 +203,9 @@ type Permission struct {
 	Setting  string `yaml:"setting" json:"setting"`
 	Tools    []Call `yaml:"tools" json:"tools"`
 	Commands []Call `yaml:"commands" json:"commands"`
+	// Scripts is whether it allows running a shell script from a file, which
+	// run_scripts alone does (S-0970).
+	Scripts bool `yaml:"scripts" json:"scripts,omitempty"`
 	// Line is the entry's file line.
 	Line int `yaml:"-" json:"-"`
 }
@@ -1065,8 +1073,8 @@ func (c *checker) folder(r Role, f string) {
 // permission checks one permissions entry and the calls under it.
 func (c *checker) permission(r Role, p Permission) {
 	at := func(code, format string, args ...any) { c.add(r, code, p.Line, format, args...) }
-	if len(p.Tools) == 0 && len(p.Commands) == 0 {
-		at(CodeFile, "permissions entry %s allows nothing; give it tools, commands, or both", p.Setting)
+	if len(p.Tools) == 0 && len(p.Commands) == 0 && !p.Scripts {
+		at(CodeFile, "permissions entry %s allows nothing; give it tools, commands, or both, or scripts: true under %s", p.Setting, RunScripts)
 	}
 	perm, owner, ok := ParseSetting(p.Setting)
 	switch {
@@ -1081,6 +1089,11 @@ func (c *checker) permission(r Role, p Permission) {
 		return
 	case owner != r.Name:
 		at(CodeGrant, "setting %s is not this role's: a role names only its own switches, so name %s", p.Setting, settingFor(r, perm))
+	case slices.Contains(manifest.AssistantOnly, perm) && r.Name != Assistant:
+		at(CodeGrant, "permission %s is the assistant's alone, so no setting grants it to %s; remove the entry", perm, r.Name)
+	}
+	if p.Scripts && perm != RunScripts {
+		at(CodeGrant, "scripts: true stands under %s, and only %s allows running a script file; move it there", p.Setting, RunScripts)
 	}
 	for _, e := range p.Tools {
 		c.call(r, e, "tools", perm)

@@ -48,6 +48,15 @@ type Permissions struct {
 	// EditSubprojects lets it add, change, and remove the manifest's
 	// sub-projects, as flai subproject does (S-0491).
 	EditSubprojects bool `yaml:"edit_subprojects,omitempty" json:"edit_subprojects,omitempty"`
+	// UseKluster lets the assistant bring the project's kluster up and down
+	// and run commands against its namespaces (S-0970). It and the two below
+	// are the assistant's alone, under roles.assistant.permissions.
+	UseKluster bool `yaml:"use_kluster,omitempty" json:"use_kluster,omitempty"`
+	// ManageDeployments lets the assistant deploy a story or main, run the
+	// checks against a deployment, and tear one down.
+	ManageDeployments bool `yaml:"manage_deployments,omitempty" json:"manage_deployments,omitempty"`
+	// RunScripts lets the assistant run a shell script from a file.
+	RunScripts bool `yaml:"run_scripts,omitempty" json:"run_scripts,omitempty"`
 
 	// unknown are the keys under orchestration.permissions that name no
 	// permission, for Errors.
@@ -68,6 +77,29 @@ const (
 	PermitPublish            = "publish"
 	PermitEditSubprojects    = "edit_subprojects"
 )
+
+// The assistant's own permissions, as roles.assistant.permissions keys them
+// (S-0970).
+const (
+	PermitUseKluster        = "use_kluster"
+	PermitManageDeployments = "manage_deployments"
+	PermitRunScripts        = "run_scripts"
+)
+
+// AssistantOnly are the permissions only the assistant has: no key of
+// orchestration.permissions, nor of another role's, names one.
+var AssistantOnly = []string{PermitUseKluster, PermitManageDeployments, PermitRunScripts}
+
+// AssistantPermissions are the permissions of the operator's assistant, the
+// <p> of roles.assistant.permissions.<p>, in the order they are listed to
+// the operator: its own, then the planning ones its role file declares.
+var AssistantPermissions = append(slices.Clone(AssistantOnly), PermitPlanBacklogEpics, PermitPlanBacklogStories, PermitSetCostOfDelay, PermitFinalizeDrafts, PermitPromoteToReady, PermitOrderReady)
+
+// assistantPermissionsKey is the manifest key of the assistant's permissions.
+const assistantPermissionsKey = "roles.assistant.permissions"
+
+// AssistantPermissionKey is the manifest key of the assistant's permission p.
+func AssistantPermissionKey(p string) string { return assistantPermissionsKey + "." + p }
 
 // PermissionNames are the keys of orchestration.permissions, in the order
 // they are listed to the operator.
@@ -105,7 +137,7 @@ func (p *Permissions) UnmarshalYAML(unmarshal func(any) error) error {
 	}
 	p.unknown = nil
 	for _, k := range slices.Sorted(maps.Keys(keys)) {
-		if !slices.Contains(PermissionNames, k) && !slices.Contains(retiredPermissions, k) {
+		if !slices.Contains(PermissionNames, k) && !slices.Contains(AssistantOnly, k) && !slices.Contains(retiredPermissions, k) {
 			p.unknown = append(p.unknown, k)
 		}
 	}
@@ -170,6 +202,12 @@ func (p Permissions) Allows(name string) bool {
 		return p.Publish
 	case PermitEditSubprojects:
 		return p.EditSubprojects
+	case PermitUseKluster:
+		return p.UseKluster
+	case PermitManageDeployments:
+		return p.ManageDeployments
+	case PermitRunScripts:
+		return p.RunScripts
 	}
 	return false
 }
@@ -180,6 +218,11 @@ func (p Permissions) errors(key string) []string {
 	var errs []string
 	for _, k := range p.unknown {
 		errs = append(errs, fmt.Sprintf("%s has no permission %q; write one of %s, or remove it", key, k, strings.Join(PermissionNames, ", ")))
+	}
+	for _, k := range AssistantOnly {
+		if key != assistantPermissionsKey && p.Allows(k) {
+			errs = append(errs, fmt.Sprintf("%s.%s is not read: only the assistant has that permission; set %s instead, or remove it", key, k, AssistantPermissionKey(k)))
+		}
 	}
 	if m := p.AnswerMode(); !slices.Contains(AnswerModes, m) {
 		errs = append(errs, fmt.Sprintf("%s.answer_threads %q is not a way of answering threads; write off (leave them to the operator), recommend (reply with a recommendation), or autonomous (answer them), or remove it for off", key, p.AnswerThreads))
@@ -359,9 +402,11 @@ func (m Manifest) UndeclaredRoleSettings(declared map[string][]string) []string 
 			continue
 		}
 		p := m.Roles[name].Permissions
-		for _, perm := range PermissionNames {
+		for _, perm := range slices.Concat(PermissionNames, AssistantOnly) {
 			switch {
 			case !p.Allows(perm):
+			case name != "assistant" && slices.Contains(AssistantOnly, perm):
+				continue // RoleErrors reports it
 			case name == "orchestrator":
 				out = append(out, fmt.Sprintf("%s.permissions.%s is not read: the orchestrator's permissions are orchestration.permissions; set orchestration.permissions.%s instead, and remove this", key, perm, perm))
 			case !slices.Contains(perms, perm):

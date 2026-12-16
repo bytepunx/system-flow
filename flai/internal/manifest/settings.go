@@ -176,8 +176,66 @@ var permissionText = map[string][2]string{
 	},
 }
 
+// assistantPermissionText is what each permission lets the operator's
+// assistant do when the operator asks for it or a task they gave it needs
+// it, and its risk, by its name in AssistantPermissions (S-0970).
+var assistantPermissionText = map[string][2]string{
+	PermitUseKluster: {
+		"Lets the assistant bring the project's kluster up and down, and read and run commands against the namespaces deployed in it, as flai kluster up, down, env, exec, and log do, without asking you each time.",
+		"It changes shared infrastructure on this machine: taking the kluster down ends every deployment in it, and a command it runs in a namespace can change or delete what is there.",
+	},
+	PermitManageDeployments: {
+		"Lets the assistant deploy a story or main, run the checks against a deployment, and tear one down, as flai kluster deploy, promote, and teardown and flai checks run do, without asking you each time.",
+		"It replaces what is deployed, main's included, and a teardown removes a story's namespace with everything in it.",
+	},
+	PermitRunScripts: {
+		"Lets the assistant run shell scripts from a file, the project's own and those it writes under the temporary folder, without asking you each time.",
+		"A script runs as you, on this machine: flai guard reads the flai and git commands in it, but not what its other commands change.",
+	},
+	PermitPlanBacklogEpics: {
+		"Lets the assistant start the planner on an epic, as flai plan does, without asking you each time.",
+		"The planner runs, and spends, on an epic, and its drafts fill the backlog.",
+	},
+	PermitPlanBacklogStories: {
+		"Lets the assistant start the planner on a story, and give a story cost of delay inputs, without asking you each time.",
+		"The planner runs, and spends, on a story, and cost of delay inputs are money figures.",
+	},
+	PermitSetCostOfDelay: {
+		"Lets the assistant add or change the cost of delay inputs of an epic or a story, and nothing else of the cost of delay, without asking you each time.",
+		"It changes money figures the pull order may be worked out from.",
+	},
+	PermitFinalizeDrafts: {
+		"Lets the assistant finalize a draft story, and create a story that is not a draft, without asking you each time.",
+		"A story you have not read in full can then be promoted.",
+	},
+	PermitPromoteToReady: {
+		"Lets the assistant move a story to ready without asking you each time.",
+		"Agents may pull, work, and spend on it at once.",
+	},
+	PermitOrderReady: {
+		"Lets the assistant write the order of the ready column by a policy, as flai order --by <policy> --apply does, without asking you each time.",
+		"It replaces the order you set on the board.",
+	},
+}
+
+// assistantPermissionSettings are the settings of the assistant's
+// permissions, roles.assistant.permissions.<p> for each of
+// AssistantPermissions.
+func assistantPermissionSettings() []Setting {
+	var out []Setting
+	for _, name := range AssistantPermissions {
+		out = append(out, Setting{Key: AssistantPermissionKey(name), Kind: KindBoolean, Values: []string{"true", "false"}, Default: "false",
+			Meaning: assistantPermissionText[name][0], Risk: assistantPermissionText[name][1],
+			get: func(m Manifest) (any, bool) {
+				on := m.Roles["assistant"].Permissions.Allows(name)
+				return on, on
+			}})
+	}
+	return out
+}
+
 // catalog is every setting in the order it is listed to the operator.
-var catalog = buildCatalog()
+var catalog = append(buildCatalog(), assistantPermissionSettings()...)
 
 func buildCatalog() []Setting {
 	var out []Setting

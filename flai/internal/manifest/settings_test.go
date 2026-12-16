@@ -960,7 +960,7 @@ func TestSettingsCatalogAgreesWithTheValidation(t *testing.T) {
 		if s.Meaning == "" {
 			t.Errorf("%s has no meaning", s.Key)
 		}
-		if strings.HasPrefix(s.Key, "orchestration.permissions.") != (s.Risk != "") {
+		if (strings.HasPrefix(s.Key, "orchestration.permissions.") || strings.HasPrefix(s.Key, "roles.assistant.permissions.")) != (s.Risk != "") {
 			t.Errorf("%s: a permission, and only one, has a risk: %q", s.Key, s.Risk)
 		}
 		values := slices.Clone(s.Values)
@@ -986,6 +986,12 @@ func TestSettingsCatalogAgreesWithTheValidation(t *testing.T) {
 	for _, name := range PermissionNames {
 		if !seen["orchestration.permissions."+name] {
 			t.Errorf("the permission %s is not in the catalog", name)
+		}
+	}
+	// S-0970: the assistant's permissions are listed, and no other role's
+	for _, name := range AssistantPermissions {
+		if !seen[AssistantPermissionKey(name)] {
+			t.Errorf("the assistant's permission %s is not in the catalog", name)
 		}
 	}
 	if seen["planning.currency"] {

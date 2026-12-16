@@ -6,6 +6,8 @@ import (
 	"slices"
 	"strings"
 	"testing"
+
+	"github.com/bytepunx/system-flow/flai/internal/manifest"
 )
 
 // templateRoles is the template's role files' folder, relative to this
@@ -104,8 +106,20 @@ func TestAssistantIsABuiltinRole(t *testing.T) {
 	if err != nil || !fromBaseline {
 		t.Fatalf("the assistant with no roles folder: from baseline %v, %v", fromBaseline, err)
 	}
-	if r.Role != "assist" || r.Action != "assistant" || r.Start != "" || len(r.Item) != 0 || r.WorksStory || r.Charge != "none" || len(r.Files) != 0 || len(r.Permissions) != 0 {
+	if r.Role != "assist" || r.Action != "assistant" || r.Start != "" || len(r.Item) != 0 || r.WorksStory || r.Charge != "none" || len(r.Files) != 0 {
 		t.Errorf("the assistant's front matter: %+v", r)
+	}
+	// S-0970: a permissions entry for each of its permissions, in their order
+	var perms []string
+	for _, p := range r.Permissions {
+		perms = append(perms, p.Setting)
+	}
+	want := make([]string, len(manifest.AssistantPermissions))
+	for i, p := range manifest.AssistantPermissions {
+		want[i] = manifest.AssistantPermissionKey(p)
+	}
+	if !slices.Equal(perms, want) {
+		t.Errorf("the assistant's permissions entries: %v, want %v", perms, want)
 	}
 	if len(r.Trigger) != 1 || r.Trigger[0].Kind != TriggerAsked {
 		t.Errorf("the assistant's triggers: %+v, want asked alone", r.Trigger)
@@ -118,7 +132,10 @@ func TestAssistantIsABuiltinRole(t *testing.T) {
 	}
 	// flai's reads, as the guard lists them, which every agent may call
 	assisting := vocab
-	assisting.Reads = []string{"board", "doc_get", "doc_search", "item_get", "prime", "thread_get", "who_touches"}
+	assisting.Reads = []string{"board", "doc_get", "doc_search", "item_get", "order_by_policy", "prime", "promote_candidates", "thread_get", "who_touches"}
+	assisting.Commands = append(slices.Clone(vocab.Commands), "block", "unblock", "touches", "thread resolve", "order", "plan", "checks run",
+		"kluster up", "kluster down", "kluster env", "kluster exec", "kluster log", "kluster deploy", "kluster promote", "kluster teardown")
+	assisting.Tools = append(slices.Clone(vocab.Tools), "thread_resolve", "issue_new", "issue_bump", "plan", "kluster_deploy", "kluster_checks", "kluster_teardown")
 	if problems := Validate([]Role{r}, "plans", assisting); len(problems) != 0 {
 		t.Errorf("the baseline assistant against flai's names: %v", problems)
 	}

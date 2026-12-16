@@ -423,6 +423,12 @@ var errNotRegular = errors.New("is not a regular file")
 // names, as fileScript reads them; and its program, when that is a path
 // holding a /, as runScript reads it.
 func (g Guard) given(words []string, r rules, depth int) (why, needs string) {
+	if r.script != nil {
+		// a script a command in a namespace runs is one too
+		if ran, ok := klusterExecCommand(words); ok && len(ran) > 0 {
+			return g.given(ran, r, depth)
+		}
+	}
 	i := programAt(words)
 	if i == len(words) {
 		return "", ""
@@ -450,6 +456,9 @@ func (g Guard) given(words []string, r rules, depth int) (why, needs string) {
 // <(program). A script the project tracks under its scripts/ folder, as
 // ProjectScript says, passes.
 func (g Guard) fileScript(name string, r rules, depth int) (why, needs string) {
+	if why, needs := g.scriptRefused(name, r); why != "" {
+		return why, needs
+	}
 	if strings.HasPrefix(name, "<(") {
 		if r.role {
 			return unreadScript(name, "is another program's output"), ""
@@ -460,13 +469,31 @@ func (g Guard) fileScript(name string, r rules, depth int) (why, needs string) {
 	return g.judgeScript(name, data, err, r, depth)
 }
 
+// scriptRefused says why r refuses the script file name, whatever it runs,
+// and the setting that would allow it; both "" when it refuses none, or for
+// the project's own scripts/flai.sh, whose words are judged as flai's.
+func (g Guard) scriptRefused(name string, r rules) (why, needs string) {
+	if r.script == nil || g.flaiScript(name) {
+		return "", ""
+	}
+	return r.script()
+}
+
 // runScript judges the file a command runs as its program, name, when it
 // exists and its first line is a #! naming a shell, as fileScript does; any
-// other file, or one that does not exist, is not read and passes.
+// other file, or one that does not exist, is not read and passes, save that
+// rules with a script refuse one that does not exist too.
 func (g Guard) runScript(name string, r rules, depth int) (why, needs string) {
 	data, err := g.readScript(name)
+	if errors.Is(err, fs.ErrNotExist) {
+		// the line itself may write it before it runs it
+		return g.scriptRefused(name, r)
+	}
 	if err != nil || !shebangShell(data) {
 		return "", ""
+	}
+	if why, needs := g.scriptRefused(name, r); why != "" {
+		return why, needs
 	}
 	return g.judgeScript(name, data, nil, r, depth)
 }

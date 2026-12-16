@@ -22,11 +22,15 @@ const (
 	AcceptReviews      = "accept_reviews"
 	Publish            = "publish"
 	EditSubprojects    = "edit_subprojects"
+	// The assistant's alone (S-0970): roles.assistant.permissions.<p>.
+	UseKluster        = manifest.PermitUseKluster
+	ManageDeployments = manifest.PermitManageDeployments
+	RunScripts        = manifest.PermitRunScripts
 )
 
 // Permissions are every permission a role file's setting may name, in the
 // Settings page's order (ADR-0207 §5).
-var Permissions = []string{PlanBacklogEpics, PlanBacklogStories, SetCostOfDelay, FinalizeDrafts, PromoteToReady, OrderReady, AnswerThreads, AcceptReviews, Publish, EditSubprojects}
+var Permissions = []string{PlanBacklogEpics, PlanBacklogStories, SetCostOfDelay, FinalizeDrafts, PromoteToReady, OrderReady, AnswerThreads, AcceptReviews, Publish, EditSubprojects, UseKluster, ManageDeployments, RunScripts}
 
 // Cond is a named condition flai implements, which a role file names on a
 // call entry, a trigger entry, or, for under-folder, each files entry
@@ -414,6 +418,17 @@ var Gated = []Gate{
 	{"flai subproject add", EditSubprojects, ""},
 	{"flai subproject set", EditSubprojects, ""},
 	{"flai subproject remove", EditSubprojects, ""},
+	{"flai kluster up", UseKluster, ""},
+	{"flai kluster down", UseKluster, ""},
+	{"flai kluster env", UseKluster, ""},
+	{"flai kluster exec", UseKluster, ""},
+	{"flai kluster log", UseKluster, ""},
+	{"flai kluster deploy", ManageDeployments, ""},
+	{"flai kluster promote", ManageDeployments, ""},
+	{"flai kluster teardown", ManageDeployments, ""},
+	{"kluster_deploy", ManageDeployments, ""},
+	{"kluster_checks", ManageDeployments, ""},
+	{"kluster_teardown", ManageDeployments, ""},
 }
 
 // PlainGated are the calls that, named plainly, would allow a gated call,
@@ -424,6 +439,9 @@ var PlainGated = []string{
 	"item_edit", "flai edit", "item_move", "flai move", "item_new", "flai story new",
 	"plan", "flai plan", "flai order", "flai accept", "release_publish", "queue_add", "accept", "resolve", "flai queue add",
 	"subproject_edit", "flai subproject add", "flai subproject set", "flai subproject remove",
+	"flai kluster up", "flai kluster down", "flai kluster env", "flai kluster exec", "flai kluster log",
+	"flai kluster deploy", "flai kluster promote", "flai kluster teardown",
+	"kluster_deploy", "kluster_checks", "kluster_teardown",
 }
 
 // GrantsPlain reports whether a role file may name call plainly inside a

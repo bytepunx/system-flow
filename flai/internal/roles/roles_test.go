@@ -970,3 +970,39 @@ func TestAnIndicatorWithAnUnknownKeyDoesNotParse(t *testing.T) {
 		t.Errorf("problem = %v, want roles.file at line 21 saying the front matter does not parse", p)
 	}
 }
+
+// S-0970: use_kluster, manage_deployments, and run_scripts are the
+// assistant's alone: another role's file that declares one is roles.grant, as
+// is scripts: true under another permission, and a kluster call named
+// plainly, outside its permission.
+func TestTheAssistantsPermissionsAreItsAlone(t *testing.T) {
+	assistant, ok := BaselineFor("design", "assist")
+	if !ok {
+		t.Fatal("flai carries no assistant")
+	}
+	found := func(r Role) string {
+		var out []string
+		for _, p := range Validate([]Role{r}, "design", Vocabulary{}) {
+			out = append(out, p.Code+": "+p.Message)
+		}
+		return strings.Join(out, "\n")
+	}
+	if got := found(assistant); got != "" {
+		t.Errorf("the baseline: %s", got)
+	}
+	plain := assistant
+	plain.Commands = append(slices.Clone(assistant.Commands), Call{Call: "flai kluster down"})
+	if got := found(plain); !strings.Contains(got, CodeGrant+": flai kluster down named plainly allows flai kluster down, which only the operator's settings allow; name it plainly in the permissions entry for roles.assistant.permissions.use_kluster") {
+		t.Errorf("flai kluster down named plainly: %q", got)
+	}
+	astray := assistant
+	astray.Permissions = []Permission{{Setting: "roles.assistant.permissions.use_kluster", Scripts: true}}
+	if got := found(astray); !strings.Contains(got, CodeGrant+": scripts: true stands under roles.assistant.permissions.use_kluster, and only run_scripts allows running a script file") {
+		t.Errorf("scripts under use_kluster: %q", got)
+	}
+	curator, _ := BaselineFor("design", "curate")
+	curator.Permissions = []Permission{{Setting: "roles.curator.permissions.use_kluster", Commands: []Call{{Call: "flai kluster up"}}}}
+	if got := found(curator); !strings.Contains(got, CodeGrant+": permission use_kluster is the assistant's alone, so no setting grants it to curator") {
+		t.Errorf("the curator's use_kluster: %q", got)
+	}
+}

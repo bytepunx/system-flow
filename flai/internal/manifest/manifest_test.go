@@ -2795,3 +2795,40 @@ func TestLoadRefusesAnAgentAutoRestartsThatIsNotAWholeNumber(t *testing.T) {
 		t.Errorf("a negative one: %+v", m.settingsProblems())
 	}
 }
+
+// S-0970: the assistant's permissions read from roles.assistant.permissions,
+// each off when unset and on alone; the three it alone has are reported under
+// the orchestrator's permissions and another role's, where nothing reads
+// them, and are no setting flai manifest set writes there.
+func TestTheAssistantsPermissions(t *testing.T) {
+	const top = "version: 1\nname: demo\nlayout:\n  design: d\n  docs: docs\n  wip: wip\n"
+	for _, name := range AssistantPermissions {
+		m := loaded(t, []byte(top+"roles:\n  assistant:\n    permissions:\n      "+name+": true\n"))
+		if errs := m.RoleErrors(); len(errs) != 0 {
+			t.Errorf("%s: %v", name, errs)
+		}
+		for _, other := range AssistantPermissions {
+			if got := m.Roles["assistant"].Permissions.Allows(other); got != (other == name) {
+				t.Errorf("with %s on, %s is %v", name, other, got)
+			}
+			if (Permissions{}).Allows(other) {
+				t.Errorf("%s is on unset", other)
+			}
+		}
+	}
+	for _, name := range AssistantOnly {
+		want := "is not read: only the assistant has that permission; set roles.assistant.permissions." + name + " instead"
+		m := loaded(t, []byte(top+"orchestration:\n  permissions:\n    "+name+": true\nroles:\n  reviewer:\n    permissions:\n      "+name+": true\n"))
+		if got := strings.Join(m.Orchestration.Errors(), "; "); !strings.Contains(got, "orchestration.permissions."+name+" "+want) {
+			t.Errorf("orchestration.permissions.%s: %q", name, got)
+		}
+		if got := strings.Join(m.RoleErrors(), "; "); !strings.Contains(got, "roles.reviewer.permissions."+name+" "+want) {
+			t.Errorf("roles.reviewer.permissions.%s: %q", name, got)
+		}
+		for _, key := range []string{"orchestration.permissions." + name, "roles.reviewer.permissions." + name} {
+			if _, ok := SettingFor(key); ok {
+				t.Errorf("%s is a setting, and nothing reads it", key)
+			}
+		}
+	}
+}

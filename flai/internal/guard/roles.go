@@ -228,6 +228,9 @@ func (h held) refused(call, what, why, needs string) Verdict {
 	end, source := askOperatorOnRole, "ADR-0207"
 	if h.file.Role == RoleAssist {
 		end, source = tellOperator, "ADR-0373"
+		if needs != "" {
+			end = asksAssistant(needs)
+		}
 	}
 	if h.file.Path != "" {
 		source = h.file.Path + ", " + source
@@ -297,7 +300,7 @@ func (h held) entries(commands bool) []entry {
 // setting is the permissions a setting names and whether it is on: "" is
 // none, and on; one is on only while it is the role's own and the operator
 // has it on, the orchestrator's in Permissions and another role's in
-// RolePermissions.
+// RolePermissions, or allowed the assistant its permission for the message.
 func (h held) setting(s string) (manifest.Permissions, bool) {
 	if s == "" {
 		return manifest.Permissions{}, true
@@ -309,7 +312,7 @@ func (h held) setting(s string) (manifest.Permissions, bool) {
 	case owner == roles.Orchestrator:
 		return h.g.Permissions, h.g.Permissions.Allows(perm)
 	}
-	return h.g.RolePermissions, h.g.RolePermissions.Allows(perm)
+	return h.g.RolePermissions, h.g.RolePermissions.Allows(perm) || h.allowed(perm)
 }
 
 // judge says why the entries refuse a call, and the setting that would allow
@@ -407,7 +410,12 @@ func (h held) toolHolds(e roles.Call, perm string, p manifest.Permissions, tool 
 // commands its file lists, and git's reads.
 func (h held) rules() rules {
 	es := h.entries(true)
+	var script func() (string, string)
+	if h.file.Role == RoleAssist {
+		script = h.script
+	}
 	return rules{
+		script: script,
 		flai: func(cmd, sub string, rest []string) (string, string) {
 			if reads(cmd, sub, rest) {
 				return "", ""
