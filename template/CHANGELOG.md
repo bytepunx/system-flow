@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+## 1.1.78 - 2026-12-16
+
+- S-0970 The Assistant agent should be able to act on the behalf of the operator. If it is unsure, it can ask for permission and permissions for common actions should be added to its settings (patch).
 - S-0970 The assistant acts for the operator: its role file, `design/workflows/roles/assistant.md`, has it do what the operator asks and ask when it is unsure, and lists the permissions under `roles.assistant.permissions`, each off until you turn it on: working with the kluster, deployments, scripts, planning, cost of delay inputs, finalizing, promoting, and ordering. `flai upgrade` brings it; a setting turned on before that allows nothing. Upgrade flai to the release that carries S-0970 with it: an older flai does not know the three new permissions and reports the file (patch, ADR-0380).
 
 ## 1.1.77 - 2026-12-15

@@ -42,6 +42,23 @@ usage:
       cache_read: 14458308
       cache_write: 982934
       cost: 13.3088
+  strategic:
+    - kind: orchestrator
+      seconds: 139
+      estimated: true
+      models:
+        - model: claude-opus-5-5
+          input: 12
+          output: 135
+          cache_read: 459702
+          cache_write: 116916
+          cost: 0.205
+        - model: claude-sonnet-5-5
+          input: 28
+          output: 157
+          cache_read: 786311
+          cache_write: 84713
+          cost: 0.735
 ---
 # S-0970 The Assistant agent should be able to act on the behalf of the operator. If it is unsure, it can ask for permission and permissions for common actions should be added to its settings
 
