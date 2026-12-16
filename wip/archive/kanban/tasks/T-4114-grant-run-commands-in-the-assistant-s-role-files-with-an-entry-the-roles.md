@@ -26,14 +26,14 @@ usage:
   source: log
   seconds: 55
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 2
-      output: 8
-      cache_read: 154639
-      cache_write: 8731
-      cost: 0.0659
+      input: 228
+      output: 998
+      cache_read: 158954
+      cache_write: 9577
+      cost: 0.1292
 ---
 # T-4114 Grant run_commands in the assistant's role files with an entry the roles package checks
 

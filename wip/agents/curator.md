@@ -1,9 +1,9 @@
 ---
 kind: curator
-accrued_cost: 546.5922
-accrued_seconds: 91968
-tasks_completed: 397
-last_run: 2026-12-16T06:07:43Z
+accrued_cost: 547.9768
+accrued_seconds: 92140
+tasks_completed: 398
+last_run: 2026-12-16T10:21:26Z
 ---
 
 # Curator activity
@@ -3186,3 +3186,11 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: D-0554
 - Seconds: 330
 - Cost: 1.4725 USD, estimated
+
+### 2026-12-16T10:21:26Z
+
+- Summary: I wrote D-0758 (a story's agent checks behaviour that needs a host setting with Go tests, not by hand) and merged S-0973 into D-0554, D-0689, and D-0711, leaving out its other two decisions because ADR-0381 already states them; I absorbed none, after searching the design for all 105 active entries' titles but reading only the 10 closest matches against their ADRs, and `flai digest compact` compacted none.
+- Trigger: accepted S-0973
+- Items: D-0554, D-0689, D-0711, D-0758
+- Seconds: 172
+- Cost: 1.3846 USD, estimated

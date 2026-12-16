@@ -25,14 +25,14 @@ usage:
   source: log
   seconds: 698
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 10
-      output: 30
-      cache_read: 658210
-      cache_write: 50030
-      cost: 0.2855
+      input: 991
+      output: 4327
+      cache_read: 689099
+      cache_write: 41518
+      cost: 0.5603
 ---
 # T-4113 Add run_commands to the assistant's permissions in the manifest and its settings
 

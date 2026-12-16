@@ -7,7 +7,7 @@ status: in-progress
 parent: E-0039
 owner: alex
 created: 2026-12-16T09:37:56Z
-updated: 2026-12-16T10:16:08Z
+updated: 2026-12-16T10:31:50Z
 transitions:
   - to: ready
     at: 2026-12-16T09:42:45Z
@@ -17,16 +17,27 @@ transitions:
     by: agent-S-0974
 tags: [cli]
 topics: [assistant, release]
-touches: [flai/internal/manifest/manifest_roles.go, flai/internal/manifest/manifest_test.go, flai/internal/manifest/settings.go, flai/internal/manifest/settings_test.go, flai/internal/roles/conditions.go, flai/internal/roles/roles.go, flai/internal/roles/roles_test.go, flai/internal/roles/baseline_test.go, flai/internal/roles/baseline/assistant.md, design/workflows/roles/assistant.md, template/root/design/workflows/roles/assistant.md, flai/internal/guard/assist.go, flai/internal/guard/assist_test.go, flai/internal/guard/roles.go, flai/internal/guard/guard_refusals.go, flai/internal/guard/guard_rules.go, flai/internal/guard/call.go, design/adrs/README.md, design/system/strategic-agents.md, docs/users/flai.md, docs/operators/settings.md, design/workflows/roles/README.md, template/root/design/workflows/roles/README.md, template/CHANGELOG.md, flai/cmd/assistant.go, flai/cmd/guard.go, docs/users/flai-reference.md, design/system/project-manifest.md]
+touches: [flai/internal/manifest/manifest_roles.go, flai/internal/manifest/manifest_test.go, flai/internal/manifest/settings.go, flai/internal/roles/conditions.go, flai/internal/roles/roles.go, flai/internal/roles/roles_test.go, flai/internal/roles/baseline_test.go, flai/internal/roles/baseline/assistant.md, design/workflows/roles/assistant.md, template/root/design/workflows/roles/assistant.md, flai/internal/guard/assist.go, flai/internal/guard/assist_test.go, flai/internal/guard/roles.go, flai/internal/guard/guard_refusals.go, flai/internal/guard/guard_rules.go, flai/internal/guard/call.go, design/adrs/README.md, design/system/strategic-agents.md, docs/users/flai.md, docs/operators/settings.md, design/workflows/roles/README.md, template/root/design/workflows/roles/README.md, template/CHANGELOG.md, flai/cmd/assistant.go, flai/cmd/guard.go, docs/users/flai-reference.md, design/system/project-manifest.md, design/adrs/0383-the-operator-s-assistant-publishes-this-project-with-flai-release-pending-or.md]
 agent:
   harness: claude-code
   model: claude-opus-5-5
   config:
     effort: high
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 943
+  estimated: true
+  priced_by: estimate
+  turns:
+    - day: 2026-12-16
+      work: 21
+  models:
+    - model: claude-opus-5-5
+      input: 48
+      output: 176
+      cache_read: 2948913
+      cache_write: 498419
+      cost: 1.3899
   strategic:
     - kind: orchestrator
       seconds: 39

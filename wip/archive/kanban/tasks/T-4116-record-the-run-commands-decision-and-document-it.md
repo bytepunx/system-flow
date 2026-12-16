@@ -24,9 +24,9 @@ touches: [design/adrs/README.md, design/system/strategic-agents.md, docs/users/f
 after: [T-4115]
 usage:
   source: log
-  seconds: 7
+  seconds: 13
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models: []
 ---
 # T-4116 Record the run_commands decision and document it

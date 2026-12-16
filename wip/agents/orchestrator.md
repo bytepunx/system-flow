@@ -1,9 +1,9 @@
 ---
 kind: orchestrator
-accrued_cost: 2463.4809
-accrued_seconds: 1615879
-tasks_completed: 5383
-last_run: 2026-12-16T10:18:46Z
+accrued_cost: 2464.1401
+accrued_seconds: 1615975
+tasks_completed: 5387
+last_run: 2026-12-16T10:20:43Z
 ---
 
 # Orchestrator activity
@@ -37722,6 +37722,34 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Seconds: 112
 - Cost: 0.3964 USD, estimated
 
+### 2026-12-16T10:19:22Z
+
+- Summary: Published under the threshold policy, met by count 1 of 1 (value 136.17 of 1000): flai 1.122.9 to 1.123.0 (tag flai/v1.123.0) and template 1.1.78 to 1.1.79, bundling S-0973; pushed
+- Items: S-0973
+- Seconds: 36
+- Cost: 0.0984 USD, estimated
+
+### 2026-12-16T10:19:46Z
+
+- Summary: S-0973 is accepted and published. The operator's assistant can now import a repository as a flai project while `import_projects` is on.
+- Items: none
+- Seconds: 24
+- Cost: 0.3118 USD, estimated
+
+### 2026-12-16T10:20:21Z
+
+- Summary: Did not publish for release-due S-0973: the earlier run already published it as flai 1.123.0 (tag flai/v1.123.0) and template 1.1.79. release_evaluate under threshold is not met: count 0 of 1, value 0 of 1000, nothing pending. flai guard refused a git ls-remote check of the remote (the orchestrator runs only git's reads); not retried.
+- Items: S-0973
+- Seconds: 14
+- Cost: 0.1554 USD, estimated
+
+### 2026-12-16T10:20:43Z
+
+- Summary: S-0973 is already released, so I published nothing this run. My previous run accepted it and published flai 1.123.0 (tag `flai/v1.123.0`) and template 1.1.79.
+- Items: none
+- Seconds: 22
+- Cost: 0.0936 USD, estimated
+
 ## Refusals
 
 ### 2026-10-06T22:33:18Z
@@ -38582,4 +38610,9 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 ### 2026-12-16T09:42:04Z
 
 - Call: `~/.flai/bin/flai serve agents`
+- Needs: none
+
+### 2026-12-16T10:20:14Z
+
+- Call: `git ls-remote origin refs/heads/main refs/tags/flai/v1.123.0`
 - Needs: none

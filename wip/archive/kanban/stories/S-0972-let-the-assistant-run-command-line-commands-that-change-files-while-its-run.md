@@ -3,11 +3,11 @@ id: S-0972
 type: story
 nature: feature
 title: Let the assistant run command-line commands that change files while its run_commands permission is on
-status: in-progress
+status: done
 parent: E-0039
 owner: alex
 created: 2026-12-16T09:37:29Z
-updated: 2026-12-16T10:12:09Z
+updated: 2026-12-16T10:43:21Z
 transitions:
   - to: ready
     at: 2026-12-16T09:42:44Z
@@ -15,6 +15,12 @@ transitions:
   - to: in-progress
     at: 2026-12-16T09:42:52Z
     by: agent-S-0972
+  - to: review
+    at: 2026-12-16T10:41:13Z
+    by: agent-S-0972
+  - to: done
+    at: 2026-12-16T10:43:21Z
+    by: orchestrator
 tags: [cli]
 topics: [assistant]
 touches: [flai/internal/manifest/manifest_roles.go, flai/internal/manifest/manifest_test.go, flai/internal/manifest/settings.go, flai/internal/roles/roles.go, flai/internal/roles/roles_test.go, flai/internal/roles/baseline/assistant.md, design/workflows/roles/assistant.md, template/root/design/workflows/roles/assistant.md, flai/internal/guard/assist.go, flai/internal/guard/assist_test.go, flai/internal/guard/roles.go, flai/internal/guard/guard_refusals.go, flai/internal/guard/guard_scripts_test.go, design/adrs/README.md, design/system/strategic-agents.md, docs/users/flai.md, docs/operators/settings.md, design/workflows/roles/README.md, template/root/design/workflows/roles/README.md, template/CHANGELOG.md, flai/cmd/assistant.go, flai/cmd/guard.go, docs/users/flai-reference.md, design/system/project-manifest.md, flai/internal/roles/conditions.go, design/adrs/0382-the-assistant-s-shell-commands-write-files-in-any-folder-only-while-run.md, flai/cmd/guard_test.go, flai/internal/guard/guard_shell.go, flai/internal/guard/interpreters.go, flai/internal/guard/interpreters_test.go, design/system/flai-cli.md]
@@ -25,20 +31,19 @@ agent:
     effort: high
 usage:
   source: log
-  seconds: 1741
-  estimated: true
-  priced_by: estimate
+  seconds: 3510
+  priced_by: harness
   turns:
     - day: 2026-12-16
-      test_runs: 4
-      work: 21
+      test_runs: 7
+      work: 42
   models:
     - model: claude-opus-5-5
-      input: 56
-      output: 185
-      cache_read: 3780642
-      cache_write: 584998
-      cost: 1.7597
+      input: 15473
+      output: 67588
+      cache_read: 10764649
+      cache_write: 648566
+      cost: 8.7525
   strategic:
     - kind: orchestrator
       seconds: 31
@@ -107,3 +112,16 @@ Figures:
 - Cost of delay 127.66 USD a week, as `flai cod` gives it: S-0972's share, by forecast, of E-0039's 400 USD a week penalty, 1h15m of the 3h55m forecast over the epic's three stories. The story has no inputs of its own, and none is assumed.
 
 No `after`: the story reads no output of another open story. S-0973 and S-0974 change many of the same files, which a trial merge judges.
+
+### Accepted by the orchestrator
+
+- Verified: ae9661adb22e13c58c537b15327072f7464d867c
+- At: 2026-12-16T10:43:21Z
+
+Verdict: all five criteria are met at ae9661adb22e13c58c537b15327072f7464d867c, and the verifier found no defect that stops one.
+
+- 1: flai/internal/manifest/manifest_roles.go, flai/internal/manifest/settings.go, flai/cmd/assistant.go
+- 2: flai/internal/guard/roles.go, flai/internal/guard/assist.go, flai/internal/guard/guard_refusals.go, flai/internal/guard/assist_test.go
+- 3: flai/internal/guard/assist.go, flai/internal/guard/assist_test.go
+- 4: flai/internal/guard/interpreters.go, flai/internal/guard/interpreters_test.go, flai/internal/guard/guard_refusals.go, flai/internal/guard/guard_scripts_test.go
+- 5: design/workflows/roles/assistant.md, flai/internal/roles/baseline/assistant.md, template/root/design/workflows/roles/assistant.md, design/adrs/0382-the-assistant-s-shell-commands-write-files-in-any-folder-only-while-run.md, design/system/strategic-agents.md, docs/users/flai.md, docs/operators/settings.md

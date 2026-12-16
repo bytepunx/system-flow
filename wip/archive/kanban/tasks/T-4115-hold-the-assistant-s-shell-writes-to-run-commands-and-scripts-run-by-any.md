@@ -26,14 +26,14 @@ usage:
   source: log
   seconds: 764
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 18
-      output: 54
-      cache_read: 1624925
-      cache_write: 49777
-      cost: 0.675
+      input: 2342
+      output: 10231
+      cache_read: 1629436
+      cache_write: 98173
+      cost: 1.3249
 ---
 # T-4115 Hold the assistant's shell writes to run_commands, and scripts run by any interpreter to run_scripts, in flai guard
 

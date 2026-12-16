@@ -2,14 +2,14 @@
 id: D-0711
 title: A task that adds a configuration key, manifest key, or flag also adds its rows in docs/operators/settings.md and regenerates docs/users/flai-reference.md, since TestSettingsIndex and TestReferenceIsCurrent fail that task's close without them
 kind: decision
-sources: [S-0885, T-3746, S-0896, T-3810, S-0943, T-3985, T-3986, S-0946, T-4001, S-0957, T-4053]
+sources: [S-0885, T-3746, S-0896, T-3810, S-0943, T-3985, T-3986, S-0946, T-4001, S-0957, T-4053, S-0973, T-4117]
 topics: [planning, configuration, docs, go]
 paths: [docs/operators/settings.md, docs/users/flai-reference.md]
 date: 2026-12-08
 status: active
 absorbed_by: ""
 asked_again: []
-cited: [S-0943, S-0945, S-0946, S-0953, S-0957, T-3995, T-3997, T-4028, T-4035]
+cited: [S-0943, S-0945, S-0946, S-0953, S-0957, S-0973, T-3995, T-3997, T-4028, T-4035]
 ---
 
 # D-0711 A task that adds a configuration key, manifest key, or flag also adds its rows in docs/operators/settings.md and regenerates docs/users/flai-reference.md, since TestSettingsIndex and TestReferenceIsCurrent fail that task's close without them
@@ -54,4 +54,6 @@ S-0957 placed it the same way, citing this entry: T-4053, the task that added `f
 Settings-index rows and the regenerated reference go with T-4053, the task that adds the command's flags (D-0711).
 ```
 
-Sources: S-0885, T-3746, S-0896, T-3810, S-0943, T-3985, T-3986, S-0946, T-4001, S-0957, T-4053.
+S-0973 did the same for a manifest key, citing this entry: T-4117, the task that added `roles.assistant.permissions.import_projects`, carried the settings-index row and the regenerated reference, and T-4120 wrote the prose (`wip/archive/agents/S-0973.md`, Decisions).
+
+Sources: S-0885, T-3746, S-0896, T-3810, S-0943, T-3985, T-3986, S-0946, T-4001, S-0957, T-4053, S-0973, T-4117.

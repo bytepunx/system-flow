@@ -3,12 +3,18 @@ id: T-4122
 type: task
 nature: feature
 title: Grant publishing and git push outside the project in the assistant's role files, as the one exception to the calls no role may take
-status: backlog
+status: in-progress
 parent: S-0974
 owner: alex
 created: 2026-12-16T09:40:27Z
-updated: 2026-12-16T09:40:50Z
-transitions: []
+updated: 2026-12-16T10:32:27Z
+transitions:
+  - to: ready
+    at: 2026-12-16T10:32:27Z
+    by: agent-S-0974
+  - to: in-progress
+    at: 2026-12-16T10:32:27Z
+    by: agent-S-0974
 stream: S-0974
 tags: [cli]
 touches: [flai/internal/roles/conditions.go, flai/internal/roles/roles.go, flai/internal/roles/roles_test.go, flai/internal/roles/baseline_test.go, flai/internal/roles/baseline/assistant.md, design/workflows/roles/assistant.md, template/root/design/workflows/roles/assistant.md]

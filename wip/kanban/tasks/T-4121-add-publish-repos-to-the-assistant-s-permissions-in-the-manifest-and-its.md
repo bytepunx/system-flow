@@ -3,15 +3,36 @@ id: T-4121
 type: task
 nature: feature
 title: Add publish_repos to the assistant's permissions in the manifest and its settings
-status: backlog
+status: done
 parent: S-0974
 owner: alex
 created: 2026-12-16T09:40:19Z
-updated: 2026-12-16T09:40:19Z
-transitions: []
+updated: 2026-12-16T10:31:50Z
+transitions:
+  - to: ready
+    at: 2026-12-16T10:19:38Z
+    by: agent-S-0974
+  - to: in-progress
+    at: 2026-12-16T10:19:38Z
+    by: agent-S-0974
+  - to: done
+    at: 2026-12-16T10:31:50Z
+    by: agent-S-0974
 stream: S-0974
 tags: [cli]
-touches: [flai/internal/manifest/manifest_roles.go, flai/internal/manifest/manifest_test.go, flai/internal/manifest/settings.go, flai/internal/manifest/settings_test.go, flai/cmd/assistant.go, docs/users/flai-reference.md, docs/operators/settings.md]
+touches: [flai/internal/manifest/manifest_roles.go, flai/internal/manifest/manifest_test.go, flai/internal/manifest/settings.go, flai/cmd/assistant.go, docs/users/flai-reference.md, docs/operators/settings.md]
+usage:
+  source: log
+  seconds: 731
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-5
+      input: 14
+      output: 51
+      cache_read: 924920
+      cache_write: 95035
+      cost: 0.4112
 ---
 # T-4121 Add publish_repos to the assistant's permissions in the manifest and its settings
 
