@@ -8,12 +8,12 @@ import (
 )
 
 // The operator's assistant stages, commits, and tags in another repository
-// on the host while commit_repos is on, or allowed for the message (S-0976),
-// so that it can fix a package a story waits on. Whatever its permissions, it
-// commits and tags nothing in this project, whose story agents commit their
-// own work, amends no commit, skips no hook, and moves or deletes no tag. As
-// with a push (push.go), each passes only in a form the guard can read whole,
-// the repository by its full path with git's -C.
+// on the host while commit_repos is on, or allowed for the message (S-0976,
+// ADR-0386), so that it can fix a package a story waits on. Whatever its
+// permissions, it commits and tags nothing in this project, whose story
+// agents commit their own work, amends no commit, skips no hook, and moves
+// or deletes no tag. As with a push (push.go), each passes only in a form
+// the guard can read whole, the repository by its full path with git's -C.
 
 // addFlags, commitFlags, and tagFlags are the flags the assistant may give
 // git add, git commit, and git tag, each true for one that takes a value.

@@ -198,7 +198,7 @@
 //
 // The assistant stages, commits, and tags in another repository than this
 // project's, with git add, git commit, and git tag, while commit_repos is on,
-// or allowed for the message (S-0976). Whatever its permissions, it commits
+// or allowed for the message (S-0976, ADR-0386). Whatever its permissions, it commits
 // and tags nothing in this project's main checkout or a story's worktree,
 // amends no commit, skips no hook, and moves or deletes no tag. Every other
 // session and sub-agent the rules above hold is refused each as before.

@@ -15,7 +15,7 @@ import (
 
 // The operator's assistant publishes an npm package from another repository
 // on the host while publish_packages is on, or allowed for the message
-// (S-0976), with npm publish, pnpm publish, or yarn publish. Whatever its
+// (S-0976, ADR-0386), with npm publish, pnpm publish, or yarn publish. Whatever its
 // permissions, it publishes none of this project's folders, takes back no
 // published version, changes nothing of the operator's npm account, and runs
 // no npm version, which commits and tags past commit.go. A publish passes

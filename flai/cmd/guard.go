@@ -330,8 +330,8 @@ flai serve import add; publish_repos flai release --pending, which the push
 host action still holds, the MCP tool release_publish, and git push and git
 remote add in another repository than this project's (S-0974, ADR-0383);
 commit_repos git add, git commit, and git tag in another repository than this
-project's (S-0976); publish_packages npm publish, pnpm publish, and yarn
-publish of a package in a folder outside this project (S-0976);
+project's (S-0976, ADR-0386); publish_packages npm publish, pnpm publish, and yarn
+publish of a package in a folder outside this project;
 plan_backlog_epics and
 plan_backlog_stories the planner on an epic or a story;
 set_cost_of_delay cost of delay inputs; finalize_drafts finalizing a draft

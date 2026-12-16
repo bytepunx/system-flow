@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- S-0976 The assistant's role file grants `roles.assistant.permissions.commit_repos` and `roles.assistant.permissions.publish_packages`, each off until you turn it on or allow it for a message. With the first the assistant commits and tags in other repositories on the host. With the second it publishes an npm package from a folder outside the project, with `npm`, `pnpm`, or `yarn publish`. It never amends a commit, skips a hook, moves or deletes a tag, takes back a published version, changes the npm account, or runs `npm version`. `flai upgrade` brings the role file. Upgrade flai to the release that carries S-0976 with it: an older flai does not know the permissions and reports the file (minor, ADR-0386).
+
 ## 1.1.82 - 2026-12-16
 
 - S-0977 Write down the principle that the operator works through flaiover, and that each need for a shell is friction to record and remove (patch).

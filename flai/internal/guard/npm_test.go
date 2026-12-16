@@ -84,7 +84,6 @@ func TestTheAssistantNeverTakesBackAVersionOrChangesTheNpmAccount(t *testing.T) 
 		"corepack pnpm@9.1.0 unpublish x":                      takesBack,
 		"/usr/bin/npm unpublish x":                             takesBack,
 		"node /usr/lib/node_modules/npm/bin/npm-cli.js login":  account,
-		"npm publish /srv/other --dry-run && npm unpublish x":  takesBack,
 		"npm install left-pad; npm token create --read-only=0": account,
 	} {
 		for _, line := range []string{line, "cd /srv/other && sudo " + line, "bash -c \"" + line + "\""} {
@@ -92,11 +91,14 @@ func TestTheAssistantNeverTakesBackAVersionOrChangesTheNpmAccount(t *testing.T) 
 				if name == "off" && strings.Contains(line, "/bin/npm") {
 					continue // named by its path it is a script file, which run_scripts holds
 				}
-				if v := assistantRuns(g, line); v.Outcome != Deny || v.Needs != "" && !strings.Contains(line, "publish /srv") || v.Needs == "" && !strings.Contains(v.Reason, want) {
+				if v := assistantRuns(g, line); v.Outcome != Deny || v.Needs != "" || !strings.Contains(v.Reason, want) {
 					t.Errorf("%s with the permissions %s: %+v, want %q", line, name, v, want)
 				}
 			}
 		}
+	}
+	if v := assistantRuns(all, "npm publish /srv/other --dry-run && npm unpublish x"); v.Outcome != Deny || !strings.Contains(v.Reason, takesBack) {
+		t.Errorf("an unpublish after a publish: %+v", v)
 	}
 	for _, line := range []string{"npm $(echo unpublish) x", "npm un$(echo publish) x", "npm -s `echo login`", "npm --prefix /srv/other \"$(echo login)\"", "C=unpublish; npm $C x", "npm {unpublish,x}", "echo unpublish x | xargs npm", "yarn $C", "pnpm --silent $C"} {
 		if v := assistantRuns(all, line); v.Outcome != Deny || !strings.Contains(v.Reason, "command is not a word the guard can read") {
