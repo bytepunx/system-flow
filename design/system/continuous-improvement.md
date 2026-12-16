@@ -104,6 +104,16 @@ Two branches can also record the same occurrence twice, since `flai issue new` a
 
 The sync's report and `flai stream sync --json` name each issue merged and each folded, with the issue it went into.
 
+## Issues from another project (S-0978)
+
+A gap in flai or flaiover is often met while working in another project, and is of use only in the system-flow project's `design/issues/`. `flai issue new`, `bump`, and `list` with `--upstream` act there from any project's checkout ([ADR-0387](../adrs/0387-the-operator-s-assistant-files-a-gap-in-flai-or-flaiover-in-the-system-flow.md)). The operator's assistant uses them when it has to send the operator to a shell ([strategic-agents.md](strategic-agents.md#what-it-files-in-system-flow-s-0978)); anyone may.
+
+- **Which project.** The served project whose manifest's `repo` is `github.com/bytepunx/system-flow`, as an https, ssh, or `git@github.com:` address, with or without `.git` (`serve.Upstream`). It is looked for among the registered projects and those below an import folder. Run in a checkout of system-flow, the command acts on that checkout. With none served it fails with `no system-flow project is served on this host` and writes nothing anywhere.
+- **The project's name.** Each instance has a line `Project: <name>.` under its heading, after the `Story:` line when there is one: the `name` in the manifest of the project the command ran in. flai writes it, on a new issue and on a bump.
+- **One issue per gap.** `new --upstream` bumps the open issue of exactly the title given, and says so. An issue of the same gap under another title is found with `list --upstream` and bumped by its ID.
+- **What it refuses.** No `--note`; text with the shape of a secret, as the digest refuses it; `--story` and `--report`, which name things of the calling project; and `--commit`, `--trailer`, and `--autocommit`.
+- **Uncommitted.** The issue's file and `summary.md` are left uncommitted in system-flow's main checkout, until an acceptance there commits them ([ADR-0248](../adrs/0248-every-acceptance-commits-the-main-checkout-s-uncommitted-files-under-wip-design.md)), or the start of a story made from an uncommitted issue does ([ADR-0352](../adrs/0352-flai-story-start-and-flai-stream-open-commit-the-main-checkout-s-uncommitted.md)).
+
 ## Cadence
 
 - Record an occurrence when it happens, not at the end of the story.

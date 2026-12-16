@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- S-0978 The assistant's role file has it file each gap in flai or flaiover that sends you to a shell as an issue in the system-flow project on the host, from whichever project it works in, with `flai issue new --upstream`, or bump the issue that records it already. Where no system-flow project is served, its answer gives the issue's text instead. `flai upgrade` brings the role file. Upgrade flai to the release that carries S-0978 with it: an older flai does not know `--upstream` (minor, ADR-0387).
+
 ## 1.1.83 - 2026-12-16
 
 - S-0976 Let the assistant release a fix to a dependency: commit and tag in repositories outside the project, and publish an npm package, each under a permission of its own (patch).

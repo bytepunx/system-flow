@@ -1184,7 +1184,7 @@ The assistant answers the operator about the project, or talks an idea through b
 
 ### Its role file
 
-Its role file is `design/workflows/roles/assistant.md`. flai carries its baseline in `flai/internal/roles/baseline/`, the template ships it, and this repository keeps a copy; the baseline test keeps the three equal, as it does for the other four ([Role files](#role-files-s-0414)). The project's copy holds it, or flai's baseline copy when the project lacks one or it does not parse (`builtinFile`).
+Its role file is `design/workflows/roles/assistant.md`. flai carries its baseline in `flai/internal/roles/baseline/`, the template ships it, and this repository keeps a copy; `flai/internal/roles/baseline_test.go` keeps the three equal, this repository's up to its additions below the marker ([Role files](#role-files-s-0414)). The project's copy holds it, or flai's baseline copy when the project lacks one or it does not parse (`builtinFile`).
 
 | Field | Value |
 |-------|-------|
@@ -1245,6 +1245,16 @@ The assistant does what the operator asks, and the steps a task they gave it nee
 - **Lines the guard cannot read whole.** A clone, an import, a push, a remote, a commit, a tag, a package's publish, or a release on a line that substitutes a command's output, with `$(`, a backtick, or `<(`, is refused: the guard's reading of the line has nothing to show for the words the substitution adds. A git command, or one of npm, pnpm, or yarn, whose name the shell makes is refused the assistant too.
 - **What no permission opens.** An acceptance, a waiver, a publish in any other form, a sub-project change, git's writes but `git clone`, `git push`, `git remote add`, `git add`, `git commit`, and `git tag`, an edit with the file tools, `flai manifest set`, the host's configuration, the `kluster` program, and the cluster's own kubeconfig.
 - **Who may speak to it.** The guard refuses `flai assistant` and the `assistant.*` methods of `flai hostapi` to every sub-agent and to every session flai serve or flai starts (`Guard.converses`), since a message to the assistant has it act as the operator.
+
+### What it files in system-flow (S-0978)
+
+When the assistant has to tell the operator to do by hand something flai or flaiover could do, it files that gap in the system-flow project in the same turn, from whichever project it works in ([ADR-0387](../adrs/0387-the-operator-s-assistant-files-a-gap-in-flai-or-flaiover-in-the-system-flow.md), [ADR-0385](../adrs/0385-the-operator-works-through-flaiover-and-each-need-for-direct-shell-access-is.md)).
+
+- **How.** Its role file has it run `flai issue list --upstream`, then `flai issue bump <id> --upstream` for the open issue of the same gap, or `flai issue new --upstream` when there is none. Its answer names the issue by ID and project. The note says what the operator asked for, what the assistant could not do and why, and what they have to do instead, with no secret, no customer data, and nothing copied from the project's files. How flai finds the project and what it writes are in [continuous-improvement.md](continuous-improvement.md#issues-from-another-project-s-0978).
+- **What it does not file.** A permission that is only off, which it asks for; a step a document gives a reason to keep in a shell; and a gap that is the project's own to fix, which is an issue there.
+- **No system-flow project on the host.** The command fails, and the answer says the gap was not recorded and gives the issue's text. It is filed in no other project.
+- **No other write elsewhere.** `--upstream` needs no permission, and it is the one flai write that lands outside the assistant's project beside an import. The guard refuses every other flai write the role file grants on a line that changes to a folder outside the project, with `cd`, `pushd`, `env -C`, `sudo -D`, or `find -execdir`, in a shell script it reads too, and in a session that stands in such a folder (`elsewhere`, `Guard.Dir`). Every folder the line changes to counts for the whole line, since a subshell or a list may undo a change. A line that begins with `cd <the project's root> &&` is judged from there. The refusal names `--upstream`. Reads pass from any folder.
+- **Which project is its own.** The one its turn was started in, which Claude Code names to the hook in `CLAUDE_PROJECT_DIR` (`assistantsProject`), not the working directory's: a session the operator granted an outside folder can stand in another project, whose manifest and role file open nothing to it.
 
 ### The assistant's agent
 
