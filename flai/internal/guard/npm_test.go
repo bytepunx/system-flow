@@ -97,10 +97,13 @@ func TestTheAssistantNeverTakesBackAVersionOrChangesTheNpmAccount(t *testing.T) 
 			}
 		}
 	}
-	if v := assistantRuns(all, "npm publish /srv/other --dry-run && npm unpublish x"); v.Outcome != Deny || !strings.Contains(v.Reason, takesBack) {
-		t.Errorf("an unpublish after a publish: %+v", v)
+	// after a publish that passes, and by a variable the line sets
+	for _, line := range []string{"npm publish /srv/other --dry-run && npm unpublish x", "C=unpublish; npm $C x"} {
+		if v := assistantRuns(all, line); v.Outcome != Deny || !strings.Contains(v.Reason, takesBack) {
+			t.Errorf("%s: %+v", line, v)
+		}
 	}
-	for _, line := range []string{"npm $(echo unpublish) x", "npm un$(echo publish) x", "npm -s `echo login`", "npm --prefix /srv/other \"$(echo login)\"", "C=unpublish; npm $C x", "npm {unpublish,x}", "echo unpublish x | xargs npm", "yarn $C", "pnpm --silent $C"} {
+	for _, line := range []string{"npm $(echo unpublish) x", "npm un$(echo publish) x", "npm -s `echo login`", "npm --prefix /srv/other \"$(echo login)\"", "npm $C x", "npm {unpublish,x}", "echo unpublish x | xargs npm", "yarn $C", "pnpm --silent $C"} {
 		if v := assistantRuns(all, line); v.Outcome != Deny || !strings.Contains(v.Reason, "command is not a word the guard can read") {
 			t.Errorf("%s: %+v", line, v)
 		}
