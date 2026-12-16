@@ -1,6 +1,6 @@
 ---
 title: Search
-updated: 2026-09-20
+updated: 2026-12-16
 status: active
 topics: [cli, dashboard]
 ---
@@ -20,3 +20,7 @@ The index is rebuilt when the files change. Each query first walks the three fol
 **Why no library.** The dashboard no longer reads project files (ADR-0029), so the index had to move to flai. Bleve is a search engine with its own storage and many times the size of the problem; a repository of a few thousand Markdown files indexes in well under a second in memory, and what MiniSearch did for us fits in one file that is easy to test against.
 
 **Compared with MiniSearch** on this repository on 2026-09-20, ten queries against the running 0.19.2 dashboard and `flai hostapi search.query`: the first hit was the same for nine, and 41 of the 50 top-five results were shared, in nearly the same order. The one that differed was `S-0052`: MiniSearch followed the prefix `s` into every word that starts with it and put three design documents first, with the story itself not in the top five; flai does not follow a one-character prefix and puts S-0052 first. Differences further down are ties broken differently (flai breaks them by path).
+
+## The board's search box
+
+The board's search box (S-0971) does not use this index. It hides cards, so it needs every item that holds what was typed and no other, while `search.query` is ranked, follows near spellings, joins its terms with OR, and stops at 100 hits. It asks `items.match`, which looks for each word typed, ignoring case, anywhere in an item's whole markdown file, or in the ID or title of an item linked to it: a story's tasks, an epic's stories, or a task's story. Every word must be found. It reads the work items `flai serve` already keeps parsed, so it builds no index of its own (`workitem.MatchIDs`).

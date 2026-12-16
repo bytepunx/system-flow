@@ -75,6 +75,8 @@ export const REQUIRED_METHODS = [
 	'board.get',
 	'items.list',
 	'items.count',
+	// S-0971: the items the text typed in the board's search box matches
+	'items.match',
 	'item.get',
 	'threads.list',
 	'messages.list',

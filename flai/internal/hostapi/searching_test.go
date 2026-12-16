@@ -3,6 +3,7 @@ package hostapi
 import (
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -68,5 +69,32 @@ func TestSearchQuery(t *testing.T) {
 		if err := call(t, p, "search.query", params, &res); err == nil || err.Code != channel.CodeInvalidParams || !strings.Contains(err.Message, want) {
 			t.Errorf("%.30s: %+v", params, err)
 		}
+	}
+}
+
+// S-0971: items.match answers the ID of every item, archived ones included,
+// whose markdown holds the words typed, and no document's.
+func TestItemsMatch(t *testing.T) {
+	p := withDocs(t)
+	for _, tc := range []struct {
+		q    string
+		want []string
+	}{
+		{"berths", []string{"E-0001", "S-0001", "T-0001"}},
+		{"  S-0003 ", []string{"E-0001", "S-0003", "T-0002"}},
+		{"overview", []string{}},
+		{"", []string{}},
+	} {
+		var res ItemMatches
+		if err := call(t, p, "items.match", `{"q":"`+tc.q+`"}`, &res); err != nil {
+			t.Fatal(err)
+		}
+		if res.Query != strings.TrimSpace(tc.q) || res.IDs == nil || !slices.Equal(res.IDs, tc.want) {
+			t.Errorf("%q: %+v, want %v", tc.q, res, tc.want)
+		}
+	}
+	long := `{"q":"` + strings.Repeat("a", 501) + `"}`
+	if err := call(t, p, "items.match", long, nil); err == nil || err.Code != channel.CodeInvalidParams || !strings.Contains(err.Message, "500") {
+		t.Errorf("a query too long: %+v", err)
 	}
 }

@@ -14,6 +14,7 @@ import (
 	"github.com/bytepunx/system-flow/flai/internal/channel"
 	"github.com/bytepunx/system-flow/flai/internal/perf"
 	"github.com/bytepunx/system-flow/flai/internal/search"
+	"github.com/bytepunx/system-flow/flai/internal/workitem"
 )
 
 var (
@@ -135,8 +136,47 @@ type SearchResult struct {
 	Hits    []search.Hit `json:"hits"`
 }
 
+// queryMax is the longest text a search takes, in bytes.
+const queryMax = 500
+
+// ItemMatches is what items.match answers: the text asked, trimmed, and the
+// IDs of the items that match it.
+type ItemMatches struct {
+	Query string   `json:"query"`
+	IDs   []string `json:"ids"`
+}
+
 func searchMethods() map[string]channel.Method {
 	return map[string]channel.Method{
+		// items.match: the IDs of every work item, archived ones included,
+		// whose markdown holds each word typed, for the board's search box
+		// (S-0971). Unlike search.query it is literal, unranked, and uncapped.
+		"items.match": func(ctx context.Context, p channel.Project, raw json.RawMessage) (any, *channel.Error) {
+			var in struct {
+				Q string `json:"q"`
+			}
+			if e := params(raw, &in); e != nil {
+				return nil, e
+			}
+			if len(in.Q) > queryMax {
+				return nil, bad("a query is at most %d characters", queryMax)
+			}
+			done := perf.Track(ctx, "repo.open")
+			repo, err := openRepo(p.Root)
+			done()
+			if err != nil {
+				return nil, failed(err)
+			}
+			done = perf.Track(ctx, "repo.list")
+			items, err := repo.List(true)
+			done()
+			if err != nil {
+				return nil, failed(err)
+			}
+			defer perf.Track(ctx, "items.match")()
+			return ItemMatches{Query: strings.TrimSpace(in.Q), IDs: workitem.MatchIDs(items, in.Q)}, nil
+		},
+
 		// search.query: full text over design and wip, docs on request.
 		"search.query": func(ctx context.Context, p channel.Project, raw json.RawMessage) (any, *channel.Error) {
 			var in struct {
@@ -147,8 +187,8 @@ func searchMethods() map[string]channel.Method {
 			if e := params(raw, &in); e != nil {
 				return nil, e
 			}
-			if len(in.Q) > 500 {
-				return nil, bad("a query is at most 500 characters")
+			if len(in.Q) > queryMax {
+				return nil, bad("a query is at most %d characters", queryMax)
 			}
 			if in.Limit < 0 || in.Limit > 100 {
 				return nil, bad("limit is between 1 and 100")
