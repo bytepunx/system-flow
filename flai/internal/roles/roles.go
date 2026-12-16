@@ -880,24 +880,24 @@ func triggerTargets(cond Cond) string {
 // permission p, or outside any when p is empty.
 func (c *checker) call(r Role, e Call, field, p string) {
 	at := func(code, format string, args ...any) { c.add(r, code, e.Line, format, args...) }
-	command := strings.HasPrefix(e.Call, "flai ")
+	command, git := strings.HasPrefix(e.Call, "flai "), slices.Contains(GitGrants, e.Call)
 	switch {
-	case strings.HasPrefix(e.Call, "git ") && e.Call != GitClone:
-		at(CodeGrant, "%s names git, of which a role file grants only %s, to the assistant: every role has git's reads, and no setting allows its other writes; remove it", e.Call, GitClone)
+	case strings.HasPrefix(e.Call, "git ") && !git:
+		at(CodeGrant, "%s names git, of which a role file grants only %s, to the assistant: every role has git's reads, and no setting allows its other writes; remove it", e.Call, strings.Join(GitGrants, ", "))
 		return
-	case e.Call == GitClone && field == "tools":
+	case git && field == "tools":
 		at(CodeFile, "%s is a command; list it under commands", e.Call)
 		return
 	case field == "tools" && command:
 		at(CodeFile, "%s is a flai command; list it under commands", e.Call)
 		return
-	case field == "commands" && !command && e.Call != GitClone:
+	case field == "commands" && !command && !git:
 		at(CodeFile, "%s is not a flai command, flai <command>, flai <command> <subcommand>, or flai <command> *; an MCP tool goes under tools", e.Call)
 		return
 	case command && !c.knownCommand(e.Call):
 		at(CodeFile, "%s is not a flai command; flai --help lists them", e.Call)
 		return
-	case !command && e.Call != GitClone && c.v.Tools != nil && !slices.Contains(c.v.Tools, e.Call):
+	case !command && !git && c.v.Tools != nil && !slices.Contains(c.v.Tools, e.Call):
 		at(CodeFile, "%s is not one of flai's MCP tools; name one flai mcp serves", e.Call)
 		return
 	}
@@ -1028,7 +1028,9 @@ func howToGrant(r Role, call, initial string) string {
 		}
 	}
 	for _, g := range Gated {
-		if g.Call != call {
+		// another role is not told of a permission it cannot have while one
+		// it can have allows the call
+		if g.Call != call || len(ways) > 0 && r.Name != Assistant && slices.Contains(manifest.AssistantOnly, g.Permission) {
 			continue
 		}
 		how := "plainly"

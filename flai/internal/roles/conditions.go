@@ -28,11 +28,12 @@ const (
 	RunScripts        = manifest.PermitRunScripts
 	RunCommands       = manifest.PermitRunCommands
 	ImportProjects    = manifest.PermitImportProjects
+	PublishRepos      = manifest.PermitPublishRepos
 )
 
 // Permissions are every permission a role file's setting may name, in the
 // Settings page's order (ADR-0207 §5).
-var Permissions = []string{PlanBacklogEpics, PlanBacklogStories, SetCostOfDelay, FinalizeDrafts, PromoteToReady, OrderReady, AnswerThreads, AcceptReviews, Publish, EditSubprojects, UseKluster, ManageDeployments, RunScripts, RunCommands, ImportProjects}
+var Permissions = []string{PlanBacklogEpics, PlanBacklogStories, SetCostOfDelay, FinalizeDrafts, PromoteToReady, OrderReady, AnswerThreads, AcceptReviews, Publish, EditSubprojects, UseKluster, ManageDeployments, RunScripts, RunCommands, ImportProjects, PublishRepos}
 
 // Cond is a named condition flai implements, which a role file names on a
 // call entry, a trigger entry, or, for under-folder, each files entry
@@ -323,6 +324,8 @@ var Conditions = []Cond{
 	{Name: "accept-as-self", Calls: []string{"flai accept", "flai move"}, Allows: "accepting a story in review, or moving it to done, as the role itself (--by <name>), never with --batch (ADR-0093)", Permission: AcceptReviews},
 	{Name: "enqueue-as-self", Calls: []string{"flai queue add"}, Allows: "enqueuing a story for the merge queue as the role itself (--by <name>)", Permission: AcceptReviews},
 	{Name: CondUnderImportRoot, Calls: []string{GitClone, "flai import"}, Allows: "git clone into, or flai import of, a folder below one of the host's import folders, after .. and symbolic links are followed, the folder named by its full path (S-0973)", Permission: ImportProjects},
+	{Name: CondPendingOnly, Calls: []string{"flai release"}, Allows: "flai release --pending, a command of its own with no flag but --dry-run, --json, and --require-pending, which the push host action still holds (S-0974)", Permission: PublishRepos},
+	{Name: CondOutsideProject, Calls: []string{GitPush, GitRemoteAdd}, Allows: "git push and git remote add in a repository other than this project's, its main checkout and every story's worktree, named with git -C and its full path; never a push that forces or deletes a ref (S-0974)", Permission: PublishRepos},
 	{Name: "stale-figures", Events: []string{"edited"}, Allows: "only an edit of a backlog or ready story's goal, criteria, or touches when its forecast or cost of delay value is older than the edit, or of its cost of delay's inputs after its value, by someone other than a planner or the story's own agent (ADR-0250 §5)"},
 	{Name: "replan-agent", Events: []string{"accepted", "cancelled", "reordered"}, Allows: "only while planning.replan is agent, for each story whose delivery moved, in the order the replay moved them"},
 	{Name: "each-ready-story", Schedule: true, Allows: "once for every ready story, in pull order"},
@@ -335,10 +338,26 @@ var Conditions = []Cond{
 // folders flai serve import add names on the host (S-0973).
 const CondUnderImportRoot = "under-import-root"
 
-// GitClone is the one git command a role file may name, under
-// CondUnderImportRoot in the permissions entry for ImportProjects (S-0973):
-// every role has git's reads, and no setting allows another of its writes.
-const GitClone = "git clone"
+// CondPendingOnly is the condition that holds flai release to its --pending
+// form, and CondOutsideProject the one that holds a push, or a remote's
+// naming, to repositories other than this project's (S-0974).
+const (
+	CondPendingOnly    = "pending-only"
+	CondOutsideProject = "outside-project"
+)
+
+// The git commands a role file may name: GitClone under CondUnderImportRoot
+// in the permissions entry for ImportProjects (S-0973), and GitPush and
+// GitRemoteAdd under CondOutsideProject in the one for PublishRepos (S-0974).
+// Every role has git's reads, and no setting allows another of its writes.
+const (
+	GitClone     = "git clone"
+	GitPush      = "git push"
+	GitRemoteAdd = "git remote add"
+)
+
+// GitGrants are the git commands a role file may name.
+var GitGrants = []string{GitClone, GitPush, GitRemoteAdd}
 
 // CondTo is the condition that names the state a move goes to, written
 // when: {to: <state>} (ADR-0304).
@@ -443,6 +462,10 @@ var Gated = []Gate{
 	{"kluster_teardown", ManageDeployments, ""},
 	{GitClone, ImportProjects, CondUnderImportRoot},
 	{"flai import", ImportProjects, CondUnderImportRoot},
+	{"release_publish", PublishRepos, ""},
+	{"flai release", PublishRepos, CondPendingOnly},
+	{GitPush, PublishRepos, CondOutsideProject},
+	{GitRemoteAdd, PublishRepos, CondOutsideProject},
 }
 
 // PlainGated are the calls that, named plainly, would allow a gated call,
@@ -456,7 +479,7 @@ var PlainGated = []string{
 	"flai kluster up", "flai kluster down", "flai kluster env", "flai kluster exec", "flai kluster log",
 	"flai kluster deploy", "flai kluster promote", "flai kluster teardown",
 	"kluster_deploy", "kluster_checks", "kluster_teardown",
-	GitClone, "flai import",
+	GitClone, "flai import", GitPush, GitRemoteAdd,
 }
 
 // GrantsPlain reports whether a role file may name call plainly inside a
@@ -488,9 +511,9 @@ type Forbidden struct {
 // anywhere is roles.grant (ADR-0207 §5). The command forms of a story's
 // agent's calls stand beside its MCP tools.
 var Never = []Forbidden{
-	{Call: "flai release", Form: "any form but --evaluate"},
+	{Call: "flai release", Form: "any form but --evaluate", Unless: []string{CondPendingOnly}},
 	{Call: "flai push"},
-	{Call: "git push"},
+	{Call: GitPush, Form: "in this project, or one that forces or deletes a ref", Unless: []string{CondOutsideProject}},
 	{Call: "git tag"},
 	{Call: "flai accept", Form: "--batch", Unless: []string{"accept-as-self"}},
 	{Call: "flai queue remove"},

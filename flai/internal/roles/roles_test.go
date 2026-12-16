@@ -1039,7 +1039,7 @@ func TestCloningAndImportingAreTheAssistantsUnderAnImportRoot(t *testing.T) {
 		{"a clone under another setting", scripts, under("git clone"), CodeGrant + ": git clone when under-import-root is gated by import_projects but is named under run_scripts"},
 		{"a clone under no setting", "", under("git clone"), CodeGrant + ": git clone when under-import-root is gated by import_projects but is named outside any permission"},
 		{"another git command", importing, Call{Call: "git commit"}, CodeGrant + ": git commit names git, of which a role file grants only git clone"},
-		{"a push under the condition", importing, under("git push"), CodeGrant + ": git push names git"},
+		{"a push under the condition", importing, under("git push"), CodeFile + ": condition under-import-root does not qualify git push"},
 		{"another command under the condition", importing, under("flai plan"), CodeFile + ": condition under-import-root does not qualify flai plan; it qualifies git clone, flai import"},
 	} {
 		r := base
@@ -1069,5 +1069,71 @@ func TestCloningAndImportingAreTheAssistantsUnderAnImportRoot(t *testing.T) {
 	tools.Tools = append(slices.Clone(base.Tools), under("git clone"))
 	if got := Validate([]Role{tools}, "design", Vocabulary{}); len(got) != 1 || !strings.Contains(got[0].Message, "git clone is a command; list it under commands") {
 		t.Errorf("git clone under tools: %v", got)
+	}
+}
+
+// S-0974: release_publish, flai release --pending, git push, and git remote
+// add are granted to the assistant alone, in its permissions entry for
+// publish_repos, each but the first under its condition; anywhere else, or
+// plainly, each is roles.grant, and the other ways to the remote still are
+// under any setting.
+func TestPublishingAndPushingAreTheAssistantsUnderPublishRepos(t *testing.T) {
+	base, ok := BaselineFor("design", "assist")
+	if !ok {
+		t.Fatal("flai carries no assistant")
+	}
+	const publishing, scripts = "roles.assistant.permissions.publish_repos", "roles.assistant.permissions.run_scripts"
+	outside := func(call string) Call { return Call{Call: call, When: CondOutsideProject} }
+	pending := Call{Call: "flai release", When: CondPendingOnly}
+	for _, c := range []struct {
+		name, setting string
+		call          Call
+		want          string
+	}{
+		{"a push outside the project", publishing, outside("git push"), ""},
+		{"a remote outside the project", publishing, outside("git remote add"), ""},
+		{"a pending release", publishing, pending, ""},
+		{"a push named plainly", publishing, Call{Call: "git push"}, CodeGrant + ": git push named plainly allows git push, which only the operator's settings allow; name it under outside-project in the permissions entry for " + publishing},
+		{"a remote named plainly", publishing, Call{Call: "git remote add"}, CodeGrant + ": git remote add named plainly"},
+		{"a release named plainly", publishing, Call{Call: "flai release"}, CodeGrant + ": flai release reaches flai release any form but --evaluate, which no setting allows"},
+		{"a push under another setting", scripts, outside("git push"), CodeGrant + ": git push when outside-project is gated by publish_repos but is named under run_scripts"},
+		{"a release under no setting", "", pending, CodeGrant + ": flai release when pending-only is gated by publish_repos but is named outside any permission"},
+		{"another git command", publishing, outside("git tag"), CodeGrant + ": git tag names git, of which a role file grants only git clone, git push, git remote add"},
+		{"another command on remotes", publishing, outside("git remote set-url"), CodeGrant + ": git remote set-url names git"},
+		{"flai push", publishing, Call{Call: "flai push"}, CodeGrant + ": flai push is never granted"},
+		{"flai forge push", publishing, Call{Call: "flai forge push"}, CodeGrant + ": flai forge push is never granted"},
+	} {
+		r := base
+		r.Permissions, r.Definition.Tools = nil, nil
+		if c.setting == "" {
+			r.Commands = append(slices.Clone(base.Commands), c.call)
+		} else {
+			r.Permissions = []Permission{{Setting: c.setting, Commands: []Call{c.call}}}
+		}
+		var got []string
+		for _, p := range Validate([]Role{r}, "design", Vocabulary{}) {
+			if p.Code != CodeDefinition {
+				got = append(got, p.Code+": "+p.Message)
+			}
+		}
+		if said := strings.Join(got, "\n"); (c.want == "") != (said == "") || !strings.Contains(said, c.want) {
+			t.Errorf("%s: %q, want %q", c.name, said, c.want)
+		}
+	}
+	r := base
+	r.Definition.Tools = []string{"Bash", "mcp__flai__release_publish"}
+	r.Permissions = []Permission{{Setting: publishing, Tools: []Call{{Call: "release_publish"}}}}
+	if got := Validate([]Role{r}, "design", Vocabulary{}); len(got) != 0 {
+		t.Errorf("release_publish under publish_repos: %v", got)
+	}
+	r.Definition.Tools = []string{"Bash"}
+	r.Permissions = []Permission{{Setting: scripts, Tools: []Call{{Call: "release_publish"}}}}
+	if got := Validate([]Role{r}, "design", Vocabulary{}); len(got) != 1 || got[0].Code != CodeGrant || !strings.Contains(got[0].Message, "plainly in the permissions entry for "+publishing) {
+		t.Errorf("release_publish under run_scripts: %v", got)
+	}
+	curator, _ := BaselineFor("design", "curate")
+	curator.Permissions = []Permission{{Setting: "roles.curator.permissions.publish_repos", Commands: []Call{outside("git push")}}}
+	if got := Validate([]Role{curator}, "design", Vocabulary{}); len(got) != 1 || !strings.Contains(got[0].Message, "permission publish_repos is the assistant's alone") {
+		t.Errorf("the curator's publish_repos: %v", got)
 	}
 }

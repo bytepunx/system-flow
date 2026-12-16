@@ -134,8 +134,8 @@ func TestAssistantIsABuiltinRole(t *testing.T) {
 	assisting := vocab
 	assisting.Reads = []string{"board", "doc_get", "doc_search", "item_get", "order_by_policy", "prime", "promote_candidates", "thread_get", "who_touches"}
 	assisting.Commands = append(slices.Clone(vocab.Commands), "block", "unblock", "touches", "thread resolve", "order", "plan", "checks run",
-		"kluster up", "kluster down", "kluster env", "kluster exec", "kluster log", "kluster deploy", "kluster promote", "kluster teardown", "import")
-	assisting.Tools = append(slices.Clone(vocab.Tools), "thread_resolve", "issue_new", "issue_bump", "plan", "kluster_deploy", "kluster_checks", "kluster_teardown")
+		"kluster up", "kluster down", "kluster env", "kluster exec", "kluster log", "kluster deploy", "kluster promote", "kluster teardown", "import", "release")
+	assisting.Tools = append(slices.Clone(vocab.Tools), "thread_resolve", "issue_new", "issue_bump", "plan", "kluster_deploy", "kluster_checks", "kluster_teardown", "release_publish")
 	if problems := Validate([]Role{r}, "plans", assisting); len(problems) != 0 {
 		t.Errorf("the baseline assistant against flai's names: %v", problems)
 	}
