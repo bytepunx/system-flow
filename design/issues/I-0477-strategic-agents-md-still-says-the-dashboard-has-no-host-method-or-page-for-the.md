@@ -2,11 +2,11 @@
 id: I-0477
 title: strategic-agents.md still says the dashboard has no host method or page for the assistant, below the paragraphs that describe both
 class: defect
-status: open
+status: closed
 count: 1
 first_reported: 2026-12-14T06:11:04Z
 last_reported: 2026-12-14T06:11:04Z
-updated: 2026-12-14T06:11:04Z
+updated: 2026-12-16T02:48:25Z
 usage:
   strategic:
     - kind: analyzer
@@ -44,3 +44,4 @@ design/system/strategic-agents.md line 1255, under "What the assistant does not 
 ## Remediation
 
 Found by the analysis in [2026-12-14-all.md](../analysis/2026-12-14-all.md).
+Closed 2026-12-16T02:48:25Z: S-0970: the sentence is gone from strategic-agents.md's "What the assistant does not do", whose section now says what the assistant does and how the dashboard reaches it
