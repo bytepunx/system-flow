@@ -1,6 +1,6 @@
 ---
 title: flai command reference
-updated: 2026-12-15
+updated: 2026-12-16
 status: active
 ---
 
@@ -514,7 +514,7 @@ Flags:
 
 Talk to the project's assistant from a shell: list, show, send to, and delete its conversations.
 
-The project's assistant is an agent you talk to about the project, or about an idea before it is an epic or a story (ADR-0373). It answers from the project's documents, work items, and threads through the flai MCP tools, says where each answer comes from, and asks before any write you did not ask for. The text below the marker of its role file, design/workflows/roles/assistant.md, is the project's own prompt for it.
+The project's assistant is an agent you talk to about the project, or about an idea before it is an epic or a story (ADR-0373). It answers from the project's documents, work items, and threads through the flai MCP tools, says where each answer comes from. It does what you ask, and what a task you gave it needs, through flai: it writes work items, threads, and issues, and asks when it is unsure. Working with the kluster, deployments, scripts, planning, promoting, and ordering need your permission, which you give for one message with flai assistant send --allow, or always with flai manifest set roles.assistant.permissions.&lt;permission&gt;=true or on the assistant's Settings tab in the dashboard. The text below the marker of its role file, design/workflows/roles/assistant.md, is the project's own prompt for it.
 
 Your conversations with it are kept in flai serve's state folder on this host, under assistant/&lt;project key&gt;, outside the repository: no commit, agent, or container sees them, and deleting one removes it from the host.
 
@@ -584,10 +584,21 @@ flai assistant list --json
 Send a message to the assistant, in a new conversation or one you name, and print its reply.
 
 ```text
-flai assistant send [--to <id>] <message...> [flags]
+flai assistant send [--to <id>] [--allow <permission>]... <message...> [flags]
 ```
 
 Sends &lt;message&gt;, its words joined with spaces, or standard input when it is -, to the project's assistant: in the conversation --to names, the id flai assistant list shows, or without --to in a new conversation, whose title is the message's first line. It runs the turn that answers in this process and waits for it, then prints the reply, and on standard error the conversation's id to go on with --to. A message to a conversation in which a turn runs waits for that turn to end first.
+
+```text
+--allow lets the assistant use a permission that is off in its settings
+(roles.assistant.permissions) for the turn that answers this message, and no
+later one; give it once for each, or several joined by commas:
+  use_kluster, manage_deployments, run_scripts, plan_backlog_epics,
+  plan_backlog_stories, set_cost_of_delay, finalize_drafts, promote_to_ready,
+  order_ready
+The conversation records what you allowed with your message. A name that is
+none of these is refused, and nothing is sent.
+```
 
 The turn runs on assistant.agent with your permissions through the project's HTTP MCP server, which must be running. When it fails, flai says so in the conversation, naming the turn's log; send prints that and exits 1. Ctrl-C stops the turn, which the conversation records as failed.
 
@@ -600,6 +611,7 @@ Examples:
 ```bash
 flai assistant send "What is in progress, and what holds it back?"
 flai assistant send --to c-20261212T100000Z-3fa2c1 "And which story is next?"
+flai assistant send --to c-20261212T100000Z-3fa2c1 --allow manage_deployments "Yes, deploy S-0042"
 flai assistant send - < question.md
 flai assistant send --json "Summarise the open threads"
 ```
@@ -608,6 +620,7 @@ Flags:
 
 | Flag | Meaning |
 |------|---------|
+| `--allow` strings | a permission of the assistant's to allow for this message alone, such as manage\_deployments; repeatable |
 | `--to` string | the id of the conversation to send to, as flai assistant list shows it; a new conversation when not given |
 
 #### flai assistant show
@@ -2410,6 +2423,10 @@ In an analyzer session, one flai serve starts with FLAI\_ROLE=analyze, the sessi
 
 In a curator session, one flai serve starts with FLAI\_ROLE=curate, the session's own calls are held to the digest (S-0431, ADR-0196, curator.md): besides what a sub-agent may do, the MCP tools inbox, activity\_log, thread\_open, thread\_reply, and wait\_for\_events, and flai digest harvest, new, and edit, and absorb, cited, and compact (S-0432, ADR-0199), which mark an entry absorbed, record each entry's citers, and compact the entries no one cited within digest.compact\_after. Edit, MultiEdit, Write, and NotebookEdit are refused on every file, as are flai digest seed, item\_new, item\_edit, item\_move, issue\_new, issue\_bump, and every other flai tool and command that writes, curate, analyze, and plan among them, and git's writes; each refusal says that the curator writes digest entries only with flai digest new, edit, absorb, cited, and compact. The curator's sub-agents are held as any sub-agent is.
 
+In an assistant turn, one flai starts with FLAI\_ROLE=assist, the session's own calls are held to assistant.md (ADR-0373, S-0970): besides what a sub-agent may do, it writes draft stories, epics, tasks, edits, threads, and issues, blocks and unblocks an item, sets touches, and moves an item to backlog. Each permission under roles.assistant.permissions in system-flow.yaml allows more, while it is on or while the operator allowed it for the message the turn answers: use\_kluster flai kluster up, down, env, exec, and log; manage\_deployments flai kluster deploy, promote, and teardown, flai checks run, and the MCP tools kluster\_deploy, kluster\_checks, and kluster\_teardown; run\_scripts a shell script run from a file, but the project's scripts/flai.sh, which needs none; plan\_backlog\_epics and plan\_backlog\_stories the planner on an epic or a story; set\_cost\_of\_delay cost of delay inputs; finalize\_drafts finalizing a draft and creating a story that is not one; promote\_to\_ready a move to ready; and order\_ready flai order --by &lt;policy&gt; --apply. What the operator allowed for one message is in FLAI\_ALLOW, names joined by commas, which flai sets on the turn's process and the guard reads in the hook's own environment, so that the assistant cannot allow itself anything. A refusal for want of a permission tells it to ask the operator for it in its answer. Whatever its permissions, the kluster program, the cluster's own kubeconfig, a file edit, git's writes, an acceptance, a release, and the host configuration are refused it.
+
+No sub-agent, and no session flai serve starts, runs flai assistant or asks flai hostapi for an assistant method (S-0970): the conversations are the operator's, and a message in one has the assistant act for them.
+
 No sub-agent, planner, orchestrator, analyzer, or curator starts the analyzer or the curator: the MCP tools analyze and curate and flai analyze and curate are refused to each, as the MCP tool plan is.
 
 Given a SubagentStart or SubagentStop hook's input, as hook\_event\_name says, it records the sub-agent (its agent\_id and agent\_type, and when it started) as running in the hook's session, or no longer, in .flai-cache/guard/&lt;session\_id&gt;.json in the project's main checkout, under a lock, since a layer's sub-agents start at once. It refuses neither and says nothing; a record it cannot write is warned of. In a story's agent's session, one flai serve starts with FLAI\_STORY and no FLAI\_ROLE, it refuses the agent's own wait\_for\_events while the session's record lists a sub-agent running and no unresolved thread is on the story or one of its tasks (S-0285): wait\_for\_events reports work items and threads, not sub-agents, so it would run to its timeout. The refusal names the running sub-agents and says to wait for one by launching it with the Agent tool's run\_in\_background set to false, which returns its result as the tool's result. With a thread on the story open, the agent waits on the designer, and the call passes and returns on the answer. A project, record, or threads it cannot read let the call through.
@@ -3348,6 +3365,15 @@ agent.auto_restarts (number, whole)
 agent.enabled (boolean; default true)
 agent.roles.explore.enabled (boolean; default true)
 agent.roles.verify.enabled (boolean; default true)
+roles.assistant.permissions.use_kluster (boolean; default false)
+roles.assistant.permissions.manage_deployments (boolean; default false)
+roles.assistant.permissions.run_scripts (boolean; default false)
+roles.assistant.permissions.plan_backlog_epics (boolean; default false)
+roles.assistant.permissions.plan_backlog_stories (boolean; default false)
+roles.assistant.permissions.set_cost_of_delay (boolean; default false)
+roles.assistant.permissions.finalize_drafts (boolean; default false)
+roles.assistant.permissions.promote_to_ready (boolean; default false)
+roles.assistant.permissions.order_ready (boolean; default false)
 agent.image.layer (text: a Dockerfile's path, such as images/agent/Dockerfile)
 agent.image.args.<NAME> (text: the layer's ARG <NAME>, such as GO_VERSION; not BASE)
 ```

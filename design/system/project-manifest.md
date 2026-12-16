@@ -139,6 +139,12 @@ roles:                                       # optional (S-0416): the settings o
       model: claude-sonnet-5
     permissions:                             # optional (S-0416): what it may do without the operator, as orchestration.permissions; each off when unset
       promote_to_ready: true
+  assistant:                                 # optional (S-0970): the operator's assistant's permissions; its agent is assistant.agent
+    permissions:                             # what it may always do for the operator; each off when unset. The first three are its alone
+      use_kluster: true
+      manage_deployments: true
+      run_scripts: true
+      promote_to_ready: true
 threads:                                     # optional (S-0498): when flai serve reminds the operator of a thread that awaits them
   remind_after: 4h                           # how long a thread may await the operator before they are reminded, a Go duration; default unset, no reminders
   remind_every: 24h                          # how often they are reminded again while it still awaits them, a Go duration; default 24h

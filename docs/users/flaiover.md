@@ -336,6 +336,7 @@ Assistant is where you talk to the project's assistant, the agent that answers y
 - **The chat** shows the conversation's messages in order, each with who wrote it, you, the assistant, or flai, and when. The assistant's replies are formatted as documents are. When a turn fails, flai says why in the chat.
 - **Starting a conversation.** Click **New conversation**, write your message in the box below the chat, and send it. The conversation then appears at the top of the list, titled from your first message.
 - **Sending.** Press Enter or click **Send** to send what you wrote; Shift+Enter starts a new line. The assistant answers one message at a time in each conversation, so while it answers, Send waits, and the box says the assistant is answering. What you type meanwhile stays in the box.
+- **Allowing something once.** When the assistant asks for a permission, such as to deploy, open **Allow for this message only** under the box, tick it, and send your answer. Each shows what it lets the assistant do and what can go wrong. It holds for that one message, which then shows what you allowed, and the next starts with nothing ticked. A yes in words alone does not open it. The list holds only permissions that are off; to stop being asked, turn one on for good in [the assistant's settings](#the-assistants-page), which the list links ([What the assistant may do for you](flai.md#what-the-assistant-may-do-for-you)).
 - **Answering.** A conversation the assistant is answering shows a pulsing dot on its tile. Its reply appears in the chat as it is written, marked writing…, and stays there once it is done.
 - **Unread.** A conversation with a reply you have not read shows a coloured dot on its tile, and its title in bold. Opening it marks it read, and the dot goes. The marks change as the assistant starts and ends its answers, with nothing to refresh.
 - **Deleting.** Right-click a conversation's tile, or press and hold it on a phone, and choose **Delete**. The page asks first, since a deleted conversation cannot be brought back. While the assistant is answering in it, Delete is greyed out and says to wait for the reply, then delete it.
@@ -556,6 +557,7 @@ On **Settings**:
 
 - **Enabled** turns the assistant on or off, as its tile on the [Agents](#agents) settings page does. It shows on while `assistant.agent.enabled` and the `assistant` host action are both on. It writes `assistant.agent.enabled` to `system-flow.yaml` with `flai manifest set` and commits it: off writes `false`, and on removes the key. Turned on while the `assistant` host action is off, it turns that action on first. Off, the assistant takes no turns and keeps its settings, and the host action stays as it is. The tab says the commit, or why flai refused, and the switch goes back to what the file holds.
 - **Harness** and **Model** show what the assistant runs on, read-only. The link beside them opens the assistant's tile on the [Agents](#agents) settings page, `/settings/agents#assistant`, which sets them.
+- **What it may always do for you** has a switch for each of the assistant's permissions, off until you turn it on: working with the kluster, managing deployments, running scripts, starting the planner, and the rest ([What the assistant may do for you](flai.md#what-the-assistant-may-do-for-you)). Each says what it lets the assistant do and what can go wrong. Turning one writes its `roles.assistant.permissions` key to `system-flow.yaml` and commits it, and holds from the assistant's next action. While one is off, the assistant asks, and you may allow it for one message. A flai on the host older than these permissions shows none.
 
 On **Prompt**:
 
@@ -570,7 +572,7 @@ On **Activity**:
 - **Activity** lists the assistant's runs, one for each conversation, its newest turn, newest first: those running and those that ended. Each shows its conversation, when it started and ended, how it went, its harness and model, and why it failed. The assistant keeps no activity document, so its runs have no cost.
 - **The pages** work as on a [role's Runs](#a-roles-page): 25 runs a page, "Runs 26–50 of 57" under them, **Previous** and **Next**, and **Runs a page** to pick 10, 25, 50, or 100, kept for the session with every agent's Runs.
 
-Every change on this page needs the `settings` host action for the project. While it is off, the Enabled switch and the prompt editor are disabled, and each tab says so and gives the command to run on the host, in the project: `flai serve enable settings`.
+Every change on this page needs the `settings` host action for the project. While it is off, the Settings switches and the prompt editor are disabled, and each tab says so and gives the command to run on the host, in the project: `flai serve enable settings`.
 
 The page reads the assistant again when it opens, and its settings when `system-flow.yaml` changes.
 
