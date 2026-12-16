@@ -1,9 +1,9 @@
 ---
 kind: curator
-accrued_cost: 544.0463
-accrued_seconds: 91504
-tasks_completed: 395
-last_run: 2026-12-15T22:32:57Z
+accrued_cost: 545.1197
+accrued_seconds: 91638
+tasks_completed: 396
+last_run: 2026-12-16T03:11:20Z
 ---
 
 # Curator activity
@@ -3170,3 +3170,11 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: D-0554, D-0632, D-0679, D-0721
 - Seconds: 245
 - Cost: 1.5207 USD, estimated
+
+### 2026-12-16T03:11:20Z
+
+- Summary: I merged S-0970 into D-0554 and D-0754, then absorbed D-0754 into `design/system/strategic-agents.md` § What it does for the operator, since S-0970 reversed it, and `flai digest compact` compacted D-0451, D-0649, and D-0650; I wrote no new entries, as S-0970's other decisions are already in ADR-0380 and I-0477 was only a stale sentence, and for absorption I checked only the design S-0970 changed, not every active entry; separately, the installed flai 1.122.7 fails `flai prime --role curate` and `flai check` on the `scripts` field S-0970 added to `design/workflows/roles/assistant.md`, so I read my conventions section directly, and this should last until a release carrying S-0970 is installed.
+- Trigger: accepted S-0970
+- Items: D-0451, D-0554, D-0649, D-0650, D-0754
+- Seconds: 134
+- Cost: 1.0734 USD, estimated

@@ -1,9 +1,9 @@
 ---
 kind: orchestrator
-accrued_cost: 2459.7439
-accrued_seconds: 1615071
-tasks_completed: 5359
-last_run: 2026-12-16T03:09:30Z
+accrued_cost: 2460.9302
+accrued_seconds: 1615339
+tasks_completed: 5368
+last_run: 2026-12-16T05:11:57Z
 ---
 
 # Orchestrator activity
@@ -37554,6 +37554,69 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Seconds: 139
 - Cost: 0.9400 USD, estimated
 
+### 2026-12-16T03:10:20Z
+
+- Summary: Published S-0970 under the threshold policy (count 1, at or over the threshold of 1; value 0 of 1000, S-0970 unvalued): flai 1.122.8 (flai/v1.122.8), flaiover 0.74.5 (flaiover/v0.74.5), and template 1.1.78. Pushed, no warnings.
+- Items: S-0970
+- Seconds: 50
+- Cost: 0.0418 USD, estimated
+
+### 2026-12-16T03:11:04Z
+
+- Summary: S-0970 is accepted and published. The Assistant can now act for the operator, with opt-in settings for the kluster, deployments and scripts.
+- Items: none
+- Seconds: 44
+- Cost: 0.3046 USD, estimated
+
+### 2026-12-16T03:12:21Z
+
+- Summary: Release-due S-0970: published nothing, since release_evaluate (threshold policy) gives count 0 of 1 and value 0 of 1000. S-0970 is already out in flai 1.122.8, flaiover 0.74.5, and template 1.1.78. flai prime --role orchestrate was refused: the host's flai 1.122.7 does not know the field scripts in design/workflows/roles/assistant.md, which flai 1.122.8 adds; I read strategic-agents.md with doc_get instead. S-0241, the only promote candidate (12.5/h), stays in backlog: it is blocked, as TH-1165 says.
+- Items: S-0970, S-0241
+- Seconds: 35
+- Cost: 0.1439 USD, estimated
+
+### 2026-12-16T03:12:44Z
+
+- Summary: S-0970 is already released, so I published nothing this run. An earlier run put it out in flai 1.122.8, flaiover 0.74.5 and template 1.1.78. The release policy now shows 0 accepted stories waiting, against a threshold of 1.
+- Items: none
+- Seconds: 23
+- Cost: 0.1098 USD, estimated
+
+### 2026-12-16T05:10:07Z
+
+- Summary: Answered TH-1488, citing design/conventions/work-management.md § When in doubt
+- Items: S-0971
+- Seconds: 10
+- Cost: 0.0685 USD, estimated
+
+### 2026-12-16T05:10:35Z
+
+- Summary: Approved planner-S-0971's plan on TH-1488 and resolved the thread: T-4111, then T-4112, unchanged, since they cover S-0971's three criteria (forecast 1h15m, value 37.50 USD a week, which orders nothing while the story is in progress). Left out the proposed flai board --search flag, which no criterion asks for, and the split of T-4112.
+- Items: S-0971, T-4111, T-4112, TH-1488
+- Seconds: 28
+- Cost: 0.0303 USD, estimated
+
+### 2026-12-16T05:11:04Z
+
+- Summary: I approved the plan for S-0971 (card search on the board) unchanged and resolved TH-1488. T-4111 adds the match in flai and is in progress. T-4112 then adds the search box below the epic filter.
+- Items: none
+- Seconds: 29
+- Cost: 0.1902 USD, estimated
+
+### 2026-12-16T05:11:29Z
+
+- Summary: Planned S-0971: nothing left to do. An earlier run approved the plan and resolved TH-1488 at 05:10:33Z, and T-4111 and T-4112 are unchanged since. The story is in progress (forecast 1h15m, value 37.50 USD a week, which orders nothing now). Did not promote S-0241, the only candidate (wsjf rank 1, 12.5/h): it is blocked, as TH-1165 says.
+- Items: S-0971, S-0241
+- Seconds: 21
+- Cost: 0.1453 USD, estimated
+
+### 2026-12-16T05:11:57Z
+
+- Summary: S-0971's plan needed nothing more from me, so I'm ending this run.
+- Items: none
+- Seconds: 28
+- Cost: 0.1519 USD, estimated
+
 ## Refusals
 
 ### 2026-10-06T22:33:18Z
@@ -38394,4 +38457,14 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 ### 2026-12-12T07:28:37Z
 
 - Call: `git show-ref`
+- Needs: none
+
+### 2026-12-16T03:11:58Z
+
+- Call: `git ls-remote --tags origin refs/tags/flai/v1.122.8 refs/tags/flaiover/v0.74.5`
+- Needs: none
+
+### 2026-12-16T03:12:09Z
+
+- Call: `flai serve agents`
 - Needs: none

@@ -2,7 +2,7 @@
 id: D-0554
 title: A story's agent works a task itself, not through a task sub-agent, when the task is a few lines in a file it has already read, since a hand-off would cost more reading than the edit
 kind: decision
-sources: [S-0649, S-0650, S-0653, S-0651, S-0652, S-0671, S-0703, S-0779, S-0730, S-0795, S-0819, S-0827, S-0835, S-0848, S-0854, S-0861, S-0906, S-0910, S-0929, S-0931, S-0932, S-0937, S-0934, S-0938, S-0933, S-0936, S-0939, S-0940, S-0942, S-0968, S-0969]
+sources: [S-0649, S-0650, S-0653, S-0651, S-0652, S-0671, S-0703, S-0779, S-0730, S-0795, S-0819, S-0827, S-0835, S-0848, S-0854, S-0861, S-0906, S-0910, S-0929, S-0931, S-0932, S-0937, S-0934, S-0938, S-0933, S-0936, S-0939, S-0940, S-0942, S-0968, S-0969, S-0970]
 topics: [delegation, code, testing]
 paths: [design/conventions/delegation.md]
 date: 2026-11-10
@@ -122,4 +122,6 @@ S-0968, which gave `orchestration.schedule` a frequency and added `orchestration
 
 S-0969, which made the move to review refuse a criterion neither ticked nor waived (ADR-0379), worked all six of its tasks itself and cited this entry, from its Decisions (`wip/archive/agents/S-0969.md`). It had planned to hand T-4105, the dashboard's task, to a sub-agent, and gave a second reason for not doing so: "foreground sub-agents run one after another with it, so handing it over saved no time (D-0554)."
 
-Sources: S-0649, S-0650, S-0653, S-0651, S-0652, S-0671, S-0703, S-0779, S-0730, S-0795, S-0819, S-0827, S-0835, S-0848, S-0854, S-0861, S-0906, S-0910, S-0929, S-0931, S-0932, S-0937, S-0934, S-0938, S-0933, S-0936, S-0939, S-0940, S-0942, S-0968, S-0969 (`wip/archive/agents/<story>.md`, Decisions).
+S-0970, which gave the operator's assistant its permissions (ADR-0380) in four tasks of one layer each, worked all four itself, from its Decisions (`wip/archive/agents/S-0970.md`): "The story's agent works them itself, since each rests on what was read for the one before." Its tasks were not a few lines each: the reason was the reading they share, as for S-0939.
+
+Sources: S-0649, S-0650, S-0653, S-0651, S-0652, S-0671, S-0703, S-0779, S-0730, S-0795, S-0819, S-0827, S-0835, S-0848, S-0854, S-0861, S-0906, S-0910, S-0929, S-0931, S-0932, S-0937, S-0934, S-0938, S-0933, S-0936, S-0939, S-0940, S-0942, S-0968, S-0969, S-0970 (`wip/archive/agents/<story>.md`, Decisions).
