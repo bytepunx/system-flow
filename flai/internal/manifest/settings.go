@@ -200,6 +200,10 @@ var assistantPermissionText = map[string][2]string{
 		"Lets the assistant clone a repository into a folder below one of this host's import folders, and import a repository there as a flai project, which flai serve then serves, as git clone and flai import do, without asking you each time.",
 		"It downloads what the repository holds and writes in it, and an import that commits, with --commit or --formula, runs the repository's own tests as you, on this machine.",
 	},
+	PermitPublishRepos: {
+		"Lets the assistant release and push this project's accepted work, as flai release --pending does while the push host action is on, and push any other repository on this host and add a remote to it, as git push and git remote add do, without asking you each time. It never forces a push or deletes a branch or a tag.",
+		"What it publishes reaches any remote your git credentials reach, and everyone who pulls from there, and cannot be taken back. The other repository's own pre-push hook runs as you, on this machine.",
+	},
 	PermitPlanBacklogEpics: {
 		"Lets the assistant start the planner on an epic, as flai plan does, without asking you each time.",
 		"The planner runs, and spends, on an epic, and its drafts fill the backlog.",

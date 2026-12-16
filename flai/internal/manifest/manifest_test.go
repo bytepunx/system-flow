@@ -2816,6 +2816,19 @@ func TestTheAssistantsPermissions(t *testing.T) {
 			}
 		}
 	}
+	// S-0974: each is a setting, off by default, with its meaning and risk, and
+	// may be allowed for one message
+	if !slices.Contains(AssistantOnly, PermitPublishRepos) {
+		t.Errorf("%s is not the assistant's alone: %v", PermitPublishRepos, AssistantOnly)
+	}
+	for _, name := range AssistantPermissions {
+		if s, ok := SettingFor(AssistantPermissionKey(name)); !ok || s.Default != "false" || s.Meaning == "" || s.Risk == "" {
+			t.Errorf("the setting of %s: %+v, %v", name, s, ok)
+		}
+		if got, err := CheckAllowed([]string{name}); err != nil || !slices.Equal(got, []string{name}) {
+			t.Errorf("%s allowed for a message: %v, %v", name, got, err)
+		}
+	}
 	for _, name := range AssistantOnly {
 		want := "is not read: only the assistant has that permission; set roles.assistant.permissions." + name + " instead"
 		m := loaded(t, []byte(top+"orchestration:\n  permissions:\n    "+name+": true\nroles:\n  reviewer:\n    permissions:\n      "+name+": true\n"))

@@ -64,6 +64,10 @@ type Permissions struct {
 	// below one of the host's import folders, and import one there as a flai
 	// project (S-0973).
 	ImportProjects bool `yaml:"import_projects,omitempty" json:"import_projects,omitempty"`
+	// PublishRepos lets the assistant publish this project's accepted work, as
+	// flai release --pending and release_publish do, and push another
+	// repository on the host and name its remotes (S-0974).
+	PublishRepos bool `yaml:"publish_repos,omitempty" json:"publish_repos,omitempty"`
 
 	// unknown are the keys under orchestration.permissions that name no
 	// permission, for Errors.
@@ -93,11 +97,12 @@ const (
 	PermitRunScripts        = "run_scripts"
 	PermitRunCommands       = "run_commands"
 	PermitImportProjects    = "import_projects"
+	PermitPublishRepos      = "publish_repos"
 )
 
 // AssistantOnly are the permissions only the assistant has: no key of
 // orchestration.permissions, nor of another role's, names one.
-var AssistantOnly = []string{PermitUseKluster, PermitManageDeployments, PermitRunScripts, PermitRunCommands, PermitImportProjects}
+var AssistantOnly = []string{PermitUseKluster, PermitManageDeployments, PermitRunScripts, PermitRunCommands, PermitImportProjects, PermitPublishRepos}
 
 // AssistantPermissions are the permissions of the operator's assistant, the
 // <p> of roles.assistant.permissions.<p>, in the order they are listed to
@@ -239,6 +244,8 @@ func (p Permissions) Allows(name string) bool {
 		return p.RunCommands
 	case PermitImportProjects:
 		return p.ImportProjects
+	case PermitPublishRepos:
+		return p.PublishRepos
 	}
 	return false
 }
