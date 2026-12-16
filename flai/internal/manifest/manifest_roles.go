@@ -57,6 +57,9 @@ type Permissions struct {
 	ManageDeployments bool `yaml:"manage_deployments,omitempty" json:"manage_deployments,omitempty"`
 	// RunScripts lets the assistant run a shell script from a file.
 	RunScripts bool `yaml:"run_scripts,omitempty" json:"run_scripts,omitempty"`
+	// RunCommands lets the assistant run shell commands that write files
+	// outside the temporary folder, in any folder on the host (S-0972).
+	RunCommands bool `yaml:"run_commands,omitempty" json:"run_commands,omitempty"`
 	// ImportProjects lets the assistant clone a repository into a folder
 	// below one of the host's import folders, and import one there as a flai
 	// project (S-0973).
@@ -88,12 +91,13 @@ const (
 	PermitUseKluster        = "use_kluster"
 	PermitManageDeployments = "manage_deployments"
 	PermitRunScripts        = "run_scripts"
+	PermitRunCommands       = "run_commands"
 	PermitImportProjects    = "import_projects"
 )
 
 // AssistantOnly are the permissions only the assistant has: no key of
 // orchestration.permissions, nor of another role's, names one.
-var AssistantOnly = []string{PermitUseKluster, PermitManageDeployments, PermitRunScripts, PermitImportProjects}
+var AssistantOnly = []string{PermitUseKluster, PermitManageDeployments, PermitRunScripts, PermitRunCommands, PermitImportProjects}
 
 // AssistantPermissions are the permissions of the operator's assistant, the
 // <p> of roles.assistant.permissions.<p>, in the order they are listed to
@@ -231,6 +235,8 @@ func (p Permissions) Allows(name string) bool {
 		return p.ManageDeployments
 	case PermitRunScripts:
 		return p.RunScripts
+	case PermitRunCommands:
+		return p.RunCommands
 	case PermitImportProjects:
 		return p.ImportProjects
 	}

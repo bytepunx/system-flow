@@ -593,9 +593,9 @@ Sends &lt;message&gt;, its words joined with spaces, or standard input when it i
 --allow lets the assistant use a permission that is off in its settings
 (roles.assistant.permissions) for the turn that answers this message, and no
 later one; give it once for each, or several joined by commas:
-  use_kluster, manage_deployments, run_scripts, import_projects,
-  plan_backlog_epics, plan_backlog_stories, set_cost_of_delay,
-  finalize_drafts, promote_to_ready, order_ready
+  use_kluster, manage_deployments, run_scripts, run_commands,
+  import_projects, plan_backlog_epics, plan_backlog_stories,
+  set_cost_of_delay, finalize_drafts, promote_to_ready, order_ready
 The conversation records what you allowed with your message. A name that is
 none of these is refused, and nothing is sent.
 ```
@@ -3368,6 +3368,7 @@ agent.roles.verify.enabled (boolean; default true)
 roles.assistant.permissions.use_kluster (boolean; default false)
 roles.assistant.permissions.manage_deployments (boolean; default false)
 roles.assistant.permissions.run_scripts (boolean; default false)
+roles.assistant.permissions.run_commands (boolean; default false)
 roles.assistant.permissions.import_projects (boolean; default false)
 roles.assistant.permissions.plan_backlog_epics (boolean; default false)
 roles.assistant.permissions.plan_backlog_stories (boolean; default false)
