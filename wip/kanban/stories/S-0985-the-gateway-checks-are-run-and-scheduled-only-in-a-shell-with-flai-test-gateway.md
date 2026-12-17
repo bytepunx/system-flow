@@ -6,7 +6,7 @@ title: The gateway checks are run and scheduled only in a shell, with flai test 
 status: ready
 owner: alex
 created: 2026-12-17T08:26:27Z
-updated: 2026-12-17T11:45:05Z
+updated: 2026-12-17T12:10:58Z
 transitions:
   - to: ready
     at: 2026-12-17T08:38:04Z
@@ -54,10 +54,10 @@ cost_of_delay:
   at: 2026-12-17T08:30:59Z
 forecast:
   duration: 1h41m
-  delivery: 2026-12-17T15:02:00Z
-  basis: "Its own forecast of 1h41m; 2nd in the pull order with an in-progress limit of 2, behind S-0988, S-0993 and S-0986."
+  delivery: 2026-12-17T15:01:00Z
+  basis: "Its own forecast of 1h41m; 1st in the pull order with an in-progress limit of 2, behind S-0986 and S-0993."
   by: flai
-  at: 2026-12-17T11:45:05Z
+  at: 2026-12-17T12:10:58Z
 finalized:
   by: system-flow
   at: 2026-12-17T08:37:53Z

@@ -6,7 +6,7 @@ title: The MCP server's flai falls behind a fresh flai publish again, so its tes
 status: ready
 owner: alex
 created: 2026-12-17T08:26:33Z
-updated: 2026-12-17T11:28:55Z
+updated: 2026-12-17T12:10:58Z
 transitions:
   - to: ready
     at: 2026-12-17T08:34:13Z
@@ -75,10 +75,10 @@ cost_of_delay:
   at: 2026-12-17T08:31:49Z
 forecast:
   duration: 1h
-  delivery: 2026-12-17T14:56:00Z
-  basis: "Its own forecast of 1h; 4th in the pull order with an in-progress limit of 2, behind S-0988, S-0992, S-0993, S-0986 and S-0985."
+  delivery: 2026-12-17T14:48:00Z
+  basis: "Its own forecast of 1h; 2nd in the pull order with an in-progress limit of 2, behind S-0986, S-0993 and S-0985."
   by: flai
-  at: 2026-12-17T11:28:55Z
+  at: 2026-12-17T12:10:58Z
 finalized:
   by: system-flow
   at: 2026-12-17T08:34:06Z
