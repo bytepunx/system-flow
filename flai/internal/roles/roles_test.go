@@ -1101,7 +1101,7 @@ func TestPublishingAndPushingAreTheAssistantsUnderPublishRepos(t *testing.T) {
 		{"a release named plainly", publishing, Call{Call: "flai release"}, CodeGrant + ": flai release reaches flai release any form but --evaluate, which no setting allows"},
 		{"a push under another setting", scripts, outside("git push"), CodeGrant + ": git push when outside-project is gated by publish_repos but is named under run_scripts"},
 		{"a release under no setting", "", pending, CodeGrant + ": flai release when pending-only is gated by publish_repos but is named outside any permission"},
-		{"another git command", publishing, outside("git fetch"), CodeGrant + ": git fetch names git, of which a role file grants only git clone, git push, git remote add, git add, git commit, git tag, to the assistant"},
+		{"another git command", publishing, outside("git reset"), CodeGrant + ": git reset names git, of which a role file grants only git clone, git push, git remote add, git add, git commit, git tag, git fetch, git ls-remote, git switch, git checkout, git merge, git pull, to the assistant"},
 		{"another command on remotes", publishing, outside("git remote set-url"), CodeGrant + ": git remote set-url names git"},
 		{"flai push", publishing, Call{Call: "flai push"}, CodeGrant + ": flai push is never granted"},
 		{"flai forge push", publishing, Call{Call: "flai forge push"}, CodeGrant + ": flai forge push is never granted"},
@@ -1142,8 +1142,9 @@ func TestPublishingAndPushingAreTheAssistantsUnderPublishRepos(t *testing.T) {
 }
 
 // S-0976: git add, git commit, and git tag are granted to the assistant
-// alone, in its permissions entry for commit_repos, and npm, pnpm, and yarn
-// publish in the one for publish_packages, each under outside-project;
+// alone, in its permissions entry for commit_repos, with git fetch,
+// ls-remote, switch, checkout, merge, and pull (S-0981), and npm, pnpm, and
+// yarn publish in the one for publish_packages, each under outside-project;
 // plainly, under another setting, or in another role's file each is
 // roles.grant, and neither permission grants the other's calls, or a push,
 // which share the condition.
@@ -1179,6 +1180,12 @@ func TestCommittingAndPublishingPackagesAreTheAssistantsEachUnderItsPermission(t
 		{"git add", "commit_repos", "publish_packages"},
 		{"git commit", "commit_repos", "publish_packages"},
 		{"git tag", "commit_repos", "publish_packages"},
+		{"git fetch", "commit_repos", "publish_packages"},
+		{"git ls-remote", "commit_repos", "publish_packages"},
+		{"git switch", "commit_repos", "publish_packages"},
+		{"git checkout", "commit_repos", "publish_packages"},
+		{"git merge", "commit_repos", "publish_packages"},
+		{"git pull", "commit_repos", "publish_packages"},
 		{"npm publish", "publish_packages", "commit_repos"},
 		{"pnpm publish", "publish_packages", "commit_repos"},
 		{"yarn publish", "publish_packages", "commit_repos"},

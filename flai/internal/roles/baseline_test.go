@@ -184,7 +184,8 @@ func TestAssistantIsABuiltinRole(t *testing.T) {
 }
 
 // S-0976: the assistant's role file grants git add, commit, and tag outside
-// the project under commit_repos, and npm, pnpm, and yarn publish there under
+// the project under commit_repos, with git fetch, ls-remote, switch,
+// checkout, merge, and pull (S-0981), and npm, pnpm, and yarn publish there under
 // publish_packages, and this project's own copy is the template's, as flai's
 // is (TestBaselineIsTheTemplatesRoles), but for its additions below the
 // marker.
@@ -194,7 +195,11 @@ func TestTheAssistantsCopiesGrantCommitsAndPackagesOutsideTheProject(t *testing.
 		t.Fatal("flai carries no assistant")
 	}
 	for perm, want := range map[string][]string{
-		CommitRepos:     {"git add when outside-project", "git commit when outside-project", "git tag when outside-project"},
+		CommitRepos: {
+			"git add when outside-project", "git commit when outside-project", "git tag when outside-project",
+			"git fetch when outside-project", "git ls-remote when outside-project", "git switch when outside-project",
+			"git checkout when outside-project", "git merge when outside-project", "git pull when outside-project",
+		},
 		PublishPackages: {"npm publish when outside-project", "pnpm publish when outside-project", "yarn publish when outside-project"},
 	} {
 		var got []string

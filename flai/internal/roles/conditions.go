@@ -354,7 +354,7 @@ var Conditions = []Cond{
 	{Name: "enqueue-as-self", Calls: []string{"flai queue add"}, Allows: "enqueuing a story for the merge queue as the role itself (--by <name>)", Permission: AcceptReviews},
 	{Name: CondUnderImportRoot, Calls: []string{GitClone, "flai import"}, Allows: "git clone into, or flai import of, a folder below one of the host's import folders, after .. and symbolic links are followed, the folder named by its full path (S-0973)", Permission: ImportProjects},
 	{Name: CondPendingOnly, Calls: []string{"flai release"}, Allows: "flai release --pending, a command of its own with no flag but --dry-run, --json, and --require-pending, which the push host action still holds (S-0974)", Permission: PublishRepos},
-	{Name: CondOutsideProject, Calls: []string{GitPush, GitRemoteAdd, GitAdd, GitCommit, GitTag, NpmPublish, PnpmPublish, YarnPublish}, Allows: "git push, git remote add, git add, git commit, and git tag in a repository other than this project's, its main checkout and every story's worktree, named with git -C and its full path; never a push that forces or deletes a ref (S-0974), a commit that amends or skips a hook, or a tag moved or deleted (S-0976); and npm publish, pnpm publish, and yarn publish of the package in a folder outside them, named by its full path (S-0976)", Permission: PublishRepos, Also: []string{CommitRepos, PublishPackages}},
+	{Name: CondOutsideProject, Calls: []string{GitPush, GitRemoteAdd, GitAdd, GitCommit, GitTag, GitFetch, GitLsRemote, GitSwitch, GitCheckout, GitMerge, GitPull, NpmPublish, PnpmPublish, YarnPublish}, Allows: "git push, git remote add, git add, git commit, and git tag in a repository other than this project's, its main checkout and every story's worktree, named with git -C and its full path; never a push that forces or deletes a ref (S-0974), a commit that amends or skips a hook, or a tag moved or deleted (S-0976); there too git fetch, ls-remote, switch, checkout of a new or detached branch, and fast-forward merge and pull to bring the clone up to date, never forcing, pruning, discarding local changes, or resetting a branch (S-0981); and npm publish, pnpm publish, and yarn publish of the package in a folder outside them, named by its full path (S-0976)", Permission: PublishRepos, Also: []string{CommitRepos, PublishPackages}},
 	{Name: "stale-figures", Events: []string{"edited"}, Allows: "only an edit of a backlog or ready story's goal, criteria, or touches when its forecast or cost of delay value is older than the edit, or of its cost of delay's inputs after its value, by someone other than a planner or the story's own agent (ADR-0250 §5)"},
 	{Name: "replan-agent", Events: []string{"accepted", "cancelled", "reordered"}, Allows: "only while planning.replan is agent, for each story whose delivery moved, in the order the replay moved them"},
 	{Name: "each-ready-story", Schedule: true, Allows: "once for every ready story, in pull order"},
@@ -369,8 +369,9 @@ const CondUnderImportRoot = "under-import-root"
 
 // CondPendingOnly is the condition that holds flai release to its --pending
 // form, and CondOutsideProject the one that holds a push, or a remote's
-// naming (S-0974), and a commit, what it stages, a tag, and a package's
-// publish (S-0976), to repositories other than this project's.
+// naming (S-0974), a commit, what it stages, a tag, and a package's publish
+// (S-0976), and a fetch, a switch, and a fast-forward that bring a clone up
+// to date (S-0981), to repositories other than this project's.
 const (
 	CondPendingOnly    = "pending-only"
 	CondOutsideProject = "outside-project"
@@ -379,9 +380,10 @@ const (
 // The git commands a role file may name: GitClone under CondUnderImportRoot
 // in the permissions entry for ImportProjects (S-0973), and, under
 // CondOutsideProject, GitPush and GitRemoteAdd in the one for PublishRepos
-// (S-0974) and GitAdd, GitCommit, and GitTag in the one for CommitRepos
-// (S-0976). Every role has git's reads, and no setting allows another of its
-// writes.
+// (S-0974) and GitAdd, GitCommit, and GitTag (S-0976), and GitFetch,
+// GitLsRemote, GitSwitch, GitCheckout, GitMerge, and GitPull (S-0981), in
+// the one for CommitRepos. Every role has git's reads, and no setting allows
+// another of its writes.
 const (
 	GitClone     = "git clone"
 	GitPush      = "git push"
@@ -389,10 +391,16 @@ const (
 	GitAdd       = "git add"
 	GitCommit    = "git commit"
 	GitTag       = "git tag"
+	GitFetch     = "git fetch"
+	GitLsRemote  = "git ls-remote"
+	GitSwitch    = "git switch"
+	GitCheckout  = "git checkout"
+	GitMerge     = "git merge"
+	GitPull      = "git pull"
 )
 
 // GitGrants are the git commands a role file may name.
-var GitGrants = []string{GitClone, GitPush, GitRemoteAdd, GitAdd, GitCommit, GitTag}
+var GitGrants = []string{GitClone, GitPush, GitRemoteAdd, GitAdd, GitCommit, GitTag, GitFetch, GitLsRemote, GitSwitch, GitCheckout, GitMerge, GitPull}
 
 // The package managers' commands a role file may name, each under
 // CondOutsideProject in the permissions entry for PublishPackages (S-0976).
@@ -517,6 +525,12 @@ var Gated = []Gate{
 	{GitAdd, CommitRepos, CondOutsideProject},
 	{GitCommit, CommitRepos, CondOutsideProject},
 	{GitTag, CommitRepos, CondOutsideProject},
+	{GitFetch, CommitRepos, CondOutsideProject},
+	{GitLsRemote, CommitRepos, CondOutsideProject},
+	{GitSwitch, CommitRepos, CondOutsideProject},
+	{GitCheckout, CommitRepos, CondOutsideProject},
+	{GitMerge, CommitRepos, CondOutsideProject},
+	{GitPull, CommitRepos, CondOutsideProject},
 	{NpmPublish, PublishPackages, CondOutsideProject},
 	{PnpmPublish, PublishPackages, CondOutsideProject},
 	{YarnPublish, PublishPackages, CondOutsideProject},
@@ -534,6 +548,7 @@ var PlainGated = []string{
 	"flai kluster deploy", "flai kluster promote", "flai kluster teardown",
 	"kluster_deploy", "kluster_checks", "kluster_teardown",
 	GitClone, "flai import", GitPush, GitRemoteAdd, GitAdd, GitCommit, GitTag,
+	GitFetch, GitLsRemote, GitSwitch, GitCheckout, GitMerge, GitPull,
 	NpmPublish, PnpmPublish, YarnPublish,
 }
 
@@ -572,6 +587,12 @@ var Never = []Forbidden{
 	{Call: GitAdd, Form: "in this project", Unless: []string{CondOutsideProject}},
 	{Call: GitCommit, Form: "in this project, or one that amends a commit or skips a hook", Unless: []string{CondOutsideProject}},
 	{Call: GitTag, Form: "in this project, or one that moves or deletes a tag", Unless: []string{CondOutsideProject}},
+	{Call: GitFetch, Form: "in this project, or one that forces or prunes", Unless: []string{CondOutsideProject}},
+	{Call: GitLsRemote, Form: "in this project", Unless: []string{CondOutsideProject}},
+	{Call: GitSwitch, Form: "in this project, or one that discards local changes or resets a branch", Unless: []string{CondOutsideProject}},
+	{Call: GitCheckout, Form: "in this project, or one that discards local changes, resets a branch, or checks out paths", Unless: []string{CondOutsideProject}},
+	{Call: GitMerge, Form: "in this project, or one that is not a fast-forward", Unless: []string{CondOutsideProject}},
+	{Call: GitPull, Form: "in this project, or one that forces, prunes, or is not a fast-forward", Unless: []string{CondOutsideProject}},
 	{Call: NpmPublish, Form: "in this project", Unless: []string{CondOutsideProject}},
 	{Call: PnpmPublish, Form: "in this project", Unless: []string{CondOutsideProject}},
 	{Call: YarnPublish, Form: "in this project", Unless: []string{CondOutsideProject}},
