@@ -6,7 +6,7 @@ title: A named harness of type container is not seen as container by the checks,
 status: backlog
 owner: alex
 created: 2026-12-17T08:26:38Z
-updated: 2026-12-17T10:12:30Z
+updated: 2026-12-17T11:01:40Z
 transitions: []
 tags: [cli]
 topics: [agents, harness]
@@ -67,10 +67,10 @@ cost_of_delay:
   at: 2026-12-17T08:37:23Z
 forecast:
   duration: 1h15m
-  delivery: 2026-12-17T19:48:00Z
-  basis: "Its own forecast of 1h15m; 12th in the pull order with an in-progress limit of 2, behind S-0981, S-0991, S-0988, S-0992, S-0993, S-0986, S-0985, S-0990, S-0994, S-0241, S-0982, S-0983 and S-0984."
+  delivery: 2026-12-17T20:09:00Z
+  basis: "Its own forecast of 1h15m; 11th in the pull order with an in-progress limit of 2, behind S-0981, S-0988, S-0992, S-0993, S-0986, S-0985, S-0990, S-0994, S-0241, S-0982, S-0983 and S-0984."
   by: flai
-  at: 2026-12-17T10:12:30Z
+  at: 2026-12-17T11:01:40Z
 finalized:
   by: alex
   at: 2026-12-17T08:27:00Z
