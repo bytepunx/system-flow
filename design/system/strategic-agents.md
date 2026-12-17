@@ -293,13 +293,13 @@ To enrich a story, the planner runs three commands, reviews what they print, and
 
 | Command | Prints | Code |
 |---------|--------|------|
-| `flai touches suggest <S-nnnn> [path...] [--min 2] [--limit 20]` | The files most often changed together with the story's touches | `cmd/touches.go`, `storygit.CommitFiles`, `planning.CoChanged` |
+| `flai touches suggest <S-nnnn> [path...] [--min 2] [--limit 20] [--refs <word>]...` | The files most often changed together with the story's touches, and with `--refs` the files that name each word | `cmd/touches.go`, `storygit.CommitFiles`, `planning.CoChanged`, `storygit.FilesNaming` |
 | `flai forecast <S-nnnn>` | A duration, a delivery, and a one-sentence basis | `cmd/forecast.go`, `planning.Forecast` |
 | `flai cod <E-nnnn\|S-nnnn>` | A cost of delay per week, and its basis | `cmd/cod.go`, `planning.CostOfDelay` |
 
 #### Touches from co-change
 
-The seeds are the story's touches, its own and those of its tasks not cancelled, read as a claim reads them (`Holds.Claim`: a sub-project's name or tag means its path), and the paths given. A story with no touches and no path given is refused.
+The seeds are the story's touches, its own and those of its tasks not cancelled, read as a claim reads them (`Holds.Claim`: a sub-project's name or tag means its path), and the paths given. A story with no touches and no path given is refused, unless `--refs` is given ([Touches from references](#touches-from-references-s-0988)).
 
 `CommitFiles` reads the main branch's history once, in the main checkout: commits that are not merges, renames not followed, paths from the project's root. Story branches are not read, so a commit is not counted on its branch and again after acceptance. Files under the wip folder are left out, since flai writes them. So are flai's own bookkeeping commits, whose files would otherwise seem to change with everything:
 
@@ -313,6 +313,16 @@ The seeds are the story's touches, its own and those of its tasks not cancelled,
 | Import | `chore: bring … under system-flow (flai import)` |
 
 A commit with no file left is dropped. A seed commit is one that changed a file under a seed: the file itself, or a folder that holds it. Every other file is counted by the seed commits it is in, with that count's share of them. Files counted at least `--min` times are kept, ordered by count, most first, then by path, and cut at `--limit` (0 keeps every one). The header names the seeds and how many of the commits are seed commits.
+
+#### Touches from references (S-0988)
+
+Co-change misses the callers of what a story removes. A file that names a key, field, flag, command, type, or function need not have changed with the code that defines it, so no seed commit counts it. Yet a story that removes or renames the name must change that file. S-0945 was planned with 37 touches and changed about 95 files: the callers of the providers map, the agent's provider key, and the command it removed were not among its touches ([I-0469](../issues/I-0469-a-planner-s-touches-for-a-removal-story-miss-the-callers-of-what-it-removes.md), [S-0945](../../wip/archive/kanban/stories/S-0945-a-harness-carries-its-own-provider-and-the-host-s-providers-map-and-an-agent-s.md)).
+
+`--refs <word>` lists those callers. It is repeatable, one word each. For each word, `storygit.FilesNaming` lists every tracked file of the main checkout that names it as a whole word (`git grep -l -w -F`), sorted, with paths from the project's root. The search keeps to the project's folder. It leaves out the folders flai writes: the wip folder, and the design folder's digest, analysis, and issues (`storygit.FlaiFolders`, [ADR-0284](../adrs/0284-the-touches-drift-leaves-out-the-folders-flai-writes-wip-and-the-design-folder.md)). An empty word is refused.
+
+The files are listed apart from the co-change list, after it. For each word the output gives `N files name <word>:` and each file indented two spaces, or `no tracked file outside the folders flai writes names <word>`. `--json` adds `refs`, a list of `{word, files}`, left out without `--refs`. With `--refs`, a story with no touches and no path is not refused: the co-change part says nothing was counted.
+
+The planner runs `--refs` on each key, field, flag, command, type, or function a story removes or renames. It keeps every file listed among the touches, or says under `### Planning` why one is left out.
 
 #### Forecast
 
@@ -361,6 +371,8 @@ Refused: an epic without inputs; a story without inputs that has no epic, or who
 #### What the planner writes
 
 The planner predicts the touches from what `touches suggest` lists, the story's goal and criteria, the design it links, and the code layout, and keeps every touch the story declares. It reviews the forecast and the value, adjusts a figure only with a stated reason, and writes the touches, the forecast's duration, delivery, and basis, and the cost of delay value through flai: `item_edit`, or `flai edit` and `flai touches`, which stamp `by` and `at` ([ADR-0074](../adrs/0074-work-items-carry-planning-data-a-story-s-draft-flag-an-epic-s-or-story-s-cost.md)). It never changes the operator's inputs.
+
+For a story that removes or renames a key, field, flag, command, type, or function, the planner runs `touches suggest --refs` on each such name. It keeps every file listed among the touches, or says under `### Planning` why one is left out, and the forecast counts those touches in the story's size ([Touches from references](#touches-from-references-s-0988)).
 
 It records why under a `### Planning` heading in the story's Notes: where each touch came from (declared, co-change, design, or layout) and why each figure stands or was adjusted. That heading is the planner's, rewritten on each run; the rest of the Notes is left as it was. The planner's start prompt, the convention's "As the planner", and `planner.md` say the same.
 

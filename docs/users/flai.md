@@ -861,6 +861,7 @@ flai works the touches, the forecast, and the cost of delay value out for you. T
 ```bash
 flai touches suggest S-0005                               # files often changed with its touches
 flai touches suggest S-0005 flai/cmd --min 3 --limit 10   # start from more paths, keep fewer files
+flai touches suggest S-0005 --refs providers              # also the files that name what it removes
 flai forecast S-0005                                      # how long, when done, and why
 flai cod E-0001                                           # an epic's cost of delay from its inputs
 flai cod S-0005 --json                                    # a story's, or its share of its epic's
@@ -874,6 +875,8 @@ design/system/flai-cli.md  67   45%
 docs/users/flai.md         61   41%
 docs/operators/index.md    53   35%
 ```
+
+A file that only names what a story removes never changes with it, so co-change misses it. Give `--refs` each key, field, flag, command, type, or function the story removes or renames, once per word. After the co-change list, flai lists every tracked file that names the word as a whole word, leaving out the wip folder and the design folder's digest, analysis, and issues. Each may be a caller the story must change: keep it among the story's touches, or say in the story's Notes why not. With `--refs`, a story with no touches yet is not refused, and `--json` adds `refs`, each word with its files.
 
 `flai forecast` sizes the story by its acceptance criteria and touches, and takes the median agent time per unit of size of the done stories most like it: the same nature, model, and size band, falling back to fewer of them until three stories match. For the delivery it plays out the board's pull order and in-progress limit from now. With fewer than three done stories to go on, it gives `planning.default_duration` and says so:
 
