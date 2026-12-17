@@ -6,7 +6,7 @@ title: flai guard refuses the assistant's shell write as run_commands off while 
 status: backlog
 owner: alex
 created: 2026-12-17T08:26:21Z
-updated: 2026-12-17T08:26:21Z
+updated: 2026-12-17T08:26:39Z
 transitions: []
 tags: []
 agent:
@@ -14,7 +14,9 @@ agent:
   model: claude-opus-5-5
   config:
     effort: high
-draft: true
+finalized:
+  by: alex
+  at: 2026-12-17T08:26:39Z
 ---
 # S-0980 flai guard refuses the assistant's shell write as run_commands off while the turn's note from flai lists run_commands as on in its settings
 
