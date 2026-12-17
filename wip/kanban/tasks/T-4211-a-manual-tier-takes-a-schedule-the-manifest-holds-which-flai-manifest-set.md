@@ -33,7 +33,7 @@ usage:
       output: 553
       cache_read: 4667368
       cache_write: 234909
-      cost: 1.9866
+      cost: 1.9867
 ---
 # T-4211 A manual tier takes a schedule the manifest holds, which flai manifest set writes and flai check validates
 

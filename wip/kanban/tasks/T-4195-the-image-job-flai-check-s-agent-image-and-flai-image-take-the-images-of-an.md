@@ -3,12 +3,15 @@ id: T-4195
 type: task
 nature: remediation
 title: The image job, flai check's agent.image, and flai image take the images of an agent's named container harness
-status: backlog
+status: cancelled
 parent: S-0995
 owner: alex
 created: 2026-12-17T08:34:21Z
-updated: 2026-12-17T08:34:21Z
-transitions: []
+updated: 2026-12-17T14:59:39Z
+transitions:
+  - to: cancelled
+    at: 2026-12-17T14:59:39Z
+    by: agent-S-0995
 stream: S-0995
 tags: [flai, images]
 touches: [flai/internal/agentimage/agentimage.go, flai/internal/serve/imagejob.go, flai/internal/serve/imagejob_test.go, flai/internal/check/image.go, flai/internal/check/image_test.go, flai/cmd/image.go, flai/cmd/image_test.go, docs/users/flai-reference.md]
@@ -37,3 +40,4 @@ Change the help text of `flai image` and `flai image status` from "on the contai
 - `flai test` on the files this task changed passes, `TestReferenceIsCurrent` among them.
 
 ## Notes
+- 2026-12-17T14:59:39Z: moved to cancelled: Folded into T-4194: changing agentimage.Needed's signature breaks its callers' build, so T-4194 could not close green without T-4195's call sites.

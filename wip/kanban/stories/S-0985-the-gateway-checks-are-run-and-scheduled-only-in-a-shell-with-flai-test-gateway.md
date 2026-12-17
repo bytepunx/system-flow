@@ -6,7 +6,7 @@ title: The gateway checks are run and scheduled only in a shell, with flai test 
 status: in-progress
 owner: alex
 created: 2026-12-17T08:26:27Z
-updated: 2026-12-17T14:25:30Z
+updated: 2026-12-17T14:53:03Z
 transitions:
   - to: ready
     at: 2026-12-17T08:38:04Z
@@ -16,7 +16,7 @@ transitions:
     by: agent-S-0985
 tags: [flai, flaiover, dashboard]
 topics: [testing, dashboard]
-touches: [design/adrs/README.md, flai/internal/manifest/manifest_tests.go, flai/internal/manifest/manifest_test.go, flai/internal/manifest/settings.go, flai/internal/manifest/settings_test.go, flai/internal/serve/tier_schedule.go, flai/internal/serve/tier_schedule_test.go, flai/internal/serve/serve.go, flai/internal/hostapi/writes_actions.go, flai/cmd/serve_actions_test.go, docs/users/flai-reference.md, flai/internal/hostapi/writes_host.go, flai/internal/hostapi/writes_describe.go, flai/internal/hostapi/writes_test.go, flaiover/src/lib/server/agent.ts, flaiover/src/routes/api/tests/+server.ts, flaiover/src/routes/api/tests/tests.test.ts, flaiover/src/routes/api/tests/run/+server.ts, flaiover/src/routes/ops/tests/+page.svelte, flaiover/src/routes/ops/tests/tests.svelte.test.ts, flaiover/src/lib/sitemenu.ts, flaiover/src/lib/sitemenu.test.ts, flaiover/src/lib/settings.ts, docs/operators/settings.md, docs/operators/index.md, docs/contributors/index.md, docs/users/flaiover.md, design/system/project-manifest.md, design/system/flaiover-dashboard.md, design/system/flai-cli.md, design/conventions/tooling.md, template/CHANGELOG.md, design/issues/I-0493-the-gateway-checks-are-run-and-scheduled-only-in-a-shell-with-flai-test-gateway.md, design/issues/summary.md, design/adrs/0391-a-manual-tier-is-run-from-the-dashboard-s-tests-page-and-on-a-schedule-the.md, flai/internal/manifest/manifest.go, flai/cmd/test.go, flai/cmd/test_test.go, flai/internal/tierrun/record.go, flai/internal/tierrun/record_test.go, flai/internal/guard/guard_tables.go]
+touches: [design/adrs/README.md, flai/internal/manifest/manifest_tests.go, flai/internal/manifest/manifest_test.go, flai/internal/manifest/settings.go, flai/internal/manifest/settings_test.go, flai/internal/serve/tier_schedule.go, flai/internal/serve/tier_schedule_test.go, flai/internal/serve/serve.go, flai/internal/hostapi/writes_actions.go, flai/cmd/serve_actions_test.go, docs/users/flai-reference.md, flai/internal/hostapi/writes_host.go, flai/internal/hostapi/writes_describe.go, flai/internal/hostapi/writes_test.go, flaiover/src/lib/server/agent.ts, flaiover/src/routes/api/tests/+server.ts, flaiover/src/routes/api/tests/tests.test.ts, flaiover/src/routes/api/tests/run/+server.ts, flaiover/src/routes/ops/tests/+page.svelte, flaiover/src/routes/ops/tests/tests.svelte.test.ts, flaiover/src/lib/sitemenu.ts, flaiover/src/lib/sitemenu.test.ts, flaiover/src/lib/settings.ts, docs/operators/settings.md, docs/operators/index.md, docs/contributors/index.md, docs/users/flaiover.md, design/system/project-manifest.md, design/system/flaiover-dashboard.md, design/system/flai-cli.md, design/conventions/tooling.md, design/issues/I-0493-the-gateway-checks-are-run-and-scheduled-only-in-a-shell-with-flai-test-gateway.md, design/issues/summary.md, design/adrs/0391-a-manual-tier-is-run-from-the-dashboard-s-tests-page-and-on-a-schedule-the.md, flai/internal/manifest/manifest.go, flai/cmd/test.go, flai/cmd/test_test.go, flai/internal/tierrun/record.go, flai/internal/tierrun/record_test.go, flai/internal/guard/guard_tables.go, design/conventions/code-quality.md, design/system/agent-adapters.md, docs/users/flai.md, flaiover/src/lib/server/tests.ts]
 agent:
   harness: claude-code
   model: claude-opus-5-5
@@ -24,13 +24,13 @@ agent:
     effort: high
 usage:
   source: log
-  seconds: 6311
+  seconds: 7580
   estimated: true
   priced_by: estimate
   turns:
     - day: 2026-12-17
-      ceremony: 1
-      work: 39
+      ceremony: 2
+      work: 49
   subagents:
     - type: explorer
       runs: 1
@@ -38,10 +38,10 @@ usage:
       cost: 0.3055
       last: 2026-12-17T12:41:02Z
     - type: general-purpose
-      runs: 4
-      calls: 180
-      cost: 7.6642
-      last: 2026-12-17T14:04:36Z
+      runs: 6
+      calls: 305
+      cost: 12.9605
+      last: 2026-12-17T14:26:42Z
   models:
     - model: claude-haiku-5-5
       input: 84
@@ -50,11 +50,11 @@ usage:
       cache_write: 146516
       cost: 0.3055
     - model: claude-opus-5-5
-      input: 448
-      output: 2656
-      cache_read: 27891788
-      cache_write: 1421825
-      cost: 11.8789
+      input: 726
+      output: 4227
+      cache_read: 42452924
+      cache_write: 1778621
+      cost: 17.9253
   strategic:
     - kind: planner
       seconds: 47
@@ -101,8 +101,8 @@ finalized:
 This story remediates [I-0493](../../../design/issues/I-0493-the-gateway-checks-are-run-and-scheduled-only-in-a-shell-with-flai-test-gateway.md), "The gateway checks are run and scheduled only in a shell, with flai test gateway and the host's own scheduler". The issue recommends no solution yet: propose one from its instances before building it.
 
 ## Acceptance criteria
-- [ ] The cause I-0493 describes no longer occurs, with a test that reproduces it where one fits
-- [ ] I-0493 is closed with `flai issue close I-0493 --reason` saying what fixed it
+- [x] The cause I-0493 describes no longer occurs, with a test that reproduces it where one fits
+- [x] I-0493 is closed with `flai issue close I-0493 --reason` saying what fixed it
 
 ## Tasks
 - T-4209 Decide in an ADR how a manual tier is run now from the dashboard and on a schedule flai serve keeps

@@ -1,9 +1,9 @@
 ---
 kind: curator
-accrued_cost: 565.9570
-accrued_seconds: 95252
-tasks_completed: 415
-last_run: 2026-12-17T14:01:21Z
+accrued_cost: 566.5503
+accrued_seconds: 95305
+tasks_completed: 416
+last_run: 2026-12-17T14:36:39Z
 ---
 
 # Curator activity
@@ -3330,3 +3330,11 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: D-0554
 - Seconds: 67
 - Cost: 0.8013 USD, estimated
+
+### 2026-12-17T14:36:39Z
+
+- Summary: I found nothing to take in. The only candidates since 2026-12-17T14:01:21Z were I-0468's cause and fix and S-0994's decisions. `design/system/project-manifest.md` now states that `flai agent set` keeps the `agent:` block's place and comments, and that a manifest with no block gets one after its last key. S-0994's other decisions are about how the story was run, not facts a later story needs. I wrote and merged no entries, absorbed none of the 102 active ones (since the last run the design changed in one line only, on `flai agent set`, which no active entry covers), and `flai digest compact` compacted none.
+- Trigger: accepted S-0994
+- Items: none
+- Seconds: 53
+- Cost: 0.5933 USD, estimated

@@ -33,7 +33,7 @@ usage:
       output: 534
       cache_read: 5372751
       cache_write: 408522
-      cost: 2.3428
+      cost: 2.3429
 ---
 # T-4214 flai serve runs a manual tier each time its schedule comes round, keeps the run, and tells the operator when it fails
 

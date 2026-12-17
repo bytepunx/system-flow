@@ -3,10 +3,10 @@ id: S-0982
 type: story
 nature: improvement
 title: The operator records an issue, or another occurrence of one, only in a shell, with flai issue
-status: in-progress
+status: done
 owner: alex
 created: 2026-12-17T08:26:24Z
-updated: 2026-12-17T14:34:54Z
+updated: 2026-12-17T14:59:58Z
 transitions:
   - to: ready
     at: 2026-12-17T14:34:42Z
@@ -14,6 +14,12 @@ transitions:
   - to: in-progress
     at: 2026-12-17T14:34:54Z
     by: agent-S-0982
+  - to: review
+    at: 2026-12-17T14:58:25Z
+    by: agent-S-0982
+  - to: done
+    at: 2026-12-17T14:59:58Z
+    by: orchestrator
 tags: [dashboard]
 topics: [issues, dashboard]
 touches: [flaiover/src/lib/issues.ts, flaiover/src/lib/issues.test.ts, flaiover/src/routes/api/issues/+server.ts, flaiover/src/routes/api/issues/issues.test.ts, "flaiover/src/routes/api/issues/[id]/bump/+server.ts", "flaiover/src/routes/api/issues/[id]/close/+server.ts", flaiover/src/lib/components/IssueReport.svelte, flaiover/src/lib/components/IssueReport.svelte.test.ts, flaiover/src/lib/components/IssueActions.svelte, flaiover/src/lib/components/IssueActions.svelte.test.ts, design/components/flaiover/src/lib/components/IssueReport.examples.json, design/components/flaiover/src/lib/components/IssueActions.examples.json, "flaiover/src/routes/docs/[...path]/+page.svelte", flaiover/src/routes/docs/docs.svelte.test.ts, design/system/flaiover-dashboard.md, docs/users/flaiover.md, docs/users/index.md, docs/operators/index.md, design/issues/I-0496-the-operator-records-an-issue-or-another-occurrence-of-one-only-in-a-shell-with.md, design/issues/summary.md]
@@ -23,9 +29,26 @@ agent:
   config:
     effort: high
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 1418
+  priced_by: harness
+  turns:
+    - day: 2026-12-17
+      ceremony: 3
+      work: 51
+  subagents:
+    - type: general-purpose
+      runs: 4
+      calls: 77
+      cost: 2.3474
+      last: 2026-12-17T14:53:14Z
+  models:
+    - model: claude-opus-5-5
+      input: 282
+      output: 78307
+      cache_read: 18993354
+      cache_write: 585370
+      cost: 9.21
   strategic:
     - kind: planner
       seconds: 54
@@ -78,8 +101,8 @@ finalized:
 This story remediates [I-0496](../../../design/issues/I-0496-the-operator-records-an-issue-or-another-occurrence-of-one-only-in-a-shell-with.md), "The operator records an issue, or another occurrence of one, only in a shell, with flai issue". The issue recommends no solution yet: propose one from its instances before building it.
 
 ## Acceptance criteria
-- [ ] The cause I-0496 describes no longer occurs, with a test that reproduces it where one fits
-- [ ] I-0496 is closed with `flai issue close I-0496 --reason` saying what fixed it
+- [x] The cause I-0496 describes no longer occurs, with a test that reproduces it where one fits
+- [x] I-0496 is closed with `flai issue close I-0496 --reason` saying what fixed it
 
 ## Tasks
 - T-4155 Add the dashboard routes that file, bump, and close an issue through flai's host methods
@@ -109,3 +132,12 @@ Forecast: 2h. `flai forecast` gave 43m, from size 22, with 2 criteria and 20 tou
 Cost of delay: 50 USD a week. `flai cod` works it out from the input the orchestrator set on TH-1507, `penalty_per_week: 50`, the figure recommended there. It stands unchanged: I-0496 is operator friction with no story blocked, as S-0978's was at the same figure.
 
 No `after`: S-0982 reads nothing another open story writes. S-0983, S-0984, and S-0985 each remove their own row from the same table in `docs/operators/index.md`. A trial merge judges that overlap.
+
+### Accepted by the orchestrator
+
+- Verified: 4ac686af2403430ff55b10f3c00651da702d5f8a
+- At: 2026-12-17T14:59:58Z
+
+Verdict: pass
+- 1: flaiover/src/lib/issues.ts, flaiover/src/routes/api/issues/+server.ts, flaiover/src/routes/api/issues/[id]/bump/+server.ts, flaiover/src/routes/api/issues/[id]/close/+server.ts, flaiover/src/lib/components/IssueReport.svelte, flaiover/src/lib/components/IssueActions.svelte, flaiover/src/routes/docs/[...path]/+page.svelte, flaiover/src/lib/issues.test.ts, flaiover/src/routes/api/issues/issues.test.ts, flaiover/src/lib/components/IssueReport.svelte.test.ts, flaiover/src/lib/components/IssueActions.svelte.test.ts, flaiover/src/routes/docs/docs.svelte.test.ts
+- 2: design/issues/I-0496-the-operator-records-an-issue-or-another-occurrence-of-one-only-in-a-shell-with.md, design/issues/summary.md

@@ -3,16 +3,37 @@ id: T-4171
 type: task
 nature: improvement
 title: Close I-0496 with the reason that the dashboard now files, bumps, and closes issues
-status: backlog
+status: done
 parent: S-0982
 owner: alex
 created: 2026-12-17T08:31:23Z
-updated: 2026-12-17T08:31:23Z
-transitions: []
+updated: 2026-12-17T14:54:51Z
+transitions:
+  - to: ready
+    at: 2026-12-17T14:54:45Z
+    by: agent-S-0982
+  - to: in-progress
+    at: 2026-12-17T14:54:45Z
+    by: agent-S-0982
+  - to: done
+    at: 2026-12-17T14:54:51Z
+    by: agent-S-0982
 stream: S-0982
 tags: [dashboard]
 touches: [design/issues/I-0496-the-operator-records-an-issue-or-another-occurrence-of-one-only-in-a-shell-with.md, design/issues/summary.md]
 after: [T-4166]
+usage:
+  source: log
+  seconds: 6
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 14
+      output: 3807
+      cache_read: 923482
+      cache_write: 28461
+      cost: 0.4478
 ---
 # T-4171 Close I-0496 with the reason that the dashboard now files, bumps, and closes issues
 

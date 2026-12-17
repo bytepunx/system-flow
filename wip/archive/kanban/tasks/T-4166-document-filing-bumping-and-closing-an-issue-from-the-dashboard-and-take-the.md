@@ -3,16 +3,37 @@ id: T-4166
 type: task
 nature: improvement
 title: Document filing, bumping, and closing an issue from the dashboard, and take the step off the shell list
-status: backlog
+status: done
 parent: S-0982
 owner: alex
 created: 2026-12-17T08:31:18Z
-updated: 2026-12-17T08:31:18Z
-transitions: []
+updated: 2026-12-17T14:54:26Z
+transitions:
+  - to: ready
+    at: 2026-12-17T14:53:00Z
+    by: agent-S-0982
+  - to: in-progress
+    at: 2026-12-17T14:53:01Z
+    by: agent-S-0982
+  - to: done
+    at: 2026-12-17T14:54:26Z
+    by: agent-S-0982
 stream: S-0982
 tags: [dashboard, docs]
 touches: [design/system/flaiover-dashboard.md, docs/users/flaiover.md, docs/users/index.md, docs/operators/index.md]
 after: [T-4156, T-4158]
+usage:
+  source: log
+  seconds: 85
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 28
+      output: 7658
+      cache_read: 1857365
+      cache_write: 57243
+      cost: 0.9007
 ---
 # T-4166 Document filing, bumping, and closing an issue from the dashboard, and take the step off the shell list
 

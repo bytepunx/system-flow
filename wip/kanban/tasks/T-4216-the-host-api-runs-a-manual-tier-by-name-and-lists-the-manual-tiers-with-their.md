@@ -24,7 +24,7 @@ touches: [flai/cmd/test.go, flai/cmd/test_test.go, flai/internal/hostapi/writes_
 after: [T-4214]
 usage:
   source: log
-  seconds: 1271
+  seconds: 1274
   estimated: true
   priced_by: estimate
   models:
@@ -33,7 +33,7 @@ usage:
       output: 701
       cache_read: 8939084
       cache_write: 393795
-      cost: 3.782
+      cost: 3.7822
 ---
 # T-4216 The host API runs a manual tier by name and lists the manual tiers with their schedule and last run
 

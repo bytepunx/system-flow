@@ -1,9 +1,9 @@
 ---
 kind: orchestrator
-accrued_cost: 2488.2207
-accrued_seconds: 1621513
-tasks_completed: 5568
-last_run: 2026-12-17T14:35:58Z
+accrued_cost: 2488.6542
+accrued_seconds: 1621597
+tasks_completed: 5572
+last_run: 2026-12-17T14:37:44Z
 ---
 
 # Orchestrator activity
@@ -39016,6 +39016,34 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: S-0994
 - Seconds: 55
 - Cost: 0.1422 USD, estimated
+
+### 2026-12-17T14:36:26Z
+
+- Summary: Published flai 1.127.10 → 1.127.11 (tag flai/v1.127.11, pushed) with S-0994. Policy threshold: 1 story pending, at the count threshold of 1; value 5 of 1000 USD/week.
+- Items: S-0994
+- Seconds: 28
+- Cost: 0.0370 USD, estimated
+
+### 2026-12-17T14:36:52Z
+
+- Summary: I accepted S-0994 and published it as flai 1.127.11. The ready column, which was empty, now has stories again.
+- Items: none
+- Seconds: 26
+- Cost: 0.2346 USD, estimated
+
+### 2026-12-17T14:37:21Z
+
+- Summary: Release-due on S-0994: did not publish. release_evaluate (threshold, value 1000 USD or count 1) reports count 0, value 0, nothing pending: S-0994's acceptance is already covered by a release.
+- Items: S-0994
+- Seconds: 7
+- Cost: 0.0787 USD, estimated
+
+### 2026-12-17T14:37:44Z
+
+- Summary: I published nothing for S-0994 because no release is due. Under the threshold policy a release needs 1 accepted story or 1000 USD, and `release_evaluate` finds 0 stories and 0 USD waiting. That means another release already covers S-0994's acceptance. I logged the decision in `wip/agents/orchestrator.md`.
+- Items: none
+- Seconds: 23
+- Cost: 0.0832 USD, estimated
 
 ## Refusals
 

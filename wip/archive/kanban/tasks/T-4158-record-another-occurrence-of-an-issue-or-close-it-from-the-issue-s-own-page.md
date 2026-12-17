@@ -3,16 +3,37 @@ id: T-4158
 type: task
 nature: improvement
 title: Record another occurrence of an issue, or close it, from the issue's own page
-status: backlog
+status: done
 parent: S-0982
 owner: alex
 created: 2026-12-17T08:31:06Z
-updated: 2026-12-17T08:31:06Z
-transitions: []
+updated: 2026-12-17T14:52:43Z
+transitions:
+  - to: ready
+    at: 2026-12-17T14:46:43Z
+    by: agent-S-0982
+  - to: in-progress
+    at: 2026-12-17T14:46:43Z
+    by: agent-S-0982
+  - to: done
+    at: 2026-12-17T14:52:43Z
+    by: agent-S-0982
 stream: S-0982
 tags: [dashboard]
 touches: [flaiover/src/lib/components/IssueActions.svelte, flaiover/src/lib/components/IssueActions.svelte.test.ts, design/components/flaiover/src/lib/components/IssueActions.examples.json, "flaiover/src/routes/docs/[...path]/+page.svelte", flaiover/src/routes/docs/docs.svelte.test.ts]
 after: [T-4155, T-4156]
+usage:
+  source: log
+  seconds: 360
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 35
+      output: 9721
+      cache_read: 2357823
+      cache_write: 72667
+      cost: 1.1433
 ---
 # T-4158 Record another occurrence of an issue, or close it, from the issue's own page
 

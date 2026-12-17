@@ -3,16 +3,37 @@ id: T-4220
 type: task
 nature: improvement
 title: Close I-0493 with flai issue close, saying a manual tier now runs and is scheduled from the Tests page
-status: backlog
+status: done
 parent: S-0985
 owner: alex
 created: 2026-12-17T08:37:51Z
-updated: 2026-12-17T08:37:51Z
-transitions: []
+updated: 2026-12-17T14:46:39Z
+transitions:
+  - to: ready
+    at: 2026-12-17T14:46:33Z
+    by: agent-S-0985
+  - to: in-progress
+    at: 2026-12-17T14:46:34Z
+    by: agent-S-0985
+  - to: done
+    at: 2026-12-17T14:46:39Z
+    by: agent-S-0985
 stream: S-0985
 tags: [issues]
 touches: [design/issues/I-0493-the-gateway-checks-are-run-and-scheduled-only-in-a-shell-with-flai-test-gateway.md, design/issues/summary.md]
 after: [T-4218, T-4219]
+usage:
+  source: log
+  seconds: 1
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-5
+      input: 2
+      output: 24
+      cache_read: 64682
+      cache_write: 201
+      cost: 0.0263
 ---
 # T-4220 Close I-0493 with flai issue close, saying a manual tier now runs and is scheduled from the Tests page
 

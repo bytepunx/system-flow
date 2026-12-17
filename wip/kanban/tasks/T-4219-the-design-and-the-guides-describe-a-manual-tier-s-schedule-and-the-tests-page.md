@@ -3,11 +3,11 @@ id: T-4219
 type: task
 nature: improvement
 title: The design and the guides describe a manual tier's schedule and the Tests page, and drop the hand-written cron and systemd timer
-status: in-progress
+status: done
 parent: S-0985
 owner: alex
 created: 2026-12-17T08:37:39Z
-updated: 2026-12-17T14:25:57Z
+updated: 2026-12-17T14:44:27Z
 transitions:
   - to: ready
     at: 2026-12-17T14:25:57Z
@@ -15,10 +15,25 @@ transitions:
   - to: in-progress
     at: 2026-12-17T14:25:57Z
     by: agent-S-0985
+  - to: done
+    at: 2026-12-17T14:44:27Z
+    by: agent-S-0985
 stream: S-0985
 tags: [docs]
-touches: [docs/operators/index.md, docs/contributors/index.md, docs/users/flaiover.md, design/system/project-manifest.md, design/system/flaiover-dashboard.md, design/system/flai-cli.md, design/conventions/tooling.md, template/CHANGELOG.md]
+touches: [docs/operators/index.md, docs/contributors/index.md, docs/users/flaiover.md, design/system/project-manifest.md, design/system/flaiover-dashboard.md, design/system/flai-cli.md, design/conventions/tooling.md, design/conventions/code-quality.md, design/system/agent-adapters.md, docs/users/flai.md, flaiover/src/lib/server/tests.ts]
 after: [T-4216]
+usage:
+  source: log
+  seconds: 1110
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-5
+      input: 148
+      output: 844
+      cache_read: 8208323
+      cache_write: 173977
+      cost: 3.397
 ---
 # T-4219 The design and the guides describe a manual tier's schedule and the Tests page, and drop the hand-written cron and systemd timer
 

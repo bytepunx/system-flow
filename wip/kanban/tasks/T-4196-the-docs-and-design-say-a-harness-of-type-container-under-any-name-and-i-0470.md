@@ -7,12 +7,12 @@ status: backlog
 parent: S-0995
 owner: alex
 created: 2026-12-17T08:34:29Z
-updated: 2026-12-17T08:34:29Z
+updated: 2026-12-17T14:59:39Z
 transitions: []
 stream: S-0995
 tags: [docs, issues]
 touches: [docs/users/flai.md, docs/operators/runbooks/agent-container.md, design/system/flai-cli.md, design/issues/I-0470-a-named-harness-of-type-container-is-not-seen-as-container-by-the-checks-the.md, design/issues/summary.md]
-after: [T-4195]
+after: [T-4194]
 ---
 # T-4196 The docs and design say a harness of type container under any name, and I-0470 is closed
 

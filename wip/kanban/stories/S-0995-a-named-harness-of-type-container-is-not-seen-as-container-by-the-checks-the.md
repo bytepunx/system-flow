@@ -3,14 +3,17 @@ id: S-0995
 type: story
 nature: remediation
 title: A named harness of type container is not seen as container by the checks, the verify job, or the image list, which compare the harness name to container
-status: ready
+status: in-progress
 owner: alex
 created: 2026-12-17T08:26:38Z
-updated: 2026-12-17T14:35:39Z
+updated: 2026-12-17T14:59:43Z
 transitions:
   - to: ready
     at: 2026-12-17T14:34:42Z
     by: orchestrator
+  - to: in-progress
+    at: 2026-12-17T14:58:29Z
+    by: agent-S-0995
 tags: [cli]
 topics: [agents, harness]
 touches: [flai/internal/serve/agents_harness.go, flai/internal/serve/checks.go, flai/internal/serve/checks_test.go, flai/internal/serve/verifyjob_container.go, flai/internal/serve/verifyjob_test.go, flai/internal/agentimage/agentimage.go, flai/internal/agentimage/status_test.go, flai/internal/config/config.go, flai/internal/config/config_test.go, flai/internal/serve/imagejob.go, flai/internal/serve/imagejob_test.go, flai/internal/check/image.go, flai/internal/check/image_test.go, flai/cmd/image.go, flai/cmd/image_test.go, docs/users/flai-reference.md, docs/users/flai.md, docs/operators/runbooks/agent-container.md, design/system/flai-cli.md, design/issues/I-0470-a-named-harness-of-type-container-is-not-seen-as-container-by-the-checks-the.md, design/issues/summary.md]
@@ -96,7 +99,7 @@ This story remediates [I-0470](../../../design/issues/I-0470-a-named-harness-of-
 
 ## Tasks
 - T-4192 flai serve's checks and close-out run in the container of an agent whose harness is of type container under any name
-- T-4194 agentimage.Needed judges each agent by its harness's type and takes the images of the harness it names
+- T-4194 agentimage.Needed takes each agent's named container harness's images, and the image job, flai check's agent.image, and flai image pass them
 - T-4195 The image job, flai check's agent.image, and flai image take the images of an agent's named container harness
 - T-4196 The docs and design say a harness of type container under any name, and I-0470 is closed
 
