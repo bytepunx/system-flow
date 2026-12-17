@@ -3367,6 +3367,8 @@ When the assistant needs one that is off, it ends its turn by asking for it by n
 - **For this message only.** Send your answer with `--allow <permission>`, once for each, or tick it under the message box on the dashboard's [Assistant page](flaiover.md#assistant). It holds for the turn that answers that message, and the conversation keeps what you allowed. A yes in words alone opens nothing.
 - **Always.** Turn it on, and the assistant stops asking: `flai manifest set roles.assistant.permissions.manage_deployments=true`, or its switch on the Settings tab of [the assistant's page](flaiover.md#the-assistants-page). `--unset` turns it off again.
 
+The assistant's permissions are read from the `system-flow.yaml` of the project the conversation is in, whether or not that project has a `design/workflows/roles/assistant.md` of its own. When the assistant is refused for a permission that is off, the refusal names that file: `..., which is off in <project>/system-flow.yaml`. If you turned the permission on in another file, the conversation is in another project.
+
 With a permission open, each works as follows:
 
 - **Running commands that change files** (`run_commands`, S-0972, [ADR-0382](../../design/adrs/0382-the-assistant-s-shell-commands-write-files-in-any-folder-only-while-run.md)). The assistant's shell commands may change files in any folder but `.git`, `.claude`, `.flai`, and `workflows/roles`, and never `system-flow.yaml`, `.mcp.json`, `.claude.json`, or `.gitconfig`: they hold its permissions, your host's settings, and git's records. Writes to the temporary folder need no permission, and neither does a program that writes files by itself, such as `npm install` or `make`.
