@@ -228,3 +228,4 @@ roles:
       set_cost_of_delay: true
       finalize_drafts: true
       promote_to_ready: true
+      order_ready: true
