@@ -23,16 +23,16 @@ tags: [cli]
 touches: [flai/cmd/guard.go, flai/cmd/guard_test.go]
 usage:
   source: log
-  seconds: 818
+  seconds: 819
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 8
-      output: 45
-      cache_read: 1019844
-      cache_write: 4723
-      cost: 0.4147
+      input: 10
+      output: 1888
+      cache_read: 1001077
+      cache_write: 28107
+      cost: 0.437
 ---
 # T-4197 flai guard reads a built-in role's roles.<name>.permissions from the manifest when the role is held to flai's baseline file
 

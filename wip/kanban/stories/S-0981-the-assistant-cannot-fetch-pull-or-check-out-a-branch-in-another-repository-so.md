@@ -3,14 +3,17 @@ id: S-0981
 type: story
 nature: improvement
 title: The assistant cannot fetch, pull, or check out a branch in another repository, so a stale clone has to be brought up to date by hand before it can commit a fix there
-status: ready
+status: in-progress
 owner: alex
 created: 2026-12-17T08:26:22Z
-updated: 2026-12-17T09:44:00Z
+updated: 2026-12-17T10:10:12Z
 transitions:
   - to: ready
     at: 2026-12-17T08:33:40Z
     by: assistant-c-20261217T082810Z-f9ac7c
+  - to: in-progress
+    at: 2026-12-17T10:10:12Z
+    by: agent-S-0981
 tags: [cli]
 topics: [assistant]
 touches: [flai/internal/guard/update.go, flai/internal/guard/update_test.go, flai/internal/guard/push.go, flai/internal/guard/commit.go, flai/internal/guard/guard.go, flai/internal/guard/guard_refusals.go, flai/internal/guard/guard_tables.go, flai/internal/guard/roles.go, flai/internal/guard/assist_test.go, flai/internal/roles/conditions.go, flai/internal/roles/conditions_test.go, flai/internal/roles/roles.go, flai/internal/roles/roles_test.go, flai/internal/roles/baseline_test.go, flai/internal/roles/baseline/assistant.md, design/workflows/roles/assistant.md, template/root/design/workflows/roles/assistant.md, design/workflows/roles/README.md, template/root/design/workflows/roles/README.md, flai/internal/manifest/settings.go, flai/cmd/guard.go, flai/cmd/guard_test.go, docs/users/flai-reference.md, docs/users/flai.md, docs/operators/settings.md, design/system/strategic-agents.md, design/system/project-manifest.md, design/system/flai-cli.md, design/adrs/README.md, template/CHANGELOG.md, design/issues/I-0499-the-assistant-cannot-fetch-pull-or-check-out-a-branch-in-another-repository-so.md, design/issues/summary.md]

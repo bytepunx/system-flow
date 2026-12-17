@@ -1,9 +1,9 @@
 ---
 kind: curator
-accrued_cost: 558.3709
-accrued_seconds: 94257
-tasks_completed: 406
-last_run: 2026-12-17T09:13:52Z
+accrued_cost: 559.3140
+accrued_seconds: 94325
+tasks_completed: 407
+last_run: 2026-12-17T09:45:16Z
 ---
 
 # Curator activity
@@ -3258,3 +3258,11 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: D-0538, D-0554, D-0612, D-0653, D-0762
 - Seconds: 281
 - Cost: 0.9179 USD, estimated
+
+### 2026-12-17T09:45:16Z
+
+- Summary: Wrote D-0763 (S-0987's decision to give a planner start that fails on the HTTP MCP server no planRetry exception); merged none; absorbed none; flai digest compact compacted D-0603 and D-0630.
+- Trigger: accepted S-0987
+- Items: D-0603, D-0630, D-0763
+- Seconds: 68
+- Cost: 0.9431 USD, estimated

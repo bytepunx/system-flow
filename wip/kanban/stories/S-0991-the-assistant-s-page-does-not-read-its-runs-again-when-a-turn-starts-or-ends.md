@@ -6,7 +6,7 @@ title: The assistant's page does not read its runs again when a turn starts or e
 status: in-progress
 owner: alex
 created: 2026-12-17T08:26:34Z
-updated: 2026-12-17T09:42:13Z
+updated: 2026-12-17T09:57:10Z
 transitions:
   - to: ready
     at: 2026-12-17T08:34:12Z
@@ -16,16 +16,34 @@ transitions:
     by: agent-S-0991
 tags: [flai, dashboard]
 topics: [assistant, dashboard]
-touches: [flai/internal/serve/serve.go, flai/internal/serve/agent_events.go, flai/internal/serve/role_test.go, flai/internal/serve/agent_events_test.go, flaiover/src/lib/server/agent.ts, flaiover/src/lib/server/agent.test.ts, flaiover/src/lib/roles.test.ts, design/system/strategic-agents.md, design/system/flaiover-dashboard.md, design/issues/I-0472-the-assistant-s-page-does-not-read-its-runs-again-when-a-turn-starts-or-ends.md]
+touches: [flai/internal/serve/serve.go, flai/internal/serve/agent_events.go, flai/internal/serve/role_test.go, flai/internal/serve/agent_events_test.go, flaiover/src/lib/server/agent.ts, flaiover/src/lib/server/agent.test.ts, flaiover/src/lib/roles.test.ts, design/system/strategic-agents.md, design/system/flaiover-dashboard.md, design/issues/I-0472-the-assistant-s-page-does-not-read-its-runs-again-when-a-turn-starts-or-ends.md, design/issues/summary.md]
 agent:
   harness: claude-code
   model: claude-opus-5-5
   config:
     effort: high
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 901
+  estimated: true
+  priced_by: estimate
+  turns:
+    - day: 2026-12-17
+      ceremony: 2
+      work: 27
+  subagents:
+    - type: general-purpose
+      runs: 2
+      calls: 24
+      cost: 0.4155
+      last: 2026-12-17T09:43:51Z
+  models:
+    - model: claude-opus-5-5
+      input: 116
+      output: 917
+      cache_read: 6963432
+      cache_write: 426080
+      cost: 2.9919
   strategic:
     - kind: planner
       seconds: 16

@@ -3,16 +3,37 @@ id: T-4202
 type: task
 nature: remediation
 title: The design and the users' guide say the guard reads a role's permissions from the project's manifest with the baseline role file too, and names it when one is off
-status: backlog
+status: done
 parent: S-0980
 owner: alex
 created: 2026-12-17T08:35:47Z
-updated: 2026-12-17T08:35:47Z
-transitions: []
+updated: 2026-12-17T09:47:19Z
+transitions:
+  - to: ready
+    at: 2026-12-17T09:46:55Z
+    by: agent-S-0980
+  - to: in-progress
+    at: 2026-12-17T09:46:55Z
+    by: agent-S-0980
+  - to: done
+    at: 2026-12-17T09:47:19Z
+    by: agent-S-0980
 stream: S-0980
 tags: [docs]
 touches: [design/system/strategic-agents.md, docs/users/flai.md]
 after: [T-4197, T-4199]
+usage:
+  source: log
+  seconds: 24
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 14
+      output: 2730
+      cache_read: 1447401
+      cache_write: 40638
+      cost: 0.6318
 ---
 # T-4202 The design and the users' guide say the guard reads a role's permissions from the project's manifest with the baseline role file too, and names it when one is off
 

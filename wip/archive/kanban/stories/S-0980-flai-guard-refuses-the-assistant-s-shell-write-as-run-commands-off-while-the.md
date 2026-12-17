@@ -3,10 +3,10 @@ id: S-0980
 type: story
 nature: remediation
 title: flai guard refuses the assistant's shell write as run_commands off while the turn's note from flai lists run_commands as on in its settings
-status: in-progress
+status: done
 owner: alex
 created: 2026-12-17T08:26:21Z
-updated: 2026-12-17T09:22:42Z
+updated: 2026-12-17T10:12:28Z
 transitions:
   - to: ready
     at: 2026-12-17T08:38:04Z
@@ -14,9 +14,15 @@ transitions:
   - to: in-progress
     at: 2026-12-17T09:07:21Z
     by: agent-S-0980
+  - to: review
+    at: 2026-12-17T10:10:07Z
+    by: agent-S-0980
+  - to: done
+    at: 2026-12-17T10:12:28Z
+    by: orchestrator
 tags: [cli]
 topics: [assistant]
-touches: [flai/cmd/guard.go, flai/cmd/guard_test.go, flai/internal/guard/roles.go, flai/internal/guard/assist.go, flai/internal/guard/assist_test.go, design/system/strategic-agents.md, docs/users/flai.md, design/issues/I-0500-flai-guard-refuses-the-assistant-s-shell-write-as-run-commands-off-while-the.md, design/issues/summary.md]
+touches: [flai/cmd/guard.go, flai/cmd/guard_test.go, flai/internal/guard/roles.go, flai/internal/guard/assist.go, flai/internal/guard/assist_test.go, design/system/strategic-agents.md, docs/users/flai.md, design/issues/I-0500-flai-guard-refuses-the-assistant-s-shell-write-as-run-commands-off-while-the.md, design/issues/summary.md, flai/cmd/guard_roles_test.go]
 agent:
   harness: claude-code
   model: claude-opus-5-5
@@ -24,19 +30,25 @@ agent:
     effort: high
 usage:
   source: log
-  seconds: 901
-  estimated: true
-  priced_by: estimate
+  seconds: 3776
+  priced_by: harness
   turns:
     - day: 2026-12-17
-      work: 22
+      ceremony: 1
+      work: 56
+  subagents:
+    - type: general-purpose
+      runs: 1
+      calls: 12
+      cost: 0.2753
+      last: 2026-12-17T09:22:55Z
   models:
     - model: claude-opus-5-5
-      input: 48
-      output: 313
-      cache_read: 4187064
-      cache_write: 244425
-      cost: 1.7936
+      input: 152
+      output: 29515
+      cache_read: 15649753
+      cache_write: 439395
+      cost: 6.8312
   strategic:
     - kind: planner
       seconds: 148
@@ -90,7 +102,7 @@ This story remediates [I-0500](../../../design/issues/I-0500-flai-guard-refuses-
 
 ## Acceptance criteria
 - [x] The cause I-0500 describes no longer occurs, with a test that reproduces it where one fits
-- [ ] I-0500 is closed with `flai issue close I-0500 --reason` saying what fixed it
+- [x] I-0500 is closed with `flai issue close I-0500 --reason` saying what fixed it
 
 ## Tasks
 - T-4197 flai guard reads a built-in role's roles.<name>.permissions from the manifest when the role is held to flai's baseline file
@@ -127,3 +139,12 @@ Forecast 45m, delivery 2026-12-17T13:46:00Z.
 - Delivery is flai's 13:32, moved by the 14 minutes added.
 
 Cost of delay 100 USD a week, as `flai cod` works it out from `penalty_per_week: 100`. The orchestrator set that input on TH-1503, as the planner recommended there. It matches S-0976 and S-0981, which also hold back the assistant's fix of an upstream repository a story is blocked on. The figure stands.
+
+### Accepted by the orchestrator
+
+- Verified: 022d21602a3ee23ec4afe43cd058244566aebf84
+- At: 2026-12-17T10:12:28Z
+
+Verdict: pass
+- 1: flai/cmd/guard.go, flai/cmd/guard_test.go, flai/cmd/guard_roles_test.go, flai/internal/guard/roles.go, flai/internal/guard/assist.go, flai/internal/guard/assist_test.go, design/system/strategic-agents.md, docs/users/flai.md
+- 2: design/issues/I-0500-flai-guard-refuses-the-assistant-s-shell-write-as-run-commands-off-while-the.md, design/issues/summary.md

@@ -3,11 +3,11 @@ id: T-4199
 type: task
 nature: remediation
 title: A role's refusal for a setting that is off names the manifest the guard read it from
-status: in-progress
+status: done
 parent: S-0980
 owner: alex
 created: 2026-12-17T08:35:39Z
-updated: 2026-12-17T09:08:41Z
+updated: 2026-12-17T09:46:36Z
 transitions:
   - to: ready
     at: 2026-12-17T09:08:41Z
@@ -15,21 +15,24 @@ transitions:
   - to: in-progress
     at: 2026-12-17T09:08:41Z
     by: agent-S-0980
+  - to: done
+    at: 2026-12-17T09:46:35Z
+    by: agent-S-0980
 stream: S-0980
 tags: [cli]
-touches: [flai/internal/guard/roles.go, flai/internal/guard/assist.go, flai/internal/guard/assist_test.go]
+touches: [flai/internal/guard/roles.go, flai/internal/guard/assist.go, flai/internal/guard/assist_test.go, flai/cmd/guard_roles_test.go]
 usage:
   source: log
-  seconds: 818
+  seconds: 2274
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 8
-      output: 45
-      cache_read: 1019844
-      cache_write: 4723
-      cost: 0.4147
+      input: 32
+      output: 6120
+      cache_read: 3245038
+      cache_write: 91110
+      cost: 1.4165
 ---
 # T-4199 A role's refusal for a setting that is off names the manifest the guard read it from
 

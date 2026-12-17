@@ -3,16 +3,37 @@ id: T-4204
 type: task
 nature: remediation
 title: Close I-0500 with flai issue close, saying the guard now reads the assistant's permissions from the manifest with flai's baseline role file too
-status: backlog
+status: done
 parent: S-0980
 owner: alex
 created: 2026-12-17T08:35:54Z
-updated: 2026-12-17T08:35:54Z
-transitions: []
+updated: 2026-12-17T09:47:31Z
+transitions:
+  - to: ready
+    at: 2026-12-17T09:47:25Z
+    by: agent-S-0980
+  - to: in-progress
+    at: 2026-12-17T09:47:26Z
+    by: agent-S-0980
+  - to: done
+    at: 2026-12-17T09:47:31Z
+    by: agent-S-0980
 stream: S-0980
 tags: [cli]
 touches: [design/issues/I-0500-flai-guard-refuses-the-assistant-s-shell-write-as-run-commands-off-while-the.md, design/issues/summary.md]
 after: [T-4202]
+usage:
+  source: log
+  seconds: 5
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 3
+      output: 560
+      cache_read: 297084
+      cache_write: 8341
+      cost: 0.1297
 ---
 # T-4204 Close I-0500 with flai issue close, saying the guard now reads the assistant's permissions from the manifest with flai's baseline role file too
 

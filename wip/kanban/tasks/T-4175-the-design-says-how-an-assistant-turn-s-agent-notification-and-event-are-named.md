@@ -3,16 +3,37 @@ id: T-4175
 type: task
 nature: remediation
 title: The design says how an assistant turn's agent notification and event are named, and I-0472 is closed
-status: backlog
+status: done
 parent: S-0991
 owner: alex
 created: 2026-12-17T08:31:57Z
-updated: 2026-12-17T08:31:57Z
-transitions: []
+updated: 2026-12-17T09:57:19Z
+transitions:
+  - to: ready
+    at: 2026-12-17T09:56:48Z
+    by: agent-S-0991
+  - to: in-progress
+    at: 2026-12-17T09:56:49Z
+    by: agent-S-0991
+  - to: done
+    at: 2026-12-17T09:57:19Z
+    by: agent-S-0991
 stream: S-0991
 tags: [docs]
 touches: [design/system/strategic-agents.md, design/system/flaiover-dashboard.md, design/issues/I-0472-the-assistant-s-page-does-not-read-its-runs-again-when-a-turn-starts-or-ends.md]
 after: [T-4173, T-4174]
+usage:
+  source: log
+  seconds: 23
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-5
+      input: 8
+      output: 154
+      cache_read: 1172591
+      cache_write: 7563
+      cost: 0.4778
 ---
 # T-4175 The design says how an assistant turn's agent notification and event are named, and I-0472 is closed
 
