@@ -7,7 +7,7 @@ count: 1
 cost: 1h
 first_reported: 2026-12-14T06:11:01Z
 last_reported: 2026-12-14T06:11:01Z
-updated: 2026-12-14T06:11:01Z
+updated: 2026-12-17T08:26:29Z
 usage:
   strategic:
     - kind: analyzer
@@ -47,3 +47,5 @@ Serve journal: auto-upgrade done 2026-12-09T02:25:53Z ("installed it and restart
 ## Remediation
 
 Found by the analysis in [2026-12-14-all.md](../analysis/2026-12-14-all.md).
+
+Story S-0987 remediates this issue, created from it at 2026-12-17T08:26:29Z.
