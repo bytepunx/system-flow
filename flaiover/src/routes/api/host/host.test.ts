@@ -240,4 +240,110 @@ describe('/api/host (S-0107)', () => {
 		expect(r.status).toBe(403);
 		expect((await r.json()).error).toContain('not enabled');
 	});
+
+	describe('starting flai host when the machine starts (S-0986, ADR-0390)', () => {
+		const autostart = {
+			platform: 'linux',
+			manager: 'systemd',
+			supported: true,
+			file: '/home/op/.config/systemd/user/flai-host.service',
+			installed: true,
+			enabled: true,
+			running: true,
+			command: ['/home/op/.flai/bin/flai', 'host', '--config', '/home/op/.flai/config.json'],
+			linger: true
+		};
+
+		it('passes on the service’s state with the running host', async () => {
+			script['host.status'] = { data: { running: true, status, autostart } };
+			script['project.info'] = { data: { host_actions: { host: true } } };
+			const body = await (await GET({} as never)).json();
+			expect(body).toMatchObject({ running: true, version: '1.9.0', autostart });
+		});
+
+		it('passes it on with no host running, when it matters most', async () => {
+			const off = { ...autostart, installed: false, enabled: false, running: false };
+			script['host.status'] = { data: { running: false, autostart: off } };
+			script['project.info'] = { data: {} };
+			expect(await (await GET({} as never)).json()).toMatchObject({
+				running: false,
+				reason: 'flai host is not running',
+				autostart: off
+			});
+		});
+
+		it('passes on the refusal and the step that remains where the platform has no service', async () => {
+			const refused = {
+				platform: 'linux',
+				supported: false,
+				refused: 'no systemd user manager answers',
+				remains: 'set systemd=true under [boot] in /etc/wsl.conf',
+				installed: false,
+				enabled: false,
+				running: false
+			};
+			script['host.status'] = { data: { running: true, status, autostart: refused } };
+			script['project.info'] = { data: {} };
+			expect((await (await GET({} as never)).json()).autostart).toEqual(refused);
+		});
+
+		it('leaves autostart out for a flai that does not report it', async () => {
+			script['host.status'] = { data: { running: true, status } };
+			script['project.info'] = { data: {} };
+			expect(await (await GET({} as never)).json()).not.toHaveProperty('autostart');
+		});
+
+		it('turns it on and off with host.autostart, answering the service’s state', async () => {
+			for (const enabled of [true, false]) {
+				asked = [];
+				const state = { ...autostart, installed: enabled, enabled, running: enabled };
+				script['host.autostart'] = { data: state };
+				const r = await post({ autostart: enabled });
+				expect(r.status).toBe(200);
+				expect(await r.json()).toMatchObject(state);
+				const sent = asked.filter((a) => a.method.startsWith('host.'));
+				expect(sent.map((a) => a.method)).toEqual(['host.autostart']);
+				expect(sent[0].params).toMatchObject({ enabled });
+				expect(String(sent[0].params.request_id)).toMatch(/^[0-9a-f-]{36}$/);
+			}
+		});
+
+		it('refuses an autostart that is not a boolean, asking nothing', async () => {
+			for (const value of ['true', 1, null, {}]) {
+				const r = await post({ autostart: value });
+				expect(r.status).toBe(400);
+				expect((await r.json()).error).toContain('autostart must be true or false');
+			}
+			// only the project's identity, which every answer carries, is asked
+			expect(asked.map((a) => a.method)).not.toContain('host.autostart');
+		});
+
+		it('answers with flai’s refusal, and the host action’s when it is off', async () => {
+			for (const error of [
+				new RepoError(403, 'the host action "host" is not enabled'),
+				new RepoError(422, 'no systemd user manager answers; set systemd=true in /etc/wsl.conf')
+			]) {
+				script['host.autostart'] = { error };
+				const r = await post({ autostart: true });
+				expect(r.status).toBe(error.status);
+				expect((await r.json()).error).toBe(error.message);
+			}
+		});
+
+		it('does not repeat turning it off when the connection is lost', async () => {
+			// disable stops the service's host, which may be the one this request came through
+			const sent: string[] = [];
+			const losing = (async (method: string) => {
+				if (method.startsWith('host.')) sent.push(method);
+				throw new AgentError(502, 'the host flai went away before it answered');
+			}) as unknown as Ask;
+			useRepo(new Repo('/nowhere', losing, async () => true));
+			try {
+				expect((await post({ autostart: false })).status).toBe(502);
+				expect(sent).toEqual(['host.autostart']);
+			} finally {
+				useRepo(new Repo('/nowhere', channel));
+			}
+		});
+	});
 });

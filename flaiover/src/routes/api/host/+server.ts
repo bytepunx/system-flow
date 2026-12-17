@@ -25,18 +25,45 @@ export type HostStatus = {
 	children: HostChild[];
 };
 
+/**
+ * The per-user service that starts flai host when the machine starts (S-0986, ADR-0390): what
+ * flai host status --json reports as autostart, and what flai host autostart enable or disable
+ * answers. refused and remains are set when the platform cannot run it; error, when flai could
+ * not read it; linger, on Linux, says whether it starts at boot rather than at the first login.
+ */
+export type HostAutostart = {
+	platform: string;
+	manager?: string;
+	supported: boolean;
+	refused?: string;
+	remains?: string;
+	file?: string;
+	installed: boolean;
+	enabled: boolean;
+	running: boolean;
+	command?: string[];
+	linger?: boolean;
+	linger_refused?: string;
+	error?: string;
+};
+
 /** What flai host status --json reports (S-0106), asked as host.status, a read. */
 export type HostReport = {
 	running: boolean;
 	status?: HostStatus;
 	/** A host that holds the machine's address for another config file. */
 	elsewhere?: { pid: number; version: string; config?: string };
+	/** Absent from a flai older than S-0986. */
+	autostart?: HostAutostart;
 };
 
-/** What GET answers: the host as it stands, or why there is none to show. */
-export type HostView =
-	| (HostStatus & { running: true; host_enabled: boolean })
-	| { running: false; reason: string; host_enabled: boolean };
+/**
+ * What GET answers: the host as it stands, or why there is none to show, and, whenever flai
+ * reports it, whether the machine starts the host, which matters most when none is running.
+ */
+export type HostView = { host_enabled: boolean; autostart?: HostAutostart } & (
+	(HostStatus & { running: true }) | { running: false; reason: string }
+);
 
 const ACTIONS = ['check', 'versions', 'start', 'stop', 'restart', 'upgrade'] as const;
 type Action = (typeof ACTIONS)[number];
@@ -60,11 +87,14 @@ export const GET: RequestHandler = () =>
 			throw e;
 		}
 		const host_enabled = await hostEnabled();
-		if (report.running && report.status) return { ...report.status, running: true, host_enabled };
+		const autostart = report.autostart ? { autostart: report.autostart } : {};
+		if (report.running && report.status) {
+			return { ...report.status, running: true, host_enabled, ...autostart };
+		}
 		const reason = report.elsewhere
 			? `the machine's flai host (pid ${report.elsewhere.pid}) runs for another config, ${report.elsewhere.config ?? 'unnamed'}`
 			: 'flai host is not running';
-		return { running: false, reason, host_enabled };
+		return { running: false, reason, host_enabled, ...autostart };
 	});
 
 async function hostEnabled(): Promise<boolean> {
@@ -85,6 +115,11 @@ async function hostEnabled(): Promise<boolean> {
  * restarting serve, and an upgrade, end the very connection this request came on: the page expects
  * that and polls GET until it answers again. Upgrade gets the longest timeout, since it downloads
  * a release.
+ *
+ * POST {autostart: true|false}, with no action, turns on or off the service that starts flai host
+ * when the machine starts (host.autostart, S-0986, ADR-0390 §9), the host action too, and answers
+ * the service's state as flai reports it. Turning it off stops the service's host, which may be
+ * the one whose serve this request came through, so it is not retried either.
  */
 export const POST: RequestHandler = ({ request }) =>
 	respond(async () => {
@@ -92,7 +127,19 @@ export const POST: RequestHandler = ({ request }) =>
 			action?: string;
 			process?: string;
 			version?: unknown;
+			autostart?: unknown;
 		};
+		if (body.autostart !== undefined && body.action === undefined) {
+			if (typeof body.autostart !== 'boolean') {
+				throw new RepoError(400, 'autostart must be true or false');
+			}
+			const { data, warnings } = await repo().write(
+				'host.autostart',
+				{ enabled: body.autostart },
+				{ timeoutMs: 60000, retry: false }
+			);
+			return { ...(data as Record<string, unknown>), log: warnings };
+		}
 		const action = body.action;
 		if (!action || !ACTIONS.includes(action as Action)) {
 			throw new RepoError(400, `action must be one of ${ACTIONS.join(', ')}`);

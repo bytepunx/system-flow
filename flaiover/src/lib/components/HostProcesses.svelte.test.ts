@@ -429,4 +429,199 @@ describe('HostProcesses', () => {
 		expect(text('host-processes-none')).toContain('flai host start');
 		expect(q('host-processes-check')).toBeNull();
 	});
+
+	describe('start at boot (S-0986, ADR-0390)', () => {
+		const service = (over: Record<string, unknown> = {}) => ({
+			platform: 'linux',
+			manager: 'systemd',
+			supported: true,
+			file: '/home/op/.config/systemd/user/flai-host.service',
+			installed: true,
+			enabled: true,
+			running: true,
+			command: ['/home/op/.flai/bin/flai', 'host', '--config', '/home/op/.flai/config.json'],
+			linger: true,
+			...over
+		});
+		const off = { installed: false, enabled: false, running: false };
+		const toggle = () => {
+			q('host-processes-autostart-switch')!.click();
+			flushSync();
+		};
+		const box = () => q('host-processes-autostart-switch') as unknown as HTMLInputElement;
+
+		it('says whether the machine starts flai host: on, installed but not enabled, or off', async () => {
+			for (const [over, said] of [
+				[{}, 'on'],
+				[{ enabled: false, running: false }, 'installed but not enabled'],
+				[off, 'off']
+			] as const) {
+				await open(host({ autostart: service(over) }));
+				expect(text('host-processes-autostart-state')).toBe(said);
+				expect(box().getAttribute('role')).toBe('switch');
+				expect(box().checked).toBe(said === 'on');
+				expect(q('host-processes-autostart-linger')).toBeNull();
+				unmount(c!);
+				c = undefined;
+				document.body.innerHTML = '';
+			}
+		});
+
+		it('says it starts at the first login, not at boot, with linger off', async () => {
+			await open(host({ autostart: service({ linger: false }) }));
+			expect(text('host-processes-autostart-state')).toBe('on');
+			expect(text('host-processes-autostart-linger')).toBe(
+				'It starts at your first login, not at boot.'
+			);
+		});
+
+		it('shows the refusal’s reason and the step that remains, with no switch', async () => {
+			await open(
+				host({
+					autostart: {
+						platform: 'linux',
+						supported: false,
+						refused: 'no systemd user manager answers',
+						remains: 'set systemd=true under [boot] in /etc/wsl.conf',
+						...off
+					}
+				})
+			);
+			expect(text('host-processes-autostart-state')).toBe(
+				'not available here: no systemd user manager answers; what remains: set systemd=true under [boot] in /etc/wsl.conf'
+			);
+			expect(q('host-processes-autostart-switch')).toBeNull();
+		});
+
+		it('says why the service could not be read', async () => {
+			await open(
+				host({ autostart: { platform: 'linux', supported: true, ...off, error: 'no HOME' } })
+			);
+			expect(text('host-processes-autostart-state')).toBe('not read: no HOME');
+		});
+
+		it('shows nothing of it for a flai that does not report it', async () => {
+			await open();
+			expect(q('host-processes-autostart')).toBeNull();
+		});
+
+		it('shows it while no host runs, when it matters most', async () => {
+			await open(
+				answer({
+					running: false,
+					reason: 'flai host is not running',
+					host_enabled: true,
+					autostart: service(off)
+				})
+			);
+			expect(text('host-processes-none')).toContain('flai host is not running');
+			expect(text('host-processes-autostart-state')).toBe('off');
+			expect(q('host-processes-autostart-switch')).not.toBeNull();
+		});
+
+		it('turns it on, then reads the host again', async () => {
+			await open(host({ autostart: service(off) }));
+			api.mockResolvedValueOnce(answer(service()));
+			api.mockResolvedValueOnce(host({ autostart: service() }));
+			toggle();
+			await settle();
+			expect(api.mock.calls[1][0]).toBe('/api/host');
+			expect(JSON.parse(api.mock.calls[1][1].body)).toEqual({ autostart: true });
+			expect(api.mock.calls[2]).toEqual(['/api/host']);
+			expect(text('host-processes-autostart-state')).toBe('on');
+			expect(box().checked).toBe(true);
+		});
+
+		it('says why linger was refused when it is turned on', async () => {
+			await open(host({ autostart: service(off) }));
+			api.mockResolvedValueOnce(
+				answer(service({ linger: false, linger_refused: 'loginctl: access denied' }))
+			);
+			api.mockResolvedValueOnce(host({ autostart: service({ linger: false }) }));
+			toggle();
+			await settle();
+			expect(text('host-processes-autostart-linger-refused')).toBe(
+				'Linger was refused, so it starts at your first login, not at boot: loginctl: access denied'
+			);
+			expect(q('host-processes-autostart-linger')).toBeNull();
+		});
+
+		it('turns it off, then reads the host again', async () => {
+			await open(host({ autostart: service() }), fast);
+			api.mockResolvedValueOnce(answer(service(off)));
+			api.mockResolvedValueOnce(host({ autostart: service(off) }));
+			toggle();
+			await settle();
+			expect(JSON.parse(api.mock.calls[1][1].body)).toEqual({ autostart: false });
+			expect(text('host-processes-autostart-state')).toBe('off');
+			expect(box().checked).toBe(false);
+		});
+
+		it('takes a lost connection on turning it off as going ahead, and polls until it is off', async () => {
+			await open(host({ autostart: service() }), fast);
+			api.mockImplementationOnce(() => new Promise(() => {}));
+			// what still answers first is the host before the service was removed
+			api.mockResolvedValueOnce(host({ autostart: service() }));
+			api.mockResolvedValue(host({ autostart: service(off) }));
+			toggle();
+			await eventually(() => expect(text('host-processes-autostart-state')).toBe('off'));
+			expect(JSON.parse(api.mock.calls[1][1].body)).toEqual({ autostart: false });
+			expect(api.mock.calls.length).toBeGreaterThan(3);
+			expect(q('host-processes-autostart-failed')).toBeNull();
+		});
+
+		it('says how to start a host when turning it off stopped the one this page reached', async () => {
+			await open(host({ autostart: service() }), fast);
+			api.mockResolvedValueOnce(
+				answer({ error: 'the host flai went away before it answered' }, false, 502)
+			);
+			api.mockResolvedValue(
+				answer({ running: false, reason: 'no flai is connected', host_enabled: false })
+			);
+			toggle();
+			await eventually(() =>
+				expect(text('host-processes-none')).toBe(
+					'Start at boot is off, and the host the service ran stopped with it. Start one in a shell on the host with flai host start.'
+				)
+			);
+		});
+
+		it('shows flai’s refusal and leaves the switch as it was', async () => {
+			await open(host({ autostart: service(off) }));
+			api.mockResolvedValueOnce(
+				answer({ error: 'enabling the flai host service: Failed to connect to bus' }, false, 422)
+			);
+			toggle();
+			await settle();
+			expect(text('host-processes-autostart-failed')).toBe(
+				'enabling the flai host service: Failed to connect to bus'
+			);
+			expect(text('host-processes-autostart-state')).toBe('off');
+			expect(box().checked).toBe(false);
+			expect(api).toHaveBeenCalledTimes(2);
+		});
+
+		it('hides the switch while the host action is off, naming the command that turns it on', async () => {
+			await open(host({ host_enabled: false, autostart: service() }));
+			expect(text('host-processes-autostart-state')).toBe('on');
+			expect(q('host-processes-autostart-switch')).toBeNull();
+			expect(text('host-processes-off')).toContain('turning start at boot on or off');
+			expect(text('host-processes-off')).toContain('flai serve enable host');
+		});
+
+		it('names the command with no host running too', async () => {
+			await open(
+				answer({
+					running: false,
+					reason: 'flai host is not running',
+					host_enabled: false,
+					autostart: service(off)
+				})
+			);
+			expect(q('host-processes-autostart-switch')).toBeNull();
+			expect(text('host-processes-off')).toBe(
+				'Turning start at boot on or off from here is off; the operator turns it on in a shell on the host with flai serve enable host.'
+			);
+		});
+	});
 });

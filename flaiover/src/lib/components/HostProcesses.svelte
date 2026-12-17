@@ -11,6 +11,10 @@
 	// version; one below a served project's flai.minimum is warned about, not refused (ADR-0117).
 	// A release whose signature the host's flai cannot verify (S-0233) is marked not installable,
 	// with flai's reason, and offered no Deploy: flai host upgrade would refuse it anyway.
+	// Start at boot (S-0986, ADR-0390) shows whether the machine starts flai host, from the per-user
+	// service flai host status reports, running host or not, and switches it on or off, the host
+	// action too. Turning it off stops the service's host, which may be the one serve, and so this
+	// page, reaches flai through: like a serve stop, a lost connection counts as going ahead.
 	import { api } from '$lib/api';
 	import { onMount } from 'svelte';
 	import { localDate } from '$lib/localtime';
@@ -24,15 +28,26 @@
 		restarts: number;
 		last_error?: string;
 	};
-	type View =
-		| {
-				running: true;
-				pid: number;
-				version: string;
-				children: Child[];
-				host_enabled: boolean;
-		  }
-		| { running: false; reason: string; host_enabled: boolean };
+	/** The service that starts flai host when the machine starts, as flai host status reports it. */
+	type Autostart = {
+		platform: string;
+		manager?: string;
+		supported: boolean;
+		refused?: string;
+		remains?: string;
+		file?: string;
+		installed: boolean;
+		enabled: boolean;
+		running: boolean;
+		command?: string[];
+		linger?: boolean;
+		linger_refused?: string;
+		error?: string;
+	};
+	type View = { host_enabled: boolean; autostart?: Autostart } & (
+		| { running: true; pid: number; version: string; children: Child[] }
+		| { running: false; reason: string }
+	);
 	type Process = 'serve' | 'mcp';
 	type Action = 'start' | 'stop' | 'restart';
 	type Check = { current?: string; latest?: string; up_to_date?: boolean };
@@ -70,6 +85,8 @@
 	let checkResult = $state<Check | null>(null);
 	let releases = $state<Release[] | null>(null);
 	let chosen = $state<Release | null>(null);
+	let autostartFailed = $state<string | null>(null);
+	let lingerRefused = $state<string | null>(null);
 
 	const children = $derived(view?.running ? view.children : []);
 	const rows = $derived([
@@ -81,13 +98,14 @@
 		{ process: 'mcp' as Process, label: 'MCP', kids: children.filter((c) => c.name === 'mcp') }
 	]);
 
+	// Whether /api/host answered; view holds what it said.
 	async function load(): Promise<boolean> {
 		try {
 			const r = await api('/api/host');
 			if (!r.ok) return false;
 			view = await r.json();
 			loadFailed = false;
-			return !!view?.running;
+			return true;
 		} catch {
 			loadFailed = true;
 			return false;
@@ -117,25 +135,30 @@
 
 	type Running = View & { running: true };
 
-	// Polls until the host answers in a way `accept` takes, since what is still answering right
-	// after the request may be the old process, before it went down.
+	// Polls /api/host until it answers in a way `accept` takes, since what is still answering right
+	// after the request may be the old process, before it went down; null once it gives up.
+	async function poll(accept: (v: View) => boolean): Promise<View | null> {
+		reconnecting = true;
+		try {
+			const deadline = Date.now() + reconnectGiveUpMs;
+			while (Date.now() < deadline) {
+				await sleep(reconnectPollMs);
+				if ((await load()) && view && accept(view)) return view;
+			}
+			return null;
+		} finally {
+			reconnecting = false;
+		}
+	}
+
 	async function waitForReconnect(
 		done: (v: Running) => string,
 		accept: (v: Running) => boolean = () => true,
 		gaveUp = 'The host did not answer again in time; on the host, flai host status says more.'
 	) {
-		reconnecting = true;
-		const deadline = Date.now() + reconnectGiveUpMs;
-		while (Date.now() < deadline) {
-			await sleep(reconnectPollMs);
-			if ((await load()) && view?.running && accept(view)) {
-				message = done(view);
-				reconnecting = false;
-				return;
-			}
-		}
-		reconnecting = false;
-		failed = gaveUp;
+		const v = await poll((v) => v.running && accept(v));
+		if (v?.running) message = done(v);
+		else failed = gaveUp;
 	}
 
 	function refusal(body: unknown): string {
@@ -145,7 +168,7 @@
 	// Starts an action: what the last one left on the page is cleared.
 	function begin(what: string) {
 		busy = what;
-		message = failed = null;
+		message = failed = autostartFailed = lingerRefused = null;
 		checkResult = null;
 		releases = chosen = null;
 	}
@@ -229,6 +252,37 @@
 				(v) => v.version !== before,
 				`The host did not come back on ${version === undefined ? 'a newer flai' : `flai ${version}`} in time; on the host, flai host status says more.`
 			);
+		} finally {
+			busy = null;
+		}
+	}
+
+	// Turns on or off the service that starts flai host when the machine starts. Turning it off
+	// stops the service's host and so may end this connection: a network error or a timeout is
+	// taken as going ahead, and the page polls until a host answers with the service removed, or
+	// none answers at all.
+	async function setAutostart(on: boolean) {
+		if (busy) return;
+		begin(on ? 'autostart:on' : 'autostart:off');
+		try {
+			const outcome = await post({ autostart: on }, !on);
+			if (outcome === 'gone') {
+				const v = await poll((v) => !v.running || v.autostart?.installed === false);
+				if (!v) {
+					autostartFailed =
+						'The host did not answer again in time; on the host, flai host autostart status says more.';
+				} else if (!v.running) {
+					message =
+						'Start at boot is off, and the host the service ran stopped with it. Start one in a shell on the host with flai host start.';
+				}
+				return;
+			}
+			if (!outcome.ok) {
+				autostartFailed = refusal(outcome.body);
+				return;
+			}
+			lingerRefused = (outcome.body.linger_refused as string | undefined) ?? null;
+			await load();
 		} finally {
 			busy = null;
 		}
@@ -468,12 +522,83 @@
 				>
 			{/if}
 		</p>
-		{#if !view.host_enabled}
-			<p class="mt-2 text-muted" data-testid="host-processes-off">
-				Start, stop, restart, upgrade, and deploying a release from here are off; the operator turns
-				them on in a shell on the host with
-				<code class="rounded bg-ground px-1 text-ink">flai serve enable host</code>.
-			</p>
-		{/if}
+	{/if}
+
+	{#if view?.autostart && !reconnecting}
+		{@const a = view.autostart}
+		<div class="mt-3 border-t border-line pt-2" data-testid="host-processes-autostart">
+			<div class="flex flex-wrap items-center justify-between gap-2">
+				<p>
+					<span class="text-muted">Start at boot:</span>
+					{#if a.error}
+						<span class="text-warn" data-testid="host-processes-autostart-state"
+							>not read: {a.error}</span
+						>
+					{:else if !a.supported}
+						<span class="text-warn" data-testid="host-processes-autostart-state"
+							>not available here: {a.refused}{a.remains
+								? `; what remains: ${a.remains}`
+								: ''}</span
+						>
+					{:else if a.installed && a.enabled}
+						<span class="text-good" data-testid="host-processes-autostart-state">on</span>
+					{:else if a.installed}
+						<span class="text-warn" data-testid="host-processes-autostart-state"
+							>installed but not enabled</span
+						>
+					{:else}
+						<span data-testid="host-processes-autostart-state">off</span>
+					{/if}
+				</p>
+				{#if view.host_enabled && a.supported}
+					<label class="flex items-center gap-1 text-ink">
+						<input
+							type="checkbox"
+							role="switch"
+							checked={a.installed && a.enabled}
+							disabled={!!busy}
+							aria-label="Start flai host when the machine starts"
+							data-testid="host-processes-autostart-switch"
+							onchange={(e) => {
+								const box = e.currentTarget;
+								void setAutostart(box.checked).then(() => {
+									box.checked = !!(view?.autostart?.installed && view.autostart.enabled);
+								});
+							}}
+						/>
+						{busy === 'autostart:on'
+							? 'Turning on…'
+							: busy === 'autostart:off'
+								? 'Turning off…'
+								: 'Start at boot'}
+					</label>
+				{/if}
+			</div>
+			{#if a.supported && !a.error && a.installed && a.linger === false && !lingerRefused}
+				<p class="mt-1 text-warn" data-testid="host-processes-autostart-linger">
+					It starts at your first login, not at boot.
+				</p>
+			{/if}
+			{#if lingerRefused}
+				<p class="mt-1 text-warn" data-testid="host-processes-autostart-linger-refused">
+					Linger was refused, so it starts at your first login, not at boot: {lingerRefused}
+				</p>
+			{/if}
+			{#if autostartFailed}
+				<p class="mt-1 text-warn" role="status" data-testid="host-processes-autostart-failed">
+					{autostartFailed}
+				</p>
+			{/if}
+		</div>
+	{/if}
+
+	{#if view && !view.host_enabled && !reconnecting && (view.running || view.autostart)}
+		<p class="mt-2 text-muted" data-testid="host-processes-off">
+			{view.running
+				? 'Start, stop, restart, upgrade, deploying a release, and turning start at boot on or off from here are off; the operator turns them on'
+				: 'Turning start at boot on or off from here is off; the operator turns it on'} in a shell on
+			the host with
+			<code class="rounded bg-ground px-1 text-ink">flai serve enable host</code>.
+		</p>
 	{/if}
 </div>
