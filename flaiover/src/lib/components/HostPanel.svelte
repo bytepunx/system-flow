@@ -10,13 +10,25 @@
 	// one as Upgrade does, with its tag: once, on this container, not pinned (ADR-0117, ADR-0118).
 	// A release with no digest list the host's flai can verify is listed as not deployable, with
 	// no deploy (S-0236). The status line names the dashboard's own version, and a check names the
-	// version running and the one available, not only that one is (S-0544).
+	// version running and the one available, not only that one is (S-0544). A dashboard whose
+	// published port another process holds shows as port held, not running, with the holder flai
+	// names and how to free it, which needs root and so stays in a shell (ADR-0393 item 7).
 	import { api } from '$lib/api';
 	import { onMount } from 'svelte';
 
+	/** The docker-proxy flai found holding the dashboard's published port (ADR-0267). */
+	type PortHolder = {
+		pid: number;
+		host_port: number;
+		container_ip?: string;
+		container_port?: string;
+	};
 	type Status = {
 		container: string;
 		running: boolean;
+		/** How the watch sees it; port-held: another process holds its port (ADR-0393 item 7). */
+		state?: string;
+		port_holder?: PortHolder;
 		image?: string;
 		url?: string;
 		serves?: string[];
@@ -86,6 +98,13 @@
 				: `${available} is available.`;
 		}
 		return running ? `Dashboard ${running} is the latest.` : 'Already running the latest.';
+	}
+
+	// The container address a port holder forwards to, as flai names it, or "" when it named none.
+	function forwardsTo(h: PortHolder): string {
+		if (!h.container_ip || !h.container_port) return '';
+		const ip = h.container_ip.includes(':') ? `[${h.container_ip}]` : h.container_ip;
+		return `${ip}:${h.container_port}`;
 	}
 
 	async function load(): Promise<boolean> {
@@ -236,7 +255,11 @@
 		</p>
 	{:else if status}
 		<p class="mt-2" data-testid="host-panel-status">
-			{#if status.running}
+			{#if status.state === 'port-held'}
+				<span class="font-mono">{status.container}</span>
+				<span class="text-warn">port held</span>: another process holds its published port, so the
+				container does not answer there.
+			{:else if status.running}
 				<span class="font-mono">{status.container}</span> running
 				{#if status.image}<span class="font-mono">{status.image}</span>{/if}
 				{#if status.version}(dashboard <span
@@ -248,6 +271,25 @@
 				<span class="font-mono">{status.container}</span> is not running.
 			{/if}
 		</p>
+		{#if status.state === 'port-held'}
+			{@const holder = status.port_holder}
+			<p class="mt-2 text-warn" data-testid="host-panel-port-held">
+				{#if holder}
+					<code class="rounded bg-ground px-1 text-ink">docker-proxy</code> (PID {holder.pid}) holds
+					port {holder.host_port}{#if forwardsTo(holder)}, forwarding to
+						<code class="rounded bg-ground px-1 text-ink">{forwardsTo(holder)}</code>{/if}. Freeing
+					it needs root, so it stays in a shell on the host: stop that docker-proxy and the orphan
+					container's containerd-shim, the proxy with
+					<code class="rounded bg-ground px-1 text-ink">sudo kill {holder.pid}</code>, or restart
+					the Docker daemon.
+				{:else}
+					A process other than the dashboard's container holds the port;
+					<code class="rounded bg-ground px-1 text-ink">sudo ss -ltnp</code> on the host finds it. Freeing
+					it needs root, so it stays in a shell: stop that process, or restart the Docker daemon.
+				{/if}
+				Once the holder is gone, the host's watch starts the dashboard again on its own.
+			</p>
+		{/if}
 
 		{#if reconnecting}
 			<p class="mt-2 text-muted" role="status" data-testid="host-panel-reconnecting">

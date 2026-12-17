@@ -49,6 +49,23 @@ describe('/api/dashboard (S-0081)', () => {
 		expect(asked[0]).toEqual({ method: 'dashboard.status', params: {} });
 	});
 
+	// ADR-0393 item 7: the Host page needs the state and the port's holder to show port held.
+	it('passes the state and the port holder through', async () => {
+		const holder = {
+			pid: 188220,
+			host_ip: '0.0.0.0',
+			host_port: 4242,
+			container_ip: '172.17.0.2',
+			container_port: '3000'
+		};
+		script['dashboard.status'] = {
+			data: { container: 'flaiover', running: true, state: 'port-held', port_holder: holder }
+		};
+		script['project.info'] = { data: { host_actions: {} } };
+		const body = await (await GET({} as never)).json();
+		expect(body).toMatchObject({ running: true, state: 'port-held', port_holder: holder });
+	});
+
 	it('treats no flai connected as not running, not an error', async () => {
 		script['dashboard.status'] = { error: new RepoError(503, 'no host flai is connected') };
 		const r = await GET({} as never);

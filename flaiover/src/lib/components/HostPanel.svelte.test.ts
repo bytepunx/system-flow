@@ -113,6 +113,60 @@ describe('HostPanel', () => {
 		expect(text).toContain('(dashboard 1.40.0)');
 	});
 
+	// ADR-0393 item 7 (I-0495): a dashboard whose port another process holds is port held, not
+	// running, with the holder flai names and how to free it, which needs root.
+	const shown = async (over: Record<string, unknown>) => {
+		api.mockResolvedValueOnce(status(over));
+		c = mount(HostPanel, { target: document.body });
+		flushSync();
+		await settle();
+		// As a browser shows it: the markup's line breaks collapse to single spaces.
+		const text = (testid: string) => {
+			const el = document.querySelector(`[data-testid="${testid}"]`);
+			return el ? el.textContent!.replace(/\s+/g, ' ') : null;
+		};
+		return { line: text('host-panel-status')!, held: text('host-panel-port-held') };
+	};
+
+	it('shows a port-held dashboard as port held, naming its holder and how to free it', async () => {
+		const { line, held } = await shown({
+			state: 'port-held',
+			port_holder: {
+				pid: 188220,
+				host_ip: '0.0.0.0',
+				host_port: 4242,
+				container_ip: '172.17.0.2',
+				container_port: '3000'
+			}
+		});
+		expect(line).toContain('port held');
+		expect(line).not.toContain('running');
+		expect(held).toContain('PID 188220');
+		expect(held).toContain('172.17.0.2:3000');
+		expect(held).toContain('needs root');
+		expect(held).toContain('sudo kill 188220');
+		expect(held).toContain('containerd-shim');
+		expect(held).toContain('restart the Docker daemon');
+		expect(held).toContain('starts the dashboard again on its own');
+		const codes = [...document.querySelectorAll('[data-testid="host-panel-port-held"] code')];
+		expect(codes.map((e) => e.textContent)).toContain('sudo kill 188220');
+	});
+
+	it('says a process other than the container holds the port when flai named no holder', async () => {
+		const { line, held } = await shown({ state: 'port-held' });
+		expect(line).toContain('port held');
+		expect(held).toContain('A process other than the dashboard');
+		expect(held).toContain('ss -ltnp');
+		expect(held).not.toContain('PID');
+	});
+
+	it('shows running, with no port-held note, when the state is running', async () => {
+		const { line, held } = await shown({ state: 'running' });
+		expect(line).toContain('running');
+		expect(line).not.toContain('port held');
+		expect(held).toBeNull();
+	});
+
 	const checked = async (body: Record<string, unknown>) => {
 		api.mockResolvedValueOnce(status({ version: '1.40.0' }));
 		c = mount(HostPanel, { target: document.body });

@@ -3,10 +3,30 @@ import { respond } from '$lib/server/respond';
 import { version } from '$lib/server/metrics';
 import type { RequestHandler } from './$types';
 
+/**
+ * The docker-proxy flai found holding the dashboard's published port (ADR-0267): its PID and,
+ * when its arguments name them, the container address it forwards to.
+ */
+export type PortHolder = {
+	pid: number;
+	host_ip?: string;
+	host_port: number;
+	container_ip?: string;
+	container_port?: string;
+};
+
 /** What flai dashboard status --json reports (S-0081), asked as dashboard.status, a read. */
 export type DashboardStatus = {
 	container: string;
+	/** True for every state but gone, so a port-held dashboard is running here too. */
 	running: boolean;
+	/**
+	 * How the dashboard stands, as the host's watch sees it (ADR-0267); absent from a flai older
+	 * than the look. port-held: another process holds its published port.
+	 */
+	state?: 'running' | 'not-answering' | 'port-held' | 'gone';
+	/** Set with port-held when flai found the docker-proxy that holds the port. */
+	port_holder?: PortHolder;
 	image?: string;
 	url?: string;
 	serves?: string[];
@@ -20,6 +40,8 @@ type Action = (typeof ACTIONS)[number];
  * dashboard host action (S-0081), which gates restart, upgrade, and stop. No flai connected reads
  * as not running, not an error: the host flai banner already says why. `version` is this
  * dashboard's own (S-0544): the one answering is the one running, whatever tag its image names.
+ * `state` and `port_holder` pass through as flai gives them (ADR-0393 item 7), so the Host page
+ * shows a dashboard whose port another process holds as port held, not running.
  */
 export const GET: RequestHandler = () =>
 	respond(async () => {
