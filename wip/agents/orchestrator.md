@@ -1,9 +1,9 @@
 ---
 kind: orchestrator
-accrued_cost: 2475.4309
-accrued_seconds: 1618161
-tasks_completed: 5472
-last_run: 2026-12-17T03:11:47Z
+accrued_cost: 2476.4987
+accrued_seconds: 1618421
+tasks_completed: 5479
+last_run: 2026-12-17T03:33:25Z
 ---
 
 # Orchestrator activity
@@ -38344,6 +38344,55 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: none
 - Seconds: 26
 - Cost: 0.1380 USD, estimated
+
+### 2026-12-17T03:28:20Z
+
+- Summary: Published S-0978 under the threshold policy (count 1 at or over 1, value 50 USD/week of 1000): flai 1.126.0 to 1.127.0 (tag flai/v1.127.0) and template 1.1.83 to 1.1.84 (system-flow-template v1.1.84, ba8f0b2), pushed.
+- Items: S-0978
+- Seconds: 21
+- Cost: 0.0658 USD, estimated
+
+### 2026-12-17T03:28:50Z
+
+- Summary: I published S-0978, the only accepted story waiting for a release. The threshold policy was met: 1 accepted story against a threshold of 1.
+- Items: none
+- Seconds: 30
+- Cost: 0.2030 USD, estimated
+
+### 2026-12-17T03:31:19Z
+
+- Summary: Answered TH-1501, citing design/issues/I-0498-flai-test-does-not-report-an-environment-variable-flai-newly-reads-that-docs.md
+- Items: S-0979
+- Seconds: 86
+- Cost: 0.1728 USD, estimated
+
+### 2026-12-17T03:31:54Z
+
+- Summary: Approved the plan for S-0979 on TH-1501 and resolved it, finalized the draft (flai promote --drafts: complete; forecast 30m, 37.50 USD/week), and moved it to ready as wsjf candidate 1 at 75/h. Left S-0241 (candidate 2, 12.5/h) in backlog: it is blocked until a headless session offers forks (TH-1165).
+- Items: S-0979
+- Seconds: 35
+- Cost: 0.1093 USD, estimated
+
+### 2026-12-17T03:32:25Z
+
+- Summary: S-0979 is finalized and in `ready`, first in the pull order.
+- Items: none
+- Seconds: 31
+- Cost: 0.0959 USD, estimated
+
+### 2026-12-17T03:32:51Z
+
+- Summary: Found every reason of this run already acted on by the run before it, and changed nothing: TH-1501 is resolved, S-0979 is finalized and in progress with its agent on T-4147. No draft, nothing to plan, and the ready column is empty. Left S-0241, the only promote candidate (wsjf 12.5/h), in backlog: it is blocked until a headless session offers forks (TH-1165).
+- Items: S-0979, S-0241
+- Seconds: 23
+- Cost: 0.1132 USD, estimated
+
+### 2026-12-17T03:33:25Z
+
+- Summary: I changed nothing this run: the run before it had already settled all three reasons.
+- Items: none
+- Seconds: 34
+- Cost: 0.3078 USD, estimated
 
 ## Refusals
 

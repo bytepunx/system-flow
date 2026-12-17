@@ -1,9 +1,9 @@
 ---
 kind: curator
-accrued_cost: 554.5309
-accrued_seconds: 93531
-tasks_completed: 403
-last_run: 2026-12-16T17:54:57Z
+accrued_cost: 556.0324
+accrued_seconds: 93669
+tasks_completed: 404
+last_run: 2026-12-17T03:29:43Z
 ---
 
 # Curator activity
@@ -3234,3 +3234,11 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: D-0554, D-0689, D-0759
 - Seconds: 230
 - Cost: 1.6754 USD, estimated
+
+### 2026-12-17T03:29:43Z
+
+- Summary: I merged S-0978 into D-0430, D-0689, D-0743, and D-0758, and wrote no new entries because ADR-0387 and the design already state its other decisions or they are planning notes; I absorbed D-0760 and D-0761 into ADR-0387 § Decision, after searching the design for every active entry's title but comparing only ten of the closest entries with its text, and `flai digest compact` compacted D-0652, D-0654, D-0655, D-0656, D-0658, D-0663, and D-0665.
+- Trigger: accepted S-0978
+- Items: D-0430, D-0652, D-0654, D-0655, D-0656, D-0658, D-0663, D-0665, D-0689, D-0743, D-0758, D-0760, D-0761
+- Seconds: 138
+- Cost: 1.5015 USD, estimated

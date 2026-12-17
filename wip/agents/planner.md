@@ -1,9 +1,9 @@
 ---
 kind: planner
-accrued_cost: 1724.7120
-accrued_seconds: 204812
-tasks_completed: 413
-last_run: 2026-12-16T16:18:05Z
+accrued_cost: 1725.7409
+accrued_seconds: 205002
+tasks_completed: 415
+last_run: 2026-12-17T03:31:11Z
 ---
 
 # Planner activity
@@ -3295,3 +3295,18 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: S-0978, T-4143, T-4144, T-4145, T-4146
 - Seconds: 566
 - Cost: 4.0932 USD, estimated
+
+### 2026-12-17T03:30:40Z
+
+- Summary: Planned S-0979 (touches, forecast 30m, cost of delay 37.50 USD/week); created T-4147, T-4148, T-4149 in three layers; plan thread TH-1501; revisited none
+- Items: S-0979, T-4147, T-4148, T-4149
+- Seconds: 159
+- Cost: 0.9023 USD, estimated
+
+### 2026-12-17T03:31:11Z
+
+- Summary: Planned S-0979: wrote its touches, forecast 30m (up from flai's 5m, going by S-0592's 25m), cost of delay 37.50 USD/week and a ### Planning note; created T-4147 (env-var check runs under -short), T-4148 (after T-4147; sources the walk reads select the settings-index tier) and T-4149 (after T-4148; tier docs, close I-0498); revisited none; plan thread TH-1501 awaits the operator.
+- Trigger: backlog
+- Items: S-0979, T-4147, T-4148, T-4149
+- Seconds: 31
+- Cost: 0.1266 USD, estimated

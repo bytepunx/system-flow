@@ -6,8 +6,8 @@ sources: [TH-1500]
 topics: [assistant, conventions, flai, cli, go, template, code, all]
 paths: [flai/internal/roles/baseline/assistant.md, design/workflows/roles/assistant.md, template/root/design/workflows/roles/assistant.md, design/adrs/README.md, design/system/strategic-agents.md, design/system/continuous-improvement.md, docs/users/flai.md, template/CHANGELOG.md, flai/internal/serve/upstream.go, flai/internal/serve/upstream_test.go, flai/cmd/issue.go, flai/cmd/issue_test.go, flai/internal/issues/issues.go, flai/internal/issues/record.go, flai/internal/issues/record_test.go, docs/users/flai-reference.md, flai/internal/guard/assist_test.go, flai/internal/guard/roles.go, flai/internal/roles/baseline_test.go, design/system/flai-cli.md, docs/operators/settings.md, flai/cmd/project.go, flai/internal/issues/stories.go, flai/cmd/guard.go, flai/cmd/guard_test.go, flai/internal/guard/elsewhere.go, flai/internal/guard/guard.go, flai/internal/guard/guard_refusals.go, design/adrs/0387-the-operator-s-assistant-files-a-gap-in-flai-or-flaiover-in-the-system-flow.md, design/issues/I-0498-flai-test-does-not-report-an-environment-variable-flai-newly-reads-that-docs.md, design/issues/summary.md]
 date: 2026-12-17
-status: active
-absorbed_by: ""
+status: absorbed
+absorbed_by: "design/adrs/0387-the-operator-s-assistant-files-a-gap-in-flai-or-flaiover-in-the-system-flow.md#decision"
 asked_again: []
 cited: []
 ---

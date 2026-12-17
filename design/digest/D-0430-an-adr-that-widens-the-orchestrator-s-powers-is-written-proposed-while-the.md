@@ -2,14 +2,14 @@
 id: D-0430
 title: An ADR that widens the orchestrator's powers is written proposed while the operator's answer on its plan thread is pending, and accepted on that answer, a confirm_after confirmation included
 kind: decision
-sources: [S-0524, TH-0695, S-0529, TH-0701, S-0576, TH-0832, S-0852, TH-1329, S-0883, TH-1375]
+sources: [S-0524, TH-0695, S-0529, TH-0701, S-0576, TH-0832, S-0852, TH-1329, S-0883, TH-1375, S-0978, TH-1500]
 topics: [orchestration, planning, conventions]
 paths: [design/adrs, design/adrs/0222-with-plan-backlog-epics-or-plan-backlog-stories-on-the-orchestrator-may-ask-the.md, design/adrs/0221-while-the-merge-queue-can-batch-a-hand-acceptance-is-refused-until-the-queue.md, design/adrs/0254-flai-runs-one-kluster-per-project-from-the-config-its-manifest-s-kluster-block.md, design/adrs/0322-with-keep-removals-on-the-orchestrator-keeps-a-recorded-removal-of-main-s-lines.md]
 date: 2026-10-30
 status: compacted
 absorbed_by: ""
 asked_again: []
-cited: [S-0883, S-0893, T-3761, TH-1388, TH-1421]
+cited: [S-0883, S-0893, S-0978, T-3761, TH-1388, TH-1421]
 ---
 
 # D-0430 An ADR that widens the orchestrator's powers is written proposed while the operator's answer on its plan thread is pending, and accepted on that answer, a confirm_after confirmation included
@@ -48,4 +48,6 @@ The orchestrator's recommendation there was marked for the operator alone, since
 
 So an ADR whose decision waits on the operator's answer on a thread stays `proposed` until that thread is answered, whether it widens an agent's powers, limits the operator's, or sets anything else the operator must choose. A confirmation after `confirm_after` counts as that answer, unless the recommendation is marked for the operator alone, and so does an answer by a session the operator delegated the confirmation to. Review is the operator's last chance to decline it. Should the operator pick another fix, the ADR is set `rejected` (ADR-0223) and the work redone. When the answer changes the ADR, it is revised while still `proposed` and accepted on a final confirmation, and the design and convention tasks that describe it may run once the answer has settled its content, to be reopened if the operator changes more. D-0679 is the other side: an ADR whose decision waits on no thread is written `accepted`.
 
-Source: the Decisions of wip/archive/agents/S-0524.md and TH-0695; the Decisions of wip/archive/agents/S-0529.md and TH-0701; the Decisions of wip/archive/agents/S-0576.md and TH-0832; the Decisions of wip/archive/agents/S-0852.md and TH-1329; the Decisions of wip/archive/agents/S-0883.md and TH-1375.
+S-0978 cited this entry for ADR-0387, which widens where the operator's assistant may write. It built all four tasks on the recommendation pending on TH-1499, with the ADR `proposed`, and passed its close-out before the answer came. From its Decisions (`wip/archive/agents/S-0978.md`): "The ADR stays `proposed` until the thread is answered, as D-0430 says." The operator's confirmation on TH-1500 let it accept the ADR. That commit moved the branch's head, so the close-out ran a second time, 13m36s, before the move to review.
+
+Source: the Decisions of wip/archive/agents/S-0524.md and TH-0695; the Decisions of wip/archive/agents/S-0529.md and TH-0701; the Decisions of wip/archive/agents/S-0576.md and TH-0832; the Decisions of wip/archive/agents/S-0852.md and TH-1329; the Decisions of wip/archive/agents/S-0883.md and TH-1375; the Decisions of wip/archive/agents/S-0978.md and TH-1500.

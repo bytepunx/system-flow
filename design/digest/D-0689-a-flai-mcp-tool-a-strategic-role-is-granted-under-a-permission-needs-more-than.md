@@ -2,14 +2,14 @@
 id: D-0689
 title: "A flai MCP tool a strategic role is granted under a permission needs more than its role files: its Gated and PlainGated rows in flai/internal/roles/conditions.go for flai check's roles.grant, the permission's refusal text in guard_refusals.go, and its refusal to a story's agent in the guard"
 kind: decision
-sources: [S-0845, T-3589, S-0973, T-4118, S-0974, T-4123, S-0976]
+sources: [S-0845, T-3589, S-0973, T-4118, S-0974, T-4123, S-0976, S-0978]
 topics: [flai, go, orchestration, code]
 paths: [flai/internal/roles/conditions.go, flai/internal/roles/conditions_test.go, flai/internal/guard/guard_refusals.go, flai/internal/guard/call.go, design/workflows/roles/orchestrator.md, template/root/design/workflows/roles/orchestrator.md, flai/internal/roles/baseline/orchestrator.md, flai/internal/roles/roles.go, design/workflows/roles/assistant.md, flai/internal/mcpserver/orchestrate.go, flai/cmd/mcp_http.go]
 date: 2026-11-29
 status: active
 absorbed_by: ""
 asked_again: []
-cited: [S-0973, S-0976]
+cited: [S-0973, S-0976, S-0978]
 ---
 
 # D-0689 A flai MCP tool a strategic role is granted under a permission needs more than its role files: its Gated and PlainGated rows in flai/internal/roles/conditions.go for flai check's roles.grant, the permission's refusal text in guard_refusals.go, and its refusal to a story's agent in the guard
@@ -36,4 +36,6 @@ That check is in the tool's handler, `releasePublish` in `flai/internal/mcpserve
 
 A command that no setting allows in one of its forms needs a third row. S-0976 granted the assistant `git add`, `git commit`, and `git tag` under `commit_repos`, and `npm publish`, `pnpm publish`, and `yarn publish` under `publish_packages` ([ADR-0386](../adrs/0386-the-operator-s-assistant-commits-and-tags-with-git-in-repositories-outside-this.md)), and cited this entry (`wip/archive/agents/S-0976.md`): "A granted call has its Gated, PlainGated, and Never rows and its refusal text, as D-0689 says." In `conditions.go`, a `Never` row with an `Unless` condition forbids the call in this project whatever the settings, and lets it stand only under `outside-project`; the plain `git tag` row that was there had to change to that form. One condition may stand under several permissions (its `Also`), and then the `Gated` rows decide which permission opens which call. A program other than flai and git, as npm is, also needs its case in `call()` in `flai/internal/roles/roles.go`.
 
-Sources: the Decisions of wip/archive/agents/S-0845.md, wip/archive/agents/S-0973.md, wip/archive/agents/S-0974.md, and wip/archive/agents/S-0976.md.
+A call no permission gates needs none of these rows. S-0978 gave the assistant `flai issue new` and `bump` with `--upstream` ([ADR-0387](../adrs/0387-the-operator-s-assistant-files-a-gap-in-flai-or-flaiover-in-the-system-flow.md)) and cited this entry for leaving them out (`wip/archive/agents/S-0978.md`): "A permission gates neither `--upstream` form, so D-0689's table rows are not needed: the role file already grants `flai issue new` and `bump` without one."
+
+Sources: the Decisions of wip/archive/agents/S-0845.md, wip/archive/agents/S-0973.md, wip/archive/agents/S-0974.md, wip/archive/agents/S-0976.md, and wip/archive/agents/S-0978.md.

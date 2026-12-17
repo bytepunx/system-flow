@@ -2,7 +2,7 @@
 id: D-0743
 title: "A story's agent does not reply on a thread that holds another's pending recommendation to the operator, since a plain reply from anyone but the opener marks it answered and the recommendation can no longer be confirmed; it asks on a thread of its own"
 kind: decision
-sources: [S-0917, TH-1419, TH-1433]
+sources: [S-0917, TH-1419, TH-1433, S-0978, TH-1499, TH-1500]
 topics: [flai, all]
 paths: [flai/internal/threads/threads.go]
 date: 2026-12-10
@@ -26,4 +26,6 @@ The thread's opener may add an entry: its own entries are passed over, and the r
 
 A thread of the agent's own has one cost. Its session waits on that thread alone, so the operator's confirmation on TH-1419 did not start S-0917's agent. The operator confirmed TH-1433 as well, six minutes later.
 
-Sources: S-0917's narrative, § Decisions; TH-1419; TH-1433.
+S-0978's agent met the same case. Its planner's question on TH-1499 held the orchestrator's recommendation, so the agent asked the same three choices on TH-1500, a thread of its own, and said why there: "`flai serve` starts me again only for an answer on a thread I opened." The operator answered TH-1499 first, which did not start the agent. They confirmed TH-1500 two minutes later, and that did. The orchestrator had pointed them to it on TH-1499, since it may not confirm its own recommendation. So the agent's thread asks for the confirmation on that thread, and the reply on the planner's thread names the one still to confirm.
+
+Sources: S-0917's narrative, § Decisions; TH-1419; TH-1433; S-0978's narrative, § Decisions; TH-1499; TH-1500.
