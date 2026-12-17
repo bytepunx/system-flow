@@ -11,13 +11,17 @@ import (
 	"log/slog"
 	"os"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"sync"
 	"testing"
 	"time"
 
 	"github.com/bytepunx/system-flow/flai/internal/agentimage"
+	"github.com/bytepunx/system-flow/flai/internal/harness"
 	"github.com/bytepunx/system-flow/flai/internal/hostapi"
+	"github.com/bytepunx/system-flow/flai/internal/manifest"
+	"github.com/bytepunx/system-flow/flai/internal/workitem"
 )
 
 // imageJobCall is one call of the fake ensure: what it was given, and where
@@ -744,5 +748,34 @@ func TestJudgeProjectImagesListsWhatTheAgentsNeed(t *testing.T) {
 	}
 	if _, err := judgeProjectImages(t.TempDir(), nil, imageDocker{}); err == nil {
 		t.Error("a folder that is no project was judged")
+	}
+}
+
+// I-0470, ADR-0372 § 2: the image job lists the image of the harness a ready
+// story's agent names, Sandbox, of type container, and none for the
+// project's agent on a named claude-code harness. Before S-0995 Needed
+// compared the name with container and listed nothing.
+func TestJudgeProjectImagesListsANamedContainerHarnesssImage(t *testing.T) {
+	root := t.TempDir()
+	m := "version: 1\nname: t\nkey: t\nlayout:\n  design: design\n  docs: docs\n  wip: wip\nagent:\n  harness: Claude Code (fast)\n"
+	if err := os.WriteFile(filepath.Join(root, "system-flow.yaml"), []byte(m), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	stories := filepath.Join(root, "wip", "kanban", "stories")
+	if err := os.MkdirAll(stories, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	story := &workitem.Item{ID: "S-0001", Type: workitem.Story, Nature: "feature", Title: "On Sandbox", Status: workitem.Ready,
+		Owner: "alex", Created: "2026-11-01T00:00:00Z", Updated: "2026-11-01T00:00:00Z", Agent: &manifest.Agent{Harness: "Sandbox"}}
+	if err := os.WriteFile(filepath.Join(stories, "S-0001-on-sandbox.md"), []byte(story.Marshal()), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	got, err := judgeProjectImages(root, func(string) AgentConfig { return sandboxConfig() }, imageDocker{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []agentimage.Image{{Kind: agentimage.KindHarness, Inner: harness.ClaudeCode, Ref: sandboxImage, Source: agentimage.SourceHost}}
+	if !reflect.DeepEqual(got.images, want) {
+		t.Errorf("images = %+v, want Sandbox's %s alone", got.images, sandboxImage)
 	}
 }

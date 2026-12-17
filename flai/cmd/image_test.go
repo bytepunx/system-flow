@@ -248,6 +248,61 @@ func TestImageStatusOwnImage(t *testing.T) {
 	}
 }
 
+// I-0470, ADR-0372 § 2: an open story's agent on Sandbox, a harness of the
+// project's list of type container, needs Sandbox's image, which flai image
+// status lists as the operator's own; a story on Claude Code (fast), of type
+// claude-code, needs none. Before S-0995 Needed compared the name with
+// container and listed nothing.
+func TestImageStatusListsANamedContainerHarnesssImage(t *testing.T) {
+	t.Parallel()
+	root, cfg := imageProject(t, "")
+	repo, err := workitem.Open(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	projects, _ := json.Marshal(map[string]any{mainRootOf(repo): map[string]any{"harnesses": map[string]any{
+		"Sandbox":            map[string]any{"type": "container", "images": map[string]string{harness.ClaudeCode: "sandbox:1"}},
+		"Claude Code (fast)": map[string]any{"type": "claude-code"},
+	}}})
+	if err := os.WriteFile(cfg, []byte(`{"agent": {"projects": `+string(projects)+`}}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	forecastStory(t, root, "S-0001", "ready", false, "agent:\n  harness: Sandbox\n")
+	forecastStory(t, root, "S-0002", "in-progress", false, "agent:\n  harness: Claude Code (fast)\n")
+	out, code, err := runImageStatus(t, root, cfg, &imageDocker{})
+	if code == 0 || err == nil {
+		t.Fatalf("exit %d, %v, want Sandbox's image missing\n%s", code, err, out)
+	}
+	if want := "claude-code harness sandbox:1 (host): missing\n"; out != want {
+		t.Errorf("text output =\n%s\nwant\n%s", out, want)
+	}
+}
+
+// I-0470: flai image build adds flai's default harness image of an inner
+// harness only when no harness an agent names, and not the harness named
+// container, names an image of its own for it.
+func TestBuildImagesAddsTheDefaultOnlyWhereNoHarnessNamesAnImage(t *testing.T) {
+	sandbox := agentimage.Image{Kind: agentimage.KindHarness, Inner: harness.ClaudeCode, Ref: "sandbox:1", Source: agentimage.SourceHost}
+	def := agentimage.Harness(nil, harness.ClaudeCode)
+	for _, c := range []struct {
+		name      string
+		needed    []agentimage.Image
+		container map[string]string
+		want      []agentimage.Image
+	}{
+		{"a named harness's own image", []agentimage.Image{sandbox}, nil, []agentimage.Image{sandbox}},
+		{"the container entry's own image", nil, map[string]string{harness.ClaudeCode: "mine:1"}, nil},
+		{"no image named", nil, nil, []agentimage.Image{def}},
+		{"the default needed already", []agentimage.Image{sandbox, def}, nil, []agentimage.Image{sandbox, def}},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			if got := buildImages(c.needed, c.container); !reflect.DeepEqual(got, c.want) {
+				t.Errorf("buildImages = %+v, want %+v", got, c.want)
+			}
+		})
+	}
+}
+
 // S-0735: a project whose agents run on no container and that names no
 // layer needs no image, whatever its stories in the backlog or done name:
 // one line says so, --json lists none as [], and docker is not asked.

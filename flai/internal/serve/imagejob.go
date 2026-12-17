@@ -821,7 +821,8 @@ func (h *imageJobsHost) Ensure(key, root string) (hostapi.ImageStarted, error) {
 // flai image status does: every image needed by the agents its manifest
 // starts and those of its stories waiting to be pulled or pulled and not
 // closed, ready, in progress, or in review in the baseline, as flai serve
-// starts them, on the container harness agent says for it; and their
+// starts them, on the harnesses of type container their harness names
+// resolve to by the settings agent says for it (ADR-0372 § 2); and their
 // state through the docker client docker runs, against the flai version the
 // project's flai.command prints, else this flai's. It fails when the
 // project's stories cannot be read; docker not saying is unjudged.
@@ -845,7 +846,7 @@ func judgeProjectImages(root string, agent func(root string) AgentConfig, docker
 			agents = append(agents, cfg.storyAgent(repo, it))
 		}
 	}
-	out := projectImages{images: agentimage.Needed(repo.Manifest, agents, cfg.host(harness.Container).Images)}
+	out := projectImages{images: agentimage.Needed(repo.Manifest, agents, cfg.containerImages)}
 	if len(out.images) == 0 {
 		return out, nil
 	}
@@ -856,4 +857,15 @@ func judgeProjectImages(root string, agent func(root string) AgentConfig, docker
 	}
 	out.statuses, out.unjudged = agentimage.Check(root, out.images, agentimage.Docker(docker, containerProgram(cfg)), flai)
 	return out, nil
+}
+
+// containerImages is the images, by inner harness, of the harness an agent's
+// harness name resolves to as its start resolves it (resolveHarness), and
+// whether that harness is of type container: agentimage.Needed's Resolver.
+func (c AgentConfig) containerImages(name string) (map[string]string, bool) {
+	h, ok := c.resolveHarness(name)
+	if !ok || h.kind != harness.Container {
+		return nil, false
+	}
+	return h.host.Images, true
 }

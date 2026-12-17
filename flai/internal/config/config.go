@@ -816,6 +816,19 @@ func (a AgentStart) ResolveHarness(root, name string) (NamedHarness, bool) {
 	return NamedHarness{}, false
 }
 
+// ContainerImages is the images, by inner harness, of the harness an agent's
+// harness name resolves to in the project at root (ResolveHarness), a copy,
+// and whether that harness is of type ContainerHarness. The literal
+// ContainerHarness reads the project's entry of that name, else the
+// host-wide one, which ProjectHarnesses lists, else none.
+func (a AgentStart) ContainerImages(root, name string) (map[string]string, bool) {
+	h, ok := a.ResolveHarness(root, name)
+	if !ok || h.Type != ContainerHarness {
+		return nil, false
+	}
+	return h.Images, true
+}
+
 // Image is the container harness's image for the inner harness: the one
 // Images sets, else DefaultImage's.
 func (h HarnessHost) Image(inner string) string {

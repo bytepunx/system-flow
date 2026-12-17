@@ -48,7 +48,7 @@ type Source string
 const (
 	// SourceLayer is the manifest's agent.image.layer.
 	SourceLayer Source = "layer"
-	// SourceHost is the host's flai serve agent harness container --image <inner>=<image>.
+	// SourceHost is the image a harness of type container names, flai serve agent harness <name> --image <inner>=<image>.
 	SourceHost Source = "host"
 	// SourceDefault is harness.DefaultImages.
 	SourceDefault Source = "default"
@@ -93,28 +93,50 @@ func For(m manifest.Manifest, hostImages map[string]string, inner string) Image 
 	return Harness(hostImages, inner)
 }
 
+// Resolver answers, for an agent's harness name, whether the harness it
+// resolves to is of type container (ADR-0372 § 2), and that harness's image
+// for each inner harness, as the host's configuration names them.
+type Resolver func(name string) (images map[string]string, container bool)
+
 // Needed is every image the agents in agents need, for a project with
-// manifest m on a host whose container harness names hostImages: for each
-// inner harness an agent on the container harness names, and claude-code
-// when m names a layer, its harness image, then its layer image when it has
-// one. They come by inner harness, harness before layer, each once; an
-// inner harness with no image has none.
-func Needed(m manifest.Manifest, agents []*manifest.Agent, hostImages map[string]string) []Image {
-	inners := map[string]bool{}
-	for _, a := range agents {
-		if a != nil && a.Harness == harness.Container {
-			inners[innerOf(a)] = true
+// manifest m, each agent's harness name resolved by resolve: for each inner
+// harness an agent on a harness of type container names, the harness image
+// that harness gives it, and for claude-code when m names a layer and no
+// such agent names claude-code, the harness image the harness named
+// container gives it; then the inner harness's layer image when it has one.
+// They come by inner harness, its harness images by ref before its layer,
+// each ref once, an image the operator names taking the place of flai's
+// default of the same ref; an inner harness with no image has none.
+func Needed(m manifest.Manifest, agents []*manifest.Agent, resolve Resolver) []Image {
+	harnesses := map[string]map[string]Image{}
+	add := func(inner string, images map[string]string) {
+		if harnesses[inner] == nil {
+			harnesses[inner] = map[string]Image{}
+		}
+		h := Harness(images, inner)
+		if was, ok := harnesses[inner][h.Ref]; h.Ref != "" && (!ok || was.Source == SourceDefault) {
+			harnesses[inner][h.Ref] = h
 		}
 	}
-	if m.Layer() != "" {
-		inners[harness.ClaudeCode] = true
+	for _, a := range agents {
+		if a == nil {
+			continue
+		}
+		if images, container := resolve(a.Harness); container {
+			add(innerOf(a), images)
+		}
+	}
+	if _, ok := harnesses[harness.ClaudeCode]; !ok && m.Layer() != "" {
+		images, _ := resolve(harness.Container)
+		add(harness.ClaudeCode, images)
 	}
 	var out []Image
-	for _, inner := range slices.Sorted(maps.Keys(inners)) {
-		if h := Harness(hostImages, inner); h.Ref != "" {
-			out = append(out, h)
+	for _, inner := range slices.Sorted(maps.Keys(harnesses)) {
+		byRef := harnesses[inner]
+		for _, ref := range slices.Sorted(maps.Keys(byRef)) {
+			out = append(out, byRef[ref])
 		}
-		if img := For(m, hostImages, inner); img.Kind == KindLayer {
+		if img := For(m, nil, inner); img.Kind == KindLayer {
 			out = append(out, img)
 		}
 	}

@@ -26,39 +26,40 @@ var ErrNoDocker = agentimage.ErrNoDocker
 // Inspect says whether each is here, and its labels; Runner runs the
 // project's flai.command for the flai version they must hold
 // (agentimage.ProjectFlai), and must be set for a manifest that names one;
-// HostImages, when set, is the image the host's container harness names for
-// each inner harness, for the project whose main checkout is main, which is
-// the operator's own and never judged.
+// Harnesses, when set, resolves each agent's harness name for the project
+// whose main checkout is main, to whether its harness is of type container
+// and the image it names for each inner harness, which is the operator's own
+// and never judged; unset, only the literal container is, with no images.
 type ImageProbe struct {
-	Inspect    agentimage.Inspector
-	Runner     execx.Runner
-	HostImages func(main string) map[string]string
+	Inspect   agentimage.Inspector
+	Runner    execx.Runner
+	Harnesses func(main string) agentimage.Resolver
 }
 
 // DockerImage is the ImageProbe that asks docker image inspect through r,
-// runs the project's flai through r, and reads the host's images from the
-// configuration file (HostImages).
+// runs the project's flai through r, and resolves the agents' harnesses from
+// the configuration file (HostHarnesses).
 func DockerImage(r execx.Runner) ImageProbe {
-	return ImageProbe{Inspect: agentimage.Docker(r, "docker"), Runner: r, HostImages: HostImages}
+	return ImageProbe{Inspect: agentimage.Docker(r, "docker"), Runner: r, Harnesses: HostHarnesses}
 }
 
-// HostImages is the image the host's container harness names for each inner
-// harness, with flai serve agent harness container --image, for the project
-// whose main checkout is main, the project's own entry over the host-wide
-// one (ADR-0261), as flai serve reads them: from the configuration file
-// FLAI_CONFIG names, else ~/.flai/config.json. A file that is missing or
-// cannot be read or parsed names none, and is never written; flai serve
-// refuses such a file itself.
-func HostImages(main string) map[string]string {
-	data, err := os.ReadFile(config.ResolvePath(""))
-	if err != nil {
-		return nil
+// HostHarnesses resolves an agent's harness name for the project whose main
+// checkout is main as flai serve resolves it (config.AgentStart's
+// ContainerImages, ADR-0372 § 2): whether its harness is of type container,
+// and the image it names for each inner harness, with flai serve agent
+// harness <name> --image, the project's own entry over the host-wide one
+// (ADR-0261), from the configuration file FLAI_CONFIG names, else
+// ~/.flai/config.json. A file that is missing or cannot be read or parsed
+// lists no harness, so only the literal container is, with no images, and
+// is never written; flai serve refuses such a file itself.
+func HostHarnesses(main string) agentimage.Resolver {
+	var agent config.AgentStart
+	if data, err := os.ReadFile(config.ResolvePath("")); err == nil {
+		if cfg, err := config.Parse(data); err == nil {
+			agent = cfg.Agent
+		}
 	}
-	cfg, err := config.Parse(data)
-	if err != nil {
-		return nil
-	}
-	return cfg.Agent.ForProject(main).Harnesses[config.ContainerHarness].Images
+	return func(name string) (map[string]string, bool) { return agent.ContainerImages(main, name) }
 }
 
 // AgentImage adds agent.image when system-flow.yaml names a layer under
@@ -114,11 +115,13 @@ func AgentImage(res *Result, repo *workitem.Repo, probe ImageProbe) {
 	if main == "" {
 		main = repo.Root
 	}
-	var host map[string]string
-	if probe.HostImages != nil {
-		host = probe.HostImages(main)
+	resolve := func(name string) (map[string]string, bool) {
+		return config.AgentStart{}.ContainerImages(main, name)
 	}
-	images := agentimage.Needed(repo.Manifest, agentimage.Agents(repo.Manifest), host)
+	if probe.Harnesses != nil {
+		resolve = probe.Harnesses(main)
+	}
+	images := agentimage.Needed(repo.Manifest, agentimage.Agents(repo.Manifest), resolve)
 	var inspectErr error
 	inspect := func(ref string) (agentimage.Info, bool, error) {
 		info, present, err := probe.Inspect(ref)

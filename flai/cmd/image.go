@@ -15,6 +15,7 @@ import (
 	"github.com/bytepunx/system-flow/flai/images"
 	"github.com/bytepunx/system-flow/flai/internal/agentimage"
 	"github.com/bytepunx/system-flow/flai/internal/buildinfo"
+	"github.com/bytepunx/system-flow/flai/internal/config"
 	"github.com/bytepunx/system-flow/flai/internal/harness"
 	"github.com/bytepunx/system-flow/flai/internal/manifest"
 	"github.com/bytepunx/system-flow/flai/internal/workitem"
@@ -26,12 +27,12 @@ func newImageCmd(a *app) *cobra.Command {
 	c := &cobra.Command{
 		Use:   "image",
 		Short: "The agent images a project's container agents run in",
-		Long: `An agent on the container harness runs in an image: its inner harness's, the
-host's own when flai serve agent harness container --image <inner>=<image>
-names one, else flai's default, and the project's layer over it when
-system-flow.yaml names agent.image.layer (ADR-0295). flai image status says
-which images the project's agents need and whether each is on this host and
-current for the project's flai. flai image ensure makes each harness image
+		Long: `An agent on a harness of type container runs in an image: its inner
+harness's, the harness's own when flai serve agent harness <name> --image
+<inner>=<image> names one, else flai's default, and the project's layer over
+it when system-flow.yaml names agent.image.layer (ADR-0295). flai image status
+says which images the project's agents need and whether each is on this host
+and current for the project's flai. flai image ensure makes each harness image
 that is missing or stale, pulling it by the digest its release's signed list
 names, else building it on this host, then builds the project's layer over its
 harness image when the layer is missing or stale or its harness image was just
@@ -45,9 +46,10 @@ image; flai image build builds them all without the pull, and flai image build
 		Short: "Say which agent images the project's agents need, and whether each is on this host and current for its flai",
 		Long: `flai image status lists the images the agents of the project in the working
 directory need: those of its default agent, its roles' agents, and its open
-stories' agents (ready, in progress, in review) on the container harness, and
-the project's layer when system-flow.yaml names agent.image.layer. For each it
-asks docker whether the image is on this host and reads its labels:
+stories' agents (ready, in progress, in review) on a harness of type container,
+each the image of the harness its agent names, and the project's layer when
+system-flow.yaml names agent.image.layer. For each it asks docker whether the
+image is on this host and reads its labels:
 
   missing   the image is not on this host
   current   its labels are those it must carry: its flai label the project's
@@ -203,7 +205,7 @@ func (a *app) imageMake(ctx context.Context, mode agentimage.Mode) (err error) {
 	if program == "" {
 		program = "docker"
 	}
-	needed := agentimage.Needed(repo.Manifest, agents, host.Images)
+	needed := agentimage.Needed(repo.Manifest, agents, imageResolver(cfg.Agent, root))
 	if mode == agentimage.ModeBuild {
 		needed = buildImages(needed, host.Images)
 	}
@@ -348,21 +350,36 @@ func imageCommand(mode agentimage.Mode) string {
 
 // buildImages are the images flai image build makes of needed, what the
 // project's agents need: needed itself when it holds a harness image of
-// flai's default, else needed and the harness image of each inner harness
-// of harness.DefaultImages that hostImages names no image of its own for.
-func buildImages(needed []agentimage.Image, hostImages map[string]string) []agentimage.Image {
+// flai's default, else needed and the default harness image of each inner
+// harness of harness.DefaultImages that neither a harness image of needed,
+// which is then the operator's own from the harness an agent names, nor
+// containerImages, the images of the harness named container, names an
+// image of its own for.
+func buildImages(needed []agentimage.Image, containerImages map[string]string) []agentimage.Image {
+	own := map[string]bool{}
 	for _, img := range needed {
-		if img.Kind == agentimage.KindHarness && img.Source == agentimage.SourceDefault {
+		if img.Kind != agentimage.KindHarness {
+			continue
+		}
+		if img.Source == agentimage.SourceDefault {
 			return needed
 		}
+		own[img.Inner] = true
 	}
 	out := slices.Clone(needed)
 	for _, inner := range slices.Sorted(maps.Keys(harness.DefaultImages)) {
-		if hostImages[inner] == "" {
-			out = append(out, agentimage.Harness(hostImages, inner))
+		if img := agentimage.Harness(containerImages, inner); !own[inner] && img.Source == agentimage.SourceDefault {
+			out = append(out, img)
 		}
 	}
 	return out
+}
+
+// imageResolver resolves an agent's harness name for the project at root
+// under agent, the host's agent settings, as flai serve resolves it
+// (ADR-0372 § 2): whether its harness is of type container, and its images.
+func imageResolver(agent config.AgentStart, root string) agentimage.Resolver {
+	return func(name string) (map[string]string, bool) { return agent.ContainerImages(root, name) }
 }
 
 // imageSource is what the harness images of flai version are made from:
@@ -415,12 +432,12 @@ func (a *app) imageStatus() error {
 	if err != nil {
 		return err
 	}
-	// the container harness as flai serve starts it for this project
-	// (ADR-0261): its images as the operator names them, before the defaults,
-	// which agentimage.Harness fills in, and its docker client
-	host := a.harnessHost(cfg.Agent.ForProject(root), harness.Container)
-	needed := agentimage.Needed(repo.Manifest, agents, host.Images)
-	program := host.Program
+	// each agent's harness as flai serve resolves it for this project
+	// (ADR-0261, ADR-0372): the images of one of type container as the
+	// operator names them, before the defaults, which agentimage.Harness
+	// fills in; and the docker client of the harness named container
+	needed := agentimage.Needed(repo.Manifest, agents, imageResolver(cfg.Agent, root))
+	program := a.harnessHost(cfg.Agent.ForProject(root), harness.Container).Program
 	if program == "" {
 		program = "docker"
 	}
@@ -482,7 +499,7 @@ func projectAgents(repo *workitem.Repo) ([]*manifest.Agent, error) {
 // none, that the project's agents need no image.
 func printImageStatus(w io.Writer, statuses []agentimage.Status) {
 	if len(statuses) == 0 {
-		_, _ = fmt.Fprintf(w, "the project's agents need no image: no agent runs on the container harness and %s names no agent.image.layer\n", manifest.File)
+		_, _ = fmt.Fprintf(w, "the project's agents need no image: no agent runs on a harness of type container and %s names no agent.image.layer\n", manifest.File)
 		return
 	}
 	for _, s := range statuses {

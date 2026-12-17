@@ -103,10 +103,68 @@ func TestNeededListsEachImageTheAgentsNeedOnce(t *testing.T) {
 		{"an inner harness with no image", manifest.Manifest{Key: "t"}, []*manifest.Agent{{Harness: harness.Container, Config: map[string]string{"inner": "bare"}}}, nil},
 	} {
 		t.Run(c.name, func(t *testing.T) {
-			if got := Needed(c.m, c.agents, host); !reflect.DeepEqual(got, c.want) {
+			if got := Needed(c.m, c.agents, containerNamed(map[string]map[string]string{harness.Container: host})); !reflect.DeepEqual(got, c.want) {
 				t.Errorf("Needed =\n%+v\nwant\n%+v", got, c.want)
 			}
 		})
+	}
+}
+
+// I-0470, ADR-0372 § 2: Needed counts an agent whose harness resolves to one
+// of type container, whatever its name, taking its harness image from the
+// harness it names; none for an agent on a named claude-code harness; and
+// each image once when harnesses of type container name different images,
+// or the same one, for claude-code. A layer is built over the harness image
+// of the harness an agent names, and over the container entry's only when
+// no agent runs claude-code in a container.
+func TestNeededResolvesEachAgentsHarness(t *testing.T) {
+	resolve := containerNamed(map[string]map[string]string{
+		harness.Container: {harness.ClaudeCode: hostImage},
+		"Sandbox":         {harness.ClaudeCode: "sandbox:1"},
+		"Twin":            {harness.ClaudeCode: "sandbox:1"},
+		"Plain":           nil,
+	})
+	sandbox := &manifest.Agent{Harness: "Sandbox"}
+	twin := &manifest.Agent{Harness: "Twin"}
+	plain := &manifest.Agent{Harness: "Plain"}
+	native := &manifest.Agent{Harness: "Claude Code (fast)"}
+	container := &manifest.Agent{Harness: harness.Container}
+	sandboxImg := Image{Kind: KindHarness, Inner: harness.ClaudeCode, Ref: "sandbox:1", Source: SourceHost}
+	hostImg := Image{Kind: KindHarness, Inner: harness.ClaudeCode, Ref: hostImage, Source: SourceHost}
+	defaultImg := Image{Kind: KindHarness, Inner: harness.ClaudeCode, Ref: defaultImage, Source: SourceDefault}
+	layerImg := Image{Kind: KindLayer, Inner: harness.ClaudeCode, Ref: layerImage, Source: SourceLayer, Dockerfile: dockerfile}
+	for _, c := range []struct {
+		name   string
+		m      manifest.Manifest
+		agents []*manifest.Agent
+		want   []Image
+	}{
+		{"a named container harness", manifest.Manifest{Key: "t"}, []*manifest.Agent{sandbox}, []Image{sandboxImg}},
+		{"a named claude-code harness", manifest.Manifest{Key: "t"}, []*manifest.Agent{native}, nil},
+		{"two container harnesses, two images", manifest.Manifest{Key: "t"}, []*manifest.Agent{sandbox, container, plain}, []Image{defaultImg, hostImg, sandboxImg}},
+		{"two container harnesses, one image", manifest.Manifest{Key: "t"}, []*manifest.Agent{sandbox, twin}, []Image{sandboxImg}},
+		{"a layer over the named harness's image", layered(), []*manifest.Agent{sandbox, native}, []Image{sandboxImg, layerImg}},
+		{"a layer alone over the container entry's", layered(), []*manifest.Agent{native}, []Image{hostImg, layerImg}},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			if got := Needed(c.m, c.agents, resolve); !reflect.DeepEqual(got, c.want) {
+				t.Errorf("Needed =\n%+v\nwant\n%+v", got, c.want)
+			}
+		})
+	}
+	operator := containerNamed(map[string]map[string]string{"Sandbox": {harness.ClaudeCode: defaultImage}, "Plain": nil})
+	got := Needed(manifest.Manifest{Key: "t"}, []*manifest.Agent{plain, sandbox}, operator)
+	if want := []Image{{Kind: KindHarness, Inner: harness.ClaudeCode, Ref: defaultImage, Source: SourceHost}}; !reflect.DeepEqual(got, want) {
+		t.Errorf("an image the operator names that is also flai's default: Needed = %+v, want %+v", got, want)
+	}
+}
+
+// containerNamed is a Resolver for harnesses of type container named by
+// images's keys, each with its images; any other name is of another type.
+func containerNamed(images map[string]map[string]string) Resolver {
+	return func(name string) (map[string]string, bool) {
+		imgs, ok := images[name]
+		return imgs, ok
 	}
 }
 

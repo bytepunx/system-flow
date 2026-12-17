@@ -97,11 +97,11 @@ func TestAgentImage(t *testing.T) {
 					info, present := c.images[ref]
 					return info, present, c.err
 				},
-				HostImages: func(main string) map[string]string {
+				Harnesses: func(main string) agentimage.Resolver {
 					if main != repo.Root {
-						t.Errorf("the host's images were asked for %s, not the main checkout %s", main, repo.Root)
+						t.Errorf("the host's harnesses were asked for %s, not the main checkout %s", main, repo.Root)
 					}
-					return c.host
+					return func(name string) (map[string]string, bool) { return c.host, name == harness.Container }
 				},
 			}
 			res := &Result{}
@@ -219,7 +219,7 @@ func (r *imageRunner) LookPath(name string) (string, error) {
 
 // S-0735: DockerImage asks docker image inspect for the image and its
 // labels, as flai serve and flai image status do, runs the project's flai
-// through the same runner, and reads the host's images.
+// through the same runner, and resolves the host's harnesses.
 func TestDockerImage(t *testing.T) {
 	for _, c := range []struct {
 		name    string
@@ -235,7 +235,7 @@ func TestDockerImage(t *testing.T) {
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			probe := DockerImage(c.r)
-			if probe.Runner != c.r || probe.HostImages == nil {
+			if probe.Runner != c.r || probe.Harnesses == nil {
 				t.Errorf("the probe: %+v", probe)
 			}
 			info, built, err := probe.Inspect("img:local")
@@ -258,36 +258,107 @@ func TestDockerImage(t *testing.T) {
 	}
 }
 
-// S-0735: HostImages reads the host's container images from the
+// S-0735, I-0470: HostHarnesses resolves a harness name from the
 // configuration file FLAI_CONFIG names, a project's own entry over the
-// host-wide one, and names none for a file that is missing, which it does
-// not write, or that does not parse.
-func TestHostImages(t *testing.T) {
+// host-wide one, a named harness of type container to its own images; and,
+// for a file that is missing, which it does not write, or that does not
+// parse, only the literal container, with no images.
+func TestHostHarnesses(t *testing.T) {
 	dir := t.TempDir()
 	path := filepath.Join(dir, "config.json")
 	t.Setenv(config.EnvVar, path)
 	own, other := filepath.Join(dir, "own"), filepath.Join(dir, "other")
-	if got := HostImages(own); got != nil {
-		t.Errorf("a missing file names %v", got)
+	unconfigured := func(what string) {
+		t.Helper()
+		resolve := HostHarnesses(own)
+		if got, container := resolve(harness.Container); !container || got != nil {
+			t.Errorf("%s: container = %v %v, want a container with no images", what, got, container)
+		}
+		if got, container := resolve("Sandbox"); container || got != nil {
+			t.Errorf("%s: Sandbox = %v %v, want no container", what, got, container)
+		}
 	}
+	unconfigured("a missing file")
 	if _, err := os.Stat(path); err == nil {
 		t.Error("a missing configuration file was written")
 	}
-	cfg := `{"agent": {"harnesses": {"container": {"images": {"claude-code": "wide:1"}}}, "projects": {"` + own + `": {"harnesses": {"container": {"images": {"claude-code": "own:1"}}}}}}}`
+	cfg := `{"agent": {"harnesses": {"container": {"images": {"claude-code": "wide:1"}}}, "projects": {"` + own + `": {"harnesses": {"container": {"images": {"claude-code": "own:1"}}, "Sandbox": {"type": "container", "images": {"claude-code": "sandbox:1"}}}}}}}`
 	if err := os.WriteFile(path, []byte(cfg), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if got := HostImages(own); got[harness.ClaudeCode] != "own:1" || len(got) != 1 {
-		t.Errorf("the project's own images: %v", got)
-	}
-	if got := HostImages(other); got[harness.ClaudeCode] != "wide:1" || len(got) != 1 {
-		t.Errorf("another project's images: %v", got)
+	for _, c := range []struct {
+		root, name string
+		want       string
+		container  bool
+	}{
+		{own, harness.Container, "own:1", true},
+		{other, harness.Container, "wide:1", true},
+		{own, "Sandbox", "sandbox:1", true},
+		{other, "Sandbox", "", false},
+		{own, harness.ClaudeCode, "", false},
+	} {
+		got, container := HostHarnesses(c.root)(c.name)
+		if container != c.container || got[harness.ClaudeCode] != c.want || len(got) > 1 {
+			t.Errorf("%s's %s = %v %v, want %q %v", filepath.Base(c.root), c.name, got, container, c.want, c.container)
+		}
 	}
 	if err := os.WriteFile(path, []byte(`{"unknown": true}`), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if got := HostImages(own); got != nil {
-		t.Errorf("a file that does not parse names %v", got)
+	unconfigured("a file that does not parse")
+}
+
+// I-0470, ADR-0372 § 2: agent.image judges the image of the harness the
+// project's agent names when its type is container, whatever its name, so a
+// missing image of Sandbox is reported; an agent on a named claude-code
+// harness needs no harness image of its own, so with the default harness
+// image and the layer current there is nothing to report. Before S-0995
+// Needed compared the name with container and never judged Sandbox's image.
+func TestAgentImageJudgesANamedContainerHarnesssImage(t *testing.T) {
+	const image = "flai-agent-smp-claude-code:local"
+	recipe := agentimage.Recipe([]byte(layerDockerfile), "", nil)
+	images := map[string]agentimage.Info{
+		harness.DefaultImages[harness.ClaudeCode]: {ID: "sha256:harness", Labels: map[string]string{agentimage.LabelFlai: "dev"}},
+		image: {ID: "sha256:layer", Labels: map[string]string{agentimage.LabelFlai: "dev", agentimage.LabelRecipe: recipe, agentimage.LabelBase: "sha256:harness"}},
+	}
+	probe := ImageProbe{
+		Inspect: func(ref string) (agentimage.Info, bool, error) {
+			info, ok := images[ref]
+			return info, ok, nil
+		},
+		Harnesses: func(string) agentimage.Resolver {
+			return func(name string) (map[string]string, bool) {
+				switch name {
+				case "Sandbox":
+					return map[string]string{harness.ClaudeCode: "sandbox:1"}, true
+				case harness.Container:
+					return nil, true
+				}
+				return nil, false
+			}
+		},
+	}
+	for _, c := range []struct {
+		harness string
+		want    []string // what each finding's message says, in order
+	}{
+		{"Sandbox", []string{"the image sandbox:1 the host names for the inner harness claude-code is not on this host", "the image " + image + " of agent.image.layer"}},
+		{"Claude Code (fast)", nil},
+	} {
+		t.Run(c.harness, func(t *testing.T) {
+			repo := imageRepo(t, "images/agent/Dockerfile", true)
+			repo.Manifest.Agent.Harness = c.harness
+			res := &Result{}
+			AgentImage(res, repo, probe)
+			if len(res.Findings) != len(c.want) {
+				t.Fatalf("findings %+v, want %d", res.Findings, len(c.want))
+			}
+			for i, f := range res.Findings {
+				if f.Rule != "agent.image" || !strings.Contains(f.Message, c.want[i]) {
+					t.Errorf("finding %d: %s, want it to say %q", i, f.Message, c.want[i])
+				}
+			}
+		})
 	}
 }
 

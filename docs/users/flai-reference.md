@@ -2640,7 +2640,7 @@ Flags:
 
 The agent images a project's container agents run in.
 
-An agent on the container harness runs in an image: its inner harness's, the host's own when flai serve agent harness container --image &lt;inner&gt;=&lt;image&gt; names one, else flai's default, and the project's layer over it when system-flow.yaml names agent.image.layer (ADR-0295). flai image status says which images the project's agents need and whether each is on this host and current for the project's flai. flai image ensure makes each harness image that is missing or stale, pulling it by the digest its release's signed list names, else building it on this host, then builds the project's layer over its harness image when the layer is missing or stale or its harness image was just made, with agent.image.args as build arguments and BASE set to the harness image; flai image build builds them all without the pull, and flai image build --layer builds the layer alone.
+An agent on a harness of type container runs in an image: its inner harness's, the harness's own when flai serve agent harness &lt;name&gt; --image &lt;inner&gt;=&lt;image&gt; names one, else flai's default, and the project's layer over it when system-flow.yaml names agent.image.layer (ADR-0295). flai image status says which images the project's agents need and whether each is on this host and current for the project's flai. flai image ensure makes each harness image that is missing or stale, pulling it by the digest its release's signed list names, else building it on this host, then builds the project's layer over its harness image when the layer is missing or stale or its harness image was just made, with agent.image.args as build arguments and BASE set to the harness image; flai image build builds them all without the pull, and flai image build --layer builds the layer alone.
 
 Subcommands:
 
@@ -2722,7 +2722,7 @@ Say which agent images the project's agents need, and whether each is on this ho
 flai image status
 ```
 
-flai image status lists the images the agents of the project in the working directory need: those of its default agent, its roles' agents, and its open stories' agents (ready, in progress, in review) on the container harness, and the project's layer when system-flow.yaml names agent.image.layer. For each it asks docker whether the image is on this host and reads its labels:
+flai image status lists the images the agents of the project in the working directory need: those of its default agent, its roles' agents, and its open stories' agents (ready, in progress, in review) on a harness of type container, each the image of the harness its agent names, and the project's layer when system-flow.yaml names agent.image.layer. For each it asks docker whether the image is on this host and reads its labels:
 
 ```text
 missing   the image is not on this host

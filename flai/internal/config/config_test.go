@@ -1532,6 +1532,55 @@ func TestResolveHarness(t *testing.T) {
 	}
 }
 
+// I-0470, ADR-0372 § 2: ContainerImages resolves a named harness of type
+// container to its own images, the literal container to the project's entry
+// of that name, else the host-wide one, else none, and a harness of another
+// type or a name that does not resolve to no container.
+func TestContainerImages(t *testing.T) {
+	a := filepath.Join(t.TempDir(), "a")
+	b := filepath.Join(t.TempDir(), "b")
+	set, err := AgentStart{Harnesses: map[string]HarnessHost{
+		ContainerHarness: {Images: map[string]string{"claude-code": "wide:1"}},
+	}}.WithProject(a, ProjectAgent{Harnesses: map[string]HarnessHost{
+		"Sandbox":          {Type: ContainerHarness, Images: map[string]string{"claude-code": "sandbox:1"}},
+		"Claude Code (me)": {Type: "claude-code"},
+	}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if set, err = set.WithProject(b, ProjectAgent{Harnesses: map[string]HarnessHost{
+		ContainerHarness: {Images: map[string]string{"claude-code": "own:1"}},
+	}}); err != nil {
+		t.Fatal(err)
+	}
+	for _, c := range []struct {
+		root, name string
+		want       map[string]string
+		container  bool
+	}{
+		{a, "Sandbox", map[string]string{"claude-code": "sandbox:1"}, true},
+		{a, ContainerHarness, map[string]string{"claude-code": "wide:1"}, true},
+		{b, ContainerHarness, map[string]string{"claude-code": "own:1"}, true},
+		{b, "Sandbox", nil, false},
+		{a, "Claude Code (me)", nil, false},
+		{a, "claude-code", nil, false},
+		{a, "meclod", nil, false},
+	} {
+		got, container := set.ContainerImages(c.root, c.name)
+		if container != c.container || !reflect.DeepEqual(got, c.want) {
+			t.Errorf("ContainerImages(%s, %q) = %v %v, want %v %v", filepath.Base(c.root), c.name, got, container, c.want, c.container)
+		}
+	}
+	if got, container := (AgentStart{}).ContainerImages(a, ContainerHarness); !container || got != nil {
+		t.Errorf("container with no entry = %v %v, want no images and a container", got, container)
+	}
+	got, _ := set.ContainerImages(a, "Sandbox")
+	got["claude-code"] = "changed"
+	if again, _ := set.ContainerImages(a, "Sandbox"); again["claude-code"] != "sandbox:1" {
+		t.Errorf("changing the images changed the entry's: %v", again)
+	}
+}
+
 // ADR-0367 § 1: a named harness with a type and enabled false round-trips
 // through a save and a load; enabled true is written as nothing, and an entry
 // that sets only a type or only enabled false is kept.
