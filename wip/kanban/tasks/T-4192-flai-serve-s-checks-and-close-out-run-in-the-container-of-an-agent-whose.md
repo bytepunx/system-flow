@@ -3,12 +3,18 @@ id: T-4192
 type: task
 nature: remediation
 title: flai serve's checks and close-out run in the container of an agent whose harness is of type container under any name
-status: backlog
+status: in-progress
 parent: S-0995
 owner: alex
 created: 2026-12-17T08:33:56Z
-updated: 2026-12-17T08:33:56Z
-transitions: []
+updated: 2026-12-17T15:00:04Z
+transitions:
+  - to: ready
+    at: 2026-12-17T15:00:03Z
+    by: agent-S-0995
+  - to: in-progress
+    at: 2026-12-17T15:00:04Z
+    by: agent-S-0995
 stream: S-0995
 tags: [flai, serve]
 touches: [flai/internal/serve/agents_harness.go, flai/internal/serve/checks.go, flai/internal/serve/checks_test.go, flai/internal/serve/verifyjob_container.go, flai/internal/serve/verifyjob_test.go]

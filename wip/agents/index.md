@@ -1,6 +1,6 @@
 ---
 title: Active streams
-updated: 2026-12-17T14:59:59Z
+updated: 2026-12-17T15:00:04Z
 ---
 
 # Active streams
@@ -8,7 +8,7 @@ updated: 2026-12-17T14:59:59Z
 | Stream | Title | Status | Last agent | Updated |
 |--------|-------|--------|------------|---------|
 | [S-0985](S-0985.md) | The gateway checks are run and scheduled only in a shell, with flai test gateway and the host's own scheduler | in-progress | agent-S-0985 | 2026-12-17T14:46:59Z |
-| [S-0995](S-0995.md) | A named harness of type container is not seen as container by the checks, the verify job, or the image list, which compare the harness name to container | in-progress | agent-S-0995 | 2026-12-17T14:58:29Z |
+| [S-0995](S-0995.md) | A named harness of type container is not seen as container by the checks, the verify job, or the image list, which compare the harness name to container | in-progress | agent-S-0995 | 2026-12-17T15:00:02Z |
 
 ## Strategic agents
 
