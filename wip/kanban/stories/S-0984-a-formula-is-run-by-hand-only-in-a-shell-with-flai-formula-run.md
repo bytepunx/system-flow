@@ -6,7 +6,7 @@ title: A formula is run by hand only in a shell, with flai formula run
 status: backlog
 owner: alex
 created: 2026-12-17T08:26:26Z
-updated: 2026-12-17T08:46:18Z
+updated: 2026-12-17T09:09:04Z
 transitions: []
 tags: [flai, flaiover, dashboard]
 topics: [dashboard]
@@ -41,10 +41,10 @@ cost_of_delay:
   at: 2026-12-17T08:33:46Z
 forecast:
   duration: 1h30m
-  delivery: 2026-12-17T18:55:00Z
-  basis: "Its own forecast of 1h30m; 14th in the pull order with an in-progress limit of 2, behind S-0987, S-0989, S-0980, S-0991, S-0981, S-0988, S-0992, S-0993, S-0986, S-0985, S-0990, S-0994, S-0241, S-0982 and S-0983."
+  delivery: 2026-12-17T19:01:00Z
+  basis: "Its own forecast of 1h30m; 13th in the pull order with an in-progress limit of 2, behind S-0980, S-0987, S-0991, S-0981, S-0988, S-0992, S-0993, S-0986, S-0985, S-0990, S-0994, S-0241, S-0982 and S-0983."
   by: flai
-  at: 2026-12-17T08:46:18Z
+  at: 2026-12-17T09:09:04Z
 finalized:
   by: system-flow
   at: 2026-12-17T08:37:57Z

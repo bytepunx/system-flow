@@ -6,7 +6,7 @@ title: flai serve answers a story's kluster teardown with a waiting checks job o
 status: ready
 owner: alex
 created: 2026-12-17T08:26:36Z
-updated: 2026-12-17T08:46:18Z
+updated: 2026-12-17T09:09:04Z
 transitions:
   - to: ready
     at: 2026-12-17T08:33:41Z
@@ -44,10 +44,10 @@ cost_of_delay:
   at: 2026-12-17T08:31:57Z
 forecast:
   duration: 1h
-  delivery: 2026-12-17T13:00:00Z
-  basis: "Its own forecast of 1h; 6th in the pull order with an in-progress limit of 2, behind S-0987, S-0989, S-0980, S-0991, S-0981, S-0988 and S-0992."
+  delivery: 2026-12-17T13:06:00Z
+  basis: "Its own forecast of 1h; 5th in the pull order with an in-progress limit of 2, behind S-0980, S-0987, S-0991, S-0981, S-0988 and S-0992."
   by: flai
-  at: 2026-12-17T08:46:18Z
+  at: 2026-12-17T09:09:04Z
 finalized:
   by: alex
   at: 2026-12-17T08:27:04Z

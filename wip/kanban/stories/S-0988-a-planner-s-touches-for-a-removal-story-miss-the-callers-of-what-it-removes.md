@@ -6,7 +6,7 @@ title: A planner's touches for a removal story miss the callers of what it remov
 status: ready
 owner: alex
 created: 2026-12-17T08:26:30Z
-updated: 2026-12-17T08:46:18Z
+updated: 2026-12-17T09:09:04Z
 transitions:
   - to: ready
     at: 2026-12-17T08:34:12Z
@@ -60,10 +60,10 @@ cost_of_delay:
   at: 2026-12-17T08:33:02Z
 forecast:
   duration: 1h30m
-  delivery: 2026-12-17T12:24:00Z
-  basis: "Its own forecast of 1h30m; 4th in the pull order with an in-progress limit of 2, behind S-0987, S-0989, S-0980, S-0991 and S-0981."
+  delivery: 2026-12-17T12:30:00Z
+  basis: "Its own forecast of 1h30m; 3rd in the pull order with an in-progress limit of 2, behind S-0980, S-0987, S-0991 and S-0981."
   by: flai
-  at: 2026-12-17T08:46:18Z
+  at: 2026-12-17T09:09:04Z
 finalized:
   by: system-flow
   at: 2026-12-17T08:34:04Z
