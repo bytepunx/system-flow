@@ -225,3 +225,4 @@ roles:
       publish_packages: true
       plan_backlog_epics: true
       plan_backlog_stories: true
+      set_cost_of_delay: true
