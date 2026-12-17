@@ -6,6 +6,7 @@
 
 - S-0981 The assistant cannot fetch, pull, or check out a branch in another repository, so a stale clone has to be brought up to date by hand before it can commit a fix there (patch).
 - S-0981 The assistant's role file names `git fetch`, `git ls-remote`, `git switch`, `git checkout`, `git merge`, and `git pull` under `roles.assistant.permissions.commit_repos`: before it changes a file in another repository on the host, the assistant fetches its remote, switches to the branch you named or the one the package releases from, and fast-forwards it with `merge --ff-only` or `pull --ff-only`. It leaves local changes and unpushed commits to you, and never forces or prunes a fetch, discards local changes, resets a branch, or writes a bare `git checkout <name>`. A switch or a checkout and a merge or a pull run that repository's hooks as you. `flai upgrade` brings the role file. Upgrade flai to the release that carries S-0981 with it: an older flai reports the six commands in the file (patch, ADR-0388).
+- S-0988 The planner's role file and `strategic-agents.md` tell it, for a story that removes or renames a key, field, flag, command, type, or function, to run `flai touches suggest <S-nnnn> --refs <name>` on each name, keep every file it lists among the story's touches and its tasks', or say under `### Planning` why one is left out, and size the forecast from those touches. `flai upgrade` brings the role file. Upgrade flai to the release that carries S-0988 with it: an older flai does not know `--refs` (patch).
 
 ## 1.1.84 - 2026-12-17
 

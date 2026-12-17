@@ -158,6 +158,37 @@ func TestTheBaselineAsksNoCostOfDelayOnAStoryUnderWay(t *testing.T) {
 	}
 }
 
+// I-0469: a removal's callers name what it removes without having changed
+// with it, so co-change misses them. The baseline planner, in its start
+// prompt for a story and in its body, runs flai touches suggest --refs on
+// each name a story removes or renames, keeps every file it lists or says
+// why not, and sizes the forecast from those touches.
+func TestTheBaselinePlannerListsTheCallersOfWhatAStoryRemoves(t *testing.T) {
+	planner := baselineRole("design", "planner")
+	start, err := planner.RenderStart("design", StartFields{Name: "planner-S-0940", Root: "/home/op/project", Role: "plan", RoleName: "planner", Item: "S-0940", Kind: "story"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if w := "run flai touches suggest S-0940 --refs <name> on each name"; !strings.Contains(start, w) {
+		t.Errorf("the planner's start lacks %q:\n%s", w, start)
+	}
+	if w := "run `flai touches suggest` with `--refs <name>` on each name"; !strings.Contains(Prompt(planner.Body), w) {
+		t.Errorf("the planner's body lacks %q", w)
+	}
+	for where, text := range map[string]string{"start": start, "body": Prompt(planner.Body)} {
+		for _, w := range []string{
+			"removes or renames a key, field, flag, command, type, or function",
+			"keep every file it lists among the touches of the story and of its tasks, or say under",
+			"why one is left out",
+			"size the forecast from those touches, not from the idea that removing is quicker than writing",
+		} {
+			if !strings.Contains(strings.ToLower(text), strings.ToLower(w)) {
+				t.Errorf("the planner's %s lacks %q:\n%s", where, w, text)
+			}
+		}
+	}
+}
+
 // ADR-0250 §2: a start that does not parse, or names a field outside the
 // table, in any branch, is refused, naming what failed and where.
 func TestValidateStartRefusesWhatDoesNotRender(t *testing.T) {
