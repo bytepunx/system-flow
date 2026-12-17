@@ -1,20 +1,20 @@
 ---
 title: Active streams
-updated: 2026-12-17T11:28:55Z
+updated: 2026-12-17T11:45:05Z
 ---
 
 # Active streams
 
 | Stream | Title | Status | Last agent | Updated |
 |--------|-------|--------|------------|---------|
-| [S-0988](S-0988.md) | A planner's touches for a removal story miss the callers of what it removes | in-progress | agent-S-0988 | 2026-12-17T11:11:18Z |
-| [S-0992](S-0992.md) | flaiover/e2e/board-layout.e2e.ts fails because its faked board answer has no lanes or transitions, which the board has read since S-0753 | in-progress | agent-S-0992 | 2026-12-17T11:28:27Z |
+| [S-0988](S-0988.md) | A planner's touches for a removal story miss the callers of what it removes | in-progress | agent-S-0988 | 2026-12-17T11:40:46Z |
+| [S-0993](S-0993.md) | flai serve answers a story's kluster teardown with a waiting checks job of another kind, which a look queued redundantly and later drops unrun, so the agent sent back from review cannot tear its namespace down | in-progress | agent-S-0993 | 2026-12-17T11:44:34Z |
 
 ## Strategic agents
 
 | Agent | Activities | Cost | Seconds | Last run |
 |-------|------------|------|---------|----------|
 | [planner](planner.md) | 427 | 1784.6196 USD | 205796 | 2026-12-17T08:38:57Z |
-| [orchestrator](orchestrator.md) | 5536 | 2483.5868 USD | 1620433 | 2026-12-17T11:03:02Z |
+| [orchestrator](orchestrator.md) | 5541 | 2484.2641 USD | 1620621 | 2026-12-17T11:32:25Z |
 | [analyzer](analyzer.md) | 7 | 72.2615 USD | 5212 | 2026-12-14T06:18:40Z |
-| [curator](curator.md) | 409 | 561.3388 USD | 94622 | 2026-12-17T11:02:43Z |
+| [curator](curator.md) | 410 | 562.1162 USD | 94688 | 2026-12-17T11:30:08Z |
