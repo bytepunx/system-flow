@@ -3,11 +3,11 @@ id: T-4198
 type: task
 nature: improvement
 title: Decide in an ADR how flai has the machine start flai host, and name the command in flai-cli.md
-status: in-progress
+status: done
 parent: S-0986
 owner: alex
 created: 2026-12-17T08:35:29Z
-updated: 2026-12-17T12:10:10Z
+updated: 2026-12-17T12:11:31Z
 transitions:
   - to: ready
     at: 2026-12-17T12:10:08Z
@@ -15,9 +15,24 @@ transitions:
   - to: in-progress
     at: 2026-12-17T12:10:10Z
     by: agent-S-0986
+  - to: done
+    at: 2026-12-17T12:11:31Z
+    by: agent-S-0986
 stream: S-0986
 tags: [flai, host, adr]
-touches: [design/adrs/README.md, design/system/flai-cli.md]
+touches: [design/adrs/README.md, design/system/flai-cli.md, design/adrs/0390-flai-host-autostart-installs-a-per-user-service-that-starts-flai-host-when-the.md]
+usage:
+  source: log
+  seconds: 76
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-5
+      input: 16
+      output: 123
+      cache_read: 1870366
+      cache_write: 9473
+      cost: 0.7614
 ---
 # T-4198 Decide in an ADR how flai has the machine start flai host, and name the command in flai-cli.md
 
