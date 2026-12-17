@@ -7,7 +7,7 @@ count: 2
 cost: 10m
 first_reported: 2026-12-12T23:18:52Z
 last_reported: 2026-12-14T06:11:49Z
-updated: 2026-12-14T06:11:49Z
+updated: 2026-12-17T08:26:33Z
 usage:
   strategic:
     - kind: analyzer
@@ -51,3 +51,5 @@ Serve journal, project sf, 2026-12-07T06:02Z to 2026-12-14: 77 pushes, 100 auto-
 ## Remediation
 
 Found by the analysis in [2026-12-14-all.md](../analysis/2026-12-14-all.md).
+
+Story S-0990 remediates this issue, created from it at 2026-12-17T08:26:33Z.
