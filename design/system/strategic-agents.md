@@ -1,6 +1,6 @@
 ---
 title: Strategic agents
-updated: 2026-12-16
+updated: 2026-12-17
 status: active
 topics: [planning, orchestration, analysis, assistant]
 ---
@@ -201,6 +201,8 @@ The planner, the orchestrator, the analyzer, the curator, and a role a project d
 Nothing else is mounted: no home, no `~/.ssh`, no `~/.flai`, no Docker socket. The container is named `flai-agent-<role>-<session>`, and a stop stops it by that name. pilot's start request carries the run's role, item, focus, since, and asked-on thread, so the inner harness starts with `--agent <role>` and `FLAI_ROLE` as on the host, and pilot reads the role file from the mounted checkout. The guard runs inside the container from the checkout's `.claude/settings.json` and holds each role to what it holds it to on the host: its writes are the ones its guard allows there.
 
 A role a project defines runs the same way (S-0705, [I-0258](../issues/I-0258-a-role-a-project-defines-in-a-role-file-of-its-own-cannot-run-on-the-container.md)). Its container and cache folder are named for the role's name, not its verb, so two defined roles that share a verb share no cache. pilot's start request carries the role's name and the run's inputs, never its file; pilot reads its file, `workflows/roles/<name>.md` under the design folder, from the mounted checkout and starts the inner harness with `--agent <name>`, `FLAI_AGENT`, `FLAI_ROLE`, `FLAI_ITEM`, and the inputs in its prompt, as on the host. A defined role named for a built-in role's verb is refused on the container harness, since its cache folder would be that role's.
+
+A strategic agent's start in `flai serve`, made while the project's HTTP MCP server is not running, as in the seconds after `flai host` restarts `flai serve` for an upgrade, waits for the server as it waits for its agent image. Its run is recorded with `mcp_held: true`, and the start goes on once the server runs, or fails past two minutes saying the server is not running (I-0476, [flai-cli.md](flai-cli.md#the-container-harness-s-0508), **The start held for the HTTP MCP server**). A planner's held start keeps its item out of the plan candidates while it waits. The assistant's turn does not wait: it is refused at once.
 
 What a strategic agent's container does not keep off the host: the whole main checkout is mounted read-write, so a shell command the guard does not see, such as an interpreter's or a script's, can write any file of it but `.git/hooks` and `.git/config`, every story's worktree under `.flai-cache` among them. `.git/config` can name commands git runs on the host, so it is read-only: a git command in the container that writes it fails, such as `git config` with a write, `git branch --set-upstream-to`, or `git remote add`, and no role needs one. `flai serve` refuses a role's start when `<root>/.git/config` is not a regular file, since docker would make a missing bind source a folder owned by root ([ADR-0281](../adrs/0281-a-strategic-agent-s-container-mounts-the-main-checkout-s-git-config-read-only.md)).
 
