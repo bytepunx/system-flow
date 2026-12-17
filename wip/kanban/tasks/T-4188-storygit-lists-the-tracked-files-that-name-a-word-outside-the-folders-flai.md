@@ -3,12 +3,18 @@ id: T-4188
 type: task
 nature: improvement
 title: storygit lists the tracked files that name a word, outside the folders flai writes
-status: backlog
+status: in-progress
 parent: S-0988
 owner: alex
 created: 2026-12-17T08:33:21Z
-updated: 2026-12-17T08:33:21Z
-transitions: []
+updated: 2026-12-17T10:48:55Z
+transitions:
+  - to: ready
+    at: 2026-12-17T10:48:55Z
+    by: agent-S-0988
+  - to: in-progress
+    at: 2026-12-17T10:48:55Z
+    by: agent-S-0988
 stream: S-0988
 tags: [flai, planning]
 touches: [flai/internal/storygit/refs.go, flai/internal/storygit/refs_test.go]

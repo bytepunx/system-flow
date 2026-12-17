@@ -3,11 +3,11 @@ id: T-4150
 type: task
 nature: improvement
 title: Decide in an ADR which git commands bring another repository's clone up to date for the assistant, under which permission, and which forms stay refused
-status: in-progress
+status: done
 parent: S-0981
 owner: alex
 created: 2026-12-17T08:29:03Z
-updated: 2026-12-17T10:12:18Z
+updated: 2026-12-17T10:13:42Z
 transitions:
   - to: ready
     at: 2026-12-17T10:12:17Z
@@ -15,9 +15,24 @@ transitions:
   - to: in-progress
     at: 2026-12-17T10:12:18Z
     by: agent-S-0981
+  - to: done
+    at: 2026-12-17T10:13:42Z
+    by: agent-S-0981
 stream: S-0981
 tags: [cli]
 touches: [design/adrs/README.md]
+usage:
+  source: log
+  seconds: 84
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-5
+      input: 10
+      output: 20
+      cache_read: 1366032
+      cache_write: 7597
+      cost: 0.5561
 ---
 # T-4150 Decide in an ADR which git commands bring another repository's clone up to date for the assistant, under which permission, and which forms stay refused
 

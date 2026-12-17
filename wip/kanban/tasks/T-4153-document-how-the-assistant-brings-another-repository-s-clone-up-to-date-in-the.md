@@ -3,12 +3,18 @@ id: T-4153
 type: task
 nature: improvement
 title: Document how the assistant brings another repository's clone up to date in the settings text, the design, the operators' and users' docs, and the changelog
-status: backlog
+status: in-progress
 parent: S-0981
 owner: alex
 created: 2026-12-17T08:29:33Z
-updated: 2026-12-17T08:29:33Z
-transitions: []
+updated: 2026-12-17T10:28:01Z
+transitions:
+  - to: ready
+    at: 2026-12-17T10:28:00Z
+    by: agent-S-0981
+  - to: in-progress
+    at: 2026-12-17T10:28:01Z
+    by: agent-S-0981
 stream: S-0981
 tags: [cli]
 touches: [flai/internal/manifest/settings.go, docs/users/flai.md, docs/operators/settings.md, design/system/strategic-agents.md, design/system/project-manifest.md, design/system/flai-cli.md, design/workflows/roles/README.md, template/root/design/workflows/roles/README.md, template/CHANGELOG.md]

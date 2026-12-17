@@ -6,7 +6,7 @@ title: The assistant cannot fetch, pull, or check out a branch in another reposi
 status: in-progress
 owner: alex
 created: 2026-12-17T08:26:22Z
-updated: 2026-12-17T10:10:12Z
+updated: 2026-12-17T10:27:42Z
 transitions:
   - to: ready
     at: 2026-12-17T08:33:40Z
@@ -16,16 +16,34 @@ transitions:
     by: agent-S-0981
 tags: [cli]
 topics: [assistant]
-touches: [flai/internal/guard/update.go, flai/internal/guard/update_test.go, flai/internal/guard/push.go, flai/internal/guard/commit.go, flai/internal/guard/guard.go, flai/internal/guard/guard_refusals.go, flai/internal/guard/guard_tables.go, flai/internal/guard/roles.go, flai/internal/guard/assist_test.go, flai/internal/roles/conditions.go, flai/internal/roles/conditions_test.go, flai/internal/roles/roles.go, flai/internal/roles/roles_test.go, flai/internal/roles/baseline_test.go, flai/internal/roles/baseline/assistant.md, design/workflows/roles/assistant.md, template/root/design/workflows/roles/assistant.md, design/workflows/roles/README.md, template/root/design/workflows/roles/README.md, flai/internal/manifest/settings.go, flai/cmd/guard.go, flai/cmd/guard_test.go, docs/users/flai-reference.md, docs/users/flai.md, docs/operators/settings.md, design/system/strategic-agents.md, design/system/project-manifest.md, design/system/flai-cli.md, design/adrs/README.md, template/CHANGELOG.md, design/issues/I-0499-the-assistant-cannot-fetch-pull-or-check-out-a-branch-in-another-repository-so.md, design/issues/summary.md]
+touches: [flai/internal/guard/update.go, flai/internal/guard/update_test.go, flai/internal/guard/push.go, flai/internal/guard/commit.go, flai/internal/guard/guard.go, flai/internal/guard/guard_refusals.go, flai/internal/guard/guard_tables.go, flai/internal/guard/roles.go, flai/internal/guard/assist_test.go, flai/internal/roles/conditions.go, flai/internal/roles/roles_test.go, flai/internal/roles/baseline_test.go, flai/internal/roles/baseline/assistant.md, design/workflows/roles/assistant.md, template/root/design/workflows/roles/assistant.md, design/workflows/roles/README.md, template/root/design/workflows/roles/README.md, flai/internal/manifest/settings.go, flai/cmd/guard.go, flai/cmd/guard_test.go, docs/users/flai-reference.md, docs/users/flai.md, docs/operators/settings.md, design/system/strategic-agents.md, design/system/project-manifest.md, design/system/flai-cli.md, design/adrs/README.md, template/CHANGELOG.md, design/issues/I-0499-the-assistant-cannot-fetch-pull-or-check-out-a-branch-in-another-repository-so.md, design/issues/summary.md, design/adrs/0388-the-operator-s-assistant-brings-another-repository-s-clone-up-to-date-with-git.md]
 agent:
   harness: claude-code
   model: claude-opus-5-5
   config:
     effort: high
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 1050
+  estimated: true
+  priced_by: estimate
+  turns:
+    - day: 2026-12-17
+      ceremony: 1
+      work: 19
+  subagents:
+    - type: general-purpose
+      runs: 1
+      calls: 13
+      cost: 0.2782
+      last: 2026-12-17T10:14:34Z
+  models:
+    - model: claude-opus-5-5
+      input: 72
+      output: 329
+      cache_read: 4636631
+      cache_write: 409487
+      cost: 2.0429
   strategic:
     - kind: planner
       seconds: 247

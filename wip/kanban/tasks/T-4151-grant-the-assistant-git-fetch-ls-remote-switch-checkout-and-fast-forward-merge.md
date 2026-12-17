@@ -3,16 +3,37 @@ id: T-4151
 type: task
 nature: improvement
 title: Grant the assistant git fetch, ls-remote, switch, checkout, and fast-forward merge and pull outside the project in its role files
-status: backlog
+status: done
 parent: S-0981
 owner: alex
 created: 2026-12-17T08:29:11Z
-updated: 2026-12-17T08:29:11Z
-transitions: []
+updated: 2026-12-17T10:27:42Z
+transitions:
+  - to: ready
+    at: 2026-12-17T10:14:16Z
+    by: agent-S-0981
+  - to: in-progress
+    at: 2026-12-17T10:14:16Z
+    by: agent-S-0981
+  - to: done
+    at: 2026-12-17T10:27:42Z
+    by: agent-S-0981
 stream: S-0981
 tags: [cli]
-touches: [flai/internal/roles/conditions.go, flai/internal/roles/conditions_test.go, flai/internal/roles/roles.go, flai/internal/roles/roles_test.go, flai/internal/roles/baseline_test.go, flai/internal/roles/baseline/assistant.md, design/workflows/roles/assistant.md, template/root/design/workflows/roles/assistant.md]
+touches: [flai/internal/roles/conditions.go, flai/internal/roles/roles_test.go, flai/internal/roles/baseline_test.go, flai/internal/roles/baseline/assistant.md, design/workflows/roles/assistant.md, template/root/design/workflows/roles/assistant.md]
 after: [T-4150]
+usage:
+  source: log
+  seconds: 804
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-5
+      input: 34
+      output: 198
+      cache_read: 1425792
+      cache_write: 138977
+      cost: 0.6335
 ---
 # T-4151 Grant the assistant git fetch, ls-remote, switch, checkout, and fast-forward merge and pull outside the project in its role files
 

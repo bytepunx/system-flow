@@ -25,14 +25,14 @@ usage:
   source: log
   seconds: 741
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 32
-      output: 253
-      cache_read: 1257392
-      cache_write: 58899
-      cost: 0.533
+      input: 13
+      output: 1802
+      cache_read: 1295295
+      cache_write: 27258
+      cost: 0.4872
 ---
 # T-4174 The dashboard's hub names an assistant turn's agent event assistant, so the assistant's page reads its runs again
 

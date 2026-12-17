@@ -3,14 +3,17 @@ id: S-0988
 type: story
 nature: improvement
 title: A planner's touches for a removal story miss the callers of what it removes
-status: ready
+status: in-progress
 owner: alex
 created: 2026-12-17T08:26:30Z
-updated: 2026-12-17T09:44:00Z
+updated: 2026-12-17T10:47:25Z
 transitions:
   - to: ready
     at: 2026-12-17T08:34:12Z
     by: assistant-c-20261217T082810Z-f9ac7c
+  - to: in-progress
+    at: 2026-12-17T10:47:25Z
+    by: agent-S-0988
 tags: [flai, planning]
 topics: [planning]
 touches: [flai/internal/storygit/refs.go, flai/internal/storygit/refs_test.go, flai/cmd/touches.go, flai/cmd/touches_test.go, docs/users/flai-reference.md, docs/operators/settings.md, design/workflows/roles/planner.md, template/root/design/workflows/roles/planner.md, flai/internal/roles/baseline/planner.md, flai/internal/roles/start_test.go, design/conventions/strategic-agents.md, template/root/design/conventions/strategic-agents.md, template/CHANGELOG.md, design/system/strategic-agents.md, design/system/flai-cli.md, docs/users/flai.md, design/issues/I-0469-a-planner-s-touches-for-a-removal-story-miss-the-callers-of-what-it-removes.md, design/issues/summary.md]

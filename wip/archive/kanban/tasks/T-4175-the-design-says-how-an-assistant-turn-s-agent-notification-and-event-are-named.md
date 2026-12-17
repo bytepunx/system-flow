@@ -24,16 +24,16 @@ touches: [design/system/strategic-agents.md, design/system/flaiover-dashboard.md
 after: [T-4173, T-4174]
 usage:
   source: log
-  seconds: 23
+  seconds: 30
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 8
-      output: 154
-      cache_read: 1172591
-      cache_write: 7563
-      cost: 0.4778
+      input: 11
+      output: 1615
+      cache_read: 1161310
+      cache_write: 24439
+      cost: 0.4368
 ---
 # T-4175 The design says how an assistant turn's agent notification and event are named, and I-0472 is closed
 

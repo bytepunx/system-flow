@@ -3,10 +3,10 @@ id: S-0991
 type: story
 nature: remediation
 title: The assistant's page does not read its runs again when a turn starts or ends, since flai serve's agent event for a turn reaches the dashboard with no story and is dropped
-status: in-progress
+status: done
 owner: alex
 created: 2026-12-17T08:26:34Z
-updated: 2026-12-17T09:57:10Z
+updated: 2026-12-17T11:01:39Z
 transitions:
   - to: ready
     at: 2026-12-17T08:34:12Z
@@ -14,6 +14,12 @@ transitions:
   - to: in-progress
     at: 2026-12-17T09:42:13Z
     by: agent-S-0991
+  - to: review
+    at: 2026-12-17T10:47:17Z
+    by: agent-S-0991
+  - to: done
+    at: 2026-12-17T11:01:39Z
+    by: alex
 tags: [flai, dashboard]
 topics: [assistant, dashboard]
 touches: [flai/internal/serve/serve.go, flai/internal/serve/agent_events.go, flai/internal/serve/role_test.go, flai/internal/serve/agent_events_test.go, flaiover/src/lib/server/agent.ts, flaiover/src/lib/server/agent.test.ts, flaiover/src/lib/roles.test.ts, design/system/strategic-agents.md, design/system/flaiover-dashboard.md, design/issues/I-0472-the-assistant-s-page-does-not-read-its-runs-again-when-a-turn-starts-or-ends.md, design/issues/summary.md]
@@ -24,26 +30,25 @@ agent:
     effort: high
 usage:
   source: log
-  seconds: 901
-  estimated: true
-  priced_by: estimate
+  seconds: 3913
+  priced_by: harness
   turns:
     - day: 2026-12-17
-      ceremony: 2
-      work: 27
+      ceremony: 5
+      work: 70
   subagents:
     - type: general-purpose
       runs: 2
       calls: 24
-      cost: 0.4155
+      cost: 0.3797
       last: 2026-12-17T09:43:51Z
   models:
     - model: claude-opus-5-5
-      input: 116
-      output: 917
-      cache_read: 6963432
-      cache_write: 426080
-      cost: 2.9919
+      input: 216
+      output: 30385
+      cache_read: 21844268
+      cache_write: 459692
+      cost: 8.2159
   strategic:
     - kind: planner
       seconds: 16
@@ -112,8 +117,8 @@ finalized:
 This story remediates [I-0472](../../../design/issues/I-0472-the-assistant-s-page-does-not-read-its-runs-again-when-a-turn-starts-or-ends.md), "The assistant's page does not read its runs again when a turn starts or ends, since flai serve's agent event for a turn reaches the dashboard with no story and is dropped", which the analysis in [2026-12-14-all.md](../../../design/analysis/2026-12-14-all.md) found. The issue recommends no solution yet: propose one from its instances before building it.
 
 ## Acceptance criteria
-- [ ] The cause I-0472 describes no longer occurs, with a test that reproduces it where one fits
-- [ ] I-0472 is closed with `flai issue close I-0472 --reason` saying what fixed it
+- [x] The cause I-0472 describes no longer occurs, with a test that reproduces it where one fits
+- [x] I-0472 is closed with `flai issue close I-0472 --reason` saying what fixed it
 
 ## Tasks
 - T-4173 flai serve names an assistant turn in its agent notification and its agent event

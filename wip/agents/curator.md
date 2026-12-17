@@ -1,9 +1,9 @@
 ---
 kind: curator
-accrued_cost: 559.3140
-accrued_seconds: 94325
-tasks_completed: 407
-last_run: 2026-12-17T09:45:16Z
+accrued_cost: 560.3714
+accrued_seconds: 94566
+tasks_completed: 408
+last_run: 2026-12-17T10:16:42Z
 ---
 
 # Curator activity
@@ -3266,3 +3266,11 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: D-0603, D-0630, D-0763
 - Seconds: 68
 - Cost: 0.9431 USD, estimated
+
+### 2026-12-17T10:16:42Z
+
+- Summary: Wrote D-0764 and D-0765 from S-0980 and I-0500; merged none, absorbed none, and `flai digest compact` compacted none (no citers changed). I-0500's cause, its fix and three implementation notes were not taken in: `design/system/strategic-agents.md` now records the cause and fix, and the notes are code detail. Nothing in the active digest is stated by the design, since S-0980 changed only `strategic-agents.md` and `docs/users/flai.md`.
+- Trigger: accepted S-0980
+- Items: D-0764, D-0765
+- Seconds: 241
+- Cost: 1.0574 USD, estimated

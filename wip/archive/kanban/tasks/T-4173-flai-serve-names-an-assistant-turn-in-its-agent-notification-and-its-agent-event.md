@@ -25,14 +25,14 @@ usage:
   source: log
   seconds: 697
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 32
-      output: 217
-      cache_read: 920345
-      cache_write: 108426
-      cost: 0.4166
+      input: 10
+      output: 1408
+      cache_read: 1012367
+      cache_write: 21304
+      cost: 0.3808
 ---
 # T-4173 flai serve names an assistant turn in its agent notification and its agent event
 
