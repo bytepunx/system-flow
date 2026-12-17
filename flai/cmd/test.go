@@ -9,11 +9,13 @@ import (
 	"slices"
 	"strings"
 	"syscall"
+	"time"
 
 	"github.com/spf13/cobra"
 
 	"github.com/bytepunx/system-flow/flai/internal/buildinfo"
 	"github.com/bytepunx/system-flow/flai/internal/manifest"
+	"github.com/bytepunx/system-flow/flai/internal/tierrun"
 	"github.com/bytepunx/system-flow/flai/internal/verify"
 	"github.com/bytepunx/system-flow/flai/internal/workflow"
 	"github.com/bytepunx/system-flow/flai/internal/workitem"
@@ -46,6 +48,13 @@ manual, or neither, and even where a file or folder has the same name. A
 manual tier runs only so: no path selects it, and neither --all, flai
 verify, nor the merge queue's batch runs it (S-0548). A tier's name with
 paths, with another name, with --all, or with --suite is refused.
+
+A manual tier run by name keeps its run under .flai-cache/tests/<tier>/ of
+the checkout: last.json, the --json result with the run's started_at and
+ended_at, and last.log, the whole output of the tier's command, both
+replaced by the next run. The run holds .flai-cache/tests/<tier>/lock for
+its length, and a second run of the tier while one holds it is refused,
+naming the run under way (ADR-0391 §2). Any other run keeps nothing.
 
 --suite <suite> runs only the tiers of that suite, a tier's suite key or,
 without one, its name: those of it that the paths select, or with --all
@@ -81,7 +90,9 @@ not answer: an argument outside the checkout, one that is neither a tier nor
 a file or folder, a tier's name given with others, a suite no tier is in,
 a point that is not one or that the workflow gives no suites, --at with
 paths, --all, a tier's name, or a suite the point does not name, tiers the
-manifest does not declare validly, or a run stopped before it finished.
+manifest does not declare validly, a manual tier another run of it holds,
+a manual tier's record it could not keep, or a run stopped before it
+finished.
 With --json the answer is the result, {"passed": ..., "paths": [...], "tiers": [...]}, each tier with
 its state, command, duration, and findings, and a skipped tier with
 covered_by; with --at it adds at, the point, and suites, the suites that
@@ -143,8 +154,18 @@ ran, or ["all"].`,
 					}
 				}
 			}
+			keep := named != nil && named.Tier.Manual
+			if keep {
+				release, err := tierrun.Lock(root, named.Tier.Name)
+				if err != nil {
+					return &exitError{code: exitTestUnusable, msg: err.Error()}
+				}
+				defer release()
+				opts.LogDir = tierrun.LogDir(named.Tier.Name)
+			}
 			ctx, stop := signal.NotifyContext(cmd.Context(), os.Interrupt, syscall.SIGTERM)
 			defer stop()
+			started := a.now().UTC()
 			var res verify.Result
 			if named != nil {
 				res, err = verify.Run(ctx, root, []verify.Selected{*named}, opts.RunOptions)
@@ -154,6 +175,11 @@ ran, or ["all"].`,
 			stopped := err != nil && ctx.Err() != nil
 			if err != nil && !stopped {
 				return &exitError{code: exitTestUnusable, msg: err.Error()}
+			}
+			if keep {
+				if err := keepTierRun(root, named.Tier.Name, &res, started, a.now().UTC()); err != nil {
+					return &exitError{code: exitTestUnusable, msg: err.Error()}
+				}
 			}
 			if run != nil {
 				res.At, res.Suites = run.point, run.ran
@@ -299,6 +325,27 @@ func namedTier(tiers []verify.Tier, args []string, all bool, suite string) (*ver
 		return nil, fmt.Errorf("%s names a tier, which runs alone for the whole checkout; give it with no path, or the paths without it", names[0])
 	}
 	return &first, nil
+}
+
+// keepTierRun keeps res, the run of the manual tier named tier from started
+// to ended, as the tier's last run in the checkout at root: its log as
+// last.log, which res's tier then names, and res with its start and end as
+// last.json (ADR-0391 §2).
+func keepTierRun(root, tier string, res *verify.Result, started, ended time.Time) error {
+	for i := range res.Tiers {
+		if res.Tiers[i].Name != tier {
+			continue
+		}
+		kept, err := tierrun.KeepLog(root, tier, res.Tiers[i].Log)
+		if err != nil {
+			return fmt.Errorf("the run of %s ended, but its record was not kept: %w", tier, err)
+		}
+		res.Tiers[i].Log = kept
+	}
+	if err := tierrun.Write(root, tier, tierrun.Record{Result: *res, StartedAt: started, EndedAt: ended}); err != nil {
+		return fmt.Errorf("the run of %s ended, but its record was not kept: %w", tier, err)
+	}
+	return nil
 }
 
 // tierNameList names the tiers in list order, for a refusal that asks for

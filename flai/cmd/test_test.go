@@ -8,8 +8,10 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/bytepunx/system-flow/flai/internal/buildinfo"
+	"github.com/bytepunx/system-flow/flai/internal/tierrun"
 	"github.com/bytepunx/system-flow/flai/internal/verify"
 )
 
@@ -430,6 +432,65 @@ func TestFlaiTestRefusesATierNameItCannotRunAlone(t *testing.T) {
 	_, errOut, code := runIn(t, root, "test", "docs/x.md", "nope")
 	if code != exitTestUnusable || !strings.Contains(errOut, "nope is not a file or folder") {
 		t.Errorf("a missing path among paths: exit %d\nerr %q", code, errOut)
+	}
+}
+
+// ADR-0391 §2: a manual tier run by name keeps its run under
+// .flai-cache/tests/<tier>/, its result with its start and end in last.json
+// and its whole output in last.log, which the answer names; a second run of
+// it while another holds its lock is refused naming the run under way; and a
+// tier that is not manual, or a run for paths, keeps nothing.
+func TestFlaiTestKeepsAManualTiersRunAndRefusesASecondWhileOneHoldsIt(t *testing.T) {
+	t.Parallel()
+	root := namedTiersFixture(t)
+
+	res := testResult(t, root, 1, "broken")
+	if len(res.Tiers) != 1 || res.Tiers[0].Log != ".flai-cache/tests/broken/last.log" {
+		t.Fatalf("flai test broken answered %+v, want its log to be last.log", res)
+	}
+	rec, ok, err := tierrun.Last(root, "broken")
+	if err != nil || !ok {
+		t.Fatalf("no record of broken's run: ok %v, err %v", ok, err)
+	}
+	if rec.Passed || len(rec.Tiers) != 1 || rec.Tiers[0].State != verify.Failed || rec.Tiers[0].Log != res.Tiers[0].Log {
+		t.Errorf("broken's record is %+v, want the failed run flai test answered", rec)
+	}
+	// runIn's clock is fixed, so the run starts and ends at its time
+	at := time.Date(2026, 9, 15, 21, 0, 0, 0, time.UTC)
+	if !rec.StartedAt.Equal(at) || !rec.EndedAt.Equal(at) || rec.StartedAt.Location() != time.UTC {
+		t.Errorf("broken's run went from %s to %s, want %s by the clock, in UTC", rec.StartedAt, rec.EndedAt, at)
+	}
+	log, err := os.ReadFile(filepath.Join(root, filepath.FromSlash(rec.Tiers[0].Log)))
+	if err != nil || !strings.Contains(string(log), "the provider refused") {
+		t.Errorf("last.log: %v\n%s", err, log)
+	}
+	if _, err := os.Stat(filepath.Join(tierrun.Dir(root, "broken"), "running")); !os.IsNotExist(err) {
+		t.Errorf("the run left its log folder behind: %v", err)
+	}
+
+	release, err := tierrun.Lock(root, "gateway")
+	if err != nil {
+		t.Fatal(err)
+	}
+	out, errOut, code := runIn(t, root, "test", "gateway")
+	release()
+	if code != exitTestUnusable || out != "" || !strings.Contains(errOut, "a run of the tier is under way: the run of gateway started ") || !strings.Contains(errOut, "process "+strconv.Itoa(os.Getpid())) {
+		t.Errorf("a run while one holds the lock: exit %d, want %d\nout %q\nerr %q", code, exitTestUnusable, out, errOut)
+	}
+	if _, ok, _ := tierrun.Last(root, "gateway"); ok {
+		t.Error("the refused run kept a record")
+	}
+	testResult(t, root, 0, "gateway")
+	if _, ok, err := tierrun.Last(root, "gateway"); !ok || err != nil {
+		t.Errorf("gateway's run once the lock was free kept no record: %v", err)
+	}
+
+	testResult(t, root, 0, "docs")
+	testResult(t, root, 0, "docs/x.md")
+	for _, tier := range []string{"docs", "smoke"} {
+		if _, err := os.Stat(tierrun.Dir(root, tier)); !os.IsNotExist(err) {
+			t.Errorf("a run of %s, which is not manual, kept a record: %v", tier, err)
+		}
 	}
 }
 
