@@ -384,12 +384,16 @@ func TestAPublishedReleaseIsNotLookedForAgain(t *testing.T) {
 	}
 }
 
-// ADR-0161: the thread an hour of the host's refusals opens, with
-// auto-upgrade on, is not held for the release to be published: it names
-// the host's last refusal, which says why the release is not installed.
+// ADR-0161, ADR-0392 §4 and §5: the thread an hour of the host's refusals
+// opens, with auto-upgrade on, is not held for the release to be published:
+// it names the host's last refusal, which says why the release is not
+// installed. Asked without knowing whether the release is published, as the
+// releases cannot be listed, the host is asked every 15 minutes, each ask
+// looking once and the thread not at all.
 func TestTheThreadAfterAnHourOfRefusalsDoesNotWaitForPublication(t *testing.T) {
 	lab := newUpgradeLab(t)
 	lab.publishing()
+	lab.unlisted = errors.New("list the flai/v releases of bytepunx/system-flow: 503")
 	lab.auto["harbour"] = true
 	lab.newest["harbour"] = "1.49.0"
 	lab.refuse = errors.New("flai 1.49.0 is not published; published are 1.48.0")
@@ -400,8 +404,111 @@ func TestTheThreadAfterAnHourOfRefusalsDoesNotWaitForPublication(t *testing.T) {
 	if len(lab.threads) != 1 || !strings.Contains(lab.threads[0], "is not published") {
 		t.Fatalf("an hour of refusals tells the operator the host's answer: %v", lab.threads)
 	}
-	if len(lab.checked) != 0 {
-		t.Errorf("looked for the release %v before telling the host's refusal", lab.checked)
+	if len(lab.asked) != 5 || len(lab.checked) != len(lab.asked) {
+		t.Errorf("asked %v every 15 minutes, looking for the release %v once for each ask and not for the thread", lab.asked, lab.checked)
+	}
+	if logs := lab.logs.String(); !strings.Contains(logs, `level=WARN msg="flai upgrade asked without knowing the release is published"`) {
+		t.Errorf("the ask without knowing is logged at warn:\n%s", logs)
+	}
+}
+
+// I-0471, ADR-0392 §1–§3: a release is tagged minutes before it is
+// published, and the host refuses one that is not; flai serve asked anyway
+// and then held the next ask for 15 minutes, leaving the host a release
+// behind. While the release is not published a look asks the host nothing,
+// records no attempt, and holds no job; the first look once it is asks at
+// once, each look having looked for the release once until then.
+func TestTheUpgradeWaitsForTheReleaseToBePublished(t *testing.T) {
+	lab := newUpgradeLab(t)
+	lab.publishing()
+	lab.auto["harbour"] = true
+	lab.newest["harbour"] = "1.49.0"
+	lab.drain.begin() // a close-out runs: the drain would hold
+	for range 3 {
+		lab.look("harbour")
+		lab.after(time.Minute)
+	}
+	if len(lab.asked) != 0 {
+		t.Fatalf("asked the host for %v before the release was published", lab.asked)
+	}
+	if att := lab.upgrader.attempts["1.49.0"]; att != nil {
+		t.Errorf("an attempt was recorded for a release not yet published: %+v", att)
+	}
+	if got := lab.draining(); got != "" {
+		t.Errorf("the drain holds for %q while the release is not published", got)
+	}
+	if !lab.drain.begin() {
+		t.Error("a job could not start while the release was not published")
+	}
+	lab.drain.end()
+	lab.drain.end()
+	logs := lab.logs.String()
+	if n := strings.Count(logs, `level=INFO msg="flai upgrade waits for the release to be published"`); n != 3 || !strings.Contains(logs, "running=1.48.0 newest=1.49.0") {
+		t.Errorf("each look logs the wait with both versions (%d times):\n%s", n, logs)
+	}
+	if len(lab.journal) != 0 || len(lab.threads) != 0 {
+		t.Errorf("a release not yet published was journalled %+v or told %v", lab.journal, lab.threads)
+	}
+	lab.public["1.49.0"] = true
+	lab.look("harbour")
+	if strings.Join(lab.asked, " ") != "1.49.0" {
+		t.Fatalf("the first look once the release is published asked the host for %v, want 1.49.0 at once", lab.asked)
+	}
+	lab.after(time.Minute)
+	lab.look("harbour")
+	if strings.Join(lab.checked, " ") != "1.49.0 1.49.0 1.49.0 1.49.0" {
+		t.Errorf("looked for the release %v, want once a look until it was found published", lab.checked)
+	}
+}
+
+// ADR-0392 §4: with no lookup of the published releases wired, the host is
+// asked at once, as before.
+func TestTheUpgradeIsAskedWithNoPublishedLookup(t *testing.T) {
+	lab := newUpgradeLab(t)
+	lab.auto["harbour"] = true
+	lab.newest["harbour"] = "1.49.0"
+	lab.look("harbour")
+	if strings.Join(lab.asked, " ") != "1.49.0" {
+		t.Fatalf("the host was asked for %v, want 1.49.0", lab.asked)
+	}
+	if strings.Contains(lab.logs.String(), "published") {
+		t.Errorf("no lookup wired, yet publication was logged:\n%s", lab.logs.String())
+	}
+}
+
+// ADR-0392 §4: when the published releases cannot be listed, the host is
+// asked as before, the failure logged at warn.
+func TestTheUpgradeIsAskedWhenThePublishedReleasesCannotBeListed(t *testing.T) {
+	lab := newUpgradeLab(t)
+	lab.publishing()
+	lab.unlisted = errors.New("list the flai/v releases of bytepunx/system-flow: 503")
+	lab.auto["harbour"] = true
+	lab.newest["harbour"] = "1.49.0"
+	lab.look("harbour")
+	if strings.Join(lab.asked, " ") != "1.49.0" {
+		t.Fatalf("a failed listing kept the ask back: asked %v", lab.asked)
+	}
+	if logs := lab.logs.String(); !strings.Contains(logs, `level=WARN msg="flai upgrade asked without knowing the release is published"`) || !strings.Contains(logs, "503") {
+		t.Errorf("the failed listing is logged at warn:\n%s", logs)
+	}
+}
+
+// ADR-0392: while flai serve stops, a look asks the host nothing, though
+// the release is published.
+func TestTheUpgradeIsNotAskedWhileServeStops(t *testing.T) {
+	lab := newUpgradeLab(t)
+	lab.publishing()
+	lab.public["1.49.0"] = true
+	lab.auto["harbour"] = true
+	lab.newest["harbour"] = "1.49.0"
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	lab.upgrader.look(ctx, []Entry{{Key: "harbour", Root: "harbour"}})
+	if len(lab.asked) != 0 {
+		t.Errorf("asked the host for %v while serve stopped", lab.asked)
+	}
+	if got := lab.draining(); got != "" {
+		t.Errorf("the drain holds for %q while serve stopped", got)
 	}
 }
 

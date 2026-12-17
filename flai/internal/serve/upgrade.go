@@ -27,8 +27,14 @@ import (
 // shell-only host action auto-upgrade on, it asks the host it runs under to
 // install that release, the highest where several are behind, and restart
 // on it; never while a dashboard write runs in its process, which the
-// restart would cut, and for a release the host refused, no sooner than 15
-// minutes after the last ask. A project behind it with auto-upgrade off, or
+// restart would cut, and only once the release is published (ADR-0392,
+// I-0471): a release is tagged minutes before its binaries are, and the host
+// refuses one that is not, so while it is not each look asks the host
+// nothing and holds no job, and the first look after it is asks at once.
+// When the published releases cannot be listed it asks as before. For a
+// published release the host refused, or one asked for without knowing it
+// is published, it asks again no sooner than 15 minutes after the last ask.
+// A project behind it with auto-upgrade off, or
 // with it on while flai serve runs under no host, or whose release is still
 // not installed an hour after the first ask, gets one thread on its
 // system-flow.yaml, once per release, recorded under the serve directory so
@@ -48,7 +54,10 @@ import (
 const (
 	// upgradeEvery is how often the served projects are looked at again.
 	upgradeEvery = time.Minute
-	// upgradeRetry is the least time between two asks for one release.
+	// upgradeRetry is the least time between two asks for one release: one
+	// published that the host refused, or one asked for without knowing
+	// whether it is published (ADR-0392). A release not yet published is not
+	// asked for at all, so it never waits this long once it is.
 	upgradeRetry = 15 * time.Minute
 	// upgradeTellAfter is how long a release asked for may stay not
 	// installed before the operator is told on a thread.
@@ -363,6 +372,11 @@ func (u *upgrader) look(ctx context.Context, served []Entry) {
 		// asked lately: the host restarts when it installs, or refused
 	case u.writing() > 0:
 		u.log.Info("flai upgrade waits for a dashboard write", "component", "serve", "running", target.out.Running, "newest", version, "writes", u.writing())
+	case !u.mayAsk(ctx, target):
+		// not yet published, or serve stops: nothing asked, no attempt
+		// recorded, and no job held, as one held for an ask made without
+		// knowing would hold it for a release the host cannot install yet
+		u.endDrain()
 	default:
 		att = u.drained(ctx, now, target)
 	}
@@ -496,17 +510,32 @@ func (u *upgrader) ask(ctx context.Context, e Entry, out *release.Outdated, why 
 	u.log.Info("flai upgrade asked on a thread", "component", "serve", "project", e.Key, "running", out.Running, "newest", out.Newest, "thread", id)
 }
 
+// mayAsk says whether the host may be asked for b's newest release: once it
+// is published, which is remembered, or when flai serve cannot tell, as a
+// host without a network still upgrades (ADR-0392). It says no while serve
+// stops.
+func (u *upgrader) mayAsk(ctx context.Context, b behindProject) bool {
+	version := b.out.Newest
+	ok, err := u.lookPublished(ctx, version)
+	switch {
+	case ctx.Err() != nil:
+		return false
+	case err != nil:
+		u.log.Warn("flai upgrade asked without knowing the release is published", "component", "serve", "running", b.out.Running, "newest", version, "err", err.Error())
+		return true
+	case !ok:
+		u.log.Info("flai upgrade waits for the release to be published", "component", "serve", "running", b.out.Running, "newest", version)
+		return false
+	}
+	return true
+}
+
 // isPublished says whether the thread may name version: once it is
 // published, which is remembered, or when flai serve cannot tell, as a
 // thread that names a release not yet published beats none. It says no
 // while serve stops.
 func (u *upgrader) isPublished(ctx context.Context, e Entry, version string) bool {
-	if u.published == nil || u.public[version] {
-		return true
-	}
-	pctx, cancel := context.WithTimeout(ctx, publishedTimeout)
-	defer cancel()
-	ok, err := u.published(pctx, version)
+	ok, err := u.lookPublished(ctx, version)
 	switch {
 	case ctx.Err() != nil:
 		return false
@@ -517,11 +546,29 @@ func (u *upgrader) isPublished(ctx context.Context, e Entry, version string) boo
 		u.log.Info("flai upgrade thread waits for the release to be published", "component", "serve", "project", e.Key, "newest", version)
 		return false
 	}
+	return true
+}
+
+// lookPublished answers whether version is published, looking at the
+// published releases, bounded at publishedTimeout, only until it is found
+// so, which is remembered; err when they cannot be listed. With no lookup
+// wired it answers yes without looking. While serve stops its answer means
+// nothing, so the callers look at ctx first.
+func (u *upgrader) lookPublished(ctx context.Context, version string) (bool, error) {
+	if u.published == nil || u.public[version] {
+		return true, nil
+	}
+	pctx, cancel := context.WithTimeout(ctx, publishedTimeout)
+	defer cancel()
+	ok, err := u.published(pctx, version)
+	if err != nil || !ok {
+		return false, err
+	}
 	if u.public == nil {
 		u.public = map[string]bool{}
 	}
 	u.public[version] = true
-	return true
+	return true, nil
 }
 
 func upgradeTitle(out *release.Outdated) string {
