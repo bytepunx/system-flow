@@ -25,14 +25,14 @@ usage:
   source: log
   seconds: 902
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 18
-      output: 89
-      cache_read: 2342231
-      cache_write: 9342
-      cost: 0.9525
+      input: 21
+      output: 3802
+      cache_read: 2318789
+      cache_write: 41029
+      cost: 0.8231
 ---
 # T-4188 storygit lists the tracked files that name a word, outside the folders flai writes
 

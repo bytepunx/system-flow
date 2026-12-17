@@ -26,14 +26,14 @@ usage:
   source: log
   seconds: 412
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 18
-      output: 95
-      cache_read: 2525654
-      cache_write: 14641
-      cost: 1.0289
+      input: 23
+      output: 4107
+      cache_read: 2504879
+      cache_write: 44322
+      cost: 0.8891
 ---
 # T-4189 flai touches suggest --refs lists the files that name what a story removes or renames
 

@@ -6,7 +6,7 @@ title: flai serve answers a story's kluster teardown with a waiting checks job o
 status: in-progress
 owner: alex
 created: 2026-12-17T08:26:36Z
-updated: 2026-12-17T11:43:37Z
+updated: 2026-12-17T12:04:42Z
 transitions:
   - to: ready
     at: 2026-12-17T08:33:41Z
@@ -16,16 +16,34 @@ transitions:
     by: agent-S-0993
 tags: [flai, serve, kluster]
 topics: [kluster]
-touches: [flai/internal/serve/kluster_requests.go, flai/internal/serve/kluster_requests_test.go, flai/internal/serve/kluster.go, flai/internal/serve/kluster_test.go, design/system/kluster.md, docs/users/flai.md, design/issues/I-0481-flai-serve-answers-a-story-s-kluster-teardown-with-a-waiting-checks-job-of.md]
+touches: [flai/internal/serve/kluster_requests.go, flai/internal/serve/kluster_requests_test.go, flai/internal/serve/kluster.go, flai/internal/serve/kluster_test.go, design/system/kluster.md, docs/users/flai.md, design/issues/I-0481-flai-serve-answers-a-story-s-kluster-teardown-with-a-waiting-checks-job-of.md, design/adrs/0389-a-kluster-request-of-a-story-s-agent-is-answered-with-a-waiting-job-only-when.md, design/adrs/README.md, design/system/flai-cli.md, design/issues/summary.md]
 agent:
   harness: claude-code
   model: claude-opus-5-5
   config:
     effort: high
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 1261
+  estimated: true
+  priced_by: estimate
+  turns:
+    - day: 2026-12-17
+      ceremony: 1
+      work: 28
+  subagents:
+    - type: general-purpose
+      runs: 2
+      calls: 38
+      cost: 1.1219
+      last: 2026-12-17T11:54:40Z
+  models:
+    - model: claude-opus-5-5
+      input: 144
+      output: 847
+      cache_read: 8934587
+      cache_write: 661757
+      cost: 3.8874
   strategic:
     - kind: orchestrator
       seconds: 31
@@ -62,8 +80,8 @@ finalized:
 This story remediates [I-0481](../../../design/issues/I-0481-flai-serve-answers-a-story-s-kluster-teardown-with-a-waiting-checks-job-of.md), "flai serve answers a story's kluster teardown with a waiting checks job of another kind, which a look queued redundantly and later drops unrun, so the agent sent back from review cannot tear its namespace down". The issue recommends no solution yet: propose one from its instances before building it.
 
 ## Acceptance criteria
-- [ ] The cause I-0481 describes no longer occurs, with a test that reproduces it where one fits
-- [ ] I-0481 is closed with `flai issue close I-0481 --reason` saying what fixed it
+- [x] The cause I-0481 describes no longer occurs, with a test that reproduces it where one fits
+- [x] I-0481 is closed with `flai issue close I-0481 --reason` saying what fixed it
 
 ## Tasks
 - T-4160 An agent's kluster request in progress takes the place of a waiting look job, and a teardown is answered only with a teardown or a running job

@@ -24,16 +24,16 @@ touches: [design/issues/I-0469-a-planner-s-touches-for-a-removal-story-miss-the-
 after: [T-4190, T-4191]
 usage:
   source: log
-  seconds: 5
+  seconds: 8
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 4
-      output: 48
-      cache_read: 646289
-      cache_write: 1317
-      cost: 0.2623
+      input: 6
+      output: 1047
+      cache_read: 638577
+      cache_write: 11299
+      cost: 0.2267
 ---
 # T-4193 Close I-0469 naming flai touches suggest --refs and the planner's guidance
 

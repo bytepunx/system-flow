@@ -3,15 +3,36 @@ id: T-4163
 type: task
 nature: remediation
 title: A look queues no checks job while the story's deploy at that head runs or waits, and logs a look job it refuses unrun
-status: backlog
+status: done
 parent: S-0993
 owner: alex
 created: 2026-12-17T08:31:13Z
-updated: 2026-12-17T08:31:13Z
-transitions: []
+updated: 2026-12-17T12:03:14Z
+transitions:
+  - to: ready
+    at: 2026-12-17T11:54:24Z
+    by: agent-S-0993
+  - to: in-progress
+    at: 2026-12-17T11:54:24Z
+    by: agent-S-0993
+  - to: done
+    at: 2026-12-17T12:03:14Z
+    by: agent-S-0993
 stream: S-0993
 tags: [flai, serve, kluster]
 touches: [flai/internal/serve/kluster.go, flai/internal/serve/kluster_test.go]
+usage:
+  source: log
+  seconds: 530
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-5
+      input: 56
+      output: 254
+      cache_read: 2380815
+      cache_write: 205256
+      cost: 1.0476
 ---
 # T-4163 A look queues no checks job while the story's deploy at that head runs or waits, and logs a look job it refuses unrun
 

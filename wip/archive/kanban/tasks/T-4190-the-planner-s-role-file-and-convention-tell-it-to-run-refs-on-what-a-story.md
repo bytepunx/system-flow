@@ -26,14 +26,14 @@ usage:
   source: log
   seconds: 1224
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 43
-      output: 227
-      cache_read: 1405053
-      cache_write: 151724
-      cost: 0.6306
+      input: 14
+      output: 2517
+      cache_read: 1535101
+      cache_write: 27162
+      cost: 0.5449
 ---
 # T-4190 The planner's role file and convention tell it to run --refs on what a story removes or renames
 

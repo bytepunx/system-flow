@@ -3,14 +3,17 @@ id: S-0986
 type: story
 nature: improvement
 title: Nothing starts flai host and the dashboard again after the machine restarts, so the operator opens a shell
-status: ready
+status: in-progress
 owner: alex
 created: 2026-12-17T08:26:28Z
-updated: 2026-12-17T11:28:55Z
+updated: 2026-12-17T12:09:07Z
 transitions:
   - to: ready
     at: 2026-12-17T08:38:05Z
     by: assistant-c-20261217T082810Z-f9ac7c
+  - to: in-progress
+    at: 2026-12-17T12:09:07Z
+    by: agent-S-0986
 tags: [flai, flaiover, host, docs]
 topics: [host, dashboard, operations]
 touches: [design/adrs, design/adrs/README.md, design/system/flai-cli.md, design/system/flaiover-dashboard.md, flai/internal/autostart/autostart.go, flai/internal/autostart/systemd.go, flai/internal/autostart/launchd.go, flai/internal/autostart/unsupported.go, flai/internal/autostart/autostart_test.go, flai/cmd/host.go, flai/cmd/host_autostart.go, flai/cmd/host_autostart_test.go, flai/cmd/host_test.go, docs/users/flai-reference.md, docs/operators/settings.md, flai/internal/hostapi/writes_host.go, flai/internal/hostapi/writes_test.go, flaiover/src/routes/api/host/+server.ts, flaiover/src/routes/api/host/host.test.ts, flaiover/src/lib/server/agent.ts, flaiover/src/lib/components/HostPanel.svelte, flaiover/src/lib/components/HostPanel.svelte.test.ts, docs/operators/index.md, docs/operators/runbooks/install.md, docs/operators/runbooks/delete.md, docs/users/flai.md, docs/users/flaiover.md]

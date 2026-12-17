@@ -26,14 +26,14 @@ usage:
   source: log
   seconds: 1712
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 37
-      output: 211
-      cache_read: 1879095
-      cache_write: 60571
-      cost: 0.7857
+      input: 17
+      output: 3136
+      cache_read: 1912644
+      cache_write: 33843
+      cost: 0.6789
 ---
 # T-4191 The strategic agents design, the CLI design, and the users' guide describe flai touches suggest --refs
 

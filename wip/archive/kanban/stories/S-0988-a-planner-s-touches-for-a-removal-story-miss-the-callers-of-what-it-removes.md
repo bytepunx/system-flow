@@ -3,10 +3,10 @@ id: S-0988
 type: story
 nature: improvement
 title: A planner's touches for a removal story miss the callers of what it removes
-status: in-progress
+status: done
 owner: alex
 created: 2026-12-17T08:26:30Z
-updated: 2026-12-17T11:40:42Z
+updated: 2026-12-17T12:10:57Z
 transitions:
   - to: ready
     at: 2026-12-17T08:34:12Z
@@ -14,6 +14,12 @@ transitions:
   - to: in-progress
     at: 2026-12-17T10:47:25Z
     by: agent-S-0988
+  - to: review
+    at: 2026-12-17T12:09:02Z
+    by: agent-S-0988
+  - to: done
+    at: 2026-12-17T12:10:57Z
+    by: orchestrator
 tags: [flai, planning]
 topics: [planning]
 touches: [flai/internal/storygit/refs.go, flai/internal/storygit/refs_test.go, flai/cmd/touches.go, flai/cmd/touches_test.go, docs/users/flai-reference.md, docs/operators/settings.md, design/workflows/roles/planner.md, template/root/design/workflows/roles/planner.md, flai/internal/roles/baseline/planner.md, flai/internal/roles/start_test.go, design/conventions/strategic-agents.md, template/root/design/conventions/strategic-agents.md, template/CHANGELOG.md, design/system/strategic-agents.md, design/system/flai-cli.md, docs/users/flai.md, design/issues/I-0469-a-planner-s-touches-for-a-removal-story-miss-the-callers-of-what-it-removes.md, design/issues/summary.md]
@@ -24,26 +30,26 @@ agent:
     effort: high
 usage:
   source: log
-  seconds: 3191
-  estimated: true
-  priced_by: estimate
+  seconds: 4907
+  priced_by: harness
   turns:
     - day: 2026-12-17
+      ceremony: 1
       test_runs: 2
-      work: 46
+      work: 93
   subagents:
     - type: general-purpose
       runs: 2
       calls: 31
-      cost: 0.5426
+      cost: 0.4688
       last: 2026-12-17T11:12:04Z
   models:
     - model: claude-opus-5-5
-      input: 168
-      output: 920
-      cache_read: 13088579
-      cache_write: 499640
-      cost: 5.5038
+      input: 270
+      output: 48650
+      cache_read: 29671772
+      cache_write: 525017
+      cost: 10.5324
   strategic:
     - kind: planner
       seconds: 71
@@ -140,3 +146,12 @@ Forecast: `flai forecast` gave 39m (115 s per unit of size over 232 done large i
 Cost of delay: `flai cod` gave 100 USD a week from the operator's input of 40m lost per 168h cycle at 150 USD an hour. It stands.
 
 No `after`: the story reads no other open story's output.
+
+### Accepted by the orchestrator
+
+- Verified: 8b18e68cc72dbc19fbf43290487d217c1bfe3754
+- At: 2026-12-17T12:10:57Z
+
+Verdict: pass
+- 1: flai/internal/storygit/refs.go, flai/internal/storygit/refs_test.go, flai/cmd/touches.go, flai/cmd/touches_test.go, design/workflows/roles/planner.md, template/root/design/workflows/roles/planner.md, flai/internal/roles/baseline/planner.md, flai/internal/roles/start_test.go, design/conventions/strategic-agents.md, template/root/design/conventions/strategic-agents.md, template/CHANGELOG.md, design/system/strategic-agents.md, design/system/flai-cli.md, docs/users/flai.md, docs/users/flai-reference.md, docs/operators/settings.md
+- 2: design/issues/I-0469-a-planner-s-touches-for-a-removal-story-miss-the-callers-of-what-it-removes.md, design/issues/summary.md

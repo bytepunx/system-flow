@@ -3,16 +3,37 @@ id: T-4172
 type: task
 nature: remediation
 title: Close I-0481 with the reason that names what fixed it
-status: backlog
+status: done
 parent: S-0993
 owner: alex
 created: 2026-12-17T08:31:27Z
-updated: 2026-12-17T08:31:27Z
-transitions: []
+updated: 2026-12-17T12:04:39Z
+transitions:
+  - to: ready
+    at: 2026-12-17T12:04:28Z
+    by: agent-S-0993
+  - to: in-progress
+    at: 2026-12-17T12:04:28Z
+    by: agent-S-0993
+  - to: done
+    at: 2026-12-17T12:04:39Z
+    by: agent-S-0993
 stream: S-0993
 tags: [issues]
 touches: [design/issues/I-0481-flai-serve-answers-a-story-s-kluster-teardown-with-a-waiting-checks-job-of.md]
 after: [T-4160, T-4163, T-4168]
+usage:
+  source: log
+  seconds: 8
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-5
+      input: 4
+      output: 40
+      cache_read: 607544
+      cache_write: 1411
+      cost: 0.2467
 ---
 # T-4172 Close I-0481 with the reason that names what fixed it
 

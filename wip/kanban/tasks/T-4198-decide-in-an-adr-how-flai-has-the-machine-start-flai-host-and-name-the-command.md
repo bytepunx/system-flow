@@ -3,12 +3,18 @@ id: T-4198
 type: task
 nature: improvement
 title: Decide in an ADR how flai has the machine start flai host, and name the command in flai-cli.md
-status: backlog
+status: in-progress
 parent: S-0986
 owner: alex
 created: 2026-12-17T08:35:29Z
-updated: 2026-12-17T08:35:29Z
-transitions: []
+updated: 2026-12-17T12:10:10Z
+transitions:
+  - to: ready
+    at: 2026-12-17T12:10:08Z
+    by: agent-S-0986
+  - to: in-progress
+    at: 2026-12-17T12:10:10Z
+    by: agent-S-0986
 stream: S-0986
 tags: [flai, host, adr]
 touches: [design/adrs/README.md, design/system/flai-cli.md]

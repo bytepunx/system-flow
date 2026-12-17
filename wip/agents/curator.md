@@ -1,9 +1,9 @@
 ---
 kind: curator
-accrued_cost: 562.1162
-accrued_seconds: 94688
-tasks_completed: 410
-last_run: 2026-12-17T11:30:08Z
+accrued_cost: 562.7158
+accrued_seconds: 94732
+tasks_completed: 411
+last_run: 2026-12-17T11:45:55Z
 ---
 
 # Curator activity
@@ -3290,3 +3290,11 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: D-0766
 - Seconds: 66
 - Cost: 0.7774 USD, estimated
+
+### 2026-12-17T11:45:55Z
+
+- Summary: I wrote D-0767 and merged, absorbed, and compacted nothing. D-0767 comes from I-0480 and S-0992: a Playwright test that fakes `/api/board` should take its answer from `flaiover/src/lib/board.fixture.ts`, because svelte-check does not read `flaiover/e2e`. The other five S-0992 candidates are planning notes and were not taken in. I did not search the design for each active entry's title this run, because no design, convention, ADR, or tech file has changed since the last run checked them. No document states D-0767.
+- Trigger: accepted S-0992
+- Items: D-0767
+- Seconds: 44
+- Cost: 0.5996 USD, estimated

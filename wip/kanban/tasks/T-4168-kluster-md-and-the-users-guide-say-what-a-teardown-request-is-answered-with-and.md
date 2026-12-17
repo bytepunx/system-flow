@@ -3,16 +3,37 @@ id: T-4168
 type: task
 nature: remediation
 title: kluster.md and the users guide say what a teardown request is answered with and that a look queues no checks behind its own deploy
-status: backlog
+status: done
 parent: S-0993
 owner: alex
 created: 2026-12-17T08:31:21Z
-updated: 2026-12-17T08:31:21Z
-transitions: []
+updated: 2026-12-17T12:04:24Z
+transitions:
+  - to: ready
+    at: 2026-12-17T12:03:27Z
+    by: agent-S-0993
+  - to: in-progress
+    at: 2026-12-17T12:03:27Z
+    by: agent-S-0993
+  - to: done
+    at: 2026-12-17T12:04:24Z
+    by: agent-S-0993
 stream: S-0993
 tags: [docs, kluster]
-touches: [design/system/kluster.md, docs/users/flai.md]
+touches: [design/system/kluster.md, docs/users/flai.md, design/system/flai-cli.md]
 after: [T-4160, T-4163]
+usage:
+  source: log
+  seconds: 57
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-5
+      input: 14
+      output: 130
+      cache_read: 2025104
+      cache_write: 15743
+      cost: 0.8267
 ---
 # T-4168 kluster.md and the users guide say what a teardown request is answered with and that a look queues no checks behind its own deploy
 
