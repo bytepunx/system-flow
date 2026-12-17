@@ -1,9 +1,9 @@
 ---
 kind: orchestrator
-accrued_cost: 2491.8187
-accrued_seconds: 1622260
-tasks_completed: 5594
-last_run: 2026-12-17T17:48:11Z
+accrued_cost: 2492.9112
+accrued_seconds: 1622539
+tasks_completed: 5604
+last_run: 2026-12-17T21:02:56Z
 ---
 
 # Orchestrator activity
@@ -39198,6 +39198,76 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: S-0983
 - Seconds: 71
 - Cost: 0.2891 USD, estimated
+
+### 2026-12-17T17:48:42Z
+
+- Summary: Published under threshold policy (count 1 ≥ 1; value 25 of 1000 USD/week): flai 1.127.14→1.127.15 (flai/v1.127.15), flaiover 0.75.6→0.75.7 (flaiover/v0.75.7), bundling S-0983; pushed.
+- Items: S-0983
+- Seconds: 31
+- Cost: 0.0777 USD, estimated
+
+### 2026-12-17T17:49:06Z
+
+- Summary: I accepted S-0983 and published it. My reason for this run is done.
+- Items: none
+- Seconds: 24
+- Cost: 0.1297 USD, estimated
+
+### 2026-12-17T17:49:36Z
+
+- Summary: release-due S-0983: did not publish. release_evaluate under threshold (value 1000, count 1) is not met: count 0, value 0 USD, nothing pending. S-0983 is already released in flai/v1.127.15 and flaiover/v0.75.7 (commit a06a34b87).
+- Items: S-0983
+- Seconds: 9
+- Cost: 0.1008 USD, estimated
+
+### 2026-12-17T17:49:57Z
+
+- Summary: I published nothing for the release-due reason on S-0983, because it is already released. Commit a06a34b87 published it as `flai/v1.127.15` and `flaiover/v0.75.7`.
+- Items: none
+- Seconds: 21
+- Cost: 0.0687 USD, estimated
+
+### 2026-12-17T20:54:16Z
+
+- Summary: Answered TH-1526, citing design/conventions/strategic-agents.md § As the orchestrator
+- Items: S-0996
+- Seconds: 12
+- Cost: 0.0986 USD, estimated
+
+### 2026-12-17T20:54:39Z
+
+- Summary: Approved and resolved TH-1526, planner-S-0996's plan for S-0996 (plan_backlog_stories): T-4222 then T-4223 cover the two criteria, touches fit, forecast 1h; no cost of delay set since S-0996 is in progress; the optional e2e task left to the story's agent.
+- Items: S-0996, T-4222, T-4223, TH-1526
+- Seconds: 23
+- Cost: 0.0347 USD, estimated
+
+### 2026-12-17T20:55:09Z
+
+- Summary: I approved the planner's plan for S-0996 and resolved its thread, TH-1526. Both reasons I was started for are done, so I'm ending this run.
+- Items: none
+- Seconds: 30
+- Cost: 0.3222 USD, estimated
+
+### 2026-12-17T21:01:13Z
+
+- Summary: Recommended an answer on TH-1527, citing design/digest/D-0622-s-0737-cannot-be-finalized-yet-no-forecast-delivery-and-no-cost-of-delay-value.md
+- Items: none
+- Seconds: 26
+- Cost: 0.1408 USD, estimated
+
+### 2026-12-17T21:02:14Z
+
+- Summary: TH-1527: recommended time_lost_per_cycle 10h on E-0040 (as E-0034, D-0622), operator_only since it is a cost of delay input on an epic; set nothing; alternative penalty_per_week 400 as E-0039
+- Items: E-0040
+- Seconds: 61
+- Cost: 0.0297 USD, estimated
+
+### 2026-12-17T21:02:56Z
+
+- Summary: I posted a recommendation on TH-1527, so the cost of delay for E-0040 is now waiting on you. I set nothing on the epic.
+- Items: none
+- Seconds: 42
+- Cost: 0.0896 USD, estimated
 
 ## Refusals
 
