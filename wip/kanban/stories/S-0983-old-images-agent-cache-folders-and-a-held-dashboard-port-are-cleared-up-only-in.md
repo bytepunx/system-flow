@@ -6,7 +6,7 @@ title: Old images, agent cache folders, and a held dashboard port are cleared up
 status: ready
 owner: alex
 created: 2026-12-17T08:26:25Z
-updated: 2026-12-17T14:35:39Z
+updated: 2026-12-17T14:59:59Z
 transitions:
   - to: ready
     at: 2026-12-17T14:34:43Z
@@ -60,10 +60,10 @@ cost_of_delay:
   at: 2026-12-17T08:37:53Z
 forecast:
   duration: 3h
-  delivery: 2026-12-17T20:38:00Z
-  basis: "Its own forecast of 3h; 3rd in the pull order with an in-progress limit of 2, behind S-0982, S-0985, S-0995 and S-0984."
+  delivery: 2026-12-17T20:16:00Z
+  basis: "Its own forecast of 3h; 2nd in the pull order with an in-progress limit of 2, behind S-0985, S-0995 and S-0984."
   by: flai
-  at: 2026-12-17T14:35:39Z
+  at: 2026-12-17T14:59:59Z
 finalized:
   by: system-flow
   at: 2026-12-17T08:38:19Z

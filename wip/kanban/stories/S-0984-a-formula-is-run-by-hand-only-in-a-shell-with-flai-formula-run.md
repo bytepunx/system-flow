@@ -6,7 +6,7 @@ title: A formula is run by hand only in a shell, with flai formula run
 status: ready
 owner: alex
 created: 2026-12-17T08:26:26Z
-updated: 2026-12-17T14:35:39Z
+updated: 2026-12-17T14:59:59Z
 transitions:
   - to: ready
     at: 2026-12-17T14:34:42Z
@@ -50,10 +50,10 @@ cost_of_delay:
   at: 2026-12-17T08:33:46Z
 forecast:
   duration: 1h30m
-  delivery: 2026-12-17T17:53:00Z
-  basis: "Its own forecast of 1h30m; 2nd in the pull order with an in-progress limit of 2, behind S-0982, S-0985 and S-0995."
+  delivery: 2026-12-17T17:01:00Z
+  basis: "Its own forecast of 1h30m; 1st in the pull order with an in-progress limit of 2, behind S-0985 and S-0995."
   by: flai
-  at: 2026-12-17T14:35:39Z
+  at: 2026-12-17T14:59:59Z
 finalized:
   by: system-flow
   at: 2026-12-17T08:37:57Z
