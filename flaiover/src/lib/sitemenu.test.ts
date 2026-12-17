@@ -10,6 +10,7 @@ import ActivityIcon from '@lucide/svelte/icons/activity';
 import BotMessageSquareIcon from '@lucide/svelte/icons/bot-message-square';
 import CircleAlertIcon from '@lucide/svelte/icons/circle-alert';
 import ContainerIcon from '@lucide/svelte/icons/container';
+import FlaskConicalIcon from '@lucide/svelte/icons/flask-conical';
 import InboxIcon from '@lucide/svelte/icons/inbox';
 import ServerCogIcon from '@lucide/svelte/icons/server-cog';
 import RocketIcon from '@lucide/svelte/icons/rocket';
@@ -36,7 +37,7 @@ describe('the nav rail (S-0458)', () => {
 				]
 			],
 			['Design', ['System', 'Components']],
-			['Ops', ['Klusters', 'Deployments', 'Agent images']],
+			['Ops', ['Klusters', 'Deployments', 'Agent images', 'Tests']],
 			['Documentation', ['System', 'Conventions', 'ADRs', 'Search']],
 			['Configuration', ['Features', 'Agents', 'File System', 'Projects', 'Harnesses', 'Host']]
 		]);
@@ -76,7 +77,7 @@ describe('the nav rail (S-0458)', () => {
 				'/messages'
 			],
 			['/design', '/design/components'],
-			['/ops/klusters', '/ops/deployments', '/ops/images'],
+			['/ops/klusters', '/ops/deployments', '/ops/images', '/ops/tests'],
 			['/docs/design/system/README.md', '/docs/design/conventions/README.md', '/adrs', '/search'],
 			[
 				'/settings/features',
@@ -219,7 +220,7 @@ describe('the nav rail (S-0458)', () => {
 
 	it('gives Ops Deployments after Klusters, at /ops/deployments (S-0581)', () => {
 		const ops = SITE_MENU.find((g) => g.key === 'ops')!;
-		expect(ops.pages.map((p) => p.key)).toEqual(['klusters', 'deployments', 'images']);
+		expect(ops.pages.map((p) => p.key)).toEqual(['klusters', 'deployments', 'images', 'tests']);
 		expect(ops.pages[1]).toMatchObject({
 			key: 'deployments',
 			label: 'Deployments',
@@ -245,6 +246,18 @@ describe('the nav rail (S-0458)', () => {
 			href: '/ops/images'
 		});
 		expect(locate('/ops/images')).toEqual({ group: 'ops', page: 'images', child: null });
+	});
+
+	it('gives Ops Tests after Agent images, at /ops/tests (S-0985)', () => {
+		const ops = SITE_MENU.find((g) => g.key === 'ops')!;
+		expect(ops.pages[3]).toMatchObject({
+			key: 'tests',
+			label: 'Tests',
+			icon: FlaskConicalIcon,
+			path: '/ops/tests',
+			href: '/ops/tests'
+		});
+		expect(locate('/ops/tests')).toEqual({ group: 'ops', page: 'tests', child: null });
 	});
 
 	it('places each Configuration page at its own path (S-0459)', () => {

@@ -733,6 +733,85 @@ export function manifestRequest(c: ManifestChange): ManifestRequest {
 	return r;
 }
 
+/**
+ * The host action that gates a manual tier's runs, from flai serve's schedule and from the Tests
+ * page (ADR-0391 §5); the Features page turns it on.
+ */
+export const MANUAL_TESTS_ACTION = 'manual-tests';
+
+/** A finding of a test run as flai test gives it (Go's verify.Finding); each field may be absent. */
+export type TestFinding = { name?: string; path?: string; line?: number; message?: string };
+
+/** A manual tier's last run kept under .flai-cache/tests/<tier> (ADR-0391 §2). */
+export type ManualRun = {
+	passed: boolean;
+	started_at: string;
+	ended_at: string;
+	/** The first findings across the run's tiers. */
+	findings: TestFinding[];
+	/** How many findings past those; absent for none. */
+	omitted?: number;
+	/** The run's last.log from the project's root; absent when the run kept none. */
+	log?: string;
+};
+
+/** A manual tier as flai test --manual lists it (tests.manual, ADR-0391 §6). */
+export type ManualTier = {
+	name: string;
+	suite: string;
+	/** What a run by name runs. */
+	command: string[];
+	/** Its test_schedules entry, "" for none. */
+	schedule: string;
+	/** When the schedule next comes round; absent with none, or while test_schedules is invalid. */
+	next?: string;
+	/** Whether a run of the tier is under way, whoever started it. */
+	running: boolean;
+	/** Its last run; absent when none is kept. */
+	last?: ManualRun;
+};
+
+/** tests.manual's answer: the manual tiers in the manifest's order, and what kept it from whole. */
+export type ManualTiers = { tiers: ManualTier[]; problems: string[] };
+
+/** GET /api/tests: the manual tiers, and whether the manual-tests host action is on. */
+export type TestsView = ManualTiers & { manual_tests_enabled: boolean };
+
+/** One tier of a run as flai test --json gives it (Go's verify.TierResult). */
+export type TierRunTier = {
+	name: string;
+	state: string;
+	findings?: TestFinding[];
+	omitted?: number;
+	log?: string;
+};
+
+/** A run of a tier by name, test.run's answer: whether it passed, and each tier with its state. */
+export type TierRun = { passed: boolean; tiers: TierRunTier[] };
+
+/** POST /api/tests/run: the manual tiers read again after the run, with the run as ran. */
+export type TestsRan = TestsView & { ran: TierRun };
+
+/**
+ * settings.manifest's request that sets a manual tier's schedule, test_schedules.<tier>, to a
+ * five-field cron expression in UTC or daily, or removes it when the schedule is empty.
+ */
+export function testScheduleRequest(tier: string, schedule: string): ManifestRequest {
+	const key = `test_schedules.${tier}`;
+	const value = schedule.trim();
+	return manifestRequest(value ? { set: { [key]: value }, unset: [] } : { set: {}, unset: [key] });
+}
+
+/**
+ * What a run of a manual tier spends, by its name alone, since tests.manual gives no figure: the
+ * gateway tier's paid checks (scripts/gateway-smoke.sh); undefined for a tier of no known cost.
+ */
+export function tierSpend(tier: string): string | undefined {
+	return tier === 'gateway'
+		? 'about 0.09 USD at OpenRouter a run, capped by FLAI_TEST_GATEWAY_BUDGET'
+		: undefined;
+}
+
 /** A command as the page edits it: one argument a line, so that nothing is quoted or split. */
 export function lines(list: string[] | undefined): string {
 	return (list ?? []).join('\n');

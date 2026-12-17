@@ -3,7 +3,8 @@
 // page carries its charts by group from the catalogue, and a path names the chart it shows (S-0484).
 // The Agents group lists a page for each role agent.status reports, at /workflow/<name> (S-0420),
 // then the pages of the agents that work stories, at /agents/<name> (S-0950).
-// The Ops group holds the pages that run the project's kluster, Klusters first (S-0580).
+// The Ops group holds the pages that run the project's kluster, Klusters first (S-0580), then its
+// agent images (S-0757) and its manual test tiers (S-0985).
 // The Flow group lists the Assistant page of the operator's conversations beneath Board (S-0955),
 // and the Issues page beneath the Inbox (S-0964).
 import { resolve } from '$app/paths';
@@ -20,6 +21,7 @@ import ClipboardListIcon from '@lucide/svelte/icons/clipboard-list';
 import ComponentIcon from '@lucide/svelte/icons/component';
 import ContainerIcon from '@lucide/svelte/icons/container';
 import FileTextIcon from '@lucide/svelte/icons/file-text';
+import FlaskConicalIcon from '@lucide/svelte/icons/flask-conical';
 import FolderKanbanIcon from '@lucide/svelte/icons/folder-kanban';
 import FolderTreeIcon from '@lucide/svelte/icons/folder-tree';
 import HammerIcon from '@lucide/svelte/icons/hammer';
@@ -109,6 +111,7 @@ export type PageKey =
 	| 'klusters'
 	| 'deployments'
 	| 'images'
+	| 'tests'
 	| 'docs-system'
 	| 'conventions'
 	| 'adrs'
@@ -347,6 +350,15 @@ export const SITE_MENU: MenuGroup[] = [
 				icon: ContainerIcon,
 				path: '/ops/images',
 				href: resolve('/ops/images')
+			},
+			// The manual tiers, such as the paid gateway checks, each with its last run, Run now, and
+			// its schedule, through flai under the manual-tests host action (S-0985, ADR-0391).
+			{
+				key: 'tests',
+				label: 'Tests',
+				icon: FlaskConicalIcon,
+				path: '/ops/tests',
+				href: resolve('/ops/tests')
 			}
 		],
 		// The group's own path, which has no page of its own, and the pages below it the rail does
