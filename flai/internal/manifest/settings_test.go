@@ -2475,3 +2475,84 @@ func TestAssistantAgentSetting(t *testing.T) {
 		t.Errorf("a built-in assistant's roles.assistant settings: %q", roles)
 	}
 }
+
+// ADR-0391 § 1: test_schedules.<tier> writes a manual tier's schedule into a
+// test_schedules block added at the end, which reads back; a second entry
+// joins it, and an empty value, as --unset, removes one entry and then the
+// block it leaves empty. A schedule that does not parse, a tier that is not
+// manual, and one tests does not have are refused naming the key, and a name
+// that could not be one key of the block is no setting.
+func TestEditSettingsWritesATestSchedule(t *testing.T) {
+	const fixture = settingsFixture + `tests:
+  - name: unit
+    command: [scripts/test.sh]
+    paths: ["**"]
+  - name: gateway
+    command: [scripts/gateway-smoke.sh]
+    manual: true
+  - name: race
+    command: [go, test, -race, ./...]
+    manual: true
+`
+	const key = "test_schedules.gateway"
+	if s, ok := SettingFor(key); !ok || s.Key != key || s.Kind != KindCron || s.Default != "" || !strings.Contains(s.Meaning, "manual tier gateway") {
+		t.Fatalf("%s: %+v, %v", key, s, ok)
+	}
+	for _, k := range []string{"test_schedules", "test_schedules.", "test_schedules.a.b", "test_schedules.go test"} {
+		if _, ok := SettingFor(k); ok {
+			t.Errorf("%s is a setting", k)
+		}
+	}
+	if keys := settingKeys(); !slices.ContainsFunc(keys, func(k string) bool { return strings.HasPrefix(k, "test_schedules.<tier>") }) {
+		t.Errorf("test_schedules.<tier> is not listed: %v", keys)
+	}
+	got, err := EditSettings([]byte(fixture), []Assignment{{key, "0 6 * * 1"}}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := fixture + "test_schedules:\n  gateway: \"0 6 * * 1\"\n"; string(got) != want {
+		t.Fatalf("got:\n%s\nwant:\n%s", got, want)
+	}
+	m := loaded(t, got)
+	if v := m.TestSchedules["gateway"]; v != "0 6 * * 1" {
+		t.Errorf("read back: %q", v)
+	}
+	if s, err := m.ManualSchedules(); err != nil || len(s) != 1 {
+		t.Errorf("ManualSchedules read back: %v, %v", s, err)
+	}
+
+	both, err := EditSettings(got, []Assignment{{"test_schedules.race", "daily"}}, nil)
+	if err != nil || string(both) != fixture+"test_schedules:\n  gateway: \"0 6 * * 1\"\n  race: daily\n" {
+		t.Fatalf("a second entry: %v\n%s", err, both)
+	}
+	one, err := EditSettings(both, []Assignment{{key, ""}}, nil)
+	if err != nil || string(one) != fixture+"test_schedules:\n  race: daily\n" {
+		t.Fatalf("an empty value removes the entry: %v\n%s", err, one)
+	}
+	if _, ok := loaded(t, one).TestSchedules["gateway"]; ok {
+		t.Error("the removed entry still reads")
+	}
+	none, err := EditSettings(one, nil, []string{"test_schedules.race"})
+	if err != nil || string(none) != fixture {
+		t.Fatalf("the last entry removed leaves the block out: %v\n%s", err, none)
+	}
+
+	for _, c := range []struct{ set, field, reason string }{
+		{"test_schedules.gateway=0 6 * *", "test_schedules.gateway", "has 4 fields, not five"},
+		{"test_schedules.unit=daily", "test_schedules.unit", "which is not manual"},
+		{"test_schedules.lint=daily", "test_schedules.lint", "names no tier of tests"},
+		{"test_schedules.a.b=daily", "test_schedules.a.b", "is not a setting flai manifest set writes"},
+	} {
+		k, v, _ := strings.Cut(c.set, "=")
+		_, err := EditSettings([]byte(fixture), []Assignment{{k, v}}, nil)
+		var refused *RefusedError
+		if !errors.As(err, &refused) {
+			t.Errorf("%s: want a refusal, got %v", c.set, err)
+			continue
+		}
+		i := slices.IndexFunc(refused.Problems, func(p Problem) bool { return p.Field == c.field })
+		if i < 0 || !strings.Contains(refused.Problems[i].Reason, c.reason) {
+			t.Errorf("%s: want %s: ...%s..., got %+v", c.set, c.field, c.reason, refused.Problems)
+		}
+	}
+}

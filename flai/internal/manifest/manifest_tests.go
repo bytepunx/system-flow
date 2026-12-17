@@ -4,12 +4,15 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"maps"
 	"path"
 	"path/filepath"
 	"regexp"
 	"slices"
 	"strconv"
 	"strings"
+
+	"github.com/bytepunx/system-flow/flai/internal/cron"
 )
 
 // NamedCommand is one command by name: an argument list, run as it stands,
@@ -149,10 +152,10 @@ func (t TestTier) SuiteOrDefault() string {
 // when it is there, and otherwise one plain tier named test that runs
 // DefaultTestScript for every path, when fsys, the repository root, holds
 // that file; none when it does not. It refuses tiers TestErrors finds wrong,
-// with every problem.
+// with every problem; a wrong test_schedules entry does not stop a run.
 func (m Manifest) TestTiers(fsys fs.FS) ([]TestTier, error) {
 	if m.Tests != nil {
-		if errs := m.TestErrors(); len(errs) > 0 {
+		if errs := m.tierErrors(); len(errs) > 0 {
 			return nil, errors.New(strings.Join(errs, "; "))
 		}
 		return m.Tests, nil
@@ -170,10 +173,53 @@ func isFile(fsys fs.FS, name string) bool {
 	return err == nil && !st.IsDir()
 }
 
-// TestErrors are what is wrong with the tests key, one sentence each, each
+// TestErrors are what is wrong with the tests key and the test_schedules
+// key, one sentence each, each beginning with the field, such as
+// tests[1].format or test_schedules.gateway; none when both are valid.
+func (m Manifest) TestErrors() []string {
+	return append(m.tierErrors(), m.testScheduleErrors()...)
+}
+
+// testScheduleErrors are what is wrong with the test_schedules entries, in
+// the order of their tiers' names: an entry whose tier tests does not have,
+// or has but not as a manual tier, and a schedule cron.Parse refuses.
+func (m Manifest) testScheduleErrors() []string {
+	var errs []string
+	for _, name := range slices.Sorted(maps.Keys(m.TestSchedules)) {
+		field := "test_schedules." + name
+		i := slices.IndexFunc(m.Tests, func(t TestTier) bool { return strings.TrimSpace(t.Name) == name })
+		switch {
+		case i < 0:
+			errs = append(errs, fmt.Sprintf("%s names no tier of tests; schedule a manual tier by its name, or remove the entry", field))
+		case !m.Tests[i].Manual:
+			errs = append(errs, fmt.Sprintf("%s schedules the tier %q, which is not manual, and only a manual tier runs on a schedule; set manual: true on the tier, or remove the entry", field, name))
+		}
+		if _, err := cron.Parse(m.TestSchedules[name]); err != nil {
+			errs = append(errs, fmt.Sprintf("%s %s", field, err))
+		}
+	}
+	return errs
+}
+
+// ManualSchedules are the parsed schedules of the manual tiers that
+// test_schedules has an entry for, by the tier's name (ADR-0391 § 1); it
+// refuses entries TestErrors finds wrong, with every problem.
+func (m Manifest) ManualSchedules() (map[string]cron.Schedule, error) {
+	if errs := m.testScheduleErrors(); len(errs) > 0 {
+		return nil, errors.New(strings.Join(errs, "; "))
+	}
+	out := make(map[string]cron.Schedule, len(m.TestSchedules))
+	for name, spec := range m.TestSchedules {
+		// testScheduleErrors has parsed every schedule.
+		out[name], _ = cron.Parse(spec)
+	}
+	return out, nil
+}
+
+// tierErrors are what is wrong with the tests key, one sentence each, each
 // beginning with the tier's index and field, such as tests[1].format; none
 // when every tier is valid.
-func (m Manifest) TestErrors() []string {
+func (m Manifest) tierErrors() []string {
 	var errs []string
 	tiers := map[string]int{}
 	for i, t := range m.Tests {

@@ -49,6 +49,11 @@ type Manifest struct {
 	// for the paths each selects (S-0273). Nil, with no tests key, means the
 	// default TestTiers gives; an empty list means none.
 	Tests []TestTier `yaml:"tests,omitempty" json:"tests,omitempty"`
+	// TestSchedules are the schedules of manual tiers, by the tier's name: a
+	// five-field cron expression in UTC or daily, on which flai serve runs the
+	// tier while the manual-tests host action is on (ADR-0391 § 1). A tier
+	// with no entry runs only when it is asked for.
+	TestSchedules map[string]string `yaml:"test_schedules,omitempty" json:"test_schedules,omitempty"`
 	// Agent is the project's default agent, copied into every story created
 	// while it is set (S-0103). flai agent sets it. Its enabled, and that of
 	// each of its roles, is not copied (ADR-0372 § 4): flai manifest set

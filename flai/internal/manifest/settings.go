@@ -28,7 +28,8 @@ import (
 // among them how many stories in progress may hold a namespace (ADR-0292);
 // and the project's agent image's layer and build arguments (S-0839);
 // and how many times in a row flai serve restarts a story's agent on its own
-// (ADR-0368); and whether each agent block is on, its enabled (ADR-0372 § 4).
+// (ADR-0368); and whether each agent block is on, its enabled (ADR-0372 § 4);
+// and each manual tier's schedule (ADR-0391 § 1).
 // The catalog says
 // of each its kind, its values, its default, and what it does; whether a value is allowed is always the manifest's own
 // validation (Planning.Errors, Orchestration.Errors, Analysis.Errors,
@@ -106,6 +107,9 @@ type Setting struct {
 	// agent block's enabled (ADR-0372 § 4): setting it true removes the key,
 	// so nothing is written for on.
 	trueUnsets bool
+	// emptyUnsets marks a key an empty value removes, a manual tier's
+	// schedule (ADR-0391 § 1), rather than one an empty value is refused for.
+	emptyUnsets bool
 }
 
 // SettingValue is a setting with its value in a manifest.
@@ -532,15 +536,19 @@ func Settings() []Setting {
 
 // SettingFor is the setting key names, and whether flai manifest set writes
 // it: a key in the catalog, agent.image.layer or agent.image.args.<NAME>
-// (S-0839), roles.<name>.agent for a role's kebab-case name (S-0417) and
-// roles.<name>.agent.enabled (ADR-0372 § 4), roles.<name>.schedule (S-0418),
-// or roles.<name>.permissions.<p> (S-0420).
+// (S-0839), test_schedules.<tier> (ADR-0391 § 1), roles.<name>.agent for a
+// role's kebab-case name (S-0417) and roles.<name>.agent.enabled (ADR-0372
+// § 4), roles.<name>.schedule (S-0418), or roles.<name>.permissions.<p>
+// (S-0420).
 func SettingFor(key string) (Setting, bool) {
 	i := slices.IndexFunc(catalog, func(s Setting) bool { return s.Key == key })
 	if i >= 0 {
 		return catalog[i], true
 	}
 	if s, ok := agentImageSetting(key); ok {
+		return s, true
+	}
+	if s, ok := testScheduleSetting(key); ok {
 		return s, true
 	}
 	if s, ok := roleAgentSetting(key); ok {
@@ -606,6 +614,25 @@ func agentImageSetting(key string) (Setting, bool) {
 			}
 			return nil, false
 		}}, true
+}
+
+// testScheduleKey is the pattern of the key a manual tier's schedule is set
+// under, as flai manifest set lists it.
+const testScheduleKey = "test_schedules.<tier>"
+
+// testScheduleSetting is the setting test_schedules.<tier>, for a tier's name
+// of letters, digits, _, and -, and whether key is one. Whether the tier is a
+// manual one of tests, and the schedule one cron.Parse reads, is TestErrors'
+// to say, after the write; a name with other characters is no setting, since
+// it could not be written as one key of test_schedules.
+func testScheduleSetting(key string) (Setting, bool) {
+	name, ok := strings.CutPrefix(key, "test_schedules.")
+	if !ok || name == "" || strings.Trim(name, "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_-") != "" {
+		return Setting{}, false
+	}
+	return Setting{Key: key, Kind: KindCron, prune: 1, emptyUnsets: true,
+		Meaning: "When flai serve runs the manual tier " + name + ", flai test " + name + ", while the manual-tests host action is on, as a five-field cron expression in UTC or daily; empty for no schedule, so the tier runs only when it is asked for.",
+		get:     func(m Manifest) (any, bool) { v := m.TestSchedules[name]; return v, v != "" }}, true
 }
 
 // rolePermissionKey is the pattern of the key a role's permission is set
@@ -1069,11 +1096,11 @@ func parseEdits(set []Assignment, unset []string) ([]write, []Problem) {
 }
 
 func settingKeys() []string {
-	keys := make([]string, len(catalog), len(catalog)+6)
+	keys := make([]string, len(catalog), len(catalog)+7)
 	for i, s := range catalog {
 		keys[i] = s.Key
 	}
-	return append(keys, agentImageLayerKey, agentImageArgsKey+" (<NAME> a Dockerfile ARG name such as GO_VERSION)", roleAgentEnabledKey, rolePermissionKey+" (<p> a permission the role's file declares)", roleAgentKey+" (<name> a role's name in kebab-case)", roleScheduleKey)
+	return append(keys, agentImageLayerKey, agentImageArgsKey+" (<NAME> a Dockerfile ARG name such as GO_VERSION)", testScheduleKey+" (<tier> a manual tier's name)", roleAgentEnabledKey, rolePermissionKey+" (<p> a permission the role's file declares)", roleAgentKey+" (<name> a role's name in kebab-case)", roleScheduleKey)
 }
 
 // parse reads a value given for the setting, or says why it is not one of
@@ -1083,6 +1110,10 @@ func (s Setting) parse(value string) (write, string) {
 	v := strings.TrimSpace(value)
 	w := write{setting: s}
 	if v == "" {
+		if s.emptyUnsets {
+			w.unset = true
+			return w, ""
+		}
 		return w, "is empty; give a value, or unset it for its default"
 	}
 	if strings.ContainsAny(v, "\n\r\x00") {

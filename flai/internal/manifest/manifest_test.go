@@ -2888,3 +2888,74 @@ func TestTheAssistantsPermissions(t *testing.T) {
 		}
 	}
 }
+
+// scheduledTiers are a tier that runs for paths and a manual one, as the
+// test_schedules tests schedule them.
+var scheduledTiers = []TestTier{
+	{Name: "unit", Command: []string{"scripts/test.sh"}, Paths: []string{"**"}},
+	{Name: "gateway", Command: []string{"scripts/gateway-smoke.sh"}, Manual: true},
+}
+
+// ADR-0391 § 1: TestErrors refuses a test_schedules entry whose tier tests
+// does not have, whose tier is not manual, and whose schedule does not parse,
+// each naming the entry's key, so flai check reports it under
+// manifest.tests; a manual tier's valid schedule passes, and a wrong entry
+// does not stop TestTiers, so a bad schedule leaves every run of flai test.
+func TestTestErrorsOfTestSchedules(t *testing.T) {
+	for _, c := range []struct {
+		name      string
+		schedules map[string]string
+		field     string
+		want      string
+	}{
+		{"no such tier", map[string]string{"lint": "daily"}, "test_schedules.lint", "names no tier of tests; schedule a manual tier by its name, or remove the entry"},
+		{"not manual", map[string]string{"unit": "0 6 * * 1"}, "test_schedules.unit", `schedules the tier "unit", which is not manual, and only a manual tier runs on a schedule; set manual: true on the tier, or remove the entry`},
+		{"does not parse", map[string]string{"gateway": "0 6 * *"}, "test_schedules.gateway", `schedule "0 6 * *" has 4 fields, not five`},
+		{"never comes round", map[string]string{"gateway": "0 0 31 2 *"}, "test_schedules.gateway", "never comes round"},
+		{"empty", map[string]string{"gateway": " "}, "test_schedules.gateway", "the schedule is empty"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			m := Manifest{Tests: scheduledTiers, TestSchedules: c.schedules}
+			errs := m.TestErrors()
+			if len(errs) != 1 || !strings.Contains(errs[0], c.want) {
+				t.Fatalf("got %q, want one ...%s...", errs, c.want)
+			}
+			if p := splitProblem(errs[0]); p.Field != c.field {
+				t.Errorf("%q is not split into the field %s: %+v", errs[0], c.field, p)
+			}
+			if tiers, err := m.TestTiers(fstest.MapFS{}); err != nil || len(tiers) != len(scheduledTiers) {
+				t.Errorf("a wrong schedule stops the tiers: %v %+v", err, tiers)
+			}
+			if got, err := m.ManualSchedules(); err == nil || got != nil || !strings.Contains(err.Error(), c.want) {
+				t.Errorf("ManualSchedules: %v, %v, want a refusal ...%s...", got, err, c.want)
+			}
+		})
+	}
+	if errs := (Manifest{TestSchedules: map[string]string{"test": "daily"}}).TestErrors(); len(errs) != 1 || !strings.Contains(errs[0], "test_schedules.test names no tier of tests") {
+		t.Errorf("with no tests key, the default tier is not a manual one to schedule: %q", errs)
+	}
+	ok := Manifest{Tests: scheduledTiers, TestSchedules: map[string]string{"gateway": "0 6 * * 1"}}
+	if errs := ok.TestErrors(); len(errs) != 0 {
+		t.Errorf("a manual tier's schedule refused: %q", errs)
+	}
+}
+
+// ADR-0391 § 1: ManualSchedules gives each manual tier that test_schedules
+// has an entry for with its parsed schedule, and none for a tier without one.
+func TestManualSchedules(t *testing.T) {
+	tiers := append(slices.Clone(scheduledTiers), TestTier{Name: "race", Command: []string{"go", "test", "-race", "./..."}, Manual: true})
+	got, err := Manifest{Tests: tiers, TestSchedules: map[string]string{"gateway": "0 6 * * 1", "race": "daily"}}.ManualSchedules()
+	if err != nil || len(got) != 2 {
+		t.Fatalf("got %v, %v", got, err)
+	}
+	from := time.Date(2026, 12, 17, 12, 0, 0, 0, time.UTC) // a Thursday
+	if next := got["gateway"].Next(from); !next.Equal(time.Date(2026, 12, 21, 6, 0, 0, 0, time.UTC)) {
+		t.Errorf("gateway's next time: %v", next)
+	}
+	if next := got["race"].Next(from); !next.Equal(time.Date(2026, 12, 18, 0, 0, 0, 0, time.UTC)) {
+		t.Errorf("race's next time: %v", next)
+	}
+	if none, err := (Manifest{Tests: tiers}).ManualSchedules(); err != nil || len(none) != 0 {
+		t.Errorf("no entries: %v, %v", none, err)
+	}
+}
