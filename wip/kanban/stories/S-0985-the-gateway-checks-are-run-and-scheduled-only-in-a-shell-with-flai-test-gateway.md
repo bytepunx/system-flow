@@ -3,18 +3,64 @@ id: S-0985
 type: story
 nature: improvement
 title: The gateway checks are run and scheduled only in a shell, with flai test gateway and the host's own scheduler
-status: backlog
+status: ready
 owner: alex
 created: 2026-12-17T08:26:27Z
-updated: 2026-12-17T08:26:27Z
-transitions: []
-tags: []
+updated: 2026-12-17T08:46:18Z
+transitions:
+  - to: ready
+    at: 2026-12-17T08:38:04Z
+    by: assistant-c-20261217T082810Z-f9ac7c
+tags: [flai, flaiover, dashboard]
+topics: [testing, dashboard]
+touches: [design/adrs/README.md, flai/internal/manifest/manifest_tests.go, flai/internal/manifest/manifest_test.go, flai/internal/manifest/settings.go, flai/internal/manifest/settings_test.go, flai/internal/serve/tier_schedule.go, flai/internal/serve/tier_schedule_test.go, flai/internal/serve/serve.go, flai/internal/hostapi/writes_actions.go, flai/cmd/serve_actions.go, flai/cmd/serve_actions_test.go, docs/users/flai-reference.md, flai/internal/hostapi/writes_host.go, flai/internal/hostapi/writes_describe.go, flai/internal/hostapi/writes_test.go, flai/internal/hostapi/tests.go, flai/internal/hostapi/tests_test.go, flai/internal/hostapi/guardreads_test.go, flaiover/src/lib/server/agent.ts, flaiover/src/routes/api/tests/+server.ts, flaiover/src/routes/api/tests/tests.test.ts, flaiover/src/routes/api/tests/run/+server.ts, flaiover/src/routes/ops/tests/+page.svelte, flaiover/src/routes/ops/tests/tests.svelte.test.ts, flaiover/src/lib/sitemenu.ts, flaiover/src/lib/sitemenu.test.ts, flaiover/src/lib/settings.ts, docs/operators/settings.md, docs/operators/index.md, docs/contributors/index.md, docs/users/flaiover.md, design/system/project-manifest.md, design/system/flaiover-dashboard.md, design/system/flai-cli.md, design/conventions/tooling.md, template/CHANGELOG.md, design/issues/I-0493-the-gateway-checks-are-run-and-scheduled-only-in-a-shell-with-flai-test-gateway.md, design/issues/summary.md]
 agent:
   harness: claude-code
   model: claude-opus-5-5
   config:
     effort: high
-draft: true
+usage:
+  source: sum
+  seconds: 0
+  models: []
+  strategic:
+    - kind: planner
+      seconds: 47
+      estimated: true
+      models:
+        - model: claude-opus-5-5
+          input: 14
+          output: 2329
+          cache_read: 1351037
+          cache_write: 14233
+          cost: 0.4307
+    - kind: orchestrator
+      seconds: 14
+      estimated: true
+      models:
+        - model: claude-opus-5-5
+          input: 1
+          output: 19
+          cache_read: 58337
+          cache_write: 2385
+          cost: 0.0218
+cost_of_delay:
+  inputs:
+    penalty_per_week: 50
+    by: orchestrator
+    at: 2026-12-17T08:30:18Z
+  value: 50
+  by: planner-S-0985
+  at: 2026-12-17T08:30:59Z
+forecast:
+  duration: 1h41m
+  delivery: 2026-12-17T15:09:00Z
+  basis: "Its own forecast of 1h41m; 8th in the pull order with an in-progress limit of 2, behind S-0987, S-0989, S-0980, S-0991, S-0981, S-0988, S-0992, S-0993 and S-0986."
+  by: flai
+  at: 2026-12-17T08:46:18Z
+finalized:
+  by: system-flow
+  at: 2026-12-17T08:37:53Z
 ---
 # S-0985 The gateway checks are run and scheduled only in a shell, with flai test gateway and the host's own scheduler
 
@@ -27,5 +73,44 @@ This story remediates [I-0493](../../../design/issues/I-0493-the-gateway-checks-
 - [ ] I-0493 is closed with `flai issue close I-0493 --reason` saying what fixed it
 
 ## Tasks
+- T-4209 Decide in an ADR how a manual tier is run now from the dashboard and on a schedule flai serve keeps
+- T-4211 A manual tier takes a schedule the manifest holds, which flai manifest set writes and flai check validates
+- T-4214 flai serve runs a manual tier each time its schedule comes round, keeps the run, and tells the operator when it fails
+- T-4216 The host API runs a manual tier by name and lists the manual tiers with their schedule and last run
+- T-4218 The dashboard's Ops › Tests page runs a manual tier now, shows its last run, and sets its schedule
+- T-4219 The design and the guides describe a manual tier's schedule and the Tests page, and drop the hand-written cron and systemd timer
+- T-4220 Close I-0493 with flai issue close, saying a manual tier now runs and is scheduled from the Tests page
 
 ## Notes
+
+### Planning
+
+The proposed fix. T-4209 records it in an ADR before any code:
+
+- A `manual` tier may have a schedule, a five-field cron expression in UTC or `daily`, as `analysis.schedule` and a formula's `schedule` take. The recommended key is a setting `tests.<name>.schedule`, modelled on `roles.<name>.schedule`, so `flai manifest set` and the dashboard's `settings.manifest` write reach it without rewriting the `tests` list.
+- `flai serve` runs `flai test <tier>` in the main checkout each time a manual tier's schedule comes round, as it makes a formula's instance on its schedule. It keeps each run's verdict and log under `.flai-cache`, opens one thread to the operator on `system-flow.yaml` when a run fails, and resolves it when a later run passes.
+- The recommended gate is a host action of its own, not `checks`. `checks` also gates the merge queue's runs, so reusing it would turn paid runs on for every project with checks on.
+- The host API's `test.run` takes a tier by name, and a new read lists the manual tiers with their schedule, next time, and last run. A new dashboard page, Ops › Tests, runs a manual tier now, shows its last run, and sets its schedule.
+- The gateway's keys stay in the environment `flai serve` runs in. That step already stays in a shell, with its reason, in `docs/operators/index.md` § What you still do in a shell.
+
+Touches, by source:
+
+| Touch | Source |
+|-------|--------|
+| `design/adrs/README.md` | design: the ADR's generated index; the ADR's own file has no number yet |
+| `flai/internal/manifest/manifest_tests.go`, `manifest_test.go`, `settings.go`, `settings_test.go` | layout: `TestTier` with `Manual`, `TestErrors`, and the settings table that holds `roles.<name>.schedule` |
+| `flai/internal/serve/tier_schedule.go`, `tier_schedule_test.go`, `serve.go` | layout: new beside `formula_schedule.go`, wired where `serve.go` starts `newFormulaScheduler` |
+| `flai/internal/hostapi/writes_actions.go`, `flai/cmd/serve_actions.go`, `serve_actions_test.go`, `docs/users/flai-reference.md` | layout: the host action list, `hostActions`, and the generated reference of `flai serve enable` |
+| `flai/internal/hostapi/writes_host.go`, `writes_describe.go`, `writes_test.go`, `tests.go`, `tests_test.go`, `guardreads_test.go` | layout and co-change: `test.run` and its `testArgs`, a new read; D-0612 names `guardreads_test.go` for a new method |
+| `flaiover/src/lib/server/agent.ts` | design: D-0612, `REQUIRED_METHODS` and `METHOD_RELEASES` |
+| `flaiover/src/routes/api/tests/+server.ts`, `tests.test.ts`, `run/+server.ts`, `flaiover/src/routes/ops/tests/+page.svelte`, `tests.svelte.test.ts`, `flaiover/src/lib/sitemenu.ts`, `sitemenu.test.ts`, `flaiover/src/lib/settings.ts` | layout: as `routes/api/images` and `routes/ops/images` are laid out; `settings.ts` holds the schedule editor's blocks |
+| `docs/operators/settings.md` | design: `TestSettingsIndex` needs the key's row |
+| `docs/operators/index.md`, `docs/contributors/index.md`, `docs/users/flaiover.md`, `design/system/project-manifest.md`, `design/system/flaiover-dashboard.md`, `design/system/flai-cli.md`, `design/conventions/tooling.md`, `template/CHANGELOG.md` | design: each describes the gateway tier's schedule or the dashboard's Ops pages |
+| `design/issues/I-0493-…md`, `design/issues/summary.md` | declared by the criteria: the issue's close |
+
+No folder touch is kept. The story has no `after`: it reads no other open story's output. S-0984 shares `agent.ts`, `sitemenu.ts`, and several docs with it; the trial merge judges that, so no `after` is named.
+
+Figures:
+
+- Forecast 1h41m. `flai forecast` gave 1h17m: 115 s a unit of size over 232 large improvement stories, times size 40. It is raised by 24m for the ADR, which is written before any code and which the touch count does not size. Delivery moves 24m later with it, to 2026-12-17T19:21:00Z.
+- Cost of delay 50 USD a week, as `flai cod` works it out from `penalty_per_week` 50. The orchestrator set that input on TH-1504 from the planner's recommendation.

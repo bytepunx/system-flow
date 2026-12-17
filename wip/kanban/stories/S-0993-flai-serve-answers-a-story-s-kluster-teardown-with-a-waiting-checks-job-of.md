@@ -3,22 +3,51 @@ id: S-0993
 type: story
 nature: remediation
 title: flai serve answers a story's kluster teardown with a waiting checks job of another kind, which a look queued redundantly and later drops unrun, so the agent sent back from review cannot tear its namespace down
-status: backlog
+status: ready
 owner: alex
 created: 2026-12-17T08:26:36Z
-updated: 2026-12-17T08:27:04Z
-transitions: []
-tags: []
+updated: 2026-12-17T08:46:18Z
+transitions:
+  - to: ready
+    at: 2026-12-17T08:33:41Z
+    by: assistant-c-20261217T082810Z-f9ac7c
+tags: [flai, serve, kluster]
+topics: [kluster]
+touches: [flai/internal/serve/kluster_requests.go, flai/internal/serve/kluster_requests_test.go, flai/internal/serve/kluster.go, flai/internal/serve/kluster_test.go, design/system/kluster.md, docs/users/flai.md, design/issues/I-0481-flai-serve-answers-a-story-s-kluster-teardown-with-a-waiting-checks-job-of.md]
 agent:
   harness: claude-code
   model: claude-opus-5-5
   config:
     effort: high
+usage:
+  source: sum
+  seconds: 0
+  models: []
+  strategic:
+    - kind: orchestrator
+      seconds: 29
+      estimated: true
+      models:
+        - model: claude-opus-5-5
+          input: 2
+          output: 28
+          cache_read: 239073
+          cache_write: 8227
+          cost: 0.0889
 cost_of_delay:
   inputs:
     time_lost_per_cycle: 15m
     by: flai
     at: 2026-12-17T08:26:36Z
+  value: 37.5
+  by: planner-S-0993
+  at: 2026-12-17T08:31:57Z
+forecast:
+  duration: 1h
+  delivery: 2026-12-17T13:00:00Z
+  basis: "Its own forecast of 1h; 6th in the pull order with an in-progress limit of 2, behind S-0987, S-0989, S-0980, S-0991, S-0981, S-0988 and S-0992."
+  by: flai
+  at: 2026-12-17T08:46:18Z
 finalized:
   by: alex
   at: 2026-12-17T08:27:04Z
@@ -34,7 +63,38 @@ This story remediates [I-0481](../../../design/issues/I-0481-flai-serve-answers-
 - [ ] I-0481 is closed with `flai issue close I-0481 --reason` saying what fixed it
 
 ## Tasks
+- T-4160 An agent's kluster request in progress takes the place of a waiting look job, and a teardown is answered only with a teardown or a running job
+- T-4163 A look queues no checks job while the story's deploy at that head runs or waits, and logs a look job it refuses unrun
+- T-4168 kluster.md and the users guide say what a teardown request is answered with and that a look queues no checks behind its own deploy
+- T-4172 Close I-0481 with the reason that names what fixed it
 
 ## Notes
 
 Cost of delay inputs set by flai from I-0481. time_lost_per_cycle 15m: 15m per occurrence × 1 occurrence ÷ 1 cycle of 168h (first reported 2026-12-16T08:43:52Z, 1 day before this story; under one cycle counts as one).
+
+### Planning
+
+Proposed fix, from I-0481's instance and the code it names in `flai/internal/serve`:
+
+1. `klusterPass.answerRequest` answers a teardown with a job of its story only when that job runs or is a waiting teardown. A request from the story's agent for a story in progress takes the place of a waiting job no agent asked for (T-4160).
+2. `klusterPass.enqueue`, or `lookReview`, queues no checks job while a deploy of the same story at the same head runs or waits, whose checks run as its tail. `runIn` logs a look job it refuses unrun (T-4163).
+
+Touches, all files:
+
+| Touch | Source |
+|-------|--------|
+| `flai/internal/serve/kluster_requests.go` | design: I-0481 names `answerRequest`'s one-job-per-story rule |
+| `flai/internal/serve/kluster_requests_test.go` | layout: the tests of `answerRequest` |
+| `flai/internal/serve/kluster.go` | design: I-0481 names `enqueue` and `runIn` |
+| `flai/internal/serve/kluster_test.go` | layout: the tests of the looks and `enqueue` |
+| `design/system/kluster.md` | design: § The requests and § Waiting and failures state the rule this changes |
+| `docs/users/flai.md` | design: its kluster section's "One job per story" bullet; `documentation.md` asks for it in the same story |
+| `design/issues/I-0481-…md` | criteria: criterion 2 closes it |
+
+`flai touches suggest` listed nothing: the story declared no touches. No folder touch is kept. An ADR, if T-4168 judges one is needed, is added by `flai adr new`, and `flai task done` widens the touches.
+
+Forecast: `flai forecast` gave 25m at size 9. Raised to 1h, delivery moved by the same 35m. The serve-package tests need a queued look job and a running deploy set up, and the close-out runs the integration tier for a change under `flai/`, about 15m on S-0979.
+
+Cost of delay: 37.50 USD a week from flai's input `time_lost_per_cycle` 15m at 150 USD an hour, as `flai cod` gave it. It stands: I-0481 has one instance, and a teardown done by hand costs about what the input says.
+
+No `after`: the story reads no other story's output.
