@@ -200,8 +200,15 @@
 // project's, with git add, git commit, and git tag, while commit_repos is on,
 // or allowed for the message (S-0976, ADR-0386). Whatever its permissions, it commits
 // and tags nothing in this project's main checkout or a story's worktree,
-// amends no commit, skips no hook, and moves or deletes no tag. Every other
-// session and sub-agent the rules above hold is refused each as before.
+// amends no commit, skips no hook, and moves or deletes no tag. Under the same
+// permission it brings that repository's clone up to date (S-0981, ADR-0388),
+// with git fetch, git ls-remote, git switch, git checkout of a new or detached
+// branch, and git merge and git pull with --ff-only; whatever its permissions,
+// it runs none of them in this project's main checkout or a story's
+// worktree, and none that forces, prunes, throws away or merges local
+// changes, resets a branch, checks out paths, or merges other than by a
+// fast-forward. Every other session and sub-agent the rules above hold is
+// refused each as before.
 //
 // The assistant publishes an npm package from a folder outside this project,
 // with npm, pnpm, or yarn publish, while publish_packages is on, or allowed

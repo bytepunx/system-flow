@@ -147,7 +147,7 @@ func TestTheAssistantsCommitsAreReadWhole(t *testing.T) {
 		"git -C /srv/other tag v*":                                   "the shell may make another word of v*",
 		"git -C /srv/other tag -s v1 -m x":                           "it may not give -s",
 		"git -C /srv/other reset --hard":                             "it runs only git's reads",
-		"git -C /srv/other checkout -b fix":                          "it runs only git's reads",
+		"git -C /srv/other checkout -- lib/a.js":                     "checks out paths",
 		"git -C /srv/other commit-tree x":                            "it runs only git's reads",
 		"git -C /srv/other commit -m x && git -C /srv/other rebase":  "it runs only git's reads",
 	} {

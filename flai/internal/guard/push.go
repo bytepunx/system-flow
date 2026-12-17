@@ -91,6 +91,13 @@ func (h held) gitWrite(es []entry, cmd string, words []string, i int) (why, need
 		if place = h.commits(cmd, words); place == inProject {
 			return commitsInProject(cmd), ""
 		}
+	case roles.GitFetch, roles.GitLsRemote, roles.GitSwitch, roles.GitCheckout, roles.GitMerge, roles.GitPull:
+		if why := losesWork(cmd, args); why != "" {
+			return why, ""
+		}
+		if place = h.updates(cmd, words); place == inProject {
+			return updatesInProject(cmd), ""
+		}
 	}
 	return h.placed(es, names, when, place)
 }

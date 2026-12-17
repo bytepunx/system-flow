@@ -49,7 +49,7 @@ const commitsHere = "this project's commits and tags are its stories' agents' an
 // simple-git-hooks, to skip a hook.
 var commitSettings = regexp.MustCompile(gitSettings.String() + `|\b(HUSKY|LEFTHOOK|OVERCOMMIT|PRE_COMMIT|SKIP)\w*\+?=`)
 
-// undoing is a flag of git commit or git tag no setting allows the assistant:
+// undoing is a flag of a git command no setting allows the assistant:
 // its name, the shortest abbreviation of it the guard reads as it, its short
 // letter, "" for none, and what it does.
 type undoing struct {
@@ -59,16 +59,20 @@ type undoing struct {
 	does   string
 }
 
-// undoes are the flags no setting allows, by git's command. takes are the
+// undoings are the flags of one git command no setting allows. takes are the
 // command's long flags that take the next word as their value, and values the
 // short ones, whose value is the rest of the word or the next one; what
 // follows one of optional in a cluster is its value too, but never the next
 // word.
-var undoes = map[string]struct {
+type undoings struct {
 	flags            []undoing
 	takes            []string
 	values, optional string
-}{
+}
+
+// undoes are the flags no setting allows a commit or a tag; updateUndoes
+// (update.go) are those of the commands that bring a clone up to date.
+var undoes = map[string]undoings{
 	"commit": {
 		flags: []undoing{
 			{"--amend", len("--am"), "", "rewrites the last commit, which others may hold already"},
@@ -94,15 +98,23 @@ var undoes = map[string]struct {
 // cluster of short ones, so each is read as what it may stand for. It is ""
 // for any other.
 func undoesWork(cmd string, own, args []string) string {
-	never := func(w, does string) string {
-		return fmt.Sprintf("%s %s, and no setting allows the assistant that", w, does)
-	}
 	for _, w := range own {
 		if strings.Contains(strings.ToLower(w), "core.hookspath") {
-			return never(w, "skips the repository's hooks, which check what it commits")
+			return neverAllowed(w, "skips the repository's hooks, which check what it commits")
 		}
 	}
-	its := undoes[cmd]
+	return undone(undoes[cmd], args)
+}
+
+// neverAllowed says that the word w does what no setting allows the assistant.
+func neverAllowed(w, does string) string {
+	return fmt.Sprintf("%s %s, and no setting allows the assistant that", w, does)
+}
+
+// undone says why args, the words after a git command whose flags no setting
+// allows are its, give one of them, read in git's abbreviations and clusters
+// of short flags, up to a --; "" when they give none.
+func undone(its undoings, args []string) string {
 	for i := 0; i < len(args); i++ {
 		w := args[i]
 		if w == "--" {
@@ -112,7 +124,7 @@ func undoesWork(cmd string, own, args []string) string {
 			name, _, _ := strings.Cut(w, "=")
 			for _, f := range its.flags {
 				if len(name) >= f.least && strings.HasPrefix(f.flag, name) {
-					return never(w, f.does)
+					return neverAllowed(w, f.does)
 				}
 			}
 			if slices.Contains(its.takes, w) {
@@ -132,7 +144,7 @@ func undoesWork(cmd string, own, args []string) string {
 		}
 		for _, f := range its.flags {
 			if f.letter != "" && strings.Contains(letters, f.letter) {
-				return never(w, f.does)
+				return neverAllowed(w, f.does)
 			}
 		}
 	}

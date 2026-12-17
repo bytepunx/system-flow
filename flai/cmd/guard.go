@@ -330,7 +330,9 @@ flai serve import add; publish_repos flai release --pending, which the push
 host action still holds, the MCP tool release_publish, and git push and git
 remote add in another repository than this project's (S-0974, ADR-0383);
 commit_repos git add, git commit, and git tag in another repository than this
-project's (S-0976, ADR-0386); publish_packages npm publish, pnpm publish, and yarn
+project's (S-0976, ADR-0386), and there git fetch, git ls-remote, git switch,
+git checkout of a new or detached branch, and git merge and git pull with
+--ff-only, to bring its clone up to date (S-0981, ADR-0388); publish_packages npm publish, pnpm publish, and yarn
 publish of a package in a folder outside this project;
 plan_backlog_epics and
 plan_backlog_stories the planner on an epic or a story;
@@ -348,7 +350,14 @@ another lists. A push passes only as git -C <folder> push <remote>
 command of its own with the folder's full path. What a commit stages, the
 commit, and a tag pass in the same way, as git -C <folder> add <path>, git -C
 <folder> commit -m <message>, and git -C <folder> tag <name>, the message in
-quotes, without a $, a backtick, or a backslash. A package's publish passes
+quotes, without a $, a backtick, or a backslash. A clone is brought up to
+date in the same way, as git -C <folder> fetch <remote> [<refspec>...] or
+fetch --all, ls-remote <remote> [<pattern>...], switch <branch>, switch
+--detach <commit>, switch -c <new> [<start>], checkout -b <new> [<start>],
+checkout --detach <commit>, merge --ff-only <commit>, or pull --ff-only
+[<remote> [<branch>]], with the flags the refusal of another lists; git
+checkout <name> is refused, naming git -C <folder> switch <name>, since git
+reads a name no branch has as a path. A package's publish passes
 only as npm publish <folder>, pnpm publish <folder>, or yarn publish <folder>,
 a command of its own with the folder's full path; npm --prefix is refused,
 since npm publishes the working directory under it. It writes through flai in its
@@ -366,7 +375,17 @@ or a + refspec) or deletes a ref (--delete, --prune, or a :<ref> refspec),
 git push in this project's main checkout or a story's worktree, a commit or a
 new tag there, a commit that amends the last one (--amend) or skips the
 repository's hooks (--no-verify, -n, or -c core.hooksPath=<path>), a tag
-moved (-f, --force) or deleted (-d, --delete), a publish of one of this
+moved (-f, --force) or deleted (-d, --delete), git fetch, ls-remote,
+switch, checkout, merge, or pull in this project's main checkout or a story's
+worktree, a fetch or a pull that forces (--force, -f, or a + refspec) or
+prunes (--prune, -p, --prune-tags, -P), any of them with --upload-pack or
+--exec, a switch or a checkout that throws away or merges local changes
+(--force, -f, --discard-changes, --merge, -m, --conflict), resets a branch
+(-B, -C, --force-create), makes an orphan (--orphan), or checks out paths
+(--, --patch, -p, --ours, --theirs, --pathspec-from-file), a merge or a pull
+that is not a fast-forward (--no-ff, --ff, --squash, --rebase, -r, -s,
+--strategy, -X) or that aborts, quits, or continues a merge, each read in
+git's abbreviations and clusters of flags, a publish of one of this
 project's folders, npm, pnpm, and yarn unpublish, deprecate, dist-tag, owner,
 access, team, org, profile, token, login, logout, and adduser, which take back
 what is published or change the operator's npm account, and version, which
