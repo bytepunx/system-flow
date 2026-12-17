@@ -1,0 +1,29 @@
+{"Time":"2026-12-17T01:37:26.528927939-07:00","Action":"start","Package":"example.com/fx/calc"}
+{"Time":"2026-12-17T01:37:26.537372199-07:00","Action":"run","Package":"example.com/fx/calc","Test":"TestRows"}
+{"Time":"2026-12-17T01:37:26.537460576-07:00","Action":"output","Package":"example.com/fx/calc","Test":"TestRows","Output":"=== RUN   TestRows\n"}
+{"Time":"2026-12-17T01:37:26.537772999-07:00","Action":"output","Package":"example.com/fx/calc","Test":"TestRows","Output":"    calc_test.go:10: Add(1, 1) = 0, want 2\n"}
+{"Time":"2026-12-17T01:37:26.53778584-07:00","Action":"output","Package":"example.com/fx/calc","Test":"TestRows","Output":"    calc_test.go:10: Add(2, 3) = -1, want 5\n"}
+{"Time":"2026-12-17T01:37:26.53779036-07:00","Action":"output","Package":"example.com/fx/calc","Test":"TestRows","Output":"    calc_test.go:10: Add(3, 3) = 0, want 6\n"}
+{"Time":"2026-12-17T01:37:26.537801051-07:00","Action":"output","Package":"example.com/fx/calc","Test":"TestRows","Output":"--- FAIL: TestRows (0.00s)\n"}
+{"Time":"2026-12-17T01:37:26.537805852-07:00","Action":"fail","Package":"example.com/fx/calc","Test":"TestRows","Elapsed":0}
+{"Time":"2026-12-17T01:37:26.538034427-07:00","Action":"run","Package":"example.com/fx/calc","Test":"TestTwoChecks"}
+{"Time":"2026-12-17T01:37:26.538041628-07:00","Action":"output","Package":"example.com/fx/calc","Test":"TestTwoChecks","Output":"=== RUN   TestTwoChecks\n"}
+{"Time":"2026-12-17T01:37:26.538046708-07:00","Action":"output","Package":"example.com/fx/calc","Test":"TestTwoChecks","Output":"    calc_test.go:16: first check failed\n"}
+{"Time":"2026-12-17T01:37:26.538050929-07:00","Action":"output","Package":"example.com/fx/calc","Test":"TestTwoChecks","Output":"        the sum is wrong\n"}
+{"Time":"2026-12-17T01:37:26.538055029-07:00","Action":"output","Package":"example.com/fx/calc","Test":"TestTwoChecks","Output":"    calc_test.go:17: second check failed\n"}
+{"Time":"2026-12-17T01:37:26.538060359-07:00","Action":"output","Package":"example.com/fx/calc","Test":"TestTwoChecks","Output":"            helper.go:3: quoted from a log\n"}
+{"Time":"2026-12-17T01:37:26.538112084-07:00","Action":"output","Package":"example.com/fx/calc","Test":"TestTwoChecks","Output":"--- FAIL: TestTwoChecks (0.00s)\n"}
+{"Time":"2026-12-17T01:37:26.538124845-07:00","Action":"fail","Package":"example.com/fx/calc","Test":"TestTwoChecks","Elapsed":0}
+{"Time":"2026-12-17T01:37:26.538137776-07:00","Action":"run","Package":"example.com/fx/calc","Test":"TestTable"}
+{"Time":"2026-12-17T01:37:26.538143426-07:00","Action":"output","Package":"example.com/fx/calc","Test":"TestTable","Output":"=== RUN   TestTable\n"}
+{"Time":"2026-12-17T01:37:26.538147457-07:00","Action":"run","Package":"example.com/fx/calc","Test":"TestTable/case"}
+{"Time":"2026-12-17T01:37:26.538150857-07:00","Action":"output","Package":"example.com/fx/calc","Test":"TestTable/case","Output":"=== RUN   TestTable/case\n"}
+{"Time":"2026-12-17T01:37:26.538154677-07:00","Action":"output","Package":"example.com/fx/calc","Test":"TestTable/case","Output":"    calc_test.go:22: Add(1, 1) = 0, want 2\n"}
+{"Time":"2026-12-17T01:37:26.538160658-07:00","Action":"output","Package":"example.com/fx/calc","Test":"TestTable/case","Output":"    calc_test.go:23: Add(2, 2) = 0, want 4\n"}
+{"Time":"2026-12-17T01:37:26.538166778-07:00","Action":"output","Package":"example.com/fx/calc","Test":"TestTable/case","Output":"--- FAIL: TestTable/case (0.00s)\n"}
+{"Time":"2026-12-17T01:37:26.538174799-07:00","Action":"fail","Package":"example.com/fx/calc","Test":"TestTable/case","Elapsed":0}
+{"Time":"2026-12-17T01:37:26.538180189-07:00","Action":"output","Package":"example.com/fx/calc","Test":"TestTable","Output":"--- FAIL: TestTable (0.00s)\n"}
+{"Time":"2026-12-17T01:37:26.538184669-07:00","Action":"fail","Package":"example.com/fx/calc","Test":"TestTable","Elapsed":0}
+{"Time":"2026-12-17T01:37:26.538216091-07:00","Action":"output","Package":"example.com/fx/calc","Output":"FAIL\n"}
+{"Time":"2026-12-17T01:37:26.54036873-07:00","Action":"output","Package":"example.com/fx/calc","Output":"FAIL\texample.com/fx/calc\t0.010s\n"}
+{"Time":"2026-12-17T01:37:26.540521582-07:00","Action":"fail","Package":"example.com/fx/calc","Elapsed":0.012}

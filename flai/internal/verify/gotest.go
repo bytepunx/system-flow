@@ -45,8 +45,8 @@ type goTest struct {
 	last    int                 // the build finding a continuation line adds to, or -1
 }
 
-// parseGoTest is a finding for each test go test -json reports failed, by
-// the file and line of its first failure, for each package that failed to
+// parseGoTest is a finding for each failure of each test go test -json
+// reports failed, by the failure's file and line, for each package that failed to
 // build, by its compiler errors, and for each package that failed with no
 // test failing.
 func parseGoTest(stdout, stderr string, e env) []Finding {
@@ -276,7 +276,9 @@ func buildFailed(lines []string) bool {
 }
 
 // testFailed takes a failed test in, unless one of its subtests failed and
-// so already speaks for it.
+// so already speaks for it: a finding for each failure the test printed, so
+// that a table test's wrong rows show at once (I-0497), else one for its
+// panic or its output.
 func (g *goTest) testFailed(pkg, test string, lines []string) {
 	g.last = -1
 	for _, t := range g.failed[pkg] {
@@ -287,8 +289,33 @@ func (g *goTest) testFailed(pkg, test string, lines []string) {
 	}
 	g.failed[pkg] = append(g.failed[pkg], test)
 	dir, known := g.packageDir(pkg)
+	if failures := g.failures(test, dir, known, lines); len(failures) > 0 {
+		g.got = append(g.got, failures...)
+		return
+	}
 	f := Finding{Name: test, Path: dir}
-	if i, m := firstMatch(testLine, lines); m != nil {
+	if p := panicLine(lines); p != "" {
+		f.Message = p
+		if loc, line := g.frame(lines); loc != "" {
+			f.Path, f.Line = loc, line
+		}
+	} else {
+		f.Message = packageMessage(lines)
+	}
+	g.got = append(g.got, f)
+}
+
+// failures is a finding for each file.go:line: failure in a test's output, by
+// its file and line, with the lines indented under it as the rest of its
+// message; a deeper file.go:line: among those lines stays part of it.
+func (g *goTest) failures(test, dir string, known bool, lines []string) []Finding {
+	var out []Finding
+	for i := 0; i < len(lines); i++ {
+		m := testLine.FindStringSubmatch(lines[i])
+		if m == nil {
+			continue
+		}
+		f := Finding{Name: test, Path: dir}
 		f.Line, _ = strconv.Atoi(m[3])
 		switch file := path.Join(dir, m[2]); {
 		case !known:
@@ -303,16 +330,12 @@ func (g *goTest) testFailed(pkg, test string, lines []string) {
 				f.Path = dir
 			}
 		}
-		f.Message = clip(strings.Join(append([]string{m[4]}, continuation(lines[i+1:], len(m[1]))...), "\n"))
-	} else if p := panicLine(lines); p != "" {
-		f.Message = p
-		if loc, line := g.frame(lines); loc != "" {
-			f.Path, f.Line = loc, line
-		}
-	} else {
-		f.Message = packageMessage(lines)
+		more := continuation(lines[i+1:], len(m[1]))
+		f.Message = clip(strings.Join(append([]string{m[4]}, more...), "\n"))
+		out = append(out, f)
+		i += len(more)
 	}
-	g.got = append(g.got, f)
+	return out
 }
 
 // exists reports whether the checkout holds the root-relative file.
@@ -373,16 +396,6 @@ func modulePath(e env) string {
 func bare(importPath string) string {
 	p, _, _ := strings.Cut(importPath, " ")
 	return p
-}
-
-// firstMatch is the index and submatches of the first line re matches.
-func firstMatch(re *regexp.Regexp, lines []string) (int, []string) {
-	for i, l := range lines {
-		if m := re.FindStringSubmatch(l); m != nil {
-			return i, m
-		}
-	}
-	return -1, nil
 }
 
 // continuation are the lines after a failure's first that go on with its

@@ -224,6 +224,38 @@ func TestGoTestNamesTheTestRunningWhenTheTestBinaryCrashes(t *testing.T) {
 	}
 }
 
+// A test that failed more than once, recorded from go1.26.0: a table test
+// with three wrong rows at one line, a test with two failures, the second
+// quoting a file:line in its message, and a subtest with two. Each failure is
+// a finding of its own, so that one run shows every wrong row (I-0497).
+func TestGoTestGivesEachFailureOfATestAFindingOfItsOwn(t *testing.T) {
+	got := parseGoTest(fixture(t, "go-test-errors.json"), "", env{root: fixtureRoot, dir: "fx", fsys: fixtureFS()})
+	want := []Finding{
+		{Name: "TestRows", Path: "fx/calc/calc_test.go", Line: 10, Message: "Add(1, 1) = 0, want 2"},
+		{Name: "TestRows", Path: "fx/calc/calc_test.go", Line: 10, Message: "Add(2, 3) = -1, want 5"},
+		{Name: "TestRows", Path: "fx/calc/calc_test.go", Line: 10, Message: "Add(3, 3) = 0, want 6"},
+		{Name: "TestTwoChecks", Path: "fx/calc/calc_test.go", Line: 16, Message: "first check failed\nthe sum is wrong"},
+		{Name: "TestTwoChecks", Path: "fx/calc/calc_test.go", Line: 17, Message: "second check failed\nhelper.go:3: quoted from a log"},
+		{Name: "TestTable/case", Path: "fx/calc/calc_test.go", Line: 22, Message: "Add(1, 1) = 0, want 2"},
+		{Name: "TestTable/case", Path: "fx/calc/calc_test.go", Line: 23, Message: "Add(2, 2) = 0, want 4"},
+	}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("findings\n%s\nwant\n%s", show(got), show(want))
+	}
+
+	// through a run, capped at five with the other two counted
+	tier := Tier{Name: "go-test", Dir: "fx", Format: FormatGoTestJSON}
+	proc := &fakeProc{steps: map[string]step{"tool": {stdout: fixture(t, "go-test-errors.json"), exit: 1}}}
+	res, err := Run(context.Background(), fixtureRoot, []Selected{{Tier: tier, Argv: []string{"tool"}}},
+		RunOptions{Max: 5, FS: fixtureFS(), Proc: proc})
+	if err != nil || res.Passed || len(res.Tiers) != 1 {
+		t.Fatalf("run %+v, %v", res, err)
+	}
+	if tr := res.Tiers[0]; !reflect.DeepEqual(tr.Findings, want[:5]) || tr.Omitted != 2 {
+		t.Errorf("run findings\n%s\nomitted %d, want the first five and 2", show(tr.Findings), tr.Omitted)
+	}
+}
+
 func TestGoTestReadsAPackageWholeOutputWhenNoTestWasRunning(t *testing.T) {
 	out := strings.Join([]string{
 		`{"Action":"run","Package":"example.com/fx/calc","Test":"TestAdd"}`,
