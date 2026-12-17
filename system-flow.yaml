@@ -84,16 +84,16 @@ tests:
     paths: ["flai/**/*.go", "flai/**/testdata/**"]
     format: golangci-json
     suite: static
+  - name: settings-index
+    command: [go, test, "-json", "-short", "-count=1", "-timeout", "5m", "-run", "^(TestSettingsIndex|TestReferenceIsCurrent$|TestFlagIndexIsCurrent$)", "./cmd"]
+    dir: flai
+    paths: ["docs/operators/settings.md", "docs/users/flai-reference.md", "install.sh", "flai/**/*.go", "!flai/**/*_test.go", "flaiover/src/**/*.ts", "!flaiover/src/**/*.test.ts", "!flaiover/src/**/*.spec.ts", "!flaiover/src/**/testing.ts", "flaiover/server.js", "flaiover/scheme.js"]
+    format: go-test-json
+    suite: behavior
   - name: go-test
     command: [env, "GOMAXPROCS=1", go, test, "-json", "-p", "1", "-short", "-count=1", "-timeout", "10m", "-skip", "^TestGateway", "{importers}"]
     dir: flai
     paths: ["flai/**/*.go", "flai/**/testdata/**"]
-    format: go-test-json
-    suite: behavior
-  - name: settings-index
-    command: [go, test, "-json", "-short", "-count=1", "-timeout", "5m", "-run", "^(TestSettingsIndex|TestReferenceIsCurrent$|TestFlagIndexIsCurrent$)", "./cmd"]
-    dir: flai
-    paths: ["docs/operators/settings.md", "docs/users/flai-reference.md"]
     format: go-test-json
     suite: behavior
   - name: flaiover-lint

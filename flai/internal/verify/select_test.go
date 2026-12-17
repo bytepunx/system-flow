@@ -968,6 +968,56 @@ func TestRepositoryManifestChecksTheSettingsIndexWhenItChanges(t *testing.T) {
 	}
 }
 
+// I-0498: this repository's manifest has flai test check the settings index
+// when a source whose environment variables it names changes: install.sh,
+// flaiover's sources, and every Go source, flai/pilot's among them, which
+// flai/cmd does not import. Before, only a change to the index itself or to
+// the reference selected the tier, and a Go change reached the check only
+// through go-test, after every other package's tests. So the tier comes before
+// go-test. A test file, which the check passes over, does not select it.
+func TestRepositoryManifestChecksTheSettingsIndexWhenAVariablesSourceChanges(t *testing.T) {
+	root := filepath.Join("..", "..", "..")
+	if _, err := os.Stat(filepath.Join(root, "system-flow.yaml")); err != nil {
+		t.Skip("monorepo not present")
+	}
+	tiers, err := CheckoutTiers(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for changed, want := range map[string]bool{
+		"install.sh":                          true,
+		"flai/internal/guard/guard.go":        true,
+		"flai/pilot/main.go":                  true,
+		"flaiover/src/lib/server/log.ts":      true,
+		"flaiover/server.js":                  true,
+		"flaiover/scheme.js":                  true,
+		"flai/internal/guard/guard_test.go":   false,
+		"flaiover/src/lib/server/log.test.ts": false,
+		"flaiover/src/lib/server/testing.ts":  false,
+		"flaiover/src/routes/+layout.svelte":  false,
+		"docs/operators/runbooks/install.md":  false,
+	} {
+		if _, err := os.Stat(filepath.Join(root, changed)); err != nil {
+			t.Fatalf("%s: %v; name another file of its kind", changed, err)
+		}
+		index, goTest := -1, -1
+		for i, s := range Select(os.DirFS(root), tiers, []string{changed}, false) {
+			switch s.Tier.Name {
+			case "settings-index":
+				index = i
+			case "go-test":
+				goTest = i
+			}
+		}
+		if got := index >= 0; got != want {
+			t.Errorf("%s: selects settings-index %v, want %v", changed, got, want)
+		}
+		if want && goTest >= 0 && goTest < index {
+			t.Errorf("%s: settings-index runs after go-test, want it before, so that a variable with no row is reported first", changed)
+		}
+	}
+}
+
 // I-0322: this repository's manifest has flai test run design-routes.test.ts
 // when the dashboard's design or a route changes. The test reads
 // design/system/flaiover-dashboard.md and the routes folder from disk and
