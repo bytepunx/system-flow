@@ -221,3 +221,4 @@ roles:
       run_commands: true
       import_projects: true
       publish_repos: true
+      commit_repos: true
