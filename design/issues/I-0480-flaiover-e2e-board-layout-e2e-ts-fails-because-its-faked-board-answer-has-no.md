@@ -7,7 +7,7 @@ count: 1
 cost: 15m
 first_reported: 2026-12-16T05:39:35Z
 last_reported: 2026-12-16T05:39:35Z
-updated: 2026-12-16T05:39:35Z
+updated: 2026-12-17T08:26:35Z
 ---
 
 # I-0480 flaiover/e2e/board-layout.e2e.ts fails because its faked board answer has no lanes or transitions, which the board has read since S-0753
@@ -22,3 +22,5 @@ Story: S-0971.
 Found in S-0971, running the board's end-to-end tests by hand: both tests, at 390px and 1440px, fail. A temporary copy of the file whose faked /api/board answer also spreads baselineFlow from flaiover/src/lib/lanes.fixture passed both, so the fixture is what is stale and not the board.
 
 ## Remediation
+
+Story S-0992 remediates this issue, created from it at 2026-12-17T08:26:35Z.
