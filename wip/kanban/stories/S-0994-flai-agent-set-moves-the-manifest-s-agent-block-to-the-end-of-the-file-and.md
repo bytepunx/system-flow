@@ -6,7 +6,7 @@ title: flai agent set moves the manifest's agent block to the end of the file an
 status: backlog
 owner: alex
 created: 2026-12-17T08:26:37Z
-updated: 2026-12-17T08:26:37Z
+updated: 2026-12-17T08:27:02Z
 transitions: []
 tags: []
 agent:
@@ -14,12 +14,14 @@ agent:
   model: claude-opus-5-5
   config:
     effort: high
-draft: true
 cost_of_delay:
   inputs:
     time_lost_per_cycle: 2m
     by: flai
     at: 2026-12-17T08:26:37Z
+finalized:
+  by: alex
+  at: 2026-12-17T08:27:02Z
 ---
 # S-0994 flai agent set moves the manifest's agent block to the end of the file and deletes its comments and those of the key after it
 
