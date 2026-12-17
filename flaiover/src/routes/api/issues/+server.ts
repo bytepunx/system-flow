@@ -1,6 +1,6 @@
 import { repo, RepoError } from '$lib/server/repo';
 import { respond } from '$lib/server/respond';
-import type { Issue } from '$lib/issues';
+import type { Issue, IssueWritten } from '$lib/issues';
 import type { RequestHandler } from './$types';
 
 /**
@@ -19,4 +19,28 @@ export const GET: RequestHandler = ({ url }) =>
 			throw new RepoError(400, 'open_stories lists every open story’s issues: give it or story');
 		const params = story ? { story } : openStories ? { open_stories: true } : {};
 		return (await repo().run<Issue[]>('issue.list', params)).data;
+	});
+
+/**
+ * POST { title, class, story?, cost?, note? }: file an issue (flai's issue.new on the host, S-0982),
+ * in the main checkout and committed there on its own. Answers the issue with committed, commit, and
+ * commit_error, and flai's warnings as log; flai's refusals pass through with its words.
+ */
+export const POST: RequestHandler = ({ request }) =>
+	respond(async () => {
+		const body = (await request.json().catch(() => ({}))) as {
+			title?: string;
+			class?: string;
+			story?: string;
+			cost?: string;
+			note?: string;
+		};
+		const { data, warnings } = await repo().write<Omit<IssueWritten, 'log'>>('issue.new', {
+			title: body.title ?? '',
+			class: body.class ?? '',
+			...(body.story ? { story: body.story } : {}),
+			...(body.cost ? { cost: body.cost } : {}),
+			...(body.note ? { note: body.note } : {})
+		});
+		return { ...data, log: warnings } satisfies IssueWritten;
 	});

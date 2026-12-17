@@ -1,6 +1,39 @@
 // Pure helpers for the issues the review page (S-0198) and the Issues page (S-0879, S-0881) offer
 // as stories.
 
+import type { Usage } from './usage';
+
+/** The classes an issue may have, in the order flai's issues.Classes names them. */
+export const ISSUE_CLASSES = ['defect', 'blocker', 'efficiency', 'impression'] as const;
+
+/** One of the classes an issue may have. */
+export type IssueClass = (typeof ISSUE_CLASSES)[number];
+
+/**
+ * An issue filed, bumped, or closed from the dashboard (S-0982): the issue as flai's issue new, bump,
+ * or close --autocommit --json gives it, whether flai committed it, and its warnings as `log`.
+ */
+export type IssueWritten = {
+	id: string;
+	title: string;
+	class: string;
+	status: string;
+	count: number;
+	/** The average cost per occurrence, a Go duration such as 20m. */
+	cost?: string;
+	first_reported: string;
+	last_reported: string;
+	updated: string;
+	/** What strategic agents spent on the issue. */
+	usage?: Usage;
+	path: string;
+	committed: boolean;
+	commit?: string;
+	/** Why nothing was committed, when committed is false. */
+	commit_error?: string;
+	log: string[];
+};
+
 /** An issue as flai's issue.list gives it. */
 export type Issue = {
 	id: string;

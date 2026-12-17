@@ -1,5 +1,6 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, expectTypeOf, it } from 'vitest';
 import {
+	ISSUE_CLASSES,
 	acceptLabel,
 	allChecked,
 	branchIssues,
@@ -11,7 +12,9 @@ import {
 	stateWords,
 	storyless,
 	toggleAll,
-	type Issue
+	type Issue,
+	type IssueClass,
+	type IssueWritten
 } from './issues';
 
 const issue = (id: string, over: Partial<Issue> = {}): Issue => ({
@@ -157,5 +160,37 @@ describe('branch issues (S-0900)', () => {
 	it('reads a state’s hyphens as spaces', () => {
 		expect(stateWords('in-progress')).toBe('in progress');
 		expect(stateWords('review')).toBe('review');
+	});
+});
+
+describe('issue classes (S-0982)', () => {
+	it('are the four flai accepts, in the order its issues.Classes names them', () => {
+		expect(ISSUE_CLASSES).toEqual(['defect', 'blocker', 'efficiency', 'impression']);
+		expectTypeOf<IssueClass>().toEqualTypeOf<'defect' | 'blocker' | 'efficiency' | 'impression'>();
+	});
+});
+
+describe('IssueWritten (S-0982)', () => {
+	it('holds the issue as flai’s issue --autocommit --json gives it, what was committed, and the log', () => {
+		const answer: IssueWritten = {
+			id: 'I-0496',
+			title: 'The dashboard cannot file an issue',
+			class: 'defect',
+			status: 'open',
+			count: 1,
+			cost: '20m',
+			first_reported: '2026-12-17T10:00:00Z',
+			last_reported: '2026-12-17T10:00:00Z',
+			updated: '2026-12-17T10:00:00Z',
+			path: '/repo/design/issues/I-0496-x.md',
+			committed: false,
+			commit_error: 'nothing to commit',
+			log: []
+		};
+		expect(answer.committed).toBe(false);
+		expectTypeOf<IssueWritten['committed']>().toEqualTypeOf<boolean>();
+		expectTypeOf<IssueWritten['commit']>().toEqualTypeOf<string | undefined>();
+		expectTypeOf<IssueWritten['commit_error']>().toEqualTypeOf<string | undefined>();
+		expectTypeOf<IssueWritten['log']>().toEqualTypeOf<string[]>();
 	});
 });
