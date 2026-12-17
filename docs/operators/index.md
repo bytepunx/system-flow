@@ -23,7 +23,7 @@ status: active
 
 ## What you still do in a shell
 
-You work through flaiover. Anything that sends you to a shell on the host is friction to record and remove, except where a document gives the reason the step stays there ([ADR-0385](../../design/adrs/0385-the-operator-works-through-flaiover-and-each-need-for-direct-shell-access-is.md)). This is the one list of those steps. Each row gives the reason and the decision behind it, or names the open issue that records the step as a gap. For a step that is not here, record an issue with `flai issue new`.
+You work through flaiover. Anything that sends you to a shell on the host is friction to record and remove, except where a document gives the reason the step stays there ([ADR-0385](../../design/adrs/0385-the-operator-works-through-flaiover-and-each-need-for-direct-shell-access-is.md)). This is the one list of those steps. Each row gives the reason and the decision behind it, or names the open issue that records the step as a gap. For a step that is not here, record an issue from the dashboard's Issues page, with **Report an issue**.
 
 | Step | Why it stays, or the issue that records it |
 |------|--------------------------------------------|
@@ -47,7 +47,6 @@ You work through flaiover. Anything that sends you to a shell on the host is fri
 | Change a host setting that has no page, such as `mcp.bind`, `components.idle`, or a forge's `token_env` | Gap: [I-0489](../../design/issues/I-0489-host-settings-with-no-page-are-changed-only-in-a-shell-with-flai-config-set-or.md) |
 | Change the dashboard's image, tag, port, or address | Gap: [I-0485](../../design/issues/I-0485-the-dashboard-s-own-image-tag-port-and-address-are-changed-only-in-a-shell-with.md) |
 | Set a container harness's images, network, or login, and how its agent images are made | Gap: [I-0484](../../design/issues/I-0484-a-container-harness-s-images-network-and-login-and-the-image-job-s-switch-and.md) |
-| Record an issue, or another occurrence of one, with `flai issue new` or `flai issue bump` | Gap: [I-0496](../../design/issues/I-0496-the-operator-records-an-issue-or-another-occurrence-of-one-only-in-a-shell-with.md) |
 | Set where reminders go, with `flai serve notify set` | Gap: [I-0482](../../design/issues/I-0482-the-reminder-channel-is-set-only-in-a-shell-with-flai-serve-notify.md) |
 | Clear a budget or login hold before it ends, with `flai serve budget clear` | Gap: [I-0483](../../design/issues/I-0483-a-budget-or-login-hold-is-cleared-early-only-in-a-shell-with-flai-serve-budget.md) |
 | Run a formula by hand, with `flai formula run` | Gap: [I-0494](../../design/issues/I-0494-a-formula-is-run-by-hand-only-in-a-shell-with-flai-formula-run.md) |
