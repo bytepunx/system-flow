@@ -32,7 +32,7 @@ import (
 // the operator's own image not on this host, and, with no image job to make
 // them (ADR-0295 §5, S-0751), an image of flai's not on this host (a stale
 // one is warned of); with one, a start, a story's or a strategic agent's,
-// that finds its images missing or stale waits for the job (holdImage),
+// that finds its images missing or stale waits for the job (holdFor),
 // unless the operator turned the project's job off (S-0759), which refuses
 // it naming flai image ensure and the setting, and,
 // through the adapter, a
@@ -127,7 +127,7 @@ func containerImageOf(root string, cfg AgentConfig, inner string, strategic bool
 // refuse. When the image, or under a layer the harness image it is built
 // over, is missing or stale (ADR-0295), it asks flai serve's image job to
 // make them (ADR-0295 §5), records the job on run, and is an *imageWait,
-// which the start holds until the job ends (holdImage). The start made again
+// which the start holds until the job ends (holdFor). The start made again
 // once the job has ended (l.imageAfter) asks for no other: it is refused with
 // the job's error when the job failed, or flai serve stopped first, and
 // otherwise goes on as one with no image job does. With no image job, outside

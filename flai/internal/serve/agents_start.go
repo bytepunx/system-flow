@@ -536,12 +536,6 @@ func (r *AgentRun) slot() string {
 	return "story " + r.Story
 }
 
-// holdImage holds the start of run, which w says waits for an image job
-// (ADR-0295 §5, S-0751), as holdFor holds any wait.
-func (l *launcher) holdImage(ctx context.Context, run *AgentRun, w *imageWait, again func(context.Context) bool) {
-	l.holdFor(ctx, run, w, again)
-}
-
 // holdFor holds the start of run, which w says waits for its image job
 // (ADR-0295 §5, S-0751) or for the project's HTTP MCP server (I-0476), a
 // story's agent's or a strategic agent's: it records run where its kind's

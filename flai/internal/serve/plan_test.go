@@ -9,6 +9,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -798,6 +799,82 @@ func (lab *agentLab) planInContainer(item string) bool {
 	defer lab.l.mu.Unlock()
 	started, _ := lab.l.plan(context.Background(), lab.cfg, item, &manifest.Agent{Harness: harness.Container}, TriggerAsked)
 	return started
+}
+
+// planMCPHere has the lab's launcher start the planner for item on
+// mcpAsking, whose agent reaches flai's MCP server over HTTP, as the
+// operator asked, and says whether it started.
+func planMCPHere(lab *agentLab, item string) bool {
+	lab.l.mu.Lock()
+	defer lab.l.mu.Unlock()
+	started, _ := lab.l.plan(context.Background(), lab.cfg, item, &manifest.Agent{Harness: mcpAskingHarness}, TriggerAsked)
+	return started
+}
+
+// I-0476: a planner's start on a harness that reaches flai's MCP server over
+// HTTP, made while the project's server is not running yet, as in the seconds
+// after flai host restarts flai serve, is held for it rather than failed: its
+// run reads as waiting, its item is left out of the candidates, and once the
+// server's state says it runs the planner is started, with no failed run and
+// no failed serve.plan entry, so that planRetry holds nothing back.
+func TestAPlannerStartWaitsForTheProjectsMCPServerToComeUp(t *testing.T) {
+	lab := mcpWaitLab(t, 30*time.Second)
+	story := lab.backlog("Planned in the seconds after a restart", nil)
+	if !planMCPHere(lab, story) {
+		t.Fatalf("the planner's held start was not taken as made: %+v", lab.planRun(story))
+	}
+	held := lab.planRun(story)
+	if !held.mcpHeld() || held.PID != 0 || held.Outcome != "" || held.Error != "" || !strings.Contains(held.Why, "HTTP MCP server") {
+		t.Fatalf("the planner's start is not held for the server: %+v", held)
+	}
+	if record, err := os.ReadFile(lab.o.Dir.agents()); err != nil || !strings.Contains(string(record), `"mcp_held": true`) {
+		t.Errorf("serve/agents.json does not record the planner's run as mcp_held (%v):\n%s", err, record)
+	}
+	got, err := PlanCandidates(lab.repo, lab.state(), time.Now())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if slices.ContainsFunc(got.Candidates, func(p workitem.PlanCandidate) bool { return p.ID == story }) {
+		t.Errorf("a story whose planner waits for the server is a candidate: %+v", got.Candidates)
+	}
+	if !planMCPHere(lab, story) {
+		t.Errorf("a second ask while it waits was not taken as made")
+	}
+	if again := lab.planRun(story); again.Started != held.Started || !again.mcpHeld() {
+		t.Fatalf("a second ask while it waited changed the run: %+v", again)
+	}
+
+	lab.mcpUp()
+	waitFor(t, "the held planner went on", func() bool { r := lab.planRun(story); return r != nil && r.PID != 0 })
+	r := lab.planRun(story)
+	if r.Error != "" || r.MCPHeld || r.Outcome == OutcomeFailed || r.MCPCredentialHash == "" {
+		t.Errorf("the planner that went on: %+v", r)
+	}
+	waitFor(t, "the planner ended", func() bool { return lab.planRun(story).Ended != "" })
+	if r := lab.planRun(story); r.Outcome == OutcomeFailed {
+		t.Errorf("the planner that went on ended failed: %+v", r)
+	}
+	done := 0
+	for _, e := range lab.entries() {
+		if e.Method != "serve.plan" {
+			continue
+		}
+		if e.Outcome == "failed" {
+			t.Errorf("a failed planner start was journalled: %+v", e)
+		}
+		if e.Outcome == "done" {
+			done++
+		}
+	}
+	if done != 1 {
+		t.Errorf("journalled %d planner starts, want 1: %+v", done, lab.entries())
+	}
+	if n := lab.logged("planner could not be started"); n != 0 {
+		t.Errorf("a failed planner start was logged:\n%s", lab.logText())
+	}
+	if n := lab.logged("agent start waits for the project's HTTP MCP server"); n != 1 {
+		t.Errorf("the hold was logged %d times, want once:\n%s", n, lab.logText())
+	}
 }
 
 // S-0509, ADR-0247: a planner whose agent names the container harness is

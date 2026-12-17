@@ -216,10 +216,11 @@ func (l *launcher) plan(ctx context.Context, cfg AgentConfig, item string, agent
 	askedOn, _ := orchestratorAsked(trigger)
 	spec, keys, err := l.startOf(on.cfg, run, adapter, name, harness.Request{Role: conventions.RolePlan, Item: item, AskedOn: askedOn, Root: l.entry.Root, Project: l.entry.Key, Agent: on.agent,
 		Name: run.Agent, Flai: cfg.Flai, Session: run.Session})
-	if w := (*imageWait)(nil); errors.As(err, &w) {
-		// held for its image job, with what started it, and made again once
-		// the job ends (holdImage, S-0751): no failure is recorded
-		l.holdImage(ctx, run, w, func(ctx context.Context) bool {
+	if w := startWait(nil); errors.As(err, &w) {
+		// held for its image job (S-0751) or for the project's HTTP MCP server
+		// (I-0476), with what started it, and made again once the wait is over
+		// (holdFor): no failure is recorded while it waits
+		l.holdFor(ctx, run, w, func(ctx context.Context) bool {
 			_, held := l.plan(ctx, cfg, item, agent, trigger)
 			return held != nil
 		})

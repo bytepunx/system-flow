@@ -242,6 +242,39 @@ func TestABacklogDropIsLoggedOnce(t *testing.T) {
 	}
 }
 
+// I-0476: an item whose planner's start is held, for the project's HTTP MCP
+// server or for its agent image, is left out of the candidates with what it
+// waits for, so that no second planner is asked for it while it waits.
+func TestAnItemWhosePlannerStartIsHeldIsLeftOutWithWhatItWaitsFor(t *testing.T) {
+	lab := newReplanLab(t, "")
+	story := lab.backlog("Its planner waits", nil)
+	started := lab.clock.UTC().Format(time.RFC3339)
+	for _, c := range []struct {
+		name string
+		run  *AgentRun
+		want string
+	}{
+		{"server", &AgentRun{Item: story, Agent: "planner-" + story, Started: started, Harness: mcpAskingHarness, MCPHeld: true},
+			"its planner's start waits for the project's HTTP MCP server, which its harness reaches flai through"},
+		{"image", &AgentRun{Item: story, Agent: "planner-" + story, Started: started, Harness: harness.Container, ImageHeld: true, ImageJob: "j-1"},
+			"its planner's start waits for its agent image"},
+	} {
+		got, err := PlanCandidates(lab.repo, AgentState{Plans: map[string]*AgentRun{story: c.run}}, lab.clock)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if i := slices.IndexFunc(got.Candidates, func(p workitem.PlanCandidate) bool { return p.ID == story }); i >= 0 {
+			t.Errorf("%s: a story whose planner's start is held is a candidate: %+v", c.name, got.Candidates[i])
+		}
+		if i := slices.IndexFunc(got.LeftOut, func(p workitem.PlanCandidate) bool { return p.ID == story }); i < 0 || got.LeftOut[i].Reason != c.want {
+			t.Errorf("%s: left out %+v, want %s with the reason %q", c.name, got.LeftOut, story, c.want)
+		}
+	}
+	if got, err := PlanCandidates(lab.repo, AgentState{}, lab.clock); err != nil || !slices.ContainsFunc(got.Candidates, func(p workitem.PlanCandidate) bool { return p.ID == story }) {
+		t.Errorf("with no planner run the story is not a candidate (%v): %+v", err, got)
+	}
+}
+
 // S-0940: an item has changed since a run when something other than flai's
 // replay of its forecast updated it; for an epic, a story under it counts.
 func TestWhatCountsAsAChangeSinceAPlannerRan(t *testing.T) {

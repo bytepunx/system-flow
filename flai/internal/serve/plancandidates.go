@@ -37,7 +37,8 @@ func planCandidates(repo *workitem.Repo, items []*workitem.Item, st AgentState, 
 
 // planHeld is why each epic and story st's planner runs keep from being a
 // candidate at now, judged among items: a planner runs for it now, or its
-// start waits for its agent image, or its newest planner run ended asking on
+// start waits for its agent image or for the project's HTTP MCP server, which
+// its harness reaches flai through, or its newest planner run ended asking on
 // a thread whose last word is still the planner's. A story is kept back too
 // while a planner runs for its epic. Each is kept back as well when its newest
 // planner run has ended and it has not changed since (changedSince), so that
@@ -69,8 +70,11 @@ func planHeld(repo *workitem.Repo, items []*workitem.Item, st AgentState, asked 
 			out[id] = "a planner runs for it now " + running[id]
 			continue
 		}
-		if run.imageHeld() {
+		if run.startHeld() {
 			out[id] = "its planner's start waits for its agent image"
+			if run.mcpHeld() {
+				out[id] = "its planner's start waits for the project's HTTP MCP server, which its harness reaches flai through"
+			}
 			continue
 		}
 		if asked := plannerAsked(repo, run); asked != "" {
