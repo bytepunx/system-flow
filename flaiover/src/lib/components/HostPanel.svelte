@@ -12,9 +12,12 @@
 	// no deploy (S-0236). The status line names the dashboard's own version, and a check names the
 	// version running and the one available, not only that one is (S-0544). A dashboard whose
 	// published port another process holds shows as port held, not running, with the holder flai
-	// names and how to free it, which needs root and so stays in a shell (ADR-0393 item 7).
+	// names and how to free it, which needs root and so stays in a shell (ADR-0393 item 7). Below
+	// it, Clean up lists the images and agent cache folders flai host prune would remove and
+	// removes them behind the host action (ADR-0393 item 6).
 	import { api } from '$lib/api';
 	import { onMount } from 'svelte';
+	import HostCleanup from './HostCleanup.svelte';
 
 	/** The docker-proxy flai found holding the dashboard's published port (ADR-0267). */
 	type PortHolder = {
@@ -418,3 +421,5 @@
 		{/if}
 	{/if}
 </div>
+
+<HostCleanup />

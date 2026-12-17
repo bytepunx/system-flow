@@ -1,0 +1,372 @@
+{
+  "examples": [
+    {
+      "name": "Images and folders of each kind, the host action on",
+      "width": 768,
+      "props": {},
+      "answers": [
+        {
+          "path": "/api/prune",
+          "method": "GET",
+          "body": {
+            "dry_run": true,
+            "items": [
+              {
+                "kind": "flaiover-image",
+                "id": "sha256:4f2c8e1a9b3d7c6e5f4a3b2c1d0e9f8a7b6c5d4e3f2a1b0c9d8e7f6a5b4c3d2e1",
+                "names": [
+                  "ghcr.io/bytepunx/flaiover:0.22.6"
+                ],
+                "size": 310412288
+              },
+              {
+                "kind": "flaiover-image",
+                "id": "sha256:9a8b7c6d5e4f3a2b1c0d9e8f7a6b5c4d3e2f1a0b9c8d7e6f5a4b3c2d1e0f9a8b7",
+                "size": 308994112
+              },
+              {
+                "kind": "agent-image",
+                "id": "sha256:1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d3",
+                "names": [
+                  "flai-agent-harbour:3f9e21c"
+                ],
+                "size": 1234567890
+              },
+              {
+                "kind": "cache-folder",
+                "path": "/home/op/.flai/agents/harbour/S-0042",
+                "project": "harbour",
+                "story": "S-0042",
+                "story_status": "done",
+                "size": 52310
+              },
+              {
+                "kind": "cache-folder",
+                "path": "/home/op/.flai/agents/quay/S-0117",
+                "project": "quay",
+                "story": "S-0117",
+                "story_status": "gone",
+                "size": 4823011
+              }
+            ],
+            "size": 1858849611,
+            "removed": 0,
+            "failed": 0,
+            "host_enabled": true
+          }
+        },
+        {
+          "path": "/api/prune",
+          "method": "POST",
+          "body": {
+            "dry_run": false,
+            "items": [
+              {
+                "kind": "flaiover-image",
+                "id": "sha256:4f2c8e1a9b3d7c6e5f4a3b2c1d0e9f8a7b6c5d4e3f2a1b0c9d8e7f6a5b4c3d2e1",
+                "names": [
+                  "ghcr.io/bytepunx/flaiover:0.22.6"
+                ],
+                "size": 310412288,
+                "removed": true
+              },
+              {
+                "kind": "flaiover-image",
+                "id": "sha256:9a8b7c6d5e4f3a2b1c0d9e8f7a6b5c4d3e2f1a0b9c8d7e6f5a4b3c2d1e0f9a8b7",
+                "size": 308994112,
+                "removed": true
+              },
+              {
+                "kind": "agent-image",
+                "id": "sha256:1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d3",
+                "names": [
+                  "flai-agent-harbour:3f9e21c"
+                ],
+                "size": 1234567890,
+                "removed": false,
+                "error": "image is being used by running container 8d1f0b2c4a6e"
+              },
+              {
+                "kind": "cache-folder",
+                "path": "/home/op/.flai/agents/harbour/S-0042",
+                "project": "harbour",
+                "story": "S-0042",
+                "story_status": "done",
+                "size": 52310,
+                "removed": true
+              },
+              {
+                "kind": "cache-folder",
+                "path": "/home/op/.flai/agents/quay/S-0117",
+                "project": "quay",
+                "story": "S-0117",
+                "story_status": "gone",
+                "size": 4823011,
+                "removed": true
+              }
+            ],
+            "size": 1858849611,
+            "removed": 4,
+            "failed": 1,
+            "log": []
+          }
+        }
+      ]
+    },
+    {
+      "name": "Images and folders of each kind, dark",
+      "theme": "dark",
+      "width": 768,
+      "props": {},
+      "answers": [
+        {
+          "path": "/api/prune",
+          "method": "GET",
+          "body": {
+            "dry_run": true,
+            "items": [
+              {
+                "kind": "flaiover-image",
+                "id": "sha256:4f2c8e1a9b3d7c6e5f4a3b2c1d0e9f8a7b6c5d4e3f2a1b0c9d8e7f6a5b4c3d2e1",
+                "names": [
+                  "ghcr.io/bytepunx/flaiover:0.22.6"
+                ],
+                "size": 310412288
+              },
+              {
+                "kind": "flaiover-image",
+                "id": "sha256:9a8b7c6d5e4f3a2b1c0d9e8f7a6b5c4d3e2f1a0b9c8d7e6f5a4b3c2d1e0f9a8b7",
+                "size": 308994112
+              },
+              {
+                "kind": "agent-image",
+                "id": "sha256:1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d3",
+                "names": [
+                  "flai-agent-harbour:3f9e21c"
+                ],
+                "size": 1234567890
+              },
+              {
+                "kind": "cache-folder",
+                "path": "/home/op/.flai/agents/harbour/S-0042",
+                "project": "harbour",
+                "story": "S-0042",
+                "story_status": "done",
+                "size": 52310
+              },
+              {
+                "kind": "cache-folder",
+                "path": "/home/op/.flai/agents/quay/S-0117",
+                "project": "quay",
+                "story": "S-0117",
+                "story_status": "gone",
+                "size": 4823011
+              }
+            ],
+            "size": 1858849611,
+            "removed": 0,
+            "failed": 0,
+            "host_enabled": true
+          }
+        },
+        {
+          "path": "/api/prune",
+          "method": "POST",
+          "body": {
+            "dry_run": false,
+            "items": [
+              {
+                "kind": "flaiover-image",
+                "id": "sha256:4f2c8e1a9b3d7c6e5f4a3b2c1d0e9f8a7b6c5d4e3f2a1b0c9d8e7f6a5b4c3d2e1",
+                "names": [
+                  "ghcr.io/bytepunx/flaiover:0.22.6"
+                ],
+                "size": 310412288,
+                "removed": true
+              },
+              {
+                "kind": "flaiover-image",
+                "id": "sha256:9a8b7c6d5e4f3a2b1c0d9e8f7a6b5c4d3e2f1a0b9c8d7e6f5a4b3c2d1e0f9a8b7",
+                "size": 308994112,
+                "removed": true
+              },
+              {
+                "kind": "agent-image",
+                "id": "sha256:1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d3",
+                "names": [
+                  "flai-agent-harbour:3f9e21c"
+                ],
+                "size": 1234567890,
+                "removed": false,
+                "error": "image is being used by running container 8d1f0b2c4a6e"
+              },
+              {
+                "kind": "cache-folder",
+                "path": "/home/op/.flai/agents/harbour/S-0042",
+                "project": "harbour",
+                "story": "S-0042",
+                "story_status": "done",
+                "size": 52310,
+                "removed": true
+              },
+              {
+                "kind": "cache-folder",
+                "path": "/home/op/.flai/agents/quay/S-0117",
+                "project": "quay",
+                "story": "S-0117",
+                "story_status": "gone",
+                "size": 4823011,
+                "removed": true
+              }
+            ],
+            "size": 1858849611,
+            "removed": 4,
+            "failed": 1,
+            "log": []
+          }
+        }
+      ]
+    },
+    {
+      "name": "Nothing left over to remove",
+      "width": 768,
+      "props": {},
+      "answers": [
+        {
+          "path": "/api/prune",
+          "method": "GET",
+          "body": {
+            "dry_run": true,
+            "items": [],
+            "size": 0,
+            "removed": 0,
+            "failed": 0,
+            "host_enabled": true
+          }
+        }
+      ]
+    },
+    {
+      "name": "The host action off: listed, not removable from here",
+      "width": 768,
+      "props": {},
+      "answers": [
+        {
+          "path": "/api/prune",
+          "method": "GET",
+          "body": {
+            "dry_run": true,
+            "items": [
+              {
+                "kind": "flaiover-image",
+                "id": "sha256:4f2c8e1a9b3d7c6e5f4a3b2c1d0e9f8a7b6c5d4e3f2a1b0c9d8e7f6a5b4c3d2e1",
+                "names": [
+                  "ghcr.io/bytepunx/flaiover:0.22.6"
+                ],
+                "size": 310412288
+              },
+              {
+                "kind": "flaiover-image",
+                "id": "sha256:9a8b7c6d5e4f3a2b1c0d9e8f7a6b5c4d3e2f1a0b9c8d7e6f5a4b3c2d1e0f9a8b7",
+                "size": 308994112
+              },
+              {
+                "kind": "agent-image",
+                "id": "sha256:1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d3",
+                "names": [
+                  "flai-agent-harbour:3f9e21c"
+                ],
+                "size": 1234567890
+              },
+              {
+                "kind": "cache-folder",
+                "path": "/home/op/.flai/agents/harbour/S-0042",
+                "project": "harbour",
+                "story": "S-0042",
+                "story_status": "done",
+                "size": 52310
+              },
+              {
+                "kind": "cache-folder",
+                "path": "/home/op/.flai/agents/quay/S-0117",
+                "project": "quay",
+                "story": "S-0117",
+                "story_status": "gone",
+                "size": 4823011
+              }
+            ],
+            "size": 1858849611,
+            "removed": 0,
+            "failed": 0,
+            "host_enabled": false
+          }
+        }
+      ]
+    },
+    {
+      "name": "The removal refused while the host action is off",
+      "width": 768,
+      "props": {},
+      "answers": [
+        {
+          "path": "/api/prune",
+          "method": "GET",
+          "body": {
+            "dry_run": true,
+            "items": [
+              {
+                "kind": "flaiover-image",
+                "id": "sha256:4f2c8e1a9b3d7c6e5f4a3b2c1d0e9f8a7b6c5d4e3f2a1b0c9d8e7f6a5b4c3d2e1",
+                "names": [
+                  "ghcr.io/bytepunx/flaiover:0.22.6"
+                ],
+                "size": 310412288
+              },
+              {
+                "kind": "flaiover-image",
+                "id": "sha256:9a8b7c6d5e4f3a2b1c0d9e8f7a6b5c4d3e2f1a0b9c8d7e6f5a4b3c2d1e0f9a8b7",
+                "size": 308994112
+              },
+              {
+                "kind": "agent-image",
+                "id": "sha256:1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d3",
+                "names": [
+                  "flai-agent-harbour:3f9e21c"
+                ],
+                "size": 1234567890
+              },
+              {
+                "kind": "cache-folder",
+                "path": "/home/op/.flai/agents/harbour/S-0042",
+                "project": "harbour",
+                "story": "S-0042",
+                "story_status": "done",
+                "size": 52310
+              },
+              {
+                "kind": "cache-folder",
+                "path": "/home/op/.flai/agents/quay/S-0117",
+                "project": "quay",
+                "story": "S-0117",
+                "story_status": "gone",
+                "size": 4823011
+              }
+            ],
+            "size": 1858849611,
+            "removed": 0,
+            "failed": 0,
+            "host_enabled": true
+          }
+        },
+        {
+          "path": "/api/prune",
+          "method": "POST",
+          "status": 403,
+          "body": {
+            "error": "the host action \"host\" is not enabled for harbour. On the host, in the project, run: flai serve enable host"
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,9 +1,14 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushSync, mount, unmount } from 'svelte';
 import HostPanel from './HostPanel.svelte';
 
 const api = vi.fn();
-vi.mock('$lib/api', () => ({ api: (...args: unknown[]) => api(...args) }));
+// Clean up, which the panel holds (ADR-0393 item 6), asks /api/prune on its own: it is answered
+// apart, so the dashboard's answers stay in the order each test gives them.
+const prune = vi.fn();
+vi.mock('$lib/api', () => ({
+	api: (...args: unknown[]) => (args[0] === '/api/prune' ? prune(...args) : api(...args))
+}));
 
 const settle = async () => {
 	for (let i = 0; i < 5; i++) await new Promise((r) => setTimeout(r, 0));
@@ -31,11 +36,29 @@ const status = (over: Record<string, unknown> = {}) =>
 
 describe('HostPanel', () => {
 	let c: ReturnType<typeof mount> | undefined;
+	beforeEach(() => {
+		prune.mockResolvedValue(
+			answer({ dry_run: true, items: [], size: 0, removed: 0, failed: 0, host_enabled: true })
+		);
+	});
 	afterEach(() => {
 		if (c) unmount(c);
 		c = undefined;
 		api.mockReset();
+		prune.mockReset();
 		document.body.innerHTML = '';
+	});
+
+	it('holds Clean up below the dashboard, listing what flai host prune would remove', async () => {
+		api.mockResolvedValueOnce(status());
+		c = mount(HostPanel, { target: document.body });
+		flushSync();
+		await settle();
+		const panel = document.querySelector('[data-testid="host-panel"]')!;
+		const cleanup = document.querySelector('[data-testid="host-cleanup"]')!;
+		expect(panel.compareDocumentPosition(cleanup) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+		expect(prune).toHaveBeenCalledWith('/api/prune');
+		expect(cleanup.textContent).toContain('Nothing is left over to remove.');
 	});
 
 	it('shows what is running and hides the buttons but Check for updates and Versions when the action is off', async () => {
