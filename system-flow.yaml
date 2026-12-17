@@ -222,3 +222,4 @@ roles:
       import_projects: true
       publish_repos: true
       commit_repos: true
+      publish_packages: true
