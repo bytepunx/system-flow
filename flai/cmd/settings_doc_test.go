@@ -30,19 +30,34 @@ func TestSettingsIndexHasEveryKey(t *testing.T) {
 
 // The settings index names every environment variable flai, flaiover, and
 // install.sh read or set, so that a variable added without a row fails here.
+// It runs under -short, so that flai test reports the variable and not first
+// the close-out's integration tier (I-0498).
 func TestSettingsIndexIsComplete(t *testing.T) {
 	t.Parallel()
-	if testing.Short() {
-		t.Skip("walks the monorepo's sources")
-	}
 	page, missing := readSettingsPage(t)
 	// flai also hands the container its secrets' paths and an image its build
 	// arguments, which the flaiover section lists.
-	missing("## Environment variables or ## flaiover container", pageSection(page, "## Environment variables")+pageSection(page, "## flaiover container"), append(
-		namesIn(t, "..", `\.go$`, `_test\.go$`, regexp.MustCompile(`"((?:FLAI|FLAIOVER)_[A-Z0-9_]+)|os\.(?:Getenv|LookupEnv)\("([A-Z][A-Z0-9_]*)"`)),
-		namesIn(t, "../../install.sh", `install\.sh$`, `^$`, regexp.MustCompile(`\$\{([A-Z][A-Z0-9_]*):-`))...))
-	missing("## flaiover container", pageSection(page, "## flaiover container"),
-		namesIn(t, "../../flaiover", `/(src/.*\.ts|server\.js|scheme\.js)$`, `(\.test\.ts|\.spec\.ts|/testing\.ts)$|/node_modules/|/\.svelte-kit/|/build/`, regexp.MustCompile(`env\.([A-Z][A-Z0-9_]+)`)))
+	missing("## Environment variables or ## flaiover container", pageSection(page, "## Environment variables")+pageSection(page, "## flaiover container"),
+		append(goVariables(t, ".."), scriptVariables(t, "../../install.sh")...))
+	missing("## flaiover container", pageSection(page, "## flaiover container"), flaioverVariables(t, "../../flaiover"))
+}
+
+// goVariables are the environment variables the Go sources under root read or
+// set, scriptVariables those an install script takes with a default, and
+// flaioverVariables those flaiover's sources under root read.
+func goVariables(t *testing.T, root string) []string {
+	t.Helper()
+	return namesIn(t, root, `\.go$`, `_test\.go$`, regexp.MustCompile(`"((?:FLAI|FLAIOVER)_[A-Z0-9_]+)|os\.(?:Getenv|LookupEnv)\("([A-Z][A-Z0-9_]*)"`))
+}
+
+func scriptVariables(t *testing.T, path string) []string {
+	t.Helper()
+	return namesIn(t, path, `install\.sh$`, `^$`, regexp.MustCompile(`\$\{([A-Z][A-Z0-9_]*):-`))
+}
+
+func flaioverVariables(t *testing.T, root string) []string {
+	t.Helper()
+	return namesIn(t, root, `/(src/.*\.ts|server\.js|scheme\.js)$`, `(\.test\.ts|\.spec\.ts|/testing\.ts)$|/node_modules/|/\.svelte-kit/|/build/`, regexp.MustCompile(`env\.([A-Z][A-Z0-9_]+)`))
 }
 
 // The walk that feeds the test above finds what it should: a key of every
@@ -68,9 +83,46 @@ func TestSettingsIndexWalks(t *testing.T) {
 	dir := t.TempDir()
 	_ = os.WriteFile(filepath.Join(dir, "a.go"), []byte(`x := "FLAI_STORY="+id; os.Getenv("HOME"); "FLAI_HOST_TEST_ENV"`), 0o644)
 	_ = os.WriteFile(filepath.Join(dir, "a_test.go"), []byte(`"FLAI_ONLY_IN_TESTS"`), 0o644)
-	re := regexp.MustCompile(`"((?:FLAI|FLAIOVER)_[A-Z0-9_]+)|os\.(?:Getenv|LookupEnv)\("([A-Z][A-Z0-9_]*)"`)
-	if got := strings.Join(namesIn(t, dir, `\.go$`, `_test\.go$`, re), " "); got != "FLAI_STORY HOME" {
+	if got := strings.Join(goVariables(t, dir), " "); got != "FLAI_STORY HOME" {
 		t.Errorf("names: got %q", got)
+	}
+}
+
+// I-0498: flai guard came to read CLAUDE_PROJECT_DIR with no row for it, and
+// flai test passed. The check names a variable the sources newly read that
+// the page leaves out, and the walk never enters a folder its exclude names,
+// such as node_modules with its tens of thousands of files: one it may not
+// read fails a walk that enters it.
+func TestSettingsIndexReportsANewVariable(t *testing.T) {
+	t.Parallel()
+	dir := t.TempDir()
+	write := func(path, text string) {
+		t.Helper()
+		path = filepath.Join(dir, path)
+		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(path, []byte(text), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	const page = "\n## Environment variables\n\n| `HOME` | the home folder |\n\n## flaiover container\n\n| `PORT` | the port |\n"
+	write("flai/guard.go", `os.Getenv("HOME"); os.Getenv("NEW_VARIABLE")`)
+	if got := unnamed(pageSection(page, "## Environment variables"), goVariables(t, filepath.Join(dir, "flai"))); !reflect.DeepEqual(got, []string{"NEW_VARIABLE"}) {
+		t.Errorf("Go sources: reports %q, want NEW_VARIABLE", got)
+	}
+	write("install.sh", `"${NEW_IN_SCRIPT:-x}"`)
+	if got := unnamed(pageSection(page, "## Environment variables"), scriptVariables(t, filepath.Join(dir, "install.sh"))); !reflect.DeepEqual(got, []string{"NEW_IN_SCRIPT"}) {
+		t.Errorf("install.sh: reports %q, want NEW_IN_SCRIPT", got)
+	}
+	write("flaiover/src/lib/a.ts", "env.PORT; env.NEW_IN_FLAIOVER")
+	write("flaiover/src/lib/a.test.ts", "env.ONLY_IN_TESTS")
+	write("flaiover/.svelte-kit/src/b.ts", "env.GENERATED")
+	if err := os.Mkdir(filepath.Join(dir, "flaiover", "node_modules"), 0); err != nil {
+		t.Fatal(err)
+	}
+	if got := unnamed(pageSection(page, "## flaiover container"), flaioverVariables(t, filepath.Join(dir, "flaiover"))); !reflect.DeepEqual(got, []string{"NEW_IN_FLAIOVER"}) {
+		t.Errorf("flaiover: reports %q, want NEW_IN_FLAIOVER", got)
 	}
 }
 
@@ -84,12 +136,21 @@ func readSettingsPage(t *testing.T) (string, func(where, text string, names []st
 	}
 	return string(data), func(where, text string, names []string) {
 		t.Helper()
-		for _, n := range names {
-			if !strings.Contains(text, "`"+n+"`") {
-				t.Errorf("docs/operators/settings.md: %s does not name `%s`", where, n)
-			}
+		for _, n := range unnamed(text, names) {
+			t.Errorf("docs/operators/settings.md: %s does not name `%s`", where, n)
 		}
 	}
+}
+
+// unnamed are the names the text leaves out, each as code in backticks.
+func unnamed(text string, names []string) []string {
+	var out []string
+	for _, n := range names {
+		if !strings.Contains(text, "`"+n+"`") {
+			out = append(out, n)
+		}
+	}
+	return out
 }
 
 // pageSection is the text from a level-two heading to the next one.
@@ -153,17 +214,24 @@ func isStruct(t reflect.Type) bool {
 // namesIn are the variable names re's first non-empty group matches in the
 // files under root whose slash path matches include and not exclude, leaving
 // out the hooks only tests set (a name with _TEST in it), in order of first
-// appearance.
+// appearance. It never enters a folder whose path, ending in a slash, matches
+// exclude.
 func namesIn(t *testing.T, root, include, exclude string, re *regexp.Regexp) []string {
 	t.Helper()
 	in, ex := regexp.MustCompile(include), regexp.MustCompile(exclude)
 	seen := map[string]bool{}
 	var out []string
 	err := filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
-		if err != nil || d.IsDir() {
+		if err != nil {
 			return err
 		}
 		slash := filepath.ToSlash(path)
+		if d.IsDir() {
+			if ex.MatchString(slash + "/") {
+				return fs.SkipDir
+			}
+			return nil
+		}
 		if !in.MatchString(slash) || ex.MatchString(slash) {
 			return nil
 		}
