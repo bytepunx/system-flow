@@ -4593,7 +4593,12 @@ flai host upgrade           # install it and restart the host and everything it 
 flai host versions          # the published flai releases, newest first
 flai host upgrade --version 1.16.1  # install that one instead, an earlier one included, and restart the same way
 flai host stop              # the host and everything it runs
+flai host autostart enable  # have the machine start the host when it starts
+flai host autostart status  # whether that service is installed, enabled, and running, and what it runs
+flai host autostart disable # stop the service and the host it runs, and remove it
 ```
+
+Nothing starts the host when the machine starts until you run `flai host autostart enable` once, or turn on **Start at boot** on the dashboard's Host page ([ADR-0390](../../design/adrs/0390-flai-host-autostart-installs-a-per-user-service-that-starts-flai-host-when-the.md)). It installs a per-user service that runs this flai as `flai host --config <config>`, with the `PATH` of the shell you ran it in: on Linux the systemd user unit `flai-host.service`, with linger so it starts at boot without a login, and on macOS the LaunchAgent `dev.system-flow.flai-host`, which starts at login. The host it starts brings back `flai serve`, the MCP servers, and the dashboard container. Run `enable` again after you move flai or add a tool's folder to `PATH`. It is refused on Windows, and on Linux with no systemd user manager, such as WSL without `systemd=true` in `/etc/wsl.conf`, naming the step that remains. `disable` leaves a host started otherwise running. Each takes `--json`, and `flai host status` reports the same under `autostart`. [Start at boot](../operators/index.md#start-at-boot) in the operators guide has the rest, WSL included.
 
 `flai host upgrade` verifies the release's signature with the key in the host's flai before it installs anything. A release it cannot verify is refused with the reason, and the host and its processes keep running as they were. `flai host versions` marks those releases `not installable` ([What an upgrade verifies](#what-an-upgrade-verifies)).
 

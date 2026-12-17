@@ -1,6 +1,6 @@
 ---
 title: "Runbook: delete"
-updated: 2026-09-26
+updated: 2026-12-17
 status: active
 ---
 
@@ -46,11 +46,14 @@ Check: `docker ps --filter name=flaiover` lists nothing.
 2. Stop everything flai runs in the background:
 
    ```bash
-   flai host stop           # flai serve and every MCP server it runs
-   flai mcp stop            # in each project where you started one by hand
+   flai host autostart disable   # the service that starts flai host at boot, and the host it runs
+   flai host stop                # flai serve and every MCP server it runs
+   flai mcp stop                 # in each project where you started one by hand
    ```
 
-   Check: `flai host status` says it is not running.
+   Disable the service first: it lives outside `~/.flai`, in `~/.config/systemd/user` on Linux and `~/Library/LaunchAgents` on macOS, and would start a host again at the next boot ([ADR-0390](../../../design/adrs/0390-flai-host-autostart-installs-a-per-user-service-that-starts-flai-host-when-the.md)). With no service installed, `disable` changes nothing.
+
+   Check: `flai host autostart status` says `autostart: off`, and `flai host status` says the host is not running.
 3. Save the work only a project's `.flai-cache` holds. Each story in progress has a worktree at `.flai-cache/worktrees/<story>` on the branch `story/<story>`:
 
    ```bash

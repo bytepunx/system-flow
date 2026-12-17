@@ -1,6 +1,6 @@
 ---
 title: "Runbook: install"
-updated: 2026-11-13
+updated: 2026-12-17
 status: active
 ---
 
@@ -71,7 +71,16 @@ If the script refuses the release, it says why: `openssl` is missing, the releas
    flai serve status       # the projects served and the dashboards connected
    ```
 
-6. Leave the host actions off unless you want them from the board. Each is turned on by name, in a shell: `flai serve actions` lists them, and [the operators guide](../index.md#the-push-host-action) says what each gives whoever holds the token.
+6. Have the machine start `flai host` when it starts, so that the host, `flai serve`, the MCP servers, and the dashboard come back after a restart with no shell ([ADR-0390](../../../design/adrs/0390-flai-host-autostart-installs-a-per-user-service-that-starts-flai-host-when-the.md)):
+
+   ```bash
+   flai host stop                  # the host flai dashboard started, so that the service runs its own
+   flai host autostart enable      # a systemd user unit on Linux, a LaunchAgent on macOS
+   flai host autostart status      # autostart: enabled, running; on Linux, linger: on
+   ```
+
+   Run it from the shell whose `PATH` has git, docker, and your agents' harness: the service keeps that `PATH`. Without the `flai host stop`, the service's host finds the running one and exits, and `status` says `enabled, not running` until the next boot. On Windows it is refused: start `flai dashboard` at logon from Task Scheduler instead. On WSL, have Windows start WSL at logon too (the table below). What it installs, and how to turn it off, is in [Start at boot](../index.md#start-at-boot).
+7. Leave the host actions off unless you want them from the board. Each is turned on by name, in a shell: `flai serve actions` lists them, and [the operators guide](../index.md#the-push-host-action) says what each gives whoever holds the token.
 
 | When | Do |
 |------|----|
@@ -81,6 +90,10 @@ If the script refuses the release, it says why: `openssl` is missing, the releas
 | `flai host` will not start: another program holds `127.0.0.1:4241` | Set `FLAI_HOST_ADDR` to another loopback address for every flai you run |
 | `flai dashboard` is refused because a host runs with another configuration | One host runs per machine, for one configuration; use the same `FLAI_CONFIG`, or stop the other host with `flai host stop` |
 | Pages say no flai is connected | `flai serve status` says why; `flai host restart serve` |
+| `flai host autostart enable` says `linger refused:` | The unit starts at your first login, not at boot, and `flai host autostart status` says `linger: off`. An administrator can run `loginctl enable-linger <you>`, after which it says `linger: on` |
+| `flai host autostart enable` is refused: no systemd user manager answers | On WSL, add `systemd=true` under `[boot]` in `/etc/wsl.conf` (as root), run `wsl --shutdown` from Windows, open WSL again, and run `flai host autostart enable` again. On other Linux, log in to a session that starts a systemd user manager, or start `flai dashboard` from the platform's own scheduler |
+| On WSL, nothing runs after Windows starts | Windows starts WSL only when something first runs in it. Add a Task Scheduler task on Windows, at logon, that runs `wsl.exe --exec /bin/true` |
+| The host the service started cannot find git, docker, or a harness | The service runs with the `PATH` it was enabled with: run `flai host autostart enable` again from a shell that finds them |
 
 ## Agents in containers
 
