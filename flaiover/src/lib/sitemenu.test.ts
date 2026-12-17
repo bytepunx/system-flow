@@ -15,13 +15,14 @@ import InboxIcon from '@lucide/svelte/icons/inbox';
 import ServerCogIcon from '@lucide/svelte/icons/server-cog';
 import RocketIcon from '@lucide/svelte/icons/rocket';
 import ShipWheelIcon from '@lucide/svelte/icons/ship-wheel';
+import SquareFunctionIcon from '@lucide/svelte/icons/square-function';
 import { KINDS, TITLES } from './viz/catalog';
 import { SITE_MENU, groupBadges, locate, siteMenu, withProject } from './sitemenu';
 
 describe('the nav rail (S-0458)', () => {
 	it('has Flow, Agents, Design, Ops, Documentation, and Configuration, each with its pages', () => {
 		expect(SITE_MENU.map((g) => [g.label, g.pages.map((p) => p.label)])).toEqual([
-			['Flow', ['Board', 'Assistant', 'Inbox', 'Issues', 'Charts', 'Workflow']],
+			['Flow', ['Board', 'Assistant', 'Inbox', 'Issues', 'Formulas', 'Charts', 'Workflow']],
 			[
 				'Agents',
 				[
@@ -62,6 +63,7 @@ describe('the nav rail (S-0458)', () => {
 				'/assistant',
 				'/inbox',
 				'/docs/design/issues/summary.md',
+				'/formulas',
 				'/charts/cycle-time',
 				null
 			],
@@ -88,7 +90,7 @@ describe('the nav rail (S-0458)', () => {
 				'/host'
 			]
 		]);
-		const workflow = SITE_MENU[0].pages[5];
+		const workflow = SITE_MENU[0].pages[6];
 		expect(workflow.soon).toBe(true);
 		expect(workflow.path).toBeUndefined();
 		expect(SITE_MENU.flatMap((g) => g.pages).filter((p) => p.soon)).toEqual([workflow]);
@@ -138,7 +140,7 @@ describe('the nav rail (S-0458)', () => {
 	});
 
 	it('lists the charts below Charts by group, every kind once (S-0484)', () => {
-		const charts = SITE_MENU[0].pages[4];
+		const charts = SITE_MENU[0].pages[5];
 		expect(charts.key).toBe('charts');
 		expect(charts.path).toBe('/charts');
 		const groups = charts.children ?? [];
@@ -561,5 +563,27 @@ describe('the Issues page in the Flow group (S-0964)', () => {
 			page: 'docs-system',
 			child: null
 		});
+	});
+});
+
+// S-0984: the Formulas page is in Flow, directly after Issues, at /formulas.
+describe('the Formulas page in the Flow group (S-0984)', () => {
+	it('lists Formulas directly after Issues in Flow, with or without the roles reported', () => {
+		for (const menu of [SITE_MENU, siteMenu(['planner', 'assistant'])]) {
+			const flow = menu.find((g) => g.key === 'flow')!;
+			const keys = flow.pages.map((p) => p.key);
+			expect(keys.indexOf('formulas')).toBe(keys.indexOf('issues') + 1);
+			expect(flow.pages.find((p) => p.key === 'formulas')).toMatchObject({
+				label: 'Formulas',
+				icon: SquareFunctionIcon,
+				path: '/formulas',
+				href: '/formulas'
+			});
+		}
+	});
+
+	it('places /formulas on Flow’s Formulas, and a path that only shares its prefix nowhere', () => {
+		expect(locate('/formulas')).toEqual({ group: 'flow', page: 'formulas', child: null });
+		expect(locate('/formulasx')).toEqual({ group: null, page: null, child: null });
 	});
 });

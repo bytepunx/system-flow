@@ -6,7 +6,7 @@
 // The Ops group holds the pages that run the project's kluster, Klusters first (S-0580), then its
 // agent images (S-0757) and its manual test tiers (S-0985).
 // The Flow group lists the Assistant page of the operator's conversations beneath Board (S-0955),
-// and the Issues page beneath the Inbox (S-0964).
+// and the Issues page beneath the Inbox (S-0964), then the Formulas page (S-0984).
 import { resolve } from '$app/paths';
 import type { LucideIcon } from '@lucide/svelte';
 // Each icon by its own module, so dev and tests load the icons used and not the whole library.
@@ -40,6 +40,7 @@ import ServerIcon from '@lucide/svelte/icons/server';
 import ServerCogIcon from '@lucide/svelte/icons/server-cog';
 import SettingsIcon from '@lucide/svelte/icons/settings';
 import ShipWheelIcon from '@lucide/svelte/icons/ship-wheel';
+import SquareFunctionIcon from '@lucide/svelte/icons/square-function';
 import SquareKanbanIcon from '@lucide/svelte/icons/square-kanban';
 import SwatchBookIcon from '@lucide/svelte/icons/swatch-book';
 import TelescopeIcon from '@lucide/svelte/icons/telescope';
@@ -116,6 +117,7 @@ export type PageKey =
 	| 'conventions'
 	| 'adrs'
 	| 'issues'
+	| 'formulas'
 	| 'search'
 	| 'features'
 	| 'agents'
@@ -265,6 +267,14 @@ export const SITE_MENU: MenuGroup[] = [
 				icon: CircleAlertIcon,
 				path: '/docs/design/issues',
 				href: resolve('/docs/[...path]', { path: 'design/issues/summary.md' })
+			},
+			// The project's formulas, each run from here with the inputs the operator gives (S-0984).
+			{
+				key: 'formulas',
+				label: 'Formulas',
+				icon: SquareFunctionIcon,
+				path: '/formulas',
+				href: resolve('/formulas')
 			},
 			{
 				key: 'charts',
