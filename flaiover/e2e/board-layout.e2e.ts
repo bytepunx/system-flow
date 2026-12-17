@@ -3,13 +3,15 @@
 // and Review are open until the user changes it, and the choice outlasts a reload. From sm the six
 // lanes are one row, every one showing its cards, and when they do not fit the row scrolls sideways
 // inside the board, never the page. The page's own request for the board is answered in the browser
-// with one story in every lane: a fake flai would make a project known to the server for every test
-// file that runs after it, and the pages layout.e2e.ts checks render with none.
+// with one story in every lane of the baseline workflow, from the typed fixture
+// flaiover/src/lib/board.fixture.ts, which svelte-check keeps in step with the board's answer
+// (I-0480): a fake flai would make a project known to the server for every test file that runs
+// after it, and the pages layout.e2e.ts checks render with none.
 import { expect, test, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { boardCard, boardStates as STATES, fakeBoard } from '../src/lib/board.fixture';
 
-const STATES = ['backlog', 'ready', 'in-progress', 'review', 'done', 'cancelled'];
 const OPEN = ['ready', 'in-progress', 'review'];
 
 // what playwright.config.ts made for the run and gave the server
@@ -17,27 +19,10 @@ const dir = process.env.FLAIOVER_E2E_DIR ?? '';
 const token = () => readFileSync(join(dir, 'token'), 'utf8').trim();
 
 /** /api/board's answer: one story in each lane, so an open lane's cards have a size. */
-const board = {
-	wip_limits: { 'in-progress': 3, review: 2 },
-	order: ['S-9002'],
-	writable: true,
-	columns: Object.fromEntries(
-		STATES.map((state, n) => [
-			state,
-			[
-				{
-					id: `S-900${n + 1}`,
-					type: 'story',
-					title: `A story in ${state}`,
-					nature: 'feature',
-					status: state,
-					blocked: false,
-					age_seconds: 3600
-				}
-			]
-		])
-	)
-};
+const board = fakeBoard(
+	STATES.map((state, n) => boardCard(`S-900${n + 1}`, state)),
+	{ order: ['S-9002'] }
+);
 
 test.beforeEach(async ({ context, baseURL }) => {
 	await context.addCookies([{ name: 'flaiover_session', value: token(), url: baseURL! }]);

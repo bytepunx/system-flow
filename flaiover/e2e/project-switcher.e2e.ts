@@ -2,12 +2,14 @@
 // one not, so the "n not connected: why?" link shows too. Its select once grew to fit its longest
 // option, and the page was wider than a 390px window. At 390px and at 1440px, on / and /board, the
 // select shows the current project, ends inside the window, and the page never scrolls sideways.
-// The projects are answered in the browser, as board-layout.e2e.ts answers the board: a fake flai
-// would make a project known to the server for every test file that runs after it, and the pages
-// layout.e2e.ts checks render with none.
+// The projects are answered in the browser, as board-layout.e2e.ts answers the board, and the board
+// with the baseline workflow's empty lanes, from the typed fixture flaiover/src/lib/board.fixture.ts
+// (I-0480): a fake flai would make a project known to the server for every test file that runs
+// after it, and the pages layout.e2e.ts checks render with none.
 import { expect, test, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { fakeBoard } from '../src/lib/board.fixture';
 
 const PAGES = ['/', '/board'];
 const CURRENT = 'e2e-board';
@@ -37,14 +39,7 @@ const projects = {
 const LABEL = 'E2E board of a project with a long name (unsigned allowed: flai and dashboard)';
 
 /** /api/board's answer: an empty board, so /board renders its lanes. */
-const board = {
-	wip_limits: {},
-	order: [],
-	writable: true,
-	columns: Object.fromEntries(
-		['backlog', 'ready', 'in-progress', 'review', 'done', 'cancelled'].map((s) => [s, []])
-	)
-};
+const board = fakeBoard();
 
 test.beforeEach(async ({ context, baseURL }) => {
 	await context.addCookies([{ name: 'flaiover_session', value: token(), url: baseURL! }]);
