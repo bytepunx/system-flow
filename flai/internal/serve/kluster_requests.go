@@ -210,11 +210,12 @@ func (p *klusterPass) answerRequest(repo *workitem.Repo, in kluster.Requests, fi
 			return refuse("flai serve could not resolve %s's head for its %s (%v), so nothing is queued", story, kind, err)
 		}
 	}
-	// one job per story: the one that runs or waits is answered, but for a
-	// deploy at a newer head, which takes the waiting one's place, as an
-	// asked-for job takes a look's that would not run for a story in progress
+	// one job per story: the one that runs is answered, and the one that
+	// waits when an agent asked for it and it answers the request
+	// (answeredWith); else the job queued takes the waiting one's place, as
+	// it takes a look's, which would not run for a story in progress (I-0481)
 	waiting, ahead, running, found := p.jobOf(story)
-	if found && (kind == kluster.KindChecks || running || waiting.kind != kind || (waiting.asked() && head == waiting.head)) {
+	if found && (running || answeredWith(kind, head, waiting)) {
 		return p.found(file, waiting, ahead), false
 	}
 	dirty, err := dirtyFiles(gitOf(p.o), worktree)
@@ -375,22 +376,54 @@ func (p *klusterPass) runningCount() int {
 	return 0
 }
 
+// answeredWith reports whether a story's agent's request of kind, at head for
+// a deploy, is answered with j, the job of its story that waits, rather than
+// queuing a job in its place: only when an agent asked for j, since a look's
+// job is refused unrun, or runs nothing, for a story in progress (I-0481); a
+// teardown request then only with a teardown, a checks request with any job,
+// whose checks run as a deploy's tail, and a deploy request with a checks run
+// or a teardown, or a deploy at head.
+func answeredWith(kind, head string, j klusterJob) bool {
+	if !j.asked() {
+		return false
+	}
+	switch kind {
+	case kluster.KindTeardown:
+		return j.kind == klusterTeardown
+	case kluster.KindChecks:
+		return true
+	}
+	return j.kind != klusterDeploy || j.head == head
+}
+
 // queueAsked queues j, a job a story's agent asked for, with a new id: in the
-// place of the job of the same kind of its story that waits, at an older
-// head, or at the queue's end. It answers j and the jobs ahead of it.
+// place of the first job of its story that waits, the others of its story
+// that wait removed, or at the queue's end when none waits. answerRequest
+// queues j only when no waiting job of its story answers the request
+// (answeredWith), so that each is one j replaces: a look's, a deploy at an
+// older head, or, for a teardown, any. It answers j and the jobs ahead of it.
 func (p *klusterPass) queueAsked(j klusterJob) (klusterJob, int) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	j.queued = p.o.Now().UTC()
 	j.id = kluster.JobID(j.story, j.kind, j.queued)
-	for i, q := range p.queue {
-		if q.story == j.story && q.kind == j.kind {
-			p.queue[i] = j
-			return j, i + p.runningCount()
+	at := -1
+	kept := make([]klusterJob, 0, len(p.queue)+1)
+	for _, q := range p.queue {
+		switch {
+		case q.story != j.story:
+			kept = append(kept, q)
+		case at < 0:
+			at = len(kept)
+			kept = append(kept, j)
 		}
 	}
-	p.queue = append(p.queue, j)
-	return j, len(p.queue) - 1 + p.runningCount()
+	if at < 0 {
+		at = len(kept)
+		kept = append(kept, j)
+	}
+	p.queue = kept
+	return j, at + p.runningCount()
 }
 
 // holders names each story in progress, in a state of flow's active kind,

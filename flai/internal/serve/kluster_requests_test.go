@@ -227,9 +227,11 @@ func TestAKlusterRequestIsRefusedSayingWhy(t *testing.T) {
 	}
 }
 
-// ADR-0292 §1: one job per story: a request while its job waits is answered
-// with that job, and a deploy at a newer head takes the waiting one's place;
-// the answer counts the jobs ahead.
+// ADR-0292 §1: one job per story: a deploy request while its asked deploy
+// waits at the same head is answered with that job, and a deploy at a newer
+// head takes the waiting one's place; the answer counts the jobs ahead. A
+// teardown request is not answered with the waiting deploy (I-0481), and is
+// refused while nothing is deployed.
 func TestARequestWhileAJobOfTheStoryWaitsIsAnsweredWithIt(t *testing.T) {
 	lab := newKlusterLab(t, klusterBlock)
 	first := lab.inProgress("First", klHeadA)
@@ -246,8 +248,11 @@ func TestARequestWhileAJobOfTheStoryWaitsIsAnsweredWithIt(t *testing.T) {
 	if again.Started || again.Job != a.Job || again.Ahead != 1 || again.Refused() {
 		t.Fatalf("answer while the job waits = %+v, want job %s found, not started", again, a.Job)
 	}
-	if td := lab.ask(story, kluster.KindTeardown, klAgent); td.Started || td.Job != a.Job {
-		t.Fatalf("a teardown request while the deploy waits = %+v, want the deploy's job %s", td, a.Job)
+	if td := lab.ask(story, kluster.KindTeardown, klAgent); !td.Refused() || !strings.Contains(td.Reason, "nothing to tear down") {
+		t.Fatalf("a teardown request while the first deploy waits = %+v, want it refused, nothing deployed to tear down", td)
+	}
+	if j, ahead, running, found := lab.pass.jobOf(story); !found || running || j.id != a.Job || ahead != 1 {
+		t.Fatalf("after the refused teardown the story's job is %+v (found %t, running %t, %d ahead), want deploy %s still waiting", j, found, running, ahead, a.Job)
 	}
 
 	lab.git.set(story, klHeadC)
@@ -265,6 +270,134 @@ func TestARequestWhileAJobOfTheStoryWaitsIsAnsweredWithIt(t *testing.T) {
 	}
 	if j := lab.asked(story); j.ID != newer.Job || j.Commit != klHeadC {
 		t.Fatalf("the story's job state = %+v, want job %s at %s", j, newer.Job, short(klHeadC))
+	}
+}
+
+// behindAnother makes a story in progress deployed at klHeadA, and another
+// story in progress whose agent's deploy waits first in the queue, so that a
+// job of the story queued next waits behind it; it answers the story.
+func (lab *klusterLab) behindAnother() string {
+	lab.t.Helper()
+	story := lab.deployed("Sent back")
+	other := lab.inProgress("Other", klHeadB)
+	if a := lab.ask(other, kluster.KindDeploy, "agent-"+other); !a.Started || a.Ahead != 0 {
+		lab.t.Fatalf("the other story's deploy = %+v, want it started with none ahead", a)
+	}
+	return story
+}
+
+// lookQueues queues story's job of kind at head as a look does, with no agent
+// asking, and answers it as it waits.
+func (lab *klusterLab) lookQueues(story, kind, head string) klusterJob {
+	lab.t.Helper()
+	if !lab.pass.enqueue(klusterJob{kind: kind, story: story, head: head}) {
+		lab.t.Fatalf("the look's %s of %s was not queued", kind, story)
+	}
+	j, _, running, found := lab.pass.jobOf(story)
+	if !found || running || j.asked() || j.kind != kind {
+		lab.t.Fatalf("the job of %s = %+v (found %t, running %t), want the look's %s waiting", story, j, found, running, kind)
+	}
+	return j
+}
+
+// waitingOf are the jobs of story that wait in the pass's queue.
+func (lab *klusterLab) waitingOf(story string) []klusterJob {
+	lab.pass.mu.Lock()
+	defer lab.pass.mu.Unlock()
+	var out []klusterJob
+	for _, q := range lab.pass.queue {
+		if q.story == story {
+			out = append(out, q)
+		}
+	}
+	return out
+}
+
+// I-0481: a look's job of a story in progress, such as the checks a look
+// queued while it was in review, waiting behind another story's job, does not
+// answer its agent's request: the teardown or deploy asked for takes its
+// place in the queue, the look's job gone, and runs.
+func TestAnAskedJobTakesThePlaceOfALooksJobOfItsStory(t *testing.T) {
+	for _, kind := range []string{kluster.KindTeardown, kluster.KindDeploy} {
+		t.Run(kind, func(t *testing.T) {
+			lab := newKlusterLab(t, klusterBlock)
+			story := lab.behindAnother()
+			look := lab.lookQueues(story, klusterChecks, klHeadA)
+			lab.git.set(story, klHeadC)
+
+			a := lab.ask(story, kind, "agent-"+story)
+			if a.Refused() || !a.Started || a.JobKind != kind || a.Job == look.id || a.Ahead != 1 {
+				t.Fatalf("the %s request while the look's checks wait = %+v, want a %s job started with 1 ahead, not the look's %s", kind, a, kind, look.id)
+			}
+			if w := lab.waitingOf(story); len(w) != 1 || w[0].id != a.Job || w[0].kind != kind {
+				t.Fatalf("the story's waiting jobs = %+v, want the asked %s %s alone, the look's checks gone", w, kind, a.Job)
+			}
+			n := len(lab.kluster.all())
+			lab.drain()
+			if got := strings.Join(lab.kluster.since(n), ";"); !strings.Contains(got, kind+" "+story) {
+				t.Fatalf("calls = %s, want the %s of %s", got, kind, story)
+			}
+			if j := lab.asked(story); j.ID != a.Job || j.Outcome != kluster.OutcomePassed {
+				t.Fatalf("the story's job state = %+v, want job %s passed", j, a.Job)
+			}
+		})
+	}
+}
+
+// ADR-0292 §1: a teardown request while a job of its story runs is answered
+// with that job, of whatever kind, and queues nothing.
+func TestATeardownRequestWhileAJobOfItsStoryRunsIsAnsweredWithIt(t *testing.T) {
+	lab := newKlusterLab(t, klusterBlock)
+	story := lab.deployed("Running")
+	lab.git.set(story, klHeadB)
+	d := lab.ask(story, kluster.KindDeploy, "agent-"+story)
+	if !d.Started {
+		t.Fatalf("the deploy at a new head = %+v, want it started", d)
+	}
+	lab.pass.mu.Lock()
+	lab.pass.take(0)
+	lab.pass.mu.Unlock()
+
+	a := lab.ask(story, kluster.KindTeardown, "agent-"+story)
+	if a.Refused() || a.Started || a.Job != d.Job || a.JobKind != kluster.KindDeploy || a.Ahead != 0 {
+		t.Fatalf("a teardown request while the deploy runs = %+v, want the deploy's job %s", a, d.Job)
+	}
+	if n := lab.queued(); n != 0 {
+		t.Fatalf("queue holds %d jobs, want none", n)
+	}
+}
+
+// ADR-0292 §1: a teardown request while a teardown its story's agent asked
+// for waits is answered with it; one a look queued, which runs nothing for a
+// story in progress, gives its place to the teardown asked for (I-0481).
+func TestATeardownRequestWhileATeardownOfItsStoryWaits(t *testing.T) {
+	for _, c := range []struct {
+		name  string
+		asked bool
+	}{{"asked", true}, {"a look's", false}} {
+		t.Run(c.name, func(t *testing.T) {
+			lab := newKlusterLab(t, klusterBlock)
+			story := lab.behindAnother()
+			by := "agent-" + story
+			var waiting klusterJob
+			if c.asked {
+				first := lab.ask(story, kluster.KindTeardown, by)
+				if !first.Started {
+					t.Fatalf("the first teardown request = %+v, want it started", first)
+				}
+				waiting, _, _, _ = lab.pass.jobOf(story)
+			} else {
+				waiting = lab.lookQueues(story, klusterTeardown, "")
+			}
+
+			a := lab.ask(story, kluster.KindTeardown, by)
+			if a.Refused() || a.JobKind != kluster.KindTeardown || a.Ahead != 1 || a.Started == c.asked || (a.Job == waiting.id) != c.asked {
+				t.Fatalf("a teardown request while %s teardown %s waits = %+v, want it answered with that one %t", c.name, waiting.id, a, c.asked)
+			}
+			if w := lab.waitingOf(story); len(w) != 1 || w[0].id != a.Job || !w[0].asked() {
+				t.Fatalf("the story's waiting jobs = %+v, want the asked teardown %s alone", w, a.Job)
+			}
+		})
 	}
 }
 
