@@ -6,7 +6,7 @@ title: A named harness of type container is not seen as container by the checks,
 status: backlog
 owner: alex
 created: 2026-12-17T08:26:38Z
-updated: 2026-12-17T08:26:38Z
+updated: 2026-12-17T08:27:00Z
 transitions: []
 tags: []
 agent:
@@ -35,7 +35,9 @@ usage:
           cache_read: 2158055
           cache_write: 43062
           cost: 0.1387
-draft: true
+finalized:
+  by: alex
+  at: 2026-12-17T08:27:00Z
 ---
 # S-0995 A named harness of type container is not seen as container by the checks, the verify job, or the image list, which compare the harness name to container
 
