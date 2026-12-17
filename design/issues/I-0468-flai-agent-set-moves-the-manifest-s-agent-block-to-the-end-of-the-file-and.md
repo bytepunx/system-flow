@@ -2,12 +2,12 @@
 id: I-0468
 title: flai agent set moves the manifest's agent block to the end of the file and deletes its comments and those of the key after it
 class: defect
-status: open
+status: closed
 count: 1
 cost: 2m
 first_reported: 2026-12-11T08:28:51Z
 last_reported: 2026-12-11T08:28:51Z
-updated: 2026-12-17T08:26:37Z
+updated: 2026-12-17T14:19:42Z
 ---
 
 # I-0468 flai agent set moves the manifest's agent block to the end of the file and deletes its comments and those of the key after it
@@ -24,3 +24,4 @@ Found beside I-0465, which is about flai manifest set and flai components config
 ## Remediation
 
 Story S-0994 remediates this issue, created from it at 2026-12-17T08:26:37Z.
+Closed 2026-12-17T14:19:42Z: S-0994: WriteAgent writes the agent block through setKey and mapLines where it stands, and removes it with removeKey, so flai agent set and clear keep its place, its comments, and those of the key after it; TestWriteAgentKeepsTheBlocksPlaceAndComments and TestFlaiAgentSetKeepsAMidFileBlockInPlace reproduce the instance.
