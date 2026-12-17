@@ -2,11 +2,11 @@
 id: I-0470
 title: A named harness of type container is not seen as container by the checks, the verify job, or the image list, which compare the harness name to container
 class: defect
-status: open
+status: closed
 count: 2
 first_reported: 2026-12-12T21:15:56Z
 last_reported: 2026-12-14T06:11:52Z
-updated: 2026-12-17T08:26:38Z
+updated: 2026-12-17T15:45:48Z
 usage:
   strategic:
     - kind: analyzer
@@ -50,3 +50,4 @@ The four sites, read today at fcacd2838: flai/internal/serve/checks.go line 298,
 Found by the analysis in [2026-12-14-all.md](../analysis/2026-12-14-all.md).
 
 Story S-0995 remediates this issue, created from it at 2026-12-17T08:26:38Z.
+Closed 2026-12-17T15:45:48Z: S-0995: flai resolves an agent's harness name to its type wherever it asks whether the agent runs in a container, as the start does (ADR-0372 § 2). flai serve's checks and close-out use AgentConfig.onContainer and take the named harness's image, network, and login (T-4192); agentimage.Needed takes a resolver, so the image job, flai check's agent.image, and flai image status, ensure, and build list the named harness's images (T-4194). Tests reproduce each site with a harness named Sandbox of type container.
