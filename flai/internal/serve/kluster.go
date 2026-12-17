@@ -917,12 +917,17 @@ func (p *klusterPass) keepOwedPromotion() {
 // or waits already, whoever asked for it; a deploy waiting for the same story
 // at another head takes the newer head in its place, keeping its id and who
 // asked. A promotion running does not keep another from waiting, since it may
-// have resolved main's head before the acceptance that queues it. It reports
-// whether the queue changed.
+// have resolved main's head before the acceptance that queues it. A checks
+// run is not queued while a deploy of its story at its head runs or waits,
+// whoever asked for it, since the deploy runs the checks once it passes
+// (I-0481). It reports whether the queue changed.
 func (p *klusterPass) enqueue(j klusterJob) bool {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	if r := p.running; r != nil && j.kind != klusterPromote && r.kind == j.kind && r.story == j.story && r.head == j.head {
+		return false
+	}
+	if j.kind == klusterChecks && p.deploysAt(j.story, j.head) {
 		return false
 	}
 	for i, q := range p.queue {
@@ -940,6 +945,13 @@ func (p *klusterPass) enqueue(j klusterJob) bool {
 	}
 	p.queue = append(p.queue, j)
 	return true
+}
+
+// deploysAt reports whether a deploy of story at head runs or waits; p.mu is
+// held.
+func (p *klusterPass) deploysAt(story, head string) bool {
+	at := func(q klusterJob) bool { return q.kind == klusterDeploy && q.story == story && q.head == head }
+	return p.running != nil && at(*p.running) || slices.ContainsFunc(p.queue, at)
 }
 
 // signal wakes the worker without waiting for it.
@@ -1028,7 +1040,8 @@ func (p *klusterPass) drain(ctx context.Context) {
 
 // run runs one job, unless the action was turned off or the block removed
 // since it was queued, or, for a deploy or a promotion, its deploy command;
-// a job a story's agent asked for then ends refused. Its end is kept in the
+// a job a story's agent asked for then ends refused, and one the looks queued
+// is logged not run, with why (notRun). Its end is kept in the
 // job's state, and told in a kluster event, when the agent asked for it.
 func (p *klusterPass) run(ctx context.Context, j klusterJob) {
 	repo, err := openRepo(p.o, p.e.Root)
@@ -1049,33 +1062,33 @@ func (p *klusterPass) run(ctx context.Context, j klusterJob) {
 func (p *klusterPass) runIn(ctx context.Context, repo *workitem.Repo, j klusterJob) klusterEnd {
 	switch {
 	case repo.Manifest.Kluster == nil:
-		return refusedEnd("the manifest's kluster: block was removed while the job waited; asking again is refused until flai serve enable kluster, the operator's, writes one")
+		return p.notRun(j, "the manifest's kluster: block was removed while the job waited; asking again is refused until flai serve enable kluster, the operator's, writes one")
 	case !p.on(repo.Manifest):
-		return refusedEnd("the kluster host action was turned off while the job waited; turning it on again with flai serve enable kluster is the operator's")
+		return p.notRun(j, "the kluster host action was turned off while the job waited; turning it on again with flai serve enable kluster is the operator's")
 	case j.kind != klusterTeardown && !klusterDeployable(repo.Manifest):
-		return refusedEnd("the manifest's kluster: block names no deploy command now, so deploys are not set up yet")
+		return p.notRun(j, "the manifest's kluster: block names no deploy command now, so deploys are not set up yet")
 	}
 	switch j.kind {
 	case klusterDeploy:
 		it, err := repo.Get(j.story)
 		if err != nil {
-			return refusedEnd(fmt.Sprintf("flai serve could not read %s to deploy it (%v)", j.story, err))
+			return p.notRun(j, fmt.Sprintf("flai serve could not read %s to deploy it (%v)", j.story, err))
 		}
 		flow := repo.Flow()
 		if deploys, _ := klusterRuns(flow, it.Status); !klusterHolds(flow, it) || (!j.asked() && !deploys) {
 			// left the state since it was queued: the next look tears it down
 			// once it is no longer underway
-			return refusedEnd(fmt.Sprintf("%s is %s now, and flai serve deploys a story only while it is in progress, at its agent's request, or in a state whose runs name the cluster's deploy", j.story, it.Status))
+			return p.notRun(j, fmt.Sprintf("%s is %s now, and flai serve deploys a story only while it is in progress, at its agent's request, or in a state whose runs name the cluster's deploy", j.story, it.Status))
 		}
 		return p.deploy(ctx, repo, j, it.Status)
 	case klusterChecks:
 		it, err := repo.Get(j.story)
 		if err != nil {
-			return refusedEnd(fmt.Sprintf("flai serve could not read %s to run its checks (%v)", j.story, err))
+			return p.notRun(j, fmt.Sprintf("flai serve could not read %s to run its checks (%v)", j.story, err))
 		}
 		flow := repo.Flow()
 		if _, checks := klusterRuns(flow, it.Status); !klusterHolds(flow, it) || (!j.asked() && !checks) {
-			return refusedEnd(fmt.Sprintf("%s is %s now, and flai serve runs a story's checks against its namespace only while it is in progress, at its agent's request, or in a state whose runs name the cluster's checks", j.story, it.Status))
+			return p.notRun(j, fmt.Sprintf("%s is %s now, and flai serve runs a story's checks against its namespace only while it is in progress, at its agent's request, or in a state whose runs name the cluster's checks", j.story, it.Status))
 		}
 		if j.asked() {
 			return p.checksJob(ctx, repo, j)
@@ -1126,6 +1139,16 @@ type klusterEnd struct {
 // refusedEnd is a job that ran nothing, for why.
 func refusedEnd(why string) klusterEnd {
 	return klusterEnd{outcome: kluster.OutcomeRefused, fail: klusterFailure{exit: -1, err: why}}
+}
+
+// notRun is j refused before it ran anything, for why, which is logged for a
+// job the looks queued: no agent is told its end, so the log is its only
+// trace (I-0481).
+func (p *klusterPass) notRun(j klusterJob, why string) klusterEnd {
+	if !j.asked() {
+		p.o.Logger.Info("kluster job not run", "component", "serve", "root", p.e.Root, "story", j.story, "kind", j.kind, "job_id", j.id, "why", why)
+	}
+	return refusedEnd(why)
 }
 
 // tried keeps t as what the pass last did for its story's namespace in
@@ -1727,7 +1750,7 @@ func (p *klusterPass) teardown(ctx context.Context, repo *workitem.Repo, j klust
 	flow := repo.Flow()
 	if klusterIn(flow, it.Status) && !it.Archived {
 		// back in a state that deploys it: its deploy updates the namespace in place
-		return refusedEnd(fmt.Sprintf("%s moved to %s while the teardown waited, and a namespace in a state whose runs name the cluster's deploy or checks is that state's: flai serve tears it down once the story is no longer underway, moved back to ready or backlog, cancelled, or accepted", j.story, it.Status))
+		return p.notRun(j, fmt.Sprintf("%s moved to %s while the teardown waited, and a namespace in a state whose runs name the cluster's deploy or checks is that state's: flai serve tears it down once the story is no longer underway, moved back to ready or backlog, cancelled, or accepted", j.story, it.Status))
 	}
 	if !j.asked() && klusterHolds(flow, it) {
 		return klusterEnd{} // back in progress since it was queued: it keeps its namespace

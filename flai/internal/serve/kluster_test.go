@@ -2438,3 +2438,95 @@ func TestOnlyAKlusterJobARunningStateJobWaitsOnStartsDuringTheDrain(t *testing.T
 		})
 	}
 }
+
+// I-0481: a look that finds a story in review needing its checks at its head
+// queues none while a deploy of the story at that head runs or waits, whoever
+// asked for it, since the deploy runs the checks once it passes; a deploy at
+// another head, or of another story, does not stop it.
+func TestALookQueuesNoChecksWhileTheStorysDeployAtItsHeadRunsOrWaits(t *testing.T) {
+	cases := []struct {
+		name    string
+		deploy  func(story string) klusterJob
+		running bool
+		queued  bool
+	}{
+		{"its agent's deploy at the head runs", func(story string) klusterJob {
+			return klusterJob{kind: klusterDeploy, story: story, head: klHeadA, by: "agent-" + story}
+		}, true, false},
+		{"a look's deploy at the head waits", func(story string) klusterJob {
+			return klusterJob{kind: klusterDeploy, story: story, head: klHeadA}
+		}, false, false},
+		{"its agent's deploy at an older head runs", func(story string) klusterJob {
+			return klusterJob{kind: klusterDeploy, story: story, head: klHeadC, by: "agent-" + story}
+		}, true, true},
+		{"another story's deploy at the head runs", func(string) klusterJob {
+			return klusterJob{kind: klusterDeploy, story: "S-9999", head: klHeadA, by: "agent-S-9999"}
+		}, true, true},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			lab := newKlusterLab(t, klusterBlock)
+			cfg, _ := nsCheck(t, 0)
+			lab.withChecks(cfg)
+			story := lab.inReview("Checked by the deploy", klHeadA)
+			writeFakeRecord(lab.root, kluster.Record{Story: story, Commit: klHeadA, Outcome: kluster.OutcomePassed})
+			d := c.deploy(story)
+			lab.pass.mu.Lock()
+			if c.running {
+				lab.pass.running = &d
+			} else {
+				lab.pass.queue = append(lab.pass.queue, d)
+			}
+			lab.pass.mu.Unlock()
+
+			lab.pass.look(context.Background())
+			var checks []klusterJob
+			for _, q := range lab.waitingOf(story) {
+				if q.kind == klusterChecks {
+					checks = append(checks, q)
+				}
+			}
+			switch {
+			case !c.queued && len(checks) != 0:
+				t.Fatalf("the look queued %+v while the deploy %+v would run the checks", checks, d)
+			case c.queued && (len(checks) != 1 || checks[0].head != klHeadA || checks[0].asked()):
+				t.Fatalf("the look queued %+v, want the look's checks of %s at its head", checks, story)
+			}
+		})
+	}
+}
+
+// I-0481: a look's job refused because its story left the state that queued
+// it since is logged once, naming the story, the kind, the job's id, and why,
+// for no agent is told its end.
+func TestALooksJobRefusedForItsStoryLeavingTheStateIsLoggedWithWhy(t *testing.T) {
+	for _, kind := range []string{klusterDeploy, klusterChecks} {
+		t.Run(kind, func(t *testing.T) {
+			lab := newKlusterLab(t, klusterBlock)
+			story := lab.inReview("Sent back", klHeadA)
+			j := lab.lookQueues(story, kind, klHeadA)
+			lab.move(story, workitem.InProgress)
+			logs := &syncBuffer{}
+			lab.pass.o.Logger = slog.New(slog.NewTextHandler(logs, nil))
+
+			lab.drain()
+			if got := lab.kluster.all(); len(got) != 0 {
+				t.Fatalf("the refused %s ran %v", kind, got)
+			}
+			var lines []string
+			for _, line := range strings.Split(logs.String(), "\n") {
+				if strings.Contains(line, `msg="kluster job not run"`) {
+					lines = append(lines, line)
+				}
+			}
+			if len(lines) != 1 {
+				t.Fatalf("the refusal is logged %d times, want once:\n%s", len(lines), logs.String())
+			}
+			for _, want := range []string{"level=INFO", "story=" + story, "kind=" + kind, "job_id=" + j.id, `why="` + story + " is " + workitem.InProgress + " now"} {
+				if !strings.Contains(lines[0], want) {
+					t.Errorf("the log line does not name %q:\n%s", want, lines[0])
+				}
+			}
+		})
+	}
+}
