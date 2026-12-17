@@ -205,8 +205,8 @@ var assistantPermissionText = map[string][2]string{
 		"What it publishes reaches any remote your git credentials reach, and everyone who pulls from there, and cannot be taken back. The other repository's own pre-push hook runs as you, on this machine.",
 	},
 	PermitCommitRepos: {
-		"Lets the assistant stage, commit, and tag in any other repository on this host, as git add, git commit, and git tag do, without asking you each time. It never commits or tags in this project or a story's worktree, amends a commit, skips a repository's hooks, or moves or deletes a tag.",
-		"A commit runs the other repository's own hooks as you, on this machine, though run_scripts is off. What it commits and tags stays on this host until it is pushed, which publish_repos governs.",
+		"Lets the assistant bring any other repository on this host up to date, and stage, commit, and tag in it, as git fetch, git ls-remote, git switch, a fast-forward git merge or git pull, git add, git commit, and git tag do, without asking you each time. It never does any of them in this project or a story's worktree, forces or prunes a fetch, discards local changes, resets a branch, makes a merge that is not a fast-forward, amends a commit, skips a repository's hooks, or moves or deletes a tag.",
+		"A commit runs the other repository's own hooks as you, on this machine, though run_scripts is off, and so do a switch or a checkout, its post-checkout hook, and a merge or a pull, its post-merge hook. A fetch reaches any remote your git credentials reach. What it commits and tags stays on this host until it is pushed, which publish_repos governs.",
 	},
 	PermitPublishPackages: {
 		"Lets the assistant publish the npm package in a folder outside this project, as npm publish does, or the same through pnpm or yarn, without asking you each time. It never takes back or deprecates a published version, changes your npm account or login, or runs npm version.",

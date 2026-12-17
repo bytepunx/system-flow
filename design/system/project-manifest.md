@@ -147,7 +147,7 @@ roles:                                       # optional (S-0416): the settings o
       run_commands: true                     # optional (S-0972): shell commands that change files in any folder
       import_projects: true                  # optional (S-0973): cloning and importing a repository below one of the host's import folders
       publish_repos: true                    # optional (S-0974): publishing this project's accepted work, and pushing other repositories on the host
-      commit_repos: true                     # optional (S-0976): committing and tagging in other repositories on the host
+      commit_repos: true                     # optional (S-0976): committing and tagging in other repositories on the host, and (S-0981) bringing their clones up to date with fetch, switch, and fast-forward merge and pull
       publish_packages: true                 # optional (S-0976): publishing an npm package from a folder outside this project
       promote_to_ready: true
 threads:                                     # optional (S-0498): when flai serve reminds the operator of a thread that awaits them

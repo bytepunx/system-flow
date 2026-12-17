@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- S-0981 The assistant's role file names `git fetch`, `git ls-remote`, `git switch`, `git checkout`, `git merge`, and `git pull` under `roles.assistant.permissions.commit_repos`: before it changes a file in another repository on the host, the assistant fetches its remote, switches to the branch you named or the one the package releases from, and fast-forwards it with `merge --ff-only` or `pull --ff-only`. It leaves local changes and unpushed commits to you, and never forces or prunes a fetch, discards local changes, resets a branch, or writes a bare `git checkout <name>`. A switch or a checkout and a merge or a pull run that repository's hooks as you. `flai upgrade` brings the role file. Upgrade flai to the release that carries S-0981 with it: an older flai reports the six commands in the file (patch, ADR-0388).
+
 ## 1.1.84 - 2026-12-17
 
 - S-0978 The assistant files an issue in system-flow when it has to send the operator to a shell, from whichever project it is working in (patch).
