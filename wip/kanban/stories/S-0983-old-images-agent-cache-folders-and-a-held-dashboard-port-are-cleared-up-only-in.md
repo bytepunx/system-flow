@@ -6,7 +6,7 @@ title: Old images, agent cache folders, and a held dashboard port are cleared up
 status: backlog
 owner: alex
 created: 2026-12-17T08:26:25Z
-updated: 2026-12-17T12:10:58Z
+updated: 2026-12-17T13:21:05Z
 transitions: []
 tags: [cli, dashboard]
 topics: [dashboard, cli, server-side]
@@ -51,10 +51,10 @@ cost_of_delay:
   at: 2026-12-17T08:37:53Z
 forecast:
   duration: 3h
-  delivery: 2026-12-17T20:44:00Z
-  basis: "Its own forecast of 3h; 6th in the pull order with an in-progress limit of 2, behind S-0986, S-0993, S-0985, S-0990, S-0994, S-0241 and S-0982."
+  delivery: 2026-12-17T20:25:00Z
+  basis: "Its own forecast of 3h; 4th in the pull order with an in-progress limit of 2, behind S-0985, S-0990, S-0994, S-0241 and S-0982."
   by: flai
-  at: 2026-12-17T12:10:58Z
+  at: 2026-12-17T13:21:05Z
 finalized:
   by: system-flow
   at: 2026-12-17T08:38:19Z

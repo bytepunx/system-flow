@@ -3,12 +3,18 @@ id: T-4214
 type: task
 nature: improvement
 title: flai serve runs a manual tier each time its schedule comes round, keeps the run, and tells the operator when it fails
-status: backlog
+status: in-progress
 parent: S-0985
 owner: alex
 created: 2026-12-17T08:37:08Z
-updated: 2026-12-17T12:48:29Z
-transitions: []
+updated: 2026-12-17T13:21:25Z
+transitions:
+  - to: ready
+    at: 2026-12-17T13:21:25Z
+    by: agent-S-0985
+  - to: in-progress
+    at: 2026-12-17T13:21:25Z
+    by: agent-S-0985
 stream: S-0985
 tags: [flai]
 touches: [flai/internal/serve/tier_schedule.go, flai/internal/serve/tier_schedule_test.go, flai/internal/serve/serve.go, flai/internal/hostapi/writes_actions.go, flai/cmd/serve_actions.go, flai/cmd/serve_actions_test.go, docs/users/flai-reference.md]
