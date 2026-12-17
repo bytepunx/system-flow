@@ -136,6 +136,14 @@ const ActionAssistant = "assistant"
 // no method asks for it. Off, which is the default, no schedule makes one.
 const ActionFormula = "formula"
 
+// ActionManualTests is the host action under which flai serve runs each
+// manual tier, such as the paid gateway checks, with flai test <tier> in the
+// project's main checkout each time the manifest's test_schedules entry for
+// it comes round, and the host API runs one when the dashboard's Tests page
+// asks (ADR-0391). A tier that is not manual stays under checks. Off, which
+// is the default, no schedule runs one.
+const ActionManualTests = "manual-tests"
+
 // ActionComponents is the host action under which flai serve runs a
 // sub-project's own Vite dev server, with flai's component harness, on
 // 127.0.0.1 (S-0438, ADR-0163): components.start and components.stop ask
@@ -181,6 +189,7 @@ var Actions = map[string]string{
 	ActionCurate:      "start the curator, with the project's digest agent (digest.agent over agent in system-flow.yaml) and the harnesses and the command you set with flai serve agent, on this machine and as you, in the project's main checkout, when you run flai curate or call curate.run; it takes in what the archive and the threads gained since the day or time you give, or since its last run, as digest entries written through flai digest new and edit alone, edits no file, authors no work item, and leaves its entries uncommitted, and one runs per project at a time; a holder of the dashboard token can then start it whenever none runs",
 	ActionAssistant:   "start the operator's assistant, a turn for each message sent, with the project's assistant agent (assistant.agent over agent in system-flow.yaml) and its harness, on this machine and as you, when you run flai assistant send or send a message from the dashboard; a turn answers from the project's documents, work items, and threads through the project's MCP server with your permissions, writes a work item or a thread when the message asks for one, and edits no file, and one turn runs per conversation at a time; the conversations stay in flai serve's state folder on this host, outside the repository. A holder of the dashboard token can then talk to the assistant, as you",
 	ActionKluster:     "run the project's local Kubernetes cluster, the one the kluster: block of its system-flow.yaml names, made by bytepunx/kluster with k3d and Docker, on this machine and as you: deploy each story that enters review into a namespace of its own with the project's own build, deploy, and teardown commands, tear it down when the story leaves review, deploy main into the default namespace on each acceptance, and bring the cluster up when a deploy finds it absent, but never take it down; and let the dashboard bring the cluster up or take it down, and deploy, tear down, or promote, through flai. Whoever can change those commands on a story's branch then runs them on this host. Off, no job starts and every namespace stays as it is; flai kluster in a shell works either way",
+	ActionManualTests: "run each manual tier the manifest's tests: declares, such as the paid gateway checks, with flai test <tier> in the project's main checkout, on this machine and as you, in flai serve's environment with whatever provider keys it holds, each time the tier's test_schedules entry in system-flow.yaml comes round, and when you press Run on the Tests page; one run of a tier goes at a time, and each keeps its record and log under .flai-cache/tests/<tier>. Off, which is the default, no manual tier runs from flai serve or the dashboard. Whoever can change test_schedules or press Run then spends on those keys",
 	ActionFormula:     "make a formula's instance each time the schedule its file under design/workflows/formulas names comes round, by running flai formula run <name> --ready --autocommit in the project's main checkout, on this machine and as you, with no inputs, so that the instance is committed in ready and its story's agent starts as any ready story's does; a formula flai check refuses is not made and is tried again when its schedule next comes round. Whoever can change a formula's file on the main branch then decides what runs on this host, and when",
 }
 

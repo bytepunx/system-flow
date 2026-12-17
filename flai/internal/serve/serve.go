@@ -796,7 +796,9 @@ func Run(ctx context.Context, o Options) error {
 			// when the reasons they hold come due between looks; and the role
 			// scheduler sees each schedule a role's trigger names come round.
 			// The formula scheduler sees each schedule a formula's file names
-			// come round, and makes its instance (S-0422).
+			// come round, and makes its instance (S-0422), and the tier
+			// scheduler each schedule test_schedules gives a manual tier, and
+			// runs it in the background (ADR-0391).
 			replanner := newReplanner(o, e, starter)
 			orch := newOrchestrator(o, e, starter)
 			analyst := newAnalysisScheduler(o, e, starter)
@@ -804,6 +806,7 @@ func Run(ctx context.Context, o Options) error {
 			roleStarts := newRoleEvents(o, e, starter)
 			roleSchedules := newRoleScheduler(o, e, starter)
 			formulaSchedules := newFormulaScheduler(o, e, starter)
+			tierSchedules := newTierScheduler(o, e, starter)
 			// The thread reminder looks on the same changes and every minute,
 			// in the background, as a send may wait seconds (ADR-0205).
 			reminding := newReminder(o, e, &reminds)
@@ -821,6 +824,7 @@ func Run(ctx context.Context, o Options) error {
 			roleStarts.look(cctx)
 			roleSchedules.look(cctx)
 			formulaSchedules.look(cctx)
+			tierSchedules.look(cctx)
 			confirming.look(cctx)
 			reminding.soon(cctx)
 			newForgePass(o, e, &forgeLooks).start(cctx)
@@ -890,6 +894,7 @@ func Run(ctx context.Context, o Options) error {
 					roleStarts.look(cctx)
 					roleSchedules.look(cctx)
 					formulaSchedules.look(cctx)
+					tierSchedules.look(cctx)
 					confirming.look(cctx)
 					reminding.soon(cctx)
 				}
@@ -917,6 +922,7 @@ func Run(ctx context.Context, o Options) error {
 							roleStarts.look(cctx)
 							roleSchedules.look(cctx)
 							formulaSchedules.look(cctx)
+							tierSchedules.look(cctx)
 							confirming.look(cctx)
 							reminding.soon(cctx)
 						}
@@ -925,6 +931,8 @@ func Run(ctx context.Context, o Options) error {
 				r.client.Run(clientCtx)
 				stopLooks()
 				looks.Wait()
+				// a scheduled run of a manual tier is stopped with the project's looks and waited for
+				tierSchedules.wait()
 				// no watcher marks the snapshot stale any more (S-0606)
 				workitem.StopSnapshotItems(e.Root)
 				close(r.done)
