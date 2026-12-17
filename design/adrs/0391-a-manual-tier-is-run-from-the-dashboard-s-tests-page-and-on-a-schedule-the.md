@@ -6,6 +6,7 @@ date: 2026-12-17
 supersedes: []
 superseded_by: []
 refines: [ADR-0385]
+topics: [testing, dashboard]
 ---
 
 # ADR-0391 A manual tier is run from the dashboard's Tests page and on a schedule the manifest's test_schedules holds and flai serve keeps, behind the manual-tests host action, and each run by name keeps its record under .flai-cache/tests
