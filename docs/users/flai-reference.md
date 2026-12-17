@@ -2479,6 +2479,7 @@ flai host upgrade          # install it and restart everything on it
 flai host versions         # the published flai releases, newest first
 flai host upgrade --version 1.2.0   # install that one instead, an earlier one included
 flai host autostart enable # start flai host when the machine starts
+flai host prune --dry-run  # old images and finished stories' agent cache folders
 flai host stop
 ```
 
@@ -2486,6 +2487,7 @@ Subcommands:
 
 - [autostart](#flai-host-autostart): Have the machine start flai host when it starts: a systemd user unit on Linux, a LaunchAgent on macOS
 - [check](#flai-host-check): Ask the host whether a newer flai is published than the one it runs
+- [prune](#flai-host-prune): Remove the flaiover images the dashboard does not run, the agent images no served project needs, and finished stories' agent cache folders
 - [restart](#flai-host-restart): Ask the host to restart serve, the MCP servers, or all of them
 - [start](#flai-host-start): Start flai host in the background, if it is not running; with a process, ask the host to start it
 - [status](#flai-host-status): Whether flai host runs, and each process it keeps: its state, PID, version, and restarts
@@ -2548,6 +2550,51 @@ Ask the host whether a newer flai is published than the one it runs.
 ```text
 flai host check
 ```
+
+#### flai host prune
+
+Remove the flaiover images the dashboard does not run, the agent images no served project needs, and finished stories' agent cache folders.
+
+```text
+flai host prune [flags]
+```
+
+flai host prune lists what it removes, across every project flai serve serves, and removes it (ADR-0393); --dry-run lists it and removes nothing.
+
+```text
+flaiover-image  every local image of the repository the dashboard's record
+                names (ghcr.io/bytepunx/flaiover with no record), except the
+                image the record holds, which flai host starts again, and
+                any image a container, running or stopped, uses
+agent-image     every local image named flai-agent-* or
+                ghcr.io/bytepunx/flai-agent-*, or labelled
+                dev.system-flow.flai, untagged ones included, except those
+                a served project's agents need (as flai image status lists
+                them), every image a harness names with --image, the images
+                those build on (dev.system-flow.base), and any image a
+                container uses
+cache-folder    each .flai-cache/agents/<S-nnnn> of a served project whose
+                story is done, cancelled, archived, or gone, and that no
+                container of that story (flai-agent-<story>-*,
+                flai-closeout-<story>-*, flai-check-<story>-*) mounts; a
+                folder of any other name, a role's, stays
+```
+
+An image goes with docker image rm, never forced, so Docker refuses one a container has started on since; a folder goes with the files under it. A refusal is reported for that item and the others still go. It exits 1 when something it listed was not removed, and 0 otherwise, also with nothing to remove. --json prints each item with its kind, its ID and names or its path, project, and story, its size in bytes, and after a removal whether it went and why not.
+
+Examples:
+
+```bash
+flai host prune --dry-run   # what would go, and its size
+flai host prune             # remove it
+flai host prune --dry-run --json
+```
+
+Flags:
+
+| Flag | Meaning |
+|------|---------|
+| `--dry-run` | list what would be removed and remove nothing |
 
 #### flai host restart
 

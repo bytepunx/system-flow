@@ -69,6 +69,7 @@ flai host autostart enable has the machine start it when the machine starts.`,
   flai host versions         # the published flai releases, newest first
   flai host upgrade --version 1.2.0   # install that one instead, an earlier one included
   flai host autostart enable # start flai host when the machine starts
+  flai host prune --dry-run  # old images and finished stories' agent cache folders
   flai host stop`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
@@ -218,7 +219,7 @@ flai.minimum is installed, not refused: flai host versions marks it.`,
 		},
 	}
 	upgrade.Flags().StringVar(&version, "version", "", "install this published release instead of the newest, e.g. 1.2.0")
-	c.AddCommand(start, stop, status, process("restart", "Ask the host to restart serve, the MCP servers, or all of them"), check, versions, upgrade, newHostAutostartCmd(a))
+	c.AddCommand(start, stop, status, process("restart", "Ask the host to restart serve, the MCP servers, or all of them"), check, versions, upgrade, newHostAutostartCmd(a), newHostPruneCmd(a))
 	return c
 }
 
