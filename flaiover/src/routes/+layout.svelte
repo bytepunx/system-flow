@@ -27,10 +27,11 @@
 	const OVERVIEW = resolve('/');
 	// The login page has no session: no rail, no menu button, no project picker or status pills.
 	const signedIn = $derived(page.url.pathname !== '/login');
-	// The board takes the whole main area beside the rail, its lanes one row (S-0462); every other
-	// page keeps the reading width.
-	const BOARD = resolve('/board');
-	const wide = $derived(page.url.pathname === BOARD);
+	// The board takes the whole main area beside the rail, its lanes one row (S-0462), and so does
+	// the Assistant page, its chat growing with the window (S-0996); every other page keeps the
+	// reading width.
+	const WIDE = [resolve('/board'), resolve('/assistant')];
+	const wide = $derived(WIDE.includes(page.url.pathname));
 	const modeLabel = {
 		system: 'theme: system',
 		light: 'theme: light',

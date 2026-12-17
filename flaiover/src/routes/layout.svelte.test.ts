@@ -346,4 +346,16 @@ describe('the layout’s top bar and nav rail (S-0458)', () => {
 		show('/login');
 		expect(q('[data-budget-banner]')).toBeNull();
 	});
+
+	// S-0996: the board and the Assistant page take the whole main area; the rest keep the reading
+	// width.
+	it.each([
+		['/board', false],
+		['/assistant', false],
+		['/threads', true],
+		['/', true]
+	])('caps the main area at the reading width on %s: %s', (path, capped) => {
+		show(path);
+		expect(q('main')!.classList.contains('max-w-6xl')).toBe(capped);
+	});
 });
