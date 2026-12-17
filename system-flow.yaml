@@ -214,3 +214,7 @@ analysis:
 threads:
   remind_after: 4h
   remind_every: 24h
+roles:
+  assistant:
+    permissions:
+      run_scripts: true
