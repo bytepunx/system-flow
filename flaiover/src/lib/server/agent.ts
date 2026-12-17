@@ -50,6 +50,8 @@ export const ORCHESTRATOR = 'orchestrator';
 export const ANALYZER = 'analyzer';
 /** What an 'agent' event names in place of a story when the project's curator started or ended. */
 export const CURATOR = 'curator';
+/** What an 'agent' event names in place of a story when a turn of the operator's assistant started or ended. */
+export const ASSISTANT = 'assistant';
 /** Where a flai command's output was capped (flai.ts maxBuffer). */
 export const MAX_MESSAGE = 16 * 1024 * 1024;
 
@@ -475,8 +477,8 @@ function same(a: string, b: string): boolean {
  * repo-relative path when flai says a file of the project changed (S-0073), and 'agent' with a
  * story's ID when flai serve says that story's agent started or ended (S-0154), an epic's or a story's
  * for its planner (S-0208), ORCHESTRATOR for the project's orchestrator (S-0218), ANALYZER for its
- * analyzer (S-0228), CURATOR for its curator, or a defined role's name for its run on no item
- * (S-0420), and 'resolve' with a story's ID and the step, rebase, close-out, ended, or state, when
+ * analyzer (S-0228), CURATOR for its curator, ASSISTANT for a turn of its assistant (S-0991), or a
+ * defined role's name for its run on no item (S-0420), and 'resolve' with a story's ID and the step, rebase, close-out, ended, or state, when
  * flai serve says that story's rebase and resolve job reached it (S-0867) or its state's runs job
  * started (ADR-0355), 'kluster' with a story's ID (empty for a promotion), the job's kind, deploy,
  * teardown, or promote, and its step, started, a step's name, or ended, when flai serve says the
@@ -648,8 +650,9 @@ export class AgentHub extends EventEmitter {
 		// a story's agent started or ended, which changes no file (S-0154), the planner for an epic
 		// or a story, which names the item in place of the story (S-0208), or the project's
 		// orchestrator, which names neither and has the role orchestrate (S-0218), or its analyzer,
-		// with the role analyze (S-0228), or its curator, with the role curate; a role the project
-		// defines names its item when its run is on one, and otherwise its name (S-0420)
+		// with the role analyze (S-0228), or its curator, with the role curate, or a turn of its
+		// assistant, with the role assist (S-0991); a role the project defines names its item when its
+		// run is on one, and otherwise its name (S-0420)
 		if (m.method === 'agent' && m.id === undefined) {
 			const p = m.params as
 				{ story?: unknown; item?: unknown; role?: unknown; name?: unknown } | undefined;
@@ -661,7 +664,9 @@ export class AgentHub extends EventEmitter {
 						? ANALYZER
 						: p?.role === 'curate'
 							? CURATOR
-							: '';
+							: p?.role === 'assist'
+								? ASSISTANT
+								: '';
 			const id = p?.story || p?.item || role || p?.name;
 			if (typeof id === 'string' && id) this.emit('agent', id);
 			return;

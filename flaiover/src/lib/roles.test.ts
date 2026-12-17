@@ -152,6 +152,8 @@ describe('roles (S-0420)', () => {
 		expect(concernsRole(reviewer, 'S-0001')).toBe(true);
 		expect(concernsRole(reviewer, 'E-0016')).toBe(true);
 		expect(concernsRole(reviewer, 'analyzer')).toBe(false);
+		// S-0991: the assistant's page, whose role takes no item, by the hub's ASSISTANT
+		expect(concernsRole(role('assistant', { role: 'assist' }), 'assistant')).toBe(true);
 	});
 
 	it('says what its host action does from its triggers', () => {

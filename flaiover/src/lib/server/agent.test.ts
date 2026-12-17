@@ -11,6 +11,7 @@ import {
 	AgentRegistry,
 	type AgentHub,
 	ANALYZER,
+	ASSISTANT,
 	CLOSE_HELD,
 	CLOSE_UNSIGNED,
 	CURATOR,
@@ -425,6 +426,14 @@ describe('AgentRegistry and AgentHub', () => {
 				params: { project: 'harbour', role: 'curate' }
 			})
 		);
+		// S-0991: a turn of the project's assistant, with the role assist, so its page reads its runs
+		flai.ws.send(
+			JSON.stringify({
+				jsonrpc: '2.0',
+				method: 'agent',
+				params: { project: 'harbour', role: 'assist' }
+			})
+		);
 		flai.ws.send(
 			JSON.stringify({
 				jsonrpc: '2.0',
@@ -454,6 +463,7 @@ describe('AgentRegistry and AgentHub', () => {
 			ORCHESTRATOR,
 			ANALYZER,
 			CURATOR,
+			ASSISTANT,
 			'reviewer',
 			'S-0420'
 		]);
