@@ -638,9 +638,12 @@ func ParseRoles(harnesses, models, configs []string) (map[string]Role, error) {
 	return out, nil
 }
 
-// WriteAgent rewrites the top-level agent block of the manifest at path, or
-// removes it when a is empty, leaving every other line as it was: flai owns
-// this key, and the rest of the file is the operator's. An image a does not
+// WriteAgent rewrites the top-level agent block of the manifest at path where
+// it stands, or removes it when a is empty, leaving every other line as it
+// was: flai owns this key, and the rest of the file is the operator's
+// (I-0468). The block keeps its comments, each field's with that field, and a
+// field that says what it did keeps its line; a manifest with no agent block
+// gets one after its last key. An image a does not
 // name is kept as the file names it, since setting or clearing the agent that
 // works the stories leaves the project's image alone (S-0510); so is an
 // auto_restarts a does not name (ADR-0368), and an enabled, the agent's or a
@@ -663,25 +666,20 @@ func WriteAgent(path string, a *Agent) error {
 		return err
 	}
 	lines := strings.Split(strings.TrimRight(string(data), "\n"), "\n")
-	var kept []string
-	skipping := false
-	for _, l := range lines {
-		top := l != "" && l[0] != ' ' && l[0] != '\t' && l[0] != '#'
-		if top {
-			skipping = l == "agent:" || strings.HasPrefix(l, "agent:")
-		}
-		if !skipping {
-			kept = append(kept, l)
-		}
+	key := []string{"agent"}
+	end := func(_ []string, sp span) int { return sp.end }
+	var p *Problem
+	if a.IsZero() {
+		lines, p = removeKey(lines, key, 0, end)
+	} else {
+		lines, p = setKey(lines, key, func(indent string, old []string) []string {
+			return mapLines(mapField{key: "agent", fields: agentFields(a)}, indent, old)
+		}, end)
 	}
-	for len(kept) > 0 && strings.TrimSpace(kept[len(kept)-1]) == "" {
-		kept = kept[:len(kept)-1]
+	if p != nil {
+		return fmt.Errorf("write the agent block of %s: %s %s", path, p.Field, p.Reason)
 	}
-	out := strings.Join(kept, "\n") + "\n"
-	if !a.IsZero() {
-		out += AgentBlock(a, "")
-	}
-	return os.WriteFile(path, []byte(out), 0o644)
+	return os.WriteFile(path, []byte(strings.Join(lines, "\n")+"\n"), 0o644)
 }
 
 // keeping is a with what was, the agent block the file names, says that a

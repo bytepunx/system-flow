@@ -292,6 +292,51 @@ func TestWriteAgentKeepsEverythingElse(t *testing.T) {
 	}
 }
 
+// I-0468: an agent block in the middle of the manifest is rewritten where it
+// stands, keeping its comments, the comments of the key after it, and the
+// line of a field that says what it did; cleared, it goes and they stay.
+func TestWriteAgentKeepsTheBlocksPlaceAndComments(t *testing.T) {
+	path := filepath.Join(t.TempDir(), File)
+	head := "version: 1\nname: Harbour\nlayout:\n  design: design\n  docs: docs\n  wip: wip\n# who works the stories\n"
+	tail := "# how the planner plans\nplanning:\n  replan: true # on every edit\ndashboard:\n  port: 4242\n"
+	block := "agent: # the default\n  harness: claude-code\n  model: claude-opus-5-5 # the strongest\n  config:\n    # how hard it thinks\n    effort: high\n"
+	if err := os.WriteFile(path, []byte(head+block+tail), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	// the agent it already has: nothing changes
+	same := &Agent{Harness: "claude-code", Model: "claude-opus-5-5", Config: map[string]string{"effort": "high"}}
+	if err := WriteAgent(path, same); err != nil {
+		t.Fatal(err)
+	}
+	if data, _ := os.ReadFile(path); string(data) != head+block+tail {
+		t.Errorf("the same agent rewrote the file:\n%s", data)
+	}
+	// another model: its line changes, every comment stays where it was
+	other := &Agent{Harness: "claude-code", Model: "claude-sonnet-5", Config: map[string]string{"effort": "high"}}
+	if err := WriteAgent(path, other); err != nil {
+		t.Fatal(err)
+	}
+	data, _ := os.ReadFile(path)
+	want := head + "agent: # the default\n  harness: claude-code\n  model: claude-sonnet-5 # the strongest\n  config:\n    # how hard it thinks\n    effort: high\n" + tail
+	if string(data) != want {
+		t.Errorf("another model:\n%s\nwant:\n%s", data, want)
+	}
+	m, err := Load(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if m.Agent.Model != "claude-sonnet-5" || m.Agent.Config["effort"] != "high" || m.Dashboard.Port != 4242 {
+		t.Errorf("read back: %+v %+v", m.Agent, m.Dashboard)
+	}
+	// cleared: the block goes, the lines around it stay
+	if err := WriteAgent(path, nil); err != nil {
+		t.Fatal(err)
+	}
+	if data, _ = os.ReadFile(path); string(data) != head+tail {
+		t.Errorf("cleared:\n%s\nwant:\n%s", data, head+tail)
+	}
+}
+
 // S-0510: the project's agent names an image layer, which counts as set,
 // copies and compares, and is never carried by a merge into a story's agent
 // or a strategic role's.
