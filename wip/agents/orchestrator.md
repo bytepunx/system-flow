@@ -1,9 +1,9 @@
 ---
 kind: orchestrator
-accrued_cost: 2490.3057
-accrued_seconds: 1621952
-tasks_completed: 5583
-last_run: 2026-12-17T16:13:44Z
+accrued_cost: 2490.9273
+accrued_seconds: 1622049
+tasks_completed: 5588
+last_run: 2026-12-17T16:36:01Z
 ---
 
 # Orchestrator activity
@@ -39121,6 +39121,41 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: S-0995
 - Seconds: 64
 - Cost: 0.2375 USD, estimated
+
+### 2026-12-17T16:14:13Z
+
+- Summary: Published flai 1.127.12 -> 1.127.13 (tag flai/v1.127.13, pushed) under threshold policy: count 1 at or over threshold 1, value 25 USD/week; bundled S-0995
+- Items: S-0995
+- Seconds: 29
+- Cost: 0.0348 USD, estimated
+
+### 2026-12-17T16:14:36Z
+
+- Summary: I accepted S-0995 and published it as flai 1.127.13, tag `flai/v1.127.13`, which is pushed.
+- Items: none
+- Seconds: 23
+- Cost: 0.1788 USD, estimated
+
+### 2026-12-17T16:15:05Z
+
+- Summary: Release-due on S-0995: release_evaluate (threshold, value 1000 USD / count 1) now reports 0 pending, count 0, value 0, not met; S-0995's acceptance is already released, so no publish.
+- Items: S-0995
+- Seconds: 6
+- Cost: 0.0781 USD, estimated
+
+### 2026-12-17T16:15:28Z
+
+- Summary: I didn't publish a release for S-0995, because there is nothing left to release. Someone else already released S-0995 after it was accepted.
+- Items: none
+- Seconds: 23
+- Cost: 0.1335 USD, estimated
+
+### 2026-12-17T16:36:01Z
+
+- Summary: ready-empty: did not promote S-0241, promote_candidates' only candidate (wsjf 12.5/h, rank 1): it is blocked, its Notes say not to move it to ready until a headless session offers forks, and the operator moved it back to backlog on 2026-11-01 (TH-1165 says so already). Ready stays empty; nothing else to promote.
+- Items: S-0241
+- Seconds: 16
+- Cost: 0.1964 USD, estimated
 
 ## Refusals
 

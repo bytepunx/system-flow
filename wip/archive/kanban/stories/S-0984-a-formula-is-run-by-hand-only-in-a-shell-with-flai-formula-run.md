@@ -3,10 +3,10 @@ id: S-0984
 type: story
 nature: improvement
 title: A formula is run by hand only in a shell, with flai formula run
-status: in-progress
+status: done
 owner: alex
 created: 2026-12-17T08:26:26Z
-updated: 2026-12-17T16:07:12Z
+updated: 2026-12-17T16:36:55Z
 transitions:
   - to: ready
     at: 2026-12-17T14:34:42Z
@@ -14,6 +14,12 @@ transitions:
   - to: in-progress
     at: 2026-12-17T15:15:15Z
     by: agent-S-0984
+  - to: review
+    at: 2026-12-17T16:35:09Z
+    by: agent-S-0984
+  - to: done
+    at: 2026-12-17T16:36:55Z
+    by: orchestrator
 tags: [flai, flaiover, dashboard]
 topics: [dashboard]
 touches: [flai/internal/hostapi/formulas.go, flai/internal/hostapi/formulas_test.go, flai/internal/hostapi/hostapi.go, flai/internal/hostapi/writes_methods.go, flai/internal/hostapi/writes_test.go, flai/internal/hostapi/guardreads_test.go, flai/internal/guard/guard_tables.go, flaiover/src/lib/server/agent.ts, design/system/flai-cli.md, flaiover/src/routes/api/formulas/+server.ts, flaiover/src/routes/api/formulas/formulas.test.ts, flaiover/src/routes/formulas/+page.svelte, flaiover/src/routes/formulas/formulas.svelte.test.ts, flaiover/src/lib/sitemenu.ts, flaiover/src/lib/sitemenu.test.ts, design/system/flaiover-dashboard.md, docs/users/flaiover.md, docs/users/flai.md, docs/operators/index.md, design/system/strategic-agents.md, design/issues/I-0494-a-formula-is-run-by-hand-only-in-a-shell-with-flai-formula-run.md, design/issues/summary.md]
@@ -24,26 +30,25 @@ agent:
     effort: high
 usage:
   source: log
-  seconds: 3121
-  estimated: true
-  priced_by: estimate
+  seconds: 4803
+  priced_by: harness
   turns:
     - day: 2026-12-17
-      ceremony: 3
-      work: 32
+      ceremony: 4
+      work: 69
   subagents:
     - type: general-purpose
       runs: 3
       calls: 161
-      cost: 7.6942
+      cost: 8.2686
       last: 2026-12-17T16:05:44Z
   models:
     - model: claude-opus-5-5
-      input: 400
-      output: 2219
-      cache_read: 25996091
-      cache_write: 1095161
-      cost: 10.9826
+      input: 484
+      output: 144041
+      cache_read: 38571199
+      cache_write: 1115921
+      cost: 17.0837
   strategic:
     - kind: orchestrator
       seconds: 50
@@ -86,8 +91,8 @@ finalized:
 This story remediates [I-0494](../../../design/issues/I-0494-a-formula-is-run-by-hand-only-in-a-shell-with-flai-formula-run.md), "A formula is run by hand only in a shell, with flai formula run". The issue recommends no solution yet: propose one from its instances before building it.
 
 ## Acceptance criteria
-- [ ] The cause I-0494 describes no longer occurs, with a test that reproduces it where one fits
-- [ ] I-0494 is closed with `flai issue close I-0494 --reason` saying what fixed it
+- [x] The cause I-0494 describes no longer occurs, with a test that reproduces it where one fits
+- [x] I-0494 is closed with `flai issue close I-0494 --reason` saying what fixed it
 
 ## Tasks
 - T-4185 The host API lists the project's formulas and runs one with its inputs, as formula.list and formula.run
@@ -124,3 +129,12 @@ Forecast: `flai forecast` gave 43m (115 s a unit of size, size 22, over 232 larg
 Cost of delay: the orchestrator set `penalty_per_week: 25` on TH-1505, as I recommended: operator friction, count 1, no story blocked. `flai cod` works out 25 USD a week, written as it stands.
 
 No `after`: the story reads no other open story's output.
+
+### Accepted by the orchestrator
+
+- Verified: d38f8b7a0834ac0ff71e683ef75620960a53858f
+- At: 2026-12-17T16:36:55Z
+
+Verdict: pass, close-out passed every step at d38f8b7a0834ac0ff71e683ef75620960a53858f
+- 1: flai/internal/hostapi/formulas.go, flai/internal/hostapi/formulas_test.go, flai/internal/hostapi/hostapi.go, flai/internal/hostapi/writes_methods.go, flai/internal/hostapi/writes_test.go, flai/internal/hostapi/guardreads_test.go, flai/internal/guard/guard_tables.go, flaiover/src/lib/server/agent.ts, flaiover/src/routes/api/formulas/+server.ts, flaiover/src/routes/api/formulas/formulas.test.ts, flaiover/src/routes/formulas/+page.svelte, flaiover/src/routes/formulas/formulas.svelte.test.ts, flaiover/src/lib/sitemenu.ts, flaiover/src/lib/sitemenu.test.ts, design/system/flai-cli.md, design/system/flaiover-dashboard.md, design/system/strategic-agents.md, docs/users/flai.md, docs/users/flaiover.md, docs/operators/index.md
+- 2: design/issues/I-0494-a-formula-is-run-by-hand-only-in-a-shell-with-flai-formula-run.md, design/issues/summary.md

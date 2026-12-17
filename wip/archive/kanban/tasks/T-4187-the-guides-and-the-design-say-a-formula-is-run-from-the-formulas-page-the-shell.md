@@ -24,16 +24,16 @@ touches: [docs/users/flaiover.md, docs/users/flai.md, docs/operators/index.md, d
 after: [T-4186]
 usage:
   source: log
-  seconds: 106
+  seconds: 111
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 46
-      output: 394
-      cache_read: 2293869
-      cache_write: 77482
-      cost: 0.9614
+      input: 29
+      output: 8711
+      cache_read: 2332550
+      cache_write: 67484
+      cost: 1.0331
 ---
 # T-4187 The guides and the design say a formula is run from the Formulas page, the shell list drops it, and I-0494 is closed
 

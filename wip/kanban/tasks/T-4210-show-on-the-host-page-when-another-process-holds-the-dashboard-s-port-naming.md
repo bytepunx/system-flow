@@ -3,12 +3,18 @@ id: T-4210
 type: task
 nature: improvement
 title: Show on the Host page when another process holds the dashboard's port, naming the holder and how to free it
-status: backlog
+status: in-progress
 parent: S-0983
 owner: alex
 created: 2026-12-17T08:36:55Z
-updated: 2026-12-17T08:36:55Z
-transitions: []
+updated: 2026-12-17T16:17:00Z
+transitions:
+  - to: ready
+    at: 2026-12-17T16:17:00Z
+    by: agent-S-0983
+  - to: in-progress
+    at: 2026-12-17T16:17:00Z
+    by: agent-S-0983
 stream: S-0983
 tags: [dashboard]
 touches: [flaiover/src/routes/api/dashboard/+server.ts, flaiover/src/routes/api/dashboard/dashboard.test.ts, flaiover/src/lib/components/HostPanel.svelte, flaiover/src/lib/components/HostPanel.svelte.test.ts]

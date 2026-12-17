@@ -7,11 +7,11 @@ status: backlog
 parent: S-0983
 owner: alex
 created: 2026-12-17T08:36:59Z
-updated: 2026-12-17T08:36:59Z
+updated: 2026-12-17T16:16:57Z
 transitions: []
 stream: S-0983
 tags: [cli, dashboard]
-touches: [flai/internal/hostapi/writes_host.go, flai/internal/hostapi/writes_describe.go, flai/internal/hostapi/writes_test.go, flai/internal/hostapi/guardreads_test.go]
+touches: [flai/internal/hostapi/writes_host.go, flai/internal/hostapi/writes_describe.go, flai/internal/hostapi/writes_test.go, flai/internal/hostapi/guardreads_test.go, flai/internal/hostapi/writes_actions.go, flaiover/src/lib/server/agent.ts]
 after: [T-4208]
 ---
 # T-4212 Add the host methods that list and run flai host prune for the dashboard

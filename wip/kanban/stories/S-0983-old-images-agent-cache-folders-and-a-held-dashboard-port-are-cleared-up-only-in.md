@@ -6,7 +6,7 @@ title: Old images, agent cache folders, and a held dashboard port are cleared up
 status: in-progress
 owner: alex
 created: 2026-12-17T08:26:25Z
-updated: 2026-12-17T16:11:57Z
+updated: 2026-12-17T16:16:22Z
 transitions:
   - to: ready
     at: 2026-12-17T14:34:43Z
@@ -16,16 +16,39 @@ transitions:
     by: agent-S-0983
 tags: [cli, dashboard]
 topics: [dashboard, cli, server-side]
-touches: [design/adrs/README.md, flai/cmd/host.go, flai/cmd/host_prune.go, flai/cmd/host_prune_test.go, flai/internal/agentimage/prune.go, flai/internal/agentimage/prune_test.go, docs/users/flai-reference.md, docs/operators/settings.md, flai/internal/hostapi/writes_host.go, flai/internal/hostapi/writes_describe.go, flai/internal/hostapi/writes_test.go, flai/internal/hostapi/guardreads_test.go, flaiover/src/lib/server/agent.ts, flaiover/src/lib/server/agent.test.ts, flaiover/src/routes/api/prune/+server.ts, flaiover/src/routes/api/prune/prune.test.ts, flaiover/src/lib/components/HostCleanup.svelte, flaiover/src/lib/components/HostCleanup.svelte.test.ts, design/components/flaiover/src/lib/components/HostCleanup.examples.json, flaiover/src/lib/components/HostPanel.svelte, flaiover/src/lib/components/HostPanel.svelte.test.ts, flaiover/src/routes/api/dashboard/+server.ts, flaiover/src/routes/api/dashboard/dashboard.test.ts, design/system/flaiover-dashboard.md, design/system/flai-cli.md, docs/users/flai.md, docs/users/flaiover.md, docs/operators/index.md, docs/operators/runbooks/delete.md, docs/operators/runbooks/agent-container.md, design/issues/I-0495-old-images-agent-cache-folders-and-a-held-dashboard-port-are-cleared-up-only-in.md, design/issues/summary.md]
+touches: [design/adrs/README.md, flai/cmd/host.go, flai/cmd/host_prune.go, flai/cmd/host_prune_test.go, flai/internal/agentimage/prune.go, flai/internal/agentimage/prune_test.go, docs/users/flai-reference.md, docs/operators/settings.md, flai/internal/hostapi/writes_host.go, flai/internal/hostapi/writes_describe.go, flai/internal/hostapi/writes_test.go, flai/internal/hostapi/guardreads_test.go, flaiover/src/lib/server/agent.ts, flaiover/src/lib/server/agent.test.ts, flaiover/src/routes/api/prune/+server.ts, flaiover/src/routes/api/prune/prune.test.ts, flaiover/src/lib/components/HostCleanup.svelte, flaiover/src/lib/components/HostCleanup.svelte.test.ts, design/components/flaiover/src/lib/components/HostCleanup.examples.json, flaiover/src/lib/components/HostPanel.svelte, flaiover/src/lib/components/HostPanel.svelte.test.ts, flaiover/src/routes/api/dashboard/+server.ts, flaiover/src/routes/api/dashboard/dashboard.test.ts, design/system/flaiover-dashboard.md, design/system/flai-cli.md, docs/users/flai.md, docs/users/flaiover.md, docs/operators/index.md, docs/operators/runbooks/delete.md, docs/operators/runbooks/agent-container.md, design/issues/I-0495-old-images-agent-cache-folders-and-a-held-dashboard-port-are-cleared-up-only-in.md, design/issues/summary.md, design/adrs/0393-flai-host-prune-removes-the-flaiover-images-the-dashboard-does-not-run-the.md]
 agent:
   harness: claude-code
   model: claude-opus-5-5
   config:
     effort: high
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 278
+  estimated: true
+  priced_by: estimate
+  turns:
+    - day: 2026-12-17
+      work: 17
+  subagents:
+    - type: explorer
+      runs: 1
+      calls: 25
+      cost: 0.1521
+      last: 2026-12-17T16:12:46Z
+  models:
+    - model: claude-haiku-5-5
+      input: 50
+      output: 264
+      cache_read: 2015879
+      cache_write: 137420
+      cost: 0.1521
+    - model: claude-opus-5-5
+      input: 36
+      output: 243
+      cache_read: 2807962
+      cache_write: 254883
+      cost: 1.2418
   strategic:
     - kind: planner
       seconds: 88

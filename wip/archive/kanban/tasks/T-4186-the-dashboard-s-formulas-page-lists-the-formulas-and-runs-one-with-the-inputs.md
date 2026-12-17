@@ -26,14 +26,14 @@ usage:
   source: log
   seconds: 705
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 154
-      output: 768
-      cache_read: 10413748
-      cache_write: 216172
-      cost: 4.3092
+      input: 131
+      output: 39047
+      cache_read: 10455937
+      cache_write: 302506
+      cost: 4.6311
 ---
 # T-4186 The dashboard's Formulas page lists the formulas and runs one with the inputs the operator gives
 

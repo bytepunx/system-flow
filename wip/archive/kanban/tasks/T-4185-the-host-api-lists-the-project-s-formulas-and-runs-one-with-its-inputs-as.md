@@ -25,14 +25,14 @@ usage:
   source: log
   seconds: 1548
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 158
-      output: 796
-      cache_read: 9906547
-      cache_write: 549660
-      cost: 4.2388
+      input: 129
+      output: 38409
+      cache_read: 10285074
+      cache_write: 297562
+      cost: 4.5554
 ---
 # T-4185 The host API lists the project's formulas and runs one with its inputs, as formula.list and formula.run
 

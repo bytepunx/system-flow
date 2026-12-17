@@ -3,15 +3,42 @@ id: T-4207
 type: task
 nature: improvement
 title: Decide in an ADR what flai removes of old images and finished stories' cache folders, under which host action, and why freeing a held dashboard port stays in a shell
-status: backlog
+status: done
 parent: S-0983
 owner: alex
 created: 2026-12-17T08:36:38Z
-updated: 2026-12-17T08:36:38Z
-transitions: []
+updated: 2026-12-17T16:16:35Z
+transitions:
+  - to: ready
+    at: 2026-12-17T16:16:30Z
+    by: agent-S-0983
+  - to: in-progress
+    at: 2026-12-17T16:16:30Z
+    by: agent-S-0983
+  - to: done
+    at: 2026-12-17T16:16:35Z
+    by: agent-S-0983
 stream: S-0983
 tags: [cli, dashboard]
-touches: [design/adrs/README.md]
+touches: [design/adrs/README.md, design/adrs/0393-flai-host-prune-removes-the-flaiover-images-the-dashboard-does-not-run-the.md]
+usage:
+  source: log
+  seconds: 4
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-haiku-5-5
+      input: 50
+      output: 264
+      cache_read: 2015879
+      cache_write: 137420
+      cost: 0.1521
+    - model: claude-opus-5-5
+      input: 2
+      output: 2
+      cache_read: 269772
+      cache_write: 550
+      cost: 0.1096
 ---
 # T-4207 Decide in an ADR what flai removes of old images and finished stories' cache folders, under which host action, and why freeing a held dashboard port stays in a shell
 
