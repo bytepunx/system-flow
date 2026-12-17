@@ -148,8 +148,11 @@ export const REQUIRED_METHODS = [
 	'checks.tail',
 	'checks.run',
 	'checks.cancel',
-	// S-0273: flai test in a story's worktree, behind the checks host action
+	// S-0273: flai test in a story's worktree, behind the checks host action; since S-0985 a manual
+	// tier by name too, behind the manual-tests host action (ADR-0391)
 	'test.run',
+	// S-0985: the manual tiers with their schedules, next times, and last runs, a read (ADR-0391)
+	'tests.manual',
 	// S-0270: flai verify for a story, run behind the checks host action, and its last result
 	'verify.run',
 	'verify.status',
@@ -269,7 +272,8 @@ export const REQUIRED_METHODS = [
  * so the last release that names any method a flai lacks brings every method it lacks (S-0954).
  */
 export const METHOD_RELEASES: readonly { method: string; release: string }[] = [
-	{ method: 'assistant.', release: '1.122.0' }
+	{ method: 'assistant.', release: '1.122.0' },
+	{ method: 'tests.manual', release: '1.127.11' }
 ];
 
 /** The release that brings every one of missing, as METHOD_RELEASES says; none when it names none. */

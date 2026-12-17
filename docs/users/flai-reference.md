@@ -71,7 +71,7 @@ Every command, subcommand, and flag, as `flai --help` prints them. The guide, wi
 | [subproject](#flai-subproject) | List, add, change, and remove the sub-projects under projects in system-flow.yaml |
 | [task](#flai-task) | Create tasks (flai show prints one, flai move transitions it) |
 | [template](#flai-template) | Inspect, refresh, and switch the template source |
-| [test](#flai-test) | Run the test and lint tiers for paths or packages, or one tier by name, and answer pass or the first findings |
+| [test](#flai-test) | Run the test and lint tiers for paths or packages, or one tier by name, and answer pass or the first findings; list the manual tiers |
 | [thread](#flai-thread) | Threads between the designer and agents, anchored to documents and items (wip/threads) |
 | [touches](#flai-touches) | Set what a story or task is working on; flai check warns on overlap |
 | [unblock](#flai-unblock) | Close the open blocked interval on an item |
@@ -157,7 +157,7 @@ Subcommands:
 - [subproject](#flai-subproject): List, add, change, and remove the sub-projects under projects in system-flow.yaml
 - [task](#flai-task): Create tasks (flai show prints one, flai move transitions it)
 - [template](#flai-template): Inspect, refresh, and switch the template source
-- [test](#flai-test): Run the test and lint tiers for paths or packages, or one tier by name, and answer pass or the first findings
+- [test](#flai-test): Run the test and lint tiers for paths or packages, or one tier by name, and answer pass or the first findings; list the manual tiers
 - [thread](#flai-thread): Threads between the designer and agents, anchored to documents and items (wip/threads)
 - [touches](#flai-touches): Set what a story or task is working on; flai check warns on overlap
 - [unblock](#flai-unblock): Close the open blocked interval on an item
@@ -6290,10 +6290,10 @@ Flags:
 
 ### flai test
 
-Run the test and lint tiers for paths or packages, or one tier by name, and answer pass or the first findings.
+Run the test and lint tiers for paths or packages, or one tier by name, and answer pass or the first findings; list the manual tiers.
 
 ```text
-flai test [--suite <suite>] [path|package]... | test <tier> | test --at <point> [--suite <suite>] [flags]
+flai test [--suite <suite>] [path|package]... | test <tier> | test --at <point> [--suite <suite>] | test --manual [flags]
 ```
 
 Run the project's test and lint tiers, the tests list in system-flow.yaml, for the files and folders given, in the checkout of the working directory: a story's worktree or the main checkout. A Go package is given as its folder. With no argument the files are those the checkout changed against the main branch, committed or not. --all runs every tier but the manual ones, all\_only ones too, for the whole checkout.
@@ -6302,13 +6302,15 @@ A lone argument that names a tier runs that tier alone for the whole checkout, a
 
 A manual tier run by name keeps its run under .flai-cache/tests/&lt;tier&gt;/ of the checkout: last.json, the --json result with the run's started\_at and ended\_at, and last.log, the whole output of the tier's command, both replaced by the next run. The run holds .flai-cache/tests/&lt;tier&gt;/lock for its length, and a second run of the tier while one holds it is refused, naming the run under way (ADR-0391 §2). Any other run keeps nothing.
 
+--manual runs nothing and lists the manual tiers, in the manifest's order, scheduled or not (ADR-0391 §6): each with its suite, the command a run by name runs, its test\_schedules entry, empty for none, the next time it comes round, whether a run holds its lock now, and its last run as kept under .flai-cache/tests/&lt;tier&gt;/, when it has one: passed or not, its start and end, its first findings, at most 5, with how many were left out, and its log. The next time is the schedule's next after the last run's start, which is past while a run is due, or, with no run kept, its next after now; a tier with no entry has none. A test\_schedules the manifest gives wrongly does not stop the listing: no tier then has a next time, since flai serve runs none on a schedule, and the problem is said, as is a last run's record that cannot be read. --manual with paths, a tier's name, --all, --suite, --at, or --max is refused.
+
 --suite &lt;suite&gt; runs only the tiers of that suite, a tier's suite key or, without one, its name: those of it that the paths select, or with --all every one of it but a manual one, which still runs only by name. A tier of the suite that a tier of another suite covers runs, since the covering tier does not. A suite no tier is in is refused, naming the suites there are (ADR-0312).
 
 --at &lt;point&gt; runs the tiers of the suites the workflow file's verify\_at names for the point, batch, publish, or ci, over all paths, as --all runs them: every tier of those suites, all\_only ones too, but a manual one. A point given all runs every tier but the manual ones. A workflow file that gives none of verify, runs, and verify\_at reads as the baseline's, which gives batch and ci all and publish nothing. A point the workflow gives no suites is refused, as is a suite it names that no tier is in. With --suite, only that suite's tiers run, and only when the point names it or all, so that a CI job can run one suite of the point. --at with paths, with --all, or with a tier's name is refused, since it runs over all paths already. The answer's first line names the point and its suites (ADR-0312 §6).
 
 The tiers whose paths select a file run in the manifest's order, cheapest first, and the run stops at the first that fails. The answer is pass, or the failing tier's first findings, never its whole output: each as path:line name: message, at most --max across the run, with how many were left out. A selected tier that another selected tier covers, by the covers key, is not run: it is listed as "skipped &lt;tier&gt;: covered by &lt;tier&gt;" (S-0342). A manifest without tests runs scripts/test.sh as its one tier. Each tier runs with FLAI\_ROLE=verify whatever role ran flai test, so a test that runs flai's writes is not refused as the orchestrator (S-0311).
 
-The exit status is 0 on pass, 1 when a tier fails, and 2 when flai test could not answer: an argument outside the checkout, one that is neither a tier nor a file or folder, a tier's name given with others, a suite no tier is in, a point that is not one or that the workflow gives no suites, --at with paths, --all, a tier's name, or a suite the point does not name, tiers the manifest does not declare validly, a manual tier another run of it holds, a manual tier's record it could not keep, or a run stopped before it finished. With --json the answer is the result, {"passed": ..., "paths": [...], "tiers": [...]}, each tier with its state, command, duration, and findings, and a skipped tier with covered\_by; with --at it adds at, the point, and suites, the suites that ran, or ["all"].
+The exit status is 0 on pass, 1 when a tier fails, and 2 when flai test could not answer: an argument outside the checkout, one that is neither a tier nor a file or folder, a tier's name given with others, a suite no tier is in, a point that is not one or that the workflow gives no suites, --at with paths, --all, a tier's name, or a suite the point does not name, tiers the manifest does not declare validly, a manual tier another run of it holds, a manual tier's record it could not keep, a run stopped before it finished, or --manual with what it does not take. --manual's listing exits 0, problems or not. With --json the answer is the result, {"passed": ..., "paths": [...], "tiers": [...]}, each tier with its state, command, duration, and findings, and a skipped tier with covered\_by; with --at it adds at, the point, and suites, the suites that ran, or ["all"]. With --manual it is {"tiers": [...], "problems": [...]}, each tier with name, suite, command, schedule, next (RFC 3339 in UTC, left out with no schedule), running, and last (left out with no run kept): passed, started\_at, ended\_at, findings, omitted, and log.
 
 Examples:
 
@@ -6322,6 +6324,7 @@ flai test --suite integration --all
 flai test gateway        # the tier named gateway, alone, for the whole checkout
 flai test --at ci        # the suites the workflow's verify_at names for ci
 flai test --at ci --suite static
+flai test --manual       # the manual tiers, their schedules, and their last runs
 ```
 
 Flags:
@@ -6330,6 +6333,7 @@ Flags:
 |------|---------|
 | `--all` | run every tier for the whole checkout, all\_only ones too and manual ones not, whatever the paths |
 | `--at` string | run the tiers of the suites the workflow's verify\_at names for this point, batch, publish, or ci, over all paths, as --all runs them |
+| `--manual` | run nothing and list the manual tiers with their schedules, next times, and last runs |
 | `--max` int | the most findings to report across the run (default `5`) |
 | `--suite` string | run only the tiers of this suite, by a tier's suite or else its name: those the paths select, or with --all every one but the manual ones |
 

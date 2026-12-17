@@ -90,6 +90,8 @@ var good = map[string]struct {
 	"checks.run":     {`{"id":"S-0001",` + rid + `}`, "checks run S-0001 --json", ""},
 	"checks.cancel":  {`{"id":"S-0001",` + rid + `}`, "checks cancel S-0001 --json", ""},
 	"test.run":       {`{"paths":["flai/internal/verify"," docs "],"all":true,"max":3,` + rid + `}`, "test --all --max=3 --json -- flai/internal/verify docs", ""},
+	// S-0985, ADR-0391 §6: the manual tiers, their schedules, and their last runs
+	"tests.manual": {`{}`, "test --manual --json", ""},
 	// S-0270: flai verify for a story, and its last report, which flai serve
 	// answers in its own process, with no command line (S-0662)
 	"verify.run":     {`{"id":"S-0001","max":3,` + rid + `}`, "verify S-0001 --max=3 --json", ""},
@@ -198,7 +200,12 @@ var refused = map[string][]string{
 	"test.run": {
 		`{"id":"--help",` + rid + `}`, `{"id":"S-0001",` + rid + `}`, `{"paths":["../etc"],` + rid + `}`, `{"paths":["/etc"],` + rid + `}`,
 		`{"paths":["a\nb"],` + rid + `}`, `{"paths":[""],` + rid + `}`, `{"paths":"flai",` + rid + `}`, `{"max":-1,` + rid + `}`, `{"paths":["flai"]}`,
+		// S-0985, ADR-0391 §6: a tier by its plain name, alone
+		`{"tier":"gateway","paths":["flai"],` + rid + `}`, `{"tier":"gateway","all":true,` + rid + `}`, `{"tier":"--all",` + rid + `}`,
+		`{"tier":"../gateway",` + rid + `}`, `{"tier":".flai-cache",` + rid + `}`, `{"tier":"gate way",` + rid + `}`, `{"tier":"   ",` + rid + `}`,
+		`{"tier":["gateway"],` + rid + `}`, `{"tier":"gateway"}`,
 	},
+	"tests.manual": {`"--force"`, `["--json"]`},
 	// S-0270: flai verify for a story only, with a request ID to run it
 	"verify.run": {
 		`{"id":"--help",` + rid + `}`, `{"id":"T-0001",` + rid + `}`, `{"id":"E-0001",` + rid + `}`, `{"id":"S-0001 --last",` + rid + `}`, `{` + rid + `}`,
@@ -2572,6 +2579,107 @@ func TestTestRunAnswersFlaiTestsResultInAStorysWorktree(t *testing.T) {
 		if got := journal[i]; got.Outcome != w.outcome || got.Detail != w.detail || got.Action != ActionChecks || got.Method != "test.run" {
 			t.Errorf("entry %d: %+v, want %+v", i, got, w)
 		}
+	}
+}
+
+// S-0985, ADR-0391 §§ 5-6: test.run with a tier runs flai test <tier>, under
+// manual-tests for a tier the manifest of the checkout it runs in declares
+// manual, and under checks for any other, never needing both; a refusal
+// names the action that is off and how to turn it on.
+func TestTestRunGatesAManualTierByManualTestsAndAnyOtherByChecks(t *testing.T) {
+	p := withDocs(t) // S-0001 is in the fixture
+	path := filepath.Join(p.Root, "system-flow.yaml")
+	data, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	tiers := "tests:\n  - name: unit\n    command: [sh, -c, 'exit 0']\n    paths: [\"**\"]\n  - name: gateway\n    command: [scripts/gateway-smoke.sh]\n    manual: true\n"
+	if err := os.WriteFile(path, append(data, tiers...), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	// the worktree's manifest declares no tiers, so its gateway is no manual tier
+	worktree := filepath.Join(p.Root, ".flai-cache", "worktrees", "S-0001")
+	if err := os.MkdirAll(worktree, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(worktree, "system-flow.yaml"), data, 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	on := map[string]bool{}
+	var journal []Entry
+	host := Host{
+		Enabled: func(action, root string) bool { return on[action] && root == p.Root },
+		Record:  func(e Entry) { journal = append(journal, e) },
+	}
+	n := 0
+	passed := `{"passed":true,"tiers":[{"name":"gateway","command":["scripts/gateway-smoke.sh"],"state":"passed","exit_code":0,"duration_ms":900}]}`
+	call := func(params string) (*recorder, *channel.Error) {
+		n++
+		rec := &recorder{ran: Ran{Stdout: []byte(passed)}}
+		_, e := writeMethods(rec.run, time.Now, host)["test.run"](context.Background(), p, json.RawMessage(fmt.Sprintf(`{%s"request_id":"req-%08d"}`, params, n)))
+		return rec, e
+	}
+	ranAs := func(rec *recorder) string {
+		if len(rec.runs) != 1 {
+			return fmt.Sprintf("%d runs", len(rec.runs))
+		}
+		return strings.Join(rec.runs[0].Args, " ") + " in " + rec.runs[0].Dir
+	}
+
+	on[ActionChecks] = true
+	rec, e := call(`"tier":"gateway",`)
+	if e == nil || e.Code != Disabled || len(rec.runs) != 0 || !strings.Contains(e.Message, `the host action "manual-tests" is not enabled`) || !strings.Contains(e.Message, "flai serve enable manual-tests") || e.Data.(map[string]any)["action"] != ActionManualTests {
+		t.Fatalf("a manual tier with checks on and manual-tests off: %+v, ran %d", e, len(rec.runs))
+	}
+	on[ActionChecks], on[ActionManualTests] = false, true
+	if rec, e := call(`"tier":" gateway ","max":3,`); e != nil || ranAs(rec) != "test --max=3 --json -- gateway in "+p.Root {
+		t.Errorf("a manual tier with manual-tests on and checks off: %+v, ran %s", e, ranAs(rec))
+	}
+	for _, params := range []string{`"tier":"unit",`, `"tier":"nope",`, `"paths":["docs"],`, `"id":"S-0001","tier":"gateway",`} {
+		if rec, e := call(params); e == nil || e.Code != Disabled || len(rec.runs) != 0 || !strings.Contains(e.Message, "flai serve enable checks") {
+			t.Errorf("%s with checks off: %+v, ran %d", params, e, len(rec.runs))
+		}
+	}
+	on[ActionChecks] = true
+	if rec, e := call(`"tier":"unit",`); e != nil || ranAs(rec) != "test --json -- unit in "+p.Root {
+		t.Errorf("a tier that is not manual with checks on: %+v, ran %s", e, ranAs(rec))
+	}
+	if rec, e := call(`"id":"S-0001","tier":"gateway",`); e != nil || ranAs(rec) != "test --json -- gateway in "+worktree {
+		t.Errorf("a tier the worktree's manifest does not declare manual, with checks on: %+v, ran %s", e, ranAs(rec))
+	}
+
+	want := []struct{ action, outcome string }{
+		{ActionManualTests, "disabled"}, {ActionManualTests, "done"},
+		{ActionChecks, "disabled"}, {ActionChecks, "disabled"}, {ActionChecks, "disabled"}, {ActionChecks, "disabled"},
+		{ActionChecks, "done"}, {ActionChecks, "done"},
+	}
+	if len(journal) != len(want) {
+		t.Fatalf("journal: %+v", journal)
+	}
+	for i, w := range want {
+		if got := journal[i]; got.Action != w.action || got.Outcome != w.outcome || got.Method != "test.run" {
+			t.Errorf("entry %d: %+v, want %s %s", i, got, w.action, w.outcome)
+		}
+	}
+}
+
+// S-0985, ADR-0391 §6: tests.manual answers flai test --manual --json in
+// the project's main checkout, under no host action.
+func TestTestsManualAnswersTheListingOfTheManualTiers(t *testing.T) {
+	p := withDocs(t)
+	listing := `{"tiers":[{"name":"gateway","suite":"gateway","command":["scripts/gateway-smoke.sh"],"schedule":"0 6 * * 1","next":"2026-12-21T06:00:00Z","running":false,` +
+		`"last":{"passed":false,"started_at":"2026-12-14T06:00:00Z","ended_at":"2026-12-14T06:01:30Z","findings":[{"name":"TestGatewayOpenRouter","message":"the provider refused"}],"log":".flai-cache/tests/gateway/last.log"}}],"problems":[]}`
+	rec := &recorder{ran: Ran{Stdout: []byte(listing)}}
+	res, e := writeMethods(rec.run, time.Now, Host{})["tests.manual"](context.Background(), p, json.RawMessage(`{}`))
+	if e != nil {
+		t.Fatalf("tests.manual: %+v", e)
+	}
+	if len(rec.runs) != 1 || strings.Join(rec.runs[0].Args, " ") != "test --manual --json" || rec.runs[0].Dir != p.Root {
+		t.Errorf("ran %+v, want flai test --manual --json in %s", rec.runs, p.Root)
+	}
+	if w, ok := res.(Written); !ok || string(w.Data) != listing {
+		t.Errorf("answered %#v, want the listing as flai printed it", res)
 	}
 }
 

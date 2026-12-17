@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/bytepunx/system-flow/flai/internal/channel"
+	"github.com/bytepunx/system-flow/flai/internal/manifest"
 	"github.com/bytepunx/system-flow/flai/internal/verify"
 	"github.com/bytepunx/system-flow/flai/internal/workflow"
 	"github.com/bytepunx/system-flow/flai/internal/workitem"
@@ -268,17 +269,27 @@ func describeChecksRun(res any, err *channel.Error) (outcome, detail string) {
 }
 
 // testRun is what test.run is asked: the item whose worktree the tiers run
-// in, none for the main checkout, and flai test's own arguments.
+// in, none for the main checkout, and flai test's own arguments: paths, all,
+// or a tier's name, which runs that tier alone (ADR-0391 §6).
 type testRun struct {
 	ID    string   `json:"id"`
 	Paths []string `json:"paths"`
 	All   bool     `json:"all"`
+	Tier  string   `json:"tier"`
 	Max   int      `json:"max"`
 }
 
+// tierName is a tier's name test.run takes: letters, digits, dots,
+// underscores, and dashes, beginning with a letter or a digit, so that it is
+// neither a flag nor a path.
+var tierName = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._-]*$`)
+
 // testArgs is test.run's command line, before --json: flai test with --all
-// and --max when given, and the paths after --. A path is relative to the
-// checkout's root and stays inside it; flai test refuses one that is not there.
+// and --max when given, and the paths, or the tier's name, after --. A path
+// is relative to the checkout's root and stays inside it; flai test refuses
+// one that is not there, and a name that is neither a tier nor a path. A
+// tier runs alone, so it is refused with paths or all, as flai test refuses
+// them.
 func testArgs(_ channel.Project, raw json.RawMessage) ([]string, string, *channel.Error) {
 	in, e := decode[testRun](raw)
 	if e != nil {
@@ -292,12 +303,24 @@ func testArgs(_ channel.Project, raw json.RawMessage) ([]string, string, *channe
 	if in.Max < 0 {
 		return nil, "", bad("max %d is not a number of findings; give 1 or more, or leave it out for %d", in.Max, verify.DefaultMax)
 	}
+	tier := strings.TrimSpace(in.Tier)
+	switch {
+	case in.Tier != "" && !tierName.MatchString(tier):
+		return nil, "", bad("%q is not a tier's name: give the name of one of the manifest's tests, such as gateway, in letters, digits, dots, underscores, and dashes", in.Tier)
+	case tier != "" && len(in.Paths) > 0:
+		return nil, "", bad("the tier %s runs alone for the whole checkout, so it takes no paths; give the tier or the paths, not both", tier)
+	case tier != "" && in.All:
+		return nil, "", bad("the tier %s runs alone, and all runs every tier but the manual ones; give the tier or all, not both", tier)
+	}
 	args := []string{"test"}
 	if in.All {
 		args = append(args, "--all")
 	}
 	if in.Max > 0 {
 		args = append(args, "--max="+strconv.Itoa(in.Max))
+	}
+	if tier != "" {
+		return append(args, "--", tier), "", nil
 	}
 	if len(in.Paths) > 0 {
 		args = append(args, "--")
@@ -323,6 +346,33 @@ func testDir(p channel.Project, raw json.RawMessage) (string, *channel.Error) {
 		return "", e
 	}
 	return worktreeDir(p, in.ID, "leave id out to run in the main checkout")
+}
+
+// testAction is the host action a test.run call is (ADR-0391 §5, §6):
+// manual-tests for a tier the manifest of the checkout it runs in declares
+// manual, which may spend on a provider's keys, and checks for any other
+// run. A manifest it cannot read is checks: flai test, reading the same
+// manifest, then refuses in its own words, and runs no tier.
+func testAction(p channel.Project, raw json.RawMessage) string {
+	in, e := decode[testRun](raw)
+	if e != nil || strings.TrimSpace(in.Tier) == "" {
+		return ActionChecks
+	}
+	dir, e := testDir(p, raw)
+	if e != nil {
+		return ActionChecks
+	}
+	m, err := manifest.Load(filepath.Join(dir, manifest.File))
+	if err != nil {
+		return ActionChecks
+	}
+	tier := strings.TrimSpace(in.Tier)
+	for _, t := range m.Tests {
+		if strings.TrimSpace(t.Name) == tier && t.Manual {
+			return ActionManualTests
+		}
+	}
+	return ActionChecks
 }
 
 // docDir is the checkout doc.show and doc.save run in: the worktree of the

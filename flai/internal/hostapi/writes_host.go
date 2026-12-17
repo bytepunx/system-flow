@@ -250,14 +250,27 @@ func hostSpecs() map[string]spec {
 			return []string{"checks", "cancel", in.ID}, "", nil
 		}},
 		// test.run: flai test, the project's test and lint tiers for paths,
-		// in a story's worktree or the main checkout (S-0273), under the same
-		// host action as checks.run, since it too runs the project's commands
-		// on the host. It is detached and streams progress as checks.run is;
-		// flai test has no time limit of its own, so the ceiling is the
-		// detach timeout. A tier that failed (exit 1) is an answer; exit 2,
-		// flai test unable to answer, is an error with flai's words.
-		"test.run": {action: ActionChecks, progress: true, describe: describeTestRun, detachTimeout: 2 * time.Hour,
+		// or one tier by its name (ADR-0391 §6), in a story's worktree or the
+		// main checkout (S-0273), under the same host action as checks.run,
+		// since it too runs the project's commands on the host; a tier the
+		// checkout's manifest declares manual, which may spend on a
+		// provider's keys, is under manual-tests instead (testAction). It is
+		// detached and streams progress as checks.run is; flai test has no
+		// time limit of its own, so the ceiling is the detach timeout. A tier
+		// that failed (exit 1) is an answer; exit 2, flai test unable to
+		// answer, is an error with flai's words.
+		"test.run": {action: ActionChecks, actionOf: testAction, progress: true, describe: describeTestRun, detachTimeout: 2 * time.Hour,
 			dir: testDir, answers: []int{1}, judge: testResult, build: testArgs},
+		// tests.manual: a read of flai test --manual in the project's main
+		// checkout, the manual tiers with their schedules, next times, and
+		// last runs, which the Tests page lists (ADR-0391 §6). It runs
+		// nothing, so, as checks.status, it is not gated.
+		"tests.manual": read(func(_ channel.Project, raw json.RawMessage) ([]string, string, *channel.Error) {
+			if _, e := decode[struct{}](raw); e != nil {
+				return nil, "", e
+			}
+			return []string{"test", "--manual"}, "", nil
+		}),
 		// verify.run: flai verify, a story's close-out checks in its worktree
 		// (S-0270), under the checks host action as test.run is, since it
 		// runs the project's tiers on the host. flai verify finds the story's

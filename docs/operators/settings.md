@@ -534,6 +534,7 @@ Every flag of every flai command, with the commands that take it. What a flag me
 | `--list` | [flai self-upgrade](../users/flai-reference.md#flai-self-upgrade) |
 | `--log` | [flai task done](../users/flai-reference.md#flai-task-done) |
 | `--login` | [flai serve agent harness](../users/flai-reference.md#flai-serve-agent-harness) |
+| `--manual` | [flai test](../users/flai-reference.md#flai-test) |
 | `--max` | [flai test](../users/flai-reference.md#flai-test), [flai verify](../users/flai-reference.md#flai-verify) |
 | `--max-sessions` | [flai mcp http](../users/flai-reference.md#flai-mcp-http), [flai mcp start](../users/flai-reference.md#flai-mcp-start) |
 | `--message` | [flai doc save](../users/flai-reference.md#flai-doc-save), [flai edit](../users/flai-reference.md#flai-edit), [flai file save](../users/flai-reference.md#flai-file-save) |

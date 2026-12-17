@@ -494,6 +494,153 @@ func TestFlaiTestKeepsAManualTiersRunAndRefusesASecondWhileOneHoldsIt(t *testing
 	}
 }
 
+// manualListingOf runs flai test --manual --json in dir and decodes its
+// answer, which must exit 0.
+func manualListingOf(t *testing.T, dir string) manualListing {
+	t.Helper()
+	out, errOut, code := runIn(t, dir, "test", "--manual", "--json")
+	if code != 0 {
+		t.Fatalf("flai test --manual: exit %d\n%s%s", code, out, errOut)
+	}
+	var list manualListing
+	if err := json.Unmarshal([]byte(out), &list); err != nil {
+		t.Fatalf("flai test --manual: not JSON: %v\n%s", err, out)
+	}
+	return list
+}
+
+// ADR-0391 §6: flai test --manual lists every manual tier, scheduled or
+// not, in the manifest's order, with its suite, the command a run by name
+// runs, its schedule, the next time it comes round after its last run's
+// start or, with none kept, after now, whether a run holds it, and its last
+// run with its first findings and its log; it runs nothing.
+func TestFlaiTestManualListsTheManualTiersWithTheirSchedulesAndLastRuns(t *testing.T) {
+	t.Parallel()
+	root := shTiersFixture(t, namedTiersManifest+"test_schedules:\n  gateway: \"0 6 * * 1\"\n  broken: daily\n")
+	gatewayAt := time.Date(2026, 12, 14, 6, 0, 0, 0, time.UTC) // a Monday
+	if err := tierrun.Write(root, "gateway", tierrun.Record{
+		Result:    verify.Result{Passed: true, Tiers: []verify.TierResult{{Name: "gateway", State: verify.Passed, Log: ".flai-cache/tests/gateway/last.log"}}},
+		StartedAt: gatewayAt, EndedAt: gatewayAt.Add(90 * time.Second),
+	}); err != nil {
+		t.Fatal(err)
+	}
+	release, err := tierrun.Lock(root, "gateway")
+	if err != nil {
+		t.Fatal(err)
+	}
+	list := manualListingOf(t, root)
+	release()
+
+	if len(list.Problems) != 0 {
+		t.Errorf("problems %v, want none", list.Problems)
+	}
+	if got := len(list.Tiers); got != 2 {
+		t.Fatalf("listed %d tiers, want gateway and broken, the manual ones: %+v", got, list.Tiers)
+	}
+	gw, broken := list.Tiers[0], list.Tiers[1]
+	if gw.Name != "gateway" || gw.Suite != "gateway" || strings.Join(gw.Command, " ") != "sh -c exit 0 gateway ." || gw.Schedule != "0 6 * * 1" || !gw.Running {
+		t.Errorf("gateway listed as %+v", gw)
+	}
+	if want := time.Date(2026, 12, 21, 6, 0, 0, 0, time.UTC); gw.Next == nil || !gw.Next.Equal(want) {
+		t.Errorf("gateway's next is %v, want %s, the schedule's next after its last run's start", gw.Next, want)
+	}
+	if l := gw.Last; l == nil || !l.Passed || !l.StartedAt.Equal(gatewayAt) || !l.EndedAt.Equal(gatewayAt.Add(90*time.Second)) || len(l.Findings) != 0 || l.Log != ".flai-cache/tests/gateway/last.log" {
+		t.Errorf("gateway's last run is %+v", gw.Last)
+	}
+	// runIn's clock is fixed: with no run kept, daily's next after it
+	if want := time.Date(2026, 9, 16, 0, 0, 0, 0, time.UTC); broken.Name != "broken" || broken.Schedule != "daily" || broken.Next == nil || !broken.Next.Equal(want) || broken.Running || broken.Last != nil {
+		t.Errorf("broken listed as %+v, want daily, next %s, never run", broken, want)
+	}
+
+	// the JSON's own words, which the dashboard reads
+	out, _, _ := runIn(t, root, "test", "--manual", "--json")
+	for _, want := range []string{`"schedule": "daily"`, `"next": "2026-12-21T06:00:00Z"`, `"started_at": "2026-12-14T06:00:00Z"`, `"problems": []`, `"findings": []`, `"running": false`} {
+		if !strings.Contains(out, want) {
+			t.Errorf("the JSON does not say %s:\n%s", want, out)
+		}
+	}
+	if strings.Contains(out, `"last": null`) || strings.Contains(out, `"next": null`) {
+		t.Errorf("a tier with no run kept or no schedule leaves last and next out:\n%s", out)
+	}
+
+	// a failed run's first findings, and how many were left out
+	var findings []verify.Finding
+	for i := range 6 {
+		findings = append(findings, verify.Finding{Name: "TestRace" + strconv.Itoa(i), Message: "a data race"})
+	}
+	race := shTiersFixture(t, suiteTiersManifest)
+	if err := tierrun.Write(race, "race", tierrun.Record{
+		Result:    verify.Result{Tiers: []verify.TierResult{{Name: "race", State: verify.Failed, Findings: findings, Omitted: 1, Log: ".flai-cache/tests/race/last.log"}}},
+		StartedAt: gatewayAt, EndedAt: gatewayAt,
+	}); err != nil {
+		t.Fatal(err)
+	}
+	list = manualListingOf(t, race)
+	if len(list.Tiers) != 1 || list.Tiers[0].Name != "race" || list.Tiers[0].Suite != "integration" || list.Tiers[0].Schedule != "" || list.Tiers[0].Next != nil {
+		t.Fatalf("race listed as %+v, want it alone, unscheduled", list.Tiers)
+	}
+	if l := list.Tiers[0].Last; l == nil || l.Passed || len(l.Findings) != manualFindings || l.Findings[0].Name != "TestRace0" || l.Omitted != 2 || l.Log != ".flai-cache/tests/race/last.log" {
+		t.Errorf("race's last run is %+v, want the first %d findings, 2 left out, and its log", list.Tiers[0].Last, manualFindings)
+	}
+
+	out, errOut, code := runIn(t, root, "test", "--manual")
+	if code != 0 || errOut != "" || !strings.Contains(out, "gateway (suite gateway): schedule 0 6 * * 1, next 2026-12-21T06:00:00Z; last passed, started 2026-12-14T06:00:00Z, ended 2026-12-14T06:01:30Z, log .flai-cache/tests/gateway/last.log\n") ||
+		!strings.Contains(out, "broken (suite broken): schedule daily, next 2026-09-16T00:00:00Z; never run\n") {
+		t.Errorf("text: exit %d\n%s%s", code, out, errOut)
+	}
+	if _, err := os.Stat(tierrun.Dir(root, "broken")); !os.IsNotExist(err) {
+		t.Errorf("the listing ran broken, or kept something for it: %v", err)
+	}
+}
+
+// ADR-0391 §6: a test_schedules the manifest gives wrongly does not stop
+// the listing: every manual tier is listed with its schedule as written and
+// no next time, since flai serve runs none, and the problem is said.
+func TestFlaiTestManualSaysAWrongScheduleAndListsTheTiers(t *testing.T) {
+	t.Parallel()
+	root := shTiersFixture(t, namedTiersManifest+"test_schedules:\n  gateway: \"0 6 * * 1\"\n  broken: \"every so often\"\n")
+	list := manualListingOf(t, root)
+	if len(list.Tiers) != 2 || list.Tiers[0].Schedule != "0 6 * * 1" || list.Tiers[0].Next != nil || list.Tiers[1].Schedule != "every so often" || list.Tiers[1].Next != nil {
+		t.Errorf("listed %+v, want both tiers with their schedules and no next time", list.Tiers)
+	}
+	if len(list.Problems) != 1 || !strings.Contains(list.Problems[0], "test_schedules is not valid, so flai serve runs no manual tier on a schedule: test_schedules.broken") {
+		t.Errorf("problems %q, want the wrong entry named", list.Problems)
+	}
+	out, _, code := runIn(t, root, "test", "--manual")
+	if code != 0 || !strings.Contains(out, "gateway (suite gateway): schedule 0 6 * * 1, not kept while test_schedules is not valid; never run\n") || !strings.Contains(out, "\nproblem: test_schedules is not valid") {
+		t.Errorf("text: exit %d\n%s", code, out)
+	}
+}
+
+// ADR-0391 §6: --manual runs nothing, so a path, a tier's name, --all,
+// --suite, --at, or --max with it is refused with exit 2.
+func TestFlaiTestManualRefusesWhatItDoesNotTake(t *testing.T) {
+	t.Parallel()
+	root := namedTiersFixture(t)
+	for _, c := range []struct {
+		name string
+		args []string
+		want string
+	}{
+		{"a path", []string{"docs/x.md"}, "so it takes no path or tier's name, and docs/x.md was given"},
+		{"a tier", []string{"gateway"}, "so it takes no path or tier's name, and gateway was given"},
+		{"--all", []string{"--all"}, "so it takes no --all"},
+		{"--suite", []string{"--suite", "docs"}, "so it takes no --suite"},
+		{"--at", []string{"--at", "ci"}, "so it takes no --at"},
+		{"--max", []string{"--max", "3"}, "so it takes no --max"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			out, errOut, code := runIn(t, root, append([]string{"test", "--manual"}, c.args...)...)
+			if code != exitTestUnusable || out != "" || !strings.Contains(errOut, c.want) {
+				t.Errorf("exit %d, want %d\nout %q\nerr %q, want it to say %q", code, exitTestUnusable, out, errOut, c.want)
+			}
+		})
+	}
+	if _, err := os.Stat(tierrun.Dir(root, "gateway")); !os.IsNotExist(err) {
+		t.Errorf("a refused listing ran gateway: %v", err)
+	}
+}
+
 // suiteTiersManifest is tempProject's manifest with tiers in suites: two
 // static tiers, one for docs and one for web; a behavior tier for docs that
 // an all_only integration tier covers; a second all_only integration tier;

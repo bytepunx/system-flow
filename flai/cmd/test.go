@@ -29,12 +29,12 @@ const exitTestUnusable = 2
 // newTestCmd runs the project's test and lint tiers for paths or packages
 // and answers pass or the first findings (S-0273).
 func newTestCmd(a *app) *cobra.Command {
-	var all bool
+	var all, manual bool
 	var suite, at string
 	var maxFindings int
 	c := &cobra.Command{
-		Use:   "test [--suite <suite>] [path|package]... | test <tier> | test --at <point> [--suite <suite>]",
-		Short: "Run the test and lint tiers for paths or packages, or one tier by name, and answer pass or the first findings",
+		Use:   "test [--suite <suite>] [path|package]... | test <tier> | test --at <point> [--suite <suite>] | test --manual",
+		Short: "Run the test and lint tiers for paths or packages, or one tier by name, and answer pass or the first findings; list the manual tiers",
 		Long: `Run the project's test and lint tiers, the tests list in system-flow.yaml, for
 the files and folders given, in the checkout of the working directory: a
 story's worktree or the main checkout. A Go package is given as its folder.
@@ -55,6 +55,20 @@ ended_at, and last.log, the whole output of the tier's command, both
 replaced by the next run. The run holds .flai-cache/tests/<tier>/lock for
 its length, and a second run of the tier while one holds it is refused,
 naming the run under way (ADR-0391 §2). Any other run keeps nothing.
+
+--manual runs nothing and lists the manual tiers, in the manifest's order,
+scheduled or not (ADR-0391 §6): each with its suite, the command a run by
+name runs, its test_schedules entry, empty for none, the next time it comes
+round, whether a run holds its lock now, and its last run as kept under
+.flai-cache/tests/<tier>/, when it has one: passed or not, its start and end,
+its first findings, at most 5, with how many were left out, and its log. The
+next time is the schedule's next after the last run's start, which is past
+while a run is due, or, with no run kept, its next after now; a tier with no
+entry has none. A test_schedules the manifest gives wrongly does not stop
+the listing: no tier then has a next time, since flai serve runs none on a
+schedule, and the problem is said, as is a last run's record that cannot be
+read. --manual with paths, a tier's name, --all, --suite, --at, or --max is
+refused.
 
 --suite <suite> runs only the tiers of that suite, a tier's suite key or,
 without one, its name: those of it that the paths select, or with --all
@@ -91,12 +105,16 @@ a file or folder, a tier's name given with others, a suite no tier is in,
 a point that is not one or that the workflow gives no suites, --at with
 paths, --all, a tier's name, or a suite the point does not name, tiers the
 manifest does not declare validly, a manual tier another run of it holds,
-a manual tier's record it could not keep, or a run stopped before it
-finished.
+a manual tier's record it could not keep, a run stopped before it
+finished, or --manual with what it does not take. --manual's listing exits
+0, problems or not.
 With --json the answer is the result, {"passed": ..., "paths": [...], "tiers": [...]}, each tier with
 its state, command, duration, and findings, and a skipped tier with
 covered_by; with --at it adds at, the point, and suites, the suites that
-ran, or ["all"].`,
+ran, or ["all"]. With --manual it is {"tiers": [...], "problems": [...]},
+each tier with name, suite, command, schedule, next (RFC 3339 in UTC, left
+out with no schedule), running, and last (left out with no run kept):
+passed, started_at, ended_at, findings, omitted, and log.`,
 		Example: `  flai test flai/internal/manifest
   flai test flaiover/src/lib/board.ts --json
   flai test                # what this checkout changed against the main branch
@@ -105,7 +123,8 @@ ran, or ["all"].`,
   flai test --suite integration --all
   flai test gateway        # the tier named gateway, alone, for the whole checkout
   flai test --at ci        # the suites the workflow's verify_at names for ci
-  flai test --at ci --suite static`,
+  flai test --at ci --suite static
+  flai test --manual       # the manual tiers, their schedules, and their last runs`,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if maxFindings < 1 {
 				return &exitError{code: exitTestUnusable, msg: fmt.Sprintf("--max %d is not a count of findings; give 1 or more", maxFindings)}
@@ -118,9 +137,17 @@ ran, or ["all"].`,
 			if err != nil {
 				return &exitError{code: exitTestUnusable, msg: err.Error()}
 			}
+			if manual {
+				if err := manualAlone(cmd, args); err != nil {
+					return &exitError{code: exitTestUnusable, msg: err.Error()}
+				}
+			}
 			tiers, err := verify.CheckoutTiersFor(root, a.runner, buildinfo.Version)
 			if err != nil {
 				return &exitError{code: exitTestUnusable, msg: err.Error()}
+			}
+			if manual {
+				return a.listManual(root, tiers)
 			}
 			var run *atRun
 			if cmd.Flags().Changed("at") {
@@ -211,7 +238,169 @@ ran, or ["all"].`,
 	c.Flags().StringVar(&suite, "suite", "", "run only the tiers of this suite, by a tier's suite or else its name: those the paths select, or with --all every one but the manual ones")
 	c.Flags().StringVar(&at, "at", "", "run the tiers of the suites the workflow's verify_at names for this point, batch, publish, or ci, over all paths, as --all runs them")
 	c.Flags().IntVar(&maxFindings, "max", verify.DefaultMax, "the most findings to report across the run")
+	c.Flags().BoolVar(&manual, "manual", false, "run nothing and list the manual tiers with their schedules, next times, and last runs")
 	return c
+}
+
+// manualFindings is how many of a manual tier's last run's findings flai
+// test --manual lists.
+const manualFindings = 5
+
+// manualListing is flai test --manual's answer: each manual tier, in the
+// manifest's order, and what kept the listing from being whole (ADR-0391 §6).
+type manualListing struct {
+	Tiers    []manualTier `json:"tiers"`
+	Problems []string     `json:"problems"`
+}
+
+// manualTier is one manual tier as flai test --manual lists it.
+type manualTier struct {
+	Name  string `json:"name"`
+	Suite string `json:"suite"`
+	// Command is what a run by name runs: the all_command when the tier
+	// has one.
+	Command []string `json:"command"`
+	// Schedule is the tier's test_schedules entry, "" for none.
+	Schedule string `json:"schedule"`
+	// Next is when the schedule next comes round; nil with no schedule, or
+	// while test_schedules is not valid.
+	Next    *time.Time `json:"next,omitempty"`
+	Running bool       `json:"running"`
+	// Last is the tier's last run kept; nil when none is.
+	Last *manualRun `json:"last,omitempty"`
+}
+
+// manualRun is a manual tier's last run as flai test --manual lists it.
+type manualRun struct {
+	Passed    bool      `json:"passed"`
+	StartedAt time.Time `json:"started_at"`
+	EndedAt   time.Time `json:"ended_at"`
+	// Findings are the first manualFindings across the run's tiers, and
+	// Omitted counts the rest, with those the run itself left out.
+	Findings []verify.Finding `json:"findings"`
+	Omitted  int              `json:"omitted,omitempty"`
+	// Log is the tier's last.log, relative to the checkout's root; "" when
+	// the run kept none.
+	Log string `json:"log,omitempty"`
+}
+
+// manualAlone refuses what flai test --manual does not take: a path or a
+// tier's name, --all, --suite, --at, or --max, since it runs nothing.
+func manualAlone(cmd *cobra.Command, args []string) error {
+	if len(args) > 0 {
+		return fmt.Errorf("--manual lists the manual tiers and runs nothing, so it takes no path or tier's name, and %s was given; give --manual alone, or a tier's name alone to run it", strings.Join(args, " "))
+	}
+	for _, flag := range []string{"all", "suite", "at", "max"} {
+		if cmd.Flags().Changed(flag) {
+			return fmt.Errorf("--manual lists the manual tiers and runs nothing, so it takes no --%s; give --manual alone", flag)
+		}
+	}
+	return nil
+}
+
+// listManual answers flai test --manual for the checkout at root, whose
+// tiers are tiers.
+func (a *app) listManual(root string, tiers []verify.Tier) error {
+	m, err := manifest.Load(filepath.Join(root, manifest.File))
+	if err != nil {
+		return &exitError{code: exitTestUnusable, msg: "read the manual tiers' schedules: " + err.Error()}
+	}
+	list := manualTiers(root, tiers, m, a.now().UTC())
+	if a.jsonOut {
+		return a.printJSON(list)
+	}
+	fmt.Fprint(a.out, list.Text())
+	return nil
+}
+
+// manualTiers lists the manual tiers of tiers, the checkout at root's, with
+// m's test_schedules and the runs kept in the checkout, as of now. A
+// test_schedules m gives wrongly, or a run's record that cannot be read, is
+// a problem the listing names, not its end.
+func manualTiers(root string, tiers []verify.Tier, m manifest.Manifest, now time.Time) manualListing {
+	out := manualListing{Tiers: []manualTier{}, Problems: []string{}}
+	scheds, err := m.ManualSchedules()
+	if err != nil {
+		out.Problems = append(out.Problems, "test_schedules is not valid, so flai serve runs no manual tier on a schedule: "+err.Error()+"; fix the entry with flai manifest set test_schedules.<tier>=<schedule>, or remove it with an empty value")
+	}
+	for _, t := range tiers {
+		if !t.Manual {
+			continue
+		}
+		name := strings.TrimSpace(t.Name)
+		sel, _ := verify.SelectTier(tiers, name)
+		e := manualTier{Name: name, Suite: t.SuiteOrName(), Command: sel.Argv, Schedule: strings.TrimSpace(m.TestSchedules[name]), Running: tierrun.Running(root, name)}
+		after := now
+		rec, ok, err := tierrun.Last(root, name)
+		switch {
+		case err != nil:
+			out.Problems = append(out.Problems, err.Error())
+		case ok:
+			e.Last = manualRunOf(name, rec)
+			after = rec.StartedAt
+		}
+		if s, ok := scheds[name]; ok {
+			next := s.Next(after).UTC()
+			e.Next = &next
+		}
+		out.Tiers = append(out.Tiers, e)
+	}
+	return out
+}
+
+// manualRunOf is rec, the kept run of the manual tier named tier, as the
+// listing gives it.
+func manualRunOf(tier string, rec tierrun.Record) *manualRun {
+	r := &manualRun{Passed: rec.Passed, StartedAt: rec.StartedAt.UTC(), EndedAt: rec.EndedAt.UTC(), Findings: []verify.Finding{}}
+	for _, tr := range rec.Tiers {
+		take := min(manualFindings-len(r.Findings), len(tr.Findings))
+		r.Findings = append(r.Findings, tr.Findings[:take]...)
+		r.Omitted += len(tr.Findings) - take + tr.Omitted
+		if tr.Name == tier {
+			r.Log = tr.Log
+		}
+	}
+	return r
+}
+
+// Text is the listing as flai test --manual prints it: a line per tier,
+// then a line per problem.
+func (l manualListing) Text() string {
+	var b strings.Builder
+	if len(l.Tiers) == 0 {
+		b.WriteString("no manual tier: the manifest's tests declares none\n")
+	}
+	for _, t := range l.Tiers {
+		fmt.Fprintf(&b, "%s (suite %s): ", t.Name, t.Suite)
+		switch {
+		case t.Schedule == "":
+			b.WriteString("runs only when asked for")
+		case t.Next == nil:
+			fmt.Fprintf(&b, "schedule %s, not kept while test_schedules is not valid", t.Schedule)
+		default:
+			fmt.Fprintf(&b, "schedule %s, next %s", t.Schedule, t.Next.Format(time.RFC3339))
+		}
+		if r := t.Last; r == nil {
+			b.WriteString("; never run")
+		} else {
+			verdict := "failed"
+			if r.Passed {
+				verdict = "passed"
+			}
+			fmt.Fprintf(&b, "; last %s, started %s, ended %s", verdict, r.StartedAt.Format(time.RFC3339), r.EndedAt.Format(time.RFC3339))
+			if r.Log != "" {
+				b.WriteString(", log " + r.Log)
+			}
+		}
+		if t.Running {
+			b.WriteString("; running now")
+		}
+		b.WriteString("\n")
+	}
+	for _, p := range l.Problems {
+		b.WriteString("problem: " + p + "\n")
+	}
+	return b.String()
 }
 
 // atRun is what flai test --at runs: the point, the suites the run selects,
