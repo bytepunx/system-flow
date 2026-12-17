@@ -3,10 +3,10 @@ id: S-0993
 type: story
 nature: remediation
 title: flai serve answers a story's kluster teardown with a waiting checks job of another kind, which a look queued redundantly and later drops unrun, so the agent sent back from review cannot tear its namespace down
-status: in-progress
+status: done
 owner: alex
 created: 2026-12-17T08:26:36Z
-updated: 2026-12-17T12:04:42Z
+updated: 2026-12-17T12:41:47Z
 transitions:
   - to: ready
     at: 2026-12-17T08:33:41Z
@@ -14,6 +14,12 @@ transitions:
   - to: in-progress
     at: 2026-12-17T11:43:37Z
     by: agent-S-0993
+  - to: review
+    at: 2026-12-17T12:40:12Z
+    by: agent-S-0993
+  - to: done
+    at: 2026-12-17T12:41:47Z
+    by: orchestrator
 tags: [flai, serve, kluster]
 topics: [kluster]
 touches: [flai/internal/serve/kluster_requests.go, flai/internal/serve/kluster_requests_test.go, flai/internal/serve/kluster.go, flai/internal/serve/kluster_test.go, design/system/kluster.md, docs/users/flai.md, design/issues/I-0481-flai-serve-answers-a-story-s-kluster-teardown-with-a-waiting-checks-job-of.md, design/adrs/0389-a-kluster-request-of-a-story-s-agent-is-answered-with-a-waiting-job-only-when.md, design/adrs/README.md, design/system/flai-cli.md, design/issues/summary.md]
@@ -24,26 +30,25 @@ agent:
     effort: high
 usage:
   source: log
-  seconds: 1261
-  estimated: true
-  priced_by: estimate
+  seconds: 3405
+  priced_by: harness
   turns:
     - day: 2026-12-17
-      ceremony: 1
-      work: 28
+      ceremony: 2
+      work: 72
   subagents:
     - type: general-purpose
       runs: 2
       calls: 38
-      cost: 1.1219
+      cost: 1.1885
       last: 2026-12-17T11:54:40Z
   models:
     - model: claude-opus-5-5
-      input: 144
-      output: 847
-      cache_read: 8934587
-      cache_write: 661757
-      cost: 3.8874
+      input: 242
+      output: 62608
+      cache_read: 23815445
+      cache_write: 694100
+      cost: 10.4335
   strategic:
     - kind: orchestrator
       seconds: 31
@@ -119,3 +124,12 @@ Forecast: `flai forecast` gave 25m at size 9. Raised to 1h, delivery moved by th
 Cost of delay: 37.50 USD a week from flai's input `time_lost_per_cycle` 15m at 150 USD an hour, as `flai cod` gave it. It stands: I-0481 has one instance, and a teardown done by hand costs about what the input says.
 
 No `after`: the story reads no other story's output.
+
+### Accepted by the orchestrator
+
+- Verified: afa8b6e910a562ba0e6e6dd29e0834753a87df1d
+- At: 2026-12-17T12:41:47Z
+
+Verdict: S-0993 meets both acceptance criteria at afa8b6e with a clean close-out and the design, ADR and user docs updated.
+- 1: flai/internal/serve/kluster_requests.go, flai/internal/serve/kluster_requests_test.go, flai/internal/serve/kluster.go, flai/internal/serve/kluster_test.go
+- 2: design/issues/I-0481-flai-serve-answers-a-story-s-kluster-teardown-with-a-waiting-checks-job-of.md, design/issues/summary.md

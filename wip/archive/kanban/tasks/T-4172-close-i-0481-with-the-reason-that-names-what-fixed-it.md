@@ -24,16 +24,16 @@ touches: [design/issues/I-0481-flai-serve-answers-a-story-s-kluster-teardown-wit
 after: [T-4160, T-4163, T-4168]
 usage:
   source: log
-  seconds: 8
+  seconds: 11
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 4
-      output: 40
-      cache_read: 607544
-      cache_write: 1411
-      cost: 0.2467
+      input: 6
+      output: 1568
+      cache_read: 596518
+      cache_write: 17385
+      cost: 0.2613
 ---
 # T-4172 Close I-0481 with the reason that names what fixed it
 

@@ -25,14 +25,14 @@ usage:
   source: log
   seconds: 530
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 56
-      output: 254
-      cache_read: 2380815
-      cache_write: 205256
-      cost: 1.0476
+      input: 26
+      output: 6660
+      cache_read: 2533292
+      cache_write: 73833
+      cost: 1.1098
 ---
 # T-4163 A look queues no checks job while the story's deploy at that head runs or waits, and logs a look job it refuses unrun
 

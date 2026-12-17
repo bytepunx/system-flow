@@ -3,16 +3,37 @@ id: T-4201
 type: task
 nature: feature
 title: Add the host API method host.autostart behind the host host action
-status: backlog
+status: done
 parent: S-0986
 owner: alex
 created: 2026-12-17T08:35:44Z
-updated: 2026-12-17T08:35:44Z
-transitions: []
+updated: 2026-12-17T12:33:09Z
+transitions:
+  - to: ready
+    at: 2026-12-17T12:11:50Z
+    by: agent-S-0986
+  - to: in-progress
+    at: 2026-12-17T12:11:51Z
+    by: agent-S-0986
+  - to: done
+    at: 2026-12-17T12:33:09Z
+    by: agent-S-0986
 stream: S-0986
 tags: [flai, hostapi, host]
-touches: [flai/internal/hostapi/writes_host.go, flai/internal/hostapi/writes_test.go]
+touches: [flai/internal/hostapi/writes_host.go, flai/internal/hostapi/writes_test.go, flai/internal/hostapi/guardreads_test.go, flaiover/src/lib/server/agent.ts]
 after: [T-4198]
+usage:
+  source: log
+  seconds: 1260
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-5
+      input: 60
+      output: 340
+      cache_read: 2732648
+      cache_write: 84771
+      cost: 1.1413
 ---
 # T-4201 Add the host API method host.autostart behind the host host action
 

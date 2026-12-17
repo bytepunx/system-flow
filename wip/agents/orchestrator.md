@@ -1,9 +1,9 @@
 ---
 kind: orchestrator
-accrued_cost: 2485.2379
-accrued_seconds: 1620845
-tasks_completed: 5547
-last_run: 2026-12-17T12:11:21Z
+accrued_cost: 2485.7158
+accrued_seconds: 1620943
+tasks_completed: 5551
+last_run: 2026-12-17T12:13:33Z
 ---
 
 # Orchestrator activity
@@ -38869,6 +38869,34 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: S-0988
 - Seconds: 83
 - Cost: 0.3143 USD, estimated
+
+### 2026-12-17T12:12:02Z
+
+- Summary: Published release under threshold policy (count 1 ≥ 1, value 100 USD/week): flai 1.127.6→1.127.7 (tag flai/v1.127.7), template 1.1.85→1.1.86 (system-flow-template v1.1.86, 07f242d), bundling S-0988
+- Items: S-0988
+- Seconds: 41
+- Cost: 0.0405 USD, estimated
+
+### 2026-12-17T12:12:28Z
+
+- Summary: I accepted S-0988 and published it, so its work is now released.
+- Items: none
+- Seconds: 26
+- Cost: 0.2144 USD, estimated
+
+### 2026-12-17T12:13:08Z
+
+- Summary: Release-due on S-0988: did not publish. release_evaluate under threshold (value 1000 USD or count 1) is not met: count 0, value 0, nothing pending, so S-0988's acceptance is already covered by a release.
+- Items: S-0988
+- Seconds: 6
+- Cost: 0.0788 USD, estimated
+
+### 2026-12-17T12:13:33Z
+
+- Summary: I didn't publish a release for S-0988 because nothing is waiting to be released.
+- Items: none
+- Seconds: 25
+- Cost: 0.1442 USD, estimated
 
 ## Refusals
 

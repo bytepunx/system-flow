@@ -25,14 +25,14 @@ usage:
   source: log
   seconds: 571
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 38
-      output: 256
-      cache_read: 1622879
-      cache_write: 182779
-      cost: 0.7315
+      input: 18
+      output: 4650
+      cache_read: 1768806
+      cache_write: 51552
+      cost: 0.7749
 ---
 # T-4160 An agent's kluster request in progress takes the place of a waiting look job, and a teardown is answered only with a teardown or a running job
 

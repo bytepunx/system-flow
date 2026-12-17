@@ -6,7 +6,7 @@ title: Nothing starts flai host and the dashboard again after the machine restar
 status: in-progress
 owner: alex
 created: 2026-12-17T08:26:28Z
-updated: 2026-12-17T12:09:07Z
+updated: 2026-12-17T12:33:09Z
 transitions:
   - to: ready
     at: 2026-12-17T08:38:05Z
@@ -16,7 +16,7 @@ transitions:
     by: agent-S-0986
 tags: [flai, flaiover, host, docs]
 topics: [host, dashboard, operations]
-touches: [design/adrs, design/adrs/README.md, design/system/flai-cli.md, design/system/flaiover-dashboard.md, flai/internal/autostart/autostart.go, flai/internal/autostart/systemd.go, flai/internal/autostart/launchd.go, flai/internal/autostart/unsupported.go, flai/internal/autostart/autostart_test.go, flai/cmd/host.go, flai/cmd/host_autostart.go, flai/cmd/host_autostart_test.go, flai/cmd/host_test.go, docs/users/flai-reference.md, docs/operators/settings.md, flai/internal/hostapi/writes_host.go, flai/internal/hostapi/writes_test.go, flaiover/src/routes/api/host/+server.ts, flaiover/src/routes/api/host/host.test.ts, flaiover/src/lib/server/agent.ts, flaiover/src/lib/components/HostPanel.svelte, flaiover/src/lib/components/HostPanel.svelte.test.ts, docs/operators/index.md, docs/operators/runbooks/install.md, docs/operators/runbooks/delete.md, docs/users/flai.md, docs/users/flaiover.md]
+touches: [design/adrs, design/adrs/README.md, design/system/flai-cli.md, design/system/flaiover-dashboard.md, flai/internal/autostart/autostart.go, flai/internal/autostart/systemd.go, flai/internal/autostart/launchd.go, flai/internal/autostart/unsupported.go, flai/internal/autostart/autostart_test.go, flai/cmd/host.go, flai/cmd/host_autostart.go, flai/cmd/host_autostart_test.go, flai/cmd/host_test.go, docs/users/flai-reference.md, docs/operators/settings.md, flai/internal/hostapi/writes_host.go, flai/internal/hostapi/writes_test.go, flaiover/src/routes/api/host/+server.ts, flaiover/src/routes/api/host/host.test.ts, flaiover/src/lib/server/agent.ts, flaiover/src/lib/components/HostPanel.svelte, flaiover/src/lib/components/HostPanel.svelte.test.ts, docs/operators/index.md, docs/operators/runbooks/install.md, docs/operators/runbooks/delete.md, docs/users/flai.md, docs/users/flaiover.md, flai/internal/hostapi/guardreads_test.go]
 agent:
   harness: claude-code
   model: claude-opus-5-5
@@ -24,19 +24,26 @@ agent:
     effort: high
 usage:
   source: log
-  seconds: 141
+  seconds: 1426
   estimated: true
   priced_by: estimate
   turns:
     - day: 2026-12-17
-      work: 23
+      ceremony: 1
+      work: 31
+  subagents:
+    - type: general-purpose
+      runs: 2
+      calls: 43
+      cost: 1.1891
+      last: 2026-12-17T12:12:19Z
   models:
     - model: claude-opus-5-5
-      input: 52
-      output: 335
-      cache_read: 4363841
-      cache_write: 256632
-      cost: 1.8715
+      input: 160
+      output: 958
+      cache_read: 9676012
+      cache_write: 448317
+      cost: 4.1012
   strategic:
     - kind: orchestrator
       seconds: 27

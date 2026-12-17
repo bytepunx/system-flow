@@ -26,14 +26,14 @@ usage:
   source: log
   seconds: 57
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 14
-      output: 130
-      cache_read: 2025104
-      cache_write: 15743
-      cost: 0.8267
+      input: 20
+      output: 5256
+      cache_read: 1999166
+      cache_write: 58266
+      cost: 0.8758
 ---
 # T-4168 kluster.md and the users guide say what a teardown request is answered with and that a look queues no checks behind its own deploy
 

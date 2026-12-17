@@ -6,7 +6,7 @@ title: The operator records an issue, or another occurrence of one, only in a sh
 status: backlog
 owner: alex
 created: 2026-12-17T08:26:24Z
-updated: 2026-12-17T12:10:58Z
+updated: 2026-12-17T12:41:47Z
 transitions: []
 tags: [dashboard]
 topics: [issues, dashboard]
@@ -51,10 +51,10 @@ cost_of_delay:
   at: 2026-12-17T08:37:23Z
 forecast:
   duration: 2h
-  delivery: 2026-12-17T17:28:00Z
-  basis: "Its own forecast of 2h; 5th in the pull order with an in-progress limit of 2, behind S-0986, S-0993, S-0985, S-0990, S-0994 and S-0241."
+  delivery: 2026-12-17T17:25:00Z
+  basis: "Its own forecast of 2h; 4th in the pull order with an in-progress limit of 2, behind S-0985, S-0986, S-0990, S-0994 and S-0241."
   by: flai
-  at: 2026-12-17T12:10:58Z
+  at: 2026-12-17T12:41:47Z
 finalized:
   by: alex
   at: 2026-12-17T08:26:43Z

@@ -3,16 +3,37 @@ id: T-4200
 type: task
 nature: feature
 title: "Add flai/internal/autostart: write, load, remove, and report a per-user flai host service on systemd and launchd"
-status: backlog
+status: done
 parent: S-0986
 owner: alex
 created: 2026-12-17T08:35:40Z
-updated: 2026-12-17T08:35:40Z
-transitions: []
+updated: 2026-12-17T12:32:52Z
+transitions:
+  - to: ready
+    at: 2026-12-17T12:11:50Z
+    by: agent-S-0986
+  - to: in-progress
+    at: 2026-12-17T12:11:50Z
+    by: agent-S-0986
+  - to: done
+    at: 2026-12-17T12:32:52Z
+    by: agent-S-0986
 stream: S-0986
 tags: [flai, host]
-touches: [flai/internal/autostart/autostart.go, flai/internal/autostart/systemd.go, flai/internal/autostart/launchd.go, flai/internal/autostart/unsupported.go, flai/internal/autostart/autostart_test.go]
+touches: [flai/internal/autostart/autostart.go, flai/internal/autostart/systemd.go, flai/internal/autostart/launchd.go, flai/internal/autostart/unsupported.go, flai/internal/autostart/autostart_test.go, docs/operators/settings.md]
 after: [T-4198]
+usage:
+  source: log
+  seconds: 1261
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-5
+      input: 46
+      output: 278
+      cache_read: 2307456
+      cache_write: 101908
+      cost: 0.976
 ---
 # T-4200 Add flai/internal/autostart: write, load, remove, and report a per-user flai host service on systemd and launchd
 

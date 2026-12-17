@@ -23,7 +23,7 @@ tags: [flai, host, adr]
 touches: [design/adrs/README.md, design/system/flai-cli.md, design/adrs/0390-flai-host-autostart-installs-a-per-user-service-that-starts-flai-host-when-the.md]
 usage:
   source: log
-  seconds: 76
+  seconds: 81
   estimated: true
   priced_by: estimate
   models:
@@ -32,7 +32,7 @@ usage:
       output: 123
       cache_read: 1870366
       cache_write: 9473
-      cost: 0.7614
+      cost: 0.7615
 ---
 # T-4198 Decide in an ADR how flai has the machine start flai host, and name the command in flai-cli.md
 
