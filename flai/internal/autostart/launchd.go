@@ -10,14 +10,15 @@ import (
 	"strings"
 )
 
-// launchdLabel is the label of the flai host LaunchAgent.
-const launchdLabel = "dev.system-flow.flai-host"
+// LaunchdLabel is the label of the flai host LaunchAgent, which launchd also
+// gives the host it starts as XPC_SERVICE_NAME.
+const LaunchdLabel = "dev.system-flow.flai-host"
 
 // launchd runs the service as a LaunchAgent of the user's GUI session, so it starts at login.
 type launchd struct{ m *Manager }
 
 func (l launchd) plistPath() string {
-	return filepath.Join(l.m.Home, "Library", "LaunchAgents", launchdLabel+".plist")
+	return filepath.Join(l.m.Home, "Library", "LaunchAgents", LaunchdLabel+".plist")
 }
 
 func (l launchd) launchctl(args ...string) (string, error) {
@@ -48,7 +49,7 @@ func (l launchd) enable(command []string, path string) (Status, error) {
 	}
 	// bootout fails when the agent is not loaded, which is the usual case;
 	// running it first has a second enable load the plist it just wrote.
-	_, _ = l.launchctl("bootout", domain+"/"+launchdLabel)
+	_, _ = l.launchctl("bootout", domain+"/"+LaunchdLabel)
 	if _, err := l.launchctl("bootstrap", domain, file); err != nil {
 		return Status{}, fmt.Errorf("flai host autostart wrote %s, but launchctl bootstrap %s failed: %w; run it by hand to see why, then enable again", file, domain, err)
 	}
@@ -60,7 +61,7 @@ func (l launchd) disable() (Status, error) {
 	if err != nil {
 		return Status{}, err
 	}
-	target := domain + "/" + launchdLabel
+	target := domain + "/" + LaunchdLabel
 	if _, err := l.launchctl("print", target); err == nil {
 		if _, err := l.launchctl("bootout", target); err != nil {
 			return Status{}, fmt.Errorf("flai host autostart could not stop %s with launchctl bootout: %w; run it by hand to see why, then disable again", target, err)
@@ -87,7 +88,7 @@ func (l launchd) read(domain string) (Status, error) {
 	if err := readService(&st, plistArguments); err != nil {
 		return st, err
 	}
-	out, err := l.launchctl("print", domain+"/"+launchdLabel)
+	out, err := l.launchctl("print", domain+"/"+LaunchdLabel)
 	st.Enabled = err == nil
 	st.Running = err == nil && strings.Contains(out, "state = running")
 	return st, nil
@@ -103,7 +104,7 @@ func plist(command []string, path string) string {
 <plist version="1.0">
 <dict>
 	<key>Label</key>
-	<string>` + launchdLabel + `</string>
+	<string>` + LaunchdLabel + `</string>
 	<key>ProgramArguments</key>
 	<array>
 `)

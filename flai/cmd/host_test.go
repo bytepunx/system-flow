@@ -3,6 +3,7 @@ package cmd
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -199,5 +200,139 @@ func TestHostStatusSaysTheDashboardsPortIsHeld(t *testing.T) {
 	}
 	if !strings.Contains(js, `"detail": "docker-proxy (pid 188220) for 172.17.0.2:3000"`) {
 		t.Errorf("--json lacks the detail:\n%s", js)
+	}
+}
+
+// writeRunningHost writes the state of a host running for cfg, this process.
+func writeRunningHost(t *testing.T, cfg string) {
+	t.Helper()
+	now := time.Now().UTC().Format(time.RFC3339)
+	hst, err := json.Marshal(host.Status{PID: os.Getpid(), Version: "1.44.0", Started: now, Updated: now})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(string(host.DirFor(cfg)), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(string(host.DirFor(cfg)), "state.json"), hst, 0o600); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// hostStatusIn is flai host status --json in dir.
+func hostStatusIn(t *testing.T, dir string) (hostStatus, string) {
+	t.Helper()
+	js, errOut, code := runIn(t, dir, "host", "status", "--json")
+	var st hostStatus
+	if err := json.Unmarshal([]byte(js), &st); err != nil || code != 0 {
+		t.Fatalf("host status --json (exit %d): %v\n%s%s", code, err, js, errOut)
+	}
+	return st, js
+}
+
+// ADR-0390 §1: flai host status reports the flai host service under
+// autostart beside the host's processes, with no unit and with one, in its
+// text and its JSON, which the dashboard reads.
+func TestHostStatusReportsAutostart(t *testing.T) {
+	t.Parallel()
+	home := t.TempDir()
+	cfg := filepath.Join(home, "cfg.json")
+	useConfig(t, cfg)
+	writeRunningHost(t, cfg)
+	svc := useAutostart(t, cfg, &serviceRunner{})
+
+	st, js := hostStatusIn(t, home)
+	if !st.Running || st.Autostart.Platform != "linux" || !st.Autostart.Supported || st.Autostart.Installed || st.Autostart.Error != "" {
+		t.Errorf("no unit: %s", js)
+	}
+	if !strings.Contains(js, `"autostart": {`) || !strings.Contains(js, `"installed": false`) {
+		t.Errorf("--json lacks autostart:\n%s", js)
+	}
+	out, _, code := runIn(t, home, "host", "status")
+	if want := "  autostart: off: no systemd service at " + unitFile(svc) + " (flai host autostart enable turns it on)\n"; code != 0 || !strings.Contains(out, want) {
+		t.Errorf("no unit (exit %d), want %q:\n%s", code, want, out)
+	}
+
+	if _, errOut, code := runIn(t, home, "host", "autostart", "enable"); code != 0 {
+		t.Fatalf("enable exit %d: %s", code, errOut)
+	}
+	st, js = hostStatusIn(t, home)
+	a := st.Autostart
+	if !a.Installed || !a.Enabled || !a.Running || a.File != unitFile(svc) || !reflect.DeepEqual(a.Command, []string{thisFlai(t), "host", "--config", cfg}) {
+		t.Errorf("with the unit: %s", js)
+	}
+	out, _, _ = runIn(t, home, "host", "status")
+	for _, want := range []string{"flai host 1.44.0 running since ", "  autostart: enabled, running (systemd, " + unitFile(svc) + ")\n", "    runs: " + thisFlai(t) + " host --config " + cfg + "\n"} {
+		if !strings.Contains(out, want) {
+			t.Errorf("with the unit, want %q:\n%s", want, out)
+		}
+	}
+}
+
+// flai host status reports autostart while the host does not run, and a
+// service it cannot read as autostart's error, without failing.
+func TestHostStatusReportsAutostartWithNoHostAndItsError(t *testing.T) {
+	t.Parallel()
+	home := t.TempDir()
+	cfg := filepath.Join(home, "cfg.json")
+	useConfig(t, cfg)
+	svc := useAutostart(t, cfg, &serviceRunner{})
+	if _, errOut, code := runIn(t, home, "host", "autostart", "enable"); code != 0 {
+		t.Fatalf("enable exit %d: %s", code, errOut)
+	}
+	st, js := hostStatusIn(t, home)
+	if st.Running || !st.Autostart.Installed || !st.Autostart.Enabled {
+		t.Errorf("no host, with the unit: %s", js)
+	}
+	out, _, code := runIn(t, home, "host", "status")
+	if code != 0 || !strings.Contains(out, "  autostart: enabled, running (systemd, ") {
+		t.Errorf("no host (exit %d):\n%s", code, out)
+	}
+
+	// a folder where the unit should be cannot be read as one
+	if err := os.Remove(unitFile(svc)); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Mkdir(unitFile(svc), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	st, js = hostStatusIn(t, home)
+	if !strings.Contains(st.Autostart.Error, "reading the flai host service") || st.Autostart.File != unitFile(svc) {
+		t.Errorf("unreadable unit: %s", js)
+	}
+	out, _, code = runIn(t, home, "host", "status")
+	if code != 0 || !strings.Contains(out, "  autostart: not read: reading the flai host service") {
+		t.Errorf("unreadable unit (exit %d):\n%s", code, out)
+	}
+}
+
+// ADR-0390 §6: a host the service manager started while another host holds
+// the address exits 0, which neither systemd nor launchd restarts; a host
+// started otherwise answers the error, as before.
+func TestSecondHostExitsZeroUnderTheServiceManager(t *testing.T) {
+	t.Parallel()
+	held := &host.AlreadyRunningError{Addr: "127.0.0.1:4243", Health: host.Health{PID: 7, Version: "1.44.0", Config: "/home/op/.flai/config.json"}}
+	for _, c := range []struct {
+		name string
+		env  map[string]string
+		ok   bool
+	}{
+		{"systemd", map[string]string{"INVOCATION_ID": "0f3c"}, true},
+		{"launchd", map[string]string{"XPC_SERVICE_NAME": "dev.system-flow.flai-host"}, true},
+		{"another launchd job", map[string]string{"XPC_SERVICE_NAME": "com.apple.Terminal"}, false},
+		{"a shell", map[string]string{}, false},
+	} {
+		var logs bytes.Buffer
+		a := &app{out: &bytes.Buffer{}, errOut: &logs}
+		err := a.secondHost(held, func(k string) string { return c.env[k] })
+		if c.ok && err != nil {
+			t.Errorf("%s: %v, want nil", c.name, err)
+		}
+		if !c.ok && !errors.Is(err, held) {
+			t.Errorf("%s: %v, want the AlreadyRunningError", c.name, err)
+		}
+		if l := logs.String(); c.ok && !strings.Contains(l, `"pid":7`) && !strings.Contains(l, "pid=7") {
+			t.Errorf("%s: no info event naming the holder: %q", c.name, l)
+		}
 	}
 }

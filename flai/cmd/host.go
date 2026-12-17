@@ -57,7 +57,8 @@ host). Its state, token, and log live in a folder named host beside flai's
 config file.
 
 flai dashboard starts it when it is not running, so this command is for
-watching it work in a terminal, and for start, stop, status, and the rest.`,
+watching it work in a terminal, and for start, stop, status, and the rest.
+flai host autostart enable has the machine start it when the machine starts.`,
 		Example: `  flai host                  # in the foreground; Ctrl-C stops it and its children
   flai host start            # in the background
   flai host status
@@ -67,6 +68,7 @@ watching it work in a terminal, and for start, stop, status, and the rest.`,
   flai host upgrade          # install it and restart everything on it
   flai host versions         # the published flai releases, newest first
   flai host upgrade --version 1.2.0   # install that one instead, an earlier one included
+  flai host autostart enable # start flai host when the machine starts
   flai host stop`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
@@ -216,7 +218,7 @@ flai.minimum is installed, not refused: flai host versions marks it.`,
 		},
 	}
 	upgrade.Flags().StringVar(&version, "version", "", "install this published release instead of the newest, e.g. 1.2.0")
-	c.AddCommand(start, stop, status, process("restart", "Ask the host to restart serve, the MCP servers, or all of them"), check, versions, upgrade)
+	c.AddCommand(start, stop, status, process("restart", "Ask the host to restart serve, the MCP servers, or all of them"), check, versions, upgrade, newHostAutostartCmd(a))
 	return c
 }
 
@@ -300,11 +302,14 @@ type hostStatus struct {
 	// dashboard.allow_unsigned admitted without a release stamp, as flai
 	// serve's status has them (S-0239); none for a signed pair.
 	Unsigned map[string][]string `json:"unsigned,omitempty"`
+	// Autostart is the per-user service that starts flai host when the
+	// machine starts (ADR-0390), whether or not the host runs.
+	Autostart hostAutostart `json:"autostart"`
 }
 
 func (a *app) readHostStatus(ctx context.Context) hostStatus {
 	dir := a.hostDir()
-	out := hostStatus{Dir: string(dir)}
+	out := hostStatus{Dir: string(dir), Autostart: a.readAutostart()}
 	running := func(st host.Status) hostStatus {
 		out.Running, out.Status = true, &st
 		if serveSt, alive := a.serveDir().ReadStatus(time.Now()); alive {
@@ -348,6 +353,7 @@ func (a *app) printHostStatus(ctx context.Context) error {
 		fmt.Fprintf(a.out, "flai host %s running since %s (pid %d, %s)\n", st.Status.Version, st.Status.Started, st.Status.PID, st.Status.Addr)
 		a.describeHost(*st.Status)
 	}
+	writeHostAutostart(a.out, st.Autostart)
 	return nil
 }
 
@@ -545,6 +551,10 @@ func (a *app) runHost(ctx context.Context) error {
 		}
 		a.logger().Info("host restarting on the upgraded flai", "component", "host", "exe", exe)
 		return host.Reexec(exe)
+	}
+	var held *host.AlreadyRunningError
+	if errors.As(err, &held) {
+		return a.secondHost(held, os.Getenv)
 	}
 	return err
 }

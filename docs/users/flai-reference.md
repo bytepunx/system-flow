@@ -2464,7 +2464,7 @@ flai host runs flai serve, and for every project flai serve serves that project'
 
 One host runs per machine: it holds 127.0.0.1:4241 (or $FLAI\_HOST\_ADDR), a control API that answers its token alone and no web page. flai serve reaches it there to say which projects need an MCP server, and the dashboard reaches it through flai serve for status, restarts, and upgrades (flai serve enable host). Its state, token, and log live in a folder named host beside flai's config file.
 
-flai dashboard starts it when it is not running, so this command is for watching it work in a terminal, and for start, stop, status, and the rest.
+flai dashboard starts it when it is not running, so this command is for watching it work in a terminal, and for start, stop, status, and the rest. flai host autostart enable has the machine start it when the machine starts.
 
 Examples:
 
@@ -2478,11 +2478,13 @@ flai host check            # is a newer flai published?
 flai host upgrade          # install it and restart everything on it
 flai host versions         # the published flai releases, newest first
 flai host upgrade --version 1.2.0   # install that one instead, an earlier one included
+flai host autostart enable # start flai host when the machine starts
 flai host stop
 ```
 
 Subcommands:
 
+- [autostart](#flai-host-autostart): Have the machine start flai host when it starts: a systemd user unit on Linux, a LaunchAgent on macOS
 - [check](#flai-host-check): Ask the host whether a newer flai is published than the one it runs
 - [restart](#flai-host-restart): Ask the host to restart serve, the MCP servers, or all of them
 - [start](#flai-host-start): Start flai host in the background, if it is not running; with a process, ask the host to start it
@@ -2490,6 +2492,54 @@ Subcommands:
 - [stop](#flai-host-stop): Stop flai host and every process it runs; with a process, ask the host to stop that one only
 - [upgrade](#flai-host-upgrade): Have the host install the newest flai, or --version a published one, and restart itself and every process it runs on it
 - [versions](#flai-host-versions): Ask the host for the published flai releases, newest first, marking the installed one and the newest
+
+#### flai host autostart
+
+Have the machine start flai host when it starts: a systemd user unit on Linux, a LaunchAgent on macOS.
+
+flai host autostart installs a per-user service that starts flai host when the machine starts, so the host, flai serve, the MCP servers, and the dashboard come back after a restart with no shell (ADR-0390).
+
+On Linux it is the systemd user unit flai-host.service, under $XDG\_CONFIG\_HOME/systemd/user (~/.config by default), enabled with linger so the user manager starts it at boot without a login; a refused linger is reported, and the unit then starts at the first login. With no systemd user manager answering it is refused, naming the step that remains: on WSL that is systemd=true under [boot] in /etc/wsl.conf and wsl --shutdown. On macOS it is the LaunchAgent dev.system-flow.flai-host, which starts at login. Other platforms are refused.
+
+The service runs this flai, its absolute path, as flai host --config with this config file, and with the PATH of the shell that ran enable: run enable again after flai moves or PATH gains a tool's folder. A host the service starts while another holds the address exits 0, so it is not restarted.
+
+Examples:
+
+```bash
+flai host autostart enable    # write the service and start it
+flai host autostart status
+flai host autostart disable   # stop it and remove it; a host started otherwise keeps running
+```
+
+Subcommands:
+
+- [disable](#flai-host-autostart-disable): Stop the flai host service and remove it, leaving a host started otherwise running
+- [enable](#flai-host-autostart-enable): Write the service that starts flai host when the machine starts, and start it
+- [status](#flai-host-autostart-status): Whether the flai host service is installed, enabled, and running, and what it runs
+
+##### flai host autostart disable
+
+Stop the flai host service and remove it, leaving a host started otherwise running.
+
+```text
+flai host autostart disable
+```
+
+##### flai host autostart enable
+
+Write the service that starts flai host when the machine starts, and start it.
+
+```text
+flai host autostart enable
+```
+
+##### flai host autostart status
+
+Whether the flai host service is installed, enabled, and running, and what it runs.
+
+```text
+flai host autostart status
+```
 
 #### flai host check
 
