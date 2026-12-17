@@ -106,6 +106,25 @@ describe('AssistantChat (S-0955)', () => {
 		expect(failure.className).toContain('bg-danger-soft');
 	});
 
+	// S-0996: a message is not held to the reading width; a small indent on the side away from its
+	// author tells the operator's from the assistant's and flai's.
+	it("uses the chat's width, indenting each message only on the side away from its author", () => {
+		show();
+		for (const text of all('chat-text')) {
+			expect(text.className).not.toContain('max-w-prose');
+			expect(text.className).toMatch(/\bmax-w-(full|none)\b/);
+		}
+		const [own, reply, failure] = all('chat-message');
+		expect(own.className).toContain('items-end');
+		expect(own.className).toContain('sm:pl-12');
+		expect(own.className).not.toContain('sm:pr-12');
+		for (const other of [reply, failure]) {
+			expect(other.className).toContain('items-start');
+			expect(other.className).toContain('sm:pr-12');
+			expect(other.className).not.toContain('sm:pl-12');
+		}
+	});
+
 	it('marks the reply being written, and shows it grow', () => {
 		const props = show({
 			messages: [...CONVERSATION, { author: 'assistant', text: 'Look', at: '', provisional: true }]

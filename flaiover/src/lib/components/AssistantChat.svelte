@@ -5,7 +5,8 @@
 	// Below them a box sends a message: Enter sends, Shift+Enter starts a new line. While the gate
 	// refuses, as while a turn runs or the assistant is off, or while a send is in flight, the box
 	// keeps what is typed and Send waits, the gate's reason beside it. The list follows the newest
-	// message unless the operator has scrolled up to read; the page gives the chat its height.
+	// message unless the operator has scrolled up to read; the page gives the chat its height. A
+	// message takes the chat's width but for a small indent on the side away from its author (S-0996).
 	// Under the box the operator may allow the assistant, for the turn that answers this message
 	// alone, a permission that is off in its settings (S-0970): what each does and what can go wrong
 	// beside its tick, the ticks cleared once the message is taken and when another conversation is
@@ -125,8 +126,12 @@
 		{:else}
 			<ol class="space-y-3">
 				{#each messages as m, i (i)}
+					<!-- A message takes the chat's width but for a small indent on the side away from its
+					     author, which is enough to tell the operator's from the rest (S-0996). -->
 					<li
-						class="flex flex-col {m.author === 'operator' ? 'items-end' : 'items-start'}"
+						class="flex flex-col {m.author === 'operator'
+							? 'items-end sm:pl-12'
+							: 'items-start sm:pr-12'}"
 						data-testid="chat-message"
 						data-author={m.author}
 						data-provisional={m.provisional ? 'true' : undefined}
@@ -150,7 +155,7 @@
 						</div>
 						{#if m.author === 'operator'}
 							<p
-								class="mt-0.5 max-w-prose rounded-lg bg-primary-soft px-3 py-2 text-sm whitespace-pre-wrap text-ink"
+								class="mt-0.5 max-w-full rounded-lg bg-primary-soft px-3 py-2 text-sm whitespace-pre-wrap text-ink"
 								data-testid="chat-text"
 							>
 								{m.text}
@@ -158,7 +163,7 @@
 						{:else}
 							<!-- Replies and flai's notices are markdown; raw HTML in them shows as text. -->
 							<div
-								class="prose prose-sm mt-0.5 max-w-prose rounded-lg border px-3 py-2 break-words *:first:mt-0 *:last:mb-0 {m.author ===
+								class="prose prose-sm mt-0.5 max-w-none rounded-lg border px-3 py-2 break-words *:first:mt-0 *:last:mb-0 {m.author ===
 								'flai'
 									? 'border-danger bg-danger-soft'
 									: 'border-line bg-raised'}"
