@@ -6,7 +6,7 @@ status: open
 count: 2
 first_reported: 2026-12-12T21:15:56Z
 last_reported: 2026-12-14T06:11:52Z
-updated: 2026-12-14T06:11:52Z
+updated: 2026-12-17T08:26:38Z
 usage:
   strategic:
     - kind: analyzer
@@ -48,3 +48,5 @@ The four sites, read today at fcacd2838: flai/internal/serve/checks.go line 298,
 ## Remediation
 
 Found by the analysis in [2026-12-14-all.md](../analysis/2026-12-14-all.md).
+
+Story S-0995 remediates this issue, created from it at 2026-12-17T08:26:38Z.
