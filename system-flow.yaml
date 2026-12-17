@@ -218,3 +218,4 @@ roles:
   assistant:
     permissions:
       run_scripts: true
+      run_commands: true
