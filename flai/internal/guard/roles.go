@@ -236,7 +236,7 @@ func (h held) shellWrite(line string) (call, what, why, needs string) {
 			switch why := h.edit(file); {
 			case why == "":
 			case setting != "":
-				return call, what, "this writes " + file + ", which needs " + setting + ", which is off", setting
+				return call, what, "this writes " + file + ", which needs " + setting + ", " + h.isOff(setting), setting
 			default:
 				return call, what, "this writes " + file + ", and " + why, ""
 			}
@@ -369,11 +369,27 @@ func (h held) judge(es []entry, names func(string) bool, holds func(e roles.Call
 	}
 	switch {
 	case len(offs) > 0:
-		return "it needs " + offs[0] + ", which is off", offs[0]
+		return "it needs " + offs[0] + ", " + h.isOff(offs[0]), offs[0]
 	case len(unmet) > 0:
 		return "it may make it only under " + strings.Join(unmet, ", or "), ""
 	}
 	return noSuchCall, ""
+}
+
+// isOff says that setting, one that would allow a call, is off. A role's own,
+// roles.<name>.permissions.<p>, it says is off in the manifest the guard read
+// it from, or off as the project's manifest could not be read while the
+// guard has no root, so that a refusal shows at once a manifest other than
+// the one the operator turned it on in (I-0500); the orchestrator's
+// orchestration.permissions it says as before.
+func (h held) isOff(setting string) string {
+	switch _, owner, _ := roles.ParseSetting(setting); {
+	case owner == "" || owner == roles.Orchestrator:
+		return "which is off"
+	case h.g.Root == "":
+		return "which is off, as the project's manifest could not be read"
+	}
+	return "which is off in " + filepath.Join(h.g.Root, manifest.File)
 }
 
 // underText is the condition cond of the call entry e as a refusal names it:

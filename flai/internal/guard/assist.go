@@ -46,7 +46,7 @@ func (h held) script() (why, needs string) {
 	case needs == "":
 		return "it runs a script from a file, and its role file lets it run none", ""
 	default:
-		return "it runs a script from a file, which needs " + needs + ", which is off", needs
+		return "it runs a script from a file, which needs " + needs + ", " + h.isOff(needs), needs
 	}
 }
 

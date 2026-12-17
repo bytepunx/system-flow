@@ -139,7 +139,7 @@ func TestTheAssistantsPermissionsAllowItsCalls(t *testing.T) {
 		for _, c := range calls {
 			c.Role = RoleAssist
 			v := Decide(assisting(manifest.Permissions{}), c)
-			if v.Outcome != Deny || v.Needs != setting || !strings.Contains(v.Reason, setting+", which is off. Ask the operator for "+name+" in your answer") {
+			if v.Outcome != Deny || v.Needs != setting || !strings.Contains(v.Reason, setting+", which is off in /srv/demo/system-flow.yaml. Ask the operator for "+name+" in your answer") {
 				t.Errorf("%s %s%s while %s is off: %+v", c.Tool, c.Command, c.Args.ID, name, v)
 			}
 			if v := Decide(assisting(with(t, name)), c); v.Outcome != Allow {
@@ -154,6 +154,35 @@ func TestTheAssistantsPermissionsAllowItsCalls(t *testing.T) {
 	all.Allowed = slices.DeleteFunc(all.Allowed, func(p string) bool { return p == manifest.PermitManageDeployments })
 	if v := Decide(all, Call{Role: RoleAssist, Kind: Shell, Command: "flai kluster promote"}); v.Outcome != Deny {
 		t.Error("flai kluster promote passes with every permission but manage_deployments")
+	}
+}
+
+// I-0500: a refusal for a setting of the role's own that is off names the
+// manifest the guard read it from, so that a setting the operator turned on
+// in another one shows at once; with no project read, it says the setting
+// reads as off for that. The orchestrator's settings are said as before.
+func TestARolesSettingThatIsOffNamesItsManifest(t *testing.T) {
+	read := filepath.Join("/srv/demo", manifest.File)
+	unread := assisting(manifest.Permissions{})
+	unread.Root = ""
+	for _, c := range []struct {
+		g       Guard
+		line    string
+		setting string
+		says    string
+	}{
+		{assisting(manifest.Permissions{}), "mkdir -p /srv/app", manifest.PermitRunCommands, ", which is off in " + read + ". "},
+		{assisting(manifest.Permissions{}), "git -C /srv/other commit -m x", manifest.PermitCommitRepos, ", which is off in " + read + ". "},
+		{assisting(manifest.Permissions{}), "bash /tmp/seed.sh", manifest.PermitRunScripts, ", which is off in " + read + ". "},
+		{unread, "mkdir -p /srv/app", manifest.PermitRunCommands, ", which is off, as the project's manifest could not be read. "},
+	} {
+		setting := manifest.AssistantPermissionKey(c.setting)
+		if v := Decide(c.g, Call{Role: RoleAssist, Kind: Shell, Command: c.line}); v.Outcome != Deny || v.Needs != setting || !strings.Contains(v.Reason, setting+c.says) {
+			t.Errorf("%s with root %q: %+v", c.line, c.g.Root, v)
+		}
+	}
+	if got := (held{g: assisting(manifest.Permissions{})}).isOff("orchestration.permissions." + manifest.PermitPublish); got != "which is off" {
+		t.Errorf("the orchestrator's setting: %q", got)
 	}
 }
 
