@@ -3,15 +3,36 @@ id: T-4143
 type: task
 nature: feature
 title: File, bump, and list issues in the host's system-flow project with flai issue --upstream
-status: backlog
+status: done
 parent: S-0978
 owner: alex
 created: 2026-12-16T16:15:48Z
-updated: 2026-12-16T16:15:48Z
-transitions: []
+updated: 2026-12-16T21:43:05Z
+transitions:
+  - to: ready
+    at: 2026-12-16T21:31:25Z
+    by: system-flow
+  - to: in-progress
+    at: 2026-12-16T21:31:25Z
+    by: system-flow
+  - to: done
+    at: 2026-12-16T21:43:05Z
+    by: agent-S-0978
 stream: S-0978
 tags: [cli]
-touches: [flai/internal/serve/upstream.go, flai/internal/serve/upstream_test.go, flai/cmd/issue.go, flai/cmd/issue_test.go, flai/internal/issues/issues.go, flai/internal/issues/issues_test.go, flai/internal/issues/record.go, flai/internal/issues/record_test.go, docs/users/flai-reference.md]
+touches: [flai/internal/serve/upstream.go, flai/internal/serve/upstream_test.go, flai/cmd/issue.go, flai/cmd/issue_test.go, flai/internal/issues/issues.go, flai/internal/issues/record.go, flai/internal/issues/record_test.go, docs/users/flai-reference.md, docs/operators/settings.md, flai/cmd/project.go, flai/internal/issues/stories.go]
+usage:
+  source: log
+  seconds: 700
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 2090
+      output: 7969
+      cache_read: 1266182
+      cache_write: 77926
+      cost: 1.0439
 ---
 # T-4143 File, bump, and list issues in the host's system-flow project with flai issue --upstream
 

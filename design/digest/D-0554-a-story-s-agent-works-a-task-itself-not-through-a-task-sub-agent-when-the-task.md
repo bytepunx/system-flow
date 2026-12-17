@@ -2,14 +2,14 @@
 id: D-0554
 title: A story's agent works a task itself, not through a task sub-agent, when the task is a few lines in a file it has already read, since a hand-off would cost more reading than the edit
 kind: decision
-sources: [S-0649, S-0650, S-0653, S-0651, S-0652, S-0671, S-0703, S-0779, S-0730, S-0795, S-0819, S-0827, S-0835, S-0848, S-0854, S-0861, S-0906, S-0910, S-0929, S-0931, S-0932, S-0937, S-0934, S-0938, S-0933, S-0936, S-0939, S-0940, S-0942, S-0968, S-0969, S-0970, S-0971, S-0973, S-0972, S-0974, S-0975, S-0977]
+sources: [S-0649, S-0650, S-0653, S-0651, S-0652, S-0671, S-0703, S-0779, S-0730, S-0795, S-0819, S-0827, S-0835, S-0848, S-0854, S-0861, S-0906, S-0910, S-0929, S-0931, S-0932, S-0937, S-0934, S-0938, S-0933, S-0936, S-0939, S-0940, S-0942, S-0968, S-0969, S-0970, S-0971, S-0973, S-0972, S-0974, S-0975, S-0977, S-0976]
 topics: [delegation, code, testing]
 paths: [design/conventions/delegation.md]
 date: 2026-11-10
 status: active
 absorbed_by: ""
 asked_again: []
-cited: [S-0942, S-0969, S-0971, S-0973, TH-1339]
+cited: [S-0942, S-0969, S-0971, S-0973, S-0976, TH-1339]
 ---
 
 # D-0554 A story's agent works a task itself, not through a task sub-agent, when the task is a few lines in a file it has already read, since a hand-off would cost more reading than the edit
@@ -136,4 +136,6 @@ S-0975, which made each turn of the assistant follow its current role file and p
 
 S-0977, which wrote down that the operator works through flaiover (ADR-0385) in six tasks of two layers, worked the four tasks of its second layer itself and gave only the search of T-4138 to explorers, from its Decisions (`wip/archive/agents/S-0977.md`): "The layer 2 tasks are a few sentences each in files already read, so the story's agent writes them itself rather than handing each to a sub-agent."
 
-Sources: S-0649, S-0650, S-0653, S-0651, S-0652, S-0671, S-0703, S-0779, S-0730, S-0795, S-0819, S-0827, S-0835, S-0848, S-0854, S-0861, S-0906, S-0910, S-0929, S-0931, S-0932, S-0937, S-0934, S-0938, S-0933, S-0936, S-0939, S-0940, S-0942, S-0968, S-0969, S-0970, S-0971, S-0973, S-0972, S-0974, S-0975, S-0977 (`wip/archive/agents/<story>.md`, Decisions).
+S-0976, which let the operator's assistant commit, tag, and publish a package in other repositories (ADR-0386) in seven tasks of five layers, split the work and cited this entry, from its Decisions (`wip/archive/agents/S-0976.md`): "T-4135 and T-4136 were worked by the story's agent, each alone in its layer over files already read (D-0554); layers 2 and 3 went to task sub-agents."
+
+Sources: S-0649, S-0650, S-0653, S-0651, S-0652, S-0671, S-0703, S-0779, S-0730, S-0795, S-0819, S-0827, S-0835, S-0848, S-0854, S-0861, S-0906, S-0910, S-0929, S-0931, S-0932, S-0937, S-0934, S-0938, S-0933, S-0936, S-0939, S-0940, S-0942, S-0968, S-0969, S-0970, S-0971, S-0973, S-0972, S-0974, S-0975, S-0977, S-0976 (`wip/archive/agents/<story>.md`, Decisions).

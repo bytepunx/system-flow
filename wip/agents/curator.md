@@ -1,9 +1,9 @@
 ---
 kind: curator
-accrued_cost: 552.8555
-accrued_seconds: 93301
-tasks_completed: 402
-last_run: 2026-12-16T16:50:07Z
+accrued_cost: 554.5309
+accrued_seconds: 93531
+tasks_completed: 403
+last_run: 2026-12-16T17:54:57Z
 ---
 
 # Curator activity
@@ -3226,3 +3226,11 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: D-0554
 - Seconds: 246
 - Cost: 0.9035 USD, estimated
+
+### 2026-12-16T17:54:57Z
+
+- Summary: I wrote D-0759 (flai guard's `gitFlags` table must list each git flag that takes a value) and merged S-0976 into D-0554 and D-0689, leaving out its other decisions because ADR-0386 already states them or they are planning notes; I absorbed none, after searching the design for every active entry's title but comparing only the closest matches with its text, and `flai digest compact` compacted none.
+- Trigger: accepted S-0976
+- Items: D-0554, D-0689, D-0759
+- Seconds: 230
+- Cost: 1.6754 USD, estimated

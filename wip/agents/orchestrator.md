@@ -1,9 +1,9 @@
 ---
 kind: orchestrator
-accrued_cost: 2473.9759
-accrued_seconds: 1617906
-tasks_completed: 5460
-last_run: 2026-12-16T17:51:18Z
+accrued_cost: 2475.4309
+accrued_seconds: 1618161
+tasks_completed: 5472
+last_run: 2026-12-17T03:11:47Z
 ---
 
 # Orchestrator activity
@@ -38261,6 +38261,90 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Seconds: 114
 - Cost: 0.3926 USD, estimated
 
+### 2026-12-16T17:51:53Z
+
+- Summary: Published S-0976 under the threshold policy: 1 accepted story unreleased, at the count threshold of 1 (value 100 USD a week, threshold 1000). Released flai 1.125.1 to 1.126.0 (tag flai/v1.126.0) and the template 1.1.82 to 1.1.83 (system-flow-template v1.1.83, 8958ba5), pushed, no warnings
+- Items: S-0976
+- Seconds: 35
+- Cost: 0.1272 USD, estimated
+
+### 2026-12-16T17:52:14Z
+
+- Summary: S-0976 is accepted and released. The assistant can now commit and tag in other repositories and publish npm packages, once you turn on a permission for each.
+- Items: none
+- Seconds: 21
+- Cost: 0.1570 USD, estimated
+
+### 2026-12-16T17:52:37Z
+
+- Summary: Published nothing for release-due S-0976: its acceptance commit b33464f5e is already covered by the release commit 0f862c540 (flai 1.126.0, tag flai/v1.126.0, and template 1.1.83), and main is level with origin/main as last fetched. release_evaluate under threshold: not met, count 0 of 1, value 0 of 1000 USD, nothing pending. A git fetch --dry-run was refused by flai guard, since the orchestrator runs only git's reads, and was not retried.
+- Items: S-0976
+- Seconds: 11
+- Cost: 0.0936 USD, estimated
+
+### 2026-12-16T17:52:58Z
+
+- Summary: S-0976 is already released, so I published nothing. Commit `0f862c540`, made 37 seconds after the story's acceptance, published flai 1.126.0 (tag `flai/v1.126.0`) and template 1.1.83.
+- Items: none
+- Seconds: 21
+- Cost: 0.1130 USD, estimated
+
+### 2026-12-16T22:41:14Z
+
+- Summary: Recommended an answer on TH-1500, citing design/adrs/0380-the-operator-s-assistant-acts-for-the-operator-through-flai-each-action-that.md § 4. What stays out of its reach
+- Items: S-0978
+- Seconds: 24
+- Cost: 0.1520 USD, estimated
+
+### 2026-12-16T22:41:32Z
+
+- Summary: Recommended on TH-1500 that the operator confirm the three choices S-0978 is built on (flai issue --upstream, system-flow found by the manifest's repo, the issue left uncommitted until the next acceptance), so ADR-0387 can be accepted. Posted as a recommendation, not an answer, since no accepted ADR or design section records choices 1 and 2; source ADR-0380 § 4. No policy figure applies: it is a design decision.
+- Items: S-0978
+- Seconds: 18
+- Cost: 0.0406 USD, estimated
+
+### 2026-12-16T22:41:54Z
+
+- Summary: S-0978 needs your confirmation on TH-1500 before it can go to review. I recommended there that you confirm all three choices as built. I didn't answer for you, because no accepted ADR or design section records the first two.
+- Items: none
+- Seconds: 22
+- Cost: 0.1912 USD, estimated
+
+### 2026-12-17T03:09:33Z
+
+- Summary: Answered TH-1499, citing design/digest/D-0760-plan-for-s-0978-four-tasks-in-three-layers-filing-through-flai-issue-upstream.md
+- Items: S-0978
+- Seconds: 19
+- Cost: 0.1057 USD, estimated
+
+### 2026-12-17T03:09:57Z
+
+- Summary: Settled S-0978's plan on TH-1499 under plan_backlog_stories: the operator confirmed all three choices (D-0760), so I approved the plan and resolved the thread. S-0978 still waits on TH-1500, where agent-S-0978 asked the same three choices: my recommendation there is the operator's to confirm, or flai serve's after confirm_after, 48h.
+- Items: S-0978
+- Seconds: 24
+- Cost: 0.0358 USD, estimated
+
+### 2026-12-17T03:10:21Z
+
+- Summary: S-0978's plan is settled, but the story still can't move to review until you confirm TH-1500.
+- Items: none
+- Seconds: 24
+- Cost: 0.2022 USD, estimated
+
+### 2026-12-17T03:11:21Z
+
+- Summary: Read the operator's confirmation on TH-1500 of the three choices S-0978 is built on (D-0761). No reply or change was needed: flai serve restarted agent-S-0978 on it, which ticked criterion 7 and goes on to accept ADR-0387 and move S-0978 to review. TH-1500 is left for agent-S-0978, its opener, to resolve. No policy figure applies.
+- Items: S-0978
+- Seconds: 10
+- Cost: 0.0987 USD, estimated
+
+### 2026-12-17T03:11:47Z
+
+- Summary: You confirmed the three choices on TH-1500, so S-0978 can move on to review. I changed nothing, because the confirmation itself is the answer its agent was waiting for.
+- Items: none
+- Seconds: 26
+- Cost: 0.1380 USD, estimated
+
 ## Refusals
 
 ### 2026-10-06T22:33:18Z
@@ -39136,4 +39220,9 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 ### 2026-12-16T11:23:41Z
 
 - Call: `git ls-remote origin refs/heads/main refs/tags/flai/v1.125.0`
+- Needs: none
+
+### 2026-12-16T17:52:29Z
+
+- Call: `git fetch --dry-run`
 - Needs: none

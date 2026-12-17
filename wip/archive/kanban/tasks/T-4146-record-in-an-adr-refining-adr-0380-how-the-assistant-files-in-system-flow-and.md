@@ -3,16 +3,37 @@ id: T-4146
 type: task
 nature: feature
 title: Record in an ADR refining ADR-0380 how the assistant files in system-flow, and describe it in the design and the user guide
-status: backlog
+status: done
 parent: S-0978
 owner: alex
 created: 2026-12-16T16:16:19Z
-updated: 2026-12-16T16:16:19Z
-transitions: []
+updated: 2026-12-16T22:14:44Z
+transitions:
+  - to: ready
+    at: 2026-12-16T22:13:25Z
+    by: agent-S-0978
+  - to: in-progress
+    at: 2026-12-16T22:13:25Z
+    by: agent-S-0978
+  - to: done
+    at: 2026-12-16T22:14:44Z
+    by: agent-S-0978
 stream: S-0978
 tags: [cli]
-touches: [design/adrs/README.md, design/system/strategic-agents.md, design/system/continuous-improvement.md, design/system/flai-cli.md, docs/users/flai.md, template/CHANGELOG.md]
+touches: [design/adrs/README.md, design/system/strategic-agents.md, design/system/continuous-improvement.md, design/system/flai-cli.md, docs/users/flai.md, template/CHANGELOG.md, design/adrs/0387-the-operator-s-assistant-files-a-gap-in-flai-or-flaiover-in-the-system-flow.md]
 after: [T-4144, T-4145]
+usage:
+  source: log
+  seconds: 79
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 2568
+      output: 9788
+      cache_read: 1555214
+      cache_write: 95714
+      cost: 1.2822
 ---
 # T-4146 Record in an ADR refining ADR-0380 how the assistant files in system-flow, and describe it in the design and the user guide
 

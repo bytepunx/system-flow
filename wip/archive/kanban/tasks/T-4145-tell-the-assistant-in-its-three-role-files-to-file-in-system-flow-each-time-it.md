@@ -3,16 +3,37 @@ id: T-4145
 type: task
 nature: feature
 title: Tell the assistant in its three role files to file in system-flow each time it sends the operator to a shell
-status: backlog
+status: done
 parent: S-0978
 owner: alex
 created: 2026-12-16T16:16:07Z
-updated: 2026-12-16T16:16:07Z
-transitions: []
+updated: 2026-12-16T22:13:18Z
+transitions:
+  - to: ready
+    at: 2026-12-16T21:48:14Z
+    by: agent-S-0978
+  - to: in-progress
+    at: 2026-12-16T21:48:14Z
+    by: agent-S-0978
+  - to: done
+    at: 2026-12-16T22:13:18Z
+    by: agent-S-0978
 stream: S-0978
 tags: [cli]
 touches: [flai/internal/roles/baseline/assistant.md, design/workflows/roles/assistant.md, template/root/design/workflows/roles/assistant.md, flai/internal/roles/baseline_test.go]
 after: [T-4143]
+usage:
+  source: log
+  seconds: 1504
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 1739
+      output: 6628
+      cache_read: 1053032
+      cache_write: 64808
+      cost: 0.8682
 ---
 # T-4145 Tell the assistant in its three role files to file in system-flow each time it sends the operator to a shell
 

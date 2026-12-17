@@ -3,14 +3,30 @@ id: S-0978
 type: story
 nature: feature
 title: The assistant files an issue in system-flow when it has to send the operator to a shell, from whichever project it is working in
-status: backlog
+status: done
 owner: alex
 created: 2026-12-16T16:07:57Z
-updated: 2026-12-16T21:28:36Z
-transitions: []
+updated: 2026-12-17T03:27:17Z
+transitions:
+  - to: ready
+    at: 2026-12-16T21:28:47Z
+    by: alex
+  - to: in-progress
+    at: 2026-12-16T21:28:52Z
+    by: agent-S-0978
+  - to: review
+    at: 2026-12-17T03:24:43Z
+    by: agent-S-0978
+  - to: done
+    at: 2026-12-17T03:27:17Z
+    by: alex
+blocked:
+  - from: 2026-12-16T22:40:25Z
+    until: 2026-12-17T03:10:32Z
+    reason: awaiting the operator on TH-1500
 tags: [cli]
 topics: [assistant, conventions]
-touches: [flai/internal/roles/baseline/assistant.md, design/workflows/roles/assistant.md, template/root/design/workflows/roles/assistant.md, design/adrs/README.md, design/system/strategic-agents.md, design/system/continuous-improvement.md, docs/users/flai.md, template/CHANGELOG.md, flai/internal/serve/upstream.go, flai/internal/serve/upstream_test.go, flai/cmd/issue.go, flai/cmd/issue_test.go, flai/internal/issues/issues.go, flai/internal/issues/issues_test.go, flai/internal/issues/record.go, flai/internal/issues/record_test.go, docs/users/flai-reference.md, flai/internal/guard/assist.go, flai/internal/guard/assist_test.go, flai/internal/guard/roles.go, flai/internal/guard/roles_test.go, flai/internal/roles/baseline_test.go, design/system/flai-cli.md]
+touches: [flai/internal/roles/baseline/assistant.md, design/workflows/roles/assistant.md, template/root/design/workflows/roles/assistant.md, design/adrs/README.md, design/system/strategic-agents.md, design/system/continuous-improvement.md, docs/users/flai.md, template/CHANGELOG.md, flai/internal/serve/upstream.go, flai/internal/serve/upstream_test.go, flai/cmd/issue.go, flai/cmd/issue_test.go, flai/internal/issues/issues.go, flai/internal/issues/record.go, flai/internal/issues/record_test.go, docs/users/flai-reference.md, flai/internal/guard/assist_test.go, flai/internal/guard/roles.go, flai/internal/roles/baseline_test.go, design/system/flai-cli.md, docs/operators/settings.md, flai/cmd/project.go, flai/internal/issues/stories.go, flai/cmd/guard.go, flai/cmd/guard_test.go, flai/internal/guard/elsewhere.go, flai/internal/guard/guard.go, flai/internal/guard/guard_refusals.go, design/adrs/0387-the-operator-s-assistant-files-a-gap-in-flai-or-flaiover-in-the-system-flow.md, design/issues/I-0498-flai-test-does-not-report-an-environment-variable-flai-newly-reads-that-docs.md, design/issues/summary.md]
 after: [S-0976, S-0977]
 agent:
   harness: claude-code
@@ -18,9 +34,22 @@ agent:
   config:
     effort: high
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 5149
+  priced_by: harness
+  turns:
+    - day: 2026-12-16
+      test_runs: 5
+      work: 50
+    - day: 2026-12-17
+      work: 13
+  models:
+    - model: claude-opus-5-5
+      input: 22645
+      output: 86324
+      cache_read: 13715800
+      cache_write: 844124
+      cost: 11.3083
   strategic:
     - kind: planner
       seconds: 566
@@ -39,15 +68,15 @@ usage:
           cache_write: 239399
           cost: 3.6537
     - kind: orchestrator
-      seconds: 116
+      seconds: 211
       estimated: true
       models:
         - model: claude-opus-5-5
-          input: 27
-          output: 230
-          cache_read: 1588020
-          cache_write: 141193
-          cost: 0.6194
+          input: 59
+          output: 520
+          cache_read: 2521331
+          cache_write: 413343
+          cost: 1.0522
 cost_of_delay:
   inputs:
     penalty_per_week: 50
@@ -74,13 +103,13 @@ When the operator's assistant cannot do what it was asked because flai or flaiov
 
 ## Acceptance criteria
 
-- [ ] When the assistant, asked in any project on the host, has to tell the operator to do by hand something flai or flaiover could do, it files an issue in the system-flow project in the same turn, and its answer names the issue by its ID and project.
-- [ ] When system-flow already has an open issue for the same gap, that issue is bumped with the new occurrence and no second one is opened.
-- [ ] The issue says what the operator asked for, what the assistant could not do and why, what the operator had to do instead, and which project it came from. It holds no secret, no customer data, and nothing copied from the other project's files.
-- [ ] The assistant files nothing for a permission that is only off, for a step a document keeps in a shell for a reason, or for a gap that is the other project's own to fix.
-- [ ] Where the host has no system-flow project to file in, the assistant's answer says that the gap was not recorded and gives the text of the issue. It files it in no other project instead.
-- [ ] Filing in system-flow opens no other write to the assistant in a project that is not its own: `flai guard` still refuses it the rest, and a test shows it.
-- [ ] The three copies of the assistant's role file carry the instruction and stay equal, an ADR refining ADR-0380 records the decision, and `design/system/strategic-agents.md`, `design/system/continuous-improvement.md`, and `docs/users/flai.md` describe it.
+- [x] When the assistant, asked in any project on the host, has to tell the operator to do by hand something flai or flaiover could do, it files an issue in the system-flow project in the same turn, and its answer names the issue by its ID and project.
+- [x] When system-flow already has an open issue for the same gap, that issue is bumped with the new occurrence and no second one is opened.
+- [x] The issue says what the operator asked for, what the assistant could not do and why, what the operator had to do instead, and which project it came from. It holds no secret, no customer data, and nothing copied from the other project's files.
+- [x] The assistant files nothing for a permission that is only off, for a step a document keeps in a shell for a reason, or for a gap that is the other project's own to fix.
+- [x] Where the host has no system-flow project to file in, the assistant's answer says that the gap was not recorded and gives the text of the issue. It files it in no other project instead.
+- [x] Filing in system-flow opens no other write to the assistant in a project that is not its own: `flai guard` still refuses it the rest, and a test shows it.
+- [x] The three copies of the assistant's role file carry the instruction and stay equal, an ADR refining ADR-0380 records the decision, and `design/system/strategic-agents.md`, `design/system/continuous-improvement.md`, and `docs/users/flai.md` describe it.
 
 ## Tasks
 - T-4143 File, bump, and list issues in the host's system-flow project with flai issue --upstream

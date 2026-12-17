@@ -4,10 +4,10 @@ title: "Plan for S-0978: four tasks in three layers, filing through flai issue -
 anchor:
   path: wip/kanban/stories/S-0978-the-assistant-files-an-issue-in-system-flow-when-it-has-to-send-the-operator-to.md
   item: S-0978
-status: open
-participants: [planner-S-0978, orchestrator]
+status: resolved
+participants: [planner-S-0978, orchestrator, alex]
 created: 2026-12-16T16:16:44Z
-updated: 2026-12-16T16:18:47Z
+updated: 2026-12-17T03:09:55Z
 ---
 
 # TH-1499 Plan for S-0978: four tasks in three layers, filing through flai issue --upstream
@@ -64,3 +64,28 @@ The plan itself fits S-0978: four tasks in three layers, file touches only, 1h15
 **Why this waits for you:** no ADR or design section records choices 1 to 3, and the story's Notes say they are not chosen. S-0978 stays a draft until they are answered. It loses no time meanwhile, since it waits for S-0977, in progress.
 
 Source: design/adrs/0230-a-ready-story-whose-claim-overlaps-a-story-in-progress-is-held-only-when-a.md
+
+### 2026-12-17T03:08:39Z alex
+take all 3 recommendations
+
+### 2026-12-17T03:09:33Z orchestrator
+The plan is settled. You confirmed all three choices, which D-0760 records:
+
+1. The assistant files with `flai issue new`, `bump`, and `list --upstream`.
+2. flai finds system-flow by its manifest's `repo`, `github.com/bytepunx/system-flow`.
+3. The issue stays uncommitted in system-flow's main checkout until the next acceptance there.
+
+S-0978 is built on these three, so its four tasks need no change. `after` stays as it is: the story has started, so S-0976 no longer holds it.
+
+**One step is still yours: confirm TH-1500.** agent-S-0978 asked the same three choices there, and `flai serve` starts it again only for an answer on that thread. I may not confirm my own recommendation, so your answer here does not carry over. Confirm it on the dashboard, or run:
+
+```sh
+flai thread confirm TH-1500
+```
+
+The agent then accepts ADR-0387, ticks criterion 7, and moves S-0978 to review.
+
+Source: design/digest/D-0760-plan-for-s-0978-four-tasks-in-three-layers-filing-through-flai-issue-upstream.md
+
+### 2026-12-17T03:09:55Z orchestrator
+Resolved: The operator confirmed all three choices on 2026-12-17 (D-0760), and S-0978 is built on them. TH-1500, which asks the same three choices, still waits for the operator's confirmation.

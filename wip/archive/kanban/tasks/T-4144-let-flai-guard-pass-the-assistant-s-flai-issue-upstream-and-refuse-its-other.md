@@ -3,16 +3,37 @@ id: T-4144
 type: task
 nature: feature
 title: Let flai guard pass the assistant's flai issue --upstream and refuse its other flai writes aimed at another project's checkout
-status: backlog
+status: done
 parent: S-0978
 owner: alex
 created: 2026-12-16T16:15:59Z
-updated: 2026-12-16T16:15:59Z
-transitions: []
+updated: 2026-12-16T22:13:08Z
+transitions:
+  - to: ready
+    at: 2026-12-16T21:48:14Z
+    by: agent-S-0978
+  - to: in-progress
+    at: 2026-12-16T21:48:14Z
+    by: agent-S-0978
+  - to: done
+    at: 2026-12-16T22:13:07Z
+    by: agent-S-0978
 stream: S-0978
 tags: [cli]
-touches: [flai/internal/guard/assist.go, flai/internal/guard/assist_test.go, flai/internal/guard/roles.go, flai/internal/guard/roles_test.go]
+touches: [flai/internal/guard/assist_test.go, flai/internal/guard/roles.go, docs/users/flai-reference.md, flai/cmd/guard.go, flai/cmd/guard_test.go, flai/internal/guard/elsewhere.go, flai/internal/guard/guard.go, flai/internal/guard/guard_refusals.go]
 after: [T-4143]
+usage:
+  source: log
+  seconds: 1493
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 1739
+      output: 6628
+      cache_read: 1053032
+      cache_write: 64808
+      cost: 0.8682
 ---
 # T-4144 Let flai guard pass the assistant's flai issue --upstream and refuse its other flai writes aimed at another project's checkout
 
