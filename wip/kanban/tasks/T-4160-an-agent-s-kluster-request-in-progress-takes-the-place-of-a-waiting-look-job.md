@@ -3,12 +3,18 @@ id: T-4160
 type: task
 nature: remediation
 title: An agent's kluster request in progress takes the place of a waiting look job, and a teardown is answered only with a teardown or a running job
-status: backlog
+status: in-progress
 parent: S-0993
 owner: alex
 created: 2026-12-17T08:31:08Z
-updated: 2026-12-17T08:31:08Z
-transitions: []
+updated: 2026-12-17T11:44:35Z
+transitions:
+  - to: ready
+    at: 2026-12-17T11:44:35Z
+    by: agent-S-0993
+  - to: in-progress
+    at: 2026-12-17T11:44:35Z
+    by: agent-S-0993
 stream: S-0993
 tags: [flai, serve, kluster]
 touches: [flai/internal/serve/kluster_requests.go, flai/internal/serve/kluster_requests_test.go]

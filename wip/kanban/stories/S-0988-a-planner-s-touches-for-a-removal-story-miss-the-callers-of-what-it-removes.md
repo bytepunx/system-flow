@@ -6,7 +6,7 @@ title: A planner's touches for a removal story miss the callers of what it remov
 status: in-progress
 owner: alex
 created: 2026-12-17T08:26:30Z
-updated: 2026-12-17T10:47:25Z
+updated: 2026-12-17T11:40:42Z
 transitions:
   - to: ready
     at: 2026-12-17T08:34:12Z
@@ -24,20 +24,26 @@ agent:
     effort: high
 usage:
   source: log
-  seconds: 1432
+  seconds: 3191
   estimated: true
   priced_by: estimate
   turns:
     - day: 2026-12-17
       test_runs: 2
-      work: 32
+      work: 46
+  subagents:
+    - type: general-purpose
+      runs: 2
+      calls: 31
+      cost: 0.5426
+      last: 2026-12-17T11:12:04Z
   models:
     - model: claude-opus-5-5
-      input: 72
-      output: 398
-      cache_read: 7672855
-      cache_write: 271248
-      cost: 3.2163
+      input: 168
+      output: 920
+      cache_read: 13088579
+      cache_write: 499640
+      cost: 5.5038
   strategic:
     - kind: planner
       seconds: 71
@@ -90,8 +96,8 @@ finalized:
 This story remediates [I-0469](../../../design/issues/I-0469-a-planner-s-touches-for-a-removal-story-miss-the-callers-of-what-it-removes.md), "A planner's touches for a removal story miss the callers of what it removes". The issue recommends no solution yet: propose one from its instances before building it.
 
 ## Acceptance criteria
-- [ ] The cause I-0469 describes no longer occurs, with a test that reproduces it where one fits
-- [ ] I-0469 is closed with `flai issue close I-0469 --reason` saying what fixed it
+- [x] The cause I-0469 describes no longer occurs, with a test that reproduces it where one fits
+- [x] I-0469 is closed with `flai issue close I-0469 --reason` saying what fixed it
 
 ## Tasks
 - T-4188 storygit lists the tracked files that name a word, outside the folders flai writes

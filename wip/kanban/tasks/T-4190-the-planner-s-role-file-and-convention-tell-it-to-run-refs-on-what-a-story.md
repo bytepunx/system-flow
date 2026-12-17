@@ -3,11 +3,11 @@ id: T-4190
 type: task
 nature: improvement
 title: The planner's role file and convention tell it to run --refs on what a story removes or renames
-status: in-progress
+status: done
 parent: S-0988
 owner: alex
 created: 2026-12-17T08:33:46Z
-updated: 2026-12-17T11:11:38Z
+updated: 2026-12-17T11:32:02Z
 transitions:
   - to: ready
     at: 2026-12-17T11:11:38Z
@@ -15,10 +15,25 @@ transitions:
   - to: in-progress
     at: 2026-12-17T11:11:38Z
     by: agent-S-0988
+  - to: done
+    at: 2026-12-17T11:32:02Z
+    by: agent-S-0988
 stream: S-0988
 tags: [flai, planning, template]
 touches: [design/workflows/roles/planner.md, template/root/design/workflows/roles/planner.md, flai/internal/roles/baseline/planner.md, flai/internal/roles/start_test.go, design/conventions/strategic-agents.md, template/root/design/conventions/strategic-agents.md, template/CHANGELOG.md]
 after: [T-4189]
+usage:
+  source: log
+  seconds: 1224
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-5
+      input: 43
+      output: 227
+      cache_read: 1405053
+      cache_write: 151724
+      cost: 0.6306
 ---
 # T-4190 The planner's role file and convention tell it to run --refs on what a story removes or renames
 

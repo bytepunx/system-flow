@@ -1,9 +1,9 @@
 ---
 kind: curator
-accrued_cost: 561.3388
-accrued_seconds: 94622
-tasks_completed: 409
-last_run: 2026-12-17T11:02:43Z
+accrued_cost: 562.1162
+accrued_seconds: 94688
+tasks_completed: 410
+last_run: 2026-12-17T11:30:08Z
 ---
 
 # Curator activity
@@ -3282,3 +3282,11 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: none
 - Seconds: 56
 - Cost: 0.9674 USD, estimated
+
+### 2026-12-17T11:30:08Z
+
+- Summary: I wrote D-0766, merged nothing, absorbed nothing, and `flai digest compact` compacted none. D-0766 records S-0981's decision that `flai guard` lets the assistant fetch or pull from this project's path into another clone, unlike a push; the other seven S-0981/I-0499 candidates are already stated by ADR-0388, `design/system/strategic-agents.md`, or `docs/contributors/template.md`, or are planning notes.
+- Trigger: accepted S-0981
+- Items: D-0766
+- Seconds: 66
+- Cost: 0.7774 USD, estimated

@@ -3,10 +3,10 @@ id: S-0992
 type: story
 nature: remediation
 title: flaiover/e2e/board-layout.e2e.ts fails because its faked board answer has no lanes or transitions, which the board has read since S-0753
-status: in-progress
+status: done
 owner: alex
 created: 2026-12-17T08:26:35Z
-updated: 2026-12-17T11:27:07Z
+updated: 2026-12-17T11:45:04Z
 transitions:
   - to: ready
     at: 2026-12-17T08:34:13Z
@@ -14,6 +14,12 @@ transitions:
   - to: in-progress
     at: 2026-12-17T11:27:07Z
     by: agent-S-0992
+  - to: review
+    at: 2026-12-17T11:43:32Z
+    by: agent-S-0992
+  - to: done
+    at: 2026-12-17T11:45:04Z
+    by: orchestrator
 tags: [flaiover, e2e]
 topics: [testing]
 touches: [flaiover/src/lib/board.fixture.ts, flaiover/e2e/board-layout.e2e.ts, flaiover/e2e/project-switcher.e2e.ts, design/issues/I-0480-flaiover-e2e-board-layout-e2e-ts-fails-because-its-faked-board-answer-has-no.md, design/issues/summary.md]
@@ -23,9 +29,20 @@ agent:
   config:
     effort: high
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 993
+  priced_by: harness
+  turns:
+    - day: 2026-12-17
+      ceremony: 1
+      work: 46
+  models:
+    - model: claude-opus-5-5
+      input: 102
+      output: 17440
+      cache_read: 11102898
+      cache_write: 261207
+      cost: 4.6594
   strategic:
     - kind: orchestrator
       seconds: 6
@@ -62,8 +79,8 @@ finalized:
 This story remediates [I-0480](../../../design/issues/I-0480-flaiover-e2e-board-layout-e2e-ts-fails-because-its-faked-board-answer-has-no.md), "flaiover/e2e/board-layout.e2e.ts fails because its faked board answer has no lanes or transitions, which the board has read since S-0753". The issue recommends no solution yet: propose one from its instances before building it.
 
 ## Acceptance criteria
-- [ ] The cause I-0480 describes no longer occurs, with a test that reproduces it where one fits
-- [ ] I-0480 is closed with `flai issue close I-0480 --reason` saying what fixed it
+- [x] The cause I-0480 describes no longer occurs, with a test that reproduces it where one fits
+- [x] I-0480 is closed with `flai issue close I-0480 --reason` saying what fixed it
 
 ## Tasks
 - T-4159 A typed fake /api/board answer built from baselineFlow for the Playwright tests
@@ -92,3 +109,12 @@ Figures:
 
 - Forecast: flai gave 7m from the median of 32 small remediation stories at size 2. Raised to 45m, because the work runs a vite build and Playwright's Chromium twice (to reproduce, then to confirm) and the close-out runs the flaiover tier. Delivery moved later by the same 38m.
 - Cost of delay: 37.50 USD a week, as `flai cod` gives it from the inputs flai set from I-0480 (15m lost per 168h cycle at 150 USD an hour). It stands: nothing in the story argues for another figure.
+
+### Accepted by the orchestrator
+
+- Verified: aac0fc25dfab9e63a762c7f810c1902ebd43ec2e
+- At: 2026-12-17T11:45:04Z
+
+Verdict: pass at aac0fc25dfab9e63a762c7f810c1902ebd43ec2e
+- 1: flaiover/src/lib/board.fixture.ts, flaiover/e2e/board-layout.e2e.ts, flaiover/e2e/project-switcher.e2e.ts
+- 2: design/issues/I-0480-flaiover-e2e-board-layout-e2e-ts-fails-because-its-faked-board-answer-has-no.md, design/issues/summary.md

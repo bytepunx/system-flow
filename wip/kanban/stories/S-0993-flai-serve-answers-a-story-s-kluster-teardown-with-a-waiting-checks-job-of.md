@@ -3,14 +3,17 @@ id: S-0993
 type: story
 nature: remediation
 title: flai serve answers a story's kluster teardown with a waiting checks job of another kind, which a look queued redundantly and later drops unrun, so the agent sent back from review cannot tear its namespace down
-status: ready
+status: in-progress
 owner: alex
 created: 2026-12-17T08:26:36Z
-updated: 2026-12-17T11:28:55Z
+updated: 2026-12-17T11:43:37Z
 transitions:
   - to: ready
     at: 2026-12-17T08:33:41Z
     by: assistant-c-20261217T082810Z-f9ac7c
+  - to: in-progress
+    at: 2026-12-17T11:43:37Z
+    by: agent-S-0993
 tags: [flai, serve, kluster]
 topics: [kluster]
 touches: [flai/internal/serve/kluster_requests.go, flai/internal/serve/kluster_requests_test.go, flai/internal/serve/kluster.go, flai/internal/serve/kluster_test.go, design/system/kluster.md, docs/users/flai.md, design/issues/I-0481-flai-serve-answers-a-story-s-kluster-teardown-with-a-waiting-checks-job-of.md]

@@ -24,7 +24,7 @@ touches: [flai/cmd/touches.go, flai/cmd/touches_test.go, docs/users/flai-referen
 after: [T-4188]
 usage:
   source: log
-  seconds: 409
+  seconds: 412
   estimated: true
   priced_by: estimate
   models:
@@ -33,7 +33,7 @@ usage:
       output: 95
       cache_read: 2525654
       cache_write: 14641
-      cost: 1.0284
+      cost: 1.0289
 ---
 # T-4189 flai touches suggest --refs lists the files that name what a story removes or renames
 

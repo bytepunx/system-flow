@@ -32,7 +32,7 @@ usage:
       output: 89
       cache_read: 2342231
       cache_write: 9342
-      cost: 0.952
+      cost: 0.9525
 ---
 # T-4188 storygit lists the tracked files that name a word, outside the folders flai writes
 

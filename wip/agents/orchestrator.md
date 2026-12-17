@@ -1,9 +1,9 @@
 ---
 kind: orchestrator
-accrued_cost: 2483.8616
-accrued_seconds: 1620514
-tasks_completed: 5537
-last_run: 2026-12-17T11:29:14Z
+accrued_cost: 2484.2641
+accrued_seconds: 1620621
+tasks_completed: 5541
+last_run: 2026-12-17T11:32:25Z
 ---
 
 # Orchestrator activity
@@ -38799,6 +38799,34 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: S-0981
 - Seconds: 81
 - Cost: 0.2748 USD, estimated
+
+### 2026-12-17T11:29:53Z
+
+- Summary: Published S-0981 under the threshold policy (count 1 of threshold 1; value 100 of 1000 USD/week): flai 1.127.5 → 1.127.6 (tag flai/v1.127.6), template 1.1.84 → 1.1.85 (system-flow-template v1.1.85, 98ef892), pushed.
+- Items: S-0981
+- Seconds: 39
+- Cost: 0.0364 USD, estimated
+
+### 2026-12-17T11:30:28Z
+
+- Summary: I accepted S-0981 at commit `d5de2b1` and published it under the threshold release policy. I was started only for this story, and that work is finished.
+- Items: none
+- Seconds: 35
+- Cost: 0.1988 USD, estimated
+
+### 2026-12-17T11:31:59Z
+
+- Summary: Release-due after S-0981: release_evaluate under threshold (value 1000 USD or count 1) is not met: count 0, value 0, nothing accepted and unreleased, so S-0981 is already covered by a release. Did not publish.
+- Items: S-0981
+- Seconds: 7
+- Cost: 0.0835 USD, estimated
+
+### 2026-12-17T11:32:25Z
+
+- Summary: I didn't publish a release for S-0981, because nothing is waiting to be released.
+- Items: none
+- Seconds: 26
+- Cost: 0.0838 USD, estimated
 
 ## Refusals
 

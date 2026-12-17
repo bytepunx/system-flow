@@ -3,16 +3,37 @@ id: T-4193
 type: task
 nature: improvement
 title: Close I-0469 naming flai touches suggest --refs and the planner's guidance
-status: backlog
+status: done
 parent: S-0988
 owner: alex
 created: 2026-12-17T08:33:57Z
-updated: 2026-12-17T08:33:57Z
-transitions: []
+updated: 2026-12-17T11:40:38Z
+transitions:
+  - to: ready
+    at: 2026-12-17T11:40:30Z
+    by: agent-S-0988
+  - to: in-progress
+    at: 2026-12-17T11:40:30Z
+    by: agent-S-0988
+  - to: done
+    at: 2026-12-17T11:40:38Z
+    by: agent-S-0988
 stream: S-0988
 tags: [flai, issues]
 touches: [design/issues/I-0469-a-planner-s-touches-for-a-removal-story-miss-the-callers-of-what-it-removes.md, design/issues/summary.md]
 after: [T-4190, T-4191]
+usage:
+  source: log
+  seconds: 5
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-5
+      input: 4
+      output: 48
+      cache_read: 646289
+      cache_write: 1317
+      cost: 0.2623
 ---
 # T-4193 Close I-0469 naming flai touches suggest --refs and the planner's guidance
 

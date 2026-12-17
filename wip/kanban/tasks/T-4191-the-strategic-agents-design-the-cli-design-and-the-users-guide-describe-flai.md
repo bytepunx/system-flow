@@ -3,11 +3,11 @@ id: T-4191
 type: task
 nature: improvement
 title: The strategic agents design, the CLI design, and the users' guide describe flai touches suggest --refs
-status: in-progress
+status: done
 parent: S-0988
 owner: alex
 created: 2026-12-17T08:33:51Z
-updated: 2026-12-17T11:11:39Z
+updated: 2026-12-17T11:40:11Z
 transitions:
   - to: ready
     at: 2026-12-17T11:11:39Z
@@ -15,10 +15,25 @@ transitions:
   - to: in-progress
     at: 2026-12-17T11:11:39Z
     by: agent-S-0988
+  - to: done
+    at: 2026-12-17T11:40:11Z
+    by: agent-S-0988
 stream: S-0988
 tags: [flai, planning, docs]
 touches: [design/system/strategic-agents.md, design/system/flai-cli.md, docs/users/flai.md]
 after: [T-4189]
+usage:
+  source: log
+  seconds: 1712
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-5
+      input: 37
+      output: 211
+      cache_read: 1879095
+      cache_write: 60571
+      cost: 0.7857
 ---
 # T-4191 The strategic agents design, the CLI design, and the users' guide describe flai touches suggest --refs
 
