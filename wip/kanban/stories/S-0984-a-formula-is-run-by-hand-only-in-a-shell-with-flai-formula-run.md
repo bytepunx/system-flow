@@ -3,11 +3,14 @@ id: S-0984
 type: story
 nature: improvement
 title: A formula is run by hand only in a shell, with flai formula run
-status: backlog
+status: ready
 owner: alex
 created: 2026-12-17T08:26:26Z
-updated: 2026-12-17T14:00:07Z
-transitions: []
+updated: 2026-12-17T14:35:39Z
+transitions:
+  - to: ready
+    at: 2026-12-17T14:34:42Z
+    by: orchestrator
 tags: [flai, flaiover, dashboard]
 topics: [dashboard]
 touches: [flai/internal/hostapi/formulas.go, flai/internal/hostapi/formulas_test.go, flai/internal/hostapi/hostapi.go, flai/internal/hostapi/writes_methods.go, flai/internal/hostapi/writes_test.go, flai/internal/hostapi/guardreads_test.go, flai/internal/guard/guard_tables.go, flaiover/src/lib/server/agent.ts, design/system/flai-cli.md, flaiover/src/routes/api/formulas/+server.ts, flaiover/src/routes/api/formulas/formulas.test.ts, flaiover/src/routes/formulas/+page.svelte, flaiover/src/routes/formulas/formulas.svelte.test.ts, flaiover/src/lib/sitemenu.ts, flaiover/src/lib/sitemenu.test.ts, design/system/flaiover-dashboard.md, docs/users/flaiover.md, docs/users/flai.md, docs/operators/index.md, design/system/strategic-agents.md]
@@ -22,15 +25,21 @@ usage:
   models: []
   strategic:
     - kind: orchestrator
-      seconds: 46
+      seconds: 50
       estimated: true
       models:
         - model: claude-opus-5-5
-          input: 3
-          output: 45
-          cache_read: 313142
-          cache_write: 9618
-          cost: 0.116
+          input: 6
+          output: 77
+          cache_read: 411513
+          cache_write: 23239
+          cost: 0.1565
+        - model: claude-sonnet-5-5
+          input: 1
+          output: 9
+          cache_read: 8938
+          cache_write: 7476
+          cost: 0.0138
 cost_of_delay:
   inputs:
     penalty_per_week: 25
@@ -41,10 +50,10 @@ cost_of_delay:
   at: 2026-12-17T08:33:46Z
 forecast:
   duration: 1h30m
-  delivery: 2026-12-17T18:23:00Z
-  basis: "Its own forecast of 1h30m; 4th in the pull order with an in-progress limit of 2, behind S-0985, S-0994, S-0241, S-0982 and S-0983."
+  delivery: 2026-12-17T17:53:00Z
+  basis: "Its own forecast of 1h30m; 2nd in the pull order with an in-progress limit of 2, behind S-0982, S-0985 and S-0995."
   by: flai
-  at: 2026-12-17T14:00:07Z
+  at: 2026-12-17T14:35:39Z
 finalized:
   by: system-flow
   at: 2026-12-17T08:37:57Z

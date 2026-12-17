@@ -3,11 +3,14 @@ id: S-0983
 type: story
 nature: improvement
 title: Old images, agent cache folders, and a held dashboard port are cleared up only in a shell
-status: backlog
+status: ready
 owner: alex
 created: 2026-12-17T08:26:25Z
-updated: 2026-12-17T14:00:07Z
-transitions: []
+updated: 2026-12-17T14:35:39Z
+transitions:
+  - to: ready
+    at: 2026-12-17T14:34:43Z
+    by: orchestrator
 tags: [cli, dashboard]
 topics: [dashboard, cli, server-side]
 touches: [design/adrs/README.md, flai/cmd/host.go, flai/cmd/host_prune.go, flai/cmd/host_prune_test.go, flai/internal/agentimage/prune.go, flai/internal/agentimage/prune_test.go, docs/users/flai-reference.md, docs/operators/settings.md, flai/internal/hostapi/writes_host.go, flai/internal/hostapi/writes_describe.go, flai/internal/hostapi/writes_test.go, flai/internal/hostapi/guardreads_test.go, flaiover/src/lib/server/agent.ts, flaiover/src/lib/server/agent.test.ts, flaiover/src/routes/api/prune/+server.ts, flaiover/src/routes/api/prune/prune.test.ts, flaiover/src/lib/components/HostCleanup.svelte, flaiover/src/lib/components/HostCleanup.svelte.test.ts, design/components/flaiover/src/lib/components/HostCleanup.examples.json, flaiover/src/lib/components/HostPanel.svelte, flaiover/src/lib/components/HostPanel.svelte.test.ts, flaiover/src/routes/api/dashboard/+server.ts, flaiover/src/routes/api/dashboard/dashboard.test.ts, design/system/flaiover-dashboard.md, design/system/flai-cli.md, docs/users/flai.md, docs/users/flaiover.md, docs/operators/index.md, docs/operators/runbooks/delete.md, docs/operators/runbooks/agent-container.md, design/issues/I-0495-old-images-agent-cache-folders-and-a-held-dashboard-port-are-cleared-up-only-in.md, design/issues/summary.md]
@@ -32,15 +35,21 @@ usage:
           cache_write: 259707
           cost: 5.4069
     - kind: orchestrator
-      seconds: 15
+      seconds: 19
       estimated: true
       models:
         - model: claude-opus-5-5
-          input: 2
-          output: 21
-          cache_read: 177223
-          cache_write: 6344
-          cost: 0.066
+          input: 5
+          output: 53
+          cache_read: 275594
+          cache_write: 19965
+          cost: 0.1065
+        - model: claude-sonnet-5-5
+          input: 1
+          output: 9
+          cache_read: 8937
+          cache_write: 7475
+          cost: 0.0138
 cost_of_delay:
   inputs:
     penalty_per_week: 25
@@ -51,10 +60,10 @@ cost_of_delay:
   at: 2026-12-17T08:37:53Z
 forecast:
   duration: 3h
-  delivery: 2026-12-17T20:22:00Z
-  basis: "Its own forecast of 3h; 3rd in the pull order with an in-progress limit of 2, behind S-0985, S-0994, S-0241 and S-0982."
+  delivery: 2026-12-17T20:38:00Z
+  basis: "Its own forecast of 3h; 3rd in the pull order with an in-progress limit of 2, behind S-0982, S-0985, S-0995 and S-0984."
   by: flai
-  at: 2026-12-17T14:00:07Z
+  at: 2026-12-17T14:35:39Z
 finalized:
   by: system-flow
   at: 2026-12-17T08:38:19Z

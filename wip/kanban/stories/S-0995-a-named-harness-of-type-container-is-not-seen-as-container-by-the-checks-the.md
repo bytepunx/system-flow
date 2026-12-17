@@ -3,11 +3,14 @@ id: S-0995
 type: story
 nature: remediation
 title: A named harness of type container is not seen as container by the checks, the verify job, or the image list, which compare the harness name to container
-status: backlog
+status: ready
 owner: alex
 created: 2026-12-17T08:26:38Z
-updated: 2026-12-17T14:00:07Z
-transitions: []
+updated: 2026-12-17T14:35:39Z
+transitions:
+  - to: ready
+    at: 2026-12-17T14:34:42Z
+    by: orchestrator
 tags: [cli]
 topics: [agents, harness]
 touches: [flai/internal/serve/agents_harness.go, flai/internal/serve/checks.go, flai/internal/serve/checks_test.go, flai/internal/serve/verifyjob_container.go, flai/internal/serve/verifyjob_test.go, flai/internal/agentimage/agentimage.go, flai/internal/agentimage/status_test.go, flai/internal/config/config.go, flai/internal/config/config_test.go, flai/internal/serve/imagejob.go, flai/internal/serve/imagejob_test.go, flai/internal/check/image.go, flai/internal/check/image_test.go, flai/cmd/image.go, flai/cmd/image_test.go, docs/users/flai-reference.md, docs/users/flai.md, docs/operators/runbooks/agent-container.md, design/system/flai-cli.md, design/issues/I-0470-a-named-harness-of-type-container-is-not-seen-as-container-by-the-checks-the.md, design/issues/summary.md]
@@ -32,15 +35,21 @@ usage:
           cache_write: 10861
           cost: 0.2099
     - kind: orchestrator
-      seconds: 125
+      seconds: 130
       estimated: true
       models:
         - model: claude-opus-5-5
-          input: 48
-          output: 506
-          cache_read: 2695451
-          cache_write: 334527
-          cost: 1.0903
+          input: 51
+          output: 538
+          cache_read: 2793822
+          cache_write: 348148
+          cost: 1.1308
+        - model: claude-sonnet-5-5
+          input: 1
+          output: 9
+          cache_read: 8938
+          cache_write: 7476
+          cost: 0.0138
     - kind: analyzer
       seconds: 98
       estimated: true
@@ -67,10 +76,10 @@ cost_of_delay:
   at: 2026-12-17T08:37:23Z
 forecast:
   duration: 1h15m
-  delivery: 2026-12-17T19:15:00Z
-  basis: "Its own forecast of 1h15m; 5th in the pull order with an in-progress limit of 2, behind S-0985, S-0994, S-0241, S-0982, S-0983 and S-0984."
+  delivery: 2026-12-17T15:59:00Z
+  basis: "Its own forecast of 1h15m; 1st in the pull order with an in-progress limit of 2, behind S-0982 and S-0985."
   by: flai
-  at: 2026-12-17T14:00:07Z
+  at: 2026-12-17T14:35:39Z
 finalized:
   by: alex
   at: 2026-12-17T08:27:00Z
