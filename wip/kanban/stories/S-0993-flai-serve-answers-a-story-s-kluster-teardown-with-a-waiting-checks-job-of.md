@@ -6,7 +6,7 @@ title: flai serve answers a story's kluster teardown with a waiting checks job o
 status: backlog
 owner: alex
 created: 2026-12-17T08:26:36Z
-updated: 2026-12-17T08:26:36Z
+updated: 2026-12-17T08:27:04Z
 transitions: []
 tags: []
 agent:
@@ -14,12 +14,14 @@ agent:
   model: claude-opus-5-5
   config:
     effort: high
-draft: true
 cost_of_delay:
   inputs:
     time_lost_per_cycle: 15m
     by: flai
     at: 2026-12-17T08:26:36Z
+finalized:
+  by: alex
+  at: 2026-12-17T08:27:04Z
 ---
 # S-0993 flai serve answers a story's kluster teardown with a waiting checks job of another kind, which a look queued redundantly and later drops unrun, so the agent sent back from review cannot tear its namespace down
 
