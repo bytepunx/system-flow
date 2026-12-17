@@ -209,10 +209,11 @@ func (l *launcher) curate(ctx context.Context, cfg AgentConfig, agent *manifest.
 	}
 	spec, keys, err := l.startOf(on.cfg, run, adapter, name, harness.Request{Role: conventions.RoleCurate, Since: since, Root: l.entry.Root, Project: l.entry.Key, Agent: on.agent,
 		Name: run.Agent, Flai: cfg.Flai, Session: run.Session})
-	if w := (*imageWait)(nil); errors.As(err, &w) {
-		// held for its image job, with what started it, and made again once
-		// the job ends (holdImage, S-0751): no failure is recorded
-		l.holdImage(ctx, run, w, func(ctx context.Context) bool {
+	if w := startWait(nil); errors.As(err, &w) {
+		// held for its image job or the project's HTTP MCP server, with what
+		// started it, and made again once the wait is over (holdFor, S-0751,
+		// I-0476): no failure is recorded
+		l.holdFor(ctx, run, w, func(ctx context.Context) bool {
 			_, held := l.curate(ctx, cfg, agent, since, trigger, resetAt)
 			return held != nil
 		})

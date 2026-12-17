@@ -666,3 +666,63 @@ func TestAnOrchestratorOnTheContainerHarnessIsStartedInAContainerOfItsRole(t *te
 		t.Errorf("the start request's reasons: %q", req.Reasons)
 	}
 }
+
+// I-0476: an orchestrator start on a harness that reaches flai's MCP server
+// over HTTP, made while the project's server is not running yet, as in the
+// seconds after flai host restarts flai serve, is held for it rather than
+// failed: its run is recorded mcp_held, a look meanwhile makes no other,
+// and once the server's state says it runs the start is made, with no
+// failed run recorded.
+func TestAnOrchestratorStartWaitsForTheProjectsMCPServerToComeUp(t *testing.T) {
+	harness.Adapters[mcpAskingHarness] = mcpAsking{harness.Adapters[harness.ClaudeCode]}
+	t.Cleanup(func() { delete(harness.Adapters, mcpAskingHarness) })
+	lab := newOrchestrateLab(t)
+	lab.cfg.Command = nil
+	lab.cfg.Harnesses = map[string]harness.Host{mcpAskingHarness: {Program: filepath.Join(lab.outDir, "orch-agent")}}
+	m := filepath.Join(lab.root, manifest.File)
+	data, err := os.ReadFile(m)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(m, append(data, "orchestration:\n  agent:\n    harness: "+mcpAskingHarness+"\n"...), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(filepath.Join(lab.root, ".flai-cache"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	lab.l.mcpBound, lab.l.mcpPoll = 30*time.Second, 10*time.Millisecond
+	lab.hold()
+	lab.cfg.Orchestrate = true
+	lab.look()
+	held := lab.orchestrator()
+	if !held.mcpHeld() || !held.startHeld() || held.PID != 0 || held.Outcome != "" || held.Error != "" || !strings.Contains(held.Why, "HTTP MCP server") {
+		t.Fatalf("the orchestrator's start is not held for the server: %+v", held)
+	}
+	if record, err := os.ReadFile(lab.o.Dir.agents()); err != nil || !strings.Contains(string(record), `"mcp_held": true`) {
+		t.Errorf("serve/agents.json does not record the run as mcp_held (%v):\n%s", err, record)
+	}
+	lab.look()
+	if again := lab.orchestrator(); again.Started != held.Started || again.Session != held.Session || !again.mcpHeld() {
+		t.Fatalf("a look while it waits made the start again: %+v", again)
+	}
+	if n := lab.logged("agent start waits for the project's HTTP MCP server"); n != 1 {
+		t.Errorf("the hold was logged %d times, want once:\n%s", n, lab.logText())
+	}
+
+	lab.mcpUp()
+	waitFor(t, "the held start was made", func() bool { r := lab.orchestrator(); return r != nil && r.PID != 0 })
+	run := lab.orchestrator()
+	if run.Error != "" || run.MCPHeld || run.Outcome == OutcomeFailed || run.MCPCredentialHash == "" {
+		t.Errorf("the start that was made: %+v", run)
+	}
+	for _, e := range lab.orchestrateEntries() {
+		if e.Outcome == "failed" {
+			t.Errorf("a failed start was journalled: %+v", e)
+		}
+	}
+	if n := lab.logged("orchestrator could not be started"); n != 0 {
+		t.Errorf("a failed start was logged:\n%s", lab.logText())
+	}
+	lab.release("orchestrator")
+	lab.ended(run.Session)
+}

@@ -210,9 +210,10 @@ func (r *orchestrator) look(ctx context.Context) {
 		return
 	case run != nil && run.Held:
 		return
-	case run.imageHeld():
-		// its start waits for its image job, and is made again once the job
-		// ends (S-0751)
+	case run.startHeld():
+		// its start waits for its image job (S-0751), or for the project's
+		// HTTP MCP server, which flai host starts after flai serve (I-0476),
+		// and is made again once the wait is over
 		return
 	case run != nil && run.Outcome == OutcomeFailed && run.ImageJob != "" && !q.queuedSince(run.Ended):
 		// its start failed with its image job: only a reason that came after
@@ -621,10 +622,11 @@ func (l *launcher) orchestrate(ctx context.Context, cfg AgentConfig, agent *mani
 	}
 	spec, keys, err := l.startOf(on.cfg, run, adapter, name, harness.Request{Role: conventions.RoleOrchestrate, Root: l.entry.Root, Project: l.entry.Key, Agent: on.agent,
 		Name: run.Agent, Flai: cfg.Flai, Session: run.Session, Queue: queue, Reasons: reasonLines(reasons), PrimeReasons: primeReasons(Options{Workflow: l.flow}.flow(), reasons)})
-	if w := (*imageWait)(nil); errors.As(err, &w) {
-		// held for its image job, with what started it, and made again once
-		// the job ends (holdImage, S-0751): no failure is recorded
-		l.holdImage(ctx, run, w, func(ctx context.Context) bool {
+	if w := startWait(nil); errors.As(err, &w) {
+		// held for its image job or the project's HTTP MCP server, with what
+		// started it, and made again once the wait is over (holdFor, S-0751,
+		// I-0476): no failure is recorded
+		l.holdFor(ctx, run, w, func(ctx context.Context) bool {
 			_, held := l.orchestrate(ctx, cfg, agent, "", queue, reasons)
 			return held != nil
 		})
