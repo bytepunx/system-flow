@@ -2,12 +2,12 @@
 id: I-0472
 title: The assistant's page does not read its runs again when a turn starts or ends, since flai serve's agent event for a turn reaches the dashboard with no story and is dropped
 class: defect
-status: open
+status: closed
 count: 2
 cost: 10m
 first_reported: 2026-12-13T02:01:25Z
 last_reported: 2026-12-14T06:11:56Z
-updated: 2026-12-17T08:26:34Z
+updated: 2026-12-17T09:57:09Z
 usage:
   strategic:
     - kind: analyzer
@@ -51,3 +51,4 @@ flai/internal/serve/agent_events.go line 40, read today: a run that is no story'
 Found by the analysis in [2026-12-14-all.md](../analysis/2026-12-14-all.md).
 
 Story S-0991 remediates this issue, created from it at 2026-12-17T08:26:34Z.
+Closed 2026-12-17T09:57:09Z: S-0991: flai serve's agentAbout now names an assistant turn by role assist in its agent notification, and runConcerns names its inbox agent event assistant, type role, role assist; the dashboard's hub maps role assist to ASSISTANT, 'assistant', so concernsRole on the assistant's page matches it and the page reads its runs again when a turn starts or ends. Tests: role_test.go and agent_events_test.go rows for an assist run, and agent.test.ts's role assist case, which fails without the hub's mapping.
