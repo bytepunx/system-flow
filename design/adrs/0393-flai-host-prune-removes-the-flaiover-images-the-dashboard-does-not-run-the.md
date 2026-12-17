@@ -6,6 +6,7 @@ date: 2026-12-17
 supersedes: []
 superseded_by: []
 refines: [ADR-0267, ADR-0385]
+topics: [host, dashboard, cli]
 ---
 
 # ADR-0393 flai host prune removes the flaiover images the dashboard does not run, the agent images no served project needs, and finished stories' agent cache folders, from a shell or the Host page behind the host host action, and freeing a held dashboard port stays in a shell because it needs root
