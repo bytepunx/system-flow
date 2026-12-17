@@ -18,6 +18,18 @@ transitions:
 stream: S-0980
 tags: [cli]
 touches: [flai/internal/guard/roles.go, flai/internal/guard/assist.go, flai/internal/guard/assist_test.go]
+usage:
+  source: log
+  seconds: 818
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-5
+      input: 8
+      output: 45
+      cache_read: 1019844
+      cache_write: 4723
+      cost: 0.4147
 ---
 # T-4199 A role's refusal for a setting that is off names the manifest the guard read it from
 

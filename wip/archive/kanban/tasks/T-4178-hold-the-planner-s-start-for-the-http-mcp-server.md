@@ -3,11 +3,11 @@ id: T-4178
 type: task
 nature: remediation
 title: Hold the planner's start for the HTTP MCP server
-status: in-progress
+status: done
 parent: S-0987
 owner: alex
 created: 2026-12-17T08:32:15Z
-updated: 2026-12-17T08:54:03Z
+updated: 2026-12-17T09:10:07Z
 transitions:
   - to: ready
     at: 2026-12-17T08:54:03Z
@@ -15,10 +15,25 @@ transitions:
   - to: in-progress
     at: 2026-12-17T08:54:03Z
     by: system-flow
+  - to: done
+    at: 2026-12-17T09:10:07Z
+    by: agent-S-0987
 stream: S-0987
 tags: [flai]
-touches: [flai/internal/serve/plan.go, flai/internal/serve/plan_test.go, flai/internal/serve/plancandidates.go, flai/internal/serve/plancandidates_test.go]
+touches: [flai/internal/serve/plan.go, flai/internal/serve/plan_test.go, flai/internal/serve/plancandidates.go, flai/internal/serve/plancandidates_test.go, flai/internal/serve/agents_start.go, flai/internal/serve/container.go]
 after: [T-4176]
+usage:
+  source: log
+  seconds: 964
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 332
+      output: 15583
+      cache_read: 2940127
+      cache_write: 159227
+      cost: 1.8567
 ---
 # T-4178 Hold the planner's start for the HTTP MCP server
 

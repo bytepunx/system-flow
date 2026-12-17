@@ -6,7 +6,7 @@ title: flai guard refuses the assistant's shell write as run_commands off while 
 status: in-progress
 owner: alex
 created: 2026-12-17T08:26:21Z
-updated: 2026-12-17T09:07:21Z
+updated: 2026-12-17T09:22:42Z
 transitions:
   - to: ready
     at: 2026-12-17T08:38:04Z
@@ -23,9 +23,20 @@ agent:
   config:
     effort: high
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 901
+  estimated: true
+  priced_by: estimate
+  turns:
+    - day: 2026-12-17
+      work: 22
+  models:
+    - model: claude-opus-5-5
+      input: 48
+      output: 313
+      cache_read: 4187064
+      cache_write: 244425
+      cost: 1.7936
   strategic:
     - kind: planner
       seconds: 148
@@ -78,7 +89,7 @@ finalized:
 This story remediates [I-0500](../../../design/issues/I-0500-flai-guard-refuses-the-assistant-s-shell-write-as-run-commands-off-while-the.md), "flai guard refuses the assistant's shell write as run_commands off while the turn's note from flai lists run_commands as on in its settings". The issue recommends no solution yet: propose one from its instances before building it.
 
 ## Acceptance criteria
-- [ ] The cause I-0500 describes no longer occurs, with a test that reproduces it where one fits
+- [x] The cause I-0500 describes no longer occurs, with a test that reproduces it where one fits
 - [ ] I-0500 is closed with `flai issue close I-0500 --reason` saying what fixed it
 
 ## Tasks

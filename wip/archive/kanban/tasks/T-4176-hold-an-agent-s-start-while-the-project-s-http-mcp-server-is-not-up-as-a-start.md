@@ -25,14 +25,14 @@ usage:
   source: log
   seconds: 873
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 116
-      output: 774
-      cache_read: 6779359
-      cache_write: 330264
-      cost: 2.8772
+      input: 789
+      output: 36991
+      cache_read: 6979025
+      cache_write: 377960
+      cost: 4.4074
 ---
 # T-4176 Hold an agent's start while the project's HTTP MCP server is not up, as a start that waits for its image is held
 

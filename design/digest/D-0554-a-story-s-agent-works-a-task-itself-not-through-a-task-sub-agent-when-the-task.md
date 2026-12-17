@@ -9,7 +9,7 @@ date: 2026-11-10
 status: active
 absorbed_by: ""
 asked_again: []
-cited: [S-0942, S-0969, S-0971, S-0973, S-0976, TH-1339]
+cited: [S-0942, S-0969, S-0971, S-0973, S-0976, S-0989, TH-1339]
 ---
 
 # D-0554 A story's agent works a task itself, not through a task sub-agent, when the task is a few lines in a file it has already read, since a hand-off would cost more reading than the edit

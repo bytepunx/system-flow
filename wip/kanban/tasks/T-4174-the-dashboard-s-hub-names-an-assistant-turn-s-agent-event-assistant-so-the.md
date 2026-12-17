@@ -3,12 +3,18 @@ id: T-4174
 type: task
 nature: remediation
 title: The dashboard's hub names an assistant turn's agent event assistant, so the assistant's page reads its runs again
-status: backlog
+status: in-progress
 parent: S-0991
 owner: alex
 created: 2026-12-17T08:31:47Z
-updated: 2026-12-17T08:31:47Z
-transitions: []
+updated: 2026-12-17T09:43:29Z
+transitions:
+  - to: ready
+    at: 2026-12-17T09:43:28Z
+    by: agent-S-0991
+  - to: in-progress
+    at: 2026-12-17T09:43:29Z
+    by: agent-S-0991
 stream: S-0991
 tags: [dashboard]
 touches: [flaiover/src/lib/server/agent.ts, flaiover/src/lib/server/agent.test.ts, flaiover/src/lib/roles.test.ts]

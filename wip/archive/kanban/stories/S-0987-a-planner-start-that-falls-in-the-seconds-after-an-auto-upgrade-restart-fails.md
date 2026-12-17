@@ -3,10 +3,10 @@ id: S-0987
 type: story
 nature: remediation
 title: A planner start that falls in the seconds after an auto-upgrade restart fails because the project's HTTP MCP server is not up yet, and is not tried again for an hour or more
-status: in-progress
+status: done
 owner: alex
 created: 2026-12-17T08:26:29Z
-updated: 2026-12-17T08:53:35Z
+updated: 2026-12-17T09:43:59Z
 transitions:
   - to: ready
     at: 2026-12-17T08:34:11Z
@@ -14,8 +14,14 @@ transitions:
   - to: in-progress
     at: 2026-12-17T08:36:11Z
     by: agent-S-0987
+  - to: review
+    at: 2026-12-17T09:42:05Z
+    by: agent-S-0987
+  - to: done
+    at: 2026-12-17T09:43:59Z
+    by: orchestrator
 tags: [flai]
-touches: [flai/internal/serve/agents_start.go, flai/internal/serve/agents.go, flai/internal/serve/mcpwait_test.go, flai/internal/serve/plan.go, flai/internal/serve/plan_test.go, flai/internal/serve/plancandidates.go, flai/internal/serve/plancandidates_test.go, flai/internal/serve/orchestrate.go, flai/internal/serve/orchestrate_test.go, flai/internal/serve/analyze.go, flai/internal/serve/curate.go, flai/internal/serve/role.go, design/system/strategic-agents.md, design/system/flai-cli.md, docs/users/flai.md, docs/operators/index.md, design/issues/I-0476-a-planner-start-that-falls-in-the-seconds-after-an-auto-upgrade-restart-fails.md, flai/internal/serve/agents_activity.go, flai/internal/serve/agents_launch.go, flai/internal/serve/agents_state.go, flai/internal/serve/replan.go, flai/internal/serve/restart.go, flai/internal/serve/stop.go]
+touches: [flai/internal/serve/agents_start.go, flai/internal/serve/agents.go, flai/internal/serve/mcpwait_test.go, flai/internal/serve/plan.go, flai/internal/serve/plan_test.go, flai/internal/serve/plancandidates.go, flai/internal/serve/plancandidates_test.go, flai/internal/serve/orchestrate.go, flai/internal/serve/orchestrate_test.go, flai/internal/serve/analyze.go, flai/internal/serve/curate.go, flai/internal/serve/role.go, design/system/strategic-agents.md, design/system/flai-cli.md, docs/users/flai.md, docs/operators/index.md, design/issues/I-0476-a-planner-start-that-falls-in-the-seconds-after-an-auto-upgrade-restart-fails.md, flai/internal/serve/agents_activity.go, flai/internal/serve/agents_launch.go, flai/internal/serve/agents_state.go, flai/internal/serve/replan.go, flai/internal/serve/restart.go, flai/internal/serve/stop.go, flai/internal/serve/container.go, design/issues/summary.md]
 agent:
   harness: claude-code
   model: claude-opus-5-5
@@ -23,25 +29,25 @@ agent:
     effort: high
 usage:
   source: log
-  seconds: 1045
-  estimated: true
-  priced_by: estimate
+  seconds: 3964
+  priced_by: harness
   turns:
     - day: 2026-12-17
-      work: 23
+      ceremony: 3
+      work: 41
   subagents:
     - type: general-purpose
-      runs: 1
-      calls: 53
-      cost: 2.4025
-      last: 2026-12-17T08:39:25Z
+      runs: 4
+      calls: 124
+      cost: 6.4345
+      last: 2026-12-17T09:11:08Z
   models:
     - model: claude-opus-5-5
-      input: 160
-      output: 1047
-      cache_read: 10480757
-      cache_write: 597492
-      cost: 4.4831
+      input: 2433
+      output: 114047
+      cache_read: 21517220
+      cache_write: 1165300
+      cost: 13.5885
   strategic:
     - kind: planner
       seconds: 21
@@ -110,8 +116,8 @@ finalized:
 This story remediates [I-0476](../../../design/issues/I-0476-a-planner-start-that-falls-in-the-seconds-after-an-auto-upgrade-restart-fails.md), "A planner start that falls in the seconds after an auto-upgrade restart fails because the project's HTTP MCP server is not up yet, and is not tried again for an hour or more", which the analysis in [2026-12-14-all.md](../../../design/analysis/2026-12-14-all.md) found. The issue recommends no solution yet: propose one from its instances before building it.
 
 ## Acceptance criteria
-- [ ] The cause I-0476 describes no longer occurs, with a test that reproduces it where one fits
-- [ ] I-0476 is closed with `flai issue close I-0476 --reason` saying what fixed it
+- [x] The cause I-0476 describes no longer occurs, with a test that reproduces it where one fits
+- [x] I-0476 is closed with `flai issue close I-0476 --reason` saying what fixed it
 
 ## Tasks
 - T-4176 Hold an agent's start while the project's HTTP MCP server is not up, as a start that waits for its image is held
@@ -154,3 +160,12 @@ Figures:
 - Forecast: `flai forecast` gave 37m, 136 s per unit of size times 16. Raised to 1h30m, the agent time of the closest stories on the same start path: S-0940 took 80m, S-0751 94m, and S-0897 92m. The delivery moves later by the same 53 minutes, to 2026-12-17T12:15Z.
 - Cost of delay: `flai cod` gave 150 USD a week, 1h lost per cycle at one cycle a week. Raised to 300 USD a week: I-0476's Impact measured two failed planner starts in one week, on 2026-12-09 and 2026-12-11, out of 56 auto-upgrades. The operator's input, 1h per cycle, is unchanged.
 - No `after`: the story reads nothing another open story writes.
+
+### Accepted by the orchestrator
+
+- Verified: caee86101e01a305b3243f02a416bb94ff73fe68
+- At: 2026-12-17T09:43:59Z
+
+Verdict: pass at caee86101e01a305b3243f02a416bb94ff73fe68
+- 1: flai/internal/serve/agents_start.go, flai/internal/serve/plan.go, flai/internal/serve/plancandidates.go, flai/internal/serve/orchestrate.go, flai/internal/serve/analyze.go, flai/internal/serve/curate.go, flai/internal/serve/role.go, flai/internal/serve/agents.go, flai/internal/serve/mcpwait_test.go, flai/internal/serve/plan_test.go, flai/internal/serve/plancandidates_test.go, flai/internal/serve/orchestrate_test.go
+- 2: design/issues/I-0476-a-planner-start-that-falls-in-the-seconds-after-an-auto-upgrade-restart-fails.md, design/issues/summary.md

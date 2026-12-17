@@ -3,12 +3,18 @@ id: T-4173
 type: task
 nature: remediation
 title: flai serve names an assistant turn in its agent notification and its agent event
-status: backlog
+status: in-progress
 parent: S-0991
 owner: alex
 created: 2026-12-17T08:31:38Z
-updated: 2026-12-17T08:31:38Z
-transitions: []
+updated: 2026-12-17T09:43:28Z
+transitions:
+  - to: ready
+    at: 2026-12-17T09:43:28Z
+    by: agent-S-0991
+  - to: in-progress
+    at: 2026-12-17T09:43:28Z
+    by: agent-S-0991
 stream: S-0991
 tags: [flai]
 touches: [flai/internal/serve/serve.go, flai/internal/serve/agent_events.go, flai/internal/serve/role_test.go, flai/internal/serve/agent_events_test.go]

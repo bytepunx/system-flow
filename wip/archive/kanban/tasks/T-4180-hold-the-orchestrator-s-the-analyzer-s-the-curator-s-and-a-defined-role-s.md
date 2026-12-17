@@ -3,11 +3,11 @@ id: T-4180
 type: task
 nature: remediation
 title: Hold the orchestrator's, the analyzer's, the curator's, and a defined role's starts for the HTTP MCP server
-status: in-progress
+status: done
 parent: S-0987
 owner: alex
 created: 2026-12-17T08:32:21Z
-updated: 2026-12-17T08:54:04Z
+updated: 2026-12-17T09:10:23Z
 transitions:
   - to: ready
     at: 2026-12-17T08:54:04Z
@@ -15,10 +15,25 @@ transitions:
   - to: in-progress
     at: 2026-12-17T08:54:04Z
     by: system-flow
+  - to: done
+    at: 2026-12-17T09:10:23Z
+    by: agent-S-0987
 stream: S-0987
 tags: [flai]
 touches: [flai/internal/serve/orchestrate.go, flai/internal/serve/orchestrate_test.go, flai/internal/serve/analyze.go, flai/internal/serve/curate.go, flai/internal/serve/role.go]
 after: [T-4176]
+usage:
+  source: log
+  seconds: 979
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 184
+      output: 8605
+      cache_read: 1623590
+      cache_write: 87928
+      cost: 1.0253
 ---
 # T-4180 Hold the orchestrator's, the analyzer's, the curator's, and a defined role's starts for the HTTP MCP server
 

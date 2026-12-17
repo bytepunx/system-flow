@@ -3,16 +3,37 @@ id: T-4182
 type: task
 nature: remediation
 title: Describe the start held for the HTTP MCP server in the design and the docs, and close I-0476
-status: backlog
+status: done
 parent: S-0987
 owner: alex
 created: 2026-12-17T08:32:29Z
-updated: 2026-12-17T08:38:49Z
-transitions: []
+updated: 2026-12-17T09:23:08Z
+transitions:
+  - to: ready
+    at: 2026-12-17T09:10:50Z
+    by: system-flow
+  - to: in-progress
+    at: 2026-12-17T09:10:51Z
+    by: system-flow
+  - to: done
+    at: 2026-12-17T09:23:08Z
+    by: agent-S-0987
 stream: S-0987
 tags: [flai, docs]
 touches: [design/system/strategic-agents.md, design/system/flai-cli.md, docs/users/flai.md, docs/operators/index.md, design/issues/I-0476-a-planner-start-that-falls-in-the-seconds-after-an-auto-upgrade-restart-fails.md]
 after: [T-4178, T-4180]
+usage:
+  source: log
+  seconds: 737
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 316
+      output: 14800
+      cache_read: 2792312
+      cache_write: 151222
+      cost: 1.7634
 ---
 # T-4182 Describe the start held for the HTTP MCP server in the design and the docs, and close I-0476
 

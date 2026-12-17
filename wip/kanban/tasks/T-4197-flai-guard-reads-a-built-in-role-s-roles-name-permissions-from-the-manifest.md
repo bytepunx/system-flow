@@ -3,11 +3,11 @@ id: T-4197
 type: task
 nature: remediation
 title: "flai guard reads a built-in role's roles.<name>.permissions from the manifest when the role is held to flai's baseline file"
-status: in-progress
+status: done
 parent: S-0980
 owner: alex
 created: 2026-12-17T08:35:22Z
-updated: 2026-12-17T09:08:41Z
+updated: 2026-12-17T09:22:20Z
 transitions:
   - to: ready
     at: 2026-12-17T09:08:40Z
@@ -15,9 +15,24 @@ transitions:
   - to: in-progress
     at: 2026-12-17T09:08:41Z
     by: agent-S-0980
+  - to: done
+    at: 2026-12-17T09:22:20Z
+    by: agent-S-0980
 stream: S-0980
 tags: [cli]
 touches: [flai/cmd/guard.go, flai/cmd/guard_test.go]
+usage:
+  source: log
+  seconds: 818
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-5
+      input: 8
+      output: 45
+      cache_read: 1019844
+      cache_write: 4723
+      cost: 0.4147
 ---
 # T-4197 flai guard reads a built-in role's roles.<name>.permissions from the manifest when the role is held to flai's baseline file
 
