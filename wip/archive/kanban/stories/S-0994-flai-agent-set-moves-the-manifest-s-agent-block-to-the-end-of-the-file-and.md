@@ -3,10 +3,10 @@ id: S-0994
 type: story
 nature: remediation
 title: flai agent set moves the manifest's agent block to the end of the file and deletes its comments and those of the key after it
-status: in-progress
+status: done
 owner: alex
 created: 2026-12-17T08:26:37Z
-updated: 2026-12-17T13:58:25Z
+updated: 2026-12-17T14:35:38Z
 transitions:
   - to: ready
     at: 2026-12-17T08:33:41Z
@@ -14,17 +14,34 @@ transitions:
   - to: in-progress
     at: 2026-12-17T13:58:25Z
     by: agent-S-0994
+  - to: review
+    at: 2026-12-17T14:33:49Z
+    by: agent-S-0994
+  - to: done
+    at: 2026-12-17T14:35:38Z
+    by: orchestrator
 tags: [flai, manifest]
-touches: [flai/internal/manifest/agent.go, flai/internal/manifest/agent_test.go, flai/cmd/agent_test.go, design/system/project-manifest.md, design/issues/I-0468-flai-agent-set-moves-the-manifest-s-agent-block-to-the-end-of-the-file-and.md]
+touches: [flai/internal/manifest/agent.go, flai/internal/manifest/agent_test.go, flai/cmd/agent_test.go, design/system/project-manifest.md, design/issues/I-0468-flai-agent-set-moves-the-manifest-s-agent-block-to-the-end-of-the-file-and.md, design/issues/summary.md]
 agent:
   harness: claude-code
   model: claude-opus-5-5
   config:
     effort: high
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 2133
+  priced_by: harness
+  turns:
+    - day: 2026-12-17
+      ceremony: 2
+      work: 38
+  models:
+    - model: claude-opus-5-5
+      input: 88
+      output: 13870
+      cache_read: 9342113
+      cache_write: 264037
+      cost: 4.2585
   strategic:
     - kind: planner
       seconds: 47
@@ -77,8 +94,8 @@ finalized:
 This story remediates [I-0468](../../../design/issues/I-0468-flai-agent-set-moves-the-manifest-s-agent-block-to-the-end-of-the-file-and.md), "flai agent set moves the manifest's agent block to the end of the file and deletes its comments and those of the key after it". The issue recommends no solution yet: propose one from its instances before building it.
 
 ## Acceptance criteria
-- [ ] The cause I-0468 describes no longer occurs, with a test that reproduces it where one fits
-- [ ] I-0468 is closed with `flai issue close I-0468 --reason` saying what fixed it
+- [x] The cause I-0468 describes no longer occurs, with a test that reproduces it where one fits
+- [x] I-0468 is closed with `flai issue close I-0468 --reason` saying what fixed it
 
 ## Tasks
 - T-4157 WriteAgent rewrites the manifest's agent block where it stands and keeps its comments and those around it
@@ -110,3 +127,12 @@ No folder touch. No `after`: the story reads nothing another open story writes.
 Forecast: `flai forecast` gave 20m, delivery 2026-12-17T11:22:00Z, from the median of 84 done remediation stories in the medium band times size 7. Kept: the issue names the cause and the helpers that replace it, which S-0939 wrote and tested.
 
 Cost of delay: `flai cod` gave 5.00 USD a week from flai's input, 2m lost per 168h cycle at 150 USD an hour. Kept: the issue has one occurrence, and no operator input changes it.
+
+### Accepted by the orchestrator
+
+- Verified: 09f588379bbbc4c2cdf1ae4c6f2ffec91cd2710f
+- At: 2026-12-17T14:35:38Z
+
+Verdict: pass. Close-out passed every step at 09f588379bbbc4c2cdf1ae4c6f2ffec91cd2710f; the diff meets both criteria.
+- 1: flai/internal/manifest/agent.go, flai/internal/manifest/agent_test.go, flai/cmd/agent_test.go, design/system/project-manifest.md
+- 2: design/issues/I-0468-flai-agent-set-moves-the-manifest-s-agent-block-to-the-end-of-the-file-and.md, design/issues/summary.md

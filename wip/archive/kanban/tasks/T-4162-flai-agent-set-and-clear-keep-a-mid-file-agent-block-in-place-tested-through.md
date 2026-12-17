@@ -3,16 +3,37 @@ id: T-4162
 type: task
 nature: remediation
 title: flai agent set and clear keep a mid-file agent block in place, tested through the command
-status: backlog
+status: done
 parent: S-0994
 owner: alex
 created: 2026-12-17T08:31:10Z
-updated: 2026-12-17T08:31:10Z
-transitions: []
+updated: 2026-12-17T14:19:21Z
+transitions:
+  - to: ready
+    at: 2026-12-17T14:19:16Z
+    by: agent-S-0994
+  - to: in-progress
+    at: 2026-12-17T14:19:18Z
+    by: agent-S-0994
+  - to: done
+    at: 2026-12-17T14:19:21Z
+    by: agent-S-0994
 stream: S-0994
 tags: [flai, manifest]
 touches: [flai/cmd/agent_test.go]
 after: [T-4157]
+usage:
+  source: log
+  seconds: 3
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 5
+      output: 758
+      cache_read: 510712
+      cache_write: 14434
+      cost: 0.2328
 ---
 # T-4162 flai agent set and clear keep a mid-file agent block in place, tested through the command
 

@@ -3,12 +3,18 @@ id: T-4218
 type: task
 nature: improvement
 title: "The dashboard's Ops › Tests page runs a manual tier now, shows its last run, and sets its schedule"
-status: backlog
+status: in-progress
 parent: S-0985
 owner: alex
 created: 2026-12-17T08:37:31Z
-updated: 2026-12-17T08:37:31Z
-transitions: []
+updated: 2026-12-17T14:25:57Z
+transitions:
+  - to: ready
+    at: 2026-12-17T14:25:57Z
+    by: agent-S-0985
+  - to: in-progress
+    at: 2026-12-17T14:25:57Z
+    by: agent-S-0985
 stream: S-0985
 tags: [flaiover, dashboard]
 touches: [flaiover/src/routes/api/tests/+server.ts, flaiover/src/routes/api/tests/tests.test.ts, flaiover/src/routes/api/tests/run/+server.ts, flaiover/src/routes/ops/tests/+page.svelte, flaiover/src/routes/ops/tests/tests.svelte.test.ts, flaiover/src/lib/sitemenu.ts, flaiover/src/lib/sitemenu.test.ts, flaiover/src/lib/settings.ts]

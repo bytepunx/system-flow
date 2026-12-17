@@ -32,13 +32,13 @@ usage:
       output: 381
       cache_read: 4177372
       cache_write: 146516
-      cost: 0.3056
+      cost: 0.3055
     - model: claude-opus-5-5
       input: 18
       output: 137
       cache_read: 2461860
       cache_write: 21450
-      cost: 1.0061
+      cost: 1.0063
 ---
 # T-4209 Decide in an ADR how a manual tier is run now from the dashboard and on a schedule flai serve keeps
 

@@ -33,7 +33,7 @@ usage:
       output: 400
       cache_read: 2938397
       cache_write: 96156
-      cost: 1.2295
+      cost: 1.2298
 ---
 # T-4221 flai test keeps a manual tier's run under .flai-cache/tests and refuses a second run of it while one holds its lock
 

@@ -3,18 +3,36 @@ id: T-4157
 type: task
 nature: remediation
 title: WriteAgent rewrites the manifest's agent block where it stands and keeps its comments and those around it
-status: ready
+status: done
 parent: S-0994
 owner: alex
 created: 2026-12-17T08:31:04Z
-updated: 2026-12-17T13:59:29Z
+updated: 2026-12-17T14:18:55Z
 transitions:
   - to: ready
     at: 2026-12-17T13:59:29Z
     by: agent-S-0994
+  - to: in-progress
+    at: 2026-12-17T14:09:39Z
+    by: agent-S-0994
+  - to: done
+    at: 2026-12-17T14:18:55Z
+    by: agent-S-0994
 stream: S-0994
 tags: [flai, manifest]
 touches: [flai/internal/manifest/agent.go, flai/internal/manifest/agent_test.go]
+usage:
+  source: log
+  seconds: 556
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 7
+      output: 1108
+      cache_read: 746306
+      cache_write: 21093
+      cost: 0.3402
 ---
 # T-4157 WriteAgent rewrites the manifest's agent block where it stands and keeps its comments and those around it
 

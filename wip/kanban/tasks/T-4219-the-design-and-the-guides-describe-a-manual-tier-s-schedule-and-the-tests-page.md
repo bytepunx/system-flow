@@ -3,12 +3,18 @@ id: T-4219
 type: task
 nature: improvement
 title: The design and the guides describe a manual tier's schedule and the Tests page, and drop the hand-written cron and systemd timer
-status: backlog
+status: in-progress
 parent: S-0985
 owner: alex
 created: 2026-12-17T08:37:39Z
-updated: 2026-12-17T08:37:47Z
-transitions: []
+updated: 2026-12-17T14:25:57Z
+transitions:
+  - to: ready
+    at: 2026-12-17T14:25:57Z
+    by: agent-S-0985
+  - to: in-progress
+    at: 2026-12-17T14:25:57Z
+    by: agent-S-0985
 stream: S-0985
 tags: [docs]
 touches: [docs/operators/index.md, docs/contributors/index.md, docs/users/flaiover.md, design/system/project-manifest.md, design/system/flaiover-dashboard.md, design/system/flai-cli.md, design/conventions/tooling.md, template/CHANGELOG.md]

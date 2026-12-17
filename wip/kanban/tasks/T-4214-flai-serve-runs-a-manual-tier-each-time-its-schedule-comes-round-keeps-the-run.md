@@ -24,7 +24,7 @@ touches: [flai/internal/serve/tier_schedule.go, flai/internal/serve/tier_schedul
 after: [T-4211, T-4221]
 usage:
   source: log
-  seconds: 1991
+  seconds: 1994
   estimated: true
   priced_by: estimate
   models:
@@ -33,7 +33,7 @@ usage:
       output: 534
       cache_read: 5372751
       cache_write: 408522
-      cost: 2.3423
+      cost: 2.3428
 ---
 # T-4214 flai serve runs a manual tier each time its schedule comes round, keeps the run, and tells the operator when it fails
 

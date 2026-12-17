@@ -3,11 +3,17 @@ id: S-0982
 type: story
 nature: improvement
 title: The operator records an issue, or another occurrence of one, only in a shell, with flai issue
-status: backlog
+status: in-progress
 owner: alex
 created: 2026-12-17T08:26:24Z
-updated: 2026-12-17T14:00:07Z
-transitions: []
+updated: 2026-12-17T14:34:54Z
+transitions:
+  - to: ready
+    at: 2026-12-17T14:34:42Z
+    by: orchestrator
+  - to: in-progress
+    at: 2026-12-17T14:34:54Z
+    by: agent-S-0982
 tags: [dashboard]
 topics: [issues, dashboard]
 touches: [flaiover/src/lib/issues.ts, flaiover/src/lib/issues.test.ts, flaiover/src/routes/api/issues/+server.ts, flaiover/src/routes/api/issues/issues.test.ts, "flaiover/src/routes/api/issues/[id]/bump/+server.ts", "flaiover/src/routes/api/issues/[id]/close/+server.ts", flaiover/src/lib/components/IssueReport.svelte, flaiover/src/lib/components/IssueReport.svelte.test.ts, flaiover/src/lib/components/IssueActions.svelte, flaiover/src/lib/components/IssueActions.svelte.test.ts, design/components/flaiover/src/lib/components/IssueReport.examples.json, design/components/flaiover/src/lib/components/IssueActions.examples.json, "flaiover/src/routes/docs/[...path]/+page.svelte", flaiover/src/routes/docs/docs.svelte.test.ts, design/system/flaiover-dashboard.md, docs/users/flaiover.md, docs/users/index.md, docs/operators/index.md, design/issues/I-0496-the-operator-records-an-issue-or-another-occurrence-of-one-only-in-a-shell-with.md, design/issues/summary.md]
@@ -32,15 +38,21 @@ usage:
           cache_write: 174244
           cost: 4.0438
     - kind: orchestrator
-      seconds: 22
+      seconds: 27
       estimated: true
       models:
         - model: claude-opus-5-5
-          input: 3
-          output: 34
-          cache_read: 445894
-          cache_write: 7268
-          cost: 0.163
+          input: 6
+          output: 66
+          cache_read: 544265
+          cache_write: 20889
+          cost: 0.2035
+        - model: claude-sonnet-5-5
+          input: 2
+          output: 9
+          cache_read: 8938
+          cache_write: 7476
+          cost: 0.0138
 cost_of_delay:
   inputs:
     penalty_per_week: 50

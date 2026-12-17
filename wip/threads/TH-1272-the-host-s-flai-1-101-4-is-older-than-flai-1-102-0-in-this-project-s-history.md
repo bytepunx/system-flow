@@ -3,10 +3,10 @@ id: TH-1272
 title: The host's flai 1.101.4 is older than flai 1.102.0 in this project's history
 anchor:
   path: system-flow.yaml
-status: open
+status: resolved
 participants: [flai serve]
 created: 2026-11-17T04:28:35Z
-updated: 2026-11-17T04:28:35Z
+updated: 2026-12-17T14:16:34Z
 ---
 
 # TH-1272 The host's flai 1.101.4 is older than flai 1.102.0 in this project's history
@@ -23,3 +23,6 @@ auto-upgrade is on for this project, and flai serve first asked flai host for fl
 Upgrade it in a shell on the host with: flai host upgrade --version 1.102.0.
 
 flai serve asks once for each release: a newer one asks again.
+
+### 2026-12-17T14:16:34Z flai serve
+Resolved: flai 1.127.10 is installed, at or above flai 1.102.0, so flai serve resolves this thread (ADR-0392).

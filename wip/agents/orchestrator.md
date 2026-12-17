@@ -1,9 +1,9 @@
 ---
 kind: orchestrator
-accrued_cost: 2487.4271
-accrued_seconds: 1621350
-tasks_completed: 5562
-last_run: 2026-12-17T14:00:18Z
+accrued_cost: 2488.0785
+accrued_seconds: 1621458
+tasks_completed: 5567
+last_run: 2026-12-17T14:34:48Z
 ---
 
 # Orchestrator activity
@@ -38974,6 +38974,41 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: S-0990
 - Seconds: 75
 - Cost: 0.2937 USD, estimated
+
+### 2026-12-17T14:00:48Z
+
+- Summary: Published flai 1.127.9 -> 1.127.10 (tag flai/v1.127.10, pushed) under the threshold policy: 1 pending accepted story at or over the count threshold of 1 (value 25 USD/week vs 1000); bundled S-0990
+- Items: S-0990
+- Seconds: 30
+- Cost: 0.0701 USD, estimated
+
+### 2026-12-17T14:01:13Z
+
+- Summary: I accepted S-0990 and published it as flai 1.127.10.
+- Items: none
+- Seconds: 25
+- Cost: 0.0927 USD, estimated
+
+### 2026-12-17T14:01:43Z
+
+- Summary: Did not publish after S-0990's release-due: release_evaluate (threshold, 1000 USD or 1 story) reports 0 pending stories, value 0, not met; S-0990 is already covered by a release (project history holds flai 1.127.10).
+- Items: S-0990
+- Seconds: 7
+- Cost: 0.0784 USD, estimated
+
+### 2026-12-17T14:02:07Z
+
+- Summary: I published nothing for S-0990 because no accepted story is waiting for a release. An earlier release already covers S-0990: the project's history holds flai 1.127.10.
+- Items: none
+- Seconds: 24
+- Cost: 0.1387 USD, estimated
+
+### 2026-12-17T14:34:48Z
+
+- Summary: Ready was empty, so I promoted 4 of the 5 promote_candidates to ready in wsjf order: S-0982 (25/h, rank 1), S-0995 (20/h, rank 2), S-0984 (16.67/h, rank 3), S-0983 (8.33/h, rank 5). I skipped S-0241 (rank 4, 12.5/h) because it is blocked and its Notes say not to move it to ready until a headless session offers forks (TH-1165). Then I applied flai order --by wsjf.
+- Items: S-0982, S-0995, S-0984, S-0983, S-0241
+- Seconds: 22
+- Cost: 0.2715 USD, estimated
 
 ## Refusals
 

@@ -3,16 +3,37 @@ id: T-4216
 type: task
 nature: improvement
 title: The host API runs a manual tier by name and lists the manual tiers with their schedule and last run
-status: backlog
+status: done
 parent: S-0985
 owner: alex
 created: 2026-12-17T08:37:21Z
-updated: 2026-12-17T12:48:36Z
-transitions: []
+updated: 2026-12-17T14:25:30Z
+transitions:
+  - to: ready
+    at: 2026-12-17T14:04:15Z
+    by: agent-S-0985
+  - to: in-progress
+    at: 2026-12-17T14:04:15Z
+    by: agent-S-0985
+  - to: done
+    at: 2026-12-17T14:25:29Z
+    by: agent-S-0985
 stream: S-0985
 tags: [flai, dashboard]
-touches: [flai/cmd/test.go, flai/cmd/test_test.go, flai/internal/hostapi/writes_host.go, flai/internal/hostapi/writes_describe.go, flai/internal/hostapi/writes_test.go, flai/internal/hostapi/tests.go, flai/internal/hostapi/tests_test.go, flai/internal/hostapi/guardreads_test.go, flai/internal/guard/guard.go, flaiover/src/lib/server/agent.ts, docs/users/flai-reference.md]
+touches: [flai/cmd/test.go, flai/cmd/test_test.go, flai/internal/hostapi/writes_host.go, flai/internal/hostapi/writes_describe.go, flai/internal/hostapi/writes_test.go, flaiover/src/lib/server/agent.ts, docs/users/flai-reference.md, docs/operators/settings.md, flai/internal/guard/guard_tables.go]
 after: [T-4214]
+usage:
+  source: log
+  seconds: 1271
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-5
+      input: 130
+      output: 701
+      cache_read: 8939084
+      cache_write: 393795
+      cost: 3.782
 ---
 # T-4216 The host API runs a manual tier by name and lists the manual tiers with their schedule and last run
 
