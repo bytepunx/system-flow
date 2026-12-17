@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -138,6 +139,9 @@ var good = map[string]struct {
 	"issue.close": {`{"id":"I-0007","reason":" fixed by\n S-0275 ",` + rid + `}`, "issue close I-0007 --reason=fixed by S-0275 --autocommit --trailer=" + Trailer + " --json", ""},
 	// S-0417: a role the project defines, with its item and its inputs in order
 	"role.run": {`{"name":"reviewer","item":"S-0001","inputs":[{"name":"focus","value":"docs --only"},{"name":"depth","value":"2"}],` + rid + `}`, "role run reviewer S-0001 --input=focus=docs --only --input=depth=2 --json", ""},
+	// S-0984: a formula's instance, with its inputs in order, its epic, and ready, committed for the dashboard
+	"formula.run": {`{"name":"release-check","inputs":[{"name":"version","value":"--json 1.4.0"},{"name":"area","value":"the\ndocs"}],"epic":"E-0007","ready":true,` + rid + `}`,
+		"formula run release-check --input=version=--json 1.4.0 --input=area=the\ndocs --epic=E-0007 --ready --autocommit --trailer=" + Trailer + " --json", ""},
 }
 
 // manifestSave is a save of the strategic agents' settings: a value of every
@@ -331,6 +335,15 @@ var refused = map[string][]string{
 		`{"id":"--help",` + rid + `}`, `{"id":"S-0001",` + rid + `}`, `{"id":"I-0001 --story=S-1",` + rid + `}`, `{"id":"I-0001","story":"E-0001",` + rid + `}`,
 		`{"id":"I-0001","story":"--json",` + rid + `}`, `{"id":"I-0001","cost":"x",` + rid + `}`, `{` + rid + `}`, `{"id":"I-0001"}`,
 	},
+	// S-0984: a formula's name, each input's name one word and its value with no NUL, an epic's ID
+	"formula.run": {
+		`{` + rid + `}`, `{"name":"--help",` + rid + `}`, `{"name":"Release Check",` + rid + `}`, `{"name":"release-check --ready",` + rid + `}`,
+		`{"name":["release-check"],` + rid + `}`, `{"name":"release-check","inputs":[{"name":"--epic","value":"E-1"}],` + rid + `}`,
+		`{"name":"release-check","inputs":[{"name":"version=1","value":"2"}],` + rid + `}`, `{"name":"release-check","inputs":[{"name":"","value":"2"}],` + rid + `}`,
+		`{"name":"release-check","inputs":[{"name":"version","value":"1\u0000"}],` + rid + `}`, `{"name":"release-check","inputs":{"version":"1"},` + rid + `}`,
+		`{"name":"release-check","epic":"S-0001",` + rid + `}`, `{"name":"release-check","epic":"--json",` + rid + `}`, `{"name":"release-check","ready":"yes",` + rid + `}`,
+		`{"name":"release-check"}`,
+	},
 	"issue.close": {
 		`{"id":"--help","reason":"r",` + rid + `}`, `{"id":"I-1; ls","reason":"r",` + rid + `}`, `{"id":"S-0001","reason":"r",` + rid + `}`,
 		`{"id":"I-0001",` + rid + `}`, `{"id":"I-0001","reason":" \n ",` + rid + `}`, `{"id":"I-0001","reason":["r"],` + rid + `}`, `{"id":"I-0001","reason":"r"}`,
@@ -376,7 +389,9 @@ func hostFor(name string) Host {
 }
 
 func TestEveryWriteIsCovered(t *testing.T) {
-	for name := range specs() {
+	covered := specs()
+	maps.Copy(covered, formulaSpecs())
+	for name := range covered {
 		if _, ok := good[name]; !ok {
 			t.Errorf("%s has no valid call in good: add one with the command line it must become", name)
 		}
@@ -384,8 +399,8 @@ func TestEveryWriteIsCovered(t *testing.T) {
 			t.Errorf("%s has no refusals in refused: say what must never reach its command line", name)
 		}
 	}
-	if len(good) != len(specs()) {
-		t.Errorf("good names %d methods, there are %d", len(good), len(specs()))
+	if len(good) != len(covered) {
+		t.Errorf("good names %d methods, there are %d", len(good), len(covered))
 	}
 }
 
@@ -2105,7 +2120,9 @@ func TestCurateRunNeedsTheCurateAction(t *testing.T) {
 
 // S-0422: formula is a host action the dashboard sees, so that the settings
 // page turns it on and off, off by default; flai serve acts on it from the
-// formulas' schedules, so no method asks for it.
+// formulas' schedules, so no method asks for it: formula.list and
+// formula.run, the operator's own run from the dashboard (S-0984, TH-1518),
+// are under no host action, as item.new is, and answer with every action off.
 func TestTheFormulaActionIsSeenAndOffByDefault(t *testing.T) {
 	p := withDocs(t)
 	if !DashboardSees(ActionFormula) || !strings.Contains(Actions[ActionFormula], "flai formula run <name> --ready --autocommit") {
@@ -2114,10 +2131,25 @@ func TestTheFormulaActionIsSeenAndOffByDefault(t *testing.T) {
 	if on, ok := enabledActions(Host{}, p.Root)[ActionFormula]; !ok || on {
 		t.Errorf("project.info names formula, off by default: %v %v", on, ok)
 	}
-	for name := range MethodsFor("test", nil, Host{Enabled: func(string, string) bool { return true }}) {
-		if strings.HasPrefix(name, "formula.") {
-			t.Errorf("a method asks for the formula action: %s", name)
+	writes := specs()
+	maps.Copy(writes, formulaSpecs())
+	for name, sp := range writes {
+		if sp.action == ActionFormula || sp.uses == ActionFormula || sp.record == ActionFormula {
+			t.Errorf("%s asks for the formula action, which stays the formulas' schedules' alone", name)
 		}
+	}
+	var asked []string
+	host := Host{Enabled: func(action, _ string) bool { asked = append(asked, action); return false }}
+	rec := &recorder{ran: Ran{Stdout: []byte(`{"story":"S-0001"}`)}}
+	table := MethodsFor("test", nil, host)
+	maps.Copy(table, writeMethods(rec.run, time.Now, host))
+	for name, params := range map[string]string{"formula.list": `{}`, "formula.run": good["formula.run"].params} {
+		if _, e := table[name](context.Background(), p, json.RawMessage(params)); e != nil {
+			t.Errorf("%s with every host action off: %+v", name, e)
+		}
+	}
+	if len(rec.runs) != 1 || slices.Contains(asked, ActionFormula) {
+		t.Errorf("formula.run ran %d command(s); the host actions asked: %v", len(rec.runs), asked)
 	}
 }
 

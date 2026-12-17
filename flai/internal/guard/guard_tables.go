@@ -182,7 +182,7 @@ var roleReads = []string{"", "definition", "list", "show"}
 var HostAPIReads = []string{
 	"accept.preview", "activity.document", "activity.get", "adrs.list", "agent.status", "agent.stream",
 	"board.get", "components.list", "design.get", "design.proposals", "doc.get", "doc.lint", "doc.show",
-	"docs.tree", "forge.status", "inbox.designer", "issue.list", "item.get", "item.move.preview", "item.show",
+	"docs.tree", "forge.status", "formula.list", "inbox.designer", "issue.list", "item.get", "item.move.preview", "item.show",
 	"items.count", "items.list", "items.match", "kluster.status", "messages.get", "messages.list", "order.by", "paths.complete", "project.info",
 	"promote.candidates", "publish.preview", "release.evaluate", "resolve.status", "search.query", "settings.get", "stats.get",
 	"stream.diff", "tests.manual", "threads.list", "usage.subagents", "verify.status",

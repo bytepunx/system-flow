@@ -246,6 +246,10 @@ export const REQUIRED_METHODS = [
 	'curate.run',
 	// S-0417: a role the project defines, on an item its file takes or on none, gated by the host action its file names
 	'role.run',
+	// S-0984: the project's formulas with their inputs, steps, and findings, and a formula's instance
+	// made with its inputs, both under no host action (I-0494)
+	'formula.list',
+	'formula.run',
 	// S-0228: the orchestrator held stopped, and let start again, gated by the orchestrate host action
 	'orchestrate.stop',
 	'orchestrate.start',
