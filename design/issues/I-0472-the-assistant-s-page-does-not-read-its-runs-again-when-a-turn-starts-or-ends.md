@@ -7,7 +7,7 @@ count: 2
 cost: 10m
 first_reported: 2026-12-13T02:01:25Z
 last_reported: 2026-12-14T06:11:56Z
-updated: 2026-12-14T06:11:56Z
+updated: 2026-12-17T08:26:34Z
 usage:
   strategic:
     - kind: analyzer
@@ -49,3 +49,5 @@ flai/internal/serve/agent_events.go line 40, read today: a run that is no story'
 ## Remediation
 
 Found by the analysis in [2026-12-14-all.md](../analysis/2026-12-14-all.md).
+
+Story S-0991 remediates this issue, created from it at 2026-12-17T08:26:34Z.
