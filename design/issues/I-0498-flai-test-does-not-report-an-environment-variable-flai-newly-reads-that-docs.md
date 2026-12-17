@@ -2,12 +2,12 @@
 id: I-0498
 title: flai test does not report an environment variable flai newly reads that docs/operators/settings.md does not name, so it first fails in the close-out
 class: efficiency
-status: open
+status: closed
 count: 1
 cost: 15m
 first_reported: 2026-12-16T22:27:31Z
 last_reported: 2026-12-16T22:27:31Z
-updated: 2026-12-17T03:27:19Z
+updated: 2026-12-17T03:48:10Z
 ---
 
 # I-0498 flai test does not report an environment variable flai newly reads that docs/operators/settings.md does not name, so it first fails in the close-out
@@ -24,3 +24,4 @@ S-0978 had flai guard read CLAUDE_PROJECT_DIR. flai test passed every tier it se
 ## Remediation
 
 Story S-0979 remediates this issue, created from it at 2026-12-17T03:27:19Z.
+Closed 2026-12-17T03:48:10Z: fixed by S-0979: TestSettingsIndexIsComplete, which checks the environment variables, no longer skips under -short, and its walk enters no folder it excludes; the settings-index tier, now before go-test, is selected by install.sh, flaiover's sources, and every Go source, so flai test names a variable with no row in about 2s
