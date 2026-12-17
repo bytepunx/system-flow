@@ -3,11 +3,11 @@ id: T-4185
 type: task
 nature: feature
 title: The host API lists the project's formulas and runs one with its inputs, as formula.list and formula.run
-status: in-progress
+status: done
 parent: S-0984
 owner: alex
 created: 2026-12-17T08:32:57Z
-updated: 2026-12-17T15:16:08Z
+updated: 2026-12-17T15:41:56Z
 transitions:
   - to: ready
     at: 2026-12-17T15:16:08Z
@@ -15,9 +15,24 @@ transitions:
   - to: in-progress
     at: 2026-12-17T15:16:08Z
     by: agent-S-0984
+  - to: done
+    at: 2026-12-17T15:41:56Z
+    by: agent-S-0984
 stream: S-0984
 tags: [flai]
 touches: [flai/internal/hostapi/formulas.go, flai/internal/hostapi/formulas_test.go, flai/internal/hostapi/hostapi.go, flai/internal/hostapi/writes_methods.go, flai/internal/hostapi/writes_test.go, flai/internal/hostapi/guardreads_test.go, flai/internal/guard/guard_tables.go, flaiover/src/lib/server/agent.ts, design/system/flai-cli.md]
+usage:
+  source: log
+  seconds: 1548
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-5
+      input: 158
+      output: 796
+      cache_read: 9906547
+      cache_write: 549660
+      cost: 4.2388
 ---
 # T-4185 The host API lists the project's formulas and runs one with its inputs, as formula.list and formula.run
 

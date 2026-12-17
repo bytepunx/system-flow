@@ -3,16 +3,37 @@ id: T-4187
 type: task
 nature: feature
 title: The guides and the design say a formula is run from the Formulas page, the shell list drops it, and I-0494 is closed
-status: backlog
+status: done
 parent: S-0984
 owner: alex
 created: 2026-12-17T08:33:15Z
-updated: 2026-12-17T08:33:15Z
-transitions: []
+updated: 2026-12-17T16:07:19Z
+transitions:
+  - to: ready
+    at: 2026-12-17T16:05:28Z
+    by: agent-S-0984
+  - to: in-progress
+    at: 2026-12-17T16:05:28Z
+    by: agent-S-0984
+  - to: done
+    at: 2026-12-17T16:07:19Z
+    by: agent-S-0984
 stream: S-0984
 tags: [docs]
 touches: [docs/users/flaiover.md, docs/users/flai.md, docs/operators/index.md, design/system/strategic-agents.md]
 after: [T-4186]
+usage:
+  source: log
+  seconds: 106
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-5
+      input: 46
+      output: 394
+      cache_read: 2293869
+      cache_write: 77482
+      cost: 0.9614
 ---
 # T-4187 The guides and the design say a formula is run from the Formulas page, the shell list drops it, and I-0494 is closed
 

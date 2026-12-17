@@ -1,9 +1,9 @@
 ---
 kind: curator
-accrued_cost: 567.3920
-accrued_seconds: 95366
-tasks_completed: 417
-last_run: 2026-12-17T15:01:05Z
+accrued_cost: 568.4051
+accrued_seconds: 95638
+tasks_completed: 418
+last_run: 2026-12-17T15:21:29Z
 ---
 
 # Curator activity
@@ -3346,3 +3346,11 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: D-0769
 - Seconds: 61
 - Cost: 0.8417 USD, estimated
+
+### 2026-12-17T15:21:29Z
+
+- Summary: I merged S-0985's `METHOD_RELEASES` decision (T-4216) into D-0612; I wrote no new entries, absorbed none, and `flai digest compact` compacted none.
+- Trigger: accepted S-0985
+- Items: D-0612
+- Seconds: 272
+- Cost: 1.0131 USD, estimated

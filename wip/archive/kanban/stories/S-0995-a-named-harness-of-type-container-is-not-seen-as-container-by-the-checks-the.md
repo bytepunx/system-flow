@@ -3,10 +3,10 @@ id: S-0995
 type: story
 nature: remediation
 title: A named harness of type container is not seen as container by the checks, the verify job, or the image list, which compare the harness name to container
-status: in-progress
+status: done
 owner: alex
 created: 2026-12-17T08:26:38Z
-updated: 2026-12-17T14:59:43Z
+updated: 2026-12-17T16:13:29Z
 transitions:
   - to: ready
     at: 2026-12-17T14:34:42Z
@@ -14,9 +14,15 @@ transitions:
   - to: in-progress
     at: 2026-12-17T14:58:29Z
     by: agent-S-0995
+  - to: review
+    at: 2026-12-17T16:11:53Z
+    by: agent-S-0995
+  - to: done
+    at: 2026-12-17T16:13:29Z
+    by: orchestrator
 tags: [cli]
 topics: [agents, harness]
-touches: [flai/internal/serve/agents_harness.go, flai/internal/serve/checks.go, flai/internal/serve/checks_test.go, flai/internal/serve/verifyjob_container.go, flai/internal/serve/verifyjob_test.go, flai/internal/agentimage/agentimage.go, flai/internal/agentimage/status_test.go, flai/internal/config/config.go, flai/internal/config/config_test.go, flai/internal/serve/imagejob.go, flai/internal/serve/imagejob_test.go, flai/internal/check/image.go, flai/internal/check/image_test.go, flai/cmd/image.go, flai/cmd/image_test.go, docs/users/flai-reference.md, docs/users/flai.md, docs/operators/runbooks/agent-container.md, design/system/flai-cli.md, design/issues/I-0470-a-named-harness-of-type-container-is-not-seen-as-container-by-the-checks-the.md, design/issues/summary.md]
+touches: [flai/internal/serve/agents_harness.go, flai/internal/serve/checks.go, flai/internal/serve/checks_test.go, flai/internal/serve/verifyjob_container.go, flai/internal/serve/verifyjob_test.go, flai/internal/agentimage/agentimage.go, flai/internal/agentimage/status_test.go, flai/internal/config/config.go, flai/internal/config/config_test.go, flai/internal/serve/imagejob.go, flai/internal/serve/imagejob_test.go, flai/internal/check/image.go, flai/internal/check/image_test.go, flai/cmd/image.go, flai/cmd/image_test.go, docs/users/flai-reference.md, docs/users/flai.md, docs/operators/runbooks/agent-container.md, design/system/flai-cli.md, design/issues/I-0470-a-named-harness-of-type-container-is-not-seen-as-container-by-the-checks-the.md, design/issues/summary.md, design/issues/I-0501-a-refusal-about-a-story-on-a-named-container-harness-names-flai-serve-agent.md]
 agent:
   harness: claude-code
   model: claude-opus-5-5
@@ -24,26 +30,25 @@ agent:
     effort: high
 usage:
   source: log
-  seconds: 960
-  estimated: true
-  priced_by: estimate
+  seconds: 4414
+  priced_by: harness
   turns:
     - day: 2026-12-17
-      ceremony: 2
-      work: 20
+      ceremony: 3
+      work: 58
   subagents:
     - type: general-purpose
-      runs: 1
-      calls: 18
-      cost: 0.4339
-      last: 2026-12-17T15:00:21Z
+      runs: 2
+      calls: 62
+      cost: 2.7601
+      last: 2026-12-17T15:20:23Z
   models:
     - model: claude-opus-5-5
-      input: 86
-      output: 591
-      cache_read: 5127578
-      cache_write: 408590
-      cost: 2.2438
+      input: 264
+      output: 75507
+      cache_read: 21547317
+      cache_write: 829065
+      cost: 10.8701
   strategic:
     - kind: planner
       seconds: 3
@@ -112,8 +117,8 @@ finalized:
 This story remediates [I-0470](../../../design/issues/I-0470-a-named-harness-of-type-container-is-not-seen-as-container-by-the-checks-the.md), "A named harness of type container is not seen as container by the checks, the verify job, or the image list, which compare the harness name to container", which the analysis in [2026-12-14-all.md](../../../design/analysis/2026-12-14-all.md) found. The issue recommends no solution yet: propose one from its instances before building it.
 
 ## Acceptance criteria
-- [ ] The cause I-0470 describes no longer occurs, with a test that reproduces it where one fits
-- [ ] I-0470 is closed with `flai issue close I-0470 --reason` saying what fixed it
+- [x] The cause I-0470 describes no longer occurs, with a test that reproduces it where one fits
+- [x] I-0470 is closed with `flai issue close I-0470 --reason` saying what fixed it
 
 ## Tasks
 - T-4192 flai serve's checks and close-out run in the container of an agent whose harness is of type container under any name
@@ -144,3 +149,12 @@ Forecast: `flai forecast` gave 48m from size 21 (2 criteria, 19 touches). Raised
 Cost of delay: 25 USD a week, as `flai cod` works it out from the one input, `penalty_per_week: 25`, which the orchestrator set from TH-1506's recommendation. It stands: no occurrence of lost work is recorded, and the defect reaches only an agent on a container harness under a name of its own.
 
 No `after`: the story reads no other open story's output. S-0944, which made harnesses named, is done.
+
+### Accepted by the orchestrator
+
+- Verified: b701bcaaef3319551a0dfa87925a4365ebb609de
+- At: 2026-12-17T16:13:29Z
+
+Verdict: met at b701bcaaef3319551a0dfa87925a4365ebb609de
+- 1: flai/internal/serve/agents_harness.go, flai/internal/serve/checks.go, flai/internal/serve/checks_test.go, flai/internal/serve/verifyjob_container.go, flai/internal/serve/verifyjob_test.go, flai/internal/serve/imagejob.go, flai/internal/serve/imagejob_test.go, flai/internal/agentimage/agentimage.go, flai/internal/agentimage/status_test.go, flai/internal/config/config.go, flai/internal/config/config_test.go, flai/internal/check/image.go, flai/internal/check/image_test.go, flai/cmd/image.go, flai/cmd/image_test.go, design/system/flai-cli.md, docs/users/flai.md, docs/users/flai-reference.md, docs/operators/runbooks/agent-container.md
+- 2: design/issues/I-0470-a-named-harness-of-type-container-is-not-seen-as-container-by-the-checks-the.md, design/issues/summary.md

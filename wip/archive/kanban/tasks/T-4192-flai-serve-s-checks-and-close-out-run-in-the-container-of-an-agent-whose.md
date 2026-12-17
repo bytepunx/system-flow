@@ -23,16 +23,16 @@ tags: [flai, serve]
 touches: [flai/internal/serve/agents_harness.go, flai/internal/serve/checks.go, flai/internal/serve/checks_test.go, flai/internal/serve/verifyjob_container.go, flai/internal/serve/verifyjob_test.go]
 usage:
   source: log
-  seconds: 863
+  seconds: 864
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 46
-      output: 301
-      cache_read: 1942059
-      cache_write: 167197
-      cost: 0.8549
+      input: 25
+      output: 7194
+      cache_read: 2052890
+      cache_write: 78988
+      cost: 1.0356
 ---
 # T-4192 flai serve's checks and close-out run in the container of an agent whose harness is of type container under any name
 

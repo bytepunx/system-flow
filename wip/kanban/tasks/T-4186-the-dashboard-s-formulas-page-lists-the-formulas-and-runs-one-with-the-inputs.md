@@ -3,16 +3,37 @@ id: T-4186
 type: task
 nature: feature
 title: The dashboard's Formulas page lists the formulas and runs one with the inputs the operator gives
-status: backlog
+status: done
 parent: S-0984
 owner: alex
 created: 2026-12-17T08:33:08Z
-updated: 2026-12-17T08:33:08Z
-transitions: []
+updated: 2026-12-17T16:04:26Z
+transitions:
+  - to: ready
+    at: 2026-12-17T15:52:40Z
+    by: agent-S-0984
+  - to: in-progress
+    at: 2026-12-17T15:52:41Z
+    by: agent-S-0984
+  - to: done
+    at: 2026-12-17T16:04:26Z
+    by: agent-S-0984
 stream: S-0984
 tags: [flaiover, dashboard]
 touches: [flaiover/src/routes/api/formulas/+server.ts, flaiover/src/routes/api/formulas/formulas.test.ts, flaiover/src/routes/formulas/+page.svelte, flaiover/src/routes/formulas/formulas.svelte.test.ts, flaiover/src/lib/sitemenu.ts, flaiover/src/lib/sitemenu.test.ts, design/system/flaiover-dashboard.md]
 after: [T-4185]
+usage:
+  source: log
+  seconds: 705
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-5
+      input: 154
+      output: 768
+      cache_read: 10413748
+      cache_write: 216172
+      cost: 4.3092
 ---
 # T-4186 The dashboard's Formulas page lists the formulas and runs one with the inputs the operator gives
 

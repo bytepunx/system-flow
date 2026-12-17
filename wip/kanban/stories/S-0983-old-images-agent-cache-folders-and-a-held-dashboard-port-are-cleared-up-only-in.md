@@ -3,14 +3,17 @@ id: S-0983
 type: story
 nature: improvement
 title: Old images, agent cache folders, and a held dashboard port are cleared up only in a shell
-status: ready
+status: in-progress
 owner: alex
 created: 2026-12-17T08:26:25Z
-updated: 2026-12-17T15:16:51Z
+updated: 2026-12-17T16:11:57Z
 transitions:
   - to: ready
     at: 2026-12-17T14:34:43Z
     by: orchestrator
+  - to: in-progress
+    at: 2026-12-17T16:11:57Z
+    by: agent-S-0983
 tags: [cli, dashboard]
 topics: [dashboard, cli, server-side]
 touches: [design/adrs/README.md, flai/cmd/host.go, flai/cmd/host_prune.go, flai/cmd/host_prune_test.go, flai/internal/agentimage/prune.go, flai/internal/agentimage/prune_test.go, docs/users/flai-reference.md, docs/operators/settings.md, flai/internal/hostapi/writes_host.go, flai/internal/hostapi/writes_describe.go, flai/internal/hostapi/writes_test.go, flai/internal/hostapi/guardreads_test.go, flaiover/src/lib/server/agent.ts, flaiover/src/lib/server/agent.test.ts, flaiover/src/routes/api/prune/+server.ts, flaiover/src/routes/api/prune/prune.test.ts, flaiover/src/lib/components/HostCleanup.svelte, flaiover/src/lib/components/HostCleanup.svelte.test.ts, design/components/flaiover/src/lib/components/HostCleanup.examples.json, flaiover/src/lib/components/HostPanel.svelte, flaiover/src/lib/components/HostPanel.svelte.test.ts, flaiover/src/routes/api/dashboard/+server.ts, flaiover/src/routes/api/dashboard/dashboard.test.ts, design/system/flaiover-dashboard.md, design/system/flai-cli.md, docs/users/flai.md, docs/users/flaiover.md, docs/operators/index.md, docs/operators/runbooks/delete.md, docs/operators/runbooks/agent-container.md, design/issues/I-0495-old-images-agent-cache-folders-and-a-held-dashboard-port-are-cleared-up-only-in.md, design/issues/summary.md]

@@ -3,16 +3,37 @@ id: T-4196
 type: task
 nature: remediation
 title: The docs and design say a harness of type container under any name, and I-0470 is closed
-status: backlog
+status: done
 parent: S-0995
 owner: alex
 created: 2026-12-17T08:34:29Z
-updated: 2026-12-17T14:59:39Z
-transitions: []
+updated: 2026-12-17T15:45:56Z
+transitions:
+  - to: ready
+    at: 2026-12-17T15:45:31Z
+    by: agent-S-0995
+  - to: in-progress
+    at: 2026-12-17T15:45:34Z
+    by: agent-S-0995
+  - to: done
+    at: 2026-12-17T15:45:56Z
+    by: agent-S-0995
 stream: S-0995
 tags: [docs, issues]
 touches: [docs/users/flai.md, docs/operators/runbooks/agent-container.md, design/system/flai-cli.md, design/issues/I-0470-a-named-harness-of-type-container-is-not-seen-as-container-by-the-checks-the.md, design/issues/summary.md]
 after: [T-4194]
+usage:
+  source: log
+  seconds: 22
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 14
+      output: 4045
+      cache_read: 1154234
+      cache_write: 44411
+      cost: 0.5823
 ---
 # T-4196 The docs and design say a harness of type container under any name, and I-0470 is closed
 

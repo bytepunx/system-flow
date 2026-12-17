@@ -6,7 +6,7 @@ title: A formula is run by hand only in a shell, with flai formula run
 status: in-progress
 owner: alex
 created: 2026-12-17T08:26:26Z
-updated: 2026-12-17T15:15:15Z
+updated: 2026-12-17T16:07:12Z
 transitions:
   - to: ready
     at: 2026-12-17T14:34:42Z
@@ -16,16 +16,34 @@ transitions:
     by: agent-S-0984
 tags: [flai, flaiover, dashboard]
 topics: [dashboard]
-touches: [flai/internal/hostapi/formulas.go, flai/internal/hostapi/formulas_test.go, flai/internal/hostapi/hostapi.go, flai/internal/hostapi/writes_methods.go, flai/internal/hostapi/writes_test.go, flai/internal/hostapi/guardreads_test.go, flai/internal/guard/guard_tables.go, flaiover/src/lib/server/agent.ts, design/system/flai-cli.md, flaiover/src/routes/api/formulas/+server.ts, flaiover/src/routes/api/formulas/formulas.test.ts, flaiover/src/routes/formulas/+page.svelte, flaiover/src/routes/formulas/formulas.svelte.test.ts, flaiover/src/lib/sitemenu.ts, flaiover/src/lib/sitemenu.test.ts, design/system/flaiover-dashboard.md, docs/users/flaiover.md, docs/users/flai.md, docs/operators/index.md, design/system/strategic-agents.md]
+touches: [flai/internal/hostapi/formulas.go, flai/internal/hostapi/formulas_test.go, flai/internal/hostapi/hostapi.go, flai/internal/hostapi/writes_methods.go, flai/internal/hostapi/writes_test.go, flai/internal/hostapi/guardreads_test.go, flai/internal/guard/guard_tables.go, flaiover/src/lib/server/agent.ts, design/system/flai-cli.md, flaiover/src/routes/api/formulas/+server.ts, flaiover/src/routes/api/formulas/formulas.test.ts, flaiover/src/routes/formulas/+page.svelte, flaiover/src/routes/formulas/formulas.svelte.test.ts, flaiover/src/lib/sitemenu.ts, flaiover/src/lib/sitemenu.test.ts, design/system/flaiover-dashboard.md, docs/users/flaiover.md, docs/users/flai.md, docs/operators/index.md, design/system/strategic-agents.md, design/issues/I-0494-a-formula-is-run-by-hand-only-in-a-shell-with-flai-formula-run.md, design/issues/summary.md]
 agent:
   harness: claude-code
   model: claude-opus-5-5
   config:
     effort: high
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 3121
+  estimated: true
+  priced_by: estimate
+  turns:
+    - day: 2026-12-17
+      ceremony: 3
+      work: 32
+  subagents:
+    - type: general-purpose
+      runs: 3
+      calls: 161
+      cost: 7.6942
+      last: 2026-12-17T16:05:44Z
+  models:
+    - model: claude-opus-5-5
+      input: 400
+      output: 2219
+      cache_read: 25996091
+      cache_write: 1095161
+      cost: 10.9826
   strategic:
     - kind: orchestrator
       seconds: 50

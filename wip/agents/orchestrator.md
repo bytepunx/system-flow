@@ -1,9 +1,9 @@
 ---
 kind: orchestrator
-accrued_cost: 2489.6565
-accrued_seconds: 1621804
-tasks_completed: 5578
-last_run: 2026-12-17T15:17:07Z
+accrued_cost: 2490.0682
+accrued_seconds: 1621888
+tasks_completed: 5582
+last_run: 2026-12-17T15:18:53Z
 ---
 
 # Orchestrator activity
@@ -39086,6 +39086,34 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: S-0985
 - Seconds: 67
 - Cost: 0.2598 USD, estimated
+
+### 2026-12-17T15:17:37Z
+
+- Summary: Published under threshold policy (count 1 ≥ 1; value 50 of 1000 USD/week): flai 1.127.11→1.127.12 (flai/v1.127.12), flaiover 0.75.4→0.75.5 (flaiover/v0.75.5), bundling S-0985; pushed.
+- Items: S-0985
+- Seconds: 30
+- Cost: 0.0797 USD, estimated
+
+### 2026-12-17T15:18:01Z
+
+- Summary: I accepted S-0985 and published it in a release. Both reasons for this run are done.
+- Items: none
+- Seconds: 24
+- Cost: 0.1095 USD, estimated
+
+### 2026-12-17T15:18:31Z
+
+- Summary: release-due S-0985: did not publish. The threshold policy is not met: 0 stories pending, value 0 of 1000 USD, count 0 of 1. S-0985 is already in commit 927abb0ae, released as flai/v1.127.12 and flaiover/v0.75.5.
+- Items: S-0985
+- Seconds: 8
+- Cost: 0.1012 USD, estimated
+
+### 2026-12-17T15:18:53Z
+
+- Summary: I published nothing: S-0985 is already released, so this run's reason had nothing left to do.
+- Items: none
+- Seconds: 22
+- Cost: 0.1213 USD, estimated
 
 ## Refusals
 

@@ -3,16 +3,37 @@ id: T-4194
 type: task
 nature: remediation
 title: agentimage.Needed takes each agent's named container harness's images, and the image job, flai check's agent.image, and flai image pass them
-status: backlog
+status: done
 parent: S-0995
 owner: alex
 created: 2026-12-17T08:34:03Z
-updated: 2026-12-17T14:59:58Z
-transitions: []
+updated: 2026-12-17T15:35:32Z
+transitions:
+  - to: ready
+    at: 2026-12-17T15:20:00Z
+    by: agent-S-0995
+  - to: in-progress
+    at: 2026-12-17T15:20:02Z
+    by: agent-S-0995
+  - to: done
+    at: 2026-12-17T15:35:32Z
+    by: agent-S-0995
 stream: S-0995
 tags: [flai, images]
 touches: [flai/internal/agentimage/agentimage.go, flai/internal/agentimage/status_test.go, flai/internal/config/config.go, flai/internal/config/config_test.go, flai/internal/serve/imagejob.go, flai/internal/serve/imagejob_test.go, flai/internal/check/image.go, flai/internal/check/image_test.go, flai/cmd/image.go, flai/cmd/image_test.go, docs/users/flai-reference.md]
 after: [T-4192]
+usage:
+  source: log
+  seconds: 930
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 67
+      output: 19258
+      cache_read: 5495542
+      cache_write: 211449
+      cost: 2.7724
 ---
 # T-4194 agentimage.Needed takes each agent's named container harness's images, and the image job, flai check's agent.image, and flai image pass them
 

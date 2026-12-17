@@ -2,7 +2,7 @@
 id: D-0612
 title: A host API method the dashboard calls touches writes_methods.go to register it, guardreads_test.go to list it as a read or a write, and flaiover's agent.ts REQUIRED_METHODS, which hostapi's contract_test.go checks against flai's table
 kind: decision
-sources: [S-0757, T-3181, S-0785, T-3354, S-0804, T-3430, S-0872, T-3717, S-0945, T-3997, S-0946, T-4002, S-0954, T-4037, T-4061, S-0986, T-4201]
+sources: [S-0757, T-3181, S-0785, T-3354, S-0804, T-3430, S-0872, T-3717, S-0945, T-3997, S-0946, T-4002, S-0954, T-4037, T-4061, S-0986, T-4201, S-0985, T-4216]
 topics: [flai, flaiover, dashboard, planning]
 paths: [flai/internal/hostapi/writes_methods.go, flai/internal/hostapi/guardreads_test.go, flai/internal/hostapi/contract_test.go, flaiover/src/lib/server/agent.ts, flai/internal/hostapi/writes_actions.go, flai/internal/serve/serve.go, flai/internal/guard/guard_tables.go, flai/internal/hostapi/writes_test.go, design/system/flai-cli.md, flai/internal/serve/assistanthost.go, flai/internal/hostapi/writes_host.go, docs/operators/settings.md]
 date: 2026-11-13
@@ -69,3 +69,9 @@ S-0986 met it once more when it added the host write `host.autostart` for the Ho
 > Widened T-4200's touches to docs/operators/settings.md (the XDG_CONFIG_HOME row the settings index needs) and T-4201's to flai/internal/hostapi/guardreads_test.go and flaiover/src/lib/server/agent.ts (the method lists that must name host.autostart).
 
 So a host write gated on a host action, as `host.autostart` is on `host`, joins the same lists as a read does, and a task that makes flai read a new environment variable, such as `XDG_CONFIG_HOME`, also touches `docs/operators/settings.md` for its row.
+
+S-0985 added the host read `tests.manual` for the dashboard's Ops › Tests page (T-4216, [ADR-0391](../adrs/0391-a-manual-tier-is-run-from-the-dashboard-s-tests-page-and-on-a-schedule-the.md)), and also named it in `METHOD_RELEASES` in `flaiover/src/lib/server/agent.ts`, the table `tooOld` reads to tell the operator which flai release brings a method a host flai lacks. Its narrative, `wip/archive/agents/S-0985.md`, records under Decisions:
+
+> METHOD_RELEASES names tests.manual with 1.127.11, as D-0612 asks; the release that ships S-0985 will be later, and a newer flai answers it.
+
+So a new host method the dashboard requires also gets a `METHOD_RELEASES` row, so that an older host flai is told the release to upgrade to rather than only that it is too old. S-0985 wrote the release current when it worked, not yet the one that ships it.
