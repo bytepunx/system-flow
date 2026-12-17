@@ -57,6 +57,47 @@ func TestFlaiAgentSetsTheDefaultNewStoriesGet(t *testing.T) {
 	}
 }
 
+// I-0468: flai agent set and clear keep an agent block in the middle of the
+// manifest where it is, with its comments and those of the key after it.
+func TestFlaiAgentSetKeepsAMidFileBlockInPlace(t *testing.T) {
+	t.Parallel()
+	useConfig(t, filepath.Join(t.TempDir(), "cfg.json"))
+	root := tempProject(t)
+	mf := filepath.Join(root, "system-flow.yaml")
+	head := "version: 1\nname: t\nkey: t\n# who works the stories\n"
+	block := "agent: # the default\n  harness: claude-code\n  model: claude-opus-5-5 # the strongest\n"
+	tail := "# where things live\nlayout:\n  design: design\n  docs: docs\n  wip: wip\n"
+	if err := os.WriteFile(mf, []byte(head+block+tail), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	read := func() string {
+		data, _ := os.ReadFile(mf)
+		return string(data)
+	}
+	// the model it already has: the file is as it was
+	if _, errOut, code := runIn(t, root, "agent", "set", "--model", "claude-opus-5-5"); code != 0 {
+		t.Fatalf("set the same model: %d %s", code, errOut)
+	}
+	if got := read(); got != head+block+tail {
+		t.Errorf("the same model rewrote the manifest:\n%s", got)
+	}
+	// another model: its line changes in place, keeping its comment
+	if _, errOut, code := runIn(t, root, "agent", "set", "--model", "claude-sonnet-5"); code != 0 {
+		t.Fatalf("set another model: %d %s", code, errOut)
+	}
+	want := head + "agent: # the default\n  harness: claude-code\n  model: claude-sonnet-5 # the strongest\n" + tail
+	if got := read(); got != want {
+		t.Errorf("another model:\n%s\nwant:\n%s", got, want)
+	}
+	// cleared: the block goes, the comments around it stay
+	if _, errOut, code := runIn(t, root, "agent", "clear"); code != 0 {
+		t.Fatalf("clear: %d %s", code, errOut)
+	}
+	if got := read(); got != head+tail {
+		t.Errorf("cleared:\n%s\nwant:\n%s", got, head+tail)
+	}
+}
+
 // ADR-0372 § 1: flai agent set takes a harness by its name, spaces and
 // capitals included, since which names a project has is the host's; it
 // refuses a name that breaks ADR-0367 § 1's rule, saying the rule, and
