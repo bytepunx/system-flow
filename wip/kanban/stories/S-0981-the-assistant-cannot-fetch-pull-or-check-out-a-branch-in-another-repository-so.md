@@ -6,7 +6,7 @@ title: The assistant cannot fetch, pull, or check out a branch in another reposi
 status: backlog
 owner: alex
 created: 2026-12-17T08:26:22Z
-updated: 2026-12-17T08:26:22Z
+updated: 2026-12-17T08:26:47Z
 transitions: []
 tags: []
 agent:
@@ -14,7 +14,9 @@ agent:
   model: claude-opus-5-5
   config:
     effort: high
-draft: true
+finalized:
+  by: alex
+  at: 2026-12-17T08:26:47Z
 ---
 # S-0981 The assistant cannot fetch, pull, or check out a branch in another repository, so a stale clone has to be brought up to date by hand before it can commit a fix there
 
