@@ -188,6 +188,7 @@ export const REQUIRED_METHODS = [
 	// S-0106: flai host, reached through flai serve
 	'host.status',
 	'host.check',
+	'host.autostart',
 	'host.process',
 	'host.upgrade',
 	// S-0298: the published releases of flai and of the dashboard, reads

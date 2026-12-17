@@ -84,10 +84,12 @@ var good = map[string]struct {
 	"host.versions": {`{}`, "host versions --json", ""},
 	"host.process":  {`{"process":"serve","action":"restart",` + rid + `}`, "host restart serve --json", ""},
 	"host.upgrade":  {`{` + rid + `}`, "host upgrade --json", ""},
-	"checks.tail":   {`{"id":"S-0001","from":128}`, "checks tail S-0001 --from=128 --wait=20 --json", ""},
-	"checks.run":    {`{"id":"S-0001",` + rid + `}`, "checks run S-0001 --json", ""},
-	"checks.cancel": {`{"id":"S-0001",` + rid + `}`, "checks cancel S-0001 --json", ""},
-	"test.run":      {`{"paths":["flai/internal/verify"," docs "],"all":true,"max":3,` + rid + `}`, "test --all --max=3 --json -- flai/internal/verify docs", ""},
+	// S-0986, ADR-0390 §9: the service that starts flai host at boot
+	"host.autostart": {`{"enabled":true,` + rid + `}`, "host autostart enable --json", ""},
+	"checks.tail":    {`{"id":"S-0001","from":128}`, "checks tail S-0001 --from=128 --wait=20 --json", ""},
+	"checks.run":     {`{"id":"S-0001",` + rid + `}`, "checks run S-0001 --json", ""},
+	"checks.cancel":  {`{"id":"S-0001",` + rid + `}`, "checks cancel S-0001 --json", ""},
+	"test.run":       {`{"paths":["flai/internal/verify"," docs "],"all":true,"max":3,` + rid + `}`, "test --all --max=3 --json -- flai/internal/verify docs", ""},
 	// S-0270: flai verify for a story, and its last report, which flai serve
 	// answers in its own process, with no command line (S-0662)
 	"verify.run":     {`{"id":"S-0001","max":3,` + rid + `}`, "verify S-0001 --max=3 --json", ""},
@@ -256,6 +258,7 @@ var refused = map[string][]string{
 	"host.process": {`{"process":"--config=/tmp/x","action":"stop",` + rid + `}`, `{"process":"serve","action":"--help",` + rid + `}`,
 		`{"process":"dashboard","action":"stop",` + rid + `}`, `{"process":"serve","action":"restart"}`},
 	"host.upgrade":      {`"--force"`, `{}`, `{"version":"v1.2.0",` + rid + `}`, `{"version":"--help",` + rid + `}`},
+	"host.autostart":    {`"--force"`, `{` + rid + `}`, `{"enabled":"true",` + rid + `}`, `{"enabled":1,` + rid + `}`, `{"enabled":null,` + rid + `}`, `{"enabled":true}`},
 	"checks.tail":       {`{"id":"S-0001","from":-1}`, `{"id":"--help","from":0}`},
 	"checks.run":        {`{"id":"--help",` + rid + `}`, `{"id":"S-0001"}`},
 	"checks.cancel":     {`{"id":"--help",` + rid + `}`, `{"id":"S-0001"}`},
@@ -3213,7 +3216,7 @@ func TestVerifyStatusAnswersTheReportsSuitesAtTheHead(t *testing.T) {
 func TestADetachedWriteSurvivesItsOwnConnectionDying(t *testing.T) {
 	p := withDocs(t)
 	calls := map[string]string{}
-	for _, name := range []string{"dashboard.restart", "dashboard.upgrade", "dashboard.stop", "checks.run", "test.run", "verify.run", "host.process", "host.upgrade"} {
+	for _, name := range []string{"dashboard.restart", "dashboard.upgrade", "dashboard.stop", "checks.run", "test.run", "verify.run", "host.process", "host.upgrade", "host.autostart"} {
 		calls[name] = good[name].params
 	}
 	// S-0298: an upgrade to a chosen release is as detached as one to the newest.
@@ -3299,6 +3302,54 @@ func TestAnUpgradeRunsTheReleaseAskedFor(t *testing.T) {
 		if len(rec.runs) != 1 || strings.Join(rec.runs[0].Args, " ") != c.args {
 			t.Errorf("%s %s ran %v, want %q", c.name, c.params, rec.runs, c.args)
 		}
+	}
+}
+
+// S-0986, ADR-0390 §9: host.autostart runs flai host autostart enable or
+// disable as enabled says, journalled under the host action with what it
+// did; a missing or non-boolean enabled is invalid params, and the host
+// action off is refused, each before anything runs.
+func TestHostAutostartEnablesOrDisablesTheServiceUnderTheHostAction(t *testing.T) {
+	p := withDocs(t)
+	const name = "host.autostart"
+	on := true
+	var journal []Entry
+	host := Host{
+		Enabled: func(action, _ string) bool { return on && action == ActionHost },
+		Record:  func(e Entry) { journal = append(journal, e) },
+	}
+	for i, c := range []struct{ enabled, args, said string }{
+		{"true", "host autostart enable --json", "autostart enable"},
+		{"false", "host autostart disable --json", "autostart disable"},
+	} {
+		journal = nil
+		rec := &recorder{ran: Ran{Stdout: []byte(`{"installed":true}`)}}
+		params := fmt.Sprintf(`{"enabled":%s,"request_id":"req-0000000%d"}`, c.enabled, i+1)
+		if _, e := writeMethods(rec.run, time.Now, host)[name](context.Background(), p, json.RawMessage(params)); e != nil {
+			t.Fatalf("enabled %s: %+v", c.enabled, e)
+		}
+		if len(rec.runs) != 1 || strings.Join(rec.runs[0].Args, " ") != c.args {
+			t.Errorf("enabled %s ran %v, want %q", c.enabled, rec.runs, c.args)
+		}
+		if len(journal) != 1 || journal[0].Action != ActionHost || journal[0].Outcome != "done" || journal[0].Detail != c.said {
+			t.Errorf("enabled %s journalled %+v, want done under %s with %q", c.enabled, journal, ActionHost, c.said)
+		}
+	}
+	for _, params := range []string{`{` + rid + `}`, `{"enabled":null,` + rid + `}`, `{"enabled":"true",` + rid + `}`, `{"enabled":1,` + rid + `}`, `{"enabled":[true],` + rid + `}`} {
+		rec := &recorder{}
+		_, e := writeMethods(rec.run, time.Now, host)[name](context.Background(), p, json.RawMessage(params))
+		if e == nil || e.Code != channel.CodeInvalidParams || !strings.Contains(e.Message, "enabled") || len(rec.runs) != 0 {
+			t.Errorf("%s: error %+v, ran %d command(s)", params, e, len(rec.runs))
+		}
+	}
+	on, journal = false, nil
+	rec := &recorder{}
+	_, e := writeMethods(rec.run, time.Now, host)[name](context.Background(), p, json.RawMessage(`{"enabled":true,`+rid+`}`))
+	if e == nil || e.Code != Disabled || !strings.Contains(e.Message, EnableCommand(ActionHost)) || len(rec.runs) != 0 {
+		t.Errorf("with the host action off: error %+v, ran %d command(s)", e, len(rec.runs))
+	}
+	if len(journal) != 1 || journal[0].Outcome != "disabled" || journal[0].Action != ActionHost {
+		t.Errorf("the refusal is journalled as disabled: %+v", journal)
 	}
 }
 

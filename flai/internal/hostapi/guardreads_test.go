@@ -49,6 +49,7 @@ var hostAPIWrites = []string{
 	"doc.save",                 // write documents and files
 	"file.get",                 // reads, but flai file show is not a guard read
 	"file.save",                // write documents and files
+	"host.autostart",           // change the host's processes or its flai
 	"host.check",               // host-level, not a guard read
 	"host.process",             // change the host's processes or its flai
 	"host.status",              // host-level, not a guard read

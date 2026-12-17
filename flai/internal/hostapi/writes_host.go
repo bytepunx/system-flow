@@ -152,6 +152,21 @@ func hostSpecs() map[string]spec {
 			_ = json.Unmarshal(raw, &in)
 			return in.Action + " " + in.Process
 		}},
+		// host.autostart: the host action, as host.process is (ADR-0390 §9):
+		// the per-user service that starts flai host when the machine starts,
+		// installed and started, or stopped and removed. Detached, as
+		// host.process is: disable stops the service's host, which may be
+		// the one whose flai serve the request came through.
+		"host.autostart": {action: ActionHost, describe: describeHost(""), detachTimeout: 60 * time.Second, build: func(_ channel.Project, raw json.RawMessage) ([]string, string, *channel.Error) {
+			enabled, e := autostartEnabled(raw)
+			if e != nil {
+				return nil, "", e
+			}
+			return []string{"host", "autostart", autostartVerb(enabled)}, "", nil
+		}, say: func(raw json.RawMessage) string {
+			enabled, _ := autostartEnabled(raw)
+			return "autostart " + autostartVerb(enabled)
+		}},
 		"host.upgrade": {action: ActionHost, detachTimeout: 6 * time.Minute, build: func(_ channel.Project, raw json.RawMessage) ([]string, string, *channel.Error) {
 			version, e := upgradeRelease(raw, "version")
 			if e != nil {
@@ -359,6 +374,29 @@ func hostSpecs() map[string]spec {
 		"orchestrate.stop":  orchestrateNow("stop"),
 		"orchestrate.start": orchestrateNow("start"),
 	}
+}
+
+// autostartEnabled is host.autostart's enabled, refused when it is missing or
+// not a boolean.
+func autostartEnabled(raw json.RawMessage) (bool, *channel.Error) {
+	in, e := decode[struct {
+		Enabled *bool `json:"enabled"`
+	}](raw)
+	if e != nil {
+		return false, e
+	}
+	if in.Enabled == nil {
+		return false, bad("say enabled: true or enabled: false")
+	}
+	return *in.Enabled, nil
+}
+
+// autostartVerb is the flai host autostart subcommand for enabled.
+func autostartVerb(enabled bool) string {
+	if enabled {
+		return "enable"
+	}
+	return "disable"
 }
 
 // verifyGit is the git verify.status judges a namespace's record against
