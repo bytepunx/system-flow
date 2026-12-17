@@ -3,11 +3,11 @@ id: T-4153
 type: task
 nature: improvement
 title: Document how the assistant brings another repository's clone up to date in the settings text, the design, the operators' and users' docs, and the changelog
-status: in-progress
+status: done
 parent: S-0981
 owner: alex
 created: 2026-12-17T08:29:33Z
-updated: 2026-12-17T10:28:01Z
+updated: 2026-12-17T11:11:24Z
 transitions:
   - to: ready
     at: 2026-12-17T10:28:00Z
@@ -15,10 +15,25 @@ transitions:
   - to: in-progress
     at: 2026-12-17T10:28:01Z
     by: agent-S-0981
+  - to: done
+    at: 2026-12-17T11:11:24Z
+    by: agent-S-0981
 stream: S-0981
 tags: [cli]
 touches: [flai/internal/manifest/settings.go, docs/users/flai.md, docs/operators/settings.md, design/system/strategic-agents.md, design/system/project-manifest.md, design/system/flai-cli.md, design/workflows/roles/README.md, template/root/design/workflows/roles/README.md, template/CHANGELOG.md]
 after: [T-4151]
+usage:
+  source: log
+  seconds: 2603
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 41
+      output: 18007
+      cache_read: 2814548
+      cache_write: 186260
+      cost: 2.0132
 ---
 # T-4153 Document how the assistant brings another repository's clone up to date in the settings text, the design, the operators' and users' docs, and the changelog
 

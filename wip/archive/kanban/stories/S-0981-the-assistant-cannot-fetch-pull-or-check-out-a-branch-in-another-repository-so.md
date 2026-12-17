@@ -3,10 +3,10 @@ id: S-0981
 type: story
 nature: improvement
 title: The assistant cannot fetch, pull, or check out a branch in another repository, so a stale clone has to be brought up to date by hand before it can commit a fix there
-status: in-progress
+status: done
 owner: alex
 created: 2026-12-17T08:26:22Z
-updated: 2026-12-17T10:27:42Z
+updated: 2026-12-17T11:28:54Z
 transitions:
   - to: ready
     at: 2026-12-17T08:33:40Z
@@ -14,9 +14,15 @@ transitions:
   - to: in-progress
     at: 2026-12-17T10:10:12Z
     by: agent-S-0981
+  - to: review
+    at: 2026-12-17T11:27:02Z
+    by: agent-S-0981
+  - to: done
+    at: 2026-12-17T11:28:54Z
+    by: orchestrator
 tags: [cli]
 topics: [assistant]
-touches: [flai/internal/guard/update.go, flai/internal/guard/update_test.go, flai/internal/guard/push.go, flai/internal/guard/commit.go, flai/internal/guard/guard.go, flai/internal/guard/guard_refusals.go, flai/internal/guard/guard_tables.go, flai/internal/guard/roles.go, flai/internal/guard/assist_test.go, flai/internal/roles/conditions.go, flai/internal/roles/roles_test.go, flai/internal/roles/baseline_test.go, flai/internal/roles/baseline/assistant.md, design/workflows/roles/assistant.md, template/root/design/workflows/roles/assistant.md, design/workflows/roles/README.md, template/root/design/workflows/roles/README.md, flai/internal/manifest/settings.go, flai/cmd/guard.go, flai/cmd/guard_test.go, docs/users/flai-reference.md, docs/users/flai.md, docs/operators/settings.md, design/system/strategic-agents.md, design/system/project-manifest.md, design/system/flai-cli.md, design/adrs/README.md, template/CHANGELOG.md, design/issues/I-0499-the-assistant-cannot-fetch-pull-or-check-out-a-branch-in-another-repository-so.md, design/issues/summary.md, design/adrs/0388-the-operator-s-assistant-brings-another-repository-s-clone-up-to-date-with-git.md]
+touches: [flai/internal/guard/update.go, flai/internal/guard/update_test.go, flai/internal/guard/push.go, flai/internal/guard/commit.go, flai/internal/guard/guard.go, flai/internal/roles/conditions.go, flai/internal/roles/roles_test.go, flai/internal/roles/baseline_test.go, flai/internal/roles/baseline/assistant.md, design/workflows/roles/assistant.md, template/root/design/workflows/roles/assistant.md, design/workflows/roles/README.md, template/root/design/workflows/roles/README.md, flai/internal/manifest/settings.go, flai/cmd/guard.go, docs/users/flai-reference.md, docs/users/flai.md, docs/operators/settings.md, design/system/strategic-agents.md, design/system/project-manifest.md, design/system/flai-cli.md, design/adrs/README.md, template/CHANGELOG.md, design/issues/I-0499-the-assistant-cannot-fetch-pull-or-check-out-a-branch-in-another-repository-so.md, design/issues/summary.md, design/adrs/0388-the-operator-s-assistant-brings-another-repository-s-clone-up-to-date-with-git.md, flai/internal/guard/commit_test.go]
 agent:
   harness: claude-code
   model: claude-opus-5-5
@@ -24,26 +30,25 @@ agent:
     effort: high
 usage:
   source: log
-  seconds: 1050
-  estimated: true
-  priced_by: estimate
+  seconds: 4622
+  priced_by: harness
   turns:
     - day: 2026-12-17
-      ceremony: 1
-      work: 19
+      ceremony: 2
+      work: 37
   subagents:
     - type: general-purpose
-      runs: 1
-      calls: 13
-      cost: 0.2782
-      last: 2026-12-17T10:14:34Z
+      runs: 3
+      calls: 79
+      cost: 5.202
+      last: 2026-12-17T10:28:45Z
   models:
     - model: claude-opus-5-5
-      input: 72
-      output: 329
-      cache_read: 4636631
-      cache_write: 409487
-      cost: 2.0429
+      input: 256
+      output: 113763
+      cache_read: 17781141
+      cache_write: 1176716
+      cost: 12.7187
   strategic:
     - kind: planner
       seconds: 247
@@ -96,8 +101,8 @@ finalized:
 This story remediates [I-0499](../../../design/issues/I-0499-the-assistant-cannot-fetch-pull-or-check-out-a-branch-in-another-repository-so.md), "The assistant cannot fetch, pull, or check out a branch in another repository, so a stale clone has to be brought up to date by hand before it can commit a fix there". The issue recommends no solution yet: propose one from its instances before building it.
 
 ## Acceptance criteria
-- [ ] The cause I-0499 describes no longer occurs, with a test that reproduces it where one fits
-- [ ] I-0499 is closed with `flai issue close I-0499 --reason` saying what fixed it
+- [x] The cause I-0499 describes no longer occurs, with a test that reproduces it where one fits
+- [x] I-0499 is closed with `flai issue close I-0499 --reason` saying what fixed it
 
 ## Tasks
 - T-4150 Decide in an ADR which git commands bring another repository's clone up to date for the assistant, under which permission, and which forms stay refused
@@ -137,3 +142,12 @@ Forecast 1h30m, delivery 2026-12-17T10:32:00Z.
 - Delivery is flai's 10:08, moved by the 24 minutes added.
 
 Cost of delay 100 USD a week, as `flai cod` works it out from `penalty_per_week: 100`. The orchestrator set that input on TH-1502, as the planner recommended there. It matches S-0976, whose work this story finishes. The figure stands.
+
+### Accepted by the orchestrator
+
+- Verified: d5de2b1d66e6440e1c7955ef3586e72a006db66b
+- At: 2026-12-17T11:28:54Z
+
+Verdict: pass. Both criteria met at d5de2b1; the close-out passed every step there; every changed file is under the story's touches.
+- 1: flai/internal/guard/update.go, flai/internal/guard/update_test.go, flai/internal/guard/guard.go, flai/internal/guard/commit.go, flai/internal/guard/commit_test.go, flai/internal/guard/push.go, flai/cmd/guard.go, flai/internal/roles/conditions.go, flai/internal/roles/roles_test.go, flai/internal/roles/baseline_test.go, flai/internal/roles/baseline/assistant.md, design/workflows/roles/assistant.md, template/root/design/workflows/roles/assistant.md, design/adrs/0388-the-operator-s-assistant-brings-another-repository-s-clone-up-to-date-with-git.md
+- 2: design/issues/I-0499-the-assistant-cannot-fetch-pull-or-check-out-a-branch-in-another-repository-so.md, design/issues/summary.md

@@ -3,11 +3,11 @@ id: T-4152
 type: task
 nature: improvement
 title: Hold the assistant's git fetch, ls-remote, switch, checkout, and fast-forward merge and pull to the ADR's setting in flai guard, refusing every form that discards or rewrites
-status: in-progress
+status: done
 parent: S-0981
 owner: alex
 created: 2026-12-17T08:29:24Z
-updated: 2026-12-17T10:28:03Z
+updated: 2026-12-17T11:10:57Z
 transitions:
   - to: ready
     at: 2026-12-17T10:28:00Z
@@ -15,10 +15,25 @@ transitions:
   - to: in-progress
     at: 2026-12-17T10:28:00Z
     by: agent-S-0981
+  - to: done
+    at: 2026-12-17T11:10:57Z
+    by: agent-S-0981
 stream: S-0981
 tags: [cli]
-touches: [flai/internal/guard/update.go, flai/internal/guard/update_test.go, flai/internal/guard/push.go, flai/internal/guard/commit.go, flai/internal/guard/guard.go, flai/internal/guard/guard_refusals.go, flai/internal/guard/guard_tables.go, flai/internal/guard/roles.go, flai/internal/guard/assist_test.go, flai/cmd/guard.go, flai/cmd/guard_test.go, docs/users/flai-reference.md, flai/internal/guard/commit_test.go, flai/internal/guard/push_test.go]
+touches: [flai/internal/guard/update.go, flai/internal/guard/update_test.go, flai/internal/guard/push.go, flai/internal/guard/commit.go, flai/internal/guard/guard.go, flai/cmd/guard.go, docs/users/flai-reference.md, flai/internal/guard/commit_test.go]
 after: [T-4151]
+usage:
+  source: log
+  seconds: 2577
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 94
+      output: 41918
+      cache_read: 6551846
+      cache_write: 433586
+      cost: 4.6865
 ---
 # T-4152 Hold the assistant's git fetch, ls-remote, switch, checkout, and fast-forward merge and pull to the ADR's setting in flai guard, refusing every form that discards or rewrites
 

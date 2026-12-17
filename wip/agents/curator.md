@@ -1,9 +1,9 @@
 ---
 kind: curator
-accrued_cost: 560.3714
-accrued_seconds: 94566
-tasks_completed: 408
-last_run: 2026-12-17T10:16:42Z
+accrued_cost: 561.3388
+accrued_seconds: 94622
+tasks_completed: 409
+last_run: 2026-12-17T11:02:43Z
 ---
 
 # Curator activity
@@ -3274,3 +3274,11 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: D-0764, D-0765
 - Seconds: 241
 - Cost: 1.0574 USD, estimated
+
+### 2026-12-17T11:02:43Z
+
+- Summary: I found nothing to take in from S-0991's four decisions: no entries written, merged, absorbed, or compacted. Two decisions repeat facts already recorded: `design/system/flaiover-dashboard.md` and `design/system/strategic-agents.md` say how an assistant turn's agent event is named, and ADR-0373 says the assistant keeps no activity document. The other two are planning notes. The only design change since the last run is S-0991's, and it records no active entry's fact. `flai digest compact` compacted none.
+- Trigger: accepted S-0991
+- Items: none
+- Seconds: 56
+- Cost: 0.9674 USD, estimated

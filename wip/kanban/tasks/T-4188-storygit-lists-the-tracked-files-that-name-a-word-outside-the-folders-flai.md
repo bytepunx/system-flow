@@ -3,11 +3,11 @@ id: T-4188
 type: task
 nature: improvement
 title: storygit lists the tracked files that name a word, outside the folders flai writes
-status: in-progress
+status: done
 parent: S-0988
 owner: alex
 created: 2026-12-17T08:33:21Z
-updated: 2026-12-17T10:48:55Z
+updated: 2026-12-17T11:03:57Z
 transitions:
   - to: ready
     at: 2026-12-17T10:48:55Z
@@ -15,9 +15,24 @@ transitions:
   - to: in-progress
     at: 2026-12-17T10:48:55Z
     by: agent-S-0988
+  - to: done
+    at: 2026-12-17T11:03:57Z
+    by: agent-S-0988
 stream: S-0988
 tags: [flai, planning]
 touches: [flai/internal/storygit/refs.go, flai/internal/storygit/refs_test.go]
+usage:
+  source: log
+  seconds: 902
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-5
+      input: 18
+      output: 89
+      cache_read: 2342231
+      cache_write: 9342
+      cost: 0.952
 ---
 # T-4188 storygit lists the tracked files that name a word, outside the folders flai writes
 

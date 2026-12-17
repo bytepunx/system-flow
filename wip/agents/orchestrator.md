@@ -1,9 +1,9 @@
 ---
 kind: orchestrator
-accrued_cost: 2483.1942
-accrued_seconds: 1620388
-tasks_completed: 5534
-last_run: 2026-12-17T10:15:29Z
+accrued_cost: 2483.5868
+accrued_seconds: 1620433
+tasks_completed: 5536
+last_run: 2026-12-17T11:03:02Z
 ---
 
 # Orchestrator activity
@@ -38778,6 +38778,20 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: none
 - Seconds: 30
 - Cost: 0.1465 USD, estimated
+
+### 2026-12-17T11:02:32Z
+
+- Summary: Published release for S-0991 under threshold policy (count 1 >= count threshold 1; value 50 USD/week < 1000): flai 1.127.4 -> 1.127.5 (flai/v1.127.5), flaiover 0.75.0 -> 0.75.1 (flaiover/v0.75.1), patch, pushed.
+- Items: S-0991
+- Seconds: 15
+- Cost: 0.0863 USD, estimated
+
+### 2026-12-17T11:03:02Z
+
+- Summary: I published a release for S-0991, and it was pushed. The release policy is threshold: 1 accepted story was unreleased, which meets the count threshold of 1.
+- Items: none
+- Seconds: 30
+- Cost: 0.3063 USD, estimated
 
 ## Refusals
 

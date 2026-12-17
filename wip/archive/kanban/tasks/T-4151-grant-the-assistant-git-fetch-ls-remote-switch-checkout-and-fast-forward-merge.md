@@ -24,16 +24,16 @@ touches: [flai/internal/roles/conditions.go, flai/internal/roles/roles_test.go, 
 after: [T-4150]
 usage:
   source: log
-  seconds: 804
+  seconds: 806
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 34
-      output: 198
-      cache_read: 1425792
-      cache_write: 138977
-      cost: 0.6335
+      input: 21
+      output: 9553
+      cache_read: 1493160
+      cache_write: 98814
+      cost: 1.068
 ---
 # T-4151 Grant the assistant git fetch, ls-remote, switch, checkout, and fast-forward merge and pull outside the project in its role files
 

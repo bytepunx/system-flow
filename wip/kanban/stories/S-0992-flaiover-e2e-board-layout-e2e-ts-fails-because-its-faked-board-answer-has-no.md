@@ -3,14 +3,17 @@ id: S-0992
 type: story
 nature: remediation
 title: flaiover/e2e/board-layout.e2e.ts fails because its faked board answer has no lanes or transitions, which the board has read since S-0753
-status: ready
+status: in-progress
 owner: alex
 created: 2026-12-17T08:26:35Z
-updated: 2026-12-17T10:12:30Z
+updated: 2026-12-17T11:27:07Z
 transitions:
   - to: ready
     at: 2026-12-17T08:34:13Z
     by: assistant-c-20261217T082810Z-f9ac7c
+  - to: in-progress
+    at: 2026-12-17T11:27:07Z
+    by: agent-S-0992
 tags: [flaiover, e2e]
 topics: [testing]
 touches: [flaiover/src/lib/board.fixture.ts, flaiover/e2e/board-layout.e2e.ts, flaiover/e2e/project-switcher.e2e.ts, design/issues/I-0480-flaiover-e2e-board-layout-e2e-ts-fails-because-its-faked-board-answer-has-no.md, design/issues/summary.md]

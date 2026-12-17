@@ -25,14 +25,14 @@ usage:
   source: log
   seconds: 84
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 10
-      output: 20
-      cache_read: 1366032
-      cache_write: 7597
-      cost: 0.5561
+      input: 19
+      output: 8386
+      cache_read: 1310748
+      cache_write: 86742
+      cost: 0.9376
 ---
 # T-4150 Decide in an ADR which git commands bring another repository's clone up to date for the assistant, under which permission, and which forms stay refused
 

@@ -3,12 +3,18 @@ id: T-4191
 type: task
 nature: improvement
 title: The strategic agents design, the CLI design, and the users' guide describe flai touches suggest --refs
-status: backlog
+status: in-progress
 parent: S-0988
 owner: alex
 created: 2026-12-17T08:33:51Z
-updated: 2026-12-17T08:33:51Z
-transitions: []
+updated: 2026-12-17T11:11:39Z
+transitions:
+  - to: ready
+    at: 2026-12-17T11:11:39Z
+    by: agent-S-0988
+  - to: in-progress
+    at: 2026-12-17T11:11:39Z
+    by: agent-S-0988
 stream: S-0988
 tags: [flai, planning, docs]
 touches: [design/system/strategic-agents.md, design/system/flai-cli.md, docs/users/flai.md]

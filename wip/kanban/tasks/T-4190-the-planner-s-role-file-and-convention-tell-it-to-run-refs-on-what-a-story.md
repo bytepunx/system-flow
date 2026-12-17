@@ -3,12 +3,18 @@ id: T-4190
 type: task
 nature: improvement
 title: The planner's role file and convention tell it to run --refs on what a story removes or renames
-status: backlog
+status: in-progress
 parent: S-0988
 owner: alex
 created: 2026-12-17T08:33:46Z
-updated: 2026-12-17T08:33:46Z
-transitions: []
+updated: 2026-12-17T11:11:38Z
+transitions:
+  - to: ready
+    at: 2026-12-17T11:11:38Z
+    by: agent-S-0988
+  - to: in-progress
+    at: 2026-12-17T11:11:38Z
+    by: agent-S-0988
 stream: S-0988
 tags: [flai, planning, template]
 touches: [design/workflows/roles/planner.md, template/root/design/workflows/roles/planner.md, flai/internal/roles/baseline/planner.md, flai/internal/roles/start_test.go, design/conventions/strategic-agents.md, template/root/design/conventions/strategic-agents.md, template/CHANGELOG.md]

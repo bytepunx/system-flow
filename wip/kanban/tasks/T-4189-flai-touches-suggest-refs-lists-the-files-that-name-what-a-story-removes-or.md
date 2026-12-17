@@ -3,16 +3,37 @@ id: T-4189
 type: task
 nature: improvement
 title: flai touches suggest --refs lists the files that name what a story removes or renames
-status: backlog
+status: done
 parent: S-0988
 owner: alex
 created: 2026-12-17T08:33:30Z
-updated: 2026-12-17T08:33:39Z
-transitions: []
+updated: 2026-12-17T11:11:18Z
+transitions:
+  - to: ready
+    at: 2026-12-17T11:04:26Z
+    by: agent-S-0988
+  - to: in-progress
+    at: 2026-12-17T11:04:26Z
+    by: agent-S-0988
+  - to: done
+    at: 2026-12-17T11:11:18Z
+    by: agent-S-0988
 stream: S-0988
 tags: [flai, planning, cli]
 touches: [flai/cmd/touches.go, flai/cmd/touches_test.go, docs/users/flai-reference.md, docs/operators/settings.md]
 after: [T-4188]
+usage:
+  source: log
+  seconds: 409
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-5
+      input: 18
+      output: 95
+      cache_read: 2525654
+      cache_write: 14641
+      cost: 1.0284
 ---
 # T-4189 flai touches suggest --refs lists the files that name what a story removes or renames
 
