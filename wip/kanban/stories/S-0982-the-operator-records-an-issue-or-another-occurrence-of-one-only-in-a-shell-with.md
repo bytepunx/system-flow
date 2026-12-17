@@ -6,7 +6,7 @@ title: The operator records an issue, or another occurrence of one, only in a sh
 status: backlog
 owner: alex
 created: 2026-12-17T08:26:24Z
-updated: 2026-12-17T08:26:24Z
+updated: 2026-12-17T08:26:43Z
 transitions: []
 tags: []
 agent:
@@ -14,7 +14,9 @@ agent:
   model: claude-opus-5-5
   config:
     effort: high
-draft: true
+finalized:
+  by: alex
+  at: 2026-12-17T08:26:43Z
 ---
 # S-0982 The operator records an issue, or another occurrence of one, only in a shell, with flai issue
 
