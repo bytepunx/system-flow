@@ -2,12 +2,12 @@
 id: I-0481
 title: flai serve answers a story's kluster teardown with a waiting checks job of another kind, which a look queued redundantly and later drops unrun, so the agent sent back from review cannot tear its namespace down
 class: blocker
-status: open
+status: closed
 count: 1
 cost: 15m
 first_reported: 2026-12-16T08:43:52Z
 last_reported: 2026-12-16T08:43:52Z
-updated: 2026-12-17T08:26:36Z
+updated: 2026-12-17T12:04:35Z
 ---
 
 # I-0481 flai serve answers a story's kluster teardown with a waiting checks job of another kind, which a look queued redundantly and later drops unrun, so the agent sent back from review cannot tear its namespace down
@@ -24,3 +24,4 @@ Transferred from the authstar project, where it was I-0086, worked by authstar's
 ## Remediation
 
 Story S-0993 remediates this issue, created from it at 2026-12-17T08:26:36Z.
+Closed 2026-12-17T12:04:35Z: S-0993 (ADR-0389): klusterPass.answerRequest answers a request with a waiting job only when an agent asked for it and it fits (answeredWith), so a teardown is answered only by a running job or an asked teardown, and the asked job takes a look's waiting job's place (queueAsked); klusterPass.enqueue queues no checks run while its story's deploy at that head runs or waits; and a look's job refused unrun is logged as kluster job not run (notRun)
