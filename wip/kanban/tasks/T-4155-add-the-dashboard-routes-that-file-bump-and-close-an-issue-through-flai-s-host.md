@@ -3,12 +3,18 @@ id: T-4155
 type: task
 nature: improvement
 title: Add the dashboard routes that file, bump, and close an issue through flai's host methods
-status: backlog
+status: in-progress
 parent: S-0982
 owner: alex
 created: 2026-12-17T08:30:49Z
-updated: 2026-12-17T08:30:49Z
-transitions: []
+updated: 2026-12-17T14:35:53Z
+transitions:
+  - to: ready
+    at: 2026-12-17T14:35:53Z
+    by: agent-S-0982
+  - to: in-progress
+    at: 2026-12-17T14:35:53Z
+    by: agent-S-0982
 stream: S-0982
 tags: [dashboard]
 touches: [flaiover/src/routes/api/issues/+server.ts, "flaiover/src/routes/api/issues/[id]/bump/+server.ts", "flaiover/src/routes/api/issues/[id]/close/+server.ts", flaiover/src/routes/api/issues/issues.test.ts, flaiover/src/lib/issues.ts, flaiover/src/lib/issues.test.ts]

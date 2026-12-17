@@ -1,9 +1,9 @@
 ---
 kind: orchestrator
-accrued_cost: 2488.0785
-accrued_seconds: 1621458
-tasks_completed: 5567
-last_run: 2026-12-17T14:34:48Z
+accrued_cost: 2488.2207
+accrued_seconds: 1621513
+tasks_completed: 5568
+last_run: 2026-12-17T14:35:58Z
 ---
 
 # Orchestrator activity
@@ -39009,6 +39009,13 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: S-0982, S-0995, S-0984, S-0983, S-0241
 - Seconds: 22
 - Cost: 0.2715 USD, estimated
+
+### 2026-12-17T14:35:58Z
+
+- Summary: Accepted S-0994 at 09f588379bbb under accept_reviews. The close-out passed every step at the head, the verifier matched both criteria to changed files, and the dry run showed no blockers. S-0985 is told it overlaps on design/system/project-manifest.md.
+- Items: S-0994
+- Seconds: 55
+- Cost: 0.1422 USD, estimated
 
 ## Refusals
 
