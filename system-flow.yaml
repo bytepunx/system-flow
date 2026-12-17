@@ -224,3 +224,4 @@ roles:
       commit_repos: true
       publish_packages: true
       plan_backlog_epics: true
+      plan_backlog_stories: true
