@@ -6,7 +6,7 @@ title: flaiover/e2e/board-layout.e2e.ts fails because its faked board answer has
 status: ready
 owner: alex
 created: 2026-12-17T08:26:35Z
-updated: 2026-12-17T08:46:18Z
+updated: 2026-12-17T09:44:00Z
 transitions:
   - to: ready
     at: 2026-12-17T08:34:13Z
@@ -44,10 +44,10 @@ cost_of_delay:
   at: 2026-12-17T08:30:56Z
 forecast:
   duration: 45m
-  delivery: 2026-12-17T12:28:00Z
-  basis: "Its own forecast of 45m; 5th in the pull order with an in-progress limit of 2, behind S-0987, S-0989, S-0980, S-0991, S-0981 and S-0988."
+  delivery: 2026-12-17T12:14:00Z
+  basis: "Its own forecast of 45m; 3rd in the pull order with an in-progress limit of 2, behind S-0980, S-0991, S-0981 and S-0988."
   by: flai
-  at: 2026-12-17T08:46:18Z
+  at: 2026-12-17T09:44:00Z
 finalized:
   by: system-flow
   at: 2026-12-17T08:34:05Z

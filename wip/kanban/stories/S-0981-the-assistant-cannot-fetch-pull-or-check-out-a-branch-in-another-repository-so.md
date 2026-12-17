@@ -6,7 +6,7 @@ title: The assistant cannot fetch, pull, or check out a branch in another reposi
 status: ready
 owner: alex
 created: 2026-12-17T08:26:22Z
-updated: 2026-12-17T08:46:18Z
+updated: 2026-12-17T09:44:00Z
 transitions:
   - to: ready
     at: 2026-12-17T08:33:40Z
@@ -60,10 +60,10 @@ cost_of_delay:
   at: 2026-12-17T08:30:25Z
 forecast:
   duration: 1h30m
-  delivery: 2026-12-17T12:10:00Z
-  basis: "Its own forecast of 1h30m; 3rd in the pull order with an in-progress limit of 2, behind S-0987, S-0989, S-0980 and S-0991."
+  delivery: 2026-12-17T11:56:00Z
+  basis: "Its own forecast of 1h30m; 1st in the pull order with an in-progress limit of 2, behind S-0980 and S-0991."
   by: flai
-  at: 2026-12-17T08:46:18Z
+  at: 2026-12-17T09:44:00Z
 finalized:
   by: alex
   at: 2026-12-17T08:26:47Z
