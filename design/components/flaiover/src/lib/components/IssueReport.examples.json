@@ -1,0 +1,79 @@
+{
+  "examples": [
+    {
+      "name": "Writable, flai files and commits the issue",
+      "props": {
+        "writable": true
+      },
+      "answers": [
+        {
+          "path": "/api/issues",
+          "method": "POST",
+          "body": {
+            "id": "I-0497",
+            "title": "The operator records an issue only in a shell",
+            "class": "efficiency",
+            "status": "open",
+            "count": 1,
+            "cost": "20m",
+            "first_reported": "2026-12-17T10:00:00Z",
+            "last_reported": "2026-12-17T10:00:00Z",
+            "updated": "2026-12-17T10:00:00Z",
+            "path": "design/issues/I-0497-the-operator-records-an-issue-only-in-a-shell.md",
+            "committed": true,
+            "commit": "3f2a1b9c0d4e",
+            "log": []
+          }
+        }
+      ]
+    },
+    {
+      "name": "Writable, flai files the issue but cannot commit it",
+      "props": {
+        "writable": true
+      },
+      "answers": [
+        {
+          "path": "/api/issues",
+          "method": "POST",
+          "body": {
+            "id": "I-0497",
+            "title": "The operator records an issue only in a shell",
+            "class": "efficiency",
+            "status": "open",
+            "count": 1,
+            "first_reported": "2026-12-17T10:00:00Z",
+            "last_reported": "2026-12-17T10:00:00Z",
+            "updated": "2026-12-17T10:00:00Z",
+            "path": "design/issues/I-0497-the-operator-records-an-issue-only-in-a-shell.md",
+            "committed": false,
+            "commit_error": "the main checkout has staged changes of its own: commit or unstage them",
+            "log": []
+          }
+        }
+      ]
+    },
+    {
+      "name": "Writable, flai refuses the issue",
+      "props": {
+        "writable": true
+      },
+      "answers": [
+        {
+          "path": "/api/issues",
+          "method": "POST",
+          "status": 400,
+          "body": {
+            "error": "cost \"soon\" is not a duration like 20m"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Read-only",
+      "props": {
+        "writable": false
+      }
+    }
+  ]
+}

@@ -11,6 +11,7 @@
 	import type { Flow } from '$lib/lanes';
 	import { touching, type Worker } from '$lib/touches';
 	import PageSidebar from '$lib/components/PageSidebar.svelte';
+	import IssueReport from '$lib/components/IssueReport.svelte';
 	import IssueStories from '$lib/components/IssueStories.svelte';
 	import { hashId, type SidebarEntry } from '$lib/pagesidebar.svelte';
 
@@ -34,6 +35,8 @@
 	// its toggle and button above it, once the markdown is drawn; `drawn` counts each drawing.
 	const ISSUES_SUMMARY = 'design/issues/summary.md';
 	let drawn = $state(0);
+	// Issues reported from the Issues page's form (S-0982): each one mounts IssueStories again.
+	let reports = $state(0);
 	let workers = $state<Worker[]>([]);
 	let writable = $state(false);
 	let flow = $state<Flow>({ lanes: [], transitions: [] });
@@ -95,14 +98,10 @@
 		tree = await r.json();
 	});
 
-	$effect(() => {
-		const path = current;
-		if (!path) {
-			doc = null;
-			html = '';
-			return;
-		}
-		api(`/api/docs/file?path=${encodeURIComponent(path)}`)
+	// Read the document and draw it: when it is opened, and again on the Issues page once an issue
+	// is reported there (S-0982), so the summary's new row shows.
+	function load(path: string) {
+		return api(`/api/docs/file?path=${encodeURIComponent(path)}`)
 			.then(async (r) => {
 				if (!r.ok) throw new Error((await r.json()).error ?? r.statusText);
 				doc = await r.json();
@@ -121,6 +120,16 @@
 				doc = null;
 				html = '';
 			});
+	}
+
+	$effect(() => {
+		const path = current;
+		if (!path) {
+			doc = null;
+			html = '';
+			return;
+		}
+		void load(path);
 	});
 </script>
 
@@ -184,9 +193,21 @@
 				</article>
 			{/snippet}
 			<!-- The Issues page's summary is drawn between its toggle and button and the issues open
-			     stories recorded on their branches (S-0900). -->
+			     stories recorded on their branches (S-0900), under the Report an issue form, which
+			     draws the summary again once flai has filed one (S-0982). -->
 			{#if current === ISSUES_SUMMARY}
-				<IssueStories {writable} {content} {drawn}>{@render article()}</IssueStories>
+				<IssueReport
+					{writable}
+					onreported={() => {
+						reports += 1;
+						void load(current);
+					}}
+				/>
+				<!-- Mounted again after each report, so it reads the issues again and the new row gets
+				     its Create Story cell. -->
+				{#key reports}
+					<IssueStories {writable} {content} {drawn}>{@render article()}</IssueStories>
+				{/key}
 			{:else}
 				{@render article()}
 			{/if}

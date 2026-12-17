@@ -3,6 +3,7 @@
 // S-0461: the tree heads the page's sidebar, and the open document's headings are its entries.
 // S-0879: the Issues page, design/issues/summary.md, offers the open issues to make stories from.
 // S-0881: it does so in the summary's own table, which gains a Create Story column.
+// S-0982: above them, a Report an issue form files an issue, and the page draws the summary again.
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { flushSync, mount, unmount } from 'svelte';
 
@@ -355,11 +356,36 @@ describe('the Issues page (S-0879)', () => {
 			''
 		].join('\n')
 	};
+	// The summary as flai keeps it once the form has filed I-0010.
+	const newRow =
+		'| [I-0010](I-0010-reported.md) | defect | Reported from the page | 1 | | | 2026-12-17T10:00:00Z |';
+	const filed = { ...summary, body: summary.body.replace(/\n$/, `\n${newRow}\n`) };
+	let summaryNow = summary;
+	const reported = {
+		id: 'I-0010',
+		title: 'Reported from the page',
+		class: 'defect',
+		status: 'open',
+		count: 1,
+		first_reported: '2026-12-17T10:00:00Z',
+		last_reported: '2026-12-17T10:00:00Z',
+		updated: '2026-12-17T10:00:00Z',
+		path: '/repo/design/issues/I-0010-reported.md',
+		committed: true,
+		commit: '3f2a1b9c0d4e',
+		log: []
+	};
 	const open = async (path: string) => {
 		page.params = { path };
-		api.mockImplementation(async (url: string) => {
+		summaryNow = summary;
+		api.mockImplementation(async (url: string, init?: { method?: string }) => {
 			if (url === '/api/docs/tree') return answer(tree);
-			if (url === `/api/docs/file?path=${encodeURIComponent(summaryPath)}`) return answer(summary);
+			if (url === `/api/docs/file?path=${encodeURIComponent(summaryPath)}`)
+				return answer(summaryNow);
+			if (url === '/api/issues' && init?.method === 'POST') {
+				summaryNow = filed;
+				return answer(reported);
+			}
 			if (url === `/api/docs/file?path=${encodeURIComponent(overviewPath)}`)
 				return answer(overview);
 			if (url === '/api/board') return answer({ writable: true });
@@ -395,7 +421,9 @@ describe('the Issues page (S-0879)', () => {
 						stories: ['S-0901'],
 						story: '',
 						recorded_by: { story: 'S-0901', state: 'in-progress' }
-					}
+					},
+					// main holds I-0010 once the form has filed it
+					...(summaryNow === filed ? [{ ...reported, stories: [], story: '' }] : [])
 				]);
 			return answer([]);
 		});
@@ -446,8 +474,57 @@ describe('the Issues page (S-0879)', () => {
 		expect(article.textContent).not.toContain('I-0009');
 	});
 
+	it('puts the Report an issue form above the toggle and button (S-0982)', async () => {
+		await open(summaryPath);
+		const form = document.querySelector('[data-testid="issue-report"]')!;
+		expect(form.textContent).toContain('Report an issue');
+		const bar = document.querySelector('[data-testid="issue-stories"]')!;
+		expect(form.compareDocumentPosition(bar) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+		// the board says the dashboard is writable, so the form is too
+		const title = document.querySelector<HTMLInputElement>('[data-testid="issue-report-title"]')!;
+		expect(title.disabled).toBe(false);
+	});
+
+	it('draws the summary again once an issue is reported, so its new row shows (S-0982)', async () => {
+		await open(summaryPath);
+		const reads = () =>
+			api.mock.calls.filter(([url]) => String(url).startsWith('/api/docs/file')).length;
+		const before = reads();
+		expect(document.querySelector('article')!.textContent).not.toContain('I-0010');
+		const field = (id: string, value: string) => {
+			const el = document.querySelector<HTMLInputElement | HTMLSelectElement>(
+				`[data-testid="${id}"]`
+			)!;
+			el.value = value;
+			el.dispatchEvent(new Event(el instanceof HTMLSelectElement ? 'change' : 'input'));
+			flushSync();
+		};
+		field('issue-report-title', 'Reported from the page');
+		field('issue-report-class', 'defect');
+		document
+			.querySelector('[data-testid="issue-report"]')!
+			.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+		await settle();
+		const post = api.mock.calls.find(([url, init]) => url === '/api/issues' && init?.method);
+		expect(JSON.parse(post![1].body)).toEqual({ title: 'Reported from the page', class: 'defect' });
+		expect(reads()).toBe(before + 1);
+		const ids = [...document.querySelectorAll('article table tbody tr td:first-child')].map((td) =>
+			td.textContent!.trim()
+		);
+		expect(ids).toEqual(['I-0007', 'I-0008', 'I-0010']);
+		// the picker read the issues again, so the new row has its Create Story checkbox
+		const lists = api.mock.calls.filter(([url]) => url === '/api/issues?open_stories=1').length;
+		expect(lists).toBe(2);
+		const last = document.querySelector('article table tbody tr:last-child')!;
+		const box = last.querySelector('td[data-issue-stories-cell] input[type="checkbox"]');
+		expect(box).not.toBeNull();
+		const done = document.querySelector('[data-testid="issue-report-done"] a')!;
+		expect(done.getAttribute('href')).toBe('/docs/design/issues/I-0010-reported.md');
+	});
+
 	it('leaves them out of every other document', async () => {
 		await open(overviewPath);
+		expect(document.querySelector('[data-testid="issue-report"]')).toBeNull();
 		expect(document.querySelector('[data-testid="issue-stories"]')).toBeNull();
 		expect(document.querySelector('[data-testid="issue-stories-column"]')).toBeNull();
 		expect(api.mock.calls.some(([url]) => String(url).startsWith('/api/issues'))).toBe(false);
