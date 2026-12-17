@@ -23,22 +23,22 @@ tags: [cli, dashboard]
 touches: [design/adrs/README.md, design/adrs/0393-flai-host-prune-removes-the-flaiover-images-the-dashboard-does-not-run-the.md]
 usage:
   source: log
-  seconds: 4
+  seconds: 5
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-haiku-5-5
-      input: 50
-      output: 264
-      cache_read: 2015879
-      cache_write: 137420
-      cost: 0.1521
+      input: 52
+      output: 22256
+      cache_read: 2153299
+      cache_write: 142876
+      cost: 0.1624
     - model: claude-opus-5-5
-      input: 2
-      output: 2
-      cache_read: 269772
-      cache_write: 550
-      cost: 0.1096
+      input: 5
+      output: 1722
+      cache_read: 263979
+      cache_write: 11515
+      cost: 0.1538
 ---
 # T-4207 Decide in an ADR what flai removes of old images and finished stories' cache folders, under which host action, and why freeing a held dashboard port stays in a shell
 

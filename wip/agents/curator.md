@@ -1,9 +1,9 @@
 ---
 kind: curator
-accrued_cost: 569.3700
-accrued_seconds: 95728
-tasks_completed: 419
-last_run: 2026-12-17T16:15:05Z
+accrued_cost: 570.0358
+accrued_seconds: 95779
+tasks_completed: 420
+last_run: 2026-12-17T16:37:53Z
 ---
 
 # Curator activity
@@ -3362,3 +3362,11 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: D-0690, D-0770, D-0771, D-0772
 - Seconds: 90
 - Cost: 0.9649 USD, estimated
+
+### 2026-12-17T16:37:53Z
+
+- Summary: I found nothing to take in: no entries written, merged, or absorbed, and `flai digest compact` compacted none (it updated the citers on 1 entry). The only candidates were five S-0984 decisions. The one worth keeping is that `formula.run` asks for no host action (TH-1518), and `design/system/strategic-agents.md` § What starts a formula already states it. Its other details are in `flaiover-dashboard.md`, and D-0612 already covers the host-method touches and is cited by S-0984. Only S-0984 changed the design since my last run, and none of the 105 active entries is now stated by a document.
+- Trigger: accepted S-0984
+- Items: D-0538
+- Seconds: 51
+- Cost: 0.6658 USD, estimated

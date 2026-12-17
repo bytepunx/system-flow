@@ -3,16 +3,37 @@ id: T-4215
 type: task
 nature: improvement
 title: Document flai host prune, the Host page's Clean up panel and port-held line, and give the held port its reason on the shell list
-status: backlog
+status: done
 parent: S-0983
 owner: alex
 created: 2026-12-17T08:37:16Z
-updated: 2026-12-17T08:37:16Z
-transitions: []
+updated: 2026-12-17T17:32:23Z
+transitions:
+  - to: ready
+    at: 2026-12-17T17:28:29Z
+    by: agent-S-0983
+  - to: in-progress
+    at: 2026-12-17T17:28:30Z
+    by: agent-S-0983
+  - to: done
+    at: 2026-12-17T17:32:23Z
+    by: agent-S-0983
 stream: S-0983
 tags: [cli, dashboard]
 touches: [design/system/flai-cli.md, design/system/flaiover-dashboard.md, docs/users/flai.md, docs/users/flaiover.md, docs/operators/index.md, docs/operators/runbooks/delete.md, docs/operators/runbooks/agent-container.md]
 after: [T-4213]
+usage:
+  source: log
+  seconds: 233
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 76
+      output: 28840
+      cache_read: 4421669
+      cache_write: 192884
+      cost: 2.5767
 ---
 # T-4215 Document flai host prune, the Host page's Clean up panel and port-held line, and give the held port its reason on the shell list
 

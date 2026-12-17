@@ -3,11 +3,11 @@ id: T-4208
 type: task
 nature: improvement
 title: Add flai host prune, which lists and removes old flaiover images, unused agent images, and finished stories' agent cache folders
-status: in-progress
+status: done
 parent: S-0983
 owner: alex
 created: 2026-12-17T08:36:48Z
-updated: 2026-12-17T16:17:00Z
+updated: 2026-12-17T16:47:24Z
 transitions:
   - to: ready
     at: 2026-12-17T16:16:59Z
@@ -15,10 +15,25 @@ transitions:
   - to: in-progress
     at: 2026-12-17T16:17:00Z
     by: agent-S-0983
+  - to: done
+    at: 2026-12-17T16:47:24Z
+    by: agent-S-0983
 stream: S-0983
 tags: [cli]
 touches: [flai/cmd/host.go, flai/cmd/host_prune.go, flai/cmd/host_prune_test.go, flai/internal/agentimage/prune.go, flai/internal/agentimage/prune_test.go, docs/users/flai-reference.md, docs/operators/settings.md]
 after: [T-4207]
+usage:
+  source: log
+  seconds: 1824
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 115
+      output: 43535
+      cache_read: 6674677
+      cache_write: 291166
+      cost: 3.8896
 ---
 # T-4208 Add flai host prune, which lists and removes old flaiover images, unused agent images, and finished stories' agent cache folders
 

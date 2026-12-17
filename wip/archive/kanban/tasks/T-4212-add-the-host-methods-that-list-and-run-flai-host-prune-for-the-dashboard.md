@@ -3,16 +3,37 @@ id: T-4212
 type: task
 nature: improvement
 title: Add the host methods that list and run flai host prune for the dashboard
-status: backlog
+status: done
 parent: S-0983
 owner: alex
 created: 2026-12-17T08:36:59Z
-updated: 2026-12-17T16:16:57Z
-transitions: []
+updated: 2026-12-17T17:09:27Z
+transitions:
+  - to: ready
+    at: 2026-12-17T16:57:42Z
+    by: agent-S-0983
+  - to: in-progress
+    at: 2026-12-17T16:57:42Z
+    by: agent-S-0983
+  - to: done
+    at: 2026-12-17T17:09:27Z
+    by: agent-S-0983
 stream: S-0983
 tags: [cli, dashboard]
 touches: [flai/internal/hostapi/writes_host.go, flai/internal/hostapi/writes_describe.go, flai/internal/hostapi/writes_test.go, flai/internal/hostapi/guardreads_test.go, flai/internal/hostapi/writes_actions.go, flaiover/src/lib/server/agent.ts]
 after: [T-4208]
+usage:
+  source: log
+  seconds: 705
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 47
+      output: 17713
+      cache_read: 2715642
+      cache_write: 118463
+      cost: 1.5825
 ---
 # T-4212 Add the host methods that list and run flai host prune for the dashboard
 

@@ -1,9 +1,9 @@
 ---
 kind: orchestrator
-accrued_cost: 2491.0631
-accrued_seconds: 1622107
-tasks_completed: 5589
-last_run: 2026-12-17T16:37:07Z
+accrued_cost: 2491.5296
+accrued_seconds: 1622189
+tasks_completed: 5593
+last_run: 2026-12-17T16:38:36Z
 ---
 
 # Orchestrator activity
@@ -39163,6 +39163,34 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: S-0984
 - Seconds: 58
 - Cost: 0.1358 USD, estimated
+
+### 2026-12-17T16:37:36Z
+
+- Summary: Published under threshold (count 1 at or over threshold 1; value 25 USD/week): flai 1.127.13 → 1.127.14 (flai/v1.127.14), flaiover 0.75.5 → 0.75.6 (flaiover/v0.75.6), bundling S-0984; pushed.
+- Items: S-0984
+- Seconds: 29
+- Cost: 0.0368 USD, estimated
+
+### 2026-12-17T16:38:00Z
+
+- Summary: I accepted S-0984 and published it, and I left the ready column empty because its only candidate is blocked.
+- Items: none
+- Seconds: 24
+- Cost: 0.1737 USD, estimated
+
+### 2026-12-17T16:38:13Z
+
+- Summary: Release-due on S-0984: did not publish. release_evaluate (threshold policy, value 1000 USD or count 1) reports count 0, value 0, nothing pending: no accepted story awaits a release, so the threshold is not met.
+- Items: S-0984
+- Seconds: 6
+- Cost: 0.1152 USD, estimated
+
+### 2026-12-17T16:38:36Z
+
+- Summary: I didn't publish a release for S-0984, because flai reports nothing waiting to be released.
+- Items: none
+- Seconds: 23
+- Cost: 0.1408 USD, estimated
 
 ## Refusals
 

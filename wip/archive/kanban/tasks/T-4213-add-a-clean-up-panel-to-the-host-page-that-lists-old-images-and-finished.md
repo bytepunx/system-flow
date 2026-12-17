@@ -3,16 +3,37 @@ id: T-4213
 type: task
 nature: improvement
 title: Add a Clean up panel to the Host page that lists old images and finished stories' cache folders and removes them
-status: backlog
+status: done
 parent: S-0983
 owner: alex
 created: 2026-12-17T08:37:07Z
-updated: 2026-12-17T08:37:07Z
-transitions: []
+updated: 2026-12-17T17:27:46Z
+transitions:
+  - to: ready
+    at: 2026-12-17T17:17:44Z
+    by: agent-S-0983
+  - to: in-progress
+    at: 2026-12-17T17:17:44Z
+    by: agent-S-0983
+  - to: done
+    at: 2026-12-17T17:27:46Z
+    by: agent-S-0983
 stream: S-0983
 tags: [dashboard]
-touches: [flaiover/src/lib/server/agent.ts, flaiover/src/lib/server/agent.test.ts, flaiover/src/routes/api/prune/+server.ts, flaiover/src/routes/api/prune/prune.test.ts, flaiover/src/lib/components/HostCleanup.svelte, flaiover/src/lib/components/HostCleanup.svelte.test.ts, design/components/flaiover/src/lib/components/HostCleanup.examples.json, flaiover/src/lib/components/HostPanel.svelte, flaiover/src/lib/components/HostPanel.svelte.test.ts]
+touches: [flaiover/src/lib/server/agent.ts, flaiover/src/routes/api/prune/+server.ts, flaiover/src/routes/api/prune/prune.test.ts, flaiover/src/lib/components/HostCleanup.svelte, flaiover/src/lib/components/HostCleanup.svelte.test.ts, design/components/flaiover/src/lib/components/HostCleanup.examples.json, flaiover/src/lib/components/HostPanel.svelte, flaiover/src/lib/components/HostPanel.svelte.test.ts]
 after: [T-4212, T-4210]
+usage:
+  source: log
+  seconds: 602
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 106
+      output: 40147
+      cache_read: 6155181
+      cache_write: 268504
+      cost: 3.5869
 ---
 # T-4213 Add a Clean up panel to the Host page that lists old images and finished stories' cache folders and removes them
 
