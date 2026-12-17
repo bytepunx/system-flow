@@ -194,6 +194,10 @@ export const REQUIRED_METHODS = [
 	'host.autostart',
 	'host.process',
 	'host.upgrade',
+	// S-0983: what flai host prune would remove, a read, and its removal behind the host host action
+	// (ADR-0393 §6)
+	'host.prune_list',
+	'host.prune',
 	// S-0298: the published releases of flai and of the dashboard, reads
 	'host.versions',
 	'dashboard.versions',

@@ -167,6 +167,28 @@ func hostSpecs() map[string]spec {
 			enabled, _ := autostartEnabled(raw)
 			return "autostart " + autostartVerb(enabled)
 		}},
+		// host.prune_list and host.prune: flai host prune (ADR-0393 §6), the
+		// flaiover images the dashboard does not run, the agent images no
+		// served project needs, and finished stories' agent cache folders.
+		// The list is a read under no host action, the dry run; the prune is
+		// the host action, as host.autostart is, since it works on the host
+		// as a whole. The prune lists again and removes what is prunable
+		// then. Its exit 1, an item not removed, still answers its report,
+		// each item with whether it went and why not. Detached, with
+		// dashboard.upgrade's time, so that a page closed while docker
+		// removes images does not stop it halfway.
+		"host.prune_list": read(func(_ channel.Project, raw json.RawMessage) ([]string, string, *channel.Error) {
+			if _, e := decode[struct{}](raw); e != nil {
+				return nil, "", e
+			}
+			return []string{"host", "prune", "--dry-run"}, "", nil
+		}),
+		"host.prune": {action: ActionHost, answers: []int{1}, describe: describeHostPrune, detachTimeout: 6 * time.Minute, build: func(_ channel.Project, raw json.RawMessage) ([]string, string, *channel.Error) {
+			if _, e := decode[struct{}](raw); e != nil {
+				return nil, "", e
+			}
+			return []string{"host", "prune"}, "", nil
+		}},
 		"host.upgrade": {action: ActionHost, detachTimeout: 6 * time.Minute, build: func(_ channel.Project, raw json.RawMessage) ([]string, string, *channel.Error) {
 			version, e := upgradeRelease(raw, "version")
 			if e != nil {

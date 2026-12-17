@@ -53,6 +53,8 @@ var hostAPIWrites = []string{
 	"host.autostart",           // change the host's processes or its flai
 	"host.check",               // host-level, not a guard read
 	"host.process",             // change the host's processes or its flai
+	"host.prune",               // removes images and agent cache folders on the host
+	"host.prune_list",          // reads, but runs docker on the host, as dashboard.status does (D-0538)
 	"host.status",              // host-level, not a guard read
 	"host.upgrade",             // change the host's processes or its flai
 	"host.versions",            // host-level, not a guard read

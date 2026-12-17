@@ -87,10 +87,13 @@ var good = map[string]struct {
 	"host.upgrade":  {`{` + rid + `}`, "host upgrade --json", ""},
 	// S-0986, ADR-0390 §9: the service that starts flai host at boot
 	"host.autostart": {`{"enabled":true,` + rid + `}`, "host autostart enable --json", ""},
-	"checks.tail":    {`{"id":"S-0001","from":128}`, "checks tail S-0001 --from=128 --wait=20 --json", ""},
-	"checks.run":     {`{"id":"S-0001",` + rid + `}`, "checks run S-0001 --json", ""},
-	"checks.cancel":  {`{"id":"S-0001",` + rid + `}`, "checks cancel S-0001 --json", ""},
-	"test.run":       {`{"paths":["flai/internal/verify"," docs "],"all":true,"max":3,` + rid + `}`, "test --all --max=3 --json -- flai/internal/verify docs", ""},
+	// S-0983, ADR-0393 §6: what flai host prune would remove, and its removal
+	"host.prune_list": {`{}`, "host prune --dry-run --json", ""},
+	"host.prune":      {`{` + rid + `}`, "host prune --json", ""},
+	"checks.tail":     {`{"id":"S-0001","from":128}`, "checks tail S-0001 --from=128 --wait=20 --json", ""},
+	"checks.run":      {`{"id":"S-0001",` + rid + `}`, "checks run S-0001 --json", ""},
+	"checks.cancel":   {`{"id":"S-0001",` + rid + `}`, "checks cancel S-0001 --json", ""},
+	"test.run":        {`{"paths":["flai/internal/verify"," docs "],"all":true,"max":3,` + rid + `}`, "test --all --max=3 --json -- flai/internal/verify docs", ""},
 	// S-0985, ADR-0391 §6: the manual tiers, their schedules, and their last runs
 	"tests.manual": {`{}`, "test --manual --json", ""},
 	// S-0270: flai verify for a story, and its last report, which flai serve
@@ -270,6 +273,8 @@ var refused = map[string][]string{
 		`{"process":"dashboard","action":"stop",` + rid + `}`, `{"process":"serve","action":"restart"}`},
 	"host.upgrade":      {`"--force"`, `{}`, `{"version":"v1.2.0",` + rid + `}`, `{"version":"--help",` + rid + `}`},
 	"host.autostart":    {`"--force"`, `{` + rid + `}`, `{"enabled":"true",` + rid + `}`, `{"enabled":1,` + rid + `}`, `{"enabled":null,` + rid + `}`, `{"enabled":true}`},
+	"host.prune_list":   {`"--force"`, `["--json"]`},
+	"host.prune":        {`"--force"`, `["--dry-run"]`, `{}`},
 	"checks.tail":       {`{"id":"S-0001","from":-1}`, `{"id":"--help","from":0}`},
 	"checks.run":        {`{"id":"--help",` + rid + `}`, `{"id":"S-0001"}`},
 	"checks.cancel":     {`{"id":"--help",` + rid + `}`, `{"id":"S-0001"}`},
@@ -3356,7 +3361,7 @@ func TestVerifyStatusAnswersTheReportsSuitesAtTheHead(t *testing.T) {
 func TestADetachedWriteSurvivesItsOwnConnectionDying(t *testing.T) {
 	p := withDocs(t)
 	calls := map[string]string{}
-	for _, name := range []string{"dashboard.restart", "dashboard.upgrade", "dashboard.stop", "checks.run", "test.run", "verify.run", "host.process", "host.upgrade", "host.autostart"} {
+	for _, name := range []string{"dashboard.restart", "dashboard.upgrade", "dashboard.stop", "checks.run", "test.run", "verify.run", "host.process", "host.upgrade", "host.autostart", "host.prune"} {
 		calls[name] = good[name].params
 	}
 	// S-0298: an upgrade to a chosen release is as detached as one to the newest.
@@ -3490,6 +3495,80 @@ func TestHostAutostartEnablesOrDisablesTheServiceUnderTheHostAction(t *testing.T
 	}
 	if len(journal) != 1 || journal[0].Outcome != "disabled" || journal[0].Action != ActionHost {
 		t.Errorf("the refusal is journalled as disabled: %+v", journal)
+	}
+}
+
+// S-0983, ADR-0393 §6, I-0495: host.prune_list runs flai host prune
+// --dry-run under no host action, unjournalled; host.prune runs flai host
+// prune under the host action, refused and journalled as disabled while it is
+// off. An item not removed exits 1 with the report printed, and the caller
+// gets that report, each item's error in it, not a bare failure; an exit 1
+// with no report is the failure it says.
+func TestHostPruneListsUnderNoActionAndRemovesUnderTheHostAction(t *testing.T) {
+	p := withDocs(t)
+	on := false
+	var journal []Entry
+	host := Host{
+		Enabled: func(action, _ string) bool { return on && action == ActionHost },
+		Record:  func(e Entry) { journal = append(journal, e) },
+	}
+	const listed = `{"dry_run":true,"items":[{"kind":"agent-image","id":"sha256:aa","names":["flai-agent-go:1.0.0"],"size":2000}],"size":2000,"removed":0,"failed":0}`
+	rec := &recorder{ran: Ran{Stdout: []byte(listed)}}
+	res, e := writeMethods(rec.run, time.Now, host)["host.prune_list"](context.Background(), p, json.RawMessage(`{}`))
+	if e != nil {
+		t.Fatalf("host.prune_list with the host action off: %+v", e)
+	}
+	if len(rec.runs) != 1 || strings.Join(rec.runs[0].Args, " ") != "host prune --dry-run --json" {
+		t.Errorf("host.prune_list ran %v, want host prune --dry-run --json", rec.runs)
+	}
+	if w := res.(Written); string(w.Data) != listed {
+		t.Errorf("host.prune_list answered %s, want %s", w.Data, listed)
+	}
+	if len(journal) != 0 {
+		t.Errorf("a read is journalled: %+v", journal)
+	}
+
+	rec = &recorder{}
+	_, e = writeMethods(rec.run, time.Now, host)["host.prune"](context.Background(), p, json.RawMessage(`{"request_id":"req-00000001"}`))
+	if e == nil || e.Code != Disabled || !strings.Contains(e.Message, EnableCommand(ActionHost)) || len(rec.runs) != 0 {
+		t.Errorf("host.prune with the host action off: error %+v, ran %d command(s)", e, len(rec.runs))
+	}
+	if len(journal) != 1 || journal[0].Outcome != "disabled" || journal[0].Action != ActionHost {
+		t.Errorf("the refusal is journalled as disabled: %+v", journal)
+	}
+
+	on = true
+	for i, c := range []struct {
+		name, report, said string
+		exit               int
+	}{
+		{"all removed", `{"dry_run":false,"items":[{"kind":"cache-folder","path":"/p/.flai-cache/agents/S-0001","project":"p","story":"S-0001","story_status":"done","size":10,"removed":true}],"size":10,"removed":1,"failed":0}`, "removed 1 of 1 items", 0},
+		{"nothing to remove", `{"dry_run":false,"items":[],"size":0,"removed":0,"failed":0}`, "nothing to remove", 0},
+		{"one refused", `{"dry_run":false,"items":[{"kind":"flaiover-image","id":"sha256:bb","size":5,"removed":false,"error":"image is in use by a container"},{"kind":"cache-folder","path":"/p/.flai-cache/agents/S-0002","size":1,"removed":true}],"size":6,"removed":1,"failed":1}`,
+			"removed 1 of 2 items; 1 not removed, the first because image is in use by a container", 1},
+	} {
+		journal = nil
+		rec := &recorder{ran: Ran{Stdout: []byte(c.report), Exit: c.exit}}
+		params := fmt.Sprintf(`{"request_id":"req-0000001%d"}`, i)
+		res, e := writeMethods(rec.run, time.Now, host)["host.prune"](context.Background(), p, json.RawMessage(params))
+		if e != nil {
+			t.Fatalf("%s: %+v", c.name, e)
+		}
+		if len(rec.runs) != 1 || strings.Join(rec.runs[0].Args, " ") != "host prune --json" {
+			t.Errorf("%s: ran %v, want host prune --json", c.name, rec.runs)
+		}
+		if w := res.(Written); string(w.Data) != c.report {
+			t.Errorf("%s: answered %s, want the report %s", c.name, w.Data, c.report)
+		}
+		if len(journal) != 1 || journal[0].Action != ActionHost || journal[0].Outcome != "done" || journal[0].Detail != c.said {
+			t.Errorf("%s: journalled %+v, want done under %s with %q", c.name, journal, ActionHost, c.said)
+		}
+	}
+
+	rec = &recorder{ran: Ran{Exit: 1, Events: []map[string]any{{"level": "FATAL", "msg": "docker is not running"}}}}
+	_, e = writeMethods(rec.run, time.Now, host)["host.prune"](context.Background(), p, json.RawMessage(`{"request_id":"req-00000020"}`))
+	if e == nil || !strings.Contains(e.Message, "docker is not running") {
+		t.Errorf("an exit 1 with no report: error %+v, want the failure flai gave", e)
 	}
 }
 

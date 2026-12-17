@@ -575,6 +575,37 @@ func describeHost(version string) func(res any, err *channel.Error) (outcome, de
 	}
 }
 
+// describeHostPrune reads flai host prune's --json report for the journal:
+// how many of the items went, and, when one did not, how many and the first
+// one's reason (ADR-0393).
+func describeHostPrune(res any, err *channel.Error) (outcome, detail string) {
+	if err != nil {
+		return "failed", err.Message
+	}
+	w, _ := res.(Written)
+	var said struct {
+		Items []struct {
+			Error string `json:"error"`
+		} `json:"items"`
+		Removed int `json:"removed"`
+		Failed  int `json:"failed"`
+	}
+	_ = json.Unmarshal(w.Data, &said)
+	if len(said.Items) == 0 {
+		return "done", "nothing to remove"
+	}
+	detail = fmt.Sprintf("removed %d of %d items", said.Removed, len(said.Items))
+	if said.Failed == 0 {
+		return "done", detail
+	}
+	for _, it := range said.Items {
+		if it.Error != "" {
+			return "done", fmt.Sprintf("%s; %d not removed, the first because %s", detail, said.Failed, it.Error)
+		}
+	}
+	return "done", fmt.Sprintf("%s; %d not removed", detail, said.Failed)
+}
+
 // describeDashboardRestart, describeDashboardUpgrade, and describeDashboardStop
 // read cmd/dashboard.go and cmd/dashboard_upgrade.go's own --json shapes for
 // the journal, rather than describe's publish shape above. A failed
