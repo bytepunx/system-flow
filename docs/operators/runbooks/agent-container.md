@@ -1,6 +1,6 @@
 ---
 title: "Runbook: run a story's agent in a container"
-updated: 2026-11-13
+updated: 2026-12-17
 status: active
 ---
 
@@ -275,7 +275,7 @@ A `docker run` you type in zsh can mount the main checkout as an empty folder. z
 
 ### The close-out's and the checks' containers
 
-Under `flai serve`, a story whose agent runs on `harness: container` is closed out, and checked, in containers of their own from the same image, so nothing from its worktree runs on the host ([ADR-0274](../../../design/adrs/0274-the-close-out-of-a-story-whose-agent-runs-in-a-container-runs-its-verify-in.md)). This script does not start them; `flai serve` does. Their mounts beside the agent's:
+Under `flai serve`, a story whose agent runs on a harness of type `container`, whether it names `container` or a harness of its own such as `Sandbox`, is closed out, and checked, in containers of their own from the image of the harness it names, so nothing from its worktree runs on the host ([ADR-0274](../../../design/adrs/0274-the-close-out-of-a-story-whose-agent-runs-in-a-container-runs-its-verify-in.md)). This script does not start them; `flai serve` does. Their mounts beside the agent's:
 
 | Mount | The agent's container | The close-out's and the checks' |
 |-------|-----------------------|---------------------------------|

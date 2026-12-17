@@ -735,7 +735,7 @@ Bare, each prints its setting; `flai serve agent image` prints both. Your comman
 
 ##### A container story's close-out and checks
 
-The story's worktree is its container's to write, so `flai serve` runs nothing from it on the host for a story whose agent runs on `container` (S-0628, [ADR-0274](../../design/adrs/0274-the-close-out-of-a-story-whose-agent-runs-in-a-container-runs-its-verify-in.md)). The close-out job and the operator's checks of such a story run in containers of their own, from the image the agent's start would use, with the first seven mounts of the table above, in a container named for what it runs:
+The story's worktree is its container's to write, so `flai serve` runs nothing from it on the host for a story whose agent runs on a harness of type `container`, whatever its name (S-0628, [ADR-0274](../../design/adrs/0274-the-close-out-of-a-story-whose-agent-runs-in-a-container-runs-its-verify-in.md)). flai resolves the agent's harness name as its start does ([ADR-0372](../../design/adrs/0372-an-agent-names-a-project-harness-by-its-name-an-adapter-type-still-resolving.md)), so a story on a harness named `Sandbox` of type `container` counts, and its containers take `Sandbox`'s image, network, and login. The close-out job and the operator's checks of such a story run in containers of their own, from the image the agent's start would use, with the first seven mounts of the table above, in a container named for what it runs:
 
 | What | Container | Runs |
 |------|-----------|------|
