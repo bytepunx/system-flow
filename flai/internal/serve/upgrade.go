@@ -8,6 +8,8 @@ import (
 	"log/slog"
 	"os"
 	"path/filepath"
+	"regexp"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -50,6 +52,13 @@ import (
 // start none, holding the requests that would start one until after the
 // restart (ADR-0320, ADR-0335 §4), but for a kluster job a running state job
 // waits on, which starts and is waited for too (S-0923).
+//
+// The flai flai serve runs changes only at a restart, so on its first look
+// at each served project it resolves the open upgrade threads it opened on
+// the project's system-flow.yaml for a release at or below that flai, found
+// by their title, and leaves one for a newer release open; a development
+// build resolves none, and one that cannot be resolved waits for the next
+// start (ADR-0392 §6, I-0471).
 
 const (
 	// upgradeEvery is how often the served projects are looked at again.
@@ -244,6 +253,14 @@ type upgrader struct {
 	// for either holds nothing (jobDrain).
 	hold func(version string) (jobs, klusterJobs int)
 	lift func()
+	// running is the flai flai serve runs, as it was built; a development
+	// build's resolves no upgrade thread.
+	running string
+	// threadsOf answers the threads on a project's system-flow.yaml, and
+	// resolve resolves one of them as flai serve, saying why; nil threadsOf
+	// resolves no upgrade thread (ADR-0392 §6).
+	threadsOf func(e Entry) ([]*threads.Thread, error)
+	resolve   func(e Entry, id, why string) error
 
 	busy     atomic.Bool
 	wg       sync.WaitGroup
@@ -274,6 +291,32 @@ func newUpgrader(o Options, drain *jobDrain) *upgrader {
 		published: o.Published,
 		hold:      drain.hold,
 		lift:      drain.lift,
+		running:   strings.TrimPrefix(o.Version, "v"),
+		threadsOf: upgradeThreadsOn,
+		resolve:   resolveUpgradeThread(o.Now),
+	}
+}
+
+// upgradeThreadsOn answers the threads on the project e's manifest, where
+// the upgrade thread is opened.
+func upgradeThreadsOn(e Entry) ([]*threads.Thread, error) {
+	repo, err := workitem.Open(e.Root)
+	if err != nil {
+		return nil, err
+	}
+	return threads.For(repo, manifest.File)
+}
+
+// resolveUpgradeThread resolves a thread of the project e's as flai serve,
+// with why as its reason.
+func resolveUpgradeThread(now func() time.Time) func(e Entry, id, why string) error {
+	return func(e Entry, id, why string) error {
+		repo, err := workitem.Open(e.Root)
+		if err != nil {
+			return err
+		}
+		_, err = threads.Resolve(repo, id, upgradeAuthor, why, now())
+		return err
 	}
 }
 
@@ -311,22 +354,23 @@ func (u *upgrader) soon(ctx context.Context, served []Entry) {
 func (u *upgrader) wait() { u.wg.Wait() }
 
 // due says whether the projects are looked at now: a minute after the last
-// look, or at once for a project not looked at before.
-func (u *upgrader) due(now time.Time, served []Entry) bool {
+// look, or at once for a project not looked at before, which fresh answers.
+func (u *upgrader) due(now time.Time, served []Entry) (due bool, fresh []Entry) {
 	if u.seen == nil {
 		u.seen = map[string]bool{}
 	}
-	due := u.last.IsZero() || now.Sub(u.last) >= upgradeEvery
+	due = u.last.IsZero() || now.Sub(u.last) >= upgradeEvery
 	for _, e := range served {
 		if !u.seen[e.Root] {
 			u.seen[e.Root] = true
+			fresh = append(fresh, e)
 			due = true
 		}
 	}
 	if due {
 		u.last = now
 	}
-	return due
+	return due, fresh
 }
 
 type behindProject struct {
@@ -338,8 +382,12 @@ type behindProject struct {
 // holds a newer flai release than the one serving it, when it is due.
 func (u *upgrader) look(ctx context.Context, served []Entry) {
 	now := u.now()
-	if !u.due(now, served) {
+	due, fresh := u.due(now, served)
+	if !due {
 		return
+	}
+	for _, e := range fresh {
+		u.settle(ctx, e)
 	}
 	var auto []behindProject
 	best := -1 // the one behind the highest release, of auto
@@ -571,8 +619,64 @@ func (u *upgrader) lookPublished(ctx context.Context, version string) (bool, err
 	return true, nil
 }
 
+// settle resolves the open upgrade threads flai serve opened on the project
+// e's manifest for a release at or below the flai it runs, as flai serve,
+// logging each; one that cannot be resolved is logged at warn and left for
+// the next start (ADR-0392 §6). A development build resolves none, as it
+// compares with no release, and nothing is done while serve stops.
+func (u *upgrader) settle(ctx context.Context, e Entry) {
+	if u.threadsOf == nil || buildinfo.Development(u.running) || ctx.Err() != nil {
+		return
+	}
+	if _, ok := buildinfo.Semver(u.running); !ok {
+		return
+	}
+	all, err := u.threadsOf(e)
+	if err != nil {
+		u.log.Warn("flai upgrade threads not listed", "component", "serve", "project", e.Key, "running", u.running, "err", err.Error())
+		return
+	}
+	for _, th := range all {
+		if ctx.Err() != nil {
+			return
+		}
+		version, ok := upgradeTitleRelease(th.Title)
+		if !ok || !th.Open() || th.Anchor.Path != manifest.File || th.Opener() != upgradeAuthor || buildinfo.Below(u.running, version) {
+			continue
+		}
+		why := fmt.Sprintf("flai %s is installed, at or above flai %s, so flai serve resolves this thread (ADR-0392).", u.running, version)
+		if err := u.resolve(e, th.ID, why); err != nil {
+			u.log.Warn("flai upgrade thread not resolved", "component", "serve", "project", e.Key, "thread", th.ID, "release", version, "running", u.running, "err", err.Error())
+			continue
+		}
+		u.log.Info("flai upgrade thread resolved", "component", "serve", "project", e.Key, "thread", th.ID, "release", version, "running", u.running)
+	}
+}
+
+// upgradeTitleFormat is the upgrade thread's title: the flai flai serve
+// runs, then the release in the project's history.
+const upgradeTitleFormat = "The host's flai %s is older than flai %s in this project's history"
+
+// upgradeTitlePattern matches a title upgradeTitle writes.
+var upgradeTitlePattern = regexp.MustCompile("^" + strings.ReplaceAll(regexp.QuoteMeta(upgradeTitleFormat), "%s", `(\S+)`) + "$")
+
 func upgradeTitle(out *release.Outdated) string {
-	return fmt.Sprintf("The host's flai %s is older than flai %s in this project's history", out.Running, out.Newest)
+	return fmt.Sprintf(upgradeTitleFormat, out.Running, out.Newest)
+}
+
+// upgradeTitleRelease answers the release an upgrade thread's title, as
+// upgradeTitle writes it, asks for, and whether title is one. The title is
+// how flai serve finds its upgrade threads: those an older flai serve opened
+// predate any record of them (ADR-0392 §6).
+func upgradeTitleRelease(title string) (string, bool) {
+	m := upgradeTitlePattern.FindStringSubmatch(title)
+	if m == nil {
+		return "", false
+	}
+	if _, ok := buildinfo.Semver(m[2]); !ok {
+		return "", false
+	}
+	return m[2], true
 }
 
 // upgradeText asks the operator to upgrade: with auto-upgrade, why says why

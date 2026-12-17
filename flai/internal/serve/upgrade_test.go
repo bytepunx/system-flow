@@ -4,13 +4,17 @@ import (
 	"context"
 	"errors"
 	"log/slog"
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/bytepunx/system-flow/flai/internal/hostapi"
+	"github.com/bytepunx/system-flow/flai/internal/manifest"
 	"github.com/bytepunx/system-flow/flai/internal/release"
+	"github.com/bytepunx/system-flow/flai/internal/threads"
+	"github.com/bytepunx/system-flow/flai/internal/workitem"
 )
 
 // upgradeLab is flai serve's upgrader with every dependency in hand: a
@@ -35,6 +39,7 @@ type upgradeLab struct {
 	unlisted error           // what listing the published releases answers instead
 	checked  []string        // the releases looked for
 	drain    *jobDrain       // the verify passes' jobs, begun and ended by the test
+	repos    bool            // the upgrader lists and resolves the projects' real threads
 }
 
 func newUpgradeLab(t *testing.T) *upgradeLab {
@@ -49,6 +54,7 @@ func newUpgradeLab(t *testing.T) *upgradeLab {
 func (lab *upgradeLab) restart() {
 	lab.drain = &jobDrain{}
 	u := &upgrader{hold: lab.drain.hold, lift: lab.drain.lift, now: func() time.Time { return lab.at }, log: slog.New(slog.NewTextHandler(&lab.logs, nil)), dir: lab.dir,
+		running: lab.running,
 		outdated: func(root string) *release.Outdated {
 			if n := lab.newest[root]; n != "" && n != lab.running {
 				return &release.Outdated{Running: lab.running, Newest: n}
@@ -75,7 +81,60 @@ func (lab *upgradeLab) restart() {
 			return lab.public[version], lab.unlisted
 		}
 	}
+	if lab.repos {
+		u.threadsOf, u.resolve = upgradeThreadsOn, resolveUpgradeThread(u.now)
+	}
 	lab.upgrader = u
+}
+
+// project is a project with a repository of its own, whose threads the
+// upgrader lists and resolves from now on: its root, under which it is
+// served, and its repository.
+func (lab *upgradeLab) project() (string, *workitem.Repo) {
+	lab.t.Helper()
+	root := lab.t.TempDir()
+	if err := os.WriteFile(filepath.Join(root, manifest.File), []byte("version: 1\nname: t\nkey: t\nlayout:\n  design: design\n  docs: docs\n  wip: wip\n"), 0o644); err != nil {
+		lab.t.Fatal(err)
+	}
+	for _, d := range []string{"wip/kanban/epics", "wip/kanban/stories", "wip/kanban/tasks", "wip/agents"} {
+		if err := os.MkdirAll(filepath.Join(root, d), 0o755); err != nil {
+			lab.t.Fatal(err)
+		}
+	}
+	repo, err := workitem.Open(root)
+	if err != nil {
+		lab.t.Fatal(err)
+	}
+	lab.repos = true
+	lab.restart()
+	return root, repo
+}
+
+// thread opens a thread on repo's manifest, titled title, by author.
+func (lab *upgradeLab) thread(repo *workitem.Repo, title, author string) string {
+	lab.t.Helper()
+	th, err := threads.New(repo, threads.NewOptions{Title: title, On: manifest.File, Author: author, Text: "Opened by the test.", Now: lab.at})
+	if err != nil {
+		lab.t.Fatal(err)
+	}
+	return th.ID
+}
+
+// upgradeThreadTitle is the title of the upgrade thread for flai newest,
+// opened while flai serve ran running.
+func upgradeThreadTitle(running, newest string) string {
+	return upgradeTitle(&release.Outdated{Running: running, Newest: newest})
+}
+
+// threadState answers whether repo's thread id is open, and its last entry.
+func (lab *upgradeLab) threadState(repo *workitem.Repo, id string) (bool, threads.Entry) {
+	lab.t.Helper()
+	th, err := threads.Get(repo, id)
+	if err != nil {
+		lab.t.Fatal(err)
+	}
+	entries := th.Entries()
+	return th.Open(), entries[len(entries)-1]
 }
 
 // publishing has flai serve look at the published releases before it opens
@@ -646,5 +705,143 @@ func TestTheDrainLiftsWhenTheHostRefusesOrNoUpgradeIsDue(t *testing.T) {
 	lab.look("harbour")
 	if got := lab.draining(); got != "" || len(lab.asked) != 0 {
 		t.Errorf("no upgrade is due, yet the drain holds for %q, asked %v", got, lab.asked)
+	}
+}
+
+// I-0471, ADR-0392 §6: an upgrade thread stayed open once its release was
+// installed, as TH-1272 and TH-1442 did. The first look at a project after
+// flai serve starts resolves, as flai serve and naming the flai installed,
+// each open upgrade thread on its system-flow.yaml by flai serve for a
+// release at or below the flai it runs, answered ones among them, and leaves
+// one for a newer release, one on another subject, one by someone else, and
+// one the operator resolved; later looks, and a later start, resolve nothing
+// more.
+func TestTheUpgradeThreadIsResolvedOnceItsReleaseIsInstalled(t *testing.T) {
+	lab := newUpgradeLab(t)
+	lab.running = "1.49.0"
+	root, repo := lab.project()
+	older := lab.thread(repo, upgradeThreadTitle("1.47.0", "1.48.0"), upgradeAuthor)
+	same := lab.thread(repo, upgradeThreadTitle("1.48.0", "1.49.0"), upgradeAuthor)
+	if th, err := threads.Reply(repo, same, "alex", "On it.", lab.at); err != nil || th.Status != "answered" {
+		t.Fatalf("the reply to the upgrade thread: %v, %+v", err, th)
+	}
+	newer := lab.thread(repo, upgradeThreadTitle("1.48.0", "1.50.0"), upgradeAuthor)
+	other := lab.thread(repo, "flai serve could not reach the forge", upgradeAuthor)
+	byOperator := lab.thread(repo, upgradeThreadTitle("1.46.0", "1.47.0"), "alex")
+	byHand := lab.thread(repo, upgradeThreadTitle("1.45.0", "1.46.0"), upgradeAuthor)
+	if _, err := threads.Resolve(repo, byHand, "alex", "Upgraded by hand.", lab.at); err != nil {
+		t.Fatal(err)
+	}
+	lab.after(time.Minute)
+	lab.look(root)
+	for id, version := range map[string]string{older: "1.48.0", same: "1.49.0"} {
+		open, last := lab.threadState(repo, id)
+		if open || last.Author != upgradeAuthor || !strings.Contains(last.Text, "flai 1.49.0 is installed, at or above flai "+version) || !strings.Contains(last.Text, "ADR-0392") {
+			t.Errorf("the thread for flai %s is open %v, last written by %s: %q; want it resolved by flai serve, naming flai 1.49.0", version, open, last.Author, last.Text)
+		}
+	}
+	for what, id := range map[string]string{"for a newer release": newer, "on another subject": other, "by the operator": byOperator} {
+		if open, last := lab.threadState(repo, id); !open || last.Text != "Opened by the test." {
+			t.Errorf("the thread %s is open %v, last saying %q; want it untouched", what, open, last.Text)
+		}
+	}
+	if _, last := lab.threadState(repo, byHand); last.Author != "alex" {
+		t.Errorf("the thread the operator resolved was written again by %s: %q", last.Author, last.Text)
+	}
+	logs := lab.logs.String()
+	if n := strings.Count(logs, `level=INFO msg="flai upgrade thread resolved"`); n != 2 || !strings.Contains(logs, "thread="+older+" release=1.48.0 running=1.49.0") {
+		t.Errorf("each thread resolved is logged with its release and the flai running (%d times):\n%s", n, logs)
+	}
+	before, err := os.ReadFile(threadPath(t, repo, newer))
+	if err != nil {
+		t.Fatal(err)
+	}
+	stray := lab.thread(repo, upgradeThreadTitle("1.47.0", "1.48.0"), upgradeAuthor)
+	lab.after(time.Minute)
+	lab.look(root)
+	if open, _ := lab.threadState(repo, stray); !open {
+		t.Error("a later look than the first resolved an upgrade thread")
+	}
+	lab.restart()
+	lab.look(root)
+	if open, _ := lab.threadState(repo, stray); open {
+		t.Error("the first look after a restart left an upgrade thread for an installed release open")
+	}
+	after, err := os.ReadFile(threadPath(t, repo, newer))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(after) != string(before) {
+		t.Errorf("the thread for a newer release was written:\n%s", after)
+	}
+	if n := strings.Count(lab.logs.String(), `msg="flai upgrade thread resolved"`); n != 3 {
+		t.Errorf("resolved %d threads in all, want the two on the first start and the one on the second:\n%s", n, lab.logs.String())
+	}
+}
+
+// threadPath is the file of repo's thread id.
+func threadPath(t *testing.T, repo *workitem.Repo, id string) string {
+	t.Helper()
+	th, err := threads.Get(repo, id)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return th.Path
+}
+
+// ADR-0392 §6: an upgrade thread that cannot be resolved is logged at warn
+// and left open, and the next start resolves it.
+func TestAnUpgradeThreadNotResolvedIsLeftForTheNextStart(t *testing.T) {
+	lab := newUpgradeLab(t)
+	lab.running = "1.49.0"
+	root, repo := lab.project()
+	id := lab.thread(repo, upgradeThreadTitle("1.48.0", "1.49.0"), upgradeAuthor)
+	lab.upgrader.resolve = func(Entry, string, string) error { return errors.New("wip/threads is read-only") }
+	lab.look(root)
+	if open, _ := lab.threadState(repo, id); !open {
+		t.Fatal("a thread that could not be resolved is resolved")
+	}
+	if logs := lab.logs.String(); !strings.Contains(logs, `level=WARN msg="flai upgrade thread not resolved"`) || !strings.Contains(logs, "read-only") || !strings.Contains(logs, "thread="+id) {
+		t.Errorf("the failure is logged at warn with the thread:\n%s", logs)
+	}
+	lab.restart()
+	lab.look(root)
+	if open, _ := lab.threadState(repo, id); open {
+		t.Error("the next start left the thread open")
+	}
+}
+
+// ADR-0392 §6: a development build compares with no release, so it resolves
+// no upgrade thread.
+func TestADevelopmentBuildResolvesNoUpgradeThread(t *testing.T) {
+	for _, running := range []string{"dev", "", "0.0.0-SNAPSHOT-abc1234"} {
+		lab := newUpgradeLab(t)
+		lab.running = running
+		root, repo := lab.project()
+		id := lab.thread(repo, upgradeThreadTitle("1.48.0", "1.49.0"), upgradeAuthor)
+		lab.look(root)
+		if open, _ := lab.threadState(repo, id); !open {
+			t.Errorf("flai %q resolved an upgrade thread", running)
+		}
+		if strings.Contains(lab.logs.String(), "upgrade thread") {
+			t.Errorf("flai %q logged on upgrade threads:\n%s", running, lab.logs.String())
+		}
+	}
+}
+
+// ADR-0392 §6: the release an upgrade thread asks for is read back from the
+// title upgradeTitle writes, and from nothing else.
+func TestTheUpgradeThreadsReleaseIsReadFromItsTitle(t *testing.T) {
+	if got, ok := upgradeTitleRelease(upgradeThreadTitle("1.101.4", "1.102.0")); !ok || got != "1.102.0" {
+		t.Errorf("read %q, %v from the title upgradeTitle writes, want 1.102.0", got, ok)
+	}
+	for _, title := range []string{
+		"The host's flai 1.101.4 is older than flai next in this project's history",
+		"The host's flai 1.101.4 is older than flai 1.102.0 in this project's history, again",
+		"flai serve could not reach the forge",
+	} {
+		if got, ok := upgradeTitleRelease(title); ok {
+			t.Errorf("read %q from %q, which is no upgrade thread's title", got, title)
+		}
 	}
 }
