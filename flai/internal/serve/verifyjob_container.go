@@ -43,9 +43,10 @@ type containerAgent struct {
 	cfg   AgentConfig
 }
 
-// containerAgentOf is story's agent when it runs on the container harness,
-// resolved as flai serve starts it (ADR-0251, ADR-0261); nil when it runs on
-// any other or the story cannot be read.
+// containerAgentOf is story's agent when it runs on a harness of type
+// container, resolved as flai serve starts it (ADR-0251, ADR-0261, ADR-0372
+// § 2), with that harness's settings under the type (onContainer); nil when
+// it runs on any other or the story cannot be read.
 func (p *verifyPass) containerAgentOf(repo *workitem.Repo, story string) *containerAgent {
 	cfg := AgentConfig{}
 	if p.o.Agent != nil {
@@ -55,11 +56,11 @@ func (p *verifyPass) containerAgentOf(repo *workitem.Repo, story string) *contai
 	if err != nil {
 		return nil
 	}
-	a := cfg.storyAgent(repo, it)
-	if a == nil || a.Harness != harness.Container {
+	a, on, ok := cfg.onContainer(cfg.storyAgent(repo, it))
+	if !ok {
 		return nil
 	}
-	return &containerAgent{agent: a, cfg: cfg}
+	return &containerAgent{agent: a, cfg: on}
 }
 
 // containerCloseOut is one close-out job of a container story.

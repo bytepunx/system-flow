@@ -1086,6 +1086,27 @@ func TestAHostHarnessStorysChecksHaveNoContainer(t *testing.T) {
 	}
 }
 
+// I-0470, ADR-0372 § 2: the checks of a story whose agent names a harness of
+// the project's list resolve it as the story's start does: Sandbox, of type
+// container, gives them a container from Sandbox's image, and Claude Code
+// (fast), of type claude-code, none. Before S-0995 the checks compared the
+// name with container, so a story on Sandbox had its checks run on the host.
+func TestAStoryOnANamedHarnessHasAChecksContainerByTheHarnesssType(t *testing.T) {
+	lab, _ := newContainerLab(t, true)
+	namesHarness(t, lab, "Sandbox")
+	in := ChecksContainer(reopened(t, lab), lab.story, sandboxConfig(), imageDocker{has: true})
+	if in == nil || in.Err != nil {
+		t.Fatalf("the checks of a story on Sandbox have no container: %+v", in)
+	}
+	if in.Image != sandboxImage || in.Host.Images[harness.ClaudeCode] != sandboxImage {
+		t.Errorf("the checks' container runs %q, its host's images %v; want Sandbox's %s", in.Image, in.Host.Images, sandboxImage)
+	}
+	namesHarness(t, lab, "Claude Code (fast)")
+	if in := ChecksContainer(reopened(t, lab), lab.story, sandboxConfig(), imageDocker{has: true}); in != nil {
+		t.Errorf("the checks of a story on a harness of type claude-code have a container: %+v", in)
+	}
+}
+
 // S-0751 criterion 1, ADR-0295 §5: flai serve's checks of a container story
 // whose image is missing ask for the image job that makes it rather than
 // refuse, wait for it before their first check, and then run in the image it

@@ -275,8 +275,9 @@ type CheckContainer struct {
 }
 
 // ChecksContainer is where story's checks run when its agent, resolved as flai
-// serve starts it (ADR-0251, ADR-0261), runs on the container harness: its
-// image, checked through docker as an agent's start checks it, or why it
+// serve starts it (ADR-0251, ADR-0261), runs on a harness of type container
+// (ADR-0372 § 2): its image, from that harness's settings, checked through
+// docker as an agent's start checks it, or why it
 // cannot run there, a missing image naming flai image ensure. It is nil for a
 // story whose agent runs on any other harness, or that cannot be read, whose
 // checks run on the host as before.
@@ -294,8 +295,8 @@ func checksContainerOf(repo *workitem.Repo, story string, cfg AgentConfig, docke
 	if err != nil {
 		return nil
 	}
-	agent := cfg.storyAgent(repo, it)
-	if agent == nil || agent.Harness != harness.Container {
+	agent, on, ok := cfg.onContainer(cfg.storyAgent(repo, it))
+	if !ok {
 		return nil
 	}
 	root := mainCheckout(repo)
@@ -308,12 +309,12 @@ func checksContainerOf(repo *workitem.Repo, story string, cfg AgentConfig, docke
 		}
 		return &CheckContainer{Host: host, Image: image, Docker: docker}
 	}
-	host, image, wait, err := containerImageAsked(docker, jobs, key, root, cfg, agent)
+	host, image, wait, err := containerImageAsked(docker, jobs, key, root, on, agent)
 	if err != nil || wait == nil {
 		return made(host, image, err)
 	}
 	return &CheckContainer{Docker: docker, wait: wait, story: story, again: func() *CheckContainer {
-		return made(containerImage(docker, root, cfg, agent))
+		return made(containerImage(docker, root, on, agent))
 	}}
 }
 

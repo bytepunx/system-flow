@@ -20,6 +20,7 @@ import (
 	"github.com/bytepunx/system-flow/flai/internal/agentimage"
 	"github.com/bytepunx/system-flow/flai/internal/buildinfo"
 	"github.com/bytepunx/system-flow/flai/internal/closeout"
+	"github.com/bytepunx/system-flow/flai/internal/config"
 	"github.com/bytepunx/system-flow/flai/internal/harness"
 	"github.com/bytepunx/system-flow/flai/internal/hostapi"
 	"github.com/bytepunx/system-flow/flai/internal/inbox"
@@ -886,6 +887,67 @@ func newContainerLab(t *testing.T, has bool) (*verifyLab, *fakeCloseOut) {
 	lab.pass.exe = func() (string, error) { return hostFlai, nil }
 	lab.pass.o.Docker = imageDocker{has: has}
 	return lab, fake
+}
+
+// sandboxImage is the image of the inner harness claude-code that the
+// project's harness Sandbox, of type container, names.
+const sandboxImage = "sandbox-image:1"
+
+// sandboxConfig is the host's say about agents for a project whose list of
+// harnesses holds Sandbox, of type container with an image of its own, and
+// Claude Code (fast), of type claude-code, beside the host-wide container
+// harness's default images (ADR-0372).
+func sandboxConfig() AgentConfig {
+	return AgentConfig{Listed: []config.NamedHarness{
+		{Name: config.DefaultHarness, Type: harness.ClaudeCode, Enabled: true, Default: true, From: config.FromEveryProject},
+		{Name: "Sandbox", Type: harness.Container, Enabled: true, From: config.FromProject, HarnessHost: config.HarnessHost{Images: map[string]string{harness.ClaudeCode: sandboxImage}}},
+		{Name: "Claude Code (fast)", Type: harness.ClaudeCode, Enabled: true, From: config.FromProject},
+	}}
+}
+
+// namesHarness has the project of lab name the harness its default agent
+// runs on.
+func namesHarness(t *testing.T, lab *verifyLab, name string) {
+	t.Helper()
+	if err := os.WriteFile(filepath.Join(lab.repo.Root, "system-flow.yaml"), []byte("version: 1\nname: t\nkey: t\nlayout:\n  design: design\n  docs: docs\n  wip: wip\nagent:\n  harness: "+name+"\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// I-0470, ADR-0372 § 2: the close-out of a story whose agent names a harness
+// of the project's list, Sandbox, of type container, runs in a container
+// from Sandbox's image, as the story's start runs it. Before S-0995 the
+// close-out compared the name with container and ran on the host.
+func TestANamedContainerHarnesssStoryIsClosedOutInItsContainerFromItsImage(t *testing.T) {
+	t.Parallel()
+	lab, fake := newContainerLab(t, true)
+	namesHarness(t, lab, "Sandbox")
+	lab.pass.o.Agent = func(string) AgentConfig { return sandboxConfig() }
+	lab.start()
+	if a := lab.ask(closeout.Request{Message: "close out"}); !a.Started {
+		t.Fatalf("the job did not start: %+v", a)
+	}
+	if e := lab.awaitVerified(1); e.To != closeout.VerdictPassed {
+		t.Errorf("the verified event: %+v", e)
+	}
+	calls := fake.ran()
+	if len(calls) == 0 {
+		t.Fatal("the job ran nothing")
+	}
+	whole := " " + strings.Join(calls[0].argv, " ") + " "
+	for _, want := range []string{
+		"docker run --rm --name flai-closeout-" + lab.story + "-",
+		" --entrypoint " + harness.ImageFlai + " " + sandboxImage + " verify " + lab.story + " --record-issues ",
+	} {
+		if !strings.Contains(whole, want) {
+			t.Errorf("the verify's docker run lacks %q:\n%s", want, whole)
+		}
+	}
+	for _, c := range calls {
+		if p := c.argv[0]; p != "docker" && p != "git" && p != hostFlai {
+			t.Errorf("the host ran %q, which is neither docker, git, nor its own flai", c.argv)
+		}
+	}
 }
 
 // envHas says whether env holds kv.

@@ -180,6 +180,29 @@ func (c AgentConfig) harnessFor(whose string, agent *manifest.Agent) (startOn, e
 	return startOn{name: name, adapter: adapter, agent: typed, cfg: on}, err
 }
 
+// onContainer is agent, a story's given its harness by the fallbacks already
+// (storyAgent), with its harness named container, and c with the settings of
+// the harness its name resolves to under that type, when the name resolves
+// to a harness of type container as harnessFor resolves it (ADR-0372 § 2),
+// so that its checks and its close-out run in the container its start runs
+// in, from that harness's images (ADR-0274); ok is false for any other type,
+// for an agent that names no harness or none, and for a name that does not
+// resolve. A disabled harness is judged by its type, as one that was enabled
+// when the story's agent started in its container: its worktree is still the
+// container's to write, so nothing of it runs on the host.
+func (c AgentConfig) onContainer(agent *manifest.Agent) (*manifest.Agent, AgentConfig, bool) {
+	if agent == nil || agent.Harness == "" || agent.Harness == harness.None {
+		return nil, AgentConfig{}, false
+	}
+	h, ok := c.resolveHarness(agent.Harness)
+	if !ok || h.kind != harness.Container {
+		return nil, AgentConfig{}, false
+	}
+	typed := *agent
+	typed.Harness = harness.Container
+	return &typed, c.on(h), true
+}
+
 // typedRoles is a with each of its roles' harnesses named by the adapter
 // type its name resolves to, so that the story's adapter judges a role by
 // its type (ADR-0372 § 2): claude-code runs a role on Claude Code (Default)
