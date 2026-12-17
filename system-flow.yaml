@@ -220,3 +220,4 @@ roles:
       run_scripts: true
       run_commands: true
       import_projects: true
+      publish_repos: true
