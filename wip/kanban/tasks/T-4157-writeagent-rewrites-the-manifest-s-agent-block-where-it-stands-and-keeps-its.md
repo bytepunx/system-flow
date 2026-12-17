@@ -3,12 +3,15 @@ id: T-4157
 type: task
 nature: remediation
 title: WriteAgent rewrites the manifest's agent block where it stands and keeps its comments and those around it
-status: backlog
+status: ready
 parent: S-0994
 owner: alex
 created: 2026-12-17T08:31:04Z
-updated: 2026-12-17T08:31:04Z
-transitions: []
+updated: 2026-12-17T13:59:29Z
+transitions:
+  - to: ready
+    at: 2026-12-17T13:59:29Z
+    by: agent-S-0994
 stream: S-0994
 tags: [flai, manifest]
 touches: [flai/internal/manifest/agent.go, flai/internal/manifest/agent_test.go]

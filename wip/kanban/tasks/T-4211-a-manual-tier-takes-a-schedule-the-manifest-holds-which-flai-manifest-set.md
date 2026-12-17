@@ -24,7 +24,7 @@ touches: [flai/internal/manifest/manifest.go, flai/internal/manifest/manifest_te
 after: [T-4209]
 usage:
   source: log
-  seconds: 1082
+  seconds: 1084
   estimated: true
   priced_by: estimate
   models:
@@ -33,7 +33,7 @@ usage:
       output: 553
       cache_read: 4667368
       cache_write: 234909
-      cost: 1.9859
+      cost: 1.9863
 ---
 # T-4211 A manual tier takes a schedule the manifest holds, which flai manifest set writes and flai check validates
 

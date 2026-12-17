@@ -3,16 +3,37 @@ id: T-4183
 type: task
 nature: improvement
 title: Resolve flai serve's open upgrade threads for a release at or below the running flai on its first look at each project
-status: backlog
+status: done
 parent: S-0990
 owner: alex
 created: 2026-12-17T08:32:31Z
-updated: 2026-12-17T08:32:31Z
-transitions: []
+updated: 2026-12-17T13:44:20Z
+transitions:
+  - to: ready
+    at: 2026-12-17T13:34:43Z
+    by: agent-S-0990
+  - to: in-progress
+    at: 2026-12-17T13:34:43Z
+    by: agent-S-0990
+  - to: done
+    at: 2026-12-17T13:44:20Z
+    by: agent-S-0990
 stream: S-0990
 tags: [flai, serve]
 touches: [flai/internal/serve/upgrade.go, flai/internal/serve/upgrade_test.go]
 after: [T-4179]
+usage:
+  source: log
+  seconds: 577
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 47
+      output: 14614
+      cache_read: 2984750
+      cache_write: 167485
+      cost: 1.9471
 ---
 # T-4183 Resolve flai serve's open upgrade threads for a release at or below the running flai on its first look at each project
 

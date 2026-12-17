@@ -24,16 +24,16 @@ touches: [flai/internal/tierrun/record.go, flai/internal/tierrun/record_test.go,
 after: [T-4209]
 usage:
   source: log
-  seconds: 1082
+  seconds: 1092
   estimated: true
   priced_by: estimate
   models:
     - model: claude-opus-5-5
-      input: 65
-      output: 329
-      cache_read: 2628605
-      cache_write: 91456
-      cost: 1.1019
+      input: 67
+      output: 400
+      cache_read: 2938397
+      cache_write: 96156
+      cost: 1.2295
 ---
 # T-4221 flai test keeps a manual tier's run under .flai-cache/tests and refuses a second run of it while one holds its lock
 

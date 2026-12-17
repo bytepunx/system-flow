@@ -38,7 +38,7 @@ usage:
       output: 137
       cache_read: 2461860
       cache_write: 21450
-      cost: 1.0059
+      cost: 1.0061
 ---
 # T-4209 Decide in an ADR how a manual tier is run now from the dashboard and on a schedule flai serve keeps
 

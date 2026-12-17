@@ -3,11 +3,11 @@ id: T-4179
 type: task
 nature: improvement
 title: Ask flai host for a release only once it is published, so the host catches up a minute after publication rather than 15 minutes after a refusal
-status: in-progress
+status: done
 parent: S-0990
 owner: alex
 created: 2026-12-17T08:32:17Z
-updated: 2026-12-17T13:20:46Z
+updated: 2026-12-17T13:33:56Z
 transitions:
   - to: ready
     at: 2026-12-17T13:20:46Z
@@ -15,10 +15,25 @@ transitions:
   - to: in-progress
     at: 2026-12-17T13:20:46Z
     by: agent-S-0990
+  - to: done
+    at: 2026-12-17T13:33:56Z
+    by: agent-S-0990
 stream: S-0990
 tags: [flai, serve]
 touches: [flai/internal/serve/upgrade.go, flai/internal/serve/upgrade_test.go, flai/internal/hostapi/writes_actions.go]
 after: [T-4177]
+usage:
+  source: log
+  seconds: 790
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 18
+      output: 5563
+      cache_read: 1136238
+      cache_write: 63758
+      cost: 0.7412
 ---
 # T-4179 Ask flai host for a release only once it is published, so the host catches up a minute after publication rather than 15 minutes after a refusal
 

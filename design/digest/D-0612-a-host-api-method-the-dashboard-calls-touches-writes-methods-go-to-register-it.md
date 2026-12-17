@@ -2,9 +2,9 @@
 id: D-0612
 title: A host API method the dashboard calls touches writes_methods.go to register it, guardreads_test.go to list it as a read or a write, and flaiover's agent.ts REQUIRED_METHODS, which hostapi's contract_test.go checks against flai's table
 kind: decision
-sources: [S-0757, T-3181, S-0785, T-3354, S-0804, T-3430, S-0872, T-3717, S-0945, T-3997, S-0946, T-4002, S-0954, T-4037, T-4061]
+sources: [S-0757, T-3181, S-0785, T-3354, S-0804, T-3430, S-0872, T-3717, S-0945, T-3997, S-0946, T-4002, S-0954, T-4037, T-4061, S-0986, T-4201]
 topics: [flai, flaiover, dashboard, planning]
-paths: [flai/internal/hostapi/writes_methods.go, flai/internal/hostapi/guardreads_test.go, flai/internal/hostapi/contract_test.go, flaiover/src/lib/server/agent.ts, flai/internal/hostapi/writes_actions.go, flai/internal/serve/serve.go, flai/internal/guard/guard_tables.go, flai/internal/hostapi/writes_test.go, design/system/flai-cli.md, flai/internal/serve/assistanthost.go]
+paths: [flai/internal/hostapi/writes_methods.go, flai/internal/hostapi/guardreads_test.go, flai/internal/hostapi/contract_test.go, flaiover/src/lib/server/agent.ts, flai/internal/hostapi/writes_actions.go, flai/internal/serve/serve.go, flai/internal/guard/guard_tables.go, flai/internal/hostapi/writes_test.go, design/system/flai-cli.md, flai/internal/serve/assistanthost.go, flai/internal/hostapi/writes_host.go, docs/operators/settings.md]
 date: 2026-11-13
 status: active
 absorbed_by: ""
@@ -63,3 +63,9 @@ S-0954 named these files from the start when it added the host methods `assistan
 > T-4037 widened to the lists a new host method joins (D-0612: writes_methods.go, writes_test.go, guardreads_test.go, agent.ts REQUIRED_METHODS, flai-cli.md); added T-4061 for serve's implementation of the Host interface, since hostapi cannot import serve
 
 So a host method backed by flai serve's state takes two tasks in layers: the hostapi task declares the `Host` interface, and a later task implements it in its own file under `flai/internal/serve/`, here `assistanthost.go`, and sets it in `serve.go` where the other `Host` fields are set, such as `o.Host.Images` (T-4061).
+
+S-0986 met it once more when it added the host write `host.autostart` for the Host page's Start at boot switch (T-4201, [ADR-0390](../adrs/0390-flai-host-autostart-installs-a-per-user-service-that-starts-flai-host-when-the.md)). Its planner named `writes_host.go` and its test, but not the method lists. Its narrative, `wip/archive/agents/S-0986.md`, records under Decisions:
+
+> Widened T-4200's touches to docs/operators/settings.md (the XDG_CONFIG_HOME row the settings index needs) and T-4201's to flai/internal/hostapi/guardreads_test.go and flaiover/src/lib/server/agent.ts (the method lists that must name host.autostart).
+
+So a host write gated on a host action, as `host.autostart` is on `host`, joins the same lists as a read does, and a task that makes flai read a new environment variable, such as `XDG_CONFIG_HOME`, also touches `docs/operators/settings.md` for its row.

@@ -3,14 +3,17 @@ id: S-0994
 type: story
 nature: remediation
 title: flai agent set moves the manifest's agent block to the end of the file and deletes its comments and those of the key after it
-status: ready
+status: in-progress
 owner: alex
 created: 2026-12-17T08:26:37Z
-updated: 2026-12-17T13:21:05Z
+updated: 2026-12-17T13:58:25Z
 transitions:
   - to: ready
     at: 2026-12-17T08:33:41Z
     by: assistant-c-20261217T082810Z-f9ac7c
+  - to: in-progress
+    at: 2026-12-17T13:58:25Z
+    by: agent-S-0994
 tags: [flai, manifest]
 touches: [flai/internal/manifest/agent.go, flai/internal/manifest/agent_test.go, flai/cmd/agent_test.go, design/system/project-manifest.md, design/issues/I-0468-flai-agent-set-moves-the-manifest-s-agent-block-to-the-end-of-the-file-and.md]
 agent:

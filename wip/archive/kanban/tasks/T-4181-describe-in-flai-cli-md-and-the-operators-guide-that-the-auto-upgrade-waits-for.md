@@ -3,11 +3,11 @@ id: T-4181
 type: task
 nature: improvement
 title: Describe in flai-cli.md and the operators guide that the auto-upgrade waits for publication and resolves its thread once the release is installed
-status: in-progress
+status: done
 parent: S-0990
 owner: alex
 created: 2026-12-17T08:32:22Z
-updated: 2026-12-17T13:20:47Z
+updated: 2026-12-17T13:34:15Z
 transitions:
   - to: ready
     at: 2026-12-17T13:20:46Z
@@ -15,10 +15,25 @@ transitions:
   - to: in-progress
     at: 2026-12-17T13:20:47Z
     by: agent-S-0990
+  - to: done
+    at: 2026-12-17T13:34:15Z
+    by: agent-S-0990
 stream: S-0990
 tags: [flai, serve, docs]
 touches: [design/system/flai-cli.md, docs/operators/index.md]
 after: [T-4177]
+usage:
+  source: log
+  seconds: 808
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 17
+      output: 5211
+      cache_read: 1064373
+      cache_write: 59726
+      cost: 0.6943
 ---
 # T-4181 Describe in flai-cli.md and the operators guide that the auto-upgrade waits for publication and resolves its thread once the release is installed
 

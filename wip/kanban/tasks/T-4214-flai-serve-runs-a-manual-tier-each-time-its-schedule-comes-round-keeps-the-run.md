@@ -3,11 +3,11 @@ id: T-4214
 type: task
 nature: improvement
 title: flai serve runs a manual tier each time its schedule comes round, keeps the run, and tells the operator when it fails
-status: in-progress
+status: done
 parent: S-0985
 owner: alex
 created: 2026-12-17T08:37:08Z
-updated: 2026-12-17T13:21:25Z
+updated: 2026-12-17T13:54:40Z
 transitions:
   - to: ready
     at: 2026-12-17T13:21:25Z
@@ -15,10 +15,25 @@ transitions:
   - to: in-progress
     at: 2026-12-17T13:21:25Z
     by: agent-S-0985
+  - to: done
+    at: 2026-12-17T13:54:39Z
+    by: agent-S-0985
 stream: S-0985
 tags: [flai]
-touches: [flai/internal/serve/tier_schedule.go, flai/internal/serve/tier_schedule_test.go, flai/internal/serve/serve.go, flai/internal/hostapi/writes_actions.go, flai/cmd/serve_actions.go, flai/cmd/serve_actions_test.go, docs/users/flai-reference.md]
+touches: [flai/internal/serve/tier_schedule.go, flai/internal/serve/tier_schedule_test.go, flai/internal/serve/serve.go, flai/internal/hostapi/writes_actions.go, flai/cmd/serve_actions_test.go, docs/users/flai-reference.md, docs/operators/settings.md]
 after: [T-4211, T-4221]
+usage:
+  source: log
+  seconds: 1991
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-5
+      input: 96
+      output: 534
+      cache_read: 5372751
+      cache_write: 408522
+      cost: 2.3423
 ---
 # T-4214 flai serve runs a manual tier each time its schedule comes round, keeps the run, and tells the operator when it fails
 

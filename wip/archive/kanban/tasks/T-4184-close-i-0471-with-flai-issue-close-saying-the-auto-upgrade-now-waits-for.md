@@ -3,16 +3,37 @@ id: T-4184
 type: task
 nature: improvement
 title: Close I-0471 with flai issue close, saying the auto-upgrade now waits for publication and resolves its thread once installed
-status: backlog
+status: done
 parent: S-0990
 owner: alex
 created: 2026-12-17T08:32:40Z
-updated: 2026-12-17T08:32:40Z
-transitions: []
+updated: 2026-12-17T13:44:38Z
+transitions:
+  - to: ready
+    at: 2026-12-17T13:44:34Z
+    by: agent-S-0990
+  - to: in-progress
+    at: 2026-12-17T13:44:34Z
+    by: agent-S-0990
+  - to: done
+    at: 2026-12-17T13:44:38Z
+    by: agent-S-0990
 stream: S-0990
 tags: [flai, docs]
 touches: [design/issues/I-0471-the-mcp-server-s-flai-falls-behind-a-fresh-flai-publish-again-so-its-test-and.md, design/issues/summary.md]
 after: [T-4179, T-4183, T-4181]
+usage:
+  source: log
+  seconds: 4
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 4
+      output: 1387
+      cache_read: 283206
+      cache_write: 15892
+      cost: 0.1847
 ---
 # T-4184 Close I-0471 with flai issue close, saying the auto-upgrade now waits for publication and resolves its thread once installed
 

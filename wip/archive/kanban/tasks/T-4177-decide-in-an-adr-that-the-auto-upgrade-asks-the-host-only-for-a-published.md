@@ -23,16 +23,16 @@ tags: [flai, serve, docs]
 touches: [design/adrs/README.md]
 usage:
   source: log
-  seconds: 21
+  seconds: 22
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 4
-      output: 27
-      cache_read: 507466
-      cache_write: 4739
-      cost: 0.2075
+      input: 8
+      output: 2418
+      cache_read: 493763
+      cache_write: 27707
+      cost: 0.3221
 ---
 # T-4177 Decide in an ADR that the auto-upgrade asks the host only for a published release and resolves its upgrade thread once the release is installed
 

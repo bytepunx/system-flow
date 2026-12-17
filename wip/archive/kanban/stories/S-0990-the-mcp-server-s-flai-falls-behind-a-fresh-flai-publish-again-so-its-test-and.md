@@ -3,10 +3,10 @@ id: S-0990
 type: story
 nature: improvement
 title: The MCP server's flai falls behind a fresh flai publish again, so its test and task_done tools refuse the story's manifest
-status: in-progress
+status: done
 owner: alex
 created: 2026-12-17T08:26:33Z
-updated: 2026-12-17T13:20:36Z
+updated: 2026-12-17T14:00:06Z
 transitions:
   - to: ready
     at: 2026-12-17T08:34:13Z
@@ -14,6 +14,12 @@ transitions:
   - to: in-progress
     at: 2026-12-17T13:19:16Z
     by: agent-S-0990
+  - to: review
+    at: 2026-12-17T13:58:20Z
+    by: agent-S-0990
+  - to: done
+    at: 2026-12-17T14:00:06Z
+    by: orchestrator
 tags: [flai, serve]
 touches: [flai/internal/serve/upgrade.go, flai/internal/serve/upgrade_test.go, flai/internal/hostapi/writes_actions.go, design/system/flai-cli.md, docs/operators/index.md, design/adrs/README.md, design/issues/I-0471-the-mcp-server-s-flai-falls-behind-a-fresh-flai-publish-again-so-its-test-and.md, design/issues/summary.md, design/adrs/0392-flai-serve-asks-flai-host-for-a-flai-release-only-once-it-is-published-and.md]
 agent:
@@ -23,19 +29,25 @@ agent:
     effort: high
 usage:
   source: log
-  seconds: 83
-  estimated: true
-  priced_by: estimate
+  seconds: 2353
+  priced_by: harness
   turns:
     - day: 2026-12-17
-      work: 13
+      ceremony: 1
+      work: 35
+  subagents:
+    - type: general-purpose
+      runs: 3
+      calls: 46
+      cost: 1.9852
+      last: 2026-12-17T13:35:03Z
   models:
     - model: claude-opus-5-5
-      input: 30
-      output: 224
-      cache_read: 1935714
-      cache_write: 241749
-      cost: 0.8822
+      input: 186
+      output: 58071
+      cache_read: 11860445
+      cache_write: 665530
+      cost: 7.7371
   strategic:
     - kind: planner
       seconds: 17
@@ -104,8 +116,8 @@ finalized:
 This story remediates [I-0471](../../../design/issues/I-0471-the-mcp-server-s-flai-falls-behind-a-fresh-flai-publish-again-so-its-test-and.md), "The MCP server's flai falls behind a fresh flai publish again, so its test and task_done tools refuse the story's manifest", which the analysis in [2026-12-14-all.md](../../../design/analysis/2026-12-14-all.md) found. The issue recommends no solution yet: propose one from its instances before building it.
 
 ## Acceptance criteria
-- [ ] The cause I-0471 describes no longer occurs, with a test that reproduces it where one fits
-- [ ] I-0471 is closed with `flai issue close I-0471 --reason` saying what fixed it
+- [x] The cause I-0471 describes no longer occurs, with a test that reproduces it where one fits
+- [x] I-0471 is closed with `flai issue close I-0471 --reason` saying what fixed it
 
 ## Tasks
 - T-4177 Decide in an ADR that the auto-upgrade asks the host only for a published release and resolves its upgrade thread once the release is installed
@@ -152,3 +164,12 @@ Figures:
 - Forecast 1h, raised from flai's 22m. flai sized the story at 10 (2 criteria, 8 touches) at 129 s a unit. S-0391, which made the upgrade thread wait for publication in the same file with an ADR and one design section, took 41m of agent time. This story has two behaviours, an ADR, two guides, and an issue close.
 - Delivery 2026-12-17T11:55:00Z: flai's pull-order play-out, 11:17Z, moved by the 38m added. It moves once the operator finalizes the draft.
 - Cost of delay 25.00 USD a week, as `flai cod` gives it from the issue's input of 10m a cycle at 150 USD an hour. It stands: the one measured instance cost 10 minutes, and the 44 quarter-hours behind cost nothing more unless a sync fell in one.
+
+### Accepted by the orchestrator
+
+- Verified: a0285f4e7df2214c86cdf5e9b16256d5ead3acf6
+- At: 2026-12-17T14:00:06Z
+
+Verdict: meets all criteria
+- 1: flai/internal/serve/upgrade.go, flai/internal/serve/upgrade_test.go, design/adrs/0392-flai-serve-asks-flai-host-for-a-flai-release-only-once-it-is-published-and.md, design/adrs/README.md, design/system/flai-cli.md, docs/operators/index.md, flai/internal/hostapi/writes_actions.go
+- 2: design/issues/I-0471-the-mcp-server-s-flai-falls-behind-a-fresh-flai-publish-again-so-its-test-and.md, design/issues/summary.md
