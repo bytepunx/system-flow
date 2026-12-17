@@ -991,8 +991,9 @@ func Run(ctx context.Context, o Options) error {
 // agentAbout is what the agent notification of run, in the project named
 // key, says it is about: the project, then a defined role's verb as role,
 // its name as name, and its item when it ran on one (S-0417); a planner's
-// item (S-0208); the orchestrator's, the analyzer's, or the curator's role
-// (S-0218, S-0223, ADR-0196); or a story's agent's story (S-0154).
+// item (S-0208); the orchestrator's, the analyzer's, the curator's, or the
+// assistant's role (S-0218, S-0223, ADR-0196, S-0991); or a story's agent's
+// story (S-0154).
 func agentAbout(key string, run *AgentRun) map[string]string {
 	switch {
 	case run.defined():
@@ -1009,6 +1010,8 @@ func agentAbout(key string, run *AgentRun) map[string]string {
 		return map[string]string{"project": key, "role": conventions.RoleAnalyze}
 	case run.curates():
 		return map[string]string{"project": key, "role": conventions.RoleCurate}
+	case run.assists():
+		return map[string]string{"project": key, "role": conventions.RoleAssist}
 	}
 	return map[string]string{"project": key, "story": run.Story}
 }

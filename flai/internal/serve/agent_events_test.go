@@ -42,6 +42,8 @@ func TestAppendAgentEventWritesOneEventOnTheRunsItemOrRole(t *testing.T) {
 		{&AgentRun{Agent: workitem.ActivityOrchestrator}, inbox.AgentFailed, "exit 1", workitem.ActivityOrchestrator, inbox.RoleType, workitem.ActivityOrchestrator, workitem.ActivityOrchestrator, conventions.RoleOrchestrate},
 		{&AgentRun{Agent: workitem.ActivityAnalyzer, Focus: harness.AllFocus}, inbox.AgentStopped, "stopped by the operator", workitem.ActivityAnalyzer, inbox.RoleType, workitem.ActivityAnalyzer, workitem.ActivityAnalyzer, conventions.RoleAnalyze},
 		{&AgentRun{Agent: workitem.ActivityCurator, Role: conventions.RoleCurate}, inbox.AgentStarted, "", workitem.ActivityCurator, inbox.RoleType, workitem.ActivityCurator, workitem.ActivityCurator, conventions.RoleCurate},
+		// an assistant turn (I-0472): on no item, by the assistant's name
+		{&AgentRun{Agent: assistantName + "-c1", Role: conventions.RoleAssist, Conversation: "c1"}, inbox.AgentEnded, "exit 0", assistantName, inbox.RoleType, assistantName, assistantName + "-c1", conventions.RoleAssist},
 		{&AgentRun{Agent: "reviewer-1", Role: "reviewer"}, inbox.AgentEnded, "exit 0", "reviewer", inbox.RoleType, "reviewer", "reviewer-1", "reviewer"},
 		// a role a project defines (S-0417): on its item, or on its name
 		{&AgentRun{Item: lab.epic.ID, Agent: "auditor-" + lab.epic.ID, Role: "audit", RoleName: "auditor"}, inbox.AgentStarted, "the operator asked for it", lab.epic.ID, workitem.Epic, "Epic", "auditor-" + lab.epic.ID, "audit"},

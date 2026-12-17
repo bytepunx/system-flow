@@ -649,6 +649,8 @@ func TestTheAgentNotificationNamesADefinedRole(t *testing.T) {
 		{AgentRun{}, map[string]string{"project": "t", "role": "orchestrate"}},
 		{AgentRun{Focus: "risk"}, map[string]string{"project": "t", "role": "analyze"}},
 		{AgentRun{Role: "curate"}, map[string]string{"project": "t", "role": "curate"}},
+		// I-0472: an assistant turn names its role, or the dashboard drops it
+		{AgentRun{Agent: "assistant-c1", Role: "assist", Conversation: "c1"}, map[string]string{"project": "t", "role": "assist"}},
 		{AgentRun{Story: "S-0002"}, map[string]string{"project": "t", "story": "S-0002"}},
 	} {
 		got := agentAbout("t", &c.run)
