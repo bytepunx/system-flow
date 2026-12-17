@@ -2,12 +2,12 @@
 id: I-0476
 title: A planner start that falls in the seconds after an auto-upgrade restart fails because the project's HTTP MCP server is not up yet, and is not tried again for an hour or more
 class: defect
-status: open
+status: closed
 count: 1
 cost: 1h
 first_reported: 2026-12-14T06:11:01Z
 last_reported: 2026-12-14T06:11:01Z
-updated: 2026-12-17T08:26:29Z
+updated: 2026-12-17T09:22:57Z
 usage:
   strategic:
     - kind: analyzer
@@ -49,3 +49,4 @@ Serve journal: auto-upgrade done 2026-12-09T02:25:53Z ("installed it and restart
 Found by the analysis in [2026-12-14-all.md](../analysis/2026-12-14-all.md).
 
 Story S-0987 remediates this issue, created from it at 2026-12-17T08:26:29Z.
+Closed 2026-12-17T09:22:57Z: S-0987: in flai serve's run, a start whose harness reaches flai's MCP server over HTTP, made while the project's server is not running yet, as in the seconds after an auto-upgrade restart, is held (mcp_held) as a start waiting for its image job is held, and made once the server's state shows it running; it fails only past a two-minute bound. The planner's, the story's agent's, the orchestrator's, the analyzer's, the curator's, and a defined role's starts all hold; TestAPlannerStartWaitsForTheProjectsMCPServerToComeUp reproduces the instance.
