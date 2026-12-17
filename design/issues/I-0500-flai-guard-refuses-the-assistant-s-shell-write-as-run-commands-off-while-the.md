@@ -2,11 +2,11 @@
 id: I-0500
 title: flai guard refuses the assistant's shell write as run_commands off while the turn's note from flai lists run_commands as on in its settings
 class: defect
-status: open
+status: closed
 count: 2
 first_reported: 2026-12-17T04:40:18Z
 last_reported: 2026-12-17T06:56:57Z
-updated: 2026-12-17T08:26:21Z
+updated: 2026-12-17T09:47:26Z
 ---
 
 # I-0500 flai guard refuses the assistant's shell write as run_commands off while the turn's note from flai lists run_commands as on in its settings
@@ -27,3 +27,4 @@ Same disagreement for a second permission. The operator says every assistant set
 ## Remediation
 
 Story S-0980 remediates this issue, created from it at 2026-12-17T08:26:21Z.
+Closed 2026-12-17T09:47:26Z: flai guard read roles.<name>.permissions from the manifest only for a project's own role file; a project with no design/workflows/roles/assistant.md, such as authstar, was held to flai's baseline file with every setting read as off, while the turn's note read them on from the same manifest. guardRole now reads them on the baseline path too, so the guard and the note agree, and a refusal for a setting that is off names the manifest it read. TestGuardReadsTheAssistantsSettingsFromTheManifestWithTheBaselineFile in flai/cmd/guard_test.go reproduces it; S-0980.
