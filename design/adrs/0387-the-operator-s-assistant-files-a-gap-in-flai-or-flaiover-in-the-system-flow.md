@@ -1,8 +1,8 @@
 ---
 id: ADR-0387
 title: "The operator's assistant files a gap in flai or flaiover in the system-flow project served on the host with flai issue --upstream, and writes through flai in no other project but its own"
-status: proposed
-date: 2026-12-16
+status: accepted
+date: 2026-12-17
 supersedes: []
 superseded_by: []
 refines: [ADR-0014, ADR-0380, ADR-0385]
