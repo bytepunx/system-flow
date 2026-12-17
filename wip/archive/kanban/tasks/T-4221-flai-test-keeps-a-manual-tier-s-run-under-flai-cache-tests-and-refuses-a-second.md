@@ -26,14 +26,14 @@ usage:
   source: log
   seconds: 1092
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 67
-      output: 400
-      cache_read: 2938397
-      cache_write: 96156
-      cost: 1.2298
+      input: 189
+      output: 16685
+      cache_read: 2988883
+      cache_write: 121082
+      cost: 1.6189
 ---
 # T-4221 flai test keeps a manual tier's run under .flai-cache/tests and refuses a second run of it while one holds its lock
 

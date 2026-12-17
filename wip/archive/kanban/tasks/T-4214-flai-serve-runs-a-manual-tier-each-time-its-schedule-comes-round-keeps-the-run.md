@@ -26,14 +26,14 @@ usage:
   source: log
   seconds: 1994
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 96
-      output: 534
-      cache_read: 5372751
-      cache_write: 408522
-      cost: 2.3429
+      input: 360
+      output: 31787
+      cache_read: 5694236
+      cache_write: 230678
+      cost: 3.0842
 ---
 # T-4214 flai serve runs a manual tier each time its schedule comes round, keeps the run, and tells the operator when it fails
 

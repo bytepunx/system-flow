@@ -24,16 +24,16 @@ touches: [design/issues/I-0493-the-gateway-checks-are-run-and-scheduled-only-in-
 after: [T-4218, T-4219]
 usage:
   source: log
-  seconds: 1
+  seconds: 5
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 2
-      output: 24
-      cache_read: 64682
-      cache_write: 201
-      cost: 0.0263
+      input: 4
+      output: 357
+      cache_read: 63907
+      cache_write: 2589
+      cost: 0.0346
 ---
 # T-4220 Close I-0493 with flai issue close, saying a manual tier now runs and is scheduled from the Tests page
 

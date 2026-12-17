@@ -26,14 +26,14 @@ usage:
   source: log
   seconds: 1110
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 148
-      output: 844
-      cache_read: 8208323
-      cache_write: 173977
-      cost: 3.397
+      input: 522
+      output: 46088
+      cache_read: 8256110
+      cache_write: 334462
+      cost: 4.4718
 ---
 # T-4219 The design and the guides describe a manual tier's schedule and the Tests page, and drop the hand-written cron and systemd timer
 

@@ -3,10 +3,10 @@ id: S-0985
 type: story
 nature: improvement
 title: The gateway checks are run and scheduled only in a shell, with flai test gateway and the host's own scheduler
-status: in-progress
+status: done
 owner: alex
 created: 2026-12-17T08:26:27Z
-updated: 2026-12-17T14:53:03Z
+updated: 2026-12-17T15:16:50Z
 transitions:
   - to: ready
     at: 2026-12-17T08:38:04Z
@@ -14,6 +14,12 @@ transitions:
   - to: in-progress
     at: 2026-12-17T12:40:17Z
     by: agent-S-0985
+  - to: review
+    at: 2026-12-17T15:15:10Z
+    by: agent-S-0985
+  - to: done
+    at: 2026-12-17T15:16:50Z
+    by: orchestrator
 tags: [flai, flaiover, dashboard]
 topics: [testing, dashboard]
 touches: [design/adrs/README.md, flai/internal/manifest/manifest_tests.go, flai/internal/manifest/manifest_test.go, flai/internal/manifest/settings.go, flai/internal/manifest/settings_test.go, flai/internal/serve/tier_schedule.go, flai/internal/serve/tier_schedule_test.go, flai/internal/serve/serve.go, flai/internal/hostapi/writes_actions.go, flai/cmd/serve_actions_test.go, docs/users/flai-reference.md, flai/internal/hostapi/writes_host.go, flai/internal/hostapi/writes_describe.go, flai/internal/hostapi/writes_test.go, flaiover/src/lib/server/agent.ts, flaiover/src/routes/api/tests/+server.ts, flaiover/src/routes/api/tests/tests.test.ts, flaiover/src/routes/api/tests/run/+server.ts, flaiover/src/routes/ops/tests/+page.svelte, flaiover/src/routes/ops/tests/tests.svelte.test.ts, flaiover/src/lib/sitemenu.ts, flaiover/src/lib/sitemenu.test.ts, flaiover/src/lib/settings.ts, docs/operators/settings.md, docs/operators/index.md, docs/contributors/index.md, docs/users/flaiover.md, design/system/project-manifest.md, design/system/flaiover-dashboard.md, design/system/flai-cli.md, design/conventions/tooling.md, design/issues/I-0493-the-gateway-checks-are-run-and-scheduled-only-in-a-shell-with-flai-test-gateway.md, design/issues/summary.md, design/adrs/0391-a-manual-tier-is-run-from-the-dashboard-s-tests-page-and-on-a-schedule-the.md, flai/internal/manifest/manifest.go, flai/cmd/test.go, flai/cmd/test_test.go, flai/internal/tierrun/record.go, flai/internal/tierrun/record_test.go, flai/internal/guard/guard_tables.go, design/conventions/code-quality.md, design/system/agent-adapters.md, docs/users/flai.md, flaiover/src/lib/server/tests.ts]
@@ -24,37 +30,36 @@ agent:
     effort: high
 usage:
   source: log
-  seconds: 7580
-  estimated: true
-  priced_by: estimate
+  seconds: 9302
+  priced_by: harness
   turns:
     - day: 2026-12-17
-      ceremony: 2
-      work: 49
+      ceremony: 4
+      work: 102
   subagents:
     - type: explorer
       runs: 1
       calls: 42
-      cost: 0.3055
+      cost: 0.2709
       last: 2026-12-17T12:41:02Z
     - type: general-purpose
       runs: 6
       calls: 305
-      cost: 12.9605
+      cost: 17.0609
       last: 2026-12-17T14:26:42Z
   models:
     - model: claude-haiku-5-5
-      input: 84
-      output: 381
-      cache_read: 4177372
-      cache_write: 146516
-      cost: 0.3055
+      input: 86
+      output: 29665
+      cache_read: 4323888
+      cache_write: 146973
+      cost: 0.2709
     - model: claude-opus-5-5
-      input: 726
-      output: 4227
-      cache_read: 42452924
-      cache_write: 1778621
-      cost: 17.9253
+      input: 3068
+      output: 270939
+      cache_read: 48535845
+      cache_write: 1966226
+      cost: 26.2888
   strategic:
     - kind: planner
       seconds: 47
@@ -147,3 +152,12 @@ Figures:
 
 - Forecast 1h41m. `flai forecast` gave 1h17m: 115 s a unit of size over 232 large improvement stories, times size 40. It is raised by 24m for the ADR, which is written before any code and which the touch count does not size. Delivery moves 24m later with it, to 2026-12-17T19:21:00Z.
 - Cost of delay 50 USD a week, as `flai cod` works it out from `penalty_per_week` 50. The orchestrator set that input on TH-1504 from the planner's recommendation.
+
+### Accepted by the orchestrator
+
+- Verified: 1055b92a71b16b943d03ebdcd1c67fb95387dcbf
+- At: 2026-12-17T15:16:50Z
+
+Verdict: meets all criteria (commit 1055b92a71b16b943d03ebdcd1c67fb95387dcbf)
+- 1: design/adrs/0391-a-manual-tier-is-run-from-the-dashboard-s-tests-page-and-on-a-schedule-the.md, flai/internal/manifest/manifest_tests.go, flai/internal/manifest/settings.go, flai/internal/serve/tier_schedule.go, flai/internal/serve/tier_schedule_test.go, flai/internal/serve/serve.go, flai/internal/hostapi/writes_actions.go, flai/internal/hostapi/writes_host.go, flai/internal/tierrun/record.go, flai/internal/tierrun/record_test.go, flai/cmd/test.go, flai/cmd/test_test.go, flaiover/src/routes/ops/tests/+page.svelte, flaiover/src/routes/api/tests/+server.ts, flaiover/src/routes/api/tests/run/+server.ts, flaiover/src/routes/api/tests/tests.test.ts
+- 2: design/issues/I-0493-the-gateway-checks-are-run-and-scheduled-only-in-a-shell-with-flai-test-gateway.md, design/issues/summary.md

@@ -3,14 +3,17 @@ id: S-0984
 type: story
 nature: improvement
 title: A formula is run by hand only in a shell, with flai formula run
-status: ready
+status: in-progress
 owner: alex
 created: 2026-12-17T08:26:26Z
-updated: 2026-12-17T14:59:59Z
+updated: 2026-12-17T15:15:15Z
 transitions:
   - to: ready
     at: 2026-12-17T14:34:42Z
     by: orchestrator
+  - to: in-progress
+    at: 2026-12-17T15:15:15Z
+    by: agent-S-0984
 tags: [flai, flaiover, dashboard]
 topics: [dashboard]
 touches: [flai/internal/hostapi/formulas.go, flai/internal/hostapi/formulas_test.go, flai/internal/hostapi/hostapi.go, flai/internal/hostapi/writes_methods.go, flai/internal/hostapi/writes_test.go, flai/internal/hostapi/guardreads_test.go, flai/internal/guard/guard_tables.go, flaiover/src/lib/server/agent.ts, design/system/flai-cli.md, flaiover/src/routes/api/formulas/+server.ts, flaiover/src/routes/api/formulas/formulas.test.ts, flaiover/src/routes/formulas/+page.svelte, flaiover/src/routes/formulas/formulas.svelte.test.ts, flaiover/src/lib/sitemenu.ts, flaiover/src/lib/sitemenu.test.ts, design/system/flaiover-dashboard.md, docs/users/flaiover.md, docs/users/flai.md, docs/operators/index.md, design/system/strategic-agents.md]

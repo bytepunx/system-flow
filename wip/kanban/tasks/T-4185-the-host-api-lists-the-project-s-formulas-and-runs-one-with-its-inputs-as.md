@@ -3,12 +3,18 @@ id: T-4185
 type: task
 nature: feature
 title: The host API lists the project's formulas and runs one with its inputs, as formula.list and formula.run
-status: backlog
+status: in-progress
 parent: S-0984
 owner: alex
 created: 2026-12-17T08:32:57Z
-updated: 2026-12-17T08:32:57Z
-transitions: []
+updated: 2026-12-17T15:16:08Z
+transitions:
+  - to: ready
+    at: 2026-12-17T15:16:08Z
+    by: agent-S-0984
+  - to: in-progress
+    at: 2026-12-17T15:16:08Z
+    by: agent-S-0984
 stream: S-0984
 tags: [flai]
 touches: [flai/internal/hostapi/formulas.go, flai/internal/hostapi/formulas_test.go, flai/internal/hostapi/hostapi.go, flai/internal/hostapi/writes_methods.go, flai/internal/hostapi/writes_test.go, flai/internal/hostapi/guardreads_test.go, flai/internal/guard/guard_tables.go, flaiover/src/lib/server/agent.ts, design/system/flai-cli.md]

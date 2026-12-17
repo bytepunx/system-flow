@@ -26,14 +26,14 @@ usage:
   source: log
   seconds: 1274
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 130
-      output: 701
-      cache_read: 8939084
-      cache_write: 393795
-      cost: 3.7822
+      input: 581
+      output: 51314
+      cache_read: 9192348
+      cache_write: 372389
+      cost: 4.9789
 ---
 # T-4216 The host API runs a manual tier by name and lists the manual tiers with their schedule and last run
 

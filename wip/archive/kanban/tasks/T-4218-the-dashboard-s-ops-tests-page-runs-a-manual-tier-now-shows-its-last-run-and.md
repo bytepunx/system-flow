@@ -26,14 +26,14 @@ usage:
   source: log
   seconds: 1134
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 120
-      output: 592
-      cache_read: 5755016
-      cache_write: 169995
-      cost: 2.4012
+      input: 369
+      output: 32577
+      cache_read: 5835828
+      cache_write: 236414
+      cost: 3.1609
 ---
 # T-4218 The dashboard's Ops › Tests page runs a manual tier now, shows its last run, and sets its schedule
 

@@ -26,14 +26,14 @@ usage:
   source: log
   seconds: 1084
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 99
-      output: 553
-      cache_read: 4667368
-      cache_write: 234909
-      cost: 1.9867
+      input: 305
+      output: 26954
+      cache_read: 4828489
+      cache_write: 195606
+      cost: 2.6153
 ---
 # T-4211 A manual tier takes a schedule the manifest holds, which flai manifest set writes and flai check validates
 
