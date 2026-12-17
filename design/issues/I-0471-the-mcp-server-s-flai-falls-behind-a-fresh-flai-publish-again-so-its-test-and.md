@@ -2,12 +2,12 @@
 id: I-0471
 title: The MCP server's flai falls behind a fresh flai publish again, so its test and task_done tools refuse the story's manifest
 class: efficiency
-status: open
+status: closed
 count: 2
 cost: 10m
 first_reported: 2026-12-12T23:18:52Z
 last_reported: 2026-12-14T06:11:49Z
-updated: 2026-12-17T08:26:33Z
+updated: 2026-12-17T13:44:34Z
 usage:
   strategic:
     - kind: analyzer
@@ -53,3 +53,4 @@ Serve journal, project sf, 2026-12-07T06:02Z to 2026-12-14: 77 pushes, 100 auto-
 Found by the analysis in [2026-12-14-all.md](../analysis/2026-12-14-all.md).
 
 Story S-0990 remediates this issue, created from it at 2026-12-17T08:26:33Z.
+Closed 2026-12-17T13:44:34Z: S-0990 fixed it (ADR-0392). flai serve now asks flai host for a flai release only once it is published: while the release is not, each minute's look logs that the upgrade waits, asks nothing, and records no attempt, so the host installs it on the first look after publication rather than 15 minutes after a refusal. On its first look at each served project after it starts, flai serve resolves its open upgrade threads for a release at or below the flai it runs, so TH-1272 and TH-1442 close on the first start of the new flai. TestTheUpgradeWaitsForTheReleaseToBePublished and TestTheUpgradeThreadIsResolvedOnceItsReleaseIsInstalled in flai/internal/serve/upgrade_test.go reproduce both causes.
