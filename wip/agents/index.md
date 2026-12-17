@@ -1,6 +1,6 @@
 ---
 title: Active streams
-updated: 2026-12-17T09:08:41Z
+updated: 2026-12-17T09:09:03Z
 ---
 
 # Active streams
@@ -9,7 +9,6 @@ updated: 2026-12-17T09:08:41Z
 |--------|-------|--------|------------|---------|
 | [S-0980](S-0980.md) | flai guard refuses the assistant's shell write as run_commands off while the turn's note from flai lists run_commands as on in its settings | in-progress | agent-S-0980 | 2026-12-17T09:08:23Z |
 | [S-0987](S-0987.md) | A planner start that falls in the seconds after an auto-upgrade restart fails because the project's HTTP MCP server is not up yet, and is not tried again for an hour or more | in-progress | agent-S-0987 | 2026-12-17T08:53:35Z |
-| [S-0989](S-0989.md) | flai test and flai verify show only the first failure a Go test reports, and do not say there were more, so a table test with several wrong rows is fixed one row per run | review | agent-S-0989 | 2026-12-17T09:07:14Z |
 
 ## Strategic agents
 

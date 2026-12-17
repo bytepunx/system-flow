@@ -3,10 +3,10 @@ id: S-0989
 type: story
 nature: improvement
 title: flai test and flai verify show only the first failure a Go test reports, and do not say there were more, so a table test with several wrong rows is fixed one row per run
-status: review
+status: done
 owner: alex
 created: 2026-12-17T08:26:31Z
-updated: 2026-12-17T09:07:16Z
+updated: 2026-12-17T09:09:03Z
 transitions:
   - to: ready
     at: 2026-12-17T08:34:11Z
@@ -17,6 +17,9 @@ transitions:
   - to: review
     at: 2026-12-17T09:07:16Z
     by: agent-S-0989
+  - to: done
+    at: 2026-12-17T09:09:03Z
+    by: orchestrator
 tags: [flai, testing]
 topics: [testing]
 touches: [flai/internal/verify/gotest.go, flai/internal/verify/parse_test.go, flai/internal/verify/testdata/go-test-errors.json, design/system/project-manifest.md, docs/users/flai.md, design/issues/I-0497-flai-test-and-flai-verify-show-only-the-first-failure-a-go-test-reports-and-do.md, design/issues/summary.md]
@@ -126,3 +129,12 @@ Touches:
 Forecast 25m. `flai forecast` gave 20m with the touches written: median 129 s per size unit over 53 medium improvement stories, size 9. It is raised to the 25m (1,483 s) S-0782 took for the same parser's crash case, a change of the same shape. Delivery moves 5 minutes with it.
 
 Cost of delay 62.50 USD a week, as `flai cod` gives it from the inputs flai set from I-0497: 25m lost per 168h cycle at 150 USD an hour. It stands. The one instance cost three Go-tier runs of 7 to 12 minutes each, which fits 25m.
+
+### Accepted by the orchestrator
+
+- Verified: b141c758959d4deabf963f2ecf0dd891439614b3
+- At: 2026-12-17T09:09:03Z
+
+Verdict: pass at b141c758959d4deabf963f2ecf0dd891439614b3
+- 1: flai/internal/verify/gotest.go, flai/internal/verify/parse_test.go, flai/internal/verify/testdata/go-test-errors.json, design/system/project-manifest.md, docs/users/flai.md
+- 2: design/issues/I-0497-flai-test-and-flai-verify-show-only-the-first-failure-a-go-test-reports-and-do.md, design/issues/summary.md
