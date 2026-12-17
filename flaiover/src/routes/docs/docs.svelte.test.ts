@@ -3,7 +3,8 @@
 // S-0461: the tree heads the page's sidebar, and the open document's headings are its entries.
 // S-0879: the Issues page, design/issues/summary.md, offers the open issues to make stories from.
 // S-0881: it does so in the summary's own table, which gains a Create Story column.
-// S-0982: above them, a Report an issue form files an issue, and the page draws the summary again.
+// S-0982: above them, a Report an issue form files an issue, and the page draws the summary again;
+// an issue's own document offers to record another occurrence of it or close it.
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { flushSync, mount, unmount } from 'svelte';
 
@@ -522,11 +523,131 @@ describe('the Issues page (S-0879)', () => {
 		expect(done.getAttribute('href')).toBe('/docs/design/issues/I-0010-reported.md');
 	});
 
+	it("offers no issue's actions on the summary (S-0982)", async () => {
+		await open(summaryPath);
+		expect(document.querySelector('[data-testid="issue-actions"]')).toBeNull();
+	});
+
 	it('leaves them out of every other document', async () => {
 		await open(overviewPath);
 		expect(document.querySelector('[data-testid="issue-report"]')).toBeNull();
+		expect(document.querySelector('[data-testid="issue-actions"]')).toBeNull();
 		expect(document.querySelector('[data-testid="issue-stories"]')).toBeNull();
 		expect(document.querySelector('[data-testid="issue-stories-column"]')).toBeNull();
 		expect(api.mock.calls.some(([url]) => String(url).startsWith('/api/issues'))).toBe(false);
+	});
+});
+
+describe("an issue's own page (S-0982)", () => {
+	let c: ReturnType<typeof mount> | undefined;
+	afterEach(() => {
+		if (c) unmount(c);
+		c = undefined;
+		api.mockReset();
+		page.params = { path: '' };
+		document.body.innerHTML = '';
+	});
+
+	const issuePath = 'design/issues/I-0007-friction.md';
+	const issueDoc = (count: number, status = 'open') => ({
+		path: issuePath,
+		frontMatter: {
+			id: 'I-0007',
+			title: 'A recurring friction',
+			class: 'efficiency',
+			status,
+			count,
+			cost: '48h'
+		},
+		body: '\n# I-0007 A recurring friction\n\n## Description\nIt recurs.\n'
+	});
+	// Not an issue's document, though it sits beside them and has an id.
+	const lookalikePath = 'design/issues/README.md';
+	const lookalike = { path: lookalikePath, frontMatter: { id: 'I-0007' }, body: '# Issues\n' };
+	let issueNow = issueDoc(2);
+	const bumped = {
+		...issueDoc(3).frontMatter,
+		first_reported: '2026-12-07T06:09:45Z',
+		last_reported: '2026-12-17T10:00:00Z',
+		updated: '2026-12-17T10:00:00Z',
+		path: '/repo/design/issues/I-0007-friction.md',
+		committed: true,
+		commit: '3f2a1b9c0d4e',
+		log: []
+	};
+	const open = async (path: string, status = 'open') => {
+		page.params = { path };
+		issueNow = issueDoc(2, status);
+		api.mockImplementation(async (url: string, init?: { method?: string }) => {
+			if (url === '/api/docs/tree') return answer(tree);
+			if (url === `/api/docs/file?path=${encodeURIComponent(issuePath)}`) return answer(issueNow);
+			if (url === `/api/docs/file?path=${encodeURIComponent(lookalikePath)}`)
+				return answer(lookalike);
+			if (url === `/api/docs/file?path=${encodeURIComponent(reportPath)}`) return answer(report);
+			if (url === '/api/issues/I-0007/bump' && init?.method === 'POST') {
+				issueNow = issueDoc(3);
+				return answer(bumped);
+			}
+			if (url === '/api/board') return answer({ writable: true });
+			return answer([]);
+		});
+		c = mount(DocsPage, { target: document.body });
+		await settle();
+	};
+	const actions = () => document.querySelector('[data-testid="issue-actions"]');
+	const count = () =>
+		Object.fromEntries(
+			[...document.querySelectorAll('dl dt')].map((dt) => [
+				dt.textContent!.trim(),
+				dt.nextElementSibling!.textContent!.trim()
+			])
+		).count;
+
+	it('offers its actions below the front matter, for the id the front matter gives', async () => {
+		await open(issuePath);
+		const panel = actions()!;
+		expect(panel.textContent).toContain('I-0007');
+		const front = document.querySelector('details')!;
+		expect(front.compareDocumentPosition(panel) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+		const article = document.querySelector('article')!;
+		expect(panel.compareDocumentPosition(article) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+		// the board says the dashboard is writable, so the actions are too
+		const bump = document.querySelector<HTMLButtonElement>(
+			'[data-testid="issue-actions-bump-submit"]'
+		)!;
+		expect(bump.disabled).toBe(false);
+	});
+
+	it('reads the document again once an occurrence is recorded, so the new count shows', async () => {
+		await open(issuePath);
+		const reads = () =>
+			api.mock.calls.filter(([url]) => String(url).startsWith('/api/docs/file')).length;
+		const before = reads();
+		expect(count()).toBe('2');
+		document
+			.querySelector('[data-testid="issue-actions-bump"]')!
+			.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+		await settle();
+		expect(api.mock.calls.some(([url]) => url === '/api/issues/I-0007/bump')).toBe(true);
+		expect(reads()).toBe(before + 1);
+		expect(count()).toBe('3');
+		expect(document.querySelector('[data-testid="issue-actions-count"]')!.textContent).toBe('3');
+	});
+
+	it('offers neither action on a closed issue', async () => {
+		await open(issuePath, 'closed');
+		expect(actions()!.textContent).toContain('I-0007 is closed');
+		expect(document.querySelector('[data-testid="issue-actions-bump"]')).toBeNull();
+		expect(document.querySelector('[data-testid="issue-actions-close"]')).toBeNull();
+	});
+
+	it("offers no actions on a document that is not an issue's own", async () => {
+		await open(lookalikePath);
+		expect(document.querySelector('article')!.textContent).toContain('Issues');
+		expect(actions()).toBeNull();
+		unmount(c!);
+		document.body.innerHTML = '';
+		await open(reportPath);
+		expect(actions()).toBeNull();
 	});
 });

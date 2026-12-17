@@ -13,6 +13,7 @@
 	import PageSidebar from '$lib/components/PageSidebar.svelte';
 	import IssueReport from '$lib/components/IssueReport.svelte';
 	import IssueStories from '$lib/components/IssueStories.svelte';
+	import IssueActions from '$lib/components/IssueActions.svelte';
 	import { hashId, type SidebarEntry } from '$lib/pagesidebar.svelte';
 
 	type Node = {
@@ -37,6 +38,14 @@
 	let drawn = $state(0);
 	// Issues reported from the Issues page's form (S-0982): each one mounts IssueStories again.
 	let reports = $state(0);
+	// An issue's own document (S-0982) offers to record another occurrence of it or close it, for its
+	// id and status as the front matter gives them.
+	const ISSUE_DOC = /^design\/issues\/I-\d+-.+\.md$/;
+	const issue = $derived(
+		ISSUE_DOC.test(current) && typeof doc?.frontMatter?.id === 'string'
+			? { id: doc.frontMatter.id, status: String(doc.frontMatter.status ?? '') }
+			: null
+	);
 	let workers = $state<Worker[]>([]);
 	let writable = $state(false);
 	let flow = $state<Flow>({ lanes: [], transitions: [] });
@@ -99,7 +108,8 @@
 	});
 
 	// Read the document and draw it: when it is opened, and again on the Issues page once an issue
-	// is reported there (S-0982), so the summary's new row shows.
+	// is reported there (S-0982), so the summary's new row shows, and on an issue's own page once it
+	// is bumped or closed, so its count and status show.
 	function load(path: string) {
 		return api(`/api/docs/file?path=${encodeURIComponent(path)}`)
 			.then(async (r) => {
@@ -185,6 +195,18 @@
 						{/each}
 					</dl>
 				</details>
+			{/if}
+			<!-- Below an issue's front matter, its actions; once flai has bumped or closed it, the page
+			     reads its document again. Mounted afresh for each issue, so one's answer stays its own. -->
+			{#if issue}
+				{#key issue.id}
+					<IssueActions
+						id={issue.id}
+						status={issue.status}
+						{writable}
+						onwritten={() => void load(current)}
+					/>
+				{/key}
 			{/if}
 			{#snippet article()}
 				<article bind:this={content} class="prose max-w-none overflow-x-auto">
