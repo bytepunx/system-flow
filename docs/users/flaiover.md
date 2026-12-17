@@ -39,7 +39,7 @@ The nav rail lists six groups. Each page is a section below.
 | Flow | [Board](#board), [Assistant](#assistant), [Inbox](#inbox) (with the number of things that need you), Issues, which opens the issues' summary in [Docs](#docs), [Charts](#charts) (which opens to list the charts), and Workflow, still to come and marked soon |
 | Agents | Orchestration (the [Orchestrator](#orchestrator)), Planning (the [Planner](#planner)), Analysis (the [Analyzer](#analyzer)), [Activity](#activity), [Threads](#threads), [Messages](#messages) |
 | Design | System (the [Design system](#design-system)), [Components](#components) |
-| Ops | [Klusters](#klusters), [Deployments](#deployments), [Agent images](#agent-images) |
+| Ops | [Klusters](#klusters), [Deployments](#deployments), [Agent images](#agent-images), [Tests](#tests) |
 | Documentation | System and Conventions, which open those folders in [Docs](#docs); [ADRs](#adrs); [Search](#search) |
 | Configuration | [Features](#features), [Agents](#agents), [File System](#file-system), [Projects](#projects), and [Harnesses](#harnesses), the five pages of the [Settings](#settings); then [Host](#host) |
 
@@ -1119,7 +1119,7 @@ The page can show a story's worktree instead of the main checkout, so you watch 
 
 ## Ops
 
-The Ops group holds the pages that run the project's local Kubernetes cluster, its kluster ([Running a project's kluster](../../design/system/kluster.md)), and the images its agents run in. Klusters is its first page, Deployments its second, and Agent images its third. The browser remembers whether you left Ops open, as it does the other groups.
+The Ops group holds the pages that run the project's local Kubernetes cluster, its kluster ([Running a project's kluster](../../design/system/kluster.md)), the images its agents run in, and the project's manual test tiers. Klusters is its first page, Deployments its second, Agent images its third, and Tests its fourth. The browser remembers whether you left Ops open, as it does the other groups.
 
 ### Klusters
 
@@ -1191,6 +1191,18 @@ Agent images, at `/ops/images`, shows the images the project's agents run in, an
 **A failed job.** It shows flai's cause and the step that failed, in red, and **Retry**, which starts a new job for the project's images. With no job running, waiting, or failed and an image missing or stale, **Make the images** starts one the same way. When flai refuses, the page shows its sentence word for word under the button: while a job that makes the same images waits or runs, the sentence names it and the page shows it; when the project's agents need no image flai makes, it says so.
 
 **When it cannot act.** Retry and Make the images need the `agent` host action on, the one that lets `flai serve` start agents (`flai serve enable agent`, or the Story agent's tile on the [Agents](#agents) settings page). While it is off, pressing either shows a notice that the action is off, with the command to run on the host, and both are disabled until you reload. The images and jobs show either way. A flai on the host older than the page says to upgrade it.
+
+### Tests
+
+Tests, at `/ops/tests`, runs the project's manual test tiers and sets their schedules ([ADR-0391](../../design/adrs/0391-a-manual-tier-is-run-from-the-dashboard-s-tests-page-and-on-a-schedule-the.md)). A manual tier is one that `system-flow.yaml`'s `tests` marks `manual`: no change selects it, and neither a close-out nor the merge queue runs it. The system-flow repository's own are `gateway`, the paid gateway checks, and `race`, the Go suite under the race detector.
+
+**The tiers.** The page lists each manual tier with its suite, its command, its schedule, or none, the next time the schedule comes round, and whether a run is under way. Below each is its last run: passed or failed, when it started and ended, its first findings, and a link to its whole log, which opens on [A log](#a-log). The last run is shown whoever started it: you here, the schedule, or someone in a shell with `flai test <tier>`. A wrong schedule in `system-flow.yaml`, such as one that does not parse, is listed above the tiers with flai's words.
+
+**Run now.** **Run now** runs the tier in the project's main checkout on the host. While it runs, the tier shows running, and the page shows the run when it ends. Run now is disabled while a run of the tier is under way, whoever started it. flai's refusal or error shows word for word under the button.
+
+**The schedule.** Type a tier's schedule and press **Save**: a five-field cron expression in UTC, such as `0 6 * * 1` for Mondays at 06:00, or `daily` for 00:00 UTC. **Clear** removes it, so the tier runs only when asked. The page writes the schedule to `system-flow.yaml` as `test_schedules.<tier>`, which needs the `settings` host action on. A schedule flai refuses shows its reason under the field.
+
+**When it cannot act.** Run now, and a schedule's runs, need the `manual-tests` host action on, which you turn on in [Features](#features). While it is off, the page says so, and Run now is disabled. A schedule you set while it is off is kept, and runs once you turn it on. A tier whose spend the page knows, such as `gateway`, says what a run spends on the provider's key, since each run, by hand or on the schedule, spends it. A scheduled run that fails opens a thread to you in the [Inbox](#inbox), resolved once the tier passes again. A flai on the host older than 1.127.11 lacks the page's methods, and the page says to upgrade it.
 
 ### A log
 

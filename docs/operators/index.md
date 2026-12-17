@@ -50,7 +50,6 @@ You work through flaiover. Anything that sends you to a shell on the host is fri
 | Set where reminders go, with `flai serve notify set` | Gap: [I-0482](../../design/issues/I-0482-the-reminder-channel-is-set-only-in-a-shell-with-flai-serve-notify.md) |
 | Clear a budget or login hold before it ends, with `flai serve budget clear` | Gap: [I-0483](../../design/issues/I-0483-a-budget-or-login-hold-is-cleared-early-only-in-a-shell-with-flai-serve-budget.md) |
 | Run a formula by hand, with `flai formula run` | Gap: [I-0494](../../design/issues/I-0494-a-formula-is-run-by-hand-only-in-a-shell-with-flai-formula-run.md) |
-| Run the gateway checks, or put them on a schedule | Gap: [I-0493](../../design/issues/I-0493-the-gateway-checks-are-run-and-scheduled-only-in-a-shell-with-flai-test-gateway.md) |
 | Put git right in the main checkout when the remote has moved or uncommitted changes hold the merge queue | Gap: [I-0490](../../design/issues/I-0490-git-state-in-the-main-checkout-that-stops-a-publish-or-a-landing-is-put-right.md) |
 | Back up the host's state, change the credential between flai and the dashboard, or finish a story's start that a crash cut short | Gap: [I-0491](../../design/issues/I-0491-the-host-s-state-is-backed-up-its-agent-credential-rotated-and-a-half-made.md) |
 | Remove old images and agents' cache folders, or free a dashboard port another process holds | Gap: [I-0495](../../design/issues/I-0495-old-images-agent-cache-folders-and-a-held-dashboard-port-are-cleared-up-only-in.md) |
@@ -509,7 +508,7 @@ flai serve journal                # every run and cancel, refused ones included
 flai serve checks clear flaiover  # one name; with no name, the project's whole entry, its timeout too
 ```
 
-In this repository a story's close-out runs `flai verify`, which runs the tiers of `system-flow.yaml`'s `tests` that the branch's changes select (S-0270): for a change to `flai/`, gofmt, vet, golangci-lint, the Go tests of the changed packages with `-short`, then the full Go tests (`scripts/integration.sh`) and the smoke tier, which the close-out leaves to the merge queue's batch while the queue can batch. The tests that skip under `-short` are the integration tier's own: those that need real git or the monorepo, among them `TestMonorepoIsClean`, `TestRepositoryLintsClean`, `TestPrimeOnThisRepository`, and `TestPrimeComesInPartsOnThisRepository`, which check, lint, and prime the whole monorepo and took minutes under the race detector in every close-out that touched their packages (S-0548). Since S-0722 the close-out's Go tests run on one core and without the race detector, so several close-outs at once do not saturate the host ([workflow](../../design/system/workflow.md#what-a-close-outs-go-tests-run-s-0722)). In a close-out or a batch the smoke tier's `scripts/check.sh` and `scripts/lint-md.sh` run the repository check and the markdown lint once: `TestMonorepoIsClean` skips there, and so does `TestRepositoryLintsClean` unless the stories change flai's markdown linter or its configuration. The gateway checks are no part of a close-out or a batch: they are the `gateway` tier, which runs only by name or on your schedule ([below](#the-gateway-checks-on-the-hosts-schedule-s-0548)). Nor is the race detector: it is the manual `race` tier, the whole Go suite under `-race` on every core, which runs only by name, `flai test race`, and in `make flai-test`; run it after a change to concurrent code and before a release. A change to `template/` selects `scripts/template-test.sh`; a change to `flaiover/`, vitest on the related files and `scripts/flaiover-test.sh`, which installs flaiover's dependencies first when they are missing or older than `pnpm-lock.yaml`, so no story worktree needs `make flaiover-install` by hand; and the markdown lint for changed markdown. `make flai-test` still runs the whole of `scripts/flai-test.sh`. Between tasks an agent runs `flai test` on the paths it changed instead, which runs the tiers `system-flow.yaml`'s `tests` declare for those paths ([Run the tests for what changed](../users/flai.md#run-the-tests-for-what-changed)).
+In this repository a story's close-out runs `flai verify`, which runs the tiers of `system-flow.yaml`'s `tests` that the branch's changes select (S-0270): for a change to `flai/`, gofmt, vet, golangci-lint, the Go tests of the changed packages with `-short`, then the full Go tests (`scripts/integration.sh`) and the smoke tier, which the close-out leaves to the merge queue's batch while the queue can batch. The tests that skip under `-short` are the integration tier's own: those that need real git or the monorepo, among them `TestMonorepoIsClean`, `TestRepositoryLintsClean`, `TestPrimeOnThisRepository`, and `TestPrimeComesInPartsOnThisRepository`, which check, lint, and prime the whole monorepo and took minutes under the race detector in every close-out that touched their packages (S-0548). Since S-0722 the close-out's Go tests run on one core and without the race detector, so several close-outs at once do not saturate the host ([workflow](../../design/system/workflow.md#what-a-close-outs-go-tests-run-s-0722)). In a close-out or a batch the smoke tier's `scripts/check.sh` and `scripts/lint-md.sh` run the repository check and the markdown lint once: `TestMonorepoIsClean` skips there, and so does `TestRepositoryLintsClean` unless the stories change flai's markdown linter or its configuration. The gateway checks are no part of a close-out or a batch: they are the `gateway` tier, which runs only by name, from the Tests page, or on its schedule ([below](#the-manual-tests-host-action-the-gateway-checks-on-a-schedule-s-0548-s-0985)). Nor is the race detector: it is the manual `race` tier, the whole Go suite under `-race` on every core, which runs only by name, `flai test race`, and in `make flai-test`; run it after a change to concurrent code and before a release. A change to `template/` selects `scripts/template-test.sh`; a change to `flaiover/`, vitest on the related files and `scripts/flaiover-test.sh`, which installs flaiover's dependencies first when they are missing or older than `pnpm-lock.yaml`, so no story worktree needs `make flaiover-install` by hand; and the markdown lint for changed markdown. `make flai-test` still runs the whole of `scripts/flai-test.sh`. Between tasks an agent runs `flai test` on the paths it changed instead, which runs the tiers `system-flow.yaml`'s `tests` declare for those paths ([Run the tests for what changed](../users/flai.md#run-the-tests-for-what-changed)).
 
 A project's checks are its own ([ADR-0341](../../design/adrs/0341-a-project-s-checks-and-timeout-are-named-in-its-manifest-and-may-be-overridden.md)). Each `flai serve checks` command acts on the project in the working directory, or on the one `--project <root>` names by its main checkout. It reads and writes that project's entry alone, under `checks.projects` in the configuration ([settings](settings.md#flai-configuration)). Changing one project's checks changes nothing in another. The dashboard's checks settings write the entry of the project they are open on, and still need the `settings` action on for every project.
 
@@ -549,58 +548,46 @@ What a compromised container could still do is what the dashboard itself does: a
 | `dashboard.autocommit` | `system-flow.yaml`, per project | `true` | Documents saved from the dashboard's editor are committed on the main checkout by `flai serve`, one path per commit, authored by your git identity, with a `Co-Authored-By: flaiover` trailer. `false` leaves them uncommitted: agents on story branches then do not see the edit until someone commits it, and an acceptance from the board lists it as an uncommitted change. Nothing is pushed ([ADR-0023](../../design/adrs/0023-documents-are-saved-through-flai.md)) |
 | `worktrees.relative_paths` | `~/.flai/config.json`, per user (`flai config set`) | `false` | With git 2.48 or newer, `flai stream open` links new worktrees with relative paths, for clones that are moved or shared. The dashboard no longer has any use for it. Sets `extensions.relativeWorktrees` on the clone, after which git older than 2.48 refuses the repository. Never enabled automatically. How to turn it back off is in [the flai guide](../users/flai.md) |
 
-### The gateway checks on the host's schedule (S-0548)
+### The manual-tests host action: the gateway checks on a schedule (S-0548, S-0985)
 
-The gateway checks, `scripts/gateway-smoke.sh`, run `claude -p` through OpenRouter and through the local LiteLLM proxy with `flai guard` and `permission_prompt` on. They are the only check that the guard and `permission_prompt` hold through a gateway (S-0351, S-0356), and each run spends on the gateway's key and fails when the provider refuses, as OpenRouter's 402 did on 2026-10-31. So they are the `gateway` tier of `system-flow.yaml`, a manual tier: no path selects it, and neither `flai test --all`, a close-out, nor the merge queue's batch runs it. It runs when you name it, `flai test gateway`, and on a schedule you set in the host's own scheduler; flai keeps no schedule for it. A gateway whose variables are unset is skipped, with a line naming what is missing, so a run with no key spends nothing.
+The gateway checks, `scripts/gateway-smoke.sh`, run `claude -p` through OpenRouter and through the local LiteLLM proxy with `flai guard` and `permission_prompt` on. They are the only check that the guard and `permission_prompt` hold through a gateway (S-0351, S-0356). Each run spends on the gateway's key and fails when the provider refuses, as OpenRouter's 402 did on 2026-10-31. So they are the `gateway` tier of `system-flow.yaml`, a manual tier: no path selects it, and neither `flai test --all`, a close-out, nor the merge queue's batch runs it. The `race` tier is manual too.
 
-A key out of credit fails its check with one finding that names the refusal, `OpenRouter refused the run for want of credit: API Error: 402 This request requires more credits…`, and none of the findings that follow from it, such as no `flai-check.md` written (S-0685). When OpenRouter's key reads no credit left under its limit before the run, the check fails the same way without starting `claude`, naming the limit and what remains. Adding credit to the key, or raising its limit at OpenRouter, clears it; that spend is yours. To skip the check instead, take the key out of the environment the run gets, such as `gateway.env` below.
+A manual tier runs in three ways ([ADR-0391](../../design/adrs/0391-a-manual-tier-is-run-from-the-dashboard-s-tests-page-and-on-a-schedule-the.md)):
+
+- by name, `flai test gateway`, in a shell;
+- with **Run now** on the dashboard's Ops › Tests page;
+- on its `test_schedules` entry, which `flai serve` keeps while the `manual-tests` host action is on.
+
+A gateway whose variables are unset is skipped, with a line naming what is missing, so a run with no key spends nothing.
+
+**The Tests page.** Ops › Tests lists the project's manual tiers. Each shows its schedule, the next time it comes round, whether a run is under way, and its last run: the verdict, the start and the end, the first findings, and a link to the log. **Run now** runs the tier in the main checkout and shows the run when it ends. Each tier's schedule is set or cleared on the page, which needs the `settings` host action. While `manual-tests` is off, the page says so, and **Run now** is disabled. The page names what a run of the `gateway` tier spends.
+
+**The schedule.** `test_schedules` in `system-flow.yaml` maps a manual tier's name to its schedule: a five-field cron expression in UTC, or `daily` for 00:00 UTC ([settings](settings.md#project-manifest)). Set it on the Tests page, or in a shell:
+
+```bash
+flai manifest set test_schedules.gateway="0 6 * * 1"   # Mondays at 06:00 UTC
+flai manifest set test_schedules.gateway=              # no schedule: it runs only when asked
+```
+
+`flai check` reports `manifest.tests` for an entry whose tier is missing or not manual, or whose schedule does not parse, and `flai manifest set` refuses it. A tier with no entry runs only when it is asked for.
+
+**The host action.** `manual-tests` is off until you turn it on, on the Features page or with `flai serve enable manual-tests` in the project. With it on, `flai serve` runs each manual tier on its schedule, and the dashboard may run one with **Run now**. With it off, nothing runs a manual tier but a shell. The `checks` action does not cover it, so a project with `checks` on runs nothing paid until you turn `manual-tests` on.
+
+**How `flai serve` runs it.** At each look, and each minute, `flai serve` reads `test_schedules` from the main checkout's manifest. A tier is due when its schedule's next time after its last run's start is past. A tier with no run yet is due at its next time after `flai serve` first read its entry. A due tier runs as `flai test <tier> --json` in the main checkout, in the environment `flai serve` runs in. One run of a tier goes at a time, and a run is stopped after an hour. Each start and end is in `flai serve journal`. A time missed while `flai serve` was down comes round once when it starts again, never more than once.
+
+**Where a run is kept.** Every run of a manual tier by name keeps its record under `.flai-cache/tests/<tier>/` in the checkout it ran in, whether a shell, the schedule, or the page started it. `last.json` is the result with the run's start and end, and `last.log` is the tier's whole output. Each run replaces both. A run holds `.flai-cache/tests/<tier>/lock` while it lasts, and a second run of the tier is refused, naming the run under way. `flai test --manual` lists the manual tiers with their schedules, next times, and last runs, as the Tests page does.
+
+**A failed scheduled run.** When a run the schedule started fails, `flai serve` opens one thread to you on `system-flow.yaml`, titled `The manual tier gateway failed its scheduled run`. It names the first findings and the log. While it is open, a later failure opens no second thread. It is resolved once the tier's last run passes, whoever ran it.
+
+A key out of credit fails its check with one finding that names the refusal, `OpenRouter refused the run for want of credit: API Error: 402 This request requires more credits…`, and none of the findings that follow from it, such as no `flai-check.md` written (S-0685). When OpenRouter's key reads no credit left under its limit before the run, the check fails the same way without starting `claude`, naming the limit and what remains. Adding credit to the key, or raising its limit at OpenRouter, clears it; that spend is yours. To skip the check instead, take the key out of the environment `flai serve` runs in.
 
 What a run spends: the OpenRouter check raised its key's usage by about 0.09 USD in the batches of 2026-10-29 and 2026-10-30, which Claude Code counts as about 0.33 USD; the LiteLLM check runs on a free OpenRouter model and spends nothing, though Claude Code counts about 0.32 USD for it. `FLAI_TEST_GATEWAY_BUDGET`, 1.00 by default, is each check's `--max-budget-usd`, held to Claude Code's count, so it stops a check at a quarter to a third of that in OpenRouter's money. Give the OpenRouter key a credit limit of its own as well ([contributors guide](../contributors/index.md#gateway-checks)). A weekly run comes to about 0.40 USD a month at OpenRouter.
 
-Keep the keys in a file only you can read, one `KEY=value` a line, such as `~/.config/flai/gateway.env` with mode 600:
+**Where the keys go.** Put `OPENROUTER_API_KEY`, and `FLAI_TEST_GATEWAY_BUDGET` if you change it, in the environment `flai serve` runs in, since a scheduled run and a run from the page get that environment. flai keeps the name of the variable and never the key ([What you still do in a shell](#what-you-still-do-in-a-shell)). Export them in the shell that starts `flai host` or `flai dashboard`. For the service `flai host autostart` installs ([Start at boot](#start-at-boot)), add them with `systemctl --user edit flai-host.service`, as `Environment=` lines or an `EnvironmentFile=` that only you can read, then `systemctl --user restart flai-host.service`. The LiteLLM check needs no variable there: `scripts/env.sh` reads the proxy's address and virtual key from `.flai-cache/litellm/litellm.env`, which `scripts/litellm.sh up` writes. The tier runs `go test` and `claude`, so the `PATH` `flai serve` runs with must hold both.
 
-```sh
-OPENROUTER_API_KEY=sk-or-...
-FLAI_TEST_GATEWAY_BUDGET=0.50
-```
+`flai test gateway` exits 1 when a check fails and prints its first findings, not the whole test log; the whole output is in `.flai-cache/tests/gateway/last.log`.
 
-The LiteLLM check needs no line there: `scripts/env.sh` reads the proxy's address and virtual key from `.flai-cache/litellm/litellm.env`, which `scripts/litellm.sh up` writes. The tier runs `go test` and `claude`, so the scheduler's `PATH` must hold both, with `flai`; the paths below are examples, so put yours. With cron, Mondays at 06:00, from the main checkout:
-
-```cron
-0 6 * * 1  cd "$HOME/git/bytepunx/system-flow" && set -a && . "$HOME/.config/flai/gateway.env" && set +a && export PATH="$HOME/.flai/bin:/usr/local/go/bin:$HOME/.local/bin:$PATH" && flai test gateway >> .flai-cache/gateway.log 2>&1
-```
-
-With a systemd user timer, `~/.config/systemd/user/flai-gateway.service`:
-
-```ini
-[Unit]
-Description=flai's gateway checks for system-flow
-
-[Service]
-Type=oneshot
-WorkingDirectory=%h/git/bytepunx/system-flow
-EnvironmentFile=%h/.config/flai/gateway.env
-Environment=PATH=%h/.flai/bin:/usr/local/go/bin:%h/.local/bin:/usr/bin:/bin
-ExecStart=%h/.flai/bin/flai test gateway
-```
-
-and `~/.config/systemd/user/flai-gateway.timer`:
-
-```ini
-[Unit]
-Description=Run flai's gateway checks weekly
-
-[Timer]
-OnCalendar=Mon *-*-* 06:00:00
-Persistent=true
-
-[Install]
-WantedBy=timers.target
-```
-
-Then `systemctl --user daemon-reload && systemctl --user enable --now flai-gateway.timer`, and `journalctl --user -u flai-gateway.service` shows each run. A user timer runs only while you are logged in unless `loginctl enable-linger` is set for you. Either way `flai test gateway` exits 1 when a check fails and prints its first findings, not the whole test log; run `scripts/gateway-smoke.sh` by hand for that.
-
-`flai test gateway` needs a flai with S-0548. An older flai has no `manual` and takes `gateway` for a path: run `scripts/gateway-smoke.sh` from the checkout instead. While the merge queue, `flai serve`, or the MCP server runs an older flai, the tier's paths, the script alone, keep it out of every close-out and batch but those of a story that changes `scripts/gateway-smoke.sh`, and that flai's `flai test --all` runs it.
+`flai test gateway` needs a flai with S-0548. An older flai has no `manual` and takes `gateway` for a path: run `scripts/gateway-smoke.sh` from the checkout instead. While the merge queue, `flai serve`, or the MCP server runs an older flai, the tier's paths, the script alone, keep it out of every close-out and batch but those of a story that changes `scripts/gateway-smoke.sh`, and that flai's `flai test --all` runs it. The Tests page needs flai 1.127.11 or newer, and says so on an older one.
 
 ### Close-out jobs (S-0546)
 

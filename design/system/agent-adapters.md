@@ -1,6 +1,6 @@
 ---
 title: Agent adapters for LiteLLM and OpenRouter
-updated: 2026-12-15
+updated: 2026-12-17
 status: active
 topics: [cli, template]
 ---
@@ -561,7 +561,7 @@ S-0351's `TestGatewayOpenRouter` (`flai/internal/serve/gateway_test.go`) ran on 
 
 What it settles for the contracts: an agent through OpenRouter runs with the guard and `permission_prompt` as against Anthropic; `total_cost_usd` is not the charge and must not price a story with a provider (ADR-0132); and OpenRouter's spend joins a story only through a key's `usage` read before and after, or a key per story or agent, not per call through `/api/v1/generation`. LiteLLM's half is § Checked against LiteLLM.
 
-Both checks are `scripts/gateway-smoke.sh`, the `gateway` tier of `system-flow.yaml`, and they are the only check that the guard and `permission_prompt` hold through a gateway. They run only when the tier is named, `flai test gateway`, or on a schedule the host sets: no close-out and no merge queue batch runs them since S-0548, because each run spends on the gateway's key and its outcome is the provider's, as a 402 from OpenRouter on 2026-10-31 showed. How to run and schedule them, and what a run spends, is in the [contributors guide](../../docs/contributors/index.md#gateway-checks).
+Both checks are `scripts/gateway-smoke.sh`, the `gateway` tier of `system-flow.yaml`, and they are the only check that the guard and `permission_prompt` hold through a gateway. They run only when the tier is named, `flai test gateway`, on its `test_schedules` entry while the `manual-tests` host action is on, or from the dashboard's Ops › Tests page ([ADR-0391](../adrs/0391-a-manual-tier-is-run-from-the-dashboard-s-tests-page-and-on-a-schedule-the.md)): no close-out and no merge queue batch runs them since S-0548, because each run spends on the gateway's key and its outcome is the provider's, as a 402 from OpenRouter on 2026-10-31 showed. How to run and schedule them, and what a run spends, is in the [contributors guide](../../docs/contributors/index.md#gateway-checks).
 
 ### Checked against LiteLLM
 

@@ -1,6 +1,6 @@
 ---
 title: Contributors guide
-updated: 2026-12-16
+updated: 2026-12-17
 status: draft
 ---
 
@@ -76,13 +76,21 @@ flai test race                # or make race, or scripts/integration.sh --race
 
 ### Gateway checks
 
-The gateway checks run `claude -p` through a gateway with the `claude-code` adapter's arguments, `flai guard`, and `permission_prompt` on, and log what the gateway charged beside Claude Code's `total_cost_usd`. Each run spends real money on the gateway's key. They are the only check that the guard and `permission_prompt` hold through a gateway (S-0351, S-0356). `scripts/gateway-smoke.sh` runs the check of each gateway whose variables are set and prints one line for each it skips, naming the variables missing. It is the `gateway` tier of `system-flow.yaml`, a manual tier, which runs only when you name it or on a schedule the host sets:
+The gateway checks run `claude -p` through a gateway with the `claude-code` adapter's arguments, `flai guard`, and `permission_prompt` on, and log what the gateway charged beside Claude Code's `total_cost_usd`. Each run spends real money on the gateway's key. They are the only check that the guard and `permission_prompt` hold through a gateway (S-0351, S-0356). `scripts/gateway-smoke.sh` runs the check of each gateway whose variables are set and prints one line for each it skips, naming the variables missing. It is the `gateway` tier of `system-flow.yaml`, a manual tier, which runs only when it is asked for:
 
 ```sh
 flai test gateway             # or scripts/flai.sh test gateway, or scripts/gateway-smoke.sh
 ```
 
-No path selects it, and neither `flai test --all`, a close-out, nor the merge queue's batch runs it: since S-0548 the smoke tier no longer ends with it, so no batch spends gateway money or fails on a provider's answer, as one did on OpenRouter's 402 on 2026-10-31. The go-test and integration tiers skip `^TestGateway`, and `make test` never runs them. So name a gateway test `TestGateway…` only when it is a paid check the script runs by name; a test that needs no network takes another name, or it runs in no tier, and `TestOnlyThePaidChecksAreNamedTestGateway` fails on it (I-0334). A check whose key is out of credit fails once, naming the provider's 402, which adding credit or raising the key's limit clears ([what it prints](../operators/index.md#the-gateway-checks-on-the-hosts-schedule-s-0548)). To run the tier on a schedule, see the [operators guide](../operators/index.md#the-gateway-checks-on-the-hosts-schedule-s-0548).
+A run starts in one of three ways:
+
+- by name in a shell, `flai test gateway`;
+- with **Run now** on the dashboard's Ops › Tests page, while the `manual-tests` host action is on;
+- on its `test_schedules` entry in `system-flow.yaml`, which `flai serve` runs while `manual-tests` is on.
+
+Each run by name, from any of the three, keeps its record under `.flai-cache/tests/gateway/` of the checkout it ran in: `last.json`, the result with its start and end, and `last.log`, the whole output, both replaced by the next run. `flai test --manual` lists the manual tiers with their schedules and last runs, and the Tests page shows the same. A second run while one holds `.flai-cache/tests/gateway/lock` is refused, naming the run under way. `scripts/gateway-smoke.sh` run alone keeps no record.
+
+No path selects it, and neither `flai test --all`, a close-out, nor the merge queue's batch runs it: since S-0548 the smoke tier no longer ends with it, so no batch spends gateway money or fails on a provider's answer, as one did on OpenRouter's 402 on 2026-10-31. The go-test and integration tiers skip `^TestGateway`, and `make test` never runs them. So name a gateway test `TestGateway…` only when it is a paid check the script runs by name; a test that needs no network takes another name, or it runs in no tier, and `TestOnlyThePaidChecksAreNamedTestGateway` fails on it (I-0334). A check whose key is out of credit fails once, naming the provider's 402, which adding credit or raising the key's limit clears ([what it prints](../operators/index.md#the-manual-tests-host-action-the-gateway-checks-on-a-schedule-s-0548-s-0985)). How to set the tier's schedule, turn `manual-tests` on, and put the keys where a scheduled run gets them is in the [operators guide](../operators/index.md#the-manual-tests-host-action-the-gateway-checks-on-a-schedule-s-0548-s-0985).
 
 What a run spends: in the batches of 2026-10-29 and 2026-10-30, the OpenRouter check raised its key's usage by 0.085 to 0.087 USD, which Claude Code counted as about 0.33 USD, and the LiteLLM check ran on a free model, so its key's spend did not move, though Claude Code counted 0.29 to 0.36 USD for it. That Claude Code figure, about 0.32 USD a check, is what `FLAI_TEST_GATEWAY_BUDGET` caps, for each check's session; a run of both takes 70 s to 194 s.
 
