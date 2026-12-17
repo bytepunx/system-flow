@@ -3,14 +3,17 @@ id: S-0980
 type: story
 nature: remediation
 title: flai guard refuses the assistant's shell write as run_commands off while the turn's note from flai lists run_commands as on in its settings
-status: ready
+status: in-progress
 owner: alex
 created: 2026-12-17T08:26:21Z
-updated: 2026-12-17T08:46:18Z
+updated: 2026-12-17T09:07:21Z
 transitions:
   - to: ready
     at: 2026-12-17T08:38:04Z
     by: assistant-c-20261217T082810Z-f9ac7c
+  - to: in-progress
+    at: 2026-12-17T09:07:21Z
+    by: agent-S-0980
 tags: [cli]
 topics: [assistant]
 touches: [flai/cmd/guard.go, flai/cmd/guard_test.go, flai/internal/guard/roles.go, flai/internal/guard/assist.go, flai/internal/guard/assist_test.go, design/system/strategic-agents.md, docs/users/flai.md, design/issues/I-0500-flai-guard-refuses-the-assistant-s-shell-write-as-run-commands-off-while-the.md, design/issues/summary.md]
@@ -41,15 +44,15 @@ usage:
           cache_write: 186877
           cost: 7.88
     - kind: orchestrator
-      seconds: 37
+      seconds: 57
       estimated: true
       models:
         - model: claude-opus-5-5
-          input: 14
-          output: 135
-          cache_read: 412811
-          cache_write: 60370
-          cost: 0.1702
+          input: 19
+          output: 160
+          cache_read: 827341
+          cache_write: 69842
+          cost: 0.3228
 cost_of_delay:
   inputs:
     penalty_per_week: 100

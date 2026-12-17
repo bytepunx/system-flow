@@ -1,9 +1,9 @@
 ---
 kind: orchestrator
-accrued_cost: 2476.7229
-accrued_seconds: 1618505
-tasks_completed: 5480
-last_run: 2026-12-17T04:15:31Z
+accrued_cost: 2480.7094
+accrued_seconds: 1619762
+tasks_completed: 5519
+last_run: 2026-12-17T08:50:35Z
 ---
 
 # Orchestrator activity
@@ -38401,6 +38401,279 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Seconds: 84
 - Cost: 0.2242 USD, estimated
 
+### 2026-12-17T04:16:16Z
+
+- Summary: Published flai 1.127.1 (from 1.127.0, patch), tag flai/v1.127.1, pushed, bundling S-0979. Policy threshold met: 1 accepted story not yet released, at or over the count threshold of 1; value 37.5 USD a week against 1000.
+- Items: S-0979
+- Seconds: 45
+- Cost: 0.0757 USD, estimated
+
+### 2026-12-17T04:16:48Z
+
+- Summary: S-0979 is accepted and published as flai 1.127.1, and nothing else needed action in this run.
+- Items: none
+- Seconds: 32
+- Cost: 0.1349 USD, estimated
+
+### 2026-12-17T04:17:37Z
+
+- Summary: Release due for S-0979: published nothing, it is already released. release_evaluate (threshold): met false, count 0 of 1, value 0 of 1000 USD, nothing pending. flai/v1.127.1 (411d78eae, on origin/main) was published right after S-0979's acceptance (d744fdfa4) and covers it. flai guard refused one read of mine, git for-each-ref --contains ("the orchestrator never does it"); not retried, git log showed the tag.
+- Items: S-0979
+- Seconds: 20
+- Cost: 0.1437 USD, estimated
+
+### 2026-12-17T04:18:08Z
+
+- Summary: S-0979 is already released, so I published nothing this run. `flai/v1.127.1` (commit `411d78eae`, on `origin/main`) was published right after its acceptance and covers it.
+- Items: none
+- Seconds: 31
+- Cost: 0.0873 USD, estimated
+
+### 2026-12-17T08:28:30Z
+
+- Summary: Answered TH-1502, citing design/conventions/strategic-agents.md § As the orchestrator
+- Items: S-0981
+- Seconds: 13
+- Cost: 0.0815 USD, estimated
+
+### 2026-12-17T08:29:06Z
+
+- Summary: Set S-0981's first cost of delay input, penalty_per_week 100, as planner-S-0981 recommended on TH-1502 (backlog story, no epic, no inputs; under plan_backlog_stories); replied and resolved TH-1502. Value left to the planner.
+- Items: S-0981
+- Seconds: 36
+- Cost: 0.0251 USD, estimated
+
+### 2026-12-17T08:29:57Z
+
+- Summary: I gave S-0981 its first cost of delay input, `penalty_per_week: 100`, as its planner recommended on TH-1502. I then replied on TH-1502 and resolved it.
+- Items: none
+- Seconds: 51
+- Cost: 0.2403 USD, estimated
+
+### 2026-12-17T08:30:24Z
+
+- Summary: Answered TH-1503, citing design/conventions/strategic-agents.md § As the orchestrator
+- Items: S-0980
+- Seconds: 23
+- Cost: 0.1484 USD, estimated
+
+### 2026-12-17T08:30:56Z
+
+- Summary: Answered TH-1504, citing design/conventions/strategic-agents.md § As the orchestrator
+- Items: S-0985
+- Seconds: 32
+- Cost: 0.0000 USD
+
+### 2026-12-17T08:31:33Z
+
+- Summary: Answered TH-1505, citing design/conventions/strategic-agents.md § As the orchestrator
+- Items: S-0984
+- Seconds: 37
+- Cost: 0.0000 USD
+
+### 2026-12-17T08:32:15Z
+
+- Summary: Under plan_backlog_stories, set each backlog story's first cost of delay input as its planner recommended: penalty_per_week 100 on S-0980 (TH-1503), 50 on S-0985 (TH-1504), 25 on S-0984 (TH-1505). None of the three had inputs or an epic, and no thread gave a reason for an alternative. Replied on and resolved all three threads. The planner works out each value on its next run.
+- Items: S-0980, S-0985, S-0984, TH-1503, TH-1504, TH-1505
+- Seconds: 42
+- Cost: 0.0655 USD, estimated
+
+### 2026-12-17T08:32:51Z
+
+- Summary: I set a cost of delay input on each of the three stories, as their planners recommended, and resolved all three threads. Permission: `plan_backlog_stories`.
+- Items: none
+- Seconds: 36
+- Cost: 0.1977 USD, estimated
+
+### 2026-12-17T08:37:14Z
+
+- Summary: Answered TH-1506, citing design/conventions/strategic-agents.md § As the orchestrator
+- Items: S-0995
+- Seconds: 63
+- Cost: 0.5148 USD, estimated
+
+### 2026-12-17T08:37:59Z
+
+- Summary: Answered TH-1507, citing design/conventions/strategic-agents.md § As the orchestrator
+- Items: S-0982
+- Seconds: 45
+- Cost: 0.0000 USD
+
+### 2026-12-17T08:38:37Z
+
+- Summary: Answered TH-1517, citing design/conventions/strategic-agents.md § As the orchestrator
+- Items: S-0986
+- Seconds: 38
+- Cost: 0.0000 USD
+
+### 2026-12-17T08:39:18Z
+
+- Summary: Answered TH-1520, citing design/conventions/strategic-agents.md § As the orchestrator
+- Items: S-0983
+- Seconds: 41
+- Cost: 0.0000 USD
+
+### 2026-12-17T08:39:55Z
+
+- Summary: Set first cost of delay inputs on four backlog stories with no inputs and no epic, as each planner recommended, and resolved their threads: S-0995 penalty_per_week 25 (TH-1506), S-0982 50 (TH-1507), S-0986 50 (TH-1517), S-0983 25 (TH-1520).
+- Items: S-0995, S-0982, S-0986, S-0983
+- Seconds: 37
+- Cost: 0.1517 USD, estimated
+
+### 2026-12-17T08:40:34Z
+
+- Summary: Answered TH-1508, citing design/conventions/strategic-agents.md § As the orchestrator
+- Items: S-0981
+- Seconds: 39
+- Cost: 0.2332 USD, estimated
+
+### 2026-12-17T08:40:57Z
+
+- Summary: Answered TH-1509, citing design/conventions/strategic-agents.md § As the orchestrator
+- Items: S-0994
+- Seconds: 23
+- Cost: 0.0000 USD
+
+### 2026-12-17T08:41:23Z
+
+- Summary: Answered TH-1510, citing design/conventions/strategic-agents.md § As the orchestrator
+- Items: S-0992
+- Seconds: 26
+- Cost: 0.0000 USD
+
+### 2026-12-17T08:41:48Z
+
+- Summary: Answered TH-1511, citing design/conventions/strategic-agents.md § As the orchestrator
+- Items: S-0982
+- Seconds: 25
+- Cost: 0.0000 USD
+
+### 2026-12-17T08:42:14Z
+
+- Summary: Answered TH-1512, citing design/conventions/strategic-agents.md § As the orchestrator
+- Items: S-0989
+- Seconds: 26
+- Cost: 0.0000 USD
+
+### 2026-12-17T08:42:40Z
+
+- Summary: Answered TH-1513, citing design/conventions/strategic-agents.md § As the orchestrator
+- Items: S-0993
+- Seconds: 26
+- Cost: 0.0810 USD, estimated
+
+### 2026-12-17T08:43:12Z
+
+- Summary: Answered TH-1514, citing design/conventions/strategic-agents.md § As the orchestrator
+- Items: S-0991
+- Seconds: 32
+- Cost: 0.0000 USD
+
+### 2026-12-17T08:43:40Z
+
+- Summary: Answered TH-1515, citing design/conventions/strategic-agents.md § As the orchestrator
+- Items: S-0987
+- Seconds: 28
+- Cost: 0.0000 USD
+
+### 2026-12-17T08:44:11Z
+
+- Summary: Answered TH-1516, citing design/conventions/strategic-agents.md § As the orchestrator
+- Items: S-0990
+- Seconds: 31
+- Cost: 0.0838 USD, estimated
+
+### 2026-12-17T08:44:33Z
+
+- Summary: Answered TH-1519, citing design/conventions/strategic-agents.md § As the orchestrator
+- Items: S-0988
+- Seconds: 22
+- Cost: 0.0000 USD
+
+### 2026-12-17T08:45:02Z
+
+- Summary: Answered TH-1518, citing design/adrs/0239-a-formula-s-instance-is-worked-by-its-story-s-agent-step-by-step-a-role-step.md § 5. What starts a formula
+- Items: S-0984
+- Seconds: 29
+- Cost: 0.0863 USD, estimated
+
+### 2026-12-17T08:45:37Z
+
+- Summary: Approved and resolved eleven story planners' plan threads, each plan's tasks, touches, and figures fitting its story: TH-1508 S-0981, TH-1509 S-0994, TH-1510 S-0992, TH-1511 S-0982 (Close kept), TH-1512 S-0989, TH-1513 S-0993, TH-1514 S-0991, TH-1515 S-0987 (agent's own changes stand), TH-1516 S-0990 (T-4183 kept), TH-1518 S-0984 (formula.run ungated per ADR-0239 §5), TH-1519 S-0988.
+- Items: S-0981, S-0994, S-0992, S-0982, S-0989, S-0993, S-0991, S-0987, S-0990, S-0984, S-0988
+- Seconds: 35
+- Cost: 0.0871 USD, estimated
+
+### 2026-12-17T08:46:19Z
+
+- Summary: Drafts: flai promote --drafts lists none (S-0983 to S-0986 were finalized by others), so nothing to finalize. Promote: ready is full at 10/10, so no candidate moved (top candidate S-0982 at 25/h waits). Ordered ready by wsjf after others moved S-0980, S-0985, S-0986 in: S-0980 133.33/h first, S-0986 33.33/h 7th, S-0985 29.7/h 8th, S-0994 15/h last.
+- Items: S-0980, S-0985, S-0986, S-0982
+- Seconds: 42
+- Cost: 0.4686 USD, estimated
+
+### 2026-12-17T08:46:51Z
+
+- Summary: I've handled all 31 reasons, and nothing needs you right now.
+- Items: none
+- Seconds: 32
+- Cost: 0.1754 USD, estimated
+
+### 2026-12-17T08:47:42Z
+
+- Summary: Answered TH-1521, citing design/conventions/strategic-agents.md § As the orchestrator
+- Items: S-0995
+- Seconds: 46
+- Cost: 0.5095 USD, estimated
+
+### 2026-12-17T08:48:04Z
+
+- Summary: Answered TH-1522, citing design/conventions/strategic-agents.md § As the orchestrator
+- Items: S-0980
+- Seconds: 22
+- Cost: 0.0000 USD
+
+### 2026-12-17T08:48:26Z
+
+- Summary: Answered TH-1523, citing design/adrs/0385-the-operator-works-through-flaiover-and-each-need-for-direct-shell-access-is.md § Decision
+- Items: S-0986
+- Seconds: 22
+- Cost: 0.0000 USD
+
+### 2026-12-17T08:48:48Z
+
+- Summary: Answered TH-1524, citing design/adrs/0267-flai-host-does-not-restart-a-dashboard-whose-published-port-another-process.md § Consequences
+- Items: S-0983
+- Seconds: 22
+- Cost: 0.0000 USD
+
+### 2026-12-17T08:49:10Z
+
+- Summary: Answered TH-1525, citing design/conventions/strategic-agents.md § As the orchestrator
+- Items: S-0985
+- Seconds: 22
+- Cost: 0.0000 USD
+
+### 2026-12-17T08:49:40Z
+
+- Summary: Approved and resolved five story planners' plan threads under plan_backlog_stories: TH-1521 (S-0995, 4 tasks/3 layers, 1h15m, 25/wk), TH-1522 (S-0980, T-4199 kept, 45m, 100/wk), TH-1523 (S-0986, T-4205 kept, no split, 1h30m, 50/wk), TH-1524 (S-0983, held port stays in shell per ADR-0267, no split, 3h, 25/wk), TH-1525 (S-0985, 1h41m, 50/wk). No cost of delay inputs needed: all already set. No drafts remain (flai promote --drafts).
+- Items: S-0995, S-0980, S-0986, S-0983, S-0985
+- Seconds: 30
+- Cost: 0.1406 USD, estimated
+
+### 2026-12-17T08:50:05Z
+
+- Summary: Applied flai order --by wsjf to the ready column after the pull order changed: S-0980 (133.33/h), S-0991 (88.24/h), S-0981 (66.67/h), S-0988 (66.67/h), S-0992 (50/h), S-0993 (37.5/h), S-0986 (33.33/h), S-0985 (29.7/h), S-0990 (25/h), S-0994 (15/h). The order was already this one. Promoted nothing: ready is full at 10/10, and the candidates S-0982 (25/h), S-0995 (20/h), S-0984 (16.67/h), S-0241 (12.5/h), and S-0983 (8.33/h) wait for room.
+- Items: S-0980, S-0991, S-0981, S-0988, S-0992, S-0993, S-0986, S-0985, S-0990, S-0994
+- Seconds: 25
+- Cost: 0.0726 USD, estimated
+
+### 2026-12-17T08:50:35Z
+
+- Summary: I approved and resolved all five open plan threads, and the ready column is in WSJF order. Nothing needs your decision.
+- Items: none
+- Seconds: 30
+- Cost: 0.1818 USD, estimated
+
 ## Refusals
 
 ### 2026-10-06T22:33:18Z
@@ -39281,4 +39554,9 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 ### 2026-12-16T17:52:29Z
 
 - Call: `git fetch --dry-run`
+- Needs: none
+
+### 2026-12-17T04:17:24Z
+
+- Call: `git for-each-ref --sort=creatordate --format=%(refname:short) %(creatordate:iso) --contains`
 - Needs: none

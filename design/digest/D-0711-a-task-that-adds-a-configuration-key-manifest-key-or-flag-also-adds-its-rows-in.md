@@ -2,9 +2,9 @@
 id: D-0711
 title: A task that adds a configuration key, manifest key, or flag also adds its rows in docs/operators/settings.md and regenerates docs/users/flai-reference.md, since TestSettingsIndex and TestReferenceIsCurrent fail that task's close without them
 kind: decision
-sources: [S-0885, T-3746, S-0896, T-3810, S-0943, T-3985, T-3986, S-0946, T-4001, S-0957, T-4053, S-0973, T-4117]
+sources: [S-0885, T-3746, S-0896, T-3810, S-0943, T-3985, T-3986, S-0946, T-4001, S-0957, T-4053, S-0973, T-4117, I-0498, S-0979]
 topics: [planning, configuration, docs, go]
-paths: [docs/operators/settings.md, docs/users/flai-reference.md]
+paths: [docs/operators/settings.md, docs/users/flai-reference.md, flai/cmd/settings_doc_test.go]
 date: 2026-12-08
 status: active
 absorbed_by: ""
@@ -56,4 +56,10 @@ Settings-index rows and the regenerated reference go with T-4053, the task that 
 
 S-0973 did the same for a manifest key, citing this entry: T-4117, the task that added `roles.assistant.permissions.import_projects`, carried the settings-index row and the regenerated reference, and T-4120 wrote the prose (`wip/archive/agents/S-0973.md`, Decisions).
 
-Sources: S-0885, T-3746, S-0896, T-3810, S-0943, T-3985, T-3986, S-0946, T-4001, S-0957, T-4053, S-0973, T-4117.
+A task that has flai or flaiover read a new environment variable adds its row under § Environment variables of `docs/operators/settings.md` too. S-0978 had flai guard read `CLAUDE_PROJECT_DIR` with no row, and since `TestSettingsIndexIsComplete` skipped under `-short`, only the close-out's integration tier found it, after 11m36s (I-0498). S-0979 made that test run under `-short` and put the `settings-index` tier before `go-test`, so `flai test` now names the variable in about 2 s, at the task's close (`design/system/devex.md`). The tier is selected by every Go source that is no test, not by a list of packages, from S-0979's Decisions (`wip/archive/agents/S-0979.md`):
+
+```text
+`settings-index` is selected by `flai/**/*.go`, less the test files, not by a list of the packages `flai/cmd` does not import: it costs about 2s a run, and a list would go stale with each new such package.
+```
+
+Sources: S-0885, T-3746, S-0896, T-3810, S-0943, T-3985, T-3986, S-0946, T-4001, S-0957, T-4053, S-0973, T-4117, I-0498, S-0979.

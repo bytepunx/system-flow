@@ -1,9 +1,9 @@
 ---
 kind: curator
-accrued_cost: 556.0324
-accrued_seconds: 93669
-tasks_completed: 404
-last_run: 2026-12-17T03:29:43Z
+accrued_cost: 557.4530
+accrued_seconds: 93976
+tasks_completed: 405
+last_run: 2026-12-17T04:20:39Z
 ---
 
 # Curator activity
@@ -3242,3 +3242,11 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: D-0430, D-0652, D-0654, D-0655, D-0656, D-0658, D-0663, D-0665, D-0689, D-0743, D-0758, D-0760, D-0761
 - Seconds: 138
 - Cost: 1.5015 USD, estimated
+
+### 2026-12-17T04:20:39Z
+
+- Summary: I merged S-0979 into D-0554 and I-0498 and S-0979 into D-0711 (which now also covers new environment variables), and wrote no new entries, because `design/system/devex.md` already states I-0498's fix and the tier order and S-0979's other decision is a planning note; I absorbed none, after searching the design for every active entry's title but comparing only D-0468, D-0669, D-0712, D-0724, and D-0757 in full with its text, and `flai digest compact` compacted none.
+- Trigger: accepted S-0979
+- Items: D-0554, D-0711
+- Seconds: 307
+- Cost: 1.4206 USD, estimated

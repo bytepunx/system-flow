@@ -1,9 +1,9 @@
 ---
 kind: planner
-accrued_cost: 1725.7409
-accrued_seconds: 205002
-tasks_completed: 415
-last_run: 2026-12-17T03:31:11Z
+accrued_cost: 1784.6196
+accrued_seconds: 205796
+tasks_completed: 427
+last_run: 2026-12-17T08:38:57Z
 ---
 
 # Planner activity
@@ -3310,3 +3310,99 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: S-0979, T-4147, T-4148, T-4149
 - Seconds: 31
 - Cost: 0.1266 USD, estimated
+
+### 2026-12-17T08:30:47Z
+
+- Summary: Planned S-0981 (32 file touches, forecast 1h30m, cost of delay 100 USD/week from the input the orchestrator set on TH-1502) and created tasks T-4150, T-4151, T-4152, T-4153, T-4154 in four layers, with the plan on TH-1508; no tasks revisited.
+- Trigger: asked
+- Items: S-0981, T-4150, T-4151, T-4152, T-4153, T-4154
+- Seconds: 247
+- Cost: 15.0988 USD, estimated
+
+### 2026-12-17T08:31:34Z
+
+- Summary: I planned S-0994 and created tasks T-4157 (layer 1), T-4162 and T-4164 (layer 2, both after T-4157); there were no existing tasks to revisit. I also wrote its touches, tags, `### Planning` notes, a 20m forecast and a 5 USD/week cost of delay, and summarised the plan on thread TH-1509.
+- Trigger: asked
+- Items: S-0994, T-4157, T-4162, T-4164
+- Seconds: 47
+- Cost: 7.1506 USD, estimated
+
+### 2026-12-17T08:32:09Z
+
+- Summary: I planned S-0989 by writing seven touches, a 25m forecast, a 62.50 USD a week cost of delay, and Planning notes, and by creating tasks T-4161, T-4167 and T-4169 in two layers (no tasks to revisit); the plan is on thread TH-1512.
+- Trigger: asked
+- Items: S-0989, T-4161, T-4167, T-4169
+- Seconds: 35
+- Cost: 4.9891 USD, estimated
+
+### 2026-12-17T08:32:25Z
+
+- Summary: I planned S-0991. I created three tasks (T-4173, T-4174, T-4175), revised no existing ones, and opened plan thread TH-1514. Nothing on the plan waits for the operator. The story and its tasks pass `flai check --strict` with no findings.
+- Trigger: asked
+- Items: S-0991, T-4173, T-4174, T-4175
+- Seconds: 16
+- Cost: 1.7726 USD, estimated
+
+### 2026-12-17T08:32:46Z
+
+- Summary: I planned S-0987 (touches, forecast 1h30m, cost of delay 300 USD/week), created tasks T-4176, T-4178 ‖ T-4180 and T-4182 in three layers with no existing tasks to revisit, and summarised the plan on TH-1515.
+- Trigger: asked
+- Items: S-0987, T-4176, T-4178, T-4180, T-4182
+- Seconds: 21
+- Cost: 3.4024 USD, estimated
+
+### 2026-12-17T08:33:03Z
+
+- Summary: Planned S-0990: wrote its touches, forecast (1h, delivery 11:55Z), cost of delay value (25 USD/week) and the Planning notes. Created tasks T-4177, T-4179, T-4181, T-4183 and T-4184 in four layers, and opened plan thread TH-1516; no tasks revisited.
+- Trigger: asked
+- Items: S-0990, T-4177, T-4179, T-4181, T-4183
+- Seconds: 17
+- Cost: 1.1909 USD, estimated
+
+### 2026-12-17T08:34:14Z
+
+- Summary: S-0988 is planned: I gave it 18 file touches, a forecast, a cost of delay value of 100 USD a week, and created tasks T-4188, T-4189, T-4190, T-4191 and T-4193 in four layers (there were no tasks to revisit); the plan is summarised on TH-1519, and the story stays a draft for the operator to finalize.
+- Trigger: asked
+- Items: S-0988, T-4188, T-4189, T-4190, T-4191, T-4193
+- Seconds: 71
+- Cost: 7.1983 USD, estimated
+
+### 2026-12-17T08:36:42Z
+
+- Summary: I planned S-0980. I created T-4197, T-4199, T-4202 and T-4204 in three layers and revisited no tasks, since the story had none. I wrote S-0980's touches, a 45m forecast and a cost of delay of 100 USD a week, and opened the plan thread TH-1522.
+- Trigger: asked
+- Items: S-0980, T-4197, T-4199, T-4202, T-4204
+- Seconds: 148
+- Cost: 7.9847 USD, estimated
+
+### 2026-12-17T08:37:36Z
+
+- Summary: I planned S-0982 and created five tasks (T-4155, T-4156, T-4158, T-4166, T-4171) in five layers; none existed before, so none were revisited. I also wrote the story's touches, a 2h forecast, a cost of delay of 50 USD a week, and the plan's thread TH-1511.
+- Trigger: asked
+- Items: S-0982, T-4155, T-4156, T-4158, T-4166, T-4171
+- Seconds: 54
+- Cost: 4.0438 USD, estimated
+
+### 2026-12-17T08:38:10Z
+
+- Summary: S-0983 planned: touches (32 files, no folders), 3h forecast, 25 USD/week cost of delay from the orchestrator's input after TH-1520, a Planning note, and new tasks T-4207, T-4208, T-4210, T-4212, T-4213, T-4215 and T-4217 in six layers, summarised on TH-1524. No existing tasks were revisited.
+- Trigger: backlog
+- Items: S-0983, T-4207, T-4208, T-4210, T-4212, T-4213, T-4215, T-4217
+- Seconds: 88
+- Cost: 5.4069 USD, estimated
+
+### 2026-12-17T08:37:39Z
+
+- Summary: I planned S-0995: four tasks, a forecast, and a cost of delay of 25 USD a week. `flai check --strict` passes on the story.
+- Trigger: asked
+- Items: S-0995, T-4192, T-4194, T-4195, T-4196
+- Seconds: 3
+- Cost: 0.2099 USD, estimated
+
+### 2026-12-17T08:38:57Z
+
+- Summary: Planned S-0985 with 7 new tasks in 6 layers: T-4209, T-4211, T-4214, T-4216, T-4218, T-4219, T-4220 (no tasks revisited). Also wrote its touches, its forecast (1h41m) and its cost of delay (50 USD a week), and opened the plan thread TH-1525.
+- Trigger: asked
+- Items: S-0985, T-4209, T-4211, T-4214, T-4216, T-4218, T-4219
+- Seconds: 47
+- Cost: 0.4307 USD, estimated
