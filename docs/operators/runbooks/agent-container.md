@@ -329,16 +329,13 @@ The container is removed when it stops. Whatever the agent left in the worktree 
 
 ## Clean up
 
-After the story, remove its cache folder. It holds the agent's transcripts, a probe's among them, and `mcp.json`:
+A story's cache folder, `.flai-cache/agents/S-nnnn`, holds the agent's transcripts, a probe's among them, and `mcp.json`. Once the story is done or cancelled, the Host page's **Clean up** removes it, or `flai host prune` on the host ([ADR-0393](../../../design/adrs/0393-flai-host-prune-removes-the-flaiover-images-the-dashboard-does-not-run-the.md)). It keeps a folder while a container of its story runs, and the folder of a story still open.
+
+The same removes the agent images no served project needs: the ones a release or a rebuild replaced, and the untagged ones. An image stays while a served project's harness runs agents in a container from it, its manifest names a layer built on it, or a harness names it with `--image`. To remove the images when you no longer run agents in containers, take the container harness and the layer out of each project's settings first, then clean up:
 
 ```bash
-rm -rf .flai-cache/agents/S-nnnn
-```
-
-Remove the images when you no longer run agents in containers:
-
-```bash
-docker image rm flai-agent-sf-claude-code:local flai-agent-claude-code:local flai-agent-bedrock:local
+flai host prune --dry-run   # what it would remove, and the size
+flai host prune
 ```
 
 If the MCP token may have been copied elsewhere, rotate it with `flai mcp token --rotate`; every agent connected over HTTP then needs the new one.

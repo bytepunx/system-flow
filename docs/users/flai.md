@@ -4596,9 +4596,19 @@ flai host stop              # the host and everything it runs
 flai host autostart enable  # have the machine start the host when it starts
 flai host autostart status  # whether that service is installed, enabled, and running, and what it runs
 flai host autostart disable # stop the service and the host it runs, and remove it
+flai host prune --dry-run   # the old images and finished stories' cache folders it would remove, and their size
+flai host prune             # remove them
 ```
 
 Nothing starts the host when the machine starts until you run `flai host autostart enable` once, or turn on **Start at boot** on the dashboard's Host page ([ADR-0390](../../design/adrs/0390-flai-host-autostart-installs-a-per-user-service-that-starts-flai-host-when-the.md)). It installs a per-user service that runs this flai as `flai host --config <config>`, with the `PATH` of the shell you ran it in: on Linux the systemd user unit `flai-host.service`, with linger so it starts at boot without a login, and on macOS the LaunchAgent `dev.system-flow.flai-host`, which starts at login. The host it starts brings back `flai serve`, the MCP servers, and the dashboard container. Run `enable` again after you move flai or add a tool's folder to `PATH`. It is refused on Windows, and on Linux with no systemd user manager, such as WSL without `systemd=true` in `/etc/wsl.conf`, naming the step that remains. `disable` leaves a host started otherwise running. Each takes `--json`, and `flai host status` reports the same under `autostart`. [Start at boot](../operators/index.md#start-at-boot) in the operators guide has the rest, WSL included.
+
+`flai host prune` removes what flai leaves behind on the host, across every project `flai serve` serves ([ADR-0393](../../design/adrs/0393-flai-host-prune-removes-the-flaiover-images-the-dashboard-does-not-run-the.md)):
+
+- **Old dashboard images.** Each `ghcr.io/bytepunx/flaiover` image, or each of the repository your dashboard runs from, except the one the dashboard runs. Each `flai dashboard upgrade` leaves the image it replaced.
+- **Old agent images.** Each `flai-agent-*` image, pulled, built, or untagged, that no served project's agents need, and that no harness names with `--image`. The images a needed one builds on stay. Each flai release and each rebuild leaves the images it replaced.
+- **Finished stories' cache folders.** Each `.flai-cache/agents/S-nnnn` whose story is done, cancelled, archived, or gone, and that no container of that story uses. A role's folder stays.
+
+It never removes an image a container uses, running or stopped, and never forces a removal, so Docker refuses an image a container started on meanwhile. An item that is not removed is listed with the reason, the others still go, and the command exits 1. `--dry-run` lists what it would remove, with each item's size and the total, and removes nothing. `--json` prints the same as data. The dashboard's Host page has the same list under **Clean up**, with **Remove** while the `host` host action is on.
 
 `flai host upgrade` verifies the release's signature with the key in the host's flai before it installs anything. A release it cannot verify is refused with the reason, and the host and its processes keep running as they were. `flai host versions` marks those releases `not installable` ([What an upgrade verifies](#what-an-upgrade-verifies)).
 

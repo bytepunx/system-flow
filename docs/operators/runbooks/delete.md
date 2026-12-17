@@ -20,13 +20,14 @@ Removing the dashboard alone leaves flai working in a shell.
    ```
 
    Each unregisters its project from `flai serve`, as `flai serve project remove <key>` does, which works for a project whose folder is already gone. The shared `flaiover` container stops when the last one is gone, and Docker removes it, since it was started with `--rm`. To stop it at once whatever is registered: `docker stop flaiover`.
-3. Remove the image, and a local build if you made one:
+3. Remove the images. With the dashboard stopped, no record names one it runs, so `flai host prune` removes every `ghcr.io/bytepunx/flaiover` image ([ADR-0393](../../../design/adrs/0393-flai-host-prune-removes-the-flaiover-images-the-dashboard-does-not-run-the.md)). It also removes agent images no served project needs and finished stories' cache folders; `--dry-run` lists everything first:
 
    ```bash
-   docker image ls ghcr.io/bytepunx/flaiover
-   docker image rm ghcr.io/bytepunx/flaiover:latest   # and each tag listed
-   docker image rm flaiover:local
+   flai host prune --dry-run
+   flai host prune
    ```
+
+   A local build, `flaiover:local`, is another repository, which prune leaves. Remove it if you made one: `docker image rm flaiover:local`.
 
 4. If flai logged Docker in to pull it, and nothing else of yours uses GHCR: `docker logout ghcr.io`.
 5. The login token and the agent credential are files in `~/.flai/serve/` (`dashboard.token`, `dashboard.agent-key`). With no container they open nothing; they go with `~/.flai` below. A project's `.flai-cache/dashboard.token` and `.flai-cache/dashboard.agent-key` are left from releases before one container served every project; delete them.
