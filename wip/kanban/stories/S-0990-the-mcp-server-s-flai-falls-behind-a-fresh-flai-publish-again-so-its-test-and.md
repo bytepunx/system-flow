@@ -3,25 +3,39 @@ id: S-0990
 type: story
 nature: improvement
 title: The MCP server's flai falls behind a fresh flai publish again, so its test and task_done tools refuse the story's manifest
-status: ready
+status: in-progress
 owner: alex
 created: 2026-12-17T08:26:33Z
-updated: 2026-12-17T12:10:58Z
+updated: 2026-12-17T13:20:36Z
 transitions:
   - to: ready
     at: 2026-12-17T08:34:13Z
     by: assistant-c-20261217T082810Z-f9ac7c
+  - to: in-progress
+    at: 2026-12-17T13:19:16Z
+    by: agent-S-0990
 tags: [flai, serve]
-touches: [flai/internal/serve/upgrade.go, flai/internal/serve/upgrade_test.go, flai/internal/hostapi/writes_actions.go, design/system/flai-cli.md, docs/operators/index.md, design/adrs/README.md, design/issues/I-0471-the-mcp-server-s-flai-falls-behind-a-fresh-flai-publish-again-so-its-test-and.md, design/issues/summary.md]
+touches: [flai/internal/serve/upgrade.go, flai/internal/serve/upgrade_test.go, flai/internal/hostapi/writes_actions.go, design/system/flai-cli.md, docs/operators/index.md, design/adrs/README.md, design/issues/I-0471-the-mcp-server-s-flai-falls-behind-a-fresh-flai-publish-again-so-its-test-and.md, design/issues/summary.md, design/adrs/0392-flai-serve-asks-flai-host-for-a-flai-release-only-once-it-is-published-and.md]
 agent:
   harness: claude-code
   model: claude-opus-5-5
   config:
     effort: high
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 83
+  estimated: true
+  priced_by: estimate
+  turns:
+    - day: 2026-12-17
+      work: 13
+  models:
+    - model: claude-opus-5-5
+      input: 30
+      output: 224
+      cache_read: 1935714
+      cache_write: 241749
+      cost: 0.8822
   strategic:
     - kind: planner
       seconds: 17

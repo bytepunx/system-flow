@@ -3,15 +3,36 @@ id: T-4177
 type: task
 nature: improvement
 title: Decide in an ADR that the auto-upgrade asks the host only for a published release and resolves its upgrade thread once the release is installed
-status: backlog
+status: done
 parent: S-0990
 owner: alex
 created: 2026-12-17T08:32:08Z
-updated: 2026-12-17T08:32:08Z
-transitions: []
+updated: 2026-12-17T13:20:39Z
+transitions:
+  - to: ready
+    at: 2026-12-17T13:20:17Z
+    by: agent-S-0990
+  - to: in-progress
+    at: 2026-12-17T13:20:17Z
+    by: agent-S-0990
+  - to: done
+    at: 2026-12-17T13:20:39Z
+    by: agent-S-0990
 stream: S-0990
 tags: [flai, serve, docs]
 touches: [design/adrs/README.md]
+usage:
+  source: log
+  seconds: 21
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-5
+      input: 4
+      output: 27
+      cache_read: 507466
+      cache_write: 4739
+      cost: 0.2075
 ---
 # T-4177 Decide in an ADR that the auto-upgrade asks the host only for a published release and resolves its upgrade thread once the release is installed
 

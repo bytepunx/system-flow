@@ -3,15 +3,42 @@ id: T-4209
 type: task
 nature: improvement
 title: Decide in an ADR how a manual tier is run now from the dashboard and on a schedule flai serve keeps
-status: backlog
+status: done
 parent: S-0985
 owner: alex
 created: 2026-12-17T08:36:50Z
-updated: 2026-12-17T08:36:50Z
-transitions: []
+updated: 2026-12-17T12:48:41Z
+transitions:
+  - to: ready
+    at: 2026-12-17T12:46:42Z
+    by: agent-S-0985
+  - to: in-progress
+    at: 2026-12-17T12:46:43Z
+    by: agent-S-0985
+  - to: done
+    at: 2026-12-17T12:48:41Z
+    by: agent-S-0985
 stream: S-0985
 tags: [flai, dashboard]
-touches: [design/adrs/README.md]
+touches: [design/adrs/README.md, design/adrs/0391-a-manual-tier-is-run-from-the-dashboard-s-tests-page-and-on-a-schedule-the.md]
+usage:
+  source: log
+  seconds: 118
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-haiku-5-5
+      input: 84
+      output: 381
+      cache_read: 4177372
+      cache_write: 146516
+      cost: 0.3056
+    - model: claude-opus-5-5
+      input: 18
+      output: 137
+      cache_read: 2461860
+      cache_write: 21450
+      cost: 1.0059
 ---
 # T-4209 Decide in an ADR how a manual tier is run now from the dashboard and on a schedule flai serve keeps
 

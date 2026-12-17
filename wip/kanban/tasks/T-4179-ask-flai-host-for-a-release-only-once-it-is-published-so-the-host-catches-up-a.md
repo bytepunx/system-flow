@@ -3,12 +3,18 @@ id: T-4179
 type: task
 nature: improvement
 title: Ask flai host for a release only once it is published, so the host catches up a minute after publication rather than 15 minutes after a refusal
-status: backlog
+status: in-progress
 parent: S-0990
 owner: alex
 created: 2026-12-17T08:32:17Z
-updated: 2026-12-17T08:32:17Z
-transitions: []
+updated: 2026-12-17T13:20:46Z
+transitions:
+  - to: ready
+    at: 2026-12-17T13:20:46Z
+    by: agent-S-0990
+  - to: in-progress
+    at: 2026-12-17T13:20:46Z
+    by: agent-S-0990
 stream: S-0990
 tags: [flai, serve]
 touches: [flai/internal/serve/upgrade.go, flai/internal/serve/upgrade_test.go, flai/internal/hostapi/writes_actions.go]

@@ -3,11 +3,11 @@ id: T-4203
 type: task
 nature: feature
 title: Add flai host autostart enable, disable, and status, report it in flai host status, and keep a second host from looping the unit
-status: in-progress
+status: done
 parent: S-0986
 owner: alex
 created: 2026-12-17T08:35:54Z
-updated: 2026-12-17T12:33:26Z
+updated: 2026-12-17T12:46:06Z
 transitions:
   - to: ready
     at: 2026-12-17T12:33:26Z
@@ -15,10 +15,25 @@ transitions:
   - to: in-progress
     at: 2026-12-17T12:33:26Z
     by: agent-S-0986
+  - to: done
+    at: 2026-12-17T12:46:06Z
+    by: agent-S-0986
 stream: S-0986
 tags: [flai, host]
-touches: [flai/cmd/host.go, flai/cmd/host_autostart.go, flai/cmd/host_autostart_test.go, flai/cmd/host_test.go, docs/users/flai-reference.md, docs/operators/settings.md]
+touches: [flai/cmd/host.go, flai/cmd/host_autostart.go, flai/cmd/host_autostart_test.go, flai/cmd/host_test.go, docs/users/flai-reference.md, docs/operators/settings.md, flai/internal/autostart/launchd.go]
 after: [T-4200]
+usage:
+  source: log
+  seconds: 760
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 74
+      output: 26814
+      cache_read: 4663888
+      cache_write: 154378
+      cost: 2.4041
 ---
 # T-4203 Add flai host autostart enable, disable, and status, report it in flai host status, and keep a second host from looping the unit
 

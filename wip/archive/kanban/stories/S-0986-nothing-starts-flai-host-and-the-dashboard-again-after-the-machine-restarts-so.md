@@ -3,10 +3,10 @@ id: S-0986
 type: story
 nature: improvement
 title: Nothing starts flai host and the dashboard again after the machine restarts, so the operator opens a shell
-status: in-progress
+status: done
 owner: alex
 created: 2026-12-17T08:26:28Z
-updated: 2026-12-17T12:33:09Z
+updated: 2026-12-17T13:21:04Z
 transitions:
   - to: ready
     at: 2026-12-17T08:38:05Z
@@ -14,9 +14,15 @@ transitions:
   - to: in-progress
     at: 2026-12-17T12:09:07Z
     by: agent-S-0986
+  - to: review
+    at: 2026-12-17T13:19:12Z
+    by: agent-S-0986
+  - to: done
+    at: 2026-12-17T13:21:04Z
+    by: orchestrator
 tags: [flai, flaiover, host, docs]
 topics: [host, dashboard, operations]
-touches: [design/adrs, design/adrs/README.md, design/system/flai-cli.md, design/system/flaiover-dashboard.md, flai/internal/autostart/autostart.go, flai/internal/autostart/systemd.go, flai/internal/autostart/launchd.go, flai/internal/autostart/unsupported.go, flai/internal/autostart/autostart_test.go, flai/cmd/host.go, flai/cmd/host_autostart.go, flai/cmd/host_autostart_test.go, flai/cmd/host_test.go, docs/users/flai-reference.md, docs/operators/settings.md, flai/internal/hostapi/writes_host.go, flai/internal/hostapi/writes_test.go, flaiover/src/routes/api/host/+server.ts, flaiover/src/routes/api/host/host.test.ts, flaiover/src/lib/server/agent.ts, flaiover/src/lib/components/HostPanel.svelte, flaiover/src/lib/components/HostPanel.svelte.test.ts, docs/operators/index.md, docs/operators/runbooks/install.md, docs/operators/runbooks/delete.md, docs/users/flai.md, docs/users/flaiover.md, flai/internal/hostapi/guardreads_test.go]
+touches: [design/adrs/0390-flai-host-autostart-installs-a-per-user-service-that-starts-flai-host-when-the.md, design/adrs/README.md, design/issues/I-0492-nothing-starts-flai-host-and-the-dashboard-again-after-the-machine-restarts-so.md, design/issues/summary.md, design/system/flai-cli.md, design/system/flaiover-dashboard.md, docs/operators/index.md, docs/operators/runbooks/delete.md, docs/operators/runbooks/install.md, docs/operators/settings.md, docs/users/flai.md, docs/users/flaiover.md, docs/users/flai-reference.md, flai/cmd/host_autostart.go, flai/cmd/host_autostart_test.go, flai/cmd/host.go, flai/cmd/host_test.go, flai/internal/autostart/autostart.go, flai/internal/autostart/autostart_test.go, flai/internal/autostart/launchd.go, flai/internal/autostart/systemd.go, flai/internal/autostart/unsupported.go, flai/internal/hostapi/guardreads_test.go, flai/internal/hostapi/writes_host.go, flai/internal/hostapi/writes_test.go, flaiover/src/lib/components/HostProcesses.svelte, flaiover/src/lib/components/HostProcesses.svelte.test.ts, flaiover/src/lib/server/agent.ts, flaiover/src/routes/api/host/host.test.ts, flaiover/src/routes/api/host/+server.ts]
 agent:
   harness: claude-code
   model: claude-opus-5-5
@@ -24,26 +30,25 @@ agent:
     effort: high
 usage:
   source: log
-  seconds: 1426
-  estimated: true
-  priced_by: estimate
+  seconds: 4218
+  priced_by: harness
   turns:
     - day: 2026-12-17
-      ceremony: 1
-      work: 31
+      ceremony: 2
+      work: 67
   subagents:
     - type: general-purpose
-      runs: 2
-      calls: 43
-      cost: 1.1891
-      last: 2026-12-17T12:12:19Z
+      runs: 6
+      calls: 141
+      cost: 4.9086
+      last: 2026-12-17T12:55:57Z
   models:
     - model: claude-opus-5-5
-      input: 160
-      output: 958
-      cache_read: 9676012
-      cache_write: 448317
-      cost: 4.1012
+      input: 458
+      output: 165936
+      cache_read: 28861700
+      cache_write: 955345
+      cost: 14.8773
   strategic:
     - kind: orchestrator
       seconds: 27
@@ -80,8 +85,8 @@ finalized:
 This story remediates [I-0492](../../../design/issues/I-0492-nothing-starts-flai-host-and-the-dashboard-again-after-the-machine-restarts-so.md), "Nothing starts flai host and the dashboard again after the machine restarts, so the operator opens a shell". The issue recommends no solution yet: propose one from its instances before building it.
 
 ## Acceptance criteria
-- [ ] The cause I-0492 describes no longer occurs, with a test that reproduces it where one fits
-- [ ] I-0492 is closed with `flai issue close I-0492 --reason` saying what fixed it
+- [x] The cause I-0492 describes no longer occurs, with a test that reproduces it where one fits
+- [x] I-0492 is closed with `flai issue close I-0492 --reason` saying what fixed it
 
 ## Tasks
 - T-4198 Decide in an ADR how flai has the machine start flai host, and name the command in flai-cli.md
@@ -118,3 +123,12 @@ No `after`: the story reads no output of another open story.
 Forecast: `flai forecast S-0986` gave 2m before the touches were written, from size 2 (2 criteria, 0 touches), and 56m after, from size 29 (2 criteria, 27 touches) at 115 s per unit over 232 large improvement stories. Raised to 1h30m. The five layers run one after another, since each builds on the one before. The new package has a file per platform to build and test. The close-out's paths select the Go tests, `settings-index`, the flaiover tiers, integration, and smoke. Delivery moved later by the same 34 minutes.
 
 Cost of delay: 50 USD a week, as `flai cod S-0986` works it out from the input the orchestrator set on TH-1517, `penalty_per_week: 50`. It stands unadjusted: the input is the whole of it, and the story has no epic to share with.
+
+### Accepted by the orchestrator
+
+- Verified: c6d9a4daf37932c4099b0461ace1bba577795653
+- At: 2026-12-17T13:21:04Z
+
+Verdict: meets
+- 1: design/adrs/0390-flai-host-autostart-installs-a-per-user-service-that-starts-flai-host-when-the.md, flai/internal/autostart/autostart.go, flai/internal/autostart/systemd.go, flai/internal/autostart/launchd.go, flai/internal/autostart/unsupported.go, flai/internal/autostart/autostart_test.go, flai/cmd/host_autostart.go, flai/cmd/host_autostart_test.go, flai/cmd/host.go, flai/cmd/host_test.go, flai/internal/hostapi/writes_host.go, flai/internal/hostapi/writes_test.go, flaiover/src/routes/api/host/+server.ts, flaiover/src/routes/api/host/host.test.ts, flaiover/src/lib/components/HostProcesses.svelte, flaiover/src/lib/components/HostProcesses.svelte.test.ts
+- 2: design/issues/I-0492-nothing-starts-flai-host-and-the-dashboard-again-after-the-machine-restarts-so.md, design/issues/summary.md

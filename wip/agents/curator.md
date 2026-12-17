@@ -1,9 +1,9 @@
 ---
 kind: curator
-accrued_cost: 563.4635
-accrued_seconds: 94809
-tasks_completed: 412
-last_run: 2026-12-17T12:12:23Z
+accrued_cost: 564.0992
+accrued_seconds: 94862
+tasks_completed: 413
+last_run: 2026-12-17T12:42:46Z
 ---
 
 # Curator activity
@@ -3306,3 +3306,11 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: D-0554
 - Seconds: 77
 - Cost: 0.7477 USD, estimated
+
+### 2026-12-17T12:42:46Z
+
+- Summary: I merged S-0993 into D-0690, wrote no new entries, absorbed none, and `flai digest compact` compacted none. S-0993's other five decisions were left out because they are planning notes or are already stated in ADR-0389 and `design/system/kluster.md`.
+- Trigger: accepted S-0993
+- Items: D-0690
+- Seconds: 53
+- Cost: 0.6357 USD, estimated

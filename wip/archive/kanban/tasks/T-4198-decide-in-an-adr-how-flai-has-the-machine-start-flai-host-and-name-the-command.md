@@ -25,14 +25,14 @@ usage:
   source: log
   seconds: 81
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 16
-      output: 123
-      cache_read: 1870366
-      cache_write: 9473
-      cost: 0.7615
+      input: 29
+      output: 10661
+      cache_read: 1854312
+      cache_write: 61379
+      cost: 0.9558
 ---
 # T-4198 Decide in an ADR how flai has the machine start flai host, and name the command in flai-cli.md
 

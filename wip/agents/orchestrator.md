@@ -1,9 +1,9 @@
 ---
 kind: orchestrator
-accrued_cost: 2485.9488
-accrued_seconds: 1621004
-tasks_completed: 5552
-last_run: 2026-12-17T12:41:54Z
+accrued_cost: 2486.4284
+accrued_seconds: 1621086
+tasks_completed: 5556
+last_run: 2026-12-17T12:43:26Z
 ---
 
 # Orchestrator activity
@@ -38904,6 +38904,34 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: S-0993
 - Seconds: 61
 - Cost: 0.2330 USD, estimated
+
+### 2026-12-17T12:42:23Z
+
+- Summary: Published flai 1.127.7 → 1.127.8 (tag flai/v1.127.8, pushed) bundling S-0993, under threshold policy: count 1 at or over count threshold 1 (value 37.5 of 1000 USD/week)
+- Items: S-0993
+- Seconds: 29
+- Cost: 0.0337 USD, estimated
+
+### 2026-12-17T12:42:46Z
+
+- Summary: I accepted S-0993 and published it in flai 1.127.8.
+- Items: none
+- Seconds: 23
+- Cost: 0.1714 USD, estimated
+
+### 2026-12-17T12:43:03Z
+
+- Summary: Release-due reason for S-0993: release_evaluate under threshold (value 1000 USD or count 1) answers not met, count 0, value 0, nothing pending; S-0993's acceptance is already released, so no publish.
+- Items: S-0993
+- Seconds: 7
+- Cost: 0.0953 USD, estimated
+
+### 2026-12-17T12:43:26Z
+
+- Summary: I didn't publish a release for S-0993: flai's evaluation shows nothing is waiting to be released.
+- Items: none
+- Seconds: 23
+- Cost: 0.1792 USD, estimated
 
 ## Refusals
 

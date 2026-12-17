@@ -3,16 +3,37 @@ id: T-4206
 type: task
 nature: improvement
 title: Document flai host's start at boot in the operators guide, the install and delete runbooks, and the user guides, and close I-0492
-status: backlog
+status: done
 parent: S-0986
 owner: alex
 created: 2026-12-17T08:36:19Z
-updated: 2026-12-17T08:36:19Z
-transitions: []
+updated: 2026-12-17T12:58:34Z
+transitions:
+  - to: ready
+    at: 2026-12-17T12:55:42Z
+    by: agent-S-0986
+  - to: in-progress
+    at: 2026-12-17T12:55:42Z
+    by: agent-S-0986
+  - to: done
+    at: 2026-12-17T12:58:34Z
+    by: agent-S-0986
 stream: S-0986
 tags: [docs, host]
 touches: [docs/operators/index.md, docs/operators/runbooks/install.md, docs/operators/runbooks/delete.md, docs/users/flai.md, docs/users/flaiover.md, design/issues/I-0492-nothing-starts-flai-host-and-the-dashboard-again-after-the-machine-restarts-so.md]
 after: [T-4203, T-4205]
+usage:
+  source: log
+  seconds: 172
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 42
+      output: 15223
+      cache_read: 2647692
+      cache_write: 87641
+      cost: 1.3648
 ---
 # T-4206 Document flai host's start at boot in the operators guide, the install and delete runbooks, and the user guides, and close I-0492
 

@@ -3,12 +3,18 @@ id: T-4181
 type: task
 nature: improvement
 title: Describe in flai-cli.md and the operators guide that the auto-upgrade waits for publication and resolves its thread once the release is installed
-status: backlog
+status: in-progress
 parent: S-0990
 owner: alex
 created: 2026-12-17T08:32:22Z
-updated: 2026-12-17T08:32:22Z
-transitions: []
+updated: 2026-12-17T13:20:47Z
+transitions:
+  - to: ready
+    at: 2026-12-17T13:20:46Z
+    by: agent-S-0990
+  - to: in-progress
+    at: 2026-12-17T13:20:47Z
+    by: agent-S-0990
 stream: S-0990
 tags: [flai, serve, docs]
 touches: [design/system/flai-cli.md, docs/operators/index.md]

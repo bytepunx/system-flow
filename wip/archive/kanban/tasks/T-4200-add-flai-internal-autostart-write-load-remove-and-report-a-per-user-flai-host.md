@@ -24,16 +24,16 @@ touches: [flai/internal/autostart/autostart.go, flai/internal/autostart/systemd.
 after: [T-4198]
 usage:
   source: log
-  seconds: 1261
+  seconds: 1262
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 46
-      output: 278
-      cache_read: 2307456
-      cache_write: 101908
-      cost: 0.976
+      input: 38
+      output: 13664
+      cache_read: 2376667
+      cache_write: 78670
+      cost: 1.2251
 ---
 # T-4200 Add flai/internal/autostart: write, load, remove, and report a per-user flai host service on systemd and launchd
 

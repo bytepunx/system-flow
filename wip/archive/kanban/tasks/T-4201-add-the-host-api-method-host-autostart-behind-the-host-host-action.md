@@ -24,16 +24,16 @@ touches: [flai/internal/hostapi/writes_host.go, flai/internal/hostapi/writes_tes
 after: [T-4198]
 usage:
   source: log
-  seconds: 1260
+  seconds: 1278
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 60
-      output: 340
-      cache_read: 2732648
-      cache_write: 84771
-      cost: 1.1413
+      input: 49
+      output: 17645
+      cache_read: 3068972
+      cache_write: 101585
+      cost: 1.582
 ---
 # T-4201 Add the host API method host.autostart behind the host host action
 

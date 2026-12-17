@@ -6,7 +6,7 @@ title: flai agent set moves the manifest's agent block to the end of the file an
 status: ready
 owner: alex
 created: 2026-12-17T08:26:37Z
-updated: 2026-12-17T12:41:47Z
+updated: 2026-12-17T13:21:05Z
 transitions:
   - to: ready
     at: 2026-12-17T08:33:41Z
@@ -59,10 +59,10 @@ cost_of_delay:
   at: 2026-12-17T08:30:49Z
 forecast:
   duration: 20m
-  delivery: 2026-12-17T14:44:00Z
-  basis: "Its own forecast of 20m; 2nd in the pull order with an in-progress limit of 2, behind S-0985, S-0986 and S-0990."
+  delivery: 2026-12-17T14:42:00Z
+  basis: "Its own forecast of 20m; 1st in the pull order with an in-progress limit of 2, behind S-0985 and S-0990."
   by: flai
-  at: 2026-12-17T12:41:47Z
+  at: 2026-12-17T13:21:05Z
 finalized:
   by: alex
   at: 2026-12-17T08:27:02Z

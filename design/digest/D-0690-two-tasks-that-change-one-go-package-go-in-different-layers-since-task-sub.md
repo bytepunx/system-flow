@@ -2,7 +2,7 @@
 id: D-0690
 title: Two tasks that change one Go package go in different layers, since task sub-agents editing one package at once break each other's builds and collide on test helper names
 kind: decision
-sources: [S-0852, S-0746, S-0741, S-0859, S-0862, S-0885, S-0891, S-0923, S-0922, S-0919, S-0943]
+sources: [S-0852, S-0746, S-0741, S-0859, S-0862, S-0885, S-0891, S-0923, S-0922, S-0919, S-0943, S-0993]
 topics: [planning, go, code]
 paths: [flai/internal/mcpserver, flai/internal/check, flai/internal/storygit, flai/internal/serve, flai/internal/kluster, flai/cmd, flai/internal/guard]
 date: 2026-11-29
@@ -101,4 +101,13 @@ S-0943 put T-3987 in the layer after T-3986 for the same reason, from its narrat
 T-3987 also touches flai/cmd/serve_view.go and serve_settings.go, where settings.get's view is built, and waits for T-3986: both build and test package flai/cmd, and parallel tasks in one Go package collide.
 ```
 
-Sources: S-0852, S-0746, S-0741, S-0859, S-0862, S-0885, S-0891, S-0923, S-0922, S-0919, S-0943.
+S-0993 ran two tasks of package `flai/internal/serve` one after the other for the same reason. From its narrative (`wip/archive/agents/S-0993.md`, Decisions):
+
+```text
+T-4160 and T-4163 run one after the other, not at once: both change tests of
+the one Go package flai/internal/serve, and a half-done edit of one fails the
+other's flai test, and test helpers of two parallel tasks have collided at
+merge before.
+```
+
+Sources: S-0852, S-0746, S-0741, S-0859, S-0862, S-0885, S-0891, S-0923, S-0922, S-0919, S-0943, S-0993.
