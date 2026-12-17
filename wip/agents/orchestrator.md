@@ -1,9 +1,9 @@
 ---
 kind: orchestrator
-accrued_cost: 2481.5782
-accrued_seconds: 1619955
-tasks_completed: 5524
-last_run: 2026-12-17T09:11:21Z
+accrued_cost: 2481.9104
+accrued_seconds: 1620034
+tasks_completed: 5525
+last_run: 2026-12-17T09:44:10Z
 ---
 
 # Orchestrator activity
@@ -38708,6 +38708,13 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: none
 - Seconds: 39
 - Cost: 0.1492 USD, estimated
+
+### 2026-12-17T09:44:10Z
+
+- Summary: Accepted S-0987 at caee86101e01 under accept_reviews: close-out passed every suite at the branch head, verifier matched both criteria to changed files, no blockers in the preview. The merge-queue host action is off, so it was accepted directly. S-0980 and S-0991 were told of the overlap on design/system/strategic-agents.md.
+- Items: S-0987
+- Seconds: 79
+- Cost: 0.3322 USD, estimated
 
 ## Refusals
 
