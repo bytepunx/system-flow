@@ -575,7 +575,8 @@ func (a *app) assistantsProject(g *guard.Guard) (*workitem.Repo, error) {
 // role, sets RoleProblem, naming the file or the folder and flai check, and
 // the guard fails closed. A built-in role with no file of its own in the
 // project is held to flai's baseline file of it, with no root when the
-// project cannot be read, so that it edits no file; its own <name>.md that
+// project cannot be read, so that it edits no file, and to the manifest's
+// roles.<name>.permissions of it when it can; its own <name>.md that
 // does not parse, or a folder it cannot read, fails it closed too.
 func (a *app) guardRole(g *guard.Guard, root *cobra.Command) {
 	g.Subcommands = map[string][]string{}
@@ -597,6 +598,10 @@ func (a *app) guardRole(g *guard.Guard, root *cobra.Command) {
 		case g.Role == guard.RoleAnalyze:
 			// the one built-in role that edits a file is told it may not
 			a.logger().Warn("project unreadable, the analyzer may edit no file", "component", "guard", "err", err.Error())
+			return
+		case builtIn && g.Role == guard.RoleAssist:
+			// every setting the operator turned on reads as off: say why (I-0500)
+			a.logger().Warn("project unreadable, the assistant is held to flai's baseline file with its settings off", "component", "guard", "role", g.Role, "err", err.Error())
 			return
 		case builtIn:
 			a.logger().Debug("project unreadable, the role is held to flai's baseline file", "component", "guard", "role", g.Role, "err", err.Error())
@@ -635,6 +640,9 @@ func (a *app) guardRole(g *guard.Guard, root *cobra.Command) {
 	switch {
 	case len(why) > 0:
 	case builtIn:
+		// held to flai's baseline file, the role's settings are still the
+		// manifest's, as the assistant's turn note reads them (I-0500)
+		g.RolePermissions = repo.Manifest.Roles[base.Name].Permissions
 		return
 	default:
 		why = append(why, fmt.Sprintf("no role file under %s has role %s", roles.Dir(design), g.Role))

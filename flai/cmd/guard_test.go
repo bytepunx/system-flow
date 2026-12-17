@@ -265,6 +265,64 @@ func TestGuardHoldsTheAssistantToItsPermissions(t *testing.T) {
 	}
 }
 
+// I-0500: the guard reads the assistant's settings from the manifest whether
+// the project has its own assistant role file or the role is held to flai's
+// baseline file of it, as the turn's note does; with no FLAI_ALLOW, a setting
+// on in the manifest allows what it names and one off refuses it.
+func TestGuardReadsTheAssistantsSettingsFromTheManifestWithTheBaselineFile(t *testing.T) {
+	outside := t.TempDir()
+	if _, err := (execx.System{}).Run(outside, "git", "init", "-q"); err != nil {
+		t.Skip("git not installed")
+	}
+	baseline, err := os.ReadFile(filepath.Join("..", "internal", "roles", "baseline", "assistant.md"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	project := func(own bool, settings string) string {
+		root := tempProject(t)
+		if _, err := (execx.System{}).Run(root, "git", "init", "-q"); err != nil {
+			t.Skip("git not installed")
+		}
+		if settings != "" {
+			appendToManifest(t, root, "roles:\n  assistant:\n    permissions:\n"+settings)
+		}
+		if own {
+			dir := filepath.Join(root, "design", "workflows", "roles")
+			if err := os.MkdirAll(dir, 0o755); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.WriteFile(filepath.Join(dir, "assistant.md"), baseline, 0o644); err != nil {
+				t.Fatal(err)
+			}
+		}
+		return root
+	}
+	on := "      run_commands: true\n      commit_repos: true\n"
+	t.Setenv("FLAI_ROLE", "assist")
+	t.Setenv(guard.AllowEnv, "")
+	t.Setenv(guard.ImportRootsEnv, "")
+	t.Setenv("CLAUDE_PROJECT_DIR", "")
+	for _, c := range []struct {
+		name, root, command string
+		code                int
+		err                 string
+	}{
+		{"baseline, on", project(false, on), "mkdir -p /srv/app", 0, ""},
+		{"baseline, on", project(false, on), "git -C " + outside + " add x", 0, ""},
+		{"baseline, off", project(false, ""), "mkdir -p /srv/app", 2, "roles.assistant.permissions.run_commands, which is off"},
+		{"baseline, off", project(false, ""), "git -C " + outside + " add x", 2, "roles.assistant.permissions.commit_repos, which is off"},
+		{"own file, on", project(true, on), "mkdir -p /srv/app", 0, ""},
+		{"own file, on", project(true, on), "git -C " + outside + " add x", 0, ""},
+		{"own file, off", project(true, ""), "git -C " + outside + " add x", 2, "roles.assistant.permissions.commit_repos, which is off"},
+	} {
+		in, _ := json.Marshal(map[string]any{"tool_name": "Bash", "tool_input": map[string]string{"command": c.command}})
+		_, errOut, code := runStdin(t, c.root, string(in), "guard")
+		if code != c.code || (c.err == "" && errOut != "") || !strings.Contains(errOut, c.err) {
+			t.Errorf("%s: %q: code %d, stderr %q", c.name, c.command, code, errOut)
+		}
+	}
+}
+
 // S-0978: the assistant is held to the project its turn was started in, as
 // Claude Code names it to the hook, when its session stands in another
 // project's folder: that project's manifest and role file open nothing, and
