@@ -1,9 +1,9 @@
 ---
 kind: orchestrator
-accrued_cost: 2483.5868
-accrued_seconds: 1620433
-tasks_completed: 5536
-last_run: 2026-12-17T11:03:02Z
+accrued_cost: 2483.8616
+accrued_seconds: 1620514
+tasks_completed: 5537
+last_run: 2026-12-17T11:29:14Z
 ---
 
 # Orchestrator activity
@@ -38792,6 +38792,13 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: none
 - Seconds: 30
 - Cost: 0.3063 USD, estimated
+
+### 2026-12-17T11:29:14Z
+
+- Summary: Accepted S-0981 at d5de2b1 under accept_reviews: close-out passed every step at the branch head, the verifier matched both criteria to changed files, and the dry run listed no blocker. S-0988 got an overlapped notice on design/system/strategic-agents.md and docs/operators/settings.md.
+- Items: S-0981
+- Seconds: 81
+- Cost: 0.2748 USD, estimated
 
 ## Refusals
 
