@@ -13,6 +13,7 @@ import (
 	"github.com/bytepunx/system-flow/flai/internal/execx"
 	"github.com/bytepunx/system-flow/flai/internal/itemedit"
 	"github.com/bytepunx/system-flow/flai/internal/planning"
+	"github.com/bytepunx/system-flow/flai/internal/storygit"
 	"github.com/bytepunx/system-flow/flai/internal/workitem"
 )
 
@@ -39,7 +40,7 @@ func TestTouchesSuggestRoutesAndRefuses(t *testing.T) {
 	if _, _, code := runIn(t, root, "touches", "S-0001", "--clear"); code != 0 {
 		t.Fatal("clear")
 	}
-	if _, errOut, code := runIn(t, root, "touches", "suggest", "S-1"); code == 0 || !strings.Contains(errOut, "S-0001 touches nothing and no path was given") || !strings.Contains(errOut, "flai touches suggest S-0001 <path>") {
+	if _, errOut, code := runIn(t, root, "touches", "suggest", "S-1"); code == 0 || !strings.Contains(errOut, "S-0001 touches nothing and no path was given") || !strings.Contains(errOut, "flai touches suggest S-0001 <path>") || !strings.Contains(errOut, "flai touches suggest S-0001 --refs <name>") {
 		t.Errorf("suggest with no seeds: %d %s", code, errOut)
 	}
 	if _, errOut, code := runIn(t, root, "touches", "suggest"); code == 0 || !strings.Contains(errOut, "requires at least 1 arg") {
@@ -250,6 +251,107 @@ func TestTouchesSuggestCountsFilesChangedWithTheSeeds(t *testing.T) {
 	out, errOut, code = runIn(t, root, "touches", "suggest", "S-0002", "flaiover")
 	if code != 0 || !strings.Contains(out, "S-0002 from flaiover: 0 of 5 commits changed them\nno commit on the main branch changed them") {
 		t.Errorf("suggest with no seed commit: %d %q %s", code, out, errOut)
+	}
+}
+
+// I-0469: a story that removes a key touches the file that defines it, and
+// co-change, which counts what changed with that file, lists none of the
+// files that name the key: S-0945's callers. --refs lists every one, in the
+// text and in --json, and leaves out the folders flai writes; with --refs, a
+// story that touches nothing is not refused.
+func TestTouchesSuggestRefsListsTheFilesThatNameWhatAStoryRemoves(t *testing.T) {
+	t.Parallel()
+	if testing.Short() {
+		t.Skip("integration: runs real git")
+	}
+	if _, err := exec.LookPath("git"); err != nil {
+		t.Skip("git not installed")
+	}
+	useConfig(t, filepath.Join(t.TempDir(), "cfg.json"))
+	root := tempProject(t)
+	r := execx.System{}
+	gitRun := func(args ...string) {
+		t.Helper()
+		if out, err := r.Run(root, "git", args...); err != nil {
+			t.Fatalf("git %v: %s %v", args, out, err)
+		}
+	}
+	commit := func(subject string, files map[string]string) {
+		t.Helper()
+		for f, text := range files {
+			_ = os.MkdirAll(filepath.Join(root, filepath.Dir(f)), 0o755)
+			_ = os.WriteFile(filepath.Join(root, f), []byte(text), 0o644)
+		}
+		gitRun("add", "-A")
+		gitRun("commit", "-q", "-m", subject)
+	}
+	gitRun("init", "-q", "-b", "main")
+	gitRun("config", "user.email", "t@t")
+	gitRun("config", "user.name", "t")
+	_ = os.WriteFile(filepath.Join(root, ".gitignore"), []byte(".flai-cache/\n"), 0o644)
+	commit("init", nil)
+	for _, step := range [][]string{{"story", "new", "Remove providers"}, {"story", "new", "Other"}, {"touches", "S-0001", "cli/keys.go"}} {
+		if _, errOut, code := runIn(t, root, step...); code != 0 {
+			t.Fatalf("%v: %s", step, errOut)
+		}
+	}
+	commit("feat: callers", map[string]string{
+		"cli/guard.go":         "if m.providers != nil {}\n",
+		"web/form.ts":          "const providers = [];\n",
+		"design/system/x.md":   "The `providers` map.\n",
+		"cli/other.go":         "providersMap := 1\n",
+		"wip/agents/S-0001.md": "providers\n",
+	})
+	commit("feat: the key", map[string]string{"cli/keys.go": "providers map[string]string\n"})
+	commit("fix: the key", map[string]string{"cli/keys.go": "providers map[string]any\n", "lib/z.go": "z\n"})
+
+	out, errOut, code := runIn(t, root, "touches", "suggest", "S-0001", "--min", "1", "--json")
+	if code != 0 {
+		t.Fatalf("suggest --json: %d %s", code, errOut)
+	}
+	var plain touchesSuggestion
+	if err := json.Unmarshal([]byte(out), &plain); err != nil {
+		t.Fatalf("%v: %s", err, out)
+	}
+	callers := []string{"cli/guard.go", "design/system/x.md", "web/form.ts"}
+	for _, s := range plain.Suggestions.Suggestions {
+		if slices.Contains(callers, s.Path) {
+			t.Errorf("co-change lists the caller %s, so it does not reproduce I-0469: %s", s.Path, out)
+		}
+	}
+	if plain.Refs != nil || strings.Contains(out, `"refs"`) {
+		t.Errorf("suggest without --refs gives refs: %s", out)
+	}
+
+	out, errOut, code = runIn(t, root, "touches", "suggest", "S-0001", "--min", "1", "--refs", "providers", "--refs", "nowhere", "--json")
+	if code != 0 {
+		t.Fatalf("suggest --refs --json: %d %s", code, errOut)
+	}
+	var got touchesSuggestion
+	if err := json.Unmarshal([]byte(out), &got); err != nil {
+		t.Fatalf("%v: %s", err, out)
+	}
+	want := []storygit.Refs{
+		{Word: "providers", Files: []string{"cli/guard.go", "cli/keys.go", "design/system/x.md", "web/form.ts"}},
+		{Word: "nowhere", Files: []string{}},
+	}
+	if !reflect.DeepEqual(got.Refs, want) || !reflect.DeepEqual(got.Suggestions, plain.Suggestions) {
+		t.Errorf("suggest --refs --json:\n got %+v\nwant refs %+v beside %+v", got, want, plain.Suggestions)
+	}
+
+	out, errOut, code = runIn(t, root, "touches", "suggest", "S-1", "--refs", "providers", "--refs", "nowhere")
+	wantOut := "S-0001 from cli/keys.go: 2 of 4 commits changed them\nno other file was changed with them often enough; lower --min to see more\n" +
+		"4 files name providers:\n  cli/guard.go\n  cli/keys.go\n  design/system/x.md\n  web/form.ts\n" +
+		"no tracked file outside the folders flai writes names nowhere\n"
+	if code != 0 || out != wantOut {
+		t.Errorf("suggest --refs:\n got %d %q %s\nwant %q", code, out, errOut, wantOut)
+	}
+
+	out, errOut, code = runIn(t, root, "touches", "suggest", "S-0002", "--refs", "providers")
+	wantOut = "S-0002 touches nothing and no path was given, so nothing changed with it is counted\n" +
+		"4 files name providers:\n  cli/guard.go\n  cli/keys.go\n  design/system/x.md\n  web/form.ts\n"
+	if code != 0 || out != wantOut {
+		t.Errorf("suggest --refs with no seeds:\n got %d %q %s\nwant %q", code, out, errOut, wantOut)
 	}
 }
 

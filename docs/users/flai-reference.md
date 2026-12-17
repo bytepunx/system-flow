@@ -6464,23 +6464,26 @@ Flags:
 
 Subcommands:
 
-- [suggest](#flai-touches-suggest): List files often changed together with a story's touches, from git history
+- [suggest](#flai-touches-suggest): List files often changed together with a story's touches, from git history, and the files that name what it removes
 
 #### flai touches suggest
 
-List files often changed together with a story's touches, from git history.
+List files often changed together with a story's touches, from git history, and the files that name what it removes.
 
 ```text
 flai touches suggest <S-nnnn> [path...] [flags]
 ```
 
-Seeds are the story's touches, its own and those of its tasks not cancelled, and the paths given. Every commit on the main branch that changed a file under a seed counts the other files it changed; flai's own bookkeeping commits and the wip folder are left out. Nothing is written.
+Seeds are the story's touches, its own and those of its tasks not cancelled, and the paths given. Every commit on the main branch that changed a file under a seed counts the other files it changed; flai's own bookkeeping commits and the wip folder are left out.
+
+--refs lists apart, for each word given, every tracked file of the main checkout that names it as a whole word, outside the folders flai writes (wip, and the design folder's digest, analysis, and issues). Give it each key, field, flag, command, type, or function the story removes or renames: the files that name one are its callers, which need not have changed with it, so co-change misses them. With --refs, a story with no touches and no path is not refused: only the files that name the words are listed. Nothing is written.
 
 Examples:
 
 ```bash
 flai touches suggest S-0037
 flai touches suggest S-0037 flai/internal/workitem --min 3 --limit 10
+flai touches suggest S-0037 --refs providers --refs ProviderConfig
 ```
 
 Flags:
@@ -6489,6 +6492,7 @@ Flags:
 |------|---------|
 | `--limit` int | at most this many files; 0 for every one (default `20`) |
 | `--min` int | only files changed in at least this many of the seed commits (default `2`) |
+| `--refs` stringArray | also list the files that name this word: a key, field, flag, command, type, or function the story removes or renames; repeatable |
 
 ### flai unblock
 

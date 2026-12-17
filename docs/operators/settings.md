@@ -577,6 +577,7 @@ Every flag of every flai command, with the commands that take it. What a flag me
 | `--record-issues` | [flai check](../users/flai-reference.md#flai-check), [flai verify](../users/flai-reference.md#flai-verify) |
 | `--ref` | [flai import](../users/flai-reference.md#flai-import), [flai new](../users/flai-reference.md#flai-new), [flai template push](../users/flai-reference.md#flai-template-push), [flai template show](../users/flai-reference.md#flai-template-show), [flai template use](../users/flai-reference.md#flai-template-use), [flai upgrade](../users/flai-reference.md#flai-upgrade) |
 | `--refines` | [flai adr new](../users/flai-reference.md#flai-adr-new) |
+| `--refs` | [flai touches suggest](../users/flai-reference.md#flai-touches-suggest) |
 | `--relock` | [flai upgrade](../users/flai-reference.md#flai-upgrade) |
 | `--remote` | [flai template push](../users/flai-reference.md#flai-template-push) |
 | `--remove` | [flai serve agent harness](../users/flai-reference.md#flai-serve-agent-harness), [flai touches](../users/flai-reference.md#flai-touches) |

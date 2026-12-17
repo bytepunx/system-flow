@@ -183,22 +183,36 @@ type touchesSuggestion struct {
 	ID    string   `json:"id"`
 	Seeds []string `json:"seeds"`
 	planning.Suggestions
+	// Refs are the files that name each word --refs gave, apart from the
+	// co-change list (I-0469).
+	Refs []storygit.Refs `json:"refs,omitempty"`
 }
 
 // newTouchesSuggestCmd lists the files most often changed together with a
 // story's touches and the paths given, from the main branch's history
-// (S-0210). It changes nothing.
+// (S-0210), and with --refs the files that name each word given (I-0469). It
+// changes nothing.
 func newTouchesSuggestCmd(a *app) *cobra.Command {
 	var minCount, limit int
+	var refs []string
 	c := &cobra.Command{
 		Use:   "suggest <S-nnnn> [path...]",
-		Short: "List files often changed together with a story's touches, from git history",
+		Short: "List files often changed together with a story's touches, from git history, and the files that name what it removes",
 		Long: `Seeds are the story's touches, its own and those of its tasks not cancelled,
 and the paths given. Every commit on the main branch that changed a file under a
 seed counts the other files it changed; flai's own bookkeeping commits and the
-wip folder are left out. Nothing is written.`,
+wip folder are left out.
+
+--refs lists apart, for each word given, every tracked file of the main
+checkout that names it as a whole word, outside the folders flai writes (wip,
+and the design folder's digest, analysis, and issues). Give it each key, field,
+flag, command, type, or function the story removes or renames: the files that
+name one are its callers, which need not have changed with it, so co-change
+misses them. With --refs, a story with no touches and no path is not refused:
+only the files that name the words are listed. Nothing is written.`,
 		Example: `  flai touches suggest S-0037
-  flai touches suggest S-0037 flai/internal/workitem --min 3 --limit 10`,
+  flai touches suggest S-0037 flai/internal/workitem --min 3 --limit 10
+  flai touches suggest S-0037 --refs providers --refs ProviderConfig`,
 		Args: cobra.MinimumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			repo, err := a.project()
@@ -216,14 +230,22 @@ wip folder are left out. Nothing is written.`,
 			if err != nil {
 				return err
 			}
-			if len(seeds) == 0 {
-				return fmt.Errorf("%s touches nothing and no path was given; name the paths to start from: flai touches suggest %s <path>", it.ID, it.ID)
+			if len(seeds) == 0 && len(refs) == 0 {
+				return fmt.Errorf("%s touches nothing and no path was given; name the paths to start from, or the names the story removes or renames: flai touches suggest %s <path>, or flai touches suggest %s --refs <name>", it.ID, it.ID, it.ID)
 			}
-			commits, err := storygit.CommitFiles(a.runner, repo)
-			if err != nil {
-				return err
+			res := touchesSuggestion{ID: it.ID, Seeds: seeds}
+			if len(seeds) > 0 {
+				commits, err := storygit.CommitFiles(a.runner, repo)
+				if err != nil {
+					return err
+				}
+				res.Suggestions = planning.CoChanged(commits, seeds, minCount, limit)
 			}
-			res := touchesSuggestion{ID: it.ID, Seeds: seeds, Suggestions: planning.CoChanged(commits, seeds, minCount, limit)}
+			if len(refs) > 0 {
+				if res.Refs, err = storygit.FilesNaming(a.runner, repo, refs); err != nil {
+					return err
+				}
+			}
 			if a.jsonOut {
 				return a.printJSON(res)
 			}
@@ -233,6 +255,7 @@ wip folder are left out. Nothing is written.`,
 	}
 	c.Flags().IntVar(&minCount, "min", 2, "only files changed in at least this many of the seed commits")
 	c.Flags().IntVar(&limit, "limit", 20, "at most this many files; 0 for every one")
+	c.Flags().StringArrayVar(&refs, "refs", nil, "also list the files that name this word: a key, field, flag, command, type, or function the story removes or renames; repeatable")
 	return c
 }
 
@@ -255,8 +278,29 @@ func storySeeds(repo *workitem.Repo, story *workitem.Item, paths []string) ([]st
 }
 
 // printTouchesSuggestion writes a header naming the seeds, then one line per
-// file: its path, its count, and its share of the seed commits.
+// file: its path, its count, and its share of the seed commits; then, for
+// each word --refs gave, a header naming it and the files that name it.
 func printTouchesSuggestion(w io.Writer, res touchesSuggestion) {
+	printCoChanged(w, res)
+	for _, r := range res.Refs {
+		if len(r.Files) == 0 {
+			fmt.Fprintf(w, "no tracked file outside the folders flai writes names %s\n", r.Word)
+			continue
+		}
+		fmt.Fprintf(w, "%d files name %s:\n", len(r.Files), r.Word)
+		for _, f := range r.Files {
+			fmt.Fprintf(w, "  %s\n", f)
+		}
+	}
+}
+
+// printCoChanged writes the co-change part of a suggestion: a header naming
+// the seeds, then one line per file, or a line saying there were no seeds.
+func printCoChanged(w io.Writer, res touchesSuggestion) {
+	if len(res.Seeds) == 0 {
+		fmt.Fprintf(w, "%s touches nothing and no path was given, so nothing changed with it is counted\n", res.ID)
+		return
+	}
 	fmt.Fprintf(w, "%s from %s: %d of %d commits changed them\n", res.ID, strings.Join(res.Seeds, ", "), res.SeedCommits, res.Commits)
 	list := res.Suggestions.Suggestions
 	switch {
