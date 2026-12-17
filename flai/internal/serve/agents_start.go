@@ -77,9 +77,11 @@ type MCPAsker interface {
 // any harness (ADR-0373 § 5), and nothing otherwise, with the addresses the
 // server listens on, host:port, which the run is not handed and the
 // container harness checks (containerReachable). It records the credential's
-// hash on run, never the credential (ADR-0348). It refuses a start that asks
-// while the server is not running at now, saying what to run; now is read,
-// and run changed, only for a start that asks.
+// hash on run, never the credential (ADR-0348). A start that asks while the
+// server is not running at now is an *mcpWait, which says what to run: a
+// start that holds on it waits for the server (holdFor, I-0476), and any
+// other is refused with its words; now is read, and run changed, only for a
+// start that asks.
 func mcpEnv(adapter harness.Adapter, name, root string, run *AgentRun, now func() time.Time, asked bool) (env, addrs []string, err error) {
 	if asker, ok := adapter.(MCPAsker); !asked && (!ok || !asker.MCPOverHTTP()) {
 		return nil, nil, nil
@@ -90,7 +92,7 @@ func mcpEnv(adapter harness.Adapter, name, root string, run *AgentRun, now func(
 	}
 	server, ok := mcpServerAt(repo.CacheDir(), now())
 	if !ok {
-		return nil, nil, fmt.Errorf("harness %s reaches flai's MCP server over HTTP, and the project's is not running: flai host starts it for every project flai serve serves, or run flai mcp start in the project, and start the agent again", name)
+		return nil, nil, &mcpWait{harness: name, cache: repo.CacheDir(), now: now, done: make(chan struct{})}
 	}
 	credential, err := mcphttp.NewCredential()
 	if err != nil {
@@ -98,6 +100,55 @@ func mcpEnv(adapter harness.Adapter, name, root string, run *AgentRun, now func(
 	}
 	run.MCPCredentialHash = mcphttp.CredentialHash(credential)
 	return []string{MCPURLEnv + "=" + server.URL, MCPTokenEnv + "=" + credential}, server.Addrs, nil
+}
+
+// How long a start held for the project's HTTP MCP server waits for it to
+// come up, and how often it looks (I-0476): flai host starts the server a
+// few seconds after it restarts flai serve, 12 to 16 seconds in the
+// instances I-0476 records, so two minutes covers a slow start and still
+// fails a server that does not come.
+const (
+	DefaultMCPWait     = 2 * time.Minute
+	DefaultMCPWaitPoll = time.Second
+)
+
+// mcpWait is a start that waits for the project's HTTP MCP server, which the
+// harness it names reaches flai through, to come up (I-0476): the project's
+// cache folder the server's state is read from, the clock it is read at, and
+// done, closed once the server runs, the wait's bound has passed, or flai
+// serve has stopped (watch). Its error is the refusal of a start that does
+// not wait, as before I-0476.
+type mcpWait struct {
+	harness string
+	cache   string
+	now     func() time.Time
+	done    chan struct{}
+}
+
+// Error says that the server is not running, and what to run.
+func (w *mcpWait) Error() string {
+	return fmt.Sprintf("harness %s reaches flai's MCP server over HTTP, and the project's is not running: flai host starts it for every project flai serve serves, or run flai mcp start in the project, and start the agent again", w.harness)
+}
+
+// watch closes w's done once the server runs, looking every every, or once
+// bound has passed or ctx has ended, whichever comes first.
+func (w *mcpWait) watch(ctx context.Context, every, bound time.Duration) {
+	go func() {
+		defer close(w.done)
+		tick := time.NewTicker(every)
+		defer tick.Stop()
+		limit := time.NewTimer(bound)
+		defer limit.Stop()
+		for !w.passed() {
+			select {
+			case <-ctx.Done():
+				return
+			case <-limit.C:
+				return
+			case <-tick.C:
+			}
+		}
+	}()
 }
 
 // mcpServer is what the HTTP MCP server's state says of where it listens:
@@ -172,8 +223,12 @@ var runMarks = []string{"FLAI_STORY", "FLAI_ROLE", "FLAI_ITEM", "FLAI_FOCUS", "F
 // as the probe has its process recorded on the probe once spawned, and frees
 // the probe when it cannot be made. A container start that finds its agent
 // images missing or stale is held for the image job that makes them
-// (holdImage, S-0751), and counts as started: its run is recorded as
-// waiting for its image, and goes on, or fails, when the job ends.
+// (holdFor, S-0751), and counts as started: its run is recorded as
+// waiting for its image, and goes on, or fails, when the job ends. So is a
+// start whose harness reaches flai's MCP server over HTTP while the
+// project's server is not running yet, as in the seconds after flai host
+// restarts flai serve (I-0476): it goes on once the server runs, or fails
+// past the wait's bound with why it is not running.
 func (l *launcher) start(ctx context.Context, cfg AgentConfig, story readyStory) bool {
 	now := l.now().UTC()
 	name := cfg.Name
@@ -244,11 +299,11 @@ func (l *launcher) start(ctx context.Context, cfg AgentConfig, story readyStory)
 	spec, keys, err := l.startOf(scfg, run, adapter, name, harness.Request{Story: story.ID, Root: l.entry.Root, Project: l.entry.Key, Agent: on.agent, Name: run.Agent, Flai: cfg.Flai,
 		Session: run.Session, Answered: run.Answered, SentBack: story.SentBack, Restart: story.Restart, AutoRestart: auto, AfterLimit: story.AfterLimit, Commit: story.Commit, Started: story.Started, Past: story.Past, Begun: story.Begun,
 		Shares: shares, Formula: formulaOf(l.entry.Root, story), DisabledRoles: l.disabledRoles()})
-	if wait := (*imageWait)(nil); errors.As(err, &wait) {
+	if wait := startWait(nil); errors.As(err, &wait) {
 		if probe {
 			l.budgetRelease(run) // the start that goes on passes the gate again
 		}
-		l.holdImage(ctx, run, wait, l.storyAgain(cfg, story, run, wait.job))
+		l.holdFor(ctx, run, wait, l.storyAgain(cfg, story, run, wait))
 		return true
 	}
 	if err != nil {
@@ -336,20 +391,115 @@ func (l *launcher) startFailed(run *AgentRun, err error, ended string) {
 	appendAgentEvent(l.entry.Root, run, inbox.AgentFailed, run.Why, l.warn)
 }
 
-// imageHold is a start held for its image job (S-0751), a story's or a
-// strategic agent's: its run as recorded while held, the job, again, which
-// makes the same start again once the job has ended, with the job's end for
-// it to go on from (l.imageAfter), and reports whether the budget state held
-// it then, and whether that hold has been logged.
-type imageHold struct {
+// startWait is what a held start waits for (holdFor): its image job
+// (*imageWait, S-0751) or the project's HTTP MCP server (*mcpWait, I-0476).
+// A start's caller matches one with errors.As on a startWait, and holds the
+// start on it.
+type startWait interface {
+	error
+	// Done is closed once the wait is over, whether or not what it waits
+	// for came.
+	Done() <-chan struct{}
+	// passed reports whether what it waits for came: the image job passed,
+	// or the server runs.
+	passed() bool
+	// begin starts, as the hold begins, what closes Done besides flai
+	// serve's own work: nothing for an image job, which its runner ends.
+	begin(ctx context.Context, l *launcher)
+	// mark records run, held by l, as waiting for it, with why.
+	mark(run *AgentRun, l *launcher)
+	// waitedOn names what it waits for, as a sentence says it.
+	waitedOn() string
+	// heldSaid is the line logged as the hold begins.
+	heldSaid() string
+	// said is the fields a line logged of the hold names it by.
+	said() []any
+	// after has l's start, made again once the wait is over, go on from its
+	// end, asking for no second wait, until undo.
+	after(l *launcher) (undo func())
+}
+
+// Done is closed once the image job has ended.
+func (w *imageWait) Done() <-chan struct{} { return w.job.Done() }
+
+// passed reports whether the image job passed.
+func (w *imageWait) passed() bool { return imageJobEnded(w.job) == nil }
+
+// begin starts nothing: the image job's runner ends the job.
+func (w *imageWait) begin(context.Context, *launcher) {}
+
+// mark records run as waiting for its agent image, with the job's id.
+func (w *imageWait) mark(run *AgentRun, _ *launcher) {
+	run.ImageJob, run.ImageHeld, run.Why = w.job.ID(), true, "waiting for its agent image: "+w.Error()
+}
+
+// waitedOn is the image job, by its id.
+func (w *imageWait) waitedOn() string { return "the image job " + w.job.ID() }
+
+// heldSaid is the line logged as a start's hold for its image job begins.
+func (w *imageWait) heldSaid() string { return "agent start waits for its image job" }
+
+// said is the job's id, the image, and the job's log.
+func (w *imageWait) said() []any {
+	return []any{"job_id", w.job.ID(), "image", w.image, "log", w.job.Log()}
+}
+
+// after has the start made again go on from the job's end (containerAllowed).
+func (w *imageWait) after(l *launcher) func() {
+	l.imageAfter = w.job
+	return func() { l.imageAfter = nil }
+}
+
+// Done is closed once the server runs, the wait's bound has passed, or flai
+// serve has stopped.
+func (w *mcpWait) Done() <-chan struct{} { return w.done }
+
+// passed reports whether the server runs now.
+func (w *mcpWait) passed() bool {
+	_, up := mcpServerAt(w.cache, w.now())
+	return up
+}
+
+// begin looks for the server every l.mcpPoll until it runs, l.mcpBound has
+// passed, or ctx has ended.
+func (w *mcpWait) begin(ctx context.Context, l *launcher) { w.watch(ctx, l.mcpPoll, l.mcpBound) }
+
+// mark records run as waiting for the server, saying how long it waits.
+func (w *mcpWait) mark(run *AgentRun, l *launcher) {
+	run.MCPHeld = true
+	run.Why = fmt.Sprintf("waiting for the project's HTTP MCP server, which harness %s reaches flai through, to come up, as flai host starts it after it starts flai serve: the start goes on once it runs, and fails if it is not running within %s", w.harness, l.mcpBound)
+}
+
+// waitedOn is the project's HTTP MCP server.
+func (w *mcpWait) waitedOn() string { return "the project's HTTP MCP server" }
+
+// heldSaid is the line logged as a start's hold for the server begins.
+func (w *mcpWait) heldSaid() string { return "agent start waits for the project's HTTP MCP server" }
+
+// said is the harness that reaches flai through the server.
+func (w *mcpWait) said() []any { return []any{"harness", w.harness, "waits_for", "mcp"} }
+
+// after has the start made again ask for no second wait: mcpEnv refuses it
+// with the wait's words when the server is still not running.
+func (w *mcpWait) after(l *launcher) func() {
+	l.mcpAfter = true
+	return func() { l.mcpAfter = false }
+}
+
+// startHold is a start held for its wait (holdFor), a story's or a strategic
+// agent's: its run as recorded while held, the wait, again, which makes the
+// same start again once the wait is over, with the wait's end for it to go on
+// from (startWait.after), and reports whether the budget state held it then,
+// and whether that hold has been logged.
+type startHold struct {
 	run        AgentRun
-	job        *imageJob
+	wait       startWait
 	again      func(ctx context.Context) (budgetHeld bool)
 	budgetSaid bool
 }
 
-// heldRuns are the runs held for their image jobs in this process, by
-// heldKey: the runs settleOrphans leaves alone.
+// heldRuns are the runs held for their waits in this process, by heldKey:
+// the runs settleOrphans leaves alone.
 var heldRuns sync.Map
 
 // heldKey is the key of run, of the project at root, in heldRuns.
@@ -357,8 +507,8 @@ func heldKey(root string, run *AgentRun) string {
 	return root + "\x00" + run.slot() + "\x00" + run.Started
 }
 
-// heldHere reports whether run, of the project at root, is held for its image
-// job by a start in this process.
+// heldHere reports whether run, of the project at root, is held for its wait
+// by a start in this process.
 func heldHere(root string, run *AgentRun) bool {
 	_, ok := heldRuns.Load(heldKey(root, run))
 	return ok
@@ -387,48 +537,67 @@ func (r *AgentRun) slot() string {
 }
 
 // holdImage holds the start of run, which w says waits for an image job
-// (ADR-0295 §5, S-0751), a story's agent's or a strategic agent's: it
-// records run where its kind's runs are recorded as waiting for its image,
-// ImageHeld, with the job's id, and when the job ends makes the start again
-// with again, off the look or the schedule that made it, so that neither it
-// nor any other project waits for the job (goOnHeld). A start for what a
-// start this launcher holds is for already, such as the orchestrator's or a
-// planner's asked again while it waits, records nothing: the held start goes
-// on for both.
+// (ADR-0295 §5, S-0751), as holdFor holds any wait.
 func (l *launcher) holdImage(ctx context.Context, run *AgentRun, w *imageWait, again func(context.Context) bool) {
+	l.holdFor(ctx, run, w, again)
+}
+
+// holdFor holds the start of run, which w says waits for its image job
+// (ADR-0295 §5, S-0751) or for the project's HTTP MCP server (I-0476), a
+// story's agent's or a strategic agent's: it records run where its kind's
+// runs are recorded as waiting, ImageHeld with the job's id or MCPHeld, and
+// when the wait is over makes the start again with again, off the look or
+// the schedule that made it, so that neither it nor any other project waits
+// for it (goOnHeld). A start for what a start this launcher holds is for
+// already, and still waits for, such as the orchestrator's or a planner's
+// asked again while it waits, records nothing: the held start goes on for
+// both.
+func (l *launcher) holdFor(ctx context.Context, run *AgentRun, w startWait, again func(context.Context) bool) {
 	l.holdsMu.Lock()
-	for _, h := range l.imageHolds {
-		if h.run.slot() == run.slot() {
+	for _, h := range l.holds {
+		if h.run.slot() == run.slot() && !waitOver(h.wait) {
 			l.holdsMu.Unlock()
 			return
 		}
 	}
-	run.ImageJob, run.ImageHeld, run.Why = w.job.ID(), true, "waiting for its agent image: "+w.Error()
+	w.mark(run, l)
 	heldRuns.Store(heldKey(l.entry.Root, run), true)
-	l.imageHolds = append(l.imageHolds, &imageHold{run: *run, job: w.job, again: again})
+	l.holds = append(l.holds, &startHold{run: *run, wait: w, again: again})
 	l.holdsMu.Unlock()
 	l.told(run)
-	l.log("agent start waits for its image job", append(run.containerSaid(), "job_id", w.job.ID(), "image", w.image, "log", w.job.Log())...)
+	l.log(w.heldSaid(), append(run.containerSaid(), w.said()...)...)
+	w.begin(ctx, l)
 	go func() {
 		select {
-		case <-w.job.Done():
+		case <-w.Done():
 		case <-ctx.Done():
 		}
 		l.goOnHeld(ctx)
 	}()
 }
 
-// storyAgain is how a story's start, held for job with its run, is made
-// again (holdImage): as start makes it, unless the job passed and the story
+// waitOver reports whether w is over: its start, made again, may wait anew,
+// as one held for its image job may then wait for the server.
+func waitOver(w startWait) bool {
+	select {
+	case <-w.Done():
+		return true
+	default:
+		return false
+	}
+}
+
+// storyAgain is how a story's start, held for w with its run, is made again
+// (holdFor): as start makes it, unless what it waited for came and the story
 // moved meanwhile, when the run fails, since the start was for the story as
 // it stood; it reports whether the budget state held the start.
-func (l *launcher) storyAgain(cfg AgentConfig, story readyStory, run *AgentRun, job *imageJob) func(context.Context) bool {
+func (l *launcher) storyAgain(cfg AgentConfig, story readyStory, run *AgentRun, w startWait) func(context.Context) bool {
 	status := storyStatus(l.entry.Root, story.ID)
 	return func(ctx context.Context) bool {
-		if now := storyStatus(l.entry.Root, story.ID); imageJobEnded(job) == nil && now != status {
+		if now := storyStatus(l.entry.Root, story.ID); now != status && w.passed() {
 			failed := *run
-			failed.ImageHeld = false
-			l.startFailed(&failed, fmt.Errorf("%s moved from %s to %s while its start waited for the image job %s, which passed, so flai serve did not start its agent: it starts one as it would for any story in %s", story.ID, status, now, job.ID(), now), l.now().UTC().Format(time.RFC3339))
+			failed.ImageHeld, failed.MCPHeld = false, false
+			l.startFailed(&failed, fmt.Errorf("%s moved from %s to %s while its start waited for %s, so flai serve did not start its agent once the wait was over: it starts one as it would for any story in %s", story.ID, status, now, w.waitedOn(), now), l.now().UTC().Format(time.RFC3339))
 			return false
 		}
 		l.start(ctx, cfg, story)
@@ -439,73 +608,69 @@ func (l *launcher) storyAgain(cfg AgentConfig, story readyStory, run *AgentRun, 
 }
 
 // goOnHeld goes on, under the launcher's lock, as a look starts agents,
-// with the starts held for image jobs that have ended (goOnDue).
+// with the held starts whose waits are over (goOnDue).
 func (l *launcher) goOnHeld(ctx context.Context) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	l.goOnDue(ctx)
 }
 
-// goOnDue goes on with each start held for an image job that has ended, in
-// the order they were held, or with every one once ctx, flai serve's, has
-// ended; one the budget state then holds stays held, and is made again at
-// the next look. The launcher's lock is held.
+// goOnDue goes on with each held start whose wait is over, in the order they
+// were held, or with every one once ctx, flai serve's, has ended; one the
+// budget state then holds stays held, and is made again at the next look.
+// The launcher's lock is held.
 func (l *launcher) goOnDue(ctx context.Context) {
 	l.holdsMu.Lock()
-	held := l.imageHolds
+	held := l.holds
 	l.holdsMu.Unlock()
-	var kept []*imageHold
+	var kept []*startHold
 	for _, h := range held {
-		due := ctx.Err() != nil
-		select {
-		case <-h.job.Done():
-			due = true
-		default:
-		}
+		due := ctx.Err() != nil || waitOver(h.wait)
 		if !due || l.goOn(ctx, h) {
 			kept = append(kept, h)
 		}
 	}
 	l.holdsMu.Lock()
-	l.imageHolds = append(kept, l.imageHolds[len(held):]...)
+	l.holds = append(kept, l.holds[len(held):]...)
 	l.holdsMu.Unlock()
 }
 
-// goOn makes h, a start held for its image job, again once the job has ended
-// or ctx has, the job's end in l.imageAfter: the start goes on when the job
-// passed, its gate and checks made again, and fails with the job's cause,
-// its failing step, and its log when the job failed, or with why when flai
-// serve stopped first. It reports whether the budget state held it, so that
-// it stays held. A run that another start or the operator's stop has
-// replaced since is left as it is. The held run, once the start made again
-// has replaced it, is kept among no past runs, since it never ran: put
-// leaves it out in the write that records the start (keep, S-0795); a start
-// that recorded nothing fails it, so that no run stays held with no start to
-// go on.
-func (l *launcher) goOn(ctx context.Context, h *imageHold) (budgetHeld bool) {
-	said := h.run.containerSaid()
+// goOn makes h, a held start, again once its wait is over or ctx has ended,
+// going on from the wait's end (startWait.after): a start held for its image
+// job goes on when the job passed, its gate and checks made again, and fails
+// with the job's cause, its failing step, and its log when the job failed,
+// or with why when flai serve stopped first; one held for the project's HTTP
+// MCP server goes on when it runs, and fails with why it is not running
+// otherwise. It reports whether the budget state held it, so that it stays
+// held. A run that another start or the operator's stop has replaced since is
+// left as it is. The held run, once the start made again has replaced it, is
+// kept among no past runs, since it never ran: put leaves it out in the write
+// that records the start (keep, S-0795); a start that recorded nothing fails
+// it, so that no run stays held with no start to go on.
+func (l *launcher) goOn(ctx context.Context, h *startHold) (budgetHeld bool) {
+	said := append(h.run.containerSaid(), h.wait.said()...)
 	st := l.dir.AgentStates()[l.entry.Root]
-	if cur := st.of(&h.run); !cur.same(&h.run) || !cur.imageHeld() {
+	if cur := st.of(&h.run); !cur.same(&h.run) || !cur.startHeld() {
 		heldRuns.Delete(heldKey(l.entry.Root, &h.run))
-		l.log("held agent start dropped: its run was replaced or stopped", append(said, "job_id", h.job.ID())...)
+		l.log("held agent start dropped: its run was replaced or stopped", said...)
 		return false
 	}
-	l.imageAfter = h.job
+	undo := h.wait.after(l)
 	budgetHeld = h.again(ctx)
-	l.imageAfter = nil
+	undo()
 	if budgetHeld {
 		if !h.budgetSaid {
 			h.budgetSaid = true
-			l.log("held agent start waits for the budget state", append(said, "job_id", h.job.ID())...)
+			l.log("held agent start waits for the budget state", said...)
 		}
 		return true
 	}
 	heldRuns.Delete(heldKey(l.entry.Root, &h.run))
 	l.dir.updateAgent(l.entry.Root, func(s *AgentState) {
-		if cur := s.of(&h.run); cur.same(&h.run) && cur.imageHeld() {
+		if cur := s.of(&h.run); cur.same(&h.run) && cur.startHeld() {
 			failed := *cur
-			failed.ImageHeld, failed.Ended, failed.Outcome = false, l.now().UTC().Format(time.RFC3339), OutcomeFailed
-			failed.Error = fmt.Sprintf("flai serve did not make the start once the image job %s ended", h.job.ID())
+			failed.ImageHeld, failed.MCPHeld, failed.Ended, failed.Outcome = false, false, l.now().UTC().Format(time.RFC3339), OutcomeFailed
+			failed.Error = fmt.Sprintf("flai serve did not make the start once its wait for %s ended", h.wait.waitedOn())
 			failed.Why = "could not be started: " + failed.Error
 			s.put(&failed)
 		}
@@ -513,21 +678,27 @@ func (l *launcher) goOn(ctx context.Context, h *imageHold) (budgetHeld bool) {
 	return false
 }
 
-// heldOrphan fails run, a run recorded as waiting for its image job that no
-// start in this process holds, as after flai serve was restarted while it
-// waited (S-0751): a story's as a start that failed, journalled; a strategic
-// agent's recorded so, so that its role starts again at its next reason.
+// heldOrphan fails run, a run recorded as waiting for its image job or for
+// the project's HTTP MCP server that no start in this process holds, as
+// after flai serve was restarted while it waited (S-0751, I-0476): a story's
+// as a start that failed, journalled; a strategic agent's recorded so, so
+// that its role starts again at its next reason.
 func (l *launcher) heldOrphan(run *AgentRun) {
 	failed := *run
-	failed.ImageHeld = false
+	failed.ImageHeld, failed.MCPHeld = false, false
 	err := fmt.Errorf("its start waited for the image job %s, and the flai serve that held it stopped before it went on: start the agent again, which asks for another job if the images are still missing or stale", run.ImageJob)
+	said := append(run.containerSaid(), "job_id", run.ImageJob)
+	if run.mcpHeld() {
+		err = errors.New("its start waited for the project's HTTP MCP server, which its harness reaches flai through, and the flai serve that held it stopped before it went on: start the agent again")
+		said = append(run.containerSaid(), "waits_for", "mcp")
+	}
 	if run.Story != "" {
 		l.startFailed(&failed, fmt.Errorf("%w (flai serve agent restart %s)", err, run.Story), l.now().UTC().Format(time.RFC3339))
 		return
 	}
 	failed.Error, failed.Ended, failed.Outcome, failed.Why = err.Error(), l.now().UTC().Format(time.RFC3339), OutcomeFailed, "could not be started: "+err.Error()
 	l.told(&failed)
-	l.warn("held agent start failed: the flai serve that held it stopped", append(run.containerSaid(), "job_id", run.ImageJob)...)
+	l.warn("held agent start failed: the flai serve that held it stopped", said...)
 }
 
 // storyStatus is the status of story in the project at root, "" when it
@@ -634,7 +805,10 @@ func (r *AgentRun) startedSaid() string {
 // (refuseRetiredProvider), with the
 // project's HTTP MCP server's URL and the run's credential when the adapter
 // asks for them, the credential's hash recorded on run (mcpEnv, S-0506,
-// ADR-0348), the URL's host the container's own name for the host
+// ADR-0348), an *mcpWait while that server is not running yet in flai
+// serve's run, which the start holds on (holdFor, I-0476), and its refusal
+// outside that run or once the start's wait for it is over, the URL's host
+// the container's own name for the host
 // when the container harness's network is not the host's (S-0508), and the
 // container's image the project's layer when its manifest names one
 // (containerImageHost, S-0510), but for a strategic agent, which runs on the
@@ -710,6 +884,11 @@ func (l *launcher) startOf(cfg AgentConfig, run *AgentRun, adapter harness.Adapt
 	// A start request that names the MCP URL's variable, an assistant's
 	// turn's, reaches the HTTP server whatever its adapter (ADR-0373 § 5).
 	mcp, listens, err := mcpEnv(adapter, name, l.entry.Root, run, l.now, req.MCPURLEnv != "")
+	if w := (*mcpWait)(nil); errors.As(err, &w) && (l.mcpBound <= 0 || l.mcpAfter) {
+		// outside flai serve's run, or made again once its wait for the
+		// server was over: refused, as before I-0476, asking for no wait
+		err = errors.New(w.Error())
+	}
 	if err != nil {
 		return harness.Start{}, nil, err
 	}

@@ -428,6 +428,12 @@ type AgentRun struct {
 	// needed no job; ImageJob stays on the run that went on, or failed.
 	ImageJob  string `json:"image_job,omitempty"`
 	ImageHeld bool   `json:"image_held,omitempty"`
+	// MCPHeld marks a run whose start waits for the project's HTTP MCP
+	// server, which its harness reaches flai through, to come up, as in the
+	// seconds after flai host restarts flai serve (I-0476): it has no
+	// process yet, and goes on once the server runs, or fails past the wait's
+	// bound with why the server is not running (mcpWait).
+	MCPHeld bool `json:"mcp_held,omitempty"`
 	// MCPCredentialHash is the hash, mcphttp.CredentialHash, of the credential
 	// flai serve made for this start and handed the run in MCPTokenEnv, which
 	// binds a caller of the HTTP MCP server that presents it to this run;
@@ -440,6 +446,29 @@ type AgentRun struct {
 // ended, not refused, and with no process yet.
 func (r *AgentRun) imageHeld() bool {
 	return r != nil && r.ImageHeld && r.Ended == "" && r.Error == "" && r.PID == 0
+}
+
+// mcpHeld is a run whose start waits for the project's HTTP MCP server
+// (I-0476): not ended, not refused, and with no process yet.
+func (r *AgentRun) mcpHeld() bool {
+	return r != nil && r.MCPHeld && r.Ended == "" && r.Error == "" && r.PID == 0
+}
+
+// startHeld is a run whose start is held, for its image job or for the
+// project's HTTP MCP server (holdFor): it has its agent, as one started has,
+// and no process yet.
+func (r *AgentRun) startHeld() bool {
+	return r.imageHeld() || r.mcpHeld()
+}
+
+// heldFor is what r's held start waits for, and when it goes on, as a
+// reader is told it: the image job that makes its agent images, or the
+// project's HTTP MCP server.
+func (r *AgentRun) heldFor() string {
+	if r.mcpHeld() {
+		return "the project's HTTP MCP server, which its harness reaches flai through, and starts once it runs"
+	}
+	return "the image job " + r.ImageJob + " that makes its agent images, and starts once it passes"
 }
 
 // same says whether r and o are one run: the same start of the same

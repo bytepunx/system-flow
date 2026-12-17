@@ -53,7 +53,7 @@ func Stop(o Options, e Entry, story string) (*AgentRun, error) {
 	switch {
 	case run == nil:
 		return nil, refused("flai serve has started no agent for %s, so there is none to stop", it.ID)
-	case run.live(), run.Outcome == OutcomeAsked, run.imageHeld():
+	case run.live(), run.Outcome == OutcomeAsked, run.startHeld():
 	default:
 		return nil, refused("%s's agent is not running: it ended %s, %s", it.ID, run.Ended, outcomeOf(run))
 	}
@@ -69,9 +69,10 @@ func Stop(o Options, e Entry, story string) (*AgentRun, error) {
 	o.Dir.updateAgent(e.Root, func(s *AgentState) {
 		if cur := s.Stories[it.ID]; cur.same(run) {
 			marked := *cur
-			// a start held for its image job is left by the start made
-			// again once the job ends (S-0751)
-			marked.Stopped, marked.ImageHeld = at, false
+			// a start held for its image job or the project's HTTP MCP
+			// server is left by the start made again once the wait is over
+			// (S-0751, I-0476)
+			marked.Stopped, marked.ImageHeld, marked.MCPHeld = at, false, false
 			s.put(&marked)
 		}
 	})
@@ -104,7 +105,7 @@ func Stop(o Options, e Entry, story string) (*AgentRun, error) {
 		// the serving flai recorded the end as this stop, and told it
 		told = cur.Outcome == OutcomeStopped
 		ended := *cur
-		ended.Stopped, ended.ImageHeld = at, false
+		ended.Stopped, ended.ImageHeld, ended.MCPHeld = at, false, false
 		if ended.Ended == "" {
 			ended.Ended = now().UTC().Format(time.RFC3339)
 		}
@@ -117,6 +118,8 @@ func Stop(o Options, e Entry, story string) (*AgentRun, error) {
 	}
 	what := "recorded it as stopped: it was " + run.awaits() + ", and is not started again when that comes"
 	switch {
+	case run.mcpHeld():
+		what = "recorded it as stopped: its start was waiting for the project's HTTP MCP server, and is not made when the server runs"
 	case run.imageHeld():
 		what = "recorded it as stopped: its start was waiting for the image job " + run.ImageJob + ", and is not made when the job ends"
 	case killed:

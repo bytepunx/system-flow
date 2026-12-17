@@ -93,15 +93,25 @@ type launcher struct {
 	// nil, outside flai serve's run, asks for none, and such a start is
 	// refused as before.
 	imageJobs *imageJobRunner
-	// imageHolds are the starts, of story agents and strategic ones, this
-	// launcher holds for their image jobs, in the order they were held, which
-	// is the order they go on in (holdImage, S-0751); holdsMu guards them.
-	// imageAfter is the job whose end the start being made again goes on
-	// from, under the launcher's lock, nil otherwise: it asks for no other
-	// job (containerAllowed).
+	// holds are the starts, of story agents and strategic ones, this
+	// launcher holds for their image jobs (S-0751) or for the project's HTTP
+	// MCP server (I-0476), in the order they were held, which is the order
+	// they go on in (holdFor); holdsMu guards them. imageAfter is the job
+	// whose end the start being made again goes on from, under the
+	// launcher's lock, nil otherwise: it asks for no other job
+	// (containerAllowed); mcpAfter says the start being made again went on
+	// from its wait for the server, and asks for no other (startOf).
 	holdsMu    sync.Mutex
-	imageHolds []*imageHold
+	holds      []*startHold
 	imageAfter *imageJob
+	mcpAfter   bool
+	// mcpBound is how long a start waits for the project's HTTP MCP server
+	// to come up, looking every mcpPoll (mcpWait, I-0476): DefaultMCPWait and
+	// DefaultMCPWaitPoll in flai serve's run, whose process stays to make the
+	// held start again, as its image jobs say; zero outside it, where such a
+	// start is refused at once, as before.
+	mcpBound time.Duration
+	mcpPoll  time.Duration
 	// checks is Options.Checks, the project's checks setting, which reads
 	// the host configuration again at each call; the look asks it whether
 	// the host holds a host-wide checks list (ADR-0341 §4). Nil keeps no
@@ -146,14 +156,21 @@ func (l *launcher) ended(run *AgentRun) (first bool) {
 	return first
 }
 
+// newLauncher is the launcher of the project e for o; in flai serve's run,
+// which o's image jobs mark, it holds a start for the project's HTTP MCP
+// server for DefaultMCPWait (I-0476).
 func newLauncher(o Options, e Entry) *launcher {
-	return &launcher{dir: o.Dir, entry: e, config: o.Agent, record: o.Host.Record, now: o.Now, waiting: map[int]bool{}, again: make(chan struct{}, 1), git: gitOf(o), docker: dockerOf(o), imageCheck: o.imageCheck, notify: o.Notify, imageJobs: o.imageJobs, flow: o.Workflow, checks: o.Checks,
+	l := &launcher{dir: o.Dir, entry: e, config: o.Agent, record: o.Host.Record, now: o.Now, waiting: map[int]bool{}, again: make(chan struct{}, 1), git: gitOf(o), docker: dockerOf(o), imageCheck: o.imageCheck, notify: o.Notify, imageJobs: o.imageJobs, flow: o.Workflow, checks: o.Checks,
 		log: func(msg string, args ...any) {
 			o.Logger.Info(msg, append([]any{"component", "serve", "project", e.Key}, args...)...)
 		},
 		warn: func(msg string, args ...any) {
 			o.Logger.Warn(msg, append([]any{"component", "serve", "project", e.Key}, args...)...)
 		}}
+	if o.imageJobs != nil {
+		l.mcpBound, l.mcpPoll = DefaultMCPWait, DefaultMCPWaitPoll
+	}
+	return l
 }
 
 // readyStory is a story in ready, as the launcher needs it.
@@ -709,8 +726,9 @@ func (l *launcher) look(ctx context.Context, _ bool) {
 	// restart from starting a story twice is its run in serve/agents.json,
 	// not what happened to be ready when flai serve began (S-0112).
 	l.settleOrphans()
-	// a start held for its image job that the budget state held once the
-	// job ended is made again (S-0751)
+	// a start held for its image job (S-0751) or the project's HTTP MCP
+	// server (I-0476) that the budget state held once the wait was over is
+	// made again
 	l.goOnDue(ctx)
 	l.measureDone(l.dir.AgentStates()[l.entry.Root])
 	l.resolveAcceptSentBack(repo)
@@ -761,12 +779,13 @@ func (l *launcher) look(ctx context.Context, _ bool) {
 		case run.live():
 			reserved++ // started, and not in progress yet: it has its agent
 			holds.Open(s.item, agentStarted)
-		case run.imageHeld():
-			// started, and waiting for its image job to go on (S-0751): it
-			// has its agent, as one started has
+		case run.startHeld():
+			// started, and waiting for its image job (S-0751) or the
+			// project's HTTP MCP server (I-0476) to go on: it has its agent,
+			// as one started has
 			reserved++
 			holds.Open(s.item, agentStarted)
-			sk.add(s.ID+"'s agent waits for the image job "+run.ImageJob+" that makes its agent images, and starts once it passes", s)
+			sk.add(s.ID+"'s agent waits for "+run.heldFor(), s)
 		case harness.Elsewhere(s.Agent):
 			// its agent runs elsewhere, which no command on the host changes,
 			// and is no failure (ADR-0242)
@@ -956,12 +975,13 @@ func (s AgentState) strategicRuns() []*AgentRun {
 // activity logged (S-0208), and so are the orchestrator's (S-0218), the
 // analyzer's (S-0223), the curator's (S-0431), and each defined role's
 // (S-0417). A run, a story's or a strategic agent's, whose start waits for
-// an image job that no start in this flai serve holds, as after a restart
-// while it waited, fails (heldOrphan, S-0751).
+// an image job or the project's HTTP MCP server and that no start in this
+// flai serve holds, as after a restart while it waited, fails (heldOrphan,
+// S-0751, I-0476).
 func (l *launcher) settleOrphans() {
 	st := l.dir.AgentStates()[l.entry.Root]
 	for _, run := range st.Stories {
-		if run.imageHeld() && !heldHere(l.entry.Root, run) {
+		if run.startHeld() && !heldHere(l.entry.Root, run) {
 			l.heldOrphan(run)
 			continue
 		}
@@ -981,7 +1001,7 @@ func (l *launcher) settleOrphans() {
 		l.planEnded(run, nil)
 	}
 	for _, run := range st.strategicRuns() {
-		if run.imageHeld() && !heldHere(l.entry.Root, run) {
+		if run.startHeld() && !heldHere(l.entry.Root, run) {
 			l.heldOrphan(run)
 		}
 	}

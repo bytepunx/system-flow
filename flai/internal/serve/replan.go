@@ -364,7 +364,7 @@ func (r *replanner) replan(repo *workitem.Repo, items []*workitem.Item, board *w
 // it, and the next look tries it again (S-0534); it is logged once per state.
 func (r *replanner) drain(ctx context.Context, byID map[string]*workitem.Item) {
 	st := r.o.Dir.AgentStates()[r.e.Root]
-	if run := st.Plans[r.started]; r.started != "" && (run.running() || run.imageHeld()) {
+	if run := st.Plans[r.started]; r.started != "" && (run.running() || run.startHeld()) {
 		return
 	}
 	r.started = ""

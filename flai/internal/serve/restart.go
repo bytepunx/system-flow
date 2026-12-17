@@ -150,6 +150,8 @@ func Restart(ctx context.Context, o Options, e Entry, story string) (*AgentRun, 
 		return nil, refused("%s's agent is running (pid %d, started %s)", it.ID, run.PID, run.Started)
 	case run.Outcome == OutcomeAsked:
 		return nil, refused("%s's agent is %s; flai serve starts it again when that comes", it.ID, run.awaits())
+	case run.mcpHeld():
+		return nil, refused("%s's agent's start waits for the project's HTTP MCP server, which its harness reaches flai through: flai serve starts the agent once the server runs; stop it with flai serve agent stop %s to start it otherwise", it.ID, it.ID)
 	case run.imageHeld():
 		return nil, refused("%s's agent's start waits for the image job %s, which makes its agent images, its log %s: flai serve starts the agent once the job passes; stop it with flai serve agent stop %s to start it otherwise", it.ID, run.ImageJob, filepath.Join(o.Dir.imageJobsDir(), run.ImageJob+imageJobLogSuffix), it.ID)
 	case run.Queued != "" && pullable:
