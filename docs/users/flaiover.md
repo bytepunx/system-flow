@@ -36,7 +36,7 @@ The nav rail lists six groups. Each page is a section below.
 
 | Group | Pages |
 |-------|-------|
-| Flow | [Board](#board), [Assistant](#assistant), [Inbox](#inbox) (with the number of things that need you), Issues, which opens the issues' summary in [Docs](#docs), [Charts](#charts) (which opens to list the charts), and Workflow, still to come and marked soon |
+| Flow | [Board](#board), [Assistant](#assistant), [Inbox](#inbox) (with the number of things that need you), Issues, which opens the issues' summary in [Docs](#docs), [Formulas](#formulas), [Charts](#charts) (which opens to list the charts), and Workflow, still to come and marked soon |
 | Agents | Orchestration (the [Orchestrator](#orchestrator)), Planning (the [Planner](#planner)), Analysis (the [Analyzer](#analyzer)), [Activity](#activity), [Threads](#threads), [Messages](#messages) |
 | Design | System (the [Design system](#design-system)), [Components](#components) |
 | Ops | [Klusters](#klusters), [Deployments](#deployments), [Agent images](#agent-images), [Tests](#tests) |
@@ -376,6 +376,20 @@ When `flai serve` started an agent for the story, the card also shows the agent'
 **Stop** is beside an agent that runs, or that ended waiting for an answer or another story's agent's reply, once the operator has turned on the `agent` host action. It asks first, and says what stopping does: the agent's process and everything it started end at once, and cannot be resumed; an agent waiting for an answer is not started again when the answer comes; the story's worktree keeps what the agent changed, committed or not; and the story stays where it is, with no agent, until you press **Retry** on its page or move it back to ready. Only **Stop the agent** in that dialog stops it. The agent then reads as stopped by the operator, with the red cross. If flai refuses, for an agent that has already ended, the dialog says why.
 
 **The orchestrator.** When the operator has turned on the `orchestrate` host action (`flai serve enable orchestrate`), `flai serve` runs the project's orchestrator, and its newest run has a card above the stories: what it is doing (working, or stopped by the operator, ended, or failed, and why), its agent, harness, and model, its session, and when it started and ended, with its stream window, open while it runs. A run that could not be started says why and has no window. The page reads it again when the orchestrator starts or ends. Its decisions, its runs, and **Stop** and **Start** are on the [Orchestrator](#orchestrator) page.
+
+## Formulas
+
+Formulas runs the project's formulas, the processes written down as files under `design/workflows/formulas/` ([A story from a formula](flai.md#a-story-from-a-formula)). Find it in the rail's Flow group, after Issues, at `/formulas`.
+
+- **Each formula** shows its title, its name, its nature, its description, and its steps in order, each with what it runs.
+- **Its inputs.** The form has a field for each input, with its description below it. `required` marks an input with no default. An input's default shows in its empty field. A field you leave empty is not sent: flai uses the default, or refuses a required input left out.
+- **Epic**, optional, puts the story under the epic you name, such as `E-0007`.
+- **Make it ready**, off by default, makes the story in ready rather than the backlog, so `flai serve` starts its story's agent.
+- **Run** makes one story from the formula, with one task per step, in the backlog unless you chose Make it ready, committed with the dashboard's trailer. The page then links the story and each task, with its step. When flai refuses, such as for a required input left out, the page shows flai's words.
+- **A formula with a finding** from `flai check` shows the findings, and its form is disabled: it cannot be run until its file is put right, through a story you accept.
+- **A formula file that does not load** is listed above the formulas, with its path, its line, and why.
+
+Run works when the dashboard can write, and needs no host action: the `formula` host action is for the runs `flai serve` makes on a formula's schedule ([The formula host action](../operators/index.md#the-formula-host-action-a-formula-on-its-schedule-s-0422)). Your flai on the host needs to be as new as the dashboard for this page; with an older one, the page says to upgrade it.
 
 ## A role's page
 
