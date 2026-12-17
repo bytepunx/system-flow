@@ -6,7 +6,7 @@ title: Nothing starts flai host and the dashboard again after the machine restar
 status: ready
 owner: alex
 created: 2026-12-17T08:26:28Z
-updated: 2026-12-17T10:12:30Z
+updated: 2026-12-17T11:28:55Z
 transitions:
   - to: ready
     at: 2026-12-17T08:38:05Z
@@ -44,10 +44,10 @@ cost_of_delay:
   at: 2026-12-17T08:37:28Z
 forecast:
   duration: 1h30m
-  delivery: 2026-12-17T14:29:00Z
-  basis: "Its own forecast of 1h30m; 4th in the pull order with an in-progress limit of 2, behind S-0981, S-0991, S-0988, S-0992 and S-0993."
+  delivery: 2026-12-17T14:21:00Z
+  basis: "Its own forecast of 1h30m; 2nd in the pull order with an in-progress limit of 2, behind S-0988, S-0992 and S-0993."
   by: flai
-  at: 2026-12-17T10:12:30Z
+  at: 2026-12-17T11:28:55Z
 finalized:
   by: system-flow
   at: 2026-12-17T08:37:55Z
