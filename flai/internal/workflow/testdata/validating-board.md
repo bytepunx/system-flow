@@ -7,7 +7,7 @@ states:
   - {name: ready, kind: queue, order: true, limit: true}
   - {name: in-progress, kind: active, limit: true}
   - {name: review, kind: waiting, limit: true}
-  - {name: validating, title: Validating, kind: waiting, limit: true, runs: {kluster: [deploy, checks]}}
+  - {name: validating, title: Validating, kind: waiting, limit: true, runs: {suites: [integration, smoke], kluster: [deploy, checks]}}
   - {name: done, kind: accepted}
   - {name: cancelled, kind: cancelled}
 transitions:
@@ -40,6 +40,6 @@ timers:
 
 # Board
 
-The baseline board with ADR-0394's validating lane after `review`: `validating`, of the waiting kind, with a WIP limit, is the only state a story's or an epic's acceptance leaves from. Stories and epics move from `review` into it; a story only as flai serve or the operator moves it. Each of `review` and `validating` sends a story back to `in-progress`, `validating` returns a story to `review` with no effect, and both go to `cancelled` as a parent's cancellation takes them along. Tasks still go from `review` to `done` as the baseline has them. The cluster's deploy and checks run on entry into `validating`, not `review`, as ADR-0394 §1 places them.
+The baseline board with ADR-0394's validating lane after `review`: `validating`, of the waiting kind, with a WIP limit, is the only state a story's or an epic's acceptance leaves from. Stories and epics move from `review` into it; a story only as flai serve or the operator moves it. Each of `review` and `validating` sends a story back to `in-progress`, `validating` returns a story to `review` with no effect, and both go to `cancelled` as a parent's cancellation takes them along. Tasks still go from `review` to `done` as the baseline has them. The `integration` and `smoke` suites and the cluster's deploy and checks run on entry into `validating`, not `review`, as ADR-0394 §1 places them.
 
-S-1011's tests load this file, with `workflow.Parse` or `workflow.Load` from a project whose `design/workflows/board.md` it is, to show that flai reads the state the acceptance leaves from by its role: a story in `review` waits for its approval and is neither rebased nor resolved, and one in `validating` is.
+S-1011's tests load this file, with `workflow.Parse` or `workflow.Load` from a project whose `design/workflows/board.md` it is, to show that flai reads the state the acceptance leaves from by its role: a story in `review` waits for its approval and is neither rebased nor resolved, and one in `validating` is. S-1012's tests read the lane from it by its role (`Workflow.Lane`): `validating`, entered from `review`.
