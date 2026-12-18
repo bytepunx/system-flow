@@ -7,7 +7,7 @@ status: backlog
 parent: E-0040
 owner: alex
 created: 2026-12-17T21:07:13Z
-updated: 2026-12-17T22:22:04Z
+updated: 2026-12-18T01:36:08Z
 transitions: []
 tags: [cli, template, conventions]
 topics: [cli, template, conventions]
@@ -45,10 +45,10 @@ usage:
 draft: true
 forecast:
   duration: 45m
-  delivery: 2026-12-18T01:34:00Z
-  basis: "Adjusted from flai forecast's 21m (size 12, 101 s per unit over 6 stories): the ADR settles as much as ADR-0207 or ADR-0301, which took S-0736 45m, and the operator's answers mid-story mean a rewrite; delivery is flai forecast's 01:10 moved by the 24m added."
-  by: planner-S-0997
-  at: 2026-12-17T22:22:04Z
+  delivery: 2026-12-18T16:20:00Z
+  basis: "Its own forecast of 45m; 4th in the pull order with an in-progress limit of 2, behind S-1008, S-1009, S-1011 and S-0241."
+  by: flai
+  at: 2026-12-18T01:36:08Z
 ---
 # S-0997 An ADR makes the story's agent and its sub-agents built-in role files, and settles the epic's six choices with the operator
 

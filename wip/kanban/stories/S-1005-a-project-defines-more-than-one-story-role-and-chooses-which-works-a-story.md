@@ -7,7 +7,7 @@ status: backlog
 parent: E-0040
 owner: alex
 created: 2026-12-17T21:09:58Z
-updated: 2026-12-17T23:32:52Z
+updated: 2026-12-18T01:36:08Z
 transitions: []
 tags: [cli, dashboard, template]
 topics: [cli, dashboard, template, go]
@@ -46,10 +46,10 @@ usage:
 draft: true
 forecast:
   duration: 1h30m
-  delivery: 2026-12-18T13:25:00Z
-  basis: "flai forecast: 117 s per unit of size over 184 done feature stories on claude-opus-5-5 in the large band, times size 52, giving 1h42m; lowered to 1h30m because eleven of the 47 touches are one-line additions to a field list, a type, or a test."
-  by: planner-S-1005
-  at: 2026-12-17T23:32:52Z
+  delivery: 2026-12-19T00:12:00Z
+  basis: "Its own forecast of 1h30m; 12th in the pull order with an in-progress limit of 2, behind S-1008, S-1009, S-1011, S-0241, S-0997, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003 and S-1004."
+  by: flai
+  at: 2026-12-18T01:36:08Z
 ---
 # S-1005 A project defines more than one story role and chooses which works a story, shown in flai role list, item_get, and the dashboard
 

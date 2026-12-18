@@ -7,7 +7,7 @@ status: ready
 parent: E-0041
 owner: alex
 created: 2026-12-17T21:56:41Z
-updated: 2026-12-18T00:27:18Z
+updated: 2026-12-18T01:36:08Z
 transitions:
   - to: ready
     at: 2026-12-18T00:27:18Z
@@ -48,10 +48,10 @@ usage:
           cost: 0.6536
 forecast:
   duration: 2h
-  delivery: 2026-12-18T23:39:00Z
-  basis: "flai forecast's 40m (117 s per unit, size 20: 8 criteria, 12 touches) raised to 2h: S-0404, the closest story (an ADR, a metrics.md section, a flai stats section, and a chart from one event log), took 1h14m of agent time; S-1009 reads four sources with per-story attribution, adds a stories table, and runs a baseline over the host's history. Delivery is flai forecast's 22:19Z plus the 1h20m added."
-  by: planner-S-1009
-  at: 2026-12-18T00:01:45Z
+  delivery: 2026-12-18T10:37:00Z
+  basis: "Its own forecast of 2h; 1st in the pull order with an in-progress limit of 2, behind S-1008."
+  by: flai
+  at: 2026-12-18T01:36:08Z
 finalized:
   by: alex
   at: 2026-12-18T00:27:10Z

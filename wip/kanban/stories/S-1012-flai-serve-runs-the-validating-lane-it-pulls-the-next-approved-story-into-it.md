@@ -7,7 +7,7 @@ status: backlog
 parent: E-0041
 owner: alex
 created: 2026-12-17T21:57:16Z
-updated: 2026-12-18T00:24:14Z
+updated: 2026-12-18T01:36:08Z
 transitions: []
 tags: [cli]
 topics: [workflow, merge-queue, acceptance, metrics]
@@ -52,10 +52,10 @@ usage:
 draft: true
 forecast:
   duration: 3h
-  delivery: 2026-12-19T03:18:00Z
-  basis: "flai forecast's 1h13m (117 s per unit over 184 done feature stories, size 37: 8 criteria, 29 touches) raised to 3h: eight tasks in five layers across workflow, serve, cmd, preview, and mergequeue; the state job gains a landing and a main-moved restart it has no part of today, flai accept a landing option beside --batch, and the close-out of a flai/ change runs integration and smoke, about 13 minutes; S-1009, of smaller scope, is forecast at 2h. Delivery is flai forecast's 01:31Z plus the 1h47m added."
-  by: planner-S-1012
-  at: 2026-12-18T00:21:48Z
+  delivery: 2026-12-19T03:24:00Z
+  basis: "Its own forecast of 3h; 15th in the pull order with an in-progress limit of 2, behind S-1008, S-1009, S-1011, S-0241, S-0997, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004, S-1005, S-1006 and S-1007."
+  by: flai
+  at: 2026-12-18T01:36:08Z
 ---
 # S-1012 flai serve runs the validating lane: it pulls the next approved story into it within its limit, rebases and verifies it once, and lands it on a pass
 

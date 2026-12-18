@@ -7,7 +7,7 @@ status: backlog
 parent: E-0040
 owner: alex
 created: 2026-12-17T21:09:13Z
-updated: 2026-12-17T22:56:11Z
+updated: 2026-12-18T01:36:08Z
 transitions: []
 tags: [cli, template, conventions]
 topics: [cli, template, conventions, go]
@@ -46,10 +46,10 @@ usage:
 draft: true
 forecast:
   duration: 1h45m
-  delivery: 2026-12-18T10:53:00Z
-  basis: "Adjusted from flai forecast's 1h27m (size 44): moving the story agent's and sub-agents' rules from the guard's Go tables to role files, with every verdict across some 35 guard test files unchanged, is slower than the size suggests."
-  by: planner-S-1002
-  at: 2026-12-17T22:56:11Z
+  delivery: 2026-12-18T22:20:00Z
+  basis: "Its own forecast of 1h45m; 9th in the pull order with an in-progress limit of 2, behind S-1008, S-1009, S-1011, S-0241, S-0997, S-0998, S-0999, S-1000 and S-1001."
+  by: flai
+  at: 2026-12-18T01:36:08Z
 ---
 # S-1002 flai guard reads what the story's agent and its sub-agents may do from their role files, above a floor no file loosens
 

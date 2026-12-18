@@ -7,7 +7,7 @@ status: ready
 parent: E-0041
 owner: alex
 created: 2026-12-17T21:57:01Z
-updated: 2026-12-18T00:27:29Z
+updated: 2026-12-18T01:36:08Z
 transitions:
   - to: ready
     at: 2026-12-18T00:27:29Z
@@ -48,10 +48,10 @@ usage:
           cost: 0.2791
 forecast:
   duration: 1h15m
-  delivery: 2026-12-18T23:09:00Z
-  basis: "flai forecast's 30m for size 15 (4 criteria, 11 touches) raised to 1h15m: nine comparisons in six files of two packages each need the workflow threaded in, the orchestrator's built-in trigger names review statically, and criterion 2 needs a new fixture board and tests in serve and cmd; delivery is flai forecast's 22:24Z plus the 45m added."
-  by: planner-S-1011
-  at: 2026-12-18T00:12:33Z
+  delivery: 2026-12-18T10:01:00Z
+  basis: "Its own forecast of 1h15m; 2nd in the pull order with an in-progress limit of 2, behind S-1008 and S-1009."
+  by: flai
+  at: 2026-12-18T01:36:08Z
 finalized:
   by: alex
   at: 2026-12-18T00:27:27Z

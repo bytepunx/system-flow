@@ -7,7 +7,7 @@ status: backlog
 parent: E-0041
 owner: alex
 created: 2026-12-17T21:57:32Z
-updated: 2026-12-18T00:40:38Z
+updated: 2026-12-18T01:36:08Z
 transitions: []
 tags: [cli, dashboard, template]
 topics: [workflow, acceptance, merge-queue, metrics]
@@ -52,10 +52,10 @@ usage:
 draft: true
 forecast:
   duration: 3h
-  delivery: 2026-12-19T06:35:00Z
-  basis: "flai forecast's 1h23m (117 s per unit over 184 done feature stories, size 42: 6 criteria, 36 touches) raised to 3h: eight tasks in three layers across flai (workflow baseline, upgrade, hostapi, cmd), flaiover (board card, review page, server tests), the template, and five documents; the close-out runs template, integration, smoke, and flaiover, about 17 minutes; S-1012, of like size, is forecast at 3h. Delivery is flai forecast's 04:58Z plus the 1h37m added."
-  by: planner-S-1013
-  at: 2026-12-18T00:40:02Z
+  delivery: 2026-12-19T06:48:00Z
+  basis: "Its own forecast of 3h; 16th in the pull order with an in-progress limit of 2, behind S-1008, S-1009, S-1011, S-0241, S-0997, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004, S-1005, S-1006, S-1007 and S-1012."
+  by: flai
+  at: 2026-12-18T01:36:08Z
 ---
 # S-1013 The template and this repository's board gain the validating lane with a limit of 1, and the dashboard's board and review page show it
 

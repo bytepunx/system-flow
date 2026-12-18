@@ -7,7 +7,7 @@ status: backlog
 parent: E-0041
 owner: alex
 created: 2026-12-17T21:57:44Z
-updated: 2026-12-18T00:47:03Z
+updated: 2026-12-18T01:36:08Z
 transitions: []
 tags: [cli]
 topics: [metrics, workflow, acceptance]
@@ -46,10 +46,10 @@ usage:
 draft: true
 forecast:
   duration: 1h
-  delivery: 2027-01-04T01:00:00Z
-  basis: "flai forecast's 30m (354 s per unit over 6 done experiment stories, size 5: 4 criteria, 1 touch) raised to 1h: five tasks read about eight weeks of six flai stats sections, judge each send-back and long review wait story by story, file the follow-ups, and ask the operator. Delivery moved from flai forecast's 2026-12-19T07:48Z: the story starts only once two whole ISO weeks follow S-1013's acceptance, forecast by 2026-12-19T06:35Z, so the after weeks are 2026-W52 and 2026-W53 and the earliest start is 2027-01-04T00:00Z, plus 1h."
-  by: planner-S-1014
-  at: 2026-12-18T00:47:03Z
+  delivery: 2026-12-19T08:49:00Z
+  basis: "Its own forecast of 1h; 17th in the pull order with an in-progress limit of 2, behind S-1008, S-1009, S-1011, S-0241, S-0997, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004, S-1005, S-1006, S-1007, S-1012 and S-1013."
+  by: flai
+  at: 2026-12-18T01:36:08Z
 ---
 # S-1014 Compare rework, lead time, and throughput in the weeks before and after the validating lane, and recommend keeping, changing, or dropping it
 

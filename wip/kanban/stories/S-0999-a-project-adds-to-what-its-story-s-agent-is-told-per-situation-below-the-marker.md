@@ -7,7 +7,7 @@ status: backlog
 parent: E-0040
 owner: alex
 created: 2026-12-17T21:08:24Z
-updated: 2026-12-17T22:33:40Z
+updated: 2026-12-18T01:36:08Z
 transitions: []
 tags: [cli, template]
 topics: [cli, template, go]
@@ -46,10 +46,10 @@ usage:
 draft: true
 forecast:
   duration: 50m
-  delivery: 2026-12-18T07:08:00Z
-  basis: "Adjusted from flai forecast's 34m (size 17): the story role has no trigger, action, or charge, so flai role list, show, and definition need a second shape beside the strategic roles', the command reference regenerates, and the cut runs per situation rather than for one heading."
-  by: planner-S-0999
-  at: 2026-12-17T22:33:40Z
+  delivery: 2026-12-18T18:59:00Z
+  basis: "Its own forecast of 50m; 6th in the pull order with an in-progress limit of 2, behind S-1008, S-1009, S-1011, S-0241, S-0997 and S-0998."
+  by: flai
+  at: 2026-12-18T01:36:08Z
 ---
 # S-0999 A project adds to what its story's agent is told, per situation, below the marker, and flai role list, show, and definition cover the story role
 

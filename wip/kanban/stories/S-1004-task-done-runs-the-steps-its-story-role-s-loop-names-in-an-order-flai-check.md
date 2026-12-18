@@ -7,7 +7,7 @@ status: backlog
 parent: E-0040
 owner: alex
 created: 2026-12-17T21:09:39Z
-updated: 2026-12-17T23:23:06Z
+updated: 2026-12-18T01:36:08Z
 transitions: []
 tags: [cli, template]
 topics: [cli, template, go]
@@ -52,10 +52,10 @@ usage:
 draft: true
 forecast:
   duration: 1h
-  delivery: 2026-12-18T11:30:00Z
-  basis: "Adjusted from flai forecast's 49m (size 25, 117 s per unit over 184 done feature stories in the large band): the hand-off and the step list each have a host and a container variant that must render byte for byte against S-0998's golden test, and the generated flai-reference.md follows task_done.go's text."
-  by: planner-S-1004
-  at: 2026-12-17T23:22:30Z
+  delivery: 2026-12-18T22:30:00Z
+  basis: "Its own forecast of 1h; 11th in the pull order with an in-progress limit of 2, behind S-1008, S-1009, S-1011, S-0241, S-0997, S-0998, S-0999, S-1000, S-1001, S-1002 and S-1003."
+  by: flai
+  at: 2026-12-18T01:36:08Z
 ---
 # S-1004 task_done runs the steps its story role's loop names, in an order flai check validates, with today's as the baseline
 
