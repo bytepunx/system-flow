@@ -1,7 +1,7 @@
 ---
 id: ADR-0394
 title: "A validating lane, a state of the waiting kind after review with a WIP limit of 1 by default, is the only state a story's acceptance leaves from; flai serve rebases and verifies each story in it once over main, restarts only when main brings in paths that overlap the story's change, and lands it on a pass, and stories waiting in review are never rebased"
-status: proposed
+status: accepted
 date: 2026-12-18
 supersedes: []
 superseded_by: []
@@ -19,7 +19,7 @@ E-0041 gathered its evidence on 2026-12-17 from the serve journal (`~/.flai/serv
 - **Starvation.** On 2026-12-11, from 06:19 to 08:56, S-0940 was rebased and re-verified six times, at 11 to 40 minutes each. It changes `flai/`, so its close-out runs `integration` and `smoke`. Seven faster stories were accepted past it meanwhile: S-0932, S-0937, S-0934, S-0938, S-0933, S-0936, and S-0939. S-0933's close-out took 26 seconds. Each time S-0940's job finished, main had moved again.
 - **The trigger is broader than the gate.** flai serve asks for a rebase and resolve of a story in review whenever main gains a commit outside `wip/` (S-0867), digest entries and issue files included. The acceptance's `verify_behind_main` counts only main's paths that overlap the story's change, and leaves out `design/digest/`, `design/analysis/`, and `design/issues/` where the branch does not change them ([ADR-0303](0303-an-acceptance-s-verify-behind-main-sends-back-only-the-tiers-selected-by-the.md), [ADR-0342](0342-the-close-out-s-sync-step-its-last-check-its-reuse-across-a-clean-rebase-and.md) §4). Several of S-0940's rebases were asked for over digest entries alone.
 - **Real conflicts are rare now.** Acceptance send-back threads fell from 18 in 2026-W46 to 7, 1, 0, and 2 in W47 to W50, after the section merge and the Go merge (ADR-0287, ADR-0314, ADR-0326). What is left is mostly re-verification and waiting, not agents redoing work.
-- **The merge queue serialises the landing already** ([ADR-0173](0173-a-merge-queue-in-flai-serve-with-no-model-runs-behind-the-merge-queue-host.md), [ADR-0176](0176-the-merge-queue-lands-each-story-of-a-passing-batch-through-flai-accept-batch.md)), but it is off here. The operator turned the `merge-queue` host action off on 2026-11-02 and again on 2026-11-16, with no reason recorded. While it was on, it landed about 80 stories, and 4 batches sent a story back. The board does not show it.
+- **The merge queue serialises the landing already** ([ADR-0173](0173-a-merge-queue-in-flai-serve-with-no-model-runs-behind-the-merge-queue-host.md), [ADR-0176](0176-the-merge-queue-lands-each-story-of-a-passing-batch-through-flai-accept-batch.md)), but it is off here. The operator turned the `merge-queue` host action off on 2026-11-02 and again on 2026-11-16, to see whether it made a difference. It did not: it turned every story into a batch of one, or found it not eligible (TH-1546). While it was on, it landed about 80 stories, and 4 batches sent a story back. The board does not show it.
 
 What flai has today, read from the code:
 
@@ -35,7 +35,7 @@ What flai has today, read from the code:
 
 ### Choices for the operator
 
-Each choice gives its options, the recommendation, and why. A choice marked **settled here** follows from accepted ADRs and conventions. One marked **asks the operator** is a preference or a policy; the thread on S-1008 asks it, and the Decision records the answer.
+Each choice gives its options, the recommendation, and why. A choice marked **settled here** follows from accepted ADRs and conventions. One marked **asked the operator** is a preference or a policy: TH-1546 asked it, and the operator took the recommendation.
 
 1. **The lane's name, kind, and place.** Settled here.
    - (a) `validating`, of the `waiting` kind, after review and before done, for epics and stories. The transition with the `accept` effect leaves from it alone. (b) The same, named `integration`, as in S-0815's example. (c) A state of the `active` kind.
@@ -49,7 +49,7 @@ Each choice gives its options, the recommendation, and why. A choice marked **se
    - One refinement of ADR-0301 §2: a lane whose limit `wip/kanban/board.md` does not set has the limit 1, not none. A lane with no limit would pull every approved story at once, and they would race as they do today. So 1 is the default in the template and in flai, though flai's embedded baseline gains no lane (choice 10).
    - flai serve never pulls past the limit. The operator's hand move into a full lane warns, as every move over a limit does (ADR-0301 §4).
 
-3. **What approves a story into the lane.** Asks the operator.
+3. **What approves a story into the lane.** Asked the operator; (b2), as recommended (TH-1546).
    - (a) The move from review to validating itself, refused while the lane is full. Whoever approves comes back when it has room.
    - (b) An approval kept while the story waits in review, as enqueueing is today ([ADR-0225](0225-while-the-merge-queue-batches-and-is-not-held-the-operator-s-acceptance-of-a.md)). flai serve pulls the next approved story whenever the lane has room. It shows as either:
      - (b1) a column of its own, `approved`, between review and validating;
@@ -59,14 +59,14 @@ Each choice gives its options, the recommendation, and why. A choice marked **se
    - An approval is the merge queue's enqueue: an entry in `.flai-cache/merge-queue/state.json` with who and when, and for the orchestrator the verified commit and the evidence (`mergequeue.Enqueued`). The operator gives it with `flai accept`, `flai move <story> done`, the board's accept, the review page, or `flai queue add`, and withdraws it with `flai queue remove`. A send-back withdraws it, as a send-back dequeues a story today.
    - Its cost: the wait for approval is not a transition, so no timer measures it. S-1009 and S-1014 read it from the queue's event log.
 
-4. **Who may approve.** Settled here, but for the last point, which the thread confirms.
+4. **Who may approve.** Settled here, but for the last point, which the operator confirmed as recommended (TH-1546).
    - The operator, always.
    - The orchestrator, while `orchestration.permissions.accept_reviews` is on, under [ADR-0093](0093-with-accept-reviews-on-the-orchestrator-accepts-a-story-in-review-through-flai.md)'s conditions: its verifier passed at the branch's head, every criterion is ticked, the diff stays within the touches, no thread is open, and its evidence covers every criterion. They become the approval's conditions, as they are the enqueue's today (ADR-0173).
    - The landing records the approver as who accepted, as the merge queue lands as whoever enqueued (ADR-0176), and writes the orchestrator's evidence into the story's Notes as ADR-0093 §4 says.
    - No story's agent approves, as none accepts.
    - A story whose branch changes `design/workflows/board.md` is approved by the operator alone (ADR-0301 §7), and the lane lands it on that approval, as the operator's acceptance. This refines ADR-0301 §7's "never the merge queue": the operator decides, and the lane only carries the decision out.
 
-5. **The lane and the merge queue.** Asks the operator.
+5. **The lane and the merge queue.** Asked the operator; (b), as recommended (TH-1546).
    - (a) The lane is the merge queue made visible. The lane's stories are a batch and its limit the batch size; the queue's code builds, verifies, bisects, and lands them. The limit takes the place of `merge_queue.batch_max`.
    - (b) The lane runs on the state job (S-0810), one job per story in it, with a landing step added. It reuses the merge queue's approvals, eligibility, preflight ([ADR-0234](0234-before-it-builds-a-batch-the-merge-queue-runs-the-landing-s-preflight-on-the.md)), and dirty-main handling, and builds no batch. While a project's workflow has the lane, the merge queue builds no batch: the lane is the only way onto main.
    - (c) Both: the lane validates, then the merge queue lands.
@@ -76,7 +76,7 @@ Each choice gives its options, the recommendation, and why. A choice marked **se
      - The `merge-queue` host action, `merge_queue.batch_max`, and `merge_queue.coalesce` have no effect while the workflow has the lane, and `flai check` advises so. A project without the lane keeps them as today.
      - `flai queue hold` holds the lane's pull, as it holds the queue today. It is the operator's way to move a story into the lane by hand and accept it there.
      - The lane does not need `accept_reviews`: the operator's approvals run it. The orchestrator approves only under it (choice 4).
-   - The operator turned the merge queue off twice with no reason recorded. The thread asks why, so that the lane does not repeat it.
+   - The operator turned the merge queue off twice to see whether it made a difference, and found it made every story a batch of one or found it not eligible (TH-1546). The lane does not batch, so it never builds a batch of one. An approved story that is not eligible at its turn is passed over and keeps its place (choice 9), and the review card says why.
 
 6. **Which moves of main restart a validation.** Settled here.
    - A validation, the lane's job and its landing, goes on over a move of main whose paths, from the commit it was verified over to main's head, are each either:
@@ -84,10 +84,10 @@ Each choice gives its options, the recommendation, and why. A choice marked **se
      - outside the story's change set by ADR-0303's overlap rule: not a path it changes, not in a Go package it changes, not a Go file that imports one, and not in a package one of its Go files imports.
    - Any other move restarts the job at main's new head. The restart is journalled as a revalidation, with why.
    - The commit the job was verified over does not move with each look, as ADR-0282 §3 says of a batch, so a later move that overlaps still restarts it.
-   - The rule is the gate's: `verify_behind_main`'s paths, leave-outs, and overlap, through the function S-1010 shares with the auto-resolve trigger. One rule decides what reaches a story, wherever it is asked.
+   - The rule is the gate's: `verify_behind_main`'s paths, leave-outs, and overlap, through the function the auto-resolve trigger shares with the gate ([ADR-0395](0395-flai-serve-asks-on-its-own-for-a-story-s-rebase-and-resolve-only-when-main.md)). One rule decides what reaches a story, wherever it is asked.
    - At limit 1 no other story lands while one validates, but by hand. At a higher limit, a neighbour's landing is a move of main judged the same way.
 
-7. **Where a story that fails validation goes.** Asks the operator, on the conflict inside the shared paths.
+7. **Where a story that fails validation goes.** Asked the operator on the conflict inside the shared paths; (a), as recommended (TH-1546).
    - **A rebase that stops outside `claims.shared`**, on paths the sync steps do not settle: sent back to in-progress along the lane's `send-back` transition, with a thread naming the paths, as the state job does today. Cause `conflict`.
    - **A rebase that stops only inside `claims.shared`**, after the section merge, the issue merge, and the ADR index merge: (a) sent back as any conflict; (b) waits in the lane, as the merge queue's `waiting` outcome does; (c) goes back to review with its approval kept, to be pulled again once main moves. Recommended: (a). At limit 1, a story waiting in the lane holds every approved story behind it. Main moving does not settle a conflict with main itself, so (c) retries the same stop. The merge queue's `waiting` covers a stop against a story ahead in the batch, which the lane has no form of. [ADR-0360](0360-a-rebase-settles-a-work-item-file-one-side-changes-only-by-flai-s-move-notes-a.md) §3 still applies: a send-back that repeats over the same conflict awaits the operator.
    - **A suite that fails**: sent back, with a thread naming the suite, its last lines, and the log. Cause `suite`.
@@ -101,7 +101,7 @@ Each choice gives its options, the recommendation, and why. A choice marked **se
    - Recommended: (a), the epic's outcome. flai serve's auto-resolve, the orchestrator's `resolve`, and the operator's Rebase and resolve act only on a story in the state the acceptance leaves from. For a story in review, `flai accept --resolve` and the MCP `resolve` refuse, naming the state they need. Its close-out ran when it moved to review; the lane verifies it over main once, at its turn.
    - The `overlapped` notice an acceptance records for each story whose claim covers its change (`overlapsOf`, `flai/cmd/accept_overlap.go:19`) still reaches a story in review, since its state is of the `waiting` kind. It says what main brought that touches the story. Its agent does nothing with it while the story waits, and runs no `flai stream sync`: the lane rebases the story at its turn, and a send-back brings the agent back to settle what the rebase cannot. `work-management.md`'s rule on the notice names a story in progress.
 
-9. **The order the lane takes stories.** Asks the operator.
+9. **The order the lane takes stories.** Asked the operator; (a), as recommended (TH-1546).
    - (a) The order they were approved, first approved first, as a batch picks enqueued stories today. (b) Oldest entry into review first, as the merge queue lists eligible stories. (c) The project's `orchestration.policy`, `wsjf` here. (d) An order the operator drags, as for ready.
    - Recommended: (a), then entry into review, then ID. An approved story that is not eligible at its turn, such as one a thread now holds, is passed over and keeps its place.
    - Why: first in, first out cannot starve a story, and S-0940's day shows what starvation costs. (c) ranks by value and size, so a large story can wait behind every smaller one approved after it: starvation by policy in place of a race. (b) ignores the operator's sequence of approvals. (d) asks the operator for a step the lane is meant to take alone, and review has no order to drag: ADR-0301 §1 gives `order` only to a `queue` state.
@@ -125,7 +125,7 @@ Each choice gives its options, the recommendation, and why. A choice marked **se
 
 **A validating lane, a state of the `waiting` kind after review with a WIP limit of 1 by default, is the only state a story's acceptance leaves from. flai serve pulls an approved story into it while it has room, rebases and verifies it once over main, restarts only when main brings in paths that overlap the story's change, and lands it on a pass. Stories waiting in review are never rebased or re-verified before their turn.** This refines [ADR-0093](0093-with-accept-reviews-on-the-orchestrator-accepts-a-story-in-review-through-flai.md), [ADR-0173](0173-a-merge-queue-in-flai-serve-with-no-model-runs-behind-the-merge-queue-host.md), [ADR-0225](0225-while-the-merge-queue-batches-and-is-not-held-the-operator-s-acceptance-of-a.md), [ADR-0301](0301-the-board-is-a-workflow-file-design-workflows-board-md-whose-front-matter-names.md), [ADR-0313](0313-rebase-and-resolve-runs-as-a-flai-serve-job-that-rebases-a-review-story-s.md), and [ADR-0331](0331-under-accept-reviews-the-orchestrator-asks-flai-serve-for-rebase-and-resolve-of.md) for a project whose workflow has the lane; for any other project each stands as it is.
 
-Each choice above is decided as recommended. Choices 3, 5, 7, and 9, and the last point of choice 4, wait for the operator's answer on the thread on S-1008; the answer is recorded here before this ADR is accepted.
+Each choice above is decided as recommended. The operator took the recommendation on choices 3, 5, 7, and 9, and on the last point of choice 4, on TH-1546 on 2026-12-18.
 
 ### 1. The lane in the workflow file
 
@@ -190,7 +190,7 @@ S-1009 lands before S-1013, so that the weeks before the lane are recorded. S-10
 ## Alternatives considered
 
 - **The lane before review**, between in-progress and review. It leaves the churn: validated stories still queue in review, and each acceptance makes the rest stale. It also holds the agents' hand-off to one at a time, behind a 13-minute close-out. The epic's notes give the reasons.
-- **The merge queue as it is, turned on again.** It serialises the landing, and the auto-resolve trigger passes over a story once it is enqueued. But a story in review that is not yet enqueued is still rebased over each acceptance. A batch is dropped by any move of main outside `wip/` (ADR-0282), so the digest entries that restarted S-0940 drop batches too. It runs only under `accept_reviews`, the board does not show it, and the operator turned it off twice.
+- **The merge queue as it is, turned on again.** It serialises the landing, and the auto-resolve trigger passes over a story once it is enqueued. But a story in review that is not yet enqueued is still rebased over each acceptance. A batch is dropped by any move of main outside `wip/` (ADR-0282), so the digest entries that restarted S-0940 drop batches too. It runs only under `accept_reviews`, the board does not show it, and the operator turned it off twice after finding that it made every story a batch of one or found it not eligible (TH-1546).
 - **No lane, only the narrowed trigger** (S-1010). It stops the rebases over digest entries and paths that do not overlap. But a story that changes `flai/` overlaps most acceptances of other `flai/` stories, so S-0940's starvation by seven faster stories stays: each landing still makes the slow story's job stale before it ends.
 - **A lane that batches** its stories, verified together, with bisection. It is choice 5's (a). At limit 1 it is the state job with more machinery; above 1 it trades a story's own cluster check for a shared verification.
 - **A review limit of 1.** A full review holds the pull, and a move over a limit only warns (ADR-0073, ADR-0301 §4). So it stops new work, not the race: a second story still enters review and races the first, and while one waits for acceptance no story starts.
