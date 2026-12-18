@@ -26,14 +26,14 @@ usage:
   source: log
   seconds: 2151
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 126
-      output: 704
-      cache_read: 11053038
-      cache_write: 164402
-      cost: 4.5628
+      input: 2641
+      output: 43624
+      cache_read: 11433986
+      cache_write: 231600
+      cost: 4.5819
 ---
 # T-4275 Draw the Rework chart and the stories table on the Charts page, with its explainer and its rows in the dashboard docs
 

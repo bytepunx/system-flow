@@ -2,7 +2,7 @@
 id: D-0690
 title: Two tasks that change one Go package go in different layers, since task sub-agents editing one package at once break each other's builds and collide on test helper names
 kind: decision
-sources: [S-0852, S-0746, S-0741, S-0859, S-0862, S-0885, S-0891, S-0923, S-0922, S-0919, S-0943, S-0993, S-0995]
+sources: [S-0852, S-0746, S-0741, S-0859, S-0862, S-0885, S-0891, S-0923, S-0922, S-0919, S-0943, S-0993, S-0995, S-1011]
 topics: [planning, go, code]
 paths: [flai/internal/mcpserver, flai/internal/check, flai/internal/storygit, flai/internal/serve, flai/internal/kluster, flai/cmd, flai/internal/guard]
 date: 2026-11-29
@@ -110,4 +110,17 @@ other's flai test, and test helpers of two parallel tasks have collided at
 merge before.
 ```
 
-Sources: S-0852, S-0746, S-0741, S-0859, S-0862, S-0885, S-0891, S-0923, S-0922, S-0919, S-0943, S-0993.
+S-1011 took a fourth way: it kept three tasks in one layer in the story's one worktree, though two of them built `flai/internal/serve` and `flai/cmd` imports it, and told each task sub-agent how to live with its siblings' half-done edits. From its narrative (`wip/archive/agents/S-1011.md`, Decisions):
+
+```text
+Layer 2's three sub-agents share one worktree, though T-4282 and T-4284 build
+flai/internal/serve and flai/cmd imports it. Each is told that a build failure
+in a file outside its touches is a sibling's half-done edit, to wait and rerun,
+and to give its test helpers names no sibling would use (the I-0409 kind of
+collision). Separate worktrees would cost a merge per task for tasks of about
+20 minutes each.
+```
+
+Its layer's tests then passed over all three tasks' edits together: "ran go-test over 61 packages including serve and cmd with all three tasks' edits in the worktree, and passed." So tasks of one package that share no file may also share a layer in one worktree, when each sub-agent is told to wait and rerun on a build failure outside its touches and to name its test helpers so no sibling's collide, and the story's agent runs the tests over all of them before the layer closes.
+
+Sources: S-0852, S-0746, S-0741, S-0859, S-0862, S-0885, S-0891, S-0923, S-0922, S-0919, S-0943, S-0993, S-1011.

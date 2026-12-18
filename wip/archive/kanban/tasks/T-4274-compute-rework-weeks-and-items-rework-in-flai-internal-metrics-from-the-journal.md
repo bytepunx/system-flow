@@ -26,14 +26,14 @@ usage:
   source: log
   seconds: 2889
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 108
-      output: 489
-      cache_read: 11305990
-      cache_write: 227417
-      cost: 4.6912
+      input: 2715
+      output: 44852
+      cache_read: 11756030
+      cache_write: 238123
+      cost: 4.7109
 ---
 # T-4274 Compute rework.weeks[] and items[].rework in flai/internal/metrics from the journal, transitions, conflict log, and queue events
 

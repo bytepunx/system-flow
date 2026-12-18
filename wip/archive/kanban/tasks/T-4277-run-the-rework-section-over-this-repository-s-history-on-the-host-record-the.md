@@ -24,16 +24,16 @@ touches: [design/adrs/README.md, design/adrs/0396-flai-stats-reports-per-week-un
 after: [T-4276]
 usage:
   source: log
-  seconds: 53
+  seconds: 59
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 20
-      output: 140
-      cache_read: 3502117
-      cache_write: 17473
-      cost: 1.4316
+      input: 829
+      output: 13687
+      cache_read: 3587514
+      cache_write: 72666
+      cost: 1.4376
 ---
 # T-4277 Run the rework section over this repository's history on the host, record the weekly baseline in the story's Notes, and accept the ADR
 

@@ -1,9 +1,9 @@
 ---
 kind: orchestrator
-accrued_cost: 2518.6429
-accrued_seconds: 1626793
-tasks_completed: 5767
-last_run: 2026-12-18T19:30:38Z
+accrued_cost: 2519.2326
+accrued_seconds: 1626904
+tasks_completed: 5771
+last_run: 2026-12-18T19:32:43Z
 ---
 
 # Orchestrator activity
@@ -40409,6 +40409,34 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: S-1011
 - Seconds: 104
 - Cost: 0.1724 USD, estimated
+
+### 2026-12-18T19:31:21Z
+
+- Summary: Published flai 1.127.16 -> 1.127.17 (tag flai/v1.127.17, pushed) bundling S-1011, under policy threshold: count 1 at or over 1 (value 0 of 1000; S-1011 unvalued).
+- Items: S-1011
+- Seconds: 43
+- Cost: 0.0391 USD, estimated
+
+### 2026-12-18T19:31:52Z
+
+- Summary: I accepted S-1011 and published it as flai 1.127.17. No story went to ready: the one promotion candidate is blocked.
+- Items: none
+- Seconds: 31
+- Cost: 0.3036 USD, estimated
+
+### 2026-12-18T19:32:15Z
+
+- Summary: release-due S-1011: did not publish. release_evaluate (threshold, value 0 of 1000 USD, count 0 of 1) has nothing pending; S-1011 is already released in flai 1.127.17 (commit 0d81041c2, tag flai/v1.127.17).
+- Items: S-1011
+- Seconds: 9
+- Cost: 0.0787 USD, estimated
+
+### 2026-12-18T19:32:43Z
+
+- Summary: I didn't publish anything for S-1011, because it's already out in flai 1.127.17: commit `0d81041c2`, tag `flai/v1.127.17`.
+- Items: none
+- Seconds: 28
+- Cost: 0.1683 USD, estimated
 
 ## Refusals
 

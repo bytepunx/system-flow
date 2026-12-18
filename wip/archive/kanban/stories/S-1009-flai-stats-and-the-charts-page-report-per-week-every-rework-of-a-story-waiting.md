@@ -3,11 +3,11 @@ id: S-1009
 type: story
 nature: feature
 title: "flai stats and the Charts page report per week every rework of a story waiting for acceptance: each rebase and re-verification, each send-back by cause, and the time it cost"
-status: in-progress
+status: done
 parent: E-0041
 owner: alex
 created: 2026-12-17T21:56:41Z
-updated: 2026-12-18T19:24:14Z
+updated: 2026-12-18T20:05:03Z
 transitions:
   - to: ready
     at: 2026-12-18T00:27:18Z
@@ -15,6 +15,12 @@ transitions:
   - to: in-progress
     at: 2026-12-18T18:00:56Z
     by: agent-S-1009
+  - to: review
+    at: 2026-12-18T20:02:48Z
+    by: agent-S-1009
+  - to: done
+    at: 2026-12-18T20:05:03Z
+    by: orchestrator
 tags: [cli, dashboard]
 topics: [metrics, acceptance, merge-queue]
 touches: [design/adrs, design/adrs/README.md, design/system/metrics.md, flai/internal/metrics/rework.go, flai/internal/metrics/rework_test.go, flai/internal/metrics/metrics.go, flai/internal/metrics/closeouts.go, flai/internal/metrics/testdata/good.stats.golden.json, flai/internal/statsread/statsread.go, flai/internal/statsread/statsread_test.go, flai/cmd/stats.go, flai/cmd/stats_test.go, docs/users/flai.md, docs/users/flai-reference.md, flaiover/src/lib/viz/catalog.ts, flaiover/src/lib/viz/catalog.test.ts, flaiover/src/lib/viz/charts.ts, flaiover/src/lib/viz/charts.test.ts, flaiover/src/lib/viz/explain.ts, flaiover/src/lib/viz/explain.test.ts, "flaiover/src/routes/charts/[kind]/+page.svelte", "flaiover/src/routes/charts/[kind]/charts.svelte.test.ts", design/system/flaiover-dashboard.md, docs/users/flaiover.md, flai/internal/metrics/queue_test.go, flai/internal/metrics/testdata/windows.golden.json, flai/internal/statsread/testdata/good-report.json]
@@ -26,28 +32,27 @@ agent:
     effort: high
 usage:
   source: log
-  seconds: 4989
-  estimated: true
-  priced_by: estimate
+  seconds: 7321
+  priced_by: harness
   turns:
     - day: 2026-12-18
-      ceremony: 2
+      ceremony: 3
       test_runs: 1
       hand_edits: 2
-      work: 43
+      work: 72
   subagents:
     - type: fork
       runs: 4
       calls: 155
-      cost: 13.313
+      cost: 13.3688
       last: 2026-12-18T18:56:36Z
   models:
     - model: claude-opus-5-5
-      input: 430
-      output: 2545
-      cache_read: 45152755
-      cache_write: 930270
-      cost: 18.7444
+      input: 12248
+      output: 202336
+      cache_read: 53033484
+      cache_write: 1074213
+      cost: 21.2518
   strategic:
     - kind: planner
       seconds: 272
@@ -168,3 +173,18 @@ Run on 2026-12-18 in the main checkout on the host, with the flai this story bui
 Repeated, three or more revalidations: S-0811 with 3 in 2026-W48; S-0905 with 6, S-0940 with 6, and S-0915 with 3 in 2026-W50. S-0940's `items[].rework`: 6 revalidations, no send-back, 1h45m of job time.
 
 In all: 169 landed, 33 revalidations, 0.20 per landed, 7 send-backs, all `conflict`, 2h02m of rework, and 3h55m of job time. The journal's 232 jobs from 2026-11-20 to 2026-12-17 are 203 close-outs and 29 rebase-and-resolve jobs; ADR-0396 § Where the figures differ from E-0041's Notes says why the section counts fewer.
+
+### Accepted by the orchestrator
+
+- Verified: a35a0180ab4284bcc0aa2dec20ca843a865d01c4
+- At: 2026-12-18T20:05:03Z
+
+Verdict: Pass. Every acceptance criterion is met by the diff, every changed file is under the story's touches, and the close-out passed at the head commit.
+- 1: design/adrs/0396-flai-stats-reports-per-week-under-rework-the-revalidations-of-each-story.md, design/adrs/README.md, design/system/metrics.md
+- 2: design/system/metrics.md, flai/internal/metrics/rework.go, flai/internal/metrics/closeouts.go, flai/internal/statsread/statsread.go
+- 3: flai/internal/metrics/rework.go, flai/internal/metrics/metrics.go, flai/internal/metrics/rework_test.go, flai/internal/metrics/testdata/good.stats.golden.json, flai/internal/metrics/testdata/windows.golden.json, flai/internal/metrics/queue_test.go
+- 4: flai/internal/metrics/rework.go, flai/internal/metrics/metrics.go, flai/internal/statsread/testdata/good-report.json
+- 5: flai/cmd/stats.go, flai/cmd/stats_test.go, flai/internal/statsread/statsread.go, flai/internal/statsread/statsread_test.go, docs/users/flai-reference.md
+- 6: design/adrs/0396-flai-stats-reports-per-week-under-rework-the-revalidations-of-each-story.md, design/system/metrics.md
+- 7: flaiover/src/lib/viz/catalog.ts, flaiover/src/lib/viz/catalog.test.ts, flaiover/src/lib/viz/charts.ts, flaiover/src/lib/viz/charts.test.ts, flaiover/src/lib/viz/explain.ts, flaiover/src/lib/viz/explain.test.ts, flaiover/src/routes/charts/[kind]/+page.svelte, flaiover/src/routes/charts/[kind]/charts.svelte.test.ts, design/system/metrics.md, design/system/flaiover-dashboard.md, docs/users/flaiover.md
+- 8: docs/users/flai.md

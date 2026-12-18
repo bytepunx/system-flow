@@ -25,14 +25,14 @@ usage:
   source: log
   seconds: 334
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 56
-      output: 338
-      cache_read: 8277070
-      cache_write: 65563
-      cost: 3.3933
+      input: 1964
+      output: 32444
+      cache_read: 8503645
+      cache_write: 172245
+      cost: 3.4076
 ---
 # T-4273 Write the rework ADR and design/system/metrics.md's Rework (E-0041) section with its sources, lines, values, and Charts row
 

@@ -26,14 +26,14 @@ usage:
   source: log
   seconds: 1574
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 78
-      output: 540
-      cache_read: 7380991
-      cache_write: 172843
-      cost: 3.0726
+      input: 1778
+      output: 29376
+      cache_read: 7699650
+      cache_write: 155959
+      cost: 3.0854
 ---
 # T-4276 Read the rework sources for flai stats, warn of an unreadable one, and print the rework heading, with its docs
 
