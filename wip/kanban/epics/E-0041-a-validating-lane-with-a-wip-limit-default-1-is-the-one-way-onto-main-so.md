@@ -6,7 +6,7 @@ title: A validating lane with a WIP limit, default 1, is the one way onto main, 
 status: in-progress
 owner: alex
 created: 2026-12-17T21:55:48Z
-updated: 2026-12-18T00:26:48Z
+updated: 2026-12-18T05:13:50Z
 transitions:
   - to: ready
     at: 2026-12-18T00:26:42Z
@@ -56,21 +56,26 @@ usage:
           cache_write: 1801458
           cost: 31.2452
     - kind: orchestrator
-      seconds: 838
+      seconds: 875
       estimated: true
       models:
         - model: claude-opus-5-5
-          input: 336
-          output: 2321
-          cache_read: 12049648
-          cache_write: 1465933
-          cost: 4.9482
+          input: 346
+          output: 2386
+          cache_read: 12348638
+          cache_write: 1517518
+          cost: 5.0768
         - model: claude-sonnet-5-5
           input: 2
           output: 806
           cache_read: 41005
           cache_write: 1023
           cost: 0.0361
+cost_of_delay:
+  inputs:
+    time_lost_per_cycle: 4h
+    by: alex
+    at: 2026-12-18T05:13:50Z
 ---
 # E-0041 A validating lane with a WIP limit, default 1, is the one way onto main, so stories waiting for acceptance are no longer rebased and re-verified each time another lands
 
