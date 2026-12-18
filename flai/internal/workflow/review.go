@@ -33,15 +33,19 @@ func (w Workflow) AwaitsAcceptance(typ, state string) bool {
 
 // ApproveIn are the states in which an item of type typ waits for its
 // acceptance to be approved, in board order: for each state the acceptance
-// leaves from, the states of the waiting kind a transition of type typ takes
-// into it, or that state itself when none does (ADR-0394 §1). The baseline
-// approves and accepts in one state; a validating lane approves in review.
+// leaves from, the states of the waiting kind that a transition of type typ
+// no agent may make takes into it, or that state itself when none does
+// (ADR-0394 §1). The baseline approves and accepts in one state; a
+// validating lane, which only flai serve and the operator move a story into,
+// approves in review; a waiting state an agent moves stories on from, such as
+// a project's own state before review, approves nothing.
 func (w Workflow) ApproveIn(typ string) []string {
+	agent := Mover{Who: MoverAgent}
 	approve := map[string]bool{}
 	for _, accept := range w.AcceptFrom(typ) {
 		before := false
 		for _, t := range w.Transitions {
-			if !t.Takes(typ) || t.To != accept {
+			if !t.Takes(typ) || t.To != accept || t.Permits(agent) == nil {
 				continue
 			}
 			for _, from := range t.From {

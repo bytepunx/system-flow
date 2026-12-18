@@ -196,6 +196,7 @@ func TestApprovalAndAgentStates(t *testing.T) {
 		{"baseline", Baseline(), []string{"review"}, []string{"review"}, []string{"ready", "in-progress", "review"}},
 		{"validating", loadValidating(t), []string{"validating"}, []string{"review"}, []string{"ready", "in-progress", "review", "validating"}},
 		{"renamed", mustParse(t, renamedFlow), []string{"awaiting"}, []string{"awaiting"}, []string{"ready", "doing", "testing", "awaiting"}},
+		{"verifying before review", mustParse(t, verifyingBeforeReview), []string{"review"}, []string{"review"}, []string{"ready", "in-progress", "verifying", "review"}},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			w := c.w
@@ -203,9 +204,9 @@ func TestApprovalAndAgentStates(t *testing.T) {
 				if got := w.AcceptFrom(typ); !slices.Equal(got, c.accept) {
 					t.Errorf("AcceptFrom(%s) = %v, want %v", typ, got, c.accept)
 				}
-				if got := w.ApproveIn(typ); !slices.Equal(got, c.approve) {
-					t.Errorf("ApproveIn(%s) = %v, want %v", typ, got, c.approve)
-				}
+			}
+			if got := w.ApproveIn(TypeStory); !slices.Equal(got, c.approve) {
+				t.Errorf("ApproveIn(story) = %v, want %v", got, c.approve)
 			}
 			if got := w.ApproveIn(TypeTask); got != nil {
 				t.Errorf("ApproveIn(task) = %v: no task is accepted", got)
@@ -264,3 +265,33 @@ func TestAwaitsApprovalByAlias(t *testing.T) {
 		t.Error("approval, review's alias, does not await the approval")
 	}
 }
+
+// verifyingBeforeReview is the baseline board with a state of the project's
+// own, verifying, of the waiting kind, before review, that a story's agent
+// moves stories on from: it is no validating lane, so review is where a
+// story is both approved and accepted.
+const verifyingBeforeReview = `---
+title: Board
+updated: 2026-12-18
+status: active
+states:
+  - {name: backlog, kind: queue, initial: true, order: true}
+  - {name: ready, kind: queue, order: true, limit: true}
+  - {name: in-progress, kind: active, limit: true}
+  - {name: verifying, kind: waiting}
+  - {name: review, kind: waiting, limit: true}
+  - {name: done, kind: accepted}
+  - {name: cancelled, kind: cancelled}
+transitions:
+  - {from: backlog, to: ready, effects: [commit], rules: [criteria-present, not-draft, after-done]}
+  - {from: ready, to: in-progress, effects: [pull], rules: [not-blocked, not-held, task-after]}
+  - {from: in-progress, to: verifying}
+  - {from: verifying, to: review, rules: [has-task]}
+  - {from: review, to: done, types: [epic, story], by: [acceptance], effects: [accept], rules: [children-closed, criteria-ticked]}
+  - {from: review, to: done, types: [task], rules: [children-closed]}
+  - {from: [verifying, review], to: in-progress, effects: [send-back], rules: [reason-given]}
+  - {from: [backlog, ready, in-progress, verifying, review], to: cancelled, effects: [cancel], rules: [reason-given]}
+---
+
+# Board
+`

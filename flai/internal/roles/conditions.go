@@ -142,8 +142,8 @@ type Occurrence struct {
 	// verify record, no job having run.
 	Recorded bool
 	// InReview is whether a verified event's story is, when flai serve
-	// looks, in a state of the workflow's waiting kind, review on the
-	// baseline.
+	// looks, in a state of the workflow's waiting kind other than a
+	// validating lane's, review on the baseline (ADR-0394 choice 4).
 	InReview bool
 }
 
@@ -360,7 +360,7 @@ var Conditions = []Cond{
 	{Name: "each-ready-story", Schedule: true, Allows: "once for every ready story, in pull order"},
 	{Name: "draft-changed", Events: []string{"edited"}, Allows: "only an edit of a story that is a draft after the edit"},
 	{Name: "awaits-orchestrator", Events: []string{"thread"}, Allows: "only a thread that awaits the orchestrator, or the operator when its newest entry is by a story's agent or a planner (ADR-0181, ADR-0350)"},
-	{Name: "passed-in-review", Events: []string{"verified"}, Allows: "only a job flai serve ran that passed, not a verdict answered from the verify record, on a story in a state of the workflow's waiting kind when flai serve looks (ADR-0329)"},
+	{Name: "passed-in-review", Events: []string{"verified"}, Allows: "only a job flai serve ran that passed, not a verdict answered from the verify record, on a story in a state of the workflow's waiting kind, other than a validating lane's, when flai serve looks (ADR-0329, ADR-0394)"},
 }
 
 // CondUnderImportRoot is the condition that holds a clone or an import to the

@@ -53,11 +53,13 @@ const (
 
 // builtinTriggers are the orchestrator's triggers when its role file is
 // missing, does not parse, or still says continuous: ADR-0209 §1 as
-// ADR-0211 and ADR-0329 refine it.
+// ADR-0211 and ADR-0329 refine it, on the baseline. The move that starts it
+// for a story to approve is into the baseline's state where a story's
+// acceptance is approved, read by its role (ADR-0394 choice 4): review.
 var builtinTriggers = []roles.Trigger{
 	{Kind: roles.TriggerAsked},
 	{Kind: roles.TriggerEvent, Event: inbox.Thread, When: "awaits-orchestrator"},
-	{Kind: roles.TriggerEvent, Event: workitem.Moved, When: roles.CondTo, To: workitem.Review},
+	{Kind: roles.TriggerEvent, Event: workitem.Moved, When: roles.CondTo, To: baselineFlow.ApproveIn(workitem.Story)[0]},
 	{Kind: roles.TriggerEvent, Event: inbox.KindVerified, When: "passed-in-review"},
 	{Kind: roles.TriggerEvent, Event: workitem.Moved, When: roles.CondTo, To: workitem.Backlog},
 	{Kind: roles.TriggerEvent, Event: inbox.Edited, When: "draft-changed"},
@@ -386,9 +388,12 @@ func orchestratorTriggers(wf workflow.Workflow, all []roles.Role) []roles.Trigge
 
 // builtinTriggersIn are builtinTriggers on wf: a move into a state of the
 // baseline names, in builtinTriggers, the move into wf's state of the same
-// role, read by kind (S-0742). The baseline's waiting state is each state of
-// wf's waiting kind, and the baseline's initial state is wf's initial state;
-// any other is kept as it is. On the baseline they are builtinTriggers.
+// role (S-0742). The baseline's state where a story's acceptance is approved
+// is each state of wf's waiting kind that awaitsOrchestrator gives, so that
+// under a validating lane the orchestrator starts for a story waiting in
+// review and not for one in the lane, which flai serve lands (ADR-0394
+// choice 4); the baseline's initial state is wf's initial state; any other is
+// kept as it is. On the baseline they are builtinTriggers.
 func builtinTriggersIn(wf workflow.Workflow) []roles.Trigger {
 	initial, _ := baselineFlow.Initial()
 	out := make([]roles.Trigger, 0, len(builtinTriggers))
@@ -396,8 +401,11 @@ func builtinTriggersIn(wf workflow.Workflow) []roles.Trigger {
 		switch {
 		case t.When != roles.CondTo:
 			out = append(out, t)
-		case isWaiting(baselineFlow, t.To):
+		case baselineFlow.AwaitsApproval(workitem.Story, t.To):
 			for _, s := range wf.OfKind(workflow.KindWaiting) {
+				if !awaitsOrchestrator(wf, s.Name) {
+					continue
+				}
 				c := t
 				c.To = s.Name
 				out = append(out, c)
@@ -413,6 +421,22 @@ func builtinTriggersIn(wf workflow.Workflow) []roles.Trigger {
 		}
 	}
 	return out
+}
+
+// awaitsOrchestrator reports whether a story in state waits there for the
+// orchestrator to approve or accept it: state is of wf's waiting kind and is
+// no validating lane's (ADR-0329, ADR-0394 choice 4). On a board without a
+// lane that is every state of the waiting kind, as before ADR-0394.
+func awaitsOrchestrator(wf workflow.Workflow, state string) bool {
+	return isWaiting(wf, state) && !inLane(wf, state)
+}
+
+// inLane reports whether state is a validating lane's (ADR-0394 §1): a state
+// a story's acceptance leaves from but is not approved in, as review.go reads
+// both. A board whose acceptance leaves a state a story is also approved in,
+// as the baseline's review, has no lane.
+func inLane(wf workflow.Workflow, state string) bool {
+	return wf.AwaitsAcceptance(workitem.Story, state) && !wf.AwaitsApproval(workitem.Story, state)
 }
 
 // scheduled says whether triggers start the orchestrator on
@@ -529,8 +553,9 @@ const replanBy = "flai"
 // newest entry, the event's By, is by a story's agent or a planner
 // (ADR-0350), and a verified
 // event's verdict, whether it was answered from the verify record, and
-// whether its story is in a state of wf's waiting kind as flai serve looks
-// (ADR-0329).
+// whether its story is, as flai serve looks, in a state of wf's waiting kind
+// where it awaits the orchestrator (ADR-0329, ADR-0394 choice 4): not in a
+// validating lane, which flai serve lands.
 func occurrenceOf(wf workflow.Workflow, e inbox.Event, byID map[string]*workitem.Item, you func(awaits string) bool) roles.Occurrence {
 	var o roles.Occurrence
 	switch e.Kind {
@@ -554,7 +579,7 @@ func occurrenceOf(wf workflow.Workflow, e inbox.Event, byID map[string]*workitem
 		}
 		o.Recorded = e.Fields[inbox.FieldRecorded] == "true"
 		it := byID[e.ID]
-		o.InReview = it != nil && it.Type == workitem.Story && isWaiting(wf, it.Status)
+		o.InReview = it != nil && it.Type == workitem.Story && awaitsOrchestrator(wf, it.Status)
 	}
 	return o
 }

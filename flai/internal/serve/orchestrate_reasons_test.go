@@ -998,3 +998,90 @@ func TestAMoveToReviewAndAPassedJobAreTwoReasonsOfOneRun(t *testing.T) {
 		t.Errorf("primeReasons %q, want %q", got, want)
 	}
 }
+
+// orchestratorApproveLane is the workflow package's fixture board, the
+// baseline with ADR-0394's validating lane after review, parsed.
+func orchestratorApproveLane(t *testing.T) workflow.Workflow {
+	t.Helper()
+	path := filepath.Join("..", "workflow", "testdata", "validating-board.md")
+	data, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	w, p := workflow.Parse("design/workflows/board.md", string(data))
+	if p != nil {
+		t.Fatalf("the fixture does not parse: %s", p)
+	}
+	return w
+}
+
+// orchestratorApproveMoves are the states the built-in triggers on wf start
+// the orchestrator for a story's move into, in turn.
+func orchestratorApproveMoves(wf workflow.Workflow) []string {
+	var out []string
+	for _, t := range builtinTriggersIn(wf) {
+		if t.Event == workitem.Moved && t.When == roles.CondTo {
+			out = append(out, t.To)
+		}
+	}
+	return out
+}
+
+// S-1011, ADR-0394 choice 4: under a validating lane the built-in triggers
+// start the orchestrator on a story's move into review, where it approves
+// the story, and not on its move into validating, which flai serve lands; on
+// the baseline they are builtinTriggers, the move into review among them,
+// and on a board with no lane every state of the waiting kind is one.
+func TestOrchestratorApproveTriggersOnAMoveIntoReviewNotTheLane(t *testing.T) {
+	base := workflow.Baseline()
+	if got := builtinTriggersIn(base); !slices.Equal(got, builtinTriggers) {
+		t.Errorf("on the baseline, builtinTriggersIn = %+v, want builtinTriggers %+v", got, builtinTriggers)
+	}
+	if got, want := orchestratorApproveMoves(base), []string{workitem.Review, workitem.Backlog}; !slices.Equal(got, want) {
+		t.Errorf("on the baseline, the moves that start it are into %v, want %v", got, want)
+	}
+	lane := orchestratorApproveLane(t)
+	if got, want := orchestratorApproveMoves(lane), []string{workitem.Review, workitem.Backlog}; !slices.Equal(got, want) {
+		t.Errorf("on the lane, the moves that start it are into %v, want %v", got, want)
+	}
+	// A state of the waiting kind before review that the story's agent moves
+	// a story out of into review is no lane: both wake it, as before.
+	verifying, p := workflow.Parse("design/workflows/board.md", verifyingBoard)
+	if p != nil {
+		t.Fatalf("workflow.Parse: %s", p)
+	}
+	if got, want := orchestratorApproveMoves(verifying), []string{"verifying", workitem.Review, workitem.Backlog}; !slices.Equal(got, want) {
+		t.Errorf("beside verifying, the moves that start it are into %v, want %v", got, want)
+	}
+	moves := t3216Moves(workitem.Review, "validating", workitem.Backlog)
+	if got, want := t3216Reasons(lane, moves, builtinTriggersIn(lane)), "S-0001=review:S-0001 S-0003=draft:S-0003"; got != want {
+		t.Errorf("on the lane, reasons %q, want %q: the move into validating is none", got, want)
+	}
+}
+
+// S-1011, ADR-0394 choices 4 and 8: under a validating lane a passed job
+// starts the orchestrator for a story waiting in review, where it approves
+// the story, and not for one in validating, which flai serve lands; on the
+// baseline a story in review is a reason, as before.
+func TestOrchestratorApprovePassedJobInReviewNotInTheLane(t *testing.T) {
+	lane := orchestratorApproveLane(t)
+	for _, c := range []struct {
+		name  string
+		wf    workflow.Workflow
+		state string
+		want  string
+	}{
+		{"baseline review", workflow.Baseline(), workitem.Review, "S-0001=review:S-0001"},
+		{"lane review", lane, workitem.Review, "S-0001=review:S-0001"},
+		{"lane validating", lane, "validating", ""},
+		{"lane in progress", lane, workitem.InProgress, ""},
+	} {
+		var out []string
+		for _, r := range reasonsOf(c.wf, []inbox.Event{verifiedOf("S-0001", roles.VerdictPassed, false)}, builtinTriggersIn(c.wf), storyIn("S-0001", c.state)) {
+			out = append(out, r.ID+"="+r.prime(c.wf))
+		}
+		if got := strings.Join(out, " "); got != c.want {
+			t.Errorf("a story in %s: reasons %q, want %q", c.name, got, c.want)
+		}
+	}
+}
