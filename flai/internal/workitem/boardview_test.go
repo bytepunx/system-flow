@@ -547,6 +547,22 @@ func TestBoardReadsALimitUnderAnAliasAsTheStates(t *testing.T) {
 	}
 }
 
+// ADR-0394 choice 2: the validating lane starts with the limit 1, not its
+// waiting kind's 3, and review keeps its kind's.
+func TestTheLaneStartsWithTheLimitOne(t *testing.T) {
+	data, err := os.ReadFile(filepath.Join("..", "workflow", "testdata", "validating-board.md"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	flow, problem := workflow.Parse("design/workflows/board.md", string(data))
+	if problem != nil {
+		t.Fatal(problem)
+	}
+	if got, want := defaultLimits(flow), map[string]int{Ready: 5, InProgress: 2, Review: 3, "validating": 1}; !reflect.DeepEqual(got, want) {
+		t.Errorf("the lane's board's default limits %v, want %v", got, want)
+	}
+}
+
 func TestBoardLimitsFollowTheWorkflow(t *testing.T) {
 	if got, want := defaultLimits(baselineFlow), map[string]int{Ready: 5, InProgress: 2, Review: 3}; !reflect.DeepEqual(got, want) {
 		t.Errorf("the baseline's default limits %v, want %v", got, want)

@@ -167,6 +167,9 @@ type verifyPass struct {
 	// waits is what the look at the waits of the pass's jobs keeps between
 	// looks (watchWaits).
 	waits jobWaits
+	// lane is what the validating lane's pull keeps between looks
+	// (lookLane).
+	lane lanePull
 	// notify tells the dashboard of a rebase and resolve job's steps
 	// (tellResolve), as the project's client's Notify; nil tells nothing.
 	notify func(method string, params any) bool
@@ -195,10 +198,12 @@ type jobStop struct {
 var errLeftReview = errors.New("the story left review")
 
 func newVerifyPass(o Options, e Entry, wg *sync.WaitGroup, drain *jobDrain) *verifyPass {
-	return &verifyPass{o: o, e: e, wg: wg, drain: drain, every: verifyEvery, limit: verifyJobLimit, run: runCloseOut, exe: os.Executable, stateEvery: stateEvery,
+	p := &verifyPass{o: o, e: e, wg: wg, drain: drain, every: verifyEvery, limit: verifyJobLimit, run: runCloseOut, exe: os.Executable, stateEvery: stateEvery,
 		auto:    autoResolve{every: autoResolveEvery, asked: map[string]string{}},
 		waits:   jobWaits{every: jobWaitEvery},
 		running: map[string]string{}, states: map[string]string{}, stops: map[string]jobStop{}, recorded: recordedFor(o, e), keepAt: verify.KeepAt}
+	p.lane = newLanePull(p)
+	return p
 }
 
 // recordedFor asks the verify record of project e as flai verify would at
@@ -252,7 +257,10 @@ func (p *verifyPass) dir() string { return closeout.Dir(filepath.Join(p.e.Root, 
 // rebase and resolve job whose story left the states its acceptance leaves
 // from (stopLeft), starts, every
 // stateEvery once they are, the state jobs of the stories that
-// entered a state whose runs name something (lookStates), asks, every
+// entered a state whose runs name something (lookStates), and then pulls
+// approved stories into the validating lane while it has room (lookLane),
+// so that a story's state job starts at the next such look after its
+// entry, asks, every
 // auto.every once they are, for the rebase and resolve of each story in a
 // state its acceptance leaves from behind the main branch (lookBehind),
 // reports, every waits.every
@@ -269,6 +277,7 @@ func (p *verifyPass) look(ctx context.Context) {
 	if now := p.o.Now(); p.swept && now.Sub(p.statesAt) >= p.stateEvery {
 		p.statesAt = now
 		p.lookStates(ctx)
+		p.lookLane(ctx)
 	}
 	if now := p.o.Now(); p.swept && now.Sub(p.auto.at) >= p.auto.every {
 		p.auto.at = now

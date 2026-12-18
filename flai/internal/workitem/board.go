@@ -48,11 +48,22 @@ func (b *Board) Flow() workflow.Workflow {
 // its kind (workflow.md): a queue 5, an active state 2, a waiting state 3.
 var defaultLimitByKind = map[string]int{workflow.KindQueue: 5, workflow.KindActive: 2, workflow.KindWaiting: 3}
 
+// defaultLaneLimit is the WIP limit the validating lane starts with: 1, not
+// its kind's, since a lane that pulled more at once would have its stories
+// race onto main as they did before it (ADR-0394 choice 2).
+const defaultLaneLimit = 1
+
 // defaultLimits are the WIP limits w's limited states start with, by their
-// kind; a limited state of a kind with no default starts with none.
+// kind, and the validating lane's defaultLaneLimit; a limited state of a kind
+// with no default starts with none.
 func defaultLimits(w workflow.Workflow) map[string]int {
 	out := map[string]int{}
+	lane, hasLane := w.Lane(workflow.TypeStory)
 	for _, s := range limitedStates(w) {
+		if hasLane && s.Name == lane.State {
+			out[s.Name] = defaultLaneLimit
+			continue
+		}
 		if n, ok := defaultLimitByKind[s.Kind]; ok {
 			out[s.Name] = n
 		}

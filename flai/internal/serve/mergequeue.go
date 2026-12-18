@@ -230,23 +230,25 @@ type queuePass struct {
 	// release.RefsMoved but in a test.
 	refsMoved func(root string)
 
+	// hold follows the preflight's hold from one look to the next: its
+	// thread to the operator and its journal entries.
+	hold *holdFollower
+
 	mu sync.Mutex
 	// said is the reason last logged for the queue not running, "" when it
 	// last could run or the action was off.
 	said string
 	// holding says the preflight held the queue, or the batch's landing
-	// waited on main, when the last look ended; heldSince is when the hold
-	// last journalled began; stale says a thread of a hold that cleared may
-	// still be open, as at the first look and after a resolve failed.
-	holding   bool
-	heldSince time.Time
-	stale     bool
+	// waited on main, when the last look ended.
+	holding bool
 }
 
 // newQueuePass is project e's merge queue pass, one of runs.
 func newQueuePass(o Options, e Entry, runs *queueRuns) *queuePass {
-	return &queuePass{o: o, e: e, runs: runs, every: queueEvery, run: mergequeue.RunBatch, advance: mergequeue.Advance,
-		accepter: flaiAccepter(runCommand, os.Executable), woken: make(chan struct{}, 1), refsMoved: release.RefsMoved, stale: true}
+	p := &queuePass{o: o, e: e, runs: runs, every: queueEvery, run: mergequeue.RunBatch, advance: mergequeue.Advance,
+		accepter: flaiAccepter(runCommand, os.Executable), woken: make(chan struct{}, 1), refsMoved: release.RefsMoved}
+	p.hold = newHoldFollower(queueHold, p.record)
+	return p
 }
 
 // start looks now, then every p.every and whenever woken, in the background
@@ -581,12 +583,9 @@ func headsText(heads []mergequeue.Head) string {
 }
 
 // followHold follows the preflight's hold from was, the queue's state when
-// the look began, to the state the look left (ADR-0234). While the hold
-// stands it keeps one thread to the operator open on it and journals it once,
-// when it begins; once it is gone it resolves the thread, saying why, and
-// journals that it cleared. It notes for changed whether the queue is held
-// or its landing waits on main. A thread it cannot open or resolve is logged
-// at warn and tried again at the next look; nothing here fails the look.
+// the look began, to the state the look left (ADR-0234), with the pass's
+// holdFollower, and notes for changed whether the queue is held or its
+// landing waits on main.
 func (p *queuePass) followHold(repo *workitem.Repo, was mergequeue.State) {
 	now, err := mergequeue.ReadState(repo.CacheDir())
 	if err != nil {
@@ -595,86 +594,145 @@ func (p *queuePass) followHold(repo *workitem.Repo, was mergequeue.State) {
 	}
 	p.mu.Lock()
 	p.holding = now.Preflight != nil || (now.Batch != nil && now.Batch.Stalled != nil)
-	journalled, stale := p.heldSince, p.stale
 	p.mu.Unlock()
-	if hold := now.Preflight; hold != nil {
-		thread, recorded := p.holdThread(repo, hold)
-		if (was.Preflight == nil || recorded) && !hold.Since.Equal(journalled) {
-			p.record(hold.Since, "done", holdDetail(hold, thread))
-			p.mu.Lock()
-			p.heldSince = hold.Since
-			p.mu.Unlock()
+	p.hold.follow(p.o, p.e, repo, was.Preflight, now.Preflight)
+}
+
+// holdWords are how a pass of flai serve that the landing's preflight holds
+// (ADR-0234) names itself and what the hold stops, in its thread to the
+// operator, the host's journal, and the log: the merge queue's, queueHold,
+// and the validating lane's, laneHold (ADR-0394 choice 7).
+type holdWords struct {
+	// name names the pass in the journal and the log, as "merge queue".
+	name string
+	// title is the title of the one thread it opens to the operator for the
+	// hold, which is how a later look finds it again.
+	title string
+	// subject is how the thread calls the pass, as "queue" in "The queue
+	// looks again".
+	subject string
+	// halts is what the hold stops, as the journal says it ("builds no
+	// batch"), stops as the thread says it ("builds no batch and runs no
+	// tier"), and resumes what a clean main lets the pass do again ("builds
+	// batches again").
+	halts, stops, resumes string
+}
+
+// queueHold are the merge queue's words for the preflight's hold.
+var queueHold = holdWords{name: "merge queue", title: holdTitle, subject: "queue",
+	halts: "builds no batch", stops: "builds no batch and runs no tier", resumes: "builds batches again"}
+
+// holdFollower follows, for one pass of flai serve, the landing's preflight
+// hold on the main checkout from one look to the next, in its words
+// (ADR-0234): while the hold stands it keeps one thread to the operator open
+// on it and journals it once, with record, when it begins; once it is gone
+// it resolves the thread, saying why, and journals that it cleared. A thread
+// it cannot open or resolve is logged at warn and tried again at the next
+// look; nothing here fails the look.
+type holdFollower struct {
+	words  holdWords
+	record func(at time.Time, outcome, detail string)
+
+	mu sync.Mutex
+	// heldSince is when the hold last journalled began; stale says a thread
+	// of a hold that cleared may still be open, as at the first look and
+	// after a resolve failed.
+	heldSince time.Time
+	stale     bool
+}
+
+// newHoldFollower is a holdFollower in words that journals with record, and
+// looks for a thread a hold that cleared may have left open at its first
+// look.
+func newHoldFollower(words holdWords, record func(at time.Time, outcome, detail string)) *holdFollower {
+	return &holdFollower{words: words, record: record, stale: true}
+}
+
+// follow follows project e's preflight hold from was, as the look found it,
+// to now, as the look left it, nil while there is none, logging with o's
+// logger and stamping with its clock.
+func (f *holdFollower) follow(o Options, e Entry, repo *workitem.Repo, was, now *mergequeue.PreflightHold) {
+	f.mu.Lock()
+	journalled, stale := f.heldSince, f.stale
+	f.mu.Unlock()
+	if now != nil {
+		thread, recorded := f.thread(o, e, repo, now)
+		if (was == nil || recorded) && !now.Since.Equal(journalled) {
+			f.record(now.Since, "done", f.words.detail(now, thread))
+			f.mu.Lock()
+			f.heldSince = now.Since
+			f.mu.Unlock()
 		}
 		return
 	}
-	if was.Preflight == nil && !stale {
+	if was == nil && !stale {
 		return
 	}
-	at := p.o.Now().UTC()
-	resolved, err := resolveHoldThreads(repo, was.Preflight, at)
-	p.mu.Lock()
-	p.stale = err != nil
-	p.mu.Unlock()
+	at := o.Now().UTC()
+	resolved, err := resolveHoldThreads(repo, f.words, was, at)
+	f.mu.Lock()
+	f.stale = err != nil
+	f.mu.Unlock()
 	if err != nil {
-		p.o.Logger.Warn("merge queue preflight thread not resolved; the next look tries again", "component", "serve", "root", p.e.Root, "key", p.e.Key, "err", err.Error())
+		o.Logger.Warn(f.words.name+" preflight thread not resolved; the next look tries again", "component", "serve", "root", e.Root, "key", e.Key, "err", err.Error())
 	} else if len(resolved) > 0 {
-		p.o.Logger.Info("merge queue preflight thread resolved", "component", "serve", "root", p.e.Root, "key", p.e.Key, "threads", resolved)
+		o.Logger.Info(f.words.name+" preflight thread resolved", "component", "serve", "root", e.Root, "key", e.Key, "threads", resolved)
 	}
-	if prev := was.Preflight; prev != nil {
-		detail := fmt.Sprintf("merge queue preflight hold cleared: main is clean after %s held since %s, so the queue builds batches again",
-			at.Sub(prev.Since).Round(time.Second), prev.Since.UTC().Format(time.RFC3339))
+	if was != nil {
+		detail := fmt.Sprintf("%s preflight hold cleared: main is clean after %s held since %s, so the %s %s",
+			f.words.name, at.Sub(was.Since).Round(time.Second), was.Since.UTC().Format(time.RFC3339), f.words.subject, f.words.resumes)
 		if len(resolved) > 0 {
 			detail += "; thread " + strings.Join(resolved, ", ") + " resolved"
 		}
-		p.record(at, "done", detail)
+		f.record(at, "done", detail)
 	}
 }
 
-// holdThread is the open thread to the operator of hold, and whether it
+// thread is the open thread to the operator of hold, and whether it
 // recorded one on it: the one the hold names while it is open; otherwise
 // the one flai serve opened earlier and left open, or a new one, recorded on
 // the hold. It is "" when none could be opened, which is logged at warn.
-func (p *queuePass) holdThread(repo *workitem.Repo, hold *mergequeue.PreflightHold) (string, bool) {
+func (f *holdFollower) thread(o Options, e Entry, repo *workitem.Repo, hold *mergequeue.PreflightHold) (string, bool) {
 	if hold.Thread != "" {
 		if th, err := threads.Get(repo, hold.Thread); err == nil && th.Open() {
 			return hold.Thread, false
 		}
 	}
-	th, err := openHoldThread(repo, hold, p.o.Now())
+	th, err := openHoldThread(repo, f.words, hold, o.Now())
 	if err != nil {
-		p.o.Logger.Warn("merge queue preflight thread not opened; the next look tries again", "component", "serve", "root", p.e.Root, "key", p.e.Key, "err", err.Error())
+		o.Logger.Warn(f.words.name+" preflight thread not opened; the next look tries again", "component", "serve", "root", e.Root, "key", e.Key, "err", err.Error())
 		return "", false
 	}
 	if _, err := mergequeue.SetPreflightThread(repo.CacheDir(), th.ID); err != nil {
-		p.o.Logger.Warn("merge queue preflight thread not recorded on the hold; the next look records it", "component", "serve", "root", p.e.Root, "key", p.e.Key, "thread", th.ID, "err", err.Error())
+		o.Logger.Warn(f.words.name+" preflight thread not recorded on the hold; the next look records it", "component", "serve", "root", e.Root, "key", e.Key, "thread", th.ID, "err", err.Error())
 	}
-	p.o.Logger.Info("merge queue preflight thread recorded", "component", "serve", "root", p.e.Root, "key", p.e.Key, "thread", th.ID,
+	o.Logger.Info(f.words.name+" preflight thread recorded", "component", "serve", "root", e.Root, "key", e.Key, "thread", th.ID,
 		"files", holdFiles(hold.Findings))
 	return th.ID, true
 }
 
 // openHoldThread is the thread to the operator flai serve opened for a hold
-// and left open, or, when there is none, a new one for hold, anchored on the
-// manifest, as flai serve, at now.
-func openHoldThread(repo *workitem.Repo, hold *mergequeue.PreflightHold, now time.Time) (*threads.Thread, error) {
-	open, err := openHoldThreads(repo)
+// in w's words and left open, or, when there is none, a new one for hold,
+// anchored on the manifest, as flai serve, at now.
+func openHoldThread(repo *workitem.Repo, w holdWords, hold *mergequeue.PreflightHold, now time.Time) (*threads.Thread, error) {
+	open, err := openHoldThreads(repo, w)
 	if err != nil {
 		return nil, err
 	}
 	if len(open) > 0 {
 		return open[0], nil
 	}
-	return threads.New(repo, threads.NewOptions{Title: holdTitle, On: manifest.File, Author: queueAuthor, Text: holdText(hold), Now: now})
+	return threads.New(repo, threads.NewOptions{Title: w.title, On: manifest.File, Author: queueAuthor, Text: w.text(hold), Now: now})
 }
 
 // openHoldThreads are the open threads flai serve opened on the manifest for
-// a preflight hold, by their title.
-func openHoldThreads(repo *workitem.Repo) ([]*threads.Thread, error) {
+// a preflight hold in w's words, by their title.
+func openHoldThreads(repo *workitem.Repo, w holdWords) ([]*threads.Thread, error) {
 	all, err := threads.For(repo, manifest.File)
 	if err != nil {
 		return nil, fmt.Errorf("read the threads on %s: %w; fix the thread file it names", manifest.File, err)
 	}
-	title := workitem.CleanTitle(holdTitle)
+	title := workitem.CleanTitle(w.title)
 	var out []*threads.Thread
 	for _, th := range all {
 		if th.Open() && th.Opener() == queueAuthor && th.Title == title {
@@ -685,10 +743,10 @@ func openHoldThreads(repo *workitem.Repo) ([]*threads.Thread, error) {
 }
 
 // resolveHoldThreads resolves, as flai serve at at, each open thread flai
-// serve opened for a preflight hold, and prev's thread when it is open, as
-// main is clean, and answers their IDs.
-func resolveHoldThreads(repo *workitem.Repo, prev *mergequeue.PreflightHold, at time.Time) ([]string, error) {
-	open, err := openHoldThreads(repo)
+// serve opened for a preflight hold in w's words, and prev's thread when it
+// is open, as main is clean, and answers their IDs.
+func resolveHoldThreads(repo *workitem.Repo, w holdWords, prev *mergequeue.PreflightHold, at time.Time) ([]string, error) {
+	open, err := openHoldThreads(repo, w)
 	if err != nil {
 		return nil, err
 	}
@@ -701,27 +759,31 @@ func resolveHoldThreads(repo *workitem.Repo, prev *mergequeue.PreflightHold, at 
 			ids = append(ids, th.ID)
 		}
 	}
-	why := fmt.Sprintf("main is clean: the merge queue's preflight found nothing at %s, so the queue builds batches again", at.Format(time.RFC3339))
+	why := fmt.Sprintf("main is clean: the %s's preflight found nothing at %s, so the %s %s", w.name, at.Format(time.RFC3339), w.subject, w.resumes)
 	var resolved []string
 	for _, id := range ids {
 		if _, err := threads.Resolve(repo, id, queueAuthor, why, at); err != nil {
-			return resolved, fmt.Errorf("resolve the merge queue's preflight thread %s: %w; resolve it with flai thread resolve %s", id, err, id)
+			return resolved, fmt.Errorf("resolve the %s's preflight thread %s: %w; resolve it with flai thread resolve %s", w.name, id, err, id)
 		}
 		resolved = append(resolved, id)
 	}
 	return resolved, nil
 }
 
-// holdText is the text of the thread to the operator for hold: each finding,
-// with its file, line, rule, message, and what found it, that the queue
-// builds no batch until they are fixed and changes none of them, and that the
+// holdText is the text of the merge queue's thread to the operator for hold
+// (holdWords.text).
+func holdText(hold *mergequeue.PreflightHold) string { return queueHold.text(hold) }
+
+// text is the text of the thread to the operator for hold in w's words: each
+// finding, with its file, line, rule, message, and what found it, that the
+// pass stops until they are fixed and changes none of them, and that the
 // hold clears on its own. A hold whose findings may be the running flai's
 // says so and gives the remedy instead of asking for the files to be fixed
-// (behindText). Code-like parts are in code spans, with no tab, so that the
+// (behind). Code-like parts are in code spans, with no tab, so that the
 // project's markdown lint passes the thread.
-func holdText(hold *mergequeue.PreflightHold) string {
+func (w holdWords) text(hold *mergequeue.PreflightHold) string {
 	var b strings.Builder
-	b.WriteString("The merge queue's preflight found what a landing would fail on in the main checkout")
+	b.WriteString("The " + w.name + "'s preflight found what a landing would fail on in the main checkout")
 	if hold.Main != "" {
 		fmt.Fprintf(&b, ", at main's head %s", codeSpan(short(hold.Main)))
 	}
@@ -740,21 +802,21 @@ func holdText(hold *mergequeue.PreflightHold) string {
 		fmt.Fprintf(&b, " (%s)\n", foundBy(f))
 	}
 	if hold.FlaiBehind != nil {
-		b.WriteString("\n" + behindText(hold.FlaiBehind))
+		b.WriteString("\n" + w.behind(hold.FlaiBehind))
 		return b.String()
 	}
-	b.WriteString("\nThe queue builds no batch and runs no tier until these are fixed. It changes none of these files: they are yours. ")
-	b.WriteString("Fix them in the main checkout. The queue looks again as the main checkout changes and as main's head moves, ")
-	b.WriteString("and the look that finds main clean clears the hold, resolves this thread, and builds batches again, with nothing else asked of you.")
+	fmt.Fprintf(&b, "\nThe %s %s until these are fixed. It changes none of these files: they are yours. ", w.subject, w.stops)
+	fmt.Fprintf(&b, "Fix them in the main checkout. The %s looks again as the main checkout changes and as main's head moves, ", w.subject)
+	fmt.Fprintf(&b, "and the look that finds main clean clears the hold, resolves this thread, and %s, with nothing else asked of you.", w.resumes)
 	return b.String()
 }
 
-// behindText says that a hold's findings may be the installed flai's rather
-// than the files', as b finds it: the installed flai, how many of main's
-// commits under the flai sub-project it lacks and since what, the newest flai
-// release, and why checking main again did not settle them; then the remedy,
-// and that the hold clears on its own after it (ADR-0311).
-func behindText(b *mergequeue.FlaiBehind) string {
+// behind says, in w's words, that a hold's findings may be the installed
+// flai's rather than the files', as b finds it: the installed flai, how many
+// of main's commits under the flai sub-project it lacks and since what, the
+// newest flai release, and why checking main again did not settle them;
+// then the remedy, and that the hold clears on its own after it (ADR-0311).
+func (w holdWords) behind(b *mergequeue.FlaiBehind) string {
 	installed := "flai " + codeSpan(spanText(b.Running))
 	if b.Commit != "" {
 		installed += ", built from commit " + codeSpan(short(b.Commit))
@@ -783,10 +845,10 @@ func behindText(b *mergequeue.FlaiBehind) string {
 		fmt.Fprintf(&s, "; the newest flai release in main is %s", codeSpan(b.Newest))
 	}
 	s.WriteString(". Checking main again with a flai built from main did not settle them: " + codeSpan(spanText(b.Why)) + "\n\n")
-	s.WriteString("Leave these files as they are, unless you see they are wrong: the queue changes none of them. ")
+	fmt.Fprintf(&s, "Leave these files as they are, unless you see they are wrong: the %s changes none of them. ", w.subject)
 	s.WriteString("Publish the release with `flai release --pending` and install it with `flai host upgrade`. ")
-	s.WriteString("The queue builds no batch and runs no tier until then. It looks again as the main checkout changes and as main's head moves, ")
-	s.WriteString("and the first look after the install that finds main clean clears the hold, resolves this thread, and builds batches again.")
+	fmt.Fprintf(&s, "The %s %s until then. It looks again as the main checkout changes and as main's head moves, ", w.subject, w.stops)
+	fmt.Fprintf(&s, "and the first look after the install that finds main clean clears the hold, resolves this thread, and %s.", w.resumes)
 	return s.String()
 }
 
@@ -803,11 +865,17 @@ func foundBy(f verify.FileFinding) string {
 	return "the lint of tier " + codeSpan(spanText(f.Tier))
 }
 
-// holdDetail is the journal's entry for hold beginning: each file with its
-// rules, why the findings may be the running flai's when they may be, and
-// thread, or that none is open yet.
+// holdDetail is the merge queue's journal entry for hold beginning
+// (holdWords.detail).
 func holdDetail(hold *mergequeue.PreflightHold, thread string) string {
-	detail := "merge queue held by its preflight, so it builds no batch until the main checkout is clean: " + strings.Join(holdFiles(hold.Findings), "; ")
+	return queueHold.detail(hold, thread)
+}
+
+// detail is the journal's entry, in w's words, for hold beginning: each file
+// with its rules, why the findings may be the running flai's when they may
+// be, and thread, or that none is open yet.
+func (w holdWords) detail(hold *mergequeue.PreflightHold, thread string) string {
+	detail := w.name + " held by its preflight, so it " + w.halts + " until the main checkout is clean: " + strings.Join(holdFiles(hold.Findings), "; ")
 	if b := hold.FlaiBehind; b != nil {
 		detail += "; the running flai may be behind main: " + b.Message
 	}
