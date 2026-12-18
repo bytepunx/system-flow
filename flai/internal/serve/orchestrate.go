@@ -139,6 +139,21 @@ func queueBatches(o Options, e Entry, m manifest.Manifest, flow workflow.Workflo
 	return mergequeue.Batches(o.Host.Enabled != nil && o.Host.Enabled(hostapi.ActionMergeQueue, e.Root), m, flow)
 }
 
+// orchestratorEnqueues reports whether the orchestrator's start prompt for
+// project e tells it to enqueue each story it has verified with queue_add in
+// place of accepting it: while the merge queue batches (queueBatches), and in
+// a project whose workflow, flow, has the validating lane, where the enqueue
+// is the story's approval, which the lane lands (ADR-0394 §4). It is the
+// prompt's alone: queueBatches, false under the lane, still says whether
+// flai verify leaves the tiers marked queue to a batch and whether the
+// auto-resolve trigger passes over an enqueued story.
+func orchestratorEnqueues(o Options, e Entry, m manifest.Manifest, flow workflow.Workflow) bool {
+	if _, lane := flow.Lane(workflow.TypeStory); lane {
+		return true
+	}
+	return queueBatches(o, e, m, flow)
+}
+
 // look queues the reasons the events since the last look give while the
 // action is on, and starts the orchestrator for those queued once they are
 // due (reasonQueue.due) and no run is going, unless the operator holds it
@@ -246,7 +261,7 @@ func (r *orchestrator) look(ctx context.Context) {
 	}
 	r.starter.mu.Lock()
 	defer r.starter.mu.Unlock()
-	r.said, _ = r.starter.orchestrate(ctx, cfg, repo.Manifest.OrchestrationAgent(), r.said, queueBatches(r.o, r.e, repo.Manifest, repo.Flow()), q.Reasons)
+	r.said, _ = r.starter.orchestrate(ctx, cfg, repo.Manifest.OrchestrationAgent(), r.said, orchestratorEnqueues(r.o, r.e, repo.Manifest, repo.Flow()), q.Reasons)
 	run = r.o.Dir.AgentStates()[r.e.Root].Orchestrator
 	r.seen = seenAs(run) // told as it was recorded
 }

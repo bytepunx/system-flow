@@ -410,6 +410,39 @@ func TestTheOrchestratorIsToldTheQueueRunsOnlyWhileItBatches(t *testing.T) {
 	}
 }
 
+// S-1012, ADR-0394 §4: in a project whose workflow has the validating lane,
+// the orchestrator's start prompt tells it to enqueue each story it has
+// verified with queue_add, which is the story's approval, whatever the
+// merge-queue host action, while queueBatches stays false there, so that
+// flai verify leaves no tier to a queue that builds no batch. Without the
+// lane, the prompt follows queueBatches as before.
+func TestTheOrchestratorIsToldToApproveUnderTheLane(t *testing.T) {
+	e := Entry{Root: t.TempDir()}
+	lane := orchestratorApproveLane(t)
+	var m manifest.Manifest
+	m.Orchestration.Permissions.AcceptReviews = true
+	for name, on := range map[string]bool{"action off": false, "action on": true} {
+		o := Options{Host: hostapi.Host{Enabled: func(action, root string) bool { return on && action == hostapi.ActionMergeQueue && root == e.Root }}}
+		if queueBatches(o, e, m, lane) {
+			t.Errorf("%s: queueBatches under the lane = true, want false", name)
+		}
+		if !orchestratorEnqueues(o, e, m, lane) {
+			t.Errorf("%s: orchestratorEnqueues under the lane = false, want true", name)
+		}
+		if got, want := orchestratorEnqueues(o, e, m, workflow.Baseline()), queueBatches(o, e, m, workflow.Baseline()); got != want {
+			t.Errorf("%s: orchestratorEnqueues without the lane = %v, want queueBatches's %v", name, got, want)
+		}
+	}
+	p, err := harness.Prompt(harness.Request{Role: "orchestrate", Root: "/p/flow", Project: "flow", Name: "orchestrator", Flai: "/usr/local/bin/flai",
+		Queue: orchestratorEnqueues(Options{}, e, m, lane)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := "enqueue each story you have verified with the flai MCP tool queue_add, with the commit and the evidence, instead of calling accept"; !strings.Contains(p, want) {
+		t.Errorf("the orchestrator's prompt under the lane lacks %q:\n%s", want, p)
+	}
+}
+
 // orchestratorEventsAre says that the agent events on the orchestrator's
 // role are one per change, to and why as want, in turn (S-0532).
 func (lab *orchestrateLab) orchestratorEventsAre(want ...[2]string) {

@@ -72,6 +72,13 @@ type AcceptOptions struct {
 	// acceptance takes, as flai serve lands the story it passed (ADR-0394
 	// § Decision 2); "" for any other acceptance.
 	Lane string
+	// Approval says the acceptance is the approval of a story waiting in the
+	// state before the workflow's validating lane, review on the template,
+	// which the lane lands once it has pulled and verified it (ADR-0394 §3):
+	// the preview judges such a story as it judges one the acceptance leaves
+	// from, so that the orchestrator's approval is held by its acceptance's
+	// conditions (ADR-0394 §4). It lets through no story in any other state.
+	Approval bool
 	// QueueBatches says the merge queue can batch for the project, by
 	// ADR-0174's three conditions, which the caller reads from the
 	// configuration; WithoutQueueTiers is the operator's override of the

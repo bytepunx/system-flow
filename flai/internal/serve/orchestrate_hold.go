@@ -189,7 +189,7 @@ func OrchestratorStart(ctx context.Context, o Options, e Entry) (*AgentRun, erro
 	if err != nil {
 		return nil, err
 	}
-	_, held := l.orchestrate(ctx, cfg, agent, "", queueBatches(o, e, repo.Manifest, repo.Flow()), q.Reasons)
+	_, held := l.orchestrate(ctx, cfg, agent, "", orchestratorEnqueues(o, e, repo.Manifest, repo.Flow()), q.Reasons)
 	if held != nil {
 		return nil, l.budgetRefused(*held)
 	}

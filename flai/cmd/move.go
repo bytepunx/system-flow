@@ -116,8 +116,10 @@ word and records it in its Notes (ADR-0254).`,
 			}
 			wf := repo.Flow()
 			// a story's move along the transition with the accept effect is
-			// its acceptance (ADR-0301 §3): on the baseline, review to done
-			if it.Type == workitem.Story && workitem.Accepts(wf, it.Type, it.Status, args[1]) {
+			// its acceptance (ADR-0301 §3): on the baseline, review to done;
+			// with the validating lane, a story's move to done from the state
+			// before it is its acceptance too, which approves it (ADR-0394 §3)
+			if it.Type == workitem.Story && (workitem.Accepts(wf, it.Type, it.Status, args[1]) || approvalMove(wf, it, args[1])) {
 				accept.by = by
 				accept.dryRun = accept.dryRun || dryRun
 				res, err := a.acceptItem(repo, it, accept)

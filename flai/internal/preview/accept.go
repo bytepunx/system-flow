@@ -380,7 +380,7 @@ func AcceptWith(r execx.Runner, repo *workitem.Repo, it *workitem.Item, by strin
 		res.Resumed, res.CommitOnly = true, true
 	case accepted || workitem.IsKind(wf, it.Status, workflow.KindCancelled):
 		return nil, fmt.Errorf("%s is already %s", it.ID, it.Status)
-	case it.Type == workitem.Story && !workitem.Accepts(wf, it.Type, it.Status, workitem.AcceptTarget(wf, it.Type)):
+	case it.Type == workitem.Story && !workitem.Accepts(wf, it.Type, it.Status, workitem.AcceptTarget(wf, it.Type)) && !approval(wf, it, opts):
 		return nil, fmt.Errorf("%s is %s; a story is accepted from %s", it.ID, it.Status, workitem.AcceptSource(wf, it.Type))
 	}
 	if res.Resumed {
@@ -1112,6 +1112,30 @@ func laneLanding(r execx.Runner, repo *workitem.Repo, it *workitem.Item, res *Ac
 // entry.
 func inLane(w workflow.Workflow, it *workitem.Item) bool {
 	return w.AwaitsAcceptance(it.Type, it.Status) && !w.AwaitsApproval(it.Type, it.Status) && w.StateRuns(it.Status) != nil
+}
+
+// Approving reports whether story it waits for its approval in the state
+// before w's validating lane, Lane.Approve (ADR-0394 §3): there, an
+// acceptance of it is its approval, which the lane lands, not a landing. It
+// is false for an item that is not a story, in a workflow with no lane, and
+// for a story in the lane or in any other state.
+func Approving(w workflow.Workflow, it *workitem.Item) bool {
+	if it.Type != workitem.Story {
+		return false
+	}
+	lane, ok := w.Lane(it.Type)
+	if !ok {
+		return false
+	}
+	s, ok := w.State(it.Status)
+	return ok && s.Name == lane.Approve
+}
+
+// approval reports whether the acceptance of it with opts is its approval,
+// opts.Approval, of a story waiting in the state before w's validating lane,
+// which the preview judges as an acceptance (ADR-0394 §3, §4).
+func approval(w workflow.Workflow, it *workitem.Item, opts AcceptOptions) bool {
+	return opts.Approval && Approving(w, it)
 }
 
 // laneJobUnpassed is why j, story it's latest state job, is not the state job

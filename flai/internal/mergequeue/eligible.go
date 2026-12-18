@@ -237,7 +237,9 @@ type Actions struct {
 // for the story (ADR-0359 §2): the queue's eligibility is read for the batch,
 // so as while the queue can batch.
 // A story whose branch changes the workflow file is never eligible: the
-// operator alone accepts it (ADR-0301 §7).
+// operator alone accepts it (ADR-0301 §7). Under the validating lane it is,
+// as the operator alone approves it and the lane lands it on that approval
+// (ADR-0394 §4).
 // While the workflow has the validating lane, the queue names it and why it
 // builds no batch, takes the stories waiting for their approval in the state
 // before the lane, never one in the lane, and leaves out the kluster gate:
@@ -330,7 +332,10 @@ func ComputeWith(r execx.Runner, repo *workitem.Repo, now time.Time, act Actions
 		if reason := klusterHolds(r, repo, act, it.ID, e.Head); reason != nil {
 			e.Reasons = append(e.Reasons, *reason)
 		}
-		if verifyReason == nil {
+		// Under the lane the operator approves a story that changes the
+		// workflow file, and the lane lands it on that approval (ADR-0394
+		// §4); the orchestrator's approval of it is refused by its vouch.
+		if verifyReason == nil && q.Lane == "" {
 			if reason := changesWorkflowFile(repo, it.ID, reports[i]); reason != nil {
 				e.Reasons = append(e.Reasons, *reason)
 			}

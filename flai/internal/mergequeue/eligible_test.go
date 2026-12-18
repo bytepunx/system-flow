@@ -769,6 +769,24 @@ func TestAStoryThatChangesTheWorkflowFileIsNeverBatched(t *testing.T) {
 	}
 }
 
+// ADR-0394 §4: under the validating lane a story that changes the workflow
+// file is eligible, since the operator approves it and the lane lands it on
+// that approval; the orchestrator's vouch refuses its own approval of it.
+func TestUnderTheLaneAStoryThatChangesTheWorkflowFileIsEligible(t *testing.T) {
+	repo := runBoard(t, project(t, ""), laneBoard)
+	g := scriptedGit{}
+	wf := "design/workflows/board.md"
+	changes, _ := story(t, repo, "Changes the board", []bool{true}, t0.Add(time.Hour))
+	if err := verify.SaveReport(repo, verify.Report{Story: changes.ID, Commit: "c0ffee", Passed: true, Paths: []string{"cli/main.go", wf}}); err != nil {
+		t.Fatal(err)
+	}
+	g.head(changes.ID, "c0ffee")
+	q := compute(t, g, repo)
+	if got := ids(q.Eligible); !slices.Equal(got, []string{changes.ID}) {
+		t.Errorf("eligible %v, ineligible %+v; want %s eligible under the lane", got, q.Ineligible, changes.ID)
+	}
+}
+
 // deployed writes the kluster record of story's namespace in repo's main
 // checkout: its deploy at commit with outcome, failed at failedStep when it
 // failed, and its checks' commit and outcome.

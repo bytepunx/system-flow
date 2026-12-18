@@ -84,7 +84,10 @@ func EnqueueByOrchestrator(r execx.Runner, repo *workitem.Repo, story, verified,
 		log = slog.New(slog.DiscardHandler)
 	}
 	vouch := func(it *workitem.Item) error {
-		res, err := preview.AcceptWith(r, repo, it, workitem.ActivityOrchestrator, at, log, preview.AcceptOptions{Orchestrator: true, Verified: verified, Evidence: ev})
+		// in a project whose workflow has the validating lane, the enqueue
+		// is the approval of a story in the state before it, held by the
+		// orchestrator's acceptance's conditions (ADR-0394 §4)
+		res, err := preview.AcceptWith(r, repo, it, workitem.ActivityOrchestrator, at, log, preview.AcceptOptions{Orchestrator: true, Verified: verified, Evidence: ev, Approval: true})
 		if err != nil {
 			return fmt.Errorf("check the orchestrator's evidence for %s before enqueuing it: %w", it.ID, err)
 		}
