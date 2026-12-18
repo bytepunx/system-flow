@@ -56,8 +56,16 @@ type Queue struct {
 	// story is listed and the state is not read.
 	Off       bool   `json:"off,omitempty"`
 	OffReason string `json:"off_reason,omitempty"`
-	// Eligible are the stories the queue would batch, by when they last
-	// entered review, oldest first, then by ID.
+	// Lane is the validating lane of the project's workflow, the state flai
+	// serve pulls approved stories into (ADR-0394); "" when it has none.
+	// While it has one, the queue builds no batch, as NoBatch says, its
+	// stories are those waiting for their approval in the state before the
+	// lane, and it has no Window.
+	Lane    string `json:"lane,omitempty"`
+	NoBatch string `json:"no_batch,omitempty"`
+	// Eligible are the stories the queue would batch, or with the lane
+	// would let the lane pull once approved, by when they last entered
+	// review, oldest first, then by ID.
 	Eligible []Entry `json:"eligible"`
 	// Ineligible are the other stories in review, in the same order, each
 	// with every reason it is not eligible.
@@ -167,12 +175,23 @@ type Reason struct {
 // acceptance.
 const OffUnderPullRequest = "the merge queue runs under local acceptance only: under acceptance.mode pull-request the forge's required checks gate each story, and a batch rebases each story, so every landing would stop on forge_stale (ADR-0169, ADR-0173)"
 
+// NoBatchInLane is why the queue builds no batch in a project whose workflow
+// has lane, naming it (ADR-0394 §5).
+func NoBatchInLane(lane workflow.Lane) string {
+	return fmt.Sprintf("the workflow has the validating lane %s: flai serve pulls each approved story from %s into it, in the order they were approved, verifies it there over main, and lands it, so the merge queue builds no batch, and the merge-queue host action, merge_queue.batch_max, and merge_queue.coalesce have no effect; approve a story in %s with flai queue add (ADR-0394 §5)", lane.State, lane.Approve, lane.Approve)
+}
+
 // Batches reports whether the merge queue can batch for a project, as flai
 // serve builds a batch: the merge-queue host action is on for it (actionOn),
 // its manifest lets the orchestrator accept reviews, and acceptance is local.
 // A hold does not count, since a held queue batches once resumed. While it
-// can, flai verify leaves the tiers marked queue to the batch (ADR-0174).
-func Batches(actionOn bool, m manifest.Manifest) bool {
+// can, flai verify leaves the tiers marked queue to the batch (ADR-0174). It
+// never can while the project's workflow, flow, has the validating lane, the
+// only way onto main there (ADR-0394 §5).
+func Batches(actionOn bool, m manifest.Manifest, flow workflow.Workflow) bool {
+	if _, lane := flow.Lane(workflow.TypeStory); lane {
+		return false
+	}
 	return actionOn && m.Orchestration.Permissions.AcceptReviews && !m.Acceptance.PullRequest()
 }
 
@@ -219,11 +238,21 @@ type Actions struct {
 // so as while the queue can batch.
 // A story whose branch changes the workflow file is never eligible: the
 // operator alone accepts it (ADR-0301 §7).
+// While the workflow has the validating lane, the queue names it and why it
+// builds no batch, takes the stories waiting for their approval in the state
+// before the lane, never one in the lane, and leaves out the kluster gate:
+// the lane deploys a story's namespace on its entry, and its acceptance
+// judges the deploy there (ADR-0394 §1, §5).
 func ComputeWith(r execx.Runner, repo *workitem.Repo, now time.Time, act Actions) (Queue, error) {
 	q := Queue{Mode: repo.Manifest.Acceptance.ModeOrDefault(), Eligible: []Entry{}, Ineligible: []Entry{}, Enqueued: []Enqueued{}, Outcomes: []Outcome{}}
 	if repo.Manifest.Acceptance.PullRequest() {
 		q.Off, q.OffReason = true, OffUnderPullRequest
 		return q, nil
+	}
+	flow := repo.Flow()
+	if lane, ok := flow.Lane(workflow.TypeStory); ok {
+		q.Lane, q.NoBatch = lane.State, NoBatchInLane(lane)
+		act.Kluster = false
 	}
 	st, err := ReadState(repo.CacheDir())
 	if err != nil {
@@ -236,7 +265,6 @@ func ComputeWith(r execx.Runner, repo *workitem.Repo, now time.Time, act Actions
 	if err != nil {
 		return q, fmt.Errorf("list the items to find the stories in review for the merge queue: %w; fix the item file it names", err)
 	}
-	flow := repo.Flow()
 	var review []*workitem.Item
 	for _, it := range items {
 		if awaitsAcceptance(flow, it) {
@@ -324,14 +352,15 @@ func ComputeWith(r execx.Runner, repo *workitem.Repo, now time.Time, act Actions
 }
 
 // filling is the window q's next batch fills in at now, as RunBatch would
-// pick it from the main branch's head, as g read it: nil while the queue is
-// held, by the operator or the preflight, a batch is under way or waits to
-// be landed or bisected, the queue has no window to wait out, or the main
-// branch's head was not read. A story is eligible only once its flai verify
-// passed what its acceptance needs, or that needs no suite, and either reads
-// the heads, so g holds them whenever a story is.
+// pick it from the main branch's head, as g read it: nil while the workflow
+// has the lane, which builds no batch, the queue is held, by the operator or
+// the preflight, a batch is under way or waits to be landed or bisected, the
+// queue has no window to wait out, or the main branch's head was not read. A
+// story is eligible only once its flai verify passed what its acceptance
+// needs, or that needs no suite, and either reads the heads, so g holds them
+// whenever a story is.
 func filling(repo *workitem.Repo, q Queue, g gitState, now time.Time) *Window {
-	if q.Held || q.Preflight != nil || (q.Batch != nil && (q.Batch.Result == nil || q.Batch.Dropped == nil)) {
+	if q.Lane != "" || q.Held || q.Preflight != nil || (q.Batch != nil && (q.Batch.Result == nil || q.Batch.Dropped == nil)) {
 		return nil
 	}
 	coalesce := repo.Manifest.MergeQueueCoalesce()
@@ -344,6 +373,37 @@ func filling(repo *workitem.Repo, q Queue, g gitState, now time.Time) *Window {
 	}
 	limit := repo.Manifest.BatchMax()
 	return window(pick(q, base, limit), q.Enqueued, limit, coalesce, now)
+}
+
+// Approval is a story approved for the validating lane, as Approvals gives
+// it: its Entry, eligible while it has no reasons, and Approved, the queue's
+// state's enqueue of it, with who approved it and when (ADR-0394 §3).
+type Approval struct {
+	Entry
+	Approved Enqueued `json:"approved"`
+}
+
+// Approvals are q's stories approved, enqueued in its state, among those it
+// lists, eligible or not, in the lane's order (ADR-0394 §9): first approved
+// first, then by when they last entered review, then by ID. A story approved
+// but not eligible keeps its place, with its reasons, for the lane's pull to
+// pass over; one the queue does not list, such as one in the lane already,
+// is not among them. Under pull-request acceptance there are none.
+func (q Queue) Approvals() []Approval {
+	listed := map[string]Entry{}
+	for _, e := range slices.Concat(q.Eligible, q.Ineligible) {
+		listed[workitem.CanonicalID(e.Story)] = e
+	}
+	var out []Approval
+	for _, en := range q.Enqueued {
+		if e, ok := listed[workitem.CanonicalID(en.Story)]; ok {
+			out = append(out, Approval{Entry: e, Approved: en})
+		}
+	}
+	slices.SortStableFunc(out, func(a, b Approval) int {
+		return cmp.Or(a.Approved.At.Compare(b.Approved.At), a.EnteredReview.Compare(b.EnteredReview), strings.Compare(a.Story, b.Story))
+	})
+	return out
 }
 
 // Board is the board with the merge queue beside it: what flai board --json,
@@ -370,12 +430,25 @@ func OnBoard(ctx context.Context, r execx.Runner, repo *workitem.Repo, v workite
 	return Board{BoardView: v, Queue: &q}
 }
 
-// awaitsAcceptance reports whether it is a story waiting, in flow, for its
-// acceptance, in a state the transition with the accept effect leaves from:
-// the stories the merge queue takes, those in review with the baseline
-// (ADR-0301).
+// awaitsAcceptance reports whether it is a story the merge queue takes in
+// flow, by its state (takes): those in review with the baseline (ADR-0301).
 func awaitsAcceptance(flow workflow.Workflow, it *workitem.Item) bool {
-	return it.Type == workitem.Story && flow.AwaitsAcceptance(it.Type, it.Status)
+	return it.Type == workitem.Story && takes(flow, it.Type, it.Status)
+}
+
+// takes reports whether the merge queue takes an item of type typ in state,
+// named by its name or an alias, in flow: while flow has the validating lane,
+// one waiting for its approval in the state before the lane, review on the
+// template, and never one in the lane (ADR-0394 §3); otherwise one waiting
+// for its acceptance, in a state the transition with the accept effect
+// leaves from.
+func takes(flow workflow.Workflow, typ, state string) bool {
+	lane, ok := flow.Lane(typ)
+	if !ok {
+		return flow.AwaitsAcceptance(typ, state)
+	}
+	s, ok := flow.State(state)
+	return ok && s.Name == lane.Approve
 }
 
 // sendBackTo is the state flow's transition with the send-back effect takes
@@ -389,9 +462,14 @@ func sendBackTo(flow workflow.Workflow, it *workitem.Item) (string, error) {
 	return t.To, nil
 }
 
-// reviewIn names, for a text, the states a story waits for its acceptance
-// in under flow: review with the baseline.
+// reviewIn names, for a text, the states the merge queue takes a story in
+// under flow: those it waits for its acceptance in, review with the
+// baseline, or, while flow has the validating lane, the state before it,
+// where it waits for its approval.
 func reviewIn(flow workflow.Workflow) string {
+	if lane, ok := flow.Lane(workflow.TypeStory); ok {
+		return lane.Approve
+	}
 	return strings.Join(flow.AcceptFrom(workflow.TypeStory), " or ")
 }
 
@@ -407,12 +485,12 @@ func sentBackTo(flow workflow.Workflow) string {
 	return "the state the workflow's send-back names"
 }
 
-// enteredReview is when it last entered a state where it waits, in flow, for
-// its acceptance, from its last transition to one; when it has none, when it
-// entered its current state.
+// enteredReview is when it last entered a state the merge queue takes it in
+// under flow (takes), from its last transition to one; when it has none,
+// when it entered its current state.
 func enteredReview(flow workflow.Workflow, it *workitem.Item) time.Time {
 	for i := len(it.Transitions) - 1; i >= 0; i-- {
-		if tr := it.Transitions[i]; flow.AwaitsAcceptance(it.Type, tr.To) {
+		if tr := it.Transitions[i]; takes(flow, it.Type, tr.To) {
 			if at, err := time.Parse(workitem.TimeFormat, tr.At); err == nil {
 				return at.UTC()
 			}

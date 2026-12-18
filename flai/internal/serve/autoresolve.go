@@ -134,7 +134,7 @@ func (p *verifyPass) lookBehind(ctx context.Context) {
 		return
 	}
 	dir := p.dir()
-	batches := queueBatches(p.o, p.e, repo.Manifest)
+	batches := queueBatches(p.o, p.e, repo.Manifest, repo.Flow())
 	// the operator's acceptance enqueues a story while the queue batches and
 	// is not held, as preview.AcceptOptions.Enqueues reads it
 	look := behindLook{base: base, batches: batches, enqueues: batches && !queue.Held}

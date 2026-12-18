@@ -28,6 +28,7 @@ import (
 	"github.com/bytepunx/system-flow/flai/internal/mergequeue"
 	"github.com/bytepunx/system-flow/flai/internal/storygit"
 	"github.com/bytepunx/system-flow/flai/internal/verify"
+	"github.com/bytepunx/system-flow/flai/internal/workflow"
 	"github.com/bytepunx/system-flow/flai/internal/workitem"
 )
 
@@ -810,8 +811,11 @@ func (a *app) queueOff(root string) string {
 	switch {
 	case repo.Manifest.Acceptance.PullRequest():
 		return "acceptance.mode is pull-request, under which the merge queue does not run (ADR-0173)"
-	case !mergequeue.Batches(true, repo.Manifest):
+	case !mergequeue.Batches(true, repo.Manifest, workflow.Baseline()):
 		return "orchestration.permissions.accept_reviews is off in the main checkout's system-flow.yaml"
+	}
+	if lane, ok := repo.Flow().Lane(workflow.TypeStory); ok {
+		return mergequeue.NoBatchInLane(lane)
 	}
 	return ""
 }

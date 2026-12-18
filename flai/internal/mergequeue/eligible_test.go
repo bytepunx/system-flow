@@ -568,9 +568,13 @@ func TestTheQueueBatchesOnlyWithTheActionAcceptReviewsAndLocalAcceptance(t *test
 		{"accept_reviews off", true, manifest.Manifest{}, false},
 		{"pull-request acceptance", true, pr, false},
 	} {
-		if got := Batches(c.action, c.m); got != c.want {
+		if got := Batches(c.action, c.m, workflow.Baseline()); got != c.want {
 			t.Errorf("%s: Batches = %v, want %v", c.name, got, c.want)
 		}
+	}
+	// ADR-0394 §5: with the validating lane in the workflow, never.
+	if Batches(true, local, runBoard(t, project(t, ""), laneBoard).Flow()) {
+		t.Error("Batches under the validating lane = true, want false")
 	}
 }
 
@@ -1256,5 +1260,201 @@ func TestTheQueuesEligibilityReadsTheAcceptancesWhen(t *testing.T) {
 	acceptNeeds(t, repo, []string{"behavior", "smoke"})
 	if q := compute(t, g, repo); len(q.Eligible) != 0 {
 		t.Errorf("with no when every story needs smoke: eligible %v", ids(q.Eligible))
+	}
+}
+
+// laneBoard is the workflow package's fixture board, the baseline with
+// ADR-0394's validating lane after review; suitesBoard is flai cmd's
+// S-0815 board, whose integration state after review has no limit, so no
+// lane.
+var (
+	laneBoard   = filepath.Join("..", "workflow", "testdata", "validating-board.md")
+	suitesBoard = filepath.Join("..", "..", "cmd", "testdata", "e2e-suites-board.md")
+)
+
+// runBoard has repo run the workflow file at path in place of the baseline.
+func runBoard(t *testing.T, repo *workitem.Repo, path string) *workitem.Repo {
+	t.Helper()
+	data, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	w, p := workflow.Parse("design/workflows/board.md", string(data))
+	if p != nil {
+		t.Fatalf("%s does not parse: %s", path, p)
+	}
+	repo.Workflow = &w
+	return repo
+}
+
+// moveTo moves it to state at at, as alex, with a reason, which a move back
+// to review needs, failing the test on an error.
+func moveTo(t *testing.T, repo *workitem.Repo, it *workitem.Item, state string, at time.Time) {
+	t.Helper()
+	if _, err := repo.Transition(it, state, "alex", "moved by the test", at); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// ADR-0394 §3, §5: under the validating lane the queue names the lane and
+// why it builds no batch, takes the stories waiting for their approval in
+// review, by their last entry there, and leaves out a story in the lane,
+// eligible or not; it has no window, though a story is approved, eligible,
+// and the coalesce has not ended.
+func TestUnderTheLaneTheQueueTakesTheStoriesInReviewAndBuildsNoBatch(t *testing.T) {
+	repo := runBoard(t, project(t, ""), laneBoard)
+	g := scriptedGit{}
+	g.script("main", "rev-parse", "--abbrev-ref", "HEAD")
+	g.script("m1", "rev-parse", "--verify", "--quiet", "refs/heads/main^{commit}")
+	returned, _ := story(t, repo, "Returned", []bool{true}, t0.Add(time.Hour))
+	moveTo(t, repo, returned, "validating", t0.Add(2*time.Hour))
+	moveTo(t, repo, returned, workitem.Review, t0.Add(5*time.Hour))
+	waiting, _ := story(t, repo, "Waiting", []bool{true}, t0.Add(3*time.Hour))
+	inLane, _ := story(t, repo, "Validating", []bool{true}, t0.Add(30*time.Minute))
+	moveTo(t, repo, inLane, "validating", t0.Add(4*time.Hour))
+	for _, s := range []*workitem.Item{returned, waiting, inLane} {
+		passed(t, repo, g, s.ID, "c0ffee"+s.ID)
+	}
+	writeState(t, repo.CacheDir(), `{"enqueued": [{"story": "`+waiting.ID+`", "by": "alex", "at": "2026-10-19T08:00:00Z"}]}`)
+
+	q, err := ComputeAt(g, repo, time.Date(2026, 10, 19, 8, 1, 0, 0, time.UTC))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, want := ids(q.Eligible), []string{waiting.ID, returned.ID}; !slices.Equal(got, want) {
+		t.Errorf("eligible %v, want %v: %s in the lane is not the queue's", got, want, inLane.ID)
+	}
+	if len(q.Ineligible) != 0 {
+		t.Errorf("ineligible %+v, want none", q.Ineligible)
+	}
+	if got := q.Eligible[1].EnteredReview; !got.Equal(t0.Add(5 * time.Hour)) {
+		t.Errorf("%s entered review at %s, want its last entry there, %s", returned.ID, got, t0.Add(5*time.Hour))
+	}
+	if q.Lane != "validating" || q.Off {
+		t.Errorf("lane %q, off %v; want validating, and the queue on", q.Lane, q.Off)
+	}
+	for _, says := range []string{"validating lane validating", "from review", "builds no batch", "merge_queue.batch_max", "flai queue add", "ADR-0394"} {
+		if !strings.Contains(q.NoBatch, says) {
+			t.Errorf("no batch %q does not say %q", q.NoBatch, says)
+		}
+	}
+	if q.Window != nil {
+		t.Errorf("window %+v, want none: the lane builds no batch", q.Window)
+	}
+	data, err := json.Marshal(q)
+	if err != nil || !strings.Contains(string(data), `"lane":"validating","no_batch":"the workflow has the validating lane validating`) {
+		t.Errorf("as JSON: %v\n%s", err, data)
+	}
+}
+
+// ADR-0394 §10: on the baseline and on S-0815's board, whose integration
+// state has no limit, the queue names no lane, takes the stories the
+// acceptance leaves from, and keeps its window.
+func TestWithNoLaneTheQueueNamesNoneAndTakesTheStoriesTheAcceptanceLeavesFrom(t *testing.T) {
+	repo := runBoard(t, project(t, ""), suitesBoard)
+	g := scriptedGit{}
+	g.script("main", "rev-parse", "--abbrev-ref", "HEAD")
+	g.script("m1", "rev-parse", "--verify", "--quiet", "refs/heads/main^{commit}")
+	inReview, _ := story(t, repo, "Review", []bool{true}, t0.Add(time.Hour))
+	integrating, _ := story(t, repo, "Integration", []bool{true}, t0.Add(time.Hour))
+	moveTo(t, repo, integrating, "integration", t0.Add(2*time.Hour))
+	for _, s := range []*workitem.Item{inReview, integrating} {
+		passed(t, repo, g, s.ID, "c0ffee"+s.ID)
+	}
+	writeState(t, repo.CacheDir(), `{"enqueued": [{"story": "`+integrating.ID+`", "by": "alex", "at": "2026-10-19T08:00:00Z"}]}`)
+	q, err := ComputeAt(g, repo, time.Date(2026, 10, 19, 8, 1, 0, 0, time.UTC))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := ids(q.Eligible); !slices.Equal(got, []string{integrating.ID}) || len(q.Ineligible) != 0 {
+		t.Errorf("eligible %v, ineligible %v; want only %s, in integration", got, ids(q.Ineligible), integrating.ID)
+	}
+	if q.Lane != "" || q.NoBatch != "" || q.Window == nil {
+		t.Errorf("lane %q, no batch %q, window %+v; want no lane and a window", q.Lane, q.NoBatch, q.Window)
+	}
+	data, err := json.Marshal(q)
+	if err != nil || strings.Contains(string(data), `"lane"`) || strings.Contains(string(data), `"no_batch"`) {
+		t.Errorf("as JSON: %v; want neither lane nor no_batch\n%s", err, data)
+	}
+}
+
+// ADR-0394 §9: the approvals are the approved stories the queue lists, first
+// approved first, then by entry into review, then by ID, whatever order the
+// state holds them in. One approved but not eligible keeps its place with
+// its reasons; one in review not approved, and one approved and in the lane
+// already, are not among them.
+func TestTheApprovalsAreInTheOrderTheyWereApproved(t *testing.T) {
+	repo := runBoard(t, project(t, ""), laneBoard)
+	g := scriptedGit{}
+	early, _ := story(t, repo, "Approved late", []bool{true}, t0.Add(time.Hour))
+	unverified, _ := story(t, repo, "Approved first", []bool{true}, t0.Add(2*time.Hour))
+	tiedA, _ := story(t, repo, "Tied a", []bool{true}, t0.Add(3*time.Hour))
+	tiedB, _ := story(t, repo, "Tied b", []bool{true}, t0.Add(3*time.Hour))
+	tiedEarlier, _ := story(t, repo, "Tied, in review earlier", []bool{true}, t0.Add(90*time.Minute))
+	unapproved, _ := story(t, repo, "Not approved", []bool{true}, t0.Add(time.Hour))
+	inLane, _ := story(t, repo, "In the lane", []bool{true}, t0.Add(time.Hour))
+	moveTo(t, repo, inLane, "validating", t0.Add(4*time.Hour))
+	for _, s := range []*workitem.Item{early, tiedA, tiedB, tiedEarlier, unapproved, inLane} {
+		passed(t, repo, g, s.ID, "c0ffee"+s.ID)
+	}
+	at := func(hm string) string { return "2026-10-19T" + hm + ":00Z" }
+	var enq []string
+	for _, e := range []struct{ story, by, at string }{
+		{tiedB.ID, "orchestrator", at("09:00")},
+		{early.ID, "alex", at("09:30")},
+		{inLane.ID, "alex", at("06:00")},
+		{tiedA.ID, "alex", at("09:00")},
+		{unverified.ID, "alex", at("07:00")},
+		{tiedEarlier.ID, "alex", at("09:00")},
+	} {
+		enq = append(enq, `{"story": "`+e.story+`", "by": "`+e.by+`", "at": "`+e.at+`"}`)
+	}
+	writeState(t, repo.CacheDir(), `{"enqueued": [`+strings.Join(enq, ", ")+`]}`)
+
+	approvals := compute(t, g, repo).Approvals()
+	var got []string
+	for _, a := range approvals {
+		got = append(got, a.Story)
+	}
+	if want := []string{unverified.ID, tiedEarlier.ID, tiedA.ID, tiedB.ID, early.ID}; !slices.Equal(got, want) {
+		t.Fatalf("approvals %v, want %v", got, want)
+	}
+	first := approvals[0]
+	if k := kinds(first.Entry); !slices.Equal(k, []string{KindVerifyMissing}) || !first.Enqueued {
+		t.Errorf("%s: reasons %v, enqueued %v; want it approved and held by %s", first.Story, k, first.Enqueued, KindVerifyMissing)
+	}
+	if a := approvals[3]; a.Approved.By != "orchestrator" || !a.Approved.At.Equal(time.Date(2026, 10, 19, 9, 0, 0, 0, time.UTC)) || len(a.Reasons) != 0 || a.Head != "c0ffee"+tiedB.ID {
+		t.Errorf("%s: %+v, want it eligible at its head, approved by the orchestrator at 09:00", tiedB.ID, a)
+	}
+	if got := (Queue{}).Approvals(); len(got) != 0 {
+		t.Errorf("an empty queue's approvals %+v, want none", got)
+	}
+}
+
+// ADR-0394 §1: under the lane a story's namespace is deployed on its entry
+// into the lane, after its approval, so the kluster gate holds no story in
+// review out of the queue, though the host action is on and it was never
+// deployed; with no lane, it does, as before.
+func TestUnderTheLaneTheKlusterGateHoldsNoStoryInReview(t *testing.T) {
+	repo := runBoard(t, project(t, ""), laneBoard)
+	repo.Manifest.Kluster = &manifest.Kluster{Config: "kluster.yaml"}
+	g := scriptedGit{}
+	s, _ := story(t, repo, "Never deployed", []bool{true}, t0.Add(time.Hour))
+	passed(t, repo, g, s.ID, "aaaa")
+	on := Actions{Kluster: true, Checks: true}
+	q, err := ComputeWith(g, repo, t0.Add(2*time.Hour), on)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !slices.Equal(ids(q.Eligible), []string{s.ID}) || len(q.Ineligible) != 0 {
+		t.Errorf("under the lane: eligible %v, ineligible %+v; want %s eligible", ids(q.Eligible), q.Ineligible, s.ID)
+	}
+	repo.Workflow = nil
+	q, err = ComputeWith(g, repo, t0.Add(2*time.Hour), on)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(q.Ineligible) != 1 || !slices.Equal(kinds(q.Ineligible[0]), []string{KindKluster}) {
+		t.Errorf("on the baseline: ineligible %+v, want %s held by %s", q.Ineligible, s.ID, KindKluster)
 	}
 }

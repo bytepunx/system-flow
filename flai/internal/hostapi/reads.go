@@ -230,7 +230,7 @@ func readMethods(now func() time.Time, host Host) map[string]channel.Method {
 				if err != nil {
 					return nil, err
 				}
-				batches := mergequeue.Batches(host.enabled(ActionMergeQueue, p.Root), repo.Manifest)
+				batches := mergequeue.Batches(host.enabled(ActionMergeQueue, p.Root), repo.Manifest, repo.Flow())
 				held := false
 				if batches {
 					st, err := mergequeue.ReadState(repo.CacheDir())

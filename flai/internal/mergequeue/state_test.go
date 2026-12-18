@@ -1,6 +1,7 @@
 package mergequeue
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -15,6 +16,7 @@ import (
 
 	"github.com/bytepunx/system-flow/flai/internal/release"
 	"github.com/bytepunx/system-flow/flai/internal/verify"
+	"github.com/bytepunx/system-flow/flai/internal/workitem"
 )
 
 // writeState writes data as the queue's state in cacheDir.
@@ -482,5 +484,110 @@ func TestAStateWithAnOlderFlaisKeepRemovalsReads(t *testing.T) {
 	}
 	if strings.Contains(string(data), "keep_removals") {
 		t.Errorf("the state written again must drop keep_removals:\n%s", data)
+	}
+}
+
+// ADR-0394 §3: under the validating lane an approval is the enqueue of a
+// story in review, kept with who gave it; a story in the lane already is
+// refused, naming the lane, and one in progress is refused, naming review.
+func TestUnderTheLaneAnApprovalOfAStoryInReviewIsKept(t *testing.T) {
+	repo := runBoard(t, project(t, ""), laneBoard)
+	g := scriptedGit{}
+	inReview, _ := story(t, repo, "In review", []bool{true}, t0.Add(time.Hour))
+	inLane, _ := story(t, repo, "In the lane", []bool{true}, t0.Add(time.Hour))
+	moveTo(t, repo, inLane, "validating", t0.Add(2*time.Hour))
+	working, _ := story(t, repo, "Working", []bool{true})
+	for _, s := range []*workitem.Item{inReview, inLane, working} {
+		passed(t, repo, g, s.ID, "c0ffee"+s.ID)
+	}
+
+	ch, err := AddWith(g, repo, inReview.ID, "orchestrator", t1, AddOptions{Verified: "c0ffee" + inReview.ID, Evidence: "Verdict: pass"})
+	if err != nil || !ch.Changed {
+		t.Fatalf("approve %s in review: %+v, %v; want it kept", inReview.ID, ch, err)
+	}
+	if en, ok := ch.State.EnqueuedAs(inReview.ID); !ok || en.By != "orchestrator" || !en.At.Equal(t1) || en.Verified != "c0ffee"+inReview.ID {
+		t.Errorf("%s approved as %+v, want by the orchestrator at %s with its verified commit", inReview.ID, en, t1)
+	}
+
+	var refused *Refusal
+	_, err = Add(g, repo, inLane.ID, "alex", t1)
+	if !errors.As(err, &refused) || !strings.Contains(refused.Text, "in the validating lane validating already") {
+		t.Errorf("approve %s in the lane: %v; want it refused, naming the lane", inLane.ID, err)
+	}
+	_, err = Add(g, repo, working.ID, "alex", t1)
+	want := working.ID + " is not enqueued: the merge queue takes a story in review, and " + working.ID + " is in-progress; move it to review once its work is done"
+	if !errors.As(err, &refused) || refused.Text != want {
+		t.Errorf("approve %s in progress: %v; want the refusal %q", working.ID, err, want)
+	}
+	st, err := ReadState(repo.CacheDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(st.Enqueued) != 1 {
+		t.Errorf("enqueued %+v, want %s alone", st.Enqueued, inReview.ID)
+	}
+}
+
+// ADR-0394 §10: on S-0815's board, whose integration state has no limit, so
+// no lane, flai queue add takes a story in integration, the state the
+// acceptance leaves from, and refuses one in review, naming integration, as
+// before.
+func TestWithNoLaneAddTakesAStoryTheAcceptanceLeavesFrom(t *testing.T) {
+	repo := runBoard(t, project(t, ""), suitesBoard)
+	g := scriptedGit{}
+	inReview, _ := story(t, repo, "In review", []bool{true}, t0.Add(time.Hour))
+	integrating, _ := story(t, repo, "Integrating", []bool{true}, t0.Add(time.Hour))
+	moveTo(t, repo, integrating, "integration", t0.Add(2*time.Hour))
+	for _, s := range []*workitem.Item{inReview, integrating} {
+		passed(t, repo, g, s.ID, "c0ffee"+s.ID)
+	}
+	var refused *Refusal
+	_, err := Add(g, repo, inReview.ID, "alex", t1)
+	want := inReview.ID + " is not enqueued: the merge queue takes a story in integration, and " + inReview.ID + " is review; move it to integration once its work is done"
+	if !errors.As(err, &refused) || refused.Text != want {
+		t.Errorf("add %s in review: %v; want the refusal %q", inReview.ID, err, want)
+	}
+	if ch, err := Add(g, repo, integrating.ID, "alex", t1); err != nil || !ch.Changed {
+		t.Errorf("add %s in integration: %+v, %v; want it enqueued", integrating.ID, ch, err)
+	}
+}
+
+// ADR-0394 §5: the lane runs the landing's preflight before a pull as the
+// queue does before a batch: a finding records the hold in the queue's state
+// and holds the pull, and a clean look clears it; with no pull to make and
+// no hold, the preflight does not run.
+func TestPreflightLookHoldsTheLanesPullInTheQueuesState(t *testing.T) {
+	repo := project(t, "")
+	g := scriptedGit{}
+	g.script("main", "rev-parse", "--abbrev-ref", "HEAD")
+	g.script("m1", "rev-parse", "--verify", "--quiet", "refs/heads/main^{commit}")
+	var report PreflightReport
+	runs := 0
+	d := Deps{Runner: g, Now: func() time.Time { return t1 }, Preflight: func(context.Context, *workitem.Repo) (PreflightReport, error) {
+		runs++
+		return report, nil
+	}}
+	look := func(pulling bool) (bool, State) {
+		t.Helper()
+		ok, err := PreflightLook(context.Background(), d, repo, pulling)
+		if err != nil {
+			t.Fatal(err)
+		}
+		st, err := ReadState(repo.CacheDir())
+		if err != nil {
+			t.Fatal(err)
+		}
+		return ok, st
+	}
+	if ok, _ := look(false); !ok || runs != 0 {
+		t.Fatalf("no pull, no hold: may pull %v after %d preflights, want true after none", ok, runs)
+	}
+	report.Findings = []verify.FileFinding{{Tier: "lint", Checkout: verify.CheckoutMain, Path: "a.md", Message: "x"}}
+	if ok, st := look(true); ok || st.Preflight == nil || !st.Preflight.Since.Equal(t1) || st.Preflight.Main != "m1" {
+		t.Fatalf("a finding: may pull %v, hold %+v; want the pull held since %s at main m1", ok, st.Preflight, t1)
+	}
+	report.Findings = nil
+	if ok, st := look(false); !ok || st.Preflight != nil || runs != 2 {
+		t.Fatalf("main clean: may pull %v, hold %+v after %d preflights; want the hold cleared by a second", ok, st.Preflight, runs)
 	}
 }

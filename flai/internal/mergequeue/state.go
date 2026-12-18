@@ -452,7 +452,9 @@ func (r *Refusal) Error() string {
 // enqueued already is left in its place, with who enqueued it first, and the
 // change says nothing changed. Under pull-request acceptance, and for a
 // story not in review or not eligible, it is refused with a *Refusal naming
-// why.
+// why. While the workflow has the validating lane, the enqueue is the
+// story's approval, of a story in the state before the lane, and one in the
+// lane already is refused (ADR-0394 §3).
 func Add(r execx.Runner, repo *workitem.Repo, story, by string, at time.Time) (Change, error) {
 	return AddWith(r, repo, story, by, at, AddOptions{})
 }
@@ -485,8 +487,11 @@ func AddWith(r execx.Runner, repo *workitem.Repo, story, by string, at time.Time
 	if it.Type != workitem.Story {
 		return ch, &Refusal{Story: it.ID, Text: fmt.Sprintf("%s is not enqueued: the merge queue takes stories only, and %s is a %s", it.ID, it.ID, it.Type)}
 	}
-	if flow := repo.Flow(); !flow.AwaitsAcceptance(it.Type, it.Status) {
+	if flow := repo.Flow(); !takes(flow, it.Type, it.Status) {
 		review := reviewIn(flow)
+		if lane, ok := flow.Lane(it.Type); ok && flow.AwaitsAcceptance(it.Type, it.Status) {
+			return ch, &Refusal{Story: it.ID, Text: fmt.Sprintf("%s is not approved: it is in the validating lane %s already, past its approval, so it needs none; the lane takes a story approved in %s", it.ID, lane.State, lane.Approve)}
+		}
 		return ch, &Refusal{Story: it.ID, Text: fmt.Sprintf("%s is not enqueued: the merge queue takes a story in %s, and %s is %s; move it to %s once its work is done", it.ID, review, it.ID, it.Status, review)}
 	}
 	q, err := Compute(r, repo)

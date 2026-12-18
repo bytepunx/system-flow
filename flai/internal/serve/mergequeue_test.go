@@ -252,6 +252,69 @@ func TestTheMergeQueueRunsNoBatchWithAcceptReviewsOff(t *testing.T) {
 	}
 }
 
+// workflowFile writes the workflow file at path as the lab's own, so that
+// the next look reads it.
+func (lab *queueLab) workflowFile(path string) {
+	lab.t.Helper()
+	data, err := os.ReadFile(path)
+	if err != nil {
+		lab.t.Fatal(err)
+	}
+	file := filepath.Join(lab.root, filepath.FromSlash(workflow.Rel("design")))
+	if err := os.MkdirAll(filepath.Dir(file), 0o755); err != nil {
+		lab.t.Fatal(err)
+	}
+	if err := os.WriteFile(file, data, 0o644); err != nil {
+		lab.t.Fatal(err)
+	}
+}
+
+// ADR-0394 §5, S-1012 criteria 6 and 7: while the workflow has the
+// validating lane, the queue builds, lands, and bisects no batch, whatever
+// accept_reviews says, even with a verified batch in its state, and says
+// why once, with the reason lane, naming the lane, as flai queue does; once
+// the lane is out of the workflow, as on S-0815's board, whose integration
+// has no limit, it runs as before and says so.
+func TestTheMergeQueueRunsNoBatchWhileTheWorkflowHasTheLane(t *testing.T) {
+	lab := newQueueLab(t)
+	lab.workflowFile(filepath.Join("..", "workflow", "testdata", "validating-board.md"))
+	lab.verifiedBatch()
+	lab.look()
+	lab.manifest("local", false)
+	lab.look()
+	if n, m := lab.batches.count(), lab.advances.count(); n != 0 || m != 0 {
+		t.Fatalf("batches run under the lane = %d, advanced = %d, want 0 and 0", n, m)
+	}
+	lane, ok := lab.repo().Flow().Lane(workflow.TypeStory)
+	if !ok {
+		t.Fatal("the lab's workflow has no lane")
+	}
+	recs := lab.records("reason", queueLane)
+	if len(recs) != 1 || recs[0]["level"] != "INFO" || recs[0]["lane"] != "validating" || recs[0]["detail"] != mergequeue.NoBatchInLane(lane) || recs[0]["root"] != lab.root {
+		t.Fatalf("said the lane stops it %d times, want once naming validating:\n%s", len(recs), lab.logs.String())
+	}
+	if recs := lab.records("reason", queueNoAcceptReviews); len(recs) != 0 {
+		t.Fatalf("said accept_reviews is off under the lane:\n%s", lab.logs.String())
+	}
+	q, err := mergequeue.Compute(execx.System{}, lab.repo())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if q.Lane != "validating" || q.NoBatch != mergequeue.NoBatchInLane(lane) {
+		t.Errorf("flai queue gives lane %q and %q, want validating and the pass's reason", q.Lane, q.NoBatch)
+	}
+
+	lab.manifest("local", true)
+	lab.workflowFile(filepath.Join("..", "..", "cmd", "testdata", "e2e-suites-board.md"))
+	lab.look()
+	if n, m := lab.batches.count(), lab.advances.count(); n != 1 || m != 1 {
+		t.Fatalf("batches run with no lane = %d, advanced = %d, want 1 and 1", n, m)
+	}
+	if recs := lab.records("was", queueLane); len(recs) != 1 {
+		t.Fatalf("said it may run again %d times, want once:\n%s", len(recs), lab.logs.String())
+	}
+}
+
 // S-0399 criterion 2: under pull-request acceptance the queue builds no
 // batch and says why once across looks; back under local acceptance it runs,
 // and under pull-request acceptance again it says so again.

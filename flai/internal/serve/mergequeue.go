@@ -19,6 +19,7 @@ import (
 	"github.com/bytepunx/system-flow/flai/internal/threads"
 	"github.com/bytepunx/system-flow/flai/internal/verify"
 	"github.com/bytepunx/system-flow/flai/internal/watch"
+	"github.com/bytepunx/system-flow/flai/internal/workflow"
 	"github.com/bytepunx/system-flow/flai/internal/workitem"
 )
 
@@ -26,8 +27,9 @@ import (
 //
 // A queue pass per served project looks every queueEvery, and at once when
 // the project's work items or threads change. While the merge-queue host
-// action is on, orchestration.permissions.accept_reviews is on, acceptance is
-// local, and the queue is not held, it builds and verifies one batch with
+// action is on, the workflow has no validating lane (ADR-0394 §5),
+// orchestration.permissions.accept_reviews is on, acceptance is local, and
+// the queue is not held, it builds and verifies one batch with
 // mergequeue.RunBatch, in its own goroutine, so that no agent's turn and no
 // request waits on a batch's tiers. A batch already running finishes when the
 // queue is held; the next look sees the hold and starts none. Why the queue
@@ -65,6 +67,7 @@ const queueEvery = 30 * time.Second
 // line that says so.
 const (
 	queueNoAcceptReviews = "accept_reviews_off"
+	queueLane            = "lane"
 	queuePullRequest     = "pull_request"
 	queueHeld            = "held"
 	queueUnreadable      = "unreadable"
@@ -329,9 +332,12 @@ func (p *queuePass) held() bool {
 }
 
 // look runs one batch of the project's merge queue when the action, the
-// permission, the acceptance mode, and the hold let it, then takes the
-// verified batch on, logs what came of each, and follows the preflight's
-// hold. A batch already running for the project is left to finish.
+// workflow, the permission, the acceptance mode, and the hold let it, then
+// takes the verified batch on, logs what came of each, and follows the
+// preflight's hold. A batch already running for the project is left to
+// finish. While the workflow has the validating lane, the lane is the only
+// way onto main, so the queue builds, lands, and bisects no batch (ADR-0394
+// §5).
 func (p *queuePass) look(ctx context.Context) {
 	if p.o.Host.Enabled == nil || !p.o.Host.Enabled(hostapi.ActionMergeQueue, p.e.Root) {
 		p.mu.Lock()
@@ -342,6 +348,10 @@ func (p *queuePass) look(ctx context.Context) {
 	repo, err := openRepo(p.o, p.e.Root)
 	if err != nil {
 		p.notRun(queueUnreadable, "flai serve could not open the project, so its merge queue starts no batch: fix what the error names", err)
+		return
+	}
+	if lane, ok := repo.Flow().Lane(workflow.TypeStory); ok {
+		p.notRun(queueLane, mergequeue.NoBatchInLane(lane), nil, "lane", lane.State)
 		return
 	}
 	switch {

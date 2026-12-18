@@ -438,6 +438,22 @@ func checkFindings(res *check.Result, left []string) []verify.FileFinding {
 	return got
 }
 
+// PreflightLook is the landing's preflight as the validating lane runs it
+// before it pulls a story, as the merge queue runs it before a batch
+// (ADR-0234, ADR-0394 §5): with pulling, and otherwise only while the
+// preflight holds the queue, it runs d.Preflight, nil being MainPreflight
+// with d's Runner, Now, and Log, records or refreshes the hold in the
+// queue's state on a finding, clears it on a clean run, and reports whether
+// the lane may pull. A preflight that could not run is an error, and leaves
+// the hold as it was.
+func PreflightLook(ctx context.Context, d Deps, repo *workitem.Repo, pulling bool) (bool, error) {
+	d = withDefaults(d)
+	if d.Preflight == nil {
+		d.Preflight = MainPreflight(d.Runner, d.Now, d.Log)
+	}
+	return preflightLook(ctx, d, repo, pulling)
+}
+
 // preflightLook runs d.Preflight when a batch is about to be built, and
 // otherwise only while the preflight holds the queue, so that a clean main
 // clears the hold, and reports whether the queue may build: false while
