@@ -12,6 +12,7 @@ export const FLOW_KINDS = [
 	'concurrency',
 	'agent-waiting',
 	'queue',
+	'rework',
 	'digest'
 ] as const;
 /** The charts of what agents spent (S-0143, S-0163): they need items that carry usage. */
@@ -63,6 +64,7 @@ export const TITLES: Record<Kind, string> = {
 	concurrency: 'Concurrency',
 	'agent-waiting': 'Agent Waiting',
 	queue: 'Merge Queue',
+	rework: 'Rework',
 	digest: 'Digest',
 	'token-rate': 'Tokens / Min',
 	'tokens-spent': 'Tokens / Day',

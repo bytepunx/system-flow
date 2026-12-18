@@ -29,6 +29,11 @@
 		hasDigest,
 		hasOrder,
 		hasQueue,
+		hasRework,
+		reworkRows,
+		breakdown,
+		REWORK_ASKERS,
+		REWORK_CAUSES,
 		hasSpend,
 		hours,
 		human,
@@ -115,6 +120,9 @@
 	});
 	const option = $derived(report ? build(kind, report, t, epic || undefined, filter, flow) : null);
 	const s = $derived(report?.summary);
+	/** A duration as the rework tables give it, `-` when flai sends none (S-1009). */
+	const timeOr = (seconds: number | undefined) => (seconds === undefined ? '-' : human(seconds));
+	const itemHref = (id: string) => resolve('/items/[id]', { id });
 	const usageKind = $derived((USAGE_KINDS as readonly string[]).includes(kind));
 	const spendKind = $derived(SPEND_KINDS.includes(kind));
 	const planningKind = $derived((PLANNING_KINDS as readonly string[]).includes(kind));
@@ -351,6 +359,11 @@
 			queue there has logged no event yet, or the flai is older than the dashboard. Then upgrade it
 			with <code>flai self-upgrade</code>.
 		</p>
+	{:else if kind === 'rework' && report && !hasRework(report)}
+		<p class="mb-2 text-sm text-muted" data-testid="rework-none">
+			The flai on the host sends no rework, which this chart is drawn from: it is older than the
+			dashboard. Upgrade it with <code>flai self-upgrade</code>.
+		</p>
 	{:else if kind === 'digest' && report && !hasDigest(report)}
 		<p class="mb-2 text-sm text-muted" data-testid="digest-none">
 			The flai on the host sends no digest, which this chart is drawn from: either it could not read
@@ -458,6 +471,47 @@
 		<h2 class="mt-6 mb-2 text-base font-medium">Longest waits</h2>
 		<div class="overflow-x-auto text-xs">
 			<WaitTable rows={report.waiting.longest ?? []} type={report.type} />
+		</div>
+	{/if}
+	{#if kind === 'rework' && report && hasRework(report)}
+		{@const rows = reworkRows(report)}
+		<h2 class="mt-6 mb-2 text-base font-medium">Most revalidations</h2>
+		<div class="overflow-x-auto text-xs">
+			{#if rows.length === 0}
+				<p class="text-sm text-muted" data-testid="rework-stories-none">
+					No story of the window was revalidated or sent back.
+				</p>
+			{:else}
+				<table class="min-w-full" data-testid="rework-stories">
+					<thead>
+						<tr class="text-left text-muted">
+							<th class="pr-4">story</th>
+							<th class="pr-4">title</th>
+							<th class="pr-4">status</th>
+							<th class="pr-4">revalidations</th>
+							<th class="pr-4">sent back</th>
+							<th class="pr-4">rework</th>
+							<th>jobs</th>
+						</tr>
+					</thead>
+					<tbody>
+						{#each rows as row (row.id)}
+							{@const sent = breakdown(row.sent_back?.total, row.sent_back, REWORK_CAUSES)}
+							<tr>
+								<td class="pr-4">
+									<a class="font-mono underline" href={itemHref(row.id)}>{row.id}</a>
+								</td>
+								<td class="pr-4">{row.title}</td>
+								<td class="pr-4">{row.status}</td>
+								<td class="pr-4">{row.revalidations ?? '-'}</td>
+								<td class="pr-4">{sent}</td>
+								<td class="pr-4">{timeOr(row.rework_seconds)}</td>
+								<td>{timeOr(row.job_seconds)}</td>
+							</tr>
+						{/each}
+					</tbody>
+				</table>
+			{/if}
 		</div>
 	{/if}
 	{#if kind === 'cod-order' && ordered}
@@ -724,6 +778,40 @@
 								<td class="pr-4">{batched ? Math.round(w.batch_size_mean * 10) / 10 : '-'}</td>
 								<td class="pr-4">{batched ? w.batch_size_max : '-'}</td>
 								<td>{w.bisections}</td>
+							</tr>
+						{/each}
+					</tbody>
+				</table>
+			{:else if kind === 'rework' && report}
+				<table class="min-w-full" data-testid="rework-table">
+					<thead>
+						<tr class="text-left text-muted">
+							<th class="pr-4">week</th>
+							<th class="pr-4">start</th>
+							<th class="pr-4">landed</th>
+							<th class="pr-4">revalidations</th>
+							<th class="pr-4">per landed</th>
+							<th class="pr-4">sent back</th>
+							<th class="pr-4">rework</th>
+							<th class="pr-4">jobs</th>
+							<th>most revalidated</th>
+						</tr>
+					</thead>
+					<tbody>
+						{#each report.rework?.weeks ?? [] as w (w.week)}
+							{@const rate = w.revalidations_per_landed}
+							{@const by = breakdown(w.revalidations?.total, w.revalidations?.by, REWORK_ASKERS)}
+							{@const most = (w.repeated ?? []).map((x) => `${x.id} (${x.revalidations})`)}
+							<tr>
+								<td class="pr-4 font-mono">{w.week}</td>
+								<td class="pr-4 font-mono">{w.start}</td>
+								<td class="pr-4">{w.landed}</td>
+								<td class="pr-4">{by}</td>
+								<td class="pr-4">{rate === undefined ? '-' : Math.round(rate * 100) / 100}</td>
+								<td class="pr-4">{breakdown(w.sent_back?.total, w.sent_back, REWORK_CAUSES)}</td>
+								<td class="pr-4">{timeOr(w.rework_seconds)}</td>
+								<td class="pr-4">{timeOr(w.job_seconds)}</td>
+								<td class="font-mono">{most.length > 0 ? most.join(', ') : '-'}</td>
 							</tr>
 						{/each}
 					</tbody>

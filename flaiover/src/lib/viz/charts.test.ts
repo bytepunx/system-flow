@@ -72,6 +72,9 @@ import {
 	hasCoordination,
 	hasQueue,
 	queueChart,
+	hasRework,
+	reworkChart,
+	reworkRows,
 	digestChart,
 	hasDigest,
 	shareTotals,
@@ -94,6 +97,8 @@ import {
 	type Queue,
 	type QueueWeek,
 	type Report,
+	type Rework,
+	type ReworkWeek,
 	type StrategicDay,
 	type Timer,
 	type WaitWeek
@@ -528,6 +533,105 @@ const queueing: Report = {
 	queue
 };
 
+/** A week of the rework section as flai stats --json prints it (S-1009), in the Go side's names. */
+const reworkWeek = (
+	week: string,
+	start: string,
+	landed: number,
+	rest: Omit<ReworkWeek, 'week' | 'start' | 'landed'>
+): ReworkWeek => ({ week, start, landed, ...rest });
+const noCause = { conflict: 0, suite: 0, kluster: 0, queue: 0, review: 0, hand: 0 };
+const asked = (flai: number, orchestrator: number, operator: number, agent: number) => ({
+	flai,
+	orchestrator,
+	operator,
+	agent
+});
+const ended = (passed: number, stopped: number, failed: number, interrupted: number) => ({
+	passed,
+	stopped,
+	failed,
+	interrupted
+});
+// Rework over the weeks of the main fixture's window: in W31 nothing landed and nothing ran; in
+// W32 two landed after three revalidations and a conflict sent one back for 2 hours; in W33 four
+// landed after ten, S-001 among them after six, with a suite failure and a hand move sent back; in
+// W34 the journal could not be read, so no revalidation, rate, job time, or repeat; in W35 the
+// conflict log could not be read, so no send-back; in W36 one landed with none.
+const rework: Rework = {
+	weeks: [
+		reworkWeek('2026-W31', '2026-07-27', 0, {
+			revalidations: { total: 0, by: asked(0, 0, 0, 0), outcome: ended(0, 0, 0, 0) },
+			sent_back: { total: 0, ...noCause },
+			rework_seconds: 0,
+			job_seconds: 0,
+			repeated: []
+		}),
+		reworkWeek('2026-W32', '2026-08-03', 2, {
+			revalidations: { total: 3, by: asked(2, 1, 0, 0), outcome: ended(2, 1, 0, 0) },
+			revalidations_per_landed: 1.5,
+			sent_back: { total: 1, ...noCause, conflict: 1 },
+			rework_seconds: 7200,
+			job_seconds: 5400,
+			repeated: [{ id: 'S-002', revalidations: 3 }]
+		}),
+		reworkWeek('2026-W33', '2026-08-10', 4, {
+			revalidations: { total: 10, by: asked(6, 2, 1, 1), outcome: ended(7, 2, 1, 0) },
+			revalidations_per_landed: 2.5,
+			sent_back: { total: 2, ...noCause, suite: 1, hand: 1 },
+			rework_seconds: 10800,
+			job_seconds: 18000,
+			repeated: [{ id: 'S-001', revalidations: 6 }]
+		}),
+		reworkWeek('2026-W34', '2026-08-17', 1, {
+			sent_back: { total: 0, ...noCause },
+			rework_seconds: 0
+		}),
+		reworkWeek('2026-W35', '2026-08-24', 2, {
+			revalidations: { total: 1, by: asked(1, 0, 0, 0), outcome: ended(1, 0, 0, 0) },
+			revalidations_per_landed: 0.5,
+			rework_seconds: 0,
+			job_seconds: 900,
+			repeated: []
+		}),
+		reworkWeek('2026-W36', '2026-08-31', 1, {
+			revalidations: { total: 0, by: asked(0, 0, 0, 0), outcome: ended(0, 0, 0, 0) },
+			revalidations_per_landed: 0,
+			sent_back: { total: 0, ...noCause },
+			rework_seconds: 0,
+			job_seconds: 0,
+			repeated: []
+		})
+	]
+};
+const reworking: Report = {
+	...report,
+	items: report.items.map((i) =>
+		i.id === 'S-001'
+			? {
+					...i,
+					rework: {
+						revalidations: 6,
+						sent_back: { total: 1, ...noCause, suite: 1 },
+						rework_seconds: 10800,
+						job_seconds: 12000
+					}
+				}
+			: i.id === 'S-002'
+				? {
+						...i,
+						rework: {
+							revalidations: 3,
+							sent_back: { total: 1, ...noCause, conflict: 1 },
+							rework_seconds: 7200,
+							job_seconds: 5400
+						}
+					}
+				: i
+	),
+	rework
+};
+
 /** A week of the digest section as flai stats --json prints it (S-0434), in the Go side's names. */
 const digestWeek = (
 	week: string,
@@ -601,11 +705,13 @@ describe('chart builders', () => {
 						? codReport
 						: k === 'queue'
 							? queueing
-							: k === 'digest'
-								? digesting
-								: k === 'concurrency'
-									? concurrent
-									: report;
+							: k === 'rework'
+								? reworking
+								: k === 'digest'
+									? digesting
+									: k === 'concurrency'
+										? concurrent
+										: report;
 			const o = build(k, fixture, light) as {
 				useUTC?: boolean;
 				yAxis: unknown;
@@ -617,7 +723,7 @@ describe('chart builders', () => {
 			expect(o.yAxis, k).toBeDefined();
 			// delivery accuracy and touches drift alone draw a share on a second axis, and the merge
 			// queue its counts beside its hours
-			if (k === 'delivery-accuracy' || k === 'touches-drift' || k === 'queue')
+			if (k === 'delivery-accuracy' || k === 'touches-drift' || k === 'queue' || k === 'rework')
 				expect((o.yAxis as unknown[]).length).toBe(2);
 			else expect(Array.isArray(o.yAxis), `${k} must not use two y-axes`).toBe(false);
 			expect(o.tooltip, k).toBeDefined();
@@ -3287,10 +3393,172 @@ describe('the merge queue chart (S-0404)', () => {
 		expect((build('queue', nulls, light) as Option).series).toEqual([]);
 	});
 	it('lists the merge queue under the flow charts beside agent waiting, with the window alone', () => {
-		expect(FLOW_KINDS.slice(-3)).toEqual(['agent-waiting', 'queue', 'digest']);
+		expect(FLOW_KINDS.slice(-4)).toEqual(['agent-waiting', 'queue', 'rework', 'digest']);
 		expect(KINDS).toContain('queue');
 		expect(titleOf('queue')).toBe('Merge Queue');
 		expect(controls('queue')).toEqual({
+			type: false,
+			epic: false,
+			bucket: false,
+			nature: false,
+			model: false
+		});
+	});
+});
+
+describe('the rework chart (S-1009)', () => {
+	type Point = { value: [number, number | null]; week: ReworkWeek };
+	type Series = {
+		name: string;
+		type: string;
+		stack?: string;
+		yAxisIndex?: number;
+		symbol?: string;
+		connectNulls?: boolean;
+		itemStyle: { color: string };
+		data: Point[];
+	};
+	type Option = {
+		legend: { show: boolean };
+		grid: { right: number };
+		xAxis: { type: string; min?: number; max?: number; minInterval?: number };
+		yAxis: { name: string; min?: number }[];
+		tooltip: { formatter: (p: unknown) => string };
+		series: Series[];
+	};
+	const day = 86400e3;
+	const mondays = ['07-27', '08-03', '08-10', '08-17', '08-24', '08-31'].map((d) =>
+		midnight(`2026-${d}`)
+	);
+	const axis = {
+		type: 'time',
+		minInterval: 7 * day,
+		min: midnight('2026-07-27') - 3.5 * day,
+		max: midnight('2026-08-31') + 3.5 * day
+	};
+
+	it("reads the rework and each item's rework in the names flai stats --json sends", () => {
+		// the fixture's keys are the Go side's json tags, and they come through the reader as sent
+		const r = normalise(reworking);
+		expect(Object.keys(r.rework!.weeks[1])).toEqual([
+			'week',
+			'start',
+			'landed',
+			'revalidations',
+			'revalidations_per_landed',
+			'sent_back',
+			'rework_seconds',
+			'job_seconds',
+			'repeated'
+		]);
+		expect(r.rework).toEqual(rework);
+		expect(r.items.find((i) => i.id === 'S-001')?.rework).toMatchObject({
+			revalidations: 6,
+			rework_seconds: 10800,
+			job_seconds: 12000
+		});
+		expect(r.items.find((i) => i.id === 'S-004')?.rework).toBeUndefined();
+		expect(hasRework(r)).toBe(true);
+	});
+	it('stacks the send-backs by cause, lines the revalidations per landed, and the hours on the right', () => {
+		const o = reworkChart(reworking, light) as Option;
+		expect(o.series.map((s) => [s.name, s.type, s.stack, s.yAxisIndex])).toEqual([
+			['conflict', 'bar', 'sent back', undefined],
+			['suite', 'bar', 'sent back', undefined],
+			['kluster', 'bar', 'sent back', undefined],
+			['queue', 'bar', 'sent back', undefined],
+			['review', 'bar', 'sent back', undefined],
+			['hand', 'bar', 'sent back', undefined],
+			['revalidations per landed', 'line', undefined, undefined],
+			['job hours', 'line', undefined, 1],
+			['rework hours', 'line', undefined, 1]
+		]);
+		// a week whose send-backs flai could not read draws no bar; a week with nothing landed has no
+		// rate, and one whose journal flai could not read no job time: gaps, never 0
+		expect(o.series.map((s) => [s.name, s.data.map((d) => d.value[1])])).toEqual([
+			['conflict', [0, 1, 0, 0, null, 0]],
+			['suite', [0, 0, 1, 0, null, 0]],
+			['kluster', [0, 0, 0, 0, null, 0]],
+			['queue', [0, 0, 0, 0, null, 0]],
+			['review', [0, 0, 0, 0, null, 0]],
+			['hand', [0, 0, 1, 0, null, 0]],
+			['revalidations per landed', [null, 1.5, 2.5, null, 0.5, 0]],
+			['job hours', [0, 1.5, 5, null, 0.25, 0]],
+			['rework hours', [0, 2, 3, 0, 0, 0]]
+		]);
+		for (const s of o.series) {
+			expect(
+				s.data.map((d) => d.value[0]),
+				s.name
+			).toEqual(mondays);
+			if (s.type === 'line') expect(s.connectNulls, s.name).toBe(false);
+		}
+		// nine series in nine colours, the three lines told apart by their marks too
+		expect(new Set(o.series.map((s) => s.itemStyle.color)).size).toBe(9);
+		expect(new Set(o.series.slice(6).map((s) => s.symbol)).size).toBe(3);
+		const week = (n: number) =>
+			o.tooltip.formatter(o.series.map((s) => ({ seriesName: s.name, data: s.data[n] })));
+		expect(week(2)).toBe(
+			'week of 2026-08-10 (2026-W33), 4 landed, 10 revalidations, 2 sent back<br/>' +
+				'suite: 1<br/>hand: 1<br/>revalidations per landed: 2.5<br/>' +
+				'job hours: 5h<br/>rework hours: 3h'
+		);
+		// a week without revalidations names none, and a cause with no send-back says nothing
+		expect(week(3)).toBe(
+			'week of 2026-08-17 (2026-W34), 1 landed, 0 sent back<br/>rework hours: 0m'
+		);
+		// a week without send-backs names none
+		expect(week(4)).toBe(
+			'week of 2026-08-24 (2026-W35), 2 landed, 1 revalidation<br/>' +
+				'revalidations per landed: 0.5<br/>job hours: 15m<br/>rework hours: 0m'
+		);
+		expect(o.tooltip.formatter([])).toBe('');
+		// from the week that holds the window's start to the one that holds now (ADR-0054)
+		expect(o.xAxis).toMatchObject(axis);
+		expect(o.yAxis.map((a) => a.name)).toEqual(['sent back, per landed', 'hours']);
+		expect(o.yAxis[0]).toMatchObject({ min: 0 });
+		expect(o.yAxis[1]).toMatchObject({ min: 0 });
+		expect(o.grid.right).toBe(56);
+		expect(o.legend.show).toBe(true);
+		expect((build('rework', reworking, light) as Option).series).toEqual(o.series);
+	});
+	it('draws empty over the window without rework, and reads no weeks as none', () => {
+		expect(hasRework(report)).toBe(false);
+		expect(normalise(report).rework).toBeUndefined();
+		const o = build('rework', report, light) as Option;
+		expect(o.series).toEqual([]);
+		expect(o.xAxis).toMatchObject(axis);
+		const nulls = normalise({ ...report, rework: { weeks: null } } as unknown as Report);
+		expect(nulls.rework).toEqual({ weeks: [] });
+		expect(hasRework(nulls)).toBe(true);
+		expect((build('rework', nulls, light) as Option).series).toEqual([]);
+	});
+	it("lists the window's stories with the most revalidations, then send-backs, then by ID", () => {
+		expect(reworkRows(reworking).map((r) => [r.id, r.revalidations])).toEqual([
+			['S-001', 6],
+			['S-002', 3]
+		]);
+		expect(reworkRows(reworking)[0]).toMatchObject({ title: 'One', status: 'done' });
+		expect(reworkRows(reworking, 1).map((r) => r.id)).toEqual(['S-001']);
+		expect(reworkRows(report)).toEqual([]);
+		// a tie on revalidations goes to the most sent back, then to the lower ID
+		const tied: Report = {
+			...reworking,
+			items: reworking.items.map((i) =>
+				i.id === 'S-004'
+					? { ...i, rework: { revalidations: 3, sent_back: { total: 0 } } }
+					: i.id === 'S-001'
+						? { ...i, rework: { revalidations: 3, sent_back: { total: 2 } } }
+						: i
+			)
+		};
+		expect(reworkRows(tied).map((r) => r.id)).toEqual(['S-001', 'S-002', 'S-004']);
+	});
+	it('lists Rework under the flow charts after the merge queue, with the window alone', () => {
+		expect(FLOW_KINDS.slice(-4)).toEqual(['agent-waiting', 'queue', 'rework', 'digest']);
+		expect(KINDS).toContain('rework');
+		expect(titleOf('rework')).toBe('Rework');
+		expect(controls('rework')).toEqual({
 			type: false,
 			epic: false,
 			bucket: false,
@@ -3484,7 +3752,7 @@ describe('the digest chart (S-0434)', () => {
 		expect((build('digest', nulls, light) as Option).series).toEqual([]);
 	});
 	it('lists the digest under the flow charts beside agent waiting, with the window alone', () => {
-		expect(FLOW_KINDS.slice(-3)).toEqual(['agent-waiting', 'queue', 'digest']);
+		expect(FLOW_KINDS.slice(-4)).toEqual(['agent-waiting', 'queue', 'rework', 'digest']);
 		expect(KINDS).toContain('digest');
 		expect(titleOf('digest')).toBe('Digest');
 		expect(controls('digest')).toEqual({

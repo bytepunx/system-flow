@@ -1371,6 +1371,137 @@ describe('the claims charts (S-0214)', () => {
 		expect(queueNotes()).toEqual([]);
 	});
 
+	// the rework as flai sends it (S-1009) over the weeks of the window: in W39 two landed after five
+	// revalidations, S-0001 after four, and a conflict sent one back; in W40 nothing landed, so no
+	// rate, and flai could not read the conflict log, so no send-back
+	const rework = {
+		weeks: [
+			{
+				week: '2026-W39',
+				start: '2026-09-21',
+				landed: 2,
+				revalidations: {
+					total: 5,
+					by: { flai: 3, orchestrator: 0, operator: 2, agent: 0 },
+					outcome: { passed: 4, stopped: 1, failed: 0, interrupted: 0 }
+				},
+				revalidations_per_landed: 2.5,
+				sent_back: { total: 1, conflict: 1, suite: 0, kluster: 0, queue: 0, review: 0, hand: 0 },
+				rework_seconds: 7200,
+				job_seconds: 5400,
+				repeated: [{ id: 'S-0001', revalidations: 4 }]
+			},
+			{
+				week: '2026-W40',
+				start: '2026-09-28',
+				landed: 0,
+				revalidations: {
+					total: 1,
+					by: { flai: 1, orchestrator: 0, operator: 0, agent: 0 },
+					outcome: { passed: 1, stopped: 0, failed: 0, interrupted: 0 }
+				},
+				rework_seconds: 0,
+				job_seconds: 900,
+				repeated: []
+			}
+		]
+	};
+	const reworked = items.map((i) =>
+		i.id === 'S-0001'
+			? {
+					...i,
+					rework: {
+						revalidations: 4,
+						sent_back: { total: 1, conflict: 1 },
+						rework_seconds: 7200,
+						job_seconds: 4500
+					}
+				}
+			: i.id === 'S-0002'
+				? { ...i, rework: { revalidations: 2, sent_back: { total: 0 }, job_seconds: 1800 } }
+				: i
+	);
+	const reworkNotes = () =>
+		['rework-none', 'rework-stories', 'rework-stories-none'].filter(
+			(id) => document.querySelector(`[data-testid="${id}"]`) !== null
+		);
+
+	it('draws rework per week beside the merge queue, with its most revalidated stories (S-1009)', async () => {
+		answered = { items: reworked, rework };
+		await open('rework');
+		expect(text('h1')).toBe('Rework');
+		expect(controls()).toEqual(['window']);
+		const w39 = midnight('2026-09-21');
+		const w40 = midnight('2026-09-28');
+		type Points = { value: [number, number | null] }[];
+		const values = (name: string) =>
+			(drawn().series.find((s) => s.name === name)!.data as Points).map((d) => d.value);
+		expect(drawn().series.map((s) => s.name)).toEqual([
+			'conflict',
+			'suite',
+			'kluster',
+			'queue',
+			'review',
+			'hand',
+			'revalidations per landed',
+			'job hours',
+			'rework hours'
+		]);
+		// a week whose send-backs flai could not read, and a rate with nothing landed, are gaps
+		expect(values('conflict')).toEqual([
+			[w39, 1],
+			[w40, null]
+		]);
+		expect(values('revalidations per landed')).toEqual([
+			[w39, 2.5],
+			[w40, null]
+		]);
+		expect(values('job hours')).toEqual([
+			[w39, 1.5],
+			[w40, 0.25]
+		]);
+		expect(reworkNotes()).toEqual(['rework-stories']);
+		// the window's stories with the most revalidations, each linked to its item
+		expect(cells('rework-stories')).toEqual([
+			['S-0001', 'Story S-0001', 'done', '4', '1 (conflict 1)', '2h', '1.3h'],
+			['S-0002', 'Story S-0002', 'done', '2', '0', '-', '30m']
+		]);
+		const links = document.querySelectorAll('[data-testid="rework-stories"] a');
+		const hrefs = [...links].map((a) => a.getAttribute('href'));
+		expect(hrefs).toEqual(['/items/S-0001', '/items/S-0002']);
+		expect(cells('rework-table')).toEqual([
+			[
+				'2026-W39',
+				'2026-09-21',
+				'2',
+				'5 (flai 3, operator 2)',
+				'2.5',
+				'1 (conflict 1)',
+				'2h',
+				'1.5h',
+				'S-0001 (4)'
+			],
+			['2026-W40', '2026-09-28', '0', '1 (flai 1)', '-', '-', '0m', '15m', '-']
+		]);
+	});
+
+	it('says the flai on the host sends no rework when the report has none (S-1009)', async () => {
+		answered = { items };
+		await open('rework');
+		expect(reworkNotes()).toEqual(['rework-none']);
+		expect(text('[data-testid="rework-none"]')).toContain('sends no rework');
+		expect(text('[data-testid="rework-none"]')).toContain('flai self-upgrade');
+		expect(drawn().series).toEqual([]);
+		expect(cells('rework-table')).toEqual([]);
+		// rework without a story of the window revalidated says so under the chart
+		answered = { items, rework: { weeks: [] } };
+		await choose('window', '7d');
+		expect(reworkNotes()).toEqual(['rework-stories-none']);
+		// the other charts say nothing of it
+		await go('cycle-time');
+		expect(reworkNotes()).toEqual([]);
+	});
+
 	// the share of the 30-day window with n stories in progress as flai sends it (S-0551): none for
 	// half of it, one for 30%, two for 15%, and three, past the limit of 2, for 5%
 	const window30 = 30 * 86400;

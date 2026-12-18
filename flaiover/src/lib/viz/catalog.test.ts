@@ -39,6 +39,13 @@ describe('CHART_GROUPS', () => {
 		expect(TITLES.concurrency).toBe('Concurrency');
 	});
 
+	it('lists Rework under flow, after Merge Queue (S-1009)', () => {
+		const flow = CHART_GROUPS.find((g) => g.key === 'flow')!.kinds;
+		expect(flow.indexOf('rework')).toBe(flow.indexOf('queue') + 1);
+		expect(CHART_GROUPS.filter((g) => g.kinds.includes('rework'))).toHaveLength(1);
+		expect(TITLES.rework).toBe('Rework');
+	});
+
 	it('names the groups flow, usage, planning, strategic, in that order', () => {
 		expect(CHART_GROUPS.map((g) => g.key)).toEqual(['flow', 'usage', 'planning', 'strategic']);
 		expect(CHART_GROUPS.map((g) => g.label)).toEqual(['flow', 'usage', 'planning', 'strategic']);

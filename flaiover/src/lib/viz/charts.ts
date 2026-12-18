@@ -2,8 +2,8 @@
 // ECharts option, so they are unit-testable without a DOM. One y-axis per
 // chart, save the share on time beside Delivery Accuracy's errors, the share
 // of exact touches beside Touches Drift's paths, and the batch sizes and
-// bisections beside the Merge Queue's hours, thin marks, legends for two or
-// more series, tooltips everywhere.
+// bisections beside the Merge Queue's hours, and the hours beside Rework's
+// send-backs, thin marks, legends for two or more series, tooltips everywhere.
 import {
 	colorFor,
 	modelSlot,
@@ -99,6 +99,8 @@ export type ItemMetrics = {
 	queue_wait_seconds?: number;
 	/** Its value of each own timer that has one, by name (S-0752); absent with none. */
 	timers?: Record<string, number>;
+	/** Its revalidations, send-backs, and their time in the window (S-1009); absent with none. */
+	rework?: ItemRework;
 };
 /** One of the workflow's own timers, beyond the baseline's four (S-0752, ADR-0317). */
 export type Timer = {
@@ -233,6 +235,47 @@ export type QueueWeek = {
 };
 /** The merge queue per ISO week of the window (S-0404, metrics.md § Merge queue). */
 export type Queue = { weeks: QueueWeek[] };
+/** Who asked for a revalidation (ADR-0396). */
+export const REWORK_ASKERS = ['flai', 'orchestrator', 'operator', 'agent'] as const;
+/** How a revalidation ended (ADR-0396). */
+export const REWORK_OUTCOMES = ['passed', 'stopped', 'failed', 'interrupted'] as const;
+/** Why a story waiting for its acceptance was sent back (ADR-0396). */
+export const REWORK_CAUSES = ['conflict', 'suite', 'kluster', 'queue', 'review', 'hand'] as const;
+export type ReworkCause = (typeof REWORK_CAUSES)[number];
+/** The revalidations of a week: in all, by who asked, and by how they ended. */
+export type Revalidations = {
+	total: number;
+	by: Partial<Record<(typeof REWORK_ASKERS)[number], number>>;
+	outcome: Partial<Record<(typeof REWORK_OUTCOMES)[number], number>>;
+};
+/** The send-backs of a week or a story: in all, and by cause. */
+export type SentBack = { total: number } & Partial<Record<ReworkCause, number>>;
+/**
+ * One ISO week of the rework section (S-1009, ADR-0396): the stories landed in it, the
+ * revalidations of stories waiting for their acceptance, the send-backs by cause, the agent's
+ * rework time and the machine's job time, and the stories landed with three or more
+ * revalidations. A value whose source flai could not read is absent, never 0.
+ */
+export type ReworkWeek = {
+	week: string;
+	start: string;
+	landed: number;
+	revalidations?: Revalidations;
+	revalidations_per_landed?: number;
+	sent_back?: SentBack;
+	rework_seconds?: number;
+	job_seconds?: number;
+	repeated?: { id: string; revalidations: number }[];
+};
+/** Rework per ISO week of the window (S-1009, metrics.md § Rework (E-0041)). */
+export type Rework = { weeks: ReworkWeek[] };
+/** A story's rework over the window (S-1009); each value absent where the week's is. */
+export type ItemRework = {
+	revalidations?: number;
+	sent_back?: SentBack;
+	rework_seconds?: number;
+	job_seconds?: number;
+};
 /**
  * One ISO week of the digest section: the threads opened to the operator in it, the stories
  * completed in it, the threads per completed story, absent in a week with none completed, which
@@ -465,6 +508,7 @@ export function normalise(r: Report): Report {
 			weeks: r.coordination.weeks ?? []
 		},
 		queue: r.queue && { ...r.queue, weeks: r.queue.weeks ?? [] },
+		rework: r.rework && { ...r.rework, weeks: r.rework.weeks ?? [] },
 		digest: r.digest && {
 			...r.digest,
 			weeks: r.digest.weeks ?? [],
@@ -507,6 +551,8 @@ export type Report = {
 	coordination?: Coordination;
 	/** Absent when the merge queue has no event log, and from a flai older than S-0404. */
 	queue?: Queue;
+	/** Absent from a flai older than S-1009. */
+	rework?: Rework;
 	/** Absent when flai cannot read the digest, and from a flai older than S-0434. */
 	digest?: Digest;
 	/** The workflow's own timers, in file order; absent with none, and from flai before S-0752. */
@@ -617,7 +663,8 @@ export type Controls = {
  * The claims charts read the stories, which alone are held, by the day, the week, and the story,
  * as flai lays them out. flai lays the strategic charts out by the day over the report's type, so
  * only the type is chosen. Cost of delay takes the window alone, and so does the merge queue,
- * whose weeks flai counts from its event log, whatever the type, and the digest, whose weeks count
+ * whose weeks flai counts from its event log, whatever the type, rework, whose weeks flai counts
+ * from the journal and the stories' moves, and the digest, whose weeks count
  * the stories completed, whatever the type. Concurrency is of the type chosen, over every item of
  * it, so no epic narrows it. A chart of one of the workflow's own timers is chosen as Cycle Time
  * is.
@@ -626,7 +673,7 @@ export function controls(kind: ChartKind): Controls {
 	if (isTimerKind(kind)) return controls('cycle-time');
 	if ((STRATEGIC_KINDS as readonly Kind[]).includes(kind))
 		return { type: true, epic: false, bucket: false, nature: false, model: false };
-	if (isClaimsKind(kind) || kind === 'queue' || kind === 'digest')
+	if (isClaimsKind(kind) || kind === 'queue' || kind === 'rework' || kind === 'digest')
 		return { type: false, epic: false, bucket: false, nature: false, model: false };
 	if (isForecastKind(kind))
 		return {
@@ -1318,6 +1365,162 @@ export function queueChart(r: Report, t: Theme): Opt {
 		],
 		series
 	});
+}
+
+/** Whether the report carries the rework section: a flai older than S-1009 sends none. */
+export const hasRework = (r: Report) => r.rework !== undefined;
+/**
+ * Each send-back cause of the rework chart, the colour slot it keeps and its name in the legend;
+ * the slots left, 0 and 5, draw the two lines of hours, and the text colour the rate.
+ */
+const CAUSE_SERIES: Record<ReworkCause, { name: string; slot: number }> = {
+	conflict: { name: 'conflict', slot: 1 },
+	suite: { name: 'suite', slot: 3 },
+	kluster: { name: 'kluster', slot: 6 },
+	queue: { name: 'queue', slot: 2 },
+	review: { name: 'review', slot: 4 },
+	hand: { name: 'hand', slot: 7 }
+};
+const PER_LANDED = 'revalidations per landed';
+const JOB_HOURS = 'job hours';
+const REWORK_HOURS = 'rework hours';
+/** A week's value at its Monday; null, a gap, where flai sends none. */
+type ReworkPoint = { value: [number, number | null]; week: ReworkWeek };
+/**
+ * Rework (S-1009, ADR-0396): per ISO week of the window, bars of the send-backs of stories waiting
+ * for their acceptance, stacked by cause; the revalidations per story landed as a line; and on a
+ * second axis the machine's job time and the agent's rework time, in hours. A value flai sends
+ * none of, a source it could not read or a rate in a week with nothing landed, is a gap, not 0.
+ * flai lays out the weeks from the one that holds the window's start to the one that holds now,
+ * and the axis spans them (ADR-0054).
+ */
+export function reworkChart(r: Report, t: Theme): Opt {
+	const weeks = r.rework?.weeks ?? [];
+	const point = (wk: ReworkWeek, v: number | null | undefined): ReworkPoint => ({
+		value: [place(Date.parse(wk.start), 'week'), v ?? null],
+		week: wk
+	});
+	const inHours = (s: number | undefined) => (s === undefined ? null : s / 3600);
+	const hoursLine = (
+		name: string,
+		slot: number,
+		symbol: string,
+		of: (wk: ReworkWeek) => number | undefined
+	) => ({
+		...line(t, name, t.series[slot], symbol, []),
+		showSymbol: true,
+		connectNulls: false,
+		yAxisIndex: 1,
+		data: weeks.map((wk) => point(wk, inHours(of(wk))))
+	});
+	const series =
+		weeks.length > 0
+			? [
+					...REWORK_CAUSES.map((cause) => ({
+						name: CAUSE_SERIES[cause].name,
+						type: 'bar',
+						stack: 'sent back',
+						barMaxWidth: 24,
+						itemStyle: {
+							color: t.series[CAUSE_SERIES[cause].slot],
+							borderColor: t.surface,
+							borderWidth: 1
+						},
+						data: weeks.map((wk) => point(wk, wk.sent_back ? (wk.sent_back[cause] ?? 0) : null))
+					})),
+					{
+						...line(t, PER_LANDED, t.text, 'circle', []),
+						showSymbol: true,
+						connectNulls: false,
+						data: weeks.map((wk) => point(wk, wk.revalidations_per_landed))
+					},
+					hoursLine(JOB_HOURS, 0, 'triangle', (wk) => wk.job_seconds),
+					hoursLine(REWORK_HOURS, 5, 'rect', (wk) => wk.rework_seconds)
+				]
+			: [];
+	type Hovered = { marker?: string; seriesName: string; data: ReworkPoint };
+	/** A point's value as its tooltip names it: a count, a rate, or a duration. */
+	const say = ({ seriesName, data }: Hovered) => {
+		const v = data.value[1] ?? 0;
+		if (seriesName === PER_LANDED) return `${Math.round(v * 100) / 100}`;
+		if (seriesName === JOB_HOURS || seriesName === REWORK_HOURS) return human(v * 3600);
+		return `${v}`;
+	};
+	const tip = (ps: Hovered[]) => {
+		const list = ps.filter((p) => p?.data);
+		if (list.length === 0) return '';
+		const wk = list[0].data.week;
+		// a cause with no send-back says nothing; a gap is left out
+		const shown = list.filter(
+			(p) => p.data.value[1] !== null && !(p.data.value[1] === 0 && isCause(p.seriesName))
+		);
+		const lines = shown.map((p) => `${p.marker ?? ''}${p.seriesName}: ${say(p)}`);
+		const head = [`${wk.landed} landed`];
+		const n = wk.revalidations?.total;
+		if (n !== undefined) head.push(`${n} ${n === 1 ? 'revalidation' : 'revalidations'}`);
+		if (wk.sent_back) head.push(`${wk.sent_back.total} sent back`);
+		return [`week of ${wk.start} (${wk.week}), ${head.join(', ')}`, ...lines].join('<br/>');
+	};
+	const axes = bucketAxes(
+		t,
+		r,
+		'week',
+		weeks.map((wk) => Date.parse(wk.start)),
+		true,
+		'sent back, per landed',
+		(v) => `${Math.round(v * 10) / 10}`,
+		tip
+	);
+	return base(t, {
+		...axes,
+		// room for the hours' labels on the right
+		grid: { ...axes.grid, right: 56 },
+		yAxis: [
+			{ ...axes.yAxis, min: 0 },
+			axisY(t, {
+				type: 'value',
+				name: 'hours',
+				min: 0,
+				nameTextStyle: { color: t.textSecondary, align: 'right' },
+				splitLine: { show: false }
+			})
+		],
+		series
+	});
+}
+const isCause = (name: string) => Object.values(CAUSE_SERIES).some((s) => s.name === name);
+/**
+ * A total with its nonzero parts in the order of `keys`, as the rework tables show it: `3 (flai 2,
+ * operator 1)`; `-` when flai sends no total.
+ */
+export function breakdown(
+	total: number | undefined,
+	parts: Partial<Record<string, number>> | undefined,
+	keys: readonly string[]
+): string {
+	if (total === undefined) return '-';
+	const named = keys.flatMap((k) => (parts?.[k] ? [`${k} ${parts[k]}`] : []));
+	return named.length > 0 ? `${total} (${named.join(', ')})` : `${total}`;
+}
+/** A story of the window's rework table: its ID, title, and state, with its rework. */
+export type ReworkRow = { id: string; title: string; status: string } & ItemRework;
+/**
+ * The window's stories with the most revalidations, most first, then the most send-backs, then by
+ * ID: at most `limit` of the items that carry `rework` (S-1009).
+ */
+export function reworkRows(r: Report, limit = 10): ReworkRow[] {
+	const sentBack = (i: ReworkRow) => i.sent_back?.total ?? 0;
+	return (r.items ?? [])
+		.flatMap((i): ReworkRow[] =>
+			i.rework ? [{ id: i.id, title: i.title, status: i.status, ...i.rework }] : []
+		)
+		.sort(
+			(a, b) =>
+				(b.revalidations ?? 0) - (a.revalidations ?? 0) ||
+				sentBack(b) - sentBack(a) ||
+				a.id.localeCompare(b.id)
+		)
+		.slice(0, limit);
 }
 
 /**
@@ -3179,6 +3382,8 @@ export function build(
 			return agentWaiting(r, t);
 		case 'queue':
 			return queueChart(r, t);
+		case 'rework':
+			return reworkChart(r, t);
 		case 'digest':
 			return digestChart(r, t);
 		case 'token-rate':

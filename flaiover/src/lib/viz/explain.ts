@@ -53,6 +53,7 @@ const CLAIMS = 'claims-and-touches';
 const STRATEGIC_DAYS = 'strategic-use-per-day';
 const COORDINATION = 'coordination';
 const QUEUE = 'merge-queue-(s-0404)';
+const REWORK = 'rework-(e-0041)';
 const DIGEST = 'digest-(s-0434)';
 const CONCURRENCY = 'concurrency-and-the-ready-wait-(s-0551)';
 const CHARTS = 'charts';
@@ -143,6 +144,12 @@ const EXPLAINERS: Record<Kind, (w: Words) => Explainer> = {
 		how: `From \`queue.weeks[]\` in \`flai stats --json\`, read from the queue's event log, \`.flai-cache/merge-queue/events.jsonl\`. A story's wait runs from its enqueueing, its latest \`enqueued\` event, to its \`landed\` or \`sent_back\` event: \`wait_mean_seconds\` and \`wait_max_seconds\` are the mean and the longest of the week's. \`batch_size_mean\` is the mean number of stories on the week's \`batch_built\` events, and \`bisections\` counts its \`bisected\` events, each a failed batch's bisection. Each event counts in the ISO week that holds it.`,
 		read: `A week with none landed or sent back has no wait, and one with no batch no size: a gap, not zero. Weeks before the release that writes the log show nothing.`,
 		metrics: QUEUE
+	}),
+	rework: () => ({
+		what: `For each ISO week of the window, bars of the stories sent back while they waited for their acceptance, stacked by cause, and a line of the revalidations per story landed. On the right, the machine's job time and the agent's rework time, in hours. Under it, the window's stories with the most revalidations.`,
+		how: `From \`rework.weeks[]\` in \`flai stats --json\`. A revalidation is a close-out, rebase and resolve, or state job in flai serve's journal, or a merge queue run, of a story already waiting for its acceptance: in the state the acceptance leaves from, or a waiting state before it, read by its role in the workflow, never by its name. \`revalidations_per_landed\` is \`revalidations.total\` over \`landed\`, the stories accepted in the week. A send-back is a move out of such a state along a \`send-back\` transition, its cause read from its reason, the conflict log, and the queue's event log: \`conflict\`, \`suite\`, \`kluster\`, \`queue\`, \`review\`, or \`hand\`. \`rework_seconds\` sums the time from each send-back to the story's return; \`job_seconds\` sums the revalidations' durations. The table is \`items[].rework\`. Each event counts in the ISO week that holds it.`,
+		read: `Fewer revalidations per story landed, and fewer send-backs, mean stories waiting to land are brought up to date less often. The weeks before a change to the board are its baseline, since the definitions follow each state's role. A week with nothing landed has no rate, and a value whose source flai could not read is absent: a gap, not zero.`,
+		metrics: REWORK
 	}),
 	digest: () => ({
 		what: `One stacked bar per ISO week of the window: the threads opened to the operator per story completed that week. The threads that asked what a digest entry already answered, asked again, are stacked on the rest, so a bar's height is the week's threads per story. On the right, the curator's runs each week. Beside it, the digest's entries now by status.`,

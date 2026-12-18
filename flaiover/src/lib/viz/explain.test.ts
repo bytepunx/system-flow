@@ -154,6 +154,21 @@ describe('explain', () => {
 		expect(queue).toContain(QUEUE_RIGHT);
 	});
 
+	it('explains rework by its revalidations, its send-backs by cause, and its gaps (S-1009)', () => {
+		const rework = all('rework');
+		expect(explain('rework', STORY_DAY).metrics).toBe('rework-(e-0041)');
+		expect(rework).toContain(
+			'bars of the stories sent back while they waited for their acceptance'
+		);
+		expect(rework).toContain('read by its role in the workflow, never by its name');
+		expect(rework).toContain('`revalidations_per_landed` is `revalidations.total` over `landed`');
+		expect(rework).toContain('`conflict`, `suite`, `kluster`, `queue`, `review`, or `hand`');
+		expect(rework).toContain('The weeks before a change to the board are its baseline');
+		expect(rework).toContain('a gap, not zero');
+		// rework is counted whatever the type chosen
+		expect(all('rework', { type: 'epic', bucket: 'week' })).toBe(rework);
+	});
+
 	it('explains the digest by its threads to the operator, its repeats, and its gaps (S-0434)', () => {
 		const digest = all('digest');
 		expect(digest).toContain(DIGEST_BARS);
