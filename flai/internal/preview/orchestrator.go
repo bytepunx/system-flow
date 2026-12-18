@@ -68,6 +68,10 @@ type AcceptOptions struct {
 	// takes, as flai serve lands the story from it (ADR-0176); "" for any
 	// other acceptance.
 	Batch string
+	// Lane is the state job of the validating lane whose verification the
+	// acceptance takes, as flai serve lands the story it passed (ADR-0394
+	// § Decision 2); "" for any other acceptance.
+	Lane string
 	// QueueBatches says the merge queue can batch for the project, by
 	// ADR-0174's three conditions, which the caller reads from the
 	// configuration; WithoutQueueTiers is the operator's override of the
@@ -100,7 +104,7 @@ type AcceptOptions struct {
 // Enqueues reports whether the operator's acceptance with o is one the merge
 // queue takes in place of a landing by hand (S-0552, ADR-0225).
 func (o AcceptOptions) Enqueues() bool {
-	return o.QueueBatches && !o.QueueHeld && !o.Orchestrator && o.Batch == "" &&
+	return o.QueueBatches && !o.QueueHeld && !o.Orchestrator && !o.landsVerified() &&
 		!o.WithoutQueueTiers && !o.WithoutKluster && !o.LandsByHand
 }
 
@@ -230,7 +234,9 @@ func cleanPath(p string) string {
 // name, or "" when it names none. As the merge queue's landing, opts.Batch,
 // the batch's verification stands in for the verifier's (ADR-0176): rebased
 // is the story's rebased head in the batch, which verified is, and landing
-// every reason the queue does not let the story land, each a blocker.
+// every reason the queue does not let the story land, each a blocker. As the
+// validating lane's landing, opts.Lane, its state job's verification stands
+// in for it so, rebased being the head the job verified (ADR-0394).
 func orchestratorBlockers(r execx.Runner, repo *workitem.Repo, it *workitem.Item, opts AcceptOptions, prot []string, wf, rebased string, landing []string) (blockers []Blocker, verified string) {
 	add := func(code, format string, args ...any) {
 		blockers = append(blockers, Blocker{Code: code, Message: fmt.Sprintf(format, args...)})
@@ -241,9 +247,9 @@ func orchestratorBlockers(r execx.Runner, repo *workitem.Repo, it *workitem.Item
 	}
 	branch := storygit.Branch(it.ID)
 
-	// 1. the verifier passed at the branch's head, or the batch the story
-	// lands from passed at its rebased head
-	if opts.Batch != "" {
+	// 1. the verifier passed at the branch's head, or the batch or the lane's
+	// state job the story lands from passed at its rebased head
+	if opts.landsVerified() {
 		for _, reason := range landing {
 			add(BlockUnverified, "%s", reason)
 		}

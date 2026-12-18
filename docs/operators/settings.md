@@ -1,6 +1,6 @@
 ---
 title: Settings index
-updated: 2026-12-17
+updated: 2026-12-18
 status: active
 ---
 
@@ -526,6 +526,7 @@ Every flag of every flai command, with the commands that take it. What a flag me
 | `--keep-placed` | [flai order](../users/flai-reference.md#flai-order) |
 | `--key-env` | [flai serve agent harness](../users/flai-reference.md#flai-serve-agent-harness) |
 | `--kind` | [flai digest harvest](../users/flai-reference.md#flai-digest-harvest), [flai digest new](../users/flai-reference.md#flai-digest-new), [flai subproject add](../users/flai-reference.md#flai-subproject-add), [flai subproject set](../users/flai-reference.md#flai-subproject-set) |
+| `--lane` | [flai accept](../users/flai-reference.md#flai-accept) |
 | `--last` | [flai verify](../users/flai-reference.md#flai-verify) |
 | `-n`, `--last` | [flai serve journal](../users/flai-reference.md#flai-serve-journal) |
 | `--layer` | [flai image build](../users/flai-reference.md#flai-image-build) |

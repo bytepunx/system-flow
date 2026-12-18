@@ -89,12 +89,17 @@ type Acceptance struct {
 	OrchestratorBlockers []Blocker `json:"orchestrator_blockers,omitempty"`
 	// Verified is the commit the orchestrator's verifier passed, resolved to
 	// its full name, when it names one; for a landing, the story's rebased
-	// head in the merge queue batch that verified it (ADR-0176).
+	// head in the merge queue batch that verified it (ADR-0176), or the head
+	// the validating lane's state job rebased and verified (ADR-0394).
 	Verified string `json:"verified,omitempty"`
 	// Batch is the merge queue batch the story lands from, whose
 	// verification the acceptance takes, when it is the queue's landing
 	// (ADR-0176).
 	Batch string `json:"batch,omitempty"`
+	// Lane is the validating lane's state job the story lands on, whose
+	// verification the acceptance takes, when it is the lane's landing
+	// (ADR-0394 § Decision 2).
+	Lane string `json:"lane,omitempty"`
 	// Evidence is the orchestrator's evidence, when given.
 	Evidence *Evidence `json:"evidence,omitempty"`
 	// Protected are the files the story's branch changes on a path Claude
@@ -319,7 +324,12 @@ func Accept(r execx.Runner, repo *workitem.Repo, it *workitem.Item, by string, n
 // acceptance commits (ADR-0248). With opts.Batch, the
 // queue's landing, a blocker for each reason the merge queue does not let the
 // story land from that batch now, and the story's rebased head in the batch
-// as the verified commit (ADR-0176). Under pull-request
+// as the verified commit (ADR-0176). With opts.Lane, the validating lane's
+// landing, a blocker for each reason the lane does not let the story land on
+// that state job now, and the head the job verified as the verified commit;
+// it is gated, as the queue's landing is, on neither queue_tiers,
+// verify_behind_main, nor verify_suites, since the job verified the story
+// over the main it lands on (ADR-0394 § Decision 2). Under pull-request
 // acceptance, a story's acceptance, whoever accepts, also has a blocker for
 // each forge condition of ADR-0169 that fails, read from the state flai serve
 // keeps of its pull request. With opts.QueueBatches, a story's acceptance that
@@ -501,14 +511,19 @@ func AcceptWith(r execx.Runner, repo *workitem.Repo, it *workitem.Item, by strin
 	// vouch for the story, whoever accepts but the queue (ADR-0312 §3)
 	verifySuitesGate(repo, it, res, opts, last)
 	// the queue's landing takes the batch's verification of the story's
-	// rebased head (ADR-0176); for the orchestrator, in place of its own
+	// rebased head (ADR-0176), and the lane's landing its state job's
+	// (ADR-0394); for the orchestrator, in place of its own
 	var landing []string
-	if opts.Batch != "" {
+	switch {
+	case opts.Batch != "":
 		res.Batch = opts.Batch
 		landing = batchLanding(r, repo, it.ID, res)
-		if !opts.Orchestrator {
-			res.Blockers = append(res.Blockers, landing...)
-		}
+	case opts.Lane != "":
+		res.Lane = opts.Lane
+		landing = laneLanding(r, repo, it, res)
+	}
+	if !opts.Orchestrator {
+		res.Blockers = append(res.Blockers, landing...)
 	}
 	if opts.Orchestrator {
 		res.Evidence = opts.Evidence
@@ -629,12 +644,14 @@ func DirtyMainMessage(id string, paths []string) string {
 // story with a branch, not done already, while the merge queue batches
 // (opts.QueueBatches), and neither the orchestrator's acceptance, which
 // enqueues the story instead (S-0403), nor the queue's landing, whose batch
-// ran every tier. last is the story's last report read against that head. It
+// ran every tier, nor the validating lane's, whose state job verified the
+// story over the main it lands on (ADR-0394). last is the story's last
+// report read against that head. It
 // judges only the tiers of the suites the verify of the workflow's acceptance
 // lists, and none when it lists none (ADR-0312 §3), the tiers of each suite
 // that verify's when names judged as queue tiers (ADR-0359 §3).
 func queueTiersGate(repo *workitem.Repo, it *workitem.Item, res *Acceptance, opts AcceptOptions, last lastVerify) {
-	if it.Type != workitem.Story || res.Branch == "" || res.Resumed || opts.Orchestrator || opts.Batch != "" || !opts.QueueBatches {
+	if it.Type != workitem.Story || res.Branch == "" || res.Resumed || opts.Orchestrator || opts.landsVerified() || !opts.QueueBatches {
 		return
 	}
 	res.QueueTiers, res.QueueTiersWhy = queueTiersNotRun(repo, it.ID, res.Branch, last, workitem.AcceptSuites(repo.Flow(), it.Type), workitem.AcceptWhen(repo.Flow(), it.Type))
@@ -764,7 +781,9 @@ func QueueTiersBlocker(id, why string) Blocker {
 // back, and the blocker verify_behind_main they bring (ADR-0291, ADR-0303). It
 // gates a story with a branch, not done already, in every acceptance but the
 // merge queue's landing, whose batch ran every tier over the main it lands on,
-// and the operator's acceptance that enqueues the story (opts.Enqueues), whose
+// the validating lane's, whose state job judges main's moves with the gate's
+// own judgement (laneLanding, ADR-0394), and the operator's acceptance that
+// enqueues the story (opts.Enqueues), whose
 // batch will: that one has res.StaleTiersQueued in place of the blocker, for
 // a why that is an error too, which the enqueue does not read (ADR-0308).
 // The blocker is among the acceptance's blockers, not the orchestrator's own:
@@ -774,7 +793,7 @@ func QueueTiersBlocker(id, why string) Blocker {
 // while the queue batches (opts.QueueBatches), none of a suite that verify's
 // when leaves to the batch for the story (ADR-0359 §2).
 func verifyBehindMainGate(r execx.Runner, repo *workitem.Repo, it *workitem.Item, res *Acceptance, opts AcceptOptions) {
-	if it.Type != workitem.Story || res.Branch == "" || res.Resumed || opts.Batch != "" {
+	if it.Type != workitem.Story || res.Branch == "" || res.Resumed || opts.landsVerified() {
 		return
 	}
 	behind := verify.BehindMainWhen(r, repo, it.ID, workitem.AcceptSuites(repo.Flow(), it.Type), opts.QueueBatches)
@@ -813,7 +832,8 @@ func VerifyBehindMainBlocker(id, why string) Blocker {
 // acceptance lists that story it's last flai verify, as last read it, did not
 // select, and the blocker verify_suites they bring (ADR-0312 §3). It gates
 // the acceptances verify_behind_main gates, a story with a branch, not done
-// already, but for the merge queue's landing, whose batch verified it. One
+// already, but for the merge queue's landing, whose batch verified it, and
+// the validating lane's, whose state job did (ADR-0394). One
 // that enqueues the story (opts.Enqueues) lands nothing: it has
 // res.SuitesNotRunQueued in place of the blocker, since the merge queue holds
 // the story, not eligible as verify_suites, until a flai verify runs the
@@ -825,7 +845,7 @@ func VerifyBehindMainBlocker(id, why string) Blocker {
 // to the batch for the story, its claim and the paths its last flai verify
 // changed matching none of its patterns, is not needed (ADR-0359 §2).
 func verifySuitesGate(repo *workitem.Repo, it *workitem.Item, res *Acceptance, opts AcceptOptions, last lastVerify) {
-	if it.Type != workitem.Story || res.Branch == "" || res.Resumed || opts.Batch != "" {
+	if it.Type != workitem.Story || res.Branch == "" || res.Resumed || opts.landsVerified() {
 		return
 	}
 	need, left := repo.StoryAcceptSuites(it.ID, last.rep.Paths, opts.QueueBatches)
@@ -871,7 +891,7 @@ func klusterGate(r execx.Runner, repo *workitem.Repo, it *workitem.Item, res *Ac
 		return
 	}
 	res.KlusterWhy = klusterHeld(r, repo, it.ID, opts.ChecksOn)
-	if res.KlusterWhy == "" || (opts.WithoutKluster && !opts.Orchestrator && opts.Batch == "") {
+	if res.KlusterWhy == "" || (opts.WithoutKluster && !opts.Orchestrator && !opts.landsVerified()) {
 		return
 	}
 	b := KlusterBlocker(it.ID, res.KlusterWhy)
@@ -1038,6 +1058,117 @@ func batchLanding(r execx.Runner, repo *workitem.Repo, id string, res *Acceptanc
 	}
 	res.Verified = head.Rebased
 	return nil
+}
+
+// landsVerified reports whether the acceptance with o is a landing that takes
+// a verification flai serve ran in place of the story head's own: the merge
+// queue's, o.Batch (ADR-0176), or the validating lane's, o.Lane (ADR-0394).
+func (o AcceptOptions) landsVerified() bool { return o.Batch != "" || o.Lane != "" }
+
+// laneLanding is every reason the validating lane does not let story it land
+// now on its state job res.Lane (ADR-0394 § Decision 2), none when it may:
+// the story is not in the lane (inLane); the job is not its latest, was not
+// run for its entry into the state it is in, or did not pass; the story's
+// branch is not at the head the job rebased and verified; or the main branch
+// moved since by paths the acceptance's gate does not pass over
+// (laneMainMoved). A job that cannot be read is a reason too. When it may, it
+// sets res.Verified to the head the job verified.
+func laneLanding(r execx.Runner, repo *workitem.Repo, it *workitem.Item, res *Acceptance) []string {
+	job := res.Lane
+	if !inLane(repo.Flow(), it) {
+		return []string{fmt.Sprintf("%s is %s, which is not the validating lane, so it cannot land on state job %s: flai serve lands a story with --lane only from a state the acceptance leaves from, after the one it is approved in, whose runs start a state job on its entry (ADR-0394)", it.ID, it.Status, job)}
+	}
+	j, ok, err := closeout.ReadStateJob(repo.CacheDir(), it.ID)
+	switch {
+	case err != nil:
+		return []string{fmt.Sprintf("cannot check that %s may land on state job %s: %v", it.ID, job, err)}
+	case !ok:
+		return []string{fmt.Sprintf("%s has had no state job, so state job %s did not verify it; flai serve lands it once the job of its entry into %s passes", it.ID, job, it.Status)}
+	}
+	if why := laneJobUnpassed(it, j, job); why != "" {
+		return []string{why}
+	}
+	branch := storygit.Branch(it.ID)
+	out, err := r.Run(repo.MainRoot, "git", "rev-parse", "--verify", "--quiet", branch+"^{commit}")
+	head := strings.TrimSpace(out)
+	switch {
+	case j.Commit == "":
+		return []string{fmt.Sprintf("state job %s kept no head of %s, so the commit it verified is not known; flai serve runs the job of its entry into %s again", job, branch, it.Status)}
+	case err != nil || head == "":
+		return []string{fmt.Sprintf("cannot read the head of %s to check that it is the head state job %s rebased and verified: %v; check that git can read the branch", branch, job, err)}
+	case head != j.Commit:
+		return []string{fmt.Sprintf("%s is at %s, not at %s, the head state job %s rebased and verified; the branch moved since, so %s lands once a job verifies its new head", branch, short(head), short(j.Commit), job, it.ID)}
+	}
+	if why := laneMainMoved(r, repo, it, j); why != "" {
+		return []string{why}
+	}
+	res.Verified = j.Commit
+	return nil
+}
+
+// inLane reports whether story it is in the validating lane, read by its
+// role (ADR-0394 choice 10): in a state the acceptance leaves from that is
+// not the one it is approved in, and whose runs start a state job on its
+// entry.
+func inLane(w workflow.Workflow, it *workitem.Item) bool {
+	return w.AwaitsAcceptance(it.Type, it.Status) && !w.AwaitsApproval(it.Type, it.Status) && w.StateRuns(it.Status) != nil
+}
+
+// laneJobUnpassed is why j, story it's latest state job, is not the state job
+// named job, run for the story's entry into the state it is in, ended and
+// passed; "" when it is.
+func laneJobUnpassed(it *workitem.Item, j closeout.Job, job string) string {
+	entry := it.EnteredAt().UTC()
+	switch {
+	case j.ID != job:
+		return fmt.Sprintf("state job %s is not %s's latest: %s is, so %s lands on that one once it passes", job, it.ID, j.ID, it.ID)
+	case j.State != it.Status || !j.Entry.Equal(entry):
+		return fmt.Sprintf("state job %s ran for %s's entry into %s at %s, not for its entry into %s at %s, so it did not verify the story where it waits now; flai serve runs the job of this entry", job, it.ID, j.State, j.Entry.UTC().Format(time.RFC3339), it.Status, entry.Format(time.RFC3339))
+	case j.Running():
+		return fmt.Sprintf("state job %s of %s has not ended; flai serve lands the story once it passes", job, it.ID)
+	case j.Verdict != closeout.VerdictPassed || j.Outcome != closeout.OutcomeStayedInState:
+		ended := j.Verdict
+		if j.StoppedAt != "" {
+			ended += " at " + j.StoppedAt
+		}
+		if j.Outcome != "" {
+			ended += ", " + j.Outcome
+		}
+		return fmt.Sprintf("state job %s of %s did not pass (%s), so nothing it verified lands", job, it.ID, ended)
+	}
+	return ""
+}
+
+// laneMainMoved is why the main branch is neither where state job j verified
+// story it, an ancestor of the head it rebased the story to, nor moved since
+// only by paths the acceptance's gate passes over, as verify.BehindMainWhen,
+// the gate verify_behind_main's own judgement, finds for the suites the job
+// ran, or those the acceptance needs when it ran none (ADR-0394 choice 6,
+// ADR-0395); "" when it is either. A main it cannot find, or a move it cannot
+// judge, is a reason, so the landing never goes on unread.
+func laneMainMoved(r execx.Runner, repo *workitem.Repo, it *workitem.Item, j closeout.Job) string {
+	main, err := storygit.MainBranch(r, repo.MainRoot)
+	if err != nil {
+		return fmt.Sprintf("cannot find the main branch to check that it is where state job %s verified %s: %v; check out the main branch in the main checkout", j.ID, it.ID, err)
+	}
+	if _, err := r.Run(repo.MainRoot, "git", "merge-base", "--is-ancestor", "refs/heads/"+main, j.Commit); err == nil {
+		return ""
+	}
+	var need *workflow.Suites
+	if runs := repo.Flow().StateRuns(j.State); runs != nil {
+		need = runs.Suites
+	}
+	if need == nil {
+		need = workitem.AcceptSuites(repo.Flow(), it.Type)
+	}
+	behind := verify.BehindMainWhen(r, repo, it.ID, need, false)
+	switch {
+	case behind.Why != "":
+		return fmt.Sprintf("%s moved since state job %s verified %s at %s over it: %s; flai serve runs the job again at the new head of %s (ADR-0394 choice 6)", main, j.ID, it.ID, short(j.Commit), behind.Why, main)
+	case need != nil && !behind.Reported:
+		return fmt.Sprintf("%s moved since state job %s verified %s at %s over it, and no passing flai verify of %s says what the job ran, so whether what %s brought in reaches it cannot be judged; flai serve runs the job again at the new head of %s (ADR-0394 choice 6)", main, j.ID, it.ID, short(j.Commit), it.ID, main, main)
+	}
+	return ""
 }
 
 // threadsToResolve sets on res the threads still open or answered on what

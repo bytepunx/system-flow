@@ -1398,3 +1398,206 @@ func TestVerifyBehindMainReadsTheAcceptancesWhen(t *testing.T) {
 		t.Errorf("while the queue does not batch, when conditions nothing: %+v %q", res.VerifyBehindMainBlocker, res.StaleTiers)
 	}
 }
+
+// laneBoard is a workflow whose acceptance leaves from validating, a lane of
+// the waiting kind after review, which flai serve moves a story into and
+// whose runs name every suite (ADR-0394 §1).
+const laneBoard = `---
+title: Board
+updated: 2026-12-18
+status: active
+states:
+  - {name: backlog, kind: queue, initial: true, order: true}
+  - {name: ready, kind: queue, order: true, limit: true}
+  - {name: in-progress, kind: active, limit: true}
+  - {name: review, kind: waiting, limit: true}
+  - {name: validating, kind: waiting, limit: true, runs: {suites: all}}
+  - {name: done, kind: accepted}
+  - {name: cancelled, kind: cancelled}
+transitions:
+  - {from: backlog, to: ready, effects: [commit], rules: [criteria-present, not-draft, after-done]}
+  - {from: ready, to: in-progress, effects: [pull], rules: [not-blocked, not-held, task-after]}
+  - {from: in-progress, to: review, rules: [has-task, no-open-question, clean-worktree, criteria-ticked]}
+  - {from: review, to: validating, types: [story], by: [flai, operator], rules: [children-closed, criteria-ticked]}
+  - {from: review, to: validating, types: [epic]}
+  - {from: validating, to: done, types: [epic, story], by: [acceptance], effects: [accept], rules: [children-closed, criteria-ticked], verify: all}
+  - {from: review, to: done, types: [task], rules: [children-closed]}
+  - {from: in-progress, to: done, types: [task], rules: [children-closed]}
+  - {from: review, to: in-progress, effects: [send-back], rules: [reason-given, not-blocked, task-after]}
+  - {from: validating, to: in-progress, effects: [send-back], rules: [reason-given, not-blocked, task-after]}
+  - {from: validating, to: review, types: [epic, story], rules: [reason-given]}
+  - {from: in-progress, to: ready, rules: [criteria-present, not-draft, after-done]}
+  - {from: ready, to: backlog}
+  - {from: [backlog, ready, in-progress], to: cancelled, effects: [cancel], rules: [reason-given]}
+  - {from: [review, validating], to: cancelled, by: [cascade], effects: [cancel], rules: [reason-given]}
+  - {from: cancelled, to: backlog, effects: [reopen], rules: [parent-open]}
+---
+
+# Board
+`
+
+// S-1012 criterion 2, ADR-0394 § Decision 2: the validating lane's landing
+// takes its state job's verification: with the story in the lane, the job
+// its latest, of its entry, and passed, its branch at the job's head, and
+// main where the job verified it or moved only by paths the gate passes
+// over, nothing blocks it and the job's head is the commit verified, for the
+// operator and for the orchestrator alike, with no verify_behind_main. Each
+// condition that fails is a blocker naming it, for the orchestrator an
+// unverified commit in place of --verified's check.
+func TestALaneLandingTakesItsStateJobsVerification(t *testing.T) {
+	at := time.Date(2026, 12, 18, 20, 0, 0, 0, time.UTC)
+	entry := at.Add(time.Hour)
+	log := slog.New(slog.NewTextHandler(io.Discard, nil))
+	repo, s, answers, diff, report := behindMainFixture(t, at)
+	w, p := workflow.Parse("design/workflows/board.md", laneBoard)
+	if p != nil {
+		t.Fatalf("the lane's workflow does not parse: %s", p)
+	}
+	repo.Workflow = &w
+	if _, err := repo.Transition(s, "validating", "flai", "", entry); err != nil {
+		t.Fatal(err)
+	}
+	report(true, []string{"flai/internal/guard/roles_test.go"})
+	git := answers
+	notMoved := "merge-base --is-ancestor refs/heads/main " + forgeHead
+	git[notMoved] = ""
+	const job = "S-0001-20261218T210500Z"
+	passed := func() closeout.Job {
+		code := 0
+		return closeout.Job{ID: job, Story: s.ID, Kind: closeout.KindState, By: "flai", State: "validating", Entry: entry,
+			Started: entry.Add(5 * time.Minute), Ended: entry.Add(20 * time.Minute), ExitCode: &code, Head: forgeOther, Commit: forgeHead,
+			Verdict: closeout.VerdictPassed, Outcome: closeout.OutcomeStayedInState}
+	}
+	dir := closeout.Dir(repo.CacheDir())
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	write := func(j closeout.Job) {
+		t.Helper()
+		if err := closeout.WriteJob(dir, j); err != nil {
+			t.Fatal(err)
+		}
+	}
+	unverified := func(res *Acceptance) []string {
+		var out []string
+		for _, b := range res.OrchestratorBlockers {
+			if b.Code == BlockUnverified {
+				out = append(out, b.Message)
+			}
+		}
+		return out
+	}
+	lands := func(name string) {
+		t.Helper()
+		res, err := AcceptWith(git, repo, s, "alex", at, log, AcceptOptions{Lane: job})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(res.Blockers) != 0 || res.Verified != forgeHead || res.Lane != job || res.VerifyBehindMainBlocker != nil || res.QueueTiersBlocker != nil {
+			t.Errorf("%s: the lane's landing is verified at its job's head: %q, verified %q, lane %q, %+v", name, res.Blockers, res.Verified, res.Lane, res.VerifyBehindMainBlocker)
+		}
+		res, err = AcceptWith(git, repo, s, "orchestrator", at, log, AcceptOptions{Orchestrator: true, Lane: job})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := unverified(res); len(got) != 0 || res.Verified != forgeHead {
+			t.Errorf("%s: the orchestrator's landing takes the job's verification, not --verified's: %q, verified %q", name, got, res.Verified)
+		}
+	}
+	refused := func(name, want string) {
+		t.Helper()
+		res, err := AcceptWith(git, repo, s, "alex", at, log, AcceptOptions{Lane: job})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(res.Blockers) != 1 || !strings.Contains(res.Blockers[0], want) || res.Verified != "" {
+			t.Errorf("%s must block the landing naming %q: %q, verified %q", name, want, res.Blockers, res.Verified)
+		}
+		res, err = AcceptWith(git, repo, s, "orchestrator", at, log, AcceptOptions{Orchestrator: true, Lane: job})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := unverified(res); len(got) != 1 || !strings.Contains(got[0], want) {
+			t.Errorf("%s: the orchestrator's landing is unverified by the lane's reason alone: %q", name, got)
+		}
+	}
+
+	refused("no state job", s.ID+" has had no state job, so state job "+job+" did not verify it")
+	write(passed())
+	lands("a passing job, main where it verified the story")
+	delete(git, notMoved)
+	answers[diff] = "wip/kanban/stories/S-0099.md\nflai/internal/metrics/m.go"
+	lands("main moved only by wip paths and paths outside the change set")
+
+	answers[diff] = "flai/internal/roles/conditions.go"
+	refused("main moved by a path that sends go-test back", "main moved since state job "+job+" verified "+s.ID+" at abc1234def56 over it: its last flai verify, at abc1234, ran over main at 0123456, and 1 of the 1 path main brought in since overlap its change set and send back go-test")
+	delete(answers, diff)
+	refused("main whose paths cannot be listed", "cannot list what changed from "+forgeOther+" to main")
+	answers[diff] = "flai/internal/metrics/m.go"
+	if err := os.Remove(verify.ReportPath(repo, s.ID)); err != nil {
+		t.Fatal(err)
+	}
+	refused("main moved with no passing verify to judge it by", "no passing flai verify of "+s.ID+" says what the job ran")
+	git[notMoved] = ""
+
+	for name, c := range map[string]struct {
+		edit func(*closeout.Job)
+		want string
+	}{
+		"another job":      {func(j *closeout.Job) { j.ID = "S-0001-20261218T220000Z" }, "state job " + job + " is not " + s.ID + "'s latest: S-0001-20261218T220000Z is"},
+		"an earlier entry": {func(j *closeout.Job) { j.Entry = at }, "state job " + job + " ran for " + s.ID + "'s entry into validating at 2026-12-18T20:00:00Z, not for its entry into validating at 2026-12-18T21:00:00Z"},
+		"another state":    {func(j *closeout.Job) { j.State = "review" }, "ran for " + s.ID + "'s entry into review"},
+		"a running job":    {func(j *closeout.Job) { j.Ended = time.Time{} }, "state job " + job + " of " + s.ID + " has not ended"},
+		"a failed job": {func(j *closeout.Job) {
+			j.Verdict, j.StoppedAt, j.Outcome = closeout.VerdictStopped, "suite all", closeout.OutcomeSentBack
+		}, "state job " + job + " of " + s.ID + " did not pass (stopped at suite all, sent back)"},
+		"a job with no head": {func(j *closeout.Job) { j.Commit = "" }, "state job " + job + " kept no head of story/" + s.ID},
+		"a moved branch":     {func(j *closeout.Job) { j.Commit = forgeOther }, "story/" + s.ID + " is at abc1234def56, not at 0123456789ab, the head state job " + job + " rebased and verified"},
+	} {
+		j := passed()
+		c.edit(&j)
+		write(j)
+		refused(name, c.want)
+	}
+	write(passed())
+	lands("the passing job again")
+
+	repo.Workflow = nil
+	inReview, err := repo.Get(s.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	inReview.Status = workitem.Review
+	res, err := AcceptWith(git, repo, inReview, "alex", at, log, AcceptOptions{Lane: job})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := s.ID + " is review, which is not the validating lane, so it cannot land on state job " + job; len(res.Blockers) != 1 || !strings.HasPrefix(res.Blockers[0], want) {
+		t.Errorf("a story in a workflow with no lane must not land with --lane, naming %q: %q", want, res.Blockers)
+	}
+}
+
+// ADR-0394 choice 4, ADR-0106, ADR-0301 §7: a story whose branch changes the
+// workflow file lands from the lane only on the operator's approval: the
+// orchestrator's landing has the workflow file among its own blockers, and
+// an approver who is not its operator is refused, naming it.
+func TestALaneLandingOfAStoryOnlyTheOperatorAcceptsNeedsTheOperator(t *testing.T) {
+	at := time.Date(2026, 12, 18, 20, 0, 0, 0, time.UTC)
+	repo, s := forgeRepo(t, "local", at)
+	opts := AcceptOptions{Lane: "S-0001-20261218T210500Z"}
+	res := &Acceptance{ID: s.ID, Branch: "story/" + s.ID, WorkflowFile: "design/workflows/board.md"}
+	operatorOnly(repo, s, "alex", opts, res)
+	if len(res.Blockers) != 0 || res.OperatorOnly == "" {
+		t.Errorf("the operator's approval lands it: %q %q", res.Blockers, res.OperatorOnly)
+	}
+	res.Blockers = nil
+	operatorOnly(repo, s, "bot", opts, res)
+	if len(res.Blockers) != 1 || !strings.Contains(res.Blockers[0], "only the operator (alex) accepts "+s.ID+", not bot: its branch changes the workflow file") {
+		t.Errorf("an approver who is not the operator is refused: %q", res.Blockers)
+	}
+	opts.Orchestrator = true
+	blockers, _ := orchestratorBlockers(noGit{}, repo, s, opts, nil, "design/workflows/board.md", "", nil)
+	if !slices.ContainsFunc(blockers, func(b Blocker) bool { return b.Code == BlockWorkflowFile }) {
+		t.Errorf("the orchestrator's approval does not land it: %+v", blockers)
+	}
+}

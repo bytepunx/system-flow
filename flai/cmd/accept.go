@@ -45,6 +45,9 @@ type acceptOptions struct {
 	// batch is the merge queue batch whose verification the acceptance
 	// takes, as flai serve lands the story from it (ADR-0176).
 	batch string
+	// lane is the validating lane's state job whose verification the
+	// acceptance takes, as flai serve lands the story it passed (ADR-0394).
+	lane string
 	// withoutQueueTiers is the operator's override: accept while the merge
 	// queue batches though the tiers marked queue did not run at the story's
 	// head (ADR-0221).
@@ -86,7 +89,8 @@ design/conventions/work-management.md and git.md:
 The main checkout's uncommitted and untracked files under the manifest's
 wip folder, its design folder, and the shared paths of claims.shared are the
 shared set, flai's own work between landings, which every acceptance commits,
-by hand, from the dashboard, --by orchestrator, and --batch alike (ADR-0248):
+by hand, from the dashboard, --by orchestrator, --batch, and --lane alike
+(ADR-0248):
 with step 3's commit when the story's change, main...story/<id>, would
 overwrite none of them, and otherwise, before step 0's rebase, in a commit of
 their own on the main branch, "chore: [<id>] commit the main checkout's wip
@@ -225,6 +229,27 @@ drops the batch that holds it. Under acceptance.mode: pull-request, which has
 no merge queue, it is refused, and under FLAI_ROLE=orchestrate too: the
 orchestrator never lands a story by hand.
 
+--lane <job> is the validating lane's landing (ADR-0394): flai serve runs it
+for a story whose state job, job, passed in the lane, as whoever approved the
+story. It takes the job's verification in place of the story head's own: the
+verified commit is the head the job rebased the story's branch to and
+verified. It is refused, before anything is merged, unless the story is in
+the lane, a state the acceptance leaves from after the one it is approved
+in, whose runs start a state job; job is its latest state job, run for its
+entry into that state, and passed; its branch is still at the head the job
+verified; and the main branch is where the job verified it, or has moved
+since only by paths verify_behind_main passes over, as that gate judges them
+for the suites the job ran (ADR-0395). It is gated on neither queue_tiers,
+verify_behind_main, nor verify_suites. With --by orchestrator it needs no
+--verified, which it is refused beside, and no --evidence; the job and its
+verified commit are written under ### Accepted by the orchestrator, with the
+evidence when given, else the evidence the orchestrator approved the story
+with. A story only the operator accepts, one whose branch changes the
+workflow file or a path Claude Code protects, lands only as the operator.
+The story leaves the merge queue's approvals recorded as landed. It is
+refused beside --batch, with --without-queue-tiers or --without-kluster, and
+under FLAI_ROLE=orchestrate.
+
 While the merge-queue host action is on and the queue batches
 (accept_reviews on, under local acceptance) and is not held, the operator's
 acceptance of a story in review lands nothing (S-0552): it enqueues the story
@@ -274,8 +299,9 @@ the first of them; --dry-run lists it, with --json under verify_behind_main_bloc
 stale_tiers names the tiers. Ask for the story's close-out again, with the
 MCP tool verify or flai verify <id> --job, which syncs the branch onto the
 main branch and runs again only the tiers its new paths send back, and
-accept it once that passes. No flag overrides it, and --batch is not held by
-it: the batch ran every tier over the main branch it lands on.
+accept it once that passes. No flag overrides it, and neither --batch nor
+--lane is held by it: the batch ran every tier over the main branch it lands
+on, and the lane's state job judges main's moves since by the same rule.
 
 queue_tiers and verify_behind_main judge only the tiers of the suites the
 verify: of the transition with the accept effect in design/workflows/board.md
@@ -293,10 +319,10 @@ verify runs them: --dry-run lists that as left to the merge queue, with
 While the kluster host action is on for the project and its system-flow.yaml
 has a kluster: block, a change the cluster has not run is not shipped
 (ADR-0254 §5a): every acceptance of a story with a branch, by hand, from the
-dashboard, --by orchestrator, and --batch alike, is refused, before anything
-is merged, until its namespace's record under .flai-cache/kluster says its
-deploy passed at the head of story/<id> and, while the checks host action is
-on, that the checks run against it passed there too. The refusal is the
+dashboard, --by orchestrator, --batch, and --lane alike, is refused, before
+anything is merged, until its namespace's record under .flai-cache/kluster
+says its deploy passed at the head of story/<id> and, while the checks host
+action is on, that the checks run against it passed there too. The refusal is the
 blocker kluster, naming the namespace's last job, its commit, and its
 outcome; --dry-run lists it, with --json under kluster_blocker, among the
 orchestrator_blockers for --by orchestrator, and kluster_why says why.
@@ -333,6 +359,7 @@ story the operator's, refused with exit 4 naming the blockers (ADR-0331).`,
   flai accept S-031 --by orchestrator --verified 4f1c2a9 --dry-run
   flai accept S-031 --by orchestrator --verified 4f1c2a9 --evidence evidence.md
   flai accept S-031 --by orchestrator --batch 20261019-041200
+  flai accept S-031 --by alex --lane S-031-20261218T200000Z
   flai accept S-031 --by alex --without-queue-tiers
   flai accept S-031 --by alex --without-kluster
   flai accept S-031 --by alex --resolve`,
@@ -359,6 +386,7 @@ story the operator's, refused with exit 4 naming the blockers (ADR-0331).`,
 	addAcceptFlags(c, &o)
 	c.Flags().BoolVar(&o.dryRun, "dry-run", false, "show what would block acceptance and change nothing")
 	c.Flags().StringVar(&o.batch, "batch", "", "the merge queue batch whose verification the acceptance takes, as flai serve lands it (ADR-0176)")
+	c.Flags().StringVar(&o.lane, "lane", "", "the validating lane's state job whose verification the acceptance takes, as flai serve lands the story it passed (ADR-0394)")
 	c.Flags().BoolVar(&resolve, "resolve", false, "accept nothing: ask flai serve to rebase a review story its acceptance blockers hold onto the main branch and close it out, sending it back to its agent only on conflicts or a failed step (S-0804)")
 	return c
 }
@@ -524,7 +552,7 @@ func (a *app) acceptItem(repo *workitem.Repo, it *workitem.Item, o acceptOptions
 	// every acceptance commits the shared set and leaves the rest as it is;
 	// --yes, by hand from the shell, includes the rest in the acceptance
 	// commit (ADR-0248)
-	res.IncludesUncommitted = a.yes && o.batch == "" && !opts.Orchestrator
+	res.IncludesUncommitted = a.yes && o.batch == "" && o.lane == "" && !opts.Orchestrator
 	// under pull-request acceptance the merge is made through the remote,
 	// here or by flai serve, as the token can be read (ADR-0170)
 	if res.Remote != nil {
@@ -600,9 +628,10 @@ func (a *app) acceptItem(repo *workitem.Repo, it *workitem.Item, o acceptOptions
 		}
 	}
 	// 0a. a story accepted by hand leaves the merge queue (ADR-0173); one
-	// the queue lands is recorded landed, its batch kept (ADR-0176)
+	// the queue lands is recorded landed, its batch kept (ADR-0176), and so
+	// is one the validating lane lands (ADR-0394)
 	if it.Type == workitem.Story {
-		a.leaveQueue(repo, it.ID, o.batch, res.By)
+		a.leaveQueue(repo, it.ID, o, res.By)
 	}
 	// 0b. what flai release --evaluate answers before the acceptance, after
 	// the merge, which brings no acceptance of its own, nor, under
@@ -714,21 +743,29 @@ func (a *app) acceptItem(repo *workitem.Repo, it *workitem.Item, o acceptOptions
 	return acc, nil
 }
 
-// leaveQueue takes story, which by accepted, out of the merge queue in the
-// main checkout's .flai-cache and records its outcome: by hand, with batch
-// "", marking dropped the batch that holds it; as the landing of merge queue
-// batch batch, recording it landed there and keeping the batch (ADR-0176).
-// The story is merged by then, so a state that cannot be written is warned
-// of, and the acceptance goes on.
-func (a *app) leaveQueue(repo *workitem.Repo, story, batch, by string) {
+// leaveQueue takes story, which by accepted with o, out of the merge queue
+// in the main checkout's .flai-cache and records its outcome: by hand,
+// marking dropped the batch that holds it; as the landing of merge queue
+// batch o.batch, recording it landed there and keeping the batch (ADR-0176);
+// as the validating lane's landing on state job o.lane, recording it landed
+// by that job, its approval spent (ADR-0394). The story is merged by then, so
+// a state that cannot be written is warned of, and the acceptance goes on.
+func (a *app) leaveQueue(repo *workitem.Repo, story string, o acceptOptions, by string) {
 	var err error
-	if batch != "" {
-		_, err = mergequeue.Landed(repo.CacheDir(), story, batch, by, a.now())
-	} else {
+	switch {
+	case o.batch != "":
+		_, err = mergequeue.Landed(repo.CacheDir(), story, o.batch, by, a.now())
+	case o.lane != "":
+		_, err = mergequeue.Update(repo.CacheDir(), func(s *mergequeue.State) error {
+			s.Dequeue(story)
+			s.RecordOutcome(mergequeue.Outcome{Story: story, Outcome: mergequeue.OutcomeLanded, At: a.now(), Detail: fmt.Sprintf("landed by the validating lane's state job %s as %s", o.lane, by)})
+			return nil
+		})
+	default:
 		_, err = mergequeue.AcceptedByHand(repo.CacheDir(), story, by, a.now())
 	}
 	if err != nil {
-		a.logger().Warn("accepted story not taken out of the merge queue", "component", "accept", "item", story, "batch", batch, "err", err)
+		a.logger().Warn("accepted story not taken out of the merge queue", "component", "accept", "item", story, "batch", o.batch, "lane", o.lane, "err", err)
 	}
 }
 
@@ -1276,20 +1313,25 @@ func (a *app) tellAccepted(repo *workitem.Repo, it *workitem.Item, res *preview.
 // queue, beside --verified, whose place it takes, or under
 // FLAI_ROLE=orchestrate, since the orchestrator never lands a story by hand,
 // while the orchestrator's landing from a batch needs no evidence (ADR-0176);
+// --lane beside --batch or --verified, or under FLAI_ROLE=orchestrate, while
+// the orchestrator's landing from the validating lane needs no evidence
+// either (ADR-0394);
 // the orchestrator's acceptance but as the queue's landing, a dry run, or the
 // finishing of a story done already, while the merge queue batches, since it
 // enqueues a story instead (S-0403); and --without-queue-tiers with
 // --batch or by the orchestrator, whose acceptances the tiers marked queue
 // do not gate (ADR-0221), and --without-kluster with either, the operator's alone
-// (ADR-0254 §5a). For the operator's acceptance it says whether the merge
-// queue batches, so that the preview gates it on those tiers, and for every
-// acceptance of a story whether the kluster and checks host actions are on,
+// (ADR-0254 §5a), and either with --lane. For the operator's acceptance it
+// says whether the merge queue batches, so that the preview gates it on
+// those tiers, and for every acceptance of a story whether the kluster and
+// checks host actions are on,
 // so that the preview gates it on the story's deploy. The finishing of a
 // story done already needs no evidence, since the acceptance that moved it to
 // done wrote its own
 // (ADR-0189). For the queue's
-// landing of a story the orchestrator enqueued with its evidence, and no
-// --evidence, it is also that enqueue, whose evidence the acceptance takes.
+// landing, or the lane's, of a story the orchestrator enqueued with its
+// evidence, and no --evidence, it is also that enqueue, whose evidence the
+// acceptance takes.
 func (a *app) acceptance(repo *workitem.Repo, it *workitem.Item, o acceptOptions) (preview.AcceptOptions, mergequeue.Enqueued, error) {
 	none := mergequeue.Enqueued{}
 	// the orchestrator's container reads no host action, so it cannot tell
@@ -1302,6 +1344,10 @@ func (a *app) acceptance(repo *workitem.Repo, it *workitem.Item, o acceptOptions
 	switch {
 	case role && o.batch != "":
 		return preview.AcceptOptions{}, none, fmt.Errorf("rule: --batch %s is the merge queue's landing, which flai serve runs, and the orchestrator never lands a story by hand: %s (ADR-0176)", o.batch, enqueueInstead(it.ID))
+	case role && o.lane != "":
+		return preview.AcceptOptions{}, none, fmt.Errorf("rule: --lane %s is the validating lane's landing, which flai serve runs, and the orchestrator never lands a story by hand: approve %s with flai queue add %s --by %s --verified <commit> --evidence <file>, or the MCP tool queue_add (ADR-0394)", o.lane, it.ID, it.ID, workitem.ActivityOrchestrator)
+	case o.batch != "" && o.lane != "":
+		return preview.AcceptOptions{}, none, fmt.Errorf("rule: --batch %s is the merge queue's landing and --lane %s the validating lane's: give one or the other (ADR-0394)", o.batch, o.lane)
 	case role && !orchestrator:
 		given := "no --by"
 		if o.by != "" {
@@ -1312,14 +1358,20 @@ func (a *app) acceptance(repo *workitem.Repo, it *workitem.Item, o acceptOptions
 		return preview.AcceptOptions{}, none, fmt.Errorf("rule: --batch %s is the merge queue's landing, and %s; accept %s without --batch", o.batch, mergequeue.OffUnderPullRequest, it.ID)
 	case o.batch != "" && o.verified != "":
 		return preview.AcceptOptions{}, none, fmt.Errorf("rule: --batch %s takes the merge queue batch's verification of %s's rebased head in place of --verified's: give one or the other (ADR-0176)", o.batch, it.ID)
+	case o.lane != "" && o.verified != "":
+		return preview.AcceptOptions{}, none, fmt.Errorf("rule: --lane %s takes the validating lane's state job's verification of %s's rebased head in place of --verified's: give one or the other (ADR-0394)", o.lane, it.ID)
 	case !orchestrator && (o.verified != "" || o.evidence != ""):
 		return preview.AcceptOptions{}, none, fmt.Errorf("rule: --verified and --evidence are the orchestrator's acceptance: give them with --by %s, or leave them out", workitem.ActivityOrchestrator)
 	case o.withoutQueueTiers && o.batch != "":
 		return preview.AcceptOptions{}, none, fmt.Errorf("rule: --without-queue-tiers is the operator's acceptance by hand, and --batch %s is the merge queue's landing, whose batch ran every tier: give one or the other (ADR-0221)", o.batch)
+	case o.withoutQueueTiers && o.lane != "":
+		return preview.AcceptOptions{}, none, fmt.Errorf("rule: --without-queue-tiers is the operator's acceptance by hand, and --lane %s is the validating lane's landing, whose state job verified %s over the main it lands on: give one or the other (ADR-0394)", o.lane, it.ID)
 	case o.withoutQueueTiers && orchestrator:
 		return preview.AcceptOptions{}, none, fmt.Errorf("rule: --without-queue-tiers is the operator's: the orchestrator never lands %s without the tiers marked queue, and enqueues it instead while the queue batches; leave it out (ADR-0221)", it.ID)
 	case o.withoutKluster && o.batch != "":
 		return preview.AcceptOptions{}, none, fmt.Errorf("rule: --without-kluster is the operator's acceptance by hand, and --batch %s is the merge queue's landing, which waits for %s's deploy and checks at its head: give one or the other (ADR-0254)", o.batch, it.ID)
+	case o.withoutKluster && o.lane != "":
+		return preview.AcceptOptions{}, none, fmt.Errorf("rule: --without-kluster is the operator's acceptance by hand, and --lane %s is the validating lane's landing, which waits for %s's deploy and checks at its head: give one or the other (ADR-0394)", o.lane, it.ID)
 	case o.withoutKluster && orchestrator:
 		return preview.AcceptOptions{}, none, fmt.Errorf("rule: --without-kluster is the operator's: the orchestrator never lands %s before its namespace's deploy and checks pass at its head; leave it out, and the operator lands it with flai accept %s --without-kluster (ADR-0254)", it.ID, it.ID)
 	}
@@ -1328,9 +1380,10 @@ func (a *app) acceptance(repo *workitem.Repo, it *workitem.Item, o acceptOptions
 		return preview.AcceptOptions{}, none, err
 	}
 	if !orchestrator {
-		// the queue's landing is not gated, so the queue is not read for it
-		batches := o.batch == "" && a.queueBatches(mainRootOf(repo))
-		opts := preview.AcceptOptions{Batch: o.batch, QueueBatches: batches, WithoutQueueTiers: o.withoutQueueTiers,
+		// neither the queue's landing nor the lane's is gated, so the queue
+		// is not read for them
+		batches := o.batch == "" && o.lane == "" && a.queueBatches(mainRootOf(repo))
+		opts := preview.AcceptOptions{Batch: o.batch, Lane: o.lane, QueueBatches: batches, WithoutQueueTiers: o.withoutQueueTiers,
 			KlusterOn: klusterOn, ChecksOn: checksOn, WithoutKluster: o.withoutKluster}
 		if batches {
 			// the queue never lands a change to the workflow file, so the
@@ -1351,16 +1404,17 @@ func (a *app) acceptance(repo *workitem.Repo, it *workitem.Item, o acceptOptions
 	// a dry run changes nothing and previews what an enqueue vouches for, and
 	// a story done already, whose acceptance stopped, is never batched
 	resume := workitem.IsKind(repo.Flow(), it.Status, workflow.KindAccepted)
-	if o.batch == "" && !o.dryRun && !resume && a.queueBatches(mainRootOf(repo)) {
+	if o.batch == "" && o.lane == "" && !o.dryRun && !resume && a.queueBatches(mainRootOf(repo)) {
 		return preview.AcceptOptions{}, none, fmt.Errorf("rule: the merge-queue host action is on and the queue batches, so the merge queue lands %s, not the orchestrator: %s, and flai serve lands it as the orchestrator once its batch passes (ADR-0176)", it.ID, enqueueInstead(it.ID))
 	}
-	opts := preview.AcceptOptions{Orchestrator: true, Verified: o.verified, Batch: o.batch, KlusterOn: klusterOn, ChecksOn: checksOn}
+	opts := preview.AcceptOptions{Orchestrator: true, Verified: o.verified, Batch: o.batch, Lane: o.lane, KlusterOn: klusterOn, ChecksOn: checksOn}
 	if o.evidence == "" {
 		switch {
-		case o.batch != "":
+		case o.batch != "" || o.lane != "":
 			// the queue's eligibility checked what the evidence would vouch
-			// for before the batch was built (ADR-0176); the evidence the
-			// orchestrator enqueued the story with goes into its Notes
+			// for before the batch was built (ADR-0176), or the lane pulled the
+			// story (ADR-0394); the evidence the orchestrator enqueued, or
+			// approved, the story with goes into its Notes
 			return a.enqueuedEvidence(repo, it.ID, opts)
 		case o.dryRun:
 			return opts, none, nil
@@ -1465,14 +1519,18 @@ func (a *app) readEvidence(o acceptOptions) (string, error) {
 // orchestratorNotes is what the orchestrator's acceptance writes under the
 // story's Notes (ADR-0093): the commit its verifier passed, or, as the merge
 // queue's landing, the story's rebased head in the batch that verified it and
-// the batch (ADR-0176), and the commit its verifier checked when it enqueued
-// the story, as enqueued records it (S-0403); when; and its evidence as given
-// or enqueued.
+// the batch (ADR-0176), or, as the validating lane's, the head its state job
+// verified and the job (ADR-0394), and the commit its verifier checked when
+// it enqueued the story, as enqueued records it (S-0403); when; and its
+// evidence as given or enqueued.
 func orchestratorNotes(res *preview.Acceptance, enqueued mergequeue.Enqueued, now time.Time) string {
 	var b strings.Builder
 	fmt.Fprintf(&b, "### Accepted by the orchestrator\n\n- Verified: %s\n", res.Verified)
 	if res.Batch != "" {
 		fmt.Fprintf(&b, "- Batch: %s\n", res.Batch)
+	}
+	if res.Lane != "" {
+		fmt.Fprintf(&b, "- Lane: %s\n", res.Lane)
 	}
 	if enqueued.Verified != "" {
 		fmt.Fprintf(&b, "- Enqueued verified: %s\n", enqueued.Verified)
@@ -1625,6 +1683,8 @@ func (a *app) printAccept(acc *accepted) error {
 			switch {
 			case res.Batch != "":
 				effect = "the merge queue's landing leaves them as they are, out of the acceptance commit (ADR-0178)"
+			case res.Lane != "":
+				effect = "the validating lane's landing leaves them as they are, out of the acceptance commit, and is refused only while the story's change would overwrite one (ADR-0248)"
 			case res.Orchestrator:
 				effect = "the orchestrator's acceptance leaves them as they are, out of the acceptance commit, and is refused only while its change would overwrite one (ADR-0248)"
 			case res.IncludesUncommitted:
@@ -1683,6 +1743,9 @@ func (a *app) printAccept(acc *accepted) error {
 	}
 	if res.Batch != "" {
 		fmt.Fprintf(a.out, "landed from merge queue batch %s, verified at %s\n", res.Batch, short(res.Verified))
+	}
+	if res.Lane != "" {
+		fmt.Fprintf(a.out, "landed from the validating lane on state job %s, verified at %s\n", res.Lane, short(res.Verified))
 	}
 	if res.Evidence != nil {
 		fmt.Fprintf(a.out, "accepted by the orchestrator at %s; its evidence is under ### Accepted by the orchestrator in the Notes of %s\n", short(res.Verified), res.ID)
