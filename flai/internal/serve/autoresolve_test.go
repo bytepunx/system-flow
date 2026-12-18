@@ -507,3 +507,30 @@ func TestTheVerifyPassAsksForARebaseAndResolveOnItsOwnAndTellsTheDashboardItsSte
 		}
 	}
 }
+
+// S-1011 criterion 2, ADR-0394 choice 8: on a board whose acceptance leaves only
+// from validating, after review, a story in review behind main waits for its
+// approval and gets no rebase and resolve; once it is in validating, it gets
+// one by flai.
+func TestValidatingLaneResolveAsksOnlyForAStoryInValidating(t *testing.T) {
+	t.Parallel()
+	lab, _, _ := newBehindLab(t)
+	lab.validatingLaneResolveBoard()
+	ctx := context.Background()
+	lab.pass.lookBehind(ctx)
+	if req, ok := lab.autoRequest(); ok {
+		t.Fatalf("asked for a story in review, before the validating lane: %+v", req)
+	}
+	if n := len(lab.askedEntries()); n != 0 {
+		t.Fatalf("%d asks journaled for a story in review, want none", n)
+	}
+	lab.validatingLaneResolveValidate()
+	lab.pass.lookBehind(ctx)
+	req, ok := lab.autoRequest()
+	if !ok || req.Story != lab.story || req.Kind != closeout.KindResolve || req.By != autoResolveBy {
+		t.Fatalf("the request: %+v %v; want a rebase and resolve of %s in validating by flai", req, ok, lab.story)
+	}
+	if n := len(lab.askedEntries()); n != 1 {
+		t.Fatalf("%d asks journaled for a story in validating, want one", n)
+	}
+}

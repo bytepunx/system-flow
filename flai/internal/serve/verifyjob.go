@@ -160,8 +160,8 @@ type verifyPass struct {
 	// the pass's own loop reads and writes statesAt.
 	stateEvery time.Duration
 	statesAt   time.Time
-	// auto is what the look for stories in review behind the main branch
-	// keeps between looks (lookBehind); only the pass's own loop reads and
+	// auto is what the look for stories behind the main branch in a state
+	// their acceptance leaves from keeps between looks (lookBehind); only the pass's own loop reads and
 	// writes it.
 	auto autoResolve
 	// waits is what the look at the waits of the pass's jobs keeps between
@@ -177,7 +177,8 @@ type verifyPass struct {
 	running map[string]string // story → id of its job that runs
 	states  map[string]string // story → the state its state job that runs is for
 	// stops holds the stop of each rebase and resolve job whose body runs,
-	// which stopLeft calls when its story left review (ADR-0325).
+	// which stopLeft calls when its story left the states its acceptance
+	// leaves from (ADR-0325).
 	stops map[string]jobStop // story → its rebase and resolve job's stop
 }
 
@@ -189,7 +190,8 @@ type jobStop struct {
 }
 
 // errLeftReview is the cause of a rebase and resolve job's context that the
-// verify pass ended because the job's story left review (ADR-0325).
+// verify pass ended because the job's story left the states its acceptance
+// leaves from, review with the baseline (ADR-0325).
 var errLeftReview = errors.New("the story left review")
 
 func newVerifyPass(o Options, e Entry, wg *sync.WaitGroup, drain *jobDrain) *verifyPass {
@@ -247,11 +249,13 @@ func (p *verifyPass) dir() string { return closeout.Dir(filepath.Join(p.e.Root, 
 
 // look ends, at its first, the jobs an earlier flai serve left running,
 // asking again for those it may, which this look takes (sweep), stops each
-// rebase and resolve job whose story left review (stopLeft), starts, every
+// rebase and resolve job whose story left the states its acceptance leaves
+// from (stopLeft), starts, every
 // stateEvery once they are, the state jobs of the stories that
 // entered a state whose runs name something (lookStates), asks, every
-// auto.every once they are, for the rebase and resolve of each story in
-// review behind the main branch (lookBehind), reports, every waits.every
+// auto.every once they are, for the rebase and resolve of each story in a
+// state its acceptance leaves from behind the main branch (lookBehind),
+// reports, every waits.every
 // once they are, each of its jobs that has waited on another job past
 // jobWaitLimit (watchWaits), puts back the requests held while no upgrade
 // waits on the drain, then takes each request waiting and answers it; a
@@ -303,7 +307,9 @@ func (p *verifyPass) look(ctx context.Context) {
 }
 
 // stopLeft reads the state of the story of each rebase and resolve job whose
-// body runs and stops the job of each story no longer in review, with
+// body runs and stops the job of each story no longer in a state the
+// project's workflow says its acceptance leaves from, review with the
+// baseline and validating with a validating lane (ADR-0394 choice 8), with
 // errLeftReview as the cause, which stops its process group (ADR-0325 §1). A
 // story that cannot be read is not stopped.
 func (p *verifyPass) stopLeft() {
@@ -321,13 +327,14 @@ func (p *verifyPass) stopLeft() {
 		p.o.Logger.Warn("rebase and resolve jobs' stories not read", "component", "serve", "root", p.e.Root, "err", err.Error())
 		return
 	}
+	flow := repo.Flow()
 	for story, id := range ids {
 		it, err := repo.Get(story)
 		if err != nil {
 			p.o.Logger.Warn("rebase and resolve's story not read", "component", "serve", "root", p.e.Root, "story", story, "job_id", id, "err", err.Error())
 			continue
 		}
-		if it.Status == workitem.Review {
+		if flow.AwaitsAcceptance(it.Type, it.Status) {
 			continue
 		}
 		p.mu.Lock()
@@ -363,8 +370,8 @@ func (p *verifyPass) unstoppable(story, id string) {
 
 // answer answers the request at taken for story's close-out, starting its
 // job when no job of the story runs and the record holds no verdict, or for
-// its rebase and resolve, starting that job when the story is in review and
-// no job of it runs, never from the record (S-0804); a job it would start
+// its rebase and resolve, starting that job when the story is in a state its
+// acceptance leaves from (resolveRefusal) and no job of it runs, never from the record (S-0804); a job it would start
 // while an upgrade waits on the drain is held instead (ADR-0320).
 func (p *verifyPass) answer(ctx context.Context, repo *workitem.Repo, dir, story, taken string) closeout.Answer {
 	refused := func(why string) closeout.Answer {
@@ -817,7 +824,8 @@ func (p *verifyPass) sweep(dir string) bool {
 // marked again, and reports whether it did (ADR-0320 §5). It writes none for
 // a state job, whose entry runs again; for a job that was itself asked
 // again; while a request or a held request of the story waits, which wins;
-// or for a rebase and resolve of a story no longer in review.
+// or for a rebase and resolve of a story no longer in a state its acceptance
+// leaves from.
 func (p *verifyPass) askAgain(repo *workitem.Repo, dir string, j closeout.Job, now time.Time) bool {
 	if j.Kind == closeout.KindState || j.Again {
 		return false

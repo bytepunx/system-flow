@@ -1906,3 +1906,57 @@ func TestNoStateJobStartsWhileTheDrainHolds(t *testing.T) {
 		t.Errorf("the ended state job is still counted: %d", n)
 	}
 }
+
+// S-1011, ADR-0394 choice 8, ADR-0325: on a board whose acceptance leaves only
+// from validating, the pass's look does not stop the rebase and resolve of a
+// story in validating; a move of the story out of validating, back to review,
+// a waiting state before it, stops the job during its close-out, with a
+// reason naming review, who moved it, and validating, and nothing is sent
+// back.
+func TestValidatingLaneResolveStopsAJobOnlyOnAMoveOutOfValidating(t *testing.T) {
+	t.Parallel()
+	lab, fake, _ := newResolveLab(t)
+	lab.validatingLaneResolveBoard()
+	lab.validatingLaneResolveValidate()
+	fake.answer = func(argv []string, _ io.Writer) int {
+		if strings.Join(argv, " ") == syncArgv(lab.story) {
+			_ = os.WriteFile(filepath.Join(lab.worktree, "HEAD"), []byte("head-r\n"), 0o644)
+		}
+		return 0
+	}
+	began := make(chan struct{})
+	lab.pass.run = holdUntilStopped(fake, closeOutArgv(lab.story), began)
+	lab.start()
+	if a := lab.askResolve(); !a.Started {
+		t.Fatalf("the answer: %+v", a)
+	}
+	lab.await(began, "the close-out began")
+	lab.pass.stopLeft()
+	lab.pass.mu.Lock()
+	_, stoppable := lab.pass.stops[lab.story]
+	lab.pass.mu.Unlock()
+	if !stoppable {
+		t.Fatal("the rebase and resolve of a story in validating was stopped")
+	}
+	at := time.Date(2026, 12, 18, 9, 30, 0, 0, time.UTC)
+	st, err := lab.repo.Get(lab.story)
+	if err == nil {
+		_, err = lab.repo.Transition(st, workitem.Review, "alex", "alex returns it to review", at)
+	}
+	if err != nil {
+		t.Fatal(err)
+	}
+	job := lab.endedJob()
+	if job.Verdict != closeout.VerdictStopped || job.StoppedAt != closeout.StepCloseOut || job.Outcome != closeout.OutcomeLeft || job.Thread != "" {
+		t.Errorf("the ended job: %+v", job)
+	}
+	if want := lab.story + " is in review, moved there by alex at 2026-12-18T09:30:00Z, no longer in validating"; !strings.Contains(job.Reason, want) {
+		t.Errorf("the job's reason lacks %q: %s", want, job.Reason)
+	}
+	if status, by := lab.status(); status != workitem.Review || by != "alex" {
+		t.Errorf("the story is %s, last moved by %s; want it as alex left it", status, by)
+	}
+	if th := lab.threadsOn(); len(th) != 0 {
+		t.Errorf("nothing sent back, yet threads: %+v", th)
+	}
+}

@@ -1075,3 +1075,109 @@ func TestAnInterruptedRebaseAndResolveOfAStoryThatLeftReviewIsNotAskedAgain(t *t
 		t.Errorf("the interrupted resolve job's journal: %+v", entries)
 	}
 }
+
+// validatingLaneResolveBoard makes the workflow package's validating lane
+// fixture the lab's workflow file, read again into the lab's repository: its
+// acceptance leaves from validating alone, a waiting state after review
+// (ADR-0394). It keeps the pass's state jobs, which validating's runs would
+// start, out of the lab, so that only the rebase and resolve runs.
+func (lab *verifyLab) validatingLaneResolveBoard() {
+	lab.t.Helper()
+	data, err := os.ReadFile(filepath.Join("..", "workflow", "testdata", "validating-board.md"))
+	if err != nil {
+		lab.t.Fatal(err)
+	}
+	lab.writeMain(filepath.Join("design", "workflows", "board.md"), string(data))
+	if err := lab.repo.ReloadFlow(); err != nil {
+		lab.t.Fatal(err)
+	}
+	if flow := lab.repo.Flow(); !flow.AwaitsAcceptance(workitem.Story, "validating") || flow.AwaitsAcceptance(workitem.Story, workitem.Review) {
+		lab.t.Fatalf("the lab runs %s; want the validating lane's board", flow.Names())
+	}
+	lab.pass.statesAt, lab.pass.stateEvery = time.Now(), time.Hour
+}
+
+// validatingLaneResolveValidate closes the task of the lab's story, in
+// review, takes the story out of its epic, which the fixture's
+// review→validating lets follow only with its stories closed, and moves the
+// story into validating, as its approval does.
+func (lab *verifyLab) validatingLaneResolveValidate() {
+	lab.t.Helper()
+	st, err := lab.repo.Get(lab.story)
+	if err != nil {
+		lab.t.Fatal(err)
+	}
+	st.Parent = ""
+	if err := lab.repo.Save(st); err != nil {
+		lab.t.Fatal(err)
+	}
+	task := lab.task()
+	for _, to := range []string{workitem.Ready, workitem.InProgress, workitem.Done} {
+		it, err := lab.repo.Get(task)
+		if err == nil {
+			_, err = lab.repo.Transition(it, to, "agent-"+lab.story, "the test closes it", time.Now())
+		}
+		if err != nil {
+			lab.t.Fatal(err)
+		}
+	}
+	lab.moveStory("validating")
+}
+
+// S-1011 criterion 2, ADR-0394 choice 8: on a board whose acceptance leaves only
+// from validating, after review, a rebase and resolve of a story in review,
+// which waits for its approval, is refused with words naming validating, the
+// state it needs, and nothing runs or is journaled. On the baseline the same
+// story in review may run.
+func TestValidatingLaneResolveRefusesAStoryInReview(t *testing.T) {
+	t.Parallel()
+	lab, fake, _ := newResolveLab(t)
+	if why := resolveRefusal(lab.repo, lab.story); why != "" {
+		t.Fatalf("on the baseline a story in review is refused: %s", why)
+	}
+	lab.validatingLaneResolveBoard()
+	want := lab.story + " is in review, not in validating: rebase and resolve runs only for a story in validating, so nothing runs"
+	if why := resolveRefusal(lab.repo, lab.story); why != want {
+		t.Errorf("the refusal: %q, want %q", why, want)
+	}
+	lab.start()
+	a := lab.askResolve()
+	if !a.Refused() || a.Job != "" || a.Reason != want {
+		t.Fatalf("the answer: %+v; want the refusal %q", a, want)
+	}
+	if got := fake.ran(); len(got) != 0 {
+		t.Errorf("a refusal ran %q", argvs(got))
+	}
+	if n := len(lab.resolveJournal()); n != 0 {
+		t.Errorf("a refusal journals nothing: %d entries", n)
+	}
+	if status, _ := lab.status(); status != workitem.Review {
+		t.Errorf("the story is %s; want it left in review", status)
+	}
+}
+
+// S-1011 criterion 2, ADR-0394 choice 8: on a board whose acceptance leaves only
+// from validating, a rebase and resolve of a story in validating runs its
+// rebase and its close-out, and, both passing, leaves the story in
+// validating, which its reason names.
+func TestValidatingLaneResolveRunsForAStoryInValidatingAndLeavesItThere(t *testing.T) {
+	t.Parallel()
+	lab, fake, _ := newResolveLab(t)
+	lab.validatingLaneResolveBoard()
+	lab.validatingLaneResolveValidate()
+	lab.start()
+	if a := lab.askResolve(); !a.Started || a.Refused() {
+		t.Fatalf("the answer: %+v", a)
+	}
+	job := lab.endedJob()
+	if job.Verdict != closeout.VerdictPassed || job.Outcome != closeout.OutcomeStayed || job.Thread != "" ||
+		!strings.Contains(job.Reason, "so "+lab.story+" stays in validating, ready to accept") {
+		t.Errorf("the ended job: %+v", job)
+	}
+	if got := argvs(fake.ran()); len(got) != 2 || strings.Join(got[0], " ") != syncArgv(lab.story) || strings.Join(got[1], " ") != closeOutArgv(lab.story) {
+		t.Errorf("the job ran %q, want the sync, then the close-out", got)
+	}
+	if status, _ := lab.status(); status != "validating" {
+		t.Errorf("the story is %s; want it left in validating", status)
+	}
+}

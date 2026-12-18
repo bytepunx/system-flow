@@ -21,8 +21,9 @@ import (
 )
 
 // Rebase and resolve on its own (S-0867, S-1010, ADR-0395): flai serve's
-// verify pass looks, every autoResolveEvery, for each story in review whose
-// branch lacks commits of the main branch that its acceptance would stop on, and asks for
+// verify pass looks, every autoResolveEvery, for each story in a state its
+// acceptance leaves from, review with the baseline, whose branch lacks
+// commits of the main branch that its acceptance would stop on, and asks for
 // its rebase and resolve as the operator's button does, by flai, so that
 // nobody has to. It judges them by the acceptance's own gate,
 // verify_behind_main (verify.BehindMainWhen), over the same paths, leave-outs
@@ -36,7 +37,9 @@ import (
 // a path outside flai's folders, or one under them its branch changes too
 // (ADR-0135). It asks once for each head of the
 // main branch: a job that passed, stopped, or failed is not asked again until
-// the main branch moves, or the story leaves review and comes back. A story
+// the main branch moves, or the story leaves that state and comes back. A
+// story in a waiting state before it, as review before a validating lane, is
+// never asked for before its turn (ADR-0394 choice 8). A story
 // a thread on it or one of its tasks holds, as an acceptance judges it, is
 // not asked for until the thread is resolved, and then once at the main
 // branch's head (ADR-0376): it waits on the operator's answer, not on a
@@ -45,8 +48,8 @@ import (
 // showing the story reads it again.
 
 const (
-	// autoResolveEvery is how often the verify pass looks for a story in
-	// review behind the main branch.
+	// autoResolveEvery is how often the verify pass looks for a story in a
+	// state its acceptance leaves from behind the main branch.
 	autoResolveEvery = 30 * time.Second
 	// autoResolveBy is who the rebase and resolve flai serve asks for on its
 	// own is asked by.
@@ -74,13 +77,15 @@ type autoResolve struct {
 	every time.Duration
 	// at is when it last looked.
 	at time.Time
-	// asked is the head of the main branch each story in review was asked
-	// for at, by story.
+	// asked is the head of the main branch each story in a state its
+	// acceptance leaves from was asked for at, by story.
 	asked map[string]string
 }
 
 // lookBehind writes a rebase and resolve request by flai for each story in
-// review whose branch lacks commits of the main branch that behindMain says
+// a state the project's workflow says its acceptance leaves from, review
+// with the baseline and validating with a validating lane (ADR-0394 choice 8),
+// whose branch lacks commits of the main branch that behindMain says
 // its acceptance would stop on (S-1010), unless the story was asked
 // for at the main branch's head already, a job of it runs, a request of it
 // waits or is held, the merge queue holds it, a thread on it or one of its
@@ -88,7 +93,7 @@ type autoResolve struct {
 // or a rebase waits in it; and none at all while an upgrade waits on the
 // drain. A skip records no head, so a story a thread held is asked once at
 // main's head when the thread is resolved. It forgets the heads it asked
-// stories no longer in review at.
+// stories no longer in such a state at.
 func (p *verifyPass) lookBehind(ctx context.Context) {
 	if _, holding := p.drain.holding(); holding {
 		return
@@ -102,18 +107,19 @@ func (p *verifyPass) lookBehind(ctx context.Context) {
 		p.o.Logger.Warn("stories behind the main branch not looked for", "component", "serve", "root", p.e.Root, "err", err.Error())
 		return
 	}
-	var review []string
+	flow := repo.Flow()
+	var accepting []string
 	for _, it := range items {
-		if it.Type == workitem.Story && it.Status == workitem.Review {
-			review = append(review, it.ID)
+		if it.Type == workitem.Story && flow.AwaitsAcceptance(it.Type, it.Status) {
+			accepting = append(accepting, it.ID)
 		}
 	}
 	for story := range p.auto.asked {
-		if !slices.Contains(review, story) {
+		if !slices.Contains(accepting, story) {
 			delete(p.auto.asked, story)
 		}
 	}
-	if len(review) == 0 {
+	if len(accepting) == 0 {
 		return
 	}
 	git := gitOf(p.o)
@@ -132,7 +138,7 @@ func (p *verifyPass) lookBehind(ctx context.Context) {
 	// the operator's acceptance enqueues a story while the queue batches and
 	// is not held, as preview.AcceptOptions.Enqueues reads it
 	look := behindLook{base: base, batches: batches, enqueues: batches && !queue.Held}
-	for _, story := range review {
+	for _, story := range accepting {
 		if ctx.Err() != nil {
 			return
 		}
@@ -192,7 +198,7 @@ func requestWaits(dir, story string) bool {
 }
 
 // behindLook is what one look for stories behind the main branch judges
-// every story in review by.
+// every story in a state its acceptance leaves from by.
 type behindLook struct {
 	// base is the main branch.
 	base string
