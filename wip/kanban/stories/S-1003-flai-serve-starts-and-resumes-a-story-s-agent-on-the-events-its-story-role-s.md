@@ -7,7 +7,7 @@ status: backlog
 parent: E-0040
 owner: alex
 created: 2026-12-17T21:09:27Z
-updated: 2026-12-18T19:30:14Z
+updated: 2026-12-18T20:05:05Z
 transitions: []
 tags: [cli, template, dashboard]
 topics: [cli, template, go, dashboard]
@@ -46,10 +46,10 @@ usage:
 draft: true
 forecast:
   duration: 1h13m
-  delivery: 2026-12-19T15:49:00Z
-  basis: "Its own forecast of 1h13m; 11th in the pull order with an in-progress limit of 2, behind S-1009, S-1012, S-1013, S-1014, S-0241, S-0997, S-0998, S-0999, S-1000, S-1001 and S-1002."
+  delivery: 2026-12-19T15:34:00Z
+  basis: "Its own forecast of 1h13m; 11th in the pull order with an in-progress limit of 2, behind S-1012, S-1013, S-1014, S-0241, S-0997, S-0998, S-0999, S-1000, S-1001 and S-1002."
   by: flai
-  at: 2026-12-18T19:30:14Z
+  at: 2026-12-18T20:05:05Z
 ---
 # S-1003 flai serve starts and resumes a story's agent on the events its story role's trigger names, with the role's auto_restarts under the manifest's
 
