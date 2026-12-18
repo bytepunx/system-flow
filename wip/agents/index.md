@@ -1,12 +1,13 @@
 ---
 title: Active streams
-updated: 2026-12-18T00:26:40Z
+updated: 2026-12-18T00:27:10Z
 ---
 
 # Active streams
 
 | Stream | Title | Status | Last agent | Updated |
 |--------|-------|--------|------------|---------|
+| [S-1008](S-1008.md) | An ADR settles the validating lane: its place after review, its limit, what approves a story into it, and how it relates to the merge queue | in-progress | agent-S-1008 | 2026-12-18T00:26:48Z |
 
 ## Strategic agents
 
