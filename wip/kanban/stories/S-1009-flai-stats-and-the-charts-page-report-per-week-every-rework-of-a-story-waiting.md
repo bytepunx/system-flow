@@ -3,12 +3,15 @@ id: S-1009
 type: story
 nature: feature
 title: "flai stats and the Charts page report per week every rework of a story waiting for acceptance: each rebase and re-verification, each send-back by cause, and the time it cost"
-status: backlog
+status: ready
 parent: E-0041
 owner: alex
 created: 2026-12-17T21:56:41Z
-updated: 2026-12-18T00:27:10Z
-transitions: []
+updated: 2026-12-18T00:27:18Z
+transitions:
+  - to: ready
+    at: 2026-12-18T00:27:18Z
+    by: alex
 tags: [cli, dashboard]
 topics: [metrics, acceptance, merge-queue]
 touches: [design/adrs, design/adrs/README.md, design/system/metrics.md, flai/internal/metrics/rework.go, flai/internal/metrics/rework_test.go, flai/internal/metrics/metrics.go, flai/internal/metrics/closeouts.go, flai/internal/metrics/testdata/good.stats.golden.json, flai/internal/statsread/statsread.go, flai/internal/statsread/statsread_test.go, flai/cmd/stats.go, flai/cmd/stats_test.go, docs/users/flai.md, docs/users/flai-reference.md, flaiover/src/lib/viz/catalog.ts, flaiover/src/lib/viz/catalog.test.ts, flaiover/src/lib/viz/charts.ts, flaiover/src/lib/viz/charts.test.ts, flaiover/src/lib/viz/explain.ts, flaiover/src/lib/viz/explain.test.ts, "flaiover/src/routes/charts/[kind]/+page.svelte", "flaiover/src/routes/charts/[kind]/charts.svelte.test.ts", design/system/flaiover-dashboard.md, docs/users/flaiover.md]

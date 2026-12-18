@@ -1,0 +1,43 @@
+---
+id: T-4254
+type: task
+nature: feature
+title: The roles package validates the story role's task loop and hand-off before review
+status: backlog
+parent: S-1004
+owner: alex
+created: 2026-12-17T21:13:39Z
+updated: 2026-12-17T23:22:33Z
+transitions: []
+stream: S-1004
+tags: [cli]
+touches: [flai/internal/roles/story.go, flai/internal/roles/story_test.go, flai/internal/check/roles_test.go]
+usage:
+  source: sum
+  seconds: 0
+  models: []
+  strategic:
+    - kind: orchestrator
+      seconds: 3
+      estimated: true
+      models:
+        - model: claude-opus-5-5
+          input: 2
+          output: 12
+          cache_read: 70477
+          cache_write: 16132
+          cost: 0.0316
+---
+# T-4254 The roles package validates the story role's task loop and hand-off before review
+
+## Work
+
+Add the story role's loop and hand-off before review in the ADR's format: each step from the vocabulary `taskdone` implements, the fixed steps present and in their order, and the rest free to be left out or reordered as the ADR settles. Report `roles.file` otherwise. Waits for no task.
+
+## Done when
+
+- Tests cover today's loop, a loop missing a fixed step, a fixed step out of order, an unknown step, and a free step left out.
+
+## Notes
+
+- Planner-S-1004: `flai/internal/check/roles_test.go` is in the touches for a test that `flai check` reports `roles.file` on a bad loop; S-0998's `check_roles.go` already reports the roles package's errors.

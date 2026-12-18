@@ -1,0 +1,100 @@
+---
+id: S-1002
+type: story
+nature: feature
+title: flai guard reads what the story's agent and its sub-agents may do from their role files, above a floor no file loosens
+status: backlog
+parent: E-0040
+owner: alex
+created: 2026-12-17T21:09:13Z
+updated: 2026-12-17T22:56:11Z
+transitions: []
+tags: [cli, template, conventions]
+topics: [cli, template, conventions, go]
+touches: [flai/internal/roles/roles.go, flai/internal/roles/roles_test.go, flai/internal/roles/conditions.go, flai/internal/roles/conditions_test.go, flai/internal/roles/story.go, flai/internal/roles/story_test.go, flai/internal/check/check_roles.go, flai/internal/check/roles_test.go, flai/internal/roles/baseline_test.go, flai/internal/roles/baseline/story.md, flai/internal/roles/baseline/explore.md, flai/internal/roles/baseline/verify.md, template/root/design/workflows/roles/story.md, template/root/design/workflows/roles/explore.md, template/root/design/workflows/roles/verify.md, design/workflows/roles/story.md, design/workflows/roles/explore.md, design/workflows/roles/verify.md, flai/internal/guard/guard.go, flai/internal/guard/guard_test.go, flai/internal/guard/call.go, flai/internal/guard/call_test.go, flai/internal/guard/roles.go, flai/internal/guard/roles_test.go, flai/internal/guard/guard_rules.go, flai/internal/guard/guard_tables.go, flai/internal/guard/guard_refusals.go, flai/internal/guard/subagents_test.go, flai/internal/guard/writes.go, flai/cmd/guard.go, flai/cmd/guard_test.go, docs/users/flai-reference.md, design/workflows/roles/README.md, template/root/design/workflows/roles/README.md, design/system/agent-adapters.md, design/system/flai-cli.md, template/CHANGELOG.md]
+after: [S-1001]
+agent:
+  harness: claude-code
+  model: claude-opus-5-5
+  config:
+    effort: high
+usage:
+  source: sum
+  seconds: 0
+  models: []
+  strategic:
+    - kind: planner
+      seconds: 650
+      estimated: true
+      models:
+        - model: claude-opus-5-5
+          input: 76
+          output: 15310
+          cache_read: 3094657
+          cache_write: 80540
+          cost: 1.5698
+    - kind: orchestrator
+      seconds: 62
+      estimated: true
+      models:
+        - model: claude-opus-5-5
+          input: 33
+          output: 280
+          cache_read: 1122364
+          cache_write: 258156
+          cost: 0.5022
+draft: true
+forecast:
+  duration: 1h45m
+  delivery: 2026-12-18T10:53:00Z
+  basis: "Adjusted from flai forecast's 1h27m (size 44): moving the story agent's and sub-agents' rules from the guard's Go tables to role files, with every verdict across some 35 guard test files unchanged, is slower than the size suggests."
+  by: planner-S-1002
+  at: 2026-12-17T22:56:11Z
+---
+# S-1002 flai guard reads what the story's agent and its sub-agents may do from their role files, above a floor no file loosens
+
+## Goal
+
+What the story's agent and each sub-agent may do is data. The story role's and each sub-agent role's `tools`, `commands`, and `files` say what `flai guard` allows, under conditions flai implements, as a strategic role's do (ADR-0207 §5). A floor stays in Go that no file loosens. A new grant to one of them then needs no Go rows (D-0689), and a refusal names the file that would allow the call.
+
+## Acceptance criteria
+
+- [ ] `flai/internal/roles` validates the story role's and the sub-agent roles' `tools`, `commands`, and `files`, and `flai check` reports `roles.grant` for a file that names a call the floor refuses
+- [ ] The floor, as the ADR settles it, is in Go and no file loosens it: acceptance, push and publish, protected paths, writes under `.claude/` while `auto-approve` is off, kluster outside its tools, the shared paths, and a sub-agent's changes to items, threads, conversations, and history (ADR-0059, ADR-0060, ADR-0102, ADR-0141)
+- [ ] The baseline `story.md`, `explore.md`, and `verify.md` list today's grants, and a test runs the guard's existing story agent and sub-agent cases against the baseline files with every verdict unchanged
+- [ ] `flai guard` reads a served story's agent's and its sub-agents' grants from the project's role files, else the baselines
+- [ ] A test adds a grant in a project's `story.md` and the guard allows the call, with no Go change; a test that grants a floor call in a file is refused by `flai check` and by the guard
+- [ ] A refusal names the role file and the entry that would allow the call, or says the floor refuses it
+- [ ] `design/workflows/roles/README.md` has a section `## What the story's agent and its sub-agents may do`, and `design/system/agent-adapters.md` § Today › The guard says the grants come from the files
+
+## Tasks
+- T-4246 The roles package validates the story role's and the sub-agent roles' grants, and the floor no file loosens
+- T-4247 The baseline story.md, explore.md, and verify.md list today's grants
+- T-4248 flai guard judges the story's agent and its sub-agents by their role files' grants above the floor, with every verdict unchanged on the baseline
+- T-4249 The roles README and agent-adapters.md say the story agent's and sub-agents' grants come from their role files
+
+## Notes
+
+- Today the story agent's checks are `Decide` in `flai/internal/guard/call.go`; sub-agents go through `asSubAgent` there and `subAgent` in `guard_rules.go`; the read tables are in `guard_tables.go`; read-only sub-agents in `writes.go`. A strategic role's grants are judged in `flai/internal/guard/roles.go` (`asRole`, `judge`, `toolHolds`, `commandHolds`), and conditions live in `flai/internal/roles/conditions.go`.
+- D-0689 lists the Go rows a grant needs today. Under this story a grant to the story role or a sub-agent needs none; a gated call still needs its condition.
+
+### Planning
+
+- Touches, all files (re-planned by planner-S-1002):
+  - `flai/internal/roles/roles.go`, `roles_test.go`, `conditions.go`, `conditions_test.go`: layout. Grant validation and the floor's `Never` rows.
+  - `flai/internal/roles/story.go`, `story_test.go`: layout, added on re-plan. S-0998 sets the story role aside from `Load` there and S-1001 parses the sub-agent roles there, so `Validate` does not reach their grants until this story validates them beside the parse. Neither file exists yet.
+  - `flai/internal/check/check_roles.go`, `flai/internal/check/roles_test.go`: layout, added on re-plan. `flai check` runs `roles.Validate` over the strategic list only; the story and sub-agent roles set aside from it need their own call for `roles.grant` (criterion 1).
+  - The three baseline files, their template and repository copies, and `baseline_test.go`: design (criterion 3).
+  - `flai/internal/guard/call.go`, `call_test.go`, `roles.go`, `roles_test.go`, `guard_rules.go`, `guard_tables.go`, `guard_refusals.go`, `subagents_test.go`, `writes.go`: layout. The story agent's and sub-agents' rules move from tables to the files' entries.
+  - `flai/internal/guard/guard.go`, `guard_test.go`: co-change (18%). The `Guard` value carries the role files it judges by, and `subAgent`'s rules are there.
+  - `flai/cmd/guard.go`, `flai/cmd/guard_test.go`: layout, added on re-plan. The epic's plan left them out as passing the call on unchanged, but `cmd/guard.go` is where the hook loads a role's file into `Guard.RoleFile` (`roles.Load`, `roles.BaselineFor`), so it must load the story role and the sub-agent roles too, and its help describes the story agent's rules.
+  - `docs/users/flai-reference.md`: layout, added on re-plan. It is generated from the commands' help, and `reference_test.go` fails while it is stale once `flai guard`'s help changes.
+  - `design/workflows/roles/README.md` and its template copy, `design/system/agent-adapters.md`: design (criterion 7). Its own README section.
+  - `design/system/flai-cli.md`: co-change (26%). Its guard lines name where the grants come from.
+  - `template/CHANGELOG.md`: co-change (12%). The template's role files change.
+  - Left out from `flai touches suggest`: the user and operator guides and `settings.md`, since no setting changes; `strategic-agents.md` (15%), which S-1007 writes.
+  - Left out on purpose: `flai/internal/guard/shared.go`, `hostconfig.go`, and `push.go`, which already refuse a sub-agent the shared paths, host settings, and pushes in Go. They are the floor as it stands; `Decide` keeps calling them before any file's entry, so they need no change unless the ADR moves a floor rule. `flai/internal/roles/baseline.go`, where S-0998 and S-1001 embed the three baselines this story only fills.
+- `after`: S-1001. This story reads the grants from the sub-agent role files and their parser S-1001 writes, and from the story role file and `story.go` S-0998 writes, which S-1001 follows. The floor is the one S-0997's ADR settles, which S-0998 follows.
+- Tasks: one per layer: T-4246 (validation and the floor), T-4247 (the baseline grants it validates), T-4248 (the guard and the hook read them), T-4249 (the documents).
+- Forecast 1h45m, over the 1h27m `flai forecast` gives for size 44 (117 s per unit over 184 done feature stories in the large band, 7 criteria and 37 touches). Moving the story agent's and sub-agents' rules from the guard's Go tables to the files, with every existing verdict across some 35 guard test files unchanged, is slower than the size suggests; the 18m added is the share the epic's plan added. The delivery is the one `flai forecast` played out, moved by the 18m added; flai's replan writes it again.
+- Cost of delay: no value yet. `flai cod S-1002` finds no inputs on the story or on E-0040. TH-1527 asks the operator for them on the epic; the plan's thread on this story asks again. Once they are set, this story's value is its share of E-0040's by forecast.

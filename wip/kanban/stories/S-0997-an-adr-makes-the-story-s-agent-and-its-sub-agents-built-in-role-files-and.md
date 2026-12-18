@@ -1,0 +1,92 @@
+---
+id: S-0997
+type: story
+nature: feature
+title: An ADR makes the story's agent and its sub-agents built-in role files, and settles the epic's six choices with the operator
+status: backlog
+parent: E-0040
+owner: alex
+created: 2026-12-17T21:07:13Z
+updated: 2026-12-17T22:22:04Z
+transitions: []
+tags: [cli, template, conventions]
+topics: [cli, template, conventions]
+touches: [design/adrs/README.md, design/workflows/roles/README.md, template/root/design/workflows/roles/README.md, template/CHANGELOG.md]
+agent:
+  harness: claude-code
+  model: claude-opus-5-5
+  config:
+    effort: high
+usage:
+  source: sum
+  seconds: 0
+  models: []
+  strategic:
+    - kind: planner
+      seconds: 117
+      estimated: true
+      models:
+        - model: claude-opus-5-5
+          input: 36
+          output: 8378
+          cache_read: 1151133
+          cache_write: 58623
+          cost: 0.8669
+    - kind: orchestrator
+      seconds: 46
+      estimated: true
+      models:
+        - model: claude-opus-5-5
+          input: 25
+          output: 144
+          cache_read: 785037
+          cache_write: 104431
+          cost: 0.3228
+draft: true
+forecast:
+  duration: 45m
+  delivery: 2026-12-18T01:34:00Z
+  basis: "Adjusted from flai forecast's 21m (size 12, 101 s per unit over 6 stories): the ADR settles as much as ADR-0207 or ADR-0301, which took S-0736 45m, and the operator's answers mid-story mean a rewrite; delivery is flai forecast's 01:10 moved by the 24m added."
+  by: planner-S-0997
+  at: 2026-12-17T22:22:04Z
+---
+# S-0997 An ADR makes the story's agent and its sub-agents built-in role files, and settles the epic's six choices with the operator
+
+## Goal
+
+Before any code reads a story role file, one accepted ADR settles what the file is, so that every later story of E-0040 builds to one format. It makes the story's agent, the explorer, and the verifier built-in role files in ADR-0207's format, refining ADR-0207, ADR-0236, ADR-0250, and ADR-0060, and it settles the six choices in E-0040's Notes with the operator.
+
+## Acceptance criteria
+
+- [ ] An accepted ADR fixes the story role file, `design/workflows/roles/story.md`: its front matter fields with their types, meanings, and allowed values, as ADR-0207 §2 does for a strategic role, and its body as the definition's prompt with the baseline marker and `## Project additions`
+- [ ] It names every situation `flai serve` starts or resumes a story's agent in (first start, restart, automatic restart, restart after a usage limit, a thread answered, a message from another story, sent back by flai, sent back by hand, commit-only, a formula instance, in a container or on the host), and the fields each template renders over
+- [ ] It fixes the sub-agent role files, `explore.md` and `verify.md`, where their generated definitions go, and how the story role names the sub-agents it may hand work to
+- [ ] It names the vocabularies flai implements for the story role's grants, triggers, and task loop, and the guard's floor that no file loosens
+- [ ] It says how a story role is chosen for a story, how `flai upgrade` treats the story role and sub-agent files, and that a story changing them is accepted by the operator alone
+- [ ] Each of the six choices in E-0040's Notes is settled with the operator on a thread on this story, and the ADR records the answer and the alternatives
+- [ ] It says that a project with no story role file runs the baseline flai carries, which renders today's prompts byte for byte
+- [ ] `design/workflows/roles/README.md`, here and in the template, names the story role and its sub-agents and links the ADR
+
+## Tasks
+- T-4224 Write the ADR, proposed, that makes the story's agent and its sub-agents built-in role files
+- T-4225 Settle the ADR's six choices with the operator and accept it
+- T-4226 The roles README names the story role and its sub-agents and links the accepted ADR
+
+## Notes
+
+- The epic's Notes list the choices and the recommendation for each. The vocabularies are lists flai implements, as a role file's conditions are (`flai/internal/roles/conditions.go`), not an expression language.
+- Today `roles.ReservedRoles` refuses `role: story`, `explore`, and `verify`, and `roles.ReservedNames` refuses `explorer` and `verifier` (`flai/internal/roles/roles.go`). The ADR says which of them a built-in file may now use.
+- Today only `design/workflows/board.md` is operator-only in code (`flai/internal/preview/accept.go`, `flai/internal/mergequeue/eligible.go`, `flai/internal/docedit/docedit.go`). The ADR says whether the rule covers the story role and sub-agent files alone or the whole roles folder.
+
+### Planning
+
+- Touches, all files:
+  - `design/adrs/README.md`: co-change. `flai adr new` and `flai adr accept` write the index again.
+  - `design/workflows/roles/README.md` and its template copy: design (criterion 8).
+  - `template/CHANGELOG.md`: co-change (7%). The template's README changes, so the template's changelog takes a line under `## Unreleased`.
+  - No folder touch on `design/adrs`. The ADR file takes the number `flai adr new` gives it when the story runs. ADR-0207, ADR-0236, ADR-0250, and ADR-0060 do not change: the new ADR names them in `refines`.
+  - Left out from `flai touches suggest`: `docs/users/flai.md` (28%), `flai-cli.md` (27%), the operator guides, `strategic-agents.md`, `work-management.md`, and the rest of `design/system/`. They describe what is built, and the stories that build it change them. `flai/internal/harness/harness.go` (4%) is read for the situations, not changed.
+- No `after`: the story reads no other story's output.
+- Tasks: T-4224 (the ADR, proposed), then T-4225 (the operator's answers and the acceptance), then T-4226 (the README). One task per layer: each reads the one before. Revisited by planner-S-0997: all three stand as written.
+- Forecast 45m, over the 21m `flai forecast` gives for size 12 (101 s per unit over only 6 stories in the medium band). The ADR settles as much as ADR-0207 or ADR-0301, whose story S-0736 was forecast 45m, and T-4225 waits on the operator in the middle; rewriting the ADR after the answers is agent time. The delivery is the 01:10 `flai forecast` plays out from the pull order, moved by the 24m added; flai's replan writes it again.
+- Cost of delay: no value yet. `flai cod` refuses: neither S-0997 nor E-0040 has inputs, and TH-1527 asks the operator for them on the epic.

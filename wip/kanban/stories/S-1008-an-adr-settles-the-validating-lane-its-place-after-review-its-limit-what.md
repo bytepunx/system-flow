@@ -3,12 +3,21 @@ id: S-1008
 type: story
 nature: research
 title: "An ADR settles the validating lane: its place after review, its limit, what approves a story into it, and how it relates to the merge queue"
-status: backlog
+status: in-progress
 parent: E-0041
 owner: alex
 created: 2026-12-17T21:56:23Z
-updated: 2026-12-18T00:26:40Z
-transitions: []
+updated: 2026-12-18T00:38:44Z
+transitions:
+  - to: ready
+    at: 2026-12-18T00:26:42Z
+    by: alex
+  - to: in-progress
+    at: 2026-12-18T00:26:48Z
+    by: agent-S-1008
+blocked:
+  - from: 2026-12-18T00:38:44Z
+    reason: awaiting the operator on TH-1546
 tags: [cli, template]
 topics: [workflow, merge-queue, acceptance, metrics]
 touches: [design/adrs, design/adrs/README.md, design/system/workflow.md]
@@ -18,9 +27,26 @@ agent:
   config:
     effort: high
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 717
+  priced_by: harness
+  turns:
+    - day: 2026-12-18
+      ceremony: 1
+      work: 16
+  subagents:
+    - type: general-purpose
+      runs: 1
+      calls: 55
+      cost: 3.9262
+      last: 2026-12-18T00:27:57Z
+  models:
+    - model: claude-opus-5-5
+      input: 156
+      output: 66499
+      cache_read: 8566662
+      cache_write: 353179
+      cost: 5.3007
   strategic:
     - kind: planner
       seconds: 641
@@ -33,15 +59,15 @@ usage:
           cache_write: 177427
           cost: 3.3777
     - kind: orchestrator
-      seconds: 96
+      seconds: 168
       estimated: true
       models:
         - model: claude-opus-5-5
-          input: 39
-          output: 249
-          cache_read: 1474741
-          cache_write: 190160
-          cost: 0.6085
+          input: 61
+          output: 370
+          cache_read: 2270875
+          cache_write: 273080
+          cost: 0.9307
 forecast:
   duration: 1h30m
   delivery: 2026-12-18T17:53:00Z

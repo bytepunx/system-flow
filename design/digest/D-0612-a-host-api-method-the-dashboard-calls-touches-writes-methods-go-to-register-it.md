@@ -2,7 +2,7 @@
 id: D-0612
 title: A host API method the dashboard calls touches writes_methods.go to register it, guardreads_test.go to list it as a read or a write, and flaiover's agent.ts REQUIRED_METHODS, which hostapi's contract_test.go checks against flai's table
 kind: decision
-sources: [S-0757, T-3181, S-0785, T-3354, S-0804, T-3430, S-0872, T-3717, S-0945, T-3997, S-0946, T-4002, S-0954, T-4037, T-4061, S-0986, T-4201, S-0985, T-4216]
+sources: [S-0757, T-3181, S-0785, T-3354, S-0804, T-3430, S-0872, T-3717, S-0945, T-3997, S-0946, T-4002, S-0954, T-4037, T-4061, S-0986, T-4201, S-0985, T-4216, S-0983, T-4212]
 topics: [flai, flaiover, dashboard, planning]
 paths: [flai/internal/hostapi/writes_methods.go, flai/internal/hostapi/guardreads_test.go, flai/internal/hostapi/contract_test.go, flaiover/src/lib/server/agent.ts, flai/internal/hostapi/writes_actions.go, flai/internal/serve/serve.go, flai/internal/guard/guard_tables.go, flai/internal/hostapi/writes_test.go, design/system/flai-cli.md, flai/internal/serve/assistanthost.go, flai/internal/hostapi/writes_host.go, docs/operators/settings.md]
 date: 2026-11-13
@@ -75,3 +75,11 @@ S-0985 added the host read `tests.manual` for the dashboard's Ops › Tests page
 > METHOD_RELEASES names tests.manual with 1.127.11, as D-0612 asks; the release that ships S-0985 will be later, and a newer flai answers it.
 
 So a new host method the dashboard requires also gets a `METHOD_RELEASES` row, so that an older host flai is told the release to upgrade to rather than only that it is too old. S-0985 wrote the release current when it worked, not yet the one that ships it.
+
+S-0983 named these files from the start when it added the host methods `host.prune_list` and `host.prune` for the Host page's Clean up panel (T-4212, [ADR-0393](../adrs/0393-flai-host-prune-removes-the-flaiover-images-the-dashboard-does-not-run-the.md)), citing this entry. Its narrative, `wip/archive/agents/S-0983.md`, records under Decisions:
+
+> Widened T-4212's touches to flai/internal/hostapi/writes_actions.go (the host action's description gains prune) and flaiover/src/lib/server/agent.ts (REQUIRED_METHODS, which contract_test.go checks), per D-0612.
+>
+> Chose the host host action for host.prune, as ADR-0390 did for host.autostart: the prune works on the whole host. host.prune_list runs docker, so it stays off guard.HostAPIReads (D-0538, D-0612).
+
+So a host method that works on the whole host goes under the `host` host action, whose description in `writes_actions.go` then names it, and a read that runs docker stays off `guard.HostAPIReads`, as a read that runs programs does.

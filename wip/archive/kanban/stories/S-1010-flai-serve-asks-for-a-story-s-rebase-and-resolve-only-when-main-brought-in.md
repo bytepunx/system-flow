@@ -3,12 +3,24 @@ id: S-1010
 type: story
 nature: remediation
 title: flai serve asks for a story's rebase and resolve only when main brought in paths the acceptance's verify_behind_main would count
-status: backlog
+status: done
 parent: E-0041
 owner: alex
 created: 2026-12-17T21:56:51Z
-updated: 2026-12-18T00:27:21Z
-transitions: []
+updated: 2026-12-18T01:36:07Z
+transitions:
+  - to: ready
+    at: 2026-12-18T00:27:23Z
+    by: alex
+  - to: in-progress
+    at: 2026-12-18T00:27:29Z
+    by: agent-S-1010
+  - to: review
+    at: 2026-12-18T01:34:05Z
+    by: agent-S-1010
+  - to: done
+    at: 2026-12-18T01:36:07Z
+    by: orchestrator
 tags: [cli]
 topics: [acceptance, merge-queue]
 touches: [flai/internal/serve/autoresolve.go, flai/internal/serve/autoresolve_test.go, flai/internal/verify/behindmain.go, flai/internal/verify/behindmain_test.go, design/system/flai-cli.md, docs/users/flai.md, design/adrs, design/adrs/README.md]
@@ -18,9 +30,26 @@ agent:
   config:
     effort: high
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 4006
+  priced_by: harness
+  turns:
+    - day: 2026-12-18
+      ceremony: 2
+      work: 47
+  subagents:
+    - type: general-purpose
+      runs: 2
+      calls: 43
+      cost: 1.8602
+      last: 2026-12-18T01:03:42Z
+  models:
+    - model: claude-opus-5-5
+      input: 202
+      output: 62367
+      cache_read: 16961448
+      cache_write: 803197
+      cost: 9.6605
   strategic:
     - kind: planner
       seconds: 326
@@ -66,10 +95,10 @@ A story in review is rebased and re-verified only when the main branch it would 
 
 ## Acceptance criteria
 
-- [ ] `lookBehind` asks for a rebase and resolve only when the acceptance's preview for the story at main's head would list `verify_behind_main`, or main brought in a commit that changes a path the story's branch changes, so that its rebase could stop. It reads the same paths, the same leave-outs (`wip/`, and `design/digest/`, `design/analysis/`, and `design/issues/` where the branch does not change them, ADR-0342 §4), and the same overlap rule (ADR-0303) as the gate, through one shared function rather than a copy.
-- [ ] A test: a story in review whose main gains only a digest entry, only an issue file, or only a change to a Go package the story neither changes nor imports, is not asked for. One whose main changes a path in its change set is asked for once, as today.
-- [ ] The journal's `asked` line names the overlapping paths that made the request, in place of every path outside `wip/`.
-- [ ] An ADR records the narrowed trigger, amending S-0867's, and `design/system/flai-cli.md` says what triggers the request.
+- [x] `lookBehind` asks for a rebase and resolve only when the acceptance's preview for the story at main's head would list `verify_behind_main`, or main brought in a commit that changes a path the story's branch changes, so that its rebase could stop. It reads the same paths, the same leave-outs (`wip/`, and `design/digest/`, `design/analysis/`, and `design/issues/` where the branch does not change them, ADR-0342 §4), and the same overlap rule (ADR-0303) as the gate, through one shared function rather than a copy.
+- [x] A test: a story in review whose main gains only a digest entry, only an issue file, or only a change to a Go package the story neither changes nor imports, is not asked for. One whose main changes a path in its change set is asked for once, as today.
+- [x] The journal's `asked` line names the overlapping paths that made the request, in place of every path outside `wip/`.
+- [x] An ADR records the narrowed trigger, amending S-0867's, and `design/system/flai-cli.md` says what triggers the request.
 
 ## Tasks
 - T-4278 verify exports one function that gives a story's main paths since its last passing verify, the leave-outs, and the paths that overlap its change set
@@ -114,3 +143,14 @@ Tasks, in three layers, one task each:
 Forecast: `flai forecast S-1010` gave 34m: 167 s per unit of size, times size 12 (4 criteria, 8 touches), over 87 done remediation stories on claude-opus-5-5. It is raised to 1h. The three tasks run one after another across two packages. The story's close-out runs `integration` and `smoke` for a change under `flai/`, about 13 minutes on its own (E-0041's Notes). The delivery moves by the same 26 minutes, from 16:09Z to 16:35Z on 2026-12-18.
 
 Cost of delay: no value yet. `flai cod S-1010` refuses, because neither S-1010 nor E-0041 has inputs. TH-1540 asks the operator for E-0041's input, recommending `time_lost_per_cycle: 4h`. That one input on the epic values S-1010 by its forecast share, so no separate input is asked for on S-1010. The plan's thread waits on it.
+
+### Accepted by the orchestrator
+
+- Verified: f300acc66ff21dfdf9390b879935c54b5ca7cb33
+- At: 2026-12-18T01:36:07Z
+
+Verdict: pass at f300acc66ff21dfdf9390b879935c54b5ca7cb33
+- 1: flai/internal/serve/autoresolve.go, flai/internal/verify/behindmain.go
+- 2: flai/internal/serve/autoresolve_test.go, flai/internal/verify/behindmain_test.go
+- 3: flai/internal/serve/autoresolve.go, flai/internal/serve/autoresolve_test.go
+- 4: design/adrs/0395-flai-serve-asks-on-its-own-for-a-story-s-rebase-and-resolve-only-when-main.md, design/adrs/README.md, design/system/flai-cli.md, docs/users/flai.md

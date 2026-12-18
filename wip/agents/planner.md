@@ -1,9 +1,9 @@
 ---
 kind: planner
-accrued_cost: 1785.7327
-accrued_seconds: 205921
-tasks_completed: 428
-last_run: 2026-12-17T20:53:29Z
+accrued_cost: 1857.6259
+accrued_seconds: 219219
+tasks_completed: 447
+last_run: 2026-12-18T00:47:30Z
 ---
 
 # Planner activity
@@ -3414,3 +3414,155 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: S-0996, T-4222, T-4223
 - Seconds: 125
 - Cost: 1.1131 USD, estimated
+
+### 2026-12-17T22:20:50Z
+
+- Summary: I created E-0040's 11 draft stories (S-0997 to S-1007) and their 44 tasks (T-4224 to T-4267). Each story's touches, forecast, and Planning notes are written; the cost of delay values are not, because the operator has not answered TH-1527 after about 75 minutes. I stopped holding for it there. The orchestrator can start the planner again on E-0040 once the answer comes (ADR-0222).
+- Trigger: backlog
+- Items: E-0040, S-0997, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004, S-1005, S-1006, S-1007, T-4224, T-4225, T-4226, T-4227, T-4228, T-4229, T-4230, T-4231, T-4232, T-4233, T-4234, T-4235, T-4236, T-4237, T-4238, T-4239, T-4240, T-4241, T-4242, T-4243, T-4244, T-4245, T-4246, T-4247, T-4248, T-4249, T-4250, T-4251, T-4252, T-4253, T-4254, T-4255, T-4256, T-4257, T-4258, T-4259, T-4260, T-4261, T-4262, T-4263, T-4264, T-4265, T-4266, T-4267
+- Seconds: 4913
+- Cost: 22.3564 USD, estimated
+
+### 2026-12-17T22:23:11Z
+
+- Summary: I revisited S-0997 and kept all its tasks. I gave its forecast a new delivery time. S-0997 still has no cost of delay value, because the operator has not set the inputs.
+- Trigger: backlog
+- Items: S-0997
+- Seconds: 117
+- Cost: 0.8669 USD, estimated
+
+### 2026-12-17T22:31:48Z
+
+- Summary: S-0998 is planned except for its cost of delay, which can't be worked out until the operator sets an input on E-0040 (TH-1527, TH-1530). I created no tasks, revised the notes of T-4228 and T-4229, and left T-4227, T-4230 and T-4231 as they were; forecast is 1h30m, delivery 2026-12-18T06:00Z.
+- Trigger: backlog
+- Items: S-0998, T-4228, T-4229
+- Seconds: 499
+- Cost: 1.3721 USD, estimated
+
+### 2026-12-17T22:38:11Z
+
+- Summary: I've planned S-0999 except for its cost of delay, which waits on your answer to TH-1527 and TH-1531. I created no tasks and revisited T-4232, T-4233, T-4234 and T-4235. I added the missing test files and the generated `docs/users/flai-reference.md` to their touches, raised the forecast to 50m, rewrote the story's `### Planning` notes, and opened plan thread TH-1531; S-0999 has no cost-of-delay value until `time_lost_per_cycle` (10h recommended) is set on E-0040 in TH-1527.
+- Trigger: backlog
+- Items: S-0999, T-4232, T-4233
+- Seconds: 368
+- Cost: 1.4317 USD, estimated
+
+### 2026-12-17T22:48:35Z
+
+- Summary: Revisited S-1000 and its tasks T-4236 and T-4239; created no tasks; T-4237, T-4238 and T-4240 unchanged; no cost of delay value yet: TH-1527 (E-0040's inputs) and TH-1532 (the plan, T-4237 after T-4236) await the operator.
+- Trigger: backlog
+- Items: S-1000, T-4236, T-4239
+- Seconds: 600
+- Cost: 1.6442 USD, estimated
+
+### 2026-12-17T22:54:06Z
+
+- Summary: Re-planned S-1001: created T-4268, widened the touches of T-4241, T-4243 and T-4244, reviewed T-4242 and T-4245 unchanged, widened the story's touches to 40 files, set a 1h34m forecast and opened plan thread TH-1533; the cost of delay value still waits on the operator's E-0040 input asked for in TH-1527.
+- Trigger: backlog
+- Items: S-1001, T-4268, T-4241, T-4243, T-4244
+- Seconds: 306
+- Cost: 2.1024 USD, estimated
+
+### 2026-12-17T23:05:21Z
+
+- Summary: I re-planned S-1002 except its cost of delay value, which waits for you to set E-0040's input on TH-1527. I revisited its four tasks: T-4246 and T-4248 now name more files, T-4247 and T-4249 are unchanged, I created no task, and the plan thread is TH-1534.
+- Trigger: backlog
+- Items: S-1002, T-4246, T-4248
+- Seconds: 650
+- Cost: 1.5698 USD, estimated
+
+### 2026-12-17T23:17:33Z
+
+- Summary: I re-planned S-1003 and created one task, T-4269. It has no cost of delay value yet: neither S-1003 nor its epic E-0040 has inputs. I'm ending the run while that waits for you; flai serve starts me again when you answer. `flai check --strict` reports nothing on the story or its tasks.
+- Trigger: backlog
+- Items: S-1003, T-4269, T-4250, T-4252, T-4253
+- Seconds: 717
+- Cost: 2.1490 USD, estimated
+
+### 2026-12-17T23:30:16Z
+
+- Summary: I re-planned S-1004 and revisited its five tasks (T-4254 to T-4258); no task was created. It still has no cost of delay value: that waits for the operator to answer TH-1527 on E-0040.
+- Trigger: backlog
+- Items: S-1004, T-4254, T-4256, T-4257
+- Seconds: 755
+- Cost: 1.8672 USD, estimated
+
+### 2026-12-17T23:34:23Z
+
+- Summary: Re-planned S-1005, adding 11 file touches (36 to 47) and setting its forecast to 1h30m (flai gave 1h42m). I revisited T-4259, T-4260 and T-4262 and added touches to each, left T-4261 and T-4263 unchanged, and created no tasks; TH-1537 holds the plan, approved by the orchestrator, and the cost-of-delay value waits on the operator's E-0040 inputs in TH-1527.
+- Trigger: backlog
+- Items: S-1005, T-4259, T-4260, T-4262
+- Seconds: 218
+- Cost: 1.7339 USD, estimated
+
+### 2026-12-17T23:41:18Z
+
+- Summary: I replanned S-1006 and kept its two tasks. Two things still need the operator, so S-1006 can't be finalized yet.
+- Trigger: backlog
+- Items: S-1006, T-4264
+- Seconds: 393
+- Cost: 1.5601 USD, estimated
+
+### 2026-12-17T23:48:01Z
+
+- Summary: I revisited S-1007's plan and changed only its forecast delivery and Planning notes; it still has no cost of delay value because the operator hasn't answered TH-1527.
+- Trigger: backlog
+- Items: S-1007
+- Seconds: 378
+- Cost: 1.4662 USD, estimated
+
+### 2026-12-17T23:59:08Z
+
+- Summary: I planned S-1008, but it has no cost of delay value yet: neither S-1008 nor its epic E-0041 has an input, and both questions about it wait on the operator.
+- Trigger: backlog
+- Items: S-1008, T-4270, T-4271, T-4272
+- Seconds: 641
+- Cost: 3.3777 USD, estimated
+
+### 2026-12-18T00:04:05Z
+
+- Summary: I planned S-1009 (touches, a 2h forecast, five tasks). It has no cost of delay value yet: the operator's input for E-0041 is still open on TH-1540. Created T-4273, T-4274, T-4275, T-4276, T-4277 (revisited none: S-1009 had no tasks); the orchestrator approved the plan on TH-1542.
+- Trigger: backlog
+- Items: S-1009, T-4273, T-4274, T-4275, T-4276, T-4277
+- Seconds: 272
+- Cost: 4.0850 USD, estimated
+
+### 2026-12-18T00:09:51Z
+
+- Summary: The orchestrator approved the plan on TH-1543 at 00:09Z.
+- Trigger: backlog
+- Items: S-1010, T-4278, T-4279, T-4280
+- Seconds: 326
+- Cost: 3.4276 USD, estimated
+
+### 2026-12-18T00:13:33Z
+
+- Summary: S-1011 planned: touches narrowed and widened to 16 files, forecast 1h15m, topic `orchestration` added, `### Planning` written; created tasks T-4281, T-4282, T-4283, T-4284 and T-4285 in three layers, revisited none; plan on TH-1544; no cost of delay value until the operator answers the E-0041 input on TH-1540.
+- Trigger: backlog
+- Items: S-1011, T-4281, T-4282, T-4283, T-4284, T-4285
+- Seconds: 205
+- Cost: 3.3126 USD, estimated
+
+### 2026-12-18T00:30:45Z
+
+- Summary: I planned S-1012: eight tasks in five layers, and enriched the story itself. It has no cost of delay value yet, because E-0041 has no input; TH-1540 asks the operator for one and is still open.
+- Trigger: backlog
+- Items: S-1012, T-4286, T-4287, T-4288, T-4289, T-4290, T-4291, T-4292, T-4293
+- Seconds: 1007
+- Cost: 8.5513 USD, estimated
+
+### 2026-12-18T00:43:12Z
+
+- Summary: I planned S-1013, and the orchestrator approved the plan on TH-1547. The story is still a draft with no cost of delay value: neither S-1013 nor its epic E-0041 has cost of delay inputs yet.
+- Trigger: backlog
+- Items: S-1013, T-4294, T-4295, T-4296, T-4297, T-4298, T-4299, T-4300, T-4301
+- Seconds: 713
+- Cost: 5.6466 USD, estimated
+
+### 2026-12-18T00:47:30Z
+
+- Summary: S-1014 is planned: five tasks, touches, a forecast, and a plan thread. It has no cost of delay value, because neither S-1014 nor its epic E-0041 has any inputs.
+- Trigger: backlog
+- Items: S-1014, T-4302, T-4303, T-4304, T-4305, T-4306
+- Seconds: 220
+- Cost: 3.3725 USD, estimated

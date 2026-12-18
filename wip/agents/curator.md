@@ -1,9 +1,9 @@
 ---
 kind: curator
-accrued_cost: 570.0358
-accrued_seconds: 95779
-tasks_completed: 420
-last_run: 2026-12-17T16:37:53Z
+accrued_cost: 571.0524
+accrued_seconds: 95862
+tasks_completed: 421
+last_run: 2026-12-17T21:06:00Z
 ---
 
 # Curator activity
@@ -3370,3 +3370,11 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: D-0538
 - Seconds: 51
 - Cost: 0.6658 USD, estimated
+
+### 2026-12-17T21:06:00Z
+
+- Summary: I wrote no new digest entries and merged two existing ones. I absorbed none, and `flai digest compact` compacted none.
+- Trigger: accepted S-0996
+- Items: D-0433, D-0554, D-0612, D-0622, D-0689
+- Seconds: 83
+- Cost: 1.0166 USD, estimated

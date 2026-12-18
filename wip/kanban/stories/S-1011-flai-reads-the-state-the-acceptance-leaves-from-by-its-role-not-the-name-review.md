@@ -3,12 +3,15 @@ id: S-1011
 type: story
 nature: improvement
 title: flai reads the state the acceptance leaves from by its role, not the name review, and leaves stories in a waiting state before it alone
-status: backlog
+status: ready
 parent: E-0041
 owner: alex
 created: 2026-12-17T21:57:01Z
-updated: 2026-12-18T00:27:27Z
-transitions: []
+updated: 2026-12-18T00:27:29Z
+transitions:
+  - to: ready
+    at: 2026-12-18T00:27:29Z
+    by: alex
 tags: [cli]
 topics: [workflow, acceptance, orchestration]
 touches: [flai/internal/serve/autoresolve.go, flai/internal/serve/resolvejob.go, flai/internal/serve/verifyjob.go, flai/internal/serve/orchestrate_reasons.go, flai/cmd/accept_resolve.go, flai/cmd/image.go, flai/internal/workflow/review.go, flai/internal/workflow/testdata/validating-board.md, flai/internal/serve/autoresolve_test.go, flai/internal/serve/resolvejob_test.go, design/system/workflow.md, flai/internal/workflow/review_test.go, flai/internal/serve/verifyjob_test.go, flai/internal/serve/orchestrate_reasons_test.go, flai/cmd/accept_resolve_test.go, flai/cmd/image_test.go]

@@ -6,7 +6,7 @@ title: "Configure the story's agent through data files: its prompts, sub-agents,
 status: backlog
 owner: alex
 created: 2026-12-17T20:58:06Z
-updated: 2026-12-17T20:58:06Z
+updated: 2026-12-17T21:10:29Z
 transitions: []
 tags: [cli, template, conventions]
 touches: [flai/internal/harness, flai/internal/roles, flai/internal/guard, flai/internal/serve, flai/internal/taskdone, design/workflows/roles, template/root/design/workflows/roles, template/root/.claude/agents, design/adrs]
@@ -15,16 +15,32 @@ usage:
   seconds: 0
   models: []
   strategic:
+    - kind: planner
+      seconds: 9914
+      estimated: true
+      models:
+        - model: claude-haiku-5-5
+          input: 236
+          output: 135179
+          cache_read: 12956286
+          cache_write: 549649
+          cost: 1.0313
+        - model: claude-opus-5-5
+          input: 1178
+          output: 297522
+          cache_read: 110383961
+          cache_write: 1382110
+          cost: 39.0886
     - kind: orchestrator
-      seconds: 61
+      seconds: 826
       estimated: true
       models:
         - model: claude-opus-5-5
-          input: 2
-          output: 24
-          cache_read: 79138
-          cache_write: 2818
-          cost: 0.0297
+          input: 438
+          output: 2974
+          cache_read: 14836056
+          cache_write: 2556189
+          cost: 6.3295
 ---
 # E-0040 Configure the story's agent through data files: its prompts, sub-agents, grants, starts, and task loop
 
@@ -56,6 +72,17 @@ When this epic is done:
 End to end: a project's own `story.md`, changed in a story, changes what a story's agent is told, which sub-agents it has, what the guard allows it, when `flai serve` starts it, and what `task_done` does, with no flai release; and a project without the file behaves as today.
 
 ## Stories
+- S-0997 An ADR makes the story's agent and its sub-agents built-in role files, and settles the epic's six choices with the operator
+- S-0998 Every prompt the story's agent gets is rendered from a baseline story role file, byte for byte as today
+- S-0999 A project adds to what its story's agent is told, per situation, below the marker, and flai role list, show, and definition cover the story role
+- S-1000 The story role and sub-agent role files are changed like the board: flai upgrade treats them as the ADR decides, and a story that changes them is accepted by the operator alone
+- S-1001 The explorer and the verifier are role files whose definitions flai generates, and the story role names the sub-agents it may hand work to
+- S-1002 flai guard reads what the story's agent and its sub-agents may do from their role files, above a floor no file loosens
+- S-1003 flai serve starts and resumes a story's agent on the events its story role's trigger names, with the role's auto_restarts under the manifest's
+- S-1004 task_done runs the steps its story role's loop names, in an order flai check validates, with today's as the baseline
+- S-1005 A project defines more than one story role and chooses which works a story, shown in flai role list, item_get, and the dashboard
+- S-1006 Text that both a convention and the story role's prompts carry is kept once, in the convention or in the role's body
+- S-1007 A project's own story role changes its story agent end to end with no flai release, and a runbook says how to change each part
 
 ## Notes
 

@@ -1,0 +1,89 @@
+---
+id: S-1006
+type: story
+nature: improvement
+title: Text that both a convention and the story role's prompts carry is kept once, in the convention or in the role's body
+status: backlog
+parent: E-0040
+owner: alex
+created: 2026-12-17T21:10:16Z
+updated: 2026-12-17T23:36:11Z
+transitions: []
+tags: [template, conventions]
+topics: [template, conventions, cli]
+touches: [flai/internal/roles/baseline/story.md, template/root/design/workflows/roles/story.md, design/workflows/roles/story.md, flai/internal/harness/prompt_golden_test.go, flai/internal/harness/testdata, design/conventions/work-management.md, template/root/design/conventions/work-management.md, design/conventions/continuous-improvement.md, template/root/design/conventions/continuous-improvement.md, design/conventions/delegation.md, template/root/design/conventions/delegation.md, design/conventions/git.md, template/root/design/conventions/git.md, design/conventions/tooling.md, template/root/design/conventions/tooling.md, design/conventions/session-start.md, template/root/design/conventions/session-start.md, design/conventions/decisions.md, template/root/design/conventions/decisions.md, design/conventions/code-quality.md, template/root/design/conventions/code-quality.md, template/CHANGELOG.md]
+after: [S-0998]
+agent:
+  harness: claude-code
+  model: claude-opus-5-5
+  config:
+    effort: high
+usage:
+  source: sum
+  seconds: 0
+  models: []
+  strategic:
+    - kind: planner
+      seconds: 393
+      estimated: true
+      models:
+        - model: claude-opus-5-5
+          input: 66
+          output: 14438
+          cache_read: 2754164
+          cache_write: 90031
+          cost: 1.5601
+    - kind: orchestrator
+      seconds: 67
+      estimated: true
+      models:
+        - model: claude-opus-5-5
+          input: 42
+          output: 327
+          cache_read: 1433824
+          cache_write: 225707
+          cost: 0.6053
+draft: true
+forecast:
+  duration: 54m
+  delivery: 2026-12-18T12:49:00Z
+  basis: "flai forecast: 118 s per unit of size over 239 done improvement stories on claude-opus-5-5 in the large band, times size 27 (5 criteria, 22 touches), kept as given."
+  by: planner-S-1006
+  at: 2026-12-17T23:36:11Z
+---
+# S-1006 Text that both a convention and the story role's prompts carry is kept once, in the convention or in the role's body
+
+## Goal
+
+Each rule the story's agent follows is written once. Today the story agent's prompt repeats rules the conventions also state, such as recording issues, ticking criteria, asking on threads, and handing work to sub-agents. Once the prompt is the baseline `story.md` (S-0998), each such rule is kept in one place, the convention or the role's body, and the other points at it, so that a project changes it in one file.
+
+## Acceptance criteria
+
+- [ ] A table in this story's Notes lists each rule the baseline `story.md` and a convention both carry, with the place it is kept and why
+- [ ] Each rule in the table is kept once; the other place names where it is kept, or drops it where the agent already reads that place in its pack
+- [ ] The baseline `story.md` and each changed convention are changed in the template and here alike, and the baseline tests pass
+- [ ] The golden prompts of S-0998 are recorded again, and the review of their diff shows only the rules the table moves
+- [ ] `flai check --strict` and the markdown lint pass
+
+## Tasks
+- T-4264 List each rule the baseline story.md and a convention both carry, and keep each in one place
+- T-4265 The golden prompts are recorded again, and their diff shows only the rules the table moved
+
+## Notes
+
+- The prompt's rules come from `rules`, `closeTasks`, and `delegation` in today's `flai/internal/harness/harness.go`, which S-0998 moves into `story.md`. The conventions that state the same rules are `work-management.md` (criteria, threads, the close-out), `continuous-improvement.md` (issues), and `delegation.md` (sub-agents).
+- A convention reaches the story's agent through its pack, which `flai prime` fits to a budget; the prompt reaches it whole. The table says which place a rule is kept in with that in mind.
+
+### Planning
+
+- Touches, all files but one folder:
+  - `baseline/story.md` and its template and repository copies: declared, from design. The prompt's rules.
+  - `flai/internal/harness/prompt_golden_test.go` and `flai/internal/harness/testdata/`: declared, from layout. The golden prompts S-0998 records, written again. The folder is kept as a folder touch: S-0998 names its files when it runs, one per situation, so no task here can name them yet.
+  - `design/conventions/work-management.md`, `continuous-improvement.md`, `delegation.md`, and their template copies: declared, from design. Each loses or keeps the rule as the table says.
+  - `design/conventions/git.md`, `tooling.md`, `session-start.md`, `decisions.md`, `code-quality.md`, and their template copies: added by planner-S-1006, from layout. A search of the conventions for the prompt's phrases finds each carries one of its rules: `git.md` closing a task with `flai task done`, `flai stream sync`, and never rebasing by hand (`closeTasks`); `tooling.md` `flai test` on the changed paths and `flai stream state` (`delegation`, `rules`); `session-start.md` "a brief is not the document" and `flai stream state` (the prompt's opening); `decisions.md` `flai adr new --commit` (`rules`); `code-quality.md` never handing the close-out to a sub-agent (`delegation`). The table decides which of them change; `flai task done` drops any the branch leaves alone.
+  - `template/CHANGELOG.md`: co-change (63% when planned for E-0040). The template's conventions and `story.md` change.
+  - Left out from `flai touches suggest`: `docs/users/flai.md` and `design/system/flai-cli.md` (44% to 51%), which describe commands this story does not change; `design/system/strategic-agents.md` and `strategic-agents.md` (18% to 19%), which hold the strategic roles' rules, not the story prompt's; `docs/operators/`, `template/template.yaml`, `workflow.md`, `project-manifest.md` (15% to 18%), which no moved rule reaches; `harness.go` and `harness_test.go` (12% to 13%), which hold no prompt text once S-0998 lands.
+- `after`: S-0998. This story reads the baseline `story.md` and the golden prompts S-0998 writes, and changes both.
+- Tasks: T-4264 (the table and the moves), then T-4265 (the golden prompts recorded again over T-4264's baseline). One task holds every move, since each changes the baseline `story.md`.
+- Forecast 54m, as `flai forecast` gives it for size 27 (118 s per unit over 239 done improvement stories in the large band). Kept: the template copies double the touch count without doubling the work, but reading eight conventions against the prompt's rules, `work-management.md` among them, is work the size does not count, and the two roughly cancel. Up from the 34m planned for E-0040 by the ten convention touches added.
+- Cost of delay: no value yet. `flai cod S-1006` finds no inputs on the story or on E-0040; TH-1527 asks the operator for them on the epic. Once they are set, this story's value is its share of E-0040's by forecast.
