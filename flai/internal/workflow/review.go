@@ -31,6 +31,63 @@ func (w Workflow) AwaitsAcceptance(typ, state string) bool {
 	return state != "" && slices.Contains(w.AcceptFrom(typ), w.canonical(state))
 }
 
+// ApproveIn are the states in which an item of type typ waits for its
+// acceptance to be approved, in board order: for each state the acceptance
+// leaves from, the states of the waiting kind a transition of type typ takes
+// into it, or that state itself when none does (ADR-0394 §1). The baseline
+// approves and accepts in one state; a validating lane approves in review.
+func (w Workflow) ApproveIn(typ string) []string {
+	approve := map[string]bool{}
+	for _, accept := range w.AcceptFrom(typ) {
+		before := false
+		for _, t := range w.Transitions {
+			if !t.Takes(typ) || t.To != accept {
+				continue
+			}
+			for _, from := range t.From {
+				if from != accept && w.Kind(from) == KindWaiting {
+					approve[from], before = true, true
+				}
+			}
+		}
+		if !before {
+			approve[accept] = true
+		}
+	}
+	var out []string
+	for _, s := range w.States {
+		if approve[s.Name] {
+			out = append(out, s.Name)
+		}
+	}
+	return out
+}
+
+// AwaitsApproval reports whether an item of type typ in state waits for its
+// acceptance to be approved: whether state is one ApproveIn gives.
+func (w Workflow) AwaitsApproval(typ, state string) bool {
+	return state != "" && slices.Contains(w.ApproveIn(typ), w.canonical(state))
+}
+
+// AgentIn are the states in which an item of type typ may have its agent
+// running or about to, in board order: those the pull takes it from, and
+// those of the active or waiting kind.
+func (w Workflow) AgentIn(typ string) []string {
+	var pulled []string
+	for _, t := range w.Transitions {
+		if t.Takes(typ) && t.HasEffect(EffectPull) {
+			pulled = append(pulled, t.From...)
+		}
+	}
+	var out []string
+	for _, s := range w.States {
+		if slices.Contains(pulled, s.Name) || s.Kind == KindActive || s.Kind == KindWaiting {
+			out = append(out, s.Name)
+		}
+	}
+	return out
+}
+
 // SendBack is the transition of type typ out of state from with the
 // send-back effect: where an item flai sends back goes, from review or from
 // a state whose runs fail (ADR-0312 §4); its To is the state it takes the

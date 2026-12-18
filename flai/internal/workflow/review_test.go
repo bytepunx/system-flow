@@ -1,6 +1,7 @@
 package workflow
 
 import (
+	"os"
 	"slices"
 	"testing"
 )
@@ -150,5 +151,116 @@ func TestAwaitsAcceptanceByAlias(t *testing.T) {
 	}
 	if tr, ok := w.SendBack(TypeStory, "review"); !ok || tr.To != "doing" {
 		t.Errorf("SendBack(story, review) = %v %v, want a move to doing", tr, ok)
+	}
+}
+
+// validatingBoard is the fixture with ADR-0394's validating lane after
+// review, the only state the acceptance leaves from (S-1011).
+const validatingBoard = "testdata/validating-board.md"
+
+// loadValidating is the fixture as flai loads a project's workflow file,
+// failing the test on any error-level finding.
+func loadValidating(t *testing.T) Workflow {
+	t.Helper()
+	data, err := os.ReadFile(validatingBoard)
+	if err != nil {
+		t.Fatal(err)
+	}
+	w, err := judgeFile(validatingBoard, string(data))
+	if err != nil {
+		t.Fatalf("the fixture does not load: %v", err)
+	}
+	return *w
+}
+
+// S-1011: the fixture loads with no finding at all.
+func TestValidatingBoardLoads(t *testing.T) {
+	w := loadValidating(t)
+	if fs := w.Findings(); len(fs) > 0 {
+		t.Errorf("Findings = %+v, want none", fs)
+	}
+	if got := w.KlusterStates(); !slices.Equal(got, []string{"validating"}) {
+		t.Errorf("KlusterStates = %v, want [validating]", got)
+	}
+}
+
+// S-1011: on a validating lane the acceptance leaves from validating alone,
+// a story waits for its approval in review, and its agent may run in
+// validating too; on the baseline, review is both.
+func TestApprovalAndAgentStates(t *testing.T) {
+	for _, c := range []struct {
+		name                     string
+		w                        Workflow
+		accept, approve, agentIn []string
+	}{
+		{"baseline", Baseline(), []string{"review"}, []string{"review"}, []string{"ready", "in-progress", "review"}},
+		{"validating", loadValidating(t), []string{"validating"}, []string{"review"}, []string{"ready", "in-progress", "review", "validating"}},
+		{"renamed", mustParse(t, renamedFlow), []string{"awaiting"}, []string{"awaiting"}, []string{"ready", "doing", "testing", "awaiting"}},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			w := c.w
+			for _, typ := range []string{TypeStory, TypeEpic} {
+				if got := w.AcceptFrom(typ); !slices.Equal(got, c.accept) {
+					t.Errorf("AcceptFrom(%s) = %v, want %v", typ, got, c.accept)
+				}
+				if got := w.ApproveIn(typ); !slices.Equal(got, c.approve) {
+					t.Errorf("ApproveIn(%s) = %v, want %v", typ, got, c.approve)
+				}
+			}
+			if got := w.ApproveIn(TypeTask); got != nil {
+				t.Errorf("ApproveIn(task) = %v: no task is accepted", got)
+			}
+			if got := w.AgentIn(TypeStory); !slices.Equal(got, c.agentIn) {
+				t.Errorf("AgentIn(story) = %v, want %v", got, c.agentIn)
+			}
+			for _, s := range w.Names() {
+				if got, want := w.AwaitsAcceptance(TypeStory, s), slices.Contains(c.accept, s); got != want {
+					t.Errorf("AwaitsAcceptance(story, %s) = %v, want %v", s, got, want)
+				}
+				if got, want := w.AwaitsApproval(TypeStory, s), slices.Contains(c.approve, s); got != want {
+					t.Errorf("AwaitsApproval(story, %s) = %v, want %v", s, got, want)
+				}
+			}
+			if w.AwaitsApproval(TypeStory, "") || w.AwaitsApproval(TypeStory, "nowhere") {
+				t.Error("no state, or one the workflow lacks, awaits the approval")
+			}
+		})
+	}
+}
+
+// S-1011: on the fixture, each of review and validating sends a story back
+// to in-progress, and the move from validating to review gives no effect.
+func TestValidatingLaneSendsBack(t *testing.T) {
+	w := loadValidating(t)
+	for _, from := range []string{"review", "validating"} {
+		if tr, ok := w.SendBack(TypeStory, from); !ok || tr.To != "in-progress" {
+			t.Errorf("SendBack(story, %s) = %v %v, want a move to in-progress", from, tr, ok)
+		}
+	}
+	tr, ok := w.Find(TypeStory, "validating", "review")
+	if !ok || len(tr.Effects) > 0 {
+		t.Errorf("validating to review = %+v %v, want a move with no effect", tr, ok)
+	}
+	if _, ok := w.Find(TypeStory, "review", "done"); ok {
+		t.Error("a story moves from review to done: only validating's acceptance takes it there")
+	}
+	if !w.Gives(TypeStory, "validating", "done", EffectAccept) {
+		t.Error("validating to done gives no accept")
+	}
+	if _, ok := w.Find(TypeTask, "review", "done"); !ok {
+		t.Error("a task no longer moves from review to done")
+	}
+}
+
+// S-1011: a state named by an alias awaits the approval as its state does.
+func TestAwaitsApprovalByAlias(t *testing.T) {
+	w := loadValidating(t)
+	for i := range w.States {
+		if w.States[i].Name == "review" {
+			w.States[i].Aliases = []string{"approval"}
+		}
+	}
+	if !w.AwaitsApproval(TypeStory, "approval") {
+		t.Error("approval, review's alias, does not await the approval")
 	}
 }
