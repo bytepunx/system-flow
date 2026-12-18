@@ -3,15 +3,18 @@ id: S-1012
 type: story
 nature: feature
 title: "flai serve runs the validating lane: it pulls the next approved story into it within its limit, rebases and verifies it once, and lands it on a pass"
-status: ready
+status: in-progress
 parent: E-0041
 owner: alex
 created: 2026-12-17T21:57:16Z
-updated: 2026-12-18T20:05:05Z
+updated: 2026-12-18T20:05:35Z
 transitions:
   - to: ready
     at: 2026-12-18T18:01:28Z
     by: alex
+  - to: in-progress
+    at: 2026-12-18T20:05:35Z
+    by: agent-S-1012
 tags: [cli]
 topics: [workflow, merge-queue, acceptance, metrics]
 touches: [flai/internal/serve/statejob.go, flai/internal/serve/statejob_test.go, flai/internal/serve/mergequeue.go, flai/internal/serve/mergequeue_test.go, flai/internal/mergequeue/batch.go, flai/internal/mergequeue/eligible.go, flai/internal/mergequeue/land.go, flai/internal/mergequeue/log.go, flai/internal/workflow/runs.go, flai/internal/workflow/testdata, design/system/workflow.md, design/system/flai-cli.md, design/adrs, design/adrs/README.md, flai/internal/workflow/lane.go, flai/internal/workflow/lane_test.go, flai/internal/workflow/testdata/validating-board.md, flai/internal/serve/lane.go, flai/internal/serve/lane_test.go, flai/internal/serve/lane_rework_test.go, flai/internal/serve/verifyjob.go, flai/internal/mergequeue/eligible_test.go, flai/cmd/accept.go, flai/cmd/accept_lane_test.go, flai/internal/preview/accept.go, flai/internal/preview/accept_test.go, docs/users/flai.md, docs/users/flai-reference.md, docs/operators/settings.md, flai/internal/mergequeue/state.go, flai/internal/mergequeue/state_test.go, flai/internal/serve/kluster.go, flai/internal/serve/kluster_test.go, flai/cmd/accept_approve_test.go, flai/internal/serve/orchestrate.go, flai/internal/serve/orchestrate_test.go]

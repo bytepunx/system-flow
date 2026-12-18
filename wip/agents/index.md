@@ -1,12 +1,13 @@
 ---
 title: Active streams
-updated: 2026-12-18T20:05:05Z
+updated: 2026-12-18T20:05:35Z
 ---
 
 # Active streams
 
 | Stream | Title | Status | Last agent | Updated |
 |--------|-------|--------|------------|---------|
+| [S-1012](S-1012.md) | flai serve runs the validating lane: it pulls the next approved story into it within its limit, rebases and verifies it once, and lands it on a pass | in-progress | agent-S-1012 | 2026-12-18T20:05:35Z |
 
 ## Strategic agents
 
