@@ -3,6 +3,7 @@ package verify
 import (
 	"os"
 	"path/filepath"
+	"reflect"
 	"slices"
 	"strings"
 	"testing"
@@ -192,6 +193,78 @@ func TestBehindMainLeavesOutMainsPathsUnderFlaiFolders(t *testing.T) {
 		if res := BehindMain(execx.System{}, repo, "S-004", need); !slices.Equal(res.Stale, tc.stale) || res.Brought != tc.brought || (tc.stale == nil && res.Why != "") {
 			t.Errorf("%s: BehindMain %+v; want %d paths brought in and %v sent back", tc.name, res, tc.brought, tc.stale)
 		}
+	}
+}
+
+// S-1010 criteria 1 and 2: flai serve's look for stories behind main reads
+// BehindMainWhen, so a main that gained only a digest entry, only an issue, or
+// only a file of a Go package the change set neither holds nor imports judges
+// a read report and sends nothing back and shares no path with the branch;
+// the digest entry and the issue are not even counted as brought in.
+func TestBehindMainSendsNothingBackForPathsOutsideTheChangeSet(t *testing.T) {
+	for _, tc := range []struct {
+		name, path, content string
+		brought             int
+	}{
+		{"a digest entry", "design/digest/D-0001-a-fact.md", "# D-0001 A fact\n", 0},
+		{"an issue", "design/issues/I-0001-a-friction.md", "# I-0001 A friction\n", 0},
+		{"a file of an unrelated Go package", "flai/other/y.go", "package other\n", 1},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			root, worktree, repo, _ := behindMainRepo(t)
+			saveBehindMainReport(t, repo, worktree)
+			writeFile(t, root, tc.path, tc.content)
+			runGit(t, root, "add", "-A")
+			runGit(t, root, "commit", "-q", "-m", "merge: S-0005")
+			res := BehindMainWhen(execx.System{}, repo, "S-004", workitem.AcceptSuites(repo.Flow(), workitem.Story), false)
+			if !res.Reported || res.Brought != tc.brought || res.Overlap != nil || res.Stale != nil || res.Why != "" || res.Shared != nil {
+				t.Errorf("BehindMainWhen %+v; want a read report, %d paths brought in, and nothing overlapping, sent back, or shared", res, tc.brought)
+			}
+		})
+	}
+}
+
+// S-1010 criteria 1 and 2: a main that changed a path the change set holds,
+// and another of its Go package, overlaps it with both and sends go-test back,
+// and shares with the branch only the path it holds, which its rebase could
+// stop on.
+func TestBehindMainSharesTheChangeSetsPathsMainChanged(t *testing.T) {
+	root, worktree, repo, _ := behindMainRepo(t)
+	saveBehindMainReport(t, repo, worktree)
+	writeFile(t, root, "flai/x.go", "package x // main\n")
+	writeFile(t, root, "flai/z.go", "package x\n")
+	runGit(t, root, "add", "-A")
+	runGit(t, root, "commit", "-q", "-m", "merge: S-0006")
+	res := BehindMainWhen(execx.System{}, repo, "S-004", workitem.AcceptSuites(repo.Flow(), workitem.Story), false)
+	if !res.Reported || res.Brought != 2 || !slices.Equal(res.Overlap, []string{"flai/x.go", "flai/z.go"}) ||
+		!slices.Equal(res.Shared, []string{"flai/x.go"}) || !slices.Equal(res.Stale, []string{"go-test"}) || res.Why == "" {
+		t.Errorf("BehindMainWhen %+v; want flai/x.go and flai/z.go overlapping, flai/x.go shared, and go-test sent back", res)
+	}
+}
+
+// S-1010 criterion 1: with no report, or one that did not pass, the result
+// judges nothing, so flai serve's look cannot read it as a main that sends
+// nothing back.
+func TestBehindMainReportsNothingWithoutAPassingReport(t *testing.T) {
+	root, worktree, repo, _ := behindMainRepo(t)
+	writeFile(t, root, "flai/x.go", "package x // main\n")
+	runGit(t, root, "add", "-A")
+	runGit(t, root, "commit", "-q", "-m", "merge: S-0006")
+	need := workitem.AcceptSuites(repo.Flow(), workitem.Story)
+	if res := BehindMainWhen(execx.System{}, repo, "S-004", need, false); !reflect.DeepEqual(res, BehindMainResult{}) {
+		t.Errorf("no report: BehindMainWhen %+v; want nothing", res)
+	}
+	saveBehindMainReport(t, repo, worktree)
+	rep, _, err := LastReport(repo, "S-004")
+	if err != nil {
+		t.Fatal(err)
+	}
+	rep.Passed = false
+	if err := SaveReport(repo, rep); err != nil {
+		t.Fatal(err)
+	}
+	if res := BehindMainWhen(execx.System{}, repo, "S-004", need, false); !reflect.DeepEqual(res, BehindMainResult{}) {
+		t.Errorf("a failed report: BehindMainWhen %+v; want nothing", res)
 	}
 }
 

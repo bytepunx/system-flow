@@ -15,8 +15,19 @@ import (
 
 // BehindMainResult is what the acceptance's gate verify_behind_main finds of
 // a story's last passing flai verify against the paths the main branch
-// brought in since it ran (ADR-0291, ADR-0303, ADR-0330).
+// brought in since it ran (ADR-0291, ADR-0303, ADR-0330); flai serve's look
+// for stories behind main reads it too (S-1010).
 type BehindMainResult struct {
+	// Reported is true when the story's last flai verify report was read and
+	// passed, so that the result judges the paths main brought in since it;
+	// false when need is nil, there is no report, it did not pass, or it
+	// cannot be read, which Why then names.
+	Reported bool
+	// Shared are the paths main brought in since From, as Brought counts them,
+	// that the report's change set holds as they are: the paths a rebase of
+	// the story's branch could stop on, in main's order; nil when none is or
+	// the report recorded no change set.
+	Shared []string
 	// Stale are the tiers of the suites the acceptance needs that the report
 	// ran and that the main paths overlapping its change set send back, in
 	// the report's order; nil when none is.
@@ -49,8 +60,9 @@ type BehindMainResult struct {
 // sentence fragment; nothing when need is nil, there is no report, the report
 // did not pass, or nothing main brought in overlaps the change set and sends
 // such a tier back. A report, a main, or tiers that cannot be read is Why,
-// naming the error, so the gate never opens unread. The acceptance's gate and
-// flai verify --sync-only --as-acceptance share it (ADR-0330 §2).
+// naming the error, so the gate never opens unread. The acceptance's gate,
+// flai verify --sync-only --as-acceptance (ADR-0330 §2), and flai serve's
+// look for stories behind main (S-1010) share it.
 func BehindMain(r execx.Runner, repo *workitem.Repo, id string, need *workflow.Suites) BehindMainResult {
 	return BehindMainWhen(r, repo, id, need, false)
 }
@@ -62,7 +74,9 @@ func BehindMain(r execx.Runner, repo *workitem.Repo, id string, need *workflow.S
 // flai verify recorded changed matching none of the suite's patterns, since
 // the acceptance needs it only for a story they match and the batch runs it
 // again over the main it lands on (ADR-0359 §2, §3). While the queue cannot
-// batch, or with no when, it judges as BehindMain.
+// batch, or with no when, it judges as BehindMain. The preview's
+// verify_behind_main and flai serve's look for stories behind main (S-1010)
+// call it, so both read the same paths, leave-outs, and overlap.
 func BehindMainWhen(r execx.Runner, repo *workitem.Repo, id string, need *workflow.Suites, batches bool) BehindMainResult {
 	if need == nil {
 		return BehindMainResult{}
@@ -80,12 +94,13 @@ func BehindMainWhen(r execx.Runner, repo *workitem.Repo, id string, need *workfl
 // behindMainOf is BehindMainWhen for the passing report rep, its change set
 // read in the story's checkout at root as well as the main checkout.
 func behindMainOf(r execx.Runner, repo *workitem.Repo, root string, rep Report, need *workflow.Suites, batches bool) BehindMainResult {
-	res := BehindMainResult{From: rep.MergeBase}
+	res := BehindMainResult{Reported: true, From: rep.MergeBase}
 	if res.From == "" {
 		res.From = rep.BaseCommit
 	}
 	main, paths, why := mainPathsSinceVerify(r, repo, rep)
 	res.Main, res.Brought = main, len(paths)
+	res.Shared = sharedPaths(rep.Paths, paths)
 	if why != "" || len(paths) == 0 {
 		res.Why = why
 		return res
@@ -108,6 +123,18 @@ func behindMainOf(r execx.Runner, repo *workitem.Repo, root string, rep Report, 
 		res.Why = behindMainWhy(rep, res)
 	}
 	return res
+}
+
+// sharedPaths are the paths of main's that the change set changed holds as
+// they are, in main's order; nil when none is.
+func sharedPaths(changed, paths []string) []string {
+	var out []string
+	for _, p := range paths {
+		if slices.Contains(changed, p) {
+			out = append(out, p)
+		}
+	}
+	return out
 }
 
 // withoutSuites is need less the suites left, as a gate that judges tiers by
