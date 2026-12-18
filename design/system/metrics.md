@@ -1,6 +1,6 @@
 ---
 title: Flow metrics
-updated: 2026-12-12
+updated: 2026-12-18
 status: active
 topics: [cli, dashboard, analysis]
 ---
@@ -590,6 +590,51 @@ Each value is counted in the ISO week that holds it, from the window's start to 
 
 Not counted: a close-out a session ran itself, with `scripts/close-out.sh` or `flai verify` in its own process, and an answer from the record that `flai verify` gave without serve. Neither reaches the journal. Before the release that journals the job, weeks show nothing, which is no evidence either way.
 
+## Rework (E-0041)
+
+How often a story waiting for its acceptance is brought up to date again or sent back, why, and what it costs ([ADR-0396](../adrs/0396-flai-stats-reports-per-week-under-rework-the-revalidations-of-each-story.md), from [ADR-0394](../adrs/0394-a-validating-lane-a-state-of-the-waiting-kind-after-review-with-a-wip-limit-of.md)'s choice 11): per week, the stories landed, the revalidations by who asked and how they ended, the send-backs by cause, the agent's rework time, and the machine's job time. Every state is read by its role in the workflow, never by its name, so the same definitions read today's board and one with a validating lane, and the weeks before a change to the board are its baseline.
+
+| Source | What is read |
+|--------|--------------|
+| Serve journal | `journal.jsonl` in the serve folder, as [Close-outs](#close-outs-s-0546) reads it: entries with action `close-out`, methods `verify.job`, `resolve.job`, and `state.job`, and `root` the project's main checkout. The story is the first word of `detail`, the job's ID the word after `job`; `by`, `verdict`, and `duration_ms` as written |
+| Transitions | The stories' `transitions`, and the move note a move with a reason appends to their Notes, `- <at>: moved to <state>: <reason>` |
+| Conflict log | `.flai-cache/conflicts.jsonl`, as [Coordination](#coordination) reads it: its lines with `where` `accept` or `resolve` |
+| Queue event log | `.flai-cache/merge-queue/events.jsonl`, as [Merge queue](#merge-queue-s-0404) reads it, when there is one: its `enqueued`, `batch_built`, `bisected`, `verified`, `step_verified`, and `sent_back` lines |
+
+| Value | Definition |
+|-------|------------|
+| Waiting for the acceptance | A story is in a state the acceptance leaves from, a state a transition with the `accept` effect leaves, or in a state of kind `waiting` before it in the workflow's order. On the baseline that is `review`. A story's state at a time is that of its last transition at or before it |
+| A validation | A journal end entry, outcome `done` or `failed`, of the three methods, or a queue `verified` or `step_verified` line, once for each story it holds. An answer from the record, `detail` beginning `from the record`, ran nothing and is none |
+| Its start | The `at` of the job's `started` entry, matched by the job's ID; else its end less `duration_ms`; else its end. A queue run starts at its batch's `batch_built` line, a step at the batch's line before it, `bisected` or `step_verified` |
+| A revalidation | A validation that starts while its story waits for the acceptance, save the state job flai serve starts as the story enters the state the acceptance leaves from, the first of that stretch whose `detail` says `on entering` that state: that one is the validation the story enters with. On the baseline a story's own close-out runs while it is in progress, so every validation in review is a revalidation |
+| Who asked | The entry's `by`: `flai` is `flai`, `orchestrator` the orchestrator, the manifest's `owner` the operator, any other name `agent`. A queue run's is the `by` of the story's latest `enqueued` line before it |
+| How it ended | The entry's `verdict`: `passed`, `stopped`, `failed`, or `interrupted`. A queue run `passed` or `failed` by its `passed` |
+| A send-back | A transition out of a state where the story waits for the acceptance whose transition in the workflow has the `send-back` effect. Its reason is the move note of the same time |
+| Its cause | The first that holds. `conflict`: the reason holds `stopped on conflicts`, `could not rebase`, or a `rebase of` that `stopped`, or the conflict log has an `accept` or `resolve` line of the story in the 60 seconds up to it. `queue`: the reason begins `merge queue batch`, or the queue log has a `sent_back` line of the story in those 60 seconds. `kluster`: it begins `flai serve's kluster` or `flai serve's checks of`. `review`: it names a pull request's `required check` or says `requested changes`. `suite`: it begins `rebase and resolve job` or `state job`. `hand`: anything else |
+| Rework time | For a send-back, the time from it to the story's next transition into a state where it waits for the acceptance. A send-back that has not returned adds nothing |
+| Job time | A revalidation's `duration_ms`. A queue run's is from its start to its line, counted once in its week and shared evenly among its stories in `items[]`. An interrupted job without `duration_ms` adds nothing |
+| Landed | A story's move into a state of kind `accepted` |
+| Its week | The ISO week that holds a revalidation's end, a send-back's transition, or a landing |
+
+Each value is counted in the ISO week that holds it, from the window's start to now, as `coordination.weeks[]` is.
+
+| Value | Definition | Precision |
+|-------|------------|-----------|
+| `rework` | Present in every report: the transitions are always read. A source that does not exist has no events. One that exists and cannot be read is warned of on stderr, and the values it feeds are absent, never 0, as below | |
+| `rework.weeks[]` | One point per ISO week: `week` and `start`, as `claims.weeks[]` has them, then `landed`, `revalidations`, `revalidations_per_landed`, `sent_back`, `rework_seconds`, `job_seconds`, and `repeated` | `start` is `YYYY-MM-DD`, a Monday |
+| `rework.weeks[].landed` | The stories landed | Whole count |
+| `rework.weeks[].revalidations` | `total`, the revalidations; `by`, them by who asked, `flai`, `orchestrator`, `operator`, and `agent`; `outcome`, them by how they ended, `passed`, `stopped`, `failed`, and `interrupted`. Absent when the journal or the queue log cannot be read, or the host has no journal | Whole counts |
+| `rework.weeks[].revalidations_per_landed` | `revalidations.total` over `landed`. Absent when nothing landed, and when `revalidations` is | Not rounded |
+| `rework.weeks[].sent_back` | `total`, the send-backs, and one key per cause: `conflict`, `suite`, `kluster`, `queue`, `review`, and `hand`. Absent when the conflict log or the queue log cannot be read | Whole counts |
+| `rework.weeks[].rework_seconds` | The sum of the rework time of the week's send-backs | Whole seconds |
+| `rework.weeks[].job_seconds` | The sum of the job time of the week's revalidations. Absent when `revalidations` is | Whole seconds |
+| `rework.weeks[].repeated` | The stories landed in the week with three or more revalidations over all their history, each `{id, revalidations}`, most first, then by ID; empty with none. Absent when `revalidations` is | Whole counts |
+| `items[].rework` | A story's `revalidations`, a count, `sent_back` with the week's keys, `rework_seconds`, and `job_seconds`, over the events of the window, each absent where the week's is. Absent from a story with neither a revalidation nor a send-back in the window | As the week's |
+
+`flai stats` prints the section under a `rework` heading, one line per week of the window, `2026-W50  2026-12-07  landed 41 · revalidations 63 (flai 30, orchestrator 20, operator 9, agent 4) · 1.54 per landed · sent back 5 (conflict 2, suite 2, hand 1) · rework 2h32m · jobs 11h37m`, the causes and requesters with none left out, `–` for a value that is absent, the times as Go durations to the minute; then a line `repeated  S-0940 6 · S-0905 4` for each week that has any. It prints nothing when `rework` is absent.
+
+Not counted: a close-out a session ran itself, which never reaches the journal; a close-out a story's agent runs while its story is in progress, its own work, not rework the waiting causes; and an answer from the record. So `revalidations` is below the journal's count of jobs. A cause is read from flai's words for its send-backs, so a send-back worded otherwise counts as `hand` until ADR-0396's table names it.
+
 ## Charts
 
 Every chart spans the window chosen ([ADR-0054](../adrs/0054-every-chart-spans-the-window-chosen-its-time-axis-runs-from-the-window-s-start.md), S-0166), save CoD by Order, which projects from now ([What the pull order costs](#what-the-pull-order-costs-s-0213)). A time axis runs from the window's start to the report's now, whatever the data: a series by the day from the day that holds the start, a series in buckets from the bucket that holds the start to the one that holds now, with half a bucket either side. A chart per item plots only the items completed in the window, and time in state groups them by the day they were completed; `items` in `flai stats --json` holds every item of the type, and the dashboard picks them.
@@ -623,6 +668,7 @@ This table says what the dashboard draws, with a row for every chart, its first 
 | Hold Time | Stacked bar per week of the window, `claims.weeks[].held_seconds` in hours, one series per reason: `overlap`, `after`, and `no-touches`, the empty claim | A hold with more than one reason counts under the one it is named by, so a bar's height is the time held ([ADR-0113](../adrs/0113-flai-stats-reports-held-stories-per-day-held-time-by-reason-per-week-and-the.md)) |
 | Coordination | Per week of the window, bars of the conflicts found early, `coordination.weeks[].conflicts.found`, against those met late, `met_sync` plus `met_accept`; and the conversations `opened`, `agreed`, `escalated`, and `closed_with_story`, one series each, as lines or bars | Beside it, the stories started on a share in the window and the hold time they saved, the sums of `shares.started` and `shares.held_seconds` over the weeks. Without the conflict log, `logged` false, the chart says it could not be read ([Coordination](#coordination), [ADR-0138](../adrs/0138-flai-stats-reports-per-week-the-conversations-between-agents-and-how-they-ended.md)) |
 | Merge Queue | Per week of the window, `queue.weeks[].wait_mean_seconds` and `wait_max_seconds` in hours, `batch_size_mean`, and `bisections`, one series each | Beside the agent-waiting chart. Without `queue`, the chart says the flai on the host sends none ([Merge queue](#merge-queue-s-0404), [ADR-0177](../adrs/0177-flai-stats-reports-per-week-the-stories-the-merge-queue-landed-or-sent-back.md)) |
+| Rework | Per week of the window, bars of `rework.weeks[].sent_back` stacked by cause, `conflict`, `suite`, `kluster`, `queue`, `review`, and `hand`; `revalidations_per_landed` as a line; and on a second axis `job_seconds` and `rework_seconds` in hours as two lines | Beside the merge queue chart. A week without `revalidations_per_landed` is a gap, not 0. Under it, a table of the window's stories with the most revalidations, from `items[].rework`, each linked to its item. Without `rework`, the chart says the flai on the host sends none ([Rework](#rework-e-0041), [ADR-0396](../adrs/0396-flai-stats-reports-per-week-under-rework-the-revalidations-of-each-story.md)) |
 | Digest | Stacked bar per week of the window, the threads opened to the operator per completed story: the repeats, `digest.weeks[].asked_again` over `stories_completed`, stacked on the rest, `threads_to_operator` less `asked_again` over `stories_completed`, so a bar's height is `per_story` | Beside the agent-waiting chart. A week without `per_story` is a gap, not 0. Beside it, the entries by status, `digest.entries`. Without `digest`, the chart says the flai on the host sends none ([Digest](#digest-s-0434), [ADR-0200](../adrs/0200-flai-stats-reports-per-week-the-threads-opened-to-the-operator-the-stories.md)) |
 | Strategic Cost | Stacked bar per day of the window, `strategic_days[].agents[].cost`, one series per role it carries, the planner, the orchestrator, the analyzer, and the curator first and each other role by name in the next palette slot; `cost_per_item` as a line; and as a dashed line the sum of `cost` over the window over the sum of `completed`, labelled with its share of `usage.cost` over `usage.items` | Of the report's type; no epic chosen. A star marks a day's cost estimated in part. No dashed line with nothing completed or nothing spent by the agents ([Strategic use per day](#strategic-use-per-day)) |
 | Strategic Use | Stacked bar per day of the window, `strategic_days[].agents[].seconds` in hours, one series per role it carries, in the Strategic Cost chart's order and colours; the mean cycle time, `cycle_time_seconds`, and the mean waiting of the items completed that day as lines, in hours | Of the report's type; no epic chosen. The mean waiting is the dashboard's, as [Strategic use per day](#strategic-use-per-day) defines it. A day with nothing completed has no point on the lines |
