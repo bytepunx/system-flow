@@ -30,7 +30,7 @@ This refines ADR-0338 §1, whose request followed the sync step's rule.
 
 ## Consequences
 
-- An acceptance, a curator run, or an analyzer run whose commits touch only the digest, an analysis report, an issue, or a part of the code a story in review neither changes nor imports starts no rebase and resolve of that story. S-0940's six requests on 2026-12-11 would have been asked only for the commits that overlap its change set.
+- An acceptance, a curator run, or an analyzer run whose commits touch only the digest, an analysis report, an issue, or a part of the code a story in review neither changes nor imports starts no rebase and resolve of that story. None of S-0940's requests on 2026-12-11 would have been made for the digest entries its `asked` lines began with.
 - A story in review may stay behind main by commits that do not overlap it. Its acceptance rebases it and lands it on its last verify, as ADR-0303 says.
 - A story whose change set main changes is still asked for once per head of main, and its job's conflicts reach its agent while it waits for review, not at the acceptance.
 - Each look reads the story's verify record and main's paths since it, and parses the Go files among them, for each story in review behind main and not yet asked for at that head. That is a few git calls per story every 30 seconds.

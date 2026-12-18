@@ -20,9 +20,9 @@ import (
 	"github.com/bytepunx/system-flow/flai/internal/workitem"
 )
 
-// Rebase and resolve on its own (S-0867, S-1010): flai serve's verify pass
-// looks, every autoResolveEvery, for each story in review whose branch lacks
-// commits of the main branch that its acceptance would stop on, and asks for
+// Rebase and resolve on its own (S-0867, S-1010, ADR-0395): flai serve's
+// verify pass looks, every autoResolveEvery, for each story in review whose
+// branch lacks commits of the main branch that its acceptance would stop on, and asks for
 // its rebase and resolve as the operator's button does, by flai, so that
 // nobody has to. It judges them by the acceptance's own gate,
 // verify_behind_main (verify.BehindMainWhen), over the same paths, leave-outs
