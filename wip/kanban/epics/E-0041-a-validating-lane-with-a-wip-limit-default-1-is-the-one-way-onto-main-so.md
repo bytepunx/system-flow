@@ -56,15 +56,21 @@ usage:
           cache_write: 1801458
           cost: 31.2452
     - kind: orchestrator
-      seconds: 776
+      seconds: 838
       estimated: true
       models:
         - model: claude-opus-5-5
-          input: 330
-          output: 2228
-          cache_read: 11739081
-          cache_write: 1448008
-          cost: 4.8277
+          input: 336
+          output: 2321
+          cache_read: 12049648
+          cache_write: 1465933
+          cost: 4.9482
+        - model: claude-sonnet-5-5
+          input: 2
+          output: 806
+          cache_read: 41005
+          cache_write: 1023
+          cost: 0.0361
 ---
 # E-0041 A validating lane with a WIP limit, default 1, is the one way onto main, so stories waiting for acceptance are no longer rebased and re-verified each time another lands
 
