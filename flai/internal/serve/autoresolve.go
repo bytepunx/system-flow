@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"io/fs"
 	"os"
-	"path/filepath"
 	"slices"
 	"strings"
 	"time"
@@ -21,12 +20,21 @@ import (
 	"github.com/bytepunx/system-flow/flai/internal/workitem"
 )
 
-// Rebase and resolve on its own (S-0867): flai serve's verify pass looks,
-// every autoResolveEvery, for each story in review whose branch lacks commits
-// of the main branch that its close-out's sync step would stop on, those that
-// change paths outside the wip folder or wip paths the branch changes too
-// (ADR-0135), and asks for its rebase and resolve as the operator's button
-// does, by flai, so that nobody has to. It asks once for each head of the
+// Rebase and resolve on its own (S-0867, S-1010): flai serve's verify pass
+// looks, every autoResolveEvery, for each story in review whose branch lacks
+// commits of the main branch that its acceptance would stop on, and asks for
+// its rebase and resolve as the operator's button does, by flai, so that
+// nobody has to. It judges them by the acceptance's own gate,
+// verify_behind_main (verify.BehindMainWhen), over the same paths, leave-outs
+// of flai's folders (ADR-0342 §4), and overlap (ADR-0303): it asks when main
+// brought in a path the branch changes too, so that its rebase could stop, or
+// when the gate would list verify_behind_main in the preview of the
+// operator's acceptance, which it does not while that acceptance would
+// enqueue the story (ADR-0308); a digest entry, an issue, or a package the
+// story neither changes nor imports asks for nothing. A story with no passing
+// flai verify, which the gate cannot judge, is asked for when main brought in
+// a path outside flai's folders, or one under them its branch changes too
+// (ADR-0135). It asks once for each head of the
 // main branch: a job that passed, stopped, or failed is not asked again until
 // the main branch moves, or the story leaves review and comes back. A story
 // a thread on it or one of its tasks holds, as an acceptance judges it, is
@@ -72,8 +80,8 @@ type autoResolve struct {
 }
 
 // lookBehind writes a rebase and resolve request by flai for each story in
-// review whose branch lacks commits of the main branch outside the wip
-// folder, or in wip paths the branch changes too, unless the story was asked
+// review whose branch lacks commits of the main branch that behindMain says
+// its acceptance would stop on (S-1010), unless the story was asked
 // for at the main branch's head already, a job of it runs, a request of it
 // waits or is held, the merge queue holds it, a thread on it or one of its
 // tasks is not resolved or cannot be read (ADR-0376), or it has no worktree
@@ -120,6 +128,10 @@ func (p *verifyPass) lookBehind(ctx context.Context) {
 		return
 	}
 	dir := p.dir()
+	batches := queueBatches(p.o, p.e, repo.Manifest)
+	// the operator's acceptance enqueues a story while the queue batches and
+	// is not held, as preview.AcceptOptions.Enqueues reads it
+	look := behindLook{base: base, batches: batches, enqueues: batches && !queue.Held}
 	for _, story := range review {
 		if ctx.Err() != nil {
 			return
@@ -133,7 +145,7 @@ func (p *verifyPass) lookBehind(ctx context.Context) {
 		if p.threadHolds(repo, story, items) {
 			continue
 		}
-		if why, behind := p.behindMain(repo, git, story, base); behind {
+		if why, behind := p.behindMain(repo, git, story, look); behind {
 			p.askBehind(dir, story, head, why)
 		}
 	}
@@ -179,13 +191,29 @@ func requestWaits(dir, story string) bool {
 	return false
 }
 
-// behindMain says why story's branch must be rebased onto base, the main
-// branch, and true, as its close-out's sync step judges it (ADR-0135): its
-// worktree lacks commits of base that change paths outside the wip folder,
-// or wip paths the branch changes too. It answers false for a story with no
-// worktree, one whose worktree's git files a container redirected, one with a
-// rebase waiting in its worktree, and one git cannot tell of, which it logs.
-func (p *verifyPass) behindMain(repo *workitem.Repo, git execx.Runner, story, base string) (string, bool) {
+// behindLook is what one look for stories behind the main branch judges
+// every story in review by.
+type behindLook struct {
+	// base is the main branch.
+	base string
+	// batches says the merge queue can batch, as the acceptance's gate reads
+	// it (queueBatches).
+	batches bool
+	// enqueues says the operator's acceptance would enqueue a story, the queue
+	// batching and not held, so that its preview lists no verify_behind_main
+	// (ADR-0308).
+	enqueues bool
+}
+
+// behindMain says why story's branch must be rebased onto look's main branch,
+// and true, when its worktree lacks commits of it that its acceptance would
+// stop on (S-1010): those the acceptance's verify_behind_main judges by the
+// story's last passing flai verify, through gateAsks, or, with none to judge
+// them by, those foldersAsk names (ADR-0135, ADR-0342 §4). It answers false
+// for a story with no worktree, one whose worktree's git files a container
+// redirected, one with a rebase waiting in its worktree, one level with the
+// main branch, and one git cannot tell of, which it logs.
+func (p *verifyPass) behindMain(repo *workitem.Repo, git execx.Runner, story string, look behindLook) (string, bool) {
 	warn := func(err error) {
 		p.o.Logger.Warn("story's branch not compared with the main branch", "component", "serve", "root", p.e.Root, "story", story, "err", err.Error())
 	}
@@ -204,7 +232,7 @@ func (p *verifyPass) behindMain(repo *workitem.Repo, git execx.Runner, story, ba
 	if storygit.RebaseInProgress(git, worktree) {
 		return "", false
 	}
-	paths, commits, err := verify.BaseChanges(git, worktree, base)
+	paths, commits, err := verify.BaseChanges(git, worktree, look.base)
 	if err != nil {
 		warn(err)
 		return "", false
@@ -212,50 +240,72 @@ func (p *verifyPass) behindMain(repo *workitem.Repo, git execx.Runner, story, ba
 	if len(commits) == 0 {
 		return "", false
 	}
-	wip, err := wipPrefix(repo)
-	if err != nil {
-		warn(err)
-		return "", false
-	}
-	behind := fmt.Sprintf("%s's branch lacks %d commits of %s", story, len(commits), base)
+	behind := fmt.Sprintf("%s's branch lacks %d commits of %s", story, len(commits), look.base)
 	if len(commits) == 1 {
-		behind = fmt.Sprintf("%s's branch lacks 1 commit of %s", story, base)
+		behind = fmt.Sprintf("%s's branch lacks 1 commit of %s", story, look.base)
 	}
-	var outside, under []string
-	for _, path := range paths {
-		if strings.HasPrefix(path, wip) {
-			under = append(under, path)
-		} else {
-			outside = append(outside, path)
+	res := verify.BehindMainWhen(git, repo, story, workitem.AcceptSuites(repo.Flow(), workitem.Story), look.batches)
+	// a report that cannot be read is Why without Reported: the gate cannot
+	// tell, and never opens unread
+	if res.Reported || res.Why != "" {
+		return gateAsks(behind, res, look.enqueues)
+	}
+	folders := storygit.FlaiFolders(repo.Manifest)
+	// the branch's own paths are read only when no path outside flai's
+	// folders asks already
+	var own []string
+	if outside := slices.ContainsFunc(paths, func(path string) bool { return !storygit.InFolders(path, folders) }); !outside {
+		if own, err = verify.ChangedPaths(git, worktree, look.base); err != nil {
+			warn(err)
+			return "", false
 		}
 	}
-	if len(outside) > 0 {
-		return fmt.Sprintf("%s, which change paths outside %s: %s", behind, wip, workitem.Shorten(outside, 3)), true
-	}
-	own, err := verify.ChangedPaths(git, worktree, base)
-	if err != nil {
-		warn(err)
-		return "", false
-	}
-	shared := slices.DeleteFunc(under, func(path string) bool { return !slices.Contains(own, path) })
-	if len(shared) > 0 {
-		return fmt.Sprintf("%s, which change %s paths the branch changes too: %s", behind, wip, workitem.Shorten(shared, 3)), true
-	}
-	return "", false
+	return foldersAsk(behind, paths, own, folders)
 }
 
-// wipPrefix is the manifest's wip folder relative to the main checkout, with
-// a trailing slash, as git names the paths under it.
-func wipPrefix(repo *workitem.Repo) (string, error) {
-	root := repo.MainRoot
-	if root == "" {
-		root = repo.Root
+// gateAsks says why a branch behind, as a sentence fragment saying how many
+// commits of main it lacks, must be rebased, and true, by res, what the
+// acceptance's verify_behind_main finds of its story's last flai verify
+// (S-1010): main brought in paths the branch changes too, so that its rebase
+// could stop; or, unless the operator's acceptance enqueues the story
+// (enqueues), the paths main brought in overlap its change set and send back
+// tiers, or the gate cannot tell what they send back. Otherwise false.
+func gateAsks(behind string, res verify.BehindMainResult, enqueues bool) (string, bool) {
+	switch {
+	case len(res.Shared) > 0:
+		return fmt.Sprintf("%s, which change paths the branch changes too, so its rebase could stop: %s", behind, workitem.Shorten(res.Shared, 3)), true
+	case res.Why == "" || enqueues:
+		return "", false
+	case len(res.Stale) > 0:
+		return fmt.Sprintf("%s, whose paths overlapping its change set send back %s at its acceptance: %s", behind, strings.Join(res.Stale, ", "), workitem.Shorten(res.Overlap, 3)), true
 	}
-	wip, err := filepath.Rel(root, repo.WipDir())
-	if err != nil {
-		return "", fmt.Errorf("tell which paths are under the wip folder %s: %w; check the layout in the project's manifest", repo.WipDir(), err)
+	return fmt.Sprintf("%s, and its acceptance's verify_behind_main cannot tell what they send back: %s", behind, res.Why), true
+}
+
+// foldersAsk says why a branch behind, as a sentence fragment saying how many
+// commits of main it lacks, must be rebased, and true, for a story with no
+// passing flai verify to judge them by, from paths, those main's commits
+// change: one outside folders, flai's folders, or one under them that own,
+// the paths the branch changes, holds too (ADR-0135, ADR-0342 §4). Otherwise
+// false.
+func foldersAsk(behind string, paths, own, folders []string) (string, bool) {
+	var outside, shared []string
+	for _, path := range paths {
+		switch {
+		case !storygit.InFolders(path, folders):
+			outside = append(outside, path)
+		case slices.Contains(own, path):
+			shared = append(shared, path)
+		}
 	}
-	return filepath.ToSlash(wip) + "/", nil
+	behind += " and has no passing flai verify to judge them by"
+	if len(outside) > 0 {
+		return fmt.Sprintf("%s, and they change paths outside flai's folders: %s", behind, workitem.Shorten(outside, 3)), true
+	}
+	if len(shared) > 0 {
+		return fmt.Sprintf("%s, and they change paths under flai's folders the branch changes too: %s", behind, workitem.Shorten(shared, 3)), true
+	}
+	return "", false
 }
 
 // askBehind writes story's rebase and resolve request by flai in dir, the

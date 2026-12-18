@@ -15,12 +15,14 @@ import (
 	"github.com/bytepunx/system-flow/flai/internal/hostapi"
 	"github.com/bytepunx/system-flow/flai/internal/mergequeue"
 	"github.com/bytepunx/system-flow/flai/internal/threads"
+	"github.com/bytepunx/system-flow/flai/internal/verify"
 	"github.com/bytepunx/system-flow/flai/internal/workitem"
 )
 
 // behindGit is resolveGit with a main branch that moves: the main branch is
 // at head, and the story's worktree lacks commits of it, which change paths
-// since the worktree left it, while the branch itself changes own.
+// since the worktree left it, and since any commit a flai verify report of
+// the story ran over, while the branch itself changes own.
 type behindGit struct {
 	*resolveGit
 	mu      sync.Mutex
@@ -41,6 +43,8 @@ func (g *behindGit) Run(dir, name string, args ...string) (string, error) {
 	case cmd == "rev-list --abbrev-commit HEAD..main":
 		return strings.Join(commits, "\n"), nil
 	case cmd == "diff --no-renames --name-only HEAD...main":
+		return strings.Join(paths, "\n"), nil
+	case strings.HasPrefix(cmd, "diff --no-renames --name-only ") && strings.HasSuffix(cmd, " main"):
 		return strings.Join(paths, "\n"), nil
 	case cmd == "diff --name-only --diff-filter=d main...HEAD":
 		return strings.Join(own, "\n"), nil
@@ -126,7 +130,7 @@ func TestAReviewStoryBehindMainIsAskedForItsRebaseAndResolveOncePerMainHead(t *t
 	}
 	asked := lab.askedEntries()
 	if len(asked) != 1 || asked[0].By != autoResolveBy || asked[0].Action != closeOutAction ||
-		!strings.Contains(asked[0].Detail, lab.story+"'s branch lacks 1 commit of main, which change paths outside wip/: flai/main.go") {
+		!strings.Contains(asked[0].Detail, lab.story+"'s branch lacks 1 commit of main and has no passing flai verify to judge them by, and they change paths outside flai's folders: flai/main.go") {
 		t.Fatalf("the journal of what flai serve asked: %+v", asked)
 	}
 
@@ -152,7 +156,9 @@ func TestAReviewStoryBehindMainIsAskedForItsRebaseAndResolveOncePerMainHead(t *t
 
 // S-0867 criterion 1, ADR-0135: a branch level with main, or behind it only
 // by commits that change wip paths the branch does not change, is not asked
-// for; one behind by a wip path it changes too is.
+// for; one behind by a wip path it changes too is. S-1010 criterion 1,
+// ADR-0342 §4: with no passing flai verify to judge them by, the digest and
+// issues folders are left out as the wip folder is.
 func TestOnlyABranchTheSyncStepWouldStopIsAskedFor(t *testing.T) {
 	t.Parallel()
 	for _, c := range []struct {
@@ -164,6 +170,7 @@ func TestOnlyABranchTheSyncStepWouldStopIsAskedFor(t *testing.T) {
 	}{
 		{name: "level with main"},
 		{name: "behind only in wip", commits: []string{"c0ffee1"}, paths: []string{"wip/kanban/board.md", "wip/agents/S-0009.md"}, own: []string{"flai/story.go", "wip/agents/S-0001.md"}},
+		{name: "behind only in the digest and issues", commits: []string{"c0ffee1"}, paths: []string{"design/digest/D-0001-x.md", "design/issues/I-0001-x.md"}, own: []string{"flai/story.go"}},
 		{name: "behind in a wip path it changes too", commits: []string{"c0ffee1"}, paths: []string{"wip/agents/S-0001.md"}, own: []string{"flai/story.go", "wip/agents/S-0001.md"}, asked: true},
 	} {
 		t.Run(c.name, func(t *testing.T) {
@@ -176,11 +183,130 @@ func TestOnlyABranchTheSyncStepWouldStopIsAskedFor(t *testing.T) {
 			if _, ok := lab.autoRequest(); ok != c.asked {
 				t.Fatalf("asked %v, want %v", ok, c.asked)
 			}
-			if c.asked && !strings.Contains(lab.askedEntries()[0].Detail, "which change wip/ paths the branch changes too: wip/agents/S-0001.md") {
+			if c.asked && !strings.Contains(lab.askedEntries()[0].Detail, "they change paths under flai's folders the branch changes too: wip/agents/S-0001.md") {
 				t.Errorf("the journal of what flai serve asked: %+v", lab.askedEntries())
 			}
 		})
 	}
+}
+
+// S-1010 criteria 1, 2, and 3: a story in review whose last flai verify
+// passed over flai/story.go is asked for by the acceptance's
+// verify_behind_main: not when main gains only a digest entry, only an issue,
+// or only a file of a Go package the story neither changes nor imports; once,
+// naming the path, when main changes flai/story.go, which its rebase could
+// stop on; and once, naming the path and the tier, when main changes a file
+// of its package that sends back a tier its verify ran, unless the
+// operator's acceptance would enqueue it, whose batch runs the tier again
+// (ADR-0308), and then again while the queue is held.
+func TestAReviewStoryIsAskedForOnlyWhenItsAcceptanceWouldStop(t *testing.T) {
+	t.Parallel()
+	for _, c := range []struct {
+		name  string
+		paths []string
+		queue string // the merge queue: "" off, batches, held
+		asked string // what the journal's ask names; "" for none
+	}{
+		{name: "a digest entry", paths: []string{"design/digest/D-0001-x.md"}},
+		{name: "an issue", paths: []string{"design/issues/I-0001-x.md"}},
+		{name: "a package it neither changes nor imports", paths: []string{"flai/other/y.go"}},
+		{name: "a path it changes", paths: []string{"flai/story.go"},
+			asked: "lacks 1 commit of main, which change paths the branch changes too, so its rebase could stop: flai/story.go"},
+		{name: "a path of its package", paths: []string{"flai/helper.go"},
+			asked: "lacks 1 commit of main, whose paths overlapping its change set send back go-test at its acceptance: flai/helper.go"},
+		{name: "a path of its package with an acceptance that enqueues it", paths: []string{"flai/helper.go"}, queue: "batches"},
+		{name: "a path of its package with the queue held", paths: []string{"flai/helper.go"}, queue: "held",
+			asked: "send back go-test at its acceptance: flai/helper.go"},
+		{name: "a path it changes with an acceptance that enqueues it", paths: []string{"flai/story.go"}, queue: "batches",
+			asked: "so its rebase could stop: flai/story.go"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
+			lab, _, git := newBehindLab(t)
+			lab.verifiedOverStory()
+			switch c.queue {
+			case "held":
+				data, err := json.Marshal(mergequeue.State{Held: true, HeldBy: "alex"})
+				if err != nil {
+					t.Fatal(err)
+				}
+				lab.writeCache(mergequeue.StatePath(lab.repo.CacheDir()), string(data))
+				fallthrough
+			case "batches":
+				lab.turnQueueOn()
+			}
+			git.moveMain("main-2", []string{"c0ffee2"}, c.paths)
+			ctx := context.Background()
+			lab.pass.lookBehind(ctx)
+			lab.pass.lookBehind(ctx)
+			asked := lab.askedEntries()
+			if c.asked == "" {
+				if len(asked) != 0 {
+					t.Fatalf("asked: %+v", asked)
+				}
+				return
+			}
+			if len(asked) != 1 || !strings.Contains(asked[0].Detail, c.asked) {
+				t.Fatalf("the journal of what flai serve asked: %+v; want one ask naming %q", asked, c.asked)
+			}
+			if _, ok := lab.autoRequest(); !ok {
+				t.Fatal("no request written")
+			}
+		})
+	}
+}
+
+// verifiedOverStory gives the lab's story a passing flai verify over its
+// branch's change, flai/story.go, which ran the tier go-test, selected by
+// flai's Go files; the module flai holds the packages flai, of story.go and
+// helper.go, and flai/other, of y.go, in the main checkout and the worktree
+// alike.
+func (lab *verifyLab) verifiedOverStory() {
+	lab.t.Helper()
+	files := map[string]string{
+		"flai/go.mod":     "module example.com/flai\n",
+		"flai/story.go":   "package flai\n",
+		"flai/helper.go":  "package flai\n",
+		"flai/other/y.go": "package other\n",
+	}
+	for rel, content := range files {
+		lab.write(rel, content)
+		lab.writeMain(rel, content)
+	}
+	lab.write("system-flow.yaml", "version: 1\nname: t\nkey: t\nlayout:\n  design: design\n  docs: docs\n  wip: wip\n"+
+		"tests:\n  - name: go-test\n    command: [scripts/test.sh]\n    paths: [\"flai/**\"]\n")
+	rep := verify.Report{Story: lab.story, Commit: "head-a", Base: "main", BaseCommit: "main-1", MergeBase: "main-0", Passed: true,
+		Paths: []string{"flai/story.go"}, Steps: []verify.Step{{Name: "go-test", Tier: true, State: verify.Passed}}}
+	if err := verify.SaveReport(lab.repo, rep); err != nil {
+		lab.t.Fatal(err)
+	}
+}
+
+// writeMain writes a file of the main checkout.
+func (lab *verifyLab) writeMain(rel, content string) {
+	lab.t.Helper()
+	path := filepath.Join(lab.repo.Root, rel)
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+		lab.t.Fatal(err)
+	}
+	if err := os.WriteFile(path, []byte(content), 0o644); err != nil {
+		lab.t.Fatal(err)
+	}
+}
+
+// turnQueueOn turns the merge queue on for the lab, the orchestrator
+// allowed to accept, so that the operator's acceptance enqueues a story.
+func (lab *verifyLab) turnQueueOn() {
+	lab.t.Helper()
+	path := filepath.Join(lab.repo.Root, "system-flow.yaml")
+	data, err := os.ReadFile(path)
+	if err != nil {
+		lab.t.Fatal(err)
+	}
+	if err := os.WriteFile(path, append(data, "orchestration:\n  permissions:\n    accept_reviews: true\n"...), 0o644); err != nil {
+		lab.t.Fatal(err)
+	}
+	lab.pass.o.Host.Enabled = func(action, _ string) bool { return action == hostapi.ActionMergeQueue }
 }
 
 // S-0867 criterion 1: a story behind main is not asked for while a job of it
