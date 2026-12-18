@@ -19,6 +19,7 @@ import (
 	"github.com/bytepunx/system-flow/flai/internal/agentimage"
 	"github.com/bytepunx/system-flow/flai/internal/buildinfo"
 	"github.com/bytepunx/system-flow/flai/internal/harness"
+	"github.com/bytepunx/system-flow/flai/internal/manifest"
 	"github.com/bytepunx/system-flow/flai/internal/workitem"
 )
 
@@ -824,5 +825,51 @@ func TestImageJobWorkRunsTheOperatorsBuildCommand(t *testing.T) {
 		if words := agentimage.CommandWords(argv); !strings.Contains(log.String(), "agent image: running the operator's build command "+words) {
 			t.Errorf("job %d's log does not say the command %s ran:\n%s", i, words, log.String())
 		}
+	}
+}
+
+// S-1011: the agents flai image looks up take a story's agent in each state
+// the workflow's AgentIn gives: ready, in progress, and review on the
+// baseline, as before, and validating too on a board with ADR-0394's
+// validating lane; never one in backlog or done.
+func TestImageProjectAgentsFollowTheWorkflowsAgentStates(t *testing.T) {
+	t.Parallel()
+	for _, c := range []struct {
+		name  string
+		board bool
+		want  []string
+	}{
+		{"baseline", false, []string{"ready", "in-progress", "review"}},
+		{"validating lane", true, []string{"ready", "in-progress", "review", "validating"}},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
+			root := tempProject(t)
+			if c.board {
+				writeValidatingBoard(t, root)
+			}
+			repo := openProject(t, root)
+			for _, state := range []string{"backlog", "ready", "in-progress", "review", "validating", "done"} {
+				s, err := repo.Create(workitem.NewOptions{Type: workitem.Story, Title: "In " + state, Owner: "t", Agent: &manifest.Agent{Harness: harness.ClaudeCode, Model: state}, Now: time.Now()})
+				if err != nil {
+					t.Fatal(err)
+				}
+				s.Status = state
+				if err := repo.Save(s); err != nil {
+					t.Fatal(err)
+				}
+			}
+			agents, err := projectAgents(repo)
+			if err != nil {
+				t.Fatal(err)
+			}
+			var got []string
+			for _, a := range agents[len(agentimage.Agents(repo.Manifest)):] {
+				got = append(got, a.Model)
+			}
+			if !slices.Equal(got, c.want) {
+				t.Errorf("the stories whose agents are looked up are in %v, want %v", got, c.want)
+			}
+		})
 	}
 }

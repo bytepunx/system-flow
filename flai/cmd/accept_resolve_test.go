@@ -400,3 +400,74 @@ func TestAcceptResolveByTheOrchestratorIsRefusedWhenTheVerifyDoesNotHoldTheStory
 		t.Errorf("the operator's request: %+v", req)
 	}
 }
+
+// validatingBoard is the workflow file with ADR-0394's validating lane after
+// review, the only state a story's acceptance leaves from (S-1011).
+const validatingBoard = "../internal/workflow/testdata/validating-board.md"
+
+// writeValidatingBoard writes validatingBoard as the workflow file of the
+// project at root, so that every command and repo opened in it runs it.
+func writeValidatingBoard(t *testing.T, root string) {
+	t.Helper()
+	board, err := os.ReadFile(validatingBoard)
+	if err != nil {
+		t.Fatal(err)
+	}
+	dir := filepath.Join(root, "design", "workflows")
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "board.md"), board, 0o644); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// S-1011, ADR-0394 choice 8: on a board whose acceptance leaves from
+// validating alone, flai accept --resolve refuses a story in review with exit
+// 4, naming validating, and asks flai serve nothing; once the story is in
+// validating it passes the state check and asks flai serve for its rebase
+// and resolve, saying the story stays in validating.
+func TestAcceptResolveOnAValidatingLaneRefusesAStoryInReview(t *testing.T) {
+	t.Parallel()
+	root, _, _ := heldStoryInReview(t)
+	writeValidatingBoard(t, root)
+	gitIn(t, root, "add", "design/workflows/board.md")
+	gitIn(t, root, "commit", "-q", "-m", "chore: the validating lane")
+	repo := openProject(t, root)
+	cache := repo.CacheDir()
+
+	out, code := resolveS0001(t, root, time.Date(2026, 12, 18, 9, 0, 0, 0, time.UTC))
+	want := resolveRefusal{ID: "S-0001", Reason: "S-0001 is in review, not in validating: flai accept --resolve asks flai serve to rebase and close out only a story in validating whose acceptance something holds"}
+	if code != exitDocRefused || refusedOf(t, out) != want {
+		t.Errorf("a story in review must be refused with exit %d, naming validating: %d\n%s", exitDocRefused, code, out)
+	}
+	if _, err := os.Stat(closeout.File(closeout.Dir(cache), "S-0001", closeout.RequestSuffix)); !os.IsNotExist(err) {
+		t.Errorf("a refused --resolve asked flai serve: %v", err)
+	}
+
+	it, err := repo.Get("S-0001")
+	if err != nil {
+		t.Fatal(err)
+	}
+	it.Status = "validating"
+	if err := repo.Save(it); err != nil {
+		t.Fatal(err)
+	}
+	log := closeout.LogPath(cache, "S-0001")
+	const id = "S-0001-20261218T091000Z"
+	got := takeResolve(t, cache, func(r closeout.Request) closeout.Answer {
+		return closeout.Answer{Job: id, Story: r.Story, Started: true, Log: log}
+	})
+	out, code = resolveS0001(t, root, time.Date(2026, 12, 18, 9, 10, 0, 0, time.UTC))
+	if code != 0 {
+		t.Fatalf("flai accept --resolve on a story in validating: %d\n%s", code, out)
+	}
+	if req := <-got; req.Story != "S-0001" || req.Kind != closeout.KindResolve || req.By != "alex" {
+		t.Errorf("the request flai serve read: %+v", req)
+	}
+	var ans resolveAnswer
+	if err := json.Unmarshal([]byte(out), &ans); err != nil || ans.Job != id || !ans.Started ||
+		!strings.Contains(ans.Reason, "and S-0001 stays in validating, ready to accept,") {
+		t.Errorf("--json: %v\n%s", err, out)
+	}
+}

@@ -18,6 +18,7 @@ import (
 	"github.com/bytepunx/system-flow/flai/internal/config"
 	"github.com/bytepunx/system-flow/flai/internal/harness"
 	"github.com/bytepunx/system-flow/flai/internal/manifest"
+	"github.com/bytepunx/system-flow/flai/internal/workflow"
 	"github.com/bytepunx/system-flow/flai/internal/workitem"
 )
 
@@ -475,20 +476,22 @@ func (a *app) imageStatus() error {
 }
 
 // projectAgents is every agent the project's manifest starts, then the
-// agent of each of its open stories, ready, in progress, or in review, as
-// flai serve starts it (AgentOf).
+// agent of each of its open stories in a state its agent may run in, as the
+// workflow's AgentIn gives them (ready, in progress, or in review with the
+// baseline), as flai serve starts it (AgentOf).
 func projectAgents(repo *workitem.Repo) ([]*manifest.Agent, error) {
 	agents := agentimage.Agents(repo.Manifest)
 	items, err := repo.List(false)
 	if err != nil {
 		return nil, fmt.Errorf("list the project's stories for the agents that need an image: %w", err)
 	}
+	flow := repo.Flow()
+	in := flow.AgentIn(workflow.TypeStory)
 	for _, it := range items {
 		if it.Type != workitem.Story {
 			continue
 		}
-		switch it.Status {
-		case workitem.Ready, workitem.InProgress, workitem.Review:
+		if st, ok := flow.State(it.Status); ok && slices.Contains(in, st.Name) {
 			agents = append(agents, repo.AgentOf(it))
 		}
 	}

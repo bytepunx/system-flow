@@ -16,6 +16,7 @@ import (
 	"github.com/bytepunx/system-flow/flai/internal/manifest"
 	"github.com/bytepunx/system-flow/flai/internal/preview"
 	"github.com/bytepunx/system-flow/flai/internal/verify"
+	"github.com/bytepunx/system-flow/flai/internal/workflow"
 	"github.com/bytepunx/system-flow/flai/internal/workitem"
 )
 
@@ -54,17 +55,20 @@ var resolveJobWait = closeout.Wait{}
 var notWithResolve = []string{"dry-run", "batch", "verified", "evidence", "without-queue-tiers", "without-kluster", "trailer"}
 
 // resolveAccept is flai accept <id> --resolve (ADR-0302, S-0804): the
-// request that flai serve rebase story it, in review, onto the main branch
-// and close it out again, with no agent, the operator's, or under
+// request that flai serve rebase story it, in a state its acceptance leaves
+// from (review with the baseline), onto the main branch and close it out
+// again, with no agent, the operator's, or under
 // orchestration.permissions.accept_reviews the orchestrator's (ADR-0331). It
 // accepts nothing, moves nothing, and opens no thread. It runs the preview
 // flai accept --dry-run runs, and when that lists a blocker asks flai serve
 // for a job of kind closeout.KindResolve and prints its answer at once; the
 // job sends the story back to its agent only when the rebase stops on
-// conflicts or a step of the close-out fails. A story not in review, one
-// nothing holds, and a request flai serve does not take or refuses are
-// refused, and so is the orchestrator's request while accept_reviews is off
-// or for a story its verify does not hold.
+// conflicts or a step of the close-out fails. A story in a state the
+// acceptance does not leave from, such as review before a validating lane,
+// is refused with the state or states it needs (ADR-0394, choice 8); so are
+// one nothing holds and a request flai serve does not take or refuses, and so
+// is the orchestrator's request while accept_reviews is off or for a story
+// its verify does not hold.
 func (a *app) resolveAccept(cmd *cobra.Command, repo *workitem.Repo, it *workitem.Item, o acceptOptions) error {
 	orchestrator, err := a.resolveFlagsRefused(cmd, it.ID, o)
 	if err != nil {
@@ -76,12 +80,14 @@ func (a *app) resolveAccept(cmd *cobra.Command, repo *workitem.Repo, it *workite
 		}
 		o.by = workitem.ActivityOrchestrator
 	}
-	only := "flai accept --resolve asks flai serve to rebase and close out only a story in review whose acceptance something holds"
+	flow := repo.Flow()
+	in := strings.Join(flow.AcceptFrom(workflow.TypeStory), " or ")
+	only := "flai accept --resolve asks flai serve to rebase and close out only a story in " + in + " whose acceptance something holds"
 	switch {
 	case it.Type != workitem.Story:
 		return a.resolveRefused(it.ID, fmt.Sprintf("%s is not a story: %s", it.ID, only))
-	case it.Status != workitem.Review:
-		return a.resolveRefused(it.ID, fmt.Sprintf("%s is in %s, not in review: %s", it.ID, it.Status, only))
+	case !flow.AwaitsAcceptance(workflow.TypeStory, it.Status):
+		return a.resolveRefused(it.ID, fmt.Sprintf("%s is in %s, not in %s: %s", it.ID, it.Status, in, only))
 	}
 	by := orDefault(o.by, a.author())
 	opts, _, err := a.acceptance(repo, it, acceptOptions{by: o.by, dryRun: true})
@@ -114,7 +120,7 @@ func (a *app) resolveAccept(cmd *cobra.Command, repo *workitem.Repo, it *workite
 	ans, err := closeout.Ask(ctx, repo.CacheDir(), closeout.Request{Story: it.ID, Kind: closeout.KindResolve, By: by}, resolveJobWait)
 	switch {
 	case errors.Is(err, closeout.ErrServeNotTaking):
-		return a.resolveRefused(it.ID, fmt.Sprintf("flai serve did not take the request for %s's rebase and resolve, so nothing runs and %s stays in review: start flai serve for this project with flai host start serve, and ask again", it.ID, it.ID))
+		return a.resolveRefused(it.ID, fmt.Sprintf("flai serve did not take the request for %s's rebase and resolve, so nothing runs and %s stays in %s: start flai serve for this project with flai host start serve, and ask again", it.ID, it.ID, it.Status))
 	case err != nil:
 		return fmt.Errorf("ask flai serve for %s's rebase and resolve: %w", it.ID, err)
 	case ans.Refused():
@@ -131,7 +137,7 @@ func (a *app) resolveAccept(cmd *cobra.Command, repo *workitem.Repo, it *workite
 		return a.resolveRefused(it.ID, fmt.Sprintf("flai serve answered the request for %s's rebase and resolve with no job, as a flai serve older than S-0804 does, so nothing runs: upgrade flai with flai self-upgrade, restart flai serve with flai host restart serve, and ask again", it.ID))
 	}
 	a.logger().Info("rebase and resolve asked", "component", "accept", "item", it.ID, "by", by, "job_id", ans.Job, "started", ans.Started, "blockers", len(res.Blockers))
-	out := resolveAnswer{ID: it.ID, Job: ans.Job, Started: ans.Started, Running: ans.Running(), Log: ans.Log, Reason: resolveReason(repo.CacheDir(), it.ID, ans)}
+	out := resolveAnswer{ID: it.ID, Job: ans.Job, Started: ans.Started, Running: ans.Running(), Log: ans.Log, Reason: resolveReason(repo.CacheDir(), it.ID, it.Status, ans)}
 	if a.jsonOut {
 		return a.printJSON(out)
 	}
@@ -141,11 +147,11 @@ func (a *app) resolveAccept(cmd *cobra.Command, repo *workitem.Repo, it *workite
 
 // resolveReason says what flai serve's answer ans to the request for
 // story's rebase and resolve means: the job it started and what that job
-// does, or the job of the story that was running already, a rebase and
-// resolve or a close-out, read from the project's cache dir, and that
-// nothing more starts; and where the job's output is.
-func resolveReason(cacheDir, story string, ans closeout.Answer) string {
-	does := fmt.Sprintf("flai serve rebases %s onto the main branch and closes it out at the rebased head, and %s stays in review, ready to accept, unless the rebase stops on conflicts or a step of the close-out fails, when the job sends it back to its agent", storyBranch(story), story)
+// does, the story staying in state, or the job of the story that was running
+// already, a rebase and resolve or a close-out, read from the project's cache
+// dir, and that nothing more starts; and where the job's output is.
+func resolveReason(cacheDir, story, state string, ans closeout.Answer) string {
+	does := fmt.Sprintf("flai serve rebases %s onto the main branch and closes it out at the rebased head, and %s stays in %s, ready to accept, unless the rebase stops on conflicts or a step of the close-out fails, when the job sends it back to its agent", storyBranch(story), story, state)
 	if !ans.Running() {
 		return fmt.Sprintf("rebase and resolve job %s started for %s: %s; its output is in %s", ans.Job, story, does, ans.Log)
 	}
