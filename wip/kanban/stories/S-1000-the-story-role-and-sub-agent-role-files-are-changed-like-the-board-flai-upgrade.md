@@ -7,7 +7,7 @@ status: backlog
 parent: E-0040
 owner: alex
 created: 2026-12-17T21:08:38Z
-updated: 2026-12-18T18:00:51Z
+updated: 2026-12-18T19:30:14Z
 transitions: []
 tags: [cli, template]
 topics: [cli, template, go]
@@ -46,10 +46,10 @@ usage:
 draft: true
 forecast:
   duration: 45m
-  delivery: 2026-12-19T04:21:00Z
-  basis: "Its own forecast of 45m; 7th in the pull order with an in-progress limit of 2, behind S-1009, S-1011, S-0241, S-0997, S-0998 and S-0999."
+  delivery: 2026-12-19T12:59:00Z
+  basis: "Its own forecast of 45m; 8th in the pull order with an in-progress limit of 2, behind S-1009, S-1012, S-1013, S-1014, S-0241, S-0997, S-0998 and S-0999."
   by: flai
-  at: 2026-12-18T18:00:51Z
+  at: 2026-12-18T19:30:14Z
 ---
 # S-1000 The story role and sub-agent role files are changed like the board: flai upgrade treats them as the ADR decides, and a story that changes them is accepted by the operator alone
 

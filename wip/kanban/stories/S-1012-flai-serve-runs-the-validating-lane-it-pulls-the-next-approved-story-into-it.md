@@ -7,7 +7,7 @@ status: ready
 parent: E-0041
 owner: alex
 created: 2026-12-17T21:57:16Z
-updated: 2026-12-18T18:09:31Z
+updated: 2026-12-18T19:30:14Z
 transitions:
   - to: ready
     at: 2026-12-18T18:01:28Z
@@ -58,10 +58,10 @@ cost_of_delay:
   at: 2026-12-18T18:09:31Z
 forecast:
   duration: 3h30m
-  delivery: 2026-12-18T23:59:00Z
-  basis: "flai forecast gave 1h27m: 117 s per unit of size times 44 (8 criteria, 36 touches) over 184 done feature stories on claude-opus-5-5; raised to 3h30m for nine tasks in six layers across workflow, mergequeue, serve, cmd, and preview, with approvals at every acceptance entry and a close-out of a flai/ change running integration and smoke"
-  by: planner-S-1012
-  at: 2026-12-18T18:09:31Z
+  delivery: 2026-12-19T00:15:00Z
+  basis: "Its own forecast of 3h30m; 1st in the pull order with an in-progress limit of 2, behind S-1009."
+  by: flai
+  at: 2026-12-18T19:30:14Z
 finalized:
   by: alex
   at: 2026-12-18T18:01:24Z
