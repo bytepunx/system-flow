@@ -150,7 +150,7 @@ func TestComputeReportsTheQueue(t *testing.T) {
 	opt.QueueEvents, opt.QueueLogged = nil, false
 	rep = Compute(items, opt)
 	raw, err = json.Marshal(rep)
-	if err != nil || rep.Queue != nil || strings.Contains(string(raw), `"queue"`) || strings.Contains(string(raw), `"queue_wait_seconds"`) {
+	if err != nil || rep.Queue != nil || strings.Contains(string(raw), `"queue":{`) || strings.Contains(string(raw), `"queue_wait_seconds"`) {
 		t.Errorf("a missing log: %v, queue %+v, JSON has the queue: %v", err, rep.Queue, strings.Contains(string(raw), `"queue`))
 	}
 }

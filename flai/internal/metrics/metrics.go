@@ -81,6 +81,11 @@ type Options struct {
 	// Each is read by the caller (S-0404).
 	QueueEvents []mergequeue.Event
 	QueueLogged bool
+	// QueueUnreadable says the merge queue's event log exists and could not
+	// be read, false when it is missing or was read: the rework section then
+	// leaves out its revalidations and its send-backs' causes (ADR-0396 §7).
+	// Read by the caller.
+	QueueUnreadable bool
 	// Owner is the manifest's owner, the operator, whose threads are not
 	// opened to the operator; Entries are the digest's entries, none without
 	// a digest folder; and DigestUnreadable says the digest could not be
@@ -89,9 +94,10 @@ type Options struct {
 	Owner            string
 	Entries          []digest.Entry
 	DigestUnreadable bool
-	// CloseOuts is the serve journal the close-outs are counted from, nil
-	// when the host has none or it cannot be read, which leaves the
-	// close-outs section out. Read by the caller (S-0546).
+	// CloseOuts is the serve journal the close-outs and the rework's
+	// revalidations are counted from, nil when the host has none or it
+	// cannot be read, which leaves the close-outs section and the rework's
+	// revalidations out. Read by the caller (S-0546, ADR-0396).
 	CloseOuts *CloseOutJournal
 	// Root is the repository root the items were read from, ItemsGeneration
 	// the item store's generation they were listed at, and CommitsKey the key
@@ -179,6 +185,9 @@ type ItemMetrics struct {
 	// Timers is the value in seconds of each of the workflow's own timers
 	// that takes its type and has a value for it (ADR-0317 §3).
 	Timers map[string]float64 `json:"timers,omitempty"`
+	// Rework is a story's revalidations, send-backs, and their time over the
+	// window, absent with neither (ADR-0396 §6).
+	Rework *ItemRework `json:"rework,omitempty"`
 }
 
 // Distribution summarises a set of durations in seconds.
@@ -293,6 +302,10 @@ type Report struct {
 	// CloseOuts is the close-outs flai serve ran as jobs, by verdict, with
 	// their durations, per week; nil without a serve journal (S-0546).
 	CloseOuts *CloseOuts `json:"closeouts,omitempty"`
+	// Rework is the revalidations and send-backs of stories waiting for
+	// their acceptance, with their time, per week; always present, as the
+	// transitions are always read (ADR-0396).
+	Rework *Rework `json:"rework"`
 	// Timers are the workflow's own timers, those other than lead, cycle,
 	// queue, and review, in file order (ADR-0317 §2).
 	Timers []TimerDefinition `json:"timers,omitempty"`
@@ -376,6 +389,8 @@ func Compute(all []*workitem.Item, opt Options) *Report {
 	if opt.CloseOuts != nil {
 		sections.Go(func() { rep.CloseOuts = closeOuts(*opt.CloseOuts, start, opt.Now) })
 	}
+	var reworked map[string]*ItemRework
+	sections.Go(func() { rep.Rework, reworked = rework(flow, all, reworkInputsOf(opt), start, opt.Now) })
 
 	var waits map[string][]wait
 	var pulls map[string]forgeWait
@@ -424,6 +439,9 @@ func Compute(all []*workitem.Item, opt Options) *Report {
 	after.Go(func() { rep.StrategicDays = strategicDays(flow, opt.Activities, items, perItem, start, opt.Now) })
 	after.Wait()
 	sections.Wait()
+	for i := range rep.Items {
+		rep.Items[i].Rework = reworked[rep.Items[i].ID]
+	}
 	rep.Throughput, rep.CFD, rep.Burnup = throughputs, cfds, burnups
 	rep.Usage = spend
 	rep.Usage.CostPerAgentHour = rate

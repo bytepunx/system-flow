@@ -17,12 +17,14 @@ const (
 )
 
 // JournalEntry is a line of flai serve's host journal, journal.jsonl, as far
-// as the close-outs read it (ADR-0229 §6).
+// as the close-outs and the rework read it (ADR-0229 §6, ADR-0396 §2). By is
+// who asked for the job.
 type JournalEntry struct {
 	At      time.Time `json:"at"`
 	Action  string    `json:"action"`
 	Method  string    `json:"method"`
 	Root    string    `json:"root"`
+	By      string    `json:"by,omitempty"`
 	Outcome string    `json:"outcome"`
 	Detail  string    `json:"detail,omitempty"`
 	// DurationMS is how long a close-out job ran, nil when the entry has none.

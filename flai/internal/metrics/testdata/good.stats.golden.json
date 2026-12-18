@@ -4242,6 +4242,100 @@
     "curator": {
       "runs": 0
     }
+  },
+  "rework": {
+    "weeks": [
+      {
+        "week": "2026-W31",
+        "start": "2026-07-27",
+        "landed": 0,
+        "sent_back": {
+          "total": 0,
+          "conflict": 0,
+          "suite": 0,
+          "kluster": 0,
+          "queue": 0,
+          "review": 0,
+          "hand": 0
+        },
+        "rework_seconds": 0
+      },
+      {
+        "week": "2026-W32",
+        "start": "2026-08-03",
+        "landed": 1,
+        "sent_back": {
+          "total": 0,
+          "conflict": 0,
+          "suite": 0,
+          "kluster": 0,
+          "queue": 0,
+          "review": 0,
+          "hand": 0
+        },
+        "rework_seconds": 0
+      },
+      {
+        "week": "2026-W33",
+        "start": "2026-08-10",
+        "landed": 1,
+        "sent_back": {
+          "total": 0,
+          "conflict": 0,
+          "suite": 0,
+          "kluster": 0,
+          "queue": 0,
+          "review": 0,
+          "hand": 0
+        },
+        "rework_seconds": 0
+      },
+      {
+        "week": "2026-W34",
+        "start": "2026-08-17",
+        "landed": 0,
+        "sent_back": {
+          "total": 0,
+          "conflict": 0,
+          "suite": 0,
+          "kluster": 0,
+          "queue": 0,
+          "review": 0,
+          "hand": 0
+        },
+        "rework_seconds": 0
+      },
+      {
+        "week": "2026-W35",
+        "start": "2026-08-24",
+        "landed": 0,
+        "sent_back": {
+          "total": 0,
+          "conflict": 0,
+          "suite": 0,
+          "kluster": 0,
+          "queue": 0,
+          "review": 0,
+          "hand": 0
+        },
+        "rework_seconds": 0
+      },
+      {
+        "week": "2026-W36",
+        "start": "2026-08-31",
+        "landed": 0,
+        "sent_back": {
+          "total": 0,
+          "conflict": 0,
+          "suite": 0,
+          "kluster": 0,
+          "queue": 0,
+          "review": 0,
+          "hand": 0
+        },
+        "rework_seconds": 0
+      }
+    ]
   }
 }
 {
@@ -8593,6 +8687,100 @@
     "curator": {
       "runs": 0
     }
+  },
+  "rework": {
+    "weeks": [
+      {
+        "week": "2026-W31",
+        "start": "2026-07-27",
+        "landed": 0,
+        "sent_back": {
+          "total": 0,
+          "conflict": 0,
+          "suite": 0,
+          "kluster": 0,
+          "queue": 0,
+          "review": 0,
+          "hand": 0
+        },
+        "rework_seconds": 0
+      },
+      {
+        "week": "2026-W32",
+        "start": "2026-08-03",
+        "landed": 1,
+        "sent_back": {
+          "total": 0,
+          "conflict": 0,
+          "suite": 0,
+          "kluster": 0,
+          "queue": 0,
+          "review": 0,
+          "hand": 0
+        },
+        "rework_seconds": 0
+      },
+      {
+        "week": "2026-W33",
+        "start": "2026-08-10",
+        "landed": 1,
+        "sent_back": {
+          "total": 0,
+          "conflict": 0,
+          "suite": 0,
+          "kluster": 0,
+          "queue": 0,
+          "review": 0,
+          "hand": 0
+        },
+        "rework_seconds": 0
+      },
+      {
+        "week": "2026-W34",
+        "start": "2026-08-17",
+        "landed": 0,
+        "sent_back": {
+          "total": 0,
+          "conflict": 0,
+          "suite": 0,
+          "kluster": 0,
+          "queue": 0,
+          "review": 0,
+          "hand": 0
+        },
+        "rework_seconds": 0
+      },
+      {
+        "week": "2026-W35",
+        "start": "2026-08-24",
+        "landed": 0,
+        "sent_back": {
+          "total": 0,
+          "conflict": 0,
+          "suite": 0,
+          "kluster": 0,
+          "queue": 0,
+          "review": 0,
+          "hand": 0
+        },
+        "rework_seconds": 0
+      },
+      {
+        "week": "2026-W36",
+        "start": "2026-08-31",
+        "landed": 0,
+        "sent_back": {
+          "total": 0,
+          "conflict": 0,
+          "suite": 0,
+          "kluster": 0,
+          "queue": 0,
+          "review": 0,
+          "hand": 0
+        },
+        "rework_seconds": 0
+      }
+    ]
   }
 }
 {
@@ -11877,6 +12065,100 @@
     "curator": {
       "runs": 0
     }
+  },
+  "rework": {
+    "weeks": [
+      {
+        "week": "2026-W31",
+        "start": "2026-07-27",
+        "landed": 0,
+        "sent_back": {
+          "total": 0,
+          "conflict": 0,
+          "suite": 0,
+          "kluster": 0,
+          "queue": 0,
+          "review": 0,
+          "hand": 0
+        },
+        "rework_seconds": 0
+      },
+      {
+        "week": "2026-W32",
+        "start": "2026-08-03",
+        "landed": 1,
+        "sent_back": {
+          "total": 0,
+          "conflict": 0,
+          "suite": 0,
+          "kluster": 0,
+          "queue": 0,
+          "review": 0,
+          "hand": 0
+        },
+        "rework_seconds": 0
+      },
+      {
+        "week": "2026-W33",
+        "start": "2026-08-10",
+        "landed": 1,
+        "sent_back": {
+          "total": 0,
+          "conflict": 0,
+          "suite": 0,
+          "kluster": 0,
+          "queue": 0,
+          "review": 0,
+          "hand": 0
+        },
+        "rework_seconds": 0
+      },
+      {
+        "week": "2026-W34",
+        "start": "2026-08-17",
+        "landed": 0,
+        "sent_back": {
+          "total": 0,
+          "conflict": 0,
+          "suite": 0,
+          "kluster": 0,
+          "queue": 0,
+          "review": 0,
+          "hand": 0
+        },
+        "rework_seconds": 0
+      },
+      {
+        "week": "2026-W35",
+        "start": "2026-08-24",
+        "landed": 0,
+        "sent_back": {
+          "total": 0,
+          "conflict": 0,
+          "suite": 0,
+          "kluster": 0,
+          "queue": 0,
+          "review": 0,
+          "hand": 0
+        },
+        "rework_seconds": 0
+      },
+      {
+        "week": "2026-W36",
+        "start": "2026-08-31",
+        "landed": 0,
+        "sent_back": {
+          "total": 0,
+          "conflict": 0,
+          "suite": 0,
+          "kluster": 0,
+          "queue": 0,
+          "review": 0,
+          "hand": 0
+        },
+        "rework_seconds": 0
+      }
+    ]
   }
 }
 {
@@ -19835,5 +20117,219 @@
     "curator": {
       "runs": 0
     }
+  },
+  "rework": {
+    "weeks": [
+      {
+        "week": "2026-W23",
+        "start": "2026-06-01",
+        "landed": 0,
+        "sent_back": {
+          "total": 0,
+          "conflict": 0,
+          "suite": 0,
+          "kluster": 0,
+          "queue": 0,
+          "review": 0,
+          "hand": 0
+        },
+        "rework_seconds": 0
+      },
+      {
+        "week": "2026-W24",
+        "start": "2026-06-08",
+        "landed": 0,
+        "sent_back": {
+          "total": 0,
+          "conflict": 0,
+          "suite": 0,
+          "kluster": 0,
+          "queue": 0,
+          "review": 0,
+          "hand": 0
+        },
+        "rework_seconds": 0
+      },
+      {
+        "week": "2026-W25",
+        "start": "2026-06-15",
+        "landed": 0,
+        "sent_back": {
+          "total": 0,
+          "conflict": 0,
+          "suite": 0,
+          "kluster": 0,
+          "queue": 0,
+          "review": 0,
+          "hand": 0
+        },
+        "rework_seconds": 0
+      },
+      {
+        "week": "2026-W26",
+        "start": "2026-06-22",
+        "landed": 0,
+        "sent_back": {
+          "total": 0,
+          "conflict": 0,
+          "suite": 0,
+          "kluster": 0,
+          "queue": 0,
+          "review": 0,
+          "hand": 0
+        },
+        "rework_seconds": 0
+      },
+      {
+        "week": "2026-W27",
+        "start": "2026-06-29",
+        "landed": 1,
+        "sent_back": {
+          "total": 0,
+          "conflict": 0,
+          "suite": 0,
+          "kluster": 0,
+          "queue": 0,
+          "review": 0,
+          "hand": 0
+        },
+        "rework_seconds": 0
+      },
+      {
+        "week": "2026-W28",
+        "start": "2026-07-06",
+        "landed": 0,
+        "sent_back": {
+          "total": 0,
+          "conflict": 0,
+          "suite": 0,
+          "kluster": 0,
+          "queue": 0,
+          "review": 0,
+          "hand": 0
+        },
+        "rework_seconds": 0
+      },
+      {
+        "week": "2026-W29",
+        "start": "2026-07-13",
+        "landed": 0,
+        "sent_back": {
+          "total": 0,
+          "conflict": 0,
+          "suite": 0,
+          "kluster": 0,
+          "queue": 0,
+          "review": 0,
+          "hand": 0
+        },
+        "rework_seconds": 0
+      },
+      {
+        "week": "2026-W30",
+        "start": "2026-07-20",
+        "landed": 0,
+        "sent_back": {
+          "total": 0,
+          "conflict": 0,
+          "suite": 0,
+          "kluster": 0,
+          "queue": 0,
+          "review": 0,
+          "hand": 0
+        },
+        "rework_seconds": 0
+      },
+      {
+        "week": "2026-W31",
+        "start": "2026-07-27",
+        "landed": 0,
+        "sent_back": {
+          "total": 0,
+          "conflict": 0,
+          "suite": 0,
+          "kluster": 0,
+          "queue": 0,
+          "review": 0,
+          "hand": 0
+        },
+        "rework_seconds": 0
+      },
+      {
+        "week": "2026-W32",
+        "start": "2026-08-03",
+        "landed": 1,
+        "sent_back": {
+          "total": 0,
+          "conflict": 0,
+          "suite": 0,
+          "kluster": 0,
+          "queue": 0,
+          "review": 0,
+          "hand": 0
+        },
+        "rework_seconds": 0
+      },
+      {
+        "week": "2026-W33",
+        "start": "2026-08-10",
+        "landed": 1,
+        "sent_back": {
+          "total": 0,
+          "conflict": 0,
+          "suite": 0,
+          "kluster": 0,
+          "queue": 0,
+          "review": 0,
+          "hand": 0
+        },
+        "rework_seconds": 0
+      },
+      {
+        "week": "2026-W34",
+        "start": "2026-08-17",
+        "landed": 0,
+        "sent_back": {
+          "total": 0,
+          "conflict": 0,
+          "suite": 0,
+          "kluster": 0,
+          "queue": 0,
+          "review": 0,
+          "hand": 0
+        },
+        "rework_seconds": 0
+      },
+      {
+        "week": "2026-W35",
+        "start": "2026-08-24",
+        "landed": 0,
+        "sent_back": {
+          "total": 0,
+          "conflict": 0,
+          "suite": 0,
+          "kluster": 0,
+          "queue": 0,
+          "review": 0,
+          "hand": 0
+        },
+        "rework_seconds": 0
+      },
+      {
+        "week": "2026-W36",
+        "start": "2026-08-31",
+        "landed": 0,
+        "sent_back": {
+          "total": 0,
+          "conflict": 0,
+          "suite": 0,
+          "kluster": 0,
+          "queue": 0,
+          "review": 0,
+          "hand": 0
+        },
+        "rework_seconds": 0
+      }
+    ]
   }
 }

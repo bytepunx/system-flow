@@ -38,7 +38,7 @@ func testStatsReportsTheMergeQueue(t *testing.T) {
 
 	// no log: no section and no queue waits
 	out, errOut, code := runInAt(t, root, at, "stats", "--json")
-	if code != 0 || strings.Contains(out, `"queue"`) || strings.Contains(out, `"queue_wait_seconds"`) {
+	if code != 0 || strings.Contains(out, `"queue": {`) || strings.Contains(out, `"queue_wait_seconds"`) {
 		t.Errorf("stats --json without a log: %d %s\n%s", code, errOut, out)
 	}
 	if out, _, _ = runInAt(t, root, at, "stats"); strings.Contains(out, "merge queue") {
@@ -124,7 +124,7 @@ func testStatsReportsTheMergeQueue(t *testing.T) {
 		t.Fatal(err)
 	}
 	out, errOut, code = runInAt(t, root, at, "stats", "--json")
-	if code != 0 || strings.Contains(out, `"queue"`) || !strings.Contains(errOut, "merge queue's event log") {
+	if code != 0 || strings.Contains(out, `"queue": {`) || !strings.Contains(errOut, "merge queue's event log") {
 		t.Errorf("an unreadable log: %d\n%s\n%s", code, out, errOut)
 	}
 }
