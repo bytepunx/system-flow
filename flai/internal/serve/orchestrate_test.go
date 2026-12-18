@@ -18,6 +18,7 @@ import (
 	"github.com/bytepunx/system-flow/flai/internal/inbox"
 	"github.com/bytepunx/system-flow/flai/internal/manifest"
 	"github.com/bytepunx/system-flow/flai/internal/usage"
+	"github.com/bytepunx/system-flow/flai/internal/workflow"
 	"github.com/bytepunx/system-flow/flai/internal/workitem"
 )
 
@@ -399,12 +400,12 @@ func TestTheOrchestratorIsToldTheQueueRunsOnlyWhileItBatches(t *testing.T) {
 			var m manifest.Manifest
 			m.Orchestration.Permissions.AcceptReviews = tc.accept
 			m.Acceptance.Mode = tc.mode
-			if got := queueBatches(o, e, m); got != tc.want {
+			if got := queueBatches(o, e, m, workflow.Baseline()); got != tc.want {
 				t.Errorf("queueBatches = %v, want %v", got, tc.want)
 			}
 		})
 	}
-	if queueBatches(Options{}, e, manifest.Manifest{}) {
+	if queueBatches(Options{}, e, manifest.Manifest{}, workflow.Baseline()) {
 		t.Error("queueBatches with no host = true, want false")
 	}
 }

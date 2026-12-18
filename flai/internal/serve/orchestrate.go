@@ -15,6 +15,7 @@ import (
 	"github.com/bytepunx/system-flow/flai/internal/manifest"
 	"github.com/bytepunx/system-flow/flai/internal/mergequeue"
 	"github.com/bytepunx/system-flow/flai/internal/roles"
+	"github.com/bytepunx/system-flow/flai/internal/workflow"
 	"github.com/bytepunx/system-flow/flai/internal/workitem"
 )
 
@@ -132,9 +133,10 @@ func newOrchestrator(o Options, e Entry, starter *launcher) *orchestrator {
 
 // queueBatches reports whether the merge queue batches for project e with
 // manifest m, as flai serve's queue pass judges it: the merge-queue host
-// action on, accept_reviews on, and local acceptance (ADR-0173, S-0403).
-func queueBatches(o Options, e Entry, m manifest.Manifest) bool {
-	return mergequeue.Batches(o.Host.Enabled != nil && o.Host.Enabled(hostapi.ActionMergeQueue, e.Root), m)
+// action on, accept_reviews on, and local acceptance (ADR-0173, S-0403), and
+// no validating lane in its workflow, flow (ADR-0394 §5).
+func queueBatches(o Options, e Entry, m manifest.Manifest, flow workflow.Workflow) bool {
+	return mergequeue.Batches(o.Host.Enabled != nil && o.Host.Enabled(hostapi.ActionMergeQueue, e.Root), m, flow)
 }
 
 // look queues the reasons the events since the last look give while the
@@ -244,7 +246,7 @@ func (r *orchestrator) look(ctx context.Context) {
 	}
 	r.starter.mu.Lock()
 	defer r.starter.mu.Unlock()
-	r.said, _ = r.starter.orchestrate(ctx, cfg, repo.Manifest.OrchestrationAgent(), r.said, queueBatches(r.o, r.e, repo.Manifest), q.Reasons)
+	r.said, _ = r.starter.orchestrate(ctx, cfg, repo.Manifest.OrchestrationAgent(), r.said, queueBatches(r.o, r.e, repo.Manifest, repo.Flow()), q.Reasons)
 	run = r.o.Dir.AgentStates()[r.e.Root].Orchestrator
 	r.seen = seenAs(run) // told as it was recorded
 }

@@ -217,7 +217,7 @@ func recordedFor(o Options, e Entry) func(*workitem.Repo, string, string, bool) 
 		}
 		opts := verify.StoryOptions{Story: story, Project: repo, Worktree: worktree, Tiers: tiers, Git: git}
 		if !all {
-			opts.LeaveToQueue = queueBatches(o, e, repo.Manifest)
+			opts.LeaveToQueue = queueBatches(o, e, repo.Manifest, repo.Flow())
 			if opts.Suites, err = verify.StorySuites(repo, story); err != nil {
 				return verify.Report{}, false, err
 			}
