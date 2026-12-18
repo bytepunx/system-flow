@@ -1,7 +1,7 @@
 ---
 id: ADR-0396
 title: "flai stats reports per week, under rework, the revalidations of each story waiting for its acceptance by who asked and how they ended, its send-backs by cause, the agent time from each send-back to its return, and the job time, reading each state by its role"
-status: proposed
+status: accepted
 date: 2026-12-18
 supersedes: []
 superseded_by: []
@@ -116,7 +116,13 @@ Each event belongs to its story and to the ISO week, in UTC, that holds it: a re
 - **Answers from the record** ran nothing and are left out here; the Notes may have counted them.
 - **Weeks.** The Notes count 2026-11-20 to 2026-12-17, which cuts two ISO weeks. The section counts whole ISO weeks from the window's start.
 
-The baseline run over this repository's history records the measured differences here before this ADR is accepted.
+Measured on 2026-12-18, with `flai stats --since 29d` in this repository's main checkout on the host, over the weeks 2026-W47 to 2026-W51 (S-1009's Notes hold the weekly figures):
+
+- **The 232 jobs are 203 close-outs and 29 rebase-and-resolve jobs** started from 2026-11-20 to 2026-12-17, as the journal has them. 200 of the 203 close-outs were asked by a story's agent, almost all while its story was in progress, and the orchestrator asked for the other 3. The section counts 33 revalidations, the jobs that started while their story was in review: rebase-and-resolve jobs, the orchestrator's close-outs, and 2 close-outs a story's agent asked for while its story was in review.
+- **167 landed against 169.** The section counts the whole ISO weeks 2026-W47 to 2026-W51, from the window's start on 2026-11-19 to the run, so it takes in landings before 2026-11-20 and after 2026-12-17.
+- **S-0940 has 6 revalidations, all in 2026-W50,** the six rebases and re-verifications of 2026-12-11 the Notes describe. The Notes' 7 jobs add its own close-out before review.
+- **14 stories with three or more jobs against 4 repeated.** S-0905 and S-0940 have 6 revalidations, S-0811 and S-0915 3. The other ten have fewer than three revalidations: most of their jobs were their own close-outs while in progress, which is not rework the waiting caused.
+- **2026-W49 and 2026-W51 have no revalidation.** The journal has no rebase-and-resolve job and no close-out of a story in review in those weeks.
 
 ## Alternatives considered
 
