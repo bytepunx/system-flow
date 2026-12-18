@@ -3,16 +3,37 @@ id: T-4277
 type: task
 nature: feature
 title: Run the rework section over this repository's history on the host, record the weekly baseline in the story's Notes, and accept the ADR
-status: backlog
+status: done
 parent: S-1009
 owner: alex
 created: 2026-12-18T00:02:43Z
-updated: 2026-12-18T00:02:55Z
-transitions: []
+updated: 2026-12-18T19:24:08Z
+transitions:
+  - to: ready
+    at: 2026-12-18T19:22:55Z
+    by: agent-S-1009
+  - to: in-progress
+    at: 2026-12-18T19:23:09Z
+    by: agent-S-1009
+  - to: done
+    at: 2026-12-18T19:24:08Z
+    by: agent-S-1009
 stream: S-1009
 tags: [cli]
-touches: [design/adrs/README.md]
+touches: [design/adrs/README.md, design/adrs/0396-flai-stats-reports-per-week-under-rework-the-revalidations-of-each-story.md]
 after: [T-4276]
+usage:
+  source: log
+  seconds: 53
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-5
+      input: 20
+      output: 140
+      cache_read: 3502117
+      cache_write: 17473
+      cost: 1.4316
 ---
 # T-4277 Run the rework section over this repository's history on the host, record the weekly baseline in the story's Notes, and accept the ADR
 

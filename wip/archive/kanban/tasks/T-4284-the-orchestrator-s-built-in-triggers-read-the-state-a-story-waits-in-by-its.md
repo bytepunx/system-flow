@@ -3,20 +3,37 @@ id: T-4284
 type: task
 nature: improvement
 title: The orchestrator's built-in triggers read the state a story waits in by its role, as S-1008's ADR decides
-status: backlog
+status: done
 parent: S-1011
 owner: alex
 created: 2026-12-18T00:13:07Z
-updated: 2026-12-18T00:13:07Z
-transitions: []
+updated: 2026-12-18T19:08:20Z
+transitions:
+  - to: ready
+    at: 2026-12-18T18:23:01Z
+    by: agent-S-1011
+  - to: in-progress
+    at: 2026-12-18T18:23:02Z
+    by: agent-S-1011
+  - to: done
+    at: 2026-12-18T19:08:20Z
+    by: agent-S-1011
 stream: S-1011
 tags: [cli]
-touches: [flai/internal/serve/orchestrate_reasons.go, flai/internal/serve/orchestrate_reasons_test.go]
+touches: [flai/internal/serve/orchestrate_reasons.go, flai/internal/serve/orchestrate_reasons_test.go, flai/internal/workflow/review.go, flai/internal/workflow/review_test.go, flai/internal/roles/conditions.go]
 after: [T-4281]
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 2718
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 415
+      output: 23288
+      cache_read: 4860436
+      cache_write: 267663
+      cost: 2.9775
   strategic:
     - kind: orchestrator
       seconds: 3

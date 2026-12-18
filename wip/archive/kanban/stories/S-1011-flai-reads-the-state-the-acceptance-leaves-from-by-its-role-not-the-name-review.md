@@ -3,18 +3,27 @@ id: S-1011
 type: story
 nature: improvement
 title: flai reads the state the acceptance leaves from by its role, not the name review, and leaves stories in a waiting state before it alone
-status: ready
+status: done
 parent: E-0041
 owner: alex
 created: 2026-12-17T21:57:01Z
-updated: 2026-12-18T18:00:51Z
+updated: 2026-12-18T19:30:12Z
 transitions:
   - to: ready
     at: 2026-12-18T00:27:29Z
     by: alex
+  - to: in-progress
+    at: 2026-12-18T18:00:56Z
+    by: agent-S-1011
+  - to: review
+    at: 2026-12-18T19:27:29Z
+    by: agent-S-1011
+  - to: done
+    at: 2026-12-18T19:30:12Z
+    by: orchestrator
 tags: [cli]
 topics: [workflow, acceptance, orchestration]
-touches: [flai/internal/serve/autoresolve.go, flai/internal/serve/resolvejob.go, flai/internal/serve/verifyjob.go, flai/internal/serve/orchestrate_reasons.go, flai/cmd/accept_resolve.go, flai/cmd/image.go, flai/internal/workflow/review.go, flai/internal/workflow/testdata/validating-board.md, flai/internal/serve/autoresolve_test.go, flai/internal/serve/resolvejob_test.go, design/system/workflow.md, flai/internal/workflow/review_test.go, flai/internal/serve/verifyjob_test.go, flai/internal/serve/orchestrate_reasons_test.go, flai/cmd/accept_resolve_test.go, flai/cmd/image_test.go]
+touches: [flai/internal/serve/autoresolve.go, flai/internal/serve/resolvejob.go, flai/internal/serve/verifyjob.go, flai/internal/serve/orchestrate_reasons.go, flai/cmd/accept_resolve.go, flai/cmd/image.go, flai/internal/workflow/review.go, flai/internal/workflow/testdata/validating-board.md, flai/internal/serve/autoresolve_test.go, flai/internal/serve/resolvejob_test.go, design/system/workflow.md, flai/internal/workflow/review_test.go, flai/internal/serve/verifyjob_test.go, flai/internal/serve/orchestrate_reasons_test.go, flai/cmd/accept_resolve_test.go, flai/cmd/image_test.go, flai/internal/roles/conditions.go, design/issues/I-0503-on-adr-0394-s-lane-outline-a-story-with-an-epic-cannot-move-into-validating-the.md, design/issues/summary.md]
 after: [S-1008]
 agent:
   harness: claude-code
@@ -22,9 +31,26 @@ agent:
   config:
     effort: high
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 5205
+  priced_by: harness
+  turns:
+    - day: 2026-12-18
+      ceremony: 4
+      work: 64
+  subagents:
+    - type: general-purpose
+      runs: 4
+      calls: 131
+      cost: 6.607
+      last: 2026-12-18T18:23:57Z
+  models:
+    - model: claude-opus-5-5
+      input: 2470
+      output: 138553
+      cache_read: 28916774
+      cache_write: 1592437
+      cost: 17.7146
   strategic:
     - kind: planner
       seconds: 205
@@ -64,10 +90,10 @@ A project whose workflow file puts a waiting state between review and the accept
 
 ## Acceptance criteria
 
-- [ ] No code outside `flai/internal/workitem` and tests compares a story's status with `workitem.Review` to decide what to rebase, resolve, verify, send back, or wake the orchestrator for. Each such place reads the workflow's role through `review.go`: `autoresolve.go`, `resolvejob.go`, `verifyjob.go`, `orchestrate_reasons.go`, `flai/cmd/accept_resolve.go`, and `flai/cmd/image.go`.
-- [ ] With a fixture workflow file whose acceptance leaves only from a `validating` state after `review`, a test shows that a story in `review` behind main gets no rebase and resolve, that one in `validating` does, and that `flai accept --resolve` and the MCP `resolve` refuse a story in `review` with a reason that names the state it needs.
-- [ ] On the baseline, and on this repository's workflow file, every existing test passes unchanged.
-- [ ] `design/system/workflow.md` says which passes read the state by its role, as S-0743's paragraph does.
+- [x] No code outside `flai/internal/workitem` and tests compares a story's status with `workitem.Review` to decide what to rebase, resolve, verify, send back, or wake the orchestrator for. Each such place reads the workflow's role through `review.go`: `autoresolve.go`, `resolvejob.go`, `verifyjob.go`, `orchestrate_reasons.go`, `flai/cmd/accept_resolve.go`, and `flai/cmd/image.go`.
+- [x] With a fixture workflow file whose acceptance leaves only from a `validating` state after `review`, a test shows that a story in `review` behind main gets no rebase and resolve, that one in `validating` does, and that `flai accept --resolve` and the MCP `resolve` refuse a story in `review` with a reason that names the state it needs.
+- [x] On the baseline, and on this repository's workflow file, every existing test passes unchanged.
+- [x] `design/system/workflow.md` says which passes read the state by its role, as S-0743's paragraph does.
 
 ## Tasks
 - T-4281 Add a fixture board whose acceptance leaves only from validating after review, and the role helpers the passes read
@@ -118,3 +144,14 @@ Figures:
 
 - Forecast: 1h15m, raised from `flai forecast`'s 30m (median 118 s per unit of size times 15). The nine comparisons sit in six files of two packages, and several have no workflow at hand: `builtinTriggers` is a static list naming `review`, and `image.go`'s lookup needs a role that is not "awaits acceptance". Criterion 2 needs a new fixture board and tests in `serve` and `cmd`. Delivery is `flai forecast`'s 2026-12-18T22:24Z plus the 45m added.
 - Cost of delay: no value yet. Neither S-1011 nor E-0041 has inputs, so `flai cod` cannot work one out. TH-1540 already asks the operator for an input on E-0041 and recommends `time_lost_per_cycle: 4h`; it is not asked again here. Once the input is set, the value is written on the next plan.
+
+### Accepted by the orchestrator
+
+- Verified: 749e920d4417534207803fd609e202f4b3de51c2
+- At: 2026-12-18T19:30:12Z
+
+Verdict: pass
+- 1: flai/internal/workflow/review.go, flai/internal/serve/autoresolve.go, flai/internal/serve/resolvejob.go, flai/internal/serve/verifyjob.go, flai/internal/serve/orchestrate_reasons.go, flai/cmd/accept_resolve.go, flai/cmd/image.go, flai/internal/roles/conditions.go
+- 2: flai/internal/workflow/testdata/validating-board.md, flai/internal/serve/autoresolve_test.go, flai/internal/serve/resolvejob_test.go, flai/cmd/accept_resolve_test.go, flai/internal/workflow/review_test.go, flai/internal/serve/verifyjob_test.go
+- 3: flai/internal/serve/orchestrate_reasons_test.go, flai/cmd/image_test.go, flai/internal/workflow/review_test.go
+- 4: design/system/workflow.md

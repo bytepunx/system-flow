@@ -3,19 +3,36 @@ id: T-4281
 type: task
 nature: improvement
 title: Add a fixture board whose acceptance leaves only from validating after review, and the role helpers the passes read
-status: backlog
+status: done
 parent: S-1011
 owner: alex
 created: 2026-12-18T00:12:48Z
-updated: 2026-12-18T00:12:48Z
-transitions: []
+updated: 2026-12-18T18:22:33Z
+transitions:
+  - to: ready
+    at: 2026-12-18T18:03:08Z
+    by: agent-S-1011
+  - to: in-progress
+    at: 2026-12-18T18:03:09Z
+    by: agent-S-1011
+  - to: done
+    at: 2026-12-18T18:22:33Z
+    by: agent-S-1011
 stream: S-1011
 tags: [cli]
 touches: [flai/internal/workflow/testdata/validating-board.md, flai/internal/workflow/review.go, flai/internal/workflow/review_test.go]
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 1164
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 134
+      output: 7507
+      cache_read: 1566699
+      cache_write: 86278
+      cost: 0.9598
   strategic:
     - kind: orchestrator
       seconds: 4

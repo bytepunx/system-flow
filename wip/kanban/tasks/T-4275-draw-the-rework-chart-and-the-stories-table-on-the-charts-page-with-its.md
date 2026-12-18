@@ -3,16 +3,37 @@ id: T-4275
 type: task
 nature: feature
 title: Draw the Rework chart and the stories table on the Charts page, with its explainer and its rows in the dashboard docs
-status: backlog
+status: done
 parent: S-1009
 owner: alex
 created: 2026-12-18T00:02:17Z
-updated: 2026-12-18T00:02:17Z
-transitions: []
+updated: 2026-12-18T18:43:43Z
+transitions:
+  - to: ready
+    at: 2026-12-18T18:07:50Z
+    by: agent-S-1009
+  - to: in-progress
+    at: 2026-12-18T18:07:52Z
+    by: agent-S-1009
+  - to: done
+    at: 2026-12-18T18:43:43Z
+    by: agent-S-1009
 stream: S-1009
 tags: [dashboard]
 touches: [flaiover/src/lib/viz/catalog.ts, flaiover/src/lib/viz/catalog.test.ts, flaiover/src/lib/viz/charts.ts, flaiover/src/lib/viz/charts.test.ts, flaiover/src/lib/viz/explain.ts, flaiover/src/lib/viz/explain.test.ts, "flaiover/src/routes/charts/[kind]/+page.svelte", "flaiover/src/routes/charts/[kind]/charts.svelte.test.ts", design/system/flaiover-dashboard.md, docs/users/flaiover.md]
 after: [T-4273]
+usage:
+  source: log
+  seconds: 2151
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-5
+      input: 126
+      output: 704
+      cache_read: 11053038
+      cache_write: 164402
+      cost: 4.5628
 ---
 # T-4275 Draw the Rework chart and the stories table on the Charts page, with its explainer and its rows in the dashboard docs
 

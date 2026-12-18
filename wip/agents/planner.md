@@ -1,9 +1,9 @@
 ---
 kind: planner
-accrued_cost: 1857.6259
-accrued_seconds: 219219
-tasks_completed: 447
-last_run: 2026-12-18T00:47:30Z
+accrued_cost: 1862.7547
+accrued_seconds: 219718
+tasks_completed: 448
+last_run: 2026-12-18T18:09:57Z
 ---
 
 # Planner activity
@@ -3566,3 +3566,11 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: S-1014, T-4302, T-4303, T-4304, T-4305, T-4306
 - Seconds: 220
 - Cost: 3.3725 USD, estimated
+
+### 2026-12-18T18:09:57Z
+
+- Summary: I re-planned S-1012 against ADR-0394 (accepted with S-1008): it now has nine tasks in six layers, 36 touches, a 3h30m forecast and a cost of delay of 195.35 USD a week. I created T-4307 and revised T-4286, T-4287, T-4288, T-4289, T-4290, T-4291 and T-4293; the plan is summarised on TH-1549.
+- Trigger: backlog
+- Items: S-1012, T-4307, T-4286, T-4287, T-4288, T-4289, T-4290, T-4291, T-4293
+- Seconds: 499
+- Cost: 5.1288 USD, estimated

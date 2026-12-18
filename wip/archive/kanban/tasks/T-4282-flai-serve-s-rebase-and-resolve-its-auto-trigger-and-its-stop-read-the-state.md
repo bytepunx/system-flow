@@ -3,20 +3,37 @@ id: T-4282
 type: task
 nature: improvement
 title: flai serve's rebase and resolve, its auto-trigger, and its stop read the state the acceptance leaves from
-status: backlog
+status: done
 parent: S-1011
 owner: alex
 created: 2026-12-18T00:12:56Z
-updated: 2026-12-18T00:12:56Z
-transitions: []
+updated: 2026-12-18T19:07:54Z
+transitions:
+  - to: ready
+    at: 2026-12-18T18:23:00Z
+    by: agent-S-1011
+  - to: in-progress
+    at: 2026-12-18T18:23:00Z
+    by: agent-S-1011
+  - to: done
+    at: 2026-12-18T19:07:54Z
+    by: agent-S-1011
 stream: S-1011
 tags: [cli]
 touches: [flai/internal/serve/autoresolve.go, flai/internal/serve/resolvejob.go, flai/internal/serve/verifyjob.go, flai/internal/serve/autoresolve_test.go, flai/internal/serve/resolvejob_test.go, flai/internal/serve/verifyjob_test.go]
 after: [T-4281]
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 2694
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 531
+      output: 29792
+      cache_read: 6217709
+      cache_write: 342407
+      cost: 3.809
   strategic:
     - kind: orchestrator
       seconds: 4

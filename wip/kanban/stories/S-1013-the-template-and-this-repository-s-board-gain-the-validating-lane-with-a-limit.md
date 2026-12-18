@@ -3,12 +3,15 @@ id: S-1013
 type: story
 nature: feature
 title: The template and this repository's board gain the validating lane with a limit of 1, and the dashboard's board and review page show it
-status: backlog
+status: ready
 parent: E-0041
 owner: alex
 created: 2026-12-17T21:57:32Z
-updated: 2026-12-18T18:01:22Z
-transitions: []
+updated: 2026-12-18T18:01:33Z
+transitions:
+  - to: ready
+    at: 2026-12-18T18:01:33Z
+    by: alex
 tags: [cli, dashboard, template]
 topics: [workflow, acceptance, merge-queue, metrics]
 touches: [design/workflows/board.md, template/root/design/workflows/board.md, template/root/wip/kanban/board.md.tmpl, template/CHANGELOG.md, docs/operators/runbooks/change-the-board.md, design/system/workflow.md, flaiover/src/lib/components/Review.svelte, flaiover/src/lib/components/Review.svelte.test.ts, flaiover/src/lib/components/BoardCard.svelte, flaiover/src/lib/components/BoardCard.svelte.test.ts, flaiover/src/lib/components/MergeQueue.svelte, flaiover/src/lib/components/MergeQueue.svelte.test.ts, flaiover/src/routes/review, design/system/flaiover-dashboard.md, design/workflows/README.md, flai/internal/workflow/baseline/board.md, flai/internal/workflow/baseline_test.go, flai/cmd/lane_template_test.go, design/system/template.md, flai/internal/upgrade/upgrade.go, flai/internal/upgrade/upgrade_test.go, flai/internal/hostapi/board_rebase.go, flai/internal/hostapi/board_rebase_test.go, flai/internal/hostapi/lane.go, flai/internal/hostapi/lane_test.go, flai/internal/hostapi/hostapi.go, flaiover/src/lib/server/board.ts, flaiover/src/lib/server/lane.test.ts, flaiover/src/routes/board/board.svelte.test.ts, design/components/flaiover/src/lib/components/BoardCard.examples.json, design/components/flaiover/src/lib/components/MergeQueue.examples.json, flaiover/src/lib/review.ts, flaiover/src/lib/review.test.ts, "flaiover/src/routes/review/[id]/+page.svelte", docs/users/flaiover.md, docs/users/flai.md]

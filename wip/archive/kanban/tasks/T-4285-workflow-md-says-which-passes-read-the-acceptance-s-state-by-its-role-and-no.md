@@ -3,20 +3,37 @@ id: T-4285
 type: task
 nature: improvement
 title: workflow.md says which passes read the acceptance's state by its role, and no comparison with workitem.Review is left
-status: backlog
+status: done
 parent: S-1011
 owner: alex
 created: 2026-12-18T00:13:15Z
-updated: 2026-12-18T00:13:15Z
-transitions: []
+updated: 2026-12-18T19:09:05Z
+transitions:
+  - to: ready
+    at: 2026-12-18T19:08:38Z
+    by: agent-S-1011
+  - to: in-progress
+    at: 2026-12-18T19:08:38Z
+    by: agent-S-1011
+  - to: done
+    at: 2026-12-18T19:09:05Z
+    by: agent-S-1011
 stream: S-1011
 tags: [cli]
 touches: [design/system/workflow.md]
 after: [T-4282, T-4283, T-4284]
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 27
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 238
+      output: 13333
+      cache_read: 2782712
+      cache_write: 153243
+      cost: 1.7047
   strategic:
     - kind: orchestrator
       seconds: 3

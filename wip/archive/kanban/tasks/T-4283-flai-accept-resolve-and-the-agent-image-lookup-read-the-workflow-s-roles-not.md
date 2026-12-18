@@ -3,20 +3,37 @@ id: T-4283
 type: task
 nature: improvement
 title: flai accept --resolve and the agent image lookup read the workflow's roles, not the name review
-status: backlog
+status: done
 parent: S-1011
 owner: alex
 created: 2026-12-18T00:13:01Z
-updated: 2026-12-18T00:13:01Z
-transitions: []
+updated: 2026-12-18T19:08:14Z
+transitions:
+  - to: ready
+    at: 2026-12-18T18:23:00Z
+    by: agent-S-1011
+  - to: in-progress
+    at: 2026-12-18T18:23:01Z
+    by: agent-S-1011
+  - to: done
+    at: 2026-12-18T19:08:14Z
+    by: agent-S-1011
 stream: S-1011
 tags: [cli]
 touches: [flai/cmd/accept_resolve.go, flai/cmd/accept_resolve_test.go, flai/cmd/image.go, flai/cmd/image_test.go]
 after: [T-4281]
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 2713
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 328
+      output: 18409
+      cache_read: 3842076
+      cache_write: 211582
+      cost: 2.3537
   strategic:
     - kind: orchestrator
       seconds: 4

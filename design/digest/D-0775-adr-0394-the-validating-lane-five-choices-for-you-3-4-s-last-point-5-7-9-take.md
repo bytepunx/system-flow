@@ -2,12 +2,12 @@
 id: D-0775
 title: "ADR-0394, the validating lane: five choices for you (3, 4's last point, 5, 7, 9): Take recommendations - the merge queue got turned off to see whether it had made any difference"
 kind: recommendation
-sources: [TH-1546]
+sources: [TH-1546, S-1008]
 topics: [workflow, merge-queue, acceptance, metrics, flai, cli, go, template, conventions, code, all]
 paths: [design/adrs, design/adrs/README.md, design/system/workflow.md]
 date: 2026-12-18
-status: active
-absorbed_by: ""
+status: absorbed
+absorbed_by: "design/adrs/0394-a-validating-lane-a-state-of-the-waiting-kind-after-review-with-a-wip-limit-of.md#choices-for-the-operator"
 asked_again: []
 cited: []
 ---

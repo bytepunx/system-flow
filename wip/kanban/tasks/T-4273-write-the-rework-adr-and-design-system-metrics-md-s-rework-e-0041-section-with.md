@@ -3,15 +3,36 @@ id: T-4273
 type: task
 nature: feature
 title: Write the rework ADR and design/system/metrics.md's Rework (E-0041) section with its sources, lines, values, and Charts row
-status: backlog
+status: done
 parent: S-1009
 owner: alex
 created: 2026-12-18T00:02:01Z
-updated: 2026-12-18T00:02:37Z
-transitions: []
+updated: 2026-12-18T18:07:42Z
+transitions:
+  - to: ready
+    at: 2026-12-18T18:02:02Z
+    by: agent-S-1009
+  - to: in-progress
+    at: 2026-12-18T18:02:08Z
+    by: agent-S-1009
+  - to: done
+    at: 2026-12-18T18:07:42Z
+    by: agent-S-1009
 stream: S-1009
 tags: [cli, dashboard]
-touches: [design/adrs/README.md, design/system/metrics.md]
+touches: [design/adrs/README.md, design/system/metrics.md, design/adrs/0396-flai-stats-reports-per-week-under-rework-the-revalidations-of-each-story.md]
+usage:
+  source: log
+  seconds: 334
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-5
+      input: 56
+      output: 338
+      cache_read: 8277070
+      cache_write: 65563
+      cost: 3.3933
 ---
 # T-4273 Write the rework ADR and design/system/metrics.md's Rework (E-0041) section with its sources, lines, values, and Charts row
 

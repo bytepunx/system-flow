@@ -7,8 +7,9 @@ wip_limits:
   in-progress: 2
   review: 2
 order:
-  - S-1009
-  - S-1011
+  - S-1012
+  - S-1013
+  - S-1014
 ---
 
 # Board

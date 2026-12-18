@@ -19,53 +19,60 @@ topics: [workflow, merge-queue, metrics, acceptance]
 touches: [flai/internal/serve, flai/internal/mergequeue, flai/internal/workflow, flai/internal/metrics, design/workflows/board.md, template/root/design/workflows/board.md, design/system/workflow.md, design/system/metrics.md, flaiover/src/lib/viz]
 usage:
   source: sum
-  seconds: 4909
-  priced_by: harness
+  seconds: 15103
+  estimated: true
+  priced_by: estimate
   turns:
     - day: 2026-12-18
-      ceremony: 4
-      hand_edits: 2
-      work: 89
+      ceremony: 10
+      test_runs: 1
+      hand_edits: 4
+      work: 196
   subagents:
+    - type: fork
+      runs: 4
+      calls: 155
+      cost: 13.313
+      last: 2026-12-18T18:56:36Z
     - type: general-purpose
-      runs: 3
-      calls: 98
-      cost: 5.5274
-      last: 2026-12-18T01:03:42Z
+      runs: 7
+      calls: 229
+      cost: 12.1344
+      last: 2026-12-18T18:23:57Z
   models:
     - model: claude-opus-5-5
-      input: 420
-      output: 141161
-      cache_read: 31727877
-      cache_write: 1382420
-      cost: 18.2557
+      input: 3320
+      output: 282259
+      cache_read: 105797406
+      cache_write: 3905127
+      cost: 54.7147
   strategic:
     - kind: planner
-      seconds: 3384
+      seconds: 3883
       estimated: true
       models:
         - model: claude-haiku-5-5
-          input: 160
-          output: 85052
-          cache_read: 7181077
-          cache_write: 403901
-          cost: 0.5281
+          input: 202
+          output: 104325
+          cache_read: 9002206
+          cache_write: 557131
+          cost: 0.687
         - model: claude-opus-5-5
-          input: 558
-          output: 206016
-          cache_read: 63555249
-          cache_write: 1801458
-          cost: 31.2452
+          input: 630
+          output: 241828
+          cache_read: 72157411
+          cache_write: 2118081
+          cost: 36.2151
     - kind: orchestrator
-      seconds: 1030
+      seconds: 1079
       estimated: true
       models:
         - model: claude-opus-5-5
-          input: 376
-          output: 2619
-          cache_read: 13072838
-          cache_write: 1706991
-          cost: 5.4123
+          input: 410
+          output: 2824
+          cache_read: 14476926
+          cache_write: 1854448
+          cost: 5.9822
         - model: claude-sonnet-5-5
           input: 2
           output: 806

@@ -3,18 +3,21 @@ id: S-1009
 type: story
 nature: feature
 title: "flai stats and the Charts page report per week every rework of a story waiting for acceptance: each rebase and re-verification, each send-back by cause, and the time it cost"
-status: ready
+status: in-progress
 parent: E-0041
 owner: alex
 created: 2026-12-17T21:56:41Z
-updated: 2026-12-18T18:00:51Z
+updated: 2026-12-18T19:24:14Z
 transitions:
   - to: ready
     at: 2026-12-18T00:27:18Z
     by: alex
+  - to: in-progress
+    at: 2026-12-18T18:00:56Z
+    by: agent-S-1009
 tags: [cli, dashboard]
 topics: [metrics, acceptance, merge-queue]
-touches: [design/adrs, design/adrs/README.md, design/system/metrics.md, flai/internal/metrics/rework.go, flai/internal/metrics/rework_test.go, flai/internal/metrics/metrics.go, flai/internal/metrics/closeouts.go, flai/internal/metrics/testdata/good.stats.golden.json, flai/internal/statsread/statsread.go, flai/internal/statsread/statsread_test.go, flai/cmd/stats.go, flai/cmd/stats_test.go, docs/users/flai.md, docs/users/flai-reference.md, flaiover/src/lib/viz/catalog.ts, flaiover/src/lib/viz/catalog.test.ts, flaiover/src/lib/viz/charts.ts, flaiover/src/lib/viz/charts.test.ts, flaiover/src/lib/viz/explain.ts, flaiover/src/lib/viz/explain.test.ts, "flaiover/src/routes/charts/[kind]/+page.svelte", "flaiover/src/routes/charts/[kind]/charts.svelte.test.ts", design/system/flaiover-dashboard.md, docs/users/flaiover.md]
+touches: [design/adrs, design/adrs/README.md, design/system/metrics.md, flai/internal/metrics/rework.go, flai/internal/metrics/rework_test.go, flai/internal/metrics/metrics.go, flai/internal/metrics/closeouts.go, flai/internal/metrics/testdata/good.stats.golden.json, flai/internal/statsread/statsread.go, flai/internal/statsread/statsread_test.go, flai/cmd/stats.go, flai/cmd/stats_test.go, docs/users/flai.md, docs/users/flai-reference.md, flaiover/src/lib/viz/catalog.ts, flaiover/src/lib/viz/catalog.test.ts, flaiover/src/lib/viz/charts.ts, flaiover/src/lib/viz/charts.test.ts, flaiover/src/lib/viz/explain.ts, flaiover/src/lib/viz/explain.test.ts, "flaiover/src/routes/charts/[kind]/+page.svelte", "flaiover/src/routes/charts/[kind]/charts.svelte.test.ts", design/system/flaiover-dashboard.md, docs/users/flaiover.md, flai/internal/metrics/queue_test.go, flai/internal/metrics/testdata/windows.golden.json, flai/internal/statsread/testdata/good-report.json]
 after: [S-1008]
 agent:
   harness: claude-code
@@ -22,9 +25,29 @@ agent:
   config:
     effort: high
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 4989
+  estimated: true
+  priced_by: estimate
+  turns:
+    - day: 2026-12-18
+      ceremony: 2
+      test_runs: 1
+      hand_edits: 2
+      work: 43
+  subagents:
+    - type: fork
+      runs: 4
+      calls: 155
+      cost: 13.313
+      last: 2026-12-18T18:56:36Z
+  models:
+    - model: claude-opus-5-5
+      input: 430
+      output: 2545
+      cache_read: 45152755
+      cache_write: 930270
+      cost: 18.7444
   strategic:
     - kind: planner
       seconds: 272
@@ -64,9 +87,9 @@ The operator can tell from the board's own figures whether the validating lane r
 
 ## Acceptance criteria
 
-- [ ] An ADR defines the section and `design/system/metrics.md` gains `## Rework (E-0041)`, with its sources, its line definitions, and its values. It uses the definition of rework that S-1008's ADR gives, and changes no other section's definitions.
-- [ ] The sources are the serve journal (`close-out` entries of methods `verify.job` and `resolve.job`, and the state jobs of a state's `runs`), the stories' transitions and their send-back reasons, the conflict log (`.flai-cache/conflicts.jsonl`), and the merge queue's event log when there is one. Each event is attributed to one story and one week.
-- [ ] `rework.weeks[]` gives, per week:
+- [x] An ADR defines the section and `design/system/metrics.md` gains `## Rework (E-0041)`, with its sources, its line definitions, and its values. It uses the definition of rework that S-1008's ADR gives, and changes no other section's definitions.
+- [x] The sources are the serve journal (`close-out` entries of methods `verify.job` and `resolve.job`, and the state jobs of a state's `runs`), the stories' transitions and their send-back reasons, the conflict log (`.flai-cache/conflicts.jsonl`), and the merge queue's event log when there is one. Each event is attributed to one story and one week.
+- [x] `rework.weeks[]` gives, per week:
   - `landed`: the stories accepted in the week;
   - `revalidations`: the rebase-and-resolve jobs, state jobs, and merge-queue verifications of a story already in the state the acceptance leaves from, after its first passing verification there, split by who asked (`flai` on its own, the orchestrator, the operator) and by outcome (passed, stopped, failed, interrupted);
   - `revalidations_per_landed`;
@@ -74,11 +97,11 @@ The operator can tell from the board's own figures whether the validating lane r
   - `rework_seconds`: summed over those send-backs, the time from each to the story's next entry into review, so the agent's rework time;
   - `job_seconds`: the summed duration of the week's revalidations, so the machine time spent;
   - `repeated`: the stories landed in the week that needed three or more revalidations, with their IDs.
-- [ ] `items[].rework` gives each story's `revalidations`, `sent_back` by cause, `rework_seconds`, and `job_seconds`, so the dashboard can list the worst stories.
-- [ ] `flai stats` prints the section under a `rework` heading, one line per week, and nothing when no source can be read; an unreadable source is warned of on stderr and its values are absent, never 0.
-- [ ] Run over this repository's history on the host, the section shows, for 2026-11-20 to 2026-12-17, the figures E-0041's Notes give (about 232 jobs for 167 landed, S-0940 with 6 revalidations on 2026-12-11), within the differences the ADR explains. The story's Notes record the weekly figures as the baseline.
-- [ ] The Charts page draws a Rework chart: bars per week of `sent_back` stacked by cause, `revalidations_per_landed` as a line, and `job_seconds` and `rework_seconds` in hours as a second pair of lines; with a table of the window's stories with the most revalidations. `metrics.md`'s Charts table has its row, and `explain.test.ts` passes.
-- [ ] `docs/users/flai.md` says what the section reports and how to read it before and after a change to the board.
+- [x] `items[].rework` gives each story's `revalidations`, `sent_back` by cause, `rework_seconds`, and `job_seconds`, so the dashboard can list the worst stories.
+- [x] `flai stats` prints the section under a `rework` heading, one line per week, and nothing when no source can be read; an unreadable source is warned of on stderr and its values are absent, never 0.
+- [x] Run over this repository's history on the host, the section shows, for 2026-11-20 to 2026-12-17, the figures E-0041's Notes give (about 232 jobs for 167 landed, S-0940 with 6 revalidations on 2026-12-11), within the differences the ADR explains. The story's Notes record the weekly figures as the baseline.
+- [x] The Charts page draws a Rework chart: bars per week of `sent_back` stacked by cause, `revalidations_per_landed` as a line, and `job_seconds` and `rework_seconds` in hours as a second pair of lines; with a table of the window's stories with the most revalidations. `metrics.md`'s Charts table has its row, and `explain.test.ts` passes.
+- [x] `docs/users/flai.md` says what the section reports and how to read it before and after a change to the board.
 
 ## Tasks
 - T-4273 Write the rework ADR and design/system/metrics.md's Rework (E-0041) section with its sources, lines, values, and Charts row
@@ -129,3 +152,19 @@ Figures:
 
 - Forecast: 2h, raised from `flai forecast`'s 40m. Its size of 20 counts eight criteria and twelve touches. The closest done story, S-0404, wrote an ADR, a `metrics.md` section, a `flai stats` section, and a chart from one event log, and took 1h14m of agent time. This story reads four sources and attributes each event to one story, adds a table of stories, and runs a baseline over the host's history. Delivery is `flai forecast`'s 2026-12-18T22:19Z plus the 1h20m added.
 - Cost of delay: no value yet. Neither S-1009 nor E-0041 has inputs, so `flai cod` cannot work one out. TH-1540 already asks the operator for an input on E-0041 and recommends `time_lost_per_cycle: 4h`, so no second question is asked here. Once the input is set, the value is written on the next plan.
+
+### Baseline: rework before the validating lane
+
+Run on 2026-12-18 in the main checkout on the host, with the flai this story built and the operator's serve journal: `flai stats --since 29d`, whose window starts 2026-11-19T19:21Z. These are the weeks before the lane (ADR-0396, ADR-0394 choice 11). The journal, the conflict log, and the queue log were all read; no warning was given.
+
+| Week | Start | Landed | Revalidations | By who asked | Outcome | Per landed | Sent back | Rework | Job time |
+|------|-------|--------|---------------|--------------|---------|------------|-----------|--------|----------|
+| 2026-W47 | 2026-11-16 | 4 | 7 | orchestrator 2, operator 5 | passed 2, stopped 4, interrupted 1 | 1.75 | 4 (conflict 4) | 1h19m | 35m |
+| 2026-W48 | 2026-11-23 | 31 | 4 | orchestrator 3, operator 1 | passed 3, stopped 1 | 0.13 | 1 (conflict 1) | 14m | 38m |
+| 2026-W49 | 2026-11-30 | 13 | 0 | | | 0 | 0 | 0m | 0m |
+| 2026-W50 | 2026-12-07 | 81 | 22 | flai 18, operator 2, agent 2 | passed 19, stopped 2, interrupted 1 | 0.27 | 2 (conflict 2) | 28m | 2h42m |
+| 2026-W51 | 2026-12-14 | 40 | 0 | | | 0 | 0 | 0m | 0m |
+
+Repeated, three or more revalidations: S-0811 with 3 in 2026-W48; S-0905 with 6, S-0940 with 6, and S-0915 with 3 in 2026-W50. S-0940's `items[].rework`: 6 revalidations, no send-back, 1h45m of job time.
+
+In all: 169 landed, 33 revalidations, 0.20 per landed, 7 send-backs, all `conflict`, 2h02m of rework, and 3h55m of job time. The journal's 232 jobs from 2026-11-20 to 2026-12-17 are 203 close-outs and 29 rebase-and-resolve jobs; ADR-0396 § Where the figures differ from E-0041's Notes says why the section counts fewer.

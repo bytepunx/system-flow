@@ -3,16 +3,37 @@ id: T-4276
 type: task
 nature: feature
 title: Read the rework sources for flai stats, warn of an unreadable one, and print the rework heading, with its docs
-status: backlog
+status: done
 parent: S-1009
 owner: alex
 created: 2026-12-18T00:02:25Z
-updated: 2026-12-18T00:02:25Z
-transitions: []
+updated: 2026-12-18T19:22:36Z
+transitions:
+  - to: ready
+    at: 2026-12-18T18:56:17Z
+    by: agent-S-1009
+  - to: in-progress
+    at: 2026-12-18T18:56:22Z
+    by: agent-S-1009
+  - to: done
+    at: 2026-12-18T19:22:36Z
+    by: agent-S-1009
 stream: S-1009
 tags: [cli]
 touches: [flai/internal/statsread/statsread.go, flai/internal/statsread/statsread_test.go, flai/cmd/stats.go, flai/cmd/stats_test.go, docs/users/flai.md, docs/users/flai-reference.md]
 after: [T-4274]
+usage:
+  source: log
+  seconds: 1574
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-5
+      input: 78
+      output: 540
+      cache_read: 7380991
+      cache_write: 172843
+      cost: 3.0726
 ---
 # T-4276 Read the rework sources for flai stats, warn of an unreadable one, and print the rework heading, with its docs
 

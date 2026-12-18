@@ -1,9 +1,9 @@
 ---
 kind: orchestrator
-accrued_cost: 2517.3621
-accrued_seconds: 1626487
-tasks_completed: 5760
-last_run: 2026-12-18T17:23:52Z
+accrued_cost: 2518.4705
+accrued_seconds: 1626689
+tasks_completed: 5766
+last_run: 2026-12-18T19:28:34Z
 ---
 
 # Orchestrator activity
@@ -40360,6 +40360,48 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: none
 - Seconds: 38
 - Cost: 0.1451 USD, estimated
+
+### 2026-12-18T18:10:55Z
+
+- Summary: Answered TH-1549, citing design/adrs/0394-a-validating-lane-a-state-of-the-waiting-kind-after-review-with-a-wip-limit-of.md § 3. Which story builds what
+- Items: S-1012
+- Seconds: 22
+- Cost: 0.1424 USD, estimated
+
+### 2026-12-18T18:11:42Z
+
+- Summary: Approved and resolved TH-1549 under plan_backlog_stories: S-1012's re-plan after ADR-0394 (nine tasks in six layers, 36 touches, batch.go/land.go/log.go kept) fits the story; forecast 3h30m and cost of delay 195.35 USD/week (share of E-0041's input, TH-1540) stand, no input set.
+- Items: S-1012
+- Seconds: 47
+- Cost: 0.0000 USD
+
+### 2026-12-18T18:12:18Z
+
+- Summary: I approved the new plan for S-1012 on TH-1549 and resolved the thread. I set no cost of delay input.
+- Items: none
+- Seconds: 36
+- Cost: 0.1901 USD, estimated
+
+### 2026-12-18T18:13:20Z
+
+- Summary: planned:S-1012: the planner's replan thread TH-1549 was already approved and resolved; wsjf order of ready (S-1012 55.81/h first, S-1013 and S-1014 lacking a value) matches the board, so nothing to apply
+- Items: S-1012
+- Seconds: 27
+- Cost: 0.4275 USD, estimated
+
+### 2026-12-18T18:14:04Z
+
+- Summary: I had nothing to do on S-1012's new plan. An earlier orchestrator run had already approved it and resolved its thread.
+- Items: none
+- Seconds: 44
+- Cost: 0.1046 USD, estimated
+
+### 2026-12-18T19:28:34Z
+
+- Summary: ready-empty: promoted nothing. The only promote_candidates entry, S-0241 (rank 1, wsjf 12.5/h), is blocked and its Notes forbid ready until a headless session offers forks (TH-1165); the operator moved it back once. The ready stories S-1012..S-1014 are held on after S-1009/S-1011; the E-0040 drafts await TH-1527's cost of delay.
+- Items: S-0241
+- Seconds: 26
+- Cost: 0.2438 USD, estimated
 
 ## Refusals
 

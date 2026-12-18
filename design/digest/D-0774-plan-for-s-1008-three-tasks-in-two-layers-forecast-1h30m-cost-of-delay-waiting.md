@@ -2,14 +2,14 @@
 id: D-0774
 title: "Plan for S-1008: three tasks in two layers, forecast 1h30m, cost of delay waiting on TH-1540: Recommended: yes"
 kind: answer
-sources: [TH-1541]
+sources: [TH-1541, S-1008]
 topics: [workflow, merge-queue, acceptance, metrics, flai, cli, go, template, conventions, code, all]
 paths: [design/adrs, design/adrs/README.md, design/system/workflow.md]
 date: 2026-12-18
-status: active
-absorbed_by: ""
+status: absorbed
+absorbed_by: "design/conventions/documentation.md#project-additions"
 asked_again: []
-cited: []
+cited: [S-1008, T-4272, TH-1541]
 ---
 
 # D-0774 Plan for S-1008: three tasks in two layers, forecast 1h30m, cost of delay waiting on TH-1540: Recommended: yes

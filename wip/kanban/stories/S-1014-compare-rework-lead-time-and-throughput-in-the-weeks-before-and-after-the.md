@@ -3,12 +3,15 @@ id: S-1014
 type: story
 nature: experiment
 title: Compare rework, lead time, and throughput in the weeks before and after the validating lane, and recommend keeping, changing, or dropping it
-status: backlog
+status: ready
 parent: E-0041
 owner: alex
 created: 2026-12-17T21:57:44Z
-updated: 2026-12-18T18:01:20Z
-transitions: []
+updated: 2026-12-18T18:01:36Z
+transitions:
+  - to: ready
+    at: 2026-12-18T18:01:36Z
+    by: alex
 tags: [cli]
 topics: [metrics, workflow, acceptance]
 touches: [design/experiments/S-1014-compare-rework-lead-time-and-throughput-in-the-weeks-before-and-after-the-validating-lane.md, design/experiments/README.md]

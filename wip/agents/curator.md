@@ -1,9 +1,9 @@
 ---
 kind: curator
-accrued_cost: 572.3860
-accrued_seconds: 96139
-tasks_completed: 422
-last_run: 2026-12-18T01:40:51Z
+accrued_cost: 573.1578
+accrued_seconds: 96193
+tasks_completed: 423
+last_run: 2026-12-18T18:01:52Z
 ---
 
 # Curator activity
@@ -3386,3 +3386,11 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: D-0362, D-0384, D-0554, D-0591, D-0622, D-0624, D-0659, D-0687, D-0689, D-0749
 - Seconds: 277
 - Cost: 1.3336 USD, estimated
+
+### 2026-12-18T18:01:52Z
+
+- Summary: No entries written; merged S-1008 into D-0774 and D-0775; absorbed D-0775 (by ADR-0394 § Choices for the operator) and D-0774 (by `design/conventions/documentation.md` § Project additions); `flai digest compact` compacted D-0426; TH-1540–TH-1546 were already held by D-0773–D-0775, and S-1008's other decisions were story progress.
+- Trigger: accepted S-1008
+- Items: D-0426, D-0774, D-0775
+- Seconds: 54
+- Cost: 0.7718 USD, estimated

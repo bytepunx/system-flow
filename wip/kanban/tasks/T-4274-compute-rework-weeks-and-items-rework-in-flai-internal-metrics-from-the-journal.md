@@ -3,16 +3,37 @@ id: T-4274
 type: task
 nature: feature
 title: "Compute rework.weeks[] and items[].rework in flai/internal/metrics from the journal, transitions, conflict log, and queue events"
-status: backlog
+status: done
 parent: S-1009
 owner: alex
 created: 2026-12-18T00:02:09Z
-updated: 2026-12-18T00:02:09Z
-transitions: []
+updated: 2026-12-18T18:56:00Z
+transitions:
+  - to: ready
+    at: 2026-12-18T18:07:50Z
+    by: agent-S-1009
+  - to: in-progress
+    at: 2026-12-18T18:07:51Z
+    by: agent-S-1009
+  - to: done
+    at: 2026-12-18T18:56:00Z
+    by: agent-S-1009
 stream: S-1009
 tags: [cli]
-touches: [flai/internal/metrics/rework.go, flai/internal/metrics/rework_test.go, flai/internal/metrics/metrics.go, flai/internal/metrics/closeouts.go, flai/internal/metrics/testdata/good.stats.golden.json]
+touches: [flai/internal/metrics/rework.go, flai/internal/metrics/rework_test.go, flai/internal/metrics/metrics.go, flai/internal/metrics/closeouts.go, flai/internal/metrics/testdata/good.stats.golden.json, flai/internal/metrics/queue_test.go, flai/internal/metrics/testdata/windows.golden.json, flai/internal/statsread/testdata/good-report.json, flai/cmd/stats_test.go]
 after: [T-4273]
+usage:
+  source: log
+  seconds: 2889
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-5
+      input: 108
+      output: 489
+      cache_read: 11305990
+      cache_write: 227417
+      cost: 4.6912
 ---
 # T-4274 Compute rework.weeks[] and items[].rework in flai/internal/metrics from the journal, transitions, conflict log, and queue events
 
